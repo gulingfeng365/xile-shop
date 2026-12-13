@@ -1,0 +1,40 @@
+{
+  "scope": "local synthetic 16-axis receipt benchmark; not production or Cloudflare capacity",
+  "topology": {
+    "population": 25000000,
+    "shardSize": 50000,
+    "shards": 500
+  },
+  "activeAxes": 16,
+  "complete": true,
+  "verifiedParts": 500,
+  "counts": {
+    "processed": 25000000,
+    "registered": 23750697,
+    "yes": 7300996,
+    "no": 7334281,
+    "abstain": 9115420
+  },
+  "orderedShardDigest": "4a44f5e65d439b5ef48517d60c75e1379c17b4f7b9963580301ec3ea76abd209",
+  "noOutputIndividualVotes": true,
+  "parameters": {
+    "workerProcesses": 8,
+    "perProcessOldSpaceLimitMiB": 96
+  },
+  "elapsedSeconds": 54,
+  "peakRssKiB": 240792,
+  "summedCpuSeconds": 410.567,
+  "medianShardMs": 802.49,
+  "p95ShardMs": 1015.73,
+  "maxShardMs": 1240.82,
+  "independentBoundaryReplayParts": [
+    0,
+    1,
+    2,
+    497,
+    498,
+    499
+  ],
+  "priorDigestMatch": true,
+  "rejectsDuplicateMissingAndMutation": true
+}
