@@ -153,11 +153,11 @@
       });
       box.append(review);
     }
-    box.append(el('p', '本场截止后公布各选项得票。', 'note'));
     return box;
   }
   function render(s) {
     if (!checkSnapshot(s)) throw new Error('invalid snapshot');
+    document.dispatchEvent(new CustomEvent('xile-election-session',{detail:{tag:s.configured&&s.authenticated&&s.canPublish===true?s.voterTag:null}}));
     account.textContent = s.authenticated ? '查看账户 →' : '登录账户 →';
     timestamp.textContent = '服务器更新于 ' + moment(s.serverNow) + '（UTC+8）';
     empty.hidden = s.elections.length !== 0;
@@ -165,9 +165,9 @@
     if (!s.elections.length) {
       empty.querySelector('h2').textContent = s.configured ? '暂无选举或公投公告' : '全站投票尚未开放';
       empty.querySelector('p').textContent = s.configured
-        ? '有新场次时，这里会公布投票时间和选项。登录后可以查看自己是否在该场选民名册中。'
-        : '目前不能提交选票。你可以在联邦议会查看议案，或进入本机市政演练。';
-      message(s.configured ? '暂无已公布的场次' : '投票服务未启用');
+        ? '登录后可查看投票资格。'
+        : '全站投票暂不可用。';
+      message(s.authenticated ? '已登录' : '访客浏览');
       return;
     }
     const stages = ['open','upcoming','closed'];
