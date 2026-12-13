@@ -31,15 +31,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Test and build the isolated bundle
+      - name: Test preview guard and build tools
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/preview
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -m unittest discover -s development/preview -p 'test_*.py'
           node --test development/preview/test-guard.mjs
-          python3 development/preview/stage.py site "$RUNNER_TEMP/xile-preview" "$GITHUB_SHA"
-          node --check "$RUNNER_TEMP/xile-preview/_worker.js"
       - name: Verify preview-only configuration and the existing Access policy
         id: preflight
         env:
@@ -53,6 +51,14 @@ jobs:
             exit 1
           fi
           python3 development/preview/guard.py
+      - name: Pin verified public signing keys and build sandbox assets
+        env:
+          TEAM: ${{ steps.preflight.outputs.access_team }}
+        run: |
+          set -euo pipefail
+          python3 development/preview/public_keys.py "$TEAM" "$RUNNER_TEMP/xile-preview-keys.json"
+          python3 development/preview/stage.py site "$RUNNER_TEMP/xile-preview" "$GITHUB_SHA" "$RUNNER_TEMP/xile-preview-keys.json"
+          node --check "$RUNNER_TEMP/xile-preview/_worker.js"
       - name: Deploy preview and lock verification to the current commit
         id: push
         env:

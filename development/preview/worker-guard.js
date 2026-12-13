@@ -21,17 +21,24 @@ async function xilePreviewAuthorized(req,env){
   if(!isAud && p.aud!==aud)return 'access-audience';
   if(!Number.isSafeInteger(p.exp)||p.exp<=now)return 'access-expiry';
   if(p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>now))return 'access-not-before';
-  let cert;
-  try{
-    cert=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',headers:{accept:'application/json'}});
-  }catch{return 'access-key-network';}
-  if(!cert.ok)return 'access-key-fetch';
   let jwk;
-  try{
-    const keys=(await cert.json()).keys;
-    if(!Array.isArray(keys))return 'access-key-format';
-    jwk=keys.find(k=>k?.kid===h.kid&&k.kty==='RSA');
-  }catch{return 'access-key-json';}
+  // Preview cannot fetch some Cloudflare Access team endpoints from Workerd.
+  // CI fetches the exact HTTPS team's public keys after API preflight.
+  if(typeof XILE_PREVIEW_JWKS!=='undefined'){
+    if(XILE_PREVIEW_JWKS.team!==team||!Number.isSafeInteger(XILE_PREVIEW_JWKS.built_at)
+      ||XILE_PREVIEW_JWKS.built_at>now+300||now-XILE_PREVIEW_JWKS.built_at>3_024_000)return 'access-key-bundle';
+    jwk=XILE_PREVIEW_JWKS.keys.find(k=>k.kid===h.kid&&k.kty==='RSA');
+  }else{
+    let cert;
+    try{cert=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',headers:{accept:'application/json'}});}
+    catch{return 'access-key-network';}
+    if(!cert.ok)return 'access-key-fetch';
+    try{
+      const keys=(await cert.json()).keys;
+      if(!Array.isArray(keys))return 'access-key-format';
+      jwk=keys.find(k=>k?.kid===h.kid&&k.kty==='RSA');
+    }catch{return 'access-key-json';}
+  }
   if(!jwk)return 'access-key-id';
   if(!/^[A-Za-z0-9_-]{128,1024}$/.test(jwk.n??'')||!/^[A-Za-z0-9_-]{2,16}$/.test(jwk.e??''))return 'access-key-format';
   try{
