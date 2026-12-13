@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#1b342d">
   <meta name="description" content="喜乐街区的游戏手机：电话、短信、NPC 通讯录、便笺和街区应用。">
   <title>随身手机｜喜乐街区</title>
-  <link rel="stylesheet" href="/phone.css?v=3"><script defer src="/phone.js?v=v26-unlock-resume"></script>
+  <link rel="stylesheet" href="/phone.css?v=m39"><script defer src="/neighbors.js?v=20261213v21"></script><script defer src="/phone.js?v=m39"></script>
 <link rel="stylesheet" href="/immersion-overlay.css?v=1"><script defer src="/phone-embed.js?v=1"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
 <body class="phone-page">
@@ -114,12 +114,14 @@
 
           <section class="phone-view phone-native" id="phone-contacts-view" aria-labelledby="phone-contacts-title" hidden>
             <p class="phone-label">原耽国 · 联系人</p><h2 id="phone-contacts-title" tabindex="-1">街坊通讯录</h2>
-            <p>可保存 <code>NPC-001</code> 至 <code>NPC-150</code>。真人请在电话或短信中输入自己的收件人号码。</p>
+            <p>找街坊可搜名字或 NPC 编号。联系真人请在电话或短信中输入对方的站内号码。</p>
             <form id="phone-find">
-              <label for="phone-uid">NPC UID</label><input id="phone-uid" placeholder="例如 NPC-027" maxlength="12" autocomplete="off" spellcheck="false" required>
+              <label for="phone-uid">名字或 NPC UID</label><input id="phone-uid" placeholder="例如 周栗 或 NPC-027" maxlength="12" autocomplete="off" spellcheck="false" required>
+              <div id="phone-matches" aria-label="街坊搜索结果" hidden></div>
               <div class="phone-actions"><button type="submit">打开名片</button><button id="phone-save-contact" type="button" class="phone-quiet">存入通讯录</button></div>
             </form>
             <p id="phone-contact-status" role="status" aria-atomic="true"></p>
+            <button type="button" id="phone-continue" hidden>返回原通信画面</button>
             <ul class="phone-contacts" id="phone-contacts" aria-label="本机保存的 NPC"></ul>
             <p class="phone-native-note">通讯录仅存在本机，不会替你拨出电话或发送短信。</p>
           </section>

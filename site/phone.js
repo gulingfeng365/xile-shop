@@ -9,11 +9,11 @@
   const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom'].map(key=>[key,by(key+'-view')]));
   const routes={
     map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'},
-    neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位虚构玩家的日程，以及他们的模拟购物小票。'},
+    neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位 NPC 玩家的日程和购物小票。'},
     mail:{title:'信箱',href:'/mailbox',copy:'查看账户里的站内信。它与手机里的站内短信分开。'},
     bank:{title:'原耽银行',href:'/bank',copy:'查看存款、联邦卡和虚拟银行流水。进入后仍需自行确认实际操作。'},
     shop:{title:'喜乐超市',href:'/shop#shop',copy:'去货架上看商品、价格和手里的虚拟购物清单。'},
-    bag:{title:'我的背包',href:'/account#bag',copy:'去账户页看看你已入手的虚拟收藏品。'}
+    bag:{title:'我的背包',href:'/account#bag',copy:'查看买到的物品、食品和饮料。'}
   };
   const entryParts={
     handset:{title:'电话与短信',anchor:'handset'},
@@ -87,6 +87,25 @@
     }
   }
   function stopWatching(){if(watch){watch.disconnect();watch=null;}}
+  // Only replace a number we filled ourselves and that has not subsequently been edited.
+  // Keep both fields in sync; never redirect a draft, an active call or a manual entry.
+  const automatic=new WeakMap(),observed=new WeakSet();
+  const recipients=doc=>['telecom-sms-to','telecom-dial-to'].map(key=>doc.getElementById(key)).filter(Boolean);
+  function conflict(doc,uid){
+    if(!doc)return '';
+    if(doc.getElementById('telecom-content')?.getAttribute('aria-busy')==='true')return '正在处理上一次操作';
+    if(doc.getElementById('telecom-active-call')?.hidden===false)return '当前还在通话';
+    if(doc.getElementById('telecom-sms-text')?.value&&parseUID(doc.getElementById('telecom-sms-to')?.value)!==uid)return '有未发送的短信';
+    if(recipients(doc).some(field=>field.value.trim()&&parseUID(field.value)!==uid&&automatic.get(field)!==field.value))return '有手动填写的号码';
+    return '';
+  }
+  function openContact(uid){
+    const reason=conflict(frame?.contentDocument,uid);
+    by('continue').hidden=!reason;
+    if(reason){say(reason+'，未切换到 '+uid+'。请先处理原通话、草稿或手填号码。');by('continue').focus();return;}
+    say('');configure('telecom','handset',uid);
+  }
+  by('continue').addEventListener('click',()=>{by('continue').hidden=true;say('');configure('telecom');});
   function focusWithinFrame(){
     if(!frame||!frameReady||locked||!['telecom','carrier'].includes(current.app))return;
     try{
@@ -101,14 +120,28 @@
       if(prefill){
         const target=parseUID(prefill);
         if(target){
-          let retained=false;
-          for(const key of ['telecom-sms-to','telecom-dial-to']){
-            const field=doc.getElementById(key);
-            if(!field)continue;
-            if(field.value.trim()&&parseUID(field.value)!==target){retained=true;continue;}
-            field.value=target;field.dispatchEvent(new frame.contentWindow.Event('input',{bubbles:true}));
+          const blocked=conflict(doc,target);
+          if(blocked)by('frame-status').textContent=blocked+'，未切换到 '+target+'。';
+          else{
+            for(const field of recipients(doc)){
+              if(field.id==='telecom-sms-to'&&field.value!==target){
+                const reply=doc.getElementById('telecom-npc-sms');
+                if(reply)reply.hidden=true;
+              }
+              if(!observed.has(field)){
+                field.addEventListener('input',()=>{
+                  automatic.delete(field);
+                  by('frame-status').textContent='发送或拨打前请核对号码。';
+                });
+                observed.add(field);
+              }
+              const canUpdate=!field.value.trim()||automatic.get(field)===field.value;
+              if(canUpdate)field.value=target;
+              field.dispatchEvent(new frame.contentWindow.Event('input',{bubbles:true}));
+              if(canUpdate)automatic.set(field,target);
+            }
+            by('frame-status').textContent='已填入 '+target+'。发送或拨打前请核对号码。';
           }
-          if(retained)by('frame-status').textContent='为保留你已填的号码，没有覆盖该输入框。需要联系 '+target+' 时，可手动填写。';
         }
         prefill=null;
       }
@@ -156,18 +189,18 @@
     if(!own(entryParts,entry))entry='handset';
     if(app!=='telecom'&&app!=='carrier')entry='handset';
     if(app==='telecom'||app==='carrier')telecomEntry=entry;
-    if(contact)prefill=parseUID(contact);
+    prefill=contact?parseUID(contact):null;
     const old=current;
     if(old.app!==app||old.entry!==entry){trail.push(old);if(trail.length>20)trail.shift();current={app,entry};}
     restore(true);
   }
   function back(){
     if(locked||current.app==='home')return;
-    current=trail.pop()||{app:'home',entry:'handset'};restore(true);
+    prefill=null;current=trail.pop()||{app:'home',entry:'handset'};restore(true);
   }
   function home(){
     if(locked)return;
-    current={app:'home',entry:'handset'};trail=[];restore(true);
+    prefill=null;current={app:'home',entry:'handset'};trail=[];restore(true);
   }
   function lock(){
     // Hiding a mounted handset view does not hang up a consenting user’s active call.
@@ -208,7 +241,8 @@
     const list=by('contacts');list.replaceChildren();
     for(const uid of contacts){
       const row=document.createElement('li'),link=document.createElement('a'),remove=document.createElement('button'),comms=document.createElement('button');
-      link.href=target(uid);link.textContent=uid+' · NPC';
+      link.href=target(uid);link.textContent=window.XileNpcDirectory?.get(uid)?.name||'街坊';
+      const label=document.createElement('small');label.textContent=uid;link.append(label);
       remove.type=comms.type='button';remove.textContent='移除';comms.textContent='打开通信';
       remove.className=comms.className='phone-quiet';
       remove.setAttribute('aria-label','移除 '+uid);comms.setAttribute('aria-label','为 '+uid+' 打开站内通信');
@@ -216,21 +250,53 @@
         contacts=contacts.filter(x=>x!==uid);say(storeContacts()?'已从本机通讯录移除。':'本机无法保存。');drawContacts();
         if(!views.contacts.hidden)by('save-contact').focus();
       });
-      comms.addEventListener('click',()=>configure('telecom','handset',uid));
+      comms.addEventListener('click',()=>openContact(uid));
       row.append(link,remove,comms);list.append(row);
     }
   }
+  // Use the public NPC directory, never the real-account list.
+  let names;
+  function matches(){
+    const query=by('uid').value.trim().toLowerCase();
+    if(!query||parseUID(query))return [];
+    names??=Array.from({length:150},(_,i)=>{
+      const uid='NPC-'+String(i+1).padStart(3,'0');
+      return {uid,name:window.XileNpcDirectory?.get(uid)?.name||''};
+    });
+    return names.filter(p=>p.name.toLowerCase().includes(query)||p.uid.toLowerCase().includes(query));
+  }
+  function choice(){
+    const uid=parseUID(by('uid').value);
+    if(uid)return uid;
+    const found=matches(),exact=found.filter(p=>p.name===by('uid').value.trim());
+    if(exact.length===1)return exact[0].uid;
+    return null;
+  }
+  by('uid').addEventListener('input',()=>{
+    const list=by('matches'),found=matches();
+    list.replaceChildren();list.hidden=!found.length;by('continue').hidden=true;
+    say(found.length>5?'找到 '+found.length+' 位，请再输入几个字。':'');
+    for(const {uid,name} of found.slice(0,5)){
+      const pick=document.createElement('button');pick.type='button';pick.className='phone-quiet';
+      pick.textContent=name+' · '+uid;
+      pick.addEventListener('click',()=>{
+        by('uid').value=uid;list.replaceChildren();list.hidden=true;say('');
+        by('save-contact').focus();
+      });
+      list.append(pick);
+    }
+  });
   by('find').addEventListener('submit',ev=>{
-    ev.preventDefault();const uid=parseUID(by('uid').value);
-    if(!uid){say('请输入 NPC-001 至 NPC-150。真人 UID 请在通信应用中使用。');return;}
+    ev.preventDefault();const uid=choice();
+    if(!uid){say('请选择一位街坊，或输入完整名字或 NPC 编号。');return;}
     location.assign(target(uid));
   });
   by('save-contact').addEventListener('click',()=>{
-    const uid=parseUID(by('uid').value);
-    if(!uid){say('请输入有效的 NPC UID，例如 NPC-027。');return;}
+    const uid=choice();
+    if(!uid){say('请选择一位街坊，或输入完整名字或 NPC 编号。');return;}
     if(contacts.includes(uid)){say(uid+' 已经在通讯录里。');return;}
     if(contacts.length>=30){say('本机通讯录最多保存 30 位街坊。');return;}
-    contacts.push(uid);say(storeContacts()?'已存入 '+uid+'。':'仅在当前页面记住了这位街坊；本机无法持久保存。');drawContacts();
+    by('matches').hidden=true;by('uid').value=uid;contacts.push(uid);say(storeContacts()?'已存入 '+uid+'。':'仅在当前页面记住了这位街坊；本机无法持久保存。');drawContacts();
   });
   by('save-note').addEventListener('click',()=>{
     try{localStorage.setItem(noteKey,by('note').value.slice(0,1500));by('note-status').textContent='已保存在本机。';}

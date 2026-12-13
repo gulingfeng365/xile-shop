@@ -82,3 +82,11 @@ a{color:#235947;text-underline-offset:.19em;text-decoration-thickness:.08em}
 @media(max-width:680px){.bank-workspace{grid-template-columns:minmax(0,1fr)}.bank-hero-seal{width:84px;height:84px;font-size:.73rem}}
 @media(max-width:390px){.bank-shell{width:calc(100% - 24px)}.bank-hero-seal{display:none}.bank-hero{border-radius:15px}.bank-balances{gap:.55rem}.bank-balance{padding:.68rem}.bank-top nav{gap:1px}.bank-top nav a{padding-inline:.45rem;font-size:.9rem}}
 .bank-amount-error{margin:.35rem 0 .65rem;color:#813822;font-weight:650;font-size:.9rem}
+.bank-services{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin-top:.65rem}
+.bank-services a{display:inline-flex;align-items:center;min-height:44px}
+#bank-flow-filters{display:flex;gap:.35rem;flex-wrap:wrap}
+#bank-flow-filters button{flex:1 0 auto;border-radius:.6rem;padding:.42rem .63rem;min-height:44px;background:var(--bank-soft);color:var(--bank-dark);border:1px solid var(--bank-edge);cursor:pointer;font-weight:650;font-size:.91rem}
+#bank-flow-filters button[aria-pressed="true"]{background:var(--bank-dark);color:var(--bank-card);border-color:var(--bank-dark)}
+.bank-scope{font-size:.81rem}
+#bank-flow-summary{font-weight:700;font-size:.94rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin:.72rem 0}
+#bank-flow-summary:empty{display:none}
