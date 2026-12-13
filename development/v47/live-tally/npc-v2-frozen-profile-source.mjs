@@ -58,7 +58,8 @@ export function newPinnedNpcProfileSource({readManifestText,readDirectoryText,re
     for(let i=0;i<size;i++){
      const row=data.rows[i];
      need(exact(row,['ordinal','cid','eligible','district','profile'])&&row.ordinal===start+i
-       &&valid(CID,row.cid)&&typeof row.eligible==='boolean'&&int(row.district,0,9_999_999),'invalid-profile-row');
+       &&valid(CID,row.cid)&&typeof row.eligible==='boolean'
+       &&(int(row.district,0,9_999_999)||(!row.eligible&&row.district===null)),'invalid-profile-row');
      need(row.eligible?(row.profile?.cid===row.cid&&row.profile?.snapshotRoot===undefined&&row.profile?.identityRoot===undefined
        &&row.profile?.scope==='fictional-npc-only'):row.profile===null,'unbound-profile');
     }

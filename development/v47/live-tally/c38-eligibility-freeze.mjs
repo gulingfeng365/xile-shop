@@ -59,7 +59,8 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
    eventHighWater:mark.seq,birthHighWater:mark.births,censusManifest:C38,censusAdapter:ADAPTER,population:POP+mark.births,districts:selected};
   return Object.freeze({...fence,basisDigest:await sha(structure(fence))});
  }
- async function readPart({fence,expectedBasis,part,commitment}={}){
+ async function readPart({fence,expectedBasis,part,commitment,visit}={}){
+  req(visit===undefined||typeof visit==='function','invalid-private-projection-visitor');
   const shape=structure(fence);
   const [rule,contestId,worldMs,revision,water,birthWater,,,population,scope]=shape;
   req(is(H,expectedBasis)&&fence?.basisDigest===expectedBasis
@@ -102,7 +103,7 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
        &&location(b.district,b.station)&&is(H,b.source_root),'invalid-birth-record');
      const cid=bornC38Cid(b.seq);
      yield {ordinal:POP+b.seq,uid:cid,worldMs,profile:{cid,district:b.district,station:b.station,
-       censusTier:'political',adult:ageAtWorldTime(b.birth_world_ms,worldMs)>=18,aliveInBaseline:true}};
+       censusTier:'political',birthMs:b.birth_world_ms,age:ageAtWorldTime(b.birth_world_ms,worldMs),adult:ageAtWorldTime(b.birth_world_ms,worldMs)>=18,aliveInBaseline:true}};
     }
    }
   }
@@ -114,7 +115,14 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
      &&location(p.district,p.station)&&(!event||event.cid===p.cid),'misbound-c38-identity');
    seen.add(p.cid);
    const resident=event?event.resident:true,d=event?event.district:p.district;
-   if(p.adult&&p.aliveInBaseline&&resident&&!event?.deceased&&allowed.has(d)){cids.push(p.cid);districtCounts[d]++;}
+   const eligible=p.adult&&p.aliveInBaseline&&resident&&!event?.deceased&&allowed.has(d);
+   if(eligible){cids.push(p.cid);districtCounts[d]++;}
+   if(visit){
+    const picked=visit(Object.freeze({ordinal,cid:p.cid,eligible,district:d,age:p.age,birthMs:p.birthMs,
+      baseline:ordinal<=POP?Object.freeze({occupation:p.occupation,income:p.incomeBaseline,education:p.educationLevel,
+       trust:p.trustBaseline,service:p.publicServiceBaseline}):null}));
+    if(picked!==undefined)await picked;
+   }
    ordinal++;
   }
   req(ordinal===last+1,'incomplete-c38-part');
