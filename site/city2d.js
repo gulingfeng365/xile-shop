@@ -1,30 +1,27 @@
-import {people,createWorld,act} from '/city2d-world.js';
-import {snapshot} from '/city2d-fixture.js';
-import {background,figure,shelves,trees} from '/city2d-art.js';
+import {background,figure,shelves,trees} from '/city2d-art.js?v=m44';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
-const me=people.find(p=>p.role==='player').cid;
-const clerk=people.find(p=>p.role==='clerk'),manager=people.find(p=>p.role==='manager'),customer=people.find(p=>p.role==='customer');
-const world=createWorld(snapshot);
-const here=()=>world.position[me],carrying=()=>world.carry[me],inStore=()=>['shop','stockroom'].includes(here());
+// The map tracks walking coordinates only. Linked venues own their operations.
+const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
+  manager={uid:'NPC-148',name:'周栗',role:'值班店长',key:'manager'},
+  customer={uid:'NPC-001',name:'岚见',role:'常客',key:'customer'};
+const residents={desk:clerk,manager,customer};
+let talkTo=()=>{};
+let locationId='street';
+const here=()=>locationId,inStore=()=>locationId==='shop';
 const tell=s=>{$('status').textContent=s};
-let seq=0;
-function apply(action,to){
-  const cmd={actorCid:me,action,requestId:'ui:'+ ++seq};
-  if(to!==undefined)cmd.to=to;
-  return act(world,cmd,snapshot);
-}
-const go=to=>{if(here()!==to)apply('move',to)};
 const street={
   home:[160,200,'家','回家',[62,27,193,152]],
-  school:[190,520,'学校','到校门口',[68,357,245,140]],
+  school:[190,520,'学校','看校门公告',[68,357,245,140]],
   shop:[640,200,'超市','进入超市',[510,27,264,157]],
   bus:[290,170,'车站','看站牌',[251,73,92,70]],
-  bank:[640,520,'银行','到银行门口',[521,359,238,138]]
+  bank:[640,520,'银行','查看银行入口',[521,359,238,138]]
 };
 const store={
-  stockroom:[180,190,'后仓','取一箱货',shelves[0]],
-  desk:[640,400,'柜台','交给'+clerk.name,shelves[6]],
+  shelf:[180,190,'货架','看商品',shelves[0]],
+  desk:[640,400,'服务台','找'+clerk.name+'聊聊',shelves[6]],
+  manager:[300,460,'周栗','找周栗聊聊',[279,348,43,73]],
+  customer:[510,230,'岚见','找岚见聊聊',[479,130,43,72]],
   exit:[420,490,'出口','走出超市',[341,495,158,60]]
 };
 const npc=[[642,310,clerk,'#347554'],[300,420,manager,'#436790'],[500,199,customer,'#ab5949']];
@@ -38,10 +35,12 @@ const pois=()=>inStore()?store:street;
 let x=160,y=200,nav='',path=[],dir=0,phase=0,overview=false,last=0,stick=[0,0],stickPointer=null;
 const down=new Set();
 const near=()=>Object.keys(pois()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
-const target=()=>inStore()?carrying()?'desk':'stockroom':'shop';
+const target=()=>inStore()?'desk':'shop';
 const back=[background(false),background(true)];
-const modal=document.querySelector('dialog');
-const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',stockroom:'超市后仓',school:'银杏中学',bank:'原耽银行',bus:'银杏路站'};
+const modal=$('placeNote'),talk=$('npcTalk');
+const paused=()=>modal.open||!!talk?.open;
+const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
+const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 const cell=(a,b)=>b*100+a, point=n=>[(n%100)*10,Math.floor(n/100)*10];
@@ -72,12 +71,11 @@ function route(tx,ty){
   const result=[];for(let n=end;n!==null;n=prev.get(n))result.push(point(n));
   return result.reverse()
 }
-function outsideHome(){if(here()==='home')go('street')}
 function plan(k,tx,ty){
-  if(modal.open)return;
+  if(paused())return;
   if(k)[tx,ty]=pois()[k];
   if(!walkable(tx,ty)){tell('这里走不通，试试门口的空地。');return}
-  outsideHome();nav=k;path=route(tx,ty);
+  nav=k;path=route(tx,ty);
   if(!path.length){nav='';tell('这条路暂时不通。')}
   else tell(k?'步行到'+pois()[k][2]+'，可随时手动转向。':'正在步行，方向键可接管。');
   refresh()
@@ -90,51 +88,48 @@ function destinations(){
   }
 }
 function refresh(){
-  const k=near(),n=world.deliveries[me],full=world.stock.stockroom===0&&!carrying(),completed=n>0&&!carrying();
-  $('step').textContent=full?'今日补货完成':completed?'已补货 '+n+' 箱':!inStore()?'步行到喜乐超市':carrying()?'把货交给'+clerk.name:'到后仓取一箱货';
-  $('pin').textContent=here()==='street'&&k?locNames[k]:locNames[here()];
-  $('guide').disabled=full;
-  $('guide').textContent=path.length?'停下':completed&&!full?'再送一箱':'带路';
-  $('stock').textContent=world.stock.stockroom;$('carry').textContent=carrying();$('done').textContent=n;
-  document.querySelectorAll('.meter i').forEach((e,i)=>e.classList.toggle('on',i<(completed?3:carrying()?2:inStore()?1:0)));
+  const k=near(),point=nav||target();
+  $('step').textContent=path.length&&!nav?'地图标记':locNames[point];
+  $('pin').textContent=locNames[k||here()];
+  $('routeMode').textContent=path.length?'正在步行':point===k?'已到达':'推荐目的地';
+  $('routeIntro').textContent=path.length&&!nav?'点击停下或手动转向。':guideLines[point];
+  $('guide').disabled=false;
+  $('guide').textContent=path.length?'停下':point===k?'互动':'带路';
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
   const action=$('action');action.disabled=!k||!!path.length;
-  action.textContent=path.length?'步行中…':here()==='home'?'出门':k?pois()[k][3]:'靠近入口互动';
-  if(!path.length&&k==='stockroom'&&(carrying()||full)){action.disabled=true;action.textContent=carrying()?'已取货，去柜台':'后仓已空'}
-  if(!path.length&&k==='desk'&&!carrying()){action.disabled=true;action.textContent=n?'已交付':'请先到后仓'}
+  action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
   canvas.dataset.location=here();canvas.dataset.near=k||'';canvas.dataset.route=path.length?'walking':'idle';
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
 function stop(){path=[];nav='';refresh()}
 function dialogAt(id){
   const [msg,link,label]={
-    school:['校门口的公告栏贴着本周社团活动：周三放学后，在图书馆一起做银杏叶书签。'],
-    home:['玄关摆着一双沾了落叶的鞋。离开本页会重置这次试玩。','/home','前往我的家 ↗'],
-    bank:['这里不办理存取款。离开本页会重置这次试玩。','/bank','进入原耽银行 ↗'],
-    bus:['站牌上写着：银杏路站 → 银杏中学 → 原耽银行。这里只能查看站牌。']
+    school:['校门外的银杏叶落了一地。公告栏目前没有开放报名的活动。'],
+    home:['推开这扇门，回家看看。','/home','前往我的家 ↗'],
+    bank:['开户、存取款和信用卡业务请到原耽银行办理。','/bank','进入原耽银行 ↗'],
+    bus:['在这里查看公共交通服务。','/transit','查看交通信息 ↗'],
+    shelf:['挑选商品或查看最新价格。','/shop#shop','逛超市 ↗']
   }[id];
-  go(id);$('title').textContent=locNames[id];$('body').textContent=msg;
-  const v=$('visit');v.hidden=!link;if(link){v.href=link;v.textContent=label}else v.removeAttribute('href');
+  $('title').textContent=locNames[id];$('body').textContent=msg;
+  const v=$('visit');v.hidden=!link;if(link){v.href=link;v.textContent=label}else{v.removeAttribute('href');v.textContent=''}
   clearInput();modal.showModal()
 }
-modal.addEventListener('close',()=>{go('street');tell('回到银杏路。');refresh()});
+modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refresh()});
 function setOverview(value){overview=value;$('overview').textContent=overview?'跟随':'全景';$('overview').setAttribute('aria-pressed',String(value))}
 function interact(){
-  if(modal.open||path.length||$('action').disabled)return;
+  if(paused()||path.length||$('action').disabled)return;
   const k=near();if(!k)return;
   clearInput();
-  if(here()==='home'){outsideHome();tell('出门了！点「带路」走到超市。')}
-  else if(k==='shop'){go('shop');x=420;y=490;destinations();setOverview(false);tell(carrying()?'货还在手里，去柜台吧。':manager.name+'：来帮忙搬一箱货吧！')}
-  else if(k==='exit'){go('street');x=640;y=200;destinations();setOverview(false);tell('回到银杏路，手里的货会保留。')}
-  else if(k==='stockroom'){go('stockroom');apply('collect');tell('拿到一箱货。去柜台找'+clerk.name+'。')}
-  else if(k==='desk'){go('shop');apply('deliver');tell(clerk.name+'：收到了，谢谢你！')}
+  if(k==='shop'){locationId='shop';x=420;y=490;destinations();setOverview(false);tell('去货架选商品，或到服务台聊天。')}
+  else if(k==='exit'){locationId='street';x=640;y=200;destinations();setOverview(false);tell('回到银杏路。')}
+  else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
 }
 $('overview').onclick=()=>setOverview(!overview);
 $('action').onclick=interact;
 $('guide').onclick=()=>{if(path.length){stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
-  tell('已到达，点「'+$('action').textContent+'」。');$('action').focus()
+  interact()
 }else plan(target())};
 function steer(a,b){
   if(!a&&!b)return;
@@ -144,12 +139,12 @@ function steer(a,b){
   if(walkable(x,ny))y=ny
 }
 function update(dt){
-  if(modal.open)return;
+  if(paused())return;
   const a=stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
     b=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
   const before=near(),px=x,py=y;
   if(a||b){
-    if(path.length)stop();outsideHome();
+    if(path.length)stop();
     const d=dt*160/Math.max(1,Math.hypot(a,b));steer(a*d,b*d);
   }else if(path.length){
     let m=dt*206;
@@ -163,7 +158,6 @@ function update(dt){
     if(!path.length){nav='';refresh();tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}
   }else{phase=0;return}
   const k=near();
-  if(here()==='stockroom'&&k!=='stockroom')go('shop');
   const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;
   if(before!==k||canvas.dataset.location!==here()) {
     refresh();if(!path.length)tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
@@ -185,7 +179,7 @@ function draw(t){
   ctx.save();ctx.beginPath();ctx.moveTo(x,y);for(const p of path)ctx.lineTo(...p);
   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#fff4bf';ctx.setLineDash([2,10]);ctx.stroke();ctx.restore();
   for(const [id,[u,v]] of Object.entries(pois())){
-    const focus=(nav||target())===id&&(world.stock.stockroom||carrying());
+    const focus=(nav||target())===id;
     ctx.fillStyle=focus?'#ffcf50':'#fff2c9';ctx.strokeStyle=focus?'#815815':'#486951';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(u,v,focus?20:13,focus?8:5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(focus&&near()!==id){
@@ -193,11 +187,11 @@ function draw(t){
     }
   }
   if(inStore())for(let [u,v,p,color] of npc){
-    figure(ctx,u,v,color,0,false,p===clerk);ctx.fillStyle='#164437';ctx.beginPath();ctx.roundRect(u-26,v-69,52,21,6);ctx.fill();
+    figure(ctx,u,v,color,0,p===clerk);ctx.fillStyle='#164437';ctx.beginPath();ctx.roundRect(u-26,v-69,52,21,6);ctx.fill();
     ctx.fillStyle='#fff5d5';ctx.font='bold 14px "Noto Sans CJK SC",sans-serif';ctx.textAlign='center';ctx.fillText(p.name,u,v-54)
   }
   ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
-  figure(ctx,x,y,'#2468b6',Math.sin(phase)*2.6,carrying(),false,dir);
+  figure(ctx,x,y,'#2468b6',Math.sin(phase)*2.6,false,dir);
   ctx.beginPath();ctx.moveTo(x-6,y-56);ctx.lineTo(x+6,y-56);ctx.lineTo(x,y-48);ctx.closePath();ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()
 }
 const stickEl=$('stick');
@@ -216,10 +210,11 @@ canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect(),a=(e.clientX-rect.left-cam.ox)/cam.scale,b=(e.clientY-rect.top-cam.oy)/cam.scale;
   if(!inside(a,b,[0,0,840,560]))return;
   const k=Object.keys(pois()).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
+  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
 addEventListener('keydown',e=>{
-  if(modal.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(paused()||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
   if(e.code==='Escape')stop()
@@ -227,11 +222,151 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>down.delete(e.code));
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function frame(t){
-  const active=down.size||stickPointer!==null||path.length||phase;
+  const active=!paused()&&(down.size||stickPointer!==null||path.length||phase);
   if(active)update(Math.min((t-last)/1000,.04));last=t;
-  const paint=[x,y,phase,dir,seq,nav,overview].join(':');
+  const paint=[x,y,phase,dir,locationId,nav,overview].join(':');
   if(active||paint!==lastPaint){draw(t);lastPaint=paint}
   requestAnimationFrame(frame)
 }
-destinations();resize();refresh();tell('从家门口出发，帮超市补一箱货。');requestAnimationFrame(frame);
+destinations();resize();refresh();tell('点地点步行，走近门口互动。');requestAnimationFrame(frame);
+
+
+// Map movements never write to an account. Only this
+// explicitly opened dialog can communicate with the server. No chat history,
+// account IDs, credentials or movement coordinates are sent by this client.
+function setupNpcDialog(){
+  const open=$('npcOpen'),close=$('npcClose'),reply=$('npcReply'),status=$('npcStatus');
+  const form=$('npcForm'),message=$('npcMessage'),send=$('npcSend'),count=$('npcCount');
+  const login=$('npcLogin'),reload=$('npcReload'),endpoint='/api/world/npc';
+  const choices=[...$('npcWho').querySelectorAll('button')];
+  let controller,session=0,ready=false,busy=false,recipient=clerk;
+  const pending=new Map();
+  const text=()=>message.value.normalize('NFC').replace(/\s+/gu,' ').trim();
+  const current=id=>id===session&&talk.open;
+  function state(){
+    const n=Array.from(text()).length;
+    count.textContent=n+' / 240';
+    for(const el of choices)el.disabled=busy;
+    message.readOnly=busy;
+    message.setAttribute('aria-invalid',String(n>240));
+    count.style.color=n>240?'#a1371b':'';
+    send.disabled=!ready||busy||!n||n>240;
+    send.textContent=busy?'正在发送…':n>240?'请缩短至 240 字以内':'发送给'+recipient.name
+  }
+  function show(s){reply.textContent=s;reply.hidden=!s}
+  function clear(){
+    session++;controller?.abort();controller=null;
+    ready=false;busy=false;status.textContent='';message.value='';show('');
+    form.hidden=reload.hidden=login.hidden=true;state()
+  }
+  function fail(code,posting){
+    const loginRequired=code===401;
+    if(loginRequired){message.value='';if(posting)show('')}
+    const unavailable=[401,403,404,405,503].includes(code);
+    ready=posting&&!unavailable;
+    login.hidden=!loginRequired;
+    reload.hidden=ready;
+    form.hidden=!ready;
+    const problem={
+      401:'请先登录，回来后点「重新连接」。',403:'当前账号无法发送消息。',
+      404:'对话服务暂未开通，仍可继续逛街。',405:'对话服务暂未开通，仍可继续逛街。',
+      409:'消息编号冲突，请修改内容后重新发送。',413:'这条消息太长了，请缩短后再试。',
+      400:'消息格式不符合要求，请修改后再试。',422:'这条消息无法发送，请修改后再试。',
+      429:'消息太频繁，请稍后再试。',503:'对话服务暂不可用，请稍后重新连接。'
+    };
+    status.textContent=problem[code]||(posting?'暂时无法确认是否送达。可用原文重试。':'暂时连不上对话服务，仍可继续逛街。')
+  }
+  async function call(id,payload){
+    const ctrl=new AbortController();controller=ctrl;
+    const timer=setTimeout(()=>ctrl.abort(),12000);
+    try{
+      const res=await fetch(payload?endpoint:endpoint+'?uid='+encodeURIComponent(recipient.uid),{
+        signal:ctrl.signal,credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',
+        method:payload?'POST':'GET',
+        headers:payload?{Accept:'application/json','Content-Type':'application/json'}:{Accept:'application/json'},
+        body:payload?JSON.stringify(payload):undefined
+      });
+      if(!current(id))return;
+      if(!res.ok){
+        fail(res.status,!!payload);
+        const wait=Number(res.headers.get('retry-after'));
+        if(res.status===429&&Number.isSafeInteger(wait)&&wait>0&&wait<=86400){
+          status.textContent=wait<60?'消息太频繁，请 '+wait+' 秒后再试。':'消息太频繁，请约 '+Math.ceil(wait/60)+' 分钟后再试。'
+        }
+        return
+      }
+      if(!res.headers.get('content-type')?.toLowerCase().includes('application/json'))throw Error('response_type');
+      const body=await res.json();
+      if(!current(id))return;
+      const line=payload?body.reply:body.greeting;
+      if(body.ok!==true||body.npc?.uid!==recipient.uid||typeof line!=='string'||!line.trim()||line.length>2400)throw Error('invalid_reply');
+      show(line);
+      if(!payload&&body.authenticated===false){fail(401,false);return}
+      if(!window.crypto?.subtle||!window.crypto.randomUUID){
+        status.textContent='当前浏览器无法安全发送，请通过 HTTPS 打开本站。';return
+      }
+      if(payload){
+        pending.delete(recipient.uid);message.value='';status.textContent=body.replayed?'已确认上次送达，未重复发送。':'已收到'+recipient.name+'的回复。'
+      }else status.textContent=pending.has(recipient.uid)?'上次发送未确认，重发原文可核对。':'';
+      ready=true;form.hidden=false;login.hidden=reload.hidden=true
+    }catch{
+      if(current(id))fail(0,!!payload)
+    }finally{
+      clearTimeout(timer);
+      if(current(id)){busy=false;controller=null;state()}
+    }
+  }
+  function connect(){
+    const draft=message.value;
+    clear();message.value=draft;
+    status.textContent='正在联系'+recipient.name+'…';
+    call(session,null)
+  }
+  function select(key){
+    if(!Object.hasOwn(residents,key)||busy)return;
+    recipient=residents[key];
+    for(const el of choices)el.setAttribute('aria-pressed',String(el.dataset.actor===key));
+    $('npcTitle').textContent=recipient.name;
+    $('npcRole').textContent='喜乐超市 · '+recipient.role+' · NPC';
+    document.querySelector('#npcTalk .portrait').dataset.person=key;
+    message.placeholder=key==='desk'?'比如：今天店里忙吗？':key==='manager'?'比如：当店长是什么感觉？':'比如：你喜欢看什么书？';
+    message.value='';connect()
+  }
+  for(const el of choices)el.onclick=()=>{
+    if(recipient.key===el.dataset.actor||busy)return;
+    if(!form.hidden&&text()){
+      status.textContent='请先发送或清空草稿，再换一位街坊。';message.focus();return
+    }
+    select(el.dataset.actor)
+  };
+  talkTo=key=>{
+    if(talk.open||modal.open)return;
+    clearInput();talk.showModal();select(key)
+  };
+  open.onclick=()=>talkTo('desk');
+  close.onclick=()=>{clear();talk.close()};
+  talk.addEventListener('cancel',clear);
+  talk.addEventListener('close',()=>{if(!talk.open)clear()});
+  addEventListener('pagehide',()=>{if(talk.open)talk.close();clear()});
+  reload.onclick=connect;
+  message.addEventListener('input',state);
+  form.onsubmit=async e=>{
+    e.preventDefault();state();
+    if(!talk.open||send.disabled)return;
+    const id=session,value=text();busy=true;state();status.textContent='正在发送…';
+    try{
+      // Keep only an ephemeral digest and nonce after an ambiguous response;
+      // retries reuse the original id for the same message, even after closing.
+      const hash=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+      if(!current(id))return;
+      const fingerprint=Array.from(new Uint8Array(hash)).join('.');
+      if(pending.get(recipient.uid)?.fingerprint!==fingerprint)pending.set(recipient.uid,{fingerprint,id:window.crypto.randomUUID()});
+      await call(id,{uid:recipient.uid,message:value,requestId:pending.get(recipient.uid).id})
+    }catch{
+      if(current(id)){busy=false;status.textContent='无法准备消息，未发送。';state()}
+    }
+  };
+  open.disabled=false
+}
+if(talk)setupNpcDialog();
 

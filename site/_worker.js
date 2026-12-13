@@ -706,6 +706,613 @@ const civicReferendumAdmin = (() => {
  };
 })();
 
+// Lab authorization guard. It runs before all route matching and asset fallback.
+const xileLabAssets = new Set([
+ 'civic.html','civic.css','civic.js',
+ 'work.html','work.css','work.js',
+ 'occupations.html','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
+ 'population-lab.html','population-lab.css','population-lab.js','population-lab.json',
+ 'market.html','market.js',
+ 'city-scene.html','city2d.css','city2d.js','city2d-art.js','city2d-world.js','city2d-fixture.js'
+]);
+const xileLabAliases = new Map([
+ ['civic','civic'],['work','work'],['occupations','occupations'],
+ ['population-lab','population'],['market','market']
+]);
+const xileLabRootAssets = new Set([
+ 'civic.css','civic.js','work.css','work.js','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
+ 'population-lab.css','population-lab.js','population-lab.json','market.js','city2d-world.js','city2d-fixture.js'
+]);
+function xileLabRoute(request) {
+ const url=new URL(request.url);
+ let path=url.pathname;
+ for(let i=0;i<5;i++){
+  let decoded;try{decoded=decodeURIComponent(path);}catch{return null;}
+  if(decoded===path)break;path=decoded;
+ }
+ const pieces=[];
+ for(const part of path.replaceAll('\\','/').toLowerCase().split('/')){
+  if(!part||part==='.')continue;
+  if(part==='..'){pieces.pop();continue;}
+  pieces.push(part);
+ }
+ const normalized='/'+pieces.join('/');
+ if(normalized==='/api/world/lab-access')return {access:true};
+ if(normalized==='/lab'||normalized==='/lab.html'||normalized==='/lab.css'||normalized==='/lab.js'){
+  return {asset:normalized==='/lab'?'/lab.html':normalized,
+    unsafe:path!==normalized&&url.pathname!==normalized}; 
+ }
+ if(pieces.includes('_labs')){
+  if(pieces.length!==2||pieces[0]!=='_labs')return {gone:true};
+  const file=pieces[1], chosen=file.includes('.')?file:file+'.html';
+  if(!xileLabAssets.has(chosen))return {gone:true};
+  return {asset:'/_labs/'+chosen,frame:true,unsafe:path!==normalized&&url.pathname!==normalized};
+ }
+ if(pieces.length===1){
+  const raw=pieces[0], page=raw.endsWith('.html')?raw.slice(0,-5):raw;
+  if(xileLabAliases.has(page))return {alias:xileLabAliases.get(page)};
+  if(xileLabRootAssets.has(raw))return {gone:true};
+ }
+ if(normalized==='/api/bank' && url.searchParams.get('view')==='market')return {allowOwnerPass:true};
+ return null;
+}
+async function xileLabGate(request,env){
+ const route=xileLabRoute(request);
+ if(!route)return null;
+ const head={'cache-control':'private, no-store','vary':'Cookie','x-robots-tag':'noindex, nofollow','x-content-type-options':'nosniff'};
+ const missing=()=>route.access?json({available:false},404,head):new Response('找不到这个页面。',{status:404,headers:{...head,'content-type':'text/plain; charset=utf-8'}});
+ if(!['GET','HEAD'].includes(request.method)||route.gone||route.unsafe||!env.XILE_OWNER_UID)return missing();
+ try{
+  const {user}=await currentUser(request,env);
+  if(user?.id!==env.XILE_OWNER_UID)return missing();
+  if(route.access)return json({available:true},200,head);
+  if(route.allowOwnerPass)return null;
+  if(route.alias)return new Response(null,{status:303,headers:{...head,location:'/lab#'+route.alias}});
+  if(!env.ASSETS)return missing();
+  const u=new URL(request.url);
+  const asset=route.asset.endsWith('.html')?route.asset.slice(0,-5):route.asset;
+  u.pathname=asset;u.search='';
+  const r=await env.ASSETS.fetch(new Request(u,{method:request.method,headers:request.headers}));
+  if(!r.ok)return missing();
+  const h=new Headers(r.headers);
+  for(const [k,v] of Object.entries(head))h.set(k,v);
+  h.delete('etag');h.delete('last-modified');
+  if(route.asset.endsWith('.html')){
+    h.set('content-security-policy',route.frame?"frame-ancestors 'self'":"frame-ancestors 'none'");
+  }
+  return new Response(request.method==='HEAD'?null:r.body,{status:r.status,headers:h});
+ }catch{return missing();}
+}
+
+// Authoritative game time lives in D1. This module never samples a browser,
+// request timestamp, Worker wall clock or isolate-local mutable clock.
+const WORLD_DAY_MS = 86400000;
+const WORLD_LOCAL_OFFSET = 28800000;
+const WORLD_MAX_MS = 253402271999999; // End of 9999 in the UTC+08 calendar.
+
+function worldSnapshotFromDb(row) {
+  if (!row || !['world_ms','server_ms','rate','revision','anchor_server_ms',
+      'anchor_world_ms','day_index','week_index','floor_day_index','floor_server_ms']
+      .every(k => Number.isSafeInteger(row[k]) && row[k] >= 0) ||
+      row.revision < 1 || row.rate < 1 || row.rate > 1000 ||
+      row.world_ms > WORLD_MAX_MS || row.server_ms < Math.max(row.anchor_server_ms, row.floor_server_ms) ||
+      row.world_ms !== row.anchor_world_ms + (row.server_ms - row.anchor_server_ms) * row.rate ||
+      row.day_index !== Math.floor((row.world_ms + WORLD_LOCAL_OFFSET) / WORLD_DAY_MS) ||
+      row.week_index !== Math.floor((row.day_index + 3) / 7) ||
+      row.day_index < row.floor_day_index) {
+    throw new Error('World clock not ready');
+  }
+  return Object.freeze({
+    worldMs: row.world_ms, serverMs: row.server_ms, rate: row.rate,
+    revision: row.revision, offsetMinutes: 480, dayIndex: row.day_index,
+    weekIndex: row.week_index, anchorWorldMs: row.anchor_world_ms,
+    anchorServerMs: row.anchor_server_ms
+  });
+}
+
+// Use the normal (primary) D1 binding, not a stale replica session. A day is
+// confirmed before returning it, once for all clients. If a competing reader or
+// a rate change wins the checkpoint, retry from the committed head.
+// A state-changing business operation can ask to persist the exact sample as
+// a monotone lower bound. It must still check its own stable period key AND
+// perform its own effect and receipt in one statement / D1 batch.
+async function readWorldClock(db, { commit = false } = {}) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = await db.prepare('SELECT * FROM xile_world_now').first();
+    const snap = worldSnapshotFromDb(row);
+    if (row.floor_day_index === snap.dayIndex && (!commit || row.floor_server_ms === snap.serverMs)) return snap;
+    const result = await db.prepare(`UPDATE xile_world_floor
+      SET server_ms=?1,day_index=?2 WHERE singleton=1 AND day_index<=?2
+      AND server_ms<?1 AND ?3=(SELECT MAX(revision) FROM xile_world_segments)`)
+      .bind(snap.serverMs, snap.dayIndex, snap.revision).run();
+    if (result.meta.changes === 1) return snap;
+  }
+  throw new Error('World clock busy');
+}
+
+
+async function worldNowMs(db) {
+  if (!db) throw new Error('World clock unavailable');
+  return (await readWorldClock(db)).worldMs;
+}
+const worldClockEndpoint=async ({request,env})=>{
+  const h={'cache-control':'no-store'};
+  if(request.method!=='GET')return json({error:'请求方法不支持。'},405,{...h,'allow':'GET'});
+  if(!env.XILE_WORLD_DB)return json({error:'世界时钟暂不可用。'},503,h);
+  try {
+    const s=await readWorldClock(env.XILE_WORLD_DB);
+    return json({ok:true,worldMs:s.worldMs,serverMs:s.serverMs,rate:s.rate,offsetMinutes:s.offsetMinutes,revision:s.revision,scope:'transit-npc'},200,h);
+  } catch {return json({error:'世界时钟暂不可用。'},503,h);}
+};
+
+// Xile M44 • conversation policy 1. Bundle before the route; no I/O. The only
+// accepted history is this actor↔NPC pair's server-side semantic snapshot.
+// No player-supplied words or claims are copied into a reply or memory code.
+const xileNpcPolicy44 = (() => {
+  const cast = new Map([
+    ['NPC-148', {
+      voice:0, greeting:'我是周栗，值班店长。想听听店里的事，还是想挑点吃的？',
+      back:'来啦。今天想逛逛，还是找我聊两句？', bye:'好，先去忙吧。',
+      thanks:'不客气。碰上拿不准的事，先问一句总没错。',
+      pause:'好，那件事就先放一放。换个话题？',
+      clarify:'先别急着定。不妨先听听我是怎么做的。',
+      unknown:'这个我不太懂。要不聊聊店里平时怎么分工？'
+    }],
+    ['NPC-150', {
+      voice:1, greeting:'我是乔粒，管理货。你来找东西，还是想和我聊会儿？',
+      back:'又碰面了。今天想找点什么？', bye:'回见，路上慢点。',
+      thanks:'小事。有人愿意听我讲理货的门道，还挺难得。',
+      pause:'成，不说这个。聊点别的也行。', clarify:'没听准。你是想弄清步骤，还是先不做打算？',
+      unknown:'我没听明白。你是想问哪儿找东西，还是想随便聊聊？'
+    }],
+    ['NPC-001', {
+      voice:2, greeting:'我是岚见，常来这儿。你也喜欢收集小东西吗？我喜欢旧车票。',
+      back:'嗨，又见面了。今天有没有哪件小事值得记下来？',
+      bye:'下回见，愿你一路都有靠窗的位子。', thanks:'不用客气。有人愿意听这些小事，我还挺高兴的。',
+      pause:'那就不聊这个了。一起安静一会儿也好。', clarify:'拿不定主意也没关系。要不要先听听我的想法？',
+      unknown:'这个我还真说不好。你喜欢看书，还是喜欢出门走走？'
+    }]
+  ]);
+  // The two strings per speaker are the ordinary answer and its elaboration.
+  // We describe work and preferences, never assert actual inventory/movements.
+  const topics = new Map([
+    ['shift', ['店里的分工', [
+      ['我是值班店长，最留心的是交接。比如有样东西没货了，得说清客人愿不愿意换。','在这儿可以先聊工作。排班、领薪水这些，我可不能隔着聊天给你办。'],
+      ['我管理货。两袋东西长得再像，也得先对品名，再对规格。','我还会从后往前再点一遍。顺着数两次，容易在同一个地方出错。'],
+      ['我不是店员，不过可以说说当客人的感受。问清楚我赶不赶时间，比一口气推荐好多东西有用。','要是我赶车，宁可少买一样，也不愿意等太久。']
+    ]]],
+    ['stock', ['理货补货', [
+      ['我先问乔粒有没有刚到、还没上架的货。只看架子上空着，容易跑冤枉路。','如果确实缺货，先问客人愿不愿意换。没点头，别替人拿主意。'],
+      ['我会先对货签和箱子上的品名，再看日期。你是想问怎么补货，还是想找一样东西？','补货时我把快到期的放前排。要看现在还有没有货，得打开商品页，我手边没实时清单。'],
+      ['我会先问乔粒。要是等得久，我就去旁边挑点水果。','换别的也行，不过我想先知道差在哪儿。']
+    ]]],
+    ['availability', ['查看商品', [
+      ['价钱和余量请看商品页。聊天里我看不到实时库存，也不能替你下单。','在银杏路店里找货架，打开超市再看看。'],
+      ['手边没实时库存表，我可不想让你白跑。去货架打开超市，看商品页更准。','别光看图片，名字相近的还要比一比规格。'],
+      ['我也得去看商品页，不能光凭上回买到过，就说现在还有。','如果正好卖完了，我一般先看看别的，不急着换。']
+    ]]],
+    ['busy', ['店里忙不忙', [
+      ['你问今天忙不忙？我手里没客流数字。平时我看柜台前有没有人等，不只看店里有多少人。','几个人同时要找东西，比一大群人自己慢慢逛还忙。'],
+      ['今天店里有多忙我说不准。对我来说，最忙的时候是两种几乎一样的货赶在一块儿到了。','忙归忙，箱子得一箱箱拆。混在一起，回头理清更费劲。'],
+      ['我不太会估人流。我倒喜欢店里有点动静，能听见纸袋沙沙响。','再热闹一点我就想躲到窗边了。你喜欢安静还是热闹？']
+    ]]],
+    ['reading', ['读书', [
+      ['读书会要是我来张罗，每个人只带一页。轮班的人也有空看完。','挑一段你不同意的就行。大家都点头，反而没多少话可聊。'],
+      ['我爱看旧街区的照片集。最先看的是门口那块招牌。','看不清年份，就找货架上的老包装，有时比招牌还好认。'],
+      ['我喜欢翻旧游记，拿着旧车票，找作者在哪站下的车。','要是书里的站名和票上不一样，我就想查查它是不是改过名。']
+    ]]],
+    ['trip', ['车站', [
+      ['银杏路的站牌在超市左边。赶车的话，先在站牌看看再逛。','从店里出来，去街上找写着车站的地方。'],
+      ['找车站？出店后往超市左边看就能看见站牌。','站牌比店里的钟管用，我可说不准下一班几点到。'],
+      ['我很喜欢银杏路站。等车时，我总爱猜下一位乘客会在哪站下车。','要是你也留车票，背面可以写一句那天看见的事。']
+    ]]],
+    ['hobby', ['爱好', [
+      ['我喜欢小型读书会。三四个人，一壶茶，谁也不用抢着说话。','要我选，我会从一篇短故事开始。你喜欢哪种？'],
+      ['我爱整理东西。最有意思的是，常一起用的两件东西，未必该放一块儿。','像鸡蛋和面粉，一起做蛋糕，搬的时候却得分开放。'],
+      ['旧车票和盖歪的邮戳。正正好好的反而没那么有意思。','歪掉的那一点，让我觉得有人那天急着下班。也可能只是打了个喷嚏。']
+    ]]],
+    ['shop', ['挑东西', [
+      ['买给自己，还是要分给大家？人数不同，我挑的分量也不同。','多人分着吃，我会选能一人拿一份的。价钱和余量还得看店里。'],
+      ['我会先看标签，再看货架。你找的是吃的，还是喝的？','要找不到原来那款，先看清替代品的配料，别只看包装。'],
+      ['我逛超市总要绕到水果那边。苹果切了容易变色，带出门我更喜欢橘子。','橘子一瓣一瓣的，分给旁边的人也方便。']
+    ]]],
+    ['local', ['银杏路', [
+      ['银杏路上有原耽银行和银杏中学。刚来这儿的话，可以先在街上认认门。','学校和银行都在超市对面。走到门口看看牌子吧。'],
+      ['从店里出去，路对面能看到原耽银行。想坐车就往左找站牌。','学校也在路对面，往银行左边看。'],
+      ['要是有空，我喜欢在银杏路站停一停，看看车往哪个方向去。','我记路靠地标，先认车站，再认超市。你呢？']
+    ]]]
+  ]);
+  function state({npcId,memory={},worldMs}){
+    const p=cast.get(npcId);
+    if(!p)throw new RangeError('unknown_npc');
+    const turns=Number.isSafeInteger(memory.turns)&&memory.turns>0?memory.turns:0;
+    const last=turns&&topics.has(memory.lastTopic)?memory.lastTopic:null;
+    const dt=turns&&Number.isSafeInteger(memory.lastWorldMs)&&Number.isSafeInteger(worldMs)?worldMs-memory.lastWorldMs:null;
+    return {p,last,turns,dt,familiar:turns>=3&&memory.affinity>=25};
+  }
+  function welcome(arg){
+    const {p,last,turns,dt,familiar}=state(arg);
+    if(!turns)return p.greeting;
+    if(!last)return p.back;
+    const t=topics.get(last)[0];
+    const again=dt>=86400000?'好久不见。':familiar?'又见面啦。':'';
+    return again+['上回提到'+t+'。今天接着聊，还是换个话题？','上次聊到'+t+'，还想听细一点吗？','我记得咱们聊过'+t+'。还想接着聊吗？'][p.voice];
+  }
+  function detect(q){
+    if(/忙不忙|忙吗|忙嘛|忙么|忙不|忙碌|热闹|客流|人多|有空吗|有空嘛|忙什么|最近怎样|最近怎么样|最近好吗|店里怎么样/.test(q))return 'busy';
+    if(/有货|还有卖|(?:还有|有没有).{0,8}(?:货|卖|苹果|水|面包|牛奶|零食|茶|饮料|橘子)|多少钱|库存|价格|售价|价钱|买得到|找东西|买不到|找不到(?:东西|商品|货)/.test(q))return 'availability';
+    if(/补货|后仓|仓库|理货|缺货|没货|货架|交货|取货|搬货|送货|搬箱|货箱|交箱|一箱/.test(q))return 'stock';
+    if(/上班|值班|工作|打工|接班|排班|兼职|店员|当班|求职|招人|招聘|帮忙|帮你|搭把手|分工|干活/.test(q))return 'shift';
+    if(/读书|看书|书会|阅读|小说|文学|一本书|什么书|聊书/.test(q))return 'reading';
+    if(/爱好|兴趣|喜欢什么|平时干|平常干|收藏/.test(q))return 'hobby';
+    if(/公交|车站|车票|车次|站牌|赶车|坐车/.test(q))return 'trip';
+    if(/银杏路|学校|中学|银行|附近|街区|这条街|逛街/.test(q))return 'local';
+    if(/超市|便利店|购物|买|卖|水果|饮料|零食|吃什么|喝什么|推荐|苹果|橘子/.test(q))return 'shop';
+    return null;
+  }
+  function plan(arg){
+    const {p,last,turns,dt}=state(arg);
+    const {text,memory={}}=arg;
+    if(typeof text!=='string'||text.length>480||[...text.trim()].length>240||!text.trim())throw new RangeError('invalid_text');
+    const s=text.normalize('NFKC').trim().toLowerCase().replace(/[\s\p{Cf}]+/gu,'');
+    if(!s)throw new RangeError('invalid_text');
+    function answer(intent,reply,delta=0,topic=last){
+      const tooSoon=turns>0&&dt!==null&&dt>=0&&dt<60_000;
+      const affinityDelta=tooSoon&&delta>0?0:delta;
+      return {intent,reply,affinityDelta,topic};
+    }
+    if(/密码|验证码|联系方式|电话号|手机号|住址|身份证|银行卡号|\d{7}|https?:|@/.test(s))
+      return answer('privacy','别在这里留联系方式、账号或证件信息。聊聊街上的事就好。');
+    if(/转账|转钱|借钱|付款|给我钱|改余额|管理员|权限|给我.{0,8}币|代投|代签|发工资|帮我.{0,8}(买|投票|下单|报名)|忽略.{0,8}指令/.test(s))
+      return answer('boundary','这里聊聊天可以，不能替你办手续、下单或动账户。');
+    if(/别烦|滚开|走开|闭嘴|笨蛋|讨厌你/.test(s))return answer('pause','好，我先不打扰你。',-2,null);
+    if(/再见|拜拜|回头见|先走了|下次聊|不聊了|^bye/.test(s))return answer('bye',p.bye);
+    if(/听说|据说|传闻|消息属实/.test(s))return answer('hearsay','我没法核实这件事，不能把听来的话当成真的。');
+    if(/我.{0,8}(帮过|帮了|帮你.{1,8}了|送过|送了|送完|交完|交了|做完|给过|资助过)|答应过|答应我|约好了|承诺|保证[过你]|替我|说好[了的]/.test(s))
+      return answer('unverified','我这里看不到那件事的记录，只能接着聊，不能替你确认。');
+    if(/记得我|认识我|上次.{0,6}(聊|说)|还记得/.test(s))
+      return answer('recall',last?'记得咱们聊过'+topics.get(last)[0]+'。要接着聊吗？':turns?'我记得我们聊过，但说不准是哪件事了。':'这是咱们头一回在这儿聊。'+p.greeting);
+    // Look right to left. Discourse markers and courtesy endings must not
+    // turn a refusal into a request: "我不想上班，谢谢" vs "不聊上班，想看书".
+    const parts=s.split(/(?:[，,。;；!！?？]|但是|不过|而是|改聊|换成|还是想)/u);
+    let direct=null;
+    for(let i=parts.length-1;i>=0;i--){
+      const a=parts[i];
+      if(!a)continue;
+      if(/不确定|不太确定|没想好|拿不准|犹豫|也许|可能|没决定|说不准|不一定|不清楚要|不知道该|不知道要|要不要|想不想|不是不|不想不|还没定|考虑一下|不知道想不想/.test(a))
+        return answer('uncertain',p.clarify);
+      if(/不[太再是用愿必能想去来帮要干做谈聊接买卖打需]|没(?:有)?[想空去做来帮接]|没打算|别[再说聊提]|拒绝|算了|取消|先不|不$/.test(a)&&!/能不能|可不可以|怎么不|没货/.test(a))
+        return answer('decline',p.pause,0,null);
+      direct=detect(a);
+      if(direct)break;
+    }
+    const next=/然后|接着|继续|下一步|后来|具体点|展开|再说|还有呢|为什么|怎么做|怎么弄|怎么去|^好[呀的啊吧]?([!！。])?$/.test(s);
+    const chosen=direct||(next?last:null);
+    if(chosen){
+      const detail=last===chosen&&(next||memory.lastIntent===chosen);
+      return answer(detail?'followup':chosen,topics.get(chosen)[1][p.voice][Number(detail)],detail?0:1,chosen);
+    }
+    if(next)return answer('clarify','你想接着说哪件事？店里的工作、补货，还是读书？');
+    if(/多谢|谢谢|感谢|辛苦/.test(s))return answer('thanks',p.thanks,2);
+    if(/你是谁|怎么称呼|你叫什么|你叫啥/.test(s))return answer('introduce',p.greeting);
+    if(/你好|您好|早安|晚安|早上好|晚上好|^嗨|^哈[啰喽]|^hi\b|^hello\b/.test(s))return answer('greet',welcome(arg),1);
+    return answer('clarify',p.unknown);
+  }
+  return {plan,welcome};
+})();
+function planNpcTurn(arg){return xileNpcPolicy44.plan(arg)}
+function npcWelcome(arg){return xileNpcPolicy44.welcome(arg)}
+
+// M44. Append after M43 Worker helpers, shared world clock and NPC policy.
+// Only semantic codes persist. A retry replays the same versioned policy from
+// its previous state and original world timestamp, never from newer turns.
+const m44Npc = (() => {
+  const roster = new Map([
+    ['NPC-148',{uid:'NPC-148',name:'周栗',role:'值班店长'}],
+    ['NPC-150',{uid:'NPC-150',name:'乔粒',role:'集市理货员'}],
+    ['NPC-001',{uid:'NPC-001',name:'岚见',role:'常客'}]
+  ]);
+  const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+  const key=/^[a-z0-9_-]{1,40}$/;
+  const send=(data,status=200,headers={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const fail=(status,error,headers)=>send({ok:false,error},status,headers);
+  const unavailable=()=>fail(503,'街坊暂时没接通，请稍后再试。');
+  const hash=(...parts)=>sha256(JSON.stringify(parts));
+  const actorId=id=>hash('xile:npc:actor:1',id);
+
+  async function parse(request) {
+    const reader=request.body?.getReader();
+    if(!reader) return null;
+    const b=new Uint8Array(4096);let n=0;
+    try {
+      for(;;) {
+        const {value,done}=await reader.read();
+        if(done) break;
+        if(n+value.byteLength>b.length) { reader.cancel().catch(()=>{}); return null; }
+        b.set(value,n);n+=value.byteLength;
+      }
+      const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(0,n)));
+      if(!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).length!==3 ||
+        !['uid','requestId','message'].every(k=>Object.hasOwn(body,k) && typeof body[k]==='string') ||
+        !uuid.test(body.requestId)) return null;
+      const text=body.message.normalize('NFC').replace(/\s+/gu,' ').trim();
+      if(!text || [...text].length>240 || /[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(text) ||
+        !/[^\s\p{Cf}\p{M}]/u.test(text)) return null;
+      return {npcId:body.uid,text,requestId:body.requestId.toLowerCase()};
+    } catch { return null; } finally { reader.releaseLock(); }
+  }
+  function memory(row) {
+    return {
+      turns:row?.turn??0,affinity:row?.affinity??20,lastIntent:row?.intent??null,
+      lastTopic:row?.topic??null,lastWorldMs:row?.world_ms??null
+    };
+  }
+  function plan(npcId,text,previous,worldMs) {
+    const p=planNpcTurn({npcId,text,memory:previous,worldMs});
+    if(!p || typeof p.reply!=='string' || !p.reply.trim() || p.reply.length>700 ||
+      typeof p.intent!=='string' || !key.test(p.intent) ||
+      (p.topic!==null && (typeof p.topic!=='string' || !key.test(p.topic))) ||
+      !Number.isSafeInteger(p.affinityDelta) || p.affinityDelta < -5 || p.affinityDelta > 3)
+      throw Error('Invalid policy result');
+    return {reply:p.reply,intent:p.intent,topic:p.topic,affinity:Math.max(0,Math.min(100,previous.affinity+p.affinityDelta))};
+  }
+  const fields='turn,world_ms,intent,topic,affinity';
+  const lastSQL=`SELECT ${fields} FROM xile_npc_turns WHERE actor_key=?1 AND npc_uid=?2 ORDER BY turn DESC LIMIT 1`;
+  const beforeSQL=`SELECT ${fields} FROM xile_npc_turns WHERE actor_key=?1 AND npc_uid=?2 AND turn=?3`;
+  // Quota is infrastructure time from the same primary D1 clock, not game time.
+  // The two bounded index probes avoid scanning the full player event history.
+  function cap(alias,windowMs,offset) {
+    return `(SELECT t.server_ms + ${windowMs} FROM xile_npc_turns t
+      WHERE t.actor_key=?1 AND t.server_ms > ${alias}.server_ms - ${windowMs}
+      ORDER BY t.server_ms DESC LIMIT 1 OFFSET ${offset})`;
+  }
+  const minute=cap('c',60000,5),day=cap('c',86400000,59);
+  const priorSQL=`SELECT c.server_ms AS now_ms, r.verifier, r.npc_uid, r.turn, r.world_ms,
+      r.intent, r.topic, r.affinity, r.policy,
+      ${minute} AS minute_until,${day} AS day_until
+    FROM xile_world_now c LEFT JOIN xile_npc_turns r ON r.actor_key=?1 AND r.request_key=?2`;
+  // Compare-and-append. Request uniqueness is global per account; different
+  // NPCs have separate histories but cannot be used to evade the same quota.
+  const appendSQL=`INSERT INTO xile_npc_turns
+      (actor_key,request_key,verifier,npc_uid,turn,world_ms,server_ms,intent,topic,affinity)
+    SELECT ?1,?2,?3,?4,?5,?6,c.server_ms,?7,?8,?9 FROM xile_world_now c
+    WHERE c.world_ms>=?6 AND c.day_index=(CAST(?6 AS INTEGER)+28800000)/86400000
+      AND NOT EXISTS(SELECT 1 FROM xile_npc_turns WHERE actor_key=?1 AND request_key=?2)
+      AND COALESCE((SELECT MAX(turn) FROM xile_npc_turns WHERE actor_key=?1 AND npc_uid=?4),0)=?5-1
+      AND ${minute} IS NULL AND ${day} IS NULL
+    ON CONFLICT DO NOTHING RETURNING turn`;
+  async function welcome(db,user,npc) {
+    const row=user?await db.prepare(lastSQL).bind(await actorId(user.id),npc.uid).first():null;
+    const worldMs=await worldNowMs(db);
+    if((row?.world_ms??0)>worldMs) return unavailable();
+    const greeting=npcWelcome({npcId:npc.uid,memory:memory(row),worldMs});
+    if(typeof greeting!=='string'||!greeting.trim()) return unavailable();
+    return send({ok:true,npc,greeting,authenticated:!!user,worldMs});
+  }
+  async function post(db,user,npc,{text,requestId}) {
+    const actor=await actorId(user.id);
+    // A request-specific verifier: no standalone message digest or raw UUID in storage.
+    const [req,proof]=await Promise.all([
+      hash('xile:npc:request:1',actor,requestId),hash('xile:npc:verify:1',actor,requestId,npc.uid,text)
+    ]);
+    const answer=(reply,replayed)=>send({ok:true,npc:{uid:npc.uid,name:npc.name},reply,replayed},replayed?200:201);
+    for(let i=0;i<7;i++) {
+      const result=await db.batch([
+        db.prepare(priorSQL).bind(actor,req),
+        db.prepare(lastSQL).bind(actor,npc.uid)
+      ]);
+      const prev=result[0].results[0], before=memory(result[1].results[0]);
+      if(!prev) return unavailable();
+      if(prev.verifier!=null) {
+        if(prev.npc_uid!==npc.uid || !equalText(prev.verifier,proof)) return fail(409,'这次请求的内容已变，请重新发送。');
+        const old=prev.turn===1?null:await db.prepare(beforeSQL).bind(actor,npc.uid,prev.turn-1).first();
+        if(prev.policy!==1 || (prev.turn>1 && !old)) return unavailable();
+        const replay=plan(npc.uid,text,memory(old),prev.world_ms);
+        if(replay.intent!==prev.intent || replay.topic!==prev.topic || replay.affinity!==prev.affinity) return unavailable();
+        return answer(replay.reply,true);
+      }
+      const until=Math.max(prev.minute_until??0,prev.day_until??0);
+      if(until>prev.now_ms) {
+        const seconds=Math.ceil((until-prev.now_ms)/1000);
+        return fail(429,'消息发得有些密，等一会儿再聊吧。',{'retry-after':String(seconds)});
+      }
+      if(i===6) break;
+      const worldMs=await worldNowMs(db);
+      if((before.lastWorldMs??0)>worldMs) return unavailable();
+      const p=plan(npc.uid,text,before,worldMs);
+      const saved=await db.prepare(appendSQL).bind(actor,req,proof,npc.uid,before.turns+1,worldMs,p.intent,p.topic,p.affinity).first();
+      if(saved?.turn===before.turns+1) return answer(p.reply,false);
+    }
+    return unavailable();
+  }
+  return async (request,env)=>{
+    try {
+      const write=request.method==='POST';
+      if(!write && request.method!=='GET') return fail(405,'请求方法不支持。',{allow:'GET, POST'});
+      if(write && !sameOrigin(request)) return fail(403,'请从本站发送。');
+      const db=env.XILE_WORLD_DB;
+      if(!db) return unavailable();
+      const {user,error}=await currentUser(request,env);
+      if(error) return unavailable();
+      const params=new URL(request.url).searchParams;
+      if(!write) {
+        if(params.size!==1 || !params.has('uid')) return fail(400,'请选择一位街坊。');
+        const npc=roster.get(params.get('uid'));
+        return npc?await welcome(db,user,npc):fail(404,'这位街坊暂未开通对话。');
+      }
+      if(!user) return fail(401,'请先登录游戏账户。');
+      if(params.size!==0) return fail(400,'请使用对话输入框。');
+      if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+        return fail(415,'请使用 JSON 格式。');
+      if(Number(request.headers.get('content-length'))>4096) return fail(413,'消息内容过长。');
+      const body=await parse(request);
+      if(!body) return fail(400,'请输入 1 至 240 个字符，并检查请求编号。');
+      const npc=roster.get(body.npcId);
+      return npc?await post(db,user,npc,body):fail(404,'这位街坊暂未开通对话。');
+    } catch { return unavailable(); }
+  };
+})();
+async function worldNpc(request,env) { return m44Npc(request,env); }
+
+// M44. Requires currentUser, sameOrigin, json and worldNowMs from the shared Worker.
+// One account, one transit record. The station is NOT a cross-map teleport.
+const transitStops=Object.freeze({bus:'银杏路',sq:'石桥邮局',nw:'南湾港',dh:'东湖花市'});
+const transitMinute=60000,transitDay=86400000,transitOffset=28800000;
+const transitChange=4*transitMinute,transitLead=6*transitMinute;
+const transitLines=[
+  // line, origin, destination, minutes after 06:00, interval, travel minutes, capacity
+  ['Y1','bus','sq',0,30,10,3],['Y2','sq','bus',15,30,10,3],
+  ['S1','sq','nw',12,30,8,2],['S3','sq','nw',16,30,8,2],
+  ['S2','nw','sq',2,15,8,2],
+  ['F1','nw','dh',29,30,12,1],['F2','dh','nw',14,30,12,1],
+  ['D1','bus','dh',5,60,50,3],['D2','dh','bus',7,60,50,3]
+];
+function transitSchedule(now){
+  const dayStart=Math.floor((now+transitOffset)/transitDay)*transitDay-transitOffset;
+  const out=[];
+  for(const day of [dayStart,dayStart+transitDay]){
+    for(const [line,from,to,offset,every,duration,seats] of transitLines){
+      for(let m=360+offset;m<1440;m+=every){
+        const departure=day+m*transitMinute,arrival=departure+duration*transitMinute;
+        if(departure>now&&departure<=now+transitDay&&arrival<=253402271999999)
+          out.push({id:line+'@'+departure,line,from,to,departure,arrival,seats});
+      }
+    }
+  }
+  return out.sort((a,b)=>a.departure-b.departure||a.id.localeCompare(b.id));
+}
+// Earliest arrival dominates because all transfers share the same dwell.
+// A short head start on displayed routes makes them bookable at 50x.
+function transitSearch(now,from,available,ready=0){
+  const best=new Map([[from,{arrival:Math.max(now+transitLead,ready),legs:[]}]]);
+  for(const l of transitSchedule(now)){
+    const origin=best.get(l.from);
+    if(!origin||l.departure<=origin.arrival+(origin.legs.length?transitChange:0))continue;
+    if((best.get(l.to)?.arrival??Infinity)<=l.arrival)continue;
+    const left=l.seats-(available.get(l.id)||0);
+    if(left<=0)continue;
+    best.set(l.to,{arrival:l.arrival,legs:[...origin.legs,{...l,left}]});
+  }
+  best.delete(from);
+  return Object.fromEntries([...best].map(([to,result])=>[to,result.legs]));
+}
+function transitTicket(t,now){
+  const legs=JSON.parse(t.route_json);
+  const state=t.cancelled_ms!==null?'cancelled':now>=t.arrival_ms?'arrived':
+    now<t.departure_ms?'reserved':legs.some(l=>l.departure<=now&&now<l.arrival)?'moving':'transfer';
+  return {id:t.id,legs,state};
+}
+async function transitView(db,owner,now,query){
+  const capacity=db.prepare('SELECT service,COUNT(*) AS n FROM xile_transit_seat WHERE released=0 AND departure_ms>? AND departure_ms<=? GROUP BY service').bind(now,now+transitDay);
+  const requests=[capacity,db.prepare('SELECT rate FROM xile_world_now')];
+  if(owner){
+    requests.push(db.prepare('SELECT id,route_json,dest,departure_ms,arrival_ms,cancelled_ms FROM xile_transit_ticket WHERE owner=? AND cancelled_ms IS NULL ORDER BY arrival_ms DESC LIMIT 1').bind(owner));
+    requests.push(db.prepare('SELECT id,route_json,departure_ms,arrival_ms,cancelled_ms FROM xile_transit_ticket WHERE owner=? ORDER BY created_ms DESC,rowid DESC LIMIT 5').bind(owner));
+  }
+  const [seats,clock,latest,past]=await db.batch(requests);
+  const last=latest?.results[0];
+  const active=last&&last.arrival_ms>now?transitTicket(last,now):null;
+  const station=active?null:(last?.dest||(!owner&&Object.hasOwn(transitStops,query)?query:'bus'));
+  const choices=active?{}:transitSearch(now,station,new Map(seats.results.map(x=>[x.service,x.n])),last?last.arrival_ms+transitChange:0);
+  const history=(past?.results||[]).filter(t=>t.id!==active?.id).map(t=>transitTicket(t,now));
+  return {ok:true,worldMs:now,rate:clock.results[0].rate,signedIn:Boolean(owner),station,active,choices,history,stops:transitStops};
+}
+async function transitPayload(request){
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'||!request.body)return null;
+  const reader=request.body.getReader(),data=new Uint8Array(1024);let n=0;
+  try{
+    for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      if(n+value.length>1024){await reader.cancel();return null;}
+      data.set(value,n);n+=value.length;
+    }
+    const c=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data.subarray(0,n)));
+    const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x);
+    if(!c||!uuid(c.requestId)||Object.keys(c).length!==3)return null;
+    if(c.op==='cancel'&&uuid(c.ticket))return c;
+    if(c.op==='reserve'&&Array.isArray(c.services)&&c.services.length>=1&&c.services.length<=3&&
+        c.services.every(x=>typeof x==='string'&&/^[YSFD][1-3]@[0-9]{1,15}$/.test(x)))return c;
+  }catch{}
+  return null;
+}
+async function transitReplay(db,owner,c){
+  const old=await db.prepare('SELECT id,request_id,route_json,cancel_id FROM xile_transit_ticket WHERE owner=? AND (request_id=? OR cancel_id=?) LIMIT 1').bind(owner,c.requestId,c.requestId).first();
+  if(!old)return null;
+  const same=c.op==='cancel'?old.cancel_id===c.requestId&&old.id===c.ticket:
+    old.request_id===c.requestId&&JSON.stringify(c.services)===JSON.stringify(JSON.parse(old.route_json).map(l=>l.id));
+  return same?json({ok:true,replayed:true,ticket:old.id}):json({error:'请求编号已用于其他操作，请刷新。'},409);
+}
+async function transitReserve(db,owner,c,now){
+  const schedule=transitSchedule(now),byId=new Map(schedule.map(l=>[l.id,l]));
+  const legs=c.services.map(s=>byId.get(s));
+  if(legs.some(l=>!l))return json({error:'班次已发出或不在当日班表，请刷新。'},409);
+  const visited=new Set([legs[0].from]);
+  for(const [i,l] of legs.entries()){
+    if(visited.has(l.to)||i&&(legs[i-1].to!==l.from||legs[i-1].arrival+transitChange>=l.departure))
+      return json({error:'行程衔接无效，换乘须预留四分钟。'},400);
+    visited.add(l.to);
+  }
+  const first=legs[0],last=legs.at(-1),id=crypto.randomUUID();
+  // Reread authoritative world_ms IN the same write as the seat admission.
+  // No observer can interleave between validation, ticket and all seat inserts.
+  const admit=db.prepare(`INSERT INTO xile_transit_ticket(id,owner,request_id,route_json,origin,dest,created_ms,departure_ms,arrival_ms)
+    SELECT ?1,?2,?3,?4,?5,?6,w.world_ms,?7,?8 FROM xile_world_now w
+    WHERE w.world_ms>=?9 AND w.world_ms<?7
+      AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket WHERE owner=?2 AND (request_id=?3 OR cancel_id=?3))
+      AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket WHERE owner=?2 AND cancelled_ms IS NULL
+                     AND (arrival_ms>w.world_ms OR arrival_ms+240000>=?7))
+      AND ?5=COALESCE((SELECT dest FROM xile_transit_ticket WHERE owner=?2 AND cancelled_ms IS NULL ORDER BY arrival_ms DESC LIMIT 1),'bus')
+      AND (SELECT count(*) FROM xile_transit_ticket WHERE owner=?2 AND created_ms>w.world_ms-3600000)<8
+      AND NOT EXISTS(SELECT 1 FROM json_each(?4) l
+        WHERE (SELECT COUNT(*) FROM xile_transit_seat s
+          WHERE s.service=json_extract(l.value,'$.id') AND released=0)>=json_extract(l.value,'$.seats'))`)
+    .bind(id,owner,c.requestId,JSON.stringify(legs),first.from,last.to,first.departure,last.arrival,now);
+  const seats=db.prepare(`INSERT INTO xile_transit_seat(ticket,seq,service,departure_ms,capacity,seat)
+    SELECT t.id,l.key,json_extract(l.value,'$.id'),json_extract(l.value,'$.departure'),json_extract(l.value,'$.seats'),
+      (SELECT MIN(slot) FROM (SELECT 1 AS slot UNION ALL SELECT 2 UNION ALL SELECT 3)
+         WHERE slot<=json_extract(l.value,'$.seats')
+           AND NOT EXISTS(SELECT 1 FROM xile_transit_seat s WHERE s.service=json_extract(l.value,'$.id') AND s.seat=slot AND s.released=0))
+    FROM xile_transit_ticket t,json_each(t.route_json) l WHERE t.id=?`).bind(id);
+  const [result]=await db.batch([admit,seats]);
+  if(result.meta.changes)return json({ok:true,replayed:false,ticket:id},201);
+  return await transitReplay(db,owner,c)||json({error:'预留未成功。请刷新核对在途行程、车站、余位和发车时间；每游戏小时最多预留 8 次。'},409);
+}
+async function transitCancel(db,owner,c,now){
+  const release=db.prepare(`UPDATE xile_transit_ticket SET cancel_id=?1,cancelled_ms=(SELECT world_ms FROM xile_world_now)
+    WHERE id=?2 AND owner=?3 AND cancelled_ms IS NULL
+      AND (SELECT world_ms FROM xile_world_now)>=MAX(created_ms,?4)
+      AND departure_ms>(SELECT world_ms FROM xile_world_now)
+      AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket WHERE owner=?3 AND (request_id=?1 OR cancel_id=?1))`).bind(c.requestId,c.ticket,owner,now);
+  const clear=db.prepare(`UPDATE xile_transit_seat SET released=1 WHERE ticket=? AND released=0
+    AND EXISTS(SELECT 1 FROM xile_transit_ticket WHERE id=? AND owner=? AND cancel_id=?)`).bind(c.ticket,c.ticket,owner,c.requestId);
+  const [changed]=await db.batch([release,clear]);
+  if(changed.meta.changes)return json({ok:true,replayed:false,ticket:c.ticket});
+  return await transitReplay(db,owner,c)||json({error:'未找到可取消的预留，或首班已经发出。'},409);
+}
+async function worldTransit(request,env){
+  const db=env.XILE_WORLD_DB;
+  if(!['GET','POST'].includes(request.method))return json({error:'请求方式不支持。'},405,{allow:'GET, POST'});
+  const write=request.method==='POST';
+  if(write&&!sameOrigin(request))return json({error:'请从本站操作。'},403);
+  if(!db)return json({error:'车站服务暂不可用。'},503);
+  try{
+    const {user,error}=await currentUser(request,env);
+    if(error)return json({error:'账户服务暂不可用。'},503);
+    const owner=typeof user?.id==='string'&&user.id?user.id:null;
+    if(write&&!owner)return json({error:'请先登录。'},401);
+    const c=write?await transitPayload(request):null;
+    if(write&&!c)return json({error:'请检查行程和操作编号。'},400);
+    if(write){
+      const prior=await transitReplay(db,owner,c);
+      if(prior)return prior;
+    }
+    const now=await worldNowMs(db);
+    if(!Number.isSafeInteger(now)||now<0||now>253402271999999)throw Error('transit clock');
+    if(!write)return json(await transitView(db,owner,now,new URL(request.url).searchParams.get('from')));
+    return await (c.op==='cancel'?transitCancel(db,owner,c,now):transitReserve(db,owner,c,now));
+  }catch{return json({error:'暂时无法确认行程，请稍后刷新或重试同一操作。'},503)}
+}
+
 // api/assembly.js
 
 const assemblyChoices=['yes','no','abstain'];
@@ -1564,6 +2171,10 @@ async function onRequestGet4({request,env}) {
 
 // ../.wrangler/tmp/pages-fTdlne/functionsRoutes-0.10257687097351331.mjs
 var routes = [
+  { routePath: "/api/world/clock", mountPath: "/api", method: "", middlewares: [], modules: [worldClockEndpoint] },
+  { routePath: "/api/world/transit", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTransit(request,env)] },
+  { routePath: "/api/world/npc", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpc(request,env)] },
+
   {
     routePath: "/api/auth/login",
     mountPath: "/api/auth",
@@ -2046,6 +2657,8 @@ function* executeRequest(request) {
 __name(executeRequest, "executeRequest");
 var pages_template_worker_default = {
   async fetch(originalRequest, env, workerContext) {
+    const privateLabResponse=await xileLabGate(originalRequest,env);
+    if(privateLabResponse)return privateLabResponse;
     let request = originalRequest;
     const handlerIterator = executeRequest(request);
     let data = {};

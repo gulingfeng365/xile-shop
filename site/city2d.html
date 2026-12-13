@@ -2,14 +2,15 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123f39"><title>银杏路 · 喜乐街区</title>
-<link rel="stylesheet" href="/city2d.css"><script type="module" src="/city2d.js"></script></head>
+<link rel="stylesheet" href="/city2d.css?v=m44"><script type="module" src="/city2d.js?v=m44"></script></head>
 <body><div class="frame">
 <header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>银杏路</h1></div>
-<span class="local">仅本页试玩 · 刷新重置</span><a href="/map">返回地图 ↗</a></header>
+<span class="local">喜乐街区 · 步行地图</span>
+<button id="npcOpen" type="button" aria-haspopup="dialog" aria-controls="npcTalk" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 19H6l-4 3 1-6V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8Z"/><path d="M7 9h10M7 13h6"/></svg>找街坊聊天</button><a href="/map">返回地图 ↗</a></header>
 <main>
-<section id="task" aria-label="补货委托"><div class="small">喜乐超市 · 补货委托</div><div class="instruction"><strong id="step">准备出门</strong><button id="guide" disabled>带路</button></div>
-<div class="meter" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="counts"><div>后仓<b id="stock">90</b></div><div>手持<b id="carry">0</b></div><div>已交付<b id="done">0</b></div></div></section>
+<section id="routeCard" aria-label="街区导航"><div class="small" id="routeMode">推荐目的地</div>
+<div class="instruction"><strong id="step">喜乐超市</strong><button id="guide" disabled>带路</button></div>
+<div id="routeIntro">进店逛货架，或去服务台找乔粒。</div></section>
 <section class="world" aria-label="可步行地图">
 <canvas id="game" tabindex="0" aria-label="点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
 <div class="pin" id="pin">家门口</div><button id="overview" aria-pressed="false">全景</button>
@@ -21,5 +22,25 @@
 </section>
 <p id="keys">点地图或地点自动步行 · 拖摇杆或按方向键移动 · E 互动</p>
 </main>
-<dialog aria-labelledby="title"><h2 id="title"></h2><p id="body"></p><a id="visit"></a><form method="dialog"><button autofocus>回到街上</button></form></dialog>
+<dialog id="placeNote" aria-labelledby="title"><h2 id="title"></h2><p id="body"></p><a id="visit"></a><form method="dialog"><button autofocus>返回</button></form></dialog>
+<dialog id="npcTalk" aria-labelledby="npcTitle" aria-describedby="npcNotice">
+<div class="npcHead">
+<div class="portrait" aria-hidden="true">
+<svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#f3dbae"/><path class="uniform" d="M8 41 Q24 22 40 41 Q24 55 8 41" fill="#307352"/><rect x="11" y="12" width="26" height="20" rx="7" fill="#573620"/><rect x="13" y="16" width="22" height="18" rx="7" fill="#f9c794"/><g class="cap"><path d="M11 17V12Q11 6 17 6H31Q37 6 37 12V17" fill="#185d4d"/><rect x="8" y="14" width="32" height="5" rx="2.5" fill="#34815d"/><rect x="22" y="9" width="4" height="4" fill="#f6c967"/></g><circle cx="19" cy="24" r="1.8" fill="#243d34"/><circle cx="29" cy="24" r="1.8" fill="#243d34"/></svg>
+</div>
+<div><h2 id="npcTitle">乔粒</h2><span id="npcRole">喜乐超市 · 理货员 · NPC</span></div>
+<button id="npcClose" type="button" autofocus aria-label="关闭对话">✕</button></div>
+<div id="npcWho" role="group" aria-label="选择交谈对象">
+<button type="button" data-actor="desk">乔粒</button><button type="button" data-actor="manager">周栗</button><button type="button" data-actor="customer">岚见</button></div>
+<p id="npcNotice">服务器会记录互动行为，不保存对话原文。请勿发送个人信息。</p>
+<p id="npcReply" hidden></p>
+<p id="npcStatus" role="status"></p>
+<div class="npcLinks"><a target="_blank" rel="noopener noreferrer" href="/account#desk" id="npcLogin" hidden>登录后回来 ↗</a><button id="npcReload" type="button" hidden>重新连接</button></div>
+<form id="npcForm" hidden autocomplete="off" method="dialog">
+<label for="npcMessage">说点什么 <span id="npcCount">0 / 240</span></label>
+<textarea id="npcMessage" rows="3" maxlength="480" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="比如：今天店里忙吗？" aria-describedby="npcCount"></textarea>
+<button id="npcSend" type="submit" disabled>发送给乔粒</button>
+</form>
+</dialog>
 </div></body></html>
+
