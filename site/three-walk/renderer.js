@@ -100,7 +100,8 @@ function face(f){
  }
  if(!f.panels)return;
  f.panels.forEach((o,i)=>{
-   const d=.004+i*.00024;
+   // Dense brick joints must stay behind the sign (46 mm) and recessed bays (42 mm).
+   const d=.004+i*Math.min(.00024,.032/Math.max(1,f.panels.length-1));
    poly(o.vertices.map(p=>pt(p.x+d*n[0],p.y+d*n[1],p.z+d*n[2])),o.fill,o.material==='glass'?'glass':'trim');
  });
  for(const bay of f.panels.bays||[]){

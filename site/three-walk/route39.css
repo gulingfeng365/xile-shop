@@ -1,0 +1,19 @@
+#walk-route,#exp-waypoint-label{position:absolute;top:calc(var(--top) + 157px);font-size:13px}
+#walk-route{right:var(--right);z-index:3;min-height:44px;padding-inline:16px}
+#exp-waypoint-label{left:var(--left);max-width:calc(100% - 112px);padding:10px 14px;border-radius:20px;background:#0a211fec;box-shadow:inset 0 0 0 1px #ffffff35;color:#fffbe9;font-variant-numeric:tabular-nums;pointer-events:none}
+#exp-waypoint-label[data-arrived=true]{color:#c3f2bd}
+#walk-destinations{width:min(386px,calc(100% - 28px));max-height:calc(100dvh - 42px);max-height:calc(100% - 42px);padding:16px 18px;background:#f6f5eb;color:#143b31;border:none;border-radius:24px;touch-action:pan-y;overscroll-behavior:contain}
+#walk-destinations::backdrop{background:#0a221e9c}
+#walk-destinations header{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}
+#walk-destinations p{font-size:13px;color:#4d645c;margin:12px 0}
+#walk-destinations :is(.local-stops,.outside-stops){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 18px}
+#exp-view #walk-destinations .local-stops button{font-size:14px;min-height:50px;padding:7px;border-radius:12px;background:#dce8dc;color:#12382e;box-shadow:inset 0 0 0 1px #13483723}
+#exp-view #walk-destinations .local-stops button[aria-pressed=true]{background:#155f48;color:white}
+#exp-view #walk-destinations #exp-clear-waypoint{width:100%;margin-top:12px;background:#873f2e;color:white}
+#walk-destinations summary{padding:13px 0;cursor:pointer;font-weight:600}
+#walk-destinations details{margin-top:16px;border-top:1px solid #173e302d}
+#walk-destinations a{padding:11px 0;border-bottom:1px solid #173e302d}
+@media(max-height:540px) and (min-width:490px){
+ #walk-route{top:var(--top);left:50%;right:auto;transform:translateX(-50%)}
+ #exp-waypoint-label{left:60%;transform:translateX(-50%);font-size:12px;max-width:min(calc(100% - 335px),210px);padding:6px 10px;top:calc(var(--top) + 56px);text-align:center}
+}
