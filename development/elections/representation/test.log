@@ -1,0 +1,12 @@
+✔ same source SHA, same results; mismatched district and aggregate receipts fail closed (265.885467ms)
+✔ seat rule: ties, zero votes, invalid integer inputs and geography (45.17864ms)
+✔ all 1,300 grid points: independent round robin, BigInt seats, integer counts, rates and group isolation (370.258955ms)
+✔ same 100 ballots: denominators, sparse chamber and geographic counterexample (1.507256ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 984.652909

@@ -6,7 +6,7 @@
     {name:'喜乐超市', tag:'XILE MART', url:'/shop#shop', x:-7.7,z:7.2,w:5.9,d:4.9,h:4.5, wall:'#e4ead3', side:'#a5b8a1', roof:'#356958', color:'#196654', light:'#f2cf71', kind:'market'},
     {name:'原耽银行', tag:'YOUDAN BANK', url:'/bank', x:7.7,z:7.4,w:5.9,d:5.1,h:5.25, wall:'#e1eaf0', side:'#9aafc4', roof:'#324c64', color:'#2c537e', light:'#b7d6e1', kind:'bank'},
     {name:'文学档案馆', tag:'LITERARY ARCHIVE', url:'/archive#archive', x:-7.8,z:16.7,w:6.15,d:5.8,h:5.95, wall:'#e8ccb1', side:'#bd907c', roof:'#885146', color:'#843e31', light:'#f3ce9e', kind:'archive'},
-    {name:'市民服务处', tag:'CIVIC CENTRE', url:'/civic', x:7.7,z:16.9,w:6.3,d:5.8,h:6.05, wall:'#ded7ed', side:'#a495b8', roof:'#4f497b', color:'#604a8c', light:'#e5cef0', kind:'civic'},
+    {name:'市民服务处', tag:'CIVIC CENTRE', url:'/city-hall', x:7.7,z:16.9,w:6.3,d:5.8,h:6.05, wall:'#ded7ed', side:'#a495b8', roof:'#4f497b', color:'#604a8c', light:'#e5cef0', kind:'civic'},
     {name:'街区邮局', tag:'POST OFFICE', url:'/mailbox', x:-7.7,z:-1.1,w:5.4,d:4.35,h:3.95, wall:'#f2dcaf', side:'#c8a579', roof:'#995a44', color:'#9a4e23', light:'#f5d27b', kind:'post'},
     {name:'电信营业厅', tag:'TELECOM', url:'/telecom', x:7.7,z:-1.05,w:5.45,d:4.4,h:4.4, wall:'#cfe6e9', side:'#83a8b0', roof:'#2c6577', color:'#196b81', light:'#bfe9ec', kind:'telecom'},
     {name:'街坊广场', tag:'NEIGHBOUR SQUARE', url:'/neighbors', x:0,z:26.85,w:6.75,d:2.5,h:3.95, wall:'#e5d8a9', side:'#b5a77d', roof:'#486b58', color:'#465f43', light:'#efd691', kind:'plaza'},

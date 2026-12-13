@@ -1,0 +1,7 @@
+PASS 01 · Native SQLite real clock and G35 snapshot: exact 50×; test publication committed in same step.
+PASS 02 · Invalid calendars and missing roster roll back; published schedule immutable; no early ballot or totals.
+PASS 03 · Owner/session/revision and retry guards; 50→25→1 continuous across UTC+8 leap-day midnight.
+PASS 04 · At open−1 ms denied, open accepted, duplicate and foreign actor rejected. 1→1000→1; close−1 ms accepted, totals sealed.
+PASS 05 · At close denied before collection. Published 2 synthetic ballots only after count checkpoint; a backwards source does not reopen.
+PASS 06 · SQLite close/reopen, two missed boundaries collected once, nine retrospective boundary times verified; no future UTC deadline fabricated.
+{"observed":{"realElapsedMs":44,"worldElapsedMs":2200,"observedMultiplier":50},"groups":6,"elapsedMs":668.36}

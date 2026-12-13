@@ -10,6 +10,8 @@
     try {
       const b=JSON.parse(sessionStorage.getItem(key));
       const age=Date.now()-b?.time;
+      // M39 used the offline civic page as the service-centre door.
+      if (b?.href==='/civic') b.href='/city-hall';
       return age>=0&&age<1800000&&typeof b.href==='string'&&[b.x,b.z,b.a,b.pitch].every(Number.isFinite)?b:null;
     } catch { return null; }
   };
@@ -25,7 +27,10 @@
     },
   };
   const b=read(), nav=document.querySelector('header.xile-nav');
-  if(!b||!nav||!route(b.href)||route(b.href)!==route(location.href))return;
+  if(!b||!nav)return;
+  const door=route(b.href),here=route(location.href);
+  const inHall=door==='/city-hall' && ['/assembly','/elections','/civic'].includes(here);
+  if(!door||!(door===here||inHall))return;
   const box=document.createElement('div');
   box.className='xile-return-strip';
   const link=document.createElement('a');
