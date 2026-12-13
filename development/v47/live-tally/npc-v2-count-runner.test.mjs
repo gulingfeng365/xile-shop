@@ -9,6 +9,7 @@ import {newReferendumEntropy,newReferendumEntropyVault} from './referendum-entro
 import {ISSUE_AXES} from './npc-political-profile.mjs';
 import {npcV2FrozenRollRoot} from './npc-political-v2-receipt.mjs';
 import {newReceiptVerifier} from './receipt-auth.mjs';
+import {newNpcV2PrivateBallotVault} from './npc-v2-private-ballots.mjs';
 import {newOfficialReceiptIngest} from './official-ingest.mjs';
 import {newNpcV2CountRunner,newNpcV2RunnerStore,newNpcV2ReceiptSigner} from './npc-v2-count-runner.mjs';
 const hex=x=>Buffer.from(x).toString('hex');
@@ -37,6 +38,7 @@ async function fixture(opts={}){
  sql.exec('PRAGMA foreign_keys=ON;');
  for(const f of ['schema.sql','certification-persistence.sql','referendum-publication-persistence.sql','referendum-entropy.sql','npc-v2-count-runner.sql'])
   sql.exec(readFileSync(new URL(f,import.meta.url),'utf8'));
+ if(opts.ballotVault)sql.exec(readFileSync(new URL('npc-v2-private-ballots.sql',import.meta.url),'utf8'));
  const p={
   prepare(query){return {bind(...params){return {first:async()=>sql.prepare(query).get(...params),
    run:async()=>({success:true,meta:sql.prepare(query).run(...params)}),query,params};}};},
@@ -59,8 +61,8 @@ async function fixture(opts={}){
  let wall=1785000000000,world=opts.open?t+102000:t+110002, read=0,rev=1;
  const readBudget=opts.readBudget??(async({serverMs})=>({enabled:true,units:50000,maxUnits:opts.max??200000,utcDay:Math.floor(serverMs/86400000),validUntil:serverMs+10000}));
  const store=newNpcV2RunnerStore(p);
- const freshIngest=()=>newOfficialReceiptIngest({db:p,verifier:newReceiptVerifier(keys),gameNow:()=>world,utcNow:()=>wall});
- const deps={store,readClock:async()=>({worldMs:world,serverMs:wall,revision:rev,rate:50}),readBudget,entropy,model,signer,leaseMs:opts.leaseMs??1000,
+ const freshIngest=()=>newOfficialReceiptIngest({db:p,verifier:newReceiptVerifier(keys),gameNow:()=>world,utcNow:()=>wall,privateBallotVault:opts.ballotVault,requireNpcArchive:Boolean(opts.ballotVault)});
+ const deps={store,readClock:async()=>({worldMs:world,serverMs:wall,revision:rev,rate:50}),readBudget,entropy,model,signer,ballotVault:opts.ballotVault,leaseMs:opts.leaseMs??1000,
   readFrozenRoll:async k=>({...k,verified:true,rollRoot:await npcV2FrozenRollRoot({contestId:id,...k},opts.dense?Array.from({length:k.count},(_,i)=>eligible(i)?cid(k.first+i):null).filter(Boolean):[cid(k.first)])}),
   readVerifiedShard:async({first,count})=>{
    read++;
@@ -220,4 +222,39 @@ test('three dense shards resume from a physical DB reopen at both crash boundari
   f?.shutdown();
   rmSync(dir,{recursive:true,force:true});
  }
+});
+
+test('private per-ordinal votes persist encrypted, cannot be replaced, and replay is idempotent',async()=>{
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const vault=newNpcV2PrivateBallotVault({key,keyId:'qa-private-vault'});
+ const f=await fixture({ballotVault:vault});
+ let fail=true,envelope;
+ const a=f.runner({store:{...f.store,finish:async x=>{if(fail){fail=false;throw Error('lost checkpoint');}return f.store.finish(x);}},
+  ingest:async(e,archive)=>{envelope=e;return f.freshIngest()(e,archive);}});
+ assert.deepEqual(await a(id),{status:'retry-pending',part:0});
+ const saved=()=>f.sql.prepare('SELECT * FROM xile_ref_npc_private_ballots ORDER BY part').get();
+ const r=saved();
+ assert.equal(r.ordinal_count,50000);assert.equal(r.first_ordinal,1);assert.equal(r.ciphertext.length,25032);
+ assert.ok(!r.ciphertext.includes('PN'));
+ const stored={format:'xile-npc-ordinal-ballot/1',keyId:r.key_id,first:r.first_ordinal,count:r.ordinal_count,contextDigest:r.context_digest,nonce:r.nonce,cipher:r.ciphertext};
+ const bytes=await vault.open({receipt:envelope.body,count:50000,archive:stored});
+ assert(bytes[0]>=1&&bytes[0]<=3);assert(bytes.subarray(1).every(v=>v===0));bytes.fill(0);
+ await assert.rejects(()=>vault.open({receipt:envelope.body,count:50000,archive:{...stored,cipher:(stored.cipher[0]==='0'?'1':'0')+stored.cipher.slice(1)}}));
+ await assert.rejects(()=>f.freshIngest()(envelope),/archive required/);
+ f.advance(1001);
+ assert.deepEqual(await a(id),{status:'checkpointed',part:0,replayed:true});
+ assert.deepEqual(saved(),r);
+});
+
+test('failing private-archive write rolls back count and proof, then safe retry succeeds',async()=>{
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const f=await fixture({ballotVault:newNpcV2PrivateBallotVault({key,keyId:'qa-private-vault'})});
+ f.sql.exec("CREATE TRIGGER qa_reject_cipher BEFORE INSERT ON xile_ref_npc_private_ballots BEGIN SELECT RAISE(ABORT,'fixture failure'); END;");
+ const run=f.runner();
+ assert.deepEqual(await run(id),{status:'retry-pending',part:0});
+ assert.equal(f.cursor(),0);assert.equal(f.rowCount('xile_ref_receipt_proof'),0);assert.equal(f.rowCount('xile_new_referendum_progress'),0);
+ f.sql.exec('DROP TRIGGER qa_reject_cipher');
+ f.advance(1001);
+ assert.deepEqual(await run(id),{status:'checkpointed',part:0,replayed:false});
+ assert.equal(f.rowCount('xile_ref_npc_private_ballots'),1);
 });

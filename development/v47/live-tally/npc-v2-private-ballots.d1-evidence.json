@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "scope": "isolated-preview-only",
+  "stages": [
+    "seeded-isolated",
+    "post-commit-recovered",
+    "pre-commit-recovered",
+    "three-shards-verified"
+  ],
+  "cleanup": 0,
+  "last": {
+    "cursor": 3,
+    "proofs": 3,
+    "receipts": 3,
+    "archives": 3,
+    "budget": 250000,
+    "matching": 3
+  },
+  "calls": 83
+}

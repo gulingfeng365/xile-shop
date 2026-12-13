@@ -118,10 +118,10 @@ export function newNpcV2ReceiptSigner(keyId,privateKey){
 
 // Internal bounded tick only; invoke with an allowlisted scheduled contest ID.
 // Meter quantities are conservative configured units, not AWS/CF billing claims.
-export function newNpcV2CountRunner({store,readClock,readBudget,entropy,model,readFrozenRoll,readVerifiedShard,readVerifiedMemory,signer,ingest,leaseMs=90_000}={}){
+export function newNpcV2CountRunner({store,readClock,readBudget,entropy,model,readFrozenRoll,readVerifiedShard,readVerifiedMemory,signer,ingest,ballotVault,leaseMs=90_000}={}){
  need(['basis','cursor','claim','current','finish'].every(k=>typeof store?.[k]==='function')
   &&[readClock,readBudget,entropy?.loadForCount,model?.prepare,readFrozenRoll,readVerifiedShard,readVerifiedMemory,signer?.sign,ingest].every(f=>typeof f==='function')
-  &&is(ID,signer.keyId)&&int(leaseMs,1000,300_000),'trusted-runtime-required');
+  &&(ballotVault===undefined||typeof ballotVault?.seal==='function')&&is(ID,signer.keyId)&&int(leaseMs,1000,300_000),'trusted-runtime-required');
  async function clock(){
   const c=await readClock();
   need(c?.rate===50&&int(c.worldMs,1)&&int(c.serverMs,1,CLOCK_MAX-300000)&&int(c.revision,1),'invalid-world-clock');
@@ -153,15 +153,17 @@ export function newNpcV2CountRunner({store,readClock,readBudget,entropy,model,re
     &&frozen.population===b.population&&int(frozen.frozenWorldMs,b.snapshotAt,b.frozenAt)
     &&[frozen.snapshotRoot,frozen.identityRoot,frozen.authorityPin].every(x=>is(H,x)),'sealed-entropy-basis-mismatch');
    const keys=Object.freeze({id,manifest:b.manifest,commitment:b.commitment,part:part.part,first:part.first,count:part.count,registered:part.registered,
-    snapshotWorldMs:frozen.frozenWorldMs,snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,authorityPin:frozen.authorityPin});
+    snapshotWorldMs:frozen.frozenWorldMs,snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,authorityPin:frozen.authorityPin,...(frozen.sourceContext?{snapshotClockRevision:frozen.sourceContext.clockRevision}:{})});
    const proof=await readFrozenRoll(keys);
    need(proof?.verified===true&&Object.entries(keys).every(([k,v])=>proof[k]===v)&&is(H,proof.rollRoot),'unverified-frozen-roll-part');
    if(!await stillOwned())return {status:'lease-lost'};
+   let archive;
    const body=await createNpcV2Receipt({frozen,shard:{...part,rollRoot:proof.rollRoot},readVerifiedShard,readVerifiedMemory,
-    gameNow:async()=>{const c=await stillOwned();need(c,'count-lease-lost');return c.worldMs;},closesAt:b.closesAt,closedAt:b.closedAt});
+    gameNow:async()=>{const c=await stillOwned();need(c,'count-lease-lost');return c.worldMs;},closesAt:b.closesAt,closedAt:b.closedAt,
+    capturePrivateBallots:ballotVault?async payload=>{archive=await ballotVault.seal(payload);}:undefined});
    const envelope=await signer.sign(body);
    if(!await stillOwned())return {status:'lease-lost'};
-   const ack=await ingest(envelope);
+   const ack=await ingest(envelope,archive);
    need(typeof ack?.accepted==='boolean'&&is(H,ack.digest),'invalid-ingest-confirmation');
    const last=await stillOwned();
    if(!last)return {status:'lease-lost'};

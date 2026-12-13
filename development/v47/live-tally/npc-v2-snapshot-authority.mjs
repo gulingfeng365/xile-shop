@@ -70,6 +70,6 @@ export function createNpcV2PresetAuthority({db,approvers,readClock,readUtcNow}={
   if(current?.manifest_digest!==digest)return null;
   return Object.freeze({verified:true,id:signed.id,text:signed.text,worldMs:signed.worldMs,registry:signed.registry,
    authorityPin:digest,snapshotRoot:signed.snapshotRoot,identityRoot:signed.identityRoot,population:signed.population,
-   memoryRoot:signed.memoryRoot,effects:Object.freeze(signed.effects.map(x=>Object.freeze({...x,verified:true})))});
+   memoryRoot:signed.memoryRoot,sourceContext:Object.freeze({clockRevision:signed.clockRevision,profileLogicDigest:signed.profileLogicDigest,privateTraitsRoot:signed.privateTraitsRoot}),effects:Object.freeze(signed.effects.map(x=>Object.freeze({...x,verified:true})))});
  };
 }

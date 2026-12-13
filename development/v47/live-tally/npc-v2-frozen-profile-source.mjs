@@ -21,16 +21,21 @@ async function parse(raw,digest,maxBytes){
  try{return JSON.parse(raw);}catch{throw Error('npc-v2-frozen-profiles:invalid-json');}
 }
 const exact=(row,fields)=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).length===fields.length&&fields.every(f=>Object.hasOwn(row,f));
-export function newPinnedNpcProfileSource({readManifestText,readDirectoryText,readPageText}={}){
+export function newPinnedNpcProfileSource({readManifestText,readDirectoryText,readPageText,requireSourceContext=false}={}){
  need([readManifestText,readDirectoryText,readPageText].every(f=>typeof f==='function'),'missing-private-reader');
  return async function readVerifiedShard({pin,first,count,part,contestId}={}){
   need(pin?.scope==='fictional-npc-only'&&valid(H,pin.snapshotRoot)&&valid(H,pin.identityRoot)
     &&int(pin.population,25_000_000,MAX_POP)&&int(pin.frozenWorldMs,1767225600000,MAX_WORLD)&&valid(ID,contestId)&&int(part,0,1999)
     &&first===1+part*PART&&int(count,1,PART),'invalid-context');
+  const contextKeys=['clockRevision','profileLogicDigest','privateTraitsRoot'];
+  const withSource=contextKeys.some(k=>pin[k]!==undefined);
+  need((!requireSourceContext||withSource)&&(!withSource||(int(pin.clockRevision,1,2147483647)
+   &&valid(H,pin.profileLogicDigest)&&valid(H,pin.privateTraitsRoot))),'missing-or-invalid-source-lineage');
   const scope=Object.freeze({contestId,snapshotRoot:pin.snapshotRoot,identityRoot:pin.identityRoot,frozenWorldMs:pin.frozenWorldMs,population:pin.population});
   const m=await parse(await readManifestText(scope),scope.snapshotRoot,262_144);
-  need(exact(m,['format','scope','contestId','identityRoot','frozenWorldMs','population','parts'])&&m.format==='xile-npc-v2-profile-manifest/1'
+  need(exact(m,['format','scope','contestId','identityRoot','frozenWorldMs','population','parts',...(withSource?['sourceContext']:[])])&&m.format==='xile-npc-v2-profile-manifest/1'
     &&m.scope==='fictional-npc-only'&&m.contestId===contestId&&m.identityRoot===scope.identityRoot&&m.frozenWorldMs===scope.frozenWorldMs
+    &&(!withSource||(exact(m.sourceContext,contextKeys)&&contextKeys.every(k=>m.sourceContext[k]===pin[k])))
     &&m.population===scope.population&&Array.isArray(m.parts)&&m.parts.length===Math.ceil(m.population/PART)
     &&m.parts.every(v=>valid(H,v))&&new Set(m.parts).size===m.parts.length&&part<m.parts.length
     &&count===Math.min(PART,m.population-first+1),'wrong-manifest');

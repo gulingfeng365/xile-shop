@@ -44,7 +44,7 @@ export function newSealedC38RollAdapter({db,readPrivatePackage,eligibility}={}){
   return p;
  }
  return async function readFrozenRoll(keys){
-  need(exact(keys,['id','manifest','commitment','part','first','count','registered','snapshotWorldMs','snapshotRoot','identityRoot','authorityPin'])
+  need(exact(keys,['id','manifest','commitment','part','first','count','registered','snapshotWorldMs','snapshotRoot','identityRoot','authorityPin',...(keys?.snapshotClockRevision===undefined?[]:['snapshotClockRevision'])])
    &&is(ID,keys.id)&&is(HASH,keys.manifest)&&is(HASH,keys.commitment)&&n(keys.part,0,1999),'bad-part-request');
   const k=Object.freeze({...keys});
   const store=typeof db.withSession==='function'?db.withSession('first-primary'):db;
@@ -66,6 +66,7 @@ export function newSealedC38RollAdapter({db,readPrivatePackage,eligibility}={}){
    &&p.registered===row.npc_registered&&p.fence.cutoffWorldMs===k.snapshotWorldMs
    &&n(k.snapshotWorldMs,row.world_at_anchor,row.frozen_at_game_ms)
    &&['snapshotRoot','identityRoot','authorityPin'].every(f=>p[f]===k[f])
+   &&(k.snapshotClockRevision===undefined||p.fence.clockRevision===k.snapshotClockRevision)
    &&'world:'+p.fence.clockRevision===row.clock_revision&&JSON.stringify(p.parts.map(({first,count,registered})=>({first,count,registered})))===row.npc_plan_json
    &&part&&['part','first','count','registered'].every(f=>part[f]===k[f]),'basis-or-plan-diverged');
   const actual=await eligibility.readPart({fence:p.fence,expectedBasis:p.fence.basisDigest,part:k.part,commitment:k.commitment});
