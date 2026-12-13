@@ -2,14 +2,35 @@
 import json,os,re,sys,time,urllib.request,urllib.error,urllib.parse
 from guard import NoRedirect,require,HOST
 BRANCH='https://preview.'+HOST
+USER_AGENT='xile-preview-smoke/1.0 (GitHub Actions)'
+PATHS=('/api/preview-health','/')
 
 def req(base,path,headers):
     op=urllib.request.build_opener(NoRedirect)
     try:
-        with op.open(urllib.request.Request(base+path,headers=headers),timeout=15) as f:
+        with op.open(urllib.request.Request(base+path,headers={**headers,'User-Agent':USER_AGENT}),timeout=15) as f:
             return f.status,f.headers,f.read(4096)
     except urllib.error.HTTPError as z:
         return z.code,z.headers,b''
+
+def access_redirect(status,headers,team):
+    loc=urllib.parse.urlsplit(headers.get('Location',''))
+    return (status in (301,302,303,307,308) and loc.scheme=='https'
+            and loc.netloc==team and loc.path.startswith('/cdn-cgi/access/login/'))
+
+def health_ready(status,body,sha):
+    if status!=200:
+        return False
+    try:
+        return json.loads(body)=={'build':sha,'scope':'isolated-preview-only','databases':3}
+    except (ValueError,UnicodeError):
+        return False
+
+def home_ready(status,headers,body):
+    content_type=headers.get('Content-Type','').split(';',1)[0].strip().lower()
+    return (status==200 and content_type=='text/html'
+            and body.lower().lstrip().startswith(b'<!doctype html')
+            and b'xile-nav-brand' in body)
 
 def main():
     alias,team,sha=sys.argv[1:]
@@ -18,21 +39,26 @@ def main():
     require(re.fullmatch(r'[a-f0-9]{40}',sha),'invalid commit')
     creds={'CF-Access-Client-Id':os.environ.get('XILE_PREVIEW_ACCESS_CLIENT_ID',''),'CF-Access-Client-Secret':os.environ.get('XILE_PREVIEW_ACCESS_CLIENT_SECRET','')}
     require(all(creds.values()),'Access preview smoke credentials not configured')
-    # Both hostnames must redirect specifically to this Access tenant, not any arbitrary login.
+    # Validate both the guarded health route and the site players actually open.
     for base in [alias,BRANCH]:
         ready=False
         for attempt in range(12):
-            c,h,_=req(base,'/api/preview-health',{})
-            loc=urllib.parse.urlsplit(h.get('Location',''))
-            blocked=c in (301,302,303,307,308) and loc.scheme=='https' and loc.hostname==team and '/cdn-cgi/access/login/' in loc.path
-            require(c not in (200,201,204),f'{base}: unauthenticated access unexpectedly succeeded')
-            c,_,body=req(base,'/api/preview-health',creds) if blocked else (None,None,b'')
-            if c==200 and json.loads(body)=={'build':sha,'scope':'isolated-preview-only','databases':3}:
-                ready=True
-                break
-            time.sleep(4)
-        require(ready,f'{base}: missing/access unverified/wrong build or incorrect test DB')
-    print('Two protected Preview URLs matched the exact commit and three sandbox bindings.')
+            blocked=[]
+            for path in PATHS:
+                status,headers,_=req(base,path,{})
+                require(not 200<=status<300,f'{base}{path}: unauthenticated access unexpectedly succeeded')
+                blocked.append(access_redirect(status,headers,team))
+            if all(blocked):
+                c,_,health=req(base,PATHS[0],creds)
+                if health_ready(c,health,sha):
+                    c,h,home=req(base,PATHS[1],creds)
+                    if home_ready(c,h,home):
+                        ready=True
+                        break
+            if attempt<11:
+                time.sleep(4)
+        require(ready,f'{base}: Access, exact build, test DBs, or homepage not confirmed')
+    print('Both protected Preview URLs matched the exact commit and three sandbox bindings, and served the homepage.')
 if __name__=='__main__':
     try:main()
     except (ValueError,OSError,KeyError) as e:sys.exit('Preview not confirmed: '+str(e))
