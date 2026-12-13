@@ -61,6 +61,19 @@ const xilePreviewWorker={async fetch(request,env,ctx){
      if(row?.binding!==name)return xilePreviewDeny(request,'database-marker');
    }catch{return xilePreviewDeny(request,'database-check')}
  }
+ if(u.pathname==='/api/preview-npc-v2-witness'){
+   const token=request.headers.get('X-Xile-Witness-Token')??'';
+   if(request.method!=='POST'||!/^[a-f0-9]{6,32}\.xile-shop\.pages\.dev$/.test(u.hostname)
+      ||u.search||typeof xilePreviewWitness==='undefined'||Date.now()/1000>=xilePreviewWitness.expires
+      ||!/^[a-f0-9]{64}$/.test(token))return xilePreviewDeny(request,'method');
+   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
+   const expected=xilePreviewWitness.tokenPin;
+   let difference=0;
+   for(let i=0;i<hash.length;i++)difference|=hash[i]^parseInt(expected.slice(i*2,i*2+2),16);
+   if(difference)return xilePreviewDeny(request,'method');
+   const data=await xilePreviewWitness.runPreviewNpcShard();
+   return Response.json({...data,build:XILE_PREVIEW_BUILD},{headers:{'cache-control':'private, no-store'}});
+ }
  if(u.pathname==='/api/preview-health'){
    if(request.method!=='GET')return xilePreviewDeny(request,'method');
    return Response.json({build:XILE_PREVIEW_BUILD,scope:'isolated-preview-only',databases:3},{headers:{'cache-control':'private, no-store'}});

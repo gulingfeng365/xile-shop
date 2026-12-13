@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy source into a transient Preview-only bundle with fail-closed Access checks."""
 from pathlib import Path
-import json, re, shutil, sys
+import hashlib, json, os, re, secrets, shutil, sys, time
 from public_keys import normalize
 r=Path(__file__).resolve().parent
 src=Path(sys.argv[1]);out=Path(sys.argv[2]);sha=sys.argv[3]
@@ -26,7 +26,7 @@ def module_body(path, drop_import=None):
     if drop_import:
         assert code.count(drop_import)==1
         code=code.replace(drop_import,'',1)
-    code=re.sub(r'^export (?=function |async function )','',code,flags=re.M)
+    code=re.sub(r'^export (?=function |async function |const )','',code,flags=re.M)
     assert not re.search(r'^(?:import|export) ',code,re.M)
     return code
 gov=r/'governance'
@@ -47,5 +47,32 @@ gov_source=(
 )
 for name in ('preview-governance.html','preview-governance.css','preview-governance.js'):
     shutil.copyfile(gov/name,out/name)
-w.write_text(orig.sub('',raw)+f'\nconst XILE_PREVIEW_BUILD={json.dumps(sha)};\nconst XILE_PREVIEW_JWKS={json.dumps(pin,separators=(chr(44),chr(58)))};\n'+gov_source+guard)
+witness_source=''
+if (os.environ.get('GITHUB_ACTIONS')=='true'
+    and os.environ.get('GITHUB_REPOSITORY')=='gulingfeng365/xile-shop'
+    and os.environ.get('GITHUB_REF')=='refs/heads/preview'
+    and (live/'npc-v2-preview-witness.mjs').is_file()):
+    token_path=Path(os.environ['RUNNER_TEMP'])/'xile-preview-witness.token'
+    token=secrets.token_hex(32)
+    fd=os.open(token_path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+    with os.fdopen(fd,'w',encoding='ascii') as f:
+        f.write(token)
+    pin_hex=hashlib.sha256(token.encode('ascii')).hexdigest()
+    profile=module_body(live/'npc-political-profile.mjs')
+    receipt=module_body(live/'npc-political-v2-receipt.mjs',
+      "import {buildNpcPoliticalProfile,scoreNpcPolicy,NPC_POLITICAL_PROFILE_VERSION,ISSUE_AXES} from './npc-political-profile.mjs';")
+    source=(live/'npc-v2-preview-witness.mjs').read_text(encoding='utf-8')
+    source=re.sub(r"^import [^\n]+ from '\./npc-political-(?:profile|v2-receipt)\.mjs';\n",'',source,flags=re.M)
+    source=re.sub(r'^export (?=async function )','',source,flags=re.M)
+    assert not re.search(r'^(?:import|export) ',source,re.M)
+    witness_source=(
+      'const xilePreviewWitness=(()=>{\n'
+      + 'const model=(()=>{\n'+profile+
+      '\nreturn {buildNpcPoliticalProfile,scoreNpcPolicy,NPC_POLITICAL_PROFILE_VERSION,ISSUE_AXES};})();\n'
+      + 'const receipts=(({buildNpcPoliticalProfile,scoreNpcPolicy,NPC_POLITICAL_PROFILE_VERSION,ISSUE_AXES})=>{\n'+receipt+
+      '\nreturn {canonicalNpcV2Preset,npcV2FrozenRollRoot,createNpcV2Receipt};})(model);\n'
+      + 'const {ISSUE_AXES,NPC_POLITICAL_PROFILE_VERSION:version}=model;\n'
+      + 'const {canonicalNpcV2Preset,npcV2FrozenRollRoot,createNpcV2Receipt}=receipts;\n'
+      + source+'\nreturn {runPreviewNpcShard,sha,tokenPin:'+json.dumps(pin_hex)+', expires:'+str(int(time.time())+1200)+'};})();\n')
+w.write_text(orig.sub('',raw)+f'\nconst XILE_PREVIEW_BUILD={json.dumps(sha)};\nconst XILE_PREVIEW_JWKS={json.dumps(pin,separators=(chr(44),chr(58)))};\n'+gov_source+witness_source+guard)
 (out/'_routes.json').write_text('{"version":1,"include":["/*"],"exclude":[]}\n')

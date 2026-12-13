@@ -1,14 +1,15 @@
 """Check Access rejects unauthenticated requests and the exact protected build is live."""
 import json,os,re,sys,time,urllib.request,urllib.error,urllib.parse
+from pathlib import Path
 from guard import NoRedirect,require,HOST
 BRANCH='https://preview.'+HOST
 USER_AGENT='xile-preview-smoke/1.0 (GitHub Actions)'
 PATHS=('/api/preview-health','/','/api/preview-governance/status','/preview-governance')
 
-def req(base,path,headers):
+def req(base,path,headers,method="GET"):
     op=urllib.request.build_opener(NoRedirect)
     try:
-        with op.open(urllib.request.Request(base+path,headers={**headers,'User-Agent':USER_AGENT}),timeout=15) as f:
+        with op.open(urllib.request.Request(base+path,headers={**headers,'User-Agent':USER_AGENT},method=method),timeout=15) as f:
             return f.status,f.headers,f.read(4096)
     except urllib.error.HTTPError as z:
         return z.code,z.headers,b''
@@ -31,6 +32,33 @@ def home_ready(status,headers,body):
     return (status==200 and content_type=='text/html'
             and body.lower().lstrip().startswith(b'<!doctype html')
             and b'xile-nav-brand' in body)
+
+def shard_witness(alias,creds,sha):
+    root=os.environ.get('RUNNER_TEMP')
+    if not root:
+        return
+    path=Path(root)/'xile-preview-witness.token'
+    if not path.exists():
+        require(not (Path(__file__).resolve().parent.parent/'v47/live-tally/npc-v2-preview-witness.mjs').is_file(), 'CI witness token missing')
+        return
+    token=path.read_text(encoding='ascii')
+    path.unlink()
+    require(re.fullmatch('[a-f0-9]{64}',token),'invalid CI witness token')
+    endpoint='/api/preview-npc-v2-witness'
+    c,_,_=req(alias,endpoint,creds,'POST')
+    require(c==404,'guarded witness must reject a missing token')
+    start=time.perf_counter()
+    c,headers,body=req(alias,endpoint,{**creds,'X-Xile-Witness-Token':token},'POST')
+    millis=round((time.perf_counter()-start)*1000)
+    require(c==200,f'Cloudflare synthetic shard did not complete (HTTP {c})')
+    expected={'scope':'isolated-preview-only','build':sha,'part':0,'processed':50000,
+              'registered':47580,'yes':14555,'no':14892,'abstain':18133,
+              'evidenceHash':'ccf00d761d137ff54bed7039a601ec957b12184ca7271bebab207fb65778b565'}
+    require(json.loads(body)==expected,'Cloudflare synthetic shard does not match the local receipt')
+    ray=headers.get('CF-Ray','')
+    print(json.dumps({'cloudflarePreviewShard':expected,'requestElapsedMs':millis,
+                      'cpuMs':None,'peakMemoryBytes':None,
+                      'cfRay':ray if re.fullmatch('[a-f0-9]+-[A-Z]+',ray) else None},sort_keys=True))
 
 def main():
     alias,team,sha=sys.argv[1:]
@@ -75,6 +103,7 @@ def main():
             if attempt<11:
                 time.sleep(4)
         require(ready,f'{base}: protected preview checks did not pass ({diag})')
+    shard_witness(alias,creds,sha)
     print('Both protected Preview URLs matched the exact commit and three sandbox bindings, and served the homepage.')
 if __name__=='__main__':
     try:main()
