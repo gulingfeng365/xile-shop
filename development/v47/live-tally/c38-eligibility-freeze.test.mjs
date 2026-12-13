@@ -145,3 +145,19 @@ test('strict ledger and multiple keyset pages preserve exact projected residents
  assert.equal((await f.report(curated)).registered,original.registered-600);
  assert.deepEqual(await f.report(old),original);
 });
+test('historical moves cannot remap either side of the ordinal and CID identity',async t=>{
+ const f=create();t.after(()=>f.sql.close());
+ const world=day(2046,2,28),a=source.read(1,world),b=source.read(2,world);
+ f.event('first-binding',a.ordinal,a.uid,world,'residence',2,33);
+ assert.throws(()=>f.event('second-binding',a.ordinal,b.uid,world+1,'outside'),/identity binding/);
+ assert.throws(()=>f.event('third-binding',b.ordinal,a.uid,world+1,'outside'),/identity binding/);
+});
+test('discarded historical input cannot consume the next birth sequence',t=>{
+ const f=create();t.after(()=>f.sql.close());
+ const now=day(2045,5,10);
+ f.sql.prepare("INSERT OR IGNORE INTO xile_c38_civic_births(birth_event_id,birth_world_ms,clock_revision,district,station,source_root) VALUES(?,?,?,?,?,?)")
+   .run('invalid-source',now,4,1,17,'not-a-root');
+ const first=f.birth('still-first',now);
+ assert.equal(Number(first.lastInsertRowid),1);
+ assert.equal(f.sql.prepare('SELECT count(*) AS n FROM xile_c38_civic_births').get().n,1);
+});

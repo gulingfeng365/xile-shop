@@ -38,6 +38,7 @@ export function bornC38Cid(seq){
  req(N(seq,1,MAX_POP-POP),'invalid-birth-sequence');
  return 'PN'+String(40_000_000+seq).padStart(9,'0');
 }
+export async function c38EligibilityBasisDigest(fence){return sha(structure(fence));}
 export function newC38EligibilityFreezeReader({db,source,readClock}={}){
  const pins=source?.pins;
  req(typeof db?.prepare==='function'&&typeof readClock==='function'&&typeof source?.range==='function'
@@ -71,16 +72,16 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
   let after=first-1;
   while(after<last){
    const batch=await q(projection,`WITH latest AS (
-     SELECT ordinal,max(world_ms) AS world_ms FROM xile_c38_civic_events
+     SELECT ordinal,max(world_ms) AS world_ms,min(cid) AS min_cid,max(cid) AS max_cid FROM xile_c38_civic_events
      WHERE ordinal>? AND ordinal<=? AND seq<=? AND world_ms<=? AND clock_revision<=?
      GROUP BY ordinal ORDER BY ordinal LIMIT 500)
-    SELECT e.seq,e.ordinal,e.cid,e.world_ms,e.clock_revision,e.kind,e.district,e.station,e.source_root
+    SELECT e.seq,e.ordinal,e.cid,e.world_ms,e.clock_revision,e.kind,e.district,e.station,e.source_root,l.min_cid,l.max_cid
     FROM latest l JOIN xile_c38_civic_events e ON e.ordinal=l.ordinal AND e.world_ms=l.world_ms
     ORDER BY e.ordinal`,after,last,water,worldMs,revision).all();
    req(batch?.success===true&&Array.isArray(batch.results)&&batch.results.length<=500,'invalid-world-projection-page');
    for(const event of batch.results){
     req(N(event.seq,1,water)&&N(event.ordinal,after+1,last)&&is(CID,event.cid)&&N(event.world_ms,MIN,worldMs)
-      &&N(event.clock_revision,1,revision)&&is(H,event.source_root)
+      &&N(event.clock_revision,1,revision)&&is(H,event.source_root)&&event.min_cid===event.cid&&event.max_cid===event.cid
       &&(event.kind==='residence'?location(event.district,event.station):(['outside','deceased'].includes(event.kind)&&event.district===null&&event.station===null)),
       'invalid-world-projection');
     contexts.set(event.ordinal,{cid:event.cid,deceased:event.kind==='deceased',resident:event.kind==='residence',district:event.district});

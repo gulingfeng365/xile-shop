@@ -1,7 +1,7 @@
 -- Candidate append-only projection of verified fictional residency and life
 -- events. No public writer; sourcing a row requires a trusted world service.
 CREATE TABLE IF NOT EXISTS xile_c38_civic_events (
- seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ seq INTEGER PRIMARY KEY,
  event_id TEXT NOT NULL UNIQUE CHECK(length(event_id) BETWEEN 1 AND 64),
  ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 1 AND 100000000),
  cid TEXT NOT NULL CHECK(length(cid)=11 AND cid GLOB 'PN[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'),
@@ -33,7 +33,7 @@ END;
 -- One row per new fictional resident; existing census rows are never expanded
 -- into D1. Born CIDs occupy a disjoint range above the C38 source's 37,881,356.
 CREATE TABLE IF NOT EXISTS xile_c38_civic_births (
- seq INTEGER PRIMARY KEY AUTOINCREMENT CHECK(seq BETWEEN 1 AND 75000000),
+ seq INTEGER PRIMARY KEY CHECK(seq BETWEEN 1 AND 75000000),
  birth_event_id TEXT NOT NULL UNIQUE CHECK(length(birth_event_id) BETWEEN 1 AND 64),
  birth_world_ms INTEGER NOT NULL CHECK(birth_world_ms BETWEEN 1767225600000 AND 253402271999999),
  clock_revision INTEGER NOT NULL CHECK(clock_revision BETWEEN 1 AND 2147483647),
@@ -78,4 +78,10 @@ CREATE TRIGGER IF NOT EXISTS xile_c38_birth_no_replace BEFORE INSERT ON xile_c38
  SELECT CASE WHEN NEW.seq=0 OR EXISTS(
   SELECT 1 FROM xile_c38_civic_births WHERE seq=NEW.seq OR birth_event_id=NEW.birth_event_id)
  THEN RAISE(ABORT,'birth event already exists') END;
+END;
+CREATE INDEX IF NOT EXISTS xile_c38_civic_by_cid ON xile_c38_civic_events(cid,ordinal);
+CREATE TRIGGER IF NOT EXISTS xile_c38_civic_identity_stable BEFORE INSERT ON xile_c38_civic_events BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM xile_c38_civic_events WHERE ordinal=NEW.ordinal AND cid<>NEW.cid)
+ OR EXISTS(SELECT 1 FROM xile_c38_civic_events WHERE cid=NEW.cid AND ordinal<>NEW.ordinal)
+ THEN RAISE(ABORT,'conflicting civic identity binding') END;
 END;

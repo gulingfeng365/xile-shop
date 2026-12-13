@@ -150,8 +150,10 @@ export function newNpcV2CountRunner({store,readClock,readBudget,entropy,model,re
    if(!await stillOwned())return {status:'lease-lost'};
    const sealed=await entropy.loadForCount(id,b.commitment), frozen=await model.prepare(sealed);
    need(frozen?.contestId===id&&frozen.commitment===b.commitment&&frozen.registry===b.registry
-    &&frozen.population===b.population&&frozen.frozenWorldMs===b.snapshotAt,'sealed-entropy-basis-mismatch');
-   const keys=Object.freeze({id,manifest:b.manifest,commitment:b.commitment,part:part.part,first:part.first,count:part.count,registered:part.registered});
+    &&frozen.population===b.population&&int(frozen.frozenWorldMs,b.snapshotAt,b.frozenAt)
+    &&[frozen.snapshotRoot,frozen.identityRoot,frozen.authorityPin].every(x=>is(H,x)),'sealed-entropy-basis-mismatch');
+   const keys=Object.freeze({id,manifest:b.manifest,commitment:b.commitment,part:part.part,first:part.first,count:part.count,registered:part.registered,
+    snapshotWorldMs:frozen.frozenWorldMs,snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,authorityPin:frozen.authorityPin});
    const proof=await readFrozenRoll(keys);
    need(proof?.verified===true&&Object.entries(keys).every(([k,v])=>proof[k]===v)&&is(H,proof.rollRoot),'unverified-frozen-roll-part');
    if(!await stillOwned())return {status:'lease-lost'};
