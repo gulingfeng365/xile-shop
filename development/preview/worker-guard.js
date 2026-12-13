@@ -15,7 +15,12 @@ async function xilePreviewAuthorized(req,env){
  try{
   const [head,body,sig]=token.split('.'), h=xilePreviewJSON(head),p=xilePreviewJSON(body),now=Math.floor(Date.now()/1000);
   const issuer='https://'+team, isAud=Array.isArray(p.aud)&&p.aud.includes(aud);
-  if(h.alg!=='RS256'||!/^[A-Za-z0-9_-]{1,128}$/.test(h.kid??'')||p.iss!==issuer||!isAud||!Number.isSafeInteger(p.exp)||p.exp<=now||(p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>now)))return 'access-claims';
+  if(h.alg!=='RS256')return 'access-algorithm';
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(h.kid??''))return 'access-key-format';
+  if(p.iss!==issuer)return 'access-issuer';
+  if(!isAud && p.aud!==aud)return 'access-audience';
+  if(!Number.isSafeInteger(p.exp)||p.exp<=now)return 'access-expiry';
+  if(p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>now))return 'access-not-before';
   const cert=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',cf:{cacheEverything:true,cacheTtl:300}});
   if(!cert.ok)return 'access-key-fetch';
   const jwk=(await cert.json()).keys?.find(k=>k.kid===h.kid&&k.kty==='RSA');
