@@ -1,0 +1,1 @@
+{"content":"[{\"id\":\"vague\",\"state\":\"unclear\",\"options\":[]}]","finish":"stop","model":"@cf/google/gemma-4-26b-a4b-it-external","usage":{"prompt_tokens":335,"completion_tokens":17,"total_tokens":352,"prompt_tokens_details":{"cached_tokens":0},"neurons":3.5090909004211426}}

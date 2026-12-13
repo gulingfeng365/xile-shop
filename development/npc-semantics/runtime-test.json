@@ -1,0 +1,28 @@
+{
+  "state": "PASS",
+  "closed": {
+    "status": "closed",
+    "registeredNpc": 150,
+    "cast": {
+      "players": 1,
+      "npc": 89,
+      "combined": 90
+    },
+    "options": [
+      {
+        "id": "option-1",
+        "playerVotes": 0,
+        "npcVotes": 89,
+        "votes": 89
+      },
+      {
+        "id": "option-2",
+        "playerVotes": 1,
+        "npcVotes": 0,
+        "votes": 1
+      }
+    ]
+  },
+  "worker": "exact candidate plus fixture adapter",
+  "aiCalls": 3
+}

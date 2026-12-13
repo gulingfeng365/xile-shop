@@ -1,0 +1,1 @@
+{"content":"[{\"id\":\"npc2\",\"state\":\"clear\",\"intent\":\"refusal\",\"subject\":\"推迟或拒绝交付/送货\",\"condition\":\"等玩家确认\"}]","finish":"stop","model":"@cf/google/gemma-4-26b-a4b-it-external","usage":{"prompt_tokens":316,"completion_tokens":35,"total_tokens":351,"prompt_tokens_details":{"cached_tokens":0},"neurons":3.827272653579712}}

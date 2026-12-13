@@ -1,0 +1,1 @@
+{"content":"```json\n[\n  {\n    \"id\": \"vague\",\n    \"state\": \"unclear\",\n    \"options\": []\n  }\n]\n```","finish":"stop","model":"@cf/google/gemma-4-26b-a4b-it-external","usage":{"prompt_tokens":367,"completion_tokens":39,"total_tokens":406,"prompt_tokens_details":{"cached_tokens":0},"neurons":4.400000095367432}}

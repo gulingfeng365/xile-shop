@@ -1,0 +1,212 @@
+{
+  "status": "PASS",
+  "provider": "@cf/google/gemma-4-26b-a4b-it-external",
+  "usage": [
+    {
+      "prompt_tokens": 372,
+      "completion_tokens": 185,
+      "total_tokens": 557,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 8.42727279663086
+    },
+    {
+      "prompt_tokens": 372,
+      "completion_tokens": 188,
+      "total_tokens": 560,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 8.509090423583984
+    },
+    {
+      "prompt_tokens": 385,
+      "completion_tokens": 187,
+      "total_tokens": 572,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 8.600000381469727
+    },
+    {
+      "prompt_tokens": 367,
+      "completion_tokens": 39,
+      "total_tokens": 406,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 4.400000095367432
+    },
+    {
+      "prompt_tokens": 352,
+      "completion_tokens": 65,
+      "total_tokens": 417,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 4.972726821899414
+    },
+    {
+      "prompt_tokens": 349,
+      "completion_tokens": 64,
+      "total_tokens": 413,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "neurons": 4.918181419372559
+    }
+  ],
+  "interpretations": [
+    {
+      "id": "short",
+      "state": "clear",
+      "options": [
+        {
+          "id": "keep",
+          "action": "维持现状",
+          "effects": {
+            "access": 0,
+            "household": 0,
+            "budget": 0,
+            "quiet": 0,
+            "environment": 0
+          }
+        },
+        {
+          "id": "change",
+          "action": "缩短图书馆营业时间",
+          "effects": {
+            "access": -1,
+            "household": 0,
+            "budget": 0,
+            "quiet": 0,
+            "environment": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "long",
+      "state": "clear",
+      "options": [
+        {
+          "id": "change",
+          "action": "延长周五图书馆营业时间",
+          "effects": {
+            "access": 1,
+            "household": 0,
+            "budget": 0,
+            "quiet": 0,
+            "environment": 0
+          }
+        },
+        {
+          "id": "keep",
+          "action": "维持现有营业时间",
+          "effects": {
+            "access": 0,
+            "household": 0,
+            "budget": 0,
+            "quiet": 0,
+            "environment": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "reverse",
+      "state": "clear",
+      "options": [
+        {
+          "id": "a",
+          "action": "维持夜间公交现状",
+          "effects": {
+            "access": 0,
+            "household": 0,
+            "budget": 0,
+            "quiet": 0,
+            "environment": 0
+          }
+        },
+        {
+          "id": "b",
+          "action": "取消夜间公交",
+          "effects": {
+            "access": -1,
+            "household": 0,
+            "budget": 0,
+            "quiet": 0,
+            "environment": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "vague",
+      "state": "unclear",
+      "options": []
+    },
+    {
+      "id": "npc1",
+      "state": "unclear",
+      "intent": "offer",
+      "subject": "订购两箱商品",
+      "condition": "如果明早能送到"
+    },
+    {
+      "id": "npc2",
+      "state": "unclear",
+      "intent": "refusal",
+      "subject": "送货/交付",
+      "condition": "等我确认再说"
+    }
+  ],
+  "registry": 150,
+  "closedFixture": {
+    "status": "closed",
+    "registeredNpc": 150,
+    "cast": {
+      "players": 3,
+      "npc": 100,
+      "combined": 103
+    },
+    "options": [
+      {
+        "id": "keep",
+        "playerVotes": 2,
+        "npcVotes": 100,
+        "votes": 102
+      },
+      {
+        "id": "change",
+        "playerVotes": 1,
+        "npcVotes": 0,
+        "votes": 1
+      }
+    ]
+  },
+  "tradeFixture": {
+    "status": "closed",
+    "registeredNpc": 150,
+    "cast": {
+      "players": 2,
+      "npc": 84,
+      "combined": 86
+    },
+    "options": [
+      {
+        "id": "late",
+        "playerVotes": 1,
+        "npcVotes": 36,
+        "votes": 37
+      },
+      {
+        "id": "base",
+        "playerVotes": 1,
+        "npcVotes": 48,
+        "votes": 49
+      }
+    ]
+  }
+}
