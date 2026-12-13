@@ -53,7 +53,7 @@ export async function canonicalNpcV2Preset({contestId,registry,snapshotRoot,iden
  const commitment=hex(await bytes([FORMAT,'preset',contestId,registry,snapshotRoot,identityRoot,population,frozenWorldMs,record,version,memoryRoot,authorityPin,proposalText,seed]));
  return {commitment,record};
 }
-export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVerifiedMemory,gameNow,closesAt,closedAt}){
+export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVerifiedMemory,gameNow,closesAt,closedAt,runMode='official'}){
  check(typeof readVerifiedShard==='function'&&typeof readVerifiedMemory==='function'&&typeof gameNow==='function'
   &&inside(closesAt,1,Number.MAX_SAFE_INTEGER)&&inside(closedAt,closesAt,Number.MAX_SAFE_INTEGER)
   &&inside(await gameNow(),closedAt,Number.MAX_SAFE_INTEGER),'unclosed-or-unverified-sources');
@@ -65,6 +65,7 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
  const batch=await readVerifiedShard({pin,first,count,part:shard.part,contestId:frozen.contestId});
  check(batch?.verified===true&&batch.snapshotRoot===pin.snapshotRoot&&batch.identityRoot===pin.identityRoot&&batch.frozenWorldMs===pin.frozenWorldMs
   &&Array.isArray(batch.rows)&&batch.rows.length===count,'wrong-verified-shard');
+ check(batch.syntheticOnly!==true||runMode==='isolated-preview-only','synthetic-source-not-official');
  const memory=await readVerifiedMemory({pin,root:frozen.memoryRoot,part:shard.part});
  check(memory?.verified===true&&memory.root===frozen.memoryRoot&&typeof memory.lookup==='function','wrong-memory-version');
  const draw=wordPair(await bytes([FORMAT,'draw',frozen.contestId,frozen.commitment,frozen.seed]));
