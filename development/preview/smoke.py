@@ -52,9 +52,11 @@ def main():
                 blocked.append(redirect_ok)
                 diag[f'guest {path}']=str(status)+(' expected Access redirect' if redirect_ok else '')
             if all(blocked):
-                c,_,health=req(base,PATHS[0],creds)
+                c,health_headers,health=req(base,PATHS[0],creds)
                 verified=health_ready(c,health,sha)
-                diag['CI health']=str(c)+(' exact build' if verified else '')
+                hint=health_headers.get('x-xile-preview-stage','')
+                stages={'environment','access-assertion','access-claims','access-key-fetch','access-key-id','access-signature','access-verification','database-marker','database-check','method'}
+                diag['CI health']=str(c)+(' exact build' if verified else (' '+hint if hint in stages else ''))
                 if verified:
                     c,h,home=req(base,PATHS[1],creds)
                     visible=home_ready(c,h,home)

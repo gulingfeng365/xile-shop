@@ -2,38 +2,43 @@
 const xilePreviewHost=/^[a-z0-9-]+\.xile-shop\.pages\.dev$/;
 const xilePreviewB64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
 const xilePreviewJSON=s=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(xilePreviewB64(s)));
-const xilePreviewDeny=()=>new Response('Not found',{status:404,headers:{'cache-control':'private, no-store'}});
+const xilePreviewDeny=(request,code)=>{
+ const headers={'cache-control':'private, no-store'};
+ if(new URL(request.url).pathname==='/api/preview-health') headers['x-xile-preview-stage']=code;
+ return new Response('Not found',{status:404,headers});
+};
 async function xilePreviewAuthorized(req,env){
  const u=new URL(req.url),team=env.XILE_PREVIEW_ACCESS_TEAM,aud=env.XILE_PREVIEW_ACCESS_AUD;
- if(u.protocol!=='https:'||!xilePreviewHost.test(u.hostname)||env.XILE_PREVIEW_MODE!=='isolated-preview-only'||!/^[-a-z0-9]+\.cloudflareaccess\.com$/.test(team??'')||!/^[a-f0-9]{64}$/.test(aud??''))return false;
+ if(u.protocol!=='https:'||!xilePreviewHost.test(u.hostname)||env.XILE_PREVIEW_MODE!=='isolated-preview-only'||!/^[-a-z0-9]+\.cloudflareaccess\.com$/.test(team??'')||!/^[a-f0-9]{64}$/.test(aud??''))return 'environment';
  const token=req.headers.get('Cf-Access-Jwt-Assertion');
- if(!token||token.length>16000||!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return false;
+ if(!token||token.length>16000||!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))return 'access-assertion';
  try{
   const [head,body,sig]=token.split('.'), h=xilePreviewJSON(head),p=xilePreviewJSON(body),now=Math.floor(Date.now()/1000);
   const issuer='https://'+team, isAud=Array.isArray(p.aud)&&p.aud.includes(aud);
-  if(h.alg!=='RS256'||!/^[A-Za-z0-9_-]{1,128}$/.test(h.kid??'')||p.iss!==issuer||!isAud||!Number.isSafeInteger(p.exp)||p.exp<=now||(p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>now)))return false;
+  if(h.alg!=='RS256'||!/^[A-Za-z0-9_-]{1,128}$/.test(h.kid??'')||p.iss!==issuer||!isAud||!Number.isSafeInteger(p.exp)||p.exp<=now||(p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>now)))return 'access-claims';
   const cert=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',cf:{cacheEverything:true,cacheTtl:300}});
-  if(!cert.ok)return false;
+  if(!cert.ok)return 'access-key-fetch';
   const jwk=(await cert.json()).keys?.find(k=>k.kid===h.kid&&k.kty==='RSA');
-  if(!jwk)return false;
+  if(!jwk)return 'access-key-id';
   const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,xilePreviewB64(sig),new TextEncoder().encode(head+'.'+body));
- }catch{return false;}
+  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,xilePreviewB64(sig),new TextEncoder().encode(head+'.'+body))?'ok':'access-signature';
+ }catch{return 'access-verification';}
 }
 const xilePreviewBase=pages_template_worker_default;
 const xilePreviewWorker={async fetch(request,env,ctx){
- if(!await xilePreviewAuthorized(request,env))return xilePreviewDeny();
+ const gate=await xilePreviewAuthorized(request,env);
+ if(gate!=='ok')return xilePreviewDeny(request,gate);
  const u=new URL(request.url);
  // No app handler (including authenticated GETs or protected HTML) can touch a
  // misbound database before all three synthetic scope records are verified.
  for(const name of ['XILE_DB','XILE_WORLD_DB','XILE_ELECTION_DB']){
    try{
      const row=await env[name]?.prepare("SELECT binding FROM xile_preview_identity WHERE scope='isolated-preview-only'").first();
-     if(row?.binding!==name)return xilePreviewDeny();
-   }catch{return xilePreviewDeny()}
+     if(row?.binding!==name)return xilePreviewDeny(request,'database-marker');
+   }catch{return xilePreviewDeny(request,'database-check')}
  }
  if(u.pathname==='/api/preview-health'){
-   if(request.method!=='GET')return xilePreviewDeny();
+   if(request.method!=='GET')return xilePreviewDeny(request,'method');
    return Response.json({build:XILE_PREVIEW_BUILD,scope:'isolated-preview-only',databases:3},{headers:{'cache-control':'private, no-store'}});
  }
  return xilePreviewBase.fetch(request,env,ctx);
