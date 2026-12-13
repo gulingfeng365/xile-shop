@@ -98,3 +98,21 @@ export async function loadPinnedC38PrivateSource(workerPath=new URL('../../../si
   return compilePinnedC38PrivateSource({workerSource:await readFile(workerPath,'utf8')});
 }
 
+
+// Emit a server module at build time: Cloudflare Workers must never rely on
+// dynamic JavaScript compilation. The signed wrapper and the private adapter
+// are first checked by the same digest/sentinel verifier used by the audit.
+// Do not copy the output to a public assets directory.
+export async function emitPinnedC38ServerModule({workerSource}={}){
+ const verified=await compilePinnedC38PrivateSource({workerSource});
+ const factory=privateFactory(wrapper(workerSource));
+ need(sha(factory)===verified.pins.adapterSha256,'offline-compiled-adapter-drift');
+ const header=['// Build-verified C38 fictional baseline. Server bundle only.',
+  '// This module does not confer official voting or authorization.'].join('\n');
+ return header+'\n'+factory+'\n'
+  +'const source=sourceFactory();\n'
+  +'export const pins=Object.freeze('+JSON.stringify(verified.pins)+');\n'
+  +'export function read(ordinal,worldMs){const r=source.read(ordinal,worldMs);return Object.freeze({...r,shard:Object.freeze(r.shard)});}\n'
+  +'export function range(first,count,worldMs){return source.range(first,count,worldMs);}\n'
+  +'export default Object.freeze({pins,read,range});\n';
+}
