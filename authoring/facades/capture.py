@@ -35,6 +35,12 @@ VIEWS = {
     'avenue':[-1.32,1.60,-0.38,-5.0,1.71,1.65,64],
 }
 PHONE = {'mobile':[-7.69,1.64,5.64,-7.70,1.82,3.275,88]}
+CLEARANCE = {
+    'civic-side':[2.18,1.35,-13.92,4.55,1.45,-15.03,62],
+    'civic-sill':[3.86,.63,-14.12,4.50,.63,-14.86,64],
+    'civic-plinth':[4.15,.32,-15.87,4.47,.39,-14.85,47],
+}
+TOUCH = {'civic-mobile':[3.10,1.34,-14.05,4.55,1.14,-14.95,76]}
 HOOK = """
 if(!window.facadeShot){
   window.facadeShot = ([x,y,z,tx,ty,tz,fov])=>{
@@ -62,7 +68,7 @@ renderer.render(scene,camera);
 """
 
 
-def capture(browser, url, out, baseline, mobile, quick):
+def capture(browser, url, out, baseline, mobile, quick, clearance, asset):
     errors = []
     p=browser.new_page(viewport=dict(width=390 if mobile else 1080,height=760 if mobile else 720),
                        is_mobile=mobile,has_touch=mobile)
@@ -74,6 +80,8 @@ def capture(browser, url, out, baseline, mobile, quick):
         assert src.count('renderer.render(scene,camera);')==1
         route.fulfill(response=res,body=src.replace('renderer.render(scene,camera);',HOOK))
     p.route('**/renderer.js*',inject)
+    if asset:
+        p.route('**/xile-facades.glb',lambda r:r.fulfill(path=asset,content_type='model/gltf-binary'))
     p.route('**/api/**',lambda route:route.fulfill(json={}))
     p.goto(url+'/explore?peopleAt=1.17')
     assert not p.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('.glb'))")
@@ -103,7 +111,7 @@ def capture(browser, url, out, baseline, mobile, quick):
     p.wait_for_function('v=>Math.abs(Number(world.dataset.worldZ)-v)<.01',arg=start)
     p.locator('#inspect-walker').click()
     p.wait_for_timeout(350)
-    views=PHONE if mobile else VIEWS
+    views=(TOUCH if mobile else CLEARANCE) if clearance else (PHONE if mobile else VIEWS)
     for i,(name,args) in enumerate(views.items()):
         if quick and i>4:continue
         shot=p.evaluate('a=>facadeShot(a)',args)
@@ -121,6 +129,8 @@ def main():
     parser.add_argument('out',type=Path)
     parser.add_argument('--baseline',action='store_true')
     parser.add_argument('--quick',action='store_true')
+    parser.add_argument('--clearance',action='store_true')
+    parser.add_argument('--asset',type=Path)
     args=parser.parse_args()
     args.out.mkdir(exist_ok=True,parents=True)
     site=Path(__file__).resolve().parents[2]/'site'
@@ -131,7 +141,7 @@ def main():
             b=w.chromium.launch(executable_path=os.getenv('CHROME') or None,
                                 args=['--no-sandbox','--enable-unsafe-swiftshader'])
             for mobile in ([False] if args.quick else [False,True]):
-                capture(b,url,args.out,args.baseline,mobile,args.quick)
+                capture(b,url,args.out,args.baseline,mobile,args.quick,args.clearance,args.asset)
             b.close()
         server.shutdown()
 

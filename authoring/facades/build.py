@@ -59,7 +59,15 @@ class Building:
         self.dimensions=[]
         self.openings=[]
 
+    def installed_depth(self,d):
+        # Preserve all anchors (d=0) and the glass plane. Only the Civic
+        # street return needs a shallow reveal beside the tree at (4.30,14.90).
+        if self.side and self.name=='Civic' and d>=.049:
+            return .049+.25*(d-.049)
+        return d
+
     def point(self,u,y,d):
+        d=self.installed_depth(d)
         if self.side:
             s=1 if self.x>0 else -1
             x,z=self.x-s*(self.width/2+d),-self.z+s*u
@@ -85,7 +93,7 @@ class Building:
     def box(self,a,b,y,h,start,end,cell,bevel=0):
         assert b>a and h>y and end>start and start>.047 and y>=.028,(a,b,y,h,start,end)
         bevel=min(bevel,(b-a)*.4,(h-y)*.4,(end-start)*.8)
-        self.dimensions.append([self.side,a,b,y,h,start,end])
+        self.dimensions.append([self.side,a,b,y,h,self.installed_depth(start),self.installed_depth(end)])
         def ring(d,inset=0):
             return [(a+inset,y+inset,d),(b-inset,y+inset,d),
                     (b-inset,h-inset,d),(a+inset,h-inset,d)]

@@ -5,7 +5,7 @@ from PIL import Image
 
 before,after,out=map(Path,sys.argv[1:])
 out.mkdir(exist_ok=True,parents=True)
-assert len(list(before.glob('*.jpg')))==12
+assert len(list(before.glob('*.jpg'))) in (4,12)
 for left in before.glob('*.jpg'):
     with Image.open(left) as a,Image.open(after/left.name) as b:
         assert a.size==b.size

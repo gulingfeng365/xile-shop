@@ -1,6 +1,6 @@
 # 银杏路门窗与沿街立面
 
-基线为 `57f34ff729e7a284669630911252bf968453b7bb`。本目录交付 [Blender 工程](facades.blend)、生成脚本和对照图。新增运行资产为 [xile-facades.glb](../../site/three-walk/assets/xile-facades.glb)。文件大小 2,284,828 字节，SHA-256 为 `2932d0e808756c66628a49035bdb9981267490d6ce3d15a5f3c5a3087c7e7538`。
+基线为 `57f34ff729e7a284669630911252bf968453b7bb`。本目录交付 [Blender 工程](facades.blend)、生成脚本和对照图。新增运行资产为 [xile-facades.glb](../../site/three-walk/assets/xile-facades.glb)。文件大小 2,284,828 字节，SHA-256 为 `91be1239c93c8f51a471eb92ffdadc5176cdc0aed7f89462df780e09c6c369d6`。
 
 ## 范围与接入
 
@@ -26,6 +26,14 @@
 - Chromium 桌面 1080 × 720 和触控模拟 390 × 760 均通过。原生全屏前未请求 GLB，加载后核查场景根矩阵、三角面和网格计数，分别用 W 键和触控摇杆验证实际位置变化，再测试复位、查看行人、回正及退出全屏。静态站点的 API 请求使用隔离空响应。
 - 未在实体手机验证，未测试整日光照、长期内存或生产服务。透过玻璃看到的陈列仍是原有绘制画面，近距离能看出平面效果。未新增室内空间或开门动画。
 
+## 市民服务处侧窗避让
+
+组合测试发现市民服务处靠街侧墙的窗台与新增树干相交。本次只调整该侧墙的构件进深。玻璃仍在墙外 49 毫米，零偏移门窗定位点不变。49 毫米以外的进深缩至原差值的四分之一，最大外挑从 192 毫米减至 84.75 毫米。正面及其余三栋楼不变。逐访问器对照确认模型节点、索引、UV、材质和玻璃顶点保持原样。
+
+[临街侧墙](review/civic-side.jpg) · [窗台](review/civic-sill.jpg) · [台基](review/civic-plinth.jpg) · [手机触控模拟](review/civic-mobile.jpg)
+
+这四张对比图左侧为 `9d40f7df1dc635e6261b89abef9acf89d42c87ba` 的旧窗框，右侧为收窄后复拍，均使用同一 M45 基线树木。上表的 12 组图片记录本类别初次接入前后。侧墙检查机位含步行范围外的近景。按树心 X = 4.30 米、拟用半径 151 毫米推算，与最接近树干的外挑点 X = 4.46525 米之间的水平净距下限为 14.25 毫米。此下限用于核对约定的树干尺寸，组合后的树冠、树干网格由集成侧另行复核。
+
 ## 复现
 
 仓库根目录运行。使用 Blender 4.3.2、Node.js 及带 NumPy、SciPy、Pillow、Playwright 的 Python 环境。浏览器使用 Playwright 管理的 Chromium，或设置 `CHROME` 为本地 Chromium 可执行文件路径。生成命令会更新本目录的工程和对应 GLB，建议在干净的临时检出中执行。
@@ -39,6 +47,10 @@ blender -b -t 2 --python-exit-code 1 -P "$D/verify.py"
 python "$D/capture.py" "$OUT/original" --baseline
 python "$D/capture.py" "$OUT/final"
 python "$D/compare.py" "$OUT/original" "$OUT/final" "$D/review"
+git show 9d40f7df1dc635e6261b89abef9acf89d42c87ba:site/three-walk/assets/xile-facades.glb > "$OUT/previous.glb"
+python "$D/capture.py" "$OUT/wide" --clearance --asset "$OUT/previous.glb"
+python "$D/capture.py" "$OUT/shallow" --clearance
+python "$D/compare.py" "$OUT/wide" "$OUT/shallow" "$D/review"
 ```
 
 ## 素材来源及许可

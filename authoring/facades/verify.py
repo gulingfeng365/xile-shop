@@ -83,13 +83,27 @@ for spec in SITES:
     sign=1 if b.x>0 else -1
     depths=np.maximum(cloud[:,2]+b.front,sign*(b.x-cloud[:,0])-b.width/2)
     assert depths.min()>.0489
+    return_depth=sign*(b.x-cloud[:,0])-b.width/2
+    returns=return_depth[return_depth>.04]
+    assert abs(returns.min()-.049)<1e-6
+    assert abs(returns.max()-(.08475 if b.name=='Civic' else .192))<1e-6
+    if b.name=='Civic':
+        # This is a conservative clearance to the proposed 151 mm trunk radius,
+        # measured from the exported mesh, not a claim about the tree geometry.
+        min_x=float(cloud[return_depth>.04,0].min())
+        assert min_x>4.30+.151
+        report['civicClearance']=dict(minWorldX=round(min_x,6),
+            glassWorldX=round(b.x-b.width/2-float(returns.min()),6),treeCenterX=4.30,
+            assumedRadiusMm=151,clearanceLowerBoundMm=round((min_x-4.30-.151)*1000,3))
+
     lo,hi=triangles.min(axis=1),triangles.max(axis=1)
     for x,z,w,d,h in city['volumes']:
         if x==b.x and z==b.z:continue
         extent=np.minimum(hi,[x+w/2,h,-z+d/2])-np.maximum(lo,[x-w/2,0,-z-d/2])
         assert not np.any((extent>1e-6).all(axis=1)),(b.name,x,z)
     report['buildings'][b.name]=dict(openings=len(b.openings),boxes=len(b.dimensions),
-                                     triangles=len(triangles),minDepthMm=round(float(depths.min())*1000,3))
+                                     triangles=len(triangles),minDepthMm=round(float(depths.min())*1000,3),
+                                     returnDepthMm=[round(float(depth)*1000,3) for depth in [returns.min(),returns.max()]])
 bpy.ops.wm.open_mainfile(filepath=str(here/'facades.blend'))
 assert len(bpy.context.scene.objects)==4
 assert all(i.packed_file for i in bpy.data.images if i.type=='IMAGE')
