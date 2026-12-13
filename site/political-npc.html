@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#16493d">
+  <title>政治 NPC 名册｜喜乐便利店</title>
+  <link rel="stylesheet" href="/site-nav.css?v=7">
+  <link rel="stylesheet" href="/political-npc.css?v=47">
+  <script type="module" src="/political-npc.js?v=47"></script>
+</head>
+<body>
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/city-hall">市政厅</a><a href="/elections">选举中心</a>
+        <a href="/assembly">议会入口</a>
+        <a href="/political-npc" aria-current="page">政治 NPC 名册</a>
+        <a href="/services">联邦公共服务</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        
+      </div>
+    </details>
+  </nav>
+</header>
+<main>
+  <nav aria-label="公共事务"><a href="/city-hall">市政厅</a><span aria-hidden="true">/</span><a href="/assembly">议会入口</a><span aria-hidden="true">/</span><a href="/elections">选举中心</a></nav>
+  <header class="pn-intro">
+    <small>城市档案　/　虚构居民</small>
+    <h1>政治 NPC 名册</h1>
+    <svg viewBox="0 0 230 150" aria-hidden="true">
+      <g fill="none" stroke="#347664" stroke-width="1.6"><circle cx="130" cy="76" r="71"/><circle cx="130" cy="76" r="60"/></g>
+      <g transform="translate(45 13) rotate(-9 75 60)"><rect x="5" y="8" width="148" height="92" rx="10" fill="#d89e4d"/><rect width="76" height="24" x="5" rx="8" fill="#d89e4d"/></g>
+      <g transform="translate(38 40) rotate(7 82 46)">
+        <rect x="0" y="6" width="169" height="91" rx="10" fill="#0a342b"/>
+        <rect width="169" height="91" rx="10" fill="#f8edcf"/>
+        <rect x="13" y="14" width="55" height="62" rx="7" fill="#bad1b8"/>
+        <circle cx="40" cy="35" r="12" fill="#285e4d"/><path d="M18 73q0-21 22-21t22 21" fill="#285e4d"/>
+        <path d="M81 24h56M81 48h71M81 65h39" stroke="#74937c" stroke-linecap="round" stroke-width="7"/>
+        <circle cx="147" cy="68" r="11" stroke="#c17636" fill="none" stroke-width="3"/>
+      </g>
+    </svg>
+    <p id="census">按名册序号，查阅一位游戏居民的公开档案。</p>
+  </header>
+  <section class="pn-panel" aria-label="查询名册">
+    <form id="lookup">
+      <label for="ordinal">名册序号</label>
+      <div class="pn-actions">
+        <input id="ordinal" type="text" required inputmode="numeric" autocomplete="off" aria-describedby="hint" value="1">
+        <button type="submit">查阅</button>
+      </div>
+      <p class="pn-tip" id="hint">请输入 1 至 25,000,000 的整数，不是 PN 编号或玩家 UID。</p>
+    </form>
+    <div class="pn-row" id="browse" hidden>
+      <button type="button" id="prev">← 上一位</button>
+      <button type="button" id="sample">随机查一位</button>
+      <button type="button" id="next">下一位 →</button>
+    </div>
+  </section>
+  <noscript>请启用 JavaScript 后查询名册。</noscript>
+  <p id="status" role="status" aria-live="polite" aria-atomic="true">正在读取名册…</p>
+  <article id="profile" aria-labelledby="cid" hidden>
+    <div class="pn-row"><h2 id="cid"></h2><span class="pn-tag" id="role"></span></div>
+    <p class="pn-tip" id="cutoff"></p>
+    <dl id="facts"></dl>
+    <p class="pn-muted" id="partition"></p>
+  </article>
+  <footer>
+    <p>这是按固定游戏日期编制的 NPC 名册，不是真人账户或正式选民名单。选民资格由各场选举另行确定。</p>
+    <p>本次开放查询，不启动新选举，也不向已有选举或公投加入 NPC 票。<a href="/elections">查看正式场次</a></p>
+  </footer>
+</main>
+</body></html>
