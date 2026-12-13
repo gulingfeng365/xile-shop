@@ -26,6 +26,9 @@ for name in sorted(private_names):
   for link in private_names:
    if link.endswith(('.js','.css','.json')):s=s.replace('"/'+link,'"/_labs/'+link)
   s=s.replace('<head>','<head><base target="_top">',1)
+  if name=='civic.html':
+   s,n=re.subn(r'<a href="#cv-', '<a target="_self" href="#cv-', s)
+   assert n==5,n
  if name=='city2d.js':
   s=re.sub("(['\"])/city2d-",r"\1/_labs/city2d-",s)
  if name=='population-lab.js':
