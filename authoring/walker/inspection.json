@@ -1,0 +1,88 @@
+{
+  "v33_sha256": "5deb97ab954e2ecf6f8842192a5f9d10061d1baa7ec10fad4e839b833de074c0",
+  "v34_sha256": "13f541b161fb6fe923d910b974a3005b647cfa6a8a1e75f855a1036c15367bc1",
+  "byte_delta": 224788,
+  "changed_buffer_view_ids": [
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "unchanged_buffers": 126,
+  "joint_count": 37,
+  "same_animation_clips": [
+    "Walk",
+    "Idle"
+  ],
+  "v33_triangles": 31154,
+  "v33_hair_triangles": 3678,
+  "v34_triangles": 37620,
+  "v34_hair_triangles": 10144,
+  "before": {
+    "temple_step_Y_sRGB": {
+      "median": 124.362,
+      "p90": 133.803,
+      "n": 100
+    },
+    "forehead_step_Y_sRGB": {
+      "median": 128.814,
+      "p90": 141.678,
+      "n": 130
+    },
+    "crest_step_gt_3px": 12
+  },
+  "blend": {
+    "temple_step_Y_sRGB": {
+      "median": 22.34,
+      "p90": 33.456,
+      "n": 100
+    },
+    "forehead_step_Y_sRGB": {
+      "median": 60.705,
+      "p90": 87.031,
+      "n": 130
+    },
+    "crest_step_gt_3px": 17
+  },
+  "cap": {
+    "temple_step_Y_sRGB": {
+      "median": 22.41,
+      "p90": 33.912,
+      "n": 100
+    },
+    "forehead_step_Y_sRGB": {
+      "median": 43.323,
+      "p90": 64.138,
+      "n": 130
+    },
+    "crest_step_gt_3px": 0
+  },
+  "fly": {
+    "temple_step_Y_sRGB": {
+      "median": 25.944,
+      "p90": 36.051,
+      "n": 100
+    },
+    "forehead_step_Y_sRGB": {
+      "median": 38.644,
+      "p90": 57.04,
+      "n": 130
+    },
+    "crest_step_gt_3px": 1
+  },
+  ".": {
+    "temple_step_Y_sRGB": {
+      "median": 24.659,
+      "p90": 36.648,
+      "n": 100
+    },
+    "forehead_step_Y_sRGB": {
+      "median": 37.464,
+      "p90": 52.454,
+      "n": 130
+    },
+    "crest_step_gt_3px": 0
+  }
+}
