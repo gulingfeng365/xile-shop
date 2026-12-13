@@ -59,25 +59,34 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
   return Object.freeze({...fence,basisDigest:await sha(structure(fence))});
  }
  async function readPart({fence,expectedBasis,part,commitment}={}){
-  req(is(H,expectedBasis)&&fence?.basisDigest===expectedBasis&&await sha(structure(fence))===expectedBasis
-    &&is(H,commitment)&&N(part,0,Math.ceil(fence.population/PART)-1),'unapproved-frozen-fence');
-  const [rule,contestId,worldMs,revision,water,birthWater,,,population,scope]=structure(fence);
+  const shape=structure(fence);
+  const [rule,contestId,worldMs,revision,water,birthWater,,,population,scope]=shape;
+  req(is(H,expectedBasis)&&fence?.basisDigest===expectedBasis
+    &&is(H,commitment)&&N(part,0,Math.ceil(population/PART)-1)&&await sha(shape)===expectedBasis,'unapproved-frozen-fence');
   const first=part*PART+1,count=Math.min(PART,population-first+1),last=first+count-1;
-  const batch=await q(main(db),`SELECT seq,ordinal,cid,world_ms,clock_revision,kind,district,station,source_root
-    FROM xile_c38_civic_events WHERE ordinal BETWEEN ? AND ? AND seq<=?
-     AND world_ms<=? AND clock_revision<=? ORDER BY ordinal,world_ms,seq LIMIT 10001`,
-   first,last,water,worldMs,revision).all();
-  req(batch?.success===true&&Array.isArray(batch.results)&&batch.results.length<=10000,'missing-or-unbounded-world-projection');
   const contexts=new Map();
-  for(const event of batch.results){
-   req(N(event.seq,1,water)&&N(event.ordinal,first,last)&&is(CID,event.cid)&&N(event.world_ms,MIN,worldMs)
-    &&N(event.clock_revision,1,revision)&&is(H,event.source_root)
-    &&(event.kind==='residence'?location(event.district,event.station):(['outside','deceased'].includes(event.kind)&&event.district===null&&event.station===null)),
-    'invalid-world-projection');
-   const prev=contexts.get(event.ordinal);
-   req(!prev||(prev.last<event.world_ms&&!prev.deceased&&prev.cid===event.cid),'conflicting-world-projection');
-   contexts.set(event.ordinal,{cid:event.cid,last:event.world_ms,deceased:event.kind==='deceased',resident:event.kind==='residence',
-    district:event.district,station:event.station});
+  const projection=main(db);
+  // Ordered keyset pages keep transfers bounded. SQL projects the latest
+  // event for each person, not every past migration or other historical row.
+  let after=first-1;
+  while(after<last){
+   const batch=await q(projection,`WITH latest AS (
+     SELECT ordinal,max(world_ms) AS world_ms FROM xile_c38_civic_events
+     WHERE ordinal>? AND ordinal<=? AND seq<=? AND world_ms<=? AND clock_revision<=?
+     GROUP BY ordinal ORDER BY ordinal LIMIT 500)
+    SELECT e.seq,e.ordinal,e.cid,e.world_ms,e.clock_revision,e.kind,e.district,e.station,e.source_root
+    FROM latest l JOIN xile_c38_civic_events e ON e.ordinal=l.ordinal AND e.world_ms=l.world_ms
+    ORDER BY e.ordinal`,after,last,water,worldMs,revision).all();
+   req(batch?.success===true&&Array.isArray(batch.results)&&batch.results.length<=500,'invalid-world-projection-page');
+   for(const event of batch.results){
+    req(N(event.seq,1,water)&&N(event.ordinal,after+1,last)&&is(CID,event.cid)&&N(event.world_ms,MIN,worldMs)
+      &&N(event.clock_revision,1,revision)&&is(H,event.source_root)
+      &&(event.kind==='residence'?location(event.district,event.station):(['outside','deceased'].includes(event.kind)&&event.district===null&&event.station===null)),
+      'invalid-world-projection');
+    contexts.set(event.ordinal,{cid:event.cid,deceased:event.kind==='deceased',resident:event.kind==='residence',district:event.district});
+    after=event.ordinal;
+   }
+   if(batch.results.length<500)break;
   }
   const cids=[],districtCounts=Array(8).fill(0),seen=new Set(),allowed=new Set(scope);
   async function* frozenPeople(){

@@ -6,16 +6,17 @@
     "on18": 1,
     "afterDeath": 0,
     "frozenAdultReplayed": true,
-    "birthAppendOnly": true
+    "birthAppendOnly": true,
+    "birthReplaceRejected": true
   },
   "cleanup": 0,
   "problem": null,
-  "localTestsPassed": 5,
+  "localTestsPassed": 12,
   "verifiedSignedC38FirstShard": {
     "identities": 50000,
     "distinct": 50000,
     "c38DistrictIndices": 8
   },
   "productionWrites": 0,
-  "note": "Actual isolated Cloudflare D1 for a synthetic birth/death via connector, not Worker capacity and not official publication."
+  "note": "D1 rehearsal independently verified SQLite REPLACE is rejected; strict tables, keyset projection and signature writer ran in local tests, not Worker capacity or official activation."
 }

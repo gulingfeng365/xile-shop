@@ -31,7 +31,7 @@ export function buildNpcPoliticalProfile({character,pin,memory={}}={}){
    &&typeof pin.snapshotRoot==='string'&&ROOT.test(pin.snapshotRoot)&&bounded(pin.frozenWorldMs,1767225600000,253402271999999),'unverified-world-pin');
  must(c?.scope==='fictional-npc-only'&&c.snapshotRoot===pin.snapshotRoot&&c.identityRoot===pin.identityRoot
    &&typeof c.cid==='string'&&ID.test(c.cid)&&bounded(c.incomeBand,0,4)
-   &&bounded(c.educationLevel,0,5)&&bounded(c.age,18,120)&&allowedJobs.has(c.occupation)&&mid(c.trustBp)
+   &&bounded(c.educationLevel,0,5)&&bounded(c.age,18,10000)&&allowedJobs.has(c.occupation)&&mid(c.trustBp)
    &&mid(c.serviceBp)&&mid(c.participationBp)&&typeof c.party==='object'&&c.party!==null,'unverified-npc-profile');
  must(c.party.scope==='fictional-party'&&typeof c.party.affinity==='object'&&
    ISSUE_AXES.every(k=>scalar(c.party.affinity[k]))&&mid(c.party.identificationBp),'unverified-fictional-party');

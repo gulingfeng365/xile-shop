@@ -89,3 +89,59 @@ test('UTC+8 calendar and non-leap March 1 are identical to C38 age convention',(
  assert.equal(ageAtWorldTime(born,day(2060,2,29)),32);
  assert.notEqual(bornC38Cid(1),'PN037881356');
 });
+test('REPLACE, sequence gaps, and inserting below the water mark cannot rewrite history',async t=>{
+ const f=create();t.after(()=>f.sql.close());
+ const now=day(2046,2,28);
+ f.birth('birth-original',day(2028,1,1),1,17);
+ const x=[...source.range(1,300,now)].find(y=>y.profile.adult&&y.profile.aliveInBaseline);
+ const y=[...source.range(1,300,now)].find(y=>y.ordinal!==x.ordinal&&y.profile.adult&&y.profile.aliveInBaseline);
+ f.event('move-original',x.ordinal,x.uid,now,'residence',2,33);
+ const old=await f.freeze('qa-replace-forbidden');
+ const before=await f.report(old,0),bornBefore=await f.report(old,500);
+ const b=f.sql.prepare('INSERT OR REPLACE INTO xile_c38_civic_births(seq,birth_event_id,birth_world_ms,clock_revision,district,station,source_root) VALUES(?,?,?,?,?,?,?)');
+ assert.throws(()=>b.run(1,'birth-replacement',day(2027,1,1),4,2,33,H),/already exists/);
+ assert.throws(()=>b.run(2,'birth-original',day(2028,1,1),4,2,33,H),/already exists/);
+ const e=f.sql.prepare('INSERT OR REPLACE INTO xile_c38_civic_events(seq,event_id,ordinal,cid,world_ms,clock_revision,kind,district,station,source_root) VALUES(?,?,?,?,?,?,?,?,?,?)');
+ assert.throws(()=>e.run(1,'other-event',x.ordinal,x.uid,now,4,'outside',null,null,H),/already exists/);
+ assert.throws(()=>e.run(2,'move-original',y.ordinal,y.uid,now,4,'outside',null,null,H),/already exists/);
+ assert.throws(()=>e.run(4,'jump-event',y.ordinal,y.uid,now,4,'outside',null,null,H),/sequence/);
+ assert.throws(()=>e.run(-5,'negative-event',y.ordinal,y.uid,now,4,'outside',null,null,H),/sequence/);
+ assert.throws(()=>e.run(4,'jump-again',y.ordinal,y.uid,now,4,'outside',null,null,H),/sequence/);
+ assert.deepEqual(await f.report(old,0),before);
+ assert.deepEqual(await f.report(old,500),bornBefore);
+});
+test('after async verification begins, caller changes cannot alter the captured fence',async t=>{
+ const f=create();t.after(()=>f.sql.close());
+ const original=await f.freeze('qa-copy-fence');
+ const stable=await f.report(original);
+ const mutable={...original,districts:[...original.districts]};
+ const pending=f.report(mutable);
+ mutable.districts.splice(1);
+ mutable.cutoffWorldMs++;
+ assert.deepEqual(await pending,stable);
+});
+test('a verified living long-lived NPC is not rejected just for being older than 120',async ()=>{
+ const {ISSUE_AXES,buildNpcPoliticalProfile}=await import('./npc-political-profile.mjs');
+ const pin={scope:'fictional-npc-only',identityRoot:H,snapshotRoot:H,frozenWorldMs:day(2046,3,1)};
+ const c={scope:pin.scope,identityRoot:H,snapshotRoot:H,cid:'PN000000003',age:121,occupation:'退休',educationLevel:3,incomeBand:2,
+ trustBp:5000,serviceBp:5000,participationBp:5000,
+ party:{scope:'fictional-party',identificationBp:0,affinity:Object.fromEntries(ISSUE_AXES.map(k=>[k,0]))},
+ values:{scope:'fictional-values',danmeiAffinity:5000,creativeFreedom:5000,socialProgress:5000,pluralism:5000,heritageAttachment:5000}};
+ const aged=buildNpcPoliticalProfile({character:c,pin}), prior=buildNpcPoliticalProfile({character:{...c,age:120},pin});
+ assert.deepEqual(aged,prior);
+});
+test('strict ledger and multiple keyset pages preserve exact projected residents',async t=>{
+ const f=create();t.after(()=>f.sql.close());
+ const now=day(2046,2,28);
+ const old=await f.freeze('qa-before-many-moves');
+ const original=await f.report(old);
+ const residents=[...source.range(1,1000,now)].filter(x=>x.profile.adult&&x.profile.aliveInBaseline).slice(0,600);
+ assert.equal(residents.length,600);
+ assert.throws(()=>f.event('fractional-event',residents[0].ordinal+.5,residents[0].uid,now,'outside'),/INTEGER/);
+ f.sql.exec('BEGIN');
+ try{for(const x of residents) f.event('departed-'+x.ordinal,x.ordinal,x.uid,now,'outside');f.sql.exec('COMMIT');}
+ catch(e){f.sql.exec('ROLLBACK');throw e;}
+ const curated=await f.freeze('qa-many-moves');
+ assert.equal((await f.report(curated)).registered,original.registered-600);
+ assert.deepEqual(await f.report(old),original);
+});
