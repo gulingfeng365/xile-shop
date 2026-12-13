@@ -61,7 +61,7 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
  check(frozen.commitment===parsed.commitment&&inside(shard?.part,0,Math.ceil(frozen.population/50000)-1)&&peer(shard?.rollRoot),'stale-frozen-contract');
  const first=1+shard.part*50000,count=Math.min(50000,frozen.population-first+1);
  check(shard.first===first&&shard.count===count&&inside(shard.registered,0,count),'wrong-part');
- const pin=Object.freeze({scope:'fictional-npc-only',snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,frozenWorldMs:frozen.frozenWorldMs});
+ const pin=Object.freeze({scope:'fictional-npc-only',snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,frozenWorldMs:frozen.frozenWorldMs,population:frozen.population});
  const batch=await readVerifiedShard({pin,first,count,part:shard.part,contestId:frozen.contestId});
  const rows=batch?.rows;
  const boundedRows=Array.isArray(rows)?rows.length===count:
