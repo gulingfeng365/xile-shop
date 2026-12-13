@@ -1,0 +1,39 @@
+{
+  "snapshot": {
+    "worldMs": 1797177600000,
+    "serverMs": 1797177600000,
+    "rate": 50,
+    "revision": 1,
+    "offsetMinutes": 480,
+    "dayIndex": 20801,
+    "weekIndex": 2972,
+    "anchorWorldMs": 1797177600000,
+    "anchorServerMs": 1797177600000
+  },
+  "people": [
+    {
+      "uid": "fixture-uid",
+      "cid": "fixture-cid",
+      "name": "玩家",
+      "role": "player"
+    },
+    {
+      "uid": "NPC-148",
+      "cid": "cid:NPC-148",
+      "name": "周栗",
+      "role": "manager"
+    },
+    {
+      "uid": "NPC-150",
+      "cid": "cid:NPC-150",
+      "name": "乔粒",
+      "role": "clerk"
+    },
+    {
+      "uid": "NPC-001",
+      "cid": "cid:NPC-001",
+      "name": "岚见",
+      "role": "customer"
+    }
+  ]
+}
