@@ -233,7 +233,68 @@ export function mountPoses(view){
   }
  }
  view.append(svg);
+ // Work grip c10e0da2: four fixed, offscreen GLB portraits, not articulated hands.
+ // Keep the session-bound SVG active until the requested portrait actually decodes.
+ const cache=new Map();
+ let ticket=0,current;
+ const active=id=>current===id&&svg.isConnected&&document.fullscreenElement?.contains(svg);
+ async function preview(id){
+  const T=await import('./vendor/three.module.min.js');
+  const {GLTFLoader}=await import('./vendor/loaders/GLTFLoader.js');
+  if(!active(id))throw Error('grip cancelled');
+  const {scene}=await new GLTFLoader().loadAsync(new URL('./assets/grip/'+id+'.glb',import.meta.url).href);
+  const camera=new T.OrthographicCamera(-.165,.165,.125,-.125,.01,2);
+  camera.position.set(.015,.212,.49);camera.lookAt(.015,.012,0);
+  const sun=new T.DirectionalLight(0xffefd8,2.25);sun.position.set(-3,5,3);
+  const rim=new T.DirectionalLight(0xc6eaff,1.4);rim.position.set(2,3,-3);
+  scene.add(sun,rim,new T.HemisphereLight(0xfffaff,0xffddcd,1.42));
+  let r;
+  try{
+   if(!active(id))throw Error('grip cancelled');
+   r=new T.WebGLRenderer({alpha:true,antialias:true});
+   let badShader=false;
+   r.debug.onShaderError=()=>{badShader=true};
+   r.setSize(792,600);r.render(scene,camera);
+   if(badShader||r.getContext().isContextLost())throw Error('grip render failed');
+   const url=r.domElement.toDataURL();
+   if(!url.startsWith('data:image/png'))throw Error('grip capture failed');
+   return url;
+  }finally{
+   const used=new Set();
+   scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();used.add(o.material)}});
+   for(const mat of used){
+    mat.map?.image?.close?.();
+    mat.map?.dispose();
+    mat.dispose();
+   }
+   r?.dispose();r?.forceContextLoss();
+  }
+ }
+ function grip(id){
+  if(id&&active(id)&&svg.querySelector('image[data-grip]')?.dataset.grip===id)return;
+  current=id;
+  const serial=++ticket;
+  svg.querySelector('image[data-grip]')?.remove();
+  svg.querySelectorAll('.exp-carry-pose').forEach(o=>o.style.removeProperty('display'));
+  if(!['tea','soda','noodles','unsweetened-oolong'].includes(id))return;
+  if(!cache.has(id))cache.set(id,preview(id));
+  const pending=cache.get(id);
+  const failed=()=>{if(cache.get(id)===pending)cache.delete(id)};
+  pending.then(url=>{
+   if(serial!==ticket||!active(id))return;
+   const img=document.createElementNS(svg.namespaceURI,'image');
+   img.setAttribute('width','330');img.setAttribute('height','250');
+   img.onload=()=>{
+    if(serial!==ticket||!active(id))return;
+    svg.querySelectorAll('.exp-carry-pose').forEach(o=>o.style.display='none');
+    img.dataset.grip=id;
+   };
+   img.onerror=()=>{img.remove();failed()};
+   img.dataset.grip='loading';img.setAttribute('href',url);svg.append(img);
+  }).catch(failed);
+ }
  function show(id){
+  grip(id);
   const pose=Object.prototype.hasOwnProperty.call(poses,id)?poses[id]:'';
   if(pose)svg.dataset.pose=pose;else delete svg.dataset.pose;
   svg.toggleAttribute('hidden',!pose);return !!pose;

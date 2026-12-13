@@ -146,7 +146,7 @@ function turningRig(model){
   return {reset,apply};
 }
 export async function loadPedestrian(opts={}){
-  const url=opts.url??new URL('./assets/ginkgo-walker.glb',import.meta.url).href;
+  const url=opts.url??new URL('./assets/ginkgo-walker.glb?v=m45',import.meta.url).href;
   const gltf=await new GLTFLoader().loadAsync(url);
   try{return rigPedestrian(gltf,opts);}catch(err){free(gltf.scene);throw err;}
 }
