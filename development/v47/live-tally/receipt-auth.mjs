@@ -42,7 +42,7 @@ export function newReceiptVerifier(config) {
     ||keys.has(row.keyId)||publicKeys.has(row.publicKey))throw new TypeError('invalid or reused trusted key');
   publicKeys.add(row.publicKey);
   const key=crypto.subtle.importKey('raw',fromHex(row.publicKey),'Ed25519',false,['verify']);
-  keys.set(row.keyId,{source:row.source,key});
+  keys.set(row.keyId,{source:row.source,publicKey:row.publicKey,key});
  }
  if(new Set([...keys.values()].map(v=>v.source)).size!==SOURCES.size)throw new TypeError('missing source key');
  async function verifiedReceipt(envelope) {
@@ -57,7 +57,7 @@ export function newReceiptVerifier(config) {
    const progressDigest=await digest(utf8.encode(JSON.stringify([body.electionId,body.source,body.part,body.registry,
     body.commitment,body.ballotRoot,...COUNT_KEYS.map(k=>c[k])])));
    return Object.freeze({body,evidence:Object.freeze({algorithm:'Ed25519',keyId:envelope.keyId,
-    signature:envelope.signature,payloadDigest:await digest(payload),progressDigest,ballotRoot:body.ballotRoot})});
+    signature:envelope.signature,publicKey:trusted.publicKey,payloadDigest:await digest(payload),progressDigest,ballotRoot:body.ballotRoot})});
   }catch{return null;}
  }
  return Object.freeze({verifiedReceipt,authorizeReceipt:async envelope=>(await verifiedReceipt(envelope))?.body??null});
