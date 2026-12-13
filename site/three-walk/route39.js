@@ -1,7 +1,7 @@
 // One source of landmark names, doors and target URLs: geometry.places.
 // Load the same obstacle-aware pedestrian planner as the compatibility map.
 import '/explore-waypoint.js?v=2';
-const supported=new Set(['/shop#shop','/bank','/civic','/archive#archive','/mailbox','/telecom']);
+const supported=new Set(['/shop#shop','/bank','/city-hall','/archive#archive','/mailbox','/telecom']);
 export const isLocal=place=>supported.has(place.url);
 export function mountRoutes({view,pose,places,canWalk,onOpen,onChange}){
   const $=id=>document.getElementById(id);

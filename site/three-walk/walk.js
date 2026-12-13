@@ -227,7 +227,7 @@
    try{
      const handsModule=import('./hands.js?v=m39').catch(()=>null);
      const atlas=new Image();atlas.src='./city-materials.webp';
-     const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m39'),import('./geometry.js'),import('./route39.js'),atlas.decode()]);
+     const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m40'),import('./geometry.js?v=m40'),import('./route39.js?v=m40'),atlas.decode()]);
      if(ticket!==epoch)return;
      const opt=new URLSearchParams(location.search).get('asset')!=='legacy';
      let candidate=null;

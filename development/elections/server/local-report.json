@@ -1,0 +1,15 @@
+{
+  "worker": "f1773551f72abaf19fb3fb9cf0aac22faa82c0749a20b12d1bf3ce892629a004",
+  "migration": "2ed4c86e897bffc26490fbabd80ad7d69c08f460a197d88e9dac9a52ccee84c5",
+  "scope": "Miniflare offline synthetic D1",
+  "passed": [
+    "no binding => 200 empty list / POST 503; no automatic database changes",
+    "isolated schema applies twice, missing schema fails closed, no production seeds",
+    "strict UTC, roster and publication lock, future window, origin/session/identity/body checks",
+    "open votes; replay race 201/200/200; conflicting race 201/409; no public choices or mid-poll totals per option",
+    "injected second-write failure rolls back receipt and ballot; retry succeeds",
+    "restart preserves election, authentication, receipts and replay protection",
+    "closed totals reconcile; late ballot denied, exact replay accepted; database locks; XILE_DB unchanged"
+  ],
+  "finishedAt": "2026-12-13T15:48:05.500Z"
+}

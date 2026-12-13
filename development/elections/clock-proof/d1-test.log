@@ -1,0 +1,3 @@
+PASS D1-1 · Disposable local D1 batch, 9-stage publication and actual G35 50→1 rate rebase, safe replay.
+PASS D1-2 · Exact before/open/close guards; competing choices by one synthetic actor yield one committed vote.
+PASS D1-3 · Two concurrent checkpoint readers commit 7+0; backwards source cannot reopen. Final 2+0 replay yields exactly 9.

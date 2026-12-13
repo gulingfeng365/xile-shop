@@ -1,4 +1,4 @@
-import {noise} from "./geometry.js";
+import {noise} from "./geometry.js?v=m40";
 export function draw(ctx,bayAt){const NEAR=.09;const mixRGB=a=>a,moodAt=()=>({dark:0});const {u,w,low,high}=bayAt;const cam=({x,y,z=0})=>({x:x-u,y:y-(high+low)*.5,z:3.8+z});const project=p=>[128+256*(p.x/w)*3.8/p.z,128-256*(p.y/(high-low))*3.8/p.z];const fillPolygon=(ps,fill)=>{ctx.beginPath();ctx.moveTo(...ps[0]);for(const v of ps.slice(1))ctx.lineTo(...v);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}};const trace=(ps,fill)=>{const o=ps.map(cam).map(project);if(fill)fillPolygon(o,fill);return o};  function paintBay(bay,depth){
     const {point:P,u,w,low:y,high:h,role,b}=bay;
     const hole=trace(bay.hole);

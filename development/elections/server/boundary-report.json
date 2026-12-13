@@ -1,0 +1,38 @@
+{
+  "scope": "SQLite :memory:, deterministic test clock replacing only strftime(fmt,now); not a production test",
+  "sqlite": "3.53.1",
+  "migration": "2ed4c86e897bffc26490fbabd80ad7d69c08f460a197d88e9dac9a52ccee84c5",
+  "module": "b8f3beb217e5bf7de9e63afb7c8450708e904d393a039a451b9017d92972ad5c",
+  "probes": [
+    {
+      "offset_ms": -1,
+      "UTC": "2028-12-31T23:59:59.874Z",
+      "accepted": false,
+      "released": false
+    },
+    {
+      "offset_ms": 0,
+      "UTC": "2028-12-31T23:59:59.875Z",
+      "accepted": true,
+      "released": false
+    },
+    {
+      "offset_ms": 999,
+      "UTC": "2029-01-01T00:00:00.874Z",
+      "accepted": true,
+      "released": false
+    },
+    {
+      "offset_ms": 1000,
+      "UTC": "2029-01-01T00:00:00.875Z",
+      "accepted": false,
+      "released": true
+    },
+    {
+      "offset_ms": 1001,
+      "UTC": "2029-01-01T00:00:00.876Z",
+      "accepted": false,
+      "released": true
+    }
+  ]
+}
