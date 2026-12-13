@@ -63,16 +63,20 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
  check(shard.first===first&&shard.count===count&&inside(shard.registered,0,count),'wrong-part');
  const pin=Object.freeze({scope:'fictional-npc-only',snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,frozenWorldMs:frozen.frozenWorldMs});
  const batch=await readVerifiedShard({pin,first,count,part:shard.part,contestId:frozen.contestId});
+ const rows=batch?.rows;
+ const boundedRows=Array.isArray(rows)?rows.length===count:
+  (typeof rows?.[Symbol.asyncIterator]==='function'||typeof rows?.[Symbol.iterator]==='function')&&typeof rows!=='string';
  check(batch?.verified===true&&batch.snapshotRoot===pin.snapshotRoot&&batch.identityRoot===pin.identityRoot&&batch.frozenWorldMs===pin.frozenWorldMs
-  &&Array.isArray(batch.rows)&&batch.rows.length===count,'wrong-verified-shard');
+  &&boundedRows,'wrong-verified-shard');
  check(batch.syntheticOnly!==true||runMode==='isolated-preview-only','synthetic-source-not-official');
  const memory=await readVerifiedMemory({pin,root:frozen.memoryRoot,part:shard.part});
  check(memory?.verified===true&&memory.root===frozen.memoryRoot&&typeof memory.lookup==='function','wrong-memory-version');
  const draw=wordPair(await bytes([FORMAT,'draw',frozen.contestId,frozen.commitment,frozen.seed]));
  const roll=[],ballots=[],seen=new Set();
- let yes=0,no=0;
- for(const [offset,row] of batch.rows.entries()){
-   check(row?.ordinal===first+offset&&typeof row.eligible==='boolean'&&CID.test(row.cid??'')&&!seen.has(row.cid),'duplicate-or-incomplete-identity');
+ let yes=0,no=0,offset=0;
+ for await(const row of rows){
+   check(offset<count&&row?.ordinal===first+offset&&typeof row.eligible==='boolean'&&CID.test(row.cid??'')&&!seen.has(row.cid),'duplicate-or-incomplete-identity');
+   offset++;
    seen.add(row.cid);
    if(!row.eligible)continue;
    const character=row.profile;
@@ -84,7 +88,7 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
    ballots.push([row.cid,vote]);
    yes+=Number(vote==='yes');no+=Number(vote==='no');
  }
- check(roll.length===shard.registered
+ check(offset===count&&roll.length===shard.registered
    &&hex(await bytes([FORMAT,'roll',frozen.contestId,frozen.commitment,shard.part,roll]))===shard.rollRoot,'modified-frozen-roll');
  return Object.freeze({electionId:frozen.contestId,source:'political-npc',part:shard.part,registry:frozen.registry,
    commitment:frozen.commitment,ballotRoot:hex(await bytes([FORMAT,'ballot',frozen.seed,frozen.commitment,shard.part,ballots])),

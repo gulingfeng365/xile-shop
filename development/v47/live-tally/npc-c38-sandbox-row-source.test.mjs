@@ -42,3 +42,22 @@ test('real signed C38 starting identities and an explicit test trait source can 
  assert.ok(result.counts.yes+result.counts.no<roll.length);
  assert.doesNotMatch(JSON.stringify(result),/PN\d{9}|seed|income/);
 });
+
+test('streaming a verified source preserves bit-identical receipts and rejects early termination',async()=>{
+ const adapter=await createC38SandboxRowSource(options),n=2000;
+ const pin={scope:'fictional-npc-only',snapshotRoot:adapter.snapshotRoot,identityRoot:adapter.identityRoot,frozenWorldMs:worldMs};
+ const sample=await adapter.readVerifiedShard({pin,first:1,count:n,part:0});
+ const roll=sample.rows.filter(x=>x.eligible).map(x=>x.cid);
+ const raw={contestId:'c38-sandbox-stream',registry:source.pins.manifestDigest,snapshotRoot:pin.snapshotRoot,identityRoot:pin.identityRoot,population:n,
+  frozenWorldMs:worldMs,effects:[{axis:'expression',change:-2,verified:true}],version:'xile-fictional-political-profile-v2',
+  memoryRoot:'c'.repeat(64),seed:'d'.repeat(64),authorityPin:'e'.repeat(64),proposalText:'沙盒：禁止创作表达'};
+ const frozen={...raw,commitment:(await canonicalNpcV2Preset(raw)).commitment};
+ const shard={first:1,count:n,part:0,registered:roll.length,rollRoot:await npcV2FrozenRollRoot({...frozen,part:0},roll)};
+ const args={frozen,shard,readVerifiedShard:adapter.readVerifiedShard,runMode:'isolated-preview-only',
+  readVerifiedMemory:async()=>({verified:true,root:frozen.memoryRoot,lookup:()=>({})}),gameNow:()=>worldMs+3,closesAt:worldMs+1,closedAt:worldMs+2};
+ const a=await createNpcV2Receipt(args);
+ const streamed=async()=>({...sample,rows:(async function*(){yield* sample.rows;})()});
+ assert.deepEqual(a,await createNpcV2Receipt({...args,readVerifiedShard:streamed}));
+ const truncated=async()=>({...sample,rows:(function*(){yield* sample.rows.slice(0,-1);})()});
+ await assert.rejects(createNpcV2Receipt({...args,readVerifiedShard:truncated}),/modified-frozen-roll/);
+});

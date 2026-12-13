@@ -1,0 +1,146 @@
+{
+  "scope": "isolated Node 16-axis synthetic full voter topology; no actual votes, accounts, D1, or production capacity inference",
+  "modelRevision": "59107e501c8c180c19b37731b29839e6e0d4eda5",
+  "topology": {
+    "population": 25000000,
+    "shardSize": 50000,
+    "shards": 500
+  },
+  "verifiedShards": 500,
+  "replayedBoundaryParts": [
+    0,
+    1,
+    496,
+    497,
+    498,
+    499
+  ],
+  "counts": {
+    "processed": 25000000,
+    "registered": 23750697,
+    "yes": 7300996,
+    "no": 7334281,
+    "abstain": 9115420,
+    "ineligible": 1249303,
+    "cast": 14635277
+  },
+  "maxLocalShardMs": 811.23,
+  "longestChunkLocalElapsedMs": 65899.49,
+  "maxNodeProcessRssKiB": 411680,
+  "orderedShardDigest": "4a44f5e65d439b5ef48517d60c75e1379c17b4f7b9963580301ec3ea76abd209",
+  "noOutputIndividualVotes": true,
+  "completedChunks": [
+    {
+      "scope": "local synthetic 16-axis receipt benchmark; not production or Cloudflare capacity",
+      "topology": {
+        "population": 25000000,
+        "shardSize": 50000,
+        "shards": 500
+      },
+      "activeAxes": 16,
+      "chunk": {
+        "start": 0,
+        "count": 125,
+        "shardFirst": 0,
+        "shardLast": 124
+      },
+      "counts": {
+        "processed": 6250000,
+        "registered": 5936836,
+        "yes": 1825624,
+        "no": 1832610,
+        "abstain": 2278602
+      },
+      "maxShardMs": 734.48,
+      "p95ShardMs": 650.23,
+      "elapsedMs": 64643.14,
+      "peakRssKiB": 409600,
+      "chunkDigest": "1de870a228ba06db2bff61bbb0dcdd9cdcf3ec80c55d2bb355d07645af7583d3"
+    },
+    {
+      "scope": "local synthetic 16-axis receipt benchmark; not production or Cloudflare capacity",
+      "topology": {
+        "population": 25000000,
+        "shardSize": 50000,
+        "shards": 500
+      },
+      "activeAxes": 16,
+      "chunk": {
+        "start": 125,
+        "count": 125,
+        "shardFirst": 125,
+        "shardLast": 249
+      },
+      "counts": {
+        "processed": 6250000,
+        "registered": 5937533,
+        "yes": 1824747,
+        "no": 1834616,
+        "abstain": 2278170
+      },
+      "maxShardMs": 778.52,
+      "p95ShardMs": 651.26,
+      "elapsedMs": 65047.59,
+      "peakRssKiB": 398208,
+      "chunkDigest": "5e5fcc37d9d1f0e240b45d9610c2ec4a28b1b5372a5e9ff4134478c4af736643"
+    },
+    {
+      "scope": "local synthetic 16-axis receipt benchmark; not production or Cloudflare capacity",
+      "topology": {
+        "population": 25000000,
+        "shardSize": 50000,
+        "shards": 500
+      },
+      "activeAxes": 16,
+      "chunk": {
+        "start": 250,
+        "count": 125,
+        "shardFirst": 250,
+        "shardLast": 374
+      },
+      "counts": {
+        "processed": 6250000,
+        "registered": 5938353,
+        "yes": 1824835,
+        "no": 1832700,
+        "abstain": 2280818
+      },
+      "maxShardMs": 811.23,
+      "p95ShardMs": 664.96,
+      "elapsedMs": 65899.49,
+      "peakRssKiB": 403848,
+      "chunkDigest": "32d349031df64bc29c1f689137db8d99186b21f6b3ffad807d6837faf8600ea2"
+    },
+    {
+      "scope": "local synthetic 16-axis receipt benchmark; not production or Cloudflare capacity",
+      "topology": {
+        "population": 25000000,
+        "shardSize": 50000,
+        "shards": 500
+      },
+      "activeAxes": 16,
+      "chunk": {
+        "start": 375,
+        "count": 125,
+        "shardFirst": 375,
+        "shardLast": 499
+      },
+      "counts": {
+        "processed": 6250000,
+        "registered": 5937975,
+        "yes": 1825790,
+        "no": 1834355,
+        "abstain": 2277830
+      },
+      "maxShardMs": 765.33,
+      "p95ShardMs": 684.33,
+      "elapsedMs": 65769.21,
+      "peakRssKiB": 411680,
+      "chunkDigest": "7f1b195ef1c4411e99b188b0fe15faa5a230dde562c3f5e1ef0eae85c1461431"
+    }
+  ],
+  "artifacts": {
+    "benchmarkSha256": "483b43cd67152dc68f48c79b3198fb2cd21c085aa548a46373756eebe29d1fa0",
+    "mergeSha256": "58189d9b52d6cd60f563317a04569774b65d11550a04fbb44bc893daca8ea5c3"
+  }
+}
