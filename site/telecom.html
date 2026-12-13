@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#244638">
+  <meta name="description" content="领联邦身份证和 SIM，向街区玩家发送站内短信或拨打站内电话。">
+  <title>联邦通信营业厅｜喜乐街区</title>
+  <link rel="stylesheet" href="/telecom.css?v=20261213b">
+  <script src="/telecom-embed.js?v=1" defer></script>
+  <script src="/neighbors.js?v=20261213v21" defer></script>
+  <script src="/npc-social.js?v=1" defer></script>
+  <script src="/telecom.js?v=20261213d" defer></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
+<body class="telecom-page">
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom" aria-current="page">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/civic">市政厅演练</a>
+        <a href="/services">警方与联邦救援</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+  <a class="telecom-skip" href="#telecom-main">跳到通信营业厅</a>
+  <main id="telecom-main" class="telecom-wrap" tabindex="-1">
+    <section class="telecom-hero" aria-labelledby="telecom-title">
+      <div><p class="telecom-kicker">原耽国 · 虚拟通信服务</p><h1 id="telecom-title">联邦通信营业厅</h1><p>先领联邦身份证，再办站内 SIM。你的玩家号码可以接收站内短信和来电，不是现实手机号。</p></div>
+      <a class="telecom-button telecom-button-light" href="/phone">返回随身手机</a>
+    </section>
+    <p class="telecom-status" id="telecom-status" role="status" aria-atomic="true">正在读取通信账户…</p>
+    <p class="telecom-embed-open"><a href="/telecom#carrier" target="_parent">去营业厅办 SIM 或申领联邦身份证 ↗</a></p>
+    <noscript><p>请启用 JavaScript 使用站内通信功能。</p></noscript>
+    <section class="telecom-panel" id="telecom-signed-out" aria-labelledby="telecom-sign-in-title" hidden>
+      <h2 id="telecom-sign-in-title">请先登录喜乐账户</h2>
+      <p>不需要上传真实身份证、手机号，也不需要真实姓名。</p>
+      <a class="telecom-button telecom-button-primary" href="/account#desk" target="_parent">去注册 / 登录</a>
+    </section>
+    <section class="telecom-panel" id="telecom-content" aria-labelledby="telecom-docs-title" hidden>
+      <div class="telecom-panel-heading"><div><p class="telecom-kicker">01 · 身份证明与通信号码</p><h2 id="telecom-docs-title">申领联邦证件</h2></div><button id="telecom-refresh" class="telecom-button" type="button">刷新通信状态</button></div>
+      <div class="telecom-docs">
+        <article id="identity" class="telecom-doc">
+          <h3>联邦身份证</h3>
+          <p>与喜乐账号绑定。不是现实证件。</p>
+          <dl><dt>身份证号</dt><dd id="telecom-id-card">未申领</dd></dl>
+          <button id="telecom-apply-id" class="telecom-button telecom-button-primary" type="button">申领联邦身份证</button>
+        </article>
+        <article id="carrier" class="telecom-doc">
+          <h3>联邦通信站内 SIM</h3>
+          <p>先申领联邦身份证。站内号码使用 <strong>G-玩家 UID</strong>。</p>
+          <dl><dt>站内号码</dt><dd id="telecom-number">未办理</dd></dl>
+          <button id="telecom-apply-sim" class="telecom-button telecom-button-primary" type="button">办理站内 SIM</button>
+        </article>
+      </div>
+    </section>
+
+    <div id="handset" class="telecom-handset"><div id="telecom-communication" class="telecom-grid" hidden>
+      <p class="telecom-inline" id="telecom-npc-relation" aria-live="polite" hidden></p>
+      <section class="telecom-panel" aria-labelledby="telecom-messaging-title">
+        <div class="telecom-panel-heading"><div><p class="telecom-kicker">02 · 私人文字通信</p><h2 id="telecom-messaging-title">站内短信</h2></div></div>
+        <form id="telecom-sms-form">
+          <label for="telecom-sms-to">收信人号码或玩家 UID</label>
+          <input id="telecom-sms-to" type="text" required maxlength="18" spellcheck="false" autocomplete="off" placeholder="如 G-100001 或 NPC-001" aria-describedby="telecom-sms-note">
+          <p class="telecom-note" id="telecom-sms-note">其他真人需已开通站内 SIM。给 NPC 玩家发的短信和回复只保存在当前设备。</p>
+          <label for="telecom-sms-text">短信内容</label>
+          <textarea id="telecom-sms-text" maxlength="1200" aria-describedby="telecom-sms-size" rows="3" required placeholder="输入文字，不要发送密码或真实证件信息"></textarea>
+          <p class="telecom-note" id="telecom-sms-size">每条短信最多 600 字。</p>
+          <button id="telecom-sms-submit" class="telecom-button telecom-button-primary" type="submit">发送站内短信</button>
+        </form>
+        <div class="telecom-inline" id="telecom-npc-sms" hidden aria-labelledby="telecom-npc-sms-title">
+          <h3 id="telecom-npc-sms-title">NPC 玩家回复</h3><p id="telecom-npc-sms-reply" role="status"></p>
+        </div>
+        <h3 class="telecom-history-title">最近收发</h3>
+        <p class="telecom-note" id="telecom-sms-empty">还没有站内短信。</p>
+        <ul id="telecom-sms-list" class="telecom-list" aria-label="最近收发的私人站内短信"></ul>
+      </section>
+
+      <section class="telecom-panel" aria-labelledby="telecom-calls-title">
+        <div class="telecom-panel-heading"><div><p class="telecom-kicker">03 · 呼叫与接听</p><h2 id="telecom-calls-title">站内电话</h2></div></div>
+        <form id="telecom-dial-form">
+          <label for="telecom-dial-to">呼叫号码或玩家 UID</label>
+          <input id="telecom-dial-to" type="text" required maxlength="18" spellcheck="false" autocomplete="off" placeholder="如 G-100001 或 NPC-001" aria-describedby="telecom-voice-note">
+          <div class="telecom-actions">
+            <button id="telecom-dial-voice" class="telecom-button telecom-button-primary" type="submit" value="voice">拨打语音</button>
+            <button id="telecom-dial-text" class="telecom-button" type="submit" hidden value="text">发起无语音呼叫</button>
+          </div>
+          <p class="telecom-note" id="telecom-voice-note">真人语音需要双方接听并授权麦克风，某些网络无法直连。如果语音失败，可以改用站内短信。NPC 玩家电话使用文字应答。请留在本页接听来电。</p>
+        </form>
+        <div class="telecom-inline" id="telecom-active-call" hidden aria-labelledby="telecom-call-peer">
+          <h3 id="telecom-call-peer"></h3>
+          <p id="telecom-call-status" role="status" aria-atomic="true"></p>
+          <div class="telecom-actions">
+            <button id="telecom-answer" class="telecom-button telecom-button-primary" type="button" hidden>接听</button>
+            <button id="telecom-answer-text" class="telecom-button" type="button" hidden>只接听状态（无语音）</button>
+            <button id="telecom-decline" class="telecom-button" type="button" hidden>拒接</button>
+            <button id="telecom-hangup" class="telecom-button telecom-button-danger" type="button" hidden>挂断</button>
+            <button id="telecom-stop-voice" class="telecom-button" type="button" hidden>关闭本机语音</button>
+            <button id="telecom-audio-play" class="telecom-button" type="button" hidden>播放对方声音</button>
+          </div>
+          <audio id="telecom-audio" autoplay playsinline hidden></audio>
+        </div>
+        <h3 class="telecom-history-title">最近来电与去电</h3>
+        <p class="telecom-note" id="telecom-calls-empty">还没有站内电话。</p>
+        <ul id="telecom-calls-list" class="telecom-list" aria-label="最近来电与去电"></ul>
+      </section>
+    </div></div>
+    <p class="telecom-disclaimer">本页没有真实运营商、电话号码或外部电话线路，不能拨打公共电话或紧急电话。站内短信与呼叫状态由站内服务保存，语音不由本页录音。</p>
+  </main>
+  <footer class="telecom-footer"><div class="telecom-wrap"><span>联邦通信 · 喜乐街区虚拟服务</span><a href="/">回到街区地图</a></div></footer>
+</body>
+</html>

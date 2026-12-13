@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11362e">
+<title>沉浸式街区｜喜乐便利店</title>
+<link rel="stylesheet" href="/site-nav.css">
+<link rel="stylesheet" href="/explore-weather.css?v=1">
+<link rel="stylesheet" href="/explore.css?v=v23-life">
+<link rel="stylesheet" href="/immersion-overlay.css?v=2">
+<link rel="stylesheet" href="/explore-carry.css?v=contact4">
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-stick.js?v=1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/neighbors.js?v=20261213v21"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/game-respawn.js?v=2"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/supermarket-data.js?v=market-20261213s"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/prop-data.js?v=market-20261213w"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/item-turntable.js?v=market-20261213s"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/supermarket-inspector.js?v=merge36"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/range.js?v=practice-rounds1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-carry.js?v=contact3"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-inventory.js?v=contact2"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-volume.js?v=v24-gait"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-actors.js?v=v24-gait"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-waypoint.js?v=2"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-materials.js?v=1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-fullscreen.js?v=1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-traffic.js?v=3"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-drive.js?v=3"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-arcade-traffic.js?v=4"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-weather.js?v=1"></script>
+<script src="/street-return.js?v=m37" defer></script>
+<script src="/world-handoff.js?v=merge36" defer></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore.js?v=merge36"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-phone.js?v=contact2"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-map.js?v=6"></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/legacy-fullscreen-gate.js?v=m37"></script>
+</head>
+<body class="explore-body">
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/civic">市政厅演练</a>
+        <a href="/services">警方与联邦救援</a>
+        <a href="/explore" aria-current="page">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<main class="explore-main" id="explore-main">
+  <header class="exp-heading">
+    <div><p class="exp-kicker"><span></span> 喜乐街区 · 步行导览</p><h1>下楼，走一圈。</h1><p>银杏路串着两条新街。步行看街景，也可以在入口开绿色小车。过北侧标线即自愿加入对练，回到南侧便退出。北区街坊可能主动发起对练，空手也会扣游戏护盾。</p></div>
+    <a class="exp-quiet-link" href="/">返回平面地图 <span aria-hidden="true">↗</span></a>
+  </header>
+  <div id="exp-district-info" class="exp-street-district"><span id="exp-zone-name">南侧生活区</span><a id="exp-zone-entry" href="/duel?venue=street" hidden>查看对练场</a><a href="/zones">两区价目</a><button type="button" id="exp-open-map">看完整街图</button> <a class="exp-quiet-link" id="exp-open-three" href="/explore">进入银杏路三维街景</a></div>
+  <section class="exp-game" aria-labelledby="exp-heading2">
+    <h2 id="exp-heading2" class="exp-visually-hidden">第一人称街景</h2>
+    <div id="legacy-panel">
+    <p>全图兼容漫游。进入全屏后才加载旧版街区场景。</p>
+    <button id="legacy-enter" type="button" class="exp-quiet-link">全屏进入全图漫游</button>
+    <a class="exp-quiet-link" href="/explore">返回新版三维</a>
+    <p id="legacy-status" role="status"></p>
+  </div>
+  <div class="exp-view" id="exp-view" hidden>
+      <canvas id="exp-canvas" aria-label="喜乐街区第一人称画面" aria-describedby="exp-guide">浏览器未能显示街景。下方的地点入口仍可使用。</canvas>
+      <button id="exp-fullscreen" type="button" aria-pressed="false">全屏漫游</button>
+      <div class="exp-player-strip" aria-label="玩家状态栏">
+        <div><b id="exp-player-label">我的角色</b> <span id="exp-player-area">生活区 · 安全</span></div>
+        <div class="exp-vitals" id="exp-life" title="生命值和对练护盾分别计算">
+          <label>生命值 <progress id="exp-health" max="100" value="100">100/100</progress><span id="exp-health-value">100/100</span></label>
+        </div>
+        <div class="exp-vitals" id="exp-vitals" hidden>
+          <label>饱腹 <progress id="exp-satiation" max="100" value="0"></progress><span id="exp-satiation-value"></span></label>
+          <label>口渴 <progress id="exp-thirst" max="100" value="0"></progress><span id="exp-thirst-value"></span></label>
+        </div>
+        <div>手持：<span id="exp-held-name">空手</span></div>
+        <div class="exp-strip-buttons"><button id="exp-bag-open" type="button">背包 <kbd>B</kbd></button><button id="exp-consume" type="button" hidden>食用</button><button id="exp-put-away" type="button" hidden>收回物品</button></div>
+        <div id="exp-practice-bar" hidden><span id="exp-practice-state"></span><span id="exp-practice-stock" role="status">正在读取训练弹…</span><div class="exp-practice-tools"><button id="exp-practice-action" type="button" disabled>发射 · 使用 1 发</button><a href="/props">买训练弹</a></div><span id="exp-practice-note" role="status"></span></div>
+        <span id="exp-player-status" class="exp-visually-hidden" role="status"></span>
+      </div>
+      <svg id="exp-held-view" viewBox="0 0 310 238" aria-hidden="true" hidden>
+       <defs>
+        <linearGradient id="exp-fp-sleeve" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#778a7e"/><stop offset=".55" stop-color="#3d5648"/><stop offset="1" stop-color="#25332e"/></linearGradient>
+        <linearGradient id="exp-fp-skin" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="var(--hand-lit,#e1ad8c)"/><stop offset=".7" stop-color="var(--hand-mid,#b87960)"/><stop offset="1" stop-color="var(--hand-dark,#805044)"/></linearGradient>
+        <linearGradient id="exp-fp-cuff-cut" x1="0" y1=".05" x2=".85" y2="1"><stop stop-color="#768981"/><stop offset=".51" stop-color="#405a50"/><stop offset="1" stop-color="#2b3c37"/></linearGradient>
+        <radialGradient id="exp-fp-palm-light" cx=".34" cy=".24" r=".89"><stop stop-color="var(--hand-lit,#e1ad8c)"/><stop offset=".64" stop-color="var(--hand-mid,#b87960)"/><stop offset="1" stop-color="var(--hand-dark,#805044)"/></radialGradient>
+        <linearGradient id="exp-fp-fold" x1=".16" y1="0" x2=".8" y2="1"><stop stop-color="var(--hand-lit,#e1ad8c)"/><stop offset=".65" stop-color="var(--hand-mid,#b87960)"/><stop offset="1" stop-color="var(--hand-dark,#805044)"/></linearGradient>
+        <radialGradient id="exp-practice-light"><stop stop-color="#ffe3a5"/><stop offset=".36" stop-color="#efaa66" stop-opacity=".45"/><stop offset="1" stop-color="#efaa66" stop-opacity="0"/></radialGradient>
+       </defs>
+       <g class="exp-hand-neutral">
+       <path d="M311 238H153Q157 228 176 206L208 166 243 185Z" fill="url(#exp-fp-sleeve)" stroke="#29372f" stroke-width="2"/>
+       <path d="M178 204 207 164 241 183 219 208Z" fill="#677c6e" stroke="#354c41" stroke-width="2"/>
+       <path d="M202 170q-11-17-10-34l-13-29q-4-13 4-13 6-1 10 6l20 22q15-6 22 5l10 39-9 22z" fill="url(#exp-fp-skin)" stroke="#82584d" stroke-width="1.4"/>
+       </g>
+       <g class="exp-hand-range" stroke-linejoin="round">
+        <path d="M312 238H151c9-10 24-23 39-35l14-38 43 9 13 20z" fill="url(#exp-fp-sleeve)" stroke="#243531" stroke-width="2"/>
+        <path d="M278 236q-18-18-29-31-6-9-23-16l10-13 49 29 23 31z" fill="#12312d" opacity=".37"/>
+        <path d="M160 233q33-25 42-39 10-10 20-13M184 231q15-13 29-24" fill="none" stroke="#91a59b" stroke-opacity=".35" stroke-width="1.6"/>
+        <path d="m183 207 20-43 43 10-16 39q-16-13-47-6z" fill="url(#exp-fp-cuff-cut)" stroke="#344a43" stroke-width="1.55"/>
+        <path d="M188 202q24-5 41 6m-36-13q21-3 38 7" fill="none" stroke="#92a59a" stroke-opacity=".48" stroke-width="1.25"/>
+        <path class="exp-hand-short" d="M213 186c-8-7-9-14-11-21l-8-19c-5-4-12-11-14-18-3-8 5-13 11-8l15 12c13-4 25 3 31 14l7 26-11 20z" fill="url(#exp-fp-palm-light)" stroke="var(--hand-dark,#805044)" stroke-width="1.2"/>
+        <path class="exp-hand-under" d="M214 185c-12-4-16-10-19-21l-5-9c-5-1-13-6-15-11-2-8 4-11 9-9l16 7c16-6 28-5 36 7l9 24-13 20z" fill="url(#exp-fp-palm-light)" stroke="var(--hand-dark,#805044)" stroke-width="1.2"/>
+       </g>
+       <g id="exp-practice-mark" opacity="0"><ellipse cx="106" cy="73" rx="8" ry="4" fill="#ffd49a" stroke="#8a4b22" stroke-width="2"/></g>
+       <image id="exp-held-pic" x="2" y="5" width="233" height="174" preserveAspectRatio="xMidYMax meet"/>
+       <foreignObject x="19" y="27" width="250" height="172" pointer-events="none"><div id="exp-held-stage" xmlns="http://www.w3.org/1999/xhtml"></div></foreignObject>
+       <g class="exp-hand-neutral">
+       <path d="M228 188q-15-6-23-20l-7-14-21-7q-8-3-6-9 1-5 9-5l24 3 11 6-13-13q-4-5 0-9 5-3 11 2l20 15q7 6 8 16l4 14z" fill="url(#exp-fp-skin)" stroke="#85564a" stroke-width="1.4"/>
+       <path d="M207 144q4 1 8 6m-14 8q6 5 11 6m-8 2q4 5 8 6" fill="none" stroke="#945e54" opacity=".72" stroke-width="1.3" stroke-linecap="round"/>
+       </g>
+       <g class="exp-hand-range" stroke-linejoin="round" stroke-linecap="round">
+        <g class="exp-hand-short">
+         <path d="M226 192c-11-5-20-14-24-23l-8-13-14-7c-5-2-6-7-3-10 2-3 8-3 13 0l18 8-8-10c-3-4-2-8 1-10 4-2 8 0 12 4l14 12c6 4 9 9 11 19l4 13-7 15z" fill="url(#exp-fp-palm-light)" stroke="var(--hand-dark,#805044)" stroke-width="1.23"/>
+         <path d="M204 168c-4-4-10-10-15-10-4-1-8-3-8-6 1-3 4-4 8-3l10 4 8 8" fill="url(#exp-fp-fold)" stroke="var(--hand-dark,#805044)" stroke-width=".84"/>
+         <path d="M210 178q-5-8-16-11-9-4-7-8 2-4 7-2l11 6 9 9" fill="url(#exp-fp-fold)" stroke="var(--hand-dark,#805044)" stroke-width=".84"/>
+         <path d="M204 132q4 0 7 3l10 8m-40-2q4-1 8 2m7 23q5 2 8 5m7 5q3 4 6 6" fill="none" stroke="var(--hand-lit,#edb99c)" stroke-width="1.05" opacity=".69"/>
+         <path d="M214 151q6 3 10 10m-24-7 5 3m-7 11 6 4" fill="none" stroke="var(--hand-dark,#805044)" stroke-width="1.02" opacity=".55"/>
+        </g>
+        <g class="exp-hand-under">
+         <path d="M227 194c-9-3-18-11-22-19-5-2-11-5-14-8l-17-10c-5-3-5-7-1-10 3-2 7-1 11 1l14 6-9-10c-2-3 0-7 3-8 5-1 10 3 15 8l9 6 6-1q11 2 14 14l7 17-8 13z" fill="url(#exp-fp-palm-light)" stroke="var(--hand-dark,#805044)" stroke-width="1.23"/>
+         <path d="M203 169c-8-2-13-7-20-9-3-1-6-4-4-7 2-2 6-1 10 1l12 6" fill="url(#exp-fp-fold)" stroke="var(--hand-dark,#805044)" stroke-width=".87"/>
+         <path d="M209 178q-9-8-16-9-6-2-8-6-1-3 3-4 3 0 9 3l11 6" fill="url(#exp-fp-fold)" stroke="var(--hand-dark,#805044)" stroke-width=".87"/>
+         <path d="M193 140q5 1 9 6m-25 4q3-1 7 2m8 11q8 2 14 8m7 7q3 6 7 9" fill="none" stroke="var(--hand-lit,#edb99c)" stroke-width="1.11" opacity=".68"/>
+         <path d="M218 156q6 5 10 11m-28-9 7 3m0 10 8 5" fill="none" stroke="var(--hand-dark,#805044)" stroke-width="1.02" opacity=".51"/>
+        </g>
+       </g>
+       <g id="exp-practice-glow" opacity="0"><circle cx="58" cy="98" r="20" fill="url(#exp-practice-light)"/><path d="M58 83 61 95 75 98 61 101 58 111 55 101 42 98 55 95Z" fill="#ffe0a0"/><ellipse cx="126" cy="117" rx="65" ry="28" fill="url(#exp-practice-light)" opacity=".31"/><ellipse cx="208" cy="149" rx="41" ry="23" fill="url(#exp-practice-light)" opacity=".22"/></g>
+      </svg>
+      <div class="exp-locator" aria-hidden="true"><b>银杏路</b><span>YINXING STREET</span></div>
+      <canvas id="exp-map" class="exp-mini" width="140" height="140" aria-hidden="true"></canvas>
+      <span class="exp-crosshair" aria-hidden="true"></span>
+      <div id="exp-stick" role="img" aria-label="移动摇杆，按住拖动" class="exp-stick-pad" aria-valuetext="居中"><span id="exp-stick-thumb" class="exp-stick-thumb" aria-hidden="true"></span></div>
+      <span class="exp-look-hint" aria-hidden="true">拖动转视角</span>
+      <svg class="exp-dash" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 134V89Q91 62 189 56Q261 31 345 43Q442 65 600 81V140Z" fill="#20302e"/><path d="M0 94Q85 63 189 58Q252 32 345 45Q442 65 600 85" stroke="#56625b" stroke-width="4" fill="none"/><path d="M160 140q13-54 53-56q43-2 59 56" fill="none" stroke="#111a1a" stroke-width="19"/><path d="M171 131q10-36 40-40q31-3 47 34" fill="none" stroke="#415049" stroke-width="3"/></svg>
+      <div class="exp-drive-status"><span id="exp-drive-speed">0 km/h</span><small id="exp-drive-note">驾驶 · 空格刹车</small><button id="exp-drive-brake" type="button">刹车</button></div>
+      <button id="exp-drive-toggle" type="button" hidden>上车 <kbd>F</kbd></button>
+      <div class="exp-game-hud"><p id="exp-place" role="status" aria-live="polite">沿街前行，靠近亮着灯的门。</p><button type="button" id="exp-enter" hidden>进门 <kbd>E</kbd></button><span id="exp-arena-shop-help" class="exp-portal-help" hidden><a href="/account">登录账户</a><a href="/shop?zone=arena#shop">先看商品</a></span></div>
+    </div>
+    <div id="exp-controls" class="exp-controls" hidden>
+      <div class="exp-walk" role="group" aria-label="走路">
+        <button type="button" data-move="left" aria-label="向左平移"><span aria-hidden="true">←</span><small>左移</small></button>
+        <button type="button" data-move="back" aria-label="后退"><span aria-hidden="true">↓</span><small>后退</small></button>
+        <button type="button" data-move="forward" aria-label="前进"><span aria-hidden="true">↑</span><small>前进</small></button>
+        <button type="button" data-move="right" aria-label="向右平移"><span aria-hidden="true">→</span><small>右移</small></button>
+      </div>
+      <div class="exp-rotation" role="group" aria-label="转动视角">
+        <button type="button" data-move="turnLeft" aria-label="往左看"><span aria-hidden="true">↶</span><small>左看</small></button>
+        <button type="button" data-move="turnRight" aria-label="往右看"><span aria-hidden="true">↷</span><small>右看</small></button>
+      </div>
+      <button type="button" id="exp-level">视角回正</button>
+      <button type="button" class="exp-reset" id="exp-reset">回到街口</button>
+    </div>
+    <div class="exp-waypoint-bar"><span id="exp-waypoint-label" role="status">未设置步行目的地。</span><button id="exp-clear-waypoint" type="button" hidden>清除路线</button></div>
+    <p id="exp-guide">电脑：WASD 移动，左右方向键转身。拖动画面可以转头、抬头和低头。手机用左下摇杆走路，拖右侧看四周。Home 键或点「视角回正」复位。靠近门口后，点门或按 E 进入。按 P 可拿出随身手机，按 B 可打开背包。靠近绿色试驾车后，点「上车」或按 F；用方向键或摇杆驾驶，空格或点「刹车」停车。</p>
+    <a href="/avatar" class="exp-avatar-shortcut"><canvas id="exp-own-model" width="44" height="54" aria-hidden="true"></canvas>我的角色模型</a>
+    <button class="exp-hud-phone" id="exp-phone" type="button">拿出手机 <kbd>P</kbd></button>
+    <noscript><p class="exp-nojs">第一人称街景需要 JavaScript。你仍可从下方直接进入各个地点。</p></noscript>
+  </section>
+  <section class="exp-shortcuts" aria-labelledby="exp-shortcut-title">
+    <div><h2 id="exp-shortcut-title">直接去这里</h2><p>无需走路，也能打开同一处地点。</p></div>
+    <ul>
+      <li><a href="/shop#shop"><span class="exp-dot exp-shop"></span>喜乐超市</a></li>
+      <li><a href="/bank"><span class="exp-dot exp-bank"></span>原耽银行</a></li>
+      <li><a href="/archive#archive"><span class="exp-dot exp-archive"></span>文学档案馆</a></li>
+      <li><a href="/civic"><span class="exp-dot exp-civic"></span>市民服务处</a></li>
+      <li><a href="/mailbox"><span class="exp-dot exp-mail"></span>街区邮局</a></li>
+      <li><a href="/telecom"><span class="exp-dot exp-telecom"></span>电信营业厅</a></li>
+      <li><a href="/phone"><span class="exp-dot exp-phone"></span>随身手机</a></li>
+      <li><a href="/home">我的家</a></li><li><a href="/services">联邦公共服务</a></li><li><a href="/assembly">联邦议会</a></li>
+      <li><a href="/range">星光靶场</a></li><li><a href="/duel?venue=street">北侧自愿对练</a></li><li><a href="/market">联邦市场</a></li>
+      <li><a href="/reading#reading">店长阅读室</a></li><li><a href="/npc">值班台</a></li><li><a href="/account#desk">社区大厅</a></li><li><a href="/shop?zone=arena#shop">对练区超市分店 · 查价</a></li>
+    </ul>
+  </section>
+  <footer class="exp-footer">散步不扣联邦币。吃喝消耗对应物品；对练中每次发射消耗 1 发已购的游戏训练弹。</footer>
+</main>
+<dialog class="exp-phone-dialog" id="exp-phone-dialog" aria-labelledby="exp-phone-dialog-title"><header><strong id="exp-phone-dialog-title">随身手机</strong><button type="button" id="exp-phone-close">返回街景</button></header><iframe id="exp-phone-frame" title="游戏里的随身手机" allow="microphone"></iframe></dialog>
+
+<dialog id="exp-bag" class="exp-bag" aria-labelledby="exp-bag-title">
+  <header><h2 id="exp-bag-title">随身背包</h2><form method="dialog"><button type="submit">关上背包</button></form></header>
+  <p id="exp-bag-message" role="status"></p><a id="exp-bag-account" href="/account#desk" hidden>去登录 ↗</a>
+  <ul id="exp-bag-items"></ul>
+</dialog>
+
+<dialog id="exp-map-dialog" class="exp-street-map" aria-labelledby="exp-map-title">
+ <nav><h2 id="exp-map-title">喜乐街区步行图</h2><form method="dialog"><button>收起街图</button></form></nav>
+ <p id="exp-map-position" role="status"></p><label class="exp-map-mode"><input id="exp-direct-route" type="checkbox"> 点地标直接进入，不标步行路线</label>
+ <svg viewBox="0 0 740 560" role="group" aria-label="生活区、对练区、街道和十七处地标">
+  <defs><pattern id="exp-map-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#375a45" stroke-opacity=".19" stroke-width="1"/></pattern></defs>
+  <rect x="30" y="31" width="680" height="500" rx="16" fill="#d7e5c9"/><path d="M30 47q0-16 16-16h648q16 0 16 16v234H30z" fill="#ead9a2"/>
+  <rect x="40" y="41" width="660" height="480" rx="9" fill="url(#exp-map-grid)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M180 57v456M560 57v456M370 149v372M64 73h612M64 153h612M64 229h612M64 310h612M64 473h612" stroke="#fbf6e5" stroke-width="30"/>
+    <path d="M180 57v456M560 57v456M370 149v372M64 73h612M64 153h612M64 229h612M64 310h612M64 473h612" stroke="#9fa99e" stroke-width="21"/>
+    <path d="M180 59v453M560 59v453M370 154v364M64 73h612M64 153h612M64 229h612M64 310h612M64 473h612" stroke="#f9efd4" stroke-width="1.7" stroke-dasharray="6 7"/>
+  </g>
+  <path d="M30 281h680" stroke="#9a692b" stroke-width="3" stroke-dasharray="10 7"/>
+  <text class="exp-map-zone" x="49" y="58">北 · 自愿对练区</text><text class="exp-map-zone" x="49" y="300">南 · 生活区</text>
+  <g class="exp-map-scale" aria-hidden="true"><path d="M662 114V88l-4 6m4-6 4 6M625 506h50m-50-4v8m50-8v8" stroke="#28553f" stroke-width="2" fill="none"/><text x="656" y="83">北</text><text x="633" y="499">5 格</text></g>
+  <polyline id="exp-map-guideline" fill="none" stroke="#8253a4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g id="exp-map-venues"></g>
+  <g id="exp-map-car" aria-label="绿色试驾车" pointer-events="none"><rect x="-6" y="-10" width="12" height="20" rx="4" fill="#357122" stroke="#fff9df" stroke-width="2"/><rect x="-4" y="-5" width="8" height="4" rx="1" fill="#b7dcef"/></g>
+  <g id="exp-view-pin" aria-label="你当前的位置" pointer-events="none"><circle r="9" fill="#d86633" stroke="#fff" stroke-width="3"/><circle r="2" fill="#fff"/></g>
+ </svg>
+ <details class="exp-touch-venues"><summary>打开地标列表</summary><div id="exp-touch-venues"></div></details>
+ <p>橙点是你的位置，绿色图标是试驾车。点地标设为步行目的地，再沿紫线走；也可以选直接进入。跨过北侧分界线即加入对练，返回生活区时退出。</p>
+</dialog>
+
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#264c41">
+ <meta name="description" content="在喜乐街区布置自己的虚构之家，或拜访街坊的故事小屋。">
+ <title>我的家｜喜乐街区</title>
+ <link rel="stylesheet" href="/home.css?v=1">
+ <script defer src="/neighbors.js?v=20261213v21"></script>
+  <script defer src="/home.js?v=4"></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
+<body class="home-page">
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/civic">市政厅演练</a>
+        <a href="/services">警方与联邦救援</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home" aria-current="page">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<a class="home-skip" href="#home-main">跳到小屋</a>
+<main id="home-main" class="home-wrap" tabindex="-1">
+ <p class="home-status" id="home-return-banner" role="status" hidden>已在家中复活。背包、余额和家庭设定不变。</p>
+ <p class="home-path"><a href="/">街区地图</a> <span aria-hidden="true">›</span> <span>栖居里</span></p>
+ <header class="home-hero">
+  <div class="home-intro">
+   <p id="home-kicker" class="home-kicker">喜乐街区 · 栖居里 01</p>
+   <h1 id="home-title">我的家</h1>
+   <p id="home-intro">给小屋起个名字，也给故事里的家人留一扇窗。</p>
+   <div class="home-hero-links"><a href="/">返回街区地图</a> <a href="/neighbors">去街坊名册</a></div>
+  </div>
+  <svg class="home-picture" viewBox="0 0 380 246" aria-hidden="true">
+   <defs><linearGradient id="home-sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#d3decc"/><stop offset="1" stop-color="#faf0d9"/></linearGradient></defs>
+   <rect width="380" height="246" rx="24" fill="url(#home-sky)"/>
+   <circle cx="302" cy="55" r="28" fill="#efc781"/>
+   <path d="M0 198Q60 154 128 187Q200 203 262 166Q315 141 380 179V246H0Z" fill="#a8b79b"/>
+   <path d="M0 219Q90 188 168 220T380 211V246H0Z" fill="#718e77"/>
+   <path d="M244 231L283 220L204 186L180 192Z" fill="#f4dcaf"/>
+   <path d="M75 139L178 61L289 136L280 147L178 78L86 150Z" fill="#74543e"/>
+   <path d="M92 145L178 78L273 145V207H92Z" fill="#f6dec0" stroke="#74543e" stroke-width="2"/>
+   <path d="M229 96V61H249V109" fill="#b66c53" stroke="#74543e" stroke-width="3"/>
+   <path d="M84 143L178 69L281 143" fill="none" stroke="#74543e" stroke-width="5" stroke-linecap="round"/>
+   <path d="M163 208V170Q183 147 203 170V208Z" fill="#8d654e"/>
+   <circle cx="195" cy="188" r="2.8" fill="#f4dcaf"/>
+   <path d="M105 150H145V183H105ZM220 150H259V183H220Z" fill="#fff1ac" stroke="#9b7457" stroke-width="3"/>
+   <path d="M125 150V183M105 167H145M239 150V183M220 167H259" stroke="#9b7457" stroke-width="2"/>
+   <circle cx="178" cy="118" r="10" fill="#fff1ac" stroke="#9b7457" stroke-width="2"/>
+   <path d="M48 205V145M23 174L48 130L73 174ZM30 189L48 153L66 189ZM330 223V159M304 192L330 143L356 192ZM312 204L331 164L350 204Z" fill="#426e57" stroke="#426e57" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M56 216H113M224 216H277" stroke="#f8e8c6" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+ </header>
+ <div id="home-status" class="home-status" role="status" aria-live="polite" aria-atomic="true">正在打开你的小屋…</div>
+ <div id="home-actions" class="home-state-actions" hidden>
+  <button id="home-load" type="button">重试</button>
+  <a id="home-signin" href="/account#desk" hidden>去账户登录</a>
+  <a id="home-own" href="/home" hidden>回我的家</a>
+ </div>
+ <noscript><p>小屋需要 JavaScript 才能打开。你仍可返回<a href="/">街区地图</a>。</p></noscript>
+ <section id="home-zone-card" class="home-interior" hidden aria-label="住宅片区">
+   <h2>住宅片区</h2><p id="home-zone-description"></p>
+   <button type="button" id="home-zone-buy" hidden>购买对练区一居小屋 · 120 联邦币</button>
+   <details id="home-zone-confirm" hidden><summary>确认搬入对练区</summary><p>用钱包支付 <span id="home-zone-cost">120 联邦币</span>。房屋名称和家人设定保留；搬入后可在网上买对练区分店商品。</p>
+   <button type="button" id="home-zone-pay">确认支付 120 联邦币</button></details>
+   <p id="home-zone-message" role="status"></p>
+ </section>
+ <form id="home-form" class="home-interior" autocomplete="off" hidden>
+  <div class="home-layout">
+   <section class="home-room home-door" aria-labelledby="home-door-title">
+    <p class="home-kicker">01 · 门牌</p>
+    <h2 id="home-door-title">给小屋起个名字</h2>
+    <p>这是你的私人小屋。门牌与家人设定只写进你的账号，不会公开展示。</p>
+    <label for="home-name">小屋名称</label>
+    <input id="home-name" name="homeName" required maxlength="32" placeholder="例如：长明灯小屋" aria-describedby="home-name-note">
+    <p id="home-name-note" class="home-help">最多 32 字；请使用虚构设定，不要填写真实住址或联系方式。</p>
+   </section>
+   <section class="home-room home-family" aria-labelledby="home-family-title">
+    <p class="home-kicker">02 · 客厅</p>
+    <div class="home-family-heading"><h2 id="home-family-title">家人名单</h2><output id="home-member-count">0 / 8</output></div>
+    <p>最多 8 位虚构家人。关系由你写，也可以留空不添加家人。</p>
+    <div id="home-member-list" class="home-entries"></div>
+    <button id="home-add" class="home-outline" type="button">＋ 添加一位家人</button>
+   </section>
+  </div>
+  <footer class="home-save">
+   <span id="home-dirty">尚未作改动</span>
+   <button id="home-save" type="submit">保存小屋</button>
+  </footer>
+ </form>
+ <section id="home-visitor" class="home-room home-visitor" aria-labelledby="home-visitor-title" hidden>
+  <p class="home-kicker">街坊拜访 · 虚构人物</p>
+  <h2 id="home-visitor-title">这户人家</h2>
+  <p id="home-visitor-note">这是街区公开的虚构设定，只能看看，和任何真人账号无关。</p>
+  <ul id="home-visitor-list" class="home-visitor-list"></ul>
+  <div class="home-hero-links"><a id="home-visitor-back" href="/neighbors">回街坊名册</a><a href="/home">回我的家</a></div>
+ </section>
+</main>
+</body>
+</html>

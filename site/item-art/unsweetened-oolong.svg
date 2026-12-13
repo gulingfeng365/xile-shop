@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="无糖乌龙茶" data-sku="unsweetened-oolong" data-shape="amber-tea-pet-bottle">
+  <title>无糖乌龙茶</title>
+  <rect width="272" height="235" rx="20" fill="#e7eee3"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><g transform="translate(136 111) rotate(11) scale(0.96)"><path d="M-21-68h42v16c12 9 19 24 19 38v84q0 18-15 18h-49q-16 0-16-18v-84q0-23 19-38Z" fill="#bd9053" stroke="#80633e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="-24" y="-85" width="48" height="22" rx="5" fill="#51724c" stroke="#39543c" stroke-width="2.4"/><path d="M-39-2q60-13 78 0v54q-42 12-78 0Z" fill="#d0d9a4" stroke="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-5 23q13-19 31-14C20 23 7 28-5 23Zm0 0q-7-22-22-21c-2 16 10 24 22 21Z" fill="#628452" stroke="#446543" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M-21 43q28 2 43-8m-56 27q36 9 70-1m-70 13q36 9 68-1m-50-107q-12 8-14 19" fill="none" stroke="#edcc8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

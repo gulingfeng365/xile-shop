@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title">
+<title id="title">散步脆脆小食</title>
+<defs>
+<radialGradient id="bg" cx=".31" cy=".22" r=".94"><stop stop-color="#faf0d5"/><stop offset="1" stop-color="#e7a1a0"/></radialGradient>
+<linearGradient id="p" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#f08973"/><stop offset=".23" stop-color="#f08973"/><stop offset="1" stop-color="#974641"/></linearGradient>
+<radialGradient id="sh"><stop stop-color="#974641" stop-opacity=".48"/><stop offset=".58" stop-color="#974641" stop-opacity=".22"/><stop offset="1" stop-color="#974641" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#fff5e6" stop-opacity=".60"/><stop offset="1" stop-color="#fff5e6" stop-opacity="0"/></radialGradient>
+<linearGradient id="chips" x2=".9" y2="1"><stop stop-color="#fff09b"/><stop offset=".49" stop-color="#f7c65a"/><stop offset="1" stop-color="#c97438"/></linearGradient><clipPath id="bagmask"><path d="M181 97 197 74l27 9 27-9 33 10 28-12 27 9 33-9 29 9 29-11 22 25-18 37q19 65 12 166-5 42 8 69l-4 33-25 20-28-9-32 10-33-10-27 10-31-9-25 10-34-10-22-19-4-33q14-37 6-70-12-107 2-163Z"/></clipPath>
+</defs>
+<rect width="640" height="500" rx="28" fill="url(#bg)"/>
+<ellipse cx="298" cy="212" rx="315" ry="220" fill="url(#halo)"/>
+<path d="M-12 399q169-75 374-34 154 31 290-44v190H-12Z" fill="#974641" opacity=".07"/>
+<ellipse cx="330" cy="422" rx="239" ry="39" fill="url(#sh)"/>
+<g transform="rotate(-11 315 246)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M181 97 197 74l27 9 27-9 33 10 28-12 27 9 33-9 29 9 29-11 22 25-18 37q19 65 12 166-5 42 8 69l-4 33-25 20-28-9-32 10-33-10-27 10-31-9-25 10-34-10-22-19-4-33q14-37 6-70-12-107 2-163Z" fill="url(#p)" stroke="#8e443d" stroke-width="5"/>
+<g clip-path="url(#bagmask)"><path d="M177 84h280v44l-63 14-76-7-68 11-73-21Zm0 289 86-10 71 12 99-9 32 24-9 42H173Z" fill="#ae5148"/><path d="M166 112q110 32 302-6m-300 285q164-20 292 0" fill="none" stroke="#f7ae83" stroke-width="4" opacity=".8"/>
+<path d="M222 92v31m13-27v31m15-30v32m16-34v33m19-28v25m20-28v27m21-30v32m20-28v27m21-28v35m21-37v28m18-29v25m18-24v22m-206 291v-26m22 25v-26m22 23v-25m22 27v-23m21 27v-25m24 23v-24m25 24v-28m22 26v-27m22 27v-25m22 25v-22" stroke="#7d403c" stroke-width="3" opacity=".51"/>
+<path d="M205 141q-11 87 7 217m223-221q21 132-5 226" fill="none" stroke="#ffbc92" stroke-width="10" opacity=".45"/>
+<path d="M191 199q46-44 122-44 71-1 133 36l-6 132q-54 37-121 41-65 4-123-19Z" fill="#ffe3aa" opacity=".97"/>
+<path d="M197 190q126-55 253 3m-256 152q127 52 253-18" fill="none" stroke="#b55f4d" stroke-width="4" opacity=".65"/>
+</g>
+<g fill="url(#chips)" stroke="#af633c" stroke-width="4">
+<path d="M256 217q39-46 94-30 39 11 36 43-5 43-70 57-61 14-75-17-11-21 15-53Z"/>
+<path d="M237 267q17-38 81-57 45-13 60 15 19 37-36 67-60 37-100 12-17-11-5-37Z"/>
+<path d="M278 291q44-43 93-37 48 5 35 40-15 42-88 49-72 7-40-52Z"/>
+</g><g fill="none" stroke="#a86d40" stroke-width="3" opacity=".65"><path d="M274 227q28-20 70-23m-85 67q28-29 73-38m-61 47q35-24 76-31m-54 49q39-24 80-24m-78 35q33-25 81-25m-68 35q36-15 61-15"/></g>
+<path d="m316 151 8 13 13 7-13 7-8 13-7-13-13-7 13-7Z" fill="#a35446"/></g>
+<g fill="url(#chips)" stroke="#bd7744" stroke-width="4"><path d="M448 369q29-30 58-21 30 9 15 29-17 27-62 27-27 0-11-35Z"/><path d="M464 421q26-39 67-36 31 4 18 24-12 28-65 32-29 2-20-20Z"/></g><path d="M454 383q20-18 46-19m-22 61q19-20 50-24" fill="none" stroke="#ce8748" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="抽绳垃圾袋" data-sku="drawstring-trash-bags" data-shape="drawstring-and-bag-roll">
+  <title>抽绳垃圾袋</title>
+  <rect width="272" height="235" rx="20" fill="#e8ebe4"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><path d="M87 77q22-12 75 0l19 17-4 13q21 37 33 83-10 13-58 15H82q-39-3-39-17 11-38 33-82l-4-14Z" fill="#606662" stroke="#414b46" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 94q44 10 109 0m-96 26-22 57m104-63q18 29 28 65M84 180q40 17 99 6" fill="none" stroke="#8c9287" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M87 77q16-24 43-17 9 8-9 22m17-4q17-25 35-10 0 10-22 12m-29 3 28-2" fill="none" stroke="#cf8555" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(205 166) rotate(-20) scale(0.78)"><path d="M-30-19h54c13 0 17 34 3 39h-57Z" fill="#525b56" stroke="#37413d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="-30" cy="0" rx="13" ry="19" fill="#738079" stroke="#414e46" stroke-width="2.2"/><ellipse cx="-31" cy="-1" rx="5" ry="8" fill="#3e4b45" stroke="none" stroke-width="2"/><path d="M-15-11h37m-35 6h38" fill="none" stroke="#88938a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

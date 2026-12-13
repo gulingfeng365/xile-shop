@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title">
+<title id="title">柑橘气泡饮</title>
+<defs>
+<radialGradient id="bg" cx=".31" cy=".22" r=".94"><stop stop-color="#fff1d3"/><stop offset="1" stop-color="#f4b489"/></radialGradient>
+<linearGradient id="p" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#ffbe54"/><stop offset=".23" stop-color="#ffbe54"/><stop offset="1" stop-color="#c85a35"/></linearGradient>
+<radialGradient id="sh"><stop stop-color="#c85a35" stop-opacity=".48"/><stop offset=".58" stop-color="#c85a35" stop-opacity=".22"/><stop offset="1" stop-color="#c85a35" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#fff5e6" stop-opacity=".60"/><stop offset="1" stop-color="#fff5e6" stop-opacity="0"/></radialGradient>
+<linearGradient id="metal" x2="1" y2="0"><stop stop-color="#756469"/><stop offset=".2" stop-color="#ffffe8"/><stop offset=".58" stop-color="#bcc0ae"/><stop offset=".78" stop-color="#f5e6c0"/><stop offset="1" stop-color="#8e6962"/></linearGradient><linearGradient id="orange" x2="1" y2=".2"><stop stop-color="#aa493d"/><stop offset=".24" stop-color="#ff985b"/><stop offset=".59" stop-color="#f9a654"/><stop offset="1" stop-color="#c35340"/></linearGradient><clipPath id="sn"><path d="M198 150q10-37 15-49h210l15 46v219q0 45-41 56H238q-40-10-40-51Z"/></clipPath>
+</defs>
+<rect width="640" height="500" rx="28" fill="url(#bg)"/>
+<ellipse cx="298" cy="212" rx="315" ry="220" fill="url(#halo)"/>
+<path d="M-12 399q169-75 374-34 154 31 290-44v190H-12Z" fill="#c85a35" opacity=".07"/>
+<ellipse cx="330" cy="422" rx="239" ry="39" fill="url(#sh)"/>
+<g transform="rotate(13 315 255)" stroke-linejoin="round">
+<path d="M198 150q10-37 15-49h210l15 46v219q0 45-41 56H238q-40-10-40-51Z" fill="url(#orange)" stroke="#a14a3a" stroke-width="5"/>
+<g clip-path="url(#sn)"><path d="M195 114q115 33 248 0v24q-129 33-248 0Zm0 271q109 43 248 0v40H195Z" fill="url(#metal)"/><path d="M197 210q106-66 247-15m-252 127q125 65 249-20" stroke="#ffd994" stroke-width="14" fill="none"/><path d="M221 178v210" stroke="#ffd19e" stroke-width="17" stroke-linecap="round" opacity=".59"/></g>
+<ellipse cx="317" cy="102" rx="112" ry="33" fill="url(#metal)" stroke="#8d6c5c" stroke-width="4"/>
+<ellipse cx="317" cy="103" rx="95" ry="23" fill="#b49d85" stroke="#f5d8aa" stroke-width="3"/>
+<path d="M271 98q35-8 74-6m-94 19q61 21 125 0" fill="none" stroke="#fff0cf" stroke-width="4" stroke-linecap="round" opacity=".89"/>
+<ellipse cx="341" cy="104" rx="27" ry="9" fill="#5c514d"/><path d="M306 98h23q12 0 14 6t-14 9h-25q-11-2-10-8t12-7Z" fill="#f6dec0" stroke="#967963" stroke-width="2"/><ellipse cx="314" cy="105" rx="7" ry="4" fill="#917263"/>
+<circle cx="320" cy="272" r="78" fill="#ac4536" opacity=".64"/><circle cx="315" cy="263" r="77" fill="#ec6f3c" stroke="#ffcc68" stroke-width="6"/>
+<circle cx="315" cy="263" r="63" fill="#ffac58" stroke="#ffed9c" stroke-width="4"/>
+<path d="M315 200v126m-63-63h126m-107-44 88 88m0-88-88 88" stroke="#fff0a7" stroke-width="4" stroke-linecap="round"/>
+<circle cx="315" cy="263" r="7" fill="#fff6c7"/>
+<circle cx="364" cy="181" r="11" fill="none" stroke="#ffe0a5" stroke-width="4"/><circle cx="396" cy="202" r="6" fill="#ffe6a7"/><circle cx="248" cy="210" r="5" fill="#ffe6a7"/><circle cx="381" cy="336" r="5" fill="#ffe6a7"/>
+</g><g fill="none" stroke="#fff7da" stroke-width="4"><circle cx="123" cy="251" r="15"/><circle cx="103" cy="213" r="8"/><circle cx="492" cy="131" r="18"/><circle cx="536" cy="102" r="8"/></g>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title">
+<title id="title">晚风来信收藏卡</title>
+<defs>
+<radialGradient id="bg" cx=".31" cy=".22" r=".94"><stop stop-color="#f7e9f3"/><stop offset="1" stop-color="#e8bca9"/></radialGradient>
+<linearGradient id="p" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#a16981"/><stop offset=".23" stop-color="#a16981"/><stop offset="1" stop-color="#62425e"/></linearGradient>
+<radialGradient id="sh"><stop stop-color="#62425e" stop-opacity=".48"/><stop offset=".58" stop-color="#62425e" stop-opacity=".22"/><stop offset="1" stop-color="#62425e" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#fff5e6" stop-opacity=".60"/><stop offset="1" stop-color="#fff5e6" stop-opacity="0"/></radialGradient>
+<linearGradient id="envelope" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ecaca5"/><stop offset="1" stop-color="#a66072"/></linearGradient><linearGradient id="night" x2="0" y2="1"><stop stop-color="#3e466c"/><stop offset=".48" stop-color="#716a94"/><stop offset="1" stop-color="#c27d9f"/></linearGradient>
+</defs>
+<rect width="640" height="500" rx="28" fill="url(#bg)"/>
+<ellipse cx="298" cy="212" rx="315" ry="220" fill="url(#halo)"/>
+<path d="M-12 399q169-75 374-34 154 31 290-44v190H-12Z" fill="#62425e" opacity=".07"/>
+<ellipse cx="330" cy="422" rx="239" ry="39" fill="url(#sh)"/>
+<g transform="rotate(13 362 298)" stroke-linejoin="round">
+<rect x="158" y="180" width="379" height="217" rx="13" fill="#673f58" transform="translate(4 9)"/>
+<rect x="158" y="180" width="379" height="217" rx="13" fill="url(#envelope)" stroke="#8b5768" stroke-width="4"/>
+<path d="M164 388 300 281h94l137 107" fill="#cc8a91" stroke="#aa667b" stroke-width="3"/>
+<path d="m160 189 163 136q30 22 57-3l156-132" fill="#e3a296" stroke="#9c6173" stroke-width="4"/>
+<path d="m174 197 151 118q24 20 50 1l146-120" fill="none" stroke="#f8beaa" stroke-width="3"/>
+<path d="M328 309q26-17 49 3 19 20 1 38-25 22-49 3-22-21-1-44Z" fill="#943f64" stroke="#7d3554" stroke-width="4"/>
+<circle cx="353" cy="332" r="14" fill="none" stroke="#e68d9a" stroke-width="2"/><path d="M353 323q10 2 0 15-13-12-5-15 3-1 5 2Z" fill="#f2a4aa"/>
+</g>
+<g transform="rotate(-12 266 229)" stroke-linejoin="round">
+<rect x="104" y="103" width="313" height="234" rx="10" fill="#674460" opacity=".76" transform="translate(4 8)"/>
+<rect x="104" y="103" width="313" height="234" rx="10" fill="#fff0db" stroke="#aa7b8b" stroke-width="4"/>
+<rect x="120" y="119" width="281" height="154" rx="5" fill="url(#night)"/>
+<path d="M120 255q37-25 77-17 52 16 86-7 38-25 118-6v49H120Z" fill="#565079"/>
+<path d="M120 257q49-12 95 1 33 11 86-4 50-18 100-10v28H120Z" fill="#3d4968"/>
+<path d="M307 137a34 34 0 1 0 30 47 33 33 0 0 1-30-47Z" fill="#ffdfa4"/>
+<path d="m209 145 5 15 15 4-15 5-5 15-5-15-15-5 15-4Zm43 40 4 8 8 3-8 4-4 8-3-8-9-4 9-3Zm112-36 3 9 9 3-9 3-3 9-3-9-8-3 8-3Z" fill="#ffe6b4"/>
+<path d="M153 298h140m-140 13h102" stroke="#aa7885" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+</g><path d="M423 110q39-38 79-21m-53 24q25-18 39-7m-43 45q79-51 124-23" fill="none" stroke="#fff5df" stroke-width="5" stroke-linecap="round" opacity=".87"/>
+</svg>

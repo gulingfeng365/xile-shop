@@ -1,0 +1,68 @@
+:root{color-scheme:light;--t-ink:#233e33;--t-muted:#4c6357;--t-bg:#f4efe3;--t-paper:#fffaf1;--t-green:#244b3c;--t-edge:#c3d1bd;--t-soft:#e8efe3;--t-sans:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--t-serif:"Noto Serif CJK SC","Songti SC",Georgia,serif}
+*,*::before,*::after{box-sizing:border-box}
+body.telecom-page{margin:0;background:var(--t-bg);color:var(--t-ink);font:1rem/1.62 var(--t-sans)}
+[hidden]{display:none!important}
+input,textarea,button{font:inherit}
+a{color:#285846;text-underline-offset:.18em}
+:focus-visible{outline:3px solid #805426;outline-offset:3px}
+.telecom-wrap{width:min(69rem,100% - 38px);margin-inline:auto}
+.telecom-skip{position:fixed;top:10px;left:12px;z-index:20;transform:translateY(-170%);background:#fffaf1;color:var(--t-ink);border:1px solid var(--t-edge);border-radius:8px;padding:.5rem .8rem}
+.telecom-skip:focus{transform:none}
+.telecom-hero{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.1rem 1.4rem;margin:1.2rem 0;padding:clamp(1.15rem,4.4vw,3rem);overflow:hidden;background:radial-gradient(ellipse at 85% 15%,#426c55,#234337 72%);color:#fff0cd;border-radius:19px}
+.telecom-hero::after{content:"";position:absolute;pointer-events:none;z-index:-1;width:66%;height:205%;right:-30%;top:-86%;border-radius:50%;border:1px solid #ebdba363;transform:rotate(-12deg);box-shadow:0 0 0 22px #dfd3a826,0 0 0 48px #dfd3a81a,0 0 0 78px #dfd3a817}
+.telecom-hero h1{font:700 clamp(2.15rem,6.4vw,4.05rem)/1.14 var(--t-serif);margin:0}
+.telecom-kicker{margin:0 0 .36rem;color:#526d5a;font-size:.77rem;font-weight:750;letter-spacing:.095em}
+.telecom-hero .telecom-kicker{color:#ecd4a3}
+.telecom-hero p:not(.telecom-kicker){margin:.65rem 0 0;max-width:46ch;color:#f8eed1}
+.telecom-status{margin:.8rem 0;min-height:1.3em;color:var(--t-muted);overflow-wrap:anywhere}
+.telecom-status[data-tone="error"],.telecom-status[data-tone="success"]{background:#fffcf4;border-left:4px solid #974b34;padding:.46rem .7rem;color:#77341f}
+.telecom-status[data-tone="success"]{border-color:#477252;color:#2f553d}
+.telecom-panel{padding:clamp(.85rem,3vw,1.35rem);border:1px solid var(--t-edge);border-radius:15px;background:var(--t-paper);min-width:0}
+.telecom-panel-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.45rem .8rem;margin-bottom:.85rem}
+.telecom-panel h2{margin:.03rem 0;font:700 clamp(1.23rem,3vw,1.63rem)/1.22 var(--t-serif)}
+.telecom-panel h3{margin:.1rem 0;font-size:1.02rem}
+.telecom-docs,.telecom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;align-items:start}
+.telecom-grid{margin-top:.8rem}
+.telecom-doc{min-width:0;border:1px solid #ccd7c7;border-radius:10px;padding:.75rem .83rem;background:#edf1e5}
+.telecom-doc:nth-child(2){background:#f1e8d4;border-color:#ded3b6}
+.telecom-doc p{margin:.29rem 0;color:var(--t-muted)}
+.telecom-doc dl{display:flex;gap:.4rem .7rem;flex-wrap:wrap;align-items:baseline;margin:.65rem 0}
+.telecom-doc dt{color:var(--t-muted);font-size:.82rem}
+.telecom-doc dd{margin:0;font-weight:750;letter-spacing:.055em;overflow-wrap:anywhere}
+.telecom-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.36rem .68rem;border:1px solid #afc0b1;border-radius:8px;background:#fafbf4;color:#285342;font-weight:750;text-decoration:none;text-align:center;line-height:1.35;cursor:pointer}
+.telecom-button:hover:not(:disabled){background:#e7efe0}
+.telecom-button-primary{background:#28503e;border-color:#28503e;color:#fff5d8}
+.telecom-button-primary:hover:not(:disabled){background:#35634e}
+.telecom-button-light{background:#fbefcd;color:#234636;border-color:#dbc495}
+.telecom-button-danger{background:#f8eadd;border-color:#d5a796;color:#793c2b}
+.telecom-button:disabled{opacity:.58;cursor:not-allowed}
+.telecom-panel label{display:block;margin:.63rem 0 .24rem;font-size:.91rem;font-weight:750}
+.telecom-panel input,.telecom-panel textarea{width:100%;min-height:44px;padding:.47rem .58rem;border:1px solid #9cae9f;border-radius:8px;background:#fffcf6;color:var(--t-ink)}
+.telecom-panel textarea{resize:vertical;margin-bottom:.36rem}
+.telecom-note{margin:.36rem 0;color:var(--t-muted);font-size:.86rem}
+.telecom-actions{display:flex;flex-wrap:wrap;gap:.46rem;margin-top:.53rem}
+.telecom-panel .telecom-history-title{margin-top:1.03rem}
+.telecom-inline{margin-top:.67rem;padding:.75rem .86rem;border:1px solid #d6cda8;border-radius:9px;background:#f6edd6;overflow-wrap:anywhere}
+.telecom-inline p{white-space:pre-wrap;margin:.29rem 0}
+.telecom-list{list-style:none;margin:0;padding:0}
+.telecom-list li{border-top:1px solid #dce4d8;padding:.49rem .08rem;min-width:0;overflow-wrap:anywhere}
+.telecom-list p{margin:.3rem 0 .12rem;white-space:pre-wrap}
+.telecom-list time{display:inline;margin-left:.38rem;font-size:.81rem;color:var(--t-muted);font-weight:400}
+.telecom-disclaimer{font-size:.87rem;color:var(--t-muted);margin:1.23rem 0 1.4rem}
+.telecom-footer{background:#ece9dc;border-top:1px solid var(--t-edge);color:var(--t-muted);font-size:.88rem}
+.telecom-footer>.telecom-wrap{display:flex;gap:.5rem 1rem;flex-wrap:wrap;justify-content:space-between;padding:.75rem 0}
+@media(max-width:700px){.telecom-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:495px){.telecom-docs{grid-template-columns:minmax(0,1fr)}.telecom-wrap{width:calc(100% - 24px)}.telecom-hero{border-radius:14px}}
+
+#identity,#carrier,#handset{scroll-margin-top:5rem}
+.telecom-embedded .xile-nav,.telecom-embedded .telecom-skip,.telecom-embedded .telecom-hero,.telecom-embedded .telecom-footer,.telecom-embedded #telecom-content{display:none!important}
+.telecom-embed-open{display:none}
+.telecom-embedded .telecom-embed-open{display:block;margin:.25rem 0 .8rem}
+.telecom-embedded.telecom-is-ready:not([data-phone-area=carrier]) .telecom-embed-open{display:none}
+.telecom-embedded .telecom-wrap{width:100%;max-width:none;padding:0 .6rem}
+.telecom-embedded .telecom-grid{display:flex;flex-direction:column;gap:.5rem}
+.telecom-embedded .telecom-panel{padding:.65rem;border-radius:.65rem}
+.telecom-embedded [aria-labelledby="telecom-messaging-title"],.telecom-embedded [aria-labelledby="telecom-calls-title"]{width:100%;min-width:0}
+.telecom-embedded[data-phone-area=calls] [aria-labelledby="telecom-calls-title"],.telecom-embedded[data-phone-area=messages] [aria-labelledby="telecom-messaging-title"]{order:-1}
+.telecom-embedded[data-phone-area=carrier] .telecom-handset{display:none}
+#telecom-npc-relation{grid-column:1/-1;margin:0;padding:.55rem .7rem;min-width:0;font-weight:700;background:#e8f0e0}

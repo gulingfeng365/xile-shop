@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="小油菜" data-sku="baby-bok-choy" data-shape="bok-choy-leaves">
+  <title>小油菜</title>
+  <rect width="272" height="235" rx="20" fill="#eaf0d9"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><g transform="translate(139 116) rotate(11) scale(1)"><path d="M0 65q-44-10-70-46c-17-27-19-56-9-67 13 5 31 21 44 47Q-41-45-20-72-6-59-3-25 6-62 25-74 40-57 29-20 50-53 73-52c8 16 0 50-17 74C38 46 25 59 0 65Z" fill="#49834e" stroke="#315e3b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-21 59q-36-23-46-65 10 20 37 33C-43 3-48-20-38-33c13 12 20 35 26 60q-4-37 8-66 10 21 13 59C18-14 35-37 46-38q5 19-7 50C49-3 60-21 66-21q1 36-39 68L6 72Z" fill="#d9e2a1" stroke="#72965a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3 57q-5-31-19-63m35 57q14-24 22-52m-8 60q19-17 26-28" fill="none" stroke="#f1ecd2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

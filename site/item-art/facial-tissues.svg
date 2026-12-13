@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="三层原色抽纸" data-sku="facial-tissues" data-shape="tissue-carton-with-sheet">
+  <title>三层原色抽纸</title>
+  <rect width="272" height="235" rx="20" fill="#f1eadf"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><path d="M52 128l59-28 112 16-56 30Z" fill="#c7a67f" stroke="#8b765d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 128l115 18v52L52 180Z" fill="#d7ba91" stroke="#8b765d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M167 146l56-30v51l-56 31Z" fill="#b69973" stroke="#8b765d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M78 158q45 18 68 8m-45 17q27 8 44 4" fill="none" stroke="#ead6b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="138" cy="123" rx="39" ry="8" fill="#8e765c" stroke="none" stroke-width="2"/><path d="M112 124Q86 86 87 59q26 21 45 10 19-20 52-14c-18 23-26 43-18 66q-28 18-54 3Z" fill="#f7f1e3" stroke="#b3a18b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M110 82q17 11 23 33m18-42q-6 24 4 44" fill="none" stroke="#d0c0ad" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

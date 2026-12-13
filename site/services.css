@@ -1,0 +1,44 @@
+/* Scoped styling for the offline fictional public-service rooms. */
+.svc-page{color:#1a3328;background:#f4f6ef;margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.58}
+.svc-shell{width:min(860px,calc(100% - 2rem));margin:0 auto;padding:1.5rem 0 2.5rem}
+.svc-hero,.svc-panel{border:1px solid #c6d2c3;border-radius:1.25rem;padding:clamp(.9rem,4vw,2rem);margin-bottom:1rem}
+.svc-hero{color:#fbfff5;background:linear-gradient(129deg,#1a372d,#2f5946);border-color:#1a372d}
+.svc-hero h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.18;letter-spacing:.02em;margin:.35rem 0 .7rem}
+.svc-hero p{max-width:52ch;margin:.5rem 0 1.1rem;color:#ecf5e9}
+.svc-hero .svc-kicker{font-size:.84rem;letter-spacing:.11em;margin-top:0}
+.svc-notice{padding:.85rem 1rem;background:#eaf1e2;border:1px solid #c5d3ba;border-radius:.8rem;overflow-wrap:anywhere}
+.svc-panel{background:#fcfdf9}
+.svc-panel h2{margin:0;font-size:clamp(1.1rem,3.8vw,1.47rem);line-height:1.35;overflow-wrap:anywhere}
+.svc-note{color:#3d594a;margin:.45rem 0;overflow-wrap:anywhere}
+.svc-end{padding:.15rem .3rem;font-size:.87rem}
+.svc-page [hidden]{display:none!important}
+.svc-selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem 1rem;margin:0 0 .95rem;max-width:660px}
+.svc-selectors label,.svc-field{display:block;font-weight:650}
+.svc-shell select{display:block;width:100%;min-width:0;min-height:44px;margin:.28rem 0 0;padding:.4rem .5rem;border:1px solid #809989;border-radius:.55rem;color:#192f24;background:#fff;font:inherit}
+.svc-shell form{margin-top:1rem}
+.svc-button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;max-width:100%;min-height:44px;padding:.5rem .82rem;border:1px solid #628471;border-radius:.57rem;color:#203e30;background:#f5faf1;text-align:center;overflow-wrap:anywhere;cursor:pointer;font:inherit;font-weight:660;text-decoration:none}
+.svc-button:hover{background:#e8f2e5}
+.svc-primary{color:#fff;background:#28533f;border-color:#28533f}
+.svc-primary:hover{color:#fff;background:#1a3f2e}
+.svc-light{color:#1e392d;background:#f3faed;border-color:#f3faed}
+.svc-shell :is(a,button,input,select,summary):focus-visible,.svc-skip:focus-visible{outline:3px solid #2d6492;outline-offset:2px}
+.svc-shell .svc-hero a:focus-visible{outline-color:#d7edf8}
+.svc-status{min-height:1.4em;color:#28553e;margin:.65rem 0 0;font-weight:620;overflow-wrap:anywhere}
+.svc-status[data-tone="error"]{color:#852c2e}
+.svc-record-head{display:flex;align-items:baseline;justify-content:space-between;gap:.45rem .8rem;flex-wrap:wrap}
+.svc-count,.svc-chip{border:1px solid #c4d4c2;border-radius:10rem;background:#ecf5e7;color:#2a4837;padding:.1rem .55rem;font-weight:655;font-size:.85rem;max-width:100%;overflow-wrap:anywhere}
+.svc-list{list-style:none;margin:.85rem 0 0;padding:0}
+.svc-record{padding:.9rem;border:1px solid #c8d6c7;border-radius:.75rem;margin-bottom:.7rem;background:#fff}
+.svc-record:last-child{margin-bottom:0}
+.svc-record h3{margin:0;font-size:1.05rem;overflow-wrap:anywhere}
+.svc-record summary{min-height:40px;box-sizing:border-box;padding:.5rem 0;cursor:pointer;color:#234e39;font-weight:660}
+.svc-events{padding-left:1.3rem;margin:.25rem 0 .6rem}
+.svc-events li{padding:.24rem .1rem;overflow-wrap:anywhere}
+.svc-event-time{display:inline-block;color:#436450;min-width:6.2em;margin-right:.35rem}
+.svc-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem}
+.svc-check{display:flex;align-items:center;gap:.55rem;flex:1 0 100%;max-width:100%;min-height:44px;color:#224331;cursor:pointer}
+.svc-check input{margin:0;flex:none;min-width:1.15rem;min-height:1.15rem;accent-color:#28533f}
+.svc-field{flex:1 0 100%;max-width:100%}
+.svc-skip{position:absolute;left:.6rem;top:.6rem;padding:.45rem .7rem;background:#f7faf1;color:#153a28;z-index:1000;transform:translateY(-180px)}
+.svc-skip:focus{transform:none}
+@media(max-width:450px){.svc-selectors{grid-template-columns:minmax(0,1fr)}.svc-shell{width:calc(100% - 1.2rem);padding-top:.8rem}.svc-record{padding:.7rem}.svc-record .svc-chip{margin-top:0}}

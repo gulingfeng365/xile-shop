@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="无香洗衣液" data-sku="unscented-laundry-liquid" data-shape="laundry-jug-with-handle">
+  <title>无香洗衣液</title>
+  <rect width="272" height="235" rx="20" fill="#e5edf2"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><g transform="translate(134 118) rotate(9) scale(0.98)"><path d="M-32-53h48l22 14C60-15 59 35 58 62q-1 17-17 18h-76q-15 0-15-14v-81q0-23 18-38Z" fill="#83a6b6" stroke="#4d6e82" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17-30q10-7 19 7l9 25q-3 10-17 4l-9-24Z" fill="#e5edf2" stroke="#4d6e82" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="-29" y="-76" width="47" height="26" rx="5" fill="#527e99" stroke="#3f647b" stroke-width="2.4"/><path d="M-45 16q44-10 78 10v38q-31 5-78-1Z" fill="#e5e9d4" stroke="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-36 49q9-9 22-3 18 8 35-7m-54 17q11-6 21-2 17 7 30 2" fill="none" stroke="#668d9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-30-46q-12 11-11 39" fill="none" stroke="#dce9e5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

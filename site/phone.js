@@ -1,0 +1,245 @@
+/* 喜乐游戏手机。桌面、通讯录与便笺不发出 API 请求。 */
+(() => {
+  'use strict';
+  const by=id=>document.getElementById('phone-'+id);
+  if(!by('home-view'))return;
+  const formatClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const formatDay=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'});
+  const contactKey='xile-phone-contacts-v1',noteKey='xile-phone-note-v1';
+  const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom'].map(key=>[key,by(key+'-view')]));
+  const routes={
+    map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'},
+    neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位虚构玩家的日程，以及他们的模拟购物小票。'},
+    mail:{title:'信箱',href:'/mailbox',copy:'查看账户里的站内信。它与手机里的站内短信分开。'},
+    bank:{title:'原耽银行',href:'/bank',copy:'查看存款、联邦卡和虚拟银行流水。进入后仍需自行确认实际操作。'},
+    shop:{title:'喜乐超市',href:'/shop#shop',copy:'去货架上看商品、价格和手里的虚拟购物清单。'},
+    bag:{title:'我的背包',href:'/account#bag',copy:'去账户页看看你已入手的虚拟收藏品。'}
+  };
+  const entryParts={
+    handset:{title:'电话与短信',anchor:'handset'},
+    calls:{title:'站内电话',anchor:'telecom-calls-title'},
+    sms:{title:'站内短信',anchor:'telecom-messaging-title'},
+    carrier:{title:'游戏手机卡',anchor:'carrier'}
+  };
+  const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+  const mainPaths=['home','contacts','notes','telecom','carrier'];
+  let current={app:'home',entry:'handset'},trail=[],locked=false,frame=null,frameReady=false,frameTimer=0,prefill=null,watch=null,frameArea='';
+  let telecomEntry='handset',contacts=[];
+  function parseUID(raw){
+    const match=String(raw||'').trim().match(/^npc[\s-]?(\d{1,3})$/i),n=match?Number(match[1]):0;
+    return n>=1&&n<=150?'NPC-'+String(n).padStart(3,'0'):null;
+  }
+  try{
+    const stored=JSON.parse(localStorage.getItem(contactKey)||'[]');
+    if(Array.isArray(stored))contacts=[...new Set(stored.map(parseUID).filter(Boolean))].slice(0,30);
+    by('note').value=(localStorage.getItem(noteKey)||'').slice(0,1500);
+  }catch{}
+
+  function clock(){
+    const now=new Date(),stamp=formatClock.format(now),date=formatDay.format(now),iso=now.toISOString();
+    for(const key of ['clock','home-clock','lock-clock']){const el=by(key);el.textContent=stamp;el.dateTime=iso;}
+    by('home-date').textContent=date;by('lock-date').textContent=date;
+  }
+  function online(){
+    const node=by('network'),offline=navigator.onLine===false;
+    node.textContent=offline?'离线':'喜乐站内';
+    node.title=offline?'浏览器报告网络离线；本机资料仍可用':'仅为游戏内通信状态';
+  }
+  const clockTimer=window.setInterval(clock,15000);
+  clock();online();
+  window.addEventListener('online',online);window.addEventListener('offline',online);
+
+  function showRunning(){
+    const status=by('app-status'),active=!!frame;
+    by('running').hidden=!active;
+    if(active){
+      const message=!locked&&(current.app==='telecom'||current.app==='carrier')?'通信应用已打开。':'通信应用留在后台，返回后可继续管理。';
+      if(status.textContent!==message)status.textContent=message;
+    }
+  }
+  function show(focus=false){
+    const key=locked?'lock':own(routes,current.app)?'route':current.app==='carrier'?'telecom':current.app;
+    if(key==='lock'&&views.lock)views.lock.scrollTop=0;
+    for(const [name,node] of Object.entries(views))node.hidden=name!==key;
+    by('back').disabled=locked||current.app==='home';
+    by('home').disabled=locked;
+    by('power').setAttribute('aria-label',locked?'解锁手机':'锁定屏幕');
+    by('power').title=locked?'解锁':'锁定屏幕';
+    by('sleep').setAttribute('aria-label',locked?'解锁手机':'锁定手机');
+    by('sleep').title=locked?'解锁':'锁屏';
+    by('sleep').querySelector('span').textContent=locked?'解锁':'锁屏';
+    const route=routes[current.app];
+    if(own(routes,current.app)){
+      by('route-title').textContent=route.title;
+      by('route-description').textContent=route.copy;
+      by('route-open').href=route.href;by('route-open').textContent='前往'+route.title+' ↗';
+      if(by('route-arena'))by('route-arena').hidden=current.app!=='shop';
+    }
+    if(key==='telecom'){
+      const spec=entryParts[current.entry]||entryParts.handset;
+      by('telecom-title').textContent=spec.title;
+      by('telecom-fallback').href='/telecom#'+spec.anchor;
+    }
+    showRunning();
+    if(focus){
+      const selectors={home:'.phone-apps a',lock:'#phone-unlock',contacts:'#phone-contacts-title',notes:'#phone-note-title',route:'#phone-route-title',telecom:'#phone-telecom-title'};
+      views[key]?.querySelector(selectors[key])?.focus({preventScroll:true});
+    }
+  }
+  function stopWatching(){if(watch){watch.disconnect();watch=null;}}
+  function focusWithinFrame(){
+    if(!frame||!frameReady||locked||!['telecom','carrier'].includes(current.app))return;
+    try{
+      stopWatching();
+      const doc=frame.contentDocument;
+      if(!doc?.getElementById('telecom-main'))return;
+      const area={handset:'all',calls:'calls',sms:'messages',carrier:'carrier'}[current.entry];
+      if(area&&area!==frameArea){
+        frame.contentWindow.postMessage({type:'xile-phone-telecom-area',area},location.origin);
+        frameArea=area;
+      }
+      if(prefill){
+        const target=parseUID(prefill);
+        if(target){
+          let retained=false;
+          for(const key of ['telecom-sms-to','telecom-dial-to']){
+            const field=doc.getElementById(key);
+            if(!field)continue;
+            if(field.value.trim()&&parseUID(field.value)!==target){retained=true;continue;}
+            field.value=target;field.dispatchEvent(new frame.contentWindow.Event('input',{bubbles:true}));
+          }
+          if(retained)by('frame-status').textContent='为保留你已填的号码，没有覆盖该输入框。需要联系 '+target+' 时，可手动填写。';
+        }
+        prefill=null;
+      }
+      const anchor=entryParts[current.entry]?.anchor||'handset';
+      const node=doc.getElementById(anchor),hidden=node?.closest('[hidden]');
+      if(node&&!hidden)node.scrollIntoView?.({block:'start'});
+      else if(hidden&&typeof frame.contentWindow.MutationObserver==='function'){
+        watch=new frame.contentWindow.MutationObserver(()=>focusWithinFrame());
+        watch.observe(hidden,{attributes:true,attributeFilter:['hidden']});
+      }
+    }catch{
+      // Fallback link stays available if the browser cannot inspect the same-origin view.
+    }
+  }
+  function makeFrame(){
+    if(frame)return;
+    const next=document.createElement('iframe');
+    next.title='联邦通信站内电话与短信';
+    next.setAttribute('allow',"microphone 'self'");
+    next.setAttribute('referrerpolicy','same-origin');
+    next.setAttribute('src',current.app==='carrier'?'/telecom?embed=phone#carrier':'/telecom?embed=phone#handset');
+    frame=next;frameReady=false;
+    const progress=by('frame-status');
+    progress.textContent='正在打开通信应用…';
+    frameTimer=window.setTimeout(()=>{
+      if(frame===next&&!frameReady)progress.textContent='通信还没打开。可继续等待，或用右上角的独立入口。';
+    },5000);
+    next.addEventListener('load',()=>{
+      if(frame!==next)return;
+      window.clearTimeout(frameTimer);frameArea='';
+      try{frameReady=!!next.contentDocument?.getElementById('telecom-main');}catch{frameReady=false;}
+      progress.textContent=frameReady?'已打开站内通信。只有主动操作才会发送短信或拨号。':'下面没有载入通信服务，可用右上角的独立入口重试。';
+      if(frameReady)focusWithinFrame();
+    });
+    by('frame-host').append(next);
+  }
+  function restore(focus){
+    show(focus);
+    if(!locked&&['telecom','carrier'].includes(current.app)){makeFrame();focusWithinFrame();showRunning();}
+    else stopWatching();
+  }
+  function configure(app,entry='handset',contact=null){
+    if(!mainPaths.includes(app)&&!own(routes,app))return;
+    if(app==='carrier')entry='carrier';
+    if(!own(entryParts,entry))entry='handset';
+    if(app!=='telecom'&&app!=='carrier')entry='handset';
+    if(app==='telecom'||app==='carrier')telecomEntry=entry;
+    if(contact)prefill=parseUID(contact);
+    const old=current;
+    if(old.app!==app||old.entry!==entry){trail.push(old);if(trail.length>20)trail.shift();current={app,entry};}
+    restore(true);
+  }
+  function back(){
+    if(locked||current.app==='home')return;
+    current=trail.pop()||{app:'home',entry:'handset'};restore(true);
+  }
+  function home(){
+    if(locked)return;
+    current={app:'home',entry:'handset'};trail=[];restore(true);
+  }
+  function lock(){
+    // Hiding a mounted handset view does not hang up a consenting user’s active call.
+    locked=!locked;restore(true);
+  }
+  function releaseFrame(){
+    if(!frame)return;
+    window.clearTimeout(frameTimer);stopWatching();
+    const previous=frame;frame=null;frameReady=false;frameArea='';previous.remove();prefill=null;
+    by('frame-status').textContent='通信应用已关闭；下次打开才会重新读取状态。';
+    if(current.app==='telecom'||current.app==='carrier'){
+      current={app:'home',entry:'handset'};trail=[];show(true);
+    }else show(false);
+  }
+  for(const link of document.querySelectorAll('.phone-device a[data-app]')){
+    link.addEventListener('click',ev=>{
+      if(ev.defaultPrevented||ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+      ev.preventDefault();if(!locked)configure(link.dataset.app,link.dataset.entry);
+    });
+  }
+  by('back').addEventListener('click',back);
+  by('home').addEventListener('click',home);
+  for(const button of ['power','sleep'])by(button).addEventListener('click',lock);
+  by('unlock').addEventListener('click',()=>{if(locked)lock();});
+  by('return-app').addEventListener('click',()=>{if(locked)lock();configure(telecomEntry==='carrier'?'carrier':'telecom',telecomEntry);});
+  by('close-app').addEventListener('click',releaseFrame);
+  document.addEventListener('keydown',ev=>{
+    if(ev.key!=='Escape'||ev.defaultPrevented||ev.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    if(!locked&&current.app!=='home'&&ev.target.closest?.('.phone-device')){
+      ev.preventDefault();back();
+    }
+  });
+
+  const target=uid=>'/neighbors?player='+encodeURIComponent(uid);
+  function storeContacts(){try{localStorage.setItem(contactKey,JSON.stringify(contacts));return true;}catch{return false;}}
+  function say(text){by('contact-status').textContent=text;}
+  function drawContacts(){
+    const list=by('contacts');list.replaceChildren();
+    for(const uid of contacts){
+      const row=document.createElement('li'),link=document.createElement('a'),remove=document.createElement('button'),comms=document.createElement('button');
+      link.href=target(uid);link.textContent=uid+' · NPC';
+      remove.type=comms.type='button';remove.textContent='移除';comms.textContent='打开通信';
+      remove.className=comms.className='phone-quiet';
+      remove.setAttribute('aria-label','移除 '+uid);comms.setAttribute('aria-label','为 '+uid+' 打开站内通信');
+      remove.addEventListener('click',()=>{
+        contacts=contacts.filter(x=>x!==uid);say(storeContacts()?'已从本机通讯录移除。':'本机无法保存。');drawContacts();
+        if(!views.contacts.hidden)by('save-contact').focus();
+      });
+      comms.addEventListener('click',()=>configure('telecom','handset',uid));
+      row.append(link,remove,comms);list.append(row);
+    }
+  }
+  by('find').addEventListener('submit',ev=>{
+    ev.preventDefault();const uid=parseUID(by('uid').value);
+    if(!uid){say('请输入 NPC-001 至 NPC-150。真人 UID 请在通信应用中使用。');return;}
+    location.assign(target(uid));
+  });
+  by('save-contact').addEventListener('click',()=>{
+    const uid=parseUID(by('uid').value);
+    if(!uid){say('请输入有效的 NPC UID，例如 NPC-027。');return;}
+    if(contacts.includes(uid)){say(uid+' 已经在通讯录里。');return;}
+    if(contacts.length>=30){say('本机通讯录最多保存 30 位街坊。');return;}
+    contacts.push(uid);say(storeContacts()?'已存入 '+uid+'。':'仅在当前页面记住了这位街坊；本机无法持久保存。');drawContacts();
+  });
+  by('save-note').addEventListener('click',()=>{
+    try{localStorage.setItem(noteKey,by('note').value.slice(0,1500));by('note-status').textContent='已保存在本机。';}
+    catch{by('note-status').textContent='本机无法保存便笺。';}
+  });
+  drawContacts();
+  const launch=new URLSearchParams(location.search),selected=launch.get('app'),guestNpc=parseUID(launch.get('npc'));
+  if(guestNpc&&['sms','calls'].includes(selected))configure('telecom',selected,guestNpc);
+  else show(false);
+  window.addEventListener('pagehide',event=>{if(!event.persisted)window.clearInterval(clockTimer);});
+  window.addEventListener('pageshow',event=>{if(event.persisted){clock();online();}});
+})();

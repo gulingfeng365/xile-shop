@@ -1,0 +1,128 @@
+.supermarket-overview{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1rem;padding:1rem 1.15rem;margin:1.1rem 0;border:1px solid #b7c9af;border-radius:1rem;background:#eaf1e1;color:#244f3d}
+.supermarket-overview strong{font-size:1.08rem}
+.supermarket-overview p{margin:.1rem 0}
+.supermarket-overview a{white-space:nowrap}
+.supermarket-select{display:flex;min-height:42px;align-items:center;gap:.5rem;font-weight:700;color:#214739;flex-wrap:wrap}
+.supermarket-select select{max-width:100%;width:min(15rem,100%);min-height:42px;padding:.5rem .8rem;border:1px solid #b9c9b4;border-radius:.6rem;color:#1e4638;background:#fffdf5}
+.supermarket-pagination{display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding-top:1.1rem}
+.supermarket-pagination button{min-height:44px}
+.supermarket-pagination button:disabled{opacity:.48;cursor:default}
+.product-card.art-supermarket .product-visual{background:#e8eedf;padding:0;overflow:hidden}
+.product-card.art-supermarket .product-visual img{display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
+.page-shop #shop .category-tabs{gap:.28rem;flex-wrap:wrap}
+.page-shop #shop .category{min-height:38px}
+@media(max-width:680px){.supermarket-overview{grid-template-columns:1fr;gap:.45rem}.supermarket-overview a{justify-self:start}.page-shop #shop .category-tabs{display:none}.supermarket-select{display:grid;width:100%}}
+
+.product-card .product-visual:has(.stock-thumbnail){overflow:hidden;padding:0;background:#e9eee1}
+.product-card img.stock-thumbnail{display:block;width:100%;height:100%;object-fit:contain;max-width:none;max-height:100%}
+/* Arcade cabinet: presentation only. 3D geometry and controls are unchanged. */
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]){
+  --cab-ink:#e9f2ed;--cab-muted:#b3c8c8;--cab-panel:#15252b;--cab-line:#4a6268;
+  --cab-accent:#b8e5dc;--cab-glow:#78d7c440;
+  width:min(990px,calc(100% - 22px));max-height:calc(100dvh - 22px);padding:clamp(.8rem,3vw,1.5rem);
+  color:var(--cab-ink);background:radial-gradient(125% 60% at 25% 0%,#2c424c 0,transparent 72%),linear-gradient(145deg,#14252c,#0d191f 76%);
+  border:1px solid #516b72;border-radius:18px;box-shadow:0 28px 82px #050e18a3,inset 0 1px #adcdd638;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku="range-starbridge-c1"],.inspect-photo img[src*="/item-art/range-starbridge-c1."]){
+  --cab-accent:#b9daf8;--cab-glow:#7da8f548;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku="range-windwatch-s2"],.inspect-photo img[src*="/item-art/range-windwatch-s2."]){
+  --cab-accent:#f5d2a9;--cab-glow:#f4b17a41;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"])::backdrop{
+  background:#0a1320c9;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) #inspect-body>.eyebrow{
+  margin:.06rem 2.7rem .33rem 0;font-size:.72rem;letter-spacing:.15em;color:var(--cab-accent);font-weight:800;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) #inspect-title{
+  margin:.05rem 2.75rem .75rem 0;font-size:clamp(1.35rem,4.5vw,2.29rem);line-height:1.21;
+  letter-spacing:.014em;color:var(--cab-ink);overflow-wrap:anywhere;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) .dialog-close{
+  position:absolute;top:.68rem;right:.68rem;z-index:2;min-width:44px;min-height:44px;
+  color:var(--cab-ink);background:var(--cab-panel);border:1px solid var(--cab-line);border-radius:9px;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) :is(.inspect-actions,.turntable-controls)>.button{
+  min-height:44px;border:1px solid var(--cab-line);color:var(--cab-ink);background:#192d34;
+  border-radius:7px;padding:.42rem .75rem;font-size:.84rem;line-height:1.22;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) :is(.inspect-actions,.turntable-controls)>.button:hover{
+  background:#2a414a;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) :is(.inspect-actions,.turntable-controls)>.button[aria-pressed="true"]{
+  color:#16282a;background:var(--cab-accent);border-color:var(--cab-accent);
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]) :is(button,canvas):focus-visible{
+  outline:3px solid #ffdc9a;outline-offset:2px;
+}
+#inspect-dialog .turntable-stage:has(>.turntable-canvas[data-sku^="range-"]),
+#inspect-dialog .inspect-photo:has(>img[src*="/item-art/range-"]){
+  position:relative;isolation:isolate;min-width:0;border:1px solid #809a9e;border-radius:13px;
+  background:radial-gradient(84% 69% at 48% 36%,#d7ecec 5%,#a3bec4 69%,#45616b 100%);
+  box-shadow:0 15px 34px #08171e8c,0 0 20px -8px var(--cab-glow);
+}
+#inspect-dialog .turntable-stage:has(>.turntable-canvas[data-sku^="range-"])::after,
+#inspect-dialog .inspect-photo:not(.is-zoomed):has(>img[src*="/item-art/range-"])::after{
+  position:absolute;z-index:1;inset:0;content:"";pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 0 50px -22px #152f444f,inset 0 1px #f7ffffb5,inset 0 -1px #3f687289;
+  background:linear-gradient(164deg,#f8ffff3c,transparent 37%,transparent 75%,#15374a21);
+}
+#inspect-dialog .turntable-canvas[data-sku^="range-"]{
+  height:clamp(310px,57dvh,510px);filter:contrast(1.045) saturate(1.04);
+}
+#inspect-dialog .turntable-canvas[data-sku^="range-"]:focus-visible{
+  outline:3px solid #294758;outline-offset:-4px;
+}
+#inspect-dialog .inspect-photo:has(>img[src*="/item-art/range-"]){
+  max-height:min(62dvh,540px);
+}
+#inspect-dialog .inspect-photo:not(.is-zoomed)>img[src*="/item-art/range-"]{
+  max-height:min(61dvh,520px);filter:contrast(1.04) drop-shadow(0 13px 14px #142c3e25);
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta{
+  padding:.85rem .98rem;min-width:0;background:#121f27e8;border:1px solid #466068;border-radius:11px;
+  color:var(--cab-ink);font-size:.94rem;overflow-wrap:anywhere;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta p:first-child{margin-top:0}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta dl{
+  grid-template-columns:1fr;gap:.12rem;margin:.65rem 0 0;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta dt{color:var(--cab-muted);font-size:.79rem}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta dd{
+  margin:0 0 .48rem;padding-bottom:.32rem;border-bottom:1px solid #49616973;
+}
+#inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .turntable-hint{color:var(--cab-muted)}
+@media(min-width:850px){
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) #inspect-body{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,27%);column-gap:.9rem;align-items:start;
+  }
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) #inspect-body>:is(.eyebrow,#inspect-title,.inspect-actions){grid-column:1/-1}
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) #inspect-body>:is(.turntable-stage,.turntable-hint,.turntable-controls){grid-column:1}
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) #inspect-body>.inspect-meta{grid-column:2;grid-row:4/7}
+}
+@media(max-width:849px){
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta{margin-top:.8rem}
+}
+@media(max-width:560px){
+  #inspect-dialog .turntable-canvas[data-sku^="range-"]{height:clamp(245px,49dvh,405px)}
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .turntable-controls{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;
+  }
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .turntable-controls>.button{
+    padding:.38rem .25rem;white-space:normal;overflow-wrap:anywhere;
+  }
+  #inspect-dialog:has(.turntable-canvas[data-sku^="range-"]) .inspect-meta dl{grid-template-columns:auto minmax(0,1fr);column-gap:.65rem}
+}
+@media(forced-colors:active){
+  #inspect-dialog :is(.turntable-stage,.inspect-photo)::after{display:none}
+}
+
+/* Closed add buttons still need a legible explanation on compact displays. */
+.buy-product[data-cart-limit]:disabled,
+#story-body [data-cart-limit]:disabled {
+  opacity:1;
+  background:#e2eadb;
+  color:#234733;
+  border-color:#829d86;
+}

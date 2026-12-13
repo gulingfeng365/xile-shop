@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="235" viewBox="0 0 272 235" role="img" aria-labelledby="title">
+<title id="title">星桥 C1 · 钴蓝与象牙色虚构游戏道具</title>
+<defs>
+  <radialGradient id="shadow"><stop stop-color="#22273c" stop-opacity=".48"/><stop offset=".53" stop-color="#28314a" stop-opacity=".23"/><stop offset="1" stop-color="#28314a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="upper" x1=".14" y1="0" x2=".65" y2="1"><stop stop-color="#465d79"/><stop offset=".22" stop-color="#354964"/><stop offset=".67" stop-color="#27364f"/><stop offset="1" stop-color="#1e293e"/></linearGradient>
+  <linearGradient id="plane" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#708299"/><stop offset=".49" stop-color="#455976"/><stop offset="1" stop-color="#344461"/></linearGradient>
+  <linearGradient id="frame" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#45516a"/><stop offset=".47" stop-color="#323d56"/><stop offset="1" stop-color="#20293c"/></linearGradient>
+  <linearGradient id="ivory" x1=".12" y1="0" x2=".78" y2="1"><stop stop-color="#f1e6cb"/><stop offset=".51" stop-color="#d7c8ab"/><stop offset="1" stop-color="#aa9984"/></linearGradient>
+  <linearGradient id="face" x1=".08" y1=".01" x2=".72" y2=".95"><stop stop-color="#53667d"/><stop offset="1" stop-color="#27344a"/></linearGradient>
+  <pattern id="texture" patternUnits="userSpaceOnUse" width="4.5" height="4.5"><circle cx="1" cy="1.5" r=".38" fill="#634e43" opacity=".30"/><circle cx="3.6" cy="3.7" r=".31" fill="#fff1d4" opacity=".73"/></pattern>
+</defs>
+<ellipse cx="140" cy="197" rx="107" ry="18" fill="url(#shadow)"/>
+<g transform="rotate(-9 137 120)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m93 118 40-1 18 13 33-3 2 9-8 20-17 10-23-2-11-11-9 34-46 2-7-9 14-54Zm42 14 9 20 17 3 11-6 5-13-24 2Z" fill="#1b263b" stroke="#192435" stroke-width="3.1" fill-rule="evenodd" transform="translate(5 2)"/>
+  <path d="M79 121l54-4 17 11 34-2 1 10-8 20-16 9-22-2-13-12-10 35-44 2q-9 0-6-10L75 134Zm55 11 10 19 16 4 11-7 5-12-23 2Z" fill="url(#frame)" stroke="#202a3b" stroke-width="3.3" fill-rule="evenodd"/>
+  <path d="M140 133l8 13q3 7 13 3l10-6" stroke="#8291a1" stroke-opacity=".41" stroke-width="1.7" fill="none"/>
+  <path d="m80 131 41-4q6 0 4 7l-13 43-32 5q-9 1-7-7Z" fill="url(#ivory)" stroke="#373841" stroke-width="2"/>
+  <path d="m88 136 25-4q5-1 4 3l-11 37-22 4q-6 0-5-6Z" fill="url(#texture)" stroke="#b3a28a" stroke-width=".9"/>
+  <path d="M85 134l27-4m-37 44q-1 5 2 6m1 5 35-5" fill="none" stroke="#f5e7c9" stroke-width="1.4" opacity=".70"/>
+  <path d="M77 124l117-4 16-5 23-7-4 14-17 7-63 7-16-6-50 3Z" fill="#28364c" stroke="#222c3e" stroke-width="2.6"/>
+  <path d="M52 87l17-13 130-3 24 6 18 11 3 20-11 12-81 2-39 5-56-4-9-9Z" fill="url(#upper)" stroke="#1d2639" stroke-width="3.4"/>
+  <path d="m53 87 16-13 130-3 24 6 15 11-25 3-99-3-61 4Z" fill="url(#plane)" stroke="#354562" stroke-width="2"/>
+  <path d="M70 77l129-3 23 6m-163 9 50-3 101 3" fill="none" stroke="#9face0" opacity=".49" stroke-width="1.4"/>
+  <path d="M49 97l65-3 100 2 17 4-7 13-79 7-38-1-48 1-8-7Z" fill="#344865" opacity=".53"/>
+  <path d="m55 110 57-2 98-1m-149 10 49 1 33 0m64-4 16-2" fill="none" stroke="#6b7f97" stroke-width="1.4" opacity=".52"/>
+  <path d="m213 91 23-6 9 7 1 17-11 11-18-1-6-7Z" fill="url(#face)" stroke="#29374c" stroke-width="2.7"/>
+  <path d="m217 92 18-4 7 5-1 14-9 9-14-1" fill="none" stroke="#788fa1" stroke-width="1.6" opacity=".66"/>
+  <path d="M217 100l20-5" fill="none" stroke="#b1bac7" stroke-width="1" opacity=".48"/>
+</g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="日用棉柔卫生巾" data-sku="daytime-pads" data-shape="winged-pad-and-wrapper">
+  <title>日用棉柔卫生巾</title>
+  <rect width="272" height="235" rx="20" fill="#f3e9ef"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><g transform="translate(183 145) rotate(18) scale(1.03)"><path d="M-35-51h70l5 96h-80Z" fill="#cba5b9" stroke="#986a85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-31-43h60m-64 80h70" fill="none" stroke="#edcadd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-25 24Q-2-10 29-25" fill="none" stroke="#e6c3d2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(114 126) rotate(-25) scale(0.83)"><path d="M0-80q-25 0-25 29v30l-23 10v26l23 9v30q0 28 25 28 25 0 25-28V24l23-9v-26L25-21v-30q0-29-25-29Z" fill="#fcf9ee" stroke="#ae94a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M0-64q-17 4-15 25v79q0 22 15 25 15-3 15-25v-79q1-22-15-25Z" fill="none" stroke="#cfb7c8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-31-6v16m62-16v16" fill="none" stroke="#dcc9d3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

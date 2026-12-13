@@ -1,0 +1,32 @@
+/* Contact stays rigid: the hands and object share one animation carrier. */
+#exp-carry-view{position:absolute;z-index:1;bottom:-2px;right:-2px;width:clamp(224px,43%,435px);max-height:68%;display:block;overflow:visible;pointer-events:none;filter:drop-shadow(1px 4px 4px #13282177);transform-origin:82% 100%;--carry-light:#edb898;--carry-base:#c68a70;--carry-shade:#a36754;--carry-edge:#654638;--carry-highlight:#f8d2b2;--carry-rise:-5px;--carry-side:3px;--carry-turn:1.05deg;--carry-tempo:790ms}
+#exp-carry-view[hidden],#exp-view[data-driving="true"] #exp-carry-view{display:none!important}
+#exp-carry-view .exp-carry-pose{display:none}
+#exp-carry-view[data-pose="tea"] [data-pose="tea"],#exp-carry-view[data-pose="oolong"] [data-pose="oolong"],#exp-carry-view[data-pose="bowl"] [data-pose="bowl"],#exp-carry-view[data-pose="phone"] [data-pose="phone"]{display:inline}
+#exp-carry-view[data-pose="bowl"]{width:clamp(253px,48%,484px);--carry-rise:-2.7px;--carry-side:1.5px;--carry-turn:.45deg;--carry-tempo:860ms}
+#exp-carry-view[data-pose="phone"]{--carry-rise:-3.5px;--carry-side:2px;--carry-turn:.72deg;--carry-tempo:790ms}
+.exp-game:has(#exp-own-model[data-skin="light"]) #exp-carry-view{--carry-light:#f7c7a8;--carry-base:#d8987e;--carry-shade:#ac765e;--carry-edge:#79564b;--carry-highlight:#ffe0c6}
+.exp-game:has(#exp-own-model[data-skin="deep"]) #exp-carry-view{--carry-light:#cb9878;--carry-base:#a47055;--carry-shade:#78513f;--carry-edge:#503b33;--carry-highlight:#e1ad89}
+#exp-view:has(#exp-carry-view:not([hidden])) .exp-look-hint{bottom:auto;top:51%;right:.75rem}
+@media(prefers-reduced-motion:no-preference){
+ #exp-view[data-walking="true"] #exp-carry-view:not([hidden]){animation:exp-carry-step var(--carry-tempo) ease-in-out infinite}
+ @keyframes exp-carry-step{
+  0%,100%{transform:translate(0,0) rotate(0)}
+  24%{transform:translate(calc(0px - var(--carry-side)),var(--carry-rise)) rotate(calc(0deg - var(--carry-turn)))}
+  49%{transform:translate(-.5px,.55px) rotate(0)}
+  73%{transform:translate(var(--carry-side),calc(.81 * var(--carry-rise))) rotate(var(--carry-turn))}
+ }
+}
+@media(max-width:540px){
+ #exp-carry-view{width:clamp(183px,65%,255px);max-height:45%;bottom:0;right:-8px}
+ #exp-carry-view[data-pose="bowl"]{width:clamp(213px,71%,278px);right:-4px;bottom:0}
+ #exp-carry-view[data-pose="phone"]{width:clamp(174px,60%,237px);bottom:-7px}
+}
+.exp-fullscreen-mode #exp-carry-view{bottom:calc(-2px + env(safe-area-inset-bottom,0px));right:calc(-3px + env(safe-area-inset-right,0px))}
+@media(max-width:540px){.exp-fullscreen-mode #exp-carry-view[data-pose="phone"]{bottom:calc(-7px + env(safe-area-inset-bottom,0px))}}
+/* A tall held bottle must clear the street prompt in portrait fullscreen. */
+@media(max-width:540px){
+ .exp-fullscreen-mode #exp-view:has(#exp-carry-view[data-pose="oolong"]:not([hidden])) .exp-game-hud{
+  bottom:calc(clamp(100px,27vw,144px) + 4.85rem + env(safe-area-inset-bottom,0px))
+ }
+}

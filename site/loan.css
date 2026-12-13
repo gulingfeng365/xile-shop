@@ -1,0 +1,92 @@
+.loan-page{
+  --loan-ink:#243d32;--loan-muted:#465d50;--loan-line:#c7d1c0;--loan-cream:#fffdf3;
+  --loan-green:#234737;--loan-warm:#fff2d1;--loan-error:#8a3b24;
+  --loan-serif:"Noto Serif SC","Songti SC",SimSun,serif;
+  margin:0;background:#f4f0e3;color:var(--loan-ink);
+  font:1rem/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif
+}
+.loan-page :where(.loan-shell,.loan-shell *, .loan-dialog,.loan-dialog *){box-sizing:border-box}
+.loan-page [hidden]{display:none!important}
+.loan-page a{color:inherit}
+.loan-page :focus-visible{outline:3px solid #96600d;outline-offset:3px}
+.loan-shell{width:min(980px,calc(100% - 32px));margin-inline:auto}
+.loan-skip{position:absolute;left:16px;top:8px;transform:translateY(-180%);z-index:30;padding:.55rem .8rem;background:white;color:var(--loan-ink)}
+.loan-skip:focus{transform:none}
+.loan-sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.loan-hero{
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  margin-top:1.35rem;padding:clamp(1.25rem,5vw,3rem);color:#fff7e4;border-radius:1.35rem;
+  background:radial-gradient(ellipse at 80% 0,#446f54,#25483b 72%)
+}
+.loan-hero h1{margin:0;font:700 clamp(2.25rem,7vw,4.1rem)/1.14 var(--loan-serif);letter-spacing:.035em}
+.loan-hero p{margin:.5rem 0 0}
+.loan-kicker{margin:0;color:#45664f;font-size:.78rem;font-weight:750;letter-spacing:.08em}
+.loan-hero .loan-kicker{color:#ffdf9e;margin:0 0 .5rem}
+.loan-status,.loan-note{color:var(--loan-muted);overflow-wrap:anywhere}
+.loan-status{margin:.95rem 0;min-height:1.4rem}
+.loan-status[data-tone],.loan-error{padding:.42rem .68rem;border-left:3px solid #9d573a;background:#fff2e9}
+.loan-status[data-tone="success"]{border-color:#568765;background:#edf4e8;color:#2f5d41}
+.loan-status[data-tone="error"],.loan-error{color:var(--loan-error)}
+.loan-error{font-size:.89rem;margin:.65rem 0;overflow-wrap:anywhere}
+.loan-note{font-size:.91rem;margin:.55rem 0 .8rem}
+.loan-panel,.loan-balances>div{min-width:0;background:var(--loan-cream);border:1px solid var(--loan-line);border-radius:.95rem;padding:clamp(.9rem,3vw,1.55rem)}
+.loan-panel+.loan-panel,.loan-panel+#loan-reload{margin-top:1rem}
+.loan-panel h2,.loan-dialog h2{font:700 clamp(1.35rem,4vw,1.75rem)/1.25 var(--loan-serif);margin:0}
+.loan-section-head{display:flex;gap:.55rem .9rem;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:.7rem}
+.loan-balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin:0 0 1rem}
+.loan-balances>div{background:#edf2e7}
+.loan-balances>div:last-child{background:#fbefce;border-color:#d7c596}
+.loan-balances dt,.loan-facts dt{font-size:.85rem;color:var(--loan-muted)}
+.loan-balances dd,.loan-facts dd{margin:.23em 0 0;font-weight:740;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.loan-balances dd{font-size:clamp(1.04rem,3.2vw,1.48rem)}
+.loan-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem .9rem;margin:.6rem 0 1rem}
+.loan-facts>div{min-width:0;border-bottom:1px solid #d9dfd1;padding-bottom:.46rem}
+.loan-chip{background:#e6efe4;color:#31553d;border:1px solid #b4cbb5;padding:.17rem .72rem;border-radius:999px;font-weight:740;font-size:.84rem}
+.loan-chip[data-state="overdue"]{background:#fff0df;color:var(--loan-error);border-color:#e0b69d}
+.loan-page fieldset{min-width:0;padding:0;margin:0;border:0}
+.loan-inputs{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:.65rem}
+.loan-page label{display:block;font-weight:700;margin:.5rem 0 .2rem}
+.loan-page input,.loan-page select{
+  display:block;width:100%;max-width:34rem;min-height:46px;padding:.45rem .65rem;
+  background:white;color:var(--loan-ink);border:1px solid #8c9f91;border-radius:.48rem;font:inherit
+}
+.loan-page input[aria-invalid="true"]{border-color:var(--loan-error);box-shadow:0 0 0 1px var(--loan-error)}
+.loan-button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  border:1px solid #92aa9a;border-radius:.55rem;padding:.45rem .8rem;cursor:pointer;
+  color:var(--loan-green);background:#f6f9ef;font:700 .93rem/1.35 system-ui, sans-serif;text-align:center;text-decoration:none
+}
+.loan-button:hover:not(:disabled){background:#e7efe3}
+.loan-button.loan-primary{background:var(--loan-green);border-color:var(--loan-green);color:#fff7e5}
+.loan-button.loan-primary:hover:not(:disabled){background:#345f49;color:#fff}
+.loan-button.loan-light{color:var(--loan-green);background:#fff2d0;border-color:#fff2d0}
+.loan-button.loan-light:hover:not(:disabled){background:#ffe5a7}
+.loan-button:disabled{opacity:.56;cursor:not-allowed}
+.loan-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+#loan-preview{margin-top:.8rem}
+.loan-receipt{padding:1rem;margin-top:1rem;border:1px dashed #ad8f4a;border-radius:.7rem;background:#fbf3dc}
+.loan-receipt h3{margin:0}
+.loan-history{list-style:none;padding:0;margin:0}
+.loan-history li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15em .8rem;border-top:1px solid #e0e5d9;padding:.6rem 0;overflow-wrap:anywhere}
+.loan-history time{grid-column:1;font-size:.83rem;color:var(--loan-muted)}
+.loan-disclaimer{border-top:1px solid #bbc8b9;color:var(--loan-muted);margin:1.4rem 0 0;padding:1rem 0;font-size:.9rem}
+.loan-disclaimer p{margin:.2rem 0 0}
+.loan-dialog{
+  position:fixed;width:min(30rem,calc(100% - 32px));max-height:calc(100% - 32px);
+  margin:auto;padding:0;color:var(--loan-ink);background:var(--loan-cream);
+  border:2px solid #a67e39;border-radius:1rem;overflow:auto;box-shadow:0 16px 54px #172d2560
+}
+.loan-dialog[open]:not(:modal){inset:0;z-index:100}
+.loan-dialog::backdrop{background:#172d25a8}
+.loan-dialog-inner{padding:clamp(1rem,5vw,1.6rem)}
+.loan-dialog h2{margin:.25rem 0}
+.loan-dialog p{overflow-wrap:anywhere}
+.loan-footer{border-top:1px solid #cbd1bf;background:#ece8d9;color:var(--loan-muted);font-size:.87rem}
+.loan-footer>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.35rem;padding-block:.82rem}
+@media(max-width:580px){
+  .loan-balances,.loan-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .loan-balances>div:last-child{grid-column:1 / -1}
+  .loan-inputs{grid-template-columns:minmax(0,1fr)}
+  .loan-dialog .loan-actions>*{flex:1 1 6rem}
+}
+@media(max-width:350px){.loan-shell{width:calc(100% - 24px)}.loan-facts{gap:.5rem}}

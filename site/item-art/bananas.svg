@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="香蕉" data-sku="bananas" data-shape="banana-bunch">
+  <title>香蕉</title>
+  <rect width="272" height="235" rx="20" fill="#f3eed4"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><g transform="translate(136 126) rotate(-10) scale(1)"><path d="M-82 21C-55 65 25 60 69 11Q92-14 92-38l-11-14-10 12c-8 27-19 42-34 53C-8 43-41 33-70 7Z" fill="#edc344" stroke="#a27a2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-70 3C-43 51 34 45 70 2q19-30 13-58l-14-13-7 9c1 26-10 47-31 59-35 23-63 14-90-14Z" fill="#f7d95d" stroke="#a27a2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-81 0c18 16 36 30 70 28m28-1q35-10 48-33" fill="none" stroke="#c79834" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M68-68l9-4 14 14-8 10Z" fill="#937a3a" stroke="#624f30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m-83 4 12-9m-13 28 12-7" fill="none" stroke="#694b35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>市政厅｜喜乐便利店</title>
+  <meta name="description" content="原耽国虚构市政厅：议会审议、政府预算、职业值勤和模拟选举。">
+  <link rel="stylesheet" href="/civic.css?v=20261213a">
+  <script defer src="/civic.js?v=20261213a"></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
+<body>
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/civic" aria-current="page">市政厅演练</a>
+        <a href="/services">警方与联邦救援</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<main id="civic" class="cv-wrap">
+  <header class="cv-hero">
+    <div>
+      <p class="cv-kicker">原耽国 · 喜乐城 · 市民办事处</p>
+      <h1>市政厅演练</h1>
+      <p>议会先表决，政府再花模拟预算；居民另可选职业、办值勤和投选举票。<br><a href="/assembly">进全站联邦议会 ↗</a></p>
+    </div>
+    <aside class="cv-seal"><strong>单人模拟</strong><span>本浏览器保存<br>与站内联邦币无关</span></aside>
+  </header>
+  <nav class="cv-jump" aria-label="市政大厅分区">
+    <a href="#cv-council">议会审议</a><a href="#cv-government">政府执行</a><a href="#cv-careers">职业值勤</a><a href="#cv-election">模拟选举</a><a href="#cv-records">记录</a><a href="/services">警务与联邦救援</a>
+  </nav>
+  <p id="cv-notice" class="cv-notice" role="status">正在载入本机市政记录…</p>
+  <noscript><p class="cv-notice">请启用 JavaScript 体验市政模拟。没有服务端政务账号，也不会动用站内余额。</p></noscript>
+
+  <div id="cv-content" hidden>
+    <div class="cv-grid">
+      <section class="cv-panel" id="cv-council" aria-labelledby="cv-council-heading">
+        <header><p class="cv-kicker">01 · 议会</p><h2 id="cv-council-heading">审议与表决</h2></header>
+        <p>共 5 席：你操作 1 席，其他 4 席为预设模拟票。至少 <strong>3 票赞成</strong>才通过；弃权不算赞成。一项议案只能表决一次。</p>
+        <div id="cv-proposal-list" class="cv-proposal-list" role="group" aria-label="选择同一份议案继续审议"></div>
+        <div id="cv-proposal-detail" class="cv-surface"></div>
+      </section>
+      <section class="cv-panel" id="cv-government" aria-labelledby="cv-government-heading">
+        <header><p class="cv-kicker">02 · 政府</p><h2 id="cv-government-heading">执行与预算</h2></header>
+        <p>政府不能更改议会的票，也不能执行未通过的议案。</p>
+        <div class="cv-budget"><span>独立模拟预算余额</span><strong id="cv-budget">120</strong><span>预算点</span></div>
+        <div id="cv-execution-list" class="cv-list"></div>
+      </section>
+      <section class="cv-panel" id="cv-careers" aria-labelledby="cv-careers-heading">
+        <header><p class="cv-kicker">03 · 职业服务</p><h2 id="cv-careers-heading">挑一份工作</h2></header>
+        <p>每个 UTC+8 日历日可办一项职务。当天换职业不会增加值勤次数，也没有真实或站内酬金。</p>
+        <p class="cv-date" id="cv-today"></p>
+        <form id="cv-career-form" class="cv-form">
+          <label for="cv-job">职业</label>
+          <select id="cv-job" name="job"></select>
+          <button type="submit" class="cv-button cv-outline">选定职业</button>
+        </form>
+        <div id="cv-duty" class="cv-surface"></div>
+      </section>
+      <section class="cv-panel" id="cv-election" aria-labelledby="cv-election-heading">
+        <header><p class="cv-kicker">04 · 居民选举</p><h2 id="cv-election-heading">选举模拟</h2></header>
+        <p>虚构候选人和其余选票均为演练数据。登记本机演练居民后每周一票，周一 00:00（UTC+8）开始新一周；职业不影响投票资格。</p>
+        <p class="cv-date" id="cv-week"></p>
+        <div id="cv-election-body"></div>
+      </section>
+    </div>
+    <section class="cv-panel cv-records" id="cv-records" aria-labelledby="cv-records-heading">
+      <header><p class="cv-kicker">程序公开</p><h2 id="cv-records-heading">最近的本机市政记录</h2></header>
+      <p>列出审议、表决结果与预算执行等回执。这里没有其他玩家，也不会公开任何账户身份。</p>
+      <ol id="cv-log"></ol>
+    </section>
+  </div>
+  <footer class="cv-footer"><a href="/">返回喜乐便利店</a><span>虚构市政演练 · 不是实际竞选、岗位或政府服务</span></footer>
+</main>
+</body>
+</html>

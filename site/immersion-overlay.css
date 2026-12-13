@@ -1,0 +1,10 @@
+.exp-hud-phone{border:1px solid #a9c4b4;border-radius:.65rem;padding:.55rem .9rem;min-height:44px;color:#144232;background:#eef7ec;font:700 .92rem system-ui;cursor:pointer}
+.exp-hud-phone:hover,.exp-hud-phone:focus-visible{outline:2px solid #477e65;outline-offset:2px}
+.exp-phone-dialog{border:1px solid #86a498;border-radius:1.1rem;width:min(calc(100vw - 10px),365px);max-width:none;padding:.35rem;background:#19392f;color:#fff;box-shadow:0 .6rem 2rem #0005}
+.exp-phone-dialog::backdrop{background:#112e25bb}
+.exp-phone-dialog header{display:flex;align-items:center;justify-content:space-between;padding:.2rem .55rem;gap:.5rem}
+.exp-phone-dialog header button{background:#dee9df;color:#17362b;border:none;border-radius:.55rem;padding:.45rem .9rem;min-height:36px;font-weight:700;cursor:pointer}
+.exp-phone-dialog iframe{display:block;width:100%;height:min(81dvh,810px);background:#f0f3ea;border:0;border-radius:.75rem}
+.phone-embedded-explore .xile-nav,.phone-embedded-explore .phone-intro,.phone-embedded-explore .phone-skip{display:none!important}
+.phone-embedded-explore .phone-layout{padding:.25rem .35rem;display:grid;justify-content:center;grid-template-columns:minmax(0,1fr);gap:0}
+.phone-embedded-explore .phone-layout>.phone-side:not(.phone-device){display:none}

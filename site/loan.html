@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#244638">
+  <meta name="description" content="在原耽银行试算和管理喜乐街区的联邦币分期借款。仅限站内游戏。">
+  <title>分期借款｜原耽银行</title>
+  <link rel="stylesheet" href="/loan.css?v=1">
+  <script src="/loan.js?v=1" defer></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
+<body class="loan-page">
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/civic">市政厅演练</a>
+        <a href="/services">警方与联邦救援</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan" aria-current="page">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+  <a class="loan-skip" href="#loan-main">跳到借款内容</a>
+  <main class="loan-shell" id="loan-main" tabindex="-1">
+    <section class="loan-hero" aria-labelledby="loan-title">
+      <div>
+        <p class="loan-kicker">原耽银行 · 联邦币服务</p>
+        <h1 id="loan-title">分期借款</h1>
+        <p>先试算，再决定借不借。可以分 4、8 或 12 周还款。</p>
+      </div>
+      <a class="loan-button loan-light" href="/bank">返回银行</a>
+    </section>
+    <p class="loan-status" id="loan-status" role="status" aria-atomic="true">正在读取借款账户…</p>
+    <noscript><p class="loan-status">请启用 JavaScript，才能试算或使用站内分期。</p></noscript>
+
+    <section id="loan-guest" class="loan-panel" aria-labelledby="loan-guest-title" hidden>
+      <h2 id="loan-guest-title">登录后查看额度与分期</h2>
+      <p>原耽银行使用你的喜乐账户。不需要真实姓名、身份资料或付款方式。</p>
+      <a class="loan-button loan-primary" href="/account#desk">去注册 / 登录</a>
+    </section>
+    <button id="loan-reload" class="loan-button" type="button" hidden>重新读取账户</button>
+
+    <button id="loan-resume" class="loan-button" type="button" hidden>继续核对上次操作</button>
+
+    <div id="loan-dashboard" aria-busy="false" hidden>
+      <dl class="loan-balances" aria-label="账户余额和额度">
+        <div><dt>钱包可用</dt><dd id="loan-wallet">—</dd></div>
+        <div><dt>银行存款</dt><dd id="loan-deposit">—</dd></div>
+        <div><dt>借款额度上限</dt><dd id="loan-limit">—</dd></div>
+      </dl>
+
+      <section class="loan-panel" id="loan-origination" aria-labelledby="loan-origination-title">
+        <h2 id="loan-origination-title">试算一笔借款</h2>
+        <p class="loan-note" id="loan-origination-note">年利率固定 12%，利息按剩余本金计。试算不会放款。</p>
+        <form id="loan-quote-form" novalidate>
+          <fieldset id="loan-quote-fields">
+            <legend class="loan-sr-only">借款本金与期限</legend>
+            <div class="loan-inputs">
+              <div><label for="loan-principal">借款本金（联邦币）</label>
+                <input id="loan-principal" inputmode="numeric" type="text" autocomplete="off" maxlength="16" required placeholder="输入正整数" aria-describedby="loan-origination-note loan-quote-error"></div>
+              <div><label for="loan-weeks">还款期限</label>
+                <select id="loan-weeks"><option value="4">4 周</option><option value="8" selected>8 周</option><option value="12">12 周</option></select></div>
+            </div>
+            <p id="loan-quote-error" class="loan-error" role="status" hidden></p>
+            <button type="submit" id="loan-preview" class="loan-button loan-primary">查看试算</button>
+          </fieldset>
+        </form>
+        <section id="loan-quote" class="loan-receipt" aria-labelledby="loan-quote-title" hidden>
+          <h3 id="loan-quote-title" tabindex="-1">这笔借款的试算</h3>
+          <dl id="loan-quote-data" class="loan-facts"></dl>
+          <p class="loan-note">仅试算。只有在确认框里主动确定，才会把联邦币转入钱包。</p>
+          <button id="loan-borrow" class="loan-button loan-primary" type="button">核对借款</button>
+        </section>
+      </section>
+
+      <section class="loan-panel" id="loan-active" aria-labelledby="loan-active-title" hidden>
+        <div class="loan-section-head"><h2 id="loan-active-title">正在偿还的分期</h2><span class="loan-chip" id="loan-active-state"></span></div>
+        <dl id="loan-active-data" class="loan-facts"></dl>
+        <p class="loan-note" id="loan-due-help"></p>
+        <form id="loan-payment-form" novalidate>
+          <fieldset id="loan-payment-fields">
+            <legend class="loan-sr-only">还款金额与方式</legend>
+            <label for="loan-amount">本次还款（联邦币）</label>
+            <input id="loan-amount" inputmode="numeric" type="text" autocomplete="off" maxlength="16" required placeholder="输入正整数" aria-describedby="loan-payment-help loan-payment-error">
+            <p class="loan-note" id="loan-payment-help">从钱包扣款。可以输入部分金额，或一次结清。</p>
+            <p id="loan-payment-error" class="loan-error" role="status" hidden></p>
+            <div class="loan-actions">
+              <button class="loan-button loan-primary" id="loan-repay" type="submit">核对本次还款</button>
+              <button class="loan-button" id="loan-payoff" type="button">核对一次结清</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="loan-panel" aria-labelledby="loan-history-title">
+        <div class="loan-section-head"><h2 id="loan-history-title">借款和还款记录</h2><button class="loan-button" id="loan-refresh" type="button">刷新记录</button></div>
+        <p class="loan-note" id="loan-history-empty">还没有分期借款记录。</p>
+        <ol id="loan-history" class="loan-history" aria-label="近期借款与还款"></ol>
+      </section>
+    </div>
+
+    <section class="loan-disclaimer" aria-label="虚拟借款说明">
+      <strong>仅限站内游戏</strong>
+      <p>借还使用联邦币，不能充值现金、提现或兑换。不自动放款、不自动扣款，不涉及真实借贷或征信。逾期仅按站内分期状态显示，本版本不另收逾期费。</p>
+    </section>
+  </main>
+
+  <dialog id="loan-dialog" class="loan-dialog" aria-labelledby="loan-confirm-title" aria-describedby="loan-confirm-body loan-dialog-status">
+    <div class="loan-dialog-inner">
+      <p class="loan-kicker">原耽银行 · 确认操作</p>
+      <h2 id="loan-confirm-title"></h2>
+      <p id="loan-confirm-body"></p>
+      <p id="loan-dialog-status" class="loan-error" role="status" hidden></p>
+      <div class="loan-actions">
+        <button class="loan-button" id="loan-cancel" type="button" autofocus>取消</button>
+        <button class="loan-button loan-primary" id="loan-confirm" type="button">确认</button>
+      </div>
+    </div>
+  </dialog>
+  <footer class="loan-footer"><div class="loan-shell"><span>原耽银行 · 喜乐街区</span><a href="/">回到街区地图</a></div></footer>
+</body>
+</html>

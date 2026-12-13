@@ -1,0 +1,18 @@
+/* Scoped, calm weather controls; the forecast is the game clock only. */
+.exp-weather {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.45rem .85rem;margin:.62rem 0 .32rem;padding:.55rem .72rem;color:#f3f7ee;background:#204b40;border:1px solid #779783;border-radius:.57rem}
+.exp-weather-readout,.exp-weather-note {margin:0;min-width:0;overflow-wrap:anywhere}
+.exp-weather-readout strong,.exp-weather-readout small {display:block}
+.exp-weather-readout strong {font-size:.95rem;letter-spacing:.015em}
+.exp-weather-readout small,.exp-weather-note {font-size:.77rem;color:#e0ecdf}
+.exp-weather-settings {display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .75rem}
+.exp-weather-mode {display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.84rem;font-weight:650}
+.exp-weather select {box-sizing:border-box;min-height:44px;max-width:100%;border:1px solid #aec4ad;border-radius:.5rem;background:#f5f7e8;color:#193e30;font:inherit;padding:.4rem .48rem}
+.exp-weather-fx {display:flex;align-items:center;min-height:44px;gap:.38rem;font-size:.8rem;cursor:pointer}
+.exp-weather-fx input {margin:0;flex:none;inline-size:1.15rem;block-size:1.15rem;accent-color:#d0e6af}
+.exp-weather-fx input:disabled {opacity:.85}
+.exp-weather-note {grid-column:1/-1}
+.exp-weather-rain {position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;isolation:isolate;opacity:0;animation:xile-weather-drift 2.2s linear 1 both}
+.exp-weather-rain span {position:absolute;left:var(--drop-x);top:var(--drop-y);width:1px;height:var(--drop-length);opacity:var(--drop-opacity);background:linear-gradient(to bottom,transparent,#d2e3fa 90%);transform:rotate(13deg);pointer-events:none}
+@keyframes xile-weather-drift {0%{opacity:0;transform:translate(12px,-58px)} 20%,72%{opacity:.86} 100%{opacity:0;transform:translate(-12px,55px)}}
+@media(max-width:660px){.exp-weather{grid-template-columns:minmax(0,1fr)}.exp-weather-settings{column-gap:.57rem}}
+@media(prefers-reduced-motion:reduce){.exp-weather-rain{display:none!important;animation:none!important}}

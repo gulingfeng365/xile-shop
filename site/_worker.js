@@ -1,0 +1,1890 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
+// _lib.js
+var STARTING_BALANCE = 100;
+var SESSION_SECONDS = 60 * 60 * 24 * 7;
+var COOKIE_NAME = "__Host-xile_session";
+var PBKDF2_ITERATIONS = 1e5;
+var CATALOG = [{"id":"dog","name":"比鸡除的狗头冰箱贴","price":18,"description":"把滑稽狗头做成一枚虚拟冰箱贴，收进你的背包。"},{"id":"notes","name":"纸上旅行笔记本","price":24,"description":"给下一次阅读和散步留几页空白。"},{"id":"postcard","name":"城市漫游明信片","price":12,"description":"收藏一张故事里的城市风景。"},{"id":"bookmark","name":"线索收藏书签","price":8,"description":"夹住那句让你想回头查一查的话。"},{"id":"tea","name":"绿意补给茶","price":10,"description":"给漫长的阅读时间留一杯清爽。"},{"id":"soda","name":"柑橘气泡饮","price":10,"description":"气泡一响，像故事刚刚翻页。"},{"id":"snack","name":"散步脆脆小食","price":14,"description":"适合边看地图边打开的一份小零食。"},{"id":"noodles","name":"夜读热汤面","price":16,"description":"晚一点的灵感，也值得一碗热气。"},{"id":"pair-bookmark","name":"并肩同行书签","price":9,"description":"把两个人共同走过的那一页，轻轻夹住。"},{"id":"letter-card","name":"晚风来信收藏卡","price":15,"description":"收藏一封写给故事同伴的虚拟来信。"},{"id":"chapter-cover","name":"同频章节纪念封","price":22,"description":"为最喜欢的相遇与并肩，留一张纪念封面。"},{"id":"red-fuji-apples","name":"红富士苹果","price":15,"description":"一袋四枚，清甜脆口；适合切片拌酸奶。"},{"id":"bananas","name":"香蕉","price":10,"description":"一把约四到五根，熟了有细小糖斑，可做早餐或奶昔。"},{"id":"sugar-mandarins","name":"砂糖橘","price":13,"description":"一网袋约500克，皮薄易剥，适合分着吃。"},{"id":"vine-tomatoes","name":"串收番茄","price":9,"description":"一盒约500克；可生食，煮汤也容易出味。"},{"id":"carrots","name":"胡萝卜","price":6,"description":"一份约500克，适合切丝凉拌或切块炖煮。"},{"id":"baby-bok-choy","name":"小油菜","price":5,"description":"一把约300克，炒至菜梗刚变软时还有脆劲。"},{"id":"yellow-potatoes","name":"黄心土豆","price":7,"description":"一袋约600克，蒸熟好压泥，切块也能炖菜。"},{"id":"crisp-cucumbers","name":"脆皮黄瓜","price":6,"description":"一份两根，清爽多汁，拍黄瓜或拌面都合适。"},{"id":"fresh-shiitake","name":"鲜香菇","price":11,"description":"一盒约200克，菌帽厚实，煎烤、煮汤都能提香。"},{"id":"milk-toast","name":"原味吐司","price":12,"description":"一袋六片；烤到边缘微脆，抹果酱或夹煎蛋。"},{"id":"butter-croissants","name":"黄油可颂","price":16,"description":"一盒两只，外皮层层酥，回烤后香味更明显。"},{"id":"red-bean-buns","name":"红豆面包","price":9,"description":"两只装，软面包包着带颗粒的红豆馅。"},{"id":"whole-wheat-rolls","name":"全麦小餐包","price":14,"description":"四只装，有淡淡麦香，可以对切做小三明治。"},{"id":"portuguese-egg-tarts","name":"葡式蛋挞","price":17,"description":"四枚装，酥皮里是细滑蛋奶馅，适合回烤。"},{"id":"whole-fresh-milk","name":"全脂鲜牛奶","price":18,"description":"950毫升纸盒装；适合泡麦片，也能打奶泡。"},{"id":"plain-yogurt","name":"原味酸奶","price":12,"description":"两杯装，乳酸味清爽，配一把燕麦就能当早餐。"},{"id":"fresh-eggs","name":"鲜鸡蛋","price":13,"description":"六枚盒装，适合做水煮蛋、蒸蛋或蛋花汤。"},{"id":"cheese-slices","name":"原味芝士片","price":19,"description":"八片独立包装，夹吐司或放在热锅土豆上融化。"},{"id":"unsweetened-soy-milk","name":"无糖豆浆","price":8,"description":"两盒装，黄豆香明显，不额外加糖。"},{"id":"japonica-rice","name":"东北粳米","price":59,"description":"5千克袋装，蒸熟后米粒饱满，适合日常煮饭。"},{"id":"dried-wheat-noodles","name":"细圆挂面","price":9,"description":"500克装，煮熟后用清汤或拌面酱都合适。"},{"id":"quick-rolled-oats","name":"速煮燕麦片","price":17,"description":"400克袋装，煮稠后可以加坚果或香蕉片。"},{"id":"cornstarch","name":"玉米淀粉","price":7,"description":"200克袋装，适合勾芡、裹粉或调肉馅。"},{"id":"soybean-oil","name":"大豆油","price":29,"description":"1.8升瓶装，味道温和，适合家常炒菜。"},{"id":"rice-vinegar","name":"酿造米醋","price":9,"description":"500毫升瓶装，酸味柔和，适合凉拌或做蘸汁。"},{"id":"light-soy-sauce","name":"鲜味生抽","price":11,"description":"500毫升瓶装，炒菜、拌馅或快手腌制都能用。"},{"id":"crunchy-peanut-butter","name":"颗粒花生酱","price":23,"description":"一罐约250克，能吃到小粒花生，抹吐司很搭。"},{"id":"boneless-chicken-thighs","name":"去骨鸡腿肉","price":24,"description":"一袋约400克，分成两块；解冻后煎、烤都方便。"},{"id":"pork-tenderloin","name":"猪里脊肉","price":26,"description":"一袋约350克，肉质较嫩，解冻后可切片或切丝。"},{"id":"peeled-shrimp","name":"冷冻虾仁","price":49,"description":"一袋约300克，已去壳，解冻后适合炒蛋或煮面。"},{"id":"pork-cabbage-dumplings","name":"白菜猪肉水饺","price":25,"description":"一袋约500克，冻饺直接下锅，煮熟可蘸米醋。"},{"id":"frozen-corn-kernels","name":"甜玉米粒","price":12,"description":"一袋约300克，可按需取用，做炒饭或玉米蛋花汤。"},{"id":"vanilla-ice-cream","name":"香草冰淇淋","price":21,"description":"一盒约350毫升，香草味适合配水果或热蛋挞。"},{"id":"frozen-blueberries","name":"速冻蓝莓","price":28,"description":"一袋约300克，取一小把就能打果昔或烤玛芬。"},{"id":"lemon-dish-soap","name":"柠檬香洗洁精","price":12,"description":"500毫升按压瓶装，洗碗盘时可以单手出液。"},{"id":"microfiber-cloths","name":"纤维清洁抹布","price":9,"description":"三条不同颜色，方便区分擦台面、杯子和灶台。"},{"id":"drawstring-trash-bags","name":"抽绳垃圾袋","price":13,"description":"一卷20只，收口后方便提起，适配常见中号垃圾桶。"},{"id":"zip-food-bags","name":"自封保鲜袋","price":11,"description":"中号20只装，封口可重复开合，方便分装零食。"},{"id":"facial-tissues","name":"三层原色抽纸","price":14,"description":"三包装，每包100抽，适合分放在书桌和客厅。"},{"id":"unscented-laundry-liquid","name":"无香洗衣液","price":27,"description":"1千克提手瓶装，洗后不留香精气味。"},{"id":"toilet-paper-rolls","name":"四层卷纸","price":20,"description":"六卷装，独立小卷，家庭日常补货用。"},{"id":"soft-toothbrush","name":"软毛牙刷","price":6,"description":"单支装，小刷头；手柄末端有防滑纹。"},{"id":"mint-toothpaste","name":"清新薄荷牙膏","price":10,"description":"120克软管装，留下温和的薄荷味。"},{"id":"unscented-handwash","name":"无香洗手液","price":12,"description":"300毫升按压瓶装，不额外添加香精。"},{"id":"cotton-swabs","name":"纸轴棉签","price":3,"description":"一盒100支，双头纸轴，便于日常细节清洁。"},{"id":"daytime-pads","name":"日用棉柔卫生巾","price":15,"description":"240毫米、十片装，单片独立包裹，方便放进随身包。"},{"id":"plain-soda-crackers","name":"原味苏打饼干","price":8,"description":"一盒分成四小包，味道偏咸，可配酸奶或清汤。"},{"id":"roasted-nori-crisps","name":"芝麻海苔脆片","price":11,"description":"三小包，烤海苔夹芝麻；拆开一包随手就能吃完。"},{"id":"unsweetened-oolong","name":"无糖乌龙茶","price":7,"description":"500毫升瓶装，有淡淡烘焙香，冰一下更清爽。"},{"id":"range-glow-launcher","name":"流光靶场发射器","price":45,"description":"可在室内靶场和北侧对练区使用游戏子弹。购买后可在背包检视。","section":"range"},{"id":"range-starbridge-c1","name":"星桥 C1 靶场手枪","price":180,"description":"紧凑型原创外观，钴蓝轮廓和浅色握把。适用于室内靶场和北侧对练区，使用游戏子弹。","section":"range"},{"id":"range-windwatch-s2","name":"巡风 S2 靶场手枪","price":250,"description":"深石墨风格，深石墨上身和暖棕握把。适用于室内靶场和北侧对练区，使用游戏子弹。","section":"range"},{"id":"range-grayridge-r1","name":"灰岭 R1 步枪","price":420,"description":"原创长形竞技装备，哑光绿灰外观。可在室内靶场和北侧对练区使用游戏子弹。","section":"range"},{"id":"game-practice-round","name":"星光训练弹 × 1","price":1,"description":"独立购买的虚构训练额度。每次使用自有装备成功发射扣 1 份；买装备不附赠。","section":"range"}];
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers }
+  });
+}
+__name(json, "json");
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+  return Boolean(origin && origin === new URL(request.url).origin);
+}
+__name(sameOrigin, "sameOrigin");
+function cookieValue(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=");
+  }
+  return "";
+}
+__name(cookieValue, "cookieValue");
+function randomToken(bytes = 32) {
+  const data = crypto.getRandomValues(new Uint8Array(bytes));
+  let binary = "";
+  data.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+__name(randomToken, "randomToken");
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+__name(sha256, "sha256");
+function toBase64(data) {
+  let binary = "";
+  data.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary);
+}
+__name(toBase64, "toBase64");
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS }, key, 256);
+  return toBase64(new Uint8Array(bits));
+}
+__name(passwordHash, "passwordHash");
+function equalText(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i += 1) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+__name(equalText, "equalText");
+async function createSession(db, userId) {
+  const token = randomToken();
+  const tokenHash = await sha256(token);
+  const created = /* @__PURE__ */ new Date();
+  const expires = new Date(created.getTime() + SESSION_SECONDS * 1e3).toISOString();
+  await db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)").bind(tokenHash, userId, expires, created.toISOString()).run();
+  return {
+    token,
+    cookie: `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_SECONDS}`
+  };
+}
+__name(createSession, "createSession");
+async function currentUser(request, env) {
+  const db = env.XILE_DB;
+  if (!db) return { error: "\u8D26\u6237\u670D\u52A1\u5C1A\u672A\u542F\u7528" };
+  const token = cookieValue(request, COOKIE_NAME);
+  if (!token) return { user: null };
+  const tokenHash = await sha256(token);
+  const row = await db.prepare(`SELECT u.id, u.username, u.balance, s.expires_at
+    FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.token_hash = ? AND s.expires_at > ?`).bind(tokenHash, (/* @__PURE__ */ new Date()).toISOString()).first();
+  return { user: row ? { id: row.id, username: row.username, balance: row.balance } : null, tokenHash };
+}
+__name(currentUser, "currentUser");
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+__name(readJson, "readJson");
+function clearCookie() {
+  return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+__name(clearCookie, "clearCookie");
+
+// api/auth/login.js
+async function onRequestPost({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: "\u8BF7\u6C42\u6765\u6E90\u65E0\u6548\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u540E\u91CD\u8BD5\u3002" }, 403);
+  if (!env.XILE_DB) return json({ error: "\u8D26\u6237\u670D\u52A1\u5C1A\u672A\u542F\u7528\u3002" }, 503);
+  const body = await readJson(request);
+  const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (!/^[a-z0-9_]{3,20}$/.test(username) || password.length > 128) return json({ error: "\u7528\u6237\u540D\u6216\u5BC6\u7801\u4E0D\u6B63\u786E\u3002" }, 401);
+  const db = env.XILE_DB;
+  const row = await db.prepare("SELECT id, username, password_salt, password_hash, balance FROM users WHERE username = ?").bind(username).first();
+  if (!row) return json({ error: "\u7528\u6237\u540D\u6216\u5BC6\u7801\u4E0D\u6B63\u786E\u3002" }, 401);
+  const salt = Uint8Array.from(atob(row.password_salt), (char) => char.charCodeAt(0));
+  const candidate = await passwordHash(password, salt);
+  if (!equalText(candidate, row.password_hash)) return json({ error: "\u7528\u6237\u540D\u6216\u5BC6\u7801\u4E0D\u6B63\u786E\u3002" }, 401);
+  const session = await createSession(db, row.id);
+  return json({ user: { id: row.id, username: row.username, balance: row.balance } }, 200, { "set-cookie": session.cookie });
+}
+__name(onRequestPost, "onRequestPost");
+
+// api/auth/logout.js
+async function onRequestPost2({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: "\u8BF7\u6C42\u6765\u6E90\u65E0\u6548\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u540E\u91CD\u8BD5\u3002" }, 403);
+  if (!env.XILE_DB) return json({ error: "\u8D26\u6237\u670D\u52A1\u5C1A\u672A\u542F\u7528\u3002" }, 503);
+  const current = await currentUser(request, env);
+  if (current.tokenHash) await env.XILE_DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(current.tokenHash).run();
+  return json({ ok: true }, 200, { "set-cookie": clearCookie() });
+}
+__name(onRequestPost2, "onRequestPost");
+
+// api/auth/register.js
+async function onRequestPost3({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: "\u8BF7\u6C42\u6765\u6E90\u65E0\u6548\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u540E\u91CD\u8BD5\u3002" }, 403);
+  if (!env.XILE_DB) return json({ error: "\u8D26\u6237\u670D\u52A1\u5C1A\u672A\u542F\u7528\u3002" }, 503);
+  const body = await readJson(request);
+  if (!body || body.notBijiChu !== true) return json({ error: "\u8BF7\u5148\u52FE\u9009\u201C\u6211\u4E0D\u662F\u6BD4\u9E21\u9664\u201D\u3002" }, 400);
+  const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "\u7528\u6237\u540D\u9700\u4E3A 3\u201320 \u4F4D\u5B57\u6BCD\u3001\u6570\u5B57\u6216\u4E0B\u5212\u7EBF\u3002" }, 400);
+  if (password.length < 10 || password.length > 128) return json({ error: "\u5BC6\u7801\u957F\u5EA6\u9700\u4E3A 10\u2013128 \u4E2A\u5B57\u7B26\u3002" }, 400);
+  const db = env.XILE_DB;
+  const id = crypto.randomUUID();
+  const createdAt = (/* @__PURE__ */ new Date()).toISOString();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const saltText = toBase64(salt);
+  const hash = await passwordHash(password, salt);
+  try {
+    await db.batch([
+      db.prepare("INSERT INTO users (id, username, password_salt, password_hash, balance, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, username, saltText, hash, STARTING_BALANCE, createdAt),
+      db.prepare(`INSERT INTO wallet_ledger (id, user_id, amount, kind, reference_id, description, created_at)
+        VALUES (?, ?, ?, 'welcome', ?, '\u65B0\u73A9\u5BB6\u6CE8\u518C\u5956\u52B1', ?)`).bind(crypto.randomUUID(), id, STARTING_BALANCE, id, createdAt)
+    ]);
+  } catch {
+    const exists = await db.prepare("SELECT 1 AS found FROM users WHERE username = ?").bind(username).first();
+    if (exists) return json({ error: "\u8FD9\u4E2A\u7528\u6237\u540D\u5DF2\u7ECF\u88AB\u4F7F\u7528\u3002" }, 409);
+    return json({ error: "\u6CE8\u518C\u6682\u65F6\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" }, 503);
+  }
+  const session = await createSession(db, id);
+  return json({ user: { id, username, balance: STARTING_BALANCE }, welcomeBonus: STARTING_BALANCE }, 201, { "set-cookie": session.cookie });
+}
+__name(onRequestPost3, "onRequestPost");
+
+// api/bank.js
+async function bankSnapshot(db,id){
+ const [summary,history]=await db.batch([
+  db.prepare(`SELECT u.balance AS wallet, COALESCE(a.deposit,0) AS deposit,
+   a.frozen, substr(a.card_token,-4) AS last4
+   FROM users u LEFT JOIN bank_accounts a ON a.user_id=u.id WHERE u.id=?`).bind(id),
+  db.prepare(`SELECT kind,amount,createdAt FROM (
+   SELECT kind,amount,created_at AS createdAt,request_id AS sequence FROM bank_events WHERE user_id=?
+   UNION ALL SELECT 'card-purchase',amount,created_at,order_id FROM bank_debit_purchases WHERE user_id=?
+  ) ORDER BY createdAt DESC,sequence DESC LIMIT 50`).bind(id,id)
+ ]);
+ const row=summary.results?.[0];
+ if(!row)return null;
+ return {wallet:row.wallet,deposit:row.deposit,card:row.last4?{last4:row.last4,frozen:!!row.frozen}:null,history:history.results||[]};
+}
+const onRequestBankGet=({request,env})=>bankHandle(request,env,false);
+const onRequestBankPost=({request,env})=>bankHandle(request,env,true);
+async function bankHandle(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return json({error:error||'请先登录。'},error?503:401);
+ const db=env.XILE_DB,id=user.id;
+ if(!write&&new URL(request.url).searchParams.get('view')==='market'){
+  if(id!==env.XILE_OWNER_UID)return json({error:'仅最高管理员可查看试算数据。'},403);
+  const cutoff=new Date(Date.now()-7*86400000).toISOString();
+  const data=await db.prepare(`SELECT
+    (SELECT COALESCE(SUM(balance),0) FROM users) AS circulation,
+    (SELECT COUNT(*) FROM users) AS players,
+    (SELECT COALESCE(SUM(deposit),0) FROM bank_accounts) AS deposits,
+    (SELECT COUNT(*) FROM orders WHERE created_at>=?) AS orders,
+    (SELECT COALESCE(SUM(total),0) FROM orders WHERE created_at>=?) AS spending`).bind(cutoff,cutoff).first();
+  return json(data);
+ }
+ if(!write)return json(await bankSnapshot(db,id));
+ const input=await readJson(request),action=input?.action,key=input?.requestId;
+ if(!['open','freeze','unfreeze','deposit','withdraw'].includes(action)||typeof key!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key))return json({error:'操作或请求编号无效。'},400);
+ const transfer=action==='deposit'||action==='withdraw',amount=transfer?input.amount:0;
+ if(transfer&&(!Number.isSafeInteger(amount)||amount<1||amount>100000000))return json({error:'请输入 1 至 100,000,000 之间的整数。'},400);
+ const now=new Date().toISOString(),requestId=key.toLowerCase();
+ const record=db.prepare(`INSERT INTO bank_events(user_id,request_id,kind,amount,created_at)
+ SELECT a.user_id,?,?,?,? FROM bank_accounts a JOIN users u ON u.id=a.user_id
+ WHERE a.user_id=? AND CASE ?
+  WHEN 'deposit' THEN a.frozen=0 AND u.balance>=? AND a.deposit<=9007199254740991-?
+  WHEN 'withdraw' THEN a.frozen=0 AND a.deposit>=? AND u.balance<=9007199254740991-?
+  ELSE 1 END ON CONFLICT(user_id,request_id) DO NOTHING`)
+ .bind(requestId,action,amount,now,id,action,amount,amount,amount,amount);
+ if(action==='open'){
+  const numberLast=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+  await db.batch([db.prepare(`INSERT INTO bank_accounts(user_id,card_token,created_at) VALUES(?,?,?)
+    ON CONFLICT(user_id) DO NOTHING`).bind(id,crypto.randomUUID()+'-'+numberLast,now),record]);
+ }else{
+  await record.run();
+ }
+ const receipt=await db.prepare('SELECT kind,amount FROM bank_events WHERE user_id=? AND request_id=?').bind(id,requestId).first();
+ if(receipt&&(receipt.kind!==action||receipt.amount!==amount))return json({error:'该请求编号已用于另一笔操作。'},409);
+ const snapshot=await bankSnapshot(db,id);
+ if(receipt)return json({ok:true,...snapshot});
+ if(!snapshot?.card)return json({error:'请先开立原耽银行账户。'},409);
+ if(snapshot.card.frozen&&transfer)return json({error:'银行卡已冻结，请先解冻。'},409);
+ return json({error:'余额不足，或金额超过了允许范围。'},409);
+}
+
+// api/telecom.js
+const telecomId=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const validSDP=s=>typeof s==='string'&&s.length<=24000&&/^v=0\r?\n/.test(s)&&/(?:^|\n)m=audio\s/.test(s)&&!/(?:^|\n)m=(?:video|application)\s/.test(s);
+const postError=(error,status)=>json({error},status);
+async function telecomSelf(db,id){
+ return db.prepare(`SELECT CAST(n.public_uid+100000 AS TEXT) AS uid,t.identity_at,t.sim_at
+ FROM player_uids n LEFT JOIN telecom_profiles t ON t.user_id=n.user_id WHERE n.user_id=?`).bind(id).first();
+}
+async function telecomSnapshot(db,id,now){
+ const self=await telecomSelf(db,id);
+ if(!self)return null;
+ const idCard=self.identity_at?'ID-'+self.uid:null,sim=self.sim_at?'G-'+self.uid:null;
+ if(!sim)return {uid:self.uid,idCard,sim,messages:[],calls:[],iceServers:[],stateOnlyCalls:true};
+ const messages=await db.prepare(`SELECT m.id,
+ CASE WHEN m.sender=? THEN 'sent' ELSE 'incoming' END AS direction,
+ 'G-'||CAST(n.public_uid+100000 AS TEXT) AS peer,u.username AS peerName,m.body AS text,m.created_at AS createdAt
+ FROM telecom_sms m JOIN users u ON u.id=CASE WHEN m.sender=? THEN m.recipient ELSE m.sender END
+ JOIN player_uids n ON n.user_id=u.id WHERE m.sender=? OR m.recipient=?
+ ORDER BY m.created_at DESC,m.id DESC LIMIT 100`).bind(id,id,id,id).all();
+ const calls=await db.prepare(`SELECT c.id,
+ CASE WHEN c.sender=? THEN 'sent' ELSE 'incoming' END AS direction,
+ 'G-'||CAST(n.public_uid+100000 AS TEXT) AS peer,u.username AS peerName,
+ CASE WHEN c.state IN ('ringing','answered') AND c.expires_at<=? THEN 'expired' ELSE c.state END AS state,
+ CASE WHEN c.state IN ('ringing','answered') AND c.expires_at>? THEN NULLIF(c.offer,'no-audio') ELSE NULL END AS offer,
+ CASE WHEN c.state='answered' AND c.expires_at>? THEN c.answer ELSE NULL END AS answer,c.created_at AS createdAt
+ FROM telecom_calls c JOIN users u ON u.id=CASE WHEN c.sender=? THEN c.recipient ELSE c.sender END
+ JOIN player_uids n ON n.user_id=u.id WHERE c.sender=? OR c.recipient=?
+ ORDER BY c.created_at DESC,c.id DESC LIMIT 24`).bind(id,now,now,now,id,id,id).all();
+ return {uid:self.uid,idCard,sim,messages:messages.results||[],calls:calls.results||[],iceServers:[],stateOnlyCalls:true};
+}
+async function telecomHandle(request,env,write){
+ if(write&&!sameOrigin(request))return postError('请求来源无效。',403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return postError(error||'请登录你的游戏账户。',error?503:401);
+ const db=env.XILE_DB,id=user.id,time=Date.now(),now=new Date(time).toISOString();
+ const snapshot=()=>telecomSnapshot(db,id,now);
+ const self=await telecomSelf(db,id);
+ if(!self)return postError('找不到游戏 UID。',409);
+ if(!write)return json(await snapshot());
+ const input=await readJson(request),action=input?.action;
+ if(!['apply-id','apply-sim','sms','dial','answer','decline','hangup'].includes(action)||typeof input?.requestId!=='string'||!telecomId.test(input.requestId))return postError('操作或请求编号无效。',400);
+ const requestId=input.requestId.toLowerCase();
+ const ok=async()=>json({ok:true,...await snapshot()});
+ if(action==='apply-id'){
+  await db.prepare(`INSERT INTO telecom_profiles(user_id,identity_at) VALUES (?,?) ON CONFLICT(user_id) DO NOTHING`).bind(id,now).run();
+  return ok();
+ }
+ if(action==='apply-sim'){
+  if(!self.identity_at)return postError('请先在市民服务处申领联邦身份证。',409);
+  await db.prepare('UPDATE telecom_profiles SET sim_at=? WHERE user_id=? AND sim_at IS NULL').bind(now,id).run();
+  return ok();
+ }
+ if(!self.sim_at)return postError('请先到营业厅办理游戏手机卡。',409);
+ if(action==='sms'||action==='dial'){
+  const to=typeof input.to==='string'?input.to.trim().toUpperCase():'';
+  const normalized=to.match(/^(?:G-)?([0-9]{6,13})$/)?.[1];
+  if(!normalized)return postError('请输入游戏号码，例如 G-100001；NPC 在手机内单独模拟。',400);
+  const p=await db.prepare(`SELECT n.user_id AS id,t.sim_at FROM player_uids n
+   LEFT JOIN telecom_profiles t ON t.user_id=n.user_id
+   WHERE n.public_uid=?`).bind(Number(normalized)-100000).first();
+  if(!p||!p.sim_at||p.id===id)return postError('对方没有可联系的游戏号码，或这是你的号码。',404);
+  const contact=p.id;
+  if(action==='sms'){
+   const message=typeof input.text==='string'?input.text.trim():'';
+   if(!message||[...message].length>600)return postError('短信须为 1 至 600 字。',400);
+   const moderation=await db.prepare('SELECT reason FROM mail_restrictions WHERE uid=?').bind(id).first();
+   if(moderation)return postError('当前账户的站内通信权限受限。',403);
+   const since=new Date(time-60000).toISOString();
+   await db.prepare(`INSERT INTO telecom_sms(id,request_id,sender,recipient,body,created_at)
+     SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM telecom_sms WHERE sender=? AND created_at>=?)<10
+     ON CONFLICT(sender,request_id) DO NOTHING`).bind(crypto.randomUUID(),requestId,id,contact,message,now,id,since).run();
+   const receipt=await db.prepare('SELECT recipient,body FROM telecom_sms WHERE sender=? AND request_id=?').bind(id,requestId).first();
+   if(!receipt)return postError('短信发送太频繁，请稍后再试。',429);
+   if(receipt.recipient!==contact||receipt.body!==message)return postError('请求编号已被另一次操作使用。',409);
+   return ok();
+  }
+  if(input.offer!=null&&!validSDP(input.offer))return postError('语音信号无效，请检查浏览器麦克风。',400);
+  const offer=input.offer??'no-audio';
+  const moderation=await db.prepare('SELECT reason FROM mail_restrictions WHERE uid=?').bind(id).first();
+  if(moderation)return postError('当前账户的站内通信权限受限。',403);
+  const expiry=new Date(time+75000).toISOString(),since=new Date(time-60000).toISOString();
+  await db.prepare(`INSERT INTO telecom_calls(id,request_id,sender,recipient,state,offer,created_at,updated_at,expires_at)
+   SELECT ?,?,?,?,'ringing',?,?,?,? WHERE (SELECT COUNT(*) FROM telecom_calls WHERE sender=? AND created_at>=?)<5
+   AND NOT EXISTS (SELECT 1 FROM telecom_calls WHERE state IN ('ringing','answered') AND expires_at>? AND (sender IN (?,?) OR recipient IN (?,?)))
+   ON CONFLICT(sender,request_id) DO NOTHING`).bind(crypto.randomUUID(),requestId,id,contact,offer,now,now,expiry,id,since,now,id,contact,id,contact).run();
+  const receipt=await db.prepare('SELECT recipient,offer FROM telecom_calls WHERE sender=? AND request_id=?').bind(id,requestId).first();
+  if(!receipt)return postError('线路忙或呼叫太频繁，请稍后再试。',409);
+  if(receipt.recipient!==contact||receipt.offer!==offer)return postError('请求编号已被另一次操作使用。',409);
+  return ok();
+ }
+ if(typeof input.id!=='string'||!telecomId.test(input.id))return postError('呼叫编号无效。',400);
+ const call=await db.prepare('SELECT sender,recipient,state,answer,expires_at FROM telecom_calls WHERE id=? AND (sender=? OR recipient=?)').bind(input.id,id,id).first();
+ if(!call)return postError('找不到这通电话。',404);
+ if(action==='answer'){
+  if(call.recipient!==id||(input.answer!=null&&!validSDP(input.answer)))return postError('只有接听人可发送有效应答。',403);
+  const answer=input.answer??null;
+  if(call.state==='answered'&&call.answer===answer&&call.expires_at>now)return ok();
+  const result=await db.prepare(`UPDATE telecom_calls SET state='answered',answer=?,updated_at=?,expires_at=?
+   WHERE id=? AND recipient=? AND state='ringing' AND expires_at>?`)
+   .bind(answer,now,new Date(time+30*60000).toISOString(),input.id,id,now).run();
+  if(!result.meta?.changes)return postError('这通呼叫已结束或超时。',409);
+  return ok();
+ }
+ if(action==='decline'){
+  if(call.recipient!==id)return postError('只能拒接打给自己的电话。',403);
+  if(call.state==='declined')return ok();
+  const result=await db.prepare("UPDATE telecom_calls SET state='declined',updated_at=?,expires_at=? WHERE id=? AND recipient=? AND state='ringing' AND expires_at>?").bind(now,now,input.id,id,now).run();
+  if(!result.meta?.changes)return postError('这通呼叫已结束。',409);
+  return ok();
+ }
+ await db.prepare("UPDATE telecom_calls SET state='ended',updated_at=?,expires_at=? WHERE id=? AND (sender=? OR recipient=?) AND state IN ('ringing','answered')").bind(now,now,input.id,id,id).run();
+ return ok();
+}
+const onRequestTelecomGet=({request,env})=>telecomHandle(request,env,false);
+const onRequestTelecomPost=({request,env})=>telecomHandle(request,env,true);
+
+// api/home.js
+
+async function homeSnapshot(db,id){
+ const row=await db.prepare(`SELECT CAST(n.public_uid+100000 AS TEXT) AS uid,h.home_name,h.family_json,h.revision
+ FROM player_uids n LEFT JOIN player_homes h ON h.user_id=n.user_id WHERE n.user_id=?`).bind(id).first();
+ if(!row)return null;
+ return {uid:row.uid,homeName:row.home_name??'我的小家',members:row.family_json?JSON.parse(row.family_json):[],revision:row.revision??0};
+}
+const gameText=(value,max)=>{
+ if(typeof value!=='string')return null;
+ const str=value.trim().replace(/\s+/g,' ');
+ if(/[\p{Cc}\p{Cf}]/u.test(str)||[...str].length>max)return null;
+ return str;
+};
+async function homeHandle(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return json({error:error||'请登录后进入自己的家。'},error?503:401);
+ const db=env.XILE_DB,id=user.id;
+ const current=await homeSnapshot(db,id);
+ if(!current)return json({error:'没有找到游戏 UID。'},409);
+ if(!write)return json(current);
+ const raw=await readJson(request);
+ if(!raw||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.members)||raw.members.length>8)return json({error:'资料格式有误；最多可保存 8 位虚构家人。'},400);
+ const homeName=gameText(raw.homeName,32);
+ if(!homeName)return json({error:'请给家起一个 1–32 字的名称。'},400);
+ const family=[];
+ for(const m of raw.members){
+  const name=gameText(m?.name,24),relation=gameText(m?.relation,24),bio=gameText(m?.bio??'',160);
+  if(!name||!relation||bio===null)return json({error:'家人姓名和关系必填，各限 24 字；设定限 160 字。'},400);
+  family.push({name,relation,bio});
+ }
+ if(raw.revision!==current.revision)return json({error:'另一处已经更新了这个家，请刷新再保存。'},409);
+ const previous=raw.revision,ts=new Date().toISOString(),data=JSON.stringify(family);
+ const update=previous===0?db.prepare('INSERT INTO player_homes(user_id,home_name,family_json,updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO NOTHING').bind(id,homeName,data,ts):db.prepare('UPDATE player_homes SET home_name=?,family_json=?,revision=revision+1,updated_at=? WHERE user_id=? AND revision=?').bind(homeName,data,ts,id,previous);
+ if(!(await update.run()).meta?.changes)return json({error:'另一处已经更新了这个家，请刷新再保存。'},409);
+ return json(await homeSnapshot(db,id));
+}
+const onRequestExtra_home_get=({request,env})=>homeHandle(request,env,false);
+const onRequestExtra_home_post=({request,env})=>homeHandle(request,env,true);
+
+// api/loan.js
+
+const loansAPR=0.12, weekMs=7*86400000;
+const loanUUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+function loanSchedule(principal,weeks){
+ const rate=loansAPR/52;
+ const equal=Math.ceil(principal*rate/(1-(1+rate)**(-weeks)));
+ const phases=[];let outstanding=principal*100;
+ for(let w=0;w<weeks&&outstanding>0;w++){
+  const interest=Math.round(outstanding*rate);
+  const paid=w===weeks-1?Math.ceil((outstanding+interest)/100):Math.min(equal,Math.ceil((outstanding+interest)/100));
+  outstanding=Math.max(0,outstanding+interest-paid*100);
+  phases.push({due:paid,interest});
+ }
+ return phases;
+}
+function loanStatus(row,now){
+ const start=Date.parse(row.start_at),elapsed=Math.max(0,(now-start)/weekMs),phases=loanSchedule(row.principal,row.weeks);
+ const full=phases.reduce((n,p)=>n+p.due,0);
+ const accruedCents=phases.reduce((n,p,i)=>n+p.interest*Math.max(0,Math.min(1,elapsed-i)),0);
+ const closing=Math.min(full,row.principal+Math.ceil(accruedCents/100-1e-9));
+ const scheduled=phases.slice(0,Math.floor(elapsed)).reduce((n,p)=>n+p.due,0);
+ const behind=Math.max(0,scheduled-row.paid);
+ let running=0,nextIndex=phases.findIndex(p=>{running+=p.due;return running>row.paid;});
+ if(nextIndex<0)nextIndex=phases.length-1;
+ return {id:row.id,principal:row.principal,apr:loansAPR,termWeeks:row.weeks,startAt:row.start_at,
+ installment:phases[0]?.due??0,totalDue:full,paid:row.paid,outstanding:Math.max(0,closing-row.paid),
+ overdue:behind>0,nextDueAt:new Date(start+(nextIndex+1)*weekMs).toISOString(),dueNow:behind,status:behind?'overdue':'active'};
+}
+async function loanInfo(db,id,now){
+ const user=await db.prepare(`SELECT u.balance AS wallet,COALESCE(a.deposit,0) AS deposit, a.frozen
+   FROM users u LEFT JOIN bank_accounts a ON a.user_id=u.id WHERE u.id=?`).bind(id).first();
+ const row=await db.prepare('SELECT * FROM bank_loans WHERE user_id=? AND closed_at IS NULL').bind(id).first();
+ const history=await db.prepare(`SELECT kind,amount,createdAt FROM (
+ SELECT 'borrow' AS kind,principal AS amount,start_at AS createdAt,id AS seq FROM bank_loans WHERE user_id=?
+ UNION ALL SELECT CASE WHEN payoff=1 THEN 'payoff' ELSE 'repay' END,amount,created_at,request_id FROM bank_loan_payments WHERE user_id=?
+ ) ORDER BY createdAt DESC,seq DESC LIMIT 30`).bind(id,id).all();
+ const maxPrincipal=user?.frozen?0:Math.min(1000,Math.floor((user?.deposit??0)*1.5));
+ return {row,snapshot:{wallet:user?.wallet??0,deposit:user?.deposit??0,maxPrincipal,active:row?loanStatus(row,now):null,history:history.results||[]}};
+}
+function getLoanQuote(principal,weeks,maxPrincipal,now){
+ if(!Number.isSafeInteger(principal)||principal<20||principal>maxPrincipal||![4,8,12].includes(weeks))return null;
+ const plan=loanSchedule(principal,weeks),totalDue=plan.reduce((n,p)=>n+p.due,0);
+ return {principal,apr:loansAPR,termWeeks:weeks,installment:plan[0]?.due??0,periods:plan.length,lastInstallment:plan.at(-1)?.due??0,totalDue,interest:totalDue-principal,firstDueAt:new Date(now+weekMs).toISOString(),maxPrincipal};
+}
+async function loanHandle(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return json({error:error||'请登录游戏账户。'},error?503:401);
+ const db=env.XILE_DB,id=user.id,now=Date.now(),ts=new Date(now).toISOString();
+ const view=await loanInfo(db,id,now);
+ const {snapshot}=view;
+ const success=async()=>json({ok:true,...(await loanInfo(db,id,now)).snapshot});
+ if(!write){
+  const params=new URL(request.url).searchParams;
+  if(!params.has('principal'))return json(snapshot);
+  const quote=getLoanQuote(Number(params.get('principal')),Number(params.get('weeks')),snapshot.maxPrincipal,now);
+  return quote?json({...snapshot,quote}):json({error:'贷款须为 20 至可贷额度之间的整数，期限为 4、8 或 12 周。'},400);
+ }
+ const input=await readJson(request),action=input?.action;
+ if(typeof input?.requestId!=='string'||!loanUUID.test(input.requestId))return json({error:'请求编号无效。'},400);
+ const key=input.requestId.toLowerCase();
+ if(action==='borrow'){
+  const existing=await db.prepare('SELECT principal,weeks FROM bank_loans WHERE user_id=? AND request_id=?').bind(id,key).first();
+  if(existing)return existing.principal===input.principal&&existing.weeks===input.weeks?success():json({error:'该编号已经用于另一笔申请。'},409);
+  if(view.row)return json({error:'请先还清这笔贷款；每位玩家只能同时持有一笔。'},409);
+  const plan=getLoanQuote(input.principal,input.weeks,snapshot.maxPrincipal,now);
+  if(!plan)return json({error:'请先预览确认一笔符合当前额度的贷款。'},400);
+  const result=await db.prepare(`INSERT INTO bank_loans(id,user_id,request_id,principal,weeks,apr_bps,start_at)
+   SELECT ?,a.user_id,?,?,?,1200,? FROM bank_accounts a JOIN users u ON u.id=a.user_id
+   WHERE a.user_id=? AND a.frozen=0 AND MIN(1000,CAST(a.deposit*1.5 AS INTEGER))>=? AND u.balance<=9007199254740991-?
+   AND NOT EXISTS(SELECT 1 FROM bank_loans WHERE user_id=? AND closed_at IS NULL)
+   ON CONFLICT(user_id,request_id) DO NOTHING`).bind(crypto.randomUUID(),key,plan.principal,plan.termWeeks,ts,id,plan.principal,plan.principal,id).run();
+  if(!result.meta?.changes){
+   const again=await db.prepare('SELECT principal,weeks FROM bank_loans WHERE user_id=? AND request_id=?').bind(id,key).first();
+   if(again?.principal===plan.principal&&again.weeks===plan.termWeeks)return success();
+   return json({error:'额度或状态已变化，请刷新再试。'},409);
+  }
+  return success();
+ }
+ if(action!=='repay'&&action!=='payoff')return json({error:'不支持这个操作。'},400);
+ const old=await db.prepare(`SELECT amount,payoff FROM bank_loan_payments WHERE user_id=? AND request_id=?`).bind(id,key).first();
+ if(old)return action==='payoff'||old.amount===input.amount?success():json({error:'该编号已经用于不同金额。'},409);
+ if(!view.row)return json({error:'没有待还贷款。'},409);
+ const active=snapshot.active,amount=action==='payoff'?active.outstanding:input.amount;
+ if(!Number.isSafeInteger(amount)||amount<1||amount>active.outstanding)return json({error:'请输入不超过当前结清金额的整数。'},400);
+ const isFull=amount===active.outstanding?1:0;
+ const result=await db.prepare(`INSERT INTO bank_loan_payments(user_id,request_id,loan_id,amount,payoff,created_at)
+ SELECT l.user_id,?,l.id,?,?,? FROM bank_loans l JOIN users u ON u.id=l.user_id
+ WHERE l.id=? AND l.user_id=? AND l.closed_at IS NULL AND l.paid=? AND u.balance>=?
+ ON CONFLICT(user_id,request_id) DO NOTHING`).bind(key,amount,isFull,ts,view.row.id,id,active.paid,amount).run();
+ if(!result.meta?.changes){
+  const again=await db.prepare('SELECT amount FROM bank_loan_payments WHERE user_id=? AND request_id=?').bind(id,key).first();
+  if(again?.amount===amount)return success();
+  return json({error:'钱包余额不足，或另一笔还款改变了余额。没有重复扣款。'},409);
+ }
+ return success();
+}
+const onRequestExtra_loan_get=({request,env})=>loanHandle(request,env,false);
+const onRequestExtra_loan_post=({request,env})=>loanHandle(request,env,true);
+
+// api/assembly.js
+
+const assemblyChoices=['yes','no','abstain'];
+async function assemblyPublic(db,user,eligible,canGovern){
+ const rows=await db.prepare(`SELECT p.id,p.stage,p.opened_at,p.closes_at,p.closed_at,p.enacted_at,p.ends_at,
+ CASE WHEN p.stage='open' THEN COALESCE(t.yes,0) ELSE p.yes END AS yes,
+ CASE WHEN p.stage='open' THEN COALESCE(t.no,0) ELSE p.no END AS no,
+ CASE WHEN p.stage='open' THEN COALESCE(t.abstain,0) ELSE p.abstain END AS abstain,
+ (SELECT choice FROM assembly_ballots b WHERE b.proposal_id=p.id AND b.user_id=?) AS mine
+ FROM assembly_proposals p LEFT JOIN(SELECT proposal_id,SUM(choice='yes') AS yes,SUM(choice='no') AS no,SUM(choice='abstain') AS abstain FROM assembly_ballots GROUP BY proposal_id)t ON t.proposal_id=p.id
+ ORDER BY p.id`).bind(user?.id??'').all();
+ const proposals=(rows.results||[]).filter(row=>Object.hasOwn(assemblyBills,row.id)).map(row=>{
+  const bill=assemblyBills[row.id],counts={yes:row.yes,no:row.no,abstain:row.abstain};
+  const represented=assemblyRepresentation(counts);
+  const seats={unfilled:represented.unfilled};
+  for(const pick of assemblyChoices)seats[pick]=bill.npc[pick]+represented[pick];
+  const npcMembers=Array.from({length:24},(_,i)=>({uid:'NPC-'+String(i+1).padStart(3,'0'),vote:i<bill.npc.yes?'yes':i<bill.npc.yes+bill.npc.no?'no':'abstain'}));
+  return {npcMembers,id:row.id,title:bill.title,description:bill.description,stage:row.stage,openedAt:row.opened_at,closesAt:row.closes_at,closedAt:row.closed_at,enactedAt:row.enacted_at,until:row.ends_at,npc:bill.npc,counts,represented,seats,passed:row.stage==='open'?null:seats.yes>=16,myVote:row.mine??null};
+ });
+ const now=new Date().toISOString(),activePolicies=proposals.filter(p=>p.stage==='enacted'&&p.enactedAt<=now&&p.until>now).map(p=>({id:p.id,title:p.title,until:p.until}));
+ return {seatCount:31,npcSeats:24,residentSeats:7,eligible,canGovern,proposals,activePolicies};
+}
+async function assemblyHandle(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const db=env.XILE_DB;if(!db)return json({error:'议会服务暂不可用。'},503);
+ if(!write&&new URL(request.url).searchParams.get('view')==='policies'){
+  const now=new Date().toISOString(),data=await db.prepare(`SELECT id,ends_at AS until FROM assembly_proposals WHERE stage='enacted' AND enacted_at<=? AND ends_at>? ORDER BY id`).bind(now,now).all();
+  return json({activePolicies:(data.results||[]).filter(x=>Object.hasOwn(assemblyBills,x.id)).map(x=>({id:x.id,title:assemblyBills[x.id].title,until:x.until}))});
+ }
+ const {user,error}=await currentUser(request,env);
+ if(error)return json({error},503);
+ const eligible=!!user&&!!await db.prepare('SELECT identity_at FROM telecom_profiles WHERE user_id=?').bind(user.id).first();
+ const canGovern=!!user&&user.id===env.XILE_OWNER_UID;
+ const view=()=>assemblyPublic(db,user,eligible,canGovern);
+ if(!write)return json(await view());
+ if(!user)return json({error:'请先登录游戏账户。'},401);
+ const input=await readJson(request),id=input?.id,action=input?.action;
+ if(!Object.hasOwn(assemblyBills,id)||!['vote','close','enact'].includes(action))return json({error:'无效议案或操作。'},400);
+ const ok=async()=>json({ok:true,...await view()});
+ if(action==='vote'){
+  if(!eligible)return json({error:'申领联邦身份证后可投票。'},403);
+  if(!assemblyChoices.includes(input.choice))return json({error:'请选择赞成、反对或弃权。'},400);
+  const previous=await db.prepare('SELECT choice FROM assembly_ballots WHERE proposal_id=? AND user_id=?').bind(id,user.id).first();
+  if(previous)return previous.choice===input.choice?ok():json({error:'你在本议案已投票。'},409);
+  await db.prepare(`INSERT INTO assembly_ballots(proposal_id,user_id,choice,created_at)
+   SELECT p.id,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now') FROM assembly_proposals p
+   WHERE p.id=? AND p.stage='open' AND p.closes_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+   ON CONFLICT(proposal_id,user_id) DO NOTHING`).bind(user.id,input.choice,id).run();
+  const saved=await db.prepare('SELECT choice FROM assembly_ballots WHERE proposal_id=? AND user_id=?').bind(id,user.id).first();
+  return saved?.choice===input.choice?ok():json({error:saved?'你在本议案已投票。':'本议案的投票已截止。'},409);
+ }
+ if(!canGovern)return json({error:'只有政府值班账号可以封票或公布执行。'},403);
+ const current=await db.prepare('SELECT stage,yes,no,abstain,closed_at FROM assembly_proposals WHERE id=?').bind(id).first();
+ if(!current)return json({error:'找不到该议案。'},404);
+ if(action==='close'){
+  if(current.stage!=='open')return ok();
+  const results=await db.batch([
+   db.prepare(`UPDATE assembly_proposals SET stage='closed',closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+   yes=(SELECT COUNT(*) FROM assembly_ballots WHERE proposal_id=? AND choice='yes'),
+   no=(SELECT COUNT(*) FROM assembly_ballots WHERE proposal_id=? AND choice='no'),
+   abstain=(SELECT COUNT(*) FROM assembly_ballots WHERE proposal_id=? AND choice='abstain')
+   WHERE id=? AND stage='open' AND closes_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')`).bind(id,id,id,id),
+   db.prepare("INSERT INTO assembly_events(id,proposal_id,officer_uid,action,created_at) SELECT ?,?,?,'close',strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE changes()=1 ON CONFLICT(proposal_id,action) DO NOTHING").bind(crypto.randomUUID(),id,user.id)
+  ]);
+  if(results[0]?.meta?.changes)return ok();
+  const after=await db.prepare('SELECT stage FROM assembly_proposals WHERE id=?').bind(id).first();
+  return after&&after.stage!=='open'?ok():json({error:'尚未到封票时间。'},409);
+ }
+ if(current.stage==='enacted')return ok();
+ if(current.stage!=='closed'||assemblyBills[id].npc.yes+assemblyRepresentation(current).yes<16)return json({error:'议案须结束投票并获得至少 16 席赞成，才能执行。'},409);
+ const res=await db.batch([
+  db.prepare(`UPDATE assembly_proposals SET stage='enacted',enacted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),ends_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','+7 days')
+    WHERE id=? AND stage='closed'`).bind(id),
+  db.prepare("INSERT INTO assembly_events(id,proposal_id,officer_uid,action,created_at) SELECT ?,?,?,'enact',strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE changes()=1 ON CONFLICT(proposal_id,action) DO NOTHING").bind(crypto.randomUUID(),id,user.id)
+ ]);
+ if(res[0]?.meta?.changes)return ok();
+ return (await db.prepare('SELECT stage FROM assembly_proposals WHERE id=?').bind(id).first())?.stage==='enacted'?ok():json({error:'议案状态已变化。'},409);
+}
+const onRequestExtra_assembly_get=({request,env})=>assemblyHandle(request,env,false);
+const onRequestExtra_assembly_post=({request,env})=>assemblyHandle(request,env,true);
+
+// api/avatar.js
+
+const avatarFields={top:['teal','blue','amber','violet','slate'],skin:['light','warm','deep'],accessory:['none','cap','satchel']};
+async function avatarSnapshot(db,id){
+ const row=await db.prepare(`SELECT CAST(n.public_uid+100000 AS TEXT) AS uid,a.top,a.skin,a.accessory,a.revision
+ FROM player_uids n LEFT JOIN player_avatars a ON a.user_id=n.user_id WHERE n.user_id=?`).bind(id).first();
+ if(!row)return null;
+ return {uid:row.uid,top:row.top??avatarFields.top[Number(row.uid)%5],skin:row.skin??'warm',accessory:row.accessory??'none',revision:row.revision??0};
+}
+async function avatarHandle(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return json({error:error||'登录后才能保存形象。'},error?503:401);
+ const db=env.XILE_DB,id=user.id,item=await avatarSnapshot(db,id);
+ if(!item)return json({error:'未找到该玩家。'},404);
+ if(!write)return json(item);
+ const input=await readJson(request);
+ if(!Number.isSafeInteger(input?.revision)||Object.keys(avatarFields).some(k=>!avatarFields[k].includes(input?.[k])))return json({error:'请从可用的外观中选择。'},400);
+ if(input.revision!==item.revision)return json({error:'该形象已在其他页面修改。刷新后再保存。'},409);
+ const t=new Date().toISOString();
+ const update=input.revision===0?db.prepare(`INSERT INTO player_avatars(user_id,top,skin,accessory,revision,updated_at)
+  VALUES(?,?,?,?,1,?) ON CONFLICT(user_id) DO NOTHING`).bind(id,input.top,input.skin,input.accessory,t):
+ db.prepare('UPDATE player_avatars SET top=?,skin=?,accessory=?,revision=revision+1,updated_at=? WHERE user_id=? AND revision=?').bind(input.top,input.skin,input.accessory,t,id,input.revision);
+ if(!(await update.run()).meta?.changes)return json({error:'该形象已变化，请刷新。'},409);
+ return json(await avatarSnapshot(db,id));
+}
+const onRequestExtra_avatar_get=({request,env})=>avatarHandle(request,env,false);
+const onRequestExtra_avatar_post=({request,env})=>avatarHandle(request,env,true);
+
+// api/arena-store.js
+
+async function arenaStore(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return json({error:error||'请先登录游戏账户。'},error?503:401);
+ const db=env.XILE_DB,uid=user.id;
+ const info=await arenaPermissions(db,uid,request,request.headers.get('X-Xile-Store-Visit'));
+ if(info.unavailable)return json({error:'对练区分店暂时不能结账。'},503);
+ if(!write)return json({...info,homeZone:info.resident?'arena':'residential',homeCost:120});
+ const body=await readJson(request);
+ if(body?.action==='visit'){
+  // Coordinates are interaction hints from the game client, not trusted network geolocation.
+  const x=body.x,z=body.z;
+  if(typeof x!=='number'||typeof z!=='number'||!Number.isFinite(x)||!Number.isFinite(z)||z>=23.45||z<20.35||Math.hypot(x+26.1,z-23.45)>3.1)return json({error:'请走到北侧分店门口，再点进门。'},400);
+  const token=randomToken(32), expiresAt=Date.now()+12*60*1000;
+  const [hash,session]=await Promise.all([sha256(token),sha256(cookieValue(request,COOKIE_NAME))]);
+  await db.batch([db.prepare('DELETE FROM arena_store_visits WHERE expires_at<=?').bind(Date.now()),
+   db.prepare('INSERT INTO arena_store_visits(visit_hash,session_hash,expires_at) VALUES (?,?,?)').bind(hash,session,expiresAt)]);
+  return json({token,expiresAt},201);
+ }
+ if(body?.action==='acquire-home'){
+  if(body.price!==120)return json({error:'请核对小屋的 120 联邦币标价后再确认。'},409);
+  if(info.resident)return json({resident:true,homeZone:'arena',unchanged:true});
+  const now=new Date().toISOString(), lotReference='arena-home:'+uid;
+  const result=await db.batch([
+   db.prepare('UPDATE users SET balance=balance-120 WHERE id=? AND balance>=120 AND NOT EXISTS(SELECT 1 FROM arena_home_lots WHERE user_id=?)').bind(uid,uid),
+   db.prepare("INSERT INTO arena_home_lots(user_id,zone,price,acquired_at) SELECT ?,'arena',120,? WHERE changes()=1").bind(uid,now),
+   db.prepare("INSERT INTO wallet_ledger(id,user_id,amount,kind,reference_id,description,created_at) SELECT ?,?,-120,'purchase',?,'对练区一居小屋',? WHERE changes()=1").bind(crypto.randomUUID(),uid,lotReference,now),
+  ]);
+  if(result[0]?.meta?.changes===1)return json({resident:true,homeZone:'arena'},201);
+  const updated=await arenaPermissions(db,uid,request,null);
+  if(updated.resident)return json({resident:true,homeZone:'arena',unchanged:true});
+  return json({error:'联邦币钱包余额不足，未购房也未扣费。'},409);
+ }
+ return json({error:'不支持这一操作。'},400);
+}
+const onRequestExtra_arena_store_get=({request,env})=>arenaStore(request,env,false);
+const onRequestExtra_arena_store_post=({request,env})=>arenaStore(request,env,true);
+
+// api/nutrition.js
+
+const nutritionRequestId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const nutritionProductId = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const nutritionNeedLogin = () => json({ error: '请先登录，再使用食品或饮料。', code: 'not_authenticated' }, 401);
+const nutritionUnavailable = () => json({ error: '状态服务暂不可用，请稍后重试。', code: 'nutrition_unavailable' }, 503);
+
+async function readNutritionBody(request) {
+  const contentType = (request.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
+  if (contentType !== 'application/json') return { status: 415 };
+  const max = 4096;
+  const length = Number(request.headers.get('content-length'));
+  if (Number.isFinite(length) && length > max) return { status: 413 };
+  if (!request.body) return { status: 400 };
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let bytes = 0;
+  let raw = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > max) {
+        void reader.cancel().catch(() => {});
+        return { status: 413 };
+      }
+      raw += decoder.decode(value, { stream: true });
+    }
+    raw += decoder.decode();
+    const body = JSON.parse(raw);
+    return body && typeof body === 'object' && !Array.isArray(body) ? { body } : { status: 400 };
+  } catch {
+    void reader.cancel().catch(() => {});
+    return { status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+const onRequestExtra_nutrition_get = async ({ request, env }) => {
+  try {
+    const current = await currentUser(request, env);
+    if (current.error) return nutritionUnavailable();
+    if (!current.user) return nutritionNeedLogin();
+    const row = await env.XILE_DB.prepare(NUTRITION_LATEST_SQL).bind(current.user.id).first();
+    return json({ status: nutritionSnapshot(row), rules: NUTRITION_RULES, maxQuantity: NUTRITION_MAX_QUANTITY });
+  } catch {
+    return nutritionUnavailable();
+  }
+};
+
+const onRequestExtra_nutrition_post = async ({ request, env }) => {
+  if (!sameOrigin(request)) return json({ error: '请求来源无效，请刷新后重试。', code: 'invalid_origin' }, 403);
+  try {
+    const current = await currentUser(request, env);
+    if (current.error) return nutritionUnavailable();
+    if (!current.user || !current.tokenHash) return nutritionNeedLogin();
+
+    const { body, status } = await readNutritionBody(request);
+    if (!body) return json({ error: '使用物品的请求无效。', code: 'invalid_body' }, status);
+    const productId = body.productId;
+    const requestId = typeof body.requestId === 'string' ? body.requestId.toLowerCase() : '';
+    const quantity = body.quantity === undefined ? 1 : body.quantity;
+    if (typeof productId !== 'string' || !nutritionProductId.test(productId) || !nutritionRequestId.test(requestId)
+      || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > NUTRITION_MAX_QUANTITY) {
+      return json({ error: '商品编号、数量或请求编号无效。', code: 'invalid_consumption' }, 400);
+    }
+
+    const userId = current.user.id;
+    const now = new Date().toISOString();
+    const db = env.XILE_DB;
+    const rule = nutritionRuleFor(productId);
+    if (rule) {
+      const result = await db.prepare(NUTRITION_CONSUME_SQL)
+        .bind(userId, requestId, productId, quantity, rule.kind, rule.satiationDelta, rule.thirstDelta, now, current.tokenHash).first();
+      if (result) return json({ status: nutritionSnapshot(result), consumption: nutritionReceipt(result), replayed: false }, 201);
+    }
+
+    const checkedAt = new Date().toISOString();
+    const prior = await db.prepare(NUTRITION_REPLAY_SQL).bind(userId, requestId, current.tokenHash, checkedAt).first();
+    if (prior) {
+      if (prior.product_id !== productId || prior.quantity !== quantity) {
+        return json({ error: '此请求编号已用于另一项操作，请重新发起。', code: 'request_conflict' }, 409);
+      }
+      return json({ status: nutritionSnapshot(prior), consumption: nutritionReceipt(prior), replayed: true });
+    }
+    const stillActive = await db.prepare(NUTRITION_ACTIVE_SESSION_SQL).bind(userId, current.tokenHash, checkedAt).first();
+    if (!stillActive) return nutritionNeedLogin();
+    if (!rule) return json({ error: '这件商品不能直接食用或饮用。', code: 'not_consumable' }, 422);
+    return json({ error: '背包里没有足够数量。', code: 'insufficient_inventory' }, 409);
+  } catch {
+    return nutritionUnavailable();
+  }
+};
+
+// api/practice-rounds.js
+
+const practiceTokenId='game-practice-round';
+const practiceGear=new Set(['range-glow-launcher','range-starbridge-c1','range-windwatch-s2','range-grayridge-r1']);
+const practiceStockSQL=`WITH x(uid,sku) AS (VALUES (?,?))
+ SELECT MAX(0,COALESCE((SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.user_id=x.uid AND i.product_id=x.sku),0)
+ -(SELECT COUNT(*) FROM practice_round_spend WHERE user_id=x.uid)) AS remaining FROM x`;
+const practiceRemaining=async (db,userId)=>Number((await db.prepare(practiceStockSQL).bind(userId,practiceTokenId).first())?.remaining)||0;
+const practiceSpendSQL=`WITH x(uid,rid,gear,stamp,session,sku) AS (VALUES (?,?,?,?,?,?))
+ INSERT INTO practice_round_spend(user_id,request_id,gear_id,created_at)
+ SELECT uid,rid,gear,stamp FROM x WHERE
+ EXISTS (SELECT 1 FROM sessions WHERE user_id=x.uid AND token_hash=x.session AND expires_at>x.stamp)
+ AND EXISTS (SELECT 1 FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.user_id=x.uid AND i.product_id=x.gear AND i.quantity>0)
+ AND COALESCE((SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id=o.id WHERE o.user_id=x.uid AND i.product_id=x.sku),0)
+ > (SELECT COUNT(*) FROM practice_round_spend WHERE user_id=x.uid)
+ ON CONFLICT(user_id,request_id) DO NOTHING
+ RETURNING request_id`;
+async function practiceBody(request){
+ if(!(request.headers.get('content-type')||'').toLowerCase().startsWith('application/json')||!request.body)return null;
+ const r=request.body.getReader(),chunks=[];let size=0;
+ try{
+  for(;;){const {done,value}=await r.read();if(done)break;size+=value.byteLength;if(size>1024){void r.cancel().catch(()=>{});return null;}chunks.push(value);}
+  const joined=new Uint8Array(size);let at=0;
+  for(const c of chunks){joined.set(c,at);at+=c.byteLength;}
+  return JSON.parse(new TextDecoder().decode(joined));
+ }catch{return null;}finally{r.releaseLock();}
+}
+const practiceNeedLogin=()=>json({error:'先登录，再使用背包里的游戏训练弹。',code:'not_authenticated'},401);
+const practiceUnavailable=()=>json({error:'训练弹服务暂不可用。',code:'practice_unavailable'},503);
+const onRequestExtra_practice_rounds_get=async ({request,env})=>{
+ try{
+  const auth=await currentUser(request,env);
+  if(auth.error)return practiceUnavailable();
+  if(!auth.user)return practiceNeedLogin();
+  return json({remaining:await practiceRemaining(env.XILE_DB,auth.user.id)});
+ }catch{return practiceUnavailable();}
+};
+const onRequestExtra_practice_rounds_post=async ({request,env})=>{
+ if(!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ try{
+  const auth=await currentUser(request,env);
+  if(auth.error)return practiceUnavailable();
+  if(!auth.user||!auth.tokenHash)return practiceNeedLogin();
+  const {requestId,gearId}=await practiceBody(request)||{};
+  if(typeof requestId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestId)||!practiceGear.has(gearId))
+   return json({error:'训练请求无效。'},400);
+  const uid=auth.user.id,db=env.XILE_DB,now=new Date().toISOString();
+  const inserted=await db.prepare(practiceSpendSQL).bind(uid,requestId,gearId,now,auth.tokenHash,practiceTokenId).first();
+  const prior=inserted||await db.prepare('SELECT gear_id FROM practice_round_spend WHERE user_id=? AND request_id=?').bind(uid,requestId).first();
+  if(prior&&!inserted&&prior.gear_id!==gearId)return json({error:'请求编号已用于其他装备。',code:'request_conflict'},409);
+  if(prior)return json({remaining:await practiceRemaining(db,uid),spent:1,replayed:!inserted});
+  return json({error:'请先拥有所选装备并单独购买游戏训练弹。',code:'no_equipment_or_rounds',remaining:await practiceRemaining(db,uid)},409);
+ }catch{return practiceUnavailable();}
+};
+
+// federal assembly rules
+const assemblyBills=Object.freeze({
+ 'essentials-relief':{title:'生活用品九折试行',description:'获通过并由政府执行后，超市「清洁日用」区非收藏商品九折，向下取整数。规则对全体玩家的新订单生效 7 天。',npc:{yes:13,no:8,abstain:3}},
+ 'archive-bulletin':{title:'档案馆线索公告',description:'获通过并由政府执行后，全站显示一条档案馆公告，玩家可从公告直接进入档案馆，连续显示 7 天。',npc:{yes:14,no:7,abstain:3}},
+});
+const ASSEMBLY_CATEGORIES=['yes','no','abstain'];
+function assemblyRepresentation(counts){
+ const total=ASSEMBLY_CATEGORIES.reduce((n,key)=>n+(counts[key]||0),0);
+ const out={yes:0,no:0,abstain:0,unfilled:7};
+ if(!total)return out;
+ const rows=ASSEMBLY_CATEGORIES.map(key=>{
+  const value=(counts[key]||0)*7;
+  return {key,seats:Math.floor(value/total),remain:value%total};
+ });
+ // Equal remainders use openly fixed neutral priority: abstain, no, then yes.
+ const order={abstain:0,no:1,yes:2};
+ rows.sort((a,b)=>b.remain-a.remain||order[a.key]-order[b.key]);
+ const left=7-rows.reduce((n,v)=>n+v.seats,0);
+ rows.forEach((v,i)=>{out[v.key]=v.seats+Number(i<left);});
+ out.unfilled=0;
+ return out;
+}
+const ESSENTIAL_IDS=new Set(['lemon-dish-soap','microfiber-cloths','drawstring-trash-bags','zip-food-bags','facial-tissues','unscented-laundry-liquid','toilet-paper-rolls']);
+async function assemblyPriceActive(db,now=new Date().toISOString()){
+ if(!db)return false;
+ const current=await db.prepare("SELECT id FROM assembly_proposals WHERE id='essentials-relief' AND stage='enacted' AND enacted_at<=? AND ends_at>?").bind(now,now).first();
+ return !!current;
+}
+function assemblyPrice(item,active){return active&&ESSENTIAL_IDS.has(item.id)?Math.max(1,Math.floor(item.price*9/10)):item.price;}
+
+function zonePrice(item,active,zone){
+ const publicPrice=assemblyPrice(item,active);
+ return zone==='arena'&&item.section!=='range'?Math.max(1,Math.floor(publicPrice*9/10)):publicPrice;
+}
+
+// arena store access
+
+async function arenaPermissions(db,userId,request,visit){
+ try {
+  const resident=!!(await db.prepare("SELECT 1 AS ok FROM arena_home_lots WHERE user_id=? AND zone='arena'").bind(userId).first());
+  if(resident)return {resident:true,inStore:false,allowed:true};
+  if(typeof visit!=='string'||!/^[A-Za-z0-9_-]{31,70}$/.test(visit))return {resident:false,inStore:false,allowed:false};
+  const [hash,session]=await Promise.all([sha256(visit),sha256(cookieValue(request,COOKIE_NAME))]);
+  const inStore=!!(await db.prepare('SELECT 1 AS ok FROM arena_store_visits WHERE visit_hash=? AND session_hash=? AND expires_at>?').bind(hash,session,Date.now()).first());
+  return {resident:false,inStore,allowed:inStore};
+ }catch(e){
+  if(/no such table:\s*arena_(?:home_lots|store_visits)/i.test(String(e)))return {resident:false,inStore:false,allowed:false,unavailable:true};
+  throw e;
+ }
+}
+
+// nutrition rules
+// Server-only game rules. Scores are fictional, not nutritional advice.
+const NUTRITION_MAX_QUANTITY = 10;
+const NUTRITION_DEFAULT = Object.freeze({ satiation: 65, thirst: 35, updatedAt: null });
+const NUTRITION_RULES = Object.freeze(Object.fromEntries(
+  Object.entries({
+    'red-fuji-apples': ['food', 13, -5],
+    'bananas': ['food', 16, -2],
+    'sugar-mandarins': ['food', 11, -7],
+    'vine-tomatoes': ['food', 9, -6],
+    'carrots': ['food', 11, -3],
+    'crisp-cucumbers': ['food', 8, -8],
+    'milk-toast': ['food', 17, 2],
+    'butter-croissants': ['food', 19, 4],
+    'red-bean-buns': ['food', 23, 3],
+    'whole-wheat-rolls': ['food', 19, 3],
+    'portuguese-egg-tarts': ['food', 16, 3],
+    'plain-yogurt': ['food', 14, -7],
+    'cheese-slices': ['food', 12, 2],
+    'crunchy-peanut-butter': ['food', 17, 5],
+    'vanilla-ice-cream': ['food', 14, -3],
+    'plain-soda-crackers': ['food', 12, 6],
+    'roasted-nori-crisps': ['food', 8, 5],
+    'snack': ['food', 14, 6],
+    'noodles': ['food', 31, -3],
+    'tea': ['drink', 0, -24],
+    'soda': ['drink', 3, -18],
+    'unsweetened-oolong': ['drink', 0, -26],
+    'whole-fresh-milk': ['drink', 12, -17],
+    'unsweetened-soy-milk': ['drink', 9, -20],
+  }).map(([id, [kind, satiationDelta, thirstDelta]]) => [id, Object.freeze({kind, satiationDelta, thirstDelta})])
+));
+
+function nutritionRuleFor(id) {
+  return typeof id === 'string' && Object.hasOwn(NUTRITION_RULES, id) ? NUTRITION_RULES[id] : null;
+}
+
+const NUTRITION_LATEST_SQL = 'SELECT satiation_after, thirst_after, created_at FROM nutrition_consumption WHERE user_id = ? ORDER BY seq DESC LIMIT 1';
+
+// This is a single D1 write, not a stock-count read followed by a separate write.
+// Bind: user id, request id, purchased SKU, quantity, kind, per-unit effects, created instant, session hash.
+const NUTRITION_CONSUME_SQL = `
+WITH incoming(user_id, request_id, product_id, quantity, food_kind, ds, dt, now, session_hash) AS (
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+), eligible AS (
+  SELECT r.*,
+    COALESCE((SELECT n.satiation_after FROM nutrition_consumption n WHERE n.user_id = r.user_id ORDER BY n.seq DESC LIMIT 1), 65) AS previous_satiation,
+    COALESCE((SELECT n.thirst_after FROM nutrition_consumption n WHERE n.user_id = r.user_id ORDER BY n.seq DESC LIMIT 1), 35) AS previous_thirst
+  FROM incoming r
+  WHERE EXISTS (
+    SELECT 1 FROM sessions s WHERE s.token_hash = r.session_hash AND s.user_id = r.user_id AND s.expires_at > r.now
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM nutrition_consumption n WHERE n.user_id = r.user_id AND n.request_id = r.request_id
+  )
+  AND COALESCE((
+    SELECT SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id = o.id
+    WHERE o.user_id = r.user_id AND i.product_id = r.product_id
+  ), 0) - COALESCE((
+    SELECT SUM(n.quantity) FROM nutrition_consumption n WHERE n.user_id = r.user_id AND n.product_id = r.product_id
+  ), 0) >= r.quantity
+), calculated AS (
+  SELECT eligible.*,
+    MAX(0, MIN(100, previous_satiation + ds * quantity)) AS next_satiation,
+    MAX(0, MIN(100, previous_thirst + dt * quantity)) AS next_thirst
+  FROM eligible
+)
+INSERT INTO nutrition_consumption (user_id, request_id, product_id, quantity, food_kind, satiation_delta, thirst_delta, satiation_after, thirst_after, created_at)
+SELECT user_id, request_id, product_id, quantity, food_kind, next_satiation - previous_satiation, next_thirst - previous_thirst, next_satiation, next_thirst, now
+FROM calculated WHERE 1
+ON CONFLICT (user_id, request_id) DO NOTHING
+RETURNING request_id, product_id, quantity, food_kind, satiation_delta, thirst_delta, satiation_after, thirst_after, created_at`;
+
+
+const NUTRITION_REPLAY_SQL = `SELECT n.request_id, n.product_id, n.quantity, n.food_kind, n.satiation_delta, n.thirst_delta,
+  n.satiation_after, n.thirst_after, n.created_at
+  FROM nutrition_consumption n JOIN sessions s ON s.user_id = n.user_id
+  WHERE n.user_id = ? AND n.request_id = ? AND s.token_hash = ? AND s.expires_at > ?`;
+
+const NUTRITION_ACTIVE_SESSION_SQL = 'SELECT 1 AS active FROM sessions WHERE user_id = ? AND token_hash = ? AND expires_at > ?';
+const NUTRITION_INVENTORY_SQL = `WITH purchased AS (
+  SELECT i.product_id AS id, MIN(i.product_name) AS name, SUM(i.quantity) AS ordered
+  FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.user_id = ?
+  GROUP BY i.product_id
+), consumed AS (
+  SELECT n.product_id AS id, SUM(n.quantity) AS used FROM nutrition_consumption n
+  WHERE n.user_id = ? GROUP BY n.product_id
+)
+SELECT p.id, p.name, p.ordered AS purchasedQuantity, COALESCE(c.used, 0) AS consumedQuantity,
+  p.ordered - COALESCE(c.used, 0) AS quantity
+FROM purchased p LEFT JOIN consumed c ON p.id = c.id
+WHERE p.ordered > COALESCE(c.used, 0) ORDER BY p.name`;
+
+
+function nutritionSnapshot(row) {
+  return row ? { satiation: row.satiation_after, thirst: row.thirst_after, updatedAt: row.created_at } : { ...NUTRITION_DEFAULT };
+}
+
+function nutritionReceipt(row) {
+  return {
+    productId: row.product_id,
+    quantity: row.quantity,
+    requestId: row.request_id,
+    kind: row.food_kind,
+    satiationDelta: row.satiation_delta,
+    thirstDelta: row.thirst_delta,
+    createdAt: row.created_at,
+    statusAfter: nutritionSnapshot(row),
+  };
+}
+
+// api/account-tools.js
+async function handle({ request, env }, write) {
+  if (write && !sameOrigin(request)) return json({ error: '请求来源无效。' }, 403);
+  const query = new URL(request.url).searchParams;
+  if(!write && query.get('view')==='broadcast'){
+    if(!env.XILE_DB)return json({broadcast:null});
+    const now=new Date().toISOString();
+    const current=await env.XILE_DB.prepare('SELECT message, expires_at FROM site_broadcasts WHERE cancelled_at IS NULL AND expires_at > ? ORDER BY created_at DESC, id DESC LIMIT 1').bind(now).first();
+    return json({broadcast:current??null});
+  }
+  const { user, error } = await currentUser(request, env);
+  if (!user) return json({ error: error || '请先登录。' }, error ? 503 : 401);
+  const db = env.XILE_DB;
+  const role = user.id === env.XILE_OWNER_UID ? 'owner' :
+    (await db.prepare('SELECT uid FROM shop_admins WHERE uid = ?').bind(user.id).first()) ? 'admin' : 'member';
+  const restriction = role==='owner' ? null : await db.prepare('SELECT reason FROM mail_restrictions WHERE uid=?').bind(user.id).first();
+  if (!write) {
+    if (query.get('view') === 'recipients') {
+      if (restriction && role === 'member') return json({error:'当前账号被限制发送站内信。'},403);
+      const search = (query.get('q') || '').trim().substring(0,64).toLowerCase();
+      const cursor = (query.get('after') || '').substring(0,80);
+      const page = await db.prepare(`SELECT CAST(p.public_uid+100000 AS TEXT) AS uid, u.username,
+        (lower(u.username) || ':' || CAST(p.public_uid+100000 AS TEXT)) AS cursor
+        FROM users u JOIN player_uids p ON p.user_id=u.id
+        WHERE (instr(lower(u.username), ?) > 0 OR instr(CAST(p.public_uid+100000 AS TEXT), ?) > 0 OR ? = '')
+          AND (lower(u.username) || ':' || CAST(p.public_uid+100000 AS TEXT)) > ?
+        ORDER BY (lower(u.username) || ':' || CAST(p.public_uid+100000 AS TEXT)) LIMIT 31`)
+        .bind(search,search,search,cursor).all();
+      const users = page.results.slice(0,30);
+      const last = users[users.length-1];
+      const counts = role === 'owner' ? await db.prepare('SELECT COUNT(*) AS n FROM users').first() : null;
+      return json({users:users.map(({uid,username})=>({uid,username})),next:page.results.length>30&&last ? last.cursor : null,
+        canSendAll:role==='owner',recipientTotal:counts?.n??null});
+    }
+    const inbox = await db.prepare(`SELECT m.id, m.subject, m.body, m.created_at, u.username AS sender
+      FROM shop_mail m JOIN users u ON u.id = m.sender WHERE m.recipient = ?
+      AND NOT EXISTS (SELECT 1 FROM mailbox_hidden h WHERE h.user_id=m.recipient AND h.mail_id=m.id AND h.side='inbox')
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 100`).bind(user.id).all();
+    const sent = await db.prepare(`SELECT m.id, m.subject, m.body, m.created_at,
+      u.username AS recipient FROM shop_mail m JOIN users u ON u.id=m.recipient
+      WHERE m.sender = ? AND NOT EXISTS (SELECT 1 FROM mailbox_hidden h WHERE h.user_id=m.sender AND h.mail_id=m.id AND h.side='sent')
+      ORDER BY m.created_at DESC, m.id DESC LIMIT 100`).bind(user.id).all();
+    const number=await db.prepare('SELECT CAST(public_uid+100000 AS TEXT) AS uid FROM player_uids WHERE user_id=?').bind(user.id).first();
+    return json({role, canSend:!restriction, restrictionReason:restriction?.reason??null, publicUid:number?.uid??null, inbox:inbox.results, sent:sent?.results??[]});
+  }
+
+  const input = await readJson(request), action = input?.action;
+  if(action==='delete-mail'||action==='restore-deleted-mail'){
+    const {id,side}=input;
+    if(typeof id!=='string'||! /^[A-Za-z0-9:-]{1,96}$/.test(id)||!['inbox','sent'].includes(side))return json({error:'信件编号或信箱无效。'},400);
+    const column=side==='inbox'?'recipient':'sender';
+    // Ownership is checked even for higher roles. A self-sent letter has two separate copies.
+    const mail=await db.prepare('SELECT id FROM shop_mail WHERE id=? AND '+column+'=?').bind(id,user.id).first();
+    if(!mail)return json({error:'这不是你的信箱中的信件。'},404);
+    if(action==='delete-mail')await db.prepare('INSERT INTO mailbox_hidden(user_id,mail_id,side,hidden_at) VALUES(?,?,?,?) ON CONFLICT(user_id,mail_id,side) DO NOTHING')
+      .bind(user.id,id,side,new Date().toISOString()).run();
+    else await db.prepare('DELETE FROM mailbox_hidden WHERE user_id=? AND mail_id=? AND side=?').bind(user.id,id,side).run();
+    return json({ok:true});
+  }
+
+  const moderating=['restrict-mail','restore-mail','broadcast','clear-broadcast'].includes(action);
+  if(action==='mail'&&restriction)return json({error:'当前账号被限制发送站内信。'},403);
+  if(action!=='mail' && (role==='member'||(role==='admin'&&!moderating)))return json({error:'权限不足。'},403);
+  const identifier = typeof input?.uid === 'string' ? input.uid.trim() : '';
+  const getRecipient = async () => {
+    if (!identifier || identifier.length>64) return null;
+    if (/^[0-9]{6,15}$/.test(identifier)) {
+      const row=await db.prepare('SELECT user_id AS id FROM player_uids WHERE public_uid=?').bind(Number(identifier)-100000).first();
+      return row?.id??null;
+    }
+    const row=await db.prepare('SELECT id FROM users WHERE id=?').bind(identifier).first();
+    return row?.id??null;
+  };
+  const now = new Date().toISOString();
+  if(action==='broadcast'||action==='clear-broadcast'){
+    if(action==='clear-broadcast'){
+      await db.prepare('UPDATE site_broadcasts SET cancelled_at=? WHERE cancelled_at IS NULL AND expires_at>?').bind(now,now).run();
+      return json({ok:true});
+    }
+    const message=typeof input?.body==='string'?input.body.trim().replace(/\s+/g,' '):'';
+    const hours=Number(input?.hours);
+    if(!message||message.length>180||![1,6,24].includes(hours))return json({error:'公告须填写 1–180 字，并选择展示时间。'},400);
+    const expires=new Date(Date.now()+hours*3600000).toISOString();
+    await db.batch([
+      db.prepare('UPDATE site_broadcasts SET cancelled_at=? WHERE cancelled_at IS NULL AND expires_at>?').bind(now,now),
+      db.prepare('INSERT INTO site_broadcasts(id,message,author_uid,created_at,expires_at) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),message,user.id,now,expires),
+    ]);
+    return json({ok:true,expiresAt:expires});
+  }
+  if(action==='restrict-mail'||action==='restore-mail'){
+    const target=await getRecipient();
+    if(!target)return json({error:'找不到该 UID。'},404);
+    const targetAdmin=target===env.XILE_OWNER_UID||!!await db.prepare('SELECT uid FROM shop_admins WHERE uid=?').bind(target).first();
+    if(target===env.XILE_OWNER_UID||target===user.id||(role==='admin'&&targetAdmin))return json({error:'不能修改这个账号的发送权限。'},403);
+    const reason=typeof input?.reason==='string'?input.reason.trim():'';
+    if(reason.length>160)return json({error:'备注限 160 字。'},400);
+    const restrict=action==='restrict-mail';
+    const write=restrict ? db.prepare(`INSERT INTO mail_restrictions(uid,restricted_by,reason,updated_at) VALUES(?,?,?,?)
+      ON CONFLICT(uid) DO UPDATE SET restricted_by=excluded.restricted_by,reason=excluded.reason,updated_at=excluded.updated_at`).bind(target,user.id,reason,now) :
+      db.prepare('DELETE FROM mail_restrictions WHERE uid=?').bind(target);
+    await db.batch([write,db.prepare('INSERT INTO mail_moderation_log(id,target_uid,operator_uid,action,reason,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(),target,user.id,restrict?'restrict':'restore',reason,now)]);
+    return json({ok:true});
+  }
+  if(action==='mail'){
+    const subject = typeof input.subject === 'string' ? input.subject.trim() : '';
+    const body = typeof input.body === 'string' ? input.body.trim() : '';
+    if (!subject || subject.length > 100 || !body || body.length > 5000) {
+      return json({ error: '请填写主题和正文，最多分别为 100 和 5000 字。' }, 400);
+    }
+    if(input.recipientMode==='all'){
+      if(role!=='owner')return json({error:'只有最高管理员可以群发。'},403);
+      const count=input.expectedRecipients, key=input.requestId;
+      if(!Number.isSafeInteger(count)||count<1||typeof key!=='string'||! /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key))return json({error:'请先核对群发人数。'},400);
+      const prefix=key+':';
+      const existing=await db.prepare("SELECT COUNT(*) AS n FROM shop_mail WHERE id LIKE ? AND sender = ?").bind(prefix+'%',user.id).first();
+      if(existing?.n===count)return json({ok:true,recipientCount:count,repeated:true});
+      if(existing?.n>0)return json({error:'群发编号已使用，请重新核对。'},409);
+      const result=await db.prepare(`INSERT INTO shop_mail (id, recipient, sender, subject, body, created_at)
+        SELECT ? || id, id, ?, ?, ?, ? FROM users WHERE (SELECT COUNT(*) FROM users)=?
+        ON CONFLICT(id) DO NOTHING`).bind(prefix,user.id,subject,body,now,count).run();
+      if(result.meta?.changes!==count){
+        const again=await db.prepare("SELECT COUNT(*) AS n FROM shop_mail WHERE id LIKE ? AND sender = ?").bind(prefix+'%',user.id).first();
+        if(again?.n===count)return json({ok:true,recipientCount:count,repeated:true});
+        return json({error:'用户人数已变化，请重新选择「所有注册用户」并确认。'},409);
+      }
+      return json({ok:true,recipientCount:count});
+    }
+    const uid=await getRecipient();
+    if (!uid) return json({ error: '找不到该 UID。' }, 404);
+    const limit=role==='member'?10:100;
+    const hourAgo=new Date(Date.now()-3600000).toISOString();
+    const sent=await db.prepare(`INSERT INTO shop_mail(id,recipient,sender,subject,body,created_at)
+      SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shop_mail WHERE sender=? AND created_at>?) < ?`)
+      .bind(crypto.randomUUID(),uid,user.id,subject,body,now,user.id,hourAgo,limit).run();
+    if(!sent.meta?.changes)return json({error:'你一小时内发送的信件已达到上限，请稍后再试。'},429);
+    return json({ok:true,recipientCount:1});
+  }
+  const uid=await getRecipient();
+  if (!uid) return json({ error: '找不到该 UID。' }, 404);
+  if (action === 'deduct') {
+    if(role!=='owner')return json({error:'只有最高管理员可以没收联邦币。'},403);
+    if(uid===user.id)return json({error:'不能没收自己的联邦币。'},400);
+    const {amount,requestId}=input;
+    const reason=typeof input?.reason==='string'?input.reason.trim():'';
+    if(!Number.isSafeInteger(amount)||amount<1||!reason||reason.length>160||typeof requestId!=='string'||! /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))return json({error:'请填写有效的金额、原因并确认。'},400);
+    try{
+      const result=await db.prepare(`INSERT INTO wallet_deductions (id,target_uid,operator_uid,amount,reason,created_at)
+        VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(requestId,uid,user.id,amount,reason,now).run();
+      if(!result.meta?.changes){
+        const prior=await db.prepare('SELECT target_uid,operator_uid,amount,reason FROM wallet_deductions WHERE id=?').bind(requestId).first();
+        if(!prior||prior.target_uid!==uid||prior.operator_uid!==user.id||prior.amount!==amount||prior.reason!==reason)return json({error:'该操作编号已使用。'},409);
+      }
+      return json({ok:true});
+    }catch(err){
+      if(String(err).includes('insufficient admin deduction balance'))return json({error:'该玩家余额不足，未扣除任何联邦币。'},409);
+      throw err;
+    }
+  }
+  if (action === 'issue') {
+    const { amount, requestId } = input;
+    if (!Number.isSafeInteger(amount) || amount <= 0 || typeof requestId !== 'string' || !/^[0-9a-f-]{36}$/.test(requestId)) {
+      return json({ error: '请输入有效的正整数金额。' }, 400);
+    }
+    try {
+      await db.prepare(`INSERT INTO currency_issuance (id, recipient, issuer, amount, created_at)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`).bind(requestId, uid, user.id, amount, now).run();
+    } catch (err) {
+      if (String(err).includes('balance limit')) return json({ error: '发行后余额超过可记录上限。' }, 409);
+      throw err;
+    }
+  } else if (action === 'grant' || action === 'revoke') {
+    if (uid === env.XILE_OWNER_UID) return json({ error: '最高管理员由服务器配置。' }, 400);
+    const sql = action === 'grant' ? 'INSERT OR IGNORE INTO shop_admins (uid) VALUES (?)' : 'DELETE FROM shop_admins WHERE uid = ?';
+    await db.prepare(sql).bind(uid).run();
+  } else return json({ error: '未知操作。' }, 400);
+  return json({ ok: true });
+}
+const onRequestGet = context => handle(context, false);
+const onRequestPost4 = context => handle(context, true);
+
+// api/credit.js
+// Reconstruct the debit-card deposit at Monday midnight from signed movements from
+// that boundary to the present; wallet balance never enters the limit.
+function creditWeek(ms){
+ const offset=8*3600000,local=new Date(ms+offset);
+ const midnight=Date.UTC(local.getUTCFullYear(),local.getUTCMonth(),local.getUTCDate());
+ const day=86400000, monday=midnight-((local.getUTCDay()+6)%7)*day-offset;
+ return [new Date(monday).toISOString(),new Date(monday+7*day).toISOString()];
+}
+const creditRows=`WITH p(ts,uid) AS (VALUES (?,?)),
+ quota AS (SELECT c.user_id,c.issued_at,c.last4,c.debt,
+ CAST(MAX(0,COALESCE(d.deposit,0)-COALESCE((
+   SELECT SUM(CASE e.kind WHEN 'deposit' THEN e.amount ELSE -e.amount END)
+   FROM bank_events e WHERE e.user_id=c.user_id AND e.kind IN ('deposit','withdraw')
+   AND ((c.issued_at>=p.ts AND e.created_at>c.issued_at) OR (c.issued_at<p.ts AND e.created_at>=p.ts))
+ ),0)+COALESCE((SELECT SUM(b.amount) FROM bank_debit_purchases b
+   WHERE b.user_id=c.user_id AND ((c.issued_at>=p.ts AND b.created_at>c.issued_at) OR (c.issued_at<p.ts AND b.created_at>=p.ts))
+ ),0))/5 AS INTEGER) AS creditLimit
+ FROM bank_credit_cards c JOIN p ON p.uid=c.user_id LEFT JOIN bank_accounts d ON d.user_id=c.user_id)
+ `;
+async function creditSnapshot(db,id,now){
+ const [week,next]=creditWeek(now);
+ const card=await db.prepare(creditRows+'SELECT last4,debt,creditLimit,issued_at FROM quota').bind(week,id).first();
+ const balances=await db.prepare(`SELECT u.balance AS wallet,a.user_id AS bank FROM users u LEFT JOIN bank_accounts a ON a.user_id=u.id WHERE u.id=?`).bind(id).first();
+ const events=await db.prepare(`SELECT kind,amount,created_at AS createdAt FROM bank_credit_events WHERE user_id=? ORDER BY created_at DESC,event_key DESC LIMIT 30`).bind(id).all();
+ return {wallet:balances?.wallet??0,hasDebit:!!balances?.bank,card:card?{last4:card.last4,debt:card.debt,limit:card.creditLimit,available:Math.max(0,card.creditLimit-card.debt),reviewedAt:card.issued_at>=week?card.issued_at:week,nextReview:next}:null,history:events.results||[]};
+}
+const onRequestCreditGet=({request,env})=>creditHandle(request,env,false);
+const onRequestCreditPost=({request,env})=>creditHandle(request,env,true);
+async function creditHandle(request,env,write){
+ if(write&&!sameOrigin(request))return json({error:'请求来源无效。'},403);
+ const {user,error}=await currentUser(request,env);
+ if(!user)return json({error:error||'请先登录。'},error?503:401);
+ const id=user.id,db=env.XILE_DB,now=Date.now(),ts=new Date(now).toISOString();
+ if(!write)return json(await creditSnapshot(db,id,now));
+ const data=await readJson(request),key=data?.requestId;
+ if(typeof key!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key))return json({error:'请求编号无效。'},400);
+ if(data.action==='apply'){
+  const last4=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+  await db.prepare(`INSERT INTO bank_credit_cards(user_id,last4,initial_limit,issued_at)
+    SELECT u.id,?,CAST(COALESCE(d.deposit,0)/5 AS INTEGER),? FROM users u LEFT JOIN bank_accounts d ON d.user_id=u.id WHERE u.id=?
+    ON CONFLICT(user_id) DO NOTHING`).bind(last4,ts,id).run();
+  const out=await creditSnapshot(db,id,now);
+  return out.card?json({ok:true,...out}):json({error:'暂时无法申领信用卡。'},409);
+ }
+ if(data.action!=='repay'||!Number.isSafeInteger(data.amount)||data.amount<1||data.amount>100000000)return json({error:'请输入有效还款金额。'},400);
+ const amount=data.amount,eventKey=key.toLowerCase();
+ await db.prepare(`INSERT INTO bank_credit_events(user_id,event_key,kind,amount,created_at)
+ SELECT c.user_id,?,'repay',?,? FROM bank_credit_cards c JOIN users u ON u.id=c.user_id WHERE c.user_id=? AND c.debt>=? AND u.balance>=?
+ ON CONFLICT(user_id,kind,event_key) DO NOTHING`).bind(eventKey,amount,ts,id,amount,amount).run();
+ const receipt=await db.prepare("SELECT amount FROM bank_credit_events WHERE user_id=? AND kind='repay' AND event_key=?").bind(id,eventKey).first();
+ if(!receipt)return json({error:'余额不足、没有应还欠款，或超过欠款金额。'},409);
+ if(receipt.amount!==amount)return json({error:'该编号已用于另一笔还款。'},409);
+ return json({ok:true,...await creditSnapshot(db,id,now)});
+}
+
+// api/checkout.js
+
+async function onRequestPost5({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: '请求来源无效，请刷新页面后重试。' }, 403);
+  if (!env.XILE_DB) return json({ error: '账户服务尚未启用。' }, 503);
+  const current = await currentUser(request, env);
+  if (current.error) return json({ error: current.error }, 503);
+  if (!current.user) return json({ error: '请先登录，再使用联邦币结账。' }, 401);
+  const body = await readJson(request);
+  if(body?.payment!==undefined&&!["wallet","debit","credit"].includes(body.payment))return json({error:"不支持这个付款方式。"},400);
+  const requestId = typeof body?.requestId === 'string' ? body.requestId : '';
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: '购物请求无效，请清空购物车后重试。' }, 400);
+  if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 20) return json({ error: '购物车内容无效。' }, 400);
+
+  const combined = new Map();
+  for (const item of body.items) {
+    if (!item || typeof item.id !== 'string' || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) return json({ error: '商品数量无效。' }, 400);
+    combined.set(item.id, (combined.get(item.id) || 0) + item.quantity);
+  }
+  const db=env.XILE_DB, discounted=await assemblyPriceActive(db),zone=body.zone==='arena'?'arena':'residential';
+  const lines = [];
+  for (const [id, quantity] of combined) {
+    const product = CATALOG.find((entry) => entry.id === id);
+    if (!product || quantity > 20) return json({ error: '购物车中有无法识别的商品或数量过多。' }, 400);
+    const price=zonePrice(product,discounted,zone);
+    lines.push({ ...product, price, quantity, subtotal: price * quantity });
+  }
+  const total = lines.reduce((sum, item) => sum + item.subtotal, 0);
+  if (!Number.isSafeInteger(total) || total <= 0 || total > 100000) return json({ error: '订单金额无效。' }, 400);
+
+  const orderReceipt=`SELECT o.id,o.total,o.created_at,CASE WHEN e.event_key IS NOT NULL THEN 'credit' WHEN d.order_id IS NOT NULL THEN 'debit' ELSE 'wallet' END AS payment
+    FROM orders o LEFT JOIN bank_credit_events e ON e.user_id=o.user_id AND e.kind='purchase' AND e.event_key=o.id
+      LEFT JOIN bank_debit_purchases d ON d.order_id=o.id AND d.user_id=o.user_id WHERE o.user_id=? AND o.request_id=?`;
+  const existing = await db.prepare(orderReceipt).bind(current.user.id, requestId).first();
+  if (existing) return json({ order: { id: existing.id, total: existing.total, createdAt: existing.created_at, payment:existing.payment }, user: current.user, duplicate: true });
+  if(zone==='arena'){
+    const access=await arenaPermissions(db,current.user.id,request,body.storeVisit);
+    if(!access.allowed)return json({error:access.unavailable?'对练区分店暂时不能结账。':'只有对练区居民能在线下单。其他玩家请步行进对练区分店购买。',arenaAccess:false},access.unavailable?503:403);
+  }
+  if(body.shownTotal!==undefined&&body.shownTotal!==total)return json({error:'货架价格已经更新。请核对新合计后再结账。',priceChanged:true},409);
+
+  const orderId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  if(body.payment==='debit'){
+    const uid=current.user.id;
+    const statements=[
+      db.prepare(`INSERT INTO bank_debit_purchases(order_id,user_id,amount,created_at)
+        SELECT ?,a.user_id,?,? FROM bank_accounts a WHERE a.user_id=? AND a.frozen=0 AND a.deposit>=?
+        AND NOT EXISTS(SELECT 1 FROM orders WHERE user_id=? AND request_id=?)`)
+        .bind(orderId,total,createdAt,uid,total,uid,requestId),
+      db.prepare(`INSERT INTO orders(id,user_id,request_id,total,created_at) SELECT ?,?,?,?,? WHERE changes()=1`)
+        .bind(orderId,uid,requestId,total,createdAt),
+      ...lines.map(item=>db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal)
+        SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
+        .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+    ];
+    const results=await db.batch(statements);
+    if(!results[0]?.meta?.changes){
+      const dup=await db.prepare(orderReceipt).bind(uid,requestId).first();
+      if(dup)return json({order:{id:dup.id,total:dup.total,createdAt:dup.created_at,payment:dup.payment},user:current.user,duplicate:true});
+      return json({error:'银行卡未开通、已冻结，或银行卡余额不足。未改扣钱包。'},409);
+    }
+    return json({order:{id:orderId,total,createdAt,payment:'debit'},user:current.user},201);
+  }
+  if(body.payment==='credit'){
+    const [week]=creditWeek(Date.parse(createdAt));
+    const uid=current.user.id;
+    const statements=[
+      db.prepare(creditRows+`INSERT INTO bank_credit_events(user_id,event_key,kind,amount,created_at)
+        SELECT user_id,?,'purchase',?,? FROM quota WHERE creditLimit-debt>=?
+        AND NOT EXISTS(SELECT 1 FROM orders WHERE user_id=? AND request_id=?)
+        ON CONFLICT(user_id,kind,event_key) DO NOTHING`).bind(week,uid,orderId,total,createdAt,total,uid,requestId),
+      db.prepare(`INSERT INTO orders(id,user_id,request_id,total,created_at)
+        SELECT ?,?,?,?,? WHERE changes()=1`).bind(orderId,uid,requestId,total,createdAt),
+      ...lines.map(item=>db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal)
+        SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
+        .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+    ];
+    const results=await db.batch(statements);
+    if(!results[0]?.meta?.changes){
+      const dup=await db.prepare(orderReceipt).bind(uid,requestId).first();
+      if(dup)return json({order:{id:dup.id,total:dup.total,createdAt:dup.created_at,payment:dup.payment},user:current.user,duplicate:true});
+      return json({error:'尚未申领信用卡，或信用卡可用额度不足。'},409);
+    }
+    return json({order:{id:orderId,total,createdAt,payment:'credit'},user:current.user},201);
+  }
+  const statements = [
+    db.prepare(`UPDATE users SET balance = balance - ?
+      WHERE id = ? AND balance >= ? AND NOT EXISTS (SELECT 1 FROM orders WHERE user_id = ? AND request_id = ?)
+      RETURNING balance`).bind(total, current.user.id, total, current.user.id, requestId),
+    db.prepare(`INSERT INTO orders (id, user_id, request_id, total, created_at)
+      SELECT ?, ?, ?, ?, ? WHERE changes() = 1`).bind(orderId, current.user.id, requestId, total, createdAt),
+    ...lines.map((item) => db.prepare(`INSERT INTO order_items (id, order_id, product_id, product_name, unit_price, quantity, subtotal)
+      SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND user_id = ?)`)
+      .bind(crypto.randomUUID(), orderId, item.id, item.name, item.price, item.quantity, item.subtotal, orderId, current.user.id)),
+    db.prepare(`INSERT INTO wallet_ledger (id, user_id, amount, kind, reference_id, description, created_at)
+      SELECT ?, ?, ?, 'purchase', ?, '喜乐便利店虚拟商品', ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND user_id = ?)`)
+      .bind(crypto.randomUUID(), current.user.id, -total, orderId, createdAt, orderId, current.user.id),
+  ];
+  const results = await db.batch(statements);
+  const updated = results[0]?.results?.[0];
+  if (results[0]?.meta?.changes === 0 || !updated) {
+    const duplicate = await db.prepare(orderReceipt).bind(current.user.id, requestId).first();
+    if (duplicate) return json({ order: { id: duplicate.id, total: duplicate.total, createdAt: duplicate.created_at, payment:duplicate.payment }, user: current.user, duplicate: true });
+    return json({ error: '联邦币余额不足。请调整购物车后再试。', balance: current.user.balance }, 409);
+  }
+
+  return json({ order: { id: orderId, total, createdAt, items: lines.map(({ id, name, price, quantity, subtotal }) => ({ id, name, price, quantity, subtotal })) }, user: { ...current.user, balance: updated.balance } }, 201);
+}
+
+// api/orders.js
+
+async function onRequestGet2({ request, env }) {
+  const current = await currentUser(request, env);
+  if (current.error) return json({ error: current.error, code: 'account_service_unavailable' }, 503);
+  if (!current.user) return json({ error: '请先登录。' }, 401);
+  const rows = await env.XILE_DB.prepare(`SELECT o.id, o.total, o.created_at, i.product_id, i.product_name, i.unit_price, i.quantity, i.subtotal
+    FROM orders o JOIN order_items i ON i.order_id = o.id
+    WHERE o.user_id = ? AND o.id IN (SELECT id FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20)
+    ORDER BY o.created_at DESC, i.product_name`).bind(current.user.id, current.user.id).all();
+  const map = new Map();
+  for (const row of rows.results || []) {
+    if (!map.has(row.id)) map.set(row.id, { id: row.id, total: row.total, createdAt: row.created_at, items: [] });
+    map.get(row.id).items.push({ id: row.product_id, name: row.product_name, price: row.unit_price, quantity: row.quantity, subtotal: row.subtotal });
+  }
+  const ledger = await env.XILE_DB.prepare(`SELECT amount, kind, description, created_at FROM wallet_ledger WHERE user_id = ?
+    UNION ALL SELECT amount, 'issuance', '最高管理员发行联邦币', created_at FROM currency_issuance WHERE recipient = ?
+    UNION ALL SELECT -amount, 'admin_deduction', '管理员没收联邦币：' || reason, created_at FROM wallet_deductions WHERE target_uid = ?
+    ORDER BY created_at DESC LIMIT 25`).bind(current.user.id, current.user.id, current.user.id).all();
+  const inventory = await env.XILE_DB.prepare(NUTRITION_INVENTORY_SQL).bind(current.user.id, current.user.id).all();
+  const availableItems = (inventory.results || []).map(item => ({ ...item, nutrition: nutritionRuleFor(item.id) }));
+  const practiceStock = availableItems.find(i=>i.id==='game-practice-round');
+  if(practiceStock){
+    const row=await env.XILE_DB.prepare('SELECT COUNT(*) AS used FROM practice_round_spend WHERE user_id=?').bind(current.user.id).first();
+    practiceStock.consumedQuantity=Number(row?.used)||0;
+    practiceStock.quantity=Math.max(0,practiceStock.purchasedQuantity-practiceStock.consumedQuantity);
+  }
+  return json({ user: current.user, orders: [...map.values()], ledger: ledger.results, inventory: availableItems.filter(i=>i.quantity>0) });
+}
+
+// api/session.js
+async function onRequestGet3({ request, env }) {
+  const result = await currentUser(request, env);
+  if (result.error) return json({ error: result.error, code: "account_service_unavailable" }, 503);
+  return json({ user: result.user });
+}
+__name(onRequestGet3, "onRequestGet");
+
+// api/store.js
+
+async function onRequestGet4({request,env}) {
+ const q=new URL(request.url).searchParams,section=q.get('section'),zone=q.get('zone')==='arena'?'arena':'residential';
+ const discounted=await assemblyPriceActive(env?.XILE_DB);
+ const products=CATALOG.filter(p=>section==='all'||(section==='range'?p.section==='range':p.section!=='range'));
+ return json({currency:'联邦币',startingBalance:STARTING_BALANCE,activePolicy:discounted?'essentials-relief':null,zone,products:products.map(item=>({id:item.id,name:item.name,price:zonePrice(item,discounted,zone),description:item.description,originalPrice:item.price}))});
+}
+
+// ../.wrangler/tmp/pages-fTdlne/functionsRoutes-0.10257687097351331.mjs
+var routes = [
+  {
+    routePath: "/api/auth/login",
+    mountPath: "/api/auth",
+    method: "POST",
+    middlewares: [],
+    modules: [onRequestPost]
+  },
+  {
+    routePath: "/api/auth/logout",
+    mountPath: "/api/auth",
+    method: "POST",
+    middlewares: [],
+    modules: [onRequestPost2]
+  },
+  {
+    routePath: "/api/auth/register",
+    mountPath: "/api/auth",
+    method: "POST",
+    middlewares: [],
+    modules: [onRequestPost3]
+  },
+  {
+    routePath: "/api/account-tools",
+    mountPath: "/api",
+    method: "GET",
+    middlewares: [],
+    modules: [onRequestGet]
+  },
+  {
+    routePath: "/api/account-tools",
+    mountPath: "/api",
+    method: "POST",
+    middlewares: [],
+    modules: [onRequestPost4]
+  },
+  { routePath: "/api/bank", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestBankGet] },
+  { routePath: "/api/bank", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestBankPost] },
+  { routePath: "/api/credit", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestCreditGet] },
+  { routePath: "/api/credit", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestCreditPost] },
+  { routePath: "/api/telecom", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestTelecomGet] },
+  { routePath: "/api/telecom", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestTelecomPost] },
+  { routePath: "/api/home", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_home_get] },
+  { routePath: "/api/home", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_home_post] },
+  { routePath: "/api/loan", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_loan_get] },
+  { routePath: "/api/loan", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_loan_post] },
+  { routePath: "/api/assembly", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_assembly_get] },
+  { routePath: "/api/assembly", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_assembly_post] },
+  { routePath: "/api/avatar", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_avatar_get] },
+  { routePath: "/api/avatar", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_avatar_post] },
+  { routePath: "/api/arena-store", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_arena_store_get] },
+  { routePath: "/api/arena-store", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_arena_store_post] },
+  { routePath: "/api/nutrition", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_nutrition_get] },
+  { routePath: "/api/nutrition", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_nutrition_post] },
+  { routePath: "/api/practice-rounds", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_practice_rounds_get] },
+  { routePath: "/api/practice-rounds", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_practice_rounds_post] },
+  {
+    routePath: "/api/checkout",
+    mountPath: "/api",
+    method: "POST",
+    middlewares: [],
+    modules: [onRequestPost5]
+  },
+  {
+    routePath: "/api/orders",
+    mountPath: "/api",
+    method: "GET",
+    middlewares: [],
+    modules: [onRequestGet2]
+  },
+  {
+    routePath: "/api/session",
+    mountPath: "/api",
+    method: "GET",
+    middlewares: [],
+    modules: [onRequestGet3]
+  },
+  {
+    routePath: "/api/store",
+    mountPath: "/api",
+    method: "GET",
+    middlewares: [],
+    modules: [onRequestGet4]
+  }
+];
+
+// ../../../../home/agent/.npm/_npx/1bbd4feae803c2bb/node_modules/path-to-regexp/dist.es2015/index.js
+function lexer(str) {
+  var tokens = [];
+  var i = 0;
+  while (i < str.length) {
+    var char = str[i];
+    if (char === "*" || char === "+" || char === "?") {
+      tokens.push({ type: "MODIFIER", index: i, value: str[i++] });
+      continue;
+    }
+    if (char === "\\") {
+      tokens.push({ type: "ESCAPED_CHAR", index: i++, value: str[i++] });
+      continue;
+    }
+    if (char === "{") {
+      tokens.push({ type: "OPEN", index: i, value: str[i++] });
+      continue;
+    }
+    if (char === "}") {
+      tokens.push({ type: "CLOSE", index: i, value: str[i++] });
+      continue;
+    }
+    if (char === ":") {
+      var name = "";
+      var j = i + 1;
+      while (j < str.length) {
+        var code = str.charCodeAt(j);
+        if (
+          // `0-9`
+          code >= 48 && code <= 57 || // `A-Z`
+          code >= 65 && code <= 90 || // `a-z`
+          code >= 97 && code <= 122 || // `_`
+          code === 95
+        ) {
+          name += str[j++];
+          continue;
+        }
+        break;
+      }
+      if (!name)
+        throw new TypeError("Missing parameter name at ".concat(i));
+      tokens.push({ type: "NAME", index: i, value: name });
+      i = j;
+      continue;
+    }
+    if (char === "(") {
+      var count = 1;
+      var pattern = "";
+      var j = i + 1;
+      if (str[j] === "?") {
+        throw new TypeError('Pattern cannot start with "?" at '.concat(j));
+      }
+      while (j < str.length) {
+        if (str[j] === "\\") {
+          pattern += str[j++] + str[j++];
+          continue;
+        }
+        if (str[j] === ")") {
+          count--;
+          if (count === 0) {
+            j++;
+            break;
+          }
+        } else if (str[j] === "(") {
+          count++;
+          if (str[j + 1] !== "?") {
+            throw new TypeError("Capturing groups are not allowed at ".concat(j));
+          }
+        }
+        pattern += str[j++];
+      }
+      if (count)
+        throw new TypeError("Unbalanced pattern at ".concat(i));
+      if (!pattern)
+        throw new TypeError("Missing pattern at ".concat(i));
+      tokens.push({ type: "PATTERN", index: i, value: pattern });
+      i = j;
+      continue;
+    }
+    tokens.push({ type: "CHAR", index: i, value: str[i++] });
+  }
+  tokens.push({ type: "END", index: i, value: "" });
+  return tokens;
+}
+__name(lexer, "lexer");
+function parse(str, options) {
+  if (options === void 0) {
+    options = {};
+  }
+  var tokens = lexer(str);
+  var _a = options.prefixes, prefixes = _a === void 0 ? "./" : _a, _b = options.delimiter, delimiter = _b === void 0 ? "/#?" : _b;
+  var result = [];
+  var key = 0;
+  var i = 0;
+  var path = "";
+  var tryConsume = /* @__PURE__ */ __name(function(type) {
+    if (i < tokens.length && tokens[i].type === type)
+      return tokens[i++].value;
+  }, "tryConsume");
+  var mustConsume = /* @__PURE__ */ __name(function(type) {
+    var value2 = tryConsume(type);
+    if (value2 !== void 0)
+      return value2;
+    var _a2 = tokens[i], nextType = _a2.type, index = _a2.index;
+    throw new TypeError("Unexpected ".concat(nextType, " at ").concat(index, ", expected ").concat(type));
+  }, "mustConsume");
+  var consumeText = /* @__PURE__ */ __name(function() {
+    var result2 = "";
+    var value2;
+    while (value2 = tryConsume("CHAR") || tryConsume("ESCAPED_CHAR")) {
+      result2 += value2;
+    }
+    return result2;
+  }, "consumeText");
+  var isSafe = /* @__PURE__ */ __name(function(value2) {
+    for (var _i = 0, delimiter_1 = delimiter; _i < delimiter_1.length; _i++) {
+      var char2 = delimiter_1[_i];
+      if (value2.indexOf(char2) > -1)
+        return true;
+    }
+    return false;
+  }, "isSafe");
+  var safePattern = /* @__PURE__ */ __name(function(prefix2) {
+    var prev = result[result.length - 1];
+    var prevText = prefix2 || (prev && typeof prev === "string" ? prev : "");
+    if (prev && !prevText) {
+      throw new TypeError('Must have text between two parameters, missing text after "'.concat(prev.name, '"'));
+    }
+    if (!prevText || isSafe(prevText))
+      return "[^".concat(escapeString(delimiter), "]+?");
+    return "(?:(?!".concat(escapeString(prevText), ")[^").concat(escapeString(delimiter), "])+?");
+  }, "safePattern");
+  while (i < tokens.length) {
+    var char = tryConsume("CHAR");
+    var name = tryConsume("NAME");
+    var pattern = tryConsume("PATTERN");
+    if (name || pattern) {
+      var prefix = char || "";
+      if (prefixes.indexOf(prefix) === -1) {
+        path += prefix;
+        prefix = "";
+      }
+      if (path) {
+        result.push(path);
+        path = "";
+      }
+      result.push({
+        name: name || key++,
+        prefix,
+        suffix: "",
+        pattern: pattern || safePattern(prefix),
+        modifier: tryConsume("MODIFIER") || ""
+      });
+      continue;
+    }
+    var value = char || tryConsume("ESCAPED_CHAR");
+    if (value) {
+      path += value;
+      continue;
+    }
+    if (path) {
+      result.push(path);
+      path = "";
+    }
+    var open = tryConsume("OPEN");
+    if (open) {
+      var prefix = consumeText();
+      var name_1 = tryConsume("NAME") || "";
+      var pattern_1 = tryConsume("PATTERN") || "";
+      var suffix = consumeText();
+      mustConsume("CLOSE");
+      result.push({
+        name: name_1 || (pattern_1 ? key++ : ""),
+        pattern: name_1 && !pattern_1 ? safePattern(prefix) : pattern_1,
+        prefix,
+        suffix,
+        modifier: tryConsume("MODIFIER") || ""
+      });
+      continue;
+    }
+    mustConsume("END");
+  }
+  return result;
+}
+__name(parse, "parse");
+function match(str, options) {
+  var keys = [];
+  var re = pathToRegexp(str, keys, options);
+  return regexpToFunction(re, keys, options);
+}
+__name(match, "match");
+function regexpToFunction(re, keys, options) {
+  if (options === void 0) {
+    options = {};
+  }
+  var _a = options.decode, decode = _a === void 0 ? function(x) {
+    return x;
+  } : _a;
+  return function(pathname) {
+    var m = re.exec(pathname);
+    if (!m)
+      return false;
+    var path = m[0], index = m.index;
+    var params = /* @__PURE__ */ Object.create(null);
+    var _loop_1 = /* @__PURE__ */ __name(function(i2) {
+      if (m[i2] === void 0)
+        return "continue";
+      var key = keys[i2 - 1];
+      if (key.modifier === "*" || key.modifier === "+") {
+        params[key.name] = m[i2].split(key.prefix + key.suffix).map(function(value) {
+          return decode(value, key);
+        });
+      } else {
+        params[key.name] = decode(m[i2], key);
+      }
+    }, "_loop_1");
+    for (var i = 1; i < m.length; i++) {
+      _loop_1(i);
+    }
+    return { path, index, params };
+  };
+}
+__name(regexpToFunction, "regexpToFunction");
+function escapeString(str) {
+  return str.replace(/([.+*?=^!:${}()[\]|/\\])/g, "\\$1");
+}
+__name(escapeString, "escapeString");
+function flags(options) {
+  return options && options.sensitive ? "" : "i";
+}
+__name(flags, "flags");
+function regexpToRegexp(path, keys) {
+  if (!keys)
+    return path;
+  var groupsRegex = /\((?:\?<(.*?)>)?(?!\?)/g;
+  var index = 0;
+  var execResult = groupsRegex.exec(path.source);
+  while (execResult) {
+    keys.push({
+      // Use parenthesized substring match if available, index otherwise
+      name: execResult[1] || index++,
+      prefix: "",
+      suffix: "",
+      modifier: "",
+      pattern: ""
+    });
+    execResult = groupsRegex.exec(path.source);
+  }
+  return path;
+}
+__name(regexpToRegexp, "regexpToRegexp");
+function arrayToRegexp(paths, keys, options) {
+  var parts = paths.map(function(path) {
+    return pathToRegexp(path, keys, options).source;
+  });
+  return new RegExp("(?:".concat(parts.join("|"), ")"), flags(options));
+}
+__name(arrayToRegexp, "arrayToRegexp");
+function stringToRegexp(path, keys, options) {
+  return tokensToRegexp(parse(path, options), keys, options);
+}
+__name(stringToRegexp, "stringToRegexp");
+function tokensToRegexp(tokens, keys, options) {
+  if (options === void 0) {
+    options = {};
+  }
+  var _a = options.strict, strict = _a === void 0 ? false : _a, _b = options.start, start = _b === void 0 ? true : _b, _c = options.end, end = _c === void 0 ? true : _c, _d = options.encode, encode = _d === void 0 ? function(x) {
+    return x;
+  } : _d, _e = options.delimiter, delimiter = _e === void 0 ? "/#?" : _e, _f = options.endsWith, endsWith = _f === void 0 ? "" : _f;
+  var endsWithRe = "[".concat(escapeString(endsWith), "]|$");
+  var delimiterRe = "[".concat(escapeString(delimiter), "]");
+  var route = start ? "^" : "";
+  for (var _i = 0, tokens_1 = tokens; _i < tokens_1.length; _i++) {
+    var token = tokens_1[_i];
+    if (typeof token === "string") {
+      route += escapeString(encode(token));
+    } else {
+      var prefix = escapeString(encode(token.prefix));
+      var suffix = escapeString(encode(token.suffix));
+      if (token.pattern) {
+        if (keys)
+          keys.push(token);
+        if (prefix || suffix) {
+          if (token.modifier === "+" || token.modifier === "*") {
+            var mod = token.modifier === "*" ? "?" : "";
+            route += "(?:".concat(prefix, "((?:").concat(token.pattern, ")(?:").concat(suffix).concat(prefix, "(?:").concat(token.pattern, "))*)").concat(suffix, ")").concat(mod);
+          } else {
+            route += "(?:".concat(prefix, "(").concat(token.pattern, ")").concat(suffix, ")").concat(token.modifier);
+          }
+        } else {
+          if (token.modifier === "+" || token.modifier === "*") {
+            throw new TypeError('Can not repeat "'.concat(token.name, '" without a prefix and suffix'));
+          }
+          route += "(".concat(token.pattern, ")").concat(token.modifier);
+        }
+      } else {
+        route += "(?:".concat(prefix).concat(suffix, ")").concat(token.modifier);
+      }
+    }
+  }
+  if (end) {
+    if (!strict)
+      route += "".concat(delimiterRe, "?");
+    route += !options.endsWith ? "$" : "(?=".concat(endsWithRe, ")");
+  } else {
+    var endToken = tokens[tokens.length - 1];
+    var isEndDelimited = typeof endToken === "string" ? delimiterRe.indexOf(endToken[endToken.length - 1]) > -1 : endToken === void 0;
+    if (!strict) {
+      route += "(?:".concat(delimiterRe, "(?=").concat(endsWithRe, "))?");
+    }
+    if (!isEndDelimited) {
+      route += "(?=".concat(delimiterRe, "|").concat(endsWithRe, ")");
+    }
+  }
+  return new RegExp(route, flags(options));
+}
+__name(tokensToRegexp, "tokensToRegexp");
+function pathToRegexp(path, keys, options) {
+  if (path instanceof RegExp)
+    return regexpToRegexp(path, keys);
+  if (Array.isArray(path))
+    return arrayToRegexp(path, keys, options);
+  return stringToRegexp(path, keys, options);
+}
+__name(pathToRegexp, "pathToRegexp");
+
+// ../../../../home/agent/.npm/_npx/1bbd4feae803c2bb/node_modules/wrangler/templates/pages-template-worker.ts
+var escapeRegex = /[.+?^${}()|[\]\\]/g;
+function getOriginalPathPrefix(requestPath, normalizedPrefix) {
+  let end = 0;
+  for (let index = 0; index < normalizedPrefix.length; index++) {
+    end++;
+    if (normalizedPrefix[index] === "/") {
+      while (requestPath[end] === "/") {
+        end++;
+      }
+    }
+  }
+  return requestPath.slice(0, end);
+}
+__name(getOriginalPathPrefix, "getOriginalPathPrefix");
+function* executeRequest(request) {
+  const requestPath = new URL(request.url).pathname;
+  const normalizedRequestPath = requestPath.replace(/\/+/g, "/");
+  for (const route of [...routes].reverse()) {
+    if (route.method && route.method !== request.method) {
+      continue;
+    }
+    const routeMatcher = match(route.routePath.replace(escapeRegex, "\\$&"), {
+      end: false
+    });
+    const mountMatcher = match(route.mountPath.replace(escapeRegex, "\\$&"), {
+      end: false
+    });
+    const matchResult = routeMatcher(requestPath) || routeMatcher(normalizedRequestPath);
+    const originalMountMatch = mountMatcher(requestPath);
+    const mountMatchResult = originalMountMatch || mountMatcher(normalizedRequestPath);
+    if (matchResult && mountMatchResult) {
+      const path = originalMountMatch ? originalMountMatch.path : getOriginalPathPrefix(requestPath, mountMatchResult.path);
+      for (const handler of route.middlewares.flat()) {
+        yield {
+          handler,
+          params: matchResult.params,
+          path
+        };
+      }
+    }
+  }
+  for (const route of routes) {
+    if (route.method && route.method !== request.method) {
+      continue;
+    }
+    const routeMatcher = match(route.routePath.replace(escapeRegex, "\\$&"), {
+      end: true
+    });
+    const mountMatcher = match(route.mountPath.replace(escapeRegex, "\\$&"), {
+      end: false
+    });
+    const matchResult = routeMatcher(requestPath);
+    const mountMatchResult = mountMatcher(requestPath);
+    if (matchResult && mountMatchResult && route.modules.length) {
+      for (const handler of route.modules.flat()) {
+        yield {
+          handler,
+          params: matchResult.params,
+          path: matchResult.path
+        };
+      }
+      break;
+    }
+  }
+}
+__name(executeRequest, "executeRequest");
+var pages_template_worker_default = {
+  async fetch(originalRequest, env, workerContext) {
+    let request = originalRequest;
+    const handlerIterator = executeRequest(request);
+    let data = {};
+    let isFailOpen = false;
+    const next = /* @__PURE__ */ __name(async (input, init) => {
+      if (input !== void 0) {
+        let url = input;
+        if (typeof input === "string") {
+          url = new URL(input, request.url).toString();
+        }
+        request = new Request(url, init);
+      }
+      const result = handlerIterator.next();
+      if (result.done === false) {
+        const { handler, params, path } = result.value;
+        const context = {
+          request: new Request(request.clone()),
+          functionPath: path,
+          next,
+          params,
+          get data() {
+            return data;
+          },
+          set data(value) {
+            if (typeof value !== "object" || value === null) {
+              throw new Error("context.data must be an object");
+            }
+            data = value;
+          },
+          env,
+          waitUntil: workerContext.waitUntil.bind(workerContext),
+          passThroughOnException: /* @__PURE__ */ __name(() => {
+            isFailOpen = true;
+          }, "passThroughOnException")
+        };
+        const response = await handler(context);
+        if (!(response instanceof Response)) {
+          throw new Error("Your Pages function should return a Response");
+        }
+        return cloneResponse(response);
+      } else if ("ASSETS") {
+        const response = await env["ASSETS"].fetch(request);
+        return cloneResponse(response);
+      } else {
+        const response = await fetch(request);
+        return cloneResponse(response);
+      }
+    }, "next");
+    try {
+      return await next();
+    } catch (error) {
+      if (isFailOpen) {
+        const response = await env["ASSETS"].fetch(request);
+        return cloneResponse(response);
+      }
+      throw error;
+    }
+  }
+};
+var cloneResponse = /* @__PURE__ */ __name((response) => (
+  // https://fetch.spec.whatwg.org/#null-body-status
+  new Response(
+    [101, 204, 205, 304].includes(response.status) ? null : response.body,
+    response
+  )
+), "cloneResponse");
+export {
+  pages_template_worker_default as default
+};

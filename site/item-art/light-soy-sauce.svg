@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="鲜味生抽" data-sku="light-soy-sauce" data-shape="dark-soy-sauce-bottle">
+  <title>鲜味生抽</title>
+  <rect width="272" height="235" rx="20" fill="#efe5dc"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><g transform="translate(136 110) rotate(9) scale(0.9)"><path d="M-19-63h38v25q0 10 15 15l9 18v81q0 12-14 13h-58q-14 0-14-12V-4q2-15 13-20 11-5 11-13Z" fill="#573a2e" stroke="#50322a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="-24" y="-84" width="49" height="24" rx="5" fill="#4c3934" stroke="#332c2b" stroke-width="2"/><path d="M-40 19h80v44h-80Z" fill="#a63d37" stroke="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-37 49q15-27 42-14 23 10 34-14m-75 37q23-26 46-16 13 6 24-5" fill="none" stroke="#e7b461" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-19-51v17q-3 11-16 21" fill="none" stroke="#b27d56" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>

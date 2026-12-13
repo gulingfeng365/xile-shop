@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 235" role="img" aria-label="原味芝士片" data-sku="cheese-slices" data-shape="unwrapped-cheese-slices">
+  <title>原味芝士片</title>
+  <rect width="272" height="235" rx="20" fill="#f5eedb"/>
+  <circle cx="142" cy="113" r="83" fill="#fff9ec" opacity=".47"/>
+  <ellipse cx="136" cy="202" rx="90" ry="12" fill="#504535" opacity=".13"/>
+  <g class="product-body"><path d="M63 115 188 80l37 62-121 39Z" fill="#df9a46" stroke="#a56e35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M51 101 165 65l36 61-119 40Z" fill="#edaa54" stroke="#a56e35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 91l118-33 36 58-118 37Z" fill="#f4c86e" stroke="#a97039" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="101" cy="106" rx="9" ry="4" fill="#e9b365" stroke="none" stroke-width="2"/><ellipse cx="152" cy="87" rx="12" ry="5" fill="#e9b365" stroke="none" stroke-width="2"/><ellipse cx="168" cy="111" rx="7" ry="4" fill="#e9b365" stroke="none" stroke-width="2"/><ellipse cx="119" cy="132" rx="6" ry="3" fill="#e9b365" stroke="none" stroke-width="2"/><ellipse cx="181" cy="99" rx="4" ry="3" fill="#e9b365" stroke="none" stroke-width="2"/><path d="M82 178l105-32 28 12-108 30Z" fill="#e8ac58" stroke="#8e6133" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

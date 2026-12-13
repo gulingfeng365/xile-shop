@@ -1,0 +1,9 @@
+.env
+.env.*
+.dev.vars*
+*.sqlite*
+*.pem
+node_modules/
+.wrangler/
+playwright-report/
+test-results/

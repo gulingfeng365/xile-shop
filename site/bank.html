@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214438">
+  <meta name="description" content="在原耽银行管理喜乐便利店的联邦币存款和虚拟银行卡。联邦币不能兑换现金。">
+  <title>原耽银行｜喜乐便利店</title>
+  <link rel="stylesheet" href="bank.css?v=bank-20261213a">
+  <script src="bank.js?v=bank-20261213a" defer></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
+<body class="bank-page">
+  <a class="bank-skip" href="#bank-main">跳到银行内容</a>
+  <header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank" aria-current="page">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/civic">市政厅演练</a>
+        <a href="/services">警方与联邦救援</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+  <main id="bank-main" class="bank-shell" tabindex="-1">
+  <p><a href="/loan">查看联邦币分期贷款 ↗</a></p>
+    <section class="bank-hero" aria-labelledby="bank-title">
+      <div>
+        <p class="bank-kicker">喜乐便利店 · 联邦币服务</p>
+        <h1 id="bank-title">原耽银行</h1>
+        <p>把暂时不用的联邦币存入原耽银行。结账时可以直接从银行卡余额扣款，也可以取回钱包。</p>
+      </div>
+      <span class="bank-hero-seal" aria-label="站内虚拟银行">站内虚拟银行</span>
+    </section>
+
+    <p class="bank-status" id="bank-status" role="status" aria-atomic="true">正在读取银行账户…</p>
+    <noscript><p class="bank-status" data-tone="error">请启用 JavaScript 后使用银行服务。</p></noscript>
+    <section id="bank-unauth" class="bank-message-panel" aria-labelledby="bank-unauth-title" hidden>
+      <h2 id="bank-unauth-title">登录后使用原耽银行</h2>
+      <p>原耽银行使用你的喜乐账户。注册或登录完成后，从账户页进入银行。</p>
+      <a class="bank-button bank-button-primary" href="account.html#desk">去注册 / 登录</a>
+    </section>
+    <div id="bank-retry" class="bank-retry" hidden>
+      <button id="bank-reload" class="bank-button" type="button">重新读取账户</button>
+    </div>
+
+    <div id="bank-dashboard" aria-busy="false" hidden>
+      <section class="bank-balances" aria-labelledby="bank-balances-title">
+        <h2 id="bank-balances-title" class="bank-visually-hidden">账户余额</h2>
+        <div class="bank-balance">
+          <p>钱包可用余额</p>
+          <div><strong id="bank-wallet">—</strong> <span>联邦币</span></div>
+        </div>
+        <div class="bank-balance">
+          <p>银行存款余额</p>
+          <div><strong id="bank-deposit">—</strong> <span>联邦币</span></div>
+        </div>
+      </section>
+
+      <div class="bank-workspace">
+        <section class="bank-panel" aria-labelledby="bank-card-title">
+          <div class="bank-section-head">
+            <div><p class="bank-kicker">01 · 虚拟银行卡</p><h2 id="bank-card-title">我的联邦卡</h2></div>
+            <span class="bank-card-status" id="bank-card-status">未开卡</span>
+          </div>
+          <div class="bank-plastic" id="bank-plastic" data-state="none">
+            <span class="bank-plastic-decoration" aria-hidden="true"></span>
+            <span class="bank-plastic-name">原耽银行</span>
+            <span class="bank-plastic-chip" aria-hidden="true"></span>
+            <span class="bank-card-number" id="bank-card-number">尚未开卡</span>
+            <span class="bank-plastic-mark">FEDERAL COIN <span aria-hidden="true">✦</span></span>
+          </div>
+          <p class="bank-note" id="bank-card-help">免费开通。它是喜乐站内的虚拟卡，不能直接用于购物。</p>
+          <button id="bank-card-button" class="bank-button" type="button">开通虚拟银行卡</button>
+        </section>
+
+        <section class="bank-panel bank-transfer-panel" aria-labelledby="bank-transfer-title">
+          <div class="bank-section-head">
+            <div><p class="bank-kicker">02 · 联邦币转存</p><h2 id="bank-transfer-title">存入或取回</h2></div>
+          </div>
+          <form id="bank-transfer" novalidate>
+            <fieldset id="bank-transfer-fields">
+              <legend class="bank-visually-hidden">转存方向与金额</legend>
+              <label for="bank-action">转存方向</label>
+              <select name="action" id="bank-action">
+                <option value="deposit">存入：钱包 → 银行</option>
+                <option value="withdraw">取回：银行 → 钱包</option>
+              </select>
+              <label for="bank-amount">联邦币金额</label>
+              <input id="bank-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" maxlength="9" required pattern="[1-9][0-9]*" placeholder="输入正整数" aria-describedby="bank-available bank-amount-error">
+              <p class="bank-note bank-available" id="bank-available"></p>
+              <p class="bank-amount-error" id="bank-amount-error" hidden></p>
+              <button id="bank-transfer-button" class="bank-button bank-button-primary" type="submit">核对金额</button>
+            </fieldset>
+          </form>
+        </section>
+      </div>
+
+      <section id="bank-review" class="bank-panel bank-review" aria-labelledby="bank-review-title" hidden>
+        <h2 id="bank-review-title" tabindex="-1">确认这次操作</h2>
+        <p id="bank-review-text"></p>
+        <div class="bank-review-actions">
+          <button id="bank-confirm" class="bank-button bank-button-primary" type="button">确认</button>
+          <button id="bank-cancel" class="bank-button" type="button">取消</button>
+        </div>
+      </section>
+
+      <section class="bank-panel bank-history" aria-labelledby="bank-history-title">
+        <div class="bank-section-head">
+          <div><p class="bank-kicker">03 · 银行流水</p><h2 id="bank-history-title">近期记录</h2></div>
+          <button id="bank-refresh" class="bank-button" type="button">刷新记录</button>
+        </div>
+        <p id="bank-history-empty" class="bank-note">还没有银行记录。</p>
+        <ol id="bank-history-list" aria-label="近期银行流水"></ol>
+      </section>
+    </div>
+
+    <section class="bank-disclaimer" aria-labelledby="bank-disclaimer-title">
+      <h2 id="bank-disclaimer-title">只在喜乐站内使用</h2>
+      <p>联邦币不是真实货币。存款暂不计息，联邦币不能充值现金、提现或兑换。购买虚拟商品可用钱包余额，也可另行申领信用卡。</p>
+    </section>
+  </main>
+  <footer class="bank-footer">
+    <div class="bank-shell"><span>原耽银行 · 喜乐便利店</span><a href="index.html">回到便利店</a></div>
+  </footer>
+</body>
+</html>
