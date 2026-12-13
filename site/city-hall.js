@@ -7,7 +7,7 @@
     button.disabled = true;
     items.hidden = true;
     items.replaceChildren();
-    status.textContent = '正在读取全站议会记录…';
+    status.textContent = '正在读取历史议案…';
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 10000);
     try {
@@ -17,7 +17,8 @@
       if (!result.ok) throw Error();
       const data = await result.json();
       if (!Array.isArray(data.proposals) || !Array.isArray(data.activePolicies)) throw Error();
-      const proposals = data.proposals.filter(p => p.stage === 'open');
+      if (data.readOnly !== true || data.proposals.some(p => p.stage !== 'archived')) throw Error();
+      const proposals = data.proposals;
       const policies = data.activePolicies;
       const add = (row,label,section) => {
         if (!row.title || typeof row.title !== 'string') throw Error();
@@ -28,13 +29,12 @@
         li.append(label + '　',link);
         items.append(li);
       };
-      const now = Date.parse(result.headers.get('date')) || Date.now();
-      proposals.forEach(p => add(p, Date.parse(p.closesAt) <= now ? '已截止，待结案' : '审议中','proposals'));
-      policies.forEach(p => add(p,'已生效','policies'));
-      status.textContent = '未结案议案 ' + proposals.length + ' 项　·　生效中的政策 ' + policies.length + ' 项';
+      proposals.forEach(p => add(p, '只读', 'proposals'));
+      policies.forEach(p => add(p, '有效期内', 'policies'));
+      status.textContent = '历史议案 ' + proposals.length + ' 项　·　有效期内的历史政策 ' + policies.length + ' 项';
       items.hidden = !items.children.length;
     } catch {
-      status.textContent = '暂时无法读取议会记录，请稍后刷新。';
+      status.textContent = '暂时无法读取历史议案，请稍后刷新。';
     } finally {
       clearTimeout(timer);
       button.disabled = false;

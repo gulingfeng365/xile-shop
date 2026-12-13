@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>议会入口｜喜乐城</title>
-  <meta name="description" content="查看联邦、州、市、区议会的席位设置和选举信息，另可参与站内议案表决。">
+  <meta name="description" content="查看联邦、州、市、区议会的席位设置和选举信息，查阅历史议案。">
   <link rel="stylesheet" href="/assembly.css?v=20261213a">
   <link rel="stylesheet" href="/parliament.css?v=41">
   <script defer src="/parliament.js?v=41"></script>
-  <script defer src="/assembly.js?v=20261213a"></script>
-<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
+  <script defer src="/assembly.js?v=archive1"></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=archive1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body>
 <header class="xile-nav">
   <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
@@ -31,7 +31,7 @@
         <a href="/assembly" aria-current="page">议会入口</a>
         <a href="/city-hall">市政厅</a>
         <a href="/elections">选举中心</a>
-        <a href="/services">警方与联邦救援</a>
+        <a href="/services">联邦公共服务</a>
         <a href="/explore">第一人称漫游</a>
         <a href="/home">我的家</a>
         <a href="/loan">原耽银行贷款</a>
@@ -51,7 +51,7 @@
   <section id="parliament" aria-labelledby="parliament-title">
     <header class="pl-header">
       <div><p class="as-kicker">原耽国　/　公共事务</p><h1 id="parliament-title">议会入口</h1></div>
-      <nav aria-label="议会快捷入口"><a href="/elections">选举与公投 ↗</a><a href="#proposal-board">站内议案 ↓</a></nav>
+      <nav aria-label="议会快捷入口"><a href="/elections">选举与公投 ↗</a><a href="#proposal-board">历史议案 ↓</a></nav>
     </header>
     <div class="pl-levels" role="group" aria-label="选择议会层级" hidden>
       <button type="button" aria-pressed="true" data-tier="federal" data-seats="500" data-reserved="150"><b>联邦议会</b><small>500 席 · 独立 150 席</small></button>
@@ -88,71 +88,22 @@
     </div>
   </section>
 
-  <header class="as-hero" id="proposal-board">
-    <div>
-      <p class="as-kicker">原有议案规则</p>
-      <h2>站内议案表决</h2>
-      <p>居民表决议案，不选议员。通过后由政府账号执行。</p>
+  <section class="as-section" id="proposal-board" aria-labelledby="as-proposal-title">
+    <div class="as-heading">
+      <div><p class="as-kicker">只读档案</p><h2 id="as-proposal-title">历史议案</h2></div>
+      <button id="as-reload" class="as-button as-outline" type="button" hidden>刷新记录</button>
     </div>
-    <div class="as-seal"><b><span id="as-seats">31</span> 席</b><span>仅用于议案表决</span></div>
-  </header>
-
-  <div class="as-page-tools">
-    <a href="#as-proposals">查阅议案</a>
-    <a href="#as-policies">生效中的政策</a>
-    <a href="/city-hall">市政厅</a>
-    <a href="/elections">选举与公投</a>
-    <button id="as-reload" class="as-button as-outline" type="button">刷新议会记录</button>
-  </div>
-  <p id="as-status" class="as-notice" role="status" aria-live="polite">正在读取全站议会记录…</p>
-  <noscript><p class="as-notice">请启用 JavaScript 后读取站内共享议会。单机演练不属于这场表决。</p></noscript>
-
-  <section class="as-panel as-rules" aria-labelledby="as-rules-title">
-    <div>
-      <p class="as-kicker">表决规则</p>
-      <h2 id="as-rules-title">议案表决的 31 席如何分配？</h2>
-      <p><strong><span id="as-npcs">24</span> 席 NPC</strong>计入模拟表决。<strong><span id="as-residents">7</span> 席居民代表</strong>由持有联邦 ID 的账号投票按比例分配；选票原始票数与分配后的席位分开显示。</p>
-      <p>同一账号每项议案只投一次。全体议席中至少 <strong id="as-majority">16 席赞成</strong>才通过；反对、弃权与未分配都不计作赞成。投票截止并结案后，才确定结果。</p>
+    <p>旧议案已停止受理。票数按当时的居民投票记录列示，不计入四级议会席位。未结案的记录不推定结果。</p>
+    <p id="as-status" class="as-notice" role="status">请启用 JavaScript 查阅历史议案。</p>
+    <div id="as-content" hidden>
+      <section id="as-proposals" aria-label="议案存档"><div id="as-list" class="as-list"></div></section>
+      <section class="as-panel as-policies" id="as-policies" aria-labelledby="as-policy-title">
+        <h3 id="as-policy-title">仍在有效期内的历史政策</h3>
+        <ul id="as-policy-items"></ul>
+      </section>
     </div>
-    <aside id="as-eligibility" class="as-eligibility">
-      <strong>居民议案投票资格</strong>
-      <p id="as-eligibility-text">正在确认当前账号资格。</p>
-      <a id="as-id-link" href="/telecom#identity">登录或开通联邦 ID →</a>
-    </aside>
   </section>
-
-  <div id="as-content" hidden>
-    <section class="as-section" id="as-proposals" aria-labelledby="as-proposal-title">
-      <div class="as-heading">
-        <div><p class="as-kicker">提案与记录</p><h2 id="as-proposal-title">站内议案 · 31 席表决</h2></div>
-        <div id="as-filters" class="as-filters" role="group" aria-label="按状态筛选">
-          <button class="as-button as-outline" type="button" data-filter="all" aria-pressed="true">全部</button>
-          <button class="as-button as-outline" type="button" data-filter="open" aria-pressed="false">表决中</button>
-          <button class="as-button as-outline" type="button" data-filter="closed" aria-pressed="false">已结案</button>
-          <button class="as-button as-outline" type="button" data-filter="enacted" aria-pressed="false">已执行</button>
-        </div>
-      </div>
-      <div id="as-list" class="as-list"></div>
-    </section>
-
-    <section class="as-panel as-policies" id="as-policies" aria-labelledby="as-policy-title">
-      <p class="as-kicker">站内议案 · 政府执行</p>
-      <h2 id="as-policy-title">生效中的试行政策</h2>
-      <p>议会通过不会自动生效。政府执行后试行 7 天；涉及商品优惠时，只作用于之后符合条件的新订单，不改写既有订单。</p>
-      <ul id="as-policy-items"></ul>
-    </section>
-  </div>
-  <footer class="as-footer"><a href="/">返回喜乐便利店</a><span>虚构政务；不是真实选举或政府服务。截止时间按 UTC+8 显示。</span></footer>
+  <footer class="as-footer"><a href="/city-hall">市政厅</a><span>游戏内政务记录 · 日期按 UTC+8 显示</span></footer>
 </main>
-
-<dialog id="as-confirm" class="as-dialog" aria-labelledby="as-confirm-title" aria-describedby="as-confirm-body">
-  <p class="as-kicker">提交前再核对</p>
-  <h2 id="as-confirm-title"></h2>
-  <p id="as-confirm-body"></p>
-  <div class="as-actions">
-    <button id="as-confirm-submit" type="button" class="as-button">确认提交</button>
-    <button id="as-confirm-cancel" type="button" class="as-button as-outline" autofocus>取消</button>
-  </div>
-</dialog>
 </body>
 </html>
