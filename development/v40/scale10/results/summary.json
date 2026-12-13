@@ -1,0 +1,31 @@
+[
+  {
+    "size": 10000000,
+    "registered": 5364587,
+    "cast": 3113123,
+    "valid": 3094363,
+    "invalid": 18760,
+    "seats": [
+      8,
+      16,
+      8,
+      8
+    ],
+    "popBytes": 400330752,
+    "popPeakKiB": 280240,
+    "popStagesMs": 111845.14,
+    "electionMs": 96332.3066,
+    "electionPeakKiB": 194544,
+    "measuringProcessPeakKiB": 196336,
+    "dbBytes": 187203584,
+    "projectionBytes": 5686,
+    "dbRows": 8478340,
+    "batchCommits": 500,
+    "medianMs": {
+      "rescanRaw": 3170.3171,
+      "readPostedReturns": 0.3783,
+      "readSnapshot": 0.0913
+    },
+    "sameAsCiv38": null
+  }
+]

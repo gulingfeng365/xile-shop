@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城市记忆工坊 · 喜乐城</title>
+<link rel="stylesheet" href="/occupations.css?v=40a">
+<script type="module" src="/occupations.js?v=40a"></script>
+</head>
+<body>
+<header><nav><a href="/">← 街区地图</a><a href="/work">便利店值班 ↗</a></nav></header>
+<main>
+<div class="intro">
+<div><p class="tag">喜乐城　/　职业体验</p><h1>城市记忆工坊</h1></div>
+<label>选择项目 <select id="project"></select></label>
+</div>
+<p class="muted" id="persistence">本页独立体验，不改动正式地图、账户、档案或余额。</p>
+<div id="modes" role="group" aria-label="职业"><button id="map" type="button" aria-pressed="true">制图室</button><button id="archive" type="button" aria-pressed="false">档案室</button></div>
+<noscript>启用 JavaScript 后可体验绘图和档案编目。</noscript>
+<div id="work"></div>
+<div class="notes">
+<details><summary>工作记录</summary><ol id="log"></ol></details>
+<details><summary>职业依据与任务对照</summary>
+<p>以下为所选职业的任务简译。「已关联」表示本页的一部分操作参考了对应任务，并非完整职业培训。</p><div id="source"></div>
+<p>资料来自美国劳工部就业与培训管理局（USDOL/ETA）的 <a href="https://www.onetcenter.org/database.html">O*NET® 31.0 Database</a>，使用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。O*NET® 是 USDOL/ETA 的商标。喜乐项目进行了中文简译、筛选和游戏化改编，地点和案例均为虚构。USDOL/ETA 未批准、认可或测试这些修改。</p>
+</details>
+</div>
+</main>
+</body>
+</html>

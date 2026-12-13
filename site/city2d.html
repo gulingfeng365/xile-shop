@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123f39"><title>银杏路 · 喜乐街区</title>
+<link rel="stylesheet" href="/city2d.css"><script type="module" src="/city2d.js"></script></head>
+<body><div class="frame">
+<header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>银杏路</h1></div>
+<span class="local">仅本页试玩 · 刷新重置</span><a href="/map">返回地图 ↗</a></header>
+<main>
+<section id="task" aria-label="补货委托"><div class="small">喜乐超市 · 补货委托</div><div class="instruction"><strong id="step">准备出门</strong><button id="guide" disabled>带路</button></div>
+<div class="meter" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="counts"><div>后仓<b id="stock">90</b></div><div>手持<b id="carry">0</b></div><div>已交付<b id="done">0</b></div></div></section>
+<section class="world" aria-label="可步行地图">
+<canvas id="game" tabindex="0" aria-label="点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
+<div class="pin" id="pin">家门口</div><button id="overview" aria-pressed="false">全景</button>
+</section>
+<nav aria-label="自动步行到地点" id="places"></nav>
+<section id="play" aria-label="步行与互动">
+<div id="stick" role="group" aria-label="触控摇杆，可用方向键代替"><i></i></div>
+<div class="act"><p role="status" id="status">正在铺设街道…</p><button id="action" disabled>载入中</button></div>
+</section>
+<p id="keys">点地图或地点自动步行 · 拖摇杆或按方向键移动 · E 互动</p>
+</main>
+<dialog aria-labelledby="title"><h2 id="title"></h2><p id="body"></p><a id="visit"></a><form method="dialog"><button autofocus>回到街上</button></form></dialog>
+</div></body></html>
