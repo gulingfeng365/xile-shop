@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18463e">
+<title>街坊的一天｜银杏路</title>
+<link rel="stylesheet" href="/npc-life.css?v=47"><script defer src="/npc-life.js?v=47"></script>
+</head>
+<body>
+<header><a href="/life">← 银杏路生活</a><a href="/neighborhood-diary">街坊约簿 ↗</a></header>
+<main>
+<section class="banner">
+<div><small>银杏路　/　街坊小组</small><h1>街坊的一天</h1><p>十二个人，四处常去的地方。<br>今天谁碰见了谁？</p></div>
+<svg viewBox="0 0 320 180" aria-hidden="true">
+<path fill="#326858" d="M1 133 144 38 320 90 201 180Z"/>
+<path fill="#c5c593" d="m21 129 128-82 147 47-101 77Z"/>
+<path fill="#87533b" d="M70 62h8v59h-8zm154-38h7v59h-7z"/>
+<path fill="#e9b44a" d="M71 78C38 78 39 25 69 9c23 14 43 67 2 69M224 54c-27 2-21-31 1-48 27 13 31 46-1 48"/>
+<path fill="#b36d43" d="m99 84 88-39 65 19v41l-82 44-71-24Z"/>
+<path fill="#f5d4a0" d="m99 84 88-39 65 19-83 43Z"/>
+<path fill="#e89d60" d="m99 84 70 23v42l-70-24Z"/>
+<path stroke-width="8" stroke="#693e2d" fill="none" d="m108 111 53 19m18-2 61-31"/>
+<path fill="#fff5dc" d="m125 81 25-12 21 7 24-11 23 6-44 24Z"/>
+<path fill="#3e7c74" d="M104 81V55Q120 34 138 53v27l-13 6Z"/>
+<circle fill="#edb579" cx="121" cy="38" r="14"/><path fill="#323c36" d="M106 41q-4-34 28-12l-4 7-14-2-4 10Z"/>
+<path fill="#e47354" d="M188 105V80q17-14 34-1v24l-20 9Z"/>
+<circle fill="#efc595" cx="207" cy="66" r="13"/><path fill="#443932" d="M191 66q0-21 21-14 12 5 6 24l-15-2 2-8Z"/>
+<path fill="#d78154" d="m57 140 14-5 8 3-11 3Zm171 1 8-9 15 2-9 5Z"/>
+</svg>
+</section>
+<div class="row"><span id="clock">正在核对世界时间…</span><button id="refresh">看近况</button></div>
+<p id="status" role="status"></p>
+<div id="board" hidden>
+<section class="columns">
+<div>
+<label for="who">看看谁的一天</label>
+<select id="who"></select>
+<h2 id="name"></h2><p id="role"></p><p id="visit"></p>
+<p class="minor" id="traits"></p>
+<div class="meters" id="stats"></div>
+<p id="lasting"></p>
+</div>
+<div class="note">
+<h2>上回聊的主意</h2>
+<p id="source"></p><p id="next"></p>
+<button id="pass" hidden>匿名托付这个主意</button>
+<a id="diary">约个时间，搭把手 ↗</a>
+<a id="login" href="/account#desk" hidden>登录查看自己的往来 ↗</a>
+</div>
+</section>
+<section>
+<h2 id="recent-title">行动足迹</h2>
+<div id="recent"></div>
+</section>
+<section>
+<h2>街角碰面</h2>
+<p class="minor">两个人都愿意聊，才会一起交换经验。点名字看另一方的近况。</p>
+<div id="pairs"></div>
+</section>
+</div>
+<footer>跟着街坊约簿的到访时段行动。足迹显示最近两个游戏日里的记录，按需更新。</footer>
+</main>
+</body></html>

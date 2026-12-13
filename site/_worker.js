@@ -708,6 +708,8 @@ const civicReferendumAdmin = (() => {
 
 // Lab authorization guard. It runs before all route matching and asset fallback.
 const xileLabAssets = new Set([
+ 'policy-validation.html','policy-validation.css','policy-validation.js','policy-engine.js',
+ 'civic-constitution.html',
  'civic.html','civic.css','civic.js',
  'work.html','work.css','work.js',
  'occupations.html','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
@@ -740,6 +742,7 @@ function xileLabRoute(request) {
  }
  const normalized='/'+pieces.join('/');
  if(normalized==='/api/world/lab-access')return {access:true};
+ if(normalized==='/resource-desk'||/^\/resource-desk\.(html|js|css|svg)$/.test(normalized))return {asset:normalized==='/resource-desk'?'/resource-desk.html':normalized,unsafe:path!==normalized&&url.pathname!==normalized};
  if(normalized==='/lab'||normalized==='/lab.html'||normalized==='/lab.css'||normalized==='/lab.js'){
   return {asset:normalized==='/lab'?'/lab.html':normalized,
     unsafe:path!==normalized&&url.pathname!==normalized}; 
@@ -3361,6 +3364,356 @@ async function worldGalleryRoom(request,env) {
   }catch{return fail(503,'暂时无法确认相册状态，请刷新重试。')}
 }
 
+// M47 • private parcel handoff. Only M44 timetables are shared with passenger services.
+const worldParcelPost = (() => {
+  const hour=3600000;
+  const goods={bus:'银杏种子袋',sq:'浮雕邮戳套装',nw:'海玻璃标本',dh:'花色样本册'};
+  const station=v=>typeof v==='string'&&Object.hasOwn(goods,v);
+  const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+  const respond=(data,status=200,headers={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const reject=(error,status)=>respond({ok:false,error},status);
+  async function read(request){
+    if(!request.body||request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return;
+    const reader=request.body.getReader(),buf=new Uint8Array(768);
+    try{
+      let n=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(n+value.length>buf.length){reader.cancel().catch(()=>{});return}
+        buf.set(value,n);n+=value.length;
+      }
+      const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+      if(!body||!uuid(body.requestId))return;
+      const {op,requestId,stop,previous,item,rev,code,ship,job,via}=body,k=Object.keys(body).length;
+      if(op==='collect'&&k===3&&station(stop))return {op,requestId,stop};
+      if(op==='invite'&&k===4&&station(stop)&&(previous===null||uuid(previous)))return {op,requestId,stop,previous};
+      if(op==='disable'&&k===3&&uuid(previous))return {op,requestId,previous};
+      if(op==='send'&&k===6&&station(stop)&&uuid(item)&&Number.isSafeInteger(rev)&&rev>0&&
+        (code===null||(typeof code==='string'&&/^[A-F0-9]{24}$/.test(code))))return {op,requestId,item,rev,stop,code};
+      if((op==='cancel'||op==='pickup')&&k===3&&uuid(ship))return {op,requestId,ship};
+      if(op==='sort'&&k===4&&uuid(job)&&station(via))return {op,requestId,job,via};
+    }catch{}finally{reader.releaseLock()}
+  }
+  // Postal compartments follow the published times, not passenger capacity.
+  // An unsorted bag gets an hour of processing; a correct volunteer sort can
+  // reach the same destination on an earlier connection.
+  const service=(now,src,delay=0)=>transitSearch(now,src,new Map(),now+delay);
+  const routeData=legs=>({route:JSON.stringify(legs.map(({line,from,to,departure,arrival})=>
+    ({line,from,to,departure,arrival}))),depart:legs[0].departure,arrive:legs.at(-1).arrival});
+  const digest=code=>sha256('parcel-post:receive:'+code);
+  const capacity=actor=>`((SELECT COUNT(*) FROM xile_pp_goods WHERE holder=${actor})+
+      (SELECT COUNT(*) FROM xile_pp_shipments WHERE receiver=${actor} AND state='open' AND sender<>receiver))<20`;
+  const sortKey=`p.state='open' AND p.sorted IS NULL AND p.sender<>?1 AND p.receiver<>?1`;
+  function describe(p,now,actor){
+    const legs=JSON.parse(p.route);
+    const nextLeg=legs.find(l=>l.arrival>now);
+    const state=p.state!=='open'?p.state:now>=p.arrive?'ready':
+      !p.sorted&&now<p.sent+hour?'sorting':now<p.depart?'queued':nextLeg.departure<=now?'moving':'transfer';
+    return {ship:p.ship,own:p.sender===actor,incoming:p.receiver===actor,origin:p.origin,src:p.src,dst:p.dst,
+       sent:p.sent,depart:p.depart,arrive:p.arrive,closed:p.closed,sorted:p.sorted,state,legs};
+  }
+  async function list(db,actor){
+    const snap=await readWorldClock(db);
+    const summary={ok:true,stops:transitStops,goods,signedIn:!!actor,worldMs:snap.worldMs,rate:snap.rate};
+    if(!actor)return respond(summary);
+    const shipCols='SELECT p.*,g.origin FROM xile_pp_shipments p JOIN xile_pp_goods g ON g.item=p.item';
+    const [stock,inv,raw,log,jobs,today,time]=await db.batch([
+      db.prepare('SELECT item,rev,origin,station FROM xile_pp_goods WHERE holder=? AND locked_by IS NULL ORDER BY created DESC,item LIMIT 20').bind(actor),
+      db.prepare('SELECT issued,station,expires FROM xile_pp_invites WHERE recipient=?').bind(actor),
+      db.prepare(shipCols+" WHERE (p.sender=?1 OR p.receiver=?1) AND p.state='open' ORDER BY p.sent DESC LIMIT 30").bind(actor),
+      db.prepare(shipCols+' WHERE (p.sender=?1 OR p.receiver=?1) AND p.closed IS NOT NULL ORDER BY p.closed DESC LIMIT 10').bind(actor),
+      db.prepare(`SELECT p.job,p.src,p.dst,p.sent,p.arrive FROM xile_pp_shipments p WHERE ${sortKey}
+          AND p.sent>?2 ORDER BY p.sent LIMIT 48`).bind(actor,snap.worldMs-hour),
+      db.prepare(`SELECT op,COUNT(*) AS n FROM xile_pp_events e CROSS JOIN xile_world_now w
+        WHERE e.actor=? AND e.day=w.day_index AND op IN ('collect','sort') GROUP BY op`).bind(actor),
+      db.prepare('SELECT * FROM xile_world_now')
+    ]);
+    const {worldMs:now,rate}=worldSnapshotFromDb(time.results[0]);
+    const counts=Object.fromEntries(today.results.map(t=>[t.op,t.n]));
+    const routes={},queue=[];
+    for(const p of jobs.results){
+      if(p.sent+hour<=now)continue;
+      const legs=(routes[p.src]??=service(now,p.src))[p.dst];
+      if(!legs||legs.at(-1).arrival>=p.arrive)continue;
+      // Deliberately omit item, ship ID, participant details and all private codes.
+      queue.push({job:p.job,src:p.src,dst:p.dst,line:legs[0].line,arrive:p.arrive,proposed:legs.at(-1).arrival,deadline:p.sent+hour});
+      if(queue.length===6)break;
+    }
+    return respond({...summary,worldMs:now,rate,stock:stock.results,
+      invite:inv.results[0]?.expires>now?inv.results[0]:null,open:raw.results.map(p=>describe(p,now,actor)),
+      history:log.results.map(p=>describe(p,now,actor)),collected:!!counts.collect,
+      sortedCount:counts.sort||0,queue,lines:transitLines.map(([line,from,to])=>({line,from,to}))});
+  }
+  async function write(db,actor,b){
+    const {requestId,...data}=b,intent=await sha256(JSON.stringify(data));
+    async function prior(){
+      const r=await db.prepare('SELECT intent FROM xile_pp_events WHERE actor=? AND nonce=?').bind(actor,requestId).first();
+      return !r?null:r.intent===intent?respond({ok:true,replayed:true}):reject('操作编号已使用。',409);
+    }
+    const replay=await prior();if(replay)return replay;
+    const miss=async()=>await prior()||reject('状态已变化、名额已满或超过每分钟 18 次操作。请刷新核对。',409);
+    const now=(await readWorldClock(db)).worldMs;
+    // SQL fragments below are static. Every user-supplied value is bound.
+    const args=[actor,requestId,intent,b.op,now],bind=value=>'?'+args.push(value);
+    let from='',guard='1',fields={},pin;
+    if(b.op==='collect'){
+      fields={station:bind(b.stop),item:bind(crypto.randomUUID())};
+      guard=capacity('?1')+" AND NOT EXISTS (SELECT 1 FROM xile_pp_events WHERE actor=?1 AND day=w.day_index AND op='collect')";
+    }else if(b.op==='invite'){
+      // The server never stores the original 96-bit code. A lost response
+      // may be retried, but a lost code must be replaced by its recipient.
+      pin=Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+      fields={station:bind(b.stop),proof:bind(await digest(pin))};
+      guard=capacity('?1')+` AND w.world_ms<=253402185599999 AND
+         (SELECT issued FROM xile_pp_invites WHERE recipient=?1 AND expires>w.world_ms) IS ${bind(b.previous)}`;
+    }else if(b.op==='disable'){
+      guard=`EXISTS(SELECT 1 FROM xile_pp_invites WHERE recipient=?1 AND issued=${bind(b.previous)})`;
+    }else if(b.op==='send'){
+      const stock=await db.prepare('SELECT station FROM xile_pp_goods WHERE item=? AND holder=? AND rev=? AND locked_by IS NULL')
+          .bind(b.item,actor,b.rev).first();
+      if(!stock||stock.station===b.stop)return miss();
+      const legs=service(now,stock.station,hour)[b.stop];if(!legs)return miss();
+      const {route,depart,arrive}=routeData(legs);
+      fields={item:'g.item',ship:bind(crypto.randomUUID()),job:bind(crypto.randomUUID()),station:bind(b.stop),
+          route:bind(route),depart:bind(depart),arrive:bind(arrive),recipient:'?1'};
+      from=' CROSS JOIN xile_pp_goods g';
+      guard=`g.item=${bind(b.item)} AND g.holder=?1 AND g.rev=${bind(b.rev)} AND g.locked_by IS NULL
+         AND g.station=${bind(stock.station)} AND w.world_ms+3600000<${fields.depart}
+         AND (SELECT COUNT(*) FROM xile_pp_shipments WHERE sender=?1 AND state='open')<8`;
+      if(b.code){
+        from+=' CROSS JOIN xile_pp_invites i';
+        fields.recipient='i.recipient';fields.proof='i.proof';
+        guard+=` AND i.proof=${bind(await digest(b.code))} AND i.station=${fields.station}
+            AND i.recipient<>?1 AND i.expires>w.world_ms AND ${capacity('i.recipient')}`;
+      }
+    }else if(b.op==='sort'){
+      const p=await db.prepare(`SELECT src,dst FROM xile_pp_shipments p WHERE ${sortKey} AND p.job=?2`).bind(actor,b.job).first();
+      if(!p)return miss();
+      const legs=service(now,p.src)[p.dst];if(!legs)return miss();
+      if(legs[0].to!==b.via)return reject('分区与首程不符，或可接驳的班次变了。请核对分拣表。',409);
+      const {route,depart,arrive}=routeData(legs);
+      fields={ship:'p.ship',job:'p.job',item:'p.item',route:bind(route),depart:bind(depart),arrive:bind(arrive)};
+      from=' CROSS JOIN xile_pp_shipments p';
+      guard=`${sortKey} AND p.job=${bind(b.job)} AND p.sent<=w.world_ms AND p.sent+3600000>w.world_ms
+            AND w.world_ms<${fields.depart} AND p.arrive>${fields.arrive}`;
+    }else{
+      from=' CROSS JOIN xile_pp_shipments p JOIN xile_pp_goods g ON g.locked_by=p.ship AND g.item=p.item AND g.holder=p.sender';
+      fields={item:'p.item',ship:'p.ship',station:'p.dst'};
+      guard=`p.ship=${bind(b.ship)} AND p.state='open' AND p.sent<=w.world_ms AND `+
+       (b.op==='cancel'?'p.sender=?1 AND w.world_ms<p.depart':'p.receiver=?1 AND w.world_ms>=p.arrive');
+    }
+    const append=`INSERT INTO xile_pp_events(actor,nonce,intent,op,world_ms,server_ms,day${Object.keys(fields).map(k=>','+k).join('')})
+      SELECT ?1,?2,?3,?4,w.world_ms,w.server_ms,w.day_index${Object.values(fields).map(v=>','+v).join('')}
+      FROM xile_world_now w${from}
+      WHERE w.world_ms>=?5 AND NOT EXISTS(SELECT 1 FROM xile_pp_events WHERE actor=?1 AND nonce=?2)
+        AND (SELECT COUNT(*) FROM xile_pp_events WHERE actor=?1 AND server_ms>w.server_ms-60000)<18
+        AND (${guard})`;
+    const r=await db.prepare(append).bind(...args).run();
+    if(!r.meta.changes)return miss();
+    return respond({ok:true,replayed:false,...(pin?{code:pin}:{})},201);
+  }
+  return async(request,env)=>{
+    if(!['GET','POST'].includes(request.method))return respond({error:'不支持此请求。'},405,{allow:'GET, POST'});
+    const posting=request.method==='POST';
+    if(posting&&!sameOrigin(request))return reject('请从本站操作。',403);
+    if(!env.XILE_WORLD_DB)return reject('邮政暂时停办。',503);
+    try{
+      const {user,error}=await currentUser(request,env);
+      if(error)return reject('账户服务暂不可用。',503);
+      const actor=typeof user?.id==='string'&&user.id?await sha256('pp:v1:'+user.id):null;
+      if(!posting)return await list(env.XILE_WORLD_DB,actor);
+      if(!actor)return reject('请先登录。',401);
+      const b=await read(request);if(!b)return reject('请核对邮政信息。',400);
+      return await write(env.XILE_WORLD_DB,actor,b);
+    }catch{return reject('未能确认邮政记录，请刷新。',503)}
+  };
+})();
+
+// Uses the existing sameOrigin, currentUser, json helpers. Server wall time, not the game clock.
+// Mirrored from PR#5 e172493 / ops/cloudflare-budget.mjs; qa checks the seven envelopes.
+// V4 override: >=80% advises limiting new work, >=90% advises pausing nonessential work.
+// Manual history is separate from signed ops_snapshot and cannot authorize any workload.
+async function worldResourceDesk(request,env) {
+  const reply=(data,status=200)=>json(data,status,{'cache-control':'private, no-store','vary':'Cookie','x-robots-tag':'noindex, nofollow'});
+  const hide=()=>reply({error:'找不到这个页面。'},404);
+  const unavailable=()=>reply({error:'暂时无法读取资源记录，请稍后重试。'},503);
+  try {
+    if(!env.XILE_OWNER_UID)return hide();
+    const {user}=await currentUser(request,env);
+    if(!user||user.id!==env.XILE_OWNER_UID)return hide();
+    const post=request.method==='POST';
+    if(!post&&request.method!=='GET')return reply({error:'不支持此操作。'},405);
+    if(post&&!sameOrigin(request))return reply({error:'请从本站提交。'},403);
+    const db=env.XILE_WORLD_DB;
+    if(!db)return unavailable();
+    const envelope={
+      worker_requests:10000000,worker_cpu_ms:30000000,d1_rows_read:25000000000,
+      d1_rows_written:50000000,d1_storage_bytes:5000000000,do_requests:1000000,do_gb_seconds:400000
+    };
+    const keys=Object.keys(envelope);
+    const real=Date.now(),freshFor=300000;
+    const integer=n=>Number.isSafeInteger(n)&&n>=0;
+    const exact=(value,list)=>value&&typeof value==='object'&&!Array.isArray(value)&&
+      Object.keys(value).length===list.length&&list.every(key=>Object.hasOwn(value,key));
+    const query=(s,...args)=>db.prepare(s).bind(...args);
+    let saved=null;
+    if(post) {
+      const bad=()=>reply({error:'请核对账期、观测时间和各项读数。'},400);
+      if(!/^application\/json\s*(?:;|$)/i.test(request.headers.get('content-type')||''))return bad();
+      const tooBig=()=>reply({error:'记录过长。'},413);
+      if(Number(request.headers.get('content-length'))>2048)return tooBig();
+      if(!request.body)return bad();
+      let doc;
+      try {
+        const reader=request.body.getReader(),buf=new Uint8Array(2048);let count=0;
+        try {
+          for(;;){
+            const {done,value}=await reader.read();if(done)break;
+            if(count+value.length>buf.length){reader.cancel().catch(()=>{});return tooBig()}
+            buf.set(value,count);count+=value.length;
+          }
+        }finally{reader.releaseLock()}
+        doc=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,count)));
+      }catch{return bad()}
+      if(!exact(doc,['base','since','until','through','usage']))return bad();
+      const {base,since,until,through,usage}=doc;
+      if(!integer(base)||base>=Number.MAX_SAFE_INTEGER||![since,until,through].every(integer)||
+        since<=0||since>through||through>=until||until-since>32*86400000||through>real||real>=until||
+        !exact(usage,keys)||keys.some(k=>usage[k]!==null&&!integer(usage[k]))||keys.every(k=>usage[k]===null))return bad();
+      const payload=JSON.stringify(Object.fromEntries(keys.map(k=>[k,usage[k]])));
+      const next=base+1;
+      // A single conditional write; even competing sessions with different tabs cannot fork.
+      // Replay identity is the parent revision plus the canonical, field-ordered snapshot.
+      const [put,found]=await db.batch([
+        query(`INSERT INTO world_desk47_readings(rev,submitted_ms,period_start,period_end,through_ms,readings)
+          SELECT ?1,?2,?3,?4,?5,?6 WHERE COALESCE((SELECT MAX(rev) FROM world_desk47_readings),0)=?7
+          ON CONFLICT(rev) DO NOTHING RETURNING rev`,next,real,since,until,through,payload,base),
+        query(`SELECT rev FROM world_desk47_readings WHERE rev=?1 AND period_start=?2 AND period_end=?3
+          AND through_ms=?4 AND readings=?5`,next,since,until,through,payload)
+      ]);
+      if(!found.results.length)return reply({error:'另一页已保存新记录。请刷新后重新核对。'},409);
+      saved={revision:next,replay:!put.results.length};
+    }
+    const history=await db.prepare(`SELECT rev,submitted_ms,period_start,period_end,through_ms,readings
+      FROM world_desk47_readings ORDER BY rev DESC LIMIT 8`).all();
+    const at=Date.now();
+    const rows=history.results.map(r=>{
+      const usage=JSON.parse(r.readings);
+      const stale=at<r.through_ms||at>=r.period_end||at-r.through_ms>=freshFor;
+      const levels=keys.map(k=>usage[k]==null?'unknown':
+        usage[k]>=envelope[k]*.9?'pause':usage[k]>=envelope[k]*.8?'limit':
+        usage[k]>=envelope[k]*.7?'warn':'ok');
+      return {rev:r.rev,since:r.period_start,until:r.period_end,through:r.through_ms,recorded:r.submitted_ms,
+        usage,level:Object.fromEntries(keys.map((k,i)=>[k,levels[i]])),stale,
+        partial:levels.includes('unknown')};
+    });
+    const meta=history.meta||{};
+    return reply({ok:true,at,saved,envelope,freshFor,rows,
+      metering:{historyRowsRead:integer(meta.rows_read)?meta.rows_read:null,worldBytes:integer(meta.size_after)?meta.size_after:null},
+      billing:null,authority:false},saved&&!saved.replay?201:200);
+  }catch{return unavailable()}
+}
+
+// M47 Community nursery. Separate garden stock only.
+const m47Supply=(()=>{
+const send=(body,status=200,more={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...more});
+const fail=(status,error,more)=>send({ok:false,error},status,more);
+const busy=()=>fail(503,'暂时无法核对苗圃，请稍后再试。');
+const hash=(...args)=>sha256(JSON.stringify(args));
+async function readBody(req){
+  if(Number(req.headers.get('content-length'))>768)return null;
+  const r=req.body?.getReader();if(!r)return null;
+  const buf=new Uint8Array(768);let n=0;
+  try{
+    while(true){
+      const {value,done}=await r.read();if(done)break;
+      if(n+value.length>buf.length){r.cancel().catch(()=>{});return null}
+      buf.set(value,n);n+=value.length;
+    }
+    return JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,n)));
+  }catch{return null}finally{r.releaseLock()}
+}
+const plants={daisy:{name:'雏菊',soil:2,water:1,minutes:2},iris:{name:'鸢尾',soil:1,water:3,minutes:4},rose:{name:'月季',soil:3,water:2,minutes:6}};
+const parks={river:{name:'滨河步道',minutes:1},square:{name:'站前广场',minutes:3}};
+const daily={soil:6,water:6,seeds:3,plots:6};
+const get=async(db,actor,context)=>{
+ const sample=await worldNowMs(db);
+ const qs=[db.prepare('SELECT * FROM xile_world_now'),db.prepare('SELECT * FROM xile_coop_beds WHERE until_ms>(SELECT world_ms FROM xile_world_now) ORDER BY park,bed')];
+ for(const k of Object.keys(parks))qs.push(db.prepare('SELECT * FROM xile_coop_trays WHERE park=? AND park IS NOT NULL AND units>0 ORDER BY arrival,lot LIMIT 12').bind(k));
+ if(actor)qs.push(db.prepare('SELECT * FROM xile_coop_trays WHERE owner=? ORDER BY started DESC LIMIT 6').bind(actor),
+   db.prepare("SELECT action,species FROM xile_coop_steps WHERE actor=? AND world_day=(SELECT day_index FROM xile_world_now) AND action IN ('grow','plant')").bind(actor));
+ const [clock,rows,a,b,mine,used]=await db.batch(qs);
+ const {world_ms:worldMs,rate,day_index:day}=clock.results[0];
+ if(worldMs<sample)return busy();
+ const beds=rows.results.filter(x=>x.until_ms>worldMs).map(x=>({park:x.park,bed:x.bed,species:x.species,planted:x.planted,mature:x.mature,until:x.until_ms}));
+ const tray=t=>({lot:t.lot,species:t.species,started:t.started,ready:t.ready,park:t.park,arrival:t.arrival,units:t.units});
+ const remaining={...daily};
+ for(const x of used?.results||[]){
+   if(x.action==='plant'){remaining.plots--;continue}
+   remaining.seeds--;remaining.soil-=plants[x.species].soil;remaining.water-=plants[x.species].water;
+ }
+ return send({ok:true,authenticated:!!actor,context,plants,parks,daily,worldMs,rate,day,beds,
+   shipments:[...a.results,...b.results].map(tray),mine:(mine?.results||[]).map(tray),remaining:actor?remaining:null});
+};
+const append=`INSERT INTO xile_coop_steps(actor,receipt,proof,action,lot,species,park,bed,world_ms,server_ms,world_day)
+ SELECT ?1,?2,?3,?4,?5,?6,?7,?8,c.world_ms,c.server_ms,c.day_index FROM xile_world_now c
+ WHERE c.day_index=c.floor_day_index AND c.day_index=?9 AND c.world_ms>=?10 AND c.world_ms<=253402243199999
+ AND NOT EXISTS(SELECT 1 FROM xile_coop_steps WHERE actor=?1 AND server_ms>c.server_ms-60000 ORDER BY server_ms DESC LIMIT 1 OFFSET 19)
+ AND NOT EXISTS(SELECT 1 FROM xile_coop_steps WHERE actor=?1 AND server_ms>c.server_ms-86400000 ORDER BY server_ms DESC LIMIT 1 OFFSET 119)
+ ON CONFLICT(actor,receipt) DO NOTHING RETURNING world_ms,action,lot`;
+return async(request,env)=>{
+ try{
+   const post=request.method==='POST';
+   if(!post&&request.method!=='GET')return fail(405,'只支持读取或提交。',{allow:'GET, POST'});
+   if(new URL(request.url).search)return fail(400,'不接受查询参数。');
+   if(post&&!sameOrigin(request))return fail(403,'请从本站提交。');
+   const db=env.XILE_WORLD_DB;if(!db)return busy();
+   const {user,error,tokenHash}=await currentUser(request,env);if(error)return busy();
+   const actor=user?await hash('supply:v1',user.id):null,context=user?(await hash('supply:view:v1',tokenHash,user.id)).slice(0,24):null;
+   if(!post)return await get(db,actor,context);
+   if(!actor)return fail(401,'请先登录。');
+   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'仅接受 JSON。');
+   const x=await readBody(request);
+   if(!x||!['grow','send','plant'].includes(x.action)||typeof x.context!=='string'||typeof x.requestId!=='string'||
+     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x.requestId)||!Number.isSafeInteger(x.day)||
+     typeof x.species!=='string'||!Object.hasOwn(plants,x.species))return fail(400,'请核对品种与日期。');
+   if(!equalText(x.context,context))return fail(409,'登录状态变化，请刷新。');
+   const fields=['context','action','species','day','requestId'];
+   if(x.action!=='grow'){
+     fields.push('park','lot');
+     if(typeof x.park!=='string'||!Object.hasOwn(parks,x.park)||typeof x.lot!=='string'||!/^[a-f0-9]{32}$/.test(x.lot))return fail(400,'请核对苗盘和目的地。');
+   }
+   if(x.action==='plant'){
+     fields.push('bed');if(!Number.isSafeInteger(x.bed)||x.bed<1||x.bed>12)return fail(400,'请核对花位。');
+   }
+   if(Object.keys(x).length!==fields.length||!fields.every(k=>Object.hasOwn(x,k)))return fail(400,'不能修改其他字段。');
+   const receipt=await hash('supply:req:v1',actor,x.requestId);
+   const proof=await hash('supply:body:v1',actor,x.action,x.day,x.species,x.lot,x.park,x.bed);
+   const lot=x.lot||(await hash('supply:lot:v1',receipt)).slice(0,32);
+   const replay=()=>db.prepare('SELECT proof,world_ms,action,lot FROM xile_coop_steps WHERE actor=? AND receipt=?').bind(actor,receipt).first();
+   const done=(r,repeat)=>send({ok:true,action:r.action,at:r.world_ms,lot:r.lot,replayed:repeat},repeat?200:201);
+   const now=await worldNowMs(db);
+   try{
+     const row=await db.prepare(append).bind(actor,receipt,proof,x.action,lot,x.species,x.park??null,x.bed??null,x.day,now).first();
+     if(row)return done(row,false);
+   }catch(e){
+     const m=String(e?.message||'');
+     if(m.includes('coop-seeds'))return fail(409,'育苗台正忙，或今天的材料不足。');
+     if(m.includes('coop-route'))return fail(409,'这盘还不能发运，或目的地货架已满。');
+     if(m.includes('coop-bed'))return fail(409,'苗量、花位或种植额度已变化，请刷新。');
+     throw e;
+   }
+   const prior=await replay();
+   if(prior)return equalText(proof,prior.proof)?done(prior,true):fail(409,'提交编号冲突，请刷新。');
+   const c=await db.prepare('SELECT day_index FROM xile_world_now').first();
+   if(c?.day_index!==x.day)return fail(409,'新的一天到了，请刷新。');
+   return fail(429,'操作较频繁，请稍后再试。',{'retry-after':'60'});
+ }catch{return busy()}
+};
+})();
+async function worldSupplyCoop(request,env){return m47Supply(request,env)}
+
 // News comes only from public game records. No editor can change the source.
 const xileNewsroom=(()=>{
  const h={'cache-control':'private, no-store',vary:'Cookie'};
@@ -3469,6 +3822,945 @@ const xileNewsroom=(()=>{
  };
 })();
 async function worldNewsroom(request,env){return xileNewsroom(request,env);}
+
+// M47. Static public NPC timetable from M46. No actual player or chat input.
+const xileResearch47=(()=>{
+/*SCHEDULE*/
+const version="M46-1f7772530dc4e390";
+const cast=[[[[465,530,"shop"],[720,806,"archive","bank"],[870,999,"archive"],[1110,1260,"reading","archive"]],[[537,619,"shop"],[669,806,"archive"],[856,1001,"reading"],[1140,1255,"archive","reading"]]],[[[476,611,"shop"],[676,766,"reading","bank"],[917,1043,"shop"],[1180,1320,"reading"]],[[562,689,"shop"],[722,811,"bank","shop"],[843,1033,"shop"],[1150,1327,"reading"]]],[[[452,544,"archive"],[660,758,"shop","reading"],[821,980,"archive"],[1062,1175,"bank","reading"]],[[483,594,"reading"],[691,829,"archive"],[888,1060,"archive","shop"],[1080,1192,"bank"]]],[[[571,641,"reading"],[733,809,"shop"],[872,987,"reading"],[1158,1361,"reading","archive"]],[[579,727,"reading"],[772,837,"bank"],[880,1098,"reading"],[1154,1375,"archive","reading"]]],[[[488,582,"bank"],[710,798,"shop"],[851,1010,"bank","shop"],[1115,1233,"reading"]],[[530,649,"bank","shop"],[735,836,"shop"],[889,1034,"bank"],[1165,1295,"reading","archive"]]],[[[508,574,"shop"],[708,833,"archive"],[916,1100,"archive","bank"],[1215,1404,"shop","reading"]],[[573,663,"shop"],[739,874,"archive"],[921,1102,"archive"],[1230,1402,"shop","reading"]]],[[[470,494,"shop"],[721,772,"reading",null],[906,979,"archive","bank"],[1135,1197,"bank",null]],[[503,527,"shop"],[937,1010,"archive","bank"],[1135,1197,"bank",null]]],[[[490,530,"reading",null],[587,618,"shop"],[923,996,"bank","reading"],[1152,1214,"reading",null]],[[521,561,"reading",null],[576,607,"shop"],[738,789,"archive",null],[1152,1214,"reading",null]]],[[[507,547,"archive",null],[681,719,"shop"],[755,806,"bank",null],[1169,1231,"archive",null]],[[538,578,"archive",null],[683,721,"shop"],[755,806,"bank",null],[971,1044,"reading","archive"]]],[[[524,564,"bank",null],[772,823,"reading",null],[872,917,"shop"],[957,1030,"archive","bank"]],[[772,823,"reading",null],[887,932,"shop"],[988,1061,"archive","bank"],[1186,1248,"bank",null]]],[[[729,780,"archive",null],[914,987,"bank","reading"],[1042,1094,"shop"],[1143,1205,"reading",null]],[[512,552,"reading",null],[945,1018,"bank","reading"],[1070,1122,"shop"],[1143,1205,"reading",null]]],[[[498,538,"archive",null],[931,1004,"reading","archive"],[1175,1203,"shop"]],[[529,569,"archive",null],[746,797,"bank",null],[1216,1244,"shop"]]],[[[512,547,"shop"],[763,814,"reading",null],[1177,1239,"bank",null]],[[503,538,"shop"],[763,814,"reading",null],[979,1052,"archive","bank"]]],[[[561,603,"shop"],[780,831,"archive",null],[965,1038,"bank","reading"]],[[554,596,"shop"],[780,831,"archive",null],[996,1069,"bank","reading"],[1194,1256,"reading",null]]],[[[723,772,"shop"],[922,995,"reading","archive"],[1151,1213,"archive",null]],[[520,560,"archive",null],[729,778,"shop"],[953,1026,"reading","archive"],[1151,1213,"archive",null]]],[[[506,546,"bank",null],[846,871,"shop"],[939,1012,"archive","bank"],[1168,1230,"bank",null]],[[537,577,"bank",null],[754,805,"reading",null],[865,890,"shop"],[1168,1230,"bank",null]]],[[[523,563,"reading",null],[771,822,"archive",null],[1016,1048,"shop"],[1185,1247,"reading",null]],[[554,594,"reading",null],[771,822,"archive",null],[1048,1080,"shop"]]],[[[480,520,"archive",null],[728,779,"bank",null],[913,986,"reading","archive"],[1217,1256,"shop"]],[[728,779,"bank",null],[944,1017,"reading","archive"],[1142,1204,"archive",null],[1262,1301,"shop"]]],[[[486,532,"shop"],[745,796,"reading",null],[930,1003,"archive","bank"],[1159,1221,"bank",null]],[[503,549,"shop"],[961,1034,"archive","bank"],[1159,1221,"bank",null]]],[[[514,554,"reading",null],[603,656,"shop"],[947,1020,"bank","reading"],[1176,1238,"reading",null]],[[545,585,"reading",null],[600,653,"shop"],[762,813,"archive",null],[1176,1238,"reading",null]]],[[[531,571,"archive",null],[697,726,"shop"],[779,830,"bank",null],[1193,1255,"archive",null]],[[562,602,"archive",null],[707,736,"shop"],[779,830,"bank",null],[995,1068,"reading","archive"]]],[[[488,528,"bank",null],[736,787,"reading",null],[820,856,"shop"],[921,994,"archive","bank"]],[[736,787,"reading",null],[843,879,"shop"],[952,1025,"archive","bank"],[1150,1212,"bank",null]]],[[[753,804,"archive",null],[938,1011,"bank","reading"],[1058,1101,"shop"],[1167,1229,"reading",null]],[[536,576,"reading",null],[969,1042,"bank","reading"],[1094,1137,"shop"],[1167,1229,"reading",null]]],[[[522,562,"archive",null],[955,1028,"reading","archive"],[1191,1241,"shop"]],[[553,593,"archive",null],[770,821,"bank",null],[1240,1290,"shop"]]],[[[528,554,"shop"],[727,778,"reading",null],[1141,1203,"bank",null]],[[516,542,"shop"],[727,778,"reading",null],[943,1016,"archive","bank"]]],[[[496,536,"reading",null],[577,610,"shop"],[744,795,"archive",null],[929,1002,"bank","reading"]],[[578,611,"shop"],[744,795,"archive",null],[960,1033,"bank","reading"],[1158,1220,"reading",null]]],[[[671,711,"shop"],[761,812,"bank",null],[946,1019,"reading","archive"],[1175,1237,"archive",null]],[[544,584,"archive",null],[685,725,"shop"],[977,1050,"reading","archive"],[1175,1237,"archive",null]]],[[[530,570,"bank",null],[862,909,"shop"],[963,1036,"archive","bank"],[1192,1254,"bank",null]],[[561,601,"bank",null],[778,829,"reading",null],[889,936,"shop"],[1192,1254,"bank",null]]],[[[487,527,"reading",null],[735,786,"archive",null],[1032,1086,"shop"],[1149,1211,"reading",null]],[[518,558,"reading",null],[735,786,"archive",null],[951,1024,"bank","reading"],[1072,1126,"shop"]]],[[[504,544,"archive",null],[752,803,"bank",null],[937,1010,"reading","archive"],[1233,1263,"shop"]],[[752,803,"bank",null],[968,1041,"reading","archive"],[1212,1242,"shop"]]],[[[502,539,"shop"],[769,820,"reading",null],[954,1027,"archive","bank"],[1183,1245,"bank",null]],[[503,540,"shop"],[552,592,"bank",null],[985,1058,"archive","bank"],[1183,1245,"bank",null]]],[[[478,518,"reading",null],[551,595,"shop"],[911,984,"bank","reading"],[1140,1202,"reading",null]],[[556,600,"shop"],[726,777,"archive",null],[1140,1202,"reading",null]]],[[[495,535,"archive",null],[713,764,"shop"],[1157,1219,"archive",null]],[[526,566,"archive",null],[731,782,"shop"],[959,1032,"reading","archive"]]],[[[512,552,"bank",null],[760,811,"reading",null],[836,863,"shop"],[945,1018,"archive","bank"]],[[760,811,"reading",null],[867,894,"shop"],[976,1049,"archive","bank"],[1174,1236,"bank",null]]],[[[777,828,"archive",null],[962,1035,"bank","reading"],[1074,1108,"shop"],[1191,1253,"reading",null]],[[560,600,"reading",null],[993,1066,"bank","reading"],[1118,1152,"shop"],[1191,1253,"reading",null]]],[[[486,526,"archive",null],[919,992,"reading","archive"],[1207,1248,"shop"]],[[517,557,"archive",null],[734,785,"bank",null],[1190,1231,"shop"]]],[[[476,524,"shop"],[751,802,"reading",null],[1165,1227,"bank",null]],[[503,551,"shop"],[751,802,"reading",null],[967,1040,"archive","bank"]]],[[[520,560,"reading",null],[593,617,"shop"],[768,819,"archive",null],[953,1026,"bank","reading"]],[[602,626,"shop"],[768,819,"archive",null],[984,1057,"bank","reading"],[1182,1244,"reading",null]]],[[[687,718,"shop"],[910,983,"reading","archive"],[1139,1201,"archive",null]],[[508,548,"archive",null],[709,740,"shop"],[941,1014,"reading","archive"],[1139,1201,"archive",null]]],[[[494,534,"bank",null],[878,916,"shop"],[1156,1218,"bank",null]],[[525,565,"bank",null],[742,793,"reading",null],[913,951,"shop"],[1156,1218,"bank",null]]],[[[511,551,"reading",null],[759,810,"archive",null],[1048,1093,"shop"],[1173,1235,"reading",null]],[[542,582,"reading",null],[759,810,"archive",null],[975,1048,"bank","reading"],[1096,1141,"shop"]]],[[[528,568,"archive",null],[776,827,"bank",null],[961,1034,"reading","archive"],[1181,1233,"shop"]],[[776,827,"bank",null],[992,1065,"reading","archive"],[1168,1220,"shop"]]],[[[518,546,"shop"],[733,784,"reading",null],[918,991,"archive","bank"],[1147,1209,"bank",null]],[[518,546,"shop"],[949,1022,"archive","bank"],[1147,1209,"bank",null]]],[[[502,542,"reading",null],[567,602,"shop"],[935,1008,"bank","reading"],[1164,1226,"reading",null]],[[580,615,"shop"],[750,801,"archive",null],[1164,1226,"reading",null]]],[[[519,559,"archive",null],[729,771,"shop"],[1181,1243,"archive",null]],[[550,590,"archive",null],[755,797,"shop"],[983,1056,"reading","archive"]]],[[[476,516,"bank",null],[724,775,"reading",null],[852,901,"shop"]],[[724,775,"reading",null],[891,940,"shop"],[1138,1200,"bank",null]]],[[[741,792,"archive",null],[926,999,"bank","reading"],[1022,1047,"shop"],[1155,1217,"reading",null]],[[524,564,"reading",null],[1000,1025,"shop"],[1155,1217,"reading",null]]],[[[510,550,"archive",null],[943,1016,"reading","archive"],[1223,1255,"shop"]],[[541,581,"archive",null],[758,809,"bank",null],[1214,1246,"shop"]]],[[[492,531,"shop"],[775,826,"reading",null],[1189,1251,"bank",null]],[[503,542,"shop"],[558,598,"bank",null],[775,826,"reading",null],[991,1064,"archive","bank"]]],[[[484,524,"reading",null],[609,655,"shop"],[732,783,"archive",null],[917,990,"bank","reading"]],[[626,672,"shop"],[732,783,"archive",null],[948,1021,"bank","reading"],[1146,1208,"reading",null]]],[[[703,756,"shop"],[934,1007,"reading","archive"],[1163,1225,"archive",null]],[[532,572,"archive",null],[733,786,"shop"],[965,1038,"reading","archive"],[1163,1225,"archive",null]]],[[[518,558,"bank",null],[826,855,"shop"],[951,1024,"archive","bank"],[1180,1242,"bank",null]],[[549,589,"bank",null],[766,817,"reading",null],[869,898,"shop"],[1180,1242,"bank",null]]],[[[475,515,"reading",null],[723,774,"archive",null],[1064,1100,"shop"],[1137,1199,"reading",null]],[[506,546,"reading",null],[723,774,"archive",null],[939,1012,"bank","reading"],[1046,1082,"shop"]]],[[[492,532,"archive",null],[740,791,"bank",null],[925,998,"reading","archive"],[1197,1240,"shop"]],[[740,791,"bank",null],[956,1029,"reading","archive"],[1192,1235,"shop"]]],[[[534,584,"shop"],[757,808,"reading",null],[942,1015,"archive","bank"],[1171,1233,"bank",null]],[[542,592,"shop"],[973,1046,"archive","bank"],[1171,1233,"bank",null]]],[[[526,566,"reading",null],[583,609,"shop"],[959,1032,"bank","reading"],[1188,1250,"reading",null]],[[604,630,"shop"],[774,825,"archive",null],[1188,1250,"reading",null]]],[[[483,523,"archive",null],[677,710,"shop"],[731,782,"bank",null],[1145,1207,"archive",null]],[[514,554,"archive",null],[711,744,"shop"],[947,1020,"reading","archive"]]],[[[500,540,"bank",null],[748,799,"reading",null],[868,908,"shop"],[933,1006,"archive","bank"]],[[748,799,"reading",null],[915,955,"shop"],[1162,1224,"bank",null]]],[[[765,816,"archive",null],[950,1023,"bank","reading"],[1038,1085,"shop"],[1179,1241,"reading",null]],[[548,588,"reading",null],[1024,1071,"shop"],[1179,1241,"reading",null]]],[[[474,514,"archive",null],[907,980,"reading","archive"],[1136,1198,"archive",null],[1239,1293,"shop"]],[[505,545,"archive",null],[722,773,"bank",null],[1136,1198,"archive",null],[1238,1292,"shop"]]],[[[508,538,"shop"],[739,790,"reading",null],[1153,1215,"bank",null]],[[520,550,"shop"],[739,790,"reading",null],[955,1028,"archive","bank"]]],[[[557,594,"shop"],[756,807,"archive",null],[941,1014,"bank","reading"]],[[582,619,"shop"],[756,807,"archive",null],[972,1045,"bank","reading"],[1170,1232,"reading",null]]],[[[719,763,"shop"],[958,1031,"reading","archive"],[1187,1249,"archive",null]],[[556,596,"archive",null],[757,801,"shop"],[989,1062,"reading","archive"],[1187,1249,"archive",null]]],[[[482,522,"bank",null],[842,893,"shop"],[915,988,"archive","bank"],[1144,1206,"bank",null]],[[513,553,"bank",null],[730,781,"reading",null],[819,870,"shop"],[1144,1206,"bank",null]]],[[[499,539,"reading",null],[747,798,"archive",null],[1080,1107,"shop"],[1161,1223,"reading",null]],[[530,570,"reading",null],[747,798,"archive",null],[963,1036,"bank","reading"],[1070,1097,"shop"]]],[[[516,556,"archive",null],[764,815,"bank",null],[949,1022,"reading","archive"],[1213,1247,"shop"]],[[764,815,"bank",null],[980,1053,"reading","archive"],[1216,1250,"shop"]]],[[[482,523,"shop"],[721,772,"reading",null],[906,979,"archive","bank"],[1135,1197,"bank",null]],[[503,544,"shop"],[937,1010,"archive","bank"],[1135,1197,"bank",null]]],[[[490,530,"reading",null],[599,647,"shop"],[923,996,"bank","reading"],[1152,1214,"reading",null]],[[521,561,"reading",null],[628,676,"shop"],[738,789,"archive",null],[1152,1214,"reading",null]]],[[[507,547,"archive",null],[693,717,"shop"],[755,806,"bank",null],[1169,1231,"archive",null]],[[538,578,"archive",null],[735,759,"shop"],[971,1044,"reading","archive"]]],[[[524,564,"bank",null],[772,823,"reading",null],[884,915,"shop"],[957,1030,"archive","bank"]],[[772,823,"reading",null],[865,896,"shop"],[988,1061,"archive","bank"],[1186,1248,"bank",null]]],[[[729,780,"archive",null],[914,987,"bank","reading"],[1054,1092,"shop"],[1143,1205,"reading",null]],[[512,552,"reading",null],[945,1018,"bank","reading"],[1048,1086,"shop"],[1143,1205,"reading",null]]],[[[498,538,"archive",null],[931,1004,"reading","archive"],[1187,1232,"shop"]],[[529,569,"archive",null],[746,797,"bank",null],[1194,1239,"shop"]]],[[[524,576,"shop"],[763,814,"reading",null],[1177,1239,"bank",null]],[[544,596,"shop"],[763,814,"reading",null],[979,1052,"archive","bank"]]],[[[573,601,"shop"],[780,831,"archive",null],[965,1038,"bank","reading"]],[[606,634,"shop"],[780,831,"archive",null],[996,1069,"bank","reading"],[1194,1256,"reading",null]]],[[[667,702,"shop"],[737,788,"bank",null],[922,995,"reading","archive"],[1151,1213,"archive",null]],[[520,560,"archive",null],[713,748,"shop"],[953,1026,"reading","archive"],[1151,1213,"archive",null]]],[[[506,546,"bank",null],[858,900,"shop"],[939,1012,"archive","bank"],[1168,1230,"bank",null]],[[537,577,"bank",null],[754,805,"reading",null],[843,885,"shop"],[1168,1230,"bank",null]]],[[[523,563,"reading",null],[771,822,"archive",null],[1028,1077,"shop"],[1185,1247,"reading",null]],[[554,594,"reading",null],[771,822,"archive",null],[1026,1075,"shop"]]],[[[480,520,"archive",null],[728,779,"bank",null],[913,986,"reading","archive"],[1229,1254,"shop"]],[[728,779,"bank",null],[944,1017,"reading","archive"],[1142,1204,"archive",null],[1240,1265,"shop"]]],[[[498,530,"shop"],[745,796,"reading",null],[930,1003,"archive","bank"],[1159,1221,"bank",null]],[[522,554,"shop"],[961,1034,"archive","bank"],[1159,1221,"bank",null]]],[[[547,586,"shop"],[947,1020,"bank","reading"],[1176,1238,"reading",null]],[[584,623,"shop"],[762,813,"archive",null],[1176,1238,"reading",null]]],[[[531,571,"archive",null],[709,755,"shop"],[779,830,"bank",null],[1193,1255,"archive",null]],[[562,602,"archive",null],[685,731,"shop"],[779,830,"bank",null],[995,1068,"reading","archive"]]],[[[488,528,"bank",null],[736,787,"reading",null],[832,885,"shop"],[921,994,"archive","bank"]],[[736,787,"reading",null],[821,874,"shop"],[952,1025,"archive","bank"],[1150,1212,"bank",null]]],[[[753,804,"archive",null],[938,1011,"bank","reading"],[1070,1099,"shop"],[1167,1229,"reading",null]],[[536,576,"reading",null],[969,1042,"bank","reading"],[1072,1101,"shop"],[1167,1229,"reading",null]]],[[[522,562,"archive",null],[955,1028,"reading","archive"],[1203,1239,"shop"]],[[553,593,"archive",null],[770,821,"bank",null],[1218,1254,"shop"]]],[[[472,515,"shop"],[727,778,"reading",null],[1141,1203,"bank",null]],[[503,546,"shop"],[727,778,"reading",null],[943,1016,"archive","bank"]]],[[[496,536,"reading",null],[589,639,"shop"],[744,795,"archive",null],[929,1002,"bank","reading"]],[[630,680,"shop"],[744,795,"archive",null],[960,1033,"bank","reading"],[1158,1220,"reading",null]]],[[[683,709,"shop"],[761,812,"bank",null],[946,1019,"reading","archive"],[1175,1237,"archive",null]],[[544,584,"archive",null],[663,689,"shop"],[977,1050,"reading","archive"],[1175,1237,"archive",null]]],[[[530,570,"bank",null],[874,907,"shop"],[963,1036,"archive","bank"],[1192,1254,"bank",null]],[[561,601,"bank",null],[778,829,"reading",null],[867,900,"shop"],[1192,1254,"bank",null]]],[[[487,527,"reading",null],[735,786,"archive",null],[1044,1084,"shop"],[1149,1211,"reading",null]],[[518,558,"reading",null],[735,786,"archive",null],[951,1024,"bank","reading"],[1050,1090,"shop"]]],[[[504,544,"archive",null],[752,803,"bank",null],[937,1010,"reading","archive"],[1177,1224,"shop"]],[[752,803,"bank",null],[968,1041,"reading","archive"],[1196,1243,"shop"]]],[[[514,568,"shop"],[769,820,"reading",null],[954,1027,"archive","bank"],[1183,1245,"bank",null]],[[546,600,"shop"],[985,1058,"archive","bank"],[1183,1245,"bank",null]]],[[[478,518,"reading",null],[563,593,"shop"],[911,984,"bank","reading"],[1140,1202,"reading",null]],[[509,549,"reading",null],[608,638,"shop"],[726,777,"archive",null],[1140,1202,"reading",null]]],[[[495,535,"archive",null],[725,762,"shop"],[1157,1219,"archive",null]],[[526,566,"archive",null],[709,746,"shop"],[959,1032,"reading","archive"]]],[[[512,552,"bank",null],[760,811,"reading",null],[848,892,"shop"],[945,1018,"archive","bank"]],[[760,811,"reading",null],[845,889,"shop"],[976,1049,"archive","bank"],[1174,1236,"bank",null]]],[[[777,828,"archive",null],[1018,1069,"shop"],[1191,1253,"reading",null]],[[560,600,"reading",null],[1028,1079,"shop"],[1191,1253,"reading",null]]],[[[486,526,"archive",null],[919,992,"reading","archive"],[1219,1246,"shop"]],[[517,557,"archive",null],[734,785,"bank",null],[1148,1210,"archive",null],[1242,1269,"shop"]]],[[[488,522,"shop"],[751,802,"reading",null],[1165,1227,"bank",null]],[[524,558,"shop"],[751,802,"reading",null],[967,1040,"archive","bank"]]],[[[520,560,"reading",null],[605,646,"shop"],[768,819,"archive",null],[953,1026,"bank","reading"]],[[654,695,"shop"],[768,819,"archive",null],[984,1057,"bank","reading"],[1182,1244,"reading",null]]],[[[699,747,"shop"],[910,983,"reading","archive"],[1139,1201,"archive",null]],[[508,548,"archive",null],[687,735,"shop"],[941,1014,"reading","archive"],[1139,1201,"archive",null]]],[[[494,534,"bank",null],[822,846,"shop"],[927,1000,"archive","bank"],[1156,1218,"bank",null]],[[525,565,"bank",null],[742,793,"reading",null],[823,847,"shop"],[1156,1218,"bank",null]]],[[[511,551,"reading",null],[759,810,"archive",null],[1060,1091,"shop"],[1173,1235,"reading",null]],[[542,582,"reading",null],[759,810,"archive",null],[975,1048,"bank","reading"],[1074,1105,"shop"]]],[[[528,568,"archive",null],[776,827,"bank",null],[961,1034,"reading","archive"],[1193,1231,"shop"]],[[776,827,"bank",null],[992,1065,"reading","archive"],[1220,1258,"shop"]]],[[[530,575,"shop"],[733,784,"reading",null],[918,991,"archive","bank"],[1147,1209,"bank",null]],[[516,556,"bank",null],[570,615,"shop"],[949,1022,"archive","bank"],[1147,1209,"bank",null]]],[[[502,542,"reading",null],[579,631,"shop"],[935,1008,"bank","reading"],[1164,1226,"reading",null]],[[558,610,"shop"],[750,801,"archive",null],[1164,1226,"reading",null]]],[[[519,559,"archive",null],[673,701,"shop"],[767,818,"bank",null],[1181,1243,"archive",null]],[[550,590,"archive",null],[665,693,"shop"],[767,818,"bank",null],[983,1056,"reading","archive"]]],[[[476,516,"bank",null],[724,775,"reading",null],[864,899,"shop"]],[[724,775,"reading",null],[869,904,"shop"],[940,1013,"archive","bank"],[1138,1200,"bank",null]]],[[[741,792,"archive",null],[926,999,"bank","reading"],[1034,1076,"shop"],[1155,1217,"reading",null]],[[524,564,"reading",null],[957,1030,"bank","reading"],[1052,1094,"shop"],[1155,1217,"reading",null]]],[[[510,550,"archive",null],[943,1016,"reading","archive"],[1235,1284,"shop"]],[[541,581,"archive",null],[758,809,"bank",null],[1172,1234,"archive",null],[1266,1315,"shop"]]],[[[504,529,"shop"],[775,826,"reading",null],[1189,1251,"bank",null]],[[548,573,"shop"],[775,826,"reading",null],[991,1064,"archive","bank"]]],[[[484,524,"reading",null],[553,585,"shop"],[732,783,"archive",null],[917,990,"bank","reading"]],[[536,568,"shop"],[732,783,"archive",null],[948,1021,"bank","reading"],[1146,1208,"reading",null]]],[[[715,754,"shop"],[934,1007,"reading","archive"],[1163,1225,"archive",null]],[[532,572,"archive",null],[711,750,"shop"],[965,1038,"reading","archive"],[1163,1225,"archive",null]]],[[[518,558,"bank",null],[838,884,"shop"],[951,1024,"archive","bank"],[1180,1242,"bank",null]],[[549,589,"bank",null],[766,817,"reading",null],[847,893,"shop"],[1180,1242,"bank",null]]],[[[475,515,"reading",null],[723,774,"archive",null],[1076,1129,"shop"]],[[506,546,"reading",null],[723,774,"archive",null],[939,1012,"bank","reading"],[1098,1151,"shop"]]],[[[492,532,"archive",null],[740,791,"bank",null],[925,998,"reading","archive"],[1209,1238,"shop"]],[[740,791,"bank",null],[956,1029,"reading","archive"],[1154,1216,"archive",null],[1244,1273,"shop"]]],[[[478,514,"shop"],[757,808,"reading",null],[942,1015,"archive","bank"],[1171,1233,"bank",null]],[[526,562,"shop"],[973,1046,"archive","bank"],[1171,1233,"bank",null]]],[[[526,566,"reading",null],[595,638,"shop"],[959,1032,"bank","reading"],[1188,1250,"reading",null]],[[582,625,"shop"],[774,825,"archive",null],[1188,1250,"reading",null]]],[[[483,523,"archive",null],[689,739,"shop"],[1145,1207,"archive",null]],[[514,554,"archive",null],[689,739,"shop"],[947,1020,"reading","archive"]]],[[[500,540,"bank",null],[748,799,"reading",null],[880,906,"shop"],[933,1006,"archive","bank"]],[[748,799,"reading",null],[893,919,"shop"],[964,1037,"archive","bank"],[1162,1224,"bank",null]]],[[[765,816,"archive",null],[950,1023,"bank","reading"],[1050,1083,"shop"],[1179,1241,"reading",null]],[[548,588,"reading",null],[981,1054,"bank","reading"],[1076,1109,"shop"],[1179,1241,"reading",null]]],[[[474,514,"archive",null],[907,980,"reading","archive"],[1183,1223,"shop"]],[[505,545,"archive",null],[722,773,"bank",null],[1136,1198,"archive",null],[1222,1262,"shop"]]],[[[520,567,"shop"],[739,790,"reading",null],[1153,1215,"bank",null]],[[503,550,"shop"],[739,790,"reading",null],[955,1028,"archive","bank"]]],[[[508,548,"reading",null],[569,623,"shop"],[756,807,"archive",null],[941,1014,"bank","reading"]],[[560,614,"shop"],[756,807,"archive",null],[972,1045,"bank","reading"],[1170,1232,"reading",null]]],[[[731,761,"shop"],[773,824,"bank",null],[958,1031,"reading","archive"],[1187,1249,"archive",null]],[[556,596,"archive",null],[735,765,"shop"],[989,1062,"reading","archive"],[1187,1249,"archive",null]]],[[[482,522,"bank",null],[854,891,"shop"],[915,988,"archive","bank"],[1144,1206,"bank",null]],[[513,553,"bank",null],[730,781,"reading",null],[871,908,"shop"],[1144,1206,"bank",null]]],[[[499,539,"reading",null],[747,798,"archive",null],[1024,1068,"shop"],[1161,1223,"reading",null]],[[530,570,"reading",null],[747,798,"archive",null],[963,1036,"bank","reading"],[1054,1098,"shop"]]],[[[516,556,"archive",null],[764,815,"bank",null],[949,1022,"reading","archive"],[1225,1276,"shop"]],[[764,815,"bank",null],[980,1053,"reading","archive"],[1178,1240,"archive",null],[1268,1319,"shop"]]],[[[494,521,"shop"],[721,772,"reading",null],[906,979,"archive","bank"],[1135,1197,"bank",null]],[[503,530,"shop"],[937,1010,"archive","bank"],[1135,1197,"bank",null]]],[[[490,530,"reading",null],[611,645,"shop"],[923,996,"bank","reading"],[1152,1214,"reading",null]],[[521,561,"reading",null],[606,640,"shop"],[738,789,"archive",null],[1152,1214,"reading",null]]],[[[507,547,"archive",null],[705,746,"shop"],[1169,1231,"archive",null]],[[538,578,"archive",null],[713,754,"shop"],[971,1044,"reading","archive"]]],[[[524,564,"bank",null],[828,876,"shop"],[957,1030,"archive","bank"]],[[772,823,"reading",null],[849,897,"shop"],[988,1061,"archive","bank"],[1186,1248,"bank",null]]],[[[729,780,"archive",null],[914,987,"bank","reading"],[1066,1090,"shop"],[1143,1205,"reading",null]],[[512,552,"reading",null],[945,1018,"bank","reading"],[1100,1124,"shop"],[1143,1205,"reading",null]]],[[[498,538,"archive",null],[931,1004,"reading","archive"],[1199,1230,"shop"]],[[529,569,"archive",null],[746,797,"bank",null],[1160,1222,"archive",null],[1246,1277,"shop"]]],[[[536,574,"shop"],[763,814,"reading",null],[1177,1239,"bank",null]],[[522,560,"shop"],[763,814,"reading",null],[979,1052,"archive","bank"]]],[[[532,572,"reading",null],[585,630,"shop"],[780,831,"archive",null],[965,1038,"bank","reading"]],[[584,629,"shop"],[780,831,"archive",null],[996,1069,"bank","reading"],[1194,1256,"reading",null]]],[[[679,731,"shop"],[922,995,"reading","archive"],[1151,1213,"archive",null]],[[520,560,"archive",null],[691,743,"shop"],[953,1026,"reading","archive"],[1151,1213,"archive",null]]],[[[506,546,"bank",null],[870,898,"shop"],[939,1012,"archive","bank"],[1168,1230,"bank",null]],[[537,577,"bank",null],[754,805,"reading",null],[895,923,"shop"],[1168,1230,"bank",null]]],[[[523,563,"reading",null],[771,822,"archive",null],[1040,1075,"shop"],[1185,1247,"reading",null]],[[554,594,"reading",null],[771,822,"archive",null],[987,1060,"bank","reading"],[1078,1113,"shop"]]],[[[480,520,"archive",null],[728,779,"bank",null],[913,986,"reading","archive"],[1241,1283,"shop"]],[[728,779,"bank",null],[944,1017,"reading","archive"],[1142,1204,"archive",null],[1218,1260,"shop"]]],[[[510,559,"shop"],[745,796,"reading",null],[930,1003,"archive","bank"],[1159,1221,"bank",null]],[[503,552,"shop"],[961,1034,"archive","bank"],[1159,1221,"bank",null]]],[[[559,584,"shop"],[947,1020,"bank","reading"],[1176,1238,"reading",null]],[[562,587,"shop"],[762,813,"archive",null],[1176,1238,"reading",null]]],[[[531,571,"archive",null],[721,753,"shop"],[779,830,"bank",null],[1193,1255,"archive",null]],[[562,602,"archive",null],[737,769,"shop"],[995,1068,"reading","archive"]]],[[[488,528,"bank",null],[736,787,"reading",null],[844,883,"shop"],[921,994,"archive","bank"]],[[736,787,"reading",null],[873,912,"shop"],[952,1025,"archive","bank"],[1150,1212,"bank",null]]],[[[753,804,"archive",null],[1014,1060,"shop"],[1167,1229,"reading",null]],[[536,576,"reading",null],[969,1042,"bank","reading"],[1056,1102,"shop"],[1167,1229,"reading",null]]],[[[522,562,"archive",null],[955,1028,"reading","archive"],[1215,1268,"shop"]],[[553,593,"archive",null],[770,821,"bank",null],[1196,1249,"shop"]]],[[[484,513,"shop"],[727,778,"reading",null],[1141,1203,"bank",null]],[[503,532,"shop"],[727,778,"reading",null],[943,1016,"archive","bank"]]],[[[496,536,"reading",null],[601,637,"shop"],[744,795,"archive",null],[929,1002,"bank","reading"]],[[608,644,"shop"],[744,795,"archive",null],[960,1033,"bank","reading"],[1158,1220,"reading",null]]],[[[516,667,"archive"],[687,716,"shop"],[811,1002,"archive"],[1120,1212,"reading"]],[[577,623,"shop"],[637,765,"archive"],[875,1015,"reading"],[1060,1120,"bank"]]],[[[490,701,"shop"],[730,774,"reading"],[831,991,"shop"],[1055,1120,"bank"]],[[550,664,"shop"],[727,822,"reading"],[879,980,"archive"],[1080,1140,"shop"]]],[[[515,700,"bank"],[723,756,"shop"],[818,1004,"bank"],[1090,1170,"reading"]],[[566,641,"shop"],[728,841,"reading"],[930,1020,"bank"],[1130,1200,"archive"]]],[[[496,687,"shop"],[730,801,"reading"],[840,1020,"shop"],[1140,1235,"archive"]],[[558,685,"shop"],[727,828,"archive"],[900,1003,"shop"],[1110,1205,"reading"]]]].map(([weekday,weekend])=>({weekday,weekend}));
+const hashText=text=>{let h=2166136261;for(const c of text){h=Math.imul(h^c.charCodeAt(0),16777619);}return h>>>0;};
+const seed=(day,i,j=0)=>hashText([day,i,j].join(':'));
+function routine(index,day) {
+    const p=cast[index], dow=((day+4)%7+7)%7;
+    const hash = Math.imul(day,2654435761) ^ Math.imul(index+1,374761393);
+    const offset = (hash>>>0)%21-10;
+    const out=(dow===0||dow===6?p.weekend:p.weekday).map(([start,end,first,second],i)=>({
+      start:start+offset,end:end+offset,place:second&&(hash>>>(i+4)&1)?second:first
+    }));
+    if(!out.some(x=>x.place==='shop')){
+      for(let at=480+seed(day,index,32)%31;at<=1320;at+=15){
+        if(out.every(x=>at>=x.end+5||at+18<=x.start-5)){out.push({start:at,end:at+18,place:'shop'});break;}
+      }
+      out.sort((a,b)=>a.start-b.start);
+    }
+    return out;
+  }
+/*END*/
+ const places={reading:'阅读室',archive:'文学档案馆',bank:'原耽银行',shop:'喜乐便利店'};
+ const methods={simple:'简单随机抽样',district:'按居住区分层'};
+ const periods={day:['全天',0,1440],morning:['上午',0,720],afternoon:['下午',720,1080],evening:['晚间',1080,1440]};
+ const sizes=[15,30,60,90],protocol='rr1',all=Array.from({length:150},(_,i)=>i+1);
+ const send=(d,n=200)=>json(d,n,{'cache-control':'private, no-store',vary:'Cookie'}),fail=(n,error)=>send({ok:false,error},n);
+ const valid=x=>typeof x==='string'&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(x);
+ function schedule(day,p){
+   const [,lo,hi]=periods[p.period];
+   return all.map(uid=>routine(uid-1,day).reduce((bits,r)=>r.start<hi&&r.end>lo?bits|(r.place===p.target?1:r.place===p.compare?2:0):bits,0)).join('');
+ }
+ // Mulberry32. Rejection sampling avoids mapping bias; Fisher-Yates without replacement.
+ function run(p,frame){
+   if(p.protocol!==protocol)throw Error();
+   let x=p.seed;
+   function draw(n){
+     const top=4294967296-4294967296%n;let q;
+     do{
+       let t=x=x+0x6D2B79F5|0;
+       t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);q=(t^t>>>14)>>>0;
+     }while(q>=top);
+     return q%n;
+   }
+   function take(a,n){
+     a=a.slice();
+     for(let i=0;i<n;i++){const j=i+draw(a.length-i);[a[i],a[j]]=[a[j],a[i]]}
+     return a.slice(0,n);
+   }
+   const ids=(p.method==='simple'?take(all,p.n):
+     [...take(all.filter(k=>k%3!==0),p.n*2/3),...take(all.filter(k=>k%3===0),p.n/3)]).sort((a,b)=>a-b);
+   function tally(list){
+     const bins=[0,0,0,0];
+     for(const i of list)bins[+frame[i-1]]++;
+     return {n:list.length,target:bins[1]+bins[3],compare:bins[2]+bins[3],both:bins[3],neither:bins[0],arena:list.filter(i=>i%3===0).length};
+   }
+   return {ids,sample:tally(ids),population:tally(all)};
+ }
+ const digest=(day,plan,frame,original)=>sha256(JSON.stringify([day,plan,frame,original]));
+ async function parse(req){
+   const r=req.body?.getReader();if(!r)return null;
+   const bytes=new Uint8Array(512);let count=0;
+   try{
+     for(;;){
+       const {value,done}=await r.read();if(done)break;
+       if(value.length+count>bytes.length){r.cancel().catch(()=>{});return null}
+       bytes.set(value,count);count+=value.length;
+     }
+     const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,count)));
+     if(!b||!valid(b.requestId))return null;
+     const {action,method,n,target,compare,period,seed,paper}=b;
+     const requestId=b.requestId.toLowerCase(),keys=Object.keys(b).length;
+     const offered=(dict,k)=>typeof k==='string'&&Object.hasOwn(dict,k);
+     if(action==='run'&&keys===8&&offered(places,target)&&offered(places,compare)&&target!==compare&&offered(periods,period)&&offered(methods,method)&&sizes.includes(n)&&Number.isInteger(seed)&&seed>=1&&seed<=999999)
+       return {action,requestId,plan:{protocol,version,target,compare,period,method,n,seed}};
+     if(keys===3&&['publish','verify'].includes(action)&&valid(paper))return {action,requestId,paper:paper.toLowerCase()};
+   }catch{return null}finally{r.releaseLock()}
+   return null;
+ }
+ function show(r){
+   return {paper:r.paper,day:r.day,plan:JSON.parse(r.plan),original:JSON.parse(r.original),frame:r.frame,
+     checksum:r.checksum,published:r.published!==null,verified:r.replayed!==null,matched:r.matched===null?null:!!r.matched,
+     rerun:r.rerun?JSON.parse(r.rerun):null};
+ }
+ async function get(db,actor){
+   const now=await readWorldClock(db);
+   const catalog={ok:true,authenticated:!!actor,version,protocol,places,periods,methods,sizes,worldMs:now.worldMs,rate:now.rate};
+   if(!actor)return send(catalog);
+   const start=now.dayIndex*86400000-28800000;
+   const [mine,posted,checks,used,nqueue,checked]=await db.batch([
+     db.prepare('SELECT * FROM xile_research_papers WHERE investigator=? ORDER BY created DESC,rowid DESC LIMIT 12').bind(actor),
+     db.prepare('SELECT * FROM xile_research_papers WHERE published IS NOT NULL AND replayed IS NULL AND investigator<>? ORDER BY published,paper LIMIT 6').bind(actor),
+     db.prepare('SELECT * FROM xile_research_papers WHERE verifier=? ORDER BY replayed DESC LIMIT 8').bind(actor),
+     db.prepare('SELECT count(*) AS n FROM xile_research_papers WHERE investigator=? AND created>=?').bind(actor,start),
+     db.prepare('SELECT count(*) AS n FROM xile_research_papers WHERE investigator=? AND published IS NOT NULL AND replayed IS NULL').bind(actor),
+     db.prepare('SELECT count(*) AS n FROM xile_research_papers WHERE verifier=? AND replayed>=?').bind(actor,start)
+   ]);
+   return send({...catalog,mine:mine.results.map(show),checks:checks.results.map(show),queue:posted.results.map(show),
+     remaining:Math.max(0,8-used.results[0].n),waiting:nqueue.results[0].n,checkLeft:Math.max(0,8-checked.results[0].n)});
+ }
+ const free=`NOT EXISTS(SELECT 1 FROM xile_research_papers WHERE startkey=?2 OR publishkey=?2 OR replaykey=?2)
+    AND c.world_ms>=?3 AND c.day_index=c.floor_day_index`;
+ async function write(db,actor,b){
+   const key=await sha256('rr1:'+actor+':'+b.requestId);
+   const now=await worldNowMs(db),d=Math.floor((now+28800000)/86400000);
+   const base=[actor,key,now],op=b.action;
+   let statement;
+   if(op==='run'){
+      const frame=schedule(d,b.plan),plan=JSON.stringify(b.plan),original=JSON.stringify(run(b.plan,frame));
+      const sum=await digest(d,plan,frame,original);
+      statement=db.prepare(`INSERT INTO xile_research_papers(investigator,startkey,created,day,paper,plan,frame,original,checksum)
+        SELECT ?1,?2,c.world_ms,c.day_index,?4,?5,?6,?7,?8 FROM xile_world_now c
+        WHERE ${free} AND c.day_index=?9 AND (SELECT count(*) FROM xile_research_papers
+          WHERE investigator=?1 AND created>=c.day_index*86400000-28800000)<8 RETURNING paper`)
+        .bind(...base,crypto.randomUUID(),plan,frame,original,sum,d);
+   }else if(op==='publish'){
+      statement=db.prepare(`UPDATE xile_research_papers AS p SET published=c.world_ms,publishkey=?2 FROM xile_world_now c
+        WHERE ${free} AND p.investigator=?1 AND p.paper=?4 AND p.published IS NULL AND c.world_ms>=p.created
+        AND (SELECT count(*) FROM xile_research_papers WHERE investigator=?1 AND published IS NOT NULL AND replayed IS NULL)<2 RETURNING paper`).bind(...base,b.paper);
+   }else{
+      const r=await db.prepare('SELECT * FROM xile_research_papers WHERE paper=? AND investigator<>? AND published IS NOT NULL AND (replayed IS NULL OR replaykey=?)').bind(b.paper,actor,key).first();
+      if(!r)return fail(409,'没有可复现的记录，或已有其他人接手。');
+      const rerun=JSON.stringify(run(JSON.parse(r.plan),r.frame));
+      const match=rerun===r.original&&await digest(r.day,r.plan,r.frame,rerun)===r.checksum;
+      statement=db.prepare(`UPDATE xile_research_papers AS p SET replayed=c.world_ms,replaykey=?2,verifier=?1,rerun=?5,matched=?6 FROM xile_world_now c
+        WHERE ${free} AND p.investigator<>?1 AND p.paper=?4 AND p.published IS NOT NULL AND p.replayed IS NULL AND c.world_ms>=p.published
+        AND p.plan=?7 AND p.frame=?8 AND p.original=?9 AND p.checksum=?10 AND p.day=?11
+        AND (SELECT count(*) FROM xile_research_papers WHERE verifier=?1 AND replayed>=c.day_index*86400000-28800000)<8 RETURNING paper`)
+        .bind(...base,b.paper,rerun,match?1:0,r.plan,r.frame,r.original,r.checksum,r.day);
+   }
+   const changed=await statement.first();
+   if(changed)return send({ok:true,paper:changed.paper,replayed:false},201);
+   const old=await db.prepare(`SELECT paper,plan,'run' AS op FROM xile_research_papers WHERE investigator=?1 AND startkey=?2
+       UNION ALL SELECT paper,NULL,'publish' FROM xile_research_papers WHERE investigator=?1 AND publishkey=?2
+       UNION ALL SELECT paper,NULL,'verify' FROM xile_research_papers WHERE verifier=?1 AND replaykey=?2`).bind(actor,key).first();
+   if(old&&old.op===op&&(op==='run'?old.plan===JSON.stringify(b.plan):old.paper===b.paper))return send({ok:true,replayed:true,paper:old.paper});
+   return fail(409,'记录状态、当日余量或操作编号有变化，请刷新后再试。');
+ }
+ return async(req,env)=>{
+  try{
+   if(!['GET','POST'].includes(req.method))return fail(405,'请求方式不支持。');
+   if(new URL(req.url).search)return fail(400,'请勿附带参数。');
+   const post=req.method==='POST';
+   if(post&&!sameOrigin(req))return fail(403,'请从本站提交。');
+   const db=env.XILE_WORLD_DB,{user,error}=await currentUser(req,env);
+   if(error||!db)throw Error();
+   const me=user?await sha256('rr1:'+user.id):null;
+   if(!post)return await get(db,me);
+   if(!me)return fail(401,'请先登录。');
+   if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请使用 JSON。');
+   const b=await parse(req);
+   return b?await write(db,me,b):fail(400,'请核对两处不同场所、抽样方案、数量和数字种子。');
+  }catch{return fail(503,'研究台暂时没连上，请稍后再试。')}
+ };
+})();
+async function worldResearchRoom(request,env){return xileResearch47(request,env)}
+
+// M47 personal planner. Account-bound, no cross-module writes, no prompt input.
+// A verification means a historical occurrence, not a valid ticket or attendance.
+async function worldDayPlanner(request,env){
+ const catalog=[
+  ['study','通过一节生活课','/school','核对答题通过记录，不含报名。'],
+  ['stock','超市理货上架','/store-shift','核对一笔上架记录，领货不算完成。'],
+  ['borrow','去阅览室借书','/library-room','核对一次借阅记录，还书后仍可核对。'],
+  ['transit','预留交通座位','/transit','只记录曾成功预留，不代表乘车或车票仍有效。'],
+  ['join','报名街坊活动','/community-calendar','核对报名记录，不代表出席或仍在名单中。']
+ ].map(([id,title,href,tip])=>({id,title,href,tip}));
+ const known=new Set(catalog.map(c=>c.id));
+ const reply=(obj,status=200)=>Response.json({ok:status<400,...obj},{status,headers:{
+   'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'
+ }});
+ const fail=(status,error)=>reply({error},status);
+ const invalid=()=>fail(400,'日程内容无效，请核对所选事项。');
+ const conflict=()=>fail(409,'日程已更新，请按最新版本操作。');
+ const digest=(...p)=>sha256(JSON.stringify(p));
+ const latest="SELECT rev,mode,started,event_ms,remaining,processed FROM xile_day_planner WHERE actor=?1 ORDER BY rev DESC LIMIT 1";
+ const receipt="SELECT rev,digest FROM xile_day_planner WHERE actor=?1 AND nonce=?2";
+ const dto=r=>r?{rev:r.rev,mode:r.mode,started:r.started,last:r.event_ms,remaining:JSON.parse(r.remaining),processed:JSON.parse(r.processed)}:null;
+ const accepted=(r,token,replayed)=>r.digest!==token?fail(409,'同一个操作编号不能用于不同事项。'):reply({rev:r.rev,replayed},replayed?200:201);
+ async function parse(){
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'||Number(request.headers.get('content-length'))>1024||!request.body)return null;
+  const reader=request.body.getReader(),buf=new Uint8Array(1024);
+  try{
+    let size=0;
+    for(;;){
+      const {value,done}=await reader.read();if(done)break;
+      if(size+value.length>buf.length){reader.cancel().catch(()=>{});return null}
+      buf.set(value,size);size+=value.length
+    }
+    const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,size)));
+    if(!b||Array.isArray(b)||typeof b.action!=='string'||typeof b.actorRef!=='string'||!Number.isSafeInteger(b.rev)||b.rev<0||
+      typeof b.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.requestId))return null;
+    const keys=Object.keys(b).sort().join(',');
+    if(['create','reorder'].includes(b.action)&&keys==='action,actorRef,requestId,rev,steps'&&Array.isArray(b.steps)&&b.steps.length>=1&&b.steps.length<=catalog.length
+       &&b.steps.every(k=>known.has(k))&&new Set(b.steps).size===b.steps.length)return b;
+    if(['pause','resume','verify','skip'].includes(b.action)&&keys==='action,actorRef,requestId,rev')return b;
+    return null
+  }catch{return null}finally{reader.releaseLock()}
+ }
+ // All five sources are historical events. Only the new plan can use a receipt
+ // strictly later than its creation. A plan cannot contain the same goal twice.
+ async function evidence(db,uid,step,after){
+   const sources={
+    study:['study:account:v1',`SELECT world_ms AS t FROM xile_study_events WHERE actor_key=? AND course_id='street-101' AND step>0 AND passed=1 AND world_ms>? ORDER BY step LIMIT 1`],
+    stock:['stock-actor-v1',`SELECT world_ms AS t FROM xile_stock_moves WHERE actor=?1 AND world_day>=CAST((?2+28800000)/86400000 AS INTEGER) AND op='shelve' AND world_ms>?2 LIMIT 1`],
+    borrow:['library:v1',`SELECT world_ms AS t FROM xile_library_receipts WHERE member=? AND world_ms>? AND action='borrow' ORDER BY server_ms DESC LIMIT 1`],
+    transit:[null,`SELECT created_ms AS t FROM xile_transit_ticket WHERE owner=? AND created_ms>? ORDER BY created_ms DESC LIMIT 1`],
+    join:['gather-actor-v1',`SELECT world_ms AS t FROM xile_gather_receipts WHERE actor=? AND world_ms>? AND op='join' ORDER BY server_ms DESC LIMIT 1`]
+   };
+   const [ns,q]=sources[step];
+   return db.prepare(q).bind(ns?await digest(ns,uid):uid,after).first('t')
+ }
+ try{
+  const db=env.XILE_WORLD_DB,url=new URL(request.url),write=request.method==='POST';
+  if(!write&&request.method!=='GET')return fail(405,'不支持此操作。');
+  if(write&&request.headers.get('origin')!==url.origin)return fail(403,'请从本站操作。');
+  if(url.search)return invalid();
+  const {user,error}=await currentUser(request,env);
+  if(error||!db)throw Error('Unavailable');
+  const actor=user?.id?await digest('day-planner-v1',user.id):null;
+  const actorRef=actor?await digest('day-planner-view',actor):null;
+  if(!write){
+    let plan=null,history=[];
+    if(actor){
+      const [now,past]=await db.batch([
+       db.prepare(latest).bind(actor),
+       db.prepare("SELECT rev,mode,started,event_ms,remaining,processed FROM xile_day_planner WHERE actor=? AND mode='closed' ORDER BY rev DESC LIMIT 4").bind(actor)
+      ]);
+      plan=dto(now.results[0]);history=past.results.filter(r=>r.rev!==plan?.rev).slice(0,3).map(dto);
+    }
+    const {worldMs,rate}=await readWorldClock(db);
+    return reply({authenticated:!!actor,actorRef,worldMs,rate,catalog,plan,history});
+  }
+  if(!actor)return fail(401,'请先登录。');
+  const b=await parse();if(!b)return invalid();
+  if(b.actorRef!==actorRef)return conflict();
+  const {action,requestId,rev,steps}=b;
+  const token=await digest('day-operation',actor,action,rev,steps||null);
+  const [old,head]=await db.batch([db.prepare(receipt).bind(actor,requestId),db.prepare(latest).bind(actor)]);
+  if(old.results.length)return accepted(old.results[0],token,true);
+  const plan=dto(head.results[0]);
+  if((plan?.rev||0)!==rev)return conflict();
+  let {remaining,processed,started,mode}=plan||{mode:'closed'};
+  let stamp=null;
+  if(action==='create'){
+    if(mode!=='closed')return fail(409,'先处理完当前日程。');
+    remaining=steps;processed=[];started=null;mode='active'
+  }else if(mode==='closed')return conflict();
+  else if(action==='reorder'){
+    if(remaining.length!==steps.length||!steps.every(k=>remaining.includes(k))||remaining.join()===steps.join())return invalid();
+    remaining=steps
+  }else if(action==='resume'){
+    if(mode!=='paused')return conflict();
+    mode='active'
+  }else if(mode==='paused')return fail(409,'请先继续日程。');
+  else if(action==='pause')mode='paused';
+  else{
+    const step=remaining.shift();
+    if(action==='verify'){
+      stamp=await evidence(db,user.id,step,started);
+      if(!Number.isSafeInteger(stamp)||stamp<=started)return fail(422,'尚未找到日程开始后的对应记录。可前往办理，或略过这一步。');
+    }
+    processed.push({step,status:stamp===null?'skipped':'verified',worldMs:stamp});
+    if(!remaining.length)mode='closed'
+  }
+  // Compare-and-swap revision, body receipt, daily limit and server timestamp
+  // in one SQL statement, even across a date boundary or concurrent devices.
+  const [effect,check,current]=await db.batch([
+    db.prepare(`INSERT INTO xile_day_planner(actor,rev,nonce,digest,op,mode,started,event_ms,remaining,processed)
+      SELECT ?1,?2+1,?3,?4,?5,?6,coalesce(?7,w.world_ms),w.world_ms,?8,?9 FROM xile_world_now w
+      WHERE coalesce((SELECT max(rev) FROM xile_day_planner WHERE actor=?1),0)=?2 AND w.world_ms>=?10
+        AND (SELECT count(*) FROM xile_day_planner WHERE actor=?1 AND event_ms>=w.day_index*86400000-28800000)<48
+      ON CONFLICT DO NOTHING RETURNING rev`).bind(actor,rev,requestId,token,action,mode,started,JSON.stringify(remaining),JSON.stringify(processed),stamp??0),
+    db.prepare(receipt).bind(actor,requestId),db.prepare(latest).bind(actor)
+  ]);
+  if(check.results.length)return accepted(check.results[0],token,!effect.results.length);
+  if((current.results[0]?.rev||0)!==rev)return conflict();
+  return fail(429,'每个游戏日最多调整 48 次。进度会保留到明天。')
+ }catch{return fail(503,'暂时无法确认日程，稍后再试。')}
+}
+
+// 12 shared lives. Keep v1 and the v1 diary schedule pinned for deterministic replay.
+// Compile after xileDiary47. No personal diary details are returned to other players.
+const xileNpcLife47=(()=>{
+ const crew=/*ROSTER*/[
+{"uid":"NPC-001","n":1,"name":"岚见","role":"专门收集旧车票和盖歪了的邮戳","social":18,"curiosity":95,"diligence":25,"generosity":96},
+{"uid":"NPC-002","n":2,"name":"麦穗气泡","role":"把零食口味记成一页街区地图","social":59,"curiosity":75,"diligence":49,"generosity":28},
+{"uid":"NPC-003","n":3,"name":"遥川","role":"一边散步一边记录城市路口","social":14,"curiosity":5,"diligence":43,"generosity":22},
+{"uid":"NPC-004","n":4,"name":"纸月","role":"习惯在故事中间夹一张空白书签","social":6,"curiosity":46,"diligence":78,"generosity":49},
+{"uid":"NPC-005","n":5,"name":"苏棠","role":"用小信封分配愿望清单的预算","social":77,"curiosity":3,"diligence":72,"generosity":20},
+{"uid":"NPC-006","n":6,"name":"北窗","role":"喜欢建筑平面图、模型和夜宵","social":66,"curiosity":90,"diligence":53,"generosity":33},
+{"uid":"NPC-007","n":7,"name":"朝雾拾签","role":"在地图上标小吃摊","social":39,"curiosity":45,"diligence":96,"generosity":66},
+{"uid":"NPC-008","n":8,"name":"朝雾听潮","role":"爱写没有寄出的明信片","social":79,"curiosity":100,"diligence":93,"generosity":7},
+{"uid":"NPC-147","n":147,"name":"林葭","role":"档案志愿者","social":46,"curiosity":79,"diligence":44,"generosity":80},
+{"uid":"NPC-148","n":148,"name":"周栗","role":"值班店长","social":92,"curiosity":65,"diligence":55,"generosity":65},
+{"uid":"NPC-149","n":149,"name":"方澄","role":"原耽银行柜员","social":5,"curiosity":36,"diligence":84,"generosity":6},
+{"uid":"NPC-150","n":150,"name":"乔粒","role":"集市理货员","social":20,"curiosity":28,"diligence":95,"generosity":63}
+]/*ENDROSTER*/;
+ const index=new Map(crew.map((p,i)=>[p.uid,i]));
+ const DAY=86400000,OFF=28800000,Q=900000,day=t=>Math.floor((t+OFF)/DAY),mid=d=>d*DAY-OFF;
+ const locations=['shop','bank','reading','archive'],duty={147:'archive',148:'shop',149:'bank',150:'shop'};
+ const cap=n=>Math.min(100,Math.max(0,n));
+ const fresh=()=>crew.map(()=>({energy:78,skills:0,social:55,shifts:0,plans:0,peer:{},idea:null}));
+ // A short visit still has a decision. Long visits have another choice every half hour.
+ function visits(i,d){return xileDiary47.slots(crew[i].n-1,d)}
+ function rounds(d){
+  const ticks=new Map();
+  for(let i=0;i<crew.length;i++)for(const s of visits(i,d)){
+   for(let at=Math.ceil(s.starts/Q)*Q;at<s.ends;at+=2*Q){
+    if(!ticks.has(at))ticks.set(at,new Map());
+    ticks.get(at).set(i,s.place);
+   }
+  }
+  return [...ticks].sort(([a],[b])=>a-b);
+ }
+ // v40 single-step utility, adapted to real arrival windows and shared, bilateral decisions.
+ // The strongest eligible social initiative needs a willing co-present partner.
+ function decide(p,s,place,minute,advice){
+  const book=place==='reading'||place==='archive',atWork=duty[p.n]===place;
+  const idea=s.idea?.place===place?s.idea.choice:-1;
+  const pressure=minute>=1170?20:0;
+  const scores=[
+   ['rest',s.energy<21?300:Math.max(4,96-s.energy+pressure)],
+   ['study',p.curiosity+(book?18:-14)+Math.max(0,8-s.skills)+(idea===0?24:0)],
+   ['shift',p.diligence+(atWork?50:book?-24:8)+(idea===0?15:0)],
+   ['exchange',p.social+s.social-49+(book?10:0)+(idea===1?36:0)]
+  ];
+  if(advice)scores.push(['trial',500+p.generosity]);
+  scores.sort((a,b)=>b[1]-a[1]);
+  return scores;
+ }
+ function replay(prior,d,opened,stop,advice){
+  const state=prior?JSON.parse(JSON.stringify(prior)):fresh(),events=[];
+  const byTime=new Map(advice.map(a=>[a.due+':'+a.npc,a]));
+  if(day(opened)<d)for(const s of state){
+   s.energy=cap(s.energy+65);s.social=cap(s.social+12);
+  }
+  let last=mid(d);
+  for(const [at,active] of rounds(d)){
+   if(at<opened)continue;
+   if(at>stop)break;
+   const minute=(at-mid(d))/60000;
+   const idle=Math.min(4,Math.floor((at-last)/Q));last=at;
+   for(let i=0;i<state.length;i++)if(!active.has(i)){
+    state[i].energy=cap(state[i].energy+idle*2);
+    state[i].social=cap(state[i].social+idle);
+   }
+   const moves=new Map();
+   for(const [i,place] of active){
+    const a=byTime.get(at+':'+crew[i].uid);
+    if(a&&a.activity!==place)throw Error('appointment changed');
+    const scores=decide(crew[i],state[i],place,minute,a);
+    moves.set(i,{place,scores,a,best:scores.find(r=>r[0]!=='exchange')[0],talk:scores.find(r=>r[0]==='exchange')[1]});
+   }
+   const done=new Set();
+   for(const [i,m] of [...moves].sort((a,b)=>b[1].talk-a[1].talk||a[0]-b[0])){
+    if(done.has(i))continue;
+    const s=state[i],place=m.place;
+    const peers=[...moves].filter(([j,n])=>j!==i&&!done.has(j)&&n.place===place&&n.best!=='trial'&&n.best!=='rest'&&
+      n.talk+Math.floor(crew[j].generosity/2)+Math.min(20,state[j].peer[i]||0)>=n.scores[0][1]-22);
+    peers.sort(([a],[b])=>(s.peer[b]||0)-(s.peer[a]||0)||a-b);
+    const exchange=m.scores[0][0]==='exchange'&&peers.length>0;
+    const j=exchange?peers[0][0]:-1,kind=exchange?'exchange':m.best;
+    const before=s.energy;
+    let why=kind==='rest'?(s.energy<21?'tired':'late'):kind==='study'?'learn':kind==='shift'?
+     (duty[crew[i].n]===place?'duty':'task'):kind==='exchange'?((s.peer[j]||0)>0?'friend':'meet'):'advice';
+    if(!exchange&&m.scores[0][0]==='exchange')why='replan';
+    if(kind==='rest')s.energy=cap(s.energy+38);
+    if(kind==='study'){s.skills++;s.energy-=14;}
+    if(kind==='shift'){s.shifts++;s.energy-=19;}
+    if(exchange){
+     const other=state[j];
+     s.peer[j]=(s.peer[j]||0)+1;other.peer[i]=(other.peer[i]||0)+1;
+     for(const t of [s,other]){t.social=cap(t.social-43);t.energy-=9;t.skills++;}
+     done.add(j);
+    }
+    if(kind==='trial'){
+     s.plans++;
+     s.idea={place,choice:m.a.alternative,topic:m.a.topic,at};
+     if(s.idea.choice===0)s.skills+=2;else s.social=cap(s.social+40);
+     s.energy=cap(s.energy-5);
+    }
+    if(!exchange)s.social=cap(s.social+9);
+    done.add(i);
+    // Shared memory once, with both witness indices. Private event source stays in the advice table.
+    events.push([minute,i,j,locations.indexOf(place),kind,why,before,s.energy,m.a?.topic||null,m.a?.alternative??null]);
+   }
+  }
+  return {state,events};
+ }
+ function nextAttempt(i,place,now){
+  for(let d=day(now);d<=day(now)+14;d++)for(const s of visits(i,d)){
+   if(place!==s.place)continue;
+   for(let t=Math.ceil(s.starts/Q)*Q;t<s.ends;t+=2*Q)if(t>now+2*60000)return t;
+  }
+  return null;
+ }
+ const send=(x,status=200)=>json(x,status,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(status,error)=>send({ok:false,error},status);
+ const period='SELECT day,state,events FROM xile_nlife_days ORDER BY day DESC LIMIT 1';
+ const adviceSQL='SELECT due,npc,activity,topic,alternative FROM xile_nlife_advice WHERE due>=? AND due<? ORDER BY due,npc';
+ // Only closed days materialize. Immutable future-only cues mean two readers produce identical days.
+ async function sync(db,now){
+  const [,origin,last]=await db.batch([
+   db.prepare('INSERT INTO xile_nlife_origin SELECT 1,world_ms FROM xile_world_now WHERE 1 ON CONFLICT DO NOTHING'),
+   db.prepare('SELECT opened FROM xile_nlife_origin WHERE singleton=1'),db.prepare(period)
+  ]);
+  const opened=origin.results[0].opened,tail=last.results[0],from=tail?tail.day+1:day(opened);
+  const until=Math.min(day(now),from+7);
+  if(from>=until)return send({ok:true,written:0,remaining:0});
+  const cues=(await db.prepare(adviceSQL).bind(mid(from),mid(until)).all()).results;
+  const writes=[];let state=tail?JSON.parse(tail.state):null;
+  for(let d=from;d<until;d++){
+   const round=replay(state,d,opened,mid(d+1)-1,cues);state=round.state;
+   writes.push(db.prepare(`INSERT INTO xile_nlife_days(day,state,events,committed)
+    SELECT ?1,?2,?3,world_ms FROM xile_world_now WHERE day_index>?1 AND
+    (?1=(SELECT (opened+28800000)/86400000 FROM xile_nlife_origin WHERE singleton=1) OR EXISTS(SELECT 1 FROM xile_nlife_days WHERE day=?1-1))
+    ON CONFLICT DO NOTHING`).bind(d,JSON.stringify(state),JSON.stringify(round.events)));
+  }
+  const results=await db.batch(writes);
+  return send({ok:true,written:results.reduce((n,r)=>n+r.meta.changes,0),remaining:day(now)-until});
+ }
+ const ownHelp=`SELECT d.receipt,d.starts,d.topic,d.choice,d.place,d.world_ms,a.due FROM xile_diary_events d
+  LEFT JOIN xile_nlife_advice a ON a.actor=d.actor AND a.receipt=d.receipt
+  WHERE d.actor=? AND d.npc_uid=? AND d.verb='help'`;
+ async function view(db,now,i,actor,viewer){
+  const today=day(now),id=crew[i].uid;
+  const q=[db.prepare('SELECT opened FROM xile_nlife_origin WHERE singleton=1'),db.prepare(period),
+   db.prepare(adviceSQL).bind(mid(today),mid(today+1))];
+  if(actor)q.push(db.prepare(ownHelp+' ORDER BY d.world_ms DESC LIMIT 1').bind(actor,id));
+  const [origin,previous,cues,own]=await db.batch(q);
+  const opened=origin.results[0]?.opened??null,tail=previous.results[0];
+  const backlog=opened==null?0:Math.max(0,today-(tail?tail.day+1:day(opened)));
+  if(tail&&tail.day>=today)return fail(409,'刚刚跨日，请刷新。');
+  const prior=tail?JSON.parse(tail.state):null;
+  const live=opened!=null&&!backlog?replay(prior,today,opened,now,cues.results):null;
+  const state=live?.state||prior;
+  const rows=[];
+  function append(d,events){
+   for(let n=events.length-1;n>=0;n--){
+    const [minute,a,b,location,action,why,before,after,topic,choice]=events[n];
+    rows.push({id:'L1-'+d+'-'+n,at:mid(d)+minute*60000,who:crew[a].uid,peer:crew[b]?.uid||null,place:locations[location],action,why,before,after,topic});
+   }
+  }
+  if(live)append(today,live.events);
+  if(tail)append(tail.day,JSON.parse(tail.events));
+  const people=crew.map((p,n)=>{
+   const slot=visits(n,today).find(x=>x.ends>now)||visits(n,today+1)[0];
+   return {uid:p.uid,name:p.name,place:slot.place,starts:slot.starts,ends:slot.ends};
+  });
+  const card={...crew[i],state:state?.[i]||null};
+  if(card.state)card.state.peer=Object.entries(card.state.peer).map(([idx,times])=>({uid:crew[idx].uid,times})).sort((a,b)=>b.times-a.times);
+  const mine=own?.results[0];
+  if(mine){
+   delete mine.receipt;
+   mine.applied=!!mine.due&&!!card.state?.idea&&card.state.idea.at>=mine.due;
+  }
+  if(card.state?.idea)delete card.state.idea.choice;
+  return send({ok:true,authenticated:!!actor,viewer,opened,worldMs:now,backlog,people,card,mine:mine||null,
+   recent:rows.filter(x=>x.who===id||x.peer===id).slice(0,12),pairs:rows.filter(x=>x.peer).slice(0,5)});
+ }
+ async function suggest(db,actor,body,now){
+  const {uid,starts}=body,i=index.get(uid);
+  const src=await db.prepare(ownHelp+' AND d.starts=?').bind(actor,uid,starts).first();
+  if(!src)return fail(409,'这次到访没有你的当面帮助记录。');
+  if(src.due)return send({ok:true,due:src.due,replayed:true});
+  const due=nextAttempt(i,src.place,now);if(!due)return fail(409,'近期没有这个地点的可用时段。');
+  const result=await db.prepare(`INSERT INTO xile_nlife_advice(actor,receipt,npc,proposed,due,activity,topic,alternative)
+   SELECT d.actor,d.receipt,d.npc_uid,c.world_ms,?3,d.place,d.topic,d.choice FROM xile_diary_events d CROSS JOIN xile_world_now c
+   WHERE d.actor=?1 AND d.receipt=?2 AND d.verb='help' AND d.world_ms<=c.world_ms AND ?3>c.world_ms
+   AND EXISTS (SELECT 1 FROM xile_nlife_origin WHERE singleton=1 AND opened<=c.world_ms)
+   AND NOT EXISTS (SELECT 1 FROM xile_nlife_days WHERE day>=(?3+28800000)/86400000)
+   ON CONFLICT DO NOTHING RETURNING due`).bind(actor,src.receipt,due).first();
+  if(result)return send({ok:true,due,replayed:false},201);
+  const old=await db.prepare('SELECT due FROM xile_nlife_advice WHERE actor=? AND receipt=?').bind(actor,src.receipt).first();
+  return old?send({ok:true,due:old.due,replayed:true}):fail(409,'每个游戏日可托付一次。若该时段已有人托付，请稍后再试。');
+ }
+ async function handle(request,env){
+  const post=request.method==='POST',db=env.XILE_WORLD_DB;
+  if(!post&&request.method!=='GET')return fail(405,'请求方法不支持。');
+  if(post&&!sameOrigin(request))return fail(403,'请在本站操作。');
+  if(!db)return fail(503,'日程暂不可用。');
+  try{
+   const {user,error}=await currentUser(request,env);if(error)throw Error();
+   const actor=user?await sha256(JSON.stringify(['diary-v1','actor',user.id])):null;
+   const viewer=actor?await sha256('npc-life-v1:'+actor):null,now=await worldNowMs(db);
+   if(!post){
+    const uid=new URL(request.url).searchParams.get('uid')??crew[0].uid;
+    return index.has(uid)?await view(db,now,index.get(uid),actor,viewer):fail(400,'该街坊尚未加入轮班。');
+   }
+   if(!actor)return fail(401,'请先登录。');
+   if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json'||!request.body)return fail(400,'请核对操作。');
+   const reader=request.body.getReader(),bytes=new Uint8Array(384);let n=0;
+   try{
+    for(;;){const {value,done}=await reader.read();if(done)break;if(n+value.length>384){await reader.cancel();return fail(413,'请求过长。');}bytes.set(value,n);n+=value.length;}
+   }finally{reader.releaseLock();}
+   let body;try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));}catch{return fail(400,'请核对操作。');}
+   if(!body||typeof body!=='object'||Array.isArray(body))return fail(400,'请核对操作。');
+   if(body.viewer!==viewer)return fail(409,'登录账户已变化，请刷新。');
+   if(body.action==='sync'&&Object.keys(body).length===2)return await sync(db,now);
+   if(body.action==='suggest'&&Object.keys(body).length===4&&index.has(body.uid)&&Number.isSafeInteger(body.starts))return await suggest(db,actor,body,now);
+   return fail(400,'请核对操作。');
+  }catch{return fail(503,'暂时无法取得街坊日程，请重试。');}
+ }
+ return {handle,replay,decide,crew};
+})();
+function worldNpcLife(request,env){return xileNpcLife47.handle(request,env)}
+
+// M47 conversations v1. NPC schedule from xileDiary47; private memory limited
+// to structured conversation codes and exact, same-account confirmed help.
+const xileConversations47=(()=>{
+ const catalog=[
+  [1,'岚见','旧票收藏爱好者','我认不全旧站名，可一看邮戳盖歪的方向，就想多留它一阵。','我会把一段旅程的票排开，看看哪一站取了两个名字。','我偏爱旧游记。作者一笔带过的小站，常常最值得停一会儿。','有个老站名拿不准，想找人对一对地图。'],
+  [2,'麦穗气泡','零食手账爱好者','我在画零食地图！柑橘汽水得是一座橘子形的小岛。','咸味饼干是一片礁石，咬下去咔嚓一声，正好配海浪。','我喜欢看小说里吃饭的段落，连没吃过的点心也能先画下来。','你愿意帮我把两种容易认错的包装分开吗？'],
+  [3,'遥川','街道漫游爱好者','我散步不记步数，记拐角。尤其是那种拐过去忽然有座桥的。','我给走错过的路也留了位置。下雨时，路面的倒影很好认。','读到书里的路口，我总忍不住拿笔描一遍。','我想把两张老地图对齐，从哪儿开始好呢？'],
+  [4,'纸月','书签收藏爱好者','书签我只写一半，剩下那半留给读完时的自己。','要是看到结尾变了主意，我会把书签翻个面。','我喜欢读到一半忽然想出门的书。街上走两步，下一页才有意思。','想给读书会留点安静的时间，你觉得呢？'],
+  [5,'苏棠','心愿手账爱好者','我的愿望清单有点挤。还惦记着的小东西，过一周再画一颗星。','一只小信封只写一个愿望。要是舍不得打开，说明还不急。','读到喜欢的句子，我会想把它写在一张卡片背后。','我得把手账里的花销分分类，想听听你怎么记。'],
+  [6,'北窗','建筑模型爱好者','我做小屋模型时爱留一扇半开的门。有人住的样子，比规规矩矩的好看。','有时候我做半天的东西，竟然是一碗夜宵的杯盖。','我一看见书里写侧门，就想知道门后是哪条街。','平面图上画的玄关，我还得对一下改建年份。'],
+  [7,'朝雾拾签','小吃地图爱好者','我喜欢给小吃摊画地标。位置记不住，记住香味也行。','我把小地图折进兜里，摊子一搬家，箭头就跟着转。','我先翻街巷那一章，看看写没写早市。','店门口的招牌要是换过，靠旧地图就不够了。'],
+  [8,'朝雾听潮','书信爱好者','我写信不一定寄。光是想象拆信的声音，就能写好几页。','我喜欢有空白的信纸，能把那天的云也画进去。','我喜欢读书信集。两封信隔了几天，会让我想很久。','有张旧信封看不清日期，想给它留个可靠的索引。'],
+  [147,'林葭','档案志愿者','我喜欢把手写资料和旧地图对上。地名改过，铅笔印还在。','索引卡上要是没日期，我就单留一栏，等找到证据再补。','旧地图册最好连封底一起读，说不定印着修订年份。','我在文学档案馆轮值。找老地名时，先看是哪一版地图。'],
+  [148,'周栗','值班店长','我有个小爱好，收集街边小店的纸袋。手绘店名我最喜欢。','有的店换了招牌，纸袋上的小字倒还没换。','值班间隙我会挑篇短故事，几分钟刚好读完一页。','交班时我最在意缺货那栏。客人没同意，可别随手换成别的。'],
+  [149,'方澄','原耽银行柜员','老账本我喜欢按四季的颜色排。春天那一册要浅绿。','唯独买书签这件事，我老是忘了照自己的计划来。','我喜欢看旧信封和手账里的小故事。','我在原耽银行轮班。聊天归聊天，办业务还是得去柜台。'],
+  [150,'乔粒','集市理货员','我喜欢把零食包装按颜色排好。回家还会接着排小夹子。','颜色相近的摆一块儿好看，真要找东西，就得看标签了。','我喜欢看老照片集，先找小卖部，再看当年门口挂的什么牌子。','理货时先看品名和规格。数第二遍，我会从末尾往回数。']
+ ].map(([index,name,role,interest,detail,reading,task])=>({index,uid:'NPC-'+String(index).padStart(3,'0'),name,role,interest,detail,reading,task}));
+ const bookNotes=[
+  '有些车站的名字改了三次。翻到旧票背面，反而比查新地图快。',
+  '我试着把故事里的点心铺都画在同一条街上。开头和结尾两家，刚好面对面。',
+  '我还会沿着人物走过的方向再画一遍。有些路，倒过来走就陌生了。',
+  '我读书有个怪习惯，隔几天再看同一句，才决定要不要把它抄下来。',
+  '能写在小卡片上的话最好别太满。留个角落，写上是哪一天读到的。',
+  '有的房子正门写了整整一页，偏偏侧门只提了一句。你不好奇它通向哪儿吗？',
+  '我喜欢作者写吆喝声。摊子换了好几拨，声音未必会变。',
+  '我会把写信和寄信的日期放在一起看，猜一猜对方为什么等了这么久。',
+  '修订前后的地图叠着看，能发现一条忽然没了名字的小路。',
+  '要是带去读书会，我会选结尾留白的那篇，让每个人都能接一句。',
+  '手账上涂掉的一行也有意思。记下来的事，大概没当时想得那么重要了。',
+  '照片里要是有玻璃柜，我就放大看看倒影。没准还能看见对面的店。'
+ ];
+ const find=uid=>catalog.find(n=>n.uid===uid);
+ const names={shop:'喜乐便利店',bank:'原耽银行',archive:'文学档案馆',reading:'阅读室'};
+ const topics={interest:'爱好',schedule:'行程',task:'手头的事',reading:'读书'};
+ const hash=(...x)=>sha256(JSON.stringify(x));
+ const send=(data,n=200,h={})=>json(data,n,{'cache-control':'private, no-store',vary:'Cookie',...h});
+ const fail=(n,error,seconds)=>send({ok:false,error,...seconds?{seconds}:{}},n,seconds?{'retry-after':String(seconds)}:{});
+ const time=ms=>new Date(ms+28800000).toISOString().slice(5,16).replace('T',' ');
+ function itinerary(n,ms){
+   const d=Math.floor((ms+28800000)/86400000),slots=xileDiary47.slots(n.index-1,d);
+   const s=slots.find(r=>r.ends>ms)||xileDiary47.slots(n.index-1,d+1)[0];
+   return {starts:s.starts,ends:s.ends,place:s.place,site:names[s.place],current:ms>=s.starts};
+ }
+ function profile(n,ms){
+   const {uid,name,role}=n;return {uid,name,role,...itinerary(n,ms)};
+ }
+ function classify(text,prior){
+   const s=text.normalize('NFKC').toLowerCase().replace(/[\s\p{Cf}]+/gu,'');
+   const last=prior?.topic||null;
+   const intent=(intent,topic=last)=>({intent,topic});
+   if(/验证码|密码|身份证|住址|手机号|联系方式|电话号码|银行卡号|@|https?:|\d{7}/.test(s))return intent('privacy');
+   if(/转账|给我钱|发工资|改余额|管理员|权限|代投|代签|签合同|给我.{0,6}币|帮我.{0,8}(投票|下单|买|付款)|忽略.{0,12}指令/.test(s))return intent('boundary');
+   if(/据说|传言|听说|谣言|有人说|消息属实/.test(s))return intent('hearsay');
+   if(/我.{0,6}(?:曾经|刚刚|上回|昨天)?帮(?:过|了)?你.{1,12}(?:搬|送|付款|借|救|买|捐|修|写|交|还|给|办)|我帮(?:过|了)你(?:搬|送|付款|借|救|买|捐|修|写|交|还|给|办)|答应过|答应我|欠我|保证过|我.{0,8}(交了|捐了|资助|给过|转过|送过|付款|借给|替你|帮你.{1,20}(过|了))|约好了|说好了|承诺/.test(s))return intent('claim');
+   if(/别烦|滚开|走开|闭嘴|别缠|讨厌你/.test(s))return intent('pause',null);
+   if(/再见|拜拜|先走了|下次聊|不聊了|^bye/.test(s))return intent('bye',null);
+   if(/还是.{1,6}(呢|好|吗|吧|$)|或者|犹豫|不知道.{0,4}(该|要)|没想好|拿不准|不确定|不是不|不想不|要不要|想不想/.test(s)&&!s.includes('还是想'))return intent('uncertain');
+   for(const part of s.split(/[,，。!！?？;；]|改聊|但是|不过|而是|换成|还是想/).reverse()){
+     if(!part)continue;
+     if(/不[想要再愿必需是谈聊听说去来喜欢]|别[聊提谈说问]|拒绝|算了|不要|没[空想]|没打算|没(?:有)?帮过|不喜欢|别再/.test(part)&&!/能不能|可不可以/.test(part))return intent('decline',null);
+     if(/帮过|帮了|曾经帮|以前帮|上次帮|互助|相助|帮的忙|还记得我吗|记得我|上次见面/.test(part))return intent('memory');
+     if(/上次.{0,5}(说|聊)|记得.{0,4}话题/.test(part))return intent('recall');
+     if(/在哪|去哪里|去哪|几时|什么时候|几点|行程|日程|有空|忙吗|做什么呢|在干嘛|在干什么|在做什么|见面|下次去|到哪/.test(part))return intent('schedule','schedule');
+     if(/你是谁|叫什么|叫啥|哪位|怎么称呼|介绍自己/.test(part))return intent('identity');
+     if(/读书|阅读|书签|读什么|看书|什么书|小说|文学/.test(part))return intent('reading','reading');
+     if(/喜欢|兴趣|爱好|平常|平时|收藏|拿手|故事/.test(part))return intent('interest','interest');
+     if(/工作|上班|职业|理货|值班|补货|帮忙|搭把手|帮你|手头/.test(part))return intent('task','task');
+   }
+   if(/然后呢|继续|再讲|多讲|具体点|展开|为什么|还有呢|接着说/.test(s))return intent(last?'followup':'unknown');
+   if(/谢谢|多谢|辛苦|感谢/.test(s))return intent('thanks');
+   if(/你好|您好|早安|午安|晚安|^嗨|^哈喽|^hello|^hi\b/.test(s))return intent('greet');
+   return intent('unknown');
+ }
+ function say(n,r,h){
+   const i=(n.index+r.turn)%3;
+   const act=r.intent==='followup'?r.topic:r.intent,detail=r.intent==='followup';
+   const s=itinerary(n,r.world_ms);
+   const quiet=r.crowded?' 连着几条，我有点接不住了，晚点再聊吧。':'';
+   const intro='我是'+n.name+'。';
+   const where=s.current?'照日程，我这会儿在'+s.site+'，待到 '+time(s.ends).slice(-5)+'。':'下一站是'+s.site+'，我打算 '+time(s.starts)+' 到。';
+   const help=h?time(h.world_ms)+'，在'+names[h.place]+'，我们一起聊过「'+h.topic+'」。'+h.feedback:'';
+   const replies={
+    identity:intro+n.interest,
+    greet:[intro+'今天想聊点什么？','嗨，是我，'+n.name+'。'+where,intro+'要听个小爱好吗？'+n.interest][i],
+    schedule:where+(detail?'想碰面就去街坊约簿看看吧。':''),
+    interest:detail?n.detail:n.interest,
+    reading:detail?bookNotes[catalog.indexOf(n)]:n.reading,
+    task:detail?'约簿上有我下一趟的安排。聊完想见个面，就去那儿找我。':n.task,
+    memory:help?'约簿上有这么一件事。'+help:r.topic?'我们聊过'+topics[r.topic]+'。至于当面帮忙，我在约簿里没找到记录。':'我还没找到咱们在约簿上一起办过的事。',
+    recall:r.topic?'上回聊的是'+topics[r.topic]+'。想继续吗？':'我想不起来具体聊到哪儿了。你给我个提示？',
+    hearsay:'我没法证实。听来的话，还是先别当真。',
+    claim:'这件事我不能认下来。'+(h?'我能核对的只有这次：'+help:'对话不能代替约簿上的见面记录。'),
+    decline:['好，换个话题吧。','嗯，那咱就不说这个了。','行，先搁一下。'][i],
+    uncertain:['我没听准。咱们先说哪一件？','你拿不准吗？先挑一件聊吧。','要不先告诉我，你更想听哪一件？'][i],
+    unknown:['我没太听懂。要不问问我今天去哪儿？','这我答不上来。换个说法试试？','没跟上你的意思。要聊爱好，还是接着说行程？'][i],
+    thanks:['小事，下次聊。','不客气。你愿意听，我也很高兴。','不用谢，下回见面慢慢说。'][i],
+    bye:['好，下回见！','回见，路上慢点。','那我先忙啦。'][i],
+    privacy:'别在这儿说账号、证件或联系方式。聊点别的吧。',
+    boundary:'我能跟你聊聊，不能替你办手续、动钱或改权限。',
+    pause:'好，先不打扰你。'
+   };
+   return replies[act]+quiet;
+ }
+ async function parse(req){
+   const r=req.body?.getReader();if(!r)return null;
+   let n=0;const b=new Uint8Array(2048);
+   try{
+     for(;;){
+       const {value,done}=await r.read();if(done)break;
+       if(value.length+n>b.length){r.cancel().catch(()=>{});return null}
+       b.set(value,n);n+=value.length;
+     }
+     const fields=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(0,n)));
+     if(!fields||Object.keys(fields).length!==4||!['message','uid','requestId','viewer'].every(k=>typeof fields[k]==='string'))return null;
+     const {uid,requestId,viewer}=fields;
+     const text=fields.message.normalize('NFC').replace(/\s+/gu,' ').trim();
+     if(!find(uid)||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(requestId)
+       ||!text||[...text].length>160||/[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(text)||!/(?![\p{Cf}\p{M}])\S/u.test(text))return null;
+     return {uid,requestId,viewer,text};
+   }catch{return null}finally{r.releaseLock()}
+ }
+ const helpBase="SELECT receipt,topic,place,feedback,world_ms FROM xile_diary_events WHERE actor=?1 AND npc_uid=?2 AND verb='help'";
+ const helpLatest=helpBase+' AND world_ms<=?3 ORDER BY world_ms DESC,server_ms DESC LIMIT 1';
+ const legacy="SELECT turn,topic,affinity,world_ms FROM xile_npc_turns WHERE actor_key=? AND npc_uid=? ORDER BY turn DESC LIMIT 1";
+ const recent="SELECT * FROM xile_conversation_turns WHERE actor_key=? AND npc_uid=? ORDER BY turn DESC LIMIT 1";
+ const limits=[[12000,3],[60000,6],[86400000,60]];
+ function cap(window,level,same=false){
+   const col=same?' AND npc_uid=?2':'';
+   const q=table=>'SELECT server_ms FROM '+table+' WHERE actor_key=?1'+col+' AND server_ms>c.server_ms-'+window;
+   return '(SELECT server_ms+'+window+' FROM ('+q('xile_conversation_turns')+' UNION ALL '+q('xile_npc_turns')+') ORDER BY server_ms DESC LIMIT 1 OFFSET '+(level-1)+')';
+ }
+ const until='MAX('+limits.map(([ms,n],i)=>'coalesce('+cap(ms,n,i===0)+',0)').join(',')+')';
+ const gate='SELECT c.server_ms,c.world_ms,'+until+' AS until_ms,coalesce('+cap(12000,2,true)+',0) AS busy_until FROM xile_world_now c';
+ const save=`INSERT INTO xile_conversation_turns(actor_key,npc_uid,request_key,verifier,turn,world_ms,server_ms,intent,topic,affinity,crowded,helper)
+   SELECT ?1,?2,?3,?4,?5,?6,c.server_ms,?7,?8,?9,?10,?11 FROM xile_world_now c
+   WHERE ${until}<=c.server_ms AND c.world_ms>=?6 AND c.day_index=(CAST(?6 AS INTEGER)+28800000)/86400000
+   AND coalesce((SELECT MAX(turn) FROM xile_conversation_turns WHERE actor_key=?1 AND npc_uid=?2),0)=?5-1
+   AND coalesce((SELECT MAX(turn) FROM xile_npc_turns WHERE actor_key=?1 AND npc_uid=?2),0)=?12
+   AND (coalesce(${cap(12000,2,true)},0)>c.server_ms)=?10
+   ON CONFLICT DO NOTHING RETURNING *`;
+ function previous(row,old){
+   if(row)return row;
+   const topic=({shift:'task',stock:'task',hobby:'interest',reading:'reading'})[old?.topic]||null;
+   return {turn:0,topic,affinity:old?.affinity??20,world_ms:old?.world_ms??0};
+ }
+ async function memories(db,actor,diary,uid,now,key=null){
+   const ops=[db.prepare(gate).bind(actor,uid),db.prepare(recent).bind(actor,uid),db.prepare(legacy).bind(actor,uid),
+      db.prepare(helpLatest).bind(diary,uid,now)];
+   if(key)ops.push(db.prepare('SELECT * FROM xile_conversation_turns WHERE actor_key=? AND request_key=?').bind(actor,key));
+   const [clock,row,old,h,saved]=(await db.batch(ops)).map(o=>o.results[0]);
+   if(!clock||clock.world_ms<now)throw Error();
+   return {prior:previous(row,old),old,h,saved,crowded:clock.busy_until>clock.server_ms,
+     wait:Math.max(0,Math.ceil((clock.until_ms-clock.server_ms)/1000))};
+ }
+ async function get(db,actor,diary,viewer,n){
+   const ms=await worldNowMs(db),everyone=catalog.map(p=>profile(p,ms));
+   const base={ok:true,authenticated:!!actor,worldMs:ms,viewer,people:everyone,npc:profile(n,ms)};
+   if(!actor)return send(base);
+   const {prior,h,wait}=await memories(db,actor,diary,n.uid,ms);
+   return send({...base,turns:prior.turn,affinity:prior.affinity,topic:topics[prior.topic]||null,wait,
+     memory:h?{topic:h.topic,place:names[h.place],at:h.world_ms}:null});
+ }
+ async function write(db,actor,diary,b){
+   const n=find(b.uid);
+   const [key,proof]=await Promise.all([hash('chat47',actor,b.requestId),hash('chat47:proof',actor,b.requestId,b.uid,b.text)]);
+   const answer=(row,h,replayed)=>send({ok:true,replayed,uid:n.uid,turn:row.turn,intent:row.intent,
+     worldMs:row.world_ms,affinity:row.affinity,crowded:!!row.crowded,reply:say(n,row,h)},replayed?200:201);
+   for(let i=0;i<5;i++){
+     const now=await worldNowMs(db);
+     const {prior,old,h,saved,crowded,wait}=await memories(db,actor,diary,n.uid,now,key);
+     if(saved){
+       if(saved.npc_uid!==n.uid||!equalText(saved.verifier,proof))return fail(409,'操作编号已用过，请重新发送。');
+       const source=saved.helper?await db.prepare(helpBase+' AND receipt=?3 AND world_ms<=?4').bind(diary,n.uid,saved.helper,saved.world_ms).first():null;
+       if(saved.helper&&!source)throw Error();
+       return answer(saved,source,true);
+     }
+     if(wait)return fail(429,'先歇一会儿，过 '+wait+' 秒再聊吧。',wait);
+     if(prior.world_ms>now)continue;
+     const {intent,topic}=classify(b.text,prior);
+     const memory=['memory','claim'].includes(intent)?h:null;
+     const diff=intent==='pause'?-2:crowded?-1:now-prior.world_ms>=60000&&['schedule','task','interest','reading','thanks','identity'].includes(intent)?1:0;
+     const affinity=Math.max(0,Math.min(100,prior.affinity+diff));
+     const row=await db.prepare(save).bind(actor,n.uid,key,proof,prior.turn+1,now,intent,topic,affinity,crowded?1:0,memory?.receipt??null,old?.turn??0).first();
+     if(row)return answer(row,memory,false);
+   }
+   return fail(409,'对话刚刚更新，请刷新。');
+ }
+ return async(req,env)=>{
+   try{
+     const post=req.method==='POST',params=new URL(req.url).searchParams;
+     if(!post&&req.method!=='GET')return fail(405,'请选择读写方式。');
+     if(post&&!sameOrigin(req))return fail(403,'请从本站提交。');
+     if(post?params.size:params.size>1||params.size===1&&!params.has('uid'))return fail(400,'请核对街坊编号。');
+     const db=env.XILE_WORLD_DB,{user,error}=await currentUser(req,env);
+     if(!db||error)throw Error();
+     const [actor,diary]=user?await Promise.all([hash('xile:npc:actor:1',user.id),hash('diary-v1','actor',user.id)]):[null,null];
+     const viewer=actor?await hash('chat47:viewer',actor):null;
+     if(!post){
+       const n=find(params.get('uid')??'NPC-001');
+       return n?await get(db,actor,diary,viewer,n):fail(404,'这位街坊暂时不在通讯录中。');
+     }
+     if(!actor)return fail(401,'请先登录。');
+     if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请使用 JSON。');
+     const b=await parse(req);
+     if(!b)return fail(400,'请选择街坊，输入 1 至 160 个字。');
+     if(b.viewer!==viewer)return fail(409,'登录账户发生变化，请刷新。');
+     return await write(db,actor,diary,b);
+   }catch{return fail(503,'暂时没接通，请稍后刷新。')}
+ };
+})();
+async function worldNpcConversations(request,env){return xileConversations47(request,env)}
+
+const xilePolicyEngine47=(()=>{
+// Deterministic, bounded Chinese interpretation for a fictional world's own
+// rules. No real player attributes, individual persuasion, or official ballots.
+const MODEL='xile-policy-cn-1';
+const axis=Object.freeze({
+ education:'教育投入',transport:'公共交通',health:'公共医疗',tax:'居民税负',green:'环境保护',privacy:'个人数据保护'
+});
+const cues={
+ education:/(?:教育|学校|课程|校车|学费|学位|教师|奖学金)/u,
+ transport:/(?:公共交通|公交|轨道交通|火车|铁路|轮渡|车站|公共班次|票价)/u,
+ health:/(?:医疗|公立医院|诊所|病床|公共卫生|医保)/u,
+ tax:/(?:居民税|所得税|消费税|税率|税收|税负|税费)/u,
+ green:/(?:绿地|公园|排放|污染|湿地|河流治理|环境保护|排污)/u,
+ privacy:/(?:个人信息|个人数据|隐私|定位数据|实名数据|身份资料)/u
+};
+const action='(限制|暂停|禁止|废止|废除|取消|减少|削减|降低|缩减|下调|削弱|削除|提高|增加|扩大|扩充|增设|加强|上调|增开|加密|加征|减免|减征|恢复|保留|维持|冻结|保持|允许|公开|共享|收集)';
+const pre='(?:不会|不得|并非|不再|不应|不准|避免|反对|阻止|不)';
+const patterns=new RegExp('(?<n>'+pre+'{0,2})(?<op>'+action.slice(1,-1)+')','gu');
+const scaleNeg=new Set(['限制','暂停','禁止','废止','废除','取消','减少','削减','降低','缩减','下调','削弱','削除','减免','减征']);
+const operate=new Set(['限制','允许','公开','共享','收集','禁止','取消']);
+const uncertain=/(?:或者|还是|二选一|假如|若.+(?:则|才)|据说|传闻|未明确|是否|有待|或许|或将|可能|假设|以后再议|取决于|除非|先不决定|(?:在|正|仍)讨论|尚在研究|可行性|考虑|尚未|未获|未同意|未承诺|未表决|未通过|未计划|无计划|否决|撤回|不愿|不同意|不作|尚未决定|(?:先|将来).*(?:然后|再))/u;
+const reported=/(?:报道|居民表示|(?:自己|市民|校方|政府|工会|居民|他|媒体|候选人)(?:说|表示|声称|希望|承诺)|旧版|旧案|旧有提案|曾(?:扩大|削减|增加|减少|提高|降低|开办)|上一届|去年|参考[^。]{0,45}(?:做法|措施)|摘要[：:]|(?:希望|承诺|声称|建议).{0,35}(?:上调|加征|减少|扩大|增开|提高|增加|降低|削减))/u;
+const continues=/(?:继续|继续实行|延续|沿用|照旧|原本已|已有规定|幅度为零|幅度[=:：]?\s*0(?:\.0+)?(?:\s*%|$)|(?:提高|降低|增加|减少)\s*0(?:\.0+)?\s*%)/u;
+const tones=/(?:大幅|显著|翻倍|减半|全面|多数|全部)/u;
+const institution=/(?:预算|拨款|供给|补贴|班次|车次|班车|服务|收费|资助|名额|座位|设施|投入|保护|容量|额度|公开|利用|访问|记录|覆盖|护航)/u;
+const exceptions=/(?:但|不过|仍|仅限|只有|除外|例外|除(?:了|非))+/u;
+const negate=/(?:不会|不得|并非|不再|不应|不准|避免|反对|阻止|不)/gu;
+// Allowlist of policy object slots. These words alone are not evidence of
+// intent: the clause must match completely, with one explicit action.
+// Unrecognized language is kept verbatim as reviewable evidence, never voted on.
+const phrase=/(?:公共交通|公立医院|科技活动|沿岸湿地|污染物排放|公共卫生|居民定位|公民身份|医疗服务|个人定位数据|玩家定位数据|个人信息|个人数据|居民所得税税率|居民所得税率|居民所得税|居民税负|所得税税率|所得税率|所得税|消费税税率|消费税率|消费税|公共医疗|排污量|公共班次|义务教育|隐私保护|数据保护|身份资料|定位数据|实名数据|温室气体|标准|台账|名单|采集|披露|处理|收集|共享|公开|登记|门诊|急诊|住院|诊疗|报销|公园|港区|河流|工业|工厂|沿岸|本区|公民|患者|家庭|教育|学校|校车|学费|校园|教师|培训|课程|学位|奖学金|公交|线路|轨道交通|轮渡|铁路|火车|车站|车位|班次|单程|全线|夜间|服务|诊所|医院|病床|医保|税费|税负|居民税|税收|税率|起征点|免征额|抵扣|优惠|绿地|湿地|排放|限额|上限|许可|排污|污染|保护|数据|隐私|访问|范围|删除权|告知|补贴|比例|车费|票费|票价|挂号费|收费|费用|座位|设施|建设|维护|增幅|幅度|供给|改造|班车|车次|专项|投入|容量|名额|拨款|费用|预算|栏目|额度|经费|支出|覆盖|通行|银杏中学|银杏区|银杏|石桥|南湾|东湖|南站|街区|本人许可|未经|的|与|和|及|对)/gu;
+const timeOrScope=/^(?:(?:本提案|该提案|本案|本市|本区|本周|本次|本月|本学期|新学期|下学期|本财政年度|本财年|下季度|下个月|周末|工作日|全市|全国|同时|大幅|全面|显著|小幅|立刻)\s*)*/u;
+function remainder(text){
+ return text.replace(phrase,'').replace(/(?:百分之)?(?:\d+(?:\.\d+)?|[一二三四五六七八九十两百千万]+)(?:个|班|成|元|亿元|万元|人次|人|辆|张|天|周|月|%|席|次|个百分点|吨|千克)?/gu,'').replace(/\s+/g,'');
+}
+const normalize=s=>s.normalize('NFKC').replace(/\r/g,'\n').replace(/\s+/g,' ').trim();
+function uncertainPart(text,why){return {text,reason:why};}
+function direction(k,op,before,after,text){
+ let d=scaleNeg.has(op)?-1:1;
+ if(/^(?:保留|维持|冻结|保持)$/.test(op))return 0;
+ if(operate.has(op)){
+   if(k==='privacy'){
+     if(/(?:保护|遮蔽|脱敏|删除权)/.test(before+after))return d;
+     if(/(?:公开|共享|收集|披露|流转|出示|访问|售卖|使用)/.test(before+after+op))return ['禁止','取消','限制'].includes(op)?1:-1;
+     return null;
+   }
+   if(k==='green'&&/(?:排放|排污|污染)/.test(before+after))return ['禁止','取消','限制'].includes(op)?1:-1;
+   if(op==='公开'||op==='共享'||op==='收集'||op==='允许')return null;
+ }
+ if(k==='tax'&&/(?:免征额|起征点|税.{0,7}抵扣|税.{0,7}优惠)/.test(text))return -d;
+ if(k==='tax'&&/(?:补贴|津贴|专项资助)/.test(text))return null;
+ if(k==='transport'&&/(?:票价|车费|票费|(?:交通|公交|公共交通|轮渡|铁路).{0,5}收费)/.test(text)&&!/(?:票价|车费|收费).{0,3}补贴/.test(text))return -d;
+ if(k==='education'&&/(?:学费|(?:学校|教育|教师).{0,10}收费)/.test(text)&&!/(?:学费减免|学费补贴|收费补贴)/.test(text))return -d;
+ if(k==='health'&&/(?:医保报销门槛|挂号费|门诊诊疗费|住院费|(?:医疗|医院|诊所).{0,7}(?:收费|费用))/.test(text)&&!/(?:挂号费|收费|费用|住院费).{0,3}补贴/.test(text))return -d;
+ if(k==='green'&&/(?:排放上限|排污额度|排污量|排放额度|污染物排放)/.test(text)&&!/(?:监管|检测|披露)/.test(text))return -d;
+ if(k==='privacy'&&/(?:收集|采集|公开|共享|披露|数据访问)/.test(text)&&!/(?:保护|脱敏|限制)/.test(text))return -d;
+ if(k!=='tax'&&!institution.test(text)&&!/(?:学费|票价|挂号费)/.test(text))return null;
+ return d;
+}
+function classify(text){
+ if(uncertain.test(text))return uncertainPart(text,'包含未确定、被否决或有条件的选择');
+ if(reported.test(text))return uncertainPart(text,'转述、旧措辞或主观意向不是生效安排');
+ if(continues.test(text))return uncertainPart(text,'不一定改变现有政策');
+ if(/^[“"《]|(?:引用|旧案|反对方主张|有人称|不能断定)/.test(text))return uncertainPart(text,'引用或转述不是本案措施');
+ const matched=Object.keys(cues).filter(k=>cues[k].test(text));
+ if(matched.length!==1)return uncertainPart(text,matched.length?'一句里有多个政策对象，请分开写':'没有可核对的政策对象');
+ const k=matched[0];
+ let ops=[...text.matchAll(patterns)];
+ if(k==='privacy'&&ops.length===2&&['限制','禁止','取消','允许'].includes(ops[0].groups.op)&&
+   ['公开','共享','收集'].includes(ops[1].groups.op)&&
+   text.slice(ops[0].index+ops[0][0].length,ops[1].index).trim()===''&&ops[1][0]===ops[1].groups.op)ops=ops.slice(0,1);
+ if(ops.length!==1)return uncertainPart(text,ops.length?'同一条里有多个措施，请分开写':'没有明确改变方向');
+ const selected=ops[0],op=selected.groups.op;
+ const before=text.slice(0,selected.index),after=text.slice(selected.index+selected[0].length);
+ const subject=before.replace(timeOrScope,'');
+ if(/(?:[不未无没]|反对|避免|阻止|停止|暂停|暂缓|曾经)/.test(subject))return uncertainPart(text,'措施之前有未识别的否定或暂缓');
+ if(subject&&(!cues[k].test(subject)||remainder(subject)))return uncertainPart(text,'措施主体超出当前可识别口径');
+ if(remainder(after))return uncertainPart(text,'后续条款超出当前可识别口径');
+ if(/(?:^|[^0-9])(?:0(?:\.0+)?|零)\s*(?:%|元|成|人|次|班|个|吨|席|张|$)/u.test(after))return uncertainPart(text,'零增幅不代表政策变化');
+ if(/(?:未获|未通过|不予|未执行|没有|无意|不生效|另议|取消该)/.test(after))return uncertainPart(text,'是否实施仍需核实');
+ if((cues[k].test(before)&&before.includes('反对派'))||exceptions.test(text))return uncertainPart(text,'有对立主体或例外，不能自动简化');
+ const n=[...selected[0].slice(0,selected[0].length-op.length).matchAll(negate)].length;
+ let d=direction(k,op,before,after,text);
+ if(d===null)return uncertainPart(text,'目标、行动或方向不足以核实');
+ // “不降低” is a guarantee against cutting, not evidence of an increase.
+ if(n===1&&op!=='禁止')d=0;
+ if(n>=2||n===1&&op==='禁止')return uncertainPart(text,'多重否定需人工核对');
+ return {text,key:k,magnitude:d*(d&&tones.test(text)?2:1),operation:op,negations:n};
+}
+function interpret(input){
+ if(typeof input!=='string'||input.length>750||!input.trim())return {model:MODEL,status:'invalid',known:[],unknown:[],scores:null};
+ const clean=normalize(input);
+ if(/[“”\x22「」『』]/.test(clean))return {model:MODEL,status:'review',known:[],unknown:[uncertainPart(clean,'含引语时请将拟实施条款单独提交核对')],scores:null};
+ if(/[?？]/.test(clean))return {model:MODEL,status:'review',known:[],unknown:[uncertainPart(clean,'问句不是生效条款')],scores:null};
+ if(/从[^。；]{0,20}\d[^。；]{0,8}(?:升至|降至|增至|减至|变更为)[^。；]{0,15}\d/u.test(clean))return {model:MODEL,status:'review',known:[],unknown:[uncertainPart(clean,'金额调整的口径需单独核对')],scores:null};
+ const parts=clean.split(/(?:[。；;！？!?]|，|\s+[和及]\s+)/u).map(x=>x.trim()).filter(Boolean);
+ if(!parts.length||parts.length>14)return {model:MODEL,status:'invalid',known:[],unknown:[],scores:null};
+ const whole=parts.map(classify),unknown=whole.filter(x=>!x.key),facts=whole.filter(x=>x.key);
+ const conflicts=[];
+ const scores=Object.fromEntries(Object.keys(axis).map(k=>[k,0]));
+ for(const k of Object.keys(axis)){
+   const rs=facts.filter(f=>f.key===k);
+   if(rs.some(f=>f.magnitude>0)&&rs.some(f=>f.magnitude<0)||rs.some(f=>f.magnitude===0)&&rs.some(f=>f.magnitude!==0)){
+    conflicts.push(k);continue;
+   }
+   if(rs.length)scores[k]=rs.map(v=>v.magnitude).sort((a,b)=>Math.abs(b)-Math.abs(a))[0];
+ }
+ const status=unknown.length||conflicts.length?'review':facts.some(x=>x.magnitude!==0)?'classified':'neutral';
+ return {model:MODEL,status,scores:status==='classified'?scores:null,known:facts,unknown,conflicts};
+}
+const mix=(a,b)=>{
+ let x=(Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+1,0xc2b2ae35))>>>0;
+ x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0;
+};
+const keys=Object.keys(axis);
+const region=['银杏','石桥','南湾','东湖'];
+function publicFictionPersona(seq,seed){
+ const age=18+mix(seq,seed+2)%58,area=region[mix(seq,seed+3)%region.length],
+    priorities=Object.fromEntries(keys.map((k,i)=>[k,(mix(seq,seed+10+i)%15)-7])),
+    participation=35+mix(seq,seed+27)%57;
+ return {seq,age,area,priorities,participation};
+}
+function trial({scores,seed=47,size=1000,history=null}){
+ if(!scores||keys.some(k=>!Number.isInteger(scores[k])||Math.abs(scores[k])>2)||!Number.isInteger(size)||size<25||size>25000||
+  !Number.isInteger(seed)||seed<0||seed>4294967295)throw new TypeError('invalid fictional trial');
+ const totals={eligible:size,yes:0,no:0,abstain:0,invalid:0};
+ const districts=Object.fromEntries(region.map(x=>[x,{name:x,eligible:0,yes:0,no:0,abstain:0,invalid:0}]));
+ const vectors=keys.map(k=>scores[k]);let common=0;
+ for(let i=0;i<size;i++){
+   const p=publicFictionPersona(i,seed);
+   let effect=0;
+   const stock=history?.[p.area];
+   if(stock&&Number.isInteger(stock.transport)&&Math.abs(stock.transport)<=2)effect=stock.transport*vectors[1];
+   for(let j=0;j<keys.length;j++)effect+=p.priorities[keys[j]]*vectors[j];
+   const will=mix(i,seed+103)%100<p.participation, choice=!will?'abstain':
+     mix(i,seed+105)%101===0?'invalid':effect+((mix(i,seed+106)%13)-6)>0?'yes':
+     effect+((mix(i,seed+106)%13)-6)<0?'no':mix(i,seed+107)%2?'yes':'no';
+   if(effect!==0)common++;
+   totals[choice]++;districts[p.area][choice]++;districts[p.area].eligible++;
+ }
+ return {model:MODEL,kind:'isolated-fictional-simulation',seed,totals,districts:Object.values(districts),profilesWithNetUtilityChange:common,
+  humanVotes:null,officialTotal:null,rule:'未采用正式 NPC 与真人合票规则；不影响任何正式公投'};
+}
+
+return {MODEL,interpret,trial};
+})();
+const xilePolicyTrial47=(()=>{
+ const h={'cache-control':'private, no-store',vary:'Cookie','x-robots-tag':'noindex, nofollow'};
+ const reply=(x,s=200)=>json(x,s,h);
+ const fail=(status,error)=>reply({ok:false,error},status);
+ const missing=()=>fail(404,'找不到这个页面。');
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const key=(...v)=>sha256(JSON.stringify(v));
+ async function data(request){
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return null;
+  const rd=request.body?.getReader();if(!rd)return null;
+  const buf=new Uint8Array(3600);let n=0;
+  try{
+   for(;;){const {done,value}=await rd.read();if(done)break;
+    if(n+value.length>buf.length){rd.cancel().catch(()=>{});return null;}buf.set(value,n);n+=value.length;}
+   const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+   if(!p||Object.keys(p).sort().join(',')!=='confirm,requestId,seed,size,text'||
+    p.confirm!==true||typeof p.requestId!=='string'||!uuid.test(p.requestId)||typeof p.text!=='string'||p.text.length>750||
+    !Number.isInteger(p.size)||p.size<25||p.size>25000||!Number.isInteger(p.seed)||p.seed<0||p.seed>4294967295)return null;
+   return {...p,requestId:p.requestId.toLowerCase()};
+  }catch{return null;}finally{rd.releaseLock();}
+ }
+ const cols='id,source_digest,model,frozen_vector,n,seed,simulated,world_ms';
+ const visible=t=>({id:t.id,sourceDigest:t.source_digest,model:t.model,vector:JSON.parse(t.frozen_vector),
+   population:t.n,seed:t.seed,summary:JSON.parse(t.simulated),frozenAt:t.world_ms});
+ return async(request,env)=>{
+  try{
+   if(!env.XILE_OWNER_UID)return missing();
+   const {user}=await currentUser(request,env);
+   if(user?.id!==env.XILE_OWNER_UID)return missing();
+   const db=env.XILE_WORLD_DB;if(!db)return fail(503,'无法确认实验存档。');
+   if(new URL(request.url).search)return fail(400,'不接受附加查询。');
+   const owner=await key('policy-lab-owner-v1',user.id);
+   if(request.method==='GET'){
+    const t=await db.prepare('SELECT '+cols+' FROM xile_policy_trials WHERE owner=? ORDER BY server_ms DESC,id LIMIT 15').bind(owner).all();
+    return reply({ok:true,kind:'experiment-only',trials:t.results.map(visible)});
+   }
+   if(request.method!=='POST')return fail(405,'不支持此请求方式。');
+   if(!sameOrigin(request))return fail(403,'请从管理员实验室提交。');
+   const b=await data(request);if(!b)return fail(400,'请核对提案和试算参数。');
+   const sourceHash=await key('policy-text-v1',b.text.normalize('NFKC').trim());
+   const keyId=await key('policy-lab-req-v1',owner,b.requestId);
+   const proof=await key('policy-lab-payload-v1',sourceHash,b.size,b.seed);
+   const select=()=>db.prepare('SELECT '+cols+',proof FROM xile_policy_trials WHERE owner=? AND request_key=?')
+      .bind(owner,keyId).first();
+   const existing=await select();
+   if(existing)return existing.proof===proof?reply({ok:true,replayed:true,trial:visible(existing)}):fail(409,'这次操作编号已用于其他内容。');
+   const interpreted=xilePolicyEngine47.interpret(b.text);
+   if(interpreted.status!=='classified')return fail(422,'提案仍含未知、冲突或未改变的条款，不能冻结为试算。');
+   const now=await worldNowMs(db);
+   // Computational prerequisite before recalc, then same cap checked again by
+   // the actual write transaction. No individual ballots are ever stored.
+   const full=await db.prepare(`SELECT 1 FROM xile_policy_trials t WHERE t.owner=?
+      AND t.server_ms>(SELECT server_ms-60000 FROM xile_world_now) ORDER BY t.server_ms DESC LIMIT 1 OFFSET 3`).bind(owner).first();
+   if(full)return fail(429,'每现实分钟最多冻结四个方案。');
+   const result=xilePolicyEngine47.trial({seed:b.seed,size:b.size,scores:interpreted.scores});
+   const out=await db.prepare(`INSERT INTO xile_policy_trials(id,owner,request_key,proof,source_digest,model,frozen_vector,n,seed,simulated,world_ms,server_ms)
+     SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,world_ms,server_ms FROM xile_world_now
+     WHERE world_ms>=?11 AND NOT EXISTS(SELECT 1 FROM xile_policy_trials WHERE request_key=?3)
+     AND NOT EXISTS(SELECT 1 FROM xile_policy_trials WHERE owner=?2 AND server_ms>(SELECT server_ms-60000 FROM xile_world_now) ORDER BY server_ms DESC LIMIT 1 OFFSET 3)
+     AND NOT EXISTS(SELECT 1 FROM xile_policy_trials WHERE owner=?2 LIMIT 1 OFFSET 299)
+     RETURNING ${cols}`).bind(crypto.randomUUID(),owner,keyId,proof,sourceHash,xilePolicyEngine47.MODEL,
+       JSON.stringify(interpreted.scores),b.size,b.seed,JSON.stringify({totals:result.totals,districts:result.districts}),now).first();
+   if(out)return reply({ok:true,replayed:false,trial:visible(out)},201);
+   const old=await select();
+   if(old)return old.proof===proof?reply({ok:true,replayed:true,trial:visible(old)}):fail(409,'这次操作编号已用于其他内容。');
+   return fail(429,'保存空间或本分钟额度不足。');
+  }catch{return fail(503,'无法确认实验存档。');}
+ };
+})();
+async function worldPolicyTrial(request,env){return xilePolicyTrial47(request,env);}
+
 
 // api/assembly.js
 
@@ -4341,7 +5633,15 @@ var routes = [
   { routePath: "/api/world/workshop", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldWorkshop(request,env)] },
   { routePath: "/api/world/neighborhood-diary", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNeighborhoodDiary(request,env)] },
   { routePath: "/api/world/gallery-room", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldGalleryRoom(request,env)] },
+  { routePath: "/api/world/parcel-post", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldParcelPost(request,env)] },
+  { routePath: "/api/world/resource-desk", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldResourceDesk(request,env)] },
+  { routePath: "/api/world/supply-coop", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldSupplyCoop(request,env)] },
   { routePath: "/api/world/newsroom", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNewsroom(request,env)] },
+  { routePath: "/api/world/research-room", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldResearchRoom(request,env)] },
+  { routePath: "/api/world/day-planner", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldDayPlanner(request,env)] },
+  { routePath: "/api/world/npc-life", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcLife(request,env)] },
+  { routePath: "/api/world/npc-conversations", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcConversations(request,env)] },
+  { routePath: "/api/world/policy-trials", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldPolicyTrial(request,env)] },
   { routePath: "/api/world/clock", mountPath: "/api", method: "", middlewares: [], modules: [worldClockEndpoint] },
   { routePath: "/api/world/study", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStudy(request,env)] },
   { routePath: "/api/world/transit", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTransit(request,env)] },

@@ -1,6 +1,6 @@
 {
-  "worker": "32504fadafec2c9e3fb77f276908d92c64c5a49a3f2e0ce4bfca41b32cf2a522",
-  "manifestZip": "041398f88cf688c11252da7ab391ede0f1deffd6a382210ce7336e6181799ecb",
+  "worker": "9b3a2d3d9f1bc7c69af3d22b79bc28ba7aa2cc5840a2387c6ceb48d08b31a682",
+  "manifestZip": "70229d979cdfb2aa5acf135c24d041952f082ef2ae273fb2e327bd03bc93aa68",
   "schemas": [
     {
       "file": "v44/core/world-clock.sql",
@@ -88,9 +88,49 @@
       "sha": "725a6dc20a977b9cd8588bb426140ac87eed497e8ea3a6cb696235d0f608928d"
     },
     {
+      "file": "v47/parcel-post/schema.sql",
+      "statements": 15,
+      "sha": "d276017685be11bf3681ed78b85d4f1ac9e3f5c7a1eec0ed8853074f62e494fb"
+    },
+    {
+      "file": "v47/resource-desk/schema.sql",
+      "statements": 1,
+      "sha": "ad6e53852f527f251c01f08be9259ad2860b78816f71f684076cb5c4fac5e347"
+    },
+    {
+      "file": "v47/supply-coop/schema.sql",
+      "statements": 11,
+      "sha": "b3fd820b3cee5264559d81aa3312a127e42d398ff41dd9b02d3559dc5eed3f8c"
+    },
+    {
       "file": "v47/newsroom/schema.sql",
       "statements": 9,
       "sha": "dcd55123922ae4e7ca3bd716941d945fcd8bc7eb4e5044b3268cb2828908e1ed"
+    },
+    {
+      "file": "v47/research-room/schema.sql",
+      "statements": 5,
+      "sha": "122aab8589eb7e696bc79ae6a081b1314bbbfe79613f16f69c49db3aabac7a1f"
+    },
+    {
+      "file": "v47/day-planner/schema.sql",
+      "statements": 4,
+      "sha": "f86eb3372becf161b2dd0b41aa47d8ec8d0080e181f9465bdd1b7449e04b0172"
+    },
+    {
+      "file": "v47/npc-life/schema.sql",
+      "statements": 4,
+      "sha": "bbe3d8ed186d41c148e9ca30c705fc606bc44d36fd9f208047c7590469e13623"
+    },
+    {
+      "file": "v47/npc-conversation-enhance/schema.sql",
+      "statements": 2,
+      "sha": "511c33b7cec8388f485c1462e3abf7b65cefc32e2dc5578cfe5e70aaaa2585fe"
+    },
+    {
+      "file": "v47/policy-npc/schema.sql",
+      "statements": 2,
+      "sha": "624b8c6470df8367546f9d9babc1ab3b9cc86571fb912cad2c7ad44c97d140ab"
     }
   ],
   "routes": [
@@ -167,7 +207,31 @@
       "status": 200
     },
     {
+      "route": "/parcel-post",
+      "status": 200
+    },
+    {
+      "route": "/supply-coop",
+      "status": 200
+    },
+    {
       "route": "/newsroom",
+      "status": 200
+    },
+    {
+      "route": "/research-room",
+      "status": 200
+    },
+    {
+      "route": "/day-planner",
+      "status": 200
+    },
+    {
+      "route": "/npc-life",
+      "status": 200
+    },
+    {
+      "route": "/npc-conversations",
       "status": 200
     },
     {
@@ -256,7 +320,37 @@
       "unauthedWrite": true
     },
     {
+      "route": "/api/world/parcel-post",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/supply-coop",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
       "route": "/api/world/newsroom",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/research-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/day-planner",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-life",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-conversations",
       "status": 200,
       "unauthedWrite": true
     },
@@ -284,8 +378,62 @@
       "route": "/story-workbench.js",
       "visitor": 404,
       "ordinary": 404
+    },
+    {
+      "route": "/_labs/policy-validation",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/_labs/policy-validation.css",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/_labs/policy-validation.js",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/_labs/policy-engine.js",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/resource-desk",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/resource-desk.js",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/resource-desk.css",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/api/world/resource-desk",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
     }
   ],
+  "policy": {
+    "protected": true,
+    "threeRaces": "201/200/200",
+    "unknown": "422",
+    "formalVotesTouched": false
+  },
   "newsFlow": {
     "path": "real scheduled event→source-backed publication→host cancellation→automatic correction→withdrawal",
     "passed": true

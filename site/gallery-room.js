@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const names={scene:{avenue:'银杏街',pier:'电车水岸'},moment:{noon:'晴昼',sunset:'日暮',night:'蓝夜'},grade:{clear:'清透',print:'暖印',mono:'黑白'},theme:{ordinary:'寻常日子',lines:'城的线条',distance:'远方来信'}};
 const themes=names.theme;
-const defaults={scene:'avenue',moment:'sunset',grade:'clear',pan:0,tilt:0,focal:30};
+const defaults={scene:'avenue',moment:'sunset',grade:'clear',pan:0,tilt:0,focal:24};
 const frame={...defaults};
 const lens=f=>[names.scene[f.scene],names.moment[f.moment],f.focal+' mm'].join(' · ');
 // Original illustration, v1. No remote textures, camera API, personal text or EXIF.
@@ -130,16 +130,26 @@ function render(canvas,f){
    function building(x,y,w,col,sign,awning){
     rect(x,y,w,687-y,col);rect(x+9,y+13,w-18,10,'#2f32414d');rect(x-6,y,w+12,10,ink);
     rect(x+14,y-15,w*.55,17,col);
-    for(let j=y+39;j<510;j+=99)for(let a=x+21;a<x+w-54;a+=71){
+    for(let j=y+39;j<414;j+=96)for(let a=x+21;a<x+w-54;a+=71){
      rect(a,j,46,66,ink);rect(a+4,j+4,38,58,tone('#628787','#8e7c78',rnd()>.45?'#f2b967':'#3b495d'));
      rect(a+21,j,4,66,col);rect(a,j+24,46,3,col);rect(a-3,j+63,52,5,paper)
     }
+    rect(x+9,456,w-18,9,'#ffefc980');
     rect(x+12,527,w-24,161,ink);
     const section=(w-42)/5;
     for(let k=0;k<5;k++){
      const xx=x+21+k*section;
      rect(xx,563,section-5,114,grad(563,677,tone('#416a65','#644655','#553946'),tone('#b2a781','#f6bc74','#ffd073')));
-     for(let j=0;j<6;j++)rect(xx+2+j*section/7,647-rnd()*12,section/9,20,tone('#435753','#69454a','#8a5542'));
+     for(let j=0;j<6;j++){
+      const h=rnd()*12;
+      rect(xx+2+j*section/7,641-h,section/9,19+h,tone('#435753','#69454a','#8a5542'));
+     }
+     if(k===2){
+       rect(xx+4,585,section-13,30,'#f5deb2');text('营业中',xx+section/2-2,605,11,'#693A2B');
+       rect(xx+4,631,6,21,gold)
+     }else{
+       path('#ffffff24',[xx,582,xx+section*.3,582,xx+section*.84,634,xx+section*.6,634]);
+     }
      rect(xx,660,section,4,ink);
     }
     rect(x+5,479,w-10,56,awning);text(sign,x+w/2,516,27,'#fff3cb');
@@ -151,16 +161,16 @@ function render(canvas,f){
     }
    }
    building(-35,227,378,tone('#d99a6e','#b37056','#504657'),'朝 巷 书 店','#36645b');
-   building(344,330,345,tone('#f2deb7','#cc986d','#585269'),'银 杏 邮 局','#32554d');
-   building(702,211,331,tone('#c4835e','#a35b46','#554453'),'喜 乐 超 市','#994332');
-   building(1056,316,298,tone('#d6b992','#dea672','#676176'),'晚 晴 茶 室','#356357');
+   building(344,311,345,tone('#f2deb7','#cc986d','#585269'),'银 杏 邮 局','#32554d');
+   building(702,235,331,tone('#c4835e','#a35b46','#554453'),'喜 乐 超 市','#994332');
+   building(1044,302,298,tone('#d6b992','#dea672','#676176'),'晚 晴 茶 室','#356357');
    building(1368,221,440,tone('#bec0ad','#a48d71','#55506a'),'街 区 影 院','#744238');
    for(const yy of [87,120,135]){
     c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(0,yy);c.quadraticCurveTo(790,yy+123,1800,yy-7);c.stroke()
    }
-   tree(288,729,1.31);tree(627,724,.86);tree(1325,730,1.19);tree(1611,737,.88);
+   tree(288,729,1.31);tree(642,724,.92);tree(1325,730,1.19);tree(1611,737,.88);
    for(let i=0;i<240;i++){const x=rnd()*1800,y=705+rnd()*210;oval(x,y,1+rnd()*6,1+rnd()*2,gold)}
-   lamp(454,785,1.4);lamp(1123,778,1.37);
+   lamp(387,785,1.4);lamp(1096,778,1.37);
    person(751,725,1.06,'#2b604f');person(832,780,1.35,'#c26939');person(893,776,1.18,'#49626a');person(1501,768,1.28,gold);
    rect(988,660,63,100,'#b94930');oval(1019,661,31,15,'#df6740');rect(997,669,44,7,ink);rect(1000,693,39,21,paper);
    path('#b94930',[1000,693,1019,706,1039,693],3);
@@ -185,13 +195,14 @@ function switchTo(id){
   tab=id;
   for(const t of tabs)$(t).hidden=t!==id;
   for(const node of document.querySelectorAll('[data-tab]'))node.setAttribute('aria-pressed',String(node.dataset.tab===id));
+  if(session)paintGallery();
 }
 for(const node of document.querySelectorAll('[data-tab]'))node.addEventListener('click',()=>{
  switchTo(node.dataset.tab);feedback('');
  if(tab==='show' || tab==='album')refresh();
 });
 function compose(){
-  for(const key of Object.keys(names).slice(0,3)){
+  for(const key of ['scene','moment','grade']){
     for(const node of $(key).children)node.setAttribute('aria-pressed',String(node.dataset.value===frame[key]))
   }
   for(const key of ranges){
@@ -249,7 +260,7 @@ function cards(target,items,isMine){
   const title=isMine?names.scene[f.scene]:themes[f.theme];
   const state=f.withdrawn!==null?'已撤展':f.published!==null?'展出中':'私藏';
   button.append(pic,make('strong',isMine?title+' · '+state:title),make('small',lens(f)+' · '+names.grade[f.grade]));
-  button.onclick=()=>detail(f,isMine);target.append(button);
+  button.onclick=()=>{if(!busy)detail(f,isMine)};target.append(button);
  }
 }
 function clear(){
@@ -257,13 +268,18 @@ function clear(){
  $('detail').close();$('photos').replaceChildren();$('hall').replaceChildren();$('count').textContent='';
  $('large').getContext('2d').clearRect(0,0,1200,800);
 }
+function paintGallery(){
+ $('photos').replaceChildren();$('hall').replaceChildren();
+ if(tab==='album')cards($('photos'),session.album,true);
+ else if(tab==='show')cards($('hall'),session.exhibition,false);
+}
 async function load(){
  const data=await api();
  if(!Array.isArray(data.album)||!Array.isArray(data.exhibition))throw Error('missing');
  if(session?.actorRef!==data.actorRef)clear();
  session=data;$('login').hidden=data.authenticated;
  $('count').textContent=data.authenticated?data.album.length+' / 12':'';
- cards($('photos'),data.album,true);cards($('hall'),data.exhibition,false);
+ paintGallery();
 }
 async function refresh(){
  if(busy)return;

@@ -103,7 +103,7 @@
     topics.querySelectorAll('button').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.topic === topic.id));
     });
-    reply.textContent = (currentDesk?.onDuty===false?'值班台资料卡：':'')+topic.reply;
+    reply.textContent = (currentDesk?.onDuty!==true?'值班台资料卡：':'')+topic.reply;
     links.replaceChildren(...topic.links.map(([label,href])=>anchor(label,href)));
   }
 
@@ -117,14 +117,14 @@
     desk.setAttribute('aria-labelledby', tabs[index].id);
     desk.dataset.color = npc.color;
     byId('npc-icon').textContent = npc.icon;
-    byId('npc-role').textContent = person.role+' · '+person.uid+(person.onDuty===false?' · 暂不值班':person.onDuty===true?' · 在岗':'');
+    byId('npc-role').textContent = person.role+' · '+person.uid+(person.onDuty===false?' · 暂不值班':person.onDuty===true?' · 在岗':' · 排班未能核对');
     byId('npc-name').textContent = person.name;
-    byId('npc-greeting').textContent = person.onDuty===false?'这位街坊暂不在值班台。你可以留言，或先查看服务资料。':person.greeting||npc.greeting;
+    byId('npc-greeting').textContent = person.onDuty==null?'未能核对排班。你可以留言或查看服务资料。':person.onDuty===false?'这位街坊暂不在值班台。你可以留言，或先查看服务资料。':person.greeting||npc.greeting;
     if(profileLinks)profileLinks.replaceChildren(
       anchor('街坊名片',person.profileHref),anchor('拜访小屋',person.homeHref),
       anchor(person.onDuty===false?'发短信留言':'打开短信',person.smsHref),anchor('打开电话',person.callHref)
     );
-    reply.textContent = person.onDuty===false?'选一个话题，查看现有服务资料。':'选一个话题，看看' + npc.name + '能帮你找到什么。';
+    reply.textContent = person.onDuty!==true?'选一个话题，查看现有服务资料。':'选一个话题，看看' + npc.name + '能帮你找到什么。';
     links.replaceChildren();
     topics.replaceChildren(...npc.topics.map((topic) => {
       const button = document.createElement('button');
@@ -175,6 +175,16 @@
   const requested=(new URLSearchParams(window.location.search).get('staff')||'').trim().toUpperCase();
   const selected=cast.findIndex(npc=>npc.uid===requested||npc.id.toUpperCase()===requested);
   openDesk(selected>=0?selected:0);
+  window.addEventListener('xile-duty-clock',()=>{
+    const i=cast.findIndex(c=>c.uid===currentDesk?.uid);
+    if(i<0||profile(cast[i]).onDuty===currentDesk.onDuty)return;
+    const selected=topics.querySelector('[aria-pressed="true"]')?.dataset.topic;
+    const focused=document.activeElement?.dataset?.topic;
+    openDesk(i);
+    const topic=cast[i].topics.find(t=>t.id===selected);
+    if(topic)renderReply(topic);
+    if(focused)Array.from(topics.children).find(b=>b.dataset.topic===focused)?.focus({preventScroll:true});
+  });
   interaction.hidden = false;
   byId('npc-quick-links').hidden = true;
 })();

@@ -1,0 +1,402 @@
+{
+  "scope": "isolated synthetic namespace; 0.2% witnesses; no full scan; no D1, voting or billing",
+  "size": 10000000,
+  "active": 20000,
+  "events": 22000,
+  "days": 7,
+  "rate": 50,
+  "bounds": {
+    "oldMiB": 40,
+    "semiMiB": 2,
+    "peakStopKiB": 114688,
+    "cpuStopSec": 35,
+    "deadlineSec": 90,
+    "fileMaxMiB": 64,
+    "chunk": 128
+  },
+  "sparseIncludingGeneration": {
+    "cpuMs": 5991.16,
+    "wallMs": 8249.48,
+    "rows": 130545,
+    "changes": 210000,
+    "selects": 106916,
+    "writes": 232000,
+    "decisions": 154000
+  },
+  "processPeakKiB": 63504,
+  "allChildrenCpuMs": 7766.71,
+  "allChildrenWallMs": 9871.89,
+  "fileBytes": 23433216,
+  "phases": [
+    {
+      "phase": "seed",
+      "version": {
+        "engine": "M47-v1",
+        "origin": "1d43ce81d6f629b39d51c5f62af4b60d8e33ae4f843050031ddcca7f3c665fd1",
+        "census": "c38-census-1",
+        "first": 20801,
+        "rules": "e43ca45db7c25cc91e9af000888c6d352d5aff5ddcabd322881f2ea494d8a672"
+      },
+      "metrics": [
+        {
+          "name": "help",
+          "wallMs": 1002.37,
+          "cpuMs": 751.39,
+          "peakKiB": 55344,
+          "dbBytes": 14422016,
+          "selects": 10079,
+          "rows": 79,
+          "writes": 70000,
+          "changes": 70000,
+          "decisions": 0
+        },
+        {
+          "name": "days-1-3",
+          "wallMs": 2310.78,
+          "cpuMs": 1734.47,
+          "peakKiB": 58220,
+          "dbBytes": 16396288,
+          "selects": 40336,
+          "rows": 60168,
+          "writes": 40000,
+          "changes": 40000,
+          "decisions": 60000
+        },
+        {
+          "name": "notice",
+          "wallMs": 1228.2,
+          "cpuMs": 901.07,
+          "peakKiB": 58532,
+          "dbBytes": 21995520,
+          "selects": 10079,
+          "rows": 79,
+          "writes": 70000,
+          "changes": 50000,
+          "decisions": 0
+        },
+        {
+          "name": "days-4-7-part",
+          "wallMs": 2611.07,
+          "cpuMs": 1828.91,
+          "peakKiB": 62352,
+          "dbBytes": 22810624,
+          "selects": 35568,
+          "rows": 53056,
+          "writes": 35272,
+          "changes": 35272,
+          "decisions": 70544
+        },
+        {
+          "name": "before-restart",
+          "wallMs": 181.17,
+          "cpuMs": 211.6,
+          "peakKiB": 63504,
+          "dbBytes": 22810624,
+          "selects": 1,
+          "rows": 20000,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        }
+      ],
+      "areas": [
+        2492,
+        2442,
+        2516,
+        2506,
+        2464,
+        2684,
+        2414,
+        2482
+      ],
+      "partial": [
+        128,
+        2442,
+        2516,
+        2506,
+        2464,
+        2684,
+        2414,
+        2482
+      ],
+      "hash": {
+        "n": 20000,
+        "identity": "07215f4237e723c78d9df9dfc6d09240b00f3fb7b717aba29d6344e9b18c3b5a",
+        "state": null
+      },
+      "dbBytes": 22810624,
+      "peakKiB": 63504,
+      "processCpuMs": 5536.73,
+      "processWallMs": 7547.93
+    },
+    {
+      "phase": "cold",
+      "version": {
+        "engine": "M47-v1",
+        "origin": "1d43ce81d6f629b39d51c5f62af4b60d8e33ae4f843050031ddcca7f3c665fd1",
+        "census": "c38-census-1",
+        "first": 20801,
+        "rules": "e43ca45db7c25cc91e9af000888c6d352d5aff5ddcabd322881f2ea494d8a672"
+      },
+      "metrics": [
+        {
+          "name": "resume-area-0",
+          "wallMs": 341.4,
+          "cpuMs": 246.15,
+          "peakKiB": 47156,
+          "dbBytes": 22904832,
+          "selects": 4782,
+          "rows": 7119,
+          "writes": 4728,
+          "changes": 4728,
+          "decisions": 9456
+        },
+        {
+          "name": "late-learning",
+          "wallMs": 302.27,
+          "cpuMs": 205.42,
+          "peakKiB": 51580,
+          "dbBytes": 23433216,
+          "selects": 2016,
+          "rows": 16,
+          "writes": 8000,
+          "changes": 6000,
+          "decisions": 0
+        },
+        {
+          "name": "repair",
+          "wallMs": 453.39,
+          "cpuMs": 323.75,
+          "peakKiB": 53544,
+          "dbBytes": 23433216,
+          "selects": 4056,
+          "rows": 10028,
+          "writes": 4000,
+          "changes": 4000,
+          "decisions": 14000
+        },
+        {
+          "name": "identity-and-state",
+          "wallMs": 236.52,
+          "cpuMs": 293.68,
+          "peakKiB": 56284,
+          "dbBytes": 23433216,
+          "selects": 1,
+          "rows": 20000,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        },
+        {
+          "name": "schedule-oracle",
+          "wallMs": 38.37,
+          "cpuMs": 62.14,
+          "peakKiB": 57604,
+          "dbBytes": 23433216,
+          "selects": 834,
+          "rows": 416,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        }
+      ],
+      "recovered": [
+        2364,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "repaired": [
+        276,
+        251,
+        257,
+        266,
+        235,
+        257,
+        237,
+        221
+      ],
+      "hash": {
+        "n": 20000,
+        "identity": "07215f4237e723c78d9df9dfc6d09240b00f3fb7b717aba29d6344e9b18c3b5a",
+        "state": "e4546c3fd430d3adcbfb598cddf6a87df77f3446e0a154b9788e0c8c9b7d31c4"
+      },
+      "sample": {
+        "count": 128,
+        "privateChecks": 64,
+        "seen": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "delayed": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "segments": [
+          [
+            1,
+            75002
+          ],
+          [
+            2500001,
+            2595002
+          ],
+          [
+            5000001,
+            5145002
+          ],
+          [
+            7500001,
+            7550002
+          ]
+        ],
+        "digest": "fab83c28bba278ac623887ab1fd7441bc0bcf304a5c75dca08d18d8cbdac9427"
+      },
+      "dbBytes": 23433216,
+      "peakKiB": 57604,
+      "processCpuMs": 1229.96,
+      "processWallMs": 1482.67
+    },
+    {
+      "phase": "verify",
+      "version": {
+        "engine": "M47-v1",
+        "origin": "1d43ce81d6f629b39d51c5f62af4b60d8e33ae4f843050031ddcca7f3c665fd1",
+        "census": "c38-census-1",
+        "first": 20801,
+        "rules": "e43ca45db7c25cc91e9af000888c6d352d5aff5ddcabd322881f2ea494d8a672"
+      },
+      "metrics": [
+        {
+          "name": "duplicate-ingest",
+          "wallMs": 357.46,
+          "cpuMs": 469.38,
+          "peakKiB": 55048,
+          "dbBytes": 23433216,
+          "selects": 22174,
+          "rows": 22174,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        },
+        {
+          "name": "empty-retry",
+          "wallMs": 1.03,
+          "cpuMs": 1.02,
+          "peakKiB": 55048,
+          "dbBytes": 23433216,
+          "selects": 16,
+          "rows": 8,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        },
+        {
+          "name": "sqlite-check",
+          "wallMs": 97.74,
+          "cpuMs": 97.01,
+          "peakKiB": 55432,
+          "dbBytes": 23433216,
+          "selects": 0,
+          "rows": 0,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        },
+        {
+          "name": "identity-and-state",
+          "wallMs": 239.21,
+          "cpuMs": 279.06,
+          "peakKiB": 56968,
+          "dbBytes": 23433216,
+          "selects": 1,
+          "rows": 20000,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        },
+        {
+          "name": "schedule-oracle",
+          "wallMs": 38.24,
+          "cpuMs": 52.84,
+          "peakKiB": 57588,
+          "dbBytes": 23433216,
+          "selects": 834,
+          "rows": 416,
+          "writes": 0,
+          "changes": 0,
+          "decisions": 0
+        }
+      ],
+      "hash": {
+        "n": 20000,
+        "identity": "07215f4237e723c78d9df9dfc6d09240b00f3fb7b717aba29d6344e9b18c3b5a",
+        "state": "e4546c3fd430d3adcbfb598cddf6a87df77f3446e0a154b9788e0c8c9b7d31c4"
+      },
+      "sample": {
+        "count": 128,
+        "privateChecks": 64,
+        "seen": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "delayed": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "segments": [
+          [
+            1,
+            75002
+          ],
+          [
+            2500001,
+            2595002
+          ],
+          [
+            5000001,
+            5145002
+          ],
+          [
+            7500001,
+            7550002
+          ]
+        ],
+        "digest": "fab83c28bba278ac623887ab1fd7441bc0bcf304a5c75dca08d18d8cbdac9427"
+      },
+      "dbBytes": 23433216,
+      "peakKiB": 57588,
+      "processCpuMs": 1000.02,
+      "processWallMs": 841.29
+    }
+  ],
+  "checks": "ok"
+}

@@ -1,4 +1,4 @@
-/* 喜乐街坊：固定虚构人物和 UTC+8 作息。此模块不连接任何账户或 API。 */
+/* 喜乐街坊：固定虚构人物和 UTC+8 作息。只读取公共世界时钟，不传递账户信息。 */
 (() => {
   'use strict';
   const places = {
@@ -209,14 +209,69 @@
     return {current, next:later||routine(index,day+1)[0], tomorrow:!later};
   }
 
-  function directoryGet(uid,when=Date.now()){
+  // Directory positions use one world-clock sample per visible page, never the device date.
+  // This is presentation only. Appointment eligibility is rechecked in D1 on each write.
+  const localRoster=document.getElementById('neighbors-app');
+  const dutyBoard=document.getElementById('npc-interaction');
+  let anchor=null, lastSync=null, pending=null, retryAt=0;
+  function worldTime(){
+    if(!anchor)return null;
+    const elapsed=performance.now()-anchor.t;
+    const ms=anchor.worldMs+Math.floor(elapsed*anchor.rate);
+    return elapsed>=0&&elapsed<=60000&&ms<=253402271999999?ms:null;
+  }
+  function redraw(){
+    if(localRoster)refresh();
+    if(dutyBoard)window.dispatchEvent(new Event('xile-duty-clock'));
+  }
+  function invalidate(){
+    pending?.abort();pending=null;anchor=null;redraw();
+  }
+  async function sync(){
+    if(document.hidden||pending||navigator.onLine===false)return;
+    const control=pending=new AbortController(),begin=performance.now();
+    const timeout=setTimeout(()=>control.abort(),6000);
+    try{
+      const r=await fetch('/api/world/clock',{cache:'no-store',credentials:'omit',signal:control.signal});
+      if(!r.ok)throw Error();
+      const c=await r.json(),t=performance.now();
+      if(control!==pending)return;
+      if(control.signal.aborted||t-begin>6000||!c?.ok||c.offsetMinutes!==480||
+         ![c.worldMs,c.serverMs,c.rate,c.revision].every(n=>Number.isSafeInteger(n)&&n>=0)||
+         c.worldMs>253402271999999||c.rate<1||c.rate>1000||c.revision<1||
+         lastSync&&(c.revision<lastSync.revision||c.serverMs<lastSync.serverMs||c.worldMs<lastSync.worldMs))
+        throw Error();
+      lastSync=c;anchor={worldMs:c.worldMs,rate:c.rate,t};
+    }catch{if(control===pending)anchor=null;}
+    finally{
+      clearTimeout(timeout);
+      if(control===pending){pending=null;retryAt=performance.now()+45000;redraw();}
+    }
+  }
+  function listen(){
+    // Identity-only callers (contacts, homes) never start their own polling.
+    if(!localRoster&&!dutyBoard&&!document.getElementById('telecom-content'))return;
+    const wake=()=>{invalidate();sync();};
+    const timer=setInterval(()=>{
+      if(document.hidden||navigator.onLine===false)return;
+      if(performance.now()>=retryAt)sync();
+      if(localRoster||dutyBoard)redraw();
+    },400);
+    document.addEventListener('visibilitychange',wake);
+    window.addEventListener('online',wake);
+    window.addEventListener('offline',invalidate);
+    window.addEventListener('pageshow',e=>{if(e.persisted)wake();});
+    window.addEventListener('pagehide',e=>{invalidate();if(!e.persisted)clearInterval(timer);});
+    sync();
+  }
+  function directoryGet(uid,when=worldTime()){
     const index=npcIndex(uid);
     if(index<0)return null;
-    const npc=cast[index],npcUid=publicUid(index),visit=locate(index,when).current?.place||null;
+    const npc=cast[index],npcUid=publicUid(index),visit=when==null?null:locate(index,when).current?.place||null;
     const contact=encodeURIComponent(npcUid);
     return {
       uid:npcUid,name:npc.name,homeDistrict:(index+1)%3===0?'arena':'residential',place:visit,placeName:places[visit]?.name||null,
-      role:npc.role||null,workplace:npc.workplace||null,onDuty:!!npc.workplace&&visit===npc.workplace,
+      role:npc.role||null,workplace:npc.workplace||null,onDuty:when==null?null:!!npc.workplace&&visit===npc.workplace,
       greeting:npc.greeting,hint:npc.tip?.[visit]||npc.favorite,bio:npc.bio,
       profileHref:'/neighbors?player='+contact,homeHref:'/home?npc='+contact,
       deskHref:npc.desk?'/npc?staff='+contact:null,
@@ -226,23 +281,23 @@
   }
   window.XileNpcDirectory=Object.freeze({
     get:directoryGet,
-    listStaff(when=Date.now()){return staffRows.map(p=>directoryGet(p.uid,when));}
+    listStaff(when=worldTime()){return staffRows.map(p=>directoryGet(p.uid,when));}
   });
   const find = suffix => document.getElementById('neighbors-'+suffix);
   const e = Object.fromEntries([
     'app','clock','filters','search','roster','roster-status','roster-pages','roster-prev','roster-next','roster-page','site-link',
     'conversation','person-icon','person-tag','person-title','person-bio','person-place','person-activity','prompts','reply','person-link',
   ].map(k=>[k,find(k)]));
-  if (!e.app) return;
+  if (!e.app) return listen();
   const q=new URLSearchParams(window.location.search);
   const requested=(q.get('player')||'').toLowerCase();
   let person=cast.findIndex((p,i)=>p.id===requested||publicUid(i).toLowerCase()===requested);
-  let filter=known(q.get('place'))?q.get('place'):'all', when=Date.now(), answer=null,lastMinute=-1;
+  let filter=known(q.get('place'))?q.get('place'):'all', when=null, answer=null,lastMinute=-1;
   const rosterSize=12;
   let page=0,query='';
   const keys=['all',...Object.keys(places)],filterButtons=new Map();
   const placeTitle=key=>known(key)?places[key].name:'全街区';
-  const lastPlace=index=>locate(index,when).current?.place;
+  const lastPlace=index=>when==null?null:locate(index,when).current?.place;
   const displayId=index=>publicUid(index);
   const make=(tag,text,cls)=>{
     const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item;
@@ -255,8 +310,10 @@
     const mark=make('span',p.sign,'neighbors-avatar');mark.dataset.tint=p.tint;mark.setAttribute('aria-hidden','true');return mark;
   };
   function formatClock() {
+    if(when==null){e.clock.textContent='未能核对';e.clock.removeAttribute('datetime');return;}
+    e.clock.dataset.rate=String(anchor.rate);
     const {date,minute}=ticks(when);
-    e.clock.textContent=(date.getUTCMonth()+1)+' 月 '+date.getUTCDate()+' 日 '+hour(minute)+'（UTC+8）';
+    e.clock.textContent=(date.getUTCMonth()+1)+' 月 '+date.getUTCDate()+' 日 '+hour(minute)+' · '+anchor.rate+'×';
     e.clock.dateTime=new Date(when).toISOString();
   }
   function renderFilters() {
@@ -264,6 +321,10 @@
     cast.forEach((_,index)=>{const at=lastPlace(index);if(known(at)){stats[at]++;stats.all++;}});
     for(const [key,{btn,count}] of filterButtons){
       btn.setAttribute('aria-pressed',String(filter===key));
+      btn.disabled=when==null&&key!=='all';
+      if(when==null){
+        count.textContent='—';btn.setAttribute('aria-label',placeTitle(key)+'，未能核对在场人数');continue;
+      }
       btn.setAttribute('aria-label',placeTitle(key)+'，'+stats[key]+' 位 NPC 玩家在场');
       count.textContent=String(stats[key]);
     }
@@ -271,7 +332,7 @@
   }
   function matching(){
     return cast.map((p,i)=>i).filter(index=>{
-      if(filter!=='all'&&lastPlace(index)!==filter)return false;
+      if(when!=null&&filter!=='all'&&lastPlace(index)!==filter)return false;
       if(!query)return true;
       const p=cast[index];
       return [p.name,p.hobby,p.role||'',p.id,displayId(index),displayId(index).slice(4),String(index+1)].some(word=>word.toLowerCase().includes(query));
@@ -293,7 +354,7 @@
       btn.type='button';btn.dataset.player=p.id;
       btn.setAttribute('aria-pressed',String(person===i));btn.setAttribute('aria-controls',e.conversation.id);
       const copy=make('span');
-      copy.append(make('strong',p.name),make('small',(p.role?p.role+' · ':'')+(at?places[at].short+' · 在场':'不在街区')+' · '+displayId(i)));
+      copy.append(make('strong',p.name),make('small',(p.role?p.role+' · ':'')+(when==null?'位置未能核对':at?places[at].short+' · 在场':'不在街区')+' · '+displayId(i)));
       btn.append(avatar(p),copy);
       btn.addEventListener('click',()=>{person=i;answer=null;roster(renderFilters());conversation(true);});
       const row=make('li');row.append(btn);fragment.append(row);
@@ -303,6 +364,7 @@
     let message=filter==='all'?'现在 '+stats.all+' 位在场，名册共 '+cast.length+' 位。':
       stats[filter]?placeTitle(filter)+'现在有 '+stats[filter]+' 位 NPC 玩家。':placeTitle(filter)+'现在没有 NPC 玩家。';
     if(query) message=results.length?'找到 '+results.length+' 位符合搜索条件的玩家。':'当前地点和搜索条件没有匹配的玩家。';
+    if(when==null) message='未能核对地点。'+(query?'全街区找到 '+results.length+' 位。':'显示全部 '+cast.length+' 位街坊。');
     if(e['roster-status'].textContent!==message)e['roster-status'].textContent=message;
     setSite(e['site-link'],filter,'进入');
     pageControls('roster',results.length,rosterSize,page);
@@ -317,7 +379,7 @@
   }
   function renderPersonalActivity(){
     e['person-activity'].hidden=person<0;
-    if(person<0)return;
+    if(person<0||when==null){e['person-activity'].hidden=true;e['person-activity'].textContent='';return;}
     const {current,next,tomorrow}=locate(person,when);
     e['person-activity'].hidden=!current;
     e['person-activity'].textContent=current?'下一站 · '+(tomorrow?'明天 ':'')+hour(next.start)+' '+places[next.place].name:'';
@@ -335,7 +397,7 @@
       e['person-bio'].textContent='从名册选一位 NPC 玩家。正在所选场所的人可以和你聊几句。';
       e['person-place'].hidden=true;setSite(e['person-link'],null,'');renderPersonalActivity();return;
     }
-    const p=cast[person],{current,next,tomorrow}=locate(person,when),spot=current?.place;
+    const p=cast[person],{current,next,tomorrow}=when==null?{}:locate(person,when),spot=current?.place;
     const publicProfile=directoryGet(displayId(person),when);
     if(house)house.href=publicProfile.homeHref;
     if(deskLink&&publicProfile.deskHref)deskLink.href=publicProfile.deskHref;
@@ -344,7 +406,7 @@
     e['person-icon'].textContent=p.sign;e['person-icon'].dataset.tint=p.tint;
     e['person-tag'].textContent='NPC 玩家 '+displayId(person)+' · '+(p.role||p.hobby);e['person-title'].textContent=p.name;
     e['person-bio'].textContent=p.bio;e['person-place'].hidden=false;
-    e['person-place'].textContent=spot?(active?'在':'现在去了')+places[spot].name+' · '+p.doing[spot]+'，预计到 '+hour(current.end)+'。'
+    e['person-place'].textContent=when==null?'未能核对日程，仍可发短信。':spot?(active?'在':'现在去了')+places[spot].name+' · '+p.doing[spot]+'，预计到 '+hour(current.end)+'。'
       :'现在不在街区。'+(tomorrow?'明天':'今天')+'预计 '+hour(next.start)+' 在'+places[next.place].name+'见得到。';
     setSite(e['person-link'],spot,'前往');renderPersonalActivity();
     if(active){
@@ -353,7 +415,7 @@
         b.type='button';b.setAttribute('aria-pressed',String(answer?.key===key && answer?.place===spot));
         b.addEventListener('click',()=>{
           // Recheck at the time of the click even if the browser paused its background clock.
-          const now=locate(person,Date.now()).current?.place;
+          const ms=worldTime(),now=ms==null?null:locate(person,ms).current?.place;
           if(now!==spot){answer=null;refresh(true);return;}
           refresh();answer={key,place:spot,person};
           for(const btn of e.prompts.children)btn.setAttribute('aria-pressed',String(btn.textContent===text));
@@ -366,9 +428,12 @@
     if(focus)e['person-title'].focus();
   }
   function refresh(force=false) {
-    const prior=person<0?null:lastPlace(person),oldMinute=lastMinute,nextTime=Date.now(),minute=Math.floor(nextTime/60000);
-    if(!force&&minute===oldMinute)return;
-    const newDay=ticks(when).day!==ticks(nextTime).day,before=cast.map((_,i)=>lastPlace(i)).join('|');
+    const prior=person<0?null:lastPlace(person),oldMinute=lastMinute,nextTime=worldTime(),minute=nextTime==null?null:Math.floor(nextTime/60000);
+    if(!force&&minute===oldMinute){
+      if(when!=null&&e.clock.dataset.rate!==String(anchor.rate))formatClock();
+      return;
+    }
+    const newDay=when==null||nextTime==null||ticks(when).day!==ticks(nextTime).day,before=cast.map((_,i)=>lastPlace(i)).join('|');
     lastMinute=minute;when=nextTime;formatClock();
     const moved=person>=0&&prior!==lastPlace(person);
     if(moved)answer=null;
@@ -391,8 +456,5 @@
   if(person>=0&&filter==='all')page=Math.floor(person/rosterSize);
   e.app.hidden=false;
   refresh(true);
-  const timer=window.setInterval(refresh,12000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
-  window.addEventListener('pageshow',event=>{if(event.persisted)refresh(true);});
-  window.addEventListener('pagehide',event=>{if(!event.persisted)window.clearInterval(timer);});
+  listen();
 })();

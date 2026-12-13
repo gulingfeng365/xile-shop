@@ -1,0 +1,136 @@
+{
+  "scope": "offline rule comparison; no production votes, no user-approved rule and no actual game outcome",
+  "historicalSource": "ebf4857b5f6a5a6696a0aae5fff96fc92d7ab79c778d086137a22f98137896a7",
+  "npc": {
+    "registered": 5395,
+    "yes": 1534,
+    "no": 1552,
+    "invalid": 16,
+    "blank": 0,
+    "valid": 3086,
+    "cast": 3102
+  },
+  "syntheticNotActualPlayers": {
+    "registered": 35,
+    "yes": 25,
+    "no": 5,
+    "invalid": 0,
+    "blank": 0,
+    "cast": 30,
+    "valid": 30
+  },
+  "outcomes": {
+    "combined": {
+      "state": "computed",
+      "outcome": "pass",
+      "counts": {
+        "player": {
+          "registered": 35,
+          "yes": 25,
+          "no": 5,
+          "valid": 30,
+          "invalid": 0,
+          "blank": 0,
+          "cast": 30,
+          "notCast": 5,
+          "supportBp": 8333,
+          "turnoutBp": 8571,
+          "hasMajority": true
+        },
+        "npc": {
+          "registered": 5395,
+          "yes": 1534,
+          "no": 1552,
+          "valid": 3086,
+          "invalid": 16,
+          "blank": 0,
+          "cast": 3102,
+          "notCast": 2293,
+          "supportBp": 4971,
+          "turnoutBp": 5750,
+          "hasMajority": false
+        }
+      },
+      "combined": {
+        "registered": 5430,
+        "yes": 1559,
+        "no": 1557,
+        "valid": 3116,
+        "invalid": 16,
+        "blank": 0,
+        "cast": 3132,
+        "notCast": 2298,
+        "supportBp": 5003,
+        "turnoutBp": 5768,
+        "hasMajority": true
+      },
+      "ruleVersion": "isolated-v1"
+    },
+    "twoMajorities": {
+      "state": "computed",
+      "outcome": "does-not-pass",
+      "counts": {
+        "player": {
+          "registered": 35,
+          "yes": 25,
+          "no": 5,
+          "valid": 30,
+          "invalid": 0,
+          "blank": 0,
+          "cast": 30,
+          "notCast": 5,
+          "supportBp": 8333,
+          "turnoutBp": 8571,
+          "hasMajority": true
+        },
+        "npc": {
+          "registered": 5395,
+          "yes": 1534,
+          "no": 1552,
+          "valid": 3086,
+          "invalid": 16,
+          "blank": 0,
+          "cast": 3102,
+          "notCast": 2293,
+          "supportBp": 4971,
+          "turnoutBp": 5750,
+          "hasMajority": false
+        }
+      },
+      "ruleVersion": "isolated-v1"
+    },
+    "report": {
+      "state": "report-only",
+      "outcome": null,
+      "counts": {
+        "player": {
+          "registered": 35,
+          "yes": 25,
+          "no": 5,
+          "valid": 30,
+          "invalid": 0,
+          "blank": 0,
+          "cast": 30,
+          "notCast": 5,
+          "supportBp": 8333,
+          "turnoutBp": 8571,
+          "hasMajority": true
+        },
+        "npc": {
+          "registered": 5395,
+          "yes": 1534,
+          "no": 1552,
+          "valid": 3086,
+          "invalid": 16,
+          "blank": 0,
+          "cast": 3102,
+          "notCast": 2293,
+          "supportBp": 4971,
+          "turnoutBp": 5750,
+          "hasMajority": false
+        }
+      }
+    }
+  },
+  "tests": 15
+}
