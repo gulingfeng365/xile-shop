@@ -59,13 +59,16 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
    eventHighWater:mark.seq,birthHighWater:mark.births,censusManifest:C38,censusAdapter:ADAPTER,population:POP+mark.births,districts:selected};
   return Object.freeze({...fence,basisDigest:await sha(structure(fence))});
  }
- async function readPart({fence,expectedBasis,part,commitment,visit}={}){
+ async function project({fence,expectedBasis,part,page,visit}={}){
   req(visit===undefined||typeof visit==='function','invalid-private-projection-visitor');
   const shape=structure(fence);
   const [rule,contestId,worldMs,revision,water,birthWater,,,population,scope]=shape;
   req(is(H,expectedBasis)&&fence?.basisDigest===expectedBasis
-    &&is(H,commitment)&&N(part,0,Math.ceil(population/PART)-1)&&await sha(shape)===expectedBasis,'unapproved-frozen-fence');
-  const first=part*PART+1,count=Math.min(PART,population-first+1),last=first+count-1;
+    &&N(part,0,Math.ceil(population/PART)-1)&&await sha(shape)===expectedBasis,'unapproved-frozen-fence');
+  const partFirst=part*PART+1,partTotal=Math.min(PART,population-partFirst+1);
+  req(page===undefined||N(page,0,Math.ceil(partTotal/500)-1),'invalid-roster-page');
+  const first=partFirst+(page===undefined?0:page*500);
+  const count=page===undefined?partTotal:Math.min(500,partFirst+partTotal-first),last=first+count-1;
   const contexts=new Map();
   const projection=main(db);
   // Ordered keyset pages keep transfers bounded. SQL projects the latest
@@ -126,9 +129,17 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
    ordinal++;
   }
   req(ordinal===last+1,'incomplete-c38-part');
-  const rollRoot=await npcV2FrozenRollRoot({contestId,commitment,part},cids);
-  return Object.freeze({rule,basisDigest:expectedBasis,part,first,count,registered:cids.length,
-   districts:Object.freeze(districtCounts),rollRoot});
+  return {rule,contestId,basisDigest:expectedBasis,part,first,count,registered:cids.length,districts:Object.freeze(districtCounts),cids};
  }
- return Object.freeze({freeze,readPart});
+ async function readPart({fence,expectedBasis,part,commitment,visit}={}){
+  req(is(H,commitment),'missing-vote-commitment');
+  const {cids,contestId,...info}=await project({fence,expectedBasis,part,visit});
+  return Object.freeze({...info,rollRoot:await npcV2FrozenRollRoot({contestId,commitment,part},cids)});
+ }
+ async function readPage({fence,expectedBasis,part,page,visit}={}){
+  req(N(page,0,99)&&typeof visit==='function','private-page-visitor-required');
+  const {cids,contestId,...info}=await project({fence,expectedBasis,part,page,visit});
+  return Object.freeze({...info,page});
+ }
+ return Object.freeze({freeze,readPart,readPage});
 }

@@ -93,7 +93,7 @@ test('one sourced profile part and a born cohort reproduce the same frozen roll 
  assert.equal(frozen.authorityPin,authorityPin);
  await assert.rejects(entropy.lock({...criteria,text:'另一场不同的议题'}),/approval-or-identity/);
  const readVerifiedShard=newPinnedNpcProfileSource({requireSourceContext:true,readManifestText:async()=>rootText,
-   readDirectoryText:async x=>dirs.get(x.part),readPageText:async x=>pages.get(x.part+':'+x.page)});
+   readDirectoryText:async x=>dirs.get(x.part),readPageText:async x=>compile.readPage({fence:a.fence,expectedBasis:a.fence.basisDigest,part:x.part,page:x.page,pin:a.pin,expectedPageDigest:x.pageDigest})});
  for(const part of [0,500]){
   const roll=await a.eligibility.readPart({fence:a.fence,expectedBasis:a.fence.basisDigest,commitment,part});
   const result=await createNpcV2Receipt({frozen,shard:roll,readVerifiedShard,readVerifiedMemory:async({root})=>({verified:true,root,lookup:()=>({})}),
@@ -104,6 +104,9 @@ test('one sourced profile part and a born cohort reproduce the same frozen roll 
  assert.equal(rows.find(x=>x.cid===a.resident.uid).district,a.newDistrict);
  assert.deepEqual(rows.find(x=>x.cid===a.wrong.uid),{ordinal:a.wrong.ordinal,cid:a.wrong.uid,eligible:false,district:null,profile:null});
  assert.equal(JSON.parse(pages.get('500:0')).rows[0].profile.age,19);
+ const mid=JSON.parse(first.profileDirectoryText).pages[57];
+ assert.equal(await compile.readPage({fence:a.fence,expectedBasis:a.fence.basisDigest,part:0,page:57,pin:a.pin,expectedPageDigest:mid}),pages.get('0:57'));
+ await assert.rejects(()=>compile.readPage({fence:a.fence,expectedBasis:a.fence.basisDigest,part:0,page:57,pin:a.pin,expectedPageDigest:H('9')}),/reconstructed-page-digest-mismatch/);
  authDb.prepare('INSERT INTO xile_ref_npc_v2_authority_revoked VALUES(?,?)').run(id,now+1);
  await assert.rejects(entropy.lock(criteria),/approval-or-identity/);
 });
