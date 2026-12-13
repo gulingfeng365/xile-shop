@@ -1,11 +1,12 @@
 """Tests exact historical offline fixture schema, never the live database."""
 from pathlib import Path
+import os
 import sqlite3
 import unittest
 
 HERE = Path(__file__).resolve().parent
-PINNED_MAIN_SITE = Path('/tmp/xile-walker-candidate-browser.7HAzFX/site')
-BASELINE_LIVE = Path('/tmp/xile-preview-source/development/elections/server/schema.sql')
+PINNED_MAIN_SITE = Path(os.environ.get('XILE_CIVIC_BASELINE_SITE', HERE.parents[3] / 'site'))
+BASELINE_LIVE = Path(os.environ.get('XILE_CIVIC_SCHEMA', HERE.parents[2] / 'elections/server/schema.sql'))
 WORLD = 1_735_689_600_000  # 2025-01-01T00:00:00Z, fabricated clock.
 ADULT = 631_152_000_000
 YOUTH = 1_483_228_800_000
@@ -17,7 +18,7 @@ class Fixture(unittest.TestCase):
         self.db.executescript('PRAGMA foreign_keys=ON; CREATE TABLE mock_clock(world_ms); '
                               'CREATE VIEW xile_world_now AS SELECT world_ms FROM mock_clock;')
         self.db.execute('INSERT INTO mock_clock VALUES (?)',(WORLD,))
-        self.db.executescript((HERE/'charter.test-schema.sql').read_text())
+        self.db.executescript((HERE/'../../civic/charter.test-schema.sql').read_text())
         self.db.executemany('INSERT INTO cc_district VALUES (?,?,?)',[(d,d//2,d//4) for d in range(8)])
         self.db.executemany('INSERT INTO cc_scope VALUES (?,?,?,?,?)',[
             (f'{letter}{r}',t,r,seats,reserved)

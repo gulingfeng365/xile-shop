@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {levels,regions,jurisdictions,apportion,tally} from './rules.mjs';
+import {levels,regions,jurisdictions,apportion,tally} from '../../civic/rules.mjs';
 
 test('all chambers have exact full and reserved independent capacity',()=>{
  assert.deepEqual(levels.map(x=>[x.seats,x.reserved]),[[500,150],[250,100],[150,50],[50,20]]);
