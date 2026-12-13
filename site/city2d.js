@@ -12,7 +12,7 @@ const here=()=>locationId,inStore=()=>locationId==='shop';
 const tell=s=>{$('status').textContent=s};
 const street={
   home:[160,200,'家','回家',[62,27,193,152]],
-  school:[190,520,'学校','看校门公告',[68,357,245,140]],
+  school:[190,520,'学校','到校门口',[68,357,245,140]],
   shop:[640,200,'超市','进入超市',[510,27,264,157]],
   bus:[290,170,'车站','看站牌',[251,73,92,70]],
   bank:[640,520,'银行','查看银行入口',[521,359,238,138]]
@@ -40,7 +40,7 @@ const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
 const paused=()=>modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
-const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
+const guideLines={home:'回家看看家人，或管理自己的住所。',school:'到银杏中学看看街区课堂。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 const cell=(a,b)=>b*100+a, point=n=>[(n%100)*10,Math.floor(n/100)*10];
@@ -104,7 +104,7 @@ function refresh(){
 function stop(){path=[];nav='';refresh()}
 function dialogAt(id){
   const [msg,link,label]={
-    school:['校门外的银杏叶落了一地。公告栏目前没有开放报名的活动。'],
+    school:['银杏路生活课开放报名。进教室看课程目录，或继续上次的学习。','/school','进入银杏中学 ↗'],
     home:['推开这扇门，回家看看。','/home','前往我的家 ↗'],
     bank:['开户、存取款和信用卡业务请到原耽银行办理。','/bank','进入原耽银行 ↗'],
     bus:['在这里查看公共交通服务。','/transit','查看交通信息 ↗'],
@@ -327,7 +327,9 @@ function setupNpcDialog(){
     recipient=residents[key];
     for(const el of choices)el.setAttribute('aria-pressed',String(el.dataset.actor===key));
     $('npcTitle').textContent=recipient.name;
+    $('npcStockLink').hidden=!['desk','manager'].includes(recipient.key);
     $('npcRole').textContent='喜乐超市 · '+recipient.role+' · NPC';
+    $('npcConversationDesk').href='/npc-conversations?uid='+encodeURIComponent(recipient.uid);
     document.querySelector('#npcTalk .portrait').dataset.person=key;
     message.placeholder=key==='desk'?'比如：今天店里忙吗？':key==='manager'?'比如：当店长是什么感觉？':'比如：你喜欢看什么书？';
     message.value='';connect()
@@ -369,4 +371,3 @@ function setupNpcDialog(){
   open.disabled=false
 }
 if(talk)setupNpcDialog();
-

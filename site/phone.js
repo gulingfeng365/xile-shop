@@ -9,7 +9,7 @@
   const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom'].map(key=>[key,by(key+'-view')]));
   const routes={
     map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'},
-    neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位 NPC 玩家的日程和购物小票。'},
+    neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位 NPC 玩家的日程和联系方式。'},
     mail:{title:'信箱',href:'/mailbox',copy:'查看账户里的站内信。它与手机里的站内短信分开。'},
     bank:{title:'原耽银行',href:'/bank',copy:'查看存款、联邦卡和虚拟银行流水。进入后仍需自行确认实际操作。'},
     shop:{title:'喜乐超市',href:'/shop#shop',copy:'去货架上看商品、价格和手里的虚拟购物清单。'},

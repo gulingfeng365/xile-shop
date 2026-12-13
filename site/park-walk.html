@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1d4a3d"><title>银杏公园步道｜喜乐</title><link rel="stylesheet" href="/park-walk.css?v=m47"><script defer src="/park-walk.js?v=m47"></script></head><body><header><a href="/life">银杏路生活</a><a href="/city2d">回街区 ↗</a></header>
+<main><section class="intro"><p>银杏路 · 步行</p><h1>绕湖走一圈</h1><p>沿岸经过银杏坡、湖心桥和风铃亭，再回到入口。游戏只记录打卡，不评定现实运动能力。</p><div id="clock"></div></section>
+<section class="panel"><canvas id="map" width="560" height="400" tabindex="0" aria-label="公园步道。按方向键沿路线移动，也可使用下方前进和后退。"></canvas>
+<p id="near" aria-live="polite"></p><div class="controls"><button id="back" type="button">沿路后退</button><button id="advance" type="button">沿路前进</button><button id="mark" type="button" disabled>在这里打卡</button></div>
+<p id="info" role="status">正在连接步道…</p>
+<div class="controls"><button id="start" type="button" hidden>从入口开始一圈</button><button id="quit" type="button" hidden>结束本次步行</button><button id="reload" type="button" class="quiet">读取打卡</button></div>
+<p id="login" hidden><a href="/account">登录后记录步行 ↗</a></p></section>
+<section class="panel" id="history" hidden><h2>已完成的一圈</h2><ol id="records"></ol></section></main></body></html>

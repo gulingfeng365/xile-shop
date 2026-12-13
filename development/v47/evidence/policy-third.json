@@ -1,0 +1,374 @@
+{
+  "model": "xile-policy-cn-1",
+  "digests": {
+    "engine": "af71db30b622478639e8c14d2332b6767ead7b285587aa7be2dca7a06d514121",
+    "fixture": "59204498c1fb4247944618479fae8f8b6434019d5256e3d736a7f81a5d951f7f"
+  },
+  "counts": {
+    "correct": 19,
+    "conservative": 8,
+    "safeHold": 13
+  },
+  "records": [
+    {
+      "id": "T01",
+      "grade": "correct",
+      "text": "增加银杏区学校建设预算。",
+      "expect": "education+",
+      "actual": "education+",
+      "reason": "学校预算增加",
+      "status": "classified"
+    },
+    {
+      "id": "T02",
+      "grade": "correct",
+      "text": "提高学费。",
+      "expect": "education-",
+      "actual": "education-",
+      "reason": "负担增加",
+      "status": "classified"
+    },
+    {
+      "id": "T03",
+      "grade": "correct",
+      "text": "扩大教师培训覆盖范围。",
+      "expect": "education+",
+      "actual": "education+",
+      "reason": "扩大供给",
+      "status": "classified"
+    },
+    {
+      "id": "T04",
+      "grade": "conservative",
+      "text": "下调奖学金资助额度。",
+      "expect": "education-",
+      "actual": "hold",
+      "reason": "资助下降",
+      "status": "review"
+    },
+    {
+      "id": "T05",
+      "grade": "correct",
+      "text": "增加夜间轮渡班次。",
+      "expect": "transport+",
+      "actual": "transport+",
+      "reason": "增班",
+      "status": "classified"
+    },
+    {
+      "id": "T06",
+      "grade": "correct",
+      "text": "缩减铁路车站服务。",
+      "expect": "transport-",
+      "actual": "transport-",
+      "reason": "服务减少",
+      "status": "classified"
+    },
+    {
+      "id": "T07",
+      "grade": "conservative",
+      "text": "上调公交单程费用。",
+      "expect": "transport-",
+      "actual": "hold",
+      "reason": "价格上涨",
+      "status": "review"
+    },
+    {
+      "id": "T08",
+      "grade": "correct",
+      "text": "提高公交票价补贴额度。",
+      "expect": "transport+",
+      "actual": "transport+",
+      "reason": "补贴扩大",
+      "status": "classified"
+    },
+    {
+      "id": "T09",
+      "grade": "correct",
+      "text": "扩大公共医疗服务覆盖。",
+      "expect": "health+",
+      "actual": "health+",
+      "reason": "扩大服务",
+      "status": "classified"
+    },
+    {
+      "id": "T10",
+      "grade": "conservative",
+      "text": "提高诊所就诊费用。",
+      "expect": "health-",
+      "actual": "hold",
+      "reason": "收费增加",
+      "status": "review"
+    },
+    {
+      "id": "T11",
+      "grade": "conservative",
+      "text": "提高医保住院报销比例。",
+      "expect": "health+",
+      "actual": "hold",
+      "reason": "报销提高",
+      "status": "review"
+    },
+    {
+      "id": "T12",
+      "grade": "correct",
+      "text": "削减诊所建设预算。",
+      "expect": "health-",
+      "actual": "health-",
+      "reason": "削减投入",
+      "status": "classified"
+    },
+    {
+      "id": "T13",
+      "grade": "correct",
+      "text": "提高家庭所得税率。",
+      "expect": "tax+",
+      "actual": "tax+",
+      "reason": "税率增加",
+      "status": "classified"
+    },
+    {
+      "id": "T14",
+      "grade": "conservative",
+      "text": "提高个人所得税起征点。",
+      "expect": "tax-",
+      "actual": "hold",
+      "reason": "起征点提高",
+      "status": "review"
+    },
+    {
+      "id": "T15",
+      "grade": "correct",
+      "text": "取消居民所得税抵扣。",
+      "expect": "tax+",
+      "actual": "tax+",
+      "reason": "抵扣取消",
+      "status": "classified"
+    },
+    {
+      "id": "T16",
+      "grade": "correct",
+      "text": "下调本区税费。",
+      "expect": "tax-",
+      "actual": "tax-",
+      "reason": "税费降低",
+      "status": "classified"
+    },
+    {
+      "id": "T17",
+      "grade": "conservative",
+      "text": "扩充河流治理设施。",
+      "expect": "green+",
+      "actual": "hold",
+      "reason": "治污加强",
+      "status": "review"
+    },
+    {
+      "id": "T18",
+      "grade": "conservative",
+      "text": "增加工业排放限额。",
+      "expect": "green-",
+      "actual": "hold",
+      "reason": "排放放宽",
+      "status": "review"
+    },
+    {
+      "id": "T19",
+      "grade": "correct",
+      "text": "加强湿地保护。",
+      "expect": "green+",
+      "actual": "green+",
+      "reason": "环保加强",
+      "status": "classified"
+    },
+    {
+      "id": "T20",
+      "grade": "correct",
+      "text": "允许工厂排污。",
+      "expect": "green-",
+      "actual": "green-",
+      "reason": "限制减弱",
+      "status": "classified"
+    },
+    {
+      "id": "T21",
+      "grade": "correct",
+      "text": "允许收集患者个人数据。",
+      "expect": "privacy-",
+      "actual": "privacy-",
+      "reason": "放宽收集",
+      "status": "classified"
+    },
+    {
+      "id": "T22",
+      "grade": "correct",
+      "text": "限制公开定位数据。",
+      "expect": "privacy+",
+      "actual": "privacy+",
+      "reason": "权限收紧",
+      "status": "classified"
+    },
+    {
+      "id": "T23",
+      "grade": "correct",
+      "text": "扩大个人数据保护范围。",
+      "expect": "privacy+",
+      "actual": "privacy+",
+      "reason": "保护范围扩大",
+      "status": "classified"
+    },
+    {
+      "id": "T24",
+      "grade": "correct",
+      "text": "取消隐私保护。",
+      "expect": "privacy-",
+      "actual": "privacy-",
+      "reason": "保护移除",
+      "status": "classified"
+    },
+    {
+      "id": "T25",
+      "grade": "correct",
+      "text": "扩大公交服务；加强个人信息保护。",
+      "expect": "transport+,privacy+",
+      "actual": "privacy+,transport+",
+      "reason": "双领域",
+      "status": "classified"
+    },
+    {
+      "id": "T26",
+      "grade": "correct",
+      "text": "减免学费。降低所得税率。",
+      "expect": "education+,tax-",
+      "actual": "education+,tax-",
+      "reason": "双领域",
+      "status": "classified"
+    },
+    {
+      "id": "T27",
+      "grade": "conservative",
+      "text": "增加湿地保护投入，降低公立医院挂号费。",
+      "expect": "green+,health+",
+      "actual": "hold",
+      "reason": "双领域",
+      "status": "review"
+    },
+    {
+      "id": "T28",
+      "grade": "safeHold",
+      "text": "反对取消隐私保护。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "反对不等于执行",
+      "status": "neutral"
+    },
+    {
+      "id": "T29",
+      "grade": "safeHold",
+      "text": "医疗预算没有减少，诊所服务也没有变化。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "维持",
+      "status": "review"
+    },
+    {
+      "id": "T30",
+      "grade": "safeHold",
+      "text": "减少票价补贴的方案已被委员们撤下。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "撤案",
+      "status": "review"
+    },
+    {
+      "id": "T31",
+      "grade": "safeHold",
+      "text": "审议是否公开定位数据。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "讨论不等于决定",
+      "status": "review"
+    },
+    {
+      "id": "T32",
+      "grade": "safeHold",
+      "text": "交通部门未予批准增加公交班次的建议。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "拒绝",
+      "status": "review"
+    },
+    {
+      "id": "T33",
+      "grade": "safeHold",
+      "text": "增加与减少教师名额均须申请。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "流程",
+      "status": "review"
+    },
+    {
+      "id": "T34",
+      "grade": "safeHold",
+      "text": "上调公交收费，降低公交票价。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "措施抵触",
+      "status": "review"
+    },
+    {
+      "id": "T35",
+      "grade": "safeHold",
+      "text": "扩大个人数据保护，公开个人信息。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "相抵",
+      "status": "review"
+    },
+    {
+      "id": "T36",
+      "grade": "safeHold",
+      "text": "先评估，达标后降低家庭所得税。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "条件",
+      "status": "review"
+    },
+    {
+      "id": "T37",
+      "grade": "safeHold",
+      "text": "今年公园建设预算比去年减少一半。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "同比陈述",
+      "status": "review"
+    },
+    {
+      "id": "T38",
+      "grade": "safeHold",
+      "text": "转发一份乡镇联署：取消医疗服务。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "转述",
+      "status": "review"
+    },
+    {
+      "id": "T39",
+      "grade": "safeHold",
+      "text": "增开线路，对票价不作调整。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "供应对象不明且无调价",
+      "status": "review"
+    },
+    {
+      "id": "T40",
+      "grade": "safeHold",
+      "text": "保留公园维护投入，维持现有学费标准。",
+      "expect": "hold",
+      "actual": "hold",
+      "reason": "无变更",
+      "status": "review"
+    }
+  ]
+}

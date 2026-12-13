@@ -26,7 +26,12 @@
   const nonblank = x => typeof x === 'string' && x.trim().length > 0;
   const utc = x => nonblank(x) && x.endsWith('Z') && Number.isFinite(Date.parse(x));
   const moment = x => formatter.format(new Date(x));
-  const percent = (part, total) => total ? (part / total * 100).toFixed(1) + '%' : '—';
+  // Exact half-up rounding on nonnegative integers, including .05 ties.
+  function percent(part,total){
+    if(!total)return '—';
+    const d=BigInt(total), tenths=(2000n*BigInt(part)+d)/(2n*d);
+    return String(tenths/10n)+'.'+String(tenths%10n)+'%';
+  }
   const integer = n => n.toLocaleString('zh-CN');
   function checkSnapshot(s) {
     if (!s || s.clock !== 'server-utc' || !utc(s.serverNow) || typeof s.configured !== 'boolean'
@@ -68,8 +73,19 @@
     if (!e.eligible) return '你的账户不在本场选民名册中。';
     return e.stage === 'upcoming' ? '你在本场名册中，开放后可以投票。' : '你有投票资格，请选择一项。';
   }
+  // This release is built against the player-only M41 server. If any
+  // layer of a public record changes shape, don't guess who's included.
+  function legacyRoster(s,e) {
+    const exact=(item,keys)=>Object.keys(item).length===keys.length&&keys.every(k=>Object.hasOwn(item,k));
+    return s.clock==='server-utc'&&
+      exact(s,['serverNow','clock','configured','authenticated','voterTag','canPublish','elections'])&&
+      exact(e,['id','title','kind','stage','opensAt','closesAt','eligible','hasVoted','registered','cast','options'])&&
+      e.options.every(o=>exact(o,['id','label','votes']));
+  }
   function card(e, s, index) {
+    const legacy=legacyRoster(s,e);
     const box = el('article', undefined, 'card');
+    box.dataset.kind=e.kind;
     box.dataset.stage = e.stage;
     box.dataset.voted = String(e.hasVoted);
     box.dataset.electionId = e.id;
@@ -92,8 +108,17 @@
     stats.append(el('span', '登记 ' + integer(e.registered) + ' 人'), el('span','已投 ' + integer(e.cast) + ' 人'),
       el('b', '投票率 ' + percent(e.cast,e.registered)));
     box.append(top, heading, dates, stats, el('p', voterState(e, s), 'notice'));
+    box.append(el('p',legacy?'本场按冻结的玩家名册计票，不含 NPC。':'本场玩家与 NPC 的计票范围尚未核实。','cd-scope'));
     if (e.stage === 'closed') {
       box.append(el('h3','计票结果'));
+      if(e.cast){
+        const ranked=[...e.options].sort((a,b)=>b.votes-a.votes);
+        const first=ranked[0].votes;
+        const joint=ranked.filter(o=>o.votes===first).length;
+        const text=joint>1?joint+' 项并列最高，各 '+integer(first)+' 票。':
+          '最高票：「'+ranked[0].label+'」，比第二名多 '+integer(first-ranked[1].votes)+' 票。';
+        box.append(el('p',text,'cd-lead'));
+      }
       for (const o of e.options) {
         const result = el('div', undefined, 'result');
         const line = el('div', undefined, 'result-line');
@@ -107,6 +132,13 @@
         box.append(result);
       }
       box.append(el('p', e.cast ? '占比按本场已投票数计算，四舍五入至一位小数。' : '本场无人投票，无得票比例。', 'note'));
+      const detail=el('details',undefined,'cd-note');
+      detail.append(el('summary','核对票数与统计口径'),
+        el('p','各项合计 '+integer(e.options.reduce((n,o)=>n+o.votes,0))+' 票，与已投人数相符。'),
+        el('p',e.registered?'名册中未投 '+integer(e.registered-e.cast)+' 人。':'无人登记，不计算投票率。'),
+        el('p',legacy?'NPC 分项、无效票、地区及投票站统计：未提供。':'分项统计尚未核实。'),
+        el('p',!legacy?'正式认定尚未核实。':e.kind==='election'?'所属议会、席位分配与当选认定：未提供。':'通过门槛及正式认定：未提供。'));
+      box.append(detail);
       return box;
     }
     const canVote = e.stage === 'open' && e.eligible && !e.hasVoted && s.authenticated;
@@ -155,13 +187,56 @@
     }
     return box;
   }
+  // Filter existing nodes in place. Keep the original ballot proposal and review
+  // handlers untouched; no credential, receipt, choice or title goes into the URL.
+  const search=byId('cd-search'),kind=byId('cd-kind'),phase=byId('cd-stage');
+  const lookup=byId('cd-query'),hits=byId('cd-hits');
+  function resetList(){
+    search.hidden=true; hits.textContent=''; list.replaceChildren();
+  }
+  function applyFilters(){
+    const term=lookup.value.trim().toLocaleLowerCase('zh-CN');
+    let shown=0;
+    for(const article of list.children){
+      const include=(!phase.value||phase.value===article.dataset.stage)&&
+        (!kind.value||kind.value===article.dataset.kind)&&
+        (!term||article.querySelector('h2').textContent.toLocaleLowerCase('zh-CN').includes(term));
+      article.hidden=!include;
+      if(include)shown++;
+    }
+    const total=list.children.length;
+    hits.textContent=(shown?'显示 '+shown+' / '+total+' 场':'没有匹配公告，请更换条件。')+
+      (total===48?'　仅检索本次返回的 48 场，较早记录可能未列出。':'');
+  }
+  function fromLocation(){
+    const params=new URL(location.href).searchParams;
+    kind.value=['election','referendum'].includes(params.get('kind'))?params.get('kind'):'';
+    phase.value=Object.hasOwn(stageNames,params.get('stage'))?params.get('stage'):'';
+    lookup.value='';
+    applyFilters();
+  }
+  function updateFilters(){
+    const u=new URL(location.href);
+    for(const [key,value] of [['kind',kind.value],['stage',phase.value]]){
+      if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);
+    }
+    try{history.replaceState(history.state,'',u)}catch{}
+    applyFilters();
+  }
+  lookup.addEventListener('input',applyFilters);
+  for(const select of [kind,phase])select.addEventListener('change',updateFilters);
+  byId('cd-reset').addEventListener('click',()=>{
+    kind.value=phase.value=lookup.value='';updateFilters();lookup.focus();
+  });
+  window.addEventListener('popstate',fromLocation);
+  fromLocation();
   function render(s) {
     if (!checkSnapshot(s)) throw new Error('invalid snapshot');
     document.dispatchEvent(new CustomEvent('xile-election-session',{detail:{tag:s.configured&&s.authenticated&&s.canPublish===true?s.voterTag:null}}));
     account.textContent = s.authenticated ? '查看账户 →' : '登录账户 →';
     timestamp.textContent = '服务器更新于 ' + moment(s.serverNow) + '（UTC+8）';
     empty.hidden = s.elections.length !== 0;
-    list.replaceChildren();
+    resetList();
     if (!s.elections.length) {
       empty.querySelector('h2').textContent = s.configured ? '暂无选举或公投公告' : '全站投票尚未开放';
       empty.querySelector('p').textContent = s.configured
@@ -174,6 +249,7 @@
     const ordered = [...s.elections].sort((a,b) => stages.indexOf(a.stage) - stages.indexOf(b.stage)
       || (a.stage === 'closed' ? Date.parse(b.closesAt) - Date.parse(a.closesAt) : Date.parse(a.opensAt) - Date.parse(b.opensAt)));
     ordered.forEach((e, i) => list.append(card(e, s, i)));
+    search.hidden=false;applyFilters();
     message((s.authenticated ? '已登录' : '访客浏览') + ' · ' + ordered.filter(e=>e.stage==='open').length + ' 场投票中');
   }
   async function api(payload) {
@@ -205,7 +281,7 @@
     refresh.disabled = true;
     empty.hidden = true;
     timestamp.textContent = '';
-    list.replaceChildren();
+    resetList();
     let accepted = false, rejected = '';
     try {
       if (ballot) {
@@ -228,7 +304,7 @@
         else message('未能确认本次提交。请先刷新公告核对登记状态。', true);
       }
     } catch {
-      list.replaceChildren();
+      resetList();
       empty.hidden = true;
       timestamp.textContent = '';
       message(accepted ? '服务器已接受选票，但未能刷新公告。请稍后重试刷新。'
@@ -260,7 +336,7 @@
   refresh.addEventListener('click', () => refreshList());
   window.addEventListener('pagehide', () => {
     clearDialog();
-    list.replaceChildren();
+    resetList();
     empty.hidden = true;
     timestamp.textContent = '';
     message('正在重新核对投票公告…');

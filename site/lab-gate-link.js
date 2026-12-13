@@ -13,7 +13,8 @@
    if(seq!==serial||badge.hidden||!r.ok||(await r.json())?.available!==true||seq!==serial)return;
    const entry=document.createElement('a');
    entry.id='xile-lab-entry';entry.href='/lab';entry.className='button button-outline';entry.textContent='管理员实验室';
-   slot.replaceChildren(entry);
+   const budget=document.createElement('a');budget.id='xile-resource-entry';budget.href='/resource-desk';budget.className='button button-outline';budget.textContent='资源工作台';
+   slot.replaceChildren(entry,budget);
   }catch{}
  }
  new MutationObserver(update).observe(badge,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true,characterData:true});

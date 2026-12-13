@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15473e">
+<title>街坊来信 · 银杏路</title>
+<link rel="stylesheet" href="/npc-conversations.css?v=n47">
+<script type="module" src="/npc-conversations.js?v=n47"></script>
+</head>
+<body>
+<header><a href="/life">← 街区生活</a><span>银杏路</span><button id="refresh">刷新</button></header>
+<main>
+<section id="welcome">
+<div><p id="place">街坊通讯录</p><h1>聊一会儿</h1>
+<p id="clock">正在查看街坊的日程…</p></div>
+<img src="/npc-conversations.svg?v=n47" width="720" height="280" alt="银杏路上，街坊们从街角小店的橱窗前经过。">
+</section>
+<div id="msg" role="status" aria-live="polite"></div>
+<section id="work" hidden aria-busy="true">
+<aside>
+<label for="friend">找一位街坊</label>
+<select id="friend"></select>
+<section id="profile"></section>
+<a id="meet">去街坊约簿 ↗</a> <a id="life-log">看街坊近况 ↗</a>
+</aside>
+<article id="desk">
+<div id="intro"></div>
+<ul aria-live="polite" id="thread"></ul>
+<p id="guest" hidden><a class="primary" href="/account#desk">登录后聊天 ↗</a></p>
+<form id="composer" hidden>
+<div id="picks"></div>
+<label for="message">说点什么</label>
+<div class="row"><input autocomplete="off" maxlength="160" required id="message" placeholder="你今天打算去哪儿？"><button class="primary" type="submit" id="send">发送</button></div>
+<p id="cooldown" role="status"></p>
+<p class="sub">街坊按游戏规则回应。记话题和互助，不存你的原话。请别发送个人信息。</p>
+</form>
+</article>
+</section>
+</main>
+<footer>银杏路 · 街坊通讯录</footer>
+</body></html>

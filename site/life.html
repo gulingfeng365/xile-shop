@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#123e35"><meta name="description" content="步行探索银杏路、到便利店值班、体验制图与档案工作。">
+<meta name="theme-color" content="#123e35"><meta name="description" content="在银杏路步行、购物、上课和安排生活。">
 <title>银杏路生活入口｜喜乐.shop</title>
 <link rel="stylesheet" href="/life.css?v=43">
+<link rel="stylesheet" href="/life-directory.css?v=m47"><script defer src="/life-directory.js?v=m47"></script>
 </head>
 <body>
 <header class="top"><a href="/">喜乐街区</a><nav aria-label="现有地图与账户"><a href="/map">原地图</a><a href="/account#desk">账户</a></nav></header>
@@ -24,11 +25,62 @@
       <circle cx="296" cy="265" r="6" fill="#fed38e"/><path d="M296 271v16m-8-12h16m-8 12l-7 10m7-10l7 10" stroke="#fed38e" stroke-width="3" stroke-linecap="round"/>
     </svg>
   </section>
-  <section class="choices" aria-label="街区活动">
-    <article><p class="eyebrow">01 / 交通</p><h2>查班次与换乘</h2><p>从银杏路搭车，查询其他街区与可靠的转乘线路。</p><a href="/transit">打开交通服务 ↗</a></article>
-    <article><p class="eyebrow">02 / 街坊</p><h2>认识身边的人</h2><p>看街坊的名片、职业和日常动向。</p><a href="/neighbors">打开街坊名册 ↗</a></article>
-    <article><p class="eyebrow">03 / 生活</p><h2>找点日常所需</h2><p>到喜欢的货架看看，从喜乐超市选购商品。</p><a href="/shop#shop">前往超市 ↗</a></article>
-  </section>
+  <section class="life-desk" aria-label="查找生活入口">
+<label>搜索场所或活动<input id="life-find" type="search" placeholder="例如：上课、厨房、交通" maxlength="60"></label>
+<label>类别<select id="life-category"><option value="">全部</option><option value="home">过日子</option><option value="learn">学点新东西</option><option value="trip">出门与办事</option><option value="people">认识街坊</option><option value="stories">留住片刻</option></select></label>
+<button type="button" id="life-clear" hidden>清除筛选</button></section>
+<p id="life-matches" class="life-feedback" role="status"></p><div id="life-directory">
+<section class="life-group" data-category="home" aria-labelledby="life-home"><h2 class="life-title" id="life-home">过日子</h2><p>回家、吃饭，顺手把货架补满。</p><div class="choices">
+    <article><p class="eyebrow">生活</p><h3>找点日常所需</h3><p>从喜乐超市选购日常商品。</p><a href="/shop#shop">前往超市 ↗</a></article>
+    <article><p class="eyebrow">工作</p><h3>超市社区周转柜</h3><p>在后仓领货，把周转箱送上对应货架。</p><a href="/store-shift">去理货 ↗</a></article>
+    <article><p class="eyebrow">饮食</p><h3>街坊厨房</h3><p>煮一份饭，自己用餐或放到共享餐柜。</p><a href="/kitchen">去厨房 ↗</a></article>
+    <article><p class="eyebrow">居住</p><h3>布置房间</h3><p>挪家具、换地面，给窗边留一条路。</p><a href="/home-layout">布置房间 ↗</a></article>
+    <article><p class="eyebrow">休整</p><h3>街区休息室</h3><p>预约游戏内休整时段。</p><a href="/clinic-room">看开放时间 ↗</a></article>
+    <article><p class="eyebrow">经营</p><h3>社区苗圃</h3><p>用土和水育苗，把花送到两座街心花园。</p><a href="/supply-coop">去苗圃 ↗</a></article>
+    <article><p class="eyebrow">日程</p><h3>我的行动计划</h3><p>安排学习、出行和日常活动，核对哪些步骤真正完成了。</p><a href="/day-planner">安排一天 ↗</a></article>
+    <article><p class="eyebrow">运动</p><h3>银杏公园步道</h3><p>沿岸散步、经过地标并记录走完的一圈。</p><a href="/park-walk">去绕湖 ↗</a></article>
+</div></section>
+<section class="life-group" data-category="learn" aria-labelledby="life-learn"><h2 class="life-title" id="life-learn">学点新东西</h2><p>到学校、阅览室或工作台。</p><div class="choices">
+    <article><p class="eyebrow">学校</p><h3>银杏路生活课</h3><p>进银杏中学报名，从上次停下的地方继续。</p><a href="/school">去上课 ↗</a></article>
+    <article><p class="eyebrow">职业</p><h3>街区志愿岗位</h3><p>查看岗位条件、申请进度和志愿工作台。</p><a href="/jobs">找岗位 ↗</a></article>
+    <article><p class="eyebrow">阅读</p><h3>银杏路阅览室</h3><p>借阅馆藏，留下自己才能看到的阅读笔记。</p><a href="/library-room">进阅览室 ↗</a></article>
+    <article><p class="eyebrow">科研</p><h3>街区研究台</h3><p>抽样比较虚拟街坊的场所日程，保存方案或复核他人结果。</p><a href="/research-room">去研究 ↗</a></article>
+    <article><p class="eyebrow">教育</p><h3>社区教学台</h3><p>编排一门微课，或读课并完成练习。</p><a href="/teaching-desk">打开教学台 ↗</a></article>
+</div></section>
+<section class="life-group" data-category="trip" aria-labelledby="life-trip"><h2 class="life-title" id="life-trip">出门与办事</h2><p>坐车、旅行，也可以到邮局寄一件包裹。</p><div class="choices">
+    <article><p class="eyebrow">交通</p><h3>查班次与换乘</h3><p>从银杏路搭车，查询其他街区与可靠的转乘线路。</p><a href="/transit">打开交通服务 ↗</a></article>
+    <article><p class="eyebrow">旅行</p><h3>我的旅程</h3><p>从已有交通预订安排目的地活动。</p><a href="/journeys">安排旅程 ↗</a></article>
+    <article><p class="eyebrow">公共服务</p><h3>城市建议</h3><p>提交社区设施建议，查看实际受理状态。</p><a href="/city-notices">看城市建议 ↗</a></article>
+    <article><p class="eyebrow">邮政</p><h3>石桥邮局</h3><p>寄送游戏内包裹、安排分拣和到站取件。</p><a href="/parcel-post">去邮局 ↗</a></article>
+    <article><p class="eyebrow">公共事务</p><h3>街区党团</h3><p>登记自己的虚拟组织，或自愿加入并查看其纲领。</p><a href="/parties">看党团 ↗</a></article>
+    <article><p class="eyebrow">调查</p><h3>街坊意见调查</h3><p>查看公共服务调查的样本、意见或未回答。</p><a href="/npc-polls">看调查 ↗</a></article>
+    <article><p class="eyebrow">调解</p><h3>社区调解台</h3><p>核对你参与过的手作交接，请对方共同确认。</p><a href="/mediation-desk">查看交接 ↗</a></article>
+    <article><p class="eyebrow">公共事务</p><h3>社区听证</h3><p>阅读已采纳的建议，提交意见或查阅闭会记录。</p><a href="/public-hearings">看听证 ↗</a></article>
+    <article><p class="eyebrow">公共事务</p><h3>公民联署</h3><p>发起提案或自愿联署，跟踪是否达到送审门槛。</p><a href="/civic-petitions">看联署 ↗</a></article>
+    <article><p class="eyebrow">公共服务</p><h3>社区资源预算</h3><p>查看服务配额，提交可核对的分配申请。</p><a href="/budget-board">看预算 ↗</a></article>
+    <article><p class="eyebrow">见闻</p><h3>听证前的街坊看法</h3><p>在正式意见之外，了解知情的虚拟街坊怎么看。</p><a href="/npc-hearing-brief">看访谈简记 ↗</a></article>
+    <article><p class="eyebrow">出游</p><h3>石桥邮局步道</h3><p>走过拱桥与钟亭，拼一张风景明信片。</p><a href="/destination-walk">去石桥 ↗</a></article>
+</div></section>
+<section class="life-group" data-category="people" aria-labelledby="life-people"><h2 class="life-title" id="life-people">认识街坊</h2><p>发起活动，或约人见面。</p><div class="choices">
+    <article><p class="eyebrow">街坊</p><h3>认识身边的人</h3><p>看街坊的名片、职业和日常动向。</p><a href="/neighbors">打开街坊名册 ↗</a></article>
+    <article><p class="eyebrow">活动</p><h3>街坊活动日历</h3><p>发起活动或报名，查看开始时间和余位。</p><a href="/community-calendar">看日历 ↗</a></article>
+    <article><p class="eyebrow">交往</p><h3>街坊约簿</h3><p>查看街坊到访日程，按约见面或搭把手。</p><a href="/neighborhood-diary">找街坊 ↗</a></article>
+    <article><p class="eyebrow">社会</p><h3>街坊生活观察</h3><p>看街坊自己的日程、照料和选择。</p><a href="/npc-life">看街坊近况 ↗</a></article>
+    <article><p class="eyebrow">对话</p><h3>找街坊聊聊</h3><p>联系街坊，跟进过去真实的帮助和会面。</p><a href="/npc-conversations">开始聊天 ↗</a></article>
+    <article><p class="eyebrow">公益</p><h3>问路亭</h3><p>用已完成的交通图卡帮街坊找路。</p><a href="/mutual-aid">去问路亭 ↗</a></article>
+    <article><p class="eyebrow">来信</p><h3>街坊来信</h3><p>选择是否接收真实相遇与帮忙后的游戏来信。</p><a href="/npc-mail">读街坊来信 ↗</a></article>
+    <article><p class="eyebrow">查证</p><h3>街头消息核对</h3><p>找知情街坊核对公开快讯，留下查证记录。</p><a href="/street-notes">核对街头消息 ↗</a></article>
+</div></section>
+<section class="life-group" data-category="stories" aria-labelledby="life-stories"><h2 class="life-title" id="life-stories">留住片刻</h2><p>做手作、拍张照，给未来的自己写信。</p><div class="choices">
+    <article><p class="eyebrow">纪念</p><h3>时间胶囊</h3><p>留一封写给未来自己的信。</p><a href="/time-capsule">写给未来 ↗</a></article>
+    <article><p class="eyebrow">收藏</p><h3>银杏手作所</h3><p>制作手作，修整并传给另一位玩家。</p><a href="/workshop">去手作 ↗</a></article>
+    <article><p class="eyebrow">文化</p><h3>街区相馆</h3><p>给银杏路取景，保存照片和布置展览。</p><a href="/gallery-room">去拍照 ↗</a></article>
+    <article><p class="eyebrow">媒体</p><h3>街区通讯社</h3><p>核对公共活动、建议和交通图卡，发布街坊快讯。</p><a href="/newsroom">看街报 ↗</a></article>
+    <article><p class="eyebrow">回顾</p><h3>我的街区足迹</h3><p>查阅近期真正完成的活动，或自己下载。</p><a href="/my-timeline">看我的足迹 ↗</a></article>
+    <article><p class="eyebrow">文化</p><h3>银杏路音乐室</h3><p>编写短乐句，试听三种音色，保存或匿名展演。</p><a href="/music-room">写乐句 ↗</a></article>
+    <article><p class="eyebrow">历史</p><h3>街区历史档案馆</h3><p>核查过去已经公开的事件与后续变化。</p><a href="/city-museum">看城市历史 ↗</a></article>
+</div></section>
+</div>
   <footer><a href="/explore">原有 3D 漫游</a><a href="/shop#shop">喜乐超市</a><a href="/home">我的家</a><a href="/city-hall">市政厅</a><a href="/political-npc">政治 NPC 名册</a></footer>
 </main>
 </body>

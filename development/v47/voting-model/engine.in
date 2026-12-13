@@ -1,0 +1,148 @@
+// Engine-only build from voting-model/build.mjs. Never send a lock or individual decisions to clients.
+const xileVotingModel=(()=>{
+'use strict';
+const version='xile-npc-referendum-v1',revision='/*VERSION*/',registryPin='/*DIGEST*/';
+const pop=25000000,sourceCount=37881356,shardSize=50000;
+/*CIV38*/
+/*POLICY*/
+const keys=Object.freeze(Object.keys(axis));
+const hex=a=>Array.from(a,n=>n.toString(16).padStart(2,'0')).join('');
+const digest=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+const need=(ok,code)=>{if(!ok)throw new Error('npc-v1:'+code)};
+const exact=(d,want)=>d&&typeof d==='object'&&!Array.isArray(d)&&Object.keys(d).length===want.length&&want.every(k=>Object.hasOwn(d,k));
+const integer=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+const fields=['id','text','worldMs','registry'];
+function review(text){
+ // Only an unambiguous binary question with affirmative polarity can be unwrapped.
+ // A policy clause may be used directly. No guessed default when interpretation fails.
+ if(typeof text!=='string'||text.length>750||/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/u.test(text))
+   return {model:MODEL,status:'invalid',scores:null};
+ const t=text.trim(),wrapped=t.match(/^(?:是否同意|是否赞成|是否支持|是否通过)([^?？]+)[?？]$/u);
+ const r=interpret(wrapped?wrapped[1]:t);
+ if(r.status==='classified'&&r.known.some(x=>x.magnitude===0||x.negations>0))
+   return {...r,status:'review',scores:null};
+ return r;
+}
+async function checked(d){
+ need(exact(d,fields),'input');
+ const {id,text,worldMs,registry}=d;
+ need(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(id),'id');
+ need(integer(worldMs,1767225600000,253402271999999),'worldMs');
+ need(registry===registryPin,'registry');
+ const r=review(text);
+ need(r.status==='classified','review-required');
+ const s=await politicalRegistryStatus();
+ need(s.ready===true&&s.digest===registry&&s.total===pop&&s.revision===1,'manifest');
+ return Object.freeze({id,text,worldMs,registry,model:version,revision,parser:MODEL,scores:Object.freeze({...r.scores})});
+}
+function encode(m,seed,domain){
+ return JSON.stringify([domain,m.id,m.text,m.worldMs,m.registry,m.model,m.revision,m.parser,keys.map(k=>m.scores[k]),seed]);
+}
+const seal=async(m,seed)=>hex(await digest(encode(m,seed,'xile-commit-v1')));
+async function lock(input){
+ const m=await checked(input),seed=hex(crypto.getRandomValues(new Uint8Array(32)));
+ return Object.freeze({...m,seed,commitment:await seal(m,seed)});
+}
+function publicLock({id,text,worldMs,registry,model,revision,parser,scores,commitment}){
+ return {id,text,worldMs,registry,model,revision,parser,scores:Object.fromEntries(keys.map(k=>[k,scores[k]])),commitment};
+}
+// ChaCha20 block PRF under a SHA256 domain-separated per-poll key. Each source index
+// has its own 128-bit lane (3 independent draws; one unused word), never a shared cursor.
+function stream(bytes){
+ const base=new Uint32Array(16),v=new Uint32Array(16),d=new DataView(bytes.buffer,bytes.byteOffset);
+ base.set([0x61707865,0x3320646e,0x79622d32,0x6b206574]);
+ for(let i=0;i<8;i++)base[i+4]=d.getUint32(4*i,true);
+ const rot=(n,b)=>(n<<b)|(n>>>(32-b));
+ function qr(a,b,c,d){
+  v[a]+=v[b];v[d]=rot(v[d]^v[a],16);
+  v[c]+=v[d];v[b]=rot(v[b]^v[c],12);
+  v[a]+=v[b];v[d]=rot(v[d]^v[a],8);
+  v[c]+=v[d];v[b]=rot(v[b]^v[c],7);
+ }
+ let prev=-1;
+ return index=>{
+  const block=index>>>2;
+  if(block!==prev){
+   base[12]=block;v.set(base);
+   for(let i=0;i<10;i++){
+    qr(0,4,8,12);qr(1,5,9,13);qr(2,6,10,14);qr(3,7,11,15);
+    qr(0,5,10,15);qr(1,6,11,12);qr(2,7,8,13);qr(3,4,9,14);
+   }
+   for(let i=0;i<16;i++)v[i]+=base[i];
+   prev=block;
+  }
+  return v;
+ };
+}
+const political=i=>{const level=draw(mix(i^key),6);return level>=.04&&level<.70};
+const limit=(n,a,b)=>Math.min(b,Math.max(a,n));
+const days=[31,29,31,30,31,30,31,31,30,31,30,31];
+// CIV38 born() at fixed Jan 1 2026 UTC+8 epoch, including the natal day clamp.
+// Compare month/day directly at the frozen instant; no Date objects per voter.
+function ageAt(person,home,head,slot,year,md){
+ const type=head%10,ageRoll=draw(person,2),fam=draw(home,1),parent=25+Math.floor(40*fam);
+ const years=type===0?19+Math.floor(70*ageRoll):type===1?23+Math.floor(fam*59)+(slot?Math.floor(ageRoll*9)-4:0):
+   slot<2?parent+(slot?Math.floor(ageRoll*9)-4:0):Math.floor(ageRoll*Math.min(29,parent-21));
+ const month=Math.floor(draw(person,3)*12),date=1+Math.floor(draw(person,4)*days[month]);
+ const b=2026-years-Number(month!==0||date>1);
+ const born=month*32+(month===1&&date===29&&(b%4!==0||(b%100===0&&b%400!==0))?28:date);
+ return year-b-Number(md<born);
+}
+async function prepare(raw){
+ need(exact(raw,fields.concat(['model','revision','parser','scores','seed','commitment'])),'lock');
+ const {id,text,worldMs,registry,model,parser,scores,seed,commitment,revision:rev}=raw;
+ need(model===version&&rev===revision&&parser===MODEL&&typeof seed==='string'&&/^[0-9a-f]{64}$/.test(seed),'pin');
+ const m=await checked({id,text,worldMs,registry});
+ need(exact(scores,keys)&&keys.every(k=>m.scores[k]===scores[k]),'scores');
+ need(commitment===await seal(m,seed),'commitment');
+ const draw4=stream(await digest(encode(m,seed,'xile-draw-v1')));
+ const world=new Date(worldMs+28800000),year=world.getUTCFullYear(),md=world.getUTCMonth()*32+world.getUTCDate();
+ const active=keys.map((k,j)=>({k,j,value:m.scores[k]})).filter(x=>x.value!==0);
+ function decide(index,ordinal){
+  const person=mix(index^key),head=household(index),home=mix(head^key^0x5246b35d);
+  const district=Math.floor(draw(home,2)*8),station=district*16+Math.floor(draw(home,3)*16),cid=cidOf(index);
+  const age=ageAt(person,home,head,index-head,year,md);
+  if(age<18)return {ordinal,index,cid,district,station,eligible:false,choice:'ineligible',turnoutBp:0,yesBp:null,slotBp:null};
+  // CIV38 initial register fields exactly as in the frozen, no-events census.
+  const service=0.25+0.5*draw(person,11),satisfaction=0.23+0.5*draw(person,12)+0.24*(service-.5);
+  const trust=0.13+0.65*draw(person,13)+0.21*satisfaction;
+  const preference=limit(draw(person,14)+draw(person,15)-1+0.3*(service-.5),-1,1);
+  const turnout=limit(.14+.50*draw(person,18)+.20*trust+.07*Math.min(1,(age-18)/25)+.07*Math.abs(preference),.04,.975);
+  const turnoutBp=Math.round(10000*turnout);
+  // Fictional-only issue affinity persists across questions. Positive tax direction
+  // denotes a higher burden, other positive directions denote increased provision.
+  const salience=draw(person,10),priority=salience<.34?'housing':salience<.67?'education':'transport';
+  let alignment=0;
+  for(const {k,j,value} of active){
+   const local=2*draw(person,80+j)-1;
+   const affinity=0.55*local+0.45*preference*(k==='tax'?-1:1);
+   const importance=priority===k?1.25:1;
+   alignment+=affinity*importance*value;
+  }
+  const yesBp=limit(5000+Math.round(3500*alignment/active.length),200,9800);
+  const lane=draw4(index),q=(index&3)*4;
+  const present=lane[q]*10000<turnoutBp*4294967296;
+  const choice=!present?'abstain':lane[q+1]*10000<yesBp*4294967296?'yes':'no';
+  const slotBp=Math.floor(lane[q+2]*10000/4294967296);
+  return {ordinal,index,cid,district,station,eligible:true,choice,turnoutBp,yesBp,slotBp};
+ }
+ function at(i){need(integer(i,0,sourceCount-1)&&political(i),'source-index');return decide(i,null)}
+ function range(first,count){
+  need(integer(first,1,pop)&&integer(count,1,shardSize)&&first+count-1<=pop,'range');
+  return (function*(){
+   const s=Math.floor((first-1)/shardSize);
+   let ordinal=s*shardSize;
+   for(let i=starts[s];i<sourceCount;i++){
+    if(!political(i))continue;
+    ordinal++;
+    if(ordinal<first)continue;
+    yield decide(i,ordinal);
+    if(ordinal===first+count-1)return;
+   }
+   throw Error('npc-v1:incomplete-census');
+  })();
+ }
+ return Object.freeze({at,byOrdinal:n=>range(n,1).next().value,range});
+}
+return Object.freeze({model:version,revision,review,lock,prepare,publicLock,registry:registryPin,total:pop});
+})();

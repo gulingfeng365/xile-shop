@@ -1,0 +1,89 @@
+[
+  {
+    "N": 10000,
+    "active": 20,
+    "events": 22,
+    "dbBytes": 155648,
+    "sparseWithInputs": {
+      "ms": 92.9,
+      "cpuMs": 24.95,
+      "peakKiB": 42436,
+      "reads": 173,
+      "changed": 210,
+      "decisions": 154
+    },
+    "full": {
+      "ms": 105.11,
+      "cpuMs": 169.47,
+      "decisions": 70000,
+      "peakKiB": 58220,
+      "reads": 62,
+      "writes": 0
+    },
+    "sparseAfterReverseOrderIngest": {
+      "ms": 29.6,
+      "cpuMs": 5.9,
+      "decisions": 140,
+      "reads": 97,
+      "writes": 40
+    }
+  },
+  {
+    "N": 100000,
+    "active": 200,
+    "events": 220,
+    "dbBytes": 385024,
+    "sparseWithInputs": {
+      "ms": 184.98,
+      "cpuMs": 86.88,
+      "peakKiB": 49092,
+      "reads": 1351,
+      "changed": 2100,
+      "decisions": 1540
+    },
+    "full": {
+      "ms": 730.28,
+      "cpuMs": 810.37,
+      "decisions": 700000,
+      "peakKiB": 70400,
+      "reads": 620,
+      "writes": 0
+    },
+    "sparseAfterReverseOrderIngest": {
+      "ms": 49.26,
+      "cpuMs": 19.12,
+      "decisions": 1400,
+      "reads": 836,
+      "writes": 400
+    }
+  },
+  {
+    "N": 1000000,
+    "active": 2000,
+    "events": 2200,
+    "dbBytes": 2469888,
+    "sparseWithInputs": {
+      "ms": 872.36,
+      "cpuMs": 563.83,
+      "peakKiB": 60996,
+      "reads": 13086,
+      "changed": 21000,
+      "decisions": 15400
+    },
+    "full": {
+      "ms": 6295.38,
+      "cpuMs": 6381.82,
+      "decisions": 7000000,
+      "peakKiB": 140432,
+      "reads": 6200,
+      "writes": 0
+    },
+    "sparseAfterReverseOrderIngest": {
+      "ms": 326.35,
+      "cpuMs": 236.26,
+      "decisions": 14000,
+      "reads": 8226,
+      "writes": 4000
+    }
+  }
+]

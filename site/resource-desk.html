@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>资源台账｜喜乐街区</title>
+<link rel="stylesheet" href="/resource-desk.css?v=47">
+<script defer src="/resource-desk.js?v=47"></script>
+</head>
+<body>
+<main>
+<nav><a href="/account#desk">← 账户</a><span>喜乐街区　/　管理</span></nav>
+<header><div><h1>资源台账</h1><p>官方账单、实际账期与全账户用量：未知</p></div>
+<div class="buttons"><button id="reload" disabled>刷新</button><button id="new" disabled>＋ 记一笔</button></div></header>
+<p id="msg" role="status">正在核对权限…</p>
+<noscript>请启用 JavaScript 后刷新。</noscript>
+<div id="desk" hidden>
+<section id="editor" hidden>
+<h2>新建手录记录</h2>
+<p>按 UTC 填写现实时间，账期结束时刻不计入本期。请抄录同一时点的全账户读数，未知留空，不沿用旧值。</p>
+<form id="entry" autocomplete="off">
+<div class="fields">
+<label>账期开始<input required id="since" type="datetime-local"></label>
+<label>账期结束<input required id="until" type="datetime-local"></label>
+<label>观测截至<input required id="through" type="datetime-local"></label>
+</div>
+<div id="inputs" class="fields"></div>
+<p id="hint">使用非负整数。含小数请向上取整；存储填当前字节数，其他项填账期累计值。</p>
+<div class="buttons"><button id="save" type="submit">保存新版本</button><button type="button" id="cancel">取消</button></div>
+<p id="error" role="alert"></p>
+</form></section>
+<section class="live"><div><h2>世界库 · 本次实测</h2><p id="measured"></p></div>
+<div>库大小<strong id="size"></strong></div><div>台账查询读行<strong id="reads"></strong></div></section>
+<section>
+<div class="heading"><h2>手录用量</h2><label for="versions">最近 8 份</label><select id="versions" aria-label="查阅历史版本"></select></div>
+<p id="period"></p><div id="quality"></div>
+<div id="metrics"></div>
+<footer>按项目参考额度判断：70% 预警，80% 限制新增后台任务，90% 暂停非必要任务。手录记录只供复核，不启动任务、不改云端限额。世界库实测不计入手录值。</footer>
+</section>
+</div>
+</main>
+</body>
+</html>

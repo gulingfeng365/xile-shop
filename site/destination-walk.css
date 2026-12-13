@@ -1,0 +1,55 @@
+:root{color-scheme:light;--ink:#193f40;--soft:#49665f;--paper:#fffdf4;--warm:#ffda77;--line:#d1d8c9;--leaf:#145d51}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f2f1e6;font:16px/1.6 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}
+header{background:#173f42}
+nav,main{max-width:924px;margin:auto;padding:0 clamp(.85rem,3vw,1.75rem)}
+nav,.row,.strip,.buttons{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+nav{min-height:52px;gap:1.3rem}nav a{color:white;text-decoration:none;line-height:2.9rem}nav a:first-child{margin-right:auto}
+main{padding-block:1.5rem 3.5rem}
+h1,h2,h3,p{margin:0}
+h1{font-family:serif;font-size:clamp(2.1rem,5vw,2.9rem);line-height:1.15;letter-spacing:.05em;margin:.3rem 0 .55rem}
+h2{font-size:1.18rem;letter-spacing:.025em}h3{font-size:1.04rem}
+a{color:var(--leaf)}button,select,.link{background:var(--paper);color:var(--ink);font:inherit;font-size:1rem;line-height:1.35;min-height:44px;padding:.55rem .85rem;border:1px solid #88a29a;border-radius:.7rem;cursor:pointer;text-decoration:none}
+.link{display:inline-flex;align-items:center;justify-content:center}
+button:hover,.link:hover{filter:brightness(.94)}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d48420;outline-offset:3px}
+button[disabled]{opacity:.58;cursor:wait}
+.primary{background:var(--leaf);color:white;font-weight:650;border-color:var(--leaf)}
+.banner{display:grid;grid-template-columns:36% 64%;overflow:hidden;background:#f5d785;align-items:center;border-radius:1.3rem}
+.intro{padding:1.5rem 0 1.5rem clamp(.9rem,3vw,1.75rem)}
+.intro p{font-size:.93rem}
+.overline{color:#51462c;font-size:.78rem;letter-spacing:.08em;font-weight:650}
+.banner img{width:100%;height:100%;object-fit:cover;display:block;min-width:0;aspect-ratio:780/320}
+.strip{margin:1rem 0;font-variant-numeric:tabular-nums;color:var(--soft);font-size:.93rem}
+#refresh{padding:.35rem .95rem;background:transparent}
+#message{border-left:.28rem solid #c47b1d;background:#fff1c9;color:#603e0f;margin:0 0 1rem;padding:.7rem .85rem;border-radius:0 .7rem .7rem 0}
+#message button{margin:.3rem 0 .3rem .7rem}
+#workspace{display:grid;gap:1rem}
+.card{background:var(--paper);border-radius:1.05rem;padding:clamp(.95rem,2.7vw,1.45rem);border:1px solid var(--line);min-width:0}
+.card p,.tips p{margin-top:.45rem}.card>.link,.buttons{margin-top:.95rem}
+.note,.tips,.mini{font-size:.91rem;color:var(--soft)}.mini{font-variant-numeric:tabular-nums}
+.chip{border-radius:.5rem;display:inline-block;padding:.21rem .55rem;font-weight:650;background:#dfebd8;font-size:.85rem;color:#335c42;white-space:nowrap}
+.ready{background:var(--warm);color:#533509}.conflict,.void{color:#882f21;background:#ffe0ca}
+main{max-width:920px;padding-top:.9rem}
+h1{font-size:clamp(1.35rem,4vw,2rem)}
+button{touch-action:manipulation;user-select:none}
+#scene{width:100%;height:auto;aspect-ratio:3/2;display:block;border-radius:1.1rem;background:#add078;touch-action:manipulation;cursor:crosshair;outline-offset:3px}
+.strip{margin:.5rem 0 .8rem}
+#workspace{gap:.6rem}
+#here p,#press p,.tips p{font-size:.94rem;color:var(--soft);margin:.25rem 0}
+.rails,#tiles{display:flex;gap:.45rem;flex-wrap:wrap}
+.rails button{flex:1;white-space:nowrap;font-size:1rem;min-height:44px;padding:.46rem}
+.play{display:flex;align-items:center;gap:1rem;padding:.55rem .75rem;border-radius:.9rem;background:#dfebd8}
+#pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:3px}
+#pad button{font-size:1.32rem;touch-action:none;font-weight:bold;padding:0}
+#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-row:2}
+#pad button:nth-child(n+3){grid-row:2}
+#pad button:active{background:var(--warm)}
+#here .link{margin:.2rem 0}
+#tiles button{flex:1;max-width:160px}
+#tiles{margin-top:.55rem}
+.card{padding:1rem}
+#print{width:min(100%,460px);height:auto;display:block;margin:.65rem auto}
+#proofs .link{display:block;text-align:center;max-width:280px;margin:.45rem auto}
+.tips{margin-top:1rem}.tips summary{cursor:pointer;min-height:44px}
+@media(max-width:600px){nav{font-size:.91rem;gap:.7rem}main{padding:.6rem .64rem 2rem}.strip{font-size:.79rem}.rails button{padding:.4rem .25rem;font-size:.88rem}#here p{font-size:.84rem}.play{gap:.55rem;padding:.5rem .4rem}#pad{grid-template-columns:repeat(3,44px)}#here .link{padding:.45rem .6rem;font-size:.9rem}.card{padding:.75rem}#tiles button{padding:.46rem;font-size:.93rem}}

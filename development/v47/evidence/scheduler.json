@@ -1,0 +1,32 @@
+{
+  "scope": "real Workerd D1, two isolated databases and synthetic signed quota; no production scheduler enabled",
+  "counts": [
+    2
+  ],
+  "results": [
+    {
+      "test": "No public route; disabled without opt-in meter; unknown production quota denies work"
+    },
+    {
+      "test": "80% prevents new nonessential work; no output or game state changes"
+    },
+    {
+      "test": "Competing scheduler invokes grant one digest and protect result after interrupted response",
+      "detail": {
+        "runs": [
+          "verify-checkpoint",
+          "not-claimed",
+          "not-claimed",
+          "not-claimed",
+          "running",
+          "running",
+          "running",
+          "running"
+        ]
+      }
+    },
+    {
+      "test": "Cold restart only settles receipt, does not replay work; prior closed day remains exactly once"
+    }
+  ]
+}

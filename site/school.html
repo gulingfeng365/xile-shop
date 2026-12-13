@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15473e"><title>银杏中学 · 喜乐街区</title>
+<link rel="stylesheet" href="/school.css?v=m45"><script type="module" src="/school.js?v=m45"></script>
+</head><body>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><span>银杏中学</span></div>
+<a href="/city2d">返回银杏路 ↗</a></header>
+<main>
+<section id="catalog" aria-labelledby="title">
+<img src="/school.svg?v=m45" width="720" height="395" alt="银杏树下的教室，翻开的笔记本旁放着一只绿杯子。">
+<div class="summary">
+<div class="line"><span id="count">街区课堂</span><span id="badge" hidden></span></div>
+<h1 id="title">银杏中学课堂</h1>
+<p id="intro"></p>
+</div>
+</section>
+<section id="workspace" aria-label="学习与进度">
+<div id="progress" hidden>
+<div class="line"><strong id="step"></strong><span id="fraction"></span></div>
+<progress id="bar" value="0" max="1" aria-label="课程完成进度"></progress>
+</div>
+<div id="feedback" role="status" hidden></div>
+<section id="lesson" hidden>
+<h2 id="lessonTitle" tabindex="-1"></h2>
+<p id="reading"></p>
+<form id="exercise">
+<fieldset id="problem"><legend id="prompt"></legend><div id="options"></div></fieldset>
+<button id="answer" type="submit" disabled>提交答案</button>
+</form>
+</section>
+<div id="directory" hidden>
+<h2 id="listTitle">课程目录</h2><ol id="units"></ol>
+</div>
+<div id="complete" hidden><h2 tabindex="-1" id="completeTitle">这门课学完了！</h2><p>你完成了全部练习。学习进度已保存在当前账户。</p><p><a href="/jobs">查看用得上这门课的志愿岗位 ↗</a></p></div>
+<div id="record" hidden><div id="enrolledAt"></div><div id="completedAt"></div><p id="duration"></p></div>
+<p id="status" role="status" aria-live="polite">正在读取课程…</p>
+<a id="login" class="primary" href="/account#desk" target="_blank" rel="noopener noreferrer" hidden>登录后报名 ↗</a>
+<button id="enroll" hidden>报名并开始学习</button>
+<button class="quiet" id="reload" type="button">刷新进度</button>
+</section>
+</main>
+<footer>银杏中学 · 街区课堂</footer>
+</body></html>

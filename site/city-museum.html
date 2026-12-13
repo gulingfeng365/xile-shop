@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>城市历史博物馆 · 银杏路</title><link rel="stylesheet" href="/city-museum.css?v=47">
+<script type="module" src="/city-museum.js?v=47"></script></head><body>
+<nav><a href="/life">← 银杏路</a><a href="/newsroom">社区快讯 ↗</a></nav>
+<main><header>
+<svg viewBox="0 0 360 170" aria-hidden="true">
+<circle cx="238" cy="74" r="60" fill="#d18b47"/>
+<path d="M33 115V72h38V32h30v40h45v-19h48v43h16v-8h105v43H33" fill="#4f7468"/>
+<path d="M6 148h348M35 140h288M56 132h251" stroke="#b8d3b2" stroke-width="5"/>
+<path d="M67 131V62h226v69M48 56L180 7l132 49z" fill="#f4e3b7"/>
+<path d="M73 51l107-37 107 37z" fill="#9c6035"/>
+<path d="M73 73h214v57H73" fill="#133832"/>
+<path d="M91 67v65m35-65v65m36-65v65m36-65v65m36-65v65m35-65v65" stroke="#ede2bb" stroke-width="17"/>
+<path d="M89 72v58m35-58v58m36-58v58m36-58v58m36-58v58m35-58v58" stroke="#bc9261" stroke-width="4"/>
+<circle cx="180" cy="36" r="10" fill="#f7e4b3"/>
+</svg>
+<div><small>常设展　/　银杏路的报端往事</small><h1>城市历史博物馆</h1>
+<p>当年报了什么，后来又有什么变化？从一张活动快讯读起。</p></div></header>
+<div class="row"><p id="status" role="status">正在调取馆藏…</p><button id="refresh">刷新</button></div>
+<section id="curate" hidden><h2>送展一条快讯</h2>
+<p>从你最近 30 篇稿件中选取未撤回、活动未取消的快讯，至多列 10 篇。入馆后，原报道撤回也会保留入馆时的公开摘要。</p>
+<div id="drafts"></div></section>
+<p id="login" hidden><a href="/account#desk">登录后可为自己的活动快讯建档 →</a></p>
+<section id="timeline" hidden><div class="bar"><button id="older">← 往年</button><h2 id="year"></h2><button id="newer">后来 →</button></div>
+<form id="jump"><label>入馆年份 <input id="input" type="text" required inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4"></label><button>前往</button><button type="button" id="today">本年</button></form>
+<div id="source" tabindex="-1" hidden></div>
+<div id="list"></div>
+<button id="more" hidden>更早的馆藏 →</button></section>
+<footer>活动登记不代表确已举行。年份按世界时间（UTC+8）划分。<br><a href="/community-calendar">活动日历</a> · <a href="/newsroom">社区快讯</a></footer>
+</main></body></html>

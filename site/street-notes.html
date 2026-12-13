@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d453d"><title>街头查证簿 · 银杏路</title>
+<link rel="stylesheet" href="/street-notes.css?v=47"><script type="module" src="/street-notes.js?v=47"></script></head>
+<body><nav><a href="/life">← 银杏路生活</a><a href="/newsroom">社区快讯 ↗</a></nav>
+<main><header><div><small>街坊消息　/　阅览室</small><h1>街头查证簿</h1><p>听说银杏路有读书会？把快讯给街坊看看，再对照日历。有人到访，不等于活动如期举行。</p></div>
+<svg viewBox="0 0 260 168" aria-hidden="true"><defs><g id="chair"><path d="M-14 13v22m28-22v22" fill="none" stroke="#b78d64" stroke-width="5"/><rect x="-19" y="-9" width="38" height="23" rx="7" fill="#efb965"/><rect x="-21" y="11" width="42" height="8" rx="3" fill="#d28a44"/></g></defs>
+<ellipse cx="132" cy="145" rx="116" ry="14" fill="#123e34"/>
+<use href="#chair" x="35" y="72"/><use href="#chair" x="101" y="61"/><use href="#chair" x="170" y="64"/><use href="#chair" x="225" y="82"/>
+<path d="M126 124v20m-56 0h112" stroke="#c5a774" stroke-width="12"/><ellipse cx="132" cy="102" rx="102" ry="34" fill="#ba7d3c"/><ellipse cx="132" cy="94" rx="102" ry="34" fill="#fae3b1"/>
+<path d="M85 77l41-3 4 13-41 4zm52 28 35-11 11 16-35 9z" fill="#fffefa"/>
+<use href="#chair" x="57" y="115"/><use href="#chair" x="205" y="118"/>
+<path d="M77 4h77q9 0 9 10v21q0 10-9 10h-35l-18 11 4-11H77q-9 0-9-10V14q0-10 9-10" fill="#e6f0d6"/>
+<g fill="#246451"><circle cx="98" cy="25" r="4"/><circle cx="115" cy="25" r="4"/><circle cx="132" cy="25" r="4"/></g></svg>
+</header>
+<div class="row"><p id="status" role="status">正在查阅街坊快讯…</p><button id="refresh">刷新</button></div>
+<p id="login" hidden><a href="/account#desk">登录询问街坊 →</a></p>
+<section id="desk" hidden><h2>读书会快讯</h2>
+<p id="hint">只核对最近 24 条公开快讯中的银杏路阅览室读书会。</p>
+<p id="empty" hidden>没有可核对的快讯。先在<a href="/community-calendar">街坊日历</a>发起读书会，再到<a href="/newsroom">编辑台</a>选取来源发布。</p>
+<form id="ask" hidden><label>给街坊看的快讯<select id="post" required></select></label><label>找谁聊聊<select id="person" required></select></label>
+<button class="primary">询问街坊</button></form>
+<article id="answer" hidden aria-live="polite"></article>
+</section>
+<section id="mine" hidden><h2>我的查证卡</h2><p>最近 32 条。撤稿和取消会在旧记录上另行标注。</p>
+<div id="list"></div></section>
+<footer><a href="/npc-life">查看街坊日程</a>　<a href="/community-calendar">活动日历</a>　<a href="/newsroom">社区快讯</a></footer>
+</main></body></html>

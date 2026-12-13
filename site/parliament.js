@@ -11,6 +11,8 @@
     const label=button.querySelector('b').textContent;
     for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
     $('pl-title').textContent=label;
+    $('pl-scope').textContent=label+' · 参选与任职';
+    $('pl-ratio').textContent='每个圆点代表一席。独立人士专席占 '+(100*independent/total).toFixed(1)+'%。';
     $('pl-count').textContent=total;
     $('pl-independent').textContent=independent+' 席';
     $('pl-other').textContent=(total-independent)+' 席';
@@ -38,25 +40,17 @@
     }
     svg.replaceChildren(dots);
   }
-  for(const b of buttons)b.addEventListener('click',()=>draw(b));
-  draw(buttons[0]);levels.hidden=false;
-  // M40 has global ballot rosters, no tier/jurisdiction grants. Do not
-  // deduce legislative eligibility from generic votes, subject lines or IDs.
-  async function notices(){
-    const status=$('pl-status'), abort=new AbortController();
-    const timer=setTimeout(()=>abort.abort(),8000);
-    status.textContent='正在查询已公布的选举…';
-    try {
-      const res=await fetch('/api/elections',{method:'GET',cache:'no-store',credentials:'same-origin',signal:abort.signal});
-      if(!res.ok)throw Error();
-      const data=await res.json();
-      if(data?.configured!==true||!Array.isArray(data.elections)||data.elections.some(e=>!['election','referendum'].includes(e?.kind)||!['upcoming','open','closed'].includes(e.stage)))throw Error();
-      const open=data.elections.filter(e=>e.kind==='election'&&e.stage!=='closed').length;
-      status.textContent=(open?'全站有 '+open+' 场未截止的选举。':'全站暂无未截止的选举。')+'分级参选资格尚未开放核验。';
-    }catch{
-      status.textContent='暂时无法核实选举公告。分级参选资格尚未开放核验。';
-    }finally{clearTimeout(timer);}
-  }
-  notices();
-  window.addEventListener('pageshow',e=>{if(e.persisted)notices();});
+  const selectTier=()=>{
+    const tier=new URL(location.href).searchParams.get('tier');
+    draw(buttons.find(b=>b.dataset.tier===tier)||buttons[0]);
+  };
+  for(const b of buttons)b.addEventListener('click',()=>{
+    draw(b);
+    const u=new URL(location.href);
+    u.searchParams.set('tier',b.dataset.tier);
+    try{history.replaceState(history.state,'',u)}catch{}
+  });
+  selectTier();levels.hidden=false;
+  window.addEventListener('popstate',selectTier);
+  window.addEventListener('pageshow',e=>{if(e.persisted)selectTier()});
 })();

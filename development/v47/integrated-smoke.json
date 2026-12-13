@@ -1,0 +1,1061 @@
+{
+  "worker": "c77d6c0dd44e7bd44788eebe33a2ed224b351a02fca3605cd6d5e6a3f531c63a",
+  "manifestZip": "4ec1723cf44d14f5fa9cf501f0d607d043784919ae1c19386958a836f373595c",
+  "schemas": [
+    {
+      "file": "v44/core/world-clock.sql",
+      "statements": 12,
+      "sha": "f92cf80d888bb2a3cd2c7cc0b1e15736f7abfe8de04c1a508a4603bcd602a775"
+    },
+    {
+      "file": "v44/npc-server/schema.sql",
+      "statements": 2,
+      "sha": "3629a94dba75a41b350dae9b64bc92bc00c4a796fbf6ede5e97c9e6e0e0f80cf"
+    },
+    {
+      "file": "v44/transit/transit.sql",
+      "statements": 6,
+      "sha": "501b7cce88540f9288f7795457babdda1c725c086875b7e7d482c9ad3be0bb44"
+    },
+    {
+      "file": "v45/school-server/schema.sql",
+      "statements": 3,
+      "sha": "631afb65a588e7dd09efcfe04e3b42dc4fd44c226e8fc04c3039d5fbee5220b6"
+    },
+    {
+      "file": "v47/events/schema.sql",
+      "statements": 9,
+      "sha": "94dfa9c65a3ebba2a6ee295075a124bd54ae4d005d08f322798ecef61e7d7573"
+    },
+    {
+      "file": "v47/stock/schema.sql",
+      "statements": 6,
+      "sha": "3f7a0be81480073ddd036d623dbd8cd1d4e597361f19823f79792f4e6cc8e72f"
+    },
+    {
+      "file": "v47/kitchen/schema.sql",
+      "statements": 7,
+      "sha": "fef5d4a50a8d69efd23ee4d08144c66a24d4d1eca95734d11680a37bd7a85d27"
+    },
+    {
+      "file": "v47/jobs/schema.sql",
+      "statements": 4,
+      "sha": "324996f014c7d8527b3a73b88100a0420bb58f36932344126ab9599a32240e56"
+    },
+    {
+      "file": "v47/library/schema.sql",
+      "statements": 5,
+      "sha": "5090210ad67e11fade6d9a48a0b879d9fbc5bc3102f9b065e716035194c5d86a"
+    },
+    {
+      "file": "v47/travel/schema.sql",
+      "statements": 9,
+      "sha": "6c647a194818bf03666f11a773d4e633b67da504db66c1135e9cc38b2d077013"
+    },
+    {
+      "file": "v47/capsule/schema.sql",
+      "statements": 7,
+      "sha": "8736d1b911d60bb4819f43256101397557b709397e6569c6e78a5319c22a95ec"
+    },
+    {
+      "file": "v47/city-notices/schema.sql",
+      "statements": 9,
+      "sha": "86d0a92d04f7c02dc02a375443860e625bfe101953ff7fb75ec54397180c055e"
+    },
+    {
+      "file": "v47/home-layout/schema.sql",
+      "statements": 2,
+      "sha": "5fc4ea8374c596060bf1b9922786b7a2a1f53e377690c44e244f4369cb032e3c"
+    },
+    {
+      "file": "v47/clinic-room/schema.sql",
+      "statements": 7,
+      "sha": "7ea2ae5be58eb5cb425869b323ae4892a6593c35d8ee70709d5b91fb06028d51"
+    },
+    {
+      "file": "v47/workshop/schema.sql",
+      "statements": 9,
+      "sha": "71f4f152f4a3af429c5e857270d18cb2c69da98c1b1002b3767e77d152714682"
+    },
+    {
+      "file": "v47/neighborhood-diary/schema.sql",
+      "statements": 6,
+      "sha": "2527f04397a069128a8ddde539a2c0edf8c91bc674291c1cb83ed47fafe740ed"
+    },
+    {
+      "file": "v47/gallery-room/schema.sql",
+      "statements": 9,
+      "sha": "725a6dc20a977b9cd8588bb426140ac87eed497e8ea3a6cb696235d0f608928d"
+    },
+    {
+      "file": "v47/parcel-post/schema.sql",
+      "statements": 15,
+      "sha": "d276017685be11bf3681ed78b85d4f1ac9e3f5c7a1eec0ed8853074f62e494fb"
+    },
+    {
+      "file": "v47/resource-desk/schema.sql",
+      "statements": 1,
+      "sha": "ad6e53852f527f251c01f08be9259ad2860b78816f71f684076cb5c4fac5e347"
+    },
+    {
+      "file": "v47/supply-coop/schema.sql",
+      "statements": 11,
+      "sha": "b3fd820b3cee5264559d81aa3312a127e42d398ff41dd9b02d3559dc5eed3f8c"
+    },
+    {
+      "file": "v47/newsroom/schema.sql",
+      "statements": 9,
+      "sha": "dcd55123922ae4e7ca3bd716941d945fcd8bc7eb4e5044b3268cb2828908e1ed"
+    },
+    {
+      "file": "v47/research-room/schema.sql",
+      "statements": 5,
+      "sha": "122aab8589eb7e696bc79ae6a081b1314bbbfe79613f16f69c49db3aabac7a1f"
+    },
+    {
+      "file": "v47/day-planner/schema.sql",
+      "statements": 4,
+      "sha": "f86eb3372becf161b2dd0b41aa47d8ec8d0080e181f9465bdd1b7449e04b0172"
+    },
+    {
+      "file": "v47/npc-life/schema.sql",
+      "statements": 4,
+      "sha": "bbe3d8ed186d41c148e9ca30c705fc606bc44d36fd9f208047c7590469e13623"
+    },
+    {
+      "file": "v47/npc-life-expansion/schema.sql",
+      "statements": 2,
+      "sha": "b5361457b45046beb71a7a437baa6af5ae880d75b1efb72573de46954bf9b437"
+    },
+    {
+      "file": "v47/npc-life-150/schema.sql",
+      "statements": 2,
+      "sha": "8d13d2582ece211e2a70f06aabbcb3c21a9df56583362e2ef48974004e97ddbb"
+    },
+    {
+      "file": "v47/npc-conversation-enhance/schema.sql",
+      "statements": 2,
+      "sha": "511c33b7cec8388f485c1462e3abf7b65cefc32e2dc5578cfe5e70aaaa2585fe"
+    },
+    {
+      "file": "v47/parties/schema.sql",
+      "statements": 11,
+      "sha": "0698b34b09c36cfb97fd13538311d442bfaae3232415dfabaebf1030e56b9aa8"
+    },
+    {
+      "file": "v47/npc-polls/schema.sql",
+      "statements": 2,
+      "sha": "1d85518277d5ce41ba966d9c0b917b8611ce94629b98e9bae33218eaac20e06a"
+    },
+    {
+      "file": "v47/mediation-desk/schema.sql",
+      "statements": 10,
+      "sha": "5ecef3f8cef5a872ef4722ca053f6920fd4978e614472c1401b53f36ab27db41"
+    },
+    {
+      "file": "v47/mutual-aid/schema.sql",
+      "statements": 4,
+      "sha": "c3cb06b4e7282e054ee416147180cf6584925cd0a08a128adbad45dfd33ad625"
+    },
+    {
+      "file": "v47/public-hearings/schema.sql",
+      "statements": 8,
+      "sha": "578d7a2037549d6b3ed087959dff910af7446578ed3653b8b5bbb605732545e2"
+    },
+    {
+      "file": "v47/civic-petitions/schema.sql",
+      "statements": 10,
+      "sha": "06f6cc4d3ba81f9fec61016742c71a5a1967ab5036ccfbb8772dc9af1feac770"
+    },
+    {
+      "file": "v47/budget-board/schema.sql",
+      "statements": 6,
+      "sha": "f69abf24a957719a0347a3fe9ec29199e0ff2e7c7b4954d1d2ebeff9209386cb"
+    },
+    {
+      "file": "v47/npc-mail/schema.sql",
+      "statements": 6,
+      "sha": "f7361aed05b4b088c50d8e6689f7963426f040860daa8e17dbd20883d82990ae"
+    },
+    {
+      "file": "v47/street-notes/schema.sql",
+      "statements": 3,
+      "sha": "09560d0c52be332864b56c6001f663bc5c29227d1cedfa31107ce9047b68d06e"
+    },
+    {
+      "file": "v47/npc-hearing-brief/schema.sql",
+      "statements": 1,
+      "sha": "a3bb783e023eed27cfbd3ce5bf21f9a33d97b9c08e95c3bfd28351e8a2a0cbc7"
+    },
+    {
+      "file": "v47/my-timeline/schema.sql",
+      "statements": 3,
+      "sha": "c5a6f5787cbbb2e1420570ecea3abf5c00e2cd9600f06241582dab040de49d69"
+    },
+    {
+      "file": "v47/music-room/schema.sql",
+      "statements": 6,
+      "sha": "395bf6c269e457343b45b0920babdef54755df323a3f9875c4d51b0e4f64b488"
+    },
+    {
+      "file": "v47/destination-walk/schema.sql",
+      "statements": 2,
+      "sha": "93a33986940588ec3a3ef28c181cb39f90be99a53e95217dce5fb23385fa6be9"
+    },
+    {
+      "file": "v47/park-walk/schema.sql",
+      "statements": 4,
+      "sha": "80430b6031a296a4a222426b66a852e6f8218aac020b5f60f38fce4147eeac8a"
+    },
+    {
+      "file": "v47/teaching-desk/schema.sql",
+      "statements": 9,
+      "sha": "1491ebae4d55c25b37214baf7b17d8626786d37e30a95343a61d7699b28305d4"
+    },
+    {
+      "file": "v47/city-museum/schema.sql",
+      "statements": 2,
+      "sha": "7c988e67cc0980219d34f98a5e15bbd0b5b1b235d0041a8a3030720e022274cd"
+    },
+    {
+      "file": "v47/policy-npc/schema.sql",
+      "statements": 2,
+      "sha": "624b8c6470df8367546f9d9babc1ab3b9cc86571fb912cad2c7ad44c97d140ab"
+    }
+  ],
+  "routes": [
+    {
+      "route": "/life",
+      "status": 200
+    },
+    {
+      "route": "/city2d",
+      "status": 200
+    },
+    {
+      "route": "/school",
+      "status": 200
+    },
+    {
+      "route": "/explore",
+      "status": 200
+    },
+    {
+      "route": "/transit",
+      "status": 200
+    },
+    {
+      "route": "/community-calendar",
+      "status": 200
+    },
+    {
+      "route": "/store-shift",
+      "status": 200
+    },
+    {
+      "route": "/kitchen",
+      "status": 200
+    },
+    {
+      "route": "/jobs",
+      "status": 200
+    },
+    {
+      "route": "/library-room",
+      "status": 200
+    },
+    {
+      "route": "/journeys",
+      "status": 200
+    },
+    {
+      "route": "/time-capsule",
+      "status": 200
+    },
+    {
+      "route": "/city-notices",
+      "status": 200
+    },
+    {
+      "route": "/home-layout",
+      "status": 200
+    },
+    {
+      "route": "/clinic-room",
+      "status": 200
+    },
+    {
+      "route": "/workshop",
+      "status": 200
+    },
+    {
+      "route": "/neighborhood-diary",
+      "status": 200
+    },
+    {
+      "route": "/gallery-room",
+      "status": 200
+    },
+    {
+      "route": "/parcel-post",
+      "status": 200
+    },
+    {
+      "route": "/supply-coop",
+      "status": 200
+    },
+    {
+      "route": "/newsroom",
+      "status": 200
+    },
+    {
+      "route": "/research-room",
+      "status": 200
+    },
+    {
+      "route": "/day-planner",
+      "status": 200
+    },
+    {
+      "route": "/npc-life",
+      "status": 200
+    },
+    {
+      "route": "/npc-conversations",
+      "status": 200
+    },
+    {
+      "route": "/parties",
+      "status": 200
+    },
+    {
+      "route": "/npc-polls",
+      "status": 200
+    },
+    {
+      "route": "/mediation-desk",
+      "status": 200
+    },
+    {
+      "route": "/mutual-aid",
+      "status": 200
+    },
+    {
+      "route": "/public-hearings",
+      "status": 200
+    },
+    {
+      "route": "/civic-petitions",
+      "status": 200
+    },
+    {
+      "route": "/budget-board",
+      "status": 200
+    },
+    {
+      "route": "/npc-mail",
+      "status": 200
+    },
+    {
+      "route": "/street-notes",
+      "status": 200
+    },
+    {
+      "route": "/npc-hearing-brief",
+      "status": 200
+    },
+    {
+      "route": "/my-timeline",
+      "status": 200
+    },
+    {
+      "route": "/music-room",
+      "status": 200
+    },
+    {
+      "route": "/destination-walk",
+      "status": 200
+    },
+    {
+      "route": "/park-walk",
+      "status": 200
+    },
+    {
+      "route": "/teaching-desk",
+      "status": 200
+    },
+    {
+      "route": "/city-museum",
+      "status": 200
+    },
+    {
+      "route": "/api/world/clock",
+      "status": 200,
+      "unauthedWrite": false
+    },
+    {
+      "route": "/api/world/study",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/transit",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/community-calendar",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/store-shift",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/kitchen",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/jobs",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/library-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/journeys",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/time-capsule",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/city-notices",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/home-layout",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/clinic-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/workshop",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/neighborhood-diary",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/gallery-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/parcel-post",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/supply-coop",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/newsroom",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/research-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/day-planner",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-life",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-conversations",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/parties",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-polls",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/mediation-desk",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/mutual-aid",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/public-hearings",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/civic-petitions",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/budget-board",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-mail",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/street-notes",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc-hearing-brief",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/my-timeline",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/music-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/destination-walk",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/park-walk",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/teaching-desk",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/city-museum",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/lab",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/work",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/_labs/population-lab.json",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/story",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/story-workbench.js",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/_labs/policy-validation",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/_labs/policy-validation.css",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/_labs/policy-validation.js",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/_labs/policy-engine.js",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/resource-desk",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/resource-desk.js",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/resource-desk.css",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    },
+    {
+      "route": "/api/world/resource-desk",
+      "visitor": 404,
+      "ordinary": 404,
+      "owner": 200
+    }
+  ],
+  "policy": {
+    "protected": true,
+    "threeRaces": "201/200/200",
+    "unknown": "422",
+    "formalVotesTouched": false
+  },
+  "newsFlow": {
+    "path": "real scheduled event→source-backed publication→host cancellation→automatic correction→withdrawal",
+    "passed": true
+  },
+  "timeline": [
+    {
+      "width": 1280,
+      "height": 820,
+      "json": true,
+      "csv": true,
+      "identityOverrideRejected": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "json": true,
+      "csv": true,
+      "identityOverrideRejected": true
+    }
+  ],
+  "park": [
+    {
+      "width": 1280,
+      "height": 820,
+      "checkpoints": 4,
+      "persistedAfterReload": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "checkpoints": 4,
+      "persistedAfterReload": true
+    }
+  ],
+  "npcLocator": [
+    {
+      "width": 1280,
+      "height": 820,
+      "identity": "NPC-150",
+      "keptAcrossPages": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "identity": "NPC-150",
+      "keptAcrossPages": true
+    }
+  ],
+  "browser": [
+    {
+      "width": 1280,
+      "height": 820,
+      "touch": false,
+      "passed": true,
+      "posts": [
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/npc-life",
+          200
+        ],
+        [
+          "/api/world/npc-life",
+          200
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ]
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "passed": true,
+      "posts": [
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/park-walk",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ]
+      ]
+    }
+  ],
+  "performance": {
+    "scope": "local temporary Workerd/Miniflare D1; synthetic accounts, GET only, 8 in flight, not Cloudflare production or real bills",
+    "requests": 312,
+    "responseBytes": 489778,
+    "wallMs": 1245.569,
+    "p95Ms": 40.18,
+    "endpoints": {
+      "/api/world/community-calendar": {
+        "n": 8,
+        "medianMs": 26.854,
+        "p95Ms": 114.875
+      },
+      "/api/world/clock": {
+        "n": 8,
+        "medianMs": 27.148,
+        "p95Ms": 114.542
+      },
+      "/api/world/jobs": {
+        "n": 8,
+        "medianMs": 28.915,
+        "p95Ms": 115.23
+      },
+      "/api/world/store-shift": {
+        "n": 8,
+        "medianMs": 27.302,
+        "p95Ms": 114.904
+      },
+      "/api/world/kitchen": {
+        "n": 8,
+        "medianMs": 27.061,
+        "p95Ms": 114.771
+      },
+      "/api/world/library-room": {
+        "n": 8,
+        "medianMs": 26.558,
+        "p95Ms": 45.708
+      },
+      "/api/world/study": {
+        "n": 8,
+        "medianMs": 27.206,
+        "p95Ms": 114.849
+      },
+      "/api/world/transit": {
+        "n": 8,
+        "medianMs": 27.333,
+        "p95Ms": 114.815
+      },
+      "/api/world/journeys": {
+        "n": 8,
+        "medianMs": 25.067,
+        "p95Ms": 32.273
+      },
+      "/api/world/time-capsule": {
+        "n": 8,
+        "medianMs": 26.398,
+        "p95Ms": 32.333
+      },
+      "/api/world/clinic-room": {
+        "n": 8,
+        "medianMs": 29.184,
+        "p95Ms": 31.501
+      },
+      "/api/world/gallery-room": {
+        "n": 8,
+        "medianMs": 28.893,
+        "p95Ms": 33.848
+      },
+      "/api/world/city-notices": {
+        "n": 8,
+        "medianMs": 26.611,
+        "p95Ms": 31.473
+      },
+      "/api/world/home-layout": {
+        "n": 8,
+        "medianMs": 29.223,
+        "p95Ms": 31.274
+      },
+      "/api/world/workshop": {
+        "n": 8,
+        "medianMs": 28.98,
+        "p95Ms": 31.522
+      },
+      "/api/world/neighborhood-diary": {
+        "n": 8,
+        "medianMs": 29.244,
+        "p95Ms": 31.576
+      },
+      "/api/world/parcel-post": {
+        "n": 8,
+        "medianMs": 28.777,
+        "p95Ms": 34.097
+      },
+      "/api/world/newsroom": {
+        "n": 8,
+        "medianMs": 28.801,
+        "p95Ms": 33.93
+      },
+      "/api/world/parties": {
+        "n": 8,
+        "medianMs": 29.845,
+        "p95Ms": 34.197
+      },
+      "/api/world/npc-life": {
+        "n": 8,
+        "medianMs": 29.943,
+        "p95Ms": 34.12
+      },
+      "/api/world/supply-coop": {
+        "n": 8,
+        "medianMs": 28.745,
+        "p95Ms": 34.169
+      },
+      "/api/world/research-room": {
+        "n": 8,
+        "medianMs": 27.127,
+        "p95Ms": 34.203
+      },
+      "/api/world/day-planner": {
+        "n": 8,
+        "medianMs": 29.886,
+        "p95Ms": 34.234
+      },
+      "/api/world/npc-conversations": {
+        "n": 8,
+        "medianMs": 28.842,
+        "p95Ms": 34.264
+      },
+      "/api/world/npc-polls": {
+        "n": 8,
+        "medianMs": 27.397,
+        "p95Ms": 34.092
+      },
+      "/api/world/npc-mail": {
+        "n": 8,
+        "medianMs": 26.641,
+        "p95Ms": 40.18
+      },
+      "/api/world/public-hearings": {
+        "n": 8,
+        "medianMs": 26.029,
+        "p95Ms": 40.149
+      },
+      "/api/world/civic-petitions": {
+        "n": 8,
+        "medianMs": 27.237,
+        "p95Ms": 40.109
+      },
+      "/api/world/mediation-desk": {
+        "n": 8,
+        "medianMs": 27.201,
+        "p95Ms": 34.246
+      },
+      "/api/world/mutual-aid": {
+        "n": 8,
+        "medianMs": 27.442,
+        "p95Ms": 39.838
+      },
+      "/api/world/budget-board": {
+        "n": 8,
+        "medianMs": 31.487,
+        "p95Ms": 39.964
+      },
+      "/api/world/street-notes": {
+        "n": 8,
+        "medianMs": 26.781,
+        "p95Ms": 40.242
+      },
+      "/api/world/npc-hearing-brief": {
+        "n": 8,
+        "medianMs": 26.666,
+        "p95Ms": 40.028
+      },
+      "/api/world/my-timeline": {
+        "n": 8,
+        "medianMs": 26.644,
+        "p95Ms": 33.426
+      },
+      "/api/world/park-walk": {
+        "n": 8,
+        "medianMs": 26.717,
+        "p95Ms": 31.269
+      },
+      "/api/world/destination-walk": {
+        "n": 8,
+        "medianMs": 26.859,
+        "p95Ms": 33.131
+      },
+      "/api/world/teaching-desk": {
+        "n": 8,
+        "medianMs": 26.905,
+        "p95Ms": 31.202
+      },
+      "/api/world/music-room": {
+        "n": 8,
+        "medianMs": 26.561,
+        "p95Ms": 33.456
+      },
+      "/api/world/city-museum": {
+        "n": 8,
+        "medianMs": 26.97,
+        "p95Ms": 31.173
+      }
+    }
+  }
+}

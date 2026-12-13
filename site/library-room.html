@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15473e">
+<title>银杏路公共图书馆 · 喜乐街区</title>
+<link rel="stylesheet" href="/library-room.css?v=1"><script type="module" src="/library-room.js?v=1"></script>
+</head><body>
+<header><a href="/city2d" aria-label="返回银杏路">← 银杏路</a><span>银杏路公共图书馆</span><button id="refresh" class="quiet">刷新</button></header>
+<main id="main" aria-busy="true">
+<section class="scene" id="scene">
+  <div><small>街坊文库　/　第一辑</small><h1>借一本书，<br>带回家慢慢读。</h1>
+  <p>每本两份，每人可借两本。借期 14 个游戏日，到期自动归还，不收费。书签和笔记仍保留。</p></div>
+  <img width="840" height="410" src="/library-room.svg?v=1" alt="银杏路图书馆窗边的书桌。灯下翻开一本书，茶还冒着热气。">
+</section>
+<div id="notice" role="status" aria-live="polite">正在打开书架…</div>
+<div id="actions" hidden><span id="card"></span><a id="login" href="/account#desk" target="_blank" rel="noopener noreferrer">登录借书 ↗</a>
+<button class="quiet" id="back" hidden>← 全部馆藏</button></div>
+<section id="collection" aria-label="全部馆藏"></section>
+<section id="reader" hidden>
+  <article class="sheet">
+    <div class="head"><span id="genre"></span><span id="page"></span></div>
+    <h2 id="title" tabindex="-1"></h2><p id="text"></p>
+    <div class="controls"><button id="prev" class="secondary">上一页</button><button id="next">下一页</button></div>
+  </article>
+  <aside class="panel"><h3>我的借阅</h3><p id="due"></p>
+    <div class="controls"><button id="borrow">借阅全本</button><button id="return" class="secondary">提前归还</button></div>
+    <section id="notes"><h3>私人书签</h3><p id="markInfo"></p>
+    <blockquote id="stored" hidden></blockquote><button id="resume" class="quiet" hidden>跳到书签</button>
+    <label id="editor">随书签保存一条笔记<textarea id="note" rows="4" maxlength="500" placeholder="可留空，最多 500 字"></textarea></label>
+    <button id="save">保存书签和笔记</button>
+    <details id="removal"><summary>移除书签</summary><p>笔记也会一并清除。确定吗？</p><button id="erase" class="danger">确认移除</button></details>
+    </section>
+  </aside>
+</section>
+<p id="clock"></p>
+</main>
+<footer>喜乐项目原创馆藏　·　<a href="/reading#reading">店长阅读区 ↗</a></footer>
+</body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>银杏路招募站 · 喜乐街区</title><meta name="theme-color" content="#154439">
+<link rel="stylesheet" href="/jobs.css?v=m47"><script type="module" src="/jobs.js?v=m47"></script>
+</head>
+<body>
+<header><a href="/life" class="home">← 街区生活</a><nav aria-label="附近地点"><a href="/school">银杏中学</a><a href="/transit">交通站</a></nav></header>
+<main>
+<section class="cover">
+<div><div class="overline">银杏路　/　社区志愿招募</div><h1>给街坊做一张<br>出行卡。</h1><p>选线路，查换乘，再把做好的图卡编进目录。每位来访者都能查阅。</p></div>
+<img src="/jobs.svg?v=m47" alt="银杏树下的绿色车站，背后是过河的巴士和渡轮。" width="600" height="304">
+</section>
+<div class="tools"><button class="flat" id="refresh">刷新招募站 ↻</button><span id="date"></span></div>
+<p id="status" tabindex="-1" role="status" aria-live="polite">正在核对岗位和图卡…</p>
+<div id="desk" aria-busy="true">
+<section id="jobs" aria-labelledby="jobsTitle"><h2 id="jobsTitle">开放岗位</h2>
+<p class="muted">街区志愿岗可兼任，不计薪。未完成的申请与已交付的图卡会保存在服务器。</p>
+<label class="search">找岗位 <input type="search" id="query" maxlength="35" placeholder="试试“制图”或“档案”"></label>
+<div id="positions"></div></section>
+<section id="studio" hidden aria-labelledby="studioTitle"><h2 id="studioTitle" tabindex="-1">工作台</h2><div id="tabs"></div><div id="project"></div></section>
+<section aria-labelledby="archiveTitle"><div class="row"><h2 id="archiveTitle">街坊图卡墙</h2><span id="count"></span></div>
+<p class="muted">按街区班表整理，时刻均为世界时间。班次以<a href="/transit">交通站</a>的实时余位为准。</p>
+<div id="filters"></div><div id="wall"></div><button class="outline" hidden id="more">再看六张</button></section>
+</div>
+<noscript>请打开 JavaScript 后查阅招募记录。</noscript>
+</main>
+<footer><details><summary>职业资料来源</summary>
+<p>岗位参考 <a href="https://www.onetcenter.org/database.html">O*NET® 31.0 Database</a>，USDOL/ETA，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。制图与摄影测量 17-1021.00（任务 3518、3519）、档案工作 25-4011.00（任务 7631、7635）。</p>
+<p>中文简译、岗位条件和玩法由喜乐改编，不是现实招聘。O*NET® 是 USDOL/ETA 的商标，USDOL/ETA 未批准、认可或测试这些改编。</p>
+</details></footer>
+</body></html>

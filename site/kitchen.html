@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#193e34">
+<title>公用厨房 · 银杏路</title>
+<link rel="stylesheet" href="/kitchen.css?v=k47">
+<script type="module" src="/kitchen.js?v=k47"></script>
+</head>
+<body>
+<header><a href="/city2d" class="back">← 银杏路</a><span>街坊食堂</span><button id="refresh">刷新</button></header>
+<main>
+<section id="banner">
+<div class="intro"><p id="clock">街区时间</p><h1>公用厨房</h1><p>为自己做顿饭，也可以留一份给街坊。</p></div>
+<img src="/kitchen.svg?v=k47" width="720" height="340" alt="午后的厨房，木台上摆着番茄、香菇和一碗热面，窗外是一树金黄的银杏。">
+</section>
+<div id="msg" role="status" aria-live="polite">正在查看今天的食材…</div>
+<nav aria-label="厨房分区" hidden>
+<button id="stove" aria-pressed="true">灶台</button>
+<button id="shelf" aria-pressed="false">共享餐柜</button>
+<button id="log" aria-pressed="false">用餐记录</button>
+</nav>
+<section id="work" aria-label="厨房" aria-busy="true" hidden>
+<aside id="pantry">
+<h2>今天的食材</h2>
+<div id="stock"></div>
+<p>每人每天各两份，街区时间零点补齐。开火时领用一份主食和一份配菜。</p>
+<p>食材只在这里使用，不扣联邦币，也不动背包。成品自动保温，离开后回来取就好。</p>
+<a class="primary" href="/account#desk" id="login" hidden>登录后开火 ↗</a>
+</aside>
+<article id="bench">
+<form id="make">
+<fieldset id="cards"><legend>今天吃什么？</legend><div id="recipes"></div></fieldset>
+<section class="note"><h3 id="dishName"></h3><p id="tip"></p><strong id="plan"></strong></section>
+<fieldset id="tune"><legend>选一个做法</legend>
+<div id="choices"></div>
+<button type="submit" id="cook" class="primary">开火</button>
+<p id="why"></p>
+</fieldset>
+</form>
+<section id="pot" hidden></section>
+</article>
+</section>
+<section id="tray" hidden></section>
+</main>
+<footer>银杏路 · 街坊食堂</footer>
+</body></html>

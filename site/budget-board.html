@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>公共展位预算 · 喜乐街区</title><meta name="theme-color" content="#15473e">
+<link rel="stylesheet" href="/budget-board.css?v=m47"><script type="module" src="/budget-board.js?v=m47"></script>
+</head><body>
+<header><a href="/life">← 街区生活</a><nav><a href="#apply">申请</a><a href="#queue">审核</a><a href="#journal">公示</a></nav></header>
+<main>
+<section class="hero">
+<img src="/budget-board.svg?v=m47" alt="银杏树旁的社区告示廊，栏上张贴着班表和活动通知。" width="590" height="340">
+<div><small>银杏路　/　街坊共用</small><h1>公共展位预算</h1><p>今天的十个展位小时，留给哪些消息？</p>
+<div id="meter" title="已分配的展位小时"></div><p id="summary">正在核对今日配额…</p></div></section>
+<div class="row control"><span id="clock"></span><button id="refresh">刷新展板 ↻</button></div>
+<p id="status" role="status" aria-live="polite" tabindex="-1"></p>
+<div id="desk" aria-busy="true" hidden>
+<section id="showcase"><h2>正在展出</h2><div id="panels"></div></section>
+<div class="columns">
+<section id="apply"><h2>申请展位</h2>
+<p class="muted">每栏展示一则消息，开一小时用一格。另一位结课街坊通过后立即刊出，内容随来源更新。</p>
+<form id="proposal">
+<label>服务项目<select id="service"><option value="transit">交通站 · 近班发车</option><option value="calendar">活动日历 · 报名余位</option><option value="jobs">招募站 · 待编目线路图</option></select></label>
+<div class="fields"><label>开放时长<select id="hours"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option></select></label><label>栏位数<select id="slots"><option value="1">单栏</option><option value="2">双栏</option></select></label></div>
+<output id="preview" aria-live="polite"></output>
+<button class="primary" id="submit">交给街坊审核</button></form>
+<div id="login"></div>
+<details><summary>谁可以申请和审核？</summary><p>每个账户每天可提三次，同时只留一份待审。全街每天收三十二份。同一项目不同时占两块展板。审核人须完成银杏路生活课，不能自审。</p>
+<p>按世界时间零点换期。待审不占配额，到期未审自动失效。时长不得跨日，已用额度不退。此处只分配展位，不收联邦币，不涉及议会拨款。</p></details>
+</section>
+<section id="queue"><h2>待审核</h2><div id="eligibility"></div><div id="requests"></div></section>
+</div>
+<section id="journal"><h2>分配公示</h2><div id="archive"></div></section>
+</div><noscript>请打开 JavaScript 后使用展板。</noscript>
+</main>
+<footer>这里记录社区展示时段。看到活动或班次后，请到对应机构核对余位。</footer></body></html>

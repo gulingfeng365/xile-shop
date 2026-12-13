@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#194c41"><title>石桥邮局步道 · 喜乐城</title>
+<link rel="stylesheet" href="/destination-walk.css?v=47"><script type="module" src="/destination-walk.js?v=47"></script>
+</head><body>
+<header><nav><a href="/life">← 银杏路生活</a><a href="/transit">交通</a><a href="/journeys">旅程</a></nav></header>
+<main>
+<div class="row"><h1>石桥邮局步道</h1><button id="refresh">同步进度</button></div>
+<div class="strip"><span id="time">正在核对到站记录…</span><span id="badge" class="chip"></span></div>
+<div id="message" role="status" hidden></div>
+<div id="workspace" aria-busy="true" inert>
+<canvas width="1680" height="1120" id="scene" tabindex="0" aria-label="从西岸车站穿过钟亭和石桥去东岸邮局。点击地面或使用方向键移动。"></canvas>
+<div class="rails" id="route"></div>
+<div class="play">
+ <div id="pad" aria-label="方向键"><button data-m="U" aria-label="上">↑</button><button data-m="L" aria-label="左">←</button><button data-m="D" aria-label="下">↓</button><button data-m="R" aria-label="右">→</button></div>
+ <div id="here" aria-live="polite"></div>
+</div>
+<section class="card" id="press"><h2>石桥三色印</h2>
+ <p id="guide"></p><div id="tiles"></div>
+ <div id="proofs"></div>
+</section>
+</div>
+<details class="tips"><summary>步道与纪念规则</summary>
+<p>点地面自由行走，或用方向键、WASD。点地标按钮会沿能走的路前进。在车站和邮局门前可进入相应服务。</p>
+<p>所有人都可游览。本人交通预订的目的地是石桥邮局，抵达后到下一段行程发车前，可在三个地标按顺序选印版。每趟最多一张。只记录纪念作品，不改变角色坐标、背包或行程。</p>
+</details>
+</main></body></html>

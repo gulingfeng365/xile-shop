@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#204637"><title>银杏手作所｜喜乐街区</title><link rel="stylesheet" href="/workshop.css?v=m47"><script type="module" src="/workshop.js?v=m47"></script></head><body>
+<header><a href="/life">银杏路生活</a><nav><a href="/city2d">街区</a><a href="/account">账户</a></nav></header>
+<main><section class="hero"><div><p class="eyebrow">银杏路 · 手作与收藏</p><h1>把今天留在纸上</h1><p>做一本速写本、一张明信片，或压一片银杏叶作书签。每件手作都有独立编号，赠出后留下交接记录。</p><p id="clock"></p></div>
+<svg viewBox="0 0 400 220" role="img" aria-label="手作桌上有展开的速写本、金色银杏书签和红边明信片">
+<path d="M27 140 237 51l144 56-206 104z" fill="#674c37"/><path d="M27 146l148 68 206-104v14l-206 95L27 154z" fill="#382e2b"/>
+<path d="M50 137 143 93l102 34-79 61z" fill="#d79f60"/>
+<path d="M61 132l80-40 43 12-19 71-51-15zM184 104l50 18-73 58z" fill="#f5e8c9"/>
+<path d="M59 136l105 45 70-57m-95-30 24 86" stroke="#554c40" stroke-width="3" fill="none"/>
+<path d="M84 129l33-14 19 4-31 15zM91 135l24-10m-17 16 29-13" stroke="#87a982" stroke-width="2" fill="#bcce9c"/>
+<path d="M202 82l63-34 87 28-59 45z" fill="#efd9a4" stroke="#b56349" stroke-width="4"/>
+<path d="M216 80l43-20m17-2 55 18m-108 7 57 18m5-9 23-18" stroke="#ae8c5e" stroke-width="2"/>
+<path d="M205 145l49-64 17 5-50 69z" fill="#e7a63b"/><path d="M231 132l-14-13q11 4 13-13l12 9z" fill="#ffe697"/>
+<path d="M260 163l67-37 6 5-68 37z" fill="#3d7250"/><path d="M260 163l-6 7 11-2z" fill="#d8bb83"/>
+</svg></section>
+<p id="status" role="status">正在打开手作台…</p>
+<section class="pane"><div class="section-head"><div><h2>材料与配方</h2><p id="materials">登录后可用当天材料。联邦币和商城背包不参与本工坊。</p></div><button id="refresh" class="quiet">刷新</button></div>
+<p id="login" hidden><a href="/account">登录后开始手作 ↗</a></p><div class="recipes" id="recipes"></div></section>
+<div id="private" hidden><section class="pane"><h2>我的手作柜</h2><div id="items"></div></section>
+<section class="pane"><h2>领取赠礼</h2><p><a href="/mediation-desk">需要共同核对已完成的交接？ ↗</a></p><p>粘贴别人单独给你的领取码。先领取的一位会获得物品，不收费。</p>
+<form id="accept"><label for="gift">领取码</label><div class="section-head"><input type="text" id="gift" required maxlength="40" autocomplete="off" spellcheck="false"><button>领取</button></div></form></section></div>
+</main><dialog id="provenance"><h2 id="history-title">物品履历</h2><ol id="history"></ol><form method="dialog"><button class="quiet">关闭</button></form></dialog></body></html>

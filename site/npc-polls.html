@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#124f49"><title>街坊意见调查 · 银杏路</title>
+<link rel="stylesheet" href="/npc-polls.css?v=p1"><script type="module" src="/npc-polls.js?v=p1"></script></head>
+<body><header><a href="/life">← 街区生活</a><span>银杏路</span><button id="refresh">刷新</button></header>
+<main><section class="cover"><div><strong>街坊意见调查</strong><h1>听听大家怎么说</h1><p>12 位虚拟街坊 · 公共服务</p></div>
+<img src="/npc-polls.svg?v=p1" width="600" height="245" alt="傍晚，银杏路公交车停在书店门前。"></section>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="main" hidden>
+<section id="guest" hidden><a href="/account#desk">登录发起调查 ↗</a></section>
+<div class="layout"><aside>
+<form hidden id="launch">
+<h2>发起调查</h2><p id="basis"></p>
+<label for="question">向街坊提问</label><select id="question"></select>
+<label for="n">分层抽样</label><select id="n"><option value="6">6 人 · 居民 4 人，服务人员 2 人</option><option value="9">9 人 · 居民 6 人，服务人员 3 人</option></select>
+<p id="setup"></p><label class="choice"><input id="consent" type="checkbox" required>同意公开方案、样本和结果，不显示我的账户。</label>
+<button class="primary" id="send" type="submit">抽样并发布</button>
+</form>
+<section><h2>怎么读这份调查？</h2>
+<p>12 位街坊中有 8 位居民、4 位服务人员。各层按相同比例抽取。未决定属于已回复，拒答不算反对。</p>
+<p>回答由游戏规则推算，不是正式选票，也不能推及全国。抽样名单只含 NPC。</p>
+<details><summary>展开 P1 规则</summary>
+<p>前一游戏日，UTC+8。种子按日期和问题固定。各层独立按伪随机顺序取人，同日同题的 6 人样本包含在 9 人样本里，不能合并。</p>
+<p>个人拒答率为 8% 加上（100 − 社交值）÷ 5 向下取整个百分点。另取伪随机值判定拒答。其余得分大于 12 记赞成，低于 −12 记反对，中间为未决定。</p>
+<p>M 为日程相邻地点变化次数减 2，L 为有无 18 点后日程（有 1、无 0）。活动次数：E 晚间、W 值班、X 交流、R 重新安排；除 W 上限 4 次，其他上限 3 次。缺少记录按 0 次贡献计算，不表示确实没发生。</p>
+<p>公交：好奇心 − 50 + 12M + 15(2L − 1) + 6E。未观察实际乘车。</p>
+<p>窗口：50 − 勤勉 + 12M + 14L − 8W。未观察实际等候。</p>
+<p>交流：社交值 − 50 + 12X − 10R。统计的是参与意愿。</p>
+</details><a href="/npc-life">看街坊近况 ↗</a></section>
+</aside>
+<article><div id="detail" hidden tabindex="-1"></div>
+<section><h2>公示栏</h2><p class="light">最近 24 份 · 根据发布时冻结的记录复算</p>
+<label for="filter">查看话题</label><select id="filter"></select>
+<p id="summary" aria-live="polite"></p><div id="board"></div></section>
+</article></div>
+</div></main><footer>银杏路 · 公共服务观察</footer></body></html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>时间胶囊 · 喜乐街区</title>
+<link rel="stylesheet" href="/time-capsule.css">
+<script src="/time-capsule.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow"><a href="/life">← 街区生活</a>　/　银杏路档案室</div>
+    <h1>把今天留给未来。</h1>
+    <p>写一封给未来的信，在指定的游戏日期再拆开。</p>
+    <section class="clock" aria-label="世界时钟">
+      <div class="clock-label"><span class="dot" aria-hidden="true"></span>服务端世界时间 <span class="zone">UTC+8</span></div>
+      <output id="world">正在读取…</output>
+      <p class="clock-note" id="clock-note">封存与开启均由服务端判定。</p>
+    </section>
+    <img class="street" src="/capsule-street.svg" alt="">
+  </div>
+</header>
+<main>
+  <aside class="preview-note">只写给本账号，不能转赠给其他角色。最多保留 12 封，每个游戏日可封存 6 封。</aside>
+  <div class="layout">
+    <section class="paper" aria-labelledby="write-title">
+      <div class="section-label">01 / 写信</div>
+      <h2 id="write-title">新建胶囊</h2>
+      <p class="hint" id="identity">正在确认账号…</p>
+      <p id="login" hidden><a href="/account">登录后写信 ↗</a></p>
+      <form autocomplete="off" id="seal-form" aria-describedby="identity">
+        <label for="caption">标题</label>
+        <input id="caption" name="caption" type="text" required maxlength="48" placeholder="例如：银杏还会再黄">
+        <label for="letter">信件 <span id="counter" class="muted"></span></label>
+        <textarea id="letter" name="letter" maxlength="2000" required rows="6" placeholder="为以后写下这一刻。"></textarea>
+        <label for="date">开启时间 <span class="muted">世界时间 UTC+8</span></label>
+        <input id="date" name="date" type="datetime-local" required>
+        <div class="quick-dates" aria-label="按游戏年份设置">
+          <button class="secondary" type="button" data-years="10">10 年后</button>
+          <button class="secondary" type="button" data-years="50">50 年后</button>
+          <button class="secondary" type="button" data-years="100">100 年后</button>
+        </div>
+        <label class="agreement"><input type="checkbox" id="consent" required> <span>同意将标题和信件保存到服务器。请勿填写密码、住址等敏感信息。</span></label>
+        <button class="primary submit" type="submit" id="seal" disabled>封存这封信 <span aria-hidden="true">↗</span></button>
+        <p class="feedback" id="form-result" role="status"></p>
+      </form>
+    </section>
+    <section class="paper records" aria-labelledby="list-title">
+      <div class="section-label">02 / 档案</div>
+      <div class="section-title">
+        <h2 id="list-title">我的胶囊</h2>
+        <button class="secondary" type="button" id="refresh">刷新</button>
+      </div>
+      <p class="hint" id="list-help">到期前只能看到标题和日期。撤回或删除后无法找回原文。</p>
+      <p class="feedback" id="list-result" role="status"></p>
+      <ul id="capsules" class="capsules" aria-describedby="list-help"></ul>
+    </section>
+  </div>
+</main>
+<footer>银杏路档案室 <span aria-hidden="true">·</span> 喜乐街区</footer>
+</body>
+</html>

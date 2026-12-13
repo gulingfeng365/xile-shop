@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#124b40"><title>城市建议｜银杏路</title>
+<link rel="stylesheet" href="/city-notices.css?v=47"><script defer src="/city-notices.js?v=47"></script>
+</head>
+<body>
+<header><a href="/life">← 银杏路生活</a><a href="/city-hall">市政厅 ↗</a></header>
+<main>
+<section class="hero">
+<div><small>喜乐城　/　街坊服务台</small><h1>城市建议</h1><p>哪儿可以更方便一点？<br>留张工单，请街坊一起想办法。</p></div>
+<svg aria-hidden="true" viewBox="0 0 320 190" fill="none">
+<path fill="#387764" d="m5 138 194-67 117 45-186 72z"/>
+<path fill="#e0dabc" d="m20 125 177-63 106 43-173 68z"/>
+<path fill="#9fb5a5" d="m71 147 181-63 22 10-180 62z"/>
+<path stroke="#fff5ce" stroke-dasharray="10 7" stroke-width="3" d="m82 152 181-64"/>
+<path fill="#fff3d4" d="m78 107 104-37 26 10-103 39z"/>
+<g stroke="#193f37" stroke-width="5" stroke-linecap="round"><path d="M93 105V48m87 25V17m19 64V27"/></g>
+<path fill="#82bba2" d="m96 50 81-30v50l-81 30z"/>
+<path fill="#ffebb7" d="m103 57 30-11v33l-30 11z"/>
+<path stroke="#c7773e" stroke-width="3" d="m108 63 19-7m-19 14 14-5m-14 12 18-6"/>
+<path fill="#e48c41" d="M72 44v8l39 15 107-39v-8z"/>
+<path fill="#ffd27e" d="m72 44 105-38 41 14-107 39z"/>
+<path stroke="#32493a" stroke-width="4" d="M59 120V71m196 51v-21"/>
+<path fill="#a3be65" d="M59 29c-16 0-32 36-32 54s17 24 32 24 30-11 30-24-12-54-30-54"/>
+<path fill="#e3c956" d="M52 31C31 47 17 87 36 99c15-5 34-22 36-61q-9-12-20-7"/>
+<path fill="#88af62" d="M255 62c-11 0-26 27-26 40s15 16 26 16 20-5 20-16-9-40-20-40"/>
+<path fill="#ffca6a" d="m153 136 61-23 17 8-60 22z"/>
+<path stroke="#173e32" stroke-width="4" d="M158 137v9m15-4v10m53-30v10"/>
+</svg>
+</section>
+<div class="strip"><p id="clock">银杏路</p><button id="reload">刷新</button></div>
+<p id="status" role="status">正在读取受理台…</p>
+<div id="retry" hidden><button id="resend">重试原操作</button> <button id="recheck">只查进度</button></div>
+<section id="guest" hidden><h2>一起改进街区</h2><p>登录后可提交工单，或为街坊提出方案。</p><a href="/account#desk">登录账户 ↗</a></section>
+<div id="desk" hidden>
+<nav aria-label="工单去向"><a href="#submit">提建议</a><a href="#personal">我的工单</a><a href="#volunteer">帮街坊</a></nav>
+<section id="submit"><h2>哪里需要改进？</h2>
+<form id="issueForm"><label for="issue">设施与问题</label><select id="issue"></select><button class="solid" type="submit">提交工单</button></form>
+<p class="note">工单匿名进入志愿队列。同一问题办结前不用重复提交。</p>
+</section>
+<section id="personal"><h2>我的工单</h2><div id="mine"></div></section>
+<section id="volunteer"><h2>帮街坊想办法</h2><p>选一项具体建议交给对方。提交人决定是否采纳。</p><div id="pool"></div>
+<details><summary>我提交过的方案</summary><div id="helped"></div></details></section>
+</div>
+<section><h2>街坊公示栏</h2><p>只展示已采纳的建议，不代表设施已改造。</p><div id="publicCards"></div></section>
+<footer><a href="/city2d">回银杏路散步 ↗</a></footer>
+</main>
+</body></html>

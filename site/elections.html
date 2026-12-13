@@ -11,7 +11,8 @@
   <script defer src="/cart-badge.js?v=1"></script>
   <script defer src="/street-return.js?v=m40"></script>
   <script defer src="/referendum-admin.js?v=m41"></script>
-  <script defer src="/elections.js?v=m41"></script>
+  <script defer src="/elections.js?v=m47b"></script>
+<link rel="stylesheet" href="/civic-digest.css?v=m47">
 </head>
 <body>
 <header class="xile-nav">
@@ -33,7 +34,7 @@
         <a href="/telecom">证件与营业厅</a>
         <a href="/city-hall">市政厅</a><a href="/elections" aria-current="page">选举中心</a>
         <a href="/assembly">议会入口</a>
-        <a href="/services">警方与联邦救援</a>
+        <a href="/services">联邦公共服务</a>
         <a href="/explore">第一人称漫游</a>
         <a href="/home">我的家</a>
         <a href="/loan">原耽银行贷款</a>
@@ -85,6 +86,15 @@
     <button id="refresh-elections" type="button" disabled>刷新公告</button>
   </section>
   <noscript>请启用 JavaScript 查看服务器公告和投票状态。</noscript>
+  <section class="cd-panel" id="cd-search" aria-label="查阅公告" hidden>
+    <div class="cd-fields">
+      <label>查找标题<input id="cd-query" type="search" placeholder="输入标题关键词" autocomplete="off" maxlength="150"></label>
+      <label>类别<select id="cd-kind"><option value="">全部</option><option value="election">选举</option><option value="referendum">公投</option></select></label>
+      <label>进度<select id="cd-stage"><option value="">全部</option><option value="open">投票中</option><option value="upcoming">即将开始</option><option value="closed">已截止</option></select></label>
+      <button id="cd-reset" type="button">重置</button>
+    </div>
+    <p id="cd-hits" role="status"></p>
+  </section>
   <div class="columns">
     <div>
       <section id="election-empty" class="card" hidden>
@@ -121,11 +131,15 @@
         <h2>投票须知</h2>
         <p>按公告名册投票，每个账户限一票，不可改票。</p>
         <p>投票时间为现实时间（UTC+8）。</p>
-        <p>投票期间只显示参与人数；截止后公布得票。不计 NPC 票。</p>
+        <p>投票中只公布参与人数。每场的计票范围见公告。</p>
         <a id="account-link" href="/account#desk">登录账户 →</a>
       </section>
-      <nav class="card other" aria-label="其他公共事务">
+      <nav class="card other" aria-label="其他公共事务"><a href="/parties">街区党团</a> <a href="/npc-polls">街坊调查（非选票）</a> <a href="/public-hearings">社区听证</a> <a href="/civic-petitions">公民联署</a> 
         <a href="/assembly"><b>议会入口 ↗</b></a>
+      </nav>
+      <nav class="card cd-aside" aria-label="议会法定席位">
+        <h2>法定席位</h2>
+        <a href="/assembly?tier=federal#parliament"><b>联邦议会 ↗</b><span>500 席 · 独立 150</span></a><a href="/assembly?tier=state#parliament"><b>州议会 ↗</b><span>250 席 · 独立 100</span></a><a href="/assembly?tier=city#parliament"><b>市议会 ↗</b><span>150 席 · 独立 50</span></a><a href="/assembly?tier=district#parliament"><b>区议会 ↗</b><span>50 席 · 独立 20</span></a>
         
       </nav>
     </aside>

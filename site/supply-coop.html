@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#204f43">
+<title>银杏路 · 社区苗圃</title>
+<link rel="stylesheet" href="/supply-coop.css?v=m47"><script type="module" src="/supply-coop.js?v=m47"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="s-stem" viewBox="0 0 80 80"><path d="M39 76Q4 70 11 46Q30 47 39 67Q45 49 71 46Q69 70 44 74Z" fill="#45804b"/><path d="M40 76V29M40 72 19 55M40 72 62 53" stroke="#254f38" stroke-width="3" fill="none"/></symbol>
+<symbol id="s-daisy" viewBox="0 0 80 80"><use href="#s-stem"/><g stroke="#fffbed" stroke-width="15" stroke-linecap="round"><path d="M21 31H59M40 12V50M27 18 53 44M27 44 53 18"/></g><circle cx="40" cy="31" r="12" fill="#faa835"/><circle cx="38" cy="29" r="8" fill="#ffda48"/></symbol>
+<symbol id="s-rose" viewBox="0 0 80 80"><use href="#s-stem"/><path d="M19 38Q2 16 27 14Q46-4 62 15Q76 21 60 44Q38 68 19 38" fill="#c3483c"/><path d="M16 20Q34 14 48 34Q64 15 67 22Q56 49 36 47Q17 45 16 20" fill="#e87655"/><path d="M27 13Q51 2 55 19Q42 18 39 30Z" fill="#ff9372"/></symbol>
+<symbol id="s-iris" viewBox="0 0 80 80"><use href="#s-stem"/><path d="M40 36Q18 16 40 3Q61 13 40 36M40 39Q30 10 10 21Q4 37 40 39M40 37Q56 10 71 21Q75 38 40 37" fill="#6963ac"/><path d="M40 32Q18 23 14 47Q27 56 40 32Q54 59 69 44Q65 22 40 32" fill="#958ad5"/><path d="M40 31Q26 47 40 58Q54 47 40 31" fill="#f4c15a"/></symbol>
+<symbol id="s-sprout" viewBox="0 0 80 80"><use href="#s-stem"/><path d="M40 49Q17 38 24 22Q39 15 40 49Q42 19 59 27Q64 42 40 49" fill="#90b958"/></symbol>
+</defs>
+</svg>
+<header><a href="/life">← 街区生活</a><a href="/home">我的家 ↗</a></header>
+<main>
+<section class="hero"><div><b>银杏路　/　社区供应站</b><h1>社区苗圃</h1><p>你育一盘苗，街坊在路边种下一片花。</p></div>
+<svg viewBox="0 0 240 110" role="img" aria-label="木箱里的鸢尾、雏菊与月季"><circle cx="115" cy="66" r="64" fill="#f2c064"/><use href="#s-iris" width="80" height="80" x="17" y="10"/><use href="#s-daisy" width="80" height="80" x="80" y="1"/><use href="#s-rose" width="80" height="80" x="142" y="10"/><path d="M27 70H213L206 108H34Z" fill="#c57a44"/><path d="M23 71H217M28 98H212" stroke="#edb073" stroke-width="10"/><rect x="90" y="74" width="60" height="21" rx="3" fill="#fff1c2"/><path d="M107 85H133" stroke="#a26b39" stroke-width="3" stroke-dasharray="4 4"/></svg>
+</section>
+<div class="line"><span id="date"></span><button id="reload">刷新苗圃 ↻</button></div>
+<p id="msg" role="status" aria-live="polite">正在核对苗盘…</p>
+<section id="desk" inert aria-busy="true">
+<div id="login" hidden><a href="/account#desk">登录后加入小组 ↗</a></div>
+<div id="own" hidden>
+<h2>我的育苗小组</h2>
+<div class="tabs"><button id="grow">育苗岗</button><button id="send">配送岗</button></div>
+<div id="station"></div>
+</div>
+<h2>街坊共种</h2>
+<p>每人每天可种 6 株。选到站的苗盘，再点花位。种下 3 分钟后开花，8 小时后腾出位置。</p>
+<div id="parks"></div>
+<p class="note">时间均为世界时间。育苗和配送离线照常推进。苗圃有独立配额，不扣联邦币，不动商城库存。</p>
+</section>
+</main>
+</body></html>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 318">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7ec7be"/><stop offset="1" stop-color="#fbf0c7"/></linearGradient>
+<pattern id="roof" width="15" height="42" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="15" height="42" fill="#28655b"/><path d="M1 0V42" stroke="#448675" stroke-width="4"/></pattern>
+<g id="tree"><path d="M-8 0L-4 -100H7L9 0M0 -65l-29 -33 5 -3L1 -79l24 -37 4 4L0 -59" fill="#6b513d"/>
+<path d="M-51 -100Q-83 -123 -46 -144Q-56 -174 -23 -175Q0 -225 22 -177Q65 -177 50 -138Q79 -117 46 -92Q-3 -78 -51 -100" fill="#637e44"/>
+<path d="M-51 -111Q-77 -143 -44 -155Q-54 -183 -21 -185Q-1 -219 23 -186Q63 -176 45 -140Q20 -109 -51 -111" fill="#b9c953"/>
+<path d="M-39 -153l13 -15m7 27 16 -17m-16 -16 8 -8M7 -163l14 -10" stroke="#ece774" stroke-width="8" stroke-linecap="round"/></g>
+<g id="window"><rect width="37" height="47" rx="5" fill="#173f42"/><path d="M4 4h29L5 36Z" fill="#418076"/></g>
+<g id="wheel"><circle r="23" fill="#20383a"/><circle r="11" fill="#bcbfa8"/><circle r="5" fill="#5d6661"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H680V318H0Z"/>
+<path d="M27 57h203q-2-22-35-18-29-42-70-3-63-12-98 21M442 31h215q-14-20-45-12-38-39-77-4-44-9-93 16" fill="#fff3c9"/>
+<path d="M0 210V80h82v88h33V65h61v68h42V96h98v25h61V58h66v79h31V95h65v40h34V63h68v34h39v123Z" fill="#79aaa0"/>
+<path d="M0 233V142h79v43h76v-68h130v48h42v-31h57v47h116v-28h64v24h77v-61h39v117" fill="#5a9082"/>
+<path d="M0 155Q155 180 257 116T680 122" fill="none" stroke="#486e61" stroke-width="2"/>
+<path fill="#c9d99b" d="M0 215H680V318H0Z"/><path fill="#e7d6aa" d="M0 238H680V318H0Z"/>
+<use href="#tree" x="606" y="228"/><use href="#tree" x="386" y="236"/><use href="#tree" x="76" y="222"/>
+<path d="M0 262H680V318H0Z" fill="#799384"/><path d="M0 287H680" stroke="#f1dc9c" stroke-width="4" stroke-dasharray="55 40"/>
+<ellipse cx="507" cy="270" rx="162" ry="16" fill="#184744" opacity=".45"/>
+<rect x="351" y="129" width="304" height="133" rx="19" fill="#d75b36"/>
+<rect x="351" y="128" width="304" height="82" rx="16" fill="#fce3aa"/>
+<path d="M351 201h304v18H351Z" fill="#fce3aa"/>
+<use href="#window" x="364" y="145"/><use href="#window" x="409" y="145"/><use href="#window" x="454" y="145"/><use href="#window" x="499" y="145"/>
+<rect x="548" y="143" width="44" height="108" rx="3" fill="#386f64"/><path d="M570 143v108" stroke="#fce3aa" stroke-width="3"/>
+<rect x="598" y="143" width="51" height="55" rx="7" fill="#204948"/>
+<path d="M601 145h44l-44 37" fill="#367268"/><path d="M357 230h183m56 0h47" stroke="#f59448" stroke-width="6"/>
+<use href="#wheel" x="414" y="258"/><use href="#wheel" x="607" y="258"/>
+<rect x="628" y="232" width="21" height="8" rx="4" fill="#fff6bf"/>
+<path d="M31 251L285 242 361 261 89 275Z" fill="#5a6a4b" opacity=".3"/>
+<path d="M75 86h248v155H75Z" fill="#256356"/>
+<path d="M64 92h14v164H64zm248 0h14v164h-14z" fill="#11483f"/>
+<rect x="94" y="109" width="151" height="112" rx="4" fill="#fdf2ce"/>
+<path d="M107 188h47l19 -20h29l24 -28M112 131l39 41v31" fill="none" stroke="#bf6c3d" stroke-width="6"/>
+<path d="M132 117v38h47l34 46" fill="none" stroke="#529584" stroke-width="6"/>
+<g fill="#fffbe0" stroke="#17453e" stroke-width="3"><circle cx="132" cy="155" r="6"/><circle cx="151" cy="188" r="6"/><circle cx="195" cy="176" r="6"/><circle cx="226" cy="140" r="6"/></g>
+<path d="M259 111h43v48h-43zM259 168h43v52h-43z" fill="#fbbe6b"/><path d="M266 124h27m-27 8h21m-21 8h25m-27 41h31m-31 8h18m-18 8h28m-28 8h26" stroke="#b27149" stroke-width="3"/>
+<path d="M39 90l33-43h244l30 43Z" fill="url(#roof)"/><path d="M39 88h307v12H39Z" fill="#103f39"/>
+<rect x="134" y="31" width="121" height="46" rx="8" fill="#f5b74d" stroke="#124b43" stroke-width="5"/>
+<path d="M165 54h57m-13-11 13 11-13 11" stroke="#16473e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 279q12-70 44-22 32-57 53-4 27-17 41 32 27-12 53 33H0Z" fill="#28604a"/>
+<path d="M0 305q29-42 72 3 21-43 64 10H0Z" fill="#62944e"/>
+</svg>

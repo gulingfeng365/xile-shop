@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>我的日程 · 喜乐街区</title>
+<link rel="stylesheet" href="/day-planner.css">
+<script defer src="/day-planner.js"></script>
+</head>
+<body>
+<header><a href="/life">← 街区生活</a><button id="reload">刷新日程</button></header>
+<main>
+  <div class="hero">
+    <div><small>银杏路　/　随身手账</small><h1>今天去哪儿？</h1><p id="clock">正在读取街区时间…</p></div>
+    <svg viewBox="0 0 300 164" fill="none" aria-hidden="true">
+      <path d="M0 149Q54 119 150 146T300 135" stroke="#d8bd7d" stroke-width="3" stroke-dasharray="9 7"/>
+      <g transform="rotate(9 146 82)">
+       <rect x="67" y="20" width="161" height="131" rx="11" fill="#152e2b"/>
+       <rect x="64" y="13" width="161" height="131" rx="11" fill="#fff5d9"/>
+       <path d="M64 42V24Q64 13 75 13H214Q225 13 225 24V42" fill="#e47748"/>
+       <path d="M94 6V24M121 6V24M149 6V24M176 6V24M203 6V24" stroke="#ecd59c" stroke-width="7" stroke-linecap="round"/>
+       <path d="M117 67H197M117 92H184M117 116H166" stroke="#b9b6a0" stroke-width="5" stroke-linecap="round"/>
+       <path d="M83 63L90 70L100 56M83 89L90 96L100 82" stroke="#2a7962" stroke-width="5" stroke-linecap="round"/>
+       <circle cx="91" cy="115" r="7" stroke="#b9b6a0" stroke-width="3"/>
+      </g>
+      <path d="M233 109L269 45L257 38L221 102L219 118Z" fill="#f1ba44"/><path d="M233 109L219 118L221 102" fill="#fad7a4"/>
+      <path d="M38 103Q-5 65 34 56L39 76L50 57Q80 74 38 103L45 131" fill="#e8b744" stroke="#e8b744" stroke-width="3"/>
+    </svg>
+  </div>
+  <p role="status" id="notice" aria-live="polite"></p>
+  <a href="/account" id="login" hidden>登录后保存日程 ↗</a>
+  <div class="columns">
+    <section id="draft" hidden>
+      <h2>排一排顺序</h2>
+      <p class="muted">点选事项，或按顺序写一句话。每种事项只排一次。</p>
+      <div id="options" class="controls"></div>
+      <label for="sentence">用一句话排日程</label>
+      <textarea maxlength="160" autocomplete="off" id="sentence" placeholder="先去借书，然后去超市理货，最后上课" rows="2"></textarea>
+      <div class="controls"><button id="parse">生成草稿</button><button id="reset">清空草稿</button></div>
+      <p class="muted">只在本机匹配上方五类事项，不提交原文。不会代你预订、报名或付款。</p>
+      <p id="recognized" role="status"></p>
+    </section>
+    <section id="current" hidden>
+      <small id="headline"></small><h2 id="next"></h2>
+      <p id="tip"></p>
+      <div class="controls">
+       <a class="primary" id="go">前往办理 ↗</a>
+       <button id="verify">核对记录</button>
+       <button id="skip">略过这一步</button>
+      </div>
+      <p class="muted" id="how">确认日程后再去办理，返回此页核对。略过不会计入完成。</p>
+      <button id="pause">暂时中断</button>
+    </section>
+    <section id="board" hidden>
+      <h2 id="title">待确认</h2><ol id="steps"></ol>
+      <button id="save" class="primary" hidden>确认并保存日程</button>
+    </section>
+  </div>
+  <section id="archive" hidden><h2>最近的日程</h2><div id="history"></div></section>
+</main>
+</body>
+</html>

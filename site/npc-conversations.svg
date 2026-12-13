@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="280" viewBox="0 0 720 280">
+<defs>
+<g id="store">
+<rect width="250" height="214" fill="#e9b478"/>
+<path d="M17 200V19H233V200" fill="#9d6047"/>
+<path d="M26 200V25H224V200" fill="#80b9aa"/>
+<path d="M28 32H113L28 103ZM170 25H220L83 179H39Z" fill="#d4e4be" opacity=".6"/>
+<path d="M19 155H235M140 28V207" stroke="#90543c" stroke-width="9"/>
+<path d="M0 6H248L261 51H-16Z" fill="#2a7962"/>
+<path d="M15 6H52L41 51H0ZM94 6H134L135 51H90ZM177 6H218L231 51H186Z" fill="#f8eac0"/>
+<path d="M-16 51H261" stroke="#195e4f" stroke-width="8"/>
+</g>
+<g id="person">
+<path fill="#324844" d="M-18 -55H12L25 0H11L-2 -32 -20 0H-36Z"/>
+<path fill="currentColor" d="M-25 -43L-21 -91Q-14 -109 3 -107Q18 -104 21 -85L26 -41Z"/>
+<circle cy="-116" r="18" fill="#fcc192"/>
+<path d="M-17 -101Q-34 -131 -11 -138Q11 -145 20 -125L3 -126Q5 -111 -17 -101Z" fill="#503b35"/>
+<path d="M3 -86L16 -61 39 -80" stroke="currentColor" stroke-width="15" fill="none" stroke-linecap="round"/>
+<circle cx="42" cy="-82" r="7" fill="#fcc192"/>
+</g>
+<g id="ginkgo">
+<path d="M-14 7L-4 -121 -52 -182 -40 -185 0 -146 62 -200 63 -182 12 -128 18 8Z" fill="#8c5532"/>
+<path d="M-86 -153Q-145 -188 -96 -217Q-130 -268 -52 -261Q-41 -306 18 -269Q81 -280 87 -233Q150 -210 98 -169Q66 -127 21 -142Q-35 -113 -86 -153" fill="#d89532"/>
+<path d="M-98 -178Q-132 -203 -96 -217Q-130 -268 -52 -261Q-41 -306 18 -269Q81 -280 87 -233Q139 -208 98 -188Q71 -162 40 -176Q8 -144 -25 -181Q-54 -146 -98 -178" fill="#f6c946"/>
+<path d="M-92 -235Q-97 -264 -52 -261Q-41 -306 18 -269Q78 -282 75 -243Q33 -257 3 -220Q-31 -247 -92 -235" fill="#ffe795"/>
+</g>
+</defs>
+<rect width="720" height="280" fill="#f7cd8b"/><rect width="720" height="39" fill="#aa7048"/>
+<use href="#store" transform="translate(65 31)"/>
+<use href="#store" transform="translate(400 31)"/>
+<path d="M0 232H720V280H0" fill="#ded9b3"/>
+<path d="M0 260H720" stroke="#b18f63" stroke-width="3"/>
+<use href="#ginkgo" transform="translate(35 250)"/>
+<use href="#ginkgo" transform="translate(660 249)"/>
+<path d="M283 241H479" stroke="#a28662" stroke-width="9" stroke-linecap="round"/>
+<use href="#person" color="#297166" transform="translate(320 241) scale(.95)"/>
+<use href="#person" color="#c45c39" transform="translate(434 244) scale(-1.07 1.07)"/>
+<path d="M326 73Q320 59 331 52H416Q428 54 428 68V81Q428 94 417 95H373L353 108 354 95H334Q323 95 326 73Z" fill="#fffbed"/>
+<path d="M353 74H355M375 74H377M397 74H399" stroke="#387264" stroke-width="9" stroke-linecap="round"/>
+</svg>
