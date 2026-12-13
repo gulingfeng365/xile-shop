@@ -54,7 +54,11 @@ def shard_witness(alias,creds,sha):
     expected={'scope':'isolated-preview-only','build':sha,'part':0,'processed':50000,
               'registered':47580,'yes':14555,'no':14892,'abstain':18133,
               'evidenceHash':'ccf00d761d137ff54bed7039a601ec957b12184ca7271bebab207fb65778b565'}
-    require(json.loads(body)==expected,'Cloudflare synthetic shard does not match the local receipt')
+    if (Path(__file__).resolve().parent/'c38-preview-witness.mjs').is_file():
+        expected['c38Baseline']={'scope':'signed-fictional-census-baseline-only','processed':50000,
+          'eligibleByBaseline':38162,'worldMs':1798271819092,
+          'evidenceHash':'df7f2a7eee3a79393ffaf077cbe47a5f2017ab94005bdface31292e8e16ae6f8'}
+    require(json.loads(body)==expected,'Cloudflare synthetic shard or signed C38 baseline does not match the local receipt')
     ray=headers.get('CF-Ray','')
     print(json.dumps({'cloudflarePreviewShard':expected,'requestElapsedMs':millis,
                       'cpuMs':None,'peakMemoryBytes':None,

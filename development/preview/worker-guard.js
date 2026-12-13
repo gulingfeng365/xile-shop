@@ -72,7 +72,8 @@ const xilePreviewWorker={async fetch(request,env,ctx){
    for(let i=0;i<hash.length;i++)difference|=hash[i]^parseInt(expected.slice(i*2,i*2+2),16);
    if(difference)return xilePreviewDeny(request,'method');
    const data=await xilePreviewWitness.runPreviewNpcShard();
-   return Response.json({...data,build:XILE_PREVIEW_BUILD},{headers:{'cache-control':'private, no-store'}});
+   const c38Baseline=xilePreviewWitness.runC38?await xilePreviewWitness.runC38():null;
+   return Response.json({...data,...(c38Baseline?{c38Baseline}:{}),build:XILE_PREVIEW_BUILD},{headers:{'cache-control':'private, no-store'}});
  }
  if(u.pathname==='/api/preview-health'){
    if(request.method!=='GET')return xilePreviewDeny(request,'method');

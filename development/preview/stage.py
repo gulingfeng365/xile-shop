@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy source into a transient Preview-only bundle with fail-closed Access checks."""
 from pathlib import Path
-import hashlib, json, os, re, secrets, shutil, sys, time
+import hashlib, json, os, re, secrets, shutil, subprocess, sys, tempfile, time
 from public_keys import normalize
 r=Path(__file__).resolve().parent
 src=Path(sys.argv[1]);out=Path(sys.argv[2]);sha=sys.argv[3]
@@ -65,14 +65,28 @@ if (os.environ.get('GITHUB_ACTIONS')=='true'
     source=re.sub(r"^import [^\n]+ from '\./npc-political-(?:profile|v2-receipt)\.mjs';\n",'',source,flags=re.M)
     source=re.sub(r'^export (?=async function )','',source,flags=re.M)
     assert not re.search(r'^(?:import|export) ',source,re.M)
+    c38_source='const runC38=null;\n'
+    if (r/'c38-preview-witness.mjs').is_file():
+        emitter=r.parent/'v47'/'voting-model'/'emit-pinned-c38-server.mjs'
+        # The server-only module must not pass through the public Pages assets.
+        with tempfile.TemporaryDirectory(prefix='xile-c38-private-') as transient:
+            output=Path(transient)/'c38-private.mjs'
+            subprocess.run(['node',str(emitter),str(src/'_worker.js'),str(output)],check=True,timeout=20)
+            raw_c38=output.read_text(encoding='utf-8')
+        raw_c38=re.sub(r'^export default Object\.freeze\(\{pins,read,range\}\);$', '',raw_c38,flags=re.M)
+        raw_c38=re.sub(r'^export (?=const |function )','',raw_c38,flags=re.M)
+        assert not re.search(r'^(?:import|export) ',raw_c38,re.M)
+        witness=module_body(r/'c38-preview-witness.mjs')
+        c38_source=('const c38=(()=>{\n'+raw_c38+'\nreturn {range};})();\n'
+                    +witness+'\nconst runC38=()=>verifyC38ShardInPreview(c38);\n')
     witness_source=(
-      'const xilePreviewWitness=(()=>{\n'
+      'const xilePreviewWitness=(()=>{\n'+c38_source
       + 'const model=(()=>{\n'+profile+
       '\nreturn {buildNpcPoliticalProfile,scoreNpcPolicy,NPC_POLITICAL_PROFILE_VERSION,ISSUE_AXES};})();\n'
       + 'const receipts=(({buildNpcPoliticalProfile,scoreNpcPolicy,NPC_POLITICAL_PROFILE_VERSION,ISSUE_AXES})=>{\n'+receipt+
       '\nreturn {canonicalNpcV2Preset,npcV2FrozenRollRoot,createNpcV2Receipt};})(model);\n'
       + 'const {ISSUE_AXES,NPC_POLITICAL_PROFILE_VERSION:version}=model;\n'
       + 'const {canonicalNpcV2Preset,npcV2FrozenRollRoot,createNpcV2Receipt}=receipts;\n'
-      + source+'\nreturn {runPreviewNpcShard,sha,tokenPin:'+json.dumps(pin_hex)+', expires:'+str(int(time.time())+1200)+'};})();\n')
+      + source+'\nreturn {runPreviewNpcShard,runC38,sha,tokenPin:'+json.dumps(pin_hex)+', expires:'+str(int(time.time())+1200)+'};})();\n')
 w.write_text(orig.sub('',raw)+f'\nconst XILE_PREVIEW_BUILD={json.dumps(sha)};\nconst XILE_PREVIEW_JWKS={json.dumps(pin,separators=(chr(44),chr(58)))};\n'+gov_source+witness_source+guard)
 (out/'_routes.json').write_text('{"version":1,"include":["/*"],"exclude":[]}\n')
