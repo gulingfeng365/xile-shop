@@ -5,15 +5,15 @@
 <base href="/three-walk/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>银杏路 · 喜乐街区</title>
-<link rel="stylesheet" href="./walk.css?v=v31-topbar">
+<link rel="stylesheet" href="./walk.css?v=south1">
 <script defer src="./explore-stick.js"></script>
 
-<script defer src="/world-handoff.js?v=m39"></script>
+<script defer src="/world-handoff.js?v=south1"></script>
 <script defer src="/street-return.js?v=m40"></script>
-<script defer src="./walk.js?v=m45"></script>
+<script defer src="./walk.js?v=south1"></script>
 <script defer src="/explore-phone.js?v=merge36"></script>
 <link rel="stylesheet" href="./drive.css?v=36">
-<link rel="stylesheet" href="./route39.css">
+<link rel="stylesheet" href="./route39.css?v=south1">
 <link rel="stylesheet" href="./hands.css?v=m39">
 </head>
 <body>
@@ -21,7 +21,8 @@
  <a class="back" href="/">← 街区地图</a> · <a class="back" id="legacy-link" href="/explore-legacy">全图兼容漫游</a>
  <p class="caption">喜乐街区　/　三维街景</p>
  <h1>银杏路</h1>
- <p class="lead">点「路线」或按 M 键，可步行去超市、银行、邮局、电信营业厅、文学档案馆和市民服务处。走到门前，面向正门就能进入。</p>
+ <p class="lead">向南走，穿过梧桐里，沿银杏南路逛到南栖里。用「路线」或 M 键选门牌，靠近入口点按提示或按 E 进门。</p>
+ <nav id="walk-start" aria-label="选择起点"><a href="/explore">银杏路口</a><a href="/explore?district=south">南区街口</a><a href="/explore?visit=s6-3">23 层高楼</a><a href="/explore?visit=s1-2">临街民宅</a></nav>
  <svg viewBox="0 0 340 220" role="img" aria-label="街口向北，两侧依次为左侧邮局、右侧电信厅，左前方超市、右前方银行，前方到晴水街口和松影街口。">
  <defs><pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" fill="none" stroke="#cbd5c6" stroke-width=".65"/></pattern></defs>
  <rect width="340" height="220" fill="#e5ebdb"/><rect width="340" height="220" fill="url(#grid)"/>
@@ -32,7 +33,7 @@
  <circle cx="170" cy="139" r="10" fill="#bc5432" stroke="white" stroke-width="2"/><path d="M170 133l5 11-5-3-5 3z" fill="#fff"/>
  </svg>
  <button type="button" id="enter" aria-controls="exp-view">全屏进入三维街景　→</button>
- <p id="notice" role="status">银杏路南段 · 进入后可点「看行人」查看全身和近景，移动即回到街景。走到蓝色轿车旁可上车，支持摇杆或 F 键。需支持 WebGL 2。</p>
+ <p id="notice" role="status">拖动画面转头，用摇杆或 WASD 移动。靠近蓝色轿车可按 F 上下车。居民房内走到楼梯口，高楼内走到电梯前，即可选楼层。需支持 WebGL 2。</p>
 </main>
 <section id="exp-view" hidden aria-label="银杏路全屏漫游">
  <canvas id="world" aria-label="银杏路三维步行画面"></canvas>

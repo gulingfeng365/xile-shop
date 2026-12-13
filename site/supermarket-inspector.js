@@ -528,9 +528,21 @@
     })[product.id]:null;
     const startX=heldPose?.yaw??(opts.held?-.57:sealed?rangeView[0]:view[0]),startY=heldPose?.pitch??(opts.held?.30:sealed?rangeView[1]:view[1]);
     let yaw=startX,pitch=startY,scale=1,rotation=false,closed=false,frame=0,prev=0,resize=null;
-    let art=null;
+    let art=null,studio=null,portrait=null;
+    // Keep the original canvas and input handlers. A slow load, a closed
+    // dialog or unsupported WebGL must never break the existing 2D preview.
+    if(sealed){
+      canvas.dataset.surface='illustration';
+      import('/three-walk/sport-view.js?v=south1').then(module=>{
+        if(closed||!stage.contains(canvas))return;
+        if(opts.held&&opts.world)studio=module.createHandView(product.id,opts.world,drawSoon);
+        else if(opts.held)portrait=module.sportPortrait(product.id,'legacy');
+        else studio=module.createSportView(product.id);
+        drawSoon();
+      }).catch(()=>{ /* Existing canvas illustration remains active. */ });
+    }
     // Allow only the current application's artwork or an inline image, never a third-party fetch.
-    if(textureURL&&!sealed)try{
+    if(textureURL&&(!sealed||!faces.length))try{
       const u=new URL(textureURL,doc.baseURI);
       if((u.origin===win.location.origin&&/^https?:$/.test(u.protocol))||
         /^data:image\/(?:svg\+xml|png|webp|jpeg)[;,]/i.test(String(textureURL))||
@@ -686,13 +698,35 @@
         prev=time;
       }
       const w=canvas.clientWidth||stage.clientWidth||320,h=canvas.clientHeight||270;
-      const dpr=Math.min(2,win.devicePixelRatio||1);
+      // The small hand canvas is scaled by the parent SVG.
+      const dpr=sealed&&opts.held?2:Math.min(2,win.devicePixelRatio||1);
       if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr);
       if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr);
       ctx.setTransform(dpr,0,0,dpr,0,0);
+      if(studio||portrait){
+        try{
+          if(portrait){
+            ctx.clearRect(0,0,w,h);
+            ctx.drawImage(portrait,0,0,w,h);
+          }else studio.draw(ctx,w,h,yaw,pitch,scale);
+          canvas.dataset.surface='three';
+          if(rotation)drawSoon();
+          return;
+        }catch{
+          studio?.destroy();studio=portrait=null;
+          canvas.dataset.surface='illustration';
+        }
+      }
       const bg=ctx.createLinearGradient(0,0,w,h);
       bg.addColorStop(0,sealed?'#f3f6f4':'#f9f7ee');bg.addColorStop(.62,sealed?'#e1e9eb':'#eae8dc');bg.addColorStop(1,sealed?'#d0dbde':'#d9ded4');
       if(opts.held)ctx.clearRect(0,0,w,h);else{ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);}
+      if(sealed&&!faces.length&&art?.naturalWidth){
+        const factor=Math.min(w*.95/art.naturalWidth,h*.89/art.naturalHeight)*scale;
+        const aw=art.naturalWidth*factor,ah=art.naturalHeight*factor;
+        ctx.drawImage(art,(w-aw)/2,(h-ah)/2,aw,ah);
+        canvas.dataset.surface='catalog';
+        return;
+      }
       const bakeryFit=bakery?(product.id==='butter-croissants'?.862:product.id==='portuguese-egg-tarts'?.894:.956):1;
       const fit=heldPose?.fit||(!opts.held&&product.id==='range-grayridge-r1'?.875:bakeryFit);
       let s=Math.min(w*(sealed?.339:.367),h*(sealed?.364:.359))*scale*fit;
@@ -822,12 +856,13 @@
     return {destroy(){
       if(closed)return;
       closed=true;rotation=false;
+      studio?.destroy();studio=portrait=null;
       if(frame)win.cancelAnimationFrame(frame);
       resize?.disconnect();win.removeEventListener('resize',drawSoon);
       for(const [t,f,o] of listeners)canvas.removeEventListener(t,f,o);
       if(art){art.onload=null;art.onerror=null;}
       pointers.clear();canvas.remove();
-    },step,zoom,reset,spin};
+    },step,zoom,reset,spin,motion:opts.world?()=>studio?.motion?.():null};
   }
   window.XileMarketInspect=Object.freeze({mount});
 })();

@@ -9,17 +9,19 @@
 .supermarket-pagination button:disabled{opacity:.48;cursor:default}
 .product-card.art-supermarket .product-visual{background:#e8eedf;padding:0;overflow:hidden}
 .product-card.art-supermarket .product-visual img{display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
+.page-props .product-card.art-supermarket .product-visual{grid-template:minmax(0,1fr) / minmax(0,1fr)}
+.page-props .product-card.art-supermarket .product-visual img{min-height:0;min-width:0}
 .page-shop #shop .category-tabs{gap:.28rem;flex-wrap:wrap}
 .page-shop #shop .category{min-height:38px}
 @media(max-width:680px){.supermarket-overview{grid-template-columns:1fr;gap:.45rem}.supermarket-overview a{justify-self:start}.page-shop #shop .category-tabs{display:none}.supermarket-select{display:grid;width:100%}}
 
 .product-card .product-visual:has(.stock-thumbnail){overflow:hidden;padding:0;background:#e9eee1}
 .product-card img.stock-thumbnail{display:block;width:100%;height:100%;object-fit:contain;max-width:none;max-height:100%}
-/* Arcade cabinet: presentation only. 3D geometry and controls are unchanged. */
+/* Arcade cabinet dimensions override the text-only dialog cap. */
 #inspect-dialog:has(.turntable-canvas[data-sku^="range-"],.inspect-photo img[src*="/item-art/range-"]){
   --cab-ink:#e9f2ed;--cab-muted:#b3c8c8;--cab-panel:#15252b;--cab-line:#4a6268;
   --cab-accent:#b8e5dc;--cab-glow:#78d7c440;
-  width:min(990px,calc(100% - 22px));max-height:calc(100dvh - 22px);padding:clamp(.8rem,3vw,1.5rem);
+  max-width:990px;width:min(990px,calc(100% - 22px));max-height:calc(100dvh - 22px);padding:clamp(.8rem,3vw,1.5rem);
   color:var(--cab-ink);background:radial-gradient(125% 60% at 25% 0%,#2c424c 0,transparent 72%),linear-gradient(145deg,#14252c,#0d191f 76%);
   border:1px solid #516b72;border-radius:18px;box-shadow:0 28px 82px #050e18a3,inset 0 1px #adcdd638;
 }
