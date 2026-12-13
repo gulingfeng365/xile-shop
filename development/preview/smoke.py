@@ -55,7 +55,7 @@ def main():
                 c,health_headers,health=req(base,PATHS[0],creds)
                 verified=health_ready(c,health,sha)
                 hint=health_headers.get('x-xile-preview-stage','')
-                stages={'environment','access-assertion','access-algorithm','access-key-format','access-issuer','access-audience','access-expiry','access-not-before','access-key-fetch','access-key-id','access-signature','access-verification','database-marker','database-check','method'}
+                stages={'environment','access-assertion','access-algorithm','access-key-format','access-issuer','access-audience','access-expiry','access-not-before','access-key-fetch','access-key-network','access-key-json','access-key-import','access-key-id','access-signature','access-verification','database-marker','database-check','method'}
                 diag['CI health']=str(c)+(' exact build' if verified else (' '+hint if hint in stages else ''))
                 if verified:
                     c,h,home=req(base,PATHS[1],creds)

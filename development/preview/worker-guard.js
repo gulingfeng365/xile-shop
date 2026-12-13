@@ -21,12 +21,24 @@ async function xilePreviewAuthorized(req,env){
   if(!isAud && p.aud!==aud)return 'access-audience';
   if(!Number.isSafeInteger(p.exp)||p.exp<=now)return 'access-expiry';
   if(p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>now))return 'access-not-before';
-  const cert=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',cf:{cacheEverything:true,cacheTtl:300}});
+  let cert;
+  try{
+    cert=await fetch(issuer+'/cdn-cgi/access/certs',{redirect:'error',headers:{accept:'application/json'}});
+  }catch{return 'access-key-network';}
   if(!cert.ok)return 'access-key-fetch';
-  const jwk=(await cert.json()).keys?.find(k=>k.kid===h.kid&&k.kty==='RSA');
+  let jwk;
+  try{
+    const keys=(await cert.json()).keys;
+    if(!Array.isArray(keys))return 'access-key-format';
+    jwk=keys.find(k=>k?.kid===h.kid&&k.kty==='RSA');
+  }catch{return 'access-key-json';}
   if(!jwk)return 'access-key-id';
-  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,xilePreviewB64(sig),new TextEncoder().encode(head+'.'+body))?'ok':'access-signature';
+  if(!/^[A-Za-z0-9_-]{128,1024}$/.test(jwk.n??'')||!/^[A-Za-z0-9_-]{2,16}$/.test(jwk.e??''))return 'access-key-format';
+  try{
+    const keyData={kty:'RSA',n:jwk.n,e:jwk.e};
+    const key=await crypto.subtle.importKey('jwk',keyData,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,xilePreviewB64(sig),new TextEncoder().encode(head+'.'+body))?'ok':'access-signature';
+  }catch{return 'access-key-import';}
  }catch{return 'access-verification';}
 }
 const xilePreviewBase=pages_template_worker_default;
