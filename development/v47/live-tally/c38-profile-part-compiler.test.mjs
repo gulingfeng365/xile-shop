@@ -8,7 +8,9 @@ import {newC38PinnedTraitProvider} from './c38-pinned-political-traits.mjs';
 import {newC38ProfilePartCompiler} from './c38-profile-part-compiler.mjs';
 import {newPinnedNpcProfileSource,npcV2ProfileDocumentHash as sha} from './npc-v2-frozen-profile-source.mjs';
 import {NPC_POLITICAL_PROFILE_VERSION as version} from './npc-political-profile.mjs';
-import {createNpcV2Receipt,canonicalNpcV2Preset} from './npc-political-v2-receipt.mjs';
+import {createNpcV2Receipt} from './npc-political-v2-receipt.mjs';
+import {createNpcV2PresetAuthority,npcV2AuthorityDigest,npcV2AuthorityMessage} from './npc-v2-snapshot-authority.mjs';
+import {createNpcV2EntropyModel} from './npc-v2-entropy-model.mjs';
 const H=x=>x.repeat(64),day=(y,m,d)=>Date.UTC(y,m-1,d)-28_800_000,world=day(2046,5,10),id='qa-c38-profile-compile';
 const source=await loadPinnedC38PrivateSource();
 function testDb(t){
@@ -65,7 +67,31 @@ test('one sourced profile part and a born cohort reproduce the same frozen roll 
   identityRoot:a.pin.identityRoot,frozenWorldMs:world,population:a.fence.population,sourceContext:a.lineage,
   parts:Array.from({length:501},(_,i)=>i===0?first.profileDirectoryDigest:i===500?birth.profileDirectoryDigest:i.toString(16).padStart(64,'0'))});
  draft.snapshotRoot=await sha(rootText);
- const {commitment}=await canonicalNpcV2Preset(draft),frozen={...draft,commitment};
+ const authDb=new DatabaseSync(':memory:');
+ t.after(()=>authDb.close());
+ authDb.exec(readFileSync(new URL('./npc-v2-snapshot-authority.sql',import.meta.url),'utf8'));
+ const authRead={prepare(query){return {bind(...args){return {first:async()=>authDb.prepare(query).get(...args)};}};},withSession(){return this;}};
+ const now=1798271810000;
+ const manifest={format:'xile-fictional-npc-authority/1',scope:'fictional-npc-only',id,text:draft.proposalText,
+   worldMs:world,clockRevision:1,registry:draft.registry,identityRoot:draft.identityRoot,snapshotRoot:draft.snapshotRoot,
+   profileLogicDigest:a.lineage.profileLogicDigest,privateTraitsRoot:a.lineage.privateTraitsRoot,memoryRoot:draft.memoryRoot,
+   population:draft.population,model:version,effects:draft.effects.map(({axis,change})=>({axis,change})),
+   approvedAtUtcMs:now-100,expiresAtUtcMs:now+5000};
+ const authorityPin=await npcV2AuthorityDigest(manifest);
+ const approvals=await Promise.all(['simulation-curator','election-auditor'].map(async role=>{
+   const p=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']),keyId='qa-'+role;
+   return {role,keyId,publicKey:Buffer.from(await crypto.subtle.exportKey('raw',p.publicKey)).toString('hex'),
+    signature:Buffer.from(await crypto.subtle.sign('Ed25519',p.privateKey,npcV2AuthorityMessage(role,keyId,authorityPin))).toString('hex')};
+ }));
+ authDb.prepare('INSERT INTO xile_ref_npc_v2_authority VALUES(?,?,?,?,?,?,?)')
+  .run(id,JSON.stringify(manifest),authorityPin,approvals[0].keyId,approvals[0].signature,approvals[1].keyId,approvals[1].signature);
+ const readApprovedPreset=createNpcV2PresetAuthority({db:authRead,approvers:approvals,
+  readClock:async()=>({source:'xile_world_now',rate:50,revision:1,worldMs:world}),readUtcNow:()=>now});
+ const entropy=createNpcV2EntropyModel({readApprovedPreset,requireSourceContext:true});
+ const criteria={id,text:draft.proposalText,worldMs:world,registry:draft.registry};
+ const frozen=await entropy.prepare(await entropy.lock(criteria)),{commitment}=frozen;
+ assert.equal(frozen.authorityPin,authorityPin);
+ await assert.rejects(entropy.lock({...criteria,text:'另一场不同的议题'}),/approval-or-identity/);
  const readVerifiedShard=newPinnedNpcProfileSource({requireSourceContext:true,readManifestText:async()=>rootText,
    readDirectoryText:async x=>dirs.get(x.part),readPageText:async x=>pages.get(x.part+':'+x.page)});
  for(const part of [0,500]){
@@ -78,6 +104,8 @@ test('one sourced profile part and a born cohort reproduce the same frozen roll 
  assert.equal(rows.find(x=>x.cid===a.resident.uid).district,a.newDistrict);
  assert.deepEqual(rows.find(x=>x.cid===a.wrong.uid),{ordinal:a.wrong.ordinal,cid:a.wrong.uid,eligible:false,district:null,profile:null});
  assert.equal(JSON.parse(pages.get('500:0')).rows[0].profile.age,19);
+ authDb.prepare('INSERT INTO xile_ref_npc_v2_authority_revoked VALUES(?,?)').run(id,now+1);
+ await assert.rejects(entropy.lock(criteria),/approval-or-identity/);
 });
 test('unknown life source or an altered age cannot produce usable signed profile directories',async t=>{
  const a=await buildInputs(t);
