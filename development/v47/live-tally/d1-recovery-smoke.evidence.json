@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "scope": "isolated-preview-only",
+  "stages": [
+    "seeded-isolated",
+    "post-commit-recovered",
+    "pre-commit-recovered",
+    "three-shards-verified"
+  ],
+  "cleanup": 0,
+  "last": {
+    "cursor": 3,
+    "proofs": 3,
+    "receipts": 3,
+    "budget": 250000,
+    "matching": 3
+  },
+  "calls": 79,
+  "testKind": "Cloudflare D1 REST with synthetic connector-hosted tally, not Worker capacity",
+  "officialPolls": 0,
+  "touchedProduction": false,
+  "npcTopology": 25000000,
+  "exercisedShards": 3,
+  "ordinalsPerShard": 50000,
+  "eligiblePerShard": 1,
+  "requestCap": 140
+}
