@@ -1,0 +1,36 @@
+.district-intro p a{display:inline-block}
+.district-civic{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
+.district-civic a{display:inline-flex;align-items:center;padding:.4rem .85rem;min-height:44px;text-decoration:none;border:1px solid #94ae9c;border-radius:2em;background:#fcf9ee;font-weight:600}
+.district-civic a:hover,.district-civic a:focus-visible{background:#dbead5}
+.city-hall{background:#f7f3e8;color:#183d33;font:1rem/1.6 system-ui,sans-serif}
+.city-hall *{box-sizing:border-box}
+.city-hall main{max-width:920px;margin:auto;padding:clamp(1rem,5vw,3rem)}
+.city-hall main a{color:inherit;text-underline-offset:.25em}
+.city-hall :is(h1,h2,p){margin:0}
+.city-hall main :focus-visible{outline:3px solid #d88826;outline-offset:3px}
+.hall-head,.hall-records>div{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.hall-head h1{font-size:clamp(2.6rem,6vw,4rem);line-height:1.25}
+.hall-head p,.hall-records p,.city-hall footer{font-size:.93rem;color:#486454}
+.hall-head a,.city-hall footer a{display:inline-flex;align-items:center;min-height:44px}
+.hall-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.4rem 0}
+.hall-link{padding:1.5rem;display:block;text-decoration:none;border-radius:1.1rem;background:#dae6ce}
+.hall-link:first-child{background:#194e3d;color:#fff}
+.hall-link svg{height:46px;width:46px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;margin-bottom:1.3rem}
+.hall-link h2{font-size:1.55rem}
+.hall-link h2 span{float:right}
+.hall-link:hover h2{text-decoration:underline}
+.hall-link p{margin-top:.25rem;font-size:.94rem}
+.hall-records{border:1px solid #c3cfb7;background:#fffdf7;padding:1.2rem 1.5rem;border-radius:1.1rem}
+.hall-records h2{font-size:1.3rem}
+.hall-records button{min-height:44px;padding:0 1rem;color:inherit;background:transparent;border-radius:.8rem;border:1px solid #bfd0ba;cursor:pointer;font:inherit}
+.hall-records p{margin-top:.5rem}
+.hall-records ul{list-style:none;padding:0;margin:.7rem 0 0}
+.hall-records li{padding:.7rem 0;border-top:1px solid #d9ddcf}
+.city-hall footer{margin:1rem 0}
+@media(max-width:580px){
+ .hall-grid{grid-template-columns:1fr;gap:.65rem;margin:.7rem 0}
+ .hall-link,.hall-records{padding:1rem}
+ .hall-link svg{float:left;margin:0 .75rem 0 0;height:32px;width:32px}
+ .hall-link h2{font-size:1.25rem}
+ .hall-link p{clear:both;margin-top:.55rem}
+}

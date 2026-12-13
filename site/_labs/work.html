@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#174c3e">
+  <title>银杏路值班室 · 喜乐便利店</title>
+  <link rel="stylesheet" href="/site-nav.css?v=7">
+  <link rel="stylesheet" href="/_labs/work.css?v=1">
+  <script defer src="/cart-badge.js?v=1"></script>
+  <script defer src="/neighbors.js?v=47"></script>
+  <script defer src="/supermarket-data.js?v=1"></script>
+  <script defer src="/_labs/work.js?v=1"></script>
+</head>
+<body>
+<header class="xile-nav">
+  <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
+  <nav aria-label="全站导航">
+    <a href="/shop#shop">超市</a>
+    <a href="/">地图</a>
+    <a href="/bank">银行</a>
+    <a href="/account#desk">账户</a>
+    <a href="/cart" class="xile-cart-nav">购物车<span data-xile-cart-count hidden aria-hidden="true"></span></a>
+    <details class="xile-nav-more">
+      <summary>更多</summary>
+      <div>
+        <a href="/reading#reading">店长阅读区</a>
+        <a href="/mailbox">信箱</a>
+        <a href="/work" aria-current="page">便利店值班</a>
+        <a href="/npc">认识店员</a>
+        <a href="/neighbors">认识街坊</a>
+        <a href="/phone">随身手机</a>
+        <a href="/telecom">证件与营业厅</a>
+        <a href="/assembly">联邦议会</a>
+        <a href="/city-hall">市政厅</a>
+        <a href="/elections">选举中心</a>
+        <a href="/services">联邦公共服务</a>
+        <a href="/explore">第一人称漫游</a>
+        <a href="/home">我的家</a>
+        <a href="/loan">原耽银行贷款</a>
+        <a href="/props">靶场装备店</a>
+        <a href="/range">星光靶场</a>
+        <a href="/duel">NPC 自愿对练</a>
+        <a href="/zones">分区与房价</a>
+        <a href="/avatar">我的角色</a>
+        <a href="/archive#archive">研究档案</a>
+        <a href="/credit">原耽银行信用卡</a>
+        <a href="/market">联邦市场试算</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main>
+  <header class="banner">
+    <div>
+      <p class="eyebrow">银杏路  /  当班手记</p>
+      <h1>便利店值班</h1>
+      <p id="mission">和店长、理货员一起，接待三位街坊。</p>
+    </div>
+    <svg class="shopfront" viewBox="0 0 236 130" aria-hidden="true">
+      <path fill="#1f614c" d="M12 122h220v6H12z"/>
+      <path fill="#ffe9bb" d="M34 45h162v77H34z"/>
+      <rect x="43" y="58" width="85" height="56" rx="1" fill="#244940"/>
+      <path fill="#5c9380" d="M47 62h77v48H47z"/>
+      <path fill="#f6eac8" d="M47 82h77v3H47zm0 19h77v3H47z"/>
+      <path fill="#eaa95f" d="M53 68h7v14h-7zm10 0h7v14h-7zm10 0h7v14h-7zm22 21h8v12h-8zm10 0h8v12h-8z"/>
+      <path fill="#f6eac8" d="M90 71h10v11H90zm12 0h10v11h-10zM51 92h17v9H51zm19 0h17v9H70z"/>
+      <path fill="#21493d" d="M138 59h46v63h-46z"/>
+      <path fill="#4c8374" d="M142 63h38v50h-38z"/>
+      <path fill="#f7e8ca" d="M142 94h38v3h-38zm6-20h25v11h-25z"/>
+      <path fill="#dc684d" d="M152 78h17v3h-17z"/>
+      <rect x="36" y="11" width="158" height="18" rx="4" fill="#ffc874"/>
+      <path fill="#f47d5d" d="M37 24h156l12 20v6q-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0v-6z"/>
+      <path fill="#fff1cd" d="M53 24h15l-7 20v6q-9 10-18 0v-6zm31 0h15l-2 20v6q-9 10-18 0v-6zm31 0h15l3 20v6q-9 10-18 0v-6zm31 0h15l8 20v6q-9 10-18 0v-6zm31 0h16l12 20v6q-9 10-18 0v-6z"/>
+      <path fill="#ca604b" d="M36 118h96v4H36z"/>
+      <path stroke="#f1c075" stroke-width="4" d="M22 106V72m187 34V79"/>
+      <path fill="#a9c978" d="M21 93C-6 91 3 50 15 41c7-6 12-5 18 7 11 25 4 43-12 45zm189 1c-21-2-16-32-3-35 20-3 20 34 3 35z"/>
+      <path fill="#ffa775" d="M10 101h25l-3 21H13zm188 0h24l-3 21h-18z"/>
+    </svg>
+  </header>
+  <div class="shiftbar">
+    <strong id="progress">未接班</strong>
+    <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span id="scope">本地值班，不计工资。</span>
+  </div>
+  <noscript>打开 JavaScript 后才能进行值班练习。</noscript>
+  <p id="feedback" role="status"></p>
+  <section class="card" id="queue" hidden>
+    <div class="invitation">
+      <div><span class="tag" id="step"></span><h2 id="queue-title"></h2>
+        <p id="brief"></p></div>
+      <button type="button" id="start" class="primary"></button>
+    </div>
+    <div id="picker">
+      <label for="find">找街坊<input id="find" type="search" maxlength="36" autocomplete="off" placeholder="姓名或 NPC 编号"></label>
+      <label for="guest">接待对象<select id="guest"></select></label>
+      <a id="profile" class="textlink" href="/neighbors">看名片 ↗</a>
+    </div>
+    <p id="picker-info"></p>
+    <ol id="journal"></ol>
+  </section>
+  <div id="desk" hidden>
+    <section class="card chat">
+      <div class="top"><h2>柜台对话</h2><a id="bio" href="/neighbors" class="textlink">街坊名片 ↗</a></div>
+      <div id="speakers" aria-label="选择对话对象"></div>
+      <div id="chatlog" role="log" aria-relevant="additions" tabindex="0" aria-label="对话记录"></div>
+      <div id="hints"></div>
+      <form id="chat-form">
+        <label for="words" class="sr">给当前人物说句话</label>
+        <input id="words" maxlength="120" placeholder="问问对方想要什么" autocomplete="off" required>
+        <button class="primary">说话</button>
+      </form>
+      <small>本地情境对话，识别问单、换货、补货等话题。文字不发送到站外。</small>
+    </section>
+    <section class="card basket">
+      <div class="top"><h2 id="order-title">备货台</h2><span class="tag" id="role"></span></div>
+      <p id="request"></p>
+      <div id="shelf"></div>
+      <div class="top bottom"><strong id="selected"></strong><button class="primary" type="button" id="deliver">交给顾客</button></div>
+      <p id="match" role="status"></p>
+    </section>
+  </div>
+  <footer><a href="/neighbors">街坊名册</a></footer>
+</main>
+</body>
+</html>

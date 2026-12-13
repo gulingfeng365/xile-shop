@@ -97,3 +97,35 @@ button{cursor:pointer}
 .phone-unlock{width:min(100%,240px);min-height:54px;position:relative;z-index:2;border-color:#fff0ba;background:#ffedb7;color:#164736;margin:0 auto;font-size:1rem;touch-action:manipulation}
 .phone-unlock:hover,.phone-unlock:focus-visible{background:#fff8da}
 @media(max-width:720px){.phone-layout{grid-template-columns:minmax(0,1fr)}.phone-device{width:min(100% - 8px,324px)}.phone-side{width:min(100%,324px)}}
+
+.phone-contacts a small{display:block;color:var(--phone-muted);font-size:.74rem;font-weight:500;font-variant-numeric:tabular-nums}
+.phone-contacts li{gap:.4rem}
+.phone-contacts a{flex:1 1 4.5rem;min-width:0;text-decoration:none;line-height:1.35}
+.phone-contacts a:hover{text-decoration:underline}
+.phone-contacts button{padding:.32rem .47rem;min-height:44px}
+#phone-matches{display:grid;gap:.22rem;padding-top:.4rem}
+#phone-matches button{font-size:.86rem;justify-content:flex-start}
+#phone-frame-status{padding-right:1.15rem}
+#phone-contacts-view>p:first-of-type,#phone-contacts-view>h2{padding-right:.64rem}
+
+/* A landscape game leaves ~290px for the handset. Scroll only the app,
+   not the whole device: hardware keys and unlock stay within the iframe. */
+.phone-embedded-explore .phone-screen{height:clamp(12.5rem,calc(100dvh - 30px),43rem)}
+@media(max-height:540px){
+ .phone-embedded-explore .phone-screen{grid-template-rows:25px minmax(0,1fr) 47px}
+ .phone-embedded-explore .phone-home-time{display:none}
+ .phone-embedded-explore .phone-home{align-content:start;padding:.3rem .65rem;gap:.4rem}
+ .phone-embedded-explore .phone-apps{gap:.15rem .5rem}
+ .phone-embedded-explore .phone-apps a{min-height:50px;gap:.15rem}
+ .phone-embedded-explore .phone-app-icon{width:32px;height:32px;border-radius:10px}
+ .phone-embedded-explore .phone-app-icon svg{width:19px;height:19px}
+ .phone-embedded-explore .phone-hardware{padding-block:0}
+ .phone-embedded-explore .phone-notch{top:3px}
+ .phone-embedded-explore .phone-lock{gap:.2rem;padding:.35rem .7rem;overflow:auto}
+ .phone-embedded-explore .phone-lock time{font-size:1.8rem}
+ .phone-embedded-explore .phone-lock .phone-label,.phone-embedded-explore #phone-lock-date{display:none}
+ .phone-embedded-explore .phone-inapp{padding-block:0}
+ .phone-embedded-explore .phone-inapp .phone-label{display:none}
+ .phone-embedded-explore #phone-frame-status{font-size:.69rem;line-height:1.3}
+ .phone-embedded-explore .phone-power{right:-14px;top:44px;min-width:24px;min-height:45px}
+}

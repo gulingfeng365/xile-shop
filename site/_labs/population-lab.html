@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>计票回放 · 500 万虚拟居民测试｜喜乐街区</title>
+  <link rel="stylesheet" href="./population-lab.css?v=40">
+  <script defer src="./population-lab.js?v=40"></script>
+</head>
+<body class="pl">
+  <header class="pl-header">
+    <div class="pl-wide pl-top">
+      <a class="pl-brand" href="/" aria-label="返回喜乐街区首页"><b aria-hidden="true">喜</b>喜乐街区</a>
+      <span class="pl-chip">合成人口测试</span>
+    </div>
+    <div class="pl-wide pl-hero">
+      <div>
+        <h1>计票回放</h1>
+        <p>500 万虚拟居民 · 8 个选区 · 40 席</p>
+      </div>
+      <div class="pl-disclaimer">只使用虚构 NPC 的测试票。<br>不是实时计票，不含玩家选票。</div>
+    </div>
+  </header>
+  <main class="pl-wide">
+    <div id="pl-loading" role="status">正在读取测试档案…</div>
+    <noscript>请启用 JavaScript 以查看交互回放。</noscript>
+    <div id="pl-body" hidden>
+      <section class="pl-player" aria-label="回放控制">
+        <div class="pl-track">
+          <div class="pl-caption">
+            <label for="pl-range">全国已计票站</label>
+            <output id="pl-step" for="pl-range" aria-live="off"></output>
+          </div>
+          <input id="pl-range" type="range" min="0" max="128" step="1" value="128">
+        </div>
+        <div class="pl-controls">
+          <button id="pl-play" class="pl-primary">开始回放</button>
+          <button id="pl-prev">上一站</button>
+          <button id="pl-next">下一站</button>
+          <button id="pl-end">看全票</button>
+        </div>
+      </section>
+
+      <div class="pl-head">
+        <h2 id="pl-heading">全国汇总</h2>
+        <span id="pl-state"></span>
+      </div>
+      <div id="pl-tabs" role="group" aria-label="查看全国或具体选区"></div>
+      <dl class="pl-stats">
+        <div><dt>登记人数</dt><dd id="pl-roll"></dd></div>
+        <div><dt>已计票数</dt><dd id="pl-cast"></dd></div>
+        <div><dt>已报站投票率</dt><dd id="pl-turnout"></dd></div>
+        <div><dt>有效票</dt><dd id="pl-valid"></dd></div>
+        <div><dt>无效票</dt><dd id="pl-invalid"></dd></div>
+      </dl>
+
+      <div class="pl-results">
+        <section aria-labelledby="pl-votes-title">
+          <div class="pl-head"><h3 id="pl-votes-title">各党得票</h3><span>占已计有效票</span></div>
+          <ol id="pl-parties"></ol>
+        </section>
+        <section aria-labelledby="pl-seats-title">
+          <div class="pl-head"><h3 id="pl-seats-title">席位分布</h3><span id="pl-seat-total"></span></div>
+          <svg id="pl-seats" viewBox="0 0 320 167" role="img" aria-label="席位分布"></svg>
+          <p id="pl-pending"></p>
+        </section>
+      </div>
+      <section class="pl-detail" aria-labelledby="pl-detail-title">
+        <div class="pl-head"><h3 id="pl-detail-title">投票站进度</h3><span>按报票顺序排列</span></div>
+        <div id="pl-dots" aria-hidden="true"></div>
+        <div class="pl-key"><span>已计票，按领先党着色</span><span>并列</span><span>待计票</span></div>
+        <details id="pl-station-details"><summary>查看逐站票数</summary>
+          <div class="pl-scroll" role="region" aria-label="站点明细，可左右滑动" tabindex="0">
+            <table>
+              <caption>只列已报站。序号表示全国报票次序。</caption>
+              <thead><tr id="pl-cols"></tr></thead><tbody id="pl-rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+      <details class="pl-notes">
+        <summary>这些数字怎么算？</summary>
+        <p>测试人口共 500 万。按游戏时间 2026 年 12 月 13 日 08:00（UTC+8），仅登记年满 18 岁、仍在世且不属于背景层的 NPC。每名登记者最多一张票，也可不投票。</p>
+        <p>每个选区有 16 个站。登记人数始终含本范围全部站；投票率只用已报站的投票数除以这些站的登记人数。无效票计入投票率，不计入各党得票比例。</p>
+        <p>每区全部报齐才分配 5 席。每一轮将各党有效票除以该党已得席数加一，商数最高的党获得下一席。本次测试没有影响分席的同商。</p>
+        <p>页面按既定顺序读取 128 份站点汇总，拖动进度只改变显示范围，不会修改选票，也不会向游戏发送投票请求。</p>
+      </details>
+    </div>
+    <div id="pl-announce" role="status" class="pl-sr"></div>
+  </main>
+</body>
+</html>

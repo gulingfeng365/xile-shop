@@ -67,11 +67,3 @@ a{color:#295846;text-underline-offset:.2em}
 .neighbors-pagination button:hover:not(:disabled){background:var(--n-soft)}
 .neighbors-pagination button:disabled{opacity:.58;cursor:not-allowed}
 .neighbors-person-activity{padding:.49rem .62rem;margin:.65rem 0 0;border:1px solid #c9d9c4;border-radius:8px;background:#eef2e7;color:#355849;font-size:.88rem}
-.neighbors-sales{margin-top:1.05rem;padding:clamp(.8rem,3.3vw,1.5rem);border:1px solid var(--n-edge);border-radius:16px;background:var(--n-paper)}
-.neighbors-sales .neighbors-filters{margin:0}
-.neighbors-receipts{list-style:none;margin:0;padding:0}
-.neighbors-receipt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24%);gap:.18rem .8rem;padding:.5rem .16rem;border-top:1px solid #dce4d7;align-items:start;overflow-wrap:anywhere}
-.neighbors-receipt strong{font-size:.95rem}
-.neighbors-receipt-time{font-size:.83rem;font-weight:400;color:var(--n-muted);margin-right:.38rem;font-variant-numeric:tabular-nums}
-.neighbors-receipt-items{grid-column:1;font-size:.87rem;color:var(--n-muted)}
-.neighbors-receipt-total{grid-column:2;grid-row:1 / 3;text-align:right;font-size:.88rem;font-weight:750;color:var(--n-green);font-variant-numeric:tabular-nums}

@@ -1,0 +1,12 @@
+{
+  "round_id": "xile-2026-12-14-governance-and-ewu",
+  "recorded_at": "2026-12-13T19:11:41Z",
+  "baseline_commit": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+  "timezone": "Asia/Shanghai",
+  "tasks": [
+    {"id":"governance-permission","module":"governance","type":"bugfix","basis_ewu":2,"scope":"Only revoke new public referendum initiation; preserve regular elections, ballots/history and unrelated admin permissions","acceptance":"Server denies authenticated referendum creation; history and remaining valid action regressions pass."},
+    {"id":"governance-retirement","module":"governance","type":"feature","basis_ewu":8,"scope":"Retire standalone 31-seat governance from active site, preserving archival votes and four requested statutory chambers","acceptance":"No active legacy UI/write APIs, four valid tiers unchanged, backward-compatible archive and old results retained."},
+    {"id":"npc-parliament","module":"elections","type":"large_system","basis_ewu":20,"scope":"Use the same political NPC identities as the authenticated future parliamentary electorate","acceptance":"Deterministic frozen electorates, eligibility and single vote verified; no guessed election rules, test votes or allocations published."},
+    {"id":"ewu-v11","module":"development-audit","type":"feature","basis_ewu":8,"scope":"Unified Git-based audited measurement and dashboard, including filterable period aggregation","acceptance":"Run automation and verify an actual Git comparison, independent proof and scores required to count work, unobserved metrics null."}
+  ]
+}

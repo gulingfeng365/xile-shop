@@ -1,0 +1,55 @@
+{
+  "baseline": "c5d4e12f44f8941b8cbc73b34f7ab697c91b18a3",
+  "current": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+  "commits": 1,
+  "source": "GitHub authenticated compare; only this exact production catalog increment",
+  "files": [
+    {
+      "filename": "site/_worker.js",
+      "status": "modified",
+      "additions": 215,
+      "deletions": 0,
+      "changes": 215
+    },
+    {
+      "filename": "site/life.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2
+    },
+    {
+      "filename": "site/political-npc.css",
+      "status": "added",
+      "additions": 49,
+      "deletions": 0,
+      "changes": 49
+    },
+    {
+      "filename": "site/political-npc.html",
+      "status": "added",
+      "additions": 96,
+      "deletions": 0,
+      "changes": 96
+    },
+    {
+      "filename": "site/political-npc.js",
+      "status": "added",
+      "additions": 89,
+      "deletions": 0,
+      "changes": 89
+    }
+  ],
+  "roundId": "published-npc-catalog-before-ewu",
+  "finishedAt": "2026-12-13T19:07:26.361008Z",
+  "published": {
+    "confirmed": true,
+    "id": "5e5ae07b-46c2-47b3-b8fe-d76af78a22ea"
+  },
+  "verifiedFeatures": 1,
+  "reportedEffectiveEWU": null,
+  "limitations": [
+    "Work conditions predate EWU V1.1; no prospectively fixed EWU or quality score.",
+    "GitHub totals measure this exact final published diff, not edits abandoned during development."
+  ]
+}

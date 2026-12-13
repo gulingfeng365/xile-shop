@@ -1,0 +1,4 @@
+{
+  "public-directory-link":{"authors":["root"],"scope":["site/index.html","development/governance/home-directory/*"]},
+  "owner-hidden-directory":{"authors":["astra_assets","root"],"scope":["site/_worker.js","site/_labs/*","site/lab*","site/*","development/governance/hidden-directory/*"]}
+}

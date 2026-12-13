@@ -1,0 +1,84 @@
+{
+  "sample": {
+    "source": "Cloudflare D1 Analytics · 24 h, not a billing statement",
+    "start": "2026-12-12T17:15:00Z",
+    "end": "2026-12-13T17:15:00Z",
+    "wallet": {
+      "bytes": 434176,
+      "read": 14912,
+      "write": 448
+    },
+    "elections": {
+      "bytes": 61440,
+      "read": 209,
+      "write": 51
+    },
+    "workersRequests": null,
+    "workersCpuMs": null,
+    "billingPeriod": null,
+    "remaining": null,
+    "activeBudgetAlerts": 1
+  },
+  "thresholds": {
+    "warn": 70,
+    "limitOptional": 80,
+    "pauseExperiments": 90
+  },
+  "publishedQuotaReference": {
+    "dynamicRequestsPerMonth": 10000000,
+    "cpuMsPerMonth": 30000000,
+    "d1RowsReadPerMonth": 25000000000,
+    "d1RowsWrittenPerMonth": 50000000,
+    "d1IncludedStorageGB": 5,
+    "d1PerDatabaseMaxGB": 10,
+    "workerMemoryMiB": 128,
+    "doRequestsPerMonth": 1000000,
+    "doGbSecondsPerMonth": 400000,
+    "queueStandardOpsPerMonth": 1000000,
+    "source": [
+      "https://developers.cloudflare.com/workers/platform/pricing/",
+      "https://developers.cloudflare.com/workers/platform/limits/",
+      "https://developers.cloudflare.com/d1/platform/limits/",
+      "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+      "https://developers.cloudflare.com/queues/platform/pricing/"
+    ]
+  },
+  "steady": [
+    {
+      "population": 10000,
+      "realDays": 30,
+      "simulatedDays": 1500,
+      "oneRowPerNpcPerGameDay": 15000000,
+      "shareOfMonthlyD1Writes": 0.3
+    },
+    {
+      "population": 100000,
+      "realDays": 30,
+      "simulatedDays": 1500,
+      "oneRowPerNpcPerGameDay": 150000000,
+      "shareOfMonthlyD1Writes": 3
+    },
+    {
+      "population": 1000000,
+      "realDays": 30,
+      "simulatedDays": 1500,
+      "oneRowPerNpcPerGameDay": 1500000000,
+      "shareOfMonthlyD1Writes": 30
+    },
+    {
+      "population": 5000000,
+      "realDays": 30,
+      "simulatedDays": 1500,
+      "oneRowPerNpcPerGameDay": 7500000000,
+      "shareOfMonthlyD1Writes": 150
+    },
+    {
+      "population": 10000000,
+      "realDays": 30,
+      "simulatedDays": 1500,
+      "oneRowPerNpcPerGameDay": 15000000000,
+      "shareOfMonthlyD1Writes": 300
+    }
+  ],
+  "hypothesis": "one write per NPC per game day, no index or metadata overhead; sizing floor only"
+}

@@ -1,8 +1,8 @@
 // Silver Ginkgo walking study. Coordinates are V29 x,y,-z.
 import * as T from './vendor/three.module.min.js';
 import {illuminate} from './daylight.js';
-import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js';
-import {draw as drawBay} from "./bays.js";
+import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m40';
+import {draw as drawBay} from "./bays.js?v=m40";
 export function createScene(canvas,atlas,mart=null){
 const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>=680,powerPreference:'default'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
@@ -100,7 +100,8 @@ function face(f){
  }
  if(!f.panels)return;
  f.panels.forEach((o,i)=>{
-   const d=.004+i*.00024;
+   // Dense brick joints must stay behind the sign (46 mm) and recessed bays (42 mm).
+   const d=.004+i*Math.min(.00024,.032/Math.max(1,f.panels.length-1));
    poly(o.vertices.map(p=>pt(p.x+d*n[0],p.y+d*n[1],p.z+d*n[2])),o.fill,o.material==='glass'?'glass':'trim');
  });
  for(const bay of f.panels.bays||[]){

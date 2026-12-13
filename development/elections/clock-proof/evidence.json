@@ -1,0 +1,303 @@
+{
+  "scope": "offline single-store SQLite proof; M40 pilot is server-utc and unchanged",
+  "node": "v24.24.0",
+  "tests": [
+    "01 · Native SQLite real clock and G35 snapshot: exact 50×; test publication committed in same step.",
+    "02 · Invalid calendars and missing roster roll back; published schedule immutable; no early ballot or totals.",
+    "03 · Owner/session/revision and retry guards; 50→25→1 continuous across UTC+8 leap-day midnight.",
+    "04 · At open−1 ms denied, open accepted, duplicate and foreign actor rejected. 1→1000→1; close−1 ms accepted, totals sealed.",
+    "05 · At close denied before collection. Published 2 synthetic ballots only after count checkpoint; a backwards source does not reopen.",
+    "06 · SQLite close/reopen, two missed boundaries collected once, nine retrospective boundary times verified; no future UTC deadline fabricated."
+  ],
+  "samples": [
+    {
+      "inputServerOffsetMs": 0,
+      "observedServerOffsetMs": 0,
+      "observedWorldOffsetMs": 0,
+      "rate": 50,
+      "revision": 1,
+      "phase": "notice",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 999,
+      "observedServerOffsetMs": 999,
+      "observedWorldOffsetMs": 49950,
+      "rate": 50,
+      "revision": 1,
+      "phase": "notice",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 1000,
+      "observedServerOffsetMs": 1000,
+      "observedWorldOffsetMs": 50000,
+      "rate": 50,
+      "revision": 1,
+      "phase": "registration",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 1500,
+      "observedServerOffsetMs": 1500,
+      "observedWorldOffsetMs": 75000,
+      "rate": 50,
+      "revision": 1,
+      "phase": "registration",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 1500,
+      "observedServerOffsetMs": 1500,
+      "observedWorldOffsetMs": 75000,
+      "rate": 25,
+      "revision": 2,
+      "phase": "registration",
+      "newReceipts": 0,
+      "changeFrom": 50
+    },
+    {
+      "inputServerOffsetMs": 2500,
+      "observedServerOffsetMs": 2500,
+      "observedWorldOffsetMs": 100000,
+      "rate": 25,
+      "revision": 2,
+      "phase": "nomination",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 3300,
+      "observedServerOffsetMs": 3300,
+      "observedWorldOffsetMs": 120000,
+      "rate": 25,
+      "revision": 2,
+      "phase": "nomination",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 4500,
+      "observedServerOffsetMs": 4500,
+      "observedWorldOffsetMs": 150000,
+      "rate": 25,
+      "revision": 2,
+      "phase": "campaign",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 5500,
+      "observedServerOffsetMs": 5500,
+      "observedWorldOffsetMs": 175000,
+      "rate": 25,
+      "revision": 2,
+      "phase": "campaign",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 5500,
+      "observedServerOffsetMs": 5500,
+      "observedWorldOffsetMs": 175000,
+      "rate": 1,
+      "revision": 3,
+      "phase": "campaign",
+      "newReceipts": 0,
+      "changeFrom": 25
+    },
+    {
+      "inputServerOffsetMs": 30499,
+      "observedServerOffsetMs": 30499,
+      "observedWorldOffsetMs": 199999,
+      "rate": 1,
+      "revision": 3,
+      "phase": "campaign",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 30500,
+      "observedServerOffsetMs": 30500,
+      "observedWorldOffsetMs": 200000,
+      "rate": 1,
+      "revision": 3,
+      "phase": "early",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 30500,
+      "observedServerOffsetMs": 30500,
+      "observedWorldOffsetMs": 200000,
+      "rate": 1000,
+      "revision": 4,
+      "phase": "early",
+      "newReceipts": 0,
+      "changeFrom": 1
+    },
+    {
+      "inputServerOffsetMs": 30550,
+      "observedServerOffsetMs": 30550,
+      "observedWorldOffsetMs": 250000,
+      "rate": 1000,
+      "revision": 4,
+      "phase": "voting",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 30599,
+      "observedServerOffsetMs": 30599,
+      "observedWorldOffsetMs": 299000,
+      "rate": 1000,
+      "revision": 4,
+      "phase": "voting",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 30599,
+      "observedServerOffsetMs": 30599,
+      "observedWorldOffsetMs": 299000,
+      "rate": 1,
+      "revision": 5,
+      "phase": "voting",
+      "newReceipts": 0,
+      "changeFrom": 1000
+    },
+    {
+      "inputServerOffsetMs": 31598,
+      "observedServerOffsetMs": 31598,
+      "observedWorldOffsetMs": 299999,
+      "rate": 1,
+      "revision": 5,
+      "phase": "voting",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 31599,
+      "observedServerOffsetMs": 31599,
+      "observedWorldOffsetMs": 300000,
+      "rate": 1,
+      "revision": 5,
+      "phase": "count",
+      "newReceipts": 1
+    },
+    {
+      "inputServerOffsetMs": 0,
+      "observedServerOffsetMs": 31599,
+      "observedWorldOffsetMs": 300000,
+      "rate": 1,
+      "revision": 5,
+      "phase": "count",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 0,
+      "observedServerOffsetMs": 31599,
+      "observedWorldOffsetMs": 300000,
+      "rate": 1,
+      "revision": 5,
+      "phase": "count",
+      "newReceipts": 0
+    },
+    {
+      "inputServerOffsetMs": 231599,
+      "observedServerOffsetMs": 231599,
+      "observedWorldOffsetMs": 500000,
+      "rate": 1,
+      "revision": 5,
+      "phase": "archive",
+      "newReceipts": 2
+    },
+    {
+      "inputServerOffsetMs": 231599,
+      "observedServerOffsetMs": 231599,
+      "observedWorldOffsetMs": 500000,
+      "rate": 1,
+      "revision": 5,
+      "phase": "archive",
+      "newReceipts": 0
+    }
+  ],
+  "phases": [
+    {
+      "stage": "notice",
+      "dueWorldOffsetMs": 0,
+      "firstReachedServerOffsetMs": 0,
+      "observedServerOffsetMs": 0,
+      "detectedAtRevision": 1
+    },
+    {
+      "stage": "registration",
+      "dueWorldOffsetMs": 50000,
+      "firstReachedServerOffsetMs": 1000,
+      "observedServerOffsetMs": 1000,
+      "detectedAtRevision": 1
+    },
+    {
+      "stage": "nomination",
+      "dueWorldOffsetMs": 100000,
+      "firstReachedServerOffsetMs": 2500,
+      "observedServerOffsetMs": 2500,
+      "detectedAtRevision": 2
+    },
+    {
+      "stage": "campaign",
+      "dueWorldOffsetMs": 150000,
+      "firstReachedServerOffsetMs": 4500,
+      "observedServerOffsetMs": 4500,
+      "detectedAtRevision": 2
+    },
+    {
+      "stage": "early",
+      "dueWorldOffsetMs": 200000,
+      "firstReachedServerOffsetMs": 30500,
+      "observedServerOffsetMs": 30500,
+      "detectedAtRevision": 3
+    },
+    {
+      "stage": "voting",
+      "dueWorldOffsetMs": 250000,
+      "firstReachedServerOffsetMs": 30550,
+      "observedServerOffsetMs": 30550,
+      "detectedAtRevision": 4
+    },
+    {
+      "stage": "count",
+      "dueWorldOffsetMs": 300000,
+      "firstReachedServerOffsetMs": 31599,
+      "observedServerOffsetMs": 31599,
+      "detectedAtRevision": 5
+    },
+    {
+      "stage": "appeal",
+      "dueWorldOffsetMs": 350000,
+      "firstReachedServerOffsetMs": 81599,
+      "observedServerOffsetMs": 231599,
+      "detectedAtRevision": 5
+    },
+    {
+      "stage": "archive",
+      "dueWorldOffsetMs": 400000,
+      "firstReachedServerOffsetMs": 131599,
+      "observedServerOffsetMs": 231599,
+      "detectedAtRevision": 5
+    }
+  ],
+  "sqlite": "3.54.1",
+  "liveSample": {
+    "realElapsedMs": 44,
+    "worldElapsedMs": 2200,
+    "observedMultiplier": 50
+  },
+  "timingsMs": {
+    "suite": 668.36
+  },
+  "syntheticInput": {
+    "clockSource": "SQL fixture only",
+    "startUtc": "2032-02-29T15:58:00.000Z",
+    "rates": [
+      50,
+      25,
+      1,
+      1000,
+      1
+    ],
+    "countedBallots": 2,
+    "registered": 3
+  }
+}

@@ -7,7 +7,7 @@
     return {x:p.x,z:p.z,a:p.a%(Math.PI*2),pitch:Math.max(-.76,Math.min(.76,p.pitch))};
   };
   window.XileWorldHandoff=Object.freeze({
-    inThreeZone(p){return !!clean(p)&&p.x> -10.4&&p.x<10.4&&p.z> -4.3&&p.z<14.25;},
+    inThreeZone(p){return !!clean(p)&&p.x> -10.4&&p.x<10.4&&p.z> -5.8&&p.z<14.25;},
     save(from,to,pose){
       const p=clean(pose);
       if(!p||pairs[from]!==to)return false;

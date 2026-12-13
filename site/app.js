@@ -212,21 +212,52 @@ const CART_MAX_TYPES=20,CART_MAX_PER_ITEM=20; // Keep these limits aligned with 
 const storage={wish:'xile-shop-wishlist-v2',bookmarks:'xile-research-bookmarks',notes:'xile-shop-notes',cart:'xile-shop-cart-v1',cartRequest:'xile-shop-cart-request-v1'};
 let checkoutPending=null;
 let wishes=[],bookmarks=new Set(),category='全部',storeCatalog=new Map(),cart=[],account=null,accountState='connecting',walletLedger=[],purchaseOrders=[],inventoryItems=[],historyError='',cartRequestId=crypto.randomUUID(),cartMessage='';
-try{cartRequestId=localStorage.getItem(storage.cartRequest)||cartRequestId;}catch{}
+// Observe the item list and its idempotency key together. Never write just to mirror another tab.
+let cartRevision='';
+syncSharedCart('init');
 try{const v=JSON.parse(localStorage.getItem(storage.wish)||'[]');if(Array.isArray(v))wishes=[...new Set(v.map(x=>products.find(p=>p.id===x||p.name===x)?.id).filter(Boolean))];}catch{}
 try{const v=JSON.parse(localStorage.getItem(storage.bookmarks)||'[]');if(Array.isArray(v))bookmarks=new Set(v);}catch{}
-try{const v=JSON.parse(localStorage.getItem(storage.cart)||'[]');if(Array.isArray(v))cart=v.filter(x=>products.some(p=>p.id===x.id)&&Number.isInteger(x.quantity)&&x.quantity>0&&x.quantity<=CART_MAX_PER_ITEM);}catch{}
+addEventListener('storage',event=>{
+ if(event.key===null||event.key===storage.cart||event.key===storage.cartRequest)syncSharedCart();
+});
+addEventListener('pageshow',()=>syncSharedCart());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSharedCart();});
 function persistWishes(){try{localStorage.setItem(storage.wish,JSON.stringify(wishes));}catch{} renderWishes();renderProducts();}
 function persistCart(){try{localStorage.setItem(storage.cart,JSON.stringify(cart));}catch{}saveCartRequest();renderCart();window.dispatchEvent(new Event('xile:cart-updated'));}
 async function api(path,options={}){const headers={...(options.body?{'content-type':'application/json'}:{}),...(options.headers||{})};let response;try{response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options,headers});}catch{throw Object.assign(new Error('无法连接账户服务，请检查网络后重试。'),{status:0});}let data={};try{data=await response.json();}catch{}if(!response.ok)throw Object.assign(new Error(data.error||'请求没有完成，请稍后重试。'),{status:response.status,data});return data;}
 function renderWishes(){const list=document.querySelector('#wishlist');list.replaceChildren();document.querySelector('#wish-count').textContent=String(wishes.length);document.querySelector('#wishlist-total').textContent=wishes.length+' 件';if(!wishes.length){list.append(el('li','心愿清单还是空的，去货架上挑一件吧。','empty-wish'));return;}wishes.forEach(id=>{const p=products.find(x=>x.id===id);if(!p)return;const li=el('li');li.append(el('span',p.name));const rm=el('button','移除','remove-wish');rm.type='button';rm.setAttribute('aria-label','移除'+p.name);rm.onclick=()=>{wishes=wishes.filter(x=>x!==id);persistWishes();};li.append(rm);list.append(li);});}
 function download(name,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-function saveCartRequest(){try{localStorage.setItem(storage.cartRequest,cartRequestId);}catch{}}
+function saveCartRequest(){
+ try{
+  localStorage.setItem(storage.cartRequest,cartRequestId);
+  cartRevision=JSON.stringify([localStorage.getItem(storage.cart),cartRequestId]);
+ }catch{}
+}
 function addToCart(id){
- if(cartCannotAdd(id))return false;
+ if(cartCannotAdd(id)||syncSharedCart())return false;
  const line=cart.find(x=>x.id===id);
  if(line)line.quantity+=1;else cart.push({id,quantity:1});
  cartRequestId=crypto.randomUUID();cartMessage='已放进购物车。';persistCart();
+ return true;
+}
+function syncSharedCart(mode='normal'){
+ if(checkoutPending&&mode==='normal')return false;
+ let raw,requestId,revision,rows;
+ try{
+  raw=localStorage.getItem(storage.cart);
+  requestId=localStorage.getItem(storage.cartRequest);
+  revision=JSON.stringify([raw,requestId]);
+  if(revision===cartRevision)return false;
+  rows=JSON.parse(raw||'[]');
+ }catch{return false;}
+ if(!Array.isArray(rows))return false;
+ cart=rows.filter(x=>products.some(p=>p.id===x?.id)&&Number.isInteger(x.quantity)&&x.quantity>0&&x.quantity<=CART_MAX_PER_ITEM);
+ cartRequestId=requestId||crypto.randomUUID();
+ cartRevision=revision;
+ if(mode==='normal'){
+  cartMessage='购物车已在其他页面更新，请核对商品和金额。';
+  renderCart();
+ }
  return true;
 }
 const cartCannotCheckout=()=>!cart.length||cart.length>CART_MAX_TYPES||cart.some(x=>!storeCatalog.has(x.id))||(branch==='arena'&&!arenaCheckout);
@@ -267,18 +298,18 @@ function renderCart(){
   plus.disabled=locked||line.quantity>=CART_MAX_PER_ITEM;
   if(line.quantity>=CART_MAX_PER_ITEM)plus.title='每种商品最多 '+CART_MAX_PER_ITEM+' 件';
   minus.onclick=()=>{
-   if(checkoutPending)return;
+   if(checkoutPending||syncSharedCart())return;
    line.quantity-=1;if(line.quantity<=0)cart=cart.filter(x=>x.id!==line.id);
    cartRequestId=crypto.randomUUID();cartMessage='购物车已更新。';persistCart();
   };
   plus.onclick=()=>{
-   if(checkoutPending)return;
+   if(checkoutPending||syncSharedCart())return;
    if(line.quantity>=CART_MAX_PER_ITEM)return;
    line.quantity+=1;cartRequestId=crypto.randomUUID();cartMessage='购物车已更新。';
    persistCart();
   };
   remove.onclick=()=>{
-   if(checkoutPending)return;
+   if(checkoutPending||syncSharedCart())return;
    cart=cart.filter(x=>x.id!==line.id);cartRequestId=crypto.randomUUID();cartMessage='商品已移除。';persistCart();
   };
   qty.append(minus,el('span',String(line.quantity)),plus,remove);
@@ -618,7 +649,7 @@ function showAccount(mode='register'){const form=document.querySelector('#accoun
 function setAccount(user){account=user;inventoryItems=[];accountState='online';renderWallet();loadWalletHistory();refreshArenaStore();document.querySelector('#account-dialog').close();}
 async function submitAuth(form,kind){const submit=form.querySelector('[type=submit]'),message=document.querySelector('#account-message'),data=new FormData(form);submit.disabled=true;message.textContent=kind==='register'?'正在创建账户并记入注册奖励…':'正在登录…';try{const result=await api('/api/auth/'+kind,{method:'POST',body:JSON.stringify({username:data.get('username'),password:data.get('password'),notBijiChu:data.get('notBijiChu')=== 'on'})});form.reset();setAccount(result.user);cartMessage=kind==='register'?'注册成功，100 联邦币已记入服务器钱包。':'已登录，可以继续结账。';renderCart();}catch(error){message.textContent=error.message;}finally{submit.disabled=false;}}
 async function checkout(){
- if(checkoutPending)return;
+ if(checkoutPending||syncSharedCart())return;
  if(!account){showAccount('register');document.querySelector('#account-message').textContent='先注册或登录，购物车会为你保留。';return;}
  if(cartCannotCheckout())return;
  const payControl=document.querySelector('#pay-method');
@@ -630,11 +661,16 @@ async function checkout(){
  saveCartRequest();cartMessage='';renderCart();
  try{
   const result=await api('/api/checkout',{method:'POST',body:JSON.stringify(checkoutPending)});
-  account=result.user;cart=[];cartRequestId=crypto.randomUUID();
+  account=result.user;
   if(payControl)payControl.value='wallet';
   const source={wallet:'钱包扣除 ',debit:'银行卡扣除 ',credit:'信用卡记账 '}[result.order.payment||payment];
   cartMessage='下单成功，'+source+result.order.total+' 联邦币。订单号：'+result.order.id.slice(0,8);
-  persistCart();
+  // A newer cart may contain edits made after submission. Never clear or replay those rows.
+  if(syncSharedCart('settled')){
+   cartMessage+=' 其他页面已更新购物车，已保留新清单。请对照订单记录，避免重复购买。';
+  }else{
+   cart=[];cartRequestId=crypto.randomUUID();persistCart();
+  }
   void loadWalletHistory();
  }catch(error){
   if(error.data?.balance!==undefined&&account)account={...account,balance:error.data.balance};
@@ -642,6 +678,9 @@ async function checkout(){
    try{const fresh=await api(storePath);for(const product of fresh.products||[])storeCatalog.set(product.id,product);renderProducts();}catch{}
   }
   cartMessage=error.message;
+  if(syncSharedCart('settled')){
+   cartMessage+=' 其他页面已更新购物车，请先核对订单记录，再决定是否购买新清单。';
+  }
   if(error.data?.arenaAccess===false)arenaCheckout=false;
   renderWallet();
  }finally{checkoutPending=null;renderCart();}

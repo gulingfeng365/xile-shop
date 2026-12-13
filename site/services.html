@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#244638">
-  <meta name="description" content="原耽国的虚构警务与民防救灾办事模拟，仅保存在当前浏览器。">
+  <meta name="description" content="联邦身份证、手机卡、交通、政务、议会与公投。">
   <title>联邦公共服务处｜喜乐街区</title>
-  <link rel="stylesheet" href="/services.css?v=1">
-  <script src="/services.js?v=1" defer></script>
-<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m37"></script></head>
-<body class="svc-page">
+  <link rel="stylesheet" href="/public-desk.css?v=47">
+  <script src="/public-desk.js?v=47" defer></script>
+<link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
+<body>
 <header class="xile-nav">
   <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
   <nav aria-label="全站导航">
@@ -27,9 +27,10 @@
         <a href="/neighbors">认识街坊</a>
         <a href="/phone">随身手机</a>
         <a href="/telecom">证件与营业厅</a>
-        <a href="/assembly">联邦议会</a>
-        <a href="/civic">市政厅演练</a>
-        <a href="/services" aria-current="page">警方与联邦救援</a>
+        <a href="/assembly">议会入口</a>
+        <a href="/city-hall">市政厅</a>
+        <a href="/elections">选举中心</a>
+        <a href="/services" aria-current="page">联邦公共服务</a>
         <a href="/explore">第一人称漫游</a>
         <a href="/home">我的家</a>
         <a href="/loan">原耽银行贷款</a>
@@ -40,49 +41,28 @@
         <a href="/avatar">我的角色</a>
         <a href="/archive#archive">研究档案</a>
         <a href="/credit">原耽银行信用卡</a>
-        <a href="/market">联邦市场试算</a>
+        
       </div>
     </details>
   </nav>
 </header>
-  <a class="svc-skip" href="#svc-main">跳到公共服务内容</a>
-  <main class="svc-shell" id="svc-main" tabindex="-1">
-    <section class="svc-hero" aria-labelledby="svc-title">
-      <p class="svc-kicker">原耽国 · 街区办事模拟</p>
-      <h1 id="svc-title">联邦公共服务处</h1>
-      <p>在警务署提交非紧急报事，或在国防军民事救援处练习物资交接和独立监督。</p>
-      <a class="svc-button svc-light" href="/">回到街区地图</a>
+  <main class="desk">
+    <header class="desk-top">
+      <p>喜乐城　/　银杏路</p>
+      <h1>联邦公共服务</h1>
+      <label for="desk-find">今天办什么？</label>
+      <input id="desk-find" type="search" placeholder="搜身份证、车票、投票…" maxlength="80" aria-controls="desk-items" autocomplete="off">
+      <noscript>请直接选择下方窗口。</noscript>
+    </header>
+    <p id="desk-summary" role="status">6 个办事窗口</p>
+    <section id="desk-items" aria-label="办事窗口">
+      <a href="/telecom" data-key="证件 身份证 号码 SIM卡 营业厅"><b>联邦通信营业厅</b><span>申领联邦身份证、办理手机卡</span></a>
+      <a href="/transit" data-key="旅行 行程 出行 车站 交通"><b>城际交通</b><span>查路线、看车票</span></a>
+      <a href="/city-hall" data-key="市长 政务 政府"><b>市政厅</b><span>查看市政事务</span></a>
+      <a href="/assembly" data-key="议员 州 市 区"><b>议会入口</b><span>查看各级议会与席位</span></a>
+      <a href="/elections" data-key="选民 选票 投票"><b>选举与公投</b><span>查看议题与投票进度</span></a>
+      <a href="/mailbox" data-key="消息 邮件 站内信"><b>我的信箱</b><span>查收、发送站内信</span></a>
     </section>
-
-    <p class="svc-notice"><strong>全是演练。</strong> 不连接现实警务、军队或紧急服务。只选预设场景，不填写真实姓名、住址或身份资料；记录只保存在此浏览器，不影响联邦币或账户权限。</p>
-
-    <section class="svc-panel" aria-labelledby="svc-work-title">
-      <div class="svc-selectors">
-        <div><label for="svc-office">办事机构</label><select id="svc-office"><option value="police">联邦警务署 · 街区服务台</option><option value="relief">联邦国防军 · 民事救援处</option></select></div>
-        <div><label for="svc-role">演练角色</label><select id="svc-role" aria-describedby="svc-role-help"></select></div>
-      </div>
-      <h2 id="svc-work-title"></h2>
-      <p class="svc-note" id="svc-role-help"></p>
-      <form id="svc-form" hidden>
-        <div class="svc-selectors">
-          <div><label for="svc-scenario" id="svc-scenario-label"></label><select id="svc-scenario" required></select></div>
-          <div><label for="svc-location">虚构地点</label><select id="svc-location" required></select></div>
-        </div>
-        <button class="svc-button svc-primary" id="svc-submit" type="submit"></button>
-      </form>
-      <p class="svc-status" id="svc-status" tabindex="-1" role="status" aria-atomic="true"></p>
-    </section>
-
-    <section class="svc-panel" aria-labelledby="svc-record-title">
-      <div class="svc-record-head"><h2 id="svc-record-title">台账</h2><span id="svc-count" class="svc-count"></span></div>
-      <p class="svc-note" id="svc-empty">这个机构还没有演练记录。</p>
-      <ol class="svc-list" id="svc-list" aria-label="演练记录"></ol>
-    </section>
-
-    <section class="svc-note svc-end" aria-label="模拟边界">
-      <p>警务演练只处理便民和交通服务，不认定个人责任，不设处罚。国防军演练只处理民事救援，不含任何战斗、武器或战术内容。</p>
-    </section>
+    <a href="/">回到街区地图 ↗</a>
   </main>
-  <noscript><p class="svc-shell">请启用 JavaScript 使用办事模拟。</p></noscript>
-</body>
-</html>
+</body></html>

@@ -1,0 +1,77 @@
+{
+  "baseline": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+  "id": "xile-2026-12-14-governance-and-ewu",
+  "import_sha256": "cf15fe24fc7d7ec62abd03184377b8be4581fc2f009f710b9db84572913ea421",
+  "plan_sha256": "f4945d0dde32673d084b069f8030cd8d58baab83742aa1f68bfcc71155fba54f",
+  "schema": "ewu-1.1",
+  "start": "2026-12-13T19:11:41Z",
+  "tasks": [
+    {
+      "authors": [
+        "astra_legacy",
+        "root"
+      ],
+      "criteria": "Server denies authenticated referendum creation; history and remaining valid action regressions pass.",
+      "expected": "Only revoke new public referendum initiation; preserve regular elections, ballots/history and unrelated admin permissions",
+      "id": "governance-permission",
+      "kind": "bug",
+      "module": "governance",
+      "outcome": "governance-permission",
+      "scope": [
+        "site/_worker.js",
+        "site/elections*",
+        "site/referendum-admin.js",
+        "development/governance/referendum/*"
+      ]
+    },
+    {
+      "authors": [
+        "astra_ecology",
+        "root"
+      ],
+      "criteria": "No active legacy UI/write APIs, four valid tiers unchanged, backward-compatible archive and old results retained.",
+      "expected": "Retire standalone 31-seat governance from active site, preserving archival votes and four requested statutory chambers",
+      "id": "governance-retirement",
+      "kind": "feature",
+      "module": "governance",
+      "outcome": "governance-retirement",
+      "scope": [
+        "site/_worker.js",
+        "site/assembly*",
+        "site/city-hall*",
+        "development/governance/legacy-assembly/*"
+      ]
+    },
+    {
+      "authors": [
+        "v4_travel_lodging",
+        "root"
+      ],
+      "criteria": "Deterministic frozen electorates, eligibility and single vote verified; no guessed election rules, test votes or allocations published.",
+      "expected": "Use the same political NPC identities as the authenticated future parliamentary electorate",
+      "id": "npc-parliament",
+      "kind": "system",
+      "module": "elections",
+      "outcome": "npc-parliament",
+      "scope": [
+        "development/governance/parliament-election/*"
+      ]
+    },
+    {
+      "authors": [
+        "astra_arch",
+        "astra_interface",
+        "root"
+      ],
+      "criteria": "Run automation and verify an actual Git comparison, independent proof and scores required to count work, unobserved metrics null.",
+      "expected": "Unified Git-based audited measurement and dashboard, including filterable period aggregation",
+      "id": "ewu-v11",
+      "kind": "feature",
+      "module": "development-audit",
+      "outcome": "ewu-v11",
+      "scope": [
+        "development/ewu/*"
+      ]
+    }
+  ]
+}

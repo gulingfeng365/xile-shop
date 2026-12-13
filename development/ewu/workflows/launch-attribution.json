@@ -1,0 +1,6 @@
+{
+  "governance-permission":{"authors":["astra_legacy","root"],"scope":["site/_worker.js","site/elections*","site/referendum-admin.js","development/governance/referendum/*"]},
+  "governance-retirement":{"authors":["astra_ecology","root"],"scope":["site/_worker.js","site/assembly*","site/city-hall*","development/governance/legacy-assembly/*"]},
+  "npc-parliament":{"authors":["v4_travel_lodging","root"],"scope":["development/governance/parliament-election/*"]},
+  "ewu-v11":{"authors":["astra_arch","astra_interface","root"],"scope":["development/ewu/*"]}
+}

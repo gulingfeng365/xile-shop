@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>公共服务演练｜管理员实验室</title>
+<link rel="stylesheet" href="/_labs/services.css?v=47">
+<script src="/_labs/services.js?v=47" defer></script></head>
+<body class="svc-page">
+  <a class="svc-skip" href="#svc-main">跳到公共服务内容</a>
+  <main class="svc-shell" id="svc-main" tabindex="-1">
+    <section class="svc-hero" aria-labelledby="svc-title">
+      <p class="svc-kicker">原耽国 · 街区办事模拟</p>
+      <h1 id="svc-title">联邦公共服务处</h1>
+      <p>在警务署提交非紧急报事，或在国防军民事救援处练习物资交接和独立监督。</p>
+      <a class="svc-button svc-light" target="_top" href="/">回到街区地图</a>
+    </section>
+
+    <p class="svc-notice"><strong>全是演练。</strong> 不连接现实警务、军队或紧急服务。只选预设场景，不填写真实姓名、住址或身份资料；记录只保存在此浏览器，不影响联邦币或账户权限。</p>
+
+    <section class="svc-panel" aria-labelledby="svc-work-title">
+      <div class="svc-selectors">
+        <div><label for="svc-office">办事机构</label><select id="svc-office"><option value="police">联邦警务署 · 街区服务台</option><option value="relief">联邦国防军 · 民事救援处</option></select></div>
+        <div><label for="svc-role">演练角色</label><select id="svc-role" aria-describedby="svc-role-help"></select></div>
+      </div>
+      <h2 id="svc-work-title"></h2>
+      <p class="svc-note" id="svc-role-help"></p>
+      <form id="svc-form" hidden>
+        <div class="svc-selectors">
+          <div><label for="svc-scenario" id="svc-scenario-label"></label><select id="svc-scenario" required></select></div>
+          <div><label for="svc-location">虚构地点</label><select id="svc-location" required></select></div>
+        </div>
+        <button class="svc-button svc-primary" id="svc-submit" type="submit"></button>
+      </form>
+      <p class="svc-status" id="svc-status" tabindex="-1" role="status" aria-atomic="true"></p>
+    </section>
+
+    <section class="svc-panel" aria-labelledby="svc-record-title">
+      <div class="svc-record-head"><h2 id="svc-record-title">台账</h2><span id="svc-count" class="svc-count"></span></div>
+      <p class="svc-note" id="svc-empty">这个机构还没有演练记录。</p>
+      <ol class="svc-list" id="svc-list" aria-label="演练记录"></ol>
+    </section>
+
+    <section class="svc-note svc-end" aria-label="模拟边界">
+      <p>警务演练只处理便民和交通服务，不认定个人责任，不设处罚。国防军演练只处理民事救援，不含任何战斗、武器或战术内容。</p>
+    </section>
+  </main>
+  <noscript><p class="svc-shell">请启用 JavaScript 使用办事模拟。</p></noscript>
+</body>
+</html>
