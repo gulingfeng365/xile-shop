@@ -1,0 +1,76 @@
+name: xile-preview-only
+on:
+  push:
+    branches: [preview]
+    paths:
+      - 'site/**'
+      - 'database/**'
+      - 'development/**'
+      - '.github/workflows/pages-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: xile-shop-private-preview
+  cancel-in-progress: false
+jobs:
+  deploy-preview:
+    if: github.repository == 'gulingfeng365/xile-shop' && github.ref == 'refs/heads/preview' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    environment:
+      name: xile-preview
+      url: https://preview.xile-shop.pages.dev
+    timeout-minutes: 12
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.XILE_CLOUDFLARE_ACCOUNT_ID }}
+      XILE_PREVIEW_ACCESS_APP_ID: ${{ vars.XILE_PREVIEW_ACCESS_APP_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test and build the isolated bundle
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/preview
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m unittest discover -s development/preview -p 'test_*.py'
+          node --test development/preview/test-guard.mjs
+          python3 development/preview/stage.py site "$RUNNER_TEMP/xile-preview" "$GITHUB_SHA"
+          node --check "$RUNNER_TEMP/xile-preview/_worker.js"
+      - name: Verify preview-only configuration and the existing Access policy
+        id: preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.XILE_PAGES_PREVIEW_API_TOKEN }}
+        run: python3 development/preview/guard.py
+      - name: Deploy preview and lock verification to the current commit
+        id: push
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.XILE_PAGES_PREVIEW_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/preview
+          npx --yes wrangler@4.119.0 pages deploy "$RUNNER_TEMP/xile-preview" --project-name=xile-shop --branch=preview --commit-hash="$GITHUB_SHA" --commit-dirty=false | tee "$RUNNER_TEMP/xile-preview-wrangler.log"
+          immutable=$(grep -Eo 'https://[a-f0-9]{6,32}\.xile-shop\.pages\.dev' "$RUNNER_TEMP/xile-preview-wrangler.log" | sort -u)
+          [[ "$immutable" =~ ^https://[a-f0-9]{6,32}\.xile-shop\.pages\.dev$ ]]
+          printf 'url=%s\n' "$immutable" >> "$GITHUB_OUTPUT"
+      - name: Smoke-test protected previews without touching production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.XILE_PAGES_PREVIEW_API_TOKEN }}
+          XILE_PREVIEW_ACCESS_CLIENT_ID: ${{ secrets.XILE_PREVIEW_ACCESS_CLIENT_ID }}
+          XILE_PREVIEW_ACCESS_CLIENT_SECRET: ${{ secrets.XILE_PREVIEW_ACCESS_CLIENT_SECRET }}
+          IMMUTABLE: ${{ steps.push.outputs.url }}
+          TEAM: ${{ steps.preflight.outputs.access_team }}
+          PROD: ${{ steps.preflight.outputs.production }}
+        run: |
+          set -euo pipefail
+          python3 development/preview/guard.py "$PROD"
+          python3 development/preview/smoke.py "$IMMUTABLE" "$TEAM" "$GITHUB_SHA"
+          {
+            printf '## Preview verified: %s\n\n' "$GITHUB_SHA"
+            printf 'URL: https://preview.xile-shop.pages.dev\n\n'
+            printf 'Immutable: %s\n\n' "$IMMUTABLE"
+            printf 'Version: preview-%s\n' "${GITHUB_SHA:0:12}"
+            printf 'Known limitation: preview databases hold synthetic accounts only.\n'
+            printf 'Changes: %s\n' "$(git log -1 --pretty=%s)"
+          } >> "$GITHUB_STEP_SUMMARY"
