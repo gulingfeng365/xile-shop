@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#164c46">
+<title>休整室 · 银杏路社区诊所</title>
+<link rel="stylesheet" href="/clinic-room.css?v=cr47">
+<script type="module" src="/clinic-room.js?v=cr47"></script>
+</head>
+<body>
+<header><a href="/life">← 街区生活</a><span>银杏路</span><button id="refresh">刷新</button></header>
+<main>
+<section id="welcome">
+<div><p id="place">社区诊所 · 二楼</p>
+<h1>休整室</h1><p>靠窗坐一会儿，或听一段弦乐。</p>
+<p id="clock">正在查看班次…</p></div>
+<img src="/clinic-room.svg?v=cr47" width="720" height="320" alt="窗外是金黄色的银杏，靠窗的软椅上放着一只黄色靠垫。">
+</section>
+<p id="msg" role="status" aria-live="polite"></p>
+<section id="guest" hidden><h2>来街区歇个脚</h2><p>每半小时一场。可以预约休整，也可以帮忙给街坊加座。</p><a class="primary" href="/account#desk">登录后选时段 ↗</a></section>
+<section id="work" hidden aria-busy="true">
+<nav aria-label="休整室"><button id="visits" aria-pressed="true">我的预约</button><button id="support" aria-pressed="false">志愿加座</button><button id="records" aria-pressed="false">我的记录</button></nav>
+<div id="layout"><aside id="summary"></aside><article id="board"></article></div>
+</section>
+</main>
+<footer>银杏路社区诊所 · 游戏场所</footer>
+</body>
+</html>

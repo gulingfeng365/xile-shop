@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#244b3d"><title>周转柜理货台｜银杏路</title><link rel="stylesheet" href="/store-shift.css?v=m47"><script type="module" src="/store-shift.js?v=m47"></script></head><body>
+<header><a href="/life">银杏路生活</a><nav><a href="/city2d">回街区</a><a href="/account">账户</a></nav></header>
+<main><section class="hero"><div><p class="label">喜乐超市 · 社区周转柜</p><h1>货架等你来补</h1><p>在后仓领一箱货，再送到对应货架。上架数量对所有街坊可见。</p><p id="clock">正在读取街区时间…</p></div>
+<svg viewBox="0 0 385 230" role="img" aria-label="超市社区物资货架和周转箱">
+<path d="M45 190l179-50 136 36-173 48z" fill="#426c55"/>
+<path d="M66 64l177-48 87 31-172 53z" fill="#f0c97d"/>
+<path d="M66 64l92 36v107l-92-35z" fill="#a66d4c"/><path d="M158 100l172-53v101l-172 59z" fill="#cf9761"/>
+<path d="M168 111l150-47v17l-150 48zm0 35 150-48v16l-150 52zm0 35 150-51v13l-150 52z" fill="#483e35"/>
+<path d="M182 104l31-8v16l-31 8zm45-13 28-9v16l-28 9z" fill="#d9d7b4"/>
+<path d="M180 137l29-9v19l-29 9zm94-29 29-9v17l-29 9z" fill="#9db798"/>
+<path d="M208 165l31-10v18l-31 11zm52-17 26-8v17l-26 8z" fill="#f0c97d"/>
+<path d="M35 158l37-11 44 15-37 12z" fill="#f4d09a"/><path d="M35 158l44 16v37l-44-15z" fill="#b78453"/><path d="M79 174l37-12v34l-37 15z" fill="#e4a773"/>
+</svg></section>
+<p role="status" id="status">正在查看周转柜…</p>
+<section class="panel active" id="carry" hidden><div><h2 id="load-title"></h2><p id="load-ready"></p></div><div class="buttons"><button id="shelve">送上货架</button><button class="quiet" id="give-back">退回后仓</button></div></section>
+<section class="panel"><div class="caption"><div><h2>后仓与货架</h2><p>社区免费物资，不计入商城库存。每日最多上架五箱，不发工资。</p></div><button class="quiet" id="refresh">刷新</button></div>
+<p id="signin" hidden><a href="/account">登录领货 ↗</a></p><div id="goods" class="products"></div></section>
+<section class="panel" id="history" hidden><h2>我的上架记录</h2><ul id="logs"></ul></section></main></body></html>

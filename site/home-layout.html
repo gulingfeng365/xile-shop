@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17463f">
+<title>银杏路 · 布置房间</title>
+<link rel="stylesheet" href="/home-layout.css?v=m47">
+<script src="/home-layout.js?v=m47" type="module"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="art-sofa" viewBox="0 0 150 50">
+ <rect x="3" y="8" width="144" height="40" rx="9" fill="#224c47"/>
+ <rect x="6" y="12" width="138" height="33" rx="6" fill="#7cb7a0"/>
+ <path d="M49 16v28m51-28v28" stroke="#437f73" stroke-width="2"/>
+ <rect x="12" y="2" width="126" height="14" rx="6" fill="#4c927f"/>
+ <rect x="3" y="5" width="12" height="40" rx="5" fill="#579786"/><rect x="135" y="5" width="12" height="40" rx="5" fill="#579786"/>
+ <rect x="19" y="15" width="21" height="21" rx="4" fill="#ffe5aa" transform="rotate(-13 30 25)"/>
+ <path d="m24 24 10-2m-9 6 10-2" stroke="#ce8b56" stroke-width="2"/>
+ <rect x="109" y="15" width="19" height="19" rx="4" fill="#d36944" transform="rotate(17 119 25)"/>
+</symbol>
+<symbol id="art-desk" viewBox="0 0 100 50">
+ <rect x="2" y="3" width="96" height="45" rx="5" fill="#82472e"/>
+ <rect x="2" y="1" width="96" height="43" rx="5" fill="#c88752"/>
+ <path d="M2 10h96M2 30h96" stroke="#b56c47"/>
+ <rect x="32" y="4" width="40" height="18" rx="2" fill="#384e52"/>
+ <rect x="35" y="6" width="34" height="13" rx="1" fill="#91c5c2"/>
+ <rect x="32" y="22" width="40" height="18" rx="2" fill="#d2dcd7"/>
+ <path d="M36 26h32m-32 4h32m-21 5h10" stroke="#6f8581" stroke-width="2" stroke-dasharray="3 1"/>
+ <circle cx="85" cy="31" r="6" fill="#fcf5d0"/><circle cx="85" cy="31" r="4" fill="#763f2e"/>
+ <rect x="10" y="8" width="14" height="22" fill="#ffe8a0" transform="rotate(-9 17 19)"/>
+</symbol>
+<symbol id="art-bed" viewBox="0 0 100 150">
+ <rect x="3" y="4" width="94" height="144" rx="7" fill="#794126"/>
+ <rect x="5" y="11" width="90" height="132" rx="5" fill="#fff6da"/>
+ <rect x="3" y="2" width="94" height="11" rx="4" fill="#ac6241"/>
+ <g fill="#fffdf6" stroke="#dec5a6" stroke-width="1.7">
+ <rect x="10" y="17" width="38" height="24" rx="6" transform="rotate(-3 29 29)"/>
+ <rect x="52" y="17" width="38" height="24" rx="6" transform="rotate(4 71 29)"/>
+ </g>
+ <rect x="3" y="47" width="94" height="97" rx="7" fill="#d96742"/>
+ <path d="M7 54h86v80Q46 126 7 137" fill="#e98158"/>
+ <path d="M20 66v56m20-56v56m20-56v56m20-56v56" stroke="#f3996a" stroke-width="7" stroke-dasharray="3 8"/>
+ <rect x="2" y="44" width="96" height="16" rx="6" fill="#ffbd86"/>
+ <path d="M5 54h90" stroke="#f8dfac" stroke-width="2"/>
+</symbol>
+<symbol id="art-shelf" viewBox="0 0 100 50">
+ <rect x="3" y="5" width="94" height="41" rx="3" fill="#653620"/>
+ <path d="M6 11h88v27H6Z" fill="#895030"/>
+ <path d="M12 13v22m30-22v22m22-20v20" stroke="#f1a352" stroke-width="9"/>
+ <path d="M22 11v24m27-24 6 23m21-23v24" stroke="#78a297" stroke-width="8"/>
+ <path d="M31 15v20m55-22v22" stroke="#e76d4d" stroke-width="8"/>
+ <path d="M7 29h30m23 0h31" stroke="#fce2b0" stroke-width="1.8"/>
+ <rect x="3" y="36" width="94" height="6" rx="2" fill="#c98956"/>
+</symbol>
+<symbol id="art-plant" viewBox="0 0 50 50">
+ <circle cx="24" cy="28" r="17" fill="#b65d38"/><circle cx="24" cy="26" r="14" fill="#653826"/>
+ <path d="M23 28Q-1 29 4 10Q19 5 23 28M24 23Q13 1 36 2Q41 20 24 23M26 28Q52 20 46 41Q25 46 26 28" fill="#236452"/>
+ <path d="M24 25Q27 4 47 11Q48 31 24 25M24 27Q26 47 7 46Q2 27 24 27" fill="#4f9060"/>
+ <path d="M12 16l14 12 12-11M31 10 14 39m10-14 13 9" stroke="#a0bc6b" stroke-width="2" fill="none"/>
+</symbol>
+<symbol id="art-lamp" viewBox="0 0 50 50">
+ <circle cx="24" cy="26" r="20" fill="#704029"/>
+ <circle cx="24" cy="23" r="20" fill="#efa638"/><circle cx="24" cy="23" r="16" fill="#ffd976"/>
+ <circle cx="24" cy="23" r="9" fill="#fff0aa"/><circle cx="24" cy="23" r="5" fill="#ffffed"/>
+</symbol>
+<symbol id="art-piano" viewBox="0 0 100 50">
+ <rect x="2" y="2" width="96" height="45" rx="5" fill="#232c34"/>
+ <rect x="4" y="3" width="92" height="19" rx="4" fill="#425159"/>
+ <rect x="39" y="8" width="22" height="9" rx="2" fill="#bd9058"/>
+ <path d="M8 33h84" stroke="#f8edd8" stroke-width="16" stroke-dasharray="5 1"/>
+ <path d="M13 29h11m7 0h17m7 0h11m7 0h17" stroke="#17262e" stroke-width="10" stroke-dasharray="3 3"/>
+</symbol>
+<symbol id="art-table" viewBox="0 0 100 100">
+ <circle cx="50" cy="53" r="46" fill="#9b4e2c"/><circle cx="50" cy="48" r="46" fill="#cb8040"/><circle cx="50" cy="48" r="42" fill="#e8a355"/>
+ <path d="M15 28h70M10 48h80M15 68h70" stroke="#d5894b" stroke-width="1.6"/>
+ <circle cx="60" cy="34" r="16" fill="#ffefc4"/><circle cx="60" cy="34" r="11" fill="#9e4729"/>
+ <circle cx="57" cy="30" r="6" fill="#ff9b18"/><circle cx="64" cy="34" r="6" fill="#e65f42"/><circle cx="56" cy="38" r="5" fill="#9aa542"/>
+ <rect x="21" y="37" width="17" height="29" rx="2" fill="#397f72" transform="rotate(-20 30 51)"/>
+ <circle cx="52" cy="69" r="8" fill="#fff3d1"/><circle cx="52" cy="69" r="5" fill="#803924"/>
+</symbol>
+<symbol id="art-chair" viewBox="0 0 50 50">
+ <rect x="6" y="6" width="38" height="40" rx="8" fill="#724428"/>
+ <rect x="7" y="7" width="36" height="35" rx="6" fill="#ce8b52"/>
+ <rect x="10" y="10" width="30" height="28" rx="6" fill="#ffdc91"/>
+ <rect x="4" y="4" width="42" height="10" rx="4" fill="#a45833"/>
+</symbol>
+<symbol id="art-chest" viewBox="0 0 100 50">
+ <rect x="3" y="4" width="94" height="42" rx="5" fill="#84472b"/>
+ <rect x="4" y="3" width="92" height="30" rx="4" fill="#c57946"/>
+ <path d="M6 39h40m8 0h40" stroke="#a95f36" stroke-width="8"/>
+ <path d="M19 38h12m36 0h12" stroke="#ffda88" stroke-width="3"/>
+ <rect x="38" y="10" width="25" height="16" rx="2" fill="#fff1be"/>
+ <rect x="41" y="12" width="20" height="12" fill="#6b978b"/>
+ <circle cx="56" cy="15" r="2" fill="#fff7bb"/>
+</symbol>
+</defs>
+</svg>
+<header><a href="/home">← 我的家</a><a href="/life">街区生活 ↗</a></header>
+<main>
+<div class="top"><div><small>银杏路　/　我的小屋</small><h1>布置房间</h1></div><div id="identity">读取中…</div></div>
+<p id="message" role="status" aria-live="polite">正在打开房门…</p>
+<div id="studio" inert aria-busy="true">
+<section class="room">
+<div class="wall"><span>窗</span></div>
+<div id="board" role="group" aria-label="房间，方向键选格，回车选择或放置"></div>
+<div class="entrance"><span>入口</span></div>
+<div id="tools">
+ <div class="line"><strong id="target"></strong><button id="rotate">旋转 ↻</button><button id="remove">收起</button><button id="cancel">取消</button></div>
+ <div class="line"><span id="meter"></span><button id="undo">撤销</button><button id="redo">重做</button></div>
+</div>
+</section>
+<section id="edit">
+<h2>家具</h2>
+<div id="palette"></div>
+<h2>地面</h2>
+<div id="floors"></div>
+<p class="guide">点家具，再点想放的格子。移动用左上角定位。门口、窗前和所有空格要相通。配套家具仅用于布置，不扣联邦币。</p>
+</section>
+</div>
+<div class="bar">
+ <button id="save" disabled>保存布置</button><a id="login" hidden href="/account#desk">登录后保存 ↗</a>
+ <button id="reload">重新读取</button><span id="time"></span>
+</div>
+<details id="sharing" hidden>
+<summary>邀请朋友参观 · 输入参观码</summary>
+<p>默认私有。拿到参观码的登录玩家可在现实 15 分钟内查看已保存的布置，不显示姓名、住址或家人。下次保存、生成新码或撤销后，旧码失效。已打开的画面可能保留。</p>
+<div class="line"><button id="invite">生成参观码</button><button id="revoke">撤销参观码</button><span id="privacy"></span></div>
+<label id="issued" hidden>本次参观码，点选后复制<input id="ticket" readonly autocomplete="off"></label>
+<div class="line"><label>朋友的参观码<input id="code" spellcheck="false" autocomplete="off" maxlength="32" autocapitalize="off"></label><button id="visit">只读参观</button></div>
+</details>
+</main>
+</body></html>

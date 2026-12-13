@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>街区摄影馆 · 喜乐</title>
+<link rel="stylesheet" href="/gallery-room.css">
+<script src="/gallery-room.js" defer></script>
+</head>
+<body>
+<header><a href="/life">← 街区生活</a><span>银杏路　/　摄影馆</span></header>
+<main>
+  <div class="mast"><div><p class="kicker">YINXING PHOTO CLUB</p><h1>街角的光</h1></div>
+  <nav aria-label="摄影馆"><button data-tab="camera" aria-pressed="true">拍照</button><button data-tab="album" aria-pressed="false">私密相册</button><button data-tab="show" aria-pressed="false">看展</button></nav></div>
+  <section id="camera">
+    <div class="viewfinder"><div class="frame"><canvas width="1200" height="800" id="preview" aria-label="摄影取景，可拖动画面或用下方滑杆调整"></canvas><div class="grid" hidden></div></div>
+      <div class="camera-bar"><strong id="meta"></strong><button id="grid" aria-pressed="false">构图线</button><button id="reset">复位</button></div>
+    </div>
+    <div class="controls">
+      <fieldset><legend>地点</legend><div id="scene"></div></fieldset>
+      <fieldset><legend>光线</legend><div id="moment"></div></fieldset>
+      <fieldset><legend>色调</legend><div id="grade"></div></fieldset>
+      <label>焦距<input id="focal" type="range" min="24" max="60" value="30"><output for="focal"></output></label>
+      <label>左右<input id="pan" type="range" min="-100" max="100" value="0"><output for="pan"></output></label>
+      <label>高低<input id="tilt" type="range" min="-100" max="100" value="0"><output for="tilt"></output></label>
+      <button class="accent" id="capture" disabled>拍下并存入私密相册</button>
+      <p class="hint">可拖动取景。只保存游戏构图，不调用设备相机。相册最多 12 张，每个游戏日可拍 12 张。</p>
+    </div>
+  </section>
+  <section id="album" hidden><h2>私密相册 <small id="count"></small></h2><p class="hint">只有你能查看。选一张照片，再决定是否公开参展。</p><div class="cards" id="photos"></div></section>
+  <section id="show" hidden><h2>街坊摄影展</h2><p class="hint">最近展出的 12 幅作品 · 每人一个展位，点图放大。</p><div class="cards" id="hall"></div></section>
+  <p id="login" hidden><a href="/account">登录后保存照片和参展 ↗</a></p>
+  <div class="foot"><button id="refresh">刷新</button><span id="info" role="status" aria-live="polite"></span></div>
+</main>
+<dialog id="detail">
+  <div class="top"><h2 id="title"></h2><button id="close">关闭</button></div>
+  <canvas id="large" width="1200" height="800" aria-labelledby="title"></canvas>
+  <p id="caption"></p>
+  <form id="curate" hidden>
+    <label>策展主题<select id="theme"><option value="ordinary">寻常日子</option><option value="lines">城的线条</option><option value="distance">远方来信</option></select></label>
+    <label class="check"><input type="checkbox" id="confirm" required><span>同意公开这张画面和主题，不展示账号。访客可以保存图片。撤展后原作不能再次参展。</span></label>
+    <button class="accent" type="submit" id="exhibit">公开参展</button>
+  </form>
+  <div class="actions"><button id="download">保存 PNG</button><button id="reframe">重新取景</button><button id="withdraw">撤展</button><button id="erase">删除</button></div>
+  <p id="notice" role="status"></p>
+</dialog>
+</body>
+</html>

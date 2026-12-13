@@ -713,13 +713,15 @@ const xileLabAssets = new Set([
  'occupations.html','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
  'population-lab.html','population-lab.css','population-lab.js','population-lab.json',
  'market.html','market.js',
+ 'services.html','services.js','services.css','story.html','story.css','story-workbench.js','receipts.html','receipts.css','receipts.js',
  'city-scene.html','city2d.css','city2d.js','city2d-art.js','city2d-world.js','city2d-fixture.js'
 ]);
 const xileLabAliases = new Map([
  ['civic','civic'],['work','work'],['occupations','occupations'],
- ['population-lab','population'],['market','market']
+ ['population-lab','population'],['market','market'],['story','story']
 ]);
 const xileLabRootAssets = new Set([
+ 'story-workbench.js','story.css','story.js','services.js','services.css','receipts.js','receipts.css',
  'civic.css','civic.js','work.css','work.js','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
  'population-lab.css','population-lab.js','population-lab.json','market.js','city2d-world.js','city2d-fixture.js'
 ]);
@@ -1312,6 +1314,2161 @@ async function worldTransit(request,env){
     return await (c.op==='cancel'?transitCancel(db,owner,c,now):transitReserve(db,owner,c,now));
   }catch{return json({error:'暂时无法确认行程，请稍后刷新或重试同一操作。'},503)}
 }
+
+// M45 • public curriculum, private progress. No writes outside XILE_WORLD_DB.
+// The v1 question/answer contract is fixed for old receipt replay. New editions
+// require a new course id and migration, never changing an existing answer key.
+const m45Study = (() => {
+  const lessons = [
+    {
+      id:'clock',title:'读懂世界时间',
+      reading:'街区里的钟和现实中的钟走得不一样。倍率是 50 倍时，现实过去 1 秒，街区就过去 50 秒。算时间差，先把两段时间都换成秒，再乘倍率。',
+      prompt:'如果倍率一直是 50 倍，现实过去 2 分钟，街区过去多久？',
+      labels:['50 分钟','1 小时 40 分钟','2 小时'],answer:'b',
+      hints:{a:'两分钟有 120 秒，别漏掉第二分钟。再乘 50 试试。',c:'倍率是 50，不是 60。先算出一共多少秒，再换成小时和分钟。'},
+      explanation:'答对了。120 × 50 = 6,000 秒，也就是 100 分钟。'
+    },
+    {
+      id:'budget',title:'一张购物清单',
+      reading:'看清单时，每种商品先算单价乘件数，再把小计相加。用预算减去总价，就是这次能剩下的钱。这道题只用题中给出的价格，不会操作你的钱包。',
+      prompt:'预算 40 联邦币。两本本子，每本 9 币；一瓶茶 6 币。没有其他费用，还剩多少？',
+      labels:['24 币','25 币','16 币'],answer:'c',
+      hints:{a:'24 币是要付的总价。题目问的是付完以后还剩多少。',b:'再看一眼本子的数量。每本 9 币，一共要买两本。'},
+      explanation:'答对了。两本共 18 币，加上茶是 24 币。40 − 24 = 16 币。'
+    },
+    {
+      id:'evidence',title:'核对街区线索',
+      reading:'核对旧地名，先问清“哪里”和“哪一年”。一张今天的照片能证明现在看得见什么，却不能独自证明十年前的站名。优先查同一地点、同一时期、有出处的材料。',
+      prompt:'要核对十年前同一处站牌是否叫“银杏路”，哪条线索最直接？',
+      labels:['当年公交公司留存的带日期、地点和站名的站点表','今天拍到的银杏路站牌','没有日期和出处的转述'],answer:'a',
+      hints:{b:'这张照片能说明今天的站名；问题问的是十年前。',c:'先看看哪份记录同时说明了地点、时间和出处。'},
+      explanation:'答对了。同期站点表能把时间、位置和名称放在一起核对。它仍不能单独证明站牌一直没有迁移。'
+    }
+  ];
+  const course={
+    id:'street-101',title:'银杏路生活课',
+    description:'学会看街区时钟、算购物余款，再用一份旧记录核实站名。每节读一小段，答一道题。答错可以重试，离开后回来接着学。',
+    units:lessons.map(({id,title})=>({id,title})),unitCount:lessons.length
+  };
+  const choices=['a','b','c'];
+  const present=lesson=>lesson?{
+    id:lesson.id,title:lesson.title,reading:lesson.reading,prompt:lesson.prompt,
+    options:lesson.labels.map((label,i)=>({id:choices[i],label}))
+  }:null;
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const send=(body,status=200,headers={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const fail=(status,error,headers)=>send({ok:false,error},status,headers);
+  const busy=()=>fail(503,'课程服务暂时不可用，请稍后重试。');
+  const digest=(...parts)=>sha256(JSON.stringify(parts));
+  const actorFor=id=>digest('study:account:v1',id);
+  async function parse(request){
+    const reader=request.body?.getReader();
+    if(!reader) return null;
+    const data=new Uint8Array(1024);
+    let n=0;
+    try {
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done) break;
+        if(n+value.byteLength>data.length){reader.cancel().catch(()=>{});return null;}
+        data.set(value,n);n+=value.byteLength;
+      }
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data.subarray(0,n)));
+      if(!b||typeof b!=='object'||Array.isArray(b)||!['enroll','answer'].includes(b.action)||
+        typeof b.requestId!=='string'||!uuid.test(b.requestId)) return null;
+      if(Object.hasOwn(b,'courseId')&&b.courseId!==course.id) return null;
+      const expected=b.action==='enroll'?['action','requestId']:['action','requestId','exerciseId','optionId'];
+      if(!Object.keys(b).every(k=>k==='courseId'||expected.includes(k))||
+        !expected.every(k=>Object.hasOwn(b,k)&&typeof b[k]==='string')) return null;
+      const step=b.action==='enroll'?0:lessons.findIndex(l=>l.id===b.exerciseId)+1;
+      if(b.action==='answer'&&(!step||!choices.includes(b.optionId))) return null;
+      return {requestId:b.requestId.toLowerCase(),step,option:b.optionId??null};
+    } catch { return null; } finally { reader.releaseLock(); }
+  }
+  const milestones=`SELECT step,world_ms FROM xile_study_events
+    WHERE actor_key=?1 AND course_id=?2 AND passed=1 ORDER BY step`;
+  async function read(db,user){
+    // Sample the world clock after the immutable milestones to avoid showing
+    // an old date with a newer concurrent completion.
+    const rows=user?(await db.prepare(milestones).bind(await actorFor(user.id),course.id).all()).results:[];
+    const worldMs=await worldNowMs(db);
+    let progress=null,exercise=null;
+    if(rows.length){
+      if(rows.length>lessons.length+1 || rows.some((r,i)=>r.step!==i||r.world_ms>worldMs||
+        (i>0&&rows[i-1].world_ms>r.world_ms))) return busy();
+      const done=rows.length-1,enrolledAt=rows[0].world_ms;
+      const completedAt=done===lessons.length?rows[done].world_ms:null;
+      progress={enrolledAt,completedAt,done,durationMs:(completedAt??worldMs)-enrolledAt};
+      exercise=present(lessons[done]);
+    }
+    return send({ok:true,authenticated:!!user,worldMs,course,progress,exercise});
+  }
+  // 30 accepted operations per rolling real minute. The infrastructure limit
+  // never expires an enrollment, consumes a life or changes game progress.
+  const quota=`(SELECT s.server_ms+60000 FROM xile_study_events s
+    WHERE s.actor_key=?1 AND s.server_ms>c.server_ms-60000
+    ORDER BY s.server_ms DESC LIMIT 1 OFFSET 29)`;
+  // A receipt and its semantic result are one row, never a separate payout.
+  // The requested step MUST follow all completed steps. No client time or
+  // score field is consumed. Checks and insertion are one primary D1 statement.
+  const commit=`INSERT INTO xile_study_events
+    (actor_key,request_key,verifier,course_id,step,passed,world_ms,server_ms)
+    SELECT ?1,?2,?3,?4,?5,?6,c.world_ms,c.server_ms FROM xile_world_now c
+    WHERE c.world_ms>=?7 AND c.day_index=(CAST(?7 AS INTEGER)+28800000)/86400000
+      AND (SELECT count(*) FROM xile_study_events WHERE actor_key=?1 AND course_id=?4 AND passed=1)=?5
+      AND NOT EXISTS(SELECT 1 FROM xile_study_events WHERE actor_key=?1 AND course_id=?4
+        AND passed=1 AND (step>=?5 OR world_ms>c.world_ms))
+      AND NOT EXISTS(SELECT 1 FROM xile_study_events WHERE actor_key=?1 AND request_key=?2)
+      AND ${quota} IS NULL
+    ON CONFLICT DO NOTHING RETURNING step`;
+  const diagnose=`SELECT e.verifier,e.passed,e.step,c.server_ms,${quota} AS next_ms,
+      (SELECT count(*) FROM xile_study_events WHERE actor_key=?1 AND course_id=?3 AND passed=1) AS milestones
+    FROM xile_world_now c LEFT JOIN xile_study_events e ON e.actor_key=?1 AND e.request_key=?2`;
+  async function write(db,user,{requestId,step,option}){
+    const actor=await actorFor(user.id),lesson=lessons[step-1];
+    const [key,proof]=await Promise.all([
+      digest('study:req:v1',actor,requestId),digest('study:payload:v1',actor,requestId,course.id,step,option)
+    ]);
+    const passed=step===0||lesson.answer===option;
+    const success=replayed=>send({
+      ok:true,replayed,correct:step?passed:null,
+      feedback:!step?'已入学。可以从第一节开始，随时回来继续。':passed?lesson.explanation:lesson.hints[option]
+    },replayed?200:201);
+    for(let retry=0;retry<2;retry++) {
+      const sample=await worldNowMs(db);
+      const row=await db.prepare(commit).bind(actor,key,proof,course.id,step,Number(passed),sample).first();
+      if(row?.step===step) return success(false);
+      const state=await db.prepare(diagnose).bind(actor,key,course.id).first();
+      if(!state) return busy();
+      if(state.verifier!=null){
+        if(!equalText(state.verifier,proof)) return fail(409,'请求编号已用于其他操作，请刷新后重试。');
+        if(state.step!==step||state.passed!==Number(passed)) return busy();
+        return success(true);
+      }
+      if(state.milestones!==step)
+        return fail(409,!state.milestones?'请先入学。':!step?'你已入学，刷新后可继续。':'当前练习已变化，请刷新课程后按顺序作答。');
+      if(state.next_ms>state.server_ms)
+        return fail(429,'操作过于频繁，请稍后继续。',{'retry-after':String(Math.ceil((state.next_ms-state.server_ms)/1000))});
+      // A rollover between the two D1 snapshots can require a fresh day checkpoint.
+    }
+    return busy();
+  }
+  return async (request,env)=>{
+    try {
+      const post=request.method==='POST';
+      if(!post&&request.method!=='GET') return fail(405,'不支持此请求方式。',{allow:'GET, POST'});
+      if(post&&!sameOrigin(request)) return fail(403,'请从本站提交。');
+      if(new URL(request.url).search) return fail(400,'不接受额外查询参数。');
+      const db=env.XILE_WORLD_DB;if(!db) return busy();
+      const {user,error}=await currentUser(request,env);
+      if(error) return busy();
+      if(!post) return await read(db,user);
+      if(!user) return fail(401,'请先登录游戏账户。');
+      if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+        return fail(415,'请使用 JSON 格式提交。');
+      if(Number(request.headers.get('content-length'))>1024) return fail(413,'请求内容过长。');
+      const b=await parse(request);
+      return b?await write(db,user,b):fail(400,'请检查课程、选项及请求编号。');
+    } catch {return busy();}
+  };
+})();
+async function worldStudy(request,env){ return m45Study(request,env); }
+
+// Public community calendar, private participation and one atomic effect per receipt.
+const xileGather = (() => {
+  const digest=(...parts)=>sha256(JSON.stringify(parts));
+  const h={'cache-control':'private, no-store',vary:'Cookie'};
+  const ok=(data,status=200)=>json({ok:true,...data},status,h);
+  const err=(status,error,other={})=>json({ok:false,error},status,{...h,...other});
+  const busy=()=>err(503,'活动日历暂不可用，请稍后重试。');
+  const kinds=Object.freeze({'book-club':{name:'街坊读书会',venue:'银杏路阅览室'},'park-walk':{name:'银杏树下散步',venue:'银杏路公园'},'photo-meet':{name:'街景摄影交流',venue:'银杏路广场'}});
+  const uid=/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
+  const ops=['create','join','leave','cancel'];
+  const fields={create:['kind','startMs','capacity'],join:['eventId'],leave:['eventId'],cancel:['eventId']};
+  const query=`SELECT e.id,e.kind,e.start_ms,e.end_ms,e.capacity,e.cancelled,
+    (SELECT COUNT(*)+1 FROM xile_gather_guests g WHERE g.eid=e.id) AS booked,
+    CASE WHEN e.organizer=?1 THEN 'organizer' WHEN EXISTS(
+       SELECT 1 FROM xile_gather_guests g WHERE g.eid=e.id AND g.actor=?1) THEN 'guest' ELSE NULL END AS role
+    FROM xile_gather_events e`;
+  async function read(db,actor){
+    const worldMs=await worldNowMs(db);
+    // The fixed duration CHECK on end_ms lets both public reads seek the calendar by start_ms.
+    const reads=actor?[
+      db.prepare(query+` WHERE e.cancelled=0 AND e.start_ms>?2-7200000 ORDER BY e.start_ms,e.id LIMIT 40`).bind(actor,worldMs),
+      db.prepare(query+` WHERE e.id IN (SELECT id FROM xile_gather_events WHERE organizer=?1 UNION SELECT eid FROM xile_gather_guests WHERE actor=?1) ORDER BY e.start_ms DESC,e.id LIMIT 40`).bind(actor)
+    ]:[db.prepare(query+` WHERE e.cancelled=0 AND e.start_ms>?2-7200000 ORDER BY e.start_ms,e.id LIMIT 40`).bind(null,worldMs)];
+    const [open,mine]=await db.batch(reads);
+    const clean=e=>({id:e.id,kind:e.kind,startMs:e.start_ms,endMs:e.end_ms,capacity:e.capacity,booked:e.booked,
+      status:e.cancelled?'cancelled':e.end_ms<=worldMs?'ended':e.start_ms<=worldMs?'running':'upcoming',role:e.role});
+    return ok({authenticated:!!actor,worldMs,kinds,events:open.results.map(clean),mine:(mine?.results??[]).map(clean)});
+  }
+  async function payload(request){
+    const rd=request.body?.getReader();
+    if(!rd)return null;
+    try{
+      const buffer=new Uint8Array(1152);let n=0;
+      for(;;){
+        const {done,value}=await rd.read();if(done)break;
+        if(value.length+n>buffer.length){rd.cancel().catch(()=>{});return null;}
+        buffer.set(value,n);n+=value.length;
+      }
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,n)));
+      if(!b||!ops.includes(b.action)||typeof b.requestId!=='string'||!uid.test(b.requestId))return null;
+      const keys=['action','requestId',...fields[b.action]];
+      if(Object.keys(b).length!==keys.length||!keys.every(k=>Object.hasOwn(b,k)))return null;
+      if(b.action==='create'){
+        if(typeof b.kind!=='string'||!Object.hasOwn(kinds,b.kind)||!Number.isSafeInteger(b.startMs)||
+           b.startMs<0||b.startMs>253402271999999-7200000||!Number.isInteger(b.capacity)||b.capacity<2||b.capacity>8)return null;
+      } else if(typeof b.eventId!=='string'||!uid.test(b.eventId))return null;
+      return {...b,requestId:b.requestId.toLowerCase(),eventId:b.eventId?.toLowerCase()};
+    }catch{return null;}finally{rd.releaseLock();}
+  }
+  const receipt='SELECT proof,eid FROM xile_gather_receipts WHERE actor=? AND request_key=?';
+  const insert=`INSERT INTO xile_gather_receipts(actor,request_key,proof,op,eid,kind,start_ms,capacity,world_ms,server_ms)
+    SELECT ?1,?2,?3,?4,?5,?6,?7,?8,world_ms,server_ms FROM xile_world_now
+    WHERE world_ms>=?9 AND NOT EXISTS(SELECT 1 FROM xile_gather_receipts WHERE actor=?1 AND request_key=?2)
+    RETURNING eid`;
+  async function write(db,actor,b){
+    const [key,proof]=await Promise.all([digest('gather-request-v1',actor,b.requestId),
+      digest('gather-proof-v1',actor,b.action,b.eventId??null,b.kind??null,b.startMs??null,b.capacity??null)]);
+    const prior=()=>db.prepare(receipt).bind(actor,key).first();
+    const replay=r=>r.proof===proof?ok({eventId:r.eid,replayed:true}):err(409,'这个操作编号已被使用，请刷新后重试。');
+    const prev=await prior();if(prev)return replay(prev);
+    const sample=await worldNowMs(db);
+    let written=null;
+    try{
+      written=await db.prepare(insert).bind(actor,key,proof,b.action,b.eventId??crypto.randomUUID(),
+        b.kind??null,b.startMs??null,b.capacity??null,sample).first();
+    }catch(e){
+      const p=await prior();if(p)return replay(p);
+      const msg=String(e?.message??'');
+      if(msg.includes('gather-rate'))return err(429,'操作较快，请稍等再试。',{'retry-after':'60'});
+      if(msg.includes('gather-schedule'))return err(409,'这个时段不能预约：请选择至少十个游戏分钟以后的空档。每人最多可同时组织两场活动。');
+      if(msg.includes('gather-unavailable'))return err(409,'活动名额、时间或你的参与状态有变化，请刷新日历。');
+      return busy();
+    }
+    if(written)return ok({eventId:written.eid,replayed:false},201);
+    const p=await prior();return p?replay(p):busy();
+  }
+  return async(request,env)=>{
+    try{
+      const post=request.method==='POST';
+      if(!post&&request.method!=='GET')return err(405,'不支持此请求方式。',{allow:'GET, POST'});
+      if(post&&!sameOrigin(request))return err(403,'请从喜乐街区提交。');
+      if(new URL(request.url).search)return err(400,'不接受额外查询参数。');
+      const db=env.XILE_WORLD_DB;if(!db)return busy();
+      const {user,error}=await currentUser(request,env);
+      if(error)return busy();
+      if(post&&!user)return err(401,'请先登录。');
+      const actor=user?await digest('gather-actor-v1',user.id):null;
+      if(!post)return await read(db,actor);
+      if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+        return err(415,'请求格式不正确。');
+      if(Number(request.headers.get('content-length'))>1152)return err(413,'请求过长。');
+      const b=await payload(request);return b?await write(db,actor,b):err(400,'请检查活动、时间和名额。');
+    }catch{return busy();}
+  };
+})();
+async function worldGather(request,env){return xileGather(request,env);}
+
+// One shared community-cabinet supply ledger, unrelated to the paid shop.
+const xileStock = (() => {
+  const h={'cache-control':'private, no-store',vary:'Cookie'};
+  const ok=(d,s=200)=>json({ok:true,...d},s,h);
+  const bad=(s,error,x={})=>json({ok:false,error},s,{...h,...x});
+  const busy=()=>bad(503,'理货台暂未接通，请稍后刷新。');
+  const digest=(...x)=>sha256(JSON.stringify(x));
+  const catalog=Object.freeze({tissue:{name:'纸巾',aisle:'日用架',daily:5},oats:{name:'燕麦',aisle:'早餐架',daily:4},water:{name:'饮用水',aisle:'饮水架',daily:6}});
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const dayFor=ms=>Math.floor((ms+28800000)/86400000);
+  const active=`SELECT s.sku,s.nonce,s.world_ms FROM xile_stock_moves s WHERE s.actor=?1 AND s.world_day=?2 AND s.op='claim'
+    AND NOT EXISTS(SELECT 1 FROM xile_stock_moves f WHERE f.original=s.nonce AND f.op<>'claim')`;
+  async function read(db,actor){
+    const worldMs=await worldNowMs(db),day=dayFor(worldMs);
+    const plan=[
+      db.prepare(`SELECT s.sku,s.op,count(*) AS n FROM xile_stock_moves s WHERE s.world_day=?1 GROUP BY s.sku,s.op`).bind(day)
+    ];
+    if(actor)plan.push(db.prepare(active).bind(actor,day),db.prepare(`SELECT sku,world_ms FROM xile_stock_moves WHERE actor=? AND op='shelve' ORDER BY world_day DESC,world_ms DESC LIMIT 20`).bind(actor));
+    const [roll,current,mine]=await db.batch(plan);
+    const goods=Object.entries(catalog).map(([sku,x])=>{
+      const count=op=>Number(roll.results.find(r=>r.sku===sku&&r.op===op)?.n??0);
+      const shelved=count('shelve'),available=x.daily-count('claim')+count('return');
+      return {sku,...x,shelved,available,onDuty:x.daily-available-shelved};
+    });
+    const row=current?.results?.[0];
+    return ok({authenticated:!!actor,worldMs,goods,carrying:row?{sku:row.sku,readyAt:row.world_ms+300000,claimId:row.nonce}:null,
+      delivered:(mine?.results??[]).map(x=>({sku:x.sku,at:x.world_ms})),
+      today:(mine?.results??[]).filter(x=>dayFor(x.world_ms)===day).length});
+  }
+  async function parse(request){
+    const rd=request.body?.getReader();if(!rd)return null;
+    const bytes=new Uint8Array(768);let n=0;
+    try{
+      for(;;){const {done,value}=await rd.read();if(done)break;
+        if(value.length+n>bytes.length){rd.cancel().catch(()=>{});return null;}bytes.set(value,n);n+=value.length;}
+      const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));
+      const keys=p?.action==='claim'?['action','requestId','sku']:['action','requestId','claimId'];
+      if(!p||!['claim','shelve','return'].includes(p.action)||typeof p.requestId!=='string'||!uuid.test(p.requestId)||
+        Object.keys(p).length!==keys.length||!keys.every(k=>Object.hasOwn(p,k))||
+        (p.action==='claim'&&(typeof p.sku!=='string'||!Object.hasOwn(catalog,p.sku)))||
+        (p.action!=='claim'&&(typeof p.claimId!=='string'||!/^[0-9a-f]{64}$/.test(p.claimId))))return null;
+      return {...p,requestId:p.requestId.toLowerCase()};
+    }catch{return null;}finally{rd.releaseLock();}
+  }
+  const receipt=`SELECT proof FROM xile_stock_moves WHERE actor=? AND nonce=?`;
+  const commit=`INSERT INTO xile_stock_moves(actor,nonce,proof,world_day,world_ms,real_ms,op,sku,original)
+    SELECT ?1,?2,?3,day_index,world_ms,server_ms,?4,?5,?6 FROM xile_world_now
+    WHERE world_ms>=?7 AND day_index=?8 AND NOT EXISTS(SELECT 1 FROM xile_stock_moves WHERE actor=?1 AND nonce=?2)
+    RETURNING op`;
+  async function write(db,actor,body){
+    const {action,requestId,sku}=body;
+    const [key,proof]=await Promise.all([digest('stock-request-v1',actor,requestId),digest('stock-payload-v1',actor,action,sku??null,body.claimId??null)]);
+    const replay=p=>p.proof===proof?ok({action,replayed:true}):bad(409,'这个操作编号已被使用。');
+    const saved=()=>db.prepare(receipt).bind(actor,key).first();
+    let p=await saved();if(p)return replay(p);
+    const worldMs=await worldNowMs(db),day=dayFor(worldMs);
+    const state=action==='claim'?{sku,nonce:key}:await db.prepare(active).bind(actor,day).first();
+    if(!state||(action!=='claim'&&state.nonce!==body.claimId)){
+      p=await saved();return p?replay(p):bad(409,'这箱货已不是你当前领取的周转箱，请刷新。跨日后须重新领货。');
+    }
+    try{
+      const res=await db.prepare(commit).bind(actor,key,proof,action,state.sku,state.nonce,worldMs,day).first();
+      if(res)return ok({action,replayed:false},201);
+    }catch(e){
+      p=await saved();if(p)return replay(p);
+      const m=String(e?.message??'');
+      if(m.includes('stock-rate'))return bad(429,'操作较快，请稍后再试。',{'retry-after':'60'});
+      if(m.includes('stock-claim'))return bad(409,'余货不足、你还有一箱未上架，或今天已上架五箱。');
+      if(m.includes('stock-disposition'))return bad(409,'周转箱状态已变更，或还没到上架时间。');
+      return busy();
+    }
+    p=await saved();return p?replay(p):bad(409,'街区日期刚刚变更，请刷新再试。');
+  }
+  return async(request,env)=>{
+   try{
+     const post=request.method==='POST';
+     if(!post&&request.method!=='GET')return bad(405,'不支持此请求方式。',{allow:'GET, POST'});
+     if(post&&!sameOrigin(request))return bad(403,'请从喜乐街区提交。');
+     if(new URL(request.url).search)return bad(400,'不接受额外查询参数。');
+     const db=env.XILE_WORLD_DB;if(!db)return busy();
+     const {user,error}=await currentUser(request,env);
+     if(error)return busy();
+     if(post&&!user)return bad(401,'请先登录。');
+     const actor=user?await digest('stock-actor-v1',user.id):null;
+     if(!post)return await read(db,actor);
+     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return bad(415,'提交格式不正确。');
+     const b=await parse(request);return b?await write(db,actor,b):bad(400,'请核对商品和操作。');
+   }catch{return busy();}
+  };
+})();
+async function worldStock(request,env){return xileStock(request,env);}
+
+// Xile /kitchen v1. The pot row records a complete cook → offer/eat history.
+// There are no wallet or backpack effects, no cron and no client clocks.
+const xileKitchen47 = (() => {
+  const cards=[
+    ['noodleTomato','番茄汤面','noodle','tomato','dice','soup','high',4,'番茄切丁，汤滚了再下面条。大火快煮，趁面条还带点韧劲就关火。','番茄煮得绵软，面条还留着弹性。'],
+    ['riceMushroom','焦边菌菇饭','rice','mushroom','slice','pan','high',8,'把香菇切成薄片，先煎出香气，再铺一层米饭。用大火把锅底烘出一圈金黄。','香菇边缘微卷，锅底结起薄脆。'],
+    ['noodleMushroom','清汤菌菇面','noodle','mushroom','slice','soup','low',8,'薄薄的香菇片慢慢出味。用汤锅，小火让面条吸足汤汁。','汤清，菌香很足，面条滑溜溜的。'],
+    ['riceTomato','番茄焖饭','rice','tomato','dice','pan','low',12,'番茄切丁，和米饭一起摊进平底锅。加一点水，盖盖，小火慢焖。','揭开锅盖，米粒染得红润，酸甜刚好。']
+  ].map(([id,title,grain,side,cut,vessel,heat,minutes,tip,flavor])=>({id,title,grain,side,cut,vessel,heat,minutes,tip,flavor}));
+  const find=id=>cards.find(x=>x.id===id);
+  const max=2;
+  const labels={rice:'米饭',noodle:'面条',tomato:'番茄',mushroom:'香菇',slice:'切片',dice:'切丁',soup:'汤锅',pan:'平底锅',high:'大火',low:'小火'};
+  const uuid=x=>typeof x==='string'&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(x);
+  const send=(obj,status=200)=>json(obj,status,{'cache-control':'private, no-store',vary:'Cookie'});
+  const refuse=(n,error)=>send({ok:false,error},n);
+  const digest=(...v)=>sha256(JSON.stringify(v));
+  // A covered, automatic keep-warm stage protects a cook who logs out.
+  // Quality depends on the selected process, not on how quickly they come back.
+  function grade(p) {
+    const c=find(p.recipe),problems=[];
+    let score=100;
+    if(p.vessel!==c.vessel){score-=43;problems.push(c.vessel==='pan'?'汤汁太多，饭底不够干爽。':'面条没有浸进汤里，口感不匀。')}
+    if(p.minutes!==c.minutes){score-=Math.abs(p.minutes-c.minutes)*6;problems.push(p.minutes>c.minutes?'时间长了，口感偏软。':'收锅稍早，味道还没进去。')}
+    if(p.heat!==c.heat){score-=28;problems.push(p.heat==='high'?'火太急，水分收得快。':'火太小，少了一点香味。')}
+    if(p.cut!==c.cut){score-=10;problems.push('下次试试'+labels[c.cut]+'，让配菜更入味。')}
+    score=Math.max(0,score);
+    return {score,passed:score>=60,comment:problems.join('')||c.flavor};
+  }
+  function view(p,now,me) {
+    const active=p.ready>now,c=find(p.recipe);
+    return {dish:p.dish,title:c.title,recipe:c.id,mine:p.chef===me,started:p.started,ready:p.ready,
+      offered:p.offered,served:p.served,cut:p.cut,vessel:p.vessel,heat:p.heat,minutes:p.minutes,
+      quality:active?null:grade(p),state:p.served!=null?'served':p.offered!=null?'offered':active?'cooking':'ready'};
+  }
+  async function read(db,actor) {
+    const stamp=await readWorldClock(db);
+    const catalog={ok:true,authenticated:!!actor,labels,cards,max,worldMs:stamp.worldMs,rate:stamp.rate};
+    if(!actor)return send(catalog);
+    // A single batch gives the shelf and the individual kitchen the same instant.
+    const [clock,used,pot,shelf,history,claims,waiting]=await db.batch([
+      db.prepare('SELECT * FROM xile_world_now'),
+      db.prepare('SELECT grain,side FROM xile_kitchen_pots WHERE chef=? AND day=(SELECT day_index FROM xile_world_now)').bind(actor),
+      db.prepare('SELECT * FROM xile_kitchen_pots WHERE chef=? AND offered IS NULL AND served IS NULL').bind(actor),
+      db.prepare('SELECT * FROM xile_kitchen_pots WHERE offered IS NOT NULL AND served IS NULL AND chef<>? ORDER BY offered,dish LIMIT 8').bind(actor),
+      db.prepare('SELECT * FROM xile_kitchen_pots WHERE chef=? ORDER BY started DESC LIMIT 6').bind(actor),
+      db.prepare('SELECT * FROM xile_kitchen_pots WHERE diner=? AND chef<>diner ORDER BY served DESC LIMIT 4').bind(actor),
+      db.prepare('SELECT count(*) AS n FROM xile_kitchen_pots WHERE chef=? AND offered IS NOT NULL AND served IS NULL').bind(actor)
+    ]);
+    const now=worldSnapshotFromDb(clock.results[0]);
+    const stock={rice:max,noodle:max,tomato:max,mushroom:max};
+    for(const x of used.results){stock[x.grain]--;stock[x.side]--}
+    const show=p=>view(p,now.worldMs,actor);
+    const taken=claims.results.filter(p=>Math.floor((p.served+28800000)/86400000)===now.dayIndex).length;
+    return send({...catalog,worldMs:now.worldMs,rate:now.rate,stock,
+      pot:pot.results[0]?show(pot.results[0]):null,shelf:shelf.results.map(show),
+      history:history.results.map(show),claims:claims.results.map(show),remaining:max-taken,offered:waiting.results[0].n});
+  }
+  async function parse(req){
+    const r=req.body?.getReader();if(!r)return null;
+    let n=0;const raw=new Uint8Array(768);
+    try{
+      for(;;){const {value,done}=await r.read();if(done)break;
+        if(n+value.length>raw.length){r.cancel().catch(()=>{});return null}
+        raw.set(value,n);n+=value.length;
+      }
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw.subarray(0,n)));
+      if(!b||!uuid(b.requestId))return null;
+      const {action,requestId,recipe,cut,vessel,heat,minutes,dish}=b;
+      if(action==='cook'&&Object.keys(b).length===7&&find(recipe)&&['slice','dice'].includes(cut)
+         &&['pan','soup'].includes(vessel)&&['low','high'].includes(heat)&&[4,8,12].includes(minutes))
+        return {action,requestId:requestId.toLowerCase(),recipe,cut,vessel,heat,minutes};
+      if(['offer','eat','take'].includes(action)&&Object.keys(b).length===3&&uuid(dish))
+        return {action,requestId:requestId.toLowerCase(),dish:dish.toLowerCase()};
+      return null;
+    }catch{return null}finally{r.releaseLock()}
+  }
+  // Shared UUID domain across all four actions. Each receipt is part of the
+  // same atomic statement that spends the ration or transfers the meal.
+  const free=`NOT EXISTS(SELECT 1 FROM xile_kitchen_pots WHERE chef=?1 AND start_key=?2)
+    AND NOT EXISTS(SELECT 1 FROM xile_kitchen_pots WHERE offer_key=?2)
+    AND NOT EXISTS(SELECT 1 FROM xile_kitchen_pots WHERE serve_key=?2)`;
+  const start=`INSERT INTO xile_kitchen_pots
+    (chef,start_key,fingerprint,dish,recipe,grain,side,cut,vessel,heat,minutes,started,ready,day)
+    SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,c.world_ms,c.world_ms+60000*?11,c.day_index
+    FROM xile_world_now c
+    WHERE ${free} AND c.world_ms>=?12 AND c.day_index=c.floor_day_index
+      AND NOT EXISTS(SELECT 1 FROM xile_kitchen_pots WHERE chef=?1 AND offered IS NULL AND served IS NULL)
+      AND (SELECT COUNT(*) FROM xile_kitchen_pots WHERE chef=?1 AND day=c.day_index AND grain=?6)<2
+      AND (SELECT COUNT(*) FROM xile_kitchen_pots WHERE chef=?1 AND day=c.day_index AND side=?7)<2
+    ON CONFLICT DO NOTHING RETURNING dish`;
+  const manage=action=>{
+    const offer=action==='offer',take=action==='take';
+    const change=offer?'offered=c.world_ms,offer_key=?2':'served=c.world_ms,serve_key=?2,diner=?1';
+    const condition=take?`p.chef<>?1 AND p.offered IS NOT NULL AND p.offered<=c.world_ms
+      AND (SELECT COUNT(*) FROM xile_kitchen_pots WHERE diner=?1 AND chef<>diner
+        AND served>=c.day_index*86400000-28800000)<2`:'p.chef=?1 AND p.offered IS NULL';
+    const available=offer?` AND (SELECT count(*) FROM xile_kitchen_pots
+      WHERE chef=?1 AND offered IS NOT NULL AND served IS NULL)<2`:'';
+    return `UPDATE xile_kitchen_pots AS p SET ${change} FROM xile_world_now AS c
+      WHERE p.dish=?3 AND p.served IS NULL AND p.ready<=c.world_ms AND c.world_ms>=?4
+        AND c.day_index=c.floor_day_index AND ${condition}${available} AND ${free} RETURNING dish`;
+  };
+  async function write(db,actor,b){
+    const key=await digest('k47:req',actor,b.requestId);
+    const proof=await digest('k47:body',actor,b);
+    if(b.action==='offer'){
+      // Ingredients, technique and cooking duration never change after start.
+      const own=await db.prepare('SELECT * FROM xile_kitchen_pots WHERE chef=? AND dish=?').bind(actor,b.dish).first();
+      if(!own||!grade(own).passed)return refuse(409,'只能分享自己做好、达到菜谱标准的餐点。');
+    }
+    const now=await worldNowMs(db);
+    const c=find(b.recipe);
+    const change=b.action==='cook'?db.prepare(start).bind(actor,key,proof,crypto.randomUUID(),c.id,c.grain,c.side,b.cut,b.vessel,b.heat,b.minutes,now)
+      :db.prepare(manage(b.action)).bind(actor,key,b.dish,now);
+    const changed=await change.first();
+    if(changed)return send({ok:true,replayed:false,dish:changed.dish},201);
+    const existing=await db.prepare(`SELECT dish,'cook' AS action,fingerprint FROM xile_kitchen_pots WHERE chef=?1 AND start_key=?2
+      UNION ALL SELECT dish,'offer',NULL FROM xile_kitchen_pots WHERE chef=?1 AND offer_key=?2
+      UNION ALL SELECT dish,CASE WHEN diner=chef THEN 'eat' ELSE 'take' END,NULL FROM xile_kitchen_pots WHERE diner=?1 AND serve_key=?2`).bind(actor,key).first();
+    if(existing){
+      if(b.action===existing.action&&(c?equalText(existing.fingerprint,proof):existing.dish===b.dish))
+        return send({ok:true,replayed:true,dish:existing.dish});
+      return refuse(409,'这次操作编号已经用过，请刷新厨房。');
+    }
+    return refuse(409,b.action==='cook'?'请检查今日余量，先收好上一锅。':b.action==='take'?'这份餐点已被领走，或今天已领满两份。':b.action==='offer'?'餐柜每人限放两份，请刷新查看余位和出锅状态。':'这道菜还没做好，或已经收过了。请刷新看看。');
+  }
+  return async(request,env)=>{
+    try{
+      if(!['POST','GET'].includes(request.method))return refuse(405,'请使用 GET 或 POST。');
+      if(new URL(request.url).search)return refuse(400,'请勿附加查询参数。');
+      const post=request.method==='POST';
+      if(post&&!sameOrigin(request))return refuse(403,'请从本站提交。');
+      const db=env.XILE_WORLD_DB;
+      const {user,error}=await currentUser(request,env);
+      if(!db||error)throw Error();
+      const actor=user?await digest('k47:chef',user.id):null;
+      if(!post)return await read(db,actor);
+      if(!actor)return refuse(401,'请先登录。');
+      if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return refuse(415,'请使用 JSON。');
+      const b=await parse(request);
+      return b?await write(db,actor,b):refuse(400,'请检查菜谱、火候和操作编号。');
+    }catch{return refuse(503,'厨房暂时没连上，请稍后再试。')}
+  }
+})();
+async function worldKitchen(request,env){return xileKitchen47(request,env)}
+
+// M47 jobs • constrained, anonymous community route cards; never export account or ticket data.
+const m47JobDesk=(()=>{
+ const respond=(data,status=200,h={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...h});
+ const err=(code,error,h)=>respond({ok:false,error},code,h);
+ const busy=()=>err(503,'暂时无法核对招募记录。请刷新后再试。');
+ const hash=(...args)=>sha256(JSON.stringify(args));
+ const names={map:'线路制图志愿者',archive:'线路编目志愿者'};
+ const themes={direct:'一站直达',change:'换乘图鉴',water:'水上航线',market:'逛花市',post:'访邮局'};
+ const byOutcome={accepted:'已加入，可以开始工作。',study:'已收件，待补课。完成银杏路生活课后重新提交。',left:'已退出。交付的作品仍然保留。',drawn:'线路卡已上墙，等待编目。',filed:'已归入馆藏，可以按专题找到这张线路卡了。'};
+ // Bump when the recurrence/source changes. This is timetable projection,
+ // not actual seat availability or a reservation. No private itinerary is read.
+ const edition='T1';
+ function templates(){
+   const list=[];
+   for(const start of [6,12,18]){
+     function extend(at,legs,visited){
+       for(const [line,from,to,offset,interval,minutes] of transitLines){
+         if((legs.length&&from!==legs.at(-1).to)||visited.has(to))continue;
+         const first=360+offset, leave=first+Math.max(0,Math.ceil((at-first)/interval))*interval;
+         if(leave>=1440)continue;
+         const path=legs.concat({line,from,to,leave,arrive:leave+minutes});
+         const id=edition+'-'+start+'-'+path.map(x=>x.line).join('-');
+         list.push({id,start,legs:path});
+         if(path.length<3)extend(leave+minutes+Math.floor(transitChange/transitMinute)+1,path,new Set([...visited,from,to]));
+       }
+     }
+     extend(60*start,[],new Set());
+   }
+   if(!list.length||new Set(list.map(t=>t.id)).size!==list.length||list.length>128)throw Error('review timetable edition');
+   return new Map(list.map(t=>[t.id,t]));
+ }
+ let cards; // Lazy: changes to transit data cannot block unrelated Worker routes.
+ function matches(t,topic){
+   const legs=t.legs;
+   return topic==='direct'?legs.length===1:topic==='change'?legs.length>1:
+     topic==='water'?legs.some(l=>l.line.startsWith('F')):
+     topic==='market'?legs.at(-1).to==='dh':topic==='post'?legs.at(-1).to==='sq':false;
+ }
+ const activeQuery=`SELECT revision,outcome,world_ms FROM xile_jobs_events WHERE actor=?1 AND job=?2
+   AND action IN ('apply','leave') ORDER BY revision DESC LIMIT 1`;
+ const qualified=`SELECT COUNT(*) AS n FROM xile_study_events WHERE actor_key=?1
+   AND course_id='street-101' AND passed=1 AND step BETWEEN 0 AND 3`;
+ const publicQ=`SELECT d.route_key AS id,d.material,d.world_ms AS drawnAt,a.material AS category,a.world_ms AS filedAt,
+    d.actor=?1 AS mine,a.actor=?1 AS filedByMe
+   FROM xile_jobs_events d LEFT JOIN xile_jobs_events a ON a.route_key=d.route_key AND a.action='catalogue' AND a.route_key IS NOT NULL
+   WHERE d.action='draw' AND d.route_key IS NOT NULL ORDER BY d.world_ms DESC,d.route_key LIMIT 128`;
+ async function get(db,who){
+   const queries=[db.prepare(publicQ).bind(who?.actor??'')];
+   if(who)queries.push(...Object.keys(names).map(j=>db.prepare(activeQuery).bind(who.actor,j)),db.prepare(qualified).bind(who.study));
+   const [posted,m,a,s]=await db.batch(queries);
+   const states={};
+   for(const [i,j] of [m,a].entries()){
+     const row=j?.results[0];
+     states[Object.keys(names)[i]]=row?{revision:row.revision,status:row.outcome,updatedAt:row.world_ms}:{revision:0,status:'open'};
+   }
+   const worldMs=await worldNowMs(db);
+   const works=posted.results.map(x=>({id:x.id,card:JSON.parse(x.material),drawnAt:x.drawnAt,filedAt:x.filedAt,
+       topic:x.category===null?null:JSON.parse(x.category).topic,mine:Boolean(x.mine),filedByMe:Boolean(x.filedByMe)}));
+   return respond({ok:true,worldMs,authenticated:!!who,context:who?.context??null,capacity:cards.size,courseComplete:s?.results[0].n===4,states,names,themes,stops:transitStops,
+     templates:states.map.status==='accepted'?[...cards.values()]:[],works});
+ }
+ async function payload(request){
+   const r=request.body?.getReader();if(!r)return null;
+   const bytes=new Uint8Array(768);let n=0;
+   try{
+     for(;;){
+       const v=await r.read();if(v.done)break;
+       if(n+v.value.length>bytes.length){r.cancel().catch(()=>{});return null;}
+       bytes.set(v.value,n);n+=v.value.length;
+     }
+     const b=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(0,n)));
+     if(!b||!['apply','leave','draw','catalogue'].includes(b.action)||typeof b.job!=='string'||!Object.hasOwn(names,b.job)||
+       !Number.isSafeInteger(b.revision)||b.revision<0||b.revision>2147483646||
+       typeof b.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.requestId))return null;
+     if(typeof b.context!=='string'||!/^[0-9a-f]{24}$/.test(b.context))return null;
+     const keys=['requestId','action','job','revision','context'];
+     if(b.action==='draw'||b.action==='catalogue'){
+       if(b.job!==(b.action==='draw'?'map':'archive')||!cards.has(b.card))return null;
+       keys.push('card');
+       if(b.action==='catalogue'){
+         if(typeof b.topic!=='string'||!Object.hasOwn(themes,b.topic))return null;
+         keys.push('topic');
+       }
+     }
+     return Object.keys(b).length===keys.length&&keys.every(k=>Object.hasOwn(b,k))?b:null;
+   }catch{return null}finally{r.releaseLock()}
+ }
+ // One append per accepted transition. The head, eligibility, publication,
+ // idempotency receipt and time are checked by the very same SQLite statement.
+ const writeSQL=`WITH head AS (
+   SELECT revision,outcome,world_ms FROM xile_jobs_events
+    WHERE actor=?1 AND job=?4 AND action IN ('apply','leave') ORDER BY revision DESC LIMIT 1
+ ), pre AS (
+    SELECT COALESCE((SELECT revision FROM head),0) AS rev, COALESCE((SELECT outcome FROM head),'open') AS status,
+    COALESCE((SELECT world_ms FROM head),0) AS since,
+    (?4='archive' OR (SELECT COUNT(*) FROM xile_study_events WHERE actor_key=?9 AND course_id='street-101'
+      AND step BETWEEN 0 AND 3 AND passed=1)=4) AS ready
+ )
+ INSERT INTO xile_jobs_events(actor,receipt,proof,job,action,outcome,revision,route_key,material,world_ms,server_ms)
+ SELECT ?1,?2,?3,?4,?5,
+ CASE ?5 WHEN 'apply' THEN CASE WHEN p.ready THEN 'accepted' ELSE 'study' END
+ WHEN 'leave' THEN 'left' WHEN 'draw' THEN 'drawn' ELSE 'filed' END,
+ p.rev+(?5 IN ('apply','leave')),?7,?8,c.world_ms,c.server_ms
+ FROM pre p CROSS JOIN xile_world_now c
+ WHERE p.rev=?6 AND c.world_ms>=MAX(?10,p.since) AND c.day_index=c.floor_day_index
+ AND (?5='apply' AND (p.status IN ('open','left') OR (p.status='study' AND p.ready))
+     AND (SELECT COUNT(*) FROM xile_jobs_events WHERE route_key IS NOT NULL
+       AND action=CASE ?4 WHEN 'map' THEN 'draw' ELSE 'catalogue' END)<?12
+   OR ?5='leave' AND p.status IN ('accepted','study')
+   OR ?5='draw' AND p.status='accepted'
+   OR ?5='catalogue' AND p.status='accepted' AND EXISTS(SELECT 1 FROM xile_jobs_events
+     WHERE action='draw' AND route_key=?7 AND world_ms<=c.world_ms AND material=?11))
+ AND NOT EXISTS(SELECT 1 FROM xile_jobs_events WHERE actor=?1 AND server_ms>c.server_ms-60000
+   ORDER BY server_ms DESC LIMIT 1 OFFSET 19)
+ AND NOT EXISTS(SELECT 1 FROM xile_jobs_events WHERE actor=?1 AND server_ms>c.server_ms-86400000
+   ORDER BY server_ms DESC LIMIT 1 OFFSET 119)
+ ON CONFLICT DO NOTHING RETURNING outcome,world_ms`;
+ async function write(db,who,b){
+   const {action,job,revision,requestId,card=null,topic=null}=b;
+   const material=card===null?null:JSON.stringify(cards.get(card));
+   if(action==='catalogue'&&!matches(cards.get(card),topic))return err(422,'专题与线路不符，请核对站点和换乘次数。');
+   const [receipt,proof]=await Promise.all([hash('jobs:req:v1',who.actor,requestId),hash('jobs:body:v1',who.actor,requestId,action,job,revision,card,topic)]);
+   const accepted=(row,replayed)=>respond({ok:true,replayed,outcome:row.outcome,at:row.world_ms,message:byOutcome[row.outcome]},replayed?200:201);
+   for(let i=0;i<2;i++){
+     const now=await worldNowMs(db);
+     const row=await db.prepare(writeSQL).bind(who.actor,receipt,proof,job,action,revision,card,
+          action==='catalogue'?JSON.stringify({topic}):material,who.study,now,material,cards.size).first();
+     if(row)return accepted(row,false);
+     const result=await db.prepare(`SELECT e.proof,e.outcome,e.world_ms,c.server_ms,c.day_index,c.floor_day_index,
+       (SELECT server_ms+60000 FROM xile_jobs_events WHERE actor=?1 AND server_ms>c.server_ms-60000 ORDER BY server_ms DESC LIMIT 1 OFFSET 19) AS minute,
+       (SELECT server_ms+86400000 FROM xile_jobs_events WHERE actor=?1 AND server_ms>c.server_ms-86400000 ORDER BY server_ms DESC LIMIT 1 OFFSET 119) AS day
+       FROM xile_world_now c LEFT JOIN xile_jobs_events e ON e.actor=?1 AND e.receipt=?2`).bind(who.actor,receipt).first();
+     if(!result)return busy();
+     if(result.proof)return equalText(result.proof,proof)?accepted(result,true):err(409,'此操作编号已使用，请刷新。');
+     if(result.day_index!==result.floor_day_index)continue;
+     const delay=Math.max(result.minute||0,result.day||0)-result.server_ms;
+     if(delay>0)return err(429,'提交过于频繁，请稍后再试。',{'retry-after':String(Math.ceil(delay/1000))});
+     return err(409,'申请或图卡状态已变化。请刷新并核对任职资格、结课情况与待办列表。');
+   }
+   return busy();
+ }
+ return async(request,env)=>{
+   try{
+     cards??=templates();
+     const post=request.method==='POST';
+     if(!post&&request.method!=='GET')return err(405,'请选择查询或提交。',{allow:'GET, POST'});
+     if(post&&!sameOrigin(request))return err(403,'请从本站提交。');
+     if(new URL(request.url).search)return err(400,'不接受查询参数。');
+     const db=env.XILE_WORLD_DB;if(!db)return busy();
+     const {user,error,tokenHash}=await currentUser(request,env);if(error)return busy();
+     if(post&&!user)return err(401,'登录后再提交。');
+     const who=user?{context:(await hash('jobs:viewer:v1',tokenHash,user.id)).slice(0,24),actor:await hash('jobs:account:v1',user.id),study:await hash('study:account:v1',user.id)}:null;
+     if(!post)return await get(db,who);
+     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return err(415,'仅接受 JSON。');
+     if(Number(request.headers.get('content-length'))>768)return err(413,'请求过长。');
+     const b=await payload(request);
+     if(b&&!equalText(who.context,b.context))return err(409,'登录账户已变化，请刷新后再操作。');
+     return b?await write(db,who,b):err(400,'请检查岗位、线路及操作编号。');
+   }catch{return busy();}
+ };
+})();
+async function worldJobs(request,env){return m47JobDesk(request,env);}
+
+// Public previews and authenticated circulation. Requires shared helpers
+// currentUser, sameOrigin, json, sha256, equalText, worldNowMs. No account writes.
+const xileLibraryV1=(()=>{
+  const titles=[
+    {id:'rain',title:'下雨的第三站',genre:'短篇小说',blurb:'他带着一把没有伞面的伞，等一辆不再停靠的车。',pages:[
+      '修伞铺歇业那天，徐师傅把余下的三根伞骨寄给老顾，纸盒里另有一张公交票。票面上用钢笔写着：下雨，第三站。\n\n老顾把那三根伞骨安回去，伞面却还缺着。他举着一朵空花，出门去赶车。',
+      '头一站是超市，第二站是学校。第三站，车没停。老顾探头去看，只看见一株贴着伤疤的银杏。\n\n“早撤啦。”司机从后视镜里看他，“要不下站放您下来，往回走两步？”',
+      '树下果真有一道凳子。徐师傅坐在左边，好像他们昨天才约过今天。脚边是一台掉了漆的缝纫机，手轮还在晃。\n\n“我就知道你认得老票。”他拍了拍右边的位置，把一叠折好的蓝布交给老顾。',
+      '两个人把布沿着旧针脚一寸寸缝上。雨快停时，徐师傅把线咬断，问他：“将来还在这儿见？”\n\n老顾撑开新伞。天光透过蓝布，深一块浅一块，全是过去的补丁。\n\n“得等雨。”他说。'
+    ]},
+    {id:'lamp',title:'窗口亮着的那盏灯',genre:'街坊随笔',blurb:'从花市回来，抬头看见二楼的一点橘黄。',pages:[
+      '花市收摊，我常带两样东西回家。一束是别人挑剩下的洋桔梗，另一样是车窗上我的倒影。车过石桥，河面把天光翻过来，车窗上的我忽然就有了一件蓝衬衣。',
+      '下车再走一段，街角二楼总亮着灯。窗台上搭着一条白毛巾，风往哪边吹，毛巾就往那边弯。这是我进家门以前，最后一个认路的记号。',
+      '有天傍晚停电，我拎着花在街口站了好一阵。二楼有人推窗问：“卖花的，今天还有白的没有？”\n\n我往上举了举，听见一阵脚步声急急地跑下楼来。',
+      '她挑了一枝最歪的，回去插在灯旁边。从街口看过去，那朵白花贴着黑黑的窗。\n\n第二天通电，花还在。以后每逢周三，我的车一到站，她就把那盏小灯开了。'
+    ]},
+    {id:'ferry',title:'南湾港的风向簿',genre:'观察手记',blurb:'一只橘子、一条缆绳和一张始终没画完的地图。',pages:[
+      '第一日，清晨。渡船还没来，木栈桥上滚过一只橘子。我捡起来还给卖水果的姑娘，在本子上画了第一支箭头，指向有太阳的那一头。',
+      '第三日，傍晚。桥上系着一条松松的缆绳，海鸥落在绳上，像一个写得过重的逗号。我坐了两班船的工夫，等它飞起来，好把绳子的弧度画准。',
+      '第六日，午后。姑娘来看我的风向图。她问：“这只橘子也算风吹的？”我把铅笔搁下。落潮后看得清楚，整段栈桥都朝船头斜着。\n\n我们往回走了几步，先把那支箭头擦了。',
+      '第七日，无风。我在桥头绑了一小条棉布，明天来看。\n\n最后一页夹着一张船票，背面留给下一位借走这本簿子的人：你到南湾那天，海上是什么颜色？'
+    ]}
+  ];
+  const copies=2,limit=2,term=14*86400000;
+  const send=(body,status=200,headers={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const fail=(status,error,headers)=>send({ok:false,error},status,headers);
+  const unavailable=()=>fail(503,'借阅服务暂时不可用，请稍后再试。');
+  const digest=(...parts)=>sha256(JSON.stringify(parts));
+  const memberOf=id=>digest('library:v1',id);
+  const readerTag=async member=>(await digest('library:reader:v1',member)).slice(0,32);
+  const catalogSQL=`WITH catalog(book) AS (VALUES ('rain'),('lamp'),('ferry'))
+      SELECT b.book,c.world_ms,
+        (SELECT count(*) FROM xile_library_loans WHERE book=b.book AND ends_ms>c.world_ms) AS taken,
+        l.borrowed_ms,l.ends_ms,l.returned,l.revision AS loan_revision,
+        m.page,m.note,m.updated_ms,m.revision AS mark_revision
+      FROM catalog b CROSS JOIN xile_world_now c
+      LEFT JOIN xile_library_loans l ON l.member=?1 AND l.book=b.book
+      LEFT JOIN xile_library_marks m ON m.member=?1 AND m.book=b.book`;
+  async function read(db,user){
+    const member=user?await memberOf(user.id):'';
+    const clock=await worldNowMs(db);
+    const rows=(await db.prepare(catalogSQL).bind(member).all()).results;
+    const now=rows[0]?.world_ms;
+    if(!Number.isSafeInteger(now)||now<clock||rows.length!==titles.length) return unavailable();
+    const books=titles.map(({id,title,genre,blurb,pages})=>{
+      const r=rows.find(b=>b.book===id);
+      if(!r||r.world_ms!==now||r.taken<0||r.taken>copies)throw Error();
+      const active=r.ends_ms>now;
+      const loan=r.borrowed_ms==null?null:{status:active?'active':r.returned?'returned':'expired',
+        borrowedAt:r.borrowed_ms,endsAt:r.ends_ms};
+      const mark=r.page?{page:r.page,note:r.note,savedAt:r.updated_ms}:null;
+      return {id,title,genre,blurb,available:copies-r.taken,total:pages.length,pages:active?pages:[pages[0]],
+        loan,mark,loanRev:r.loan_revision||0,markRev:r.mark_revision||0};
+    });
+    return send({ok:true,reader:user?await readerTag(member):null,worldMs:now,copies,limit,days:term/86400000,books});
+  }
+  const allowedUUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+  async function parse(request){
+    const reader=request.body?.getReader();
+    if(!reader)return null;
+    try{
+      const bytes=new Uint8Array(4096);let length=0;
+      for(;;){
+        const chunk=await reader.read();if(chunk.done)break;
+        if(length+chunk.value.byteLength>4096){reader.cancel().catch(()=>{});return null;}
+        bytes.set(chunk.value,length);length+=chunk.value.byteLength;
+      }
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,length)));
+      if(!b||Array.isArray(b)||!['borrow','return','mark','erase'].includes(b.action))return null;
+      const keys=['action','book','reader','loanRev','markRev','requestId'];
+      if(b.action==='mark')keys.push('page','note');
+      if(Object.keys(b).length!==keys.length||keys.some(k=>!Object.hasOwn(b,k)))return null;
+      if(typeof b.reader!=='string'||!/^[a-f0-9]{32}$/.test(b.reader)||
+         typeof b.requestId!=='string'||!allowedUUID.test(b.requestId)||
+         !titles.some(t=>t.id===b.book)||![b.loanRev,b.markRev].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
+      if(b.action==='mark'&&(!Number.isInteger(b.page)||b.page<1||b.page>4||typeof b.note!=='string'||
+          b.note.length>500||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ud800-\udfff]/u.test(b.note)))return null;
+      return b;
+    }catch{return null;}finally{reader.releaseLock();}
+  }
+  // The batch holds an isolated transaction. A new random operation_token makes
+  // the second statement a no-op on replays, even if the same request is raced.
+  const quota=`(SELECT count(*) FROM xile_library_receipts r
+        WHERE r.member=?1 AND r.server_ms>c.server_ms-60000)>=18
+      OR (SELECT count(*) FROM xile_library_receipts r
+        WHERE r.member=?1 AND r.server_ms>c.server_ms-86400000)>=200`;
+  const accept=`INSERT INTO xile_library_receipts
+      (member,request_key,verifier,operation_token,book,action,world_ms,server_ms)
+    SELECT ?1,?2,?3,?4,?5,?6,c.world_ms,c.server_ms FROM xile_world_now c
+    LEFT JOIN xile_library_loans l ON l.member=?1 AND l.book=?5
+    LEFT JOIN xile_library_marks m ON m.member=?1 AND m.book=?5
+    WHERE c.world_ms>=?7 AND c.day_index=(CAST(?7 AS INTEGER)+28800000)/86400000
+    AND coalesce(l.revision,0)=?8 AND coalesce(m.revision,0)=?9
+    AND NOT EXISTS(SELECT 1 FROM xile_library_receipts WHERE member=?1 AND request_key=?2)
+    AND NOT (${quota})
+    AND ( (?6='borrow' AND coalesce(l.ends_ms,0)<=c.world_ms AND c.world_ms<=253401062399999
+      AND (SELECT count(*) FROM xile_library_loans WHERE member=?1 AND ends_ms>c.world_ms)<2
+      AND (SELECT count(*) FROM xile_library_loans WHERE book=?5 AND ends_ms>c.world_ms)<2)
+      OR (?6 IN ('return','mark') AND l.ends_ms>c.world_ms AND l.borrowed_ms<=c.world_ms)
+      OR (?6='erase' AND m.page>0))
+    ON CONFLICT DO NOTHING`;
+  const applyLoan=`INSERT INTO xile_library_loans(member,book,borrowed_ms,ends_ms,returned,revision)
+      SELECT r.member,r.book,CASE WHEN action='borrow' THEN world_ms ELSE l.borrowed_ms END,
+        CASE WHEN action='borrow' THEN world_ms+1209600000 ELSE world_ms END,
+        CASE WHEN action='borrow' THEN 0 ELSE 1 END,coalesce(l.revision,0)+1
+      FROM xile_library_receipts r LEFT JOIN xile_library_loans l ON l.member=r.member AND l.book=r.book
+      WHERE r.member=?1 AND r.request_key=?2 AND r.operation_token=?3
+      ON CONFLICT(member,book) DO UPDATE SET borrowed_ms=excluded.borrowed_ms, ends_ms=excluded.ends_ms,
+        returned=excluded.returned,revision=excluded.revision`;
+  const applyMark=`INSERT INTO xile_library_marks(member,book,page,note,updated_ms,revision)
+      SELECT r.member,r.book,?4,?5,r.world_ms,coalesce(m.revision,0)+1
+      FROM xile_library_receipts r LEFT JOIN xile_library_marks m ON m.member=r.member AND m.book=r.book
+      WHERE r.member=?1 AND r.request_key=?2 AND r.operation_token=?3
+      ON CONFLICT(member,book) DO UPDATE SET page=excluded.page,note=excluded.note,
+        updated_ms=excluded.updated_ms,revision=excluded.revision`;
+  async function write(db,user,b){
+    const member=await memberOf(user.id);
+    if(!equalText(b.reader,await readerTag(member)))return fail(409,'登录账户已变化，请重新打开图书馆。');
+    const key=await digest('lib:req',member,b.requestId.toLowerCase());
+    const proof=await digest('lib:op',member,key,b.action,b.book,b.loanRev,b.markRev,b.page??0,b.note??'');
+    const isLoan=b.action==='borrow'||b.action==='return';
+    for(let pass=0;pass<2;pass++){
+      const token=crypto.randomUUID(),sample=await worldNowMs(db);
+      const first=db.prepare(accept).bind(member,key,proof,token,b.book,b.action,sample,b.loanRev,b.markRev);
+      const second=isLoan?db.prepare(applyLoan).bind(member,key,token):
+        db.prepare(applyMark).bind(member,key,token,b.page??0,b.note??'');
+      const result=await db.batch([first,second,db.prepare(`SELECT r.verifier,r.operation_token,r.world_ms,
+        (${quota}) AS limited,c.day_index FROM xile_world_now c
+        LEFT JOIN xile_library_receipts r ON r.member=?1 AND r.request_key=?2`).bind(member,key)]);
+      const receipt=result[2].results[0];
+      if(!receipt)return unavailable();
+      if(receipt.verifier){
+        if(!equalText(receipt.verifier,proof))return fail(409,'这个请求编号已用于另一项操作。');
+        const replayed=receipt.operation_token!==token;
+        return send({ok:true,replayed,action:b.action,book:b.book,worldMs:receipt.world_ms},replayed?200:201);
+      }
+      if(receipt.limited)return fail(429,'操作过于频繁，请稍后再试。');
+      if(receipt.day_index===Math.floor((sample+28800000)/86400000))break;
+    }
+    return fail(409,'库存、借阅或书签已变化，请刷新后再试。');
+  }
+  return async(request,env)=>{
+    try{
+      const post=request.method==='POST';
+      if(!post&&request.method!=='GET')return fail(405,'请使用 GET 或 POST。',{allow:'GET, POST'});
+      if(post&&!sameOrigin(request))return fail(403,'请从本站提交。');
+      if(new URL(request.url).search)return fail(400,'请勿附加查询参数。');
+      const db=env.XILE_WORLD_DB;if(!db)return unavailable();
+      const {user,error}=await currentUser(request,env);if(error)return unavailable();
+      if(!post)return await read(db,user);
+      if(!user)return fail(401,'请先登录。');
+      if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+        return fail(415,'请使用 JSON 格式。');
+      if(Number(request.headers.get('content-length'))>4096)return fail(413,'请求过长。');
+      const b=await parse(request);
+      return b?await write(db,user,b):fail(400,'请检查书号、页码及操作内容。');
+    }catch{return unavailable();}
+  };
+})();
+async function worldLibraryRoom(request,env){return xileLibraryV1(request,env);}
+
+// M47 ・ append-only itinerary ledger. Requires existing transitTicket, transitStops,
+// currentUser, sameOrigin, readWorldClock, sha256, json. No ticket or payment mutations.
+const worldJourneys = (() => {
+  const minute = 60000, day = 86400000, quarter = 15 * minute;
+  const catalog = [
+    ['bus','leaves','银杏拓印',  8,18, 90,'在树下挑一枚完整的扇叶，去街角的印台拓下叶脉。','扇叶'],
+    ['bus','lantern','长街寻灯',18,24,120,'沿着街灯走到老招牌下，找一盏琥珀色的灯。','街灯'],
+    ['sq','mail','邮戳小展',    9,17, 90,'比较桥南、桥北的旧邮戳，看看地名在何时改了字。','信封'],
+    ['sq','bridge','桥影写生',  0,24,120,'在石桥南岸找一处倒影，把水纹和拱洞留在画纸上。','桥影'],
+    ['nw','boat','灯塔望船',    0,24,120,'登上观景坡，沿着渡轮的尾波辨认出港航道。','灯塔'],
+    ['nw','tide','潮汐讲堂',    9,19, 90,'到码头看潮位尺，听值班员讲解水线的变化。','潮线'],
+    ['dh','flower','花市选色',  6,15, 90,'在早市的摊位间挑三种花色，为一束花搭配深浅。','花束'],
+    ['dh','lake','湖畔观鸟',    6,20,120,'沿着芦苇湾的栈道走到尽头，留意浅滩上的白鹭。','白鹭']
+  ].map(([stop,id,title,open,close,minutes,guide,seal])=>({stop,id,title,open,close,minutes,guide,seal}));
+  const lookup = id=>catalog.find(a=>a.id===id);
+  const uuid = v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+  const send=(obj,status=200,more={})=>json(obj,status,{'cache-control':'private, no-store',vary:'Cookie',...more});
+  const fail=(error,status)=>send({ok:false,error},status);
+  async function payload(r){
+    if(!r.body||r.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return;
+    const reader=r.body.getReader(), bytes=new Uint8Array(1024);
+    try{
+      let n=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(n+value.length>bytes.length){reader.cancel().catch(()=>{});return}
+        bytes.set(value,n);n+=value.length;
+      }
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));
+      if(!b||!['save','cancel','stamp','lodge','checkin','leave'].includes(b.op)||!uuid(b.requestId)||!uuid(b.plan)||!uuid(b.ticket)||
+        !Number.isSafeInteger(b.version)||b.version<0||b.version>=2147483647)return;
+      if(['lodge','checkin','leave'].includes(b.op)){
+        if(Object.keys(b).length!==6||!Number.isSafeInteger(b.night)||b.night<0||b.night>253402235999999||
+            b.night%day!==46800000||!({lodge:[0],checkin:[1],leave:[1,2]})[b.op].includes(b.version))return;
+        return {op:b.op,requestId:b.requestId,ticket:b.ticket,plan:b.plan,version:b.version,night:b.night};
+      }
+      const save=b.op==='save';
+      if(Object.keys(b).length!==(save?7:5))return;
+      if(save&&(!lookup(b.activity)||!Number.isSafeInteger(b.start)||b.start<0||b.start%quarter))return;
+      if(!save&&!b.version)return;
+      return {requestId:b.requestId,op:b.op,ticket:b.ticket,plan:b.plan,version:b.version,activity:save?b.activity:null,start:save?b.start:null};
+    }catch{return}finally{reader.releaseLock()}
+  }
+  // The names, opening windows and lengths are fixed by the server. A later
+  // revision of this catalog must preserve the IDs used by past stamp records.
+  function inHours(a,start){
+    const time=(start+28800000)%day;
+    return time>=a.open*60*minute && time+a.minutes*minute<=a.close*60*minute;
+  }
+  const current=`NOT EXISTS(SELECT 1 FROM xile_journey_events n WHERE n.owner=e.owner AND n.plan=e.plan AND n.revision>e.revision)`;
+  const next=`(SELECT n.departure_ms FROM xile_transit_ticket n WHERE n.owner=t.owner AND n.cancelled_ms IS NULL
+             AND n.arrival_ms>t.arrival_ms ORDER BY n.arrival_ms LIMIT 1)`;
+  function status(e,now){
+    if(e.action==='stamp')return 'stamped';
+    if(e.action==='cancel')return 'cancelled';
+    if(e.cancelled_ms!==null)return 'void';
+    if(e.until!==null && e.end_ms>e.until)return 'conflict';
+    return now<e.start_ms?'planned':now<e.end_ms?'ready':'expired';
+  }
+  const packing=(e,now)=>({
+    plan:e.plan,ticket:e.ticket,version:e.revision,activity:e.activity,stop:e.dest,start:e.start_ms,end:e.end_ms,
+    state:status(e,now),updated:e.world_ms
+  });
+  // Each night starts at 21:00 local and ends at 07:00. A reservation
+  // never checked into expires at 01:00. No cron jobs or per-tick writes.
+  const hour=3600000;
+  const liveBed=`e.action!='leave'
+      AND NOT EXISTS (SELECT 1 FROM xile_journey_beds z WHERE z.owner=e.owner AND z.stay=e.stay AND z.revision>e.revision)
+      AND t.cancelled_ms IS NULL AND w.world_ms<e.night_ms+CASE e.action WHEN 'checkin' THEN 36000000 ELSE 14400000 END
+      AND COALESCE(${next},253402271999999)>w.world_ms`;
+  const occupied=`SELECT e.stop,e.night_ms,e.bed FROM xile_journey_beds e
+    JOIN xile_transit_ticket t ON t.id=e.ticket AND t.owner=e.owner CROSS JOIN xile_world_now w
+    WHERE e.night_ms>=?1 AND e.night_ms<=?2 AND ${liveBed}`;
+  const stays=`SELECT e.stay,e.revision,e.ticket,e.stop,e.bed,e.action,e.night_ms,e.world_ms,t.arrival_ms,t.cancelled_ms,${next} AS until
+    FROM xile_journey_beds e JOIN xile_transit_ticket t ON t.id=e.ticket AND e.owner=t.owner
+    WHERE e.owner=?1 AND e.night_ms>?2 AND NOT EXISTS(SELECT 1 FROM xile_journey_beds z WHERE z.owner=e.owner AND z.stay=e.stay AND z.revision>e.revision)
+    ORDER BY CASE WHEN e.action!='leave' AND t.cancelled_ms IS NULL THEN 0 ELSE 1 END,e.night_ms DESC,e.rowid DESC LIMIT 10`;
+  function lodging(result,stock,mine){
+    const now=result.worldMs;
+    const beds=mine.map(e=>{
+      const night=e.night_ms,entry=Math.max(night,e.arrival_ms+5*minute);
+      const exit=Math.min(night+10*hour,e.until??Infinity);
+      const close=Math.min(night+4*hour,exit);
+      const state=e.action==='leave'?(e.revision===2?'cancelled':'left'):
+        e.cancelled_ms!==null?'void':
+        e.action==='checkin'?(now<exit?'in':'done'):
+        now>=close?'missed':entry>=close?'conflict':now>=entry?'ready':'held';
+      return {stay:e.stay,ticket:e.ticket,version:e.revision,stop:e.stop,bed:e.bed,night,entry,close,exit,state,updated:e.world_ms};
+    });
+    const offers=[];
+    for(const t of result.trips){
+      const first=Math.floor((now+28800000)/day)*day-28800000+21*hour;
+      for(const night of [first-day,first,first+day]){
+        const entry=Math.max(night,t.arrival+5*minute),exit=Math.min(night+10*hour,t.until??Infinity),close=Math.min(night+4*hour,exit);
+        if(night<0||night+10*hour>253402271999999||now>=close||entry>=close)continue;
+        if(beds.some(s=>s.night===night&&['held','ready','in','conflict'].includes(s.state)))continue;
+        const free=2-stock.filter(r=>r.stop===t.stop&&r.night_ms===night).length;
+        offers.push({night,stop:t.stop,ticket:t.id,entry,close,exit,free});
+      }
+    }
+    result.lodging={offers,beds};
+  }
+  async function house(db,owner,b){
+    const {requestId,...intent}=b;
+    const digest=await sha256(JSON.stringify(intent));
+    const replay=async()=>{
+      const old=await db.prepare('SELECT digest,revision FROM xile_journey_beds WHERE owner=? AND request_id=?').bind(owner,requestId).first();
+      return !old?null:old.digest===digest?send({ok:true,replayed:true,version:old.revision}):fail('此操作编号已使用。',409);
+    };
+    const prior=await replay();if(prior)return prior;
+    const sample=await readWorldClock(db);
+    // A single serialized insert is the allocation lock. Reuse an occupied
+    // bed only after its checkout, ticket cancellation, actual departure or expiry.
+    const select=b.op==='lodge'?`
+      CROSS JOIN (SELECT 1 AS bed UNION ALL SELECT 2) slot
+      WHERE t.id=?4 AND t.owner=?1 AND t.cancelled_ms IS NULL
+        AND w.world_ms<?8+14400000 AND ?8<=w.world_ms+172800000
+        AND MAX(t.arrival_ms+300000,?8)<MIN(?8+14400000,COALESCE(${next},253402271999999))
+        AND w.world_ms<COALESCE(${next},253402271999999)
+        AND NOT EXISTS(SELECT 1 FROM xile_journey_beds e JOIN xile_transit_ticket t ON t.id=e.ticket AND t.owner=e.owner
+          WHERE e.night_ms=?8 AND (e.owner=?1 OR (e.stop=(SELECT dest FROM xile_transit_ticket WHERE id=?4) AND e.bed=slot.bed))
+          AND ${liveBed})
+    `:`
+      JOIN xile_journey_beds slot ON slot.ticket=t.id AND slot.owner=t.owner
+      WHERE t.id=?4 AND t.owner=?1 AND t.cancelled_ms IS NULL
+        AND slot.stay=?5 AND slot.revision=?6 AND slot.action!='leave' AND slot.night_ms=?8
+        AND w.world_ms>=slot.world_ms
+        AND w.world_ms<COALESCE(${next},253402271999999)
+        AND w.world_ms<?8+CASE slot.action WHEN 'checkin' THEN 36000000 ELSE 14400000 END
+        AND (?7='leave' OR (slot.action='lodge' AND w.world_ms>=MAX(?8,t.arrival_ms+300000)))
+    `;
+    const sql=`INSERT INTO xile_journey_beds(owner,request_id,digest,ticket,stay,revision,action,stop,night_ms,bed,world_ms,server_ms)
+      SELECT ?1,?2,?3,?4,?5,?6+1,?7,t.dest,?8,slot.bed,w.world_ms,w.server_ms
+      FROM xile_transit_ticket t CROSS JOIN xile_world_now w ${select}
+        AND w.world_ms>=?9 AND ?6=COALESCE((SELECT MAX(revision) FROM xile_journey_beds WHERE owner=?1 AND stay=?5),0)
+        AND NOT EXISTS (SELECT 1 FROM xile_journey_events WHERE owner=?1 AND request_id=?2)
+        AND (SELECT COUNT(*) FROM xile_journey_beds WHERE owner=?1 AND server_ms>w.server_ms-60000)<12
+      ORDER BY slot.bed LIMIT 1 ON CONFLICT DO NOTHING`;
+    const r=await db.prepare(sql).bind(owner,requestId,digest,b.ticket,b.plan,b.version,b.op,b.night,sample.worldMs).run();
+    if(r.meta.changes===1)return send({ok:true,replayed:false,version:b.version+1},201);
+    return await replay()||fail('未能确认。请刷新，核对余位、到站和入住时间。每分钟最多操作 12 次。',409);
+  }
+  async function view(db,owner){
+    const sample=await readWorldClock(db);
+    const result={ok:true,signedIn:!!owner,worldMs:sample.worldMs,rate:sample.rate,stops:transitStops,catalog,trips:[],plans:[],journal:[]};
+    if(!owner)return send(result);
+    const [trips,plans,journal,stock,mine,clock]=await db.batch([
+      db.prepare(`SELECT t.id,t.route_json,t.departure_ms,t.arrival_ms,t.cancelled_ms,t.dest,${next} AS until
+                  FROM xile_transit_ticket t WHERE t.owner=? AND t.cancelled_ms IS NULL
+                  ORDER BY t.arrival_ms DESC LIMIT 2`).bind(owner),
+      db.prepare(`SELECT e.*,t.dest,t.cancelled_ms,${next} AS until FROM xile_journey_events e
+                  JOIN xile_transit_ticket t ON t.id=e.ticket AND t.owner=e.owner
+                  WHERE e.owner=?1 AND e.action='save' AND e.end_ms>?2 AND t.cancelled_ms IS NULL AND ${current} ORDER BY e.start_ms LIMIT 12`).bind(owner,sample.worldMs),
+      db.prepare(`SELECT e.*,t.dest,t.origin,t.route_json,t.cancelled_ms,NULL AS until FROM xile_journey_events e
+                  JOIN xile_transit_ticket t ON t.id=e.ticket AND t.owner=e.owner
+                  WHERE e.owner=? AND e.action='stamp' ORDER BY e.world_ms DESC,e.rowid DESC LIMIT 12`).bind(owner),
+      db.prepare(occupied).bind(sample.worldMs-10*hour,sample.worldMs+2*day),
+      db.prepare(stays).bind(owner,sample.worldMs-3*day),
+      db.prepare('SELECT * FROM xile_world_now')
+    ]);
+    const snapshot=worldSnapshotFromDb(clock.results[0]), now=snapshot.worldMs;
+    result.worldMs=now;result.rate=snapshot.rate;
+    result.trips=trips.results.filter(t=>t.until===null||t.until>now).map(t=>({
+      ...transitTicket(t,now),stop:t.dest,arrival:t.arrival_ms,until:t.until
+    }));
+    result.plans=plans.results.filter(e=>e.end_ms>now).map(e=>packing(e,now));
+    result.journal=journal.results.map(e=>({...packing(e,now),origin:e.origin,lines:JSON.parse(e.route_json).map(l=>l.line)}));
+    lodging(result,stock.results,mine.results);
+    return send(result);
+  }
+  async function receipt(db,owner,requestId,digest){
+    const r=await db.prepare('SELECT digest,revision FROM xile_journey_events WHERE owner=? AND request_id=?').bind(owner,requestId).first();
+    if(!r)return null;
+    return r.digest===digest?send({ok:true,replayed:true,version:r.revision}):fail('此操作编号已使用，请刷新行程。',409);
+  }
+  async function commit(db,owner,b){
+    const {requestId,...intent}=b;
+    const digest=await sha256(JSON.stringify(intent));
+    const prior=await receipt(db,owner,requestId,digest);
+    if(prior)return prior;
+    const sample=await readWorldClock(db);
+    let {activity,start}=b;
+    const old=b.version?await db.prepare(`SELECT * FROM xile_journey_events e WHERE e.owner=?1 AND e.plan=?2 AND e.ticket=?3
+      AND e.revision=?4 AND e.action='save' AND ${current}`).bind(owner,b.plan,b.ticket,b.version).first():null;
+    if(b.version&&!old)return await receipt(db,owner,requestId,digest)||fail('行程已经变更，请刷新。',409);
+    if(b.op!=='save'){activity=old.activity;start=old.start_ms}
+    if(b.op==='save'&&old&&old.activity===activity&&old.start_ms===start)
+      return fail('与已保存的安排相同。',409);
+    const a=lookup(activity),end=start+a.minutes*minute;
+    if(end>253402271999999||!inHours(a,start))return fail('请在开放时段内安排行程。',400);
+    // The ticket, clock, optimistic revision, following connection, overlap
+    // guard and receipt are checked by the same serialized SQLite statement.
+    const insert=`INSERT INTO xile_journey_events
+        (owner,request_id,digest,ticket,plan,revision,action,activity,start_ms,end_ms,world_ms,server_ms)
+      SELECT ?1,?2,?3,?4,?5,?6+1,?7,?8,?9,?10,w.world_ms,w.server_ms
+      FROM xile_transit_ticket t CROSS JOIN xile_world_now w
+      WHERE t.id=?4 AND t.owner=?1 AND t.dest=?11 AND w.world_ms>=?12
+        AND NOT EXISTS(SELECT 1 FROM xile_journey_events WHERE owner=?1 AND request_id=?2)
+        AND NOT EXISTS(SELECT 1 FROM xile_journey_beds WHERE owner=?1 AND request_id=?2)
+        AND ?6=COALESCE((SELECT MAX(revision) FROM xile_journey_events WHERE owner=?1 AND plan=?5),0)
+        AND (?6=0 OR EXISTS(SELECT 1 FROM xile_journey_events WHERE owner=?1 AND plan=?5
+                AND ticket=?4 AND revision=?6 AND action='save' AND world_ms<=w.world_ms))
+        AND (SELECT COUNT(*) FROM xile_journey_events WHERE owner=?1 AND server_ms>w.server_ms-60000)<24
+        AND ( ?7='cancel' OR (
+          t.cancelled_ms IS NULL AND t.arrival_ms+300000<=?9 AND ?10<=COALESCE(${next},253402271999999)
+          AND ((?7='stamp' AND ?9<=w.world_ms AND w.world_ms<?10) OR
+            (?7='save' AND w.world_ms<?9 AND ?9<=w.world_ms+172800000
+              AND (?6=0 OR EXISTS (SELECT 1 FROM xile_journey_events WHERE owner=?1 AND plan=?5 AND revision=?6 AND end_ms>w.world_ms))
+              AND NOT EXISTS (SELECT 1 FROM xile_journey_events e WHERE e.owner=?1 AND e.ticket=?4 AND e.plan<>?5
+                AND e.action IN ('save','stamp') AND e.start_ms<?10 AND e.end_ms>?9 AND ${current})
+              AND (?6>0 OR (SELECT COUNT(*) FROM xile_journey_events e JOIN xile_transit_ticket u ON u.id=e.ticket
+                 WHERE e.owner=?1 AND e.action='save' AND e.end_ms>w.world_ms AND u.cancelled_ms IS NULL AND ${current})<4)
+            ))
+        ))
+      ON CONFLICT DO NOTHING`;
+    const r=await db.prepare(insert).bind(owner,requestId,digest,b.ticket,b.plan,b.version,b.op,activity,start,end,a.stop,sample.worldMs).run();
+    if(r.meta.changes===1)return send({ok:true,replayed:false,version:b.version+1},201);
+    return await receipt(db,owner,requestId,digest)||fail('未能确认。请刷新，核对车票、活动时间和下一班出发时间。最多保留四项安排，每分钟可操作 24 次。',409);
+  }
+  return async(request,env)=>{
+    if(!['GET','POST'].includes(request.method))return send({error:'不支持此请求。'},405,{allow:'GET, POST'});
+    const write=request.method==='POST';
+    if(write&&!sameOrigin(request))return fail('请从本站操作。',403);
+    const db=env.XILE_WORLD_DB;
+    if(!db)return fail('旅程服务暂不可用。',503);
+    try {
+      const {user,error}=await currentUser(request,env);
+      if(error)return fail('账户服务暂不可用。',503);
+      const owner=typeof user?.id==='string'&&user.id?user.id:null;
+      if(!write)return await view(db,owner);
+      if(!owner)return fail('请先登录。',401);
+      const b=await payload(request);
+      if(!b)return fail('请检查旅程信息。',400);
+      return await (b.night!==undefined?house(db,owner,b):commit(db,owner,b));
+    }catch{return fail('未能核实旅程，请稍后刷新或重试。',503)}
+  };
+})();
+
+// Adapted G35: account-private letters. Actor reference is a stale-tab guard,
+// never a credential. The current session is verified anew on every request.
+async function worldTimeCapsule(request,env) {
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const maximum=253402271999999;
+ const reply=(body,status=200)=>Response.json({ok:status<400,...body},{status,headers:{
+  'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'
+ }});
+ const fail=(status,code,error,extra={})=>reply({code,error,...extra},status);
+ const notFound=()=>fail(404,'not_found','没有找到可访问的时间胶囊。');
+ const invalid=()=>fail(400,'invalid_input','请检查请求和开启时间。');
+ const meta='c.id,c.label,c.sealed_world_ms AS sealedWorldMs,c.unlock_world_ms AS unlockWorldMs,c.opened_world_ms AS openedWorldMs';
+ const scope=' FROM xile_private_capsules c WHERE c.account=?1 AND c.erased_world_ms IS NULL ';
+function shape(row,now) {
+  return {id:row.id,label:row.label,sealedWorldMs:row.sealedWorldMs,
+    unlockWorldMs:row.unlockWorldMs,openedWorldMs:row.openedWorldMs,
+    state:row.openedWorldMs!==null?'opened':row.unlockWorldMs<=now?'ready':'sealed'};
+}
+function validText(s,limit) {
+  return typeof s==='string' && s.trim().length>0 && [...s].length<=limit
+    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ud800-\udfff]/u.test(s);
+}
+async function parseCommand(req) {
+  if(req.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json'
+      || !req.body || Number(req.headers.get('Content-Length'))>16384)return null;
+  const reader=req.body.getReader(),buf=new Uint8Array(16384);
+  try {
+    let n=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(n+value.length>buf.length){reader.cancel().catch(()=>{});return null;}
+      buf.set(value,n);n+=value.length;
+    }
+    const v=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+    if(!v || Array.isArray(v) || typeof v.actorRef!=='string')return null;
+    const keys=Object.keys(v).sort().join(',');
+    if(v.action==='seal' && keys==='action,actorRef,consent,label,message,requestId,unlockWorldMs'
+      && v.consent===true && validText(v.label,48) && !/[\r\n\t]/.test(v.label) && validText(v.message,2000)
+      && typeof v.requestId==='string' && uuid.test(v.requestId)
+      && Number.isSafeInteger(v.unlockWorldMs) && v.unlockWorldMs>=1 && v.unlockWorldMs<=maximum)
+      return {...v,requestId:v.requestId.toLowerCase()};
+    if(((v.action==='open' && keys==='action,actorRef,id')||
+        (v.action==='erase' && keys==='action,actorRef,confirm,id' && v.confirm===true))
+      && typeof v.id==='string' && uuid.test(v.id))return {...v,id:v.id.toLowerCase()};
+    return null;
+  }catch{return null;}finally{reader.releaseLock();}
+}
+ try{
+  const url=new URL(request.url),method=request.method,db=env.XILE_WORLD_DB;
+  if(method!=='GET' && method!=='POST')return fail(405,'method_not_allowed','此操作不可用。');
+  if(method==='POST' && request.headers.get('Origin')!==url.origin)
+    return fail(403,'origin_required','请从同一站点操作。');
+  if(url.search)return invalid();
+  const {user,error}=await currentUser(request,env);
+  if(error || !db)throw Error('unavailable');
+  const account=user?.id?await sha256('xile.private-capsule.v1:'+user.id):null;
+  const actorRef=account?await sha256('view:'+account):null;
+  const snapshot=async()=>{
+    const {worldMs,rate,offsetMinutes}=await readWorldClock(db);
+    return {worldMs,rate,offsetMinutes,actorRef,authenticated:!!account};
+  };
+  if(method==='GET'){
+    const start=await snapshot();
+    if(!account)return reply({...start,capsules:[]});
+    const {results}=await db.prepare('SELECT '+meta+scope+' ORDER BY c.sealed_world_ms DESC,c.id LIMIT 12')
+        .bind(account).all();
+    return reply({...start,capsules:results.map(r=>shape(r,start.worldMs))});
+  }
+  if(!account)return fail(401,'identity_unavailable','请先登录。');
+  const cmd=await parseCommand(request);
+  if(!cmd)return invalid();
+  if(cmd.actorRef!==actorRef)return fail(409,'account_changed','登录账号已更换。请刷新。');
+  if(cmd.action==='seal'){
+    const {label,message,requestId,unlockWorldMs}=cmd;
+    // SQL quotas and request deduplication apply together, including concurrent seals.
+    const [insert,lookup]=await db.batch([
+      db.prepare(`INSERT INTO xile_private_capsules(id,account,request_id,label,message,sealed_world_ms,unlock_world_ms)
+        SELECT ?1,?2,?3,?4,?5,w.world_ms,?6 FROM xile_world_now w
+        WHERE w.world_ms<?6
+          AND (SELECT COUNT(*) FROM xile_private_capsules WHERE account=?2 AND erased_world_ms IS NULL)<12
+          AND (SELECT COUNT(*) FROM xile_private_capsules WHERE account=?2 AND sealed_world_ms>=w.day_index*86400000-28800000)<6
+        ON CONFLICT(account,request_id) DO NOTHING RETURNING id`)
+        .bind(crypto.randomUUID(),account,requestId,label,message,unlockWorldMs),
+      db.prepare('SELECT '+meta+',c.erased_world_ms AS erased, (c.label=?3 AND c.message=?4 AND c.unlock_world_ms=?5) AS same '+
+        ' FROM xile_private_capsules c WHERE c.account=?1 AND c.request_id=?2').bind(account,requestId,label,message,unlockWorldMs)
+    ]);
+    const row=lookup.results[0],snap=await snapshot();
+    if(!row){
+      if(unlockWorldMs<=snap.worldMs)return fail(422,'past_unlock','请选择未来的世界时间。',snap);
+      return fail(429,'quota','每个账号可保留 12 封信，每游戏日可封存 6 封。',snap);
+    }
+    if(row.erased!==null)return fail(410,'erased','这封信已删除。');
+    if(!row.same)return fail(409,'request_id_conflict','该请求编号已用于其他内容。');
+    const replayed=insert.results.length===0;
+    return reply({...snap,replayed,capsule:shape(row,snap.worldMs)},replayed?200:201);
+  }
+  const {id}=cmd;
+  if(cmd.action==='erase'){
+    const [change,lookup]=await db.batch([
+      db.prepare(`UPDATE xile_private_capsules SET erased_world_ms=(SELECT world_ms FROM xile_world_now),
+        label=NULL,message=NULL WHERE account=? AND id=? AND erased_world_ms IS NULL RETURNING id`).bind(account,id),
+      db.prepare('SELECT erased_world_ms AS erased FROM xile_private_capsules WHERE account=? AND id=?').bind(account,id)
+    ]);
+    if(!lookup.results[0]?.erased)return notFound();
+    return reply({...await snapshot(),id,replayed:!change.results.length,erased:true});
+  }
+  const [change,lookup]=await db.batch([
+    db.prepare(`UPDATE xile_private_capsules SET opened_world_ms=(SELECT world_ms FROM xile_world_now)
+      WHERE account=? AND id=? AND opened_world_ms IS NULL AND erased_world_ms IS NULL
+      AND unlock_world_ms<=(SELECT world_ms FROM xile_world_now) RETURNING id`).bind(account,id),
+    db.prepare('SELECT '+meta+', CASE WHEN c.opened_world_ms>=c.unlock_world_ms THEN c.message END AS message '+
+      scope+' AND c.id=?2').bind(account,id)
+  ]);
+  const row=lookup.results[0];
+  if(!row)return notFound();
+  const snap=await snapshot();
+  if(row.openedWorldMs===null)return fail(423,'not_due','还未到开启时间。',snap);
+  if(typeof row.message!=='string'||row.openedWorldMs>snap.worldMs)throw Error('Invalid receipt');
+  return reply({...snap,replayed:!change.results.length,capsule:{...shape(row,snap.worldMs),message:row.message}});
+ }catch{return fail(503,'clock_unavailable','暂时无法确认时间或档案状态，请稍后重试。');}
+}
+
+// M47 • city facilities notices, not a platform role or a vote.
+// The catalogue is persisted by key and index: never reorder prior choices.
+async function worldCityNotices(request,env){
+ const send=(data,status=200,h={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...h});
+ const fail=(code,error)=>send({ok:false,error},code);
+ const offline=()=>fail(503,'受理台暂时无法核对记录，请稍后刷新。');
+ const catalogue={
+  platform:['公交导向','银杏路站','找不到候车方向','在站牌补上终点站名称','在站台两端增设方向箭头'],
+  interchange:['公交导向','石桥邮局站','换乘标记不清楚','增设换乘步行图','用不同颜色区分线路'],
+  leaves:['公园维护','公园步道','落叶堆积','安排清晨清扫','雨后优先巡查易滑路段'],
+  bench:['公园维护','公园长椅','座椅需要维护','排查松动部件','登记受损座椅并安排检修'],
+  slope:['无障碍','银行入口','坡道通行不便','核查坡道净宽与扶手','设置无障碍入口指引'],
+  crossing:['无障碍','银杏中学校门','过街提示不清晰','增设声音提示','检查路口引导砖衔接']
+ };
+ const post=request.method==='POST';
+ if(!post&&request.method!=='GET')return send({ok:false,error:'请求方法不支持。'},405,{allow:'GET, POST'});
+ if(post&&!sameOrigin(request))return fail(403,'请在本站提交。');
+ const db=env.XILE_WORLD_DB;
+ if(!db)return offline();
+ try{
+  const {user,error}=await currentUser(request,env);
+  if(error)return offline();
+  const digest=(...parts)=>sha256(JSON.stringify(['city-notices-v1',...parts]));
+  const actor=user?.id?await digest('account',user.id):null;
+  const viewer=actor?await digest('view',actor):null;
+  if(!post){
+   const now=await worldNowMs(db);
+   const publicQ=db.prepare("SELECT issue,plan,ended FROM xile_notice_tickets WHERE stage='adopt' ORDER BY ended DESC,opened,id LIMIT 12");
+   const queries=[publicQ];
+   if(actor)queries.push(
+    db.prepare('SELECT id,issue,stage,plan,opened,offered,ended FROM xile_notice_tickets WHERE owner=? ORDER BY (ended IS NULL) DESC,opened DESC,id LIMIT 24').bind(actor),
+    db.prepare("SELECT id,issue FROM xile_notice_tickets WHERE stage='file' AND owner<>? ORDER BY ended DESC,opened,id LIMIT 18").bind(actor),
+    db.prepare('SELECT id,issue,stage,plan,offered,ended FROM xile_notice_tickets WHERE helper=? ORDER BY offered DESC,id LIMIT 12').bind(actor)
+   );
+   const [publicCards,mine,pool,helped]=await db.batch(queries);
+   return send({ok:true,authenticated:!!actor,viewer,worldMs:now,catalogue,publicCards:publicCards.results,
+    mine:mine?.results||[],pool:pool?.results||[],helped:helped?.results||[]});
+  }
+  if(!actor)return fail(401,'请先登录。');
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'||!request.body)return fail(400,'请提交完整表单。');
+  let body;
+  try{
+   const reader=request.body.getReader(),buf=new Uint8Array(768);let i=0;
+   for(;;){const {done,value}=await reader.read();if(done)break;if(i+value.length>buf.length){await reader.cancel();return fail(413,'表单过长。')}buf.set(value,i);i+=value.length;}
+   body=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,i)));
+  }catch{return fail(400,'表单格式有误。')}
+  const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x);
+  const {action,issue,ticket,plan,requestId}=body||{};
+  const file=action==='file',offer=action==='offer',withdraw=action==='withdraw';
+  if(![file,offer,withdraw,action==='adopt',action==='decline'].some(Boolean)||!uuid(requestId)
+    ||Object.keys(body).length!==(offer?5:4)||!Object.hasOwn(body,'viewer')
+    ||(file?typeof issue!=='string'||!Object.hasOwn(catalogue,issue):!uuid(ticket))
+    ||(offer&&plan!==0&&plan!==1))return fail(400,'请选择清单中的设施和处理方式。');
+  if(body.viewer!==viewer)return fail(409,'登录账户已改变，请刷新。');
+  const receipt=await digest('request',requestId),proof=await digest('payload',action,issue,ticket,plan);
+  const check=async()=>{
+   const r=await db.prepare('SELECT proof,ticket,verb,world_ms FROM xile_notice_events WHERE actor=? AND receipt=?').bind(actor,receipt).first();
+   if(!r)return null;
+   if(r.proof!==proof)return fail(409,'请求编号已用于其他操作。');
+   return send({ok:true,ticket:r.ticket,action:r.verb,worldMs:r.world_ms,replayed:true});
+  };
+  const duplicate=await check();if(duplicate)return duplicate;
+  const id=file?crypto.randomUUID():ticket;
+  // Re-evaluate state, actor and rate in the event-writing statement, not on a stale GET.
+  const source=file?
+   "WHERE NOT EXISTS(SELECT 1 FROM xile_notice_tickets WHERE owner=?1 AND issue=?6 AND ended IS NULL)":
+   "JOIN xile_notice_tickets t ON t.id=?4 WHERE t.stage='"+(offer||withdraw?'file':'offer')+"' AND t.owner"+(offer?'<>':'=')+"?1 AND w.world_ms>=COALESCE(t.offered,t.opened)";
+  const write=db.prepare(`INSERT INTO xile_notice_events(actor,receipt,proof,ticket,verb,issue,plan,world_ms,server_ms)
+    SELECT ?1,?2,?3,?4,?5,${file?'?6':'t.issue'},?7,w.world_ms,w.server_ms FROM xile_world_now w
+    ${source}
+    AND ?6 IS NOT NULL
+    AND NOT EXISTS(SELECT 1 FROM xile_notice_events WHERE actor=?1 AND server_ms>w.server_ms-60000 LIMIT 1 OFFSET 15)
+    AND NOT EXISTS(SELECT 1 FROM xile_notice_events WHERE actor=?1 AND verb=?5 AND world_ms>=w.day_index*86400000-28800000 LIMIT 1 OFFSET 11)
+    ON CONFLICT(actor,receipt) DO NOTHING RETURNING world_ms`).bind(actor,receipt,proof,id,action,file?issue:'-',offer?plan:null);
+  const r=await write.first();
+  if(r)return send({ok:true,ticket:id,action,worldMs:r.world_ms,replayed:false},201);
+  return await check()||fail(409,'工单已变化、重复或暂时无法办理。刷新后再试；每类操作每游戏日限 12 次，每分钟共 16 次。');
+ }catch{return offline()}
+}
+
+// M47 room plan. Shared geometry validator is copied byte-for-byte into home-layout.js, tested by test.cjs.
+const m47Room=(()=>{
+// BEGIN ROOM RULES
+const W=8,H=7;
+const tiles={oak:'浅橡木',jade:'青瓷砖',terra:'陶土砖',walnut:'胡桃木'};
+const stock={
+  sofa:['双人沙发',3,1,2],plant:['龟背竹',1,1,4],desk:['写字台',2,1,2],bed:['双人床',2,3,1],
+  shelf:['书架',2,1,2],lamp:['落地灯',1,1,3],piano:['钢琴',2,1,1],table:['圆餐桌',2,2,1],
+  chair:['木椅',1,1,4],chest:['斗柜',2,1,2]
+};
+const initial={floor:'oak',items:[['bed',0,0,0],['desk',5,0,0],['plant',7,0,2],['sofa',4,4,2],['shelf',0,6,2],['chair',5,1,2],['lamp',7,4,0],['table',1,4,1],['chair',4,1,1],['plant',7,6,1]]};
+const shape=([kind,,,r])=>r%2?[stock[kind][2],stock[kind][1]]:[stock[kind][1],stock[kind][2]];
+const isObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
+function checkRoom(room){
+  if(!isObject(room)||Object.keys(room).length!==2||typeof room.floor!=='string'||!Object.hasOwn(tiles,room.floor)||!Array.isArray(room.items))return '请检查地板和家具。';
+  if(room.items.length>16)return '最多可放 16 件家具。';
+  const count=new Map(),occupied=new Set();
+  for(const item of room.items){
+    if(!Array.isArray(item)||item.length!==4)return '家具格式有误。';
+    const [k,x,y,r]=item;
+    if(typeof k!=='string'||!Object.hasOwn(stock,k)||![x,y,r].every(Number.isSafeInteger)||r<0||r>3)return '请检查家具和朝向。';
+    const [w,h]=shape(item);
+    count.set(k,1+(count.get(k)||0));
+    if(count.get(k)>stock[k][3])return stock[k][0]+'已经放满了。';
+    if(x<0||y<0||x+w>W||y+h>H)return '家具超出房间边界。';
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){
+      if(i===3&&(j===0||j>=5))return '门口和窗前要留空。';
+      const id=j*W+i;
+      if(occupied.has(id))return '家具重叠了，换个空位吧。';
+      occupied.add(id);
+    }
+  }
+  if(occupied.size>30)return '家具最多占 30 格。';
+  const reach=new Set([3+W*(H-1)]);
+  for(const id of reach){
+    for(const k of [id-W,id+W,id-1,id+1]){
+      if(k>=0&&k<W*H&&Math.abs(k%W-id%W)<=1&&!occupied.has(k))reach.add(k);
+    }
+  }
+  return reach.size+occupied.size===W*H?'':'请留出通向窗边和所有空格的路。';
+}
+// END ROOM RULES
+const send=(body,status=200,more={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...more});
+const fail=(status,error,more)=>send({ok:false,error},status,more);
+const busy=()=>fail(503,'暂时无法核对房间，请稍后再试。');
+const hash=(...args)=>sha256(JSON.stringify(args));
+function decode(raw){
+  if(!raw)return initial;
+  const v=JSON.parse(raw);
+  if(checkRoom(v))throw Error('unsupported room version');
+  return v;
+}
+async function readBody(req){
+  if(Number(req.headers.get('content-length'))>1536)return null;
+  const r=req.body?.getReader();if(!r)return null;
+  const buf=new Uint8Array(1536);let n=0;
+  try{
+    while(true){
+      const {value,done}=await r.read();if(done)break;
+      if(n+value.length>buf.length){r.cancel().catch(()=>{});return null}
+      buf.set(value,n);n+=value.length;
+    }
+    return JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,n)));
+  }catch{return null}finally{r.releaseLock()}
+}
+const current=`SELECT r.revision,r.layout,r.world_ms AS saved,r.ticket,r.expiry,r.proof,r.receipt,
+ r.minute_ops,r.day_ops,r.server_ms AS at_ms,c.server_ms AS now_ms,c.day_index,c.floor_day_index
+ FROM xile_world_now c LEFT JOIN xile_room_layout r ON r.actor=?1`;
+// Compare-and-swap the only row. A save or revocation always invalidates the last invitation.
+// Invite cannot accidentally publish a client-provided layout. Security lifetime uses real time.
+const cas=`INSERT INTO xile_room_layout(actor,revision,layout,receipt,proof,world_ms,server_ms,minute_ops,day_ops,ticket,expiry)
+ SELECT ?1,?2+1,CASE WHEN ?3='save' THEN ?4 ELSE r.layout END,?5,?6,c.world_ms,c.server_ms,
+ CASE WHEN r.server_ms/60000=c.server_ms/60000 THEN r.minute_ops+1 ELSE 1 END,
+ CASE WHEN r.server_ms/86400000=c.server_ms/86400000 THEN r.day_ops+1 ELSE 1 END,
+ ?7,CASE WHEN ?3='invite' THEN c.server_ms+900000 ELSE NULL END
+ FROM xile_world_now c LEFT JOIN xile_room_layout r ON r.actor=?1
+ WHERE c.day_index=c.floor_day_index AND c.world_ms>=MAX(?8,COALESCE(r.world_ms,0))
+ AND COALESCE(r.revision,0)=?2 AND (r.receipt IS NULL OR r.receipt<>?5)
+ AND (r.server_ms IS NULL OR r.server_ms<=c.server_ms)
+ AND (?3='save' AND (r.layout IS NULL OR r.layout<>?4)
+    OR ?3='invite' AND r.layout IS NOT NULL
+    OR ?3='revoke' AND r.ticket IS NOT NULL)
+ AND (r.minute_ops IS NULL OR r.minute_ops<12-(?3='invite') OR r.server_ms/60000<>c.server_ms/60000)
+ AND (r.day_ops IS NULL OR r.day_ops<100-(?3='invite') OR r.server_ms/86400000<>c.server_ms/86400000)
+ ON CONFLICT(actor) DO UPDATE SET revision=excluded.revision,layout=excluded.layout,
+ receipt=excluded.receipt,proof=excluded.proof,world_ms=excluded.world_ms,server_ms=excluded.server_ms,
+ minute_ops=excluded.minute_ops,day_ops=excluded.day_ops,ticket=excluded.ticket,expiry=excluded.expiry
+ WHERE xile_room_layout.revision=?2 RETURNING revision,world_ms`;
+return async(request,env)=>{
+ try{
+   const post=request.method==='POST';
+   if(!post&&request.method!=='GET')return fail(405,'只支持读取或提交。',{allow:'GET, POST'});
+   if(new URL(request.url).search)return fail(400,'不接受查询参数。');
+   if(post&&!sameOrigin(request))return fail(403,'请从本站提交。');
+   const db=env.XILE_WORLD_DB;if(!db)return busy();
+   const {user,error,tokenHash}=await currentUser(request,env);if(error)return busy();
+   if(!user)return post?fail(401,'请先登录。'):send({ok:true,authenticated:false,layout:initial});
+   const actor=await hash('room:v1',user.id),context=(await hash('room:view:v1',tokenHash,user.id)).slice(0,24);
+   const view=()=>db.prepare(current).bind(actor).first();
+   if(!post){
+     const worldMs=await worldNowMs(db);
+     const row=await view();if(!row)return busy();
+     return send({ok:true,authenticated:true,worldMs,context,revision:row.revision||0,layout:decode(row.layout),updatedAt:row.saved,
+      visitSeconds:row.expiry>row.now_ms?Math.ceil((row.expiry-row.now_ms)/1000):0});
+   }
+   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'仅接受 JSON。');
+   const b=await readBody(request);
+   if(!isObject(b)||!['save','invite','revoke','visit'].includes(b.action)||typeof b.context!=='string')return fail(400,'请求格式有误。');
+   if(!equalText(b.context,context))return fail(409,'登录状态已变化，请重新读取。');
+   const exact=(...keys)=>keys.length+2===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k));
+   if(b.action==='visit'){
+     if(!exact('code')||typeof b.code!=='string'||!/^[a-f0-9]{32}$/.test(b.code))return fail(400,'请核对参观码。');
+     const visitor=await db.prepare('SELECT layout FROM xile_room_layout CROSS JOIN xile_real_instant WHERE ticket=?1 AND expiry>real_ms AND server_ms<=real_ms').bind(await hash('room:invite:v1',b.code)).first();
+     if(!visitor)return fail(404,'参观码无效或已过期。');
+     return send({ok:true,readonly:true,layout:decode(visitor.layout)});
+   }
+   const save=b.action==='save';
+   if(!exact('requestId','revision',...save?['layout']:[])||!Number.isSafeInteger(b.revision)||b.revision<0||b.revision>2147483646||
+      typeof b.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.requestId))return fail(400,'请核对提交编号和版本。');
+   if(save){
+     const message=checkRoom(b.layout);if(message)return fail(422,message);
+   }
+   const material=save?JSON.stringify({floor:b.layout.floor,items:b.layout.items}):null;
+   const receipt=await hash('room:req:v1',actor,b.requestId);
+   const proof=await hash('room:proof:v1',context,receipt,b.revision,b.action,material);
+   const code=b.action==='invite'?(await hash('room:code:v1',proof,tokenHash)).slice(0,32):null;
+   const ticket=code?await hash('room:invite:v1',code):null;
+   const ok=(revision,at,replayed)=>send({ok:true,revision,updatedAt:at,replayed,...code?{code}:{}},replayed?200:201);
+   for(let attempt=0;attempt<2;attempt++){
+     const world=await worldNowMs(db);
+     const u=await db.prepare(cas).bind(actor,b.revision,b.action,material,receipt,proof,ticket,world).first();
+     if(u)return ok(u.revision,u.world_ms,false);
+     const row=await view();if(!row)return busy();
+     if(row.receipt===receipt&&equalText(row.proof,proof)&&(!code||row.expiry>row.now_ms))return ok(row.revision,row.saved,true);
+     if(row.day_index!==row.floor_day_index)continue;
+     if(row.revision!==b.revision||row.receipt===receipt)return fail(409,'房间已变化，请重新读取。');
+     for(const [count,limit,len] of [[row.day_ops,100,86400000],[row.minute_ops,12,60000]]){
+       if(count>=limit-Number(!!code)&&Math.floor(row.now_ms/len)===Math.floor(row.at_ms/len))return fail(429,'保存过于频繁。',{'retry-after':String(Math.ceil((len-row.now_ms%len)/1000))});
+     }
+     return fail(409,'没有可保存的变化，请重新读取。');
+   }
+   return busy();
+ }catch{return busy()}
+};
+})();
+async function worldHomeLayout(request,env){return m47Room(request,env)}
+
+// Community lounge. Only a private game meter; no real health data or asset writes.
+const xileRoom47=(()=>{
+ const step=1800000,windowLength=1320000,count=6;
+ const types={music:{name:'听一段弦乐',minutes:8,gain:22},window:{name:'窗边小憩',minutes:4,gain:12}};
+ const send=(data,n=200)=>json(data,n,{'cache-control':'private, no-store',vary:'Cookie'});
+ const nope=(n,error)=>send({ok:false,error},n);
+ const uuid=x=>typeof x==='string'&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(x);
+ const at=t=>Math.floor(t/step)*step;
+ const result=r=>Math.min(100,r.stamina+types[r.activity].gain+r.extra);
+ const meter=(r,t)=>!r?55:Math.max(20,result(r)-Math.floor((t-r.done)/3600000));
+ const view=(v,t)=>({
+   ticket:v.ticket,slot:v.slot,seat:v.seat,booked:v.booked,arrived:v.arrived,done:v.done,
+   extra:v.extra,activity:v.activity,stamina:v.stamina,after:v.done&&t>=v.done?result(v):null,
+   status:v.canceled?'canceled':v.arrived?(v.done<=t?'complete':'resting'):
+     t>=v.slot+windowLength?'missed':t<v.slot?'waiting':'open'
+ });
+ const latest='SELECT done,extra,stamina,activity FROM xile_room_visits WHERE guest=? AND done IS NOT NULL AND done<=? ORDER BY done DESC LIMIT 1';
+ const daily='SELECT count(*) AS n FROM xile_room_visits WHERE guest=? AND booked>=?';
+ async function get(db,me){
+   const now=await readWorldClock(db),t=now.worldMs,first=at(t),last=first+step*(count-1);
+   const details={ok:true,authenticated:!!me,worldMs:t,rate:now.rate,types};
+   if(!me)return send(details);
+   const [taken,volunteers,log,hours,recent,total]=await db.batch([
+     db.prepare('SELECT slot,count(*) AS n FROM xile_room_visits WHERE canceled IS NULL AND slot BETWEEN ? AND ? GROUP BY slot').bind(first,last),
+     db.prepare('SELECT slot,kit,helper=? AS mine FROM xile_room_helpers WHERE slot BETWEEN ? AND ?').bind(me,first,last),
+     db.prepare('SELECT * FROM xile_room_visits WHERE guest=? ORDER BY booked DESC,rowid DESC LIMIT 12').bind(me),
+     db.prepare(`SELECT h.slot,h.kit,h.reserved,v.arrived FROM xile_room_helpers h LEFT JOIN xile_room_visits v ON v.slot=h.slot AND v.seat=3 AND v.canceled IS NULL WHERE h.helper=? ORDER BY h.slot DESC LIMIT 8`).bind(me),
+     db.prepare(latest).bind(me,t),
+     db.prepare(daily).bind(me,now.dayIndex*86400000-28800000)
+   ]);
+   const history=log.results.map(r=>view(r,t)),active=history.find(v=>['waiting','open','resting'].includes(v.status))||null;
+   const slots=Array.from({length:count},(_,i)=>{
+     const slot=first+step*i,vol=volunteers.results.find(r=>r.slot===slot);
+     const capacity=vol?3:2;
+     return {slot,until:slot+windowLength,end:slot+step,capacity,remaining:capacity-(taken.results.find(x=>x.slot===slot)?.n||0),
+       kit:vol?.kit||null,mine:!!vol?.mine,helper:!!vol,covered:hours.results.filter(x=>atDay(x.slot)===atDay(slot)).length};
+   });
+   return send({...details,slots,active,history,stamina:active?.status==='resting'?active.stamina:meter(recent.results[0],t),
+     allowance:Math.max(0,8-total.results[0].n),shifts:hours.results.map(h=>({slot:h.slot,kit:h.kit,served:h.arrived!=null}))});
+ }
+ const atDay=x=>Math.floor((x+28800000)/86400000);
+ async function parse(req){
+   const r=req.body?.getReader();if(!r)return null;
+   const buf=new Uint8Array(512);let n=0;
+   try{
+     while(true){
+       const {value,done}=await r.read();if(done)break;
+       if(value.length+n>buf.length){r.cancel().catch(()=>{});return null}
+       buf.set(value,n);n+=value.length;
+     }
+     const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+     if(!b||!uuid(b.requestId))return null;
+     const {action,slot,activity,ticket}=b,key=b.requestId.toLowerCase(),k=Object.keys(b).length;
+     if(Number.isSafeInteger(slot)&&slot>0&&slot%step===0){
+       if(action==='book'&&k===3)return {key,action,slot};
+       if(action==='help'&&k===4&&['music','window'].includes(activity))return {key,action,slot,activity};
+     }
+     if(!uuid(ticket))return null;
+     if(action==='cancel'&&k===3)return {key,action,ticket:ticket.toLowerCase()};
+     if(action==='arrive'&&k===4&&['music','window'].includes(activity))return {key,action,ticket:ticket.toLowerCase(),activity};
+   }catch{return null}finally{r.releaseLock()}
+   return null;
+ }
+ // The same account-scoped key cannot have two meanings, even on racing writes.
+ const free=`NOT EXISTS(SELECT 1 FROM xile_room_visits WHERE booking=?2)
+   AND NOT EXISTS(SELECT 1 FROM xile_room_visits WHERE cancellation=?2)
+   AND NOT EXISTS(SELECT 1 FROM xile_room_visits WHERE entry=?2)
+   AND NOT EXISTS(SELECT 1 FROM xile_room_helpers WHERE receipt=?2)
+   AND c.world_ms>=?3 AND c.day_index=c.floor_day_index`;
+ const range=`?4 BETWEEN c.world_ms/1800000*1800000 AND c.world_ms/1800000*1800000+9000000`;
+ const book=`INSERT INTO xile_room_visits(guest,booking,booked,slot,ticket,seat)
+    SELECT ?1,?2,c.world_ms,?4,?5,s.n FROM xile_world_now c CROSS JOIN (SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3) s
+    WHERE ${free} AND ${range} AND c.world_ms<?4+1320000
+    AND (SELECT count(*) FROM xile_room_visits WHERE guest=?1 AND booked>=c.day_index*86400000-28800000)<8
+    AND NOT EXISTS(SELECT 1 FROM xile_room_visits WHERE guest=?1 AND canceled IS NULL AND slot>=c.world_ms/1800000*1800000
+      AND coalesce(done,slot+1320000)>c.world_ms)
+    AND NOT EXISTS(SELECT 1 FROM xile_room_visits WHERE slot=?4 AND canceled IS NULL AND (seat=s.n OR guest=?1))
+    AND NOT EXISTS(SELECT 1 FROM xile_room_helpers WHERE slot=?4 AND helper=?1)
+    AND (s.n<=2 OR EXISTS(SELECT 1 FROM xile_room_helpers WHERE slot=?4))
+    ORDER BY s.n LIMIT 1 RETURNING ticket,slot`;
+ const help=`INSERT INTO xile_room_helpers(helper,receipt,reserved,slot,kit)
+    SELECT ?1,?2,c.world_ms,?4,?6 FROM xile_world_now c WHERE ${free} AND ${range} AND c.world_ms<?4
+    AND NOT EXISTS(SELECT 1 FROM xile_room_helpers WHERE slot=?4)
+    AND NOT EXISTS(SELECT 1 FROM xile_room_visits WHERE guest=?1 AND slot=?4 AND canceled IS NULL)
+    AND (SELECT count(*) FROM xile_room_helpers WHERE helper=?1 AND slot>=?5 AND slot<?5+86400000)<2
+    RETURNING slot`;
+ const respond=action=>`UPDATE xile_room_visits AS v SET ${action==='cancel'?
+    'canceled=c.world_ms,cancellation=?2':
+    'arrived=c.world_ms,entry=?2,activity=?5,stamina=?6,done=c.world_ms+?7,extra=CASE WHEN v.seat=3 AND EXISTS(SELECT 1 FROM xile_room_helpers h WHERE h.slot=v.slot AND h.kit=?5) THEN 4 ELSE 0 END'}
+    FROM xile_world_now c WHERE ${free} AND v.ticket=?4 AND v.guest=?1 AND v.canceled IS NULL
+    AND v.arrived IS NULL AND c.world_ms>=v.booked AND c.world_ms<v.slot+1320000
+    ${action==='arrive'?'AND c.world_ms>=v.slot':''} RETURNING ticket,slot`;
+ async function write(db,me,b){
+   const key=await sha256('room47:'+me+':'+b.key),now=await worldNowMs(db);
+   const base=[me,key,now],op=b.action;
+   let s;
+   if(op==='book')s=db.prepare(book).bind(...base,b.slot,crypto.randomUUID());
+   if(op==='help')s=db.prepare(help).bind(...base,b.slot,atDay(b.slot)*86400000-28800000,b.activity);
+   if(op==='cancel')s=db.prepare(respond(op)).bind(...base,b.ticket);
+   if(op==='arrive'){
+     const prev=await db.prepare(latest).bind(me,now).first();
+     s=db.prepare(respond(op)).bind(...base,b.ticket,b.activity,meter(prev,now),types[b.activity].minutes*60000);
+   }
+   const changed=await s.first();if(changed)return send({ok:true,replayed:false,...changed},201);
+   const found=await db.prepare(`SELECT 'book' AS op,ticket,slot,NULL AS activity FROM xile_room_visits WHERE booking=?1 AND guest=?2
+      UNION ALL SELECT 'cancel',ticket,slot,NULL FROM xile_room_visits WHERE cancellation=?1 AND guest=?2
+      UNION ALL SELECT 'arrive',ticket,slot,activity FROM xile_room_visits WHERE entry=?1 AND guest=?2
+      UNION ALL SELECT 'help',NULL,slot,kit FROM xile_room_helpers WHERE receipt=?1 AND helper=?2`).bind(key,me).first();
+   if(found){
+     if(found.op!==op||(b.slot&&found.slot!==b.slot)||(b.ticket&&found.ticket!==b.ticket)||(b.activity&&found.activity!==b.activity))
+       return nope(409,'操作编号已用过，请刷新。');
+     return send({ok:true,replayed:true,slot:found.slot,...found.ticket?{ticket:found.ticket}:{}});
+   }
+   return nope(409,{book:'名额、时间或预约状态已变化，请重新选一场。',help:'班次已开始、已有人值班，或当天已值满两班。',cancel:'只能取消自己尚未签到且未过期的预约。',arrive:'请在预约的签到时段内签到一次。'}[op]);
+ }
+ return async(req,env)=>{
+   try{
+     if(!['GET','POST'].includes(req.method))return nope(405,'操作方式不支持。');
+     if(new URL(req.url).search)return nope(400,'不接受额外参数。');
+     const post=req.method==='POST';
+     if(post&&!sameOrigin(req))return nope(403,'请在本站提交。');
+     const db=env.XILE_WORLD_DB,{user,error}=await currentUser(req,env);
+     if(error||!db)throw Error();
+     const me=user?await sha256('room47:'+user.id):null;
+     if(!post)return await get(db,me);
+     if(!me)return nope(401,'请先登录。');
+     if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return nope(415,'请使用 JSON。');
+     const b=await parse(req);
+     return b?await write(db,me,b):nope(400,'请核对班次或预约编号。');
+   }catch{return nope(503,'暂时没能连上休整室，请稍后刷新。')}
+ };
+})();
+async function worldClinicRoom(request,env){return xileRoom47(request,env)}
+
+// Lightweight game item lifecycle, isolated from the existing financial inventory.
+const xileWorkshop=(()=>{
+  const h={'cache-control':'private, no-store',vary:'Cookie'};
+  const ok=(d,s=200)=>json({ok:true,...d},s,h);
+  const bad=(s,error,x={})=>json({ok:false,error},s,{...h,...x});
+  const busy=()=>bad(503,'手作台暂时不可用，请稍后重试。');
+  const digest=(...x)=>sha256(JSON.stringify(x));
+  const labels={make:'制作完成',use:'使用耗损',repair:'重新修整',offer:'建立赠送邀请',withdraw:'撤回赠送',accept:'物品交接'};
+  const catalog=Object.freeze({bookmark:{name:'银杏书签',cost:1,note:'叶片压在厚纸里，夹住读到的那一页。'},
+    sketchbook:{name:'街景速写本',cost:3,note:'布脊装订，纸页可以摊平。'},postcard:{name:'石桥明信片',cost:2,note:'石桥与河岸的套色印刷小卡。'}});
+  const uid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const dayFor=ms=>Math.floor((ms+28800000)/86400000);
+  const itemFields='id,owner,maker,recipe,condition,created,version,gift_code,gift_until';
+  async function view(db,actor){
+    const worldMs=await worldNowMs(db);
+    const data={worldMs,authenticated:!!actor,catalog,quota:7,materialsLeft:null,items:[]};
+    if(!actor)return ok(data);
+    const [items,material]=await db.batch([
+      db.prepare(`SELECT ${itemFields},(SELECT COUNT(*) FROM xile_workshop_actions a WHERE a.item=i.id AND a.op='accept') AS transfers
+        FROM xile_workshop_items i WHERE owner=? ORDER BY created DESC,id LIMIT 30`).bind(actor),
+      db.prepare(`SELECT COALESCE(SUM(materials),0) AS used FROM xile_workshop_actions WHERE actor=? AND game_day=? AND materials>0`).bind(actor,dayFor(worldMs))
+    ]);
+    return ok({...data,materialsLeft:7-material.results[0].used,
+      items:items.results.map(x=>({id:x.id,recipe:x.recipe,condition:x.condition,created:x.created,version:x.version,
+       madeByYou:x.maker===actor,transfers:x.transfers,gift:x.gift_until>worldMs?{code:x.gift_code,until:x.gift_until}:null}))});
+  }
+  async function history(db,actor,id){
+    if(!actor)return bad(401,'请先登录。');
+    const {results}=await db.prepare(`SELECT a.op,a.world_ms,i.recipe,a.actor=?1 AS wasYou
+       FROM xile_workshop_items i JOIN xile_workshop_actions a ON i.id=a.item
+       WHERE i.owner=?1 AND i.id=?2 AND a.op IN ('make','use','repair','accept') ORDER BY a.world_ms DESC,a.op DESC LIMIT 50`).bind(actor,id.toLowerCase()).all();
+    if(!results.length)return bad(404,'没有找到这件物品。');
+    return ok({history:results.map(x=>({kind:x.op,label:labels[x.op],at:x.world_ms,wasYou:!!x.wasYou})),recipe:results[0].recipe});
+  }
+  async function parse(request){
+    const reader=request.body?.getReader();if(!reader)return null;
+    const bytes=new Uint8Array(1024);let n=0;
+    try{
+      for(;;){const {done,value}=await reader.read();if(done)break;if(n+value.length>bytes.length){reader.cancel().catch(()=>{});return null;}
+       bytes.set(value,n);n+=value.length;}
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));
+      if(!b||typeof b.action!=='string'||!Object.hasOwn(labels,b.action)||typeof b.requestId!=='string'||!uid.test(b.requestId))return null;
+      let keys=['requestId','action'];
+      if(b.action==='make'){
+        keys.push('recipe');if(typeof b.recipe!=='string'||!Object.hasOwn(catalog,b.recipe))return null;
+      }else if(b.action==='accept'){
+        keys.push('code');if(typeof b.code!=='string'||!uid.test(b.code))return null;
+      }else{
+        keys.push('itemId','version');if(typeof b.itemId!=='string'||!uid.test(b.itemId)||!Number.isSafeInteger(b.version)||b.version<1)return null;
+      }
+      if(Object.keys(b).length!==keys.length||!keys.every(k=>Object.hasOwn(b,k)))return null;
+      return {...b,requestId:b.requestId.toLowerCase(),itemId:b.itemId?.toLowerCase(),code:b.code?.toLowerCase()};
+    }catch{return null;}finally{reader.releaseLock();}
+  }
+  const priorQuery='SELECT fingerprint,item FROM xile_workshop_actions WHERE actor=? AND request_key=?';
+  const insert=`INSERT INTO xile_workshop_actions(actor,request_key,fingerprint,op,item,recipe,materials,expected_version,issued_code,game_day,world_ms,server_ms)
+    SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,day_index,world_ms,server_ms FROM xile_world_now
+    WHERE world_ms>=?10 AND NOT EXISTS(SELECT 1 FROM xile_workshop_actions WHERE actor=?1 AND request_key=?2)
+    AND (?4<>'accept' OR EXISTS(SELECT 1 FROM xile_workshop_items i WHERE i.id=?5 AND i.gift_code=?11 AND i.version=?8 AND i.gift_until>world_ms))
+    RETURNING item`;
+  async function write(db,actor,b){
+    const {action}=b;
+    const [key,fingerprint]=await Promise.all([digest('workshop-request-v1',actor,b.requestId),
+      digest('workshop-payload-v1',actor,action,b.recipe??null,b.itemId??null,b.version??null,b.code??null)]);
+    const prior=()=>db.prepare(priorQuery).bind(actor,key).first();
+    const replay=p=>p.fingerprint===fingerprint?ok({itemId:p.item,replayed:true}):bad(409,'这个操作编号已被使用。');
+    let p=await prior();if(p)return replay(p);
+    const now=await worldNowMs(db);
+    let item=b.itemId,version=b.version??null;
+    if(action==='make')item=crypto.randomUUID();
+    else if(action==='accept'){
+      const x=await db.prepare('SELECT id,version FROM xile_workshop_items WHERE gift_code=? AND gift_until>? AND owner<>?')
+        .bind(b.code,now,actor).first();
+      if(!x){p=await prior();return p?replay(p):bad(404,'没有可领取的这份赠礼。');}
+      item=x.id;version=x.version;
+    }
+    const materials=action==='make'?catalog[b.recipe].cost:action==='repair'?1:0;
+    try{
+      const r=await db.prepare(insert).bind(actor,key,fingerprint,action,item,b.recipe??null,materials,version,
+        action==='offer'?crypto.randomUUID():null,now,b.code??null).first();
+      if(r)return ok({itemId:r.item,replayed:false},201);
+    }catch(e){
+      p=await prior();if(p)return replay(p);
+      const m=String(e?.message??'');
+      if(m.includes('workshop-rate'))return bad(429,'操作太快，请稍后再试。',{'retry-after':'60'});
+      if(m.includes('workshop-material'))return bad(409,'今天的工坊材料已不足。');
+      if(m.includes('workshop-limit'))return bad(409,'手作柜已经放满了。');
+      if(m.includes('workshop-state'))return bad(409,'物品状态已变化，或不属于你的手作柜。');
+      return busy();
+    }
+    p=await prior();return p?replay(p):bad(409,'赠礼已过期或被领走，请刷新。');
+  }
+  return async(request,env)=>{
+    try{
+      const post=request.method==='POST';if(!post&&request.method!=='GET')return bad(405,'不支持此请求方式。',{allow:'GET, POST'});
+      if(post&&!sameOrigin(request))return bad(403,'请从喜乐街区提交。');
+      const db=env.XILE_WORLD_DB;if(!db)return busy();
+      const {user,error}=await currentUser(request,env);if(error)return busy();
+      if(post&&!user)return bad(401,'请先登录。');
+      const actor=user?await digest('workshop-actor-v1',user.id):null;
+      const params=new URL(request.url).searchParams;
+      if(!post){
+        if(params.size===0)return await view(db,actor);
+        if(params.size===1&&uid.test(params.get('history')??''))return await history(db,actor,params.get('history'));
+        return bad(400,'请检查物品编号。');
+      }
+      if(params.size)return bad(400,'不接受额外参数。');
+      if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return bad(415,'请求格式不正确。');
+      const b=await parse(request);return b?await write(db,actor,b):bad(400,'请核对制作材料或物品。');
+    }catch{return busy();}
+  };
+})();
+async function worldWorkshop(request,env){return xileWorkshop(request,env);}
+
+// M47. Pinned M46 role & schedule snapshot, generated by roster.cjs.
+// No global NPC state or account/economic fields are written.
+const xileDiary47=(()=>{
+ const cast=/*ROSTER*/[
+["岚见","专门收集旧车票和盖歪了的邮戳",[[465,530,"shop"],[720,806,"archive","bank"],[870,999,"archive"],[1110,1260,"reading","archive"]],[[537,619,"shop"],[669,806,"archive"],[856,1001,"reading"],[1140,1255,"archive","reading"]]],
+["麦穗气泡","把零食口味记成一页街区地图",[[476,611,"shop"],[676,766,"reading","bank"],[917,1043,"shop"],[1180,1320,"reading"]],[[562,689,"shop"],[722,811,"bank","shop"],[843,1033,"shop"],[1150,1327,"reading"]]],
+["遥川","一边散步一边记录城市路口",[[452,544,"archive"],[660,758,"shop","reading"],[821,980,"archive"],[1062,1175,"bank","reading"]],[[483,594,"reading"],[691,829,"archive"],[888,1060,"archive","shop"],[1080,1192,"bank"]]],
+["纸月","习惯在故事中间夹一张空白书签",[[571,641,"reading"],[733,809,"shop"],[872,987,"reading"],[1158,1361,"reading","archive"]],[[579,727,"reading"],[772,837,"bank"],[880,1098,"reading"],[1154,1375,"archive","reading"]]],
+["苏棠","用小信封分配愿望清单的预算",[[488,582,"bank"],[710,798,"shop"],[851,1010,"bank","shop"],[1115,1233,"reading"]],[[530,649,"bank","shop"],[735,836,"shop"],[889,1034,"bank"],[1165,1295,"reading","archive"]]],
+["北窗","喜欢建筑平面图、模型和夜宵",[[508,574,"shop"],[708,833,"archive"],[916,1100,"archive","bank"],[1215,1404,"shop","reading"]],[[573,663,"shop"],[739,874,"archive"],[921,1102,"archive"],[1230,1402,"shop","reading"]]],
+["朝雾拾签","在地图上标小吃摊",[[470,494,"shop"],[721,772,"reading",null],[906,979,"archive","bank"],[1135,1197,"bank",null]],[[503,527,"shop"],[937,1010,"archive","bank"],[1135,1197,"bank",null]]],
+["朝雾听潮","爱写没有寄出的明信片",[[490,530,"reading",null],[587,618,"shop"],[923,996,"bank","reading"],[1152,1214,"reading",null]],[[521,561,"reading",null],[576,607,"shop"],[738,789,"archive",null],[1152,1214,"reading",null]]],
+["朝雾沏茶","喜欢给饮料做口味手账",[[507,547,"archive",null],[681,719,"shop"],[755,806,"bank",null],[1169,1231,"archive",null]],[[538,578,"archive",null],[683,721,"shop"],[755,806,"bank",null],[971,1044,"reading","archive"]]],
+["朝雾折页","从小说里拆地理线索",[[524,564,"bank",null],[772,823,"reading",null],[872,917,"shop"],[957,1030,"archive","bank"]],[[772,823,"reading",null],[887,932,"shop"],[988,1061,"archive","bank"],[1186,1248,"bank",null]]],
+["朝雾数灯","喜欢折腾货架和小模型",[[729,780,"archive",null],[914,987,"bank","reading"],[1042,1094,"shop"],[1143,1205,"reading",null]],[[512,552,"reading",null],[945,1018,"bank","reading"],[1070,1122,"shop"],[1143,1205,"reading",null]]],
+["朝雾捡句","在阅读室收集配色灵感",[[498,538,"archive",null],[931,1004,"reading","archive"],[1175,1203,"shop"]],[[529,569,"archive",null],[746,797,"bank",null],[1216,1244,"shop"]]],
+["桥湾拾签","在地图上标小吃摊",[[512,547,"shop"],[763,814,"reading",null],[1177,1239,"bank",null]],[[503,538,"shop"],[763,814,"reading",null],[979,1052,"archive","bank"]]],
+["桥湾听潮","爱写没有寄出的明信片",[[561,603,"shop"],[780,831,"archive",null],[965,1038,"bank","reading"]],[[554,596,"shop"],[780,831,"archive",null],[996,1069,"bank","reading"],[1194,1256,"reading",null]]],
+["桥湾沏茶","喜欢给饮料做口味手账",[[723,772,"shop"],[922,995,"reading","archive"],[1151,1213,"archive",null]],[[520,560,"archive",null],[729,778,"shop"],[953,1026,"reading","archive"],[1151,1213,"archive",null]]],
+["桥湾折页","从小说里拆地理线索",[[506,546,"bank",null],[846,871,"shop"],[939,1012,"archive","bank"],[1168,1230,"bank",null]],[[537,577,"bank",null],[754,805,"reading",null],[865,890,"shop"],[1168,1230,"bank",null]]],
+["桥湾数灯","喜欢折腾货架和小模型",[[523,563,"reading",null],[771,822,"archive",null],[1016,1048,"shop"],[1185,1247,"reading",null]],[[554,594,"reading",null],[771,822,"archive",null],[1048,1080,"shop"]]],
+["桥湾捡句","在阅读室收集配色灵感",[[480,520,"archive",null],[728,779,"bank",null],[913,986,"reading","archive"],[1217,1256,"shop"]],[[728,779,"bank",null],[944,1017,"reading","archive"],[1142,1204,"archive",null],[1262,1301,"shop"]]],
+["栀野拾签","在地图上标小吃摊",[[486,532,"shop"],[745,796,"reading",null],[930,1003,"archive","bank"],[1159,1221,"bank",null]],[[503,549,"shop"],[961,1034,"archive","bank"],[1159,1221,"bank",null]]],
+["栀野听潮","爱写没有寄出的明信片",[[514,554,"reading",null],[603,656,"shop"],[947,1020,"bank","reading"],[1176,1238,"reading",null]],[[545,585,"reading",null],[600,653,"shop"],[762,813,"archive",null],[1176,1238,"reading",null]]],
+["栀野沏茶","喜欢给饮料做口味手账",[[531,571,"archive",null],[697,726,"shop"],[779,830,"bank",null],[1193,1255,"archive",null]],[[562,602,"archive",null],[707,736,"shop"],[779,830,"bank",null],[995,1068,"reading","archive"]]],
+["栀野折页","从小说里拆地理线索",[[488,528,"bank",null],[736,787,"reading",null],[820,856,"shop"],[921,994,"archive","bank"]],[[736,787,"reading",null],[843,879,"shop"],[952,1025,"archive","bank"],[1150,1212,"bank",null]]],
+["栀野数灯","喜欢折腾货架和小模型",[[753,804,"archive",null],[938,1011,"bank","reading"],[1058,1101,"shop"],[1167,1229,"reading",null]],[[536,576,"reading",null],[969,1042,"bank","reading"],[1094,1137,"shop"],[1167,1229,"reading",null]]],
+["栀野捡句","在阅读室收集配色灵感",[[522,562,"archive",null],[955,1028,"reading","archive"],[1191,1241,"shop"]],[[553,593,"archive",null],[770,821,"bank",null],[1240,1290,"shop"]]],
+["枝白拾签","在地图上标小吃摊",[[528,554,"shop"],[727,778,"reading",null],[1141,1203,"bank",null]],[[516,542,"shop"],[727,778,"reading",null],[943,1016,"archive","bank"]]],
+["枝白听潮","爱写没有寄出的明信片",[[496,536,"reading",null],[577,610,"shop"],[744,795,"archive",null],[929,1002,"bank","reading"]],[[578,611,"shop"],[744,795,"archive",null],[960,1033,"bank","reading"],[1158,1220,"reading",null]]],
+["枝白沏茶","喜欢给饮料做口味手账",[[671,711,"shop"],[761,812,"bank",null],[946,1019,"reading","archive"],[1175,1237,"archive",null]],[[544,584,"archive",null],[685,725,"shop"],[977,1050,"reading","archive"],[1175,1237,"archive",null]]],
+["枝白折页","从小说里拆地理线索",[[530,570,"bank",null],[862,909,"shop"],[963,1036,"archive","bank"],[1192,1254,"bank",null]],[[561,601,"bank",null],[778,829,"reading",null],[889,936,"shop"],[1192,1254,"bank",null]]],
+["枝白数灯","喜欢折腾货架和小模型",[[487,527,"reading",null],[735,786,"archive",null],[1032,1086,"shop"],[1149,1211,"reading",null]],[[518,558,"reading",null],[735,786,"archive",null],[951,1024,"bank","reading"],[1072,1126,"shop"]]],
+["枝白捡句","在阅读室收集配色灵感",[[504,544,"archive",null],[752,803,"bank",null],[937,1010,"reading","archive"],[1233,1263,"shop"]],[[752,803,"bank",null],[968,1041,"reading","archive"],[1212,1242,"shop"]]],
+["浅湾拾签","在地图上标小吃摊",[[502,539,"shop"],[769,820,"reading",null],[954,1027,"archive","bank"],[1183,1245,"bank",null]],[[503,540,"shop"],[552,592,"bank",null],[985,1058,"archive","bank"],[1183,1245,"bank",null]]],
+["浅湾听潮","爱写没有寄出的明信片",[[478,518,"reading",null],[551,595,"shop"],[911,984,"bank","reading"],[1140,1202,"reading",null]],[[556,600,"shop"],[726,777,"archive",null],[1140,1202,"reading",null]]],
+["浅湾沏茶","喜欢给饮料做口味手账",[[495,535,"archive",null],[713,764,"shop"],[1157,1219,"archive",null]],[[526,566,"archive",null],[731,782,"shop"],[959,1032,"reading","archive"]]],
+["浅湾折页","从小说里拆地理线索",[[512,552,"bank",null],[760,811,"reading",null],[836,863,"shop"],[945,1018,"archive","bank"]],[[760,811,"reading",null],[867,894,"shop"],[976,1049,"archive","bank"],[1174,1236,"bank",null]]],
+["浅湾数灯","喜欢折腾货架和小模型",[[777,828,"archive",null],[962,1035,"bank","reading"],[1074,1108,"shop"],[1191,1253,"reading",null]],[[560,600,"reading",null],[993,1066,"bank","reading"],[1118,1152,"shop"],[1191,1253,"reading",null]]],
+["浅湾捡句","在阅读室收集配色灵感",[[486,526,"archive",null],[919,992,"reading","archive"],[1207,1248,"shop"]],[[517,557,"archive",null],[734,785,"bank",null],[1190,1231,"shop"]]],
+["松汀拾签","在地图上标小吃摊",[[476,524,"shop"],[751,802,"reading",null],[1165,1227,"bank",null]],[[503,551,"shop"],[751,802,"reading",null],[967,1040,"archive","bank"]]],
+["松汀听潮","爱写没有寄出的明信片",[[520,560,"reading",null],[593,617,"shop"],[768,819,"archive",null],[953,1026,"bank","reading"]],[[602,626,"shop"],[768,819,"archive",null],[984,1057,"bank","reading"],[1182,1244,"reading",null]]],
+["松汀沏茶","喜欢给饮料做口味手账",[[687,718,"shop"],[910,983,"reading","archive"],[1139,1201,"archive",null]],[[508,548,"archive",null],[709,740,"shop"],[941,1014,"reading","archive"],[1139,1201,"archive",null]]],
+["松汀折页","从小说里拆地理线索",[[494,534,"bank",null],[878,916,"shop"],[1156,1218,"bank",null]],[[525,565,"bank",null],[742,793,"reading",null],[913,951,"shop"],[1156,1218,"bank",null]]],
+["松汀数灯","喜欢折腾货架和小模型",[[511,551,"reading",null],[759,810,"archive",null],[1048,1093,"shop"],[1173,1235,"reading",null]],[[542,582,"reading",null],[759,810,"archive",null],[975,1048,"bank","reading"],[1096,1141,"shop"]]],
+["松汀捡句","在阅读室收集配色灵感",[[528,568,"archive",null],[776,827,"bank",null],[961,1034,"reading","archive"],[1181,1233,"shop"]],[[776,827,"bank",null],[992,1065,"reading","archive"],[1168,1220,"shop"]]],
+["方屿拾签","在地图上标小吃摊",[[518,546,"shop"],[733,784,"reading",null],[918,991,"archive","bank"],[1147,1209,"bank",null]],[[518,546,"shop"],[949,1022,"archive","bank"],[1147,1209,"bank",null]]],
+["方屿听潮","爱写没有寄出的明信片",[[502,542,"reading",null],[567,602,"shop"],[935,1008,"bank","reading"],[1164,1226,"reading",null]],[[580,615,"shop"],[750,801,"archive",null],[1164,1226,"reading",null]]],
+["方屿沏茶","喜欢给饮料做口味手账",[[519,559,"archive",null],[729,771,"shop"],[1181,1243,"archive",null]],[[550,590,"archive",null],[755,797,"shop"],[983,1056,"reading","archive"]]],
+["方屿折页","从小说里拆地理线索",[[476,516,"bank",null],[724,775,"reading",null],[852,901,"shop"]],[[724,775,"reading",null],[891,940,"shop"],[1138,1200,"bank",null]]],
+["方屿数灯","喜欢折腾货架和小模型",[[741,792,"archive",null],[926,999,"bank","reading"],[1022,1047,"shop"],[1155,1217,"reading",null]],[[524,564,"reading",null],[1000,1025,"shop"],[1155,1217,"reading",null]]],
+["方屿捡句","在阅读室收集配色灵感",[[510,550,"archive",null],[943,1016,"reading","archive"],[1223,1255,"shop"]],[[541,581,"archive",null],[758,809,"bank",null],[1214,1246,"shop"]]],
+["鹭枝拾签","在地图上标小吃摊",[[492,531,"shop"],[775,826,"reading",null],[1189,1251,"bank",null]],[[503,542,"shop"],[558,598,"bank",null],[775,826,"reading",null],[991,1064,"archive","bank"]]],
+["鹭枝听潮","爱写没有寄出的明信片",[[484,524,"reading",null],[609,655,"shop"],[732,783,"archive",null],[917,990,"bank","reading"]],[[626,672,"shop"],[732,783,"archive",null],[948,1021,"bank","reading"],[1146,1208,"reading",null]]],
+["鹭枝沏茶","喜欢给饮料做口味手账",[[703,756,"shop"],[934,1007,"reading","archive"],[1163,1225,"archive",null]],[[532,572,"archive",null],[733,786,"shop"],[965,1038,"reading","archive"],[1163,1225,"archive",null]]],
+["鹭枝折页","从小说里拆地理线索",[[518,558,"bank",null],[826,855,"shop"],[951,1024,"archive","bank"],[1180,1242,"bank",null]],[[549,589,"bank",null],[766,817,"reading",null],[869,898,"shop"],[1180,1242,"bank",null]]],
+["鹭枝数灯","喜欢折腾货架和小模型",[[475,515,"reading",null],[723,774,"archive",null],[1064,1100,"shop"],[1137,1199,"reading",null]],[[506,546,"reading",null],[723,774,"archive",null],[939,1012,"bank","reading"],[1046,1082,"shop"]]],
+["鹭枝捡句","在阅读室收集配色灵感",[[492,532,"archive",null],[740,791,"bank",null],[925,998,"reading","archive"],[1197,1240,"shop"]],[[740,791,"bank",null],[956,1029,"reading","archive"],[1192,1235,"shop"]]],
+["云缝拾签","在地图上标小吃摊",[[534,584,"shop"],[757,808,"reading",null],[942,1015,"archive","bank"],[1171,1233,"bank",null]],[[542,592,"shop"],[973,1046,"archive","bank"],[1171,1233,"bank",null]]],
+["云缝听潮","爱写没有寄出的明信片",[[526,566,"reading",null],[583,609,"shop"],[959,1032,"bank","reading"],[1188,1250,"reading",null]],[[604,630,"shop"],[774,825,"archive",null],[1188,1250,"reading",null]]],
+["云缝沏茶","喜欢给饮料做口味手账",[[483,523,"archive",null],[677,710,"shop"],[731,782,"bank",null],[1145,1207,"archive",null]],[[514,554,"archive",null],[711,744,"shop"],[947,1020,"reading","archive"]]],
+["云缝折页","从小说里拆地理线索",[[500,540,"bank",null],[748,799,"reading",null],[868,908,"shop"],[933,1006,"archive","bank"]],[[748,799,"reading",null],[915,955,"shop"],[1162,1224,"bank",null]]],
+["云缝数灯","喜欢折腾货架和小模型",[[765,816,"archive",null],[950,1023,"bank","reading"],[1038,1085,"shop"],[1179,1241,"reading",null]],[[548,588,"reading",null],[1024,1071,"shop"],[1179,1241,"reading",null]]],
+["云缝捡句","在阅读室收集配色灵感",[[474,514,"archive",null],[907,980,"reading","archive"],[1136,1198,"archive",null],[1239,1293,"shop"]],[[505,545,"archive",null],[722,773,"bank",null],[1136,1198,"archive",null],[1238,1292,"shop"]]],
+["江雁拾签","在地图上标小吃摊",[[508,538,"shop"],[739,790,"reading",null],[1153,1215,"bank",null]],[[520,550,"shop"],[739,790,"reading",null],[955,1028,"archive","bank"]]],
+["江雁听潮","爱写没有寄出的明信片",[[557,594,"shop"],[756,807,"archive",null],[941,1014,"bank","reading"]],[[582,619,"shop"],[756,807,"archive",null],[972,1045,"bank","reading"],[1170,1232,"reading",null]]],
+["江雁沏茶","喜欢给饮料做口味手账",[[719,763,"shop"],[958,1031,"reading","archive"],[1187,1249,"archive",null]],[[556,596,"archive",null],[757,801,"shop"],[989,1062,"reading","archive"],[1187,1249,"archive",null]]],
+["江雁折页","从小说里拆地理线索",[[482,522,"bank",null],[842,893,"shop"],[915,988,"archive","bank"],[1144,1206,"bank",null]],[[513,553,"bank",null],[730,781,"reading",null],[819,870,"shop"],[1144,1206,"bank",null]]],
+["江雁数灯","喜欢折腾货架和小模型",[[499,539,"reading",null],[747,798,"archive",null],[1080,1107,"shop"],[1161,1223,"reading",null]],[[530,570,"reading",null],[747,798,"archive",null],[963,1036,"bank","reading"],[1070,1097,"shop"]]],
+["江雁捡句","在阅读室收集配色灵感",[[516,556,"archive",null],[764,815,"bank",null],[949,1022,"reading","archive"],[1213,1247,"shop"]],[[764,815,"bank",null],[980,1053,"reading","archive"],[1216,1250,"shop"]]],
+["青檐拾签","在地图上标小吃摊",[[482,523,"shop"],[721,772,"reading",null],[906,979,"archive","bank"],[1135,1197,"bank",null]],[[503,544,"shop"],[937,1010,"archive","bank"],[1135,1197,"bank",null]]],
+["青檐听潮","爱写没有寄出的明信片",[[490,530,"reading",null],[599,647,"shop"],[923,996,"bank","reading"],[1152,1214,"reading",null]],[[521,561,"reading",null],[628,676,"shop"],[738,789,"archive",null],[1152,1214,"reading",null]]],
+["青檐沏茶","喜欢给饮料做口味手账",[[507,547,"archive",null],[693,717,"shop"],[755,806,"bank",null],[1169,1231,"archive",null]],[[538,578,"archive",null],[735,759,"shop"],[971,1044,"reading","archive"]]],
+["青檐折页","从小说里拆地理线索",[[524,564,"bank",null],[772,823,"reading",null],[884,915,"shop"],[957,1030,"archive","bank"]],[[772,823,"reading",null],[865,896,"shop"],[988,1061,"archive","bank"],[1186,1248,"bank",null]]],
+["青檐数灯","喜欢折腾货架和小模型",[[729,780,"archive",null],[914,987,"bank","reading"],[1054,1092,"shop"],[1143,1205,"reading",null]],[[512,552,"reading",null],[945,1018,"bank","reading"],[1048,1086,"shop"],[1143,1205,"reading",null]]],
+["青檐捡句","在阅读室收集配色灵感",[[498,538,"archive",null],[931,1004,"reading","archive"],[1187,1232,"shop"]],[[529,569,"archive",null],[746,797,"bank",null],[1194,1239,"shop"]]],
+["柳晴拾签","在地图上标小吃摊",[[524,576,"shop"],[763,814,"reading",null],[1177,1239,"bank",null]],[[544,596,"shop"],[763,814,"reading",null],[979,1052,"archive","bank"]]],
+["柳晴听潮","爱写没有寄出的明信片",[[573,601,"shop"],[780,831,"archive",null],[965,1038,"bank","reading"]],[[606,634,"shop"],[780,831,"archive",null],[996,1069,"bank","reading"],[1194,1256,"reading",null]]],
+["柳晴沏茶","喜欢给饮料做口味手账",[[667,702,"shop"],[737,788,"bank",null],[922,995,"reading","archive"],[1151,1213,"archive",null]],[[520,560,"archive",null],[713,748,"shop"],[953,1026,"reading","archive"],[1151,1213,"archive",null]]],
+["柳晴折页","从小说里拆地理线索",[[506,546,"bank",null],[858,900,"shop"],[939,1012,"archive","bank"],[1168,1230,"bank",null]],[[537,577,"bank",null],[754,805,"reading",null],[843,885,"shop"],[1168,1230,"bank",null]]],
+["柳晴数灯","喜欢折腾货架和小模型",[[523,563,"reading",null],[771,822,"archive",null],[1028,1077,"shop"],[1185,1247,"reading",null]],[[554,594,"reading",null],[771,822,"archive",null],[1026,1075,"shop"]]],
+["柳晴捡句","在阅读室收集配色灵感",[[480,520,"archive",null],[728,779,"bank",null],[913,986,"reading","archive"],[1229,1254,"shop"]],[[728,779,"bank",null],[944,1017,"reading","archive"],[1142,1204,"archive",null],[1240,1265,"shop"]]],
+["野杉拾签","在地图上标小吃摊",[[498,530,"shop"],[745,796,"reading",null],[930,1003,"archive","bank"],[1159,1221,"bank",null]],[[522,554,"shop"],[961,1034,"archive","bank"],[1159,1221,"bank",null]]],
+["野杉听潮","爱写没有寄出的明信片",[[547,586,"shop"],[947,1020,"bank","reading"],[1176,1238,"reading",null]],[[584,623,"shop"],[762,813,"archive",null],[1176,1238,"reading",null]]],
+["野杉沏茶","喜欢给饮料做口味手账",[[531,571,"archive",null],[709,755,"shop"],[779,830,"bank",null],[1193,1255,"archive",null]],[[562,602,"archive",null],[685,731,"shop"],[779,830,"bank",null],[995,1068,"reading","archive"]]],
+["野杉折页","从小说里拆地理线索",[[488,528,"bank",null],[736,787,"reading",null],[832,885,"shop"],[921,994,"archive","bank"]],[[736,787,"reading",null],[821,874,"shop"],[952,1025,"archive","bank"],[1150,1212,"bank",null]]],
+["野杉数灯","喜欢折腾货架和小模型",[[753,804,"archive",null],[938,1011,"bank","reading"],[1070,1099,"shop"],[1167,1229,"reading",null]],[[536,576,"reading",null],[969,1042,"bank","reading"],[1072,1101,"shop"],[1167,1229,"reading",null]]],
+["野杉捡句","在阅读室收集配色灵感",[[522,562,"archive",null],[955,1028,"reading","archive"],[1203,1239,"shop"]],[[553,593,"archive",null],[770,821,"bank",null],[1218,1254,"shop"]]],
+["澄溪拾签","在地图上标小吃摊",[[472,515,"shop"],[727,778,"reading",null],[1141,1203,"bank",null]],[[503,546,"shop"],[727,778,"reading",null],[943,1016,"archive","bank"]]],
+["澄溪听潮","爱写没有寄出的明信片",[[496,536,"reading",null],[589,639,"shop"],[744,795,"archive",null],[929,1002,"bank","reading"]],[[630,680,"shop"],[744,795,"archive",null],[960,1033,"bank","reading"],[1158,1220,"reading",null]]],
+["澄溪沏茶","喜欢给饮料做口味手账",[[683,709,"shop"],[761,812,"bank",null],[946,1019,"reading","archive"],[1175,1237,"archive",null]],[[544,584,"archive",null],[663,689,"shop"],[977,1050,"reading","archive"],[1175,1237,"archive",null]]],
+["澄溪折页","从小说里拆地理线索",[[530,570,"bank",null],[874,907,"shop"],[963,1036,"archive","bank"],[1192,1254,"bank",null]],[[561,601,"bank",null],[778,829,"reading",null],[867,900,"shop"],[1192,1254,"bank",null]]],
+["澄溪数灯","喜欢折腾货架和小模型",[[487,527,"reading",null],[735,786,"archive",null],[1044,1084,"shop"],[1149,1211,"reading",null]],[[518,558,"reading",null],[735,786,"archive",null],[951,1024,"bank","reading"],[1050,1090,"shop"]]],
+["澄溪捡句","在阅读室收集配色灵感",[[504,544,"archive",null],[752,803,"bank",null],[937,1010,"reading","archive"],[1177,1224,"shop"]],[[752,803,"bank",null],[968,1041,"reading","archive"],[1196,1243,"shop"]]],
+["湖灯拾签","在地图上标小吃摊",[[514,568,"shop"],[769,820,"reading",null],[954,1027,"archive","bank"],[1183,1245,"bank",null]],[[546,600,"shop"],[985,1058,"archive","bank"],[1183,1245,"bank",null]]],
+["湖灯听潮","爱写没有寄出的明信片",[[478,518,"reading",null],[563,593,"shop"],[911,984,"bank","reading"],[1140,1202,"reading",null]],[[509,549,"reading",null],[608,638,"shop"],[726,777,"archive",null],[1140,1202,"reading",null]]],
+["湖灯沏茶","喜欢给饮料做口味手账",[[495,535,"archive",null],[725,762,"shop"],[1157,1219,"archive",null]],[[526,566,"archive",null],[709,746,"shop"],[959,1032,"reading","archive"]]],
+["湖灯折页","从小说里拆地理线索",[[512,552,"bank",null],[760,811,"reading",null],[848,892,"shop"],[945,1018,"archive","bank"]],[[760,811,"reading",null],[845,889,"shop"],[976,1049,"archive","bank"],[1174,1236,"bank",null]]],
+["湖灯数灯","喜欢折腾货架和小模型",[[777,828,"archive",null],[1018,1069,"shop"],[1191,1253,"reading",null]],[[560,600,"reading",null],[1028,1079,"shop"],[1191,1253,"reading",null]]],
+["湖灯捡句","在阅读室收集配色灵感",[[486,526,"archive",null],[919,992,"reading","archive"],[1219,1246,"shop"]],[[517,557,"archive",null],[734,785,"bank",null],[1148,1210,"archive",null],[1242,1269,"shop"]]],
+["槐影拾签","在地图上标小吃摊",[[488,522,"shop"],[751,802,"reading",null],[1165,1227,"bank",null]],[[524,558,"shop"],[751,802,"reading",null],[967,1040,"archive","bank"]]],
+["槐影听潮","爱写没有寄出的明信片",[[520,560,"reading",null],[605,646,"shop"],[768,819,"archive",null],[953,1026,"bank","reading"]],[[654,695,"shop"],[768,819,"archive",null],[984,1057,"bank","reading"],[1182,1244,"reading",null]]],
+["槐影沏茶","喜欢给饮料做口味手账",[[699,747,"shop"],[910,983,"reading","archive"],[1139,1201,"archive",null]],[[508,548,"archive",null],[687,735,"shop"],[941,1014,"reading","archive"],[1139,1201,"archive",null]]],
+["槐影折页","从小说里拆地理线索",[[494,534,"bank",null],[822,846,"shop"],[927,1000,"archive","bank"],[1156,1218,"bank",null]],[[525,565,"bank",null],[742,793,"reading",null],[823,847,"shop"],[1156,1218,"bank",null]]],
+["槐影数灯","喜欢折腾货架和小模型",[[511,551,"reading",null],[759,810,"archive",null],[1060,1091,"shop"],[1173,1235,"reading",null]],[[542,582,"reading",null],[759,810,"archive",null],[975,1048,"bank","reading"],[1074,1105,"shop"]]],
+["槐影捡句","在阅读室收集配色灵感",[[528,568,"archive",null],[776,827,"bank",null],[961,1034,"reading","archive"],[1193,1231,"shop"]],[[776,827,"bank",null],[992,1065,"reading","archive"],[1220,1258,"shop"]]],
+["觅舟拾签","在地图上标小吃摊",[[530,575,"shop"],[733,784,"reading",null],[918,991,"archive","bank"],[1147,1209,"bank",null]],[[516,556,"bank",null],[570,615,"shop"],[949,1022,"archive","bank"],[1147,1209,"bank",null]]],
+["觅舟听潮","爱写没有寄出的明信片",[[502,542,"reading",null],[579,631,"shop"],[935,1008,"bank","reading"],[1164,1226,"reading",null]],[[558,610,"shop"],[750,801,"archive",null],[1164,1226,"reading",null]]],
+["觅舟沏茶","喜欢给饮料做口味手账",[[519,559,"archive",null],[673,701,"shop"],[767,818,"bank",null],[1181,1243,"archive",null]],[[550,590,"archive",null],[665,693,"shop"],[767,818,"bank",null],[983,1056,"reading","archive"]]],
+["觅舟折页","从小说里拆地理线索",[[476,516,"bank",null],[724,775,"reading",null],[864,899,"shop"]],[[724,775,"reading",null],[869,904,"shop"],[940,1013,"archive","bank"],[1138,1200,"bank",null]]],
+["觅舟数灯","喜欢折腾货架和小模型",[[741,792,"archive",null],[926,999,"bank","reading"],[1034,1076,"shop"],[1155,1217,"reading",null]],[[524,564,"reading",null],[957,1030,"bank","reading"],[1052,1094,"shop"],[1155,1217,"reading",null]]],
+["觅舟捡句","在阅读室收集配色灵感",[[510,550,"archive",null],[943,1016,"reading","archive"],[1235,1284,"shop"]],[[541,581,"archive",null],[758,809,"bank",null],[1172,1234,"archive",null],[1266,1315,"shop"]]],
+["余澈拾签","在地图上标小吃摊",[[504,529,"shop"],[775,826,"reading",null],[1189,1251,"bank",null]],[[548,573,"shop"],[775,826,"reading",null],[991,1064,"archive","bank"]]],
+["余澈听潮","爱写没有寄出的明信片",[[484,524,"reading",null],[553,585,"shop"],[732,783,"archive",null],[917,990,"bank","reading"]],[[536,568,"shop"],[732,783,"archive",null],[948,1021,"bank","reading"],[1146,1208,"reading",null]]],
+["余澈沏茶","喜欢给饮料做口味手账",[[715,754,"shop"],[934,1007,"reading","archive"],[1163,1225,"archive",null]],[[532,572,"archive",null],[711,750,"shop"],[965,1038,"reading","archive"],[1163,1225,"archive",null]]],
+["余澈折页","从小说里拆地理线索",[[518,558,"bank",null],[838,884,"shop"],[951,1024,"archive","bank"],[1180,1242,"bank",null]],[[549,589,"bank",null],[766,817,"reading",null],[847,893,"shop"],[1180,1242,"bank",null]]],
+["余澈数灯","喜欢折腾货架和小模型",[[475,515,"reading",null],[723,774,"archive",null],[1076,1129,"shop"]],[[506,546,"reading",null],[723,774,"archive",null],[939,1012,"bank","reading"],[1098,1151,"shop"]]],
+["余澈捡句","在阅读室收集配色灵感",[[492,532,"archive",null],[740,791,"bank",null],[925,998,"reading","archive"],[1209,1238,"shop"]],[[740,791,"bank",null],[956,1029,"reading","archive"],[1154,1216,"archive",null],[1244,1273,"shop"]]],
+["秋舟拾签","在地图上标小吃摊",[[478,514,"shop"],[757,808,"reading",null],[942,1015,"archive","bank"],[1171,1233,"bank",null]],[[526,562,"shop"],[973,1046,"archive","bank"],[1171,1233,"bank",null]]],
+["秋舟听潮","爱写没有寄出的明信片",[[526,566,"reading",null],[595,638,"shop"],[959,1032,"bank","reading"],[1188,1250,"reading",null]],[[582,625,"shop"],[774,825,"archive",null],[1188,1250,"reading",null]]],
+["秋舟沏茶","喜欢给饮料做口味手账",[[483,523,"archive",null],[689,739,"shop"],[1145,1207,"archive",null]],[[514,554,"archive",null],[689,739,"shop"],[947,1020,"reading","archive"]]],
+["秋舟折页","从小说里拆地理线索",[[500,540,"bank",null],[748,799,"reading",null],[880,906,"shop"],[933,1006,"archive","bank"]],[[748,799,"reading",null],[893,919,"shop"],[964,1037,"archive","bank"],[1162,1224,"bank",null]]],
+["秋舟数灯","喜欢折腾货架和小模型",[[765,816,"archive",null],[950,1023,"bank","reading"],[1050,1083,"shop"],[1179,1241,"reading",null]],[[548,588,"reading",null],[981,1054,"bank","reading"],[1076,1109,"shop"],[1179,1241,"reading",null]]],
+["秋舟捡句","在阅读室收集配色灵感",[[474,514,"archive",null],[907,980,"reading","archive"],[1183,1223,"shop"]],[[505,545,"archive",null],[722,773,"bank",null],[1136,1198,"archive",null],[1222,1262,"shop"]]],
+["星埠拾签","在地图上标小吃摊",[[520,567,"shop"],[739,790,"reading",null],[1153,1215,"bank",null]],[[503,550,"shop"],[739,790,"reading",null],[955,1028,"archive","bank"]]],
+["星埠听潮","爱写没有寄出的明信片",[[508,548,"reading",null],[569,623,"shop"],[756,807,"archive",null],[941,1014,"bank","reading"]],[[560,614,"shop"],[756,807,"archive",null],[972,1045,"bank","reading"],[1170,1232,"reading",null]]],
+["星埠沏茶","喜欢给饮料做口味手账",[[731,761,"shop"],[773,824,"bank",null],[958,1031,"reading","archive"],[1187,1249,"archive",null]],[[556,596,"archive",null],[735,765,"shop"],[989,1062,"reading","archive"],[1187,1249,"archive",null]]],
+["星埠折页","从小说里拆地理线索",[[482,522,"bank",null],[854,891,"shop"],[915,988,"archive","bank"],[1144,1206,"bank",null]],[[513,553,"bank",null],[730,781,"reading",null],[871,908,"shop"],[1144,1206,"bank",null]]],
+["星埠数灯","喜欢折腾货架和小模型",[[499,539,"reading",null],[747,798,"archive",null],[1024,1068,"shop"],[1161,1223,"reading",null]],[[530,570,"reading",null],[747,798,"archive",null],[963,1036,"bank","reading"],[1054,1098,"shop"]]],
+["星埠捡句","在阅读室收集配色灵感",[[516,556,"archive",null],[764,815,"bank",null],[949,1022,"reading","archive"],[1225,1276,"shop"]],[[764,815,"bank",null],[980,1053,"reading","archive"],[1178,1240,"archive",null],[1268,1319,"shop"]]],
+["风帘拾签","在地图上标小吃摊",[[494,521,"shop"],[721,772,"reading",null],[906,979,"archive","bank"],[1135,1197,"bank",null]],[[503,530,"shop"],[937,1010,"archive","bank"],[1135,1197,"bank",null]]],
+["风帘听潮","爱写没有寄出的明信片",[[490,530,"reading",null],[611,645,"shop"],[923,996,"bank","reading"],[1152,1214,"reading",null]],[[521,561,"reading",null],[606,640,"shop"],[738,789,"archive",null],[1152,1214,"reading",null]]],
+["风帘沏茶","喜欢给饮料做口味手账",[[507,547,"archive",null],[705,746,"shop"],[1169,1231,"archive",null]],[[538,578,"archive",null],[713,754,"shop"],[971,1044,"reading","archive"]]],
+["风帘折页","从小说里拆地理线索",[[524,564,"bank",null],[828,876,"shop"],[957,1030,"archive","bank"]],[[772,823,"reading",null],[849,897,"shop"],[988,1061,"archive","bank"],[1186,1248,"bank",null]]],
+["风帘数灯","喜欢折腾货架和小模型",[[729,780,"archive",null],[914,987,"bank","reading"],[1066,1090,"shop"],[1143,1205,"reading",null]],[[512,552,"reading",null],[945,1018,"bank","reading"],[1100,1124,"shop"],[1143,1205,"reading",null]]],
+["风帘捡句","在阅读室收集配色灵感",[[498,538,"archive",null],[931,1004,"reading","archive"],[1199,1230,"shop"]],[[529,569,"archive",null],[746,797,"bank",null],[1160,1222,"archive",null],[1246,1277,"shop"]]],
+["池霁拾签","在地图上标小吃摊",[[536,574,"shop"],[763,814,"reading",null],[1177,1239,"bank",null]],[[522,560,"shop"],[763,814,"reading",null],[979,1052,"archive","bank"]]],
+["池霁听潮","爱写没有寄出的明信片",[[532,572,"reading",null],[585,630,"shop"],[780,831,"archive",null],[965,1038,"bank","reading"]],[[584,629,"shop"],[780,831,"archive",null],[996,1069,"bank","reading"],[1194,1256,"reading",null]]],
+["池霁沏茶","喜欢给饮料做口味手账",[[679,731,"shop"],[922,995,"reading","archive"],[1151,1213,"archive",null]],[[520,560,"archive",null],[691,743,"shop"],[953,1026,"reading","archive"],[1151,1213,"archive",null]]],
+["池霁折页","从小说里拆地理线索",[[506,546,"bank",null],[870,898,"shop"],[939,1012,"archive","bank"],[1168,1230,"bank",null]],[[537,577,"bank",null],[754,805,"reading",null],[895,923,"shop"],[1168,1230,"bank",null]]],
+["池霁数灯","喜欢折腾货架和小模型",[[523,563,"reading",null],[771,822,"archive",null],[1040,1075,"shop"],[1185,1247,"reading",null]],[[554,594,"reading",null],[771,822,"archive",null],[987,1060,"bank","reading"],[1078,1113,"shop"]]],
+["池霁捡句","在阅读室收集配色灵感",[[480,520,"archive",null],[728,779,"bank",null],[913,986,"reading","archive"],[1241,1283,"shop"]],[[728,779,"bank",null],[944,1017,"reading","archive"],[1142,1204,"archive",null],[1218,1260,"shop"]]],
+["榆墨拾签","在地图上标小吃摊",[[510,559,"shop"],[745,796,"reading",null],[930,1003,"archive","bank"],[1159,1221,"bank",null]],[[503,552,"shop"],[961,1034,"archive","bank"],[1159,1221,"bank",null]]],
+["榆墨听潮","爱写没有寄出的明信片",[[559,584,"shop"],[947,1020,"bank","reading"],[1176,1238,"reading",null]],[[562,587,"shop"],[762,813,"archive",null],[1176,1238,"reading",null]]],
+["榆墨沏茶","喜欢给饮料做口味手账",[[531,571,"archive",null],[721,753,"shop"],[779,830,"bank",null],[1193,1255,"archive",null]],[[562,602,"archive",null],[737,769,"shop"],[995,1068,"reading","archive"]]],
+["榆墨折页","从小说里拆地理线索",[[488,528,"bank",null],[736,787,"reading",null],[844,883,"shop"],[921,994,"archive","bank"]],[[736,787,"reading",null],[873,912,"shop"],[952,1025,"archive","bank"],[1150,1212,"bank",null]]],
+["榆墨数灯","喜欢折腾货架和小模型",[[753,804,"archive",null],[1014,1060,"shop"],[1167,1229,"reading",null]],[[536,576,"reading",null],[969,1042,"bank","reading"],[1056,1102,"shop"],[1167,1229,"reading",null]]],
+["榆墨捡句","在阅读室收集配色灵感",[[522,562,"archive",null],[955,1028,"reading","archive"],[1215,1268,"shop"]],[[553,593,"archive",null],[770,821,"bank",null],[1196,1249,"shop"]]],
+["石岑拾签","在地图上标小吃摊",[[484,513,"shop"],[727,778,"reading",null],[1141,1203,"bank",null]],[[503,532,"shop"],[727,778,"reading",null],[943,1016,"archive","bank"]]],
+["石岑听潮","爱写没有寄出的明信片",[[496,536,"reading",null],[601,637,"shop"],[744,795,"archive",null],[929,1002,"bank","reading"]],[[608,644,"shop"],[744,795,"archive",null],[960,1033,"bank","reading"],[1158,1220,"reading",null]]],
+["林葭","档案志愿者",[[516,667,"archive"],[687,716,"shop"],[811,1002,"archive"],[1120,1212,"reading"]],[[577,623,"shop"],[637,765,"archive"],[875,1015,"reading"],[1060,1120,"bank"]]],
+["周栗","值班店长",[[490,701,"shop"],[730,774,"reading"],[831,991,"shop"],[1055,1120,"bank"]],[[550,664,"shop"],[727,822,"reading"],[879,980,"archive"],[1080,1140,"shop"]]],
+["方澄","原耽银行柜员",[[515,700,"bank"],[723,756,"shop"],[818,1004,"bank"],[1090,1170,"reading"]],[[566,641,"shop"],[728,841,"reading"],[930,1020,"bank"],[1130,1200,"archive"]]],
+["乔粒","集市理货员",[[496,687,"shop"],[730,801,"reading"],[840,1020,"shop"],[1140,1235,"archive"]],[[558,685,"shop"],[727,828,"archive"],[900,1003,"shop"],[1110,1205,"reading"]]]
+]/*ENDROSTER*/;
+ const placeNames={shop:'喜乐便利店',bank:'原耽银行',reading:'阅读室',archive:'文学档案馆'};
+ const tasks={
+  shop:[
+   ['货架标记','两排几乎一样的饼干，怎么让人一眼就分清？','标明口味和净重','分开放在两层','先写口味，再写克数。这样不用拿起来看背面。','隔开一层，就不容易顺手拿错。还得给两层都配上价签。'],
+   ['纸袋回收','纸袋回收架要怎么摆，大家拿的时候才顺手？','按尺寸分三个格','把提手朝外折好','小纸袋总是淹在大袋子里，分格正好。','露出提手就不用翻找了，破了的也好认。']
+  ],
+  bank:[
+   ['旅行小账','攒一笔周末出行的钱，你会从哪一页记起？','先列车费和餐费','先设整趟的上限','先把路上要花的分开，剩下的才好安排。','总额写在最上面，每添一笔就能对照。'],
+   ['旧账索引','想找上个月的文具开支，账簿该怎么分？','按品类贴侧签','按日期加周索引','文具贴一色，车票贴另一色，翻起来快。','知道大概哪周买的，确实不用从头翻到尾了。']
+  ],
+  reading:[
+   ['读书会','第一次来读书会的人有点拘谨，怎么开场？','每人挑一句喜欢的话','留五分钟先安静读','只读一句，想多说两句的人自然会接上。','有几分钟找找感觉，开口就没那么难了。'],
+   ['夜读书签','想标记两条交织的故事线，你有办法吗？','分两色书签','另做一张章节索引','一条线一种颜色，翻回来就知道上次看到哪了。','两列章号并排，一下就能找到相遇的那一章。']
+  ],
+  archive:[
+   ['旧地图','两张年代不同的地图，先对齐哪里？','先找河道拐弯处','先找同名路口','河道也可能改过。找一张老照片再核一下更好。','路名有时会搬家，最好连附近的街巷也对一遍。'],
+   ['资料编目','一张没写日期的车票，怎么收进档案？','按车站归档，标明日期不详','归入待考，再查班次表','站名能读清就先按站名找，年月先空着。','待考架上留个位置，等班次资料齐了再补。']
+  ]
+ };
+ const day=86400000,offset=28800000;
+ const uidOf=i=>'NPC-'+String(i+1).padStart(3,'0');
+ const valid=u=>typeof u==='string'&&/^NPC-\d{3}$/.test(u)&&u>='NPC-001'&&u<='NPC-150';
+ // Mirrors neighbors.js routine() at world time. Includes the canonical fallback visit when the route skips the shop.
+ function slots(i,d){
+  const p=cast[i],dow=(d+4)%7,h=Math.imul(d,2654435761)^Math.imul(i+1,374761393);
+  const add=d*day-offset+((h>>>0)%21-10)*60000;
+  const rows=p[dow===0||dow===6?3:2].map(([s,e,a,b],j)=>({
+   starts:add+s*60000,ends:add+e*60000,place:b&&(h>>>(j+4)&1)?b:a,variant:(d+i+j)%2
+  }));
+  if(!rows.some(r=>r.place==='shop')){
+   let hash=2166136261;
+   for(const c of [d,i,32].join(':'))hash=Math.imul(hash^c.charCodeAt(0),16777619);
+   for(let m=480+(hash>>>0)%31;m<=1320;m+=15){
+    const starts=d*day-offset+m*60000,ends=starts+1080000;
+    if(rows.every(r=>starts>=r.ends+300000||ends<=r.starts-300000)){
+     rows.push({starts,ends,place:'shop',variant:(d+i)%2});break;
+    }
+   }
+   rows.sort((a,b)=>a.starts-b.starts);
+  }
+  return rows;
+ }
+ function next(i,now){
+  const d=Math.floor((now+offset)/day),slot=slots(i,d).find(x=>x.ends>now)||slots(i,d+1)[0];
+  return {uid:uidOf(i),name:cast[i][0],interest:cast[i][1],...slot};
+ }
+ const hash=(...parts)=>sha256(JSON.stringify(['diary-v1',...parts]));
+ const fields='npc_uid AS uid,starts,ends,place,topic,verb,choice,feedback,world_ms AS at';
+ const eventQ='SELECT '+fields+' FROM xile_diary_events WHERE actor=?';
+ const notDone="NOT EXISTS(SELECT 1 FROM xile_diary_events b WHERE b.actor=p.actor AND b.npc_uid=p.npc_uid AND b.starts=p.starts AND b.verb<>'promise')";
+ const send=(x,status=200,h={})=>json(x,status,{'cache-control':'private, no-store',vary:'Cookie',...h});
+ const fail=(s,error)=>send({ok:false,error},s);
+ const busy=()=>fail(503,'暂时读不到相约记录，请稍后刷新。');
+ async function view(db,actor,viewer,uid,now){
+  const people=cast.map((_,i)=>next(i,now)).sort((a,b)=>Number(a.starts>now)-Number(b.starts>now)||a.starts-b.starts||a.uid.localeCompare(b.uid));
+  const selected=people.find(p=>p.uid===uid)||people[0];
+  const t=tasks[selected.place][selected.variant];
+  const base={ok:true,authenticated:!!actor,viewer,worldMs:now,places:placeNames,people,selected,task:t.slice(0,4),history:[],meetings:[],recent:[]};
+  if(!actor)return send(base);
+  const [history,meetings,recent,last,complete]=await db.batch([
+   db.prepare(eventQ+' AND npc_uid=? ORDER BY world_ms DESC,server_ms DESC,(verb=\'promise\') LIMIT 10').bind(actor,selected.uid),
+   db.prepare(`SELECT ${fields} FROM xile_diary_events p WHERE actor=? AND p.verb='promise' AND ends>? AND ${notDone} ORDER BY ends,starts LIMIT 8`).bind(actor,now),
+   db.prepare(eventQ+' ORDER BY world_ms DESC,server_ms DESC,(verb=\'promise\') LIMIT 12').bind(actor),
+   db.prepare(eventQ+" AND npc_uid=? AND verb='help' ORDER BY world_ms DESC,server_ms DESC LIMIT 1").bind(actor,selected.uid),
+   db.prepare(eventQ+' AND npc_uid=? AND starts=? ORDER BY (verb=\'promise\') LIMIT 1').bind(actor,selected.uid,selected.starts)
+  ]);
+  const previous=last.results[0];
+  return send({...base,history:history.results,meetings:meetings.results,recent:recent.results,current:complete.results[0]||null,
+    memory:previous?{at:previous.at,topic:previous.topic,place:previous.place,choice:previous.choice,feedback:previous.feedback}:null});
+ }
+ async function parse(request){
+  if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'||!request.body)return null;
+  const stream=request.body.getReader();let n=0;const buf=new Uint8Array(640);
+  try{
+   for(;;){const {done,value}=await stream.read();if(done)break;if(n+value.length>640){await stream.cancel();return null}buf.set(value,n);n+=value.length}
+   const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+   if(!valid(x?.uid)||!['promise','cancel','help','note'].includes(x.action)||!Number.isSafeInteger(x.starts)||x.starts<0||
+    typeof x.viewer!=='string'||typeof x.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x.requestId))return null;
+   const answer=x.action==='help'||x.action==='note';
+   if(Object.keys(x).length!==(answer?6:5)||answer&&x.choice!==0&&x.choice!==1)return null;
+   return x;
+  }catch{return null}finally{stream.releaseLock()}
+ }
+ async function handle(request,env){
+  const db=env.XILE_WORLD_DB,post=request.method==='POST';
+  if(!post&&request.method!=='GET')return send({ok:false,error:'请求方法不支持。'},405,{allow:'GET, POST'});
+  if(post&&!sameOrigin(request))return fail(403,'请在本站操作。');
+  if(!db)return busy();
+  try{
+   const {user,error}=await currentUser(request,env);if(error)return busy();
+   const actor=user?.id?await hash('actor',user.id):null,viewer=actor?await hash('viewer',actor):null;
+   if(!post){
+    const uid=new URL(request.url).searchParams.get('uid');
+    if(uid!==null&&!valid(uid))return fail(400,'没有这位街坊。');
+    return await view(db,actor,viewer,uid,await worldNowMs(db));
+   }
+   if(!actor)return fail(401,'请先登录。');
+   const body=await parse(request);if(!body)return fail(400,'请选择有效的街坊与约定。');
+   if(body.viewer!==viewer)return fail(409,'登录账户已变化，请刷新。');
+   const {uid,action,starts,choice,requestId}=body;
+   const receipt=await hash('request',requestId),proof=await hash('command',uid,action,starts,choice);
+   const replay=async()=>{
+    const old=await db.prepare('SELECT '+fields+',proof FROM xile_diary_events WHERE actor=? AND receipt=?').bind(actor,receipt).first();
+    if(!old)return null;
+    if(old.proof!==proof)return fail(409,'操作编号已被使用。');
+    delete old.proof;return send({ok:true,replayed:true,event:old});
+   };
+   const prior=await replay();if(prior)return prior;
+   const now=await worldNowMs(db),slot=next(Number(uid.slice(4))-1,now);
+   if(slot.starts!==starts||(action==='help')!==(starts<=now))return fail(409,'街坊的时段已变化，请刷新。');
+   const t=tasks[slot.place][slot.variant];
+   const feedback=action==='promise'?'已记下约定，到时回来一起讨论。':action==='cancel'?'已取消这次约定。':
+    action==='note'?'已留下建议：'+t[choice+2]+'。尚未见面。':t[choice+4];
+   const pending="EXISTS(SELECT 1 FROM xile_diary_events p WHERE p.actor=?1 AND p.npc_uid=?4 AND p.starts=?5 AND p.verb='promise')";
+   const condition=action==='cancel'?pending:action==='note'?'NOT '+pending:action==='promise'?
+    `NOT EXISTS (SELECT 1 FROM xile_diary_events p WHERE p.actor=?1 AND p.verb='promise' AND p.ends>w.world_ms AND p.starts<?6 AND p.ends>?5 AND ${notDone})
+      AND NOT EXISTS (SELECT 1 FROM xile_diary_events p WHERE p.actor=?1 AND p.verb='promise' AND p.ends>w.world_ms AND ${notDone} LIMIT 1 OFFSET 7)`:'1';
+   // The same atomic insert rechecks exact world window, locks the one resolution and enforces write quotas.
+   const row=await db.prepare(`INSERT INTO xile_diary_events(actor,receipt,proof,npc_uid,starts,ends,place,topic,verb,choice,feedback,world_ms,server_ms)
+    SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,w.world_ms,w.server_ms FROM xile_world_now w
+    WHERE w.world_ms>=?12 AND w.world_ms<?6 AND w.world_ms${action==='help'?'>=':'<'}?5
+      AND NOT EXISTS (SELECT 1 FROM xile_diary_events WHERE actor=?1 AND npc_uid=?4 AND starts=?5 AND verb<>'promise')
+      AND ${condition}
+      AND NOT EXISTS(SELECT 1 FROM xile_diary_events WHERE actor=?1 AND server_ms>w.server_ms-60000 LIMIT 1 OFFSET 9)
+      AND NOT EXISTS(SELECT 1 FROM xile_diary_events WHERE actor=?1 AND server_ms>w.server_ms-86400000 LIMIT 1 OFFSET 59)
+    ON CONFLICT DO NOTHING RETURNING ${fields}`)
+    .bind(actor,receipt,proof,uid,starts,slot.ends,slot.place,t[0],action,choice??null,feedback,now).first();
+   if(row)return send({ok:true,replayed:false,event:row},201);
+   return await replay()||fail(409,'时段冲突、记录已变化或操作太频繁。最多保留 8 个约定，每分钟 10 次，每天 60 次。');
+  }catch{return busy()}
+ }
+ return {handle,slots};
+})();
+function worldNeighborhoodDiary(request,env){return xileDiary47.handle(request,env)}
+
+// Xile gallery: no images, text, uploads, URL, CID or UID accepted from the client.
+// A private composition has one monotone lifecycle: private → shown → withdrawn.
+// Capture nonces survive erasure. Later commands use the existing photo ID;
+// withdrawn works cannot be silently re-listed by delayed requests.
+async function worldGalleryRoom(request,env) {
+  const respond=(data,status=200)=>Response.json({ok:status<400,...data},{status,headers:{
+    'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff',
+    'Cross-Origin-Resource-Policy':'same-origin'}});
+  const fail=(status,error)=>respond({error},status);
+  const invalid=()=>fail(400,'请检查摄影参数。');
+  const uuid=s=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s);
+  const between=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+  async function command(){
+    if(request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json'
+      || Number(request.headers.get('Content-Length'))>1024 || !request.body)return null;
+    const r=request.body.getReader(),buffer=new Uint8Array(1024);
+    try{
+      let n=0;
+      for(;;){
+        const {value,done}=await r.read();
+        if(done)break;
+        if(value.length+n>1024){r.cancel().catch(()=>{});return null}
+        buffer.set(value,n);n+=value.length;
+      }
+      const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,n)));
+      if(!b||Array.isArray(b)||typeof b.actorRef!=='string')return null;
+      const keys=Object.keys(b).sort().join(',');
+      if(b.action==='capture'&&keys==='action,actorRef,focal,grade,moment,pan,requestId,scene,tilt'
+        &&uuid(b.requestId)&&['avenue','pier'].includes(b.scene)&&['noon','sunset','night'].includes(b.moment)
+        &&['clear','print','mono'].includes(b.grade)&&between(b.focal,24,60)&&between(b.pan,-100,100)&&between(b.tilt,-100,100))return b;
+      if(!uuid(b.id))return null;
+      if(b.action==='exhibit'&&keys==='action,actorRef,confirm,id,theme'&&b.confirm===true
+        &&['ordinary','lines','distance'].includes(b.theme))return b;
+      if(b.action==='withdraw'&&keys==='action,actorRef,id')return b;
+      if(b.action==='erase'&&keys==='action,actorRef,confirm,id'&&b.confirm===true)return b;
+      return null;
+    }catch{return null}finally{r.releaseLock()}
+  }
+  try{
+    const url=new URL(request.url),db=env.XILE_WORLD_DB;
+    if(!['GET','POST'].includes(request.method))return fail(405,'操作不可用。');
+    if(url.search)return invalid();
+    if(request.method==='POST'&&request.headers.get('Origin')!==url.origin)return fail(403,'请从本站操作。');
+    const {user,error}=await currentUser(request,env);
+    if(error||!db)throw Error('Unavailable');
+    const owner=user?.id?await sha256('gallery-room:1:'+user.id):null;
+    const actorRef=owner?await sha256('gallery-view:'+owner):null;
+    if(request.method==='GET'){
+      const {worldMs,rate}=await readWorldClock(db);
+      const queries=[db.prepare(`SELECT scene,moment,grade,pan,tilt,focal,theme FROM xile_gallery_photos
+        WHERE published IS NOT NULL AND withdrawn IS NULL ORDER BY published DESC,id LIMIT 12`)];
+      if(owner)queries.push(db.prepare(`SELECT id,scene,moment,grade,pan,tilt,focal,captured,theme,published,withdrawn
+        FROM xile_gallery_photos WHERE owner=? AND erased IS NULL ORDER BY captured DESC,id LIMIT 12`).bind(owner));
+      const [show,album]=await db.batch(queries);
+      return respond({authenticated:!!owner,actorRef,worldMs,rate,album:album?.results||[],exhibition:show.results});
+    }
+    if(!owner)return fail(401,'请登录后操作。');
+    const b=await command();if(!b)return invalid();
+    if(b.actorRef!==actorRef)return fail(409,'账号已更换。请刷新后重试。');
+    if(b.action==='capture'){
+      const {requestId,scene,moment,grade,pan,tilt,focal}=b;
+      const [made,match]=await db.batch([
+        db.prepare(`INSERT INTO xile_gallery_photos (id,owner,nonce,scene,moment,grade,pan,tilt,focal,captured)
+          SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,w.world_ms FROM xile_world_now w
+          WHERE (SELECT COUNT(*) FROM xile_gallery_photos WHERE owner=?2 AND erased IS NULL)<12
+            AND (SELECT COUNT(*) FROM xile_gallery_photos WHERE owner=?2 AND captured>=w.day_index*86400000-28800000)<12
+          ON CONFLICT(owner,nonce) DO NOTHING RETURNING id`).bind(crypto.randomUUID(),owner,requestId,scene,moment,grade,pan,tilt,focal),
+        db.prepare(`SELECT id,erased,scene=?3 AND moment=?4 AND grade=?5 AND pan=?6 AND tilt=?7 AND focal=?8 AS same
+          FROM xile_gallery_photos WHERE owner=?1 AND nonce=?2`).bind(owner,requestId,scene,moment,grade,pan,tilt,focal)
+      ]);
+      const row=match.results[0];
+      if(!row)return fail(429,'每个游戏日可拍 12 张，相册最多保留 12 张。');
+      if(row.erased!==null)return fail(410,'照片已删除。');
+      if(!row.same)return fail(409,'这次快门已保存其他构图。');
+      return respond({id:row.id,replayed:!made.results.length},made.results.length?201:200);
+    }
+    const common='WHERE owner=?1 AND id=?2 AND erased IS NULL ';
+    const update=b.action==='exhibit'?db.prepare(`UPDATE xile_gallery_photos
+      SET published=(SELECT world_ms FROM xile_world_now),theme=?3 ${common}
+      AND published IS NULL AND NOT EXISTS(SELECT 1 FROM xile_gallery_photos WHERE owner=?1 AND published IS NOT NULL AND withdrawn IS NULL)
+      RETURNING id`).bind(owner,b.id,b.theme):
+      b.action==='withdraw'?db.prepare(`UPDATE xile_gallery_photos SET withdrawn=(SELECT world_ms FROM xile_world_now) ${common}
+        AND published IS NOT NULL AND withdrawn IS NULL RETURNING id`).bind(owner,b.id):
+      db.prepare(`UPDATE xile_gallery_photos SET erased=(SELECT world_ms FROM xile_world_now),
+        scene=NULL,moment=NULL,grade=NULL,pan=NULL,tilt=NULL,focal=NULL,theme=NULL ${common}
+        AND (published IS NULL OR withdrawn IS NOT NULL) RETURNING id`).bind(owner,b.id);
+    const [effect,readback]=await db.batch([update,db.prepare('SELECT published,withdrawn,theme,erased FROM xile_gallery_photos WHERE owner=? AND id=?').bind(owner,b.id)]);
+    const row=readback.results[0];
+    if(!row)return fail(404,'未找到照片。');
+    if(b.action!=='erase'&&row.erased!==null)return fail(410,'照片已删除。');
+    if(b.action==='exhibit'){
+      if(row.withdrawn!==null)return fail(409,'这张照片已撤展，不能再次发布。');
+      if(row.published===null)return fail(409,'每人一个展位。请先撤下当前作品。');
+      if(row.theme!==b.theme)return fail(409,'作品已经在其他主题下展出。');
+    }
+    if(b.action==='withdraw'&&row.withdrawn===null)return fail(409,'照片尚未参展。');
+    if(b.action==='erase'&&row.erased===null)return fail(409,'请先撤展再删除。');
+    return respond({id:b.id,replayed:!effect.results.length});
+  }catch{return fail(503,'暂时无法确认相册状态，请刷新重试。')}
+}
+
+// News comes only from public game records. No editor can change the source.
+const xileNewsroom=(()=>{
+ const h={'cache-control':'private, no-store',vary:'Cookie'};
+ const ok=(v,s=200)=>json({ok:true,...v},s,h);
+ const err=(s,error,x={})=>json({ok:false,error},s,{...h,...x});
+ const busy=()=>err(503,'编辑台暂时无法读取来源，请稍后重试。');
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const keyed=/^[a-zA-Z0-9-]{3,64}$/;
+ const kinds=['gather','notice','route'],marks={brief:'消息',guide:'办事提示',local:'街坊观察'};
+ const topic={platform:'站台导向',interchange:'换乘指示',leaves:'落叶清理',bench:'公园长凳',slope:'无障碍坡道',crossing:'过街线'};
+ const meet={'book-club':'街坊读书会','park-walk':'银杏树下散步','photo-meet':'街景摄影交流'};
+ const cats={direct:'一站直达',change:'换乘图鉴',water:'水上航线',market:'逛花市',post:'访邮局'};
+ const digest=(...v)=>sha256(JSON.stringify(v));
+ function source(kind,id,tag,stamp,status,route){
+  const title=kind==='gather'?meet[tag]||'街坊活动':kind==='notice'?topic[tag]||'公共设施建议':cats[tag]||'交通图卡';
+  const event=kind==='gather'?(status?'活动已由主持人取消。':'活动已登记，以活动日历的当前状态为准。'):
+    kind==='notice'?'居民已采纳志愿者的建议。采纳不代表工程已经实施。':'线路编目志愿者已归档交通图卡。图卡不代表余位或车票。';
+  return {kind,id,title,time:stamp,event,route,url:kind==='gather'?'/community-calendar':kind==='notice'?'/city-notices':'/jobs'};
+ }
+ const routeFacts=`SELECT route_key AS id,world_ms AS time,json_extract(material,'$.topic') AS topic
+   FROM xile_jobs_events WHERE action='catalogue' AND route_key IS NOT NULL`;
+ const visible=`SELECT n.id,n.kind,n.source_id,n.mark,n.published,n.removed,n.version,n.author=?1 AS mine,
+   COALESCE(g.kind,t.issue,json_extract(c.material,'$.topic')) AS topic,
+   COALESCE(g.start_ms,t.ended,c.world_ms) AS time,COALESCE(g.cancelled,0) AS cancelled
+   FROM xile_news_posts n
+   LEFT JOIN xile_gather_events g ON n.kind='gather' AND g.id=n.source_id
+   LEFT JOIN xile_notice_tickets t ON n.kind='notice' AND t.id=n.source_id AND t.stage='adopt'
+   LEFT JOIN xile_jobs_events c ON n.kind='route' AND c.route_key=n.source_id AND c.action='catalogue' AND c.route_key IS NOT NULL`;
+ async function read(db,actor){
+  const worldMs=await worldNowMs(db);
+  const all=[db.prepare(visible+` WHERE n.removed IS NULL ORDER BY n.published DESC,n.id LIMIT 24`).bind(actor)];
+  if(actor)all.push(
+    db.prepare(`SELECT id,kind,start_ms AS time,cancelled FROM xile_gather_events WHERE cancelled=0 AND start_ms>?-777600000
+      ORDER BY start_ms,id LIMIT 12`).bind(worldMs),
+    db.prepare(`SELECT id,issue AS topic,ended AS time FROM xile_notice_tickets WHERE stage='adopt' AND ended>=?
+      ORDER BY ended DESC,id LIMIT 12`).bind(worldMs-604800000),
+    db.prepare(routeFacts+` AND world_ms>=? ORDER BY world_ms DESC,id LIMIT 12`).bind(worldMs-604800000),
+    db.prepare(visible+` WHERE n.author=?1 ORDER BY n.published DESC,n.id LIMIT 24`).bind(actor)
+  );
+  const [stream,gather,notice,route,mine]=await db.batch(all);
+  const map=n=>({id:n.id,mark:n.mark,published:n.published,removed:n.removed,version:n.version,mine:!!n.mine,
+    source:source(n.kind,n.source_id,n.topic,n.time,n.cancelled)});
+  const leads=!actor?[]:[
+    ...gather.results.map(x=>source('gather',x.id,x.kind,x.time,x.cancelled)),
+    ...notice.results.map(x=>source('notice',x.id,x.topic,x.time)),
+    ...route.results.map(x=>source('route',x.id,x.topic,x.time))];
+  const active=new Set(stream.results.map(x=>x.kind+':'+x.source_id));
+  return ok({authenticated:!!actor,worldMs,marks,headlines:stream.results.map(map),mine:(mine?.results??[]).map(map),
+    leads:leads.filter(x=>!active.has(x.kind+':'+x.id))});
+ }
+ async function parse(request){
+  const rd=request.body?.getReader();if(!rd)return null;
+  const buf=new Uint8Array(950);let n=0;
+  try{
+   for(;;){const {done,value}=await rd.read();if(done)break;
+    if(n+value.length>buf.length){rd.cancel().catch(()=>{});return null;}
+    buf.set(value,n);n+=value.length;}
+   const q=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+   if(!q||typeof q.requestId!=='string'||!uuid.test(q.requestId)||!['publish','withdraw'].includes(q.action))return null;
+   const k=q.action==='publish'?['kind','sourceId','mark']:['id','version'];k.push('action','requestId');
+   if(Object.keys(q).length!==k.length||!k.every(x=>Object.hasOwn(q,x)))return null;
+   if(q.action==='publish'&&(!kinds.includes(q.kind)||typeof q.sourceId!=='string'||
+     !(q.kind==='route'?keyed:uuid).test(q.sourceId)||typeof q.mark!=='string'||!Object.hasOwn(marks,q.mark)))return null;
+   if(q.action==='withdraw'&&(typeof q.id!=='string'||!uuid.test(q.id)||!Number.isSafeInteger(q.version)||q.version<1))return null;
+   return {...q,requestId:q.requestId.toLowerCase()};
+  }catch{return null;}finally{rd.releaseLock();}
+ }
+ const put=`INSERT INTO xile_news_receipts(actor,nonce,proof,post_id,command,source_kind,source_id,mark,wanted_version,world_ms,world_day,real_ms)
+  SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,world_ms,day_index,server_ms FROM xile_world_now
+  WHERE world_ms>=?10 AND NOT EXISTS(SELECT 1 FROM xile_news_receipts WHERE actor=?1 AND nonce=?2)
+  RETURNING post_id`;
+ async function write(db,actor,q){
+  const [nonce,proof]=await Promise.all([digest('news-request-v1',actor,q.requestId),digest('news-payload-v1',actor,
+   q.action,q.kind??null,q.sourceId??null,q.mark??null,q.id??null,q.version??null)]);
+  const prior=()=>db.prepare('SELECT proof,post_id FROM xile_news_receipts WHERE actor=? AND nonce=?').bind(actor,nonce).first();
+  const replay=p=>p.proof===proof?ok({id:p.post_id,replayed:true}):err(409,'此操作编号已被使用。');
+  let p=await prior();if(p)return replay(p);
+  const now=await worldNowMs(db);
+  try{
+   const row=await db.prepare(put).bind(actor,nonce,proof,q.id??crypto.randomUUID(),q.action,q.kind??null,
+    q.sourceId??null,q.mark??null,q.version??null,now).first();
+   if(row)return ok({id:row.post_id,replayed:false},201);
+  }catch(e){
+   p=await prior();if(p)return replay(p);
+   const m=String(e?.message??'');
+   if(m.includes('news-rate'))return err(429,'操作过快，请稍候。',{'retry-after':'60'});
+   if(m.includes('news-publish'))return err(409,'来源不再公开、已有快讯，或今天的发布额度已用完。');
+   if(m.includes('news-withdraw'))return err(409,'这条快讯不属于你，或状态已经变化。');
+   return busy();
+  }
+  p=await prior();return p?replay(p):busy();
+ }
+ return async(request,env)=>{
+  try{
+   const post=request.method==='POST';if(!post&&request.method!=='GET')return err(405,'不支持此请求方式。',{allow:'GET, POST'});
+   if(post&&!sameOrigin(request))return err(403,'请从喜乐街区操作。');
+   if(new URL(request.url).search)return err(400,'不接受附加查询。');
+   const db=env.XILE_WORLD_DB;if(!db)return busy();
+   const {user,error}=await currentUser(request,env);if(error)return busy();
+   if(post&&!user)return err(401,'请先登录游戏。');
+   const actor=user?await digest('news-actor-v1',user.id):null;
+   if(!post)return await read(db,actor);
+   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return err(415,'请从编辑台发稿。');
+   const v=await parse(request);return v?await write(db,actor,v):err(400,'请核对来源与通报类别。');
+  }catch{return busy();}
+ };
+})();
+async function worldNewsroom(request,env){return xileNewsroom(request,env);}
 
 // api/assembly.js
 
@@ -2171,7 +4328,22 @@ async function onRequestGet4({request,env}) {
 
 // ../.wrangler/tmp/pages-fTdlne/functionsRoutes-0.10257687097351331.mjs
 var routes = [
+  { routePath: "/api/world/community-calendar", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldGather(request,env)] },
+  { routePath: "/api/world/store-shift", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStock(request,env)] },
+  { routePath: "/api/world/kitchen", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldKitchen(request,env)] },
+  { routePath: "/api/world/jobs", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldJobs(request,env)] },
+  { routePath: "/api/world/library-room", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldLibraryRoom(request,env)] },
+  { routePath: "/api/world/journeys", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldJourneys(request,env)] },
+  { routePath: "/api/world/time-capsule", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTimeCapsule(request,env)] },
+  { routePath: "/api/world/city-notices", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldCityNotices(request,env)] },
+  { routePath: "/api/world/home-layout", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldHomeLayout(request,env)] },
+  { routePath: "/api/world/clinic-room", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldClinicRoom(request,env)] },
+  { routePath: "/api/world/workshop", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldWorkshop(request,env)] },
+  { routePath: "/api/world/neighborhood-diary", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNeighborhoodDiary(request,env)] },
+  { routePath: "/api/world/gallery-room", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldGalleryRoom(request,env)] },
+  { routePath: "/api/world/newsroom", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNewsroom(request,env)] },
   { routePath: "/api/world/clock", mountPath: "/api", method: "", middlewares: [], modules: [worldClockEndpoint] },
+  { routePath: "/api/world/study", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStudy(request,env)] },
   { routePath: "/api/world/transit", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTransit(request,env)] },
   { routePath: "/api/world/npc", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpc(request,env)] },
 

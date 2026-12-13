@@ -1,0 +1,11 @@
+.life-desk{margin:24px 0 5px;display:grid;gap:10px;grid-template-columns:1fr minmax(140px,200px) auto;align-items:end;padding:14px 16px;border-radius:12px;background:#dfe9d7;border:1px solid #c5d2c0}
+.life-desk label{display:grid;gap:4px;font-size:.9rem;font-weight:680}.life-desk input,.life-desk select,.life-desk button{min-height:44px;font:inherit;border:1px solid #8ba898;border-radius:8px;padding:8px 11px;color:#173b30;background:#fffcf0;min-width:0;width:100%}
+.life-desk button{width:auto;white-space:nowrap;cursor:pointer}.life-desk :focus-visible{outline:3px solid #a55e16;outline-offset:2px}
+.life-feedback{margin:.55em .25em;color:#375b4c}.life-feedback:empty{display:none}
+.life-group{margin:22px 0}.life-group h2.life-title{font-size:1.52rem;letter-spacing:-.025em;margin:0 0 .18em}.life-group>p{font-size:.92rem;color:#425b52;margin:0 0 .55em}
+.life-group article h3{font-size:1.18rem;margin:.15em 0 .4em}.life-group .choices{margin:8px auto 0}
+.life-desk [hidden],.life-group[hidden],.life-group article[hidden]{display:none!important}
+@media(max-width:690px){.life-desk{grid-template-columns:1fr 1fr;padding:10px 11px;margin-top:16px}
+.life-desk>label:first-child{grid-column:1/-1}.life-desk button{width:100%}
+.life-group .choices{grid-template-columns:1fr 1fr}.life-group .choices article{padding:.72rem}.life-group h2.life-title{font-size:1.34rem}.life-group article h3{font-size:1rem}.life-group .choices article a{font-size:.92rem}}
+@media(max-width:365px){.life-group .choices{grid-template-columns:1fr}}

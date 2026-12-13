@@ -114,7 +114,7 @@
       tip:Object.fromEntries(['shop','bank','reading','archive'].map((place,j)=>[place,t.p[j]])),
       greeting:['你来啦。今天想在街区哪儿多待一会儿？','你好。等我把手上的小本子收好。','下午好。刚才路过的货架换了一批东西。','你好！有没有东西想随便聊聊？','你也来转一圈？有空一起逛逛。','你好。我刚刚决定今天不赶时间。'][type],
       favorite:['旧票根和薄薄的书页。','背面留白的纸品。','有水果香味的虚拟汽水。','能回到原文里的线索。','转到背面还能看见细节的模型。','颜色像傍晚的封面。'][type],
-      keeps:'我的虚拟收藏还在慢慢攒。要是今天已经在超市买过东西，可以看本页的小票。'
+      keeps:'我的虚拟收藏还在慢慢攒。等凑齐一套，就能挑出最喜欢的那件了。'
     });
   }
   // These are the same four characters seen at the help desk, not four additional NPCs.
@@ -158,94 +158,28 @@
   // A separately labeled, client-only purchase history for opted-in fictional arcade participants.
   // These SKU strings describe released fictional collectibles, not mechanics or real equipment.
   const gearItems=[
-    Object.freeze({itemId:'range-glow-launcher',itemName:'流光靶场发射器',price:45}),
-    Object.freeze({itemId:'range-starbridge-c1',itemName:'星桥 C1 靶场手枪',price:48}),
-    Object.freeze({itemId:'range-windwatch-s2',itemName:'巡风 S2 靶场手枪',price:55})
+    Object.freeze({itemId:'range-glow-launcher',itemName:'流光靶场发射器'}),
+    Object.freeze({itemId:'range-starbridge-c1',itemName:'星桥 C1 靶场手枪'}),
+    Object.freeze({itemId:'range-windwatch-s2',itemName:'巡风 S2 靶场手枪'})
   ];
   const participants=Object.freeze(['NPC-001','NPC-003','NPC-006','NPC-029',...staffRows.map(p=>p.uid)]);
   const gearBook=Object.freeze(Object.fromEntries(participants.map((uid,n)=>{
-    const p=cast[npcIndex(uid)],item=gearItems[n%gearItems.length],budget=item.price+25+n*3;
-    // Dec 10–11, fictional street clock (UTC+8); never show a receipt before its checkout time.
-    const purchasedAt=new Date(Date.UTC(2026,11,10+(n%2),3+n,7+(n*7)%43)).toISOString();
+    const p=cast[npcIndex(uid)],item=gearItems[n%gearItems.length];
+    const availableFrom=Date.UTC(2026,11,10+(n%2),3+n,7+(n*7)%43);
     return [uid,Object.freeze({id:'npc-gear-'+uid.slice(4),uid,name:p.name,...item,
-      quantity:1,budget,remainingBudget:budget-item.price,purchasedAt,shopHref:'/props',simulated:true})];
+      quantity:1,availableFrom,shopHref:'/props'})];
   })));
   function gearFor(uid,at=Date.now()){
     const index=npcIndex(uid),row=index<0?null:gearBook[publicUid(index)];
-    return row&&Number.isFinite(Number(at))&&Date.parse(row.purchasedAt)<=Number(at)?row:null;
+    return row&&Number.isFinite(Number(at))&&row.availableFrom<=Number(at)?row:null;
   }
   window.XileNpcGear=Object.freeze({
     participants,
     get:gearFor,
     list(at=Date.now()){return participants.map(uid=>gearFor(uid,at)).filter(Boolean);}
   });
-  const defaultCatalog=[
-    ['dog','比鸡除的狗头冰箱贴',18],['notes','纸上旅行笔记本',24],['postcard','城市漫游明信片',12],
-    ['bookmark','线索收藏书签',8],['tea','绿意补给茶',10],['soda','柑橘气泡饮',10],
-    ['snack','散步脆脆小食',14],['noodles','夜读热汤面',16],['pair-bookmark','并肩同行书签',9],
-    ['letter-card','晚风来信收藏卡',15],['chapter-cover','同频章节纪念封',22]
-  ].map(([id,name,price])=>({id,name,price}));
   const hashText=text=>{let h=2166136261;for(const c of text){h=Math.imul(h^c.charCodeAt(0),16777619);}return h>>>0;};
   const seed=(day,i,j=0)=>hashText([day,i,j].join(':'));
-  function catalogFrom(data){
-    const raw=Array.isArray(data)?data:data?.products;
-    if(!Array.isArray(raw))return [];
-    const byId=new Map();
-    for(const item of raw.slice(0,300)){
-      if(!item||typeof item.id!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(item.id)||typeof item.name!=='string'||!item.name.trim()||!Number.isSafeInteger(item.price)||item.price<1||item.price>100000000)continue;
-      if(!byId.has(item.id))byId.set(item.id,{id:item.id,name:item.name.trim().slice(0,100),price:item.price});
-    }
-    return [...byId.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
-  }
-  let catalog=catalogFrom(defaultCatalog),catalogSource='当前货架暂不可读，小票使用内置参考标价。';
-  const simulationCache=new Map();
-  const sortLow=(a,b)=>a.price-b.price||(a.id<b.id?-1:1);
-  function simulateDay(day,items){
-    const key=day+'|'+JSON.stringify(items);
-    if(simulationCache.has(key))return simulationCache.get(key);
-    const cheapest=[...items].sort(sortLow)[0], byId=new Map(items.map(item=>[item.id,item]));
-    const stock=new Map(items.map((item,i)=>[item.id,31+seed(day,i,1)%49]));
-    // Give every NPC a feasible shopping visit and reserve one affordable base item per still-pending NPC.
-    stock.set(cheapest.id,cast.length+stock.get(cheapest.id));
-    const initialStock=new Map(stock);
-    const plans=cast.map((p,i)=>{
-      const visit=routine(i,day).find(x=>x.place==='shop');
-      return {i,p,minute:visit.start+2+seed(day,i,2)%Math.max(1,visit.end-visit.start-3),budget:cheapest.price+18+seed(day,i,3)%148};
-    }).sort((a,b)=>a.minute-b.minute||a.i-b.i);
-    const receipts=[];
-    for(const [pos,plan] of plans.entries()){
-      const {i,p,minute,budget}=plan,reserved=plans.length-pos-1;
-      let balance=budget;
-      const picked=new Map(),targetUnits=1+(seed(day,i,4)%10<3?1:0)+(seed(day,i,5)%17===0?1:0);
-      for(let j=0;j<targetUnits;j++){
-        const pool=items.filter(item=>item.price<=balance&&(stock.get(item.id)>(item.id===cheapest.id?reserved:0)));
-        if(!pool.length)break;
-        const favorites=['postcard','soda','snack','pair-bookmark','letter-card','noodles','tea','bookmark','pair-bookmark','notes','dog','chapter-cover'];
-        const preferred=byId.get(favorites[i%favorites.length]);
-        const chosen=preferred&&pool.includes(preferred)&&seed(day,i,j+7)%4<2?preferred:pool[seed(day,i,j+17)%pool.length];
-        stock.set(chosen.id,stock.get(chosen.id)-1);picked.set(chosen.id,(picked.get(chosen.id)||0)+1);balance-=chosen.price;
-      }
-      const lines=[...picked].map(([id,qty])=>({...byId.get(id),qty}));
-      receipts.push({id:'sim-'+day+'-'+String(i+1).padStart(3,'0'),player:p.id,uid:publicUid(i),name:p.name,minute,total:budget-balance,budget,balance,lines});
-    }
-    if(simulationCache.size>=5)simulationCache.clear();
-    const data={receipts,initialStock,stock};simulationCache.set(key,data);return data;
-  }
-  function visibleDay(day,upTo,items=catalog){
-    return simulateDay(day,items).receipts.filter(r=>r.minute<=upTo);
-  }
-  function summarize(receipts){
-    return receipts.reduce((a,b)=>{
-      a.transactions++;a.units+=b.lines.reduce((s,line)=>s+line.qty,0);a.turnover+=b.total;return a;
-    },{transactions:0,units:0,turnover:0});
-  }
-  function getSummary(){
-    const {day,minute}=ticks(Date.now());
-    return {simulated:true,timeZone:'UTC+8',players:cast.length,
-      today:summarize(visibleDay(day,minute)),yesterday:summarize(visibleDay(day-1,1439)),catalogSource};
-  }
-  window.XileNpcSupermarket=Object.freeze({getSummary});
-
   const DAY = 86400000, OFFSET = 8 * 3600000;
   const hour = minutes => String(Math.floor(minutes / 60)).padStart(2,'0') + ':' + String(minutes % 60).padStart(2,'0');
   function ticks(time) {
@@ -298,26 +232,17 @@
   const e = Object.fromEntries([
     'app','clock','filters','search','roster','roster-status','roster-pages','roster-prev','roster-next','roster-page','site-link',
     'conversation','person-icon','person-tag','person-title','person-bio','person-place','person-activity','prompts','reply','person-link',
-    'sales-today','sales-yesterday','sales-source','sales-overview','sales-list','sales-pages','sales-prev','sales-next','sales-page'
   ].map(k=>[k,find(k)]));
   if (!e.app) return;
   const q=new URLSearchParams(window.location.search);
   const requested=(q.get('player')||'').toLowerCase();
   let person=cast.findIndex((p,i)=>p.id===requested||publicUid(i).toLowerCase()===requested);
   let filter=known(q.get('place'))?q.get('place'):'all', when=Date.now(), answer=null,lastMinute=-1;
-  const rosterSize=12,salesSize=8;
-  let page=0, salesPage=0,salesDayOffset=0, query='';
-  let saleRecords=null, renderedSalesKey='', catalogVersion=0;
-  const embedded=catalogFrom(window.XileSupermarket);
-  if(embedded.length){
-    const merged=new Map(catalog.map(p=>[p.id,p]));embedded.forEach(p=>merged.set(p.id,p));
-    catalog=catalogFrom([...merged.values()]);catalogSource='小票暂用页面的货架标价。';
-  }
+  const rosterSize=12;
+  let page=0,query='';
   const keys=['all',...Object.keys(places)],filterButtons=new Map();
   const placeTitle=key=>known(key)?places[key].name:'全街区';
   const lastPlace=index=>locate(index,when).current?.place;
-  const amount=new Intl.NumberFormat('zh-CN');
-  const money=n=>amount.format(n)+' 联邦币';
   const displayId=index=>publicUid(index);
   const make=(tag,text,cls)=>{
     const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item;
@@ -383,26 +308,19 @@
     pageControls('roster',results.length,rosterSize,page);
   }
   const topics={greet:'打个招呼',now:'你在忙什么？',favorite:'聊聊你喜欢的东西',keeps:'你收藏了什么？',tip:'这里有什么可看看？'};
-  function lineNames(lines){return lines.map(line=>line.name+' ×'+line.qty).join('、');}
   function promptAnswer(key,p,spot) {
     if(key==='greet')return p.greeting;
     if(key==='now')return '我在'+p.doing[spot]+'，还想在'+places[spot].short+'待一会儿。';
     if(key==='favorite')return p.favorite;
-    if(key==='keeps'){
-      const {day,minute}=ticks(when), receipt=visibleDay(day,minute).find(r=>r.player===p.id);
-      return receipt?'我今天已经在超市买了'+lineNames(receipt.lines)+'。'+p.keeps:p.keeps;
-    }
+    if(key==='keeps')return p.keeps;
     return p.tip[spot];
   }
   function renderPersonalActivity(){
     e['person-activity'].hidden=person<0;
     if(person<0)return;
-    const {day,minute}=ticks(when), p=cast[person], today=visibleDay(day,minute).find(r=>r.player===p.id);
-    const spot=routine(person,day).find(x=>x.place==='shop');
-    const base=today?'今日购物小票 · '+hour(today.minute)+' · '+lineNames(today.lines)+' · '+money(today.total)+'。'
-      :'今天还没购物。计划 '+hour(spot.start)+' 到 '+hour(spot.end)+' 去超市。';
-    const gear=gearFor(displayId(person),when);
-    e['person-activity'].textContent=base+(gear?'｜装备店模拟小票：'+gear.itemName+'，'+money(gear.price)+'。':'');
+    const {current,next,tomorrow}=locate(person,when);
+    e['person-activity'].hidden=!current;
+    e['person-activity'].textContent=current?'下一站 · '+(tomorrow?'明天 ':'')+hour(next.start)+' '+places[next.place].name:'';
   }
   function conversation(focus=false) {
     const house=document.querySelector('#neighbors-home-link'),contacts=document.querySelector('#neighbors-contact-links');
@@ -447,31 +365,6 @@
     }
     if(focus)e['person-title'].focus();
   }
-  function showSales(){
-    const {day,minute}=ticks(when), viewedDay=day-salesDayOffset;
-    const available=visibleDay(viewedDay,salesDayOffset?1439:minute);
-    const renderKey=[viewedDay,available.length,salesPage,catalogVersion].join(':');
-    if(renderedSalesKey===renderKey)return;
-    renderedSalesKey=renderKey;
-    saleRecords=available.slice().reverse();
-    if(salesPage*salesSize>=saleRecords.length)salesPage=Math.max(0,Math.ceil(saleRecords.length/salesSize)-1);
-    for(const [button,active] of [['sales-today',!salesDayOffset],['sales-yesterday',!!salesDayOffset]])e[button].setAttribute('aria-pressed',String(active));
-    const date=new Date(viewedDay*DAY),dayLabel=(date.getUTCMonth()+1)+' 月 '+date.getUTCDate()+' 日';
-    const info=summarize(available);
-    e['sales-source'].textContent=catalogSource;
-    const overview=info.transactions===0?dayLabel+'暂无 NPC 玩家成交。':
-      dayLabel+' · '+info.transactions+' 笔 NPC 玩家成交 · '+info.units+' 件 · '+money(info.turnover);
-    if(e['sales-overview'].textContent!==overview)e['sales-overview'].textContent=overview;
-    const list=document.createDocumentFragment();
-    for(const row of saleRecords.slice(salesPage*salesSize,(salesPage+1)*salesSize)){
-      const li=make('li',undefined,'neighbors-receipt');li.dataset.receipt=row.id;
-      const title=make('strong'), time=make('time',hour(row.minute),'neighbors-receipt-time');
-      time.dateTime=new Date(viewedDay*DAY-OFFSET+row.minute*60000).toISOString();
-      title.append(time,document.createTextNode(row.name+' · '+row.uid));li.append(title,make('span',lineNames(row.lines),'neighbors-receipt-items'),make('span',money(row.total),'neighbors-receipt-total'));list.append(li);
-    }
-    e['sales-list'].replaceChildren(list);
-    pageControls('sales',saleRecords.length,salesSize,salesPage);
-  }
   function refresh(force=false) {
     const prior=person<0?null:lastPlace(person),oldMinute=lastMinute,nextTime=Date.now(),minute=Math.floor(nextTime/60000);
     if(!force&&minute===oldMinute)return;
@@ -481,7 +374,6 @@
     if(moved)answer=null;
     if(force||newDay||before!==cast.map((_,i)=>lastPlace(i)).join('|'))roster(renderFilters());
     if(force||newDay||moved)conversation();else renderPersonalActivity();
-    showSales();
   }
   for(const key of keys){
     const btn=make('button',key==='all'?'全街区':places[key].short,'neighbors-filter');
@@ -496,9 +388,6 @@
   e.search.addEventListener('input',()=>{query=e.search.value.trim().slice(0,60).toLowerCase();page=0;roster(renderFilters());});
   e['roster-prev'].addEventListener('click',()=>{page--;roster(renderFilters());});
   e['roster-next'].addEventListener('click',()=>{page++;roster(renderFilters());});
-  for(const [key,value] of [['sales-today',0],['sales-yesterday',1]])e[key].addEventListener('click',()=>{salesDayOffset=value;salesPage=0;showSales();});
-  e['sales-prev'].addEventListener('click',()=>{salesPage=Math.max(0,salesPage-1);showSales();});
-  e['sales-next'].addEventListener('click',()=>{salesPage=Math.min(salesPage+1,Math.ceil((saleRecords?.length||0)/salesSize)-1);showSales();});
   if(person>=0&&filter==='all')page=Math.floor(person/rosterSize);
   e.app.hidden=false;
   refresh(true);
@@ -506,19 +395,4 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   window.addEventListener('pageshow',event=>{if(event.persisted)refresh(true);});
   window.addEventListener('pagehide',event=>{if(!event.persisted)window.clearInterval(timer);});
-  const publicShelf = async () => {
-    if(typeof window.fetch!=='function')return;
-    try{
-      const response=await window.fetch('/api/store',{method:'GET',credentials:'omit',cache:'no-store',redirect:'error'});
-      if(!response.ok)return;
-      const live=catalogFrom(await response.json());
-      if(!live.length)return;
-      catalog=live;catalogVersion++;simulationCache.clear();
-      catalogSource='以当前超市货架 '+live.length+' 种商品计算金额；历史小票也按当前货架标价显示。';
-      renderPersonalActivity();showSales();
-    }catch{
-      // Offline demonstration uses the explicitly labeled local retail snapshot.
-    }
-  };
-  publicShelf();
 })();

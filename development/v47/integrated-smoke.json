@@ -1,0 +1,383 @@
+{
+  "worker": "32504fadafec2c9e3fb77f276908d92c64c5a49a3f2e0ce4bfca41b32cf2a522",
+  "manifestZip": "041398f88cf688c11252da7ab391ede0f1deffd6a382210ce7336e6181799ecb",
+  "schemas": [
+    {
+      "file": "v44/core/world-clock.sql",
+      "statements": 12,
+      "sha": "f92cf80d888bb2a3cd2c7cc0b1e15736f7abfe8de04c1a508a4603bcd602a775"
+    },
+    {
+      "file": "v44/npc-server/schema.sql",
+      "statements": 2,
+      "sha": "3629a94dba75a41b350dae9b64bc92bc00c4a796fbf6ede5e97c9e6e0e0f80cf"
+    },
+    {
+      "file": "v44/transit/transit.sql",
+      "statements": 6,
+      "sha": "501b7cce88540f9288f7795457babdda1c725c086875b7e7d482c9ad3be0bb44"
+    },
+    {
+      "file": "v45/school-server/schema.sql",
+      "statements": 3,
+      "sha": "631afb65a588e7dd09efcfe04e3b42dc4fd44c226e8fc04c3039d5fbee5220b6"
+    },
+    {
+      "file": "v47/events/schema.sql",
+      "statements": 9,
+      "sha": "94dfa9c65a3ebba2a6ee295075a124bd54ae4d005d08f322798ecef61e7d7573"
+    },
+    {
+      "file": "v47/stock/schema.sql",
+      "statements": 6,
+      "sha": "3f7a0be81480073ddd036d623dbd8cd1d4e597361f19823f79792f4e6cc8e72f"
+    },
+    {
+      "file": "v47/kitchen/schema.sql",
+      "statements": 7,
+      "sha": "fef5d4a50a8d69efd23ee4d08144c66a24d4d1eca95734d11680a37bd7a85d27"
+    },
+    {
+      "file": "v47/jobs/schema.sql",
+      "statements": 4,
+      "sha": "324996f014c7d8527b3a73b88100a0420bb58f36932344126ab9599a32240e56"
+    },
+    {
+      "file": "v47/library/schema.sql",
+      "statements": 5,
+      "sha": "5090210ad67e11fade6d9a48a0b879d9fbc5bc3102f9b065e716035194c5d86a"
+    },
+    {
+      "file": "v47/travel/schema.sql",
+      "statements": 9,
+      "sha": "6c647a194818bf03666f11a773d4e633b67da504db66c1135e9cc38b2d077013"
+    },
+    {
+      "file": "v47/capsule/schema.sql",
+      "statements": 7,
+      "sha": "8736d1b911d60bb4819f43256101397557b709397e6569c6e78a5319c22a95ec"
+    },
+    {
+      "file": "v47/city-notices/schema.sql",
+      "statements": 9,
+      "sha": "86d0a92d04f7c02dc02a375443860e625bfe101953ff7fb75ec54397180c055e"
+    },
+    {
+      "file": "v47/home-layout/schema.sql",
+      "statements": 2,
+      "sha": "5fc4ea8374c596060bf1b9922786b7a2a1f53e377690c44e244f4369cb032e3c"
+    },
+    {
+      "file": "v47/clinic-room/schema.sql",
+      "statements": 7,
+      "sha": "7ea2ae5be58eb5cb425869b323ae4892a6593c35d8ee70709d5b91fb06028d51"
+    },
+    {
+      "file": "v47/workshop/schema.sql",
+      "statements": 9,
+      "sha": "71f4f152f4a3af429c5e857270d18cb2c69da98c1b1002b3767e77d152714682"
+    },
+    {
+      "file": "v47/neighborhood-diary/schema.sql",
+      "statements": 6,
+      "sha": "2527f04397a069128a8ddde539a2c0edf8c91bc674291c1cb83ed47fafe740ed"
+    },
+    {
+      "file": "v47/gallery-room/schema.sql",
+      "statements": 9,
+      "sha": "725a6dc20a977b9cd8588bb426140ac87eed497e8ea3a6cb696235d0f608928d"
+    },
+    {
+      "file": "v47/newsroom/schema.sql",
+      "statements": 9,
+      "sha": "dcd55123922ae4e7ca3bd716941d945fcd8bc7eb4e5044b3268cb2828908e1ed"
+    }
+  ],
+  "routes": [
+    {
+      "route": "/life",
+      "status": 200
+    },
+    {
+      "route": "/city2d",
+      "status": 200
+    },
+    {
+      "route": "/school",
+      "status": 200
+    },
+    {
+      "route": "/explore",
+      "status": 200
+    },
+    {
+      "route": "/transit",
+      "status": 200
+    },
+    {
+      "route": "/community-calendar",
+      "status": 200
+    },
+    {
+      "route": "/store-shift",
+      "status": 200
+    },
+    {
+      "route": "/kitchen",
+      "status": 200
+    },
+    {
+      "route": "/jobs",
+      "status": 200
+    },
+    {
+      "route": "/library-room",
+      "status": 200
+    },
+    {
+      "route": "/journeys",
+      "status": 200
+    },
+    {
+      "route": "/time-capsule",
+      "status": 200
+    },
+    {
+      "route": "/city-notices",
+      "status": 200
+    },
+    {
+      "route": "/home-layout",
+      "status": 200
+    },
+    {
+      "route": "/clinic-room",
+      "status": 200
+    },
+    {
+      "route": "/workshop",
+      "status": 200
+    },
+    {
+      "route": "/neighborhood-diary",
+      "status": 200
+    },
+    {
+      "route": "/gallery-room",
+      "status": 200
+    },
+    {
+      "route": "/newsroom",
+      "status": 200
+    },
+    {
+      "route": "/api/world/clock",
+      "status": 200,
+      "unauthedWrite": false
+    },
+    {
+      "route": "/api/world/study",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/npc",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/transit",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/community-calendar",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/store-shift",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/kitchen",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/jobs",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/library-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/journeys",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/time-capsule",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/city-notices",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/home-layout",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/clinic-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/workshop",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/neighborhood-diary",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/gallery-room",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/api/world/newsroom",
+      "status": 200,
+      "unauthedWrite": true
+    },
+    {
+      "route": "/lab",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/work",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/_labs/population-lab.json",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/story",
+      "visitor": 404,
+      "ordinary": 404
+    },
+    {
+      "route": "/story-workbench.js",
+      "visitor": 404,
+      "ordinary": 404
+    }
+  ],
+  "newsFlow": {
+    "path": "real scheduled event→source-backed publication→host cancellation→automatic correction→withdrawal",
+    "passed": true
+  },
+  "browser": [
+    {
+      "width": 1280,
+      "height": 820,
+      "touch": false,
+      "passed": true,
+      "posts": [
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ]
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "passed": true,
+      "posts": [
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/study",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/jobs",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ],
+        [
+          "/api/world/newsroom",
+          201
+        ]
+      ]
+    }
+  ]
+}

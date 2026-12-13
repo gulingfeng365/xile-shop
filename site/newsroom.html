@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173e38"><title>银杏路通讯社｜喜乐街区</title><link rel="stylesheet" href="/newsroom.css?v=m47"><script type="module" src="/newsroom.js?v=m47"></script></head><body>
+<header><a href="/life">银杏路生活</a><nav><a href="/city2d">街区</a><a href="/account">账户</a></nav></header>
+<main><section class="hero">
+<div><p class="eyebrow">银杏路 · 社区通讯</p><h1>街坊有消息</h1><p>快讯须有街区来源：一场活动、一次建议采纳，或一张已编目的班次图卡。</p><p id="clock"></p></div>
+<svg viewBox="0 0 395 210" role="img" aria-label="街区通讯报摊与摊上的几张配图报纸">
+<path d="M24 172l241-78 114 45-237 68z" fill="#7da27d"/><path d="M77 121l93-42 150 38-82 46z" fill="#f0c479"/>
+<path d="M77 121l161 42v29L77 154z" fill="#9e6441"/><path d="M238 163l82-46v32l-82 43z" fill="#d89c5f"/>
+<path d="M115 125l43-20 35 10-42 22zM164 144l43-22 40 12-42 23zM218 116l36-17 38 10-35 19z" fill="#fff5d9" stroke="#80483f" stroke-width="2"/>
+<path d="M127 124l27-11m-21 15 24-11m27 26 26-13m12 20 15-8m-11-22 31-15" stroke="#7f8f62" stroke-width="2"/>
+<path d="M80 126V56m238 65V54" stroke="#3e4f3d" stroke-width="7"/>
+<path d="M68 51l94-34 166 30-86 35z" fill="#e8b764"/><path d="M68 51l174 31v19L68 70z" fill="#c45e45"/><path d="M242 82l86-35v20l-86 34z" fill="#ddb06b"/>
+<path d="M83 54v19m37-12v19m40-12v19m37-13v19m30-14v19" stroke="#fff0c7" stroke-width="10"/>
+</svg></section><p role="status" id="status">正在翻阅消息…</p>
+<div class="layout"><section class="pane"><div class="section-head"><div><h2>今日街报</h2><p>只报道已登记的游戏事件。状态变更会保留在来源上。</p></div><button id="reload" class="quiet">刷新</button></div><div id="feed"></div></section>
+<section class="pane"><h2>编辑台</h2><p id="sign" hidden><a href="/account">登录后可核对来源并发快讯 ↗</a></p>
+<form id="editor" hidden><label>选一条能核查的来源<select id="source" required></select></label><label>栏目<select id="mark" required></select></label>
+<div id="preview" class="preview"></div><p>发稿匿名，每游戏日最多三条。编辑台不会修改活动、建议或图卡本身。</p><button type="submit" id="send">发布快讯</button></form></section></div>
+<section class="pane" id="personal" hidden><h2>我的投稿</h2><div id="mine"></div></section></main></body></html>

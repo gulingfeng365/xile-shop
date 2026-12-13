@@ -35,9 +35,9 @@
           links: [['打开站内信箱', '/mailbox']],
         },
         {
-          id: 'workbench', label: '我想核对一条线索',
-          reply: '到档案馆找线索核对台，可以先查资料，也可以先问人。选好后能先预览，不必直接提交。',
-          links: [['去档案馆核对线索', '/archive#story-workbench']],
+          id: 'method', label: '我想核对一条线索',
+          reply: '先去档案馆看看大家怎么核对出处，再回到条目里比一比原文和实地记录。',
+          links: [['查看档案馆的核对方法', '/archive#method']],
         },
       ],
     },
@@ -86,7 +86,7 @@
   const roster = byId('npc-cast'), desk = byId('npc-desk'), topics = byId('npc-topics');
   const reply = byId('npc-reply'), links = byId('npc-links');
   const tabs = [];
-  const profileLinks=byId('npc-profile-links'),gearNote=byId('npc-gear-note');
+  const profileLinks=byId('npc-profile-links');
   function profile(npc){
     const entry=window.XileNpcDirectory?.get(npc.uid);
     if(entry)return entry;
@@ -124,11 +124,6 @@
       anchor('街坊名片',person.profileHref),anchor('拜访小屋',person.homeHref),
       anchor(person.onDuty===false?'发短信留言':'打开短信',person.smsHref),anchor('打开电话',person.callHref)
     );
-    if(gearNote){
-      const gear=person.gear;
-      gearNote.hidden=!gear;
-      gearNote.textContent=gear?'装备店模拟小票：'+gear.itemName+' · '+gear.price+' 联邦币。':'';
-    }
     reply.textContent = person.onDuty===false?'选一个话题，查看现有服务资料。':'选一个话题，看看' + npc.name + '能帮你找到什么。';
     links.replaceChildren();
     topics.replaceChildren(...npc.topics.map((topic) => {

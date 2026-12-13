@@ -1,0 +1,1216 @@
+{
+  "schema": "xile-workflow-ledger/v1",
+  "baseline": "M45",
+  "tree": "3328c7eeff28f0e2698687d514cd0aed2576e91b8e315f9b8de26000f27666c2",
+  "zip": "f5d6fd4e6b1a7b1b99a8bb1320b1134d93a9207c0376d40a909818145314d63e",
+  "worker": "4f4877475c1fb80b6112f35ed24cf8c5d8078201dc9a935feab7d91510c0319f",
+  "qa": {
+    "service/roles": "58af91774f740e4e1a601167c5def125eef86106f6d0ccda26ea0aa4b5cafceb",
+    "service/workerd": "a675fb03fc52a8c7ac24c91fa64c6a71a4326512f23dd56d7a16551725130c23",
+    "final/pack": "e0c05bdf2214de1dd44882c3dc6ca67d8a9900311ce38038550eaa47ab0fc825",
+    "final/proof": "525cf681ce9d6481c76d38a641bab34bdac1e5a1dbc17b158e6ec87afa2b5ffd"
+  },
+  "policy": "以同一目标、必要条件与可核对的独立结果为单位；同一链条及其反向操作、渠道别名、不同对象或参数合并。查阅须能交付独立信息，不计静态引导、占位或演练。",
+  "gate": "同口径净增＝独立新增且验收上线的流程数－删除或回退数；保留原有功能为硬门槛。全站及玩家两项分别达到原规模，才可称按本口径翻倍。新发现的旧功能补入分母，漏项未收敛前不得宣称全站100%。",
+  "counts": {
+    "byKind": {
+      "服务写": 24,
+      "查阅": 8,
+      "交互": 7,
+      "本机": 6,
+      "管理": 8
+    },
+    "players": 45,
+    "allIncludingAdmin": 53,
+    "distinctRegisteredApiPaths": 23,
+    "publicHtmlSurfaces": 33
+  },
+  "workflows": [
+    {
+      "id": "account.join",
+      "entry": "/account",
+      "kind": "服务写",
+      "name": "注册账户",
+      "result": "新昵称等资料合规；建立身份和首笔奖励，奖励不另计",
+      "api": [
+        "/api/auth/register"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:647-651",
+          "sha256": "e91643b82b39248b96750dbc782dc7defdedb83d627ba52f9fe3e4786e9b289e"
+        },
+        {
+          "source": "_worker.js:133-163",
+          "sha256": "e6e3f61341603bf8b71e57560418d81844fd457a3404c28029edb451c89fb8a7"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "account.session",
+      "entry": "/account",
+      "kind": "服务写",
+      "name": "登录和退出",
+      "result": "已有账户；同一会话的建立与注销合一",
+      "api": [
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/session"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:647-650",
+          "sha256": "d46f58c612dc2d160adeb5105f8af74a8c68397c40b21bd8bf1ea10805b091cd"
+        },
+        {
+          "source": "app.js:688-706",
+          "sha256": "fe2c56514030784a3ab216d671b47e169b8ff1b2d07fcdb6300028016fa06839"
+        },
+        {
+          "source": "_worker.js:104-132",
+          "sha256": "6e30df76d49109deac14d3ca12e099022f3f176633eb95a41f7d6fb5e19752a7"
+        }
+      ],
+      "verification": "只读SQLite：会话读取；未测密码登录及登出"
+    },
+    {
+      "id": "avatar.save",
+      "entry": "/avatar",
+      "kind": "服务写",
+      "name": "保存个人造型",
+      "result": "登录；带版本保存外观，不代表完成三维捏脸和世代创建",
+      "api": [
+        "/api/avatar"
+      ],
+      "evidence": [
+        {
+          "source": "avatar.js:112-169",
+          "sha256": "b5e9f5d90623f9baaefda4e0a1657ba941fa8f8d48cd3ffe78d735b3a664793c"
+        },
+        {
+          "source": "_worker.js:1399-1424",
+          "sha256": "2c3fbabbe4bd68d2d5f78121fa00f2c50bbb09c298dbb85c927323cafd87c05a"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "home.family",
+      "entry": "/home",
+      "kind": "服务写",
+      "name": "编辑家庭资料",
+      "result": "登录；住宅名与家属名单一次保存，不等于真实族谱",
+      "api": [
+        "/api/home"
+      ],
+      "evidence": [
+        {
+          "source": "home.js:125-225",
+          "sha256": "06fbbeb31220c0f6b6b7e532a6ea5f210d760971e562d766487fbde599a5914f"
+        },
+        {
+          "source": "_worker.js:356-380",
+          "sha256": "ee9a6f4d134d4e7f604735830cf4291dacf137e98125acd85fb9afed1d446408"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "home.buy",
+      "entry": "/home",
+      "kind": "服务写",
+      "name": "购入对练区小屋",
+      "result": "余额至少120；扣款、产权与住宅区网购资格联动",
+      "api": [
+        "/api/arena-store"
+      ],
+      "evidence": [
+        {
+          "source": "home.js:25-57",
+          "sha256": "0b4e1628ee7d8b89fa07309ed12336d6c43f963c4ec067d8b34093c8a7849b01"
+        },
+        {
+          "source": "_worker.js:1428-1464",
+          "sha256": "dce426741b040f337c07501f9bac98fccae0d8ff982e247841b80e88b8d40535"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "shop.find",
+      "entry": "/shop",
+      "kind": "查阅",
+      "name": "检索商品与价格",
+      "result": "分类、关键词、分页及分店同属商品查询",
+      "api": [
+        "/api/store"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:723-762",
+          "sha256": "4712cca603b4ea56082f78342c5a0770b06c0449337c15c311df881bd76b34e2"
+        },
+        {
+          "source": "_worker.js:2165-2172",
+          "sha256": "0f15dfb9099fc848f2ed7521c986e391d5f0447a08921c81548c29fa9d4e0ba9"
+        }
+      ],
+      "verification": "离线浏览器：本地只读商店接口、按商品名搜索"
+    },
+    {
+      "id": "shop.inspect",
+      "entry": "/shop",
+      "kind": "交互",
+      "name": "检视物品",
+      "result": "商品详情进入检视；已购物品与在售预览共享检视器，不按模型数计",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:349-400",
+          "sha256": "451f4c7a6789bfd63dbbb53e990509448bddb73cde7fd27dc5267fe7a3a23626"
+        },
+        {
+          "source": "app.js:730",
+          "sha256": "4b66451f073e4145cc6b571ecdc5042e4349044c90a186cb77fe611ccdbe8f6c"
+        }
+      ],
+      "verification": "离线浏览器：从详情进入检视弹窗；非模型质量验收"
+    },
+    {
+      "id": "shop.wish",
+      "entry": "/shop",
+      "kind": "本机",
+      "name": "制作心愿清单",
+      "result": "保存清单、移除、导出为同一结果；不是订单",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:225-229",
+          "sha256": "e7a43dbaa97c6f6900154abd460725ef6625b78221e75957516c12c9bbd2dbe6"
+        },
+        {
+          "source": "app.js:729",
+          "sha256": "cf5831d5a8ef4a92af9cf3c9ec0178aa532be253c846fb4f5330094cd1b0cfad"
+        },
+        {
+          "source": "app.js:813-816",
+          "sha256": "0b8f0c676dfae3b9af671815bda2effa3add715a7ae63e368271a735cdf63d5e"
+        }
+      ],
+      "verification": "离线浏览器：加入心愿后刷新仍选中"
+    },
+    {
+      "id": "shop.cart",
+      "entry": "/cart",
+      "kind": "本机",
+      "name": "保存待购组合",
+      "result": "有在售品；跨页数量、删除和请求标识共属同一份购物车",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:226-334",
+          "sha256": "c629417eb6b02654ec7239e8dde486912a85569c5a3a0ffdb6643381957675ef"
+        },
+        {
+          "source": "app.js:729",
+          "sha256": "cf5831d5a8ef4a92af9cf3c9ec0178aa532be253c846fb4f5330094cd1b0cfad"
+        }
+      ],
+      "verification": "离线浏览器：本地只读商店接口、加入并转页核对商品"
+    },
+    {
+      "id": "shop.buy",
+      "entry": "/cart",
+      "kind": "服务写",
+      "name": "结算购买并入包",
+      "result": "登录且足额；多种付款方式共用订单。对练区到店和居住限制属前置",
+      "api": [
+        "/api/checkout",
+        "/api/arena-store"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:640-646",
+          "sha256": "97c2bf9795e61df9c7d988aa54554bfdcab4c554f25aacb7d63e53dd2627c9ed"
+        },
+        {
+          "source": "app.js:651-688",
+          "sha256": "ea111ff94f9c8efa234a8769679bd7d649ef3598fb2d85e777152a16794e4be3"
+        },
+        {
+          "source": "_worker.js:2017-2126",
+          "sha256": "2717d0e256eb9c18ac617bf9ce05c18e2d172e22e2fa9dfc89f1ae7a0406233a"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "shop.history",
+      "entry": "/account",
+      "kind": "查阅",
+      "name": "核对订单、钱包流水与背包",
+      "result": "登录；个人订单和到账核对同一读流程",
+      "api": [
+        "/api/orders"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:335",
+          "sha256": "413af9f80b20e090c44c32aaa59477ad76de9fda43b6e368c6078690c8df6df8"
+        },
+        {
+          "source": "app.js:505-518",
+          "sha256": "26a424251025eba9369b31bfdc2b648da8042fd1e1fa7ea1dda32e21eaacc34b"
+        },
+        {
+          "source": "_worker.js:2127-2155",
+          "sha256": "996df9690137f1d02fb55660dbbdb9d0a4ec1914014ee10cc873640d711f0095"
+        }
+      ],
+      "verification": "只读SQLite：合成会员订单、流水和扣除消耗的库存"
+    },
+    {
+      "id": "food.use",
+      "entry": "/explore",
+      "kind": "服务写",
+      "name": "消耗食饮恢复状态",
+      "result": "登录且持有可用食饮；扣除库存、改变营养，饮食合一",
+      "api": [
+        "/api/nutrition"
+      ],
+      "evidence": [
+        {
+          "source": "three-walk/hands.js:156-188",
+          "sha256": "3a4eec20b668acf6f5297bdd51d5f062250d189c5e2cb8acd904b3dfea979d4c"
+        },
+        {
+          "source": "_worker.js:1518-1562",
+          "sha256": "298220f365775addbda712aefaa3c5d93ab0f4caf4622248fb40ded6497111a8"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "bank.open",
+      "entry": "/bank",
+      "kind": "服务写",
+      "name": "开立原耽银行卡",
+      "result": "登录；取得唯一卡账户",
+      "api": [
+        "/api/bank"
+      ],
+      "evidence": [
+        {
+          "source": "bank.js:160-175",
+          "sha256": "f333568714aff3638bd1383ffc87046fece32aa0613cc897206fed15f7bf651f"
+        },
+        {
+          "source": "bank.js:241-252",
+          "sha256": "ce6942f3390d6b196a468261c721553047649023cb6db4b12b2a5e101503f537"
+        },
+        {
+          "source": "_worker.js:198-224",
+          "sha256": "19bed28e44f3bde6eebf7c7a71fa44b65be1cb4b2a789cefdf7391d298370dc2"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "bank.freeze",
+      "entry": "/bank",
+      "kind": "服务写",
+      "name": "冻结或恢复银行卡",
+      "result": "已开户；改变交易可用性",
+      "api": [
+        "/api/bank"
+      ],
+      "evidence": [
+        {
+          "source": "bank.js:160-175",
+          "sha256": "f333568714aff3638bd1383ffc87046fece32aa0613cc897206fed15f7bf651f"
+        },
+        {
+          "source": "bank.js:241-252",
+          "sha256": "ce6942f3390d6b196a468261c721553047649023cb6db4b12b2a5e101503f537"
+        },
+        {
+          "source": "_worker.js:198-224",
+          "sha256": "19bed28e44f3bde6eebf7c7a71fa44b65be1cb4b2a789cefdf7391d298370dc2"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "bank.move",
+      "entry": "/bank",
+      "kind": "服务写",
+      "name": "在钱包和存款间转存",
+      "result": "未冻结且足额；双向划转合并",
+      "api": [
+        "/api/bank"
+      ],
+      "evidence": [
+        {
+          "source": "bank.js:175-210",
+          "sha256": "dd086fcd1699abacf898b61b434ccf6920451cd84e6b6089802b0cde21fc0589"
+        },
+        {
+          "source": "bank.js:241-252",
+          "sha256": "ce6942f3390d6b196a468261c721553047649023cb6db4b12b2a5e101503f537"
+        },
+        {
+          "source": "_worker.js:198-224",
+          "sha256": "19bed28e44f3bde6eebf7c7a71fa44b65be1cb4b2a789cefdf7391d298370dc2"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "bank.history",
+      "entry": "/bank",
+      "kind": "查阅",
+      "name": "查询卡账户明细",
+      "result": "登录；核对卡活动与余额，区别于商品订单",
+      "api": [
+        "/api/bank"
+      ],
+      "evidence": [
+        {
+          "source": "bank.js:104-119",
+          "sha256": "65c451e465f7ea02b99b41eacc0df0824f0082df747ce0d13e17f81cd5f3f2e0"
+        },
+        {
+          "source": "_worker.js:165-180",
+          "sha256": "c5140f6603300811d8c39c5c1db849736e3bffae750977a09df0edff9f86ee15"
+        }
+      ],
+      "verification": "只读SQLite：合成会员卡、余额和活动明细"
+    },
+    {
+      "id": "credit.open",
+      "entry": "/credit",
+      "kind": "服务写",
+      "name": "申领信用卡",
+      "result": "满足发卡条件；按存款核算额度，不把周期调整另计",
+      "api": [
+        "/api/credit"
+      ],
+      "evidence": [
+        {
+          "source": "credit.js:24-35",
+          "sha256": "4b75cd91236d116242c6309ce396313442303f6b091d26647e1da5970f96ff82"
+        },
+        {
+          "source": "_worker.js:1996-2003",
+          "sha256": "1f69e825775e53d2317e723581e1d8d9b35448616af468a93c195c3c8cafb8d8"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "credit.repay",
+      "entry": "/credit",
+      "kind": "服务写",
+      "name": "清偿信用卡消费欠款",
+      "result": "有信用卡欠款；恢复可用额度",
+      "api": [
+        "/api/credit"
+      ],
+      "evidence": [
+        {
+          "source": "credit.js:24-35",
+          "sha256": "4b75cd91236d116242c6309ce396313442303f6b091d26647e1da5970f96ff82"
+        },
+        {
+          "source": "_worker.js:2004-2014",
+          "sha256": "43184d55f7370ba531faba2f4f12a85151685b3f1640432c5f3c4693063f090c"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "loan.open",
+      "entry": "/loan",
+      "kind": "服务写",
+      "name": "试算并申请分期贷款",
+      "result": "额度足够；形成还款计划并放款，试算只是前置",
+      "api": [
+        "/api/loan"
+      ],
+      "evidence": [
+        {
+          "source": "loan.js:280-296",
+          "sha256": "527a812eca4a303fd7b2b96f3fc2582e1ba1420a1762f17771db50bdda6b801d"
+        },
+        {
+          "source": "loan.js:322-351",
+          "sha256": "c211fa067a8de43b4fb5d2f8671510542d1ea9f309e3bb68c2fd197625b43b65"
+        },
+        {
+          "source": "_worker.js:428-459",
+          "sha256": "14b048469e5f60448e20cdfc3f0098486bce7b280323ffd310416a0c739f3d89"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "loan.repay",
+      "entry": "/loan",
+      "kind": "服务写",
+      "name": "偿付分期贷款",
+      "result": "有存续贷款；分期归还与提前结清合并",
+      "api": [
+        "/api/loan"
+      ],
+      "evidence": [
+        {
+          "source": "loan.js:300-351",
+          "sha256": "6059a08d0ad158238c726c37f4ace25fbd160452e65360bec3834c21265ceaff"
+        },
+        {
+          "source": "_worker.js:460-480",
+          "sha256": "5be9f0125633f089f8bb3f876f526b9a7ee8021d62740b6d24a80916de2e102b"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "telecom.id",
+      "entry": "/telecom",
+      "kind": "服务写",
+      "name": "申领联邦身份证",
+      "result": "登录；获得与通信及表决资格相关的证件",
+      "api": [
+        "/api/telecom"
+      ],
+      "evidence": [
+        {
+          "source": "telecom.js:409",
+          "sha256": "72dcfc9a98b56286e2a52bda8ee1f01bf015b73afd5136bbd831e86c88e5a93f"
+        },
+        {
+          "source": "_worker.js:269-272",
+          "sha256": "e41b8cf7b7ed67a5762dfa5aaca0bd2c584939bd917d98cacf329946fb8967b0"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "telecom.sim",
+      "entry": "/telecom",
+      "kind": "服务写",
+      "name": "在营业厅办理电话卡",
+      "result": "已办证；取得号码和通信资格",
+      "api": [
+        "/api/telecom"
+      ],
+      "evidence": [
+        {
+          "source": "telecom.js:410",
+          "sha256": "921a826b72a76a666399a211cfd38133a9447eb1da80ea7b962109990ee9bfa7"
+        },
+        {
+          "source": "_worker.js:273-278",
+          "sha256": "02d1b6ead81375b5e4038b262689f6424a296ad3f68d56d79758be0e267e34ab"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "telecom.sms",
+      "entry": "/telecom",
+      "kind": "服务写",
+      "name": "与玩家收发短信",
+      "result": "有号码与有效收件人；服务端留存文字",
+      "api": [
+        "/api/telecom"
+      ],
+      "evidence": [
+        {
+          "source": "telecom.js:340-359",
+          "sha256": "9944b951c8f2722c42b0721d55374110f1a0635820c5c667b2f27b3ddbc784b4"
+        },
+        {
+          "source": "_worker.js:279-303",
+          "sha256": "8e1a2ce60b32de30a01da4ff355b153bb8eba7b21cb6d705e4084097dcdc16ae"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "telecom.ring",
+      "entry": "/telecom",
+      "kind": "服务写",
+      "name": "与玩家发起和应答呼叫",
+      "result": "双方有资格；接拒、挂断同一会话。未证明双机声音传输",
+      "api": [
+        "/api/telecom"
+      ],
+      "evidence": [
+        {
+          "source": "telecom.js:359-419",
+          "sha256": "390ab1138c0b39919a0ab0e9be3462a45142eb96d8ac7cee4eede4c28ea2d3be"
+        },
+        {
+          "source": "_worker.js:301-340",
+          "sha256": "6a730aedcf0571588f469627b25c082465b9b3f49bf555cb96a856497a9759b0"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "npc.phone",
+      "entry": "/telecom",
+      "kind": "本机",
+      "name": "通过电话或短信联络街坊",
+      "result": "依本机交往记录反馈态度，不等于服务端长期记忆",
+      "api": [],
+      "evidence": [
+        {
+          "source": "telecom.js:35-62",
+          "sha256": "2fc83194717fe5e56d587289a620347a6feff79cc8691ef0c62c4aa566543432"
+        },
+        {
+          "source": "telecom.js:345-378",
+          "sha256": "f6d28b984e163a0822bc80247643ddd7bf15cd20ad045e95985ffecd036f6581"
+        },
+        {
+          "source": "npc-social.js:1-50",
+          "sha256": "18176682ff467f9d6fc45a7bc9736609e1b1fa7c88a817f7694dac3e0809ca0e"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "phone.contacts",
+      "entry": "/phone",
+      "kind": "本机",
+      "name": "管理街坊通讯录",
+      "result": "选有效NPC；本机保存与后续呼叫入口",
+      "api": [],
+      "evidence": [
+        {
+          "source": "phone.js:238-300",
+          "sha256": "e7be9b42b4ff48249389d6e8a024a099efc0c4889855a6da13e977898606e733"
+        }
+      ],
+      "verification": "离线浏览器：存入街坊，刷新后读回"
+    },
+    {
+      "id": "mail.send",
+      "entry": "/mailbox",
+      "kind": "服务写",
+      "name": "发送个人站内信",
+      "result": "登录且未禁言；按昵称、UID同流程",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:458-490",
+          "sha256": "85abd63e67626a33f5a58e4ddab2dc6fc31702a1240fc5f28146daf8609dc51e"
+        },
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1882-1916",
+          "sha256": "fea358152d38a7da132292fc9b16d45fcbd802672b8fabbf7ec577987f94911b"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "mail.manage",
+      "entry": "/mailbox",
+      "kind": "服务写",
+      "name": "整理收发件箱",
+      "result": "登录；阅读、隐藏、恢复本人副本，不影响对方",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:401-457",
+          "sha256": "c7be7d7fa14c2df6a59f59a4f5615d23c5e7c89df4753abb7f9fbf0a02499021"
+        },
+        {
+          "source": "_worker.js:1812-1838",
+          "sha256": "0477cea1aaf9e7d44962a109d0ce1ae3033debb0ca71400cf2922ca78b4e9bed"
+        }
+      ],
+      "verification": "只读SQLite：不同角色的收件箱读取，未验证删除"
+    },
+    {
+      "id": "npc.find",
+      "entry": "/neighbors",
+      "kind": "查阅",
+      "name": "查找街坊与住处",
+      "result": "街坊档案、住宅和去向合并；不计本机交易演练",
+      "api": [],
+      "evidence": [
+        {
+          "source": "neighbors.js:251-286",
+          "sha256": "bef9bf173570626b2368cad3ffb4ca72162224ae247ded7e41ea5d0230283a82"
+        },
+        {
+          "source": "neighbors.js:347-386",
+          "sha256": "1cb0c7b8716d3cd6d8317357bdcb1a701645cfbf8a627d88325699b19505d8d4"
+        },
+        {
+          "source": "home.js:58-96",
+          "sha256": "1cc238816a5a15916dfa3d07e093bd7160b0f02b888b2b0002ced644abead4f8"
+        }
+      ],
+      "verification": "离线浏览器：按UID查找、选中，排除另一人"
+    },
+    {
+      "id": "npc.talk",
+      "entry": "/city2d",
+      "kind": "服务写",
+      "name": "在街区与街坊交谈",
+      "result": "登录；按角色与玩家记录对话及重试，非全城通用智能",
+      "api": [
+        "/api/world/npc"
+      ],
+      "evidence": [
+        {
+          "source": "city2d.js:238-331",
+          "sha256": "f0d60be7b23facfb2031e5f6484d15f4b3a909955262ae3c7bf56558317cebea"
+        },
+        {
+          "source": "_worker.js:1009-1155",
+          "sha256": "816b1832ea54af2a66c8fb1fd4e8f2c0ab5aa5b13de7f546343c528feb36b0b1"
+        }
+      ],
+      "verification": "隔离D1：匿名拒绝、登录提交、同键重放、异文冲突，记录一行"
+    },
+    {
+      "id": "transit.plan",
+      "entry": "/transit",
+      "kind": "查阅",
+      "name": "规划公交班次",
+      "result": "查出发、到达和换乘；与预留不同，可单独查",
+      "api": [
+        "/api/world/transit"
+      ],
+      "evidence": [
+        {
+          "source": "transit.js:27-67",
+          "sha256": "886e41a7afb62a5d633231db9af8096e7119d0bbfa3b2d2be7f22d7e29ba7a76"
+        },
+        {
+          "source": "_worker.js:1170-1220",
+          "sha256": "7120fb5c73c931444f661600bb92ead9aaf1bbb6744b3ebe157f1c797d43c28c"
+        }
+      ],
+      "verification": "隔离D1：班次GET成功；不代表预留"
+    },
+    {
+      "id": "transit.reserve",
+      "entry": "/transit",
+      "kind": "服务写",
+      "name": "预留并完成或取消行程",
+      "result": "登录且有余位；在途、到站、撤销是同笔行程，不认定已同步世界坐标",
+      "api": [
+        "/api/world/transit"
+      ],
+      "evidence": [
+        {
+          "source": "transit.js:74-80",
+          "sha256": "5f50a5f587350330638eacff1c0ace3195f0be7214fdd810044a466cf02cb161"
+        },
+        {
+          "source": "transit.js:118-135",
+          "sha256": "fb7e026fffe02ec5b040f248943d781205dd65af5a35534c0d1902f92f4a56da"
+        },
+        {
+          "source": "_worker.js:1245-1315",
+          "sha256": "df2f2a832cfdfad163e79805b53c99a66f87feefb733b7e6827dc50885063606"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "city.walk",
+      "entry": "/city2d",
+      "kind": "交互",
+      "name": "平面街区探索",
+      "result": "移动、进店、出店同一空间体验；学校候选不含在内",
+      "api": [],
+      "evidence": [
+        {
+          "source": "city2d.js:32-71",
+          "sha256": "38e3afa1952575db2c3fee700f9471247385f8e3ea2215e06e3e36e31a5a8fbb"
+        },
+        {
+          "source": "city2d.js:104-127",
+          "sha256": "1c4268540bfe49537baf0eae907b5e4d298589639e0227804b3687301c915c13"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "street.walk",
+      "entry": "/explore",
+      "kind": "交互",
+      "name": "三维步行导航",
+      "result": "全屏进入、路上移动、抵达和返回；旧版漫游及别名不重复",
+      "api": [],
+      "evidence": [
+        {
+          "source": "three-walk/walk.js:213-315",
+          "sha256": "c9748c9c2879b2acc3bd5215c97dadeb7364378a7a54d855c8f78687e7ba8ce8"
+        },
+        {
+          "source": "three-walk/walk.js:349-369",
+          "sha256": "104ec2a836bea0345eb540ec27cd53e9f5b92ce447f4b4a721cc1cb40966b1b3"
+        }
+      ],
+      "verification": "复核M45既有浏览器报告：全屏进入与退出，未覆盖全图"
+    },
+    {
+      "id": "street.drive",
+      "entry": "/explore",
+      "kind": "交互",
+      "name": "驾驶车辆",
+      "result": "上下车、变速转向及停车是同一驾驶流程",
+      "api": [],
+      "evidence": [
+        {
+          "source": "three-walk/walk.js:39-58",
+          "sha256": "2cf28b27e0887a578799c0ae7aeedca7dee8e7457409ef685cf34de707b6d554"
+        },
+        {
+          "source": "three-walk/walk.js:294-306",
+          "sha256": "cd3f6287ecef14a1470818bc9006ba97bbc9d67f845bc34583f936301fba71e1"
+        },
+        {
+          "source": "three-walk/drive.js:1-134",
+          "sha256": "89bfaee216ffd954488ae9cb84c525a129f583b192565fd8c7c63906867f2198"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "street.hold",
+      "entry": "/explore",
+      "kind": "交互",
+      "name": "取出背包物品并手持",
+      "result": "持有物品；切换与收起合一，姿势与模型不另计",
+      "api": [
+        "/api/orders"
+      ],
+      "evidence": [
+        {
+          "source": "three-walk/hands.js:95-154",
+          "sha256": "c705d15ecd5cde9ab7c54c014013010d84be3977a07589f92cff40c01578d78c"
+        }
+      ],
+      "verification": "复核M45既有浏览器报告：合成背包取放，非生产角色"
+    },
+    {
+      "id": "game.score",
+      "entry": "/range",
+      "kind": "交互",
+      "name": "独立场地计分挑战",
+      "result": "游戏内计分；练习资源从服务端读取或消费，不按道具计数",
+      "api": [
+        "/api/practice-rounds"
+      ],
+      "evidence": [
+        {
+          "source": "range.js:25-58",
+          "sha256": "18aa0e8967a1d1b106f0c823f26ebb5d6906d422936de4279140d9dcb0409094"
+        },
+        {
+          "source": "range.js:150-272",
+          "sha256": "1c255a2f52aba8f475b67abc4748962f4d24a3e3d82729a76b2fcb1c53fe41ea"
+        },
+        {
+          "source": "_worker.js:1562-1630",
+          "sha256": "db73080758e528405790c184572c2b70e8be3fee835788ae15ca0bf9ed085cc8"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "game.duel",
+      "entry": "/duel",
+      "kind": "交互",
+      "name": "与街坊对练",
+      "result": "本地对局结算，不代表多人实时对抗",
+      "api": [],
+      "evidence": [
+        {
+          "source": "duel.js:1-121",
+          "sha256": "c7acd2e3f9d059b2a864c165f78bc773308fe5e999a17029e9d270f1f0f7166c"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "bill.vote",
+      "entry": "/assembly",
+      "kind": "服务写",
+      "name": "提交居民议案票",
+      "result": "证件和开放议案；31席议事规则，并非四级议会正式选举",
+      "api": [
+        "/api/assembly"
+      ],
+      "evidence": [
+        {
+          "source": "assembly.js:137-153",
+          "sha256": "fbe4571d766b681826502bc109d9b2c1ed92e21f13efce23fb651bcc02af8c68"
+        },
+        {
+          "source": "_worker.js:1319-1337",
+          "sha256": "763f0911bc5c652a0f0b4fd933f7613f01916515d9000fc1469bb974bd420286"
+        },
+        {
+          "source": "_worker.js:1354-1366",
+          "sha256": "321731b45a5c33179f1ef65f93e0137f9ba3e64f738eb87ec8056c886a94c8b2"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "poll.vote",
+      "entry": "/elections",
+      "kind": "服务写",
+      "name": "登记选举或公投选票",
+      "result": "合资格且有开放票项；同一匿名投票与回执流程，按议题不拆分",
+      "api": [
+        "/api/elections"
+      ],
+      "evidence": [
+        {
+          "source": "elections.js:129-154",
+          "sha256": "d725552162dfb81786362b9fe106e11fbb4a9a4b0753a41007eb0a43dd24f437"
+        },
+        {
+          "source": "elections.js:202-260",
+          "sha256": "ba4bc97f9a07c17ad10428c6000725cc90842631adf2e19ce4e63ecb4bc6620d"
+        },
+        {
+          "source": "_worker.js:486-627",
+          "sha256": "629708636b373940392ee4a28485dc70f0ae0c1c0dda03f8b606cb7a01749684"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "poll.results",
+      "entry": "/elections",
+      "kind": "查阅",
+      "name": "查验计票与执行结果",
+      "result": "依据既有公告和议案记录；未证明各级当前均有选举",
+      "api": [
+        "/api/elections",
+        "/api/assembly"
+      ],
+      "evidence": [
+        {
+          "source": "elections.js:25-105",
+          "sha256": "7791c35911285a03536ea1ab27d35f81a09590f4492d46e4664a81373668bd2e"
+        },
+        {
+          "source": "assembly.js:74-110",
+          "sha256": "846f4496a6ceef4bdea2415e1ce4f54d6c67de895fa18795a7a0ecd7769dc041"
+        },
+        {
+          "source": "_worker.js:500-545",
+          "sha256": "837f69472ec81397c93bcbe6f9c6ccf2231fa41f218cdb9e2d0549a196764afa"
+        },
+        {
+          "source": "_worker.js:1319-1346",
+          "sha256": "f9eb6f5c990dc198cae61d12d7f96954d07ed8625d5ce68315a98fcfe125d83d"
+        }
+      ],
+      "verification": "只读SQLite：空选举名单与资格返回，未验实际计票"
+    },
+    {
+      "id": "archive.read",
+      "entry": "/archive",
+      "kind": "查阅",
+      "name": "检索研究档案并查看来源",
+      "result": "关键词和主题进入资料、证据边界及来源，同类条目不重复",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:764-807",
+          "sha256": "4b88ad775ea8cad1cc5ee0b060d684269b456c3207664e112ae06e2deb643805"
+        }
+      ],
+      "verification": "离线浏览器：进入第一条详情，标题可见"
+    },
+    {
+      "id": "archive.save",
+      "entry": "/archive",
+      "kind": "本机",
+      "name": "保存个人档案收藏",
+      "result": "收藏后可重开页面只看收藏",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:768-769",
+          "sha256": "14b606e993c348390b3507b539166e87d87a8a74a6253fdcb05c747731d689b2"
+        },
+        {
+          "source": "app.js:804-806",
+          "sha256": "a5313a1e5966da54a607ce2fb72f8bff5bdf2e14c4b3725766d47362223d74f0"
+        }
+      ],
+      "verification": "离线浏览器：收藏、重载、只看收藏得到一条"
+    },
+    {
+      "id": "reading.read",
+      "entry": "/reading",
+      "kind": "查阅",
+      "name": "阅读小册正文",
+      "result": "小册共用读者流程，非新档案检索",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:196-210",
+          "sha256": "83244c8fddd58a184f132b80ada6eadb9b305b1ad6d6079eef2d12095c52de54"
+        },
+        {
+          "source": "app.js:763",
+          "sha256": "3bfcf315d82f885254cdacef6e36bb07f812d23af24284a0d8c59ed9da266d7b"
+        }
+      ],
+      "verification": "离线浏览器：打开第一本阅读弹窗"
+    },
+    {
+      "id": "memo.save",
+      "entry": "/account",
+      "kind": "本机",
+      "name": "记录个人笔记",
+      "result": "本地存取、导出；手机便笺功能相近只计一次，非共享云档案",
+      "api": [],
+      "evidence": [
+        {
+          "source": "app.js:808-813",
+          "sha256": "5642b6cedc4583f70ddfb81b72538fcd84e1055ed59a06d0d01d96de434f61fa"
+        },
+        {
+          "source": "phone.js:301-305",
+          "sha256": "12743a699e53f6fe9fef22730d8c7cd9ec3108b08a032335e9d876f433dd1c78"
+        }
+      ],
+      "verification": "离线浏览器：输入、保存、刷新后核对原文"
+    },
+    {
+      "id": "admin.banner",
+      "entry": "/account",
+      "kind": "管理",
+      "name": "全站广播",
+      "result": "管理员；发布与撤下合并",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1839-1842",
+          "sha256": "01b97dcfb6df85fb6e27efc91e04b89c95faba2b6d66e809419b245b27cd1a7c"
+        },
+        {
+          "source": "_worker.js:1853-1867",
+          "sha256": "89596e26ceedac8a69cfcb362c0464acfe5b9132500be11cb7db812623884cb2"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.limit",
+      "entry": "/account",
+      "kind": "管理",
+      "name": "管理发信限制",
+      "result": "管理员；禁发与解禁合并",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1839-1842",
+          "sha256": "01b97dcfb6df85fb6e27efc91e04b89c95faba2b6d66e809419b245b27cd1a7c"
+        },
+        {
+          "source": "_worker.js:1868-1881",
+          "sha256": "3a18c6388d0ab5247c37d372edc1fbee42e56d69399c6ac6d1f1d1424fe37a90"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.all",
+      "entry": "/mailbox",
+      "kind": "管理",
+      "name": "群发站内信",
+      "result": "最高管理员；需全员确认，区别于个人发信",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1882-1907",
+          "sha256": "7db2bfeca3e88213a224b580e5fcaed59ee57cb47d50441b8f9939b23ba03fc8"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.deduct",
+      "entry": "/account",
+      "kind": "管理",
+      "name": "没收货币",
+      "result": "最高管理员；扣款与原因记录",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1918-1936",
+          "sha256": "58562146754b51d9be22a0036e7d0b3e8e8c9a0f947b4089d8e4ff9f7cd67aab"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.issue",
+      "entry": "/account",
+      "kind": "管理",
+      "name": "发行货币",
+      "result": "最高管理员；独立发行流水",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1937-1948",
+          "sha256": "5e247704cd7dac14669960e74cb646b2e9de299ac863724398c7c70698ee068c"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.role",
+      "entry": "/account",
+      "kind": "管理",
+      "name": "授予或撤销管理员权限",
+      "result": "最高管理员；仅管理次级权限",
+      "api": [
+        "/api/account-tools"
+      ],
+      "evidence": [
+        {
+          "source": "app.js:548-628",
+          "sha256": "55458fb78af6cd8bea24f0092ffe0fc5860606babdd291bf8c7ad31556b795a4"
+        },
+        {
+          "source": "_worker.js:1949-1954",
+          "sha256": "97402bed630662890b6822bc8b59d42366df02ad19597a1fc26d846fbddc6091"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.poll",
+      "entry": "/elections",
+      "kind": "管理",
+      "name": "发布公投",
+      "result": "最高管理员；建票而非替他人投票",
+      "api": [
+        "/api/elections/referendum"
+      ],
+      "evidence": [
+        {
+          "source": "referendum-admin.js:1-52",
+          "sha256": "2f89dbb07b3e8699500a4e5aaedde1d3864a8d47c1b65db16328a6a7dce309bb"
+        },
+        {
+          "source": "_worker.js:628-707",
+          "sha256": "e256e07206d56a666d2ef4c1ca9a730b36d7a6971f7f6cff6ae23331c76f0f8d"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    },
+    {
+      "id": "admin.bill",
+      "entry": "/assembly",
+      "kind": "管理",
+      "name": "议案结案与执行",
+      "result": "政府值班权限；截止后封票、通过后执行合并为同一处理链",
+      "api": [
+        "/api/assembly"
+      ],
+      "evidence": [
+        {
+          "source": "assembly.js:154-172",
+          "sha256": "da65c3aaa2c258224c60c8a2d1ded3b964e2a3490d0b17ac02717a0b485e86e0"
+        },
+        {
+          "source": "_worker.js:1367-1394",
+          "sha256": "d2941a1c837b64e98cdfcded09cac0e2ae80c394692cf1fbb2d4ca746dc03c01"
+        }
+      ],
+      "verification": "仅核对构件代码链，未逐笔执行"
+    }
+  ],
+  "excludedLabs": [
+    "市政演练 /civic",
+    "值班练习 /work",
+    "职业体验 /occupations",
+    "计票回放 /population-lab",
+    "市场试算 /market",
+    "街区试走 /_labs/city-scene"
+  ],
+  "aliasesAndExclusions": {
+    "/": "与 /map 都是目的地入口，不按地点计数。",
+    "/map": "与首页合并。",
+    "/welcome": "站点介绍、导航；装饰性文字反馈不单列。",
+    "/life": "生活入口聚合，复用班次、街坊和购物。",
+    "/city-hall": "选举与议会公告入口，复用 poll.results。",
+    "/npc": "固定问答导览，未见独立持久业务（npc.js:90–141）。",
+    "/props": "特殊商品货架，共用 shop.find / shop.inspect / shop.buy。",
+    "/zones": "房价说明，未见多种户型产权流程；仅 home.buy。",
+    "/three-walk/": "同 /explore 的 walk.js 和模型，不重复。",
+    "/explore-legacy": "旧街景兼容，导航、驾驶、持物等按同目的合并；旧特有分支待补测。",
+    "/story": "跳 /archive#story-workbench，本机双线练习不算正式研究功能。",
+    "/services": "本机切换身份的演练；不计作真实机构或职业。",
+    "/archive": "保留正式档案查询收藏；story-workbench.js 的本地练习不计。",
+    "/neighbors": "名册和住处保留；本地交易演练不计真实市场。",
+    "/assembly": "parliament.js:2–62 固定四级席位说明不是选举结果；现有居民议案按31席规则保留。",
+    "/city2d": "city2d.js:102–114 学校指引不等于完成课程，M46候选除外。",
+    "/phone": "嵌入其他页面不重算；通讯录单列，便笺并入个人笔记。"
+  },
+  "pending": [
+    "M46学校、M47在制模块不属于M45。课程选题、岗位、班次、职业条目、模型数量均不能直接当新增数。",
+    "线上会话、现有数据、表结构、触发器、完整金融变更与真实交易均未访问核实；已实现链路不等于全部实测成功。",
+    "公投与议案是否开放、政治NPC实际投票、跨设备语音、全系统50倍时钟及真实角色继承未证实。",
+    "老街景、帮助页、机构入口与局部交互如确有独立结果，须补证上调分母。实验迁移、权限收口、修复与美术替换不自动记作新流程。"
+  ]
+}

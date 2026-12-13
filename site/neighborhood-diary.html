@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#154c41">
+<title>街坊约簿｜银杏路</title>
+<link rel="stylesheet" href="/neighborhood-diary.css?v=47"><script defer src="/neighborhood-diary.js?v=47"></script>
+</head>
+<body>
+<header><a href="/life">← 银杏路生活</a><a href="/city2d">走进街区 ↗</a></header>
+<main>
+<section class="hero">
+<div><small>银杏路　/　街区互助</small><h1>街坊约簿</h1><p>去见个熟人，<br>或给下一班街坊留个主意。</p></div>
+<svg viewBox="0 0 300 180" aria-hidden="true" fill="none">
+<path fill="#3d7565" d="M11 128 179 70 292 113 117 178Z"/>
+<path fill="#bdc596" d="M26 119 182 64 280 103 116 163Z"/>
+<path stroke="#2a4b3a" stroke-width="7" d="M219 110V52m-146 82V72"/>
+<path fill="#e8b64b" d="M205 15c-44 27-30 72 3 74s45-13 44-37-24-52-47-37Z"/>
+<path fill="#e6ce74" d="M201 21q-39 29-11 61 31-9 36-68-14-5-25 7"/>
+<path fill="#e9be74" d="m39 80 116-42 47 16-119 44z"/>
+<path fill="#ffe8ac" d="M39 80v23l44 17V98z"/>
+<path fill="#ca7947" d="M83 98v22l119-44V54z"/>
+<path stroke="#445540" stroke-width="4" d="M114 118v17m67-53v27"/>
+<path fill="#f5d29d" d="m96 112 102-37 20 7-101 37z"/>
+<path fill="#fbf1d0" d="m118 108 41-15 24 9-42 15z"/>
+<path stroke="#61766a" stroke-width="2" d="m126 107 17 5 27-13m-19-15-31-11"/>
+<path fill="#74ad76" d="M72 49c-21 0-35 32-35 49s23 23 35 23 33-10 33-22-15-50-33-50"/>
+<path fill="#f6d794" d="m172 139 6-4 8 2-8 4zm-74-2 10-3 5 2-10 3zm119-18 7-4 8 3-7 4z"/>
+</svg>
+</section>
+<div class="line"><p id="clock">正在对时…</p><button id="refresh">刷新日程</button></div>
+<p id="status" role="status"></p>
+<div id="retry" hidden><button id="again">重试原操作</button> <button id="verify">只查记录</button></div>
+<div id="app" hidden>
+<section id="promises" hidden><h2>接下来的约定</h2><div id="upcoming"></div></section>
+<section class="desk">
+<div class="browse"><h2>今天找谁？</h2><div class="line"><label for="filter">按场所</label><select id="filter"><option value="">全部场所</option></select></div>
+<label for="people">按当前或下一次到访排序</label><select id="people"></select>
+<p id="available" class="small"></p><a id="venue"></a></div>
+<div class="card" id="card">
+<div class="line"><span id="stamp"></span><span id="code"></span></div>
+<h2 id="person"></h2><p id="topic"></p>
+<p id="memory"></p><blockquote id="question"></blockquote>
+<p id="state"></p><div id="actions"></div>
+</div>
+</section>
+<section id="diary">
+<h2>约簿里的记录</h2><p class="small">每位街坊只记得在这里和你的往来。约过但没有赴约，不会算作见过面。</p>
+<div id="specific"></div><details><summary>最近的街坊往来</summary><div id="recent"></div></details>
+</section>
+</div>
+<footer><a href="/neighbors">查看街坊档案 ↗</a><span>按街区时钟排班 · 手动刷新</span></footer>
+</main>
+</body></html>

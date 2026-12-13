@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123e35"><title>街坊活动｜银杏路</title>
+<link rel="stylesheet" href="/community-calendar.css?v=m47">
+<script type="module" src="/community-calendar.js?v=m47"></script></head><body>
+<header class="top"><a href="/life">银杏路生活</a><nav><a href="/city2d">街区</a><a href="/account">账户</a></nav></header>
+<main><section class="hero"><div><p class="eyebrow">银杏路 · 公共活动</p><h1>今天约在哪儿？</h1>
+<p>留一张活动卡，约街坊读书、散步或拍照。日历用游戏时间，不公开报名人的身份。</p>
+<div class="clock" id="clock">正在校准街区时钟…</div></div>
+<svg viewBox="0 0 390 220" role="img" aria-label="银杏树下摆放着长凳与街坊公告栏">
+<defs><pattern id="tiles" width="39" height="19" patternUnits="userSpaceOnUse"><path d="M0 18h39m-18-18v18" stroke="#a5c1a6" stroke-opacity=".42"/></pattern></defs>
+<path fill="#91b685" d="M9 170 292 96l96 35-269 85z"/><path fill="url(#tiles)" d="M9 170 292 96l96 35-269 85z"/>
+<path stroke="#705538" stroke-width="12" stroke-linecap="round" d="M96 164V70m0 21 27-26"/>
+<path fill="#efc36e" d="M30 82c1-23 24-28 37-36 4-19 34-32 62-18 12 1 18 12 22 21 17 5 27 25 20 41-12 13-42 11-61 6-22 11-66 18-78-4z"/>
+<path fill="#f6d98d" d="M56 59c22-14 47-21 73-13l12 16-29 12-47 2z"/>
+<path fill="#d3904f" d="M40 154l54-15 21 8-50 17z"/><path d="M67 163v18m39-28v13" stroke="#744b32" stroke-width="5"/>
+<path fill="#253f36" d="M233 161V94l9-4v69zm103-34V62l9-4v66z"/><path fill="#467d64" d="M224 80l114-38 24 11-110 41z"/><path fill="#605445" d="M242 92l109-37v52l-109 35z"/>
+<path fill="#faf1d0" d="M251 97l31-10v37l-31 10zm39-12 32-10v31l-32 11z"/><path stroke="#a58e61" stroke-width="2" d="M256 105l18-6m-18 14 18-6m21-14 20-6m-20 14 20-6"/>
+</svg></section>
+<p role="status" class="status" id="status">正在查找活动…</p>
+<div class="grid"><section class="pane"><div class="sectionhead"><div><h2>街区日历</h2><p>活动开始前可报名，主持人也占一个名额。</p></div>
+<button id="reload" class="outline">刷新</button></div><div id="events"></div></section>
+<section class="pane"><h2>发起活动</h2><p id="signin" hidden><a href="/account">登录后发起或报名 ↗</a></p>
+<form id="create" hidden><label>活动<select id="kind" required></select></label><label>开始时间<select id="start" required></select></label><label>人数（含主持人）<input id="capacity" type="number" min="2" max="8" value="4" required></label>
+<button type="submit">发布活动</button></form>
+<p class="note">活动持续两小时（游戏时间）。报名和组织免费，不会扣减联邦币。</p></section></div>
+<section class="pane mine" id="personal" hidden><h2>我的活动</h2><div id="mine"></div></section>
+</main></body></html>
