@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#113e39">
+<title>城际交通 · 喜乐城</title>
+<link rel="stylesheet" href="/transit.css?v=m44a">
+<script defer src="/transit.js?v=m44"></script>
+</head>
+<body>
+<header><nav aria-label="站点导航"><a href="/city2d">← 银杏路</a><a href="/map">地图</a><a href="/account#desk">账户 ↗</a></nav></header>
+<main>
+<section class="mast"><div><span class="tag">喜乐城　/　公共交通</span><h1>城际交通</h1></div><div class="moment"><span id="date">世界时间</span><strong id="hour">--:--</strong></div></section>
+<svg class="railmap" viewBox="0 0 680 225" role="img" aria-labelledby="mapTitle mapDesc" xmlns="http://www.w3.org/2000/svg">
+<title id="mapTitle">喜乐城交通线路图</title><desc id="mapDesc">银杏路经石桥邮局到南湾港，可换轮渡到东湖花市；银杏路与东湖花市间另有直达线。各段可往返。</desc>
+<defs>
+  <pattern id="lawn" width="42" height="29" patternUnits="userSpaceOnUse"><path d="M8 16l-3-4m3 4 2-6m20 15 3-4" fill="none" stroke="#83ad60" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="7" r="1.8" fill="#e7f1a4"/></pattern>
+  <pattern id="lake" width="66" height="32" patternUnits="userSpaceOnUse"><path d="M3 11h14m10 10h21m2-16h9" stroke="#b7e6de" stroke-width="3" stroke-linecap="round"/></pattern>
+  <g id="leaf" stroke-linejoin="round">
+    <ellipse cx="6" rx="25" ry="7" fill="#49572c" opacity=".25"/><path d="M-3 0v-31h6V0" fill="#784f31"/><path d="M0-9l-11-12M0-12l12-13" stroke="#714a2e" stroke-width="4"/>
+    <path d="M-20-29Q-29-42-16-49Q-13-65 1-61Q18-64 19-45Q32-36 20-24Q17-12-1-17Q-19-12-20-29" fill="currentColor"/>
+    <path d="M-20-29Q-29-42-16-49Q-13-65 1-61Q18-64 19-45Q29-35 17-31Q10-36 2-27Q-15-21-20-29" fill="#fff392" opacity=".45"/>
+    <path d="M-16-45Q-10-62 4-54M-13-34l6-3M4-41l4-3" stroke="#fff7b0" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+  </g>
+  <g id="glass"><rect width="19" height="22" rx="2" fill="#44655d"/><path d="M2 2h15L2 18" fill="#add7c9"/><path d="M9 2v18M1 10h16M-2 22h23" stroke="#fff4d4" stroke-width="2.8"/></g>
+  <g id="blossom"><circle r="7" fill="#9c4850"/><circle cy="-3" r="6" fill="#ff8c8a"/><circle cy="-3" r="2.5" fill="#ffed84"/></g>
+  <g id="node"><circle r="12" stroke-width="5" stroke="#20493d" fill="#fffcdd"/><circle r="4" fill="#25765a"/></g>
+  <path id="trunkline" d="M82 135H598"/>
+  <path id="bypass" d="M82 135v33q0 35 35 35h446q35 0 35-35v-33"/>
+</defs>
+<rect width="680" height="225" fill="#bdd985"/><rect width="680" height="225" fill="url(#lawn)"/>
+<path d="M-8 41Q68 13 168 75T334 33" fill="none" stroke="#f5d799" stroke-width="21"/>
+<path d="M350-3Q374 56 336 87T343 160L525 161Q482 111 517 64T521-3" fill="#66b4b7" stroke="#f9e9aa" stroke-width="8"/>
+<path d="M350-3Q374 56 336 87T343 160L525 161Q482 111 517 64T521-3" fill="url(#lake)"/>
+<path d="M0 143H680V225H0Z" fill="#dde8b7"/>
+<g color="#47804e"><use href="#leaf" transform="translate(26 101) scale(.85)"/><use href="#leaf" transform="translate(189 83) scale(.75)"/><use href="#leaf" transform="translate(311 98) scale(.9)"/><use href="#leaf" transform="translate(654 76) scale(.8)"/></g>
+<!-- Ginkgo stop -->
+<use href="#leaf" color="#e89b26" transform="translate(61 102) scale(1.48)"/>
+<use href="#leaf" color="#d67f24" transform="translate(121 76) scale(.86)"/>
+<g transform="translate(45 69)">
+  <rect x="2" y="4" width="74" height="36" rx="6" fill="#805638"/><rect width="76" height="35" rx="7" fill="#fff2c3"/>
+  <rect y="23" width="76" height="11" rx="3" fill="#d35033"/><path stroke="#36595a" stroke-width="14" stroke-dasharray="12 3" d="M5 13h66"/>
+  <path stroke="#28403b" stroke-width="13" stroke-linecap="round" d="M15 35h1m42 0h1"/><path stroke="#ecc78d" stroke-linecap="round" stroke-width="5" d="M15 35h1m42 0h1"/>
+</g>
+<!-- Post office -->
+<g transform="translate(205 27)">
+  <rect x="5" y="30" width="94" height="58" fill="#745739" opacity=".3" rx="5"/><rect width="91" y="23" height="60" fill="#ffedbd" stroke="#95693c" stroke-width="3"/>
+  <path d="M-8 33L8 3H83L99 33Z" fill="#b65432"/><path d="M4 10h83M-2 21h94M-7 32h105" stroke="#e58c4e" stroke-width="5" stroke-linecap="round"/>
+  <rect x="33" y="46" width="25" height="37" fill="#236558"/><use href="#glass" x="8" y="47"/><use href="#glass" x="65" y="47"/>
+  <rect x="29" y="14" width="34" height="21" rx="3" fill="#ffffe0" stroke="#6b442a" stroke-width="2"/><path d="M30 15l16 11 16-11" stroke="#6b442a" stroke-width="2" fill="none"/>
+</g>
+<!-- Harbor -->
+<g transform="translate(361 24)">
+  <path d="M51 34V2h26l-5 6 5 7H51" fill="#e27943" stroke="#924928" stroke-width="2"/>
+  <rect x="20" y="30" width="78" height="32" rx="4" fill="#ffefc7"/><path d="M18 29h81" stroke="#e27738" stroke-width="7" stroke-linecap="round"/>
+  <path d="M26 44h68" stroke="#30696c" stroke-width="12" stroke-dasharray="13 5"/>
+  <path d="M4 57H117L98 79H27Z" fill="#224855"/><path d="M9 61h102" stroke="#edaf42" stroke-width="5"/>
+  <path d="M6 81q9-7 18 0t18 0t18 0t18 0t18 0t18 0" stroke="#e5fff4" stroke-width="5" fill="none"/>
+</g>
+<!-- Flower market -->
+<g transform="translate(545 34)">
+  <rect x="7" y="26" width="90" height="49" rx="3" fill="#855b3b"/><rect x="11" y="31" width="82" height="33" fill="#3d7158"/>
+  <path d="M-2 29L12 1H91L105 29Z" fill="#fff0bc"/><path d="M-2 29L12 1H26L15 29M34 29L41 1H57L52 29M70 29L73 1H88L88 29" fill="#e07550"/>
+  <path d="M0 29h105" stroke="#b65432" stroke-dasharray="17.5 17.5" stroke-width="8"/>
+  <use href="#blossom" x="17" y="54"/><use href="#blossom" x="31" y="45"/><use href="#blossom" x="46" y="55"/><use href="#blossom" x="62" y="45"/><use href="#blossom" x="80" y="53"/>
+  <path d="M1 61h102" stroke="#eeac59" stroke-width="8"/>
+</g>
+<g fill="none"><use href="#trunkline" stroke="#fff9de" stroke-width="18"/><use href="#trunkline" stroke="#30745f" stroke-width="9"/>
+<path d="M421 135H598" stroke="#196f91" stroke-width="9"/><path d="M422 135H587" stroke="#dcefeb" stroke-width="3" stroke-dasharray="9 8"/>
+<use href="#bypass" stroke="#fff9de" stroke-width="13"/><use href="#bypass" stroke="#d28a35" stroke-width="6"/></g>
+<use href="#node" x="82" y="135"/><use href="#node" x="252" y="135"/><use href="#node" x="421" y="135"/><use href="#node" x="598" y="135"/>
+<g text-anchor="middle" font-size="25" font-weight="700" fill="#153e38" stroke="#e3ecbf" stroke-width="6" paint-order="stroke">
+<text x="82" y="177">银杏路</text><text x="252" y="177">石桥邮局</text><text x="421" y="177">南湾港</text><text x="598" y="177">东湖花市</text>
+</g>
+<rect x="291" y="188" width="98" height="30" rx="15" fill="#ffdc87"/>
+<text x="340" y="210" text-anchor="middle" fill="#503713" font-size="20" font-weight="700">直达线</text>
+</svg>
+<div class="bar"><span id="connection">正在获取班次…</span><button id="refresh" type="button">刷新</button></div>
+<p id="notice" role="status" hidden></p>
+<div id="panel"></div>
+<noscript>请启用 JavaScript 后查询班表。</noscript>
+<details id="rules">
+<summary>乘车说明</summary>
+<p>本站使用喜乐城世界时间（UTC+8）。查询结果为未来 24 小时内发车且有余位的最早抵达方案，首班留出 6 分钟办理时间，换乘至少预留 4 分钟。班次和余位以服务器确认时为准。</p>
+<p>交通账户从银杏路出发。预留即同意自动乘车和换乘，离线也会按班次到达。首班发车前可取消全程，发车后不能取消。每游戏小时最多预留 8 次，取消也计入。</p>
+<p>不收取联邦币。到站后可接着预留下一段旅程；交通站记录不改变街区或 3D 漫游中的角色坐标。</p>
+</details>
+</main>
+</body></html>

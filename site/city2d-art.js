@@ -90,12 +90,12 @@ function inside(){
   r(6,3,828,553,'#945d39',12);r(12,8,816,542,'#f3dcb0',8);
   c.save();c.beginPath();c.rect(14,10,812,536);c.clip();for(let x=14;x<825;x+=40)for(let y=10;y<536;y+=40)r(x,y,38,38,(x+y)%80===24?'#edd2a0':'#f3debc');
   c.restore();r(12,8,816,61,'#487361',4);r(12,65,816,8,'#1f443a');r(45,72,270,140,'#b3ba92',7);
-  r(44,11,267,45,'#35574b',6);text('后仓取货处',217,35,19,cream);
+  r(44,11,267,45,'#35574b',6);text('超市货架',217,35,19,cream);
   r(350,12,435,42,'#346053',4);text('喜 乐 超 市',566,34,22,cream);
   for(let i=0;i<shelves.length;i++){
     let [x,y,w,h]=shelves[i];
     r(x+5,y+8,w,h,shadow,4);r(x,y,w,h,'#884e32',5);r(x,y-5,w,h-10,'#b98448',4);
-    if(i===6){r(x-3,y-8,w+6,18,'#efb963',5);r(x+98,y-26,35,22,'#284844',2);r(x+101,y-23,29,14,'#91b6a0');text('交付柜台',605,y+24,15,cream);continue}
+    if(i===6){r(x-3,y-8,w+6,18,'#efb963',5);r(x+98,y-26,35,22,'#284844',2);r(x+101,y-23,29,14,'#91b6a0');text('服务台',605,y+24,15,cream);continue}
     if(i===0){for(let j=0;j<4;j++){let X=x+5+j*46;r(X,y-4,40,47,'#be7e45',4);r(X,y-6,40,13,'#f3c278');r(X+15,y-6,9,41,'#fbe0a8');r(X+4,y+18,7,12,'#8c5d30')}continue}
     for(let j=0;j<2;j++){
       for(let k=0;k<(w-14)/13;k++){
@@ -113,7 +113,7 @@ export function background(indoor){
   let b=document.createElement('canvas');b.width=1680;b.height=1120;c=b.getContext('2d');c.scale(2,2);seed=734;
   if(indoor)inside();else outside();return b
 }
-export function figure(ctx,x,y,shirt,phase=0,pack=false,hat=false,dir=0){
+export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0){
   c=ctx;c.save();c.translate(Math.round(x),Math.round(y));o(1,0,14,5,shadow);
   for(let i of [-1,1]){
     r(i*5-3,-11+i*phase,7,12,ink,2);r(i*5-4,-4+i*phase,9,5,'#583a2c',2);
@@ -123,6 +123,6 @@ export function figure(ctx,x,y,shirt,phase=0,pack=false,hat=false,dir=0){
   r(-9,-39,18,17,'#ffca91',6);r(-10,-42,20,7,'#4c3026',4);
   for(let i of [-1,1])o(i*4+dir*2,-31,1.5,2,ink);
   if(hat){r(-12,-46,24,10,'#17584c',6);r(-13+dir*3,-40,26,5,'#277461',3);r(-2,-44,4,4,'#ffcb69')}
-  if(pack){r(-13,-22,26,16,'#824e2a',2);r(-12,-21,24,13,'#c88947');r(-12,-21,24,4,'#ffc275');r(-3,-21,6,13,cream)}
   c.restore()
 }
+

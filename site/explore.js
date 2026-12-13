@@ -24,7 +24,7 @@
     {name:'电信营业厅', tag:'TELECOM', url:'/telecom', x:7.7,z:-1.05,w:5.45,d:4.4,h:4.4, wall:'#cfe6e9', side:'#83a8b0', roof:'#2c6577', color:'#196b81', light:'#bfe9ec', kind:'telecom'},
     {name:'街坊广场', tag:'NEIGHBOUR SQUARE', url:'/neighbors', x:0,z:26.85,w:6.75,d:2.5,h:3.95, wall:'#e5d8a9', side:'#b5a77d', roof:'#486b58', color:'#465f43', light:'#efd691', kind:'plaza'},
     {name:'我的家', tag:'MY HOME', url:'/home', x:-26.1,z:-1.4,w:6.40,d:5.10,h:4.30, wall:'#e3c3a9',side:'#b59684',roof:'#7c4940',color:'#825047',light:'#ffd9ad',kind:'home'},
-    {name:'联邦市场', tag:'FEDERAL MARKET', url:'/market', x:-26,z:16.2,w:7.15,d:5.95,h:4.43, wall:'#ead9a9',side:'#bbaa82',roof:'#754c37',color:'#925437',light:'#f7d69b',kind:'market'},
+    {name:'联邦市场', tag:'FEDERAL MARKET', url:'/bank', x:-26,z:16.2,w:7.15,d:5.95,h:4.43, wall:'#ead9a9',side:'#bbaa82',roof:'#754c37',color:'#925437',light:'#f7d69b',kind:'market'},
     {name:'对练区超市分店',tag:'NORTH MARKET',url:'/shop?zone=arena#shop',x:-26.1,z:25.9,w:6.6,d:4.9,h:4.6,wall:'#e4d9b4',side:'#b19e7d',roof:'#6c683f',color:'#756532',light:'#ffe1a0',kind:'market'},
     {name:'星光靶场', tag:'STARLIGHT / INDOOR GAME', url:'/range', x:-26,z:36.35,w:8.10,d:6.40,h:4.87, wall:'#bfcbdc',side:'#8598b2',roof:'#404c69',color:'#3b5578',light:'#d7edfc',kind:'telecom'},
     {name:'店长阅读室', tag:'READING ROOM', url:'/reading#reading', x:-12.5,z:36.2,w:5.85,d:5.5,h:4.75, wall:'#e9c7ac',side:'#b69082',roof:'#7a5050',color:'#87494c',light:'#fff1be',kind:'archive'},

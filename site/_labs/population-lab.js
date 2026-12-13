@@ -166,7 +166,7 @@
     get('body').hidden=false; get('loading').hidden=true;
   }
   (async()=>{
-    const res=await fetch('./population-lab.json?v=40',{credentials:'omit',redirect:'error',mode:'same-origin'});
+    const res=await fetch('./population-lab.json?v=40',{credentials:'same-origin',redirect:'error',mode:'same-origin'});
     if(!res.ok)throw Error('missing replay');
     const bytes=await res.arrayBuffer();
     if(globalThis.crypto?.subtle){
