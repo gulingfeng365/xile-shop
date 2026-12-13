@@ -3,7 +3,7 @@ import json,os,re,sys,time,urllib.request,urllib.error,urllib.parse
 from guard import NoRedirect,require,HOST
 BRANCH='https://preview.'+HOST
 USER_AGENT='xile-preview-smoke/1.0 (GitHub Actions)'
-PATHS=('/api/preview-health','/')
+PATHS=('/api/preview-health','/','/api/preview-governance/status','/preview-governance')
 
 def req(base,path,headers):
     op=urllib.request.build_opener(NoRedirect)
@@ -62,8 +62,16 @@ def main():
                     visible=home_ready(c,h,home)
                     diag['CI homepage']=str(c)+(' expected homepage' if visible else '')
                     if visible:
-                        ready=True
-                        break
+                        gs,_,gov=req(base,'/api/preview-governance/status',creds)
+                        diag['CI governance']=str(gs)
+                        if gs==200:
+                            witness=json.loads(gov)
+                            if witness.get('scope')=='test' and witness.get('phase')=='certified' and witness.get('combined',{}).get('yes')==4 and witness.get('combined',{}).get('no')==2:
+                                pc,ph,pbody=req(base,'/preview-governance',creds)
+                                diag['CI governance panel']=str(pc)
+                                if pc==200 and 'text/html' in ph.get('Content-Type','') and b'/preview-governance.js' in pbody:
+                                    ready=True
+                                    break
             if attempt<11:
                 time.sleep(4)
         require(ready,f'{base}: protected preview checks did not pass ({diag})')

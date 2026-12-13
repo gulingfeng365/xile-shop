@@ -65,6 +65,10 @@ const xilePreviewWorker={async fetch(request,env,ctx){
    if(request.method!=='GET')return xilePreviewDeny(request,'method');
    return Response.json({build:XILE_PREVIEW_BUILD,scope:'isolated-preview-only',databases:3},{headers:{'cache-control':'private, no-store'}});
  }
+ if(typeof xilePreviewGovernance!=='undefined'){
+   const governance=await xilePreviewGovernance(request,env);
+   if(governance)return governance;
+ }
  return xilePreviewBase.fetch(request,env,ctx);
 }};
 export default xilePreviewWorker;

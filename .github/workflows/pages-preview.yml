@@ -37,7 +37,7 @@ jobs:
           test "$GITHUB_REF" = refs/heads/preview
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -m unittest discover -s development/preview -p 'test_*.py'
-          node --test development/preview/test-guard.mjs
+          node --test development/preview/test-guard.mjs development/preview/governance/status.test.mjs
       - name: Verify preview-only configuration and the existing Access policy
         id: preflight
         env:

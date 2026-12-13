@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>喜乐 · 测试公投计票</title>
+  <link rel="stylesheet" href="/preview-governance.css">
+  <script type="module" src="/preview-governance.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-head">
+      <p class="scope">隔离测试环境</p>
+      <h1>公投计票</h1>
+      <p>这里只显示合成数据，不包含正式公投、真实玩家或正式选票。</p>
+    </header>
+    <section class="lookup" aria-labelledby="lookup-title">
+      <h2 id="lookup-title">查看测试公投</h2>
+      <form id="lookup-form" action="/preview-governance" method="get">
+        <label for="poll-id">测试场次编号</label>
+        <div class="lookup-controls">
+          <input id="poll-id" name="id" maxlength="80" required spellcheck="false" autocomplete="off" aria-describedby="lookup-hint" placeholder="输入测试场次编号">
+          <button type="submit" id="load">查看结果</button>
+        </div>
+        <p class="small" id="lookup-hint">编号由测试流程生成。此页面不能投票或创建公投。</p>
+        <label class="follow"><input type="checkbox" id="renew">加载后每 15 秒更新一次</label>
+      </form>
+      <noscript><p>需要启用 JavaScript 才能查询测试结果。</p></noscript>
+      <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true">请输入一个测试场次编号。</p>
+    </section>
+    <section class="result" id="result" aria-labelledby="result-title" hidden>
+      <h2 id="result-title">计票状态</h2>
+      <dl class="facts"><div><dt>场次</dt><dd id="result-id"></dd></div><div><dt>状态</dt><dd id="phase"></dd></div></dl>
+      <p class="small" id="game-time" hidden></p>
+      <div id="counting" hidden>
+        <p id="progress-label"></p>
+        <progress id="progress" aria-labelledby="progress-label"></progress>
+      </div>
+      <div id="certified" hidden>
+        <p id="outcome"></p>
+        <p class="small">真人来源也是合成测试账户。真人与 NPC 的有效票各计一票，赞成票严格过半才通过。</p>
+        <div class="scroll-table" tabindex="0" role="region" aria-label="已认证测试票数；小屏可以左右滚动">
+          <table>
+            <caption>已认证测试票数</caption>
+            <thead><tr><th scope="col">来源</th><th scope="col">登记</th><th scope="col">已投</th><th scope="col">有效</th><th scope="col">赞成</th><th scope="col">反对</th><th scope="col">无效</th><th scope="col">空白</th><th scope="col">未投</th></tr></thead>
+            <tbody id="tally"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
