@@ -517,7 +517,7 @@ const civicElectionEndpoint = (() => {
     FROM clock c LEFT JOIN summary s ON 1=1 LEFT JOIN civic_options o ON o.election_id=s.id
     ORDER BY CASE WHEN s.opens_at<=c.ts AND c.ts<s.closes_at THEN 0 WHEN c.ts<s.opens_at THEN 1 ELSE 2 END,
       CASE WHEN c.ts<s.closes_at THEN s.opens_at END ASC,s.closes_at DESC,s.id,o.position`;
-  async function snapshot(db,user,tag) {
+  async function snapshot(db,user,tag,canPublish) {
     const result = await db.prepare(listSQL).bind(user?.id??'').all();
     const rows = result.results;
     if(!rows?.length || !rows[0].ts) return unavailable();
@@ -541,7 +541,7 @@ const civicElectionEndpoint = (() => {
     for(const e of elections) {
       if(e.options.length<2 || (e.stage==='closed' && e.options.reduce((n,o)=>n+o.votes,0)!==e.cast)) return unavailable();
     }
-    return reply({serverNow,clock:'server-utc',configured:true,authenticated:!!user,voterTag:tag,elections});
+    return reply({serverNow,clock:'server-utc',configured:true,authenticated:!!user,voterTag:tag,canPublish,elections});
   }
   // Keep mutating requests small even if Content-Length is missing or incorrect.
   async function readVote(request) {
@@ -619,9 +619,91 @@ const civicElectionEndpoint = (() => {
         authenticated:!!user,voterTag:tag,elections:[]
       });
       // The platform's default D1 binding sends statements to the primary.
-      return write?await vote(db,request,user,tag):await snapshot(db,user,tag);
+      return write?await vote(db,request,user,tag):await snapshot(db,user,tag,!!user && !!env.XILE_OWNER_UID && user.id===env.XILE_OWNER_UID);
     } catch { return unavailable(); }
   };
+})();
+
+// Owner-only in-game referendum publication. Every publication freezes its player roll.
+const civicReferendumAdmin = (() => {
+ const reply=(value,status=200,extra={})=>json(value,status,{'vary':'Cookie',...extra});
+ const uid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const iso=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+ const validDate=x=>typeof x==='string'&&iso.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+ const bad=()=>reply({error:'请核对标题、选项和起止时间。'},400);
+ const unavailable=()=>reply({error:'暂时无法发布，请用原表重试。'},503);
+ async function readBody(request){
+   if(Number(request.headers.get('content-length'))>8192)return null;
+   const reader=request.body?.getReader();
+   if(!reader)return null;
+   const buffer=new Uint8Array(8192);
+   let size=0;
+   for(;;){
+     const {value,done}=await reader.read();
+     if(done)break;
+     if(size+value.length>buffer.length){reader.cancel().catch(()=>{});return null;}
+     buffer.set(value,size);size+=value.length;
+   }
+   try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,size)));}
+   catch{return null;}
+ }
+ return async ({request,env})=>{
+  if(request.method!=='POST')return reply({error:'请求方法不支持。'},405,{allow:'POST'});
+  if(!sameOrigin(request))return reply({error:'请求来源无效。'},403);
+  try{
+   const {user,tokenHash,error}=await currentUser(request,env);
+   if(error)return unavailable();
+   if(!user)return reply({error:'请先登录。'},401);
+   if(!env.XILE_OWNER_UID || user.id!==env.XILE_OWNER_UID)return reply({error:'只有超级管理员可以发布公投。'},403);
+   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type')||''))return bad();
+   const input=await readBody(request);
+   if(!input || typeof input!=='object' || Array.isArray(input) || Object.keys(input).length!==6)return bad();
+   const {requestId,sessionTag,opensAt,closesAt}=input;
+   const title=typeof input.title==='string'?input.title.trim():'';
+   const options=Array.isArray(input.options)?input.options.map(x=>typeof x==='string'?x.trim():''):[];
+   if(typeof requestId!=='string'||!uid.test(requestId)||typeof sessionTag!=='string'||
+      !title||[...title].length>150||/[\x00-\x1f\x7f]/.test(title)||
+      options.length<2||options.length>20||new Set(options).size!==options.length||
+      options.some(x=>!x||[...x].length>100||/[\x00-\x1f\x7f]/.test(x))||
+      !validDate(opensAt)||!validDate(closesAt)||opensAt>=closesAt)return bad();
+   const tag=await sha256(JSON.stringify(['civic-session-v1',user.id,tokenHash]));
+   if(!equalText(tag,sessionTag))return reply({error:'登录状态已改变，请刷新。'},409);
+   const db=env.XILE_ELECTION_DB;
+   if(!db)return unavailable();
+   const id='ref-'+requestId.toLowerCase();
+   async function prior(){
+    const row=await db.prepare(`SELECT e.title,e.opens_at,e.closes_at,
+      (SELECT json_group_array(label) FROM (SELECT label FROM civic_options WHERE election_id=e.id ORDER BY position)) AS options
+      FROM civic_elections e JOIN civic_publications p ON p.election_id=e.id
+      WHERE e.id=? AND e.kind='referendum'`).bind(id).first();
+    if(!row)return null;
+    return row.title===title&&row.opens_at===opensAt&&row.closes_at===closesAt&&JSON.stringify(JSON.parse(row.options))===JSON.stringify(options)
+      ? reply({ok:true,id,replayed:true}) : reply({error:'该发布编号已使用。请刷新后另行发布。'},409);
+   }
+   const previous=await prior();
+   if(previous)return previous;
+   if(Date.parse(opensAt)<=Date.now())return reply({error:'开始时间必须晚于现在。'},400);
+   // One account snapshot from the primary. NPCs do not have registered player accounts.
+   const {results}=await env.XILE_DB.prepare('SELECT id FROM users ORDER BY id LIMIT 1001').all();
+   if(!Array.isArray(results)||!results.length||results.some(x=>typeof x.id!=='string'))return unavailable();
+   if(results.length>1000)return reply({error:'玩家名册超过当前 1,000 人发布上限。'},409);
+   const plan=[
+    db.prepare("INSERT INTO civic_elections(id,title,kind,opens_at,closes_at) VALUES(?,?,'referendum',?,?)").bind(id,title,opensAt,closesAt),
+    ...options.map((label,i)=>db.prepare('INSERT INTO civic_options(election_id,id,label,position) VALUES(?,?,?,?)').bind(id,'option-'+(i+1),label,i+1))
+   ];
+   for(let i=0;i<results.length;i+=100){
+    plan.push(db.prepare('INSERT INTO civic_roll(election_id,user_id) SELECT ?,value FROM json_each(?)').bind(id,JSON.stringify(results.slice(i,i+100).map(x=>x.id))));
+   }
+   plan.push(db.prepare('INSERT INTO civic_publications(election_id) VALUES(?)').bind(id));
+   try{await db.batch(plan);}
+   catch{
+    const existing=await prior();
+    if(existing)return existing;
+    return Date.parse(opensAt)<=Date.now()?reply({error:'开始时间已过，请重新设置。'},409):unavailable();
+   }
+   return reply({ok:true,id,replayed:false},201);
+  }catch{return unavailable();}
+ };
 })();
 
 // api/assembly.js
@@ -1527,6 +1609,7 @@ var routes = [
   { routePath: "/api/home", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_home_post] },
   { routePath: "/api/loan", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_loan_get] },
   { routePath: "/api/loan", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_loan_post] },
+  { routePath: "/api/elections/referendum", mountPath: "/api", method: "", middlewares: [], modules: [civicReferendumAdmin] },
   { routePath: "/api/elections", mountPath: "/api", method: "", middlewares: [], modules: [civicElectionEndpoint] },
   { routePath: "/api/assembly", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_assembly_get] },
   { routePath: "/api/assembly", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_assembly_post] },

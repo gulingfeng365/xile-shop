@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>选举与公投｜喜乐便利店</title>
-  <meta name="description" content="喜乐城玩家选举与公投。查看公告、核对投票资格、投票和查阅截止后的计票结果。">
+  <meta name="description" content="喜乐城选举、公投与计票公告。">
   <link rel="stylesheet" href="/site-nav.css?v=7">
-  <link rel="stylesheet" href="/elections.css?v=m40">
+  <link rel="stylesheet" href="/elections.css?v=m41">
   <script defer src="/assembly-notice.js?v=1"></script>
   <script defer src="/cart-badge.js?v=1"></script>
   <script defer src="/street-return.js?v=m40"></script>
-  <script defer src="/elections.js?v=m40"></script>
+  <script defer src="/referendum-admin.js?v=m41"></script>
+  <script defer src="/elections.js?v=m41"></script>
 </head>
 <body>
 <header class="xile-nav">
@@ -31,7 +32,7 @@
         <a href="/phone">随身手机</a>
         <a href="/telecom">证件与营业厅</a>
         <a href="/city-hall">市政厅</a><a href="/elections" aria-current="page">选举中心</a>
-        <a href="/assembly">联邦议会</a>
+        <a href="/assembly">议会入口</a>
         <a href="/services">警方与联邦救援</a>
         <a href="/explore">第一人称漫游</a>
         <a href="/home">我的家</a>
@@ -53,7 +54,7 @@
     <div>
       <p class="rubric"><a href="/city-hall">市政厅</a>　 /　 公共事务</p>
       <h1>选举与公投</h1>
-      <p>玩家投票 · 全站计票</p>
+      
     </div>
     <svg viewBox="0 0 390 185" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">
       <defs>
@@ -95,21 +96,37 @@
           </svg>
         </div>
         <h2>暂无选举或公投公告</h2>
-        <p>有新场次时，这里会公布投票时间、候选人或选项。登录后可查看自己是否在选民名册中。</p>
+        <p>登录后可查看投票资格。</p>
       </section>
       <div id="election-list"></div>
     </div>
     <aside>
+      <details id="referendum-admin" class="card guide" hidden>
+        <summary>发布公投</summary>
+        <form>
+          <fieldset>
+            <label>标题<input name="title" maxlength="150" required></label>
+            <label>选项（每行一项，2–20 项）<textarea name="options" rows="3" maxlength="2200" required>赞成
+反对</textarea></label>
+            <label>开始时间（UTC+8）<input name="opens" type="datetime-local" required></label>
+            <label>截止时间（UTC+8）<input name="closes" type="datetime-local" required></label>
+            <p>发布时锁定已注册玩家名册，不含 NPC；发布后不可修改。</p>
+            <button type="submit" class="primary">发布公投</button>
+          </fieldset>
+          <p role="status" aria-live="polite"></p>
+        </form>
+      </details>
+
       <section class="card guide">
         <h2>投票须知</h2>
-        <p>每场以公布时确定的玩家名册为准。每个符合资格的账户只能投一票，确认后不能改票。</p>
-        <p>以服务器的现实时间为准，页面按 UTC+8 显示。请在截止前完成提交。</p>
-        <p>投票期间只公布参与人数。截止后公布各选项得票，不计入 NPC 票。</p>
+        <p>按公告名册投票，每个账户限一票，不可改票。</p>
+        <p>投票时间为现实时间（UTC+8）。</p>
+        <p>投票期间只显示参与人数；截止后公布得票。不计 NPC 票。</p>
         <a id="account-link" href="/account#desk">登录账户 →</a>
       </section>
       <nav class="card other" aria-label="其他公共事务">
-        <a href="/assembly"><b>联邦议会 ↗</b><small>全站共享的议案表决</small></a>
-        <a href="/civic"><b>本机市政演练 ↗</b><small>仅在本机保存，不计入全站票数</small></a>
+        <a href="/assembly"><b>议会入口 ↗</b></a>
+        <a href="/civic"><b>本机市政演练 ↗</b><small>不计入正式投票</small></a>
       </nav>
     </aside>
   </div>
@@ -118,7 +135,7 @@
   <h2 id="confirm-title">确认投票</h2>
   <p id="confirm-election"></p>
   <strong id="confirm-choice"></strong>
-  <p id="confirm-info">请核对选择。投票一经接受，不能撤回或修改。</p>
+  <p id="confirm-info">提交后不能改票。</p>
   <div class="actions">
     <button id="cancel-vote" type="button" autofocus>返回修改</button>
     <button id="confirm-vote" type="button" class="primary">确认投票</button>

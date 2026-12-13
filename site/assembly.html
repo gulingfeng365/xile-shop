@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>联邦议会｜喜乐便利店</title>
-  <meta name="description" content="原耽国站内共享的31席模拟议会：议案、居民票、席位表决与政务执行记录。">
+  <title>议会入口｜喜乐城</title>
+  <meta name="description" content="查看联邦、州、市、区议会的席位设置和选举信息，另可参与站内议案表决。">
   <link rel="stylesheet" href="/assembly.css?v=20261213a">
+  <link rel="stylesheet" href="/parliament.css?v=41">
+  <script defer src="/parliament.js?v=41"></script>
   <script defer src="/assembly.js?v=20261213a"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body>
@@ -26,7 +28,7 @@
         <a href="/neighbors">认识街坊</a>
         <a href="/phone">随身手机</a>
         <a href="/telecom">证件与营业厅</a>
-        <a href="/assembly" aria-current="page">联邦议会</a>
+        <a href="/assembly" aria-current="page">议会入口</a>
         <a href="/city-hall">市政厅</a>
         <a href="/elections">选举中心</a>
         <a href="/services">警方与联邦救援</a>
@@ -46,13 +48,53 @@
   </nav>
 </header>
 <main id="assembly" class="as-wrap">
-  <header class="as-hero">
-    <div>
-      <p class="as-kicker">原耽国 · 线上公共事务</p>
-      <h1>联邦议会</h1>
-      <p>议案和投票结果对全站相同。议会先表决，通过后仍须由有权限的政府账号执行。</p>
+  <section id="parliament" aria-labelledby="parliament-title">
+    <header class="pl-header">
+      <div><p class="as-kicker">原耽国　/　公共事务</p><h1 id="parliament-title">议会入口</h1></div>
+      <nav aria-label="议会快捷入口"><a href="/elections">选举与公投 ↗</a><a href="#proposal-board">站内议案 ↓</a></nav>
+    </header>
+    <div class="pl-levels" role="group" aria-label="选择议会层级" hidden>
+      <button type="button" aria-pressed="true" data-tier="federal" data-seats="500" data-reserved="150"><b>联邦议会</b><small>500 席 · 独立 150 席</small></button>
+<button type="button" aria-pressed="false" data-tier="state" data-seats="250" data-reserved="100"><b>州议会</b><small>250 席 · 独立 100 席</small></button>
+<button type="button" aria-pressed="false" data-tier="city" data-seats="150" data-reserved="50"><b>市议会</b><small>150 席 · 独立 50 席</small></button>
+<button type="button" aria-pressed="false" data-tier="district" data-seats="50" data-reserved="20"><b>区议会</b><small>50 席 · 独立 20 席</small></button>
     </div>
-    <div class="as-seal"><b><span id="as-seats">31</span> 席</b><span>喜乐站内共享模拟</span></div>
+    <noscript><p>席位总数 / 独立人士专席：联邦 500 / 150，州 250 / 100，市 150 / 50，区 50 / 20。启用 JavaScript 查看各级席位图。</p></noscript>
+    <section class="pl-card" aria-labelledby="pl-title">
+      <div class="pl-chart">
+        <svg id="pl-seats" role="img" viewBox="0 0 460 238" aria-label="席位设置示意图"></svg>
+        <div aria-hidden="true"><strong id="pl-count">500</strong><span>法定席位</span></div>
+      </div>
+      <div class="pl-info" aria-live="polite">
+        <p class="pl-label">席位设置　/　非选举结果</p>
+        <h2 id="pl-title">联邦议会</h2>
+        <dl>
+          <div><dt>独立人士专席</dt><dd id="pl-independent">150 席</dd></div>
+          <div><dt>其余席位</dt><dd id="pl-other">350 席</dd></div>
+        </dl>
+        <p>每个圆点代表一席。</p>
+      </div>
+    </section>
+    <div class="pl-notices">
+      <section>
+        <h3>参选与任职</h3>
+        <p>玩家和 NPC 只能参加符合资格的议会选举。每人同时只能在一个层级担任议员。</p>
+      </section>
+      <section>
+        <h3>选务公告</h3>
+        <p id="pl-status" role="status">分级参选资格尚未开放核验。</p>
+        <a href="/elections">查阅全站投票公告 ↗</a>
+      </section>
+    </div>
+  </section>
+
+  <header class="as-hero" id="proposal-board">
+    <div>
+      <p class="as-kicker">原有议案规则</p>
+      <h2>站内议案表决</h2>
+      <p>居民表决议案，不选议员。通过后由政府账号执行。</p>
+    </div>
+    <div class="as-seal"><b><span id="as-seats">31</span> 席</b><span>仅用于议案表决</span></div>
   </header>
 
   <div class="as-page-tools">
@@ -68,12 +110,12 @@
   <section class="as-panel as-rules" aria-labelledby="as-rules-title">
     <div>
       <p class="as-kicker">表决规则</p>
-      <h2 id="as-rules-title">一张居民票，不是一席</h2>
+      <h2 id="as-rules-title">议案表决的 31 席如何分配？</h2>
       <p><strong><span id="as-npcs">24</span> 席 NPC</strong>计入模拟表决。<strong><span id="as-residents">7</span> 席居民代表</strong>由持有联邦 ID 的账号投票按比例分配；选票原始票数与分配后的席位分开显示。</p>
       <p>同一账号每项议案只投一次。全体议席中至少 <strong id="as-majority">16 席赞成</strong>才通过；反对、弃权与未分配都不计作赞成。投票截止并结案后，才确定结果。</p>
     </div>
     <aside id="as-eligibility" class="as-eligibility">
-      <strong>居民投票资格</strong>
+      <strong>居民议案投票资格</strong>
       <p id="as-eligibility-text">正在确认当前账号资格。</p>
       <a id="as-id-link" href="/telecom#identity">登录或开通联邦 ID →</a>
     </aside>
@@ -82,7 +124,7 @@
   <div id="as-content" hidden>
     <section class="as-section" id="as-proposals" aria-labelledby="as-proposal-title">
       <div class="as-heading">
-        <div><p class="as-kicker">提案与记录</p><h2 id="as-proposal-title">当前议案</h2></div>
+        <div><p class="as-kicker">提案与记录</p><h2 id="as-proposal-title">站内议案 · 31 席表决</h2></div>
         <div id="as-filters" class="as-filters" role="group" aria-label="按状态筛选">
           <button class="as-button as-outline" type="button" data-filter="all" aria-pressed="true">全部</button>
           <button class="as-button as-outline" type="button" data-filter="open" aria-pressed="false">表决中</button>
@@ -94,7 +136,7 @@
     </section>
 
     <section class="as-panel as-policies" id="as-policies" aria-labelledby="as-policy-title">
-      <p class="as-kicker">政府执行</p>
+      <p class="as-kicker">站内议案 · 政府执行</p>
       <h2 id="as-policy-title">生效中的试行政策</h2>
       <p>议会通过不会自动生效。政府执行后试行 7 天；涉及商品优惠时，只作用于之后符合条件的新订单，不改写既有订单。</p>
       <ul id="as-policy-items"></ul>
