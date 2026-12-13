@@ -1,0 +1,44 @@
+:root{font:16px/1.65 system-ui,"Noto Sans CJK SC",sans-serif;color:#173f36;background:#f7f5eb;--pine:#15473e;--edge:#d8dfcf;--paper:#fffef8;--muted:#526a62}
+*{box-sizing:border-box}[hidden],#status:empty{display:none!important}
+body{max-width:1060px;padding:0 clamp(14px,4vw,42px) max(24px,env(safe-area-inset-bottom));margin:auto}
+a{color:#166655;font-weight:650;text-underline-offset:4px}
+button,input,select,.button{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:12px;padding:10px 14px;max-width:100%;min-height:46px;background:var(--paper);touch-action:manipulation}
+button,.button{cursor:pointer;text-decoration:none;font-weight:650;display:inline-flex;align-items:center;justify-content:center}
+button:not(:disabled):hover,.button:hover{box-shadow:0 3px 0 #d6dece}
+button:disabled{opacity:.55;cursor:default}
+.primary,.button{color:#fffdf1;background:var(--pine);border-color:var(--pine)}
+button[aria-pressed=true]{background:#ffe0a4;color:#694014;border-color:#ebbf5b}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #d47c1f;outline-offset:3px}
+header,nav,.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{padding:15px 0}header a{text-decoration:none;color:#15473e;padding:7px 0}nav,footer,.control,.muted,small{font-size:14px}
+.hero{overflow:hidden;border-radius:26px;display:grid;grid-template-columns:47% 53%;background:#114940;color:#fff8dc}
+.hero>div{padding:clamp(21px,3vw,30px);grid-area:1/1;align-self:center}
+.hero img{width:100%;height:100%;object-fit:cover;grid-area:1/2}
+.hero small{color:#fcd37e;font-weight:700;letter-spacing:.06em}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,4vw,50px);line-height:1.2;margin:8px 0;letter-spacing:.05em}
+h2{font-size:24px}h3{font-size:20px}.hero p{color:#d6ead9}
+.control{margin:6px auto;color:var(--muted)}#refresh{background:none;border:0;padding:4px}
+#status{background:#dcebd9;border-radius:12px;padding:12px 16px;margin:3px 0 16px}#status.error{background:#ffe6b8;color:#704109}
+#desk,.columns,#panels,#requests,#archive,form,article,#apply,#queue,#journal,#showcase,details[open]{display:grid;align-content:start;gap:13px;min-width:0}
+#desk{gap:28px}.muted,footer,details{color:var(--muted)}
+#desk[aria-busy=true]{opacity:.6}
+.columns{grid-template-columns:1fr 1.15fr;gap:22px}
+article,#apply,.entry,.empty{background:var(--paper);border:1px solid var(--edge);border-radius:18px;padding:clamp(14px,2vw,22px)}
+article{align-self:start}h3{line-height:1.4}
+#meter{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:20px auto 8px}
+#meter i{display:block;border-radius:4px;background:#3d7062;height:24px}
+#meter i.used{background:#efb654}
+#summary{color:#ffe0a2;font-weight:700;font-size:17px}
+label{font-size:15px;font-weight:600;min-width:0}select{display:block;margin-top:4px;width:100%;font-size:16px}
+.fields{display:grid;gap:12px;grid-template-columns:1fr 1fr}form output{border-radius:12px;background:#e5efdc;padding:12px}
+form output.warn{background:#ffe5b3;color:#6b4210}
+details{font-size:14px}summary{cursor:pointer;font-weight:650;padding:8px 0}
+#panels,#archive{grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr))}
+#panels article{border-top:5px solid #327767}
+.announcement{padding:10px 13px;border-left:4px solid #dba349;background:#f5efdc}
+.announcement b,.announcement span{display:block}
+#requests article{gap:9px}#requests article .row span,.entry span{background:#f9e7ba;color:#734d1f;border-radius:12px;padding:3px 10px;font-size:14px;font-weight:650}
+.entry span.approved{color:#15473e;background:#deebd2}
+#archive .entry{display:grid;gap:6px;align-content:start}
+footer{padding:20px 0}#eligibility p{font-size:15px}
+@media(max-width:740px){.hero{display:flex;flex-direction:column}.hero img{height:auto}.hero div{padding:18px 20px}.hero h1{font-size:29px}.hero p{font-size:15px}.columns{grid-template-columns:1fr}#meter{margin-top:13px}#meter i{height:17px}.control{font-size:13px}nav{gap:9px}.fields{gap:8px}select{padding:10px}}

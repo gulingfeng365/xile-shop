@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d453d"><title>社区听证厅 · 银杏路</title>
+<link rel="stylesheet" href="/public-hearings.css?v=47"><script type="module" src="/public-hearings.js?v=47"></script></head>
+<body><nav><a href="/life">← 银杏路生活</a><a href="/city-notices">城市建议 ↗</a></nav>
+<main><header><div><small>公共服务　/　街坊议事</small><h1>社区听证厅</h1><p>街坊采纳了建议，听听大家怎么想。这里收集意见，不投票，也不决定施工。</p></div>
+<svg viewBox="0 0 260 168" aria-hidden="true"><defs><g id="chair"><path d="M-14 13v22m28-22v22" fill="none" stroke="#b78d64" stroke-width="5"/><rect x="-19" y="-9" width="38" height="23" rx="7" fill="#efb965"/><rect x="-21" y="11" width="42" height="8" rx="3" fill="#d28a44"/></g></defs>
+<ellipse cx="132" cy="145" rx="116" ry="14" fill="#123e34"/>
+<use href="#chair" x="35" y="72"/><use href="#chair" x="101" y="61"/><use href="#chair" x="170" y="64"/><use href="#chair" x="225" y="82"/>
+<path d="M126 124v20m-56 0h112" stroke="#c5a774" stroke-width="12"/><ellipse cx="132" cy="102" rx="102" ry="34" fill="#ba7d3c"/><ellipse cx="132" cy="94" rx="102" ry="34" fill="#fae3b1"/>
+<path d="M85 77l41-3 4 13-41 4zm52 28 35-11 11 16-35 9z" fill="#fffefa"/>
+<use href="#chair" x="57" y="115"/><use href="#chair" x="205" y="118"/>
+<path d="M77 4h77q9 0 9 10v21q0 10-9 10h-35l-18 11 4-11H77q-9 0-9-10V14q0-10 9-10" fill="#e6f0d6"/>
+<g fill="#246451"><circle cx="98" cy="25" r="4"/><circle cx="115" cy="25" r="4"/><circle cx="132" cy="25" r="4"/></g></svg>
+</header>
+<div class="row"><p id="status" role="status">正在查阅听证记录…</p><button id="refresh">刷新</button></div>
+<p id="login" hidden><a href="/account#desk">登录参与听证 →</a></p>
+<section id="desk" hidden><div id="filters" role="group" aria-label="筛选议题">
+<button data-tab="active">进行中</button><button data-tab="archive">闭会记录</button><button data-tab="invite">发起听证</button>
+</div><p id="hint"></p><div id="list"></div></section>
+<footer>每场持续 24 个游戏小时。每个账户一份意见，截止前可修订，以最后一份为准。闭会后只发布汇总，少于 3 人不列明细。</footer>
+</main>
+<dialog aria-labelledby="question"><h2 id="question"></h2><p id="summary"></p><p id="impact"></p>
+<form method="dialog"><button autofocus id="cancel" value="cancel">返回</button><button id="submit" value="yes">确认</button></form></dialog>
+</body></html>

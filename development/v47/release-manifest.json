@@ -1,7 +1,7 @@
 {
-  "status": "partial local candidate",
+  "status": "local candidate; not approved for production",
   "baseZip": "5b54972d9781c330360d7cd352293694ccdeb34376c825ef06ee71e5f0469e59",
-  "files": 330,
+  "files": 384,
   "changed": {
     "_labs/civic-constitution.html": "6df22f5d9c0abaccb8a8bde913f21ed164905ac1d0492ccce7c51c1e82375da1",
     "_labs/civic.html": "96c1e5c9a395acce4c2ab6e5346bc88301289d6e81903ce7c615f9a9fc7bc2e4",
@@ -20,22 +20,33 @@
     "_labs/story.css": "83ebc762505e8be525c4078c74f27a6f521f0c7691b5ce18615bd41df6afbb0e",
     "_labs/story.html": "35384f3092db732aeb7ed2169958628bd8a002ddd4be20a8ae9c7ed8b282dc62",
     "_labs/work.html": "503ab5555a309910e1fbcd1bc78a7344d8697474d55e93d42d8f135991226096",
-    "_worker.js": "9b3a2d3d9f1bc7c69af3d22b79bc28ba7aa2cc5840a2387c6ceb48d08b31a682",
+    "_worker.js": "8b03c33484942e1edd92b358193407aac9deed6bf83f40c2059167f03fafe508",
     "account.html": "c6a2da3e39975cf7db68b81f3363a07f7a0192fae17e2b8382370dbcebe36e3b",
     "archive.html": "e210a589676fff13763266c3e894aa1c8c12c23ad2c1aff28c5c3f4177710334",
     "assembly.html": "c2bbba70be4ddbecdd25de2619fb4b4300fb253476e244809eed3504b316af8b",
     "avatar.html": "b6b4b4bf4b31d24acca1f74544fd9d86759581d2792fde82fe934a43daea3be0",
     "bank.html": "d4c58735ebd3daa58f07e3d8178022277a2fcbbba04e21f5fb79afb1aaefaae4",
+    "budget-board.css": "6e62c2068d50f92cef28727c5b3b33824b5ede77bb84c156d13856aaac53a0d1",
+    "budget-board.html": "1faa569326a0ea5561ac2482f4368ecd8e6c46aa378986d962b0f6f6abed6d70",
+    "budget-board.js": "c5184a8470e936e062a36bd6518d18b65aea2227e8997ebbf79b7888d8aa415b",
+    "budget-board.svg": "46118ce31488861d3d78133ab6463bc701f0ccfe2b9556867ff9d284ed9d8b77",
     "capsule-street.svg": "6dc4b17dd8bef40b98927f292c7ab6e4364c7dc6ed9f1d6afe3f369cee71c846",
     "cart.html": "d15a7631ccdb00f2009ec24a57b57af16e669d5f41c1ab8290b715509d229da6",
     "city-hall.html": "6ab67657d3670289036e37cd93fd4fc69408ca0f219c84f007f27b55e3216125",
+    "city-museum.css": "f450458724da8c8cc9982a2e017fb1d8f8664e2d30a58a36c5988441d028744d",
+    "city-museum.html": "66a60c841c71a9b8461e2116be2b509e06c4957b709018e939c083cbc3f0c4b7",
+    "city-museum.js": "f0c1dbea4aa19ad1b1f3a6ce96cbf027ed12b00bb8b8a5d161ee482c7893018d",
     "city-notices.css": "66b572c8838894dd56c94b7c7c4e1b707d31a324d31488eea86e7c0ba07fba19",
     "city-notices.html": "b2a44fec12d63cd353a384be3cf69c598129d281c4ce03abf0501704fb5d5735",
     "city-notices.js": "175d5a866f293ce385c90bab46dce65dfabf9edce20b6611c5b617f9111160a6",
-    "city2d.html": "990c8aae1489c9aa27329ddd4850a7787a4b5656bb8d6e0a58dcd27cbe0f1428",
-    "city2d.js": "2f490aae532c8eaeaec45ff23a3fabe8598b7999e994893d078c332ac977c99e",
+    "city2d.html": "db6d30e7ef9e366f368b7e93c9dc3015166dd642ec4d079b7f15412bd12f2e94",
+    "city2d.js": "f61ab764695edde8d178bbe8220c015947b993ab28f065e1c4eba3c17f773612",
     "civic-digest.css": "7bd2771e76eadb308657db664f459a3854557132404f10937e938f3ea79cbfd2",
     "civic-digest.js": "714d9b9d5f91b6b53378a22707212747a29877980737cf7ab52ff898d6cbc4f0",
+    "civic-petitions.css": "dee57116f6ab1275b9c4310ae7392930b424197161aaad9c42b2e7352bade8cc",
+    "civic-petitions.html": "aa7066eaed0292fdaa1e3cff0a056c056aedb44362d54f6a3fc9a651fe792df0",
+    "civic-petitions.js": "212c12877d4d4eff0dd269c9b3b79aeb6723c0f6df1d2233f933bc1203651e73",
+    "civic-petitions.svg": "c43ad51bd34dab8fff927b7cfbf7712d2744eafd836566d4085e6607879f8e53",
     "clinic-room.css": "64820d60151fb7512471dab3170eb3dfc07b92094ce1e22eb3dd18171d2b0178",
     "clinic-room.html": "8f625500654282e65390e109add618a520723180d33be1daacf23292c4aabccc",
     "clinic-room.js": "216117f421f6372bb1f4851c3e8928cb1eecab928b340fd6c6b141d1b85aa9eb",
@@ -47,8 +58,11 @@
     "day-planner.css": "beb946163e0edba112547ebe71d41b21b0538610feb40684a5b45eb64ee006c7",
     "day-planner.html": "85c6134b1e429ff2e75416bfce117389eedaba15bae58e0e5ec89117b86c3f34",
     "day-planner.js": "be449d88399c48765236e344280cd0ec79f7189baa28f388bcaa9f4d035a0771",
+    "destination-walk.css": "a8f6f5b36637c8cbf3b85b8c5d5875320b5076f503046180fbdbf19f43282677",
+    "destination-walk.html": "9e1244de78887e753f8744b64535b7cc7a8dfd80582ee0fb230d6e69775ced71",
+    "destination-walk.js": "056fcd14d5cd9f3df0e46fa8a81317831d7aec038c2506b186eca30d879bea5c",
     "duel.html": "a104329682dc0c37f290a37c02f3a6a19737fbc653a789d5346dbd1d3e3c9925",
-    "elections.html": "6be5b108d62641352e580a4689de529967332d09867a20e41d6995154b253dca",
+    "elections.html": "6fcde2b7fdfc6a5a8ab9de948c8877742022465cf1c2a4a09c90efdf4f6bded3",
     "elections.js": "539ec4b326c8b0808daa8be474905f93ab01f47f6b45497a9d379f9b1d033d88",
     "explore-legacy.html": "0786823f625e2345241c952a4d74094c148e284a97f0a92f308c6a95cc0c6633",
     "explore-map.js": "bac364366ebd9e944fda48b97439a7660cb85e0f870fa9eec3c32a5bf3cd2866",
@@ -81,10 +95,23 @@
     "library-room.svg": "3dd27b918faf6983412c9e3b79eff3685fc10dc7428f39fdbc109ebd09a015e0",
     "life-directory.css": "d9b47b2e4226a401b2a672e7ad1cd22beaf3ecf68b8928114bd67d240d3a6c43",
     "life-directory.js": "80565549eb7d754b8d83ea9d9c008f3202929baa3b210aa867122da9cb861ff8",
-    "life.html": "785015c9531b1c55eab7eff8fbd0901a8db4dbd1d7175a832cee34488db8e759",
+    "life.html": "6062c0550ccd89499556a92deb92a043cfc9993bf78628570b92702eb19e638d",
     "loan.html": "2149cbaca98d19a42e76bcc2556fc545e26f7dc1edee92dc9c51f5bde1a926fc",
     "mailbox.html": "4bfd85bd6b675e177bd955c595ce4a849e6753798390950be8bb14bd1c35e446",
     "map.html": "05abaa4a26193e65a1a5b3bf573fcc25dc96732e3279ed49767ed2c0cb0de642",
+    "mediation-desk.css": "cbb58757defed70f59e228f9e2dcdf64ddc010ec3f7373d8e6a0b3cd2b918e8f",
+    "mediation-desk.html": "7616cbe9259ed5c332e70c43ea4aca3b5151de951ecedf4b7465da7e12a78615",
+    "mediation-desk.js": "ebc4e5a7433269c9e31727daf6aac5992b49ea1ab436b5c90920dc9c1d2fad60",
+    "music-room.css": "e8b392fe9df3c04f17ec1838c94ea0476c8ec1aaa699dd8a8fbfe2c3ddccb2be",
+    "music-room.html": "ef44509ce556c94b1b8aa2f927c675eaa676cd356c43cbae410ad8331e912bbb",
+    "music-room.js": "e2c2556621eed05a175b4f950aae7a0d8d20a5f501b51149b53e4e1b27b731dc",
+    "mutual-aid.css": "5e0191d17977ffd29f7d3bcca8cf96583aaf9bcdaa8d46b00fe0d2ff8d12391d",
+    "mutual-aid.html": "fd8b16fad54963367bf86bcaa7b60db8b2028cc62b6c05445380032c7ef6e712",
+    "mutual-aid.js": "fd7357d6fe7274aa88de6e6ea995a5ed7a1e11ef82e12aba86e371bc4104e072",
+    "mutual-aid.svg": "4f2363fe4da3192b66aa7c4d0f9505afa71b42282516475eff8b81ebc781b3c9",
+    "my-timeline.css": "7f5d3a9304a6b6f5b9a411783b4cc4ebde64a1ec762098369533b866a2a951ed",
+    "my-timeline.html": "d10faf66aa36cf438c83bbb20337886ae183e0221a14a1f987c8a528e81c4cc9",
+    "my-timeline.js": "0a9b8d595091c9e5df74ba0dc121b6f269b7a592fefc4ab5018d8a471626a350",
     "neighborhood-diary.css": "1082cc92e6b854108b3ed0888cf1dc1fb248e48752738098d7b036ec97729133",
     "neighborhood-diary.html": "bd3d6cc1fd03bc8c5e990c14716ce1738aa6e2c88a6275c75d9363203a695342",
     "neighborhood-diary.js": "1697611026d56aa205793da591cda56a5689772f0bc26f89890c30a1c78fa64f",
@@ -95,24 +122,45 @@
     "newsroom.html": "68f202dadb4bf3a2397957467dc3f7c281fec88d82358ceb162ba7f89fa2918b",
     "newsroom.js": "8c7681ed7d66e3ad77fc13cac6c2c1defd5dae7f12e12f3f2368a744e86ceeee",
     "npc-conversations.css": "a65fdfce548d392ec08e04db7f1b01422c992031ed7658a4d0c442eb4a465b6a",
-    "npc-conversations.html": "792134ce866fe87c09a55e6f5b47c091ad1ff5562c07b9e1af1d00b886fcc1dd",
-    "npc-conversations.js": "b16ad4e8f47b50b654ae8d03f13c7ae0ba6010951c919c771a34e5676d061c7a",
+    "npc-conversations.html": "7ee0cb6528024575b9b6c911dbb3a39bb91c7b8323363e86c6e211861460c46f",
+    "npc-conversations.js": "1575eb1a12e45a674a5f5177c4a932f242aed5c7c8fe767f1849e6f82ca4f1d3",
     "npc-conversations.svg": "da8678d25de2dafca1a8617f57330096c05f431cdc9cf717ace3bed97addfe6d",
-    "npc-life.css": "77e6f7d1230e2c8f9aa87123fc326d39b50307b32791c1eb755867e87ffacd19",
-    "npc-life.html": "edc55f56484e01ea1dd660ba4ddf65cd30658d11b4b951cf7e8c80fe54ce8d27",
-    "npc-life.js": "2c27fba54f360598bd2e924bdba5df0bae8cdcc9b3d2924c1cacd438300936d0",
+    "npc-hearing-brief.css": "faedbcfbcd0f101d363fc168af000d437704f90aef123a1474f6d40808d6dd8c",
+    "npc-hearing-brief.html": "478ac18a445d675a94ea95b164ee17713464e6f462f20712ffc77689429eeffb",
+    "npc-hearing-brief.js": "7219e7886681f721275799a29ff4ed218e08d3a669b52dd99d8813d79a996d73",
+    "npc-life.css": "bb0be27625d9d3a97994d9af52222a3f244fca23638981395c1a9348f5911110",
+    "npc-life.html": "183e915a1511fd3b289a20df3b81d79c8a9b2cedae23d24bc872de8aa6055adb",
+    "npc-life.js": "eb527e99b41516197bf4825a357e8ab6554883dc81e17f8255e014c8eb5aea19",
+    "npc-mail.css": "0529909172d810fba118d14d3f6d0b49ab85e2ea37dde6e5bf26665bd4a0e453",
+    "npc-mail.html": "d3ae3a0b04ba0a4654a1f43ff0a9f552e43edbaa9f0b6888d81f29b9fa48e795",
+    "npc-mail.js": "7aa3dc64d59df2f3b13de7957207bc7bb654aba60ec7e195500309bbc968b107",
+    "npc-mail.svg": "d75a8f25d3558d3afbd339be906e5e9b9f56bb248304725c6b1a3135018cbdea",
+    "npc-polls.css": "31d90d274eda5cacb112cd243ad083be9169561aaf67d22a689f85634097476d",
+    "npc-polls.html": "898ff242b43dcfa4a8cbb5b7b9527ff71ed89ed728ef5c98765a3316a11e5e57",
+    "npc-polls.js": "689885a9f05fa7b97e4cc88377ab0ee5a7b8e7c0d1744c8766843578fcb7f650",
+    "npc-polls.svg": "31bc04fba8ff1ec3c974b7094602132f7d8f85d6e7bdd5f0ca2ce86befa4e701",
     "npc.html": "c1619f0f909863b33dcc35777e4bdd396e2e0c0025bccd3de49365ee07d47968",
     "npc.js": "0bba2be0886f1c204eabefa672c14e6ef067c549858d927003e241242e34aa58",
     "parcel-post.css": "848412cb3f63a3f448008f5a98f87bc314d83e616d6d9bc946e6545d570cc8c3",
     "parcel-post.html": "9c208256b9256af8cd86d48ae4c1aed656da6b58259921eb764e4d1627071d0b",
     "parcel-post.js": "d1f627f3d4c6646bb1b4974a5959ea728b39a7470ee66e40bfe2a1d8c2645387",
     "parcel-post.svg": "7c258138ff02244bbe8886c481772b75b2a7e6348fb259d8c596589513ad38f2",
+    "park-walk.css": "fd4882dd9aebb19b39c30b42d6df8c603e5d3295222c3c8904c971819c6edfe7",
+    "park-walk.html": "fd2881cef5e54cf478243706b2425cf1c37eda3b057900c7e89a8d401f4de82c",
+    "park-walk.js": "e73e6838893146c13cbacaf51734eb1eae29958730eaf9c9d6450be76728068f",
     "parliament.js": "0178605167d5ef68527a335bb0b99d110773a15abde970010789ae7562650741",
+    "parties.css": "3d4aca6a80dd922993314951874213ff938b3c369492ccfbc51b59b5a1677240",
+    "parties.html": "e9d3bdbf74d89cd95bc9222ee5d478aaed424d6abad366485af641802e2fb315",
+    "parties.js": "65e560fcc3493fb8f8a5615331312ff3ceae3d2134595e31de871bd45275af7e",
+    "parties.svg": "b3b0d4a80cc42beeb070f0d96ff0d54be81a397782e049549373da258853c703",
     "phone.html": "18010d7665d20128931a69307095587f1a844f820793ceb96b82be9ef9664c14",
     "phone.js": "dc45a06d3866811281bdaa1295629fe3cf007289c0512c95f5fd988739be1f51",
     "props.html": "4616c9c648e333643de1de8a6bfa16a69366f66f9a8284ea5286f6b10532a98b",
     "public-desk.css": "5594256e46ed20544b0a54c32d27b5a55aabc1454cfd7f9f9c5a2b39ada82135",
     "public-desk.js": "88688be324908aa4829066813770c4c04eed6e3143570858874dec4382701930",
+    "public-hearings.css": "c6fca8be31673376e363e286007e5e6635c2a2363cb3b0fd3940a30bb0473ca1",
+    "public-hearings.html": "99b1da9d985e164437a8b6dbb7a6d8fec33500d14ef4e7a390e0b651cb0f701c",
+    "public-hearings.js": "df66de63dfce71ad2bd88ce3680a7cd6088a81dc2a1e958b09490160217c0e15",
     "range.html": "092d9387ef49fa6220b0921e158f338c1aa8c0837484774563089f4497f97625",
     "reading.html": "9049a4b5720952eb3caae31cdd3cab33fe290e608111b96f213296e0b02e92d8",
     "research-room.css": "ca8c2b27000c5ae84b531fc465157061e1b67198ecebf1a8636dc9c3f2578f68",
@@ -129,9 +177,15 @@
     "store-shift.css": "4ea21fb1ca6401e0d779cc403f0fc41412bc43afb761c551df3512fcc2fcd5d3",
     "store-shift.html": "09c5c89a61a556df426e022f1513af8cbb4ffc36133599dd960f82f906985f4e",
     "store-shift.js": "056ef343e0a0a82c653a957b0030efcaec1b96584f75efe09b0729bab953f3c5",
+    "street-notes.css": "b2abab60e71bc2fd63474382dd87b041a0699d9b8f8cf0263b7d65cb9cc2518c",
+    "street-notes.html": "1891216cbbcbddc8f5080f26d0307ec7f779d817e7f1e990c3fe5cc723698000",
+    "street-notes.js": "2b08292c70407301c3c5b98cc5366addf0615199547cb5001483a46527931061",
     "supply-coop.css": "77c7302a3d74507a95fc12c3a2e07dafe26ef2e6d655117a1be75ac2b98ff454",
     "supply-coop.html": "4f784a4791cf31ad2018f8fdf4f72359c1c4e698ef058af169b9f55a3cd20aa8",
     "supply-coop.js": "86b30a21442155aaef80fe224a978ebabed09d221fa1b6dc99e9f0f4bd603922",
+    "teaching-desk.css": "7c80603a823f8417bee720db51bc91e56cb2124295aae0debc2b79efbf4fc7f7",
+    "teaching-desk.html": "76e02c016126bdb3991c7292d1e462346f785fe7e24a3c8f4df4204bd873632b",
+    "teaching-desk.js": "3bd248c845a3bb712a917d295aaa5bc08d993d62391aa9b756e720de6fea1711",
     "telecom.html": "dc462b42c7cf81a5ddca37ef43c9b11f1f0c84b0b37cedf437f0b6e3cf523756",
     "time-capsule.css": "ce50fa686949e3ce688b11c821f47a8e47640b3dd3e21d35562062197b9978cd",
     "time-capsule.html": "22cb34820320475b4285dd886975fe070a5da24a118b1e77ada151779a354eb4",
@@ -139,7 +193,7 @@
     "transit.html": "ba06b428e3be2f6cf12bc241536547fe6b7cb8a13df6ef5d051a9d03b19a086d",
     "welcome.html": "a04dfdc2e507d6c230cac0947534d9bb5d34eefbed98a23cb8e44580114fa803",
     "workshop.css": "1f964dead7d7d1eb1d94fbc2520c335403b62e9fed38ab9bff5acaad680ab5a9",
-    "workshop.html": "10bc37f388661c9faf4d6ff6b21510a5c012d8f70cca6757edfc90c158d7fbcc",
+    "workshop.html": "a9bb93e5a5d48a6727bfc9ffac17ca9ffc97f8d5a91e9308888ad0a8575c4cd5",
     "workshop.js": "bc68194516f0bb431a8154a6cb06eecd489a9d58485b0eedb9fc54464fd2c287",
     "zones.html": "f89ed2156979b9e7818c14e7d25725fb3f37d9ff1390daf1f1fe49bb50645a7a"
   },
@@ -187,7 +241,7 @@
     "_labs/work.css": "cf9a8bd6d57828649e88d2d9165c54f6c460076497567a4fcf8bf27588cab1f1",
     "_labs/work.html": "503ab5555a309910e1fbcd1bc78a7344d8697474d55e93d42d8f135991226096",
     "_labs/work.js": "9c3b49fbbe431f40694bab7a2ac07713644f906919377e30ab4b9b0c27d710f7",
-    "_worker.js": "9b3a2d3d9f1bc7c69af3d22b79bc28ba7aa2cc5840a2387c6ceb48d08b31a682",
+    "_worker.js": "8b03c33484942e1edd92b358193407aac9deed6bf83f40c2059167f03fafe508",
     "account.html": "c6a2da3e39975cf7db68b81f3363a07f7a0192fae17e2b8382370dbcebe36e3b",
     "app.js": "c61436b2498b73f55e2591fa0a457bb2d0b7324cfec5094df7c90b90da7f1ce2",
     "archive.html": "e210a589676fff13763266c3e894aa1c8c12c23ad2c1aff28c5c3f4177710334",
@@ -201,6 +255,10 @@
     "bank.css": "9859a89afceb3c18768f6baf9ccf91b93aa7ddc684e967e82b0bab7de5478f48",
     "bank.html": "d4c58735ebd3daa58f07e3d8178022277a2fcbbba04e21f5fb79afb1aaefaae4",
     "bank.js": "0cefcc01f82c8165222fc7990d311de36eaa29a88158c5dfefde8d0e0b3a0189",
+    "budget-board.css": "6e62c2068d50f92cef28727c5b3b33824b5ede77bb84c156d13856aaac53a0d1",
+    "budget-board.html": "1faa569326a0ea5561ac2482f4368ecd8e6c46aa378986d962b0f6f6abed6d70",
+    "budget-board.js": "c5184a8470e936e062a36bd6518d18b65aea2227e8997ebbf79b7888d8aa415b",
+    "budget-board.svg": "46118ce31488861d3d78133ab6463bc701f0ccfe2b9556867ff9d284ed9d8b77",
     "capsule-street.svg": "6dc4b17dd8bef40b98927f292c7ab6e4364c7dc6ed9f1d6afe3f369cee71c846",
     "cart-badge.js": "795111b30fc94423f5e030f3f58a88e510b1abf61132cdc9de4536345484b3c9",
     "cart.html": "d15a7631ccdb00f2009ec24a57b57af16e669d5f41c1ab8290b715509d229da6",
@@ -208,15 +266,22 @@
     "city-hall.html": "6ab67657d3670289036e37cd93fd4fc69408ca0f219c84f007f27b55e3216125",
     "city-hall.js": "eb365f52a9d59b2bc68144e362e3fdf2383c5acfe5e07c2597d1efebe2d7bd9c",
     "city-materials.webp": "216b168230ca24f12e8d294a977e2c9ccbeb5c9e3c06fc363a30684f220516ac",
+    "city-museum.css": "f450458724da8c8cc9982a2e017fb1d8f8664e2d30a58a36c5988441d028744d",
+    "city-museum.html": "66a60c841c71a9b8461e2116be2b509e06c4957b709018e939c083cbc3f0c4b7",
+    "city-museum.js": "f0c1dbea4aa19ad1b1f3a6ce96cbf027ed12b00bb8b8a5d161ee482c7893018d",
     "city-notices.css": "66b572c8838894dd56c94b7c7c4e1b707d31a324d31488eea86e7c0ba07fba19",
     "city-notices.html": "b2a44fec12d63cd353a384be3cf69c598129d281c4ce03abf0501704fb5d5735",
     "city-notices.js": "175d5a866f293ce385c90bab46dce65dfabf9edce20b6611c5b617f9111160a6",
     "city2d-art.js": "52d742cc1959abf27d159fbef9755dc121294f852e39f346692ff56f4ddd558d",
     "city2d.css": "1023b153c4ea9bc1874e7625ad219a4cb438b439bdc8d91a41b27a89cc8f6c03",
-    "city2d.html": "990c8aae1489c9aa27329ddd4850a7787a4b5656bb8d6e0a58dcd27cbe0f1428",
-    "city2d.js": "2f490aae532c8eaeaec45ff23a3fabe8598b7999e994893d078c332ac977c99e",
+    "city2d.html": "db6d30e7ef9e366f368b7e93c9dc3015166dd642ec4d079b7f15412bd12f2e94",
+    "city2d.js": "f61ab764695edde8d178bbe8220c015947b993ab28f065e1c4eba3c17f773612",
     "civic-digest.css": "7bd2771e76eadb308657db664f459a3854557132404f10937e938f3ea79cbfd2",
     "civic-digest.js": "714d9b9d5f91b6b53378a22707212747a29877980737cf7ab52ff898d6cbc4f0",
+    "civic-petitions.css": "dee57116f6ab1275b9c4310ae7392930b424197161aaad9c42b2e7352bade8cc",
+    "civic-petitions.html": "aa7066eaed0292fdaa1e3cff0a056c056aedb44362d54f6a3fc9a651fe792df0",
+    "civic-petitions.js": "212c12877d4d4eff0dd269c9b3b79aeb6723c0f6df1d2233f933bc1203651e73",
+    "civic-petitions.svg": "c43ad51bd34dab8fff927b7cfbf7712d2744eafd836566d4085e6607879f8e53",
     "clinic-room.css": "64820d60151fb7512471dab3170eb3dfc07b92094ce1e22eb3dd18171d2b0178",
     "clinic-room.html": "8f625500654282e65390e109add618a520723180d33be1daacf23292c4aabccc",
     "clinic-room.js": "216117f421f6372bb1f4851c3e8928cb1eecab928b340fd6c6b141d1b85aa9eb",
@@ -229,13 +294,16 @@
     "day-planner.css": "beb946163e0edba112547ebe71d41b21b0538610feb40684a5b45eb64ee006c7",
     "day-planner.html": "85c6134b1e429ff2e75416bfce117389eedaba15bae58e0e5ec89117b86c3f34",
     "day-planner.js": "be449d88399c48765236e344280cd0ec79f7189baa28f388bcaa9f4d035a0771",
+    "destination-walk.css": "a8f6f5b36637c8cbf3b85b8c5d5875320b5076f503046180fbdbf19f43282677",
+    "destination-walk.html": "9e1244de78887e753f8744b64535b7cc7a8dfd80582ee0fb230d6e69775ced71",
+    "destination-walk.js": "056fcd14d5cd9f3df0e46fa8a81317831d7aec038c2506b186eca30d879bea5c",
     "district-map.css": "c4cb72dbe1d582cc92bad00476b79f5f883688a08b9882c88b2e4c339bd47e6a",
     "dog-shelf.webp": "2493c55172f70781ed513b5f1a1721116adc20eb28c2d7cce3e4ac8f889412a7",
     "duel.css": "37c359ba35a2874015e906f710ab81603c3d09b2b99c8a8bc27e3166a1bc532c",
     "duel.html": "a104329682dc0c37f290a37c02f3a6a19737fbc653a789d5346dbd1d3e3c9925",
     "duel.js": "94135df429fec3edf5627682cde6ad07c5a068504cc1cf0c738cd10836ff23b3",
     "elections.css": "8a441eaaef9bd35fad9ce55c866aa7b3eb6ecc4d1121bae2a6a47a64c5f3aa19",
-    "elections.html": "6be5b108d62641352e580a4689de529967332d09867a20e41d6995154b253dca",
+    "elections.html": "6fcde2b7fdfc6a5a8ab9de948c8877742022465cf1c2a4a09c90efdf4f6bded3",
     "elections.js": "539ec4b326c8b0808daa8be474905f93ab01f47f6b45497a9d379f9b1d033d88",
     "explore-actors.js": "926fcf80f3362208c61bc69011d8ea6ca84fdd0050e02b226ae33a9b93c7cbfe",
     "explore-arcade-traffic.js": "af074fa58217b1de402b489b965be9e91017253e18cebc5b13d26d9fe6aaa5be",
@@ -360,12 +428,25 @@
     "life-directory.css": "d9b47b2e4226a401b2a672e7ad1cd22beaf3ecf68b8928114bd67d240d3a6c43",
     "life-directory.js": "80565549eb7d754b8d83ea9d9c008f3202929baa3b210aa867122da9cb861ff8",
     "life.css": "4f2f40c5f2405e948e99981534ab561709c90552b77b0060605259f6e97e3363",
-    "life.html": "785015c9531b1c55eab7eff8fbd0901a8db4dbd1d7175a832cee34488db8e759",
+    "life.html": "6062c0550ccd89499556a92deb92a043cfc9993bf78628570b92702eb19e638d",
     "loan.css": "4ce4cff67ea8d840beab276be56b5fd2d5b72eaebf064595555b6077fbbb3328",
     "loan.html": "2149cbaca98d19a42e76bcc2556fc545e26f7dc1edee92dc9c51f5bde1a926fc",
     "loan.js": "beb3625d9bdfe00bd998522cb4bb7e770cb971f2fc6a4e522c757f90acbcc6d0",
     "mailbox.html": "4bfd85bd6b675e177bd955c595ce4a849e6753798390950be8bb14bd1c35e446",
     "map.html": "05abaa4a26193e65a1a5b3bf573fcc25dc96732e3279ed49767ed2c0cb0de642",
+    "mediation-desk.css": "cbb58757defed70f59e228f9e2dcdf64ddc010ec3f7373d8e6a0b3cd2b918e8f",
+    "mediation-desk.html": "7616cbe9259ed5c332e70c43ea4aca3b5151de951ecedf4b7465da7e12a78615",
+    "mediation-desk.js": "ebc4e5a7433269c9e31727daf6aac5992b49ea1ab436b5c90920dc9c1d2fad60",
+    "music-room.css": "e8b392fe9df3c04f17ec1838c94ea0476c8ec1aaa699dd8a8fbfe2c3ddccb2be",
+    "music-room.html": "ef44509ce556c94b1b8aa2f927c675eaa676cd356c43cbae410ad8331e912bbb",
+    "music-room.js": "e2c2556621eed05a175b4f950aae7a0d8d20a5f501b51149b53e4e1b27b731dc",
+    "mutual-aid.css": "5e0191d17977ffd29f7d3bcca8cf96583aaf9bcdaa8d46b00fe0d2ff8d12391d",
+    "mutual-aid.html": "fd8b16fad54963367bf86bcaa7b60db8b2028cc62b6c05445380032c7ef6e712",
+    "mutual-aid.js": "fd7357d6fe7274aa88de6e6ea995a5ed7a1e11ef82e12aba86e371bc4104e072",
+    "mutual-aid.svg": "4f2363fe4da3192b66aa7c4d0f9505afa71b42282516475eff8b81ebc781b3c9",
+    "my-timeline.css": "7f5d3a9304a6b6f5b9a411783b4cc4ebde64a1ec762098369533b866a2a951ed",
+    "my-timeline.html": "d10faf66aa36cf438c83bbb20337886ae183e0221a14a1f987c8a528e81c4cc9",
+    "my-timeline.js": "0a9b8d595091c9e5df74ba0dc121b6f269b7a592fefc4ab5018d8a471626a350",
     "neighborhood-diary.css": "1082cc92e6b854108b3ed0888cf1dc1fb248e48752738098d7b036ec97729133",
     "neighborhood-diary.html": "bd3d6cc1fd03bc8c5e990c14716ce1738aa6e2c88a6275c75d9363203a695342",
     "neighborhood-diary.js": "1697611026d56aa205793da591cda56a5689772f0bc26f89890c30a1c78fa64f",
@@ -376,12 +457,23 @@
     "newsroom.html": "68f202dadb4bf3a2397957467dc3f7c281fec88d82358ceb162ba7f89fa2918b",
     "newsroom.js": "8c7681ed7d66e3ad77fc13cac6c2c1defd5dae7f12e12f3f2368a744e86ceeee",
     "npc-conversations.css": "a65fdfce548d392ec08e04db7f1b01422c992031ed7658a4d0c442eb4a465b6a",
-    "npc-conversations.html": "792134ce866fe87c09a55e6f5b47c091ad1ff5562c07b9e1af1d00b886fcc1dd",
-    "npc-conversations.js": "b16ad4e8f47b50b654ae8d03f13c7ae0ba6010951c919c771a34e5676d061c7a",
+    "npc-conversations.html": "7ee0cb6528024575b9b6c911dbb3a39bb91c7b8323363e86c6e211861460c46f",
+    "npc-conversations.js": "1575eb1a12e45a674a5f5177c4a932f242aed5c7c8fe767f1849e6f82ca4f1d3",
     "npc-conversations.svg": "da8678d25de2dafca1a8617f57330096c05f431cdc9cf717ace3bed97addfe6d",
-    "npc-life.css": "77e6f7d1230e2c8f9aa87123fc326d39b50307b32791c1eb755867e87ffacd19",
-    "npc-life.html": "edc55f56484e01ea1dd660ba4ddf65cd30658d11b4b951cf7e8c80fe54ce8d27",
-    "npc-life.js": "2c27fba54f360598bd2e924bdba5df0bae8cdcc9b3d2924c1cacd438300936d0",
+    "npc-hearing-brief.css": "faedbcfbcd0f101d363fc168af000d437704f90aef123a1474f6d40808d6dd8c",
+    "npc-hearing-brief.html": "478ac18a445d675a94ea95b164ee17713464e6f462f20712ffc77689429eeffb",
+    "npc-hearing-brief.js": "7219e7886681f721275799a29ff4ed218e08d3a669b52dd99d8813d79a996d73",
+    "npc-life.css": "bb0be27625d9d3a97994d9af52222a3f244fca23638981395c1a9348f5911110",
+    "npc-life.html": "183e915a1511fd3b289a20df3b81d79c8a9b2cedae23d24bc872de8aa6055adb",
+    "npc-life.js": "eb527e99b41516197bf4825a357e8ab6554883dc81e17f8255e014c8eb5aea19",
+    "npc-mail.css": "0529909172d810fba118d14d3f6d0b49ab85e2ea37dde6e5bf26665bd4a0e453",
+    "npc-mail.html": "d3ae3a0b04ba0a4654a1f43ff0a9f552e43edbaa9f0b6888d81f29b9fa48e795",
+    "npc-mail.js": "7aa3dc64d59df2f3b13de7957207bc7bb654aba60ec7e195500309bbc968b107",
+    "npc-mail.svg": "d75a8f25d3558d3afbd339be906e5e9b9f56bb248304725c6b1a3135018cbdea",
+    "npc-polls.css": "31d90d274eda5cacb112cd243ad083be9169561aaf67d22a689f85634097476d",
+    "npc-polls.html": "898ff242b43dcfa4a8cbb5b7b9527ff71ed89ed728ef5c98765a3316a11e5e57",
+    "npc-polls.js": "689885a9f05fa7b97e4cc88377ab0ee5a7b8e7c0d1744c8766843578fcb7f650",
+    "npc-polls.svg": "31bc04fba8ff1ec3c974b7094602132f7d8f85d6e7bdd5f0ca2ce86befa4e701",
     "npc-social.js": "c45ba444ce089edf01e2c4bd8d1bb2aef492013f869aa2ef30cd4f2a313ce3d0",
     "npc.css": "818632a6f1c0c46ca67a9c1a13eb533275228c3e0bbf813d86c82a1d6c8673f7",
     "npc.html": "c1619f0f909863b33dcc35777e4bdd396e2e0c0025bccd3de49365ee07d47968",
@@ -390,8 +482,15 @@
     "parcel-post.html": "9c208256b9256af8cd86d48ae4c1aed656da6b58259921eb764e4d1627071d0b",
     "parcel-post.js": "d1f627f3d4c6646bb1b4974a5959ea728b39a7470ee66e40bfe2a1d8c2645387",
     "parcel-post.svg": "7c258138ff02244bbe8886c481772b75b2a7e6348fb259d8c596589513ad38f2",
+    "park-walk.css": "fd4882dd9aebb19b39c30b42d6df8c603e5d3295222c3c8904c971819c6edfe7",
+    "park-walk.html": "fd2881cef5e54cf478243706b2425cf1c37eda3b057900c7e89a8d401f4de82c",
+    "park-walk.js": "e73e6838893146c13cbacaf51734eb1eae29958730eaf9c9d6450be76728068f",
     "parliament.css": "c2997f382dbf359674cc41ae61f445d84c2fcaac238efaef50e9ddfe56a997d4",
     "parliament.js": "0178605167d5ef68527a335bb0b99d110773a15abde970010789ae7562650741",
+    "parties.css": "3d4aca6a80dd922993314951874213ff938b3c369492ccfbc51b59b5a1677240",
+    "parties.html": "e9d3bdbf74d89cd95bc9222ee5d478aaed424d6abad366485af641802e2fb315",
+    "parties.js": "65e560fcc3493fb8f8a5615331312ff3ceae3d2134595e31de871bd45275af7e",
+    "parties.svg": "b3b0d4a80cc42beeb070f0d96ff0d54be81a397782e049549373da258853c703",
     "phone-embed.js": "a6d421f1478af5d23ee555c8d0ffe4caadd601136182cc28c1fb4202d794fd15",
     "phone.css": "171b9f9ddeb71ad88145b08463aa0728abcefe83691d3cca151bf0b4a6d61e8b",
     "phone.html": "18010d7665d20128931a69307095587f1a844f820793ceb96b82be9ef9664c14",
@@ -400,6 +499,9 @@
     "props.html": "4616c9c648e333643de1de8a6bfa16a69366f66f9a8284ea5286f6b10532a98b",
     "public-desk.css": "5594256e46ed20544b0a54c32d27b5a55aabc1454cfd7f9f9c5a2b39ada82135",
     "public-desk.js": "88688be324908aa4829066813770c4c04eed6e3143570858874dec4382701930",
+    "public-hearings.css": "c6fca8be31673376e363e286007e5e6635c2a2363cb3b0fd3940a30bb0473ca1",
+    "public-hearings.html": "99b1da9d985e164437a8b6dbb7a6d8fec33500d14ef4e7a390e0b651cb0f701c",
+    "public-hearings.js": "df66de63dfce71ad2bd88ce3680a7cd6088a81dc2a1e958b09490160217c0e15",
     "range.css": "c5a59881747dfd4aa262a330ef9cefc665301f9aec0feeed13a6d985c1b738bd",
     "range.html": "092d9387ef49fa6220b0921e158f338c1aa8c0837484774563089f4497f97625",
     "range.js": "65daead16836a4af07ea5951d6c887b1237364a8faa4dae0c222537a36275138",
@@ -424,6 +526,9 @@
     "store-shift.css": "4ea21fb1ca6401e0d779cc403f0fc41412bc43afb761c551df3512fcc2fcd5d3",
     "store-shift.html": "09c5c89a61a556df426e022f1513af8cbb4ffc36133599dd960f82f906985f4e",
     "store-shift.js": "056ef343e0a0a82c653a957b0030efcaec1b96584f75efe09b0729bab953f3c5",
+    "street-notes.css": "b2abab60e71bc2fd63474382dd87b041a0699d9b8f8cf0263b7d65cb9cc2518c",
+    "street-notes.html": "1891216cbbcbddc8f5080f26d0307ec7f779d817e7f1e990c3fe5cc723698000",
+    "street-notes.js": "2b08292c70407301c3c5b98cc5366addf0615199547cb5001483a46527931061",
     "street-return.js": "c08dba4171977ff6f21b8199212ae81f05de59030e6f5b085dbf079bf799b741",
     "style.css": "f112f46608bd7206b99727da0fa3b32f20e07b2b1e4a7bc5b21fcfb1e81e4c26",
     "supermarket-data.js": "d515e0a23a578105571e8a7d0b2250490465cccc8102c692a132d4adef1c3cc3",
@@ -432,6 +537,9 @@
     "supply-coop.css": "77c7302a3d74507a95fc12c3a2e07dafe26ef2e6d655117a1be75ac2b98ff454",
     "supply-coop.html": "4f784a4791cf31ad2018f8fdf4f72359c1c4e698ef058af169b9f55a3cd20aa8",
     "supply-coop.js": "86b30a21442155aaef80fe224a978ebabed09d221fa1b6dc99e9f0f4bd603922",
+    "teaching-desk.css": "7c80603a823f8417bee720db51bc91e56cb2124295aae0debc2b79efbf4fc7f7",
+    "teaching-desk.html": "76e02c016126bdb3991c7292d1e462346f785fe7e24a3c8f4df4204bd873632b",
+    "teaching-desk.js": "3bd248c845a3bb712a917d295aaa5bc08d993d62391aa9b756e720de6fea1711",
     "telecom-embed.js": "18bcc3a4e5e64b8225335af4131b364b9da1b11840b8190b4c5f0a399c2469aa",
     "telecom.css": "f68d8c3b4b84bdc8e36811f153810d76c3118080db14f5313974c4098258507b",
     "telecom.html": "dc462b42c7cf81a5ddca37ef43c9b11f1f0c84b0b37cedf437f0b6e3cf523756",
@@ -475,7 +583,7 @@
     "transit.js": "f9c51da8f02e8444e54366eb8813b2feba5779f1827cb088044a28a091711a26",
     "welcome.html": "a04dfdc2e507d6c230cac0947534d9bb5d34eefbed98a23cb8e44580114fa803",
     "workshop.css": "1f964dead7d7d1eb1d94fbc2520c335403b62e9fed38ab9bff5acaad680ab5a9",
-    "workshop.html": "10bc37f388661c9faf4d6ff6b21510a5c012d8f70cca6757edfc90c158d7fbcc",
+    "workshop.html": "a9bb93e5a5d48a6727bfc9ffac17ca9ffc97f8d5a91e9308888ad0a8575c4cd5",
     "workshop.js": "bc68194516f0bb431a8154a6cb06eecd489a9d58485b0eedb9fc54464fd2c287",
     "world-handoff.js": "ae4310a62cd113fae49ef5c31bff22d4f75662a46a2e5cd6f419a0d0ee758a81",
     "zones.css": "3b8eef5aab6b7df11808a1cb6955c8188eb5b7304030ea265481c76879fab00b",
@@ -484,8 +592,9 @@
   "modules": {
     "events": {
       "entry": "community-calendar",
-      "module": "world-events.js",
+      "module": "events/world-events.js",
       "schemaSha256": "94dfa9c65a3ebba2a6ee295075a124bd54ae4d005d08f322798ecef61e7d7573",
+      "extraSchemas": [],
       "static": [
         "community-calendar.css",
         "community-calendar.html",
@@ -494,8 +603,9 @@
     },
     "stock": {
       "entry": "store-shift",
-      "module": "world-stock.js",
+      "module": "stock/world-stock.js",
       "schemaSha256": "3f7a0be81480073ddd036d623dbd8cd1d4e597361f19823f79792f4e6cc8e72f",
+      "extraSchemas": [],
       "static": [
         "store-shift.css",
         "store-shift.html",
@@ -504,8 +614,9 @@
     },
     "kitchen": {
       "entry": "kitchen",
-      "module": "kitchen-worker.js",
+      "module": "kitchen/kitchen-worker.js",
       "schemaSha256": "fef5d4a50a8d69efd23ee4d08144c66a24d4d1eca95734d11680a37bd7a85d27",
+      "extraSchemas": [],
       "static": [
         "kitchen.css",
         "kitchen.html",
@@ -515,8 +626,9 @@
     },
     "jobs": {
       "entry": "jobs",
-      "module": "worker.js",
+      "module": "jobs/worker.js",
       "schemaSha256": "324996f014c7d8527b3a73b88100a0420bb58f36932344126ab9599a32240e56",
+      "extraSchemas": [],
       "static": [
         "jobs.css",
         "jobs.html",
@@ -526,8 +638,9 @@
     },
     "library": {
       "entry": "library-room",
-      "module": "world-library.js",
+      "module": "library/world-library.js",
       "schemaSha256": "5090210ad67e11fade6d9a48a0b879d9fbc5bc3102f9b065e716035194c5d86a",
+      "extraSchemas": [],
       "static": [
         "library-room.css",
         "library-room.html",
@@ -537,8 +650,9 @@
     },
     "travel": {
       "entry": "journeys",
-      "module": "journeys-worker.js",
+      "module": "travel/journeys-worker.js",
       "schemaSha256": "6c647a194818bf03666f11a773d4e633b67da504db66c1135e9cc38b2d077013",
+      "extraSchemas": [],
       "static": [
         "journeys.css",
         "journeys.html",
@@ -548,8 +662,9 @@
     },
     "capsule": {
       "entry": "time-capsule",
-      "module": "world-capsule.js",
+      "module": "capsule/world-capsule.js",
       "schemaSha256": "8736d1b911d60bb4819f43256101397557b709397e6569c6e78a5319c22a95ec",
+      "extraSchemas": [],
       "static": [
         "capsule-street.svg",
         "time-capsule.css",
@@ -559,8 +674,9 @@
     },
     "city-notices": {
       "entry": "city-notices",
-      "module": "world-city-notices.js",
+      "module": "city-notices/world-city-notices.js",
       "schemaSha256": "86d0a92d04f7c02dc02a375443860e625bfe101953ff7fb75ec54397180c055e",
+      "extraSchemas": [],
       "static": [
         "city-notices.css",
         "city-notices.html",
@@ -569,8 +685,9 @@
     },
     "home-layout": {
       "entry": "home-layout",
-      "module": "world-home-layout.js",
+      "module": "home-layout/world-home-layout.js",
       "schemaSha256": "5fc4ea8374c596060bf1b9922786b7a2a1f53e377690c44e244f4369cb032e3c",
+      "extraSchemas": [],
       "static": [
         "home-layout.css",
         "home-layout.html",
@@ -579,8 +696,9 @@
     },
     "clinic-room": {
       "entry": "clinic-room",
-      "module": "world-clinic.js",
+      "module": "clinic-room/world-clinic.js",
       "schemaSha256": "7ea2ae5be58eb5cb425869b323ae4892a6593c35d8ee70709d5b91fb06028d51",
+      "extraSchemas": [],
       "static": [
         "clinic-room.css",
         "clinic-room.html",
@@ -590,8 +708,9 @@
     },
     "workshop": {
       "entry": "workshop",
-      "module": "world-workshop.js",
+      "module": "workshop/world-workshop.js",
       "schemaSha256": "71f4f152f4a3af429c5e857270d18cb2c69da98c1b1002b3767e77d152714682",
+      "extraSchemas": [],
       "static": [
         "workshop.css",
         "workshop.html",
@@ -600,8 +719,9 @@
     },
     "neighborhood-diary": {
       "entry": "neighborhood-diary",
-      "module": "world-neighborhood.js",
+      "module": "neighborhood-diary/world-neighborhood.js",
       "schemaSha256": "2527f04397a069128a8ddde539a2c0edf8c91bc674291c1cb83ed47fafe740ed",
+      "extraSchemas": [],
       "static": [
         "neighborhood-diary.css",
         "neighborhood-diary.html",
@@ -610,8 +730,9 @@
     },
     "gallery-room": {
       "entry": "gallery-room",
-      "module": "world-gallery.js",
+      "module": "gallery-room/world-gallery.js",
       "schemaSha256": "725a6dc20a977b9cd8588bb426140ac87eed497e8ea3a6cb696235d0f608928d",
+      "extraSchemas": [],
       "static": [
         "gallery-room.css",
         "gallery-room.html",
@@ -620,8 +741,9 @@
     },
     "parcel-post": {
       "entry": "parcel-post",
-      "module": "world-parcel-post.js",
+      "module": "parcel-post/world-parcel-post.js",
       "schemaSha256": "d276017685be11bf3681ed78b85d4f1ac9e3f5c7a1eec0ed8853074f62e494fb",
+      "extraSchemas": [],
       "static": [
         "parcel-post.css",
         "parcel-post.html",
@@ -631,8 +753,9 @@
     },
     "resource-desk": {
       "entry": "resource-desk",
-      "module": "world-resource-desk.js",
+      "module": "resource-desk/world-resource-desk.js",
       "schemaSha256": "ad6e53852f527f251c01f08be9259ad2860b78816f71f684076cb5c4fac5e347",
+      "extraSchemas": [],
       "static": [
         "resource-desk.css",
         "resource-desk.html",
@@ -641,8 +764,9 @@
     },
     "supply-coop": {
       "entry": "supply-coop",
-      "module": "world-supply-coop.js",
+      "module": "supply-coop/world-supply-coop.js",
       "schemaSha256": "b3fd820b3cee5264559d81aa3312a127e42d398ff41dd9b02d3559dc5eed3f8c",
+      "extraSchemas": [],
       "static": [
         "supply-coop.css",
         "supply-coop.html",
@@ -651,8 +775,9 @@
     },
     "newsroom": {
       "entry": "newsroom",
-      "module": "world-newsroom.js",
+      "module": "newsroom/world-newsroom.js",
       "schemaSha256": "dcd55123922ae4e7ca3bd716941d945fcd8bc7eb4e5044b3268cb2828908e1ed",
+      "extraSchemas": [],
       "static": [
         "newsroom.css",
         "newsroom.html",
@@ -661,8 +786,9 @@
     },
     "research-room": {
       "entry": "research-room",
-      "module": "world-research-room.js",
+      "module": "research-room/world-research-room.js",
       "schemaSha256": "122aab8589eb7e696bc79ae6a081b1314bbbfe79613f16f69c49db3aabac7a1f",
+      "extraSchemas": [],
       "static": [
         "research-room.css",
         "research-room.html",
@@ -672,8 +798,9 @@
     },
     "day-planner": {
       "entry": "day-planner",
-      "module": "world-day-planner.js",
+      "module": "day-planner/world-day-planner.js",
       "schemaSha256": "f86eb3372becf161b2dd0b41aa47d8ec8d0080e181f9465bdd1b7449e04b0172",
+      "extraSchemas": [],
       "static": [
         "day-planner.css",
         "day-planner.html",
@@ -682,8 +809,18 @@
     },
     "npc-life": {
       "entry": "npc-life",
-      "module": "world-npc-life.js",
+      "module": "npc-life-150/delta/world-npc-life.js",
       "schemaSha256": "bbe3d8ed186d41c148e9ca30c705fc606bc44d36fd9f208047c7590469e13623",
+      "extraSchemas": [
+        {
+          "path": "v47/npc-life-expansion/schema.sql",
+          "sha256": "b5361457b45046beb71a7a437baa6af5ae880d75b1efb72573de46954bf9b437"
+        },
+        {
+          "path": "v47/npc-life-150/schema.sql",
+          "sha256": "8d13d2582ece211e2a70f06aabbcb3c21a9df56583362e2ef48974004e97ddbb"
+        }
+      ],
       "static": [
         "npc-life.css",
         "npc-life.html",
@@ -692,13 +829,196 @@
     },
     "npc-conversation-enhance": {
       "entry": "npc-conversations",
-      "module": "world-conversations.js",
+      "module": "npc-conversation-enhance/world-conversations.js",
       "schemaSha256": "511c33b7cec8388f485c1462e3abf7b65cefc32e2dc5578cfe5e70aaaa2585fe",
+      "extraSchemas": [],
       "static": [
         "npc-conversations.css",
         "npc-conversations.html",
         "npc-conversations.js",
         "npc-conversations.svg"
+      ]
+    },
+    "parties": {
+      "entry": "parties",
+      "module": "parties/world-parties.js",
+      "schemaSha256": "0698b34b09c36cfb97fd13538311d442bfaae3232415dfabaebf1030e56b9aa8",
+      "extraSchemas": [],
+      "static": [
+        "parties.css",
+        "parties.html",
+        "parties.js",
+        "parties.svg"
+      ]
+    },
+    "npc-polls": {
+      "entry": "npc-polls",
+      "module": "npc-polls/world-npc-polls.js",
+      "schemaSha256": "1d85518277d5ce41ba966d9c0b917b8611ce94629b98e9bae33218eaac20e06a",
+      "extraSchemas": [],
+      "static": [
+        "npc-polls.css",
+        "npc-polls.html",
+        "npc-polls.js",
+        "npc-polls.svg"
+      ]
+    },
+    "mediation-desk": {
+      "entry": "mediation-desk",
+      "module": "mediation-desk/world-mediation.js",
+      "schemaSha256": "5ecef3f8cef5a872ef4722ca053f6920fd4978e614472c1401b53f36ab27db41",
+      "extraSchemas": [],
+      "static": [
+        "mediation-desk.css",
+        "mediation-desk.html",
+        "mediation-desk.js"
+      ]
+    },
+    "mutual-aid": {
+      "entry": "mutual-aid",
+      "module": "mutual-aid/world-mutual-aid.js",
+      "schemaSha256": "c3cb06b4e7282e054ee416147180cf6584925cd0a08a128adbad45dfd33ad625",
+      "extraSchemas": [],
+      "static": [
+        "mutual-aid.css",
+        "mutual-aid.html",
+        "mutual-aid.js",
+        "mutual-aid.svg"
+      ]
+    },
+    "public-hearings": {
+      "entry": "public-hearings",
+      "module": "public-hearings/world-public-hearings.js",
+      "schemaSha256": "578d7a2037549d6b3ed087959dff910af7446578ed3653b8b5bbb605732545e2",
+      "extraSchemas": [],
+      "static": [
+        "public-hearings.css",
+        "public-hearings.html",
+        "public-hearings.js"
+      ]
+    },
+    "civic-petitions": {
+      "entry": "civic-petitions",
+      "module": "civic-petitions/world-civic-petitions.js",
+      "schemaSha256": "06f6cc4d3ba81f9fec61016742c71a5a1967ab5036ccfbb8772dc9af1feac770",
+      "extraSchemas": [],
+      "static": [
+        "civic-petitions.css",
+        "civic-petitions.html",
+        "civic-petitions.js",
+        "civic-petitions.svg"
+      ]
+    },
+    "budget-board": {
+      "entry": "budget-board",
+      "module": "budget-board/world-budget-board.js",
+      "schemaSha256": "f69abf24a957719a0347a3fe9ec29199e0ff2e7c7b4954d1d2ebeff9209386cb",
+      "extraSchemas": [],
+      "static": [
+        "budget-board.css",
+        "budget-board.html",
+        "budget-board.js",
+        "budget-board.svg"
+      ]
+    },
+    "npc-mail": {
+      "entry": "npc-mail",
+      "module": "npc-mail/world-npc-mail.js",
+      "schemaSha256": "f7361aed05b4b088c50d8e6689f7963426f040860daa8e17dbd20883d82990ae",
+      "extraSchemas": [],
+      "static": [
+        "npc-mail.css",
+        "npc-mail.html",
+        "npc-mail.js",
+        "npc-mail.svg"
+      ]
+    },
+    "street-notes": {
+      "entry": "street-notes",
+      "module": "street-notes/world-street-notes.js",
+      "schemaSha256": "09560d0c52be332864b56c6001f663bc5c29227d1cedfa31107ce9047b68d06e",
+      "extraSchemas": [],
+      "static": [
+        "street-notes.css",
+        "street-notes.html",
+        "street-notes.js"
+      ]
+    },
+    "npc-hearing-brief": {
+      "entry": "npc-hearing-brief",
+      "module": "npc-hearing-brief/world-npc-hearing-brief.js",
+      "schemaSha256": "a3bb783e023eed27cfbd3ce5bf21f9a33d97b9c08e95c3bfd28351e8a2a0cbc7",
+      "extraSchemas": [],
+      "static": [
+        "npc-hearing-brief.css",
+        "npc-hearing-brief.html",
+        "npc-hearing-brief.js"
+      ]
+    },
+    "my-timeline": {
+      "entry": "my-timeline",
+      "module": "my-timeline/world-my-timeline.js",
+      "schemaSha256": "c5a6f5787cbbb2e1420570ecea3abf5c00e2cd9600f06241582dab040de49d69",
+      "extraSchemas": [],
+      "static": [
+        "my-timeline.css",
+        "my-timeline.html",
+        "my-timeline.js"
+      ]
+    },
+    "music-room": {
+      "entry": "music-room",
+      "module": "music-room/world-music.js",
+      "schemaSha256": "395bf6c269e457343b45b0920babdef54755df323a3f9875c4d51b0e4f64b488",
+      "extraSchemas": [],
+      "static": [
+        "music-room.css",
+        "music-room.html",
+        "music-room.js"
+      ]
+    },
+    "destination-walk": {
+      "entry": "destination-walk",
+      "module": "destination-walk/world-destination.js",
+      "schemaSha256": "93a33986940588ec3a3ef28c181cb39f90be99a53e95217dce5fb23385fa6be9",
+      "extraSchemas": [],
+      "static": [
+        "destination-walk.css",
+        "destination-walk.html",
+        "destination-walk.js"
+      ]
+    },
+    "park-walk": {
+      "entry": "park-walk",
+      "module": "park-walk/world-park-walk.js",
+      "schemaSha256": "80430b6031a296a4a222426b66a852e6f8218aac020b5f60f38fce4147eeac8a",
+      "extraSchemas": [],
+      "static": [
+        "park-walk.css",
+        "park-walk.html",
+        "park-walk.js"
+      ]
+    },
+    "teaching-desk": {
+      "entry": "teaching-desk",
+      "module": "teaching-desk/world-teaching.js",
+      "schemaSha256": "1491ebae4d55c25b37214baf7b17d8626786d37e30a95343a61d7699b28305d4",
+      "extraSchemas": [],
+      "static": [
+        "teaching-desk.css",
+        "teaching-desk.html",
+        "teaching-desk.js"
+      ]
+    },
+    "city-museum": {
+      "entry": "city-museum",
+      "module": "city-museum/world-city-museum.js",
+      "schemaSha256": "7c988e67cc0980219d34f98a5e15bbd0b5b1b235d0041a8a3030720e022274cd",
+      "extraSchemas": [],
+      "static": [
+        "city-museum.css",
+        "city-museum.html",
+        "city-museum.js"
       ]
     },
     "policy-npc": {
@@ -714,6 +1034,6 @@
       ]
     }
   },
-  "sha256": "70229d979cdfb2aa5acf135c24d041952f082ef2ae273fb2e327bd03bc93aa68",
-  "bytes": 13616444
+  "sha256": "1f71d69061cd0e2da8aeca050ca09398b0c8b31802a4c1b9fe91d92838fa17d3",
+  "bytes": 13771373
 }

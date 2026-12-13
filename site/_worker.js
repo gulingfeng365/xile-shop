@@ -4126,6 +4126,71 @@ const xileNpcLife47=(()=>{
  const DAY=86400000,OFF=28800000,Q=900000,day=t=>Math.floor((t+OFF)/DAY),mid=d=>d*DAY-OFF;
  const locations=['shop','bank','reading','archive'],duty={147:'archive',148:'shop',149:'bank',150:'shop'};
  const cap=n=>Math.min(100,Math.max(0,n));
+ const aux=[
+{"uid":"NPC-009","n":9,"name":"朝雾沏茶","role":"喜欢给饮料做口味手账","social":96,"curiosity":10,"diligence":12,"generosity":47},
+{"uid":"NPC-010","n":10,"name":"朝雾折页","role":"从小说里拆地理线索","social":27,"curiosity":63,"diligence":76,"generosity":76},
+{"uid":"NPC-011","n":11,"name":"朝雾数灯","role":"喜欢折腾货架和小模型","social":28,"curiosity":91,"diligence":44,"generosity":0},
+{"uid":"NPC-012","n":12,"name":"朝雾捡句","role":"在阅读室收集配色灵感","social":78,"curiosity":79,"diligence":20,"generosity":90},
+{"uid":"NPC-013","n":13,"name":"桥湾拾签","role":"在地图上标小吃摊","social":46,"curiosity":91,"diligence":29,"generosity":99},
+{"uid":"NPC-014","n":14,"name":"桥湾听潮","role":"爱写没有寄出的明信片","social":39,"curiosity":52,"diligence":5,"generosity":81},
+{"uid":"NPC-015","n":15,"name":"桥湾沏茶","role":"喜欢给饮料做口味手账","social":57,"curiosity":17,"diligence":83,"generosity":97},
+{"uid":"NPC-016","n":16,"name":"桥湾折页","role":"从小说里拆地理线索","social":72,"curiosity":87,"diligence":97,"generosity":19},
+{"uid":"NPC-017","n":17,"name":"桥湾数灯","role":"喜欢折腾货架和小模型","social":34,"curiosity":48,"diligence":5,"generosity":71},
+{"uid":"NPC-018","n":18,"name":"桥湾捡句","role":"在阅读室收集配色灵感","social":35,"curiosity":36,"diligence":44,"generosity":84},
+{"uid":"NPC-019","n":19,"name":"栀野拾签","role":"在地图上标小吃摊","social":89,"curiosity":22,"diligence":7,"generosity":87},
+{"uid":"NPC-020","n":20,"name":"栀野听潮","role":"爱写没有寄出的明信片","social":98,"curiosity":21,"diligence":93,"generosity":84}
+];
+ function makeCohort(crew,second){
+ // Asynchronous cooperation: draft at one of two reading sites, independent check on a
+ // later visit, rework or publish only on the original editor's next eligible visit.
+ // Slots are local to this 12-person team. They are never interpreted as L1 indices.
+ function desk(state,events,d,minute,i,place){
+  const actor=crew[i],s=state[i],book=place==='archive'||place==='reading';
+  if(!book||s.energy<27)return false;
+  const at=mid(d)+minute*60000, before=s.energy;
+  const publish=(job,kind,why,effort)=>{
+   s.energy-=effort;s.social=cap(s.social+6);
+   events.push([minute,i,-1,locations.indexOf(place),kind,why,before,s.energy,job.topic,null,
+      job.id,job.editor,job.reviewer??-1,job.last]);
+   job.last=at;
+   return true;
+  };
+  // Personal responses precede taking another person's work, not rest or emergencies.
+  const own=s.desk;
+  if(own&&own.place===place&&own.last<at&&own.status!=='waiting'){
+   if(own.status==='revise'){
+    own.status='waiting';own.revision++;s.skills++;
+    return publish(own,'correction','annotate',13);
+   }
+   s.skills+=2;s.editions=(s.editions||0)+1;
+   s.lastEdition={id:own.id,place,topic:own.topic,at,reviewer:crew[own.reviewer].uid};
+   delete s.desk;
+   return publish(own,'shelf','released',9);
+  }
+  // A reader and editor can use the same desk hours apart. An earlier, unresolved slip
+  // takes priority. No self-review; skill and confidence affect the review verdict.
+  const job=state.map(t=>t.desk).filter(x=>x&&x.place===place&&x.status==='waiting'&&x.editor!==i&&x.last<at)
+   .sort((a,b)=>a.last-b.last||a.editor-b.editor)[0];
+  if(job&&actor.generosity+actor.diligence+Math.min(s.skills,18)>=75){
+   const editor=state[job.editor];
+   const pass=job.revision>0||job.quality>=60+Math.floor(actor.diligence/6);
+   job.reviewer=i;job.status=pass?'approved':'revise';
+   s.reviews=(s.reviews||0)+1;s.skills++;
+   // These are contact-by-correspondence counters, not a claim of being co-present.
+   s.correspondence=(s.correspondence||0)+1;editor.correspondence=(editor.correspondence||0)+1;
+   return publish(job,pass?'proof':'query',pass?'checked':'uncertain',11);
+  }
+  if(!own&&actor.curiosity>=45&&s.energy>=35&&s.lastEdition?.at!==at&&
+    (!s.lastEdition||at-s.lastEdition.at>DAY/2)){
+   const id='D'+d+'-'+minute+'-'+actor.n;
+   const topic=place==='archive'?'旧地图地名索引':'读书角章节索引';
+   const quality=Math.floor((actor.diligence+actor.curiosity+s.energy)/3)+Math.min(12,s.skills);
+   const draft={id,editor:i,topic,place,quality,last:null,status:'waiting',revision:0};
+   s.desk=draft;
+   return publish(draft,'draft','filed',16);
+  }
+  return false;
+ }
  const fresh=()=>crew.map(()=>({energy:78,skills:0,social:55,shifts:0,plans:0,peer:{},idea:null}));
  // A short visit still has a decision. Long visits have another choice every half hour.
  function visits(i,d){return xileDiary47.slots(crew[i].n-1,d)}
@@ -4182,6 +4247,7 @@ const xileNpcLife47=(()=>{
    for(const [i,m] of [...moves].sort((a,b)=>b[1].talk-a[1].talk||a[0]-b[0])){
     if(done.has(i))continue;
     const s=state[i],place=m.place;
+    if(second&&desk(state,events,d,minute,i,place)){done.add(i);continue;}
     const peers=[...moves].filter(([j,n])=>j!==i&&!done.has(j)&&n.place===place&&n.best!=='trial'&&n.best!=='rest'&&
       n.talk+Math.floor(crew[j].generosity/2)+Math.min(20,state[j].peer[i]||0)>=n.scores[0][1]-22);
     peers.sort(([a],[b])=>(s.peer[b]||0)-(s.peer[a]||0)||a-b);
@@ -4214,6 +4280,9 @@ const xileNpcLife47=(()=>{
   }
   return {state,events};
  }
+ return {replay,decide,visits};
+ }
+ const {replay,decide,visits}=makeCohort(crew,false);
  function nextAttempt(i,place,now){
   for(let d=day(now);d<=day(now)+14;d++)for(const s of visits(i,d)){
    if(place!==s.place)continue;
@@ -4301,6 +4370,156 @@ const xileNpcLife47=(()=>{
   const old=await db.prepare('SELECT due FROM xile_nlife_advice WHERE actor=? AND receipt=?').bind(actor,src.receipt).first();
   return old?send({ok:true,due:old.due,replayed:true}):fail(409,'每个游戏日可托付一次。若该时段已有人托付，请稍后再试。');
  }
+ const auxIndex=new Map(aux.map((p,i)=>[p.uid,i]));
+ const extra=makeCohort(aux,true);
+ const xtail='SELECT day,state,events FROM xile_nlife2_days ORDER BY day DESC LIMIT 1';
+ const xopen='SELECT opened FROM xile_nlife2_origin WHERE singleton=1';
+ async function syncBoth(db,now){
+  // Run the unmodified L1 settlement, then an independent INSERT-only L2 batch.
+  const result=await sync(db,now);
+  if(!result.ok)return result;
+  const [,origin,last]=await db.batch([
+   db.prepare('INSERT INTO xile_nlife2_origin SELECT 1,world_ms FROM xile_world_now WHERE 1 ON CONFLICT DO NOTHING'),
+   db.prepare(xopen),db.prepare(xtail)
+  ]);
+  const opened=origin.results[0].opened,tail=last.results[0],from=tail?tail.day+1:day(opened);
+  const until=Math.min(day(now),from+7),writes=[];
+  let state=tail?JSON.parse(tail.state):null;
+  for(let d=from;d<until;d++){
+   const round=extra.replay(state,d,opened,mid(d+1)-1,[]);state=round.state;
+   writes.push(db.prepare(`INSERT INTO xile_nlife2_days(day,state,events,committed)
+    SELECT ?1,?2,?3,world_ms FROM xile_world_now WHERE day_index>?1 AND
+    (?1=(SELECT (opened+28800000)/86400000 FROM xile_nlife2_origin WHERE singleton=1) OR EXISTS(SELECT 1 FROM xile_nlife2_days WHERE day=?1-1))
+    ON CONFLICT DO NOTHING`).bind(d,JSON.stringify(state),JSON.stringify(round.events)));
+  }
+  const rows=writes.length?await db.batch(writes):[];
+  return send({...await result.json(),deskWritten:rows.reduce((sum,r)=>sum+r.meta.changes,0),deskRemaining:Math.max(0,day(now)-until)});
+ }
+ async function combined(db,now,uid,actor,viewer){
+  const old=index.get(uid),i=auxIndex.get(uid),today=day(now);
+  if(old==null&&i==null)return fail(400,'该街坊尚未加入轮班。');
+  const [origin,previous]=await db.batch([db.prepare(xopen),db.prepare(xtail)]);
+  const opened=origin.results[0]?.opened??null,tail=previous.results[0];
+  if(tail&&tail.day>=today)return fail(409,'刚刚跨日，请刷新。');
+  const backlog=opened==null?0:Math.max(0,today-(tail?tail.day+1:day(opened)));
+  const prior=tail?JSON.parse(tail.state):null;
+  const live=opened!=null&&!backlog?extra.replay(prior,today,opened,now,[]):null;
+  const group=(list)=>list.map(p=>{
+   const next=d=>xileDiary47.slots(p.n-1,d),slot=next(today).find(x=>x.ends>now)||next(today+1)[0];
+   return {uid:p.uid,name:p.name,place:slot.place,starts:slot.starts,ends:slot.ends};
+  });
+  const rows=[];
+  function append(dayNum,events){
+   for(let n=events.length-1;n>=0;n--){
+    const [minute,a,b,pl,action,why,before,after,topic,,slip,editor,reviewer,sourceAt]=events[n];
+    const x={id:'L2-'+dayNum+'-'+n,at:mid(dayNum)+minute*60000,who:aux[a].uid,peer:aux[b]?.uid||null,place:locations[pl],action,why,before,after,topic};
+    if(slip)Object.assign(x,{slip,editor:aux[editor].uid,reviewer:aux[reviewer]?.uid||null,sourceAt});
+    rows.push(x);
+   }
+  }
+  if(live)append(today,live.events);
+  if(tail)append(tail.day,JSON.parse(tail.events));
+  const desk={opened,backlog,log:rows.filter(x=>x.slip).slice(0,10)};
+  if(old!=null){
+   const r=await view(db,now,old,actor,viewer);
+   if(!r.ok)return r;
+   const base=await r.json();
+   return send({...base,people:base.people.concat(group(aux)),desk});
+  }
+  const state=live?.state||prior,card={...aux[i],state:state?.[i]||null};
+  if(card.state){
+   card.state.peer=Object.entries(card.state.peer).map(([idx,times])=>({uid:aux[idx].uid,times})).sort((a,b)=>b.times-a.times);
+   const job=card.state.desk;
+   if(job)card.state.desk={id:job.id,topic:job.topic,place:job.place,last:job.last,status:job.status,reviewer:aux[job.reviewer]?.uid||null};
+  }
+  return send({ok:true,authenticated:!!actor,viewer,opened,worldMs:now,backlog,people:group(crew.concat(aux)),card,mine:null,
+   recent:rows.filter(x=>x.who===uid||x.peer===uid||x.editor===uid||x.reviewer===uid).slice(0,12),
+   pairs:rows.filter(x=>x.peer).slice(0,5),desk,editor:true});
+ }
+ // L3 is opt-in (?scope=street). L1 and L2 keep their original indices, clocks, schemas and replay.
+ const entries=[["栀野沏茶","喜欢给饮料做口味手账",94,3,32,86],["栀野折页","从小说里拆地理线索",23,57,83,92],["栀野数灯","喜欢折腾货架和小模型",41,63,50,85],["栀野捡句","在阅读室收集配色灵感",83,69,90,59],["枝白拾签","在地图上标小吃摊",12,90,45,81],["枝白听潮","爱写没有寄出的明信片",43,74,61,39],["枝白沏茶","喜欢给饮料做口味手账",98,90,98,78],["枝白折页","从小说里拆地理线索",38,69,56,100],["枝白数灯","喜欢折腾货架和小模型",21,59,8,11],["枝白捡句","在阅读室收集配色灵感",60,78,61,19],["浅湾拾签","在地图上标小吃摊",74,17,63,56],["浅湾听潮","爱写没有寄出的明信片",73,65,29,29],["浅湾沏茶","喜欢给饮料做口味手账",58,45,40,30],["浅湾折页","从小说里拆地理线索",97,21,63,10],["浅湾数灯","喜欢折腾货架和小模型",71,25,16,17],["浅湾捡句","在阅读室收集配色灵感",59,69,31,6],["松汀拾签","在地图上标小吃摊",21,43,50,100],["松汀听潮","爱写没有寄出的明信片",30,91,51,83],["松汀沏茶","喜欢给饮料做口味手账",23,43,61,63],["松汀折页","从小说里拆地理线索",43,56,66,14],["松汀数灯","喜欢折腾货架和小模型",62,39,38,27],["松汀捡句","在阅读室收集配色灵感",60,1,38,2],["方屿拾签","在地图上标小吃摊",41,24,46,89],["方屿听潮","爱写没有寄出的明信片",73,46,66,59],["方屿沏茶","喜欢给饮料做口味手账",46,33,79,16],["方屿折页","从小说里拆地理线索",100,39,78,23],["方屿数灯","喜欢折腾货架和小模型",20,13,17,82],["方屿捡句","在阅读室收集配色灵感",74,29,55,81],["鹭枝拾签","在地图上标小吃摊",1,14,29,96],["鹭枝听潮","爱写没有寄出的明信片",68,67,26,88],["鹭枝沏茶","喜欢给饮料做口味手账",99,34,36,40],["鹭枝折页","从小说里拆地理线索",42,72,75,67],["鹭枝数灯","喜欢折腾货架和小模型",72,97,88,81],["鹭枝捡句","在阅读室收集配色灵感",44,9,86,89],["云缝拾签","在地图上标小吃摊",12,26,37,53],["云缝听潮","爱写没有寄出的明信片",77,67,72,73],["云缝沏茶","喜欢给饮料做口味手账",93,10,35,57],["云缝折页","从小说里拆地理线索",90,91,28,57],["云缝数灯","喜欢折腾货架和小模型",65,84,64,45],["云缝捡句","在阅读室收集配色灵感",40,91,2,78],["江雁拾签","在地图上标小吃摊",36,42,22,35],["江雁听潮","爱写没有寄出的明信片",51,87,48,45],["江雁沏茶","喜欢给饮料做口味手账",60,30,51,47],["江雁折页","从小说里拆地理线索",31,26,92,17],["江雁数灯","喜欢折腾货架和小模型",68,79,65,9],["江雁捡句","在阅读室收集配色灵感",80,74,69,23],["青檐拾签","在地图上标小吃摊",92,46,69,100],["青檐听潮","爱写没有寄出的明信片",88,79,19,32],["青檐沏茶","喜欢给饮料做口味手账",40,59,32,36],["青檐折页","从小说里拆地理线索",49,85,78,19],["青檐数灯","喜欢折腾货架和小模型",70,11,22,47],["青檐捡句","在阅读室收集配色灵感",18,17,17,29],["柳晴拾签","在地图上标小吃摊",22,37,62,55],["柳晴听潮","爱写没有寄出的明信片",68,78,2,42],["柳晴沏茶","喜欢给饮料做口味手账",12,92,71,30],["柳晴折页","从小说里拆地理线索",57,21,56,49],["柳晴数灯","喜欢折腾货架和小模型",35,20,94,3],["柳晴捡句","在阅读室收集配色灵感",93,64,3,51],["野杉拾签","在地图上标小吃摊",25,97,41,21],["野杉听潮","爱写没有寄出的明信片",61,89,49,2],["野杉沏茶","喜欢给饮料做口味手账",90,22,42,96],["野杉折页","从小说里拆地理线索",81,90,97,97],["野杉数灯","喜欢折腾货架和小模型",51,23,29,11],["野杉捡句","在阅读室收集配色灵感",28,70,23,90],["澄溪拾签","在地图上标小吃摊",56,54,5,48],["澄溪听潮","爱写没有寄出的明信片",68,68,36,91],["澄溪沏茶","喜欢给饮料做口味手账",6,29,26,97],["澄溪折页","从小说里拆地理线索",26,54,17,20],["澄溪数灯","喜欢折腾货架和小模型",3,86,12,72],["澄溪捡句","在阅读室收集配色灵感",63,60,72,91],["湖灯拾签","在地图上标小吃摊",94,53,73,21],["湖灯听潮","爱写没有寄出的明信片",46,40,99,81],["湖灯沏茶","喜欢给饮料做口味手账",27,84,7,39],["湖灯折页","从小说里拆地理线索",66,62,69,42],["湖灯数灯","喜欢折腾货架和小模型",37,46,40,49],["湖灯捡句","在阅读室收集配色灵感",100,29,27,73],["槐影拾签","在地图上标小吃摊",45,98,82,54],["槐影听潮","爱写没有寄出的明信片",28,27,100,49],["槐影沏茶","喜欢给饮料做口味手账",14,8,46,62],["槐影折页","从小说里拆地理线索",89,0,91,35],["槐影数灯","喜欢折腾货架和小模型",17,62,88,48],["槐影捡句","在阅读室收集配色灵感",63,2,45,38],["觅舟拾签","在地图上标小吃摊",60,42,8,28],["觅舟听潮","爱写没有寄出的明信片",61,94,80,43],["觅舟沏茶","喜欢给饮料做口味手账",69,92,30,45],["觅舟折页","从小说里拆地理线索",70,4,25,17],["觅舟数灯","喜欢折腾货架和小模型",43,87,63,62],["觅舟捡句","在阅读室收集配色灵感",80,89,65,82],["余澈拾签","在地图上标小吃摊",55,29,94,67],["余澈听潮","爱写没有寄出的明信片",68,47,72,74],["余澈沏茶","喜欢给饮料做口味手账",47,97,7,42],["余澈折页","从小说里拆地理线索",78,73,14,10],["余澈数灯","喜欢折腾货架和小模型",91,5,3,40],["余澈捡句","在阅读室收集配色灵感",78,7,89,20],["秋舟拾签","在地图上标小吃摊",95,6,8,43],["秋舟听潮","爱写没有寄出的明信片",97,50,36,39],["秋舟沏茶","喜欢给饮料做口味手账",48,36,30,94],["秋舟折页","从小说里拆地理线索",18,91,86,79],["秋舟数灯","喜欢折腾货架和小模型",25,97,15,39],["秋舟捡句","在阅读室收集配色灵感",81,86,31,57],["星埠拾签","在地图上标小吃摊",15,74,10,51],["星埠听潮","爱写没有寄出的明信片",30,34,66,25],["星埠沏茶","喜欢给饮料做口味手账",56,59,74,85],["星埠折页","从小说里拆地理线索",44,86,28,59],["星埠数灯","喜欢折腾货架和小模型",54,50,65,74],["星埠捡句","在阅读室收集配色灵感",3,62,74,77],["风帘拾签","在地图上标小吃摊",6,39,63,89],["风帘听潮","爱写没有寄出的明信片",1,77,11,17],["风帘沏茶","喜欢给饮料做口味手账",12,58,32,28],["风帘折页","从小说里拆地理线索",98,15,71,95],["风帘数灯","喜欢折腾货架和小模型",8,98,96,92],["风帘捡句","在阅读室收集配色灵感",87,52,25,96],["池霁拾签","在地图上标小吃摊",50,72,88,92],["池霁听潮","爱写没有寄出的明信片",45,34,35,27],["池霁沏茶","喜欢给饮料做口味手账",45,22,8,25],["池霁折页","从小说里拆地理线索",35,1,9,93],["池霁数灯","喜欢折腾货架和小模型",73,61,75,93],["池霁捡句","在阅读室收集配色灵感",95,13,38,1],["榆墨拾签","在地图上标小吃摊",39,52,38,64],["榆墨听潮","爱写没有寄出的明信片",53,83,55,85],["榆墨沏茶","喜欢给饮料做口味手账",94,98,78,35],["榆墨折页","从小说里拆地理线索",95,4,8,41],["榆墨数灯","喜欢折腾货架和小模型",19,24,94,67],["榆墨捡句","在阅读室收集配色灵感",14,5,62,92],["石岑拾签","在地图上标小吃摊",75,70,36,94],["石岑听潮","爱写没有寄出的明信片",88,38,95,98]];
+ const residents=entries.map(([name,role,social,curiosity,diligence,generosity],k)=>{
+  const n=k+21;
+  return {n,uid:'NPC-'+String(n).padStart(3,'0'),name,role,social,curiosity,diligence,generosity};
+ });
+ const display=crew.concat(aux,residents).map(({uid,name})=>({uid,name})).sort((a,b)=>a.uid<b.uid?-1:1);
+ const pick=uid=>typeof uid==='string'&&/^NPC-[0-9]{3}$/.test(uid)&&uid>='NPC-021'&&uid<='NPC-146'?Number(uid.slice(4))-21:-1;
+ const pack=state=>state.map(s=>[s.energy,s.skills,s.social,s.shifts,s.peer]);
+ const unpack=s=>JSON.parse(s).map(([energy,skills,social,shifts,peer])=>({energy,skills,social,shifts,peer,idea:null,plans:0}));
+ const shape=k=>{
+  const circle=Math.floor(k/18),block=residents.slice(circle*18,circle*18+18);
+  return {circle,block,run:makeCohort(block,false)};
+ };
+ const span=3,limit=4;
+ const openedSQL='SELECT opened FROM xile_nlife3_origin WHERE singleton=1';
+ const lastSQL='SELECT thru,packed FROM xile_nlife3_checkpoint WHERE circle=? ORDER BY thru DESC LIMIT 1';
+ const startSQL='INSERT INTO xile_nlife3_origin SELECT 1,world_ms FROM xile_world_now WHERE 1 ON CONFLICT DO NOTHING';
+ // Keep yesterday out of the stored prefix. Replay it for both sides of the same encounter.
+ function range(now,opened,last){
+  const from=last?last.thru+1:day(opened),past=day(now)-from;
+  if(past<0||now<opened)throw Error('clock behind checkpoint');
+  return {from,batches:Math.max(0,Math.floor((past-1)/span))};
+ }
+ async function checkpoint(db,now,k){
+  const {circle,run}=shape(k);
+  const [origin,tail]=await db.batch([db.prepare(openedSQL),db.prepare(lastSQL).bind(circle)]);
+  const opened=origin.results[0]?.opened,last=tail.results[0];
+  if(opened==null)return fail(409,'请先开班。');
+  const {from,batches}=range(now,opened,last);
+  const count=Math.min(limit,batches),writes=[];
+  let state=last?unpack(last.packed):null;
+  for(let batch=0;batch<count;batch++){
+   const through=from+(batch+1)*span-1;
+   for(let d=through-span+1;d<=through;d++)state=run.replay(state,d,opened,mid(d+1)-1,[]).state;
+   writes.push(db.prepare(`INSERT INTO xile_nlife3_checkpoint(circle,thru,packed,committed)
+    SELECT ?1,?2,?3,c.world_ms FROM xile_world_now c CROSS JOIN xile_nlife3_origin o
+    WHERE o.singleton=1 AND o.opened=?4 AND c.day_index>?2+1 AND
+     (?2=(o.opened+28800000)/86400000+2 OR EXISTS(
+       SELECT 1 FROM xile_nlife3_checkpoint WHERE circle=?1 AND thru=?2-3))
+    ON CONFLICT DO NOTHING`).bind(circle,through,JSON.stringify(pack(state)),opened));
+  }
+  const rs=count?await db.batch(writes):[];
+  return send({ok:true,written:rs.reduce((n,r)=>n+r.meta.changes,0),remaining:(batches-count)*span});
+ }
+ async function street(db,now,uid,actor,viewer){
+  const k=pick(uid);
+  if(k<0){
+   const base=await combined(db,now,uid,actor,viewer);
+   if(!base.ok)return base;
+   const info=await base.json(),known=new Map(info.people.map(p=>[p.uid,p]));
+   return send({...info,people:display.map(a=>known.get(a.uid)||a),streetOpened:await db.prepare(openedSQL).first('opened')});
+  }
+  const {circle,block,run}=shape(k),i=k%18,today=day(now);
+  const [origin,tail]=await db.batch([db.prepare(openedSQL),db.prepare(lastSQL).bind(circle)]);
+  const opened=origin.results[0]?.opened??null,last=tail.results[0];
+  const {from,batches}=opened==null?{from:today,batches:0}:range(now,opened,last);
+  const events=[];let state=null;
+  if(opened!=null&&!batches){
+   state=last?unpack(last.packed):null;
+   for(let d=from;d<=today;d++){
+    const part=run.replay(state,d,opened,Math.min(mid(d+1)-1,now),[]);
+    state=part.state;if(d<today-1)continue;
+    for(const [n,[minute,a,b,pl,action,why,before,after]] of part.events.entries()){
+     if(b<0&&a!==i)continue;
+     events.push({id:'L3-'+circle+'-'+d+'-'+n,at:mid(d)+minute*60000,who:block[a].uid,peer:block[b]?.uid||null,
+       place:locations[pl],action,why,before,after});
+    }
+   }
+  }
+  events.reverse();
+  const people=display.slice();
+  for(let j=0;j<block.length;j++){
+   const p=block[j],slot=run.visits(j,today).find(x=>x.ends>now)||run.visits(j,today+1)[0];
+   people[p.n-1]={uid:p.uid,name:p.name,place:slot.place,starts:slot.starts,ends:slot.ends};
+  }
+  const card={...block[i],state:state?.[i]||null};
+  if(card.state){
+   const {peer,energy,skills,shifts}=card.state;
+   card.state={energy,skills,shifts,peer:Object.entries(peer).map(([id,times])=>({uid:block[id].uid,times})).sort((a,b)=>b.times-a.times)};
+  }
+  return send({ok:true,ordinary:true,circle:circle+1,authenticated:!!actor,viewer,opened,streetOpened:opened,worldMs:now,backlog:batches*span,
+   people,card,mine:null,recent:events.filter(x=>x.who===uid||x.peer===uid).slice(0,12),pairs:events.filter(x=>x.peer).slice(0,5)});
+ }
  async function handle(request,env){
   const post=request.method==='POST',db=env.XILE_WORLD_DB;
   if(!post&&request.method!=='GET')return fail(405,'请求方法不支持。');
@@ -4310,9 +4529,11 @@ const xileNpcLife47=(()=>{
    const {user,error}=await currentUser(request,env);if(error)throw Error();
    const actor=user?await sha256(JSON.stringify(['diary-v1','actor',user.id])):null;
    const viewer=actor?await sha256('npc-life-v1:'+actor):null,now=await worldNowMs(db);
+   const wide=new URL(request.url).searchParams.get('scope')==='street';
    if(!post){
     const uid=new URL(request.url).searchParams.get('uid')??crew[0].uid;
-    return index.has(uid)?await view(db,now,index.get(uid),actor,viewer):fail(400,'该街坊尚未加入轮班。');
+    if(wide)return await street(db,now,uid,actor,viewer);
+    return await combined(db,now,uid,actor,viewer);
    }
    if(!actor)return fail(401,'请先登录。');
    if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json'||!request.body)return fail(400,'请核对操作。');
@@ -4323,7 +4544,12 @@ const xileNpcLife47=(()=>{
    let body;try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));}catch{return fail(400,'请核对操作。');}
    if(!body||typeof body!=='object'||Array.isArray(body))return fail(400,'请核对操作。');
    if(body.viewer!==viewer)return fail(409,'登录账户已变化，请刷新。');
-   if(body.action==='sync'&&Object.keys(body).length===2)return await sync(db,now);
+   if(wide&&body.action==='beginStreet'&&Object.keys(body).length===2){
+    const r=await db.prepare(startSQL).run();
+    return send({ok:true,written:r.meta.changes});
+   }
+   if(wide&&body.action==='syncCircle'&&Object.keys(body).length===3&&pick(body.uid)>=0)return await checkpoint(db,now,pick(body.uid));
+   if(body.action==='sync'&&Object.keys(body).length===2)return await syncBoth(db,now);
    if(body.action==='suggest'&&Object.keys(body).length===4&&index.has(body.uid)&&Number.isSafeInteger(body.starts))return await suggest(db,actor,body,now);
    return fail(400,'请核对操作。');
   }catch{return fail(503,'暂时无法取得街坊日程，请重试。');}
@@ -4543,6 +4769,1812 @@ const xileConversations47=(()=>{
  };
 })();
 async function worldNpcConversations(request,env){return xileConversations47(request,env)}
+
+// M47 · fictional voluntary associations, not electoral status or moderation rights.
+const worldParties=(()=>{
+  const names=['银杏','桥影','云巷','春堤','秋实','浮屿','青藤','月港','双溪','海风','青瓦','星槐']
+   .flatMap(a=>['灯塔','远帆','种子','书页','拾光','回声','星图','风铃'].map(b=>a+b+'社'));
+  const axes=[
+    ['出行',['增开夜班公交','补齐单车道','增设林荫步道']],
+    ['公共空间',['开放共享厨房','增建社区球场','改造口袋公园']],
+    ['街区文化',['办旧书交换会','开放晚间阅览室','开办城市影展']]
+  ];
+  const policy=n=>Number.isInteger(n)&&n>=0&&n<27;
+  const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+  const respond=(data,status=200,headers={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const reject=(error,status)=>respond({ok:false,error},status);
+  async function read(request){
+    if(!request.body||request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return;
+    const reader=request.body.getReader(),buf=new Uint8Array(768);
+    try{
+      let n=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(n+value.length>buf.length){reader.cancel().catch(()=>{});return}
+        buf.set(value,n);n+=value.length;
+      }
+      const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+      if(!body||!uuid(body.requestId))return;
+      const {op,requestId,session,club,ticket,motion,platform,choice,label,base}=body,k=Object.keys(body).length;
+      if(typeof session!=='string'||!/^[a-f0-9]{64}$/.test(session))return;
+      const c={op,requestId,session};
+      if(op==='found'&&k===5&&Number.isInteger(label)&&label>=0&&label<names.length&&policy(platform))return {...c,label,platform};
+      if(!uuid(club))return;
+      if(op==='join'&&k===5&&policy(base))return {...c,club,base};
+      if(!uuid(ticket))return;
+      if(op==='leave'&&k===5)return {...c,club,ticket};
+      if(op==='propose'&&k===8&&policy(platform)&&policy(base)&&platform!==base&&(motion===null||uuid(motion)))
+        return {...c,club,ticket,motion,platform,base};
+      if(op==='vote'&&k===7&&uuid(motion)&&(choice===0||choice===1))return {...c,club,ticket,motion,choice};
+    }catch{}finally{reader.releaseLock()}
+  }
+  // The last amendment is effective at the world deadline without a scheduled write.
+  const active='g.archived IS NULL';
+  const registry='xile_pa_groups g LEFT JOIN xile_pa_motions m ON m.motion=g.current_motion AND m.club=g.club';
+  const current='CASE WHEN m.closes<=w.world_ms AND m.approvals*2>m.eligible THEN m.policy ELSE COALESCE(m.base,g.initial_policy) END';
+  const leader='(SELECT joined FROM xile_pa_members WHERE club=g.club ORDER BY joined LIMIT 1)';
+  const members='(SELECT COUNT(*) FROM xile_pa_members WHERE club=g.club)';
+  const voted="EXISTS(SELECT 1 FROM xile_pa_actions WHERE actor=?1 AND motion=m.motion AND op='vote')";
+  async function list(db,actor,session){
+    const [snapshot,clubs,history,limit]=await db.batch([
+      db.prepare('SELECT * FROM xile_world_now'),
+      db.prepare(`SELECT g.club,g.label,g.founded,${current} platform,${members} n,a.ticket,a.joined=${leader} leader
+        FROM xile_world_now w CROSS JOIN ${registry}
+        LEFT JOIN xile_pa_members a ON a.actor=?1 AND a.club=g.club
+        WHERE ${active} ORDER BY g.label LIMIT 96`).bind(actor),
+      db.prepare(`SELECT m.*,a.joined<m.seq admitted,${voted} voted FROM xile_pa_members a
+        JOIN xile_pa_motions m ON m.club=a.club WHERE a.actor=?1 ORDER BY m.seq DESC LIMIT 6`).bind(actor),
+      db.prepare("SELECT 1 FROM xile_pa_actions e CROSS JOIN xile_world_now w WHERE actor=? AND op='found' AND day=w.day_index").bind(actor)
+    ]);
+    const {worldMs,rate}=worldSnapshotFromDb(snapshot.results[0]);
+    const motions=history.results.map(m=>{
+      const open=m.closes>worldMs;
+      return {motion:m.motion,opened:m.opened,closes:m.closes,base:m.base,platform:m.policy,eligible:m.eligible,
+        open,admitted:!!m.admitted,voted:!!m.voted,...(open?{}:{yes:m.approvals,no:m.objections,passed:m.approvals*2>m.eligible})};
+    });
+    return respond({ok:true,worldMs,rate,names,axes,session,signedIn:!!actor,clubs:clubs.results,motions,foundToday:!!limit.results.length});
+  }
+  async function write(db,actor,b){
+    const {requestId,...data}=b,intent=await sha256(JSON.stringify(data));
+    const prior=async()=>{
+      const old=await db.prepare('SELECT intent FROM xile_pa_actions WHERE actor=? AND nonce=?').bind(actor,requestId).first();
+      return !old?null:old.intent===intent?respond({ok:true,replayed:true}):reject('操作编号已使用。',409);
+    };
+    const old=await prior();if(old)return old;
+    const args=[actor,requestId,intent,b.op,b.op==='found'?crypto.randomUUID():b.club],param=v=>'?'+args.push(v);
+    const free='NOT EXISTS(SELECT 1 FROM xile_pa_members WHERE actor=?1)';
+    let extra='',guard='',cols={};
+    if(b.op==='found'){
+      cols={label:param(b.label),policy:param(b.platform),ticket:param(crypto.randomUUID())};
+      guard=`${free} AND NOT EXISTS(SELECT 1 FROM xile_pa_groups WHERE archived IS NULL AND label=${cols.label})
+       AND NOT EXISTS(SELECT 1 FROM xile_pa_actions WHERE actor=?1 AND day=w.day_index AND op='found')`;
+    }else{
+      extra=' CROSS JOIN '+registry;
+      guard='g.club=?5 AND '+active;
+      if(b.op==='join'){
+        cols={base:param(b.base),ticket:param(crypto.randomUUID())};
+        guard+=` AND ${free} AND ${members}<64 AND ${current}=${cols.base}`;
+      }else{
+        extra+=' JOIN xile_pa_members a ON a.actor=?1 AND a.club=g.club';
+        cols.ticket=param(b.ticket);guard+=' AND a.ticket='+cols.ticket;
+        if(b.op==='propose'){
+          Object.assign(cols,{policy:param(b.platform),base:param(b.base),motion:param(crypto.randomUUID()),eligible:members});
+          guard+=` AND a.joined=${leader} AND ${members}>=2 AND g.current_motion IS ${param(b.motion)}
+            AND (m.motion IS NULL OR m.closes<=w.world_ms) AND w.world_ms<=253402185599999 AND ${current}=${cols.base}`;
+        }else if(b.op==='vote'){
+          Object.assign(cols,{motion:param(b.motion),choice:param(b.choice)});
+          guard+=` AND m.motion=${cols.motion} AND a.joined<m.seq AND w.world_ms>=m.opened AND w.world_ms<m.closes AND NOT ${voted}`;
+        }
+      }
+    }
+    // A single SQLite statement serialized by D1 chooses a membership epoch, appends
+    // an immutable action in the API and updates derived state in one trigger.
+    const r=await db.prepare(`INSERT INTO xile_pa_actions(actor,nonce,intent,op,club,world,realtime,day,${Object.keys(cols).join(',')})
+      SELECT ?1,?2,?3,?4,?5,w.world_ms,w.server_ms,w.day_index,${Object.values(cols).join(',')}
+      FROM xile_world_now w${extra} WHERE ${guard}
+      AND NOT EXISTS(SELECT 1 FROM xile_pa_actions WHERE actor=?1 AND nonce=?2)
+      AND (SELECT COUNT(*) FROM xile_pa_actions WHERE actor=?1 AND realtime>w.server_ms-60000)<12`).bind(...args).run();
+    if(!r.meta.changes)return await prior()||reject('名额、成员身份或议程已变，或操作频繁。请刷新核对。',409);
+    return respond({ok:true,replayed:false},201);
+  }
+  return async(request,env)=>{
+    if(!['GET','POST'].includes(request.method))return respond({error:'不支持此请求。'},405,{allow:'GET, POST'});
+    const posting=request.method==='POST';
+    if(posting&&!sameOrigin(request))return reject('请从本站操作。',403);
+    if(!env.XILE_WORLD_DB)return reject('党团登记暂不可用。',503);
+    try{
+      const {user,error}=await currentUser(request,env);
+      if(error)return reject('账户服务暂不可用。',503);
+      const actor=typeof user?.id==='string'&&user.id?await sha256('xile:pa:private:'+user.id):null;
+      const session=actor?await sha256('xile:pa:context:'+actor):null;
+      if(!posting)return await list(env.XILE_WORLD_DB,actor,session);
+      if(!actor)return reject('请先登录。',401);
+      const b=await read(request);if(!b)return reject('请核对名称、纲领和操作。',400);
+      if(b.session!==session)return reject('登录账户已变化，请刷新。',409);
+      return await write(env.XILE_WORLD_DB,actor,b);
+    }catch{return reject('未能确认登记，请刷新重试。',503)}
+  };
+})();
+
+// P1. No ballot, personal player record or private receipt is sampled.
+// Only public schedules, NPC traits and public action labels of the last closed day.
+const xileNpcPolls47=(()=>{
+ const dayMs=86400000,off=28800000;
+ const questions={
+   bus:'你支持加开银杏路夜班公交吗？',
+   hours:'社区服务窗口应该延长开放时间吗？',
+   clubs:'你愿意参加下一次街坊交流活动吗？'
+ };
+ const send=(d,n=200)=>json(d,n,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(n,error,extra={})=>send({ok:false,error,...extra},n);
+ const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
+ const day=ms=>Math.floor((ms+off)/dayMs);
+ const sourceSQL="SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM xile_nlife_days WHERE day=?1 AND version=1) THEN 'none' WHEN EXISTS(SELECT 1 FROM xile_nlife_origin WHERE singleton=1 AND opened<=?1*86400000-28800000) THEN 'full' ELSE 'partial' END AS source";
+ const eventsSQL=`SELECT json_extract(j.value,'$[0]') AS minute, json_extract(j.value,'$[1]') AS who,
+   json_extract(j.value,'$[2]') AS peer,json_extract(j.value,'$[4]') AS action,
+   json_extract(j.value,'$[5]') AS reason FROM xile_nlife_days d, json_each(d.events) j WHERE d.day=? AND d.version=1`;
+ // Do not request topic, advice, choices or player information.
+ async function freeze(db,d){
+   const [scope,actions]=await db.batch([db.prepare(sourceSQL).bind(d),db.prepare(eventsSQL).bind(d)]);
+   const source=scope.results[0].source,night=d*dayMs-off+18*3600000;
+   const list=xileNpcLife47.crew.map(({uid,n,social,curiosity,diligence})=>{
+     const slots=xileDiary47.slots(n-1,d);
+     return {uid,social,curiosity,diligence,late:slots.some(s=>s.ends>night)?1:0,
+       moves:slots.filter((s,i)=>i>0&&s.place!==slots[i-1].place).length,
+       acts:0,evening:0,work:0,met:0,replan:0};
+   });
+   if(list.length!==12||list.some((r,i)=>r.uid!=='NPC-'+String(i<8?i+1:139+i).padStart(3,'0')))throw Error();
+   for(const e of actions.results){
+     for(const i of e.peer<0?[e.who]:[e.who,e.peer]){
+       const r=list[i];r.acts++;
+       if(e.minute>=1080)r.evening++;
+       if(e.action==='shift')r.work++;
+       if(e.action==='exchange')r.met++;
+       if(e.reason==='replan')r.replan++;
+     }
+   }
+   return {source,list};
+ }
+ // V1: stable seeded respondent ordering independent of player and sample size.
+ // A nonresponse is not an undecided answer, and neither is a negative vote.
+ function hash(key){
+   let n=2166136261;for(const c of key)n=Math.imul(n^c.charCodeAt(0),16777619);
+   n^=n>>>16;n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Math.imul(n,0x846ca68b);return (n^n>>>16)>>>0;
+ }
+ function opinion(r,question,seed){
+   const refusal=8+Math.floor((100-r.social)/5);
+   if(hash(seed+':reply:'+r.uid)%100<refusal)return 'refused';
+   let score;
+   if(question==='bus')score=r.curiosity-50+12*(r.moves-2)+15*(2*r.late-1)+6*Math.min(3,r.evening);
+   if(question==='hours')score=50-r.diligence+12*(r.moves-2)+14*r.late-8*Math.min(4,r.work);
+   if(question==='clubs')score=r.social-50+12*Math.min(3,r.met)-10*Math.min(3,r.replan);
+   return score>12?'yes':score< -12?'no':'unsure';
+ }
+ function calculate(plan,list){
+   const {edition,question,day:d,n}=plan;
+   if(edition!==1||!Object.hasOwn(questions,question)||![6,9].includes(n)||list.length!==12)throw Error();
+   const seed='P1:'+d+':'+question;
+   function stratum(pool,k){
+     const order=pool.slice().sort((a,b)=>hash(seed+':pick:'+a.uid)-hash(seed+':pick:'+b.uid)||a.uid.localeCompare(b.uid));
+     const group=order.slice(0,k);
+     const bin={yes:0,no:0,unsure:0,refused:0,withHistory:0};
+     for(const r of group){
+       bin[opinion(r,question,seed)]++;
+       if(r.acts>0)bin.withHistory++;
+     }
+     return {...bin,sample:k,responded:k-bin.refused,decided:bin.yes+bin.no,ids:group.map(r=>r.uid)};
+   }
+   const neighbors=stratum(list.slice(0,8),n*2/3),staff=stratum(list.slice(8),n/3);
+   const total={};for(const key of Object.keys(neighbors))if(key!=='ids')total[key]=neighbors[key]+staff[key];
+   if(total.yes+total.no+total.unsure+total.refused!==n||total.decided+total.unsure!==total.responded)throw Error();
+   return {seed,neighbors,staff,total};
+ }
+ const digest=(plan,snapshot,result)=>sha256(JSON.stringify([plan,snapshot,result]));
+ const planOf=r=>({edition:r.edition,day:r.day,question:r.question,n:r.n,source:r.source});
+ const show=r=>({id:r.id,published:r.published,...planOf(r),result:JSON.parse(r.result),checksum:r.checksum});
+ const visible='id,published,day,question,n,source,edition,result,checksum';
+ async function verify(r){
+   const plan=planOf(r),list=JSON.parse(r.snapshot),result=JSON.stringify(calculate(plan,list));
+   return r.result===result&&r.checksum===await digest(plan,r.snapshot,result);
+ }
+ async function read(db,actor,viewer,id){
+   if(id){
+     if(!uuid(id))return fail(400,'请核对报告编号。');
+     const r=await db.prepare('SELECT '+visible+',snapshot FROM xile_npc_polls WHERE id=?').bind(id).first();
+     if(!r)return fail(404,'没有查到这份调查。');
+     if(!await verify(r))return fail(409,'复算不一致，暂不显示这份报告。');
+     return send({ok:true,report:show(r),matched:true,frame:JSON.parse(r.snapshot)});
+   }
+   const worldMs=await worldNowMs(db),d=day(worldMs)-1;
+   const ops=[db.prepare(sourceSQL).bind(d),db.prepare('SELECT '+visible+',snapshot FROM xile_npc_polls ORDER BY published DESC,id LIMIT 24')];
+   if(actor)ops.push(db.prepare('SELECT id,question FROM xile_npc_polls WHERE by_key=? AND day=?').bind(actor,d));
+   const [basis,all,mine]=await db.batch(ops);
+   const valid=await Promise.all(all.results.map(verify));
+   const reports=all.results.filter((r,i)=>valid[i]);
+   return send({ok:true,withheld:all.results.length-reports.length,worldMs,day:d,source:basis.results[0].source,authenticated:!!actor,viewer,
+      questions,board:reports.map(show),mine:mine?.results||[]});
+ }
+ async function parse(req){
+   const r=req.body?.getReader();if(!r)return null;
+   const bytes=new Uint8Array(512);let offset=0;
+   try{
+    for(;;){
+     const {done,value}=await r.read();if(done)break;
+     if(offset+value.length>bytes.length){r.cancel().catch(()=>{});return null}
+     bytes.set(value,offset);offset+=value.length;
+    }
+    const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,offset)));
+    if(!b||Object.keys(b).length!==7||!uuid(b.requestId)||b.publish!==true||typeof b.viewer!=='string'||
+     !Number.isSafeInteger(b.day)||typeof b.question!=='string'||!Object.hasOwn(questions,b.question)||
+     ![6,9].includes(b.n)||!['none','partial','full'].includes(b.source))return null;
+    return b;
+   }catch{return null}finally{r.releaseLock()}
+ }
+ async function write(db,actor,b){
+   const key=await sha256('p1:'+actor+':'+b.requestId);
+   const byKey=()=>db.prepare('SELECT '+visible+',snapshot FROM xile_npc_polls WHERE request_key=?').bind(key).first();
+   async function retry(r){
+     if(!await verify(r))return fail(409,'记录核对失败。');
+     if(['day','n','source','question'].some(k=>b[k]!==r[k]))return fail(409,'提交编号已用于另一份调查。');
+     return send({ok:true,replayed:true,report:show(r)});
+   }
+   const prior=await byKey();if(prior)return retry(prior);
+   const now=await worldNowMs(db),d=day(now)-1;
+   if(b.day!==d)return fail(409,'已跨日，请刷新后确认调查日期。');
+   const {source,list}=await freeze(db,d);
+   if(b.source!==source)return fail(409,'昨日活动记录已更新，请刷新后确认。');
+   const plan=planOf({...b,edition:1}),snapshot=JSON.stringify(list),result=JSON.stringify(calculate(plan,list));
+   const checksum=await digest(plan,snapshot,result);
+   const inserted=await db.prepare(`INSERT INTO xile_npc_polls
+    (id,by_key,request_key,published,day,question,n,source,snapshot,result,checksum)
+    SELECT ?2,?3,?4,c.world_ms,?1,?5,?6,?7,?8,?9,?10 FROM xile_world_now c
+    WHERE c.day_index=?1+1 AND c.floor_day_index=c.day_index AND c.world_ms>=?11
+    AND (${sourceSQL})=?7 ON CONFLICT DO NOTHING RETURNING ${visible}`)
+    .bind(d,crypto.randomUUID(),actor,key,b.question,b.n,b.source,snapshot,result,checksum,now).first();
+   if(inserted)return send({ok:true,replayed:false,report:show(inserted)},201);
+   const saved=await byKey();if(saved)return retry(saved);
+   const other=await db.prepare('SELECT id FROM xile_npc_polls WHERE day=? AND question=? AND (by_key=? OR (n=? AND source=?)) LIMIT 1')
+      .bind(d,b.question,actor,b.n,b.source).first();
+   return other?fail(409,'已有这项调查，直接查看已发布的报告。',{id:other.id}):fail(409,'调查日或资料有变化，请刷新后重试。');
+ }
+ return async(req,env)=>{
+   try{
+    const post=req.method==='POST',p=new URL(req.url).searchParams;
+    if(!post&&req.method!=='GET')return fail(405,'请求方法不支持。');
+    if(post&&!sameOrigin(req))return fail(403,'请从本站提交。');
+    if(post?p.size:p.size>1||p.size===1&&!p.has('id'))return fail(400,'请核对查询参数。');
+    const db=env.XILE_WORLD_DB,{user,error}=await currentUser(req,env);if(!db||error)throw Error();
+    const actor=user?await sha256('p1:actor:'+user.id):null,viewer=actor?await sha256('p1:viewer:'+actor):null;
+    if(!post)return await read(db,actor,viewer,p.has('id')?p.get('id'):null);
+    if(!actor)return fail(401,'请先登录。');
+    if(req.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(415,'请使用 JSON。');
+    const b=await parse(req);if(!b)return fail(400,'请确认调查方案和公开范围。');
+    if(b.viewer!==viewer)return fail(409,'登录已变化，请刷新。');
+    return await write(db,actor,b);
+   }catch{return fail(503,'暂时无法读取调查，请稍后重试。')}
+ };
+})();
+async function worldNpcPolls(request,env){return xileNpcPolls47(request,env)}
+
+// Private, nonbinding acknowledgement. Workshop actions are the immutable source of each pair.
+const xileMediation47=(()=>{
+ const headers={'cache-control':'private, no-store',vary:'Cookie'};
+ const reply=(body,status=200)=>json(body,status,headers);
+ const fail=(status,error)=>reply({ok:false,error},status);
+ const busy=()=>fail(503,'调解台暂时无法查阅，请稍后再试。');
+ const conflict=()=>fail(409,'这次交接不可办理或已有答复，请刷新记录。');
+ const digest=(...v)=>sha256(JSON.stringify(v));
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+ const recent=`WITH mine AS MATERIALIZED (
+    SELECT item,expected_version+(op='offer') AS revision FROM xile_workshop_actions
+    WHERE actor=?1 AND op IN ('offer','accept') ORDER BY world_ms DESC,item DESC,expected_version DESC LIMIT 48
+  )
+  SELECT m.item,m.revision,i.recipe,a.world_ms AS handover,o.actor=?1 AS outgoing
+  FROM mine m JOIN xile_workshop_items i ON i.id=m.item
+   JOIN xile_workshop_actions o ON o.item=m.item AND o.op='offer' AND o.expected_version=m.revision-1
+   JOIN xile_workshop_actions a ON a.item=m.item AND a.op='accept' AND a.expected_version=m.revision
+  WHERE o.actor<>a.actor AND ?1 IN (o.actor,a.actor)
+    AND NOT EXISTS(SELECT 1 FROM xile_md47_cases c WHERE c.item=m.item AND c.revision=m.revision)
+  ORDER BY handover DESC,m.item DESC,m.revision DESC LIMIT 24`;
+ // Bound both sides independently. Pending rows remain accessible even outside 'recent'.
+ function cases(side,waiting){
+   const sort=waiting?'ASC':'DESC';
+   return `WITH selected AS MATERIALIZED (
+     SELECT item,revision,opened,applicant,status,closed FROM xile_md47_cases WHERE ${side}=?1
+       ${waiting?"AND status='ask'":''} ORDER BY opened ${sort},item ${sort},revision ${sort} LIMIT 32
+   ) SELECT c.item,c.revision,i.recipe,a.world_ms AS handover,a.actor<>?1 AS outgoing,
+      c.opened,c.closed,c.status,c.applicant=?1 AS initiated
+     FROM selected c JOIN xile_workshop_actions a ON a.item=c.item AND a.expected_version=c.revision AND a.op='accept'
+     JOIN xile_workshop_items i ON i.id=c.item`;
+ }
+ const selects=[recent,...['respondent','applicant'].flatMap(side=>[cases(side,true),cases(side,false)])];
+ async function read(db,actor,session){
+   const worldMs=await worldNowMs(db);
+   if(!actor)return reply({ok:true,authenticated:false,worldMs,records:[]});
+   const batches=await db.batch(selects.map(stmt=>db.prepare(stmt).bind(actor)));
+   const rows=new Map();
+   for(const batch of batches)for(const x of batch.results){
+     const ref=x.item+':'+x.revision;
+     if(!rows.has(ref))rows.set(ref,{item:x.item,revision:x.revision,recipe:x.recipe,handover:x.handover,outgoing:!!x.outgoing,
+       status:x.status||'ready',initiated:!!x.initiated,opened:x.opened??null,closed:x.closed??null});
+   }
+   return reply({ok:true,authenticated:true,session,worldMs,records:[...rows.values()]});
+ }
+ async function parse(request){
+   const reader=request.body?.getReader();if(!reader)return;
+   const buf=new Uint8Array(768);let n=0;
+   try{
+     for(;;){
+       const {done,value}=await reader.read();if(done)break;
+       if(n+value.length>buf.length){reader.cancel().catch(()=>{});return}
+       buf.set(value,n);n+=value.length;
+     }
+     const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+     if(b&&Object.keys(b).length===5&&['ask','agree','decline','withdraw'].includes(b.action)
+        &&typeof b.item==='string'&&uuid.test(b.item)&&Number.isSafeInteger(b.revision)&&b.revision>=2
+        &&typeof b.requestId==='string'&&uuid.test(b.requestId)&&typeof b.session==='string')return b;
+   }catch{}finally{reader.releaseLock()}
+ }
+ async function submit(db,actor,b){
+   const key=await digest('mediation-v1',actor,b.requestId);
+   const prior=()=>db.prepare('SELECT item,revision,action FROM xile_md47_log WHERE actor=? AND request_key=?').bind(actor,key).first();
+   const replay=x=>x?.item===b.item&&x.revision===b.revision&&x.action===b.action
+     ?reply({ok:true,replayed:true}):conflict();
+   const old=await prior();if(old)return replay(old);
+   const now=await worldNowMs(db);
+   try{
+     const saved=await db.prepare(`INSERT INTO xile_md47_log(actor,request_key,item,revision,action,world_ms,server_ms)
+      SELECT ?1,?2,?3,?4,?5,world_ms,server_ms FROM xile_world_now WHERE world_ms>=?6
+       AND NOT EXISTS(SELECT 1 FROM xile_md47_log WHERE actor=?1 AND request_key=?2) RETURNING item`)
+       .bind(actor,key,b.item,b.revision,b.action,now).first();
+     return saved?reply({ok:true,replayed:false},201):replay(await prior());
+   }catch(e){
+     const existing=await prior();if(existing)return replay(existing);
+     if(e.message?.includes('md47-rate'))return fail(429,'操作太快，请稍后再试。');
+     if(e.message?.includes('md47-unavailable'))return conflict();
+     return busy();
+   }
+ }
+ return async(request,env)=>{
+   try{
+     const post=request.method==='POST';
+     if(!post&&request.method!=='GET')return fail(405,'不支持此请求方式。');
+     if(post&&!sameOrigin(request))return fail(403,'请在街区内提交。');
+     if(new URL(request.url).search)return fail(400,'请直接打开调解台。');
+     const db=env.XILE_WORLD_DB;if(!db)return busy();
+     const {user,error,tokenHash}=await currentUser(request,env);if(error)return busy();
+     if(post&&!user)return fail(401,'请先登录。');
+     const [actor,session]=user?await Promise.all([digest('workshop-actor-v1',user.id),digest('mediation-session-v1',user.id,tokenHash)]):[];
+     if(!post)return await read(db,actor,session);
+     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请使用 JSON。');
+     const b=await parse(request);if(!b)return fail(400,'请核对交接记录。');
+     if(b.session!==session)return fail(409,'登录状态已变化，请刷新后重试。');
+     return await submit(db,actor,b);
+   }catch{return busy()}
+ };
+})();
+async function worldMediationDesk(request,env){return xileMediation47(request,env)}
+
+// M47 • Four public wayfinding kiosks. Private account and jobs ledgers remain read-only.
+const m47Wayfinding=(()=>{
+ const reply=(body,status=200,opt={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...opt});
+ const fail=(status,error,opt)=>reply({ok:false,error},status,opt);
+ const unavailable=()=>fail(503,'暂时无法核对问路亭记录。请稍后刷新。');
+ const hash=(...args)=>sha256(JSON.stringify(args));
+ const idOK=v=>typeof v==='string'&&/^T1-(6|12|18)(-[A-Z][0-9]){1,3}$/.test(v);
+ const stops=['bus','sq','nw','dh'];
+ const staff=['pause','resume'];
+ const notes={pledge:'已捐出线路图，等待另一位街坊核对。',review:'已揭牌。街坊可以查班次、打印行程了。',pause:'已暂停接件，旧展签保留。',resume:'已恢复接件。'};
+ const gates=`SELECT destination,MAX(epoch) AS epoch,operation FROM xile_aid_actions WHERE card IS NULL GROUP BY destination`;
+ const board=`SELECT d.route_key AS id,d.material,d.actor=?1 AS mine,
+  p.world_ms AS pledged,v.world_ms AS posted,v.actor=?2 AS reviewed,
+  v.elapsed,v.waiting
+  FROM xile_jobs_events d
+  LEFT JOIN xile_aid_actions p ON p.card=d.route_key AND p.operation='pledge' AND p.card IS NOT NULL
+  LEFT JOIN xile_aid_actions v ON v.card=d.route_key AND v.operation='review' AND v.card IS NOT NULL
+  WHERE d.action='draw' AND d.outcome='drawn' AND d.route_key IS NOT NULL
+    AND d.route_key LIKE 'T1-%' AND (d.actor=?1 OR p.card IS NOT NULL)
+  ORDER BY COALESCE(v.world_ms,p.world_ms,d.world_ms) DESC,d.route_key LIMIT 128`;
+ // Closure/reopening and contribution writes are serialized by one SQL statement.
+ // Epoch lock invalidates an old screen even if the kiosk has already reopened.
+ const append=`WITH last AS (
+  SELECT operation,epoch,world_ms FROM xile_aid_actions WHERE destination=?4 AND card IS NULL ORDER BY epoch DESC LIMIT 1
+ ), state AS (SELECT COALESCE((SELECT epoch FROM last),0) AS epoch,COALESCE((SELECT operation FROM last),'resume') AS gate,
+   COALESCE((SELECT world_ms FROM last),0) AS since)
+ INSERT INTO xile_aid_actions(actor,receipt,proof,destination,operation,epoch,card,elapsed,waiting,world_ms,server_ms)
+ SELECT ?1,?2,?3,?4,?5,s.epoch+(?7 IS NULL),?7,?8,?9,c.world_ms,c.server_ms
+ FROM state s CROSS JOIN xile_world_now c
+ WHERE s.epoch=?6 AND c.world_ms>=MAX(s.since,?10) AND c.day_index=c.floor_day_index
+ AND NOT EXISTS(SELECT 1 FROM xile_aid_actions WHERE actor=?1 AND server_ms>c.server_ms-60000 ORDER BY server_ms DESC LIMIT 1 OFFSET 11)
+ AND (
+  (?7 IS NULL AND ?11=1 AND ((s.gate='resume' AND ?5='pause') OR (s.gate='pause' AND ?5='resume')))
+  OR (?7 IS NOT NULL AND s.gate='resume' AND EXISTS (
+    SELECT 1 FROM xile_jobs_events d WHERE d.route_key=?7 AND d.action='draw' AND d.outcome='drawn'
+      AND d.material=?13 AND d.world_ms<=c.world_ms AND (
+      (?5='pledge' AND d.actor=?12) OR
+      (?5='review' AND d.actor<>?12 AND EXISTS(SELECT 1 FROM xile_aid_actions p WHERE p.card=?7
+        AND p.operation='pledge' AND p.destination=?4 AND p.actor<>?1 AND p.world_ms<=c.world_ms))
+     )
+  ))
+ )
+ ON CONFLICT DO NOTHING RETURNING operation,world_ms`;
+ function inspect(raw,id){
+   const item=JSON.parse(raw),legs=item.legs;
+   if(!idOK(id)||item.id!==id||!Array.isArray(legs)||!legs.length||legs.length>3||
+      id!=='T1-'+item.start+'-'+legs.map(l=>l.line).join('-'))throw Error('edition');
+   let waiting=0;
+   for(const [i,l] of legs.entries()){
+     if(!stops.includes(l.from)||!stops.includes(l.to)||!Number.isInteger(l.leave)||!Number.isInteger(l.arrive)
+      ||l.leave<0||l.arrive<=l.leave||l.arrive>1440)throw Error('legs');
+     if(i){
+       if(legs[i-1].to!==l.from||l.leave<=legs[i-1].arrive)throw Error('connection');
+       waiting+=l.leave-legs[i-1].arrive;
+     }
+   }
+   return {legs,stop:legs.at(-1).to,elapsed:legs.at(-1).arrive-legs[0].leave,waiting};
+ }
+ function itinerary(legs,schedule,now){
+   let time=now+transitLead;
+   const result=[];
+   for(const l of legs){
+     const v=schedule.find(s=>s.line===l.line&&s.from===l.from&&s.to===l.to&&s.departure>time);
+     if(!v)return [];
+     result.push({line:v.line,from:v.from,to:v.to,departure:v.departure,arrival:v.arrival});
+     time=v.arrival+transitChange;
+   }
+   return result;
+ }
+ async function read(db,who){
+   const now=await worldNowMs(db);
+   const [g,b]=await db.batch([db.prepare(gates),db.prepare(board).bind(who?.jobs||'',who?.actor||'')]);
+   const stations=stops.map(id=>{
+     const h=g.results.find(a=>a.destination===id);
+     return {id,name:transitStops[id],paused:h?.operation==='pause',epoch:h?.epoch||0};
+   });
+   const schedule=transitSchedule(now);
+   const entries=b.results.map(rec=>{
+     const {legs,stop}=inspect(rec.material,rec.id);
+     const isPublic=rec.posted!==null;
+     return {id:rec.id,stop,legs,mine:!!rec.mine,reviewed:!!rec.reviewed,pledged:rec.pledged,posted:rec.posted,
+       elapsed:rec.elapsed,waiting:rec.waiting,next:isPublic?itinerary(legs,schedule,now):[]};
+   });
+   return reply({ok:true,signedIn:!!who,canManage:!!who?.manage,context:who?.context||null,worldMs:now,stations,entries});
+ }
+ async function parse(req){
+   const r=req.body?.getReader();if(!r)return null;
+   const buf=new Uint8Array(512);let n=0;
+   try{
+     for(;;){
+       const {done,value}=await r.read();if(done)break;
+       if(n+value.length>buf.length){r.cancel().catch(()=>{});return null}
+       buf.set(value,n);n+=value.length;
+     }
+     const b=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,n)));
+     if(!b||!['pledge','review',...staff].includes(b.op)||!stops.includes(b.stop)||
+       typeof b.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.requestId)
+       ||!Number.isSafeInteger(b.epoch)||b.epoch<0||b.epoch>2147483646||typeof b.context!=='string'||!/^[a-f0-9]{24}$/.test(b.context))return null;
+     const keys=['op','requestId','context','stop','epoch'];
+     if(!staff.includes(b.op)){if(!idOK(b.card))return null;keys.push('card')}
+     if(b.op==='review'){
+       if(![b.elapsed,b.waiting].every(n=>Number.isInteger(n)&&n>=0&&n<=1440))return null;
+       keys.push('elapsed','waiting');
+     }
+     return Object.keys(b).length===keys.length&&keys.every(k=>Object.hasOwn(b,k))?b:null;
+   }catch{return null}finally{r.releaseLock()}
+ }
+ async function write(db,who,b){
+   const {op,requestId,epoch,stop,card=null,elapsed=null,waiting=null}=b;
+   if(staff.includes(op)&&!who.manage)return fail(403,'仅超级管理员能暂停或恢复接件。');
+   const receipt=await hash('aid:req:1',who.actor,requestId);
+   const proof=await hash('aid:body:1',receipt,op,epoch,stop,card,elapsed,waiting);
+   const finish=(v,replayed)=>reply({ok:true,replayed,op:v.operation,at:v.world_ms,message:notes[v.operation]},replayed?200:201);
+   const existing=async()=>{
+     const v=await db.prepare('SELECT operation,world_ms,proof FROM xile_aid_actions WHERE actor=? AND receipt=?').bind(who.actor,receipt).first();
+     return v?equalText(v.proof,proof)?finish(v,true):fail(409,'此操作编号已使用。'):null;
+   };
+   const replay=await existing();if(replay)return replay;
+   let material=null;
+   if(card){
+     const src=await db.prepare(`SELECT d.material FROM xile_jobs_events d WHERE d.route_key=?1 AND d.action='draw' AND d.outcome='drawn'
+        AND ((?2='pledge' AND d.actor=?3) OR (?2='review' AND d.actor<>?3 AND EXISTS(
+         SELECT 1 FROM xile_aid_actions a WHERE a.card=?1 AND a.operation='pledge' AND a.destination=?4)))`)
+         .bind(card,op,who.jobs,stop).first();
+     if(!src)return fail(409,'没有可用的图卡，或你是这张图的制作者。');
+     material=src.material;
+     const source=inspect(material,card);
+     if(stop!==source.stop)return fail(409,'图卡与站点不匹配。');
+     if(op==='review'&&(source.elapsed!==elapsed||source.waiting!==waiting))
+       return fail(422,'请按原图核对。总时长含等车，换乘等待只算中间站。');
+   }
+   for(let i=0;i<2;i++){
+     const now=await worldNowMs(db);
+     const row=await db.prepare(append).bind(who.actor,receipt,proof,stop,op,epoch,card,elapsed,waiting,now,
+        Number(who.manage),who.jobs,material).first();
+     if(row)return finish(row,false);
+     const prior=await existing();if(prior)return prior;
+     const gate=await db.prepare(`SELECT c.day_index,c.floor_day_index,c.server_ms,
+       (SELECT server_ms+60000 FROM xile_aid_actions WHERE actor=? AND server_ms>c.server_ms-60000 ORDER BY server_ms DESC LIMIT 1 OFFSET 11) AS retry
+       FROM xile_world_now c`).bind(who.actor).first();
+     if(gate.day_index!==gate.floor_day_index)continue;
+     if(gate.retry>gate.server_ms)return fail(429,'提交过快，请稍后再试。',{'retry-after':String(Math.ceil((gate.retry-gate.server_ms)/1000))});
+     return fail(409,'问路亭状态已变化。请刷新，查看是否暂停接件或已完成。');
+   }
+   return unavailable();
+ }
+ return async(req,env)=>{
+   try{
+     const post=req.method==='POST';
+     if(!post&&req.method!=='GET')return fail(405,'不支持此操作。',{allow:'GET, POST'});
+     if(post&&!sameOrigin(req))return fail(403,'请从本站提交。');
+     if(new URL(req.url).search)return fail(400,'不接受额外参数。');
+     const db=env.XILE_WORLD_DB;if(!db)return unavailable();
+     const {user,error,tokenHash}=await currentUser(req,env);
+     if(error)return unavailable();
+     if(post&&!user)return fail(401,'请先登录。');
+     const who=user?{actor:await hash('aid:actor:1',user.id),jobs:await hash('jobs:account:v1',user.id),
+       context:(await hash('aid:viewer:1',tokenHash,user.id)).slice(0,24),manage:!!env.XILE_OWNER_UID&&env.XILE_OWNER_UID===user.id}:null;
+     if(!post)return await read(db,who);
+     if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'仅接收 JSON。');
+     if(Number(req.headers.get('content-length'))>512)return fail(413,'请求过长。');
+     const body=await parse(req);if(!body)return fail(400,'请核对图卡和提交内容。');
+     if(!equalText(body.context,who.context))return fail(409,'登录身份已变化。请刷新。');
+     return await write(db,who,body);
+   }catch{return unavailable()}
+ };
+})();
+async function worldMutualAid(request,env){return m47Wayfinding(request,env)}
+
+// Advisory hearings. No election binding. Read the adopted plan from city-notices by its stable index.
+const xileHearings47=(()=>{
+ const send=(d,status=200)=>json(d,status,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(s,error)=>send({ok:false,error},s);
+ const unavailable=()=>fail(503,'听证记录暂不可用，请稍后再试。');
+ const conflict=()=>fail(409,'未能办理。请刷新核对采纳状态、意见版次和截止时间。');
+ const digest=(...args)=>sha256(JSON.stringify(args));
+ const uid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
+ const agenda=t=>({issue:t.topic,plan:t.plan,adopted:t.ended});
+ const select=`WITH latest AS MATERIALIZED (
+    SELECT * FROM xile_ph47_meeting ORDER BY opened DESC,id LIMIT 32
+  )
+  SELECT m.*,t.issue AS topic,t.plan,t.ended,p.position,p.basis,p.revision,p.updated
+    FROM latest m JOIN xile_notice_tickets t ON t.id=m.ticket AND t.stage='adopt'
+    LEFT JOIN xile_ph47_opinion p ON p.meeting=m.id AND p.actor=?1
+    ORDER BY m.opened DESC,m.id`;
+ const available=`WITH tickets AS MATERIALIZED (
+   SELECT id,issue AS topic,plan,ended,stage FROM xile_notice_tickets
+   WHERE owner=?1 AND ended IS NOT NULL ORDER BY (ended IS NULL) DESC,opened DESC,id LIMIT 40
+ ) SELECT id,topic,plan,ended FROM tickets WHERE stage='adopt'
+    AND NOT EXISTS(SELECT 1 FROM xile_ph47_meeting m WHERE m.ticket=tickets.id)
+    ORDER BY ended DESC,id LIMIT 16`;
+ async function view(db,actor,session){
+   const worldMs=await worldNowMs(db);
+   const [sessions,tickets]=await db.batch([db.prepare(select).bind(actor),...(actor?[db.prepare(available).bind(actor)]:[])]);
+   const meetings=sessions.results.map(m=>{
+     const closed=worldMs>=m.cutoff;
+     const present=m.support+m.scope+m.cost;
+     if(present!==m.issue+m.reply+m.missing)throw Error();
+     return {id:m.id,...agenda(m),opens:m.opened,closes:m.cutoff,closed,
+       mine:m.revision?{position:m.position,basis:m.basis,updated:m.updated,revision:m.revision}:null,
+       attendance:closed?present:null,
+       tally:closed&&present>=3?{support:m.support,scope:m.scope,cost:m.cost,issue:m.issue,reply:m.reply,missing:m.missing,questions:m.scope+m.cost}:null};
+   });
+   return send({ok:true,authenticated:!!actor,session,worldMs,meetings,available:(tickets?.results||[]).map(t=>({ticket:t.id,...agenda(t)}))});
+ }
+ async function parse(request){
+   const reader=request.body?.getReader();if(!reader)return;
+   const buf=new Uint8Array(768);let n=0;
+   try{
+     for(;;){
+       const {done,value}=await reader.read();if(done)break;
+       if(n+value.length>buf.length){reader.cancel().catch(()=>{});return}
+       buf.set(value,n);n+=value.length;
+     }
+     const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+     if(!x||!uid(x.requestId)||typeof x.session!=='string')return;
+     const keys=Object.keys(x).length;
+     if(x.action==='open'&&keys===4&&uid(x.ticket))return x;
+     if(x.action==='speak'&&keys===7&&uid(x.meeting)&&Number.isInteger(x.prev)&&x.prev>=0&&x.prev<20
+      &&['support','scope','cost'].includes(x.position)&&['issue','reply','missing'].includes(x.basis))return x;
+   }catch{}finally{reader.releaseLock()}
+ }
+ async function write(db,actor,x){
+   const opening=x.action==='open';
+   const [key,intent]=await Promise.all([digest('hearing-key-v1',actor,x.requestId),
+     digest('hearing-command-v1',x.action,x.ticket,x.meeting,x.position,x.basis,x.prev)]);
+   const prior=()=>db.prepare('SELECT intent,meeting FROM xile_ph47_action WHERE actor=? AND key_hash=?').bind(actor,key).first();
+   const replay=r=>r?.intent===intent?send({ok:true,replayed:true,meeting:r.meeting}):conflict();
+   const old=await prior();if(old)return replay(old);
+   const now=await worldNowMs(db);
+   try{
+     const row=await db.prepare(`INSERT INTO xile_ph47_action(actor,key_hash,intent,meeting,ticket,position,basis,prev,world_ms,server_ms)
+      SELECT ?1,?2,?3,?4,?5,?6,?7,?8,world_ms,server_ms FROM xile_world_now WHERE world_ms>=?9
+        AND NOT EXISTS(SELECT 1 FROM xile_ph47_action WHERE actor=?1 AND key_hash=?2) RETURNING meeting`)
+       .bind(actor,key,intent,opening?crypto.randomUUID():x.meeting,x.ticket??null,x.position??null,x.basis??null,x.prev??0,now).first();
+     return row?send({ok:true,replayed:false,meeting:row.meeting},201):replay(await prior());
+   }catch(e){
+     const previous=await prior();if(previous)return replay(previous);
+     if(e.message?.includes('ph-rate'))return fail(429,'操作过快，请稍后再试。');
+     if(e.message?.includes('ph-conflict'))return conflict();
+     return unavailable();
+   }
+ }
+ return async (request,env)=>{
+   try{
+     const post=request.method==='POST';
+     if(!post&&request.method!=='GET')return fail(405,'不支持此请求方式。');
+     if(post&&!sameOrigin(request))return fail(403,'请从街区内提交。');
+     if(new URL(request.url).search)return fail(400,'请直接打开听证厅。');
+     const db=env.XILE_WORLD_DB;if(!db)return unavailable();
+     const {user,error,tokenHash}=await currentUser(request,env);if(error)return unavailable();
+     if(post&&!user)return fail(401,'请先登录。');
+     const [actor,session]=user?await Promise.all([digest('city-notices-v1','account',user.id),digest('hearing-session-v1',user.id,tokenHash)]):[null,null];
+     if(!post)return await view(db,actor,session);
+     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请使用 JSON。');
+     const b=await parse(request);if(!b)return fail(400,'请核对议题与意见。');
+     if(b.session!==session)return fail(409,'登录已变更，请重新打开听证厅。');
+     return await write(db,actor,b);
+   }catch{return unavailable()}
+ };
+})();
+async function worldPublicHearings(request,env){return xileHearings47(request,env)}
+
+// Voluntary virtual civic petitions. Public receipts only, never an election or a real-world submission.
+const worldCivicPetitions=(()=>{
+  const themes=[
+   ['夜行接驳','在末班车到站后保留一班接驳车。'],
+   ['共享书架','允许在任一社区阅览室归还借阅的书。'],
+   ['市集摊位','为首次参加周末市集的摊主保留轮候名额。'],
+   ['社区运动','每周为居民预留一段免费使用球场的时间。'],
+   ['雨天借伞','允许在不同公交站间借还公用雨伞。'],
+   ['旧物修理','每月开放一次社区修理工坊，预约使用共用工具。']
+  ];
+  const scopes=[['银杏路',3],['全市',5]];
+  const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+  const respond=(data,status=200,headers={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const reject=(error,status)=>respond({ok:false,error},status);
+  async function read(request){
+    if(!request.body||request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return;
+    const reader=request.body.getReader(),buf=new Uint8Array(768);
+    try{
+      let n=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(n+value.length>buf.length){reader.cancel().catch(()=>{});return}
+        buf.set(value,n);n+=value.length;
+      }
+      const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+      if(!body||!uuid(body.requestId))return;
+      const {op,requestId,session,topic,scope,file,revision}=body;
+      if(Object.keys(body).length!==5||typeof session!=='string'||!/^[a-f0-9]{64}$/.test(session))return;
+      if(op==='open'&&Number.isInteger(topic)&&topic>=0&&topic<themes.length&&[0,1].includes(scope))
+        return {op,requestId,session,topic,scope};
+      if((op==='sign'||op==='retract')&&uuid(file)&&Number.isSafeInteger(revision)&&revision>=0)
+        return {op,requestId,session,file,revision};
+    }catch{}finally{reader.releaseLock()}
+  }
+  const count='(SELECT COUNT(*) FROM xile_cp_signatures WHERE file=f.id AND active=1)';
+  const publicCols='f.id,f.topic,f.scope,f.threshold,f.opened,f.closes,f.sent,f.receipt,'+count+' total';
+  const slots=themes.flatMap((_,i)=>scopes.map((_,j)=>'('+i+','+j+')')).join(',');
+  async function list(db,actor,session){
+    // Each of the 12 combinations has at most one currently circulating issue.
+    const [time,items,receipts,opened]=await db.batch([
+      db.prepare('SELECT * FROM xile_world_now'),
+      db.prepare(`WITH slots(t,s) AS (VALUES ${slots}) SELECT ${publicCols},
+        EXISTS(SELECT 1 FROM xile_cp_events WHERE file=f.id AND actor=?1 AND op='open') mine,
+        COALESCE(a.active,0) signed, COALESCE(a.revision,0) revision
+        FROM slots x JOIN xile_cp_files f ON f.id=(SELECT id FROM xile_cp_files WHERE topic=x.t AND scope=x.s ORDER BY opened DESC LIMIT 1)
+        LEFT JOIN xile_cp_signatures a ON a.file=f.id AND a.actor=?1 ORDER BY f.opened DESC,f.id`).bind(actor),
+      db.prepare('SELECT '+publicCols+' FROM xile_cp_files f WHERE f.sent IS NOT NULL ORDER BY f.sent DESC,f.id LIMIT 12'),
+      db.prepare("SELECT 1 FROM xile_cp_events e CROSS JOIN xile_world_now w WHERE actor=? AND op='open' AND day=w.day_index").bind(actor)
+    ]);
+    const {worldMs,rate}=worldSnapshotFromDb(time.results[0]);
+    for(const r of [...items.results,...receipts.results])if(r.sent!==null&&r.total!==r.threshold)throw Error('unverified count');
+    return respond({ok:true,worldMs,rate,session,signedIn:!!actor,themes,scopes,opened:!!opened.results.length,
+      items:items.results,receipts:receipts.results});
+  }
+  async function write(db,actor,b){
+    const {requestId,...data}=b,intent=await sha256(JSON.stringify(data));
+    const prior=async()=>{
+      const old=await db.prepare('SELECT intent,file FROM xile_cp_events WHERE actor=? AND nonce=?').bind(actor,requestId).first();
+      return !old?null:old.intent===intent?respond({ok:true,replayed:true,file:old.file}):reject('操作编号已使用。',409);
+    };
+    const replay=await prior();if(replay)return replay;
+    const creating=b.op==='open',signing=b.op==='sign',file=creating?crypto.randomUUID():b.file;
+    const from=creating?'':' CROSS JOIN xile_cp_files f LEFT JOIN xile_cp_signatures s ON s.file=f.id AND s.actor=?1';
+    const guard=creating?`w.world_ms<=253402012799999
+      AND NOT EXISTS(SELECT 1 FROM xile_cp_events WHERE actor=?1 AND op='open' AND day=w.day_index)
+      AND COALESCE((SELECT closes FROM xile_cp_files WHERE topic=?6 AND scope=?7 ORDER BY opened DESC LIMIT 1),0)<=w.world_ms`
+      :`f.id=?5 AND f.sent IS NULL AND w.world_ms>=f.opened AND w.world_ms<f.closes
+       AND COALESCE(s.revision,0)=?9 AND COALESCE(s.active,0)=${signing?0:1} AND ${count}<f.threshold`;
+    const sql=`INSERT INTO xile_cp_events(actor,nonce,intent,op,file,world,realtime,day,topic,scope,stamp)
+      SELECT ?1,?2,?3,?4,?5,w.world_ms,w.server_ms,w.day_index,?6,?7,?8
+      FROM xile_world_now w${from} WHERE ${guard}
+        AND NOT EXISTS(SELECT 1 FROM xile_cp_events WHERE actor=?1 AND nonce=?2)
+        AND NOT EXISTS(SELECT 1 FROM xile_cp_events WHERE actor=?1 AND realtime>w.server_ms-60000 LIMIT 1 OFFSET 11)`;
+    const args=[actor,requestId,intent,b.op,file,b.topic??null,b.scope??null,signing?crypto.randomUUID():null];
+    if(!creating)args.push(b.revision);
+    const result=await db.prepare(sql).bind(...args).run();
+    if(!result.meta.changes)return await prior()||reject('联署状态已变化、议题在窗口内，或操作过快，请刷新核对。',409);
+    return respond({ok:true,replayed:false,file},201);
+  }
+  return async(request,env)=>{
+    if(!['GET','POST'].includes(request.method))return respond({error:'不支持此请求。'},405,{allow:'GET, POST'});
+    const posting=request.method==='POST';
+    if(posting&&!sameOrigin(request))return reject('请从本站操作。',403);
+    if(!env.XILE_WORLD_DB)return reject('联署台暂不可用。',503);
+    try{
+      const {user,error}=await currentUser(request,env);
+      if(error)return reject('账户服务暂不可用。',503);
+      const actor=typeof user?.id==='string'&&user.id?await sha256('xile:cp:private:'+user.id):null;
+      const session=actor?await sha256('xile:cp:context:'+actor):null;
+      const search=new URL(request.url).searchParams;
+      if(search.size){
+        const code=search.get('receipt');
+        if(posting||!uuid(code)||search.size!==1)return reject('请核对回执编号。',400);
+        const r=await env.XILE_WORLD_DB.prepare('SELECT '+publicCols+' FROM xile_cp_files f WHERE f.receipt=? AND f.sent IS NOT NULL').bind(code).first();
+        if(!r||r.total!==r.threshold)return reject('未找到可核验的送审回执。',404);
+        return respond({ok:true,themes,scopes,receipt:r});
+      }
+      if(!posting)return await list(env.XILE_WORLD_DB,actor,session);
+      if(!actor)return reject('请先登录。',401);
+      const b=await read(request);if(!b)return reject('请核对议题、范围或联署状态。',400);
+      if(b.session!==session)return reject('登录账户已变化，请刷新。',409);
+      return await write(env.XILE_WORLD_DB,actor,b);
+    }catch{return reject('未能确认联署，请刷新重试。',503)}
+  };
+})();
+
+// M47 • Independent public service kiosk. The quota only funds display slots.
+const m47DisplayBudget=(()=>{
+ const capacity=10,hour=3600000;
+ const services={transit:{label:'交通站',href:'/transit'},calendar:{label:'活动日历',href:'/community-calendar'},jobs:{label:'招募站',href:'/jobs'}};
+ const reasons={reduce:'请缩短时间或减少栏位',timing:'本时段已有安排',priority:'优先保留给其他服务'};
+ const messages={submit:'提案已登记。通过审核才会使用配额。',withdraw:'已撤回，未使用配额。',approve:'已分配展位，公告已经刊出。',decline:'已退回，未使用配额。'};
+ const tell=(body,status=200,more={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...more});
+ const fail=(status,error,more)=>tell({ok:false,error},status,more);
+ const offline=()=>fail(503,'暂时无法核对展示配额。请稍后刷新。');
+ const hash=(...v)=>sha256(JSON.stringify(v));
+ const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+ const school=`SELECT COUNT(*) AS n FROM xile_study_events WHERE course_id='street-101' AND actor_key=? AND passed=1 AND step BETWEEN 0 AND 3`;
+ const records=`SELECT p.day,p.service,p.hours,p.slots,p.proposal,p.world_ms AS opened,p.actor=?1 AS mine,
+   q.op AS outcome,q.world_ms AS decided,q.actor=?1 AS acted,q.comment
+   FROM xile_board_events p LEFT JOIN xile_board_events q ON p.proposal=q.proposal AND q.op<>'submit'
+   WHERE p.op='submit' AND p.day BETWEEN ?2-1 AND ?2 ORDER BY p.world_ms DESC,p.proposal LIMIT 64`;
+ const times=ms=>{const x=Math.floor((ms+28800000)/60000);return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+ async function read(db,who){
+   const t=await readWorldClock(db),day=t.dayIndex,worldMs=t.worldMs;
+   const [rows,learn]=await db.batch([db.prepare(records).bind(who?.actor||'',day),db.prepare(school).bind(who?.study||'')]);
+   let used=0;
+   const plans=rows.results.map(p=>{
+     const units=p.hours*p.slots;
+     if(p.day===day&&p.outcome==='approve')used+=units;
+     const expires=p.outcome==='approve'?p.decided+hour*p.hours:null;
+     return {id:p.proposal,service:p.service,hours:p.hours,slots:p.slots,units,day:p.day,opened:p.opened,
+       mine:!!p.mine,acted:!!p.acted,outcome:p.outcome||(p.day===day?'pending':'expired'),
+       comment:p.comment,decided:p.decided,expires,active:expires!==null&&expires>worldMs&&p.day===day};
+   });
+   const live=plans.filter(p=>p.active);
+   const panels=[];
+   for(const p of live){
+     const count=p.slots;
+     let items=[];
+     if(p.service==='transit'){
+       items=transitSchedule(worldMs).filter(s=>s.departure>worldMs+transitLead).slice(0,count).map(s=>({
+         title:transitStops[s.from]+' → '+transitStops[s.to],detail:s.line+' · '+times(s.departure)+' 发车，余位请查交通站',at:s.departure}));
+     }else if(p.service==='calendar'){
+       const list=await db.prepare(`SELECT e.kind,e.start_ms,e.capacity,
+        (SELECT COUNT(*) FROM xile_gather_guests g WHERE g.eid=e.id) AS guests
+        FROM xile_gather_events e WHERE e.cancelled=0 AND e.start_ms>? ORDER BY e.start_ms,e.id LIMIT ?`).bind(worldMs,count).all();
+       const names={'book-club':'街坊读书会','park-walk':'公园散步','photo-meet':'街景摄影交流'};
+       items=list.results.map(x=>({title:names[x.kind],detail:'可报名 '+(x.capacity-x.guests-1)+' 人',at:x.start_ms}));
+     }else{
+       const list=await db.prepare(`SELECT d.material,d.world_ms FROM xile_jobs_events d
+          WHERE d.route_key IS NOT NULL AND d.action='draw' AND d.outcome='drawn' AND d.world_ms<=?
+          AND NOT EXISTS(SELECT 1 FROM xile_jobs_events a WHERE a.route_key=d.route_key AND a.action='catalogue' AND a.route_key IS NOT NULL)
+          ORDER BY d.world_ms DESC,d.route_key LIMIT ?`).bind(worldMs,count).all();
+       items=list.results.map(x=>{const {legs}=JSON.parse(x.material);return {title:transitStops[legs[0].from]+' → '+transitStops[legs.at(-1).to],
+         detail:'招募编目志愿者 · '+legs.map(l=>l.line).join(' / '),at:x.world_ms}});
+     }
+     panels.push({service:p.service,id:p.id,slots:p.slots,expires:p.expires,items});
+   }
+   return tell({ok:true,worldMs,day,rate:t.rate,closes:(day+1)*86400000-28800000,capacity,used,services,reasons,
+    context:who?.context||null,qualified:!!who&&learn.results[0].n===4,signedIn:!!who,plans,panels});
+ }
+ async function payload(req){
+   const r=req.body?.getReader();if(!r)return null;
+   const buf=new Uint8Array(512);let n=0;
+   try{
+     for(;;){
+       const {done,value}=await r.read();if(done)break;
+       if(n+value.length>buf.length){r.cancel().catch(()=>{});return null}
+       buf.set(value,n);n+=value.length;
+     }
+     const b=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,n)));
+     if(!b||typeof b.op!=='string'||!Object.hasOwn(messages,b.op)||!uuid(b.requestId)||!Number.isSafeInteger(b.day)||b.day<0||b.day>3000000||
+       typeof b.context!=='string'||!/^[a-f0-9]{24}$/.test(b.context))return null;
+     const keys=['op','requestId','context','day'];
+     if(b.op==='submit'){
+       if(typeof b.service!=='string'||!Object.hasOwn(services,b.service)||![1,2,3].includes(b.hours)||![1,2].includes(b.slots))return null;
+       keys.push('service','hours','slots');
+     }else{
+       if(!uuid(b.id))return null;keys.push('id');
+       if(b.op==='decline'){
+         if(typeof b.comment!=='string'||!Object.hasOwn(reasons,b.comment))return null;
+         keys.push('comment');
+       }
+     }
+     return Object.keys(b).length===keys.length&&keys.every(k=>Object.hasOwn(b,k))?b:null;
+   }catch{return null}finally{r.releaseLock()}
+ }
+ // Day boundary, approver identity, school record, total allocation, service
+ // availability and the immutable receipt are checked inside this INSERT.
+ const append=`WITH target AS (
+   SELECT ?7 AS service,?8 AS hours,?9 AS slots,NULL AS actor,0 AS opened WHERE ?4='submit'
+   UNION ALL SELECT service,hours,slots,actor,world_ms FROM xile_board_events
+    WHERE op='submit' AND proposal=?5 AND day=?6 AND ?4<>'submit'
+ ), room AS (
+   SELECT ?13-COALESCE(SUM(hours*slots),0) AS left FROM xile_board_events WHERE op='approve' AND day=?6
+ )
+ INSERT INTO xile_board_events(actor,nonce,proof,proposal,op,service,hours,slots,comment,day,world_ms,server_ms)
+ SELECT ?1,?2,?3,?5,?4,t.service,t.hours,t.slots,?10,c.day_index,c.world_ms,c.server_ms
+ FROM xile_world_now c CROSS JOIN target t CROSS JOIN room r
+ WHERE c.day_index=?6 AND c.day_index=c.floor_day_index AND c.world_ms>=MAX(?11,t.opened)
+ AND NOT EXISTS(SELECT 1 FROM xile_board_events WHERE actor=?1 AND server_ms>c.server_ms-60000 ORDER BY server_ms DESC LIMIT 1 OFFSET 11)
+ AND NOT EXISTS(SELECT 1 FROM xile_board_events WHERE proposal=?5 AND op<>'submit')
+ AND (?4 IN ('withdraw','decline') OR (
+   r.left>=t.hours*t.slots AND c.world_ms+t.hours*3600000<=(?6+1)*86400000-28800000
+ ))
+ AND (
+ (?4='submit'
+    AND (SELECT COUNT(*) FROM xile_board_events WHERE day=?6 AND op='submit')<32
+    AND (SELECT COUNT(*) FROM xile_board_events WHERE day=?6 AND actor=?1 AND op='submit')<3
+    AND NOT EXISTS(SELECT 1 FROM xile_board_events a WHERE a.day=?6 AND a.op='submit' AND a.actor=?1
+      AND NOT EXISTS(SELECT 1 FROM xile_board_events b WHERE b.proposal=a.proposal AND b.op<>'submit')))
+ OR (?4='withdraw' AND t.actor=?1)
+ OR (?4 IN ('approve','decline') AND t.actor<>?1
+   AND (SELECT COUNT(*) FROM xile_study_events WHERE actor_key=?12 AND course_id='street-101'
+     AND step BETWEEN 0 AND 3 AND passed=1 AND world_ms<=c.world_ms)=4
+   AND (?4='decline' OR NOT EXISTS(SELECT 1 FROM xile_board_events a WHERE a.day=?6 AND a.op='approve'
+     AND a.service=t.service AND a.world_ms+a.hours*3600000>c.world_ms)))
+ )
+ ON CONFLICT DO NOTHING RETURNING op,proposal,world_ms,hours,slots`;
+ async function write(db,who,b){
+   const {op,requestId,id=null,day,service=null,hours=null,slots=null,comment=null}=b;
+   const nonce=await hash('budget:req:1',who.actor,requestId),proof=await hash('budget:body:1',nonce,op,id,day,service,hours,slots,comment);
+   const finish=(r,replayed)=>tell({ok:true,replayed,id:r.proposal,op:r.op,at:r.world_ms,
+     allocated:r.op==='approve'?r.hours*r.slots:0,message:messages[r.op]},replayed?200:201);
+   const proposal=id||crypto.randomUUID();
+   const now=await worldNowMs(db);
+   const row=await db.prepare(append).bind(who.actor,nonce,proof,op,proposal,day,service,hours,slots,comment,now,who.study,capacity).first();
+   if(row)return finish(row,false);
+   const prev=await db.prepare(`SELECT e.proof,e.op,e.proposal,e.world_ms,e.hours,e.slots,w.day_index,w.server_ms,
+    (SELECT server_ms+60000 FROM xile_board_events WHERE actor=?1 AND server_ms>w.server_ms-60000 ORDER BY server_ms DESC LIMIT 1 OFFSET 11) AS retry
+    FROM xile_world_now w LEFT JOIN xile_board_events e ON e.actor=?1 AND e.nonce=?2`).bind(who.actor,nonce).first();
+   if(prev.proof)return equalText(prev.proof,proof)?finish(prev,true):fail(409,'此操作编号已使用。');
+   if(prev.day_index!==day)return fail(409,'已换期，请刷新本期配额。');
+   if(prev.retry>prev.server_ms)return fail(429,'操作较快，请稍后再试。',{'retry-after':String(Math.ceil((prev.retry-prev.server_ms)/1000))});
+   if(['approve','decline'].includes(op)&&(await db.prepare(school).bind(who.study).first('n'))!==4)
+      return fail(403,'请先完成银杏路生活课。');
+   if(op==='submit')return fail(409,'申请未登记。请核对剩余配额、当日时长和待审提案。');
+   if(op==='withdraw')return fail(409,'只能撤回本人当日的待审提案。');
+   return fail(409,'无法审结。请核对提案状态、独立审核资格、展位时段及剩余配额。');
+ }
+ return async(req,env)=>{
+   try{
+     const post=req.method==='POST';
+     if(!post&&req.method!=='GET')return fail(405,'不支持此操作。',{allow:'GET, POST'});
+     if(post&&!sameOrigin(req))return fail(403,'请从本站提交。');
+     if(new URL(req.url).search)return fail(400,'不接受额外参数。');
+     const db=env.XILE_WORLD_DB;if(!db)return offline();
+     const {user,error,tokenHash}=await currentUser(req,env);
+     if(error)return offline();if(post&&!user)return fail(401,'请先登录。');
+     const who=user?{actor:await hash('budget:actor:1',user.id),study:await hash('study:account:v1',user.id),
+       context:(await hash('budget:viewer:1',tokenHash,user.id)).slice(0,24)}:null;
+     if(!post)return await read(db,who);
+     if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'仅接收 JSON。');
+     if(Number(req.headers.get('content-length'))>512)return fail(413,'请求过长。');
+     const body=await payload(req);if(!body)return fail(400,'请核对申请内容。');
+     if(!equalText(body.context,who.context))return fail(409,'登录身份已变化，请刷新。');
+     return await write(db,who,body);
+   }catch{return offline()}
+ };
+})();
+async function worldBudgetBoard(request,env){return m47DisplayBudget(request,env)}
+
+// M47 mail L1. No external delivery, private message text, polling timers or Cron.
+const xileNpcMail47=(()=>{
+ const names=/*NAMES*/["岚见","麦穗气泡","遥川","纸月","苏棠","北窗","朝雾拾签","朝雾听潮","朝雾沏茶","朝雾折页","朝雾数灯","朝雾捡句","桥湾拾签","桥湾听潮","桥湾沏茶","桥湾折页","桥湾数灯","桥湾捡句","栀野拾签","栀野听潮","栀野沏茶","栀野折页","栀野数灯","栀野捡句","枝白拾签","枝白听潮","枝白沏茶","枝白折页","枝白数灯","枝白捡句","浅湾拾签","浅湾听潮","浅湾沏茶","浅湾折页","浅湾数灯","浅湾捡句","松汀拾签","松汀听潮","松汀沏茶","松汀折页","松汀数灯","松汀捡句","方屿拾签","方屿听潮","方屿沏茶","方屿折页","方屿数灯","方屿捡句","鹭枝拾签","鹭枝听潮","鹭枝沏茶","鹭枝折页","鹭枝数灯","鹭枝捡句","云缝拾签","云缝听潮","云缝沏茶","云缝折页","云缝数灯","云缝捡句","江雁拾签","江雁听潮","江雁沏茶","江雁折页","江雁数灯","江雁捡句","青檐拾签","青檐听潮","青檐沏茶","青檐折页","青檐数灯","青檐捡句","柳晴拾签","柳晴听潮","柳晴沏茶","柳晴折页","柳晴数灯","柳晴捡句","野杉拾签","野杉听潮","野杉沏茶","野杉折页","野杉数灯","野杉捡句","澄溪拾签","澄溪听潮","澄溪沏茶","澄溪折页","澄溪数灯","澄溪捡句","湖灯拾签","湖灯听潮","湖灯沏茶","湖灯折页","湖灯数灯","湖灯捡句","槐影拾签","槐影听潮","槐影沏茶","槐影折页","槐影数灯","槐影捡句","觅舟拾签","觅舟听潮","觅舟沏茶","觅舟折页","觅舟数灯","觅舟捡句","余澈拾签","余澈听潮","余澈沏茶","余澈折页","余澈数灯","余澈捡句","秋舟拾签","秋舟听潮","秋舟沏茶","秋舟折页","秋舟数灯","秋舟捡句","星埠拾签","星埠听潮","星埠沏茶","星埠折页","星埠数灯","星埠捡句","风帘拾签","风帘听潮","风帘沏茶","风帘折页","风帘数灯","风帘捡句","池霁拾签","池霁听潮","池霁沏茶","池霁折页","池霁数灯","池霁捡句","榆墨拾签","榆墨听潮","榆墨沏茶","榆墨折页","榆墨数灯","榆墨捡句","石岑拾签","石岑听潮","林葭","周栗","方澄","乔粒"]/*ENDNAMES*/;
+ const places={shop:'喜乐便利店',bank:'原耽银行',archive:'文学档案馆',reading:'阅读室'};
+ const greet={
+   'NPC-001':'我是岚见，今天不聊车票，想跟你道声谢。',
+   'NPC-002':'嘿，是麦穗气泡！给你留一张小小的便条。',
+   'NPC-003':'遥川在这儿。下回散步，要不要再碰个面？',
+   'NPC-004':'纸月来信。今天这张书签，留给上次的会面。',
+   'NPC-005':'我是苏棠。这回拆开信封的是你啦。',
+   'NPC-006':'北窗来问个好。先把模型搁一搁，给你写两句。',
+   'NPC-007':'朝雾拾签给你写了张纸条。',
+   'NPC-008':'这次没把信留在抽屉里。我是朝雾听潮。',
+   'NPC-147':'林葭在这儿。上次的事，我想再说声谢谢。',
+   'NPC-148':'周栗来信。你给的主意，我还记得。',
+   'NPC-149':'我是方澄。这封信只说上次碰面的事。',
+   'NPC-150':'嗨，我是乔粒。给你留了几句话。'
+ };
+ const invites={shop:'下次碰面，再聊聊店里的事吧。',bank:'哪天有空，咱们再对一对记账的办法？',
+    archive:'想不想再一起翻翻旧资料？',reading:'有空再来聊几页书吧。'};
+ const send=(d,n=200)=>json(d,n,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(n,error)=>send({ok:false,error},n);
+ const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
+ // Consent transitions are monotone under CAS. Disabling always remains available.
+ const consent=`INSERT INTO xile_nmail_consent(actor,revision,key,enabled,since,server_ms)
+ SELECT ?1,?2+1,?3,?4,w.world_ms,w.server_ms FROM xile_world_now w
+ WHERE ?2=coalesce((SELECT MAX(revision) FROM xile_nmail_consent WHERE actor=?1),0)
+ AND ?4<>coalesce((SELECT enabled FROM xile_nmail_consent WHERE actor=?1 ORDER BY revision DESC LIMIT 1),0)
+ AND (?4=0 OR NOT EXISTS (SELECT 1 FROM xile_nmail_consent WHERE actor=?1 AND server_ms>w.server_ms-60000 LIMIT 1 OFFSET 7))
+ ON CONFLICT DO NOTHING RETURNING revision`;
+ const current='SELECT revision,enabled,since FROM xile_nmail_consent WHERE actor=? ORDER BY revision DESC LIMIT 1';
+ const inbox=`SELECT l.letter,l.uid,l.eligible,l.delivered,l.seen,h.topic,h.feedback,h.place,h.world_ms AS at,
+      EXISTS(SELECT 1 FROM xile_diary_events p WHERE p.actor=h.actor AND p.npc_uid=h.npc_uid AND p.starts=h.starts AND p.verb='promise') AS kept
+   FROM xile_nmail_letters l JOIN xile_diary_events h ON h.actor=l.actor AND h.receipt=l.receipt
+   WHERE l.actor=? AND h.verb='help' AND l.uid=h.npc_uid ORDER BY l.delivered DESC LIMIT 20`;
+ // Server truth sampled in the same insert as the duplicate, cursor, unread and quiet-period checks.
+ // First opt-in explicitly includes up to 7 days' prior help. Rejoining covers only new help.
+ const deliver=`INSERT INTO xile_nmail_letters(actor,letter,receipt,revision,uid,eligible,delivered)
+ SELECT ?1,?2,h.receipt,c.revision,h.npc_uid,h.ends+3600000,w.world_ms
+ FROM xile_world_now w CROSS JOIN xile_nmail_consent c CROSS JOIN xile_diary_events h
+ WHERE c.actor=?1 AND c.enabled=1 AND c.revision=?3
+   AND ?3=(SELECT MAX(revision) FROM xile_nmail_consent WHERE actor=?1)
+   AND ?4=coalesce((SELECT letter FROM xile_nmail_letters WHERE actor=?1 ORDER BY delivered DESC LIMIT 1),'')
+   AND w.world_ms>=c.since AND w.world_ms>=?5
+   AND NOT EXISTS(SELECT 1 FROM xile_nmail_letters WHERE actor=?1 AND seen IS NULL)
+   AND NOT EXISTS(SELECT 1 FROM xile_nmail_letters WHERE actor=?1 AND delivered>w.world_ms-86400000)
+   AND h.actor=?1 AND h.verb='help' AND h.version=1
+   AND h.world_ms>=MAX(c.since-CASE WHEN c.revision=1 THEN 604800000 ELSE -1 END,w.world_ms-604800000)
+   AND h.ends+3600000<=w.world_ms
+   AND NOT EXISTS(SELECT 1 FROM xile_nmail_letters WHERE actor=?1 AND receipt=h.receipt)
+   AND NOT EXISTS(SELECT 1 FROM xile_nmail_letters WHERE actor=?1 AND uid=h.npc_uid AND delivered>w.world_ms-259200000)
+ ORDER BY h.world_ms DESC,h.server_ms DESC,h.receipt LIMIT 1
+ ON CONFLICT DO NOTHING RETURNING letter`;
+ const mark=`UPDATE xile_nmail_letters SET seen=w.world_ms FROM xile_world_now w
+ WHERE actor=?1 AND letter=?2 AND seen IS NULL AND w.world_ms>=delivered RETURNING letter`;
+ function show(r){
+   const name=names[Number(r.uid.slice(4))-1];if(!name||!places[r.place])throw Error();
+   return {...r,kept:!!r.kept,name,place:places[r.place],greeting:greet[r.uid]||'你好，我是'+name+'。还记得咱们上回见面吗？',
+     invite:invites[r.place]};
+ }
+ async function get(db,viewer,actor){
+   const worldMs=await worldNowMs(db);
+   if(!actor)return send({ok:true,authenticated:false,worldMs,viewer:null});
+   const [state,box]=await db.batch([db.prepare(current).bind(actor),db.prepare(inbox).bind(actor)]);
+   const p=state.results[0],letters=box.results.map(show);
+   return send({ok:true,authenticated:true,worldMs,viewer,revision:p?.revision||0,enabled:!!p?.enabled,
+     since:p?.since??null,letters});
+ }
+ async function parse(req){
+   const r=req.body?.getReader();if(!r)return null;
+   const bytes=new Uint8Array(384);let n=0;
+   try{
+    for(;;){
+     const {done,value}=await r.read();if(done)break;
+     if(value.length+n>bytes.length){r.cancel().catch(()=>{});return null}
+     bytes.set(value,n);n+=value.length;
+    }
+    const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));
+    if(!b||typeof b.viewer!=='string')return null;
+    const keys=Object.keys(b).length;
+    if(b.action==='read'&&keys===3&&uuid(b.letter))return b;
+    if(keys!==4||!Number.isSafeInteger(b.revision)||b.revision<0||b.revision>2147483646)return null;
+    if(b.action==='sync'&&(b.cursor===''||uuid(b.cursor)))return b;
+    if(['on','off'].includes(b.action)&&uuid(b.requestId))return b;
+   }catch{return null}finally{r.releaseLock()}
+   return null;
+ }
+ async function post(db,actor,b){
+   if(b.action==='read'){
+     const row=await db.prepare(mark).bind(actor,b.letter).first();
+     if(row)return send({ok:true,replayed:false});
+     const prior=await db.prepare('SELECT seen FROM xile_nmail_letters WHERE actor=? AND letter=?').bind(actor,b.letter).first();
+     return prior?.seen!=null?send({ok:true,replayed:true}):fail(404,'没有找到这封信。');
+   }
+   if(b.action==='sync'){
+     const now=await worldNowMs(db);
+     const r=await db.prepare(deliver).bind(actor,crypto.randomUUID(),b.revision,b.cursor,now).first();
+     return send({ok:true,received:!!r},r?201:200);
+   }
+   const enabled=Number(b.action==='on'),key=await sha256('nmail:v1:'+actor+':'+b.requestId);
+   await worldNowMs(db);
+   const row=await db.prepare(consent).bind(actor,b.revision,key,enabled).first();
+   if(row)return send({ok:true,replayed:false,revision:row.revision},201);
+   const saved=await db.prepare('SELECT revision,enabled FROM xile_nmail_consent WHERE actor=? AND key=?').bind(actor,key).first();
+   if(saved&&saved.enabled===enabled&&saved.revision===b.revision+1)return send({ok:true,replayed:true,revision:saved.revision});
+   return fail(409,'收信设置已变化或切换过快，请刷新确认。');
+ }
+ return async(req,env)=>{
+   try{
+    if(!['GET','POST'].includes(req.method))return fail(405,'请求方式不支持。');
+    if(new URL(req.url).search)return fail(400,'请核对地址。');
+    if(req.method==='POST'&&!sameOrigin(req))return fail(403,'请从本站提交。');
+    const {user,error}=await currentUser(req,env),db=env.XILE_WORLD_DB;if(!db||error)throw Error();
+    const actor=user?await sha256(JSON.stringify(['diary-v1','actor',user.id])):null;
+    const viewer=actor?await sha256('nmail:v1:'+actor):null;
+    if(req.method==='GET')return await get(db,viewer,actor);
+    if(!actor)return fail(401,'请先登录。');
+    if(req.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return fail(415,'请使用 JSON。');
+    const b=await parse(req);if(!b)return fail(400,'请核对操作。');
+    if(b.viewer!==viewer)return fail(409,'登录变化，请刷新。');
+    return await post(db,actor,b);
+   }catch{return fail(503,'暂时收不到信，请稍后重试。')}
+ };
+})();
+async function worldNpcMail(request,env){return xileNpcMail47(request,env)}
+
+// Only the club has a precise match between the calendar and an L1 diary location.
+// Query public news, calendar and bounded materialized L1 days. Never read player chat or private diary rows.
+const xileStreetNotes47=(()=>{
+ const send=(x,status=200)=>json(x,status,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(code,error)=>send({ok:false,error},code);
+ const conflict=()=>fail(409,'来源或登录状态有变化，请重新核对。');
+ const digest=(...args)=>sha256(JSON.stringify(args));
+ const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
+ const DAY=86400000,OFF=28800000,day=t=>Math.floor((t+OFF)/DAY);
+ const columns='n.id,n.published,n.removed,g.start_ms AS starts,g.end_ms AS ends,g.cancelled';
+ const join=" JOIN xile_gather_events g ON n.kind='gather' AND g.id=n.source_id AND g.kind='book-club' ";
+ const active=`WITH recent AS MATERIALIZED (SELECT id,published,removed,kind,source_id FROM xile_news_posts
+   WHERE removed IS NULL ORDER BY published DESC,id LIMIT 24)
+   SELECT ${columns} FROM recent n ${join} ORDER BY published DESC,n.id`;
+ const prior=`SELECT ${columns},c.npc,c.finding,c.calendar,c.seen,c.trace,c.activity,c.saved
+   FROM xile_sn47_checks c JOIN xile_news_posts n ON n.id=c.post ${join}
+   WHERE c.actor=?1 ORDER BY c.saved DESC,c.receipt LIMIT 32`;
+ const calendar=(r,now)=>r.cancelled?'cancelled':now<r.starts?'upcoming':now<r.ends?'running':'elapsed';
+ const source=(r,now)=>({post:r.id,published:r.published,starts:r.starts,ends:r.ends,removed:r.removed,current:calendar(r,now)});
+ function roster(){return xileNpcLife47.crew.map(({uid,name})=>({uid,name}))}
+ async function view(db,actor,session,now){
+   const [news,notes]=await db.batch([db.prepare(active),...(actor?[db.prepare(prior).bind(actor)]:[])]);
+   return send({ok:true,authenticated:!!actor,session,worldMs:now,people:roster(),news:news.results.map(r=>source(r,now)),
+    notes:(notes?.results||[]).map(r=>({...source(r,now),npc:r.npc,finding:r.finding,calendar:r.calendar,seen:r.seen,trace:r.trace,activity:r.activity,saved:r.saved}))});
+ }
+ async function inspect(db,post,npc,now,session){
+   const who=xileNpcLife47.crew.findIndex(p=>p.uid===npc);
+   if(who<0)return null;
+   const r=await db.prepare(`SELECT ${columns} FROM xile_news_posts n ${join}
+      WHERE n.id=? AND n.removed IS NULL AND n.published<=?`).bind(post,now).first();
+   if(!r||r.ends-r.starts!==7200000)return null;
+   const lo=day(r.starts),hi=day(r.ends-1);
+   const windows=[];
+   for(let d=lo;d<=hi;d++){
+     for(const s of xileDiary47.slots(xileNpcLife47.crew[who].n-1,d)){
+       if(s.place==='reading'&&s.starts<r.ends&&s.ends>r.starts)windows.push(s);
+     }
+   }
+   const place=calendar(r,now);
+   // A schedule, a cancellation, or a story handed over by the reader is never eyewitness evidence.
+   const details={...source(r,now),npc,calendar:place,finding:'none',seen:null,trace:null,activity:null};
+   const days=await db.prepare('SELECT day,events FROM xile_nlife_days WHERE day BETWEEN ? AND ? AND version=1 ORDER BY day LIMIT 2').bind(lo,hi).all();
+   if(windows.length){
+     details.finding=place==='upcoming'||place==='cancelled'?'relay':'unknown';
+     if(!r.cancelled){
+       for(const span of days.results){
+         const events=JSON.parse(span.events);
+         for(const [idx,[minute,a,b,where,action]] of events.entries()){
+           const at=span.day*DAY-OFF+minute*60000;
+           if(where!==2||(a!==who&&b!==who)||at<r.starts||at>=r.ends||at>now||
+              !windows.some(s=>at>=s.starts&&at<s.ends))continue;
+           if(details.seen!==null&&at>=details.seen)continue;
+           details.finding='present';details.seen=at;details.trace='L1-'+span.day+'-'+idx;details.activity=action;
+         }
+       }
+     }
+   }
+   const proof=await digest('street-check-v1',session,details,days.results.length);
+   return {details,proof,count:days.results.length,lo,hi};
+ }
+ const store=`INSERT INTO xile_sn47_checks(actor,receipt,proof,post,npc,finding,calendar,seen,trace,activity,saved,real_ms)
+    SELECT ?1,?2,?3,n.id,?5,?6,?7,?8,?9,?10,w.world_ms,w.server_ms
+    FROM xile_news_posts n ${join} CROSS JOIN xile_world_now w
+    WHERE n.id=?4 AND n.removed IS NULL AND w.world_ms>=?11 AND n.published<=w.world_ms
+      AND (CASE WHEN g.cancelled=1 THEN 'cancelled' WHEN w.world_ms<g.start_ms THEN 'upcoming'
+       WHEN w.world_ms<g.end_ms THEN 'running' ELSE 'elapsed' END)=?7
+      AND (SELECT count(*) FROM xile_nlife_days WHERE day BETWEEN ?12 AND ?13 AND version=1)=?14
+      AND NOT EXISTS(SELECT 1 FROM xile_sn47_checks WHERE actor=?1 AND real_ms>w.server_ms-60000 LIMIT 1 OFFSET 11)
+    ON CONFLICT DO NOTHING RETURNING saved`;
+ async function handle(db,actor,session,now,b){
+   const saving=b?.action==='save';
+   if(!b||!uuid(b.post)||typeof b.npc!=='string'||!roster().some(p=>p.uid===b.npc)||b.session!==session||
+      (saving?Object.keys(b).length!==6||!uuid(b.requestId)||typeof b.proof!=='string':b.action!=='inspect'||Object.keys(b).length!==4))
+      return fail(400,'请核对快讯和街坊，或重新登录。');
+   const receipt=saving?await digest('street-receipt-v1',actor,b.requestId):null;
+   const known=async()=>{
+     const row=await db.prepare('SELECT post,npc,proof,saved FROM xile_sn47_checks WHERE actor=? AND receipt=?').bind(actor,receipt).first();
+     if(!row)return null;
+     return row.post===b.post&&row.npc===b.npc&&row.proof===b.proof?send({ok:true,replayed:true,saved:row.saved}):conflict();
+   };
+   if(saving){const replay=await known();if(replay)return replay}
+   const q=await inspect(db,b.post,b.npc,now,session);
+   if(!q)return conflict();
+   if(!saving)return send({ok:true,record:q.details,proof:q.proof});
+   if(b.proof!==q.proof)return conflict();
+   const x=q.details;
+   const row=await db.prepare(store).bind(actor,receipt,q.proof,b.post,b.npc,x.finding,x.calendar,x.seen,x.trace,x.activity,now,q.lo,q.hi,q.count).first();
+   if(row)return send({ok:true,replayed:false,saved:row.saved},201);
+   return await known()||fail(409,'可能已保存、来源已变或操作过快，请刷新核对。');
+ }
+ return async(request,env)=>{
+   try{
+     const post=request.method==='POST';
+     if(!post&&request.method!=='GET')return fail(405,'不支持此请求方式。');
+     if(post&&!sameOrigin(request))return fail(403,'请从本站提交。');
+     if(new URL(request.url).search)return fail(400,'请打开查证簿。');
+     const db=env.XILE_WORLD_DB;if(!db)throw Error();
+     const {user,error,tokenHash}=await currentUser(request,env);if(error)throw Error();
+     if(post&&!user)return fail(401,'请先登录。');
+     const [actor,session,now]=await Promise.all([user?digest('street-notes-v1',user.id):null,
+       user?digest('street-session-v1',user.id,tokenHash):null,worldNowMs(db)]);
+     if(!post)return await view(db,actor,session,now);
+     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请使用 JSON。');
+     const rd=request.body?.getReader();if(!rd)return fail(400,'缺少快讯。');
+     const buf=new Uint8Array(768);let n=0,b;
+     try{
+       for(;;){
+         const {done,value}=await rd.read();if(done)break;
+         if(n+value.length>buf.length){rd.cancel().catch(()=>{});return fail(413,'表单过长。')}
+         buf.set(value,n);n+=value.length;
+       }
+       b=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,n)));
+     }catch{return fail(400,'请核对表单。')}finally{rd.releaseLock()}
+     return await handle(db,actor,session,now,b);
+   }catch{return fail(503,'查证簿暂不可用。')}
+ };
+})();
+async function worldStreetNotes(request,env){return xileStreetNotes47(request,env)}
+
+// H1: advisory notes only. No writes to human hearing attendance, NPC life or votes.
+const xileHearingBrief47=(()=>{
+ const slots={
+  platform:['银杏路站',['shop','reading'],['在站牌补上终点站名称','在站台两端增设方向箭头'],['第一次来的人能分清两个方向吗？','站牌和站台的标记能一起更新吗？']],
+  interchange:['石桥邮局站',['archive','bank'],['增设换乘步行图','用不同颜色区分线路'],['不靠颜色能找到换乘出口吗？','线路调整后谁来更新指引？']],
+  leaves:['公园步道',['shop','archive'],['安排清晨清扫','雨后优先巡查易滑路段'],['晨练和晚归的人都能走得方便吗？','连下几天雨，巡查怎么交接？']],
+  bench:['公园长椅',['reading','shop'],['排查松动部件','登记受损座椅并安排检修'],['检修期间附近还有地方坐吗？','登记之后谁来确认已经修好？']],
+  slope:['银行入口',['bank','archive'],['核查坡道净宽与扶手','设置无障碍入口指引'],['找得到入口，也能顺利到达柜台吗？','入口的检查结果由谁复核？']],
+  crossing:['银杏中学校门',['reading','bank'],['增设声音提示','检查路口引导砖衔接'],['不用听声音也能辨认路口吗？','早晚的人流不同，验收选哪个时段？']]
+ };
+ const places={reading:'阅读室',bank:'原耽银行',archive:'文学档案馆',shop:'喜乐便利店'};
+ const activity={rest:'休息',study:'学习',shift:'帮班',exchange:'交流',trial:'试用主意',draft:'起稿',query:'提出疑点',proof:'校对',correction:'补注',shelf:'上架'};
+ const kinds={delivery:'执行条件',access:'使用体验',unknown:'暂不判断'};
+ const id=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(s);
+ const valid=n=>typeof n==='string'&&/^NPC-(00[1-9]|01[0-9]|020|14[789]|150)$/.test(n);
+ const send=(x,s=200)=>json(x,s,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(s,error)=>send({ok:false,error},s);
+ const list=`WITH chosen AS MATERIALIZED (SELECT id,ticket,opened,cutoff FROM xile_ph47_meeting ORDER BY opened DESC,id LIMIT 32)
+ SELECT m.id,m.opened,m.cutoff,t.issue,t.plan FROM chosen m JOIN xile_notice_tickets t
+ ON t.id=m.ticket AND t.stage='adopt' AND t.ended<=m.opened ORDER BY m.opened DESC,m.id`;
+ const stored='SELECT npc,question,source,observed,recorded,place,kind,snapshot,edition FROM xile_hb47_notes WHERE meeting=? ORDER BY npc';
+ const show=row=>{const {snapshot,...rest}=row;return {...rest,...JSON.parse(snapshot)}};
+ function agenda(row){
+  const [site,stops,plans]=slots[row.issue];
+  return {id:row.id,opened:row.opened,cutoff:row.cutoff,site,stops,policy:plans[row.plan]};
+ }
+ function account(m,person,actual,question){
+  // Only public observed work; don't read private help, personal chats or choices.
+  const p=person.card,e=actual[0],audit=['shift','proof','correction','shelf','query'].includes(e.action);
+  const outgoing=p.social+p.curiosity+(e.action==='exchange'?24:0);
+  const rigorous=p.diligence*2+(audit?35:0);
+  const kind=e.action==='rest'||(actual.length===1&&!audit&&p.curiosity<45)?'unknown':rigorous>outgoing?'delivery':'access';
+  const firstPlan={
+   platform:['看不清远处站名的人怎么办？','有临时改道时由谁更正终点站名？'],
+   interchange:['没有楼梯的换乘路线也会画出来吗？','工程围挡改了路线，步行图怎么改？'],
+   leaves:['清晨之后落下的叶子怎么办？','天刚亮就清扫，会和早班人流撞上吗？'],
+   bench:['不松动但开裂的坐板算不算？','排查出松动部件后由谁处理？'],
+   slope:['门口转弯的空间也量吗？','用什么记录净宽和扶手检查结果？'],
+   crossing:['听不清提示音的人怎么过街？','什么时候查提示音和信号灯是否同步？']
+  };
+  const slot=question==='carry'?1:0,questionText=(m.plan===0?firstPlan[m.issue]:slots[m.issue][3])[slot];
+  const work={
+   platform:'先在首末班前各查一次站牌。',interchange:'我会按换乘图走一遍，再请下一班接着核。',
+   leaves:'得把清扫和巡查交给具体的班次。',bench:'每把椅子得有个编号，检修后好销号。',
+   slope:'我会把宽度、扶手和通行情况分开记录。',crossing:'最好先看清各条上学路线，再逐条验收。'
+  };
+  const user={
+   platform:'我更关心第一次坐车的人会不会站错边。',interchange:'我会先看提着行李的人要绕多远。',
+   leaves:'有人天没亮就来走路，我想听听他们的意见。',bench:'走不远的人，最需要知道下一处能坐下的地方。',
+   slope:'推着婴儿车从街边过来，得一路都走得通。',crossing:'对刚入学的孩子来说，过街提示要一眼看懂。'
+  };
+  const lead=kind==='delivery'?work[m.issue]:kind==='access'?user[m.issue]:
+   e.action==='rest'?'让我先歇会儿。我还没核对过这件事，暂时不表态。':'我只听到了方案，没见到现场记录，还说不准。';
+  const text=kind==='unknown'?lead:lead+questionText;
+  return {kind,snapshot:{name:p.name,activity:e.action,text,atVisit:actual.length,from:person.people.find(v=>v.uid===p.uid).starts,
+   factors:{social:p.social,curiosity:p.curiosity,diligence:p.diligence,rigorous,outgoing}}};
+ }
+ async function parse(req){
+  const reader=req.body?.getReader();if(!reader)return;
+  try{
+   const bytes=new Uint8Array(512);let n=0;
+   for(;;){const {done,value}=await reader.read();if(done)break;if(n+value.length>512){reader.cancel().catch(()=>{});return}bytes.set(value,n);n+=value.length;}
+   const x=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(0,n)));
+   if(x&&Object.keys(x).length===5&&valid(x.npc)&&id(x.meeting)&&['carry','reach'].includes(x.question)
+      &&typeof x.source==='string'&&/^L[12]-\d{1,9}-\d{1,5}$/.test(x.source)&&typeof x.session==='string')return x;
+  }catch{}finally{reader.releaseLock()}
+ }
+ const publicLife=async(env,who)=>{
+  // Same worker invocation, anonymous read only. Never send a request over the network.
+  const res=await worldNpcLife(new Request('https://npc.invalid/api/world/npc-life?uid='+who),env);
+  if(!res.ok)throw Error();
+  return await res.json();
+ };
+ return async (request,env)=>{
+  try{
+   const db=env.XILE_WORLD_DB,post=request.method==='POST',q=new URL(request.url).searchParams;
+   if(!post&&request.method!=='GET')return fail(405,'仅支持查询和征询。');
+   if(post&&!sameOrigin(request))return fail(403,'请从本站发起。');
+   if((post&&q.size)||q.size>2||[...q.keys()].some(k=>!['npc','meeting'].includes(k)||q.getAll(k).length>1)
+     ||(q.has('npc')&&!valid(q.get('npc')))||(q.has('meeting')&&!id(q.get('meeting'))))return fail(400,'请检查听证或街坊编号。');
+   const {user,error,tokenHash}=await currentUser(request,env);
+   if(error||!db)throw Error();
+   if(post&&!user)return fail(401,'请登录后再征询。');
+   if(post&&request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请提交 JSON。');
+   const session=user?await sha256(JSON.stringify(['hearing-brief-1',user.id,tokenHash])):null;
+   const body=post?await parse(request):null;
+   if(post&&!body)return fail(400,'请核对议题、对象和走访记录。');
+   if(post&&body.session!==session)return fail(409,'登录已变化，请刷新。');
+   const meeting=body?.meeting||q.get('meeting'),npc=body?.npc||q.get('npc');
+   const getOld=()=>db.prepare(stored.replace('ORDER BY npc','AND npc=?')).bind(meeting,npc).first();
+   const retry=r=>r&&r.question===body.question&&r.source===body.source?send({ok:true,replayed:true,note:show(r)}):fail(409,'该街坊已有速记，或已离场、闭会。请刷新。');
+   if(post){const old=await getOld();if(old)return retry(old)}
+   const meetings=(await db.prepare(list).all()).results,base={ok:true,edition:1,session,kinds,activity,places,meetings:meetings.map(agenda)};
+   const m=meetings.find(r=>r.id===meeting)||(meeting?null:meetings[0]);
+   if(!m)return meeting?fail(404,'近期听证中没有该议题。'):send({...base,worldMs:await worldNowMs(db),current:null,notes:[]});
+   const chosen=agenda(m),notes=(await db.prepare(stored).bind(m.id).all()).results.map(show);
+   let person=await publicLife(env,npc||'NPC-001');
+   const eligible=(p,now)=>chosen.stops.includes(p.place)&&p.starts<=now&&p.ends>now&&now>=m.opened&&now<m.cutoff;
+   if(!npc){
+    const first=person.people.find(p=>eligible(p,person.worldMs)&&!notes.some(n=>n.npc===p.uid));
+    if(first&&first.uid!==person.card.uid)person=await publicLife(env,first.uid);
+   }
+   const now=person.worldMs,who=person.card.uid,p=person.people.find(r=>r.uid===who);
+   const actual=person.recent.filter(e=>e.place===p.place&&e.at>=Math.max(m.opened,p.starts)&&e.at<=now&&e.at<p.ends&&(e.who===who||e.peer===who));
+   const witness=actual[0];
+   const reason=now>=m.cutoff?'这场听证已经结束。':now<m.opened?'听证尚未开始。':notes.some(x=>x.npc===who)?'已经问过这位街坊了。':
+    !eligible(p,now)?'不在本次走访点或尚未到访。':!person.opened||person.backlog?'请先在街坊的一天核对日程。':!witness?'本次到访还没有开会后的活动记录。':'';
+   if(!post)return send({...base,current:m.id,notes,worldMs:now,people:person.people.map(v=>({...v,present:eligible(v,now)})),
+    chosen:who,reason,source:!reason?{id:witness.id,at:witness.at,activity:witness.action,place:p.place}:null});
+   if(reason||witness.id!==body.source)return retry(await getOld());
+   const {kind,snapshot}=account(m,person,actual,body.question);
+   const row=await db.prepare(`INSERT INTO xile_hb47_notes(meeting,npc,question,source,observed,recorded,place,kind,snapshot)
+    SELECT m.id,?2,?3,?4,?5,c.world_ms,?6,?7,?8 FROM xile_ph47_meeting m
+    JOIN xile_notice_tickets t ON t.id=m.ticket AND t.stage='adopt' CROSS JOIN xile_world_now c
+    WHERE m.id=?1 AND m.opened<=?5 AND c.world_ms>=?9 AND c.world_ms<m.cutoff AND c.world_ms<?10
+      AND t.issue=?11 AND t.plan=?12
+    ON CONFLICT(meeting,npc) DO NOTHING RETURNING npc,question,source,observed,recorded,place,kind,snapshot,edition`)
+    .bind(m.id,who,body.question,witness.id,witness.at,p.place,kind,JSON.stringify(snapshot),now,p.ends,m.issue,m.plan).first();
+   return row?send({ok:true,replayed:false,note:show(row)},201):retry(await getOld());
+  }catch{return fail(503,'暂时无法核对听证与街坊近况。')}
+ };
+})();
+async function worldNpcHearingBrief(request,env){return xileHearingBrief47(request,env)}
+
+// Private view of selected authoritative game events by login identity only.
+const xileMyTimeline47=(()=>{
+ const h={'cache-control':'private, no-store',vary:'Cookie','x-robots-tag':'noindex, nofollow','x-content-type-options':'nosniff'};
+ const send=(v,s=200)=>json(v,s,h);
+ const fail=(s,error)=>send({ok:false,error},s);
+ const names={study:'学习',stock:'工作',jobs:'志愿工作',diary:'街坊互助',travel:'出行'};
+ const supplies={tissue:'纸巾',oats:'燕麦',water:'饮用水'};
+ const knownPlaces={shop:'喜乐便利店',archive:'文学档案馆',reading:'阅读室',bank:'原耽银行'};
+ const src={study:'/school',stock:'/store-shift',jobs:'/jobs',diary:'/neighborhood-diary',travel:'/journeys'};
+ const hash=(...a)=>sha256(JSON.stringify(a));
+ const MAX=15;
+ function rowOf(type,r){
+  let fact='';
+  if(type==='study')fact='完成银杏路生活课';
+  if(type==='stock')fact='社区周转柜上架一箱'+(supplies[r.detail]??'物资');
+  if(type==='jobs')fact=r.detail==='draw'?'发布一张交通图卡':'归档一张公共交通图卡';
+  if(type==='diary')fact='在'+(knownPlaces[r.detail]??'街区')+'完成一次街坊协助';
+  if(type==='travel')fact='已在旅行计划的目的地时段签到';
+  return {worldMs:r.world_ms,type,category:names[type],fact,source:src[type]};
+ }
+ const queries={
+   study:`SELECT world_ms,'' AS detail FROM xile_study_events WHERE actor_key=?1 AND course_id='street-101'
+      AND step=3 AND passed=1 ORDER BY world_ms DESC LIMIT 16`,
+   stock:`SELECT world_ms,sku AS detail FROM xile_stock_moves WHERE actor=?1 AND op='shelve' ORDER BY world_ms DESC LIMIT 16`,
+   jobs:`SELECT world_ms,action AS detail FROM xile_jobs_events WHERE actor=?1 AND action IN ('draw','catalogue') ORDER BY world_ms DESC LIMIT 16`,
+   diary:`SELECT world_ms,place AS detail FROM xile_diary_events WHERE actor=?1 AND verb='help' ORDER BY world_ms DESC LIMIT 16`,
+   travel:`SELECT world_ms,'' AS detail FROM xile_journey_events WHERE owner=?1 AND action='stamp' ORDER BY world_ms DESC LIMIT 16`,
+ };
+ const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const escapeCsv=s=>'"'+String(s).replaceAll('"','""')+'"';
+ return async(request,env)=>{
+  try{
+   if(request.method!=='GET')return fail(405,'个人足迹只供查阅。');
+   const u=new URL(request.url),p=u.searchParams;
+   if(p.size>2||[...p].some(([k])=>!['type','format'].includes(k))||p.getAll('type').length>1||p.getAll('format').length>1)return fail(400,'不接受身份或其他参数。');
+   const type=p.get('type')||'all',format=p.get('format')||'json';
+   if((type!=='all'&&!Object.hasOwn(queries,type))||!['json','csv'].includes(format))return fail(400,'请核对记录种类。');
+   const {user,error}=await currentUser(request,env);
+   if(error)return fail(503,'暂时无法核对你的登录状态。');
+   if(!user)return format==='csv'?fail(401,'登录后才可下载个人足迹。'):send({ok:true,authenticated:false,events:[],limited:[]});
+   const db=env.XILE_WORLD_DB;if(!db)return fail(503,'个人足迹尚未接通。');
+   const id=user.id;
+   const all=type==='all'?Object.keys(queries):[type];
+   const ident={};
+   await Promise.all(all.map(async n=>{
+    ident[n]=n==='travel'?id:await hash(...(n==='study'?['study:account:v1',id]:n==='stock'?['stock-actor-v1',id]:n==='jobs'?['jobs:account:v1',id]:['diary-v1','actor',id]));
+   }));
+   const rs=await db.batch(all.map(n=>db.prepare(queries[n]).bind(ident[n])));
+   const limited=all.filter((_x,i)=>rs[i].results.length>MAX);
+   const events=all.flatMap((k,i)=>rs[i].results.slice(0,MAX).map(r=>rowOf(k,r)));
+   events.sort((a,b)=>b.worldMs-a.worldMs||a.type.localeCompare(b.type)||a.fact.localeCompare(b.fact));
+   const worldMs=await worldNowMs(db);
+   if(format==='csv'){
+    const content=['街区时间(UTC+8),项目,完成事项',...events.map(e=>[fmt.format(e.worldMs),e.category,e.fact].map(escapeCsv).join(','))].join('\r\n');
+    return new Response('\uFEFF'+content,{headers:{...h,'content-type':'text/csv; charset=utf-8',
+       'content-disposition':'attachment; filename="xile-personal-timeline.csv"'}});
+   }
+   return send({ok:true,authenticated:true,worldMs,events,limited});
+  }catch{return fail(503,'暂时无法读取足迹。请稍后再试。');}
+ };
+})();
+async function worldMyTimeline(request,env){return xileMyTimeline47(request,env);}
+
+// The only public payload is one 16-step keyboard pattern, its preset and its tempo.
+// (owner, rev, action, canonical score) is an idempotency key. Superseded requests fail closed.
+async function worldMusicRoom(request,env){
+  const reply=(data,status=200)=>Response.json({ok:status<400,...data},{status,headers:{
+    'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff',
+    'Cross-Origin-Resource-Policy':'same-origin'}});
+  const fail=(status,error)=>reply({error},status);
+  async function readCmd(){
+    if(!request.body||request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json'
+      ||Number(request.headers.get('Content-Length'))>512)return null;
+    const reader=request.body.getReader(),buf=new Uint8Array(512);
+    try{
+      let size=0;
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done)break;
+        if(value.length+size>512){reader.cancel().catch(()=>{});return null}
+        buf.set(value,size);size+=value.length;
+      }
+      const c=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,size)));
+      if(!c||!Number.isSafeInteger(c.rev)||c.rev<0||c.rev>=2147483647||typeof c.actorRef!=='string')return null;
+      const keys=Object.keys(c).sort().join(',');
+      if(c.action==='save'&&keys==='action,actorRef,bpm,notes,rev,tone'&&typeof c.notes==='string'
+        &&/^[0-8]{16}$/.test(c.notes)&&/[1-8]/.test(c.notes)&&['reed','bell','pluck'].includes(c.tone)
+        &&[72,84,96,108,120,144].includes(c.bpm))return c;
+      if(c.rev===0)return null;
+      if(c.action==='hide'&&keys==='action,actorRef,rev')return c;
+      if(['show','erase'].includes(c.action)&&keys==='action,actorRef,confirm,rev'&&c.confirm===true)return c;
+      return null;
+    }catch{return null}finally{reader.releaseLock()}
+  }
+  try{
+    const db=env.XILE_WORLD_DB,url=new URL(request.url);
+    if(!['GET','POST'].includes(request.method))return fail(405,'不支持这项操作。');
+    if(url.search)return fail(400,'请检查网址。');
+    if(request.method==='POST'&&request.headers.get('Origin')!==url.origin)return fail(403,'请从本站操作。');
+    const {user,error}=await currentUser(request,env);
+    if(!db||error)throw Error();
+    const owner=user?.id?await sha256('music-room:1:'+user.id):null;
+    const actorRef=owner?await sha256('music-view:1:'+owner):null;
+    if(request.method==='GET'){
+      const {worldMs,rate}=await readWorldClock(db);
+      const queries=[db.prepare("SELECT notes,tone,bpm FROM xile_music_scores WHERE op='show' ORDER BY world_ms DESC,owner LIMIT 12")];
+      if(owner)queries.push(db.prepare('SELECT rev,op,world_ms,notes,tone,bpm FROM xile_music_scores WHERE owner=?').bind(owner));
+      const [publicSet,mine]=await db.batch(queries),row=mine?.results[0];
+      const score=row?.notes?{notes:row.notes,tone:row.tone,bpm:row.bpm,shown:row.op==='show',updated:row.world_ms}:null;
+      return reply({authenticated:!!owner,actorRef,worldMs,rate,rev:row?.rev||0,score,concert:publicSet.results});
+    }
+    if(!owner)return fail(401,'请登录后再保存。');
+    const c=await readCmd();
+    if(!c)return fail(400,'请检查音符或确认操作。');
+    if(c.actorRef!==actorRef)return fail(409,'登录账号有变，请刷新。');
+    const {rev,action,notes,tone,bpm}=c;
+    const mutate=rev===0?db.prepare(`INSERT INTO xile_music_scores(owner,rev,op,notes,tone,bpm,world_ms,edits,shows)
+        SELECT ?,1,'save',?,?,?,world_ms,1,0 FROM xile_world_now WHERE 1 ON CONFLICT(owner) DO NOTHING RETURNING rev`)
+        .bind(owner,notes,tone,bpm)
+      :db.prepare(`UPDATE xile_music_scores SET rev=rev+1,op=?3,world_ms=w.world_ms,
+          notes=CASE WHEN ?3 IN ('save','erase') THEN ?4 ELSE notes END,
+          tone=CASE WHEN ?3 IN ('save','erase') THEN ?5 ELSE tone END,
+          bpm=CASE WHEN ?3 IN ('save','erase') THEN ?6 ELSE bpm END,
+          edits=CASE WHEN w.day_index=(xile_music_scores.world_ms+28800000)/86400000 THEN edits ELSE 0 END+(?3='save'),
+          shows=CASE WHEN w.day_index=(xile_music_scores.world_ms+28800000)/86400000 THEN shows ELSE 0 END+(?3='show')
+        FROM xile_world_now w WHERE owner=?1 AND rev=?2 AND (
+          (?3='save' AND op<>'show' AND (edits<32 OR w.day_index>(xile_music_scores.world_ms+28800000)/86400000))
+          OR (?3='show' AND op IN ('save','hide') AND (shows<4 OR w.day_index>(xile_music_scores.world_ms+28800000)/86400000))
+          OR (?3='hide' AND op='show') OR (?3='erase' AND op IN ('save','hide'))) RETURNING rev`)
+        .bind(owner,rev,action,notes??null,tone??null,bpm??null);
+    const [changed,stored]=await db.batch([mutate,db.prepare(`SELECT rev,op,notes,tone,bpm FROM xile_music_scores WHERE owner=?`).bind(owner)]);
+    const row=stored.results[0];
+    if(!row)return rev===0?fail(503,'暂时无法保存。'):fail(409,'当前账号还没有乐谱。');
+    if(row.rev===rev+1&&row.op===action&&(action!=='save'||(row.notes===notes&&row.tone===tone&&row.bpm===bpm))){
+      return reply({rev:row.rev,replayed:!changed.results.length},changed.results.length&&rev===0?201:200);
+    }
+    if(row.rev!==rev)return fail(409,'另一处已更改乐谱，请核对最新版本。');
+    if(row.op==='show')return fail(409,'请先撤下展演。');
+    if(action==='save'||(action==='show'&&row.op!=='erase'))return fail(429,'每个游戏日最多保存 32 次、登台 4 次。');
+    return fail(409,'乐谱状态已变化，请刷新。');
+  }catch{return fail(503,'未能确认乐谱状态，请稍后重试。')}
+}
+
+// Stone Bridge postal walk. Isolated 2D trail; never changes M44, avatar or assets.
+const worldDestinationWalk=(()=>{
+  const map={
+   version:1,spawn:[12,25],stops:[[20,44],[42,26],[67,20]],
+   // Inclusive bounds in ten-unit tiles; player location is the feet.
+   limits:[2,5,82,54],
+   walls:[[34,0,50,22],[34,30,50,56],[6,9,18,20],[12,32,28,41],[55,3,79,18],
+     [56,35,74,39],[55,44,66,47],[2,11,4,19],[24,13,31,18],[29,35,32,41],
+     [3,38,6,44],[52,12,54,17],[76,35,82,45],[78,23,79,27],[25,48,30,51],[51,48,53,51]]
+  };
+  const deltas={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+  function trace(stage,route){
+    let [x,y]=stage?map.stops[stage-1]:map.spawn;
+    const [l,t,r,b]=map.limits;
+    for(const key of route){
+      const d=deltas[key];x+=d[0];y+=d[1];
+      if(x<l||y<t||x>r||y>b||map.walls.some(([a,c,h,k])=>a<=x&&x<=h&&c<=y&&y<=k))return false;
+    }
+    return x===map.stops[stage][0]&&y===map.stops[stage][1];
+  }
+  const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+  const respond=(data,status=200,headers={})=>json(data,status,{'cache-control':'private, no-store',vary:'Cookie',...headers});
+  const reject=(error,status)=>respond({ok:false,error},status);
+  async function read(request){
+    if(!request.body||request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return;
+    const reader=request.body.getReader(),buf=new Uint8Array(1024);
+    try{
+      let n=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(n+value.length>buf.length){reader.cancel().catch(()=>{});return}
+        buf.set(value,n);n+=value.length;
+      }
+      const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)));
+      if(!body||!uuid(body.requestId))return;
+      const {requestId,ticket,stage,route,plate,version}=body;
+      if(Object.keys(body).length===6&&uuid(ticket)&&Number.isInteger(stage)&&stage>=0&&stage<3
+        &&typeof route==='string'&&/^[UDLR]{1,512}$/.test(route)&&[0,1,2].includes(plate)&&version===map.version)
+        return {requestId,ticket,stage,route,plate,version};
+    }catch{}finally{reader.releaseLock()}
+  }
+  // Eligible from the actual scheduled arrival up to, but not including, the next
+  // non-cancelled departure. A station on an intermediate leg is not a destination.
+  const atStop=`t.owner=?1 AND t.dest='sq' AND t.cancelled_ms IS NULL AND t.arrival_ms<=w.world_ms
+    AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket n WHERE n.owner=t.owner AND n.cancelled_ms IS NULL
+      AND n.arrival_ms>t.arrival_ms AND n.departure_ms<=w.world_ms)`;
+  async function view(db,owner){
+    const [current,albums]=await db.batch([
+      db.prepare(`SELECT w.*,t.id ticket,t.arrival_ms arrival,
+        (SELECT COUNT(*) FROM xile_sq_reliefs WHERE owner=?1 AND ticket=t.id) stage
+        FROM xile_world_now w LEFT JOIN xile_transit_ticket t ON t.id=(
+         SELECT t.id FROM xile_transit_ticket t WHERE t.owner=?1 AND t.cancelled_ms IS NULL
+         AND t.arrival_ms<=w.world_ms ORDER BY t.arrival_ms DESC LIMIT 1)
+        AND ${atStop}`).bind(owner),
+      db.prepare(`SELECT e.world_ms created,t.arrival_ms arrival FROM xile_sq_reliefs e
+        JOIN xile_transit_ticket t ON t.id=e.ticket AND t.owner=e.owner
+        WHERE e.owner=?1 AND stage=2 ORDER BY e.world_ms DESC LIMIT 6`).bind(owner)
+    ]);
+    const row=current.results[0],{worldMs,rate}=worldSnapshotFromDb(row);
+    return respond({ok:true,map,worldMs,rate,signedIn:!!owner,visit:row.ticket?
+        {ticket:row.ticket,arrival:row.arrival,stage:row.stage}:null,album:albums.results});
+  }
+  async function claim(db,owner,b){
+    const {stage,ticket,requestId,route,plate}=b;
+    const proof=await sha256(JSON.stringify(b));
+    const prior=async()=>{
+      const v=await db.prepare('SELECT proof FROM xile_sq_reliefs WHERE owner=? AND request=?').bind(owner,requestId).first();
+      return !v?null:v.proof===proof?respond({ok:true,replayed:true}):reject('操作编号已用。',409);
+    };
+    const old=await prior();if(old)return old;
+    if(!trace(stage,route))return reject('请沿人行道走到对应地标。',400);
+    if(plate!==[1,2,0][stage])return reject('没对上。看一看路标上的图案，再试一次。',422);
+    const result=await db.prepare(`INSERT INTO xile_sq_reliefs(owner,ticket,stage,request,proof,route,world_ms,map_version)
+      SELECT ?1,t.id,?3,?4,?5,?6,w.world_ms,1 FROM xile_world_now w CROSS JOIN xile_transit_ticket t
+      WHERE t.id=?2 AND ${atStop}
+       AND (SELECT COUNT(*) FROM xile_sq_reliefs WHERE owner=?1 AND ticket=t.id)=?3
+       AND NOT EXISTS(SELECT 1 FROM xile_sq_reliefs WHERE owner=?1 AND request=?4)`)
+      .bind(owner,ticket,stage,requestId,proof,route).run();
+    if(!result.meta.changes)return await prior()||reject('抵达记录或拓印进度已变。请刷新核对。',409);
+    return respond({ok:true,replayed:false},201);
+  }
+  return async(request,env)=>{
+    const posting=request.method==='POST';
+    if(!posting&&request.method!=='GET')return respond({error:'不支持此请求。'},405,{allow:'GET, POST'});
+    if(posting&&!sameOrigin(request))return reject('请从本站操作。',403);
+    if(!env.XILE_WORLD_DB)return reject('步道暂不可用。',503);
+    try{
+      const {user,error}=await currentUser(request,env);
+      if(error)return reject('账户服务暂不可用。',503);
+      const owner=typeof user?.id==='string'&&user.id?user.id:null;
+      if(!posting)return await view(env.XILE_WORLD_DB,owner);
+      if(!owner)return reject('请先登录。',401);
+      const b=await read(request);if(!b)return reject('步道记录格式不符。',400);
+      return await claim(env.XILE_WORLD_DB,owner,b);
+    }catch{return reject('未能核对到站记录，请稍后刷新。',503)}
+  };
+})();
+
+// Authoritative park walk checkpoints and personal journal. The screen provides
+// a small exploratory environment; server verifies time/order, not physical effort.
+const xileParkWalk=(()=>{
+ const h={'cache-control':'private, no-store',vary:'Cookie'};
+ const ok=(x,s=200)=>json({ok:true,...x},s,h);
+ const fail=(s,error,x={})=>json({ok:false,error},s,{...h,...x});
+ const busy=()=>fail(503,'暂时不能确认公园记录。');
+ const stampNames=['公园入口','银杏坡','湖心桥','风铃亭','回到公园入口'];
+ const hash=(...x)=>sha256(JSON.stringify(x));
+ const uid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ const headSQL='SELECT trip,step,kind,world_ms FROM xile_park_walk_events WHERE actor=? ORDER BY server_ms DESC,step DESC LIMIT 1';
+ const trailSQL='SELECT trip,step,world_ms FROM xile_park_walk_events WHERE actor=? AND trip=? AND kind=\'stamp\' ORDER BY step';
+ const limit=43200000,min=120000;
+ async function read(db,actor){
+  const {worldMs,rate}=await readWorldClock(db);
+  if(!actor)return ok({authenticated:false,worldMs,rate,course:stampNames,active:null,finished:[]});
+  const [h,done]=await db.batch([db.prepare(headSQL).bind(actor),
+   db.prepare(`SELECT d.trip,d.world_ms,s.world_ms AS started FROM xile_park_walk_events d
+     JOIN xile_park_walk_events s ON s.actor=d.actor AND s.trip=d.trip AND s.step=0
+     WHERE d.actor=?1 AND d.step=4 AND d.kind='stamp' ORDER BY d.world_ms DESC LIMIT 8`).bind(actor)]);
+  const row=h.results[0];
+  let active=null;
+  if(row&&row.step<4&&row.kind==='stamp'&&worldMs-row.world_ms<=limit){
+   const {results}=await db.prepare(trailSQL).bind(actor,row.trip).all();
+   active={trip:row.trip,step:row.step,trace:results.map(x=>({step:x.step,time:x.world_ms})),readyAt:row.world_ms+min};
+  }
+  return ok({authenticated:true,worldMs,rate,course:stampNames,active,finished:done.results.map(x=>({time:x.world_ms,elapsed:x.world_ms-x.started}))});
+ }
+ async function parse(request){
+  const rd=request.body?.getReader();if(!rd)return null;
+  const xs=new Uint8Array(720);let n=0;
+  try{
+   for(;;){const {done,value}=await rd.read();if(done)break;if(n+value.length>xs.length){rd.cancel().catch(()=>{});return null;}
+    xs.set(value,n);n+=value.length;}
+   const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(xs.subarray(0,n)));
+   if(!b||!['start','stamp','quit'].includes(b.action)||typeof b.requestId!=='string'||!uid.test(b.requestId))return null;
+   const fields=b.action==='start'?['action','requestId']:['action','requestId','trip','step'];
+   if(Object.keys(b).length!==fields.length||!fields.every(k=>Object.hasOwn(b,k))||
+     (b.action!=='start'&&(typeof b.trip!=='string'||!uid.test(b.trip)||!Number.isInteger(b.step)||b.step<1||b.step>4)))return null;
+   return {...b,requestId:b.requestId.toLowerCase(),trip:b.trip?.toLowerCase()};
+  }catch{return null;}finally{rd.releaseLock();}
+ }
+ const add=`INSERT INTO xile_park_walk_events(actor,receipt,proof,trip,step,kind,world_ms,server_ms)
+   SELECT ?1,?2,?3,?4,?5,?6,world_ms,server_ms FROM xile_world_now
+   WHERE world_ms>=?7 AND NOT EXISTS(SELECT 1 FROM xile_park_walk_events WHERE actor=?1 AND receipt=?2)
+   RETURNING trip,step`;
+ async function write(db,actor,b){
+  const [id,proof]=await Promise.all([hash('park-request-v1',actor,b.requestId),hash('park-effect-v1',actor,b.action,b.trip??null,b.step??null)]);
+  const prior=()=>db.prepare('SELECT trip,step,proof FROM xile_park_walk_events WHERE actor=? AND receipt=?').bind(actor,id).first();
+  const replay=x=>x.proof===proof?ok({trip:x.trip,step:x.step,replayed:true}):fail(409,'该操作编号已用于不同的打卡。');
+  let p=await prior();if(p)return replay(p);
+  const now=await worldNowMs(db);
+  try{
+   const a=await db.prepare(add).bind(actor,id,proof,b.trip??crypto.randomUUID(),b.step??0,b.action==='quit'?'quit':'stamp',now).first();
+   if(a)return ok({trip:a.trip,step:a.step,replayed:false},201);
+  }catch(e){
+   p=await prior();if(p)return replay(p);
+   const m=String(e?.message??'');
+   if(m.includes('park-rate'))return fail(429,'操作过快，请等一会儿。',{'retry-after':'60'});
+   if(m.includes('park-current'))return fail(409,'你已经在走一圈。已有记录可以继续或结束。');
+   if(m.includes('park-step'))return fail(409,'请按路线顺序到访，或稍等到下一站可打卡。');
+   return busy();
+  }
+  p=await prior();return p?replay(p):busy();
+ }
+ return async(request,env)=>{
+  try{
+   const post=request.method==='POST';if(!post&&request.method!=='GET')return fail(405,'此操作不可用。');
+   if(post&&!sameOrigin(request))return fail(403,'请在喜乐街区内操作。');
+   if(new URL(request.url).search)return fail(400,'不接受额外参数。');
+   const db=env.XILE_WORLD_DB;if(!db)return busy();
+   const {user,error}=await currentUser(request,env);
+   if(error)return busy();
+   if(post&&!user)return fail(401,'请先登录。');
+   const actor=user?await hash('park-actor-v1',user.id):null;
+   if(!post)return await read(db,actor);
+   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请从公园页面提交。');
+   const b=await parse(request);return b?await write(db,actor,b):fail(400,'请核对打卡地点。');
+  }catch{return busy();}
+ };
+})();
+async function worldParkWalk(request,env){return xileParkWalk(request,env);}
+
+// Teaching desk. The only school dependency is a read-only M45 eligibility check.
+const worldTeachingDesk=(()=>{
+ const names=['晨光小班','白鹭讲堂','松果夜校','邮桥学社','湖畔课堂','青柠自习室'];
+ // Frozen v1 exercise pack; M44 schedule snapshot, not a live seat offer.
+ const bank=[
+ ['街区时钟','等车的三十分钟','本题街区钟以 50 倍速运行。钟面上相邻两班车相隔半小时。','现实中两班相隔多久？',['30 秒','36 秒','60 秒'],1,'街区 30 分钟是 1,800 秒，除以 50，得到 36 秒。'],
+ ['街区时钟','夜班交接','街区时间 23:40 交班。倍率保持 50 倍，现实中过了 36 秒。','下次查岗时，街区的钟指向几点？',['次日 00:10','当天 23:46','次日 00:30'],0,'36 × 50 秒等于街区半小时。过午夜后还剩 10 分钟。'],
+ ['公交班表','在石桥换车','银杏路 06:00 的 Y1 十分钟到石桥。换乘至少留 4 分钟；去南湾港的 S1 在 06:12 发，S3 在 06:16 发。','只看时刻，最早能接上哪班？',['06:12 S1','两班都不行','06:16 S3'],2,'到石桥是 06:10，最早 06:14 可以换车，能赶上 06:16 的 S3。'],
+ ['公交班表','花市直达车','银杏路往东湖花市的 D1 从 06:05 起每小时一班，路上 50 分钟。','乘第二班直达车，几点到花市？',['07:55','07:05','08:05'],0,'第二班从 07:05 发车，50 分钟后抵达。'],
+ ['车厢调度','把队员送到港口','石桥发往南湾港的 S1、S3 每班各有 2 个座位。队员可以分批走。','五个人都要到港口，空车至少要几班？',['2 班','3 班','5 班'],1,'前两班一共只能坐 4 人，还要等第三班。'],
+ ['车厢调度','春游的最后一段','银杏路到石桥的 Y1 有 3 个座位；下一段石桥到南湾港的 S3 只有 2 个座位。','只用一班 Y1 和一班 S3，最多几人能走完全程？',['3 人','5 人','2 人'],2,'每人两段都要有座，能走完全程的人数取决于较小的那班车。']
+ ];
+ const items=bank.map(([topic,title,reading,prompt,options],id)=>({id,topic,title,reading,prompt,options}));
+ const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
+ const reply=(body,status=200,extra={})=>json(body,status,{'cache-control':'private, no-store',vary:'Cookie',...extra});
+ const fail=(error,status)=>reply({ok:false,error},status);
+ const eligible=`(SELECT COUNT(*) FROM xile_study_events WHERE actor_key=?2 AND course_id='street-101' AND passed=1 AND step BETWEEN 0 AND 3 AND world_ms<=w.world_ms)=4`;
+ async function parse(request){
+   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'||!request.body)return;
+   const reader=request.body.getReader(),bytes=new Uint8Array(768);
+   try{
+    let n=0;
+    for(;;){
+     const {value,done}=await reader.read();if(done)break;
+     if(n+value.length>bytes.length){reader.cancel().catch(()=>{});return}
+     bytes.set(value,n);n+=value.length;
+    }
+    const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,n)));
+    const {op,requestId,course,title,plan,answers}=b;
+    const keys=Object.keys(b).length;
+    if(!uuid(requestId))return;
+    if(op==='publish'&&keys===4&&Number.isInteger(title)&&names[title]&&typeof plan==='string'&&/^[0-5]{3}$/.test(plan)
+      &&new Set(Array.from(plan,k=>Math.floor(Number(k)/2))).size===3)return {op,requestId,title,plan};
+    if(!uuid(course))return;
+    if(op==='withdraw'&&keys===3)return {op,requestId,course};
+    if(op==='submit'&&keys===4&&typeof answers==='string'&&/^[012]{3}$/.test(answers))return {op,requestId,course,answers};
+   }catch{}finally{reader.releaseLock()}
+ }
+ async function view(db,actor,school,focus){
+   const list=`SELECT c.*,e.answers,e.marks,e.world_ms graded FROM xile_td_classes c LEFT JOIN xile_td_events e
+    ON e.course=c.id AND e.actor=?1 AND e.op='submit'`;
+   const [clock,live,own,past,requested]=await db.batch([
+     db.prepare(`SELECT w.*,?1<>'' AND ${eligible} qualified FROM xile_world_now w`).bind(actor,school),
+     db.prepare(list+' WHERE c.closed IS NULL ORDER BY c.opened DESC,c.id LIMIT 24').bind(actor),
+     db.prepare(`SELECT * FROM xile_td_classes WHERE editor=?1 ORDER BY opened DESC,rowid DESC LIMIT 6`).bind(actor),
+     db.prepare(`SELECT c.*,e.answers,e.marks,e.world_ms graded FROM xile_td_events e JOIN xile_td_classes c ON c.id=e.course
+      WHERE e.actor=?1 AND e.op='submit' ORDER BY e.seq DESC LIMIT 12`).bind(actor),
+     db.prepare(list+' WHERE c.id=?2 AND (c.closed IS NULL OR c.editor=?1 OR e.marks IS NOT NULL)').bind(actor,focus)
+   ]);
+   const row=clock.results[0],{worldMs,rate}=worldSnapshotFromDb(row);
+   const format=c=>{
+     const mine=c.editor===actor;
+     const item={id:c.id,title:names[c.title],plan:c.plan,opened:c.opened,closed:c.closed,mine};
+     if(mine)item.stats={count:c.pupils,hits:[c.hits0,c.hits1,c.hits2]};
+     if(c.marks)item.grade={when:c.graded,answers:c.answers,marks:c.marks,notes:Array.from(c.plan,k=>bank[k][6])};
+     return item;
+   };
+   return reply({ok:true,worldMs,rate,signedIn:!!actor,qualified:!!row.qualified,names,items,
+     live:live.results.map(format),own:own.results.map(format),history:past.results.map(format),
+     focus:requested.results.length?format(requested.results[0]):null});
+ }
+ async function write(db,actor,school,b){
+   const proof=await sha256(JSON.stringify(b));
+   const receipt=async fresh=>{
+     const e=await db.prepare('SELECT proof,course,world_ms FROM xile_td_events WHERE actor=? AND request=?').bind(actor,b.requestId).first();
+     if(!e)return null;
+     return e.proof!==proof?fail('这次提交的内容已变。请刷新后再试。',409):
+       reply({ok:true,course:e.course,worldMs:e.world_ms,replayed:!fresh},fresh?201:200);
+   };
+   const prior=await receipt(false);if(prior)return prior;
+   const course=b.course||crypto.randomUUID();
+   let marks=null,guard;
+   if(b.op==='publish'){
+     guard=`${eligible} AND NOT EXISTS(SELECT 1 FROM xile_td_classes WHERE editor=?1 AND closed IS NULL)`;
+   }else if(b.op==='withdraw'){
+     guard=`EXISTS(SELECT 1 FROM xile_td_classes WHERE id=?5 AND editor=?1 AND opened<=w.world_ms AND closed IS NULL)`;
+   }else{
+     const c=await db.prepare('SELECT plan FROM xile_td_classes WHERE id=? AND version=1').bind(course).first();
+     if(!c)return fail('没有找到这节课。',404);
+     marks=Array.from(c.plan,(k,i)=>Number(Number(b.answers[i])===bank[k][5])).join('');
+     guard=`EXISTS(SELECT 1 FROM xile_td_classes WHERE id=?5 AND editor<>?1 AND opened<=w.world_ms AND closed IS NULL)
+       AND NOT EXISTS(SELECT 1 FROM xile_td_events WHERE course=?5 AND actor=?1 AND op='submit')`;
+   }
+   // One statement and its trigger are a transaction. The course plan is immutable.
+   const result=await db.prepare(`INSERT INTO xile_td_events(actor,request,proof,course,op,title,plan,answers,marks,world_ms,server_ms)
+      SELECT ?1,?3,?4,?5,?6,?7,?8,?9,?10,w.world_ms,w.server_ms FROM xile_world_now w
+      WHERE ?2<>'' AND ${guard}
+       AND NOT EXISTS(SELECT 1 FROM xile_td_events WHERE actor=?1 AND request=?3)
+       AND NOT EXISTS(SELECT 1 FROM xile_td_events WHERE actor=?1 AND server_ms>w.server_ms-60000 LIMIT 1 OFFSET 11)
+       AND (?6<>'publish' OR NOT EXISTS(SELECT 1 FROM xile_td_classes WHERE editor=?1 AND opened>w.world_ms-86400000 LIMIT 1 OFFSET 3))
+      ON CONFLICT DO NOTHING`).bind(actor,school,b.requestId,proof,course,b.op,b.title??null,b.plan??null,b.answers??null,marks).run();
+   return await receipt(!!result.meta.changes)||fail(b.op==='publish'?'须先结业，同时只开一班，街区一天最多开四班。':'请核对开课状态、身份和交卷记录，操作频繁时稍后再试。',409);
+ }
+ return async(request,env)=>{
+   const post=request.method==='POST',q=new URL(request.url).searchParams;
+   if(!post&&request.method!=='GET')return reply({ok:false,error:'请求方式不支持。'},405,{allow:'GET, POST'});
+   if(post&&!sameOrigin(request))return fail('请从本站操作。',403);
+   if(q.size&&(post||q.size!==1||!uuid(q.get('course'))))return fail('请检查班级链接。',400);
+   try{
+     const {user,error}=await currentUser(request,env),db=env.XILE_WORLD_DB;
+     if(error||!db)return fail('暂时无法打开微课。',503);
+     const who=user?.id||'';
+     const [actor,school]=who?await Promise.all(['teaching:account:v1','study:account:v1'].map(k=>sha256(JSON.stringify([k,who])))):['',''];
+     if(!post)return await view(db,actor,school,q.get('course')||'');
+     if(!who)return fail('请先登录。',401);
+     const b=await parse(request);
+     return b?await write(db,actor,school,b):fail('请选齐三个不同单元，核对班名和选项。',400);
+   }catch{return fail('微课暂不可用，请稍后刷新。',503)}
+ };
+})();
+
+// Single-author exhibit. Retain only previously public, structured facts. All identifiers returned are public news IDs.
+async function worldCityMuseum(request,env){
+ const send=(v,s=200)=>json({ok:true,...v},s,{'cache-control':'private, no-store',vary:'Cookie'});
+ const fail=(s,error)=>send({ok:false,error},s);
+ const stale=()=>fail(409,'来源或状态已变化，请刷新再核对。');
+ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x);
+ const digest=(...v)=>sha256(JSON.stringify(v));
+ const off=28800000;
+ const phase=(row,t)=>t<row.starts?'plan':t<row.ends?'open':'past';
+ const src=" FROM xile_news_posts n JOIN xile_gather_events g ON n.kind='gather' AND g.id=n.source_id ";
+ const fields="n.id AS post,n.mark,n.published,n.version AS edition,g.kind,g.start_ms AS starts,g.end_ms AS ends";
+ const sign=(session,r)=>digest('mus47-v1',session,r.post,r.mark,r.published,r.edition,r.kind,r.starts,r.ends,r.phase);
+ const rows=" FROM xile_mus47 m LEFT JOIN xile_news_posts n ON n.id=m.post LEFT JOIN xile_gather_events g ON g.id=m.event ";
+ const facts="m.serial,m.post,m.mark,m.kind,m.starts,m.ends,m.published,m.frozen,m.edition,m.phase,n.removed,g.cancelled,n.id IS NULL OR g.id IS NULL AS missing";
+ const actual=(r,now)=>({...r,current:r.missing?'unknown':r.cancelled?'cancelled':phase(r,now)});
+ try{
+   const post=request.method==='POST',q=new URL(request.url).searchParams;
+   if(!post&&request.method!=='GET')return fail(405,'不支持该操作。');
+   if(post&&!sameOrigin(request))return fail(403,'请从本站提交。');
+   if(post&&q.size)return fail(400,'请核对地址。');
+   const db=env.XILE_WORLD_DB;if(!db)throw Error();
+   const {user,error,tokenHash}=await currentUser(request,env);if(error)throw Error();
+   if(post&&!user)return fail(401,'请先登录。');
+   const [actor,session,now]=await Promise.all([user?digest('news-actor-v1',user.id):null,
+    user?digest('museum-view-v1',user.id,tokenHash):null,worldNowMs(db)]);
+   if(!post){
+     if(q.has('original')){
+       const key=q.get('original');
+       if(q.size!==1||!uuid(key))return fail(400,'请核对馆藏编号。');
+       const row=await db.prepare('SELECT '+fields+',n.removed,g.cancelled'+src+
+        ' JOIN xile_mus47 m ON m.post=n.id AND m.event=g.id WHERE m.post=?').bind(key).first();
+       if(!row)return fail(404,'找不到来源。');
+       return send({worldMs:now,source:row.removed?{removed:row.removed}:actual(row,now)});
+     }
+     const year=q.get('year'),after=q.get('before');
+     if(q.size!==Number(q.has('year'))+Number(q.has('before'))||
+      (year!==null&&!/^[1-9][0-9]{3}$/.test(year))||(after!==null&&(!year||!/^\d{1,15}$/.test(after))))return fail(400,'请核对年份与页码。');
+     const period=year?Number(year):new Date(now+off).getUTCFullYear();
+     const from=Date.UTC(period,0,1)-off,to=Date.UTC(period+1,0,1)-off;
+     const list=db.prepare('SELECT '+facts+rows+
+       ' WHERE m.frozen>=? AND m.frozen<? AND m.serial<? ORDER BY m.frozen DESC,m.serial DESC LIMIT 13').bind(from,to,after?+after:Number.MAX_SAFE_INTEGER);
+     const bounds=db.prepare('SELECT (SELECT frozen FROM xile_mus47 WHERE frozen<? ORDER BY frozen DESC LIMIT 1) AS older,(SELECT frozen FROM xile_mus47 WHERE frozen>=? ORDER BY frozen LIMIT 1) AS newer').bind(from,to);
+     const leads=db.prepare("WITH self AS MATERIALIZED (SELECT id FROM xile_news_posts WHERE author=? ORDER BY published DESC,id LIMIT 30) SELECT "+fields+
+       " FROM self CROSS JOIN xile_news_posts n ON n.id=self.id CROSS JOIN xile_gather_events g ON n.kind='gather' AND g.id=n.source_id LEFT JOIN xile_mus47 m ON m.post=n.id WHERE n.removed IS NULL AND n.version=1 AND g.cancelled=0 AND m.post IS NULL AND n.published<=? ORDER BY n.published DESC,n.id LIMIT 10").bind(actor,now);
+     const [cards,adj,choices]=await db.batch([list,bounds,...(actor?[leads]:[])]);
+     const items=cards.results.slice(0,12).map(r=>actual(r,now));
+     const eligible=await Promise.all((choices?.results||[]).map(async r=>{
+        r.phase=phase(r,now);return {...r,proof:await sign(session,r)};
+     }));
+     return send({worldMs:now,authenticated:!!user,period,items,eligible,...adj.results[0],before:cards.results.length>12?items.at(-1).serial:null});
+   }
+   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return fail(415,'请使用 JSON。');
+   const rd=request.body?.getReader();if(!rd)return fail(400,'缺少快讯。');
+   const buf=new Uint8Array(512);let n=0,b;
+   try{
+     for(;;){
+       const {done,value}=await rd.read();if(done)break;
+       if(n+value.length>buf.length){rd.cancel().catch(()=>{});return fail(413,'表单过长。')}
+       buf.set(value,n);n+=value.length;
+     }
+     b=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(buf.subarray(0,n)));
+   }catch{return fail(400,'请核对表单。')}finally{rd.releaseLock()}
+   if(!b||Object.keys(b).length!==4||b.action!=='archive'||!uuid(b.post)||!uuid(b.requestId)||typeof b.proof!=='string'||!/^[0-9a-f]{64}$/.test(b.proof))return fail(400,'请核对归档单。');
+   const nonce=await digest('museum-archive-v1',actor,b.requestId);
+   const replay=async()=>{
+      const r=await db.prepare('SELECT post,proof,serial,frozen FROM xile_mus47 WHERE nonce=?').bind(nonce).first();
+      if(!r)return null;
+      return r.post===b.post&&r.proof===b.proof?send({serial:r.serial,frozen:r.frozen,replayed:true}):stale();
+   };
+   const prior=await replay();if(prior)return prior;
+   const candidate=await db.prepare("SELECT "+fields+src+" WHERE n.id=? AND n.author=? AND n.version=1 AND n.removed IS NULL AND g.cancelled=0").bind(b.post,actor).first();
+   if(!candidate)return stale();
+   candidate.phase=phase(candidate,now);
+   if(b.proof!==await sign(session,candidate))return stale();
+   const add=await db.prepare(`INSERT INTO xile_mus47(post,event,mark,kind,starts,ends,published,frozen,edition,phase,nonce,proof)
+     SELECT n.id,g.id,n.mark,g.kind,g.start_ms,g.end_ms,n.published,w.world_ms,n.version,?1,?2,?3 ${src}
+     CROSS JOIN xile_world_now w
+     WHERE n.id=?4 AND n.author=?5 AND n.removed IS NULL AND n.version=1 AND g.cancelled=0
+       AND w.world_ms>=?6 AND w.world_ms>=n.published AND n.published=?7 AND n.mark=?8
+       AND g.kind=?9 AND g.start_ms=?10 AND g.end_ms=?11
+       AND (CASE WHEN w.world_ms<g.start_ms THEN 'plan' WHEN w.world_ms<g.end_ms THEN 'open' ELSE 'past' END)=?1
+     ON CONFLICT DO NOTHING RETURNING serial,frozen`)
+     .bind(candidate.phase,nonce,b.proof,b.post,actor,now,candidate.published,candidate.mark,candidate.kind,candidate.starts,candidate.ends).first();
+   if(add)return send({...add,replayed:false},201);
+   return await replay()||stale();
+ }catch{return fail(503,'馆藏暂不可用，请稍候再试。')}
+}
 
 const xilePolicyEngine47=(()=>{
 // Deterministic, bounded Chinese interpretation for a fictional world's own
@@ -5641,6 +7673,22 @@ var routes = [
   { routePath: "/api/world/day-planner", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldDayPlanner(request,env)] },
   { routePath: "/api/world/npc-life", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcLife(request,env)] },
   { routePath: "/api/world/npc-conversations", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcConversations(request,env)] },
+  { routePath: "/api/world/parties", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldParties(request,env)] },
+  { routePath: "/api/world/npc-polls", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcPolls(request,env)] },
+  { routePath: "/api/world/mediation-desk", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldMediationDesk(request,env)] },
+  { routePath: "/api/world/mutual-aid", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldMutualAid(request,env)] },
+  { routePath: "/api/world/public-hearings", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldPublicHearings(request,env)] },
+  { routePath: "/api/world/civic-petitions", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldCivicPetitions(request,env)] },
+  { routePath: "/api/world/budget-board", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldBudgetBoard(request,env)] },
+  { routePath: "/api/world/npc-mail", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcMail(request,env)] },
+  { routePath: "/api/world/street-notes", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStreetNotes(request,env)] },
+  { routePath: "/api/world/npc-hearing-brief", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpcHearingBrief(request,env)] },
+  { routePath: "/api/world/my-timeline", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldMyTimeline(request,env)] },
+  { routePath: "/api/world/music-room", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldMusicRoom(request,env)] },
+  { routePath: "/api/world/destination-walk", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldDestinationWalk(request,env)] },
+  { routePath: "/api/world/park-walk", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldParkWalk(request,env)] },
+  { routePath: "/api/world/teaching-desk", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTeachingDesk(request,env)] },
+  { routePath: "/api/world/city-museum", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldCityMuseum(request,env)] },
   { routePath: "/api/world/policy-trials", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldPolicyTrial(request,env)] },
   { routePath: "/api/world/clock", mountPath: "/api", method: "", middlewares: [], modules: [worldClockEndpoint] },
   { routePath: "/api/world/study", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStudy(request,env)] },

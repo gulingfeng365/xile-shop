@@ -1,0 +1,31 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f5efe1;color:#173b34;font:16px/1.6 system-ui,sans-serif}
+main,nav{width:min(92vw,810px);margin:auto}
+nav,.row,.bar,form{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+nav{padding:16px 0}
+a{color:#22634e;font-weight:600}
+header{background:#163f39;color:#fff3d6;border-radius:20px;padding:clamp(18px,4vw,38px);display:flex;align-items:center;gap:8px;justify-content:space-between}
+header svg{width:40%;order:1}
+header div{max-width:26em}header p{margin-bottom:0}
+small{color:#ffdea0;font-weight:bold}
+h1,h2,h3{margin:6px 0;line-height:1.35}
+h1{font:bold clamp(25px,5vw,42px) serif}
+h2{font-size:21px}h3{font-size:19px}
+button,input{font:inherit;min-height:44px;border:1px solid #91aa9a;border-radius:10px;padding:6px 13px;color:inherit;background:#fffdf3}
+input{width:5em}
+button{cursor:pointer;font-size:15px;font-weight:650}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #b55d30;outline-offset:3px}
+#curate,#source{background:#dce9d5;padding:18px;border-radius:15px;margin-bottom:14px}
+#source{background:#f5e1bd;margin-top:14px}
+#curate button{background:#195340;color:white}
+#curate p,#source p,#list p,footer,.row p{margin:7px 0;font-size:15px}
+.row{padding:10px 0}
+#status{flex:1}
+.bar{padding:16px 0 10px;border-top:1px solid #b4c1aa}
+form{justify-content:flex-start}
+#list{border-left:2px solid #9faa91;padding-left:18px}
+article{position:relative;border-radius:15px;border:1px solid #d1cbb8;background:#fffdf6;margin:18px 0;padding:18px}
+#list article:before{content:"";position:absolute;left:-26px;top:24px;width:12px;height:12px;background:#a14d27;border-radius:50%}
+strong{color:#984626}footer{padding:22px 0 40px;color:#426150}
+@media(max-width:600px){header{flex-direction:column;align-items:flex-start}header svg{order:0;align-self:center;width:55%}header p{font-size:15px;margin-top:5px}.bar h2{font-size:19px}button{padding:5px 9px}article{padding:14px}input{padding:6px 9px}}

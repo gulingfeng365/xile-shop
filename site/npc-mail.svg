@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" height="246" width="600" viewBox="0 0 600 246">
+<defs><g id="leaf"><path fill="#f4af37" d="M0 0Q-18 -19 -24 -27Q-15 -43 -3 -40L0 -29L5 -41Q20 -41 26 -28Q18 -15 0 0"/><path stroke="#925132" fill="none" stroke-width="2" d="M0 8V-1L-10 -23M1 -2L10 -25"/></g>
+<pattern width="38" height="27" id="bricks" patternUnits="userSpaceOnUse"><path fill="#efa77d" d="M0 0h37v12H0zM0 14h18v12H0zM20 14h18v12H20z"/></pattern></defs>
+<path fill="#aad1be" d="M0 0h600v246H0z"/><path fill="#819f83" d="M0 92h120V32h88v97h215V74h177v142H0z"/>
+<path fill="#f7d4aa" d="M0 0h225v202H0zM456 0h144v202H456z"/><path fill="url(#bricks)" d="M0 0h224v197H0zM456 0h144v198H456z"/>
+<path fill="#f3d59a" d="M0 200h600v46H0z"/><path fill="#537867" d="M21 19h145v165H21zM488 24h104v176H488z"/>
+<path fill="#b9d9b8" d="M28 23h59v148H28zM96 23h60v148H96zM500 30h85v133h-85z"/>
+<path fill="#2f7559" d="M3 163q17 -57 55 -24q40 -59 86 1q33 -27 62 0q32 -48 68 -4q51 -66 108 2q64 -57 87 0v63H3z"/>
+<path fill="#6a4633" d="M184 202l13 -98l-28 -104h33l8 75l47 -71h19l-54 105l-5 93z"/>
+<path fill="#ffd35a" d="M0 26Q24 64 73 42Q93 88 157 60Q179 94 222 50Q269 83 303 39Q352 54 363 0H0Z"/>
+<ellipse cx="357" cy="218" rx="111" ry="12" fill="#d9a368"/>
+<path fill="#ab402c" d="M286 219v-106q0 -71 71 -71t71 71v106z"/>
+<path fill="#d75735" d="M277 107q0 -71 71 -71t71 71v109H277z"/>
+<path fill="#983827" d="M272 203h154v15H272zM272 100h154v14H272z"/>
+<rect fill="#682d2a" x="297" y="85" width="101" height="16" rx="6"/>
+<path fill="#fff2cc" d="M325 139h45v29h-45z"/><path fill="none" stroke="#d95735" stroke-width="3" d="M323 139l25 18l24 -18"/>
+<g transform="translate(347 96) rotate(-9)"><path fill="#fff2cc" d="M-32 0v-34h64V0z"/><path stroke="#cfa05e" stroke-width="2" fill="none" d="M-32 -34L1 -10L32 -34"/></g>
+<use href="#leaf" transform="translate(57 57) rotate(-56)"/><use href="#leaf" transform="translate(136 69) rotate(121) scale(.62)"/><use href="#leaf" transform="translate(247 112) rotate(87) scale(.7)"/><use href="#leaf" transform="translate(492 96) rotate(10) scale(.72)"/><use href="#leaf" transform="translate(520 223) rotate(145) scale(.5)"/><use href="#leaf" transform="translate(178 224) rotate(-90) scale(.56)"/>
+</svg>

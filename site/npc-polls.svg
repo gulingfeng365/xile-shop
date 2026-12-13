@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="245" viewBox="0 0 600 245">
+<defs><pattern id="windows" width="48" height="54" patternUnits="userSpaceOnUse"><path fill="#8da797" d="M5 7h33v35H5z"/><path fill="#ffe8ab" d="M6 7h13v35H6z"/></pattern></defs>
+<path fill="#f5bf76" d="M0 0h600v245H0z"/><circle fill="#fff3ad" cx="400" cy="52" r="35"/>
+<path fill="#dc9471" d="M0 0h180v160H0zM195 70h87v90h-87zM300 40h60v140h-60zM419 110V76h28V41h95v137H419z"/>
+<path fill="url(#windows)" d="M0 0h177v99H0zM305 50h50v87h-50zM460 52h77v83h-77z"/>
+<path fill="#ffe3b4" d="M0 89h185v91H0z"/><path fill="#4a736e" d="M0 116h106v55H0zM118 116h52v64h-52z"/>
+<path fill="#da5d38" d="M0 83h183l9 37H0z"/><path fill="#fce3b6" d="M25 83h24l4 37H25zM83 83h24l6 37H84zM140 83h26l9 37h-28z"/>
+<path fill="#527965" d="M0 180h600v65H0z"/><path fill="#325353" d="M0 196h600v49H0z"/><path stroke="#f5d29c" stroke-width="4" stroke-dasharray="90 70" d="M0 225h600"/>
+<path fill="#5f493c" d="M552 0h16v188h-16z"/><g fill="#de8636"><circle cx="578" cy="22" r="85"/><circle cx="498" cy="13" r="49"/></g><circle fill="#eeb138" cx="558" cy="8" r="70"/>
+<path stroke="#1e5045" stroke-width="8" d="M198 96v88"/><circle fill="#207a62" stroke="#fff0b8" stroke-width="5" cx="198" cy="91" r="21"/><path fill="#fff0b8" d="M188 84h20v12h-20z"/>
+<ellipse fill="#203937" cx="392" cy="202" rx="164" ry="6"/>
+<rect fill="#ffeabd" x="243" y="96" width="288" height="99" rx="19"/>
+<path fill="#29876d" d="M243 156h288v22q0 17-19 17H262q-19 0-19-17z"/>
+<path fill="#204e4b" d="M250 109h60v42h-60zM318 109h55v42h-55zM381 109h50v42h-50zM439 109h30v78h-30zM477 109h45v42h-45z"/>
+<path fill="#93b1a0" d="M253 113h52l-36 36h-16zM320 112h42l-36 36h-6zM443 113h20v56h-20zM482 112h31l-31 31z"/>
+<g fill="#183635" stroke="#183635" stroke-width="6"><circle cx="292" cy="189" r="15"/><circle cx="485" cy="189" r="15"/></g><g fill="#a9b8a7"><circle cx="292" cy="189" r="8"/><circle cx="485" cy="189" r="8"/></g>
+<path fill="#fff3a8" d="M513 163h18v8h-18z"/><path fill="#da603d" d="M243 163h9v9h-9z"/>
+</svg>

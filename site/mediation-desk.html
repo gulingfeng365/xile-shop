@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d453d"><title>邻里调解台 · 银杏路</title>
+<link rel="stylesheet" href="/mediation-desk.css?v=47a"><script type="module" src="/mediation-desk.js?v=47a"></script></head>
+<body><nav><a href="/life">← 银杏路生活</a><a href="/workshop">银杏手作所 ↗</a></nav>
+<main><header><div><small>街坊服务　/　手作交接</small><h1>邻里调解台</h1><p>赠礼已领取，双方还想留一份回执？请对方核对交接。记录只对当事双方可见。</p></div>
+<svg viewBox="0 0 260 168" aria-hidden="true">
+<ellipse cx="136" cy="147" rx="112" ry="15" fill="#153b34"/>
+<g transform="translate(24 19) rotate(-13 78 57)"><rect width="142" height="108" rx="7" fill="#284d41"/><rect width="142" height="102" rx="7" fill="#fec964"/><path d="M0 9 70 66 142 9M0 95 53 53M142 95 91 53" fill="none" stroke="#a25b33" stroke-width="3"/></g>
+<g transform="rotate(9 178 95)"><rect x="91" y="26" width="130" height="118" rx="6" fill="#beaa80"/><rect x="91" y="21" width="130" height="118" rx="6" fill="#fff7dd"/><path d="M112 46h64M112 66h88M112 83h61M112 107h35" stroke="#75938a" stroke-linecap="round" stroke-width="6"/></g>
+<circle cx="200" cy="115" r="34" fill="#9c3f24"/><circle cx="200" cy="111" r="33" fill="#d4643b"/><circle cx="200" cy="111" r="27" fill="none" stroke="#ffd889" stroke-width="2"/><path d="m186 111 10 10 19-22" stroke="#fff8dc" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+</header>
+<div class="row"><p id="status" role="status">正在核对手作记录…</p><button id="refresh">刷新</button></div>
+<p id="login" hidden><a href="/account#desk">登录查看我的交接记录 →</a></p>
+<section id="desk" hidden>
+<div id="filters" role="group" aria-label="筛选交接状态">
+<button data-tab="inbox">待我答复</button><button data-tab="ready">可发起</button><button data-tab="sent">等对方</button><button data-tab="done">回执</button>
+</div>
+<p id="hint"></p><div id="list"></div>
+</section>
+<footer>一笔交接只能发起一次。确认、拒绝或撤回只留记录，不改变物品归属，也不扣款。</footer>
+</main>
+<dialog aria-labelledby="question"><h2 id="question"></h2><p id="summary"></p><p id="impact"></p>
+<form method="dialog"><button autofocus id="cancel" value="cancel">返回</button><button id="submit" value="yes">继续</button></form></dialog>
+</body></html>

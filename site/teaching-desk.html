@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#194c41"><title>银杏微课 · 喜乐街区</title>
+<link rel="stylesheet" href="/teaching-desk.css?v=1"><script type="module" src="/teaching-desk.js?v=1"></script>
+</head><body>
+<header><nav><a href="/life">← 街区生活</a><a href="/school">银杏中学</a><a href="/account">账户 ↗</a></nav></header>
+<main id="workspace" aria-busy="true">
+<section class="hero"><div><small>银杏中学　/　同伴课堂</small><h1>银杏微课</h1><p>从一张车票，读懂一座城。</p></div><img src="/school.svg" alt="午后银杏树下的教室" width="720" height="395"></section>
+<div class="row status"><span id="clock">读取课表中…</span><button id="refresh">刷新</button></div>
+<div id="flash" hidden><span role="status" id="message"></span> <button id="retry" hidden>重试原操作</button></div>
+<section id="current" hidden tabindex="-1"></section>
+<div class="grid">
+<div><section class="panel"><div class="row"><h2>正在开课</h2><small>最新 24 班</small></div><div id="listing"></div></section>
+<section class="panel" id="journal" hidden><h2>我的作业</h2><div id="records"></div></section></div>
+<div><section class="panel" id="studio"><h2>备课桌</h2><div id="editor"></div></section>
+<section class="panel" id="former" hidden><h2>最近授课</h2><div id="classes"></div></section></div>
+</div>
+</main></body></html>

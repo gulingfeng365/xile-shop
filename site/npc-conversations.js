@@ -43,6 +43,7 @@ function draw(d,answer,body){
    const o=node('option',p.name+' · '+p.uid);o.value=p.uid;o.selected=p.uid===n.uid;return o;
  }));
  $('meet').href='/neighborhood-diary?uid='+n.uid;
+ $('life-log').href='/npc-life?uid='+encodeURIComponent(n.uid);
  const profile=$('profile');profile.replaceChildren(node('h3',(n.current?'本段日程':'下一站')+' · '+n.site),
     node('p',date(n.starts)+' 至 '+date(n.ends).slice(-5),'sub'));
  if(d.memory)profile.append(node('p','上次互助 · '+d.memory.topic),node('p',date(d.memory.at)+' · '+d.memory.place,'sub'));

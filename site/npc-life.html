@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18463e">
 <title>街坊的一天｜银杏路</title>
-<link rel="stylesheet" href="/npc-life.css?v=47"><script defer src="/npc-life.js?v=47"></script>
+<link rel="stylesheet" href="/npc-life.css?v=47-l3"><script defer src="/npc-life.js?v=47-l3"></script>
 </head>
 <body>
 <header><a href="/life">← 银杏路生活</a><a href="/neighborhood-diary">街坊约簿 ↗</a></header>
 <main>
 <section class="banner">
-<div><small>银杏路　/　街坊小组</small><h1>街坊的一天</h1><p>十二个人，四处常去的地方。<br>今天谁碰见了谁？</p></div>
+<div><small>银杏路　/　街坊小组</small><h1>街坊的一天</h1><p>150 位街坊，四处常去的地方。<br>今天谁碰见了谁？</p></div>
 <svg viewBox="0 0 320 180" aria-hidden="true">
 <path fill="#326858" d="M1 133 144 38 320 90 201 180Z"/>
 <path fill="#c5c593" d="m21 129 128-82 147 47-101 77Z"/>
@@ -32,6 +32,8 @@
 <div id="board" hidden>
 <section class="columns">
 <div>
+<div class="row"><label for="search">找街坊</label><small id="hits" aria-live="polite"></small></div>
+<input id="search" type="search" maxlength="32" placeholder="姓名或编号，如 021" autocomplete="off">
 <label for="who">看看谁的一天</label>
 <select id="who"></select>
 <h2 id="name"></h2><p id="role"></p><p id="visit"></p>
@@ -40,10 +42,10 @@
 <p id="lasting"></p>
 </div>
 <div class="note">
-<h2>上回聊的主意</h2>
+<h2 id="editor-title">上回聊的主意</h2>
 <p id="source"></p><p id="next"></p>
 <button id="pass" hidden>匿名托付这个主意</button>
-<a id="diary">约个时间，搭把手 ↗</a>
+<a id="diary">约个时间，搭把手 ↗</a><a id="go-talk">和这位街坊聊聊 ↗</a>
 <a id="login" href="/account#desk" hidden>登录查看自己的往来 ↗</a>
 </div>
 </section>
@@ -57,6 +59,11 @@
 <div id="pairs"></div>
 </section>
 </div>
+<section id="desk" hidden>
+<h2>索引接力</h2>
+<p class="minor">档案馆和阅读室各有一架待校稿。编目组的十二位街坊轮流写稿和校对。两人不必同时到场，编者也不能给自己审稿。</p>
+<div id="slips"></div>
+</section>
 <footer>跟着街坊约簿的到访时段行动。足迹显示最近两个游戏日里的记录，按需更新。</footer>
 </main>
 </body></html>

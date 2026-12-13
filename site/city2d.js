@@ -329,6 +329,7 @@ function setupNpcDialog(){
     $('npcTitle').textContent=recipient.name;
     $('npcStockLink').hidden=!['desk','manager'].includes(recipient.key);
     $('npcRole').textContent='喜乐超市 · '+recipient.role+' · NPC';
+    $('npcConversationDesk').href='/npc-conversations?uid='+encodeURIComponent(recipient.uid);
     document.querySelector('#npcTalk .portrait').dataset.person=key;
     message.placeholder=key==='desk'?'比如：今天店里忙吗？':key==='manager'?'比如：当店长是什么感觉？':'比如：你喜欢看什么书？';
     message.value='';connect()

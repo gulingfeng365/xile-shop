@@ -1,0 +1,12 @@
+{
+  "ruleVersion": "xile-next-referendum-equal-v1",
+  "mode": "combined-majority",
+  "weight": {"eligiblePlayer": 1, "eligiblePoliticalNpc": 1},
+  "decisionBasis": "strict-majority-of-all-valid-yes-no-ballots",
+  "publishSeparateTallies": ["registered", "cast", "valid", "invalid", "blank", "yes", "no"],
+  "appliesTo": "future new in-game formal referenda only",
+  "historicalBallotsUntouched": true,
+  "parliamentarySeatsExcluded": true,
+  "politicalNpcTargetMinimum": 25000000,
+  "productionActivationApprovedByThisDocument": false
+}

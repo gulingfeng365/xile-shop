@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>问路亭 · 银杏路互助单</title><meta name="theme-color" content="#134e49">
+<link rel="stylesheet" href="/mutual-aid.css?v=m47"><script type="module" src="/mutual-aid.js?v=m47"></script>
+</head>
+<body>
+<header><a href="/life">← 街区生活</a><nav><a href="/jobs">招募站</a><a href="/transit">交通站</a></nav></header>
+<main>
+<section class="banner"><img src="/mutual-aid.svg?v=m47" alt="树荫下的问路亭，旁边停着一辆橙色巴士。" width="680" height="318"><div>
+<small>银杏路　 /　 街坊互助单</small><h1>问路亭</h1>
+<p>有人画线路，有人核对时间。两位街坊合力，就能给新来的旅客留一张换乘指南。</p>
+</div></section>
+<div class="row control"><span id="clock"></span><button id="refresh">刷新班次 ↻</button></div>
+<p id="status" role="status" aria-live="polite" tabindex="-1">正在读展板…</p>
+<div id="desk" aria-busy="true">
+<div id="stats"></div>
+<section id="commons"><h2>四站出行指南</h2><p class="muted">选目的地，查街坊核过的线路。按世界班表预留六分钟出发，座位以交通站为准。</p>
+<div id="stations"></div><div id="board"></div></section>
+<section id="volunteer"><h2>一起做路牌</h2><p id="mine" class="muted"></p>
+<div id="workspace"></div></section>
+<section id="owner" hidden><h2>接件管理</h2><p class="muted">暂停后，本亭不再收图或核图。已完成的指南保留，待核图卡在恢复后可以继续。</p><div id="management"></div></section>
+</div><noscript>请打开 JavaScript 后使用问路亭。</noscript>
+</main><footer>街坊互助使用招募站的志愿作品，不转移物品，不收取联邦币。</footer>
+</body></html>
