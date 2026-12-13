@@ -1,0 +1,26 @@
+{
+  "cfRay": "a698e4a42a71ac0d-PDX",
+  "cloudflarePreviewShard": {
+    "abstain": 18133,
+    "build": "8f494e454c37a152445e2c9e92c0a0931bbe5bfc",
+    "c38Baseline": {
+      "eligibleByBaseline": 38162,
+      "evidenceHash": "df7f2a7eee3a79393ffaf077cbe47a5f2017ab94005bdface31292e8e16ae6f8",
+      "processed": 50000,
+      "scope": "signed-fictional-census-baseline-only",
+      "worldMs": 1798271819092
+    },
+    "evidenceHash": "ccf00d761d137ff54bed7039a601ec957b12184ca7271bebab207fb65778b565",
+    "no": 14892,
+    "part": 0,
+    "processed": 50000,
+    "registered": 47580,
+    "scope": "isolated-preview-only",
+    "yes": 14555
+  },
+  "cpuMs": null,
+  "peakMemoryBytes": null,
+  "requestElapsedMs": 982,
+  "scope": "protected preview only",
+  "productionWrites": 0
+}
