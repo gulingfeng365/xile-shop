@@ -7,11 +7,11 @@ const nat=x=>Number.isSafeInteger(x)&&x>=0&&x<=200_000_000;
 const require=(ok,why)=>{if(!ok)throw Error('chamber-seats:'+why);};
 const order=(a,b)=>a<b?-1:a>b?1:0;
 const METHODS=new Set(['dhondt-v1','sainte-lague-v1']);
-const MODES=new Set(['one-of-two-v1','dual-lane-v1']);
+const OFFICIAL_BALLOT_FORMAT='one-of-two-v1';
 export function deriveChamberSeats({law,tally,slates,independents}={}){
  require(law?.approved===true&&key(law.version)&&METHODS.has(law.partyMethod)
   &&law.independentMethod==='highest-votes-v1'&&law.tieMethod==='leave-unresolved-v1'
-  &&MODES.has(law.ballotFormat),'actual-approved-law-required');
+  &&law.ballotFormat===OFFICIAL_BALLOT_FORMAT&&law.playerWeight===1&&law.politicalNpcWeight===1,'actual-approved-law-required');
  require(tally?.phase==='counted-awaiting-certification'&&key(tally.id)&&tally.ruleVersion===law.version
    &&tally.ballotFormat===law.ballotFormat&&key(tally.scopeId),'law-tally-mismatch');
  const tier=TIERS.indexOf(tally.tier);

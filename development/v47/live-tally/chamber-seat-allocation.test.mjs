@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {deriveChamberSeats} from './chamber-seat-allocation.mjs';
-const law={approved:true,version:'approved-law',partyMethod:'dhondt-v1',independentMethod:'highest-votes-v1',tieMethod:'leave-unresolved-v1',ballotFormat:'one-of-two-v1',scopeId:'district',tier:'district',seats:50,independentSeats:20};
+const law={approved:true,version:'approved-law',partyMethod:'dhondt-v1',independentMethod:'highest-votes-v1',tieMethod:'leave-unresolved-v1',ballotFormat:'one-of-two-v1',playerWeight:1,politicalNpcWeight:1,scopeId:'district',tier:'district',seats:50,independentSeats:20};
 const total={id:'test-election',phase:'counted-awaiting-certification',scopeId:'district',tier:'district',ruleVersion:'approved-law',ballotFormat:'one-of-two-v1',source:{player:{cast:4},npc:{cast:4}},choices:[
  {source:'player',lane:'party',choice:'P1',votes:3},
  {source:'npc',lane:'party',choice:'P2',votes:3},
@@ -28,4 +28,9 @@ test('exact final independent tie leaves reserved seats open with no ID tie-brea
  const tally={...total,source:{player:{cast:21},npc:{cast:0}},choices:pool.map(x=>({source:'player',lane:'independent',choice:x.nominationId,votes:1}))};
  const r=deriveChamberSeats({...args,independents:pool,tally});assert.equal(r.independent.length,0);
  assert.equal(r.ties.independentSeats,20);assert.equal(r.ties.independentNominationIds.length,21);
+});
+
+test('dual lanes and extra NPC weight cannot activate approved-form allocation',()=>{
+ assert.throws(()=>deriveChamberSeats({...args,law:{...law,ballotFormat:'dual-lane-v1'}}),/approved-law/);
+ assert.throws(()=>deriveChamberSeats({...args,law:{...law,politicalNpcWeight:2}}),/approved-law/);
 });

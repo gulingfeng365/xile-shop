@@ -12,7 +12,7 @@ async function fixture(kind='referendum'){
   clockRevision:2,clockAnchorServerMs:100,clockAnchorWorldMs:3000,opensAt:6000,closesAt:11000};
  const c={source:'xile_world_now',revision:2,anchorServerMs:100,anchorWorldMs:3000,rate:50,serverMs:150,worldMs:5500};
  const a={verified:true,role:'superadmin',allowed:['publish-referendum','publish-assembly']};
- const law=kind==='assembly'?{approved:true,official:true,digest:p.lawDigest,id:'approved-city-rule',tier:'city',
+ const law=kind==='assembly'?{approved:true,official:true,digest:p.lawDigest,id:'approved-city-rule',tier:'city',ballotFormat:'one-of-two-v1',playerWeight:1,politicalNpcWeight:1,
   franchise:h(7),nomination:h(8),tally:h(9),tieVacancy:h(10),terms:h(11)}
   :{approved:true,official:true,digest:p.lawDigest,id:'xile-next-referendum-equal-v1',playerWeight:1,politicalNpcWeight:1,
     validBallots:'yes+no',outcome:'strict-majority-of-combined-valid',tie:'not-passed',zeroValid:'no-result'};
@@ -89,4 +89,12 @@ test('actual canonical clock reader uses checked-in xile_world_now on its primar
  const c=await clock();
  assert.equal(c.rate,50);assert.equal(c.revision,1);
  assert.equal(c.worldMs,c.anchorWorldMs+(c.serverMs-c.anchorServerMs)*50);
+});
+
+test('only the confirmed one-choice ballot format and equal weights can become assembly law',async()=>{
+ const f=await fixture('assembly');
+ f.law.ballotFormat='dual-lane-v1';
+ assert.ok((await f.gate.check(id,{})).codes.includes('assembly-election-law-unproven'));
+ f.law.ballotFormat='one-of-two-v1'; f.law.politicalNpcWeight=2;
+ assert.ok((await f.gate.check(id,{})).codes.includes('assembly-election-law-unproven'));
 });

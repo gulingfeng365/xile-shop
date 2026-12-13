@@ -52,7 +52,9 @@ function lawGood(p,law){
     &&law.validBallots==='yes+no'&&law.outcome==='strict-majority-of-combined-valid'
     &&law.tie==='not-passed'&&law.zeroValid==='no-result';
  }
- return is(law.id,ID)&&law.id!==RULE&&law.tier===p.tier&&is(law.franchise,HASH)&&is(law.nomination,HASH)
+ return is(law.id,ID)&&law.id!==RULE&&law.tier===p.tier
+  &&law.ballotFormat==='one-of-two-v1'&&law.playerWeight===1&&law.politicalNpcWeight===1
+  &&is(law.franchise,HASH)&&is(law.nomination,HASH)
   &&is(law.tally,HASH)&&is(law.tieVacancy,HASH)&&is(law.terms,HASH);
 }
 function rosterGood(p,r,c){

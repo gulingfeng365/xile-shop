@@ -1,0 +1,12 @@
+{
+  "version": "xile-civic-ballot-policy-2026-12-14",
+  "basis": "Project owner's confirmed selection on 2026-12-14 Asia/Shanghai",
+  "scope": "Formal chamber elections at each eligible jurisdiction and tier",
+  "format": "one-of-two-v1",
+  "selectionsPerEligibleVoterPerContest": 1,
+  "chooseOneOf": ["party-list", "reserved-independent"],
+  "weights": {"player": 1, "political-npc": 1},
+  "preserveExistingIndependentSeatQuotas": true,
+  "partySeatAllocationMethod": null,
+  "tiePolicy": null
+}
