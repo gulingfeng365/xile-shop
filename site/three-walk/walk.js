@@ -85,7 +85,7 @@
    if(query.get('people')==='off'){canvas.dataset.person='off';return;}
    canvas.dataset.person='loading';
    try{
-     const {loadPedestrian}=await import('./pedestrian.js');
+     const {loadPedestrian}=await import('./pedestrian.js?v=m45');
      if(ticket!==epoch||!running||!scene)return;
      const fixed=query.has('peopleAt')?Number(query.get('peopleAt')):null;
      const loaded=await loadPedestrian({fixed});
@@ -225,14 +225,14 @@
      return;
    }
    try{
-     const handsModule=import('./hands.js?v=m39').catch(()=>null);
+     const handsModule=import('./hands.js?v=m45').catch(()=>null);
      const atlas=new Image();atlas.src='./city-materials.webp';
      const [renderer,data,nav]=await Promise.all([import('./renderer.js?v=m40'),import('./geometry.js?v=m40'),import('./route39.js?v=m40'),atlas.decode()]);
      if(ticket!==epoch)return;
      const opt=new URLSearchParams(location.search).get('asset')!=='legacy';
      let candidate=null;
      if(opt){
-       try{candidate=await (await import('./asset-mart.js')).loadMart();}
+       try{candidate=await (await import('./asset-mart.js?v=m45')).loadMart();}
        catch{ $('edge').textContent='新超市模型未加载，使用旧街景。'; }
      }
      if(ticket!==epoch){candidate?.model.traverse(o=>{
@@ -291,7 +291,7 @@
      addWalker(ticket);
 
      if(!new URLSearchParams(location.search).has('noCar')){
-       Promise.all([import('./parked-car.js'),import('./drive.js?v=36')]).then(async ([mod,drive])=>{
+       Promise.all([import('./parked-car.js?v=m45'),import('./drive.js?v=36')]).then(async ([mod,drive])=>{
          const model=await mod.loadCar();
          if(ticket!==epoch||!scene){
            const resources=new Set();

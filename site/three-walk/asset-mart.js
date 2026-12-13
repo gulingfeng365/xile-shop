@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 export async function loadMart(){
- const gltf=await new GLTFLoader().loadAsync(new URL('./assets/xile-mart.glb',import.meta.url).href);
+ const gltf=await new GLTFLoader().loadAsync(new URL('./assets/xile-mart.glb?v=m45',import.meta.url).href);
  const model=gltf.scene;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),d=bounds.getSize(new T.Vector3());

@@ -1,4 +1,4 @@
-import {mountPoses} from './hand-poses.js?v=m39';
+import {mountPoses} from './hand-poses.js?v=m45';
 const legacy=new Set(['dog','notes','postcard','bookmark','pair-bookmark','tea','soda','snack','noodles','letter-card','chapter-cover']);
 const art=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=m39';
 const phone={id:'carry-phone',name:'随身手机'};
