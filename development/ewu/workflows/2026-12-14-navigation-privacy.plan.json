@@ -1,0 +1,44 @@
+{
+  "baseline": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+  "id": "xile-2026-12-14-navigation-and-privacy",
+  "import_sha256": "4bae709ca2e8177d34afe7e996cd9b8e1f97c4d5e7a0d7e50c6e0405efc65f04",
+  "plan_sha256": "3b9930b34c05846e10e59a7409b8a8b78cbb02867aced1895c50a703d2d013f1",
+  "schema": "ewu-1.1",
+  "start": "2026-12-13T19:12:49Z",
+  "tasks": [
+    {
+      "authors": [
+        "root"
+      ],
+      "criteria": "Home click or tap opens first profile and last ordinal in desktop/touch.",
+      "expected": "Expose political NPC catalog visibly from homepage",
+      "id": "public-directory-link",
+      "kind": "ui",
+      "module": "navigation",
+      "outcome": "public-directory-link",
+      "scope": [
+        "site/index.html",
+        "development/governance/home-directory/*"
+      ]
+    },
+    {
+      "authors": [
+        "astra_assets",
+        "root"
+      ],
+      "criteria": "Authorized owner sees one desk; guests/members do not see it and cannot fetch protected routes; public content stays reachable.",
+      "expected": "Consolidate legitimately hidden pages in one server-enforced superadmin entrance, retain publicly legitimate routes",
+      "id": "owner-hidden-directory",
+      "kind": "feature",
+      "module": "governance",
+      "outcome": "owner-hidden-directory",
+      "scope": [
+        "site/_worker.js",
+        "site/_labs/*",
+        "site/lab*",
+        "site/*",
+        "development/governance/hidden-directory/*"
+      ]
+    }
+  ]
+}

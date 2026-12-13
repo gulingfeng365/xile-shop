@@ -1,0 +1,10 @@
+{
+  "round_id": "xile-2026-12-14-navigation-and-privacy",
+  "recorded_at": "2026-12-13T19:12:49Z",
+  "baseline_commit": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+  "timezone": "Asia/Shanghai",
+  "tasks": [
+    {"id":"public-directory-link","module":"navigation","type":"ui","basis_ewu":1,"scope":"Expose political NPC catalog visibly from homepage","acceptance":"Home click or tap opens first profile and last ordinal in desktop/touch."},
+    {"id":"owner-hidden-directory","module":"governance","type":"feature","basis_ewu":8,"scope":"Consolidate legitimately hidden pages in one server-enforced superadmin entrance, retain publicly legitimate routes","acceptance":"Authorized owner sees one desk; guests/members do not see it and cannot fetch protected routes; public content stays reachable."}
+  ]
+}

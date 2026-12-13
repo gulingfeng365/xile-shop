@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>喜乐 · 开发工作量与质量</title>
+<style>
+:root{color-scheme:light;--teal:#15564b;--ink:#1a3837;--quiet:#506766;--line:#d7e1dd;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:#f4f6f2}
+*{box-sizing:border-box}body{margin:auto;max-width:1280px;padding:clamp(12px,3vw,38px)}
+header,section,footer,.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+header{margin-bottom:22px}h1,h2,p{margin:0}h1{font-size:clamp(1.38rem,4vw,2rem);letter-spacing:-.04em}h2{font-size:1.1rem}
+small,.hint,p{color:var(--quiet);font-size:.9rem}.mark{font:700 .79rem ui-monospace,monospace;letter-spacing:.13em;color:var(--teal)}
+button,select{border-radius:8px;border:1px solid #a4bdb1;color:var(--ink);background:white;padding:.6rem .86rem;min-height:44px;font:inherit}
+button{cursor:pointer}button[aria-pressed=true],#download{background:var(--teal);color:#fff;border-color:var(--teal)}button:hover{box-shadow:0 0 0 2px #9bc5b9}:focus-visible{outline:3px solid #a64806;outline-offset:3px}
+#period{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}section{align-items:stretch;gap:10px}
+.card{flex:1 1 160px;background:white;border:1px solid var(--line);border-radius:13px;padding:14px;overflow-wrap:anywhere}
+.card strong{display:block;font:600 clamp(1.45rem,3vw,2.13rem)/1.6 system-ui;font-variant-numeric:tabular-nums}.card:first-child{background:var(--teal);color:white}.card:first-child small{color:#e5f2ec}
+article{padding:17px;border:1px solid var(--line);border-radius:13px;margin-top:14px;background:#fff}
+.wrap{overflow:auto;margin:8px -4px 0}table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:10px 12px;border-bottom:1px solid #e2eae5;text-align:right}th{font-weight:600;color:var(--quiet);background:#f4f7f5}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#f4f7f5;white-space:normal;overflow-wrap:anywhere;min-width:7.8rem;max-width:14rem}
+tr:last-child td{border-bottom:none}.note{padding:12px 0;font-size:.9rem}.muted{color:#627574}
+label{display:block;margin-top:14px}select{max-width:100%;display:block;width:min(100%,37rem);margin-top:4px}
+footer{padding:18px 0}summary{cursor:pointer;font-weight:600;padding:10px 0}details{margin-top:8px}#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}#fields p{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:7px 0}#fields b{color:var(--ink)}
+@media(max-width:560px){.card{flex-basis:43%;padding:11px}article{padding:12px}th:first-child,td:first-child{max-width:7.8rem}button{padding:.55rem .72rem}}
+@media print{button,select,#period{display:none}.wrap{overflow:visible}table{font-size:9pt;white-space:normal}td,th{padding:4px}article{break-inside:avoid}}
+</style>
+<header><div><div class="mark">喜乐 / EWU 1.1 · 私有离线报告</div><h1>开发工作量与质量</h1></div><button id="download">下载汇总 JSON</button></header>
+<main><section id="cards" aria-label="累计工作量"></section>
+<p class="note" id="coverage"></p>
+<article><h2>工作量明细</h2><nav id="period" aria-label="切换统计维度"></nav>
+<p id="summary" role="status"></p><div class="wrap" id="overview" tabindex="0" role="region" aria-label="工作量表，可横向滚动"></div></article>
+<article><h2>质量与性能记录</h2><p>按完成时间排列。箭头左侧是改动前，右侧是改动后；不同测试环境与指标不可直接比较。</p>
+<div class="wrap" id="quality" tabindex="0" role="region" aria-label="按轮质量与性能，可横向滚动"></div></article>
+<article><h2>单轮核对</h2><label>选择轮次<select id="pick"></select></label><p class="note" id="detail" aria-live="polite"></p>
+<div class="wrap" id="tasks" role="region" aria-label="交付与验收，可横向滚动" tabindex="0"></div>
+<details><summary>展开全部指标</summary><div id="fields"></div></details></article>
+<footer><small>UTC+8 · 周一为周首 · 跨期整轮归入完成日。— 表示不可获取，不是零。项目总量按首次验收的交付编号去重，协作份额按署名人数均分，仅供归属分析。</small></footer></main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent), rows=data.round;
+const metrics='计时秒数 新增行 删除行 累计改动行 最终留存变更行 有效行 新文件 修改文件 删除文件 有效文件 模块数 提交数 新功能 重构 修复缺陷 新增测试 通过测试 总测试 渲染次数 截图审核 代理任务 代理秒数 代理完成率 并行利用率 留存率 返工率 缺陷修复率 回归率 部署成功率 视觉分/时 功能分/时 性能增益/时 基础EWU 有效EWU EWU/时 新增模型 优化模型 新增材质 优化材质 新增纹理 优化纹理 新增动画 优化动画 新增场景 优化场景 累计新增行 累计删除行'.split(' ');
+const keys='seconds added deleted churn retained effective_lines files_added files_modified files_deleted effective_files modules commits features refactors bugs_fixed tests_new tests_passed tests_total renders screenshot_audits agent_tasks agent_seconds agent_completion parallel_utilization retention rework_rate bug_fix_rate regression_rate deploy_success_rate visual_per_hour functionality_per_hour performance_per_hour base_ewu effective_ewu ewu_per_hour models_new models_optimized materials_new materials_optimized textures_new textures_optimized animations_new animations_optimized scenes_new scenes_optimized churn_added churn_deleted'.split(' ');
+const fmt=x=>x==null?'—':typeof x==='number'?x.toLocaleString('zh-CN',{maximumFractionDigits:6}):x;
+const elt=(tag,value,parent)=>{const e=document.createElement(tag);if(value!=null)e.textContent=String(value);parent.append(e);return e};
+function table(id,heads,records){
+ const host=$(id);host.replaceChildren();if(!records.length){elt('p','没有可归属的记录。',host);return}
+ const t=elt('table',null,host),hr=elt('tr',null,elt('thead',null,t)),body=elt('tbody',null,t);
+ heads.forEach(h=>elt('th',h,hr).scope='col');
+ for(const record of records){const tr=elt('tr',null,body);record.forEach((v,i)=>{const e=elt(i?'td':'th',fmt(v),tr);if(!i)e.scope='row';if(v==null)e.className='muted'})}
+}
+const a=data.all;
+for(const [title,n] of [['累计有效 EWU',a.metrics.effective_ewu],['已有评分的小计',a.observed_ewu],['已计量轮次 / 记录',a.scored_rounds+' / '+a.rounds],['去重后提交',a.metrics.commits]]){
+ const card=elt('div',null,$('cards'));card.className='card';elt('small',title,card);elt('strong',fmt(n),card)
+}
+$('coverage').textContent=(a.scored_rounds<a.rounds?'存在未计量轮次，已知小计不能替代累计值。':'')+'重复验收不再累计：'+a.repeated_outcomes+' 项。';
+const periods={round:'每轮',day:'每日',week:'每周',month:'每月',all:'累计',module:'模块',agent:'专业代理'};
+function view(k){
+ for(const b of $('period').children)b.setAttribute('aria-pressed',String(b.dataset.key===k));
+ const share=k==='agent'||k==='module';
+ $('summary').textContent=periods[k]+' · '+(share?'共同完成的任务可列在多位作者名下，次数不可相加。':'多轮净增删、比例等无法从独立快照可靠重算时留空。');
+ if(share){table('overview',[periods[k],'轮次','参与任务','首次通过','协作任务','归属 EWU','记录时长（秒）'],Object.entries(data[k]).map(([name,g])=>[name,g.ids.length,g.tasks,g.accepted,g.shared,g.effective_ewu,g.seconds]));return}
+ const values=k==='all'?[['全部',data.all]]:k==='round'?rows.map(r=>[r.id,r]):Object.entries(data[k]);
+ table('overview',[k==='week'?'周一':periods[k],'有效 EWU','EWU/时','计时秒数','新增行','删除行','有效行','提交数'],values.slice().reverse().map(([name,r])=>[name,...['effective_ewu','ewu_per_hour','seconds','added','deleted','effective_lines','commits'].map(key=>r.metrics[key])]));
+}
+for(const [k,name] of Object.entries(periods)){const b=elt('button',name,$('period'));b.dataset.key=k;b.onclick=()=>view(k)}view('round');
+const pair=q=>q.before==null&&q.after==null?null:fmt(q.before)+' → '+fmt(q.after);
+table('quality',['轮次','完成时间','视觉','功能','性能','改进方向','结果','部署'],rows.map(r=>{const q=r.quality,p=q.performance;return [r.id,r.end.slice(0,16).replace('T',' '),pair(q.visual),pair(q.functionality),[p.name,p.unit].filter(Boolean).join(' · ')||null,p.lower_better==null?null:p.lower_better?'越低越好':'越高越好',pair(p),[r.deployment.environment,r.deployment.status].filter(Boolean).join(' · ')||null]}));
+function show(i){
+ const r=rows[i];$('detail').textContent=(r.historical?'历史增量，无前置权重。':'')+r.baseline.slice(0,9)+' → '+r.current.slice(0,9)+' · 本轮原报 '+fmt(r.as_reported_ewu)+' EWU · 去重后 '+fmt(r.metrics.effective_ewu);
+ table('tasks',['任务','模块','贡献者','验收','基础 EWU','质量分','计入 EWU'],r.tasks.map(t=>[t.id,t.module,t.authors.join('、')||null,t.duplicate?'重复交付':t.accepted?'通过':'未计入',t.base,t.score,t.credit]));
+ $('fields').replaceChildren();keys.forEach((key,j)=>{const x=r.metrics[key];elt('b',x!=null&&j>=22&&j<=28?fmt(100*x)+'%':fmt(x),elt('p',metrics[j],$('fields')))})
+}
+rows.forEach((r,i)=>elt('option',r.day+' · '+r.id,$('pick')).value=i);
+$('pick').selectedIndex=rows.length-1;$('pick').onchange=e=>show(e.target.selectedIndex);show(rows.length-1);
+$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='aggregate.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};
+</script></html>
