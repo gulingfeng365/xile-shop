@@ -42,22 +42,29 @@ def main():
     # Validate both the guarded health route and the site players actually open.
     for base in [alias,BRANCH]:
         ready=False
+        diag={}
         for attempt in range(12):
             blocked=[]
             for path in PATHS:
                 status,headers,_=req(base,path,{})
                 require(not 200<=status<300,f'{base}{path}: unauthenticated access unexpectedly succeeded')
-                blocked.append(access_redirect(status,headers,team))
+                redirect_ok=access_redirect(status,headers,team)
+                blocked.append(redirect_ok)
+                diag[f'guest {path}']=str(status)+(' expected Access redirect' if redirect_ok else '')
             if all(blocked):
                 c,_,health=req(base,PATHS[0],creds)
-                if health_ready(c,health,sha):
+                verified=health_ready(c,health,sha)
+                diag['CI health']=str(c)+(' exact build' if verified else '')
+                if verified:
                     c,h,home=req(base,PATHS[1],creds)
-                    if home_ready(c,h,home):
+                    visible=home_ready(c,h,home)
+                    diag['CI homepage']=str(c)+(' expected homepage' if visible else '')
+                    if visible:
                         ready=True
                         break
             if attempt<11:
                 time.sleep(4)
-        require(ready,f'{base}: Access, exact build, test DBs, or homepage not confirmed')
+        require(ready,f'{base}: protected preview checks did not pass ({diag})')
     print('Both protected Preview URLs matched the exact commit and three sandbox bindings, and served the homepage.')
 if __name__=='__main__':
     try:main()
