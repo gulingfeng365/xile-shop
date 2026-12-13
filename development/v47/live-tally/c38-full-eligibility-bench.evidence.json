@@ -1,0 +1,16 @@
+{
+  "scope": "signed fictional census baseline only; not official eligibility",
+  "worldMs": 1798271819092,
+  "revision": 1,
+  "verifiedParts": 500,
+  "processed": 25000000,
+  "eligibleByBaseline": 19168029,
+  "wallSeconds": 15,
+  "orderedRoot": "5eb5727370a8d944b2bd39ff7f8e223465ade8fa7130a3efffefd4d671f50841",
+  "maxLocalRssKiB": 214708,
+  "signaturesCheckedForCatalogue": true,
+  "simulationClockReadOnly": true,
+  "trackedRealPlayers": 0,
+  "officialBallots": 0,
+  "includesAuthoritativeLifecycleOverlay": false
+}
