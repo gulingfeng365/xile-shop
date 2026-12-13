@@ -1,0 +1,21 @@
+{
+  "scope": "isolated-preview-only",
+  "verified": {
+    "birthRows": 1,
+    "before18": 0,
+    "on18": 1,
+    "afterDeath": 0,
+    "frozenAdultReplayed": true,
+    "birthAppendOnly": true
+  },
+  "cleanup": 0,
+  "problem": null,
+  "localTestsPassed": 5,
+  "verifiedSignedC38FirstShard": {
+    "identities": 50000,
+    "distinct": 50000,
+    "c38DistrictIndices": 8
+  },
+  "productionWrites": 0,
+  "note": "Actual isolated Cloudflare D1 for a synthetic birth/death via connector, not Worker capacity and not official publication."
+}

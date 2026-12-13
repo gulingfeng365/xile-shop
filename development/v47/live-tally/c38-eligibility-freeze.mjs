@@ -1,0 +1,116 @@
+// Private rollout candidate. The C38 signed baseline is an identity source,
+// not an official electoral roll. A contest must separately approve this basis.
+import {npcV2ProfileDocumentHash as digest} from './npc-v2-frozen-profile-source.mjs';
+import {npcV2FrozenRollRoot} from './npc-political-v2-receipt.mjs';
+const POP=25_000_000,MAX_POP=100_000_000,PART=50_000,MIN=1767225600000,MAX=253402271999999;
+const C38='5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e';
+const ADAPTER='91b5dc6fdd390411ae9cd2ca7f3185714b103830d67f719a5c0b41ee2030367e';
+const H=/^[a-f0-9]{64}$/;
+const ID=/^[A-Za-z0-9_-]{1,64}$/;
+const CID=/^PN[0-9]{9}$/;
+const N=(x,lo,hi)=>Number.isSafeInteger(x)&&x>=lo&&x<=hi;
+const is=(r,x)=>typeof x==='string'&&r.test(x);
+const req=(ok,msg)=>{if(!ok)throw Error('c38-eligibility:'+msg);};
+const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
+const main=db=>typeof db.withSession==='function'?db.withSession('first-primary'):db;
+const sha=x=>digest(JSON.stringify(x));
+const location=(district,station)=>N(district,0,7)&&N(station,district*16,district*16+15);
+function districts(list){
+ req(Array.isArray(list)&&list.length>=1&&list.length<=8&&list.every(x=>N(x,0,7))&&new Set(list).size===list.length,'invalid-district-scope');
+ return Object.freeze([...list].sort((a,b)=>a-b));
+}
+function structure(f){
+ req(f&&is(ID,f.contestId)&&N(f.cutoffWorldMs,MIN,MAX)&&N(f.clockRevision,1,2147483647)
+  &&N(f.eventHighWater,0,Number.MAX_SAFE_INTEGER)&&f.censusManifest===C38&&f.censusAdapter===ADAPTER&&N(f.birthHighWater,0,MAX_POP-POP)&&f.population===POP+f.birthHighWater
+  &&f.rule==='c38-adult-resident/2','invalid-frozen-fence');
+ const scoped=districts(f.districts);
+ return [f.rule,f.contestId,f.cutoffWorldMs,f.clockRevision,f.eventHighWater,f.birthHighWater,C38,ADAPTER,f.population,scoped];
+}
+// Same UTC+8 civic day and March 1 leap-day convention as signed C38.
+export function ageAtWorldTime(birthMs,worldMs){
+ req(N(birthMs,MIN,MAX)&&N(worldMs,birthMs,MAX),'invalid-birth-time');
+ const birth=new Date(birthMs+28_800_000),now=new Date(worldMs+28_800_000);
+ const y=now.getUTCFullYear()-birth.getUTCFullYear();
+ return y-Number(now.getUTCMonth()<birth.getUTCMonth()||
+  (now.getUTCMonth()===birth.getUTCMonth()&&now.getUTCDate()<birth.getUTCDate()));
+}
+export function bornC38Cid(seq){
+ req(N(seq,1,MAX_POP-POP),'invalid-birth-sequence');
+ return 'PN'+String(40_000_000+seq).padStart(9,'0');
+}
+export function newC38EligibilityFreezeReader({db,source,readClock}={}){
+ const pins=source?.pins;
+ req(typeof db?.prepare==='function'&&typeof readClock==='function'&&typeof source?.range==='function'
+  &&pins?.manifestDigest===C38&&pins.adapterSha256===ADAPTER&&pins.total===POP
+  &&pins.purpose==='signed-fictional-census-baseline-only'&&pins.liveState===false&&pins.officialVoting===false,'unverified-c38-identity-source');
+ async function freeze({contestId,districts:scope}={}){
+  const selected=districts(scope);
+  req(is(ID,contestId),'invalid-contest');
+  const clock=await readClock();
+  req(clock?.source==='xile_world_now'&&clock.rate===50&&N(clock.worldMs,MIN,MAX)&&N(clock.revision,1,2147483647)
+     ,'missing-authoritative-clock');
+  // One primary statement captures both event fences. Later insertions do not
+  // leak into an old poll, even if they carry an earlier effective date.
+  const mark=await q(main(db),`SELECT (SELECT coalesce(max(seq),0) FROM xile_c38_civic_events) AS seq,
+    (SELECT coalesce(max(seq),0) FROM xile_c38_civic_births WHERE birth_world_ms<=? AND clock_revision<=?) AS births`,clock.worldMs,clock.revision).first();
+  req(N(mark?.seq,0,Number.MAX_SAFE_INTEGER)&&N(mark?.births,0,MAX_POP-POP),'missing-event-fence');
+  const fence={rule:'c38-adult-resident/2',contestId,cutoffWorldMs:clock.worldMs,clockRevision:clock.revision,
+   eventHighWater:mark.seq,birthHighWater:mark.births,censusManifest:C38,censusAdapter:ADAPTER,population:POP+mark.births,districts:selected};
+  return Object.freeze({...fence,basisDigest:await sha(structure(fence))});
+ }
+ async function readPart({fence,expectedBasis,part,commitment}={}){
+  req(is(H,expectedBasis)&&fence?.basisDigest===expectedBasis&&await sha(structure(fence))===expectedBasis
+    &&is(H,commitment)&&N(part,0,Math.ceil(fence.population/PART)-1),'unapproved-frozen-fence');
+  const [rule,contestId,worldMs,revision,water,birthWater,,,population,scope]=structure(fence);
+  const first=part*PART+1,count=Math.min(PART,population-first+1),last=first+count-1;
+  const batch=await q(main(db),`SELECT seq,ordinal,cid,world_ms,clock_revision,kind,district,station,source_root
+    FROM xile_c38_civic_events WHERE ordinal BETWEEN ? AND ? AND seq<=?
+     AND world_ms<=? AND clock_revision<=? ORDER BY ordinal,world_ms,seq LIMIT 10001`,
+   first,last,water,worldMs,revision).all();
+  req(batch?.success===true&&Array.isArray(batch.results)&&batch.results.length<=10000,'missing-or-unbounded-world-projection');
+  const contexts=new Map();
+  for(const event of batch.results){
+   req(N(event.seq,1,water)&&N(event.ordinal,first,last)&&is(CID,event.cid)&&N(event.world_ms,MIN,worldMs)
+    &&N(event.clock_revision,1,revision)&&is(H,event.source_root)
+    &&(event.kind==='residence'?location(event.district,event.station):(['outside','deceased'].includes(event.kind)&&event.district===null&&event.station===null)),
+    'invalid-world-projection');
+   const prev=contexts.get(event.ordinal);
+   req(!prev||(prev.last<event.world_ms&&!prev.deceased&&prev.cid===event.cid),'conflicting-world-projection');
+   contexts.set(event.ordinal,{cid:event.cid,last:event.world_ms,deceased:event.kind==='deceased',resident:event.kind==='residence',
+    district:event.district,station:event.station});
+  }
+  const cids=[],districtCounts=Array(8).fill(0),seen=new Set(),allowed=new Set(scope);
+  async function* frozenPeople(){
+   if(first<=POP){yield* source.range(first,count,worldMs);return;}
+   for(let seq=first-POP;seq<=last-POP;seq+=500){
+    const end=Math.min(last-POP,seq+499);
+    const births=await q(main(db),`SELECT seq,birth_world_ms,clock_revision,district,station,source_root FROM xile_c38_civic_births
+      WHERE seq BETWEEN ? AND ? AND seq<=? ORDER BY seq`,seq,end,birthWater).all();
+    req(births?.success===true&&Array.isArray(births.results)&&births.results.length===end-seq+1,'incomplete-birth-page');
+    for(const [i,b] of births.results.entries()){
+     req(b.seq===seq+i&&N(b.birth_world_ms,MIN,worldMs)&&N(b.clock_revision,1,revision)
+       &&location(b.district,b.station)&&is(H,b.source_root),'invalid-birth-record');
+     const cid=bornC38Cid(b.seq);
+     yield {ordinal:POP+b.seq,uid:cid,worldMs,profile:{cid,district:b.district,station:b.station,
+       censusTier:'political',adult:ageAtWorldTime(b.birth_world_ms,worldMs)>=18,aliveInBaseline:true}};
+    }
+   }
+  }
+  let ordinal=first;
+  for await(const x of frozenPeople()){
+   const p=x.profile,event=contexts.get(ordinal);
+   req(x.ordinal===ordinal&&x.worldMs===worldMs&&x.uid===p?.cid&&is(CID,p.cid)&&!seen.has(p.cid)
+     &&p.censusTier==='political'&&typeof p.adult==='boolean'&&typeof p.aliveInBaseline==='boolean'
+     &&location(p.district,p.station)&&(!event||event.cid===p.cid),'misbound-c38-identity');
+   seen.add(p.cid);
+   const resident=event?event.resident:true,d=event?event.district:p.district;
+   if(p.adult&&p.aliveInBaseline&&resident&&!event?.deceased&&allowed.has(d)){cids.push(p.cid);districtCounts[d]++;}
+   ordinal++;
+  }
+  req(ordinal===last+1,'incomplete-c38-part');
+  const rollRoot=await npcV2FrozenRollRoot({contestId,commitment,part},cids);
+  return Object.freeze({rule,basisDigest:expectedBasis,part,first,count,registered:cids.length,
+   districts:Object.freeze(districtCounts),rollRoot});
+ }
+ return Object.freeze({freeze,readPart});
+}
