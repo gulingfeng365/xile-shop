@@ -1,0 +1,9 @@
+{
+  "requirement": "Counting preview totals belong only in polls[].options; elections[].options retain null until final-compatible cast. Keep latest page on fetch retry and bound secondary requests.",
+  "fixture": {
+    "liveCard": true,
+    "partial": true,
+    "reported": 1100,
+    "stationsTotal": 2080
+  }
+}
