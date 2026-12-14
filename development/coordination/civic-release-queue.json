@@ -1,0 +1,19 @@
+{
+  "version": "civic-release-queue/2",
+  "recordedAt": "2026-12-14T09:17:00+08:00",
+  "goal": "Enable verified nationwide referendums and independent official chamber releases on 喜乐.shop. Never create a real election merely to demonstrate the feature.",
+  "activeLimitIncludingRoot": 7,
+  "teamModelPolicy": {"firstTier": "Astra Ultra", "implementationAndReview": "Astra xHigh"},
+  "production": {"electionAdditiveMigrations": "verified", "worldAdditiveMigrations": "verified", "officialSiteChanged": false},
+  "tasks": [
+    {"id":"national-stations-v2","state":"running","owner":"national referendum architecture","dependsOn":[],"files":["official-r-launch-partitions-v2.mjs"],"acceptance":["1024 named NPC stations and separate online station","v1 archive unchanged","bounded private per-part encoding; no request-wide census scan"]},
+    {"id":"national-geography-pin","state":"running","owner":"release control architecture","dependsOn":[],"files":["official nationwide v2 manifest and directory approval adapter"],"acceptance":["independent directory and roll-witness signatures with separate public keys","does not designate chamber districts","historical v1 unaffected"]},
+    {"id":"station-disclosure","state":"running","owner":"independent election privacy audit","dependsOn":[],"files":["official-c38-route-composer.mjs","official-station-progress.mjs","official-station-disclosure.mjs"],"acceptance":["both official read endpoints apply the same frozen disclosure policy","no exact small cohort inference by subtracting source or national totals","no materialization of unverified ballots"]},
+    {"id":"chamber-authority","state":"running","owner":"four-tier chamber architecture","dependsOn":[],"files":["official-chamber-launch-authority.mjs"],"acceptance":["frozen approved CID and candidate order","Sainte-Laguë and unresolved final-seat ties","no inferred district genealogy"]},
+    {"id":"official-trust-bindings","state":"blocked","owner":"formal signing custody","dependsOn":["national-geography-pin"],"blocker":"Production has no independently provisioned approved signing custody or authority for official world eligibility and no formal territory manifest.","acceptance":["private server-only custody","distinct verifier and writer bindings","game-derived roster approved and independently auditable"]},
+    {"id":"national-integration","state":"queued","owner":"integration lead","dependsOn":["national-stations-v2","national-geography-pin","station-disclosure","official-trust-bindings"],"acceptance":["same-origin ballot and withdrawal authorized","encrypted NPC ballot receipts and admissible grouping consistent","real eligible accounts can vote without legacy fallback"]},
+    {"id":"public-release","state":"queued","owner":"release engineering","dependsOn":["national-integration"],"acceptance":["reproducible narrow baseline plus rollback not revealing new votes","formal readiness without polluting production assets or votes","verified normal site entry; no replay labelled live"]}
+  ],
+  "nextExecutable": ["national-stations-v2","national-geography-pin","station-disclosure","chamber-authority"],
+  "releaseGuard":"Keep preview isolated; no new load run or automatic main merge. Do not withhold a qualified national release solely for unrelated chamber readiness."
+}
