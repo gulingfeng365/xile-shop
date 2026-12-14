@@ -1,0 +1,21 @@
+{
+  "sourcePackageSha256": "dc080f97c9c8de91eb3c9ad4bd63d79325958ef492e8b90112ce305d63abd530",
+  "worldOriginSchema": {
+    "appliedStatements": 17,
+    "beforeActivation": {
+      "origins": 0,
+      "source": 0,
+      "exports": 0
+    },
+    "preservedPriorHistory": true
+  },
+  "operatorAuthorization": "2026-12-14 09:59 SGT: start recording from activation, preserve signed identity catalog, no fabricated history",
+  "originScheduledUTC": "2026-12-14T02:28:00.000Z",
+  "privateBoundary": {
+    "workersDev": false,
+    "preview": false,
+    "opensReferendum": false,
+    "productionPagesUnchanged": true
+  },
+  "currentlyVerified": "private writer deployed with scoped D1 and a one-time schedule armed, origin not yet created"
+}
