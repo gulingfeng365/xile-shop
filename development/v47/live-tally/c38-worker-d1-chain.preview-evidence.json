@@ -1,0 +1,28 @@
+{
+  "cfRay": "a698f93f2caaf71c-LAX",
+  "cloudflareC38WorkerD1Chain": {
+    "build": "f7ea11c84b31abb359cda416a9974576f7f2cb1b",
+    "cleanup": 0,
+    "evidence": {
+      "combinedValid": 28805,
+      "duplicateReceiptsIgnored": true,
+      "eligibleNpc": 47502,
+      "encryptedNpcArchives": 2,
+      "firstShardAwaitedSecond": true,
+      "npcShards": 2,
+      "outcome": "pass",
+      "processedNpc": 50002,
+      "proofs": 3,
+      "publishedCertificates": 1
+    },
+    "ok": true,
+    "scope": "isolated-preview-only",
+    "stage": "certificate"
+  },
+  "cpuMs": null,
+  "peakMemoryBytes": null,
+  "requestElapsedMs": 8355,
+  "officialPollsCreated": 0,
+  "touchedProduction": false,
+  "workflowRun": 49182888754
+}
