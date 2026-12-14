@@ -2,8 +2,9 @@
 // account data, election publication, private APIs, or scheduled events.
 const BASE='https://xile-shop.pages.dev';
 const CSS_PATH='/assembly-election-directory.css';
+const JS_PATH='/assembly-election-directory.js';
 const SCOPE='xile-chamber-structure-v1';
-const STYLE='<link rel="stylesheet" href="'+CSS_PATH+'?v=1">';
+const ASSETS='<link rel="stylesheet" href="'+CSS_PATH+'?v=1"><script defer src="'+JS_PATH+'?v=1"></script>';
 const TIER=[
  ['federal','联邦议会',500,150],['state','州议会',250,100],['city','市议会',150,50],['district','区议会',50,20],
 ];
@@ -33,12 +34,26 @@ const CSS=`#${SCOPE}{margin:1.25rem 0}#${SCOPE} h2{margin-top:0}
 ${TIER.map(([id])=>`main:has(#parliament [data-tier="${id}"][aria-pressed="true"]) #${SCOPE} .xcd-tier:not([data-election-tier="${id}"]){display:none}`).join('\n')}
 `;
 
+const SCRIPT=`(() => {
+  'use strict';
+  const container=document.getElementById('parliament');
+  if(!container)return;
+  const buttons=Array.from(container.querySelectorAll('[data-tier][aria-pressed]'));
+  function readTier(){
+    const requested=new URL(location.href).searchParams.get('tier');
+    const button=buttons.find(b=>b.dataset.tier===requested);
+    if(button&&button.getAttribute('aria-pressed')!=='true')button.click();
+  }
+  readTier();
+  addEventListener('popstate',readTier);
+})();`;
+
 const headEnd=/<\/head>/i;
 const board=/<(?:header|section)\b[^>]*\bid=(['"])proposal-board\1[^>]*>/i;
 export function injectAssembly(html){
  if(typeof html!=='string'||html.length>250000||!html.includes('id="parliament"')||html.includes('id="'+SCOPE+'"')||
   !headEnd.test(html)||!board.test(html))return html;
- return html.replace(headEnd,m=>STYLE+m).replace(board,m=>CARD+m);
+ return html.replace(headEnd,m=>ASSETS+m).replace(board,m=>CARD+m);
 }
 
 const assetHeaders=(type)=>({'content-type':type,'cache-control':'public,max-age=600','x-content-type-options':'nosniff'});
@@ -58,6 +73,7 @@ export function createAssemblyStructureWorker({fetchOrigin=fetch}={}){
    if(!/^\/assembly/.test(u.pathname))return new Response('Not found',{status:404});
    if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
    if(u.pathname===CSS_PATH)return new Response(request.method==='HEAD'?null:CSS,{headers:assetHeaders('text/css; charset=utf-8')});
+   if(u.pathname===JS_PATH)return new Response(request.method==='HEAD'?null:SCRIPT,{headers:assetHeaders('application/javascript; charset=utf-8')});
    const isAssembly=u.pathname==='/assembly'||u.pathname==='/assembly/';
    const target=new URL(BASE);
    target.pathname=isAssembly?'/assembly':u.pathname;
