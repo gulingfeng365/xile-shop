@@ -3,7 +3,7 @@ import {packVerifiedStationProof,unpackAuthenticatedStationProof} from './offici
 // generated here. Reconstruct the original signed ballot commitment from the
 // encrypted ordinal archive and the independently frozen residence projection.
 import {canonicalNpcV2Preset} from './npc-political-v2-receipt.mjs';
-import {createC38StationPartitionCompiler} from './official-r-launch-partitions.mjs';
+import {createVersionedStationPartitionCompiler} from './official-r-launch-partitions-v2.mjs';
 const need=(x,m)=>{if(!x)throw Error('npc-station-proof:'+m)};
 const int=(n,max=253402271999999)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const h=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
@@ -49,7 +49,7 @@ const captured=({id,registry,commitment,planRoot,closedAt})=>Object.freeze({id,r
 const isContext=(x,c)=>['id','registry','commitment','planRoot'].every(k=>x?.[k]===c[k]);
 export function createNpcStationContributions({db,readVerifiedPartitionPlan,readPrivatePackage,readApprovedCrosswalk,directory,
  eligibility,verifier,privateBallotVault,entropy,model,readWorldClock,checkpointKey}={}){
- need([db?.prepare,readVerifiedPartitionPlan,readPrivatePackage,readApprovedCrosswalk,directory?.read,eligibility?.readPart,
+ need([db?.prepare,readVerifiedPartitionPlan,readPrivatePackage,readApprovedCrosswalk,eligibility?.readPart,
   verifier?.verifiedReceipt,privateBallotVault?.open,entropy?.loadForCount,model?.prepare,readWorldClock].every(f=>typeof f==='function')
   &&checkpointKey?.type==='secret'&&checkpointKey.extractable===false&&checkpointKey.algorithm.name==='HMAC'
   &&checkpointKey.algorithm.hash?.name==='SHA-256'&&checkpointKey.algorithm.length>=256
@@ -83,7 +83,7 @@ export function createNpcStationContributions({db,readVerifiedPartitionPlan,read
   need(frozen?.contestId===id&&frozen.registry===registry&&frozen.commitment===commitment
    &&(await canonicalNpcV2Preset(frozen)).commitment===commitment
    &&r.first_ordinal===part*50000+1&&r.ordinal_count===Math.min(50000,frozen.population-r.first_ordinal+1),'wrong-frozen-context');
-  const compiler=await createC38StationPartitionCompiler({id,registry,commitment,npcManifest:plan.npcManifest,readPrivatePackage,readApprovedCrosswalk,directory,eligibility});
+  const compiler=await createVersionedStationPartitionCompiler({id,registry,commitment,mappingVersion:plan.mappingVersion,npcManifest:plan.npcManifest,readPrivatePackage,readApprovedCrosswalk,directory,eligibility});
   const bits=await privateBallotVault.open({receipt:b,count:r.ordinal_count,archive:{format:'xile-npc-ordinal-ballot/1',keyId:r.key_id,
     first:r.first_ordinal,count:r.ordinal_count,contextDigest:r.context_digest,nonce:r.nonce,cipher:r.ciphertext}});
   const ballots=[],byStation=new Map(p.stations.map(s=>[s.id,zero()]));
@@ -145,4 +145,5 @@ export function createNpcStationContributions({db,readVerifiedPartitionPlan,read
  }
  return Object.freeze({verifyPart,checkpointPart,readVerifiedContributions});
 }
+
 

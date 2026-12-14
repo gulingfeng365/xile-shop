@@ -1,3 +1,4 @@
+import {freezeDisclosureCohort} from './official-station-disclosure.mjs';
 // Server-side adapter. Processing batches, shard numbers and individual votes
 // are never public. A station is complete only on an independent attestation.
 const H=/^[a-f0-9]{64}$/,ID=/^[A-Za-z0-9_-]{1,64}$/;
@@ -32,6 +33,37 @@ export function publicStationProgress(s,phase){
  }
  return {total:s.total,completed:s.completed,results};
 }
+// Private, request-local proof association. No private station is serialized
+// or stored in response headers, analytics, or an election-wide cache.
+const proofs=new WeakMap();
+const statsKeys=['registered','yes','no','invalid','blank','valid','cast','abstain'];
+export function projectOfficialStationDisclosure(raw,wire){
+ const phase=wire.phase,certified=phase==='certified';
+ const withheld={disclosure:certified?'withheld':'station-only',player:null,politicalNpc:null,combined:null,outcome:null};
+ const proof=proofs.get(raw);
+ if(!proof||proof.id!==wire.id)return {...withheld,stations:null};
+ if(!post.includes(phase))return {...withheld,stations:publicStationProgress(raw,phase)};
+ if(proof.phase!==phase&&!(phase==='counting'&&proof.phase==='counted-awaiting-certification'))
+   throw Error('station-disclosure:phase-mismatch');
+ const done=proof.reconciled.length===raw.total;
+ if(certified&&done){
+  for(const k of keys){
+   const bins=proof.sums[k],group=wire[k];
+   const valid=bins.yes+bins.no,cast=valid+bins.blank+bins.invalid;
+   const computed={...bins,valid,cast,abstain:bins.registered-cast};
+   need(statsKeys.every(f=>computed[f]===group?.[f]),'certified-source-mismatch');
+  }
+  const total=wire.combined;
+  need(statsKeys.every(f=>wire.player[f]+wire.politicalNpc[f]===total?.[f]),'certified-national-mismatch');
+  need(wire.outcome===(total.valid===0?'no-valid-ballots':total.yes>total.no?'pass':'does-not-pass'),'invalid-outcome');
+ }
+ const projection=proof.cohort.project({phase,reconciled:proof.reconciled,
+  certified:certified&&done?{verified:true,player:wire.player,politicalNpc:wire.politicalNpc,combined:wire.combined}:null});
+ const stations=publicStationProgress(projection.stations,phase);
+ need(stations&&stations.results.length===projection.stations.results.length,'unsafe-station-projection');
+ if(!projection.combined)return {...withheld,stations};
+ return {...projection,stations,disclosure:projection.player?'full':'combined-only',outcome:wire.outcome};
+}
 export function newOfficialStationProgress({readVerifiedPlan,readCertifiedStationReports}={}){
  need(typeof readVerifiedPlan==='function'&&typeof readCertifiedStationReports==='function','unconfigured');
  return async function read({id,phase,closedAt,asOfGameMs,playerRegistered,politicalNpcRegistered}={}){
@@ -49,7 +81,13 @@ export function newOfficialStationProgress({readVerifiedPlan,readCertifiedStatio
    for(const k of keys)expected[k]+=v.registered[k];
   }
   need(expected.player===playerRegistered&&expected.politicalNpc===politicalNpcRegistered,'station-roster-total-mismatch');
-  if(!post.includes(phase))return Object.freeze({total:stations.size,completed:null,results:[]});
+  if(!post.includes(phase)){
+   const status=Object.freeze({total:stations.size,completed:null,results:[]});
+   proofs.set(status,{id,phase});return status;
+  }
+  const cohort=freezeDisclosureCohort({stations:plan.stations,threshold:plan.disclosureMin??minimumPublicVotes});
+  const reconciled=[];
+  const sums=Object.fromEntries(keys.map(k=>[k,{registered:expected[k],yes:0,no:0,blank:0,invalid:0}]));
   need(n(closedAt,1,253402271999999)&&n(asOfGameMs,closedAt,253402271999999)
     &&n(plan.closesAt,1,closedAt),'unclosed-stations');
   const context=Object.freeze({id,registry:plan.registry,commitment:plan.commitment,planRoot:plan.planRoot,closedAt,asOfGameMs});
@@ -67,12 +105,14 @@ export function newOfficialStationProgress({readVerifiedPlan,readCertifiedStatio
     const bins=counters.slice(1);
     need(official&&bins.every(field=>n(official[field],0,v[k]))
      &&bins.reduce((sum,field)=>sum+official[field],0)<=v[k],'invalid-station-tally');
-    for(const field of bins)counts[field]+=official[field];
+    for(const field of bins){counts[field]+=official[field];sums[k][field]+=official[field];}
    }
+   reconciled.push(counts);
    const report=aggregate(counts,plan.disclosureMin??minimumPublicVotes);
    if(report)results.push(report);
    completed.add(x.stationId);
   }
-  return Object.freeze({total:stations.size,completed:completed.size,results:Object.freeze(results)});
+  const status=Object.freeze({total:stations.size,completed:completed.size,results:Object.freeze(results)});
+  proofs.set(status,{id,phase,cohort,reconciled,sums});return status;
  };
 }

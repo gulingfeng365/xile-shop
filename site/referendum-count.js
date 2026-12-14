@@ -12,18 +12,33 @@ const outcomeNames={'no-valid-ballots':'没有有效票',pass:'通过','does-not
 // the subset of stations that passed the public disclosure threshold.
 function publicSummary(x){
  if(!afterClose.has(x.phase))return null;
+ const disclosure=x.disclosure,final=x.phase==='certified';
+ const box=elem('section','');
+ box.id='national-result';
+ if(disclosure!==undefined){
+  // The C38 server owns the privacy cohort. Never compute totals or infer
+  // a hidden vote by subtracting the public subset of station reports.
+  if(final?!['full','combined-only','withheld'].includes(disclosure):disclosure!=='station-only')
+   throw Error('invalid-disclosure-phase');
+  if(disclosure!=='full'&&(x.player!==null||x.politicalNpc!==null))throw Error('unexpected-group-disclosure');
+  if(disclosure==='station-only'||disclosure==='withheld'){
+   if(x.outcome!==null||x.combined!==null)throw Error('unexpected-national-disclosure');
+   box.append(elem('h2',final?'全国结果已认证':x.phase==='counting'?'计票中':'计票完成，等待确认'),
+    elem('p',final?'为保护秘密投票，不公开全国票数、表决结论及分组数据。':'目前只公布核验通过且符合保密要求的投票站。'));
+   return box;
+  }
+ }
  const complete=x.phase!=='counting';
  const sides=[x.player,x.politicalNpc];
  const known=(v,limit)=>voterKeys.every(k=>count(v?.[k],limit))&&
   v.yes+v.no===v.valid&&v.valid+v.invalid+v.blank===v.cast&&
   (complete?v.cast+v.abstain===v.registered:v.cast+v.abstain<=v.registered);
  const pending=v=>!complete&&count(v?.registered,100000000)&&voterKeys.slice(1).every(k=>v[k]===null);
- if(!sides.every(v=>known(v,100000000)||pending(v)))throw Error('invalid-group-counts');
+ const showGroups=disclosure!=='combined-only';
+ if(showGroups&&!sides.every(v=>known(v,100000000)||pending(v)))throw Error('invalid-group-counts');
  const total=x.combined;
- if(complete&&(!known(total,200000000)||!voterKeys.every(k=>total[k]===sides[0][k]+sides[1][k])))throw Error('unbalanced-national-count');
- if(x.phase==='certified'&&x.outcome!==(total.valid===0?'no-valid-ballots':total.yes>total.no?'pass':'does-not-pass'))throw Error('invalid-outcome');
- const box=elem('section','');
- box.id='national-result';
+ if(complete&&(!known(total,200000000)||(showGroups&&!voterKeys.every(k=>total[k]===sides[0][k]+sides[1][k]))))throw Error('unbalanced-national-count');
+ if(final&&x.outcome!==(total.valid===0?'no-valid-ballots':total.yes>total.no?'pass':'does-not-pass'))throw Error('invalid-outcome');
  const outcome=x.phase==='certified'?'全国结果 · '+outcomeNames[x.outcome]:complete?'全国合计 · 等待确认':'已核验票数 · 非最终结果';
  box.append(elem('h2',outcome));
  function line(label,v) {
@@ -35,14 +50,15 @@ function publicSummary(x){
  if(complete){
   box.append(line('合计',total),elem('p','登记 '+integer.format(total.registered)+' 人，已投 '+integer.format(total.cast)+' 人，投票率 '+(total.registered?ratio.format(total.cast/total.registered):'—')+'。'));
  }
- box.append(line('玩家',sides[0]),line('NPC',sides[1]));
+ if(showGroups)box.append(line('玩家',sides[0]),line('NPC',sides[1]));
+ else box.append(elem('p','为保护秘密投票，不公开各类选民的分项票数。'));
  return box;
 }
 export function createStationView({load,id,scope='official',doc=document}){
  const status=doc.getElementById('count-status'),list=doc.getElementById('station-list'),meter=doc.getElementById('count-meter');
  if(typeof id!=='string'||!ID.test(id)||typeof load!=='function') {status.textContent='请从公投公告进入计票页。';return ()=>{};}
  let timer,controller,stopped=false,accepted=null,finished=false;
- let summary=null,sealed=null,followups=0;
+ let summary=null,sealed=null,followups=0,protectedFeed=false;
  const joint=scope==='official'&&/^c38-ref-[A-Za-z0-9_-]{1,54}$/.test(id);
  const controls=doc.getElementById('station-controls'),query=doc.getElementById('station-query');
  const prev=doc.getElementById('station-prev'),next=doc.getElementById('station-next'),range=doc.getElementById('station-range');
@@ -91,6 +107,9 @@ export function createStationView({load,id,scope='official',doc=document}){
   }
   const s=x.stations;
   if(!s){
+   if(x.disclosure!==undefined){
+    status.textContent='投票站进度尚未核实。';resetStations();return;
+   }
    status.textContent=accepted?'投票站暂未更新，保留上次进度。':'投票站数据暂不可用。';
    if(!accepted)resetStations();
    return;
@@ -106,6 +125,7 @@ export function createStationView({load,id,scope='official',doc=document}){
   if(accepted&&(accepted.total!==total||completed<accepted.completed))throw Error('outdated-station-count');
   accepted={total,completed};
   status.textContent=`已完成 ${integer.format(completed)} / ${integer.format(total)} 个投票站。${messages[phase]}`;
+  if(x.disclosure!==undefined&&results.length<completed)status.textContent+=' 部分投票站明细不公开。';
   meter.max=total;meter.value=completed;meter.hidden=false;rows=results;drawPage();
  }
  async function tick(){
@@ -120,8 +140,12 @@ export function createStationView({load,id,scope='official',doc=document}){
    if(x?.available!==true||x.source!==scope||x.id!==id||!Object.hasOwn(messages,x.phase)
       ||(x.phase==='certified'&&x.certificationVerified!==true))throw Error('invalid-snapshot');
    if(sealed&&x.phase!=='certified')throw Error('regressed-phase');
+   if(protectedFeed&&x.disclosure===undefined)throw Error('missing-disclosure-policy');
    const panel=joint?publicSummary(x):null;
-   if(sealed&&panel?.textContent!==sealed)throw Error('changed-result');
+   // A verified, withheld certificate can later supply totals once its
+   // complementary station evidence arrives. A public result cannot change.
+   if(sealed&&sealed.text!==panel?.textContent&&
+      !(sealed.withheld&&['combined-only','full'].includes(x.disclosure)))throw Error('changed-result');
    paint(x);
    // Only a verified status transition may prompt an eligibility refresh.
    if(joint){
@@ -135,7 +159,8 @@ export function createStationView({load,id,scope='official',doc=document}){
     if(summary)summary.replaceWith(panel);else (controls||list).before(panel);
     summary=panel;
    }else if(summary){summary.remove();summary=null;}
-   if(x.phase==='certified')sealed=panel?.textContent||'';
+   if(joint&&x.disclosure!==undefined)protectedFeed=true;
+   if(x.phase==='certified')sealed={text:panel?.textContent,withheld:x.disclosure==='withheld'};
    finished=x.phase==='cancelled'||(x.phase==='certified'&&x.stations!=null&&accepted?.completed===accepted?.total);
    if(Number.isSafeInteger(x.refreshAfterMs))delay=Math.min(60000,Math.max(scope==='test'?300:5000,x.refreshAfterMs));
   }catch{

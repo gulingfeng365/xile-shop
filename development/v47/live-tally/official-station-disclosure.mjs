@@ -12,7 +12,7 @@ export function freezeDisclosureCohort({stations,threshold=10,onlineStationId='n
  const known=new Map();
  for(const s of stations){
   need(goodId(s?.id)&&!known.has(s.id)&&count(s.registered?.player)&&count(s.registered?.politicalNpc),'bad-frozen-station');
-  known.set(s.id,s);
+  known.set(s.id,{registered:{player:s.registered.player,politicalNpc:s.registered.politicalNpc}});
  }
  const ranked=[...stations].filter(s=>s.id!==onlineStationId&&s.registered.politicalNpc>0).sort((a,b)=>
   b.registered.politicalNpc-a.registered.politicalNpc||(a.id<b.id?-1:a.id>b.id?1:0));
@@ -20,6 +20,10 @@ export function freezeDisclosureCohort({stations,threshold=10,onlineStationId='n
  // station if present; never reveal this cohort's direction before the close.
  const held=new Set(ranked.length?[ranked[0].id]:[]);
  if(known.has(onlineStationId))held.add(onlineStationId);
+ // A future mixed station must not accidentally decompose the private actor group.
+ for(const [id,s] of known)if(s.registered.player>0)held.add(id);
+ const separate=known.has(onlineStationId)&&[...known].every(([id,s])=>
+  id===onlineStationId?s.registered.politicalNpc===0:s.registered.player===0);
  return Object.freeze({
   project({phase,reconciled,certified}={}){
    const total=known.size;
@@ -27,11 +31,14 @@ export function freezeDisclosureCohort({stations,threshold=10,onlineStationId='n
     return {stations:{total,completed:null,results:[]},player:null,politicalNpc:null,combined:null};
    need(Array.isArray(reconciled)&&reconciled.length<=total,'bad-reports');
    const done=new Set(),visible=[],hidden=make(),sum=make();
+   let safeReserve=false,allAbove=true;
    for(const s of reconciled){
     need(known.has(s?.id)&&!done.has(s.id)&&count(s.yes)&&count(s.no),'bad-station-tally');
     const expected=known.get(s.id);
     need(s.yes+s.no<=expected.registered.player+expected.registered.politicalNpc,'station-count-exceeds-roll');
     done.add(s.id);sum.yes+=s.yes;sum.no+=s.no;
+    if(s.yes+s.no<threshold)allAbove=false;
+    if(s.id===ranked[0]?.id&&s.yes+s.no>=threshold&&s.yes>=2&&s.no>=2)safeReserve=true;
     if(held.has(s.id)||s.yes+s.no<threshold){hidden.yes+=s.yes;hidden.no+=s.no;continue;}
     visible.push(s);
    }
@@ -42,9 +49,15 @@ export function freezeDisclosureCohort({stations,threshold=10,onlineStationId='n
     &&sum.yes===combined.yes&&sum.no===combined.no,'tally-disagrees');
    // Even the final national figure is withheld if subtraction would
    // determine a tiny or unanimous hidden cohort's direction.
-   if(hidden.yes+hidden.no>=threshold&&hidden.yes>=2&&hidden.no>=2)envelope.combined=combined;
-   // Type-specific totals can unmask a small actor group because the online
-   // station is exactly the player source. Suppress by default for this mode.
+   if(allAbove&&separate&&player.valid>=threshold&&politicalNpc.valid>=threshold){
+    // Only unseal the reserved reports once *every* member is independently
+    // publishable and the certificate is final. Never rotate the reserve.
+    envelope.stations.results=reconciled.slice();
+    envelope.combined=combined;envelope.player=player;envelope.politicalNpc=politicalNpc;
+   }else if(separate&&safeReserve&&hidden.yes+hidden.no>=threshold&&hidden.yes>=2&&hidden.no>=2){
+    // Both source totals stay null: one plus the national sum recovers the other.
+    envelope.combined=combined;
+   }
    return envelope;
   }
  });
