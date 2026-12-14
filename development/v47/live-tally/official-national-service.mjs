@@ -94,7 +94,15 @@ export function createOfficialNationalService({
     if(typeof service?.fetch!=='function')return unavailable();
     if(!authoring)return await forwardOwnerReviewV2(request,env);
     const privateRequest=await ownerDraftRequest(request);
-    return privateRequest?await service.fetch(privateRequest):denied();
+    if(!privateRequest)return denied();
+    const response=await service.fetch(privateRequest),queue=env.XILE_C38_PREPARATION_QUEUE;
+    if(!response.ok||typeof queue?.enqueue!=='function')return response;
+    // The draft was already authenticated and persisted by the owner service.
+    // Enqueue the exact signed id; a queue error cannot undo a durable draft.
+    const x=await response.clone().json().catch(()=>null);
+    if(x?.status!=='draft'||x.published!==false||!/^c38-ref-[0-9a-f-]{36}$/.test(x.id))return response;
+    try{const result=await queue.enqueue(x.id);return Response.json({...x,preparation:result?.id===x.id?result.status:'unavailable'},{status:response.status,headers:{'cache-control':'private,no-store','x-content-type-options':'nosniff'}});}
+    catch{return Response.json({...x,preparation:'unavailable'},{status:response.status,headers:{'cache-control':'private,no-store','x-content-type-options':'nosniff'}});}
    }
    if(reserved.test(u.pathname)) {
     const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):
