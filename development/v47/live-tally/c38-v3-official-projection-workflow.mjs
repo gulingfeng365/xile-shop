@@ -16,5 +16,11 @@ export async function runOfficialV3Projection(input,step,projection){
  });}
  return step.do('Assemble private station projection candidate only',opts,async()=>{const p=await projection.assemble(id);ensure(p?.id===id&&p.parts===frozen.total&&p.physicalStations===2080&&isHash(p.partitionRoot)&&p.status==='candidate-only','verified projection is unavailable');return {id,parts:p.parts,physicalStations:p.physicalStations,partitionRoot:p.partitionRoot,status:'candidate-only'};});
 }
-export class C38VerifiedV3ProjectionFlow extends WorkflowEntrypoint { async run(event,step){const x=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;return runOfficialV3Projection(x,step,this.env.PROJECTION);} }
+export class C38VerifiedV3ProjectionFlow extends WorkflowEntrypoint { async run(event,step){const x=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;if(!x||!validId.test(x.id??'')||Object.keys(x).length!==1)throw Error('exact new official contest ID required');
+ const {id}=x;await step.do('Verify and record two independent V3 station attestations',opts,async()=>{
+ const authority=this.env.V3_ATTEST_AUTHORITY;await authority.prepareCrosswalk(id);
+ const proofs=await Promise.all([this.env.V3_DIRECTORY.attest(id),this.env.V3_ROLL_WITNESS.attest(id)]);
+ const saved=await authority.registerCrosswalk(id,proofs);
+ ensure(saved?.verified===true&&saved.id===id,'independent V3 crosswalk not verified');return {id,verified:true};
+ });return runOfficialV3Projection(x,step,this.env.PROJECTION);} }
 export default {fetch(){return new Response(null,{status:404,headers:{'cache-control':'no-store'}});}};
