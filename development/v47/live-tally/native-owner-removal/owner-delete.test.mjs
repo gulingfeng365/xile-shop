@@ -46,3 +46,25 @@ test('retains cancellation, suppresses result, deletes from public and blocks ne
  assert.equal(db.prepare('SELECT count(*) c FROM civic_ballots').get().c,1);
  assert.throws(()=>db.exec('DELETE FROM xile_c38_v3_owner_deletion'),/referendum_deletion_immutable/);
 });
+
+test('one certified station reports immediately while turnout remains sealed',async()=>{
+ const id2='c38-ref-9d204761-9946-4bbd-be06-7098212e9de9', closes2=new Date(Date.now()-90000).toISOString();
+ for(const [table,args] of Object.entries({civic_elections:[id2,'逐站样例','referendum',new Date(Date.now()-210000).toISOString(),closes2],xile_c38_v3_owner_form_intent:[id2,'manifest','roster'],xile_ref_station_v3_online_release:[id2,plan,'issue'],xile_ref_publication_seal:[id2,plan],xile_ref_station_v3_owner_extension:[id2,plan,'issue'],xile_new_referendum:[id2,null],xile_ref_publication_approval:[id2,plan,'manifest',10,90]}))db.prepare('INSERT INTO '+table+' VALUES('+args.map(()=>'?').join(',')+')').run(...args);
+ q.run(id2,'option-1','赞成',1);q.run(id2,'option-2','反对',2);
+ db.exec('CREATE TABLE xile_c38_v3_cutoff(election_id,plan_digest,npc_manifest,receipt,body);CREATE TABLE xile_c38_v3_wall_close(election_id,plan_digest,closure_seal_root);CREATE TABLE xile_c38_v3_public_station(election_id,plan_digest,npc_manifest,station,receipt,body)');
+ const cutoff=JSON.stringify({cast:30,closureRoot:'sig-fixture'});
+ db.prepare('INSERT INTO xile_c38_v3_cutoff VALUES(?,?,?,?,?)').run(id2,plan,'manifest',await sha(cutoff),cutoff);
+ db.prepare('INSERT INTO xile_c38_v3_wall_close VALUES(?,?,?)').run(id2,plan,'sig-fixture');
+ const insert=async(station,a,b)=>{
+  const body=JSON.stringify({station,closureRoot:'sig-fixture',certified:true,publishedAt:Date.now(),choices:{'option-1':a,'option-2':b}});
+  db.prepare('INSERT INTO xile_c38_v3_public_station VALUES(?,?,?,?,?,?)').run(id2,plan,'manifest',station,await sha(body),body);
+ };
+ await insert('station-1',3,5);
+ let first=(await get()).polls.find(x=>x.id===id2);
+ assert.equal(first.status,'counting');assert.equal(first.cast,30);assert.equal(first.turnout,0.3);assert.equal(first.stationsReported,1);
+ assert.deepEqual(first.options.map(o=>o.total),[3,5]);
+ await insert('station-2',2,6);
+ let second=(await get()).polls.find(x=>x.id===id2);
+ assert.deepEqual(second.options.map(o=>o.total),[5,11]);
+ assert.equal(second.stationsReported,2);assert.equal(second.cast,first.cast);assert.equal(second.turnout,first.turnout);
+});
