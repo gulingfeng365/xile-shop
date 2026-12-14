@@ -1,0 +1,39 @@
+{
+  "cfRay": "a69900020a1a48ee-SEA",
+  "cloudflareC38WorkerD1Chain": {
+    "build": "de71682102a56ed6c33f9c102973c3d67692f7f9",
+    "cleanup": 0,
+    "d1": {
+      "attemptedStatements": 180,
+      "rejectedOperations": 1,
+      "rowReadStatements": 178,
+      "rowWriteStatements": 178,
+      "rowsRead": 7862,
+      "rowsWritten": 113,
+      "sqlDurationMs": 36.124,
+      "sqlTimedStatements": 178,
+      "successfulStatements": 178
+    },
+    "evidence": {
+      "combinedValid": 115097,
+      "duplicateReceiptsIgnored": true,
+      "eligibleNpc": 190000,
+      "encryptedNpcArchives": 4,
+      "npcShards": 4,
+      "outcome": "does-not-pass",
+      "processedNpc": 200000,
+      "proofs": 5,
+      "publishedCertificates": 1,
+      "withheldUntilAllShards": true
+    },
+    "ok": true,
+    "scope": "isolated-preview-only",
+    "stage": "certificate"
+  },
+  "cpuMs": null,
+  "peakMemoryBytes": null,
+  "requestElapsedMs": 13152,
+  "workflowRun": 49183424952,
+  "productionWrites": 0,
+  "scope": "isolated preview metered test"
+}

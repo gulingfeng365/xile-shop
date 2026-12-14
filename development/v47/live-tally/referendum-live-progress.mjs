@@ -1,3 +1,4 @@
+import {publicStationProgress} from './official-station-progress.mjs';
 // Official (future-poll namespace only) read route. No writers, synthetic data,
 // old-player-poll fallback, raw ballot data, or receipt secrets in the response.
 const ID=/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
@@ -170,14 +171,14 @@ export function newOfficialReferendumProgress({electionDb,readClock,receiptKeys,
  }});
 }
 
-export function buildReferendumProgressHttp({origin,progress}={}) {
+export function buildReferendumProgressHttp({origin,progress,stationProgress}={}) {
  need(typeof origin==='string'&&new URL(origin).origin===origin&&origin.startsWith('https://')
-  &&typeof progress?.read==='function','missing-http-bindings');
+  &&typeof progress?.read==='function'&&(stationProgress===undefined||typeof stationProgress==='function'),'missing-http-bindings');
  const path=/^\/api\/governance\/referendums\/([A-Za-z0-9][A-Za-z0-9._-]{0,79})\/progress$/;
  function response(body,status,extra={}) {
   return Response.json(body,{status,headers:{'Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff',...extra}});
  }
- const groupKeys=['registered','plannedParts','postedParts','remainingParts','coveredRegistered','remainingRegistered',...KEYS.slice(1)];
+ const groupKeys=['registered',...KEYS.slice(1)];
  const phaseSet=new Set(['scheduled','open','awaiting-close','counting','counted-awaiting-certification','certified','cancelled','unavailable']);
  return async request=>{
    const u=new URL(request.url),m=path.exec(u.pathname);
@@ -197,7 +198,12 @@ export function buildReferendumProgressHttp({origin,progress}={}) {
     const combined=post&&x.combined&&KEYS.every(k=>numeric(x.combined[k],2*CAP))?fields(KEYS,k=>x.combined[k]):null;
     const certified=x.phase==='certified'&&x.certificationVerified===true&&combined&&x.outcome===result(combined);
     if(x.phase==='certified'&&!certified)return response(nullGroups('unavailable',m[1]),503);
-    return response({id:x.id,source:'official',phase:x.phase,available:true,asOfGameMs:finite(x.asOfGameMs),opensAt:finite(x.opensAt),closesAt:finite(x.closesAt),
+    let stations=null;
+    if(stationProgress&&x.phase!=='cancelled')try{
+      stations=publicStationProgress(await stationProgress({id:x.id,phase:x.phase,closedAt:x.closedAt,asOfGameMs:x.asOfGameMs,
+        playerRegistered:x.player?.registered,politicalNpcRegistered:x.politicalNpc?.registered}),x.phase);
+    }catch{/* Station evidence unavailable: leave it null; never substitute shard counters. */}
+    return response({stations,id:x.id,source:'official',phase:x.phase,available:true,asOfGameMs:finite(x.asOfGameMs),opensAt:finite(x.opensAt),closesAt:finite(x.closesAt),
       closedAt:post?finite(x.closedAt):null,player:x.phase==='cancelled'?null:clean(x.player),politicalNpc:x.phase==='cancelled'?null:clean(x.politicalNpc),
       combined,certificationVerified:!!certified,
       outcome:certified?x.outcome:null,refreshAfterMs:finite(x.refreshAfterMs,60_000)},200);

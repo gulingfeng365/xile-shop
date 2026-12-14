@@ -16,7 +16,7 @@ test('only complete signed-by-trusted-reader totals are projected; no evidence s
 test('counting and cancellation hide provisional vote direction',async()=>{
  for(const phase of ['counting','cancelled']){
   const r=await service({loadOfficialStatus:async()=>({...valid,phase,postedNpcBlocks:1,plannedNpcBlocks:2})})(new Request(base));
-  const d=await r.json();assert.equal(r.status,200);assert.equal(d.phase,phase);assert.equal(d.postedNpcBlocks,1);
+  const d=await r.json();assert.equal(r.status,200);assert.equal(d.phase,phase);assert.equal(d.postedNpcBlocks,undefined);assert.equal(d.plannedNpcBlocks,undefined);
   assert.equal(Object.hasOwn(d,'outcome'),false);assert.equal(Object.hasOwn(d,'combined'),false);
  }
 });

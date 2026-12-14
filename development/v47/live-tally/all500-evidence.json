@@ -1,0 +1,49 @@
+{
+  "scope": "local synthetic full 500-shard SQLite rehearsal; not production or Cloudflare capacity",
+  "population": 25000000,
+  "completedShards": 500,
+  "parallelProcesses": 8,
+  "closedAndCertified": true,
+  "recoveredAfterReopeningDatabase": true,
+  "privateCiphertextBytes": 6258000,
+  "signedProofs": 501,
+  "encryptedArchives": 500,
+  "orderedShardDigest": "4a44f5e65d439b5ef48517d60c75e1379c17b4f7b9963580301ec3ea76abd209",
+  "outcome": "does-not-pass",
+  "player": {
+    "registered": 2,
+    "yes": 1,
+    "no": 1,
+    "invalid": 0,
+    "blank": 0,
+    "valid": 2,
+    "cast": 2,
+    "abstain": 0
+  },
+  "npc": {
+    "registered": 23750697,
+    "yes": 7300996,
+    "no": 7334281,
+    "invalid": 0,
+    "blank": 0,
+    "valid": 14635277,
+    "cast": 14635277,
+    "abstain": 9115420
+  },
+  "combined": {
+    "registered": 23750699,
+    "yes": 7300997,
+    "no": 7334282,
+    "invalid": 0,
+    "blank": 0,
+    "valid": 14635279,
+    "cast": 14635279,
+    "abstain": 9115420
+  },
+  "elapsedSeconds": 52.78,
+  "sqliteFileBytes": 13602816,
+  "phases": [
+    "sealed-and-closed",
+    "reopened-at-250"
+  ]
+}

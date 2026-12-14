@@ -8,13 +8,13 @@ const state={id,source:'official',phase:'certified',available:true,asOfGameMs:45
  player:tally(1,2),politicalNpc:{...tally(6,3,1),plannedParts:500,postedParts:500},combined:tally(7,5,1),
  certificationVerified:true,outcome:'pass',refreshAfterMs:null};
 const handler=extra=>newOfficialC38Routes({origin,progress:{read:async()=>state},publisher:{publish:async()=>({id,published:true,opensAt:8,closesAt:40})},
- authenticateOwner:async()=>null,readReleaseState:gate,...extra});
+ authenticateOwner:async()=>null,readReleaseState:gate,stationProgress:async()=>({total:128,completed:128}),...extra});
 test('official only result and progress map the same certified aggregate',async()=>{
  const x=handler();
  const p=await x(new Request(root+'/progress')),r=await x(new Request(root+'/result'));
  assert.equal(p.status,200);assert.equal(r.status,200);
- assert.equal((await p.json()).certificationVerified,true);
- const detail=await r.json();assert.equal(detail.postedNpcBlocks,500);assert.equal(detail.combined.yes,7);assert.equal(detail.outcome,'pass');
+ const live=await p.json();assert.equal(live.certificationVerified,true);assert.equal(live.politicalNpc.postedParts,undefined);assert.equal(live.politicalNpc.plannedParts,undefined);assert.deepEqual(live.stations,{total:128,completed:128,results:[]});
+ const detail=await r.json();assert.equal(detail.postedNpcBlocks,undefined);assert.equal(detail.plannedNpcBlocks,undefined);assert.deepEqual(detail.stations,{total:128,completed:128,results:[]});assert.equal(detail.combined.yes,7);assert.equal(detail.outcome,'pass');
 });
 test('pre-close direction never leaks, and unverified certification never appears in results',async()=>{
  for(const phase of ['scheduled','open','awaiting-close','counting','counted-awaiting-certification']){

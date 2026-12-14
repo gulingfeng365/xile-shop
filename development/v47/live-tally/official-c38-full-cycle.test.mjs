@@ -122,7 +122,9 @@ test('candidate API seals a new referendum and counts both sources before publis
   })()}),readVerifiedMemory:async({root})=>({verified:true,root,lookup:()=>({})}),
   capturePrivateBallots:async payload=>{firstArchive=await vault.seal(payload);}});
  assert.equal((await ingester(await signer.sign(firstShard),firstArchive)).accepted,true);
- assert.equal((await (await poll('progress')).json()).politicalNpc.postedParts,1);
+ assert.equal((await progress.read(id)).politicalNpc.postedParts,1);
+ const publicProgress=await (await poll('progress')).json();
+ assert.equal(publicProgress.politicalNpc.postedParts,undefined);assert.equal(publicProgress.stations,null);
  assert.equal((await (await poll('result')).json()).combined,undefined);
  // Remaining 499 slots are signed EMPTY CI receipts for publication plumbing;
  // the test does not simulate personalities on those 24,950,000 ordinals.

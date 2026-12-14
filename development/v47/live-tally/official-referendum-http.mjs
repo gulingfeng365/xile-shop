@@ -1,3 +1,4 @@
+import {publicStationProgress} from './official-station-progress.mjs';
 // Integration adapter. Does not self-register routes or open any real contest.
 const ID='([A-Za-z0-9][A-Za-z0-9._-]{0,79})';
 const RESULT=new RegExp('^/api/governance/referendums/'+ID+'/result$');
@@ -26,7 +27,8 @@ export function buildOfficialReferendumHttp({origin,loadOfficialStatus,authentic
      const s=await loadOfficialStatus(result[1]);
      if(!s||s.id!==result[1]||s.source!=='official'||!PHASES.has(s.phase))return emit({error:'not-found'},404);
      const x={id:s.id,phase:s.phase};
-     for(const k of ['opensAt','closesAt','postedNpcBlocks','plannedNpcBlocks'])if(nat(s[k]))x[k]=s[k];
+     for(const k of ['opensAt','closesAt'])if(nat(s[k]))x[k]=s[k];
+     x.stations=s.phase==='cancelled'?null:publicStationProgress(s.stations,s.phase);
      if(s.phase==='certified'){
         if(s.certified!==true||!RESULT_OUTCOMES.has(s.outcome))throw Error('missing certification');
         x.player=tally(s.player);x.politicalNpc=tally(s.politicalNpc);x.combined=tally(s.combined);
