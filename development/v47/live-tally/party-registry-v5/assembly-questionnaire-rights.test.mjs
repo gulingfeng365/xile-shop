@@ -34,7 +34,8 @@ test('explicit exclusion and repression stay on constitutional evidence; economi
  const answers=[c('equal-citizenship','citizenship-revocation-ancestry'),c('opposition-rights','ban-all-opposition'),c('court-limits','purge-and-nullify')];
  const r=attachConstitutionalEvidence({tags:[],ideology:'待判'},answers);
  assert.equal(compassBasis(answers).economy,null);
- assert.equal(r.institutions.length,3);
+ assert.equal(compassBasis(answers).social,-100);
+ assert.equal(r.institutions.length,2);
  assert.ok(r.institutions.some(x=>x.id==='opposition-rights'&&x.choice.includes('全面禁')));
 });
 
