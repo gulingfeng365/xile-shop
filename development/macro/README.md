@@ -1,0 +1,37 @@
+# 喜乐.shop 宏观模拟内核
+
+`national.mjs` 是统一的国家级周期协调器。它把分层人口、宏观经济与企业、财政与公共投资、教育医疗科研、城市基础设施和国家统计接在同一个世界时间边界上。普通人口使用年龄队列和统计群组，企业使用可追溯资产负债与交易收据，所有 period key 都支持幂等重试。
+
+## 运行
+
+```js
+import { createNationalState, advanceNationalState, nationalSummary } from './national.mjs';
+
+const start = Date.UTC(2026, 0, 1) - 8 * 60 * 60 * 1000;
+const state = createNationalState({ worldMs: start, startPeriod: '2026-01', seed: 'isolated-fictional-world' });
+const result = advanceNationalState(state, Date.UTC(2026, 2, 1) - 8 * 60 * 60 * 1000 - 1, {
+  includeCurrent: true,
+  transactions: [{ eventId: 'player-order-1', kind: 'sale', amount: 250, industry: 'services', region: 'central' }]
+});
+console.log(nationalSummary(result.state));
+```
+
+调用方必须提供已由 `xile_world_now` 验证的 `worldMs`。国家模块固定保留 50 倍世界时间倍率，按 UTC+08 日历将已关闭的月份批量推进。离线补算有周期上限，服务器重试通过各模块的 period receipt 和 D1 持久化层去重。
+
+## 模块边界
+
+- `population.mjs` 使用年龄带、出生死亡、迁移、家庭和劳动力聚合，不建立全人口微观行为模型。
+- `economy.mjs` 使用行业供需、企业生产、库存、工资、税基和破产状态。
+- `fiscal.mjs` 使用正式游戏货币单位建立收入、支出、债务、福利和公共投资账本。
+- `human-capital.mjs` 处理教育容量、毕业、医疗需求、公共卫生冲击、科研和技能就业。
+- `city.mjs` 处理区域住房、就业、学校、医院、水、电、通信、道路和交通容量。
+- `statistics.mjs` 生成月度、季度和年度报告，并审计人口、GDP、财政与账本闭环。
+- `commerce-adapter.mjs` 将订单、工资、企业投资和公共支付事件压缩为幂等的宏观交易记录，只保留金额、行业、企业、地区和权威时间字段。
+- `worker-adapter.mjs` 和 `database/migrations/macro-national.sql` 提供快照、历史、事件、账本和幂等 period receipt 的 D1 边界。
+- `database/migrations/macro-input-queue.sql` 为账户 D1 增加不含身份信息的宏观输入队列。结账成功后写入一条幂等 sale 事件，调度器以 `runMacroScheduler(..., { options: { inputDb } })` 读取并在目标宏观周期提交后确认消费。若队列迁移尚未应用，结账仍沿用原有正式订单和货币流程。
+
+调度器会把已结算月份写入月度历史。在季度末和年度末，若已有完整组成月份，会另外写入季度或年度报告行，不移动当前月度状态游标。
+
+所有测试都使用隔离的虚构数据。模块不会读取真实玩家的健康、身份或账户资料，也不会改变已经确定的货币发行、银行和政治制度。
+
+微观系统接入时应先调用 `adaptCommerceEvents` 或 `applyCommerceEvents`。事件必须带有独立的订单、支付或交易编号，不能使用玩家编号作为幂等键。适配器会丢弃原始载荷和玩家身份字段，并拒绝未知货币、负金额及缺少稳定编号的事件。
