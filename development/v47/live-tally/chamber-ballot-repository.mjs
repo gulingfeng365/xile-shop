@@ -159,7 +159,7 @@ export async function createChamberBallotRepository({db,verifier,authenticate,re
     if(/UNIQUE constraint failed:\s*xile_chamber_ballot_receipt\.contest_id,\s*xile_chamber_ballot_receipt\.actor_tag(?=\s|:|$)/.test(String(error)))
       return fail('BALLOT_ALREADY_CAST',409);
     if(/xile_chamber_ballot_invalid_choice/.test(String(error))) return fail('INVALID_BALLOT_CHOICE',400);
-    if(/national_station_minute_full/.test(String(error)))return fail('POLLING_STATION_MINUTE_FULL',429);
+    if(/national_station_(minute_full|service_pending)/.test(String(error)))return fail('POLLING_STATION_MINUTE_FULL',429);
     if(/national_station_register_full/.test(String(error)))return fail('POLLING_STATION_REGISTER_FULL',409);
     if(sqRace.test(String(error))) return fail('BALLOT_NOT_OPEN',409);
     throw error;
