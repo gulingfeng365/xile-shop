@@ -7,6 +7,26 @@ import {createChamberElectionService} from './chamber-election-service.mjs';
 import {formalOwnerControls} from './formal-contest-owner-controls.mjs';
 const controls=env=>env.XILE_FORMAL_OWNER_CONTROLS==='1'?formalOwnerControls({db:env.WORLD,ownerUid:env.XILE_OWNER_UID,
  readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)}):null;
+import {createOwnerReviewedTerritoryDirectory} from './official-owner-territory-directory.mjs';
+function ownerDirectory(env){
+ if(env.XILE_CHAMBER_TERRITORY_MODE!=='site-owner-machine-v1')return null;
+ const raw=data(env.CHAMBER_MACHINE_TERRITORY_KEYS_JSON);
+ if(!Array.isArray(raw)||!raw.length||raw.length>32)throw Error('chamber-machine-territory-trust-unbound');
+ const keys=new Map(raw.map(k=>[k?.id,k]));
+ if(keys.size!==raw.length||raw.some(k=>typeof k?.id!=='string'||!Number.isSafeInteger(k.notBeforeUtcMs)||!Number.isSafeInteger(k.notAfterUtcMs)||k.notAfterUtcMs<=k.notBeforeUtcMs||!k.publicKey))
+  throw Error('invalid-machine-territory-keys');
+ const world=env.WORLD;
+ const readServerUtcMs=async()=>(await world.prepare('SELECT server_ms FROM xile_world_now').first())?.server_ms;
+ const verifyMachineAttestation=async({keyId,message,signature})=>{
+  const k=keys.get(keyId),now=await readServerUtcMs();
+  if(!Number.isSafeInteger(now)||!k||now<k.notBeforeUtcMs||now>=k.notAfterUtcMs||k.revoked===true)return false;
+  try{
+   const sig=Uint8Array.from(signature.match(/../g),x=>parseInt(x,16));
+   return await crypto.subtle.verify('Ed25519',await crypto.subtle.importKey('raw',bytes(k.publicKey),'Ed25519',false,['verify']),sig,message);
+  }catch{return false;}
+ };
+ return createOwnerReviewedTerritoryDirectory({db:world,ownerUid:env.XILE_OWNER_UID,readServerUtcMs,verifyMachineAttestation});
+}
 const hidden=()=>new Response(null,{status:404});
 const data=(s)=>{if(typeof s!=='string')throw Error('missing server configuration');return JSON.parse(s);};
 const bytes=s=>{if(typeof s!=='string'||s.length!==64||!/^[a-f0-9]+$/.test(s))throw Error('missing chamber authority key');return Uint8Array.from(s.match(/../g),x=>parseInt(x,16));};
@@ -15,8 +35,9 @@ const bytes=s=>{if(typeof s!=='string'||s.length!==64||!/^[a-f0-9]+$/.test(s))th
 function build(env){
  if(env.XILE_CHAMBER_ENABLED!=='1'||!env.WORLD||!env.CHAMBER_SIGNED_DATA||!env.CHAMBER_PRINCIPALS)throw Error('chamber-disabled');
  const proof=env.CHAMBER_SIGNED_DATA,person=env.CHAMBER_PRINCIPALS,db=env.WORLD;
+ const territoryDirectory=ownerDirectory(env);
  const runtime=createOfficialChamberRuntime({db,enabled:true,approvedPolicy:data(env.CHAMBER_POLICY_JSON),
-  approvalKeys:data(env.CHAMBER_MAP_APPROVAL_KEYS_JSON),releaseKeys:data(env.CHAMBER_SLATE_KEYS_JSON),
+  ...(territoryDirectory?{territoryDirectory}:{approvalKeys:data(env.CHAMBER_MAP_APPROVAL_KEYS_JSON)}),releaseKeys:data(env.CHAMBER_SLATE_KEYS_JSON),
   actorTagKey:bytes(env.CHAMBER_ACTOR_TAG_SECRET),votingTagKey:bytes(env.CHAMBER_VOTING_TAG_SECRET),memberTagKey:bytes(env.CHAMBER_MEMBER_TAG_SECRET),
   readApprovedRoster:q=>proof.readApprovedRoster(q),readPlayerIdentities:q=>proof.readPlayerIdentities(q),
   readNpcIdentities:q=>proof.readNpcIdentities(q),readAffiliation:q=>proof.readAffiliation(q),
@@ -76,6 +97,14 @@ export class ChamberElectionOperations extends WorkerEntrypoint {
   return createPartyRegistrar({db:env.WORLD,readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)})(input,uid);
  }
  async partyDirectory(){return listRegisteredParties(this.env.WORLD);}
+ async registerMachineAttestedTerritory(input,uid){
+  const env=this.env;
+  if(typeof uid!=='string'||uid!==env.XILE_OWNER_UID||
+    !await env.CHAMBER_PRINCIPALS?.gameSessionForVerifiedSiteUid(uid))return {ok:false,status:404,code:'NOT_FOUND'};
+  const directory=ownerDirectory(env);
+  if(!directory)return {ok:false,status:503,code:'OWNER_TERRITORY_MODE_DISABLED'};
+  return directory.register(input);
+ }
  async ownerContests(uid){return controls(this.env)?.list('parliamentary',uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};}
  async ownerAction(input,uid){
   if(input?.kind!=='parliamentary')return {ok:false,status:400,code:'INVALID_CONTEST'};
