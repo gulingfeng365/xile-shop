@@ -11,6 +11,7 @@ assert.equal(injectAssembly(augmented),augmented);
 assert.equal(injectAssembly('<h1>Unrelated</h1>'),'<h1>Unrelated</h1>');
 for(const x of ['民主联盟党','社会民主党','保守党','/territories','/territories/stations','data-election-tier="federal"','data-election-tier="city"','data-election-tier="state"','data-election-tier="district"'])assert.ok(augmented.includes(x),x);
 assert.equal(augmented.replace(/<link rel="stylesheet" href="\/assembly-election-directory.css\?v=1">/,'')
+ .replace(/<script defer src="\/assembly-election-directory.js\?v=1"><\/script>/,'')
  .replace(/<section class="as-panel xcd" id="xile-chamber-structure-v1"[\s\S]*?<\/section>(?=<(?:header|section)\b[^>]*\bid="proposal-board")/,''),
  live);
 let seen=[];
@@ -31,6 +32,15 @@ assert.equal(seen[1][0],'https://xile-shop.pages.dev/assembly.js?v=existing');
 const style=await worker.fetch(new Request(root+'/assembly-election-directory.css?v=1'));
 assert.equal(style.headers.get('content-type'),'text/css; charset=utf-8');
 const css=await style.text();assert.ok(css.includes('[aria-pressed="true"]'));
+const ui=await worker.fetch(new Request(root+'/assembly-election-directory.js?v=1'));
+const source=await ui.text();
+assert.equal(ui.headers.get('content-type'),'application/javascript; charset=utf-8');
+let selected='federal';
+const buttons=['federal','state','city','district'].map(tag=>({dataset:{tier:tag},
+ getAttribute:()=>selected===tag?'true':'false',click:()=>{selected=tag;}}));
+const document={getElementById:(id)=>id==='parliament'?{querySelectorAll:()=>buttons}:null};
+new Function('document','location','addEventListener',source)(document,{href:root+'/assembly?tier=state'},()=>{});
+assert.equal(selected,'state');
 const no=await worker.fetch(new Request(root+'/assembly',{method:'POST'}));
 assert.equal(no.status,405);
 assert.equal(seen.length,2);
