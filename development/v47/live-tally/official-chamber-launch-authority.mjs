@@ -65,11 +65,11 @@ function trust(keys){
  });
 }
 
-export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,releaseKeys,readServerUtcMs,
+export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,releaseKeys,readServerUtcMs,territoryDirectory,
  readReleasePin,readPrivatePackage,readApprovedRoster,readPlayerIdentities,readNpcIdentities,
  readAffiliation,authenticate,actorTagKey,readProof,votingTagKey,memberTagKey,readNationalStation}={}){
  const policy=bindPolicy(approvedPolicy),keys=trust(releaseKeys);
- const directory=createChamberTerritoryDirectory({db,approvalKeys,readServerUtcMs});
+ const directory=territoryDirectory??createChamberTerritoryDirectory({db,approvalKeys,readServerUtcMs});
  need([readReleasePin,readPrivatePackage].every(x=>typeof x==='function'),'missing-private-bindings');
  const primary=()=>typeof db.withSession==='function'?db.withSession('first-primary'):db;
  const one=(q,...p)=>primary().prepare(q).bind(...p).first();
