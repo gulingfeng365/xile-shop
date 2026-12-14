@@ -1,0 +1,92 @@
+import { WorkerEntrypoint, WorkflowEntrypoint } from 'cloudflare:workers';
+import { MAP_VERSION_V3, SCOPE_V3, ONLINE_V3, PHYSICAL_V3, stationByIdV3, stationIdsV3 } from './official-national-station-v3.mjs';
+import { createV3ForecastWarehouse } from './c38-v3-forecast-warehouse.mjs';
+const ID=/^c38-ref-[a-f0-9-]{36}$/, H=/^[a-f0-9]{64}$/;
+const enc=new TextEncoder();
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),v=>v.toString(16).padStart(2,'0')).join('');
+const need=(ok,m)=>{if(!ok)throw Error('v3-certified-tally:'+m);};
+const n=(x,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
+const denied=()=>new Response(null,{status:404,headers:{'cache-control':'no-store'}});
+export function createV3CertifiedPublication(env){
+ const db=env.ELECTIONS,w=createV3ForecastWarehouse(db);
+ need(env.V3_PLAN?.readOfficialPublication&&env.V3_CLOSE?.readV3WallClose,'source not bound');
+ const q=(s,...v)=>db.prepare(s).bind(...v);
+ async function view(id){
+  need(typeof id==='string'&&ID.test(id),'exact new contest ID');
+  const [pin,close]=await Promise.all([env.V3_PLAN.readOfficialPublication(id),env.V3_CLOSE.readV3WallClose(id)]);
+  need(pin?.verified===true&&pin.published===true&&pin.revoked===false&&pin.mappingVersion===MAP_VERSION_V3&&
+    close?.verified===true&&close.clock==='wall-utc'&&close.id===id&&
+    ['registry','commitment','planDigest','closesAtUtcMs'].every(k=>close[k]===pin[k])&&
+    [pin.npcManifest,close.closureSealRoot,close.attendanceRoot,close.onlineSealRoot].every(x=>H.test(x)),'no verified cutoff');
+  const ctx={id,npcManifest:pin.npcManifest,planDigest:pin.planDigest,closureRoot:close.closureSealRoot,closesAt:pin.closesAtUtcMs};
+  return {pin,close,ctx};
+ }
+ async function lock(id){
+  const {pin,close,ctx}=await view(id);
+  const [t,r,dbClock]=await Promise.all([
+   q('SELECT receipt,body FROM xile_c38_v3_national_timeline WHERE election_id=? AND plan_digest=? AND npc_manifest=?',id,ctx.planDigest,ctx.npcManifest).first(),
+   q('SELECT player_roll FROM xile_new_referendum WHERE id=? AND registry=? AND commitment=? AND closed_by_ms IS NOT NULL',id,pin.registry,pin.commitment).first(),
+   q("SELECT CAST(unixepoch('subsec')*1000 AS INTEGER) at").first()
+  ]);
+  need(t?.receipt===close.attendanceRoot&&await hash(t.body)===t.receipt&&n(r?.player_roll,1000000)&&n(dbClock?.at)&&dbClock.at>=ctx.closesAt,'attendance seal or UTC clock mismatch');
+  const tl=JSON.parse(t.body);need(n(tl.npcFinal)&&tl.cumulative?.at(-1)===tl.npcFinal,'invalid certified attendance');
+  const opt=await q('SELECT o.id AS optionId,(SELECT COUNT(*) FROM civic_ballots b WHERE b.election_id=o.election_id AND b.option_id=o.id) votes FROM civic_options o WHERE o.election_id=? ORDER BY o.position',id).all();
+  need(opt.success&&opt.results.length>=2&&opt.results.length<=20&&opt.results.every(x=>typeof x.optionId==='string'&&n(x.votes,r.player_roll)),'invalid online roll');
+  const ordered=opt.results.map(x=>[x.optionId,x.votes]),online=ordered.reduce((a,x)=>a+x[1],0);
+  const wire=['xile-c38-v3-utc-verified-online-close/1',id,ctx.planDigest,pin.registry,pin.commitment,ctx.closesAt,pin.publicationSealRoot,r.player_roll,ordered];
+  need(online<=r.player_roll&&await hash(JSON.stringify(wire))===close.onlineSealRoot,'online ballot box differs from sealed close');
+  const cut={closureRoot:ctx.closureRoot,cast:online+tl.npcFinal};await w.putCutoff(ctx,cut);
+  await w.publishStation(ctx,{station:ONLINE_V3,verified:true,closureRoot:ctx.closureRoot,planDigest:ctx.planDigest,at:dbClock.at,choices:Object.fromEntries(ordered)});
+  return {id,physical:PHYSICAL_V3,locked:true};
+ }
+ async function publishBatch(id,stations){
+  need(Array.isArray(stations)&&stations.length>=1&&stations.length<=16&&new Set(stations).size===stations.length&&
+   stations.every(s=>{const x=stationByIdV3(s,SCOPE_V3,MAP_VERSION_V3);return x&&x.ordinal<PHYSICAL_V3;}),'physical station batch');
+  const {ctx}=await view(id);
+  const [cut,opts,time]=await Promise.all([
+   w.cutoff(ctx),q('SELECT id FROM civic_options WHERE election_id=? ORDER BY position',id).all(),q("SELECT CAST(unixepoch('subsec')*1000 AS INTEGER) at").first()
+  ]);
+  need(cut?.closureRoot===ctx.closureRoot&&n(cut.cast)&&opts.success&&opts.results.length>=2&&opts.results.length<=20&&n(time?.at)&&time.at>=ctx.closesAt,'cutoff not committed');
+  const ids=opts.results.map(x=>x.id);
+  const output=await Promise.all(stations.map(async station=>{
+   const r=await q('SELECT receipt,body FROM xile_c38_v3_station_forecast WHERE election_id=? AND plan_digest=? AND npc_manifest=? AND station=?',id,ctx.planDigest,ctx.npcManifest,station).first();
+   need(H.test(r?.receipt??'')&&await hash(r.body)===r.receipt,'station forecast missing or damaged');
+   const x=JSON.parse(r.body), choices=x.choices;
+   need(x.electionId===id&&x.station===station&&x.planDigest===ctx.planDigest&&x.npcManifest===ctx.npcManifest&&
+    x.closesAt===ctx.closesAt&&n(x.registered)&&n(x.completed,x.registered)&&choices&&
+    Object.keys(choices).length===ids.length&&ids.every(k=>Object.hasOwn(choices,k)&&n(choices[k],x.completed))&&
+    ids.reduce((a,k)=>a+choices[k],0)===x.completed,'station evidence differs from official plan');
+   return {station,choices,verified:true,closureRoot:ctx.closureRoot,planDigest:ctx.planDigest,at:time.at};
+  }));
+  for(const x of output) await w.publishStation(ctx,x);
+  return {id,reported:output.length};
+ }
+ return {lock,publishBatch};
+}
+export class C38CertifiedPublication extends WorkerEntrypoint{
+ async fetch(){return denied();}
+ async lock(id){return createV3CertifiedPublication(this.env).lock(id);}
+ async publishBatch(id,stations){return createV3CertifiedPublication(this.env).publishBatch(id,stations);}
+}
+export default {fetch:denied};
+
+const stepOpt={retries:{limit:4,delay:'15 seconds',backoff:'exponential'},timeout:'3 minutes'};
+export class C38CertifiedPublicationFlow extends WorkflowEntrypoint {
+ async run(event,step){
+  const x=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;
+  need(x&&Object.keys(x).length===1&&ID.test(x.id??''),'one exact contest');
+  const {id}=x;
+  const schedule=await step.do('Read authoritative close boundary',stepOpt,async()=>{
+   const row=await this.env.ELECTIONS.prepare('SELECT CAST(unixepoch(e.closes_at,\'subsec\')*1000 AS INTEGER) at FROM civic_elections e JOIN xile_ref_station_v3_owner_extension x ON x.election_id=e.id WHERE e.id=?').bind(id).first();
+   need(n(row?.at)&&row.at>0,'no authorized new contest schedule');return {closes:row.at};
+  });
+  if(Date.now()<schedule.closes)await step.sleepUntil('Wait for official cutoff',new Date(schedule.closes));
+  const pub=createV3CertifiedPublication(this.env);
+  await step.do('Seal cutoff and online ballot box',stepOpt,async()=>{
+   const seal=await this.env.V3_CLOSE.certifyV3WallClose(id);need(seal?.verified===true,'independent signed close unavailable');return pub.lock(id);
+  });
+  const sites=stationIdsV3();
+  for(let i=0;i<sites.length;i+=16)await step.do('Publish verified polling station batch '+i,stepOpt,()=>pub.publishBatch(id,sites.slice(i,i+16)));
+  return {id,publishedPhysical:sites.length,cutoffLocked:true};
+ }
+}
