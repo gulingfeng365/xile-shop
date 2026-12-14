@@ -4,6 +4,7 @@ import {illuminate} from './daylight.js';
 import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m40';
 import {draw as drawBay} from "./bays.js?v=m40";
 import {addSouth} from './south.js?v=south1';
+import {mountVehicleFleet} from './vehicle-fleet.js?v=m47';
 export function createScene(canvas,atlas,mart=null){
 const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>=680,powerPreference:'default'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
@@ -176,6 +177,8 @@ const crownLeaves=forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
 const lighting=illuminate(renderer,scene,mesh,materials,mart);
 const {sun,worldLight,setWeather}=lighting;
 const updateSouth=addSouth(scene,materials);
+const vehicleFleet=mountVehicleFleet(scene);
+let fleetNight=-1;
 const onWeather=event=>{
  const detail=event.detail;
  const style=detail?.style||detail?.weather||detail;
@@ -197,7 +200,10 @@ const walkerMoved=()=>{sun.shadow.needsUpdate=true;};
 function frame(cameraPose=pose){
  Object.assign(pose,cameraPose);
  updateSouth.setVisibleAround?.(pose.z);
- updateSouth(materials.get('lens')?.emissiveIntensity||0);
+ const night=materials.get('lens')?.emissiveIntensity||0;
+ updateSouth(night);
+ if(Math.abs(night-fleetNight)>.015){vehicleFleet.setNight(night);fleetNight=night;}
+ vehicleFleet.update(performance.now());
  camera.position.set(pose.x,EYE,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
  if(inspectMode)walker?.inspect(camera,inspectMode);
  else sedan?.camera(camera,pose);
@@ -221,6 +227,7 @@ function dispose(){
  walker?.dispose();walker=null;inspectMode=0;
  if(disposed)return;
  disposed=true;stopDistrict?.();
+ vehicleFleet.dispose();
  window.removeEventListener('xile:weather',onWeather);
  const textures=new Set();
  scene.traverse(item=>{
