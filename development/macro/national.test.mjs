@@ -13,6 +13,9 @@ test('creates a coherent fictional national baseline with the fixed world rate',
   assert.equal(state.publicSafety.schema, 'xile-macro/public-safety-1');
   assert.equal(state.food.schema, 'xile-food/1');
   assert.equal(state.households.schema, 'xile-macro-households/1');
+  assert.equal(state.housing.schema, 'xile-housing-market/1');
+  assert.equal(state.transport.schema, 'xile-transport/1');
+  assert.equal(state.governance.schema, 'xile-macro/governance-1');
   assert.equal(validateNationalState(state), true);
 });
 
@@ -34,6 +37,10 @@ test('advances monthly population, enterprise, fiscal, services and city state',
   assert.ok(result.state.publicSafety.history.length >= 1);
   assert.equal(result.state.food.periodKey, '2026-01'); // baseline month is seeded before the first food settlement
   assert.equal(result.state.households.periodKey, '2026-01'); // baseline month is seeded before the first household settlement
+  assert.equal(result.state.housing.periodKey, '2026-01'); // baseline month is seeded before the first housing settlement
+  assert.equal(result.state.transport.periodKey, '2026-01'); // baseline month is seeded before the first transport settlement
+  assert.equal(result.state.governance.lastPeriodKey, '2026-01');
+  assert.ok(result.state.governance.revision >= 1);
   assert.ok(result.state.latest.stateHash === undefined);
   assert.equal(validateNationalState(result.state), true);
 });
@@ -54,6 +61,37 @@ test('environment, food and safety policies create causal aggregate changes', ()
   assert.ok(result.state.food.national.shortage >= 0);
   assert.ok(result.state.publicSafety.incidents >= 0);
   assert.ok(result.state.households.indicators.incomeGini >= 0);
+  assert.ok(result.state.housing.national.shortage >= 0);
+  assert.ok(result.state.transport.national.passengerShortage >= 0);
+  assert.ok(result.state.governance.publicTrust >= 0 && result.state.governance.publicTrust <= 1);
+});
+
+test('housing, transport and governance policies create auditable causal changes', () => {
+  const state = createNationalState({ startPeriod: '2026-01', seed: 'extended-systems' });
+  const result = advanceNationalState(state, endOf(2026, 4), {
+    includeCurrent: true,
+    periods: {
+      '2026-02': {
+        housingDemandShock: 0.45,
+        housingPolicy: { constructionCostPerUnit: 80_000 },
+        transportPolicy: { congestionPrice: 0.2, maintenancePriority: 0.9 },
+        governance: { transparencyInvestment: 2_000_000, digitalInvestment: 2_000_000, publicLedgerCoverage: 0.9 }
+      },
+      '2026-03': {
+        housingDemandShock: 0.35,
+        transportPolicy: { logisticsSubsidy: 0.08 },
+        governance: { corruptionShock: 0.4, complaints: 600 }
+      }
+    }
+  });
+  assert.equal(result.periods.length, 4);
+  assert.ok(result.state.housing.history.length >= 3);
+  assert.ok(result.state.transport.history.length >= 3);
+  assert.ok(result.state.governance.history.length >= 4);
+  assert.ok(result.state.latest.housing.medianRent >= 0);
+  assert.ok(result.state.latest.transport.logisticsCostIndex >= 0);
+  assert.ok(result.state.latest.governance.targetProgress.educationQuality >= 0);
+  assert.equal(validateNationalState(result.state), true);
 });
 
 test('supports offline catch-up and idempotent same-period replay', () => {

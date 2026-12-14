@@ -190,6 +190,9 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
   const householdState = source.households?.indicators ? source.households : {};
   const householdTotals = source.households?.totals ?? {};
   const safetyState = source.publicSafety ?? {};
+  const housingMarketState = source.housing?.national ? source.housing.national : source.housing ?? {};
+  const transportState = source.transport?.national ? source.transport.national : source.transport ?? {};
+  const governanceState = source.governance ?? {};
 
   return {
     schema: MICRO_BRIDGE_SCHEMA,
@@ -235,12 +238,29 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
       occupancyRate: occupiedHousingUnits / Math.max(1, housingUnits),
       pressure: housingPressure,
       medianRent: rent,
-      rentToWageRatio: rent / Math.max(1, cityAverageWage)
+      rentToWageRatio: rent / Math.max(1, cityAverageWage),
+      market: {
+        shortage: nonNegative(housingMarketState.shortage),
+        vacancyRate: clamp(nonNegative(housingMarketState.vacancyRate), 0, 1),
+        medianPrice: nonNegative(housingMarketState.medianPrice),
+        rentGrowth: finite(housingMarketState.rentGrowth),
+        priceGrowth: finite(housingMarketState.priceGrowth),
+        mortgageDebt: nonNegative(housingMarketState.mortgageDebt)
+      }
     },
     education: facilities.schools,
     healthcare: facilities.medical,
     care: facilities.care,
     traffic,
+    logistics: {
+      passengerShortage: nonNegative(transportState.passengerShortage),
+      freightShortage: nonNegative(transportState.freightShortage),
+      congestion: nonNegative(transportState.congestion),
+      travelTimeIndex: nonNegative(transportState.travelTimeIndex, 1),
+      logisticsCostIndex: nonNegative(transportState.logisticsCostIndex, 100),
+      reliability: clamp(nonNegative(transportState.reliability), 0, 1),
+      maintenanceBacklog: nonNegative(transportState.maintenanceBacklog)
+    },
     utilities: {
       waterCapacity: nonNegative(utility.waterCapacity),
       waterDemand: nonNegative(utility.waterDemand),
@@ -283,6 +303,14 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
       crimeRate: nonNegative(safetyState.crimeRate),
       responseTimeMinutes: nonNegative(safetyState.responseTimeMinutes),
       publicTrust: clamp(nonNegative(safetyState.publicTrust, 0), 0, 1)
+    },
+    governance: {
+      publicTrust: clamp(nonNegative(governanceState.publicTrust), 0, 1),
+      serviceSatisfaction: clamp(nonNegative(governanceState.serviceSatisfaction), 0, 1),
+      policyExecutionRate: clamp(nonNegative(governanceState.policyExecutionRate), 0, 1),
+      fiscalTransparency: clamp(nonNegative(governanceState.fiscalTransparency), 0, 1),
+      corruptionRisk: clamp(nonNegative(governanceState.corruptionRisk), 0, 1),
+      serviceBacklog: nonNegative(governanceState.serviceBacklog)
     },
     serviceQuality: (facilities.schools.quality + facilities.medical.quality + facilities.care.quality) / 3
   };
