@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import * as mod from './worker.mjs';
+const sqlite=new DatabaseSync(':memory:');sqlite.exec("CREATE TABLE users(id TEXT PRIMARY KEY,balance INTEGER NOT NULL);CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at TEXT NOT NULL);CREATE TABLE IF NOT EXISTS xile_partner_game_bank_opening_v1(\n user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n bank_id TEXT NOT NULL CHECK(bank_id IN('wangxian','xueyang')),\n opened_at TEXT NOT NULL,\n PRIMARY KEY(user_id,bank_id)\n) STRICT, WITHOUT ROWID;");
+const hash=async x=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))).toString('hex');const token1='a'.repeat(43),token2='b'.repeat(43), expired='c'.repeat(43);
+sqlite.exec("INSERT INTO users VALUES('p1',555),('p2',321)");const write=sqlite.prepare('INSERT INTO sessions VALUES(?,?,?)'); write.run(await hash(token1),'p1','2999-01-01');write.run(await hash(token2),'p2','2999-01-01');write.run(await hash(expired),'p1','1999-01-01');
+const db={prepare:s=>({bind:(...args)=>({first:async()=>sqlite.prepare(s).get(...args),run:async()=>sqlite.prepare(s).run(...args)})})};
+const origin='https://xn--fjqs1p.shop';
+const make=(method,bank,token,og=origin,body={action:'open-zero-account'})=>new Request(origin+'/bank/'+bank+'/account',{method,headers:{Origin:og,'Content-Type':'application/json',...(token?{Cookie:'__Host-xile_session='+token}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{})});
+const act=(method,b,t,o,d)=>mod.partnerAccount(make(method,b,t,o,d),db,b);
+assert.equal((await act('GET','wangxian')).status,401);assert.equal((await act('GET','wangxian',expired)).status,401);assert.equal((await act('POST','wangxian',token1,'https://other.test')).status,403);assert.equal((await act('POST','wangxian',token1,origin,{action:'open-zero-account',amount:10})).status,400);
+assert.deepEqual(await (await act('GET','wangxian',token1)).json(),{bank:'wangxian',opened:false,depositsEnabled:false,creditEnabled:false});
+assert.deepEqual(await (await act('POST','wangxian',token1)).json(),{bank:'wangxian',opened:true,balance:0,depositsEnabled:false,creditEnabled:false});
+assert.equal((await (await act('GET','wangxian',token2)).json()).opened,false);assert.equal((await (await act('GET','xueyang',token1)).json()).opened,false);
+assert.equal((await (await act('POST','xueyang',token1)).json()).opened,true);assert.equal((await (await act('POST','wangxian',token1)).json()).opened,true);
+assert.equal(sqlite.prepare("SELECT count(*) n FROM xile_partner_game_bank_opening_v1").get().n,2);assert.equal(sqlite.prepare("SELECT sum(balance) balance FROM users").get().balance,876);assert.equal((await act('POST','yuandan',token1)).status,404);
+console.log(JSON.stringify({assertions:13,independentAccounts:true,noWalletMutation:true}));
