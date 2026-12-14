@@ -2,7 +2,7 @@
 // Service bindings read current private pins and signed UTF-8 packages. Neither a
 // database row nor a supplied {verified:true} is a release approval. No private
 // signing key, example geography, write to the office ledger or public route here.
-import {createChamberBallotRepository} from './chamber-ballot-repository.mjs';
+import {createChamberBallotRepository,verifyChamberMembership} from './chamber-ballot-repository.mjs';
 import {levels} from '../civic/rules.mjs';
 import {createChamberTerritoryDirectory,createChamberCidBridge} from './chamber-directory.mjs';
 import {createChamberVerifier} from './chamber-roster-verifier.mjs';
@@ -104,7 +104,10 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
  }
  async function eligibility(contestId){
   const {value:v,digest}=await load(contestId,'eligibility');
-  const c=await one(query,contestId);
+  const n=typeof readNationalStation==='function'?await one(`SELECT poll_clock timeBasis,poll_open_ms opensAtMs,poll_close_ms closesAtMs FROM xile_chamber_national_release WHERE contest_id=?`,contestId):null;
+  const sql=n?query.replace(' AND w.rate=50',''):query;
+  const c=await one(sql,contestId);
+  need(!n||(same(n,v.pollWindow)&&hash(v.stationRoot)&&v.stationRoot!==v.rosterRoot&&Number.isSafeInteger(v.stationMembers)&&v.stationMembers>0),'signed-poll-window-or-station-proof-mismatch');
   need(same(c,v.contest)&&c.ruleVersion===policy.version&&
     ['rosterRoot','directoryRoot','playerIdentityRoot','npcIdentityRoot','distinctPrincipalAuditRoot'].every(k=>hash(v[k]))&&
     v.playerIdentityRoot!==v.npcIdentityRoot,'unresolved-freeze');
@@ -118,8 +121,8 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
   const pin={revision:c.rosterRevision,directoryRevision:c.directoryRevision,periodId:c.periodId,
    frozenWorldMs:c.frozenWorldMs,playerIdentityRoot:v.playerIdentityRoot,npcIdentityRoot:v.npcIdentityRoot,
    rosterRoot:v.rosterRoot};
-  const recheck=async()=>need(await current(contestId,'eligibility')===digest&&same(c,await one(query,contestId)),'eligibility-revoked');
-  return {law:{...law,approved:true},pin,digest,recheck,unit,c,v};
+  const recheck=async()=>need(await current(contestId,'eligibility')===digest&&same(c,await one(sql,contestId)),'eligibility-revoked');
+  return {law:{...law,approved:true},pin,digest,recheck,unit,c,v,nationalClock:n};
  }
  async function forActor(contestId,session){
   need(typeof authenticate==='function','missing-authentication');
@@ -136,7 +139,7 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
    return data;
   };
   const readWorldMs=async()=>{
-   const r=await one('SELECT world_ms FROM xile_world_now WHERE rate=?',50);
+   const r=authority.nationalClock?await one('SELECT world_ms FROM xile_world_now'):await one('SELECT world_ms FROM xile_world_now WHERE rate=?',50);
    need(time(r?.world_ms),'world-clock-unavailable');return r.world_ms;
   };
   const readHistory=async ctx=>createChamberHistoryReader({db,readAffiliation})(ctx);
@@ -228,11 +231,31 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
    return proof;
   };
   const natural=typeof readNationalStation==='function'&&await one('SELECT 1 found FROM xile_chamber_national_release WHERE contest_id=?',contestId);
-  const stationLookup=natural?async q=>{const result=await readNationalStation(q);await authority.recheck();await current(contestId,'slate');return result;}:undefined;
+  const stationLookup=natural?async q=>{
+   const result=await readNationalStation(q);
+   if(!result||!id(result.id)||q.cid!==result.cid||q.source!==result.source||result.stationRoot!==authority.v.stationRoot
+     ||result.count!==authority.v.stationMembers) return null;
+   const leaf=hex(await crypto.subtle.digest('SHA-256',te.encode(JSON.stringify([
+    'xile:chamber:station:leaf:v1',q.context.contestId,q.context.scopeId,q.context.rosterRevision,
+    q.context.directoryRevision,q.source,q.cid,q.subjectTag,result.id
+   ]))));
+   if(!await verifyChamberMembership({root:authority.v.stationRoot,count:result.count,index:result.index,siblings:result.siblings,leaf}))return null;
+   await authority.recheck();await current(contestId,'slate');return result;
+  }:undefined;
   const repo=await createChamberBallotRepository({db,verifier,authenticate:async()=>actor,
    readProof:guardedProof,votingTagKey,memberTagKey,readNationalStation:stationLookup});
   return repo.cast({...ballot,cid:actor.cid},session);
  }
- return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority,confirmSealedElection});
+ async function publicBallot(contestId){
+  const {pin,slates,independents}=await sealedSlate(contestId,await eligibility(contestId));
+  const publicName=name=>typeof name==='string'&&name.normalize('NFC')===name&&name.length>=1&&name.length<=100&&
+    !/[\u0000-\u001f\u007f-\u009f]/.test(name);
+  need(slates.every(g=>publicName(g.publicLabel)&&g.candidates.every(c=>publicName(c.publicLabel)))&&
+   independents.every(c=>publicName(c.publicLabel)),'signed-public-ballot-labels-missing');
+  return {contestId,tier:pin.tier,scopeId:pin.scopeId,
+   parties:slates.map(g=>({id:g.id,label:g.publicLabel,names:g.candidates.map(c=>c.publicLabel)})),
+   independents:independents.map(c=>({id:c.nominationId,label:c.publicLabel}))};
+ }
+ return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority,confirmSealedElection,publicBallot});
 }
 
