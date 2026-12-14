@@ -1,7 +1,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planPhysicalStation, turnoutAt, stationOptionTotals} from './station-turnout-policy.mjs';
+import {planPhysicalStation, turnoutAt, stationOptionTotals,createPrivateStationFrontier,joinPrivateStationFrontiers} from './station-turnout-policy.mjs';
 const kit={checkIn:{lanes:2,serviceMs:20_000},mark:{lanes:4,serviceMs:30_000},deposit:{lanes:1,serviceMs:5_000}};
 const who=(i,changes={})=>({privateKey:'NPC-'+i,optionId:i%2?'yes':'no',willingnessBp:10000,notifiedAt:0,freeAt:0,responseMs:0,travelMs:0,...changes});
 const run=(close,rows)=>planPhysicalStation({station:'S-1',opensAt:0,closesAt:close,seed:'fixed-contest',optionIds:['yes','no'],stationKit:kit,electors:rows});
@@ -27,4 +27,15 @@ assert.ok(a.completed<rows.length);
 test('one identity per station and a nonempty physical facility',()=>{
 assert.throws(()=>run(60_000,[who(1),who(1)]),/repeated/);
 assert.throws(()=>planPhysicalStation({station:'S-1',opensAt:0,closesAt:1,seed:'x',optionIds:['a','b'],stationKit:{},electors:[]}),/facility/);
+});
+
+test('distributed station frontiers yield the exact same result as one pass',()=>{
+const rows=Array.from({length:700},(_,i)=>who(i,{travelMs:i%14*7000,willingnessBp:i%2?3000:9500}));
+const input={station:'S-1',opensAt:0,closesAt:180_000,seed:'fixed-contest',optionIds:['yes','no'],stationKit:kit};
+const chunks=Array.from({length:9},()=>createPrivateStationFrontier(input));
+rows.forEach((row,i)=>chunks[i%9].visit(row));
+const pieces=chunks.map(x=>x.snapshot());
+assert.ok(pieces.every(x=>x.frontier.length<=16));
+assert.deepEqual(joinPrivateStationFrontiers(input,pieces.reverse()),planPhysicalStation({...input,electors:rows}));
+assert.ok(pieces.every(x=>!JSON.stringify(x).includes('NPC-')));
 });
