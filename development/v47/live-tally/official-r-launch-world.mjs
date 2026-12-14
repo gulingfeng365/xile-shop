@@ -151,5 +151,5 @@ export async function createNationalWorkerRoute(config){
  const receiptKeys=publicPins.signers.filter(k=>k.scope!=='certifier').map(({scope:source,keyId,publicKey})=>({source,keyId,publicKey}));
  const progress=newOfficialReferendumProgress({electionDb:db,readClock,receiptKeys,certificateReader});
  return createOfficialNationalService({env,currentUser,sha256,legacyEndpoint,readClock,progress,publisherForContest,
-  readAdvertisedContestIds,verifyPublishedTitle,...custody,stationStore:{db,pins:stationPins}});
+  readAdvertisedContestIds,verifyPublishedTitle,...custody,stationStore:env.XILE_C38_STATION_TALLY==='enabled'?{db,pins:stationPins}:undefined});
 }
