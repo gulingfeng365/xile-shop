@@ -76,6 +76,33 @@ export function newC38ProfilePartCompiler({eligibility,prepareTraits,prepareLife
     frozenWorldMs:privatePin.frozenWorldMs,part,first,count:roll.count,pages});
   return Object.freeze({part,profileDirectoryText:text,profileDirectoryDigest:await digest(text),roll});
  }
+ // Produce the signed source snapshot BEFORE the separate entropy commitment
+ // exists. Begin from the trusted eligibility fence, not a stand-in vote key.
+ // Page bytes are identical to compile() and readPage() and independent of the
+ // later commitment. Only approved candidates can ask the surrounding worker
+ // to persist these directory/page digests.
+ async function compileProfiles({fence,expectedBasis,part,pin,retainPage}={}){
+  needed(retainPage===undefined||typeof retainPage==='function','invalid-page-sink');
+  const {privatePin,profile}=await prepare({fence,expectedBasis,part,pin});
+  const first=part*50000+1,count=Math.min(50000,fence.population-first+1),pages=[];
+  let eligible=0;
+  for(let page=0;page<Math.ceil(count/500);page++){
+   const start=first+page*500,size=Math.min(500,count-page*500),rows=[];
+   const partPage=await eligibility.readPage({fence,expectedBasis,part,page,visit(row){
+    needed(row?.ordinal===start+rows.length&&typeof row.eligible==='boolean','non-consecutive-identity');
+    rows.push(profile(row));eligible+=Number(row.eligible);
+   }});
+   needed(partPage?.basisDigest===expectedBasis&&partPage.page===page&&partPage.first===start&&
+    partPage.count===size&&rows.length===size,'incomplete-source-profile-page');
+   const text=pageText(part,page,start,rows),hash=await digest(text);
+   if(retainPage)await retainPage(Object.freeze({part,page,digest:hash,text}));
+   pages.push(hash);
+  }
+  needed(pages.length>0&&new Set(pages).size===pages.length,'source-page-replay');
+  const text=JSON.stringify({format:'xile-npc-v2-profile-directory/1',contestId:fence.contestId,identityRoot:privatePin.identityRoot,
+   frozenWorldMs:privatePin.frozenWorldMs,part,first,count,pages});
+  return Object.freeze({part,first,count,eligible,profileDirectoryText:text,profileDirectoryDigest:await digest(text)});
+ }
  async function readPage({fence,expectedBasis,part,page,pin,expectedPageDigest}={}){
   needed(safe(expectedPageDigest),'missing-approved-page-digest');
   const {profile}=await prepare({fence,expectedBasis,part,pin}),rows=[];
@@ -85,5 +112,5 @@ export function newC38ProfilePartCompiler({eligibility,prepareTraits,prepareLife
   needed(await digest(text)===expectedPageDigest,'reconstructed-page-digest-mismatch');
   return text;
  }
- return Object.freeze(Object.assign(compile,{readPage}));
+ return Object.freeze(Object.assign(compile,{readPage,compileProfiles}));
 }
