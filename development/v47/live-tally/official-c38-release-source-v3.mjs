@@ -102,7 +102,7 @@ export function createV3C38ReleaseProvider({db,draftService,rollEvidence,readVer
    (p.revokedAtUtcMs===null||now<p.revokedAtUtcMs)).map(p=>p.keyId);
   need(ids.length===2,'inactive-v3-role');return F(ids);
  }
- async function check(id){
+ async function check(id,{precertificate=false}={}){
   need(is(id,ID),'exact-new-c38-contest');
   const r=await lookup(id);
   need(r?.id===id&&r.kind==='referendum'&&t(r.now_utc_ms)&&[r.registry,r.commitment,r.plan_digest,r.npc_manifest,r.authority_pin,
@@ -141,9 +141,9 @@ export function createV3C38ReleaseProvider({db,draftService,rollEvidence,readVer
   const message=v3OwnerExtensionBytes({ownerPin,release,...pick(ext,['ownerReleaseDigest','roleScopeDigest','issuePolicyDigest','approvedAtUtcMs','expiresAtUtcMs'])});
   need(await crypto.subtle.verify('Ed25519',await pub,bytes(ext.signature),message),'invalid-v3-owner-mode-proof');
   const activeKeyIds=await active(r.now_utc_ms,ext.expiresAtUtcMs);
-  let phase,publishedAtUtcMs=null,closedAtUtcMs=null,closureSealRoot=null,onlineSealRoot=null,attendanceRoot=null;
+  let phase,publishedAtUtcMs=null,publicationSealRoot=null,closedAtUtcMs=null,closureSealRoot=null,onlineSealRoot=null,attendanceRoot=null;
   if(r.sealed_id===null){
-   need(r.now_utc_ms<opensAtUtcMs,'unsealed-or-late-draft');
+   need(!precertificate&&r.now_utc_ms<opensAtUtcMs,'unsealed-or-late-draft');
    const [d,pending]=await Promise.all([draftService.readBoundDraft(id),rollEvidence.readPendingPackage(id)]);
    need(d?.id===id&&d.kind==='referendum'&&d.opensAt===r.opens_at&&d.closesAt===r.closes_at&&d.playerRollRoot===r.player_roll_root&&
      d.playerRoll===r.player_registered&&d.clockRevision===clockRevision&&d.opensAtGameMs===r.opens_at_game_ms&&d.closesAtGameMs===r.closes_at_game_ms&&
@@ -158,31 +158,41 @@ export function createV3C38ReleaseProvider({db,draftService,rollEvidence,readVer
    publishedAtUtcMs=r.utc_at_anchor+(r.sealed_game_ms-r.world_at_anchor)/CLOCK;
    need(n(publishedAtUtcMs,r.utc_at_anchor,Math.min(opensAtUtcMs,r.now_utc_ms))&&wallToGame(publishedAtUtcMs)===r.sealed_game_ms,
     'publication-wall-time-not-provable');
+   // Deterministic content commitment of the immutable production seal.
+   // This is not a second signature and contains no voter or ballot data.
+   publicationSealRoot=await digest(['xile-c38-v3-primary-publication-seal/1',id,release.registry,release.commitment,
+    release.planDigest,release.npcManifest,release.directoryRoot,release.crosswalkRoot,original.releaseDigest,
+    r.sealed_game_ms,clockRevision,publishedAtUtcMs,opensAtUtcMs,closesAtUtcMs]);
    if(r.now_utc_ms<closesAtUtcMs){
-    need(r.closed_game_ms===null,'premature-ballot-close');
+    need(!precertificate&&r.closed_game_ms===null,'not-at-verified-wall-cutoff');
     phase=r.now_utc_ms<opensAtUtcMs?'published-unopened':'voting';
    }else{
     need(n(r.closed_game_ms,r.closes_at_game_ms,MAX),'no-c38-closure');
-    const c=await readVerifiedWallClosure(id);
-    // The legacy primary row proves actual closure on its own game clock.
-    // It must never be reinterpreted as the wall UTC receipt.
-    need(c?.verified===true&&c.clock==='wall-utc'&&eq(c,release,['id','registry','commitment','planDigest','opensAtUtcMs','closesAtUtcMs'])&&
-     n(c.closedAtUtcMs,closesAtUtcMs,r.now_utc_ms)&&[c.closureSealRoot,c.onlineSealRoot,c.attendanceRoot].every(x=>is(x,H)),
-      'no-independent-wall-closure');
-    closedAtUtcMs=c.closedAtUtcMs;closureSealRoot=c.closureSealRoot;onlineSealRoot=c.onlineSealRoot;attendanceRoot=c.attendanceRoot;phase='closed-sealed';
+    if(precertificate)phase='awaiting-wall-certificate';
+    else{
+     const c=await readVerifiedWallClosure(id);
+     // The legacy primary row proves actual closure on its own game clock.
+     // It must never be reinterpreted as the wall UTC receipt.
+     need(c?.verified===true&&c.clock==='wall-utc'&&eq(c,release,['id','registry','commitment','planDigest','opensAtUtcMs','closesAtUtcMs'])&&
+      n(c.closedAtUtcMs,closesAtUtcMs,r.now_utc_ms)&&[c.closureSealRoot,c.onlineSealRoot,c.attendanceRoot].every(x=>is(x,H)),
+       'no-independent-wall-closure');
+     closedAtUtcMs=c.closedAtUtcMs;closureSealRoot=c.closureSealRoot;onlineSealRoot=c.onlineSealRoot;attendanceRoot=c.attendanceRoot;phase='closed-sealed';
+    }
    }
   }
   const again=await lookup(id);
   const fixed=Object.keys(r).filter(k=>k!=='now_utc_ms');
   need(again&&eq(again,r,fixed)&&again.now_utc_ms>=r.now_utc_ms&&again.now_utc_ms<ext.expiresAtUtcMs&&
     (((phase==='prepared-unopened'||phase==='published-unopened')&&again.now_utc_ms<opensAtUtcMs)||
-     (phase==='voting'&&again.now_utc_ms<closesAtUtcMs)||phase==='closed-sealed'),'release-event-raced-or-expired');
+     (phase==='voting'&&again.now_utc_ms<closesAtUtcMs)||
+     ((phase==='closed-sealed'||phase==='awaiting-wall-certificate')&&again.now_utc_ms>=closesAtUtcMs)),'release-event-raced-or-expired');
   return {pin:F({...release,verified:true,confirmed:true,ownerGrantVerified:true,packageVerified:true,rollKind:LIVE_ROLL_V3,sourceContestId:id,
    kind:'referendum',scope:SCOPE_V3,mappingVersion:MAP_VERSION_V3,environment:'production',preview:false,revoked:false,
    phase,published:phase!=='prepared-unopened',publicationSealVerified:phase!=='prepared-unopened',closureSealVerified:phase==='closed-sealed',
-   nowUtcMs:again.now_utc_ms,closedAtUtcMs,publishedAtUtcMs,closureSealRoot,onlineSealRoot,attendanceRoot,activeKeyIds}),issuePolicyDigest:ext.issuePolicyDigest,profileManifest:mf};
+   nowUtcMs:again.now_utc_ms,closedAtUtcMs,publishedAtUtcMs,publicationSealRoot,closureSealRoot,onlineSealRoot,attendanceRoot,activeKeyIds}),issuePolicyDigest:ext.issuePolicyDigest,profileManifest:mf};
  }
  return F({async readBoundRelease(id){return (await check(id)).pin;},
+  async readPrecertificateRelease(id){return (await check(id,{precertificate:true})).pin;},
   async readVerifiedPrivateIssuePolicy(id,input){
    const {pin,issuePolicyDigest,profileManifest}=await check(id);
    need(eq(pin,input,['planDigest','npcManifest','authorityPin']),'wrong-issue-request');

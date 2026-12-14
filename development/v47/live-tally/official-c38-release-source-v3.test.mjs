@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {createV3WallClosure} from './c38-v3-wall-closure.mjs';
 import {createPrimaryV3OwnerExtensionReader} from './official-c38-v3-owner-extension-reader.mjs';
 import {MAP_VERSION_V3,SCOPE_V3,ONLINE_V3,stationIdsV3,directoryRootV3} from './official-national-station-v3.mjs';
 import {crosswalkRootV3} from './official-r-launch-projection-v3.mjs';
@@ -98,6 +99,7 @@ async function setup(t){
   async readOwnerV3Extension(){return ctl.ext;},
   async readVerifiedWallClosure(x){
    assert.equal(x,id);counters.closureReads++;
+   if(ctl.wallRead)return ctl.wallRead(x);
    return ctl.closure?{...pick(binding,['id','registry','commitment','planDigest','opensAtUtcMs','closesAtUtcMs']),clock:'wall-utc',
     verified:true,closedAtUtcMs:closes+5,closureSealRoot:h('f'),onlineSealRoot:h('a'),attendanceRoot:h('b')}:null;
   },
@@ -150,8 +152,8 @@ test('three fixed role RPCs use explicit independently scoped custody and never 
  const raw={format:STATION_INDEX_V3,mappingVersion:MAP_VERSION_V3,...pin,stations:[...stationIdsV3(),ONLINE_V3].map((id,i)=>({id,
   rollRoot:(i+500).toString(16).padStart(64,'0'),registered:{player:0,politicalNpc:0}}))};
  const plan=await stationV3IndexCandidate(pin,raw);
- const a=createV3StationAuthority({readBoundRelease:p.readBoundRelease,readAttestation:async(id,k)=>stored.get(k),
-  storeAttestation:async v=>{stored.set(v.kind,v);},roleKeys:x.roleScope.pins,
+ const a=createV3StationAuthority({readBoundRelease:p.readBoundRelease,readPrecertificateRelease:p.readPrecertificateRelease,
+  readAttestation:async(id,k)=>stored.get(k),storeAttestation:async v=>{stored.set(v.kind,v);},roleKeys:x.roleScope.pins,
   readVerifiedV3StationPlan:async()=>({...raw,planRoot:plan.planRoot,verified:true}),
   verifyPartitionCandidate:async()=>({verified:true,rollKind:LIVE_ROLL_V3,...pin,planRoot:plan.planRoot,partitionRoot:h('b')})});
  let reads=0;
@@ -177,6 +179,30 @@ test('three fixed role RPCs use explicit independently scoped custody and never 
   buf(proofs[0].signature),wire),false);
  x.publish();
  await assert.rejects(two[0].attestCrosswalk(id),/preopening-phase-only/);
+ const signer=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+ let seal=null;
+ const wall=createV3WallClosure({readOfficialPublication:a.readPublicationPinForWallSeal,
+  readFrozenParticipation:async plan=>({id:plan.id,verified:true,closesAtUtcMs:plan.closesAtUtcMs,planDigest:plan.planDigest,
+   onlineSealRoot:h('e'),attendanceRoot:h('d')}),
+  readNowUtcMs:async()=>x.date.now,readSeal:async()=>seal,putSeal:async s=>{seal=s;},
+  trust:[{role:'wall-close-certifier',keyId:'fixture-wall-certifier',publicKey:hex(await crypto.subtle.exportKey('raw',signer.publicKey)),
+   notBeforeUtcMs:unix,notAfterUtcMs:expiry,revokedAtUtcMs:null}],
+  activeSigner:{keyId:'fixture-wall-certifier',signBytes:async b=>hex(await crypto.subtle.sign('Ed25519',signer.privateKey,b))}});
+ x.ctl.wallRead=wall.readV3WallClose;
+ await assert.rejects(wall.close(id),/not-at-verified-wall-cutoff/);
+ x.close();
+ const before=x.counters.closureReads;
+ const gate=await a.readPublicationPinForWallSeal(id);
+ assert.equal(x.counters.closureReads,before);
+ assert.equal(gate.planRoot,plan.planRoot);assert.equal(gate.partitionRoot,h('b'));
+ assert.equal(gate.publishedAtUtcMs,opens-5);assert.equal(gate.closesAtUtcMs,closes);
+ assert.match(gate.publicationSealRoot,/^[a-f0-9]{64}$/);
+ const sealed=await wall.close(id);
+ assert.equal(x.counters.closureReads,before);assert.equal(sealed.planDigest,planDigest);
+ const after=await p.readBoundRelease(id);
+ assert.equal(after.phase,'closed-sealed');assert.equal(after.closureSealRoot,sealed.closureSealRoot);
+ assert.equal(after.publicationSealRoot,gate.publicationSealRoot);
+ assert.equal(x.counters.closureReads,before+1);
 });
 test('role reuse requires exact existing public key pins and genuinely separate custodians',async t=>{
  const x=await setup(t);

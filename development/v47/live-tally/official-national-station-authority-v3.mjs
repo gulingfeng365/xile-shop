@@ -51,7 +51,7 @@ export async function stationV3AttestationBytes({kind,approval,role,keyId,signed
 // live package for THIS contest, use authoritative wall UTC for its window,
 // and read current revocation, publication and ballot closure on primary.
 export async function readV3Phase(readBoundRelease,id,phase){
- need(typeof readBoundRelease==='function'&&is(id,ID)&&['prepare','published','closed'].includes(phase),'phase-input');
+ need(typeof readBoundRelease==='function'&&is(id,ID)&&['prepare','published','closed','closure-source'].includes(phase),'phase-input');
  const a=await readBoundRelease(id),pin=pinShape(a);await roots(pin);
  need(pin.id===id&&a.verified===true&&a.confirmed===true&&a.ownerGrantVerified===true&&
   a.packageVerified===true&&a.rollKind===LIVE_ROLL_V3&&a.sourceContestId===id&&
@@ -63,10 +63,14 @@ export async function readV3Phase(readBoundRelease,id,phase){
  else if(phase==='published') need(['published-unopened','voting'].includes(a.phase)&&a.published===true&&
    a.publicationSealVerified===true&&a.closedAtUtcMs===null&&a.nowUtcMs<pin.closesAtUtcMs&&n(a.publishedAtUtcMs,0,Math.min(pin.opensAtUtcMs,a.nowUtcMs))&&
    (a.phase==='published-unopened'?a.nowUtcMs<pin.opensAtUtcMs:a.nowUtcMs>=pin.opensAtUtcMs),'verified-published-open-window-required');
+ else if(phase==='closure-source') need(a.phase==='awaiting-wall-certificate'&&a.published===true&&
+   a.publicationSealVerified===true&&a.closureSealVerified===false&&a.nowUtcMs>=pin.closesAtUtcMs&&
+   n(a.publishedAtUtcMs,0,pin.opensAtUtcMs)&&a.closedAtUtcMs===null&&is(a.publicationSealRoot,HEX),'independent-formal-publication-required-at-cutoff');
  else need(a.phase==='closed-sealed'&&a.published===true&&a.publicationSealVerified===true&&a.closureSealVerified===true&&
    n(a.closedAtUtcMs,pin.closesAtUtcMs,a.nowUtcMs)&&n(a.publishedAtUtcMs,0,pin.opensAtUtcMs)&&is(a.closureSealRoot,HEX),'verified-closed-phase-required');
  return F({...pin,nowUtcMs:a.nowUtcMs,activeKeyIds:F([...a.activeKeyIds]),closedAtUtcMs:a.closedAtUtcMs,
-   publishedAtUtcMs:phase==='prepare'?null:a.publishedAtUtcMs,closureSealRoot:phase==='closed'?a.closureSealRoot:null,phase});
+   publishedAtUtcMs:phase==='prepare'?null:a.publishedAtUtcMs,publicationSealRoot:a.publicationSealRoot??null,
+   closureSealRoot:phase==='closed'?a.closureSealRoot:null,phase});
 }
 function exactRecord(kind,approval,pin){
  const e=signedBody(kind,pin,approval);
@@ -86,7 +90,7 @@ function makeKeyring(config){
 }
 
 export function createV3StationAuthority({readBoundRelease,readAttestation,storeAttestation,roleKeys,
- readVerifiedV3StationPlan,verifyPartitionCandidate}={}){
+ readVerifiedV3StationPlan,verifyPartitionCandidate,readPrecertificateRelease}={}){
  need([readBoundRelease,readAttestation,readVerifiedV3StationPlan,verifyPartitionCandidate].every(x=>typeof x==='function'),'authority-bindings');
  const ring=makeKeyring(roleKeys);
  async function verify(kind,record,pin){
@@ -103,9 +107,9 @@ export function createV3StationAuthority({readBoundRelease,readAttestation,store
   }
   return approval;
  }
- async function sameCurrent(pin){
-  const now=await readV3Phase(readBoundRelease,pin.id,pin.phase);
-  need(matches(now,pin,[...keys,'closedAtUtcMs','publishedAtUtcMs','closureSealRoot','phase'])&&
+ async function sameCurrent(pin,source=readBoundRelease){
+  const now=await readV3Phase(source,pin.id,pin.phase);
+  need(matches(now,pin,[...keys,'closedAtUtcMs','publishedAtUtcMs','publicationSealRoot','closureSealRoot','phase'])&&
    now.activeKeyIds.length===pin.activeKeyIds.length&&now.activeKeyIds.every(k=>pin.activeKeyIds.includes(k)),'release-changed-or-revoked');
  }
  async function load(kind,pin){return verify(kind,await readAttestation(pin.id,kind),pin);}
@@ -192,6 +196,17 @@ export function createV3StationAuthority({readBoundRelease,readAttestation,store
   const approval=await load('partitions',pin),plan=await confirmedPlan(pin,approval);await sameCurrent(pin);
   return F({approval,plan,pin,verified:true});
  }
+ // This is a narrowly scoped input to the independent wall certifier,
+ // not a count reader, publication action, or output of that certificate.
+ async function readPublicationPinForWallSeal(id){
+  need(typeof readPrecertificateRelease==='function','independent-precertificate-source-required');
+  const pin=await readV3Phase(readPrecertificateRelease,id,'closure-source');
+  await load('crosswalk',pin);
+  const approval=await load('partitions',pin);await sameCurrent(pin,readPrecertificateRelease);
+  return F({verified:true,revoked:false,published:true,clock:'wall-utc',mappingVersion:MAP_VERSION_V3,
+   ...selected(pin,['id','registry','commitment','planDigest','npcManifest','directoryRoot','crosswalkRoot','publicationSealRoot',
+    'publishedAtUtcMs','opensAtUtcMs','closesAtUtcMs']),planRoot:approval.planRoot,partitionRoot:approval.partitionRoot});
+ }
  return F({prepare,register,readApprovedFutureCrosswalk,readClosedPartitions,readClosedPhasePin,readPublishedPartitions,
-   readPublishedPhasePin,readCountPhasePin});
+   readPublishedPhasePin,readCountPhasePin,readPublicationPinForWallSeal});
 }
