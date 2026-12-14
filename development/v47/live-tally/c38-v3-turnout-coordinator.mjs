@@ -9,10 +9,10 @@ const yes=(p,m)=>{if(!p)throw Error('v3-turnout:'+m);};
 const positive=(v,n=1)=>Number.isSafeInteger(v)&&v>=n;
 // No public API: these trust adapters must come from the installed private
 // V3 proof/gate and immutable D1 receipt store. No direct sign or publish method.
-export function createV3TurnoutCoordinator({env,readSealedContext,store,now=Date.now,preparePoliticalPart=prepareC38RealisticPolicyPart}={}){
- yes(typeof readSealedContext==='function'&&store?.commitPart&&store?.getStationThroughParts&&env,'private bindings');
- async function context(electionId){
-  const c=await readSealedContext(electionId),t=c?.timing;
+export function createV3TurnoutCoordinator({env,readSealedContext,readCountContext=readSealedContext,store,now=Date.now,preparePoliticalPart=prepareC38RealisticPolicyPart}={}){
+ yes(typeof readSealedContext==='function'&&typeof readCountContext==='function'&&store?.commitPart&&store?.getStationThroughParts&&env,'private bindings');
+ async function context(electionId,observedAt){
+  const c=await (observedAt===undefined?readSealedContext(electionId):readCountContext(electionId,observedAt)),t=c?.timing;
   yes(c?.verified===true&&c.kind==='referendum'&&c.id===electionId&&c.mapVersion===MAP_VERSION_V3
    &&c.directoryRoot===await directoryRootV3()&&H.test(c.planDigest)&&H.test(c.npcManifest)&&
    c.timing?.clock==='wall'&&positive(t.publishedAt,0)&&positive(t.opensAt,t.publishedAt)&&positive(t.closesAt,t.opensAt+1)&&
@@ -51,7 +51,8 @@ export function createV3TurnoutCoordinator({env,readSealedContext,store,now=Date
   };
  }
  async function checkStation(id,station,observedAt){
-  const c=await context(id);yes(stationIndex.has(station)&&positive(observedAt,0),'authorized wall observation required');
+  yes(stationIndex.has(station)&&positive(observedAt,0),'authorized wall observation required');
+  const c=await context(id,observedAt);
   const chunks=await store.getStationThroughParts({electionId:id,manifest:c.npcManifest,planDigest:c.planDigest,station});
   if(!Array.isArray(chunks)||chunks.length!==c.totalParts)return {station,status:'waiting-for-verified-roster'};
   yes(chunks.every((x,i)=>x.part===i&&H.test(x.rollRoot)&&(x.frontier===null||x.frontier?.station===station)),'checkpoint merge evidence invalid');
