@@ -34,7 +34,7 @@ ${TIER.map(([id])=>`main:has(#parliament [data-tier="${id}"][aria-pressed="true"
 `;
 
 const headEnd=/<\/head>/i;
-const board=/<header\b[^>]*\bid=(['"])proposal-board\1[^>]*>/i;
+const board=/<(?:header|section)\b[^>]*\bid=(['"])proposal-board\1[^>]*>/i;
 export function injectAssembly(html){
  if(typeof html!=='string'||html.length>250000||!html.includes('id="parliament"')||html.includes('id="'+SCOPE+'"')||
   !headEnd.test(html)||!board.test(html))return html;
