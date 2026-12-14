@@ -30,7 +30,18 @@ export default {...nativeOwnerRouter,async fetch(request,env){
   return await nativeOwnerRouter.approveNativeFromOriginalForm(original,env,p);
  }catch(e){
   const m=String(e?.message??e);
+  const knownCustody = Object.freeze({
+    'session':'owner-session-required','session-binding':'owner-session-required','current-owner':'owner-session-required',
+    'native owner transport':'owner-request-invalid','private-config':'owner-configuration',
+    'draft':'release-draft-ineligible','roster':'release-roster-ineligible',
+    'native request differs from authenticated draft':'release-draft-binding-mismatch',
+    'source roster proof unavailable':'source-roster-proof-unavailable',
+    'new contest ends outside signed source window':'release-outside-signed-source-window',
+    'native-clock-skew':'release-clock-skew','native-opening-window-elapsed':'opening-window-elapsed','state-changed':'release-state-changed','approval-changed':'release-approval-changed'
+  });
+  const short=m.startsWith('custody:')?m.slice(8):'';
   const code=m.match(/(?:native-v3-release|c38-v3-release-source|official-custody|owner-approval):([a-z0-9-]{3,80})/i)?.[1]??
+    (Object.hasOwn(knownCustody,short)?knownCustody[short]:null)??
     (/D1_ERROR/i.test(m)?'database-write':/current-owner|session-binding/i.test(m)?'owner-session-required':/not-authorized/.test(m)?'release-proof-denied':'internal');
   return Response.json({code},{status:code==='owner-session-required'?403:503,headers:{'cache-control':'private,no-store'}});
  }
