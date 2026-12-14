@@ -4,6 +4,9 @@ import {createPartyRegistrar,listRegisteredParties} from './chamber-party-regist
 import {createNpcPartyPolicyAuthority,scoreVerifiedNpcQueueChoice} from './official-npc-party-policy.mjs';
 import {createChamberElectionService} from './chamber-election-service.mjs';
 
+import {formalOwnerControls} from './formal-contest-owner-controls.mjs';
+const controls=env=>env.XILE_FORMAL_OWNER_CONTROLS==='1'?formalOwnerControls({db:env.WORLD,ownerUid:env.XILE_OWNER_UID,
+ readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)}):null;
 const hidden=()=>new Response(null,{status:404});
 const data=(s)=>{if(typeof s!=='string')throw Error('missing server configuration');return JSON.parse(s);};
 const bytes=s=>{if(typeof s!=='string'||s.length!==64||!/^[a-f0-9]+$/.test(s))throw Error('missing chamber authority key');return Uint8Array.from(s.match(/../g),x=>parseInt(x,16));};
@@ -61,7 +64,7 @@ function build(env){
  }:undefined;
  return createChamberElectionService({db,runtime,ownerUid:env.XILE_OWNER_UID,
   readPlayerSession:uid=>person.gameSessionForVerifiedSiteUid(uid),
-  readFrozenProposal:id=>proof.readFrozenProposal(id),readPublicScope:q=>proof.readPublicScope(q),runNpcAttendance});
+  readFrozenProposal:id=>proof.readFrozenProposal(id),readPublicScope:q=>proof.readPublicScope(q),runNpcAttendance,ownerControls:controls(env)});
 }
 export class ChamberElectionOperations extends WorkerEntrypoint {
  fetch(){return hidden();}
@@ -73,6 +76,10 @@ export class ChamberElectionOperations extends WorkerEntrypoint {
   return createPartyRegistrar({db:env.WORLD,readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)})(input,uid);
  }
  async partyDirectory(){return listRegisteredParties(this.env.WORLD);}
+ async ownerAction(input,uid){
+  if(input?.kind!=='parliamentary')return {ok:false,status:400,code:'INVALID_CONTEST'};
+  return controls(this.env)?.change(input,uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};
+ }
  async publish(id,uid){return build(this.env).publish(id,uid);}
 }
 export default {fetch:hidden,scheduled(_controller,env,ctx){
