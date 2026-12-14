@@ -35,7 +35,8 @@ WHEN NOT EXISTS (
  AND json_extract(NEW.body,'$.binding.playerRegistered')=a.player_registered
  AND json_extract(NEW.body,'$.binding.npcRegistered')=a.npc_registered
  AND json_extract(NEW.body,'$.binding.partCount')=json_array_length(a.npc_plan_json)
- AND NOT EXISTS(SELECT 1 FROM civic_publications b WHERE b.election_id=e.id)
+ -- C38 civic_publications is quarantine registration, not formal release.
+ AND EXISTS(SELECT 1 FROM civic_publications b WHERE b.election_id=e.id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_seal b WHERE b.election_id=e.id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=e.id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=e.id)
@@ -63,7 +64,7 @@ CREATE TABLE IF NOT EXISTS xile_ref_station_v3_artifact(
 CREATE TRIGGER IF NOT EXISTS xile_ref_station_v3_artifact_preopen BEFORE INSERT ON xile_ref_station_v3_artifact
 WHEN NOT EXISTS (SELECT 1 FROM civic_elections e JOIN xile_ref_station_v3_evidence x ON x.election_id=e.id AND x.kind='crosswalk'
  WHERE e.id=NEW.election_id AND e.opens_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
- AND NOT EXISTS(SELECT 1 FROM civic_publications p WHERE p.election_id=e.id)
+ AND EXISTS(SELECT 1 FROM civic_publications p WHERE p.election_id=e.id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_seal p WHERE p.election_id=e.id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=e.id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=e.id)

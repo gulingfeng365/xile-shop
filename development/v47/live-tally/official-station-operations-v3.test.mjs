@@ -68,6 +68,7 @@ function productionLikeFixture(){
  db.exec(readFileSync(new URL('./official-station-evidence-store-v3.sql',import.meta.url),'utf8'));
  const run=(sql,...a)=>db.prepare(sql).run(...a);
  run('INSERT INTO civic_elections VALUES(?,?,?,?)',id,'referendum',new Date(opens).toISOString(),new Date(closes).toISOString());
+ run('INSERT INTO civic_publications VALUES(?)',id); // Reserved C38 draft quarantine row, not a publication seal.
  run('INSERT INTO xile_ref_publication_approval VALUES(?,?,?,?,?,?,?,?,?,?)',id,planDigest,'1',registry,commitment,pkg.manifest,playerRollRoot,1,2,JSON.stringify(pkg.plan));
  run('INSERT INTO xile_ref_owner_plan VALUES(?,?)',id,planDigest);
  run('INSERT INTO xile_ref_national_fences VALUES(?,?)',id,JSON.stringify(fence));
@@ -141,7 +142,6 @@ test('V3 exact attestations, frozen station index, reader and HMAC store through
  await assert.rejects(bridge.readSealedContext(id),/verified-published-open-window-required/);
  clock.now=opens+100;state.phase='voting';state.published=true;state.publicationSealVerified=true;state.publishedAtUtcMs=opens-10;
  await assert.rejects(a.prepare('crosswalk',id),/preopening-phase-only/);
- run('INSERT INTO civic_publications VALUES(?)',id);
  run('INSERT INTO xile_ref_publication_seal VALUES(?,?)',id,planDigest);
  const readPublished=createV3PublishedPartitionReader({authority:a,verifyPartition});
  const pub=await readPublished(id);assert.equal(pub.partCount,501);assert.equal(pub.phase,'published');assert.equal(pub.clock,'wall-utc');
