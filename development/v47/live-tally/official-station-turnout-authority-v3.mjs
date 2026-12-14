@@ -1,3 +1,4 @@
+import {v3RosterSource,bindVerifiedV3Roster} from './c38-v3-verified-roster-binding.mjs';
 // Private bridges to the V3 turnout coordinator. The published context can
 // prepare only before cutoff; the observation context never supplies a roll
 // reader and cannot generate, append, or re-open ballots after closing.
@@ -32,7 +33,8 @@ export function createV3TurnoutAuthorityBridge({authority,readPrivatePackage,rea
    a.optionIds.every(x=>is(x,K))&&new Set(a.optionIds).size===a.optionIds.length,'approved-private-issue');
   if(requireManifest){
    const m=a.profileManifest;
-   need(m&&await npcV2AuthorityDigest(m)===pin.authorityPin&&same(m,pin,['id','registry','snapshotRoot','clockRevision'])&&
+   const source=v3RosterSource(pin);
+   need(m&&await npcV2AuthorityDigest(m)===pin.authorityPin&&same(m,{...source,snapshotRoot:pin.snapshotRoot,clockRevision:pin.sourceClockRevision??pin.clockRevision},['id','registry','snapshotRoot','clockRevision'])&&
     m.worldMs===pin.frozenWorldMs&&typeof a.policyJson==='string'&&enc.encode(a.policyJson).length<=64000&&
     JSON.parse(a.policyJson).options===a.optionIds.length,'bound-profile-manifest');
   }
@@ -80,7 +82,8 @@ export function createV3TurnoutAuthorityBridge({authority,readPrivatePackage,rea
    const t=await readPrivatePackage(pin.npcManifest);
    need(typeof t==='string'&&enc.encode(t).length<=524288&&await sha(t)===pin.npcManifest,'new-contest-package-digest');
    const p=JSON.parse(t);
-   need(same(p,pin,['id','registry','commitment','snapshotRoot','authorityPin'])&&p.fence?.contestId===id&&
+   const source=v3RosterSource(pin);
+   need(same(p,{...source,snapshotRoot:pin.snapshotRoot,authorityPin:pin.authorityPin},['id','registry','commitment','snapshotRoot','authorityPin'])&&p.fence?.contestId===source.id&&
      p.fence.cutoffWorldMs===pin.frozenWorldMs&&p.parts?.length===pin.partCount&&(await encodeC38RollPackage(p)).text===t,
      'wrong-new-contest-frozen-roster');
    const get=root=>readPrivateArtifact(id,root),m=await checked(get,pin.partitionRoot,2000000);
