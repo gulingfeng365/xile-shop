@@ -6,6 +6,67 @@ const products={
  wangxian:{deposit:'拟定年化 1.2%，满 7 个游戏日后结息',minimum:'拟定最低 50 联邦币',early:'提前取回只退本金，不罚本金',credit:'拟定按无逾期时存款额度的 15% 授信；每期游戏月度账单；申请和还款尚未开通'},
  xueyang:{deposit:'拟定年化 3.6%，满 30 个游戏日后结息',minimum:'拟定最低 200 联邦币',early:'提前取回只退本金；同一存款不得部分解约',credit:'拟定按无逾期时存款额度的 25% 授信；拟定首 7 个游戏日内还清免息；申请和还款尚未开通'}
 };
+const JS=`
+(()=>{'use strict';
+ const area=document.querySelector('[data-partner-opening]');if(!area)return;
+ const bank=area.dataset.partnerOpening, status=area.querySelector('[role=status]'),button=area.querySelector('button'), account=area.querySelector('[data-account-login]');
+ let pending=false;
+ const say=t=>{status.textContent=t;};
+ async function load(open=false){
+ if(pending)return;
+ pending=true;button.disabled=true;
+ try{
+  const url='/bank/'+bank+'/account';const res=await fetch(url,{method:open?'POST':'GET',credentials:'same-origin',cache:'no-store',...(open?{headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'open-zero-account'})}:{})});
+  if(res.status===401){say('登录后可以开立合作银行空账户。');account.hidden=false;button.hidden=true;return;}
+  const data=await res.json();if(!res.ok||data.bank!==bank)throw Error();
+  account.hidden=true;button.hidden=data.opened===true;
+  if(!data.opened)button.hidden=false;
+  if(data.opened){say('账户已开立 · 余额 0 联邦币。存款和信用卡尚未开通。');}
+  else say('尚未开户。开户不会转移联邦币，不会签署存款或信用卡合同。');
+ }catch{say('暂时无法核对合作银行账户，请稍后刷新。');}
+ finally{pending=false;button.disabled=false;}
+ }
+ button.addEventListener('click',()=>load(true));void load();
+})();
+`;
+const SESSION_SQL="SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?";
+const openSQL="INSERT INTO xile_partner_game_bank_opening_v1 (user_id,bank_id,opened_at) SELECT u.id,?,? FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? ON CONFLICT(user_id,bank_id) DO NOTHING";
+const openRowSQL="SELECT p.opened_at FROM xile_partner_game_bank_opening_v1 p JOIN sessions s ON s.user_id=p.user_id WHERE s.token_hash=? AND s.expires_at>? AND p.bank_id=?";
+const json=(o,status=200)=>Response.json(o,{status,headers:{'cache-control':'private, no-store','x-content-type-options':'nosniff'}});
+const deny=(n='UNAUTHENTICATED',s=401)=>json({code:n},s);
+function sessionToken(req){
+ const all=(req.headers.get('Cookie')??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-xile_session='));
+ if(all.length!==1)return null;
+ const v=all[0].slice('__Host-xile_session='.length);return /^[a-zA-Z0-9_-]{43}$/.test(v)?v:null;
+}
+async function sha256Token(token){
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('');
+}
+export async function partnerAccount(req,db,bank){
+ if(!db?.prepare)return deny('UNAVAILABLE',503);
+ if(!['wangxian','xueyang'].includes(bank)||!['GET','POST'].includes(req.method))return deny('NOT_FOUND',404);
+ if(req.method==='POST'){
+  if(req.headers.get('Origin')!==PUBLIC||['cross-site','same-site'].includes(req.headers.get('Sec-Fetch-Site')))return deny('ORIGIN',403);
+  if((req.headers.get('Content-Type')??'').split(';')[0].trim().toLowerCase()!=='application/json')return deny('INPUT',415);
+ }
+ const token=sessionToken(req);if(!token)return deny();
+ const hash=await sha256Token(token);
+ try{
+  const stamp=()=>new Date().toISOString();
+  const primary=typeof db.withSession==='function'?db.withSession('first-primary'):db;
+  const session=await primary.prepare(SESSION_SQL).bind(hash,stamp()).first();
+  if(!session)return deny();
+  if(req.method==='POST'){
+   const text=await req.text();if(text.length>100)return deny('INPUT',400);
+   let body;try{body=JSON.parse(text)}catch{return deny('INPUT',400);}
+   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==1||body.action!=='open-zero-account')return deny('INPUT',400);
+   const t=stamp();await primary.prepare(openSQL).bind(bank,t,hash,t).run();
+  }
+  const row=await primary.prepare(openRowSQL).bind(hash,stamp(),bank).first();
+  if(req.method==='POST'&&!row)return deny();
+  return json({bank,opened:!!row,...(row?{balance:0}:{}),depositsEnabled:false,creditEnabled:false});
+ }catch{return deny('UNAVAILABLE',503);}
+}
 const HARD_CSS=`
 #xd-bank-directory,#xd-credit-panel{margin:1.15rem 0}#xd-bank-directory h2,#xd-credit-panel h2{margin-block:.3rem .7rem}
 .xd-bank-grid{display:flex;gap:.55rem;flex-wrap:wrap;margin:.65rem 0}
@@ -35,16 +96,20 @@ export function directoryHtml(bank,service,legacyCredit=null){
    '<div class="xd-bank-panel"><strong>原耽银行 · 现行服务</strong><dl><dt>存款</dt><dd>活期存款目前不计息，可存入或取回钱包。</dd><dt>信用卡</dt><dd>虚拟信用卡现行规则和旧合同保持不变。</dd></dl><a href="/loan">查看原耽银行分期贷款</a></div>';
  }else{
   const p=products[bank];
-  body='<section id="'+(service==='credit'?'xd-credit-panel':'xd-bank-products')+'" class="xd-bank-panel"><h2>'+names[bank]+(service==='credit'?'信用卡':'账户与存款')+'</h2><span class="xd-bank-state">筹备中 · 非生效合同</span><p>这里仅展示方案，不能开户、存取款、申领信用卡或还款。原耽银行的账户和余额不迁移。</p>'+
-    (service==='credit'?'<dl><dt>拟定授信及还款条件</dt><dd>'+p.credit+'</dd></dl>':'<dl><dt>拟定存款利率及期限</dt><dd>'+p.deposit+'</dd><dt>拟定起存</dt><dd>'+p.minimum+'</dd><dt>拟定提前支取</dt><dd>'+p.early+'</dd></dl>')+'</section>';
+  body='<section id="'+(service==='credit'?'xd-credit-panel':'xd-bank-products')+'" class="xd-bank-panel"><h2>'+names[bank]+(service==='credit'?'信用卡':'账户与存款')+'</h2><span class="xd-bank-state">筹备中 · 非生效合同</span><p>存款条件和信用卡尚未生效。开户不迁移原耽银行的账户或余额。</p>'+
+    (service==='credit'?'<dl><dt>拟定授信及还款条件</dt><dd>'+p.credit+'</dd></dl>':'<dl><dt>拟定存款利率及期限</dt><dd>'+p.deposit+'</dd><dt>拟定起存</dt><dd>'+p.minimum+'</dd><dt>拟定提前支取</dt><dd>'+p.early+'</dd></dl><div data-partner-opening="'+bank+'"><h3>开立账户</h3><p role="status" aria-live="polite">正在核对登录状态…</p><button type="button" hidden>仅开立空账户</button><a href="/account#desk" data-account-login hidden>去登录</a></div>')+'</section>';
  }
  return '<section id="xd-bank-directory" aria-labelledby="xd-bank-directory-title"><h2 id="xd-bank-directory-title">选择银行</h2><p>仅服务喜乐站内虚拟联邦币，不涉及真实货币。</p><nav class="xd-bank-grid" aria-label="可选银行">'+tabs+'</nav><nav class="xd-bank-links" aria-label="'+names[bank]+'业务">'+actions+'</nav>'+body+'</section>';
 }
 const tag=(url,path)=>new URL(path,ORIGIN).href;
 export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}){
- return async function handler(req){
+ return async function handler(req,env={}){
   const u=new URL(req.url);
-  if(u.origin!==PUBLIC||!['GET','HEAD'].includes(req.method))return new Response(null,{status:404});
+  if(u.origin!==PUBLIC)return new Response(null,{status:404});
+  const accountPath=Object.keys(products).find(id=>u.pathname==='/bank/'+id+'/account');
+  if(accountPath)return partnerAccount(req,env.ACCOUNTS,accountPath);
+  if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:404});
+  if(u.pathname==='/bank/partner-opening-v1.js')return new Response(req.method==='HEAD'?null:JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'public,max-age=120','x-content-type-options':'nosniff'}});
   if(u.pathname==='/bank-directory-v1.css')return new Response(req.method==='HEAD'?null:HARD_CSS,{headers:{'content-type':'text/css; charset=UTF-8','cache-control':'public,max-age=120'}});
   const parts=u.pathname.split('/');
   const valid=parts.length===4&&parts[0]===''&&parts[1]==='bank'&&Object.hasOwn(names,parts[2])&&['deposit','credit'].includes(parts[3]);
@@ -64,7 +129,7 @@ export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}
    .on('link[href^="bank.css"]',{element(e){const href=e.getAttribute('href');if(href)e.setAttribute('href','/'+href);}})
    .on('a[href="account.html#desk"]',{element(e){e.setAttribute('href','/account#desk');}})
    .on('meta[name="description"]',{element(e){e.setAttribute('content','喜乐站内银行目录、虚拟联邦币存款和信用卡服务。');}})
-   .on('head',{element(e){e.append('<link rel="stylesheet" href="/bank-directory-v1.css">'+(legacyCredit?'<script defer src="/credit.js?v=2"></script>':''),{html:true});}})
+   .on('head',{element(e){e.append('<link rel="stylesheet" href="/bank-directory-v1.css">'+(legacyCredit?'<script defer src="/credit.js?v=2"></script>':'')+(bank!=='yuandan'&&service==='deposit'?'<script defer src="/bank/partner-opening-v1.js"></script>':''),{html:true});}})
    .on('#bank-title',{element(e){e.setInnerContent('银行');}})
    .on('.bank-hero p',{element(e){if(e.getAttribute('class')!=='bank-kicker')e.setInnerContent('选择一家银行，查看该机构的存款与信用卡业务。');}})
    .on('.bank-services',{element(e){e.remove();}})
@@ -78,4 +143,4 @@ export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}
   return rewrite.transform(new Response(bin.body,{status:bin.status,headers}));
  };
 }
-export default {fetch(req){return createBankDirectory()(req);}};
+export default {fetch(req,env){return createBankDirectory()(req,env);}};
