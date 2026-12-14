@@ -12,11 +12,39 @@
   const button=(text,action,cls='')=>{
     const b=el('button',text,cls);b.type='button';b.onclick=action;return b;
   };
-  // Only the server snapshot supplies world dates. Timers ask for a fresh
-  // snapshot, never assigning a station or calculating a local world time.
+  // Keep every route, fare and ticket decision on its original server snapshot.
   const calendar=ms=>new Date(ms+28800000).toISOString();
   const hh=ms=>calendar(ms).slice(11,16);
   const md=ms=>calendar(ms).slice(5,10).replace('-','/');
+  // A fresh server sample may be interpolated for display only; booking still uses the server.
+  let sample=null, syncing=false;
+  function visibleClock(){
+    const elapsed=sample?performance.now()-sample.at:Infinity;
+    if(!sample||elapsed<0||elapsed>15000){
+      byId('hour').textContent='--:--';
+      byId('date').textContent='世界时间 · 等待服务器校准';
+      return;
+    }
+    const world=sample.worldMs+Math.floor(elapsed*sample.rate);
+    byId('hour').textContent=hh(world);
+    byId('date').textContent=calendar(world).slice(0,10).replaceAll('-','/')+' · 世界时间 UTC+8';
+  }
+  async function syncClock(){
+    if(syncing||document.hidden)return;
+    syncing=true;const start=performance.now();
+    try{
+      const r=await fetch('/api/world/clock',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500)});
+      const c=await r.json(),finish=performance.now();
+      if(!r.ok||c.ok!==true||!Number.isSafeInteger(c.worldMs)||c.worldMs<0||c.worldMs>253402270000000||
+        !Number.isSafeInteger(c.rate)||c.rate<0||c.rate>1000||c.offsetMinutes!==480||!Number.isSafeInteger(c.revision)||c.revision<1)throw Error('clock');
+      if(!sample||c.revision>sample.revision||c.revision===sample.revision&&c.worldMs>=sample.worldMs){
+        sample={worldMs:c.worldMs,rate:c.rate,revision:c.revision,at:start+(finish-start)/2};
+        const speed=byId('clock-speed');
+        if(speed){speed.hidden=c.rate===1;speed.textContent=c.rate===0?'游戏时间已暂停':c.rate===1?'':'当前游戏时钟 '+c.rate+'×';}
+      }
+    }catch{/* Hide a stale sample; never substitute the device wall clock. */}
+    finally{syncing=false;visibleClock();}
+  }
   function notice(text=''){
     byId('notice').textContent=text;
     byId('notice').hidden=!text;
@@ -33,8 +61,7 @@
   }
   function draw(){
     const {signedIn,active,choices,worldMs,history}=data;
-    byId('hour').textContent=hh(worldMs);
-    byId('date').textContent=md(worldMs)+' · 世界时间';
+    visibleClock();
     byId('connection').textContent=signedIn?'我的交通站 · 已同步':'游客查班 · 登录后可预留';
     const card=el('section','','box');
     if(active){
@@ -111,7 +138,7 @@
     }catch{
       data=null;box.replaceChildren();
       byId('connection').textContent='暂无最新行程';
-      byId('hour').textContent='--:--';byId('date').textContent='世界时间';
+      visibleClock();
       notice((message?message+' ':'')+'暂时未能获取班表，请刷新。');
     }finally{lock(false)}
   }
@@ -135,7 +162,10 @@
     }finally{lock(false);await load(message)}
   }
   refresh.onclick=()=>load();
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else load()});
-  window.addEventListener('pageshow',e=>{if(e.persisted)load()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else {void syncClock();load();}});
+  window.addEventListener('pageshow',e=>{if(e.persisted){void syncClock();load();}});
+  setInterval(()=>{if(!document.hidden)visibleClock();},250);
+  setInterval(syncClock,6000);
+  void syncClock();
   load();
 })();
