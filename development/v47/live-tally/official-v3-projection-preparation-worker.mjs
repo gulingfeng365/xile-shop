@@ -125,6 +125,29 @@ export class C38V3StationIndexAuthority extends WorkerEntrypoint{
 }
 export class C38V3NativePublicationSeal extends WorkerEntrypoint{
  async fetch(){return denied();}
+ async readOnlineRelease(id,requestDigest){
+  need(arguments.length===2&&known.test(id)&&/^[a-f0-9]{64}$/.test(requestDigest),'one exact authorization receipt');
+  const d=this.env.XILE_ELECTION_DB,db=typeof d.withSession==='function'?d.withSession('first-primary'):d;
+  const r=await db.prepare(`SELECT e.opens_at,e.closes_at,i.request_digest,o.plan_digest,o.issue_digest,
+    v.expires_at_utc_ms, json_array_length(a.npc_plan_json) AS totalParts
+    FROM xile_ref_station_v3_online_release o
+    JOIN civic_elections e ON e.id=o.election_id
+    JOIN xile_c38_v3_owner_form_intent i ON i.election_id=e.id
+    JOIN xile_new_referendum n ON n.id=e.id
+    JOIN xile_ref_publication_seal s ON s.election_id=e.id AND s.plan_digest=o.plan_digest
+    JOIN xile_ref_publication_approval a ON a.election_id=e.id AND a.plan_digest=s.plan_digest AND a.clock_revision=s.clock_revision
+    JOIN xile_ref_station_v3_owner_extension v ON v.election_id=e.id AND v.plan_digest=s.plan_digest AND v.issue_policy_digest=o.issue_digest
+    JOIN xile_ref_owner_custody g ON g.election_id=e.id AND g.npc_authority_digest=i.authority_pin
+    WHERE e.id=?
+    AND v.expires_at_utc_ms>CAST(unixepoch('subsec')*1000 AS INTEGER)
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked q WHERE q.election_id IN(e.id,i.roster_id))
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked q WHERE q.contest_id IN(e.id,i.roster_id))
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_owner_retired q WHERE (q.target='trust-root' AND q.digest=g.trust_root) OR (q.target='approval-epoch' AND q.digest=g.approval_epoch))
+  `).bind(id).first();
+  if(!r)return null;
+  need(r.request_digest===requestDigest&&Number.isSafeInteger(r.totalParts)&&r.totalParts>=500&&r.totalParts<=2000,'online release receipt drift');
+  return {id,verified:true,onlineFirst:true,opens_at:r.opens_at,closes_at:r.closes_at,expiresAtUtcMs:r.expires_at_utc_ms,totalParts:r.totalParts};
+ }
  async seal(id,certification){
   need(arguments.length===2&&known.test(id),'exact authentic V3 native release');
   return (await runtime(this.env)).sealNative(id,certification);
