@@ -1,6 +1,6 @@
 // Standalone authoring entry. No browser-side authority: the private D1 worker
 // verifies the signed-in owner again before recording a draft.
-export function officialOwnerDraftLanding(request){
+export function officialOwnerDraftLanding(request,publicationEnabled=false){
  if(request.method!=='GET')return new Response(null,{status:405,headers:{'Cache-Control':'private,no-store',Allow:'GET'}});
  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
  const page=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,9 +13,60 @@ export function officialOwnerDraftLanding(request){
  <label>拟开始时间<input name="opens" type="datetime-local" required></label>
  <label>拟截止时间<input name="closes" type="datetime-local" required></label>
  <button type="submit">保存草案</button></form>
+ ${publicationEnabled?`<section id="release" hidden aria-labelledby="review-title"><h2 id="review-title">审核与发布</h2>
+ <p>名册签发并验签后才能发布；保存草案不会开票。</p>
+ <label>草案编号<input id="release-id" maxlength="44" spellcheck="false" autocomplete="off"></label>
+ <button type="button" id="review">读取验签结果</button>
+ <p id="release-data" aria-live="polite"></p><button type="button" id="publish" hidden>批准并正式发布</button></section>`:''}
  <script nonce="${nonce}">
  const form=document.getElementById('draft'),status=document.getElementById('status'),btn=form.querySelector('button');
  let tag='',draftAttempt=null;
+ const box=document.getElementById('release'),incoming=location.hash.slice(1),rid=box?.querySelector('#release-id'),read=box?.querySelector('#review'),publish=box?.querySelector('#publish'),details=box?.querySelector('#release-data');
+ const goodId=s=>/^c38-ref-[0-9a-f-]{36}$/.test(s||'');let decision=null,releaseBusy=false;
+ const announce=s=>{if(details)details.textContent=s;};
+ function readyUI(){
+  if(!box)return;box.hidden=false;
+  if(goodId(incoming))rid.value=incoming;
+  else try{const saved=sessionStorage.getItem('xile-last-owner-draft');if(goodId(saved))rid.value=saved;}catch{}
+ }
+ async function change(op,id,reviewDigest){
+  const headers={'Accept':'application/json','X-Xile-Civic-Session':tag};
+  if(reviewDigest)headers['X-Xile-Civic-Review']=reviewDigest;
+  const r=await fetch('/api/admin/governance/referendums/'+id+'/'+op,{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers,signal:AbortSignal.timeout(25000)});
+  if(!r.ok)throw Error(op==='review'?'草案尚未具备发布条件，或已过拟开票时间。':'正式发布尚未确认。');
+  return r.json();
+ }
+ const fmtDate=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
+ if(box){
+  rid.addEventListener('input',()=>{decision=null;publish.hidden=true;announce('');});
+  read.addEventListener('click',async()=>{
+   if(!tag||releaseBusy)return;
+   const id=rid.value.trim();
+   if(!goodId(id)){announce('请输入有效的草案编号。');return;}
+   decision=null;publish.hidden=true;releaseBusy=true;read.disabled=true;rid.disabled=true;announce('正在核验正式选民名单…');
+   try{const x=await change('review',id);
+    if(x.id!==id||!validTag(x.reviewDigest)||typeof x.title!=='string'||!Number.isSafeInteger(x.player)||x.player<0||
+       !Number.isSafeInteger(x.politicalNpc)||x.politicalNpc<0||!Number.isFinite(Date.parse(x.opensAt))||Date.parse(x.opensAt)<=Date.now()||
+       !Number.isFinite(Date.parse(x.closesAt))||Date.parse(x.closesAt)<=Date.parse(x.opensAt))throw Error('未能核对正式审核资料。');
+    decision=x;announce('「'+x.title+'」：真人 '+x.player.toLocaleString('zh-CN')+' 人，NPC '+x.politicalNpc.toLocaleString('zh-CN')+
+     ' 人。北京时间 '+fmtDate(x.opensAt)+' 开票，'+fmtDate(x.closesAt)+' 截止。');
+    publish.hidden=false;
+   }catch(e){announce(e.message||'审核尚未完成。');}
+   finally{releaseBusy=false;rid.disabled=false;read.disabled=false;}
+  });
+  publish.addEventListener('click',async()=>{
+   if(!tag||releaseBusy||!decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now())return;
+   if(!window.confirm('批准并正式发布「'+decision.title+'」？'))return;
+   releaseBusy=true;rid.disabled=true;read.disabled=true;publish.disabled=true;
+   try{const a=await change('approve',decision.id,decision.reviewDigest);
+    if(a.id!==decision.id||a.approved!==true||a.reviewDigest!==decision.reviewDigest)throw Error('批准尚未确认。');
+    const x=await change('publish',decision.id);
+    if(x.id!==decision.id||!Number.isSafeInteger(x.opensAt)||!Number.isSafeInteger(x.closesAt)||x.opensAt>=x.closesAt)throw Error('发布尚未确认。');
+    announce('已正式发布。开票时间：北京时间 '+fmtDate(decision.opensAt)+'。');publish.hidden=true;decision=null;
+   }catch(e){announce(e.message||'发布尚未确认。');}
+   finally{releaseBusy=false;rid.disabled=false;read.disabled=false;publish.disabled=false;}
+  });
+ }
  const validTag=v=>/^[a-f0-9]{64}$/.test(v);
  const toIso=v=>{
   if(!/^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d$/.test(v))throw Error('请填完整的开始和截止时间。');
@@ -26,7 +77,7 @@ export function officialOwnerDraftLanding(request){
  fetch('/api/elections',{cache:'no-store',credentials:'same-origin',redirect:'error'}).then(r=>{if(!r.ok)throw Error();return r.json();})
  .then(s=>{if(s?.authenticated!==true||s.canPublish!==true||!validTag(s.voterTag)){
   status.textContent='请登录有公投权限的站主账号。';return;
- }tag=s.voterTag;form.hidden=false;status.textContent='已核对站主登录状态。';})
+ }tag=s.voterTag;form.hidden=false;readyUI();status.textContent='已核对站主登录状态。';})
  .catch(()=>{status.textContent='登录状态无法核实，请刷新页面。';});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!tag||btn.disabled)return;
@@ -44,6 +95,7 @@ export function officialOwnerDraftLanding(request){
    const x=await r.json();
    if(x.status!=='draft'||x.published!==false||x.id!=='c38-ref-'+draftAttempt.id)throw Error('是否保存成功尚未确认，请用原内容重试。');
    status.textContent='已保存草案，未发布。草案编号：'+x.id;
+   if(box){rid.value=x.id;decision=null;publish.hidden=true;announce('');try{sessionStorage.setItem('xile-last-owner-draft',x.id);}catch{}}
    draftAttempt=null;form.reset();
   }catch(e){status.textContent=e?.message||'暂未确认保存。';}
   finally{btn.disabled=false;}
