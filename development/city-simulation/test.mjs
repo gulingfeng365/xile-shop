@@ -33,6 +33,18 @@ test('regional profile expands the urban core into a 500x deterministic territor
   assert.deepEqual(city, generateRegionalCity({ seed: 'regional-profile', scope: 'region' }));
 });
 
+test('mega profile expands the regional world tenfold without changing the seed layout', async () => {
+  const { generateCity: generateRegionalCity, validateCity: validateRegionalCity } = await import('../../site/city-lab-engine.mjs');
+  const city = generateRegionalCity({ seed: 'mega-profile', scope: 'mega' });
+  assert.equal(city.plots.length, 60000);
+  assert.equal(city.region.scale, 5000);
+  assert.equal(city.region.rows * city.region.columns, 60000);
+  assert.equal(city.roads.length >= 1200, true);
+  assert.equal(city.metrics.population, 24000000);
+  assert.equal(validateRegionalCity(city).ok, true);
+  assert.deepEqual(city, generateRegionalCity({ seed: 'mega-profile', scope: 'mega' }));
+});
+
 test('initial plot footprints do not overlap', () => {
   const state = generateCity();
   const intersects = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.z < b.z + b.depth && a.z + a.depth > b.z;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateCity } from './engine.mjs';
-import { generateInterior, loadInteriorFloor, restoreInterior, serializeInterior, validateInterior } from './interiors.mjs';
+import { generateInterior, getBuildingFunction, loadInteriorFloor, restoreInterior, serializeInterior, validateInterior } from './interiors.mjs';
 
 function building(use = 'residential') {
   return {
@@ -68,4 +68,54 @@ test('matches a generated city building footprint and floor count', () => {
   const interior = generateInterior(source);
   assert.equal(validateInterior(interior, source).ok, true);
   assert.equal(interior.floors.length, source.floors);
+});
+
+
+test('generates stable building functions and interaction points for high-speed stations', () => {
+  const source = building('high-speed-station');
+  source.floors = 2;
+  source.footprint = { x: -18, z: -20, width: 30, depth: 36 };
+  const first = generateInterior(source, { seed: 'station-seed' });
+  const second = generateInterior(source, { seed: 'station-seed' });
+  assert.deepEqual(first, second);
+  assert.deepEqual(first.buildingFunction, {
+    category: 'high-speed-station',
+    label: '高铁站',
+    entryPolicy: 'ticketed-public',
+    publicAccess: true
+  });
+  assert.deepEqual(getBuildingFunction(source), first.buildingFunction);
+  assert.ok(first.interactions.some(point => point.action === 'enter-building'));
+  assert.ok(first.interactions.some(point => point.action === 'use-elevator'));
+  assert.ok(first.interactions.some(point => point.action === 'use-stairs'));
+  for (const action of ['buy-ticket', 'security-check', 'wait-for-departure', 'board-train']) {
+    assert.ok(first.interactions.some(point => point.action === action), action);
+  }
+  assert.equal(first.generated.interactions, first.interactions.length);
+  assert.equal(validateInterior(first, source).ok, true);
+});
+
+test('supports station, transport and hotel interiors with function-specific interactions', () => {
+  for (const [use, actions] of [
+    ['station', ['buy-ticket', 'board-train']],
+    ['transport', ['buy-ticket', 'board-bus']],
+    ['hotel', ['check-in-hotel', 'enter-room', 'dine']]
+  ]) {
+    const source = building(use);
+    const interior = generateInterior(source);
+    assert.equal(validateInterior(interior, source).ok, true, use);
+    for (const action of actions) assert.ok(interior.interactions.some(point => point.action === action), `${use}:${action}`);
+  }
+});
+
+test('keeps pre-interaction interior snapshots restorable', () => {
+  const source = building('retail');
+  const generated = generateInterior(source);
+  const legacy = { ...generated };
+  delete legacy.buildingFunction;
+  delete legacy.interactions;
+  const restored = restoreInterior(legacy, source);
+  assert.equal(validateInterior(restored, source).ok, true);
+  assert.equal(restored.buildingFunction, undefined);
+  assert.equal(restored.interactions, undefined);
 });

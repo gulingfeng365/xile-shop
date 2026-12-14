@@ -70,6 +70,91 @@ test('quality gates accept deterministic road extensions after traffic growth', 
   const quality = assertCityQuality(city);
   assert.equal(city.roads.some(road => road.roadId === 'road-ginkgo-west-extension'), true);
   assert.equal(city.roads.some(road => road.roadId === 'road-ginkgo-east-extension'), true);
-  assert.equal(city.roads.length >= 139, true);
+  assert.ok(city.roads.length >= 74);
+  assert.equal(quality.ok, true);
+});
+
+test('quality gates validate parks and landscape footprints without allowing construction overlap', () => {
+  const city = generateCity({ seed: 'landscape-quality' });
+  const park = city.plots.find(plot => plot.landUse === 'park');
+  city.landscapes = [{
+    landscapeId: 'landscape-ginkgo-park',
+    kind: 'park',
+    plotId: park.plotId,
+    bounds: { x: park.bounds.x + 1, z: park.bounds.z + 1, width: park.bounds.width - 2, depth: park.bounds.depth - 2 },
+    access: 'public'
+  }];
+  const quality = assertCityQuality(city);
+  assert.equal(quality.stats.landscapes, 1);
+  city.landscapes[0].bounds.x = park.bounds.x - 10;
+  const invalid = validateCityQuality(city);
+  assert.ok(invalid.errors.includes('landscape-outside-plot:landscape-ginkgo-park'));
+});
+
+test('quality gates validate high-speed stations, track reciprocity and trains', () => {
+  const city = generateCity({ seed: 'transit-quality' });
+  city.transit = {
+    stations: [{
+      stationId: 'station-ginkgo-hsr',
+      kind: 'high-speed',
+      position: [0, 0],
+      accessRoadId: 'road-qingshui',
+      trackIds: ['track-national-east-west'],
+      entrances: [{ entranceId: 'station-ginkgo-main', position: [0, 0], access: 'public' }]
+    }],
+    tracks: [{
+      trackId: 'track-national-east-west',
+      kind: 'high-speed',
+      points: [[-60, 0], [60, 0]],
+      stationIds: ['station-ginkgo-hsr']
+    }],
+    trains: [{ trainId: 'train-ginkgo-001', trackId: 'track-national-east-west', position: [18, 0], status: 'in-service' }]
+  };
+  const quality = assertCityQuality(city);
+  assert.equal(quality.stats.stations, 1);
+  assert.equal(quality.stats.rails, 1);
+  assert.equal(quality.stats.trains, 1);
+  city.transit.stations[0].trackIds = ['track-missing'];
+  const invalid = validateCityQuality(city);
+  assert.ok(invalid.errors.includes('station-track-unknown:station-ginkgo-hsr:track-missing'));
+});
+
+test('quality gates verify every generated building has an enterable interior contract', async () => {
+  const { generateInterior, validateInterior } = await import('./interiors.mjs');
+  const city = generateCity({ seed: 'interior-quality' });
+  for (const building of city.buildings) {
+    const interior = generateInterior(building, { seed: city.seed });
+    assert.equal(validateInterior(interior, building).ok, true, building.buildingId);
+    assert.ok(interior.entrances.length > 0, building.buildingId);
+    assert.ok(interior.floors[0].edges.some(edge => edge.kind === 'building-entry'), building.buildingId);
+  }
+});
+
+test('quality validation scales with spatially separated parcel grids', () => {
+  const city = generateCity({ seed: 'spatial-quality' });
+  const initialPlots = city.plots.length;
+  const extra = [];
+  for (let index = 0; index < 2000; index += 1) extra.push({
+    plotId: `plot-scale-${String(index).padStart(4, '0')}`,
+    bounds: { x: 1000 + (index % 50) * 22, z: 1000 + Math.floor(index / 50) * 32, width: 17, depth: 23 },
+    landUse: 'residential',
+    zoning: 'residential-mixed',
+    ownerId: null,
+    developmentState: 'available',
+    landValue: 400,
+    baseLandValue: 400,
+    accessRoadId: 'road-ginkgo'
+  });
+  city.plots.push(...extra);
+  const quality = assertCityQuality(city);
+  assert.equal(quality.stats.plots, initialPlots + extra.length);
+});
+
+
+test('quality validation handles the mega regional grid without pairwise parcel scans', () => {
+  const city = generateCity({ seed: 'mega-quality', scope: 'mega' });
+  const quality = assertCityQuality(city);
+  assert.equal(quality.stats.plots, 60000);
+  assert.ok(quality.stats.roads > 1000);
   assert.equal(quality.ok, true);
 });

@@ -12,9 +12,12 @@ export const WORLD_DAY_MS = 86_400_000;
 export const WORLD_YEAR_MS = WORLD_DAY_MS * 365;
 export const CITY_SCALE = 50;
 export const REGION_SCALE = 500;
-export const CITY_GRID = Object.freeze({ rows: 50, columns: 120, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 6000, urbanRows: 15, urbanColumns: 40 });
-export const URBAN_GRID = Object.freeze({ rows: 15, columns: 40, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 600, urbanRows: 15, urbanColumns: 40 });
-const gridForScope = scope => scope === 'urban-core' ? URBAN_GRID : CITY_GRID;
+export const MEGA_SCALE = 5000;
+export const CITY_GRID = Object.freeze({ rows: 50, columns: 120, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 6000, urbanRows: 15, urbanColumns: 40, suburbanRows: 30, suburbanColumns: 90, ruralTrackCount: 75 });
+export const URBAN_GRID = Object.freeze({ rows: 15, columns: 40, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 600, urbanRows: 15, urbanColumns: 40, suburbanRows: 15, suburbanColumns: 40, ruralTrackCount: 12 });
+export const MEGA_GRID = Object.freeze({ rows: 150, columns: 400, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 60000, urbanRows: 15, urbanColumns: 40, suburbanRows: 60, suburbanColumns: 240, ruralTrackCount: 750 });
+const gridForScope = scope => scope === 'urban-core' ? URBAN_GRID : scope === 'mega' ? MEGA_GRID : CITY_GRID;
+const scaleForScope = scope => scope === 'urban-core' ? CITY_SCALE : scope === 'mega' ? MEGA_SCALE : REGION_SCALE;
 export const DEFAULT_SCENARIO = Object.freeze({ name: 'baseline', populationGrowth: 0.012, jobGrowth: 0.009, housingBias: 1, officeBias: 1, transitInvestment: 1 });
 
 const STAGES = Object.freeze([
@@ -27,6 +30,7 @@ const WORLD_MIN = 0;
 const MAX_EVENTS = 20_000;
 const MAX_PROJECTS = 3_000;
 const MAX_BUILDINGS = 12_000;
+const MAX_PLOTS = 100_000;
 const BASE_POPULATION = 4_800 * CITY_SCALE;
 const BASE_JOBS = 2_650 * CITY_SCALE;
 const BASE_BUDGET = 48_000_000 * CITY_SCALE;
@@ -92,7 +96,7 @@ function initialRoads(grid = CITY_GRID) {
     const z = minZ - 4.5 + row * grid.plotSpacingZ;
     roads.push({ roadId: `road-grid-h-${String(row).padStart(3, '0')}`, kind: row % 5 === 0 ? 'collector' : 'local', name: `区域横路 ${row + 1}`, width: row % 5 === 0 ? 8 : 4, points: [[minX - 18, z], [maxX + 18, z]] });
   }
-  for (let index = 0; index < 75; index += 1) {
+  for (let index = 0; index < (grid.ruralTrackCount || 75); index += 1) {
     const row = index % (grid.rows - 1);
     const column = (index * 7) % (grid.columns - 1);
     const x0 = minX - 2.5 + column * grid.plotSpacingX;
@@ -106,7 +110,7 @@ function initialRoads(grid = CITY_GRID) {
 
 function terrainFor(row, column, rand, grid = CITY_GRID) {
   if (row < grid.urbanRows && column < grid.urbanColumns) return 'urban';
-  if (row < 30 && column < 90) return rand() < .12 ? 'waterfront' : 'suburban';
+  if (row < grid.suburbanRows && column < grid.suburbanColumns) return rand() < .12 ? 'waterfront' : 'suburban';
   const selector = (row * 13 + column * 7) % 17;
   if (selector === 0 || selector === 1) return 'forest';
   if (selector === 2) return 'wetland';
@@ -143,7 +147,7 @@ function initialPlots(seed, roads, grid = CITY_GRID) {
       const index = plots.length;
       const x = -44 + column * grid.plotSpacingX;
       const z = -42 + row * grid.plotSpacingZ;
-      const district = row < grid.urbanRows && column < grid.urbanColumns ? 'urban-core' : row < 30 && column < 90 ? 'suburban' : ((row * 13 + column * 7) % 17 < 10 ? 'rural' : 'village');
+      const district = row < grid.urbanRows && column < grid.urbanColumns ? 'urban-core' : row < grid.suburbanRows && column < grid.suburbanColumns ? 'suburban' : ((row * 13 + column * 7) % 17 < 10 ? 'rural' : 'village');
       const terrain = terrainFor(row, column, rand, grid);
       const landUse = landUseFor(index, district, terrain, rand);
       const originalFixture = index < 12;
@@ -227,6 +231,7 @@ function metricSnapshot(state) {
 function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorldMs = 0, scenario = {}, scope = 'region' } = {}) {
   if (!Number.isSafeInteger(startWorldMs) || startWorldMs < WORLD_MIN) throw new RangeError('startWorldMs must be a non-negative integer');
   const grid = gridForScope(scope);
+  const scale = scaleForScope(scope);
   const roads = initialRoads(grid);
   const plots = initialPlots(seed, roads, grid);
   const activeScenario = { ...DEFAULT_SCENARIO, ...scenario };
@@ -241,24 +246,24 @@ function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorl
     lastWorldMs: startWorldMs,
     roads,
     plots,
-    region: { scale: scope === 'urban-core' ? CITY_SCALE : REGION_SCALE, cityScale: CITY_SCALE, rows: grid.rows, columns: grid.columns, urbanRows: grid.urbanRows, urbanColumns: grid.urbanColumns },
+    region: { scale, cityScale: CITY_SCALE, rows: grid.rows, columns: grid.columns, plotCount: grid.plotCount, urbanRows: grid.urbanRows, urbanColumns: grid.urbanColumns, suburbanRows: grid.suburbanRows, suburbanColumns: grid.suburbanColumns },
     buildings,
     projects: [],
     requests: {},
     events: [],
     eventSequence: 0,
     metrics: {
-      population: BASE_POPULATION,
-      households: Math.round(BASE_POPULATION * .4),
-      jobs: BASE_JOBS,
-      basePopulation: BASE_POPULATION,
-      baseJobs: BASE_JOBS,
+      population: 4_800 * scale,
+      households: Math.round(4_800 * scale * .4),
+      jobs: 2_650 * scale,
+      basePopulation: 4_800 * scale,
+      baseJobs: 2_650 * scale,
       simulationStartWorldMs: startWorldMs,
       occupancyRate: 0.88,
       housingDemand: 0.08,
       officeDemand: 0.05,
-      publicBudget: BASE_BUDGET,
-      basePublicBudget: BASE_BUDGET,
+      publicBudget: 48_000_000 * scale,
+      basePublicBudget: 48_000_000 * scale,
       taxRevenue: 0,
       constructionSpend: 0,
       infrastructureSpend: 0,
@@ -539,7 +544,7 @@ export function validateCity(input) {
   for (const road of input?.roads || []) {
     if (!road.roadId || !Array.isArray(road.points) || road.points.length < 2 || road.points.some(point => !Array.isArray(point) || point.length < 2 || !point.slice(0, 2).every(Number.isFinite))) errors.push(`road:${road.roadId}`);
   }
-  if (input?.buildings?.length > MAX_BUILDINGS || input?.projects?.length > MAX_PROJECTS) errors.push('capacity');
+  if (input?.plots?.length > MAX_PLOTS || input?.buildings?.length > MAX_BUILDINGS || input?.projects?.length > MAX_PROJECTS) errors.push('capacity');
   const plotIds = new Set();
   for (const plot of input?.plots || []) {
     if (!plot.plotId || plotIds.has(plot.plotId)) errors.push(`plot-id:${plot.plotId}`);
@@ -568,7 +573,7 @@ export function serializeCity(state) {
 
 export function restoreCity(serialized) {
   const state = typeof serialized === 'string' ? JSON.parse(serialized) : clone(serialized);
-  if (!state.scope) state.scope = state.region?.scale === CITY_SCALE ? 'urban-core' : 'region';
+  if (!state.scope) state.scope = state.region?.scale === CITY_SCALE ? 'urban-core' : state.region?.scale >= MEGA_SCALE ? 'mega' : 'region';
   if (!state.scenario) state.scenario = { ...DEFAULT_SCENARIO };
   else state.scenario = { ...DEFAULT_SCENARIO, ...state.scenario };
   if (!Number.isSafeInteger(state.eventSequence)) state.eventSequence = Math.max(0, ...(state.events || []).map(item => item.sequence || 0));
@@ -578,4 +583,4 @@ export function restoreCity(serialized) {
 }
 
 export const lifecycleStages = STAGES;
-export const constants = Object.freeze({ SCHEMA, RATE, WORLD_DAY_MS, WORLD_YEAR_MS });
+export const constants = Object.freeze({ SCHEMA, RATE, WORLD_DAY_MS, WORLD_YEAR_MS, CITY_SCALE, REGION_SCALE, MEGA_SCALE });

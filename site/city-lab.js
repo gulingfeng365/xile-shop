@@ -2,15 +2,21 @@ import { RATE, WORLD_DAY_MS, advanceCity, generateCity, requestConstruction, res
 import { createHistory, developmentReport, recordSnapshot, restoreHistory, serializeHistory } from './city-lab-history.mjs';
 import { compareScenarios, runScenario } from './city-lab-scenario.mjs';
 import { authorizeConstruction, createPropertyRegistry, leaseProperty, purchaseLand, restorePropertyRegistry, serializePropertyRegistry, settlePropertyRegistry } from './city-lab-property.mjs';
+import { boardHighSpeedTrain, createTransportNetwork, getTrainDepartures, validateTransportNetwork } from './city-lab-transport.mjs';
+import { createSceneryCatalog } from './city-lab-scenery.mjs';
+import { createBuildingInteractionProfile, interactWithBuilding } from './city-lab-interactions.mjs';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'xile-city-lab-v2';
 const HISTORY_KEY = 'xile-city-lab-history-v2';
 const PROPERTY_KEY = 'xile-city-lab-property-v2';
+const TRANSPORT_KEY = 'xile-city-lab-transport-v1';
 const seed = 'ginkgo-lab-v1';
 let city = generateCity({ seed, cityId: 'ginkgo-lab', startWorldMs: Date.UTC(2026, 0, 1) });
 let history = createHistory(city, { maxSnapshots: 128 });
 let propertyRegistry = createPropertyRegistry(city);
+let transportNetwork = createTransportNetwork(city, { worldMs: city.lastWorldMs });
+let sceneryCatalog = createSceneryCatalog(city);
 let historicalView = null;
 let selectedPlotId = null;
 let selectedEntity = null;
@@ -33,6 +39,21 @@ function fmtNumber(value) { return new Intl.NumberFormat('zh-CN').format(Math.ro
 function pct(value) { return `${Math.round(value * 100)}%`; }
 function notify(element, message) { element.textContent = message; window.clearTimeout(element._timer); element._timer = window.setTimeout(() => { element.textContent = ''; }, 4500); }
 function shownCity() { return historicalView || city; }
+function syncTransport(nextCity) {
+  const previous = transportNetwork?.cityId === nextCity.cityId ? transportNetwork : null;
+  transportNetwork = createTransportNetwork(nextCity, { worldMs: nextCity.lastWorldMs });
+  sceneryCatalog = createSceneryCatalog(nextCity);
+  if (previous) {
+    transportNetwork.requests = previous.requests || {};
+    transportNetwork.trips = previous.trips || [];
+  }
+  const status = $('transport-status');
+  if (status) { status.dataset.sticky = ''; status.textContent = ''; }
+}
+function renderCityWithTransit(current) {
+  if (current === city && transportNetwork) return { ...current, transit: transportNetwork, landscapes: sceneryCatalog.landscapes };
+  return { ...current, transit: createTransportNetwork(current, { worldMs: current.lastWorldMs }), landscapes: createSceneryCatalog(current) };
+}
 function recordCurrent(reason) { history = recordSnapshot(history, city, { reason }).history; }
 function settleProperties(nextCity = city) {
   if (!propertyRegistry || propertyRegistry.cityId !== nextCity.cityId) propertyRegistry = createPropertyRegistry(nextCity);
@@ -156,6 +177,25 @@ function renderPropertySummary() {
   $('property-lease').disabled = property.landUse === 'park' || Boolean(property.lease && property.lease.endWorldMs > city.lastWorldMs);
   $('property-authorize').disabled = property.landUse === 'park' || property.status === 'available' || Boolean(property.projectRef) || !canDevelop;
 }
+function renderTransportPanel() {
+  const stationSelect = $('transport-station');
+  const destinationSelect = $('transport-destination');
+  const status = $('transport-status');
+  if (!stationSelect || !destinationSelect || !status || !transportNetwork) return;
+  const stations = transportNetwork.stations.filter(station => station.kind === 'high-speed');
+  const previousStation = stationSelect.value;
+  stationSelect.replaceChildren();
+  stations.forEach(station => { const option = document.createElement('option'); option.value = station.stationId; option.textContent = station.name; stationSelect.append(option); });
+  if (stations.some(station => station.stationId === previousStation)) stationSelect.value = previousStation;
+  const stationId = stationSelect.value || stations[0]?.stationId;
+  const departures = stationId ? getTrainDepartures(transportNetwork, stationId, city.lastWorldMs, { limit: 4 }) : [];
+  const previousDestination = destinationSelect.value;
+  destinationSelect.replaceChildren();
+  departures.forEach(departure => { const option = document.createElement('option'); option.value = departure.destinationStationId; const destination = stations.find(station => station.stationId === departure.destinationStationId); option.textContent = `${destination?.name || departure.destinationStationId} · ${fmtDate(departure.departureWorldMs)} · ¥${fmtNumber(departure.fare)}`; destinationSelect.append(option); });
+  if (departures.some(departure => departure.destinationStationId === previousDestination)) destinationSelect.value = previousDestination;
+  $('transport-board').disabled = Boolean(historicalView) || !departures.length;
+  if (!status.dataset.sticky) status.textContent = departures.length ? `下一班 ${fmtDate(departures[0].departureWorldMs)} · 抵达 ${fmtDate(departures[0].arrivalWorldMs)}` : '当前没有可用高铁班次。';
+}
 function updateUseForPlot() {
   const plot = city.plots.find(item => item.plotId === $('plot').value);
   if (plot) $('use').value = ['residential', 'office', 'retail'].includes(plot.landUse) ? plot.landUse : 'residential';
@@ -165,10 +205,11 @@ function project(x, z, width, height) { const w = canvas.clientWidth, h = canvas
 function poly(points, fill, stroke = '') { ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } }
 function drawRoads(current = shownCity()) { const range = activeRange(current); ctx.save(); ctx.lineCap = 'round'; current.roads.filter(road => roadIntersectsRange(road, range)).forEach(road => { const points = road.points.map(([x, z]) => project(x, z, 0, 0)); ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = road.kind === 'arterial' ? '#f8f4df' : '#eee9d7'; ctx.lineWidth = road.width * (canvas.clientWidth / 122) * .67; ctx.stroke(); ctx.strokeStyle = '#c1c9b9'; ctx.lineWidth = 1; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]); }); ctx.restore(); }
 function drawPlot(plot) { const b = plot.bounds; const p = project(b.x, b.z, b.width, b.depth); const corners = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; poly(corners, terrainColors[plot.terrain] || plotColors[plot.landUse] || '#cbd5c5', '#a0b7a5'); if (plot.developmentState === 'available') { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#8aa18c'; ctx.stroke(); ctx.setLineDash([]); } }
+function drawLandscapes(current) { const landscapes = current.landscapes || current.scenery?.landscapes || []; const range = activeRange(current); landscapes.filter(item => item.position && item.position.x >= range.minX && item.position.x <= range.maxX && item.position.z >= range.minZ && item.position.z <= range.maxZ).slice(0, 900).forEach(item => { const p = project(item.position.x, item.position.z, .8, .8); const colors = { tree: '#5c8960', 'street-tree': '#4e7e59', 'tree-cluster': '#47734f', 'street-lamp': '#e5c778', 'crop-row': '#a98f49', 'reed-bed': '#709b82', boardwalk: '#856b4e', pier: '#876b4b', rock: '#7d8179', viewpoint: '#686f69', hedge: '#688c63', bench: '#85684b', 'farm-sign': '#8e6a48' }; ctx.fillStyle = colors[item.kind] || '#768878'; ctx.beginPath(); ctx.arc(p.x, p.y, item.interactive ? 2.4 : 1.5, 0, Math.PI * 2); ctx.fill(); }); }
 function drawBuilding(building, plot) { const f = building.footprint || { x: plot.bounds.x + 1, z: plot.bounds.z + 1, width: plot.bounds.width - 2, depth: plot.bounds.depth - 2 }; const p = project(f.x, f.z, f.width, f.depth); const base = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; const height = Math.max(4, (building.height || 5) * (canvas.clientWidth / 122) * .11); const top = base.map(([x, y]) => [x, y - height]); poly([[...base[0]], [...base[1]], [...top[1]], [...top[0]]], '#4c7d7e'); poly([[...base[1]], [...base[2]], [...top[2]], [...top[1]]], '#2f5e5c'); poly(top, stageColors[building.status] || '#347b8a', '#174941'); ctx.fillStyle = '#f8f2d4'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(building.buildingId.replace('building-ginkgo-', 'B'), p.x, top[2][1] - 3); }
 function drawProject(item, plot) { const f = { x: plot.bounds.x + 1, z: plot.bounds.z + 1, width: plot.bounds.width - 2, depth: plot.bounds.depth - 2 }; const p = project(f.x, f.z, f.width, f.depth); const base = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; const height = Math.max(2, item.floors * (canvas.clientWidth / 122) * .11 * Math.max(.12, item.stageIndex / 5)); poly(base, stageColors[item.stage] || '#a49a77', '#785d3a'); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#785d3a'; ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#543e2d'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(item.projectId.replace('project-ginkgo-lab-', 'P'), p.x, p.y + p.sy + 4); }
 function threeRenderOptions(current = shownCity()) { const range = activeRange(current); const focusX = (range.minX + range.maxX) / 2; const focusZ = (range.minZ + range.maxZ) / 2; const span = Math.hypot(range.maxX - range.minX, range.maxZ - range.minZ); return { focusX, focusZ, maxDistance: viewRange === 'all' ? 145 : Math.max(145, span * .24) }; }
-function draw() { const current = shownCity(); const started = performance.now(); const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; ctx.save(); ctx.clearRect(0, 0, w, h); const gradient = ctx.createLinearGradient(0, 0, w, h); gradient.addColorStop(0, '#dae8d8'); gradient.addColorStop(1, '#b6d0c9'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h); const range = activeRange(current); current.plots.filter(plot => boxIntersectsRange(plot.bounds, range)).forEach(drawPlot); drawRoads(current); const plotMap = new Map(current.plots.map(plot => [plot.plotId, plot])); current.buildings.filter(building => boxIntersectsRange(building.footprint || plotMap.get(building.plotId)?.bounds, range)).slice().sort((a, b) => (a.footprint?.z || 0) - (b.footprint?.z || 0)).forEach(building => drawBuilding(building, plotMap.get(building.plotId))); current.projects.filter(project => !['completed', 'retired'].includes(project.status) && boxIntersectsRange(projectBox(plotMap.get(project.plotId)), range)).forEach(project => { const plot = plotMap.get(project.plotId); if (plot) drawProject(project, plot); }); ctx.restore(); $('performance-status').textContent = `Canvas ${Math.round(performance.now() - started)} ms · ${objectEntries(current).length} 个可选对象 / ${current.roads.length + current.plots.length + current.buildings.length + current.projects.length} 个总对象`; }
+function draw() { const current = shownCity(); const started = performance.now(); const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; ctx.save(); ctx.clearRect(0, 0, w, h); const gradient = ctx.createLinearGradient(0, 0, w, h); gradient.addColorStop(0, '#dae8d8'); gradient.addColorStop(1, '#b6d0c9'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h); const range = activeRange(current); current.plots.filter(plot => boxIntersectsRange(plot.bounds, range)).forEach(drawPlot); drawLandscapes(current === city ? { ...current, landscapes: sceneryCatalog.landscapes } : { ...current, landscapes: createSceneryCatalog(current).landscapes }); drawRoads(current); const plotMap = new Map(current.plots.map(plot => [plot.plotId, plot])); current.buildings.filter(building => boxIntersectsRange(building.footprint || plotMap.get(building.plotId)?.bounds, range)).slice().sort((a, b) => (a.footprint?.z || 0) - (b.footprint?.z || 0)).forEach(building => drawBuilding(building, plotMap.get(building.plotId))); current.projects.filter(project => !['completed', 'retired'].includes(project.status) && boxIntersectsRange(projectBox(plotMap.get(project.plotId)), range)).forEach(project => { const plot = plotMap.get(project.plotId); if (plot) drawProject(project, plot); }); ctx.restore(); $('performance-status').textContent = `Canvas ${Math.round(performance.now() - started)} ms · ${objectEntries(current).length} 个可选对象 / ${current.roads.length + current.plots.length + current.buildings.length + current.projects.length} 个总对象`; }
 function canvasWorldPoint(event) {
   const rect = canvas.getBoundingClientRect();
   const range = activeRange();
@@ -229,15 +270,24 @@ function renderInspector() {
   $('inspector-status').textContent = `${useNames[value.use || value.landUse] || value.use || value.landUse || '—'} · ${value.status || value.stage || value.developmentState}`;
   const bounds = value.footprint || value.bounds || plot?.bounds;
   $('inspector-location').textContent = bounds ? `${Math.round(bounds.width * bounds.depth)}㎡ · (${Math.round(bounds.x)}, ${Math.round(bounds.z)})` : '—';
+  const interactionButton = $('interact-building');
+  if (interactionButton) {
+    interactionButton.hidden = !isBuilding;
+    if (isBuilding) {
+      const profile = createBuildingInteractionProfile(value);
+      interactionButton.dataset.buildingId = value.buildingId;
+      interactionButton.textContent = `进入建筑 · ${profile.interactions.length} 项互动`;
+    }
+  }
   $('inspector-meta').textContent = isBuilding ? `${value.floors} 层 · ${value.units || 0} 套单元 · ${value.jobs || 0} 个岗位` : isProject ? `${value.floors} 层 · ${Math.round(value.stageIndex / 5 * 100)}% 阶段进度 · 预算 ¥${fmtNumber(value.budget)}` : `土地价值 ¥${fmtNumber(value.landValue)} · ${value.terrain || '城市地貌'} · ${value.district || '—'} · ${value.accessRoadId || '无道路接口'}`;
 }
 function inspectCanvas(event) { selectedEntity = findEntityAt(event); renderInspector(); }
 function updateMetrics() { const current = shownCity(); const m = current.metrics; $('clock').textContent = `世界时间 ${fmtDate(current.lastWorldMs)} · ${RATE}×`; $('population').textContent = fmtNumber(m.population); $('housing-demand').textContent = pct(m.housingDemand); $('office-demand').textContent = pct(m.officeDemand); $('jobs').textContent = fmtNumber(m.jobs); $('traffic').textContent = fmtNumber(m.trafficDemand); $('congestion').textContent = pct(m.congestion); $('budget').textContent = `¥${fmtNumber(m.publicBudget)}`; $('entity-count').textContent = `${current.roads.length} 条道路 · ${current.plots.length} 个地块 · ${current.buildings.length} 座建筑 · ${current.projects.filter(p => !['completed', 'retired'].includes(p.status)).length} 个在建项目`; }
 function renderEvents() { const current = shownCity(); const list = $('events'); list.replaceChildren(); const matches = item => eventFilter === 'all' || (eventFilter === 'construction' && (item.type.startsWith('construction-') || item.type.startsWith('project-'))) || (eventFilter === 'roads' && item.type === 'road-opened') || (eventFilter === 'buildings' && (item.type.startsWith('building-') || item.type === 'building-in-use')); const events = current.events.filter(matches).slice(-9).reverse(); if (!events.length) { const empty = document.createElement('li'); empty.className = 'empty'; empty.textContent = '当前筛选没有城市事件。'; list.append(empty); return; } events.forEach(item => { const li = document.createElement('li'); const time = document.createElement('time'); time.textContent = fmtDate(item.worldMs); const strong = document.createElement('strong'); strong.textContent = ({ 'city-created': '城市实验创建', 'construction-planned': '建设项目获准', 'construction-rejected': '建设申请未通过', 'project-site-prep': '施工准备开始', 'project-structure': '主体施工开始', 'project-fitout': '内部装修开始', 'project-completed': '项目竣工', 'building-completed': '建筑竣工入册', 'building-in-use': '建筑投入使用', 'building-maintenance': '建筑进入维护', 'road-opened': '道路正式开通' }[item.type] || item.type); li.append(time, strong); list.append(li); }); }
-function render() { updateMetrics(); fillPlotOptions(); fillPropertyOptions(); renderEvents(); renderHistory(); renderObjectIndex(); renderInspector(); draw(); threeRenderer?.render(shownCity(), threeRenderOptions(shownCity())); }
-function advance(days) { historicalView = null; selectedEntity = null; objectPage = 0; const result = advanceCity(city, { worldMs: city.lastWorldMs + days * WORLD_DAY_MS, rate: RATE }); city = result.state; settleProperties(city); recordCurrent(`推进 ${days} 天`); render(); notify($('save-status'), `城市已推进 ${days >= 365 ? `${Math.round(days / 365)} 年` : `${days} 天`}。`); }
-function save() { try { localStorage.setItem(STORAGE_KEY, serializeCity(city)); localStorage.setItem(HISTORY_KEY, serializeHistory(history)); localStorage.setItem(PROPERTY_KEY, serializePropertyRegistry(propertyRegistry)); notify($('save-status'), '实验存档已保存。'); } catch { notify($('save-status'), '浏览器拒绝了本地存档。'); } }
-function restore() { try { selectedEntity = null; const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return false; city = restoreCity(raw); const historyRaw = localStorage.getItem(HISTORY_KEY); if (historyRaw) history = restoreHistory(historyRaw); else { history = createHistory(city, { maxSnapshots: 128 }); recordCurrent('恢复存档'); } const propertyRaw = localStorage.getItem(PROPERTY_KEY); propertyRegistry = propertyRaw ? restorePropertyRegistry(propertyRaw) : createPropertyRegistry(city); settleProperties(city); render(); notify($('save-status'), '已恢复上次实验存档。'); return true; } catch { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(PROPERTY_KEY); return false; } }
+function render() { updateMetrics(); fillPlotOptions(); fillPropertyOptions(); renderTransportPanel(); renderEvents(); renderHistory(); renderObjectIndex(); renderInspector(); draw(); threeRenderer?.render(renderCityWithTransit(shownCity()), threeRenderOptions(shownCity())); }
+function advance(days) { historicalView = null; selectedEntity = null; objectPage = 0; const result = advanceCity(city, { worldMs: city.lastWorldMs + days * WORLD_DAY_MS, rate: RATE }); city = result.state; syncTransport(city); settleProperties(city); recordCurrent(`推进 ${days} 天`); render(); notify($('save-status'), `城市已推进 ${days >= 365 ? `${Math.round(days / 365)} 年` : `${days} 天`}。`); }
+function save() { try { localStorage.setItem(STORAGE_KEY, serializeCity(city)); localStorage.setItem(HISTORY_KEY, serializeHistory(history)); localStorage.setItem(PROPERTY_KEY, serializePropertyRegistry(propertyRegistry)); localStorage.setItem(TRANSPORT_KEY, JSON.stringify(transportNetwork)); notify($('save-status'), '实验存档已保存。'); } catch { notify($('save-status'), '浏览器拒绝了本地存档。'); } }
+function restore() { try { selectedEntity = null; const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return false; city = restoreCity(raw); syncTransport(city); const transportRaw = localStorage.getItem(TRANSPORT_KEY); if (transportRaw) { const storedTransport = JSON.parse(transportRaw); if (storedTransport.cityId === city.cityId && validateTransportNetwork(storedTransport).ok) transportNetwork = storedTransport; } const historyRaw = localStorage.getItem(HISTORY_KEY); if (historyRaw) history = restoreHistory(historyRaw); else { history = createHistory(city, { maxSnapshots: 128 }); recordCurrent('恢复存档'); } const propertyRaw = localStorage.getItem(PROPERTY_KEY); propertyRegistry = propertyRaw ? restorePropertyRegistry(propertyRaw) : createPropertyRegistry(city); settleProperties(city); render(); notify($('save-status'), '已恢复上次实验存档。'); return true; } catch { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(PROPERTY_KEY); localStorage.removeItem(TRANSPORT_KEY); return false; } }
 function renderHistory() {
   const select = $('history-snapshots');
   if (!select) return;
@@ -310,9 +360,28 @@ $('property-authorize').addEventListener('click', () => {
   render();
   notify($('property-status'), `已提交 ${engineResult.project.projectId}，开始进入施工阶段。`);
 });
+$('transport-station').addEventListener('change', () => { const status = $('transport-status'); if (status) { status.dataset.sticky = ''; status.textContent = ''; } renderTransportPanel(); });
+$('transport-board').addEventListener('click', () => {
+  if (historicalView) { notify($('transport-status'), '历史视图只读，请先返回当前城市。'); return; }
+  const result = boardHighSpeedTrain(transportNetwork, { requestId: `ui-ride-${city.lastWorldMs}-${$('transport-station').value}-${$('transport-destination').value}`, passengerId: $('transport-passenger').value.trim() || 'player-demo', originStationId: $('transport-station').value, destinationStationId: $('transport-destination').value, worldMs: city.lastWorldMs, class: $('transport-class').value });
+  transportNetwork = result.network;
+  const status = $('transport-status');
+  status.dataset.sticky = 'true';
+  status.textContent = result.trip ? `已购票 ${result.trip.tripId} · ${fmtDate(result.trip.departureWorldMs)} 发车 · 费用交给正式账本接口 ¥${fmtNumber(result.trip.fare)}` : '当前路线不可用，请选择下一班高铁。';
+});
+$('interact-building').addEventListener('click', () => {
+  const building = selectedEntity?.kind === 'building' ? selectedEntity.value : null;
+  if (!building) return;
+  const profile = createBuildingInteractionProfile(building);
+  const interaction = profile.interactions.find(item => item.access === 'public') || profile.interactions[0];
+  const result = interactWithBuilding(profile, { requestId: `ui-interaction-${city.lastWorldMs}-${building.buildingId}`, interactionId: interaction.interactionId, actorId: 'player-demo', role: 'public' });
+  const status = $('interaction-status');
+  status.textContent = result.accepted ? `${interaction.label} · 室内空间按需加载（${profile.interiorId}）` : `互动未通过：${result.reason}`;
+});
 $('project-form').addEventListener('submit', event => { event.preventDefault(); if (historicalView) { notify($('project-status'), '历史视图只读，请先返回当前城市。'); return; } selectedEntity = null; const plotId = $('plot').value; const use = $('use').value; const result = requestConstruction(city, { requestId: `player-${city.lastWorldMs}-${plotId}-${use}`, plotId, use, ownerId: $('owner').value.trim() || 'city-development-fund', worldMs: city.lastWorldMs, budget: city.metrics.publicBudget }); city = result.state; settleProperties(city); recordCurrent('建设申请'); render(); notify($('project-status'), result.project ? `已建立 ${result.project.projectId}，开始阶段为规划。` : `申请未通过：${city.requests[Object.keys(city.requests).at(-1)]?.reason || '地块不可用'}。`); });
 document.querySelectorAll('[data-days]').forEach(button => button.addEventListener('click', () => advance(Number(button.dataset.days))));
-$('save').addEventListener('click', save); $('reset').addEventListener('click', () => { historicalView = null; selectedEntity = null; city = generateCity({ seed, cityId: 'ginkgo-lab', startWorldMs: Date.UTC(2026, 0, 1) }); history = createHistory(city, { maxSnapshots: 128 }); propertyRegistry = createPropertyRegistry(city); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(PROPERTY_KEY); render(); notify($('save-status'), '已重置为稳定种子。'); });
+$('save').addEventListener('click', save); $('reset').addEventListener('click', () => { historicalView = null; selectedEntity = null; city = generateCity({ seed, cityId: 'ginkgo-lab', startWorldMs: Date.UTC(2026, 0, 1) }); syncTransport(city); history = createHistory(city, { maxSnapshots: 128 }); propertyRegistry = createPropertyRegistry(city); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(PROPERTY_KEY); localStorage.removeItem(TRANSPORT_KEY); render(); notify($('save-status'), '已重置为稳定种子。'); });
+$('load-mega').addEventListener('click', () => { historicalView = null; selectedEntity = null; city = generateCity({ seed, cityId: 'ginkgo-lab-mega', startWorldMs: Date.UTC(2026, 0, 1), scope: 'mega' }); syncTransport(city); history = createHistory(city, { maxSnapshots: 24 }); propertyRegistry = createPropertyRegistry(city); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(PROPERTY_KEY); localStorage.removeItem(TRANSPORT_KEY); render(); notify($('save-status'), `已加载 10 倍超大区域：${fmtNumber(city.plots.length)} 个地块。`); });
 $('run-scenario').addEventListener('click', () => {
   const policy = $('scenario-policy').value;
   const years = Number($('scenario-years').value);
@@ -320,6 +389,7 @@ $('run-scenario').addEventListener('click', () => {
   historicalView = null;
   selectedEntity = null;
   city = result.city;
+  syncTransport(city);
   history = result.history;
   propertyRegistry = createPropertyRegistry(city);
   render();

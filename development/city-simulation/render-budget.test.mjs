@@ -38,3 +38,30 @@ test('large city selection culls distant entities and enforces object caps', () 
   const again = selectCityRenderables(city, { maxDistance: 90, maxPlots: 24, maxBuildings: 18, maxProjects: 12 });
   assert.deepEqual(again.plots.items.map(plot => plot.plotId), selection.plots.items.map(plot => plot.plotId));
 });
+
+test('transit selection budgets visible stations, rail tracks and high-speed trains', () => {
+  const city = {
+    roads: [], plots: [], buildings: [], projects: [],
+    transit: {
+      stations: [
+        { stationId: 'station-central', kind: 'high-speed', position: { x: 0, z: 0 } },
+        { stationId: 'station-far', kind: 'rail', position: { x: 600, z: 600 } }
+      ],
+      tracks: [
+        { trackId: 'track-high-speed', kind: 'high-speed', points: [[-90, 0], [90, 0]] },
+        { trackId: 'track-far', kind: 'rail', points: [[500, 500], [550, 550]] }
+      ],
+      trains: [
+        { trainId: 'train-1', kind: 'high-speed', trackId: 'track-high-speed', progress: .5 },
+        { trainId: 'train-far', kind: 'high-speed', trackId: 'track-far', progress: .5 }
+      ]
+    }
+  };
+  const selected = selectCityRenderables(city, { maxDistance: 145, maxStations: 1, maxTracks: 1, maxTrains: 1 });
+  assert.deepEqual(selected.stations.items.map(item => item.stationId), ['station-central']);
+  assert.deepEqual(selected.tracks.items.map(item => item.trackId), ['track-high-speed']);
+  assert.deepEqual(selected.trains.items.map(item => item.trainId), ['train-1']);
+  assert.equal(selected.stations.culled, 1);
+  assert.equal(selected.tracks.culled, 1);
+  assert.equal(selected.trains.culled, 1);
+});

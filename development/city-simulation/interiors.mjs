@@ -15,9 +15,67 @@ const ROOM_TYPES = Object.freeze({
   education: ['classroom', 'laboratory', 'library', 'staff-room'],
   healthcare: ['clinic', 'ward', 'nurse-station', 'pharmacy'],
   industrial: ['production', 'loading', 'warehouse', 'office'],
-  civic: ['public-lobby', 'service-counter', 'records-room', 'staff-room']
+  civic: ['public-lobby', 'service-counter', 'records-room', 'staff-room'],
+  station: ['ticket-hall', 'platform', 'waiting-room', 'retail-kiosk'],
+  'high-speed-station': ['ticket-hall', 'security-check', 'waiting-room', 'platform', 'retail-kiosk', 'control-room'],
+  transport: ['ticket-office', 'bus-platform', 'waiting-room', 'dispatch-room'],
+  hotel: ['lobby', 'guest-room', 'restaurant', 'service-room']
+});
+
+export const BUILDING_FUNCTIONS = Object.freeze({
+  residential: { category: 'residential', label: '住宅', entryPolicy: 'resident-or-guest', publicAccess: false },
+  retail: { category: 'retail', label: '商业', entryPolicy: 'public', publicAccess: true },
+  office: { category: 'office', label: '办公', entryPolicy: 'permissioned', publicAccess: false },
+  education: { category: 'education', label: '教育', entryPolicy: 'student-or-staff', publicAccess: false },
+  healthcare: { category: 'healthcare', label: '医疗', entryPolicy: 'patient-or-staff', publicAccess: false },
+  industrial: { category: 'industrial', label: '工业', entryPolicy: 'staff', publicAccess: false },
+  civic: { category: 'civic', label: '公共服务', entryPolicy: 'public', publicAccess: true },
+  station: { category: 'station', label: '火车站', entryPolicy: 'public', publicAccess: true },
+  'high-speed-station': { category: 'high-speed-station', label: '高铁站', entryPolicy: 'ticketed-public', publicAccess: true },
+  transport: { category: 'transport', label: '交通设施', entryPolicy: 'public', publicAccess: true },
+  hotel: { category: 'hotel', label: '酒店', entryPolicy: 'guest-or-staff', publicAccess: true }
 });
 const VALID_USES = new Set(Object.keys(ROOM_TYPES));
+const INTERACTION_RULES = Object.freeze({
+  'living-room': { kind: 'home', action: 'inspect-home', access: 'resident' },
+  kitchen: { kind: 'home', action: 'use-kitchen', access: 'resident' },
+  bedroom: { kind: 'home', action: 'rest', access: 'resident' },
+  bathroom: { kind: 'home', action: 'use-bathroom', access: 'resident' },
+  'sales-floor': { kind: 'shop', action: 'browse-shop', access: 'public' },
+  cashier: { kind: 'shop', action: 'checkout', access: 'public' },
+  storage: { kind: 'shop', action: 'inspect-storage', access: 'permissioned' },
+  'staff-room': { kind: 'staff', action: 'use-staff-room', access: 'staff' },
+  'open-office': { kind: 'work', action: 'start-work', access: 'staff' },
+  'meeting-room': { kind: 'work', action: 'book-meeting-room', access: 'staff' },
+  pantry: { kind: 'work', action: 'use-pantry', access: 'staff' },
+  classroom: { kind: 'education', action: 'attend-class', access: 'student-or-staff' },
+  laboratory: { kind: 'education', action: 'use-lab', access: 'student-or-staff' },
+  library: { kind: 'education', action: 'browse-library', access: 'student-or-staff' },
+  clinic: { kind: 'healthcare', action: 'check-in', access: 'patient-or-staff' },
+  ward: { kind: 'healthcare', action: 'visit-ward', access: 'patient-or-staff' },
+  'nurse-station': { kind: 'healthcare', action: 'coordinate-care', access: 'staff' },
+  pharmacy: { kind: 'healthcare', action: 'dispense-medicine', access: 'patient-or-staff' },
+  production: { kind: 'industry', action: 'operate-production', access: 'staff' },
+  loading: { kind: 'industry', action: 'load-goods', access: 'staff' },
+  warehouse: { kind: 'industry', action: 'inspect-inventory', access: 'staff' },
+  office: { kind: 'work', action: 'start-work', access: 'staff' },
+  'public-lobby': { kind: 'civic', action: 'enter-service', access: 'public' },
+  'service-counter': { kind: 'civic', action: 'use-service-counter', access: 'public' },
+  'records-room': { kind: 'civic', action: 'search-records', access: 'permissioned' },
+  'ticket-hall': { kind: 'station', action: 'buy-ticket', access: 'public' },
+  'ticket-office': { kind: 'station', action: 'buy-ticket', access: 'public' },
+  'security-check': { kind: 'station', action: 'security-check', access: 'ticketed-public' },
+  'waiting-room': { kind: 'station', action: 'wait-for-departure', access: 'public' },
+  platform: { kind: 'station', action: 'board-train', access: 'ticketed-public' },
+  'retail-kiosk': { kind: 'station', action: 'browse-kiosk', access: 'public' },
+  'control-room': { kind: 'station', action: 'operate-rail-control', access: 'staff' },
+  'bus-platform': { kind: 'transport', action: 'board-bus', access: 'public' },
+  'dispatch-room': { kind: 'transport', action: 'dispatch-vehicles', access: 'staff' },
+  lobby: { kind: 'hotel', action: 'check-in-hotel', access: 'guest-or-staff' },
+  'guest-room': { kind: 'hotel', action: 'enter-room', access: 'guest-or-staff' },
+  restaurant: { kind: 'hotel', action: 'dine', access: 'public' },
+  'service-room': { kind: 'hotel', action: 'service-hotel', access: 'staff' }
+});
 const clone = value => JSON.parse(JSON.stringify(value));
 const finite = value => Number.isFinite(value);
 const integer = value => Number.isSafeInteger(value);
@@ -40,6 +98,13 @@ function random(seed) {
     state ^= state >>> 16;
     return (state >>> 0) / 4294967296;
   };
+}
+
+export function getBuildingFunction(buildingOrUse) {
+  const use = typeof buildingOrUse === 'string' ? buildingOrUse : buildingOrUse?.use;
+  const value = BUILDING_FUNCTIONS[use];
+  if (!value) throw new RangeError(`unsupported building function: ${use}`);
+  return clone(value);
 }
 
 function roomId(buildingId, floor, index) {
@@ -93,8 +158,8 @@ function roomLayout(building, floorNumber, rand) {
       rooms.push(...unitRooms.map(room => ({ ...room, unitId })));
     }
   } else {
-    const columns = 2;
-    const rows = 2;
+    const columns = types.length <= 4 ? 2 : Math.ceil(Math.sqrt(types.length));
+    const rows = Math.ceil(types.length / columns);
     const cellWidth = floorWidth / columns;
     const cellDepth = floorDepth / rows;
     for (let index = 0; index < types.length; index += 1) {
@@ -144,6 +209,31 @@ function floorFor(building, floorNumber, rand) {
   };
 }
 
+export function generateInteractionPoints(building, floors, entrances = building.entrances || []) {
+  const points = [];
+  if (!Array.isArray(floors) || floors.length === 0) return points;
+  entrances.forEach((entrance, index) => points.push({
+    interactionId: `${entrance.entranceId || `${building.buildingId}-entrance-${index + 1}`}-interaction`,
+    kind: 'entrance',
+    action: 'enter-building',
+    label: '进入建筑',
+    buildingId: building.buildingId,
+    floorNumber: 1,
+    nodeId: nodeId(building.buildingId, 1, 'entrance', index + 1),
+    access: entrance.access || 'public'
+  }));
+  for (const floor of floors) {
+    points.push({ interactionId: `${floor.verticalCirculation.elevatorNodeId}-interaction`, kind: 'vertical-circulation', action: 'use-elevator', label: '使用电梯', buildingId: building.buildingId, floorNumber: floor.floorNumber, nodeId: floor.verticalCirculation.elevatorNodeId, access: 'public' });
+    points.push({ interactionId: `${floor.verticalCirculation.stairsNodeId}-interaction`, kind: 'vertical-circulation', action: 'use-stairs', label: '使用楼梯', buildingId: building.buildingId, floorNumber: floor.floorNumber, nodeId: floor.verticalCirculation.stairsNodeId, access: 'public' });
+    for (const room of floor.rooms) {
+      const rule = INTERACTION_RULES[room.type];
+      if (!rule) continue;
+      points.push({ interactionId: `${room.roomId}-interaction`, kind: rule.kind, action: rule.action, label: rule.action, buildingId: building.buildingId, floorNumber: floor.floorNumber, roomId: room.roomId, nodeId: `${room.roomId}-door`, access: rule.access });
+    }
+  }
+  return points;
+}
+
 export function generateInterior(building, options = {}) {
   checkBuilding(building);
   const seed = options.seed || building.buildingId;
@@ -158,6 +248,7 @@ export function generateInterior(building, options = {}) {
   }));
   const floors = [];
   for (let floor = 1; floor <= building.floors; floor += 1) floors.push(floorFor(building, floor, rand));
+  const interactions = generateInteractionPoints(building, floors, entrances);
   if (entrances.length && floors.length) {
     const lobby = floors[0].nodes.find(node => node.role === 'corridor');
     entrances.forEach(entrance => floors[0].edges.push({ edgeId: `${entrance.nodeId}>${lobby.nodeId}`, from: entrance.nodeId, to: lobby.nodeId, kind: 'building-entry', accessible: entrance.access !== 'permissioned' }));
@@ -169,11 +260,13 @@ export function generateInterior(building, options = {}) {
     interiorId: `${building.buildingId}-interior-v${INTERIOR_VERSION}`,
     buildingId: building.buildingId,
     use: building.use,
+    buildingFunction: getBuildingFunction(building),
     coordinateSpace: 'building-local',
     footprint: clone(building.footprint),
     floors,
     entrances,
-    generated: { rooms: floors.reduce((sum, floor) => sum + floor.rooms.length, 0), nodes: floors.reduce((sum, floor) => sum + floor.nodes.length, 0), edges: floors.reduce((sum, floor) => sum + floor.edges.length, 0) }
+    interactions,
+    generated: { rooms: floors.reduce((sum, floor) => sum + floor.rooms.length, 0), nodes: floors.reduce((sum, floor) => sum + floor.nodes.length, 0), edges: floors.reduce((sum, floor) => sum + floor.edges.length, 0), interactions: interactions.length }
   };
 }
 
@@ -196,6 +289,10 @@ export function validateInterior(interior, building = null) {
   const errors = [];
   if (!interior || interior.schema !== INTERIOR_SCHEMA || interior.version !== INTERIOR_VERSION) errors.push('schema');
   if (!interior?.buildingId || !VALID_USES.has(interior?.use)) errors.push('identity');
+  if (interior?.buildingFunction) {
+    const expectedFunction = BUILDING_FUNCTIONS[interior.use];
+    if (!expectedFunction || interior.buildingFunction.category !== expectedFunction.category || interior.buildingFunction.entryPolicy !== expectedFunction.entryPolicy) errors.push('building-function');
+  }
   if (!Array.isArray(interior?.floors)) errors.push('floors');
   const floorNumbers = new Set();
   const nodeIds = new Set();
@@ -219,6 +316,18 @@ export function validateInterior(interior, building = null) {
       if (!edge.edgeId || edgeIds.has(edge.edgeId)) errors.push(`edge:${edge.edgeId}`);
       edgeIds.add(edge.edgeId);
       if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) errors.push(`edge-node:${edge.edgeId}`);
+    }
+  }
+  if (Array.isArray(interior?.interactions)) {
+    const interactionIds = new Set();
+    for (const interaction of interior.interactions) {
+      if (!interaction.interactionId || interactionIds.has(interaction.interactionId)) errors.push(`interaction:${interaction.interactionId}`);
+      interactionIds.add(interaction.interactionId);
+      if (interaction.buildingId !== interior.buildingId) errors.push(`interaction-building:${interaction.interactionId}`);
+      if (!integer(interaction.floorNumber) || !floorNumbers.has(interaction.floorNumber)) errors.push(`interaction-floor:${interaction.interactionId}`);
+      if (!nodeIds.has(interaction.nodeId)) errors.push(`interaction-node:${interaction.interactionId}`);
+      if (interaction.roomId && !interior.floors.some(floor => floor.rooms.some(room => room.roomId === interaction.roomId))) errors.push(`interaction-room:${interaction.interactionId}`);
+      if (typeof interaction.action !== 'string' || !interaction.action) errors.push(`interaction-action:${interaction.interactionId}`);
     }
   }
   if (building) {
