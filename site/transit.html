@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#113e39">
-<title>城际交通 · 喜乐城</title>
+<title>喜乐城本地交通</title>
 <link rel="stylesheet" href="/transit.css?v=m44a">
 <script defer src="/transit.js?v=m44"></script>
 </head>
 <body>
 <header><nav aria-label="站点导航"><a href="/city2d">← 银杏路</a><a href="/map">地图</a><a href="/account#desk">账户 ↗</a></nav></header>
 <main>
-<section class="mast"><div><span class="tag">喜乐城　/　公共交通</span><h1>城际交通</h1></div><div class="moment"><span id="date">世界时间</span><strong id="hour">--:--</strong></div></section>
+<section class="mast"><div><span class="tag">喜乐城　/　本地公共交通</span><h1>喜乐城本地交通</h1></div><div class="moment"><span id="date">世界时间</span><strong id="hour">--:--</strong></div></section>
+<p id="transit-scope">当前仅运营喜乐城本地四站：银杏路、石桥邮局、南湾港和东湖花市。站名不是行政区名，本页不提供跨城班次。<a href="/territories">查看全国行政区划</a></p>
 <svg class="railmap" viewBox="0 0 680 225" role="img" aria-labelledby="mapTitle mapDesc" xmlns="http://www.w3.org/2000/svg">
-<title id="mapTitle">喜乐城交通线路图</title><desc id="mapDesc">银杏路经石桥邮局到南湾港，可换轮渡到东湖花市；银杏路与东湖花市间另有直达线。各段可往返。</desc>
+<title id="mapTitle">喜乐城本地交通线路图</title><desc id="mapDesc">银杏路经石桥邮局到南湾港，可换轮渡到东湖花市；银杏路与东湖花市间另有直达线。各段可往返。</desc>
 <defs>
   <pattern id="lawn" width="42" height="29" patternUnits="userSpaceOnUse"><path d="M8 16l-3-4m3 4 2-6m20 15 3-4" fill="none" stroke="#83ad60" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="7" r="1.8" fill="#e7f1a4"/></pattern>
   <pattern id="lake" width="66" height="32" patternUnits="userSpaceOnUse"><path d="M3 11h14m10 10h21m2-16h9" stroke="#b7e6de" stroke-width="3" stroke-linecap="round"/></pattern>
@@ -82,7 +83,7 @@
 <noscript>请启用 JavaScript 后查询班表。</noscript>
 <details id="rules">
 <summary>乘车说明</summary>
-<p>本站使用喜乐城世界时间（UTC+8）。查询结果为未来 24 小时内发车且有余位的最早抵达方案，首班留出 6 分钟办理时间，换乘至少预留 4 分钟。班次和余位以服务器确认时为准。</p>
+<p>班次、乘车和换乘均按游戏世界时间（UTC+8）运行；这里的时钟仅用于交通。查询结果为未来 24 小时内发车且有余位的最早抵达方案，首班留出 6 分钟办理时间，换乘至少预留 4 分钟。班次和余位以服务器确认时为准。</p>
 <p>交通账户从银杏路出发。预留即同意自动乘车和换乘，离线也会按班次到达。首班发车前可取消全程，发车后不能取消。每游戏小时最多预留 8 次，取消也计入。</p>
 <p>不收取联邦币。到站后可接着预留下一段旅程；交通站记录不改变街区或 3D 漫游中的角色坐标。</p>
 </details>
