@@ -56,7 +56,7 @@ async function readSmall(r){
    &&uuid(x.requestId)&&H(x.sessionTag)&&titleOk(x.title)&&iso(x.opensAt)&&iso(x.closesAt)&&x.opensAt<x.closesAt?x:null;
  }catch{return null;}finally{reader.releaseLock();}
 }
-export function createNationalDraftService({env,playerRollKey,currentUser,readQuarantine,workerSha256}={}){
+export function createNationalDraftService({env,playerRollKey,currentUser,readQuarantine,workerSha256,readVerifiedUploadedRoster}={}){
  const db=env?.XILE_ELECTION_DB,accounts=env?.XILE_DB,world=env?.XILE_WORLD_DB,owner=env?.XILE_OWNER_UID;
  need([db,accounts,world].every(x=>typeof x?.prepare==='function')&&new Set([db,accounts,world]).size===3&&
   typeof db.batch==='function'&&typeof currentUser==='function'&&uuid(owner)&&typeof readQuarantine==='function'&&H(workerSha256)&&
@@ -77,21 +77,78 @@ export function createNationalDraftService({env,playerRollKey,currentUser,readQu
   if(a?.error||a?.user?.id!==owner||!H(a.tokenHash))return false;
   return eq(tag,hex(await crypto.subtle.digest('SHA-256',bytes(['civic-session-v1',owner,a.tokenHash]))));
  }
+ const intentFor=id=>primary(db).prepare('SELECT * FROM xile_c38_v3_owner_form_intent WHERE election_id=?').bind(id).first();
+ const optionFor=id=>primary(db).prepare('SELECT id,label,position FROM civic_options WHERE election_id=? ORDER BY position').bind(id).all();
+ const intentAuth=async(id,source,requestDigest,seed,options)=>hex(await crypto.subtle.sign('HMAC',playerRollKey,
+   bytes(['xile-owner-form-v3-intent/1',owner,id,source.id,source.manifest,source.authorityPin,requestDigest,seed,options])));
  async function readBoundDraft(id){
   need(typeof id==='string'&&id.startsWith('c38-ref-')&&uuid(id.slice(8))&&owner===env.XILE_OWNER_UID,'namespace');
   await quarantine();
   const x=await primary(db).prepare(lookup).bind(id).first();
   if(!x)return null;
-  const [basis,c]=await Promise.all([freezePlayerCivicBasis({db,playerRollKey},id),clock()]);
+  const [basis,c,intent]=await Promise.all([freezePlayerCivicBasis({db,playerRollKey},id),clock(),intentFor(id)]);
+  let options=null;
+  if(intent){
+   const y=await optionFor(id);options=JSON.parse(intent.options_json);
+   need(y.success&&Array.isArray(options)&&options.length>=2&&options.length<=20&&x.n===options.length&&y.results.length===options.length&&
+    y.results.every((o,i)=>o.id==='option-'+(i+1)&&o.position===i+1&&o.label===options[i]&&titleOk(o.label))&&H(intent.npc_manifest)&&H(intent.authority_pin)&&
+    H(intent.request_digest)&&H(intent.private_seed)&&eq(intent.binding_mac,await intentAuth(id,{id:intent.roster_id,manifest:intent.npc_manifest,authorityPin:intent.authority_pin},intent.request_digest,intent.private_seed,options)),'invalid-native-v3-intent');
+  }
   const pins=timePins(c,x.opens_at,x.closes_at),ids=JSON.parse(x.roster);
-  need(x.election_id===id&&x.kind==='referendum'&&titleOk(x.title)&&x.n===2&&x.y==='赞成'&&x.z==='反对'&&
+  need(x.election_id===id&&x.kind==='referendum'&&titleOk(x.title)&&(intent||x.n===2&&x.y==='赞成'&&x.z==='反对')&&
    basis.kind===x.kind&&basis.opensAt===x.opens_at&&basis.closesAt===x.closes_at&&x.registered===basis.playerRoll&&
    Array.isArray(ids)&&ids.length===x.registered&&ids.every(uuid)&&new Set(ids).size===ids.length&&
    pins&&pins.every((v,i)=>v===[x.clock_revision,x.utc_at_anchor,x.world_at_anchor,x.opens_at_game_ms,x.closes_at_game_ms][i])&&
    eq(x.draft_auth,await draftAuth(id,x.title,x.opens_at,x.closes_at,pins,ids)),'invalidated-draft');
   return Object.freeze({id,kind:x.kind,title:x.title,civicRevision:basis.civicRevision,playerRollRoot:basis.playerRollRoot,
    playerRoll:basis.playerRoll,opensAt:basis.opensAt,closesAt:basis.closesAt,clockRevision:x.clock_revision,
-   opensAtGameMs:x.opens_at_game_ms,closesAtGameMs:x.closes_at_game_ms});
+   opensAtGameMs:x.opens_at_game_ms,closesAtGameMs:x.closes_at_game_ms,
+   ...(intent?{sourceRosterId:intent.roster_id,npcManifest:intent.npc_manifest,authorityPin:intent.authority_pin,requestDigest:intent.request_digest,options}: {})});
+ }
+ async function createNativeV3Draft(r,form){
+  const u=new URL(r.url),site=r.headers.get('sec-fetch-site');
+  need(u.origin===origin&&u.pathname==='/api/elections/referendum'&&!u.search&&r.method==='POST'&&
+   r.headers.get('origin')===origin&&(site===null||site==='same-origin'),'native-origin');
+  need(form&&Object.keys(form).sort().join(',')==='closesAt,opensAt,options,requestId,rosterId,sessionTag,title'&&
+   uuid(form.requestId)&&H(form.sessionTag)&&titleOk(form.title)&&iso(form.opensAt)&&iso(form.closesAt)&&form.opensAt<form.closesAt&&
+   typeof form.rosterId==='string'&&form.rosterId.startsWith('c38-ref-')&&uuid(form.rosterId.slice(8))&&
+   Array.isArray(form.options)&&form.options.length>=2&&form.options.length<=20&&form.options.every(o=>titleOk(o)&&o.length<=100)&&
+   new Set(form.options).size===form.options.length,'invalid-native-form');
+  need(await checkOwner(r,form.sessionTag),'owner-session-required');
+  const id='c38-ref-'+form.requestId;
+  need(id!==form.rosterId,'new-target-required');
+  const requestDigest=hex(await crypto.subtle.digest('SHA-256',bytes(['xile-original-v3-form/1',owner,form.requestId,form.title,form.options,form.opensAt,form.closesAt,form.rosterId])));
+  await quarantine();
+  const before=await readBoundDraft(id);
+  if(before){
+   need(before.requestDigest===requestDigest,'native request conflict');
+   return {id,requestDigest,rosterId:before.sourceRosterId,published:false,replayed:true};
+  }
+  const source=await readVerifiedUploadedRoster?.(form.rosterId);
+  need(source?.id===form.rosterId&&source.verified===true&&H(source.manifest)&&H(source.authorityPin),'uploaded-roster-not-verified');
+  const pins=timePins(await clock(),form.opensAt,form.closesAt);
+  need(pins,'invalid-future-world-window');
+  const users=await primary(accounts).prepare('SELECT id FROM users ORDER BY id LIMIT 1001').all();
+  const ids=users.results.map(x=>x.id);
+  need(users.success===true&&ids.length>0&&ids.length<=1000&&ids.every((x,i)=>uuid(x)&&(!i||x>ids[i-1]))&&ids.includes(owner),'player-roll-unavailable');
+  const seed=hex(crypto.getRandomValues(new Uint8Array(32)));
+  const [mac,auth]=await Promise.all([intentAuth(id,source,requestDigest,seed,form.options),draftAuth(id,form.title,form.opensAt,form.closesAt,pins,ids)]);
+  const again=timePins(await clock(),form.opensAt,form.closesAt);
+  need(again&&pins.every((x,i)=>x===again[i])&&await checkOwner(r,form.sessionTag),'native-source-race');
+  await quarantine();
+  const batch=[
+   db.prepare("INSERT INTO civic_elections(id,title,kind,opens_at,closes_at) VALUES(?,?,'referendum',?,?)").bind(id,form.title,form.opensAt,form.closesAt),
+   db.prepare("INSERT INTO civic_options(election_id,id,label,position) SELECT ?,'option-'||(CAST(key AS INTEGER)+1),value,CAST(key AS INTEGER)+1 FROM json_each(?)").bind(id,JSON.stringify(form.options)),
+   db.prepare('INSERT INTO civic_roll(election_id,user_id) SELECT ?,value FROM json_each(?)').bind(id,JSON.stringify(ids)),
+   db.prepare('INSERT INTO civic_publications(election_id) VALUES(?)').bind(id),
+   db.prepare('INSERT INTO xile_ref_national_drafts(election_id,clock_revision,utc_at_anchor,world_at_anchor,opens_at_game_ms,closes_at_game_ms,registered,draft_auth) VALUES(?,?,?,?,?,?,?,?)').bind(id,...pins,ids.length,auth),
+   db.prepare('INSERT INTO xile_c38_v3_owner_form_intent VALUES(?,?,?,?,?,?,?,?)').bind(id,source.id,source.manifest,source.authorityPin,requestDigest,seed,JSON.stringify(form.options),mac)
+  ];
+  try{const rows=await db.batch(batch);need(rows.length===batch.length&&rows.every(r=>r.success===true),'native-draft-write');}
+  catch(e){const race=await readBoundDraft(id);if(race?.requestDigest!==requestDigest)throw e;}
+  const stored=await readBoundDraft(id);
+  need(stored?.requestDigest===requestDigest&&stored.npcManifest===source.manifest,'native-draft-readback');
+  return {id,requestDigest,rosterId:source.id,published:false,replayed:false};
  }
  async function handle(r){
   const u=new URL(r.url);
@@ -149,5 +206,44 @@ export function createNationalDraftService({env,playerRollKey,currentUser,readQu
    return await result(await readBoundDraft(id),false);
   }catch{return down();}
  }
- return Object.freeze({handle,readBoundDraft});
+
+ async function rescheduleVerifiedOwnerMessage(){
+  const srcId="c38-ref-d177e98b-8c94-4583-a982-8be501c92abb",id="c38-ref-0fdd478a-4707-403d-9799-46f222f51564",approvedMessage="Sentinel_0a5d87cb7e688191a8e1c2e160a2ea02";
+  const opensAt='2026-12-14T11:15:00.000Z',closesAt='2026-12-14T11:30:00.000Z';
+  const manifest='3b82451f01288fd0d7e67bf9520a6af791d42a212283e892fba91f6930adaf10';
+  await quarantine();
+  const existing=await readBoundDraft(id);
+  if(existing){
+   const v=await primary(db).prepare('SELECT approval_message_id,prior_id,prior_manifest FROM xile_ref_owner_reschedule_provenance WHERE new_id=?').bind(id).first();
+   need(v?.approval_message_id===approvedMessage&&v.prior_id===srcId&&v.prior_manifest===manifest,'existing-reschedule');
+   return {id,opensAt,closesAt,registeredPlayers:existing.playerRoll,replayed:true};
+  }
+  const [original,packageRow,c]=await Promise.all([
+   primary(db).prepare(lookup).bind(srcId).first(),
+   primary(db).prepare('SELECT manifest FROM xile_ref_national_packages WHERE election_id=?').bind(srcId).first(),clock()
+  ]);
+  need(original?.title==='是否同意由联邦预算为战战支付餐费？'&&original.opens_at==='2026-12-14T09:22:00.000Z'&&original.closes_at==='2026-12-14T09:37:00.000Z'&&original.n===2&&original.y==='赞成'&&original.z==='反对'&&packageRow?.manifest===manifest,'reschedule-original');
+  const previous=[original.clock_revision,original.utc_at_anchor,original.world_at_anchor,original.opens_at_game_ms,original.closes_at_game_ms],oldIds=JSON.parse(original.roster);
+  need(Array.isArray(oldIds)&&oldIds.length===original.registered&&oldIds.every(uuid)&&eq(original.draft_auth,await draftAuth(srcId,original.title,original.opens_at,original.closes_at,previous,oldIds)),'reschedule-invalid-original');
+  const pins=timePins(c,opensAt,closesAt);need(pins&&Date.parse(opensAt)-c.serverMs>=5400000,'reschedule-insufficient-real-lead');
+  const q=await primary(accounts).prepare('SELECT id FROM users ORDER BY id LIMIT 1001').all();
+  const ids=q.results.map(x=>x.id);
+  need(q.success===true&&ids.length>0&&ids.length<=1000&&ids.every((x,i)=>uuid(x)&&(!i||x>ids[i-1]))&&ids.includes(owner),'reschedule-accounts');
+  const draftMac=await draftAuth(id,original.title,opensAt,closesAt,pins,ids);
+  const auth=hex(await crypto.subtle.sign('HMAC',playerRollKey,bytes(['xile-owner-chat-reschedule/1',owner,srcId,id,approvedMessage,manifest,original.title,opensAt,closesAt])));
+  const again=timePins(await clock(),opensAt,closesAt);need(again&&pins.every((v,i)=>v===again[i]),'reschedule-clock-changed');
+  await quarantine();
+  const batches=await db.batch([
+    db.prepare("INSERT INTO civic_elections(id,title,kind,opens_at,closes_at) VALUES(?,?,'referendum',?,?)").bind(id,original.title,opensAt,closesAt),
+    db.prepare("INSERT INTO civic_options(election_id,id,label,position) VALUES(?,'yes','赞成',1),(?,'no','反对',2)").bind(id,id),
+    db.prepare('INSERT INTO civic_roll(election_id,user_id) SELECT ?,value FROM json_each(?)').bind(id,JSON.stringify(ids)),
+    db.prepare('INSERT INTO civic_publications(election_id) VALUES(?)').bind(id),
+    db.prepare('INSERT INTO xile_ref_national_drafts(election_id,clock_revision,utc_at_anchor,world_at_anchor,opens_at_game_ms,closes_at_game_ms,registered,draft_auth) VALUES(?,?,?,?,?,?,?,?)').bind(id,...pins,ids.length,draftMac),
+    db.prepare("INSERT INTO xile_ref_owner_reschedule_provenance(new_id,prior_id,approval_source,approval_message_id,prior_manifest,authorization_mac,recorded_at) VALUES(?,?,'verified-owner-chat',?,?,?,?)").bind(id,srcId,approvedMessage,manifest,auth,new Date().toISOString())
+  ]);
+  need(batches.length===6&&batches.every(x=>x.success===true),'reschedule-persistence');
+  const d=await readBoundDraft(id);need(d?.id===id&&d.opensAt===opensAt&&d.closesAt===closesAt,'reschedule-readback');
+  return {id,opensAt,closesAt,registeredPlayers:d.playerRoll,published:false};
+ }
+ return Object.freeze({handle,readBoundDraft,createNativeV3Draft,rescheduleVerifiedOwnerMessage});
 }
