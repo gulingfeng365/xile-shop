@@ -38,7 +38,8 @@ export function createOfficialPagesRuntime(source){
   const custody=await custodyOwnerPinsV2(publicPins,env.XILE_OWNER_UID);
   need(custody.trustRoot===env.XILE_C38_TRUST_ROOT,'trust-root');
   const approvers=settings(env.XILE_C38_SNAPSHOT_PINS,keys),stationPins=settings(env.XILE_C38_STATION_PINS,keys);
-  need(new Set(stationPins.map(x=>x.role)).size===3&&stationPins.every(x=>['directory','roll-witness','tally-auditor'].includes(x.role))&&
+  const requiredRoles=env.XILE_C38_STATION_TALLY==='enabled'?['directory','roll-witness','tally-auditor']:['directory','roll-witness'];
+  need(stationPins.length===requiredRoles.length&&new Set(stationPins.map(x=>x.role)).size===requiredRoles.length&&stationPins.every(x=>requiredRoles.includes(x.role))&&
    new Set(approvers.map(x=>x.role)).size===2&&approvers.every(x=>['simulation-curator','election-auditor'].includes(x.role)),
    'technical-roles');
   const lifecycle=env.XILE_C38_WORLD_EXPORT,drafts=env.XILE_OWNER_DRAFT_READ;
