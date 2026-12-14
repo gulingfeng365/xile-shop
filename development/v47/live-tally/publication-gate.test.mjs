@@ -105,3 +105,30 @@ test('reject player electorates the current signed proof cannot certify',async()
   assert.ok((await f.gate.check(id,{})).codes.includes('source-rosters-not-frozen-unique-and-complete'));
  }
 });
+
+test('a single authenticated configured owner approves the national referendum without merging custody roles',async()=>{
+ const f=await fixture(),ownerUid='real-owner-fixture';
+ f.a.officialId=ownerUid;
+ const readers={...f.readers,ownerUid};
+ const gate=newAdministrativePublicationGate(readers);
+ const x=f.custody.approvals[0];f.custody.approvalMode='single-owner-v1';f.custody.ownerUid=ownerUid;
+ f.custody.ownerApproval={...x,officialId:ownerUid,role:'referendum-owner'};
+ delete f.custody.approvals;
+ assert.equal((await gate.check(id,{})).ready,true);
+ f.a.officialId='different-admin';
+ assert.ok((await gate.check(id,{})).codes.includes('signing-key-custody-unapproved'));
+ f.a.officialId=ownerUid;f.custody.ownerApproval.keyHash=h(1000);
+ assert.ok((await gate.check(id,{})).codes.includes('signing-key-custody-unapproved'));
+ f.custody.ownerApproval.keyHash=x.keyHash;f.custody.keys[1].publicKey=f.custody.keys[0].publicKey;
+ assert.ok((await gate.check(id,{})).codes.includes('signing-key-custody-unapproved'));
+});
+
+test('a national one-owner mode does not change independent chamber rules',async()=>{
+ const f=await fixture('assembly'),ownerUid='owner-fixture';
+ const gate=newAdministrativePublicationGate({...f.readers,ownerUid});
+ assert.equal((await gate.check(id,{})).ready,true);
+ const a=f.custody.approvals[0];f.custody.approvalMode='single-owner-v1';f.custody.ownerUid=ownerUid;
+ f.custody.ownerApproval={...a,officialId:ownerUid,role:'referendum-owner'};
+ delete f.custody.approvals;f.a.officialId=ownerUid;
+ assert.ok((await gate.check(id,{})).codes.includes('signing-key-custody-unapproved'));
+});

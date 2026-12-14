@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-12-14T09:34:00+08:00",
+  "ownerDecision": {
+    "mode": "single-owner-v1",
+    "scope": "nationwide referendum",
+    "source": "Owner confirmed both human approvals are theirs",
+    "approvalMustUseExistingAuthenticatedSuperadmin": true
+  },
+  "signingRoles": [
+    {
+      "scope": "player",
+      "service": "xile-private-c38-player",
+      "keyId": "xile-player-4f3720963b20ccb8",
+      "publicKey": "6a32677991c6532ed47eb88f090081b10d25858964a1efda18a12e7fdd067c5e",
+      "publicKeySha256": "4f3720963b20ccb8b2ac9ee5b20ae18b4ec2cc6edcaeb500e51103583921307e",
+      "privateKeyEnrolledInDedicatedLockedWorker": true
+    },
+    {
+      "scope": "political-npc",
+      "service": "xile-private-c38-political-npc",
+      "keyId": "xile-political-npc-e95023122e3f28e2",
+      "publicKey": "8c033decf12cac50c7639597bc2135ca37629a5b0d6b3406528d1b77093e2359",
+      "publicKeySha256": "e95023122e3f28e23db5a0a4195d8904ebca8adac90f6237256920b0b73f13f8",
+      "privateKeyEnrolledInDedicatedLockedWorker": true
+    },
+    {
+      "scope": "certifier",
+      "service": "xile-private-c38-certifier",
+      "keyId": "xile-certifier-7b05cce99879c322",
+      "publicKey": "ac3b0575d229c0b04a71f02cbac62a8d1000e007bde16100db497836466d0807",
+      "publicKeySha256": "7b05cce99879c3226ac97321262d5b681eab1264ef15ad5dc480aed72201fba7",
+      "privateKeyEnrolledInDedicatedLockedWorker": true
+    }
+  ],
+  "production": {
+    "servicesActiveForVoting": false,
+    "publicRoutes": false,
+    "officialContestCreated": false
+  },
+  "tests": {
+    "publicationGate": "10/10 isolated",
+    "ownerAndService": "3/3 isolated"
+  }
+}

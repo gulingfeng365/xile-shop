@@ -7,7 +7,7 @@
 const origin='https://xn--fjqs1p.shop', scope='official-c38-joint-release';
 const hash=/^[a-f0-9]{64}$/;
 const off=Object.freeze({scope,confirmed:false,status:'disabled'});
-export function createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody}={}){
+export function createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody,ownerApprovalMode}={}){
  const sessions=new WeakMap();
  const bound=()=>typeof currentUser==='function'&&typeof sha256==='function'&&
    typeof env?.XILE_OWNER_UID==='string'&&env.XILE_OWNER_UID.trim()!==''&&
@@ -23,8 +23,16 @@ export function createOfficialAuthority({currentUser,sha256,env,readVerifiedRele
        !Number.isSafeInteger(seal.expiresAtUtcMs)||Date.now()>=seal.expiresAtUtcMs)return off;
      const proof=await verifySignerCustody({id,releaseDigest:seal.releaseDigest,trustRoot:seal.trustRoot});
      if(proof?.verified!==true||proof.id!==id||proof.releaseDigest!==seal.releaseDigest||proof.trustRoot!==seal.trustRoot||
-       !hash.test(proof.auditorPublicKeyDigest)||!hash.test(proof.custodianPublicKeyDigest)||
-       proof.auditorPublicKeyDigest===proof.custodianPublicKeyDigest||proof.revoked!==false||
+       proof.revoked!==false||
+       !['single-owner-v1',undefined].includes(proof.approvalMode)||
+       (ownerApprovalMode!==undefined&&proof.approvalMode!==ownerApprovalMode)||
+       (proof.approvalMode==='single-owner-v1'?
+        proof.ownerUid!==env.XILE_OWNER_UID||typeof proof.ownerPublicKeyDigest!=='string'||!hash.test(proof.ownerPublicKeyDigest)||
+        !Array.isArray(proof.signerPublicKeyDigests)||proof.signerPublicKeyDigests.length!==3||
+        !proof.signerPublicKeyDigests.every(k=>typeof k==='string'&&hash.test(k))||
+        new Set([proof.ownerPublicKeyDigest,...proof.signerPublicKeyDigests]).size!==4:
+        (verifySignerCustody?.mode==='single-owner-v1'||!hash.test(proof.auditorPublicKeyDigest)||
+          !hash.test(proof.custodianPublicKeyDigest)||proof.auditorPublicKeyDigest===proof.custodianPublicKeyDigest))||
        !Number.isSafeInteger(proof.expiresAtUtcMs)||Date.now()>=Math.min(proof.expiresAtUtcMs,seal.expiresAtUtcMs))return off;
      return Object.freeze({scope,confirmed:true,status:'enabled',releaseDigest:seal.releaseDigest,id,planDigest:seal.planDigest,npcAuthorityDigest:seal.npcAuthorityDigest});
    }catch{return off;}
@@ -56,7 +64,7 @@ export function createOfficialAuthority({currentUser,sha256,env,readVerifiedRele
    try{
     const prev=sessions.get(capability);if(!prev||prev.id!==id||prev.action!=='publish')return null;
     const next=await check(prev.request,'publish');if(!next||next.id!==id||prev.releaseDigest!==next.releaseDigest)return null;
-    return Object.freeze({verified:true,role:'superadmin',allowed:Object.freeze(['publish-referendum'])});
+    return Object.freeze({verified:true,role:'superadmin',officialId:env.XILE_OWNER_UID,allowed:Object.freeze(['publish-referendum'])});
    }catch{return null;}
  };
  return Object.freeze({readReleaseState,authenticateOwner,authorizeFor});

@@ -76,10 +76,10 @@ function rosterGood(p,r,c){
  }
  return distinct(roots)&&cursor-1===b.population&&total===b.registered&&a.registered+b.registered>0;
 }
-async function keyGood(p,custody,c){
+async function keyGood(p,custody,c,ownerUid,actor){
  const keys=custody?.keys, approvals=custody?.approvals;
  if(custody?.approved!==true||custody.contestId!==p.id||custody.commitment!==p.commitment
-   ||!Array.isArray(keys)||keys.length!==SCOPES.length||!Array.isArray(approvals)||approvals.length!==ROLES.length)return null;
+   ||!Array.isArray(keys)||keys.length!==SCOPES.length)return null;
  const closeUtc=c.anchorServerMs+Math.ceil((p.closesAt-c.anchorWorldMs)/50);
  const ordered=SCOPES.map(scope=>keys.find(k=>k?.scope===scope));
  if(!ordered.every(k=>k&&is(k.keyId,ID)&&is(k.publicKey,HASH)&&k.algorithm==='Ed25519'
@@ -90,6 +90,16 @@ async function keyGood(p,custody,c){
    ||!distinct(ordered.map(k=>k.custodianId)))return null;
  const keyHash=await hash([FORMAT,'key-custody',p.id,p.commitment,
    ordered.map(k=>[k.scope,k.keyId,k.publicKey,k.notBefore,k.notAfter,k.notBeforeEvidence])]);
+ if(p.kind==='referendum'&&ownerUid!==undefined){
+  // Approval is a persisted, verified, contest-bound decision by the actual
+  // login authority. It does not replace three technical custody identities.
+  const a=custody.ownerApproval;
+  if(custody.approvalMode!=='single-owner-v1'||custody.ownerUid!==ownerUid||actor?.officialId!==ownerUid
+     ||a?.officialId!==ownerUid||a.role!=='referendum-owner'||a.status!=='approved'||a.verified!==true
+     ||a.keyHash!==keyHash||!is(a.digest,HASH)||!n(a.approvedAt,0,c.serverMs))return null;
+  return {keyHash,approvalPins:[a.digest]};
+ }
+ if(custody.approvalMode==='single-owner-v1'||!Array.isArray(approvals)||approvals.length!==ROLES.length)return null;
  const signed=ROLES.map(role=>approvals.find(a=>a?.role===role));
  if(!signed.every(a=>a&&a.status==='approved'&&a.verified===true&&a.keyHash===keyHash&&is(a.officialId,ID)
    &&is(a.digest,HASH)&&n(a.approvedAt,0,c.serverMs))||!distinct(signed.map(a=>a.officialId)))return null;
@@ -105,7 +115,8 @@ export function publicationKeyDigest(p,keys){
 }
 
 export function newAdministrativePublicationGate({authorize,readProposal,readClock,readLaw,readTerritory,
- readVerifiedRosters,readSigningCustody}={}){
+ readVerifiedRosters,readSigningCustody,ownerUid}={}){
+ if(ownerUid!==undefined&&!is(ownerUid,ID))throw new TypeError('verified owner configuration required');
  if(![authorize,readProposal,readClock,readLaw,readTerritory,readVerifiedRosters,readSigningCustody].every(f=>typeof f==='function'))
   throw new TypeError('trusted publication services required');
  async function check(contestId,session){
@@ -133,7 +144,7 @@ export function newAdministrativePublicationGate({authorize,readProposal,readClo
    if(p.kind==='assembly'&&!territoryGood(p,t))codes.push('official-tier-territory-unproven');
    if(p.kind==='referendum'&&!is(p.scopeId,ID))codes.push('referendum-scope-invalid');
    if(!rosterGood(p,roll,before))codes.push('source-rosters-not-frozen-unique-and-complete');
-   const approval=codes.includes('invalid-future-game-window')?null:await keyGood(p,custody,before);
+   const approval=codes.includes('invalid-future-game-window')?null:await keyGood(p,custody,before,ownerUid,actor);
    if(!approval)codes.push('signing-key-custody-unapproved');
    const after=await readClock();
    if(!clockGood(after)||JSON.stringify(clockPin(before))!==JSON.stringify(clockPin(after))

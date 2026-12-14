@@ -14,13 +14,14 @@ export function createOfficialNationalService({
 }={}){
  // This service has no default signed authorities and is not its own release switch.
  if(!env?.XILE_ELECTION_DB||typeof legacyEndpoint!=='function')throw Error('national-service:missing-established-legacy');
- const authority=createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody});
+ const authority=createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody,ownerApprovalMode:'single-owner-v1'});
+ const ownerPath=/^\/api\/admin\/governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/approve$/;
  const reserved=/^\/api\/(?:admin\/)?governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:ballot|publish|revoke|result|progress)$/;
  const wired=typeof readClock==='function'&&typeof currentUser==='function'&&typeof sha256==='function'
   &&typeof publisherForContest==='function'&&typeof readAdvertisedContestIds==='function'&&typeof verifyPublishedTitle==='function'
   &&typeof progress?.read==='function'&&!!stationStore;
  if(!wired)return async function(request,...args){
-  return reserved.test(new URL(request.url).pathname)?unavailable():legacyEndpoint(request,...args);
+  const p=new URL(request.url).pathname;return (reserved.test(p)||ownerPath.test(p))?unavailable():legacyEndpoint(request,...args);
  };
  const db=env.XILE_ELECTION_DB;
  const ballot=createOfficialNationalBallotHttp({origin:ORIGIN,db,readClock,readSession:r=>currentUser(r,env),sha256,
@@ -28,7 +29,7 @@ export function createOfficialNationalService({
  const revoke=createOfficialNationalRevokeHttp({origin:ORIGIN,db,authenticateOwner:authority.authenticateOwner,readReleaseState:authority.readReleaseState});
  const tally=newOfficialC38Routes({origin:ORIGIN,progress,stationStore,authenticateOwner:authority.authenticateOwner,
   readReleaseState:authority.readReleaseState,publisher:{async publish(capability,id){
-   const publisher=await publisherForContest({id,authorize:authority.authorizeFor(id)});
+   const publisher=await publisherForContest({id,authorize:authority.authorizeFor(id),ownerUid:env.XILE_OWNER_UID});
    if(typeof publisher?.publish!=='function')return {published:false,blockers:['official-publisher-unavailable']};
    return publisher.publish(id,capability);
   }}});
@@ -47,6 +48,14 @@ export function createOfficialNationalService({
  return freeze(async function(request,...args){
   try{
    const u=new URL(request.url);
+   if(ownerPath.test(u.pathname)){
+    if(u.origin!==ORIGIN||u.search||request.method!=='POST'||request.body!==null
+     ||request.headers.get('origin')!==ORIGIN||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site')))
+      return Response.json({error:'not-authorized'},{status:403,headers:{'cache-control':'private,no-store'}});
+    // Private service rechecks the actual owner session and signed review digest.
+    if(typeof env.XILE_OWNER_APPROVAL?.fetch!=='function')return unavailable();
+    return await env.XILE_OWNER_APPROVAL.fetch(request);
+   }
    if(reserved.test(u.pathname)) {
     const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):
       u.pathname.endsWith('/revoke')?await revoke(request):await tally(request);

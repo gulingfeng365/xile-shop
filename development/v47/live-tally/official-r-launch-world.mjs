@@ -9,7 +9,7 @@ import {createReferendumPublicationRepository} from './referendum-publication-re
 import {encodeC38RollPackage} from './c38-sealed-roll-adapter.mjs';
 import {createOfficialNationalService} from './official-national-service.mjs';
 import {newOfficialReferendumProgress} from './referendum-live-progress.mjs';
-import {createOfficialCustodyV2} from './official-custody-v2.mjs';
+import {createOfficialOwnerCustodyV2} from './official-custody-v2.mjs';
 import {MAP_VERSION,ONLINE,approvedSubdivisionDirectory} from './official-national-station-v2.mjs';
 
 const F=Object.freeze;
@@ -114,10 +114,10 @@ export function bindNationalEvidence({env,inputs,playerRollKey,readVerifiedRelea
  }
  const readVerifiedRosters=newOfficialNationalRosterReader({db,playerRollKey,readApprovedNationwidePlan:proposal,readApprovedPreset,
   readPrivatePackage,readUniquenessCertificate,trustedUniquenessKey});
- async function publisherForContest({id,authorize}){
+ async function publisherForContest({id,authorize,ownerUid}){
   need(validId(id)&&typeof authorize==='function','publisher');
   const pins=await nationalRulePins();
-  const gate=newAdministrativePublicationGate({authorize,readProposal:proposal,readClock,
+  const gate=newAdministrativePublicationGate({authorize,ownerUid,readProposal:proposal,readClock,
    readLaw:async digest=>digest===pins.lawDigest?F({...rule,digest,official:true,approved:true}):null,
    readTerritory:async()=>null,readVerifiedRosters,readSigningCustody});
   const publisher=createReferendumPublicationRepository({db,gate,readClock});
@@ -133,7 +133,7 @@ export async function createNationalWorkerRoute(config){
   verifyPublishedTitle,readAdvertisedContestIds,currentUser,sha256,legacyEndpoint}=config;
  need(typeof certificateReader?.read==='function'&&[verifyPublishedTitle,readAdvertisedContestIds,currentUser,sha256,legacyEndpoint].every(x=>typeof x==='function'),'unconfigured-worker');
  const db=env.XILE_ELECTION_DB,inputs=createNationalWorldInputs({env,source,playerRollKey}),{readClock}=inputs;
- const custody=await createOfficialCustodyV2({env,publicPins,buildDigest,readCurrentGrant});
+ const custody=await createOfficialOwnerCustodyV2({env,publicPins,buildDigest,readCurrentGrant});
  const readApprovedPreset=createNpcV2PresetAuthority({db,approvers,readClock,readUtcNow:()=>Date.now()});
  const {publisherForContest}=bindNationalEvidence({...config,inputs,readApprovedPreset,...custody});
  const receiptKeys=publicPins.signers.filter(k=>k.scope!=='certifier').map(({scope:source,keyId,publicKey})=>({source,keyId,publicKey}));

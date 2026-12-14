@@ -8,7 +8,7 @@ test('unprepared national runtime cannot fall through to the human-only site',as
  }});
  const base='https://xn--fjqs1p.shop';
  const paths=['/api/governance/referendums/c38-ref-a/ballot','/api/governance/referendums/c38-ref-a/progress',
- '/api/admin/governance/referendums/c38-ref-a/publish','/api/admin/governance/referendums/c38-ref-a/revoke'];
+ '/api/admin/governance/referendums/c38-ref-a/publish','/api/admin/governance/referendums/c38-ref-a/revoke','/api/admin/governance/referendums/c38-ref-a/approve'];
  for(const path of paths)assert.equal((await handler(new Request(base+path))).status,503);
  assert.equal((await handler(new Request(base+'/api/elections'))).status,200);
  assert.deepEqual(legacy,['/api/elections']);
