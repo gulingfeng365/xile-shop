@@ -63,6 +63,10 @@
     [
       "official-npc-party-policy.mjs",
       true
+    ],
+    [
+      "official-owner-territory-directory.mjs",
+      true
     ]
   ],
   "official-presidential-operations-worker.mjs": [
@@ -84,6 +88,28 @@
     ],
     [
       "official-presidential-signed-ballot.mjs",
+      true
+    ]
+  ],
+  "official-territory-material-worker.mjs": [
+    [
+      "chamber-directory.mjs",
+      true
+    ],
+    [
+      "federal-owner-territory-v1.candidate.json",
+      true
+    ],
+    [
+      "official-owner-territory-directory.mjs",
+      true
+    ],
+    [
+      "official-territory-material-provider.mjs",
+      true
+    ],
+    [
+      "official-territory-material-worker.mjs",
       true
     ]
   ]
