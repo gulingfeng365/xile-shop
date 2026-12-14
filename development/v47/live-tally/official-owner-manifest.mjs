@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {digest,bytes} from './official-custody-wire.mjs';
 export async function ownerApprovalDarkManifestV2(){
  const main='official-owner-approval-worker.mjs';
- const modules=await Promise.all([main,'publication-gate.mjs','official-custody-wire.mjs','official-custody-v2.mjs'].map(async name=>{
+ const modules=await Promise.all([main,'publication-gate.mjs','official-custody-wire.mjs','official-custody-v2.mjs','official-owner-grant.mjs'].map(async name=>{
   const source=readFileSync(new URL('./'+name,import.meta.url),'utf8');
   return {name,mime:'application/javascript+module',source,sha256:await digest(new TextEncoder().encode(source))};
  }));

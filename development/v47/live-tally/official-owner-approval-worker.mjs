@@ -3,6 +3,7 @@
 // publication seal, votes, client-specified plan, or self-approval fallback.
 import {bytes,digest,hex,raw,hash,contest,need,validName,epoch} from './official-custody-wire.mjs';
 import {custodyOwnerPinsV2,custodyOwnerApprovalBytesV2,custodyOwnerReleaseBytesV2,createOfficialOwnerCustodyV2} from './official-custody-v2.mjs';
+import {createPrimaryOwnerGrantReaderV2} from './official-owner-grant.mjs';
 import {newAdministrativePublicationGate} from './publication-gate.mjs';
 
 const ORIGIN='https://xn--fjqs1p.shop',SCOPE='nationwide-referendum-only',MODE='single-owner-v1';
@@ -82,6 +83,19 @@ export function createOwnerApprovalWorkerV2(resolve){
    if(op==='review')return json({id,title:d.title,opensAt:d.opensAt,closesAt:d.closesAt,player:d.playerRoll,
     politicalNpc:r.politicalNpc.registered,reviewDigest});
    need(same(request.headers.get('X-Xile-Civic-Review'),reviewDigest),'review-required');
+   // A client may lose the response after commit. Re-read the immutable
+   // decision and prove the same reviewed release; do not add a second grant.
+   const readCurrentGrant=createPrimaryOwnerGrantReaderV2(env);
+   const existing=await readCurrentGrant(id);
+   if(existing){
+    need(same(existing.approvalEpoch,reviewDigest),'different-approval');
+    const v=await createOfficialOwnerCustodyV2({env,publicPins,buildDigest,readCurrentGrant});
+    const recorded=await v.readVerifiedRelease(id);
+    const confirmed=await v.verifySignerCustody(recorded);
+    need(confirmed.verified===true&&confirmed.ownerUid===uid&&confirmed.releaseDigest===recorded.releaseDigest,'approval-changed');
+    await owner(request,env,uid);
+    return json({id,reviewDigest,approved:true});
+   }
    const g={id,commitment:p.commitment,registry:p.registry,approvalEpoch:reviewDigest,approvalMode:MODE,
     ownerUid:uid,buildDigest,npcAuthorityDigest:p.authorityPin,trustRoot:pins.trustRoot,environment:'production',
     scope:SCOPE,kind:'referendum',preview:false,active:true,revoked:false,approvedAt:c.serverMs,expiresAtUtcMs};

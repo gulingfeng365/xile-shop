@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-14T01:43:40.797Z",
+  "migration": {
+    "statements": 8,
+    "verified": true,
+    "schemaObjects": 8,
+    "counts": {
+      "fences": 0,
+      "packages": 0,
+      "sealed": 0
+    },
+    "siteUnchanged": true
+  },
+  "local": {
+    "auditStore": {
+      "passed": 1,
+      "failed": 0
+    },
+    "legacyBaseline": {
+      "passed": 2,
+      "failed": 0
+    },
+    "approvalRetry": {
+      "passed": 5,
+      "failed": 0
+    }
+  },
+  "limits": [
+    "No production roster frozen for any contest",
+    "Legacy baseline patch tested but not deployed",
+    "Owner retry improvement not deployed; prior dark build still private"
+  ]
+}

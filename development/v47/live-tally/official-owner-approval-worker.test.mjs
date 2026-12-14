@@ -99,7 +99,10 @@ test('one authenticated approval seals exact plan, never opens or votes, all per
  const control=await createOfficialOwnerCustodyV2({env,publicPins,buildDigest:env.BUILD_DIGEST,readCurrentGrant:createPrimaryOwnerGrantReaderV2(env)});
  const auth=createOfficialAuthority({env,sha256:stringhash,currentUser:async()=>null,...control,ownerApprovalMode:'single-owner-v1'});
  assert.equal((await auth.readReleaseState(id)).confirmed,true);
- assert.equal((await call('approve',rec.reviewDigest)).status,403);assert.equal(count('xile_ref_owner_custody'),1);
+ const retry=await call('approve',rec.reviewDigest);assert.equal(retry.status,200);
+ assert.deepEqual(await retry.json(),{id,reviewDigest:rec.reviewDigest,approved:true});
+ assert.equal((await call('approve',h(923))).status,403);
+ assert.equal(count('xile_ref_owner_custody'),1);
 });
 test('reject other origin, absent owner session, changed issue, modified time, lost custody, revoked login and unbound review',async()=>{
  const {call,d,p,c,auth,count,env}=await setup();
