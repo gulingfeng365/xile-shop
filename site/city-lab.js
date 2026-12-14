@@ -89,9 +89,11 @@ function renderPropertySummary() {
   const lease = property.lease ? ` · 租约至 ${fmtDate(property.lease.endWorldMs)}` : '';
   const statusNames = { available: '可开发', owned: '已持有', leased: '已租赁', reserved: '已预留' };
   element.textContent = `${statusNames[property.status] || property.status} · 估值 ¥${fmtNumber(property.assessedValue)} · 月租 ¥${fmtNumber(property.monthlyRent)}${lease}`;
+  const cityPlot = city.plots.find(plot => plot.plotId === property.plotId);
+  const canDevelop = cityPlot?.developmentState === 'available';
   $('property-purchase').disabled = property.status !== 'available' || property.landUse === 'park';
   $('property-lease').disabled = property.landUse === 'park' || Boolean(property.lease && property.lease.endWorldMs > city.lastWorldMs);
-  $('property-authorize').disabled = property.landUse === 'park' || property.status === 'available' || Boolean(property.projectRef);
+  $('property-authorize').disabled = property.landUse === 'park' || property.status === 'available' || Boolean(property.projectRef) || !canDevelop;
 }
 function updateUseForPlot() {
   const plot = city.plots.find(item => item.plotId === $('plot').value);
