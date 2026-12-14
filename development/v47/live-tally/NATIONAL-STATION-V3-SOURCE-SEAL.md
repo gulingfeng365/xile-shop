@@ -23,3 +23,10 @@
 Worker 必须使用既有授权 C38 世界冻结读取器（`XILE_WORLD_DB` + 经核准的只读来源目录资产）、现有 `XILE_C38_ROLL_EVIDENCE` 私有 RPC、同一 `XILE_ELECTION_DB` 的三个新私表；配单独的非导出 Ed25519 封存签名密钥及真实生产有效/撤销策略。禁止从公共 API 提供签名、名册或个体内容。没有新增发布或投票门槛。历史汇总表没有签名的归站成员叶，不能直接导入。一处范围或原验证丢失即拒签，新场次快路仍独立。
 
 集成测试用真实临时签名/SQLite，至少一片走真正候选检查代码与 50,000 个合成序号，未调用 19,176,433 个生产登记。余499片使用独立签名的合成紧凑 fixture，验证完整性签封与跨实例重复。不代表正式生产已预热或上线。
+
+## 独立签名角色轮换
+新部署使用 `c38-v3-source-station-epoch.sql` 和 `createCurrentV3SourceStationReader`，不从 `/1` 表或旧授权角色回退。新表主键为（原名册摘要、归站算法、目录根、独立签名 key ID、证据版本［、分片号］）；旧表和旧证据无需修改、删除、重新标记或原地写入。源归站数据相同也不复用旧签名。每片 `part/2` 与全表 `seal/2` 的签名覆盖 key ID 和版本，二者均不能跨时期重放。先通过独立权限系统确认当下授权的 `source-station-seal` 唯一角色，未配置、已撤销、尚未生效、过期或新时期尚未封存均不返回旧证据。已取得旧句柄不允许继续读取其分片。发布不用等待新签名角色预热。
+ 
+生产读端向 `createCurrentV3SourceStationReader` 提供可信的 `readCurrentStationSigner()`（`{verified:true,role:'source-station-seal',keyId,evidenceVersion,publicKey,notBeforeUtcMs,notAfterUtcMs,revokedAtUtcMs}`），使用尚在授权期的唯一记录。生产签端向既有 `createV3SourceStationWarmup` 另传 `signerScope:{keyId,evidenceVersion}`、`signerNotAfterUtcMs`、作用域相同的 `createSourceStationSealStore({db,signerScope})`、同一当前角色策略生成的 `isStationSealKeyActive`，及该角色匹配的非导出私钥。封存不晚于来源和当前签名角色授权两者中较早失效的时间。轮换时启动新 key/version 专属预热；同一名册的旧封存仍保留为审计证据，不得再次授权用于新公投。
+ 
+轮换整合验证了两个独立 key 为同一原名册完成封存、旧役撤销或同 ID 版本变化后立即停止使用旧读句柄、旧签名跨时期复制被拒、原有及新版两份证据并存、两代均不可覆盖。所列测试仍只用临时数据库、签名及合成身份。

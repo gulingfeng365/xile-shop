@@ -1,3 +1,4 @@
+import {sourceStationSignerScope,sameSourceStationSignerScope} from './c38-v3-source-station-seal.mjs';
 /** Private D1 boundary for versioned V3 assignment seals and compact parts.
  * The reader cryptographically authenticates these bytes again. The audit
  * job stages verified compact bytes and persists its complete signed seal.
@@ -11,14 +12,17 @@ const source=`SELECT p.election_id,p.manifest,p.audit_signature,min(p.expires_ut
    a.manifest_digest=json_extract(p.package_json,'$.authorityPin')
  WHERE p.election_id=? AND p.manifest=? AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=p.election_id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=p.election_id)`;
-const criteria='source_manifest=? AND mapping_version=? AND directory_root=?';
-const ps='xile_ref_v3_source_station_parts', ss='xile_ref_v3_source_station_seals', ws='xile_ref_v3_source_station_warmup';
-export function createSourceStationSealStore({db}={}){
+export function createSourceStationSealStore({db,signerScope}={}){
+ const scope=signerScope===undefined?null:sourceStationSignerScope(signerScope);
+ const columns=['source_manifest','mapping_version','directory_root',...(scope?['signer_key_id','evidence_version']:[])];
+ const fields=columns.join(','),criteria=columns.map(k=>k+'=?').join(' AND '),vals=columns.map(()=>'?').join(',');
+ const prefix=scope?'xile_ref_v3_source_station_epoch_':'xile_ref_v3_source_station_';
+ const ps=prefix+'parts',ss=prefix+'seals',ws=prefix+'warmup';
  need(typeof db?.prepare==='function','isolated-private-d1');
  const main=()=>typeof db.withSession==='function'?db.withSession('first-primary'):db;
  const q=(sql,...args)=>main().prepare(sql).bind(...args);
  const k=(manifest,version,directory)=>{
-  need(str(H,manifest)&&version===MAP&&str(H,directory),'artifact-key');return [manifest,version,directory];
+  need(str(H,manifest)&&version===MAP&&str(H,directory),'artifact-key');return [manifest,version,directory,...(scope?[scope.keyId,scope.evidenceVersion]:[])];
  };
  const shard=x=>{need(Number.isSafeInteger(x)&&x>=0&&x<2000,'part');return x;};
  async function readSourceStatus(id,manifest){
@@ -38,18 +42,19 @@ export function createSourceStationSealStore({db}={}){
   const text=JSON.stringify(packed);
   need(typeof text==='string'&&text.length>0&&text.length<=32768,'compact-row');
   const key=[...k(manifest,version,directory),shard(part)];
-  await q(`INSERT INTO ${ps}(source_manifest,mapping_version,directory_root,part,packed) VALUES(?,?,?,?,?)
-   ON CONFLICT(source_manifest,mapping_version,directory_root,part) DO NOTHING`,...key,text).run();
-  need(JSON.stringify(await readPartRecord(...key))===text,'part-drift');
+  await q(`INSERT INTO ${ps}(${fields},part,packed) VALUES(${vals},?,?)
+   ON CONFLICT(${fields},part) DO NOTHING`,...key,text).run();
+  need(JSON.stringify(await readPartRecord(manifest,version,directory,part))===text,'part-drift');
  }
  async function persistSeal(header,signature){
   const key=k(header?.sourceManifest,header?.mappingVersion,header?.directoryRoot),txt=JSON.stringify(header);
-  need(str(ID,header.sourceId)&&str(SIG,signature)&&txt.length<=900000&&Array.isArray(header.leaves)&&
+  need((scope?sameSourceStationSignerScope(scope,header.signerScope):header.signerScope===undefined)&&
+   str(ID,header.sourceId)&&str(SIG,signature)&&txt.length<=900000&&Array.isArray(header.leaves)&&
    header.leaves.length>0&&header.leaves.length<=2000,'seal-row');
-  await q(`INSERT INTO ${ss}(source_manifest,mapping_version,directory_root,source_id,part_count,header_json,signature)
-   VALUES(?,?,?,?,?,?,?) ON CONFLICT(source_manifest,mapping_version,directory_root) DO NOTHING`,...key,
+  await q(`INSERT INTO ${ss}(${fields},source_id,part_count,header_json,signature)
+   VALUES(${vals},?,?,?,?) ON CONFLICT(${fields}) DO NOTHING`,...key,
     header.sourceId,header.leaves.length,txt,signature).run();
-  const x=await readSealRecord(...key);
+  const x=await readSealRecord(header.sourceManifest,header.mappingVersion,header.directoryRoot);
   need(x?.signature===signature&&JSON.stringify(x.header)===txt,'seal-drift');
  }
  async function readSourceByManifest(manifest){
@@ -58,8 +63,8 @@ export function createSourceStationSealStore({db}={}){
   return x?readSourceStatus(x.election_id,manifest):null;
  }
  const witness=(x)=>x&&F({leaf:JSON.parse(x.leaf),packed:JSON.parse(x.packed),signature:x.signature});
- const joined=`SELECT w.part,w.leaf,w.signature,p.packed FROM ${ws} w JOIN ${ps} p USING(source_manifest,mapping_version,directory_root,part)
-  WHERE w.source_manifest=? AND w.mapping_version=? AND w.directory_root=?`;
+ const joined=`SELECT w.part,w.leaf,w.signature,p.packed FROM ${ws} w JOIN ${ps} p USING(${fields},part)
+  WHERE ${columns.map(k=>'w.'+k+'=?').join(' AND ')}`;
  async function getPartWitness(manifest,version,directory,part){
   return witness(await q(joined+' AND w.part=?',...k(manifest,version,directory),shard(part)).first());
  }
@@ -74,12 +79,12 @@ export function createSourceStationSealStore({db}={}){
   need(record?.leaf?.part===part&&typeof packed==='string'&&packed.length<=32768&&typeof leaf==='string'&&leaf.length<=1024&&str(SIG,signature),'signed-checkpoint');
   const db=main();need(typeof db.batch==='function','atomic-checkpoint-store');
   await db.batch([
-   db.prepare(`INSERT INTO ${ps}(source_manifest,mapping_version,directory_root,part,packed) VALUES(?,?,?,?,?)
-     ON CONFLICT(source_manifest,mapping_version,directory_root,part) DO NOTHING`).bind(...key,packed),
-   db.prepare(`INSERT INTO ${ws}(source_manifest,mapping_version,directory_root,part,leaf,signature) VALUES(?,?,?,?,?,?)
-     ON CONFLICT(source_manifest,mapping_version,directory_root,part) DO NOTHING`).bind(...key,leaf,signature)]);
-  const saved=await getPartWitness(...key);
+   db.prepare(`INSERT INTO ${ps}(${fields},part,packed) VALUES(${vals},?,?)
+     ON CONFLICT(${fields},part) DO NOTHING`).bind(...key,packed),
+   db.prepare(`INSERT INTO ${ws}(${fields},part,leaf,signature) VALUES(${vals},?,?,?)
+     ON CONFLICT(${fields},part) DO NOTHING`).bind(...key,leaf,signature)]);
+  const saved=await getPartWitness(manifest,version,directory,part);
   need(saved?.signature===signature&&JSON.stringify(saved.leaf)===leaf&&JSON.stringify(saved.packed)===packed,'witness-drift');
  }
- return F({readSourceStatus,readSourceByManifest,readSealRecord,readPartRecord,persistPart,persistSeal,getPartWitness,listPartWitnesses,persistPartWitness});
+ return F({signerScope:scope,readSourceStatus,readSourceByManifest,readSealRecord,readPartRecord,persistPart,persistSeal,getPartWitness,listPartWitnesses,persistPartWitness});
 }
