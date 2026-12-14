@@ -1,6 +1,7 @@
 // Trusted private freeze job and read-only approval inputs. This module has
 // no network handler, signer or NPC loop. It cannot start a vote. The private
 // audit service supplies the complete package and an independent Ed25519 proof.
+import {createLifecycleGate} from './official-r-launch-lifecycle.mjs';
 import {nationalUniquenessBytes} from './official-identity-bind-national.mjs';
 import {encodeC38RollPackage} from './c38-sealed-roll-adapter.mjs';
 import {c38EligibilityBasisDigest} from './c38-eligibility-freeze.mjs';
@@ -18,13 +19,15 @@ const stored=`SELECT p.* FROM xile_ref_national_packages p
  WHERE NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked WHERE contest_id=p.election_id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked WHERE election_id=p.election_id)`;
 export function createNationalPackageStore({env,readBoundDraft,eligibility,readClock,readApprovedPreset,
- trustedUniquenessKey,publicPins}={}){
+ trustedUniquenessKey,publicPins,lifecycleAuthority}={}){
  const db=env?.XILE_ELECTION_DB,signers=publicPins?.signers;
  need(typeof db?.prepare==='function'&&db!==env.XILE_DB&&db!==env.XILE_WORLD_DB&&
   [readBoundDraft,eligibility?.freeze,readClock,readApprovedPreset].every(f=>typeof f==='function')&&
   trustedUniquenessKey?.type==='public'&&trustedUniquenessKey.algorithm?.name==='Ed25519'&&trustedUniquenessKey.usages.includes('verify')&&
   Array.isArray(signers)&&signers.length===3&&['player','political-npc','certifier'].every(scope=>
    signers.some(k=>k?.scope===scope&&epoch(k.notAfter))),'configuration');
+ const lifecycle=createLifecycleGate({env,lifecycleAuthority});
+ need(![...signers,publicPins.owner].some(k=>k?.publicKey===lifecycleAuthority.publicKey),'lifecycle-key-reuse');
  const last=Math.min(...signers.map(k=>k.notAfter));
  const q=(sql,...a)=>(typeof db.withSession==='function'?db.withSession('first-primary'):db).prepare(sql).bind(...a);
  async function draft(id){
@@ -42,22 +45,38 @@ export function createNationalPackageStore({env,readBoundDraft,eligibility,readC
    'incompatible-fence');
   return F({...f,districts:scope});
  }
- const load=id=>q('SELECT * FROM xile_ref_national_fences WHERE election_id=?',id).first();
+ const load=id=>q(`SELECT f.*,l.lifecycle_digest FROM xile_ref_national_fences f
+  JOIN xile_ref_national_lifecycle l USING(election_id,basis_digest) WHERE f.election_id=?`,id).first();
+ async function verifyLifecycle(f,authority){
+  const [{d,c},r]=await Promise.all([draft(f.contestId),load(f.contestId)]);
+  need(r?.basis_digest===f.basisDigest&&r.fence_json===JSON.stringify(f)&&hash(r.lifecycle_digest)&&authority?.verified===true,'missing-source');
+  await fenceFor(f.contestId,f,c);
+  return lifecycle.verify(f,d,{storedDigest:r.lifecycle_digest,authority});
+ }
  async function captureFence(id){
   const {c}=await draft(id);
   let r=await load(id);
   if(!r){
    const f=await eligibility.freeze({contestId:id,districts:scope});
-   await fenceFor(id,f,(await draft(id)).c);
+   const live=await draft(id);
+   await fenceFor(id,f,live.c);
+   const proof=await lifecycle.verify(f,live.d);
+   const primary=typeof db.withSession==='function'?db.withSession('first-primary'):db;
    try{
-    await q('INSERT INTO xile_ref_national_fences(election_id,basis_digest,fence_json) VALUES(?,?,?)',id,f.basisDigest,JSON.stringify(f)).run();
+    await primary.batch([
+     primary.prepare('INSERT INTO xile_ref_national_lifecycle(election_id,basis_digest,lifecycle_digest) VALUES(?,?,?)').bind(id,f.basisDigest,proof),
+     primary.prepare('INSERT INTO xile_ref_national_fences(election_id,basis_digest,fence_json) VALUES(?,?,?)').bind(id,f.basisDigest,JSON.stringify(f))
+    ]);
    }catch{/* A concurrent job may already have committed. Only accept its exact, rechecked fence. */}
    r=await load(id);
   }
   need(r?.election_id===id,'freeze-not-committed');
-  const f=JSON.parse(r.fence_json),current=(await draft(id)).c;
+  const f=JSON.parse(r.fence_json),{d,c:current}=await draft(id);
   need(current.revision===c.revision&&f.basisDigest===r.basis_digest,'freeze-changed');
-  return fenceFor(id,f,current);
+  const checked=await fenceFor(id,f,current);
+  need(hash(r.lifecycle_digest),'missing-source');
+  await lifecycle.verify(checked,d,{storedDigest:r.lifecycle_digest});
+  return checked;
  }
  async function verify(text,sig){
   need(typeof text==='string'&&text.length<=524288&&typeof sig==='string'&&/^[a-f0-9]{128}$/.test(sig),'invalid-evidence');
@@ -83,6 +102,7 @@ export function createNationalPackageStore({env,readBoundDraft,eligibility,readC
   need(a?.verified===true&&a.id===id&&a.authorityPin===r.authorityPin&&a.text===d.title&&a.registry===r.registry&&
    a.sourceContext?.clockRevision===c.revision&&a.population===r.fence.population&&a.worldMs===r.fence.cutoffWorldMs&&
    a.identityRoot===r.identityRoot&&a.snapshotRoot===r.snapshotRoot,'approval-not-bound');
+  await lifecycle.verify(r.fence,d,{storedDigest:f.lifecycle_digest,authority:a});
   return {p,meta:F({id,manifest,vaultRef,expiresAtUtcMs})};
  }
  async function stageAudited({id,packageText,certificate,vaultRef,expiresAtUtcMs}={}){
@@ -123,5 +143,5 @@ export function createNationalPackageStore({env,readBoundDraft,eligibility,readC
   const proof=(await evidence(manifest))?.p;
   return proof?.id===id?proof:null;
  }
- return F({captureFence,stageAudited,readPendingPackage,readPrivatePackage,readUniquenessCertificate});
+ return F({captureFence,verifyLifecycle,stageAudited,readPendingPackage,readPrivatePackage,readUniquenessCertificate});
 }

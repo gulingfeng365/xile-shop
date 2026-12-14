@@ -37,6 +37,7 @@ export function createNationalEntropyArchive(deps){
   need(a?.verified===true&&a.authorityPin===x.manifest_digest&&a.population===f.population&&
     a.sourceContext?.clockRevision===f.clockRevision&&a.id===id&&a.registry===x.registry&&a.text===p.title&&
     a.worldMs===f.cutoffWorldMs,'technical-authority');
+  await store.verifyLifecycle(f,a);
   return {input,a,f};
  }
  async function verify(id,commitment,roll){
