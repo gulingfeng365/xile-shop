@@ -1,0 +1,15 @@
+{
+  "version": "xile-national-station-policy-v2",
+  "approval": "2026-12-14T09:08:50+08:00",
+  "decision": "1,024 个 NPC 投票站",
+  "scope": "nationwide-referendum-only",
+  "npcParentCatchments": 128,
+  "npcChildrenPerParent": 8,
+  "npcStationCount": 1024,
+  "playerOnlineStationId": "national-online",
+  "playerStationCount": 1,
+  "appliesToNewContestsOnly": true,
+  "preserveAnyFrozenOrCertifiedV1Records": true,
+  "mayDefineChamberDistricts": false,
+  "productionEnabled": false
+}
