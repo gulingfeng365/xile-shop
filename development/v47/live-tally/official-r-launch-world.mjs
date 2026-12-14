@@ -80,9 +80,9 @@ const sql=`SELECT a.*, w.manifest_digest,w.manifest_json FROM xile_ref_publicati
 // Reconstruct the approved input from immutable private evidence. Never substitute
 // a new freeze for what the independent audit actually signed.
 export function bindNationalEvidence({env,inputs,playerRollKey,readVerifiedRelease,readPrivatePackage,readApprovedPreset,
- readUniquenessCertificate,trustedUniquenessKey,readSigningCustody,readApprovedCrosswalk}={}){
+ readUniquenessCertificate,trustedUniquenessKey,readSigningCustody,readApprovedCrosswalk,verifyReleaseLifecycle}={}){
  const db=env.XILE_ELECTION_DB, {readClock,civic}=inputs;
- need([readVerifiedRelease,readPrivatePackage,readApprovedPreset,readSigningCustody,readApprovedCrosswalk].every(f=>typeof f==='function'),'approval-bindings');
+ need([readVerifiedRelease,readPrivatePackage,readApprovedPreset,readSigningCustody,readApprovedCrosswalk,verifyReleaseLifecycle].every(f=>typeof f==='function'),'approval-bindings');
  async function proposal(id){
   need(validId(id),'namespace');
   const [r,s,player,c,pins]=await Promise.all([primary(db).prepare(sql).bind(id).first(),readVerifiedRelease(id),civic(id),readClock(),nationalRulePins()]);
@@ -102,7 +102,11 @@ export function bindNationalEvidence({env,inputs,playerRollKey,readVerifiedRelea
    f.districts.length===8&&districts.every((d,i)=>d===f.districts[i]),'frozen-context');
   const ctx=F({id,registry:r.registry,commitment:r.commitment,npcManifest:pkg.manifest,frozenWorldMs:f.cutoffWorldMs,
    snapshotRoot:roll.snapshotRoot,authorityPin:roll.authorityPin});
-  const x=await readApprovedCrosswalk(ctx);
+  const [x,authority]=await Promise.all([readApprovedCrosswalk(ctx),
+   readApprovedPreset({id,text:player.title,worldMs:f.cutoffWorldMs,registry:r.registry})]);
+  need(authority?.verified===true&&authority.authorityPin===roll.authorityPin&&
+   authority.identityRoot===roll.identityRoot&&authority.snapshotRoot===roll.snapshotRoot,'unbound-lifecycle-authority');
+  need(h(await verifyReleaseLifecycle(f,authority)),'unverified-release-lifecycle');
   need(x?.verified===true&&x.scope===scope&&x.mappingVersion===MAP_VERSION&&x.directoryRoot===pins.directoryRoot&&
    Object.keys(ctx).every(k=>ctx[k]===x[k]),'wrong-crosswalk');
   // Bind the immutable, already independently signed NPC approval and the
