@@ -1,0 +1,60 @@
+import {createIntercityPlanner, planningTime} from './planner.mjs';
+
+const at = id => document.getElementById(id);
+const text = (t, name = 'p') => {const e = document.createElement(name);e.textContent = t;return e;};
+function replace(select, rows, selected) {
+  const safe = rows.map(r => {const o = text(r.name, 'option');o.value = r.id;return o;});
+  select.replaceChildren(...safe);
+  if (safe.some(o => o.value === selected)) select.value = selected;
+}
+function populate(planner, side, defaultCity) {
+  const state = at(side+'-state'), city = at(side+'-city'), district = at(side+'-district');
+  const districtChange = () => replace(district, [{id:'',name:'只选所属城市'},...planner.districts.filter(d=>d.parentId===city.value)], '');
+  const cityChange = selected => {
+    replace(city,planner.cities.filter(c=>c.parentId===state.value),selected);
+    districtChange();
+  };
+  replace(state,planner.states,planner.resolve(defaultCity).state.id);
+  cityChange(defaultCity);
+  state.addEventListener('change',()=>cityChange(''));
+  city.addEventListener('change',districtChange);
+  return () => district.value || city.value;
+}
+async function setup() {
+  const response = await fetch('./catalog-v0.2.json',{credentials:'omit',cache:'no-cache'});
+  if (!response.ok) throw new Error('CATALOG_HTTP');
+  const planner = await createIntercityPlanner(await response.json());
+  const readFrom = populate(planner,'from','YD-XL-XLC'), readTo = populate(planner,'to','YD-HT-01');
+  const show = () => {
+    const input = at('depart').value;
+    at('legs').replaceChildren();
+    at('access').textContent = '';
+    if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(input)) {
+      at('summary').textContent='请选择有效的模拟出发时间。';
+      return;
+    }
+    const [h,m] = input.split(':').map(Number);
+    const j = planner.plan({fromId:readFrom(),toId:readTo(),departMinute:h*60+m});
+    if (j.from.access==='district-connection-unplanned'||j.to.access==='district-connection-unplanned')
+      at('access').textContent='按所属城市规划城际段。所选区到城际规划节点之间的交通不计入试算。';
+    if (j.status==='same-city') {
+      at('summary').textContent='起讫地同属'+j.from.city.name+'，没有城际段。';return;
+    }
+    if (j.status!=='planned') {
+      at('summary').textContent='在试算范围内没有合适的班次组合。';return;
+    }
+    at('summary').textContent=j.from.city.name+' → '+j.to.city.name+'；'+planningTime(j.arrivalMinute)+' 到达，约 '+j.durationMinutes+' 分钟（含等车），换乘 '+j.transfers+' 次。';
+    for (const leg of j.legs) {
+      const li = text('','li');
+      li.append(text(leg.lineName,'strong'),text(leg.fromCityName+' '+planningTime(leg.departureMinute)+' → '+leg.toCityName+' '+planningTime(leg.arrivalMinute)));
+      if (leg.waitMinutes) li.append(text('等车 '+leg.waitMinutes+' 分钟。'));
+      if (leg.throughCityIds.length) li.append(text('途经 '+leg.throughCityIds.map(id=>planner.resolve(id).city.name).join('、')+'，无需换车。'));
+      at('legs').append(li);
+    }
+  };
+  at('trip').addEventListener('submit',e=>{e.preventDefault();show();});
+  at('planner').hidden=false;
+  at('loading').textContent='';
+  show();
+}
+void setup().catch(()=>{at('loading').textContent='暂时无法核实 v0.2 全国政区和线路试算表，未生成行程。';});
