@@ -26,13 +26,14 @@ const sameIds=a=>Array.isArray(a)&&a.length===ids.length&&ids.every((id,i)=>id==
 // existing C38 registrar. A request body is never one of its inputs.
 export function createFutureNationalStationProjection({
  readPreparedRelease,readApprovedCrosswalk,readPrivatePackage,eligibility,privateStore,
- readVerifiedPreOpenPlan,stationJournal,directorySigner,rollWitness,queueInput
+ readVerifiedPreOpenPlan,stationJournal,directorySigner,rollWitness,queueInput,ballotFrontier
 }={}){
  need([readPreparedRelease,readApprovedCrosswalk,readPrivatePackage].every(x=>typeof x==='function')&&
   typeof eligibility?.readPart==='function'&&[privateStore?.getCheckpoint,privateStore?.putCheckpoint,
   privateStore?.listCheckpoints,privateStore?.getArtifact,privateStore?.putArtifact].every(x=>typeof x==='function'),'private-bindings');
  if(queueInput!==undefined)need([queueInput.createAccumulator,queueInput.commitPart,queueInput.hasPart]
    .every(x=>typeof x==='function'),'private-queue-input-bindings');
+ if(ballotFrontier!==undefined)need([ballotFrontier.openPart,ballotFrontier.hasPart,ballotFrontier.commit].every(x=>typeof x==='function'),'private-ballot-frontier-bindings');
 
  async function prepared(id){
   need(valid(id,ID),'invalid-contest-id');
@@ -76,6 +77,7 @@ export function createFutureNationalStationProjection({
    need(same(previous,{part,npcManifest:e.npcManifest,crosswalkRoot:e.crosswalkRoot,mappingVersion:MAP_VERSION},
     ['part','npcManifest','crosswalkRoot','mappingVersion'])&&valid(previous.memberRoot,HEX),'stored-checkpoint-drift');
    if(queueInput)need(await queueInput.hasPart(key)===true,'queue-input-checkpoint-incomplete');
+   if(ballotFrontier)need(await ballotFrontier.hasPart(key)===true,'arrival-frontier-checkpoint-incomplete');
    return F({id,part,status:'ready'});
   }
   // Optional server-local queue instrumentation sees only eligible rows and the
@@ -83,8 +85,12 @@ export function createFutureNationalStationProjection({
   // [station ordinal, game minute, arrivals] vector, not CIDs or ballots.
   const acc=queueInput?.createAccumulator({id,part,frozenWorldMs:e.frozenWorldMs,clockRevision:e.clockRevision,opensAtUtcMs:e.opensAtUtcMs});
   if(queueInput)need(typeof acc?.accept==='function'&&typeof acc?.finish==='function','invalid-private-queue-accumulator');
-  const projection=await (await compilerFor(e)).projectPart(part,acc?(row,stationId)=>{
-   if(row.eligible)return acc.accept(row,stationId);
+  const frontier=ballotFrontier?await ballotFrontier.openPart(e,part):null;
+  if(ballotFrontier)need(typeof frontier?.accept==='function'&&typeof frontier?.finish==='function','invalid-arrival-frontier');
+  const projection=await (await compilerFor(e)).projectPart(part,acc||frontier?async(row,stationId)=>{
+   if(!row.eligible)return;
+   if(acc)await acc.accept(row,stationId);
+   if(frontier)await frontier.accept(row,stationId);
   }:undefined);
   let buckets;
   if(acc){
@@ -102,6 +108,7 @@ export function createFutureNationalStationProjection({
   // Commit queue input first: immutable idempotent retry can recover interruption
   // prior to the roll checkpoint. An existing complete roll needs no replay.
   if(acc)await queueInput.commitPart(key,buckets);
+  if(frontier)await ballotFrontier.commit(key,await frontier.finish(),decodeStationRows(projection.packed,{mode:'registered',max:50000}));
   await privateStore.putCheckpoint(key,projection);
   return F({id,part,status:'ready'});
  }
