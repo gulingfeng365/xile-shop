@@ -1,6 +1,6 @@
 {
   "version": "civic-release-queue/2",
-  "recordedAt": "2026-12-14T09:27:00+08:00",
+  "recordedAt": "2026-12-14T01:43:53.784Z",
   "goal": "Enable verified nationwide referendums and independent official chamber releases on 喜乐.shop. Never create a real election merely to demonstrate the feature.",
   "activeLimitIncludingRoot": 7,
   "teamModelPolicy": {
@@ -11,7 +11,9 @@
     "electionAdditiveMigrations": "verified",
     "worldAdditiveMigrations": "verified",
     "officialSiteChanged": false,
-    "signingCustodyServices": "three private deployment artifacts verified disabled; no role keys, grants, routes or website bindings"
+    "signingCustodyServices": "three private deployment artifacts verified disabled; no role keys, grants, routes or website bindings",
+    "ownerDraftAndApprovalWorkers": "installed private and disabled",
+    "ownerGrantDraftFenceAndPackageSchemas": "installed and empty"
   },
   "tasks": [
     {
@@ -83,7 +85,7 @@
       "dependsOn": [
         "national-geography-pin"
       ],
-      "blocker": "Three private attestation role keys provisioned and disabled. Verified owner-session proof, roster authority, and signing entry points are not yet bound to production.",
+      "blocker": "Only the configured owner account approves. Draft, review, and grant work against authentic login format with isolated synthetic evidence. Role keys are installed in private disabled Workers, but real source/receipt writer bindings, private proof jobs and entropy must be integrated before activation.",
       "acceptance": [
         "one human approval by the configured owner account",
         "three distinct server role keys, plus separate technical approval attestation",
@@ -104,7 +106,8 @@
         "same-origin ballot and withdrawal authorized",
         "encrypted NPC ballot receipts and admissible grouping consistent",
         "real eligible accounts can vote without legacy fallback"
-      ]
+      ],
+      "blocker": "A deployed protected Pages reader and safe rollback are required before enabling shared-table drafts; signed per-contest eligibility, station plan and confidential ballot writer are not provisioned."
     },
     {
       "id": "public-release",
@@ -125,5 +128,5 @@
     "national-integration"
   ],
   "releaseGuard": "National referendum is a separate release. Avoid further scale/visual work until authority and formal voter sources are integrated; compatible dark deployments are allowed but do not fulfill official launch. No fabricated production inputs or autonomous official contests.",
-  "releaseBlocker": "National: wire verified draft/roster and owner-session private approval, verify the exact production build and no legacy fallback; chamber territory and candidate authority are separate."
+  "releaseBlocker": "Production Pages remains the old release. In parallel wire trusted evidence and role-bound writers, and verify narrow Pages plus rollback. Never create a real referendum for validation."
 }
