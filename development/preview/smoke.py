@@ -1,5 +1,6 @@
 """Check Access rejects unauthenticated requests and the exact protected build is live."""
 import json,os,re,sys,time,urllib.request,urllib.error,urllib.parse
+from concurrent.futures import ThreadPoolExecutor,wait,FIRST_COMPLETED
 from pathlib import Path
 from guard import NoRedirect,require,HOST
 BRANCH='https://preview.'+HOST
@@ -12,7 +13,7 @@ def req(base,path,headers,method="GET",timeout=15):
         with op.open(urllib.request.Request(base+path,headers={**headers,'User-Agent':USER_AGENT},method=method),timeout=timeout) as f:
             return f.status,f.headers,f.read(4096)
     except urllib.error.HTTPError as z:
-        return z.code,z.headers,z.read(4096) if path=='/api/preview-c38-worker-d1-chain' and z.code==503 else b''
+        return z.code,z.headers,z.read(4096) if path in ('/api/preview-c38-worker-d1-chain','/api/preview-c38-cloud-all500') and z.code==503 else b''
 
 def access_redirect(status,headers,team):
     loc=urllib.parse.urlsplit(headers.get('Location',''))
@@ -85,6 +86,69 @@ def shard_witness(alias,creds,sha):
         ray=h.get('CF-Ray','')
         print(json.dumps({'cloudflareC38WorkerD1Chain':witness,'requestElapsedMs':took,
               'cpuMs':None,'peakMemoryBytes':None,'cfRay':ray if re.fullmatch('[a-f0-9]+-[A-Z]+',ray) else None},sort_keys=True))
+
+    flag=Path(root)/'xile-preview-full500.enabled'
+    if flag.is_file():
+        require(flag.read_text(encoding='ascii')==sha,'full-suite marker mismatch')
+        flag.unlink()
+        full_cloud_tally(alias,creds,token,sha)
+
+def full_cloud_tally(alias,creds,token,sha):
+    endpoint='/api/preview-c38-cloud-all500'
+    start=time.perf_counter()
+    d1={'read':0,'written':0,'statements':0}
+    def call(step,part=None):
+        headers={**creds,'X-Xile-Witness-Token':token,'X-Xile-Full-Step':step}
+        if part is not None:
+            headers['X-Xile-Full-Batch']=str(part)
+        c,h,body=req(alias,endpoint,headers,'POST',timeout=55)
+        result=json.loads(body) if body else {}
+        require(c==200 and result.get('scope')=='isolated-preview-only' and result.get('ok') is True
+          and result.get('step')==step and result.get('build')==sha,
+          f'Cloud full suite stage {step} failed ({c} {result.get("stage","unavailable")})')
+        return result
+    def meter(row):
+        r=row.get('d1',{})
+        for k in d1:
+            value=r.get(k,0)
+            require(type(value) is int and value>=0,'invalid query metering')
+            d1[k]+=value
+    actual=[]
+    try:
+        initial=call('init')
+        require(initial.get('planned')==500 and initial.get('population')==25000000,'cloud roster mismatch')
+        meter(initial)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            queue=iter(range(125))
+            active={pool.submit(call,'batch',i):i for i in [next(queue) for _ in range(4)]}
+            while active:
+                done,_=wait(active,return_when=FIRST_COMPLETED)
+                for future in done:
+                    i=active.pop(future)
+                    witness=future.result()
+                    meter(witness)
+                    require(witness.get('batchIndex')==i and len(witness.get('parts',[]))==4,'cloud batch mismatch')
+                    actual.extend(p[0] for p in witness['parts'])
+                    require(d1['read']<=10000000 and d1['written']<=100000 and time.perf_counter()-start<=420,
+                      'bounded full-suite budget or runtime exceeded')
+                    if len(actual)%100==0:
+                        print(f'Cloudflare Worker and isolated D1 reconciled {len(actual)}/500 NPC batches',flush=True)
+                    next_item=next(queue,None)
+                    if next_item is not None:
+                        active[pool.submit(call,'batch',next_item)]=next_item
+        require(sorted(actual)==list(range(500)),'every cloud shard must be covered once')
+        result=call('finish')
+        meter(result)
+        require(result.get('parts')==500 and result.get('archives')==500 and result.get('population')==25000000
+          and result.get('outcome')=='does-not-pass'
+          and result.get('orderedRoot')=='4a44f5e65d439b5ef48517d60c75e1379c17b4f7b9963580301ec3ea76abd209',
+          'cloud certificate did not match sealed tally')
+    finally:
+        clean=call('cleanup')
+        require(clean.get('cleanup')==0,'full-suite test objects remained')
+        meter(clean)
+    print(json.dumps({'cloudflareFull500':result,'cleanup':0,'countedShards':len(actual),
+      'elapsedSeconds':round(time.perf_counter()-start,3),'d1PartialMeter':d1},sort_keys=True))
 
 def main():
     alias,team,sha=sys.argv[1:]

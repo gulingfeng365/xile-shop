@@ -2,6 +2,7 @@
 import json
 import re
 import sqlite3
+import subprocess
 
 MODULES = (
     ('certification', 'auditVerifiedReferendum evidenceDigest', ''),
@@ -16,7 +17,7 @@ MODULES = (
 SQL = ('schema', 'certification-persistence', 'referendum-publication-persistence',
        'referendum-revocation-barrier', 'npc-v2-private-ballots')
 
-def bundle(root, live):
+def bundle(root, live, enable_full=False):
     code=[]
     for i,(name,exports,prelude) in enumerate(MODULES):
         js=(live/(name+'.mjs')).read_text(encoding='utf-8')
@@ -50,7 +51,20 @@ def bundle(root, live):
     assert body.count('export async function runC38WorkerD1Chain')==1
     body=body.replace('export async function runC38WorkerD1Chain','async function runC38WorkerD1Chain',1)
     assert not re.search(r'^(?:import|export) ',body,re.M)
-    return ('\nconst xileC38PreviewChain=(()=>{\n'+'\n'.join(code)+'\n'+body
+    full_sources=''
+    full_return='return (database,build)=>runC38WorkerD1Chain({database,build,api,ddl,objects});'
+    if enable_full:
+        full=(root/'c38-cloud-all500.mjs').read_text(encoding='utf-8')
+        full=full.replace('export async function runC38CloudAll500','async function runC38CloudAll500',1)
+        assert not re.search(r'^(?:import|export) ',full,re.M)
+        keys=json.loads(subprocess.check_output(['node',str(root/'c38-all500-fixture-keys.mjs')],text=True,timeout=15))
+        full_sources=full+'\nconst fullKeys='+json.dumps(keys,separators=(',',':'))+';\n'
+        full_return=(
+            'const invoke=(database,build)=>runC38WorkerD1Chain({database,build,api,ddl,objects});'
+            +'invoke.full=(database,build,step,batchIndex)=>runC38CloudAll500({database,build,step,batchIndex,api,'
+            + 'ddl:ddl.map(x=>x.replace("political_population BETWEEN 200000 AND","political_population BETWEEN 25000000 AND")),objects,vaultKeys:fullKeys});'
+            +'return invoke;')
+    return ('\nconst xileC38PreviewChain=(()=>{\n'+'\n'.join(code)+'\n'+body+'\n'+full_sources
      +'\nconst api={...m1,...m2,...m3,...m4,ISSUE_AXES:m5.ISSUE_AXES,version:m5.NPC_POLITICAL_PROFILE_VERSION,...m6};\n'
      +'const ddl='+json.dumps(ddl,separators=(',',':'))+',objects='+json.dumps(objects,separators=(',',':'))+';\n'
-     +'return (database,build)=>runC38WorkerD1Chain({database,build,api,ddl,objects});})();\n')
+     +full_return+'})();\n')

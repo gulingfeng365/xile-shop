@@ -61,7 +61,7 @@ const xilePreviewWorker={async fetch(request,env,ctx){
      if(row?.binding!==name)return xilePreviewDeny(request,'database-marker');
    }catch{return xilePreviewDeny(request,'database-check')}
  }
- if(u.pathname==='/api/preview-npc-v2-witness'||u.pathname==='/api/preview-c38-worker-d1-chain'){
+ if(u.pathname==='/api/preview-npc-v2-witness'||u.pathname==='/api/preview-c38-worker-d1-chain'||u.pathname==='/api/preview-c38-cloud-all500'){
    const token=request.headers.get('X-Xile-Witness-Token')??'';
    if(request.method!=='POST'||!/^[a-f0-9]{6,32}\.xile-shop\.pages\.dev$/.test(u.hostname)
       ||u.search||typeof xilePreviewWitness==='undefined'||Date.now()/1000>=xilePreviewWitness.expires
@@ -71,6 +71,14 @@ const xilePreviewWorker={async fetch(request,env,ctx){
    let difference=0;
    for(let i=0;i<hash.length;i++)difference|=hash[i]^parseInt(expected.slice(i*2,i*2+2),16);
    if(difference)return xilePreviewDeny(request,'method');
+   if(u.pathname==='/api/preview-c38-cloud-all500'){
+     if(typeof xileC38PreviewChain!=='function'||typeof xileC38PreviewChain.full!=='function')return xilePreviewDeny(request,'method');
+     const step=request.headers.get('X-Xile-Full-Step')??'',raw=request.headers.get('X-Xile-Full-Batch')??'';
+     if(!['init','batch','finish','cleanup'].includes(step)||(step==='batch'?!/^([0-9]|[1-9][0-9]|1[01][0-9]|12[0-4])$/.test(raw):raw!==''))return xilePreviewDeny(request,'method');
+     const result=await xileC38PreviewChain.full(env.XILE_ELECTION_DB,XILE_PREVIEW_BUILD,step,raw?Number(raw):null);
+     return Response.json({...result,build:XILE_PREVIEW_BUILD},
+      {status:result.ok?200:503,headers:{'cache-control':'private, no-store'}});
+   }
    if(u.pathname==='/api/preview-c38-worker-d1-chain'){
      if(typeof xileC38PreviewChain!=='function')return xilePreviewDeny(request,'method');
      const result=await xileC38PreviewChain(env.XILE_ELECTION_DB,XILE_PREVIEW_BUILD);

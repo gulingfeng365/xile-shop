@@ -55,7 +55,14 @@ if (os.environ.get('GITHUB_ACTIONS')=='true'
     and os.environ.get('GITHUB_REF')=='refs/heads/preview'
     and (live/'npc-v2-preview-witness.mjs').is_file()):
     if (r/'c38-worker-d1-chain.mjs').is_file():
-        chain_source=bundle_count_chain(r,live)
+        enable_full=False
+        if (r/'c38-cloud-all500.mjs').is_file() and os.environ.get('GITHUB_RUN_ATTEMPT')=='1':
+            head=subprocess.check_output(['git','show','-s','--format=%s',sha],text=True,timeout=10).strip()
+            enable_full=head=='Run isolated Cloudflare 500-shard acceptance once'
+        if enable_full:
+            flag=Path(os.environ['RUNNER_TEMP'])/'xile-preview-full500.enabled'
+            flag.write_text(sha,encoding='ascii')
+        chain_source=bundle_count_chain(r,live,enable_full=enable_full)
     token_path=Path(os.environ['RUNNER_TEMP'])/'xile-preview-witness.token'
     token=secrets.token_hex(32)
     fd=os.open(token_path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
