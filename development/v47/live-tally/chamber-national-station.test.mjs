@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {createNationalChamberPublisher,readNationalProgress,publishNationalStation,FEDERAL_PARTIES,FEDERAL_SEATS,parseNationalLaunch} from './chamber-national-station.mjs';
+import {createChamberClosedTally} from './chamber-closed-tally.mjs';
 const schema=k=>readFileSync(new URL(k,import.meta.url),'utf8');
 const sqlite=new DatabaseSync(':memory:',{enableForeignKeyConstraints:true});
 sqlite.exec(`CREATE TABLE fixture_clock(world_ms INTEGER,server_ms INTEGER,day_index INTEGER,rate INTEGER);
@@ -26,9 +27,9 @@ const db={
 };
 const law='xile-civic-ballot-policy-2026-12-14';
 const stationRows=[
- {id:'physical-a',registered:4,capacityPerMinute:1,publiclyReported:true},
- {id:'physical-b',registered:3,capacityPerMinute:5,publiclyReported:true},
- {id:'remote',registered:1,capacityPerMinute:1,publiclyReported:false},
+ {id:'physical-a',registered:4,staffedBooths:1,serviceMs:60000,publiclyReported:true},
+ {id:'physical-b',registered:3,staffedBooths:1,serviceMs:12000,publiclyReported:true},
+ {id:'remote',registered:1,staffedBooths:1,serviceMs:1000,publiclyReported:false},
 ];
 const base={contestId:'chamber-national-test',periodId:'fixture-cycle',scopeId:'fixture-nation',tier:'federal',
  ruleVersion:law,rosterRevision:'fixture-register',directoryRevision:'fixture-directory',approvalRoot:'a'.repeat(64),
@@ -77,6 +78,8 @@ assert.throws(()=>vote(1,'npc','physical-a'),/stale_or_closed/);
 // Despite the experienced accelerated game clock, the poll uses its signed server window.
 tz(7500,121000,50);
 assert.equal((await readNationalProgress(db,contest)).stage,'open');
+assert.throws(()=>vote(1,'npc','physical-a'),/station_service_pending/);
+tz(9000,181000,50);
 vote(1,'npc','physical-a');
 assert.throws(()=>vote(9,'npc','physical-a'),/minute_full/);
 assert.throws(()=>vote(2,'npc','physical-b','independent-1','democratic-alliance'),/invalid_choice/);
@@ -84,10 +87,12 @@ vote(2,'npc','physical-b','independent-1',null);
 assert.throws(()=>vote(11,'npc','physical-b',null,'democratic-alliance',1),/UNIQUE constraint failed/);
 vote(3,'player','remote');
 assert.equal((await readNationalProgress(db,contest)).cast,3);
+const certifyRead=createChamberClosedTally(db,{readNationalClock:true});
+assert.equal((await certifyRead(contest)).phase,'open'); // shadow world deadline already passed, UTC close not reached
 assert.equal((await readNationalProgress(db,contest)).choices,undefined);
 assert.equal(await publishNationalStation(db,contest,'physical-a'),false);
-tz(300000,180000,1);
-vote(4,'npc','physical-a'); // 180000 server ms reaches next minutes bucket regardless of game speed.
+tz(300000,241000,1);
+vote(4,'npc','physical-a'); // 241000 server ms reaches next minutes bucket regardless of game speed.
 tz(900000,301000,1);
 assert.throws(()=>vote(7,'npc','physical-b'),/stale_or_closed/);
 assert.equal((await readNationalProgress(db,contest)).cast,4);
@@ -97,6 +102,7 @@ assert.throws(()=>sqlite.prepare("INSERT INTO xile_chamber_national_station_repo
  .run(contest,'physical-a',2,'[{"lane":"party","id":"conservative","votes":2}]',900000),/national_station_not_verified/);
 assert.equal(await publishNationalStation(db,contest,'physical-a'),true);
 const partial=await readNationalProgress(db,contest);
+assert.equal((await certifyRead(contest)).phase,'counting');
 assert.equal(partial.reportingStations,1);assert.equal(partial.cast,4);assert.equal(partial.openedVotes,3);
 assert.deepEqual(partial.choices,[{lane:'party',id:'democratic-alliance',votes:3}]);
 assert.equal(await publishNationalStation(db,contest,'physical-a'),false);
@@ -104,6 +110,9 @@ assert.equal(await publishNationalStation(db,contest,'physical-b'),true);
 const final=await readNationalProgress(db,contest);
 assert.equal(final.stage,'counted-awaiting-certification');assert.equal(final.cast,partial.cast);
 assert.equal(final.turnout,partial.turnout);
+const counted=await certifyRead(contest);
+assert.equal(counted.phase,'counted-awaiting-certification');assert.equal(counted.closesAt,301000);assert.equal(counted.timeBasis,'server');
+assert.equal(counted.source.npc.cast+counted.source.player.cast,final.cast);
 assert.equal(final.reportingStations,2);assert.equal(final.openedVotes,4);
 assert.deepEqual(final.choices.map(x=>x.lane).sort(),['independent','party']);
 assert.equal(sqlite.prepare('SELECT count(*) n FROM xile_chamber_national_cast_scope').get().n,0);
