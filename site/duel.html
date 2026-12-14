@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>双人光场｜喜乐街区</title><link rel="stylesheet" href="/duel.css?v=practice-rounds1"><script defer src="/neighbors.js?v=47"></script><script defer src="/game-respawn.js?v=1"></script><script defer src="/prop-data.js?v=south1"></script><script defer src="/range.js?v=south1"></script><script defer src="/duel.js?v=south1"></script><link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>双人光场｜喜乐街区</title><link rel="stylesheet" href="/duel.css?v=pad1"><script defer src="/neighbors.js?v=47"></script><script defer src="/game-respawn.js?v=1"></script><script defer src="/prop-data.js?v=south1"></script><script defer src="/range.js?v=pad1"></script><script defer src="/duel.js?v=south1"></script><link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="duel-page">
 <header class="xile-nav">
   <a class="xile-nav-brand" href="/" aria-label="喜乐便利店首页"><span aria-hidden="true">喜</span><b>喜乐便利店</b></a>
@@ -42,6 +42,7 @@
   <div><h2 id="duel-title">选一位对手</h2><label for="duel-opponent">值勤以外的报名 NPC 玩家</label><select id="duel-opponent"></select><p id="duel-gear"></p><label for="duel-player-gear">你的已购对练装备</label><select id="duel-player-gear"><option value="">尚未选择</option></select><p id="duel-rounds" class="duel-rounds" role="status">正在读取训练弹…</p><p><a href="/props">购买装备或游戏训练弹 ↗</a></p><button id="duel-start" type="button" disabled>自愿入场</button></div>
   <aside><b>裁判规则</b><p>任何一方出局或你选择停赛，裁判会叫停。叫停后继续发射，执勤警员会先警告，再用游戏内拦截；护盾降到零同样回家。</p></aside>
  </section>
+ <div class="duel-field">
  <section class="duel-court" id="duel-court" aria-label="双人光场">
    <div class="duel-avatar"><span class="duel-player-ring" aria-hidden="true"><span class="duel-ring">◎</span><span id="duel-warm-glow"></span></span><strong>你的护盾</strong><output id="duel-own">3 / 3</output></div>
    <div class="duel-beam" id="duel-beam" aria-hidden="true"></div>
@@ -49,5 +50,6 @@
    <p id="duel-status" role="status" aria-live="polite">尚未入场。</p>
  </section>
  <div class="duel-actions"><button id="duel-shoot" type="button" disabled>发射 · 使用 1 发训练弹</button><button id="duel-protect" type="button" disabled>守护护盾</button><button id="duel-stop" type="button" disabled>请求停赛</button><a id="duel-home" hidden>查看对手的家</a></div>
+ </div>
  <p class="duel-note">每次发射扣除 1 发已购游戏训练弹。守护、停赛和复活不扣训练弹或联邦币。<a href="/range">去单人靶场免费试玩光球</a>。</p>
 </main></body></html>

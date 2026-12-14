@@ -70,6 +70,119 @@ function finish(type) {
   return texture;
 }
 
+// Orthographic finish atlas. A shallow depth bake gives panel joints, borders
+// and small raised decorations contact shadows that remain fixed while turning.
+// Bake once per prop, never once per frame. The two sides share the same paint.
+function plateFinish(root, materials, seed) {
+  const box=new T.Box3().setFromObject(root);
+  const px=704, pad=6, width=px+2*pad;
+  const sy=Math.ceil(2*box.max.y*px), sz=Math.ceil(2*box.max.z*px);
+  const end=sy+2*pad, height=end+sz+2*pad;
+  const depth=new Float32Array(width*height).fill(-10000);
+  const bitmap=new Uint8Array(depth.length*4);
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  // Rasterize just the two large visible planes, avoiding per-vertex raycasts.
+  function tri(x0,y0,d0,x1,y1,d1,x2,y2,d2){
+    const ax=x1-x0,ay=y1-y0,bx=x2-x0,by=y2-y0,det=ax*by-ay*bx;
+    if(det<.02)return;
+    const l=Math.ceil(Math.min(x0,x1,x2)),r=Math.floor(Math.max(x0,x1,x2));
+    const top=Math.ceil(Math.min(y0,y1,y2)),bottom=Math.floor(Math.max(y0,y1,y2));
+    for(let y=top;y<=bottom;y++){
+      let a=(l-x0)*by-(y-y0)*bx,b=(y-y0)*ax-(l-x0)*ay;
+      for(let i=y*width+l,k=l;k<=r;k++,i++,a+=by,b-=ay){
+        if(a<-.0001||b<-.0001||a+b>det+.0001)continue;
+        const h=d0+(a*(d1-d0)+b*(d2-d0))/det;
+        if(depth[i]<h)depth[i]=h;
+      }
+    }
+  }
+  for(const mesh of root.children){
+    if(mesh.material.alphaTest)continue;
+    const g=mesh.geometry, p=g.attributes.position.array, normals=g.attributes.normal.array;
+    const uv=new Float32Array(p.length/3*2);
+    for(let i=0,j=0;i<p.length;i+=9){
+      const x0=p[i]*px+width/2,y0=p[i+1]*px+end/2,z0=p[i+2]*px;
+      const x1=p[i+3]*px+width/2,y1=p[i+4]*px+end/2,z1=p[i+5]*px;
+      const x2=p[i+6]*px+width/2,y2=p[i+7]*px+end/2,z2=p[i+8]*px;
+      const yTop=end+(height-end)/2;
+      tri(x0,y0,z0,x1,y1,z1,x2,y2,z2);
+      tri(x0,yTop-z0,y0,x1,yTop-z1,y1,x2,yTop-z2,y2);
+      const face=Math.abs(normals[i+2]),up=normals[i+1];
+      const side=face>.47&&face>up;
+      for(let v=i;v<i+9;v+=3){
+        // End and underside faces receive separate grain, no projected decals.
+        uv[j++]=.5+(p[v]*px+.5)/width;
+        uv[j++]=(side?end*.5+p[v+1]*px+.5:up>.47?yTop-p[v+2]*px+.5:2.5)/height;
+      }
+    }
+    if(materials.includes(mesh.material))g.setAttribute('uv1',new T.BufferAttribute(uv,2));
+  }
+  const offsets=[1,width,width+1,width-1];
+  for(let y=0,i=0;y<height;y++){
+    const brushed=random()*.047;
+    for(let x=0;x<width;x++,i++){
+      const h=depth[i];
+      let occlusion=0,edge=0;
+      if(h>-9999){
+        for(const delta of offsets){
+          // Opposing samples cancel the slope of a smooth curved area.
+          const a=depth[i+delta]-h,b=depth[i-delta]-h;
+          const c=depth[i+4*delta]-h,d=depth[i-4*delta]-h;
+          const ridge=Math.min(2,Math.max(-2,a))+Math.min(2,Math.max(-2,b));
+          const valley=Math.min(5,Math.max(-5,c))+Math.min(5,Math.max(-5,d));
+          if(ridge>.1)occlusion+=Math.min(1.8,ridge);
+          if(valley>.45)occlusion+=Math.min(1.4,valley*.22);
+          if(ridge<-.22)edge+=Math.min(.92,-ridge*.69);
+        }
+      }
+      const mottling=Math.sin(.075*x+.087*y+2*Math.sin(y*.074))*.036+
+        Math.sin(.26*y+Math.sin(.084*x)*4)*.021+Math.sin(.034*x-.054*y)*.043;
+      const dust=random(),teeth=Math.min(1,edge*.36)*Math.max(0,(dust-.51+mottling*3)*1.8);
+      const shade=Math.max(.24,1-.092*occlusion);
+      const q=i*4;
+      bitmap[q]=Math.min(255,(216+28*dust+185*mottling)*shade);
+      bitmap[q+1]=Math.min(255,(.73+.18*random()+brushed+mottling)*255);
+      bitmap[q+2]=Math.min(255,teeth*shade*148);
+      bitmap[q+3]=255;
+    }
+  }
+  // Hairline marks and occasional bright nicks, never uniform white outlines.
+  for(let i=0;i<width*height/910;i++){
+    const x=random()*width,y=random()*height,length=1+random()**3*23;
+    const slope=(random()-.5)*1.6, pressure=5+65*random()**2;
+    for(let k=0;k<length;k++){
+      const j=Math.floor(y+k*slope)*width+Math.floor(x+k);
+      if(!(depth[j]>-9999))continue;
+      const amount=(1-k/length)*pressure;
+      bitmap[j*4+2]=Math.min(255,bitmap[j*4+2]+amount);
+      bitmap[j*4+1]=Math.max(0,bitmap[j*4+1]-amount);
+    }
+  }
+  const plate=new T.DataTexture(bitmap,width,height);
+  plate.name='Xile / panel depth, polish and wear';
+  plate.channel=1;
+  plate.generateMipmaps=true;
+  plate.minFilter=T.LinearMipmapLinearFilter;
+  plate.magFilter=T.LinearFilter;
+  plate.anisotropy=4;
+  plate.needsUpdate=true;
+  for(const material of materials){
+    material.map=plate;
+    // Three r179: keep the stock lights, BRDF and output transform. Only
+    // the local finish changes, including the reflectance of worn spots.
+    material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <map_fragment>','vec3 patina = texture2D(map, vMapUv).rgb;')
+        .replace('#include <color_fragment>',`#include <color_fragment>
+          diffuseColor.rgb = mix(diffuseColor.rgb * patina.r, vec3(.49,.51,.52), patina.b);`)
+        .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor * (.51+.62*patina.g),.31,patina.b);`)
+        .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+          metalnessFactor = mix(metalnessFactor,.89,patina.b);`);
+    };
+  }
+}
+
 function insignia(code, name) {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -127,36 +240,44 @@ export function buildSportArt(id) {
       if (!textures.has(type)) textures.set(type, finish(type));
       const map = textures.get(type);
       Object.assign(properties, {map, roughnessMap:map, bumpMap:map,
-        bumpScale:type === 'weave' ? .0025 : .0006});
+        bumpScale:type === 'weave' ? .0036 : .00125});
     }
     const material = new T.MeshStandardMaterial(properties);
     material.name = name + ' ' + tag;
     return material;
   }
-  const body = surface('powder coat', long ? .62 : code === 'S2' ? .51 : .31, .29, 'alloy');
-  const trim = surface('anodized accents', .29, .53, 'alloy');
-  const mat = surface('satin', .55, .16, 'alloy');
+  const luminous=['F3','U8','O6','Y9','X1','L0'].includes(code);
+  const body = surface('powder coat', luminous ? .34 : .51, luminous ? .44 : .54, 'alloy');
+  const trim = surface('anodized accents', .36, .76, 'alloy');
+  const mat = surface('satin', .59, .37, 'alloy');
   const pad = surface('inlay', .68, .03, code === 'S2' ? 'walnut' : 'weave');
-  const glow = surface('light strips', .24, .13, null, {emissive:light, emissiveIntensity:1});
+  const glow = surface('light strips', .24, .13, null, {emissive:light, emissiveIntensity:luminous ? .86 : .53});
   const dark = 0x202732, edge = 0x3f4a56, ink = 0x101620, steel = 0x94a4ae;
-  // Atlas-independent planar projection and baked edge variation. One draw
+  // Planar grain projection and baked edge variation. One draw
   // per finish, including the small accents, for a bounded mobile draw count.
   function append(g, color, material, decal = false) {
     if (!batches.has(material)) batches.set(material, {position:[],normal:[],color:[],uv:[]});
     const b = batches.get(material), c = new T.Color(color);
+    if(!decal&&material!==glow){
+      const gray=.22*c.r+.7*c.g+.08*c.b;
+      const neutral=new T.Color(gray*.92,gray*.98,gray);
+      const coat=material===body||material===mat;
+      c.lerp(neutral, luminous ? .055 : coat ? .19 : .09);
+      if(coat)c.multiplyScalar(luminous ? .83 : (color===paint ? .71 : .81));
+    }
     const {position:p, normal:n, uv} = g.attributes;
     const count = g.index ? g.index.count : p.count;
-    const span = material === pad ? (long ? 3.8 : 7.2) : (long ? 13 : 25);
+    const span = material === pad ? (long ? 4.2 : 7.5) : (long ? 18 : 31);
     for (let i = 0; i < count; i++) {
       const v = g.index ? g.index.getX(i) : i;
       const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
       const nx = n.getX(v), ny = n.getY(v), nz = n.getZ(v);
       const side = Math.abs(nz);
       const rim = side > .03 && side < .985;
-      const k = decal ? 1 : .96 + .12 * ny + (rim ? .24 : 0);
+      const k = decal ? .71 : .91 + .14 * ny + (rim ? .15 : 0);
       // Restrained, discontinuous edge rub on exposed, coated surfaces.
       const wear = rim && (material === body || material === mat) ?
-        .075 * Math.max(0, Math.sin(8.2*x + 7.8*y + 4*z) + Math.cos(y*2 + x*4) - .38) : 0;
+        .027 * Math.max(0, Math.sin(8.2*x + 7.8*y + 4*z) + Math.cos(y*2 + x*4) - .38) : 0;
       b.position.push(x, y, z);
       b.normal.push(nx, ny, nz);
       b.color.push(k*c.r+wear, k*c.g+wear, k*c.b+wear);
@@ -216,10 +337,16 @@ export function buildSportArt(id) {
       map:insignia(code,name),alphaTest:.33,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
     });
     for (const s of [-1,1]) {
-      const plane = new T.PlaneGeometry(size,size*176/1024);
+      const plane = new T.PlaneGeometry(size*.76,size*.76*176/1024);
       if (s === -1) plane.rotateY(Math.PI);
       append(plane.translate(x,y,s*z),0xffffff,ink,true);
     }
+  }
+  // Authored with each silhouette. Coordinates stay in model space until
+  // the same normalization is applied to the prop and its optional costume.
+  let fit;
+  function contact(x, top, width, height, lean, halfDepth) {
+    fit = {x, top, width, height, lean, halfDepth};
   }
   // Two short silhouettes. The cobalt version has a split ivory surround
   // and a diagonal enamel motif. The graphite version has a walnut inlay,
@@ -229,6 +356,7 @@ export function buildSportArt(id) {
     const cap = blue ? 96 : 105;
     const mid = blue ? 15 : 24;
     const x = blue ? 59 : 67;
+    contact(x-4,4,21,30,8,9);
 
     shell(curved([[x-9,14],[x+20,16],[x+17,8],[x+18,3],[x+24,-11],[x+27,-24],[x+26,-29],
            [x+3,-29],[x+1,-25],[x-2,-10],[x-7,2],[x-10,4]],2.8),15,dark,mat,1.21);
@@ -348,6 +476,7 @@ export function buildSportArt(id) {
   }
 
   function ridge() {
+    contact(73,0,9.8,16.8,6.7,4.2);
     shell([[4,11],[13,14],[76,14],[95,12],[116,12],[126,9],[126,0],[111,0],
       [106,3],[94,3],[81,-1],[51,-2],[43,2],[11,3],[4,6]],9,dark,mat,.72);
     shell([[91,11],[103,14],[125,14],[128,12],[128,-7],[123,-7],[117,1],[95,4]],9.7,paint,body,.73);
@@ -400,6 +529,7 @@ export function buildSportArt(id) {
     inset(56.6,3.6,3,.58,5.16,.11,light,glow);
   }
   function lumen() {
+    contact(55,6,20,24,8,8.4);
     shell([[50,12],[74,10],[76,3],[83,-14],[80,-19],[61,-19],[61,-9]],15,dark,mat,1);
     overlay([[56,6],[70,8],[72,3],[80,-13],[78,-15],[64,-15],[63,-9]],7.48,.79,paint,pad,.35);
     for (let i=0;i<4;i++) stripe(61+i*1.52,.8-i*3.5,9.5,1.62,.68,8.27,handle,body);
@@ -437,6 +567,8 @@ export function buildSportArt(id) {
   // The additional collection shares trims and surface treatments but uses
   // independent outlines, silhouettes and distinctive inlays for each piece.
   function grip(x,y,width,height,offset,depth) {
+    const drop = long ? 3 : 5;
+    contact(x + offset * drop / height, y - drop, width, height - drop, offset * (1 - drop/height), depth/2+.95);
     const f = (a,b) => [x+a*width+b*offset,y-b*height];
     shell(curved([f(-.2,0),f(.97,0),f(.96,.26),f(1.07,.95),f(1,1),f(0,1),f(.01,.5)],width*.13),
       depth,dark,mat,.62);
@@ -464,6 +596,17 @@ export function buildSportArt(id) {
   function plaque(x,y,z,w) {
     inset(x,y,w,w*.244,z-.025,.3,dark,mat,.09,w*.058);
     badge(x,y,z+.3,w*.87);
+  }
+  // Recessed enamel tags on surfaces facing the display camera. Staggered
+  // bevels catch a thin highlight without additional materials or draw calls.
+  function enamel(x,y,width,height,accent) {
+    slab(x,y,.8,height,width,ink,mat,.23,.39);
+    slab(x+.39,y,.47,height-.86,width-.84,edge,trim,.14,.35);
+    slab(x+.62,y,.29,height-1.54,width-1.52,handle,pad,.09,.22);
+    const z=width-3;
+    for(let j=-1;j<2;j++)
+      slab(x+.8,y+j*1.54,.21,.61,j===0?z*.78:z,dark,mat,.064,.11);
+    slab(x+.94,y,.15,.47,z*.51,accent,trim,.045,.1);
   }
   function shortSeries() {
     const [x,w,h,lean] = {
@@ -493,7 +636,10 @@ export function buildSportArt(id) {
         stud(87.46,24.2,8);
         slab(1,23.5,3.14,11,10,dark,mat,.41,2);
         slab(-.6,23.5,.5,5,7,light,glow);
-        slab(92.9,24,1.31,7.25,8.22,metal,trim,.26,.41);
+        enamel(92.84,22.52,11.8,8.89,metal);
+        crown(52,38.97,50,6,.18,edge,mat,.69);
+        inset(46,32.12,31,.56,7.98,.13,dark,mat);
+        inset(53,32.12,15,.37,8.11,.1,metal,trim);
         break;
       case 'B7':
         shell(curved([[2,16],[2,28],[17,33],[48,32],[62,38],[78,38],[93,32],[83,16],[45,13]],4),
@@ -504,11 +650,15 @@ export function buildSportArt(id) {
         seal(15.4,23,8,6.49,9);
         for(let i=0;i<3;i++) {
           const x=49+i*6, y=17+i*4;
-          overlay([[x,y],[x+12,y+3],[94,y+8],[92,y+6.6],[82,y+4],[x+8,y-1]],7.98,.38,i===1?metal:0xe8f2ff,mat);
+          const tip=82+i*3.1;
+          overlay([[x,y],[x+12,y+3],[tip,y+6.1],[tip-2,y+4.9],[tip-9,y+3.7],[x+8,y-1]],
+            7.96,.46,i===1?metal:0xe8f2ff,mat);
         }
         plaque(37,24,8,27);
         inset(38,18.28,15,.72,8,.11,metal);
         crown(79,43.98,9,3,.5,light,glow,.73);
+        stud(67,32,8,.64);stud(23,28.3,8,.72);
+        for(let i=0;i<4;i++) inset(72+i*2.17,32.3,1,1.15,8,.17,edge,mat);
         break;
       case 'E5':
         shell(curved([[1,15],[0,27],[9,31],[50,31],[69,37],[91,34],[96,23],[88,13],[41,14]],4),
@@ -522,7 +672,12 @@ export function buildSportArt(id) {
         medallion(74,26,11.11,8.68,.53,metal,trim,48);
         medallion(76,26,9.48,9.19,.36,handle,body,48);
         medallion(79,26,1.59,9.55,.12,light,glow,16);
-        badge(45,23.4,8.23,26.42);
+        plaque(45,23.4,8.2,29);
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6;
+          medallion(76+7.75*Math.cos(a),26+7.75*Math.sin(a),.41,9.55,.12,ink,mat,8);
+        }
+        for(let i=0;i<4;i++)crown(82+i*4.1,42.96,2,7.6,.33,edge,trim);
         stripe(37,18,16,.65,0,8.2,metal);
         break;
       case 'H4':
@@ -536,7 +691,8 @@ export function buildSportArt(id) {
             7.92+i*.28,.4,i===1?metal:0x4ba69e);
         }
         seal(19,23,8,7.28,6);
-        badge(42,23.1,8.04,26);
+        plaque(42,23.1,8,28);
+        stud(29,29.86,8,.72);stud(53,16.3,8,.72);
         inset(42,19.6,17,.52,8.03,.18,metal);
         for(let i=0;i<4;i++) stripe(23+i*5,27.1+i*.62,4,.58,1,8,metal);
         break;
@@ -552,6 +708,12 @@ export function buildSportArt(id) {
         overlay([[19,14],[25,28],[28,28],[22,14]],8.6,.27,metal);
         inset(43,16,20,.95,8.6,.1,light,glow);
         slab(0,23,3,14,12,dark,mat,.35,1);
+        enamel(92.84,19.3,12.46,10.86,metal);
+        stud(86,24.8,8.6,.86);stud(21,17,8.88,.74);
+        inset(43,29,29,1.84,8.59,.22,ink,mat);
+        for(let i=0;i<8;i++)inset(31+i*3.36,29,2.1,.67,8.8,.12,edge,trim);
+        crown(10,34.96,14,10,.29,edge,mat,.9);
+        for(let i=0;i<4;i++)crown(5+i*3.26,35.21,1.52,7,.24,ink,mat);
         for(let i=0;i<3;i++) slab(-1.6,19+i*4,.55,2.25,7.6,metal,body);
         break;
     }
@@ -645,6 +807,7 @@ export function buildSportArt(id) {
         shell(curved([[54,6],[54,-4],[47,-12],[60,-16],[67,-3],[64,9]],2),8.5,handle,pad,.61);
         shell(curved([[57,14],[76,25],[97,22],[111,10],[93,14],[78,19]],2),7.7,metal,mat,.45);
         shell([[139,-6],[143,-7],[150,15],[145,15]],11,dark,mat,.35);
+        for(let i=0;i<7;i++)slab(143.79+i*.86,-4.02+i*2.69,1.32,1.16,8.2,edge,mat,.18,.24);
         lathe(9,[[-4,0],[-4,3.56],[10,3.56],[21,2.88],[21,0]],metal);
         for(let i=0;i<3;i++) {
           const y=6+i*2.5;
@@ -802,7 +965,7 @@ export function buildSportArt(id) {
   if (code === 'R1') ridge();
   else if (long) longSeries();
   else if (['A3','B7','E5','H4','K9'].includes(code)) shortSeries();
-  else if (['F3','U8','O6','Y9','X1'].includes(code)) luminousSeries();
+  else if (luminous && code!=='L0') luminousSeries();
   else if (code === 'L0') lumen();
   else compact();
 
@@ -817,9 +980,21 @@ export function buildSportArt(id) {
   const bounds = new T.Box3().setFromObject(root);
   const center = bounds.getCenter(new T.Vector3());
   const scale = 1 / (bounds.max.x - bounds.min.x);
+  // Secondary contact belongs only to the longer silhouettes.
+  const support = {
+    R1:[31,3,5.6], V2:[30,4,5.15], P6:[32,4.5,5.4],
+    T8:[31,3.5,5.95], N5:[33,4,5.3], Z7:[34,4.6,5.05]
+  }[code];
+  const at = (x,y) => [(x-center.x)*scale,(y-center.y)*scale,-center.z*scale];
+  root.userData.carry = {
+    origin:at(fit.x,fit.top), width:fit.width*scale, depth:fit.halfDepth*scale,
+    lean:fit.lean*scale, height:fit.height*scale,
+    support:support && {origin:at(support[0],support[1]), depth:support[2]*scale}
+  };
   for (const mesh of root.children) {
     mesh.geometry.translate(-center.x,-center.y,-center.z).scale(scale,scale,scale);
     mesh.geometry.computeBoundingSphere();
   }
+  plateFinish(root,[body,trim,mat],code.charCodeAt(0)*17+code.charCodeAt(1));
   return root;
 }

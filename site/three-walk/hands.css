@@ -76,3 +76,9 @@
  #exp-view[data-held-id]:not([data-driving=true]) :is(#door,#exp-drive-toggle){bottom:var(--bottom);left:34%}
  #exp-view #exp-bag{max-height:calc(100dvh - 32px)}
 }
+
+/* A successful depth-tested hand frame takes the full viewBox. The original
+   two SVG layers remain available during loading and on WebGL failure. */
+#exp-held-view:has(#exp-held-stage canvas[data-surface="three"]) .sport-hand{display:none!important}
+#exp-held-view:has(#exp-held-stage canvas[data-surface="three"]) foreignObject{x:0;y:0;width:330px;height:250px}
+#exp-held-view:has(canvas[data-surface="three"]) #exp-held-stage{width:330px;height:250px}

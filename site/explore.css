@@ -124,3 +124,8 @@
 #exp-vitals:not([hidden]){margin-top:.05rem}
 #exp-health{accent-color:#ff8f8a}
 #exp-health-value{color:#ffe4e2}
+
+/* Use the matching full-frame costume only after the WebGL portrait is ready. */
+#exp-held-view[data-item^="range-"]:has(canvas[data-surface="three"]) .exp-hand-range{display:none}
+#exp-held-view[data-item^="range-"]:has(canvas[data-surface="three"]) foreignObject{x:0;y:0;width:310px;height:238px}
+#exp-held-view[data-item^="range-"]:has(canvas[data-surface="three"]) #exp-held-stage{width:310px;height:238px}

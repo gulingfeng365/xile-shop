@@ -212,9 +212,16 @@ let walker=null,inspectMode=0;
 const mountWalker=person=>{walker=person;scene.add(walker.root);sun.shadow.needsUpdate=true;};
 const inspectWalker=mode=>{inspectMode=mode;};
 const walkerMoved=()=>{sun.shadow.needsUpdate=true;};
+let eyeOffset=0,magnification=1;
+function setView(height,zoom){
+ eyeOffset=height;
+ if(zoom===magnification)return;
+ magnification=zoom;
+ project(canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight);
+}
 function frame(cameraPose=pose){
  Object.assign(pose,cameraPose);
- camera.position.set(pose.x,EYE,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
+ camera.position.set(pose.x,EYE+eyeOffset,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
  if(interior){
    renderer.render(interior.scene,camera);
    return;
@@ -239,7 +246,7 @@ function resize(width=innerWidth,height=innerHeight){
  frame();
 }
 function project(width,height){
- const f=Math.min(width*.87,height*(interior?.85:1.08));
+ const f=magnification*Math.min(width*.87,height*(interior?.85:1.08));
  camera.aspect=width/height;camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)));camera.updateProjectionMatrix();
  camera.projectionMatrix.elements[9]=-.04;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
@@ -297,5 +304,5 @@ function dispose(){
  textures.forEach(t=>t.dispose());lighting.dispose();
  renderer.dispose();renderer.forceContextLoss();
 }
-return {streamDistrict,showInterior,mountWalker,inspectWalker,walkerMoved,frame,resize,dispose,pose,worldLight,installParkedCar};
+return {streamDistrict,showInterior,mountWalker,inspectWalker,walkerMoved,setView,frame,resize,dispose,pose,worldLight,installParkedCar};
 }

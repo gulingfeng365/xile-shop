@@ -943,7 +943,8 @@
     canvas.width=W;canvas.height=H;
     visualDirty=true;
   }
-  const eyeHeight=()=>drive?.isDriving()?1.23:EYE;
+  let pad=null;
+  const eyeHeight=()=>drive?.isDriving()?1.23:EYE+(pad?.height??0);
   function cam(v){const x=v.x-camera.x,z=v.z-camera.z,y=v.y-eyeHeight(),forward=x*S+z*C;return {x:x*C-z*S,y:y*PC-forward*PS,z:y*PS+forward*PC};}
   function project(v){return [W*.5+v.x*F/v.z,horizon-v.y*F/v.z];}
   function clipNear(vs) {
@@ -1312,7 +1313,7 @@
   function render(){
     if(!W||!H)return;
     S=Math.sin(camera.a);C=Math.cos(camera.a);PS=Math.sin(camera.pitch);PC=Math.cos(camera.pitch);
-    F=Math.min(W*.87,H*1.32);horizon=H*.48;
+    F=Math.min(W*.87,H*1.32)*(pad?.zoom??1);horizon=H*.48;
     active=drive?.isDriving()?null:choosePortal();
     if(arenaShopHelp&&!arenaShopHelp.hidden&&active?.url!=='/shop?zone=arena#shop')arenaShopHelp.hidden=true;
     showWorldActors();reflectArcade();driveUI();clickActors=[];
@@ -1423,7 +1424,8 @@
     if(turn)camera.a=(camera.a+turn*1.85*dt)%(Math.PI*2);
     let norm=Math.hypot(forward,side);
     if(norm<1)norm=1;
-    const dx=(forward*s+side*c)*SPEED*dt/norm, dz=(forward*c-side*s)*SPEED*dt/norm;
+    const distance=SPEED*(pad?.speed??1)*dt/norm;
+    const dx=(forward*s+side*c)*distance, dz=(forward*c-side*s)*distance;
     if(allowed(camera.x+dx,camera.z)&&!traffic?.overlaps(camera.x+dx,camera.z)&&!drive?.overlaps(camera.x+dx,camera.z))camera.x+=dx;
     if(allowed(camera.x,camera.z+dz)&&!traffic?.overlaps(camera.x,camera.z+dz)&&!drive?.overlaps(camera.x,camera.z+dz))camera.z+=dz;
   }
@@ -1509,7 +1511,7 @@
   }
   function useEntry() { navigate(active); }
   function control(event) {
-    if(event.altKey||event.metaKey||event.ctrlKey||isTyping(event)||document.getElementById('exp-phone-dialog')?.open||document.getElementById('exp-map-dialog')?.open||document.getElementById('exp-bag')?.open)return;
+    if(event.altKey||event.metaKey||event.ctrlKey||isTyping(event)||document.querySelector('dialog[open]'))return;
     // Preserve ordinary keyboard scrolling and keyboard link navigation outside this page's walk controls.
     const inLink=event.target instanceof Element&&event.target.closest('a,summary,header.xile-nav');
     if(inLink)return;
@@ -1528,9 +1530,13 @@
   window.addEventListener('keydown',control);
   window.addEventListener('keyup',release);
   function clearInput(){
+    pad?.reset();
     keys.clear();holds.clear();drag=null;brakingPointer=false;window.XileWalkStick?.reset();
     for (const b of controls.querySelectorAll('[data-active]'))delete b.dataset.active;
   }
+  document.addEventListener('focusin',e=>{
+    if(e.target.closest('dialog[open]')&&!e.relatedTarget?.closest?.('dialog'))clearInput();
+  });
   window.addEventListener('blur',clearInput);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
   for(const btn of controls.querySelectorAll('[data-move]')){
@@ -1609,6 +1615,10 @@
     msg='已回到'+previousDoor.name+'门外。';msgUntil=performance.now()+2350;
   }
   controls.hidden=false;
+  import('/three-walk/action-pad.js?v=pad1').then(({mountPad})=>{
+    if(document.fullscreenElement===driveView)
+      pad=mountPad({view:driveView,request:()=>{visualDirty=true;},clearInput,driving:()=>drive?.isDriving()});
+  }).catch(()=>{ /* The original walking controls remain available. */ });
   resize();
   requestAnimationFrame(run);
 })();

@@ -80,14 +80,14 @@
     if(!isGear(id))return null;
     let portrait;
     try{
-      const {sportPortrait}=await import('/three-walk/sport-view.js?v=south1');
+      const {sportPortrait}=await import('/three-walk/sport-view.js?v=pad1');
       if(!selector.isConnected||selector.value!==id)return null;
       portrait=sportPortrait(id,'arcade');
     }catch{
       if(!selector.isConnected||selector.value!==id)return null;
       portrait=document.createElement('img');
       portrait.alt='';
-      portrait.src='/item-art/'+id+'.svg?v=south1';
+      portrait.src='/item-art/'+id+'.svg?v=pad1';
       portrait.style.objectFit='contain';
       portrait.style.aspectRatio='512 / 224';
     }
@@ -102,13 +102,16 @@
   const get = (id) => document.getElementById('range-' + id);
   const game = get('game'), arena = get('arena'), board = get('cells'), effects = get('effects');
   if(!game)return;
+  const quick=window.self!==window.top&&new URLSearchParams(location.search).get('quick')==='1';
+  if(quick)document.body.classList.add('range-quick');
+  const fire=get('fire'),prev=get('prev'),next=get('next');
   const device = get('device'), reset = get('reset'), replay = get('replay'), finish = get('finish');
   const waveText = get('wave'), scoreText = get('score'), streakText = get('streak'), accText = get('accuracy');
   const status = get('status'), endScore = get('finish-score');
   const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
   const gear=get('equipment'), gearWrap=get('equipment-wrap'), practice=get('stock'), warmGlow=get('warm-glow');
   const round=window.XilePracticeRounds;
-  const paid=()=>round.isGear(gear.value);
+  const paid=()=>!quick&&round.isGear(gear.value);
   const stock=round.makeStock(paintStock);
   const patterns = [[0,4,8],[1,3,7],[2,4,6],[0,5,7]];
   const kinds = [['circle','圆形'],['diamond','菱形'],['hex','六边形']];
@@ -184,6 +187,9 @@
       button.setAttribute('aria-label', '第' + word[Math.floor(i / 3)] + '行第' + word[i % 3] + '列，' + (target ? target[1] + '靶' : '空位'));
       button.setAttribute('aria-disabled', String(done||pending||(paid()&&!stock.canAttempt())));
     });
+    prev.disabled=next.disabled=done;
+    fire.setAttribute('aria-label',paid()?'发射 · 使用 1 发训练弹':'发射免费光球');
+    fire.setAttribute('aria-disabled',String(done||pending||(paid()&&!stock.canAttempt())));
     focusAt(position, false);
   }
   function fly(to, useRound, onArrival) {
@@ -302,12 +308,19 @@
     event.preventDefault();
     focusAt(next);
   });
+  prev.addEventListener('click',()=>focusAt((position+8)%9,false));
+  next.addEventListener('click',()=>focusAt((position+1)%9,false));
+  fire.addEventListener('click',()=>launch(position));
+  fire.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault();});
   guard?.addEventListener('change',()=>start(false));
   gear.addEventListener('change',()=>{paintGear();if(unconfirmed&&unconfirmed.gearId!==gear.value){unconfirmed=null;stock.abandon();}paintStock();});
   reset.addEventListener('click',() => start(true));
   replay.addEventListener('click',() => start(true));
   start(false);
-  paintStock();stock.watch();loadGear();
-  addEventListener('pageshow',event=>{if(event.persisted)loadGear();});
+  paintStock();
+  if(!quick){
+    stock.watch();loadGear();
+    addEventListener('pageshow',event=>{if(event.persisted)loadGear();});
+  }
   game.hidden = false;
 })();
