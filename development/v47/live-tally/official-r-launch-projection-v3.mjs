@@ -6,6 +6,7 @@ import {SCOPE_V3,MAP_VERSION_V3,PHYSICAL_V3,ONLINE_V3,stationIdsV3,stationByIdV3
 import {encodeStationRowsV3,decodeStationRowsV3,PART_CAP_V3} from './official-station-compact-rows-v3.mjs';
 import {encodeC38RollPackage} from './c38-sealed-roll-adapter.mjs';
 import {npcV2FrozenRollRoot} from './npc-political-v2-receipt.mjs';
+import {makeSourceStationPart,targetStationMemberRoot} from './c38-v3-source-station-seal.mjs';
 
 const F=Object.freeze, H=/^[0-9a-f]{64}$/, ID=/^c38-ref-[A-Za-z0-9_-]{1,54}$/,CID=/^PN[0-9]{9}$/;
 const format='xile-frozen-c38-station-partitions/3';
@@ -28,7 +29,7 @@ export async function crosswalkRootV3(input){
 }
 
 export async function createC38StationProjectionV3({id,registry,commitment,npcManifest,planDigest,rosterBinding,readPrivatePackage,
- readApprovedFutureCrosswalk,eligibility}={}){
+ readApprovedFutureCrosswalk,eligibility,reusableSource}={}){
  need([readPrivatePackage,readApprovedFutureCrosswalk,eligibility?.readPart].every(x=>typeof x==='function')&&
    is(id,ID)&&[registry,commitment,npcManifest].every(x=>is(x,H)),'trusted-input');
  const text=await readPrivatePackage(npcManifest);
@@ -49,10 +50,24 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
    Array.isArray(pin.stationIds)&&pin.stationIds.length===PHYSICAL_V3&&pin.stationIds.every((x,i)=>x===ids[i]),'approved-future-v3-crosswalk-required');
  }
  await verifyFuture();
+ // Only an explicit, separately verified owner alias may use a reusable source.
+ // Any malformed present seal fails closed; a truly absent seal keeps the old wire.
+ const seal=reusableSource&&rosterBinding?await reusableSource.readSeal(npcManifest):null;
+ if(seal)need(seal.sourceId===source.id&&seal.sourceRegistry===source.registry&&seal.sourceCommitment===source.commitment&&
+   seal.basisDigest===p.fence.basisDigest&&seal.directoryRoot===directoryRoot&&seal.leaves.length===p.parts.length,'source-seal-binding');
+ const sealedCheckpoint=({packed,leaf},memberRoot)=>F({part:leaf.part,npcManifest,crosswalkRoot,mappingVersion:MAP_VERSION_V3,
+   memberRoot,packed,sourceSealRoot:seal.sealRoot});
+ const scopedRoot=leaf=>targetStationMemberRoot({id,commitment,npcManifest,crosswalkRoot,
+   rosterBindingRoot:rosterBinding.bindingRoot,sealRoot:seal.sealRoot,leaf});
  async function projectPart(part,visitAssigned){
   need(n(part,0,p.parts.length-1)&&(!visitAssigned||typeof visitAssigned==='function'),'part');
   await verifyFuture();
-  const q=p.parts[part],rows=[],roll=[],members=[],counts=new Uint32Array(PHYSICAL_V3);
+  const q=p.parts[part],cached=seal?await reusableSource.readPart(seal,part):null;
+  if(cached){
+   need(matches(cached.leaf,q),'source-seal-shard');
+   if(!visitAssigned){const memberRoot=await scopedRoot(cached.leaf);await verifyFuture();return sealedCheckpoint(cached,memberRoot);}
+  }
+  const rows=[],roll=[],members=[],counts=new Uint32Array(PHYSICAL_V3);
   let ordinal=q.first;
   const evidence=await eligibility.readPart({fence:p.fence,expectedBasis:p.fence.basisDigest,part,commitment:source.commitment,visit(r){
    need(r?.ordinal===ordinal++&&ordinal<=q.first+q.count&&typeof r.eligible==='boolean','frozen-ordinal');
@@ -74,26 +89,43 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
     const s=stationByIdV3(mapped[i],SCOPE_V3,MAP_VERSION_V3),r=block[i];
     need(s&&s.parentIndex===r.station&&s.ordinal<PHYSICAL_V3,'assigned-outside-parent');
     counts[s.ordinal]++;members.push([r.cid,s.ordinal]);
-    if(visitAssigned)await visitAssigned(r.row,s.id);
+    if(visitAssigned&&!cached)await visitAssigned(r.row,s.id);
    }
   }
   await verifyFuture();
   const sparse=[];counts.forEach((registered,ordinal)=>{if(registered)sparse.push({ordinal,registered});});
+  const packed=encodeStationRowsV3(sparse,packedOpts);
+  if(cached){
+   const actual=await makeSourceStationPart({sourceManifest:npcManifest,directoryRoot,sourcePart:q,members,packed});
+   need(matches(actual.leaf,cached.leaf)&&JSON.stringify(actual.packed)===JSON.stringify(cached.packed),'sealed-source-assignment-drift');
+   // Recheck revocation immediately before releasing validated private members.
+   await reusableSource.readPart(seal,part);await verifyFuture();
+   for(let k=0;k<rows.length;k++)await visitAssigned(rows[k].row,ids[members[k][1]]);
+   await verifyFuture();
+   return sealedCheckpoint(cached,await scopedRoot(cached.leaf));
+  }
   const memberRoot=await digest([format,'members',npcManifest,crosswalkRoot,part,q.rollRoot,members]);
-  return F({part,npcManifest,crosswalkRoot,mappingVersion:MAP_VERSION_V3,memberRoot,packed:encodeStationRowsV3(sparse,packedOpts)});
+  return F({part,npcManifest,crosswalkRoot,mappingVersion:MAP_VERSION_V3,memberRoot,packed});
  }
 
  async function assemble(checkpoints){
   await verifyFuture();
   need(Array.isArray(checkpoints)&&checkpoints.length===p.parts.length,'checkpoint-coverage');
   const totals=new Uint32Array(PHYSICAL_V3);
-  const rows=checkpoints.map((x,part)=>{
+  const rows=await Promise.all(checkpoints.map(async (x,part)=>{
    need(matches(x,{part,npcManifest,crosswalkRoot,mappingVersion:MAP_VERSION_V3})&&is(x.memberRoot,H),'checkpoint-context');
+   if(seal){
+    const leaf=seal.leaves[part];
+    need(x.sourceSealRoot===seal.sealRoot&&x.memberRoot===await scopedRoot(leaf),'source-checkpoint-binding');
+    // The cache record is not needed to verify this checkpoint: its leaf's
+    // signed digest authenticates the exact in-checkpoint compact bytes.
+    await reusableSource.verifyPacked(seal,part,x.packed);
+   }else need(x.sourceSealRoot===undefined,'unsupported-reused-checkpoint');
    const entries=decodeStationRowsV3(x.packed,packedOpts);let registered=0;
    for(const r of entries){registered+=r.registered;totals[r.ordinal]+=r.registered;}
    need(registered===p.parts[part].registered,'part-total');
    return [x.memberRoot,x.packed];
-  });
+  }));
   let manifest=JSON.stringify({...head,rows});const pages=[];
   if(enc.encode(manifest).length>payloadLimit){
    for(let first=0;first<rows.length;first+=pageSize){
