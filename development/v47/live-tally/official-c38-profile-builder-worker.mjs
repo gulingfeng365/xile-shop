@@ -106,3 +106,32 @@ export class C38ProfileBuilder extends WorkerEntrypoint{
  async fetch(){return deny();}
  async readPage(x){return (await runtime(this.env))(x);}
 }
+
+// This reader cannot sign or invent a "no changes" memory ledger. The NPC
+// counter independently verifies the detached signature and the pinned bytes.
+export class C38MemoryAuthorityRead extends WorkerEntrypoint{
+ async fetch(){return deny();}
+ async readAuthority({root,pin,contestId}={}){
+  const e=this.env?.XILE_ELECTION_DB;
+  need(this.env?.ENVIRONMENT==='production'&&this.env.XILE_C38_PROFILES==='approved'&&typeof e?.prepare==='function'&&
+   fit(H,root)&&fit(ID,contestId)&&fit(H,pin?.identityRoot)&&fit(H,pin?.snapshotRoot)&&n(pin?.clockRevision,1,2147483647)&&
+   n(pin?.frozenWorldMs,1767225600000,253402271999999),'memory-archive-scope');
+  const r=await db(e).prepare(`SELECT b.bundle_json,b.public_key,b.key_id
+    FROM xile_c38_signed_political_memory b JOIN xile_ref_npc_v2_authority a
+    ON b.memory_root=json_extract(a.manifest_json,'$.memoryRoot')
+    JOIN xile_ref_publication_seal s ON s.election_id=a.contest_id
+    JOIN xile_new_referendum e ON e.id=a.contest_id AND e.closed_by_ms>=e.end_ms
+    WHERE a.contest_id=? AND b.memory_root=? AND b.cutoff_world_ms=? AND b.clock_revision=?
+    AND json_extract(a.manifest_json,'$.identityRoot')=? AND json_extract(a.manifest_json,'$.snapshotRoot')=?
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=a.contest_id)
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=a.contest_id)`)
+    .bind(contestId,root,pin.frozenWorldMs,pin.clockRevision,pin.identityRoot,pin.snapshotRoot).first();
+  need(typeof r?.bundle_json==='string'&&r.bundle_json.length<=1000000&&r.public_key===this.env.XILE_C38_MEMORY_PUBLIC_KEY&&
+   r.key_id===this.env.XILE_C38_MEMORY_KEY_ID,'missing-or-retired-memory');
+  const v=JSON.parse(r.bundle_json);
+  need(exact(v,['manifest','signature','publicKey','pin'])&&fit(/^[a-f0-9]{128}$/,v.signature)&&v.publicKey===r.public_key&&
+   v.pin?.root===root&&v.pin.keyId===r.key_id&&v.pin.cutoffWorldMs===pin.frozenWorldMs&&v.pin.clockRevision===pin.clockRevision,
+   'memory-archive-evidence');
+  return v;
+ }
+}
