@@ -2,7 +2,7 @@
  * source manifest and shard number. No referendum draft, seed or player
  * session. Only the verified source worker may see temporary individual CIDs. */
 import {verifyOriginalStationSource,makeSourceStationPart,verifySourceStationPartWitness,sourceStationPartWitnessBytes,
- SOURCE_STATION_SEAL,sourceStationSealBytes,createReusableV3SourceStationReader} from './c38-v3-source-station-seal.mjs';
+ SOURCE_STATION_SEAL,SCOPED_SOURCE_STATION_SEAL,sourceStationSignerScope,sameSourceStationSignerScope,sourceStationSealBytes,createReusableV3SourceStationReader} from './c38-v3-source-station-seal.mjs';
 import {MAP_VERSION_V3,SCOPE_V3,PHYSICAL_V3,stationByIdV3,directoryRootV3,projectFrozenNationalSubdivisionV3} from './official-national-station-v3.mjs';
 import {encodeStationRowsV3} from './official-station-compact-rows-v3.mjs';
 import {npcV2FrozenRollRoot} from './npc-political-v2-receipt.mjs';
@@ -19,7 +19,10 @@ const opts=F({mode:'registered',source:'political-npc'});
 const LATEST=253402271999999;
 
 export function createV3SourceStationWarmup({readPrivatePackage,readUniquenessCertificate,eligibility,store,sourceAuditPublicKey,
- stationSealPublicKey,stationSealSigningKey,isStationSealKeyActive,now=Date.now}={}){
+ stationSealPublicKey,stationSealSigningKey,isStationSealKeyActive,signerScope,signerNotAfterUtcMs,now=Date.now}={}){
+ const scope=signerScope===undefined?null:sourceStationSignerScope(signerScope);
+ need(scope?sameSourceStationSignerScope(scope,store?.signerScope)&&n(signerNotAfterUtcMs,1,LATEST):
+  (store?.signerScope===null||store?.signerScope===undefined)&&signerNotAfterUtcMs===undefined,'store-signer-epoch-mismatch');
  need([readPrivatePackage,readUniquenessCertificate,eligibility?.readPart,store?.readSourceByManifest,store?.readSourceStatus,store?.getPartWitness,
   store?.listPartWitnesses,store?.persistPartWitness,store?.persistSeal,store?.readSealRecord,store?.readPartRecord,isStationSealKeyActive,now]
   .every(x=>typeof x==='function')&&[sourceAuditPublicKey,stationSealPublicKey].every(x=>is(H,x))&&sourceAuditPublicKey!==stationSealPublicKey&&
@@ -28,13 +31,13 @@ export function createV3SourceStationWarmup({readPrivatePackage,readUniquenessCe
  const sourceKey=importPublic(sourceAuditPublicKey),publicKey=importPublic(stationSealPublicKey);
  sourceKey.catch(()=>{});publicKey.catch(()=>{});
  const reader=createReusableV3SourceStationReader({readPrivatePackage,readUniquenessCertificate,readSourceStatus:store.readSourceStatus,
-  readSealRecord:store.readSealRecord,readPartRecord:store.readPartRecord,sourceAuditPublicKey,stationSealPublicKey,isStationSealKeyActive,now});
+  readSealRecord:store.readSealRecord,readPartRecord:store.readPartRecord,sourceAuditPublicKey,stationSealPublicKey,isStationSealKeyActive,...(scope?{signerScope:scope}:{}),now});
  const key=(ctx)=>[ctx.sourceManifest,MAP_VERSION_V3,ctx.directoryRoot];
- async function still(ctx,{issuedAtUtcMs=now(),expiresAtUtcMs=ctx.sourceExpiry}={}){
+ async function still(ctx,{issuedAtUtcMs=now(),expiresAtUtcMs=ctx.sealExpiry}={}){
   const at=now(),x=await store.readSourceStatus(ctx.sourceId,ctx.sourceManifest);
   need(x?.active===true&&same(x,ctx,['sourceId','sourceManifest','sourceAuditSignature'])&&x.expiresAtUtcMs===ctx.sourceExpiry&&
    n(at,1,x.expiresAtUtcMs-1)&&n(issuedAtUtcMs,1,at)&&n(expiresAtUtcMs,at+1,x.expiresAtUtcMs)&&
-   await isStationSealKeyActive(F({publicKey:stationSealPublicKey,issuedAtUtcMs,expiresAtUtcMs,nowUtcMs:at}))===true,
+   await isStationSealKeyActive(F({publicKey:stationSealPublicKey,...(scope?{signerScope:scope}:{}),issuedAtUtcMs,expiresAtUtcMs,nowUtcMs:at}))===true,
    'source-or-station-key-expired-revoked-or-diverged');
  }
  async function approved(sourceManifest){
@@ -43,14 +46,14 @@ export function createV3SourceStationWarmup({readPrivatePackage,readUniquenessCe
   need(x?.active===true&&x.sourceManifest===sourceManifest&&is(SIG,x.sourceAuditSignature)&&n(x.expiresAtUtcMs,now()+1,LATEST),'no-active-source');
   const v=await verifyOriginalStationSource({sourceId:x.sourceId,sourceManifest,readPrivatePackage,readUniquenessCertificate,sourceAuditKey:await sourceKey});
   need(v.sourceAuditSignature===x.sourceAuditSignature,'original-signature-diverged');
-  const ctx=F({...v,directoryRoot:await directoryRootV3(),sourceExpiry:x.expiresAtUtcMs});
+  const ctx=F({...v,directoryRoot:await directoryRootV3(),sourceExpiry:x.expiresAtUtcMs,sealExpiry:scope?Math.min(x.expiresAtUtcMs,signerNotAfterUtcMs):x.expiresAtUtcMs});
   await still(ctx);return ctx;
  }
  async function sign(wire){
   const b=await crypto.subtle.sign('Ed25519',stationSealSigningKey,wire);
   need(await crypto.subtle.verify('Ed25519',await publicKey,b,wire),'independent-signer-mismatch');return hex(b);
  }
- const message=(ctx,leaf)=>sourceStationPartWitnessBytes({...ctx,leaf});
+ const message=(ctx,leaf)=>sourceStationPartWitnessBytes({...ctx,...(scope?{signerScope:scope}:{}),leaf});
  async function verified(ctx,part,row){
   const original=ctx.package.parts[part];
   need(row&&is(SIG,row.signature)&&original,'missing-part-witness');
@@ -118,9 +121,9 @@ export function createV3SourceStationWarmup({readPrivatePackage,readUniquenessCe
    const verifiedRows=await Promise.all(rows.map((x,i)=>verified(ctx,first+i,x)));
    leaves.push(...verifiedRows.map(x=>x.leaf));
   }
-  const issuedAtUtcMs=now(),expiresAtUtcMs=ctx.sourceExpiry;
+  const issuedAtUtcMs=now(),expiresAtUtcMs=ctx.sealExpiry;
   await still(ctx,{issuedAtUtcMs,expiresAtUtcMs});
-  const header=F({format:SOURCE_STATION_SEAL,sourceId:p.id,sourceManifest,sourceRegistry:p.registry,sourceCommitment:p.commitment,basisDigest:p.fence.basisDigest,
+  const header=F({format:scope?SCOPED_SOURCE_STATION_SEAL:SOURCE_STATION_SEAL,...(scope?{signerScope:scope}:{}),sourceId:p.id,sourceManifest,sourceRegistry:p.registry,sourceCommitment:p.commitment,basisDigest:p.fence.basisDigest,
    sourceAuditSignature:ctx.sourceAuditSignature,mappingVersion:MAP_VERSION_V3,scope:SCOPE_V3,directoryRoot:ctx.directoryRoot,
    leaves:F(leaves),issuedAtUtcMs,expiresAtUtcMs});
   const signature=await sign(sourceStationSealBytes(header));await still(ctx,{issuedAtUtcMs,expiresAtUtcMs});
