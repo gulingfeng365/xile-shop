@@ -46,7 +46,7 @@ function combine(parts){
   acc.set(key,{lane:x.lane,id:x.choice,votes:prior+x.votes});}
  return [...acc.values()];
 }
-export function createChamberElectionService({db,runtime,ownerUid,readPlayerSession,readFrozenProposal,readPublicScope,runNpcAttendance}={}){
+export function createChamberElectionService({db,runtime,ownerUid,readPlayerSession,readFrozenProposal,readPublicScope,runNpcAttendance,ownerControls}={}){
  if(!db?.prepare||!runtime?.publicBallot||!runtime?.preflight||typeof readPlayerSession!=='function'||
   typeof readPublicScope!=='function'||typeof ownerUid!=='string'||!ownerUid||typeof readFrozenProposal!=='function')throw Error('chamber-site-unbound');
  const status=async(owner,uid)=>typeof uid==='string'&&uid===owner&&Boolean(await readPlayerSession(uid));
@@ -58,6 +58,9 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
  const get=async(sql,...p)=>dbPrimary(db).prepare(sql).bind(...p).first();
  const all=async(sql,...p)=>{const a=await dbPrimary(db).prepare(sql).bind(...p).all();if(!a?.success)throw Error('chamber-read-failed');return a.results??[];};
  async function progress(id,row){
+  const action=(await ownerControls?.status("parliamentary",id))?.action;
+  if(action==="delete")return null;
+  if(action==="cancel")return {contestId:id,stage:"canceled",choices:[]};
   if(row.national)return readNationalProgress(db,id);
   const v=await get(clockSql,id);if(!v)return null;
   const base={contestId:id,timeBasis:'game',opensAtMs:v.opensAtMs,closesAtMs:v.closesAtMs};
@@ -104,7 +107,7 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
    if(!cleanId(id))return {ok:false,status:400,code:'INVALID_CONTEST'};
    const meta=await get(visibleSql,id);if(!meta)return {ok:false,status:404,code:'CONTEST_NOT_FOUND'};
    await runtime.publicBallot(id);
-   return {ok:true,progress:await progress(id,meta)};
+   const value=await progress(id,meta);return value?{ok:true,progress:value}:{ok:false,status:404,code:"CONTEST_NOT_FOUND"};
   },
   async publish(id,uid){
    if(!cleanId(id))return {ok:false,status:400,code:'INVALID_PROPOSAL'};
@@ -114,7 +117,8 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
    if(!cleanId(id))return {ok:false,status:400,code:'INVALID_CONTEST'};
    const s=await auth(uid);if(!s)return {ok:false,status:401,code:'AUTHENTICATION_REQUIRED'};
    const meta=await get(visibleSql,id);if(!meta)return {ok:false,status:404,code:'CONTEST_NOT_FOUND'};
-   return runtime.cast(id,input,s);
+   if(await ownerControls?.status("parliamentary",id))return {ok:false,status:404,code:"CONTEST_NOT_FOUND"};
+   try{return await runtime.cast(id,input,s);}catch(error){if(String(error).includes("formal_contest_stopped"))return {ok:false,status:409,code:"CONTEST_STOPPED"};throw error;}
   },
   // Private scheduled invocation only; never expose webhook initiation. An NPC
   // attendance provider must have signed queue, scoped actor, and idempotency.
@@ -124,6 +128,7 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
     throw Error('chamber-tick-budget');
    const contests=await all(scheduledSql),results=[];
    for(const p of contests){
+    if(await ownerControls?.status("parliamentary",p.id))continue;
     const readback=await runtime.preflight(p.id);
     if(!readback.ready){results.push({id:p.id,state:'blocked'});continue;}
     if(p.current_ms<p.poll_close_ms){
