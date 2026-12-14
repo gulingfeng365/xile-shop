@@ -1,0 +1,33 @@
+{
+  "schema": "xile-formal-owner-territory-machine-verification/1",
+  "clock": "UTC+08:00",
+  "state": "registered-production-geography-only",
+  "revision": "federal-owner-20261215-v1",
+  "review": {
+    "revision": 1,
+    "decision": "approve",
+    "basisDigest": "ba04700f1aefa96583fc2cca9bd999bd586d1f98f3fb75adfdb7bbbe6e332210"
+  },
+  "canonicalManifestRoot": "911a6be8904fb0bcc5419d88167abd672511c7dacdda63d6507ddf578ae48156",
+  "units": {
+    "federal": 1,
+    "state": 12,
+    "city": 63,
+    "district": 296,
+    "total": 372
+  },
+  "productionVerification": {
+    "canonicalHashVerified": true,
+    "ed25519ProofVerified": true,
+    "publicKeyBindingPinVerified": true,
+    "worker": "xile-private-official-territory-material",
+    "workerDeployment": "639c53d2-d150-4643-bde1-d5b7981febf6",
+    "publicKeyFingerprint": "11d0765d36ee0b4f97abe5715b5ddd01ab1123d866020ecce8b3795efce9ecb2",
+    "dedicatedWorkerSecretPresent": true,
+    "workersDevAndPreviewDisabled": true,
+    "legacyApprovalCount": 0,
+    "federalContestCount": 0,
+    "ballotSealCount": 0
+  },
+  "scope": "No Assembly, clock, referendum, candidate, voter, station or election release changes."
+}
