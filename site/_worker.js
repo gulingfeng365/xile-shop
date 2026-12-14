@@ -7653,7 +7653,70 @@ async function onRequestGet4({request,env}) {
 }
 
 // ../.wrangler/tmp/pages-fTdlne/functionsRoutes-0.10257687097351331.mjs
+// BEGIN private chamber HTTP bridge; generated into the Pages bundle.
+// Only the existing /assembly screen calls this endpoint.
+async function chamberElectionHttp(request,env){
+ const reply=(body,status=200)=>json(body,status,{'referrer-policy':'same-origin'});
+ if(!['GET','POST'].includes(request.method))return json({ok:false,code:'METHOD_NOT_ALLOWED'},405,{Allow:'GET, POST'});
+ const svc=env.XILE_CHAMBER_OPERATIONS;
+ if(!svc?.snapshot||!svc?.progress||!svc?.publish||!svc?.cast)return reply({ok:false,code:'CHAMBER_NOT_RELEASED'},503);
+ const valid=x=>typeof x==='string'&&/^[\p{L}\p{N}][\p{L}\p{N}_.:-]{0,95}$/u.test(x)&&x.normalize('NFC')===x;
+ try{
+  if(request.method==='GET'){
+   const q=new URL(request.url).searchParams;
+   if(q.has('contest')){
+    if(!valid(q.get('contest')))return reply({ok:false,code:'INVALID_CONTEST'},400);
+    const out=await svc.progress(q.get('contest'));
+    return reply(out,out?.ok?200:out?.status||503);
+   }
+   const tier=q.get('tier')??'federal';
+   if(!['federal','state','city','district'].includes(tier))return reply({ok:false,code:'INVALID_TIER'},400);
+   const a=await currentUser(request,env);
+   if(a.error)return reply({ok:false,code:'LOGIN_CHECK_UNAVAILABLE'},503);
+   const out=await svc.snapshot(tier,a.user?.id??null);
+   if(out?.ok)return reply({...out,canPublish:out.canPublish===true&&tier==='federal'&&!!env.XILE_OWNER_UID&&a.user?.id===env.XILE_OWNER_UID});
+   return reply(out,out?.ok?200:out?.status||503);
+  }
+  if(!sameOrigin(request))return reply({ok:false,code:'INVALID_ORIGIN'},403);
+  const a=await currentUser(request,env);
+  if(a.error)return reply({ok:false,code:'LOGIN_CHECK_UNAVAILABLE'},503);
+  if(!a.user)return reply({ok:false,code:'AUTHENTICATION_REQUIRED'},401);
+  if(request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+   return reply({ok:false,code:'INVALID_CONTENT_TYPE'},415);
+  const reader=request.body?.getReader();
+  if(!reader)return reply({ok:false,code:'INVALID_BODY'},400);
+  let body='',len=0;
+  try{
+   const decoding=new TextDecoder('utf-8',{fatal:true});
+   for(;;){
+    const chunk=await reader.read();if(chunk.done)break;
+    len+=chunk.value.length;if(len>4096){await reader.cancel();return reply({ok:false,code:'BODY_TOO_LARGE'},413);}
+    body+=decoding.decode(chunk.value,{stream:true});
+   }
+   body+=decoding.decode();
+  }catch{return reply({ok:false,code:'INVALID_BODY'},400);}
+  let input;
+  try{input=JSON.parse(body);}catch{return reply({ok:false,code:'INVALID_BODY'},400);}
+  if(!input||typeof input!=='object'||Array.isArray(input))return reply({ok:false,code:'INVALID_BODY'},400);
+  if(input.action==='publish-federal'){
+   if(!env.XILE_OWNER_UID||a.user.id!==env.XILE_OWNER_UID)return reply({ok:false,code:'SUPER_ADMIN_REQUIRED'},403);
+   if(Object.keys(input).length!==2||!valid(input.approvedProposalId))return reply({ok:false,code:'INVALID_PROPOSAL'},400);
+   const out=await svc.publish(input.approvedProposalId,a.user.id);
+   return reply(out,out?.ok?201:out?.status||503);
+  }
+  if(input.action==='cast'){
+   const choice=['partySlateId','independentNominationId'].filter(k=>Object.hasOwn(input,k));
+   if(choice.length!==1||Object.keys(input).length!==4||!valid(input.contestId)||!valid(input[choice[0]])||
+    typeof input.requestId!=='string'||!/^[0-9a-f-]{36}$/i.test(input.requestId))return reply({ok:false,code:'INVALID_BALLOT_CHOICE'},400);
+   const out=await svc.cast(input.contestId,{requestId:input.requestId,[choice[0]]:input[choice[0]]},a.user.id);
+   return reply(out,out?.ok?200:out?.status||503);
+  }
+  return reply({ok:false,code:'INVALID_ACTION'},400);
+ }catch{return reply({ok:false,code:'CHAMBER_UNAVAILABLE'},503);}
+}
+// END private chamber HTTP bridge
 var routes = [
+  { routePath: "/api/world/chamber-elections", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>chamberElectionHttp(request,env)] },
   { routePath: "/api/world/community-calendar", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldGather(request,env)] },
   { routePath: "/api/world/store-shift", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStock(request,env)] },
   { routePath: "/api/world/kitchen", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldKitchen(request,env)] },
