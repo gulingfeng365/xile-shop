@@ -1,12 +1,13 @@
 // Server-only chamber composition. Publish this as a private service binding;
 // its fetch must not expose a routable endpoint. The site passes an already
 // authenticated account UID, never a session cookie or a client-supplied CID.
-import {createNationalChamberPublisher,readNationalProgress,publishNationalStation,FEDERAL_PARTIES} from './chamber-national-station.mjs';
+import {createNationalChamberPublisher,readNationalProgress,publishNationalStation} from './chamber-national-station.mjs';
+import {createPartyRegistrar,listRegisteredParties,assertRegisteredPartySlates} from './chamber-party-registry.mjs';
 import {createChamberClosedTally} from './chamber-closed-tally.mjs';
 const cleanId=x=>typeof x==='string'&&/^[\p{L}\p{N}][\p{L}\p{N}_.:-]{0,95}$/u.test(x)&&x.normalize('NFC')===x;
 const tiers=new Set(['federal','state','city','district']);
 const dbPrimary=db=>typeof db.withSession==='function'?db.withSession('first-primary'):db;
-const listSql=`SELECT c.contest_id id,c.tier,c.scope_id scope,
+const listSql=`SELECT c.contest_id id,c.tier,c.scope_id scope,c.frozen_world_ms freeze,
  (n.contest_id IS NOT NULL) national 
  FROM xile_chamber_contest c JOIN xile_chamber_ballot_basis b USING(contest_id)
  JOIN xile_chamber_ballot_seal s USING(contest_id) LEFT JOIN xile_chamber_national_release n USING(contest_id)
@@ -15,7 +16,7 @@ const listSql=`SELECT c.contest_id id,c.tier,c.scope_id scope,
  AND (SELECT COUNT(*) FROM xile_chamber_release_pin p WHERE p.contest_id=c.contest_id AND p.kind IN ('eligibility','slate'))=2
  ORDER BY CASE WHEN n.contest_id IS NULL OR n.poll_clock='game' THEN c.polls_close_ms>w.world_ms
  ELSE n.poll_close_ms>w.server_ms END DESC,c.frozen_world_ms DESC LIMIT 24`;
-const visibleSql=`SELECT c.tier,c.scope_id scope,(n.contest_id IS NOT NULL) national
+const visibleSql=`SELECT c.tier,c.scope_id scope,c.frozen_world_ms freeze,(n.contest_id IS NOT NULL) national
  FROM xile_chamber_contest c JOIN xile_chamber_ballot_basis b USING(contest_id)
  JOIN xile_chamber_ballot_seal s USING(contest_id) LEFT JOIN xile_chamber_national_release n USING(contest_id)
  WHERE c.contest_id=?1 AND NOT EXISTS(SELECT 1 FROM xile_chamber_contest_stop z WHERE z.contest_id=c.contest_id)
@@ -52,6 +53,7 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
  const auth=async uid=>typeof uid==='string'&&uid?await readPlayerSession(uid):null;
  const ownerPublisher=createNationalChamberPublisher({db,ownerUid,readFrozenProposal,
   verifySession:async uid=>({active:await status(ownerUid,uid),uid})});
+ const registerParty=createPartyRegistrar({db,readPlayerSession});
  const closedTally=createChamberClosedTally(db,{readNationalClock:true});
  const get=async(sql,...p)=>dbPrimary(db).prepare(sql).bind(...p).first();
  const all=async(sql,...p)=>{const a=await dbPrimary(db).prepare(sql).bind(...p).all();if(!a?.success)throw Error('chamber-read-failed');return a.results??[];};
@@ -70,11 +72,11 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
   const basis=await runtime.publicBallot(id);
   if(!basis||basis.contestId!==id||basis.tier!==meta.tier||basis.scopeId!==meta.scope||!Array.isArray(basis.parties)||!Array.isArray(basis.independents))
    throw Error('chamber-slate-identity-mismatch');
-  let parties=basis.parties;
-  if(meta.national){
-   const labels=new Map(FEDERAL_PARTIES.map(x=>[x.id,x.name]));
-   if(parties.some(x=>labels.get(x.id)!==x.label))throw Error('chamber-party-registry-mismatch');
-  }
+  const parties=basis.parties;
+  const epoch=await get('SELECT start_world_ms FROM xile_chamber_party_registry_epoch WHERE singleton=1');
+  if(!Number.isSafeInteger(epoch?.start_world_ms))throw Error('chamber-party-registry-unbound');
+  if(meta.national||meta.freeze>epoch.start_world_ms)
+   await assertRegisteredPartySlates(db,meta.freeze,parties);
   const location=await readPublicScope({contestId:id,tier:meta.tier,scopeId:meta.scope});
   if(typeof location?.name!=='string'||location.name.length<1||location.name.length>100)throw Error('chamber-missing-public-territory');
   const p=await progress(id,meta);if(!p)return null;
@@ -83,6 +85,8 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
    parties,independents:basis.independents,eligible:myEligibility?.eligible===true,progress:p};
  }
  return Object.freeze({
+  registerParty,
+  partyDirectory:()=>listRegisteredParties(db),
   async snapshot(tier,uid){
    if(!tiers.has(tier))return {ok:false,status:400,code:'INVALID_TIER'};
    const s=await auth(uid),list=await all(listSql,tier);
@@ -90,7 +94,8 @@ export function createChamberElectionService({db,runtime,ownerUid,readPlayerSess
    // table has a seal row; fail closed when a package is revoked or missing.
    const outcome=await Promise.allSettled(list.map(x=>details(x.id,x,s)));
    return {ok:true,tier,canPublish:tier==='federal'&&await status(ownerUid,uid),
-    parties:tier==='federal'?FEDERAL_PARTIES:undefined,
+    parties:await listRegisteredParties(db),
+    canRegisterParty:!!s,
     contests:outcome.flatMap(x=>x.status==='fulfilled'&&x.value?[x.value]:[]),
     awaitingVerification:outcome.some(x=>x.status==='rejected'),
     viewer:!!s};

@@ -1,5 +1,6 @@
 import {WorkerEntrypoint} from 'cloudflare:workers';
 import {createOfficialChamberRuntime} from './official-chamber-runtime.mjs';
+import {createPartyRegistrar,listRegisteredParties} from './chamber-party-registry.mjs';
 import {createChamberElectionService} from './chamber-election-service.mjs';
 
 const hidden=()=>new Response(null,{status:404});
@@ -46,6 +47,11 @@ export class ChamberElectionOperations extends WorkerEntrypoint {
  async snapshot(tier,uid){return build(this.env).snapshot(tier,uid);}
  async progress(id){return build(this.env).progress(id);}
  async cast(id,input,uid){return build(this.env).cast(id,input,uid);}
+ async registerParty(input,uid){
+  const env=this.env;if(!env.WORLD||!env.CHAMBER_PRINCIPALS)throw Error('party-registrar-unbound');
+  return createPartyRegistrar({db:env.WORLD,readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)})(input,uid);
+ }
+ async partyDirectory(){return listRegisteredParties(this.env.WORLD);}
  async publish(id,uid){return build(this.env).publish(id,uid);}
 }
 export default {fetch:hidden,scheduled(_controller,env,ctx){

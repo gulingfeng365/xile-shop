@@ -13,7 +13,7 @@
     $('pl-title').textContent=label;
     parent.dispatchEvent(new CustomEvent('xile:chamber-tier',{detail:{tier:button.dataset.tier}}));
     $('pl-scope').textContent=label+' · 参选与任职';
-    $('pl-ratio').textContent='每个圆点代表一席。独立人士专席占 '+(100*independent/total).toFixed(1)+'%。';
+    $('pl-ratio').textContent='每个圆点代表一席。左侧为独立人士专席，右侧为政党名单席位。独立专席占 '+(100*independent/total).toFixed(1)+'%。';
     $('pl-count').textContent=total;
     $('pl-independent').textContent=independent+' 席';
     $('pl-other').textContent=(total-independent)+' 席';
@@ -22,24 +22,32 @@
     // with each ring receiving a proportional share of reserved seats.
     const rings=Math.max(3,Math.round(Math.sqrt(total/4)));
     const radii=Array.from({length:rings},(_,i)=>87+i*128/(rings-1));
-    const sum=radii.reduce((a,b)=>a+b,0), dots=document.createDocumentFragment();
+    const sum=radii.reduce((a,b)=>a+b,0);
+    const group=(lane,label)=>{
+      const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('data-seat-lane',lane);g.setAttribute('aria-label',label);return g;
+    };
+    const reservedDots=group('independent','独立人士专席'),partyDots=group('party','政党名单席位');
+    const gap=.09, split=(Math.PI-gap)*independent/total;
     let used=0,allocated=0,running=0;
     for(const r of radii){
       running+=r;
       const n=Math.round(total*running/sum)-used;
       const reserve=Math.round(independent*running/sum)-allocated;
       for(let i=0;i<n;i++){
-        const a=(i+.5)*Math.PI/n;
+        const inReserved=i<reserve;
+        // Keep a real visual break, with a separate SVG group for each lane.
+        const a=inReserved?(i+.5)*split/reserve:split+gap+(i-reserve+.5)*(Math.PI-split-gap)/(n-reserve);
         const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
         dot.setAttribute('cx',(230-r*Math.cos(a)).toFixed(2));
         dot.setAttribute('cy',(228-r*Math.sin(a)).toFixed(2));
         dot.setAttribute('r',Math.min(9.5, .376*Math.PI*r/n, .376*128/(rings-1)).toFixed(2));
-        dot.setAttribute('class',i<reserve?'pl-reserved':'pl-remaining');
-        dots.append(dot);
+        dot.setAttribute('class',inReserved?'pl-reserved':'pl-remaining');
+        (inReserved?reservedDots:partyDots).append(dot);
       }
       used+=n;allocated+=reserve;
     }
-    svg.replaceChildren(dots);
+    svg.replaceChildren(reservedDots,partyDots);
   }
   const selectTier=()=>{
     const tier=new URL(location.href).searchParams.get('tier');
@@ -83,6 +91,37 @@
   const res=await fetch(endpoint+path,opts);
   return res.json();
  }
+ const partyForm=get('chamber-party-form'),registration=get('chamber-party-registration'),partyStatus=get('chamber-party-status');
+ async function loadParties(){
+  if(!partyRegistry||!registration)return;
+  try{
+   const out=await api('?partyRegistry=1');
+   if(out.ok!==true||!Array.isArray(out.parties))throw Error('registry');
+   const ul=d('ul');
+   for(const p of out.parties){
+    const li=d('li',p.name);
+    if(p.manifesto)li.append(d('p',p.manifesto));ul.append(li);
+   }
+   partyRegistry.replaceChildren(ul);
+   registration.hidden=out.canRegisterParty!==true;
+  }catch{
+   if(!partyRegistry.querySelector('ul'))partyRegistry.textContent='暂时无法读取政党名录。';
+  }
+ }
+ let partyRequest=null;
+ partyForm?.addEventListener('submit',async e=>{
+   e.preventDefault();if(registration.hidden)return;
+   const fields=new FormData(partyForm),name=fields.get('name'),manifesto=fields.get('manifesto');
+   const fingerprint=JSON.stringify([name,manifesto]);
+   if(!partyRequest||partyRequest.fingerprint!==fingerprint)partyRequest={fingerprint,id:crypto.randomUUID()};
+   const button=partyForm.querySelector('button');if(button.disabled)return;button.disabled=true;
+   try{
+    const out=await api('',{action:'register-party',name,manifesto,requestId:partyRequest.id});
+    partyStatus.textContent=out.ok?'政党「'+out.party.name+'」已登记。':messages[out.code]??'暂未确认登记，请保留表单重试。';
+    if(out.ok){partyForm.reset();partyRequest=null;await loadParties();}
+   }catch{partyStatus.textContent='登记状态未确认，请保留表单重试。';}
+   finally{button.disabled=false;}
+ });
  function update(card,p){
   if(!p)return;
   card.stage=p.stage;card.state.textContent=badge(p);
@@ -168,9 +207,7 @@
    const val=await api('?tier='+encodeURIComponent(tier));
    if(id!==epoch)return;
    active=val.ok===true;ownerPanel.hidden=!active||tier!=='federal'||val.canPublish!==true;
-   if(!active){notice.textContent=messages[val.code]??'暂时读不到正式选举公告。';cards.clear();cardList.replaceChildren();partyRegistry.replaceChildren();return;}
-   partyRegistry.replaceChildren();
-   if(val.parties?.length)partyRegistry.append(d('p','初始联邦政党：'+val.parties.map(x=>x.name).join('、')+'。'));
+   if(!active){notice.textContent=messages[val.code]??'暂时读不到正式选举公告。';cards.clear();cardList.replaceChildren();return;}
    cards.clear();const entries=[];
    for(const x of val.contests??[]){
     if(x.tier!==tier)continue;const card=makeContest(x,val.viewer===true);cards.set(x.id,card);entries.push(card.node);
@@ -213,5 +250,5 @@
   if(e.detail?.tier===tier)return;tier=e.detail.tier;ownerPanel.hidden=true;ownerStatus.textContent='';void snapshot(true);
  });
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){void snapshot();void live();}});
- setInterval(live,2000);setInterval(snapshot,20000);void snapshot(true);
+ setInterval(live,2000);setInterval(snapshot,20000);setInterval(loadParties,60000);void snapshot(true);void loadParties();
 })();

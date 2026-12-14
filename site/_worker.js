@@ -7664,6 +7664,12 @@ async function chamberElectionHttp(request,env){
  try{
   if(request.method==='GET'){
    const q=new URL(request.url).searchParams;
+   if(q.get('partyRegistry')==='1'&&q.size===1){
+    if(!svc.partyDirectory)return reply({ok:false,code:'PARTY_REGISTRATION_NOT_READY'},503);
+    const a=await currentUser(request,env);
+    if(a.error)return reply({ok:false,code:'LOGIN_CHECK_UNAVAILABLE'},503);
+    return reply({ok:true,parties:await svc.partyDirectory(),canRegisterParty:!!a.user});
+   }
    if(q.has('contest')){
     if(!valid(q.get('contest')))return reply({ok:false,code:'INVALID_CONTEST'},400);
     const out=await svc.progress(q.get('contest'));
@@ -7698,6 +7704,11 @@ async function chamberElectionHttp(request,env){
   let input;
   try{input=JSON.parse(body);}catch{return reply({ok:false,code:'INVALID_BODY'},400);}
   if(!input||typeof input!=='object'||Array.isArray(input))return reply({ok:false,code:'INVALID_BODY'},400);
+  if(input.action==='register-party'){
+   if(typeof svc.registerParty!=='function')return reply({ok:false,code:'PARTY_REGISTRATION_NOT_READY'},503);
+   const out=await svc.registerParty(input,a.user.id);
+   return reply(out,out?.ok?(out.replayed?200:201):out?.status||503);
+  }
   if(input.action==='publish-federal'){
    if(!env.XILE_OWNER_UID||a.user.id!==env.XILE_OWNER_UID)return reply({ok:false,code:'SUPER_ADMIN_REQUIRED'},403);
    if(Object.keys(input).length!==2||!valid(input.approvedProposalId))return reply({ok:false,code:'INVALID_PROPOSAL'},400);

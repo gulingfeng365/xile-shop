@@ -225,11 +225,13 @@ export async function handleChamberDraft(request,env){
 }
 // Owner-only draft candidate preparation. These names never feed formal ballot
 // or nomination tables; a found identity is not a finding of eligibility.
-const LIST_PARTIES=Object.freeze([
- {id:'democratic-alliance',label:'民主联盟党'},
- {id:'social-democratic',label:'社会民主党'},
- {id:'conservative',label:'保守党'}
-]);
+async function registeredPartiesForDraft(env){
+ const rows=await env.XILE_CHAMBER_OPERATIONS?.partyDirectory?.();
+ if(!Array.isArray(rows)||rows.length<3||rows.length>10_000||rows.some(p=>!PARTY_ID.test(p?.id??'')||!safeName(p.name)))
+  throw Error('draft-party-registry-unavailable');
+ return rows.map(x=>({id:x.id,label:x.name}));
+}
+const PARTY_ID=/^(?:democratic-alliance|social-democratic|conservative|party-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const LIST_TIERS=['federal','state','city','district'];
 const P_ID=/^[A-Z0-9-]{1,64}$/;
 const P_VERSION=/^[0-9]+(?:\.[0-9]+){1,4}$/;
@@ -276,16 +278,18 @@ function parseLists(v){
  if(!shape(v,['action','draftId','tier','territoryId','expectedRevision','requestId','planVersion','partyLists','independents'])||
  v.action!=='save-lists'||!DRAFT.test(v.draftId??'')||!LIST_TIERS.includes(v.tier)||!P_ID.test(v.territoryId??'')||
  !UUID.test(v.requestId??'')||!P_VERSION.test(v.planVersion??'')||!Number.isInteger(v.expectedRevision)||
- v.expectedRevision<0||v.expectedRevision>=1_000_000||!Array.isArray(v.partyLists)||v.partyLists.length>3)return null;
+ v.expectedRevision<0||v.expectedRevision>=1_000_000||!Array.isArray(v.partyLists)||v.partyLists.length>800)return null;
  const seen=new Set(),parties=[];
  for(const p of v.partyLists){
-  if(!shape(p,['partyId','candidates'])||!LIST_PARTIES.some(x=>x.id===p.partyId)||seen.has(p.partyId))return null;
+  if(!shape(p,['partyId','candidates'])||!PARTY_ID.test(p.partyId??'')||seen.has(p.partyId))return null;
   const ids=refs(p.candidates);if(ids===null)return null;
   seen.add(p.partyId);parties.push({partyId:p.partyId,candidates:ids});
  }
  const independent=refs(v.independents),all=independent===null?[]:[...independent,...parties.flatMap(p=>p.candidates)];
  if(independent===null||all.length>800||new Set(all).size!==all.length)return null;
- parties.sort((a,b)=>LIST_PARTIES.findIndex(x=>x.id===a.partyId)-LIST_PARTIES.findIndex(x=>x.id===b.partyId));
+ const original=['democratic-alliance','social-democratic','conservative'];
+ const order=id=>{const i=original.indexOf(id);return i<0?3:i;};
+ parties.sort((a,b)=>order(a.partyId)-order(b.partyId)||(a.partyId<b.partyId?-1:a.partyId>b.partyId?1:0));
  return {draftId:v.draftId,tier:v.tier,territoryId:v.territoryId,rev:v.expectedRevision,version:v.planVersion,
   requestId:v.requestId,parties,independent,all};
 }
@@ -333,11 +337,11 @@ async function handleChamberDraftList(input,env,db,owner,check){
  if(input.action==='load-lists'){
   if(!shape(input,['action','draftId'])||!DRAFT.test(input.draftId??''))return malformed();
   if(Number((await db.prepare(readHead).bind(owner,input.draftId).first())?.n)<1)return bad('NOT_FOUND',404);
-  const [plan,data]=await Promise.all([verifiedPlan(env.CHAMBER_DRAFT_TERRITORIES),
-   db.prepare(listLatest).bind(owner,input.draftId).all()]);
+  const [plan,data,parties]=await Promise.all([verifiedPlan(env.CHAMBER_DRAFT_TERRITORIES),
+   db.prepare(listLatest).bind(owner,input.draftId).all(),registeredPartiesForDraft(env)]);
   if(!data?.success)return bad('DRAFT_UNAVAILABLE',503);
   if(!await check())return bad('NOT_FOUND',404);
-  return response({ok:true,state:'draft-lists',canPublish:false,parties:LIST_PARTIES,planVersion:plan.version,
+  return response({ok:true,state:'draft-lists',canPublish:false,parties,planVersion:plan.version,
    territories:plan.rows,lists:data.results.map(draftReadList),
    canResolveNpcs:typeof env.CHAMBER_DRAFT_CANDIDATES?.resolveDraftNpcs==='function'});
  }
@@ -349,6 +353,8 @@ async function handleChamberDraftList(input,env,db,owner,check){
  const replayed=row=>row.intent_sha256===intent
   ?response({ok:true,list:draftReadList(row),replayed:true,canPublish:false}):bad('REQUEST_ID_MISMATCH',409);
  const prior=await lookup();if(prior)return replayed(prior);
+ const registered=new Set((await registeredPartiesForDraft(env)).map(x=>x.id));
+ if(p.parties.some(x=>!registered.has(x.partyId)))return malformed();
  const plan=await verifiedPlan(env.CHAMBER_DRAFT_TERRITORIES);
  if(p.version!==plan.version)return bad('TERRITORY_PLAN_CHANGED',409);
  const location=plan.map.get(p.territoryId);

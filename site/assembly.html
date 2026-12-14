@@ -6,8 +6,8 @@
   <title>议会入口｜喜乐城</title>
   <meta name="description" content="查看联邦、州、市、区议会的席位设置和选举信息，另可参与站内议案表决。">
   <link rel="stylesheet" href="/assembly.css?v=20261213a">
-  <link rel="stylesheet" href="/parliament.css?v=41">
-  <script defer src="/parliament.js?v=national-chamber-candidate2"></script>
+  <link rel="stylesheet" href="/parliament.css?v=42-parties">
+  <script defer src="/parliament.js?v=registered-parties-1"></script>
   <script defer src="/assembly.js?v=20261213a"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script><link rel="stylesheet" href="/civic-digest.css?v=m47">
 <script defer src="/civic-digest.js?v=m47"></script>
@@ -72,7 +72,7 @@
         <h2 id="pl-title">联邦议会</h2>
         <dl>
           <div><dt>独立人士专席</dt><dd id="pl-independent">150 席</dd></div>
-          <div><dt>其余席位</dt><dd id="pl-other">350 席</dd></div>
+          <div><dt>政党名单席位</dt><dd id="pl-other">350 席</dd></div>
         </dl>
         <p id="pl-ratio">每个圆点代表一席。</p>
       </div>
@@ -92,7 +92,20 @@
     <section class="as-panel" id="chamber-election-panel" aria-labelledby="chamber-election-title">
       <h3 id="chamber-election-title">本级议会选举</h3>
       <p id="chamber-election-notice" role="status" aria-live="polite">正在读取本级选举公告…</p>
-      <div id="chamber-election-parties"></div>
+      <section id="chamber-party-section" aria-labelledby="chamber-party-title">
+        <h4 id="chamber-party-title">已登记的游戏政党</h4>
+        <div id="chamber-election-parties">正在读取政党名录…</div>
+        <details id="chamber-party-registration" hidden>
+          <summary>登记新政党</summary>
+          <form id="chamber-party-form">
+            <label>政党名称 <input name="name" required maxlength="40" autocomplete="off"></label>
+            <label>政纲（可选） <textarea name="manifesto" maxlength="600"></textarea></label>
+            <button type="submit" class="as-button">登记政党</button>
+          </form>
+        </details>
+        <p id="chamber-party-status" role="status" aria-live="polite"></p>
+        <p>登记后可以参加未来场次的提名；已冻结的候选名单不变。</p>
+      </section>
       <div id="chamber-election-cards"></div>
       <details id="chamber-owner-panel" hidden>
         <summary>发起全国议会选举</summary>
