@@ -1,3 +1,4 @@
+import {forwardOwnerReviewV2} from './official-owner-forward.mjs';
 import {createOfficialAuthority} from './official-launch-manifest-authority.mjs';
 import {createOfficialNationalRevokeHttp} from './official-national-revoke-http.mjs';
 import {createOfficialNationalBallotHttp} from './official-national-ballot-http.mjs';
@@ -7,6 +8,23 @@ import {createOfficialAnnouncementDirectory,attachOfficialAnnouncements} from '.
 const ORIGIN='https://xn--fjqs1p.shop';
 const slash='/api/governance/referendums/';
 const freeze=Object.freeze;
+async function ownerDraftRequest(req){
+ const h=new Headers();
+ for(const k of ['Origin','Sec-Fetch-Site','Content-Type']){
+  const value=req.headers.get(k);if(value!==null)h.set(k,value);
+ }
+ const parts=(req.headers.get('Cookie')??'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-xile_session='));
+ if(parts.length!==1||!/^__Host-xile_session=[A-Za-z0-9_-]{43}$/.test(parts[0]))return null;
+ h.set('Cookie',parts[0]);
+ const reader=req.body.getReader(),body=new Uint8Array(4096);let n=0;
+ try{
+  for(;;){const {done,value}=await reader.read();if(done)break;
+    if(value.byteLength>body.length-n){void reader.cancel().catch(()=>{});return null;}
+    body.set(value,n);n+=value.byteLength;
+  }
+  return n?new Request(req.url,{method:'POST',headers:h,body:body.slice(0,n),redirect:'error'}):null;
+ }finally{reader.releaseLock();}
+}
 const unavailable=()=>Response.json({error:'verified-election-unavailable'},{status:503,headers:{'cache-control':'private,no-store'}});
 export function createOfficialNationalService({
  env,currentUser,sha256,legacyEndpoint,readVerifiedRelease,verifySignerCustody,verifyPublishedTitle,readAdvertisedContestIds,
@@ -53,13 +71,15 @@ export function createOfficialNationalService({
    const authoring=u.pathname===draftPath;
    if(authoring||ownerPath.test(u.pathname)){
     if(u.origin!==ORIGIN||u.search||request.method!=='POST'
-     ||request.headers.get('origin')!==ORIGIN||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site')))return denied();
+     ||request.headers.get('origin')!==ORIGIN||request.headers.get('sec-fetch-site')!=='same-origin')return denied();
     if(authoring ? !request.body||!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('content-type')??'')
       : request.body!==null)return denied();
     // Private services recheck the actual owner session and bound decision.
     const service=authoring?env.XILE_OWNER_DRAFTS:env.XILE_OWNER_APPROVAL;
     if(typeof service?.fetch!=='function')return unavailable();
-    return await service.fetch(request);
+    if(!authoring)return await forwardOwnerReviewV2(request,env);
+    const privateRequest=await ownerDraftRequest(request);
+    return privateRequest?await service.fetch(privateRequest):denied();
    }
    if(reserved.test(u.pathname)) {
     const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):

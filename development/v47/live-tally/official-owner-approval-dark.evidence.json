@@ -1,0 +1,52 @@
+{
+  "recordedAt": "2026-12-14T01:38:51.795Z",
+  "mode": "single-owner-v1",
+  "approvalJournal": {
+    "statements": 12,
+    "successful": true,
+    "objects": [
+      {
+        "type": "table",
+        "n": 3
+      },
+      {
+        "type": "trigger",
+        "n": 9
+      }
+    ],
+    "counts": {
+      "grants": 0,
+      "plans": 0,
+      "sealed": 0,
+      "official": 0
+    },
+    "pagesUnchanged": true
+  },
+  "privateDeployment": {
+    "deployed": true,
+    "manifestDigest": "eba5fbe36be0b530ffa659bbab463f25b128316ff0b4a56a33d46190fa2f0572",
+    "environment": "disabled",
+    "public": false,
+    "preview": false,
+    "pages": "9933382f-b8de-4473-9b4c-f630cc56e060"
+  },
+  "key": {
+    "scope": "owner-session-attestation",
+    "publicKey": "aa75a5514b7abb628afd26cb88b63b8c63faa0cbf8e04d0c26d385c9966b9c69",
+    "fingerprint": "ee3e67a8a6778bd47aa5003d5cbacc2f49878b21477317d911e4f9829b597889",
+    "private": true,
+    "disabled": true
+  },
+  "local": {
+    "focusedGatewayAndApprovalIntegration": {
+      "passed": 7,
+      "failed": 0
+    },
+    "scope": "synthetic fixture, no real ballots"
+  },
+  "limitations": [
+    "No public route or Pages binding",
+    "Draft and vetted authority roster service not yet connected",
+    "No real poll opened"
+  ]
+}
