@@ -15,13 +15,15 @@ export function createOfficialNationalService({
  // This service has no default signed authorities and is not its own release switch.
  if(!env?.XILE_ELECTION_DB||typeof legacyEndpoint!=='function')throw Error('national-service:missing-established-legacy');
  const authority=createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody,ownerApprovalMode:'single-owner-v1'});
- const ownerPath=/^\/api\/admin\/governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/approve$/;
+ const ownerPath=/^\/api\/admin\/governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:review|approve)$/;
+ const draftPath='/api/admin/governance/referendums/drafts';
+ const denied=()=>Response.json({error:'not-authorized'},{status:403,headers:{'cache-control':'private,no-store'}});
  const reserved=/^\/api\/(?:admin\/)?governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:ballot|publish|revoke|result|progress)$/;
  const wired=typeof readClock==='function'&&typeof currentUser==='function'&&typeof sha256==='function'
   &&typeof publisherForContest==='function'&&typeof readAdvertisedContestIds==='function'&&typeof verifyPublishedTitle==='function'
   &&typeof progress?.read==='function'&&!!stationStore;
  if(!wired)return async function(request,...args){
-  const p=new URL(request.url).pathname;return (reserved.test(p)||ownerPath.test(p))?unavailable():legacyEndpoint(request,...args);
+  const p=new URL(request.url).pathname;return (reserved.test(p)||ownerPath.test(p)||p===draftPath)?unavailable():legacyEndpoint(request,...args);
  };
  const db=env.XILE_ELECTION_DB;
  const ballot=createOfficialNationalBallotHttp({origin:ORIGIN,db,readClock,readSession:r=>currentUser(r,env),sha256,
@@ -48,13 +50,16 @@ export function createOfficialNationalService({
  return freeze(async function(request,...args){
   try{
    const u=new URL(request.url);
-   if(ownerPath.test(u.pathname)){
-    if(u.origin!==ORIGIN||u.search||request.method!=='POST'||request.body!==null
-     ||request.headers.get('origin')!==ORIGIN||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site')))
-      return Response.json({error:'not-authorized'},{status:403,headers:{'cache-control':'private,no-store'}});
-    // Private service rechecks the actual owner session and signed review digest.
-    if(typeof env.XILE_OWNER_APPROVAL?.fetch!=='function')return unavailable();
-    return await env.XILE_OWNER_APPROVAL.fetch(request);
+   const authoring=u.pathname===draftPath;
+   if(authoring||ownerPath.test(u.pathname)){
+    if(u.origin!==ORIGIN||u.search||request.method!=='POST'
+     ||request.headers.get('origin')!==ORIGIN||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site')))return denied();
+    if(authoring ? !request.body||!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('content-type')??'')
+      : request.body!==null)return denied();
+    // Private services recheck the actual owner session and bound decision.
+    const service=authoring?env.XILE_OWNER_DRAFTS:env.XILE_OWNER_APPROVAL;
+    if(typeof service?.fetch!=='function')return unavailable();
+    return await service.fetch(request);
    }
    if(reserved.test(u.pathname)) {
     const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):

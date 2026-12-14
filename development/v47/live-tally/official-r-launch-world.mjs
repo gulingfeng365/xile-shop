@@ -10,6 +10,7 @@ import {encodeC38RollPackage} from './c38-sealed-roll-adapter.mjs';
 import {createOfficialNationalService} from './official-national-service.mjs';
 import {newOfficialReferendumProgress} from './referendum-live-progress.mjs';
 import {createOfficialOwnerCustodyV2} from './official-custody-v2.mjs';
+import {createPrimaryOwnerGrantReaderV2} from './official-owner-grant.mjs';
 import {MAP_VERSION,ONLINE,approvedSubdivisionDirectory} from './official-national-station-v2.mjs';
 
 const F=Object.freeze;
@@ -129,11 +130,11 @@ export function bindNationalEvidence({env,inputs,playerRollKey,readVerifiedRelea
 // Construct only from private server modules, and only AFTER provisioning.
 // No authority, synthetic fallback, generic signer, or request-derived options.
 export async function createNationalWorkerRoute(config){
- const {env,source,playerRollKey,publicPins,buildDigest,readCurrentGrant,approvers,stationPins,certificateReader,
+ const {env,source,playerRollKey,publicPins,buildDigest,approvers,stationPins,certificateReader,
   verifyPublishedTitle,readAdvertisedContestIds,currentUser,sha256,legacyEndpoint}=config;
  need(typeof certificateReader?.read==='function'&&[verifyPublishedTitle,readAdvertisedContestIds,currentUser,sha256,legacyEndpoint].every(x=>typeof x==='function'),'unconfigured-worker');
  const db=env.XILE_ELECTION_DB,inputs=createNationalWorldInputs({env,source,playerRollKey}),{readClock}=inputs;
- const custody=await createOfficialOwnerCustodyV2({env,publicPins,buildDigest,readCurrentGrant});
+ const custody=await createOfficialOwnerCustodyV2({env,publicPins,buildDigest,readCurrentGrant:createPrimaryOwnerGrantReaderV2(env)});
  const readApprovedPreset=createNpcV2PresetAuthority({db,approvers,readClock,readUtcNow:()=>Date.now()});
  const {publisherForContest}=bindNationalEvidence({...config,inputs,readApprovedPreset,...custody});
  const receiptKeys=publicPins.signers.filter(k=>k.scope!=='certifier').map(({scope:source,keyId,publicKey})=>({source,keyId,publicKey}));
