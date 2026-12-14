@@ -46,7 +46,7 @@ gov_source=(
  + status+'\nconst fixture='+json.dumps(fixture,separators=(',',':'))+';\n'
  + 'return buildPreviewGovernance({fixture,readCertificate:(db,id)=>newOfficialCertificateReader({db,certifierKeys:fixture.keys}).read(id)});})();\n'
 )
-for name in ('preview-governance.html','preview-governance.css','preview-governance.js'):
+for name in ('preview-governance.html','preview-governance.css','preview-governance.js','preview-station-replay.html','preview-station-replay.js'):
     shutil.copyfile(gov/name,out/name)
 witness_source=''
 chain_source=''

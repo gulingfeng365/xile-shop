@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公投计票 · 喜乐</title>
+<link rel="stylesheet" href="/referendum-count.css?v=1">
+<script type="module" src="/referendum-count.js?v=1"></script>
+</head>
+<body>
+<main id="count-view">
+<a href="/elections">‹ 选举中心</a>
+<header><p class="kicker">选举中心</p><h1>公投计票</h1></header>
+<section aria-labelledby="progress-title">
+<h2 id="progress-title">投票站进度</h2>
+<p id="count-status" role="status" aria-live="polite">正在读取计票进度…</p>
+<progress id="count-meter" aria-label="已完成计票的投票站" hidden></progress>
+</section>
+<ul id="station-list" aria-label="已公布的投票站结果"></ul>
+<noscript>请启用 JavaScript 查看计票进度。</noscript>
+</main>
+</body>
+</html>

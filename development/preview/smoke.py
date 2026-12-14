@@ -5,7 +5,7 @@ from pathlib import Path
 from guard import NoRedirect,require,HOST
 BRANCH='https://preview.'+HOST
 USER_AGENT='xile-preview-smoke/1.0 (GitHub Actions)'
-PATHS=('/api/preview-health','/','/api/preview-governance/status','/preview-governance')
+PATHS=('/api/preview-health','/','/api/preview-governance/status','/preview-governance','/preview-station-replay')
 
 def req(base,path,headers,method="GET",timeout=15):
     op=urllib.request.build_opener(NoRedirect)
@@ -203,6 +203,13 @@ def main():
             if attempt<11:
                 time.sleep(4)
         require(ready,f'{base}: protected preview checks did not pass ({diag})')
+        sc,sh,sbody=req(base,'/preview-station-replay',creds)
+        require(sc==200 and 'text/html' in sh.get('Content-Type','') and b'/preview-station-replay.js' in sbody,
+                'protected station replay unavailable')
+        for asset in ('/preview-station-replay.js','/referendum-count.js'):
+            ac,ah,abody=req(base,asset,creds)
+            require(ac==200 and 'javascript' in ah.get('Content-Type','') and b'createStationView' in abody,
+                    'protected station renderer unavailable')
     shard_witness(alias,creds,sha)
     print('Both protected Preview URLs matched the exact commit and three sandbox bindings, and served the homepage.')
 if __name__=='__main__':
