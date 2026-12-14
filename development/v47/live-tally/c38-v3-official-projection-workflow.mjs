@@ -1,0 +1,20 @@
+import { WorkflowEntrypoint } from 'cloudflare:workers';
+const validId=/^c38-ref-[a-f0-9-]{36}$/;
+const isHash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const ensure=(v,m)=>{if(!v)throw new Error('official-v3-projection:'+m);};
+const opts={retries:{limit:3,delay:'10 seconds',backoff:'exponential'},timeout:'8 minutes'};
+export async function runOfficialV3Projection(input,step,projection){
+ ensure(input&&Object.keys(input).length===1&&typeof input.id==='string'&&validId.test(input.id),'exact new official contest ID required');
+ const {id}=input;
+ const width=16;
+ const validate=(p,first,total)=>{const n=p?.totalParts;ensure(p?.id===id&&Number.isInteger(n)&&n>=500&&n<=2000&&(total===undefined||n===total)&&p.first===first&&p.next===Math.min(first+width,n)&&Array.isArray(p.missing)&&p.missing.every((v,i)=>Number.isInteger(v)&&v>=first&&v<p.next&&(!i||p.missing[i-1]<v)),'invalid or changed authority checkpoint');return n;};
+ const frozen=await step.do('Validate exact owner-authorized projection plan',opts,async()=>{const p=await projection.missingParts(id,{first:0,limit:width});return {total:validate(p,0)};});
+ for(let first=0;first<frozen.total;first+=width){await step.do('Project verified roster parts '+first,opts,async()=>{
+  const pos=await projection.missingParts(id,{first,limit:width});validate(pos,first,frozen.total);
+  for(let k=0;k<pos.missing.length;k+=4){const jobs=pos.missing.slice(k,k+4);const rs=await Promise.allSettled(jobs.map(j=>projection.projectPart(id,j)));ensure(rs.every((z,i)=>z.status==='fulfilled'&&z.value?.id===id&&z.value?.part===jobs[i]&&z.value?.status==='ready'),'one or more roster parts unavailable');}
+  const check=await projection.missingParts(id,{first,limit:width});validate(check,first,frozen.total);ensure(check.missing.length===0,'checkpoint not persisted');return {next:check.next};
+ });}
+ return step.do('Assemble private station projection candidate only',opts,async()=>{const p=await projection.assemble(id);ensure(p?.id===id&&p.parts===frozen.total&&p.physicalStations===2080&&isHash(p.partitionRoot)&&p.status==='candidate-only','verified projection is unavailable');return {id,parts:p.parts,physicalStations:p.physicalStations,partitionRoot:p.partitionRoot,status:'candidate-only'};});
+}
+export class C38VerifiedV3ProjectionFlow extends WorkflowEntrypoint { async run(event,step){const x=typeof event.payload==='string'?JSON.parse(event.payload):event.payload;return runOfficialV3Projection(x,step,this.env.PROJECTION);} }
+export default {fetch(){return new Response(null,{status:404,headers:{'cache-control':'no-store'}});}};
