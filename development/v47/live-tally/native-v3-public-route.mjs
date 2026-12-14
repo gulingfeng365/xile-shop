@@ -12,6 +12,7 @@ const joins=`FROM xile_c38_v3_owner_form_intent i JOIN civic_elections e ON e.id
  JOIN xile_ref_station_v3_owner_extension x ON x.election_id=e.id AND x.plan_digest=s.plan_digest
  LEFT JOIN xile_ref_station_v3_evidence p ON p.election_id=e.id AND p.kind='partitions' AND p.plan_digest=s.plan_digest
  LEFT JOIN xile_ref_station_v3_online_release l ON l.election_id=e.id AND l.plan_digest=s.plan_digest AND l.issue_digest=x.issue_policy_digest
+ LEFT JOIN xile_ref_station_v3_online_evidence oe ON oe.election_id=l.election_id AND oe.plan_digest=l.plan_digest AND oe.issue_digest=l.issue_digest AND oe.kind='partitions'
  WHERE (p.election_id IS NOT NULL OR l.election_id IS NOT NULL)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(e.id,i.roster_id))
  AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked z WHERE z.contest_id=i.roster_id)`;
@@ -27,7 +28,7 @@ async function list(db,identity){
  const [clock,rows]=await Promise.all([
   q("SELECT CAST(unixepoch('subsec')*1000 AS INTEGER) now").first(),
   q(`SELECT e.id,e.title,e.opens_at,e.closes_at,a.player_registered,a.npc_registered,a.plan_digest,i.npc_manifest,
-   v.closed_by_ms,(p.election_id IS NOT NULL) AS npc_evidence_ready,
+   v.closed_by_ms,(p.election_id IS NOT NULL OR oe.election_id IS NOT NULL) AS npc_evidence_ready,
    EXISTS(SELECT 1 FROM civic_roll r WHERE r.election_id=e.id AND r.user_id=?1) eligible,
    EXISTS(SELECT 1 FROM civic_receipts r WHERE r.election_id=e.id AND r.user_id=?1) voted,
    (SELECT COALESCE(json_group_array(json_array(id,label,player)), '[]') FROM (SELECT o.id,o.label,
