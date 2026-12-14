@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Isolated RTC loopback evidence</title><p id="r">pending</p><script>
+(async()=>{
+ const out=document.getElementById('r');
+ const a=new RTCPeerConnection({iceServers:[]}),b=new RTCPeerConnection({iceServers:[]});
+ const ac=new AudioContext(),osc=ac.createOscillator(),dest=ac.createMediaStreamDestination(),tone=ac.createGain();
+ tone.gain.value=.05;osc.connect(tone).connect(dest);osc.start();void ac.resume();
+ const track=dest.stream.getAudioTracks()[0];
+ const alt=track.clone();
+ a.addTrack(track,dest.stream);b.addTrack(alt,new MediaStream([alt]));
+ async function complete(p){for(let i=0;i<100;i++){if(p.iceGatheringState==='complete')return;await new Promise(r=>setTimeout(r,25));}throw Error('ice not gathered');}
+ await a.setLocalDescription(await a.createOffer());await complete(a);
+ await b.setRemoteDescription(a.localDescription);await b.setLocalDescription(await b.createAnswer());await complete(b);
+ await a.setRemoteDescription(b.localDescription);
+ for(let i=0;i<150&&(a.connectionState!=='connected'||b.connectionState!=='connected');i++)await new Promise(r=>setTimeout(r,25));
+ async function report(p){const o={state:p.connectionState,in:0,out:0};(await p.getStats()).forEach(r=>{if((r.kind??r.mediaType)==='audio'){if(r.type==='inbound-rtp')o.in+=r.packetsReceived||0;if(r.type==='outbound-rtp')o.out+=r.packetsSent||0}});return o;}
+ const initial=await Promise.all([a,b].map(report));
+ await new Promise(r=>setTimeout(r,1700));
+ const later=await Promise.all([a,b].map(report));
+ out.textContent=JSON.stringify({context:ac.state,initial,later,bothAdvanced:later.every((x,i)=>x.state==='connected'&&x.in>initial[i].in&&x.out>initial[i].out)});
+ a.close(); b.close(); osc.stop(); void ac.close();
+})().catch(e=>{document.getElementById('r').textContent=String(e);});
+</script></html>
