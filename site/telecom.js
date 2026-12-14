@@ -15,6 +15,28 @@
   const params=new URLSearchParams(location.search);
   let snapshot=null,busy=false,inRead=false,ended=false,npcCall=null,rtc=null,rtcEpoch=0,historySignature='';
   const retries=new Map();
+  const iceServers=Object.freeze([{urls:'stun:stun.cloudflare.com:3478'}]);
+  let npcUtterance=null;
+  const speech=window.speechSynthesis;
+  const localChineseVoice=()=>speech?.getVoices?.().find(v=>v.localService&&/^zh(?:[-_]|$)/i.test(v.lang));
+  function stopNpcVoice(){
+    if(!npcUtterance)return;
+    npcUtterance=null;
+    speech?.cancel?.();
+  }
+  function playNpcVoice(){
+    if(!npcCall||!speech||typeof window.SpeechSynthesisUtterance!=='function')return false;
+    const voice=localChineseVoice();if(!voice)return false;
+    stopNpcVoice();
+    const u=new window.SpeechSynthesisUtterance(npcCall.spoken);
+    u.lang=voice.lang;u.voice=voice;u.rate=.96;
+    npcUtterance=u;
+    u.onend=()=>{if(npcUtterance===u)npcUtterance=null;};
+    u.onerror=()=>{if(npcUtterance===u){npcUtterance=null;note('设备没有播放 NPC 语音，仍可阅读通话文字。','error');}};
+    try{speech.speak(u);return true;}catch{npcUtterance=null;return false;}
+  }
+  const voiceIntro=id('voice-note');
+  if(voiceIntro)voiceIntro.textContent='真人通话需要双方都选择语音并授权麦克风；能否建立直连取决于双方网络。NPC 的回答可由设备上的中文语音朗读，不会录入你的声音。';
   let recentRead=0;
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   function normalize(value){
@@ -170,15 +192,18 @@
       e.answer.textContent=withMic?'接听并启用麦克风':'接听（无语音）';
       e['answer-text'].hidden=!(awaits&&withMic&&stateOnly());
       e.decline.hidden=!awaits;e.hangup.hidden=awaits;
+      e['audio-play'].textContent='播放通话声音';
       e['audio-play'].hidden=!rtc?.playBlocked||call.state!=='answered';
       e['stop-voice'].hidden=!(rtc?.id===call.id);
       const label=awaits?'站内来电。'+(withMic?(stateOnly()?'对方请求语音，你也可以只接听呼叫状态。':'接听需要你授权麦克风。'):stateOnly()?'这通来电可以不启用麦克风。':'此浏览器无法接听这通语音。可以拒接后发站内短信。')
         :call.state==='ringing'?'等待对方接听。麦克风不会在接听前传声音。'
-        :rtc&&rtc.id===call.id?rtc.voiceNote||'已接听，正在建立语音连接。':'已接听。当前没有传输语音，可另外发站内短信。';
+        :rtc&&rtc.id===call.id?rtc.voiceNote||'已接听，正在建立语音连接。':!call.offer?'这是无语音呼叫。要听到声音，请挂断后选择「拨打站内语音」。':!call.answer?'对方仅接通了呼叫，没有启用语音。':'接听记录还在，但本机没有语音连接。请双方留在营业厅重新拨打。';
       callNote(label);
     }else{
-      e['call-peer'].textContent=npcName(npcCall.peer)+' · '+npcCall.peer+' · NPC 玩家（文字）';
-      e.answer.hidden=e['answer-text'].hidden=e.decline.hidden=e['audio-play'].hidden=e['stop-voice'].hidden=true;
+      e['call-peer'].textContent=npcName(npcCall.peer)+' · '+npcCall.peer+' · NPC 合成语音';
+      e.answer.hidden=e['answer-text'].hidden=e.decline.hidden=e['stop-voice'].hidden=true;
+      e['audio-play'].textContent='播放 NPC 语音';
+      e['audio-play'].hidden=typeof window.SpeechSynthesisUtterance!=='function'||!speech;
       e.hangup.hidden=false;callNote(npcCall.line);
     }
     controls();
@@ -191,7 +216,7 @@
     e.number.textContent=normalize(data.sim)||'未办理';
     renderHistory(data);controls();
     const call=shownState();
-    if(call&&npcCall)npcCall=null;
+    if(call&&npcCall){stopNpcVoice();npcCall=null;}
     if(rtc&&!rtc.id&&call&&normalize(call.peer)===rtc.peer&&(rtc.role==='caller'?!incoming(call):incoming(call)))rtc.id=call.id;
     if(rtc?.unconfirmed&&rtc.id===call?.id&&(!incoming(call)||call.state==='answered')){clearTimeout(rtc.unconfirmed);rtc.unconfirmed=null;}
     if(rtc?.id&&(!call||rtc.id!==call.id)) {
@@ -210,7 +235,7 @@
     renderCall();
   }
   function signedOut(){
-    snapshot=null;retries.clear();npcCall=null;historySignature='';cleanRtc();
+    snapshot=null;retries.clear();stopNpcVoice();npcCall=null;historySignature='';cleanRtc();
     e['signed-out'].hidden=false;e.content.hidden=true;e.communication.hidden=true;document.body.classList.remove('telecom-is-ready');
     e['id-card'].textContent='未申领';e.number.textContent='未办理';
     e['sms-list'].replaceChildren();e['calls-list'].replaceChildren();e['sms-text'].value='';
@@ -282,7 +307,7 @@
       const finish=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',check);resolve();};
       const check=()=>{if(pc.iceGatheringState==='complete')finish();};
       pc.addEventListener('icegatheringstatechange',check);
-      timer=setTimeout(finish,2800);check();
+      timer=setTimeout(finish,5800);check();
     });
   }
   async function prepare(role,peer,offer=null,callId=null){
@@ -295,8 +320,9 @@
     if(ended||token!==rtcEpoch){for(const t of stream.getTracks())t.stop();throw new Error('已取消语音准备。');}
     let next;
     try{
-      // No default third-party signaling, STUN, TURN, telephony, or recording service.
-      const pc=new window.RTCPeerConnection({iceServers:[]});
+      // Same-site signaling; Cloudflare STUN supplies candidate discovery only.
+      // Audio still travels directly between peers and is never sent to STUN.
+      const pc=new window.RTCPeerConnection({iceServers});
       next={peer,role,id:callId,stream,pc,voiceNote:'已接听，正在建立语音连接。',playBlocked:false,remoteSet:false};
       rtc=next;
       for(const track of stream.getAudioTracks()){track.enabled=false;pc.addTrack(track,stream);}
@@ -368,8 +394,12 @@
       d.calls.unshift(row);d.calls=d.calls.slice(0,30);saveNpc();
       renderHistory(snapshot);renderRelation(to);
       if(result?.answered===false){note(npcName(to)+'没接：'+result.reply,'error');return;}
-      npcCall={peer:to,id:row.id,line:npcName(to)+'：「'+(result?.reply||'你好，今天过得怎么样？')+'」'};
-      note('已接通 NPC 玩家，使用文字应答。','success');renderCall();controls();return;
+      const spoken=result?.reply||'你好，今天过得怎么样？';
+      npcCall={peer:to,id:row.id,spoken,line:npcName(to)+'：「'+spoken+'」'};
+      renderCall();controls();
+      if(playNpcVoice())note('已接通 NPC，对白由设备朗读。','success');
+      else note('已接通 NPC。设备没有可用的本地中文音色，先显示通话文字。');
+      return;
     }
     const voice=event.submitter?.value!=='text';
     if(!voice&&!stateOnly()){note('站内呼叫需要语音连接。也可发送站内短信。','error');return;}
@@ -400,7 +430,7 @@
     });
   }
   function endCall(action){
-    if(npcCall&&!shownState()){const d=npcData(),r=d.calls.find(x=>x.id===npcCall.id);if(r)r.state='ended';saveNpc();npcCall=null;renderCall();controls();renderHistory(snapshot);note('已挂断 NPC 玩家电话。','success');return;}
+    if(npcCall&&!shownState()){const d=npcData(),r=d.calls.find(x=>x.id===npcCall.id);if(r)r.state='ended';saveNpc();stopNpcVoice();npcCall=null;renderCall();controls();renderHistory(snapshot);note('已挂断 NPC 玩家电话。','success');return;}
     const call=shownState();if(!call)return;
     cleanRtc();
     run(()=>mutate({action,id:call.id},action==='decline'?'已拒接站内来电。':'已挂断站内电话。'));
@@ -418,12 +448,16 @@
   e.hangup.addEventListener('click',()=>endCall('hangup'));
   e['stop-voice'].addEventListener('click',()=>{cleanRtc();renderCall();note('本机语音和麦克风已关闭。站内呼叫状态未改动。','success');});
   e['audio-play'].addEventListener('click',()=>{
+    if(npcCall&&!shownState()){
+      if(!playNpcVoice())note('没有可用的本地中文音色。可检查手机的文字转语音设置；通话文字仍在。','error');
+      return;
+    }
     if(!rtc)return;
     Promise.resolve(e.audio.play()).then(()=>{if(rtc){rtc.playBlocked=false;renderCall();}}).catch(()=>note('浏览器没有播放声音，请检查输出设备。','error'));
   });
   const poll=window.setInterval(()=>{if(Date.now()-recentRead >= (document.hidden?14000:3700))read();},4000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)read();});
-  window.addEventListener('pagehide',event=>{cleanRtc();if(!event.persisted){ended=true;window.clearInterval(poll);}});
+  window.addEventListener('pagehide',event=>{stopNpcVoice();cleanRtc();if(!event.persisted){ended=true;window.clearInterval(poll);}});
   window.addEventListener('pageshow',event=>{if(event.persisted)read();});
   read();
 })();
