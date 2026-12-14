@@ -67,7 +67,7 @@ function trust(keys){
 
 export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,releaseKeys,readServerUtcMs,
  readReleasePin,readPrivatePackage,readApprovedRoster,readPlayerIdentities,readNpcIdentities,
- readAffiliation,authenticate,actorTagKey,readProof,votingTagKey,memberTagKey}={}){
+ readAffiliation,authenticate,actorTagKey,readProof,votingTagKey,memberTagKey,readNationalStation}={}){
  const policy=bindPolicy(approvedPolicy),keys=trust(releaseKeys);
  const directory=createChamberTerritoryDirectory({db,approvalKeys,readServerUtcMs});
  need([readReleasePin,readPrivatePackage].every(x=>typeof x==='function'),'missing-private-bindings');
@@ -227,8 +227,10 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
    await current(contestId,'slate');
    return proof;
   };
+  const natural=typeof readNationalStation==='function'&&await one('SELECT 1 found FROM xile_chamber_national_release WHERE contest_id=?',contestId);
+  const stationLookup=natural?async q=>{const result=await readNationalStation(q);await authority.recheck();await current(contestId,'slate');return result;}:undefined;
   const repo=await createChamberBallotRepository({db,verifier,authenticate:async()=>actor,
-   readProof:guardedProof,votingTagKey,memberTagKey});
+   readProof:guardedProof,votingTagKey,memberTagKey,readNationalStation:stationLookup});
   return repo.cast({...ballot,cid:actor.cid},session);
  }
  return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority,confirmSealedElection});
