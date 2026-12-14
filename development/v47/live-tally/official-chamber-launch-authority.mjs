@@ -194,6 +194,24 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
  async function resolveFrozenAuthority(pin){
   return inspectSlate(pin,await eligibility(pin?.contestId));
  }
+ async function sealedSlate(contestId,authority){
+  const c=authority.c;
+  const basis=await one(`SELECT b.player_root playerRoot,b.npc_root npcRoot,b.player_registered players,
+   b.npc_registered npcs,b.independent_choices independentCount,b.party_choices partyCount,
+   b.ballot_format ballotFormat FROM xile_chamber_ballot_basis b
+   JOIN xile_chamber_ballot_seal s USING(contest_id) WHERE b.contest_id=?`,contestId);
+  need(basis,'missing-sealed-basis');
+  const pin={...basis,contestId,scopeId:c.scopeId,tier:c.tier,ruleVersion:c.ruleVersion,periodId:c.periodId,
+   directoryRevision:c.directoryRevision,rosterRevision:c.rosterRevision,frozenWorldMs:c.frozenWorldMs};
+  return inspectSlate(pin,authority);
+ }
+ // Private preflight only: no candidate IDs, voter identifiers, roots or proof.
+ async function confirmSealedElection(contestId){
+  const {pin,law}=await sealedSlate(contestId,await eligibility(contestId));
+  return Object.freeze({contestId,tier:law.tier,scopeId:law.scopeId,ruleVersion:law.version,
+   seats:law.seats,independentSeats:law.independentSeats,
+   partySlates:pin.partyCount,independentCandidates:pin.independentCount,npcRegistered:pin.npcs>0});
+ }
  // Single authenticated actor only, not a national bulk scheduler. Private
  // membership proofs come from the frozen registration service, never callers.
  async function cast(contestId,input,session){
@@ -201,15 +219,8 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
    Object.keys(input).every(k=>['requestId','partySlateId','independentNominationId'].includes(k)),'bad-ballot');
   const ballot={...input};
   const {actor,verifier,authority}=await forActor(contestId,session);
-  const c=authority.c;
-  const basis=await one(`SELECT b.player_root playerRoot,b.npc_root npcRoot,b.player_registered players,
-   b.npc_registered npcs,b.independent_choices independentCount,b.party_choices partyCount,
-   b.ballot_format ballotFormat FROM xile_chamber_ballot_basis b
-   JOIN xile_chamber_ballot_seal s USING(contest_id) WHERE b.contest_id=?`,contestId);
-  need(basis&&typeof readProof==='function','missing-sealed-basis');
-  const pin={...basis,contestId,scopeId:c.scopeId,tier:c.tier,ruleVersion:c.ruleVersion,periodId:c.periodId,
-   directoryRevision:c.directoryRevision,rosterRevision:c.rosterRevision,frozenWorldMs:c.frozenWorldMs};
-  await inspectSlate(pin,authority);
+  need(typeof readProof==='function','missing-membership-proof-binding');
+  await sealedSlate(contestId,authority);
   const guardedProof=async q=>{
    const proof=await readProof(q);
    await authority.recheck();
@@ -220,6 +231,6 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
    readProof:guardedProof,votingTagKey,memberTagKey});
   return repo.cast({...ballot,cid:actor.cid},session);
  }
- return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority});
+ return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority,confirmSealedElection});
 }
 
