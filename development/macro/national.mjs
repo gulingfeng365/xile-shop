@@ -240,9 +240,12 @@ export function createNationalState(options = {}) {
     transitCondition: row.utilities.reliability
   })) });
   const governance = createGovernanceState({ worldMs: startWorldMs, periodKey: startPeriod, population: populationBaseline.population, targets: options.governanceTargets, policyLagMonths: options.policyLagMonths ?? 4 });
+  const baselineLaborForce = populationBaseline.labourForce || round(populationBaseline.population * 0.63);
+  const baselineEmployed = populationBaseline.employed || round(baselineLaborForce * 0.94);
+  const baselineRetirees = (populationBaseline.ageGroups?.['65-79'] ?? 0) + (populationBaseline.ageGroups?.['80+'] ?? 0) || round(populationBaseline.population * 0.12);
   const socialProtection = createSocialProtectionState({ periodKey: startPeriod, currency: '联邦币', policy: options.socialProtectionPolicy,
-    population: populationBaseline.population, laborForce: populationBaseline.labourForce, employed: populationBaseline.employed,
-    retirees: populationBaseline.olderAdults });
+    population: populationBaseline.population, laborForce: baselineLaborForce, employed: baselineEmployed,
+    retirees: baselineRetirees });
   const credit = createCreditMarket({ periodKey: startPeriod, currency: '联邦币', policy: options.creditPolicy, regions: city.regions.map(row => ({
     id: row.id, name: `${row.name}金融市场`, population: row.population,
     deposits: row.population * 10_000, loanPrincipal: row.population * 5_000,
@@ -291,7 +294,10 @@ export function upgradeNationalState(input) {
     roadCondition: row.infrastructure.condition, railCondition: row.infrastructure.condition, transitCondition: row.utilities.reliability
   })) });
   const governance = state.governance ?? createGovernanceState({ worldMs, periodKey: startPeriod, population: pop.population });
-  const socialProtection = state.socialProtection ?? createSocialProtectionState({ periodKey: startPeriod, currency: '联邦币', population: pop.population, laborForce: pop.labourForce, employed: pop.employed, retirees: pop.olderAdults });
+  const upgradeLaborForce = pop.labourForce || round(pop.population * 0.63);
+  const upgradeEmployed = pop.employed || round(upgradeLaborForce * 0.94);
+  const upgradeRetirees = (pop.ageGroups?.['65-79'] ?? 0) + (pop.ageGroups?.['80+'] ?? 0) || round(pop.population * 0.12);
+  const socialProtection = state.socialProtection ?? createSocialProtectionState({ periodKey: startPeriod, currency: '联邦币', population: pop.population, laborForce: upgradeLaborForce, employed: upgradeEmployed, retirees: upgradeRetirees });
   const credit = state.credit ?? createCreditMarket({ periodKey: startPeriod, currency: '联邦币', regions: regions.map(row => ({
     id: row.id, name: `${row.name}金融市场`, population: row.population, deposits: row.population * 10_000, loanPrincipal: row.population * 5_000,
     collateralValue: row.housingUnits * Math.max(1, row.medianRent) * 12, income: row.employed * Math.max(1, state.economy.households.avgWage) * 12,
