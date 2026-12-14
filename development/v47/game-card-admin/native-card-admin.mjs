@@ -35,8 +35,8 @@ export default {async fetch(req,env){
    const prior=await db.prepare(receipt).bind(requestId).first();
    const last4=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
    const result=prior?null:await db.prepare(`INSERT INTO xile_game_card_admin_v1(request_id,operator_uid,target_uid,kind,action,reason,created_at,last4)
-    SELECT ?,?,?,?,?,?,?,? FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
-    .bind(requestId,owner,target.user_id,p.kind,p.action,reason,now,last4,digest,owner).run();
+    SELECT ?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),? FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')`)
+    .bind(requestId,owner,target.user_id,p.kind,p.action,reason,last4,digest,owner).run();
    const saved=prior??await db.prepare(receipt).bind(requestId).first();
    if(!saved)return out({error:'登录已失效，未改动游戏卡。'},401);
    if(saved.operator_uid!==owner||saved.target_uid!==target.user_id||saved.kind!==p.kind||saved.action!==p.action||saved.reason!==reason)
@@ -44,5 +44,5 @@ export default {async fetch(req,env){
    const current=await db.prepare('SELECT action FROM xile_game_card_admin_v1 WHERE target_uid=? AND kind=? ORDER BY seq DESC LIMIT 1').bind(target.user_id,p.kind).first();
    const replayed=!result?.meta?.changes;
    return out({ok:true,state:current?.action==='issue'?'issued':'revoked',kind:p.kind,uid:p.uid,replayed},replayed?200:201);
- }catch{return out({error:'游戏 card 操作未确认，请以同一请求编号重试。'.replace('card','卡')},503);}
+ }catch{return out({error:'游戏卡操作未确认，请以同一请求编号重试。'},503);}
 }};
