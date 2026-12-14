@@ -1,6 +1,6 @@
 // Private, resumable coordinator. Never creates drafts, changes times, approves,
 // casts a ballot or exposes an HTTP interface. The owner publishes the sealed job.
-import {WorkflowEntrypoint} from 'cloudflare:workers';
+import {WorkflowEntrypoint, WorkerEntrypoint} from 'cloudflare:workers';
 const H=/^[a-f0-9]{64}$/,SIG=/^[a-f0-9]{128}$/,ID=/^c38-ref-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const need=(v,c)=>{if(!v)throw Error('c38-durable-release:'+c);};
 const has=(p,v)=>typeof v==='string'&&p.test(v);
@@ -85,5 +85,23 @@ export class PrepareOfficialC38Draft extends WorkflowEntrypoint{
    need(pkg?.id===id&&pkg.manifest===manifest&&a?.id===id&&a.manifest===manifest&&a.basisDigest===f.basisDigest&&a.parts===f.parts&&Number.isSafeInteger(a.distinctRegistered)&&a.distinctRegistered>0&&has(SIG,a.signature),'no-durable-signed-roll');
    return {id,basisDigest:f.basisDigest,manifest,registeredNpc:a.distinctRegistered,authorityPin:seal.authorityPin,snapshotRoot:seal.snapshotRoot,state:'signed-verified-pending-owner-publication',published:false};
   });
+ }
+}
+
+export class C38PreparationQueue extends WorkerEntrypoint{
+ async fetch(){return denied();}
+ async enqueue(id){
+  need(arguments.length===1&&has(ID,id),'invalid-queue-id');
+  const env=this.env,d=await draft(env,id);
+  // Avoid freezing and compiling a draft that the explicit policy interpreter
+  // cannot sign. The private writer will repeat the authenticated check.
+  const checked=await env.POLICY.inspect(id);
+  if(checked?.id!==id||checked.supported!==true)return {id,status:'policy-terms-needed'};
+  if(Date.parse(d.opensAt)<Date.now()+120000)return {id,status:'not-enough-lead-time'};
+  const name='c38-ready-'+id.slice(8),w=env.PREPARE_DRAFT;
+  need(w?.create&&w?.get,'missing-persistent-provider');
+  try{await w.create({id:name,params:{id,mode:'prepare-authenticated-owner-draft'}});}
+  catch(e){try{await (await w.get(name)).status();}catch{throw e;}}
+  return {id,status:'queued'};
  }
 }
