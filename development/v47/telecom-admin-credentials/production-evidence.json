@@ -1,0 +1,17 @@
+{
+  "status": "deployed-production",
+  "baselineSha256": "d32a957a177b13a7e32e3459901ebc4882467e3ca138dbd7882446d9eb93eeca",
+  "candidateSha256": "1208f47f08526de883cb78dda300a0c91db037583c71ab850f21d9d6712bd60c",
+  "route": "/api/telecom/admin-credentials",
+  "originalBindingsUnchanged": true,
+  "existingCarrierRouteUnchanged": true,
+  "adminActionRowsAfterDeploy": 0,
+  "publicSmoke": {
+    "adminGet": 405,
+    "adminPostWithoutSession": 401,
+    "originalTelecomGetWithoutSession": 401,
+    "carrierGetWithoutSession": 401
+  },
+  "realUserActions": 0,
+  "isolatedWorkerChecks": "37+"
+}
