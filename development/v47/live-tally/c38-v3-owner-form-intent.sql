@@ -1,5 +1,5 @@
-CREATE TABLE IF NOT EXISTS xile_c38_v3_owner_form_intent (
- election_id TEXT PRIMARY KEY REFERENCES xile_ref_national_drafts(election_id),
+CREATE TABLE xile_c38_v3_owner_form_intent (
+ election_id TEXT PRIMARY KEY REFERENCES civic_elections(id),
  roster_id TEXT NOT NULL,
  npc_manifest TEXT NOT NULL CHECK(length(npc_manifest)=64 AND npc_manifest NOT GLOB '*[^a-f0-9]*'),
  authority_pin TEXT NOT NULL CHECK(length(authority_pin)=64 AND authority_pin NOT GLOB '*[^a-f0-9]*'),
