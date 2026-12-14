@@ -3,6 +3,7 @@
 from pathlib import Path
 import hashlib, json, os, re, secrets, shutil, subprocess, sys, tempfile, time
 from public_keys import normalize
+from build_c38_chain import bundle as bundle_count_chain
 r=Path(__file__).resolve().parent
 src=Path(sys.argv[1]);out=Path(sys.argv[2]);sha=sys.argv[3]
 assert re.fullmatch(r'[0-9a-f]{40}',sha) and src.is_dir() and not out.exists()
@@ -48,10 +49,13 @@ gov_source=(
 for name in ('preview-governance.html','preview-governance.css','preview-governance.js'):
     shutil.copyfile(gov/name,out/name)
 witness_source=''
+chain_source=''
 if (os.environ.get('GITHUB_ACTIONS')=='true'
     and os.environ.get('GITHUB_REPOSITORY')=='gulingfeng365/xile-shop'
     and os.environ.get('GITHUB_REF')=='refs/heads/preview'
     and (live/'npc-v2-preview-witness.mjs').is_file()):
+    if (r/'c38-worker-d1-chain.mjs').is_file():
+        chain_source=bundle_count_chain(r,live)
     token_path=Path(os.environ['RUNNER_TEMP'])/'xile-preview-witness.token'
     token=secrets.token_hex(32)
     fd=os.open(token_path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
@@ -88,5 +92,5 @@ if (os.environ.get('GITHUB_ACTIONS')=='true'
       + 'const {ISSUE_AXES,NPC_POLITICAL_PROFILE_VERSION:version}=model;\n'
       + 'const {canonicalNpcV2Preset,npcV2FrozenRollRoot,createNpcV2Receipt}=receipts;\n'
       + source+'\nreturn {runPreviewNpcShard,runC38,sha,tokenPin:'+json.dumps(pin_hex)+', expires:'+str(int(time.time())+1200)+'};})();\n')
-w.write_text(orig.sub('',raw)+f'\nconst XILE_PREVIEW_BUILD={json.dumps(sha)};\nconst XILE_PREVIEW_JWKS={json.dumps(pin,separators=(chr(44),chr(58)))};\n'+gov_source+witness_source+guard)
+w.write_text(orig.sub('',raw)+f'\nconst XILE_PREVIEW_BUILD={json.dumps(sha)};\nconst XILE_PREVIEW_JWKS={json.dumps(pin,separators=(chr(44),chr(58)))};\n'+gov_source+witness_source+chain_source+guard)
 (out/'_routes.json').write_text('{"version":1,"include":["/*"],"exclude":[]}\n')

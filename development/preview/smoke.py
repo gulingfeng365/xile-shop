@@ -6,13 +6,13 @@ BRANCH='https://preview.'+HOST
 USER_AGENT='xile-preview-smoke/1.0 (GitHub Actions)'
 PATHS=('/api/preview-health','/','/api/preview-governance/status','/preview-governance')
 
-def req(base,path,headers,method="GET"):
+def req(base,path,headers,method="GET",timeout=15):
     op=urllib.request.build_opener(NoRedirect)
     try:
-        with op.open(urllib.request.Request(base+path,headers={**headers,'User-Agent':USER_AGENT},method=method),timeout=15) as f:
+        with op.open(urllib.request.Request(base+path,headers={**headers,'User-Agent':USER_AGENT},method=method),timeout=timeout) as f:
             return f.status,f.headers,f.read(4096)
     except urllib.error.HTTPError as z:
-        return z.code,z.headers,b''
+        return z.code,z.headers,z.read(4096) if path=='/api/preview-c38-worker-d1-chain' and z.code==503 else b''
 
 def access_redirect(status,headers,team):
     loc=urllib.parse.urlsplit(headers.get('Location',''))
@@ -63,6 +63,25 @@ def shard_witness(alias,creds,sha):
     print(json.dumps({'cloudflarePreviewShard':expected,'requestElapsedMs':millis,
                       'cpuMs':None,'peakMemoryBytes':None,
                       'cfRay':ray if re.fullmatch('[a-f0-9]+-[A-Z]+',ray) else None},sort_keys=True))
+
+    if (Path(__file__).resolve().parent/'c38-worker-d1-chain.mjs').is_file():
+        endpoint='/api/preview-c38-worker-d1-chain'
+        blocked,_,_=req(alias,endpoint,creds,'POST')
+        require(blocked==404,'CI chain endpoint must reject a missing token')
+        start=time.perf_counter()
+        c,h,body=req(alias,endpoint,{**creds,'X-Xile-Witness-Token':token},'POST',timeout=45)
+        took=round((time.perf_counter()-start)*1000)
+        witness=json.loads(body) if body else {}
+        hint=witness.get('stage','unknown')
+        require(c==200,f'Worker → D1 chain did not complete (HTTP {c}, stage {hint})')
+        keys={'processedNpc':50002,'eligibleNpc':47502,'npcShards':2,'proofs':3,'encryptedNpcArchives':2,
+              'publishedCertificates':1,'firstShardAwaitedSecond':True,'duplicateReceiptsIgnored':True}
+        require(witness.get('ok') is True and witness.get('build')==sha and witness.get('cleanup')==0
+            and witness.get('scope')=='isolated-preview-only' and isinstance(witness.get('evidence'),dict)
+            and all(witness['evidence'].get(k)==v for k,v in keys.items()),'Worker → D1 chain evidence mismatch')
+        ray=h.get('CF-Ray','')
+        print(json.dumps({'cloudflareC38WorkerD1Chain':witness,'requestElapsedMs':took,
+              'cpuMs':None,'peakMemoryBytes':None,'cfRay':ray if re.fullmatch('[a-f0-9]+-[A-Z]+',ray) else None},sort_keys=True))
 
 def main():
     alias,team,sha=sys.argv[1:]

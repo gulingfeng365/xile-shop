@@ -1,0 +1,124 @@
+// CI-only bounded test body. All mutations hit fresh, private namespaced tables
+// inside a marker-verified Preview D1. Never compile this into production.
+export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
+ const need=(v,m)=>{if(!v)throw Error(m);};
+ need(/^[a-f0-9]{40}$/.test(build)&&database&&typeof database.batch==='function','chain-context');
+ const namespace='qachain_'+build.slice(0,14)+'_';
+ const safe=name=>/^xile_(?:new_referendum|ref_)[a-z0-9_]*$/.test(name);
+ const sql=s=>s.replace(/\bxile_(?:new_referendum|ref_)[a-z0-9_]*\b/g,n=>{need(safe(n),'namespace');return namespace+n;});
+ const direct=(q,...args)=>database.prepare(q).bind(...args);
+ const use=typeof database.withSession==='function'?database.withSession('first-primary'):database;
+ const db={prepare:q=>use.prepare(sql(q)),batch:xs=>use.batch(xs),withSession:()=>db};
+ const q=(s,...p)=>db.prepare(s).bind(...p);
+ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+ const H=x=>x.repeat(64),cid=n=>'PN'+String(n).padStart(9,'0');
+ const v=1798103607942,anchorUtc=Date.now(),start=v+5000000,end=start+100;
+ const id='c38-ref-worker-d1-qa',registry=H('a'),identityRoot=H('b');
+ let owned=false,phase='marker',evidence=null,cleanup=null;
+ try{
+  const marker=await direct("SELECT binding FROM xile_preview_identity WHERE scope='isolated-preview-only'").first();
+  need(marker?.binding==='XILE_ELECTION_DB','marker');
+  const count=()=>direct("SELECT count(*) AS n FROM sqlite_schema WHERE substr(name,1,?)=?",namespace.length,namespace).first();
+  need((await count())?.n===0,'namespace-in-use');
+  owned=true;
+  phase='test-schema';
+  for(let i=0;i<ddl.length;i+=12)need((await db.batch(ddl.slice(i,i+12).map(x=>q(x)))).every(x=>x.success),'migration');
+  phase='prepare';
+  const keys={};for(const scope of ['player','political-npc','certifier']){
+   const pair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+   keys[scope]={source:scope,keyId:'qa-'+scope,publicKey:hex(await crypto.subtle.exportKey('raw',pair.publicKey)),pair};
+  }
+  const receipts=[keys.player,keys['political-npc']],verifier=api.newReceiptVerifier(receipts);
+  const cert=keys.certifier,certifierKeys=[cert],certify=api.newOfficialCertificateService({db,receiptVerifier:verifier,
+   gameNow:()=>end+1,utcNow:()=>Date.now(),certifierKeys,certifier:{keyId:cert.keyId,publicKey:cert.publicKey,
+    sign:async x=>hex(await crypto.subtle.sign('Ed25519',cert.pair.privateKey,x))}});
+  const certReader=api.newOfficialCertificateReader({db,certifierKeys});
+  const vault=api.newNpcV2PrivateBallotVault({keyId:'qa-candidate-vault',
+   key:await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])});
+  const ingest=api.newOfficialReceiptIngest({db,verifier,privateBallotVault:vault,requireNpcArchive:true,
+   gameNow:()=>end+2,utcNow:()=>Date.now()});
+  const preset={contestId:id,registry,snapshotRoot:H('d'),identityRoot,population:50002,frozenWorldMs:v,
+   effects:[{axis:'housing',change:1,verified:true}],version:api.version,memoryRoot:H('e'),
+   seed:H('8'),authorityPin:H('f'),proposalText:'仅隔离云端验收：虚构住房政策'};
+  const {commitment}=await api.canonicalNpcV2Preset(preset),frozen={...preset,commitment};
+  const eligible=ordinal=>ordinal%20!==0;
+  const registered=first=>first===1?47500:2;
+  const plan=[{first:1,count:50000,registered:registered(1)},{first:50001,count:2,registered:registered(50001)}];
+  const inserted=await db.batch([
+   ...Object.values(keys).map(k=>q('INSERT INTO xile_ref_signer VALUES(?,?,?,?,?,?)',k.keyId,k.source,'Ed25519',k.publicKey,anchorUtc-10000,anchorUtc+600000)),
+   q('INSERT INTO xile_ref_publication_approval VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,H('1'),'1',v,anchorUtc,start,end,registry,commitment,H('2'),H('3'),
+    2,47502,50002,JSON.stringify(plan),'qa-private-vault'),
+   q('INSERT INTO xile_ref_publication_seal VALUES(?,?,?,?)',id,H('1'),'1',v+1),
+  ]);
+  need(inserted.every(x=>x.success),'seed-acknowledgement');
+  async function signed(body){
+   const k=keys[body.source];
+   return {format:'xile-referendum-receipt/1',keyId:k.keyId,body,signature:hex(await crypto.subtle.sign('Ed25519',k.pair.privateKey,api.referendumReceiptBytes(body,k.keyId)))};
+  }
+  const player=await signed({electionId:id,source:'player',part:0,registry,commitment,ballotRoot:H('4'),counts:{registered:2,yes:1,no:1,blank:0,invalid:0}});
+  phase='close-fence';
+  let refused=false;
+  try{await ingest(player);}catch{refused=true;}
+  need(refused,'before-close-write');
+  need((await certify.close(id)).state==='closed','closure');
+  need((await ingest(player)).accepted===true&&(await ingest(player)).accepted===false,'player-receipt-idempotence');
+  function profiles({first,count,pin}){
+   const affinity=Object.fromEntries(api.ISSUE_AXES.map(k=>[k,0]));
+   function* rows(){
+    for(let ordinal=first;ordinal<first+count;ordinal++){
+     const c=cid(ordinal),active=eligible(ordinal),district=ordinal%8,i=ordinal%7;
+     yield {ordinal,cid:c,district,eligible:active,profile:active?{scope:'fictional-npc-only',cid:c,
+      snapshotRoot:pin.snapshotRoot,identityRoot:pin.identityRoot,
+      age:18+ordinal%86,occupation:['制造','零售','物流','在校','退休','教育','研究'][i],incomeBand:ordinal%5,educationLevel:ordinal%6,
+      participationBp:(ordinal*73)%10001,trustBp:(ordinal*29)%10001,serviceBp:(ordinal*67)%10001,
+      party:{scope:'fictional-party',affinity,identificationBp:0},
+      values:{scope:'fictional-values',danmeiAffinity:(ordinal*61)%10001,creativeFreedom:(ordinal*17)%10001,
+       socialProgress:(ordinal*71)%10001,pluralism:(ordinal*23)%10001,heritageAttachment:(ordinal*53)%10001}}:null};
+    }
+   }
+   return {verified:true,syntheticOnly:true,snapshotRoot:pin.snapshotRoot,identityRoot:pin.identityRoot,frozenWorldMs:v,rows:rows()};
+  }
+  const summaries=[];
+  for(const [part,p] of plan.entries()){
+   phase='npc-part-'+part;
+   const roll=[];for(let i=p.first;i<p.first+p.count;i++)if(eligible(i))roll.push(cid(i));
+   const rollRoot=await api.npcV2FrozenRollRoot({...frozen,part},roll);
+   let archive;
+   const body=await api.createNpcV2Receipt({frozen,shard:{...p,part,rollRoot},runMode:'isolated-preview-only',closesAt:end,closedAt:end+1,
+    gameNow:()=>end+2,readVerifiedShard:async x=>profiles(x),
+    readVerifiedMemory:async({root})=>({verified:true,root,lookup:()=>({})}),capturePrivateBallots:async x=>{archive=await vault.seal(x);}});
+   const receipt=await signed(body);
+   need((await ingest(receipt,archive)).accepted===true&&(await ingest(receipt,archive)).accepted===false,'npc-receipt-idempotence');
+   summaries.push(body.counts);
+   if(part===0)need((await certify.certify(id)).state==='awaiting-receipts','premature-certificate');
+  }
+  phase='certificate';
+  need((await certify.certify(id)).state==='certified','certification');
+  const final=await certReader.read(id);
+  need(final?.state==='certified'&&final.politicalNpc.registered===47502&&final.player.valid===2
+    &&final.combined.yes===1+summaries.reduce((a,x)=>a+x.yes,0)&&final.combined.no===1+summaries.reduce((a,x)=>a+x.no,0),'published-reconciliation');
+  const stored=await q(`SELECT
+     (SELECT count(*) FROM xile_ref_npc_private_ballots) archives,
+     (SELECT count(*) FROM xile_ref_receipt_proof) proofs,
+     (SELECT count(*) FROM xile_ref_certificate) certificates`).first();
+  need(stored?.archives===2&&stored.proofs===3&&stored.certificates===1,'storage-counts');
+  evidence={processedNpc:50002,eligibleNpc:47502,npcShards:2,proofs:3,encryptedNpcArchives:2,
+   publishedCertificates:1,firstShardAwaitedSecond:true,duplicateReceiptsIgnored:true,
+   combinedValid:final.combined.valid,outcome:final.outcome};
+ }catch(error){
+  return await finish(false,phase);
+ }
+ return await finish(true,phase);
+ async function finish(ok,step){
+  if(owned)try{
+   const leftovers=await direct("SELECT name,type FROM sqlite_schema WHERE substr(name,1,?)=?",namespace.length,namespace).all();
+   const found=new Set(leftovers.results.map(x=>x.name));
+   need(leftovers.results.every(x=>x.name.startsWith(namespace)&&safe(x.name.slice(namespace.length))), 'cleanup-namespace');
+   const drop=['TRIGGER','TABLE'].flatMap(type=>[...objects].reverse().filter(o=>o[0]===type&&found.has(namespace+o[1]))
+    .map(([,name])=>q('DROP '+type+' IF EXISTS '+name)));
+   if(drop.length)need((await db.batch(drop)).every(x=>x.success),'cleanup');
+   cleanup=(await direct("SELECT count(*) AS n FROM sqlite_schema WHERE substr(name,1,?)=?",namespace.length,namespace).first()).n;
+  }catch{cleanup=-1;}
+  return {scope:'isolated-preview-only',ok:ok&&cleanup===0,stage:step,cleanup,...(evidence?{evidence}:{})};
+ }
+}

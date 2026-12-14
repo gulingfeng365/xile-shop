@@ -37,7 +37,13 @@ function wordPair(key){
   return [work[word],work[word+1]];
  };
 }
-export async function canonicalNpcV2Preset({contestId,registry,snapshotRoot,identityRoot,population,frozenWorldMs,effects,version,memoryRoot,seed,authorityPin,proposalText}){
+export function canonicalNpcV2SourceContext(context){
+ if(context===undefined)return undefined;
+ check(context&&typeof context==='object'&&!Array.isArray(context)&&Object.keys(context).length===3
+  &&inside(context.clockRevision,1,2147483647)&&peer(context.profileLogicDigest)&&peer(context.privateTraitsRoot),'invalid-signed-source-context');
+ return Object.freeze({clockRevision:context.clockRevision,profileLogicDigest:context.profileLogicDigest,privateTraitsRoot:context.privateTraitsRoot});
+}
+export async function canonicalNpcV2Preset({contestId,registry,snapshotRoot,identityRoot,population,frozenWorldMs,effects,version,memoryRoot,seed,authorityPin,proposalText,sourceContext}){
  check(typeof contestId==='string'&&ID.test(contestId)&&[registry,snapshotRoot,identityRoot,memoryRoot,seed].every(peer)
    &&inside(population,1,100_000_000)&&inside(frozenWorldMs,1767225600000,253402271999999)
    &&version===NPC_POLITICAL_PROFILE_VERSION&&peer(authorityPin)&&typeof proposalText==='string'
@@ -50,10 +56,13 @@ export async function canonicalNpcV2Preset({contestId,registry,snapshotRoot,iden
   keys.add(x.axis);
  }
  const record=effects.map(x=>[x.axis,x.change]).sort(([a],[b])=>a<b?-1:a>b?1:0);
- const commitment=hex(await bytes([FORMAT,'preset',contestId,registry,snapshotRoot,identityRoot,population,frozenWorldMs,record,version,memoryRoot,authorityPin,proposalText,seed]));
+ const data=[FORMAT,'preset',contestId,registry,snapshotRoot,identityRoot,population,frozenWorldMs,record,version,memoryRoot,authorityPin,proposalText,seed];
+ const lineage=canonicalNpcV2SourceContext(sourceContext);
+ if(lineage)data.push(['signed-source-context',lineage.clockRevision,lineage.profileLogicDigest,lineage.privateTraitsRoot]);
+ const commitment=hex(await bytes(data));
  return {commitment,record};
 }
-export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVerifiedMemory,gameNow,closesAt,closedAt,runMode='official'}){
+export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVerifiedMemory,gameNow,closesAt,closedAt,runMode='official',capturePrivateBallots}){
  check(typeof readVerifiedShard==='function'&&typeof readVerifiedMemory==='function'&&typeof gameNow==='function'
   &&inside(closesAt,1,Number.MAX_SAFE_INTEGER)&&inside(closedAt,closesAt,Number.MAX_SAFE_INTEGER)
   &&inside(await gameNow(),closedAt,Number.MAX_SAFE_INTEGER),'unclosed-or-unverified-sources');
@@ -61,7 +70,7 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
  check(frozen.commitment===parsed.commitment&&inside(shard?.part,0,Math.ceil(frozen.population/50000)-1)&&peer(shard?.rollRoot),'stale-frozen-contract');
  const first=1+shard.part*50000,count=Math.min(50000,frozen.population-first+1);
  check(shard.first===first&&shard.count===count&&inside(shard.registered,0,count),'wrong-part');
- const pin=Object.freeze({scope:'fictional-npc-only',snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,frozenWorldMs:frozen.frozenWorldMs});
+ const pin=Object.freeze({scope:'fictional-npc-only',snapshotRoot:frozen.snapshotRoot,identityRoot:frozen.identityRoot,frozenWorldMs:frozen.frozenWorldMs,population:frozen.population,...canonicalNpcV2SourceContext(frozen.sourceContext)});
  const batch=await readVerifiedShard({pin,first,count,part:shard.part,contestId:frozen.contestId});
  const rows=batch?.rows;
  const boundedRows=Array.isArray(rows)?rows.length===count:
@@ -72,7 +81,8 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
  const memory=await readVerifiedMemory({pin,root:frozen.memoryRoot,part:shard.part});
  check(memory?.verified===true&&memory.root===frozen.memoryRoot&&typeof memory.lookup==='function','wrong-memory-version');
  const draw=wordPair(await bytes([FORMAT,'draw',frozen.contestId,frozen.commitment,frozen.seed]));
- const roll=[],ballots=[],seen=new Set();
+ check(capturePrivateBallots===undefined||typeof capturePrivateBallots==='function','invalid-private-capture');
+ const roll=[],ballots=[],seen=new Set(),packed=capturePrivateBallots?new Uint8Array(Math.ceil(count/4)):null;
  let yes=0,no=0,offset=0;
  for await(const row of rows){
    check(offset<count&&row?.ordinal===first+offset&&typeof row.eligible==='boolean'&&CID.test(row.cid??'')&&!seen.has(row.cid),'duplicate-or-incomplete-identity');
@@ -86,13 +96,18 @@ export async function createNpcV2Receipt({frozen,shard,readVerifiedShard,readVer
    const vote=turn*10000>=score.turnoutBp*4294967296?'abstain':choice*10000<score.yesBp*4294967296?'yes':'no';
    roll.push(row.cid);
    ballots.push([row.cid,vote]);
+   if(packed){const i=offset-1,code=vote==='yes'?2:vote==='no'?3:1;packed[i>>2]|=code<<((i&3)*2);}
    yes+=Number(vote==='yes');no+=Number(vote==='no');
  }
  check(offset===count&&roll.length===shard.registered
    &&hex(await bytes([FORMAT,'roll',frozen.contestId,frozen.commitment,shard.part,roll]))===shard.rollRoot,'modified-frozen-roll');
- return Object.freeze({electionId:frozen.contestId,source:'political-npc',part:shard.part,registry:frozen.registry,
+ const receipt=Object.freeze({electionId:frozen.contestId,source:'political-npc',part:shard.part,registry:frozen.registry,
    commitment:frozen.commitment,ballotRoot:hex(await bytes([FORMAT,'ballot',frozen.seed,frozen.commitment,shard.part,ballots])),
    counts:Object.freeze({registered:roll.length,yes,no,invalid:0,blank:0})});
+ if(packed){
+  try{await capturePrivateBallots({receipt,count,packed});}finally{packed.fill(0);}
+ }
+ return receipt;
 }
 // Used by the trusted freeze/import job, never by clients.
 export const npcV2FrozenRollRoot=async ({contestId,commitment,part},eligibleCids)=>{
