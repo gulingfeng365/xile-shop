@@ -1,0 +1,1888 @@
+{
+  "format": "xile-territory-unsigned-handoff/1",
+  "status": "owner-reviewed-machine-attestation-pending",
+  "sourceBasisDigest": "ba04700f1aefa96583fc2cca9bd999bd586d1f98f3fb75adfdb7bbbe6e332210",
+  "counts": {
+    "federal": 1,
+    "state": 12,
+    "city": 63,
+    "district": 296
+  },
+  "root": "911a6be8904fb0bcc5419d88167abd672511c7dacdda63d6507ddf578ae48156",
+  "manifest": {
+    "format": "xile-official-territory-directory/1",
+    "revision": "federal-owner-20261215-v1",
+    "version": 1,
+    "basisDigest": "ba04700f1aefa96583fc2cca9bd999bd586d1f98f3fb75adfdb7bbbe6e332210",
+    "fromWorldMs": 1802397471092,
+    "untilWorldMs": null,
+    "units": [
+      {
+        "id": "YD",
+        "tier": "federal",
+        "parentId": null
+      },
+      {
+        "id": "YD-BC",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-BC-01",
+        "tier": "city",
+        "parentId": "YD-BC"
+      },
+      {
+        "id": "YD-BC-01-D01",
+        "tier": "district",
+        "parentId": "YD-BC-01"
+      },
+      {
+        "id": "YD-BC-01-D02",
+        "tier": "district",
+        "parentId": "YD-BC-01"
+      },
+      {
+        "id": "YD-BC-01-D03",
+        "tier": "district",
+        "parentId": "YD-BC-01"
+      },
+      {
+        "id": "YD-BC-01-D04",
+        "tier": "district",
+        "parentId": "YD-BC-01"
+      },
+      {
+        "id": "YD-BC-01-D05",
+        "tier": "district",
+        "parentId": "YD-BC-01"
+      },
+      {
+        "id": "YD-BC-01-D06",
+        "tier": "district",
+        "parentId": "YD-BC-01"
+      },
+      {
+        "id": "YD-BC-02",
+        "tier": "city",
+        "parentId": "YD-BC"
+      },
+      {
+        "id": "YD-BC-02-D01",
+        "tier": "district",
+        "parentId": "YD-BC-02"
+      },
+      {
+        "id": "YD-BC-02-D02",
+        "tier": "district",
+        "parentId": "YD-BC-02"
+      },
+      {
+        "id": "YD-BC-02-D03",
+        "tier": "district",
+        "parentId": "YD-BC-02"
+      },
+      {
+        "id": "YD-BC-02-D04",
+        "tier": "district",
+        "parentId": "YD-BC-02"
+      },
+      {
+        "id": "YD-BC-02-D05",
+        "tier": "district",
+        "parentId": "YD-BC-02"
+      },
+      {
+        "id": "YD-BC-03",
+        "tier": "city",
+        "parentId": "YD-BC"
+      },
+      {
+        "id": "YD-BC-03-D01",
+        "tier": "district",
+        "parentId": "YD-BC-03"
+      },
+      {
+        "id": "YD-BC-03-D02",
+        "tier": "district",
+        "parentId": "YD-BC-03"
+      },
+      {
+        "id": "YD-BC-03-D03",
+        "tier": "district",
+        "parentId": "YD-BC-03"
+      },
+      {
+        "id": "YD-BC-03-D04",
+        "tier": "district",
+        "parentId": "YD-BC-03"
+      },
+      {
+        "id": "YD-BC-03-D05",
+        "tier": "district",
+        "parentId": "YD-BC-03"
+      },
+      {
+        "id": "YD-BC-04",
+        "tier": "city",
+        "parentId": "YD-BC"
+      },
+      {
+        "id": "YD-BC-04-D01",
+        "tier": "district",
+        "parentId": "YD-BC-04"
+      },
+      {
+        "id": "YD-BC-04-D02",
+        "tier": "district",
+        "parentId": "YD-BC-04"
+      },
+      {
+        "id": "YD-BC-04-D03",
+        "tier": "district",
+        "parentId": "YD-BC-04"
+      },
+      {
+        "id": "YD-BC-04-D04",
+        "tier": "district",
+        "parentId": "YD-BC-04"
+      },
+      {
+        "id": "YD-CG",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-CG-01",
+        "tier": "city",
+        "parentId": "YD-CG"
+      },
+      {
+        "id": "YD-CG-01-D01",
+        "tier": "district",
+        "parentId": "YD-CG-01"
+      },
+      {
+        "id": "YD-CG-01-D02",
+        "tier": "district",
+        "parentId": "YD-CG-01"
+      },
+      {
+        "id": "YD-CG-01-D03",
+        "tier": "district",
+        "parentId": "YD-CG-01"
+      },
+      {
+        "id": "YD-CG-01-D04",
+        "tier": "district",
+        "parentId": "YD-CG-01"
+      },
+      {
+        "id": "YD-CG-01-D05",
+        "tier": "district",
+        "parentId": "YD-CG-01"
+      },
+      {
+        "id": "YD-CG-01-D06",
+        "tier": "district",
+        "parentId": "YD-CG-01"
+      },
+      {
+        "id": "YD-CG-02",
+        "tier": "city",
+        "parentId": "YD-CG"
+      },
+      {
+        "id": "YD-CG-02-D01",
+        "tier": "district",
+        "parentId": "YD-CG-02"
+      },
+      {
+        "id": "YD-CG-02-D02",
+        "tier": "district",
+        "parentId": "YD-CG-02"
+      },
+      {
+        "id": "YD-CG-02-D03",
+        "tier": "district",
+        "parentId": "YD-CG-02"
+      },
+      {
+        "id": "YD-CG-02-D04",
+        "tier": "district",
+        "parentId": "YD-CG-02"
+      },
+      {
+        "id": "YD-CG-02-D05",
+        "tier": "district",
+        "parentId": "YD-CG-02"
+      },
+      {
+        "id": "YD-CG-03",
+        "tier": "city",
+        "parentId": "YD-CG"
+      },
+      {
+        "id": "YD-CG-03-D01",
+        "tier": "district",
+        "parentId": "YD-CG-03"
+      },
+      {
+        "id": "YD-CG-03-D02",
+        "tier": "district",
+        "parentId": "YD-CG-03"
+      },
+      {
+        "id": "YD-CG-03-D03",
+        "tier": "district",
+        "parentId": "YD-CG-03"
+      },
+      {
+        "id": "YD-CG-03-D04",
+        "tier": "district",
+        "parentId": "YD-CG-03"
+      },
+      {
+        "id": "YD-CG-03-D05",
+        "tier": "district",
+        "parentId": "YD-CG-03"
+      },
+      {
+        "id": "YD-CG-04",
+        "tier": "city",
+        "parentId": "YD-CG"
+      },
+      {
+        "id": "YD-CG-04-D01",
+        "tier": "district",
+        "parentId": "YD-CG-04"
+      },
+      {
+        "id": "YD-CG-04-D02",
+        "tier": "district",
+        "parentId": "YD-CG-04"
+      },
+      {
+        "id": "YD-CG-04-D03",
+        "tier": "district",
+        "parentId": "YD-CG-04"
+      },
+      {
+        "id": "YD-CG-04-D04",
+        "tier": "district",
+        "parentId": "YD-CG-04"
+      },
+      {
+        "id": "YD-CG-05",
+        "tier": "city",
+        "parentId": "YD-CG"
+      },
+      {
+        "id": "YD-CG-05-D01",
+        "tier": "district",
+        "parentId": "YD-CG-05"
+      },
+      {
+        "id": "YD-CG-05-D02",
+        "tier": "district",
+        "parentId": "YD-CG-05"
+      },
+      {
+        "id": "YD-CG-05-D03",
+        "tier": "district",
+        "parentId": "YD-CG-05"
+      },
+      {
+        "id": "YD-CG-05-D04",
+        "tier": "district",
+        "parentId": "YD-CG-05"
+      },
+      {
+        "id": "YD-CG-06",
+        "tier": "city",
+        "parentId": "YD-CG"
+      },
+      {
+        "id": "YD-CG-06-D01",
+        "tier": "district",
+        "parentId": "YD-CG-06"
+      },
+      {
+        "id": "YD-CG-06-D02",
+        "tier": "district",
+        "parentId": "YD-CG-06"
+      },
+      {
+        "id": "YD-CG-06-D03",
+        "tier": "district",
+        "parentId": "YD-CG-06"
+      },
+      {
+        "id": "YD-FY",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-FY-01",
+        "tier": "city",
+        "parentId": "YD-FY"
+      },
+      {
+        "id": "YD-FY-01-D01",
+        "tier": "district",
+        "parentId": "YD-FY-01"
+      },
+      {
+        "id": "YD-FY-01-D02",
+        "tier": "district",
+        "parentId": "YD-FY-01"
+      },
+      {
+        "id": "YD-FY-01-D03",
+        "tier": "district",
+        "parentId": "YD-FY-01"
+      },
+      {
+        "id": "YD-FY-01-D04",
+        "tier": "district",
+        "parentId": "YD-FY-01"
+      },
+      {
+        "id": "YD-FY-01-D05",
+        "tier": "district",
+        "parentId": "YD-FY-01"
+      },
+      {
+        "id": "YD-FY-01-D06",
+        "tier": "district",
+        "parentId": "YD-FY-01"
+      },
+      {
+        "id": "YD-FY-02",
+        "tier": "city",
+        "parentId": "YD-FY"
+      },
+      {
+        "id": "YD-FY-02-D01",
+        "tier": "district",
+        "parentId": "YD-FY-02"
+      },
+      {
+        "id": "YD-FY-02-D02",
+        "tier": "district",
+        "parentId": "YD-FY-02"
+      },
+      {
+        "id": "YD-FY-02-D03",
+        "tier": "district",
+        "parentId": "YD-FY-02"
+      },
+      {
+        "id": "YD-FY-02-D04",
+        "tier": "district",
+        "parentId": "YD-FY-02"
+      },
+      {
+        "id": "YD-FY-02-D05",
+        "tier": "district",
+        "parentId": "YD-FY-02"
+      },
+      {
+        "id": "YD-FY-03",
+        "tier": "city",
+        "parentId": "YD-FY"
+      },
+      {
+        "id": "YD-FY-03-D01",
+        "tier": "district",
+        "parentId": "YD-FY-03"
+      },
+      {
+        "id": "YD-FY-03-D02",
+        "tier": "district",
+        "parentId": "YD-FY-03"
+      },
+      {
+        "id": "YD-FY-03-D03",
+        "tier": "district",
+        "parentId": "YD-FY-03"
+      },
+      {
+        "id": "YD-FY-03-D04",
+        "tier": "district",
+        "parentId": "YD-FY-03"
+      },
+      {
+        "id": "YD-FY-03-D05",
+        "tier": "district",
+        "parentId": "YD-FY-03"
+      },
+      {
+        "id": "YD-FY-04",
+        "tier": "city",
+        "parentId": "YD-FY"
+      },
+      {
+        "id": "YD-FY-04-D01",
+        "tier": "district",
+        "parentId": "YD-FY-04"
+      },
+      {
+        "id": "YD-FY-04-D02",
+        "tier": "district",
+        "parentId": "YD-FY-04"
+      },
+      {
+        "id": "YD-FY-04-D03",
+        "tier": "district",
+        "parentId": "YD-FY-04"
+      },
+      {
+        "id": "YD-FY-04-D04",
+        "tier": "district",
+        "parentId": "YD-FY-04"
+      },
+      {
+        "id": "YD-FY-05",
+        "tier": "city",
+        "parentId": "YD-FY"
+      },
+      {
+        "id": "YD-FY-05-D01",
+        "tier": "district",
+        "parentId": "YD-FY-05"
+      },
+      {
+        "id": "YD-FY-05-D02",
+        "tier": "district",
+        "parentId": "YD-FY-05"
+      },
+      {
+        "id": "YD-FY-05-D03",
+        "tier": "district",
+        "parentId": "YD-FY-05"
+      },
+      {
+        "id": "YD-FY-05-D04",
+        "tier": "district",
+        "parentId": "YD-FY-05"
+      },
+      {
+        "id": "YD-HT",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-HT-01",
+        "tier": "city",
+        "parentId": "YD-HT"
+      },
+      {
+        "id": "YD-HT-01-D01",
+        "tier": "district",
+        "parentId": "YD-HT-01"
+      },
+      {
+        "id": "YD-HT-01-D02",
+        "tier": "district",
+        "parentId": "YD-HT-01"
+      },
+      {
+        "id": "YD-HT-01-D03",
+        "tier": "district",
+        "parentId": "YD-HT-01"
+      },
+      {
+        "id": "YD-HT-01-D04",
+        "tier": "district",
+        "parentId": "YD-HT-01"
+      },
+      {
+        "id": "YD-HT-01-D05",
+        "tier": "district",
+        "parentId": "YD-HT-01"
+      },
+      {
+        "id": "YD-HT-01-D06",
+        "tier": "district",
+        "parentId": "YD-HT-01"
+      },
+      {
+        "id": "YD-HT-02",
+        "tier": "city",
+        "parentId": "YD-HT"
+      },
+      {
+        "id": "YD-HT-02-D01",
+        "tier": "district",
+        "parentId": "YD-HT-02"
+      },
+      {
+        "id": "YD-HT-02-D02",
+        "tier": "district",
+        "parentId": "YD-HT-02"
+      },
+      {
+        "id": "YD-HT-02-D03",
+        "tier": "district",
+        "parentId": "YD-HT-02"
+      },
+      {
+        "id": "YD-HT-02-D04",
+        "tier": "district",
+        "parentId": "YD-HT-02"
+      },
+      {
+        "id": "YD-HT-02-D05",
+        "tier": "district",
+        "parentId": "YD-HT-02"
+      },
+      {
+        "id": "YD-HT-03",
+        "tier": "city",
+        "parentId": "YD-HT"
+      },
+      {
+        "id": "YD-HT-03-D01",
+        "tier": "district",
+        "parentId": "YD-HT-03"
+      },
+      {
+        "id": "YD-HT-03-D02",
+        "tier": "district",
+        "parentId": "YD-HT-03"
+      },
+      {
+        "id": "YD-HT-03-D03",
+        "tier": "district",
+        "parentId": "YD-HT-03"
+      },
+      {
+        "id": "YD-HT-03-D04",
+        "tier": "district",
+        "parentId": "YD-HT-03"
+      },
+      {
+        "id": "YD-HT-03-D05",
+        "tier": "district",
+        "parentId": "YD-HT-03"
+      },
+      {
+        "id": "YD-HT-04",
+        "tier": "city",
+        "parentId": "YD-HT"
+      },
+      {
+        "id": "YD-HT-04-D01",
+        "tier": "district",
+        "parentId": "YD-HT-04"
+      },
+      {
+        "id": "YD-HT-04-D02",
+        "tier": "district",
+        "parentId": "YD-HT-04"
+      },
+      {
+        "id": "YD-HT-04-D03",
+        "tier": "district",
+        "parentId": "YD-HT-04"
+      },
+      {
+        "id": "YD-HT-04-D04",
+        "tier": "district",
+        "parentId": "YD-HT-04"
+      },
+      {
+        "id": "YD-HT-05",
+        "tier": "city",
+        "parentId": "YD-HT"
+      },
+      {
+        "id": "YD-HT-05-D01",
+        "tier": "district",
+        "parentId": "YD-HT-05"
+      },
+      {
+        "id": "YD-HT-05-D02",
+        "tier": "district",
+        "parentId": "YD-HT-05"
+      },
+      {
+        "id": "YD-HT-05-D03",
+        "tier": "district",
+        "parentId": "YD-HT-05"
+      },
+      {
+        "id": "YD-HT-05-D04",
+        "tier": "district",
+        "parentId": "YD-HT-05"
+      },
+      {
+        "id": "YD-HT-06",
+        "tier": "city",
+        "parentId": "YD-HT"
+      },
+      {
+        "id": "YD-HT-06-D01",
+        "tier": "district",
+        "parentId": "YD-HT-06"
+      },
+      {
+        "id": "YD-HT-06-D02",
+        "tier": "district",
+        "parentId": "YD-HT-06"
+      },
+      {
+        "id": "YD-HT-06-D03",
+        "tier": "district",
+        "parentId": "YD-HT-06"
+      },
+      {
+        "id": "YD-JC",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-JC-01",
+        "tier": "city",
+        "parentId": "YD-JC"
+      },
+      {
+        "id": "YD-JC-01-D01",
+        "tier": "district",
+        "parentId": "YD-JC-01"
+      },
+      {
+        "id": "YD-JC-01-D02",
+        "tier": "district",
+        "parentId": "YD-JC-01"
+      },
+      {
+        "id": "YD-JC-01-D03",
+        "tier": "district",
+        "parentId": "YD-JC-01"
+      },
+      {
+        "id": "YD-JC-01-D04",
+        "tier": "district",
+        "parentId": "YD-JC-01"
+      },
+      {
+        "id": "YD-JC-01-D05",
+        "tier": "district",
+        "parentId": "YD-JC-01"
+      },
+      {
+        "id": "YD-JC-01-D06",
+        "tier": "district",
+        "parentId": "YD-JC-01"
+      },
+      {
+        "id": "YD-JC-02",
+        "tier": "city",
+        "parentId": "YD-JC"
+      },
+      {
+        "id": "YD-JC-02-D01",
+        "tier": "district",
+        "parentId": "YD-JC-02"
+      },
+      {
+        "id": "YD-JC-02-D02",
+        "tier": "district",
+        "parentId": "YD-JC-02"
+      },
+      {
+        "id": "YD-JC-02-D03",
+        "tier": "district",
+        "parentId": "YD-JC-02"
+      },
+      {
+        "id": "YD-JC-02-D04",
+        "tier": "district",
+        "parentId": "YD-JC-02"
+      },
+      {
+        "id": "YD-JC-02-D05",
+        "tier": "district",
+        "parentId": "YD-JC-02"
+      },
+      {
+        "id": "YD-JC-03",
+        "tier": "city",
+        "parentId": "YD-JC"
+      },
+      {
+        "id": "YD-JC-03-D01",
+        "tier": "district",
+        "parentId": "YD-JC-03"
+      },
+      {
+        "id": "YD-JC-03-D02",
+        "tier": "district",
+        "parentId": "YD-JC-03"
+      },
+      {
+        "id": "YD-JC-03-D03",
+        "tier": "district",
+        "parentId": "YD-JC-03"
+      },
+      {
+        "id": "YD-JC-03-D04",
+        "tier": "district",
+        "parentId": "YD-JC-03"
+      },
+      {
+        "id": "YD-JC-03-D05",
+        "tier": "district",
+        "parentId": "YD-JC-03"
+      },
+      {
+        "id": "YD-JC-04",
+        "tier": "city",
+        "parentId": "YD-JC"
+      },
+      {
+        "id": "YD-JC-04-D01",
+        "tier": "district",
+        "parentId": "YD-JC-04"
+      },
+      {
+        "id": "YD-JC-04-D02",
+        "tier": "district",
+        "parentId": "YD-JC-04"
+      },
+      {
+        "id": "YD-JC-04-D03",
+        "tier": "district",
+        "parentId": "YD-JC-04"
+      },
+      {
+        "id": "YD-JC-04-D04",
+        "tier": "district",
+        "parentId": "YD-JC-04"
+      },
+      {
+        "id": "YD-JC-05",
+        "tier": "city",
+        "parentId": "YD-JC"
+      },
+      {
+        "id": "YD-JC-05-D01",
+        "tier": "district",
+        "parentId": "YD-JC-05"
+      },
+      {
+        "id": "YD-JC-05-D02",
+        "tier": "district",
+        "parentId": "YD-JC-05"
+      },
+      {
+        "id": "YD-JC-05-D03",
+        "tier": "district",
+        "parentId": "YD-JC-05"
+      },
+      {
+        "id": "YD-JC-05-D04",
+        "tier": "district",
+        "parentId": "YD-JC-05"
+      },
+      {
+        "id": "YD-JC-06",
+        "tier": "city",
+        "parentId": "YD-JC"
+      },
+      {
+        "id": "YD-JC-06-D01",
+        "tier": "district",
+        "parentId": "YD-JC-06"
+      },
+      {
+        "id": "YD-JC-06-D02",
+        "tier": "district",
+        "parentId": "YD-JC-06"
+      },
+      {
+        "id": "YD-JC-06-D03",
+        "tier": "district",
+        "parentId": "YD-JC-06"
+      },
+      {
+        "id": "YD-JH",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-JH-01",
+        "tier": "city",
+        "parentId": "YD-JH"
+      },
+      {
+        "id": "YD-JH-01-D01",
+        "tier": "district",
+        "parentId": "YD-JH-01"
+      },
+      {
+        "id": "YD-JH-01-D02",
+        "tier": "district",
+        "parentId": "YD-JH-01"
+      },
+      {
+        "id": "YD-JH-01-D03",
+        "tier": "district",
+        "parentId": "YD-JH-01"
+      },
+      {
+        "id": "YD-JH-01-D04",
+        "tier": "district",
+        "parentId": "YD-JH-01"
+      },
+      {
+        "id": "YD-JH-01-D05",
+        "tier": "district",
+        "parentId": "YD-JH-01"
+      },
+      {
+        "id": "YD-JH-01-D06",
+        "tier": "district",
+        "parentId": "YD-JH-01"
+      },
+      {
+        "id": "YD-JH-02",
+        "tier": "city",
+        "parentId": "YD-JH"
+      },
+      {
+        "id": "YD-JH-02-D01",
+        "tier": "district",
+        "parentId": "YD-JH-02"
+      },
+      {
+        "id": "YD-JH-02-D02",
+        "tier": "district",
+        "parentId": "YD-JH-02"
+      },
+      {
+        "id": "YD-JH-02-D03",
+        "tier": "district",
+        "parentId": "YD-JH-02"
+      },
+      {
+        "id": "YD-JH-02-D04",
+        "tier": "district",
+        "parentId": "YD-JH-02"
+      },
+      {
+        "id": "YD-JH-02-D05",
+        "tier": "district",
+        "parentId": "YD-JH-02"
+      },
+      {
+        "id": "YD-JH-03",
+        "tier": "city",
+        "parentId": "YD-JH"
+      },
+      {
+        "id": "YD-JH-03-D01",
+        "tier": "district",
+        "parentId": "YD-JH-03"
+      },
+      {
+        "id": "YD-JH-03-D02",
+        "tier": "district",
+        "parentId": "YD-JH-03"
+      },
+      {
+        "id": "YD-JH-03-D03",
+        "tier": "district",
+        "parentId": "YD-JH-03"
+      },
+      {
+        "id": "YD-JH-03-D04",
+        "tier": "district",
+        "parentId": "YD-JH-03"
+      },
+      {
+        "id": "YD-JH-03-D05",
+        "tier": "district",
+        "parentId": "YD-JH-03"
+      },
+      {
+        "id": "YD-JH-04",
+        "tier": "city",
+        "parentId": "YD-JH"
+      },
+      {
+        "id": "YD-JH-04-D01",
+        "tier": "district",
+        "parentId": "YD-JH-04"
+      },
+      {
+        "id": "YD-JH-04-D02",
+        "tier": "district",
+        "parentId": "YD-JH-04"
+      },
+      {
+        "id": "YD-JH-04-D03",
+        "tier": "district",
+        "parentId": "YD-JH-04"
+      },
+      {
+        "id": "YD-JH-04-D04",
+        "tier": "district",
+        "parentId": "YD-JH-04"
+      },
+      {
+        "id": "YD-JH-05",
+        "tier": "city",
+        "parentId": "YD-JH"
+      },
+      {
+        "id": "YD-JH-05-D01",
+        "tier": "district",
+        "parentId": "YD-JH-05"
+      },
+      {
+        "id": "YD-JH-05-D02",
+        "tier": "district",
+        "parentId": "YD-JH-05"
+      },
+      {
+        "id": "YD-JH-05-D03",
+        "tier": "district",
+        "parentId": "YD-JH-05"
+      },
+      {
+        "id": "YD-JH-05-D04",
+        "tier": "district",
+        "parentId": "YD-JH-05"
+      },
+      {
+        "id": "YD-QL",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-QL-01",
+        "tier": "city",
+        "parentId": "YD-QL"
+      },
+      {
+        "id": "YD-QL-01-D01",
+        "tier": "district",
+        "parentId": "YD-QL-01"
+      },
+      {
+        "id": "YD-QL-01-D02",
+        "tier": "district",
+        "parentId": "YD-QL-01"
+      },
+      {
+        "id": "YD-QL-01-D03",
+        "tier": "district",
+        "parentId": "YD-QL-01"
+      },
+      {
+        "id": "YD-QL-01-D04",
+        "tier": "district",
+        "parentId": "YD-QL-01"
+      },
+      {
+        "id": "YD-QL-01-D05",
+        "tier": "district",
+        "parentId": "YD-QL-01"
+      },
+      {
+        "id": "YD-QL-01-D06",
+        "tier": "district",
+        "parentId": "YD-QL-01"
+      },
+      {
+        "id": "YD-QL-02",
+        "tier": "city",
+        "parentId": "YD-QL"
+      },
+      {
+        "id": "YD-QL-02-D01",
+        "tier": "district",
+        "parentId": "YD-QL-02"
+      },
+      {
+        "id": "YD-QL-02-D02",
+        "tier": "district",
+        "parentId": "YD-QL-02"
+      },
+      {
+        "id": "YD-QL-02-D03",
+        "tier": "district",
+        "parentId": "YD-QL-02"
+      },
+      {
+        "id": "YD-QL-02-D04",
+        "tier": "district",
+        "parentId": "YD-QL-02"
+      },
+      {
+        "id": "YD-QL-02-D05",
+        "tier": "district",
+        "parentId": "YD-QL-02"
+      },
+      {
+        "id": "YD-QL-03",
+        "tier": "city",
+        "parentId": "YD-QL"
+      },
+      {
+        "id": "YD-QL-03-D01",
+        "tier": "district",
+        "parentId": "YD-QL-03"
+      },
+      {
+        "id": "YD-QL-03-D02",
+        "tier": "district",
+        "parentId": "YD-QL-03"
+      },
+      {
+        "id": "YD-QL-03-D03",
+        "tier": "district",
+        "parentId": "YD-QL-03"
+      },
+      {
+        "id": "YD-QL-03-D04",
+        "tier": "district",
+        "parentId": "YD-QL-03"
+      },
+      {
+        "id": "YD-QL-03-D05",
+        "tier": "district",
+        "parentId": "YD-QL-03"
+      },
+      {
+        "id": "YD-QL-04",
+        "tier": "city",
+        "parentId": "YD-QL"
+      },
+      {
+        "id": "YD-QL-04-D01",
+        "tier": "district",
+        "parentId": "YD-QL-04"
+      },
+      {
+        "id": "YD-QL-04-D02",
+        "tier": "district",
+        "parentId": "YD-QL-04"
+      },
+      {
+        "id": "YD-QL-04-D03",
+        "tier": "district",
+        "parentId": "YD-QL-04"
+      },
+      {
+        "id": "YD-QL-04-D04",
+        "tier": "district",
+        "parentId": "YD-QL-04"
+      },
+      {
+        "id": "YD-QL-05",
+        "tier": "city",
+        "parentId": "YD-QL"
+      },
+      {
+        "id": "YD-QL-05-D01",
+        "tier": "district",
+        "parentId": "YD-QL-05"
+      },
+      {
+        "id": "YD-QL-05-D02",
+        "tier": "district",
+        "parentId": "YD-QL-05"
+      },
+      {
+        "id": "YD-QL-05-D03",
+        "tier": "district",
+        "parentId": "YD-QL-05"
+      },
+      {
+        "id": "YD-QL-05-D04",
+        "tier": "district",
+        "parentId": "YD-QL-05"
+      },
+      {
+        "id": "YD-SY",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-SY-01",
+        "tier": "city",
+        "parentId": "YD-SY"
+      },
+      {
+        "id": "YD-SY-01-D01",
+        "tier": "district",
+        "parentId": "YD-SY-01"
+      },
+      {
+        "id": "YD-SY-01-D02",
+        "tier": "district",
+        "parentId": "YD-SY-01"
+      },
+      {
+        "id": "YD-SY-01-D03",
+        "tier": "district",
+        "parentId": "YD-SY-01"
+      },
+      {
+        "id": "YD-SY-01-D04",
+        "tier": "district",
+        "parentId": "YD-SY-01"
+      },
+      {
+        "id": "YD-SY-01-D05",
+        "tier": "district",
+        "parentId": "YD-SY-01"
+      },
+      {
+        "id": "YD-SY-01-D06",
+        "tier": "district",
+        "parentId": "YD-SY-01"
+      },
+      {
+        "id": "YD-SY-02",
+        "tier": "city",
+        "parentId": "YD-SY"
+      },
+      {
+        "id": "YD-SY-02-D01",
+        "tier": "district",
+        "parentId": "YD-SY-02"
+      },
+      {
+        "id": "YD-SY-02-D02",
+        "tier": "district",
+        "parentId": "YD-SY-02"
+      },
+      {
+        "id": "YD-SY-02-D03",
+        "tier": "district",
+        "parentId": "YD-SY-02"
+      },
+      {
+        "id": "YD-SY-02-D04",
+        "tier": "district",
+        "parentId": "YD-SY-02"
+      },
+      {
+        "id": "YD-SY-02-D05",
+        "tier": "district",
+        "parentId": "YD-SY-02"
+      },
+      {
+        "id": "YD-SY-03",
+        "tier": "city",
+        "parentId": "YD-SY"
+      },
+      {
+        "id": "YD-SY-03-D01",
+        "tier": "district",
+        "parentId": "YD-SY-03"
+      },
+      {
+        "id": "YD-SY-03-D02",
+        "tier": "district",
+        "parentId": "YD-SY-03"
+      },
+      {
+        "id": "YD-SY-03-D03",
+        "tier": "district",
+        "parentId": "YD-SY-03"
+      },
+      {
+        "id": "YD-SY-03-D04",
+        "tier": "district",
+        "parentId": "YD-SY-03"
+      },
+      {
+        "id": "YD-SY-03-D05",
+        "tier": "district",
+        "parentId": "YD-SY-03"
+      },
+      {
+        "id": "YD-SY-04",
+        "tier": "city",
+        "parentId": "YD-SY"
+      },
+      {
+        "id": "YD-SY-04-D01",
+        "tier": "district",
+        "parentId": "YD-SY-04"
+      },
+      {
+        "id": "YD-SY-04-D02",
+        "tier": "district",
+        "parentId": "YD-SY-04"
+      },
+      {
+        "id": "YD-SY-04-D03",
+        "tier": "district",
+        "parentId": "YD-SY-04"
+      },
+      {
+        "id": "YD-SY-04-D04",
+        "tier": "district",
+        "parentId": "YD-SY-04"
+      },
+      {
+        "id": "YD-SY-05",
+        "tier": "city",
+        "parentId": "YD-SY"
+      },
+      {
+        "id": "YD-SY-05-D01",
+        "tier": "district",
+        "parentId": "YD-SY-05"
+      },
+      {
+        "id": "YD-SY-05-D02",
+        "tier": "district",
+        "parentId": "YD-SY-05"
+      },
+      {
+        "id": "YD-SY-05-D03",
+        "tier": "district",
+        "parentId": "YD-SY-05"
+      },
+      {
+        "id": "YD-SY-05-D04",
+        "tier": "district",
+        "parentId": "YD-SY-05"
+      },
+      {
+        "id": "YD-XL",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-XL-02",
+        "tier": "city",
+        "parentId": "YD-XL"
+      },
+      {
+        "id": "YD-XL-02-D01",
+        "tier": "district",
+        "parentId": "YD-XL-02"
+      },
+      {
+        "id": "YD-XL-02-D02",
+        "tier": "district",
+        "parentId": "YD-XL-02"
+      },
+      {
+        "id": "YD-XL-02-D03",
+        "tier": "district",
+        "parentId": "YD-XL-02"
+      },
+      {
+        "id": "YD-XL-02-D04",
+        "tier": "district",
+        "parentId": "YD-XL-02"
+      },
+      {
+        "id": "YD-XL-02-D05",
+        "tier": "district",
+        "parentId": "YD-XL-02"
+      },
+      {
+        "id": "YD-XL-03",
+        "tier": "city",
+        "parentId": "YD-XL"
+      },
+      {
+        "id": "YD-XL-03-D01",
+        "tier": "district",
+        "parentId": "YD-XL-03"
+      },
+      {
+        "id": "YD-XL-03-D02",
+        "tier": "district",
+        "parentId": "YD-XL-03"
+      },
+      {
+        "id": "YD-XL-03-D03",
+        "tier": "district",
+        "parentId": "YD-XL-03"
+      },
+      {
+        "id": "YD-XL-03-D04",
+        "tier": "district",
+        "parentId": "YD-XL-03"
+      },
+      {
+        "id": "YD-XL-03-D05",
+        "tier": "district",
+        "parentId": "YD-XL-03"
+      },
+      {
+        "id": "YD-XL-04",
+        "tier": "city",
+        "parentId": "YD-XL"
+      },
+      {
+        "id": "YD-XL-04-D01",
+        "tier": "district",
+        "parentId": "YD-XL-04"
+      },
+      {
+        "id": "YD-XL-04-D02",
+        "tier": "district",
+        "parentId": "YD-XL-04"
+      },
+      {
+        "id": "YD-XL-04-D03",
+        "tier": "district",
+        "parentId": "YD-XL-04"
+      },
+      {
+        "id": "YD-XL-04-D04",
+        "tier": "district",
+        "parentId": "YD-XL-04"
+      },
+      {
+        "id": "YD-XL-05",
+        "tier": "city",
+        "parentId": "YD-XL"
+      },
+      {
+        "id": "YD-XL-05-D01",
+        "tier": "district",
+        "parentId": "YD-XL-05"
+      },
+      {
+        "id": "YD-XL-05-D02",
+        "tier": "district",
+        "parentId": "YD-XL-05"
+      },
+      {
+        "id": "YD-XL-05-D03",
+        "tier": "district",
+        "parentId": "YD-XL-05"
+      },
+      {
+        "id": "YD-XL-05-D04",
+        "tier": "district",
+        "parentId": "YD-XL-05"
+      },
+      {
+        "id": "YD-XL-06",
+        "tier": "city",
+        "parentId": "YD-XL"
+      },
+      {
+        "id": "YD-XL-06-D01",
+        "tier": "district",
+        "parentId": "YD-XL-06"
+      },
+      {
+        "id": "YD-XL-06-D02",
+        "tier": "district",
+        "parentId": "YD-XL-06"
+      },
+      {
+        "id": "YD-XL-06-D03",
+        "tier": "district",
+        "parentId": "YD-XL-06"
+      },
+      {
+        "id": "YD-XL-XLC",
+        "tier": "city",
+        "parentId": "YD-XL"
+      },
+      {
+        "id": "YD-XL-XLC-D05",
+        "tier": "district",
+        "parentId": "YD-XL-XLC"
+      },
+      {
+        "id": "YD-XL-XLC-D06",
+        "tier": "district",
+        "parentId": "YD-XL-XLC"
+      },
+      {
+        "id": "YD-XL-XLC-DH",
+        "tier": "district",
+        "parentId": "YD-XL-XLC"
+      },
+      {
+        "id": "YD-XL-XLC-NW",
+        "tier": "district",
+        "parentId": "YD-XL-XLC"
+      },
+      {
+        "id": "YD-XL-XLC-SQ",
+        "tier": "district",
+        "parentId": "YD-XL-XLC"
+      },
+      {
+        "id": "YD-XL-XLC-YX",
+        "tier": "district",
+        "parentId": "YD-XL-XLC"
+      },
+      {
+        "id": "YD-XL2",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-XL2-01",
+        "tier": "city",
+        "parentId": "YD-XL2"
+      },
+      {
+        "id": "YD-XL2-01-D01",
+        "tier": "district",
+        "parentId": "YD-XL2-01"
+      },
+      {
+        "id": "YD-XL2-01-D02",
+        "tier": "district",
+        "parentId": "YD-XL2-01"
+      },
+      {
+        "id": "YD-XL2-01-D03",
+        "tier": "district",
+        "parentId": "YD-XL2-01"
+      },
+      {
+        "id": "YD-XL2-01-D04",
+        "tier": "district",
+        "parentId": "YD-XL2-01"
+      },
+      {
+        "id": "YD-XL2-01-D05",
+        "tier": "district",
+        "parentId": "YD-XL2-01"
+      },
+      {
+        "id": "YD-XL2-01-D06",
+        "tier": "district",
+        "parentId": "YD-XL2-01"
+      },
+      {
+        "id": "YD-XL2-02",
+        "tier": "city",
+        "parentId": "YD-XL2"
+      },
+      {
+        "id": "YD-XL2-02-D01",
+        "tier": "district",
+        "parentId": "YD-XL2-02"
+      },
+      {
+        "id": "YD-XL2-02-D02",
+        "tier": "district",
+        "parentId": "YD-XL2-02"
+      },
+      {
+        "id": "YD-XL2-02-D03",
+        "tier": "district",
+        "parentId": "YD-XL2-02"
+      },
+      {
+        "id": "YD-XL2-02-D04",
+        "tier": "district",
+        "parentId": "YD-XL2-02"
+      },
+      {
+        "id": "YD-XL2-02-D05",
+        "tier": "district",
+        "parentId": "YD-XL2-02"
+      },
+      {
+        "id": "YD-XL2-03",
+        "tier": "city",
+        "parentId": "YD-XL2"
+      },
+      {
+        "id": "YD-XL2-03-D01",
+        "tier": "district",
+        "parentId": "YD-XL2-03"
+      },
+      {
+        "id": "YD-XL2-03-D02",
+        "tier": "district",
+        "parentId": "YD-XL2-03"
+      },
+      {
+        "id": "YD-XL2-03-D03",
+        "tier": "district",
+        "parentId": "YD-XL2-03"
+      },
+      {
+        "id": "YD-XL2-03-D04",
+        "tier": "district",
+        "parentId": "YD-XL2-03"
+      },
+      {
+        "id": "YD-XL2-03-D05",
+        "tier": "district",
+        "parentId": "YD-XL2-03"
+      },
+      {
+        "id": "YD-XL2-04",
+        "tier": "city",
+        "parentId": "YD-XL2"
+      },
+      {
+        "id": "YD-XL2-04-D01",
+        "tier": "district",
+        "parentId": "YD-XL2-04"
+      },
+      {
+        "id": "YD-XL2-04-D02",
+        "tier": "district",
+        "parentId": "YD-XL2-04"
+      },
+      {
+        "id": "YD-XL2-04-D03",
+        "tier": "district",
+        "parentId": "YD-XL2-04"
+      },
+      {
+        "id": "YD-XL2-04-D04",
+        "tier": "district",
+        "parentId": "YD-XL2-04"
+      },
+      {
+        "id": "YD-XL2-05",
+        "tier": "city",
+        "parentId": "YD-XL2"
+      },
+      {
+        "id": "YD-XL2-05-D01",
+        "tier": "district",
+        "parentId": "YD-XL2-05"
+      },
+      {
+        "id": "YD-XL2-05-D02",
+        "tier": "district",
+        "parentId": "YD-XL2-05"
+      },
+      {
+        "id": "YD-XL2-05-D03",
+        "tier": "district",
+        "parentId": "YD-XL2-05"
+      },
+      {
+        "id": "YD-XL2-05-D04",
+        "tier": "district",
+        "parentId": "YD-XL2-05"
+      },
+      {
+        "id": "YD-YJ",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-YJ-01",
+        "tier": "city",
+        "parentId": "YD-YJ"
+      },
+      {
+        "id": "YD-YJ-01-D01",
+        "tier": "district",
+        "parentId": "YD-YJ-01"
+      },
+      {
+        "id": "YD-YJ-01-D02",
+        "tier": "district",
+        "parentId": "YD-YJ-01"
+      },
+      {
+        "id": "YD-YJ-01-D03",
+        "tier": "district",
+        "parentId": "YD-YJ-01"
+      },
+      {
+        "id": "YD-YJ-01-D04",
+        "tier": "district",
+        "parentId": "YD-YJ-01"
+      },
+      {
+        "id": "YD-YJ-01-D05",
+        "tier": "district",
+        "parentId": "YD-YJ-01"
+      },
+      {
+        "id": "YD-YJ-01-D06",
+        "tier": "district",
+        "parentId": "YD-YJ-01"
+      },
+      {
+        "id": "YD-YJ-02",
+        "tier": "city",
+        "parentId": "YD-YJ"
+      },
+      {
+        "id": "YD-YJ-02-D01",
+        "tier": "district",
+        "parentId": "YD-YJ-02"
+      },
+      {
+        "id": "YD-YJ-02-D02",
+        "tier": "district",
+        "parentId": "YD-YJ-02"
+      },
+      {
+        "id": "YD-YJ-02-D03",
+        "tier": "district",
+        "parentId": "YD-YJ-02"
+      },
+      {
+        "id": "YD-YJ-02-D04",
+        "tier": "district",
+        "parentId": "YD-YJ-02"
+      },
+      {
+        "id": "YD-YJ-02-D05",
+        "tier": "district",
+        "parentId": "YD-YJ-02"
+      },
+      {
+        "id": "YD-YJ-03",
+        "tier": "city",
+        "parentId": "YD-YJ"
+      },
+      {
+        "id": "YD-YJ-03-D01",
+        "tier": "district",
+        "parentId": "YD-YJ-03"
+      },
+      {
+        "id": "YD-YJ-03-D02",
+        "tier": "district",
+        "parentId": "YD-YJ-03"
+      },
+      {
+        "id": "YD-YJ-03-D03",
+        "tier": "district",
+        "parentId": "YD-YJ-03"
+      },
+      {
+        "id": "YD-YJ-03-D04",
+        "tier": "district",
+        "parentId": "YD-YJ-03"
+      },
+      {
+        "id": "YD-YJ-03-D05",
+        "tier": "district",
+        "parentId": "YD-YJ-03"
+      },
+      {
+        "id": "YD-YJ-04",
+        "tier": "city",
+        "parentId": "YD-YJ"
+      },
+      {
+        "id": "YD-YJ-04-D01",
+        "tier": "district",
+        "parentId": "YD-YJ-04"
+      },
+      {
+        "id": "YD-YJ-04-D02",
+        "tier": "district",
+        "parentId": "YD-YJ-04"
+      },
+      {
+        "id": "YD-YJ-04-D03",
+        "tier": "district",
+        "parentId": "YD-YJ-04"
+      },
+      {
+        "id": "YD-YJ-04-D04",
+        "tier": "district",
+        "parentId": "YD-YJ-04"
+      },
+      {
+        "id": "YD-YJ-05",
+        "tier": "city",
+        "parentId": "YD-YJ"
+      },
+      {
+        "id": "YD-YJ-05-D01",
+        "tier": "district",
+        "parentId": "YD-YJ-05"
+      },
+      {
+        "id": "YD-YJ-05-D02",
+        "tier": "district",
+        "parentId": "YD-YJ-05"
+      },
+      {
+        "id": "YD-YJ-05-D03",
+        "tier": "district",
+        "parentId": "YD-YJ-05"
+      },
+      {
+        "id": "YD-YJ-05-D04",
+        "tier": "district",
+        "parentId": "YD-YJ-05"
+      },
+      {
+        "id": "YD-YL",
+        "tier": "state",
+        "parentId": "YD"
+      },
+      {
+        "id": "YD-YL-01",
+        "tier": "city",
+        "parentId": "YD-YL"
+      },
+      {
+        "id": "YD-YL-01-D01",
+        "tier": "district",
+        "parentId": "YD-YL-01"
+      },
+      {
+        "id": "YD-YL-01-D02",
+        "tier": "district",
+        "parentId": "YD-YL-01"
+      },
+      {
+        "id": "YD-YL-01-D03",
+        "tier": "district",
+        "parentId": "YD-YL-01"
+      },
+      {
+        "id": "YD-YL-01-D04",
+        "tier": "district",
+        "parentId": "YD-YL-01"
+      },
+      {
+        "id": "YD-YL-01-D05",
+        "tier": "district",
+        "parentId": "YD-YL-01"
+      },
+      {
+        "id": "YD-YL-01-D06",
+        "tier": "district",
+        "parentId": "YD-YL-01"
+      },
+      {
+        "id": "YD-YL-02",
+        "tier": "city",
+        "parentId": "YD-YL"
+      },
+      {
+        "id": "YD-YL-02-D01",
+        "tier": "district",
+        "parentId": "YD-YL-02"
+      },
+      {
+        "id": "YD-YL-02-D02",
+        "tier": "district",
+        "parentId": "YD-YL-02"
+      },
+      {
+        "id": "YD-YL-02-D03",
+        "tier": "district",
+        "parentId": "YD-YL-02"
+      },
+      {
+        "id": "YD-YL-02-D04",
+        "tier": "district",
+        "parentId": "YD-YL-02"
+      },
+      {
+        "id": "YD-YL-02-D05",
+        "tier": "district",
+        "parentId": "YD-YL-02"
+      },
+      {
+        "id": "YD-YL-03",
+        "tier": "city",
+        "parentId": "YD-YL"
+      },
+      {
+        "id": "YD-YL-03-D01",
+        "tier": "district",
+        "parentId": "YD-YL-03"
+      },
+      {
+        "id": "YD-YL-03-D02",
+        "tier": "district",
+        "parentId": "YD-YL-03"
+      },
+      {
+        "id": "YD-YL-03-D03",
+        "tier": "district",
+        "parentId": "YD-YL-03"
+      },
+      {
+        "id": "YD-YL-03-D04",
+        "tier": "district",
+        "parentId": "YD-YL-03"
+      },
+      {
+        "id": "YD-YL-03-D05",
+        "tier": "district",
+        "parentId": "YD-YL-03"
+      },
+      {
+        "id": "YD-YL-04",
+        "tier": "city",
+        "parentId": "YD-YL"
+      },
+      {
+        "id": "YD-YL-04-D01",
+        "tier": "district",
+        "parentId": "YD-YL-04"
+      },
+      {
+        "id": "YD-YL-04-D02",
+        "tier": "district",
+        "parentId": "YD-YL-04"
+      },
+      {
+        "id": "YD-YL-04-D03",
+        "tier": "district",
+        "parentId": "YD-YL-04"
+      },
+      {
+        "id": "YD-YL-04-D04",
+        "tier": "district",
+        "parentId": "YD-YL-04"
+      },
+      {
+        "id": "YD-YL-05",
+        "tier": "city",
+        "parentId": "YD-YL"
+      },
+      {
+        "id": "YD-YL-05-D01",
+        "tier": "district",
+        "parentId": "YD-YL-05"
+      },
+      {
+        "id": "YD-YL-05-D02",
+        "tier": "district",
+        "parentId": "YD-YL-05"
+      },
+      {
+        "id": "YD-YL-05-D03",
+        "tier": "district",
+        "parentId": "YD-YL-05"
+      },
+      {
+        "id": "YD-YL-05-D04",
+        "tier": "district",
+        "parentId": "YD-YL-05"
+      }
+    ]
+  },
+  "ownerReview": {
+    "subject": "territory",
+    "decision": "approve",
+    "revision": 1,
+    "decidedUtcMs": 1797287424358
+  }
+}
