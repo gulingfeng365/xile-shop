@@ -34,5 +34,18 @@ export function formalOwnerControls({db,ownerUid,readPlayerSession}){
    throw e;
   }
  }
- return Object.freeze({change,status:(kind,contestId)=>get(heads,kind,contestId)});
+ async function list(kind,uid){
+  if(!await authorize(uid))return error(404,'NOT_FOUND');
+  if(!kinds.has(kind))return error(400,'INVALID_CONTEST');
+  const candidates=kind==='parliamentary'
+   ?"SELECT c.contest_id,c.tier FROM xile_chamber_contest c JOIN xile_chamber_ballot_seal s USING(contest_id) ORDER BY c.polls_open_ms DESC LIMIT 48"
+   :"SELECT p.contest_id,'federal' AS tier FROM xile_presidential_ballot_pin p WHERE p.owner_uid=?2 ORDER BY p.opens_utc_ms DESC LIMIT 48";
+  const sql="WITH candidates AS ("+candidates+") SELECT c.contest_id id,c.tier,COALESCE(a.revision,0) revision,a.action status FROM candidates c LEFT JOIN xile_formal_contest_owner_action a ON a.kind=?1 AND a.contest_id=c.contest_id AND a.revision=(SELECT MAX(h.revision) FROM xile_formal_contest_owner_action h WHERE h.kind=?1 AND h.contest_id=c.contest_id) ORDER BY COALESCE(a.revision,0),c.contest_id";
+  const bind=kind==='presidential'?[kind,uid]:[kind];
+  const r=await dbp().prepare(sql).bind(...bind).all();
+  if(r?.success!==true||!Array.isArray(r.results))return error(503,'FORMAL_OWNER_LIST_UNAVAILABLE');
+  if(!await authorize(uid))return error(404,'NOT_FOUND');
+  return {ok:true,kind,contests:r.results};
+ }
+ return Object.freeze({change,list,status:(kind,contestId)=>get(heads,kind,contestId)});
 }
