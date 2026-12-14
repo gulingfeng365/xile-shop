@@ -22,7 +22,7 @@ const keys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
 const pkey=Buffer.from(await crypto.subtle.exportKey('raw',keys.publicKey)).toString('hex');
 function make(live=true){
  const db=new DatabaseSync(':memory:');
- db.exec('PRAGMA foreign_keys=OFF;'+sql);
+ db.exec('PRAGMA foreign_keys=ON;'+sql);
  db.exec('CREATE TABLE xile_ref_national_drafts(election_id TEXT PRIMARY KEY); CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE sessions(user_id TEXT,token_hash TEXT,expires_at TEXT);');
  const doq=(s,...a)=>db.prepare(s).run(...a), q=(s,...a)=>db.prepare(s).get(...a), d1=asD1(db);
  const id='c38-ref-'+crypto.randomUUID(),source='c38-ref-'+crypto.randomUUID();
@@ -36,6 +36,9 @@ function make(live=true){
  doq('INSERT INTO civic_roll VALUES(?,?)',id,owner);
  doq('INSERT INTO civic_publications(election_id,published_at) VALUES(?,?)',id,iso(Math.min(t,opens-2)));
  doq('INSERT INTO xile_ref_national_drafts VALUES(?)',id);
+ doq('INSERT INTO xile_ref_national_drafts VALUES(?)',source);
+ doq('INSERT INTO xile_ref_national_fences VALUES(?,?,?)',source,h('6'),'{}');
+ doq('INSERT INTO xile_ref_national_fences VALUES(?,?,?)',id,h('6'),'{}');
  doq('INSERT INTO xile_ref_national_packages VALUES(?,?,?,?,?,?)',source,h('b'),'{}',S('a'),'isolated-archive',exp);
  doq('INSERT INTO xile_ref_npc_v2_authority VALUES(?,?,?,?,?,?,?)',source,JSON.stringify({registry:h('c'),expiresAtUtcMs:exp}),h('d'),'curator',S('d'),'auditor',S('a'));
  doq('INSERT INTO xile_c38_v3_owner_form_intent VALUES(?,?,?,?,?,?,?,?)',id,source,h('b'),h('d'),requestDigest,h('f'),JSON.stringify(options),h('a'));
