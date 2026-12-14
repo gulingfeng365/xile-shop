@@ -8,13 +8,17 @@ const esc=x=>String(x).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const headers={'cache-control':'public,max-age=120','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",'referrer-policy':'same-origin'};
 const publicRows=()=>units.map(([id,parentId,tier,name,basis,stationBudget])=>({id,parentId,tier,name,basis,stationBudget}));
 const totals={state:12,city:63,district:296,physicalStations:2080};
+const reference={status:'verified-reference-only',directoryVersion:'v3',directoryRoot:'b50dbd20c58890c7901ed9a0dcdf6b7b0556738c81ba80c76f597354c63e83dc',physicalStations:2080,registrationTotalsReconciled:true,formalContestIssued:false,checkedAt:'2026-12-14T11:46:11.993Z'};
+const electionRules='<section aria-label="新场次选务规则"><h2>短场次的实体站投票规则</h2><p><strong>后续版本，未在当前场次启用。</strong> 模型分开处理是否愿意投、何时收到通知、何时有空出发、能否及时到站。到了站还要登记、填票、投箱；柜台和隔间满了要排队。关票前没完成投箱的不计票。投票窗口暂按北京时间；线上票箱不占实体站容量。</p><p>投票截止后锁定已投人数和投票率。每个站核对完成即公布，不等全国汇总，也不在投票期间公开选项得票。</p></section>';
+const identityRules='<section aria-label="发证和人口口径"><h2>身份证编号与常住人口</h2><p>前五位保留 1000001–1000005 号段；站长原号保持不变。后续编号从 NPC 名册最大已用编号之后顺延，号码不回收。身份证不是账户 UID，也不是公投选民资格。</p><p>常住人口只计入已核实的出生、死亡、迁入和迁出。详见 <a href="/population">常住人口账</a>。</p></section>';
+const referenceNote='<p class="note"><strong>技术名册核验：</strong>既有签名底册已完成 2,080 个实体站的基准分配，总人数核对一致。它不是按本表筹设地址签发的新选民名册，未启动新场次。</p>';
 function stationPlans(district){
  return Array.from({length:district[5]},(_,i)=>({
   planningId:district[0]+'-PS'+String(i+1).padStart(3,'0'),
   territoryId:district[0],name:district[3]+'第'+(i+1)+'筹设投票站',active:false,voterRollIssued:false
  }));
 }
-const head=(title)=>'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><style>body{font:1rem/1.6 system-ui,sans-serif;margin:0;background:#f5f8f2;color:#202920}main,nav{box-sizing:border-box;width:min(68rem,100%);padding:1rem 1.2rem;margin:auto}nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:#145636;text-underline-offset:.25em}.banner,details,table{background:#fff;border:1px solid #d5e1d2;border-radius:.5rem}details{padding:.5rem .8rem;margin:.65rem 0}summary{font-weight:600;cursor:pointer;min-height:1.9rem}table{width:100%;border-spacing:0;margin:1rem 0}th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid #e5efe2}tbody tr:last-child td,tbody tr:last-child th{border:0}.banner{padding:.9rem;margin:1rem 0}.note{font-size:.92rem;color:#425849}.sites{display:grid;gap:.35rem;padding:.7rem 0;list-style:none}.sites li{padding:.2rem .4rem;border-bottom:1px solid #e4eee3}h1{line-height:1.2}code{overflow-wrap:anywhere}caption{text-align:left;padding:.45rem .3rem}a:focus,summary:focus{outline:2px solid #276640}@media(max-width:35rem){main,nav{padding-inline:.8rem}td,th{padding:.45rem .3rem}}</style><nav aria-label="公共事务"><a href="/city-hall">市政厅</a><a href="/elections">选举与公投</a><a href="/assembly">议会入口</a></nav><main>';
+const head=(title)=>'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><style>body{font:1rem/1.6 system-ui,sans-serif;margin:0;background:#f5f8f2;color:#202920}main,nav{box-sizing:border-box;width:min(68rem,100%);padding:1rem 1.2rem;margin:auto}nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:#145636;text-underline-offset:.25em}.banner,details,table{background:#fff;border:1px solid #d5e1d2;border-radius:.5rem}details{padding:.5rem .8rem;margin:.65rem 0}summary{font-weight:600;cursor:pointer;min-height:1.9rem}table{width:100%;border-spacing:0;margin:1rem 0}th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid #e5efe2}tbody tr:last-child td,tbody tr:last-child th{border:0}.banner{padding:.9rem;margin:1rem 0}.note{font-size:.92rem;color:#425849}.sites{display:grid;gap:.35rem;padding:.7rem 0;list-style:none}.sites li{padding:.2rem .4rem;border-bottom:1px solid #e4eee3}h1{line-height:1.2}code{overflow-wrap:anywhere}caption{text-align:left;padding:.45rem .3rem}a:focus,summary:focus{outline:2px solid #276640}@media(max-width:35rem){main,nav{padding-inline:.8rem}td,th{padding:.45rem .3rem}}</style><nav aria-label="公共事务"><a href="/city-hall">市政厅</a><a href="/elections">选举与公投</a><a href="/assembly">议会入口</a><a href="/population">常住人口账</a></nav><main>';
 const notice='<p class="banner"><strong>全国规划 v0.2。</strong> 名单已公布；新增政区和站点尚未生效。站点为筹设名额，尚未关联地址、选民名册或正式选举。</p>';
 function districtsHtml(state){
  return (byParent.get(state[0])??[]).map(c=>{
@@ -23,14 +27,14 @@ function districtsHtml(state){
  }).join('');
 }
 function directory(){
- return head('全国政区表｜原耽国')+'<h1>全国政区表</h1><p>12 州 · 63 市 · 296 区 · 2,080 个实体投票站规划名额</p>'+notice+
+ return head('全国政区表｜原耽国')+'<h1>全国政区表</h1><p>12 州 · 63 市 · 296 区 · 2,080 个实体投票站规划名额</p>'+notice+referenceNote+
  '<p><a href="/territories/stations">查看 2,080 站筹设清单</a> · <a href="/api/world/territory-plan">查看结构数据（JSON）</a></p><p class="note">喜乐城是现有地图地名；银杏、石桥、南湾、东湖来自现有地图锚点。其余名称和上级关系为规划。线上票箱不计入 2,080 个实体站。</p>'+
  '<table><caption>各州规划合计</caption><thead><tr><th scope="col">州</th><th scope="col">市</th><th scope="col">区</th><th scope="col">筹设站</th></tr></thead><tbody>'+
  states.map(s=>{const cities=byParent.get(s[0]);return '<tr><th scope="row">'+esc(s[3])+'</th><td>'+cities.length+'</td><td>'+cities.reduce((n,c)=>n+(byParent.get(c[0])?.length??0),0)+'</td><td>'+s[5]+'</td></tr>';}).join('')+
- '</tbody></table><h2>各州市区明细</h2>'+states.map(s=>'<details><summary>'+esc(s[3])+' · '+s[5]+' 个筹设站</summary>'+districtsHtml(s)+'</details>').join('')+'</main></html>';
+ '</tbody></table><h2>各州市区明细</h2>'+states.map(s=>'<details><summary>'+esc(s[3])+' · '+s[5]+' 个筹设站</summary>'+districtsHtml(s)+'</details>').join('')+identityRules+'</main></html>';
 }
 function stations(){
- return head('2,080 个投票站筹设清单｜原耽国')+'<h1>2,080 个投票站筹设清单</h1><p><a href="/territories">返回全国政区表</a></p>'+notice+'<p>线上票箱另计。筹设编号不替换历史站点编号，也不代表已为选民分站。</p>'+
+ return head('2,080 个投票站筹设清单｜原耽国')+'<h1>2,080 个投票站筹设清单</h1><p><a href="/territories">返回全国政区表</a></p>'+notice+referenceNote+'<p>线上票箱另计。筹设编号不替换历史站点编号，也不代表已为选民分站。</p>'+electionRules+
  states.map(s=>'<details><summary>'+esc(s[3])+' · '+s[5]+' 站</summary>'+
  (byParent.get(s[0])??[]).map(c=>'<details><summary>'+esc(c[3])+' · '+c[5]+' 站</summary>'+
  (byParent.get(c[0])??[]).map(d=>'<details><summary>'+esc(d[3])+' · '+d[5]+' 站</summary><ul class="sites">'+
@@ -44,7 +48,7 @@ export default {fetch(request){
  else if(u.pathname==='/territories/stations')body=stations();
  else if(u.pathname==='/api/world/territory-plan'){
   type='application/json; charset=utf-8';
-  body=JSON.stringify({scope:'fictional-game',version:'0.2',status:'public-planning',effective:false,counts:totals,onlineBoxSeparate:true,pollingSitesOperational:false,territories:publicRows(),pollingSites:units.filter(x=>x[2]==='district').flatMap(stationPlans)});
+  body=JSON.stringify({scope:'fictional-game',version:'0.2',status:'public-planning',effective:false,counts:totals,onlineBoxSeparate:true,pollingSitesOperational:false,referenceProjection:reference,territories:publicRows(),pollingSites:units.filter(x=>x[2]==='district').flatMap(stationPlans)});
  }else return new Response(null,{status:404,headers});
  return new Response(request.method==='HEAD'?null:body,{headers:{...headers,'content-type':type}});
 }};
