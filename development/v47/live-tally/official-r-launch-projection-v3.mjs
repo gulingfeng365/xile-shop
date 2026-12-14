@@ -109,7 +109,7 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
  }
 
  async function assemble(checkpoints){
-  await verifyFuture();
+  await verifyFuture();if(seal)await reusableSource.verifySeal(seal);
   need(Array.isArray(checkpoints)&&checkpoints.length===p.parts.length,'checkpoint-coverage');
   const totals=new Uint32Array(PHYSICAL_V3);
   const rows=await Promise.all(checkpoints.map(async (x,part)=>{
@@ -135,7 +135,7 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
    manifest=JSON.stringify({...head,pages:pages.map(x=>x.digest)});
   }
   need(enc.encode(manifest).length<=payloadLimit,'manifest-size');
-  await verifyFuture();
+  await verifyFuture();if(seal)await reusableSource.verifySeal(seal);
   return F({text:manifest,partitionRoot:await hash(manifest),pages:F(pages),mappingVersion:MAP_VERSION_V3,
    physicalStations:PHYSICAL_V3,stationIds:ids,counts:F(Array.from(totals)),directoryRoot,crosswalkRoot});
  }

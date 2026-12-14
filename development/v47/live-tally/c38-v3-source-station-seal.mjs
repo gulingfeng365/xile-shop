@@ -113,5 +113,8 @@ export function createReusableV3SourceStationReader({readPrivatePackage,readUniq
   const x=await verifyPacked(seal,part,await readPartRecord(seal.sourceManifest,seal.mappingVersion,seal.directoryRoot,part));
   await assertCurrent(seal);return x;
  }
- return F({readSeal,readPart,verifyPacked});
+ async function verifySeal(seal){
+  need(issued.has(seal),'invalid-seal');await assertCurrent(seal);return true;
+ }
+ return F({readSeal,readPart,verifyPacked,verifySeal});
 }

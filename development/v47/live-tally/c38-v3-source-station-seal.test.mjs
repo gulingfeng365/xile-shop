@@ -106,7 +106,8 @@ test('signatures, per-shard tamper, expiry, revoked key, immutable storage, no s
  f.damage.original=true;await assert.rejects(f.reader.readSeal(f.p.manifest),/original-roster-proof/);f.damage.original=false;
  const seal=await f.reader.readSeal(f.p.manifest),a=await f.compiler(t1);
  f.damage.part=true;await assert.rejects(a.projectPart(0),/sealed-part-tampered/);f.damage.part=false;
- f.active.validKey=false;await assert.rejects(f.reader.readPart(seal,0),/revoked-expired/);f.active.validKey=true;
+ f.active.validKey=false;await assert.rejects(f.reader.readPart(seal,0),/revoked-expired/);
+ await assert.rejects(a.assemble([]),/revoked-expired/);f.active.validKey=true;
  f.active.t=expiry;await assert.rejects(f.reader.readPart(seal,0),/revoked-expired/);f.active.t=now0;
  f.sqlite.prepare('INSERT INTO xile_ref_publication_revoked VALUES(?)').run(sid);
  await assert.rejects(a.projectPart(0),/revoked-expired/);
