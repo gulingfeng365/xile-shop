@@ -256,6 +256,11 @@ export function advanceNationalState(previous, targetWorldMs, options = {}) {
       }).state;
     }
     const utilityDemand = state.city.regions.reduce((total, row) => total + (row.utilities.waterDemand ?? 0) + (row.utilities.energyDemand ?? 0), 0);
+    const environmentPolicy = { ...(input.environmentPolicy ?? {}) };
+    const publicInvestment = fiscalResult.receipt.publicInvestment ?? 0;
+    if (environmentPolicy.renewableInvestment === undefined) environmentPolicy.renewableInvestment = publicInvestment * 0.18;
+    if (environmentPolicy.gridInvestment === undefined) environmentPolicy.gridInvestment = publicInvestment * 0.12;
+    if (environmentPolicy.conservationInvestment === undefined) environmentPolicy.conservationInvestment = publicInvestment * 0.06;
     const environmentResult = advanceEnvironmentPeriod(state.environment, { periodKey, worldMs, drivers: {
       population: popSummaryValue.population,
       economicOutput: economy.indicators.realGdp ?? economy.indicators.nominalGdp ?? 0,
@@ -263,7 +268,7 @@ export function advanceNationalState(previous, targetWorldMs, options = {}) {
       transportEnergy: state.city.regions.reduce((total, row) => total + (row.infrastructure.transitDemand ?? 0) * 0.25, 0),
       energyDemand: input.energyDemand ?? 0,
       waterDemand: utilityDemand,
-      policy: input.environmentPolicy,
+      policy: environmentPolicy,
       disasters: input.environmentDisasters,
       climateRisk: input.climateRisk,
       environment: input.environment
@@ -281,8 +286,8 @@ export function advanceNationalState(previous, targetWorldMs, options = {}) {
       healthShock: input.healthShock ?? 0,
       climateRisk: state.environment.environment.climateRisk,
       disasterShock,
-      policeSpending: safetyPolicy.policeSpending ?? round(popSummaryValue.population * 2),
-      emergencySpending: safetyPolicy.emergencySpending ?? round(popSummaryValue.population * 1.5),
+      policeSpending: safetyPolicy.policeSpending ?? round(fiscalResult.receipt.expenditure * 0.03),
+      emergencySpending: safetyPolicy.emergencySpending ?? round(fiscalResult.receipt.expenditure * 0.02),
       policeCapacity: safetyPolicy.policeCapacity,
       emergencyCapacity: safetyPolicy.emergencyCapacity
     });
