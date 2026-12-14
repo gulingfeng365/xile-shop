@@ -206,7 +206,7 @@ test('private Worker harness: no HTTP capability, disabled RPC, one-shot activat
 test('canonical lifecycle commands commit trusted current facts, replay only exact commands, and never backfill',async()=>{
  const {w,tick,readClock,service,actor,deps}=await fixture();
  const {createC38WorldCommands}=await import('./official-c38-world-commands.mjs');
- const make=()=>createC38WorldCommands({db:deps.db,authority:service,issuer:actor.keyId,signingKey:actor.signingKey});
+ const make=()=>createC38WorldCommands({db:deps.db,source,authority:service,issuer:actor.keyId,signingKey:actor.signingKey});
  const api=await make();
  const birth={eventId:'fiction-birth-case-01',district:0,station:1};
  await assert.rejects(api.birth(birth),/genesis/);
@@ -229,4 +229,33 @@ test('canonical lifecycle commands commit trusted current facts, replay only exa
  const state=await service.readWater();
  assert.equal(state.birthHighWater,1);assert.equal(state.eventHighWater,3);
  assert.equal(state.appliedHighWater,4);
+});
+
+test('game reads and roster proofs agree whichever reaches the SQL cutoff first',async()=>{
+ const {tick,freeze,draft,service,actor,deps}=await fixture();
+ const {createC38WorldCommands}=await import('./official-c38-world-commands.mjs');
+ const api=await createC38WorldCommands({db:deps.db,source,authority:service,issuer:actor.keyId,signingKey:actor.signingKey});
+ await service.activate();tick();
+ const life={ordinal:1,cid:'PN000000003'},base=await api.readState(life);
+ const move={...life,eventId:'fixture-cutoff-move-01',district:(base.district+1)%8,station:((base.district+1)%8)*16};
+ const first=await freeze(),proof=await service.lifecycleAuthority.readCoverage({id,fence:first});
+ assert.equal(proof.body.sourceHighWater,0);
+ await assert.rejects(api.move(move),/source position/);
+ assert.deepEqual(await api.readState(life),base); // a refused race was never a game move
+ tick();
+ const commit=await api.move(move);
+ assert.equal(commit.sequence,1);
+ assert.equal((await api.readState(life)).district,move.district);
+ const second=await freeze();
+ assert.equal(second.eventHighWater,1);
+ const updated=await service.lifecycleAuthority.readCoverage({id,fence:second});
+ assert.equal(updated.body.sourceHighWater,1);
+ assert.deepEqual(await service.lifecycleAuthority.readCoverage({id,fence:first}),proof);
+ assert.deepEqual(await api.move(move),{...commit,replayed:true});
+ const unborn={ordinal:25000001,cid:'PN040000001'};
+ assert.equal(await api.readState(unborn),null);
+ tick();await api.birth({eventId:'fixture-cutoff-birth-01',district:1,station:16});
+ assert.equal((await api.readState(unborn)).age,0);
+ tick();await api.death({...unborn,eventId:'fixture-cutoff-death-01'});
+ assert.equal((await api.readState(unborn)).status,'deceased');
 });

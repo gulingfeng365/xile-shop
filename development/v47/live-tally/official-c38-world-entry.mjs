@@ -74,9 +74,9 @@ export default class C38WorldExport extends WorkerEntrypoint{
 // Bind this named entrypoint only to the political-world simulator. It
 // commits game operations, not supplied election events or raw signatures.
 async function commands(env){
- const source=await provisionedSource(env);
- const authority=await service(env,source);
- return createC38WorldCommands({db:env.XILE_WORLD_DB,authority,issuer:source.keyId,signingKey:source.signingKey});
+ const issuer=await provisionedSource(env);
+ const authority=await service(env,issuer);
+ return createC38WorldCommands({db:env.XILE_WORLD_DB,authority,issuer:issuer.keyId,signingKey:issuer.signingKey,source});
 }
 export class C38WorldEvents extends WorkerEntrypoint{
  async fetch(){return deny();}
@@ -84,6 +84,7 @@ export class C38WorldEvents extends WorkerEntrypoint{
  async move(x){return (await commands(this.env)).move(x);}
  async leave(x){return (await commands(this.env)).leave(x);}
  async death(x){return (await commands(this.env)).death(x);}
+ async readState(x){return (await commands(this.env)).readState(x);}
 }
 // One-use deployment binding. Remove the binding and the one-shot permission
 // after checking the returned origin receipt; retries never change the epoch.
