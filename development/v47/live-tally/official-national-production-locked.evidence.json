@@ -1,0 +1,57 @@
+{
+  "state": "deployed-unbound-disabled",
+  "sourceSha256": "441c98da1699d179d78a83019c7bda2afce4786202d382a644a8a8f1125313b8",
+  "bytes": 238126,
+  "sourceModules": {
+    "private-c38-source.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "official-r-launch-world.mjs": "0d14628fb156ba79b8bee9be39403a5b698f76d0437c05ddcf23ab91e4086711",
+    "publication-gate.mjs": "9d368d3e01a943da9510c55bd4293fe9171e63d866bb5791733fea8f3220b706",
+    "c38-eligibility-freeze.mjs": "3753933f8953c02941f06a6a1ab5a296bc355f61f2e82e7b13e0b0375e42a433",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "player-proof.mjs": "f5bab2364c6c881570dd9cddd1e09fc4ae9c5f29c3b066d1c50680161f84e17b",
+    "receipt-auth.mjs": "26c84d0baba3c59d7ab1fedcd61883fe0dc95c7bb4e6229db9817a2052f181cf",
+    "official-identity-bind-national.mjs": "f57dfbf62c5fa7334ab1f35e26899751d51ddead247aefb1564bb62bc4c41f67",
+    "c38-sealed-roll-adapter.mjs": "7287aeccff9da8b60abed11266837f3e41e20587a9c1ae528b3481774a6d6b20",
+    "npc-v2-snapshot-authority.mjs": "be972e19bf79b89cf20b024d9f6edae5aef29b3998f2179f05705bebe30dddbd",
+    "referendum-publication-repository.mjs": "33f1c77604bc41a1de26e581b09e43f8921dc5ddbb7680912ae89963dcbe6c7e",
+    "official-national-service.mjs": "69fcc7655035bf89c82301a631db47e11dbc5077840225fb952316a3370e674f",
+    "official-launch-manifest-authority.mjs": "f3028cdec15964a0783a077cc0075a899443c4e31cfd973e609303a912eb418e",
+    "official-national-revoke-http.mjs": "4d82ab34699fe736c49a865eac7cc2335ae62444c0447940d28d376312447e26",
+    "official-national-ballot-http.mjs": "00fdb053b3a38004422a22be172a52b7159b5bd01da6cc6dcf44dfa0d2f20e3a",
+    "official-c38-route-composer.mjs": "a4e19bd3b8b8e542ee54c15cde4dc811bf09a685d0e77f1556c250d81ea33845",
+    "official-referendum-http.mjs": "6559c55f2de27bad477ca739dbd10cc0e2e65775f6b5ac4b3f93cb7261859bff",
+    "official-station-progress.mjs": "1fbbc858e85989bc26a59ca6197ab0a189d132c49863afc421b8be986e33547c",
+    "official-station-disclosure.mjs": "219e4528394d33779cab8083d9e28423991e6aaca42a856c4c5a41b6e124c7e4",
+    "referendum-live-progress.mjs": "30aaeb9c8dc586dc447310079d331d8754bb3388bba5ef256bdede7d821b7296",
+    "official-station-read-store.mjs": "e528b45ffa87fd098e47b9b64696c8e48826403d7f75666a29ca0a056c2a8222",
+    "official-announcement-directory.mjs": "7b80210b78dd1541160f05c9f31f0f49df3cbd35b8b8b1558292c2adbfc112ab",
+    "official-custody-v2.mjs": "4c1a1555ed80a21c2b661de685be302f4a8b48871aef863a9ede4b1457356000",
+    "official-custody-wire.mjs": "d11638e23ad33e975720c319a78110be9c574f24785ec7fac74999d61ccc64d4",
+    "official-national-station-v2.mjs": "4c2e4d23e37d80756f900bf73716de2fd3e86b1c65ae7ea477fb08a5fa35bf27"
+  },
+  "cloudVerification": {
+    "name": "xile-private-c38-national",
+    "uploaded": true,
+    "workersDevDisabled": true,
+    "previewDisabled": true,
+    "bindingCount": 0,
+    "deployment": "e46f5591-dead-4706-95c1-bac4ed6a074a",
+    "version": "c73a2e08-70f2-48a2-90d5-ed5ece379f04",
+    "pagesUnchanged": true,
+    "pagesServices": 0
+  },
+  "custodyGrantMigration": {
+    "statements": 12,
+    "result": {
+      "grants": 0,
+      "active_releases": 0,
+      "official_contests": 0
+    },
+    "pagesUnchanged": true
+  },
+  "actualVoterActivation": false,
+  "activatedOrCreatedAnyElection": false,
+  "observedAt": "2026-12-14T01:30:00.000Z"
+}

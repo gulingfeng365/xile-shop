@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {custodyPinsV2,custodyApprovalBytesV2,custodyReleaseBytesV2,createOfficialCustodyV2} from './official-custody-v2.mjs';
 import {binding,scopes,roles,hex,bytes,endpoint,digest} from './official-custody-wire.mjs';
 import {lockedCustodyManifestV2} from './official-custody-manifest.mjs';
+import {createPrimaryCustodyGrantReaderV2} from './official-custody-grant.mjs';
 import {createOfficialAuthority} from './official-launch-manifest-authority.mjs';
 import {newAdministrativePublicationGate} from './publication-gate.mjs';
 const locked=await lockedCustodyManifestV2();
@@ -29,7 +30,7 @@ async function fixture(){
  sql.exec('PRAGMA foreign_keys=OFF;');
  for(const name of ['schema','certification-persistence','referendum-publication-persistence','npc-v2-snapshot-authority'])sql.exec(schema(name));
  const db={withSession(mode){assert.equal(mode,'first-primary');return this;},
-  prepare(query){assert.ok(query.startsWith('SELECT'));return {bind:(...p)=>({all:async()=>({results:sql.prepare(query).all(...p)})})};}};
+  prepare(query){assert.ok(query.startsWith('SELECT'));return {bind:(...p)=>({first:async()=>sql.prepare(query).get(...p),all:async()=>({results:sql.prepare(query).all(...p)})})};}};
  Object.assign(env,{XILE_DB:db,XILE_WORLD_DB:db,XILE_ELECTION_DB:db});
  const config=[];
  for(const k of pins.signers){
@@ -118,4 +119,28 @@ test('only custody proof, no arbitrary message, crossed service, stale challenge
  let call=0;
  const api=await createOfficialCustodyV2({...args,readCurrentGrant:async()=>({...await args.readCurrentGrant(),revoked:++call===2})});
  await assert.rejects(api.readSigningCustody(id),/inactive-grant/);
+});
+
+test('D1 custody journal uses separate phases, immutable proof rows and primary retirement',async()=>{
+ const {g,sql,args,env}=await fixture();
+ const ddl=schema('official-custody-grant');sql.exec(ddl);sql.exec(ddl);
+ const readCurrentGrant=createPrimaryCustodyGrantReaderV2(env.XILE_ELECTION_DB);
+ const api=await createOfficialCustodyV2({...args,readCurrentGrant});
+ const authority=createOfficialAuthority({env,currentUser:async()=>null,sha256:async()=>null,...api});
+ assert.equal((await authority.readReleaseState(id)).confirmed,false);
+ const ins='INTO xile_ref_custody_grant VALUES(?,?,?,?,?,?,?,?,?)';
+ const vals=[id,g.trustRoot,g.approvalEpoch,g.commitment,g.approvals[0].approvedAt,g.approvals[1].approvedAt,
+  g.expiresAtUtcMs,g.approvals[0].signature,g.approvals[1].signature];
+ sql.prepare('INSERT '+ins).run(...vals);
+ assert.equal((await api.readSigningCustody(id)).approved,true);
+ assert.equal((await authority.readReleaseState(id)).confirmed,false);
+ assert.throws(()=>sql.prepare('INSERT OR REPLACE '+ins).run(...vals),/immutable/);
+ const rel=sql.prepare('INSERT INTO xile_ref_custody_release VALUES(?,?,?,?,?,?)');
+ const publish=plan=>rel.run(id,g.buildDigest,plan,g.npcAuthorityDigest,g.confirmations[0].signature,g.confirmations[1].signature);
+ assert.throws(()=>publish(h(2)),/mismatched/);
+ publish(g.planDigest);
+ assert.equal((await authority.readReleaseState(id)).confirmed,true);
+ sql.prepare('INSERT INTO xile_ref_custody_retired VALUES(?,?,?)').run('trust-root',g.trustRoot,Date.now());
+ assert.equal((await authority.readReleaseState(id)).confirmed,false);
+ assert.throws(()=>sql.exec('DELETE FROM xile_ref_custody_retired'),/immutable/);
 });
