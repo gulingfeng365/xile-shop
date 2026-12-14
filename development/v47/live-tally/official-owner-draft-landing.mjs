@@ -53,10 +53,12 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
   const headers={'Accept':'application/json','X-Xile-Civic-Session':tag};
   if(reviewDigest)headers['X-Xile-Civic-Review']=reviewDigest;
   const r=await fetch('/api/admin/governance/referendums/'+id+'/'+op,{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers,...(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(25000)}:{})});
-  if(r.status===401||r.status===403)throw Error('官网未确认你的站主权限，请在同一浏览器登录后重试。');
+  if(r.status===401||r.status===403)throw Error(op==='review'?'官网拒绝提供验签结果，草案未发布。':'官网没有记录本次审批，草案未发布。');
+  if(r.status>=500)throw Error('官网审批服务暂不可用，未确认发布。');
   if(!r.ok)throw Error(op==='review'?'草案尚未具备发布条件，或已过拟开票时间。':op==='approve'?'官网没有记录本次批准。':'正式发布尚未确认。');
   return r.json();
  }
+ let serverOffset=0;const serverNow=()=>Date.now()+serverOffset;
  const fmtDate=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
  if(box){
   rid.addEventListener('input',()=>{decision=null;publish.hidden=true;announce('');});
@@ -67,7 +69,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
    decision=null;publish.hidden=true;releaseBusy=true;read.disabled=true;rid.disabled=true;announce('正在核验正式选民名单…');
    try{const x=await change('review',id);
     if(x.id!==id||!validTag(x.reviewDigest)||typeof x.title!=='string'||!Number.isSafeInteger(x.player)||x.player<0||
-       !Number.isSafeInteger(x.politicalNpc)||x.politicalNpc<0||!Number.isFinite(Date.parse(x.opensAt))||Date.parse(x.opensAt)<=Date.now()||
+       !Number.isSafeInteger(x.politicalNpc)||x.politicalNpc<0||!Number.isFinite(Date.parse(x.opensAt))||Date.parse(x.opensAt)<=serverNow()||
        !Number.isFinite(Date.parse(x.closesAt))||Date.parse(x.closesAt)<=Date.parse(x.opensAt))throw Error('未能核对正式审核资料。');
     decision=x;announce('「'+x.title+'」：真人 '+x.player.toLocaleString('zh-CN')+' 人，NPC '+x.politicalNpc.toLocaleString('zh-CN')+
      ' 人。北京时间 '+fmtDate(x.opensAt)+' 开票，'+fmtDate(x.closesAt)+' 截止。');
@@ -77,7 +79,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
   });
   publish.addEventListener('click',async()=>{
    if(!tag||releaseBusy)return;
-   if(!decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now()){announce('草案已变更或已到开票时间，未发布。');return;}
+   if(!decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=serverNow()){announce('草案已变更或已到开票时间，未发布。');return;}
    releaseBusy=true;rid.disabled=true;read.disabled=true;publish.disabled=true;
    try{const a=await change('approve',decision.id,decision.reviewDigest);
     if(a.id!==decision.id||a.approved!==true||a.reviewDigest!==decision.reviewDigest)throw Error('批准尚未确认。');
@@ -98,7 +100,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  fetch('/api/elections',{cache:'no-store',credentials:'same-origin',redirect:'error'}).then(r=>{if(!r.ok)throw Error();return r.json();})
  .then(s=>{if(s?.authenticated!==true||s.canPublish!==true||!validTag(s.voterTag)){
   status.textContent='请登录有公投权限的站主账号。';return;
- }tag=s.voterTag;form.hidden=false;readyUI();status.textContent='已核对站主登录状态。';if(box&&goodId(incoming))read.click();})
+ }const parsedNow=typeof s.serverNow==='number'?s.serverNow:Date.parse(s.serverNow);if(Number.isFinite(parsedNow))serverOffset=parsedNow-Date.now();tag=s.voterTag;form.hidden=false;readyUI();status.textContent='已核对站主登录状态。';if(box&&goodId(incoming))read.click();})
  .catch(()=>{status.textContent='登录状态无法核实，请刷新页面。';});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!tag||btn.disabled)return;
