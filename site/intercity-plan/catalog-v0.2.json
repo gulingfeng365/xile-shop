@@ -1,0 +1,2596 @@
+{
+  "schema": "xile-intercity-planning/1",
+  "kind": "nonoperational-proposal",
+  "territoryVersion": "0.2",
+  "territoryRowsSha256": "ba04700f1aefa96583fc2cca9bd999bd586d1f98f3fb75adfdb7bbbe6e332210",
+  "territories": [
+    {
+      "id": "YD",
+      "parentId": null,
+      "tier": "federal",
+      "name": "原耽国"
+    },
+    {
+      "id": "YD-XL",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "喜乐州"
+    },
+    {
+      "id": "YD-XL-XLC",
+      "parentId": "YD-XL",
+      "tier": "city",
+      "name": "喜乐城"
+    },
+    {
+      "id": "YD-XL-XLC-YX",
+      "parentId": "YD-XL-XLC",
+      "tier": "district",
+      "name": "银杏区"
+    },
+    {
+      "id": "YD-XL-XLC-SQ",
+      "parentId": "YD-XL-XLC",
+      "tier": "district",
+      "name": "石桥区"
+    },
+    {
+      "id": "YD-XL-XLC-NW",
+      "parentId": "YD-XL-XLC",
+      "tier": "district",
+      "name": "南湾区"
+    },
+    {
+      "id": "YD-XL-XLC-DH",
+      "parentId": "YD-XL-XLC",
+      "tier": "district",
+      "name": "东湖区"
+    },
+    {
+      "id": "YD-XL-XLC-D05",
+      "parentId": "YD-XL-XLC",
+      "tier": "district",
+      "name": "云渡区"
+    },
+    {
+      "id": "YD-XL-XLC-D06",
+      "parentId": "YD-XL-XLC",
+      "tier": "district",
+      "name": "桥西区"
+    },
+    {
+      "id": "YD-XL-02",
+      "parentId": "YD-XL",
+      "tier": "city",
+      "name": "云埠市"
+    },
+    {
+      "id": "YD-XL-02-D01",
+      "parentId": "YD-XL-02",
+      "tier": "district",
+      "name": "望江区"
+    },
+    {
+      "id": "YD-XL-02-D02",
+      "parentId": "YD-XL-02",
+      "tier": "district",
+      "name": "栖林区"
+    },
+    {
+      "id": "YD-XL-02-D03",
+      "parentId": "YD-XL-02",
+      "tier": "district",
+      "name": "清田区"
+    },
+    {
+      "id": "YD-XL-02-D04",
+      "parentId": "YD-XL-02",
+      "tier": "district",
+      "name": "青渠区"
+    },
+    {
+      "id": "YD-XL-02-D05",
+      "parentId": "YD-XL-02",
+      "tier": "district",
+      "name": "丰谷区"
+    },
+    {
+      "id": "YD-XL-03",
+      "parentId": "YD-XL",
+      "tier": "city",
+      "name": "松泽市"
+    },
+    {
+      "id": "YD-XL-03-D01",
+      "parentId": "YD-XL-03",
+      "tier": "district",
+      "name": "竹影区"
+    },
+    {
+      "id": "YD-XL-03-D02",
+      "parentId": "YD-XL-03",
+      "tier": "district",
+      "name": "柳堤区"
+    },
+    {
+      "id": "YD-XL-03-D03",
+      "parentId": "YD-XL-03",
+      "tier": "district",
+      "name": "文津区"
+    },
+    {
+      "id": "YD-XL-03-D04",
+      "parentId": "YD-XL-03",
+      "tier": "district",
+      "name": "新禾区"
+    },
+    {
+      "id": "YD-XL-03-D05",
+      "parentId": "YD-XL-03",
+      "tier": "district",
+      "name": "长桥区"
+    },
+    {
+      "id": "YD-XL-04",
+      "parentId": "YD-XL",
+      "tier": "city",
+      "name": "澄岭市"
+    },
+    {
+      "id": "YD-XL-04-D01",
+      "parentId": "YD-XL-04",
+      "tier": "district",
+      "name": "晴川区"
+    },
+    {
+      "id": "YD-XL-04-D02",
+      "parentId": "YD-XL-04",
+      "tier": "district",
+      "name": "白溪区"
+    },
+    {
+      "id": "YD-XL-04-D03",
+      "parentId": "YD-XL-04",
+      "tier": "district",
+      "name": "桂洲区"
+    },
+    {
+      "id": "YD-XL-04-D04",
+      "parentId": "YD-XL-04",
+      "tier": "district",
+      "name": "丰泽区"
+    },
+    {
+      "id": "YD-XL-05",
+      "parentId": "YD-XL",
+      "tier": "city",
+      "name": "明渠市"
+    },
+    {
+      "id": "YD-XL-05-D01",
+      "parentId": "YD-XL-05",
+      "tier": "district",
+      "name": "双湾区"
+    },
+    {
+      "id": "YD-XL-05-D02",
+      "parentId": "YD-XL-05",
+      "tier": "district",
+      "name": "东畴区"
+    },
+    {
+      "id": "YD-XL-05-D03",
+      "parentId": "YD-XL-05",
+      "tier": "district",
+      "name": "锦田区"
+    },
+    {
+      "id": "YD-XL-05-D04",
+      "parentId": "YD-XL-05",
+      "tier": "district",
+      "name": "石渡区"
+    },
+    {
+      "id": "YD-XL-06",
+      "parentId": "YD-XL",
+      "tier": "city",
+      "name": "麦塘市"
+    },
+    {
+      "id": "YD-XL-06-D01",
+      "parentId": "YD-XL-06",
+      "tier": "district",
+      "name": "鹭溪区"
+    },
+    {
+      "id": "YD-XL-06-D02",
+      "parentId": "YD-XL-06",
+      "tier": "district",
+      "name": "青平区"
+    },
+    {
+      "id": "YD-XL-06-D03",
+      "parentId": "YD-XL-06",
+      "tier": "district",
+      "name": "鹤湾区"
+    },
+    {
+      "id": "YD-HT",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "海棠州"
+    },
+    {
+      "id": "YD-HT-01",
+      "parentId": "YD-HT",
+      "tier": "city",
+      "name": "海棠市"
+    },
+    {
+      "id": "YD-HT-01-D01",
+      "parentId": "YD-HT-01",
+      "tier": "district",
+      "name": "鹭浦区"
+    },
+    {
+      "id": "YD-HT-01-D02",
+      "parentId": "YD-HT-01",
+      "tier": "district",
+      "name": "海棠湾区"
+    },
+    {
+      "id": "YD-HT-01-D03",
+      "parentId": "YD-HT-01",
+      "tier": "district",
+      "name": "渔浦区"
+    },
+    {
+      "id": "YD-HT-01-D04",
+      "parentId": "YD-HT-01",
+      "tier": "district",
+      "name": "云帆区"
+    },
+    {
+      "id": "YD-HT-01-D05",
+      "parentId": "YD-HT-01",
+      "tier": "district",
+      "name": "望潮区"
+    },
+    {
+      "id": "YD-HT-01-D06",
+      "parentId": "YD-HT-01",
+      "tier": "district",
+      "name": "滨晓区"
+    },
+    {
+      "id": "YD-HT-02",
+      "parentId": "YD-HT",
+      "tier": "city",
+      "name": "锦湾市"
+    },
+    {
+      "id": "YD-HT-02-D01",
+      "parentId": "YD-HT-02",
+      "tier": "district",
+      "name": "海棠台区"
+    },
+    {
+      "id": "YD-HT-02-D02",
+      "parentId": "YD-HT-02",
+      "tier": "district",
+      "name": "晴港区"
+    },
+    {
+      "id": "YD-HT-02-D03",
+      "parentId": "YD-HT-02",
+      "tier": "district",
+      "name": "石堤区"
+    },
+    {
+      "id": "YD-HT-02-D04",
+      "parentId": "YD-HT-02",
+      "tier": "district",
+      "name": "清浪区"
+    },
+    {
+      "id": "YD-HT-02-D05",
+      "parentId": "YD-HT-02",
+      "tier": "district",
+      "name": "贝洲区"
+    },
+    {
+      "id": "YD-HT-03",
+      "parentId": "YD-HT",
+      "tier": "city",
+      "name": "鹭港市"
+    },
+    {
+      "id": "YD-HT-03-D01",
+      "parentId": "YD-HT-03",
+      "tier": "district",
+      "name": "青屿湾区"
+    },
+    {
+      "id": "YD-HT-03-D02",
+      "parentId": "YD-HT-03",
+      "tier": "district",
+      "name": "双潮区"
+    },
+    {
+      "id": "YD-HT-03-D03",
+      "parentId": "YD-HT-03",
+      "tier": "district",
+      "name": "南礁区"
+    },
+    {
+      "id": "YD-HT-03-D04",
+      "parentId": "YD-HT-03",
+      "tier": "district",
+      "name": "蓝汀区"
+    },
+    {
+      "id": "YD-HT-03-D05",
+      "parentId": "YD-HT-03",
+      "tier": "district",
+      "name": "鸥湾区"
+    },
+    {
+      "id": "YD-HT-04",
+      "parentId": "YD-HT",
+      "tier": "city",
+      "name": "潮田市"
+    },
+    {
+      "id": "YD-HT-04-D01",
+      "parentId": "YD-HT-04",
+      "tier": "district",
+      "name": "望帆区"
+    },
+    {
+      "id": "YD-HT-04-D02",
+      "parentId": "YD-HT-04",
+      "tier": "district",
+      "name": "东堤区"
+    },
+    {
+      "id": "YD-HT-04-D03",
+      "parentId": "YD-HT-04",
+      "tier": "district",
+      "name": "盐浦区"
+    },
+    {
+      "id": "YD-HT-04-D04",
+      "parentId": "YD-HT-04",
+      "tier": "district",
+      "name": "榕咀区"
+    },
+    {
+      "id": "YD-HT-05",
+      "parentId": "YD-HT",
+      "tier": "city",
+      "name": "青屿市"
+    },
+    {
+      "id": "YD-HT-05-D01",
+      "parentId": "YD-HT-05",
+      "tier": "district",
+      "name": "回潮区"
+    },
+    {
+      "id": "YD-HT-05-D02",
+      "parentId": "YD-HT-05",
+      "tier": "district",
+      "name": "八帆区"
+    },
+    {
+      "id": "YD-HT-05-D03",
+      "parentId": "YD-HT-05",
+      "tier": "district",
+      "name": "柳汀区"
+    },
+    {
+      "id": "YD-HT-05-D04",
+      "parentId": "YD-HT-05",
+      "tier": "district",
+      "name": "鹭礁区"
+    },
+    {
+      "id": "YD-HT-06",
+      "parentId": "YD-HT",
+      "tier": "city",
+      "name": "白礁市"
+    },
+    {
+      "id": "YD-HT-06-D01",
+      "parentId": "YD-HT-06",
+      "tier": "district",
+      "name": "白沙区"
+    },
+    {
+      "id": "YD-HT-06-D02",
+      "parentId": "YD-HT-06",
+      "tier": "district",
+      "name": "紫港区"
+    },
+    {
+      "id": "YD-HT-06-D03",
+      "parentId": "YD-HT-06",
+      "tier": "district",
+      "name": "沙汀区"
+    },
+    {
+      "id": "YD-QL",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "青岚州"
+    },
+    {
+      "id": "YD-QL-01",
+      "parentId": "YD-QL",
+      "tier": "city",
+      "name": "青岚市"
+    },
+    {
+      "id": "YD-QL-01-D01",
+      "parentId": "YD-QL-01",
+      "tier": "district",
+      "name": "岚亭区"
+    },
+    {
+      "id": "YD-QL-01-D02",
+      "parentId": "YD-QL-01",
+      "tier": "district",
+      "name": "竹坞区"
+    },
+    {
+      "id": "YD-QL-01-D03",
+      "parentId": "YD-QL-01",
+      "tier": "district",
+      "name": "霞畔区"
+    },
+    {
+      "id": "YD-QL-01-D04",
+      "parentId": "YD-QL-01",
+      "tier": "district",
+      "name": "雨台区"
+    },
+    {
+      "id": "YD-QL-01-D05",
+      "parentId": "YD-QL-01",
+      "tier": "district",
+      "name": "晴坡区"
+    },
+    {
+      "id": "YD-QL-01-D06",
+      "parentId": "YD-QL-01",
+      "tier": "district",
+      "name": "青坪区"
+    },
+    {
+      "id": "YD-QL-02",
+      "parentId": "YD-QL",
+      "tier": "city",
+      "name": "竹川市"
+    },
+    {
+      "id": "YD-QL-02-D01",
+      "parentId": "YD-QL-02",
+      "tier": "district",
+      "name": "松垣区"
+    },
+    {
+      "id": "YD-QL-02-D02",
+      "parentId": "YD-QL-02",
+      "tier": "district",
+      "name": "碧桥区"
+    },
+    {
+      "id": "YD-QL-02-D03",
+      "parentId": "YD-QL-02",
+      "tier": "district",
+      "name": "林轩区"
+    },
+    {
+      "id": "YD-QL-02-D04",
+      "parentId": "YD-QL-02",
+      "tier": "district",
+      "name": "石涧区"
+    },
+    {
+      "id": "YD-QL-02-D05",
+      "parentId": "YD-QL-02",
+      "tier": "district",
+      "name": "木犀区"
+    },
+    {
+      "id": "YD-QL-03",
+      "parentId": "YD-QL",
+      "tier": "city",
+      "name": "栖霞市"
+    },
+    {
+      "id": "YD-QL-03-D01",
+      "parentId": "YD-QL-03",
+      "tier": "district",
+      "name": "云窝区"
+    },
+    {
+      "id": "YD-QL-03-D02",
+      "parentId": "YD-QL-03",
+      "tier": "district",
+      "name": "黛岭区"
+    },
+    {
+      "id": "YD-QL-03-D03",
+      "parentId": "YD-QL-03",
+      "tier": "district",
+      "name": "溪岚区"
+    },
+    {
+      "id": "YD-QL-03-D04",
+      "parentId": "YD-QL-03",
+      "tier": "district",
+      "name": "雾台区"
+    },
+    {
+      "id": "YD-QL-03-D05",
+      "parentId": "YD-QL-03",
+      "tier": "district",
+      "name": "苍竹区"
+    },
+    {
+      "id": "YD-QL-04",
+      "parentId": "YD-QL",
+      "tier": "city",
+      "name": "岚桥市"
+    },
+    {
+      "id": "YD-QL-04-D01",
+      "parentId": "YD-QL-04",
+      "tier": "district",
+      "name": "青榕区"
+    },
+    {
+      "id": "YD-QL-04-D02",
+      "parentId": "YD-QL-04",
+      "tier": "district",
+      "name": "溪门区"
+    },
+    {
+      "id": "YD-QL-04-D03",
+      "parentId": "YD-QL-04",
+      "tier": "district",
+      "name": "岳桥区"
+    },
+    {
+      "id": "YD-QL-04-D04",
+      "parentId": "YD-QL-04",
+      "tier": "district",
+      "name": "南垣区"
+    },
+    {
+      "id": "YD-QL-05",
+      "parentId": "YD-QL",
+      "tier": "city",
+      "name": "晚晴市"
+    },
+    {
+      "id": "YD-QL-05-D01",
+      "parentId": "YD-QL-05",
+      "tier": "district",
+      "name": "清涧区"
+    },
+    {
+      "id": "YD-QL-05-D02",
+      "parentId": "YD-QL-05",
+      "tier": "district",
+      "name": "棠径区"
+    },
+    {
+      "id": "YD-QL-05-D03",
+      "parentId": "YD-QL-05",
+      "tier": "district",
+      "name": "燕坡区"
+    },
+    {
+      "id": "YD-QL-05-D04",
+      "parentId": "YD-QL-05",
+      "tier": "district",
+      "name": "东晴区"
+    },
+    {
+      "id": "YD-YL",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "云岭州"
+    },
+    {
+      "id": "YD-YL-01",
+      "parentId": "YD-YL",
+      "tier": "city",
+      "name": "云岭市"
+    },
+    {
+      "id": "YD-YL-01-D01",
+      "parentId": "YD-YL-01",
+      "tier": "district",
+      "name": "高岚区"
+    },
+    {
+      "id": "YD-YL-01-D02",
+      "parentId": "YD-YL-01",
+      "tier": "district",
+      "name": "雪脊区"
+    },
+    {
+      "id": "YD-YL-01-D03",
+      "parentId": "YD-YL-01",
+      "tier": "district",
+      "name": "云梁区"
+    },
+    {
+      "id": "YD-YL-01-D04",
+      "parentId": "YD-YL-01",
+      "tier": "district",
+      "name": "青隘区"
+    },
+    {
+      "id": "YD-YL-01-D05",
+      "parentId": "YD-YL-01",
+      "tier": "district",
+      "name": "松阶区"
+    },
+    {
+      "id": "YD-YL-01-D06",
+      "parentId": "YD-YL-01",
+      "tier": "district",
+      "name": "鹤桥区"
+    },
+    {
+      "id": "YD-YL-02",
+      "parentId": "YD-YL",
+      "tier": "city",
+      "name": "照峰市"
+    },
+    {
+      "id": "YD-YL-02-D01",
+      "parentId": "YD-YL-02",
+      "tier": "district",
+      "name": "谷口区"
+    },
+    {
+      "id": "YD-YL-02-D02",
+      "parentId": "YD-YL-02",
+      "tier": "district",
+      "name": "杉坡区"
+    },
+    {
+      "id": "YD-YL-02-D03",
+      "parentId": "YD-YL-02",
+      "tier": "district",
+      "name": "云关区"
+    },
+    {
+      "id": "YD-YL-02-D04",
+      "parentId": "YD-YL-02",
+      "tier": "district",
+      "name": "石壁区"
+    },
+    {
+      "id": "YD-YL-02-D05",
+      "parentId": "YD-YL-02",
+      "tier": "district",
+      "name": "松坡区"
+    },
+    {
+      "id": "YD-YL-03",
+      "parentId": "YD-YL",
+      "tier": "city",
+      "name": "鹤关市"
+    },
+    {
+      "id": "YD-YL-03-D01",
+      "parentId": "YD-YL-03",
+      "tier": "district",
+      "name": "照峰台区"
+    },
+    {
+      "id": "YD-YL-03-D02",
+      "parentId": "YD-YL-03",
+      "tier": "district",
+      "name": "清岑区"
+    },
+    {
+      "id": "YD-YL-03-D03",
+      "parentId": "YD-YL-03",
+      "tier": "district",
+      "name": "雁关区"
+    },
+    {
+      "id": "YD-YL-03-D04",
+      "parentId": "YD-YL-03",
+      "tier": "district",
+      "name": "烟谷区"
+    },
+    {
+      "id": "YD-YL-03-D05",
+      "parentId": "YD-YL-03",
+      "tier": "district",
+      "name": "嶂口区"
+    },
+    {
+      "id": "YD-YL-04",
+      "parentId": "YD-YL",
+      "tier": "city",
+      "name": "石阶市"
+    },
+    {
+      "id": "YD-YL-04-D01",
+      "parentId": "YD-YL-04",
+      "tier": "district",
+      "name": "石牙区"
+    },
+    {
+      "id": "YD-YL-04-D02",
+      "parentId": "YD-YL-04",
+      "tier": "district",
+      "name": "晨峰区"
+    },
+    {
+      "id": "YD-YL-04-D03",
+      "parentId": "YD-YL-04",
+      "tier": "district",
+      "name": "青谷区"
+    },
+    {
+      "id": "YD-YL-04-D04",
+      "parentId": "YD-YL-04",
+      "tier": "district",
+      "name": "山口区"
+    },
+    {
+      "id": "YD-YL-05",
+      "parentId": "YD-YL",
+      "tier": "city",
+      "name": "岑谷市"
+    },
+    {
+      "id": "YD-YL-05-D01",
+      "parentId": "YD-YL-05",
+      "tier": "district",
+      "name": "天坪区"
+    },
+    {
+      "id": "YD-YL-05-D02",
+      "parentId": "YD-YL-05",
+      "tier": "district",
+      "name": "白巅区"
+    },
+    {
+      "id": "YD-YL-05-D03",
+      "parentId": "YD-YL-05",
+      "tier": "district",
+      "name": "木梯区"
+    },
+    {
+      "id": "YD-YL-05-D04",
+      "parentId": "YD-YL-05",
+      "tier": "district",
+      "name": "竹隘区"
+    },
+    {
+      "id": "YD-JH",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "镜湖州"
+    },
+    {
+      "id": "YD-JH-01",
+      "parentId": "YD-JH",
+      "tier": "city",
+      "name": "镜湖市"
+    },
+    {
+      "id": "YD-JH-01-D01",
+      "parentId": "YD-JH-01",
+      "tier": "district",
+      "name": "东镜区"
+    },
+    {
+      "id": "YD-JH-01-D02",
+      "parentId": "YD-JH-01",
+      "tier": "district",
+      "name": "莲汀区"
+    },
+    {
+      "id": "YD-JH-01-D03",
+      "parentId": "YD-JH-01",
+      "tier": "district",
+      "name": "荷岸区"
+    },
+    {
+      "id": "YD-JH-01-D04",
+      "parentId": "YD-JH-01",
+      "tier": "district",
+      "name": "芦花区"
+    },
+    {
+      "id": "YD-JH-01-D05",
+      "parentId": "YD-JH-01",
+      "tier": "district",
+      "name": "白洲区"
+    },
+    {
+      "id": "YD-JH-01-D06",
+      "parentId": "YD-JH-01",
+      "tier": "district",
+      "name": "澄湾区"
+    },
+    {
+      "id": "YD-JH-02",
+      "parentId": "YD-JH",
+      "tier": "city",
+      "name": "澄汀市"
+    },
+    {
+      "id": "YD-JH-02-D01",
+      "parentId": "YD-JH-02",
+      "tier": "district",
+      "name": "曲岸区"
+    },
+    {
+      "id": "YD-JH-02-D02",
+      "parentId": "YD-JH-02",
+      "tier": "district",
+      "name": "浮桥区"
+    },
+    {
+      "id": "YD-JH-02-D03",
+      "parentId": "YD-JH-02",
+      "tier": "district",
+      "name": "湖西区"
+    },
+    {
+      "id": "YD-JH-02-D04",
+      "parentId": "YD-JH-02",
+      "tier": "district",
+      "name": "苇岬区"
+    },
+    {
+      "id": "YD-JH-02-D05",
+      "parentId": "YD-JH-02",
+      "tier": "district",
+      "name": "晨荷区"
+    },
+    {
+      "id": "YD-JH-03",
+      "parentId": "YD-JH",
+      "tier": "city",
+      "name": "荷城市"
+    },
+    {
+      "id": "YD-JH-03-D01",
+      "parentId": "YD-JH-03",
+      "tier": "district",
+      "name": "长汀区"
+    },
+    {
+      "id": "YD-JH-03-D02",
+      "parentId": "YD-JH-03",
+      "tier": "district",
+      "name": "柳浦区"
+    },
+    {
+      "id": "YD-JH-03-D03",
+      "parentId": "YD-JH-03",
+      "tier": "district",
+      "name": "韵泽区"
+    },
+    {
+      "id": "YD-JH-03-D04",
+      "parentId": "YD-JH-03",
+      "tier": "district",
+      "name": "青荷区"
+    },
+    {
+      "id": "YD-JH-03-D05",
+      "parentId": "YD-JH-03",
+      "tier": "district",
+      "name": "白荷区"
+    },
+    {
+      "id": "YD-JH-04",
+      "parentId": "YD-JH",
+      "tier": "city",
+      "name": "苇岸市"
+    },
+    {
+      "id": "YD-JH-04-D01",
+      "parentId": "YD-JH-04",
+      "tier": "district",
+      "name": "映柳区"
+    },
+    {
+      "id": "YD-JH-04-D02",
+      "parentId": "YD-JH-04",
+      "tier": "district",
+      "name": "镜南区"
+    },
+    {
+      "id": "YD-JH-04-D03",
+      "parentId": "YD-JH-04",
+      "tier": "district",
+      "name": "浮莲区"
+    },
+    {
+      "id": "YD-JH-04-D04",
+      "parentId": "YD-JH-04",
+      "tier": "district",
+      "name": "棠湾区"
+    },
+    {
+      "id": "YD-JH-05",
+      "parentId": "YD-JH",
+      "tier": "city",
+      "name": "镜浦市"
+    },
+    {
+      "id": "YD-JH-05-D01",
+      "parentId": "YD-JH-05",
+      "tier": "district",
+      "name": "石湾区"
+    },
+    {
+      "id": "YD-JH-05-D02",
+      "parentId": "YD-JH-05",
+      "tier": "district",
+      "name": "枕湖区"
+    },
+    {
+      "id": "YD-JH-05-D03",
+      "parentId": "YD-JH-05",
+      "tier": "district",
+      "name": "月洲区"
+    },
+    {
+      "id": "YD-JH-05-D04",
+      "parentId": "YD-JH-05",
+      "tier": "district",
+      "name": "芷浦区"
+    },
+    {
+      "id": "YD-JC",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "霁川州"
+    },
+    {
+      "id": "YD-JC-01",
+      "parentId": "YD-JC",
+      "tier": "city",
+      "name": "霁川市"
+    },
+    {
+      "id": "YD-JC-01-D01",
+      "parentId": "YD-JC-01",
+      "tier": "district",
+      "name": "晴津区"
+    },
+    {
+      "id": "YD-JC-01-D02",
+      "parentId": "YD-JC-01",
+      "tier": "district",
+      "name": "霁堤区"
+    },
+    {
+      "id": "YD-JC-01-D03",
+      "parentId": "YD-JC-01",
+      "tier": "district",
+      "name": "青渡区"
+    },
+    {
+      "id": "YD-JC-01-D04",
+      "parentId": "YD-JC-01",
+      "tier": "district",
+      "name": "橘田区"
+    },
+    {
+      "id": "YD-JC-01-D05",
+      "parentId": "YD-JC-01",
+      "tier": "district",
+      "name": "禾畔区"
+    },
+    {
+      "id": "YD-JC-01-D06",
+      "parentId": "YD-JC-01",
+      "tier": "district",
+      "name": "枫桥区"
+    },
+    {
+      "id": "YD-JC-02",
+      "parentId": "YD-JC",
+      "tier": "city",
+      "name": "青津市"
+    },
+    {
+      "id": "YD-JC-02-D01",
+      "parentId": "YD-JC-02",
+      "tier": "district",
+      "name": "望麦区"
+    },
+    {
+      "id": "YD-JC-02-D02",
+      "parentId": "YD-JC-02",
+      "tier": "district",
+      "name": "川堤区"
+    },
+    {
+      "id": "YD-JC-02-D03",
+      "parentId": "YD-JC-02",
+      "tier": "district",
+      "name": "水门区"
+    },
+    {
+      "id": "YD-JC-02-D04",
+      "parentId": "YD-JC-02",
+      "tier": "district",
+      "name": "橘浦区"
+    },
+    {
+      "id": "YD-JC-02-D05",
+      "parentId": "YD-JC-02",
+      "tier": "district",
+      "name": "高埠区"
+    },
+    {
+      "id": "YD-JC-03",
+      "parentId": "YD-JC",
+      "tier": "city",
+      "name": "枫渡市"
+    },
+    {
+      "id": "YD-JC-03-D01",
+      "parentId": "YD-JC-03",
+      "tier": "district",
+      "name": "麦原区"
+    },
+    {
+      "id": "YD-JC-03-D02",
+      "parentId": "YD-JC-03",
+      "tier": "district",
+      "name": "仓湾区"
+    },
+    {
+      "id": "YD-JC-03-D03",
+      "parentId": "YD-JC-03",
+      "tier": "district",
+      "name": "暖洲区"
+    },
+    {
+      "id": "YD-JC-03-D04",
+      "parentId": "YD-JC-03",
+      "tier": "district",
+      "name": "青田区"
+    },
+    {
+      "id": "YD-JC-03-D05",
+      "parentId": "YD-JC-03",
+      "tier": "district",
+      "name": "霁浦区"
+    },
+    {
+      "id": "YD-JC-04",
+      "parentId": "YD-JC",
+      "tier": "city",
+      "name": "禾阳市"
+    },
+    {
+      "id": "YD-JC-04-D01",
+      "parentId": "YD-JC-04",
+      "tier": "district",
+      "name": "橘林区"
+    },
+    {
+      "id": "YD-JC-04-D02",
+      "parentId": "YD-JC-04",
+      "tier": "district",
+      "name": "云麦区"
+    },
+    {
+      "id": "YD-JC-04-D03",
+      "parentId": "YD-JC-04",
+      "tier": "district",
+      "name": "岚渠区"
+    },
+    {
+      "id": "YD-JC-04-D04",
+      "parentId": "YD-JC-04",
+      "tier": "district",
+      "name": "梧棠区"
+    },
+    {
+      "id": "YD-JC-05",
+      "parentId": "YD-JC",
+      "tier": "city",
+      "name": "长堤市"
+    },
+    {
+      "id": "YD-JC-05-D01",
+      "parentId": "YD-JC-05",
+      "tier": "district",
+      "name": "锦堤区"
+    },
+    {
+      "id": "YD-JC-05-D02",
+      "parentId": "YD-JC-05",
+      "tier": "district",
+      "name": "松埠区"
+    },
+    {
+      "id": "YD-JC-05-D03",
+      "parentId": "YD-JC-05",
+      "tier": "district",
+      "name": "枫溪区"
+    },
+    {
+      "id": "YD-JC-05-D04",
+      "parentId": "YD-JC-05",
+      "tier": "district",
+      "name": "溪口区"
+    },
+    {
+      "id": "YD-JC-06",
+      "parentId": "YD-JC",
+      "tier": "city",
+      "name": "橘洲市"
+    },
+    {
+      "id": "YD-JC-06-D01",
+      "parentId": "YD-JC-06",
+      "tier": "district",
+      "name": "橘坡区"
+    },
+    {
+      "id": "YD-JC-06-D02",
+      "parentId": "YD-JC-06",
+      "tier": "district",
+      "name": "暖埠区"
+    },
+    {
+      "id": "YD-JC-06-D03",
+      "parentId": "YD-JC-06",
+      "tier": "district",
+      "name": "晚汀区"
+    },
+    {
+      "id": "YD-BC",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "北辰州"
+    },
+    {
+      "id": "YD-BC-01",
+      "parentId": "YD-BC",
+      "tier": "city",
+      "name": "北辰市"
+    },
+    {
+      "id": "YD-BC-01-D01",
+      "parentId": "YD-BC-01",
+      "tier": "district",
+      "name": "辰门区"
+    },
+    {
+      "id": "YD-BC-01-D02",
+      "parentId": "YD-BC-01",
+      "tier": "district",
+      "name": "霜野区"
+    },
+    {
+      "id": "YD-BC-01-D03",
+      "parentId": "YD-BC-01",
+      "tier": "district",
+      "name": "灯塔区"
+    },
+    {
+      "id": "YD-BC-01-D04",
+      "parentId": "YD-BC-01",
+      "tier": "district",
+      "name": "雪坪区"
+    },
+    {
+      "id": "YD-BC-01-D05",
+      "parentId": "YD-BC-01",
+      "tier": "district",
+      "name": "明垣区"
+    },
+    {
+      "id": "YD-BC-01-D06",
+      "parentId": "YD-BC-01",
+      "tier": "district",
+      "name": "雪杉区"
+    },
+    {
+      "id": "YD-BC-02",
+      "parentId": "YD-BC",
+      "tier": "city",
+      "name": "雪松市"
+    },
+    {
+      "id": "YD-BC-02-D01",
+      "parentId": "YD-BC-02",
+      "tier": "district",
+      "name": "辰湾区"
+    },
+    {
+      "id": "YD-BC-02-D02",
+      "parentId": "YD-BC-02",
+      "tier": "district",
+      "name": "桦林区"
+    },
+    {
+      "id": "YD-BC-02-D03",
+      "parentId": "YD-BC-02",
+      "tier": "district",
+      "name": "极昼区"
+    },
+    {
+      "id": "YD-BC-02-D04",
+      "parentId": "YD-BC-02",
+      "tier": "district",
+      "name": "白桦区"
+    },
+    {
+      "id": "YD-BC-02-D05",
+      "parentId": "YD-BC-02",
+      "tier": "district",
+      "name": "霁雪区"
+    },
+    {
+      "id": "YD-BC-03",
+      "parentId": "YD-BC",
+      "tier": "city",
+      "name": "灯原市"
+    },
+    {
+      "id": "YD-BC-03-D01",
+      "parentId": "YD-BC-03",
+      "tier": "district",
+      "name": "远松区"
+    },
+    {
+      "id": "YD-BC-03-D02",
+      "parentId": "YD-BC-03",
+      "tier": "district",
+      "name": "暖崖区"
+    },
+    {
+      "id": "YD-BC-03-D03",
+      "parentId": "YD-BC-03",
+      "tier": "district",
+      "name": "雁田区"
+    },
+    {
+      "id": "YD-BC-03-D04",
+      "parentId": "YD-BC-03",
+      "tier": "district",
+      "name": "寒浦区"
+    },
+    {
+      "id": "YD-BC-03-D05",
+      "parentId": "YD-BC-03",
+      "tier": "district",
+      "name": "灯城区"
+    },
+    {
+      "id": "YD-BC-04",
+      "parentId": "YD-BC",
+      "tier": "city",
+      "name": "寒渡市"
+    },
+    {
+      "id": "YD-BC-04-D01",
+      "parentId": "YD-BC-04",
+      "tier": "district",
+      "name": "松泉区"
+    },
+    {
+      "id": "YD-BC-04-D02",
+      "parentId": "YD-BC-04",
+      "tier": "district",
+      "name": "初霜区"
+    },
+    {
+      "id": "YD-BC-04-D03",
+      "parentId": "YD-BC-04",
+      "tier": "district",
+      "name": "夜桥区"
+    },
+    {
+      "id": "YD-BC-04-D04",
+      "parentId": "YD-BC-04",
+      "tier": "district",
+      "name": "天寒区"
+    },
+    {
+      "id": "YD-SY",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "松野州"
+    },
+    {
+      "id": "YD-SY-01",
+      "parentId": "YD-SY",
+      "tier": "city",
+      "name": "松野市"
+    },
+    {
+      "id": "YD-SY-01-D01",
+      "parentId": "YD-SY-01",
+      "tier": "district",
+      "name": "松烟区"
+    },
+    {
+      "id": "YD-SY-01-D02",
+      "parentId": "YD-SY-01",
+      "tier": "district",
+      "name": "杉影区"
+    },
+    {
+      "id": "YD-SY-01-D03",
+      "parentId": "YD-SY-01",
+      "tier": "district",
+      "name": "林栈北区"
+    },
+    {
+      "id": "YD-SY-01-D04",
+      "parentId": "YD-SY-01",
+      "tier": "district",
+      "name": "菌谷区"
+    },
+    {
+      "id": "YD-SY-01-D05",
+      "parentId": "YD-SY-01",
+      "tier": "district",
+      "name": "雪园区"
+    },
+    {
+      "id": "YD-SY-01-D06",
+      "parentId": "YD-SY-01",
+      "tier": "district",
+      "name": "松池区"
+    },
+    {
+      "id": "YD-SY-02",
+      "parentId": "YD-SY",
+      "tier": "city",
+      "name": "林海市"
+    },
+    {
+      "id": "YD-SY-02-D01",
+      "parentId": "YD-SY-02",
+      "tier": "district",
+      "name": "杉岸区"
+    },
+    {
+      "id": "YD-SY-02-D02",
+      "parentId": "YD-SY-02",
+      "tier": "district",
+      "name": "清松区"
+    },
+    {
+      "id": "YD-SY-02-D03",
+      "parentId": "YD-SY-02",
+      "tier": "district",
+      "name": "林坪区"
+    },
+    {
+      "id": "YD-SY-02-D04",
+      "parentId": "YD-SY-02",
+      "tier": "district",
+      "name": "望木区"
+    },
+    {
+      "id": "YD-SY-02-D05",
+      "parentId": "YD-SY-02",
+      "tier": "district",
+      "name": "青榆区"
+    },
+    {
+      "id": "YD-SY-03",
+      "parentId": "YD-SY",
+      "tier": "city",
+      "name": "松塘市"
+    },
+    {
+      "id": "YD-SY-03-D01",
+      "parentId": "YD-SY-03",
+      "tier": "district",
+      "name": "野溪区"
+    },
+    {
+      "id": "YD-SY-03-D02",
+      "parentId": "YD-SY-03",
+      "tier": "district",
+      "name": "林腹区"
+    },
+    {
+      "id": "YD-SY-03-D03",
+      "parentId": "YD-SY-03",
+      "tier": "district",
+      "name": "栈桥区"
+    },
+    {
+      "id": "YD-SY-03-D04",
+      "parentId": "YD-SY-03",
+      "tier": "district",
+      "name": "松屏区"
+    },
+    {
+      "id": "YD-SY-03-D05",
+      "parentId": "YD-SY-03",
+      "tier": "district",
+      "name": "北栈区"
+    },
+    {
+      "id": "YD-SY-04",
+      "parentId": "YD-SY",
+      "tier": "city",
+      "name": "青木市"
+    },
+    {
+      "id": "YD-SY-04-D01",
+      "parentId": "YD-SY-04",
+      "tier": "district",
+      "name": "野塘区"
+    },
+    {
+      "id": "YD-SY-04-D02",
+      "parentId": "YD-SY-04",
+      "tier": "district",
+      "name": "青椴区"
+    },
+    {
+      "id": "YD-SY-04-D03",
+      "parentId": "YD-SY-04",
+      "tier": "district",
+      "name": "林关区"
+    },
+    {
+      "id": "YD-SY-04-D04",
+      "parentId": "YD-SY-04",
+      "tier": "district",
+      "name": "落松区"
+    },
+    {
+      "id": "YD-SY-05",
+      "parentId": "YD-SY",
+      "tier": "city",
+      "name": "林栈市"
+    },
+    {
+      "id": "YD-SY-05-D01",
+      "parentId": "YD-SY-05",
+      "tier": "district",
+      "name": "野圃区"
+    },
+    {
+      "id": "YD-SY-05-D02",
+      "parentId": "YD-SY-05",
+      "tier": "district",
+      "name": "木门区"
+    },
+    {
+      "id": "YD-SY-05-D03",
+      "parentId": "YD-SY-05",
+      "tier": "district",
+      "name": "铁杉区"
+    },
+    {
+      "id": "YD-SY-05-D04",
+      "parentId": "YD-SY-05",
+      "tier": "district",
+      "name": "雪径区"
+    },
+    {
+      "id": "YD-FY",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "枫原州"
+    },
+    {
+      "id": "YD-FY-01",
+      "parentId": "YD-FY",
+      "tier": "city",
+      "name": "枫原市"
+    },
+    {
+      "id": "YD-FY-01-D01",
+      "parentId": "YD-FY-01",
+      "tier": "district",
+      "name": "秋田区"
+    },
+    {
+      "id": "YD-FY-01-D02",
+      "parentId": "YD-FY-01",
+      "tier": "district",
+      "name": "丹枫区"
+    },
+    {
+      "id": "YD-FY-01-D03",
+      "parentId": "YD-FY-01",
+      "tier": "district",
+      "name": "枫畔区"
+    },
+    {
+      "id": "YD-FY-01-D04",
+      "parentId": "YD-FY-01",
+      "tier": "district",
+      "name": "长梁区"
+    },
+    {
+      "id": "YD-FY-01-D05",
+      "parentId": "YD-FY-01",
+      "tier": "district",
+      "name": "禾港区"
+    },
+    {
+      "id": "YD-FY-01-D06",
+      "parentId": "YD-FY-01",
+      "tier": "district",
+      "name": "盏坪区"
+    },
+    {
+      "id": "YD-FY-02",
+      "parentId": "YD-FY",
+      "tier": "city",
+      "name": "秋原市"
+    },
+    {
+      "id": "YD-FY-02-D01",
+      "parentId": "YD-FY-02",
+      "tier": "district",
+      "name": "炉桥区"
+    },
+    {
+      "id": "YD-FY-02-D02",
+      "parentId": "YD-FY-02",
+      "tier": "district",
+      "name": "红谷区"
+    },
+    {
+      "id": "YD-FY-02-D03",
+      "parentId": "YD-FY-02",
+      "tier": "district",
+      "name": "晨梁区"
+    },
+    {
+      "id": "YD-FY-02-D04",
+      "parentId": "YD-FY-02",
+      "tier": "district",
+      "name": "风田区"
+    },
+    {
+      "id": "YD-FY-02-D05",
+      "parentId": "YD-FY-02",
+      "tier": "district",
+      "name": "秋岫区"
+    },
+    {
+      "id": "YD-FY-03",
+      "parentId": "YD-FY",
+      "tier": "city",
+      "name": "盏河市"
+    },
+    {
+      "id": "YD-FY-03-D01",
+      "parentId": "YD-FY-03",
+      "tier": "district",
+      "name": "枫塘区"
+    },
+    {
+      "id": "YD-FY-03-D02",
+      "parentId": "YD-FY-03",
+      "tier": "district",
+      "name": "暮河区"
+    },
+    {
+      "id": "YD-FY-03-D03",
+      "parentId": "YD-FY-03",
+      "tier": "district",
+      "name": "青盏区"
+    },
+    {
+      "id": "YD-FY-03-D04",
+      "parentId": "YD-FY-03",
+      "tier": "district",
+      "name": "麦梁区"
+    },
+    {
+      "id": "YD-FY-03-D05",
+      "parentId": "YD-FY-03",
+      "tier": "district",
+      "name": "丹渠区"
+    },
+    {
+      "id": "YD-FY-04",
+      "parentId": "YD-FY",
+      "tier": "city",
+      "name": "丹梁市"
+    },
+    {
+      "id": "YD-FY-04-D01",
+      "parentId": "YD-FY-04",
+      "tier": "district",
+      "name": "枫台区"
+    },
+    {
+      "id": "YD-FY-04-D02",
+      "parentId": "YD-FY-04",
+      "tier": "district",
+      "name": "石田区"
+    },
+    {
+      "id": "YD-FY-04-D03",
+      "parentId": "YD-FY-04",
+      "tier": "district",
+      "name": "红岸区"
+    },
+    {
+      "id": "YD-FY-04-D04",
+      "parentId": "YD-FY-04",
+      "tier": "district",
+      "name": "纺桥区"
+    },
+    {
+      "id": "YD-FY-05",
+      "parentId": "YD-FY",
+      "tier": "city",
+      "name": "禾梁市"
+    },
+    {
+      "id": "YD-FY-05-D01",
+      "parentId": "YD-FY-05",
+      "tier": "district",
+      "name": "稻香区"
+    },
+    {
+      "id": "YD-FY-05-D02",
+      "parentId": "YD-FY-05",
+      "tier": "district",
+      "name": "云田区"
+    },
+    {
+      "id": "YD-FY-05-D03",
+      "parentId": "YD-FY-05",
+      "tier": "district",
+      "name": "高原门区"
+    },
+    {
+      "id": "YD-FY-05-D04",
+      "parentId": "YD-FY-05",
+      "tier": "district",
+      "name": "三梁区"
+    },
+    {
+      "id": "YD-YJ",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "远岬州"
+    },
+    {
+      "id": "YD-YJ-01",
+      "parentId": "YD-YJ",
+      "tier": "city",
+      "name": "远岬市"
+    },
+    {
+      "id": "YD-YJ-01-D01",
+      "parentId": "YD-YJ-01",
+      "tier": "district",
+      "name": "长岬区"
+    },
+    {
+      "id": "YD-YJ-01-D02",
+      "parentId": "YD-YJ-01",
+      "tier": "district",
+      "name": "星礁区"
+    },
+    {
+      "id": "YD-YJ-01-D03",
+      "parentId": "YD-YJ-01",
+      "tier": "district",
+      "name": "青澳区"
+    },
+    {
+      "id": "YD-YJ-01-D04",
+      "parentId": "YD-YJ-01",
+      "tier": "district",
+      "name": "拾贝区"
+    },
+    {
+      "id": "YD-YJ-01-D05",
+      "parentId": "YD-YJ-01",
+      "tier": "district",
+      "name": "白帆东区"
+    },
+    {
+      "id": "YD-YJ-01-D06",
+      "parentId": "YD-YJ-01",
+      "tier": "district",
+      "name": "雁滩区"
+    },
+    {
+      "id": "YD-YJ-02",
+      "parentId": "YD-YJ",
+      "tier": "city",
+      "name": "雁湾市"
+    },
+    {
+      "id": "YD-YJ-02-D01",
+      "parentId": "YD-YJ-02",
+      "tier": "district",
+      "name": "乌礁区"
+    },
+    {
+      "id": "YD-YJ-02-D02",
+      "parentId": "YD-YJ-02",
+      "tier": "district",
+      "name": "横澳区"
+    },
+    {
+      "id": "YD-YJ-02-D03",
+      "parentId": "YD-YJ-02",
+      "tier": "district",
+      "name": "晓崖区"
+    },
+    {
+      "id": "YD-YJ-02-D04",
+      "parentId": "YD-YJ-02",
+      "tier": "district",
+      "name": "白浪区"
+    },
+    {
+      "id": "YD-YJ-02-D05",
+      "parentId": "YD-YJ-02",
+      "tier": "district",
+      "name": "听岬区"
+    },
+    {
+      "id": "YD-YJ-03",
+      "parentId": "YD-YJ",
+      "tier": "city",
+      "name": "白帆市"
+    },
+    {
+      "id": "YD-YJ-03-D01",
+      "parentId": "YD-YJ-03",
+      "tier": "district",
+      "name": "石帆区"
+    },
+    {
+      "id": "YD-YJ-03-D02",
+      "parentId": "YD-YJ-03",
+      "tier": "district",
+      "name": "雁浦区"
+    },
+    {
+      "id": "YD-YJ-03-D03",
+      "parentId": "YD-YJ-03",
+      "tier": "district",
+      "name": "沙角区"
+    },
+    {
+      "id": "YD-YJ-03-D04",
+      "parentId": "YD-YJ-03",
+      "tier": "district",
+      "name": "绳塔区"
+    },
+    {
+      "id": "YD-YJ-03-D05",
+      "parentId": "YD-YJ-03",
+      "tier": "district",
+      "name": "灰崖区"
+    },
+    {
+      "id": "YD-YJ-04",
+      "parentId": "YD-YJ",
+      "tier": "city",
+      "name": "石澳市"
+    },
+    {
+      "id": "YD-YJ-04-D01",
+      "parentId": "YD-YJ-04",
+      "tier": "district",
+      "name": "双澳区"
+    },
+    {
+      "id": "YD-YJ-04-D02",
+      "parentId": "YD-YJ-04",
+      "tier": "district",
+      "name": "南岬区"
+    },
+    {
+      "id": "YD-YJ-04-D03",
+      "parentId": "YD-YJ-04",
+      "tier": "district",
+      "name": "长浪区"
+    },
+    {
+      "id": "YD-YJ-04-D04",
+      "parentId": "YD-YJ-04",
+      "tier": "district",
+      "name": "桅港区"
+    },
+    {
+      "id": "YD-YJ-05",
+      "parentId": "YD-YJ",
+      "tier": "city",
+      "name": "星崖市"
+    },
+    {
+      "id": "YD-YJ-05-D01",
+      "parentId": "YD-YJ-05",
+      "tier": "district",
+      "name": "飞帆区"
+    },
+    {
+      "id": "YD-YJ-05-D02",
+      "parentId": "YD-YJ-05",
+      "tier": "district",
+      "name": "北滩区"
+    },
+    {
+      "id": "YD-YJ-05-D03",
+      "parentId": "YD-YJ-05",
+      "tier": "district",
+      "name": "圆礁区"
+    },
+    {
+      "id": "YD-YJ-05-D04",
+      "parentId": "YD-YJ-05",
+      "tier": "district",
+      "name": "月湾区"
+    },
+    {
+      "id": "YD-CG",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "晨港州"
+    },
+    {
+      "id": "YD-CG-01",
+      "parentId": "YD-CG",
+      "tier": "city",
+      "name": "晨港市"
+    },
+    {
+      "id": "YD-CG-01-D01",
+      "parentId": "YD-CG-01",
+      "tier": "district",
+      "name": "日港区"
+    },
+    {
+      "id": "YD-CG-01-D02",
+      "parentId": "YD-CG-01",
+      "tier": "district",
+      "name": "东晓区"
+    },
+    {
+      "id": "YD-CG-01-D03",
+      "parentId": "YD-CG-01",
+      "tier": "district",
+      "name": "潮桥区"
+    },
+    {
+      "id": "YD-CG-01-D04",
+      "parentId": "YD-CG-01",
+      "tier": "district",
+      "name": "黎浦区"
+    },
+    {
+      "id": "YD-CG-01-D05",
+      "parentId": "YD-CG-01",
+      "tier": "district",
+      "name": "白晨区"
+    },
+    {
+      "id": "YD-CG-01-D06",
+      "parentId": "YD-CG-01",
+      "tier": "district",
+      "name": "灯港区"
+    },
+    {
+      "id": "YD-CG-02",
+      "parentId": "YD-CG",
+      "tier": "city",
+      "name": "临潮市"
+    },
+    {
+      "id": "YD-CG-02-D01",
+      "parentId": "YD-CG-02",
+      "tier": "district",
+      "name": "沿潮区"
+    },
+    {
+      "id": "YD-CG-02-D02",
+      "parentId": "YD-CG-02",
+      "tier": "district",
+      "name": "合汐区"
+    },
+    {
+      "id": "YD-CG-02-D03",
+      "parentId": "YD-CG-02",
+      "tier": "district",
+      "name": "桥港区"
+    },
+    {
+      "id": "YD-CG-02-D04",
+      "parentId": "YD-CG-02",
+      "tier": "district",
+      "name": "潮市区"
+    },
+    {
+      "id": "YD-CG-02-D05",
+      "parentId": "YD-CG-02",
+      "tier": "district",
+      "name": "青岸区"
+    },
+    {
+      "id": "YD-CG-03",
+      "parentId": "YD-CG",
+      "tier": "city",
+      "name": "晓港市"
+    },
+    {
+      "id": "YD-CG-03-D01",
+      "parentId": "YD-CG-03",
+      "tier": "district",
+      "name": "晨汐区"
+    },
+    {
+      "id": "YD-CG-03-D02",
+      "parentId": "YD-CG-03",
+      "tier": "district",
+      "name": "渚北区"
+    },
+    {
+      "id": "YD-CG-03-D03",
+      "parentId": "YD-CG-03",
+      "tier": "district",
+      "name": "初阳区"
+    },
+    {
+      "id": "YD-CG-03-D04",
+      "parentId": "YD-CG-03",
+      "tier": "district",
+      "name": "港苑区"
+    },
+    {
+      "id": "YD-CG-03-D05",
+      "parentId": "YD-CG-03",
+      "tier": "district",
+      "name": "汐桥区"
+    },
+    {
+      "id": "YD-CG-04",
+      "parentId": "YD-CG",
+      "tier": "city",
+      "name": "渚城市"
+    },
+    {
+      "id": "YD-CG-04-D01",
+      "parentId": "YD-CG-04",
+      "tier": "district",
+      "name": "海晨区"
+    },
+    {
+      "id": "YD-CG-04-D02",
+      "parentId": "YD-CG-04",
+      "tier": "district",
+      "name": "明港区"
+    },
+    {
+      "id": "YD-CG-04-D03",
+      "parentId": "YD-CG-04",
+      "tier": "district",
+      "name": "北汐区"
+    },
+    {
+      "id": "YD-CG-04-D04",
+      "parentId": "YD-CG-04",
+      "tier": "district",
+      "name": "临渚区"
+    },
+    {
+      "id": "YD-CG-05",
+      "parentId": "YD-CG",
+      "tier": "city",
+      "name": "港桥市"
+    },
+    {
+      "id": "YD-CG-05-D01",
+      "parentId": "YD-CG-05",
+      "tier": "district",
+      "name": "新潮区"
+    },
+    {
+      "id": "YD-CG-05-D02",
+      "parentId": "YD-CG-05",
+      "tier": "district",
+      "name": "港角区"
+    },
+    {
+      "id": "YD-CG-05-D03",
+      "parentId": "YD-CG-05",
+      "tier": "district",
+      "name": "迎潮区"
+    },
+    {
+      "id": "YD-CG-05-D04",
+      "parentId": "YD-CG-05",
+      "tier": "district",
+      "name": "早晴区"
+    },
+    {
+      "id": "YD-CG-06",
+      "parentId": "YD-CG",
+      "tier": "city",
+      "name": "平汐市"
+    },
+    {
+      "id": "YD-CG-06-D01",
+      "parentId": "YD-CG-06",
+      "tier": "district",
+      "name": "连汐区"
+    },
+    {
+      "id": "YD-CG-06-D02",
+      "parentId": "YD-CG-06",
+      "tier": "district",
+      "name": "潮落区"
+    },
+    {
+      "id": "YD-CG-06-D03",
+      "parentId": "YD-CG-06",
+      "tier": "district",
+      "name": "轻舟区"
+    },
+    {
+      "id": "YD-XL2",
+      "parentId": "YD",
+      "tier": "state",
+      "name": "西陇州"
+    },
+    {
+      "id": "YD-XL2-01",
+      "parentId": "YD-XL2",
+      "tier": "city",
+      "name": "西陇市"
+    },
+    {
+      "id": "YD-XL2-01-D01",
+      "parentId": "YD-XL2-01",
+      "tier": "district",
+      "name": "西门区"
+    },
+    {
+      "id": "YD-XL2-01-D02",
+      "parentId": "YD-XL2-01",
+      "tier": "district",
+      "name": "沙丘区"
+    },
+    {
+      "id": "YD-XL2-01-D03",
+      "parentId": "YD-XL2-01",
+      "tier": "district",
+      "name": "陇口区"
+    },
+    {
+      "id": "YD-XL2-01-D04",
+      "parentId": "YD-XL2-01",
+      "tier": "district",
+      "name": "丹坡区"
+    },
+    {
+      "id": "YD-XL2-01-D05",
+      "parentId": "YD-XL2-01",
+      "tier": "district",
+      "name": "青垣区"
+    },
+    {
+      "id": "YD-XL2-01-D06",
+      "parentId": "YD-XL2-01",
+      "tier": "district",
+      "name": "长风区"
+    },
+    {
+      "id": "YD-XL2-02",
+      "parentId": "YD-XL2",
+      "tier": "city",
+      "name": "陇城市"
+    },
+    {
+      "id": "YD-XL2-02-D01",
+      "parentId": "YD-XL2-02",
+      "tier": "district",
+      "name": "石院区"
+    },
+    {
+      "id": "YD-XL2-02-D02",
+      "parentId": "YD-XL2-02",
+      "tier": "district",
+      "name": "双丘区"
+    },
+    {
+      "id": "YD-XL2-02-D03",
+      "parentId": "YD-XL2-02",
+      "tier": "district",
+      "name": "云沙区"
+    },
+    {
+      "id": "YD-XL2-02-D04",
+      "parentId": "YD-XL2-02",
+      "tier": "district",
+      "name": "陇坡区"
+    },
+    {
+      "id": "YD-XL2-02-D05",
+      "parentId": "YD-XL2-02",
+      "tier": "district",
+      "name": "玉泉区"
+    },
+    {
+      "id": "YD-XL2-03",
+      "parentId": "YD-XL2",
+      "tier": "city",
+      "name": "玉沙市"
+    },
+    {
+      "id": "YD-XL2-03-D01",
+      "parentId": "YD-XL2-03",
+      "tier": "district",
+      "name": "照丘区"
+    },
+    {
+      "id": "YD-XL2-03-D02",
+      "parentId": "YD-XL2-03",
+      "tier": "district",
+      "name": "鸣沙区"
+    },
+    {
+      "id": "YD-XL2-03-D03",
+      "parentId": "YD-XL2-03",
+      "tier": "district",
+      "name": "白垣区"
+    },
+    {
+      "id": "YD-XL2-03-D04",
+      "parentId": "YD-XL2-03",
+      "tier": "district",
+      "name": "石庭区"
+    },
+    {
+      "id": "YD-XL2-03-D05",
+      "parentId": "YD-XL2-03",
+      "tier": "district",
+      "name": "丹塬区"
+    },
+    {
+      "id": "YD-XL2-04",
+      "parentId": "YD-XL2",
+      "tier": "city",
+      "name": "丹丘市"
+    },
+    {
+      "id": "YD-XL2-04-D01",
+      "parentId": "YD-XL2-04",
+      "tier": "district",
+      "name": "陇川区"
+    },
+    {
+      "id": "YD-XL2-04-D02",
+      "parentId": "YD-XL2-04",
+      "tier": "district",
+      "name": "长陇区"
+    },
+    {
+      "id": "YD-XL2-04-D03",
+      "parentId": "YD-XL2-04",
+      "tier": "district",
+      "name": "泉关区"
+    },
+    {
+      "id": "YD-XL2-04-D04",
+      "parentId": "YD-XL2-04",
+      "tier": "district",
+      "name": "西垣区"
+    },
+    {
+      "id": "YD-XL2-05",
+      "parentId": "YD-XL2",
+      "tier": "city",
+      "name": "石原市"
+    },
+    {
+      "id": "YD-XL2-05-D01",
+      "parentId": "YD-XL2-05",
+      "tier": "district",
+      "name": "夕丘区"
+    },
+    {
+      "id": "YD-XL2-05-D02",
+      "parentId": "YD-XL2-05",
+      "tier": "district",
+      "name": "枕沙区"
+    },
+    {
+      "id": "YD-XL2-05-D03",
+      "parentId": "YD-XL2-05",
+      "tier": "district",
+      "name": "古驿区"
+    },
+    {
+      "id": "YD-XL2-05-D04",
+      "parentId": "YD-XL2-05",
+      "tier": "district",
+      "name": "青塬区"
+    }
+  ],
+  "lines": [
+    {
+      "id": "X-COAST",
+      "name": "海棠—晨港走廊",
+      "category": "express",
+      "stops": [
+        "YD-XL-XLC",
+        "YD-HT-01",
+        "YD-CG-01",
+        "YD-YJ-01"
+      ],
+      "travelMinutes": [
+        97,
+        73,
+        95
+      ],
+      "dwellMinutes": 8,
+      "firstMinute": 360,
+      "lastMinute": 1200,
+      "headwayMinutes": 120
+    },
+    {
+      "id": "X-NORTH",
+      "name": "青岚—北辰走廊",
+      "category": "express",
+      "stops": [
+        "YD-XL-XLC",
+        "YD-QL-01",
+        "YD-YL-01",
+        "YD-BC-01",
+        "YD-SY-01"
+      ],
+      "travelMinutes": [
+        79,
+        87,
+        125,
+        89
+      ],
+      "dwellMinutes": 8,
+      "firstMinute": 360,
+      "lastMinute": 1200,
+      "headwayMinutes": 120
+    },
+    {
+      "id": "X-LAKE",
+      "name": "镜湖—西陇走廊",
+      "category": "express",
+      "stops": [
+        "YD-XL-XLC",
+        "YD-JH-01",
+        "YD-JC-01",
+        "YD-FY-01",
+        "YD-XL2-01"
+      ],
+      "travelMinutes": [
+        77,
+        95,
+        86,
+        123
+      ],
+      "dwellMinutes": 8,
+      "firstMinute": 360,
+      "lastMinute": 1200,
+      "headwayMinutes": 120
+    },
+    {
+      "id": "X-LOOP",
+      "name": "区域联络线",
+      "category": "express",
+      "stops": [
+        "YD-SY-01",
+        "YD-FY-01",
+        "YD-XL2-01",
+        "YD-YJ-01"
+      ],
+      "travelMinutes": [
+        90,
+        115,
+        99
+      ],
+      "dwellMinutes": 8,
+      "firstMinute": 450,
+      "lastMinute": 1170,
+      "headwayMinutes": 180
+    },
+    {
+      "id": "R-XL",
+      "name": "喜乐州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-XL-XLC",
+        "YD-XL-02",
+        "YD-XL-03",
+        "YD-XL-04",
+        "YD-XL-05",
+        "YD-XL-06"
+      ],
+      "travelMinutes": [
+        31,
+        29,
+        36,
+        28,
+        25
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-HT",
+      "name": "海棠州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-HT-01",
+        "YD-HT-02",
+        "YD-HT-03",
+        "YD-HT-04",
+        "YD-HT-05",
+        "YD-HT-06"
+      ],
+      "travelMinutes": [
+        33,
+        31,
+        25,
+        30,
+        35
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-QL",
+      "name": "青岚州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-QL-01",
+        "YD-QL-02",
+        "YD-QL-03",
+        "YD-QL-04",
+        "YD-QL-05"
+      ],
+      "travelMinutes": [
+        31,
+        28,
+        36,
+        25
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-YL",
+      "name": "云岭州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-YL-01",
+        "YD-YL-02",
+        "YD-YL-03",
+        "YD-YL-04",
+        "YD-YL-05"
+      ],
+      "travelMinutes": [
+        34,
+        32,
+        44,
+        28
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-JH",
+      "name": "镜湖州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-JH-01",
+        "YD-JH-02",
+        "YD-JH-03",
+        "YD-JH-04",
+        "YD-JH-05"
+      ],
+      "travelMinutes": [
+        25,
+        30,
+        28,
+        33
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-JC",
+      "name": "霁川州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-JC-01",
+        "YD-JC-02",
+        "YD-JC-03",
+        "YD-JC-04",
+        "YD-JC-05",
+        "YD-JC-06"
+      ],
+      "travelMinutes": [
+        32,
+        25,
+        33,
+        27,
+        30
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-BC",
+      "name": "北辰州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-BC-01",
+        "YD-BC-02",
+        "YD-BC-03",
+        "YD-BC-04"
+      ],
+      "travelMinutes": [
+        45,
+        38,
+        41
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-SY",
+      "name": "松野州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-SY-01",
+        "YD-SY-02",
+        "YD-SY-03",
+        "YD-SY-04",
+        "YD-SY-05"
+      ],
+      "travelMinutes": [
+        33,
+        29,
+        37,
+        34
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-FY",
+      "name": "枫原州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-FY-01",
+        "YD-FY-02",
+        "YD-FY-03",
+        "YD-FY-04",
+        "YD-FY-05"
+      ],
+      "travelMinutes": [
+        28,
+        31,
+        33,
+        27
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-YJ",
+      "name": "远岬州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-YJ-01",
+        "YD-YJ-02",
+        "YD-YJ-03",
+        "YD-YJ-04",
+        "YD-YJ-05"
+      ],
+      "travelMinutes": [
+        37,
+        30,
+        39,
+        29
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-CG",
+      "name": "晨港州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-CG-01",
+        "YD-CG-02",
+        "YD-CG-03",
+        "YD-CG-04",
+        "YD-CG-05",
+        "YD-CG-06"
+      ],
+      "travelMinutes": [
+        28,
+        31,
+        27,
+        32,
+        29
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    },
+    {
+      "id": "R-XL2",
+      "name": "西陇州区域线",
+      "category": "regional",
+      "stops": [
+        "YD-XL2-01",
+        "YD-XL2-02",
+        "YD-XL2-03",
+        "YD-XL2-04",
+        "YD-XL2-05"
+      ],
+      "travelMinutes": [
+        39,
+        36,
+        35,
+        43
+      ],
+      "dwellMinutes": 4,
+      "firstMinute": 420,
+      "lastMinute": 1245,
+      "headwayMinutes": 75
+    }
+  ]
+}
