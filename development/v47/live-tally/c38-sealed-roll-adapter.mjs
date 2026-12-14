@@ -67,7 +67,7 @@ export function newSealedC38RollAdapter({db,readPrivatePackage,eligibility}={}){
    &&n(k.snapshotWorldMs,row.world_at_anchor,row.frozen_at_game_ms)
    &&['snapshotRoot','identityRoot','authorityPin'].every(f=>p[f]===k[f])
    &&(k.snapshotClockRevision===undefined||p.fence.clockRevision===k.snapshotClockRevision)
-   &&'world:'+p.fence.clockRevision===row.clock_revision&&JSON.stringify(p.parts.map(({first,count,registered})=>({first,count,registered})))===row.npc_plan_json
+   &&[String(p.fence.clockRevision),'world:'+p.fence.clockRevision].includes(row.clock_revision)&&JSON.stringify(p.parts.map(({first,count,registered})=>({first,count,registered})))===row.npc_plan_json
    &&part&&['part','first','count','registered'].every(f=>part[f]===k[f]),'basis-or-plan-diverged');
   const actual=await eligibility.readPart({fence:p.fence,expectedBasis:p.fence.basisDigest,part:k.part,commitment:k.commitment});
   need(['part','first','count','registered','rollRoot'].every(f=>actual[f]===part[f])&&actual.basisDigest===p.fence.basisDigest,'world-projection-drift');

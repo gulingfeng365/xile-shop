@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {c38EligibilityBasisDigest} from './c38-eligibility-freeze.mjs';
 import {encodeC38RollPackage,newSealedC38RollAdapter} from './c38-sealed-roll-adapter.mjs';
 const h=i=>i.toString(16).padStart(64,'0'), t=1798103607942,j=JSON.stringify;
-async function fixture({seal=true,closed=true,revision='world:1'}={}){
+async function fixture({seal=true,closed=true,revision='1'}={}){
  const sql=new DatabaseSync(':memory:');
  sql.exec('PRAGMA foreign_keys=ON;');
  for(const p of ['schema.sql','certification-persistence.sql','referendum-publication-persistence.sql'])
@@ -27,10 +27,12 @@ async function fixture({seal=true,closed=true,revision='world:1'}={}){
  return {sql,id,fence,parts,data,deps,inputs,reader:newSealedC38RollAdapter(deps)};
 }
 test('sealed publication binds the 501st shard, with the cutoff after clock anchor',async t=>{
- const f=await fixture();t.after(()=>f.sql.close());
+ for(const revision of ['1','world:1']){
+ const f=await fixture({revision});t.after(()=>f.sql.close());
  assert.deepEqual(await f.reader(f.inputs),{...f.inputs,verified:true,rollRoot:f.parts[500].rollRoot});
  assert.deepEqual(Object.keys(f.data.plan[500]),['first','count','registered']);
  assert((await f.reader(f.inputs)).verified);
+ }
 });
 test('unsealed, open, revoked, or wrong-revision publications never expose a frozen voter root',async t=>{
  for(const config of [{seal:false},{closed:false},{revision:'world:2'},{}]){
