@@ -38,19 +38,31 @@ const SQL=`WITH
  (SELECT json_group_object(source,n) FROM receipt_counts) AS receipts,
  (SELECT json_group_array(json_object('source',source,'lane',lane,'choice',choice,'votes',votes)) FROM lane_counts) AS choices
  FROM phase`;
-export function createChamberClosedTally(db){
+const nationalSQL=SQL
+ .replace('c.polls_open_ms,c.polls_close_ms,w.rate,w.world_ms,',
+   `coalesce(n.poll_open_ms,c.polls_open_ms) polls_open_ms,coalesce(n.poll_close_ms,c.polls_close_ms) polls_close_ms,w.rate,
+     CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END world_ms,
+     coalesce(n.poll_clock,'game') time_basis,(n.contest_id IS NOT NULL) national,
+     CASE WHEN n.contest_id IS NULL THEN 1 ELSE
+     (SELECT COUNT(*) FROM xile_chamber_national_station a WHERE a.contest_id=n.contest_id)=
+     (SELECT COUNT(*) FROM xile_chamber_national_station_report a WHERE a.contest_id=n.contest_id) END station_verified,`)
+ .replace('LEFT JOIN xile_chamber_ballot_basis b USING(contest_id)',
+   'LEFT JOIN xile_chamber_national_release n USING(contest_id) LEFT JOIN xile_chamber_ballot_basis b USING(contest_id)')
+ .replace('rate=50 AND world_ms>=polls_close_ms','(national=1 OR rate=50) AND station_verified=1 AND world_ms>=polls_close_ms');
+export function createChamberClosedTally(db,{readNationalClock=false}={}){
  CHECK(typeof db?.prepare==='function','missing-authoritative-store');
  return async function read(id){
   CHECK(validId(id),'invalid-id');
   const d=typeof db.withSession==='function'?db.withSession('first-primary'):db;
-  const row=await d.prepare(SQL).bind(id).first();
+  const row=await d.prepare(readNationalClock?nationalSQL:SQL).bind(id).first();
   if(!row)return null;
-  CHECK(row.rate===utc50&&count(row.stopped)&&count(row.sealed),'invalid-state');
-  const summary={id,scopeId:row.scope_id,tier:row.tier,ruleVersion:row.rule_version,opensAt:row.polls_open_ms,closesAt:row.polls_close_ms};
+  CHECK((row.national===1||row.rate===utc50)&&count(row.stopped)&&count(row.sealed),'invalid-state');
+  const summary={id,scopeId:row.scope_id,tier:row.tier,ruleVersion:row.rule_version,opensAt:row.polls_open_ms,closesAt:row.polls_close_ms,...(row.national===1?{timeBasis:row.time_basis}:{})};
   if(row.stopped)return {...summary,phase:'cancelled'};
   if(row.world_ms<row.polls_open_ms)return {...summary,phase:'scheduled'};
   if(!row.sealed)return {...summary,phase:'not-sealed'};
   if(row.world_ms<row.polls_close_ms)return {...summary,phase:'open'};
+  if(row.national===1&&row.station_verified!==1)return {...summary,phase:'counting'};
   CHECK(['one-of-two-v1','dual-lane-v1'].includes(row.ballot_format),'rule-format');
   const ballots=JSON.parse(row.ballots),receipts=JSON.parse(row.receipts),choices=JSON.parse(row.choices);
   CHECK([ballots,receipts].every(o=>o&&Object.keys(o).every(k=>['player','npc'].includes(k)))
