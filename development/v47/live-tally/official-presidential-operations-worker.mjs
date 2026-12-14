@@ -20,6 +20,7 @@ function services(env){
 // Public Pages resolves authentication/origin itself; hostname fetch is closed.
 export class PresidentialElectionOperations extends WorkerEntrypoint{
  fetch(){return denied();}
+ async ownerContests(uid){return controls(this.env)?.list('presidential',uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};}
  async ownerAction(input,uid){
   if(input?.kind!=='presidential')return {ok:false,status:400,code:'INVALID_CONTEST'};
   return controls(this.env)?.change(input,uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};
