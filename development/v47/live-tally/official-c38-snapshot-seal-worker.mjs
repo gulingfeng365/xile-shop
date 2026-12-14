@@ -2,6 +2,7 @@
 // accepted. UNSEALED source returns compiled pages from the verified inputs;
 // read-side after official close still uses the existing sealed builder.
 import {WorkerEntrypoint} from 'cloudflare:workers';
+import {prepareNpcPoliticalMemory} from '../voting-model/npc-political-memory.mjs';
 import {newCanonicalPublicationClock} from './publication-gate.mjs';
 import {c38EligibilityBasisDigest} from './c38-eligibility-freeze.mjs';
 import {createLifecycleGate} from './official-r-launch-lifecycle.mjs';
@@ -75,10 +76,11 @@ function cfg(env,mode){
   const m=JSON.parse(mem.bundle_json);
   req(exact(m,['manifest','signature','publicKey','pin'])&&m.publicKey===mem.public_key&&is(S,m.signature)&&
    m.pin?.root===x.memoryRoot&&m.pin.keyId===mem.key_id&&m.pin.cutoffWorldMs===x.worldMs&&m.pin.clockRevision===x.clockRevision,'wrong-memory-envelope');
-  const verify=env.XILE_C38_MEMORY_PROOF;
-  req(typeof verify?.verifyArchived==='function','signed-memory-verifier-unbound');
-  const result=await verify.verifyArchived(F({id,memoryRoot:x.memoryRoot,worldMs:x.worldMs,clockRevision:x.clockRevision,identityRoot:x.identityRoot}));
-  req(result?.verified===true&&equivalent(result,x,['id','memoryRoot','worldMs','clockRevision','identityRoot']),'memory-authority');
+  // Independently validate the real archived detached signature, canonical
+  // event stream and cutoff exactly as the eventual production counter does.
+  const memory=await prepareNpcPoliticalMemory(m);
+  req(memory?.fence?.root===x.memoryRoot&&memory.fence.keyId===mem.key_id&&
+   memory.fence.cutoffWorldMs===x.worldMs&&memory.fence.clockRevision===x.clockRevision,'memory-authority');
   return x;
  }
  async function assemble(id,x){
