@@ -34,7 +34,7 @@
  }
  const motion=el('exp-view');
  const isMoving=active=>{if((motion.dataset.walking==='true')!==active)motion.dataset.walking=String(active);};
- const asset=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=south1';
+ const asset=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=pad1';
  const range=item=>round.isGear(item?.id);
  const say=t=>{if(status.textContent!==t)status.textContent=t;};
  function foodUI(statusData){

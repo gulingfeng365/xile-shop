@@ -52,6 +52,105 @@ const frame=async page=>page.evaluate(()=>new Promise(ok=>requestAnimationFrame(
     return page;
   }
   try{
+    // PAD_ONLY=1 exercises two genuine pointer IDs, rotation and the free
+    // challenge using the same isolated site and synthetic inventory.
+    if(process.env.PAD_ONLY){
+      for(const legacy of [false,true]){
+        const page=await open(390);
+        const mode=legacy?'legacy':'three';
+        const world=legacy?'#exp-canvas':'#world';
+        await page.setViewportSize({width:844,height:390});
+        await page.addInitScript(old=>{
+          sessionStorage.setItem('xile-world-handoff-v1',JSON.stringify({
+            from:old?'three':'legacy',to:old?'legacy':'three',p:{x:0,z:19,a:0,pitch:0},at:Date.now()
+          }));
+          window.calls=[];
+          screen.orientation.lock=async requested=>{
+            calls.push(requested);
+            if(old)throw new DOMException('locked by device','NotSupportedError');
+          };
+          screen.orientation.unlock=()=>calls.push('unlock');
+        },legacy);
+        await page.goto(base+(legacy?'/explore-legacy':'/explore')+'?transfer=street&people=off&noCar');
+        await page.locator(legacy?'#legacy-enter':'#enter').click();
+        await page.waitForSelector('#pad-jump');
+        assert.ok(await page.evaluate(()=>document.fullscreenElement?.id==='exp-view'));
+        assert.deepEqual(await page.evaluate(()=>calls),['landscape']);
+        const toggle=async(id,state)=>assert.equal(await page.getAttribute('#pad-'+id,'aria-pressed'),String(state),id);
+        await toggle('rotate',!legacy);
+        await page.locator('#pad-rotate').tap();
+        if(legacy)assert.match(await page.textContent('#pad-hint'),/横屏/);
+        else{
+          await toggle('rotate',false);
+          assert.deepEqual(await page.evaluate(()=>calls),['landscape','unlock']);
+          await page.locator('#pad-rotate').tap();
+          await toggle('rotate',true);
+        }
+        await page.locator('#pad-crouch').tap();await toggle('crouch',true);
+        await page.locator('#pad-jump').tap();await toggle('crouch',false);
+        const point=async(selector,id)=>{
+          const r=await page.locator(selector).boundingBox();
+          return {x:Math.round(r.x+r.width*.5),y:Math.round(r.y+r.height*.5),id};
+        };
+        const session=await page.context().newCDPSession(page);
+        const touch=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+        const left=await point('#exp-stick',1),right=await point('#pad-sprint',2);
+        await touch('touchStart',left);
+        left.y-=30;
+        await touch('touchMove',left);
+        await touch('touchStart',left,right);
+        await touch('touchEnd',left);
+        await frame(page);
+        await toggle('sprint',true);
+        await touch('touchStart',left,{x:410,y:220,id:3});
+        await touch('touchMove',left,{x:476,y:226,id:3});
+        await page.waitForFunction(selector=>{
+          const {viewYaw,worldZ}=document.querySelector(selector).dataset;
+          return Math.abs(+viewYaw)>.01&&+worldZ>19;
+        },world,{timeout:8000});
+        await touch('touchEnd');
+        await page.locator('#pad-zoom').tap();await toggle('zoom',true);
+        await page.locator('#exp-bag-open').tap();
+        await page.locator('[aria-label="拿出测试道具3"]').tap();
+        const canvas=page.locator('#exp-held-stage canvas[data-surface="three"]');
+        await canvas.waitFor();
+        await toggle('sprint',false);await toggle('zoom',false);
+        for(const [width,height] of [[844,390],[390,844],[667,320],[320,568],[844,390]]){
+          await page.setViewportSize({width,height});await frame(page);
+          const issues=await page.evaluate(()=>{
+            const bad=[];
+            for(const node of document.querySelectorAll('#pad-actions button,#pad-tools button,#exp-stick,#exp-bag-open,#exp-put-away,#exp-fullscreen,#exp-open-map,#exit,#walk-route,#exp-phone,#level,#reset,#exp-practice-action')){
+              const r=node.getBoundingClientRect();if(!r.width)continue;
+              const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+              if(!node.contains(hit)||r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)bad.push([node.id,hit?.id,r.x,r.y]);
+            }
+            const hand=document.querySelector('#exp-held-view'),stage=hand.querySelector('canvas');
+            if(!stage||Math.abs(stage.getBoundingClientRect().width-hand.getBoundingClientRect().width)>1)bad.push('canvas');
+            if([...hand.querySelectorAll('.sport-hand,.exp-hand-range')].some(n=>n.getBoundingClientRect().width))bad.push('flat');
+            return bad;
+          });
+          assert.deepEqual(issues,[],mode+' '+width+' '+JSON.stringify(issues));
+          await snap(page,mode+'-pad-'+width);
+        }
+        await page.locator('#pad-practice').tap();
+        const game=page.frameLocator('#pad-challenge iframe');
+        const active=()=>game.locator('.range-cell[tabindex="0"]').getAttribute('aria-label');
+        await game.locator('#range-fire').waitFor();await snap(page,mode+'-play');
+        const cell=await active();
+        await game.locator('#range-prev').tap();assert.notEqual(await active(),cell);
+        await game.locator('#range-next').tap();assert.equal(await active(),cell);
+        await game.locator('#range-fire').tap();await game.locator('#range-accuracy').filter({hasText:'1 / 1'}).waitFor();
+        await page.locator('#pad-challenge form button').tap();
+        await page.waitForSelector('#pad-challenge iframe',{state:'detached'});
+        assert.equal(await canvas.count(),1);
+        await page.evaluate(()=>document.exitFullscreen());
+        await page.waitForSelector('#pad-actions',{state:'detached'});
+        await page.close();
+        console.log(mode,'rotation, two-finger run + turn, glove and quick challenge OK');
+      }
+      assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+      return;
+    }
     for(const width of [1100,390]){
       const page=await open(width);
       await page.goto(base+'/props');

@@ -1,7 +1,7 @@
 import {mountPoses} from './hand-poses.js?v=south1';
 const legacy=new Set(['dog','notes','postcard','bookmark','pair-bookmark','tea','soda','snack','noodles','letter-card','chapter-cover']);
 const sport=id=>id?.startsWith('range-')&&window.XileRangeProps?.find(p=>p.id===id&&p.section==='range');
-const art=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=south1';
+const art=id=>'/item-art/'+encodeURIComponent(id)+'.svg?v=pad1';
 const phone={id:'carry-phone',name:'随身手机'};
 const GET={cache:'no-store',credentials:'same-origin'};
 const safeId=id=>typeof id==='string'&&/^[a-z0-9-]{1,70}$/.test(id);
@@ -113,7 +113,7 @@ export function install({view,resetKeys,driving,request,returnToStreet,inArena=(
     if(isLegacy)await import('/item-turntable.js?v=market-20261213s');
     else await Promise.all([
       sport(item.id)?null:import('/supermarket-data.js?v=market-20261213s'),
-      import('/supermarket-inspector.js?v=south1')
+      import('/supermarket-inspector.js?v=pad1')
     ]);
     if(!alive()||id!==renderId)return;
     const sportItem=sport(item.id);
@@ -159,7 +159,7 @@ export function install({view,resetKeys,driving,request,returnToStreet,inArena=(
      if(!alive()||using||!dialog.open||driving()||!inventory.includes(item))return;
      if(sport(item.id)&&!inArena())return;
      returnToStreet();held=item;withPhone=false;sync();dialog.close();
-     say(sport(item.id)?'此处仅展示外观。可前往星光靶场参加挑战。':'');
+     say(sport(item.id)?'点右侧「靶场」可免费练习。':'');
     });
     menu.append(row);
    }

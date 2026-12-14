@@ -1,7 +1,8 @@
 // One visual source for the item inspector, hand overlays and arcade pedestal.
 // No account, purchase, zone or practice actions live in this module.
 import * as T from './vendor/three.module.min.js';
-import {buildSportArt} from './sport-art.js?v=south1';
+import {buildSportArt} from './sport-art.js?v=grain2';
+import {makeCostume} from './sport-gloves.js?v=grain2';
 
 // A tiny original photo studio panorama. Bright softboxes give polished accents
 // highlights at grazing angles without fetching a skybox or any third party art.
@@ -53,10 +54,18 @@ export function createSportView(id){
   light(0xdaf3ff,3.25,2,4,-3);
   scene.add(new T.HemisphereLight(0xdce8ff,0xffdcc2,.81));
   const box=new T.Box3().setFromObject(artwork),size=box.getSize(new T.Vector3());
-  const long=size.y<.48;
+  const fit=artwork.userData.carry, long=!!fit.support;
+  let costume;
+  // Aim the display camera at the common grip pivot. Keep the collar inside
+  // the lower crop and the silhouette clear of the top and left edges.
+  const rest=new T.Euler(long ? .27 : .19,long ? -.99 : -.86,long ? -.087 : -.06,'XYZ');
+  const anchor=new T.Vector3(...fit.origin).add(new T.Vector3(
+    .54*fit.width+.48*fit.lean,-.48*fit.height,0));
+  const baseAnchor=anchor.clone().applyEuler(rest);
+  const centered=new T.Vector3();
   const pivot=new T.Group();
   scene.add(pivot);pivot.add(artwork);
-  const palm=new T.Vector3(long?.14:.23,long?-.10:-.21,0),turnedPalm=new T.Vector3();
+
   let renderer,invalid=false,closed=false;
   function destroy(){
     if(closed)return;
@@ -81,7 +90,7 @@ export function createSportView(id){
     if(closed||renderer.getContext().isContextLost())throw Error('Preview unavailable');
     const aspect=w/h;
     const held=mode==='hand'||mode==='legacy';
-    const distance=3.6;
+    const distance=held?(long?1.42:1.82):3.6;
     camera.position.set(0,0,distance);
     const usableHeight=mode==='inspect'?.71:.91;
     const span=Math.max(size.x/(aspect*.86),(size.y+.06)/usableHeight);
@@ -90,26 +99,31 @@ export function createSportView(id){
     camera.zoom=scale;
     camera.updateProjectionMatrix();
     pivot.rotation.set(pitch,yaw,0,'XYZ');
+    pivot.position.set(0,0,0);
+    lights.rotation.set(0,0,0);
+    scene.environmentRotation.set(0,0,0);
+    if(held&&!costume){
+      costume=makeCostume(fit);
+      pivot.add(costume);
+    }
+    if(costume)costume.visible=held;
     if(held){
-      const isLegacy=mode==='legacy';
-      pivot.rotation.set(.28,long?-.70:-.50,-.13,'XYZ');
+      pivot.rotation.copy(rest);
       if(pose){
-        // Rotate about the palm so the drawing of the glove stays in register.
         const sway=Math.sin(pose.yaw),stride=Math.sin(pose.phase);
-        pivot.position.copy(palm).applyQuaternion(pivot.quaternion);
-        pivot.rotation.x+=.08*pose.pitch+.025*stride;
-        pivot.rotation.y+=.085*sway+.025*Math.sin(pose.phase*.5);
-        pivot.rotation.z+=.032*pose.pitch+.019*stride;
-        pivot.position.sub(turnedPalm.copy(palm).applyQuaternion(pivot.quaternion));
+        pivot.rotation.x+=.065*pose.pitch+.021*stride;
+        pivot.rotation.y+=.074*sway+.021*Math.sin(pose.phase*.5);
+        pivot.rotation.z+=.031*pose.pitch+.017*stride;
+        pivot.position.copy(baseAnchor).sub(centered.copy(anchor).applyQuaternion(pivot.quaternion));
         lights.rotation.set(-.24*pose.pitch,.56*sway+.07*stride,0);
         scene.environmentRotation.set(-pose.pitch,pose.yaw,0,'YXZ');
       }
-      // Art registration lives in the display plane. The two hand illustrations
-      // have different crops, but both share a single transform with their prop.
-      camera.zoom=long&&!isLegacy?1.22:1;
+      const spanY=long ? .69 : Math.max(1.08,size.y*1.43);
+      camera.zoom=1;
+      camera.fov=T.MathUtils.radToDeg(2*Math.atan(spanY/(2*distance)));
       camera.updateProjectionMatrix();
-      camera.projectionMatrix.elements[8]=isLegacy?-.16:-.08;
-      camera.projectionMatrix.elements[9]=isLegacy?(long?.19:.01):(long?.16:.10);
+      camera.projectionMatrix.elements[8]=long ? .123 : .119;
+      camera.projectionMatrix.elements[9]=long ? -.091 : -.075;
     }
     const dpr=Math.min(2,Math.sqrt(1152000/(w*h)),Math.max(mode==='inspect'?1.5:1,ctx.canvas.width/w));
     const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
@@ -198,7 +212,7 @@ const portraits=new Map();
 export function sportPortrait(id,mode){
   const key=id+'|'+mode;
   if(portraits.has(key))return portraits.get(key);
-  const dimensions={hand:[669,546],legacy:[750,516],arcade:[512,224]}[mode];
+  const dimensions={hand:[660,500],legacy:[620,476],arcade:[512,224]}[mode];
   if(!dimensions)throw Error('Invalid portrait type');
   const canvas=document.createElement('canvas');
   [canvas.width,canvas.height]=dimensions;

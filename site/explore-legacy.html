@@ -7,7 +7,7 @@
 <title>沉浸式街区｜喜乐便利店</title>
 <link rel="stylesheet" href="/site-nav.css">
 <link rel="stylesheet" href="/explore-weather.css?v=1">
-<link rel="stylesheet" href="/explore.css?v=v23-life">
+<link rel="stylesheet" href="/explore.css?v=pad1">
 <link rel="stylesheet" href="/immersion-overlay.css?v=2">
 <link rel="stylesheet" href="/explore-carry.css?v=contact4">
 <link rel="stylesheet" href="/explore-south.css?v=south1">
@@ -17,10 +17,10 @@
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/supermarket-data.js?v=market-20261213s"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/prop-data.js?v=south1"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/item-turntable.js?v=market-20261213s"></script>
-<script type="application/x-xile-lazy" data-xile-fullscreen-src="/supermarket-inspector.js?v=south1"></script>
-<script type="application/x-xile-lazy" data-xile-fullscreen-src="/range.js?v=south1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/supermarket-inspector.js?v=pad1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/range.js?v=pad1"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-carry.js?v=contact3"></script>
-<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-inventory.js?v=south1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-inventory.js?v=pad1"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-volume.js?v=v24-gait"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-actors.js?v=v24-gait"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-waypoint.js?v=south1"></script>
@@ -31,10 +31,11 @@
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-weather.js?v=1"></script>
 <script src="/street-return.js?v=m40" defer></script>
 <script src="/world-handoff.js?v=south1" defer></script>
-<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore.js?v=south1"></script>
+<script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore.js?v=pad1"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-phone.js?v=contact2"></script>
 <script type="application/x-xile-lazy" data-xile-fullscreen-src="/explore-map.js?v=south1"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/legacy-fullscreen-gate.js?v=south1"></script>
+<link rel="stylesheet" href="/three-walk/action-pad.css?v=pad1">
 </head>
 <body class="explore-body">
 <header class="xile-nav">
@@ -89,6 +90,7 @@
   </div>
   <div class="exp-view" id="exp-view" hidden>
       <canvas id="exp-canvas" aria-label="喜乐街区第一人称画面" aria-describedby="exp-guide">浏览器未能显示街景。下方的地点入口仍可使用。</canvas>
+      <button class="exp-hud-phone" id="exp-phone" type="button" aria-haspopup="dialog" aria-keyshortcuts="P">手机</button>
       <button id="exp-fullscreen" type="button">退出全屏</button>
       <div class="exp-player-strip" aria-label="玩家状态栏">
         <div><b id="exp-player-label">我的角色</b> <span id="exp-player-area">生活区 · 安全</span></div>
@@ -181,7 +183,6 @@
     <div class="exp-waypoint-bar"><span id="exp-waypoint-label" role="status">未设置步行目的地。</span><button id="exp-clear-waypoint" type="button" hidden>清除路线</button></div>
     <p id="exp-guide">电脑：WASD 移动，左右方向键转身。拖动画面可以转头、抬头和低头。手机用左下摇杆走路，拖右侧看四周。Home 键或点「视角回正」复位。靠近门口后，点门或按 E 进入。按 P 可拿出随身手机，按 B 可打开背包。靠近绿色试驾车后，点「上车」或按 F；用方向键或摇杆驾驶，空格或点「刹车」停车。</p>
     <a href="/avatar" class="exp-avatar-shortcut"><canvas id="exp-own-model" width="44" height="54" aria-hidden="true"></canvas>我的角色模型</a>
-    <button class="exp-hud-phone" id="exp-phone" type="button">拿出手机 <kbd>P</kbd></button>
     <noscript><p class="exp-nojs">第一人称街景需要 JavaScript。你仍可从下方直接进入各个地点。</p></noscript>
   </section>
   <section class="exp-shortcuts" aria-labelledby="exp-shortcut-title">

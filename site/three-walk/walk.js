@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const main=document.querySelector('main'),view=$('exp-view'),canvas=$('world'),enter=$('enter');
  const keys=new Set(),stick=window.XileWalkStick;
- let hands=null;
+ let hands=null,pad=null;
  const held=new Set(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown']);
  let scene=null,source=null,running=false,epoch=0,drag=null,pending=0,stamp=0,dirty=false,resize=false;
  let noticeTimeout=0,hadNative=false,clockTimer=0,time=null,parked=null;
@@ -137,11 +137,13 @@
    }
  }
  const resetKeys=()=>{
+   pad?.reset();
    keys.clear();stick?.reset();brakePointer=null;brakeTap=false;
    if(drag&&canvas.hasPointerCapture(drag.id))canvas.releasePointerCapture(drag.id);
    drag=null;stamp=0;
  };
  function dispose(){
+   pad?.dispose();pad=null;
    hands?.dispose();hands=null;
    epoch++;running=false;hadNative=false;clearInterval(clockTimer);time?.stop();time=null;clockText='';
    if(document.pointerLockElement===canvas)document.exitPointerLock();
@@ -200,7 +202,7 @@
  function move(f,r,turn,dt){
    const p=scene.pose;
    p.a=(p.a+turn*1.85*dt)%(Math.PI*2);
-   const s=Math.sin(p.a),c=Math.cos(p.a),m=source.SPEED*dt/Math.max(1,Math.hypot(f,r));
+   const s=Math.sin(p.a),c=Math.cos(p.a),m=source.SPEED*(pad?.speed??1)*dt/Math.max(1,Math.hypot(f,r));
    const dx=(s*f+c*r)*m,dz=(c*f-s*r)*m;
    const nx=p.x+dx,nz=p.z+dz;
    if(floorTest(nx,p.z))p.x=nx;
@@ -246,6 +248,7 @@
    hands?.motion(!driving()&&!watch&&(beforeX!==scene.pose.x||beforeZ!==scene.pose.z));
    if(watchStreet()&&walker.update(dt,scene.pose)){scene.walkerMoved();describeWalk();dirty=true;}
    if(dirty){
+     scene.setView(pad?.height??0,pad?.zoom??1);
      if(resize){scene.resize(Math.max(1,view.clientWidth),Math.max(1,view.clientHeight));resize=false;}
      else scene.frame();
      position();dirty=false;
@@ -286,12 +289,12 @@
      return;
    }
    try{
-     const handsModule=import('./hands.js?v=south1').catch(()=>null);
+     const handsModule=import('./hands.js?v=pad1').catch(()=>null);
      const atlas=new Image();atlas.src='./city-materials.webp';
-     const [renderer,data,nav,homes,district,clock,grid]=await Promise.all([
-       import('./renderer.js?v=south1'),import('./geometry.js?v=south1'),import('./route39.js?v=south1'),
+     const [renderer,data,nav,homes,district,clock,grid,controls]=await Promise.all([
+       import('./renderer.js?v=pad1'),import('./geometry.js?v=south1'),import('./route39.js?v=south1'),
        import('./housing.js?v=south1'),import('./lots.js?v=south1'),import('./street-time.js?v=south1'),
-       import('./street-grid.js?v=south1'),atlas.decode()
+       import('./street-grid.js?v=south1'),import('./action-pad.js?v=pad1'),atlas.decode()
      ]);
      if(ticket!==epoch)return;
      const opt=new URLSearchParams(location.search).get('asset')!=='legacy';
@@ -345,6 +348,7 @@
      scene.resize(Math.max(1,view.clientWidth),Math.max(1,view.clientHeight));
      position();resize=false;dirty=false;
      $('loading').hidden=true;$('hud').hidden=false;
+     pad=controls.mountPad({view,request,clearInput:resetKeys,driving});
      handsModule.then(module=>{
        if(ticket!==epoch||!running||!scene||document.fullscreenElement!==view)return;
        if(!module){$('edge').textContent='背包暂时没加载，请退出后重新进入。';return;}
