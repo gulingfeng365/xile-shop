@@ -2,7 +2,7 @@
 import {newC38PinnedTraitProvider} from './c38-pinned-political-traits.mjs';
 import {buildNpcPoliticalProfile,scoreNpcPolicy,ISSUE_AXES} from './npc-political-profile.mjs';
 import {prepareNpcPoliticalMemory} from './npc-political-memory.mjs';
-import {wordPair} from './npc-political-v2-receipt.mjs';
+import {wordPair} from './c38-turnout-draw.mjs';
 const H=/^[a-f0-9]{64}$/,enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const sha=async x=>hex(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x));
