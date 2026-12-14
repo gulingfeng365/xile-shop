@@ -1,3 +1,5 @@
+import {createCurrentV3SourceStationReader} from './c38-v3-source-station-active-signer.mjs';
+import {createPinnedV3SourceProjectionPolicy,createV3ProjectionSourceChoiceStore} from './c38-v3-source-station-projection-choice.mjs';
 
 import {WorkerEntrypoint} from 'cloudflare:workers';
 import catalog from './verified-c38-origin-catalog.mjs';
@@ -7,13 +9,22 @@ import {createOfficialOwnerCustodyV2,custodyOwnerPinsV2} from './official-custod
 import {createV3C38ReleaseProvider,validateV3RoleScope} from './official-c38-release-source-v3.mjs';
 import {createApprovedV3ProjectionPreparation} from './official-v3-projection-preparation.mjs';
 import {createPrivateV3ProjectionStore} from './official-v3-projection-checkpoint-store.mjs';
-import {createV3StationAuthority,LIVE_ROLL_V3} from './official-national-station-authority-v3.mjs';
+import {createV3StationAuthority,readV3Phase,LIVE_ROLL_V3} from './official-national-station-authority-v3.mjs';
 import {MAP_VERSION_V3} from './official-national-station-v3.mjs';
 import {makeV3IndexFromProjection} from './official-v3-station-index-builder.mjs';
 import {createV3StationEvidenceStore,createVerifiedStationV3IndexReader,stationV3IndexCandidate} from './official-station-evidence-store-v3.mjs';
+import {createV3OnlineStationAttestationAuthority} from './v3-online-station-attestation.mjs';
+import {createV3OnlineStationEvidenceWarehouse} from './v3-online-station-evidence-d1.mjs';
+import {SCOPE_V3,ONLINE_V3,stationIdsV3} from './official-national-station-v3.mjs';
 const unavailable=async()=>{throw Error('wrong phase for preopening projection');};
 const denied=()=>new Response(null,{status:403,headers:{'cache-control':'no-store'}});
 const need=(x,m)=>{if(!x)throw Error('v3-private-projection:'+m);};
+const onlineKinds=['crosswalk','station-plan','partitions'];
+const onlineContextKeys=['id','registry','commitment','planDigest','npcManifest','frozenWorldMs','snapshotRoot','authorityPin',
+ 'playerRollRoot','clockRevision','opensAtUtcMs','closesAtUtcMs','npcRegistered','playerRegistered','partCount','directoryRoot',
+ 'crosswalkRoot','publicationSealRoot','publishedAtUtcMs','onlineReleaseIssueDigest','processingExpiresAtUtcMs'];
+const matches=(a,b,fields)=>fields.every(k=>a?.[k]===b?.[k]);
+const onlineOption=o=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===1&&o.online===true;
 const known=/^c38-ref-[0-9a-f-]{36}$/;
 async function runtime(env){
  need(env.ENVIRONMENT==='production'&&env.XILE_C38_V3_STATION_CONTROL==='verified-owner-v3-live-release-only/1'&&!env.C38_CROSSWALK_PRIVATE_KEY,'private staging only');
@@ -25,7 +36,16 @@ async function runtime(env){
   readVerifiedC38OwnerRelease:id=>owner.readVerifiedRelease(id),readOwnerV3Extension:id=>env.XILE_C38_V3_OWNER_EXTENSION_READ.readOwnerV3Extension(id),
   readVerifiedWallClosure:unavailable,readPrivateIssuePolicy:(id,pin)=>env.XILE_C38_V3_ISSUE_POLICY_READ.readPrivateIssuePolicy(id,pin),ownerPin,roleScope:scope});
  const readBoundRelease=release.readBoundRelease;
- const readVerifiedV3StationPlan=createVerifiedStationV3IndexReader({readBoundRelease,readIndex:evidence.readIndex,roleKeys:scope.pins});
+ const readLegacyStationPlan=createVerifiedStationV3IndexReader({readBoundRelease,readIndex:evidence.readIndex,roleKeys:scope.pins});
+ const readVerifiedV3StationPlan=(id,o)=>o?.phase==='npc-background'?readOnlineStationPlan(id,o.planRoot):readLegacyStationPlan(id,o);
+ const onlineStore=createV3OnlineStationEvidenceWarehouse(db);
+ const online=env.XILE_C38_V3_ONLINE_STATION_SIGNING==='1';
+ const readOnlinePin=id=>{
+  need(online&&known.test(id),'private online station authority disabled');
+  return readV3Phase(release.readNpcBackgroundRelease,id,'npc-background');
+ };
+ const onlineAttestation=createV3OnlineStationAttestationAuthority({readPrimaryPin:readOnlinePin,readCandidate:readOnlineCandidate,
+  ...onlineStore,roleKeys:scope.pins});
  let projection;
  const authority=createV3StationAuthority({readBoundRelease,readAttestation:evidence.readAttestation,readVerifiedV3StationPlan,
   verifyPartitionCandidate:async(pin,plan)=>{
@@ -33,16 +53,58 @@ async function runtime(env){
    return {...result,verified:true,playerRollRoot:pin.playerRollRoot,directoryRoot:pin.directoryRoot,partCount:pin.partCount};
   },storeAttestation:evidence.storeAttestation,roleKeys:scope.pins});
  const eligibility=newC38EligibilityFreezeReader({db:env.XILE_WORLD_DB,source:catalog,readClock:unavailable});
+ let reusableSourceFor;
+ if(env.XILE_C38_V3_SOURCE_REUSE==='current-scoped-source-station-reader/2'){
+  const roles=env.XILE_C38_V3_SOURCE_ROLE_READ,roll=env.XILE_C38_ROLL_EVIDENCE;
+  need(typeof roles?.readCurrentStationSigner==='function'&&typeof roll?.readUniquenessCertificate==='function'&&
+   /^[a-f0-9]{64}$/.test(env.XILE_C38_UNIQUENESS_PUB??''),'source epoch reader bindings');
+  const reader=createCurrentV3SourceStationReader({db,readCurrentStationSigner:()=>roles.readCurrentStationSigner(),
+   readPrivatePackage:m=>roll.readPrivatePackage(m),readUniquenessCertificate:(id,m)=>roll.readUniquenessCertificate(id,m),
+   sourceAuditPublicKey:env.XILE_C38_UNIQUENESS_PUB});
+  reusableSourceFor=createPinnedV3SourceProjectionPolicy({reader,choices:createV3ProjectionSourceChoiceStore(db)});
+ }
  projection=createApprovedV3ProjectionPreparation({readBoundRelease,authority,readPrivatePackage:r=>env.XILE_C38_ROLL_EVIDENCE.readPrivatePackage(r),
-  eligibility,store:createPrivateV3ProjectionStore({db,artifactStore:evidence}),readVerifiedV3StationPlan});
- async function prepareIndex(id){
-  const seed=await projection.readIndexSeed(id),{pin}=seed;
+  eligibility,store:createPrivateV3ProjectionStore({db,artifactStore:evidence}),readVerifiedV3StationPlan,reusableSourceFor,
+  readNpcBackgroundRelease:release.readNpcBackgroundRelease,readApprovedOnlineCrosswalk});
+ async function prepareIndex(id,options){
+  const seed=await projection.readIndexSeed(id,options),{pin}=seed;
   const plan=await makeV3IndexFromProjection({...seed,readArtifact:evidence.readArtifact});
   const canonical=await stationV3IndexCandidate(pin,plan);
   const fields=['id','registry','commitment','npcManifest','frozenWorldMs','snapshotRoot','authorityPin','playerRollRoot','planDigest',
     'clockRevision','opensAtUtcMs','closesAtUtcMs','npcRegistered','playerRegistered','partCount','directoryRoot','crosswalkRoot'];
   const binding={...Object.fromEntries(fields.map(k=>[k,pin[k]])),mappingVersion:MAP_VERSION_V3,rollKind:LIVE_ROLL_V3};
   return {...canonical,pin,binding};
+ }
+ async function readApprovedOnlineCrosswalk(context){
+  const verified=await onlineAttestation.read('crosswalk',context?.id),pin=await readOnlinePin(context.id);
+  need(verified.verified===true&&matches(verified.binding.release,pin,onlineContextKeys)&&matches(context,pin,
+   ['id','registry','commitment','npcManifest','frozenWorldMs','snapshotRoot','authorityPin']),'same native crosswalk context required');
+  return {...pin,scope:SCOPE_V3,mappingVersion:MAP_VERSION_V3,onlineStationId:ONLINE_V3,stationIds:stationIdsV3()};
+ }
+ async function readOnlineStationPlan(id,planRoot){
+  const r=await onlineAttestation.read('station-plan',id);
+  need(r.verified===true&&(!planRoot||r.planRoot===planRoot),'exact approved native station plan');
+  return {...JSON.parse(r.payload),verified:true,phase:'npc-background',planRoot:r.planRoot};
+ }
+ async function readOnlineCandidate(kind,id,expected){
+  need(onlineKinds.includes(kind)&&known.test(id),'exact native station signing purpose');
+  const pin=await readOnlinePin(id);
+  need(!expected||matches(expected,pin,onlineContextKeys),'native primary pin migrated during computation');
+  let z={verified:true,id,kind,release:pin};
+  if(kind==='station-plan'){
+   const candidate=await prepareIndex(id,{online:true});
+   need(matches(candidate.pin,pin,onlineContextKeys),'exact native index candidate');
+   z={...z,planRoot:candidate.planRoot,payload:candidate.payload};
+  }else if(kind==='partitions'){
+   const prior=await onlineStore.readRecord(id,'station-plan');
+   need(/^[a-f0-9]{64}$/.test(prior?.binding?.planRoot??''),'signed native station plan missing');
+   // readCandidateRoot re-verifies both the station-index certificate and the
+   // immutable projection rows before returning the partition root.
+   const candidate=await projection.readCandidateRoot({...pin,planRoot:prior.binding.planRoot},{online:true});
+   z={...z,planRoot:candidate.planRoot,partitionRoot:candidate.partitionRoot};
+  }
+  need(matches(pin,await readOnlinePin(id),onlineContextKeys),'native primary pin changed while building certificate');
+  return z;
  }
  async function registerIndex(id,proofs){
   const exact=await prepareIndex(id);
@@ -75,17 +137,19 @@ async function runtime(env){
   const receipt=await lookup();need(out.success&&receipt?.plan_digest===pin.planDigest&&receipt.request_digest===expected.requestDigest,'publication seal not committed');
   return {id,verified:true,replayed:false,...receipt};
  }
- return {...projection,authority,prepareIndex,registerIndex,evidence,sealNative};
+ return {...projection,authority,prepareIndex,registerIndex,evidence,sealNative,readOnlinePin,readOnlineCandidate,
+   registerOnline:onlineAttestation.register};
 }
 export class C38V3ProjectionPreparation extends WorkerEntrypoint{
  async fetch(){return denied();}
  async missingParts(id,options){need(arguments.length===2&&known.test(id),'exact private contest');return (await runtime(this.env)).missingParts(id,options);}
- async projectPart(id,part){need(arguments.length===2&&known.test(id)&&Number.isInteger(part),'exact contest and part');return (await runtime(this.env)).projectPart(id,part);}
- async assemble(id){need(arguments.length===1&&known.test(id),'one private contest');return (await runtime(this.env)).assemble(id);}
+ async projectPart(id,part,options){need((arguments.length===2||(arguments.length===3&&onlineOption(options)))&&known.test(id)&&Number.isInteger(part),'exact contest and part');return (await runtime(this.env)).projectPart(id,part,options);}
+ async assemble(id,options){need((arguments.length===1||(arguments.length===2&&onlineOption(options)))&&known.test(id),'one private contest');return (await runtime(this.env)).assemble(id,options);}
  async readCandidateRoot(binding){need(arguments.length===1&&known.test(binding?.id??''),'exact candidate binding');return (await runtime(this.env)).readCandidateRoot(binding);}
 }
 export class C38V3CrosswalkAuthority extends WorkerEntrypoint{
  async fetch(){return denied();}
+ async readOnlinePin(id){need(arguments.length===1&&known.test(id),'exact private native contest');return (await runtime(this.env)).readOnlinePin(id);}
  async prepareCrosswalk(id){
   need(arguments.length===1&&known.test(id),'one verified V3 draft ID');
   return (await runtime(this.env)).authority.prepare('crosswalk',id);
@@ -100,6 +164,15 @@ export class C38V3CrosswalkAuthority extends WorkerEntrypoint{
 }
 export class C38V3StationIndexAuthority extends WorkerEntrypoint{
  async fetch(){return denied();}
+ async readOnlineCandidate(kind,id){
+  need(arguments.length===2&&onlineKinds.includes(kind)&&known.test(id),'exact private purpose and contest');
+  return (await runtime(this.env)).readOnlineCandidate(kind,id);
+ }
+ async registerOnline(kind,id,proofs){
+  need(arguments.length===3&&onlineKinds.includes(kind)&&known.test(id)&&Array.isArray(proofs)&&proofs.length===2,'exact private purpose and independent proofs');
+  const r=await (await runtime(this.env)).registerOnline(kind,id,proofs);
+  return {verified:r.verified,id:r.id,kind:r.kind,planRoot:r.planRoot,partitionRoot:r.partitionRoot};
+ }
  async prepareIndex(id){
   need(arguments.length===1&&known.test(id),'one exact V3 station-index draft');
   const x=await (await runtime(this.env)).prepareIndex(id);
