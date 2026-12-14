@@ -211,7 +211,7 @@ export function createV3C38ReleaseProvider({db,draftService,rollEvidence,readVer
    kind:'referendum',scope:SCOPE_V3,mappingVersion:MAP_VERSION_V3,environment:'production',preview:false,revoked:false,
    phase,published:phase!=='prepared-unopened',publicationSealVerified:phase!=='prepared-unopened',closureSealVerified:phase==='closed-sealed',
    nowUtcMs:again.now_utc_ms,closedAtUtcMs,publishedAtUtcMs,publicationSealRoot,closureSealRoot,onlineSealRoot,attendanceRoot,activeKeyIds,
-   ...(marker?{onlineReleaseIssueDigest:marker.issue_digest,onlineReleasePlanDigest:marker.plan_digest,processingOnly:true}:{})}),issuePolicyDigest:ext.issuePolicyDigest,profileManifest:mf};
+   ...(marker?{onlineReleaseIssueDigest:marker.issue_digest,onlineReleasePlanDigest:marker.plan_digest,processingOnly:true,processingExpiresAtUtcMs:ext.expiresAtUtcMs}:{})}),issuePolicyDigest:ext.issuePolicyDigest,profileManifest:mf};
  }
  return F({async readBoundRelease(id){return (await check(id)).pin;},
   async hasOnlineMarker(id){need(is(id,ID),'exact-new-c38-contest');return !!await backgroundMarker(id);},

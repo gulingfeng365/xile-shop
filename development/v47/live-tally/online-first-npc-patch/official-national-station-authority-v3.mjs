@@ -67,7 +67,7 @@ export async function readV3Phase(readBoundRelease,id,phase){
    (a.phase==='published-unopened'?a.nowUtcMs<pin.opensAtUtcMs:a.nowUtcMs>=pin.opensAtUtcMs),'verified-published-open-window-required');
  else if(phase==='npc-background') need(a.phase==='npc-background'&&a.processingOnly===true&&
    a.published===true&&a.publicationSealVerified===true&&a.closureSealVerified===false&&a.closedAtUtcMs===null&&
-   is(a.publicationSealRoot,HEX)&&a.onlineReleasePlanDigest===pin.planDigest&&is(a.onlineReleaseIssueDigest,HEX)&&
+   is(a.publicationSealRoot,HEX)&&a.onlineReleasePlanDigest===pin.planDigest&&is(a.onlineReleaseIssueDigest,HEX)&&n(a.processingExpiresAtUtcMs,a.nowUtcMs+1,253402271999999)&&
    n(a.publishedAtUtcMs,0,Math.min(pin.opensAtUtcMs,a.nowUtcMs)),'exact-npc-background-marker-required');
  else if(phase==='closure-source') need(a.phase==='awaiting-wall-certificate'&&a.published===true&&
    a.publicationSealVerified===true&&a.closureSealVerified===false&&a.nowUtcMs>=pin.closesAtUtcMs&&
@@ -78,7 +78,8 @@ export async function readV3Phase(readBoundRelease,id,phase){
    publishedAtUtcMs:phase==='prepare'?null:a.publishedAtUtcMs,publicationSealRoot:a.publicationSealRoot??null,
    closureSealRoot:phase==='closed'?a.closureSealRoot:null,phase,
    ...(phase==='npc-background'?{onlineReleasePlanDigest:a.onlineReleasePlanDigest,
-    onlineReleaseIssueDigest:a.onlineReleaseIssueDigest,processingOnly:true}:{})});
+    onlineReleaseIssueDigest:a.onlineReleaseIssueDigest,processingOnly:true,processingExpiresAtUtcMs:a.processingExpiresAtUtcMs,
+    verified:true,published:true,publicationSealVerified:true,revoked:false}:{})});
 }
 function exactRecord(kind,approval,pin){
  const e=signedBody(kind,pin,approval);
@@ -118,7 +119,7 @@ export function createV3StationAuthority({readBoundRelease,readAttestation,store
  async function sameCurrent(pin,source=readBoundRelease){
   const now=await readV3Phase(source,pin.id,pin.phase);
   need(matches(now,pin,[...keys,'closedAtUtcMs','publishedAtUtcMs','publicationSealRoot','closureSealRoot','phase'])&&
-   (pin.phase!=='npc-background'||matches(now,pin,['onlineReleasePlanDigest','onlineReleaseIssueDigest','processingOnly']))&&
+   (pin.phase!=='npc-background'||matches(now,pin,['onlineReleasePlanDigest','onlineReleaseIssueDigest','processingOnly','processingExpiresAtUtcMs']))&&
     now.activeKeyIds.length===pin.activeKeyIds.length&&now.activeKeyIds.every(k=>pin.activeKeyIds.includes(k)),'release-changed-or-revoked');
  }
  async function load(kind,pin){return verify(kind,await readAttestation(pin.id,kind),pin);}

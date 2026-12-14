@@ -25,6 +25,7 @@ const withMarker=`EXISTS(
   JOIN civic_elections e ON e.id=m.election_id
   WHERE m.election_id=? AND m.plan_digest=? AND p.npc_manifest=? AND m.issue_digest=? AND e.kind='referendum'
   AND CAST(unixepoch(e.closes_at,'subsec')*1000 AS INTEGER)=?
+  AND x.expires_at_utc_ms=? AND CAST(unixepoch('subsec')*1000 AS INTEGER)<x.expires_at_utc_ms
   AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(m.election_id,i.roster_id))
   AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id IN(m.election_id,i.roster_id))
  )`;
@@ -33,8 +34,8 @@ function backgroundArgs(c,pin){
  const k=key(c);
  need(pin.processingOnly===true&&pin.id===k[0]&&pin.planDigest===k[1]&&pin.npcManifest===k[2]&&
   pin.onlineReleasePlanDigest===k[1]&&H.test(pin.onlineReleaseIssueDigest)&&H.test(pin.publicationSealRoot)&&
-  pin.closesAtUtcMs===c.closesAt,'forecast background marker binding');
- return [...k,pin.onlineReleaseIssueDigest,c.closesAt];
+  pin.closesAtUtcMs===c.closesAt&&int(pin.processingExpiresAtUtcMs,c.closesAt+1),'forecast background marker binding');
+ return [...k,pin.onlineReleaseIssueDigest,c.closesAt,pin.processingExpiresAtUtcMs];
 }
 export function createV3ForecastWarehouse(db){
  need(db?.prepare,'missing private warehouse');
