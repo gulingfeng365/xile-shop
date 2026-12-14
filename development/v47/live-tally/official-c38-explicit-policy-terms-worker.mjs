@@ -28,6 +28,13 @@ function effectsFromExplicitText(title){
 export default {fetch:deny};
 export class C38ExplicitPolicyTerms extends WorkerEntrypoint{
  async fetch(){return deny();}
+ async inspect(id){
+  const env=this.env;
+  need(arguments.length===1&&fit(ID,id)&&env.ENVIRONMENT==='production'&&env.XILE_C38_POLICY_TERMS_MODE==='authenticated-exact-policy-text/1','private-inspection');
+  const d=await env.XILE_OWNER_DRAFT_READ.readBoundDraft(id);
+  need(d?.id===id&&d.kind==='referendum'&&Date.parse(d.opensAt)>Date.now(),'live-owner-draft-unavailable');
+  return {id,supported:effectsFromExplicitText(d.title)!==null};
+ }
  async ensure(id){
   const env=this.env,E=env.XILE_ELECTION_DB,W=env.XILE_WORLD_DB,D=env.XILE_OWNER_DRAFT_READ,O=env.XILE_C38_WORLD_EXPORT;
   need(arguments.length===1&&fit(ID,id)&&env.ENVIRONMENT==='production'&&env.XILE_C38_POLICY_TERMS_MODE==='authenticated-exact-policy-text/1'&&
