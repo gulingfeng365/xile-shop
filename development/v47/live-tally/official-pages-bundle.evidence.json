@@ -1,0 +1,17 @@
+{
+  "baseGit": "a65156bfede0091e05b51e3702840f480e6bfce8",
+  "baseSHA256": "2980d4ace2c871f8528ef8d778b1346e4e2c58985e05e87c75dcd4e479ee181e",
+  "esbuildVersion": "0.25.12",
+  "graphSHA256": "c8524635871000628305991841d4fa443e54cb9ce44975f18c5fd6538091d5c9",
+  "artifactSHA256": "b384da74e9e4722a03aa51622dc6dbf8bcd2b41b0e4bff5573d4d5c0b783f223",
+  "modules": 36,
+  "localGuardsPassed": 4,
+  "validations": [
+    "existing static delegation",
+    "fail-closed progress",
+    "fail-closed owner drafts",
+    "disabled legacy human-only publishing when opted into official feature"
+  ],
+  "productionDeployment": false,
+  "productionCatalogVerification": "baseline-only"
+}
