@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {createCurrentV3SourceStationReader,createActiveSourceStationSignerPolicy,SOURCE_STATION_SIGNER_ROLE} from './c38-v3-source-station-active-signer.mjs';
+import {createSourceStationWarmupRuntime} from './c38-v3-source-station-warmup-runtime.mjs';
+import {startSourceStationWarmup,WARMUP_SCOPE} from './c38-v3-source-station-workflow.mjs';
 import {createV3SourceStationWarmup} from './c38-v3-source-station-warmup.mjs';
 import {SOURCE_STATION_SEAL,sourceStationPartWitnessBytes,sourceStationSealBytes,createReusableV3SourceStationReader,makeSourceStationPart} from './c38-v3-source-station-seal.mjs';
 import {createC38StationProjectionV3,crosswalkRootV3} from './official-r-launch-projection-v3.mjs';
@@ -231,4 +233,33 @@ test('current independent key and epoch isolate warmup and seal; the old immutab
  current.record={...current.record,evidenceVersion:3};
  assert.equal(await routing.readSeal(manifest),null);
  await assert.rejects(routing.readPart(fresh,0),/revoked-expired/);
+});
+
+test('deployed runtime contract admits only an allowlisted signed source and a current isolated signer without reading any NPC',async()=>{
+ const f=await fixture(),m=f.p.manifest,signer=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+ const keyId='origin-sealer',evidenceVersion=3,pub=hex(await crypto.subtle.exportKey('raw',signer.publicKey));
+ let revoked=false,scans=0;
+ const role=()=>({role:SOURCE_STATION_SIGNER_ROLE,verified:true,keyId,evidenceVersion,publicKey:pub,notBeforeUtcMs:frozen,notAfterUtcMs:expiry-1000,
+  revokedAtUtcMs:revoked?now0:null});
+ const db=asD1(f.sqlite);
+ const env={ENVIRONMENT:'production',XILE_C38_V3_SOURCE_WARMUP:'isolated-source-station-warmup/2',XILE_ELECTION_DB:db,
+  XILE_WORLD_DB:{prepare(){throw Error('warmup admission cannot scan NPCs');}},
+  XILE_C38_ROLL_EVIDENCE:{readPrivatePackage:f.warmCfg.readPrivatePackage,readUniquenessCertificate:f.warmCfg.readUniquenessCertificate},
+  XILE_C38_V3_SOURCE_ROLE_READ:{readCurrentStationSigner:async()=>role()},
+  XILE_C38_UNIQUENESS_PUB:f.warmCfg.sourceAuditPublicKey,XILE_C38_V3_SOURCE_STATION_ED25519_PKCS8:hex(await crypto.subtle.exportKey('pkcs8',signer.privateKey)),
+  XILE_C38_V3_SOURCE_WARMUP_PINS:JSON.stringify({format:WARMUP_SCOPE,keyId,evidenceVersion,sourceManifests:[m]})};
+ const source={pins:{manifestDigest:'5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e',
+  adapterSha256:'91b5dc6fdd390411ae9cd2ca7f3185714b103830d67f719a5c0b41ee2030367e',total:25000000,purpose:'signed-fictional-census-baseline-only',
+  liveState:false,officialVoting:false},async *range(){scans++;throw Error('admission did not request any NPC');}};
+ const opts={source,now:()=>now0};
+ const rt=createSourceStationWarmupRuntime(env,opts);
+ assert.throws(()=>createSourceStationWarmupRuntime({...env,XILE_WORLD_DB:db},opts),/isolated-production-bindings/);
+ assert.throws(()=>createSourceStationWarmupRuntime({...env,C38_CROSSWALK_PRIVATE_KEY:'unsafe-role-collision'},opts),/isolated-production-bindings/);
+ await assert.rejects(rt(null,H('0')),/source-not-deployment-approved/);
+ let jobs=0;
+ const result=await startSourceStationWarmup({sourceManifest:m,readRuntime:rt,workflows:{async create({id,params}){
+  jobs++;assert.deepEqual(Object.keys(params).sort(),['evidenceVersion','keyFingerprint','keyId','sourceManifest'].sort());
+  return {id};},async get(){throw Error('no prior instance');}}});
+ assert.equal(result.replayed,false);assert.equal(jobs,1);assert.equal(scans,0);
+ revoked=true;await assert.rejects(rt(null,m),/role-inactive-or-rotated/);
 });

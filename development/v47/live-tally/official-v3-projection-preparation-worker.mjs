@@ -1,4 +1,3 @@
-
 import {WorkerEntrypoint} from 'cloudflare:workers';
 import catalog from './verified-c38-origin-catalog.mjs';
 import {newC38EligibilityFreezeReader} from './c38-eligibility-freeze.mjs';
@@ -11,12 +10,14 @@ import {createV3StationAuthority,LIVE_ROLL_V3} from './official-national-station
 import {MAP_VERSION_V3} from './official-national-station-v3.mjs';
 import {makeV3IndexFromProjection} from './official-v3-station-index-builder.mjs';
 import {createV3StationEvidenceStore,createVerifiedStationV3IndexReader,stationV3IndexCandidate} from './official-station-evidence-store-v3.mjs';
+import {createCurrentV3SourceStationReader} from './c38-v3-source-station-active-signer.mjs';
+import {createPinnedV3SourceProjectionPolicy,createV3ProjectionSourceChoiceStore} from './c38-v3-source-station-projection-choice.mjs';
 const unavailable=async()=>{throw Error('wrong phase for preopening projection');};
 const denied=()=>new Response(null,{status:403,headers:{'cache-control':'no-store'}});
 const need=(x,m)=>{if(!x)throw Error('v3-private-projection:'+m);};
 const known=/^c38-ref-[0-9a-f-]{36}$/;
 async function runtime(env){
- need(env.ENVIRONMENT==='production'&&env.XILE_C38_V3_STATION_CONTROL==='verified-owner-v3-live-release-only/1'&&!env.C38_CROSSWALK_PRIVATE_KEY,'private staging only');
+ need(env.ENVIRONMENT==='production'&&env.XILE_C38_V3_STATION_CONTROL==='verified-owner-v3-live-release-only/1'&&!env.C38_CROSSWALK_PRIVATE_KEY&&!env.XILE_C38_V3_SOURCE_STATION_ED25519_PKCS8,'private staging only');
  const caps=JSON.parse(env.XILE_C38_CUSTODY_PINS),scope=await validateV3RoleScope(JSON.parse(env.XILE_C38_STATION_PINS),JSON.parse(env.XILE_C38_V3_STATION_ROLE_SCOPE));
  const ownerPin=(await custodyOwnerPinsV2(caps,env.XILE_OWNER_UID)).owner;
  const owner=await createOfficialOwnerCustodyV2({env,publicPins:caps,buildDigest:env.XILE_C38_BUILD_DIGEST,readCurrentGrant:createPrimaryOwnerGrantReaderV2(env)});
@@ -33,8 +34,18 @@ async function runtime(env){
    return {...result,verified:true,playerRollRoot:pin.playerRollRoot,directoryRoot:pin.directoryRoot,partCount:pin.partCount};
   },storeAttestation:evidence.storeAttestation,roleKeys:scope.pins});
  const eligibility=newC38EligibilityFreezeReader({db:env.XILE_WORLD_DB,source:catalog,readClock:unavailable});
+ let reusableSourceFor;
+ if(env.XILE_C38_V3_SOURCE_REUSE==='current-scoped-source-station-reader/2'){
+  const roles=env.XILE_C38_V3_SOURCE_ROLE_READ,roll=env.XILE_C38_ROLL_EVIDENCE;
+  need(typeof roles?.readCurrentStationSigner==='function'&&typeof roll?.readUniquenessCertificate==='function'&&
+   /^[a-f0-9]{64}$/.test(env.XILE_C38_UNIQUENESS_PUB??''),'source epoch reader bindings');
+  const reader=createCurrentV3SourceStationReader({db,readCurrentStationSigner:()=>roles.readCurrentStationSigner(),
+   readPrivatePackage:m=>roll.readPrivatePackage(m),readUniquenessCertificate:(id,m)=>roll.readUniquenessCertificate(id,m),
+   sourceAuditPublicKey:env.XILE_C38_UNIQUENESS_PUB});
+  reusableSourceFor=createPinnedV3SourceProjectionPolicy({reader,choices:createV3ProjectionSourceChoiceStore(db)});
+ }
  projection=createApprovedV3ProjectionPreparation({readBoundRelease,authority,readPrivatePackage:r=>env.XILE_C38_ROLL_EVIDENCE.readPrivatePackage(r),
-  eligibility,store:createPrivateV3ProjectionStore({db,artifactStore:evidence}),readVerifiedV3StationPlan});
+  eligibility,store:createPrivateV3ProjectionStore({db,artifactStore:evidence}),readVerifiedV3StationPlan,reusableSourceFor});
  async function prepareIndex(id){
   const seed=await projection.readIndexSeed(id),{pin}=seed;
   const plan=await makeV3IndexFromProjection({...seed,readArtifact:evidence.readArtifact});
