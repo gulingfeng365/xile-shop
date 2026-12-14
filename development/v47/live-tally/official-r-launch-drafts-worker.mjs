@@ -37,6 +37,20 @@ async function resolve(env){
 }
 export default class NationalDrafts extends WorkerEntrypoint {
  async fetch(request){
+  const url=new URL(request.url);
+  if(url.pathname==='/__private/native-v3/draft'){
+   if(url.origin!=='https://xn--fjqs1p.shop'||url.search||request.method!=='POST')return deny();
+   try{
+    const payload=await request.text();if(payload.length>8192)return deny();
+    const form=JSON.parse(payload);
+    const original=new Request('https://xn--fjqs1p.shop/api/elections/referendum',{method:'POST',headers:request.headers});
+    return Response.json(await (await resolve(this.env)).createNativeV3Draft(original,form),{headers:{'cache-control':'private,no-store'}});
+   }catch(e){
+    const m=String(e?.message??e);
+    const code=m.match(/private-draft:([a-z0-9-]{3,80})/i)?.[1]??(/private draft rejected/i.test(m)?'integrity-guard':/foreign key/i.test(m)?'schema-reference':/D1_ERROR/i.test(m)?'database-write':'internal');
+    return Response.json({code},{status:code==='owner-session-required'?403:code==='invalid-future-world-window'?409:503,headers:{'cache-control':'private,no-store'}});
+   }
+  }
   try{return await (await resolve(this.env)).handle(request)??deny();}catch{return deny();}
  }
  // Never exposed through fetch. Restrict service bindings to the national
