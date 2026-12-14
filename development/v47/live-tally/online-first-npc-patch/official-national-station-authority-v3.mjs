@@ -99,7 +99,7 @@ function makeKeyring(config){
 }
 
 export function createV3StationAuthority({readBoundRelease,readAttestation,storeAttestation,roleKeys,
- readVerifiedV3StationPlan,verifyPartitionCandidate,readPrecertificateRelease,readNpcBackgroundRelease}={}){
+ readVerifiedV3StationPlan,verifyPartitionCandidate,readPrecertificateRelease,readNpcBackgroundRelease,hasOnlineMarker,readVerifiedOnlineProof}={}){
  need([readBoundRelease,readAttestation,readVerifiedV3StationPlan,verifyPartitionCandidate].every(x=>typeof x==='function'),'authority-bindings');
  const ring=makeKeyring(roleKeys);
  async function verify(kind,record,pin){
@@ -122,7 +122,24 @@ export function createV3StationAuthority({readBoundRelease,readAttestation,store
    (pin.phase!=='npc-background'||matches(now,pin,['onlineReleasePlanDigest','onlineReleaseIssueDigest','processingOnly','processingExpiresAtUtcMs']))&&
     now.activeKeyIds.length===pin.activeKeyIds.length&&now.activeKeyIds.every(k=>pin.activeKeyIds.includes(k)),'release-changed-or-revoked');
  }
- async function load(kind,pin){return verify(kind,await readAttestation(pin.id,kind),pin);}
+ async function load(kind,pin){
+  // A marker intentionally prevents fallback to legacy pre-opening signatures
+  // in all runtime phases; no change to old contest signing or publication.
+  const online=pin.phase==='npc-background'||(pin.phase!=='prepare'&&typeof hasOnlineMarker==='function'&&await hasOnlineMarker(pin.id));
+  if(!online)return verify(kind,await readAttestation(pin.id,kind),pin);
+  need(typeof readVerifiedOnlineProof==='function','verified-native-station-evidence-unavailable');
+  const q=await readVerifiedOnlineProof(kind,pin.id),source=q?.release;
+  need(q?.verified===true&&q.kind===kind&&q.id===pin.id&&source?.phase==='npc-background'&&source.processingOnly===true&&
+   matches(source,pin,[...keys,'publicationSealRoot','publishedAtUtcMs'])&&
+   (pin.phase!=='npc-background'||matches(source,pin,['onlineReleasePlanDigest','onlineReleaseIssueDigest','processingExpiresAtUtcMs'])),
+   'exact-native-station-proof-required');
+  need(kind!=='partitions'||(is(q.planRoot,HEX)&&is(q.partitionRoot,HEX)),'native-partition-roots-required');
+  // Normalize evidence for existing private consumers. This is NOT a legacy
+  // signed packet; online evidence was independently checked above.
+  return F({...selected(source,keys),kind,rollKind:LIVE_ROLL_V3,scope:SCOPE_V3,mappingVersion:MAP_VERSION_V3,
+   onlineStationId:ONLINE_V3,...(kind==='partitions'?selected(q,['planRoot','partitionRoot']):{}),evidenceDomain:'native-derived-v3',onlineReleaseIssueDigest:source.onlineReleaseIssueDigest,
+   processingExpiresAtUtcMs:source.processingExpiresAtUtcMs});
+ }
  async function confirmedPlan(pin,approval){
   const p=await readVerifiedV3StationPlan(pin.id,{phase:pin.phase,planRoot:approval?.planRoot});
   need(p?.verified===true&&p.format===STATION_INDEX_V3&&p.mappingVersion===MAP_VERSION_V3&&p.id===pin.id&&
@@ -222,7 +239,9 @@ export function createV3StationAuthority({readBoundRelease,readAttestation,store
   const approval=await load('partitions',pin);await sameCurrent(pin,readPrecertificateRelease);
   return F({verified:true,revoked:false,published:true,clock:'wall-utc',mappingVersion:MAP_VERSION_V3,
    ...selected(pin,['id','registry','commitment','planDigest','npcManifest','directoryRoot','crosswalkRoot','publicationSealRoot',
-    'publishedAtUtcMs','opensAtUtcMs','closesAtUtcMs']),planRoot:approval.planRoot,partitionRoot:approval.partitionRoot});
+    'publishedAtUtcMs','opensAtUtcMs','closesAtUtcMs']),planRoot:approval.planRoot,partitionRoot:approval.partitionRoot,
+   ...(approval.evidenceDomain==='native-derived-v3'?{evidenceDomain:approval.evidenceDomain,
+    onlineReleaseIssueDigest:approval.onlineReleaseIssueDigest,processingExpiresAtUtcMs:approval.processingExpiresAtUtcMs}:{})});
  }
  async function readPreparedPartitions(id){
   const pin=await readV3Phase(readBoundRelease,id,'prepare');const x=await load('partitions',pin);

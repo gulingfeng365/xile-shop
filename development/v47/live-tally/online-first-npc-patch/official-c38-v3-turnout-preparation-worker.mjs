@@ -14,6 +14,8 @@ import {createV3TurnoutBlockStore} from './c38-v3-turnout-store.mjs';
 import {createV3ForecastWarehouse} from './c38-v3-forecast-warehouse.mjs';
 import {prepareV3FrozenTimeline} from './c38-v3-live-progress.mjs';
 import {PHYSICAL_V3,MAP_VERSION_V3,SCOPE_V3,projectFrozenNationalSubdivisionV3} from './official-national-station-v3.mjs';
+import {createV3OnlineStationEvidenceWarehouse} from './v3-online-station-evidence-d1.mjs';
+import {createVerifiedV3OnlineStationEvidenceReader} from './v3-online-station-runtime-reader.mjs';
 const denied=()=>new Response(null,{status:403,headers:{'cache-control':'no-store'}});
 const unavailable=async()=>{throw Error('pre-close-turnout-worker has no signing or closure authority');};
 const need=(x,m)=>{if(!x)throw Error('2080-authorized-turnout:'+m);};
@@ -28,11 +30,14 @@ async function service(env){
   readVerifiedC38OwnerRelease:id=>custody.readVerifiedRelease(id),readOwnerV3Extension:id=>env.XILE_C38_V3_OWNER_EXTENSION_READ.readOwnerV3Extension(id),
   readVerifiedWallClosure:unavailable,readPrivateIssuePolicy:(id,pin)=>env.XILE_C38_V3_ISSUE_POLICY_READ.readPrivateIssuePolicy(id,pin),ownerPin,roleScope:scope});
  const store=createV3StationEvidenceStore(db);
- const index=createVerifiedStationV3IndexReader({readBoundRelease:p.readBoundRelease,
-   readNpcBackgroundRelease:p.readNpcBackgroundRelease,readIndex:store.readIndex,roleKeys:scope.pins});
+ const oldIndex=createVerifiedStationV3IndexReader({readBoundRelease:p.readBoundRelease,readIndex:store.readIndex,roleKeys:scope.pins});
+ const evidence=createVerifiedV3OnlineStationEvidenceReader({readNpcBackgroundRelease:p.readNpcBackgroundRelease,
+   readRecord:createV3OnlineStationEvidenceWarehouse(db).readRecord,readArtifact:store.readArtifact,roleKeys:scope.pins});
+ const index=async(id,o)=>o?.phase!=='prepare'&&await p.hasOnlineMarker(id)?evidence.readStationPlan(id,o):oldIndex(id,o);
  const readPrivatePackage=root=>env.XILE_C38_ROLL_EVIDENCE.readPrivatePackage(root);
  const authority=createV3StationAuthority({readBoundRelease:p.readBoundRelease,readNpcBackgroundRelease:p.readNpcBackgroundRelease,readAttestation:store.readAttestation,
-  readVerifiedV3StationPlan:index,verifyPartitionCandidate:unavailable,roleKeys:scope.pins});
+  readVerifiedV3StationPlan:index,verifyPartitionCandidate:unavailable,roleKeys:scope.pins,
+  hasOnlineMarker:p.hasOnlineMarker,readVerifiedOnlineProof:evidence.readProof});
  const readTurnoutPhasePin=async id=>(await p.hasOnlineMarker(id))?authority.readNpcBackgroundPin(id):authority.readPublishedPhasePin(id);
  const bridge=createV3TurnoutAuthorityBridge({authority,readTurnoutPhasePin,readPrivatePackage,readPrivateArtifact:store.readArtifact,
   readPrivateIssuePolicy:p.readVerifiedPrivateIssuePolicy,readVerifiedV3StationPlan:index});

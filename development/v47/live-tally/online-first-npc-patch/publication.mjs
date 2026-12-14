@@ -89,11 +89,18 @@ export class C38CertifiedPublicationFlow extends WorkflowEntrypoint {
     JOIN xile_new_referendum n ON n.id=a.election_id JOIN civic_elections p ON p.id=n.id
     JOIN xile_c38_v3_owner_form_intent i ON i.election_id=n.id
     JOIN xile_ref_station_v3_owner_extension x ON x.election_id=n.id AND x.plan_digest=a.plan_digest
-    WHERE n.id=? AND NOT EXISTS (SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=n.id)`).bind(id).first();
+    WHERE n.id=? AND p.kind='referendum'
+     AND NOT EXISTS (SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(n.id,i.roster_id))
+     AND NOT EXISTS (SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id IN(n.id,i.roster_id))`).bind(id).first();
    need(row&&Date.parse(row.closes_at)===schedule.closes&&n(row.end_ms),'no exact native verified close');
    if(row.closed_by_ms!==null){need(n(row.closed_by_ms)&&row.closed_by_ms>=row.end_ms,'inconsistent prior cutoff');return {closed:true};}
    const r=await db.prepare(`UPDATE xile_new_referendum SET closed_by_ms=end_ms
-    WHERE id=? AND closed_by_ms IS NULL AND end_ms=? AND CAST(unixepoch('subsec')*1000 AS INTEGER)>=?`).bind(id,row.end_ms,schedule.closes).run();
+    WHERE id=? AND closed_by_ms IS NULL AND end_ms=? AND CAST(unixepoch('subsec')*1000 AS INTEGER)>=?
+     AND EXISTS (SELECT 1 FROM xile_ref_publication_seal s
+       JOIN xile_c38_v3_owner_form_intent i ON i.election_id=s.election_id
+       WHERE s.election_id=xile_new_referendum.id AND s.plan_digest=?
+       AND NOT EXISTS (SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(s.election_id,i.roster_id))
+       AND NOT EXISTS (SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id IN(s.election_id,i.roster_id)))`).bind(id,row.end_ms,schedule.closes,row.plan_digest).run();
    const check=await db.prepare('SELECT closed_by_ms FROM xile_new_referendum WHERE id=?').bind(id).first();
    need(r.success&&n(check?.closed_by_ms)&&check.closed_by_ms>=row.end_ms,'native close not written');return {closed:true};
   });
@@ -104,7 +111,9 @@ export class C38CertifiedPublicationFlow extends WorkflowEntrypoint {
     FROM xile_ref_station_v3_online_release m
     JOIN xile_ref_publication_seal s ON s.election_id=m.election_id AND s.plan_digest=m.plan_digest
     JOIN xile_ref_station_v3_owner_extension x ON x.election_id=m.election_id AND x.plan_digest=m.plan_digest AND x.issue_policy_digest=m.issue_digest
+    JOIN xile_c38_v3_owner_form_intent i ON i.election_id=m.election_id
     JOIN xile_ref_station_v3_issue_policy p ON p.election_id=m.election_id AND p.plan_digest=m.plan_digest AND p.issue_digest=m.issue_digest
+      AND p.npc_manifest=i.npc_manifest AND p.authority_pin=i.authority_pin AND p.private_seed=i.private_seed
     WHERE m.election_id=?`).bind(id).first();
    return row??null;
   });
@@ -113,8 +122,13 @@ export class C38CertifiedPublicationFlow extends WorkflowEntrypoint {
     const has=await step.do('Read sealed NPC attendance attempt '+i,stepOpt,async()=>{
      const b=await this.env.ELECTIONS.prepare(`SELECT CAST(unixepoch('subsec')*1000 AS INTEGER) now_at,
         EXISTS(SELECT 1 FROM xile_c38_v3_national_timeline
-         WHERE election_id=? AND plan_digest=? AND npc_manifest=?) ready`).bind(id,bg.plan_digest,bg.npc_manifest).first();
-     need(n(b?.now_at)&&n(bg.expires)&&b.now_at<bg.expires,'verified NPC attendance did not finish within its authorized custody lifetime');
+         WHERE election_id=? AND plan_digest=? AND npc_manifest=?) ready,
+        EXISTS(SELECT 1 FROM xile_ref_station_v3_online_release m JOIN xile_c38_v3_owner_form_intent i ON i.election_id=m.election_id
+          WHERE m.election_id=? AND m.plan_digest=?
+           AND NOT EXISTS (SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(m.election_id,i.roster_id))
+           AND NOT EXISTS (SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id IN(m.election_id,i.roster_id))) active`)
+          .bind(id,bg.plan_digest,bg.npc_manifest,id,bg.plan_digest).first();
+     need(n(b?.now_at)&&n(bg.expires)&&b.active===1&&b.now_at<bg.expires,'verified NPC attendance did not finish within its authorized custody lifetime');
      return b.ready===1;
     });
     if(has)break;

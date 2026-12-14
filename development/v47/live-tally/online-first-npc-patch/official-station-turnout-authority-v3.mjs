@@ -14,7 +14,7 @@ const n=(v,a,b)=>Number.isSafeInteger(v)&&a<=v&&v<=b;
 const need=(p,m)=>{if(!p)throw Error('published-v3-turnout-authority:'+m);};
 const same=(a,b,ks)=>ks.every(k=>a?.[k]===b?.[k]);
 const proofKeys=['id','registry','commitment','npcManifest','frozenWorldMs','snapshotRoot','authorityPin','planDigest','playerRollRoot',
- 'directoryRoot','crosswalkRoot','planRoot','partitionRoot','publishedAtUtcMs','opensAtUtcMs','closesAtUtcMs','publicationSealRoot','onlineReleasePlanDigest','onlineReleaseIssueDigest'];
+ 'directoryRoot','crosswalkRoot','planRoot','partitionRoot','publishedAtUtcMs','opensAtUtcMs','closesAtUtcMs','publicationSealRoot','onlineReleasePlanDigest','onlineReleaseIssueDigest','processingExpiresAtUtcMs'];
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 async function checked(read,root,cap){
  const t=await read(root);
@@ -44,7 +44,8 @@ export function createV3TurnoutAuthorityBridge({authority,readPrivatePackage,rea
   planDigest:pin.planDigest,npcManifest:pin.npcManifest,timing:F({clock:'wall',publishedAt:pin.publishedAtUtcMs,
   opensAt:pin.opensAtUtcMs,closesAt:pin.closesAtUtcMs}),totalParts:pin.partCount,optionIds:F([...a.optionIds]),privateSeed:a.privateSeed,
   ...(pin.phase==='npc-background'?{phase:'npc-background',processingOnly:true,publicationSealRoot:pin.publicationSealRoot,
-   onlineReleaseIssueDigest:pin.onlineReleaseIssueDigest,onlineReleasePlanDigest:pin.onlineReleasePlanDigest}:{})});
+   onlineReleaseIssueDigest:pin.onlineReleaseIssueDigest,onlineReleasePlanDigest:pin.onlineReleasePlanDigest,
+   processingExpiresAtUtcMs:pin.processingExpiresAtUtcMs}:{})});
  function pinCheck(pin,id,phase){
   need(pin?.verified===true&&pin.id===id&&pin.phase===phase&&[pin.planRoot,pin.partitionRoot,pin.npcManifest].every(x=>is(x,H)),
     'wrong-runtime-phase');
