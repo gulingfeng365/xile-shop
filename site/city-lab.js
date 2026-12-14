@@ -25,6 +25,7 @@ let viewRange = 'all';
 let objectPage = 0;
 const OBJECT_PAGE_SIZE = 12;
 const PROPERTY_OPTION_LIMIT = 600;
+const PLOT_OPTION_LIMIT = 600;
 const canvas = $('city');
 const threeCanvas = $('city-three');
 const ctx = canvas.getContext('2d');
@@ -127,9 +128,16 @@ function availablePlots() { return city.plots.filter(plot => plot.developmentSta
 function fillPlotOptions() {
   const select = $('plot');
   const plots = availablePlots();
+  const range = activeRange(city);
+  const candidates = plots.filter(plot => boxIntersectsRange(plot.bounds, range));
+  const visible = candidates.slice(0, PLOT_OPTION_LIMIT);
+  if (selectedPlotId && !visible.some(plot => plot.plotId === selectedPlotId)) {
+    const selectedPlot = plots.find(plot => plot.plotId === selectedPlotId);
+    if (selectedPlot) visible.push(selectedPlot);
+  }
   select.replaceChildren();
-  plots.forEach(plot => { const option = document.createElement('option'); option.value = plot.plotId; option.textContent = `${plot.plotId} · ${plot.landUse === 'residential' ? '住宅' : plot.landUse === 'office' ? '办公' : '商业'} · ${plot.area}㎡`; select.append(option); });
-  selectedPlotId = plots[0]?.plotId || null;
+  visible.forEach(plot => { const option = document.createElement('option'); option.value = plot.plotId; option.textContent = `${plot.plotId} · ${plot.landUse === 'residential' ? '住宅' : plot.landUse === 'office' ? '办公' : '商业'} · ${plot.area}㎡`; select.append(option); });
+  selectedPlotId = visible[0]?.plotId || null;
   if (selectedPlotId) select.value = selectedPlotId;
   select.disabled = !plots.length;
   $('use').disabled = !plots.length;
@@ -316,7 +324,7 @@ $('event-filter').addEventListener('change', event => { eventFilter = event.targ
 $('range-filter').addEventListener('change', event => { viewRange = event.target.value; objectPage = 0; selectedEntity = null; render(); });
 $('object-prev').addEventListener('click', () => { objectPage = Math.max(0, objectPage - 1); renderObjectIndex(); });
 $('object-next').addEventListener('click', () => { const pages = Math.max(1, Math.ceil(objectEntries(shownCity()).length / OBJECT_PAGE_SIZE)); objectPage = Math.min(pages - 1, objectPage + 1); renderObjectIndex(); });
-$('plot').addEventListener('change', updateUseForPlot);
+$('plot').addEventListener('change', () => { selectedPlotId = $('plot').value; updateUseForPlot(); });
 $('property-plot').addEventListener('change', renderPropertySummary);
 $('property-purchase').addEventListener('click', () => {
   if (historicalView) { notify($('property-status'), '历史视图只读，请先返回当前城市。'); return; }
