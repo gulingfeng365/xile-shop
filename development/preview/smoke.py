@@ -74,11 +74,14 @@ def shard_witness(alias,creds,sha):
         witness=json.loads(body) if body else {}
         hint=witness.get('stage','unknown')
         require(c==200,f'Worker → D1 chain did not complete (HTTP {c}, stage {hint})')
-        keys={'processedNpc':50002,'eligibleNpc':47502,'npcShards':2,'proofs':3,'encryptedNpcArchives':2,
-              'publishedCertificates':1,'firstShardAwaitedSecond':True,'duplicateReceiptsIgnored':True}
+        keys={'processedNpc':200000,'eligibleNpc':190000,'npcShards':4,'proofs':5,'encryptedNpcArchives':4,
+              'publishedCertificates':1,'withheldUntilAllShards':True,'duplicateReceiptsIgnored':True}
         require(witness.get('ok') is True and witness.get('build')==sha and witness.get('cleanup')==0
             and witness.get('scope')=='isolated-preview-only' and isinstance(witness.get('evidence'),dict)
             and all(witness['evidence'].get(k)==v for k,v in keys.items()),'Worker → D1 chain evidence mismatch')
+        d1=witness.get('d1',{})
+        require(d1.get('rowReadStatements',0)>0 and d1.get('rowWriteStatements',0)>0,
+                'D1 counters are unavailable; do not infer row charges from time')
         ray=h.get('CF-Ray','')
         print(json.dumps({'cloudflareC38WorkerD1Chain':witness,'requestElapsedMs':took,
               'cpuMs':None,'peakMemoryBytes':None,'cfRay':ray if re.fullmatch('[a-f0-9]+-[A-Z]+',ray) else None},sort_keys=True))

@@ -1,4 +1,4 @@
-"""Bundle only the independently isolated two-shard Worker/D1 smoke."""
+"""Bundle only the independently isolated four-shard Worker/D1 smoke."""
 import json
 import re
 import sqlite3
@@ -29,10 +29,10 @@ def bundle(root, live):
     for name in SQL:
         source=(live/(name+'.sql')).read_text(encoding='utf-8')
         if name=='referendum-publication-persistence':
-            # Only the temporary smoke schema permits a 50,002-person fixture.
+            # Only the temporary smoke schema permits a 200,000-person fixture.
             # The committed migration and production gate still require 25M.
             assert source.count('political_population BETWEEN 25000000 AND')==1
-            source=source.replace('political_population BETWEEN 25000000 AND','political_population BETWEEN 50002 AND',1)
+            source=source.replace('political_population BETWEEN 25000000 AND','political_population BETWEEN 200000 AND',1)
         buffer=''
         for line in source.splitlines(keepends=True):
             if not buffer and (not line.strip() or line.lstrip().startswith('--')):

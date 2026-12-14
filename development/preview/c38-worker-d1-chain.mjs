@@ -6,9 +6,34 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
  const namespace='qachain_'+build.slice(0,14)+'_';
  const safe=name=>/^xile_(?:new_|ref_)[a-z0-9_]*$/.test(name);
  const sql=s=>s.replace(/\bxile_(?:new_|ref_)[a-z0-9_]*\b/g,n=>{need(safe(n),'namespace');return namespace+n;});
- const direct=(q,...args)=>database.prepare(q).bind(...args);
+ const stats={attemptedStatements:0,successfulStatements:0,rejectedOperations:0,
+   rowReadStatements:0,rowWriteStatements:0,sqlTimedStatements:0,rowsRead:0,rowsWritten:0,sqlDurationMs:0};
+ let cleaning=false;
+ async function measured(count,send){
+  need(stats.attemptedStatements+count<=(cleaning?300:220),'statement-budget');
+  stats.attemptedStatements+=count;
+  let value;
+  try{value=await send();}catch(error){stats.rejectedOperations++;throw error;}
+  for(const result of Array.isArray(value)?value:[value]){
+   if(result?.success!==true){stats.rejectedOperations++;continue;}
+   stats.successfulStatements++;
+   const m=result.meta??{};
+   if(Number.isSafeInteger(m.rows_read)&&m.rows_read>=0){stats.rowsRead+=m.rows_read;stats.rowReadStatements++;}
+   if(Number.isSafeInteger(m.rows_written)&&m.rows_written>=0){stats.rowsWritten+=m.rows_written;stats.rowWriteStatements++;}
+   const duration=m.timings?.sql_duration_ms??m.duration;
+   if(Number.isFinite(duration)&&duration>=0){stats.sqlDurationMs+=duration;stats.sqlTimedStatements++;}
+  }
+  return value;
+ }
+ function tracked(statement){
+  const all=()=>measured(1,()=>statement.all());
+  return {statement,bind:(...a)=>tracked(statement.bind(...a)),all,
+   first:async(name)=>{const r=await all(),row=r.results[0]??null;return name===undefined?row:(row?.[name]??null);},
+   run:()=>measured(1,()=>statement.run())};
+ }
+ const direct=(q,...args)=>tracked(database.prepare(q).bind(...args));
  const use=typeof database.withSession==='function'?database.withSession('first-primary'):database;
- const db={prepare:q=>use.prepare(sql(q)),batch:xs=>use.batch(xs),withSession:()=>db};
+ const db={prepare:q=>tracked(use.prepare(sql(q))),batch:xs=>measured(xs.length,()=>use.batch(xs.map(x=>x.statement))),withSession:()=>db};
  const q=(s,...p)=>db.prepare(s).bind(...p);
  const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
  const H=x=>x.repeat(64),cid=n=>'PN'+String(n).padStart(9,'0');
@@ -41,17 +66,16 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    key:await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])});
   const ingest=api.newOfficialReceiptIngest({db,verifier,privateBallotVault:vault,requireNpcArchive:true,
    gameNow:()=>end+2,utcNow:()=>Date.now()});
-  const preset={contestId:id,registry,snapshotRoot:H('d'),identityRoot,population:50002,frozenWorldMs:v,
+  const preset={contestId:id,registry,snapshotRoot:H('d'),identityRoot,population:200000,frozenWorldMs:v,
    effects:[{axis:'housing',change:1,verified:true}],version:api.version,memoryRoot:H('e'),
    seed:H('8'),authorityPin:H('f'),proposalText:'仅隔离云端验收：虚构住房政策'};
   const {commitment}=await api.canonicalNpcV2Preset(preset),frozen={...preset,commitment};
   const eligible=ordinal=>ordinal%20!==0;
-  const registered=first=>first===1?47500:2;
-  const plan=[{first:1,count:50000,registered:registered(1)},{first:50001,count:2,registered:registered(50001)}];
+  const plan=Array.from({length:4},(_,part)=>({first:part*50000+1,count:50000,registered:47500}));
   const inserted=await db.batch([
    ...Object.values(keys).map(k=>q('INSERT INTO xile_ref_signer VALUES(?,?,?,?,?,?)',k.keyId,k.source,'Ed25519',k.publicKey,anchorUtc-10000,anchorUtc+600000)),
    q('INSERT INTO xile_ref_publication_approval VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,H('1'),'1',v,anchorUtc,start,end,registry,commitment,H('2'),H('3'),
-    2,47502,50002,JSON.stringify(plan),'qa-private-vault'),
+    2,190000,200000,JSON.stringify(plan),'qa-private-vault'),
    q('INSERT INTO xile_ref_publication_seal VALUES(?,?,?,?)',id,H('1'),'1',v+1),
   ]);
   need(inserted.every(x=>x.success),'seed-acknowledgement');
@@ -98,20 +122,20 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    const receipt=await signed(body);
    need((await ingest(receipt,archive)).accepted===true&&(await ingest(receipt,archive)).accepted===false,'npc-receipt-idempotence');
    summaries.push(body.counts);
-   if(part===0)need((await certify.certify(id)).state==='awaiting-receipts','premature-certificate');
+   if(part===0||part===plan.length-2)need((await certify.certify(id)).state==='awaiting-receipts','premature-certificate');
   }
   phase='certificate';
   need((await certify.certify(id)).state==='certified','certification');
   const final=await certReader.read(id);
-  need(final?.state==='certified'&&final.politicalNpc.registered===47502&&final.player.valid===2
+  need(final?.state==='certified'&&final.politicalNpc.registered===190000&&final.player.valid===2
     &&final.combined.yes===1+summaries.reduce((a,x)=>a+x.yes,0)&&final.combined.no===1+summaries.reduce((a,x)=>a+x.no,0),'published-reconciliation');
   const stored=await q(`SELECT
      (SELECT count(*) FROM xile_ref_npc_private_ballots) archives,
      (SELECT count(*) FROM xile_ref_receipt_proof) proofs,
      (SELECT count(*) FROM xile_ref_certificate) certificates`).first();
-  need(stored?.archives===2&&stored.proofs===3&&stored.certificates===1,'storage-counts');
-  evidence={processedNpc:50002,eligibleNpc:47502,npcShards:2,proofs:3,encryptedNpcArchives:2,
-   publishedCertificates:1,firstShardAwaitedSecond:true,duplicateReceiptsIgnored:true,
+  need(stored?.archives===4&&stored.proofs===5&&stored.certificates===1,'storage-counts');
+  evidence={processedNpc:200000,eligibleNpc:190000,npcShards:4,proofs:5,encryptedNpcArchives:4,
+   publishedCertificates:1,withheldUntilAllShards:true,duplicateReceiptsIgnored:true,
    combinedValid:final.combined.valid,outcome:final.outcome};
  }catch(error){
   const message=String(error);
@@ -123,6 +147,7 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
  }
  return await finish(true,phase);
  async function finish(ok,step){
+  cleaning=true;
   if(owned)try{
    const leftovers=await direct("SELECT name,type FROM sqlite_schema WHERE substr(name,1,?)=?",namespace.length,namespace).all();
    const found=new Set(leftovers.results.map(x=>x.name));
@@ -132,6 +157,6 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    if(drop.length)need((await db.batch(drop)).every(x=>x.success),'cleanup');
    cleanup=(await direct("SELECT count(*) AS n FROM sqlite_schema WHERE substr(name,1,?)=?",namespace.length,namespace).first()).n;
   }catch{cleanup=-1;}
-  return {scope:'isolated-preview-only',ok:ok&&cleanup===0,stage:step,cleanup,...(evidence?{evidence}:{})};
+  return {scope:'isolated-preview-only',ok:ok&&cleanup===0,stage:step,cleanup,d1:{...stats,sqlDurationMs:Math.round(stats.sqlDurationMs*1000)/1000},...(evidence?{evidence}:{})};
  }
 }
