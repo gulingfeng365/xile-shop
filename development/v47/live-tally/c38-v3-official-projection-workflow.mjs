@@ -22,5 +22,21 @@ export class C38VerifiedV3ProjectionFlow extends WorkflowEntrypoint { async run(
  const proofs=await Promise.all([this.env.V3_DIRECTORY.attest(id),this.env.V3_ROLL_WITNESS.attest(id)]);
  const saved=await authority.registerCrosswalk(id,proofs);
  ensure(saved?.verified===true&&saved.id===id,'independent V3 crosswalk not verified');return {id,verified:true};
- });return runOfficialV3Projection(x,step,this.env.PROJECTION);} }
+ });const projected=await runOfficialV3Projection(x,step,this.env.PROJECTION);
+ const authority=this.env.V3_INDEX_AUTHORITY;
+ const index=await step.do('Sign exact 2080 station index',opts,async()=>{
+  await authority.prepareIndex(id);
+  const proofs=await Promise.all([this.env.V3_DIRECTORY.attestIndex(id),this.env.V3_ROLL_WITNESS.attestIndex(id)]);
+  const response=await authority.registerIndex(id,proofs);
+  ensure(response?.verified===true&&response.id===id&&isHash(response.planRoot),'independent station index missing');
+  return response;
+ });
+ const parts=await step.do('Sign exact frozen ballot partition',opts,async()=>{
+  await authority.preparePartition(id);
+  const proof=await Promise.all([this.env.V3_DIRECTORY.attestPartition(id),this.env.V3_ROLL_WITNESS.attestPartition(id)]);
+  const out=await authority.registerPartition(id,proof);
+  ensure(out?.verified===true&&out.id===id&&out.planRoot===index.planRoot&&out.partitionRoot===projected.partitionRoot,'signed station partition not verified');
+  return out;
+ });
+ return {...projected,status:'independently-certified-station-plan',planRoot:parts.planRoot};} }
 export default {fetch(){return new Response(null,{status:404,headers:{'cache-control':'no-store'}});}};
