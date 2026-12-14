@@ -76,11 +76,13 @@ function makeQuestions(items){
 form.addEventListener('invalid',e=>{
  // Constraint validation emits one event per invalid field. Open and focus only
  // the first one so all six sections do not expand after a single click.
+ e.preventDefault();
  if(firstInvalid)return;
- firstInvalid=true;queueMicrotask(()=>{firstInvalid=false;});
+ firstInvalid=true;setTimeout(()=>{firstInvalid=false;},0);
  selectView('register');
  const details=e.target.closest('details');if(details)details.open=true;
- requestAnimationFrame(()=>e.target.focus());
+ status(e.target.validationMessage||'请检查这一项。',true);
+ e.target.focus();
 },true);
 const buttons=p=>[...p.querySelectorAll('button')];
 async function decide(where,value){

@@ -73,7 +73,8 @@ try{
    assert.equal(await closed.evaluate(el=>el.open),false);
    await page.getByRole('button',{name:'提交登记申请'}).click();
    assert.equal(await closed.evaluate(el=>el.open),true);
-   assert.equal(await closed.locator('select').first().evaluate(el=>el===document.activeElement),true);
+   assert.equal(await page.locator('.xp-question-group[open]').count(),2);
+   await page.waitForFunction(()=>document.querySelectorAll('.xp-question-group')[1].querySelector('select')===document.activeElement);
    const lgbtq=page.locator('select[name=q-lgbt-rights]');
    assert.match(await lgbtq.evaluate(el=>el.closest('details').querySelector('summary').innerText),/文化、平等与家庭/);
    for(const topic of await topics.all())if(!await topic.evaluate(el=>el.open))await topic.locator('summary').click();
