@@ -77,3 +77,16 @@ CREATE TRIGGER IF NOT EXISTS xile_ref_station_v3_online_evidence_immutable_updat
  BEFORE UPDATE ON xile_ref_station_v3_online_evidence BEGIN SELECT RAISE(ABORT,'immutable c38 v3 online evidence'); END;
 CREATE TRIGGER IF NOT EXISTS xile_ref_station_v3_online_evidence_immutable_delete
  BEFORE DELETE ON xile_ref_station_v3_online_evidence BEGIN SELECT RAISE(ABORT,'immutable c38 v3 online evidence'); END;
+
+-- REPLACE deletes implicit rows without DELETE triggers when recursive_triggers is off.
+-- Treat an identical replay as a no-op, reject every write that would replace evidence.
+CREATE TRIGGER IF NOT EXISTS xile_ref_station_v3_online_evidence_no_replace
+ BEFORE INSERT ON xile_ref_station_v3_online_evidence
+ WHEN EXISTS(SELECT 1 FROM xile_ref_station_v3_online_evidence x WHERE x.election_id=NEW.election_id AND x.kind=NEW.kind)
+ BEGIN
+ SELECT CASE WHEN EXISTS(
+  SELECT 1 FROM xile_ref_station_v3_online_evidence x WHERE x.election_id=NEW.election_id AND x.kind=NEW.kind
+   AND x.plan_digest=NEW.plan_digest AND x.issue_digest=NEW.issue_digest AND x.publication_seal_root=NEW.publication_seal_root
+   AND x.receipt=NEW.receipt AND x.body_json=NEW.body_json
+ ) THEN RAISE(IGNORE) ELSE RAISE(ABORT,'immutable c38 v3 online evidence replacement') END;
+ END;
