@@ -35,8 +35,8 @@ export function getNpcSchedule(worldMs, profile = {}) {
   if (!Number.isSafeInteger(worldMs) || worldMs < 0) throw new RangeError('invalid_world_ms');
   const { timezoneOffsetMinutes, phases } = normalizeProfile(profile);
   const localMs = worldMs + timezoneOffsetMinutes * 60_000;
-  const minuteOfDay = Math.floor(localMs / 60_000) % 1440;
-  const dayStart = worldMs - (Math.floor(localMs / 86_400_000) * 86_400_000 - timezoneOffsetMinutes * 60_000);
+  const minuteOfDay = ((Math.floor(localMs / 60_000) % 1440) + 1440) % 1440;
+  const dayStart = Math.floor(localMs / 86_400_000) * 86_400_000 - timezoneOffsetMinutes * 60_000;
   const current = phases.find(item => minuteOfDay >= item.startMinute && minuteOfDay < item.endMinute) ?? phases.at(-1);
   const nextLocalMinute = current.endMinute;
   const deltaMinutes = nextLocalMinute - minuteOfDay;
