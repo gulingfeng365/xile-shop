@@ -116,7 +116,7 @@ async function challenge(env,pins,g,proof){
  await Promise.all(pins.signers.map(async k=>{
   const nonce=hex(crypto.getRandomValues(new Uint8Array(32)));
   const q=[g.id,g.commitment,proof.keyHash,nonce];
-  const res=await env[binding(k.scope)].fetch(new Request(endpoint,{method:'POST',redirect:'error',
+  const res=await env[binding(k.scope)].fetch(new Request(endpoint,{method:'POST',redirect:'manual',
    headers:{'Content-Type':'application/json'},body:bytes(q),signal:AbortSignal.timeout(3000)}));
   need(res.status===200&&res.headers.get('content-type')==='text/plain','unavailable');
   const msg=challengeBytes(k.scope,k.keyId,pins.trustRoot,...q);
@@ -128,8 +128,8 @@ async function challenge(env,pins,g,proof){
 async function registered(db,pins,g,release){
  const p=typeof db.withSession==='function'?db.withSession('first-primary'):db;
  const guards=release?` AND EXISTS (
-  SELECT 1 FROM xile_ref_publication_approval a JOIN xile_ref_npc_v2_authority n ON n.contest_id=a.election_id
-  WHERE a.election_id=? AND a.commitment=? AND a.plan_digest=? AND n.manifest_digest=?${pins.owner?' AND a.registry=?':''}
+  SELECT 1 FROM xile_ref_publication_approval a LEFT JOIN xile_c38_v3_owner_form_intent i ON i.election_id=a.election_id JOIN xile_ref_npc_v2_authority n ON n.contest_id=COALESCE(i.roster_id,a.election_id)
+  WHERE a.election_id=? AND a.commitment=? AND a.plan_digest=? AND n.manifest_digest=? AND (i.election_id IS NULL OR (i.roster_id<>a.election_id AND i.npc_manifest=a.npc_manifest AND i.authority_pin=n.manifest_digest AND EXISTS(SELECT 1 FROM xile_ref_national_packages np WHERE np.election_id=i.roster_id AND np.manifest=i.npc_manifest AND np.vault_ref=a.vault_ref) AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked nv WHERE nv.contest_id=i.roster_id) AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked pv WHERE pv.election_id=i.roster_id)))${pins.owner?' AND a.registry=?':''}
  )`:'';
  const rows=await p.prepare(`SELECT s.signer_scope AS scope,s.key_id AS keyId,s.public_key AS publicKey,
   s.not_before_utc_ms AS notBefore,s.not_after_utc_ms AS notAfter FROM xile_ref_signer s
