@@ -20,7 +20,7 @@ const pinQuery=`SELECT contest_id contestId,package_digest packageDigest,roster_
  frozen_world_ms frozenWorldMs,opens_utc_ms opensAt,closes_utc_ms closesAt,authorization_expires_utc_ms expiresAt
  FROM xile_presidential_ballot_pin WHERE contest_id=?`;
 const revokedQuery='SELECT 1 revoked FROM xile_presidential_ballot_revocation WHERE contest_id=?';
-export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePackage,readCurrentUtcMs,readVerifiedMember,
+export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePackage,readCurrentUtcMs,readVerifiedMember,ownerControls,
  readPartyFacts=(ids,t)=>readNpcPartyFacts(db,ids,t)}={}){
  need(db?.prepare&&valid(ID,ownerUid)&&[readPrivatePackage,readCurrentUtcMs,readVerifiedMember,readPartyFacts].every(f=>typeof f==='function'),'service-unbound');
  need(Array.isArray(keys)&&keys.length===2&&roles.every(r=>keys.some(k=>k?.role===r))&&
@@ -62,9 +62,10 @@ export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePac
  }
  async function list(){
   const ids=await all('SELECT contest_id id FROM xile_presidential_ballot_pin ORDER BY opens_utc_ms DESC LIMIT 20');
-  const vetted=await Promise.allSettled(ids.map(x=>load(x.id)));
+  const vetted=await Promise.allSettled(ids.map(async x=>{const action=(await ownerControls?.status("presidential",x.id))?.action;if(action==="delete")return null;if(action==="cancel")return {canceled:x.id};return load(x.id);}));
   const visible=[];
   for(const {value} of vetted){if(!value)continue;
+   if(value.canceled){visible.push({contestId:value.canceled,stage:"canceled",choices:[]});continue;}
    const {a,now}=value;
    // Never expose choices until signed; never expose counts before closing.
    const counts=now<a.closesAt?null:await all('SELECT candidate_id id,COUNT(*) votes FROM xile_presidential_anonymous_ballot WHERE contest_id=? GROUP BY candidate_id',a.contestId);
@@ -75,7 +76,7 @@ export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePac
   return {ok:true,contests:visible};
  }
  async function readNpcPartyBasis(id,kind){
-  if(kind!=='presidential')return null;
+  if(kind!=='presidential'||await ownerControls?.status('presidential',id))return null;
   const now=await load(id);if(!now)return null;
   return {contestId:id,kind:'presidential',frozenWorldMs:now.a.frozenWorldMs,rosterDigest:now.a.rosterDigest,
    ballotDigest:now.p.packageDigest,opensAtUtcMs:now.a.opensAt,closesAtUtcMs:now.a.closesAt,choices:now.a.choices.map(x=>({id:x.id,kind:'presidential-candidate',partyId:x.partyId}))};
@@ -85,6 +86,7 @@ export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePac
  async function cast(id,input,session){
   if(!session)return denied('AUTHENTICATION_REQUIRED',401);
   if(!shapes(input,['candidateId','requestId'])||!valid(ID,input.candidateId)||!valid(UUID,input.requestId))return denied('INVALID_PRESIDENTIAL_BALLOT',400);
+  if(await ownerControls?.status('presidential',id))return denied('PRESIDENTIAL_VOTING_CLOSED',409);
   const v=await load(id);if(!v)return denied('PRESIDENTIAL_BALLOT_UNAVAILABLE',404);
   if(!v.a.choices.some(c=>c.id===input.candidateId))return denied('INVALID_PRESIDENTIAL_CANDIDATE',400);
   const member=await readVerifiedMember({contestId:id,rosterDigest:v.a.rosterDigest,frozenWorldMs:v.a.frozenWorldMs,session});
@@ -99,7 +101,7 @@ export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePac
    await primary(db).prepare('INSERT INTO xile_presidential_cast(contest_id,voter_tag,fingerprint,ballot_nonce,candidate_id) VALUES (?,?,?,?,?)')
     .bind(id,member.voterTag,fp,crypto.randomUUID(),input.candidateId).run();
   }catch(e){
-   if(!/presidential_vote_ineligible|UNIQUE constraint/i.test(String(e)))throw e;
+   if(!/presidential_vote_ineligible|formal_contest_stopped|UNIQUE constraint/i.test(String(e)))throw e;
   }
   const saved=await find();
   return saved?.fingerprint===fp?{ok:true,replayed:false}:denied(saved?'PRESIDENTIAL_ALREADY_VOTED':'PRESIDENTIAL_VOTING_CLOSED',409);
