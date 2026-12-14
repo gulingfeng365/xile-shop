@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 const fileText=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const publicRoute=new URL('./native-v3-public-route.mjs',import.meta.url).href;
 const unbundled=fileText('./original-v3-production-publisher.mjs').replace("'./native-v3-public-route.mjs'",JSON.stringify(publicRoute)).replace("import {WorkerEntrypoint} from 'cloudflare:workers';","class WorkerEntrypoint {}");
@@ -28,15 +29,16 @@ function make(live=true){
  const t=Date.now(),opens=t+(live?650:-500),closes=t+2600,exp=t+50000;
  const iso=x=>new Date(x).toISOString(),world=x=>base+(x-base)*50;
  const options=['赞成','反对'],optionIds=['option-1','option-2'], parts=Array.from({length:500},()=>({}));
+ const requestDigest=createHash('sha256').update(JSON.stringify(['xile-original-v3-form/1',owner,id.slice(8),'交通测试',options,iso(opens),iso(closes),source])).digest('hex');
  doq('INSERT INTO users VALUES(?)',owner);doq('INSERT INTO sessions VALUES(?,?,?)',owner,tok,iso(exp));
- doq('INSERT INTO civic_elections VALUES(?,?,?,?,?)',id,'隔离混合公投','referendum',iso(opens),iso(closes));
+ doq('INSERT INTO civic_elections VALUES(?,?,?,?,?)',id,'交通测试','referendum',iso(opens),iso(closes));
  for(let i=0;i<options.length;i++)doq('INSERT INTO civic_options VALUES(?,?,?,?)',id,optionIds[i],options[i],i+1);
  doq('INSERT INTO civic_roll VALUES(?,?)',id,owner);
  doq('INSERT INTO civic_publications(election_id,published_at) VALUES(?,?)',id,iso(Math.min(t,opens-2)));
  doq('INSERT INTO xile_ref_national_drafts VALUES(?)',id);
  doq('INSERT INTO xile_ref_national_packages VALUES(?,?,?,?,?,?)',source,h('b'),'{}',S('a'),'isolated-archive',exp);
  doq('INSERT INTO xile_ref_npc_v2_authority VALUES(?,?,?,?,?,?,?)',source,JSON.stringify({registry:h('c'),expiresAtUtcMs:exp}),h('d'),'curator',S('d'),'auditor',S('a'));
- doq('INSERT INTO xile_c38_v3_owner_form_intent VALUES(?,?,?,?,?,?,?,?)',id,source,h('b'),h('d'),h('e'),h('f'),JSON.stringify(options),h('a'));
+ doq('INSERT INTO xile_c38_v3_owner_form_intent VALUES(?,?,?,?,?,?,?,?)',id,source,h('b'),h('d'),requestDigest,h('f'),JSON.stringify(options),h('a'));
  doq('INSERT INTO xile_ref_publication_approval VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,h('a'),'1',base,base,world(opens),world(closes),h('c'),h('9'),h('8'),h('b'),1,19176433,25000000,JSON.stringify(parts),'isolated-archive');
  doq('INSERT INTO xile_ref_owner_custody VALUES(?,?,?,?,?,?,?,?,?,?)',id,h('1'),h('2'),h('c'),h('9'),h('3'),h('d'),Math.min(t,opens-10),exp,S('4'));
  doq('INSERT INTO xile_ref_owner_plan VALUES(?,?,?)',id,h('a'),S('6'));
@@ -44,28 +46,31 @@ function make(live=true){
  const pins={owner:{role:'referendum-owner',keyId:'owner-key',officialId:owner,publicKey:pkey}};
  const env={XILE_ELECTION_DB:d1,XILE_V3_ONLINE_RELEASE_MODE:'verified-online-first/1',XILE_C38_STATION_PINS:JSON.stringify(station),XILE_C38_V3_STATION_ROLE_SCOPE:JSON.stringify(station)};
  const verifiedOwnerRelease={id,confirmed:true,npcAuthorityDigest:h('d'),ownerUid:owner,environment:'production',preview:false,planDigest:h('a'),releaseDigest:h('7')};
- const vetted={proposal:{id,proposalText:'交通测试',registry:h('c'),commitment:h('9'),npcManifest:h('b'),authorityPin:h('d'),snapshotRoot:h('5'),playerRollRoot:h('8'),frozenWorldMs:base,clockRevision:1},authorityManifest:{text:'隔离夹具'},privateSeed:h('f'),options,optionIds,requestDigest:h('e'),expiresAtUtcMs:exp,rosters:{politicalNpc:{parts}}};
+ const vetted={proposal:{id,proposalText:'交通测试',registry:h('c'),commitment:h('9'),npcManifest:h('b'),authorityPin:h('d'),snapshotRoot:h('5'),playerRollRoot:h('8'),frozenWorldMs:base,clockRevision:1},authorityManifest:{text:'隔离夹具'},privateSeed:h('f'),options,optionIds,requestDigest,expiresAtUtcMs:exp,rosters:{politicalNpc:{parts}}};
  const sign=()=>signNativeV3Issue({env,id,verifiedOwnerRelease,pins,vetted,ownerKey:keys.privateKey,issued:true});
  const route={ACCOUNTS:d1,ELECTIONS:d1,NATIVE_V3_FORM_MODE:'enabled'};
  const list=async()=>{const r=await app.fetch(new Request(origin+'/api/elections/v3-native'),route);assert.equal(r.status,200);return (await r.json()).polls};
  const vote=async(voterTag=tag)=>app.fetch(new Request(origin+'/api/elections/v3-native',{method:'POST',headers:{origin,cookie,'content-type':'application/json','sec-fetch-site':'same-origin'},body:JSON.stringify({electionId:id,optionId:'option-1',requestId:crypto.randomUUID(),voterTag})}),route);
- return {id,source,db,env,route,opens,closes,doq,q,sign,list,vote,iso};
+ return {id,source,db,env,route,opens,closes,doq,q,sign,list,vote,iso,requestDigest};
 }
 const u=make();
 assert.equal((await u.list()).length,0);
 await assert.rejects(async()=>u.doq('INSERT INTO xile_ref_station_v3_online_release VALUES(?,?,?)',u.id,h('a'),h('e')),/exact current signed V3 online release/);
-const webEnv={...u.route,OWNER_UID:owner,V3_NATIVE_DRAFT_HTTP:{async fetch(){return Response.json({id:u.id,requestDigest:h('e'),rosterId:u.source})}},
+const webEnv={...u.route,OWNER_UID:owner,V3_NATIVE_DRAFT_HTTP:{async fetch(){return Response.json({id:u.id,requestDigest:u.requestDigest,rosterId:u.source})}},
  V3_NATIVE_OWNER_HTTP:{async fetch(){try{return Response.json(await u.sign())}catch(e){console.error(e);throw e}}},
  V3_NATIVE_PUBLICATION:{async create(){} }};
 const started=Date.now();
-const submit=await app.fetch(new Request(origin+'/api/elections/referendum',{method:'POST',headers:{origin,cookie,'content-type':'application/json','sec-fetch-site':'same-origin'},body:JSON.stringify({title:'隔离混合公投',options:['赞成','反对'],requestId:u.id.slice(8),rosterId:u.source,sessionTag:tag,opensAt:u.iso(u.opens),closesAt:u.iso(u.closes)})}),webEnv);
+const submitForm=async (title='交通测试')=>app.fetch(new Request(origin+'/api/elections/referendum',{method:'POST',headers:{origin,cookie,'content-type':'application/json','sec-fetch-site':'same-origin'},body:JSON.stringify({title,options:['赞成','反对'],requestId:u.id.slice(8),rosterId:u.source,sessionTag:tag,opensAt:u.iso(u.opens),closesAt:u.iso(u.closes)})}),webEnv);
+const submit=await submitForm();
 const msg=await submit.json();
 assert.equal(submit.status,200,JSON.stringify(msg));assert.equal(msg.published,true);assert.equal(msg.npcPreparing,true);
 assert.equal(u.q('SELECT count(*) n FROM xile_ref_station_v3_evidence').n,0);
 assert.equal((await u.list())[0].status,'scheduled');assert.equal((await u.vote()).status,409);
 console.log('original form -> true signed seal in '+(Date.now()-started)+' ms (local isolated); immediately listed without NPC partitions');
 await new Promise(res=>setTimeout(res,Math.max(0,u.opens-Date.now()+15)));
-assert.equal((await u.list())[0].status,'open');assert.equal((await u.list())[0].npcEvidenceReady,false);
+assert.equal((await u.list())[0].status,'open');
+const replay=await submitForm();assert.equal(replay.status,200);assert.equal((await replay.json()).replayed,true);
+assert.equal((await submitForm('另一个议题')).status,409);assert.equal((await u.list())[0].npcEvidenceReady,false);
 assert.equal((await u.vote('not-authorized')).status,400);assert.equal((await u.vote()).status,201);assert.equal((await u.vote()).status,409);
 assert.equal(u.q('SELECT count(*) n FROM civic_ballots').n,1);
 assert.equal((await u.list())[0].cast,null);
