@@ -62,7 +62,7 @@ export function createPresidentialBallotService({db,ownerUid,keys,readPrivatePac
  }
  async function list(){
   const ids=await all('SELECT contest_id id FROM xile_presidential_ballot_pin ORDER BY opens_utc_ms DESC LIMIT 20');
-  const vetted=await Promise.allSettled(ids.map(async x=>{const action=(await ownerControls?.status("presidential",x.id))?.action;if(action==="delete")return null;if(action==="cancel")return {canceled:x.id};return load(x.id);}));
+  const vetted=await Promise.allSettled(ids.map(async x=>{const action=(await ownerControls?.status("presidential",x.id))?.action;if(action==="delete")return null;const verified=await load(x.id);if(!verified)return null;if(action==="cancel")return {canceled:x.id};return verified;}));
   const visible=[];
   for(const {value} of vetted){if(!value)continue;
    if(value.canceled){visible.push({contestId:value.canceled,stage:"canceled",choices:[]});continue;}
