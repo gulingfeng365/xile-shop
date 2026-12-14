@@ -4,8 +4,8 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
  const need=(v,m)=>{if(!v)throw Error(m);};
  need(/^[a-f0-9]{40}$/.test(build)&&database&&typeof database.batch==='function','chain-context');
  const namespace='qachain_'+build.slice(0,14)+'_';
- const safe=name=>/^xile_(?:new_referendum|ref_)[a-z0-9_]*$/.test(name);
- const sql=s=>s.replace(/\bxile_(?:new_referendum|ref_)[a-z0-9_]*\b/g,n=>{need(safe(n),'namespace');return namespace+n;});
+ const safe=name=>/^xile_(?:new_|ref_)[a-z0-9_]*$/.test(name);
+ const sql=s=>s.replace(/\bxile_(?:new_|ref_)[a-z0-9_]*\b/g,n=>{need(safe(n),'namespace');return namespace+n;});
  const direct=(q,...args)=>database.prepare(q).bind(...args);
  const use=typeof database.withSession==='function'?database.withSession('first-primary'):database;
  const db={prepare:q=>use.prepare(sql(q)),batch:xs=>use.batch(xs),withSession:()=>db};
@@ -23,6 +23,10 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
   owned=true;
   phase='test-schema';
   for(let i=0;i<ddl.length;i+=12)need((await db.batch(ddl.slice(i,i+12).map(x=>q(x)))).every(x=>x.success),'migration');
+  // Check the actual attached trigger, not merely CREATE IF NOT EXISTS: the
+  // test database already has an older unprefixed trigger with the same name.
+  const guard=await direct(`SELECT tbl_name FROM sqlite_schema WHERE type='trigger' AND name=?`,namespace+'xile_new_progress_guard').first();
+  need(guard?.tbl_name===namespace+'xile_new_referendum_progress','namespaced-close-guard-missing');
   phase='prepare';
   const keys={};for(const scope of ['player','political-npc','certifier']){
    const pair=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
