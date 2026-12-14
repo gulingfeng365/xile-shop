@@ -1,0 +1,7 @@
+import {settleTransit} from './transit-settlement.mjs';
+
+const assert=(ok)=>{if(!ok)throw Error('Assertion failed')};
+function make(opts={}){let state='reserved',captures=0,held=false,released=false,retry=0;const world={invoice:async()=>({status:state,key:'synthetic',minor:23}),cancelIfReserved:async()=>{if(state==='reserved')state='cancelled'},commitToCapture:async()=>{if(opts.cancel){state='cancelled';return false}if(state!=='reserved')return false;state='capture-committed';return true},issueOnce:async()=>{if(opts.issueTimeout&&retry++===0)throw Error('unknown issue');state='issued';return true}};const wallet={holdOnce:async()=>opts.decline?{state:'declined'}:(held=true,{state:'held'}),releaseOnce:async()=>{released=true},captureOnce:async()=>{if(!captures)captures++;return {state:'captured'}}};return {world,wallet,stats:()=>({state,captures,held,released})}}
+let a=make({issueTimeout:true});try{await settleTransit('k',a.world,a.wallet);throw Error('must throw')}catch(e){assert(e.message==='unknown issue')}assert(a.stats().state==='capture-committed');assert((await settleTransit('k',a.world,a.wallet)).state==='issued');assert((await settleTransit('k',a.world,a.wallet)).state==='issued');assert(a.stats().captures===1);
+a=make({decline:true});assert((await settleTransit('k',a.world,a.wallet)).state==='cancelled');assert(a.stats().captures===0);
+a=make({cancel:true});await settleTransit('k',a.world,a.wallet);assert(a.stats().released&&a.stats().captures===0);
