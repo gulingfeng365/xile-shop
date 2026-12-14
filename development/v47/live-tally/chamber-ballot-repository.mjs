@@ -66,10 +66,18 @@ const readBasis=`SELECT c.contest_id,c.scope_id,c.period_id,c.rule_version,c.ros
  JOIN xile_chamber_ballot_seal s USING(contest_id) CROSS JOIN xile_world_now w
  WHERE c.contest_id=?1 AND c.polls_open_ms<=w.world_ms AND w.world_ms<c.polls_close_ms
  AND NOT EXISTS(SELECT 1 FROM xile_chamber_contest_stop q WHERE q.contest_id=c.contest_id)`;
+const readNationalBasis=readBasis
+ .replace('JOIN xile_chamber_ballot_seal s USING(contest_id) CROSS JOIN xile_world_now w',
+ 'JOIN xile_chamber_ballot_seal s USING(contest_id) JOIN xile_chamber_national_release n USING(contest_id) CROSS JOIN xile_world_now w')
+ .replace('c.polls_open_ms<=w.world_ms AND w.world_ms<c.polls_close_ms',
+ "n.poll_open_ms<=(CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END) AND (CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END)<n.poll_close_ms");
 const readPrior=`SELECT source,request_id,actor_tag,request_tag FROM xile_chamber_ballot_receipt WHERE contest_id=?1 AND cid=?2`;
 const writeBallot=`INSERT INTO xile_chamber_ballot_cast
  (contest_id,cid,source,request_id,actor_tag,request_tag,checked_root,checked_roster_revision,checked_directory_revision,
   checked_ballot_format,independent_nomination_id,party_slate_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`;
+
+const writeNationalBallot=writeBallot.replace('xile_chamber_ballot_cast','xile_chamber_national_station_cast')
+ .replace('party_slate_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)','party_slate_id,checked_station_id,nonce) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
 
 function parse(input) {
  if(!input||typeof input!=='object'||Array.isArray(input)) return null;
@@ -85,7 +93,7 @@ function parse(input) {
 const sqRace=/xile_chamber_ballot_(duplicate|invalid_choice|stale_or_closed)/;
 // Keys and verifier are server bindings; readProof retrieves a candidate Merkle
 // proof from the registrar using the authenticated CID (never from HTTP).
-export async function createChamberBallotRepository({db,verifier,authenticate,readProof,votingTagKey,memberTagKey}={}) {
+export async function createChamberBallotRepository({db,verifier,authenticate,readProof,votingTagKey,memberTagKey,readNationalStation}={}) {
  if(!db||typeof db.prepare!=='function'||!verifier?.contest||typeof verifier.selectEligible!=='function'||
     typeof authenticate!=='function'||typeof readProof!=='function') throw new Error('Missing authoritative ballot bindings');
  if(votingTagKey instanceof Uint8Array&&memberTagKey instanceof Uint8Array&&votingTagKey.length===memberTagKey.length&&
@@ -113,7 +121,7 @@ export async function createChamberBallotRepository({db,verifier,authenticate,re
    };
    const prior=await replay();
    if(prior) return prior;
-   const b=await primary.prepare(readBasis).bind(context.contestId).first();
+   const b=await primary.prepare(readNationalStation?readNationalBasis:readBasis).bind(context.contestId).first();
    if(!b) return fail('BALLOT_NOT_OPEN',409);
    if(b.contest_id!==context.contestId||b.scope_id!==context.scopeId||b.rule_version!==context.ruleVersion||
       b.period_id!==context.periodId||b.roster_revision!==context.rosterRevision||
@@ -133,9 +141,17 @@ export async function createChamberBallotRepository({db,verifier,authenticate,re
       proof.cid!==cid||proof.source!==sub||proof.root!==root||proof.count!==count||
       !await verifyChamberMembership({root,count,leaf,index:proof.index,siblings:proof.siblings}))
        return fail('BALLOT_NOT_AUTHORIZED',403);
+   const args=[context.contestId,cid,sub,requestId,actorTag,requestTag,root,context.rosterRevision,
+     context.directoryRevision,b.ballot_format,independentNominationId,partySlateId];
+   if(readNationalStation){
+    const station=await readNationalStation({context,cid,source:sub,participantRoot:root,subjectTag});
+    if(station?.contestId!==context.contestId||station.cid!==cid||station.source!==sub||
+       station.rosterRevision!==context.rosterRevision||station.directoryRevision!==context.directoryRevision||
+       station.participantRoot!==root||!okId(station.id))return fail('BALLOT_NOT_AUTHORIZED',403);
+    args.push(station.id,toHex(crypto.getRandomValues(new Uint8Array(16))));
+   }
    try {
-    await primary.prepare(writeBallot).bind(context.contestId,cid,sub,requestId,actorTag,requestTag,root,context.rosterRevision,
-      context.directoryRevision,b.ballot_format,independentNominationId,partySlateId).run();
+    await primary.prepare(readNationalStation?writeNationalBallot:writeBallot).bind(...args).run();
    } catch(error) {
     const raced=await replay();
     if(raced) return raced;
@@ -143,6 +159,8 @@ export async function createChamberBallotRepository({db,verifier,authenticate,re
     if(/UNIQUE constraint failed:\s*xile_chamber_ballot_receipt\.contest_id,\s*xile_chamber_ballot_receipt\.actor_tag(?=\s|:|$)/.test(String(error)))
       return fail('BALLOT_ALREADY_CAST',409);
     if(/xile_chamber_ballot_invalid_choice/.test(String(error))) return fail('INVALID_BALLOT_CHOICE',400);
+    if(/national_station_minute_full/.test(String(error)))return fail('POLLING_STATION_MINUTE_FULL',429);
+    if(/national_station_register_full/.test(String(error)))return fail('POLLING_STATION_REGISTER_FULL',409);
     if(sqRace.test(String(error))) return fail('BALLOT_NOT_OPEN',409);
     throw error;
    }
