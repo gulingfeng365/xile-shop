@@ -138,6 +138,17 @@ export function createOwnerApprovalWorkerV2(resolve){
    const g={id,commitment:p.commitment,registry:p.registry,approvalEpoch:reviewDigest,approvalMode:MODE,
     ownerUid:uid,buildDigest,npcAuthorityDigest:p.authorityPin,trustRoot:pins.trustRoot,environment:'production',
     scope:SCOPE,kind:'referendum',preview:false,active:true,revoked:false,approvedAt:c.serverMs,expiresAtUtcMs};
+   if(native){
+    // The authoritative D1 clock and this Worker can differ briefly. Do not
+    // backdate the owner grant or accept a statement dated in the future.
+    const wait=g.approvedAt-Date.now();
+    const opensUtc=Date.parse(d.opensAt);
+    need(wait<=1500,'native-clock-skew');
+    need(Date.now()+Math.max(0,wait)<opensUtc,'native-opening-window-elapsed');
+    if(wait>0)await new Promise(done=>setTimeout(done,wait+5));
+    need(Date.now()>=g.approvedAt,'native-clock-skew');
+    need(Date.now()<opensUtc,'native-opening-window-elapsed');
+   }
    const key=await loadKey(env);
    g.ownerSignature=await sign(key,custodyOwnerApprovalBytesV2(pins,g));
    const custody=await createOfficialOwnerCustodyV2({env,publicPins,buildDigest,readCurrentGrant:async()=>g});
@@ -145,6 +156,7 @@ export function createOwnerApprovalWorkerV2(resolve){
     readProposal:async()=>p,readLaw:async()=>law,readTerritory:async()=>null,readClock,
     readVerifiedRosters:async()=>r,readSigningCustody:custody.readSigningCustody});
    const ticket=await gate.check(id,null);
+   if(native&&ticket.ready!==true){const raw=Array.isArray(ticket.codes)?ticket.codes:[];const codes=raw.filter(x=>typeof x==='string'&&/^[a-z0-9-]{4,85}$/.test(x));console.warn('native-v3-approval-gate',...codes);throw Error('owner-approval:'+String(codes[0]||'release-proof-denied'));}
    need(ticket.ready===true&&ticket.kind==='referendum'&&hash(ticket.planDigest),'not-authorized');
    g.planDigest=ticket.planDigest;
    g.ownerConfirmation=await sign(key,custodyOwnerReleaseBytesV2(pins,g));
