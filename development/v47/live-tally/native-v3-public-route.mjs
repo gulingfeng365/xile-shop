@@ -10,8 +10,10 @@ const joins=`FROM xile_c38_v3_owner_form_intent i JOIN civic_elections e ON e.id
  JOIN xile_ref_publication_seal s ON s.election_id=e.id
  JOIN xile_ref_publication_approval a ON a.election_id=e.id AND a.plan_digest=s.plan_digest AND a.npc_manifest=i.npc_manifest
  JOIN xile_ref_station_v3_owner_extension x ON x.election_id=e.id AND x.plan_digest=s.plan_digest
- JOIN xile_ref_station_v3_evidence p ON p.election_id=e.id AND p.kind='partitions' AND p.plan_digest=s.plan_digest
- WHERE NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=e.id)
+ LEFT JOIN xile_ref_station_v3_evidence p ON p.election_id=e.id AND p.kind='partitions' AND p.plan_digest=s.plan_digest
+ LEFT JOIN xile_ref_station_v3_online_release l ON l.election_id=e.id AND l.plan_digest=s.plan_digest AND l.issue_digest=x.issue_policy_digest
+ WHERE (p.election_id IS NOT NULL OR l.election_id IS NOT NULL)
+ AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(e.id,i.roster_id))
  AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked z WHERE z.contest_id=i.roster_id)`;
 async function player(req,accounts){
  const cookies=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('__Host-xile_session='));
@@ -25,7 +27,7 @@ async function list(db,identity){
  const [clock,rows]=await Promise.all([
   q("SELECT CAST(unixepoch('subsec')*1000 AS INTEGER) now").first(),
   q(`SELECT e.id,e.title,e.opens_at,e.closes_at,a.player_registered,a.npc_registered,a.plan_digest,i.npc_manifest,
-   v.closed_by_ms,
+   v.closed_by_ms,(p.election_id IS NOT NULL) AS npc_evidence_ready,
    EXISTS(SELECT 1 FROM civic_roll r WHERE r.election_id=e.id AND r.user_id=?1) eligible,
    EXISTS(SELECT 1 FROM civic_receipts r WHERE r.election_id=e.id AND r.user_id=?1) voted,
    (SELECT COALESCE(json_group_array(json_array(id,label,player)), '[]') FROM (SELECT o.id,o.label,
@@ -75,8 +77,10 @@ async function list(db,identity){
   }
   elections.push({id:r.id,title:r.title,kind:'referendum',nativeV3:true,stage,opensAt:r.opens_at,closesAt:r.closes_at,
    eligible:!!identity&&!!r.eligible,hasVoted:!!identity&&!!r.voted,registered:reg,cast:cast??0,
+   npcEvidenceReady:r.npc_evidence_ready===1,
    options:opts.map(x=>({id:x[0],label:x[1],votes:totals?.[x[0]]??null}))});
   polls.push({id:r.id,title:r.title,opensAt:r.opens_at,closesAt:r.closes_at,status,registered:reg,cast,
+   npcEvidenceReady:r.npc_evidence_ready===1,
    turnout:cast===null?null:reg?cast/reg:0,stationsReported:stage==='closed'?reported:null,stationsTotal:stage==='closed'?2080:null,
    options:opts.map(x=>({id:x[0],label:x[1],total:totals?.[x[0]]??null})),countModel:'xile-national-station-policy-v3'});
  }
@@ -108,3 +112,4 @@ export async function nativeV3ElectionRequest(req,env){
  }catch{return result({error:'暂时无法核实新版投票。'},503);}
  return result({error:'请求方式无效。'},405);
 }
+
