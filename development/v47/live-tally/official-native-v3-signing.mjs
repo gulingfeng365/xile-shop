@@ -107,6 +107,33 @@ export async function signNativeV3Issue({env,id,verifiedOwnerRelease,pins,vetted
   }catch(e){if(!exact(await readSaved()))throw e;}
   need(exact(await readSaved()),'signed native V3 issue receipt drift');
  }
+ if(env.XILE_V3_ONLINE_RELEASE_MODE==='verified-online-first/1'){
+  // This is a genuine publication, not a draft flag. The transaction pins the
+  // exact verified owner/issue signatures before the official seal materializes
+  // the player ballot box. Both rows roll back if the window is no longer valid.
+  const saved=()=>q(`SELECT s.plan_digest,s.clock_revision,o.issue_digest,
+    s.published_at_game_ms FROM xile_ref_station_v3_online_release o
+    JOIN xile_ref_publication_seal s ON s.election_id=o.election_id AND s.plan_digest=o.plan_digest
+    JOIN xile_c38_v3_owner_form_intent i ON i.election_id=o.election_id
+    WHERE o.election_id=?
+     AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked WHERE election_id IN(o.election_id,i.roster_id))
+     AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked WHERE contest_id IN(o.election_id,i.roster_id))`,id).first();
+  const equals=r=>r?.plan_digest===release.planDigest&&String(r.clock_revision)===String(release.clockRevision)&&r.issue_digest===issuePolicyDigest;
+  if(!equals(await saved())){
+   const write=await db.batch([
+    q(`INSERT INTO xile_ref_station_v3_online_release VALUES(?,?,?)
+       ON CONFLICT(election_id) DO NOTHING`,id,release.planDigest,issuePolicyDigest),
+    q(`INSERT INTO xile_ref_publication_seal
+       SELECT a.election_id,a.plan_digest,a.clock_revision,
+        a.world_at_anchor+(CAST(unixepoch('subsec')*1000 AS INTEGER)-a.utc_at_anchor)*50
+       FROM xile_ref_publication_approval a
+       JOIN xile_ref_station_v3_online_release o ON o.election_id=a.election_id AND o.plan_digest=a.plan_digest
+       WHERE a.election_id=? AND a.plan_digest=? AND o.issue_digest=?`,id,release.planDigest,issuePolicyDigest)
+   ]);
+   need(write.every(x=>x.success)&&equals(await saved()),'online-player-release-not-committed');
+  }
+  return {id,planDigest:release.planDigest,countModel:MAP_VERSION_V3,authorized:true,published:true,npcPreparing:true};
+ }
  return {id,planDigest:release.planDigest,countModel:MAP_VERSION_V3,authorized:true,published:false};
 }
 const hashish=x=>typeof x==='string'&&H.test(x);
