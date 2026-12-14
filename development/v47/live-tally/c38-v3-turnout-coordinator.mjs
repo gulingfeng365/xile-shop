@@ -16,7 +16,7 @@ export function createV3TurnoutCoordinator({env,readSealedContext,readCountConte
   yes(c?.verified===true&&c.kind==='referendum'&&c.id===electionId&&c.mapVersion===MAP_VERSION_V3
    &&c.directoryRoot===await directoryRootV3()&&H.test(c.planDigest)&&H.test(c.npcManifest)&&
    c.timing?.clock==='wall'&&positive(t.publishedAt,0)&&positive(t.opensAt,t.publishedAt)&&positive(t.closesAt,t.opensAt+1)&&
-   positive(c.totalParts)&&c.totalParts<=2000&&Array.isArray(c.optionIds)&&c.optionIds.length>=2&&H.test(c.privateSeed),'authorized future V3 evidence only');
+   positive(c.totalParts)&&c.totalParts<=2000&&Array.isArray(c.optionIds)&&c.optionIds.length>=2&&H.test(c.privateSeed)&&typeof c.readVerifiedStationRegistration==='function','authorized future V3 evidence only');
   return c;
  }
  function setting(c,station){return {station,opensAt:c.timing.opensAt,closesAt:c.timing.closesAt,seed:c.privateSeed,optionIds:c.optionIds,stationKit:stationResourceV3(station,'referendum')};}
@@ -50,15 +50,30 @@ export function createV3TurnoutCoordinator({env,readSealedContext,readCountConte
    }
   };
  }
+
+ async function readPrivateStationPlan(c,station){
+  const chunks=await store.getStationThroughParts({electionId:c.id,manifest:c.npcManifest,planDigest:c.planDigest,station});
+  if(!Array.isArray(chunks)||chunks.length!==c.totalParts)return null;
+  yes(chunks.every((x,i)=>x.part===i&&H.test(x.rollRoot)&&(x.frontier===null||x.frontier?.station===station)),'checkpoint merge evidence invalid');
+  const p=joinPrivateStationFrontiers(setting(c,station),chunks.map(x=>x.frontier).filter(Boolean));
+  const expected=await c.readVerifiedStationRegistration(station);
+  yes(positive(expected,0)&&expected===p.registered,'independent station registration proof did not match');
+  return p;
+ }
+ // For a private warehouse only. Never expose this method through a route.
+ async function preparePrivateStation(id,station){
+  yes(stationIndex.has(station),'not a physical station');
+  const c=await context(id);
+  if(now()>=c.timing.closesAt)return null;
+  const p=await readPrivateStationPlan(c,station);if(!p||now()>=c.timing.closesAt)return null;
+  return {electionId:id,planDigest:c.planDigest,npcManifest:c.npcManifest,...p};
+ }
  async function checkStation(id,station,observedAt){
   yes(stationIndex.has(station)&&positive(observedAt,0),'authorized wall observation required');
-  const c=await context(id,observedAt);
-  const chunks=await store.getStationThroughParts({electionId:id,manifest:c.npcManifest,planDigest:c.planDigest,station});
-  if(!Array.isArray(chunks)||chunks.length!==c.totalParts)return {station,status:'waiting-for-verified-roster'};
-  yes(chunks.every((x,i)=>x.part===i&&H.test(x.rollRoot)&&(x.frontier===null||x.frontier?.station===station)),'checkpoint merge evidence invalid');
-  const verified=joinPrivateStationFrontiers(setting(c,station),chunks.map(x=>x.frontier).filter(Boolean));
-  return {station,status:observedAt>=c.timing.closesAt?'ready-for-certification':'voting',participation:turnoutAt(verified,observedAt),
-   stationResult:stationOptionTotals(verified,{at:observedAt,verified:true})};
+  const c=await context(id,observedAt),result=await readPrivateStationPlan(c,station);
+  if(!result)return {station,status:'waiting-for-verified-roster'};
+  return {station,status:observedAt>=c.timing.closesAt?'ready-for-certification':'voting',participation:turnoutAt(result,observedAt),
+   stationResult:stationOptionTotals(result,{at:observedAt,verified:true})};
  }
- return {openPart,checkStation};
+ return {openPart,checkStation,preparePrivateStation};
 }
