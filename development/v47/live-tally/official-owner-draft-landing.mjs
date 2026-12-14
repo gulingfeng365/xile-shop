@@ -20,12 +20,12 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  <p>名册签发并验签后才能发布；保存草案不会开票。</p>
  <label>草案编号<input id="release-id" maxlength="44" spellcheck="false" autocomplete="off"></label>
  <button type="button" id="review">读取验签结果</button>
- <p id="release-data" aria-live="polite"></p><button type="button" id="publish" hidden>批准并正式发布</button><div id="publish-confirmation" hidden><p>请确认发布上面这份草案。</p><button type="button" id="confirm-publish">确认发布</button> <button type="button" id="cancel-publish">取消</button></div></section>`:''}
+ <p id="release-data" aria-live="polite"></p><button type="button" id="publish" hidden>批准并正式发布</button></section>`:''}
  <script nonce="${nonce}">
  const form=document.getElementById('draft'),status=document.getElementById('status'),btn=form.querySelector('button');
  let tag='',draftAttempt=null;
  const box=document.getElementById('release'),incoming=location.hash.slice(1),rid=box?.querySelector('#release-id'),read=box?.querySelector('#review'),publish=box?.querySelector('#publish'),details=box?.querySelector('#release-data');
- const goodId=s=>/^c38-ref-[0-9a-f-]{36}$/.test(s||'');let decision=null,releaseBusy=false,confirming=null;
+ const goodId=s=>/^c38-ref-[0-9a-f-]{36}$/.test(s||'');let decision=null,releaseBusy=false;
  const announce=s=>{if(details)details.textContent=s;};
  function readyUI(){
   if(!box)return;box.hidden=false;
@@ -52,22 +52,19 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  async function change(op,id,reviewDigest){
   const headers={'Accept':'application/json','X-Xile-Civic-Session':tag};
   if(reviewDigest)headers['X-Xile-Civic-Review']=reviewDigest;
-  const r=await fetch('/api/admin/governance/referendums/'+id+'/'+op,{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers,signal:AbortSignal.timeout(25000)});
+  const r=await fetch('/api/admin/governance/referendums/'+id+'/'+op,{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers,...(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(25000)}:{})});
   if(r.status===401||r.status===403)throw Error('官网未确认你的站主权限，请在同一浏览器登录后重试。');
   if(!r.ok)throw Error(op==='review'?'草案尚未具备发布条件，或已过拟开票时间。':op==='approve'?'官网没有记录本次批准。':'正式发布尚未确认。');
   return r.json();
  }
  const fmtDate=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
  if(box){
-  const confirmation=box.querySelector('#publish-confirmation'), confirmPublish=box.querySelector('#confirm-publish'),cancelPublish=box.querySelector('#cancel-publish');
-  const resetConfirmation=()=>{confirming=null;confirmation.hidden=true;};
-  rid.addEventListener('input',()=>{resetConfirmation();decision=null;publish.hidden=true;announce('');});
-  cancelPublish.addEventListener('click',()=>{resetConfirmation();publish.focus();});
+  rid.addEventListener('input',()=>{decision=null;publish.hidden=true;announce('');});
   read.addEventListener('click',async()=>{
    if(!tag||releaseBusy)return;
    const id=rid.value.trim();
    if(!goodId(id)){announce('请输入有效的草案编号。');return;}
-   resetConfirmation();decision=null;publish.hidden=true;releaseBusy=true;read.disabled=true;rid.disabled=true;announce('正在核验正式选民名单…');
+   decision=null;publish.hidden=true;releaseBusy=true;read.disabled=true;rid.disabled=true;announce('正在核验正式选民名单…');
    try{const x=await change('review',id);
     if(x.id!==id||!validTag(x.reviewDigest)||typeof x.title!=='string'||!Number.isSafeInteger(x.player)||x.player<0||
        !Number.isSafeInteger(x.politicalNpc)||x.politicalNpc<0||!Number.isFinite(Date.parse(x.opensAt))||Date.parse(x.opensAt)<=Date.now()||
@@ -79,12 +76,9 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
    finally{releaseBusy=false;rid.disabled=false;read.disabled=false;}
   });
   publish.addEventListener('click',async()=>{
-   if(!tag||releaseBusy||!decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now())return;
-   confirming=decision;confirmation.hidden=false;confirmPublish.focus();
-  });
-  confirmPublish.addEventListener('click',async()=>{
-   if(!tag||releaseBusy||!decision||confirming!==decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now()){resetConfirmation();announce('草案已变更或已到开票时间，未发布。');return;}
-   resetConfirmation();releaseBusy=true;rid.disabled=true;read.disabled=true;publish.disabled=true;
+   if(!tag||releaseBusy)return;
+   if(!decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now()){announce('草案已变更或已到开票时间，未发布。');return;}
+   releaseBusy=true;rid.disabled=true;read.disabled=true;publish.disabled=true;
    try{const a=await change('approve',decision.id,decision.reviewDigest);
     if(a.id!==decision.id||a.approved!==true||a.reviewDigest!==decision.reviewDigest)throw Error('批准尚未确认。');
     const x=await change('publish',decision.id);
@@ -104,7 +98,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  fetch('/api/elections',{cache:'no-store',credentials:'same-origin',redirect:'error'}).then(r=>{if(!r.ok)throw Error();return r.json();})
  .then(s=>{if(s?.authenticated!==true||s.canPublish!==true||!validTag(s.voterTag)){
   status.textContent='请登录有公投权限的站主账号。';return;
- }tag=s.voterTag;form.hidden=false;readyUI();status.textContent='已核对站主登录状态。';})
+ }tag=s.voterTag;form.hidden=false;readyUI();status.textContent='已核对站主登录状态。';if(box&&goodId(incoming))read.click();})
  .catch(()=>{status.textContent='登录状态无法核实，请刷新页面。';});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!tag||btn.disabled)return;
