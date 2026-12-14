@@ -21,6 +21,8 @@ export function planNpcQuota(input={}) {
   if(!int(now,1)||!int(leaseMs,1_000,FRESH_MS)||typeof contestId!=='string'||
     !/^[A-Za-z0-9_-]{1,64}$/.test(contestId)||!int(population,25_000_000,100_000_000))
     return stop('invalid-context');
+  const phase=input.phase;
+  if(phase!==undefined&&!['profile','roll','partition'].includes(phase))return stop('invalid-phase');
   const count=Math.ceil(population/size);
   if(!int(part,0,count-1)||!int(attempt,0,1))return stop('invalid-attempt');
   if(status?.freshness!=='fresh'||!vector(status.projected)||!int(status.at,1,now)||
@@ -50,7 +52,7 @@ export function planNpcQuota(input={}) {
   if(paused.length||limited.length)return Object.freeze({...stop('over-budget'),...report});
   // Only reserve the next attempt. Re-read status and repeat before each attempt;
   // do not convert a whole-contest forecast into a 500-shard permit.
-  const ticket=Object.freeze({job:'civic2:'+contestId+':'+part+':'+attempt,kind:'population',
+  const ticket=Object.freeze({job:'civic2:'+contestId+':'+(phase?phase+':':'')+part+':'+attempt,kind:'population',
     estimate:Object.freeze({...ceiling}),ttlMs});
   return Object.freeze({...report,admit:true,ticket,claimBefore:now+ttlMs,
     expectedRows:Math.min(size,population-part*size)});

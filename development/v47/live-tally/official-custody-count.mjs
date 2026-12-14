@@ -1,3 +1,4 @@
+import {createC38OpsProvider} from './official-c38-ops-provider.mjs';
 // Named private RPC only; never mount on Pages, fetch(), previews or public
 // routes. Keep official-custody-worker.mjs as the default challenge-only fetch.
 // Bind this entrypoint only to the approved scheduler. The only input is id.
@@ -148,9 +149,10 @@ async function run(env,id,{publicPins,buildDigest,playerRollKey,npc}){
   let metric;
   try{metric=await measure(ticket,once);}finally{active=false;}
   need(used&&execution,'missing-run');
-  return {verifiedMeter:metric?.verifiedMeter,job:metric?.job,actual:metric?.actual,result:await execution};
+  return {hold:metric?.hold,verifiedMeter:metric?.verifiedMeter,job:metric?.job,actual:metric?.actual,result:await execution};
  }});
  const result=await scheduler(id);
+ if(result.checkpointed&&result.status==='ceiling-held')return status('npc-recorded-bounded');
  return status(result.checkpointed&&result.status==='metered'?'npc-recorded':result.status);
 }
 
@@ -164,6 +166,12 @@ export function bindPrivateC38Counter(WorkerEntrypoint,resolvePrivate){
    try{
     need(arguments.length===1&&contest(id)&&this.env.ENVIRONMENT==='production'&&
      this.env.XILE_C38_COUNTER==='enabled'&&typeof resolvePrivate==='function','disabled');
+    if(this.env.SCOPE==='political-npc'&&this.env.XILE_C38_COST_MODE==='held-ceiling-v1'){
+     const p=await createC38OpsProvider({env:this.env,readPlatform:target=>this.env.XILE_C38_LIMITS.readPlatform(target)});
+     const resources=await resolvePrivate(p.wrappedEnv);
+     const npc={...resources.npc,quota:p.quota,readBudget:p.readBudget,readNeed:p.readNeed,measure:p.measure};
+     return await run(p.wrappedEnv,id,{...resources,npc});
+    }
     return await run(this.env,id,await resolvePrivate(this.env));
    }catch{return status('unavailable');}
   }

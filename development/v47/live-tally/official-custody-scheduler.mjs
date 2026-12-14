@@ -1,3 +1,4 @@
+import {assertC38SchedulerBudget,c38AttemptState} from './official-c38-ops-provider.mjs';
 // Dedicated scheduled-only Worker. No fetch handler or public route. Bind only
 // the three named C38Counter entrypoints, never their default challenge endpoint.
 // No XILE_DB, personal data, private signing keys or ballot values required.
@@ -49,13 +50,15 @@ function fresh(x,now){
     x.projected[k]>=0&&x.projected[k]<LIMITS[k]*0.80);
 }
 const next={close:0,player:1,npc:2,certify:0};
-const good={close:['closed'],player:['player-recorded','player-replayed'],npc:['npc-recorded'],certify:['certified']};
+const good={close:['closed'],player:['player-recorded','player-replayed'],npc:['npc-recorded','npc-recorded-bounded'],certify:['certified']};
 export async function advancePrivateC38Schedule(env,scheduledTime){
  try{
   guard(env);
   need(epoch(scheduledTime)&&scheduledTime<=Date.now()&&Date.now()-scheduledTime<300000,'stale-trigger');
   // No ledger signing secret is bound here. Only the external trusted billing
   // ingestor can update usage; this entrypoint has no snapshot ingest path.
+  const bounded=env.XILE_C38_COST_MODE==='held-ceiling-v1';
+  if(bounded)await assertC38SchedulerBudget(env,target=>env.XILE_C38_LIMITS.readPlatform(target));
   const budget=ledger(primary(env.XILE_OPS_DB),env.XILE_OPS_ACCOUNT);
   const account=await budget.status();
   if(!fresh(account,Date.now()))return out('budget-unavailable');
@@ -73,7 +76,9 @@ export async function advancePrivateC38Schedule(env,scheduledTime){
    // Unsettled reservations are not a reason to rerun a counted part or
    // guess an amount. Only a reconciled authority may resolve them.
    const job='civic2:'+row.id+':'+(row.next_part??0)+':';
-   const states=await Promise.all([budget.state(job+'0'),budget.state(job+'1')]);
+   const states=await Promise.all([0,1].map(i=>bounded?
+    c38AttemptState(env.XILE_OPS_DB,env.XILE_OPS_ACCOUNT,budget,job+i):budget.state(job+i)));
+   if(states.includes('checkpointed'))return out('metering-reconciliation');
    if(states.includes('running'))return out('metering-reconciliation');
    if(states.every(x=>['finished','released','expired'].includes(x)))return out('attempts-exhausted');
   }
@@ -86,6 +91,6 @@ export async function advancePrivateC38Schedule(env,scheduledTime){
 }
 export default {async scheduled(controller,env){
  const result=await advancePrivateC38Schedule(env,controller.scheduledTime);
- if(!['idle','closed','player-recorded','player-replayed','npc-recorded','certified'].includes(result.status))
+ if(!['idle','closed','player-recorded','player-replayed','npc-recorded','npc-recorded-bounded','certified'].includes(result.status))
   throw Error('c38-private-schedule:'+result.status);
 }};
