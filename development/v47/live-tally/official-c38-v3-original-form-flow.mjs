@@ -34,6 +34,7 @@ export class C38V3OriginalFormPublicationFlow extends WorkflowEntrypoint{
   const online=await step.do('Check exact independently authorized player release',retry,()=>this.env.NATIVE_SEAL.readOnlineRelease(id,x.requestDigest));
   if(online)need(online.verified===true&&online.id===id&&online.opens_at===x.opensAt&&online.closes_at===x.closesAt
     &&Number.isSafeInteger(online.expiresAtUtcMs)&&online.expiresAtUtcMs>Date.parse(x.closesAt),'online first readback does not match official schedule');
+  const earlyResults=online?await step.do('Schedule independent native player cutoff',retry,()=>start(this.env.RESULTS,id+'-results-v3',{id})):null;
   const station=await step.do('Start signed station index preparation',retry,()=>start(this.env.STATIONS,id+'-station-proof',online?{id,online:true}:{id}));
   const approved=await boundedWait(step,this.env.STATIONS,station,'Station certification',online?.expiresAtUtcMs??Date.parse(x.opensAt));
   need(approved?.id===id&&approved.status==='independently-certified-station-plan','no official station attestation');
@@ -43,7 +44,7 @@ export class C38V3OriginalFormPublicationFlow extends WorkflowEntrypoint{
   need(seal?.verified===true&&seal.id===id&&seal.opens_at===x.opensAt&&seal.closes_at===x.closesAt,'signed publication readback drift');
   const [turnout,results]=await step.do('Dispatch mixed turnout and certified results',retry,async()=>await Promise.all([
    start(this.env.TURNOUT,id+'-turnout-v3',{id,parts:seal.totalParts}),
-   start(this.env.RESULTS,id+'-results-v3',{id})
+   earlyResults??start(this.env.RESULTS,id+'-results-v3',{id})
   ]));
   return {id,published:true,version:'xile-national-station-policy-v3',station,turnout,results,opensAt:x.opensAt,closesAt:x.closesAt};
  }
