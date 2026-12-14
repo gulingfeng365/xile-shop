@@ -6,9 +6,9 @@ const within=(x,low,high)=>Math.max(low,Math.min(high,x));
 const B=(lanes,serviceMs)=>Object.freeze({lanes,serviceMs});
 const K=(name,...stages)=>Object.freeze({name,checkIn:stages[0],mark:stages[1],deposit:stages[2]});
 const resource=Object.freeze({
- local:K('local',B(1,22000),B(2,42000),B(1,8000)),
- standard:K('standard',B(2,21000),B(4,44000),B(1,9000)),
- hub:K('hub',B(3,21000),B(6,44000),B(2,9000))
+ local:K('local',B(1,20000),B(2,36000),B(1,7000)),
+ standard:K('standard',B(2,18000),B(4,32000),B(1,6000)),
+ hub:K('hub',B(3,16000),B(6,30000),B(2,6000))
 });
 // Modeled game station resources, not measured national real-world performance.
 export function stationResourceV3(id,ballotType='referendum'){
