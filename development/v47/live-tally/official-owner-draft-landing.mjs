@@ -13,6 +13,9 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  <label>拟开始时间<input name="opens" type="datetime-local" required></label>
  <label>拟截止时间<input name="closes" type="datetime-local" required></label>
  <button type="submit">保存草案</button></form>
+ ${publicationEnabled?`<section id="reuse" hidden aria-labelledby="reuse-title"><h2 id="reuse-title">沿用已保存的议题</h2>
+ <p id="reuse-note"></p><label>如通过，由谁承担餐费？<select id="payer"><option value="">请选择</option><option value="federal">联邦预算</option><option value="restaurants">全体餐厅</option></select></label>
+ <button type="button" id="fill-reuse">套用原草案与时长</button></section>`:''}
  ${publicationEnabled?`<section id="release" hidden aria-labelledby="review-title"><h2 id="review-title">审核与发布</h2>
  <p>名册签发并验签后才能发布；保存草案不会开票。</p>
  <label>草案编号<input id="release-id" maxlength="44" spellcheck="false" autocomplete="off"></label>
@@ -28,6 +31,23 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
   if(!box)return;box.hidden=false;
   if(goodId(incoming))rid.value=incoming;
   else try{const saved=sessionStorage.getItem('xile-last-owner-draft');if(goodId(saved))rid.value=saved;}catch{}
+  const reuse=document.getElementById('reuse');
+  if(!reuse||!incoming.startsWith('reuse='))return;
+  try{
+   const q=new URLSearchParams(incoming),prior=q.get('reuse'),person=q.get('person'),minutes=Number(q.get('minutes'));
+   if(!goodId(prior)||typeof person!=='string'||!/^[\\p{L}\\p{N}·]{1,20}$/u.test(person)||!Number.isSafeInteger(minutes)||minutes<5||minutes>2400)return;
+   reuse.hidden=false;
+   reuse.querySelector('#reuse-note').textContent='沿用「'+person+'吃饭免费嘛」的议题与 '+minutes+' 分钟投票时长。只补费用承担方；原草案不变。';
+   reuse.querySelector('#fill-reuse').addEventListener('click',()=>{
+    const payer=reuse.querySelector('#payer').value;
+    if(payer!=='federal'&&payer!=='restaurants'){status.textContent='请选择费用承担方。';return;}
+    form.elements.namedItem('title').value=payer==='federal'?'是否同意由联邦预算为'+person+'支付餐费？':'是否同意由全体餐厅为'+person+'承担餐费？';
+    const start=Math.ceil((Date.now()+2*3600000)/60000)*60000, format=v=>new Date(v+28800000).toISOString().slice(0,16);
+    form.elements.namedItem('opens').value=format(start);form.elements.namedItem('closes').value=format(start+minutes*60000);
+    status.textContent='已带入议题和原投票时长，预填了留有准备时间的新窗口。核对后点「保存草案」，不会自动发布。';
+    form.scrollIntoView({block:'center',behavior:'smooth'});
+   });
+  }catch{}
  }
  async function change(op,id,reviewDigest){
   const headers={'Accept':'application/json','X-Xile-Civic-Session':tag};
