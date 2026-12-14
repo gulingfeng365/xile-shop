@@ -141,8 +141,8 @@ export function createNationalDraftService({env,playerRollKey,currentUser,readQu
    db.prepare("INSERT INTO civic_options(election_id,id,label,position) SELECT ?,'option-'||(CAST(key AS INTEGER)+1),value,CAST(key AS INTEGER)+1 FROM json_each(?)").bind(id,JSON.stringify(form.options)),
    db.prepare('INSERT INTO civic_roll(election_id,user_id) SELECT ?,value FROM json_each(?)').bind(id,JSON.stringify(ids)),
    db.prepare('INSERT INTO civic_publications(election_id) VALUES(?)').bind(id),
-   db.prepare('INSERT INTO xile_ref_national_drafts(election_id,clock_revision,utc_at_anchor,world_at_anchor,opens_at_game_ms,closes_at_game_ms,registered,draft_auth) VALUES(?,?,?,?,?,?,?,?)').bind(id,...pins,ids.length,auth),
-   db.prepare('INSERT INTO xile_c38_v3_owner_form_intent VALUES(?,?,?,?,?,?,?,?)').bind(id,source.id,source.manifest,source.authorityPin,requestDigest,seed,JSON.stringify(form.options),mac)
+   db.prepare('INSERT INTO xile_c38_v3_owner_form_intent VALUES(?,?,?,?,?,?,?,?)').bind(id,source.id,source.manifest,source.authorityPin,requestDigest,seed,JSON.stringify(form.options),mac),
+   db.prepare('INSERT INTO xile_ref_national_drafts(election_id,clock_revision,utc_at_anchor,world_at_anchor,opens_at_game_ms,closes_at_game_ms,registered,draft_auth) VALUES(?,?,?,?,?,?,?,?)').bind(id,...pins,ids.length,auth)
   ];
   try{const rows=await db.batch(batch);need(rows.length===batch.length&&rows.every(r=>r.success===true),'native-draft-write');}
   catch(e){const race=await readBoundDraft(id);if(race?.requestDigest!==requestDigest)throw e;}
