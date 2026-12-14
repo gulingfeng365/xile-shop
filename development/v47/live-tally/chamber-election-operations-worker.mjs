@@ -76,6 +76,7 @@ export class ChamberElectionOperations extends WorkerEntrypoint {
   return createPartyRegistrar({db:env.WORLD,readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)})(input,uid);
  }
  async partyDirectory(){return listRegisteredParties(this.env.WORLD);}
+ async ownerContests(uid){return controls(this.env)?.list('parliamentary',uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};}
  async ownerAction(input,uid){
   if(input?.kind!=='parliamentary')return {ok:false,status:400,code:'INVALID_CONTEST'};
   return controls(this.env)?.change(input,uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};
