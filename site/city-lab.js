@@ -4,9 +4,9 @@ import { compareScenarios, runScenario } from './city-lab-scenario.mjs';
 import { authorizeConstruction, createPropertyRegistry, leaseProperty, purchaseLand, restorePropertyRegistry, serializePropertyRegistry, settlePropertyRegistry } from './city-lab-property.mjs';
 
 const $ = id => document.getElementById(id);
-const STORAGE_KEY = 'xile-city-lab-v1';
-const HISTORY_KEY = 'xile-city-lab-history-v1';
-const PROPERTY_KEY = 'xile-city-lab-property-v1';
+const STORAGE_KEY = 'xile-city-lab-v2';
+const HISTORY_KEY = 'xile-city-lab-history-v2';
+const PROPERTY_KEY = 'xile-city-lab-property-v2';
 const seed = 'ginkgo-lab-v1';
 let city = generateCity({ seed, cityId: 'ginkgo-lab', startWorldMs: Date.UTC(2026, 0, 1) });
 let history = createHistory(city, { maxSnapshots: 128 });
