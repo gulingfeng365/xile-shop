@@ -53,7 +53,29 @@ async function runtime(env){
   const result=await readVerifiedV3StationPlan(id,{phase:'prepare',planRoot:exact.planRoot});
   return {id,verified:result.verified===true,planRoot:result.planRoot};
  }
- return {...projection,authority,prepareIndex,registerIndex,evidence};
+ async function sealNative(id,expected){
+  need(expected?.id===id&&expected?.status==='independently-certified-station-plan'&&/^[a-f0-9]{64}$/.test(expected.planRoot??'')&&
+    /^[a-f0-9]{64}$/.test(expected.partitionRoot??''),'exact signed station certification required');
+  const q=(s,...v)=>(typeof db.withSession==='function'?db.withSession('first-primary'):db).prepare(s).bind(...v);
+  const lookup=()=>q(`SELECT s.plan_digest,s.published_at_game_ms, n.start_ms,n.end_ms,e.opens_at,e.closes_at,
+    i.request_digest,json_array_length(a.npc_plan_json) AS totalParts
+    FROM xile_ref_publication_seal s JOIN xile_new_referendum n ON n.id=s.election_id
+    JOIN civic_elections e ON e.id=n.id JOIN xile_c38_v3_owner_form_intent i ON i.election_id=n.id
+    JOIN xile_ref_publication_approval a ON a.election_id=n.id
+    WHERE n.id=? AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=n.id)`,id).first();
+  const r=await lookup();if(r){need(r.request_digest===expected.requestDigest,'native publication replay has different request');return {id,verified:true,replayed:true,...r};}
+  const [plan,pin,k]=await Promise.all([authority.readPreparedPartitions(id),readBoundRelease(id),q(`SELECT i.request_digest,a.plan_digest,a.clock_revision,
+   a.world_at_anchor,a.utc_at_anchor,a.opens_at_game_ms,CAST(unixepoch('subsec')*1000 AS INTEGER) AS now_ms
+   FROM xile_c38_v3_owner_form_intent i JOIN xile_ref_publication_approval a ON a.election_id=i.election_id WHERE i.election_id=?`,id).first()]);
+  need(pin.phase==='prepared-unopened'&&k?.plan_digest===pin.planDigest&&k.request_digest===expected.requestDigest&&String(pin.clockRevision)===k.clock_revision&&
+    plan.planRoot===expected.planRoot&&plan.partitionRoot===expected.partitionRoot,'native V3 publication evidence changed');
+  const now=k.world_at_anchor+(k.now_ms-k.utc_at_anchor)*50;
+  need(Number.isSafeInteger(now)&&now>=k.world_at_anchor&&now<k.opens_at_game_ms,'official opening time has elapsed before certification');
+  const out=await q('INSERT INTO xile_ref_publication_seal VALUES(?,?,?,?)',id,pin.planDigest,k.clock_revision,now).run();
+  const receipt=await lookup();need(out.success&&receipt?.plan_digest===pin.planDigest&&receipt.request_digest===expected.requestDigest,'publication seal not committed');
+  return {id,verified:true,replayed:false,...receipt};
+ }
+ return {...projection,authority,prepareIndex,registerIndex,evidence,sealNative};
 }
 export class C38V3ProjectionPreparation extends WorkerEntrypoint{
  async fetch(){return denied();}
@@ -99,6 +121,13 @@ export class C38V3StationIndexAuthority extends WorkerEntrypoint{
    return {id,kind:'partitions',verified:true,planRoot:verified.planRoot,partitionRoot:verified.partitionRoot,replayed:true};
   }
   return x.authority.register('partitions',id,proofs);
+ }
+}
+export class C38V3NativePublicationSeal extends WorkerEntrypoint{
+ async fetch(){return denied();}
+ async seal(id,certification){
+  need(arguments.length===2&&known.test(id),'exact authentic V3 native release');
+  return (await runtime(this.env)).sealNative(id,certification);
  }
 }
 export default {fetch:denied};
