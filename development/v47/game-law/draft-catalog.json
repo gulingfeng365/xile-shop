@@ -1,0 +1,67 @@
+{
+  "format": "xile.fictional-law-catalog/1",
+  "version": "0.2-draft.1",
+  "authority": "draft-only",
+  "jurisdiction": "fictional-game-only",
+  "adopted": false,
+  "effectiveAt": null,
+  "references": [
+    {
+      "id": "federal-constitution",
+      "name": "联邦宪法",
+      "chapters": "联邦与政区、权利、议会、总理、总统、法院与监察、站长权限、施行",
+      "implemented": false
+    },
+    {
+      "id": "referendum-law",
+      "name": "公民投票法",
+      "module": "referendum-rules.mjs",
+      "implemented": "read-only-draft-review"
+    },
+    {
+      "id": "election-party-office-law",
+      "name": "选举、政党与公职法",
+      "implemented": false
+    },
+    {
+      "id": "territory-residence-law",
+      "name": "户籍、迁徙与政区法",
+      "implemented": false
+    },
+    {
+      "id": "labor-employment-law",
+      "name": "劳动、就业与职业保障法",
+      "implemented": false
+    },
+    {
+      "id": "education-profession-law",
+      "name": "教育、资格与专业责任法",
+      "implemented": false
+    },
+    {
+      "id": "health-housing-family-law",
+      "name": "医疗、住房与家庭保障法",
+      "implemented": false
+    },
+    {
+      "id": "enterprise-market-law",
+      "name": "企业、市场与消费者法",
+      "implemented": false
+    },
+    {
+      "id": "public-finance-law",
+      "name": "公共预算、税收与采购法",
+      "implemented": false
+    },
+    {
+      "id": "transit-planning-law",
+      "name": "交通、规划与市政服务法",
+      "implemented": false
+    },
+    {
+      "id": "communication-community-law",
+      "name": "通信、信息与社区纠纷法",
+      "implemented": false
+    }
+  ]
+}
