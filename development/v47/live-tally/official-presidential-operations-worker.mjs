@@ -1,6 +1,9 @@
 import {WorkerEntrypoint} from 'cloudflare:workers';
 import {createPresidentialBallotService} from './official-presidential-signed-ballot.mjs';
 import {createNpcPartyPolicyAuthority,scoreVerifiedNpcQueueChoice} from './official-npc-party-policy.mjs';
+import {formalOwnerControls} from './formal-contest-owner-controls.mjs';
+const controls=env=>env.XILE_FORMAL_OWNER_CONTROLS==='1'?formalOwnerControls({db:env.WORLD,ownerUid:env.XILE_OWNER_UID,
+ readPlayerSession:id=>env.PRESIDENTIAL_PRINCIPALS.gameSessionForVerifiedSiteUid(id)}):null;
 const denied=()=>new Response(null,{status:404});
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/;
 function services(env){
@@ -11,12 +14,16 @@ function services(env){
  const readCurrentUtcMs=async()=>(await one('SELECT server_ms FROM xile_world_now'))?.server_ms;
  const readPrivatePackage=x=>proof.readPrivatePackage(x);
  const service=createPresidentialBallotService({db,ownerUid,keys:JSON.parse(env.PRESIDENTIAL_BALLOT_KEYS_JSON),readCurrentUtcMs,readPrivatePackage,
-  readVerifiedMember:x=>proof.readVerifiedPresidentialMember(x)});
+  readVerifiedMember:x=>proof.readVerifiedPresidentialMember(x),ownerControls:controls(env)});
  return {db,ownerUid,proof,people,service,readPrivatePackage,readCurrentUtcMs};
 }
 // Public Pages resolves authentication/origin itself; hostname fetch is closed.
 export class PresidentialElectionOperations extends WorkerEntrypoint{
  fetch(){return denied();}
+ async ownerAction(input,uid){
+  if(input?.kind!=='presidential')return {ok:false,status:400,code:'INVALID_CONTEST'};
+  return controls(this.env)?.change(input,uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};
+ }
  async snapshot(){return services(this.env).service.list();}
  async castPlayer(contestId,input,verifiedSiteUid){
   const {service,people}=services(this.env);
