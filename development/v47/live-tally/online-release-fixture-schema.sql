@@ -357,3 +357,9 @@ BEGIN SELECT RAISE(ABORT,'online release immutable'); END;
 CREATE TRIGGER xile_ref_station_v3_online_release_delete BEFORE DELETE ON xile_ref_station_v3_online_release
 BEGIN SELECT RAISE(ABORT,'online release immutable'); END;
 
+
+CREATE TABLE xile_ref_national_fences (
+ election_id TEXT PRIMARY KEY NOT NULL REFERENCES xile_ref_national_drafts(election_id),
+ basis_digest TEXT NOT NULL CHECK(length(basis_digest)=64 AND basis_digest NOT GLOB '*[^a-f0-9]*'),
+ fence_json TEXT NOT NULL CHECK(length(fence_json)<=4096 AND json_valid(fence_json) AND json_type(fence_json)='object')
+) STRICT, WITHOUT ROWID;
