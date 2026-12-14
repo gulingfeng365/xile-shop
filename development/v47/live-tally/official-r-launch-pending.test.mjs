@@ -1,3 +1,4 @@
+import {createNationalEntropyArchive} from './official-r-launch-entropy.mjs';
 // No real roster scan, personal data, production credentials or network.
 // The 500 roots and audit signature are fixture metadata, NOT an audit.
 import {test} from 'node:test';
@@ -35,7 +36,7 @@ async function fixture(){
  w.exec(sql('c38-eligibility-freeze.sql'));
  s.exec(readFileSync(process.env.XILE_CIVIC_SCHEMA??new URL('../../elections/server/schema.sql',import.meta.url),'utf8'));
  for(const file of ['schema','certification-persistence','referendum-publication-persistence','npc-v2-snapshot-authority',
-  'official-c38-player-cast-guard','official-r-launch-authoring','official-r-launch-pending','official-r-launch-pending'])s.exec(sql(file+'.sql'));
+  'official-c38-player-cast-guard','official-r-launch-authoring','official-r-launch-pending','official-r-launch-pending','referendum-entropy'])s.exec(sql(file+'.sql'));
  const env={XILE_ELECTION_DB:d1(s),XILE_WORLD_DB:d1(w),XILE_DB:d1(u),XILE_OWNER_UID:owner};
  const playerRollKey=await crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256',length:256},false,['sign']);
  const proof={verified:true,origin,environment:'production',workerSha256,isolatedPrefix:'c38-ref-',
@@ -76,7 +77,10 @@ test('private audit store verifies independent certificate and reads through rea
  const store=createNationalPackageStore(deps);
  const fence=await store.captureFence(id),p=await readBoundDraft(id),text=p.title;
  assert.deepEqual(await store.captureFence(id),fence);assert.equal(await store.readPendingPackage(id),null);
- const registry=h(41),commitment=h(42);
+ const registry=h(41);
+ const keygen=()=>crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const vaultKey=await keygen(),archive=createNationalEntropyArchive({...deps,vaultKey});
+ await assert.rejects(archive.reserveForDraft(id),/unavailable/);
 
  const manifest={format:'xile-fictional-npc-authority/1',scope:'fictional-npc-only',id,text,registry,worldMs:fence.cutoffWorldMs,
   clockRevision:p.clockRevision,identityRoot:h(1),snapshotRoot:h(2),profileLogicDigest:h(3),privateTraitsRoot:h(4),memoryRoot:h(5),
@@ -87,6 +91,13 @@ test('private audit store verifies independent certificate and reads through rea
   'demo-0',await k1.sign(npcV2AuthorityMessage(roles[0],'demo-0',authorityPin)),
   'demo-1',await k2.sign(npcV2AuthorityMessage(roles[1],'demo-1',authorityPin)));
 
+ const locked=await archive.reserveForDraft(id),{commitment}=locked;
+ assert.ok(!/seed|sealed|token/i.test(JSON.stringify(locked)));
+ assert.deepEqual(await archive.reserveForDraft(id),locked);
+ assert.equal(s.prepare('SELECT COUNT(*) n FROM xile_ref_entropy_lock').get().n,1);
+ assert.throws(()=>s.exec("DELETE FROM xile_ref_entropy_lock"));
+ const changed=createNationalEntropyArchive({...deps,vaultKey:await keygen()});
+ await assert.rejects(changed.reserveForDraft(id),/unreadable/);
  // Fixture metadata only. This does not perform or claim a production census audit.
  const parts=Array.from({length:500},(_,part)=>({part,first:part*50000+1,count:50000,registered:1,rollRoot:h(100+part)}));
  const pkg=await encodeC38RollPackage({...manifest,authorityPin,commitment,fence,parts});
@@ -94,7 +105,7 @@ test('private audit store verifies independent certificate and reads through rea
   parts:500,scanned:fence.population,distinctRegistered:pkg.registered};
  proof.signature=await u.sign(nationalUniquenessBytes(proof));
 
- const meta={id,manifest:pkg.manifest,vaultRef:'vault:fixture',expiresAtUtcMs:now+570000};
+ const meta={id,manifest:pkg.manifest,vaultRef:locked.vaultRef,expiresAtUtcMs:now+570000};
  const job={...meta,packageText:pkg.text,certificate:proof};
  await assert.rejects(store.stageAudited({...job,certificate:{...proof,signature:'0'.repeat(128)}}),/uniqueness/);
  await assert.rejects(store.stageAudited({...job,expiresAtUtcMs:now+610000}),/authority-duration/);
@@ -102,8 +113,11 @@ test('private audit store verifies independent certificate and reads through rea
  await assert.rejects(store.stageAudited({...job,expiresAtUtcMs:now+120000}),/snapshot/);
  await assert.rejects(store.stageAudited({...job,certificate:{...proof,parts:1}}),/proof-context/);
  assert.equal(await store.readPendingPackage(id),null);
- assert.deepEqual(await store.stageAudited(job),meta);
- assert.deepEqual(await store.stageAudited(job),meta);
+ await assert.rejects(archive.stageAudited({...job,packageText:JSON.stringify({...JSON.parse(pkg.text),commitment:h(909)})}),/mismatch/);
+ assert.deepEqual(await archive.stageAudited(job),meta);
+ assert.deepEqual(await archive.stageAudited(job),meta);
+ assert.deepEqual(await archive.readers.readPendingPackage(id),meta);
+ await assert.rejects(changed.readers.readPendingPackage(id),/unreadable/);
  await assert.rejects(store.stageAudited({...job,vaultRef:'other-ref'}),/divergent/);
  assert.deepEqual(await store.readPendingPackage(id),meta);
  assert.equal(await store.readPrivatePackage(meta.manifest),pkg.text);
@@ -111,7 +125,7 @@ test('private audit store verifies independent certificate and reads through rea
  assert.equal(await store.readUniquenessCertificate('c38-ref-'+uid(10),meta.manifest),null);
  const plan={...p,status:'approved',preview:false,scopeId:'nationwide-referendum-only',registry,commitment,
   eligibilityDigest:fence.basisDigest,npcManifest:pkg.manifest,frozenWorldMs:fence.cutoffWorldMs,proposalText:text};
- const reader=newOfficialNationalRosterReader({...store,...deps,db:env.XILE_ELECTION_DB,
+ const reader=newOfficialNationalRosterReader({...archive.readers,...deps,db:env.XILE_ELECTION_DB,
   playerRollKey,readApprovedNationwidePlan:async()=>plan});
  const roll=await reader(id);
  assert.equal(roll.verified,true);assert.equal(roll.player.registered,2);
