@@ -97,12 +97,16 @@ export class ChamberElectionOperations extends WorkerEntrypoint {
   return createPartyRegistrar({db:env.WORLD,readPlayerSession:id=>env.CHAMBER_PRINCIPALS.gameSessionForVerifiedSiteUid(id)})(input,uid);
  }
  async partyDirectory(){return listRegisteredParties(this.env.WORLD);}
- async registerMachineAttestedTerritory(input,uid){
+ async registerMachineAttestedTerritory(expectedRoot,uid){
   const env=this.env;
   if(typeof uid!=='string'||uid!==env.XILE_OWNER_UID||
     !await env.CHAMBER_PRINCIPALS?.gameSessionForVerifiedSiteUid(uid))return {ok:false,status:404,code:'NOT_FOUND'};
   const directory=ownerDirectory(env);
   if(!directory)return {ok:false,status:503,code:'OWNER_TERRITORY_MODE_DISABLED'};
+  const material=env.CHAMBER_OWNER_TERRITORY_MATERIAL;
+  if(typeof material?.issuePinnedTerritory!=='function')return {ok:false,status:503,code:'OWNER_TERRITORY_MATERIAL_UNBOUND'};
+  const input=await material.issuePinnedTerritory(expectedRoot);
+  if(input?.root!==expectedRoot)return {ok:false,status:409,code:'OWNER_TERRITORY_ROOT_MISMATCH'};
   return directory.register(input);
  }
  async ownerContests(uid){return controls(this.env)?.list('parliamentary',uid)??{ok:false,status:503,code:'FORMAL_OWNER_CONTROLS_DISABLED'};}
