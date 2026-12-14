@@ -3,6 +3,7 @@ import * as T from './vendor/three.module.min.js';
 import {illuminate} from './daylight.js';
 import {mesh,ground,curbSkirts,pavementDetails,groundShade,EYE,noise,home} from './geometry.js?v=m40';
 import {draw as drawBay} from "./bays.js?v=m40";
+import {addSouth} from './south.js?v=south1';
 export function createScene(canvas,atlas,mart=null){
 const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>=680,powerPreference:'default'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
@@ -174,6 +175,7 @@ const crownCores=forest(new T.IcosahedronGeometry(.76,0),new T.MeshStandardMater
 const crownLeaves=forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
 const lighting=illuminate(renderer,scene,mesh,materials,mart);
 const {sun,worldLight,setWeather}=lighting;
+const updateSouth=addSouth(scene,materials);
 const onWeather=event=>{
  const detail=event.detail;
  const style=detail?.style||detail?.weather||detail;
@@ -194,6 +196,8 @@ const inspectWalker=mode=>{inspectMode=mode;};
 const walkerMoved=()=>{sun.shadow.needsUpdate=true;};
 function frame(cameraPose=pose){
  Object.assign(pose,cameraPose);
+ updateSouth.setVisibleAround?.(pose.z);
+ updateSouth(materials.get('lens')?.emissiveIntensity||0);
  camera.position.set(pose.x,EYE,-pose.z);camera.rotation.set(pose.pitch,-pose.a,0,'YXZ');
  if(inspectMode)walker?.inspect(camera,inspectMode);
  else sedan?.camera(camera,pose);

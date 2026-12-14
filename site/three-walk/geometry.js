@@ -1,5 +1,6 @@
+import {lots,obstacles} from './lots.js?v=south1';
   const NEAR = .09, EYE = 1.64, ENTER = 3.1, SPEED = 3.55;
-  const world = {left:-33,right:33,south:-15,north:45,arenaEdge:15};
+  const world = {left:-33,right:33,south:-75,north:45,arenaEdge:15};
   const crossStreets=[-9,11.4,21.5,31,41];
   const avenues=[-19,19];
   const places = [
@@ -21,11 +22,21 @@
     {name:'街坊友谊赛场', tag:'OUTDOOR GAME / OPT-IN', url:'/duel?venue=street', x:26,z:35.5,w:8.65,d:5.90,h:3.2, wall:'#caccb4',side:'#919e76',roof:'#435a43',color:'#456547',light:'#e2dfa2',kind:'court'},
     {name:'市民社区大厅', tag:'COMMUNITY DESK', url:'/account#desk', x:13.15,z:36.2,w:5.95,d:5.60,h:5.0, wall:'#dce5dd',side:'#9ea99a',roof:'#55736f',color:'#3d6b64',light:'#e1eee3',kind:'bank'},
   ];
+  const placeIds=['xile-mart','youdan-bank','literary-archive','civic-centre','post-office','telecom-hall','neighbour-square','my-home','federal-market','north-market','starlight-range','reading-room','federal-assembly','help-desk','federal-services','friendship-arena','community-hall'];
+  places.forEach((place,index)=>{place.id=placeIds[index]||`street-place-${index+1}`;});
+  const mesh = [], ground = [], colliders = [], pavementDetails = [], groundShade = [];
+  // Residential lots share the same place contract as the original street.
+  // Their procedural facades are drawn by south.js, while routing and doors
+  // still receive stable identifiers from this source of truth.
+  for(const lot of lots){
+    places.push({id:lot.id,name:lot.name,tag:'银杏南路住宅',url:`/residence/${lot.id}`,x:lot.x,z:lot.z,w:lot.w,d:lot.d,h:Math.max(3.8,lot.floors*2.7),wall:'#d7d1c0',side:'#9d9a88',roof:'#4a5c50',color:'#476958',light:'#e8d59a',kind:'home',front:lot.front,doorX:lot.doorX,south:true,lotId:lot.id});
+    colliders.push({x0:lot.x-lot.w/2,x1:lot.x+lot.w/2,z0:lot.z-lot.d/2,z1:lot.z+lot.d/2});
+  }
+  for(const obstacle of obstacles)colliders.push({...obstacle});
   const home = {x:0,z:1.3,a:0,pitch:0};
   const camera = {...home};
   const keys = new Set(), holds = new Map();
   const actions = new Map([['w','forward'],['arrowup','forward'],['s','back'],['arrowdown','back'],['a','left'],['d','right'],['arrowleft','turnLeft'],['arrowright','turnRight'],['q','turnLeft']]);
-  const mesh = [], ground = [], colliders = [], pavementDetails = [], groundShade = [];
   const p = (x,y,z) => ({x,y,z});
   const add = (target, vertices, fill, extra={}) => { target.push({vertices, fill, ...extra}); };
   const rect = (x0,z0,x1,z1,color,y=0,target=ground) => add(target,[p(x0,y,z0),p(x0,y,z1),p(x1,y,z1),p(x1,y,z0)],color,{x:(x0+x1)/2,z:(z0+z1)/2});
@@ -774,7 +785,7 @@
     [14.1,-24.0,6.9,6.5,'stone',[[12.5,1,1],[3.1,.74,.71]],'terrace'],
   ];
   exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>towerOver(x,z,w,d,0,key,levels,crown,i*19+390));
-  for(const b of places){
+  for(const b of places.filter(b=>!b.south)){
     const mark=mesh.length;
     b.kind==='court'?buildCourt(b):buildOffice(b);
     if(b.url==='/shop#shop')for(let i=mark;i<mesh.length;i++)mesh[i].pilotAsset='mart';

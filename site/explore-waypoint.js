@@ -1,7 +1,20 @@
 (() => {
  'use strict';
- const step=1,bounds={left:-33,right:33,south:-15,north:45},cols=65,rows=59;
- const size=cols*rows, point=i=>({x:bounds.left+1+i%cols,z:bounds.south+1+Math.floor(i/cols)});
+ // Keep navigation aligned with the active Three.js world. The compatibility
+ // map used to clamp routes to the original 60 m strip, so the grid follows
+ // the bounds supplied by the current scene instead.
+ const step=1;
+ let bounds={left:-33,right:33,south:-15,north:45};
+ let cols=65,rows=59,size=cols*rows;
+ const setBounds=next=>{
+  const b=next&&Number.isFinite(next.left)&&Number.isFinite(next.right)&&
+   Number.isFinite(next.south)&&Number.isFinite(next.north)?next:null;
+  bounds={left:b?.left??-33,right:b?.right??33,south:b?.south??-15,north:b?.north??45};
+  cols=Math.max(2,Math.ceil((bounds.right-bounds.left)/step)-1);
+  rows=Math.max(2,Math.ceil((bounds.north-bounds.south)/step)-1);
+  size=cols*rows;
+ };
+ const point=i=>({x:bounds.left+step+i%cols*step,z:bounds.south+step+Math.floor(i/cols)*step});
  const index=(x,z)=>z*cols+x;
  const limit=(n,l,h)=>Math.max(l,Math.min(h,n));
  let goal=null,route=[],mesh=null,used=[],last={x:0,z:0},lastPlan=0,done=false;
@@ -16,7 +29,7 @@
   return result;
  }
  function pass(a,b,walkable){
-  const k=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.3);
+  const k=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.05);
   for(let i=1;i<=k;i++)if(!walkable(a.x+(b.x-a.x)*i/k,a.z+(b.z-a.z)*i/k))return false;
   return true;
  }
@@ -53,7 +66,8 @@
   if(walkable(finish.x,finish.z)&&pass(path.at(-1),finish,walkable))path.push(finish);
   return squash(path,walkable);
  }
- const mapX=x=>40+(x+33)*10,mapY=z=>41+(45-z)*8;
+ const mapX=x=>40+(x-bounds.left)/(bounds.right-bounds.left)*660;
+ const mapY=z=>41+(bounds.north-z)/(bounds.north-bounds.south)*480;
  function line(){
   const p=panels();if(p.line)p.line.setAttribute('points',used.map(o=>mapX(o.x)+','+mapY(o.z)).join(' '));
  }
@@ -91,7 +105,7 @@
   reflect(arrow+' '+goal.name+' · 约 '+Math.max(1,Math.round(distance))+' 米');
  }
  window.XileWaypoints=Object.freeze({
-  configure:opts=>{mesh=opts;},set:(target,from)=>{if(!mesh||!target||!target.href.startsWith('/'))return false;goal=target;find(from,0);return true;},
+  configure:opts=>{mesh=opts;setBounds(opts?.bounds);},set:(target,from)=>{if(!mesh||!target||!target.href.startsWith('/'))return false;goal=target;find(from,0);return true;},
   reset,travel,pathfind,refreshLine:line,route:()=>used.map(x=>({...x})),goal:()=>goal&&{...goal}
  });
 })();
