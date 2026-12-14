@@ -100,7 +100,7 @@ export function createOfficialChamberRuntime({db,enabled=false,...bindings}={}){
   deriveUnsignedSeats(id){
    const auth=live();
    allocate??=createOfficialChamberAllocation({db,approvalKeys:bindings.approvalKeys,
-    readServerUtcMs:bindings.readServerUtcMs,resolveFrozenAuthority:auth.resolveFrozenAuthority,readNationalClock:typeof bindings.readNationalStation==='function'});
+    readServerUtcMs:bindings.readServerUtcMs,territoryDirectory:bindings.territoryDirectory,resolveFrozenAuthority:auth.resolveFrozenAuthority,readNationalClock:typeof bindings.readNationalStation==='function'});
    return allocate(id);
   }
  });
