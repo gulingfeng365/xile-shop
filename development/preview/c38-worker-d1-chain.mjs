@@ -84,12 +84,48 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    return {format:'xile-referendum-receipt/1',keyId:k.keyId,body,signature:hex(await crypto.subtle.sign('Ed25519',k.pair.privateKey,api.referendumReceiptBytes(body,k.keyId)))};
   }
   const player=await signed({electionId:id,source:'player',part:0,registry,commitment,ballotRoot:H('4'),counts:{registered:2,yes:1,no:1,blank:0,invalid:0}});
+  // Synthetic station boundaries are independent of internal processing units.
+  // Only rows with a durable, matching signed proof can complete a station.
+  const stationParts=[[0,1],[2,3],[]],stationIds=['north-station','south-station','small-station'];
+  const stationPlan={verified:true,scope:'official-frozen-stations',electionId:id,registry,commitment,
+   planRoot:H('5'),closesAt:end,stations:stationIds.map((id,i)=>({
+    id,rollRoot:H('abc'[i]),registered:{player:i===2?2:0,politicalNpc:i===2?0:95000}
+   }))};
+  let attestSmall=false,firstStationMs=null;
+  const progress=api.newOfficialStationProgress({
+   readVerifiedPlan:async()=>stationPlan,
+   readCertifiedStationReports:async context=>{
+    const rows=(await q(`SELECT p.source,p.part,p.registered,p.yes,p.no,p.blank,p.invalid,r.ballot_root
+      FROM xile_new_referendum_progress p JOIN xile_ref_receipt_proof r
+      ON r.election_id=p.election_id AND r.source=p.source AND r.part=p.part
+      AND r.progress_digest=p.digest WHERE p.election_id=?`,context.id).all()).results;
+    return (await Promise.all(stationPlan.stations.map(async(station,i)=>{
+     const expected=stationParts[i], matched=i===2?rows.filter(r=>r.source==='player'):
+      rows.filter(r=>r.source==='political-npc'&&expected.includes(r.part));
+     if(i===2?!attestSmall||matched.length!==1:matched.length!==expected.length)return null;
+     const source=i===2?'player':'politicalNpc',other=i===2?'politicalNpc':'player';
+     const sum=fields=>Object.fromEntries(fields.map(k=>[k,matched.reduce((n,r)=>n+r[k],0)]));
+     const counted=sum(['registered','yes','no','blank','invalid']);
+     const input=matched.map(r=>[r.source,r.part,r.ballot_root]).sort();
+     const root=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(input))));
+     return {verified:true,reconciled:true,id:context.id,stationId:station.id,rollRoot:station.rollRoot,
+      evidenceRoot:root,registry,commitment,planRoot:context.planRoot,verifiedAt:end+2,
+      reconciledRegistered:{[source]:counted.registered,[other]:0},counts:{[source]:counted,[other]:{yes:0,no:0,blank:0,invalid:0}}};
+    }))).filter(Boolean);
+   }});
+  async function stationView(phase){
+   const v=await progress({id,phase,closedAt:end+1,asOfGameMs:end+2,playerRegistered:2,politicalNpcRegistered:190000});
+   return api.publicStationProgress(v,phase);
+  }
+  const before=await stationView('open');
+  need(before.completed===null&&before.results.length===0,'station-preclose-privacy');
   phase='preclose-proof-refusal';
   let refused=false;
   try{await ingest(player);}catch{refused=true;}
   need(refused,'before-close-write');
   phase='close-write';
   need((await certify.close(id)).state==='closed','closure');
+  const countStarted=Date.now(), stationProgress=[];
   phase='first-player-proof';
   need((await ingest(player)).accepted===true,'player-first-receipt');
   phase='replayed-player-proof';
@@ -122,6 +158,12 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    const receipt=await signed(body);
    need((await ingest(receipt,archive)).accepted===true&&(await ingest(receipt,archive)).accepted===false,'npc-receipt-idempotence');
    summaries.push(body.counts);
+   attestSmall=part===3;
+   const visible=await stationView('counting'), expected=[0,1,1,3][part];
+   need(visible.completed===expected&&visible.results.length===(part===3?2:expected),'station-publish-order');
+   need(visible.results.every(row=>row.id!=='small-station'&&row.yesShareBp+row.noShareBp===10000&&row.turnoutBp<=10000),'station-privacy');
+   if(firstStationMs===null&&visible.results.length)firstStationMs=Date.now()-countStarted;
+   stationProgress.push(visible);
    if(part===0||part===plan.length-2)need((await certify.certify(id)).state==='awaiting-receipts','premature-certificate');
   }
   phase='certificate';
@@ -136,7 +178,10 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
   need(stored?.archives===4&&stored.proofs===5&&stored.certificates===1,'storage-counts');
   evidence={processedNpc:200000,eligibleNpc:190000,npcShards:4,proofs:5,encryptedNpcArchives:4,
    publishedCertificates:1,withheldUntilAllShards:true,duplicateReceiptsIgnored:true,
-   combinedValid:final.combined.valid,outcome:final.outcome};
+   combinedValid:final.combined.valid,outcome:final.outcome,
+   stationWitness:{firstStationMs,stationSteps:stationProgress.map(x=>x.completed),
+    stationResults:stationProgress.at(-1).results,belowThresholdHidden:true,precloseHidden:true}};
+  need(evidence.stationWitness.stationResults.reduce((n,r)=>n+r.valid,0)+2===final.combined.valid,'station-national-reconciliation');
  }catch(error){
   const message=String(error);
   const known=['before-close-write','not-due-or-unfrozen','close-not-confirmed','close-not-stored',

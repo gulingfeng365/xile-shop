@@ -13,6 +13,7 @@ MODULES = (
     ('npc-political-profile', 'buildNpcPoliticalProfile scoreNpcPolicy NPC_POLITICAL_PROFILE_VERSION ISSUE_AXES', ''),
     ('npc-political-v2-receipt', 'canonicalNpcV2Preset npcV2FrozenRollRoot createNpcV2Receipt',
      'const {buildNpcPoliticalProfile,scoreNpcPolicy,NPC_POLITICAL_PROFILE_VERSION,ISSUE_AXES}=m5;'),
+    ('official-station-progress', 'newOfficialStationProgress publicStationProgress', ''),
 )
 SQL = ('schema', 'certification-persistence', 'referendum-publication-persistence',
        'referendum-revocation-barrier', 'npc-v2-private-ballots')
@@ -65,6 +66,6 @@ def bundle(root, live, enable_full=False):
             + 'ddl:ddl.map(x=>x.replace("political_population BETWEEN 200000 AND","political_population BETWEEN 25000000 AND")),objects,vaultKeys:fullKeys});'
             +'return invoke;')
     return ('\nconst xileC38PreviewChain=(()=>{\n'+'\n'.join(code)+'\n'+body+'\n'+full_sources
-     +'\nconst api={...m1,...m2,...m3,...m4,ISSUE_AXES:m5.ISSUE_AXES,version:m5.NPC_POLITICAL_PROFILE_VERSION,...m6};\n'
+     +'\nconst api={...m1,...m2,...m3,...m4,ISSUE_AXES:m5.ISSUE_AXES,version:m5.NPC_POLITICAL_PROFILE_VERSION,...m6,...m7};\n'
      +'const ddl='+json.dumps(ddl,separators=(',',':'))+',objects='+json.dumps(objects,separators=(',',':'))+';\n'
      +full_return+'})();\n')

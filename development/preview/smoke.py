@@ -80,6 +80,16 @@ def shard_witness(alias,creds,sha):
         require(witness.get('ok') is True and witness.get('build')==sha and witness.get('cleanup')==0
             and witness.get('scope')=='isolated-preview-only' and isinstance(witness.get('evidence'),dict)
             and all(witness['evidence'].get(k)==v for k,v in keys.items()),'Worker → D1 chain evidence mismatch')
+        station=witness['evidence'].get('stationWitness',{})
+        shown=station.get('stationResults',[])
+        require(type(station.get('firstStationMs')) is int and 0<=station['firstStationMs']<=took
+            and station.get('stationSteps')==[0,1,1,3]
+            and station.get('belowThresholdHidden') is True and station.get('precloseHidden') is True
+            and [x.get('id') for x in shown]==['north-station','south-station']
+            and [x.get('turnoutBp') for x in shown]==[6094,6021]
+            and [x.get('yesShareBp') for x in shown]==[4975,5010]
+            and sum(x['valid'] for x in shown)+2==witness['evidence']['combinedValid'],
+            'station progress, turnout, vote-share or privacy mismatch')
         d1=witness.get('d1',{})
         require(d1.get('rowReadStatements',0)>0 and d1.get('rowWriteStatements',0)>0,
                 'D1 counters are unavailable; do not infer row charges from time')
