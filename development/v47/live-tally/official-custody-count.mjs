@@ -1,4 +1,5 @@
 import {createC38OpsProvider} from './official-c38-ops-provider.mjs';
+import {C38_LOCAL_CEILING,createLocalClosedC38Lane,localC38Runtime} from './official-c38-local-lane.mjs';
 // Named private RPC only; never mount on Pages, fetch(), previews or public
 // routes. Keep official-custody-worker.mjs as the default challenge-only fetch.
 // Bind this entrypoint only to the approved scheduler. The only input is id.
@@ -63,7 +64,7 @@ async function importPrivate(secret){
  const x=raw(secret);
  try{return await crypto.subtle.importKey('pkcs8',x,'Ed25519',false,['sign']);}finally{x.fill(0);}
 }
-async function run(env,id,{publicPins,buildDigest,playerRollKey,npc}){
+async function run(env,id,{publicPins,buildDigest,playerRollKey,npc,localLane}){
  const db=env.XILE_ELECTION_DB,world=env.XILE_WORLD_DB,owner=env.XILE_OWNER_UID;
  need(db&&world&&db!==world&&!env.XILE_DB&&!env.OWNER_APPROVAL_ED25519_PKCS8&&
   hash(buildDigest)&&env.BUILD_DIGEST===buildDigest,'isolated-runtime');
@@ -120,7 +121,7 @@ async function run(env,id,{publicPins,buildDigest,playerRollKey,npc}){
   const result=await makeIngest()(proof);
   return status(result.accepted?'player-recorded':'player-replayed');
  }
- need(k.scope==='political-npc'&&npc&&typeof npc.measure==='function','npc-source');
+ need(k.scope==='political-npc'&&npc&&(localLane||typeof npc.measure==='function'),'npc-source');
  const {quota,readNeed,readBudget,readApprovedPreset,readPrivatePackage,eligibility,
   entropyKey,ballotKey,ballotKeyId,readVerifiedShard,readVerifiedMemory,measure}=npc;
  need(entropyKey?.extractable===false&&entropyKey!==ballotKey,'entropy-key');
@@ -130,6 +131,15 @@ async function run(env,id,{publicPins,buildDigest,playerRollKey,npc}){
   readCertified:async()=>null});
  const readFrozenRoll=newSealedC38RollAdapter({db,eligibility,readPrivatePackage});
  const signer=newNpcV2ReceiptSigner(k.keyId,key),ingest=makeIngest(ballotVault);
+ const counter=budget=>newNpcV2CountRunner({store,readClock,entropy,model,readFrozenRoll,readVerifiedShard,
+  readVerifiedMemory,signer,ingest,ballotVault,readBudget:budget});
+ if(localLane){
+  const b=await store.basis(id);
+  need(b?.id===id&&b.plan.length===r.chunks,'local-count-basis');
+  const part=await store.cursor(b);
+  if(part===b.plan.length)return status('count-complete');
+  return localLane.execute({id,part,rows:b.plan[part].count,run:()=>counter(localLane.readBudget)(id)});
+ }
  const scheduler=newOfficialC38MeteredScheduler({quota,readNeed:async target=>{
   const b=await store.basis(id),next=await store.cursor(b),req=await readNeed(target);
   need(target===id&&req?.population===r.political_population&&req.part===next,'wrong-reservation');
@@ -139,11 +149,10 @@ async function run(env,id,{publicPins,buildDigest,playerRollKey,npc}){
   const once=()=>{
    need(active&&!used&&ticket.contestId===id,'one-part');
    used=true;
-   const tick=newNpcV2CountRunner({store,readClock,entropy,model,readFrozenRoll,readVerifiedShard,
-    readVerifiedMemory,signer,ingest,ballotVault,readBudget:async info=>{
-     need(info.part===ticket.part&&info.potentialRows===ticket.expectedRows,'cursor-drift');
-     return readBudget(info);
-    }});
+   const tick=counter(async info=>{
+    need(info.part===ticket.part&&info.potentialRows===ticket.expectedRows,'cursor-drift');
+    return readBudget(info);
+   });
    execution=tick(id);return execution;
   };
   let metric;
@@ -166,6 +175,14 @@ export function bindPrivateC38Counter(WorkerEntrypoint,resolvePrivate){
    try{
     need(arguments.length===1&&contest(id)&&this.env.ENVIRONMENT==='production'&&
      this.env.XILE_C38_COUNTER==='enabled'&&typeof resolvePrivate==='function','disabled');
+    if(this.env.XILE_C38_COST_MODE===C38_LOCAL_CEILING){
+     need(localC38Runtime(this.env),'local-production-limits');
+     if(this.env.SCOPE==='political-npc'){
+      const lane=await createLocalClosedC38Lane(this.env);
+      return await run(lane.env,id,{...await resolvePrivate(lane.env),localLane:lane});
+     }
+     return await run(this.env,id,await resolvePrivate(this.env));
+    }
     if(this.env.SCOPE==='political-npc'&&this.env.XILE_C38_COST_MODE==='held-ceiling-v1'){
      const p=await createC38OpsProvider({env:this.env,readPlatform:target=>this.env.XILE_C38_LIMITS.readPlatform(target)});
      const resources=await resolvePrivate(p.wrappedEnv);

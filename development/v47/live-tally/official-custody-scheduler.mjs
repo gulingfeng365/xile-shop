@@ -1,4 +1,5 @@
 import {assertC38SchedulerBudget,c38AttemptState} from './official-c38-ops-provider.mjs';
+import {C38_LOCAL_CEILING,localC38ScheduleReady} from './official-c38-local-lane.mjs';
 // Dedicated scheduled-only Worker. No fetch handler or public route. Bind only
 // the three named C38Counter entrypoints, never their default challenge endpoint.
 // No XILE_DB, personal data, private signing keys or ballot values required.
@@ -34,12 +35,12 @@ const sql=`SELECT e.id,e.chunks,c.next_part,
  ORDER BY e.end_ms,e.id LIMIT 32`;
 // The selector is only a hint. The receiving role revalidates the grant,
 // registered signers, true close, revocations and all evidence independently.
-function guard(env){
- const dbs=[env.XILE_ELECTION_DB,env.XILE_WORLD_DB,env.XILE_OPS_DB];
+function guard(env,local){
+ const dbs=[env.XILE_ELECTION_DB,env.XILE_WORLD_DB,...(local?[]:[env.XILE_OPS_DB])];
  need(env.ENVIRONMENT==='production'&&env.XILE_C38_SCHEDULE==='enabled'&&
   hash(env.BUILD_DIGEST)&&hash(env.TRUST_ROOT)&&!env.XILE_DB&&!env.CUSTODY_ED25519_PKCS8&&
   !env.OWNER_APPROVAL_ED25519_PKCS8&&!env.XILE_PLAYER_ROLL_HMAC_HEX&&
-  new Set(dbs).size===3&&dbs.every(db=>typeof db?.prepare==='function')&&
+  new Set(dbs).size===dbs.length&&dbs.every(db=>typeof db?.prepare==='function')&&
   new Set(bindings.map(k=>env[k])).size===3&&bindings.every(k=>typeof env[k]?.advance==='function'),'schedule-isolation');
 }
 function fresh(x,now){
@@ -51,17 +52,22 @@ function fresh(x,now){
 }
 const next={close:0,player:1,npc:2,certify:0};
 const good={close:['closed'],player:['player-recorded','player-replayed'],npc:['npc-recorded','npc-recorded-bounded'],certify:['certified']};
-export async function advancePrivateC38Schedule(env,scheduledTime){
+export async function advancePrivateC38Schedule(env,scheduledTime,expression){
  try{
-  guard(env);
+  const local=env?.XILE_C38_COST_MODE===C38_LOCAL_CEILING;
+  guard(env,local);
   need(epoch(scheduledTime)&&scheduledTime<=Date.now()&&Date.now()-scheduledTime<300000,'stale-trigger');
   // No ledger signing secret is bound here. Only the external trusted billing
   // ingestor can update usage; this entrypoint has no snapshot ingest path.
   const bounded=env.XILE_C38_COST_MODE==='held-ceiling-v1';
-  if(bounded)await assertC38SchedulerBudget(env,target=>env.XILE_C38_LIMITS.readPlatform(target));
-  const budget=ledger(primary(env.XILE_OPS_DB),env.XILE_OPS_ACCOUNT);
-  const account=await budget.status();
-  if(!fresh(account,Date.now()))return out('budget-unavailable');
+  let budget;
+  if(local)await localC38ScheduleReady(env,scheduledTime,expression);
+  else{
+   if(bounded)await assertC38SchedulerBudget(env,target=>env.XILE_C38_LIMITS.readPlatform(target));
+   budget=ledger(primary(env.XILE_OPS_DB),env.XILE_OPS_ACCOUNT);
+   const account=await budget.status();
+   if(!fresh(account,Date.now()))return out('budget-unavailable');
+  }
   const t=await newCanonicalPublicationClock(env.XILE_WORLD_DB)();
   need(t?.rate===50&&Number.isSafeInteger(t.revision)&&t.revision>0&&
     [t.worldMs,t.serverMs,t.anchorWorldMs,t.anchorServerMs].every(epoch)&&
@@ -72,7 +78,7 @@ export async function advancePrivateC38Schedule(env,scheduledTime){
   if(!list.results.length)return out('idle');
   const row=list.results[Math.floor(scheduledTime/60000)%list.results.length];
   need(contest(row.id)&&Object.hasOwn(next,row.step),'bad-contest');
-  if(row.step==='npc'){
+  if(row.step==='npc'&&!local){
    // Unsettled reservations are not a reason to rerun a counted part or
    // guess an amount. Only a reconciled authority may resolve them.
    const job='civic2:'+row.id+':'+(row.next_part??0)+':';
