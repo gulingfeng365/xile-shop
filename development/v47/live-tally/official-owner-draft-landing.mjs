@@ -94,7 +94,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
    if(!r.ok){draftAttempt.uncertain=r.status>=500;throw Error(draftAttempt.uncertain?'是否保存成功尚未确认，请用原内容重试。':'未能保存。请核对权限和开始时间。');}
    const x=await r.json();
    if(x.status!=='draft'||x.published!==false||x.id!=='c38-ref-'+draftAttempt.id)throw Error('是否保存成功尚未确认，请用原内容重试。');
-   status.textContent='已保存草案，未发布。草案编号：'+x.id;
+   status.textContent='已保存草案，未发布。'+(x.preparation==='queued'?'名册已自动进入签发队列。':x.preparation==='policy-terms-needed'?'请在议题中明确由谁承担费用、给谁免单；现有草案仍保留。':x.preparation==='not-enough-lead-time'?'离拟开票时间太近，未启动签发。':'尚未确认启动签发。')+' 草案编号：'+x.id;
    if(box){rid.value=x.id;decision=null;publish.hidden=true;announce('');try{sessionStorage.setItem('xile-last-owner-draft',x.id);}catch{}}
    draftAttempt=null;form.reset();
   }catch(e){status.textContent=e?.message||'暂未确认保存。';}
