@@ -10,16 +10,16 @@
 </head>
 <body>
 <header class="topbar">
-  <div><p class="eyebrow">喜乐.shop / 独立实验模式</p><h1>银杏路城市演化实验场</h1><p class="lede">稳定的地块、道路和建筑编号，按统一 50 倍世界时间推进建设。</p></div>
+  <div><p class="eyebrow">喜乐.shop / 独立实验模式</p><h1>银杏路城市演化实验场</h1><p class="lede">50 倍高密度城市核心延伸为 500 倍区域空间，包含郊区、村镇、农田、森林、湿地、丘陵和滨水地貌。所有地块、道路和建筑编号稳定，按统一世界时间推进建设。</p></div>
   <a href="/city2d">返回银杏路 ↗</a>
 </header>
 <main class="layout">
   <section class="scene-card" aria-labelledby="scene-title">
     <div class="section-head"><div><p class="eyebrow">可视化城市状态</p><h2 id="scene-title">银杏路 · 实验城市</h2></div><span id="clock" class="clock" aria-live="polite"></span></div>
-    <div class="scene-actions"><button id="three-toggle" type="button" hidden>启用 Three.js 视图</button><span id="renderer-status" class="muted">Canvas 视图</span><span id="performance-status" class="muted" aria-live="polite">等待渲染</span></div><div class="canvas-wrap"><canvas id="city" aria-label="动态城市实验地图"></canvas><canvas id="city-three" aria-label="Three.js 动态城市实验地图" hidden></canvas><div class="canvas-note">程序化地块 · 施工阶段以颜色区分</div></div>
+    <div class="scene-actions"><button id="three-toggle" type="button" hidden>启用 Three.js 视图</button><span id="renderer-status" class="muted">Canvas 视图</span><span id="performance-status" class="muted" aria-live="polite">等待渲染</span></div><div class="canvas-wrap"><canvas id="city" aria-label="动态城市实验地图"></canvas><canvas id="city-three" aria-label="Three.js 动态城市实验地图" hidden></canvas><div class="canvas-note">城市核心 · 郊区 · 村镇 · 农田 · 森林 · 湿地 · 丘陵 · 滨水</div></div>
     <aside class="inspector" id="inspector" aria-live="polite" hidden><div><p class="eyebrow">空间对象详情</p><h3 id="inspector-title">未选择对象</h3></div><dl><div><dt>编号</dt><dd id="inspector-id">—</dd></div><div><dt>用途 / 状态</dt><dd id="inspector-status">—</dd></div><div><dt>位置 / 面积</dt><dd id="inspector-location">—</dd></div><div><dt>附加信息</dt><dd id="inspector-meta">—</dd></div></dl></aside><div class="legend" aria-label="建筑阶段图例">
       <span><i class="swatch active"></i>运营中</span><span><i class="swatch planned"></i>规划</span><span><i class="swatch structure"></i>主体施工</span><span><i class="swatch fitout"></i>内部装修</span><span><i class="swatch complete"></i>竣工待启用</span>
-    </div>
+    </div><div class="map-controls"><label for="range-filter">视图范围<select id="range-filter"><option value="all">全城</option><option value="center">中心街区</option><option value="north">北侧街区</option><option value="south">南侧街区</option><option value="west">西侧街区</option><option value="east">东侧街区</option></select></label><span id="visible-count" class="muted"></span></div><div id="object-index" class="object-index" aria-label="空间对象索引"></div><div class="object-pages"><button id="object-prev" type="button" class="secondary">上一页</button><span id="object-page-label" class="muted">第 1 页</span><button id="object-next" type="button" class="secondary">下一页</button></div>
   </section>
   <aside class="sidebar">
     <section class="panel" aria-labelledby="time-title"><div class="section-head"><div><p class="eyebrow">统一世界时间</p><h2 id="time-title">推进城市</h2></div><strong id="rate">50×</strong></div><p class="muted">现实 1 秒对应世界 50 秒。推进操作只写入本地实验存档。</p><div class="time-buttons"><button data-days="1">+1 天</button><button data-days="30">+30 天</button><button data-days="365">+1 年</button><button data-days="1825">+5 年</button></div><div class="actions"><button id="save" class="secondary">保存实验</button><button id="reset" class="secondary">重置种子</button></div><p id="save-status" class="status" role="status"></p></section>

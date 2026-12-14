@@ -20,11 +20,11 @@ function resolvePolicy(policy) {
   return { ...SCENARIOS.baseline, ...policy, name: policy.name || 'custom' };
 }
 
-export function runScenario({ seed = 'ginkgo-scenario', cityId = 'ginkgo-scenario', startWorldMs = 0, years = 5, policy = 'baseline' } = {}) {
+export function runScenario({ seed = 'ginkgo-scenario', cityId = 'ginkgo-scenario', startWorldMs = 0, years = 5, policy = 'baseline', scope = 'urban-core' } = {}) {
   if (!integer(years) || years < 1 || years > 50) throw new RangeError('scenario years must be between 1 and 50');
   if (!integer(startWorldMs) || startWorldMs < 0) throw new RangeError('scenario startWorldMs must be a non-negative integer');
   const resolvedPolicy = resolvePolicy(policy);
-  let city = generateCity({ seed, cityId, startWorldMs, scenario: resolvedPolicy });
+  let city = generateCity({ seed, cityId, startWorldMs, scenario: resolvedPolicy, scope });
   let history = createHistory(city, { maxSnapshots: Math.min(256, years + 2) });
   for (let year = 1; year <= years; year += 1) {
     city = advanceCity(city, { worldMs: startWorldMs + year * WORLD_YEAR_MS, rate: RATE }).state;
@@ -33,9 +33,9 @@ export function runScenario({ seed = 'ginkgo-scenario', cityId = 'ginkgo-scenari
   return { city, history, report: developmentReport(history), policy: resolvedPolicy };
 }
 
-export function compareScenarios({ seed = 'ginkgo-scenario', years = 5, policies = Object.keys(SCENARIOS), startWorldMs = 0 } = {}) {
+export function compareScenarios({ seed = 'ginkgo-scenario', years = 5, policies = Object.keys(SCENARIOS), startWorldMs = 0, scope = 'urban-core' } = {}) {
   return policies.map(policy => {
-    const result = runScenario({ seed, years, policy, startWorldMs, cityId: `scenario-${policy}` });
+    const result = runScenario({ seed, years, policy, startWorldMs, cityId: `scenario-${policy}`, scope });
     return {
       policy: result.policy.name,
       years,

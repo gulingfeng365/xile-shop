@@ -1,4 +1,6 @@
-// The browser experiment is the canonical implementation for this first-stage
-// sandbox. Keeping the Node entry point as a re-export prevents the test and
-// the runnable page from drifting apart.
+// The browser experiment is the canonical implementation. Node tests use the
+// compact urban-core profile by default so long-running test suites remain
+// fast. The full regional profile is available with scope: 'region'.
 export * from '../../site/city-lab-engine.mjs';
+import { generateCity as generateRegionalCity } from '../../site/city-lab-engine.mjs';
+export const generateCity = (options = {}) => generateRegionalCity({ scope: 'urban-core', ...options });

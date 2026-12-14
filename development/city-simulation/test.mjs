@@ -21,6 +21,18 @@ test('generates a deterministic, valid city with stable identifiers', () => {
   assert.equal(a.roads.find(road => road.roadId === 'road-ginkgo').points.length, 2);
 });
 
+test('regional profile expands the urban core into a 500x deterministic territory', async () => {
+  const { generateCity: generateRegionalCity } = await import('../../site/city-lab-engine.mjs');
+  const city = generateRegionalCity({ seed: 'regional-profile', scope: 'region' });
+  assert.equal(city.plots.length, 6000);
+  assert.equal(city.roads.length >= 250, true);
+  assert.equal(city.region.scale, 500);
+  assert.equal(city.buildings.length >= 8, true);
+  const terrains = new Set(city.plots.map(plot => plot.terrain));
+  for (const terrain of ['urban', 'suburban', 'village', 'farmland', 'forest', 'wetland', 'hill', 'waterfront']) assert.equal(terrains.has(terrain), true, terrain);
+  assert.deepEqual(city, generateRegionalCity({ seed: 'regional-profile', scope: 'region' }));
+});
+
 test('initial plot footprints do not overlap', () => {
   const state = generateCity();
   const intersects = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.z < b.z + b.depth && a.z + a.depth > b.z;

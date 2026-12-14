@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORLD_DAY_MS, advanceCity, generateCity, requestConstruction } from './engine.mjs';
 import {
-  createHistory, developmentReport, eventsBetween, listSnapshots,
+  createHistory, developmentReport, eventsBetween, historyStorageStats, listSnapshots,
   recordSnapshot, replayAt, restoreAt, restoreHistory, serializeHistory, snapshotAt,
   validateHistory
 } from './history.mjs';
@@ -63,4 +63,62 @@ test('history serializes and restores with snapshot identity intact', () => {
   const restored = restoreHistory(serializeHistory(history));
   assert.deepEqual(restored, history);
   assert.equal(validateHistory(restored).ok, true);
+});
+
+test('compact snapshots bound long-running history storage', () => {
+  const initial = generateCity({ seed: 'compact-history' });
+  let state = initial;
+  let history = createHistory(initial, { maxSnapshots: 128 });
+  for (let dayIndex = 1; dayIndex <= 48; dayIndex += 1) {
+    state = settle(state, day(dayIndex));
+    history = recordSnapshot(history, state, { reason: 'daily-settlement' }).history;
+  }
+  const compactBytes = Buffer.byteLength(serializeHistory(history));
+  const expanded = {
+    ...history,
+    snapshots: history.snapshots.map(snapshot => ({
+      ...snapshot,
+      state: snapshotAt(history, snapshot.worldMs).state
+    }))
+  };
+  const expandedBytes = Buffer.byteLength(JSON.stringify(expanded));
+  assert.equal(history.snapshots[1].stateFormat, 'compact-v2');
+  assert.equal(history.snapshots[1].payload.roads, null);
+  assert.ok(history.snapshots[1].state.roads.length > 0);
+  assert.ok(compactBytes < expandedBytes * .7, `compact=${compactBytes}, expanded=${expandedBytes}`);
+});
+
+test('reads legacy full-state snapshots and upgrades future writes to compact payloads', () => {
+  const initial = generateCity({ seed: 'legacy-history' });
+  const compact = createHistory(initial);
+  const legacy = {
+    ...compact,
+    catalog: undefined,
+    snapshots: compact.snapshots.map(snapshot => ({
+      snapshotId: snapshot.snapshotId,
+      sequence: snapshot.sequence,
+      worldMs: snapshot.worldMs,
+      reason: snapshot.reason,
+      eventSequence: snapshot.eventSequence,
+      state: snapshotAt(compact, snapshot.worldMs).state
+    }))
+  };
+  delete legacy.catalog;
+  const restored = restoreHistory(legacy);
+  assert.equal(restored.snapshots[0].state.cityId, initial.cityId);
+  const nextState = settle(initial, day(5));
+  const upgraded = recordSnapshot(restored, nextState, { reason: 'upgrade' }).history;
+  assert.equal(upgraded.snapshots.at(-1).stateFormat, 'compact-v2');
+  assert.equal(validateHistory(upgraded).ok, true);
+});
+
+
+test('reports compact storage statistics without materializing state views', () => {
+  const city = generateCity({ seed: 'stats-history' });
+  const history = createHistory(city, { maxSnapshots: 16 });
+  const stats = historyStorageStats(history);
+  assert.equal(stats.compactSnapshots, 1);
+  assert.equal(stats.snapshots, 1);
+  assert.ok(stats.serializedBytes > 0);
+  assert.ok(stats.averageSnapshotBytes > 0);
 });

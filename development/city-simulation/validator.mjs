@@ -95,13 +95,22 @@ function validateRoadNetwork(state, errors) {
   if (visited.size !== roads.length) for (let i = 0; i < roads.length; i += 1) if (!visited.has(i)) errors.push(`road-network-island:${roads[i].roadId || i}`);
 }
 
+function validateAxisAlignedOverlaps(entries, label, errors) {
+  const sorted = entries.slice().sort((a, b) => a.box.minX - b.box.minX || a.box.minZ - b.box.minZ);
+  const active = [];
+  for (const current of sorted) {
+    for (let index = active.length - 1; index >= 0; index -= 1) if (active[index].box.maxX <= current.box.minX + EPSILON) active.splice(index, 1);
+    for (const previous of active) if (previous.box.minZ < current.box.maxZ - EPSILON && previous.box.maxZ > current.box.minZ + EPSILON) errors.push(`${label}-overlap:${previous.id}:${current.id}`);
+    active.push(current);
+  }
+}
+
 function validatePlots(state, errors) {
   const plots = Array.isArray(state?.plots) ? state.plots : [];
   checkUniqueIds(plots, 'plotId', 'plot', errors);
-  for (const plot of plots) if (!bounds(plot.bounds)) errors.push(`plot-bounds:${plot.plotId || 'missing'}`);
-  for (let i = 0; i < plots.length; i += 1) for (let j = i + 1; j < plots.length; j += 1) {
-    if (bounds(plots[i].bounds) && bounds(plots[j].bounds) && overlap(area(plots[i].bounds), area(plots[j].bounds))) errors.push(`plot-overlap:${plots[i].plotId}:${plots[j].plotId}`);
-  }
+  const entries = [];
+  for (const plot of plots) if (!bounds(plot.bounds)) errors.push(`plot-bounds:${plot.plotId || 'missing'}`); else entries.push({ id: plot.plotId, box: area(plot.bounds) });
+  validateAxisAlignedOverlaps(entries, 'plot', errors);
 }
 
 function validateBuildings(state, errors, options) {
@@ -134,9 +143,7 @@ function validateBuildings(state, errors, options) {
       if (!nearest.road || nearest.distance > tolerance) errors.push(`building-entry-unconnected:${building.buildingId}`);
     }
   }
-  for (let i = 0; i < footprintBoxes.length; i += 1) for (let j = i + 1; j < footprintBoxes.length; j += 1) {
-    if (overlap(footprintBoxes[i][1], footprintBoxes[j][1])) errors.push(`building-overlap:${footprintBoxes[i][0].buildingId}:${footprintBoxes[j][0].buildingId}`);
-  }
+  validateAxisAlignedOverlaps(footprintBoxes.map(([building, box]) => ({ id: building.buildingId, box })), 'building', errors);
 }
 
 function validateProjects(state, errors) {

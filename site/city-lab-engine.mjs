@@ -10,6 +10,11 @@ export const SCHEMA = 'xile-city-simulation-v1';
 export const RATE = 50;
 export const WORLD_DAY_MS = 86_400_000;
 export const WORLD_YEAR_MS = WORLD_DAY_MS * 365;
+export const CITY_SCALE = 50;
+export const REGION_SCALE = 500;
+export const CITY_GRID = Object.freeze({ rows: 50, columns: 120, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 6000, urbanRows: 15, urbanColumns: 40 });
+export const URBAN_GRID = Object.freeze({ rows: 15, columns: 40, plotSpacingX: 22, plotSpacingZ: 32, plotWidth: 17, plotDepth: 23, plotCount: 600, urbanRows: 15, urbanColumns: 40 });
+const gridForScope = scope => scope === 'urban-core' ? URBAN_GRID : CITY_GRID;
 export const DEFAULT_SCENARIO = Object.freeze({ name: 'baseline', populationGrowth: 0.012, jobGrowth: 0.009, housingBias: 1, officeBias: 1, transitInvestment: 1 });
 
 const STAGES = Object.freeze([
@@ -19,11 +24,14 @@ const STAGES = Object.freeze([
 const STAGE_ORDER = new Map(STAGES.map((stage, index) => [stage, index]));
 const VALID_USES = new Set(['residential', 'retail', 'office', 'education', 'healthcare', 'industrial', 'civic', 'park']);
 const WORLD_MIN = 0;
-const MAX_EVENTS = 2000;
-const MAX_PROJECTS = 500;
-const MAX_BUILDINGS = 500;
+const MAX_EVENTS = 20_000;
+const MAX_PROJECTS = 3_000;
+const MAX_BUILDINGS = 12_000;
+const BASE_POPULATION = 4_800 * CITY_SCALE;
+const BASE_JOBS = 2_650 * CITY_SCALE;
+const BASE_BUDGET = 48_000_000 * CITY_SCALE;
 
-const clone = value => JSON.parse(JSON.stringify(value));
+const clone = value => typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
 const int = (value, fallback = 0) => Number.isSafeInteger(value) ? value : fallback;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -64,43 +72,113 @@ function event(state, type, worldMs, details = {}) {
   if (state.events.length > MAX_EVENTS) state.events.splice(0, state.events.length - MAX_EVENTS);
 }
 
-function initialRoads() {
-  return [
+function initialRoads(grid = CITY_GRID) {
+  const minX = -44;
+  const minZ = -42;
+  const maxX = minX + (grid.columns - 1) * grid.plotSpacingX + grid.plotWidth;
+  const maxZ = minZ + (grid.rows - 1) * grid.plotSpacingZ + grid.plotDepth;
+  const roads = [
     { roadId: 'road-ginkgo', kind: 'arterial', name: '银杏路', width: 14, points: [[0, -48], [0, 48]] },
     { roadId: 'road-qingshui', kind: 'collector', name: '晴水街', width: 9, points: [[-48, 0], [48, 0]] },
     { roadId: 'road-songying', kind: 'collector', name: '松影街', width: 8, points: [[-48, 30], [48, 30]] },
     { roadId: 'road-lane-north', kind: 'local', name: '银杏北巷', width: 6, points: [[-30, -48], [-30, 48]] },
     { roadId: 'road-lane-south', kind: 'local', name: '银杏南巷', width: 6, points: [[30, -48], [30, 48]] }
   ];
+  for (let column = 0; column <= grid.columns; column += 1) {
+    const x = minX - 2.5 + column * grid.plotSpacingX;
+    roads.push({ roadId: `road-grid-v-${String(column).padStart(3, '0')}`, kind: column % 5 === 0 ? 'collector' : 'local', name: `区域纵路 ${column + 1}`, width: column % 5 === 0 ? 8 : 4, points: [[x, minZ - 18], [x, maxZ + 18]] });
+  }
+  for (let row = 0; row <= grid.rows; row += 1) {
+    const z = minZ - 4.5 + row * grid.plotSpacingZ;
+    roads.push({ roadId: `road-grid-h-${String(row).padStart(3, '0')}`, kind: row % 5 === 0 ? 'collector' : 'local', name: `区域横路 ${row + 1}`, width: row % 5 === 0 ? 8 : 4, points: [[minX - 18, z], [maxX + 18, z]] });
+  }
+  for (let index = 0; index < 75; index += 1) {
+    const row = index % (grid.rows - 1);
+    const column = (index * 7) % (grid.columns - 1);
+    const x0 = minX - 2.5 + column * grid.plotSpacingX;
+    const x1 = minX - 2.5 + (column + 1) * grid.plotSpacingX;
+    const z0 = minZ - 4.5 + row * grid.plotSpacingZ;
+    const z1 = minZ - 4.5 + (row + 1) * grid.plotSpacingZ;
+    roads.push({ roadId: `road-rural-track-${String(index + 1).padStart(3, '0')}`, kind: 'rural', name: `乡村连接线 ${index + 1}`, width: 3, points: [[x0, z0], [x1, z1]] });
+  }
+  return roads;
 }
 
-function initialPlots(seed) {
+function terrainFor(row, column, rand, grid = CITY_GRID) {
+  if (row < grid.urbanRows && column < grid.urbanColumns) return 'urban';
+  if (row < 30 && column < 90) return rand() < .12 ? 'waterfront' : 'suburban';
+  const selector = (row * 13 + column * 7) % 17;
+  if (selector === 0 || selector === 1) return 'forest';
+  if (selector === 2) return 'wetland';
+  if (selector === 3 || selector === 4) return 'hill';
+  if (selector === 5 || selector === 6) return 'waterfront';
+  if (selector === 7 || selector === 8 || selector === 9) return 'farmland';
+  return 'village';
+}
+
+function landUseFor(index, district, terrain, rand) {
+  const originalUses = ['retail', 'office', 'residential', 'education', 'residential', 'civic', 'residential', 'healthcare', 'park', 'residential', 'office', 'retail'];
+  if (index < originalUses.length) return originalUses[index];
+  if (terrain === 'forest' || terrain === 'wetland' || terrain === 'hill' || terrain === 'waterfront') return 'park';
+  if (district === 'urban-core') return originalUses[index % originalUses.length];
+  if (district === 'suburban') {
+    const options = ['residential', 'residential', 'residential', 'retail', 'education', 'park', 'civic'];
+    return options[Math.floor(rand() * options.length)];
+  }
+  if (district === 'village') {
+    const options = ['residential', 'residential', 'retail', 'civic', 'park'];
+    return options[Math.floor(rand() * options.length)];
+  }
+  return terrain === 'farmland' ? 'park' : 'residential';
+}
+
+function initialPlots(seed, roads, grid = CITY_GRID) {
   const rand = random(`${seed}:plots`);
-  const uses = ['retail', 'office', 'residential', 'education', 'residential', 'civic', 'residential', 'healthcare', 'park', 'residential', 'office', 'retail'];
   const plots = [];
+  const verticalRoads = roads.filter(road => road.roadId.startsWith('road-grid-v-'));
+  let developedCount = 0;
   let number = 1;
-  for (let row = 0; row < 3; row += 1) {
-    for (let col = 0; col < 4; col += 1) {
-      const x = -44 + col * 22;
-      const z = -42 + row * 32;
-      const width = 17;
-      const depth = 23;
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let column = 0; column < grid.columns; column += 1) {
+      const index = plots.length;
+      const x = -44 + column * grid.plotSpacingX;
+      const z = -42 + row * grid.plotSpacingZ;
+      const district = row < grid.urbanRows && column < grid.urbanColumns ? 'urban-core' : row < 30 && column < 90 ? 'suburban' : ((row * 13 + column * 7) % 17 < 10 ? 'rural' : 'village');
+      const terrain = terrainFor(row, column, rand, grid);
+      const landUse = landUseFor(index, district, terrain, rand);
+      const originalFixture = index < 12;
+      const developed = index < 8 || (!originalFixture && district === 'urban-core' && landUse !== 'park' && developedCount < 400) || (!originalFixture && district === 'suburban' && landUse !== 'park' && rand() < .18) || (!originalFixture && district === 'village' && landUse === 'residential' && rand() < .06);
+      if (developed && landUse !== 'park') developedCount += 1;
+      const nearest = verticalRoads.reduce((best, road) => {
+        const distance = Math.abs(road.points[0][0] - (x + grid.plotWidth / 2));
+        return !best || distance < best.distance ? { road, distance } : best;
+      }, null);
+      const accessRoadId = originalFixture ? (column % 4 < 2 ? 'road-lane-north' : 'road-lane-south') : nearest?.road.roadId || 'road-ginkgo';
+      const zoning = landUse === 'park' ? (terrain === 'farmland' ? 'agricultural-protection' : `${terrain}-protection`) : district === 'urban-core' ? `${landUse}-mixed` : `${district}-${landUse}`;
       plots.push({
         plotId: id('plot-ginkgo', number++),
-        bounds: { x, z, width, depth },
-        landUse: uses[plots.length],
-        area: width * depth,
-        zoning: uses[plots.length] === 'park' ? 'public-open-space' : `${uses[plots.length]}-mixed`,
-        ownerId: plots.length < 8 ? 'city-holdings' : null,
-        developmentState: plots.length < 8 ? 'developed' : 'available',
-        landValue: Math.round(320 + rand() * 480),
+        bounds: { x, z, width: grid.plotWidth, depth: grid.plotDepth },
+        landUse,
+        terrain,
+        district,
+        area: grid.plotWidth * grid.plotDepth,
+        zoning,
+        ownerId: developed ? 'city-holdings' : null,
+        developmentState: developed ? 'developed' : 'available',
+        landValue: Math.round((district === 'urban-core' ? 320 : district === 'suburban' ? 210 : 90) + rand() * (district === 'urban-core' ? 480 : district === 'suburban' ? 260 : 120)),
         baseLandValue: 0,
-        accessRoadId: col < 2 ? 'road-lane-north' : 'road-lane-south'
+        accessRoadId
       });
     }
   }
   plots.forEach(plot => { plot.baseLandValue = plot.landValue; });
   return plots;
+}
+
+function buildingOrdinal(plots, plotId) {
+  const index = plots.findIndex(plot => plot.plotId === plotId);
+  if (index < 0) return plots.length + 1;
+  return plots.slice(0, index + 1).filter(plot => plot.landUse !== 'park').length;
 }
 
 function buildingFor(plot, number, worldMs, rand, status = 'active') {
@@ -131,9 +209,9 @@ function buildingFor(plot, number, worldMs, rand, status = 'active') {
 function initialBuildings(seed, plots, startWorldMs) {
   const rand = random(`${seed}:buildings`);
   const buildings = [];
-  plots.forEach((plot, index) => {
-    if (index >= 8 || plot.landUse === 'park') return;
-    buildings.push(buildingFor(plot, index + 1, startWorldMs, rand));
+  plots.forEach(plot => {
+    if (plot.developmentState !== 'developed' || plot.landUse === 'park') return;
+    buildings.push(buildingFor(plot, buildingOrdinal(plots, plot.plotId), startWorldMs, rand));
   });
   return buildings;
 }
@@ -146,9 +224,11 @@ function metricSnapshot(state) {
   return { housingUnits, jobs, occupiedHousing: Math.round(housingUnits * state.metrics.occupancyRate) };
 }
 
-function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorldMs = 0, scenario = {} } = {}) {
+function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorldMs = 0, scenario = {}, scope = 'region' } = {}) {
   if (!Number.isSafeInteger(startWorldMs) || startWorldMs < WORLD_MIN) throw new RangeError('startWorldMs must be a non-negative integer');
-  const plots = initialPlots(seed);
+  const grid = gridForScope(scope);
+  const roads = initialRoads(grid);
+  const plots = initialPlots(seed, roads, grid);
   const activeScenario = { ...DEFAULT_SCENARIO, ...scenario };
   const buildings = initialBuildings(seed, plots, startWorldMs);
   const state = {
@@ -156,27 +236,29 @@ function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorl
     schemaVersion: 1,
     cityId,
     seed: String(seed),
+    scope,
     scenario: activeScenario,
     lastWorldMs: startWorldMs,
-    roads: initialRoads(),
+    roads,
     plots,
+    region: { scale: scope === 'urban-core' ? CITY_SCALE : REGION_SCALE, cityScale: CITY_SCALE, rows: grid.rows, columns: grid.columns, urbanRows: grid.urbanRows, urbanColumns: grid.urbanColumns },
     buildings,
     projects: [],
     requests: {},
     events: [],
     eventSequence: 0,
     metrics: {
-      population: 4800,
-      households: 1900,
-      jobs: 2650,
-      basePopulation: 4800,
-      baseJobs: 2650,
+      population: BASE_POPULATION,
+      households: Math.round(BASE_POPULATION * .4),
+      jobs: BASE_JOBS,
+      basePopulation: BASE_POPULATION,
+      baseJobs: BASE_JOBS,
       simulationStartWorldMs: startWorldMs,
       occupancyRate: 0.88,
       housingDemand: 0.08,
       officeDemand: 0.05,
-      publicBudget: 48_000_000,
-      basePublicBudget: 48_000_000,
+      publicBudget: BASE_BUDGET,
+      basePublicBudget: BASE_BUDGET,
       taxRevenue: 0,
       constructionSpend: 0,
       infrastructureSpend: 0,
@@ -229,7 +311,7 @@ function demandUse(state) {
 }
 
 function createProject(state, { requestId, plot, use, ownerId, worldMs, budget }) {
-  const number = state.buildings.length + state.projects.length + 1;
+  const number = buildingOrdinal(state.plots, plot.plotId);
   const rand = random(`${state.seed}:${plot.plotId}:${number}`);
   const floors = use === 'residential' ? 5 + Math.floor(rand() * 3) : 6 + Math.floor(rand() * 4);
   const projectId = `project-${state.cityId}-${String(number).padStart(3, '0')}`;
@@ -294,14 +376,21 @@ function recalculateTransport(state) {
     return length + Math.hypot(end[0] - start[0], end[1] - start[1]);
   }, 0) * 2.5, 0);
   state.metrics.trafficCapacity = Math.round(capacity);
-  state.metrics.congestion = clamp(state.metrics.trafficDemand / Math.max(1, capacity), 0, 1.5);
+  // Regional roads serve a broad area, while congestion tracks the denser
+  // urban service area where most demand is concentrated.
+  state.metrics.effectiveTrafficCapacity = Math.max(1, Math.round(capacity / Math.max(1, REGION_SCALE / CITY_SCALE)));
+  state.metrics.congestion = clamp(state.metrics.trafficDemand / state.metrics.effectiveTrafficCapacity, 0, 1.5);
 }
 
 function autonomousInfrastructure(state, fromWorldMs, toWorldMs) {
   const origin = state.metrics.simulationStartWorldMs;
   const plans = [
     { year: 3, roadId: 'road-ginkgo-west-extension', name: '银杏西延路', points: [[-48, 15], [-10, 15]], width: 7, cost: 1_200_000 },
-    { year: 6, roadId: 'road-ginkgo-east-extension', name: '银杏东延路', points: [[10, 15], [60, 15]], width: 7, cost: 1_500_000 }
+    { year: 6, roadId: 'road-ginkgo-east-extension', name: '银杏东延路', points: [[10, 15], [60, 15]], width: 7, cost: 1_500_000 },
+    { year: 9, roadId: 'road-suburban-north-connector', name: '北部郊区连接线', points: [[0, 48], [0, 320]], width: 8, cost: 2_400_000 },
+    { year: 12, roadId: 'road-suburban-south-connector', name: '南部郊区连接线', points: [[0, -320], [0, -48]], width: 8, cost: 2_400_000 },
+    { year: 18, roadId: 'road-rural-west-connector', name: '西部乡村干线', points: [[-600, 0], [-48, 0]], width: 6, cost: 3_200_000 },
+    { year: 24, roadId: 'road-rural-east-connector', name: '东部乡村干线', points: [[48, 0], [2_600, 0]], width: 6, cost: 3_600_000 }
   ];
   plans.forEach(plan => {
     const due = origin + plan.year * WORLD_YEAR_MS;
@@ -428,6 +517,8 @@ export function renderSnapshot(state) {
   return {
     schema: state.schema,
     cityId: state.cityId,
+    scope: state.scope || 'region',
+    region: clone(state.region || null),
     worldMs: state.lastWorldMs,
     roads: clone(state.roads),
     plots: clone(state.plots),
@@ -477,6 +568,7 @@ export function serializeCity(state) {
 
 export function restoreCity(serialized) {
   const state = typeof serialized === 'string' ? JSON.parse(serialized) : clone(serialized);
+  if (!state.scope) state.scope = state.region?.scale === CITY_SCALE ? 'urban-core' : 'region';
   if (!state.scenario) state.scenario = { ...DEFAULT_SCENARIO };
   else state.scenario = { ...DEFAULT_SCENARIO, ...state.scenario };
   if (!Number.isSafeInteger(state.eventSequence)) state.eventSequence = Math.max(0, ...(state.events || []).map(item => item.sequence || 0));

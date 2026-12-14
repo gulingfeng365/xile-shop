@@ -9,7 +9,7 @@
 
 export const PROPERTY_SCHEMA = 'xile-property-simulation-v1';
 export const WORLD_DAY_MS = 86_400_000;
-const clone = value => JSON.parse(JSON.stringify(value));
+const clone = value => typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
 const integer = value => Number.isSafeInteger(value);
 const finite = value => Number.isFinite(value);
 const VALID_STATUSES = new Set(['available', 'owned', 'leased', 'reserved']);

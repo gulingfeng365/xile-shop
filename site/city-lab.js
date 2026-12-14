@@ -15,12 +15,17 @@ let historicalView = null;
 let selectedPlotId = null;
 let selectedEntity = null;
 let eventFilter = 'all';
+let viewRange = 'all';
+let objectPage = 0;
+const OBJECT_PAGE_SIZE = 12;
+const PROPERTY_OPTION_LIMIT = 600;
 const canvas = $('city');
 const threeCanvas = $('city-three');
 const ctx = canvas.getContext('2d');
 let threeRenderer = null;
 let threeVisible = false;
 const plotColors = { residential: '#c3d8cf', office: '#c8d8e1', retail: '#e6d5b7', education: '#d7c6da', healthcare: '#d9c5bd', industrial: '#c9c7bb', civic: '#c7d6bb', park: '#b8d4b4' };
+const terrainColors = { urban: null, suburban: '#d9e0c6', rural: '#d8d0af', village: '#c8d9bf', farmland: '#e3d29c', forest: '#a9c29f', wetland: '#b1d0c9', hill: '#c8c4a9', waterfront: '#a8c9d4' };
 const stageColors = { planned: '#a49a77', entitled: '#9a8c70', 'site-prep': '#b77943', structure: '#bc6b38', fitout: '#bc8c3d', completed: '#23634e', active: '#347b8a', maintenance: '#5f6f75' };
 
 function fmtDate(worldMs) { return new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'Asia/Shanghai' }).format(new Date(worldMs)); }
@@ -48,6 +53,54 @@ function settleProperties(nextCity = city) {
     }
   });
 }
+const RANGE_NAMES = { all: '全城', center: '中心街区', north: '北侧街区', south: '南侧街区', west: '西侧街区', east: '东侧街区' };
+function cityBounds(current = shownCity()) {
+  const xs = [], zs = [];
+  current.roads.forEach(road => road.points.forEach(([x, z]) => { xs.push(x); zs.push(z); }));
+  current.plots.forEach(plot => { xs.push(plot.bounds.x, plot.bounds.x + plot.bounds.width); zs.push(plot.bounds.z, plot.bounds.z + plot.bounds.depth); });
+  const minX = Math.floor(Math.min(...xs, -50) - 6), maxX = Math.ceil(Math.max(...xs, 50) + 6);
+  const minZ = Math.floor(Math.min(...zs, -50) - 6), maxZ = Math.ceil(Math.max(...zs, 50) + 6);
+  return { minX, maxX, minZ, maxZ };
+}
+function activeRange(current = shownCity()) {
+  const base = cityBounds(current);
+  if (viewRange === 'all') return base;
+  const cx = (base.minX + base.maxX) / 2, cz = (base.minZ + base.maxZ) / 2;
+  const halfX = (base.maxX - base.minX) * .36, halfZ = (base.maxZ - base.minZ) * .36;
+  if (viewRange === 'center') return { minX: cx - halfX, maxX: cx + halfX, minZ: cz - halfZ, maxZ: cz + halfZ };
+  if (viewRange === 'north') return { minX: base.minX, maxX: base.maxX, minZ: base.minZ, maxZ: cz + halfZ * .25 };
+  if (viewRange === 'south') return { minX: base.minX, maxX: base.maxX, minZ: cz - halfZ * .25, maxZ: base.maxZ };
+  if (viewRange === 'west') return { minX: base.minX, maxX: cx + halfX * .25, minZ: base.minZ, maxZ: base.maxZ };
+  return { minX: cx - halfX * .25, maxX: base.maxX, minZ: base.minZ, maxZ: base.maxZ };
+}
+function boxIntersectsRange(box, range = activeRange()) {
+  return box && box.x <= range.maxX && box.x + box.width >= range.minX && box.z <= range.maxZ && box.z + box.depth >= range.minZ;
+}
+function projectBox(plot) {
+  if (!plot?.bounds) return null;
+  const b = plot.bounds;
+  return { x: b.x + 1, z: b.z + 1, width: Math.max(0, b.width - 2), depth: Math.max(0, b.depth - 2) };
+}
+function roadIntersectsRange(road, range) {
+  return road.points.some(([x, z]) => x >= range.minX && x <= range.maxX && z >= range.minZ && z <= range.maxZ)
+    || road.points.slice(1).some(([x, z], index) => {
+      const [startX, startZ] = road.points[index];
+      return Math.max(startX, x) >= range.minX && Math.min(startX, x) <= range.maxX
+        && Math.max(startZ, z) >= range.minZ && Math.min(startZ, z) <= range.maxZ;
+    });
+}
+function objectEntries(current = shownCity()) {
+  const range = activeRange(current);
+  const plots = current.plots.filter(plot => boxIntersectsRange(plot.bounds, range));
+  const plotMap = new Map(current.plots.map(plot => [plot.plotId, plot]));
+  const buildings = current.buildings.filter(building => boxIntersectsRange(building.footprint || plotMap.get(building.plotId)?.bounds, range));
+  const projects = current.projects.filter(project => !['completed', 'retired'].includes(project.status) && boxIntersectsRange(projectBox(plotMap.get(project.plotId)), range));
+  return [
+    ...buildings.map(value => ({ kind: 'building', value, plot: plotMap.get(value.plotId) })),
+    ...projects.map(value => ({ kind: 'project', value, plot: plotMap.get(value.plotId) })),
+    ...plots.map(value => ({ kind: 'plot', value }))
+  ].sort((a, b) => `${a.kind}:${a.value.buildingId || a.value.projectId || a.value.plotId}`.localeCompare(`${b.kind}:${b.value.buildingId || b.value.projectId || b.value.plotId}`));
+}
 function projectByPlot(plotId) { return city.projects.find(project => project.plotId === plotId && !['completed', 'retired'].includes(project.status)); }
 function availablePlots() { return city.plots.filter(plot => plot.developmentState === 'available' && plot.landUse !== 'park'); }
 function fillPlotOptions() {
@@ -72,14 +125,22 @@ function fillPropertyOptions() {
   const select = $('property-plot');
   if (!select || !propertyRegistry) return;
   const selected = select.value;
+  const plots = new Map(city.plots.map(plot => [plot.plotId, plot]));
+  const range = activeRange(city);
+  const candidates = propertyRegistry.properties.filter(property => boxIntersectsRange(plots.get(property.plotId)?.bounds, range));
+  const visible = candidates.length > PROPERTY_OPTION_LIMIT ? candidates.slice(0, PROPERTY_OPTION_LIMIT) : candidates;
+  if (selected && !visible.some(property => property.plotId === selected)) {
+    const selectedPropertyRecord = propertyRegistry.properties.find(property => property.plotId === selected);
+    if (selectedPropertyRecord) visible.push(selectedPropertyRecord);
+  }
   select.replaceChildren();
-  propertyRegistry.properties.forEach(property => {
+  visible.forEach(property => {
     const option = document.createElement('option');
     option.value = property.plotId;
     option.textContent = propertyLabel(property);
     select.append(option);
   });
-  if (propertyRegistry.properties.some(property => property.plotId === selected)) select.value = selected;
+  if (visible.some(property => property.plotId === selected)) select.value = selected;
   renderPropertySummary();
 }
 function renderPropertySummary() {
@@ -100,29 +161,59 @@ function updateUseForPlot() {
   if (plot) $('use').value = ['residential', 'office', 'retail'].includes(plot.landUse) ? plot.landUse : 'residential';
 }
 function resizeCanvas() { const box = canvas.getBoundingClientRect(); const ratio = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.max(1, Math.floor(box.width * ratio)); canvas.height = Math.max(1, Math.floor(box.height * ratio)); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); draw(); threeRenderer?.resize(); }
-function project(x, z, width, height) { const w = canvas.clientWidth, h = canvas.clientHeight; const scale = Math.min(w / 122, h / 142); return { x: w / 2 + (x - z) * scale * .67, y: h * .18 + (x + z) * scale * .31, sx: width * scale * .67, sy: height * scale * .31 }; }
+function project(x, z, width, height) { const w = canvas.clientWidth, h = canvas.clientHeight; const range = activeRange(); const cx = (range.minX + range.maxX) / 2, cz = (range.minZ + range.maxZ) / 2; const extent = (range.maxX - range.minX) + (range.maxZ - range.minZ); const scale = Math.max(.1, Math.min(w / (extent * .67), h / (extent * .62)) * .92); return { x: w / 2 + ((x - z) - (cx - cz)) * scale * .67, y: h * .52 + ((x + z) - (cx + cz)) * scale * .31, sx: width * scale * .67, sy: height * scale * .31 }; }
 function poly(points, fill, stroke = '') { ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } }
-function drawRoads(current = shownCity()) { ctx.save(); ctx.lineCap = 'round'; current.roads.forEach(road => { const points = road.points.map(([x, z]) => project(x, z, 0, 0)); ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = road.kind === 'arterial' ? '#f8f4df' : '#eee9d7'; ctx.lineWidth = road.width * (canvas.clientWidth / 122) * .67; ctx.stroke(); ctx.strokeStyle = '#c1c9b9'; ctx.lineWidth = 1; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]); }); ctx.restore(); }
-function drawPlot(plot) { const b = plot.bounds; const p = project(b.x, b.z, b.width, b.depth); const corners = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; poly(corners, plotColors[plot.landUse] || '#cbd5c5', '#a0b7a5'); if (plot.developmentState === 'available') { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#8aa18c'; ctx.stroke(); ctx.setLineDash([]); } }
+function drawRoads(current = shownCity()) { const range = activeRange(current); ctx.save(); ctx.lineCap = 'round'; current.roads.filter(road => roadIntersectsRange(road, range)).forEach(road => { const points = road.points.map(([x, z]) => project(x, z, 0, 0)); ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = road.kind === 'arterial' ? '#f8f4df' : '#eee9d7'; ctx.lineWidth = road.width * (canvas.clientWidth / 122) * .67; ctx.stroke(); ctx.strokeStyle = '#c1c9b9'; ctx.lineWidth = 1; ctx.setLineDash([4, 5]); ctx.stroke(); ctx.setLineDash([]); }); ctx.restore(); }
+function drawPlot(plot) { const b = plot.bounds; const p = project(b.x, b.z, b.width, b.depth); const corners = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; poly(corners, terrainColors[plot.terrain] || plotColors[plot.landUse] || '#cbd5c5', '#a0b7a5'); if (plot.developmentState === 'available') { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#8aa18c'; ctx.stroke(); ctx.setLineDash([]); } }
 function drawBuilding(building, plot) { const f = building.footprint || { x: plot.bounds.x + 1, z: plot.bounds.z + 1, width: plot.bounds.width - 2, depth: plot.bounds.depth - 2 }; const p = project(f.x, f.z, f.width, f.depth); const base = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; const height = Math.max(4, (building.height || 5) * (canvas.clientWidth / 122) * .11); const top = base.map(([x, y]) => [x, y - height]); poly([[...base[0]], [...base[1]], [...top[1]], [...top[0]]], '#4c7d7e'); poly([[...base[1]], [...base[2]], [...top[2]], [...top[1]]], '#2f5e5c'); poly(top, stageColors[building.status] || '#347b8a', '#174941'); ctx.fillStyle = '#f8f2d4'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(building.buildingId.replace('building-ginkgo-', 'B'), p.x, top[2][1] - 3); }
 function drawProject(item, plot) { const f = { x: plot.bounds.x + 1, z: plot.bounds.z + 1, width: plot.bounds.width - 2, depth: plot.bounds.depth - 2 }; const p = project(f.x, f.z, f.width, f.depth); const base = [[p.x, p.y], [p.x + p.sx, p.y + p.sy], [p.x, p.y + 2 * p.sy], [p.x - p.sx, p.y + p.sy]]; const height = Math.max(2, item.floors * (canvas.clientWidth / 122) * .11 * Math.max(.12, item.stageIndex / 5)); poly(base, stageColors[item.stage] || '#a49a77', '#785d3a'); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#785d3a'; ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#543e2d'; ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(item.projectId.replace('project-ginkgo-lab-', 'P'), p.x, p.y + p.sy + 4); }
-function draw() { const current = shownCity(); const started = performance.now(); const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; ctx.save(); ctx.clearRect(0, 0, w, h); const gradient = ctx.createLinearGradient(0, 0, w, h); gradient.addColorStop(0, '#dae8d8'); gradient.addColorStop(1, '#b6d0c9'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h); current.plots.forEach(drawPlot); drawRoads(current); const plotMap = new Map(current.plots.map(plot => [plot.plotId, plot])); current.buildings.slice().sort((a, b) => (a.footprint?.z || 0) - (b.footprint?.z || 0)).forEach(building => drawBuilding(building, plotMap.get(building.plotId))); current.projects.filter(project => !['completed', 'retired'].includes(project.status)).forEach(project => { const plot = plotMap.get(project.plotId); if (plot) drawProject(project, plot); }); ctx.restore(); $('performance-status').textContent = `Canvas ${Math.round(performance.now() - started)} ms · ${current.roads.length + current.plots.length + current.buildings.length + current.projects.length} 个对象`; }
+function threeRenderOptions(current = shownCity()) { const range = activeRange(current); const focusX = (range.minX + range.maxX) / 2; const focusZ = (range.minZ + range.maxZ) / 2; const span = Math.hypot(range.maxX - range.minX, range.maxZ - range.minZ); return { focusX, focusZ, maxDistance: viewRange === 'all' ? 145 : Math.max(145, span * .24) }; }
+function draw() { const current = shownCity(); const started = performance.now(); const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; ctx.save(); ctx.clearRect(0, 0, w, h); const gradient = ctx.createLinearGradient(0, 0, w, h); gradient.addColorStop(0, '#dae8d8'); gradient.addColorStop(1, '#b6d0c9'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h); const range = activeRange(current); current.plots.filter(plot => boxIntersectsRange(plot.bounds, range)).forEach(drawPlot); drawRoads(current); const plotMap = new Map(current.plots.map(plot => [plot.plotId, plot])); current.buildings.filter(building => boxIntersectsRange(building.footprint || plotMap.get(building.plotId)?.bounds, range)).slice().sort((a, b) => (a.footprint?.z || 0) - (b.footprint?.z || 0)).forEach(building => drawBuilding(building, plotMap.get(building.plotId))); current.projects.filter(project => !['completed', 'retired'].includes(project.status) && boxIntersectsRange(projectBox(plotMap.get(project.plotId)), range)).forEach(project => { const plot = plotMap.get(project.plotId); if (plot) drawProject(project, plot); }); ctx.restore(); $('performance-status').textContent = `Canvas ${Math.round(performance.now() - started)} ms · ${objectEntries(current).length} 个可选对象 / ${current.roads.length + current.plots.length + current.buildings.length + current.projects.length} 个总对象`; }
 function canvasWorldPoint(event) {
   const rect = canvas.getBoundingClientRect();
-  const scale = Math.min(rect.width / 122, rect.height / 142);
-  const dx = (event.clientX - rect.left - rect.width / 2) / (scale * .67);
-  const dz = (event.clientY - rect.top - rect.height * .18) / (scale * .31);
+  const range = activeRange();
+  const extent = (range.maxX - range.minX) + (range.maxZ - range.minZ);
+  const scale = Math.max(.1, Math.min(rect.width / (extent * .67), rect.height / (extent * .62)) * .92);
+  const cx = (range.minX + range.maxX) / 2, cz = (range.minZ + range.maxZ) / 2;
+  const dx = (event.clientX - rect.left - rect.width / 2) / (scale * .67) + (cx - cz);
+  const dz = (event.clientY - rect.top - rect.height * .52) / (scale * .31) + (cx + cz);
   return { x: (dx + dz) / 2, z: (dz - dx) / 2 };
 }
 function contains(point, box, padding = 0) { return point.x >= box.x - padding && point.x <= box.x + box.width + padding && point.z >= box.z - padding && point.z <= box.z + box.depth + padding; }
 function findEntityAt(event) {
   const current = shownCity();
   const point = canvasWorldPoint(event);
+  const range = activeRange(current);
   const plots = new Map(current.plots.map(plot => [plot.plotId, plot]));
-  for (const building of current.buildings.slice().reverse()) if (contains(point, building.footprint || plots.get(building.plotId)?.bounds || {})) return { kind: 'building', value: building, plot: plots.get(building.plotId) };
-  for (const project of current.projects.slice().reverse()) { const plot = plots.get(project.plotId); if (plot && contains(point, { ...plot.bounds, x: plot.bounds.x + 1, z: plot.bounds.z + 1, width: plot.bounds.width - 2, depth: plot.bounds.depth - 2 })) return { kind: 'project', value: project, plot }; }
-  for (const plot of current.plots.slice().reverse()) if (contains(point, plot.bounds)) return { kind: 'plot', value: plot };
+  for (const building of current.buildings.slice().reverse()) if (boxIntersectsRange(building.footprint || plots.get(building.plotId)?.bounds, range) && contains(point, building.footprint || plots.get(building.plotId)?.bounds || {})) return { kind: 'building', value: building, plot: plots.get(building.plotId) };
+  for (const project of current.projects.slice().reverse()) { const plot = plots.get(project.plotId); const box = projectBox(plot); if (plot && !['completed', 'retired'].includes(project.status) && boxIntersectsRange(box, range) && contains(point, box)) return { kind: 'project', value: project, plot }; }
+  for (const plot of current.plots.slice().reverse()) if (boxIntersectsRange(plot.bounds, range) && contains(point, plot.bounds)) return { kind: 'plot', value: plot };
   return null;
+}
+function renderObjectIndex() {
+  const current = shownCity();
+  const entries = objectEntries(current);
+  const pages = Math.max(1, Math.ceil(entries.length / OBJECT_PAGE_SIZE));
+  objectPage = Math.min(objectPage, pages - 1);
+  const start = objectPage * OBJECT_PAGE_SIZE;
+  const visible = entries.slice(start, start + OBJECT_PAGE_SIZE);
+  const index = $('object-index');
+  if (!index) return;
+  index.replaceChildren();
+  visible.forEach(entry => {
+    const value = entry.value;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.kind = entry.kind;
+    button.textContent = entry.kind === 'building' ? value.buildingId : entry.kind === 'project' ? value.projectId : value.plotId;
+    button.title = button.textContent;
+    button.addEventListener('click', () => { selectedEntity = entry; renderInspector(); });
+    index.append(button);
+  });
+  $('object-page-label').textContent = `第 ${objectPage + 1} / ${pages} 页`;
+  $('object-prev').disabled = objectPage <= 0;
+  $('object-next').disabled = objectPage >= pages - 1;
+  $('visible-count').textContent = `范围 ${RANGE_NAMES[viewRange] || RANGE_NAMES.all} · ${entries.length} 个可选对象`;
 }
 function renderInspector() {
   const panel = $('inspector');
@@ -138,13 +229,13 @@ function renderInspector() {
   $('inspector-status').textContent = `${useNames[value.use || value.landUse] || value.use || value.landUse || '—'} · ${value.status || value.stage || value.developmentState}`;
   const bounds = value.footprint || value.bounds || plot?.bounds;
   $('inspector-location').textContent = bounds ? `${Math.round(bounds.width * bounds.depth)}㎡ · (${Math.round(bounds.x)}, ${Math.round(bounds.z)})` : '—';
-  $('inspector-meta').textContent = isBuilding ? `${value.floors} 层 · ${value.units || 0} 套单元 · ${value.jobs || 0} 个岗位` : isProject ? `${value.floors} 层 · ${Math.round(value.stageIndex / 5 * 100)}% 阶段进度 · 预算 ¥${fmtNumber(value.budget)}` : `土地价值 ¥${fmtNumber(value.landValue)} · ${value.accessRoadId || '无道路接口'}`;
+  $('inspector-meta').textContent = isBuilding ? `${value.floors} 层 · ${value.units || 0} 套单元 · ${value.jobs || 0} 个岗位` : isProject ? `${value.floors} 层 · ${Math.round(value.stageIndex / 5 * 100)}% 阶段进度 · 预算 ¥${fmtNumber(value.budget)}` : `土地价值 ¥${fmtNumber(value.landValue)} · ${value.terrain || '城市地貌'} · ${value.district || '—'} · ${value.accessRoadId || '无道路接口'}`;
 }
 function inspectCanvas(event) { selectedEntity = findEntityAt(event); renderInspector(); }
 function updateMetrics() { const current = shownCity(); const m = current.metrics; $('clock').textContent = `世界时间 ${fmtDate(current.lastWorldMs)} · ${RATE}×`; $('population').textContent = fmtNumber(m.population); $('housing-demand').textContent = pct(m.housingDemand); $('office-demand').textContent = pct(m.officeDemand); $('jobs').textContent = fmtNumber(m.jobs); $('traffic').textContent = fmtNumber(m.trafficDemand); $('congestion').textContent = pct(m.congestion); $('budget').textContent = `¥${fmtNumber(m.publicBudget)}`; $('entity-count').textContent = `${current.roads.length} 条道路 · ${current.plots.length} 个地块 · ${current.buildings.length} 座建筑 · ${current.projects.filter(p => !['completed', 'retired'].includes(p.status)).length} 个在建项目`; }
 function renderEvents() { const current = shownCity(); const list = $('events'); list.replaceChildren(); const matches = item => eventFilter === 'all' || (eventFilter === 'construction' && (item.type.startsWith('construction-') || item.type.startsWith('project-'))) || (eventFilter === 'roads' && item.type === 'road-opened') || (eventFilter === 'buildings' && (item.type.startsWith('building-') || item.type === 'building-in-use')); const events = current.events.filter(matches).slice(-9).reverse(); if (!events.length) { const empty = document.createElement('li'); empty.className = 'empty'; empty.textContent = '当前筛选没有城市事件。'; list.append(empty); return; } events.forEach(item => { const li = document.createElement('li'); const time = document.createElement('time'); time.textContent = fmtDate(item.worldMs); const strong = document.createElement('strong'); strong.textContent = ({ 'city-created': '城市实验创建', 'construction-planned': '建设项目获准', 'construction-rejected': '建设申请未通过', 'project-site-prep': '施工准备开始', 'project-structure': '主体施工开始', 'project-fitout': '内部装修开始', 'project-completed': '项目竣工', 'building-completed': '建筑竣工入册', 'building-in-use': '建筑投入使用', 'building-maintenance': '建筑进入维护', 'road-opened': '道路正式开通' }[item.type] || item.type); li.append(time, strong); list.append(li); }); }
-function render() { updateMetrics(); fillPlotOptions(); fillPropertyOptions(); renderEvents(); renderHistory(); renderInspector(); draw(); threeRenderer?.render(shownCity()); }
-function advance(days) { historicalView = null; selectedEntity = null; const result = advanceCity(city, { worldMs: city.lastWorldMs + days * WORLD_DAY_MS, rate: RATE }); city = result.state; settleProperties(city); recordCurrent(`推进 ${days} 天`); render(); notify($('save-status'), `城市已推进 ${days >= 365 ? `${Math.round(days / 365)} 年` : `${days} 天`}。`); }
+function render() { updateMetrics(); fillPlotOptions(); fillPropertyOptions(); renderEvents(); renderHistory(); renderObjectIndex(); renderInspector(); draw(); threeRenderer?.render(shownCity(), threeRenderOptions(shownCity())); }
+function advance(days) { historicalView = null; selectedEntity = null; objectPage = 0; const result = advanceCity(city, { worldMs: city.lastWorldMs + days * WORLD_DAY_MS, rate: RATE }); city = result.state; settleProperties(city); recordCurrent(`推进 ${days} 天`); render(); notify($('save-status'), `城市已推进 ${days >= 365 ? `${Math.round(days / 365)} 年` : `${days} 天`}。`); }
 function save() { try { localStorage.setItem(STORAGE_KEY, serializeCity(city)); localStorage.setItem(HISTORY_KEY, serializeHistory(history)); localStorage.setItem(PROPERTY_KEY, serializePropertyRegistry(propertyRegistry)); notify($('save-status'), '实验存档已保存。'); } catch { notify($('save-status'), '浏览器拒绝了本地存档。'); } }
 function restore() { try { selectedEntity = null; const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return false; city = restoreCity(raw); const historyRaw = localStorage.getItem(HISTORY_KEY); if (historyRaw) history = restoreHistory(historyRaw); else { history = createHistory(city, { maxSnapshots: 128 }); recordCurrent('恢复存档'); } const propertyRaw = localStorage.getItem(PROPERTY_KEY); propertyRegistry = propertyRaw ? restorePropertyRegistry(propertyRaw) : createPropertyRegistry(city); settleProperties(city); render(); notify($('save-status'), '已恢复上次实验存档。'); return true; } catch { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(HISTORY_KEY); localStorage.removeItem(PROPERTY_KEY); return false; } }
 function renderHistory() {
@@ -172,6 +263,9 @@ $('history-current').addEventListener('click', () => { historicalView = null; re
 $('history-report').addEventListener('click', () => { const report = developmentReport(history); const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `xile-city-report-${report.toWorldMs}.json`; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); notify($('history-status'), '发展报告已生成。'); });
 canvas.addEventListener('click', inspectCanvas);
 $('event-filter').addEventListener('change', event => { eventFilter = event.target.value; renderEvents(); });
+$('range-filter').addEventListener('change', event => { viewRange = event.target.value; objectPage = 0; selectedEntity = null; render(); });
+$('object-prev').addEventListener('click', () => { objectPage = Math.max(0, objectPage - 1); renderObjectIndex(); });
+$('object-next').addEventListener('click', () => { const pages = Math.max(1, Math.ceil(objectEntries(shownCity()).length / OBJECT_PAGE_SIZE)); objectPage = Math.min(pages - 1, objectPage + 1); renderObjectIndex(); });
 $('plot').addEventListener('change', updateUseForPlot);
 $('property-plot').addEventListener('change', renderPropertySummary);
 $('property-purchase').addEventListener('click', () => {
@@ -222,7 +316,7 @@ $('save').addEventListener('click', save); $('reset').addEventListener('click', 
 $('run-scenario').addEventListener('click', () => {
   const policy = $('scenario-policy').value;
   const years = Number($('scenario-years').value);
-  const result = runScenario({ seed, cityId: 'ginkgo-lab', startWorldMs: Date.UTC(2026, 0, 1), years, policy });
+  const result = runScenario({ seed, cityId: 'ginkgo-lab', startWorldMs: Date.UTC(2026, 0, 1), years, policy, scope: 'region' });
   historicalView = null;
   selectedEntity = null;
   city = result.city;
@@ -233,7 +327,7 @@ $('run-scenario').addEventListener('click', () => {
 });
 $('compare-scenarios').addEventListener('click', () => {
   const years = Number($('scenario-years').value);
-  const rows = compareScenarios({ seed, years });
+  const rows = compareScenarios({ seed, years, scope: 'region' });
   const summary = rows.map(row => `${row.policy} 人口${fmtNumber(row.population)} / 岗位${fmtNumber(row.jobs)} / 拥堵${pct(row.congestion)}`).join('；');
   notify($('scenario-status'), `${years} 年政策比较：${summary}`);
 });
@@ -254,7 +348,7 @@ async function setupThreeRenderer() {
     if (!threeRenderer) return;
     $('three-toggle').hidden = false;
     $('renderer-status').textContent = 'Canvas 视图 · Three.js 可用';
-    threeRenderer.render(shownCity());
+    threeRenderer.render(shownCity(), threeRenderOptions(shownCity()));
   } catch (error) {
     $('renderer-status').textContent = 'Three.js 加载失败，已保留 Canvas 视图';
     console.warn('city-lab-three unavailable', error);

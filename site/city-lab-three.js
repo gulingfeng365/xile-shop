@@ -15,6 +15,7 @@ const PLOT_COLORS = Object.freeze({
   civic: 0xc7d6bb,
   park: 0xb8d4b4
 });
+const TERRAIN_COLORS = Object.freeze({ urban: null, suburban: 0xd9e0c6, rural: 0xd8d0af, village: 0xc8d9bf, farmland: 0xe3d29c, forest: 0xa9c29f, wetland: 0xb1d0c9, hill: 0xc8c4a9, waterfront: 0xa8c9d4 });
 const STAGE_COLORS = Object.freeze({
   planned: 0xa49a77,
   entitled: 0x9a8c70,
@@ -26,8 +27,76 @@ const STAGE_COLORS = Object.freeze({
   maintenance: 0x5f6f75
 });
 
+export const CITY_RENDER_BUDGET = Object.freeze({
+  maxDistance: 145,
+  maxRoads: 96,
+  maxPlots: 320,
+  maxBuildings: 220,
+  maxProjects: 120
+});
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const centerOfPlot = plot => ({
+  x: plot.bounds.x + plot.bounds.width / 2,
+  z: plot.bounds.z + plot.bounds.depth / 2
+});
+const centerOfBuilding = (building, plot) => {
+  const footprint = building.footprint || plot.bounds;
+  return { x: footprint.x + footprint.width / 2, z: footprint.z + footprint.depth / 2 };
+};
+const distanceSquared = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+function pointSegmentDistance(point, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const lengthSquared = dx * dx + dz * dz;
+  if (!lengthSquared) return Math.hypot(point.x - a[0], point.z - a[1]);
+  const t = clamp(((point.x - a[0]) * dx + (point.z - a[1]) * dz) / lengthSquared, 0, 1);
+  return Math.hypot(point.x - (a[0] + t * dx), point.z - (a[1] + t * dz));
+}
+function roadDistance(road, focus) {
+  const points = Array.isArray(road.points) ? road.points : [];
+  let nearest = Infinity;
+  for (let index = 1; index < points.length; index += 1) {
+    const a = points[index - 1];
+    const b = points[index];
+    if (Array.isArray(a) && Array.isArray(b)) nearest = Math.min(nearest, pointSegmentDistance(focus, a, b));
+  }
+  return nearest;
+}
+function visibleByBudget(items, locate, limit, maxDistance, focus = { x: 0, z: 0 }) {
+  const inRange = items.map((item, index) => ({
+    item,
+    index,
+    distance: locate(item, focus)
+  })).filter(entry => entry.distance <= maxDistance);
+  inRange.sort((a, b) => a.distance - b.distance || a.index - b.index);
+  return {
+    items: inRange.slice(0, limit).map(entry => entry.item),
+    total: items.length,
+    inRange: inRange.length,
+    visible: Math.min(limit, inRange.length),
+    culled: items.length - Math.min(limit, inRange.length)
+  };
+}
 const material = (color, options = {}) => new T.MeshStandardMaterial({ color, roughness: .83, metalness: .02, ...options });
+
+export function selectCityRenderables(city, options = {}) {
+  const budget = { ...CITY_RENDER_BUDGET, ...options };
+  const focus = { x: Number.isFinite(options.focusX) ? options.focusX : 0, z: Number.isFinite(options.focusZ) ? options.focusZ : 0 };
+  const plots = new Map((city?.plots || []).map(plot => [plot.plotId, plot]));
+  const roads = visibleByBudget(city?.roads || [], (road, point) => roadDistance(road, point), budget.maxRoads, budget.maxDistance, focus);
+  const plotView = visibleByBudget(city?.plots || [], (plot, point) => Math.sqrt(distanceSquared(centerOfPlot(plot), point)), budget.maxPlots, budget.maxDistance, focus);
+  const buildings = visibleByBudget(city?.buildings || [], (building, point) => {
+    const plot = plots.get(building.plotId);
+    return plot ? Math.sqrt(distanceSquared(centerOfBuilding(building, plot), point)) : Infinity;
+  }, budget.maxBuildings, budget.maxDistance, focus);
+  const activeProjects = (city?.projects || []).filter(project => !['completed', 'retired'].includes(project.status));
+  const projects = visibleByBudget(activeProjects, (project, point) => {
+    const plot = plots.get(project.plotId);
+    return plot ? Math.sqrt(distanceSquared(centerOfPlot(plot), point)) : Infinity;
+  }, budget.maxProjects, budget.maxDistance, focus);
+  return { roads, plots: plotView, buildings, projects, budget, focus };
+}
 
 function roadMesh(road) {
   const group = new T.Group();
@@ -52,7 +121,7 @@ function roadMesh(road) {
 
 function plotMesh(plot) {
   const { x, z, width, depth } = plot.bounds;
-  const mesh = new T.Mesh(new T.BoxGeometry(width * .96, .035, depth * .96), material(PLOT_COLORS[plot.landUse] || 0xcbd5c5));
+  const mesh = new T.Mesh(new T.BoxGeometry(width * .96, .035, depth * .96), material(TERRAIN_COLORS[plot.terrain] || PLOT_COLORS[plot.landUse] || 0xcbd5c5));
   mesh.name = plot.plotId;
   mesh.position.set(x + width / 2, -.02, z + depth / 2);
   mesh.receiveShadow = true;
@@ -131,7 +200,7 @@ export function createCityThreeRenderer({ canvas, onUnavailable = () => {} } = {
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(sun);
-  const ground = new T.Mesh(new T.PlaneGeometry(180, 180), material(0xb2cbb9));
+  const ground = new T.Mesh(new T.PlaneGeometry(600, 600), material(0xb2cbb9));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -.08;
   ground.receiveShadow = true;
@@ -144,6 +213,8 @@ export function createCityThreeRenderer({ canvas, onUnavailable = () => {} } = {
   let yaw = .67;
   let pitch = .72;
   let distance = 112;
+  let lastStateKey = null;
+  let lastRenderStats = { roads: { total: 0, inRange: 0, visible: 0, culled: 0 }, plots: { total: 0, inRange: 0, visible: 0, culled: 0 }, buildings: { total: 0, inRange: 0, visible: 0, culled: 0 }, projects: { total: 0, inRange: 0, visible: 0, culled: 0 } };
 
   function clearRoot() {
     while (root.children.length) {
@@ -162,7 +233,7 @@ export function createCityThreeRenderer({ canvas, onUnavailable = () => {} } = {
     camera.position.set(Math.sin(yaw) * horizontal, Math.sin(pitch) * distance, Math.cos(yaw) * horizontal);
     camera.lookAt(0, 0, 0);
   }
-  function resize() {
+  function resizeRenderer() {
     if (disposed) return;
     const width = Math.max(1, canvas.clientWidth || 640);
     const height = Math.max(1, canvas.clientHeight || 420);
@@ -172,23 +243,50 @@ export function createCityThreeRenderer({ canvas, onUnavailable = () => {} } = {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
-  function render(city) {
+  function paint() {
+    if (disposed) return;
+    positionCamera();
+    resizeRenderer();
+    renderer.render(scene, camera);
+  }
+  function render(city, options = {}) {
     if (disposed || !city) return;
+    const stateKey = [
+      city.cityId,
+      city.lastWorldMs,
+      city.eventSequence || 0,
+      city.roads?.length || 0,
+      city.plots?.length || 0,
+      city.buildings?.length || 0,
+      city.projects?.length || 0,
+      options.focusX || 0,
+      options.focusZ || 0,
+      options.maxDistance || CITY_RENDER_BUDGET.maxDistance,
+      options.maxRoads || CITY_RENDER_BUDGET.maxRoads,
+      options.maxPlots || CITY_RENDER_BUDGET.maxPlots,
+      options.maxBuildings || CITY_RENDER_BUDGET.maxBuildings,
+      options.maxProjects || CITY_RENDER_BUDGET.maxProjects
+    ].join(':');
+    if (stateKey === lastStateKey) {
+      paint();
+      return;
+    }
     clearRoot();
-    const plots = new Map(city.plots.map(plot => [plot.plotId, plot]));
-    city.roads.forEach(road => root.add(roadMesh(road)));
-    city.plots.forEach(plot => root.add(plotMesh(plot)));
-    city.buildings.forEach(building => {
+    const plots = new Map((city.plots || []).map(plot => [plot.plotId, plot]));
+    const selection = selectCityRenderables(city, options);
+    selection.roads.items.forEach(road => root.add(roadMesh(road)));
+    selection.plots.items.forEach(plot => root.add(plotMesh(plot)));
+    selection.buildings.items.forEach(building => {
       const plot = plots.get(building.plotId);
       if (plot) root.add(buildingMesh(building, plot));
     });
-    city.projects.filter(project => !['completed', 'retired'].includes(project.status)).forEach(project => {
+    selection.projects.items.forEach(project => {
       const plot = plots.get(project.plotId);
       if (plot) root.add(projectMesh(project, plot));
     });
-    positionCamera();
-    resize();
-    renderer.render(scene, camera);
+    lastRenderStats = { roads: selection.roads, plots: selection.plots, buildings: selection.buildings, projects: selection.projects, stateKey };
+    lastStateKey = stateKey;
+    paint();
   }
   function pointerDown(event) {
     dragging = true;
@@ -202,6 +300,7 @@ export function createCityThreeRenderer({ canvas, onUnavailable = () => {} } = {
     lastPointer = { x: event.clientX, y: event.clientY };
     yaw += dx * .008;
     pitch = clamp(pitch + dy * .006, .35, 1.18);
+    paint();
   }
   function pointerUp() {
     dragging = false;
@@ -210,17 +309,18 @@ export function createCityThreeRenderer({ canvas, onUnavailable = () => {} } = {
   function wheel(event) {
     event.preventDefault();
     distance = clamp(distance + event.deltaY * .06, 68, 165);
-    positionCamera();
+    paint();
   }
   canvas.addEventListener('pointerdown', pointerDown);
   canvas.addEventListener('pointermove', pointerMove);
   canvas.addEventListener('pointerup', pointerUp);
   canvas.addEventListener('pointercancel', pointerUp);
   canvas.addEventListener('wheel', wheel, { passive: false });
-  resize();
+  resizeRenderer();
   return {
     render,
-    resize,
+    resize() { paint(); },
+    getRenderStats() { return JSON.parse(JSON.stringify(lastRenderStats)); },
     dispose() {
       if (disposed) return;
       disposed = true;
