@@ -151,3 +151,19 @@ button{cursor:pointer}
 .phone-power:focus-visible{outline:2px solid #ffcc76;outline-offset:1px}
 .phone-shell:has(.phone-lock:not([hidden])) .phone-power::before{border-color:#a0ae8e;background:linear-gradient(90deg,#2a4235,#7b9179)}
 @media(max-height:540px){.phone-embedded-explore .phone-power{top:42px;block-size:54px;min-block-size:54px}}
+
+/* The side key should read as power, not as a random seam in the case. */
+.phone-power::before{
+  inset-inline-end:12px;inset-block:6px;inline-size:16px;
+  border-radius:4px 7px 7px 4px;border-color:#c4af77;
+  background:linear-gradient(90deg,#274534,#456b55);
+  box-shadow:1px 2px 4px #10271e70,inset 1px 0 #a0b3a160;
+}
+.phone-power>span:first-child{
+  display:grid;place-items:center;position:absolute;pointer-events:none;
+  inset-inline-end:12px;inset-block:6px;inline-size:16px;
+  color:#ffedc8;font:700 12px/1 system-ui,sans-serif;text-shadow:0 1px 1px #132820;
+}
+.phone-power>span.phone-power-word{display:none}
+.phone-shell:has(.phone-lock:not([hidden])) .phone-power::before{border-color:#b5a071;background:linear-gradient(90deg,#1f392c,#344c35)}
+.phone-power:focus-visible::before{border-color:#fff1bb}
