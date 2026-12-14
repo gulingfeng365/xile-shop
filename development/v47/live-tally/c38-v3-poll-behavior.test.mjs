@@ -21,3 +21,18 @@ assert.ok(result.privateAccounting.unwilling>0 && result.privateAccounting.misse
 assert.equal(result.completed,0);
 assert.throws(()=>modelFrozenStationV3({station,plan:{...plan,clock:'game'},political:politics,row:{cid:'PN000000001',age:20,eligible:true}}),/wall schedule/);
 });
+
+test('already queued voters may finish in minute one, but cannot exceed staffed intake',()=>{
+ const by=new Map();
+ for(const station of stations){const kit=stationResourceV3(station);if(!by.has(kit.name))by.set(kit.name,{station,kit,sites:0});by.get(kit.name).sites++;}
+ const service=limit=>[...by.values()].reduce((n,{station,kit,sites})=>{
+ const mock=Array.from({length:300},(_,i)=>({privateKey:'mock'+i,optionId:'yes',willingnessBp:10000,
+ notifiedAt:begin-60000,freeAt:begin-60000,responseMs:0,travelMs:0}));
+ const p=planPhysicalStation({station,opensAt:begin,closesAt:begin+limit,seed:'all-queued-bound-fixture',stationKit:kit,optionIds:['yes','no'],electors:mock});
+ return n+sites*p.completed;
+ },0);
+ const first=service(60000),fifteen=service(900000);
+ assert.ok(first>0&&first<5000);
+ assert.ok(fifteen>=first&&fifteen<250000);
+ console.log('Illustrative physical capacity with every lane continuously queued, not turnout:',{first,fifteen});
+});
