@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {SOURCE_STATION_SEAL,sourceStationSealBytes,createReusableV3SourceStationReader,makeSourceStationPart} from './c38-v3-source-station-seal.mjs';
+import {createV3SourceStationWarmup} from './c38-v3-source-station-warmup.mjs';
+import {SOURCE_STATION_SEAL,sourceStationPartWitnessBytes,sourceStationSealBytes,createReusableV3SourceStationReader,makeSourceStationPart} from './c38-v3-source-station-seal.mjs';
 import {createC38StationProjectionV3,crosswalkRootV3} from './official-r-launch-projection-v3.mjs';
 import {createSourceStationSealStore} from './c38-v3-source-station-seal-store.mjs';
 import {MAP_VERSION_V3,SCOPE_V3,ONLINE_V3,stationIdsV3,directoryRootV3,stationByIdV3,projectFrozenNationalSubdivisionV3} from './official-national-station-v3.mjs';
@@ -16,14 +17,18 @@ const H=c=>c.repeat(64), S=c=>c.repeat(128);
 const sid='c38-ref-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',t1='c38-ref-bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',t2='c38-ref-cccccccc-cccc-4ccc-cccc-cccccccccccc';
 const frozen=1800200000000,now0=1800200001000,expiry=1800201001000,cid='PN000000007', opts={mode:'registered',source:'political-npc'};
 const hex=x=>Buffer.from(x).toString('hex');
-const asD1=raw=>({prepare(sql){const s=raw.prepare(sql);return {bind(...a){return {first:async()=>s.get(...a)??null,run:async()=>s.run(...a)}}}}});
+const asD1=raw=>({
+ prepare(sql){const s=raw.prepare(sql);return {bind(...a){return {first:async()=>s.get(...a)??null,run:async()=>s.run(...a),all:async()=>({success:true,results:s.all(...a)})}}}},
+ async batch(stmts){raw.exec('BEGIN');try{const results=[];for(const s of stmts)results.push(await s.run());raw.exec('COMMIT');return results;}
+ catch(e){raw.exec('ROLLBACK');throw e;}}
+});
 const sql=readFileSync(new URL('./c38-v3-source-station-seal.sql',import.meta.url),'utf8');
 const schema=`CREATE TABLE xile_ref_national_packages(election_id TEXT,manifest TEXT,audit_signature TEXT,package_json TEXT,expires_utc_ms INT);
  CREATE TABLE xile_ref_npc_v2_authority(contest_id TEXT,manifest_digest TEXT,manifest_json TEXT);
  CREATE TABLE xile_ref_npc_v2_authority_revoked(contest_id TEXT);
  CREATE TABLE xile_ref_publication_revoked(election_id TEXT);`;
 async function fixture(){
- const [audit,signer]=await Promise.all([crypto.subtle.generateKey('Ed25519',true,['sign','verify']),crypto.subtle.generateKey('Ed25519',true,['sign','verify'])]);
+ const [audit,signer]=await Promise.all([crypto.subtle.generateKey('Ed25519',true,['sign','verify']),crypto.subtle.generateKey('Ed25519',false,['sign','verify'])]);
  const directoryRoot=await directoryRootV3();
  const fence={rule:'c38-adult-resident/2',contestId:sid,cutoffWorldMs:frozen,clockRevision:1,eventHighWater:0,birthHighWater:0,
   censusManifest:'5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e',
@@ -74,7 +79,22 @@ async function fixture(){
     return {...q,basisDigest:fence.basisDigest};}}};
   return createC38StationProjectionV3({...cfg,...(withReuse?{reusableSource:reader}:{})});
  }
- return {store,reader,compiler,seal,sqlite,p,key,header,signature,station,active,damage,calls,witnesses};
+ const warmCalls={parts:0}, warmCfg={readPrivatePackage:goodPackage,readUniquenessCertificate:async()=>proof,
+  store,stationSealSigningKey:signer.privateKey,sourceAuditPublicKey:hex(await crypto.subtle.exportKey('raw',audit.publicKey)),
+  stationSealPublicKey:hex(await crypto.subtle.exportKey('raw',signer.publicKey)),isStationSealKeyActive:async()=>active.validKey,now:()=>active.t,
+  eligibility:{async readPart({fence:f,part,expectedBasis,commitment,visit}){
+   warmCalls.parts++;assert.equal(f.contestId,sid);assert.equal(expectedBasis,fence.basisDigest);assert.equal(commitment,commit);
+   const q=parts[part];
+   for(let k=0;k<q.count;k++)visit(k===0&&part===0?{ordinal:1,eligible:true,cid,station:0,district:0,stationOrigin:'census',stationSourceRoot:fence.censusManifest}:{ordinal:q.first+k,eligible:false});
+   return {...q,basisDigest:fence.basisDigest,...(damage.warmOriginal?{rollRoot:H('0')}:{})};
+  }}};
+ const warm=createV3SourceStationWarmup(warmCfg);
+ const seedSignedFixturePart=async (i)=>{const w=witnesses[i];
+  const signature=hex(await crypto.subtle.sign('Ed25519',signer.privateKey,sourceStationPartWitnessBytes({
+   sourceManifest:p.manifest,directoryRoot,sourceAuditSignature:proof.signature,leaf:w.leaf})));
+  return store.persistPartWitness(...key,i,{...w,signature});
+ };
+ return {store,reader,compiler,seal,sqlite,p,key,header,signature,station,active,damage,calls,witnesses,warm,warmCfg,warmCalls,seedSignedFixturePart};
 }
 test('500-part original seal reused by two polls: no world reads; actual read checks original source and assignment',async()=>{
  const f=await fixture();
@@ -118,4 +138,31 @@ test('no prior assignment seal or explicit activation preserves old V3 checkpoin
  assert.equal(before.sourceSealRoot,undefined);
  await f.seal();const after=await (await f.compiler(t1,false)).projectPart(0);
  assert.deepEqual(after,before);assert.equal(f.calls.visit,2);
+});
+
+test('one private shard warmup uses source commitment, validates actual shard, persists and retries at zero re-reads',async()=>{
+ const f=await fixture(),manifest=f.p.manifest;
+ assert.deepEqual(await f.warm.missingParts(manifest,{limit:2}),{sourceManifest:manifest,totalParts:500,next:2,missing:[0,1]});
+ await assert.rejects(f.warm.finalize(manifest),/incomplete-source-witnesses/);
+ f.damage.warmOriginal=true;await assert.rejects(f.warm.advancePart(manifest,0),/original-shard-root/);
+ assert.equal(await f.store.getPartWitness(...f.key,0),null);
+ f.damage.warmOriginal=false;
+ assert.equal((await f.warm.advancePart(manifest,0)).replayed,false);
+ const resumed=createV3SourceStationWarmup(f.warmCfg);
+ assert.equal((await resumed.advancePart(manifest,0)).replayed,true);
+ const broken=createV3SourceStationWarmup({...f.warmCfg,store:{...f.store,async getPartWitness(...keys){
+  return {...await f.store.getPartWitness(...keys),signature:S('0')};
+ }}});
+ await assert.rejects(broken.advancePart(manifest,0),/wrong-shard-witness-signature/);
+ assert.equal(f.warmCalls.parts,2); // one rejected + one valid, zero on replay
+ assert.deepEqual((await f.store.getPartWitness(...f.key,0)).leaf,f.witnesses[0].leaf);
+ assert.deepEqual((await f.warm.missingParts(manifest,{limit:2})).missing,[1]);
+ for(let i=1;i<500;i++)await f.seedSignedFixturePart(i);
+ const result=await f.warm.finalize(manifest);
+ assert.equal(result.parts,500);assert.equal(result.replayed,false);
+ assert.equal((await f.reader.readSeal(manifest)).sealRoot,result.sealRoot);
+ assert.equal((await f.warm.finalize(manifest)).replayed,true);
+ assert.equal(f.warmCalls.parts,2); // finalization and replay examine only signed compact metadata
+ f.sqlite.prepare('INSERT INTO xile_ref_publication_revoked VALUES(?)').run(sid);
+ await assert.rejects(f.warm.advancePart(manifest,0),/no-active-source/);
 });

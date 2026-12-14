@@ -63,3 +63,26 @@ CREATE TRIGGER IF NOT EXISTS xile_ref_v3_source_station_seals_no_replace
    AND x.part_count=NEW.part_count AND x.header_json=NEW.header_json AND x.signature=NEW.signature)
    THEN RAISE(IGNORE) ELSE RAISE(ABORT,'immutable source station seal') END;
  END;
+
+CREATE TABLE IF NOT EXISTS xile_ref_v3_source_station_warmup(
+ source_manifest TEXT NOT NULL, mapping_version TEXT NOT NULL, directory_root TEXT NOT NULL,
+ part INTEGER NOT NULL CHECK(part BETWEEN 0 AND 1999),
+ leaf TEXT NOT NULL CHECK(length(leaf) BETWEEN 1 AND 1024 AND json_valid(leaf) AND json_extract(leaf,'$.part')=part),
+ signature TEXT NOT NULL CHECK(length(signature)=128),
+ PRIMARY KEY(source_manifest,mapping_version,directory_root,part),
+ FOREIGN KEY(source_manifest,mapping_version,directory_root,part)
+   REFERENCES xile_ref_v3_source_station_parts(source_manifest,mapping_version,directory_root,part)
+) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS xile_ref_v3_source_station_warmup_no_update
+ BEFORE UPDATE ON xile_ref_v3_source_station_warmup BEGIN SELECT RAISE(ABORT,'immutable source station witness'); END;
+CREATE TRIGGER IF NOT EXISTS xile_ref_v3_source_station_warmup_no_delete
+ BEFORE DELETE ON xile_ref_v3_source_station_warmup BEGIN SELECT RAISE(ABORT,'immutable source station witness'); END;
+CREATE TRIGGER IF NOT EXISTS xile_ref_v3_source_station_warmup_no_replace
+ BEFORE INSERT ON xile_ref_v3_source_station_warmup
+ WHEN EXISTS(SELECT 1 FROM xile_ref_v3_source_station_warmup x WHERE x.source_manifest=NEW.source_manifest
+   AND x.mapping_version=NEW.mapping_version AND x.directory_root=NEW.directory_root AND x.part=NEW.part)
+ BEGIN
+  SELECT CASE WHEN EXISTS(SELECT 1 FROM xile_ref_v3_source_station_warmup x WHERE x.source_manifest=NEW.source_manifest
+   AND x.mapping_version=NEW.mapping_version AND x.directory_root=NEW.directory_root AND x.part=NEW.part AND x.leaf=NEW.leaf AND x.signature=NEW.signature)
+   THEN RAISE(IGNORE) ELSE RAISE(ABORT,'immutable source station witness') END;
+ END;

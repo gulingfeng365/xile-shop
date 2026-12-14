@@ -63,6 +63,36 @@ export async function targetStationMemberRoot({id,commitment,npcManifest,crosswa
  return sha([MEMBER,id,commitment,npcManifest,crosswalkRoot,rosterBindingRoot,sealRoot,...leafFields.map(k=>leaf[k])]);
 }
 
+
+/** Verify the exact original signed package and independently held uniqueness
+ * signature under the original namespace. Callers own current D1 status. */
+export async function verifyOriginalStationSource({sourceId,sourceManifest,readPrivatePackage,readUniquenessCertificate,sourceAuditKey}={}){
+ need(is(sourceId,ID)&&is(sourceManifest,H)&&[readPrivatePackage,readUniquenessCertificate].every(x=>typeof x==='function')&&
+  sourceAuditKey?.type==='public'&&sourceAuditKey.algorithm?.name==='Ed25519','original-source-bindings');
+ const [text,proof]=await Promise.all([readPrivatePackage(sourceManifest),readUniquenessCertificate(sourceId,sourceManifest)]);
+ need(typeof text==='string'&&enc.encode(text).length<=524288&&is(proof?.signature,SIG),'original-evidence');
+ const p=JSON.parse(text),w=await encodeC38RollPackage(p);
+ need(w.text===text&&w.manifest===sourceManifest&&p.id===sourceId&&p.fence.districts.length===8&&p.fence.districts.every((d,i)=>d===i)&&
+   eq(proof,{id:p.id,registry:p.registry,identityRoot:p.identityRoot,commitment:p.commitment,basisDigest:p.fence.basisDigest,manifest:sourceManifest,
+    parts:p.parts.length,scanned:p.fence.population,distinctRegistered:w.registered},
+   ['id','registry','identityRoot','commitment','basisDigest','manifest','parts','scanned','distinctRegistered'])&&
+   await crypto.subtle.verify('Ed25519',sourceAuditKey,raw(proof.signature),nationalUniquenessBytes(proof)),'original-roster-proof');
+ return F({package:p,sourceAuditSignature:proof.signature,sourceManifest,sourceId,registered:w.registered});
+}
+export async function verifySourceStationPartWitness({sourceManifest,directoryRoot,sourcePart,leaf,packed}={}){
+ need(exact(leaf,leafFields)&&eq(leaf,sourcePart,partFields)&&is(leaf.assignmentRoot,H)&&is(leaf.packedDigest,H)&&
+  packed&&typeof packed==='object','sealed-part-leaf');
+ const rows=decodeStationRowsV3(packed,opts);
+ need(JSON.stringify(packed)===JSON.stringify(encodeStationRowsV3(rows,opts))&&rows.reduce((sum,r)=>sum+r.registered,0)===leaf.registered&&
+  await sha([PART,'packed',sourceManifest,directoryRoot,leaf.part,leaf.rollRoot,packed])===leaf.packedDigest,'sealed-part-tampered');
+ return F({leaf,packed});
+}
+export function sourceStationPartWitnessBytes({sourceManifest,directoryRoot,sourceAuditSignature,leaf}={}){
+ need([sourceManifest,directoryRoot,leaf?.rollRoot,leaf?.assignmentRoot,leaf?.packedDigest].every(x=>is(x,H))&&is(sourceAuditSignature,SIG)&&
+  exact(leaf,leafFields)&&n(leaf.part,0,1999)&&leaf.first===leaf.part*50000+1&&n(leaf.count,1,50000)&&n(leaf.registered,0,leaf.count),'unsigned-witness');
+ return bytes([PART,'witness',sourceManifest,MAP_VERSION_V3,directoryRoot,sourceAuditSignature,...leafFields.map(k=>leaf[k])]);
+}
+
 const imported=x=>crypto.subtle.importKey('raw',raw(x),'Ed25519',false,['verify']);
 export function createReusableV3SourceStationReader({readPrivatePackage,readUniquenessCertificate,readSourceStatus,readSealRecord,readPartRecord,
  sourceAuditPublicKey,stationSealPublicKey,isStationSealKeyActive,now=Date.now}={}){
@@ -86,26 +116,19 @@ export function createReusableV3SourceStationReader({readPrivatePackage,readUniq
   need(header.sourceManifest===manifest&&header.directoryRoot===directoryRoot&&
    await crypto.subtle.verify('Ed25519',await station,raw(record.signature),wire),'station-seal-signature');
   await assertCurrent(header);
-  const [text,proof]=await Promise.all([readPrivatePackage(manifest),readUniquenessCertificate(header.sourceId,manifest)]);
-  need(typeof text==='string'&&enc.encode(text).length<=524288&&proof?.signature===header.sourceAuditSignature,'original-evidence');
-  const p=JSON.parse(text),packageWire=await encodeC38RollPackage(p);
-  need(packageWire.text===text&&packageWire.manifest===manifest&&p.id===header.sourceId&&p.registry===header.sourceRegistry&&
-   p.commitment===header.sourceCommitment&&p.fence.basisDigest===header.basisDigest&&p.fence.districts.length===8&&p.fence.districts.every((d,i)=>d===i)&&
-   p.parts.length===header.leaves.length&&p.parts.every((r,i)=>eq(r,header.leaves[i],partFields))&&
-   eq(proof,{id:p.id,registry:p.registry,identityRoot:p.identityRoot,commitment:p.commitment,basisDigest:p.fence.basisDigest,
-    manifest,parts:p.parts.length,scanned:p.fence.population,distinctRegistered:packageWire.registered},
-   ['id','registry','identityRoot','commitment','basisDigest','manifest','parts','scanned','distinctRegistered'])&&
-   await crypto.subtle.verify('Ed25519',await audit,raw(proof.signature),nationalUniquenessBytes(proof)),'original-roster-proof');
+  const {package:p,sourceAuditSignature}=await verifyOriginalStationSource({sourceId:header.sourceId,sourceManifest:manifest,
+   readPrivatePackage,readUniquenessCertificate,sourceAuditKey:await audit});
+  need(sourceAuditSignature===header.sourceAuditSignature&&p.registry===header.sourceRegistry&&p.commitment===header.sourceCommitment&&
+   p.fence.basisDigest===header.basisDigest&&p.parts.length===header.leaves.length&&
+   p.parts.every((r,i)=>eq(r,header.leaves[i],partFields)),'original-roster-proof');
   const sealRoot=hex(await crypto.subtle.digest('SHA-256',bytes([SOURCE_STATION_SEAL,hex(wire),record.signature])));
   const seal=F({...header,sealRoot,leaves:F(header.leaves.map(x=>F({...x})))});
   await assertCurrent(seal);issued.add(seal);return seal;
  }
  async function verifyPacked(seal,part,packed){
   need(issued.has(seal)&&n(part,0,seal.leaves.length-1)&&packed&&typeof packed==='object','invalid-seal-or-part');
-  const leaf=seal.leaves[part],rows=decodeStationRowsV3(packed,opts);
-  need(JSON.stringify(packed)===JSON.stringify(encodeStationRowsV3(rows,opts))&&rows.reduce((sum,r)=>sum+r.registered,0)===leaf.registered&&
-    await sha([PART,'packed',seal.sourceManifest,seal.directoryRoot,part,leaf.rollRoot,packed])===leaf.packedDigest,'sealed-part-tampered');
-  return F({leaf,packed});
+  return verifySourceStationPartWitness({sourceManifest:seal.sourceManifest,directoryRoot:seal.directoryRoot,
+   sourcePart:seal.leaves[part],leaf:seal.leaves[part],packed});
  }
  async function readPart(seal,part){
   need(issued.has(seal)&&n(part,0,seal.leaves.length-1),'invalid-seal-or-part');

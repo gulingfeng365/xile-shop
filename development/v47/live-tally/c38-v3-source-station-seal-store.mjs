@@ -12,7 +12,7 @@ const source=`SELECT p.election_id,p.manifest,p.audit_signature,min(p.expires_ut
  WHERE p.election_id=? AND p.manifest=? AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=p.election_id)
  AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=p.election_id)`;
 const criteria='source_manifest=? AND mapping_version=? AND directory_root=?';
-const ps='xile_ref_v3_source_station_parts', ss='xile_ref_v3_source_station_seals';
+const ps='xile_ref_v3_source_station_parts', ss='xile_ref_v3_source_station_seals', ws='xile_ref_v3_source_station_warmup';
 export function createSourceStationSealStore({db}={}){
  need(typeof db?.prepare==='function','isolated-private-d1');
  const main=()=>typeof db.withSession==='function'?db.withSession('first-primary'):db;
@@ -52,5 +52,34 @@ export function createSourceStationSealStore({db}={}){
   const x=await readSealRecord(...key);
   need(x?.signature===signature&&JSON.stringify(x.header)===txt,'seal-drift');
  }
- return F({readSourceStatus,readSealRecord,readPartRecord,persistPart,persistSeal});
+ async function readSourceByManifest(manifest){
+  need(str(H,manifest),'source-manifest');
+  const x=await q('SELECT election_id FROM xile_ref_national_packages WHERE manifest=?',manifest).first();
+  return x?readSourceStatus(x.election_id,manifest):null;
+ }
+ const witness=(x)=>x&&F({leaf:JSON.parse(x.leaf),packed:JSON.parse(x.packed),signature:x.signature});
+ const joined=`SELECT w.part,w.leaf,w.signature,p.packed FROM ${ws} w JOIN ${ps} p USING(source_manifest,mapping_version,directory_root,part)
+  WHERE w.source_manifest=? AND w.mapping_version=? AND w.directory_root=?`;
+ async function getPartWitness(manifest,version,directory,part){
+  return witness(await q(joined+' AND w.part=?',...k(manifest,version,directory),shard(part)).first());
+ }
+ async function listPartWitnesses(manifest,version,directory,first,end){
+  need(Number.isSafeInteger(first)&&Number.isSafeInteger(end)&&0<=first&&first<=end&&end<=Math.min(2000,first+16),'witness-page');
+  const result=await q(joined+' AND w.part>=? AND w.part<? ORDER BY w.part',...k(manifest,version,directory),first,end).all();
+  need(result?.success===true&&Array.isArray(result.results)&&result.results.length<=end-first,'witness-page-read');
+  return F(result.results.map(witness));
+ }
+ async function persistPartWitness(manifest,version,directory,part,record){
+  const key=[...k(manifest,version,directory),shard(part)],packed=JSON.stringify(record?.packed),leaf=JSON.stringify(record?.leaf),signature=record?.signature;
+  need(record?.leaf?.part===part&&typeof packed==='string'&&packed.length<=32768&&typeof leaf==='string'&&leaf.length<=1024&&str(SIG,signature),'signed-checkpoint');
+  const db=main();need(typeof db.batch==='function','atomic-checkpoint-store');
+  await db.batch([
+   db.prepare(`INSERT INTO ${ps}(source_manifest,mapping_version,directory_root,part,packed) VALUES(?,?,?,?,?)
+     ON CONFLICT(source_manifest,mapping_version,directory_root,part) DO NOTHING`).bind(...key,packed),
+   db.prepare(`INSERT INTO ${ws}(source_manifest,mapping_version,directory_root,part,leaf,signature) VALUES(?,?,?,?,?,?)
+     ON CONFLICT(source_manifest,mapping_version,directory_root,part) DO NOTHING`).bind(...key,leaf,signature)]);
+  const saved=await getPartWitness(...key);
+  need(saved?.signature===signature&&JSON.stringify(saved.leaf)===leaf&&JSON.stringify(saved.packed)===packed,'witness-drift');
+ }
+ return F({readSourceStatus,readSourceByManifest,readSealRecord,readPartRecord,persistPart,persistSeal,getPartWitness,listPartWitnesses,persistPartWitness});
 }
