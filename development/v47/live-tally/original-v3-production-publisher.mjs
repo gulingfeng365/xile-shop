@@ -178,7 +178,23 @@ try{
   if(!env.V3_NATIVE_DRAFT_HTTP?.fetch||!env.V3_NATIVE_OWNER_HTTP?.fetch||!env.V3_NATIVE_PUBLICATION?.create)return err('新版发布服务未接通，未建立公投。',503);
   const requestId=x.requestId.toLowerCase(),id='c38-ref-'+requestId,rosterId=x.rosterId??COHORT;
   const form={requestId,rosterId,title:x.title.trim().normalize('NFC'),options:x.options.map(v=>v.trim().normalize('NFC')),opensAt:x.opensAt,closesAt:x.closesAt,sessionTag:x.sessionTag};
-  if(!/^c38-ref-[a-f0-9-]{36}$/.test(rosterId)||Date.parse(form.opensAt)<=Date.now())return err('请选择有效名册与未来的开始时间。',409);
+  if(!/^c38-ref-[a-f0-9-]{36}$/.test(rosterId))return err('请选择有效名册。',409);
+  // A dropped reply after a genuine seal is not a failed publication. A retry
+  // must match the same owner's exact original request, never create a second poll.
+  const storedRequestDigest=await sha(JSON.stringify(['xile-original-v3-form/1',row.id,form.requestId,form.title,form.options,form.opensAt,form.closesAt,form.rosterId]));
+  const db=typeof env.ELECTIONS.withSession==='function'?env.ELECTIONS.withSession('first-primary'):env.ELECTIONS;
+  const published=await db.prepare(`SELECT i.request_digest,
+    EXISTS(SELECT 1 FROM xile_ref_station_v3_evidence p WHERE p.election_id=i.election_id AND p.plan_digest=s.plan_digest AND p.kind='partitions') npc_ready
+    FROM xile_c38_v3_owner_form_intent i JOIN xile_ref_publication_seal s ON s.election_id=i.election_id
+    JOIN xile_new_referendum r ON r.id=i.election_id
+    WHERE i.election_id=?
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked q WHERE q.election_id IN(i.election_id,i.roster_id))
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked q WHERE q.contest_id IN(i.election_id,i.roster_id))`).bind(id).first();
+  if(published){
+   if(!eq(published.request_digest,storedRequestDigest))return err('该提交编号已用于另一场公投，未重复发布。',409);
+   return civil({ok:true,id,published:true,replayed:true,npcPreparing:published.npc_ready!==1,npcIncluded:true,countModel:'xile-national-station-policy-v3'},200);
+  }
+  if(Date.parse(form.opensAt)<=Date.now())return err('请选择有效名册与未来的开始时间。',409);
   let stage='DRAFT';try{
   async function privatePost(service,path,payload){
    const h=new Headers({'Content-Type':'application/json','Origin':ORIGIN,'Cookie':req.headers.get('Cookie')??''});
