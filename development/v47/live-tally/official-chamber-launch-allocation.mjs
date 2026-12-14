@@ -17,10 +17,10 @@ const SQL=`SELECT c.contest_id AS contestId,c.scope_id AS scopeId,c.tier,c.rule_
  AND b.directory_revision=c.directory_revision AND b.roster_revision=c.roster_revision
  AND NOT EXISTS(SELECT 1 FROM xile_chamber_contest_stop t WHERE t.contest_id=c.contest_id)`;
 
-export function createOfficialChamberAllocation({db,approvalKeys,readServerUtcMs,resolveFrozenAuthority}={}){
+export function createOfficialChamberAllocation({db,approvalKeys,readServerUtcMs,resolveFrozenAuthority,readNationalClock=false}={}){
  need(typeof resolveFrozenAuthority==='function','missing-authority');
  const directory=createChamberTerritoryDirectory({db,approvalKeys,readServerUtcMs});
- const readTally=createChamberClosedTally(db);
+ const readTally=createChamberClosedTally(db,{readNationalClock});
  return async function allocate(contestId){
   const tally=await readTally(contestId);
   if(!tally || tally.phase!=='counted-awaiting-certification')return null;
@@ -44,6 +44,6 @@ export function createOfficialChamberAllocation({db,approvalKeys,readServerUtcMs
   const allocation=deriveChamberSeats({law,tally,slates,independents});
   const current=await primary().prepare(SQL).bind(contestId).first();
   need(current && Object.keys(pin).every(k=>current[k]===pin[k]),'stopped-or-changed');
-  return {allocation,source:tally.source,directoryRoot,phase:'counted-awaiting-certification'};
+  return {allocation,source:tally.source,directoryRoot,phase:'counted-awaiting-certification',...(tally.timeBasis?{timeBasis:tally.timeBasis,closedAt:tally.closesAt}:{})};
  };
 }
