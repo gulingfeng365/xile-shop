@@ -197,7 +197,35 @@
   let officialRequest;
   const labels={scheduled:'即将开始',open:'投票中','awaiting-close':'已截止',
     counting:'计票中','counted-awaiting-certification':'待确认',certified:'已确认',cancelled:'已撤销'};
-  async function officialCard({id,title},signal) {
+  function addRevoke(box,id,title,tag) {
+    const action=el('button','撤销公投'),notice=el('p','');
+    action.type='button';action.setAttribute('aria-label','撤销公投：'+title);
+    notice.setAttribute('role','status');
+    box.append(el('p',''),action,notice);
+    action.addEventListener('click',async()=>{
+      if(action.disabled||!box.isConnected||!window.confirm('撤销「'+title+'」？\n场次：'+id+'\n撤销后停止投票，已有记录仍会保留。'))return;
+      action.disabled=true;notice.textContent='正在核对撤销状态…';
+      try{
+        const res=await fetch('/api/admin/governance/referendums/'+encodeURIComponent(id)+'/revoke',{
+          method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+          signal:AbortSignal.timeout(10000),headers:{Accept:'application/json','X-Xile-Civic-Session':tag}
+        });
+        if(res.status===403){notice.textContent='没有撤销权限，请刷新核对账户。';return;}
+        if(res.status===409){notice.textContent='结果已经确认，不能撤销。';return;}
+        if(res.status===503){notice.textContent='撤销服务暂不可用，请刷新核对。';return;}
+        const result=await res.json();
+        if(res.status!==200||result?.ok!==true||result.revoked!==true||typeof result.replayed!=='boolean')throw Error('unconfirmed');
+        if(!box.isConnected)return;
+        box.querySelector('.pill').textContent='已撤销';
+        box.dataset.stage='closed';
+        box.querySelector('a')?.remove();action.remove();
+        notice.textContent='本场公投已撤销，原有记录已保留。';
+        applyFilters();
+        message('公投「'+title+'」已撤销。');
+      }catch{notice.textContent='未能确认撤销结果，请刷新公告核对。';}
+    });
+  }
+  async function officialCard({id,title},signal,ownerTag) {
     try {
       const response=await fetch('/api/governance/referendums/'+encodeURIComponent(id)+'/progress',
         {headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin',redirect:'error',signal});
@@ -219,6 +247,7 @@
         link.href='/referendum-count?id='+encodeURIComponent(id);
         link.setAttribute('aria-label',name+'：'+title);
         box.append(link);
+        if(ownerTag && data.phase!=='certified')addRevoke(box,id,title,ownerTag);
       }
       return box;
     }catch{return null;}
@@ -233,7 +262,8 @@
     });
     const request=officialRequest=new AbortController();
     const timeout=setTimeout(()=>request.abort(),8000);
-    const cards=(await Promise.all(rows.map(row=>officialCard(row,request.signal)))).filter(Boolean);
+    const ownerTag=s.authenticated&&s.canPublish===true&&/^[0-9a-f]{64}$/.test(s.voterTag)?s.voterTag:null;
+    const cards=(await Promise.all(rows.map(row=>officialCard(row,request.signal,ownerTag)))).filter(Boolean);
     clearTimeout(timeout);
     if(request!==officialRequest||!cards.length)return;
     list.prepend(...cards);
@@ -396,4 +426,3 @@
   });
   refreshList();
 })();
-

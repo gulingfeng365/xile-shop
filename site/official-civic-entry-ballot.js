@@ -32,7 +32,7 @@ if (host && host.dataset.manual !== 'true' && params.size === 1 &&
     const s = await res.json();
     if (s?.id !== id || s.source !== 'official' || s.available === false ||
         typeof s.eligible !== 'boolean' || typeof s.hasVoted !== 'boolean' ||
-        !['scheduled','open','awaiting-close','counting','counted-awaiting-certification','certified','cancelled'].includes(s.phase)) return null;
+        !['scheduled','open','closed','awaiting-close','counting','counted-awaiting-certification','certified','cancelled'].includes(s.phase)) return null;
     return s;
   }
   function show(text) {
@@ -97,8 +97,15 @@ if (host && host.dataset.manual !== 'true' && params.size === 1 &&
     const s=await request().catch(()=>null);
     if(version===revision)draw(s);
   }
-  window.addEventListener('pagehide',()=>{revision++;draw(null);});
+  // The progress channel can only withdraw the form or trigger a new
+  // authoritative GET. No event or displayed phase confers a vote.
+  host.addEventListener('xile-official-phase',event=>{
+    if (event.detail?.id!==id) return;
+    if (host.dataset.officialPhase!=='open') { revision++;draw(null); }
+    else if (panel.hidden && !pending) void refresh();
+  });
+  window.addEventListener('pagehide',()=>{revision++;draw(null);delete host.dataset.officialPhase;});
   window.addEventListener('pageshow',e=>{if(e.persisted)void refresh();});
-  void refresh();
+  if (!host.dataset.officialPhase || host.dataset.officialPhase==='open') void refresh();
 }
 

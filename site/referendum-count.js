@@ -44,25 +44,26 @@ export function createStationView({load,id,scope='official',doc=document}){
  let timer,controller,stopped=false,accepted=null,finished=false;
  let summary=null,sealed=null,followups=0;
  const joint=scope==='official'&&/^c38-ref-[A-Za-z0-9_-]{1,54}$/.test(id);
- function paint(x){
-  const phase=x.phase;
-  if(!afterClose.has(phase)){
-   if(accepted&&phase!=='cancelled')throw Error('outdated-phase');
-   status.textContent=messages[phase];list.replaceChildren();meter.hidden=true;return;
+ const controls=doc.getElementById('station-controls'),query=doc.getElementById('station-query');
+ const prev=doc.getElementById('station-prev'),next=doc.getElementById('station-next'),range=doc.getElementById('station-range');
+ const pageSize=24;
+ let page=0,rows=[],lastKey=null;
+ function drawPage(){
+  const term=query?.value?.trim().toUpperCase()||'';
+  const matches=term?rows.filter(row=>row.id.toUpperCase().includes(term)):rows;
+  page=Math.min(page,Math.max(0,Math.ceil(matches.length/pageSize)-1));
+  const start=page*pageSize,shown=controls?matches.slice(start,start+pageSize):matches;
+  if(controls){
+   controls.hidden=rows.length===0;
+   prev.disabled=page===0;
+   next.disabled=start+pageSize>=matches.length;
+   const label=matches.length?('第 '+(start+1)+'–'+(start+shown.length)+' 站，共 '+integer.format(matches.length)+' 站'):'没有匹配的投票站';
+   if(range.textContent!==label)range.textContent=label;
   }
-  const s=x.stations;
-  if(!s){
-   status.textContent=accepted?'投票站暂未更新，保留上次进度。':'投票站数据暂不可用。';
-   if(!accepted){list.replaceChildren();meter.hidden=true;}
-   return;
-  }
-  const {total,completed,results}=s;
-  if(!count(total,5000)||total<1||!count(completed,total)||!Array.isArray(results)||results.length>completed)throw Error('invalid-tally');
-  const seen=new Set(),nodes=[];
-  for(const row of results){
-   if(!row||typeof row.id!=='string'||!STATION.test(row.id)||seen.has(row.id)||![row.turnoutBp,row.yesShareBp,row.noShareBp].every(n=>count(n,10000))
-     ||row.yesShareBp+row.noShareBp!==10000||!count(row.valid,200000000)||row.valid<10||!count(row.cast,200000000)||row.valid>row.cast)throw Error('invalid-station');
-   seen.add(row.id);
+  const key=JSON.stringify(shown.map(r=>[r.id,r.turnoutBp,r.yesShareBp,r.noShareBp,r.valid]));
+  if(key===lastKey)return;
+  const nodes=[];
+  for(const row of shown){
    const card=elem('li','');card.append(elem('h3','投票站 '+row.id));
    const values=elem('dl','');
    for(const [key,value] of [['投票率',ratio.format(row.turnoutBp/10000)],['赞成',ratio.format(row.yesShareBp/10000)],['反对',ratio.format(row.noShareBp/10000)],['有效票',integer.format(row.valid)]]){
@@ -70,10 +71,42 @@ export function createStationView({load,id,scope='official',doc=document}){
    }
    card.append(values);nodes.push(card);
   }
+  list.replaceChildren(...nodes);lastKey=key;
+ }
+ function resetStations(){
+  rows=[];lastKey=null;page=0;list.replaceChildren();meter.hidden=true;
+  if(controls){controls.hidden=true;query.value='';range.textContent='';}
+ }
+ const filter=()=>{page=0;drawPage();};
+ const back=()=>{page=Math.max(0,page-1);drawPage();if(prev.disabled)next.focus();};
+ const forward=()=>{page++;drawPage();if(next.disabled)prev.focus();};
+ query?.addEventListener?.('input',filter);
+ prev?.addEventListener?.('click',back);
+ next?.addEventListener?.('click',forward);
+ function paint(x){
+  const phase=x.phase;
+  if(!afterClose.has(phase)){
+   if(accepted&&phase!=='cancelled')throw Error('outdated-phase');
+   status.textContent=messages[phase];resetStations();return;
+  }
+  const s=x.stations;
+  if(!s){
+   status.textContent=accepted?'投票站暂未更新，保留上次进度。':'投票站数据暂不可用。';
+   if(!accepted)resetStations();
+   return;
+  }
+  const {total,completed,results}=s;
+  if(!count(total,5000)||total<1||!count(completed,total)||!Array.isArray(results)||results.length>completed)throw Error('invalid-tally');
+  const seen=new Set();
+  for(const row of results){
+   if(!row||typeof row.id!=='string'||!STATION.test(row.id)||seen.has(row.id)||![row.turnoutBp,row.yesShareBp,row.noShareBp].every(n=>count(n,10000))
+     ||row.yesShareBp+row.noShareBp!==10000||!count(row.valid,200000000)||row.valid<10||!count(row.cast,200000000)||row.valid>row.cast)throw Error('invalid-station');
+   seen.add(row.id);
+  }
   if(accepted&&(accepted.total!==total||completed<accepted.completed))throw Error('outdated-station-count');
   accepted={total,completed};
   status.textContent=`已完成 ${integer.format(completed)} / ${integer.format(total)} 个投票站。${messages[phase]}`;
-  meter.max=total;meter.value=completed;meter.hidden=false;list.replaceChildren(...nodes);
+  meter.max=total;meter.value=completed;meter.hidden=false;rows=results;drawPage();
  }
  async function tick(){
   clearTimeout(timer);
@@ -90,8 +123,16 @@ export function createStationView({load,id,scope='official',doc=document}){
    const panel=joint?publicSummary(x):null;
    if(sealed&&panel?.textContent!==sealed)throw Error('changed-result');
    paint(x);
+   // Only a verified status transition may prompt an eligibility refresh.
+   if(joint){
+    const host=doc.getElementById('count-view');
+    if(host && host.dataset.manual!=='true' && host.dataset.officialPhase!==x.phase){
+     host.dataset.officialPhase=x.phase;
+     host.dispatchEvent(new CustomEvent('xile-official-phase',{detail:{id}}));
+    }
+   }
    if(panel){
-    if(summary)summary.replaceWith(panel);else list.before(panel);
+    if(summary)summary.replaceWith(panel);else (controls||list).before(panel);
     summary=panel;
    }else if(summary){summary.remove();summary=null;}
    if(x.phase==='certified')sealed=panel?.textContent||'';
@@ -112,17 +153,19 @@ export function createStationView({load,id,scope='official',doc=document}){
  }
  const visibility=()=>{if(doc.hidden){clearTimeout(timer);controller?.abort();}else tick();};
  doc.addEventListener('visibilitychange',visibility);void tick();
- const stop=()=>{stopped=true;clearTimeout(timer);controller?.abort();doc.removeEventListener('visibilitychange',visibility);};
+ const stop=()=>{query?.removeEventListener?.('input',filter);prev?.removeEventListener?.('click',back);next?.removeEventListener?.('click',forward);stopped=true;clearTimeout(timer);controller?.abort();doc.removeEventListener('visibilitychange',visibility);};
  window.addEventListener('pagehide',stop,{once:true});
  return stop;
 }
 const root=document.getElementById('count-view');
 if(root && root.dataset.manual!=='true'){
  const params=new URLSearchParams(location.search),id=params.getAll('id').length===1?params.get('id'):'';
- createStationView({id,load:async signal=>{
+ const start=()=>createStationView({id,load:async signal=>{
   const res=await fetch('/api/governance/referendums/'+encodeURIComponent(id)+'/progress',
    {headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin',redirect:'error',signal});
   if(res.status!==200||!/^application\/json\b/i.test(res.headers.get('content-type')||''))throw Error('unavailable');return res.json();
  }});
+ start();
+ window.addEventListener('pageshow',event=>{if(event.persisted)start();});
 }
 

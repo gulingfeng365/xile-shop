@@ -14,3 +14,16 @@ progress{accent-color:var(--green);width:100%}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:.65rem;margin:.6rem 0 0}
 dt{font-size:.85rem;color:#39574c}
 dd{margin:0;font-variant-numeric:tabular-nums}
+
+
+#station-list{grid-template-columns:minmax(0,1fr)}
+#station-list li,#national-result{min-width:0;overflow-wrap:anywhere}
+#station-list dl{grid-template-columns:repeat(auto-fit,minmax(min(105px,100%),1fr))}
+#station-controls,#national-result{margin-top:1rem}
+#station-query,.station-pager button{font:inherit;color:inherit;background:white;border:1px solid var(--green);border-radius:.55rem;padding:.45rem .7rem;min-height:44px}
+#station-query{display:block;width:100%;margin:.35rem 0 .8rem}
+.station-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}
+.station-pager button:disabled{opacity:.55}
+#station-range{font-size:.9rem;text-align:center;flex:auto}
+#station-controls :focus-visible{outline:3px solid var(--green);outline-offset:3px}
+@media(max-width:500px){#station-range{order:-1;flex-basis:100%}.station-pager button{flex:1}}

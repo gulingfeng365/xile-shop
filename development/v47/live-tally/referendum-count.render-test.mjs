@@ -31,3 +31,4 @@ await step(s('certified',3,[a],{certificationVerified:false}));assert.match(stat
 await step(s('certified',3,[a],{certificationVerified:true}));assert.match(status.textContent,/结果已确认/);assert.equal(meter.value,3);assert.equal(timers.size,0);
 stop();assert.equal(eventHandlers.size,0);
 console.log('PASS: pre-close gating; station-only progress; ratios; stale and malformed response fallback; certified final; no more polling.');
+

@@ -1,3 +1,4 @@
+import {packVerifiedStationProof,unpackAuthenticatedStationProof} from './official-station-proof-codec.mjs';
 // Private, post-close, metered task. One checkpoint per invocation. No vote is
 // generated here. Reconstruct the original signed ballot commitment from the
 // encrypted ordinal archive and the independently frozen residence projection.
@@ -65,7 +66,7 @@ export function createNpcStationContributions({db,readVerifiedPartitionPlan,read
   }
   return {plan,entries};
  }
- async function verifyPart(context,part){
+ async function computeVerifiedPart(context,part){
   const ctx=captured(context),{id,registry,commitment,planRoot,closedAt}=ctx;
   const {plan,entries}=await basis(ctx),p=entries.get(part);
   need(p&&int(closedAt),'wrong-part');
@@ -107,12 +108,13 @@ export function createNpcStationContributions({db,readVerifiedPartitionPlan,read
   need(match(sums,b.counts),'receipt-diverged');
   const evidenceRoot=await sha([label,ctx,plan.partitionRoot,p.rollRoot,p.memberRoot,z.progressDigest,z.payloadDigest,z.signature,
     r.key_id,r.context_digest,r.nonce,r.ciphertext,stations]);
-  return {...ctx,part,source,verified:true,verifiedAt:r.counted_ms,memberRoot:p.memberRoot,rollRoot:p.rollRoot,
-    partitionRoot:plan.partitionRoot,progressDigest:z.progressDigest,evidenceRoot,counts:b.counts,stations};
+  return {plan,proof:{...ctx,part,source,verified:true,verifiedAt:r.counted_ms,memberRoot:p.memberRoot,rollRoot:p.rollRoot,
+    partitionRoot:plan.partitionRoot,progressDigest:z.progressDigest,evidenceRoot,counts:b.counts,stations}};
  }
+ async function verifyPart(context,part){return (await computeVerifiedPart(context,part)).proof;}
  async function checkpointPart(context,part){
-  const x=await verifyPart(context,part);
-  const payload=JSON.stringify(x);
+  const {plan,proof:x}=await computeVerifiedPart(context,part);
+  const payload=packVerifiedStationProof(x,plan);
   need(payload.length<=32768,'proof-size');
   const mac=hex(await crypto.subtle.sign('HMAC',checkpointKey,bytes([label,payload])));
   const ack=await statement(primary(),`INSERT INTO xile_ref_npc_station_proof
@@ -132,7 +134,7 @@ export function createNpcStationContributions({db,readVerifiedPartitionPlan,read
     const part=entries.get(r.part);
     need(part&&r.part>after&&h(r.mac)&&typeof r.payload==='string'&&r.payload.length<=32768
      &&await crypto.subtle.verify('HMAC',checkpointKey,toBytes(r.mac),bytes([label,r.payload])),'invalid-checkpoint');
-    const x=JSON.parse(r.payload);
+    const x=unpackAuthenticatedStationProof(r.payload,plan);
     need(x?.verified===true&&isContext(x,ctx)&&x.closedAt===ctx.closedAt&&x.source===source&&x.part===r.part
      &&x.progressDigest===r.progress_digest&&x.partitionRoot===plan.partitionRoot&&x.rollRoot===part.rollRoot
      &&x.memberRoot===part.memberRoot&&x.counts?.registered===part.registered,'stale-proof');
