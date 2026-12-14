@@ -51,9 +51,9 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
   const toggle=page.getByRole('button',{name:'查看保守党立场'});
   await toggle.click();
-  assert.equal(await page.getByText('逐项修补不公平',{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('#xp-roster').getByText('逐项修补不公平',{exact:true}).isVisible(),true);
   await page.getByRole('button',{name:'收起保守党立场'}).click();
-  assert.equal(await page.getByText('逐项修补不公平',{exact:true}).isVisible(),false);
+  assert.equal(await page.locator('#xp-roster').getByText('逐项修补不公平',{exact:true}).isVisible(),false);
   await page.getByRole('button',{name:'查看灯塔政策研究党立场'}).click();
   assert.equal(await page.locator('.xp-position img').count(),0);
   assert.equal(await page.locator('.xp-chip').count(),3);
