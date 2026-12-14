@@ -85,19 +85,22 @@ export function newC38ProfilePartCompiler({eligibility,prepareTraits,prepareLife
   needed(retainPage===undefined||typeof retainPage==='function','invalid-page-sink');
   const {privatePin,profile}=await prepare({fence,expectedBasis,part,pin});
   const first=part*50000+1,count=Math.min(50000,fence.population-first+1),pages=[];
-  let eligible=0;
-  for(let page=0;page<Math.ceil(count/500);page++){
-   const start=first+page*500,size=Math.min(500,count-page*500),rows=[];
-   const partPage=await eligibility.readPage({fence,expectedBasis,part,page,visit(row){
-    needed(row?.ordinal===start+rows.length&&typeof row.eligible==='boolean','non-consecutive-identity');
-    rows.push(profile(row));eligible+=Number(row.eligible);
-   }});
-   needed(partPage?.basisDigest===expectedBasis&&partPage.page===page&&partPage.first===start&&
-    partPage.count===size&&rows.length===size,'incomplete-source-profile-page');
+  needed(typeof eligibility.readPartProfiles==='function','authoritative-profile-pass-required');
+  let eligible=0,seen=0,rows=[];
+  async function flush(){
+   const page=pages.length,start=first+page*500;
    const text=pageText(part,page,start,rows),hash=await digest(text);
    if(retainPage)await retainPage(Object.freeze({part,page,digest:hash,text}));
-   pages.push(hash);
+   pages.push(hash);rows=[];
   }
+  const partData=await eligibility.readPartProfiles({fence,expectedBasis,part,visit(row){
+   needed(row?.ordinal===first+seen&&typeof row.eligible==='boolean','non-consecutive-identity');
+   seen++;rows.push(profile(row));eligible+=Number(row.eligible);
+   if(rows.length===500)return flush();
+  }});
+  if(rows.length)await flush();
+  needed(partData?.basisDigest===expectedBasis&&partData.part===part&&partData.first===first&&
+   partData.count===count&&seen===count&&partData.registered===eligible&&pages.length===Math.ceil(count/500),'incomplete-source-profile-part');
   needed(pages.length>0&&new Set(pages).size===pages.length,'source-page-replay');
   const text=JSON.stringify({format:'xile-npc-v2-profile-directory/1',contestId:fence.contestId,identityRoot:privatePin.identityRoot,
    frozenWorldMs:privatePin.frozenWorldMs,part,first,count,pages});

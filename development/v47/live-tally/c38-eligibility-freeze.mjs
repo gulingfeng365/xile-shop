@@ -150,6 +150,13 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
   const {cids,contestId,...info}=await project({fence,expectedBasis,part,page,visit});
   return Object.freeze({...info,page});
  }
- return Object.freeze({freeze,readPart,readPage});
+ // Same authoritative sequential traversal, but no pretend vote commitment.
+ // Only the private profile compiler uses the visitor; CIDs never get returned.
+ async function readPartProfiles({fence,expectedBasis,part,visit}={}){
+  req(typeof visit==='function','private-profile-visitor-required');
+  const {cids,contestId,...info}=await project({fence,expectedBasis,part,visit});
+  return Object.freeze(info);
+ }
+ return Object.freeze({freeze,readPart,readPage,readPartProfiles});
 }
 
