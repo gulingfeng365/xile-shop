@@ -55,8 +55,9 @@ export async function referendumOwnerControlRequest(req,env,{origin,defaultRoste
   if(!await authenticateOwner(req,env))return fail('只有站长能进行该操作，请登录后刷新。',403);
   const owner=env.OWNER_UID,db=primary(env.ELECTIONS),q=(sql,...v)=>db.prepare(sql).bind(...v);
   if(req.method==='GET'){
-   const [drafts,rows]=await Promise.all([
+   const [drafts,rows,legacy]=await Promise.all([
     q(`SELECT ${formCols} FROM xile_c38_v3_owner_unsigned_draft d WHERE d.owner_uid=?
+     AND NOT EXISTS(SELECT 1 FROM xile_owner_referendum_draft_deletion_v1 z WHERE z.owner_uid=d.owner_uid AND z.draft_id=d.draft_id)
      AND NOT EXISTS(SELECT 1 FROM xile_c38_v3_owner_unsigned_draft n WHERE n.owner_uid=d.owner_uid AND n.draft_id=d.draft_id AND n.revision>d.revision)
      ORDER BY edited_utc_ms DESC LIMIT 30`,owner).all(),
     q(`SELECT e.id,e.title,e.opens_at opensAt,e.closes_at closesAt,
@@ -66,15 +67,57 @@ export async function referendumOwnerControlRequest(req,env,{origin,defaultRoste
       e.closes_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ended,
       v.closed_by_ms IS NULL AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=e.id)
      AND NOT EXISTS(SELECT 1 FROM xile_ref_certificate c WHERE c.election_id=e.id) notStopped
-    ${signedFrom} WHERE e.kind='referendum' ORDER BY e.opens_at DESC LIMIT 40`).all()
+    ${signedFrom} WHERE e.kind='referendum' ORDER BY e.opens_at DESC LIMIT 40`).all(),
+    q(`SELECT e.id,e.title,e.opens_at opensAt,e.closes_at closesAt,
+     EXISTS(SELECT 1 FROM xile_legacy_ref_owner_deletion_v1 z WHERE z.election_id=e.id) deleted
+     FROM civic_elections e JOIN civic_publications p ON p.election_id=e.id WHERE e.kind='referendum'
+     AND NOT EXISTS(SELECT 1 FROM xile_ref_station_v3_online_release m WHERE m.election_id=e.id)
+     ORDER BY e.opens_at DESC LIMIT 48`).all()
    ]);
-   if(!drafts?.success||!rows?.success)return fail('暂时无法核实管理员记录。',503);
-   return reply({ok:true,drafts:drafts.results.map(draftData),contests:rows.results.map(x=>({
+   if(!drafts?.success||!rows?.success||!legacy?.success)return fail('暂时无法核实管理员记录。',503);
+   return reply({ok:true,drafts:drafts.results.map(draftData),contests:[...rows.results.map(x=>({
     id:x.id,title:x.title,opensAt:x.opensAt,closesAt:x.closesAt,cancelled:x.cancelled===1,archived:x.archived===1,deleted:x.deleted===1,canDelete:x.deleted===0,
     canCancel:x.deleted===0&&x.ended===0&&x.notStopped===1&&x.cancelled===0,
-    canArchive:x.deleted===0&&x.archived===0&&(x.ended===1||x.cancelled===1)}))});
+    canArchive:x.deleted===0&&x.archived===0&&(x.ended===1||x.cancelled===1)})),...legacy.results.map(x=>({id:x.id,title:x.title,opensAt:x.opensAt,closesAt:x.closesAt,legacy:true,deleted:x.deleted===1,canDelete:x.deleted===0}))]});
   }
   const input=await readBody(req);
+  if(input?.action==='delete-draft'){
+   if(!exact(input,['action','draftId','expectedRevision','requestId'])||!uuid(input.draftId)||!uuid(input.requestId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1)return fail('草案删除请求无效。',400);
+   const get=()=>q('SELECT draft_id,revision FROM xile_owner_referendum_draft_deletion_v1 WHERE owner_uid=? AND request_id=?',owner,input.requestId).first();
+   const exists=await get();
+   const replySaved=(x,replayed)=>x.draft_id===input.draftId&&x.revision===input.expectedRevision?reply({ok:true,action:'delete-draft',replayed},replayed?200:201):fail('请求编号已被其他草案使用。',409);
+   if(exists)return replySaved(exists,true);
+   try{
+    const row=await q(`INSERT INTO xile_owner_referendum_draft_deletion_v1(owner_uid,draft_id,revision,request_id,acted_utc_ms)
+     VALUES(?,?,?,?,${now}) RETURNING draft_id,revision`,owner,input.draftId,input.expectedRevision,input.requestId).first();
+    if(row)return replySaved(row,false);
+   }catch(e){const row=await get();if(row)return replySaved(row,true);if(/referendum_draft_deletion_not_applicable|UNIQUE constraint/i.test(String(e)))return fail('草案已经删除或版本已更新，请刷新。',409);throw e;}
+   return fail('没有确认删除草案。',503);
+  }
+  if(input?.action==='delete-submission'){
+   if(!exact(input,['action','electionId','requestId'])||!cid(input.electionId)||!uuid(input.requestId))return fail('草案删除请求无效。',400);
+   const read=()=>q('SELECT election_id FROM xile_ref_unpublished_submission_deletion_v1 WHERE owner_uid=? AND request_id=?',owner,input.requestId).first();
+   const report=(x,replayed)=>x.election_id===input.electionId?reply({ok:true,action:'delete-submission',replayed},replayed?200:201):fail('请求编号已用于其他场次。',409);
+   const exist=await read();if(exist)return report(exist,true);
+   try{
+    const saved=await q(`INSERT INTO xile_ref_unpublished_submission_deletion_v1(election_id,owner_uid,request_id,acted_utc_ms)
+     SELECT e.id,?,?,${now} FROM civic_elections e JOIN xile_c38_v3_owner_form_intent i ON i.election_id=e.id WHERE e.id=? RETURNING election_id`,owner,input.requestId,input.electionId).first();
+    if(saved)return report(saved,false);
+   }catch(e){const saved=await read();if(saved)return report(saved,true);if(/unpublished_submission_deletion_not_applicable|UNIQUE constraint/i.test(String(e)))return fail('本场已发布或已删除，请刷新。',409);throw e;}
+   return fail('找不到未发布的草案。',404);
+  }
+  if(input?.action==='delete-legacy'){
+   if(!exact(input,['action','electionId','requestId'])||typeof input.electionId!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(input.electionId)||!uuid(input.requestId))return fail('旧版公投删除请求无效。',400);
+   const get=()=>q('SELECT election_id FROM xile_legacy_ref_owner_deletion_v1 WHERE owner_uid=? AND request_id=?',owner,input.requestId).first();
+   const replySaved=(x,replayed)=>x.election_id===input.electionId?reply({ok:true,action:'delete-legacy',replayed},replayed?200:201):fail('请求编号已被其他场次使用。',409);
+   const exists=await get();if(exists)return replySaved(exists,true);
+   try{
+    const row=await q(`INSERT INTO xile_legacy_ref_owner_deletion_v1(election_id,owner_uid,request_id,acted_utc_ms)
+     SELECT e.id,?,?,${now} FROM civic_elections e JOIN civic_publications p ON p.election_id=e.id WHERE e.kind='referendum' AND e.id=? RETURNING election_id`,owner,input.requestId,input.electionId).first();
+    if(row)return replySaved(row,false);
+   }catch(e){const row=await get();if(row)return replySaved(row,true);if(/legacy_referendum_deletion_not_applicable|UNIQUE constraint/i.test(String(e)))return fail('公投已删除，或不属于旧版公投。',409);throw e;}
+   return fail('找不到已公告的旧版公投。',404);
+  }
   if(input?.action==='save-draft'){
    const draft=parseUnsignedDraft(input,defaultRoster);if(!draft)return fail('请核对议题、选项、名册与起止时间。',400);
    const content=await hash(JSON.stringify([draft.draftId,draft.revision,draft.title,draft.options,draft.opensAt,draft.closesAt,draft.rosterId]));
@@ -123,4 +166,5 @@ export async function referendumOwnerControlRequest(req,env,{origin,defaultRoste
   return fail('找不到符合条件的新版场次。',404);
  }catch{return fail('操作未能确认，请先核对最新记录。',503);}
 }
+
 
