@@ -182,6 +182,14 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
   const occupationRows = industryRows(source, region, jobs, cityAverageWage);
   const housingPressure = households / Math.max(1, housingUnits);
   const utility = region.utilities ?? {};
+  const environmentState = source.environment ?? {};
+  const environmentQuality = environmentState.environment ?? {};
+  const environmentEnergy = environmentState.energy ?? {};
+  const environmentResources = environmentState.resources ?? {};
+  const foodState = source.food?.national ? source.food.national : source.food ?? {};
+  const householdState = source.households?.indicators ? source.households : {};
+  const householdTotals = source.households?.totals ?? {};
+  const safetyState = source.publicSafety ?? {};
 
   return {
     schema: MICRO_BRIDGE_SCHEMA,
@@ -240,6 +248,41 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
       energyDemand: nonNegative(utility.energyDemand),
       communicationsCapacity: nonNegative(utility.communicationsCapacity),
       reliability: clamp(nonNegative(utility.reliability, 0), 0, 1)
+    },
+    environment: {
+      energy: {
+        production: nonNegative(environmentEnergy.production),
+        consumption: nonNegative(environmentEnergy.consumption),
+        renewableShare: clamp(nonNegative(environmentEnergy.renewableShare), 0, 1),
+        priceIndex: nonNegative(environmentEnergy.priceIndex, 100),
+        gridReliability: clamp(nonNegative(environmentEnergy.gridReliability, 0), 0, 1)
+      },
+      airQualityIndex: nonNegative(environmentQuality.airQualityIndex, 100),
+      waterQualityIndex: nonNegative(environmentQuality.waterQualityIndex, 100),
+      carbonPpm: nonNegative(environmentQuality.carbonPpm, 420),
+      climateRisk: clamp(nonNegative(environmentQuality.climateRisk), 0, 1),
+      waterStock: nonNegative(environmentResources.waterStock),
+      fuelStock: nonNegative(environmentResources.fuelStock)
+    },
+    food: {
+      security: clamp(nonNegative(foodState.foodSecurity, 1), 0, 1),
+      priceIndex: nonNegative(foodState.priceIndex, 100),
+      shortage: nonNegative(foodState.shortage),
+      importDependency: clamp(nonNegative(foodState.importDependency), 0, 1)
+    },
+    households: {
+      disposableIncome: nonNegative(householdTotals.disposableIncome),
+      consumption: nonNegative(householdTotals.consumption),
+      povertyRate: clamp(nonNegative(householdState.indicators?.povertyRate), 0, 1),
+      incomeGini: clamp(nonNegative(householdState.indicators?.incomeGini), 0, 1),
+      wealthGini: clamp(nonNegative(householdState.indicators?.wealthGini), 0, 1),
+      housingBurden: clamp(nonNegative(householdState.indicators?.housingBurden), 0, 10)
+    },
+    publicSafety: {
+      safetyIndex: clamp(nonNegative(safetyState.safetyIndex, 0), 0, 1),
+      crimeRate: nonNegative(safetyState.crimeRate),
+      responseTimeMinutes: nonNegative(safetyState.responseTimeMinutes),
+      publicTrust: clamp(nonNegative(safetyState.publicTrust, 0), 0, 1)
     },
     serviceQuality: (facilities.schools.quality + facilities.medical.quality + facilities.care.quality) / 3
   };
