@@ -1,3 +1,4 @@
+import {nationalUniquenessBytes} from './official-identity-bind-national.mjs';
 // Pre-approval server composition: never use readVerifiedRelease() here.
 // The sole human authorizes the result later. Two automated snapshot roles
 // and the independent CID audit supply technical proofs, not human approvals.
@@ -48,7 +49,42 @@ export async function createOwnerVettedSourceV2({env,publicPins,buildDigest,play
  const readBoundDraft=shared(id=>env.XILE_OWNER_DRAFTS.readBoundDraft(id));
  const rule=await nationalRulePins();
  need(rule.scope===SCOPE&&rule.lawDigest===await sha(['xile-national-law/1',SCOPE,law]),'policy-drift');
+
+ const readNative=shared(async id=>{
+  const [d,c,row]=await Promise.all([readBoundDraft(id),readClock(),primary(db).prepare(`SELECT i.*,n.vault_ref,n.expires_utc_ms,a.manifest_json 
+   FROM xile_c38_v3_owner_form_intent i JOIN xile_ref_national_packages n ON n.election_id=i.roster_id AND n.manifest=i.npc_manifest
+   JOIN xile_ref_npc_v2_authority a ON a.contest_id=i.roster_id AND a.manifest_digest=i.authority_pin
+   WHERE i.election_id=? AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked x WHERE x.contest_id IN(i.election_id,i.roster_id))
+   AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id IN(i.election_id,i.roster_id))
+   AND NOT EXISTS(SELECT 1 FROM xile_ref_owner_retired t WHERE t.target='trust-root' AND t.digest=?)`).bind(id,pins.trustRoot).first()]);
+  if(!d?.sourceRosterId)return null;
+  need(row?.election_id===id&&row.roster_id===d.sourceRosterId&&row.npc_manifest===d.npcManifest&&row.authority_pin===d.authorityPin&&
+    row.request_digest===d.requestDigest&&hash(row.private_seed)&&d.clockRevision===c.revision&&d.opensAtGameMs>c.worldMs,'native authenticated intent unavailable');
+  const [text,proof]=await Promise.all([readPrivatePackage(row.npc_manifest),readUniquenessCertificate(row.roster_id,row.npc_manifest)]);
+  need(typeof text==='string'&&text.length<=524288&&typeof proof?.signature==='string'&&/^[a-f0-9]{128}$/.test(proof.signature),'source roster proof unavailable');
+  const raw=JSON.parse(text),pkg=await encodeC38RollPackage(raw),f=raw.fence,m=JSON.parse(row.manifest_json);
+  need(raw.id===row.roster_id&&pkg.text===text&&pkg.manifest===row.npc_manifest&&raw.authorityPin===row.authority_pin&&
+   m.id===raw.id&&m.registry===raw.registry&&m.identityRoot===raw.identityRoot&&m.snapshotRoot===raw.snapshotRoot&&m.worldMs===f.cutoffWorldMs&&m.clockRevision===f.clockRevision&&
+   f.districts.length===8&&f.districts.every((x,i)=>x===i)&&proof.id===raw.id&&proof.registry===raw.registry&&proof.commitment===raw.commitment&&proof.manifest===pkg.manifest&&
+   proof.identityRoot===raw.identityRoot&&proof.basisDigest===f.basisDigest&&proof.parts===raw.parts.length&&proof.scanned===f.population&&proof.distinctRegistered===pkg.registered&&
+   await crypto.subtle.verify('Ed25519',trustedUniquenessKey,Uint8Array.from(proof.signature.match(/../g),v=>parseInt(v,16)),nationalUniquenessBytes(proof)),'invalid native source roster');
+  const expiresAtUtcMs=Math.min(row.expires_utc_ms,m.expiresAtUtcMs,...pins.signers.map(k=>k.notAfter));
+  need(epoch(expiresAtUtcMs)&&expiresAtUtcMs>Date.parse(d.closesAt),'new contest ends outside signed source window');
+  const commitment=await sha(['xile-native-v3-ballot-context/1',id,d.requestDigest,d.playerRollRoot,pkg.manifest,row.private_seed]);
+  const approvalPin=await sha(['xile-native-v3-evidence/1',id,d.requestDigest,rule.lawDigest,d.civicRevision,d.playerRollRoot,raw.authorityPin,pkg.manifest]);
+  const proposal=F({id,kind:'referendum',status:'approved',scopeId:SCOPE,preview:false,approvalPin,eligibilityDigest:f.basisDigest,lawDigest:rule.lawDigest,
+   proposalText:d.title,civicRevision:d.civicRevision,playerRollRoot:d.playerRollRoot,playerRoll:d.playerRoll,npcManifest:pkg.manifest,registry:raw.registry,
+   commitment,clockRevision:c.revision,clockAnchorWorldMs:c.anchorWorldMs,clockAnchorServerMs:c.anchorServerMs,frozenWorldMs:f.cutoffWorldMs,
+   opensAt:d.opensAtGameMs,closesAt:d.closesAtGameMs,snapshotRoot:raw.snapshotRoot,authorityPin:raw.authorityPin});
+  const rosters=F({verified:true,frozen:true,pollId:id,scope:SCOPE,registry:raw.registry,commitment,clockRevision:c.revision,
+   frozenAt:f.cutoffWorldMs,eligibilityDigest:f.basisDigest,player:F({namespace:'account-uid',root:d.playerRollRoot,registered:d.playerRoll,distinct:d.playerRoll}),
+   politicalNpc:F({namespace:'political-cid',root:pkg.manifest,identityRoot:raw.identityRoot,population:f.population,registered:pkg.registered,distinct:proof.distinctRegistered,
+    parts:raw.parts.map(({first,count,registered,rollRoot})=>F({first,count,registered,root:rollRoot}))})});
+  return F({proposal,law:F({...law,digest:rule.lawDigest,official:true,approved:true}),vaultRef:row.vault_ref,expiresAtUtcMs,rosters,
+    authorityManifest:m,privateSeed:row.private_seed,optionIds:d.options.map((_,i)=>'option-'+(i+1)),options:d.options,requestDigest:d.requestDigest});
+ });
  const readVettedSource=shared(async id=>{
+  const native=await readNative(id);if(native)return native;
   const [d,c,index]=await Promise.all([readBoundDraft(id),readClock(),readPendingPackage(id)]);
   need(d?.id===id&&d.kind==='referendum'&&d.clockRevision===c?.revision&&c.rate===50&&
    c.worldMs===c.anchorWorldMs+50*(c.serverMs-c.anchorServerMs)&&c.serverMs>=c.anchorServerMs&&
@@ -89,9 +125,10 @@ export async function createOwnerVettedSourceV2({env,publicPins,buildDigest,play
   return F({proposal,law:F({...law,digest:rule.lawDigest,official:true,approved:true}),
    expiresAtUtcMs:index.expiresAtUtcMs,vaultRef:index.vaultRef});
  });
- const readVerifiedRosters=newOfficialNationalRosterReader({db,playerRollKey,
+ const readLegacyVerifiedRosters=newOfficialNationalRosterReader({db,playerRollKey,
   readApprovedNationwidePlan:async id=>(await readVettedSource(id)).proposal,readApprovedPreset,
   readPrivatePackage,readUniquenessCertificate,trustedUniquenessKey});
+ const readVerifiedRosters=async id=>(await readNative(id))?.rosters??readLegacyVerifiedRosters(id);
  return F({readBoundDraft,readVettedSource,readVerifiedRosters,readClock,publicPins,buildDigest});
 }
 // Deployment entry point must supply private providers. No default bindings.
