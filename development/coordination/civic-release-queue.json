@@ -1,6 +1,6 @@
 {
   "version": "civic-release-queue/2",
-  "recordedAt": "2026-12-14T09:20:00+08:00",
+  "recordedAt": "2026-12-14T09:21:00+08:00",
   "goal": "Enable verified nationwide referendums and independent official chamber releases on 喜乐.shop. Never create a real election merely to demonstrate the feature.",
   "activeLimitIncludingRoot": 7,
   "teamModelPolicy": {
@@ -62,7 +62,7 @@
     },
     {
       "id": "chamber-authority",
-      "state": "running",
+      "state": "done",
       "owner": "four-tier chamber architecture",
       "dependsOn": [],
       "files": [
@@ -72,7 +72,8 @@
         "frozen approved CID and candidate order",
         "Sainte-Laguë and unresolved final-seat ties",
         "no inferred district genealogy"
-      ]
+      ],
+      "boundary": "Seven isolated SQLite tests independently replayed. Live chamber geography, custody, candidate/eligibility dataset and pin migration not provisioned."
     },
     {
       "id": "official-trust-bindings",
@@ -118,9 +119,7 @@
       ]
     }
   ],
-  "nextExecutable": [
-    "chamber-authority",
-    "official-trust-bindings"
-  ],
-  "releaseGuard": "Keep preview isolated; no new load run or automatic main merge. Do not withhold a qualified national release solely for unrelated chamber readiness."
+  "nextExecutable": [],
+  "releaseGuard": "Keep preview isolated; no new load run or automatic main merge. Do not withhold a qualified national release solely for unrelated chamber readiness.",
+  "releaseBlocker": "No production signer custody or authority-backed world eligibility/provider, no official chamber territory. Release operations remain separate from these tested branches."
 }
