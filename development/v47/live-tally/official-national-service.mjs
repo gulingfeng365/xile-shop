@@ -54,7 +54,7 @@ export function createOfficialNationalService({
  const reserved=/^\/api\/(?:admin\/)?governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:ballot|publish|revoke|result|progress)$/;
  const wired=typeof readClock==='function'&&typeof currentUser==='function'&&typeof sha256==='function'
   &&typeof publisherForContest==='function'&&typeof readAdvertisedContestIds==='function'&&typeof verifyPublishedTitle==='function'
-  &&typeof progress?.read==='function'&&!!stationStore;
+  &&typeof progress?.read==='function';
  if(!wired)return async function(request,...args){
   const p=new URL(request.url).pathname;return (reserved.test(p)||ownerPath.test(p)||p===draftPath)?unavailable():legacyEndpoint(request,...args);
  };
