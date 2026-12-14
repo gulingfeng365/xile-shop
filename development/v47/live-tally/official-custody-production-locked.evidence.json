@@ -1,0 +1,84 @@
+{
+  "status": "production-domain-unbound-disabled",
+  "observedAt": "2026-12-14T09:27:00+08:00",
+  "roleWorkers": [
+    {
+      "name": "xile-private-c38-player",
+      "workersDevDisabled": true,
+      "previewDisabled": true,
+      "vars": [
+        {
+          "name": "ENVIRONMENT",
+          "type": "plain_text",
+          "text": "disabled"
+        },
+        {
+          "name": "SCOPE",
+          "type": "plain_text",
+          "text": "player"
+        }
+      ]
+    },
+    {
+      "name": "xile-private-c38-political-npc",
+      "workersDevDisabled": true,
+      "previewDisabled": true,
+      "vars": [
+        {
+          "name": "ENVIRONMENT",
+          "type": "plain_text",
+          "text": "disabled"
+        },
+        {
+          "name": "SCOPE",
+          "type": "plain_text",
+          "text": "political-npc"
+        }
+      ]
+    },
+    {
+      "name": "xile-private-c38-certifier",
+      "workersDevDisabled": true,
+      "previewDisabled": true,
+      "vars": [
+        {
+          "name": "ENVIRONMENT",
+          "type": "plain_text",
+          "text": "disabled"
+        },
+        {
+          "name": "SCOPE",
+          "type": "plain_text",
+          "text": "certifier"
+        }
+      ]
+    }
+  ],
+  "verifiedDeployments": [
+    {
+      "name": "xile-private-c38-player",
+      "deployment": "26a9574c-d01a-492c-a3ed-b55f0f6e1a90",
+      "versions": [
+        "85ab50b0-2a67-4fd4-86e0-fb041d68e69c"
+      ]
+    },
+    {
+      "name": "xile-private-c38-political-npc",
+      "deployment": "45c821b4-16e4-4864-97c0-7055703cd31a",
+      "versions": [
+        "b10b45f4-2354-4bb5-9275-d381fbbb9fe2"
+      ]
+    },
+    {
+      "name": "xile-private-c38-certifier",
+      "deployment": "467d6f71-9b4c-45a2-9a6c-ccdfb492e116",
+      "versions": [
+        "23527717-0940-41de-bac7-3f2917d6ffaa"
+      ]
+    }
+  ],
+  "pagesDeploymentUnchanged": true,
+  "productionCmsBindings": 0,
+  "custodyAuthoritiesEnrolled": 0,
+  "formalContestCreated": false
+}

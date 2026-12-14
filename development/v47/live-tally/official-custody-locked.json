@@ -1,0 +1,136 @@
+{
+  "schema": "xile-private-role-workers/2",
+  "state": "disabled",
+  "main": "custody.mjs",
+  "sha256": "baec8507cc2323485da398ed8f77ade1c3ab3009a6d58d6a5a812a90f246a402",
+  "manifestDigest": "ef1a548e2629803e448959c2baf4deeae3731af093b1c4c133812e4571edbbbf",
+  "services": [
+    {
+      "scope": "player",
+      "config": {
+        "name": "xile-private-c38-player",
+        "main": "custody.mjs",
+        "compatibility_date": "2026-12-14",
+        "workers_dev": false,
+        "preview_urls": false,
+        "routes": [],
+        "vars": {
+          "ENVIRONMENT": "disabled",
+          "SCOPE": "player"
+        },
+        "observability": {
+          "enabled": false
+        }
+      },
+      "scriptMetadata": {
+        "main_module": "custody.mjs",
+        "compatibility_date": "2026-12-14",
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "ENVIRONMENT",
+            "text": "disabled"
+          },
+          {
+            "type": "plain_text",
+            "name": "SCOPE",
+            "text": "player"
+          }
+        ],
+        "observability": {
+          "enabled": false
+        }
+      },
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      },
+      "futureBindingName": "XILE_CUSTODY_PLAYER"
+    },
+    {
+      "scope": "political-npc",
+      "config": {
+        "name": "xile-private-c38-political-npc",
+        "main": "custody.mjs",
+        "compatibility_date": "2026-12-14",
+        "workers_dev": false,
+        "preview_urls": false,
+        "routes": [],
+        "vars": {
+          "ENVIRONMENT": "disabled",
+          "SCOPE": "political-npc"
+        },
+        "observability": {
+          "enabled": false
+        }
+      },
+      "scriptMetadata": {
+        "main_module": "custody.mjs",
+        "compatibility_date": "2026-12-14",
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "ENVIRONMENT",
+            "text": "disabled"
+          },
+          {
+            "type": "plain_text",
+            "name": "SCOPE",
+            "text": "political-npc"
+          }
+        ],
+        "observability": {
+          "enabled": false
+        }
+      },
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      },
+      "futureBindingName": "XILE_CUSTODY_POLITICAL_NPC"
+    },
+    {
+      "scope": "certifier",
+      "config": {
+        "name": "xile-private-c38-certifier",
+        "main": "custody.mjs",
+        "compatibility_date": "2026-12-14",
+        "workers_dev": false,
+        "preview_urls": false,
+        "routes": [],
+        "vars": {
+          "ENVIRONMENT": "disabled",
+          "SCOPE": "certifier"
+        },
+        "observability": {
+          "enabled": false
+        }
+      },
+      "scriptMetadata": {
+        "main_module": "custody.mjs",
+        "compatibility_date": "2026-12-14",
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "ENVIRONMENT",
+            "text": "disabled"
+          },
+          {
+            "type": "plain_text",
+            "name": "SCOPE",
+            "text": "certifier"
+          }
+        ],
+        "observability": {
+          "enabled": false
+        }
+      },
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      },
+      "futureBindingName": "XILE_CUSTODY_CERTIFIER"
+    }
+  ],
+  "source": "// National C38 custody protocol. No application secrets or raw-message signing.\nconst D='xile-c38-production-custody/2';\nconst scopes=Object.freeze(['player','political-npc','certifier']);\nconst roles=Object.freeze(['election-auditor','key-custodian']);\nconst endpoint='https://custody.invalid/v2/prove';\nconst hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);\nconst contest=x=>typeof x==='string'&&/^c38-ref-[a-zA-Z0-9_-]{1,54}$/.test(x);\nconst validName=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(x);\nconst epoch=x=>Number.isSafeInteger(x)&&x>=0&&x<=253402271999999;\nconst need=(ok,code)=>{if(!ok)throw new Error('custody:'+code);};\nconst raw=x=>Uint8Array.from(x.match(/../g),p=>parseInt(p,16));\nconst hex=x=>Array.from(new Uint8Array(x),v=>v.toString(16).padStart(2,'0')).join('');\nconst bytes=x=>new TextEncoder().encode(JSON.stringify(x));\nconst digest=async data=>hex(await crypto.subtle.digest('SHA-256',data));\nconst binding=scope=>'XILE_CUSTODY_'+scope.toUpperCase().replaceAll('-','_');\nconst service=scope=>'xile-private-c38-'+scope;\nfunction challengeBytes(scope,keyId,trustRoot,id,commitment,keyHash,nonce){\n need(scopes.includes(scope)&&validName(keyId)&&contest(id)&&[trustRoot,commitment,keyHash,nonce].every(hash),'challenge');\n return bytes([D,'key-possession','production',scope,keyId,trustRoot,id,commitment,keyHash,nonce]);\n}\n\n// Deploy one copy per role, NO workers.dev/preview URL, route, DB or other service.\n// The only signature produced is a fixed-purpose possession proof. It can never\n// serve as a receipt, result certificate, key authorization, or release signature.\n\nconst deny=()=>new Response(null,{status:403,headers:{'cache-control':'no-store'}});\nexport default {\n async fetch(req,env){\n  try{\n   const {SCOPE,KEY_ID,TRUST_ROOT,NOT_BEFORE,NOT_AFTER,ENVIRONMENT,CUSTODY_ED25519_PKCS8}=env;\n   const now=Date.now();\n   if(req.url!==endpoint||req.method!=='POST'||req.headers.get('Content-Type')!=='application/json'||\n      !req.body||ENVIRONMENT!=='production'||!hash(TRUST_ROOT)||\n      !epoch(NOT_BEFORE)||!epoch(NOT_AFTER)||now<NOT_BEFORE||now>=NOT_AFTER)return deny();\n   const r=req.body.getReader(),buf=new Uint8Array(512);let n=0;\n   for(;;){\n    const {done,value}=await r.read();if(done)break;\n    if(!value.length||n+value.length>buf.length){await r.cancel();return deny();}\n    buf.set(value,n);n+=value.length;\n   }\n   const text=new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,n)),q=JSON.parse(text);\n   if(!Array.isArray(q)||q.length!==4||text.length!==n||JSON.stringify(q)!==text)return deny();\n   const msg=challengeBytes(SCOPE,KEY_ID,TRUST_ROOT,...q);\n   // Standard 48-byte Ed25519 PKCS#8 v1 DER, in lower-case hex, from one\n   // per-Worker encrypted secret. Never include its value in config or logs.\n   need(typeof CUSTODY_ED25519_PKCS8==='string'&&/^302e020100300506032b657004220420[a-f0-9]{64}$/.test(CUSTODY_ED25519_PKCS8),'missing');\n   const der=raw(CUSTODY_ED25519_PKCS8);\n   let key;\n   try{key=await crypto.subtle.importKey('pkcs8',der,'Ed25519',false,['sign']);}finally{der.fill(0);}\n   const signature=hex(await crypto.subtle.sign('Ed25519',key,msg));\n   if(Date.now()>=NOT_AFTER)return deny();\n   return new Response(signature,{headers:{'content-type':'text/plain','cache-control':'private,no-store'}});\n  }catch{return deny();}\n }\n};\n"
+}

@@ -1,6 +1,6 @@
 {
   "version": "civic-release-queue/2",
-  "recordedAt": "2026-12-14T09:21:00+08:00",
+  "recordedAt": "2026-12-14T09:27:00+08:00",
   "goal": "Enable verified nationwide referendums and independent official chamber releases on 喜乐.shop. Never create a real election merely to demonstrate the feature.",
   "activeLimitIncludingRoot": 7,
   "teamModelPolicy": {
@@ -10,7 +10,8 @@
   "production": {
     "electionAdditiveMigrations": "verified",
     "worldAdditiveMigrations": "verified",
-    "officialSiteChanged": false
+    "officialSiteChanged": false,
+    "signingCustodyServices": "three private deployment artifacts verified disabled; no role keys, grants, routes or website bindings"
   },
   "tasks": [
     {
@@ -120,6 +121,6 @@
     }
   ],
   "nextExecutable": [],
-  "releaseGuard": "Keep preview isolated; no new load run or automatic main merge. Do not withhold a qualified national release solely for unrelated chamber readiness.",
+  "releaseGuard": "National referendum is a separate release. Avoid further scale/visual work until authority and formal voter sources are integrated; compatible dark deployments are allowed but do not fulfill official launch. No fabricated production inputs or autonomous official contests.",
   "releaseBlocker": "No production signer custody or authority-backed world eligibility/provider, no official chamber territory. Release operations remain separate from these tested branches."
 }
