@@ -50,7 +50,7 @@ async function fixture(){
   return {body,keyId:actor.keyId,signature:hex(await crypto.subtle.sign('Ed25519',actor.signingKey,
     npcC38WorldEventBytes(body,actor.keyId)))};
  };
- return {w,tick,readClock,freeze,draft,holder,service,gate,deps,event};
+ return {w,tick,readClock,freeze,draft,holder,service,gate,deps,event,actor};
 }
 test('activation is explicit, pinned to the current 50x segment, once only; old history cannot be backfilled',async()=>{
  const {w,tick,readClock,freeze,draft,service,gate,event,deps}=await fixture();
@@ -163,10 +163,18 @@ test('private Worker harness: no HTTP capability, disabled RPC, one-shot activat
   const lifecycleAuthority={keyId:env.C38_ORIGIN_KEY_ID,publicKey:env.C38_ORIGIN_PUBLIC_KEY,
     readCoverage:x=>ex.readCoverage(x),readBinding:x=>ex.readBinding(x)};
   const gate=createLifecycleGate({env,lifecycleAuthority}),f=await freeze();
+  await assert.rejects(gate.verify(f,draft),/unavailable/);
+  const life=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+  Object.assign(env,{C38_WORLD_SOURCE_MODE:'canonical-rpc-v1',C38_WORLD_SOURCE_KEY_ID:'test-life',
+   C38_WORLD_SOURCE_ED25519_PKCS8:hex(await crypto.subtle.exportKey('pkcs8',life.privateKey)),
+   C38_WORLD_SOURCE_PUBLIC_KEY:env.C38_ORIGIN_PUBLIC_KEY});
+  await assert.rejects(gate.verify(f,draft),/unavailable/);
+  env.C38_WORLD_SOURCE_PUBLIC_KEY=hex(await crypto.subtle.exportKey('raw',life.publicKey));
   const digest=await gate.verify(f,draft);assert.match(digest,/^[0-9a-f]{64}$/);
   await assert.rejects(ex.readBinding({id,basisDigest:f.basisDigest,registry:h(1),lifecycleDigest:digest,
    identityRoot:c38CatalogIdentityRoot,snapshotRoot:h(4)}),/unavailable/);
-  await assert.rejects(writer.publish({body:{},keyId:'unbound',signature:'f'.repeat(128)}));
+  assert.equal(typeof writer.publish,'undefined');
+  await assert.rejects(writer.birth({eventId:'fiction-bound-event-01',district:0,station:1,worldMs:1}));
   const e=new DatabaseSync(':memory:');
   e.exec(sql('npc-v2-snapshot-authority'));
   e.exec(`CREATE TABLE xile_ref_national_fences(election_id TEXT PRIMARY KEY,basis_digest TEXT,fence_json TEXT);
@@ -193,4 +201,32 @@ test('private Worker harness: no HTTP capability, disabled RPC, one-shot activat
   e.prepare('INSERT INTO xile_ref_npc_v2_authority_revoked VALUES(?,?)').run(id,Date.now());
   await assert.rejects(gate.verify(f,draft,context),/unavailable/);e.close();
  }finally{hooks.deregister();}
+});
+
+test('canonical lifecycle commands commit trusted current facts, replay only exact commands, and never backfill',async()=>{
+ const {w,tick,readClock,service,actor,deps}=await fixture();
+ const {createC38WorldCommands}=await import('./official-c38-world-commands.mjs');
+ const make=()=>createC38WorldCommands({db:deps.db,authority:service,issuer:actor.keyId,signingKey:actor.signingKey});
+ const api=await make();
+ const birth={eventId:'fiction-birth-case-01',district:0,station:1};
+ await assert.rejects(api.birth(birth),/genesis/);
+ await service.activate();tick();
+ const clock=await readClock();
+ const committed=await api.birth(birth);
+ assert.equal(committed.ordinal,25000001);
+ assert.equal(w.prepare('SELECT world_ms FROM xile_c38_source').get().world_ms,clock.worldMs);
+ tick();
+ assert.deepEqual(await (await make()).birth(birth),{...committed,replayed:true});
+ await assert.rejects(api.birth({...birth,station:2}),/conflicting-command/);
+ await assert.rejects(api.birth({...birth,eventId:'fiction-birth-case-02',worldMs:clock.worldMs-50}),/shape/);
+ const npc={ordinal:committed.ordinal,cid:committed.cid};
+ const moved=await api.move({...npc,eventId:'fiction-case-move-01',district:3,station:50});
+ assert.equal(moved.sequence,2);tick();
+ await api.leave({...npc,eventId:'fiction-case-leave-01'});tick();
+ await api.death({...npc,eventId:'fiction-case-death-01'});tick();
+ await assert.rejects(api.move({...npc,eventId:'fiction-case-illegal-move-01',district:3,station:51}),/deceased/);
+ await assert.rejects(api.death({ordinal:1,cid:'PN000000001',eventId:'fiction-wrong-subject-01'}),/wrong-cid/);
+ const state=await service.readWater();
+ assert.equal(state.birthHighWater,1);assert.equal(state.eventHighWater,3);
+ assert.equal(state.appliedHighWater,4);
 });

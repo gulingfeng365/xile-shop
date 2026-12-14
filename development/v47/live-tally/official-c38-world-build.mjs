@@ -9,7 +9,7 @@ export async function buildLockedWorldOrigin({workerPath}={}){
  const catalog=await emitPinnedC38ServerModule({workerSource});
  const names=['official-c38-world-entry.mjs','official-c38-world-origin.mjs','verified-c38-origin-catalog.mjs',
   'publication-gate.mjs','npc-v2-snapshot-authority.mjs','official-r-launch-lifecycle.mjs','c38-world-event-publisher.mjs',
-  'c38-eligibility-freeze.mjs','npc-v2-frozen-profile-source.mjs','npc-political-v2-receipt.mjs','npc-political-profile.mjs'];
+  'c38-eligibility-freeze.mjs','npc-v2-frozen-profile-source.mjs','npc-political-v2-receipt.mjs','npc-political-profile.mjs','official-c38-world-commands.mjs'];
  const modules=[];
  for(const name of names){
   const source=name===names[2]?catalog:await readFile(new URL(name,import.meta.url),'utf8');
