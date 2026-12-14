@@ -23,7 +23,16 @@ async function resolve(env){
  try{
   const playerRollKey=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return createNationalDraftService({env,currentUser,playerRollKey,workerSha256:env.XILE_PAGES_WORKER_SHA256,
-    readQuarantine:()=>JSON.parse(env.XILE_DRAFT_QUARANTINE)});
+    readQuarantine:()=>JSON.parse(env.XILE_DRAFT_QUARANTINE),async readVerifiedUploadedRoster(id){
+    if(!env.V3_ORIGINAL_ROSTER?.readPrivatePackage)return null;
+    const d=env.XILE_ELECTION_DB, row=await d.prepare("SELECT p.election_id AS id,p.manifest,a.manifest_digest AS authorityPin FROM xile_ref_national_packages p JOIN xile_ref_npc_v2_authority a ON a.contest_id=p.election_id WHERE p.election_id=? AND NOT EXISTS (SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=p.election_id)").bind(id).first();
+    if(row?.id!==id||!h(row.manifest)||!h(row.authorityPin))return null;
+    const [text,proof]=await Promise.all([env.V3_ORIGINAL_ROSTER.readPrivatePackage(row.manifest),env.V3_ORIGINAL_ROSTER.readUniquenessCertificate(id,row.manifest)]);
+    if(typeof text!=='string'||proof?.id!==id||proof.manifest!==row.manifest)return null;
+    const packageData=JSON.parse(text);
+    if(packageData.id!==id||packageData.authorityPin!==row.authorityPin)return null;
+    return {...row,verified:true};
+   }});
  }finally{raw.fill(0);}
 }
 export default class NationalDrafts extends WorkerEntrypoint {
@@ -43,5 +52,21 @@ export class C38DraftReader extends WorkerEntrypoint {
  async fetch(){return deny();}
  async readBoundDraft(id){
   try{return await (await resolve(this.env)).readBoundDraft(id);}catch{return null;}
+ }
+}
+
+import {WorkflowEntrypoint} from 'cloudflare:workers';
+export class C38ActualOwnerReschedule extends WorkflowEntrypoint {
+ async run(event,step){return await step.do('Persist the actual authorized reschedule',async()=>{
+  if(event.instanceId!=='verified-owner-1723')throw Error('not-approved-operation');
+  return (await resolve(this.env)).rescheduleVerifiedOwnerMessage();
+ });}
+}
+
+export class C38V3NativeDraftWriter extends WorkerEntrypoint {
+ async fetch(){return deny();}
+ async createFromOriginalForm(request,form){
+  if(!(request instanceof Request)||arguments.length!==2)throw Error('one original authenticated submission required');
+  return (await resolve(this.env)).createNativeV3Draft(request,form);
  }
 }
