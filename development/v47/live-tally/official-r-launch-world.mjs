@@ -127,7 +127,14 @@ export function bindNationalEvidence({env,inputs,playerRollKey,readVerifiedRelea
    readTerritory:async()=>null,readVerifiedRosters,readSigningCustody});
   const publisher=createReferendumPublicationRepository({db,gate,readClock});
   // The service invokes (id,capability); the writer expects (session,id).
-  return F({publish:(target,session)=>target===id?publisher.publish(session,id):{published:false}});
+  return F({publish:async(target,session)=>{
+   if(target!==id||!await authorize(session))return {published:false,blockers:['owner-release-not-authorized']};
+   const station=env.XILE_C38_CROSSWALK_REGISTRAR;
+   need(typeof station?.attest==='function','missing-station-authority');
+   const proof=await station.attest(id);
+   need(proof?.verified===true&&proof.id===id&&proof.stations===1024&&proof.directoryRoot===pins.directoryRoot,'unverified-station-crosswalk');
+   return publisher.publish(session,id);
+  }});
  }
  return F({readProposal:proposal,readVerifiedRosters,publisherForContest});
 }
