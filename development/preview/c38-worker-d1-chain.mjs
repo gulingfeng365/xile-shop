@@ -56,12 +56,16 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    return {format:'xile-referendum-receipt/1',keyId:k.keyId,body,signature:hex(await crypto.subtle.sign('Ed25519',k.pair.privateKey,api.referendumReceiptBytes(body,k.keyId)))};
   }
   const player=await signed({electionId:id,source:'player',part:0,registry,commitment,ballotRoot:H('4'),counts:{registered:2,yes:1,no:1,blank:0,invalid:0}});
-  phase='close-fence';
+  phase='preclose-proof-refusal';
   let refused=false;
   try{await ingest(player);}catch{refused=true;}
   need(refused,'before-close-write');
+  phase='close-write';
   need((await certify.close(id)).state==='closed','closure');
-  need((await ingest(player)).accepted===true&&(await ingest(player)).accepted===false,'player-receipt-idempotence');
+  phase='first-player-proof';
+  need((await ingest(player)).accepted===true,'player-first-receipt');
+  phase='replayed-player-proof';
+  need((await ingest(player)).accepted===false,'player-receipt-idempotence');
   function profiles({first,count,pin}){
    const affinity=Object.fromEntries(api.ISSUE_AXES.map(k=>[k,0]));
    function* rows(){
@@ -106,7 +110,12 @@ export async function runC38WorkerD1Chain({database,ddl,objects,build,api}){
    publishedCertificates:1,firstShardAwaitedSecond:true,duplicateReceiptsIgnored:true,
    combinedValid:final.combined.valid,outcome:final.outcome};
  }catch(error){
-  return await finish(false,phase);
+  const message=String(error);
+  const known=['before-close-write','not-due-or-unfrozen','close-not-confirmed','close-not-stored',
+    'player-first-receipt','player-receipt-idempotence','receipt persistence not confirmed','receipt key does not match',
+    'active seal','closed referendum','frozen referendum rules','invalid database','FOREIGN KEY',
+    'CERT','D1_ERROR','unverified receipt','SQL logic error','not a function'].find(x=>message.includes(x));
+  return await finish(false,known?phase+'-'+known.replace(/[^a-zA-Z0-9]+/g,'-'):phase);
  }
  return await finish(true,phase);
  async function finish(ok,step){
