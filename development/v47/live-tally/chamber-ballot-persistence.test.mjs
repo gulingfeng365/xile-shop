@@ -239,3 +239,18 @@ test('database refuses close and administrative stop racing with already verifie
  assert.equal((await halted.cast(voter(),sessions.get('PLAYER1'))).code,'BALLOT_NOT_OPEN');
  assert.equal(count('xile_chamber_anonymous_ballot'),0);
 });
+
+test('one authenticated player across two frozen CIDs returns 409 and only one ballot',async t=>{
+ const other=voters.find(v=>v.cid==='PLAYER2'), saved=other.principalId;
+ try {
+  other.principalId=voters.find(v=>v.cid==='PLAYER1').principalId;
+  const {a,b,repository,voter,count}=await bench(t);
+  a.exec(await readFile(new URL('./official-chamber-launch-actor.sql',import.meta.url),'utf8'));
+  const first=await repository(a), second=await repository(b);
+  assert.equal((await first.cast(voter('PLAYER1',100),sessions.get('PLAYER1'))).ok,true);
+  const retry=await second.cast(voter('PLAYER2',101,{partySlateId:'frozen-slate'}),sessions.get('PLAYER2'));
+  assert.deepEqual(retry,{ok:false,code:'BALLOT_ALREADY_CAST',status:409});
+  assert.equal(count('xile_chamber_ballot_receipt'),1);
+  assert.equal(count('xile_chamber_anonymous_ballot'),1);
+ } finally {other.principalId=saved;}
+});

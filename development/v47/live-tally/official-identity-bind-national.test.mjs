@@ -25,7 +25,7 @@ test('bind frozen national sources; never use local scope, unapproved snapshot o
  const cid=n=>'PN'+String(n).padStart(9,'0');
  const parts=await Promise.all(Array.from({length:500},async(_,part)=>({part,first:part*50000+1,count:50000,registered:part,rollRoot:await npcV2FrozenRollRoot({contestId:id,commitment:H('5'),part},Array.from({length:part},(_,i)=>cid(part*50000+i+1)))})));
  const preset={id,verified:true,worldMs:W,text,registry:H('1'),identityRoot:H('2'),authorityPin:H('3'),snapshotRoot:H('4'),sourceContext:{clockRevision:1},population:fence.population};
- const plan={id,kind:'referendum',scopeId:'fixture',proposalText:text,status:'approved',preview:false,clockRevision:1,frozenWorldMs:W,registry:preset.registry,commitment:H('5'),...player};
+ const plan={id,kind:'referendum',scopeId:'nationwide-referendum-only',proposalText:text,status:'approved',preview:false,clockRevision:1,frozenWorldMs:W,registry:preset.registry,commitment:H('5'),...player};
  let pkg;
  async function bind(){
   plan.eligibilityDigest=fence.basisDigest=await c38EligibilityBasisDigest(fence);
@@ -63,6 +63,7 @@ test('bind frozen national sources; never use local scope, unapproved snapshot o
  assert.equal(r.politicalNpc.parts.length,500);
  assert(!JSON.stringify(r).includes('fixture-player'));
  await assert.rejects(reader('legacy'),/id/);
+ plan.scopeId='different-administration';await assert.rejects(reader(id),/approved-plan/);plan.scopeId='nationwide-referendum-only';
  plan.preview=true;await assert.rejects(reader(id),/approved-plan/);plan.preview=false;
  plan.playerRollRoot=H('6');await assert.rejects(reader(id),/player-pin/);plan.playerRollRoot=player.playerRollRoot;
  preset.verified=false;await assert.rejects(reader(id),/npc-approval/);preset.verified=true;

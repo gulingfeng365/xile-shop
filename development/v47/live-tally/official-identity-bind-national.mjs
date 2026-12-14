@@ -21,7 +21,7 @@ export function newOfficialNationalRosterReader({db,playerRollKey,readApprovedNa
   need(typeof id==='string'&&/^c38-ref-[A-Za-z0-9_-]{1,54}$/.test(id),'id');
   const p=frozen({...await readApprovedNationwidePlan(id)});
   need(p.id===id&&p.kind==='referendum'&&p.status==='approved'&&p.preview===false&&
-   typeof p.scopeId==='string'&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(p.scopeId)&&
+   p.scopeId==='nationwide-referendum-only'&&
    [p.registry,p.commitment,p.eligibilityDigest,p.npcManifest,p.playerRollRoot,p.civicRevision].every(hash),'missing-approved-plan');
   const [player,text]=await Promise.all([
     freezePlayerCivicBasis({db,playerRollKey},id), readPrivatePackage(p.npcManifest)

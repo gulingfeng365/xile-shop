@@ -139,6 +139,9 @@ export async function createChamberBallotRepository({db,verifier,authenticate,re
    } catch(error) {
     const raced=await replay();
     if(raced) return raced;
+    // This actor has a receipt under another CID. Never reveal the original character or vote.
+    if(/UNIQUE constraint failed:\s*xile_chamber_ballot_receipt\.contest_id,\s*xile_chamber_ballot_receipt\.actor_tag(?=\s|:|$)/.test(String(error)))
+      return fail('BALLOT_ALREADY_CAST',409);
     if(/xile_chamber_ballot_invalid_choice/.test(String(error))) return fail('INVALID_BALLOT_CHOICE',400);
     if(sqRace.test(String(error))) return fail('BALLOT_NOT_OPEN',409);
     throw error;
