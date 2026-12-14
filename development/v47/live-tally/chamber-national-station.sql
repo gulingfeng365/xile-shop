@@ -52,7 +52,9 @@ CREATE TABLE IF NOT EXISTS xile_chamber_national_station (
  contest_id TEXT NOT NULL REFERENCES xile_chamber_national_release(contest_id),
  station_id TEXT NOT NULL CHECK(length(station_id) BETWEEN 1 AND 96),
  registered INTEGER NOT NULL CHECK(registered>=0 AND registered<=200000000),
- capacity_per_minute INTEGER NOT NULL CHECK(capacity_per_minute BETWEEN 1 AND 200000000),
+ staffed_booths INTEGER NOT NULL CHECK(staffed_booths BETWEEN 1 AND 100000),
+ service_ms INTEGER NOT NULL CHECK(service_ms BETWEEN 1000 AND 3600000),
+ capacity_per_minute INTEGER GENERATED ALWAYS AS ((60000*staffed_booths+service_ms-1)/service_ms) STORED,
  -- Remote ballot box can be displayed only in combined totals, never on its own.
  publish_individually INTEGER NOT NULL CHECK(publish_individually IN(0,1)),
  PRIMARY KEY(contest_id,station_id)
@@ -132,8 +134,14 @@ BEGIN
  SELECT 1 FROM xile_chamber_ballot_receipt WHERE contest_id=NEW.contest_id AND cid=NEW.cid);
  SELECT RAISE(ABORT,'national_station_minute_full') WHERE 
  (SELECT coalesce(max(m.ballots_received),0) FROM xile_chamber_national_station_minute m JOIN xile_chamber_national_release n USING(contest_id) CROSS JOIN xile_world_now w
-  WHERE m.contest_id=NEW.contest_id AND m.station_id=NEW.checked_station_id AND m.world_minute=(CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END)/60000)
+  WHERE m.contest_id=NEW.contest_id AND m.station_id=NEW.checked_station_id AND m.world_minute=((CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END)-n.poll_open_ms)/60000)
  >= (SELECT capacity_per_minute FROM xile_chamber_national_station WHERE contest_id=NEW.contest_id AND station_id=NEW.checked_station_id);
+ -- A voter cannot finish before a staffed booth can physically complete service.
+ SELECT RAISE(ABORT,'national_station_service_pending') WHERE
+ (SELECT coalesce(max(ballots_received),0) FROM xile_chamber_national_station_total WHERE contest_id=NEW.contest_id AND station_id=NEW.checked_station_id)
+ >= (SELECT (((CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END)-n.poll_open_ms)/s.service_ms)*s.staffed_booths
+  FROM xile_chamber_national_station s JOIN xile_chamber_national_release n USING(contest_id) CROSS JOIN xile_world_now w
+  WHERE s.contest_id=NEW.contest_id AND s.station_id=NEW.checked_station_id);
  SELECT RAISE(ABORT,'national_station_register_full') WHERE
  (SELECT coalesce(max(ballots_received),0) FROM xile_chamber_national_station_total WHERE contest_id=NEW.contest_id AND station_id=NEW.checked_station_id)
  >= (SELECT registered FROM xile_chamber_national_station WHERE contest_id=NEW.contest_id AND station_id=NEW.checked_station_id);
@@ -144,7 +152,7 @@ BEGIN
  VALUES(NEW.contest_id,NEW.nonce,NEW.source,NEW.independent_nomination_id,NEW.party_slate_id);
  INSERT INTO xile_chamber_national_station_ballot VALUES(NEW.contest_id,NEW.checked_station_id,NEW.nonce);
  INSERT INTO xile_chamber_national_station_minute(contest_id,station_id,world_minute,ballots_received)
- SELECT NEW.contest_id,NEW.checked_station_id,(CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END)/60000,1
+ SELECT NEW.contest_id,NEW.checked_station_id ,((CASE n.poll_clock WHEN 'server' THEN w.server_ms ELSE w.world_ms END)-n.poll_open_ms)/60000,1
  FROM xile_chamber_national_release n CROSS JOIN xile_world_now w WHERE n.contest_id=NEW.contest_id
  ON CONFLICT(contest_id,station_id,world_minute) DO UPDATE SET ballots_received=ballots_received+1;
  INSERT INTO xile_chamber_national_station_total(contest_id,station_id,ballots_received) VALUES(NEW.contest_id,NEW.checked_station_id,1)
