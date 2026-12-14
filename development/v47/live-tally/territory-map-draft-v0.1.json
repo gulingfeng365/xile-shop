@@ -1,0 +1,141 @@
+{
+  "status": "unsigned-draft",
+  "version": "0.1",
+  "coverage": "仅覆盖当前已有地图的首批政区，不是全国完整清单",
+  "mapRevision": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+  "activation": null,
+  "units": [
+    {
+      "id": "YD",
+      "tier": "federal",
+      "parentId": null
+    },
+    {
+      "id": "YD-XL",
+      "tier": "state",
+      "parentId": "YD"
+    },
+    {
+      "id": "YD-XL-XLC",
+      "tier": "city",
+      "parentId": "YD-XL"
+    },
+    {
+      "id": "YD-XL-XLC-YX",
+      "tier": "district",
+      "parentId": "YD-XL-XLC"
+    },
+    {
+      "id": "YD-XL-XLC-SQ",
+      "tier": "district",
+      "parentId": "YD-XL-XLC"
+    },
+    {
+      "id": "YD-XL-XLC-NW",
+      "tier": "district",
+      "parentId": "YD-XL-XLC"
+    },
+    {
+      "id": "YD-XL-XLC-DH",
+      "tier": "district",
+      "parentId": "YD-XL-XLC"
+    }
+  ],
+  "display": [
+    {
+      "id": "YD",
+      "label": "原耽国",
+      "origin": "现有地名",
+      "note": "全国名称见地图首页。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/index.html"
+      ],
+      "boundary": null,
+      "population": null
+    },
+    {
+      "id": "YD-XL",
+      "label": "喜乐州",
+      "origin": "拟定",
+      "note": "州名拟定；仅代表首批接入的州。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/life.html",
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/city-hall.html"
+      ],
+      "boundary": null,
+      "population": null
+    },
+    {
+      "id": "YD-XL-XLC",
+      "label": "喜乐城",
+      "origin": "现有地名、拟定归属",
+      "note": "市名为现有地图名称；拟隶属喜乐州。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/city-hall.html",
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/life.html"
+      ],
+      "boundary": null,
+      "population": null
+    },
+    {
+      "id": "YD-XL-XLC-YX",
+      "label": "银杏区",
+      "origin": "由地图拟定",
+      "note": "以银杏路生活街区为核心；银杏路仍是道路。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/index.html",
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/life.html",
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/explore.html"
+      ],
+      "boundary": null,
+      "population": null
+    },
+    {
+      "id": "YD-XL-XLC-SQ",
+      "label": "石桥区",
+      "origin": "由地图拟定",
+      "note": "以石桥邮局站为地名锚点，待划边界。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/transit.html"
+      ],
+      "boundary": null,
+      "population": null
+    },
+    {
+      "id": "YD-XL-XLC-NW",
+      "label": "南湾区",
+      "origin": "由地图拟定",
+      "note": "以南湾港为地名锚点，待划边界。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/transit.html"
+      ],
+      "boundary": null,
+      "population": null
+    },
+    {
+      "id": "YD-XL-XLC-DH",
+      "label": "东湖区",
+      "origin": "由地图拟定",
+      "note": "以东湖花市为地名锚点，待划边界。",
+      "sources": [
+        "https://github.com/gulingfeng365/xile-shop/blob/6a330b5bf440bdd70d7443188c9382c767ac4c55/site/transit.html"
+      ],
+      "boundary": null,
+      "population": null
+    }
+  ],
+  "sourceRoute": [
+    "银杏路",
+    "石桥邮局",
+    "南湾港",
+    "东湖花市"
+  ],
+  "polling": {
+    "physicalStations": 1024,
+    "onlineBoxes": 1,
+    "legacyStationAreas": 128,
+    "subdivisionsPerLegacyArea": 8,
+    "stationToTerritory": [],
+    "status": "站点归属待边界及名册核实，不猜填或等分人口"
+  }
+}
