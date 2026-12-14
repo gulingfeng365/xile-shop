@@ -82,6 +82,21 @@ export class C38CertifiedPublicationFlow extends WorkflowEntrypoint {
   });
   if(Date.now()<schedule.closes)await step.sleepUntil('Wait for official cutoff',new Date(schedule.closes));
   const pub=createV3CertifiedPublication(this.env);
+  await step.do('Close exact native V3 ballot box at authoritative UTC',stepOpt,async()=>{
+   const db=this.env.ELECTIONS;
+   const row=await db.prepare(`SELECT a.clock_revision,a.plan_digest,n.end_ms,p.closes_at,n.closed_by_ms FROM xile_ref_publication_approval a
+    JOIN xile_ref_publication_seal s ON a.election_id=s.election_id AND a.plan_digest=s.plan_digest
+    JOIN xile_new_referendum n ON n.id=a.election_id JOIN civic_elections p ON p.id=n.id
+    JOIN xile_c38_v3_owner_form_intent i ON i.election_id=n.id
+    JOIN xile_ref_station_v3_owner_extension x ON x.election_id=n.id AND x.plan_digest=a.plan_digest
+    WHERE n.id=? AND NOT EXISTS (SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=n.id)`).bind(id).first();
+   need(row&&Date.parse(row.closes_at)===schedule.closes&&n(row.end_ms),'no exact native verified close');
+   if(row.closed_by_ms!==null){need(n(row.closed_by_ms)&&row.closed_by_ms>=row.end_ms,'inconsistent prior cutoff');return {closed:true};}
+   const r=await db.prepare(`UPDATE xile_new_referendum SET closed_by_ms=end_ms
+    WHERE id=? AND closed_by_ms IS NULL AND end_ms=? AND CAST(unixepoch('subsec')*1000 AS INTEGER)>=?`).bind(id,row.end_ms,schedule.closes).run();
+   const check=await db.prepare('SELECT closed_by_ms FROM xile_new_referendum WHERE id=?').bind(id).first();
+   need(r.success&&n(check?.closed_by_ms)&&check.closed_by_ms>=row.end_ms,'native close not written');return {closed:true};
+  });
   await step.do('Seal cutoff and online ballot box',stepOpt,async()=>{
    const seal=await this.env.V3_CLOSE.certifyV3WallClose(id);need(seal?.verified===true,'independent signed close unavailable');return pub.lock(id);
   });
