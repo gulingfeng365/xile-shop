@@ -1,0 +1,1 @@
+{"name":"xile-npc-schedule","private":true,"type":"module","scripts":{"test":"node --test schedule.test.mjs","evidence":"node evidence.mjs"}}
