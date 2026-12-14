@@ -34,7 +34,7 @@ export class C38V3OriginalFormPublicationFlow extends WorkflowEntrypoint{
   const online=await step.do('Check exact independently authorized player release',retry,()=>this.env.NATIVE_SEAL.readOnlineRelease(id,x.requestDigest));
   if(online)need(online.verified===true&&online.id===id&&online.opens_at===x.opensAt&&online.closes_at===x.closesAt
     &&Number.isSafeInteger(online.expiresAtUtcMs)&&online.expiresAtUtcMs>Date.parse(x.closesAt),'online first readback does not match official schedule');
-  const station=await step.do('Start signed station index preparation',retry,()=>start(this.env.STATIONS,id+'-station-proof',{id}));
+  const station=await step.do('Start signed station index preparation',retry,()=>start(this.env.STATIONS,id+'-station-proof',online?{id,online:true}:{id}));
   const approved=await boundedWait(step,this.env.STATIONS,station,'Station certification',online?.expiresAtUtcMs??Date.parse(x.opensAt));
   need(approved?.id===id&&approved.status==='independently-certified-station-plan','no official station attestation');
   // This seal is written only after verifying both independent station keys.
