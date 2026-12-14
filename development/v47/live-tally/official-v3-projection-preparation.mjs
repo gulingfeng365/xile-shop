@@ -8,6 +8,7 @@ import {readV3Phase,LIVE_ROLL_V3,STATION_INDEX_V3} from './official-national-sta
 const H=/^[a-f0-9]{64}$/,ID=/^c38-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const enc=new TextEncoder(),F=Object.freeze;
 const keyFields=['id','planDigest','npcManifest','crosswalkRoot','directoryRoot'];
+const onlineFields=['onlineReleasePlanDigest','onlineReleaseIssueDigest','publicationSealRoot','publishedAtUtcMs','processingExpiresAtUtcMs'];
 const staticFields=[...keyFields,'registry','commitment','authorityPin','snapshotRoot','frozenWorldMs','clockRevision',
  'opensAtUtcMs','closesAtUtcMs','partCount','npcRegistered','playerRegistered','playerRollRoot'];
 const is=(s,r)=>typeof s==='string'&&r.test(s);
@@ -22,43 +23,52 @@ const candidateKey=pin=>pick(pin,keyFields);
 const cap=2_000_000,pageSize=16;
 
 export function createApprovedV3ProjectionPreparation({readBoundRelease,authority,readPrivatePackage,eligibility,store,
- readVerifiedV3StationPlan,reusableSource}={}){
+ readVerifiedV3StationPlan,reusableSource,reusableSourceFor,readNpcBackgroundRelease,readApprovedOnlineCrosswalk}={}){
  need(typeof readBoundRelease==='function'&&typeof authority?.readApprovedFutureCrosswalk==='function'&&
    [readPrivatePackage,eligibility?.readPart,store?.getCheckpoint,store?.listCheckpoints,store?.listCompleted,
     store?.putCheckpoint,store?.getCandidate,store?.putCandidate,store?.storeArtifact,store?.readArtifact,
-    readVerifiedV3StationPlan].every(x=>typeof x==='function'),'private-v3-preparation-bindings');
- async function active(id){
+    readVerifiedV3StationPlan].every(x=>typeof x==='function')&&(!reusableSourceFor||typeof reusableSourceFor==='function'&&!reusableSource),'private-v3-preparation-bindings');
+ async function active(id,online=false){
   need(is(id,ID),'exact-new-c38-contest');
-  const pin=await readV3Phase(readBoundRelease,id,'prepare');
-  const x=await authority.readApprovedFutureCrosswalk(pin);
-  need(x?.verified===true&&x.mappingVersion===MAP_VERSION_V3&&eq(pin,x,keyFields),'independently-signed-v3-crosswalk-required');
+  if(online)need(typeof readNpcBackgroundRelease==='function'&&typeof readApprovedOnlineCrosswalk==='function','private-online-projection-bindings');
+  const pin=await readV3Phase(online?readNpcBackgroundRelease:readBoundRelease,id,online?'npc-background':'prepare');
+  const x=await (online?readApprovedOnlineCrosswalk(pin):authority.readApprovedFutureCrosswalk(pin));
+  need(x?.verified===true&&x.mappingVersion===MAP_VERSION_V3&&eq(pin,x,[...keyFields,...(online?onlineFields:[])])&&
+   (!online||(x.phase==='npc-background'&&x.processingOnly===true&&x.publicationSealVerified===true)),
+   'independently-signed-v3-crosswalk-required');
   return pin;
  }
  async function stable(pin){
-  const next=await active(pin.id);
-  need(eq(pin,next,staticFields),'preopening-authority-or-roster-changed');return next;
+  const online=pin.phase==='npc-background';
+  const next=await active(pin.id,online);
+  need(eq(pin,next,[...staticFields,...(online?onlineFields:[])])&&next.nowUtcMs>=pin.nowUtcMs,'projection-authority-or-roster-changed');
+  return next;
  }
- async function compiler(pin){
-  return createC38StationProjectionV3({...pin,readPrivatePackage,eligibility,reusableSource,readApprovedFutureCrosswalk:authority.readApprovedFutureCrosswalk});
+ const sourceFor=(pin,select=true)=>reusableSourceFor?reusableSourceFor(pin,{select}):reusableSource;
+ async function compiler(pin,source){
+  const online=pin.phase==='npc-background';
+  return createC38StationProjectionV3({...pin,readPrivatePackage,eligibility,reusableSource:source,
+   readApprovedFutureCrosswalk:authority.readApprovedFutureCrosswalk,readApprovedOnlineCrosswalk,
+   ...(online?{onlineRelease:pick(pin,onlineFields)}:{})});
  }
  const validRow=(p,row,part)=>{
   need(row&&row.part===part&&row.npcManifest===p.npcManifest&&row.crosswalkRoot===p.crosswalkRoot&&
    row.mappingVersion===MAP_VERSION_V3&&is(row.memberRoot,H),'private-checkpoint-mismatch');
   decodeStationRowsV3(row.packed,opts);return row;
  };
- async function projectPart(id,part){
-  const p=await active(id);need(n(part,0,p.partCount-1),'part-outside-authorised-roll');
-  const key=checkpointKey(p,part), found=await store.getCheckpoint(key);
+ async function projectPart(id,part,{online=false}={}){
+  const p=await active(id,online===true);need(n(part,0,p.partCount-1),'part-outside-authorised-roll');
+  const source=await sourceFor(p),key=checkpointKey(p,part), found=await store.getCheckpoint(key);
   if(found){
    validRow(p,found,part);await stable(p);
    return F({id,part,status:'ready',replayed:true});
   }
-  const result=validRow(p,await (await compiler(p)).projectPart(part),part);
+  const result=validRow(p,await (await compiler(p,source)).projectPart(part),part);
   await stable(p);await store.putCheckpoint(key,result);await stable(p);
   return F({id,part,status:'ready',replayed:false});
  }
- async function missingParts(id,{first=0,limit=16}={}){
-  const p=await active(id);
+ async function missingParts(id,{first=0,limit=16,online=false}={}){
+  const p=await active(id,online===true);
   need(n(first,0,p.partCount)&&n(limit,1,32),'status-range');
   const end=Math.min(first+limit,p.partCount),done=await store.listCompleted(candidateKey(p),first,end);
   need(Array.isArray(done)&&done.every((x,i)=>n(x,first,end-1)&&(i===0||done[i-1]<x)),'malformed-checkpoint-index');
@@ -77,8 +87,8 @@ export function createApprovedV3ProjectionPreparation({readBoundRelease,authorit
   need(typeof body==='string'&&enc.encode(body).length<=cap&&await sha(body)===x.partitionRoot,'candidate-artifact-not-sealed');
   return x;
  }
- async function assemble(id){
-  const p=await active(id),prior=await readStoredCandidate(p);
+ async function assemble(id,{online=false}={}){
+  const p=await active(id,online===true),source=await sourceFor(p),prior=await readStoredCandidate(p);
   if(prior){await stable(p);return F({id,partitionRoot:prior.partitionRoot,parts:p.partCount,physicalStations:PHYSICAL_V3,status:'candidate-only',replayed:true});}
   const checkpoints=[];
   for(let first=0;first<p.partCount;first+=pageSize){
@@ -87,7 +97,7 @@ export function createApprovedV3ProjectionPreparation({readBoundRelease,authorit
    need(Array.isArray(page)&&page.length===end-first,'incomplete-frozen-projection');
    checkpoints.push(...page.map((v,i)=>validRow(p,v,first+i)));
   }
-  const z=await (await compiler(p)).assemble(checkpoints);
+  const z=await (await compiler(p,source)).assemble(checkpoints);
   need(z.physicalStations===PHYSICAL_V3&&z.mappingVersion===MAP_VERSION_V3&&eq(z,p,['directoryRoot','crosswalkRoot'])&&
     Array.isArray(z.counts)&&z.counts.length===PHYSICAL_V3&&z.counts.reduce((x,y)=>x+y,0)===p.npcRegistered,'compiled-matrix-roster-mismatch');
   await stable(p);
@@ -102,11 +112,11 @@ export function createApprovedV3ProjectionPreparation({readBoundRelease,authorit
   await stable(p);
   return F({id,partitionRoot:z.partitionRoot,parts:p.partCount,physicalStations:PHYSICAL_V3,status:'candidate-only',replayed:false});
  }
- async function readCandidateRoot(binding){
-  const p=await active(binding?.id);
+ async function readCandidateRoot(binding,{online=false}={}){
+  const p=await active(binding?.id,online===true);await sourceFor(p,false);
   need(eq(binding,p,['id','planDigest','crosswalkRoot'])&&is(binding.planRoot,H),'wrong-role-candidate-binding');
   const x=await readStoredCandidate(p);need(x,'no-complete-approved-v3-projection');
-  const plan=await readVerifiedV3StationPlan(p.id,{phase:'prepare',planRoot:binding.planRoot});
+  const plan=await readVerifiedV3StationPlan(p.id,{phase:p.phase,planRoot:binding.planRoot});
   need(plan?.verified===true&&plan.format===STATION_INDEX_V3&&plan.mappingVersion===MAP_VERSION_V3&&plan.planRoot===binding.planRoot&&
    eq(plan,p,['id','registry','commitment','npcManifest','playerRollRoot','directoryRoot','crosswalkRoot','closesAtUtcMs']),
    'independently-signed-preview-index-required');
@@ -116,10 +126,10 @@ export function createApprovedV3ProjectionPreparation({readBoundRelease,authorit
   await stable(p);
   return F({...candidateKey(p),planRoot:plan.planRoot,partitionRoot:x.partitionRoot,rollKind:LIVE_ROLL_V3});
  }
- async function readIndexSeed(id){
-  const pin=await active(id),x=await readStoredCandidate(pin);
+ async function readIndexSeed(id,{online=false}={}){
+  const pin=await active(id,online===true);await sourceFor(pin,false);const x=await readStoredCandidate(pin);
   need(x,'no-complete-approved-v3-projection');
-  await stable(pin);return F({pin,partitionRoot:x.partitionRoot,counts:x.counts});
+  await stable(pin);return F({pin:F({...pin,verified:true}),partitionRoot:x.partitionRoot,counts:x.counts});
  }
  return F({projectPart,missingParts,assemble,readCandidateRoot,readIndexSeed});
 }
