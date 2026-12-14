@@ -99,7 +99,7 @@ export function createFormalChamberOwnerMaterialBridge({db,ownerUid,readPlayerSe
   const a=await read(contestId,subject),owner=a&&await getReview(subject,a.digest);
   need(a?.digest===digest&&owner?.decision==='approve'&&count(owner.approvedAtUtcMs)&&owner.approvedAtUtcMs<=a.now,
    'exact-package-owner-approval-missing');
-  return {revision:owner.revision,digest,subject};
+  return {revision:owner.revision,digest,subject,machineEvidenceDigest:a.machineEvidenceDigest};
  }
  return Object.freeze({list,review,assertApprovedRelease});
 }
