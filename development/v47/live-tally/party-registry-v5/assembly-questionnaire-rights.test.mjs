@@ -7,9 +7,9 @@ const exposed=new Function(source.replace(/^export default /m,'const __default =
 const {PARTY_QUESTIONS:Q,PARTY_SPECTRUM:S,SEED_PARTY_POSITIONS:P,compassBasis,attachConstitutionalEvidence}=exposed;
 const q=id=>Q.find(x=>x[0]===id);
 const c=(id,choice)=>({id,choice});
-test('38 topics, 351 identifiable choices and exact legacy seed answers remain representable',()=>{
+test('38 topics, 411 identifiable choices and exact legacy seed answers remain representable',()=>{
  assert.equal(Q.length,38);
- assert.equal(Q.reduce((n,x)=>n+x[2].length,0),351);
+ assert.equal(Q.reduce((n,x)=>n+x[2].length,0),411);
  for(const [id,,rows] of Q){
   assert.ok(rows.length>=5&&rows.length<=20);
   assert.equal(new Set(rows.map(x=>x[0])).size,rows.length);
@@ -32,7 +32,7 @@ test('single civil restriction affects social axis without labelling the entire 
 });
 test('explicit exclusion and repression stay on constitutional evidence; economic stance is not conflated',()=>{
  const answers=[c('equal-citizenship','citizenship-revocation-ancestry'),c('opposition-rights','ban-all-opposition'),c('court-limits','purge-and-nullify')];
- const r=attachConstitutionalEvidence({},answers);
+ const r=attachConstitutionalEvidence({tags:[],ideology:'待判'},answers);
  assert.equal(compassBasis(answers).economy,null);
  assert.equal(r.institutions.length,3);
  assert.ok(r.institutions.some(x=>x.id==='opposition-rights'&&x.choice.includes('全面禁')));
@@ -46,4 +46,15 @@ test('same-sex policy distinguishes partial status, complete revocation, public 
  assert.match(opts.get('no-recognition-advocacy-ban'),/成年人私下交往不受处罚/);
  assert.match(opts.get('adult-private-restriction'),/不另设公开政策讨论禁令/);
  assert.match(opts.get('adult-private-and-public-ban'),/自愿同性亲密行为、公开倡议/);
+});
+
+test('procedural controls do not get relabeled as one ideology',()=>{
+ const x=[c('government','regional-confederal'),c('electoral-system','proportional-no-geography'),c('referendum','parallel-thresholds')];
+ assert.equal(compassBasis(x).economy,null);
+ assert.equal(compassBasis(x).social,null);
+});
+test('constitutional unilateral power and democratic opposition remain distinguishable',()=>{
+ const seed=()=>({tags:[],ideology:'待判'});
+ assert.equal(attachConstitutionalEvidence(seed(),[c('constitutional-change','executive-permanent-constitution')]).ideology,'非竞争性政体倾向');
+ assert.equal(attachConstitutionalEvidence(seed(),[c('ownership-structure','comprehensive-social-property'),c('economic-coordination','comprehensive-democratic-plan'),c('power-contestation','independent-terminations')]).ideology,'民主反资本主义左翼');
 });
