@@ -37,7 +37,7 @@
   }
   const voiceIntro=id('voice-note');
   if(voiceIntro)voiceIntro.textContent='真人通话需要双方都选择语音并授权麦克风；能否建立直连取决于双方网络。NPC 的回答可由设备上的中文语音朗读，不会录入你的声音。';
-  let recentRead=0;
+  let recentRead=0, outbound=null;
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   function normalize(value){
     const raw=String(value??'').trim().toUpperCase();
@@ -181,8 +181,15 @@
   function renderCall(){
     const call=shownState();
     if(!here()){e['active-call'].hidden=true;return;}
-    if(!call&&!npcCall){e['active-call'].hidden=true;return;}
+    if(!call&&!npcCall&&!outbound){e['active-call'].hidden=true;return;}
     e['active-call'].hidden=false;
+    e.hangup.textContent='挂断';
+    if(!call&&!npcCall){
+      e['call-peer'].textContent=outbound.peer+' · 真人语音';
+      e.answer.hidden=e['answer-text'].hidden=e.decline.hidden=e['audio-play'].hidden=e['stop-voice'].hidden=true;
+      e.hangup.hidden=!outbound.failed;e.hangup.textContent='关闭提示';
+      callNote(outbound.message);controls();return;
+    }
     if(call){
       const addr=normalize(call.peer)||'站内玩家';
       e['call-peer'].textContent=(call.peerName?call.peerName+' · ':'')+addr;
@@ -217,6 +224,7 @@
     renderHistory(data);controls();
     const call=shownState();
     if(call&&npcCall){stopNpcVoice();npcCall=null;}
+    if(call)outbound=null;
     if(rtc&&!rtc.id&&call&&normalize(call.peer)===rtc.peer&&(rtc.role==='caller'?!incoming(call):incoming(call)))rtc.id=call.id;
     if(rtc?.unconfirmed&&rtc.id===call?.id&&(!incoming(call)||call.state==='answered')){clearTimeout(rtc.unconfirmed);rtc.unconfirmed=null;}
     if(rtc?.id&&(!call||rtc.id!==call.id)) {
@@ -235,7 +243,7 @@
     renderCall();
   }
   function signedOut(){
-    snapshot=null;retries.clear();stopNpcVoice();npcCall=null;historySignature='';cleanRtc();
+    snapshot=null;outbound=null;retries.clear();stopNpcVoice();npcCall=null;historySignature='';cleanRtc();
     e['signed-out'].hidden=false;e.content.hidden=true;e.communication.hidden=true;document.body.classList.remove('telecom-is-ready');
     e['id-card'].textContent='未申领';e.number.textContent='未办理';
     e['sms-list'].replaceChildren();e['calls-list'].replaceChildren();e['sms-text'].value='';
@@ -290,7 +298,10 @@
   function run(fn){
     if(ended||busy)return;
     busy=true;controls();
-    Promise.resolve().then(fn).catch(err=>{
+    // Enter the permission request on the original click stack (mobile WebViews
+    // may not propagate activation to later callbacks).
+    let result;try{result=fn();}catch(err){result=Promise.reject(err);}
+    Promise.resolve(result).catch(err=>{
       if(!ended)note(err?.message||'通信操作未能完成。','error');
     }).finally(()=>{busy=false;if(!ended){controls();renderCall();}});
   }
@@ -316,7 +327,18 @@
     note('请授权麦克风以发起语音，对方接听前不会传送你的声音。');
     let stream;
     try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});}
-    catch{throw new Error(stateOnly()?'未开启麦克风，语音没有发起。可选择无语音呼叫或发送短信。':'未开启麦克风，语音没有发起。可以改发站内短信。');}
+    catch(err){
+      const reason={
+        NotAllowedError:'麦克风权限未开启，或内嵌浏览器不允许访问麦克风。',
+        PermissionDeniedError:'麦克风权限未开启，或内嵌浏览器不允许访问麦克风。',
+        NotFoundError:'当前设备没有给浏览器提供可用麦克风。',
+        DevicesNotFoundError:'当前设备没有给浏览器提供可用麦克风。',
+        NotReadableError:'麦克风正被占用或被系统禁止访问。',
+        AbortError:'系统中断了麦克风请求。'
+      }[err?.name]??'浏览器没有提供麦克风。';
+      const next=window.parent!==window?'请用「独立打开营业厅」后，再向浏览器授权麦克风。':'请检查浏览器的网站麦克风权限。';
+      throw new Error('尚未拨出：'+reason+next);
+    }
     if(ended||token!==rtcEpoch){for(const t of stream.getTracks())t.stop();throw new Error('已取消语音准备。');}
     let next;
     try{
@@ -387,13 +409,14 @@
     event.preventDefault();
     const to=valid(e['dial-to'].value);
     if(!to||!here()||shownState()||npcCall)return;
+    outbound=null;
     if(npcAddress(to)){
       relationAddress=to;
       const result=npcStep(to,'call'),d=npcData();
       const row={id:crypto.randomUUID(),direction:'sent',peer:to,peerName:npcName(to),state:result?.answered===false?'declined':'answered',createdAt:historyTime()};
       d.calls.unshift(row);d.calls=d.calls.slice(0,30);saveNpc();
       renderHistory(snapshot);renderRelation(to);
-      if(result?.answered===false){note(npcName(to)+'没接：'+result.reply,'error');return;}
+      if(result?.answered===false){note(npcName(to)+'没有接听：'+result.reply,'error');return;}
       const spoken=result?.reply||'你好，今天过得怎么样？';
       npcCall={peer:to,id:row.id,spoken,line:npcName(to)+'：「'+spoken+'」'};
       renderCall();controls();
@@ -410,9 +433,19 @@
         note('上一通语音回执还未确认。请刷新，或以语音方式再点一次以核对同一通。','error');return;
       }
       if(voice&&existing(base)&&!existing(base).offer){note('上一通无语音呼叫回执未确认，请先刷新或重新点击无语音呼叫查询。','error');return;}
-      const offer=voice?(existing(base)?.offer||await prepare('caller',to)):undefined;
+      if(voice){outbound={peer:to,failed:false,message:'正在开启麦克风并准备连接；尚未拨出。'};renderCall();}
+      let offer;
+      try{offer=voice?(existing(base)?.offer||await prepare('caller',to)):undefined;}
+      catch(err){
+        if(outbound){const msg=err?.message||'语音连接准备失败。';outbound.failed=true;outbound.message=msg.startsWith('尚未拨出')?msg:'尚未拨出：'+msg;renderCall();}
+        throw err;
+      }
+      if(outbound){outbound.message='正在发送语音呼叫，等待服务器确认。';renderCall();}
       const ok=await mutate({...base,...(offer?{offer}:{})},voice?'语音呼叫已拨出，等待对方接听。':'无语音呼叫已拨出。');
-      if(!ok){if(existing(base))boundUnconfirmed();else cleanRtc();}
+      if(!ok){
+        if(existing(base))boundUnconfirmed();else cleanRtc();
+        if(outbound){outbound.failed=true;outbound.message=e.status.textContent||'服务器没有确认语音呼叫。';}
+      }else outbound=null;
     });
   }
   function answer(voiceChoice){
@@ -430,6 +463,7 @@
     });
   }
   function endCall(action){
+    if(outbound&&!shownState()&&!npcCall){outbound=null;cleanRtc();renderCall();return;}
     if(npcCall&&!shownState()){const d=npcData(),r=d.calls.find(x=>x.id===npcCall.id);if(r)r.state='ended';saveNpc();stopNpcVoice();npcCall=null;renderCall();controls();renderHistory(snapshot);note('已挂断 NPC 玩家电话。','success');return;}
     const call=shownState();if(!call)return;
     cleanRtc();
