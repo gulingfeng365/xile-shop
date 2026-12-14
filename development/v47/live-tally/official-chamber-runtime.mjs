@@ -61,7 +61,7 @@ export function createOfficialChamberRuntime({db,enabled=false,...bindings}={}){
   if(missing.length) blocked.push('migration-missing');
   if(migrations.slice(0,5).every(([type,name])=>all.has(type+':'+name))&&
      all.has('table:xile_chamber_contest_stop')){
-    const basis=await d.prepare(topology).bind(POLICY).first();
+    const basis=await d.prepare(typeof bindings.readNationalStation==='function'?topology.replace('WHERE rate=50',''):topology).bind(POLICY).first();
     if(!basis?.clock) blocked.push('world-clock-unavailable');
     if(!basis?.geography) blocked.push('approved-territories-missing');
     if(!basis?.activeContest) blocked.push('authorised-contest-missing');
@@ -91,6 +91,7 @@ export function createOfficialChamberRuntime({db,enabled=false,...bindings}={}){
   return resolve();
  }
  return Object.freeze({preflight,
+  publicBallot:id=>live().publicBallot(id),
   myEligibility:(id,session)=>live().myEligibility(id,session),
   nominate:(id,input,session)=>live().nominate(id,input,session),
   cast:(id,input,session)=>live().cast(id,input,session),
@@ -98,7 +99,7 @@ export function createOfficialChamberRuntime({db,enabled=false,...bindings}={}){
   deriveUnsignedSeats(id){
    const auth=live();
    allocate??=createOfficialChamberAllocation({db,approvalKeys:bindings.approvalKeys,
-    readServerUtcMs:bindings.readServerUtcMs,resolveFrozenAuthority:auth.resolveFrozenAuthority});
+    readServerUtcMs:bindings.readServerUtcMs,resolveFrozenAuthority:auth.resolveFrozenAuthority,readNationalClock:typeof bindings.readNationalStation==='function'});
    return allocate(id);
   }
  });
