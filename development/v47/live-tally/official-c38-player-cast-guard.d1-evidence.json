@@ -1,0 +1,16 @@
+{
+  "scope": "isolated-preview-only",
+  "evidence": {
+    "unsealed": true,
+    "unopened": true,
+    "duplicate": true,
+    "revoked": true,
+    "officialQa": 1,
+    "legacyQa": 1
+  },
+  "reason": null,
+  "cleanup": 0,
+  "calls": 15,
+  "productionWrites": 0,
+  "networkHarness": "isolated Cloudflare D1 REST, real UTC and candidate game-window guard"
+}
