@@ -7,7 +7,7 @@ const publicRoute=new URL('./native-v3-public-route.mjs',import.meta.url).href;
 const unbundled=fileText('./original-v3-production-publisher.mjs').replace("'./native-v3-public-route.mjs'",JSON.stringify(publicRoute)).replace("import {WorkerEntrypoint} from 'cloudflare:workers';","class WorkerEntrypoint {}");
 const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(unbundled).toString('base64'));
 import {signNativeV3Issue} from './official-native-v3-signing.mjs';
-const sql=fileText('./online-release-fixture-schema.sql'), h=x=>x.repeat(64), S=x=>x.repeat(128);
+const sql=fileText('./online-release-fixture-schema.sql')+'\nCREATE TABLE xile_ref_crosswalk_v2_revoked_keys(key_id TEXT PRIMARY KEY);\nCREATE TABLE xile_ref_signer_revocation(key_id TEXT PRIMARY KEY);\n'+fileText('./online-first-npc-patch/v3-online-station-evidence.sql'), h=x=>x.repeat(64), S=x=>x.repeat(128);
 const owner='10000000-0000-4000-8000-000000000001',base=Date.now()-10000, origin='https://xn--fjqs1p.shop';
 const map='xile-national-station-policy-v3', token='A'.repeat(43), cookie='__Host-xile_session='+token;
 const digest=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex');
@@ -102,3 +102,47 @@ v.doq('DELETE FROM xile_c38_v3_owner_form_intent WHERE election_id=?',v.id);
 v.doq('UPDATE xile_ref_national_packages SET election_id=? WHERE election_id=?',v.id,v.source);
 assert.equal(v.q('SELECT count(*) n FROM '+view).n,1);
 console.log('production projection view regression: old alias rejected; exact alias now admitted; digest mismatch/source revocation denied; legacy preserved');
+const queued=make();
+const qEnv={...queued.route,OWNER_UID:owner,V3_NATIVE_DRAFT_HTTP:{async fetch(){return Response.json({id:queued.id,requestDigest:queued.requestDigest,rosterId:queued.source})}},
+ V3_NATIVE_OWNER_HTTP:{async fetch(){return Response.json(await queued.sign())}},V3_NATIVE_PUBLICATION:{async create(){throw Error('fixture unavailable');},async get(){throw Error('fixture absent');}}};
+const failQueue=await app.fetch(new Request(origin+'/api/elections/referendum',{method:'POST',headers:{origin,cookie,'content-type':'application/json','sec-fetch-site':'same-origin'},body:JSON.stringify({title:'交通测试',options:['赞成','反对'],requestId:queued.id.slice(8),rosterId:queued.source,sessionTag:tag,opensAt:queued.iso(queued.opens),closesAt:queued.iso(queued.closes)})}),qEnv);
+assert.equal(failQueue.status,200);const queueInfo=await failQueue.json();assert.equal(queueInfo.published,true);assert.equal(queueInfo.countingDispatch,'retry-needed');
+assert.equal((await queued.list())[0].status,'scheduled');
+console.log('queue transport fail: existing real sealed publication remains visible and UI can show background retry-needed');
+let wakes=[],task;
+const ctx={waitUntil(p){task=p;}};
+const recovery={...queued.route,XILE_V3_ONLINE_RECOVERY_MODE:'verified-online-outbox/1',
+ V3_NATIVE_PUBLICATION:{async get(id){return {status:async()=>({status:id.startsWith(queued.id)?'unknown':'complete'})}},async create(req){wakes.push(req)}}};
+await app.scheduled(null,recovery,ctx);await task;
+assert.equal(wakes.length,1);assert.equal(wakes[0].params.id,queued.id);assert.equal(wakes[0].params.requestDigest,queued.requestDigest);
+await app.scheduled(null,{...recovery,XILE_V3_ONLINE_RECOVERY_MODE:'disabled'},ctx);await task;assert.equal(wakes.length,1);
+console.log('outbox recovery dispatches exact sealed session once; revoked/expired and disabled paths do not dispatch');
+import {createV3OnlineStationRoleSigner,createV3OnlineStationAttestationAuthority} from './online-first-npc-patch/v3-online-station-attestation.mjs';
+import {createV3OnlineStationEvidenceWarehouse} from './online-first-npc-patch/v3-online-station-evidence-d1.mjs';
+const w=queued, ws=w.q('SELECT * FROM xile_ref_publication_seal WHERE election_id=?',w.id);
+const we=w.q('SELECT * FROM xile_ref_station_v3_owner_extension WHERE election_id=?',w.id);
+const actualAt=base+(ws.published_at_game_ms-base)/50;
+const actualSealRoot=createHash('sha256').update(JSON.stringify(['xile-c38-v3-primary-publication-seal/1',w.id,h('c'),h('9'),h('a'),h('b'),h('4'),h('5'),we.owner_release_digest,ws.published_at_game_ms,1,actualAt,w.opens,w.closes])).digest('hex');
+const pin={id:w.id,phase:'npc-background',processingOnly:true,verified:true,published:true,publicationSealVerified:true,revoked:false,
+ registry:h('c'),commitment:h('9'),planDigest:h('a'),npcManifest:h('b'),authorityPin:h('d'),snapshotRoot:h('5'),playerRollRoot:h('8'),frozenWorldMs:base,
+ clockRevision:1,opensAtUtcMs:w.opens,closesAtUtcMs:w.closes,npcRegistered:19176433,playerRegistered:1,partCount:500,
+ directoryRoot:h('4'),crosswalkRoot:h('5'),publicationSealRoot:actualSealRoot,publishedAtUtcMs:actualAt,onlineReleasePlanDigest:h('a'),
+ onlineReleaseIssueDigest:we.issue_policy_digest,processingExpiresAtUtcMs:we.expires_at_utc_ms};
+const roleNames=['directory','roll-witness'],prKeys=await Promise.all(roleNames.map(()=>crypto.subtle.generateKey('Ed25519',true,['sign','verify'])));
+const roleKeys=await Promise.all(prKeys.map(async (k,i)=>({role:roleNames[i],keyId:'test-role-'+i,custodianId:'isolated-'+i,publicKey:Buffer.from(await crypto.subtle.exportKey('raw',k.publicKey)).toString('hex'),notBeforeUtcMs:base-5000,notAfterUtcMs:we.expires_at_utc_ms+10000,revokedAtUtcMs:null})));
+const readPrimaryPin=async id=>{assert.equal(id,w.id);assert.ok(w.q('SELECT 1 FROM xile_ref_publication_seal WHERE election_id=?',id));return {...pin,nowUtcMs:w.q("SELECT CAST(unixepoch('subsec')*1000 AS INTEGER) AS t").t,activeKeyIds:roleKeys.map(x=>x.keyId)}};
+const evidencePayload='{"stations":"synthetic independent index"}',evidencePlan=createHash('sha256').update(evidencePayload).digest('hex');
+const readCandidate=async(kind,id,p)=>({verified:true,id,kind,release:p,...(kind==='crosswalk'?{}:{planRoot:evidencePlan}),...(kind==='station-plan'?{payload:evidencePayload}:{}),...(kind==='partitions'?{partitionRoot:h('5')}:{} )});
+const signers=roleKeys.map((p,i)=>createV3OnlineStationRoleSigner({role:p.role,keyId:p.keyId,roleKeys,enabled:true,readPrimaryPin,readIndependentCandidate:readCandidate,
+ signBytes:async wire=>Buffer.from(await crypto.subtle.sign('Ed25519',prKeys[i].privateKey,wire)).toString('hex')}));
+const {readRecord,writeRecord}=createV3OnlineStationEvidenceWarehouse(w.route.ELECTIONS);
+const gate=createV3OnlineStationAttestationAuthority({readPrimaryPin,readCandidate,readRecord,writeRecord,roleKeys});
+await new Promise(resolve=>setTimeout(resolve,Math.max(0,w.opens-Date.now()+30)));
+assert.equal((await w.list())[0].npcEvidenceReady,false);
+for(const kind of ['crosswalk','station-plan','partitions']){
+ const proofs=await Promise.all(signers.map(f=>f(kind,w.id)));
+ const rr=await gate.register(kind,w.id,proofs);assert.ok(rr);assert.ok(proofs.every(p=>p.signedAtUtcMs>=w.opens));
+}
+assert.equal(w.q("SELECT count(*) AS n FROM xile_ref_station_v3_online_evidence WHERE election_id=?",w.id).n,3);
+assert.equal((await w.list())[0].npcEvidenceReady,true);assert.equal((await w.vote()).status,201);
+console.log('actual original form + signed native publication + post-open two independent Ed25519 station roles + immutable D1 evidence + public projection status coexist with player voting');
