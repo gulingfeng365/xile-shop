@@ -19,7 +19,7 @@ export function createAuditedStationTally({readVerifiedPartitionPlan,readVerifie
   ok(valid(id,ID)&&[registry,commitment,planRoot].every(x=>valid(x,H))&&count(closedAt,253402271999999),'invalid-context');
   const plan=await readVerifiedPartitionPlan(context);
   ok(plan?.verified===true&&plan?.scope==='official-station-partitions'&&plan.id===id&&plan.registry===registry
-    &&plan.commitment===commitment&&plan.planRoot===planRoot&&Array.isArray(plan?.parts)&&plan.parts.length>0
+    &&plan.commitment===commitment&&plan.planRoot===planRoot&&valid(plan.partitionRoot,H)&&Array.isArray(plan?.parts)&&plan.parts.length>0
     &&plan.parts.length<=10000&&Array.isArray(plan.stations)&&plan.stations.length>0&&plan.stations.length<=5000,
     'unverified-partition');
   const stations=new Map(),parts=new Map();
@@ -32,7 +32,7 @@ export function createAuditedStationTally({readVerifiedPartitionPlan,readVerifie
   const tag=s=>s==='player'?'player':'politicalNpc';
   for(const part of plan.parts){
    ok(sources.includes(part?.source)&&count(part.part,9999)&&Array.isArray(part.stations)&&part.stations.length<=5000
-     &&valid(part.rollRoot,H),'invalid-part');
+     &&valid(part.rollRoot,H)&&(part.source==='player'||valid(part.memberRoot,H)),'invalid-part');
    const key=token(part.source,part.part);
    ok(!parts.has(key),'duplicate-part');
    const placement=new Map();let total=0;
@@ -49,12 +49,12 @@ export function createAuditedStationTally({readVerifiedPartitionPlan,readVerifie
   ok(playerParts.length===1&&playerParts[0].part===0&&npcParts.length>0&&npcParts.every((p,i)=>p.part===i),'incomplete-source-layout');
   for(const s of stations.values())ok(s.configured.player===s.registered.player&&s.configured.politicalNpc===s.registered.politicalNpc,
     'station-roster-disagrees');
-  const published=new Set(),stream=await readVerifiedContributions(context);
+  const published=new Set(),stream=await readVerifiedContributions({...context,partitionRoot:plan.partitionRoot});
   ok(stream&&typeof stream[Symbol.asyncIterator]==='function','invalid-receipt-stream');
   for await (const r of stream){
    const key=token(r?.source,r?.part), p=parts.get(key);
    ok(r?.verified===true&&r.id===id&&r.registry===registry&&r.commitment===commitment&&r.closedAt===closedAt&&r.planRoot===planRoot
-      &&p&&r.source===p.source&&r.part===p.part&&!published.has(key)&&r.rollRoot===p.rollRoot&&valid(r.evidenceRoot,H)&&validCounts(r.counts)&&r.counts.registered===p.registered
+      &&p&&r.source===p.source&&r.part===p.part&&!published.has(key)&&r.partitionRoot===plan.partitionRoot&&r.rollRoot===p.rollRoot&&(p.source==='player'||r.memberRoot===p.memberRoot)&&valid(r.evidenceRoot,H)&&validCounts(r.counts)&&r.counts.registered===p.registered
       &&count(r.verifiedAt,253402271999999)&&r.verifiedAt>=closedAt&&Array.isArray(r.stations)&&r.stations.length===p.placement.size,
      'unverified-contribution');
    published.add(key);
@@ -74,7 +74,7 @@ export function createAuditedStationTally({readVerifiedPartitionPlan,readVerifie
    // A completely empty station has no receipt proving an actual poll.
    // Keep it pending unless a trusted source separately attests its closure.
    if(s.queued.size===0||s.seen.size!==s.queued.size)continue;
-   reports.push({stationId:s.id,rollRoot:s.rollRoot,evidenceRoot:await hash([planRoot,s.id,s.evidence.sort()]),
+   reports.push({stationId:s.id,rollRoot:s.rollRoot,evidenceRoot:await hash([planRoot,plan.partitionRoot,s.id,s.evidence.sort()]),
     verifiedAt:s.verifiedAt,reconciledRegistered:s.registered,counts:s.counts});
   }
   return {scope:'official-station-reconciliation',id,closedAt,registry,commitment,planRoot,reports};

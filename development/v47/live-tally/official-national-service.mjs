@@ -1,0 +1,56 @@
+import {createOfficialAuthority} from './official-launch-manifest-authority.mjs';
+import {createOfficialNationalBallotHttp} from './official-national-ballot-http.mjs';
+import {newOfficialC38Routes} from './official-c38-route-composer.mjs';
+import {createOfficialAnnouncementDirectory,attachOfficialAnnouncements} from './official-announcement-directory.mjs';
+
+const ORIGIN='https://xn--fjqs1p.shop';
+const slash='/api/governance/referendums/';
+const freeze=Object.freeze;
+const unavailable=()=>Response.json({error:'verified-election-unavailable'},{status:503,headers:{'cache-control':'private,no-store'}});
+export function createOfficialNationalService({
+ env,currentUser,sha256,legacyEndpoint,readVerifiedRelease,verifySignerCustody,verifyPublishedTitle,readAdvertisedContestIds,
+ readClock,progress,publisherForContest,stationStore
+}={}){
+ // This service has no default signed authorities and is not its own release switch.
+ if(!env?.XILE_ELECTION_DB||typeof legacyEndpoint!=='function')throw Error('national-service:missing-established-legacy');
+ const authority=createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody});
+ const reserved=/^\/api\/(?:admin\/)?governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:ballot|publish|result|progress)$/;
+ const wired=typeof readClock==='function'&&typeof currentUser==='function'&&typeof sha256==='function'
+  &&typeof publisherForContest==='function'&&typeof readAdvertisedContestIds==='function'&&typeof verifyPublishedTitle==='function'
+  &&typeof progress?.read==='function'&&!!stationStore;
+ if(!wired)return async function(request,...args){
+  return reserved.test(new URL(request.url).pathname)?unavailable():legacyEndpoint(request,...args);
+ };
+ const db=env.XILE_ELECTION_DB;
+ const ballot=createOfficialNationalBallotHttp({origin:ORIGIN,db,readClock,readSession:r=>currentUser(r,env),sha256,
+  readReleaseState:authority.readReleaseState});
+ const tally=newOfficialC38Routes({origin:ORIGIN,progress,stationStore,authenticateOwner:authority.authenticateOwner,
+  readReleaseState:authority.readReleaseState,publisher:{async publish(capability,id){
+   const publisher=await publisherForContest({id,authorize:authority.authorizeFor(id)});
+   if(typeof publisher?.publish!=='function')return {published:false,blockers:['official-publisher-unavailable']};
+   return publisher.publish(id,capability);
+  }}});
+ async function approvedProgress(id){
+  const release=await authority.readReleaseState(id);
+  if(release.confirmed!==true)return null;
+  return progress.read(id);
+ }
+ const list=createOfficialAnnouncementDirectory({db,readProgress:approvedProgress,verifyPublishedTitle,
+  isReleaseEnabled:async()=>{
+   const ids=await readAdvertisedContestIds();
+   if(!Array.isArray(ids)||ids.length>3)return false;
+   return (await Promise.all(ids.map(authority.readReleaseState))).some(x=>x.confirmed===true);
+  }});
+ const listing=attachOfficialAnnouncements({legacyEndpoint,list});
+ return freeze(async function(request,...args){
+  try{
+   const u=new URL(request.url);
+   if(reserved.test(u.pathname)) {
+    const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):await tally(request);
+    return handled??unavailable();
+   }
+   if(u.pathname==='/api/elections')return await listing(request,...args);
+   return await legacyEndpoint(request,...args);
+  }catch{return unavailable();}
+ });
+}

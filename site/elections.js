@@ -214,9 +214,10 @@
       top.append(el('span','公投 · 世界时间'),el('span',labels[data.phase],'pill'));
       box.append(top,el('h2',title));
       if(data.phase!=='cancelled'){
-        const link=el('a','查看投票站进度 →');
+        const name=data.phase==='open'?'投票与计票进度':'查看投票站进度';
+        const link=el('a',name+' →');
         link.href='/referendum-count?id='+encodeURIComponent(id);
-        link.setAttribute('aria-label','查看投票站进度：'+title);
+        link.setAttribute('aria-label',name+'：'+title);
         box.append(link);
       }
       return box;
