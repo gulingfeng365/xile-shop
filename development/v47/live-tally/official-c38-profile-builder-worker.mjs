@@ -85,7 +85,7 @@ async function runtime(env){
    profileLogicDigest:pin.profileLogicDigest,privateTraitsRoot:pin.privateTraitsRoot,get});
  };
  const compiler=newC38ProfilePartCompiler({eligibility,prepareTraits,prepareLifeFacts});
- return async function readPage(x){
+ async function readPage(x){
   need(fit(ID,x?.contestId)&&fit(H,x.pageDigest)&&fit(H,x.snapshotRoot)&&fit(H,x.identityRoot),'page-routing');
   const row=await db(e).prepare(sql).bind(x.contestId).first();
   need(row&&fit(H,row.basis_digest)&&fit(H,row.manifest_digest),'unsealed-source');
@@ -99,12 +99,40 @@ async function runtime(env){
   const pin=Object.freeze({...approved.sourceContext,scope:'fictional-npc-only',identityRoot:x.identityRoot,snapshotRoot:x.snapshotRoot,
    frozenWorldMs:f.cutoffWorldMs,population:f.population});
   return compiler.readPage({fence:f,expectedBasis:f.basisDigest,part:x.part,page:x.page,pin,expectedPageDigest:x.pageDigest});
- };
+ }
+ // Snapshot preparation has no entropy lock and no input supplied by Pages.
+ // It consumes the candidate already verified and immutably journalled by
+ // C38SnapshotSealer from the real draft, same world, policy and cutoff.
+ async function compileDirectory(x){
+  need(exact(x,['id','part','basisDigest'])&&fit(ID,x.id)&&fit(H,x.basisDigest)&&n(x.part,0,1999),'unsealed-request');
+  const row=await db(e).prepare(`SELECT f.fence_json,p.input_json,l.lifecycle_digest
+   FROM xile_c38_snapshot_plan p JOIN xile_ref_national_fences f ON f.election_id=p.election_id AND f.basis_digest=p.basis_digest
+   JOIN xile_ref_national_lifecycle l ON l.election_id=f.election_id AND l.basis_digest=f.basis_digest
+   JOIN civic_elections c ON c.id=f.election_id
+   WHERE f.election_id=? AND f.basis_digest=? AND c.kind='referendum' AND c.opens_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+   AND c.title=json_extract(p.input_json,'$.title')
+   AND NOT EXISTS (SELECT 1 FROM xile_ref_publication_revoked WHERE election_id=f.election_id)
+   AND NOT EXISTS (SELECT 1 FROM xile_ref_npc_v2_authority WHERE contest_id=f.election_id)`)
+   .bind(x.id,x.basisDigest).first();
+  need(row&&fit(H,row.lifecycle_digest),'unsealed-approved-world-input-missing');
+  const f=JSON.parse(row.fence_json),d=JSON.parse(row.input_json);
+  need(f.contestId===x.id&&f.basisDigest===x.basisDigest&&await c38EligibilityBasisDigest(f)===x.basisDigest&&d.id===x.id&&
+   d.basisDigest===f.basisDigest&&d.worldMs===f.cutoffWorldMs&&d.clockRevision===f.clockRevision&&d.population===f.population&&
+   [...hexes,'memoryRoot'].every(k=>fit(H,d[k])),'unsealed-source-drift');
+  const pin=Object.freeze({scope:'fictional-npc-only',identityRoot:d.identityRoot,profileLogicDigest:d.profileLogicDigest,
+   privateTraitsRoot:d.privateTraitsRoot,frozenWorldMs:f.cutoffWorldMs,clockRevision:f.clockRevision,population:f.population});
+  return compiler.compileProfiles({fence:f,expectedBasis:f.basisDigest,part:x.part,pin});
+ }
+ return Object.freeze({readPage,compileDirectory});
 }
 export default {fetch:deny};
 export class C38ProfileBuilder extends WorkerEntrypoint{
  async fetch(){return deny();}
- async readPage(x){return (await runtime(this.env))(x);}
+ async readPage(x){return (await runtime(this.env)).readPage(x);}
+}
+export class C38UnsealedProfileSource extends WorkerEntrypoint{
+ async fetch(){return deny();}
+ async compileDirectory(x){return (await runtime(this.env)).compileDirectory(x);}
 }
 
 // This reader cannot sign or invent a "no changes" memory ledger. The NPC
