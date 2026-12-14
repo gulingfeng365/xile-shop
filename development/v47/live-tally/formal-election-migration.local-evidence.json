@@ -1,22 +1,23 @@
 {
   "fixtureRowsUnchanged": true,
-  "migrationParts": 9,
+  "migrationParts": 10,
   "modules": {
     "certification-persistence": "b56a2a9c869b03d2fddef984ece39abed618028d04f39ee3a14f029cd4e0c784",
     "npc-v2-count-runner": "604d5fccbc5efee80cb2814edac2ab7a9113857b1a3b18ef6e91a5b5dd18a656",
     "npc-v2-private-ballots": "d432661e768a4281a0d8bcadf92d445f68e657fc538769fc1ca4edcf094895c6",
     "npc-v2-snapshot-authority": "b70088445c6061c04aad64a60c1887874cd2895fcc5c2dd3cc0537182f6b92ca",
     "official-c38-player-cast-guard": "8c0db8020bc9d376fb9cd4f00b8a8cf81d3c6a929d258dcee680b8b3357e9931",
+    "official-station-read-store": "945f805d4757f965b83bb991a588d903fc8ec2020b1981218f4f84417a1473f4",
     "referendum-entropy": "a93c8a32280910abd70e2ff909bfbc0904c7d3b7a9a22395062b5dd9d83a0608",
     "referendum-publication-persistence": "0d6c5f060963ac71f43fe5974f383c0630a72ea35fed9768b71c13c1bee48262",
     "referendum-revocation-barrier": "5a6ba0e0c7d659e9770d1c96fd4d5f26b7cd6e2b516a2cb49945782835ff5439",
     "schema": "fa04c9f49dfb1f4cc6dd6797bd556a631f9c530056aa2dd7f3c7410a2f7f6f74"
   },
   "newContestCount": 0,
-  "newSqlObjects": 82,
+  "newSqlObjects": 93,
   "passCount": 2,
   "preexistingObjectsUnchanged": 29,
   "status": "local-sqlite-only",
   "legacyGit": "a65156bfede0091e05b51e3702840f480e6bfce8",
-  "candidateBase": "417d3dd3d9f06e0b1a5f5f31318fa57cc90619d6"
+  "candidateBase": "94e7183f1c6ad0c1132ffa9b58fad3a5ada91190"
 }

@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 LIVE=ROOT
 ORDER=('schema','certification-persistence','referendum-publication-persistence','referendum-revocation-barrier',
-'npc-v2-private-ballots','referendum-entropy','npc-v2-snapshot-authority','npc-v2-count-runner','official-c38-player-cast-guard')
+'npc-v2-private-ballots','referendum-entropy','npc-v2-snapshot-authority','npc-v2-count-runner','official-c38-player-cast-guard','official-station-read-store')
 def schema(db):
  return tuple(db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name"))
 def old_rows(db):

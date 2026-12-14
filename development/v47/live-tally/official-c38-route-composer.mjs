@@ -2,10 +2,13 @@
 // routes are left intact, and no production host or authorization is hardcoded.
 import {buildOfficialReferendumHttp} from './official-referendum-http.mjs';
 import {buildReferendumProgressHttp} from './referendum-live-progress.mjs';
+import {createOfficialStationStore} from './official-station-read-store.mjs';
 const NAME=/^c38-ref-[A-Za-z0-9_-]{1,54}$/;
 const EXACT=/^\/api\/(?:admin\/)?governance\/referendums\/([^/]+)\/(?:progress|result|publish)$/;
 const unavailable=()=>Response.json({error:'verified-official-route-unavailable'},{status:503,headers:{'cache-control':'private,no-store'}});
-export function newOfficialC38Routes({origin,progress,publisher,authenticateOwner,readReleaseState,stationProgress}={}){
+export function newOfficialC38Routes({origin,progress,publisher,authenticateOwner,readReleaseState,stationProgress:stationOverride,stationStore}={}){
+ if(stationOverride!==undefined&&stationStore!==undefined)throw Error('duplicate-station-provider');
+ const stationProgress=stationStore===undefined?stationOverride:createOfficialStationStore(stationStore);
  if(typeof progress?.read!=='function'||typeof publisher?.publish!=='function'||typeof authenticateOwner!=='function'
   ||typeof readReleaseState!=='function'||(stationProgress!==undefined&&typeof stationProgress!=='function'))throw Error('official-c38-route-config');
  async function loadOfficialStatus(id){
