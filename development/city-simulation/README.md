@@ -10,6 +10,16 @@
 node --test development/city-simulation/test.mjs
 ```
 
+### 浏览器视觉验收
+
+Node 契约只检查稳定数据和渲染接口，不能替代实际 Canvas 验收。使用 Playwright 同时打开原版银杏路和扩展城市，并保存两张截图。
+
+```bash
+node tools/city2d-visual.cjs
+```
+
+截图默认写入 `/tmp/xile-city2d-visual`，也可以通过 `CITY2D_PROOF_DIR` 指定目录。运行环境需要 Chromium，可用 `CHROMIUM_BIN` 指定可执行文件。缺少浏览器时脚本会输出 `skipped` 并以状态码 2 结束，不会把 Node 测试结果冒充视觉通过。
+
 ## 时间与状态
 
 引擎采用统一世界时间比例 `RATE = 50`。调用方传入 `{ worldMs, rate }` 的时钟快照，`advanceCity` 只在快照前进时结算一次。服务器中断后可以把保存的 `lastWorldMs` 与当前快照一次性传入，得到和分段推进一致的结果。
