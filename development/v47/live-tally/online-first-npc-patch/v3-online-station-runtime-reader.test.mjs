@@ -47,7 +47,10 @@ await assert.rejects(authority.readNpcBackgroundPin(id),/native-derived evidence
 assert.equal(legacyCalls,0);
 for(const kind of ['crosswalk','station-plan','partitions'])await lens.register(kind,id,await Promise.all(signers.map(f=>f(kind,id))));
 assert.equal((await authority.readNpcBackgroundPin(id)).partitionRoot,partitionRoot);
-assert.equal((await authority.readPublicationPinForWallSeal(id)).publicationSealRoot,raw.publicationSealRoot);
+const wall=await authority.readPublicationPinForWallSeal(id);
+assert.equal(wall.publicationSealRoot,raw.publicationSealRoot);
+assert.equal(wall.processingExpiresAtUtcMs,raw.processingExpiresAtUtcMs);
+assert.equal(wall.onlineReleaseIssueDigest,raw.onlineReleaseIssueDigest);
 assert.equal((await authority.readClosedPartitions({id,registry:raw.registry,commitment:raw.commitment,closedAtUtcMs:15000,planRoot:indexCandidate.planRoot})).plan.stations.length,2081);
 assert.equal(legacyCalls,0);
 const legacy=makeAuthority(async()=>false,reader.readProof);
