@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {createCurrentV3SourceStationReader,createActiveSourceStationSignerPolicy,SOURCE_STATION_SIGNER_ROLE} from './c38-v3-source-station-active-signer.mjs';
 import {createV3SourceStationWarmup} from './c38-v3-source-station-warmup.mjs';
 import {SOURCE_STATION_SEAL,sourceStationPartWitnessBytes,sourceStationSealBytes,createReusableV3SourceStationReader,makeSourceStationPart} from './c38-v3-source-station-seal.mjs';
 import {createC38StationProjectionV3,crosswalkRootV3} from './official-r-launch-projection-v3.mjs';
@@ -23,6 +24,7 @@ const asD1=raw=>({
  catch(e){raw.exec('ROLLBACK');throw e;}}
 });
 const sql=readFileSync(new URL('./c38-v3-source-station-seal.sql',import.meta.url),'utf8');
+const epochSql=readFileSync(new URL('./c38-v3-source-station-epoch.sql',import.meta.url),'utf8');
 const schema=`CREATE TABLE xile_ref_national_packages(election_id TEXT,manifest TEXT,audit_signature TEXT,package_json TEXT,expires_utc_ms INT);
  CREATE TABLE xile_ref_npc_v2_authority(contest_id TEXT,manifest_digest TEXT,manifest_json TEXT);
  CREATE TABLE xile_ref_npc_v2_authority_revoked(contest_id TEXT);
@@ -48,7 +50,7 @@ async function fixture(){
  const header={format:SOURCE_STATION_SEAL,sourceId:sid,sourceManifest:p.manifest,sourceRegistry,sourceCommitment:commit,basisDigest:fence.basisDigest,
   sourceAuditSignature:proof.signature,mappingVersion:MAP_VERSION_V3,scope:SCOPE_V3,directoryRoot,leaves:witnesses.map(x=>x.leaf),issuedAtUtcMs:frozen,expiresAtUtcMs:expiry};
  const signature=hex(await crypto.subtle.sign('Ed25519',signer.privateKey,sourceStationSealBytes(header)));
- const sqlite=new DatabaseSync(':memory:');sqlite.exec(schema+sql);
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec(schema+sql+epochSql);
  sqlite.prepare('INSERT INTO xile_ref_national_packages VALUES(?,?,?,?,?)').run(sid,p.manifest,proof.signature,p.text,expiry);
  sqlite.prepare('INSERT INTO xile_ref_npc_v2_authority VALUES(?,?,?)').run(sid,auth,JSON.stringify({expiresAtUtcMs:expiry}));
  const store=createSourceStationSealStore({db:asD1(sqlite)});
@@ -165,4 +167,68 @@ test('one private shard warmup uses source commitment, validates actual shard, p
  assert.equal(f.warmCalls.parts,2); // finalization and replay examine only signed compact metadata
  f.sqlite.prepare('INSERT INTO xile_ref_publication_revoked VALUES(?)').run(sid);
  await assert.rejects(f.warm.advancePart(manifest,0),/no-active-source/);
+});
+
+test('current independent key and epoch isolate warmup and seal; the old immutable evidence survives but cannot be used',async()=>{
+ const f=await fixture(),manifest=f.p.manifest;
+ await f.seal(); // Pre-epoch evidence exists, but is not a permitted fallback.
+ const current={record:null};
+ const cfg={db:asD1(f.sqlite),readCurrentStationSigner:async()=>current.record,readPrivatePackage:f.warmCfg.readPrivatePackage,
+  readUniquenessCertificate:f.warmCfg.readUniquenessCertificate,sourceAuditPublicKey:f.warmCfg.sourceAuditPublicKey,now:f.warmCfg.now};
+ const policy=createActiveSourceStationSignerPolicy(cfg),routing=createCurrentV3SourceStationReader(cfg);
+ async function setup(keyId,evidenceVersion,notAfterUtcMs){
+  const signer=await crypto.subtle.generateKey('Ed25519',false,['sign','verify']);
+  const pub=hex(await crypto.subtle.exportKey('raw',signer.publicKey)),signerScope={keyId,evidenceVersion};
+  current.record={...signerScope,publicKey:pub,role:SOURCE_STATION_SIGNER_ROLE,verified:true,notBeforeUtcMs:frozen,notAfterUtcMs,revokedAtUtcMs:null};
+  const store=createSourceStationSealStore({db:cfg.db,signerScope});
+  const warm=createV3SourceStationWarmup({...f.warmCfg,store,signerScope,stationSealPublicKey:pub,stationSealSigningKey:signer.privateKey,
+   signerNotAfterUtcMs:notAfterUtcMs,isStationSealKeyActive:policy.isStationSealKeyActive});
+  async function populateFixtureLeaves(first){
+   for(let i=first;i<500;i++){
+    const w=f.witnesses[i];
+    const signature=hex(await crypto.subtle.sign('Ed25519',signer.privateKey,sourceStationPartWitnessBytes({
+      sourceManifest:manifest,directoryRoot:f.header.directoryRoot,sourceAuditSignature:f.header.sourceAuditSignature,signerScope,leaf:w.leaf})));
+    await store.persistPartWitness(...f.key,i,{...w,signature});
+   }
+  }
+  return {store,warm,populateFixtureLeaves,signerScope};
+ }
+ const one=await setup('night-shift-a',1,expiry-500);
+ assert.equal(await routing.readSeal(manifest),null);
+ assert.equal((await one.warm.advancePart(manifest,0)).replayed,false);
+ await one.populateFixtureLeaves(1);
+ const first=await one.warm.finalize(manifest),old=await routing.readSeal(manifest);
+ assert.deepEqual(old.signerScope,one.signerScope);assert.equal(old.expiresAtUtcMs,expiry-500);
+ assert.equal((await routing.readPart(old,0)).leaf.registered,1);
+ current.record={...current.record,revokedAtUtcMs:now0};
+ assert.equal(await routing.readSeal(manifest),null);
+ await assert.rejects(routing.readPart(old,0),/revoked-expired/);
+ const two=await setup('night-shift-b',2,expiry-1000);
+ assert.equal(await routing.readSeal(manifest),null);
+ assert.equal(await two.store.getPartWitness(...f.key,0),null);
+ const oldPart=await one.store.getPartWitness(...f.key,0);
+ // Copying only the old signature to the new epoch cannot authenticate the leaf.
+ const copied=createV3SourceStationWarmup({...f.warmCfg,store:{...two.store,async getPartWitness(){return oldPart;}},
+  signerScope:two.signerScope,stationSealPublicKey:current.record.publicKey,stationSealSigningKey:f.warmCfg.stationSealSigningKey,
+  signerNotAfterUtcMs:expiry-1000,isStationSealKeyActive:policy.isStationSealKeyActive});
+ await assert.rejects(copied.advancePart(manifest,0),/wrong-shard-witness-signature/);
+ assert.equal((await two.warm.advancePart(manifest,0)).replayed,false);
+ await two.populateFixtureLeaves(1);
+ const second=await two.warm.finalize(manifest),fresh=await routing.readSeal(manifest);
+ assert.notEqual(first.sealRoot,second.sealRoot);assert.deepEqual(fresh.signerScope,two.signerScope);
+ assert.deepEqual((await routing.readPart(fresh,0)).leaf,(await one.store.getPartWitness(...f.key,0)).leaf);
+ await assert.rejects(routing.readPart(old,0),/revoked-expired/);
+ assert.equal(f.sqlite.prepare('SELECT count(*) n FROM xile_ref_v3_source_station_epoch_seals').get().n,2);
+ assert.equal(f.sqlite.prepare('SELECT count(*) n FROM xile_ref_v3_source_station_seals').get().n,1);
+ assert.deepEqual((await one.store.readSealRecord(...f.key)).header.signerScope,one.signerScope);
+ assert.throws(()=>f.sqlite.prepare(`INSERT OR REPLACE INTO xile_ref_v3_source_station_epoch_seals
+   SELECT source_manifest,mapping_version,directory_root,signer_key_id,evidence_version,source_id,part_count,header_json,?
+   FROM xile_ref_v3_source_station_epoch_seals WHERE signer_key_id=?`).run(S('0'),one.signerScope.keyId),/immutable source station seal/);
+ assert.throws(()=>f.sqlite.prepare(`INSERT OR REPLACE INTO xile_ref_v3_source_station_epoch_warmup
+   SELECT source_manifest,mapping_version,directory_root,signer_key_id,evidence_version,part,leaf,?
+   FROM xile_ref_v3_source_station_epoch_warmup WHERE signer_key_id=? AND part=0`).run(S('0'),one.signerScope.keyId),/immutable source station witness/);
+ // An evidence-format change is independent of key ID and key bytes.
+ current.record={...current.record,evidenceVersion:3};
+ assert.equal(await routing.readSeal(manifest),null);
+ await assert.rejects(routing.readPart(fresh,0),/revoked-expired/);
 });
