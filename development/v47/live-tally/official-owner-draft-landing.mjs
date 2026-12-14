@@ -20,12 +20,12 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  <p>名册签发并验签后才能发布；保存草案不会开票。</p>
  <label>草案编号<input id="release-id" maxlength="44" spellcheck="false" autocomplete="off"></label>
  <button type="button" id="review">读取验签结果</button>
- <p id="release-data" aria-live="polite"></p><button type="button" id="publish" hidden>批准并正式发布</button></section>`:''}
+ <p id="release-data" aria-live="polite"></p><button type="button" id="publish" hidden>批准并正式发布</button><div id="publish-confirmation" hidden><p>请确认发布上面这份草案。</p><button type="button" id="confirm-publish">确认发布</button> <button type="button" id="cancel-publish">取消</button></div></section>`:''}
  <script nonce="${nonce}">
  const form=document.getElementById('draft'),status=document.getElementById('status'),btn=form.querySelector('button');
  let tag='',draftAttempt=null;
  const box=document.getElementById('release'),incoming=location.hash.slice(1),rid=box?.querySelector('#release-id'),read=box?.querySelector('#review'),publish=box?.querySelector('#publish'),details=box?.querySelector('#release-data');
- const goodId=s=>/^c38-ref-[0-9a-f-]{36}$/.test(s||'');let decision=null,releaseBusy=false;
+ const goodId=s=>/^c38-ref-[0-9a-f-]{36}$/.test(s||'');let decision=null,releaseBusy=false,confirming=null;
  const announce=s=>{if(details)details.textContent=s;};
  function readyUI(){
   if(!box)return;box.hidden=false;
@@ -53,17 +53,21 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
   const headers={'Accept':'application/json','X-Xile-Civic-Session':tag};
   if(reviewDigest)headers['X-Xile-Civic-Review']=reviewDigest;
   const r=await fetch('/api/admin/governance/referendums/'+id+'/'+op,{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers,signal:AbortSignal.timeout(25000)});
-  if(!r.ok)throw Error(op==='review'?'草案尚未具备发布条件，或已过拟开票时间。':'正式发布尚未确认。');
+  if(r.status===401||r.status===403)throw Error('官网未确认你的站主权限，请在同一浏览器登录后重试。');
+  if(!r.ok)throw Error(op==='review'?'草案尚未具备发布条件，或已过拟开票时间。':op==='approve'?'官网没有记录本次批准。':'正式发布尚未确认。');
   return r.json();
  }
  const fmtDate=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
  if(box){
-  rid.addEventListener('input',()=>{decision=null;publish.hidden=true;announce('');});
+  const confirmation=box.querySelector('#publish-confirmation'), confirmPublish=box.querySelector('#confirm-publish'),cancelPublish=box.querySelector('#cancel-publish');
+  const resetConfirmation=()=>{confirming=null;confirmation.hidden=true;};
+  rid.addEventListener('input',()=>{resetConfirmation();decision=null;publish.hidden=true;announce('');});
+  cancelPublish.addEventListener('click',()=>{resetConfirmation();publish.focus();});
   read.addEventListener('click',async()=>{
    if(!tag||releaseBusy)return;
    const id=rid.value.trim();
    if(!goodId(id)){announce('请输入有效的草案编号。');return;}
-   decision=null;publish.hidden=true;releaseBusy=true;read.disabled=true;rid.disabled=true;announce('正在核验正式选民名单…');
+   resetConfirmation();decision=null;publish.hidden=true;releaseBusy=true;read.disabled=true;rid.disabled=true;announce('正在核验正式选民名单…');
    try{const x=await change('review',id);
     if(x.id!==id||!validTag(x.reviewDigest)||typeof x.title!=='string'||!Number.isSafeInteger(x.player)||x.player<0||
        !Number.isSafeInteger(x.politicalNpc)||x.politicalNpc<0||!Number.isFinite(Date.parse(x.opensAt))||Date.parse(x.opensAt)<=Date.now()||
@@ -76,8 +80,11 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
   });
   publish.addEventListener('click',async()=>{
    if(!tag||releaseBusy||!decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now())return;
-   if(!window.confirm('批准并正式发布「'+decision.title+'」？'))return;
-   releaseBusy=true;rid.disabled=true;read.disabled=true;publish.disabled=true;
+   confirming=decision;confirmation.hidden=false;confirmPublish.focus();
+  });
+  confirmPublish.addEventListener('click',async()=>{
+   if(!tag||releaseBusy||!decision||confirming!==decision||rid.value.trim()!==decision.id||Date.parse(decision.opensAt)<=Date.now()){resetConfirmation();announce('草案已变更或已到开票时间，未发布。');return;}
+   resetConfirmation();releaseBusy=true;rid.disabled=true;read.disabled=true;publish.disabled=true;
    try{const a=await change('approve',decision.id,decision.reviewDigest);
     if(a.id!==decision.id||a.approved!==true||a.reviewDigest!==decision.reviewDigest)throw Error('批准尚未确认。');
     const x=await change('publish',decision.id);
@@ -115,7 +122,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
    const x=await r.json();
    if(x.status!=='draft'||x.published!==false||x.id!=='c38-ref-'+draftAttempt.id)throw Error('是否保存成功尚未确认，请用原内容重试。');
    status.textContent='已保存草案，未发布。'+(x.preparation==='queued'?'名册已自动进入签发队列。':x.preparation==='policy-terms-needed'?'请在议题中明确由谁承担费用、给谁免单；现有草案仍保留。':x.preparation==='not-enough-lead-time'?'离拟开票时间太近，未启动签发。':'尚未确认启动签发。')+' 草案编号：'+x.id;
-   if(box){rid.value=x.id;decision=null;publish.hidden=true;announce('');try{sessionStorage.setItem('xile-last-owner-draft',x.id);}catch{}}
+   if(box){rid.dispatchEvent(new Event('input'));rid.value=x.id;try{sessionStorage.setItem('xile-last-owner-draft',x.id);}catch{}}
    draftAttempt=null;form.reset();
   }catch(e){status.textContent=e?.message||'暂未确认保存。';}
   finally{btn.disabled=false;}
