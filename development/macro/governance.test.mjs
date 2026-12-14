@@ -149,6 +149,12 @@ test('period replay is idempotent and conflicting input is rejected', () => {
   assert.equal(state.revision, 0);
 });
 
+test('rejects a governance period that moves backwards or loses monthly ordering', () => {
+  const first = advanceGovernancePeriod(createGovernanceState(), baselineInput('2026-02')).state;
+  assert.throws(() => advanceGovernancePeriod(first, baselineInput('2026-01', { worldMs: first.lastWorldMs })), /periodKey must move forward/);
+  assert.throws(() => advanceGovernancePeriod(first, baselineInput('2026-Q1', { worldMs: first.lastWorldMs })), /periodKey must move forward/);
+});
+
 test('identical inputs produce identical state and no political-rule fields', () => {
   const input = baselineInput('2026-01');
   const first = advanceGovernancePeriod(createGovernanceState(), input).state;

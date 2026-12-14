@@ -36,6 +36,18 @@ test('persists an isolated catch-up and retries without duplicate periods', asyn
   assert.equal(retry.state.lastPeriodKey, '2026-03');
 });
 
+test('rejects an initial world clock that is after the scheduler target', async () => {
+  const db = new D1TestDouble();
+  await assert.rejects(
+    () => runMacroScheduler(db, {
+      initialWorldMs: Date.UTC(2026, 1, 1) - 8 * 60 * 60 * 1000,
+      targetWorldMs: Date.UTC(2026, 0, 31) - 8 * 60 * 60 * 1000,
+      startPeriod: '2026-02'
+    }),
+    /cannot precede/
+  );
+});
+
 test('consumes checkout queue inputs exactly once after the destination period commits', async () => {
   const db = new D1TestDouble();
   const inputDb = new QueueD1TestDouble();

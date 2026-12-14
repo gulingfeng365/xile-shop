@@ -36,6 +36,8 @@ function optionsFor(options, periodKey) {
  */
 export async function runMacroScheduler(db, { targetWorldMs, initialWorldMs = targetWorldMs, startPeriod, options = {} } = {}) {
   if (!Number.isSafeInteger(targetWorldMs) || targetWorldMs < 0) throw new TypeError('targetWorldMs must be a safe integer');
+  if (!Number.isSafeInteger(initialWorldMs) || initialWorldMs < 0) throw new TypeError('initialWorldMs must be a safe integer');
+  if (targetWorldMs < initialWorldMs) throw new RangeError('targetWorldMs cannot precede initialWorldMs');
   const { inputDb = null, ...simulationOptions } = options ?? {};
   let stored = await readMacroState(db);
   let state;

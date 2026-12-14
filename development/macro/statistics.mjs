@@ -7,7 +7,7 @@
  * client. All quantities are fictional in-game units.
  */
 
-const PERIOD_RE = /^(\d{4})-(\d{2})$/;
+const PERIOD_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const QUARTER_RE = /^(\d{4})-Q([1-4])$/;
 const YEAR_RE = /^(\d{4})$/;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
@@ -108,6 +108,7 @@ export function periodFor(worldMs, frequency = 'month') {
   integer(worldMs, 'worldMs');
   // World dates use the established UTC+08 calendar.
   const d = new Date(worldMs + WORLD_LOCAL_OFFSET);
+  if (!Number.isFinite(d.getTime())) fail('worldMs is outside supported date range');
   if (!['month', 'quarter', 'year'].includes(frequency)) fail('invalid frequency');
   const year = d.getUTCFullYear();
   const month = d.getUTCMonth() + 1;

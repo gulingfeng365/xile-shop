@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNationalState, advanceNationalState, nationalSummary, validateNationalState, WORLD_RATE } from './national.mjs';
+import { createNationalState, advanceNationalState, nationalSummary, validateNationalState, upgradeNationalState, WORLD_RATE } from './national.mjs';
 
 const endOf = (year, month) => Date.UTC(year, month, 1) - 8 * 60 * 60 * 1000 - 1;
 
@@ -16,6 +16,11 @@ test('creates a coherent fictional national baseline with the fixed world rate',
   assert.equal(state.housing.schema, 'xile-housing-market/1');
   assert.equal(state.transport.schema, 'xile-transport/1');
   assert.equal(state.governance.schema, 'xile-macro/governance-1');
+  assert.equal(state.socialProtection.schema, 'xile-macro/social-protection/1');
+  assert.equal(state.credit.schema, 'xile-macro/credit-1');
+  assert.equal(state.fiscalRisk.schema, 'xile-macro/fiscal-risk-1');
+  assert.equal(state.publicPolicy.schema, 'xile-public-policy/1');
+  assert.equal(state.resilience.schema, 'xile-macro/resilience-1');
   assert.equal(validateNationalState(state), true);
 });
 
@@ -41,6 +46,11 @@ test('advances monthly population, enterprise, fiscal, services and city state',
   assert.equal(result.state.transport.periodKey, '2026-01'); // baseline month is seeded before the first transport settlement
   assert.equal(result.state.governance.lastPeriodKey, '2026-01');
   assert.ok(result.state.governance.revision >= 1);
+  assert.equal(result.state.socialProtection.periodKey, '2026-01');
+  assert.equal(result.state.credit.periodKey, '2026-01');
+  assert.equal(result.state.fiscalRisk.lastPeriodKey, '2026-01');
+  assert.equal(result.state.publicPolicy.lastPeriodKey, '2026-01');
+  assert.equal(result.state.resilience.periodKey, '2026-01');
   assert.ok(result.state.latest.stateHash === undefined);
   assert.equal(validateNationalState(result.state), true);
 });
@@ -64,6 +74,42 @@ test('environment, food and safety policies create causal aggregate changes', ()
   assert.ok(result.state.housing.national.shortage >= 0);
   assert.ok(result.state.transport.national.passengerShortage >= 0);
   assert.ok(result.state.governance.publicTrust >= 0 && result.state.governance.publicTrust <= 1);
+});
+
+test('financial, social, policy and resilience modules respond to causal shocks', () => {
+  const state = createNationalState({ startPeriod: '2026-01', seed: 'risk-systems' });
+  const result = advanceNationalState(state, endOf(2026, 4), {
+    includeCurrent: true,
+    periods: {
+      '2026-02': {
+        creditPolicy: { baseRateAnnual: 0.12, approvalRate: 0.25 },
+        externalTradeShock: 0.75,
+        importDiversification: 0.1,
+        resilienceDisruptions: [{ sector: 'energy', severity: 0.8, cause: 'isolated test shock' }],
+        governance: { corruptionShock: 0.35, publicLedgerCoverage: 0.4 },
+        publicPolicy: { policyShock: 0.5, protestPressure: 0.45 },
+        socialProtectionPolicy: { pensionReplacementRate: 0.55 }
+      },
+      '2026-03': {
+        creditPolicy: { defaultRateAnnual: 0.2 },
+        healthShock: { severity: 0.4, monthsRemaining: 1 },
+        reserveReplenishment: 1000,
+        publicPolicy: { agenda: [{ id: 'health-recovery', title: '公共卫生恢复', domain: 'health', stage: 'proposed', target: 0.8 }] }
+      }
+    }
+  });
+  assert.equal(result.periods.length, 4);
+  assert.ok(result.state.credit.history.length >= 3);
+  assert.ok(result.state.socialProtection.history.length >= 3);
+  assert.ok(result.state.fiscalRisk.history.length >= 4);
+  assert.ok(result.state.publicPolicy.history.length >= 4);
+  assert.ok(result.state.resilience.history.length >= 3);
+  assert.ok(result.state.latest.credit.financialStress >= 0);
+  assert.ok(result.state.latest.socialProtection.healthBudgetPressure >= 0);
+  assert.ok(result.state.latest.fiscalRisk.overallRisk >= 0);
+  assert.ok(result.state.latest.publicPolicy.opinion.approval >= 0);
+  assert.ok(result.state.latest.resilience.systemicRisk >= 0);
+  assert.equal(validateNationalState(result.state), true);
 });
 
 test('housing, transport and governance policies create auditable causal changes', () => {
@@ -103,4 +149,15 @@ test('supports offline catch-up and idempotent same-period replay', () => {
   assert.equal(replay.periods.length, 0);
   assert.equal(replay.replayed, true);
   assert.deepEqual(nationalSummary(replay.state), nationalSummary(first.state));
+});
+
+test('upgrades an additive snapshot from an earlier macro revision', () => {
+  const current = createNationalState({ startPeriod: '2026-01', seed: 'upgrade-test' });
+  const legacy = structuredClone(current);
+  for (const key of ['environment', 'publicSafety', 'food', 'households', 'housing', 'transport', 'governance', 'socialProtection', 'credit', 'fiscalRisk', 'publicPolicy', 'resilience']) delete legacy[key];
+  legacy.latest = { ...legacy.latest };
+  const upgraded = upgradeNationalState(legacy);
+  assert.equal(validateNationalState(upgraded), true);
+  assert.equal(upgraded.lastPeriodKey, current.lastPeriodKey);
+  assert.equal(upgraded.latest.population.total, current.latest.population.total);
 });

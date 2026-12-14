@@ -193,6 +193,14 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
   const housingMarketState = source.housing?.national ? source.housing.national : source.housing ?? {};
   const transportState = source.transport?.national ? source.transport.national : source.transport ?? {};
   const governanceState = source.governance ?? {};
+  const socialProtectionState = source.socialProtection?.national ? source.socialProtection.national : source.socialProtection ?? {};
+  const creditState = source.credit?.national ? source.credit.national : source.credit ?? {};
+  const fiscalRiskState = source.fiscalRisk?.national ? source.fiscalRisk.national : source.fiscalRisk ?? {};
+  const publicPolicyState = source.publicPolicy?.opinion ? source.publicPolicy : {};
+  const policyRows = Object.values(publicPolicyState.agenda ?? {});
+  const activePolicyCount = policyRows.filter(policy => policy.stage !== 'closed').length;
+  const enactedPolicyCount = policyRows.filter(policy => ['enacted', 'implementation', 'evaluating', 'closed'].includes(policy.stage)).length;
+  const resilienceState = source.resilience?.national ? source.resilience.national : source.resilience ?? {};
 
   return {
     schema: MICRO_BRIDGE_SCHEMA,
@@ -311,6 +319,44 @@ export function buildMicroBridgeSnapshot(source, regionId, options = {}) {
       fiscalTransparency: clamp(nonNegative(governanceState.fiscalTransparency), 0, 1),
       corruptionRisk: clamp(nonNegative(governanceState.corruptionRisk), 0, 1),
       serviceBacklog: nonNegative(governanceState.serviceBacklog)
+    },
+    socialProtection: {
+      dependencyRatio: nonNegative(socialProtectionState.dependencyRatio),
+      pensionAdequacy: clamp(nonNegative(socialProtectionState.pensionAdequacy), 0, 1),
+      povertyAlleviation: clamp(nonNegative(socialProtectionState.povertyAlleviation), 0, 1),
+      healthBudgetPressure: nonNegative(socialProtectionState.healthBudgetPressure),
+      fundingGap: nonNegative(socialProtectionState.fundingGap),
+      lifeExpectancy: nonNegative(socialProtectionState.lifeExpectancy)
+    },
+    credit: {
+      deposits: nonNegative(creditState.deposits),
+      loanPrincipal: nonNegative(creditState.loanPrincipal),
+      creditGap: nonNegative(creditState.creditGap),
+      nplRatio: clamp(nonNegative(creditState.nplRatio), 0, 1),
+      financialStress: clamp(nonNegative(creditState.financialStress), 0, 1),
+      liquidityRatio: clamp(nonNegative(creditState.liquidityRatio), 0, 1)
+    },
+    fiscalRisk: {
+      debtToGdp: nonNegative(fiscalRiskState.debtToGdp),
+      fiscalSpace: clamp(nonNegative(fiscalRiskState.fiscalSpace), 0, 1),
+      overallRisk: clamp(nonNegative(fiscalRiskState.overallRisk), 0, 1),
+      status: typeof fiscalRiskState.status === 'string' ? fiscalRiskState.status : 'stable',
+      automaticStabilizerNeed: nonNegative(fiscalRiskState.automaticStabilizerNeed)
+    },
+    publicPolicy: {
+      approval: clamp(nonNegative(publicPolicyState.opinion?.approval), 0, 1),
+      publicTrust: clamp(nonNegative(publicPolicyState.opinion?.publicTrust), 0, 1),
+      participationRate: clamp(nonNegative(publicPolicyState.opinion?.participationRate), 0, 1),
+      polarization: clamp(nonNegative(publicPolicyState.opinion?.polarization), 0, 1),
+      activePolicies: activePolicyCount,
+      enactedPolicies: enactedPolicyCount
+    },
+    resilience: {
+      resilienceIndex: clamp(nonNegative(resilienceState.resilienceIndex), 0, 1.4),
+      systemicRisk: clamp(nonNegative(resilienceState.systemicRisk), 0, 1),
+      criticalShortage: nonNegative(resilienceState.criticalShortage),
+      recoveryMonths: nonNegative(resilienceState.recoveryMonths),
+      riskFlags: Array.isArray(resilienceState.riskFlags) ? resilienceState.riskFlags.slice(0, 16) : []
     },
     serviceQuality: (facilities.schools.quality + facilities.medical.quality + facilities.care.quality) / 3
   };

@@ -26,6 +26,11 @@ test('builds a deterministic aggregate payload for a city region', () => {
   assert(view.housing.market.shortage >= 0);
   assert(view.logistics.logisticsCostIndex >= 0);
   assert(view.governance.publicTrust >= 0 && view.governance.publicTrust <= 1);
+  assert(view.socialProtection.fundingGap >= 0);
+  assert(view.credit.financialStress >= 0 && view.credit.financialStress <= 1);
+  assert(view.fiscalRisk.overallRisk >= 0 && view.fiscalRisk.overallRisk <= 1);
+  assert(view.publicPolicy.approval >= 0 && view.publicPolicy.approval <= 1);
+  assert(view.resilience.resilienceIndex >= 0 && view.resilience.resilienceIndex <= 1.4);
   assert(view.occupations.byIndustry.length > 0);
   assert.equal(validateMicroBridgeSnapshot(view), true);
 });

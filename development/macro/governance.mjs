@@ -124,6 +124,11 @@ function normaliseInput(input = {}) {
   };
 }
 
+function monthlyOrder(periodKey) {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(periodKey));
+  return match ? Number(match[1]) * 12 + Number(match[2]) - 1 : null;
+}
+
 function bounded(state, key) {
   if (!finite(state[key]) || state[key] < 0 || state[key] > 1) {
     throw new TypeError(`invalid governance ${key}`);
@@ -355,6 +360,12 @@ export function advanceGovernancePeriod(previous, input = {}) {
   if (previousReceipt) {
     if (previousReceipt.fingerprint !== fingerprint) throw new Error('governance period input conflict');
     return { state: clone(previous), receipt: previousReceipt, replayed: true };
+  }
+  const previousOrder = monthlyOrder(previous.lastPeriodKey);
+  const nextOrder = monthlyOrder(nextInput.periodKey);
+  const initialBaseline = previous.revision === 0 && Object.keys(previous.receipts).length === 0;
+  if (!initialBaseline && previousOrder !== null && (nextOrder === null || nextOrder <= previousOrder)) {
+    throw new RangeError('periodKey must move forward');
   }
   const next = clone(previous);
   const result = periodResult(previous, nextInput);

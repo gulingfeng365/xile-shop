@@ -28,6 +28,9 @@ test('period helpers use the shared world calendar', () => {
   assert.equal(periodFor(Date.UTC(2080, 4, 15), 'quarter'), '2080-Q2');
   assert.equal(periodFor(Date.UTC(2080, 4, 15), 'year'), '2080');
   assert.ok(periodOrder('2080-Q2') > periodOrder('2080-Q1'));
+  assert.throws(() => periodOrder('2080-00'), /invalid periodKey/);
+  assert.throws(() => periodOrder('2080-13'), /invalid periodKey/);
+  assert.throws(() => periodFor(Number.MAX_SAFE_INTEGER), /outside supported date range/);
 });
 
 test('consistency catches population and GDP errors', () => {

@@ -7,9 +7,12 @@
  * isolated test double.
  */
 
+import { validateNationalState, upgradeNationalState } from './national.mjs';
+import { stableHash } from './statistics.mjs';
+
 export const MACRO_PERSISTENCE_SCHEMA = 'xile-macro-persistence/1';
 const MAX_WORLD_MS = 253402271999999;
-const PERIOD_RE = /^(?:\d{4,}-\d{2}|\d{4,}-Q[1-4]|\d{4,})$/;
+const PERIOD_RE = /^(?:\d{4}-(?:0[1-9]|1[0-2])|\d{4}-Q[1-4]|\d{4})$/;
 const HASH_RE = /^[a-f0-9]{8,128}$/i;
 
 function fail(message) { throw new TypeError(message); }
@@ -97,13 +100,19 @@ export async function readMacroState(db) {
   requireInteger(row.revision, 'revision');
   requireString(row.last_period_key, 'last_period_key', PERIOD_RE);
   requireString(row.state_hash, 'state_hash', HASH_RE);
+  const storedState = parseJson(row.state_json, 'state_json');
+  if (row.state_hash.toLowerCase() !== stableHash(storedState.latest)) fail('state_hash does not match state_json.latest');
+  let state = storedState;
+  try { validateNationalState(state); } catch {
+    try { state = upgradeNationalState(storedState); validateNationalState(state); } catch (error) { fail(`state_json is invalid: ${error.message}`); }
+  }
   return Object.freeze({
     schema: MACRO_PERSISTENCE_SCHEMA,
     schemaVersion: row.schema_version,
     lastPeriodKey: row.last_period_key,
     lastWorldMs: row.last_world_ms,
     revision: row.revision,
-    state: parseJson(row.state_json, 'state_json'),
+    state,
     stateHash: row.state_hash,
     updatedAt: row.updated_at
   });
