@@ -7726,7 +7726,40 @@ async function chamberElectionHttp(request,env){
  }catch{return reply({ok:false,code:'CHAMBER_UNAVAILABLE'},503);}
 }
 // END private chamber HTTP bridge
+
+// BEGIN private presidential HTTP bridge. Separate signed World service.
+async function presidentialElectionHttp(request,env){
+ const srv=env.XILE_PRESIDENTIAL_OPERATIONS;
+ const reply=(body,status=200)=>json(body,status,{'referrer-policy':'same-origin'});
+ if(!srv?.snapshot||!srv?.castPlayer)return reply({ok:false,code:'PRESIDENTIAL_NOT_RELEASED'},503);
+ if(new URL(request.url).search)return reply({ok:false,code:'NOT_FOUND'},404);
+ try{
+  if(request.method==='GET'){const out=await srv.snapshot();return reply(out,out.ok?200:503);}
+  if(request.method!=='POST')return reply({ok:false,code:'METHOD_NOT_ALLOWED'},405);
+  if(!sameOrigin(request))return reply({ok:false,code:'INVALID_ORIGIN'},403);
+  if(request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+   return reply({ok:false,code:'INVALID_CONTENT_TYPE'},415);
+  const auth=await currentUser(request,env);
+  if(auth.error)return reply({ok:false,code:'LOGIN_CHECK_UNAVAILABLE'},503);
+  if(!auth.user)return reply({ok:false,code:'AUTHENTICATION_REQUIRED'},401);
+  const reader=request.body?.getReader();if(!reader)return reply({ok:false,code:'INVALID_BODY'},400);
+  const decoder=new TextDecoder('utf-8',{fatal:true});let length=0,body='';
+  try{
+   for(;;){const x=await reader.read();if(x.done)break;length+=x.value.length;
+    if(length>1024){await reader.cancel();return reply({ok:false,code:'BODY_TOO_LARGE'},413);}
+    body+=decoder.decode(x.value,{stream:true});}
+   body+=decoder.decode();
+  }catch{return reply({ok:false,code:'INVALID_BODY'},400);}
+  let x;try{x=JSON.parse(body);}catch{return reply({ok:false,code:'INVALID_BODY'},400);}
+  if(!x||typeof x!=='object'||Object.keys(x).sort().join(',')!=='candidateId,contestId,requestId'||
+   !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(x.contestId??''))return reply({ok:false,code:'INVALID_BALLOT'},400);
+  const out=await srv.castPlayer(x.contestId,{candidateId:x.candidateId,requestId:x.requestId},auth.user.id);
+  return reply(out,out.ok?(out.replayed?200:201):out.status||503);
+ }catch{return reply({ok:false,code:'PRESIDENTIAL_BALLOT_UNAVAILABLE'},503);}
+}
+// END private presidential HTTP bridge
 var routes = [
+  { routePath: "/api/world/presidential-election", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>presidentialElectionHttp(request,env)] },
   { routePath: "/api/world/chamber-elections", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>chamberElectionHttp(request,env)] },
   { routePath: "/api/world/community-calendar", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldGather(request,env)] },
   { routePath: "/api/world/store-shift", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldStock(request,env)] },
