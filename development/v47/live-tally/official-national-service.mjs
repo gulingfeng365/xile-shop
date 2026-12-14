@@ -25,6 +25,21 @@ async function ownerDraftRequest(req){
   return n?new Request(req.url,{method:'POST',headers:h,body:body.slice(0,n),redirect:'error'}):null;
  }finally{reader.releaseLock();}
 }
+// Owner-only preparatory authoring still works when nationwide public voting
+// is closed. The private authoring service independently checks the live
+// owner session and exact future window. This route never votes or publishes.
+export async function forwardOwnerDraftOnly(request,env){
+ const url=new URL(request.url);
+ const reject=()=>Response.json({error:'not-authorized'},{status:403,headers:{'cache-control':'private,no-store'}});
+ if(url.origin!==ORIGIN||url.pathname!=='/api/admin/governance/referendums/drafts'||url.search||
+    request.method!=='POST'||request.headers.get('Origin')!==ORIGIN||request.headers.get('Sec-Fetch-Site')!=='same-origin'||
+    !request.body||!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('content-type')??''))return reject();
+ if(typeof env?.XILE_OWNER_DRAFTS?.fetch!=='function')return unavailable();
+ try{
+  const r=await ownerDraftRequest(request);
+  return r?await env.XILE_OWNER_DRAFTS.fetch(r):reject();
+ }catch{return unavailable();}
+}
 const unavailable=()=>Response.json({error:'verified-election-unavailable'},{status:503,headers:{'cache-control':'private,no-store'}});
 export function createOfficialNationalService({
  env,currentUser,sha256,legacyEndpoint,readVerifiedRelease,verifySignerCustody,verifyPublishedTitle,readAdvertisedContestIds,

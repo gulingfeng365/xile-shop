@@ -1,3 +1,4 @@
+import {forwardOwnerDraftOnly} from './official-national-service.mjs';
 // Pages gateway over the quarantined legacy bundle. It does not create or
 // authorize an election itself and never sends a reserved request to legacy.
 const origin='https://xn--fjqs1p.shop', list='/api/elections', legacyPublish=list+'/referendum';
@@ -14,6 +15,7 @@ export function createOfficialPagesDispatch({legacyFetch,buildNationalRoute}={})
   const active=env?.XILE_C38_PUBLIC_RELEASE==='enabled';
   const unavailable=()=>respond(503,'verified-election-unavailable');
   const legacy=r=>legacyFetch(r,env,context);
+  if(path===draft&&!active&&env?.XILE_C38_DRAFT_ONLY==='enabled')return forwardOwnerDraftOnly(request,env);
   if(reserved&&(!active||host!==origin||search))return unavailable();
   if(reserved&&path!==draft&&!scoped.test(path))return respond(404,'route-not-found');
   if(active&&path===legacyPublish&&request.method==='POST')return respond(410,'use-national-approval');
