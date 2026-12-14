@@ -11,7 +11,7 @@ assert.equal(injectAssembly(augmented),augmented);
 assert.equal(injectAssembly('<h1>Unrelated</h1>'),'<h1>Unrelated</h1>');
 for(const x of ['民主联盟党','社会民主党','保守党','/territories','/territories/stations','data-election-tier="federal"','data-election-tier="city"','data-election-tier="state"','data-election-tier="district"'])assert.ok(augmented.includes(x),x);
 assert.equal(augmented.replace(/<link rel="stylesheet" href="\/assembly-election-directory.css\?v=1">/,'')
- .replace(/<section class="as-panel xcd" id="xile-chamber-structure-v1"[\s\S]*?<\/section>(?=<header\b[^>]*\bid="proposal-board")/,''),
+ .replace(/<section class="as-panel xcd" id="xile-chamber-structure-v1"[\s\S]*?<\/section>(?=<(?:header|section)\b[^>]*\bid="proposal-board")/,''),
  live);
 let seen=[];
 const worker=createAssemblyStructureWorker({fetchOrigin:async(u,opts)=>{
