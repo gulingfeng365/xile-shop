@@ -67,6 +67,10 @@ export function mountDistrict({scene,canvas,ranges,cores,leaves,redraw}) {
   let active = true;
   const ready = [];
   const loader = new GLTFLoader();
+  const memory = Number(navigator.deviceMemory);
+  const reduced = navigator.connection?.saveData === true || (Number.isFinite(memory) && memory <= 2);
+  const plan = reduced ? ['props','facades'] : ['props','facades','canopy'];
+  canvas.dataset.districtMode = reduced ? 'reduced' : 'full';
   async function install(key) {
     let model;
     try {
@@ -90,10 +94,21 @@ export function mountDistrict({scene,canvas,ranges,cores,leaves,redraw}) {
     canvas.dataset.district = ready.sort().join(',');
     redraw();
   }
-  for (const key of Object.keys(packs)) install(key);
+  // Loading one pack at a time keeps peak decode and GPU memory bounded while
+  // the base street remains immediately playable. Each completed pack redraws.
+  (async()=>{
+    for (const key of plan) {
+      if (!active) break;
+      canvas.dataset.districtLoading = key;
+      await install(key);
+    }
+    if (active) delete canvas.dataset.districtLoading;
+  })();
   return () => {
     active = false;
     delete canvas.dataset.district;
+    delete canvas.dataset.districtLoading;
+    delete canvas.dataset.districtMode;
     // Mounted meshes belong to the existing scene disposer.
   };
 }

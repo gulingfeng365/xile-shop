@@ -173,7 +173,15 @@ function forest(geom,mat,poses,colors,shadow){
 const crownCores=forest(new T.IcosahedronGeometry(.76,0),new T.MeshStandardMaterial({roughness:.99}),cores,coreColor,true);
 const crownLeaves=forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
 const lighting=illuminate(renderer,scene,mesh,materials,mart);
-const {sun,worldLight}=lighting;
+const {sun,worldLight,setWeather}=lighting;
+const onWeather=event=>{
+ const detail=event.detail;
+ const style=detail?.style||detail?.weather||detail;
+ if(setWeather(style))frame();
+};
+window.addEventListener('xile:weather',onWeather);
+const initialWeather=window.XileExploreWeather?.state?.();
+if(initialWeather)setWeather(initialWeather.style||initialWeather.weather);
 let sedan=null;
 function installParkedCar(model,binding){
  sedan=binding;
@@ -209,6 +217,7 @@ function dispose(){
  walker?.dispose();walker=null;inspectMode=0;
  if(disposed)return;
  disposed=true;stopDistrict?.();
+ window.removeEventListener('xile:weather',onWeather);
  const textures=new Set();
  scene.traverse(item=>{
    if(!item.isMesh)return;
