@@ -95,11 +95,18 @@ export async function signNativeV3Issue({env,id,verifiedOwnerRelease,pins,vetted
  need(await crypto.subtle.verify('Ed25519',publicKey,bytes(signature),msg),'inconsistent V3 signing key');
  const args=[id,release.planDigest,v.npcManifest,v.authorityPin,issuePolicyDigest,JSON.stringify(vetted.optionIds),vetted.privateSeed,policyJson];
  const meta=[id,release.planDigest,pins.owner.keyId,ownerReleaseDigest,roleScopeDigest,issuePolicyDigest,approvedAtUtcMs,expiresAtUtcMs,signature];
- const result=await db.batch([q('INSERT INTO xile_ref_station_v3_issue_policy VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(election_id) DO NOTHING',...args),
-  q('INSERT INTO xile_ref_station_v3_owner_extension VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(election_id) DO NOTHING',...meta)]);
- need(result.every(x=>x.success),'native V3 issuance not committed');
- const saved=await q('SELECT e.signature,p.issue_digest FROM xile_ref_station_v3_owner_extension e JOIN xile_ref_station_v3_issue_policy p USING(election_id) WHERE e.election_id=?',id).first();
- need(saved?.issue_digest===issuePolicyDigest&&saved.signature===signature,'signed native V3 issue receipt drift');
+ const readSaved=()=>q('SELECT e.signature,p.issue_digest FROM xile_ref_station_v3_owner_extension e JOIN xile_ref_station_v3_issue_policy p USING(election_id) WHERE e.election_id=?',id).first();
+ const exact=r=>r?.issue_digest===issuePolicyDigest&&r.signature===signature;
+ const prior=await readSaved();
+ if(prior)need(exact(prior),'signed native V3 issue receipt drift');
+ else{
+  try{
+   const out=await db.batch([q('INSERT INTO xile_ref_station_v3_issue_policy VALUES(?,?,?,?,?,?,?,?)',...args),
+     q('INSERT INTO xile_ref_station_v3_owner_extension VALUES(?,?,?,?,?,?,?,?,?)',...meta)]);
+   need(out.every(x=>x.success),'native V3 issuance not committed');
+  }catch(e){if(!exact(await readSaved()))throw e;}
+  need(exact(await readSaved()),'signed native V3 issue receipt drift');
+ }
  return {id,planDigest:release.planDigest,countModel:MAP_VERSION_V3,authorized:true,published:false};
 }
 const hashish=x=>typeof x==='string'&&H.test(x);
