@@ -78,21 +78,21 @@
     },
     {
       "id": "official-trust-bindings",
-      "state": "blocked",
+      "state": "running",
       "owner": "formal signing custody",
       "dependsOn": [
         "national-geography-pin"
       ],
-      "blocker": "Production has no independently provisioned approved signing custody or authority for official world eligibility and no formal territory manifest.",
+      "blocker": "Three private attestation role keys provisioned and disabled. Verified owner-session proof, roster authority, and signing entry points are not yet bound to production.",
       "acceptance": [
-        "private server-only custody",
-        "distinct verifier and writer bindings",
-        "game-derived roster approved and independently auditable"
+        "one human approval by the configured owner account",
+        "three distinct server role keys, plus separate technical approval attestation",
+        "frozen, authoritative voter roster and replay-safe release approval"
       ]
     },
     {
       "id": "national-integration",
-      "state": "queued",
+      "state": "running",
       "owner": "integration lead",
       "dependsOn": [
         "national-stations-v2",
@@ -120,7 +120,10 @@
       ]
     }
   ],
-  "nextExecutable": [],
+  "nextExecutable": [
+    "official-trust-bindings",
+    "national-integration"
+  ],
   "releaseGuard": "National referendum is a separate release. Avoid further scale/visual work until authority and formal voter sources are integrated; compatible dark deployments are allowed but do not fulfill official launch. No fabricated production inputs or autonomous official contests.",
-  "releaseBlocker": "No production signer custody or authority-backed world eligibility/provider, no official chamber territory. Release operations remain separate from these tested branches."
+  "releaseBlocker": "National: wire verified draft/roster and owner-session private approval, verify the exact production build and no legacy fallback; chamber territory and candidate authority are separate."
 }

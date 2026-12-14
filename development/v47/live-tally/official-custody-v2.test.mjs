@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {custodyPinsV2,custodyApprovalBytesV2,custodyReleaseBytesV2,createOfficialCustodyV2} from './official-custody-v2.mjs';
+import {createPrimaryOwnerGrantReaderV2} from './official-owner-grant.mjs';
+import {createOfficialOwnerCustodyV2,custodyOwnerPinsV2,custodyOwnerApprovalBytesV2,custodyOwnerReleaseBytesV2,custodyPinsV2,custodyApprovalBytesV2,custodyReleaseBytesV2,createOfficialCustodyV2} from './official-custody-v2.mjs';
 import {binding,scopes,roles,hex,bytes,endpoint,digest} from './official-custody-wire.mjs';
 import {lockedCustodyManifestV2} from './official-custody-manifest.mjs';
 import {createPrimaryCustodyGrantReaderV2} from './official-custody-grant.mjs';
@@ -15,7 +16,7 @@ const h=n=>n.toString(16).padStart(64,'0');
 const id='c38-ref-fixture',now=Date.now(),buildDigest=h(123);
 const request=x=>new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:bytes(x)});
 const schema=name=>readFileSync(new URL('./'+name+'.sql',import.meta.url),'utf8');
-async function fixture(){
+async function fixture(single=false){
  const secret=new Map(),env={XILE_OWNER_UID:'unit-test-only'};
  const key=async role=>{
   const {privateKey,publicKey}=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
@@ -24,8 +25,9 @@ async function fixture(){
  };
  const publicPins={signers:await Promise.all(scopes.map(async (scope,i)=>({...await key(scope),scope,custodianId:'custodian-'+i,
    notBefore:now-360000,notAfter:now+360000,notBeforeEvidence:h(400+i)}))),
-  officers:await Promise.all(roles.map(async (role,i)=>({...await key(role),role,officialId:'officer-'+i})))};
- const pins=await custodyPinsV2(publicPins);
+  ...(single?{owner:{...await key('owner'),role:'referendum-owner',officialId:env.XILE_OWNER_UID}}:
+   {officers:await Promise.all(roles.map(async (role,i)=>({...await key(role),role,officialId:'officer-'+i})))})};
+ const pins=single?await custodyOwnerPinsV2(publicPins,env.XILE_OWNER_UID):await custodyPinsV2(publicPins);
  const sql=new DatabaseSync(':memory:');
  sql.exec('PRAGMA foreign_keys=OFF;');
  for(const name of ['schema','certification-persistence','referendum-publication-persistence','npc-v2-snapshot-authority'])sql.exec(schema(name));
@@ -42,35 +44,40 @@ async function fixture(){
  const g={id,commitment:h(1),approvalEpoch:h(2),preview:false,environment:'production',expiresAtUtcMs:now+180000,
   trustRoot:pins.trustRoot,active:true,revoked:false};
  const sign=async(role,msg)=>hex(await crypto.subtle.sign('Ed25519',secret.get(role),await msg));
- g.approvals=await Promise.all(roles.map(async role=>({role,approvedAt:now-10,
+ if(single){
+  Object.assign(g,{approvalMode:'single-owner-v1',ownerUid:env.XILE_OWNER_UID,scope:'nationwide-referendum-only',
+   kind:'referendum',registry:h(4),buildDigest,npcAuthorityDigest:h(102),approvedAt:now-10});
+  g.ownerSignature=await sign('owner',custodyOwnerApprovalBytesV2(pins,g));
+ }else g.approvals=await Promise.all(roles.map(async role=>({role,approvedAt:now-10,
   signature:await sign(role,custodyApprovalBytesV2(pins,g,role,now-10))})));
  const args={env,publicPins,buildDigest,readCurrentGrant:async()=>g};
- const api=await createOfficialCustodyV2(args);
+ const api=single?await createOfficialOwnerCustodyV2(args):await createOfficialCustodyV2(args);
  const c={source:'xile_world_now',revision:1,anchorServerMs:now-600,anchorWorldMs:now-30000,
   serverMs:now,worldMs:now,rate:50};
  const p={id,kind:'referendum',status:'approved',preview:false,approvalPin:h(3),registry:h(4),commitment:g.commitment,
-  eligibilityDigest:h(5),lawDigest:h(6),scopeId:'all',clockRevision:1,clockAnchorServerMs:c.anchorServerMs,clockAnchorWorldMs:c.anchorWorldMs,
+  eligibilityDigest:h(5),lawDigest:h(6),scopeId:single?g.scope:'all',clockRevision:1,clockAnchorServerMs:c.anchorServerMs,clockAnchorWorldMs:c.anchorWorldMs,
   opensAt:now+60000,closesAt:now+600000};
- const gate=newAdministrativePublicationGate({authorize:async()=>({verified:true,role:'superadmin',allowed:['publish-referendum']}),
+ const gate=newAdministrativePublicationGate({ownerUid:single?env.XILE_OWNER_UID:undefined,authorize:async()=>({verified:true,officialId:env.XILE_OWNER_UID,role:'superadmin',allowed:['publish-referendum']}),
   readClock:async()=>c,readProposal:async()=>p,readTerritory:async()=>null,readSigningCustody:api.readSigningCustody,
   readLaw:async()=>({id:'xile-next-referendum-equal-v1',approved:true,official:true,digest:p.lawDigest,
    playerWeight:1,politicalNpcWeight:1,validBallots:'yes+no',outcome:'strict-majority-of-combined-valid',tie:'not-passed',zeroValid:'no-result'}),
   readVerifiedRosters:async()=>({verified:true,frozen:true,registry:p.registry,commitment:p.commitment,pollId:id,clockRevision:1,
-   frozenAt:now-10,eligibilityDigest:p.eligibilityDigest,scope:'all',player:{namespace:'account-uid',root:h(7),registered:1,distinct:1},
+   frozenAt:now-10,eligibilityDigest:p.eligibilityDigest,scope:p.scopeId,player:{namespace:'account-uid',root:h(7),registered:1,distinct:1},
    politicalNpc:{namespace:'political-cid',root:h(8),identityRoot:h(9),registered:500,distinct:500,population:25000000,
     parts:Array.from({length:500},(_,i)=>({first:1+50000*i,count:50000,registered:1,root:h(500+i)}))}})});
  const ready=await gate.check(id,{});
  assert.equal(ready.ready,true);
  await assert.rejects(api.readVerifiedRelease(id));
  Object.assign(g,{status:'enabled',buildDigest,planDigest:ready.planDigest,npcAuthorityDigest:h(102)});
- g.confirmations=await Promise.all(roles.map(async role=>({role,signature:await sign(role,custodyReleaseBytesV2(pins,g,role))})));
+ if(single)g.ownerConfirmation=await sign('owner',custodyOwnerReleaseBytesV2(pins,g));
+ else g.confirmations=await Promise.all(roles.map(async role=>({role,signature:await sign(role,custodyReleaseBytesV2(pins,g,role))})));
  // Only the columns in the live contract are queried. No poll is ever opened.
  sql.prepare('INSERT INTO xile_ref_publication_approval VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(id,g.planDigest,'1',c.anchorWorldMs,c.anchorServerMs,p.opensAt,p.closesAt,p.registry,g.commitment,h(7),h(8),1,500,25000000,'[]','unused');
  sql.prepare('INSERT INTO xile_ref_npc_v2_authority VALUES (?,?,?,?,?,?,?)')
   .run(id,'{}',g.npcAuthorityDigest,'A','a'.repeat(128),'B','b'.repeat(128));
  const authority=createOfficialAuthority({env,currentUser:async()=>null,sha256:async()=>null,...api});
- return {sql,args,env,pins,g,api,config,authority};
+ return {sql,args,env,pins,g,api,config,authority,secret};
 }
 test('deterministic dark bundle, no active routes or credentials, rejects all challenges',async()=>{
  assert.deepEqual(locked,await lockedCustodyManifestV2());
@@ -143,4 +150,58 @@ test('D1 custody journal uses separate phases, immutable proof rows and primary 
  sql.prepare('INSERT INTO xile_ref_custody_retired VALUES(?,?,?)').run('trust-root',g.trustRoot,Date.now());
  assert.equal((await authority.readReleaseState(id)).confirmed,false);
  assert.throws(()=>sql.exec('DELETE FROM xile_ref_custody_retired'),/immutable/);
+});
+
+test('national owner: same-origin owner session is mandatory; three separate service keys and one approval UID',async()=>{
+ const {env,api,g}=await fixture(true);
+ assert.equal(api.verifySignerCustody.mode,'single-owner-v1');
+ const custody=await api.readSigningCustody(id);
+ assert.equal(custody.ownerUid,env.XILE_OWNER_UID);assert.equal(custody.ownerApproval.officialId,custody.ownerUid);
+ assert.equal(custody.ownerApproval.role,'referendum-owner');assert.equal('approvals' in custody,false);
+ const proof=await api.verifySignerCustody(await api.readVerifiedRelease(id));
+ assert.equal(new Set([proof.ownerPublicKeyDigest,...proof.signerPublicKeyDigests]).size,4);
+ const origin='https://xn--fjqs1p.shop',sha256=s=>digest(new TextEncoder().encode(s));
+ const tag=await sha256(JSON.stringify(['civic-session-v1',env.XILE_OWNER_UID,h(9)]));
+ const req=new Request(origin+'/api/admin/governance/referendums/'+id+'/publish',{
+  method:'POST',headers:{Origin:origin,'X-Xile-Civic-Session':tag}});
+ let session={user:{id:env.XILE_OWNER_UID},tokenHash:h(9)};
+ const auth=createOfficialAuthority({env,sha256,currentUser:async()=>session,ownerApprovalMode:'single-owner-v1',...api});
+ const cap=await auth.authenticateOwner(req);
+ assert.ok(cap);assert.equal((await auth.authorizeFor(id)(cap)).officialId,g.ownerUid);
+ session={user:{id:'other-user'},tokenHash:h(9)};
+ assert.equal(await auth.authorizeFor(id)(cap),null);assert.equal(await auth.authenticateOwner(req),null);
+});
+test('single owner cannot be reassigned, impersonated by a role, replayed as another decision or silently downgraded',async()=>{
+ const {args,authority,env,g,pins}=await fixture(true);
+ assert.equal((await authority.readReleaseState(id)).confirmed,true);
+ for(const patch of [{ownerUid:'other'},{ownerSignature:g.ownerConfirmation},{ownerConfirmation:g.ownerSignature},
+  {registry:h(53)},{planDigest:h(54)},{commitment:h(55)},{buildDigest:h(56)},{npcAuthorityDigest:h(57)},
+  {approvedAt:g.approvedAt+1},{expiresAtUtcMs:g.expiresAtUtcMs-1},{scope:'city'},{kind:'assembly'},
+  {preview:true},{approvals:[]},{ownerConfirmation:''},{revoked:true}]){
+  const saved={...g};Object.assign(g,patch);assert.equal((await authority.readReleaseState(id)).confirmed,false);
+  for(const k of Object.keys(patch))delete g[k];Object.assign(g,saved);
+ }
+ const mixed={signers:pins.signers,owner:{...pins.owner,publicKey:pins.signers[0].publicKey}};
+ await assert.rejects(custodyOwnerPinsV2(mixed,env.XILE_OWNER_UID),/collision/);
+ await assert.rejects(createOfficialCustodyV2(args),/bundle/);
+ env.XILE_OWNER_UID='other';
+ await assert.rejects(createOfficialOwnerCustodyV2(args),/identity/);
+ assert.equal((await authority.readReleaseState(id)).confirmed,false);
+});
+test('single owner journal keeps ownership implicit in trust root, rejects unauthorized plan or retirement',async()=>{
+ const {args,env,sql,g}=await fixture(true);
+ const ddl=schema('official-owner-grant');sql.exec(ddl);sql.exec(ddl);
+ const api=await createOfficialOwnerCustodyV2({...args,readCurrentGrant:createPrimaryOwnerGrantReaderV2(env)});
+ const authority=createOfficialAuthority({env,currentUser:async()=>null,sha256:async()=>null,ownerApprovalMode:'single-owner-v1',...api});
+ const vals=[id,g.trustRoot,g.approvalEpoch,g.registry,g.commitment,g.buildDigest,g.npcAuthorityDigest,g.approvedAt,g.expiresAtUtcMs,g.ownerSignature];
+ sql.prepare('INSERT INTO xile_ref_owner_custody VALUES(?,?,?,?,?,?,?,?,?,?)').run(...vals);
+ assert.equal((await api.readSigningCustody(id)).approved,true);
+ assert.equal((await authority.readReleaseState(id)).confirmed,false);
+ const ins=sql.prepare('INSERT INTO xile_ref_owner_plan VALUES(?,?,?)');
+ assert.throws(()=>ins.run(id,h(200),g.ownerConfirmation),/mismatched/);
+ ins.run(id,g.planDigest,g.ownerConfirmation);
+ assert.equal((await authority.readReleaseState(id)).confirmed,true);
+ sql.prepare('INSERT INTO xile_ref_owner_retired VALUES(?,?,?)').run('approval-epoch',g.approvalEpoch,now);
+ assert.equal((await authority.readReleaseState(id)).confirmed,false);
+ assert.throws(()=>sql.exec('DELETE FROM xile_ref_owner_retired'),/immutable/);
 });
