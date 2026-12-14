@@ -1,12 +1,18 @@
 {
   "version": "xile-civic-ballot-policy-2026-12-14",
-  "basis": "Project owner's confirmed selection on 2026-12-14 Asia/Shanghai",
+  "basis": "Project owner's confirmed selections on 2026-12-14 06:56 and 08:56 Singapore time: one ballot, choose one of two lanes; Sainte-Laguë party allocation and unresolved final-seat ties.",
   "scope": "Formal chamber elections at each eligible jurisdiction and tier",
   "format": "one-of-two-v1",
   "selectionsPerEligibleVoterPerContest": 1,
-  "chooseOneOf": ["party-list", "reserved-independent"],
-  "weights": {"player": 1, "political-npc": 1},
+  "chooseOneOf": [
+    "party-list",
+    "reserved-independent"
+  ],
+  "weights": {
+    "player": 1,
+    "political-npc": 1
+  },
   "preserveExistingIndependentSeatQuotas": true,
-  "partySeatAllocationMethod": null,
-  "tiePolicy": null
+  "partySeatAllocationMethod": "sainte-lague-v1",
+  "tiePolicy": "leave-unresolved-v1"
 }
