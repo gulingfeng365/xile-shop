@@ -36,3 +36,12 @@ export default class NationalDrafts extends WorkerEntrypoint {
   try{return await (await resolve(this.env)).readBoundDraft(id);}catch{return null;}
  }
 }
+
+// Read-only service binding for the world and Pages proof verifiers. It
+// cannot create drafts, even via a service-bound HTTP request.
+export class C38DraftReader extends WorkerEntrypoint {
+ async fetch(){return deny();}
+ async readBoundDraft(id){
+  try{return await (await resolve(this.env)).readBoundDraft(id);}catch{return null;}
+ }
+}
