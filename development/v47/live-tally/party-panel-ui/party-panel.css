@@ -1,0 +1,65 @@
+#xile-game-party-registry[data-party-ui="v5"]{
+ --xp-text:#1d2623;--xp-muted:#4e6259;--xp-line:#ccd9d1;--xp-white:#fff;--xp-paper:#f5f8f4;
+ --xp-primary:#194e43;--xp-primary-light:#e8f3ed;--xp-heritage:#b38043;--xp-danger:#8b2f2b;
+ width:auto;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;color:var(--xp-text);
+ border:1px solid var(--xp-line);border-radius:22px;background:var(--xp-paper);padding:clamp(12px,3vw,26px);
+}
+#xile-game-party-registry *{box-sizing:border-box}
+#xile-game-party-registry [hidden]{display:none!important}
+#xile-game-party-registry .xp-header{padding:clamp(16px,4vw,30px);border-radius:16px;background:#174239;color:#fff;border-top:4px solid #d5ad6a}
+#xile-game-party-registry .xp-kicker{color:#c8e0d4;font-size:.8rem;letter-spacing:.095em;font-weight:700}
+#xile-game-party-registry h2{margin:.3rem 0 .4rem;color:inherit;font-size:clamp(1.6rem,6vw,2.35rem);line-height:1.2}
+#xile-game-party-registry .xp-header p{margin:0;color:#edf7f0;line-height:1.6}
+#xile-game-party-registry .xp-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:16px 0 12px;padding:4px;background:#e2ebe5;border-radius:13px}
+#xile-game-party-registry button{min-height:44px;border-radius:10px;padding:9px 12px;border:1px solid var(--xp-line);background:var(--xp-white);color:var(--xp-primary);font:inherit;font-weight:700;cursor:pointer}
+#xile-game-party-registry button:disabled{opacity:.55;cursor:wait}
+#xile-game-party-registry button:focus-visible,#xile-game-party-registry summary:focus-visible,#xile-game-party-registry :is(select,input,textarea):focus-visible{outline:3px solid #438e78;outline-offset:2px}
+#xile-game-party-registry .xp-tabs button{width:100%;min-width:0;padding-inline:3px;font-size:.93rem;border-color:transparent;background:transparent}
+#xile-game-party-registry .xp-tabs [aria-selected="true"]{border-color:var(--xp-line);background:var(--xp-white);color:#173d34;box-shadow:0 1px 3px #233c3022}
+#xile-game-party-registry .xp-pane{min-width:0;padding:4px 0 0}
+#xile-game-party-registry h3{margin:8px 0 12px;color:var(--xp-text);font-size:1.23rem;line-height:1.35}
+#xile-game-party-registry h4{margin:12px 0 8px;color:var(--xp-text)}
+#xile-game-party-registry .xp-cards,#xile-game-party-registry .xp-chips{list-style:none;padding:0;margin:0}
+#xile-game-party-registry .xp-cards,#xile-game-party-registry .xp-queue,#xile-game-party-registry .xp-active,#xile-game-party-registry .xp-questions{display:grid;gap:10px}
+#xile-game-party-registry :is(.xp-party,.xp-empty,.xp-admin-card,.xp-basics,.xp-question-group,.xp-meter,.xp-note){min-width:0;border:1px solid var(--xp-line);border-radius:13px;background:var(--xp-white)}
+#xile-game-party-registry .xp-party{border-inline-start:4px solid #609183;padding:12px}
+#xile-game-party-registry .xp-party[data-seed="true"]{border-inline-start-color:var(--xp-heritage)}
+#xile-game-party-registry .xp-party-head,#xile-game-party-registry .xp-admin-row{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#xile-game-party-registry .xp-party-head>div{flex:1 1 125px;min-width:0}
+#xile-game-party-registry .xp-name{display:block;font-size:1.08rem;line-height:1.4}
+#xile-game-party-registry .xp-meta,#xile-game-party-registry .xp-muted,#xile-game-party-registry .xp-optional{font-size:.79rem;color:var(--xp-muted)}
+#xile-game-party-registry .xp-position{margin-top:12px;padding-top:10px;border-top:1px solid var(--xp-line)}
+#xile-game-party-registry .xp-position p{margin:0 0 10px}
+#xile-game-party-registry dl{margin:0}
+#xile-game-party-registry dt{margin:10px 0 3px;font-weight:700}
+#xile-game-party-registry dd{margin:0;padding-bottom:8px;border-bottom:1px solid #e7ede9;line-height:1.5}
+#xile-game-party-registry .xp-chips{display:flex;flex-wrap:wrap;gap:6px}
+#xile-game-party-registry .xp-chip{background:var(--xp-primary-light);color:var(--xp-primary);border-radius:12px;padding:4px 9px;font-size:.85rem}
+#xile-game-party-registry .xp-note,#xile-game-party-registry .xp-empty,#xile-game-party-registry .xp-admin-card,#xile-game-party-registry .xp-basics,#xile-game-party-registry .xp-meter{padding:12px;margin:0;color:var(--xp-text)}
+#xile-game-party-registry .xp-note{margin-bottom:10px;line-height:1.55}
+#xile-game-party-registry .xp-basics{display:grid;gap:12px;margin-bottom:10px}
+#xile-game-party-registry .xp-basics label{display:block}
+#xile-game-party-registry :is(input,select,textarea){display:block;width:100%;max-width:100%;min-height:44px;margin:5px 0 0;padding:9px;border:1px solid #aebfb5;border-radius:8px;background:var(--xp-white);color:var(--xp-text);font:inherit;font-size:max(16px,1rem);line-height:1.4}
+#xile-game-party-registry textarea{resize:vertical}
+#xile-game-party-registry .xp-meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-bottom:10px;font-size:.9rem;font-weight:700}
+#xile-game-party-registry progress{grid-column:1/-1;width:100%;height:9px;accent-color:var(--xp-primary)}
+#xile-game-party-registry .xp-question-group>summary{min-height:48px;cursor:pointer;padding:11px;list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px}
+#xile-game-party-registry .xp-question-group>summary::-webkit-details-marker{display:none}
+#xile-game-party-registry .xp-question-group>summary::before{content:'+';color:var(--xp-primary);font-weight:800;font-size:1.15rem}
+#xile-game-party-registry .xp-question-group[open]>summary::before{content:'−'}
+#xile-game-party-registry .xp-group-title{font-weight:750;line-height:1.3}
+#xile-game-party-registry .xp-group-count{font-size:.78rem;color:var(--xp-muted);white-space:nowrap}
+#xile-game-party-registry .xp-group-count[data-done="true"]{color:var(--xp-primary);font-weight:750}
+#xile-game-party-registry .xp-group-body{padding:0 10px 8px;border-top:1px solid var(--xp-line)}
+#xile-game-party-registry .xp-question{border:0;border-bottom:1px solid #e7ede9;min-width:0;margin:11px 0 0;padding:0 0 11px}
+#xile-game-party-registry .xp-question:last-child{border-bottom:0}
+#xile-game-party-registry .xp-question legend{line-height:1.5;font-weight:700;padding:0}
+#xile-game-party-registry .xp-submit,#xile-game-party-registry .xp-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;margin-top:12px}
+#xile-game-party-registry .xp-submit button,#xile-game-party-registry .xp-approve{background:var(--xp-primary);color:#fff;border-color:var(--xp-primary)}
+#xile-game-party-registry .xp-danger{color:var(--xp-danger)}
+#xile-game-party-registry .xp-admin-row{padding:10px;border-bottom:1px solid var(--xp-line)}
+#xile-game-party-registry .xp-admin-card p{margin:7px 0;line-height:1.55}
+#xile-game-party-registry .xp-status:not(:empty){padding:9px 12px;margin:12px 0 0;background:var(--xp-primary-light);border-radius:8px;color:var(--xp-primary)}
+#xile-game-party-registry .xp-status:empty{margin:0}
+#xile-game-party-registry .xp-status[data-error="true"]:not(:empty){background:#fff1ef;color:var(--xp-danger)}
+@media(max-width:420px){#xile-game-party-registry .xp-submit button{width:100%}}

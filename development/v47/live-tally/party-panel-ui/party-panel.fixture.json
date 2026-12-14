@@ -1,0 +1,518 @@
+{
+  "directory": {
+    "ok": true,
+    "questionnaireVersion": 3,
+    "canRegister": true,
+    "canReview": true,
+    "questions": [
+      [
+        "economy",
+        "第 1 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "tax",
+        "第 2 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "welfare",
+        "第 3 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "labor",
+        "第 4 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "housing",
+        "第 5 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "transport",
+        "第 6 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "environment",
+        "第 7 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "culture",
+        "第 8 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "rights",
+        "第 9 道游戏政策题",
+        [
+          [
+            "option-a",
+            "优先维持平等保护"
+          ],
+          [
+            "option-b",
+            "逐项修补不公平"
+          ]
+        ]
+      ],
+      [
+        "government",
+        "第 10 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "civil",
+        "第 11 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "purpose",
+        "第 12 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "education",
+        "第 13 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "healthcare",
+        "第 14 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "gender-recognition",
+        "第 15 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "abortion",
+        "第 16 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "migration",
+        "第 17 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "justice",
+        "第 18 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "policing",
+        "第 19 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "privacy",
+        "第 20 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "electoral-system",
+        "第 21 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "referendum",
+        "第 22 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "implementation",
+        "第 23 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "lgbt-rights",
+        "性少数权利与反歧视",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "regional-development",
+        "第 25 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "childcare",
+        "第 26 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "pensions",
+        "第 27 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "food",
+        "第 28 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "resilience",
+        "第 29 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ],
+      [
+        "technology",
+        "第 30 道游戏政策题",
+        [
+          [
+            "option-a",
+            "政策 A"
+          ],
+          [
+            "option-b",
+            "政策 B"
+          ]
+        ]
+      ]
+    ],
+    "parties": [
+      {
+        "id": "democratic-alliance",
+        "name": "民主联盟党",
+        "manifesto": "",
+        "tags": []
+      },
+      {
+        "id": "social-democratic",
+        "name": "社会民主党",
+        "manifesto": "",
+        "tags": []
+      },
+      {
+        "id": "conservative",
+        "name": "保守党",
+        "manifesto": "",
+        "tags": []
+      },
+      {
+        "id": "synthetic-new",
+        "name": "灯塔政策研究党",
+        "manifesto": "单纯测试",
+        "tags": [
+          "基础照护",
+          "公共交通",
+          "<img onerror='alert(1)'>"
+        ]
+      }
+    ],
+    "seedPositions": [
+      {
+        "id": "democratic-alliance",
+        "answers": {
+          "rights": "option-a"
+        }
+      },
+      {
+        "id": "social-democratic",
+        "answers": {
+          "rights": "option-a"
+        }
+      },
+      {
+        "id": "conservative",
+        "answers": {
+          "rights": "option-b",
+          "lgbt-rights": "option-a"
+        }
+      }
+    ]
+  },
+  "review": {
+    "ok": true,
+    "pending": [
+      {
+        "id": "fixture-review",
+        "name": "沙盒新党",
+        "manifesto": "模拟政纲",
+        "form": [
+          {
+            "id": "rights",
+            "choice": "custom",
+            "text": "保留隐私并维护平等"
+          }
+        ],
+        "baseTags": [
+          "自述平等"
+        ],
+        "aiTags": [
+          "政策中立"
+        ],
+        "reuseName": false,
+        "needsAi": true
+      }
+    ],
+    "active": [
+      {
+        "id": "active-fixture",
+        "name": "沙盒已登记党"
+      }
+    ],
+    "archived": [
+      {
+        "id": "archive-fixture",
+        "name": "沙盒已撤下党"
+      }
+    ]
+  }
+}

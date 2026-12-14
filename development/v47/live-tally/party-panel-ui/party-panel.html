@@ -1,0 +1,22 @@
+<link rel="stylesheet" href="/assembly-party-registry.css?v=5"><section id="xile-game-party-registry" class="as-panel" aria-labelledby="xile-party-title" data-party-ui="v5">
+<header class="xp-header"><div class="xp-kicker">原耽国 · 议会与选举</div><h2 id="xile-party-title">政党登记</h2><p>查看政党的公开立场，或登记一个新政党。</p></header>
+<div class="xp-tabs" role="tablist" aria-label="政党登记导航">
+<button type="button" id="xp-tab-roster" role="tab" aria-controls="xp-roster" aria-selected="true" data-xp-tab="roster">名册</button>
+<button type="button" id="xp-tab-register" role="tab" aria-controls="xp-register" aria-selected="false" tabindex="-1" data-xp-tab="register">登记新党</button>
+<button type="button" id="xp-tab-admin" role="tab" aria-controls="xp-admin" aria-selected="false" tabindex="-1" data-xp-tab="admin" hidden>站长管理</button>
+</div>
+<section id="xp-roster" class="xp-pane" role="tabpanel" aria-labelledby="xp-tab-roster">
+<h3>已登记政党</h3><ul class="xp-cards" data-party-list aria-label="已登记政党"><li class="xp-empty">正在读取名册…</li></ul>
+</section>
+<section id="xp-register" class="xp-pane" role="tabpanel" aria-labelledby="xp-tab-register" hidden>
+<h3>登记新党</h3><p class="xp-note">回答 30 道游戏内政策题。固定选项生成自述标签；自填答案或复用已撤下党名，须由站长审核。</p>
+<p class="xp-note" data-signin hidden>登录游戏账号后可以申请登记政党。</p>
+<form data-party-form hidden>
+<fieldset class="xp-basics"><legend>基本资料</legend><label>党名<input name="name" required minlength="2" maxlength="40" autocomplete="off"></label><label>公开政纲 <span class="xp-optional">选填</span><textarea name="manifesto" maxlength="600" rows="3"></textarea></label></fieldset>
+<div class="xp-meter"><label for="xp-progress">立场题进度</label><output data-progress-text aria-live="off">已答 0 / 30 题</output><progress id="xp-progress" value="0" max="30">0 / 30</progress></div>
+<div class="xp-questions" data-questions></div>
+<div class="xp-submit"><button type="submit" data-register-submit>提交登记申请</button></div>
+</form></section>
+<section id="xp-admin" class="xp-pane" role="tabpanel" aria-labelledby="xp-tab-admin" data-party-admin hidden><h3>站长管理</h3><h4>待处理申请</h4><div class="xp-queue" data-queue></div><h4>登记与撤下管理</h4><div class="xp-active" data-active></div></section>
+<p class="xp-status" role="status" data-party-status></p>
+</section><script src="/assembly-party-registry.js?v=5" defer></script>
