@@ -1,4 +1,5 @@
 import {createIntercityPlanner, planningTime} from './planner.mjs';
+import {createPlanningStations} from './planning-stations.mjs';
 
 const at = id => document.getElementById(id);
 const text = (t, name = 'p') => {const e = document.createElement(name);e.textContent = t;return e;};
@@ -25,6 +26,28 @@ async function setup() {
   if (!response.ok) throw new Error('CATALOG_HTTP');
   const planner = await createIntercityPlanner(await response.json());
   const readFrom = populate(planner,'from','YD-XL-XLC'), readTo = populate(planner,'to','YD-HT-01');
+  let stationDirectory=null;
+  function showStations() {
+    if (!stationDirectory) return;
+    for (const [side,read] of [['from',readFrom],['to',readTo]]) {
+      const item=stationDirectory.lookup(read());
+      const box=at(side+'-planning-stations');
+      box.replaceChildren(text((side==='from'?'出发地：':'目的地：')+item.territory.name+' · '+item.count+' 个筹设投票站'));
+      if (item.stations) {
+        const list=text('','ul');
+        for (const s of item.stations) list.append(text(s.name+'（'+s.id+'）','li'));
+        box.append(list);
+      }
+    }
+  }
+  for (const side of ['from','to']) for (const tier of ['state','city','district']) at(side+'-'+tier).addEventListener('change',showStations);
+  void fetch('/api/world/territory-plan',{credentials:'omit',cache:'no-cache'})
+    .then(r=>{if(!r.ok)throw Error('STATION_HTTP');return r.json();})
+    .then(createPlanningStations).then(value=>{
+      stationDirectory=value;
+      at('station-status').textContent='各地数量来自全国政区筹设名册，与城际试算使用同一州、市、区。';
+      showStations();
+    }).catch(()=>{at('station-status').textContent='暂时无法核对筹设投票站目录；仍可试算城际行程。';});
   const show = () => {
     const input = at('depart').value;
     at('legs').replaceChildren();
