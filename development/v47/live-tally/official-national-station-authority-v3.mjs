@@ -209,6 +209,10 @@ export function createV3StationAuthority({readBoundRelease,readAttestation,store
    ...selected(pin,['id','registry','commitment','planDigest','npcManifest','directoryRoot','crosswalkRoot','publicationSealRoot',
     'publishedAtUtcMs','opensAtUtcMs','closesAtUtcMs']),planRoot:approval.planRoot,partitionRoot:approval.partitionRoot});
  }
- return F({prepare,register,readApprovedFutureCrosswalk,readClosedPartitions,readClosedPhasePin,readPublishedPartitions,
+ async function readPreparedPartitions(id){
+  const pin=await readV3Phase(readBoundRelease,id,'prepare');const x=await load('partitions',pin);
+  const expected=await prepare('partitions',id);need(JSON.stringify(x)===JSON.stringify(expected),'prepared-partition-drift');return x;
+ }
+ return F({readPreparedPartitions,prepare,register,readApprovedFutureCrosswalk,readClosedPartitions,readClosedPhasePin,readPublishedPartitions,
    readPublishedPhasePin,readCountPhasePin,readPublicationPinForWallSeal});
 }
