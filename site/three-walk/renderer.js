@@ -179,6 +179,9 @@ const {sun,worldLight,setWeather}=lighting;
 const updateSouth=addSouth(scene,materials);
 const vehicleFleet=mountVehicleFleet(scene);
 let fleetNight=-1;
+let fleetTimer=setInterval(()=>{
+ if(!disposed){vehicleFleet.update(performance.now());frame();}
+},80);
 const onWeather=event=>{
  const detail=event.detail;
  const style=detail?.style||detail?.weather||detail;
@@ -227,6 +230,7 @@ function dispose(){
  walker?.dispose();walker=null;inspectMode=0;
  if(disposed)return;
  disposed=true;stopDistrict?.();
+ clearInterval(fleetTimer);fleetTimer=0;
  vehicleFleet.dispose();
  window.removeEventListener('xile:weather',onWeather);
  const textures=new Set();
