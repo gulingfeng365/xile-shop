@@ -1,3 +1,4 @@
+import {v3RosterSource,bindVerifiedV3Roster} from './c38-v3-verified-roster-binding.mjs';
 // Candidate projection; requires FUTURE version-specific approvals from the
 // trusted control plane. No route, signer, current contest migration or writes.
 import {SCOPE_V3,MAP_VERSION_V3,PHYSICAL_V3,ONLINE_V3,stationIdsV3,stationByIdV3,directoryRootV3,
@@ -26,15 +27,16 @@ export async function crosswalkRootV3(input){
  return digest([format,'crosswalk',v,MAP_VERSION_V3,await directoryRootV3()]);
 }
 
-export async function createC38StationProjectionV3({id,registry,commitment,npcManifest,readPrivatePackage,
+export async function createC38StationProjectionV3({id,registry,commitment,npcManifest,planDigest,rosterBinding,readPrivatePackage,
  readApprovedFutureCrosswalk,eligibility}={}){
  need([readPrivatePackage,readApprovedFutureCrosswalk,eligibility?.readPart].every(x=>typeof x==='function')&&
    is(id,ID)&&[registry,commitment,npcManifest].every(x=>is(x,H)),'trusted-input');
  const text=await readPrivatePackage(npcManifest);
  need(typeof text==='string'&&enc.encode(text).length<=524288&&await hash(text)===npcManifest,'private-package-digest');
  const p=JSON.parse(text),expectedContext={id,registry,commitment};
- // The existing freeze is contest-bound: prior signatures are never copied.
- need(matches(p,expectedContext)&&(await encodeC38RollPackage(p)).text===text&&p.fence.contestId===id&&
+ // Verify the immutable source package in its original namespace.
+ const source=v3RosterSource({id,registry,commitment,npcManifest,planDigest,rosterBinding});
+ need(matches(p,source)&&(await encodeC38RollPackage(p)).text===text&&p.fence.contestId===source.id&&
    p.fence.districts.length===8&&p.fence.districts.every((v,i)=>v===i),'not-new-nationwide-frozen-package');
  const ctx=F({...expectedContext,npcManifest,frozenWorldMs:p.fence.cutoffWorldMs,snapshotRoot:p.snapshotRoot,authorityPin:p.authorityPin});
  const directoryRoot=await directoryRootV3(),crosswalkRoot=await crosswalkRootV3(ctx);
@@ -43,6 +45,7 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
   const pin=await readApprovedFutureCrosswalk(ctx);
   need(pin?.verified===true&&pin.phase==='prepared-unopened'&&pin.revoked===false&&pin.published===false&&
    matches(pin,{...ctx,scope:SCOPE_V3,mappingVersion:MAP_VERSION_V3,directoryRoot,crosswalkRoot,onlineStationId:ONLINE_V3})&&
+   (!rosterBinding||pin.rosterBinding?.bindingRoot===rosterBinding.bindingRoot)&&
    Array.isArray(pin.stationIds)&&pin.stationIds.length===PHYSICAL_V3&&pin.stationIds.every((x,i)=>x===ids[i]),'approved-future-v3-crosswalk-required');
  }
  await verifyFuture();
@@ -51,7 +54,7 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
   await verifyFuture();
   const q=p.parts[part],rows=[],roll=[],members=[],counts=new Uint32Array(PHYSICAL_V3);
   let ordinal=q.first;
-  const evidence=await eligibility.readPart({fence:p.fence,expectedBasis:p.fence.basisDigest,part,commitment,visit(r){
+  const evidence=await eligibility.readPart({fence:p.fence,expectedBasis:p.fence.basisDigest,part,commitment:source.commitment,visit(r){
    need(r?.ordinal===ordinal++&&ordinal<=q.first+q.count&&typeof r.eligible==='boolean','frozen-ordinal');
    if(!r.eligible)return;
    const {cid,station,district,ordinal:o,stationOrigin,stationSourceRoot}=r;
@@ -62,7 +65,7 @@ export async function createC38StationProjectionV3({id,registry,commitment,npcMa
    roll.push(cid);rows.push({row:r,cid,station});
   }});
   need(matches(evidence,{...q,basisDigest:p.fence.basisDigest})&&ordinal===q.first+q.count&&roll.length===q.registered&&
-   await npcV2FrozenRollRoot({contestId:id,commitment,part},roll)===q.rollRoot,'frozen-roll-root');
+   await npcV2FrozenRollRoot({contestId:source.id,commitment:source.commitment,part},roll)===q.rollRoot,'frozen-roll-root');
   for(let first=0;first<rows.length;first+=64){
    const block=rows.slice(first,first+64);
    const mapped=await Promise.all(block.map(r=>projectFrozenNationalSubdivisionV3(
