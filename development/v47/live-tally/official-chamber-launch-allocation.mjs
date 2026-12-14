@@ -17,9 +17,9 @@ const SQL=`SELECT c.contest_id AS contestId,c.scope_id AS scopeId,c.tier,c.rule_
  AND b.directory_revision=c.directory_revision AND b.roster_revision=c.roster_revision
  AND NOT EXISTS(SELECT 1 FROM xile_chamber_contest_stop t WHERE t.contest_id=c.contest_id)`;
 
-export function createOfficialChamberAllocation({db,approvalKeys,readServerUtcMs,resolveFrozenAuthority,readNationalClock=false}={}){
+export function createOfficialChamberAllocation({db,approvalKeys,readServerUtcMs,territoryDirectory,resolveFrozenAuthority,readNationalClock=false}={}){
  need(typeof resolveFrozenAuthority==='function','missing-authority');
- const directory=createChamberTerritoryDirectory({db,approvalKeys,readServerUtcMs});
+ const directory=territoryDirectory??createChamberTerritoryDirectory({db,approvalKeys,readServerUtcMs});
  const readTally=createChamberClosedTally(db,{readNationalClock});
  return async function allocate(contestId){
   const tally=await readTally(contestId);
