@@ -7,7 +7,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  <title>全国公投草案｜喜乐.shop</title>
  <style nonce="${nonce}">body{font-family:system-ui,sans-serif;margin:2rem auto;padding:0 1.15rem;max-width:35rem;color:#202528;line-height:1.55}label{display:block;margin-top:1rem}input{font:inherit;width:100%;box-sizing:border-box;padding:.55rem}button{margin-top:1rem;padding:.6rem 1rem;font:inherit}a{color:#055965}</style>
  <h1>保存全国公投草案</h1><p>只保存草案，不发布、不开放投票。时间填北京时间（UTC+8）。</p>
- <p><a href="/account#desk">登录站主账号</a> · <a href="/elections">返回选举与公投</a></p>
+ <p><a href="/account#desk">登录站主账号</a> · <a href="/referendums">正式公投入口</a> · <a href="/elections">返回旧版选举列表</a></p>
  <p id="status" role="status" aria-live="polite">正在核对站主登录状态…</p>
  <form id="draft" hidden><label>议题<input name="title" maxlength="150" required></label>
  <label>拟开始时间<input name="opens" type="datetime-local" required></label>
@@ -18,7 +18,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  <button type="button" id="fill-reuse">套用原草案与时长</button></section>`:''}
  ${publicationEnabled?`<section id="release" hidden aria-labelledby="review-title"><h2 id="review-title">审核与发布</h2>
  <p>名册签发并验签后才能发布；保存草案不会开票。</p>
- <label>草案编号<input id="release-id" maxlength="44" spellcheck="false" autocomplete="off"></label>
+ <label>选择正式名册<select id="official-roster-picker"><option value="">正在读取……</option></select></label><p id="official-roster-hint" aria-live="polite"></p><label>草案编号<input id="release-id" maxlength="44" spellcheck="false" autocomplete="off"></label>
  <button type="button" id="review">读取验签结果</button>
  <p id="release-data" aria-live="polite"></p><button type="button" id="publish" hidden>批准并正式发布</button></section>`:''}
  <script nonce="${nonce}">
@@ -27,6 +27,19 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  const box=document.getElementById('release'),incoming=location.hash.slice(1),rid=box?.querySelector('#release-id'),read=box?.querySelector('#review'),publish=box?.querySelector('#publish'),details=box?.querySelector('#release-data');
  const goodId=s=>/^c38-ref-[0-9a-f-]{36}$/.test(s||'');let decision=null,releaseBusy=false;
  const announce=s=>{if(details)details.textContent=s;};
+ async function readCatalogue(){
+  if(!box||!tag)return;
+  const picker=box.querySelector('#official-roster-picker'),hint=box.querySelector('#official-roster-hint');
+  try{
+   const res=await fetch('/api/admin/governance/formal-rosters',{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Civic-Session':tag}});
+   if(!res.ok)throw Error();const {rosters}=await res.json();if(!Array.isArray(rosters))throw Error();
+   const rows=rosters.filter(x=>goodId(x?.id)),first=document.createElement('option');
+   first.value='';first.textContent=rows.length?'从已登记的名册选择':'暂无已登记名册';picker.replaceChildren(first);
+   for(const x of rows){const o=document.createElement('option');o.value=x.id;o.textContent=x.title+' · '+fmtDate(x.opensAt)+' · '+({elapsed:'原窗口已过',preparing:'准备中',prepared:'已准备，待发布'}[x.phase]||'状态待核对');o.disabled=x.phase==='elapsed';picker.append(o);}
+   if(rows.some(x=>x.id===rid.value&&x.phase!=='elapsed'))picker.value=rid.value;
+   picker.onchange=()=>{const x=rows.find(y=>y.id===picker.value);if(!x||x.phase==='elapsed')return;rid.value=x.id;rid.dispatchEvent(new Event('input'));hint.textContent=x.phase==='prepared'?'选中名册：'+x.players.toLocaleString('zh-CN')+' 名玩家，'+x.npc.toLocaleString('zh-CN')+' 名 NPC。':'名册正在准备。';if(x.phase==='prepared')read.click();};
+  }catch{hint.textContent='暂时无法读取正式名册列表，仍可用已有草案编号。';}
+ }
  function readyUI(){
   if(!box)return;box.hidden=false;
   if(goodId(incoming))rid.value=incoming;
@@ -100,7 +113,7 @@ export function officialOwnerDraftLanding(request,publicationEnabled=false){
  fetch('/api/elections',{cache:'no-store',credentials:'same-origin',redirect:'error'}).then(r=>{if(!r.ok)throw Error();return r.json();})
  .then(s=>{if(s?.authenticated!==true||s.canPublish!==true||!validTag(s.voterTag)){
   status.textContent='请登录有公投权限的站主账号。';return;
- }const parsedNow=typeof s.serverNow==='number'?s.serverNow:Date.parse(s.serverNow);if(Number.isFinite(parsedNow))serverOffset=parsedNow-Date.now();tag=s.voterTag;form.hidden=false;readyUI();status.textContent='已核对站主登录状态。';if(box&&goodId(incoming))read.click();})
+ }const parsedNow=typeof s.serverNow==='number'?s.serverNow:Date.parse(s.serverNow);if(Number.isFinite(parsedNow))serverOffset=parsedNow-Date.now();tag=s.voterTag;form.hidden=false;readyUI();readCatalogue();status.textContent='已核对站主登录状态。';if(box&&goodId(incoming))read.click();})
  .catch(()=>{status.textContent='登录状态无法核实，请刷新页面。';});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(!tag||btn.disabled)return;
