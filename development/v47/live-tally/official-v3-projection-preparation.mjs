@@ -22,7 +22,7 @@ const candidateKey=pin=>pick(pin,keyFields);
 const cap=2_000_000,pageSize=16;
 
 export function createApprovedV3ProjectionPreparation({readBoundRelease,authority,readPrivatePackage,eligibility,store,
- readVerifiedV3StationPlan}={}){
+ readVerifiedV3StationPlan,reusableSource}={}){
  need(typeof readBoundRelease==='function'&&typeof authority?.readApprovedFutureCrosswalk==='function'&&
    [readPrivatePackage,eligibility?.readPart,store?.getCheckpoint,store?.listCheckpoints,store?.listCompleted,
     store?.putCheckpoint,store?.getCandidate,store?.putCandidate,store?.storeArtifact,store?.readArtifact,
@@ -39,7 +39,7 @@ export function createApprovedV3ProjectionPreparation({readBoundRelease,authorit
   need(eq(pin,next,staticFields),'preopening-authority-or-roster-changed');return next;
  }
  async function compiler(pin){
-  return createC38StationProjectionV3({...pin,readPrivatePackage,eligibility,readApprovedFutureCrosswalk:authority.readApprovedFutureCrosswalk});
+  return createC38StationProjectionV3({...pin,readPrivatePackage,eligibility,reusableSource,readApprovedFutureCrosswalk:authority.readApprovedFutureCrosswalk});
  }
  const validRow=(p,row,part)=>{
   need(row&&row.part===part&&row.npcManifest===p.npcManifest&&row.crosswalkRoot===p.crosswalkRoot&&
