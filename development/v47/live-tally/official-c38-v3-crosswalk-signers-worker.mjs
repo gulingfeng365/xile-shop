@@ -93,4 +93,33 @@ export class C38V3CrosswalkSigner extends WorkerEntrypoint{
     JSON.stringify(await env.V3_ATTEST_AUTHORITY.prepareCrosswalk(id))===JSON.stringify(approved),'changed V3 release');
   return {role,keyId,signedAtUtcMs,signature};
  }
+
+ async attestIndex(id){return this.attestV3Next(id,'index');}
+ async attestPartition(id){return this.attestV3Next(id,'partitions');}
+ async attestV3Next(id,kind){
+  const e=this.env,role=e.C38_CROSSWALK_ROLE,keyId=e.C38_CROSSWALK_KEY_ID;
+  need(fit(ID,id)&&['index','partitions'].includes(kind)&&['directory','roll-witness'].includes(role)&&e.ENVIRONMENT==='production'&&
+   e.V3_INDEX_AUTHORITY?.prepareIndex&&e.V3_INDEX_AUTHORITY?.preparePartition&&!e.OWNER_APPROVAL_ED25519_PKCS8,'v3 station signer scope');
+  const pin=JSON.parse(e.XILE_C38_STATION_PINS).find(p=>p.keyId===keyId&&p.role===role);
+  need(pin&&fit(H,pin.publicKey)&&fit(/^302e020100300506032b657004220420[a-f0-9]{64}$/,e.C38_CROSSWALK_PRIVATE_KEY),'v3 key scope');
+  const read=()=>kind==='index'?e.V3_INDEX_AUTHORITY.prepareIndex(id):e.V3_INDEX_AUTHORITY.preparePartition(id);
+  const a=await read(),signedAtUtcMs=Date.now();
+  need(a?.id===id&&fit(H,a.planRoot)&&signedAtUtcMs<(kind==='index'?a.binding?.opensAtUtcMs:a.opensAtUtcMs),'late or unmatched V3 plan');
+  const wire=kind==='index'?(()=>{
+   const b=a.binding;
+   need(b?.id===id&&b.mappingVersion==='xile-national-station-policy-v3'&&b.rollKind==='new-contest-signed-roll-v1'&&
+    [b.npcManifest,b.planDigest,b.crosswalkRoot,b.directoryRoot].every(x=>fit(H,x)),'invalid V3 index plan');
+   return ['xile-official-station-index/3','freeze',role,keyId,signedAtUtcMs,b,a.planRoot];
+  })():(()=>{
+   need(a.format==='xile-official-national-station-attestation/3'&&a.kind==='partitions'&&a.mappingVersion==='xile-national-station-policy-v3'&&
+     fit(H,a.partitionRoot)&&fit(H,a.npcManifest),'invalid V3 partition plan');
+   return [a.format,'partitions',role,keyId,signedAtUtcMs,a];
+  })();
+  const input=new TextEncoder().encode(JSON.stringify(wire)),secret=from(e.C38_CROSSWALK_PRIVATE_KEY);
+  let privateKey;try{privateKey=await crypto.subtle.importKey('pkcs8',secret,'Ed25519',false,['sign']);}finally{secret.fill(0);}
+  const v=await crypto.subtle.importKey('raw',from(pin.publicKey),'Ed25519',false,['verify']);
+  const signature=hex(await crypto.subtle.sign('Ed25519',privateKey,input));
+  need(await crypto.subtle.verify('Ed25519',v,from(signature),input)&&JSON.stringify(await read())===JSON.stringify(a),'V3 plan changed while signing');
+  return {role,keyId,signedAtUtcMs,signature};
+ }
 }
