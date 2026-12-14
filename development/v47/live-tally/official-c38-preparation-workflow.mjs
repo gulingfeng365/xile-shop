@@ -46,7 +46,7 @@ export class PrepareOfficialC38Draft extends WorkflowEntrypoint{
    need(r?.id===id&&has(H,r.basisDigest)&&r.population===25000000,'fence-unsupported');
    return {basisDigest:r.basisDigest,parts:Math.ceil(r.population/50000)};
   });
-  await step.do('require actual authenticated policy interpretation',one,async()=>{await draft(env,id);await readEffectivePlan(env,id,f.basisDigest);return true;});
+  await step.do('require actual authenticated policy interpretation',one,async()=>{await draft(env,id);const p=await env.POLICY.ensure(id);need(p?.id===id&&p.basisDigest===f.basisDigest&&p.verified===true,'policy-terms-signature-not-verified');await readEffectivePlan(env,id,f.basisDigest);return true;});
   await step.do('archive verified political memories for this frozen cutoff',work,async()=>{await draft(env,id);const r=await env.MEMORY.archive(id);need(r?.id===id&&has(H,r.memoryRoot),'policy-memory-not-archived');return {memoryRoot:r.memoryRoot};});
   await step.do('pin signed input against exact basis',work,async()=>{const r=await env.SEALER.stageInput(id);need(r?.id===id&&r.status==='input-verified'&&r.basisDigest===f.basisDigest,'wrong-signed-input');return true;});
   let ready=false,prev=-1;
