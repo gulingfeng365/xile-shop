@@ -25,6 +25,10 @@ console.log(nationalSummary(result.state));
 - `fiscal.mjs` 使用正式游戏货币单位建立收入、支出、债务、福利和公共投资账本。
 - `human-capital.mjs` 处理教育容量、毕业、医疗需求、公共卫生冲击、科研和技能就业。
 - `city.mjs` 处理区域住房、就业、学校、医院、水、电、通信、道路和交通容量。
+- `environment.mjs` 处理能源结构、资源库存、排放、空气水质、废弃物、生物多样性、气候风险和确定性灾害。
+- `public-safety.mjs` 处理治安压力、应急响应、灾害损失、公共信任和社会安全指数。
+- `food-system.mjs` 处理农业产出、库存、损耗、进口依赖、食品价格、短缺和粮食安全。
+- `households.mjs` 处理五分位收入与财富、消费、储蓄、债务、住房负担、贫困和社会流动。
 - `statistics.mjs` 生成月度、季度和年度报告，并审计人口、GDP、财政与账本闭环。
 - `commerce-adapter.mjs` 将订单、工资、企业投资和公共支付事件压缩为幂等的宏观交易记录，只保留金额、行业、企业、地区和权威时间字段。
 - `worker-adapter.mjs` 和 `database/migrations/macro-national.sql` 提供快照、历史、事件、账本和幂等 period receipt 的 D1 边界。

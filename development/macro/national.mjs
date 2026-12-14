@@ -12,6 +12,10 @@ import { createEconomy, advanceMonth, recordTransaction, validateEconomy } from 
 import { createFiscalState, applyFiscalPeriod, validateFiscalState, summarizeFiscalState } from './fiscal.mjs';
 import { createHumanCapitalState, advanceHumanCapital, validateHumanCapitalState, summarizeHumanCapital } from './human-capital.mjs';
 import { createCityState, advanceCityPeriod, nationalSummary as citySummary, validateCityState, microSnapshot } from './city.mjs';
+import { createEnvironmentState, advanceEnvironmentPeriod, summaryEnvironment, validateState as validateEnvironmentState } from './environment.mjs';
+import { createPublicSafetyState, advancePublicSafety, publicSafetySummary, validatePublicSafetyState } from './public-safety.mjs';
+import { createFoodSystem, advanceFoodMonth, foodSummary, validateFoodSystem } from './food-system.mjs';
+import { createHouseholdState, advanceHouseholdMonth, householdSummary, validateHouseholdState } from './households.mjs';
 import { periodFor, stableHash, consistencyReport, validateState as validateStatisticsState } from './statistics.mjs';
 
 export const NATIONAL_SCHEMA = 'xile-national-macro/1';
@@ -131,6 +135,8 @@ function buildFiscal(startWorldMs) { return createFiscalState({ currency: '联�
 function reportState(state, periodKey, worldMs, flows, fiscalReceipt) {
   const pop = populationSummary(state.population), city = citySummary(state.city), econ = state.economy.indicators;
   const fiscal = summarizeFiscalState(state.fiscal), publicSpending = fiscalReceipt?.expenditure ?? 0;
+  const environment = summaryEnvironment(state.environment), safety = publicSafetySummary(state.publicSafety);
+  const food = foodSummary(state.food), households = householdSummary(state.households);
   const investment = econ.investment ?? 0, exports = econ.exports ?? 0, imports = econ.imports ?? 0;
   const gdp = round((econ.consumption ?? 0) + investment + publicSpending + exports - imports);
   const regions = state.city.regions.map(row => ({ id: row.id, name: row.name, total: row.population, population: row.population, employment: row.employed, unemployed: row.unemployed, housingStock: row.housingUnits, averageWage: row.wageIndex, priceIndex: row.costOfLivingIndex }));
@@ -144,6 +150,10 @@ function reportState(state, periodKey, worldMs, flows, fiscalReceipt) {
     health: { patients: state.humanCapital.health.treated, lifeExpectancy: state.humanCapital.health.lifeExpectancy, quality: state.humanCapital.health.index, untreated: state.humanCapital.health.untreated },
     infrastructure: { housingStock: city.housingUnits, schoolCapacity: city.schoolCapacity, hospitalBeds: city.hospitalBeds, energyCapacity: city.energyCapacity, waterCapacity: city.waterCapacity, infrastructureCondition: city.infrastructureCondition },
     development: { qualityOfLife: clamp(round(state.humanCapital.health.index * 40 + (1 - city.housingPressure) * 20 + city.infrastructureCondition * 40), 0, 100), technologyLevel: state.humanCapital.research.technologyLevel, urbanisation: city.population ? 1 : 0 },
+    environment,
+    publicSafety: safety,
+    food,
+    households,
     events: state.events.slice(-20) };
 }
 function fiscalInputs(state, regions, options) {
@@ -174,7 +184,7 @@ function validateNationalState(state) {
   assert(state?.schema === NATIONAL_SCHEMA, 'invalid national schema'); assert(state.worldRate === WORLD_RATE, 'world rate must remain 50x');
   assert(Number.isSafeInteger(state.lastWorldMs) && state.lastWorldMs >= 0, 'invalid national world time'); assert(typeof state.lastPeriodKey === 'string', 'missing national period'); parseMonth(state.lastPeriodKey);
   assert(Number.isSafeInteger(state.revision) && state.revision >= 1, 'invalid national revision'); assert(Array.isArray(state.history) && state.history.length <= 240, 'invalid macro history');
-  assertPopulationInvariant(state.population); validateEconomy(state.economy); validateFiscalState(state.fiscal); validateHumanCapitalState(state.humanCapital); validateCityState(state.city); if (state.latest) validateStatisticsState(state.latest); return true;
+  assertPopulationInvariant(state.population); validateEconomy(state.economy); validateFiscalState(state.fiscal); validateHumanCapitalState(state.humanCapital); validateCityState(state.city); validateEnvironmentState(state.environment); validatePublicSafetyState(state.publicSafety); validateFoodSystem(state.food); validateHouseholdState(state.households); if (state.latest) validateStatisticsState(state.latest); return true;
 }
 export { validateNationalState };
 
@@ -182,8 +192,21 @@ export function createNationalState(options = {}) {
   const startWorldMs = integer(options.worldMs, monthStartWorldMs(options.startPeriod ?? '2026-01')); assert(startWorldMs >= 0, 'worldMs must be non-negative');
   const startPeriod = options.startPeriod ?? periodFor(startWorldMs, 'month'); parseMonth(startPeriod); const regions = defaultRegions(options); const country = String(options.country ?? 'xile');
   const population = buildPopulation(regions, startWorldMs, options.seed ?? 'xile-national-v1'), city = buildCity(regions, startWorldMs, country), economy = buildEconomy(regions, startPeriod), fiscal = buildFiscal(startWorldMs);
+  const populationBaseline = populationSummary(population);
+  const environment = createEnvironmentState({ worldMs: startWorldMs, startPeriod, country, energy: options.energy, resources: options.resources, environment: options.environment, policy: options.environmentPolicy });
+  const publicSafety = createPublicSafetyState({ worldMs: startWorldMs, periodKey: startPeriod, population: populationBaseline.population, policeCapacity: options.policeCapacity, emergencyCapacity: options.emergencyCapacity });
+  const cityBaseline = citySummary(city);
+  const food = createFoodSystem({ periodKey: startPeriod, currency: '联邦币', regions: regions.map(row => ({
+    id: row.id, name: `${row.name}农业带`, population: row.population,
+    arableLand: Math.max(100, row.population * 0.05), cultivatedLand: Math.max(70, row.population * 0.036),
+    yieldPerHectare: 3.8, storageCapacity: Math.max(100, row.population * 0.03), importCapacity: Math.max(50, row.population * 0.004)
+  })) });
+  const households = createHouseholdState({ periodKey: startPeriod, currency: '联邦币', population: populationBaseline.population,
+    households: cityBaseline.households, laborForce: populationBaseline.labourForce, employed: economy.indicators.employment,
+    avgWage: economy.households.avgWage, housingCostPerHousehold: cityBaseline.medianRent, cpiIndex: economy.indicators.cpi,
+    povertyLinePerPerson: economy.households.avgWage * 0.48 });
   const humanCapital = createHumanCapitalState({ startPeriod, population: humanPopulationFrom(regions), facilities: humanFacilities(city), labor: { laborDemand: economy.indicators.employment, employed: economy.indicators.employment } });
-  const state = { schema: NATIONAL_SCHEMA, version: 1, country, seed: String(options.seed ?? 'xile-national-v1'), worldRate: WORLD_RATE, lastWorldMs: startWorldMs, lastPeriodKey: startPeriod, revision: 1, population, economy, fiscal, humanCapital, city, history: [], receipts: {}, events: [], pendingInvestment: {}, latest: null };
+  const state = { schema: NATIONAL_SCHEMA, version: 1, country, seed: String(options.seed ?? 'xile-national-v1'), worldRate: WORLD_RATE, lastWorldMs: startWorldMs, lastPeriodKey: startPeriod, revision: 1, population, economy, fiscal, humanCapital, city, environment, publicSafety, food, households, history: [], receipts: {}, events: [], pendingInvestment: {}, latest: null };
   state.latest = reportState(state, startPeriod, startWorldMs, populationSummary(population).lastFlows, null); validateStatisticsState(state.latest); validateNationalState(state); return state;
 }
 function periodDrivers(options, periodKey) { const byPeriod = options.periods?.[periodKey] ?? {}; return { ...options, ...byPeriod }; }
@@ -201,6 +224,17 @@ export function advanceNationalState(previous, targetWorldMs, options = {}) {
     const periodKey = nextMonth(previous.lastPeriodKey, initialBaseline ? i - 1 : i), input = periodDrivers(options, periodKey), worldMs = periodKey === targetPeriod ? targetWorldMs : monthEndWorldMs(periodKey);
     const popResult = advancePopulation(state.population, 1, input.populationDrivers ?? {}, { historyLimit: 240 }); popResult.state.worldMs = worldMs; const popSummaryValue = populationSummary(popResult.state); state.population = popResult.state;
     let economy = state.economy; for (const event of input.transactions ?? []) economy = recordTransaction(economy, { ...event, periodKey, worldMs });
+    if (periodKey !== state.food.periodKey) {
+      const weatherIndex = input.foodDrivers?.weatherIndex ?? clamp(1 - state.environment.environment.climateRisk * 0.35, 0.55, 1.1);
+      const foodInput = { ...(input.foodDrivers ?? {}), weatherIndex, policy: input.foodPolicy, regions: Object.fromEntries(state.city.regions.map(row => [row.id, {
+        population: row.population,
+        farmInvestment: input.foodDrivers?.regions?.[row.id]?.farmInvestment ?? input.farmInvestmentByRegion?.[row.id] ?? 0,
+        irrigationIndex: input.foodDrivers?.regions?.[row.id]?.irrigationIndex,
+        fertilizerIndex: input.foodDrivers?.regions?.[row.id]?.fertilizerIndex,
+        technologyIndex: state.humanCapital.research.technologyLevel / 100 + 0.5
+      }])) };
+      state.food = advanceFoodMonth(state.food, periodKey, foodInput).state;
+    }
     const cityBefore = citySummary(state.city); economy = advanceMonth(economy, { periodKey, households: { population: popSummaryValue.population, laborForce: popSummaryValue.labourForce, employed: popSummaryValue.employed, avgWage: economy.households.avgWage, consumption: round(cityBefore.population * (economy.households.avgWage || 12) * 0.65), disposableIncome: round(popSummaryValue.employed * (economy.households.avgWage || 12)) }, demandByIndustry: input.demandByIndustry, governmentDemand: sum(Object.values(state.pendingInvestment)), policy: input.economicPolicy }); state.economy = economy;
     const fiscalResult = applyFiscalPeriod(state.fiscal, { periodKey, startWorldMs: state.fiscal.lastWorldMs, worldMs, regions: fiscalInputs(state, state.city.regions, input), config: input.fiscalPolicy }); state.fiscal = fiscalResult.state;
     const popFlows = popResult.periods.at(-1)?.regions ?? [], cityRegions = Object.fromEntries(popFlows.map(flow => [flow.regionId, { flows: { births: flow.births, deaths: flow.deaths, inMigration: flow.inMigration, outMigration: flow.outMigration } }]));
@@ -208,6 +242,51 @@ export function advanceNationalState(previous, targetWorldMs, options = {}) {
     const growth = Number.isFinite(state.economy.indicators.growthRate) ? state.economy.indicators.growthRate : 0; const employmentRate = state.economy.indicators.laborForce ? state.economy.indicators.employment / state.economy.indicators.laborForce : 0.6;
     state.city = advanceCityPeriod(state.city, { periodKey, worldMs, months: 1, regions: cityRegions, economy: { gdpGrowthRate: growth, employmentRate }, investment: investments }).state; state.pendingInvestment = {};
     state.humanCapital = advanceHumanCapital(state.humanCapital, humanInput(state, periodKey, state.city, fiscalResult.receipt, popSummaryValue, input));
+    const cityAfter = citySummary(state.city);
+    if (periodKey !== state.households.periodKey) {
+      state.households = advanceHouseholdMonth(state.households, {
+        periodKey, worldMs, population: popSummaryValue.population, households: cityAfter.households,
+        laborForce: popSummaryValue.labourForce, employed: economy.indicators.employment,
+        avgWage: economy.households.avgWage, housingCostPerHousehold: cityAfter.medianRent,
+        cpiIndex: economy.indicators.cpi * (state.food.national.priceIndex / 100),
+        transfers: fiscalResult.receipt.transfers, educationInvestment: fiscalResult.receipt.publicInvestment,
+        wageGrowth: economy.indicators.averageWage && state.households.drivers.avgWage
+          ? economy.indicators.averageWage / state.households.drivers.avgWage - 1 : 0,
+        unemploymentShock: economy.indicators.unemploymentRate ?? 0
+      }).state;
+    }
+    const utilityDemand = state.city.regions.reduce((total, row) => total + (row.utilities.waterDemand ?? 0) + (row.utilities.energyDemand ?? 0), 0);
+    const environmentResult = advanceEnvironmentPeriod(state.environment, { periodKey, worldMs, drivers: {
+      population: popSummaryValue.population,
+      economicOutput: economy.indicators.realGdp ?? economy.indicators.nominalGdp ?? 0,
+      industrialOutput: economy.indicators.output ?? 0,
+      transportEnergy: state.city.regions.reduce((total, row) => total + (row.infrastructure.transitDemand ?? 0) * 0.25, 0),
+      energyDemand: input.energyDemand ?? 0,
+      waterDemand: utilityDemand,
+      policy: input.environmentPolicy,
+      disasters: input.environmentDisasters,
+      climateRisk: input.climateRisk,
+      environment: input.environment
+    } });
+    state.environment = environmentResult.state;
+    const safetyPolicy = input.publicSafetyPolicy ?? {};
+    const disasterShock = environmentResult.receipt.disasters.reduce((total, item) => total + (item.severity ?? 0), 0);
+    const serviceQuality = clamp((state.humanCapital.health.index + cityAfter.infrastructureCondition) / 2, 0, 1);
+    const safetyResult = advancePublicSafety(state.publicSafety, {
+      periodKey, worldMs, population: popSummaryValue.population,
+      unemploymentRate: economy.indicators.unemploymentRate ?? 0,
+      inequalityIndex: input.inequalityIndex ?? 0.35,
+      serviceQuality,
+      infrastructureCondition: cityAfter.infrastructureCondition,
+      healthShock: input.healthShock ?? 0,
+      climateRisk: state.environment.environment.climateRisk,
+      disasterShock,
+      policeSpending: safetyPolicy.policeSpending ?? round(popSummaryValue.population * 2),
+      emergencySpending: safetyPolicy.emergencySpending ?? round(popSummaryValue.population * 1.5),
+      policeCapacity: safetyPolicy.policeCapacity,
+      emergencyCapacity: safetyPolicy.emergencyCapacity
+    });
+    state.publicSafety = safetyResult.state;
     const flows = popResult.periods.at(-1)?.totals ?? {}, report = periodSnapshot(state, periodKey, worldMs, flows, fiscalResult.receipt);
     report.revision = state.revision + 1;
     const stateHash = stableHash(report); const receipt = Object.freeze({ periodKey, worldMs, revision: state.revision + 1, stateHash, fiscal: fiscalResult.receipt, replayed: false });
@@ -216,6 +295,6 @@ export function advanceNationalState(previous, targetWorldMs, options = {}) {
   validateNationalState(state); return { state, periods: applied, replayed: false };
 }
 export function nationalSummary(state) {
-  validateNationalState(state); const report = state.latest; return { schema: NATIONAL_SCHEMA, worldRate: WORLD_RATE, worldMs: state.lastWorldMs, periodKey: state.lastPeriodKey, revision: state.revision, population: report?.population?.total ?? 0, gdp: report?.economy?.gdp ?? 0, realGdp: report?.economy?.realGdp ?? 0, growthRate: state.economy.indicators.growthRate ?? 0, cpi: state.economy.indicators.cpi ?? 100, unemploymentRate: report?.economy?.laborForce ? report.economy.unemployment / report.economy.laborForce : 0, averageWage: report?.economy?.wages ?? 0, publicDebt: report?.fiscal?.publicDebt ?? 0, treasuryCash: report?.fiscal?.cashBalance ?? 0, housingStock: report?.infrastructure?.housingStock ?? 0, lifeExpectancy: report?.health?.lifeExpectancy ?? 0, technologyLevel: report?.development?.technologyLevel ?? 0, historyPeriods: state.history.length };
+  validateNationalState(state); const report = state.latest; return { schema: NATIONAL_SCHEMA, worldRate: WORLD_RATE, worldMs: state.lastWorldMs, periodKey: state.lastPeriodKey, revision: state.revision, population: report?.population?.total ?? 0, gdp: report?.economy?.gdp ?? 0, realGdp: report?.economy?.realGdp ?? 0, growthRate: state.economy.indicators.growthRate ?? 0, cpi: state.economy.indicators.cpi ?? 100, unemploymentRate: report?.economy?.laborForce ? report.economy.unemployment / report.economy.laborForce : 0, averageWage: report?.economy?.wages ?? 0, publicDebt: report?.fiscal?.publicDebt ?? 0, treasuryCash: report?.fiscal?.cashBalance ?? 0, housingStock: report?.infrastructure?.housingStock ?? 0, lifeExpectancy: report?.health?.lifeExpectancy ?? 0, technologyLevel: report?.development?.technologyLevel ?? 0, safetyIndex: report?.publicSafety?.safetyIndex ?? 0, foodSecurity: report?.food?.foodSecurity ?? 0, foodPriceIndex: report?.food?.priceIndex ?? 100, incomeGini: report?.households?.incomeGini ?? 0, povertyRate: report?.households?.povertyRate ?? 0, carbonPpm: report?.environment?.environment?.carbonPpm ?? 0, renewableShare: report?.environment?.energy?.renewableShare ?? 0, historyPeriods: state.history.length };
 }
 export { microSnapshot };

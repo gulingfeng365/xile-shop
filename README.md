@@ -8,6 +8,6 @@
 
 ## 宏观国家模拟
 
-`development/macro/` 包含按统一世界时间批量运行的人口、经济企业、财政、教育医疗科研、城市基础设施和国家统计内核。`development/macro/runner.mjs` 负责从已验证的世界时钟样本补算已关闭月份，并通过 `database/migrations/macro-national.sql` 的幂等快照、历史、事件和账本表持久化。账户 D1 的结账事件通过 `database/migrations/macro-input-queue.sql` 进入不含玩家身份的宏观输入队列，调度器提交周期后确认消费。公开统计读取入口为 `/api/world/macro`，浏览器总览页为 `/macro.html`。所有宏观测试使用隔离虚构数据。
+`development/macro/` 包含按统一世界时间批量运行的人口、经济企业、财政、教育医疗科研、城市基础设施、能源环境、公共安全、食品供应链、家庭分配和国家统计内核。`development/macro/runner.mjs` 负责从已验证的世界时钟样本补算已关闭月份，并通过 `database/migrations/macro-national.sql` 的幂等快照、历史、事件和账本表持久化。账户 D1 的结账事件通过 `database/migrations/macro-input-queue.sql` 进入不含玩家身份的宏观输入队列，调度器提交周期后确认消费。公开统计读取入口为 `/api/world/macro`，浏览器总览页为 `/macro.html`。所有宏观测试使用隔离虚构数据。
 
 从 `main` 切任务分支，先看 AGENTS.md。通过 PR 审查后再合并。这个仓库没有配置生产自动部署；现有 Cloudflare 绑定与用户数据不迁移。
