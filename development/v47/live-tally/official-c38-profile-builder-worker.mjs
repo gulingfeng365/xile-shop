@@ -1,3 +1,4 @@
+import {prepareNpcPoliticalMemory} from '../voting-model/npc-political-memory.mjs';
 // Private profile reconstruction. The approved immutable input documents pin
 // the synthetic-game baseline recipe and legitimate overlays at the official
 // cutoff; they do not treat unknown new adults as existing baseline records.
@@ -139,6 +140,32 @@ export class C38UnsealedProfileSource extends WorkerEntrypoint{
 // counter independently verifies the detached signature and the pinned bytes.
 export class C38MemoryAuthorityRead extends WorkerEntrypoint{
  async fetch(){return deny();}
+ // Pre-seal bridge: independently verifies the signed historical archive for
+ // the exact real draft's already frozen cutoff. It neither selects a memory
+ // root on its own nor fills an empty/unknown history.
+ async verifyArchived(x){
+  const e=this.env?.XILE_ELECTION_DB;
+  need(this.env?.ENVIRONMENT==='production'&&this.env.XILE_C38_PROFILES==='approved'&&typeof e?.prepare==='function'&&
+   exact(x,['id','memoryRoot','worldMs','clockRevision','identityRoot'])&&fit(ID,x.id)&&fit(H,x.memoryRoot)&&fit(H,x.identityRoot)&&
+   n(x.worldMs,1767225600000,253402271999999)&&n(x.clockRevision,1,2147483647),'preseal-memory-scope');
+  const m=await db(e).prepare(`SELECT m.bundle_json,m.public_key,m.key_id
+    FROM xile_ref_national_fences f JOIN xile_ref_national_lifecycle l ON l.election_id=f.election_id AND l.basis_digest=f.basis_digest
+    JOIN xile_ref_national_drafts d ON d.election_id=f.election_id JOIN civic_elections c ON c.id=f.election_id
+    JOIN xile_c38_signed_political_memory m ON m.memory_root=? AND m.cutoff_world_ms=? AND m.clock_revision=?
+    WHERE f.election_id=? AND c.kind='referendum' AND c.opens_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    AND json_extract(f.fence_json,'$.cutoffWorldMs')=m.cutoff_world_ms AND json_extract(f.fence_json,'$.clockRevision')=m.clock_revision
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=f.election_id)
+    AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=f.election_id)`)
+    .bind(x.memoryRoot,x.worldMs,x.clockRevision,x.id).first();
+  need(typeof m?.bundle_json==='string'&&m.bundle_json.length<=1000000&&m.public_key===this.env.XILE_C38_MEMORY_PUBLIC_KEY&&
+   m.key_id===this.env.XILE_C38_MEMORY_KEY_ID,'missing-memory-signing-authority');
+  const bundle=JSON.parse(m.bundle_json);
+  need(exact(bundle,['manifest','signature','publicKey','pin'])&&bundle.publicKey===m.public_key&&bundle.pin?.keyId===m.key_id&&
+   bundle.pin.root===x.memoryRoot&&bundle.pin.cutoffWorldMs===x.worldMs&&bundle.pin.clockRevision===x.clockRevision,'unbound-memory-proof');
+  const model=await prepareNpcPoliticalMemory(bundle);
+  need(model.fence.root===x.memoryRoot&&model.fence.clockRevision===x.clockRevision,'invalid-memory-signature');
+  return Object.freeze({...x,verified:true});
+ }
  async readAuthority({root,pin,contestId}={}){
   const e=this.env?.XILE_ELECTION_DB;
   need(this.env?.ENVIRONMENT==='production'&&this.env.XILE_C38_PROFILES==='approved'&&typeof e?.prepare==='function'&&
