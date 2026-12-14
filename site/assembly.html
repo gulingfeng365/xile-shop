@@ -7,7 +7,7 @@
   <meta name="description" content="查看联邦、州、市、区议会的席位设置和选举信息，另可参与站内议案表决。">
   <link rel="stylesheet" href="/assembly.css?v=20261213a">
   <link rel="stylesheet" href="/parliament.css?v=41">
-  <script defer src="/parliament.js?v=m47"></script>
+  <script defer src="/parliament.js?v=national-chamber-candidate2"></script>
   <script defer src="/assembly.js?v=20261213a"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script><link rel="stylesheet" href="/civic-digest.css?v=m47">
 <script defer src="/civic-digest.js?v=m47"></script>
@@ -89,6 +89,20 @@
         <nav class="cd-links" aria-label="全站选务"><a href="/elections">全部公告 ↗</a><a href="/elections?kind=election&amp;stage=closed">历次选举 ↗</a><a href="/elections?kind=referendum&amp;stage=closed">历次公投 ↗</a></nav>
       </section>
     </div>
+    <section class="as-panel" id="chamber-election-panel" aria-labelledby="chamber-election-title">
+      <h3 id="chamber-election-title">本级议会选举</h3>
+      <p id="chamber-election-notice" role="status" aria-live="polite">正在读取本级选举公告…</p>
+      <div id="chamber-election-parties"></div>
+      <div id="chamber-election-cards"></div>
+      <details id="chamber-owner-panel" hidden>
+        <summary>发起全国议会选举</summary>
+        <form id="chamber-owner-form">
+          <label>已审核提案编号 <input name="proposal" required maxlength="96" autocomplete="off"></label>
+          <button type="submit" class="as-button">发起已审核选举</button>
+        </form>
+        <p role="status" id="chamber-owner-status"></p>
+      </details>
+    </section>
   </section>
 
   <header class="as-hero" id="proposal-board">
