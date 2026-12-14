@@ -14,11 +14,13 @@ const planQuery=`SELECT p.*,e.registry,e.commitment,e.end_ms
  FROM xile_ref_station_plan p JOIN xile_new_referendum e ON e.id=p.election_id
  JOIN xile_ref_publication_seal s ON s.election_id=e.id
  LEFT JOIN xile_ref_publication_revoked r ON r.election_id=e.id
- WHERE p.election_id=? AND r.election_id IS NULL`;
+ LEFT JOIN xile_ref_npc_v2_authority_revoked vr ON vr.contest_id=e.id
+ WHERE p.election_id=? AND r.election_id IS NULL AND vr.contest_id IS NULL`;
 const stateQuery=`SELECT p.* FROM xile_ref_station_publication p
  JOIN xile_new_referendum e ON e.id=p.election_id
  LEFT JOIN xile_ref_publication_revoked r ON r.election_id=e.id
- WHERE p.election_id=? AND p.plan_root=? AND e.closed_by_ms=? AND r.election_id IS NULL`;
+ LEFT JOIN xile_ref_npc_v2_authority_revoked vr ON vr.contest_id=e.id
+ WHERE p.election_id=? AND p.plan_root=? AND e.closed_by_ms=? AND r.election_id IS NULL AND vr.contest_id IS NULL`;
 export function createVerifiedStationReaders({db,pins}={}){
  if(typeof db?.prepare!=='function'||!Array.isArray(pins)||pins.length<3||pins.length>30)throw Error('station-store:unconfigured');
  const keys=new Map(),publicKeys=new Set();

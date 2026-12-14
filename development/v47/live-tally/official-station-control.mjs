@@ -7,7 +7,7 @@ const ok=(v,m)=>{if(!v)throw Error('station-control:'+m);};
 const is=(s,re)=>typeof s==='string'&&re.test(s);
 const raw=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
 const digest=async val=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',W.encode(val))),v=>v.toString(16).padStart(2,'0')).join('');
-const electionSQL=`SELECT e.id,e.registry,e.commitment,e.player_roll,e.npc_roll,e.end_ms,e.closed_by_ms,json_extract(w.manifest_json,'$.worldMs') AS frozen_world_ms,
+const electionSQL=`SELECT e.id,e.registry,e.commitment,e.player_roll,e.npc_roll,e.start_ms,e.end_ms,e.closed_by_ms,json_extract(w.manifest_json,'$.worldMs') AS frozen_world_ms,
  json_extract(w.manifest_json,'$.text') AS proposal_text,w.manifest_digest AS world_authority
  FROM xile_new_referendum e JOIN xile_ref_publication_seal s ON s.election_id=e.id
  JOIN xile_ref_publication_approval a ON a.election_id=e.id AND a.plan_digest=s.plan_digest
@@ -34,7 +34,7 @@ export function createOfficialStationControl({db,signers,readFrozenStations,read
  async function event(q,electionId){
   ok(is(electionId,CID),'invalid-election');
   const e=await q(electionSQL,electionId).first();
-  ok(e?.id===electionId&&is(e.registry,HEX)&&is(e.commitment,HEX)&&int(e.end_ms,253402271999999)
+  ok(e?.id===electionId&&is(e.registry,HEX)&&is(e.commitment,HEX)&&int(e.start_ms,253402271999999)&&int(e.end_ms,253402271999999)&&e.start_ms<e.end_ms
     &&int(e.player_roll)&&int(e.npc_roll),'unsealed-or-revoked');
   return e;
  }
@@ -42,7 +42,7 @@ export function createOfficialStationControl({db,signers,readFrozenStations,read
   async freeze(electionId){
    const d=primary(),q=(s,...x)=>d.prepare(s).bind(...x),e=await event(q,electionId);
    const clock=await readWorldClock();
-   ok(clock?.rate===50&&int(clock.worldMs,253402271999999)&&clock.worldMs<e.end_ms&&e.closed_by_ms===null,'freeze-window');
+   ok(clock?.rate===50&&int(clock.worldMs,253402271999999)&&clock.worldMs<e.start_ms&&e.closed_by_ms===null,'freeze-window');
    const authority=await readApprovedPreset({id:electionId,registry:e.registry,text:e.proposal_text,worldMs:e.frozen_world_ms});
    ok(authority?.verified===true&&authority.authorityPin===e.world_authority&&is(authority.snapshotRoot,HEX),'missing-approved-world-snapshot');
    const source=await readFrozenStations({id:electionId,registry:e.registry,commitment:e.commitment,frozenWorldMs:e.frozen_world_ms,
@@ -70,7 +70,7 @@ export function createOfficialStationControl({db,signers,readFrozenStations,read
    const c=await readWorldClock();
    ok(c?.rate===50&&int(c.worldMs,253402271999999),'clock-unavailable');
    const added=await q(`INSERT INTO xile_ref_station_plan SELECT ?,?,?,?,?,?,? FROM xile_new_referendum e
-    WHERE e.id=? AND e.closed_by_ms IS NULL AND e.end_ms>? AND e.commitment=? AND e.registry=?
+    WHERE e.id=? AND e.closed_by_ms IS NULL AND e.start_ms>? AND e.commitment=? AND e.registry=?
     AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=e.id)
     AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=e.id)
     AND NOT EXISTS(SELECT 1 FROM xile_ref_station_plan p WHERE p.election_id=e.id)`,
@@ -114,11 +114,11 @@ export function createOfficialStationControl({db,signers,readFrozenStations,read
    const payload=JSON.stringify({serial,registry:e.registry,commitment:e.commitment,closedAt:e.closed_by_ms,reports});
    ok(payload.length<=4194304,'checkpoint-size');
    const proof=await sign('tally-auditor','counted',electionId,plan.plan_root,serial,await digest(payload));
-   const notRevoked=' AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=?)';
+   const notRevoked=' AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=?) AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=?)';
    const saved=last?await q('UPDATE xile_ref_station_publication SET serial=?,payload=?,key_id=?,signature=? WHERE election_id=? AND plan_root=? AND serial=?'+notRevoked,
-    serial,payload,...proof,electionId,plan.plan_root,last.serial,electionId).run():
+    serial,payload,...proof,electionId,plan.plan_root,last.serial,electionId,electionId).run():
     await q('INSERT INTO xile_ref_station_publication SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM xile_ref_station_publication WHERE election_id=?)'+notRevoked,
-     electionId,plan.plan_root,serial,payload,...proof,electionId,electionId).run();
+     electionId,plan.plan_root,serial,payload,...proof,electionId,electionId,electionId).run();
    ok(saved.meta?.changes===1,'publication-raced-or-revoked');
    return {completed:reports.length,replayed:false};
   }

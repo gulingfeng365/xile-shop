@@ -497,6 +497,7 @@ const civicElectionEndpoint = (() => {
   const listSQL = `WITH clock(ts) AS (SELECT ${timeSQL}),
     listed AS (
       SELECT e.* FROM civic_publications p JOIN civic_elections e ON e.id=p.election_id CROSS JOIN clock c
+      WHERE e.id NOT GLOB 'c38-ref-*'
       ORDER BY CASE WHEN e.opens_at<=c.ts AND c.ts<e.closes_at THEN 0 WHEN c.ts<e.opens_at THEN 1 ELSE 2 END,
         CASE WHEN c.ts<e.closes_at THEN e.opens_at END ASC,e.closes_at DESC,e.id LIMIT 48
     ), summary AS MATERIALIZED (
@@ -591,6 +592,7 @@ const civicElectionEndpoint = (() => {
     if(typeof electionId!=='string'||!slug.test(electionId)||typeof optionId!=='string'||!slug.test(optionId)||
       typeof requestId!=='string'||!uuid4.test(requestId)||typeof voterTag!=='string') return invalid();
     if(!equalText(tag,voterTag)) return reply({error:'登录状态已改变，请刷新页面后重新确认。'},409);
+    if(electionId.startsWith('c38-ref-')) return reply({error:'请从该公投的正式入口提交选票。'},404);
     const fingerprint=await sha256(JSON.stringify(['civic-receipt-v1',electionId,user.id,requestId,optionId]));
     const written=await db.prepare(castSQL).bind(electionId,user.id,fingerprint,optionId).first();
     if(written?.inserted===1) return reply({ok:true,replayed:false},201);

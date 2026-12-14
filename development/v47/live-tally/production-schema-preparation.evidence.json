@@ -1,0 +1,92 @@
+{
+  "recordedAt": "2026-12-14T01:01:00Z",
+  "scope": "additive schema only; not a deployment",
+  "productionPagesUnchanged": true,
+  "oldCivicDefinitionCount": 27,
+  "oldCivicDefinitionsUnchanged": true,
+  "referendum": {
+    "ok": true,
+    "steps": [
+      {
+        "module": "schema",
+        "confirmed": 7
+      },
+      {
+        "module": "certification-persistence",
+        "confirmed": 20
+      },
+      {
+        "module": "referendum-publication-persistence",
+        "confirmed": 13
+      },
+      {
+        "module": "referendum-revocation-barrier",
+        "confirmed": 8
+      },
+      {
+        "module": "npc-v2-private-ballots",
+        "confirmed": 4
+      },
+      {
+        "module": "referendum-entropy",
+        "confirmed": 8
+      },
+      {
+        "module": "npc-v2-snapshot-authority",
+        "confirmed": 8
+      },
+      {
+        "module": "npc-v2-count-runner",
+        "confirmed": 5
+      },
+      {
+        "module": "official-c38-player-cast-guard",
+        "confirmed": 2
+      },
+      {
+        "module": "official-station-read-store",
+        "confirmed": 8
+      }
+    ],
+    "check": {
+      "new_contests": 0,
+      "station_plans": 0,
+      "station_updates": 0,
+      "idle_gate": 1,
+      "objects": 82
+    }
+  },
+  "world": {
+    "ok": true,
+    "applied": [
+      {
+        "file": "chamber-directory.sql",
+        "results": 8
+      },
+      {
+        "file": "chamber-nomination-persistence.sql",
+        "results": 29
+      },
+      {
+        "file": "chamber-ballot-persistence.sql",
+        "results": 28
+      },
+      {
+        "file": "c38-eligibility-freeze.sql",
+        "results": 15
+      },
+      {
+        "file": "official-chamber-launch-actor.sql",
+        "results": 1
+      }
+    ],
+    "objects": 81,
+    "rows": {
+      "official_territories": 0,
+      "new_civic_events": 0,
+      "world_rate": 50
+    }
+  },
+  "officialSigningConfigured": false,
+  "territoryApproved": false
+}

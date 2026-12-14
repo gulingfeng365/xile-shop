@@ -65,6 +65,7 @@ function rosterGood(p,r,c){
  const a=r.player,b=r.politicalNpc,parts=b?.parts;
  if(a?.namespace!=='account-uid'||b?.namespace!=='political-cid'
    ||![a,b].every(x=>is(x.root,HASH)&&n(x.registered,0,NPC_MAX)&&x.distinct===x.registered)
+   ||(p.kind==='referendum'&&!n(a.registered,1,1000))
    ||a.root===b.root||!n(b.population,NPC_MIN,NPC_MAX)||!is(b.identityRoot,HASH)
    ||!Array.isArray(parts)||!n(parts.length,1,10_000))return false;
  let cursor=1,total=0;

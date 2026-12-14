@@ -77,8 +77,9 @@
   // layer of a public record changes shape, don't guess who's included.
   function legacyRoster(s,e) {
     const exact=(item,keys)=>Object.keys(item).length===keys.length&&keys.every(k=>Object.hasOwn(item,k));
+    const {officialReferendums,...playerSnapshot}=s;
     return s.clock==='server-utc'&&
-      exact(s,['serverNow','clock','configured','authenticated','voterTag','canPublish','elections'])&&
+      exact(playerSnapshot,['serverNow','clock','configured','authenticated','voterTag','canPublish','elections'])&&
       exact(e,['id','title','kind','stage','opensAt','closesAt','eligible','hasVoted','registered','cast','options'])&&
       e.options.every(o=>exact(o,['id','label','votes']));
   }
@@ -191,7 +192,54 @@
   // handlers untouched; no credential, receipt, choice or title goes into the URL.
   const search=byId('cd-search'),kind=byId('cd-kind'),phase=byId('cd-stage');
   const lookup=byId('cd-query'),hits=byId('cd-hits');
+  // C38 is a separate, game-time catalog. Never pass these records to the
+  // player-only ballot form, or treat an older player's tally as a joint result.
+  let officialRequest;
+  const labels={scheduled:'即将开始',open:'投票中','awaiting-close':'已截止',
+    counting:'计票中','counted-awaiting-certification':'待确认',certified:'已确认',cancelled:'已撤销'};
+  async function officialCard({id,title},signal) {
+    try {
+      const response=await fetch('/api/governance/referendums/'+encodeURIComponent(id)+'/progress',
+        {headers:{Accept:'application/json'},cache:'no-store',credentials:'same-origin',redirect:'error',signal});
+      if(response.status!==200 || !/^application\/json\b/i.test(response.headers.get('content-type')||''))return null;
+      const data=await response.json();
+      if(data?.source!=='official'||data.available!==true||data.id!==id||
+        typeof data.phase!=='string'||!Object.hasOwn(labels,data.phase)||
+        (data.phase==='certified'&&data.certificationVerified!==true))return null;
+      const box=el('article',undefined,'card guide');
+      box.dataset.kind='referendum';
+      box.dataset.stage=data.phase==='scheduled'?'upcoming':data.phase==='open'?'open':'closed';
+      box.dataset.electionId=id;
+      const top=el('div',undefined,'card-head');
+      top.append(el('span','公投 · 世界时间'),el('span',labels[data.phase],'pill'));
+      box.append(top,el('h2',title));
+      if(data.phase!=='cancelled'){
+        const link=el('a','查看投票站进度 →');
+        link.href='/referendum-count?id='+encodeURIComponent(id);
+        link.setAttribute('aria-label','查看投票站进度：'+title);
+        box.append(link);
+      }
+      return box;
+    }catch{return null;}
+  }
+  async function appendOfficial(s) {
+    if(!s.configured||!Array.isArray(s.officialReferendums)||!s.officialReferendums.length)return;
+    const ids=new Set(s.elections.map(e=>e.id));
+    const rows=s.officialReferendums.slice(0,3).filter(row=>{
+      if(!row||typeof row.id!=='string'||!/^c38-ref-[A-Za-z0-9_-]{1,54}$/.test(row.id)||
+        ids.has(row.id)||!nonblank(row.title)||row.title.length>150)return false;
+      ids.add(row.id);return true;
+    });
+    const request=officialRequest=new AbortController();
+    const timeout=setTimeout(()=>request.abort(),8000);
+    const cards=(await Promise.all(rows.map(row=>officialCard(row,request.signal)))).filter(Boolean);
+    clearTimeout(timeout);
+    if(request!==officialRequest||!cards.length)return;
+    list.prepend(...cards);
+    empty.hidden=true;search.hidden=false;applyFilters();
+  }
   function resetList(){
+    officialRequest?.abort();officialRequest=null;
     search.hidden=true; hits.textContent=''; list.replaceChildren();
   }
   function applyFilters(){
@@ -204,9 +252,9 @@
       article.hidden=!include;
       if(include)shown++;
     }
-    const total=list.children.length;
+    const total=list.children.length,limited=list.querySelectorAll('article:not(.guide)').length===48;
     hits.textContent=(shown?'显示 '+shown+' / '+total+' 场':'没有匹配公告，请更换条件。')+
-      (total===48?'　仅检索本次返回的 48 场，较早记录可能未列出。':'');
+      (limited?'　较早记录可能未列出。':'');
   }
   function fromLocation(){
     const params=new URL(location.href).searchParams;
@@ -237,6 +285,7 @@
     timestamp.textContent = '服务器更新于 ' + moment(s.serverNow) + '（UTC+8）';
     empty.hidden = s.elections.length !== 0;
     resetList();
+    void appendOfficial(s);
     if (!s.elections.length) {
       empty.querySelector('h2').textContent = s.configured ? '暂无选举或公投公告' : '全站投票尚未开放';
       empty.querySelector('p').textContent = s.configured
@@ -250,7 +299,7 @@
       || (a.stage === 'closed' ? Date.parse(b.closesAt) - Date.parse(a.closesAt) : Date.parse(a.opensAt) - Date.parse(b.opensAt)));
     ordered.forEach((e, i) => list.append(card(e, s, i)));
     search.hidden=false;applyFilters();
-    message((s.authenticated ? '已登录' : '访客浏览') + ' · ' + ordered.filter(e=>e.stage==='open').length + ' 场投票中');
+    message((s.authenticated ? '已登录' : '访客浏览') + (s.officialReferendums?.length?' · 玩家名册：':' · ') + ordered.filter(e=>e.stage==='open').length + ' 场投票中');
   }
   async function api(payload) {
     const controller = new AbortController();
@@ -346,3 +395,4 @@
   });
   refreshList();
 })();
+

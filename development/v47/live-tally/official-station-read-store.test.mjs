@@ -11,6 +11,7 @@ async function setup(){
   CREATE TABLE xile_new_referendum(id TEXT PRIMARY KEY,registry TEXT,commitment TEXT,end_ms INTEGER,closed_by_ms INTEGER);
   CREATE TABLE xile_ref_publication_seal(election_id TEXT PRIMARY KEY);
   CREATE TABLE xile_ref_publication_revoked(election_id TEXT PRIMARY KEY);
+  CREATE TABLE xile_ref_npc_v2_authority_revoked(contest_id TEXT PRIMARY KEY);
   INSERT INTO xile_new_referendum VALUES('${id}','${H('a')}','${H('b')}',120,NULL);`);
  raw.exec(readFileSync(new URL('./official-station-read-store.sql',import.meta.url),'utf8'));
  const db={prepare:sql=>({bind:(...args)=>({first:async()=>raw.prepare(sql).get(...args)??null})}),withSession(){return this;}};

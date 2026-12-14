@@ -88,7 +88,8 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
       &&N(event.clock_revision,1,revision)&&is(H,event.source_root)&&event.min_cid===event.cid&&event.max_cid===event.cid
       &&(event.kind==='residence'?location(event.district,event.station):(['outside','deceased'].includes(event.kind)&&event.district===null&&event.station===null)),
       'invalid-world-projection');
-    contexts.set(event.ordinal,{cid:event.cid,deceased:event.kind==='deceased',resident:event.kind==='residence',district:event.district});
+    contexts.set(event.ordinal,{cid:event.cid,deceased:event.kind==='deceased',resident:event.kind==='residence',district:event.district,
+      station:event.station,kind:event.kind,root:event.source_root});
     after=event.ordinal;
    }
    if(batch.results.length<500)break;
@@ -105,7 +106,7 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
      req(b.seq===seq+i&&N(b.birth_world_ms,MIN,worldMs)&&N(b.clock_revision,1,revision)
        &&location(b.district,b.station)&&is(H,b.source_root),'invalid-birth-record');
      const cid=bornC38Cid(b.seq);
-     yield {ordinal:POP+b.seq,uid:cid,worldMs,profile:{cid,district:b.district,station:b.station,
+     yield {ordinal:POP+b.seq,uid:cid,worldMs,birthRoot:b.source_root,profile:{cid,district:b.district,station:b.station,
        censusTier:'political',birthMs:b.birth_world_ms,age:ageAtWorldTime(b.birth_world_ms,worldMs),adult:ageAtWorldTime(b.birth_world_ms,worldMs)>=18,aliveInBaseline:true}};
     }
    }
@@ -117,11 +118,19 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
      &&p.censusTier==='political'&&typeof p.adult==='boolean'&&typeof p.aliveInBaseline==='boolean'
      &&location(p.district,p.station)&&(!event||event.cid===p.cid),'misbound-c38-identity');
    seen.add(p.cid);
+   req(ordinal<=POP?(N(p.sourceIndex,0,37881355)&&p.cid==='PN'+String(p.sourceIndex+1).padStart(9,'0')):
+     (p.cid===bornC38Cid(ordinal-POP)&&is(H,x.birthRoot)),'unverified-station-subject');
    const resident=event?event.resident:true,d=event?event.district:p.district;
    const eligible=p.adult&&p.aliveInBaseline&&resident&&!event?.deceased&&allowed.has(d);
    if(eligible){cids.push(p.cid);districtCounts[d]++;}
    if(visit){
-    const picked=visit(Object.freeze({ordinal,cid:p.cid,eligible,district:d,age:p.age,birthMs:p.birthMs,
+    // Numeric location is internal C38 evidence, never a public station or
+    // district ID. Resolve only against the approved territory crosswalk.
+    const station=event?event.station:p.station;
+    req(resident?location(d,station):d===null&&station===null,'invalid-station-location');
+    const picked=visit(Object.freeze({ordinal,cid:p.cid,eligible,district:d,station,
+      stationOrigin:event?event.kind:(ordinal<=POP?'census':'birth'),
+      stationSourceRoot:event?event.root:(ordinal<=POP?C38:x.birthRoot),age:p.age,birthMs:p.birthMs,
       baseline:ordinal<=POP?Object.freeze({occupation:p.occupation,income:p.incomeBaseline,education:p.educationLevel,
        trust:p.trustBaseline,service:p.publicServiceBaseline}):null}));
     if(picked!==undefined)await picked;
@@ -143,3 +152,4 @@ export function newC38EligibilityFreezeReader({db,source,readClock}={}){
  }
  return Object.freeze({freeze,readPart,readPage});
 }
+

@@ -98,3 +98,10 @@ test('only the confirmed one-choice ballot format and equal weights can become a
  f.law.ballotFormat='one-of-two-v1'; f.law.politicalNpcWeight=2;
  assert.ok((await f.gate.check(id,{})).codes.includes('assembly-election-law-unproven'));
 });
+
+test('reject player electorates the current signed proof cannot certify',async()=>{
+ for(const total of [0,1001]){
+  const f=await fixture();f.r.player.registered=f.r.player.distinct=total;
+  assert.ok((await f.gate.check(id,{})).codes.includes('source-rosters-not-frozen-unique-and-complete'));
+ }
+});
