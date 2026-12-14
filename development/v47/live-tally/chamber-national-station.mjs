@@ -30,10 +30,10 @@ export function parseNationalLaunch(plan){
  require(Array.isArray(plan.stations)&&plan.stations.length>0&&plan.stations.length<=2048,'missing-signed-stations');
  const seen=new Set();
  const stations=plan.stations.map(x=>{
-  require(validId(x?.id)&&!seen.has(x.id)&&n(x.registered)&&n(x.capacityPerMinute)&&x.capacityPerMinute>=1&&
+  require(validId(x?.id)&&!seen.has(x.id)&&n(x.registered)&&n(x.staffedBooths,100000)&&x.staffedBooths>=1&&n(x.serviceMs,3600000)&&x.serviceMs>=1000&&
    typeof x.publiclyReported==='boolean','bad-station');
   seen.add(x.id);
-  return Object.freeze({id:x.id,registered:x.registered,capacityPerMinute:x.capacityPerMinute,publiclyReported:x.publiclyReported});
+  return Object.freeze({id:x.id,registered:x.registered,staffedBooths:x.staffedBooths,serviceMs:x.serviceMs,publiclyReported:x.publiclyReported});
  });
  require(stations.some(x=>x.publiclyReported),'no-public-station');
  return Object.freeze({...Object.fromEntries(scopes.map(k=>[k,plan[k]])),...Object.fromEntries(legalPhaseOrder.map(k=>[k,plan[k]])),
@@ -63,8 +63,8 @@ export function createNationalChamberPublisher({db,ownerUid,verifySession,readFr
    VALUES (?,?,?,'federal',?,?,?,?,?,?,?,?,?,?)`).bind(p.contestId,p.periodId,p.scopeId,OFFICE_VERSION,p.rosterRevision,p.directoryRevision,...legalPhaseOrder.map(k=>p[k]));
   const marker=db.prepare(`INSERT INTO xile_chamber_national_release(contest_id,approved_proposal_root,approved_world_ms,poll_clock,poll_open_ms,poll_close_ms)
    SELECT ?,?,w.world_ms,?,?,? FROM xile_world_now w`).bind(p.contestId,p.approvalRoot,p.timeBasis,p.opensAtMs,p.closesAtMs);
-  const stations=db.prepare(`INSERT INTO xile_chamber_national_station(contest_id,station_id,registered,capacity_per_minute,publish_individually)
-   SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.registered'),json_extract(value,'$.capacityPerMinute'),
+  const stations=db.prepare(`INSERT INTO xile_chamber_national_station(contest_id,station_id,registered,staffed_booths,service_ms,publish_individually)
+   SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.registered'),json_extract(value,'$.staffedBooths'),json_extract(value,'$.serviceMs'),
     json_extract(value,'$.publiclyReported') FROM json_each(?)`).bind(p.contestId,JSON.stringify(p.stations));
   try {
    const results=await db.batch([insert,marker,stations]);
