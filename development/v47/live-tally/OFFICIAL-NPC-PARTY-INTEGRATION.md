@@ -1,0 +1,14 @@
+# Signed NPC party scoring for future game elections
+
+Legislative scheduling now uses the optional private `official-npc-party-policy.mjs` adapter when an exact new contest has a policy pin. A missing schema/pin keeps the old queue path unchanged. A present but invalid/revoked pin fails closed; it never falls back to a legacy vote. The trusted queue must still supply a verified attendance slot and stable request ID. The existing chamber runtime verifies the frozen individual membership and signed ballot before accepting the returned choice; the scorer does not grant admission or reinterpret turnout.
+
+## Authoring and custody
+
+1. Only the official signed eligibility and slate readers supply exact roster/slate digests, contest, freeze and choice IDs. On World D1, install `official-npc-party-policy.sql` after the chamber authority/store and the party questionnaire/approval and archive migrations.
+2. Build the new canonical package using `bindNpcPolicyToOfficialChoices` with immutable party registry evidence and explicitly verified signals. Candidate and party program effects must be part of the signed bytes. The private policy store supplies that normalized JSON via `readPrivatePackage`, with request kind `npc-party-parliamentary` / `npc-party-presidential`. Both separate trusted keyholders sign `npcPartyApprovalBytes`. Pinning a legislative policy is allowed only **before opening**, after official eligibility/slate pins and ballot seal. No synthetic data is seeded.
+3. Configure `CHAMBER_NPC_PARTY_KEYS_JSON` (separate custodian and auditor with key lifetimes) and bind `CHAMBER_SIGNED_DATA.readPinnedNpcPoliticalProfile` to return an authoritative frozen NPC profile and exact roster context. The scorer never reads individual data through the public site.
+4. The registration questionnaire gives no owner authority by itself. Only exact stored `approve` from the owner and an unambiguous final label “讽刺型” or “娱乐型” produce a short-term prior. The adapter recomputes both actual hashes from stored records and verifies the packet matches. Self-described answers, suggestions, or humorous names do not count. Parties archived before/on freeze are excluded; archiving after freeze leaves that contest unchanged.
+
+## Validation
+
+Run `node development/v47/live-tally/official-npc-party-policy.test.mjs` (Node with built-in SQLite). Test with isolated in-memory World schema and ephemeral Ed25519 keys covers freeze/foreign digests, immutable pin, dual-signature checks, owner-approved vs self-described tags, archival chronology, profile/contest separation, and mid-run revocation. No production migrations, registration, vote or election have occurred. Do not deploy mid-contest or disable a previously pinned scorer in a way that causes re-selection. Keep read-only historical paths and signatures unchanged.

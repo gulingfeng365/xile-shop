@@ -92,6 +92,7 @@ export function createOfficialChamberRuntime({db,enabled=false,...bindings}={}){
  }
  return Object.freeze({preflight,
   publicBallot:id=>live().publicBallot(id),
+  npcPartyBasis:id=>live().npcPartyBasis(id),
   myEligibility:(id,session)=>live().myEligibility(id,session),
   nominate:(id,input,session)=>live().nominate(id,input,session),
   cast:(id,input,session)=>live().cast(id,input,session),

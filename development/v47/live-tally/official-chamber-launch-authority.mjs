@@ -192,7 +192,7 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
   }
   await recheck();
   need(await current(contestId,'slate')===slate.digest,'slate-revoked');
-  return {verified:true,pin,law,directoryRoot:v.directoryRoot,slates,independents};
+  return {verified:true,pin,law,directoryRoot:v.directoryRoot,slates,independents,slateDigest:slate.digest};
  }
  async function resolveFrozenAuthority(pin){
   return inspectSlate(pin,await eligibility(pin?.contestId));
@@ -256,6 +256,14 @@ export function createOfficialChamberAuthority({db,approvedPolicy,approvalKeys,r
    parties:slates.map(g=>({id:g.id,label:g.publicLabel,names:g.candidates.map(c=>c.publicLabel)})),
    independents:independents.map(c=>({id:c.nominationId,label:c.publicLabel}))};
  }
- return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority,confirmSealedElection,publicBallot});
+
+ async function npcPartyBasis(contestId){
+  const authority=await eligibility(contestId);
+  const {pin,slates,independents,slateDigest}=await sealedSlate(contestId,authority);
+  return {contestId,kind:'parliamentary',frozenWorldMs:pin.frozenWorldMs,rosterDigest:authority.digest,ballotDigest:slateDigest,
+   choices:[...slates.map(g=>({id:g.id,kind:'party-list',partyId:g.id})),
+    ...independents.map(g=>({id:g.nominationId,kind:'independent',partyId:null}))]};
+ }
+ return Object.freeze({myEligibility,nominate,cast,resolveFrozenAuthority,confirmSealedElection,publicBallot,npcPartyBasis});
 }
 

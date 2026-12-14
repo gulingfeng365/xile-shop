@@ -1,6 +1,7 @@
 import {WorkerEntrypoint} from 'cloudflare:workers';
 import {createOfficialChamberRuntime} from './official-chamber-runtime.mjs';
 import {createPartyRegistrar,listRegisteredParties} from './chamber-party-registry.mjs';
+import {createNpcPartyPolicyAuthority,scoreVerifiedNpcQueueChoice} from './official-npc-party-policy.mjs';
 import {createChamberElectionService} from './chamber-election-service.mjs';
 
 const hidden=()=>new Response(null,{status:404});
@@ -21,18 +22,38 @@ function build(env){
   readServerUtcMs:async()=>{const w=await db.prepare('SELECT server_ms FROM xile_world_now').first();return w?.server_ms;}
  });
  const npc=env.CHAMBER_SIGNED_NPC_QUEUE;
+ async function pinnedNpcPartyPolicy(contestId){
+  const primary=typeof db.withSession==='function'?db.withSession('first-primary'):db;
+  const installed=await primary.prepare("SELECT 1 present FROM sqlite_master WHERE name='xile_npc_party_policy_pin' AND type='table'").first();
+  if(!installed)return null;
+  const exists=await primary.prepare("SELECT 1 present FROM xile_npc_party_policy_pin WHERE contest_id=? AND kind='parliamentary'").bind(contestId).first();
+  if(!exists)return null;
+  if(!env.CHAMBER_NPC_PARTY_KEYS_JSON||!env.CHAMBER_SIGNED_DATA?.readPinnedNpcPoliticalProfile)
+   throw Error('signed-npc-party-provider-unbound');
+  const authority=createNpcPartyPolicyAuthority({db,keys:data(env.CHAMBER_NPC_PARTY_KEYS_JSON),ownerUid:env.XILE_OWNER_UID,
+   readCurrentUtcMs:async()=>{const row=await primary.prepare('SELECT server_ms FROM xile_world_now').first();return row?.server_ms;},
+   readFrozenBasis:(id)=>runtime.npcPartyBasis(id),readPrivatePackage:x=>proof.readPrivatePackage(x)});
+  const pin=await authority.read(contestId);
+  if(!pin)throw Error('npc-party-policy-pin-disappeared');
+  return pin;
+ }
  const runNpcAttendance=npc?async({contestId,currentMs,closesAtMs,clock,maxNpc,cast})=>{
   // The verified queue only returns completed service whose slot is due.
   // An arrival is neither a ballot nor a certification. Jobs must retry with
   // the same nonce/request ID and never be accepted at or after DB cutoff.
+  const policy=await pinnedNpcPartyPolicy(contestId);
   const jobs=await npc.claimReady({contestId,currentMs,closesAtMs,clock,limit:maxNpc});
   if(!Array.isArray(jobs)||jobs.length>maxNpc)throw Error('npc-queue-bound');
   for(const job of jobs){
-   if(!job||typeof job.jobId!=='string'||typeof job.token!=='string'||!job.ballot||
+   if(!job||typeof job.jobId!=='string'||typeof job.token!=='string'||(!policy&&!job.ballot)||
     !Number.isSafeInteger(job.completedServiceMs)||job.completedServiceMs>currentMs||job.completedServiceMs>=closesAtMs)throw Error('unverified-npc-service-slot');
    const s=await person.npcSessionFromQueueToken({contestId,token:job.token,jobId:job.jobId});
    if(!s)throw Error('npc-session-missing');
-   const result=await cast(job.ballot,s);
+   // A choice score does not alter this already verified attendance slot.
+   // The generic runtime still checks identity, rules and signature at cast.
+   const ballot=policy?(await scoreVerifiedNpcQueueChoice({authority:policy,job,session:s,
+     readFrozenProfile:x=>proof.readPinnedNpcPoliticalProfile(x)})).ballot:job.ballot;
+   const result=await cast(ballot,s);
    await npc.recordAttempt({contestId,jobId:job.jobId,accepted:result.ok===true,
     retry:result.code==='POLLING_STATION_MINUTE_FULL',code:result.ok?'ACCEPTED':result.code??'REJECTED'});
   }
