@@ -1,0 +1,38 @@
+// Private Workers binding XILE_OWNER_DRAFTS only. No public URL or previews.
+// Bind only after all active and rollback Pages readers enforce the reserved
+// namespace. The release process supplies an expiring, version-pinned
+// attestation in private deployment configuration, never in a browser request.
+import {WorkerEntrypoint} from 'cloudflare:workers';
+import {createNationalDraftService} from './official-r-launch-authoring.mjs';
+const deny=()=>new Response(null,{status:403,headers:{'cache-control':'private,no-store'}});
+const h=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+async function currentUser(r,{XILE_DB}){
+ const c=(r.headers.get('Cookie')??'').split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-xile_session='));
+ if(c.length!==1||!/^__Host-xile_session=[a-zA-Z0-9_-]{43}$/.test(c[0]))return null;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c[0].split('=')[1]));
+ const tokenHash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+ const user=await XILE_DB.prepare(`SELECT u.id FROM users u JOIN sessions s ON s.user_id=u.id
+  WHERE s.token_hash=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')`).bind(tokenHash).first();
+ return {user,tokenHash};
+}
+async function resolve(env){
+ if(env?.ENVIRONMENT!=='production'||!h(env.XILE_PLAYER_ROLL_HMAC_HEX)||!h(env.XILE_PAGES_WORKER_SHA256)
+  ||typeof env.XILE_DRAFT_QUARANTINE!=='string'||env.XILE_DRAFT_QUARANTINE.length>2048)
+  throw Error('not-configured');
+ const raw=Uint8Array.from(env.XILE_PLAYER_ROLL_HMAC_HEX.match(/../g),x=>parseInt(x,16));
+ try{
+  const playerRollKey=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return createNationalDraftService({env,currentUser,playerRollKey,workerSha256:env.XILE_PAGES_WORKER_SHA256,
+    readQuarantine:()=>JSON.parse(env.XILE_DRAFT_QUARANTINE)});
+ }finally{raw.fill(0);}
+}
+export default class NationalDrafts extends WorkerEntrypoint {
+ async fetch(request){
+  try{return await (await resolve(this.env)).handle(request)??deny();}catch{return deny();}
+ }
+ // Never exposed through fetch. Restrict service bindings to the national
+ // authority and its single-owner review service, not arbitrary game clients.
+ async readBoundDraft(id){
+  try{return await (await resolve(this.env)).readBoundDraft(id);}catch{return null;}
+ }
+}

@@ -1,0 +1,57 @@
+{
+  "recordedAt": "2026-12-14T01:39:42.148Z",
+  "privateDeployment": {
+    "deployed": true,
+    "packageSha256": "cf54cdb2786484f6b3bf14103446ff62bdd7e152391d84b6632ca28d16ccc859",
+    "environment": "disabled",
+    "public": false,
+    "preview": false,
+    "pages": "9933382f-b8de-4473-9b4c-f630cc56e060"
+  },
+  "authorizationMigration": {
+    "statements": 6,
+    "legacyUnchanged": true,
+    "legacyObjects": 27,
+    "objects": [
+      {
+        "name": "xile_c38_civic_ballot_seal_guard",
+        "type": "trigger"
+      },
+      {
+        "name": "xile_c38_civic_receipt_seal_guard",
+        "type": "trigger"
+      },
+      {
+        "name": "xile_ref_draft_integrity",
+        "type": "trigger"
+      },
+      {
+        "name": "xile_ref_draft_no_change",
+        "type": "trigger"
+      },
+      {
+        "name": "xile_ref_draft_no_delete",
+        "type": "trigger"
+      },
+      {
+        "name": "xile_ref_national_drafts",
+        "type": "table"
+      }
+    ],
+    "counts": {
+      "reserved": 0,
+      "sealed": 0,
+      "official": 0
+    }
+  },
+  "local": {
+    "passed": 6,
+    "failed": 0,
+    "scope": "synthetic and legacy production schema fixtures; independent replay"
+  },
+  "limitations": [
+    "No production draft or voter read/write",
+    "No public route and no site integration",
+    "Existing deployment and rollback reader isolation must be proven before enabling"
+  ]
+}
