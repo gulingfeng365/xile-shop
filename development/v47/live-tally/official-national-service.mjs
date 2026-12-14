@@ -1,4 +1,5 @@
 import {createOfficialAuthority} from './official-launch-manifest-authority.mjs';
+import {createOfficialNationalRevokeHttp} from './official-national-revoke-http.mjs';
 import {createOfficialNationalBallotHttp} from './official-national-ballot-http.mjs';
 import {newOfficialC38Routes} from './official-c38-route-composer.mjs';
 import {createOfficialAnnouncementDirectory,attachOfficialAnnouncements} from './official-announcement-directory.mjs';
@@ -14,7 +15,7 @@ export function createOfficialNationalService({
  // This service has no default signed authorities and is not its own release switch.
  if(!env?.XILE_ELECTION_DB||typeof legacyEndpoint!=='function')throw Error('national-service:missing-established-legacy');
  const authority=createOfficialAuthority({currentUser,sha256,env,readVerifiedRelease,verifySignerCustody});
- const reserved=/^\/api\/(?:admin\/)?governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:ballot|publish|result|progress)$/;
+ const reserved=/^\/api\/(?:admin\/)?governance\/referendums\/c38-ref-[A-Za-z0-9_-]{1,54}\/(?:ballot|publish|revoke|result|progress)$/;
  const wired=typeof readClock==='function'&&typeof currentUser==='function'&&typeof sha256==='function'
   &&typeof publisherForContest==='function'&&typeof readAdvertisedContestIds==='function'&&typeof verifyPublishedTitle==='function'
   &&typeof progress?.read==='function'&&!!stationStore;
@@ -24,6 +25,7 @@ export function createOfficialNationalService({
  const db=env.XILE_ELECTION_DB;
  const ballot=createOfficialNationalBallotHttp({origin:ORIGIN,db,readClock,readSession:r=>currentUser(r,env),sha256,
   readReleaseState:authority.readReleaseState});
+ const revoke=createOfficialNationalRevokeHttp({origin:ORIGIN,db,authenticateOwner:authority.authenticateOwner,readReleaseState:authority.readReleaseState});
  const tally=newOfficialC38Routes({origin:ORIGIN,progress,stationStore,authenticateOwner:authority.authenticateOwner,
   readReleaseState:authority.readReleaseState,publisher:{async publish(capability,id){
    const publisher=await publisherForContest({id,authorize:authority.authorizeFor(id)});
@@ -46,7 +48,8 @@ export function createOfficialNationalService({
   try{
    const u=new URL(request.url);
    if(reserved.test(u.pathname)) {
-    const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):await tally(request);
+    const handled=u.pathname.startsWith(slash)&&u.pathname.endsWith('/ballot')?await ballot(request):
+      u.pathname.endsWith('/revoke')?await revoke(request):await tally(request);
     return handled??unavailable();
    }
    if(u.pathname==='/api/elections')return await listing(request,...args);

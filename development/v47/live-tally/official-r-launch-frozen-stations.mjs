@@ -5,7 +5,7 @@ const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(x);
 const n=(v,limit)=>Number.isSafeInteger(v)&&v>=0&&v<=limit;
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
-const fields=['id','registry','commitment','frozenWorldMs','snapshotRoot','authorityPin','playerRollRoot','npcManifest','directoryRevision','directoryRoot','revision','periodId','rosterRoot','scopeId','tier','players','npcs'];
+const fields=['id','registry','commitment','frozenWorldMs','snapshotRoot','authorityPin','playerRollRoot','npcManifest','directoryRevision','directoryRoot','revision','periodId','rosterRoot','scopeId','tier','players','npcs','onlineStationId'];
 const context=p=>Object.fromEntries(fields.map(k=>[k,p[k]]));
 const format='xile-official-station-index/1';
 async function check(p,directory){
@@ -13,10 +13,14 @@ async function check(p,directory){
    &&['registry','commitment','snapshotRoot','authorityPin','playerRollRoot','npcManifest','directoryRoot','rosterRoot'].every(k=>hex(p[k]))
    &&['revision','directoryRevision','periodId','scopeId'].every(k=>typeof p[k]==='string'&&p[k].length>0&&p[k].length<=96)
    &&['federal','state','city','district'].includes(p.tier),'invalid-pins');
+ // One specifically approved nationwide online station is possible only for
+ // players. Never collapse a local constituency or infer a national office.
+ need(p.onlineStationId===undefined||(p.tier==='federal'&&key(p.onlineStationId)),'invalid-online-scope');
  const places=await directory.read({revision:p.directoryRevision,expectedRoot:p.directoryRoot,frozenWorldMs:p.frozenWorldMs});
  need(places?.verifierDirectory?.approved===true&&places.verifierDirectory.revision===p.directoryRevision
    &&places.verifierDirectory.frozenWorldMs===p.frozenWorldMs,'directory-unverified');
- return district=>{
+ return (district,stationId)=>{
+   if(p.onlineStationId!==undefined&&stationId===p.onlineStationId){need(district===null,'online-station-has-no-district');return;}
    const d=places.readTerritory('district',district);
    need(d?.official===true&&d.root===p.directoryRoot&&d.lineage.at(-1)?.id===district
      &&d.lineage.some(u=>u.id===p.scopeId&&u.tier===p.tier),'outside-approved-directory');
@@ -34,9 +38,10 @@ export async function compileOfficialStationIndex({pin,directory,stations,readRo
  need(Array.isArray(stations)&&stations.length>0&&stations.length<=5000,'station-count');
  const byId=new Map(), uids=new Set();
  for(const {id,district} of stations){
-  validate(district);need(key(id)&&!byId.has(id),'duplicate-station');
+  validate(district,id);need(key(id)&&!byId.has(id),'duplicate-station');
   byId.set(id,{id,district,registered:{player:0,politicalNpc:0},block:[],root:await sha(JSON.stringify([format,p,id,district]))});
  }
+ need(p.onlineStationId===undefined||byId.has(p.onlineStationId),'missing-national-station');
  async function flush(s){
   if(s.block.length){s.root=await sha(JSON.stringify([s.root,s.block]));s.block=[];}
  }
@@ -53,8 +58,12 @@ export async function compileOfficialStationIndex({pin,directory,stations,readRo
   need(Object.keys(req).every(k=>result?.[k]===req[k])&&Array.isArray(result.rows)&&result.rows.length===entries.length,'incomplete-roster');
   for(let i=0;i<entries.length;i++){
    const x=entries[i],r=result.rows[i],s=byId.get(x.stationId);
-   need(r?.cid===x.cid&&r.alive===true&&r.registered===true&&r.homeUnitId===s.district&&ageOK(r.bornWorldMs,p.frozenWorldMs)
+   need(r?.cid===x.cid&&r.alive===true&&r.registered===true&&ageOK(r.bornWorldMs,p.frozenWorldMs)
       &&Array.isArray(r.voteTiers)&&r.voteTiers.includes(p.tier),'ineligible-or-wrong-residence');
+   if(r.source==='player'&&p.onlineStationId!==undefined){
+    need(s.id===p.onlineStationId,'wrong-national-station');
+    validate(r.homeUnitId);
+   }else need(s.id!==p.onlineStationId&&r.homeUnitId===s.district,'wrong-residence');
    if(r.source==='player'){
     need(typeof r.principalId==='string'&&r.principalId.length&&!uids.has(r.principalId)&&!/^PN[0-9]{9}$/.test(x.cid)&&++players<=p.players,'invalid-player');
     uids.add(r.principalId);s.registered.player++;
@@ -103,11 +112,13 @@ export function createOfficialFrozenStations({db,directory,readApprovedIndexPin,
   need(doc.format===format&&JSON.stringify(doc.p)===JSON.stringify(p)&&Array.isArray(doc.rows)&&doc.rows.length>0&&doc.rows.length<=5000,'wrong-index');
   let last='',players=0,npcs=0;
   const stations=doc.rows.map(({id,district,registered:{player,politicalNpc},rollRoot})=>{
-   validate(district);
+   validate(district,id);
+   need(p.onlineStationId===undefined||(id===p.onlineStationId?politicalNpc===0:player===0),'online-station-mixed');
    need(key(id)&&id>last&&hex(rollRoot)&&n(player,p.players)&&n(politicalNpc,p.npcs),'bad-station');
    last=id;players+=player;npcs+=politicalNpc;
    return {id,rollRoot,registered:{player,politicalNpc}};
   });
+  need(p.onlineStationId===undefined||stations.some(s=>s.id===p.onlineStationId),'missing-national-station');
   need(players===p.players&&npcs===p.npcs,'count-drift');
   return {scope:'official-frozen-stations',electionId:id,registry,commitment,authorityPin,snapshotRoot,frozenWorldMs,stations};
  };

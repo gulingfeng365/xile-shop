@@ -1,0 +1,14 @@
+{
+  "version": "xile-national-station-policy-v1",
+  "approval": "2026-12-14T09:06:24+08:00",
+  "decision": "全国公投先采用这套分站规则",
+  "scope": "nationwide-referendum-only",
+  "npcSource": "c38-census-1",
+  "npcStationCount": 128,
+  "sourceStationRange": [0, 127],
+  "npcStationIdFormat": "c38-station-001 through c38-station-128",
+  "playerOnlineStationId": "national-online",
+  "independentOfProcessingShards": true,
+  "mayDefineChamberDistricts": false,
+  "requiresAuthorityFrozenEligibility": true
+}

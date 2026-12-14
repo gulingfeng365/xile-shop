@@ -63,3 +63,19 @@ test('reject drift or absence of independent pin or mismatch with both sealed ro
  await assert.rejects(read(),/unsealed/);db.db.close();
 });
 
+test('nationwide electronic player station is opt-in, residence verified and exclusive of NPCs',async()=>{
+ const opt={pin:{...pin,players:2,onlineStationId:'web'},stations:[...stations,{id:'web',district:null}],
+  pages:[[{cid:'C1',stationId:'web'},{cid:'C2',stationId:'web'}],voters.slice(1)],
+  readRoster:async req=>{
+   const x=await readRoster(req);
+   for(const r of x.rows)if(r.cid==='C2'){r.homeUnitId='D2';r.principalId='U2';}
+   return x;
+  }};
+ const {rows}=JSON.parse((await build(opt)).text);
+ assert.deepEqual(rows.find(x=>x.id==='web').registered,{player:2,politicalNpc:0});
+ await assert.rejects(build({...opt,pin:{...opt.pin,tier:'state'}}),/online-scope/);
+ await assert.rejects(build({...opt,pages:[opt.pages[0],[{...voters[1],stationId:'web'},voters[2]]]}),/wrong-residence/);
+ await assert.rejects(build({...opt,readRoster:async req=>{const x=await opt.readRoster(req);x.rows[0].homeUnitId='unregistered';return x}}),/directory/);
+ await assert.rejects(build({...opt,pages:[voters]}),/wrong-national-station/);
+});
+
