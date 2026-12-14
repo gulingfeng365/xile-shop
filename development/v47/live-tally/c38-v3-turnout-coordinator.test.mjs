@@ -5,7 +5,7 @@ import {createV3TurnoutCoordinator} from './c38-v3-turnout-coordinator.mjs';
 import {stationIdsV3,directoryRootV3,MAP_VERSION_V3} from './official-national-station-v3.mjs';
 const st=stationIdsV3()[0],wall=1767225600000,H='a'.repeat(64);
 const ctx={id:'ref-example',verified:true,kind:'referendum',mapVersion:MAP_VERSION_V3,directoryRoot:await directoryRootV3(),planDigest:H,npcManifest:H,privateSeed:H,totalParts:2,optionIds:['y','n'],
- timing:{clock:'wall',publishedAt:wall-200000,opensAt:wall,closesAt:wall+60000},
+ timing:{clock:'wall',publishedAt:wall-200000,opensAt:wall,closesAt:wall+60000},readVerifiedStationRegistration:async s=>s===st?2:0,
  readVerifiedPart:async part=>({verified:true,digest:H,sourcePart:{part,registered:1,rollRoot:H},counts:[[st,1]]})};
 const preparePoliticalPart=async()=>()=>({optionId:'y',turnoutBp:0});
 function make(overrides={}){
@@ -22,6 +22,8 @@ test('two-part station proof and selected clock without early option totals',asy
   assert.equal((await p.commit({rollRoot:H})).registered,1);
  }
  assert.equal((await built.checkStation(ctx.id,st,wall+59000)).stationResult,null);
+ const privateSealed=await built.preparePrivateStation(ctx.id,st);
+ assert.equal(privateSealed.registered,2);assert.deepEqual(privateSealed.choices,{y:0,n:0});
  const final=await built.checkStation(ctx.id,st,wall+60000);
  assert.equal(final.status,'ready-for-certification');
  assert.deepEqual(final.stationResult.choices,{y:0,n:0});
