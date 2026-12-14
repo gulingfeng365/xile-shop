@@ -1,0 +1,63 @@
+
+import {createPrivateStationFrontier,joinPrivateStationFrontiers,turnoutAt,stationOptionTotals} from './station-turnout-policy.mjs';
+import {stationIdsV3,directoryRootV3,MAP_VERSION_V3} from './official-national-station-v3.mjs';
+import {modelFrozenStationV3,stationResourceV3} from './c38-v3-poll-behavior.mjs';
+import {prepareC38RealisticPolicyPart} from './c38-v3-political-policy-adapter.mjs';
+const ids=stationIdsV3(), stationIndex=new Map(ids.map((s,i)=>[s,i]));
+const H=/^[a-f0-9]{64}$/;
+const yes=(p,m)=>{if(!p)throw Error('v3-turnout:'+m);};
+const positive=(v,n=1)=>Number.isSafeInteger(v)&&v>=n;
+// No public API: these trust adapters must come from the installed private
+// V3 proof/gate and immutable D1 receipt store. No direct sign or publish method.
+export function createV3TurnoutCoordinator({env,readSealedContext,store,now=Date.now,preparePoliticalPart=prepareC38RealisticPolicyPart}={}){
+ yes(typeof readSealedContext==='function'&&store?.commitPart&&store?.getStationThroughParts&&env,'private bindings');
+ async function context(electionId){
+  const c=await readSealedContext(electionId),t=c?.timing;
+  yes(c?.verified===true&&c.kind==='referendum'&&c.id===electionId&&c.mapVersion===MAP_VERSION_V3
+   &&c.directoryRoot===await directoryRootV3()&&H.test(c.planDigest)&&H.test(c.npcManifest)&&
+   c.timing?.clock==='wall'&&positive(t.publishedAt,0)&&positive(t.opensAt,t.publishedAt)&&positive(t.closesAt,t.opensAt+1)&&
+   positive(c.totalParts)&&c.totalParts<=2000&&Array.isArray(c.optionIds)&&c.optionIds.length>=2&&H.test(c.privateSeed),'authorized future V3 evidence only');
+  return c;
+ }
+ function setting(c,station){return {station,opensAt:c.timing.opensAt,closesAt:c.timing.closesAt,seed:c.privateSeed,optionIds:c.optionIds,stationKit:stationResourceV3(station,'referendum')};}
+ async function openPart(id,part){
+  const c=await context(id);
+  yes(positive(part,0)&&part<c.totalParts&&now()<c.timing.closesAt,'turnout window expired');
+  const {verified,digest,manifest,sourcePart,counts,binding}=await c.readVerifiedPart(part);
+  yes(verified===true&&H.test(digest)&&digest===sourcePart?.rollRoot&&sourcePart.part===part&&Array.isArray(counts)&&
+   counts.every(x=>Array.isArray(x)&&stationIndex.has(x[0])&&positive(x[1]))&&
+   new Set(counts.map(x=>x[0])).size===counts.length&&counts.reduce((n,x)=>n+x[1],0)===sourcePart.registered,'part station proof missing');
+  const approved=new Map(counts);
+  const privateModel=await preparePoliticalPart(env,{manifest,part,binding,optionIds:c.optionIds,sourcePart,verified});
+  const frontiers=new Map();
+  const seen=new Map();let done=false;
+  return {
+   visit(row,station){
+    yes(!done&&row?.eligible===true&&approved.has(station),'row outside authorized station');
+    const n=(seen.get(station)??0)+1;yes(n<=approved.get(station),'station coverage overflow');seen.set(station,n);
+    let t=frontiers.get(station);if(!t){t=createPrivateStationFrontier(setting(c,station));frontiers.set(station,t);}
+    const behavior=modelFrozenStationV3({row,station,political:privateModel(row),
+     plan:{verified:true,clock:'wall',ballotType:'referendum',privateSeed:c.privateSeed,optionIds:c.optionIds,...c.timing}});
+    t.visit(behavior);
+   },
+   async commit({rollRoot}={}){
+    yes(!done&&rollRoot===digest&&now()<c.timing.closesAt&&seen.size===approved.size&&[...approved].every(([s,n])=>seen.get(s)===n),'incomplete or late station projection');
+    const fresh=await context(id);
+    yes(fresh.planDigest===c.planDigest&&fresh.npcManifest===c.npcManifest&&now()<c.timing.closesAt,'release changed or closed');
+    const rows=[...frontiers].sort(([a],[b])=>stationIndex.get(a)-stationIndex.get(b)).map(([,v])=>v.snapshot());
+    await store.commitPart({electionId:id,manifest:c.npcManifest,planDigest:c.planDigest,part,rollRoot:digest,rows});
+    done=true;return {part,stations:rows.length,registered:sourcePart.registered};
+   }
+  };
+ }
+ async function checkStation(id,station,observedAt){
+  const c=await context(id);yes(stationIndex.has(station)&&positive(observedAt,0),'authorized wall observation required');
+  const chunks=await store.getStationThroughParts({electionId:id,manifest:c.npcManifest,planDigest:c.planDigest,station});
+  if(!Array.isArray(chunks)||chunks.length!==c.totalParts)return {station,status:'waiting-for-verified-roster'};
+  yes(chunks.every((x,i)=>x.part===i&&H.test(x.rollRoot)&&(x.frontier===null||x.frontier?.station===station)),'checkpoint merge evidence invalid');
+  const verified=joinPrivateStationFrontiers(setting(c,station),chunks.map(x=>x.frontier).filter(Boolean));
+  return {station,status:observedAt>=c.timing.closesAt?'ready-for-certification':'voting',participation:turnoutAt(verified,observedAt),
+   stationResult:stationOptionTotals(verified,{at:observedAt,verified:true})};
+ }
+ return {openPart,checkStation};
+}
