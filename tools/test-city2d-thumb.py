@@ -25,7 +25,7 @@ with sync_playwright() as pw:
    if k:p.click('#turnRight')
    p.wait_for_selector(f'#game[data-yaw="{k}"]')
    p.locator('#stick').scroll_into_view_if_needed()
-   missing=p.evaluate("""()=>['stick','quick','run','jump','turnRight','vehicle','mobility'].filter(id=>{
+   missing=p.evaluate("""()=>['stick','quick','everyday','run','jump','turnRight','vehicle','mobility'].filter(id=>{
     const e=document.getElementById(id),r=e.getBoundingClientRect();
     return !e.contains(document.elementFromPoint(r.x+r.width*.5,r.y+r.height*.5))
    })""")

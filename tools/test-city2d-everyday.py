@@ -25,8 +25,8 @@ with sync_playwright() as pw:
   p.click('#action');p.click('[data-place="counter"]')
   p.wait_for_function("game.dataset.near==='counter' && game.dataset.route==='idle'")
   p.wait_for_timeout(1450)
- def transact(label):
-  with p.expect_response(lambda r:r.request.method=='POST' and '"type":"counter"' in (r.request.post_data or '')) as reply:
+ def transact(label,action='counter'):
+  with p.expect_response(lambda r:r.request.method=='POST' and ('"type":"'+action+'"') in (r.request.post_data or '')) as reply:
    do(label)
   assert reply.value.ok,reply.value.text()[:160]
   p.wait_for_selector('#placeNote',state='hidden')
@@ -51,7 +51,22 @@ with sync_playwright() as pw:
  p.reload();p.wait_for_selector('#pocket');go(5,'大学')
  p.click('#quick')
  assert not transact('登记领用')['me']['carried']['missing']
- p.click('#quick');transact('归还植物图鉴')
+ first=p
+ p=player();go(5,'大学')
+ p.click('#everyday')
+ assert not p.locator('#rides button:has-text("拾起植物图鉴")').count()
+ second=p
+ p=first
+ p.click('#everyday');dropped=transact('放下植物图鉴','setDown')
+ assert len(dropped['lostObjects'])==1 and 'carried' not in dropped['me']
+ p=second
+ do('刷新身边物品')
+ p.wait_for_selector('#rides button:has-text("拾起植物图鉴")')
+ p.screenshot(path=out/'found.png')
+ assert transact('拾起植物图鉴','pickUp')['me']['carried']['found']
+ p.click('#quick');returned=transact('归还植物图鉴')
+ assert returned['firms'][5]['onShelf']==4 and not returned['lostObjects']
+ print('Second player recovered and returned the book',flush=True)
  assert not errors,errors
  print('Reload, late registration, return, repair trust, university checkout passed',flush=True)
  b.close()

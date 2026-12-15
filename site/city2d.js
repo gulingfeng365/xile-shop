@@ -642,7 +642,13 @@ function draw(t){
     crowd=crowd.slice(0,3)
   }
   const place=roomKey();
-  const carried=society?.tradeSnapshot()?.me.carried;
+  const data=society?.tradeSnapshot(),carried=data?.me.carried;
+  for(const o of data?.lostObjects||[]){
+   if(o.room!==place||Math.hypot(o.x-x,o.y-y)>1800)continue;
+   ctx.save();ctx.translate(o.x,o.y);stand(ctx);
+   ctx.fillStyle='#654b3244';ctx.beginPath();ctx.ellipse(0,0,14,5,0,0,2*Math.PI);ctx.fill();
+   ctx.translate(-12,5);parcel(ctx,o.firm%12);ctx.restore()
+  }
   if(atCabinet()){
    const i=cabinetId();
    cabinet(ctx,i%12,society.tradeSnapshot().firms[i].onShelf??4)
@@ -1743,10 +1749,11 @@ function neighbors(){
  for(const p of online.nearby())if(!p.vehicle)list.push({...p,id:p.alias,peer:true});
  const dist=p=>Math.hypot(x-p.x,y-p.y);
  return list.filter(p=>dist(p)<155).sort((a,b)=>dist(a)-dist(b))
+  .map(p=>({...p,affinity:book.contacts[p.id]?.level||0}))
 }
 const daily=everyday({button,modal,tell,stop,clearInput,remember,people:neighbors,
  location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
- state:()=>society?.tradeSnapshot(),post:a=>society.compete(a)});
+ state:()=>society?.tradeSnapshot(),post:async a=>{await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
  x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())}),()=>society?.live());

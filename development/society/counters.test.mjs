@@ -24,3 +24,21 @@ test('All 36 shared cabinets preserve ownership, reject stale returns and track 
   assert.equal(s.firms[firm].stock,8)
  }
 });
+
+test('Lost objects require proximity, can only be collected once, and return after a day',async()=>{
+ const {advance}=await import('./model.mjs');
+ const s=create(1),spot={room:'street',x:50,y:60};
+ act(s,'a',{type:'counter',firm:4,choice:'take'});
+ act(s,'a',{type:'setDown',firm:4,ticket:1},null,spot);
+ const pick={type:'pickUp',number:1};
+ for(const v of [null,{...spot,room:'shop:1'},{...spot,x:300}])
+  assert.throws(()=>act(s,'b',pick,null,v));
+ act(s,'b',pick,null,spot);
+ assert.throws(()=>act(s,'c',pick,null,spot));
+ assert.equal(s.people.a.counterTrust,-3);
+ assert.ok(s.people.b.carried.found&&!s.people.b.carried.missing);
+ act(s,'b',{type:'setDown',firm:4,ticket:1},null,spot);
+ advance(s,86400000);
+ assert.equal(s.firms[4].onShelf,4);
+ assert.deepEqual(s.lostObjects,[])
+});

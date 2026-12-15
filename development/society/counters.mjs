@@ -35,3 +35,31 @@ export function counterAction(s,p,a,check,log){
  log(s,f.name+'发现一件'+item+'未登记，正在寻物');
  return host+'喊道：“请回来登记！” 信任 −3，可归还或补登记。'
 }
+
+// Objects retain their home cabinet and ticket. A finder receives custody
+// only. The previous carrier's trust record never follows the object.
+export function moveObject(s,p,a,spot,check){
+ check(spot&&typeof spot.room==='string','请稍等位置同步');
+ const all=s.lostObjects??=[];
+ if(a.type==='setDown'){
+  const held=p.carried;
+  check(held&&held.firm===a.firm&&held.ticket===a.ticket,'手里没有这件物品');
+  const number=s.objectNumber=(s.objectNumber||0)+1;
+  all.push({number,firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6});
+  delete p.carried;
+  return '已放下'+counters[held.firm%12][1]+'。街坊可以拾取送还，一天后由失物处收回。'
+ }
+ const i=all.findIndex(v=>v.number===a.number),q=all[i];
+ check(q&&!p.carried&&q.room===spot.room&&Math.hypot(spot.x-q.x,spot.y-q.y)<=80,'物品已被拾取、离得太远或双手已满');
+ all.splice(i,1);
+ p.carried={firm:q.firm,ticket:q.ticket,at:s.now,found:true};
+ return '拾到'+counters[q.firm%12][1]+'，请交还'+s.firms[q.firm].name
+}
+export function recoverObjects(s){
+ if(!s.lostObjects?.length)return;
+ s.lostObjects=s.lostObjects.filter(q=>{
+  if(s.tick<q.until)return true;
+  s.firms[q.firm].onShelf++;
+  return false
+ })
+}

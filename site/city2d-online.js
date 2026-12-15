@@ -38,7 +38,7 @@ export function neighborhood(position,enabled){
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
  setInterval(refresh,1200);
  return {
-  alias:()=>alias,
+  refresh,alias:()=>alias,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{

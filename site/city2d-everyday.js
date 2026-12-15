@@ -14,7 +14,7 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
   if(!f)return tell('共享服务暂未连接');
   const [name,item,host]=counters[f.sector],held=data.me.carried;
   menu(f.name+' · '+name,host+'在岗 · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
-   (held?' · 随身携带'+counters[held.firm%12][1]+(held.missing?'（未登记）':'（已登记）'):''));
+   (held?' · 随身携带'+counters[held.firm%12][1]+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
   function add(label,choice){
    const b=button(label,async()=>{
     if(choice==='take'&&!b.dataset.confirm){
@@ -52,6 +52,15 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
   if(k==='thanks')return '不客气！';
   return k==='wave'?(p.child?'你好！':p.witness?'你也看见了吗？':'嗨，又见面了！'):'谢谢鼓励！'
  }
+ function objectOption(label,command){
+  choices.append(button(label,async e=>{
+   const b=e.currentTarget;b.disabled=true;
+   const result=await post(command);
+   if(!modal.open||!choices.contains(b))return;
+   if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
+   modal.close();tell(result.me.history[0])
+  }))
+ }
  function gestures(target){
   const {room}=location();
   menu(target?'对'+target.name+'做动作':'自由动作',target?'对方会自行回应。':'选择动作，或先选身边的人。');
@@ -68,10 +77,23 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
    modal.close();tell((p?'对'+p.name+' · ':'')+label+(act.answer?' · '+act.answer:''))
   }));
   if(!target){
+   if(state())choices.append(button('刷新身边物品',async e=>{
+    const b=e.currentTarget;b.disabled=true;
+    const result=await post();
+    if(!modal.open||!choices.contains(b))return;
+    if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
+    gestures()
+   }));
    if(location().counter)choices.append(button('查看物品柜',counter));
    const data=state(),held=data?.me.carried;
+   if(held)objectOption('放下'+counters[held.firm%12][1],{type:'setDown',firm:held.firm,ticket:held.ticket});
+   else{
+    const {room,x,y}=location();
+    for(const o of data?.lostObjects||[])if(o.room===room&&Math.hypot(o.x-x,o.y-y)<=80)
+     objectOption('拾起'+counters[o.firm%12][1],{type:'pickUp',number:o.number})
+   }
    if(held)body.textContent+=' 随身携带'+counters[held.firm%12][1]+'，来自'+data.firms[held.firm].name+'。';
-   for(const p of people().slice(0,8))choices.append(button('对'+p.name+'…',()=>gestures(p)))
+   for(const p of people())choices.append(button('对'+p.name+'…',()=>gestures(p)))
   }
  }
  function pose(k,t){
@@ -83,7 +105,7 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
   if(a?.line)talking.push({x:166,y:175,speech:a.line});
   if(a?.key){
    talking.push({x,y,speech:emotes[a.key][1]});
-   const who=crowd.find(p=>p.id===a.id);
+   const who=crowd.find(p=>p.id===a.id)??(a.id&&people().find(p=>p.id===a.id));
    if(who&&!who.gesture&&a.answer&&a.end-t<3950&&Math.hypot(who.x-x,who.y-y)<185){
     who.gesture=a.key==='rude'?'back':a.answer==='我也来！'?'cheer':'direct';
     who.dir=Math.sign(x-who.x);who.wave=Math.sin(t/130);who.speech=a.answer;talking.unshift(who)

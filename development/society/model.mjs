@@ -1,4 +1,4 @@
-import {counterAction} from './counters.mjs';
+import {counterAction,moveObject,recoverObjects} from './counters.mjs';
 import {tradeActions,tradeAct,advanceTrades} from './trades.mjs';
 import {resolveEffort} from '../../site/city2d-body.js';
 import {contestActions,contestAct,contestView} from './contests.mjs';
@@ -240,7 +240,7 @@ export function advance(s,now){
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
-  s.tick++;advanceTrades(s);runPeriod(s)
+  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s)
  }
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now
@@ -252,7 +252,7 @@ function leave(s,id,p){
  }
  p.firm=p.role=null
 }
-export function act(s,id,a,payout){
+export function act(s,id,a,payout,spot){
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=industry?.jobs[p.role];
  const xp=p.xp[p.firm]||0;
@@ -268,7 +268,8 @@ export function act(s,id,a,payout){
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
- if(a.type==='counter')message=counterAction(s,p,a,check,log);
+ if(a.type==='setDown'||a.type==='pickUp')message=moveObject(s,p,a,spot,check);
+ else if(a.type==='counter')message=counterAction(s,p,a,check,log);
  else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
@@ -508,7 +509,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
