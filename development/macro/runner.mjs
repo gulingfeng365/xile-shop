@@ -44,14 +44,28 @@ export async function runMacroScheduler(db, { targetWorldMs, initialWorldMs = ta
   const receipts = [];
   if (!stored) {
     const initialPeriod = startPeriod ?? periodFor(initialWorldMs, 'month');
-    state = createNationalState({ worldMs: initialWorldMs, startPeriod: initialPeriod, seed: simulationOptions.seed ?? 'xile-national-v1', regions: simulationOptions.regions, country: simulationOptions.country });
+    // Preserve the explicit approved-district bootstrap contract on first
+    // install. Without these fields a fresh scheduler would silently fall
+    // back to the legacy three-region fixture even when a 296-district
+    // baseline was supplied.
+    state = createNationalState({ worldMs: initialWorldMs, startPeriod: initialPeriod, seed: simulationOptions.seed ?? 'xile-national-v1', regions: simulationOptions.regions, country: simulationOptions.country, territoryMode: simulationOptions.territoryMode, districtBaseline: simulationOptions.districtBaseline });
     const baselineHash = stableHash({ baseline: state.seed, periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs });
     receipts.push(await persistMacroPeriod(db, { periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs, stateRevision: state.revision, inputHash: baselineHash, outputHash: stableHash(state.latest), state, report: state.latest, events: [], ledger: [] }));
     state.receipts[state.lastPeriodKey] = { periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs, stateRevision: state.revision, stateHash: stableHash(state.latest) };
   } else {
     state = stored.state;
   }
+  const requestedLimit = simulationOptions.maxPeriodsPerRun ?? 240;
+  if (!Number.isSafeInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 240) throw new RangeError('maxPeriodsPerRun is invalid');
+  // A full approved district state is intentionally advanced one month per
+  // invocation. This bounds Worker memory during offline catch-up. Callers
+  // can invoke the scheduler again with the same target and idempotent D1
+  // receipts will continue from the stored cursor.
+  const approvedTerritoryMode = simulationOptions.territoryMode === 'approved-district' || state?.territory?.mode === 'approved-district';
+  const runLimit = approvedTerritoryMode ? 1 : requestedLimit;
+  let advancedPeriods = 0;
   for (;;) {
+    if (advancedPeriods >= runLimit) break;
     const before = state;
     const nextPeriod = nextMonth(before.lastPeriodKey);
     const nextPeriodEnd = endOfPeriod(nextPeriod);
@@ -67,6 +81,7 @@ export async function runMacroScheduler(db, { targetWorldMs, initialWorldMs = ta
     if (!result.periods.length) break;
     const receipt = result.periods[0];
     state = result.state;
+    advancedPeriods += 1;
     const inputHash = stableHash({ periodKey: receipt.periodKey, input: periodInput, queuedTransactions: queueTransactions });
     const events = state.events.filter(event => event.periodKey === receipt.periodKey).map(event => ({ eventId: `${receipt.periodKey}:${event.type}`, kind: event.type, payload: event }));
     const ledger = state.fiscal.ledger.filter(entry => entry.periodKey === receipt.periodKey);
@@ -84,7 +99,7 @@ export async function runMacroScheduler(db, { targetWorldMs, initialWorldMs = ta
       if (year) await persistMacroReport(db, { periodKey: year.periodKey, frequency: 'year', worldMs: year.worldMs, stateRevision: state.revision, stateHash: stableHash(year), report: year });
     }
   }
-  return { state, receipts, periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs };
+  return { state, receipts, periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs, advancedPeriods, limited: advancedPeriods >= runLimit };
 }
 
 export { endOfPeriod };
