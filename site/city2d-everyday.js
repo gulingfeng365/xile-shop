@@ -9,7 +9,7 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
-export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions}){
+export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident}){
  const el=id=>document.getElementById(id);
  let act=null,watch;
  function update(){
@@ -219,6 +219,9 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    choices.querySelector('select').focus({preventScroll:true})
   };
   choices.append(picker);
+  if(selected?.activity&&meetResident)choices.append(button('行程与邀约',()=>{
+   const p=current();if(p){modal.close();meetResident(p)}
+  }));
   const pair=lesson&&group===groups[1]?['wave','thanks','help','sorry','quiet','cheer']:group.pair;
   for(const key of pair||[])gesture(key,true);
   if(group.contest&&!(lesson&&group.contest==='friendly')){

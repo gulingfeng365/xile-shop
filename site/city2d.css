@@ -355,3 +355,14 @@ body.errand #routeCard{display:none}
 .courtSheet strong{color:#21594b;font-variant-numeric:tabular-nums}
 .courtSheet div:last-child{border-top:1px solid #d6ceb3;margin-top:4px;padding-top:9px}
 #streetPhone[data-court]{background:#8d3920;color:#fff9ec;border-color:#8d3920}
+#walkingWith:not([hidden]){position:absolute;top:52px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;max-width:94%;width:max-content;padding:4px 6px 4px 12px;background:#fff5d9;color:#184d3b;border:1px solid #ccb58b;box-shadow:0 3px 10px #21382a22;border-radius:16px;z-index:5}
+#walkingWith button{background:#275847;color:#fff9e7;font-size:13px;min-height:38px;min-width:38px;white-space:nowrap;padding:6px 9px}
+#walkingWith #stopWatching{font-size:20px;background:transparent;color:#744724}
+#walkLabel{font-size:13px;line-height:1.35;font-weight:bold;overflow-wrap:anywhere}
+.strollInfo{grid-column:1/-1;background:#f4efdd;border-radius:12px;color:#456451;font-size:14px;padding:10px 12px;white-space:pre-line}
+#placeNote:has(.strollInfo){max-height:90dvh;overflow:auto}
+@media(max-width:640px){
+ #walkingWith:not([hidden]){top:100px;max-width:calc(100% - 18px)}
+ #walkingWith button{min-height:44px}
+ #walkingWith #stopWatching{min-width:32px;padding:0}
+}

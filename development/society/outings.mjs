@@ -1,0 +1,112 @@
+import {participantsNear} from './armory-impact.mjs';
+import {identity,second,day,delayAt} from '../../site/city2d-routine.js';
+import {profile} from '../../site/city2d-reactions.js';
+
+export function activeRoutines(s){
+ return Object.fromEntries(Object.entries(s.routines||{}).filter(([,v])=>v.end>s.now));
+}
+export function advanceOutings(s){
+ let changed=false;
+ for(const [id,q] of Object.entries(s.routines||{}))if(q.end<=s.now){
+  delete s.routines[id];changed=true;
+ }
+ for(const p of Object.values(s.people)){
+  if(!p.outing||s.now<p.outing.until)continue;
+  const q=p.outing;
+  const bond=p.streetBonds[q.id];
+  bond.memory='上次说好同行，后来走散了。';
+  bond.trust=Math.max(-5,bond.trust-1);
+  p.history.unshift(q.name+' 等了一会儿，独自出发了。');p.history.length=Math.min(p.history.length,12);
+  delete p.outing;changed=true;
+ }
+ return changed;
+}
+export function mealVendor(firms,city){
+ return firms.map((f,index)=>({f,index})).filter(({f})=>f.city===city&&f.sector===6&&f.open&&!f.sealed&&f.stock>0)
+  .sort((a,b)=>b.f.stock-a.f.stock||a.index-b.index)[0];
+}
+function pause(s,q,label,duration,check){
+ const entries=s.routines??={},last=entries[q.id];
+ check(!last||last.until<=s.now,'对方还在忙，请稍等');
+ check(last||Object.keys(entries).length<256,'街区内正在交谈的人太多，请稍后再试');
+ const delay=delayAt(last,s.now)+duration*second;
+ check(delay<=45*second,'对方赶时间，暂时不愿停留');
+ const until=s.now+duration*second;
+ entries[q.id]={label,until,delay,end:until+delay*4};
+}
+export function outingAction(s,p,a,spot,check,quote){
+ const id=a.resident,person=identity(id);
+ check(person,'请选一位正在生活的街坊');
+ if(a.op==='leave'){
+  check(p.outing?.id===id,'没有这次同行');
+  const bond=p.streetBonds[id];
+  bond.memory='上次你提前向我道别了。';
+  delete p.outing;
+  return [0,'已向'+person.name+'道别'];
+ }
+ check(spot&&!p.tram,'请先步行到附近');
+ const q=participantsNear(s,spot).find(n=>n.id===id);
+ check(q&&Math.hypot(spot.x-q.x,spot.y-q.y)<=155,'对方已经走远，请再靠近一些');
+ const all=p.streetBonds??={},bond=all[id]??={trust:0};
+ const n=s.npcs[person.index],temper=profile(person),today=Math.floor((s.now+28800000)/day);
+ const name=q.name,join=p.outing;
+ function remember(memory,delta,cost=0){
+  bond.memory=memory;bond.at=s.now;
+  bond.trust=Math.min(10,Math.max(-5,bond.trust+delta));
+  if(n){
+   const connection=(p.friends??={})[person.index]??={trust:0};
+   connection.trust=Math.max(0,Math.min(10,connection.trust+delta));
+   n.memory=memory;
+  }
+  return [-cost,name+' · '+memory+' 交情 '+bond.trust];
+ }
+ if(a.op==='arrive'){
+  check(join?.id===id&&join.until>s.now,'同行已结束');
+  check(q.room===join.entrance&&(q.room!=='street'||Math.hypot(q.x-join.door[0],q.y-join.door[1])<48),'还没抵达约好的地方');
+  check(s.now>=join.after,'刚刚出发，请稍等');
+  delete p.outing;
+  const earned=bond.walked!==today;
+  bond.walked=today;
+  return remember('谢谢你陪我到'+join.destination+'。',earned?1:0);
+ }
+ check(!(bond.next>s.now),'请等对方说完');
+ if(a.op==='walk'){
+  check(!join,'请先结束上一次同行');
+  check(q.room==='street','请在街上约同行');
+  check(!q.step||q.remaining>1,'快到门口了，等会儿再约吧');
+  bond.next=s.now+3*second;
+  if(bond.trust<0||q.activity==='出门通勤'&&temper.impulse>.8&&bond.trust<1)
+   return remember('今天我想自己走。',0);
+  p.outing={id,name,destination:q.destination,entrance:q.entrance,door:q.door,
+   after:s.now+3*second,until:s.now+(q.remaining+60)*second};
+  return remember('一起去'+q.destination+'吧，到那里再聊。',0);
+ }
+ if(a.op==='meal'){
+  const shop=mealVendor(s.firms,person.city);
+  check(shop&&shop.index===a.vendor&&quote(shop.f)===a.price,'库存或价格已变化，请重新选择');
+  check(bond.meal!==today&&(!n||n.treated!==today),'今天已经一起吃过了');
+  if(bond.trust<0)return remember('我暂时不想和你一起吃饭。',0);
+  pause(s,q,'一起吃饭',12,check);
+  const price=quote(shop.f);
+  shop.f.stock--;shop.f.cash+=price;
+  bond.meal=today;
+  if(n){n.energy=Math.min(100,(n.energy??70)+20);n.meal=shop.f.name;n.treated=today}
+  p.energy=Math.min(100,p.energy+10);
+  return remember('记得你请我吃过'+shop.f.name+'的面包。',2,price);
+ }
+ if(a.op==='interrupt'){
+  pause(s,q,'停下交谈',6,check);
+  const upset=temper.impulse>.5||q.activity==='出门通勤';
+  return remember(upset?'我正赶时间，别再拦我了。':'我停下来听你说，差点耽搁了。',upset?-2:-1);
+ }
+ if(a.op==='sorry'){
+  check(bond.trust<0&&bond.apology!==today,'今天不需要再道歉了');
+  bond.apology=today;
+  return remember('这次我接受你的道歉。',1);
+ }
+ check(a.op==='chat','没有这项活动');
+ pause(s,q,'驻足聊天',5,check);
+ const earned=bond.chat!==today;
+ bond.chat=today;
+ return remember(earned?'聊得真投缘，下次还想见到你。':'今天我们已经聊过啦。',earned?1:0);
+}

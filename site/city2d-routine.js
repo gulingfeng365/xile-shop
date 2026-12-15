@@ -111,7 +111,8 @@ function district(map,firm){
  return bounded(m,firm,{office,home:homes[0],visit:homes.find(h=>h.room!==homes[0]?.room)||homes[0],shop,city},192);
 }
 const oldDoor=(key,room='street')=>({room,at:coreStops[key].slice(0,2),name:coreStops[key][2]});
-const old={home:oldDoor('home'),office:oldDoor('bank'),shop:oldDoor('shop','shop:1'),visit:oldDoor('school'),city:0};
+const old={home:{...oldDoor('home'),name:'银杏路小院'},office:{...oldDoor('bank'),name:'银行街口'},
+ shop:{...oldDoor('shop','shop:1'),name:'喜乐超市'},visit:{...oldDoor('school'),name:'中学门前'},city:0};
 const names=['小禾','柏川','云青','夏桐','阿岚','何安','余佳','小满','周悦'];
 const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
@@ -143,19 +144,23 @@ export function routinePhase(p,now,delay=0){
  const a=times[index-1]||0,b=times[index]||period;
  return {index,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
 }
-const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
+export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
+export function delayAt(note,now){
+ if(!note||now>=note.end)return 0;
+ return now<note.until?note.delay-(note.until-now):(note.end-now)/4;
+}
 export function locate(map,p,now,companies,changes={}){
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
  const addressBook=p.old?old:p.index!=null?district(map,p.firm):block(map,p.i,p.j);
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
- const note=changes[p.id],delay=note&&note.day===Math.floor(now/day)?note.delay-Math.max(0,note.until-now):0;
+ const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
  const from=addressBook[inactive?'home':routeKeys[k]],to=addressBook[inactive?'home':routeKeys[k+1]];
- const moving=from!==to&&from.room+from.at!==to.room+to.at;
- const activity=inactive?'待业':note?.until>now?note.label:legs[k];
+ const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
+ const activity=inactive?'待业':note?.until>now?note.label:p.old?['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'][k]:legs[k];
  let pos;
  if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
  else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
@@ -167,7 +172,8 @@ export function locate(map,p,now,companies,changes={}){
  return {...p,...pos,activity,destination:to.name,door:to.at,entrance:to.room,remaining:phase.remaining,
   color:palette[mod(p.seed,6)],hair:mod(p.seed,5),hat:p.seed%7===0,nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
-  greeting:activity+' · '+to.name+'。'+(n?.memory||''),reply:'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+  greeting:(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
+  reply:p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 export function roomTile(map,room){
  if(room==='shop:1')return map.at(0,0);

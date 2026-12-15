@@ -9,7 +9,7 @@ export function neighborhood(position,enabled){
    phone.textContent=active?'手机 · 作证邀请':'手机';
   }
  }
- let active=false,alias='',pending=false,sequence=0,signals=[],legal=[],legalStage;
+ let active=false,alias='',pending=false,sequence=0,routines={},signals=[],legal=[],legalStage;
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
@@ -31,6 +31,7 @@ export function neighborhood(position,enabled){
    if(ticket!==sequence)return;
    signals=(result.signals||[]).filter(e=>e.room===sample.room);
    legal=(result.legalEvents||[]).filter(e=>e.room===sample.room);
+   routines=result.routines||{};
    legalStage=result.legalStage;notifyCourt(!!result.courtNotice);
    active=!result.paused;alias=result.alias||'';
    const now=performance.now(),seen=new Set();
@@ -48,7 +49,7 @@ export function neighborhood(position,enabled){
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
  setInterval(refresh,1200);
  return {
-  refresh,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{

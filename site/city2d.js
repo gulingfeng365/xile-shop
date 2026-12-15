@@ -1,4 +1,4 @@
-import {fillScene,roomTile} from './city2d-routine.js';
+import {fillScene,roomTile,identity,locate} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
@@ -196,6 +196,7 @@ function route(tx,ty){
 }
 function plan(k,tx,ty){
   if(paused()||bridgeRide)return;
+  if(watching)autoWalk=false;
   if(k)[tx,ty]=pois()[k];
   if(!indoor()&&Math.hypot(tx-x,ty-y)>12000){
     tell('路途较远，请用「远行」选附近车站。');return
@@ -517,6 +518,7 @@ function update(dt){
     canvas.dataset.tunnel=String(below);
     if(below)$('speedometer').textContent='下穿 · '+label;
   }else if(a||b){
+    if(watching)autoWalk=false;
     if(path.length)stop();
     const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d);
   }else if(path.length){
@@ -659,7 +661,7 @@ function draw(t){
   }
   if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
    const place=roomKey();
-   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,society.sceneTime(),society.tradeSnapshot()?.routines,crowd);
+   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,society.sceneTime(),changes(),crowd);
   }
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
@@ -800,7 +802,9 @@ function draw(t){
   const meet=$('meet');
   meet.hidden=!nearbyPerson;
   if(nearbyPerson){
-   const label='E · '+nearbyPerson.name+' · '+nearbyPerson.job;
+   const bond=data?.me.streetBonds?.[nearbyPerson.id];
+   const invite=nearbyPerson.activity&&bond?.trust>0&&!data?.me.outing&&!indoor();
+   const label=invite?nearbyPerson.name+' · 一起去'+nearbyPerson.destination+'吗？':'E · '+nearbyPerson.name+' · '+nearbyPerson.job;
    if(meet.textContent!==label)meet.textContent=label
   }
   if(inStore())for(const [u,v,p] of npc)aimSubjects.push({x:u,y:v,height:33});
@@ -817,6 +821,21 @@ function draw(t){
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
      bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
+    if(watching?.id===p.id||p.activity==='一起吃饭'||p.activity==='驻足聊天'){
+     ctx.save();ctx.translate(u,v);stand(ctx);
+     const caption=p.name+' · '+p.activity;
+     ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+     const w=ctx.measureText(caption).width+18;
+     ctx.fillStyle='#214d42';ctx.beginPath();ctx.roundRect(-w/2,-67,w,23,10);ctx.fill();
+     ctx.fillStyle='#fff2cc';ctx.fillText(caption,0,-51);
+     if(p.activity==='一起吃饭'){
+      ctx.translate(10,-18+Math.sin(t/220)*4);
+      ctx.fillStyle='#db9040';ctx.strokeStyle='#86491d';ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(0,0,7,4,-.3,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#ffdda1';for(const a of [-3,0,3]){ctx.beginPath();ctx.moveTo(a-1,-2);ctx.lineTo(a+1,1);ctx.stroke()}
+     }
+     ctx.restore()
+    }
     if(p.foundItem!=null){
      ctx.save();ctx.translate(u,v);stand(ctx);parcel(ctx,p.foundItem%12);ctx.restore();
     }
@@ -1081,6 +1100,98 @@ function joystick(e){
 stickEl.onpointerdown=e=>{if(stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer)release()};
+// Follow the resident's route, without moving the resident to the player.
+let watching=null,nextWalk=0,autoWalk=false;
+function watchResident(p){
+ watching=p;autoWalk=true;nextWalk=0;stop();clearInput();
+ if(modal.open)modal.close();
+}
+function stopWatching(){
+ watching=null;autoWalk=false;stop();$('walkingWith').hidden=true;
+}
+$('stopWatching').onclick=stopWatching;
+$('resumeWalk').onclick=()=>{
+ if(autoWalk)stop();
+ autoWalk=!autoWalk;nextWalk=0;
+};
+async function socialAction(cmd){
+ await online.refresh();
+ const result=await society.compete(cmd);
+ if(result?.me){
+  if(result.me.outing&&cmd.op==='walk')watchResident(identity(result.me.outing.id));
+  if(['leave','arrive'].includes(cmd.op))stopWatching();
+  tell(result.me.history[0]);
+ }
+ return result;
+}
+$('walkingAction').onclick=async()=>{
+ const outing=society.tradeSnapshot()?.me.outing;
+ if(!outing)return;
+ const response=await socialAction({type:'outing',op:$('walkingAction').dataset.op,resident:outing.id});
+ if(!response?.me)tell(response?.error||'正在同步，请稍等');
+};
+function changes(){
+ return {...society?.tradeSnapshot()?.routines,...online?.routines()};
+}
+function updateWalk(t){
+ if(!watching||t<nextWalk)return;
+ nextWalk=t+280;
+ if(!society?.live()||inDetention()||car||cab){stopWatching();return}
+ const now=society.sceneTime(),data=society.tradeSnapshot(),q=locate(world,watching,now,companyList,changes());
+ if(!q){stopWatching();tell('对方现在不方便见面。');return}
+ const panel=$('walkingWith'),join=data.me.outing;
+ panel.hidden=false;
+ const same=q.room===roomKey();
+ const [tx,ty]=same?[q.x,q.y]:indoor()?pois().exit:q.door;
+ const d=Math.hypot(tx-x,ty-y);
+ const label=$('walkLabel');
+ label.textContent=q.name+' · '+q.activity+' → '+q.destination;
+ const action=$('walkingAction');
+ action.hidden=join?.id!==q.id||now>=join.until;
+ if(!action.hidden){
+  const arrived=now>=join.after&&same&&q.room===join.entrance&&d<125&&(q.room!=='street'||Math.hypot(x-join.door[0],y-join.door[1])<65);
+  action.dataset.op=arrived?'arrive':'leave';
+  action.textContent=arrived?'到了，打招呼':'提前道别';
+ }
+ $('resumeWalk').textContent=autoWalk?'停步':'跟上';
+ if(paused()||!autoWalk||bridgeRide||path.length)return;
+ if(d>3000){stopWatching();tell('距离太远，结束跟随。');return}
+ if(same&&d<=47)return;
+ if(!same&&d<=18){
+  const key=indoor()?'exit':q.room.split(':')[0];
+  if(near()===key)interact();
+  return;
+ }
+ const next=route(tx,ty);
+ if(next.length){
+  path=same&&next.length>3?next.slice(0,-3):next;
+  nav='';refresh();
+ }else autoWalk=false;
+}
+function routineOptions(p){
+ const data=society.tradeSnapshot(),bond=data.me.streetBonds?.[p.id];
+ const menu=$('rides');
+ const info=document.createElement('div');
+ info.className='strollInfo';
+ info.textContent=(bond?bond.memory+' · 交情 '+bond.trust:'初次见面')+'\n'+p.reply;
+ menu.prepend(info);
+ menu.append(button('跟着走',()=>watchResident(identity(p.id))));
+ const nearby=Math.hypot(p.x-x,p.y-y)<155;
+ if(!nearby){info.textContent+='\n走近后可以一起吃饭或聊天。';return}
+ const add=(label,op,fields={})=>menu.append(button(label,async e=>{
+  const b=e.currentTarget;b.disabled=true;
+  const result=await socialAction({type:'outing',op,resident:p.id,...fields});
+  if(result?.me){modal.close();return}
+  $('body').textContent=result?.error||'正在同步，请稍等';b.disabled=false;
+ }));
+ if(!indoor()&&!data.me.outing)add('陪你去'+p.destination,'walk');
+ add('停下来聊聊','chat');
+ const shop=data.firms.map((f,vendor)=>({f,vendor})).filter(({f})=>f.city===p.city&&f.sector===6&&f.open&&!f.sealed&&f.stock>0)
+  .sort((a,b)=>b.f.stock-a.f.stock||a.vendor-b.vendor)[0];
+ if(shop)add('请吃面包 · '+shop.f.price+' 元','meal',{vendor:shop.vendor,price:shop.f.price});
+ if(bond?.trust<0)add('向对方道歉','sorry');
+}
+
 function greet(p){
   stop();clearInput();
   $('title').textContent=p.name+' · '+p.job;
@@ -1093,6 +1204,10 @@ function greet(p){
   const level=(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0);
   if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;
   $('rides').append(button('自由动作',()=>daily.gestures(p)));
+  if(p.activity&&society.live()){
+   if(society.tradeSnapshot().me.streetBonds?.[p.id]?.trust>0&&!indoor())$('body').textContent='又见面了。要一起去'+p.destination+'吗？';
+   routineOptions(p);
+  }
   if(!indoor()||p.id.startsWith("civic-"))social(p);
   if(book.flowers>0)$('rides').append(button('送花 ×'+book.flowers,e=>{
     book.flowers--;const affinity=remember(p,2);e.currentTarget.disabled=true;
@@ -1166,7 +1281,7 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function frame(t){
-  updateDetention();
+  updateDetention();updateWalk(t);
   const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=false;
   if(active)update(Math.min((t-last)/1000,.04)*(t<staggerUntil?.52:1));last=t;
@@ -2026,10 +2141,12 @@ function leaveClass(){
  leavingClass=true;plan('exit')
 }
 setInterval(()=>{if(!document.hidden&&/^district-[012]-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
-const daily=everyday({classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
+const daily=everyday({meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
   if(!data)return actions;
+  if(selected?.activity&&group==='misconduct')actions.push({label:'拦住对方耽搁行程',command:{type:'outing',op:'interrupt',resident:selected.id}});
+  if(selected?.activity&&group==='kind')actions.push({label:'停下来聊聊',command:{type:'outing',op:'chat',resident:selected.id}});
   if(group==='language'&&selected&&!inDetention()){
    actions.push({label:'针对性取向的言语攻击',command:{type:'legal',op:'verbal',target:selected.alias||selected.id}});
   }
