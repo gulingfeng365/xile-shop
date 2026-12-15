@@ -8,7 +8,7 @@ with sync_playwright() as pw:
         p=b.new_page(viewport={'width':w,'height':840})
         p.set_default_timeout(12000)
         p.on('pageerror',lambda e:issues.append(str(e)))
-        p.goto('http://127.0.0.1:3000/life')
+        p.goto(os.getenv('CITY_URL','http://127.0.0.1:3000')+'/life')
         p.click('[href="/city2d"]')
         p.wait_for_selector('#game[data-near=home]')
         p.click('#civic')

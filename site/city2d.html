@@ -13,7 +13,8 @@
 <div id="routeIntro">进店逛货架，或去服务台找乔粒。</div></section>
 <section class="world" aria-label="可步行地图">
 <canvas id="game" tabindex="0" aria-label="点街坊打招呼，点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
-<div class="pin" id="pin">家门口</div><button id="overview" aria-pressed="false">缩小</button>
+<div id="tramPanel" hidden><b id="tramNext"></b><output id="tramInfo"></output><progress id="tramProgress" aria-label="到下一站的进度" max="7560"></progress><div><button id="tramPower">牵引</button><button id="tramBrake">制动</button><button id="tramDoor" disabled>开门</button><button id="tramPause">返回车队</button></div></div>
+<div class="pin" id="pin">家门口</div><div id="zoom" role="group" aria-label="视野缩放"><button id="zoomOut" aria-label="缩小" title="缩小（−）">−</button><button id="zoomReset" aria-label="恢复默认大小" title="恢复默认大小（0）">100%</button><button id="zoomIn" aria-label="放大" title="放大（+）">+</button></div>
 <span id="wallet"></span><div id="tools">
 <button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="run">跑步</button><button id="jump">跳跃</button><button id="pocket" hidden>背包</button>
 </div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><output id="carnival" hidden></output><div id="dashboard" hidden><output id="speedometer"></output><button id="reverse" aria-pressed="false" title="R">倒挡</button><button id="headlamp" title="L">自动灯</button><button id="parkAssist" title="P">泊车</button><button id="horn" title="H">鸣笛</button></div><button id="bearing" hidden></button><button id="task" hidden></button>

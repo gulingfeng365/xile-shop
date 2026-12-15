@@ -1,3 +1,4 @@
+import {tramActions,tramAction} from './tram.mjs';
 import {fleetActions,progressRides,processSubcontracts,fleetAct,rideBoard} from './fleet.mjs';
 import {serviceActions,advanceServices,unitsView,perform,publicShift} from './service.mjs';
 import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from './weather.mjs';
@@ -228,7 +229,13 @@ export function advance(s,now){
  recruit(s);
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
  const until=Math.floor(now/period);
- while(s.tick<until){s.tick++;runPeriod(s)}
+ while(s.tick<until){
+  // Deliver before the weather and factory shift at the next boundary.
+  // Sparse wake-ups must agree with a server that was continuously online.
+  const end=(s.tick+1)*period-1;
+  progressRides(s,end,log);processSubcontracts(s,end,log);
+  s.tick++;runPeriod(s)
+ }
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now
 }
@@ -247,7 +254,9 @@ export function act(s,id,a,payout){
  check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
- if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
+ check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
+ if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
+ else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
  else if(conversations.includes(a.type))message=converse(s,p,a,check);
@@ -349,7 +358,7 @@ export function act(s,id,a,payout){
   check(p.energy>=10,'需要先用餐、休息或接受护理');
   p.work={elapsed:0,last:s.now,done:false};message='开始值班 · '+job.duty;break;
  case 'pulse':{
-  const shift=w||p.assignment;
+  const shift=w||p.assignment||p.tram;
   check(shift);
   if(s.now-shift.last<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-shift.last);
   shift.last=s.now;return 0

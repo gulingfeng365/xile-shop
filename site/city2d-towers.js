@@ -23,10 +23,19 @@ export function skyline(tile,i,j){
   const floors=Math.min(36,12+(seed>>>10)%8+Math.round(14*density)+(tile.avenue?.station?3:0));
   const variant=(seed>>>17)%5;
   lot.tower={floors,variant,style:lot.use==='residential'?0:1+(seed>>>23)%3,city};
+  // Recess alternating towers into their own forecourts. Move the entry,
+  // click target and collision rectangle with the elevation.
+  const setback=(seed>>>25)%4*13;
+  const stop=tile.stops[lot.plotId];
+  const box=tile.boxes.find(([x,y,w])=>w===lot.w+18&&Math.abs(x+tile.x-stop[4][0])<1&&Math.abs(y+tile.y-stop[4][1])<1);
+  if(box&&setback){
+   lot.v-=setback;box[1]-=setback;stop[1]-=setback;stop[4][1]-=setback;
+   lot.tower.setback=setback
+  }
   const office=lot.use!=='residential';
   const names=office?['金融中心','国际大厦','科创中心','商务广场','总部大楼']:['花园','公寓','雅苑','云庭','府邸'];
   const prefix=tile.avenue?.station?.name||area.name;
-  lot.name=prefix+names[variant]+(1+seed%17)+'号楼';
+  lot.name=prefix+names[variant]+(1+(seed>>>9)%17*2+slot)+'号楼';
   tile.stops[lot.plotId][2]=lot.name;tile.stops[lot.plotId][3]='进入'+lot.name;
   (tile.towers??=[]).push(lot)
  }
@@ -42,11 +51,36 @@ function circle(c,x,y,r,k){
  c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
 }
 const cache=new Map();
+export function forecourt(c,lot){
+ const {u,v,w,tower}=lot;
+ const d=24+(tower.setback||0);
+ const paving=['#e8c796','#d3bc99','#d8cd9a'][tower.city];
+ c.save();c.translate(u,v);
+ rect(c,-w/2-5,-9,w+10,d+11,'#ae946b');
+ rect(c,-w/2-4,-9,w+8,d+8,paving);
+ for(let i=0;i<9;i++){
+  const x=-w/2+i*w/9;
+  line(c,x,0,x,d-1,'#b19b7766');
+  for(let y=14;y<d-1;y+=14)line(c,x,y,x+w/9,y,'#fffbe254')
+ }
+ for(const s of [-1,1]){
+  const x=s*(w/2-11);
+  rect(c,x-9,3,18,9,'#715135');
+  rect(c,x-9,1,18,7,'#bd8755');
+  for(let n=-1;n<=1;n++)circle(c,x+n*5,0,6,n?'#559051':'#8da84d');
+  if(d>40){
+   const a=s*58;
+   rect(c,a-15,24,31,7,'#795337');rect(c,a-15,21,31,6,'#df984e');
+   line(c,a-15,24,a+16,24,'#fdd282')
+  }
+ }
+ c.restore()
+}
 function elevation(lot,night){
- const {floors,style,variant}=lot.tower;
+ const {floors,style,variant,city}=lot.tower;
  const [base,shade,stone,ink,glaze]=finishes[variant];
- const storey=style===0?18:19;
- const W=362,H=197+floors*storey;
+ const storey=15+((lot.id*13+variant)%5);
+ const W=362,H=222+floors*storey;
  const b=document.createElement('canvas');b.width=W*1.5;b.height=Math.ceil(H*1.5);
  const c=b.getContext('2d');c.scale(1.5,1.5);c.translate(157,H-14);
  let state=lot.id;
@@ -92,7 +126,7 @@ function elevation(lot,night){
  rect(c,-full/2,-75,full,22,ink);
  c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle=stone;
  c.fillText(lot.name,0,-59,full-18);
- let y=-77,w=Math.floor(full*(.66+((lot.id*7)%6)*.036));
+ let y=-77,w=Math.floor(full*(.62+((lot.id*7)%6)*.041));
  const offset=((lot.id*19)%5-2)*6;c.translate(offset,0);
  for(let n=3;n<=floors;n++){
   if(n===4||style===1&&(n===Math.floor(floors*.55)||n===floors-3)||style===3&&n%8===0){
@@ -134,6 +168,16 @@ function elevation(lot,night){
    face(c,'#f5ffe237',X,y,X+11,y,X+15,y-h,X+4,y-h)
   }
   if(n%5===0)rect(c,x,y-2,w,2,shade);
+  if(city===2&&n%3===0){
+   mass(x-5,y,w+10,4,7,stone,shade,stone);
+   for(let j=0;j<8;j++){
+    const X=x+5+(w-13)*j/7;
+    circle(c,X,y-5,3+rand()*3,['#88a945','#5f924a','#9aba5b'][j%3])
+   }
+  }
+  if(city===1&&n>5&&n%6===0){
+   mass(x-2,y,w+4,4,29,'#cc7755','#96503b','#f0b474')
+  }
   y-=h
  }
  mass(-w/2-3,y,w+6,6,32,ink,shade,stone);
@@ -144,7 +188,29 @@ function elevation(lot,night){
   mass(x,y-12,10,6,10,'#b3baa4','#7b8577','#e7e4cd');
   circle(c,x+8,y-21,3,'#64776e')
  }
- if(style===1||style===2){
+ if(city===0&&style===3){
+  // Copper lantern and clock crown.
+  mass(-30,y-12,60,22,19,stone,shade,stone);
+  mass(-24,y-34,48,12,15,ink,shade,glaze);
+  face(c,ink,-29,y-46,0,y-73,29,y-46);
+  face(c,glaze,0,y-73,29,y-46,42,y-54);
+  circle(c,0,y-24,11,shade);circle(c,0,y-24,9,'#ffe9ac');
+  line(c,0,y-31,0,y-24,ink,2);line(c,0,y-24,5,y-22,ink,2);
+  line(c,0,y-73,0,y-86,ink,2);circle(c,0,y-86,3,'#dfa836')
+ }else if(city===1&&style!==0){
+  // Harbour rooftop plant, wind vane and twin flues.
+  for(const s of [-1,1]){
+   const X=(w/2-10)*s;
+   mass(X-5,y-3,10,37,8,stone,shade,stone);
+   for(let n=1;n<=3;n++)mass(X-5,y-3-10*n,10,5,8,'#b65340','#833a37','#de8761')
+  }
+  line(c,5,y-22,5,y-68,ink,2);
+  face(c,'#e6864b',5,y-68,34,y-62,5,y-55)
+ }else if(city===2){
+  // A shaded garden terrace.
+  for(const s of [-1,1])mass(s*24-3,y-12,6,25,6,ink,shade,ink);
+  mass(-31,y-37,62,5,20,ink,shade,'#62975b');topGarden(y-4,w)
+ }else if(style===1||style===2){
   line(c,18,y-25,18,y-60,ink,2);
   line(c,10,y-37,25,y-37,ink,2);circle(c,18,y-61,3,'#ee7451')
  }else topGarden(y-5,w);
@@ -157,30 +223,31 @@ export function drawElevation(c,tile,lot,x,y,night,target){
   cache.set(key,elevation(lot,night))
  }
  const {b,W,H}=cache.get(key);
- const u=tile.x+lot.u,v=tile.y+lot.v;
- c.save();
- const hides=(a,b)=>b<v-8&&b>v-H&&Math.abs(a-u-14)<lot.w*.6;
- if(hides(x,y))c.globalAlpha=.22;
- else if(target&&hides(target[0],target[1]))c.globalAlpha=.45;
- c.drawImage(b,u-157,v-H+14,W,H);
- c.restore()
-}
-// Side returns and a wider cast shadow share the existing frontage palette.
-export function depth(c,u,v,w,h,k,wall){
- const a=u+w/2,t=v-h;
- face(c,'#49372130',u-w/2,v+5,a+9,v+7,a+44,v-13,a+44,t-28,a,t-10);
- face(c,wall,a-3,v,a+24,v-15,a+24,t-13,a-3,t);
- face(c,'#603b2c4d',a-3,v,a+24,v-15,a+24,t-13,a-3,t);
- face(c,k,a-16,t-37,a+8,t-51,a+39,t-3,a+13,t+15);
- face(c,'#51281946',a-16,t-37,a+8,t-51,a+39,t-3,a+13,t+15);
- face(c,k,u-w/2+4,t-37,a-16,t-37,a+8,t-51,u-w/2+28,t-51);
- line(c,u-w/2+28,t-51,a+8,t-51,'#fff4be7d',2);
- for(let j=0;j<Math.floor((h-7)/34);j++){
-  const Y=v-14-34*j;
-  face(c,'#4c5e53',a+6,Y,a+19,Y-7,a+19,Y-29,a+6,Y-22);
-  face(c,'#7eaaa1',a+8,Y-5,a+17,Y-10,a+17,Y-25,a+8,Y-20)
+ const u=tile.x+lot.u,v=tile.y+lot.v,left=u-157,top=v-H+14;
+ const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*.61;
+ const player=hides(x,y),goal=target&&hides(target[0],target[1]);
+ if(!player&&!goal){c.drawImage(b,left,top,W,H);return}
+ // Only punch a feathered window through the painted elevation near the
+ // obscured actor or door. Other floors keep their full occlusion and colour.
+ const mask=cutout??=document.createElement('canvas');
+ if(mask.width<b.width||mask.height<b.height){
+  mask.width=b.width;mask.height=Math.max(mask.height,b.height)
  }
+ const g=mask.getContext('2d');
+ g.save();g.clearRect(0,0,b.width,b.height);g.drawImage(b,0,0);
+ g.scale(1.5,1.5);g.globalCompositeOperation='destination-out';
+ function clear(a,b,r){
+  const X=a-left,Y=b-top-21;
+  const fade=g.createRadialGradient(X,Y,0,X,Y,r);
+  fade.addColorStop(0,'rgba(0,0,0,.94)');fade.addColorStop(.43,'rgba(0,0,0,.84)');fade.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=fade;g.fillRect(X-r,Y-r,2*r,2*r)
+ }
+ if(player)clear(x,y,111);
+ if(goal)clear(target[0],target[1],80);
+ g.restore();
+ c.drawImage(mask,0,0,b.width,b.height,left,top,W,H)
 }
+let cutout;
 export function floorLabel(lot,n){
  if(n===1)return '门厅';
  if(n===lot.tower.floors)return '屋顶花园';

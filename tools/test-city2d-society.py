@@ -1,6 +1,7 @@
 """Run against a fresh isolated society preview. Use --full-shift for real time."""
 import sys
 import time
+import os
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
@@ -9,7 +10,7 @@ with sync_playwright() as pw:
     def open_street():
         page = browser.new_page(viewport={'width': 1280, 'height': 850})
         page.on('pageerror', lambda e: errors.append(str(e)))
-        page.goto('http://localhost:3000/life')
+        page.goto(os.getenv('CITY_URL','http://localhost:3000')+'/life')
         page.click('[href="/city2d"]')
         page.wait_for_selector('#game[data-near="home"]')
         page.click('#civic')

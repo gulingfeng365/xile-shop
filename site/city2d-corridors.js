@@ -20,7 +20,7 @@ export function corridor(i,j){
  const route=avenues.find(q=>j===q.j&&i>=q.left&&i<q.left+72);
  if(!route)return null;
  const n=i-route.left;
- return {...route,n,station:route.stops.find(s=>s.i===i),bridge:route.tram?n%3===1:n%2===0,edge:n===0?-1:n===71?1:0}
+ return {...route,n,station:route.stops.find(s=>s.i===i),bridge:n>0&&n<71&&(route.tram?n%3===1:n%2===0),edge:n===0?-1:n===71?1:0}
 }
 export function shapeAvenue(tile,i,j,road){
  const {station,tram,bridge}=road;

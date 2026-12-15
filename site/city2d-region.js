@@ -1,3 +1,4 @@
+import {roadCenter} from './city2d-streets.js';
 // Project the dynamic-city-engine region onto the original four-corner blocks.
 // Each plot keeps its ID through planning, construction and occupancy.
 import {generateCity,advanceCity,WORLD_YEAR_MS,RATE} from './city-lab-engine.mjs';
@@ -64,7 +65,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
     for(let n=0;n<4;n++){
       const {id,plot,b}=plots[n];
       const u=(n%2?640:180)+(id%3-1)*10+(placeInfo?placeInfo.bend/2:0),
-        v=(n<2?170:490)+dy-(placeInfo&&n<2?(placeInfo.n+n)%3*12:0);
+        v=(n<2?170:b?.branch!=null?509:490)+dy-(placeInfo&&n<2?(placeInfo.n+n)%3*12:0);
       const use=b?.use,site=b&&b.projectId,tall=dy&&n<2&&['office','residential'].includes(use);
       const w=use==='residential'?184:224,h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
       const name=site?'建设工地':b?(b.name||landmarks[id]||catalog[use][(id*7+j+i+2*(n>>1))%4]):'';
@@ -112,9 +113,20 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
       for(const x of [30,87,146,214,263,301])block.trees.push([x,536+x%17,1])
     }
   }
+  if(placeInfo){
+    // The crown may overhang a lane. Trunks must clear its whole width,
+    // including the curve back to the centre at the street boundary.
+    for(const tree of block.trees){
+      const [u,v]=tree,road={place:placeInfo,dy};
+      const side=Math.sign(u-roadCenter(road,v))||1;
+      const bound=Math.max(...[-60,0,60].map(d=>roadCenter(road,v+d)*side))+74;
+      if(u*side<bound)tree[0]=side*bound
+    }
+  }
   const sy=block.lake?628:dy+216;
-  block.boxes.push([282,sy-43,48,43]);
-  place('stop'+key,300,sy+20,'公交站','选择线路',[282,sy-43,48,43]);
+  const stopX=300+Math.min(0,placeInfo?.bend||0);
+  block.boxes.push([stopX-18,sy-43,48,43]);
+  place('stop'+key,stopX,sy+20,'公交站','选择线路',[stopX-18,sy-43,48,43]);
   for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
   return block
 }

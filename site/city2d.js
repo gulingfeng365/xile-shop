@@ -1,6 +1,8 @@
+import {tramCab,peerTram} from './city2d-cab.js';
+let cab;
 import {drawElevation,floorLabel} from './city2d-towers.js';
 import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
-import {parkingBays,onRoad} from './city2d-streets.js';
+import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams} from './city2d-vehicles.js';
 import {flows,drawTraffic} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
@@ -101,7 +103,7 @@ function walkable(x,y,i=+indoor()){
 }
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
-let x=160,y=200,nav='',path=[],dir=0,phase=0,overview=false,last=0,stick=[0,0],stickPointer=null;
+let x=160,y=200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 const down=new Set();
 const near=()=>Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
 function target(){
@@ -245,7 +247,7 @@ function dialogAt(id){
     if(k===id)continue;
     const button=document.createElement('button');
     button.textContent=routes[k];
-    button.onclick=()=>{setWaypoint(null);trail=[];[x,y]=street[k];destinations();modal.close();setOverview(false);refresh()};
+    button.onclick=()=>{setWaypoint(null);trail=[];[x,y]=street[k];destinations();modal.close();refresh()};
     $('rides').append(button);
   }
   $('title').textContent=locNames[id];$('body').textContent=msg;
@@ -253,7 +255,40 @@ function dialogAt(id){
   clearInput();modal.showModal()
 }
 modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refresh()});
-function setOverview(value){overview=value;$('overview').textContent=overview?'跟随':'缩小';$('overview').setAttribute('aria-pressed',String(value))}
+// The camera follows the player at every magnification. No fit-world mode.
+const pointers=new Map();
+let pinchSpan=0,blockTap=0;
+function adjustZoom(value){
+ zoom=Math.min(1.55,Math.max(.68,Math.round(value*100)/100));
+ canvas.dataset.zoom=String(zoom);
+ $('zoomReset').textContent=Math.round(zoom*100)+'%';
+ $('zoomIn').disabled=zoom>=1.55;$('zoomOut').disabled=zoom<=.68;
+}
+$('zoomIn').onclick=()=>adjustZoom(zoom+.12);
+$('zoomOut').onclick=()=>adjustZoom(zoom-.12);
+$('zoomReset').onclick=()=>adjustZoom(1);
+adjustZoom(1);
+canvas.addEventListener('wheel',e=>{
+ if(paused()||e.metaKey||e.ctrlKey)return;
+ e.preventDefault();
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+ adjustZoom(zoom*Math.exp(-Math.min(180,Math.max(-180,delta))*.0015))
+},{passive:false});
+function pinch(e){
+ if(e.pointerType!=='touch')return;
+ if(e.type==='pointerdown'){canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+ if(!pointers.has(e.pointerId))return;
+ if(e.type==='pointermove')pointers.set(e.pointerId,e);
+ if(!['pointerdown','pointermove'].includes(e.type)){
+  if(pinchSpan)blockTap=performance.now()+400;
+  pointers.delete(e.pointerId);pinchSpan=0;return
+ }
+ if(pointers.size!==2)return;
+ const [a,b]=pointers.values(),span=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+ if(pinchSpan>8&&span>8)adjustZoom(zoom*span/pinchSpan);
+ pinchSpan=span;blockTap=performance.now()+400
+}
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);
 function subway(tile){
  stop();clearInput();metro=tile.avenue.station;locationId='metro-'+tile.key;floor=1;
  x=420;y=470;
@@ -263,7 +298,7 @@ function subway(tile){
  locNames[locationId]=metro.name+' · 地铁';locNames.service='候车区';
  locNames.transfer='换乘大厅';guideLines.transfer='查找其他线路。';
  guideLines.service='沿站台黄线内侧候车。';locNames.exit='A 口';guideLines.exit='出站回到大道。';
- destinations();setOverview(false);refresh();tell('已进站，过闸后到候车区上车。')
+ destinations();refresh();tell('已进站，过闸后到候车区上车。')
 }
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
@@ -277,6 +312,7 @@ function walkBridge(dt){
  }
 }
 function interact(){
+  if(cab){cab.key('KeyE');return}
   if(bridgeRide){bridgeRide.dir*=-1;return}
   if(paused()||path.length||$('action').disabled)return;
   if(car){setCar(false);return}
@@ -304,13 +340,13 @@ function interact(){
   else if(k==='stairs')enterFloor(world.venues.get(here()),floor+1);
   else if(k==='exit'&&floor>1)enterFloor(world.venues.get(here()),world.venues.get(here()).tower?1:floor-1);
   else if(k==='service')desk();
-  else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();setOverview(false);tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();setOverview(false);tell('回到银杏路。')}
+  else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
+  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
 }
-$('overview').onclick=()=>setOverview(!overview);
+
 $('action').onclick=interact;
 $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
   interact()
@@ -327,6 +363,11 @@ function update(dt){
   if(bridgeRide){walkBridge(dt);return}
   const a=stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
     b=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
+  if(cab){
+    [x,y]=cab.step(dt,performance.now(),!!(a||b),down.has('Space'));
+    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+    return
+  }
   const before=near(),px=x,py=y,old=local();
   if(car){
     const [,top,accel,turn]=cars[garage.selected];
@@ -343,7 +384,9 @@ function update(dt){
     throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,limit);
     const direction=reverse?-1:1;
     for(let left=throttle*dt;left>0;left-=4){
-      const len=Math.min(left,4),nx=x+direction*len*Math.cos(heading),ny=y+direction*len*Math.sin(heading);
+      const len=Math.min(left,4),road=world.at(x,y);
+      const [dx,dy]=followLane(road,x-road.x,y-road.y,direction*len*Math.cos(heading),direction*len*Math.sin(heading));
+      const nx=x+dx,ny=y+dy;
       if(!clearRoad(nx,ny,heading)){throttle=0;break}
       x=nx;y=ny;garage.distance+=len;wheelRoll+=direction*len
     }
@@ -352,6 +395,9 @@ function update(dt){
     const label=(reverse?'R':'D')+'　'+speed+' km/h';
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
     canvas.dataset.heading=heading.toFixed(3);canvas.dataset.speed=speed;
+    const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
+    canvas.dataset.tunnel=String(below);
+    if(below)$('speedometer').textContent='下穿 · '+label;
   }else if(a||b){
     if(path.length)stop();
     const d=dt*(running||down.has("ShiftLeft")||down.has("ShiftRight")?325:160)/Math.max(1,Math.hypot(a,b));steer(a*d,b*d);
@@ -382,7 +428,8 @@ function resize(){
 }
 new ResizeObserver(resize).observe(canvas);
 function draw(t){
-  const {w,h,d}=size,scale=overview?(indoor()?Math.min(w/840,h/560):Math.max(w/1850,h/1420)):Math.min(2.15,Math.max(w/840,h/560,.93));
+  const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
+  const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   const ox=clamp(w/2-(x+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x<840&&y>0?Math.min(1,y/190)*Math.min(1,(840-x)/160)*Math.max(0,h/2-200*scale):0;
@@ -409,7 +456,7 @@ function draw(t){
     }
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
-   animateBlock(ctx,tile,t);
+   animateBlock(ctx,tile,t,cab?.direction);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
@@ -470,7 +517,8 @@ function draw(t){
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
     const u=p.x+(Math.hypot(p.x-x,p.y-y)<36?(i%2?-42:42):0);
-    if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{spin:p.dx||p.dy?t*.015:0});
+    if(p.style==='tram')peerTram(ctx,u,p.y,p.angle,t);
+    else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{spin:p.dx||p.dy?t*.015:0});
     else{
      figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1));
      if(p.item)renderItem(ctx,p,u,t)
@@ -505,6 +553,11 @@ function draw(t){
 
     ctx.restore()
   }
+  if(cab){
+   cab.paint(ctx,x,y,t,figure);
+   for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
+   return
+  }
   ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
   if(!indoor()){
    const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
@@ -518,7 +571,16 @@ function draw(t){
    const style=cars[garage.selected][4];
    const lit=lamp===1||!lamp&&(hour()>=18||hour()<7||weather[world.at(x,y).place?.area?.city??world.at(x,y).place?.city]?.active);
    if(lit)beams(ctx,x,y,heading);
+   const below=inTunnel(world.at(x,y),x,y,heading);
+   ctx.save();if(below){
+    ctx.translate(x,y);ctx.rotate(heading);ctx.fillStyle='#122f36a3';
+    ctx.beginPath();ctx.roundRect(-81,-30,162,60,28);ctx.fill();
+    ctx.strokeStyle='#ffe7aa';ctx.setLineDash([10,8]);ctx.lineWidth=2;
+    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-95,side*28);ctx.lineTo(95,side*28);ctx.stroke()}
+    ctx.setLineDash([]);ctx.rotate(-heading);ctx.translate(-x,-y);ctx.globalAlpha=.74
+   }
    motor(ctx,x,y,heading,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{spin:wheelRoll/models[style][8],steer:wheelTurn,time:t});
+   ctx.restore();
    for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
    if(t<honkUntil){
     ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -540,7 +602,7 @@ function draw(t){
 }
 const stickEl=$('stick');
 function release(){stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
-function clearInput(){gear?.release();release();down.clear()}
+function clearInput(){cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);
@@ -569,6 +631,7 @@ function greet(p){
   modal.showModal()
 }
 canvas.onclick=e=>{
+  if(cab||performance.now()<blockTap||pointers.size>1)return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),a=(e.clientX-rect.left-cam.ox)/cam.scale,b=(e.clientY-rect.top-cam.oy)/cam.scale;
   if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;
@@ -581,6 +644,15 @@ canvas.onclick=e=>{
 addEventListener('keydown',e=>{
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(paused()||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(['Equal','NumpadAdd','Minus','NumpadSubtract','Digit0','Numpad0'].includes(e.code)){
+   e.preventDefault();adjustZoom(e.code.endsWith('0')?1:zoom+(['Minus','NumpadSubtract'].includes(e.code)?-.12:.12));return
+  }
+  if(cab){
+   if(['Space','ArrowRight','ArrowLeft','ArrowDown','ArrowUp','KeyA','KeyS','KeyW','KeyD','KeyE','Escape'].includes(e.code)){
+    e.preventDefault();if(!e.repeat)cab.key(e.code);down.add(e.code)
+   }
+   return
+  }
   if(car&&!e.repeat){
    if(e.code==='KeyR')toggleReverse();
    if(e.code==='KeyL')cycleLamp();
@@ -599,18 +671,18 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>down.delete(e.code));
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function frame(t){
-  const active=!paused()&&(bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
+  const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
   if(active)update(Math.min((t-last)/1000,.04));last=t;
   if(!indoor()&&!paused()){
     if(!trail.length||Math.hypot(x-trail[0].x,y-trail[0].y)>6){trail.unshift({x,y});trail.length=Math.min(32,trail.length)}
-    if(job)trackJob();
+    if(!cab&&job)trackJob();
     if(waypoint)compass()
   }
   if($('wallet').dataset.hour!==String(hour())){
     $('wallet').dataset.hour=hour();ledger()
   }
   if(race)rally(t);
-  const paint=[x,y,phase,dir,locationId,nav,overview].join(':');
+  const paint=[x,y,phase,dir,locationId,nav,zoom].join(':');
   if(active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
   requestAnimationFrame(frame)
 }
@@ -651,7 +723,7 @@ function enterFloor(lot,n){
    if(up){room.exit[3]='返回一楼大厅';guideLines.exit='回到一楼大厅。'}
   }
   roomArt=up?upperRoom(lot,title,n,office||!!lot.tower):lobby(lot,label);
-  locationId=lot.plotId;x=420;y=490;destinations();setOverview(false);
+  locationId=lot.plotId;x=420;y=490;destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
   lastPaint=''
 }
@@ -875,13 +947,37 @@ function rollIntoBay(dt){
  }
 }
 $('parkAssist').onclick=parkAssist;
+function inTunnel(tile,u,v,angle){
+ if(tile?.lake){
+  const east=Math.abs(Math.cos(angle))>.7;
+  return east?u-tile.x>68&&u-tile.x<772:v-tile.y>68&&v-tile.y<652
+ }
+ return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<86&&Math.abs(v-tile.y-399)<161&&Math.abs(Math.sin(angle))>.7
+}
 function clearRoad(u,v,a,parkingMove=false){
   const localTile=world.at(u,v);
   if(!onRoad(localTile,u,v)&&!parkingMove)return false;
+  if(!localTile)return false;
+  if(localTile.lake){
+   const vertical=Math.abs(Math.sin(heading))>.7;
+   if(vertical!==(Math.abs(Math.sin(a))>.7))return false;
+   return vertical?Math.abs(u-localTile.x-420)<48:Math.abs(v-localTile.y-440)<45
+  }
+  if(localTile.network?.tunnel){
+   const side=Math.abs(u-localTile.x-420),gap=Math.abs(v-localTile.y-399);
+   if(side<86&&gap<161){
+    const entry=Math.abs(y-localTile.y-399)>=161||inTunnel(localTile,x,y,heading);
+    if(entry!==inTunnel(localTile,u,v,a))return false
+   }
+   if(inTunnel(localTile,x,y,heading)&&side>=85&&gap<161)return false
+  }
   const r=Math.cos(a),s=Math.sin(a);
   const [length,half]=models[cars[garage.selected][4]];
   for(const i of [5-length,0,length-5])for(const j of [6-half,half-6])
-    if(!walkable(u+i*r-j*s,v+i*s+j*r))return false;
+    {
+     const px=u+i*r-j*s,py=v+i*s+j*r;
+     if(!world.at(px,py)?.lake&&!walkable(px,py))return false
+    }
   return true
 }
 function setCar(on,vertical=0){
@@ -890,7 +986,7 @@ function setCar(on,vertical=0){
   if(on){
     const tile=world.at(x,y);
     if(tile.lake){tell('公园内请步行，到附近街道再开车。');return}
-    const lane=tile.avenue?399+(tile.avenue.tram?78:72):tile.dy+300;
+    const lane=throughLane(tile,x-tile.x,1);
     const candidates=[[x,tile.y+lane,0]];
     const p=garage.parked;
     if(p&&Math.hypot(x-p.x,y-p.y)<70){
@@ -901,13 +997,19 @@ function setCar(on,vertical=0){
       candidates.push([x+d*radius,tile.y+lane,0])
     }
     if(vertical){
-      if(!tile.avenue&&tile.place?.promenade){tell('这里是步行街，沿横向车道前往下一个路口。');return}
       candidates.length=0;
-      candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0),tile.y+(tile.avenue?399:tile.dy+280),vertical*Math.PI/2])
+      if(tile.network?.closed===vertical){tell('前方是步行区，到下一个路口转弯。');return}
+      candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0)-(tile.network?.spine?24*vertical:0),tile.y+(tile.network?.tunnel?399-vertical*184:tile.avenue?399:tile.dy+280),vertical*Math.PI/2])
     }
     const spot=candidates.find(([u,v,a])=>world.at(u,v)===tile&&clearRoad(u,v,a));
     if(!spot){tell('这里太窄，请到街面开车。');return}
     [x,y,heading]=spot
+  }
+  if(!on&&car&&inTunnel(world.at(x,y),x,y,heading)){
+    const tile=world.at(x,y);
+    // Drop off at the nearest portal instead of on water or in moving traffic.
+    if(tile.lake&&Math.abs(Math.cos(heading))>.7)x=tile.x+(x-tile.x<420?-92:932);
+    else y=tile.y+(tile.lake?(y-tile.y<360?-92:812):(y-tile.y<399?177:621))
   }
   garage.parked=on?null:{x,y,heading};
   if(!on){
@@ -920,7 +1022,7 @@ function setCar(on,vertical=0){
   reverse=false;wheelTurn=0;$('dashboard').hidden=!on;
   $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
   $('speedometer').textContent='D　0 km/h';
-  car=on;throttle=0;air=-1000;trail=[];clearInput();stop();
+  car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
 }
@@ -954,7 +1056,7 @@ const openTransit=transport({
     setWaypoint(null);[x,y]=street[tile.key?'stop'+tile.key:'bus'];trail=[];throttle=0;
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
     if(mode==='地铁'&&tile.stops['metro-'+tile.key]){subway(tile);return}
-    setOverview(false);destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
+    destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });
 $('mobility').onclick=()=>{
@@ -971,7 +1073,7 @@ function visit(index){
     $('travel').close();setWaypoint({name,x:u,y:v});tell('按箭头方向行驶，点击方向提示可取消。');return
   }
   setWaypoint(null);
-  [x,y]=street[id];trail=[];throttle=0;setOverview(false);
+  [x,y]=street[id];trail=[];throttle=0;
   if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
   $('travel').close();destinations();refresh();tell('已到 '+name+'。');canvas.focus({preventScroll:true})
 }
@@ -1247,9 +1349,9 @@ function setupNpcDialog(){
 if(talk)setupNpcDialog();
 
 
-gear=pocket(canvas,()=>!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
+gear=pocket(canvas,()=>!cab&&!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
 const online=neighborhood(()=>({room:indoor()?locationId+':'+(inStore()?1:floor):'street',
- x:Math.round(x),y:Math.round(y),vehicle:car,...(car?{angle:heading,paint:garage.paint,style:cars[garage.selected][4],brake:down.has('Space')}:gear.pose())}),()=>society?.live());
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,style:cars[garage.selected][4],brake:down.has('Space')}:gear.pose())}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){
@@ -1259,7 +1361,7 @@ society=connect(({i,j,id,name},navigate)=>{
   if(car)setCar(false);
   stop();setWaypoint(null);locationId='street';floor=1;delete canvas.dataset.floor;roomArt=null;
   world.syncFronts(companyList);applyMeetings();const tile=world.at(i*width,originY(j));[x,y]=street[id??("stop"+tile.key)];trail=[];throttle=0;
-  setOverview(false);destinations();refresh();tell('已到 '+name+'，互动进楼。');canvas.focus({preventScroll:true})
+  destinations();refresh();tell('已到 '+name+'，互动进楼。');canvas.focus({preventScroll:true})
 },()=>{stop();clearInput()},(firms,projects,districts,sky)=>{
   gear.enable(society.live());weather=sky;
   companyList=firms;
@@ -1275,4 +1377,29 @@ society=connect(({i,j,id,name},navigate)=>{
 },online,model=>{
  if(indoor()){tell('请先走出大楼再取车。');return}
  garage.selected=model;saveBook();setCar(true)
+},{
+ active:()=>!!cab,
+ error:msg=>tell(msg),
+ observe:q=>cab?.observe(q),
+ start(q){
+  if(car)setCar(false);
+  bridgeRide=null;delete canvas.dataset.height;
+  locationId='street';floor=1;roomArt=null;delete canvas.dataset.floor;
+  stop();clearInput();setWaypoint(null);trail=[];
+  cab=tramCab(q,command=>society.tramPost(command),()=>{
+   if(!cab)return;
+   const tile=world.at(x,y);
+   cab=null;clearInput();document.body.classList.remove('driving-tram');$('tramPanel').hidden=true;
+   [x,y]=street['stop'+tile.key];destinations();refresh();
+   society.open()
+  });
+  [x,y]=cab.position();world.at(x,y);
+  document.body.classList.add('driving-tram');$('tramPanel').hidden=false;
+  $('step').textContent='电车驾驶室';$('routeMode').textContent='有轨电车';
+  $('routeIntro').textContent='按方向键或点牵引发车，空格制动。进站自动减速，停稳后按 E 开门。';
+  $('pin').textContent=world.at(x,y).area;
+  tell('离开驾驶室后可从上次停站继续。');
+  canvas.focus({preventScroll:true});
+  society.tramPost({type:'pulse'})
+ }
 });

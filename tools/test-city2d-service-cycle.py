@@ -1,7 +1,8 @@
 """Run with PORT=3039 in a fresh local test service. Observe 20 real 50x shifts."""
 import time, uuid
+import os
 from playwright.sync_api import sync_playwright
-url='http://127.0.0.1:3039'
+url=os.getenv('CITY_URL','http://127.0.0.1:3039')
 api=url+'/api/world/society'
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])

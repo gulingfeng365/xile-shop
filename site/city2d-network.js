@@ -1,0 +1,172 @@
+// Urban north–south collectors run from one edge of each planning area to
+// the other. Their end tapers still meet a two-lane country road at x=420.
+export const spines=[
+ [[68,92,119],-30,'学林路 中央大道 文昌东路'],
+ [[368,393,419],130,'西港路 船坞大道 临港路'],
+ [[184,208,236],52,'茶山路 湖心大道 松泉路']
+].flatMap(([columns,top,names],city)=>columns.map((i,n)=>({i,top,city,name:names.split(' ')[n],index:n})));
+const byColumn=new Map(spines.map(s=>[s.i,s]));
+export function planRoads(i,j,place,avenue){
+ const spine=byColumn.get(i);
+ if(spine&&j>=spine.top&&j<spine.top+60){
+  if(place){place.promenade=false;place.bend=0}
+  return {spine,edge:j===spine.top?-1:j===spine.top+59?1:0,tunnel:!!avenue&&!avenue.tram}
+ }
+ if(!place?.area||place.area.village||place.promenade||avenue)return;
+ // Matched pairs of T junctions enclose a play street without marooning
+ // cars at an unmarked dead end. Never cut through a canal or arterial.
+ const {city}=place.area,top=spines[city*3].top;
+ const dy=j-top;
+ const k=(dy+i*3)%7;
+ if(i%5===2&&(k===1||k===2)){
+  const start=j-(k-1);
+  if(start>top&&start+1<top+59&&city!==1&&
+     ![3,-10,78,94,0].some(y=>y===start||y===start+1)){
+   place.bend=0;
+   return {closed:k===1?1:-1}
+  }
+ }
+}
+export function spineHalf(tile,v){
+ const {edge}=tile.network;
+ const f=edge?Math.min(1,Math.max(0,(edge<0?v:560+tile.dy-v)/180)):1;
+ return 49+36*f*f*(3-2*f)
+}
+export function prepareRoad(tile,net){
+ if(!net)return;
+ tile.network=net;
+ if(!net.spine)return;
+ tile.area=net.spine.name+(tile.avenue?' × '+tile.avenue.road:'');
+ // Do not keep collisions for trees removed from a widened median.
+ tile.trees=tile.trees.filter(([u])=>Math.abs(u-420)>103);
+ tile.boxes=tile.boxes.filter(([u,v,w,h])=>!(w===22&&h===16&&Math.abs(u+11-420)<=103));
+ if(tile.place?.canal&&!tile.avenue){
+  for(const box of tile.boxes)if(box[1]===0&&box[3]===91){
+   if(!box[0])box[2]=327;
+   else{box[0]=513;box[2]=327}
+  }
+ }
+}
+const stone='#ffedc9',pale='#f5e7c5',road='#6c7874',gold='#f6c663',green='#255b50';
+function rect(c,x,y,w,h,k,r=0){
+ c.fillStyle=k;
+ if(!r){c.fillRect(x,y,w,h);return}
+ c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+}
+function line(c,x,y,u,v,k,w=1){
+ c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+}
+function sign(c,x,y,name,number){
+ rect(c,x-1,y-40,4,42,'#324f48');
+ rect(c,x-54,y-57,108,30,stone,5);rect(c,x-52,y-55,104,26,green,4);
+ rect(c,x-49,y-52,25,20,'#477d89',3);
+ c.font='bold 12px system-ui';c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle=stone;c.fillText(number,x-36,y-41);c.fillText(name,x+10,y-41,58);c.fillText('↑',x+43,y-41)
+}
+function pocket(c,tile){
+ const {closed:d}=tile.network,cy=tile.dy+280,end=d===1?560+tile.dy-cy:cy;
+ c.save();c.translate(420,cy);c.scale(1,d);
+ rect(c,-98,44,196,end-44,'#a7c66b');
+ rect(c,-65,44,130,end-44,'#957653');rect(c,-62,44,124,end-44,'#ead39d');
+ for(let y=52;y<end;y+=18)line(c,-61,y,61,y,'#a7835b50');
+ for(let x=-54;x<60;x+=18)line(c,x,49,x,end,'#ae8d603d');
+ rect(c,-104,43,208,5,stone);
+ for(let x=-52;x<61;x+=21){
+  rect(c,x-2,53,5,11,'#4b5a4d',2);rect(c,x-2,55,5,3,gold)
+ }
+ for(const x of [-48,48])for(let y=110;y<end-25;y+=96){
+  rect(c,x-11,y-28,23,55,'#855437',3);rect(c,x-10,y-30,21,53,'#ce8a4e',3);
+  for(let j=-19;j<=20;j+=8)rect(c,x-9,y+j,18,2,'#9c6943')
+ }
+ c.restore();
+ sign(c,524,cy+d*71,'步行区','行')
+}
+export function roadDetails(c,tile){
+ const net=tile.network;
+ if(!net)return;
+ if(net.closed){pocket(c,tile);return}
+ const {spine,tunnel}=net;
+ const end=560+tile.dy,cy=tile.avenue?399:tile.dy+280,half=tile.avenue?140:45;
+ c.save();c.lineCap='butt';
+ for(const d of [-1,1]){
+  const length=d<0?cy-half:end-cy-half;
+  c.save();c.translate(420,cy+d*half);c.scale(1,d);
+  for(let v=0;v<length;v+=4){
+   const w=spineHalf(tile,cy+d*(v+half));
+   const h=Math.min(4,length-v);
+   rect(c,-w-15,v,2*w+30,h,'#b29572');
+   rect(c,-w-12,v,2*w+24,h,'#e2cda6');
+   rect(c,-w-3,v,2*w+6,h,stone);rect(c,-w,v,2*w,h,road);
+   for(const s of [-1,1]){
+    rect(c,s*(w-4)-1,v,2,h,pale);
+    if(v>69&&v%36<17&&w>61)rect(c,s*w*.53-1,v,2,h,'#ecdfbd');
+    if(v>56)rect(c,s*2-1,v,2,h,gold)
+   }
+  }
+  if(!tunnel){
+   for(let k=-8;k<=8;k++)rect(c,k*9-3,21,6,23,pale);
+   rect(c,4*d+(d<0?-76:0),53,76,3,pale);
+   for(const lane of [23,62]){
+    const x=d*lane;
+    line(c,x,104,x,79,pale,3);
+    line(c,x,79,x-6,86,pale,3);line(c,x,79,x+6,86,pale,3)
+   }
+   if(length>230){
+    rect(c,-6,114,12,length-135,stone,6);rect(c,-4,117,8,length-141,'#65914f',5);
+    for(let v=124;v<length-30;v+=24)rect(c,-4,v,8,12,'#93ab55',4)
+   }
+  }else{
+   for(const x of [-90,85]){
+    rect(c,x,0,6,118,'#655841');
+    for(let n=0;n<13;n+=2)rect(c,x,n*9,6,10,gold)
+   }
+   for(let y=0;y<96;y+=4)rect(c,-85,y,170,4,'rgba(37,46,53,'+(.64*(1-y/96))+')');
+   rect(c,-99,0,198,13,'#615945');rect(c,-99,0,198,5,stone);
+   for(const x of [-68,-25,25,68])rect(c,x-8,9,16,4,'#ffda79',2)
+  }
+  c.restore()
+ }
+ if(!tile.avenue){
+  rect(c,334,cy-45,172,90,road);
+  for(const s of [-1,1]){
+   const x=420+s*111;
+   for(let k=0;k<9;k++)rect(c,x-10,cy-42+k*9.7,20,6,stone);
+   rect(c,x+s*19,cy+(s>0?-43:3),3,40,stone)
+  }
+ }else if(tunnel){
+  // The express road spans the sunken north–south carriageway.
+  rect(c,309,259,222,280,road);
+  for(const s of [-1,1]){
+   for(const y of [50,95])for(let x=310;x<528;x+=30)rect(c,x,399+y*s,16,2,stone);
+   rect(c,309,399+s*137,222,3,stone);
+   for(let x=310;x<526;x+=12)rect(c,x,399+s*137,3,4,'#7e755f')
+  }
+  rect(c,308,391,224,16,'#e6d5a6');rect(c,308,394,224,10,'#769856')
+ }
+ if(tile.place?.canal&&!tile.avenue){
+  for(const x of [324,510])for(let y=0;y<98;y+=16){
+   rect(c,x,y,9,15,'#774d36');rect(c,x,y,9,5,'#f3cf79')
+  }
+ }
+ sign(c,574,cy+half+66,tunnel?'下穿直行':spine.name,'S'+(spine.city*3+spine.index+1));
+ c.restore()
+}
+
+// Keep pedestrians and the original lake scenery on the surface. Road
+// approaches descend at the boundary and cross at separate levels.
+export function parkEntrances(c){
+ for(const [x,y,angle] of [[0,440,0],[840,440,Math.PI],[420,0,Math.PI/2],[420,720,-Math.PI/2]]){
+  c.save();c.translate(x,y);c.rotate(angle);
+  rect(c,0,-60,81,120,'#988761');rect(c,0,-56,78,112,stone);
+  rect(c,0,-46,76,92,road);
+  for(let u=0;u<76;u+=4)rect(c,u,-46,4,92,'rgba(20,32,34,'+u/94+')');
+  for(let u=4;u<70;u+=28)rect(c,u,-2,15,4,gold);
+  for(const d of [-1,1]){
+   for(let i=0;i<5;i++)rect(c,4+i*15,d*49-2,9,4,'#e3a43d');
+   rect(c,66,d*25-8,4,16,'#ffdb85')
+  }
+  rect(c,75,-61,9,122,'#365145',3);rect(c,77,-58,4,116,'#d7bc89',2);
+  c.restore()
+ }
+ sign(c,114,398,'湖底隧道','隧');sign(c,696,398,'湖底隧道','隧')
+}

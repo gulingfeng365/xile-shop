@@ -7,8 +7,8 @@ button{font:inherit;font-weight:650;cursor:pointer;background:#fffdf6;color:#124
 button:disabled{cursor:default;opacity:.6}button:not(:disabled):active{transform:translateY(1px)}:focus-visible{outline:3px solid #dc7628;outline-offset:2px}
 .world{grid-area:map;position:relative;min-height:clamp(520px,72dvh,780px);border-radius:23px;overflow:hidden;background:#b7cf94;box-shadow:0 0 0 1px #123f3920}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}canvas:focus-visible{outline-offset:-4px}
-.pin,#overview{position:absolute;top:14px;padding:7px 13px;min-height:38px;border-radius:22px;background:#fffef2ef;font-size:14px;box-shadow:0 3px 10px #28330e18}
-.pin{left:14px;pointer-events:none;font-weight:700;gap:8px}.pin:before{content:"";width:9px;height:9px;border-radius:9px;background:#26946f}#overview{right:14px;min-height:44px}
+.pin,#zoom{position:absolute;top:14px;padding:7px 13px;min-height:38px;border-radius:22px;background:#fffef2ef;font-size:14px;box-shadow:0 3px 10px #28330e18}
+.pin{left:14px;pointer-events:none;font-weight:700;gap:8px}.pin:before{content:"";width:9px;height:9px;border-radius:9px;background:#26946f}#zoom{right:14px;min-height:44px}
 #routeCard{grid-area:task;background:#15473e;color:#fff9e8;border-radius:21px;padding:20px}
 .small{color:#f6cf77;font-weight:700;font-size:14px}.instruction{justify-content:space-between;gap:8px;margin:8px 0 17px}strong{font-size:20px}
 #guide{background:#f5cb6c;border:none;white-space:nowrap;min-width:66px;padding-inline:12px}
@@ -25,7 +25,7 @@ dialog{padding:26px;border:none;border-radius:24px;background:#fffdf6;color:#163
 .frame{max-width:650px;padding:10px 12px max(10px,env(safe-area-inset-bottom))}
 header{gap:8px;margin-bottom:6px}h1{font-size:19px}.brand{gap:7px}.brand svg{width:32px}.local{font-size:11px}header a{font-size:12px}
 main{grid-template-columns:1fr;grid-template-areas:"task" "map" "places" "play" "keys";grid-template-rows:auto minmax(296px,1fr) auto auto auto;min-height:calc(100dvh - 70px - env(safe-area-inset-bottom));gap:9px}
-.world{min-height:296px;border-radius:17px}.pin,#overview{top:9px;font-size:13px;padding:6px 12px}.pin{left:9px}#overview{right:9px}
+.world{min-height:296px;border-radius:17px}.pin,#zoom{top:9px;font-size:13px;padding:6px 12px}.pin{left:9px}#zoom{right:9px}
 #routeCard{padding:10px 14px;border-radius:17px;position:relative}.instruction{margin:2px 0 6px;min-height:27px}.small{font-size:12px}#guide{position:absolute;right:14px;top:10px}strong{font-size:18px}#routeIntro{font-size:13px;padding-top:6px}
 #places{flex-wrap:nowrap;gap:4px}#places button{padding:6px 4px;font-size:13px;flex:1 1 auto;min-width:0}
 #play{gap:20px;padding:0 6px}#stick{flex-basis:94px;height:94px}.act p{min-height:20px}#keys{font-size:11px}}
@@ -163,3 +163,21 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #dashboard #reverse[aria-pressed=true]{background:#ffc56b}
 #speedometer{font-variant-numeric:tabular-nums;min-width:82px;margin-inline:5px}
 @media(max-width:640px){#dashboard:not([hidden]){bottom:86px;left:8px;gap:3px}#dashboard button{padding:3px 8px}}
+
+#tramPanel:not([hidden]){position:absolute;z-index:4;display:grid;gap:5px;left:50%;transform:translateX(-50%);bottom:12px;max-width:97%;width:344px;padding:10px 12px;border:2px solid #e5cf98;border-radius:17px;background:#123e37f0;color:#ffefc5;text-align:center;font-size:14px}
+#tramPanel progress{height:7px;width:100%;accent-color:#f4b252}
+#tramPanel div{display:flex;gap:5px}
+#tramPanel button{flex:auto;padding:6px;font-size:14px;min-height:38px;background:#f9edcc;color:#164740;touch-action:none}
+#tramPanel button[aria-pressed=true],#tramDoor:not(:disabled){background:#ffc764}
+.driving-tram :is(#tools,#bearing,#task,#useItem,#dashboard,#places,#routes,#guide,#action,#carnival,#npcOpen){display:none!important}
+@media(max-width:480px){#tramPanel:not([hidden]){bottom:5px;font-size:12px;gap:3px;padding:7px}}
+
+#zoom{display:flex;align-items:center;padding:2px;min-height:auto;overflow:hidden}
+#zoom button{padding:0;width:36px;min-height:36px;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1}
+#zoom button:hover{background:#e4eccc}
+#zoom #zoomReset{width:48px;border-radius:12px;font-size:13px}
+#zoom button:disabled{opacity:.34}
+#zoom button:focus-visible{outline-offset:-3px}
+#wallet{right:148px}
+.pin{max-width:calc(100% - 304px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(max-width:640px){#wallet{right:9px}.pin{max-width:calc(100% - 152px);font-size:12px}}

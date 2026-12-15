@@ -74,6 +74,10 @@ export function boulevard(c,tile){
   if(!bridge)for(let k=0;k<28;k++)rect(c,x-10,262+k*10,20,5.5,'#f4edd2');
   rect(c,x+d*22,d<0?402:261,3,135,cream)
  }
+ c.save();
+ if(road.edge){
+  c.beginPath();c.rect(road.edge<0?295:0,0,545,720);c.clip()
+ }
  if(tram){
   rect(c,0,365,840,68,'#b8aa87');
   for(const u of [0,479]){
@@ -93,6 +97,14 @@ export function boulevard(c,tile){
   for(const x of [0,477]){
    rect(c,x,391,363,16,'#efdbad',6);rect(c,x,393,363,11,'#87964e',5);
    for(let n=12;n<356;n+=26)oval(c,n+x,397,12,6,n%3?'#517a4b':'#5d904d')
+  }
+ }
+ c.restore();
+ if(tram&&road.edge){
+  for(const y of [382,416]){
+   const x=road.edge<0?301:539;
+   rect(c,x-4,y-13,9,26,ink);
+   for(let i=-10;i<13;i+=8)rect(c,x-4,y+i,9,4,gold)
   }
  }
  for(const x of [28,345,487,810])for(const y of [253,548]){
@@ -120,7 +132,7 @@ export function boulevard(c,tile){
 export function corridorFlow(tile,t){
  const q=tile.avenue,rows=[];
  for(const d of [-1,1])for(const [k,lane] of (q.tram?[78,119]:[29,72,117]).entries()){
-  const phase=t/10000+(k-1)*.088;
+  const phase=t/10000+(k-1)*.108+d*.049+Math.sin(t/4100+k*5+d)*.032;
   const turn=Math.floor(phase+.5),slot=q.n-d*turn;
   if((slot+3*k+d)%3===0)continue;
   const u=420+(phase-turn)*840*d,profile=section(q,u);
@@ -132,16 +144,20 @@ export function corridorFlow(tile,t){
  }
  return rows
 }
-export function trackScene(c,tile,t){
+export function trackScene(c,tile,t,direction){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
- for(const [x,y,axis] of [[356,245,0],[486,545,0],[356,545,1],[486,245,1]]){
+ if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,245,0],[486,545,0],[356,545,1],[486,245,1]]){
+  c.save();if(tile.network?.spine)c.translate(Math.sign(x-420)*36,0);
   rect(c,x-2,y-36,4,36,ink);rect(c,x-6,y-56,13,28,'#263d37',4);
   for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,signalPhase(t)[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
+  c.restore()
  }
  if(road.tram){
+  if(road.edge){c.beginPath();c.rect(road.edge<0?296:0,0,544,720);c.clip()}
   const color=railways[road.city*2].color;
   for(const d of [-1,1]){
+   if(direction===d)continue;
    const clock=railClock(t,d);
    const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
    const travel=f*f*(3-2*f)*1512;

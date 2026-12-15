@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spines} from '../site/city2d-network.js';
+import {avenues} from '../site/city2d-corridors.js';
+import {region,simulate,width,originY} from '../site/city2d-region.js';
+import {onRoad} from '../site/city2d-streets.js';
+import {expand} from '../site/city2d-roam.js';
+import {wards} from '../site/city2d-atlas.js';
+const world=expand(region(simulate(0)),0,()=>{});
+const block=(i,j)=>world.at(i*width,originY(j));
+test('Every north/south route has two continuous through lanes and one underpass',()=>{
+ const faults=new Set();
+ for(const {top,i,name} of spines){
+  let under=0;
+  for(let j=top;j<top+60;j++){
+   const tile=block(i,j);
+   if(tile.network?.tunnel)under++;
+   for(const x of [396,444])for(let v=0;v<560+tile.dy;v+=4){
+    if(!onRoad(tile,tile.x+x,tile.y+v)||tile.boxes.some(([a,b,w,h])=>x>=a-21&&x<=a+w+21&&v>=b-8&&v<=b+h+8))faults.add([name,i,j,x].join(' '))
+   }
+  }
+  assert.equal(under,1,name)
+ }
+ assert.deepEqual([...faults],[])
+})
+test('All six east/west roads join the country roads and pass through the interchange',()=>{
+ for(const road of avenues){
+  for(let i=road.left;i<road.left+72;i++){
+   const tile=block(i,road.j);
+   for(let u=0;u<840;u+=4){
+    assert.ok(onRoad(tile,tile.x+u,tile.y+(road.tram?477:471)),[road.road,i,u])
+   }
+  }
+ }
+})
+test('Pedestrian closures are signed at both ends, while the other direction stays open',()=>{
+ let count=0;
+ const skyline=[0,0,0],towers=new Set();
+ for(const ward of wards){
+  for(let i=ward.i-6;i<ward.i+6;i++)for(let j=ward.j-6;j<ward.j+6;j++){
+   const tile=block(i,j),dir=tile.network?.closed;
+   for(const lot of tile.towers||[]){
+    assert.ok(lot.tower.floors>=12&&lot.tower.floors<=36);
+    assert.ok(!towers.has(lot.plotId));towers.add(lot.plotId);
+    skyline[ward.city]++
+   }
+   if(!dir)continue;
+   assert.equal(block(i,j+dir).network?.closed,-dir,[i,j].join(','));
+   assert.ok(!onRoad(tile,tile.x+420,tile.y+tile.dy+280+dir*104));
+   assert.ok(onRoad(tile,tile.x+420,tile.y+tile.dy+280-dir*104));
+   count++
+  }
+ }
+ console.log({tJunctions:count,skyline});
+ assert.ok(count>=80&&skyline.every(n=>n>900))
+})

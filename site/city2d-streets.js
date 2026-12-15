@@ -1,3 +1,4 @@
+import {spineHalf} from './city2d-network.js';
 import {section} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
 // Horizontal streets use right-hand traffic, 46-unit lanes. Stop bars always
@@ -58,12 +59,11 @@ export function streetSurface(c,block={}){
  c.save();c.lineCap='butt';c.lineJoin='round';
  function avenue(color,width){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(420,0);
-  if(bend){
-   c.bezierCurveTo(420,118,cx,161,cx,320);c.lineTo(cx,510);c.bezierCurveTo(cx,605,420,620,420,720)
-  }else c.lineTo(420,end);
+  if(bend){for(let v=8;v<=end;v+=8)c.lineTo(roadCenter(block,v),v)}else c.lineTo(420,end);
   c.stroke()
  }
  if(!walk){
+  if(block.place?.walkSide)for(const [k,w] of [['#7aa05d',172],['#efd296',151],['#ffedc0',123]])avenue(k,w);
   for(const [k,w] of [['#b49e79',111],[ivory,106],['#586b62',101],[asphalt,98]])avenue(k,w);
   c.save();c.setLineDash([19,17]);avenue(yellow,3);c.restore()
  }
@@ -158,10 +158,12 @@ export function signalPhase(t){
 }
 export function junctionLights(c,tile,t){
  const {cx,cy,signal}=layout(tile);
- if(!signal)return;
+ if(!signal||tile.network?.closed)return;
  const phases=signalPhase(t);
  c.save();c.translate(tile.x+cx,tile.y+cy);
  for(const [x,y,axis] of [[-62,-59,0],[63,59,0],[-61,59,1],[62,-59,1]]){
+  const u=x;
+  c.save();if(tile.network?.spine)c.translate(Math.sign(u)*35,0);
   rect(c,x-2,y-25,4,26,'#39473e',1);rect(c,x-5,y-3,10,5,'#495146',2);
   rect(c,x-6,y-49,12,28,'#273b34',4);
   rect(c,x-7,y-50,14,4,'#4e6254',2);
@@ -170,6 +172,7 @@ export function junctionLights(c,tile,t){
    c.fillStyle=on?['#ff684d','#ffdc68','#7df3ad'][j]:'#556157';
    c.beginPath();c.arc(x,y-42+j*8,3.35,0,Math.PI*2);c.fill()
   }
+  c.restore()
  }
  c.restore()
 }
@@ -177,7 +180,7 @@ export function junctionLights(c,tile,t){
 export function roadCenter(tile,v){
  const bend=tile.place?.bend||0;
  if(!bend)return 420;
- const q=Math.max(0,Math.min(1,v/320,(720-v)/210));
+ const q=Math.max(0,Math.min(1,v/(tile.dy+145),(560+tile.dy-v)/195));
  return 420+bend*q*q*(3-2*q)
 }
 // Bay coordinates drive striping, parking assistance and the driving envelope.
@@ -195,15 +198,35 @@ export function parkingBays(block){
  return slots
 }
 export function onRoad(tile,x,y){
- if(!tile||tile.lake)return false;
+ if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
+ if(tile.lake)return Math.abs(dy)<=45||Math.abs(u-420)<=49;
+ if(tile.network?.spine&&Math.abs(u-420)<spineHalf(tile,v))return true;
  if(tile.avenue){
   if(Math.abs(u-420)<=48)return true;
   const {mid,half,mix}=section(tile.avenue,u),side=Math.abs(v-mid);
   return side<half&&(side>(tile.avenue.tram?55:8)*mix)
  }
  if(Math.abs(dy)<46)return true;
+ if(tile.network?.closed*dy>0)return false;
  if(!tile.place?.promenade&&Math.abs(u-roadCenter(tile,v))<=50)return true;
  if(Math.abs(dy)>77)return false;
  return parkingBays(tile).some(b=>Math.abs(u-b.x)<b.length/2+24&&Math.abs(v-b.y)<22)
+}
+
+// A straight steering input follows the current lane through its bends and
+// tapers. Only apply the change of centreline, never snap a turning car.
+export function throughLane(tile,u,d){
+ if(!tile.avenue)return tile.dy+280+d*20;
+ const {mid,mix}=section(tile.avenue,u);
+ return mid+d*(20+mix*(tile.avenue.tram?58:52))
+}
+export function followLane(tile,u,v,dx,dy){
+ if(Math.abs(dx)<.001&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){
+  dx+=roadCenter(tile,v+dy)-roadCenter(tile,v)
+ }else if(Math.abs(dy)<.001&&tile.avenue?.edge){
+  const side=Math.sign(v-section(tile.avenue,u).mid);
+  dy+=throughLane(tile,u+dx,side)-throughLane(tile,u,side)
+ }
+ return [dx,dy]
 }

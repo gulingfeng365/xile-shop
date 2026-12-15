@@ -1,4 +1,5 @@
 """Run against the local tools/preview-city2d.py server in a fresh browser."""
+import os
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
@@ -6,7 +7,7 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width': 1280, 'height': 850})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto('http://localhost:3000/life')
+    page.goto(os.getenv('CITY_URL','http://localhost:3000')+'/life')
     page.click('[href="/city2d"]')
     page.wait_for_selector('#game[data-near="home"]')
     page.click('#trip')

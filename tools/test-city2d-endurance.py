@@ -2,13 +2,14 @@
 Requires a local server on localhost:3000. Allow well over 71 minutes.
 """
 import time
+import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport={'width':930,'height':680})
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://localhost:3000/life')
+ p.goto(os.getenv('CITY_URL','http://localhost:3000')+'/life')
  p.click('[href="/city2d"]')
  p.wait_for_selector('#game[data-near=home]')
  p.click('#vehicle')

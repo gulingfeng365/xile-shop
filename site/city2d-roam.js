@@ -1,3 +1,4 @@
+import {planRoads,prepareRoad} from './city2d-network.js';
 import {skyline} from './city2d-towers.js';
 import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
@@ -135,15 +136,18 @@ export function expand(world,years,register){
         if(station.i!==i||station.j!==j)continue;
         const p=plots[branch+1];
         p.plot.plotId=station.id;p.plot.terrain='urban';
-        p.b={use:'civic',branch,city:area.city,height:branch===1?170:140,name:towns[area.city]+station.name}
+        p.b={use:'civic',branch,city:area.city,height:branch===1?119:110,name:towns[area.city]+station.name}
       }
     }
+    // The waterfront bridge is straight. Do not bend its collision lane
+    // across the water when a civic quarter shares the harbour tile.
+    if(harbor&&plan)plan.bend=0;
+    const arterial=corridor(i,j),network=planRoads(i,j,plan,arterial);
     const tile=makeBlock(i,j,key,plots,world.venues,plan);
     if(area){
       tile.place=plan;
       for(const [slot,lot] of tile.lots.entries())lot.address={area,i,j,slot}
     }
-    const arterial=corridor(i,j);
     if(arterial)shapeAvenue(tile,i,j,arterial);
     skyline(tile,i,j);
     tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
@@ -152,6 +156,7 @@ export function expand(world,years,register){
     if(arterial)tile.area=arterial.road;
     if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
     if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}
+    prepareRoad(tile,network);
     if(harbor){
       tile.harbor=true;
       tile.trees=tile.trees.filter(([,v])=>v>190);

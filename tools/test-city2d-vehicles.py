@@ -7,7 +7,7 @@ with sync_playwright() as pw:
     issues=[]
     p.on('pageerror',lambda e:issues.append(str(e)))
     p.set_default_timeout(8000)
-    p.goto('http://localhost:3000/life')
+    p.goto(os.getenv('CITY_URL','http://localhost:3000')+'/life')
     p.click('[href="/city2d"]')
     p.wait_for_selector('#game[data-near=home]')
     def hit(label):

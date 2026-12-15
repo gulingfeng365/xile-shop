@@ -1,9 +1,10 @@
 """Cash, cargo, late delivery, shared board and logout on a clean test bank."""
+import os
 from playwright.sync_api import sync_playwright
 import time
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-    base='http://127.0.0.1:3015'
+    base=os.getenv('CITY_URL','http://127.0.0.1:3015')
     issues=[]
     def panel(ctx):
         p=ctx.new_page()

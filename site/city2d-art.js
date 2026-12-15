@@ -1,4 +1,5 @@
-import {depth,rooftop} from './city2d-towers.js';
+import {roadDetails,parkEntrances} from './city2d-network.js';
+import {rooftop,forecourt} from './city2d-towers.js';
 import {boulevard,trackScene} from './city2d-boulevard.js';
 import {streetSurface,junctionLights} from './city2d-streets.js';
 import {automobile,transitVehicle} from './city2d-vehicles.js';
@@ -174,7 +175,6 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch}){
     for(let i=0;i<3;i++)r(l,t+i*32,w,7,'#996347');
     r(l,v-38,w,40,'#3b7162',4);text(name,u,v-19,18,cream);return
   }
-  depth(c,u,v,w,h,k,wall);
   house(l,t,w,h,wall);
   roof(l-4,t-38,w+8,49,k,a);
   const rows=Math.floor((h-77)/38);
@@ -351,12 +351,12 @@ export function blockArt(block){
   const b=document.createElement('canvas'),{dy}=block;
   b.width=1680;b.height=2*(560+dy);c=b.getContext('2d');c.scale(2,2);seed=734+block.key;
   if(block.avenue){
-   boulevard(c,block);
-   for(const lot of block.lots)if(lot.use&&!lot.tower)facade(lot);
+   boulevard(c,block);roadDetails(c,block);
+   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use)facade(lot);
    for(const t of block.trees)tree(...t);
    return b
   }
-  if(block.lake)park();
+  if(block.lake){park();parkEntrances(c)}
   else{
     if(block.place){townGround(block);streetSurface(c,block)}
     else{
@@ -376,6 +376,7 @@ export function blockArt(block){
         for(let n=0;n<74;n++)o(x+rand()*342,y+rand()*(y?195:310),3,1,'#ffffffbb')
       }
     }
+    roadDetails(c,block);
     const sy=dy+215;
     for(const x of [70,116])r(x,sy-18,5,19,ink);
     r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
@@ -385,7 +386,8 @@ export function blockArt(block){
     for(const lot of block.lots){
       const {u,v,use,terrain}=lot;
       if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
-      else if(use&&!lot.tower)facade(lot);
+      else if(lot.tower)forecourt(c,lot);
+      else if(use)facade(lot);
       else if(block.place){
         if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);
       }
@@ -397,7 +399,8 @@ export function blockArt(block){
     for(let i=0;i<86;i++){const x=rand()*840,y=rand()*b.height/2;if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
   }
   for(const t of block.trees)seasonalTree(...t,block.climate);
-  const y=block.stops['stop'+block.key][1]-block.y-20;
+  const stop=block.stops['stop'+block.key],y=stop[1]-block.y-20;
+  c.translate(stop[0]-block.x-300,0);
   r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text('公交',306,y-33,14,cream);
   return b
 }
@@ -482,9 +485,9 @@ function landmark({u,v,name},zone){
   door(0,0,teal);r(-60,-82,120,28,teal,5);text(name,0,-68,16,cream);
   planter(-95,0,54);planter(41,0,54);c.restore()
 }
-export function animateBlock(ctx,tile,t){
+export function animateBlock(ctx,tile,t,direction){
   c=ctx;
-  if(tile.avenue){c.save();trackScene(c,tile,t);c.restore();return}
+  if(tile.avenue){c.save();trackScene(c,tile,t,direction);c.restore();return}
   junctionLights(c,tile,t);
   if(tile.center&&tile.zone==='field'){
     const {u,v}=tile.lots[0];

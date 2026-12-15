@@ -15,7 +15,7 @@ export async function presence(db,user,a,stamp=Date.now()){
  const vehicle=street&&a.vehicle===true;
  const item=street&&['bubble','umbrella','flute','camera','kite','lantern'].includes(a.item)?a.item:'';
  const detail=vehicle?{
-  style:['compact','sedan','wagon','suv','van','truck'].includes(a.style)?a.style:'sedan',
+  style:['compact','sedan','wagon','suv','van','truck','tram'].includes(a.style)?a.style:'sedan',
   paint:Number.isInteger(a.paint)&&a.paint>=0&&a.paint<=5?a.paint:0,
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
   brake:!!a.brake

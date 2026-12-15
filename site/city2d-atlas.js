@@ -56,7 +56,7 @@ export function districtPlan(i,j,area,plots,seed){
  plots[3].b=quay||village||city===2&&seed%3===0?null:house('retail',base+['书屋','商行','茶室'][city],94);
  for(const p of plots)p.plot.terrain=village||city===2?'farmland':'urban';
  if(canal)for(const p of plots.slice(0,2))p.b.height=Math.min(p.b.height,140);
- return {promenade,canal,city:kind,bend,n:seed%6,area,kind,street:base+['东街','南街','西路','北路'][seed%4]}
+ return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,street:base+['东街','南街','西路','北路'][seed%4]}
 }
 // A household has an immutable address. Workers commute within the same
 // catchment. Inverse mapping permits direct lookup without scanning a city.

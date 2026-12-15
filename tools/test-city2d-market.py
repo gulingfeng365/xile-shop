@@ -1,4 +1,5 @@
 """Two independent browsers. Run only with the local society test service."""
+import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -7,7 +8,7 @@ with sync_playwright() as pw:
         page=browser.new_page(viewport={'width':width,'height':840})
         page.set_default_timeout(10000)
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto('http://127.0.0.1:3000/life')
+        page.goto(os.getenv('CITY_URL','http://127.0.0.1:3000')+'/life')
         page.click('[href="/city2d"]')
         page.wait_for_selector('#game[data-near=home]')
         return page

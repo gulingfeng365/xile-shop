@@ -1,7 +1,7 @@
 import {branches,calls} from '../../site/city2d-service.js';
 import {towns} from '../../site/city2d-jobs.js';
 import {forecast} from './weather.mjs';
-export const serviceActions=['enlist','resign','dispatch','decline','assist','appoint','volunteerCall'];
+export const serviceActions=['enlist','resign','dispatch','decline','assist','appoint'];
 function add(s,city,kind){
  const d=s.districts[city];
  const mission={id:city+'-'+s.tick,city,kind,start:s.tick,due:s.tick+4,progress:[0,0,0],people:{},lines:[]};

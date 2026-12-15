@@ -1,3 +1,4 @@
+import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
 import {fleet} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
@@ -179,6 +180,9 @@ export function transport({position,arrive,garage,drive,locate}){
    const row=add(panel,'div','');
    btn(row,'直达'+road.stops[0].name,()=>{dialog.close();arrive(road.stops[0])});
    btn(row,'六车道 · '+express.road,()=>{dialog.close();arrive({name:express.road,i:express.left+4,j:express.j})});
+   for(const axis of spines.filter(s=>s.city===i)){
+    btn(row,'南北 · '+axis.name,()=>{dialog.close();arrive({name:axis.name,i:axis.i,j:express.j-1})})
+   }
    for(const route of railways.filter(r=>r.railCity===i)){
     const r=add(panel,'div',route.mode+' · '+route.name);
     r.style.borderColor=route.color;

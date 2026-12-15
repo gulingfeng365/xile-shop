@@ -44,7 +44,7 @@ export function flows(tile,t,vehicle){
   }
   out.push({x,y,angle,bus,stopped,shape:shapes[mod(origin+j,4)],color:paints[mod(origin+j*5,6)],spin:dx/8})
  }
- if(tile.place?.promenade)return out;
+ if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
  for(const d of [-1,1]){
   for(const center of [j-1,j,j+1]){

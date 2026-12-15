@@ -4,7 +4,7 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {industries,standby,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
-export function connect(travel,clear,syncMap,online,dispatchCar){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -56,6 +56,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar){
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
   if(tab===9){
+   const q=me.tram;
+   const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?
+    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+Math.ceil((shiftMs-q.elapsed)/50000)+' 秒':
+    '往返八站，交通从业者 20 元，其他居民 14 元。消耗 8 点体力，须在驾驶室累计四小时。');
+   if(q){
+    button(train,q.leg===14?'回驾驶室交班':'进入驾驶室',()=>{dialog.close();cab.start(q)},data.paused);
+    action(train,'领取值乘津贴 '+q.amount,'linePay',{number:q.number},q.leg<14||q.elapsed<shiftMs);
+    action(train,'放弃津贴并交班','releaseLine',{number:q.number})
+   }else action(train,'接班驾驶电车','takeLine',{city},me.energy<8||!!me.work||!!me.assignment);
    const car=me.caravan,ride=me.ride;
    if(!car){
     card(towns[city]+' · 营运登记','登记一辆车承接本城客货订单。自用车库仍可免费开车。转让时按车况折算，最高返还一半。');
@@ -379,7 +388,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar){
    if(command&&!heartbeat)pending=null;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather);last=performance.now();
    clearTimeout(endTimer);
-   const work=data.me.work||data.me.assignment;
+   cab.observe(data.me.tram);
+   const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);
    if(work&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
     const remaining=(shiftMs-work.elapsed)/50;
     if(remaining<=12000)endTimer=setTimeout(()=>{
@@ -402,13 +412,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar){
   }catch(e){
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
+   if(cab.active())cab.error(e.message);
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
   }finally{busy=false;if(queued){const next=queued;queued=null;sync(next)}}
  }
  function open(c,k,index,section=1){
   clear();
   if(c!=null){city=c;sector=k;firm=index??city*12+sector}
-  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.assignment?8:data?.me.work?3:0);sync()
+  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);sync()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
@@ -419,11 +430,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar){
  });
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
-  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.me.work||data.me.assignment)?.elapsed<shiftMs)sync({type:'pulse'});
+  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&((data.me.work||data.me.assignment)?.elapsed<shiftMs||cab.active()&&data.me.tram))sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- return {open,unit:()=>data?.me.unit,contact(index){
+ return {open,tramPost:sync,unit:()=>data?.me.unit,contact(index){
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
   if(!data.me.friends?.[index])sync({type:'introduce',resident:index})
