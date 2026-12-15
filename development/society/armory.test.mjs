@@ -226,3 +226,19 @@ test('A failed escape adds a sentence consequence without returning seized items
  assert.deepEqual(p.armory.items,{});
  assert.ok(p.armory.records.some(row=>row.label==='企图越狱被制止'));
 });
+
+test('An r72 pursuit upgrades to a criminal case without breaking its old map position',()=>{
+ const s=create(clock);
+ command(s,'a','buy');
+ command(s,'a','equip');
+ s.people.a.armory.case={stage:'pursuit',arrival:s.now,level:2,room:'street',
+  origin:{x:80,y:200},target:{x:160,y:200}};
+ command(s,'a','fire',{dx:1,dy:72},place,[{actor:'victim',alias:'v',x:161,y:247}]);
+ const file=s.people.a.armory.case;
+ assert.equal(file.city,0);
+ assert.ok(file.criminal);
+ advance(s,s.now+4*seconds);
+ command(s,'a','surrender');
+ assert.equal(file.stage,'criminalHold');
+ assert.ok(file.station.name.endsWith('警察局'));
+});

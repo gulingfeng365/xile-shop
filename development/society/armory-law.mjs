@@ -31,6 +31,7 @@ export function reportHealthIncident(s,p,spot,charge){
    origin:{x:spot.x+(spot.x>90?-86:86),y:spot.y},target:{x:spot.x,y:spot.y}};
  }else a.case.level=Math.min(3,Math.max(charge.level,a.case.level+1));
  const c=a.case;
+ c.city??=citySeat({room:c.room,...c.target});
  c.offences??=[];
  c.offences.push({law:charge.law,classification:category,label:charge.label,at:s.now,evidence:charge.evidence,revision:s.lawRevision||0});
  if(c.offences.length>16)c.offences.shift();

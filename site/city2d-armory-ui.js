@@ -2,7 +2,7 @@ import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-
 import {drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
-export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,lockPoint,refreshWorld,firstPerson}){
+export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -179,11 +179,11 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const limit=tossing?throwRange(snapshot()?.me.fitness):models[held().model].range;
   const ratio=Math.min(1,limit/Math.max(1,Math.hypot(dx,dy)));
   dx*=ratio;dy*=ratio;
-  if(!tossing)return {dx,dy};
-  const steps=Math.ceil(Math.hypot(dx,dy)/4);
+  const steps=Math.ceil(Math.hypot(dx,dy)/3);
   for(let i=1;i<=steps;i++){
-   if(walkable(pos.x+dx*i/steps,pos.y+dy*i/steps))continue;
-   const stop=(i-1)/steps;
+   const u=pos.x+dx*i/steps,v=pos.y+dy*i/steps;
+   if(tossing?walkable(u,v):!solid(u,v))continue;
+   const stop=(tossing?i-1:i)/steps;
    dx*=stop;dy*=stop;break;
   }
   return {dx,dy};

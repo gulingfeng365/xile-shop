@@ -2025,7 +2025,7 @@ const armory=armoryUI({
  position:()=>({x,y,room:roomKey()}),
  submit:async command=>{await online.refresh();return society.compete(command)},
  available:()=>!inDetention()&&!paused()&&!car&&!cab&&!bridgeRide&&!!society?.live(),
- clear:clearInput,notice:tell,walkable,ordinary:()=>gear?.pose().item,
+ clear:clearInput,notice:tell,walkable,solid:(u,v)=>blocker(roomKey(),u,v,world),ordinary:()=>gear?.pose().item,
  refreshWorld:()=>society?.compete(),
  lockPoint:([a,b])=>{
   let pick,nearest=Infinity;
