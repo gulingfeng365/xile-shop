@@ -17,6 +17,12 @@ export const trades=[
 ].map(([title,prepare,deliver,prop,...options],sector)=>({
  title,prepare,deliver,prop,options,receiver:industries.findIndex(x=>x.input===sector)
 }));
+export function tradeTerms(firms,p,source,cross){
+ const f=firms[source],city=cross?(f.city+1)%3:f.city;
+ const target=city*12+trades[f.sector].receiver;
+ const skilled=p.firm===source||p.firm===target||firms[p.firm]?.sector===8;
+ return {target,skilled,cost:skilled?3:6,fee:(cross?7:4)+(skilled?1:0)}
+}
 export function tagChoices(q){
  const row=trades[q.source%12].options;
  return row.map((_,i)=>row[(i+q.number)%row.length])
@@ -24,7 +30,7 @@ export function tagChoices(q){
 
 // Street controls are client-side conveniences. Inventory, tags, deadlines,
 // eligibility and all deposits are verified inside the shared world transaction.
-export function errands(panel,post,route,tell){
+export function errands(panel,post,route,tell,snapshot){
  const [title,text,buttons]=panel.children;
  let q,last='',busy=false,isHere=false,session=0,feedback='';
  function action(label,fn,disabled=false){
@@ -53,14 +59,35 @@ export function errands(panel,post,route,tell){
   }
   last=''
  }
- function offer(p){
+ async function recover(p,a){
+  if(busy)return;
+  busy=true;
+  for(const b of buttons.children)b.disabled=true;
+  const v=await post(a);busy=false;
+  if(!panel.hidden)offer(p,v?.me?.history[0]||v?.error||'正在同步，请稍后重试')
+ }
+ function offer(p,note=''){
   if(q||busy)return;
   const n=Number(p.id.slice(6)),source=Math.floor(n/5),trade=trades[source%12];
   if(!(n>=0&&n<180))return;
   const item=industries[source%12].product;
   session=performance.now();
-  show(trade.title+' · '+p.name,trade.prepare+'，把'+item+'送到'+industries[trade.receiver].place+'。同城 4 元，跨城 7 元，专业人员加 1 元。');
-  for(const cross of [false,true])action(cross?'跨城接单':'同城接单',()=>send({type:'takeTrade',resident:n,cross}));
+  const {me,firms,tick}=snapshot();
+  const offers=[false,true].map(cross=>tradeTerms(firms,me,source,cross));
+  const tired=offers.every(v=>me.energy<v.cost);
+  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+' 元，消耗 '+cost+' 体力');
+  const message=tired?'你看起来有点累，先歇一会儿吧。':trade.prepare+'，把'+item+'送到'+industries[trade.receiver].place+'。';
+  show(trade.title+' · '+p.name,message+lines.join('。')+'。当前体力 '+me.energy+'。'+note);
+  for(const [i,{cost}] of offers.entries())action(i?'跨城接单':'同城接单',()=>send({type:'takeTrade',resident:n,cross:!!i}),me.energy<cost);
+  if(me.energy<=55){
+   const firm=firms[source].city*12+6,bakery=firms[firm];
+   if(me.bag[6])action('吃一份营养餐 · 恢复 35',()=>recover(p,{type:'eat'}));
+   else if(bakery.open&&!bakery.sealed&&bakery.stock>0)
+    action('购买营养餐 · 支付 '+bakery.price+' 元',()=>recover(p,{type:'shop',firm,price:bakery.price}));
+   else text.textContent+=' 本地面包房缺货，可以到市集看看。';
+   if(me.lease?.until>tick&&me.rested!==tick&&!me.work&&!me.assignment)
+    action('使用租屋休息 · 恢复 30',()=>recover(p,{type:'rest'}))
+  }
   action('先不接',close)
  }
  function update(current,now,near,allowed){

@@ -164,7 +164,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
   setWaypoint({x:point[0],y:point[1],name:target.name});
   tell('已标记 '+target.name+'。可开车或用三城生活搭车。')
  }
-},tell);
+},tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
 const paused=()=>!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};

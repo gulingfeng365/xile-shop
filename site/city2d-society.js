@@ -564,7 +564,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,exert,trade:()=>data?.me.trade,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
+ return {open,exert,trade:()=>data?.me.trade,tradeSnapshot:()=>data,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

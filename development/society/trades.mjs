@@ -1,4 +1,4 @@
-import {trades,tagChoices} from '../../site/city2d-trades.js';
+import {trades,tradeTerms,tagChoices} from '../../site/city2d-trades.js';
 import {industries,resident,shiftMs} from '../../site/city2d-jobs.js';
 export const tradeActions=['takeTrade','packTrade','deliverTrade','cancelTrade'];
 const open=f=>f&&f.open&&!f.sealed;
@@ -29,15 +29,13 @@ export function tradeAct(s,p,a,check,log){
   const n=a.resident;
   check(!q&&Number.isInteger(n)&&n>=0&&n<180&&s.npcs[n],'请先办完已有委托');
   const source=Math.floor(n/5),f=s.firms[source],sector=f.sector,b=trades[sector];
-  const city=a.cross?(f.city+1)%3:f.city;
-  const target=city*12+b.receiver,g=s.firms[target];
+  const {target,skilled,cost,fee}=tradeTerms(s.firms,p,source,!!a.cross),g=s.firms[target];
   check(open(f)&&open(g),'当前有单位暂停营业');
   check(f.stock>0&&!f.packageNo,'这批货物刚被领走，等下次补货吧');
   check(!g.material||g.material<5,'对方仓库已满');
   check(p.lastTrade!==s.tick,'每班可承接一次临时委托');
-  const skilled=p.firm===source||p.firm===target||s.firms[p.firm]?.sector===8;
-  const cost=skilled?3:6,fee=(a.cross?7:4)+(skilled?1:0);
-  check(p.energy>=cost&&g.cash>=80+fee,'体力不足或收货方预算不足');
+  check(p.energy>=cost,'还需 '+(cost-p.energy)+' 体力，请先吃饭或休息');
+  check(g.cash>=80+fee,'收货单位预算不足，暂时无法接单');
   const number=s.tradeSequence=(s.tradeSequence||0)+1;
   f.stock--;f.packageNo=number;p.energy-=cost;
   p.trade={number,n,source,target,fee,skilled,stage:'pack',ready:s.now+second*(skilled?2:4),
