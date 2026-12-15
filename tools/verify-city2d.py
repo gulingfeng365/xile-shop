@@ -12,7 +12,7 @@ root=Path(__file__).resolve().parents[1]
 default=['seams','zoom','rail','towers','vehicles','roam','transit','market','community','pocket','fleet','society','duty']
 fail=[]
 for name in sys.argv[1:] or default:
-    if name not in default+['occlusion','platform','thumb','assist','witnesses','passing','trades','ride','controls','competition','bearings','orbit','condition','scale','permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
+    if name not in default+['release','occlusion','platform','thumb','assist','witnesses','passing','trades','ride','controls','competition','bearings','orbit','condition','scale','permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
         raise ValueError(name)
     with tempfile.TemporaryDirectory() as folder:
         with socket.socket() as s:
@@ -29,7 +29,7 @@ for name in sys.argv[1:] or default:
             fixture.write_text("import {webcrypto} from 'node:crypto';\n"
                                "Object.defineProperty(webcrypto,'getRandomValues',{value:a=>a.fill(0)});")
             server_cmd.append('--import='+fixture.as_uri())
-        server=subprocess.Popen(server_cmd+['development/society/preview.mjs'],cwd=root,env=env)
+        server=subprocess.Popen(server_cmd+['tools/city2d-release-fixture.mjs' if name=='release' else 'development/society/preview.mjs'],cwd=root,env=env)
         start=time.monotonic()
         try:
             while time.monotonic()-start<20:

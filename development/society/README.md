@@ -1,4 +1,4 @@
-# 银杏路三城生活 · r69 联调说明
+# 银杏路三城生活 · r71 联调说明
 
 从仓库根目录运行，需 Node 24。试玩服务监听 3000，浏览器访问 /life，进入步行地图，点击「三城生活」。
 
@@ -7,6 +7,14 @@ node development/society/preview.mjs
 ```
 
 预览使用本地 SQLite 文件 /tmp/xile-society.sqlite，重启会继续上次世界。可设置 TRIAL_DB 指向新的空文件。不同浏览器配置或无痕窗口获得不同测试账号，每人有 2,000 试玩存款。不要把预览组件、试用 Cookie 和测试数据库部署到官网。单独运行 tools/preview-city2d.py 仅提供静态游览。
+
+## r71 街头操作与观察
+
+- 从银杏路生活入口进入步行地图。地图左下的摇杆支持鼠标、触摸和多点操作，右下可跑步、跳跃、交谈和进门。按 Q 或 C 每次旋转 22.5°，按 X 回正。室内保留固定视角，出门恢复原方向。正北保留原画构图，旋转时采用俯角正交投影，地面纵向比例为 0.62。道路上的位置、抬高量、人物点选和摇杆方向使用同一组变换。
+- 点击「交通」进入轨道交通，直达杏林广场。上下行轨道中心距 100，车身宽 46，双向车身横向净距 54，单位均为地图坐标。站台分别按两个方向的到站时间先下后上。公交从玩家面前经过时只保留位置提示。天桥、高楼、车厢和站台乘客按视角排序，驾驶者仍能从局部透视区域看到车身和警车。
+- 在乘车界面选择争抢驾驶权，警告时下拉摇杆可以收手。成功取得控制后上推牵引，下拉或点「停车」配合。轨道限制方向。牵引生效时间由服务器记录，重新登录不会获得新的加速机会。另一名玩家到达现场后，地图上可直接疏导乘客或联系急救。每项消耗 5 体力，按身份决定效果。人物离线后不会替他确认重大选择。
+- 在家门口往右走到面包房采购员附近，点「交谈」或按 E。街头互动可以退让、友好比试、发生争抢或归还物品。只有确认后的冲突会影响库存、交情和社区信心。附近街坊依据位置、职业和年龄做出动作并说话。普通目击者的短期记忆在本页保留约 30 秒，企业职工记录、物品纠纷和公共交通事件由服务器保存。路人的对白和动作采用情境规则，不会自动对真人定罪。
+- 「帮工接单」支持 12 个行业的同城和跨城运输。核对货物、贴签、按行程抵达接收单位，靠近入口后交付。取货时预留库存和报酬，过期、取消和交付由服务端结算。相同请求重试只记一笔。NPC 通勤与在岗展示使用模拟时钟，玩家自由接班，4 游戏小时对应现实 288 秒。
 
 ## 试玩路线
 
@@ -45,14 +53,18 @@ node --check /tmp/city2d-worker.mjs
 
 ```sh
 python tools/verify-city2d.py
+python tools/verify-city2d.py release thumb controls orbit bearings occlusion
+python tools/verify-city2d.py witnesses assist platform passing competition trades
 python tools/verify-city2d.py dealer permits paints catalog tram
 INCIDENT_OUTCOME=legacy python tools/verify-city2d.py incidents
 python tools/verify-city2d.py network avenues endurance service-cycle
+node tools/check-city2d-clearance.mjs
+node development/society/trades-soak.mjs 21
 node development/society/careers-soak.mjs 21
 node development/society/soak.mjs 6480
 ```
 
-浏览器脚本自动创建临时数据库。车队、车漆和接续用例给合成账户设置 50 万测试存款，验证大额扣款。车行日租用例仍用 2,000 元。特种车拘留和指定继承测试只在临时 Node 进程里固定随机分支。以上参数不属于官网 API。
+release 会在回环地址加载合并构建，使用临时账号、内存银行和独立时钟。未登录请求返回本地占位响应。assist 用两个独立账号和固定判定验证现场协作。thumb 用鼠标和触摸分别验证 16 档方向。passing 抓取相向电车在实际渲染时钟下的会车画面。浏览器脚本自动创建临时数据库。车队、车漆和接续用例给合成账户设置 50 万测试存款，验证大额扣款。车行日租用例仍用 2,000 元。特种车拘留和指定继承测试只在临时 Node 进程里固定随机分支。以上参数不属于官网 API。
 
 ## 接入与回滚
 
