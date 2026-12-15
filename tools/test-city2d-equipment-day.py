@@ -1,0 +1,61 @@
+"""Pick a flower on a rooftop, give it on the street, then walk to the lakeside and cast."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+out=Path(os.getenv('LIFE_DIR','/tmp/r75'))
+out.mkdir(exist_ok=True,parents=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    p=b.new_page(viewport={'width':1240,'height':840},has_touch=True)
+    p.set_default_timeout(25000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(os.environ['CITY_URL']+'/life')
+    p.click('[href="/city2d"]')
+    p.wait_for_selector('#armoryOpen')
+    def walk(prefix,enter=True):
+        p.locator('[data-place^="'+prefix+'"]').first.click()
+        p.wait_for_function('k=>game.dataset.near.startsWith(k)&&game.dataset.route==="idle"',arg=prefix)
+        if enter:p.click('#action')
+    def equip(key):
+        p.tap('#armoryOpen')
+        p.tap('#kitGrid [data-item="'+key+'"]')
+        p.wait_for_function('k=>game.dataset.item===k',arg=key)
+    p.click('#mobility')
+    for label in ['轨道交通','直达杏林广场']:
+        p.locator('#transport').get_by_role('button',name=label,exact=True).first.click()
+    walk('road-')
+    walk('stairs')
+    p.locator('#rides button').first.click()
+    p.wait_for_function('Number(game.dataset.floor)>=12')
+    walk('service')
+    p.click('#rides button:has-text("照料屋顶花园")')
+    assert '一束花' in p.inner_text('#body')
+    p.keyboard.press('Escape')
+    walk('exit');walk('exit')
+    equip('bouquet')
+    p.tap('#trip')
+    p.locator('#lines button').first.tap()
+    walk('home',False)
+    p.keyboard.down('ArrowRight')
+    p.wait_for_selector('#meet')
+    p.keyboard.up('ArrowRight')
+    p.screenshot(path=out/'bouquet.png')
+    p.tap('#useItem')
+    p.wait_for_function("game.dataset.item===''")
+    p.tap('#armoryOpen')
+    assert '0 束' in p.locator('#kitGrid [data-item=bouquet]').inner_text()
+    p.keyboard.press('Escape')
+    p.tap('#trip')
+    p.locator('#lines button').nth(1).tap()
+    equip('rod')
+    walk('湖心桥',False)
+    p.screenshot(path=out/'rod.png')
+    p.tap('#useItem')
+    p.wait_for_selector('#fish[open]')
+    p.tap('#reel')
+    assert '再抛一次' in p.inner_text('#reel')
+    assert not errors,errors
+    print('Rooftop flower, gift and fishing rod passed')
+    b.close()

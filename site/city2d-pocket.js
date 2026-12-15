@@ -1,4 +1,5 @@
-import {counters} from './city2d-jobs.js';
+import {parcel} from './city2d-everyday.js';
+import {counters,towns,industries} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -79,7 +80,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0;
  async function save(command){
@@ -111,6 +112,40 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(sheet.open)sheet.close();
   set(item)
  }
+ function loanArt(index){
+  const art=document.createElement('canvas');
+  art.width=112;art.height=96;art.setAttribute('aria-hidden','true');
+  const c=art.getContext('2d');c.translate(5,101);c.scale(3.8,3.8);
+  parcel(c,index);return art
+ }
+ function catalogue(data){
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  const city=document.createElement('select'),shelf=document.createElement('section');
+  details.id='kitCatalogue';
+  summary.textContent='查看三城物品柜 · 12 类物品';
+  city.setAttribute('aria-label','领用城市');
+  towns.forEach((name,i)=>city.add(new Option(name,String(i))));
+  city.value=String(data.me.carried?Math.floor(data.me.carried.firm/12):homeCity());
+  const note=document.createElement('small');
+  note.textContent='选择物品直达单位门口，进楼后到柜台领用或归还。';
+  details.append(summary,city,note,shelf);
+  function populate(){
+   shelf.replaceChildren();
+   const index=Number(city.value);
+   counters.forEach(([,name],i)=>{
+    const f=data.firms[index*12+i],b=document.createElement('button');
+    const title=document.createElement('span'),stock=document.createElement('small');
+    b.type='button';title.textContent=name;
+    stock.textContent=industries[i].place+' · '+(!f.open||f.sealed?'停业':'余 '+(f.onShelf??4));
+    title.append(stock);b.append(loanArt(i),title);
+    b.onclick=()=>{sheet.close();travel(index,i)};
+    shelf.append(b)
+   })
+  }
+  city.onchange=populate;
+  details.ontoggle=()=>{if(details.open)populate()};
+  return details
+ }
  function refreshKit(){
   const data=state(),me=data?.me;
   if(!me)return;
@@ -122,6 +157,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const line=document.createElement('p');
   line.textContent=q?name+' · '+data.firms[q.firm].name+' · '+(q.missing?'未登记':q.found?'拾获':'已登记')+(q.packed?' · 已收纳':' · 手持'):
     '当前没有领用或拾获的物品。到单位一楼的物品柜可领用。';
+  if(q)line.prepend(loanArt(q.firm%12));
   loans.replaceChildren(line);
   function action(label,run){
    const b=document.createElement('button');
@@ -141,6 +177,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(me.bag?.[6])action('吃一整份营养餐',async()=>{
    if(await save({type:'eat'}))refreshKit()
   });
+  loans.append(catalogue(data));
  }
  byId('armoryOpen').addEventListener('click',()=>{refreshKit();sheet.scrollTop=0});
  for(const b of byId('kitNav').children)b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
