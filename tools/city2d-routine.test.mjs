@@ -45,7 +45,7 @@ test('Old street routines respect protected roles and the fixed local contact',(
  assert.ok(crowd.every(n=>n.id.startsWith('ginkgo-')&&!n.child));
 });
 
-import {outsideCrowd} from '../site/city2d-crowd.js';
+import {outsideCrowd,indoorCrowd} from '../site/city2d-crowd.js';
 import {layouts} from '../site/city2d-jobs.js';
 test('Ambient walkers stay off roofs and clear shopfronts and benches in the three business districts',()=>{
  const map=city();
@@ -72,6 +72,22 @@ test('Each trip reaches the actual door before crossing into the next room',()=>
    const next=locate(map,p,at,[]);
    assert.equal(q.entrance,next.room,q.id+' '+end);
    if(q.room==='street')assert.ok(Math.hypot(q.x-q.door[0],q.y-q.door[1])<1,q.id+' '+end);
+  }
+ }
+});
+test('Legacy streets and lobbies keep the same residents as the shared schedule across all three cities',()=>{
+ const map=city();
+ for(const [i,j] of [[70,4],[369,135],[184,57]]){
+  const tile=map.at(i*width,originY(j));
+  const lobby=indoorCrowd(tile.lots[1],0,6,1);
+  const walkers=outsideCrowd(tile,0,7);
+  for(const people of [lobby,walkers]){
+   const generated=people.filter(p=>p.id.startsWith('local-'));
+   assert.ok(generated.length>0,i+','+j);
+   for(const p of generated){
+    const expected=identity(p.id);
+    for(const key of ['name','hair','hat','color','job'])assert.equal(p[key],expected[key],p.id+' '+key);
+   }
   }
  }
 });
