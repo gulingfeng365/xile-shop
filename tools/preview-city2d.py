@@ -1,0 +1,29 @@
+"""Static walking-map preview. Run from the checkout with Python 3."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+SITE = Path(__file__).resolve().parents[1] / "site"
+FILES = {"life.html", "life.css", "city2d.html", "city2d.css", "city2d.js",
+         "city2d-art.js", "city2d-crowd.js", "city2d-region.js", "city-lab-engine.mjs"}
+
+
+class Preview(BaseHTTPRequestHandler):
+    def do_GET(self):
+        name = urlsplit(self.path).path.lstrip("/") or "life"
+        if name in ("life", "city2d"):
+            name += ".html"
+        if name not in FILES:
+            self.send_error(404, "Only /life and /city2d are available in this preview")
+            return
+        data = (SITE / name).read_bytes()
+        mime = {"html": "text/html", "css": "text/css"}.get(name.split(".")[-1], "text/javascript")
+        self.send_response(200)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("", 3000), Preview).serve_forever()
