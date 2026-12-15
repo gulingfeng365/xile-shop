@@ -1,3 +1,4 @@
+import {recordCooperation} from './testimony.mjs';
 import {participantsNear,selectNpcReporter} from './armory-impact.mjs';
 import {freshArmory,takeIntoCustody} from './armory-law.mjs';
 import {observeCase,statute} from './statutes.mjs';
@@ -9,7 +10,9 @@ const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const fictionalId=id=>/^civic-(\d+)$/.exec(id)?.[1];
 const propertyName=firm=>firm%12===5?'图鉴':'物品';
 
-export function npcProperty(s){
+export const dueForCustody=(file,now)=>!!file&&!inCustody(file)&&file.arrival+5*seconds<=now;
+
+export function npcProperty(s,observers){
  let changed=false;
  const objects=s.lostObjects||[];
  // Let a dropped item settle and give nearby players time to retrieve it first.
@@ -39,15 +42,20 @@ export function npcProperty(s){
    }
   }
  }
- for(const npc of s.npcs){
+ for(const [index,npc] of s.npcs.entries()){
   const found=npc.foundProperty;
   const file=npc.armory?.case;
   if(file){
-   if(!inCustody(file)&&file.arrival+5*seconds<=s.now){
+   if(dueForCustody(file,s.now)){
     const at=officerAt(file,s.now);
     if(near(at,file.target)<=28){
      takeIntoCustody(s,npc);
-     npc.memory='我被警员带走处理了案件。';
+     const cooperative=file.criminal&&profile({id:'civic-'+index}).impulse<.62+(npc.trust??50)/300;
+     if(cooperative){
+      recordCooperation(s,index,{room:file.room,...file.target},observers?.get(index)||[]);
+      file.legalStatement=true;
+     }
+     npc.memory=cooperative?'我主动配合到案，向法院提交了陈述。':'我被警员带走处理了案件。';
      changed=true;
     }
    }

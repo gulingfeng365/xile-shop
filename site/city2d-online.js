@@ -2,6 +2,13 @@
 // peers after loss of connectivity and never render a different room/floor.
 export function neighborhood(position,enabled){
  const endpoint='/api/world/society/presence',peers=new Map();
+ function notifyCourt(active){
+  const phone=document.getElementById('streetPhone');
+  if(phone&&phone.hasAttribute('data-court')!==active){
+   phone.toggleAttribute('data-court',active);
+   phone.textContent=active?'手机 · 作证邀请':'手机';
+  }
+ }
  let active=false,alias='',pending=false,sequence=0,signals=[],legal=[],legalStage;
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -9,7 +16,7 @@ export function neighborhood(position,enabled){
  }
  function leave(){
   if(!active)return;
-  sequence++;active=false;peers.clear();signals=[];legal=[];legalStage=undefined;
+  sequence++;active=false;peers.clear();signals=[];legal=[];legalStage=undefined;notifyCourt(false);
   request({leave:true},true).catch(()=>{})
  }
  async function refresh(){
@@ -19,12 +26,12 @@ export function neighborhood(position,enabled){
   const sample=position(),ticket=sequence;
   try{
    const response=await request(sample);
-   if(!response.ok){peers.clear();return}
+   if(!response.ok){notifyCourt(false);peers.clear();return}
    const result=await response.json();
    if(ticket!==sequence)return;
    signals=(result.signals||[]).filter(e=>e.room===sample.room);
    legal=(result.legalEvents||[]).filter(e=>e.room===sample.room);
-   legalStage=result.legalStage;
+   legalStage=result.legalStage;notifyCourt(!!result.courtNotice);
    active=!result.paused;alias=result.alias||'';
    const now=performance.now(),seen=new Set();
    for(const p of result.nearby){
@@ -35,7 +42,7 @@ export function neighborhood(position,enabled){
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }
    for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
-  }catch{peers.clear()}finally{pending=false}
+  }catch{notifyCourt(false);peers.clear()}finally{pending=false}
  }
  addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());

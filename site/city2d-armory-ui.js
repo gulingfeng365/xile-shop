@@ -98,6 +98,17 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   for(const row of Object.values(a?.records||[])){
    const card=document.createElement('li');
    card.textContent=(row.classification?row.classification+' · ':'')+row.label;
+   if(row.judgment?.factors){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='查看量刑依据';details.append(summary);
+    const j=row.judgment;
+    const lines=[j.charged.join('、'),...j.factors.map(([name,n])=>name+' '+(n>0?'+':'')+n+' 秒')];
+    if(j.reviewSeconds!=null)lines.push(j.reviewSeconds?'复核减刑 '+Number(j.reviewSeconds.toFixed(2))+' 秒':'复核维持原判');
+    for(const text of lines){
+     const entry=document.createElement('div');entry.textContent=text;details.append(entry);
+    }
+    card.append(details);
+   }
    cases.append(card);
   }
   const local=nearMarket(position());

@@ -100,6 +100,29 @@
       status.textContent=message||(data.paused?'世界时钟已暂停':!data.atScene?'请先在地图里走到事发地点。':
         data.reports.length?'法典版本 '+data.revision:'附近没有可以提交的事件。');
       list.replaceChildren();
+      for(const call of data.invitations||[]){
+        if(!message&&!data.paused)status.textContent='法院邀请你核实到案情况';
+        const row=document.createElement('article'),label=document.createElement('p'),actions=document.createElement('div');
+        label.textContent='第 '+call.number+' 号案 · 你是否亲眼看到当事人主动停下配合？请在宣判前答复。';
+        actions.className='phone-actions';
+        for(const confirm of [true,false]){
+          const button=document.createElement('button');
+          button.textContent=confirm?'确认作证':'谢绝作证';
+          if(!confirm)button.className='phone-quiet';
+          button.disabled=data.paused;
+          button.onclick=async()=>{
+            for(const b of actions.children)b.disabled=true;
+            try{
+              const response=await fetch('/api/world/society',{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({type:'legal',op:'testify',number:call.number,confirm,request:crypto.randomUUID()})});
+              const result=await response.json();
+              await readPolice(response.ok?result.me.history[0]:result.error||'提交失败');
+            }catch{await readPolice('未能确认结果，请刷新查看。')}
+          };
+          actions.append(button);
+        }
+        row.append(label,actions);list.append(row);
+      }
       for(const event of data.reports){
         const row=document.createElement('article'),name=document.createElement('p'),button=document.createElement('button');
         const rule=data.statutes.find(s=>s.id===event.law);

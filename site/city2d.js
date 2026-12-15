@@ -1,7 +1,7 @@
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
-import {armoryUI} from './city2d-armory-ui.js?v=r73';
+import {armoryUI} from './city2d-armory-ui.js?v=r74';
 import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
-import {market,nearMarket,officerAt} from './city2d-armory.js?v=r73';
+import {market,nearMarket,officerAt} from './city2d-armory.js?v=r74';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
@@ -64,7 +64,7 @@ function refreshMeetings(projects){
  if(!indoor()){destinations();refresh()}
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
-import {observers,speech,incidentSignal} from './city2d-witness.js?v=r73';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=r74';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
@@ -318,7 +318,7 @@ eyeToggle.onclick=async()=>{
  try{
   await worldViewport.requestFullscreen();
   if(document.fullscreenElement!==worldViewport||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=r73');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=r74');
   if(ticket!==eyeTicket||document.fullscreenElement!==worldViewport)return;
   stop();clearInput();
   perspective=perspectiveView(eye,{initial:-angle()+(dir<0?Math.PI:0),figure,canSee:(u,v)=>{
@@ -1197,19 +1197,41 @@ function frame(t){
   pad();requestAnimationFrame(frame)
 }
 function showCourt(file){
- const pending=file.stage==='criminalHold';
- $('title').textContent=pending?'刑事案卷':'法院判决';
- $('body').textContent=(pending?'待审理':'据案卷判处 '+file.judgment.term+' 秒游戏服刑时长')+
-  ' · '+file.offences.filter(e=>e.classification==='犯罪').map(e=>e.label).join('、')+
-  ' · 扣押 '+file.seized.length+' 件枪支及 '+file.seizedGoods+' 件违禁品';
+ const pending=file.stage==='criminalHold',t=file.testimony,j=file.judgment;
+ $('title').textContent=(pending?'刑事案卷':'法院判决')+(file.docket?' · 第 '+file.docket+' 号':'');
+ const charges=file.offences.filter(e=>e.classification==='犯罪').map(e=>e.label);
+ $('body').textContent=charges.join('、')+'\n扣押 '+file.seized.length+' 件枪支及 '+file.seizedGoods+' 件违禁品';
  $('visit').hidden=true;
  const choices=$('rides');choices.replaceChildren();
+ const sheet=document.createElement('section');
+ sheet.className='courtSheet';sheet.dataset.stage=file.stage;
+ function line(text,detail){
+  const row=document.createElement('div'),value=document.createElement('strong');
+  value.textContent=detail;row.append(text,value);sheet.append(row);
+ }
+ if(t){
+  line('到案证词',t.players+' 名玩家作证');
+  for(const n of t.locals)line(n.name+' · '+n.temper,n.willing?'证实配合':'谢绝作证');
+  if(pending)line('证词经核实可减刑','最多 5 秒');
+ }
+ if(pending)line('本人陈述',file.legalStatement?'已提交':'待提交');
+ else{
+  for(const [label,value] of j.factors||[])line(label,(value>0?'+':'')+value+' 秒');
+  line('原判刑期',j.term+' 秒');
+  if(j.reviewSeconds!=null)line('法院复核',j.reviewSeconds?'减刑 '+Number(j.reviewSeconds.toFixed(2))+' 秒':'维持原判');
+ }
+ choices.append(sheet);
  const allowed=pending?!file.legalStatement:!file.appealed;
  const action=button(pending?'提交陈述':'申请复核',()=>{
   modal.close();armory.post(pending?'statement':'appeal');
  });
  action.disabled=!allowed;choices.append(action);
- modal.showModal();
+ if(pending)choices.append(button('刷新证词',async()=>{
+  await society.compete();
+  const latest=society.tradeSnapshot()?.me.armory?.case;
+  if(modal.open&&sheet.isConnected&&confinement(latest))showCourt(latest);
+ }));
+ if(!modal.open)modal.showModal();
 }
 let courtSync=0;
 function updateDetention(){
@@ -1235,6 +1257,8 @@ function updateDetention(){
   tell(file?'你已离开羁押区，警方正在追捕。':'已办理离所。');
  }
  if(inDetention()){
+  const sheet=modal.open&&$('rides').querySelector('.courtSheet');
+  if(sheet&&sheet.dataset.stage!==file.stage)showCourt(file);
   const text=file.stage==='criminalHold'?'提交陈述':'申请复核';
   if(room.service[3]!==text){room.service[3]=text;refresh()}
  }

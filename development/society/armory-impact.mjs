@@ -205,3 +205,11 @@ export function selectNpcReporter(s,spot,target){
  const witness=candidates.find(n=>profile(n).impulse>.66||/警|调度|保安/.test(n.job||''));
  return witness?.id;
 }
+
+export function courtObservers(s,spot,peers){
+ const map=currentMap(s);
+ const visible=n=>distance(n,spot)<=195&&!firstWall(spot,n.x-spot.x,n.y-spot.y,map).kind;
+ const residents=participantsNear(s,spot).filter(n=>!roleProtected(n))
+  .sort((a,b)=>distance(a,spot)-distance(b,spot)).slice(0,3);
+ return {residents,players:peers.filter(visible).map(n=>n.actor)};
+}

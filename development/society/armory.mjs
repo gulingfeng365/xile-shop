@@ -1,3 +1,4 @@
+import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
 import {confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
 import {contrabandAction,contrabandOps} from './contraband.mjs';
@@ -32,7 +33,9 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   const range=distance(officer,spot);
   if(op==='surrender'||range<=28){
    check(range<=64,'请走到警员附近');
-   return [0,takeIntoCustody(s,p)];
+   const message=takeIntoCustody(s,p);
+   if(op==='surrender')recordCooperation(s,actor,spot,peers);
+   return [0,message];
   }
   police.stage='pursuit';
   police.origin=officer;

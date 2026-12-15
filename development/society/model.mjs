@@ -1,4 +1,5 @@
 import {npcProperty} from './npc-property.mjs';
+import {invitations} from './testimony.mjs';
 import {legalAction,progressReports} from './legal.mjs';
 import {codeView,publicCases} from './statutes.mjs';
 import {progressLaw} from './armory-law.mjs';
@@ -238,7 +239,7 @@ function runPeriod(s){
   }
  }
 }
-export function advance(s,now){
+export function advance(s,now,observers){
  recruit(s);
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
  const until=Math.floor(now/period);
@@ -252,7 +253,7 @@ export function advance(s,now){
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
  const reported=progressReports(s);
- const populationChanged=npcProperty(s);
+ const populationChanged=npcProperty(s,observers);
  return progressLaw(s)||reported||populationChanged;
 }
 function leave(s,id,p){
@@ -523,7 +524,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

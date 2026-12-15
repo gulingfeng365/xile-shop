@@ -349,3 +349,9 @@ body.errand #routeCard{display:none}
 #streetPhoneDialog{width:min(440px,calc(100vw - 24px));padding:0;max-height:88dvh;border:1px solid #ae9677;border-radius:16px;background:#163e36}
 #streetPhoneDialog form{display:flex;justify-content:flex-end;padding:4px 8px}
 #streetPhoneFrame{display:block;width:100%;height:min(72dvh,680px);border:0}
+#placeNote:has(.courtSheet){width:min(94vw,400px);max-width:94vw;max-height:92dvh;padding:20px}
+.courtSheet{grid-column:1/-1;background:#f4efdd;border-radius:14px;padding:8px 14px;margin-bottom:6px}
+.courtSheet div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0}
+.courtSheet strong{color:#21594b;font-variant-numeric:tabular-nums}
+.courtSheet div:last-child{border-top:1px solid #d6ceb3;margin-top:4px;padding-top:9px}
+#streetPhone[data-court]{background:#8d3920;color:#fff9ec;border-color:#8d3920}

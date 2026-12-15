@@ -1,3 +1,4 @@
+import {testify} from './testimony.mjs';
 import {freshArmory,reportHealthIncident} from './armory-law.mjs';
 import {enact,observeCase,statute} from './statutes.mjs';
 import {participantsNear,selectNpcReporter} from './armory-impact.mjs';
@@ -14,6 +15,7 @@ function report(s,event,reporter){
  return true;
 }
 export function legalAction(s,id,p,a,spot,peers,check,log){
+ if(a.op==='testify')return testify(s,id,a,check);
  if(a.op==='enact')return enact(s,p,a,check,log);
  check(spot&&!p.tram,'请在步行位置同步后再操作');
  if(a.op==='report'){

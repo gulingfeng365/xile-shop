@@ -55,11 +55,12 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- const head=await db.prepare("SELECT json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events FROM society_world").first();
+ const head=await db.prepare("SELECT json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events,json_extract(body,'$.courtCalls') AS calls FROM society_world").first();
  const signals=JSON.parse(head?.signals||'[]').filter(e=>e.room===room&&worldMs-e.at<300000&&Math.hypot(x-e.x,y-e.y)<1200);
  const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
   .map(({actor,...e})=>e);
- return {alias:row.alias,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
+ const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
+ return {alias:row.alias,courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
   if(armory&&!p.vehicle){
    const {items,selected,case:police}=JSON.parse(armory);

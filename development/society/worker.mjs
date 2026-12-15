@@ -1,3 +1,4 @@
+import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
@@ -22,7 +23,18 @@ export async function processWorld(env,user=null,command=null){
   const {now,paused}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
-  const courtChanged=!paused&&advance(s,now);
+  const observers=new Map();
+  if(!paused){
+   for(const [index,npc] of s.npcs.entries()){
+    const c=npc.armory?.case;
+    if(!c?.criminal||!dueForCustody(c,now))continue;
+    const {x,y}=c.target;
+    const rows=await query('SELECT actor,x,y FROM society_presence WHERE room=? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
+     c.room,Date.now()-3000,x-195,x+195,y-195,y+195).all();
+    observers.set(index,rows.results);
+   }
+  }
+  const courtChanged=!paused&&advance(s,now,observers);
   let delta=0,replay=false,payout;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
@@ -38,7 +50,7 @@ export async function processWorld(env,user=null,command=null){
      if(!Number.isInteger(i)||at?.room!=='district-'+Math.floor(i/12)+'-'+i%12+':1'||Math.hypot(at.x-166,at.y-236)>65)
       throw new RuleError('请走到一楼物品柜前，等位置同步后再试')
     }
-    if(at&&(command.type==='armory'&&command.op==='fire'||command.type==='legal'&&command.op==='verbal')){
+    if(at&&(command.type==='armory'&&['fire','surrender'].includes(command.op)||command.type==='legal'&&command.op==='verbal')){
      const {room,x,y}=at;
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE room=? AND actor<>? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
       room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
@@ -107,7 +119,7 @@ export default {
     const at=await env.XILE_DB.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
      .bind(session.user_id,Date.now()-5000).first();
     const reports=at?data.legalEvents.filter(e=>e.room===at.room&&e.alias!==at.alias&&Math.hypot(at.x-e.x,at.y-e.y)<=195):[];
-    return reply({paused:data.paused,atScene:!!at,reports,revision:data.law.revision,statutes:data.law.statutes});
+    return reply({paused:data.paused,atScene:!!at,invitations:data.invitations,reports,revision:data.law.revision,statutes:data.law.statutes});
    }
    return reply(await processWorld(env,session.user_id,a))
   }catch(e){

@@ -1,3 +1,4 @@
+import {judgment} from './testimony.mjs';
 import {statute} from './statutes.mjs';
 import {seconds} from '../../site/city2d-armory.js';
 import {address,layouts} from '../../site/city2d-jobs.js';
@@ -74,13 +75,14 @@ export function progressLaw(s){
  for(const p of [...Object.values(s.people),...s.npcs]){
   const a=p.armory,c=a?.case;
   if(c?.stage!=='criminalHold'||s.now<c.hearing)continue;
-  const term=35+6*(c.severity||1)+Math.min(32,Math.round((c.harm||0)*1.2))+
-   12*Math.min(3,a.convictions||0)+(c.escapePenalty||0)-(c.legalStatement?8:0);
-  c.judgment={at:c.hearing,term,charged:c.offences.filter(e=>e.classification==='犯罪').map(e=>e.label)};
+  if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
+  c.judgment=judgment(c,a);
+  const {term}=c.judgment;
   c.stage='sentence';
   c.until=c.hearing+term*seconds;
   a.convictions=(a.convictions||0)+1;
   lawRecord(a,c.hearing,'法院宣判 · 服刑 '+term+' 秒',8,'刑事判决');
+  a.records[0].judgment=c.judgment;
   changed=true;
  }
  return changed;
@@ -107,8 +109,12 @@ export function confinementAction(s,p,command,spot,check,stationExit){
   check(Math.hypot(spot.x-detention.desk[0],spot.y-detention.desk[1])<=62,'请先走到值班台');
   c.appealed=true;
   const reduced=c.legalStatement&&(c.harm||0)<20&&!(c.escapeAttempts>0);
-  if(reduced)c.until=Math.max(s.now,c.until-5*seconds);
-  lawRecord(a,s.now,reduced?'法院复核后减轻 5 秒刑期':'法院复核后维持判决',0,'刑事判决');
+  const reduction=reduced?Math.min(5,(c.until-s.now)/seconds):0;
+  c.judgment.reviewSeconds=reduction;
+  const record=a.records.find(row=>row.judgment?.at===c.judgment.at);
+  if(record)record.judgment.reviewSeconds=reduction;
+  c.until-=reduction*seconds;
+  lawRecord(a,s.now,reduced?'法院复核后减轻 '+Number(reduction.toFixed(2))+' 秒刑期':'法院复核后维持判决',0,'刑事判决');
   return [0,a.records[0].label];
  }
  check(op==='escape','当前无法进行该操作');
@@ -134,6 +140,7 @@ export function confinementAction(s,p,command,spot,check,stationExit){
  if(c.stage==='sentence')c.remaining=Math.max(8*seconds,c.until-s.now)+(escapeLaw.enabled?18*seconds:0);
  else c.escapePenalty=(c.escapePenalty||0)+(escapeLaw.enabled?18:0);
  const exit=stationExit(s,c.city);
+ if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
  c.stage='pursuit';
  c.level=3;
  c.room='street';
