@@ -1,4 +1,4 @@
-import {upright as stand,groundPitch} from './city2d-projection.js';
+import {upright as stand,groundPitch,orderScene} from './city2d-projection.js';
 import {finishes} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
@@ -80,7 +80,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   const palette=colors[lot.use==='healthcare'?1:wrap(lot.variant||0)%4];
   const [tone,shade,stone,ink,glaze]=tower?finishes[tower.variant]:[];
   const [wall,roof,accent,dark,glass]=tower?[tower.style===2?ink:tone,ink,stone,shade,glaze]:palette;
-  const d=bus?32:tower?lot.depth:lot.original?({home:129,shop:136,school:119,bank:117}[id]):Math.min(164,h+29,w*.81);
+  const d=bus?32:tower?lot.depth:lot.original?({home:129,shop:136,school:119,bank:117}[id]):lot.footprint??Math.min(164,h+29,w*.81);
   const L=-w/2,R=w/2;
   const pt=(i,j,z=0)=>{const [u,v]=rotate(i,j,a);return [u,v*groundPitch-z]};
   const corners=[[L,0],[R,0],[R,-d],[L,-d]],base=corners.map(p=>pt(...p)),cap=corners.map(p=>pt(...p,h));
@@ -197,7 +197,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
  let cutout;
  let pixels=0;
  function bake(lot,a,night){
-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.variant,lot.use,lot.tower?.floors].join('|');
+  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
   let entry=projections.get(key);
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
@@ -238,7 +238,9 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   hits.push(...shapes);
   c.save();
   let image=q.b;
-  const holes=focus.filter(([x,y])=>hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41));
+  const holes=focus.filter(([x,y])=>Math.abs(x-i)<q.left+40&&Math.abs(y-j)<q.top+60&&
+   (hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41)||
+   focus.length>1&&(hitFace(shapes,x-35,y-26)||hitFace(shapes,x+35,y-26))));
   if(holes.length){
    const mask=cutout??=document.createElement('canvas');
    if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
@@ -265,9 +267,9 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     focus.push([dx,dy*groundPitch])
    }
   }
-  function add(u,v,r,t,draw,depth=0){
+  function add(u,v,r,t,draw,depth=0,foot={}){
    const [i,raw]=rotate(u-x,v-y,a),j=raw*groundPitch;
-   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw,depth:j+depth})
+   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw,depth:j+depth,u,v:v-(foot.inset||0),rx:foot.rx||8,ry:foot.ry||6,long:foot.long})
   }
   for(const b of blocks){
    for(const l of b.key?b.lots:homes){
@@ -276,7 +278,8 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits));
      continue
     }
-    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,focus),-Math.cos(a)*Math.min(140,l.h+30)*groundPitch/2)
+    const inset=(l.tower?122:l.footprint??Math.min(140,l.h+30))/2;
+    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,focus),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset})
    }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)
@@ -291,9 +294,9 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   }
   for(const actor of actors)add(actor.x,actor.y,actor.range||270,actor.range||120,()=>{
    c.save();c.scale(1,groundPitch);c.rotate(a);c.translate(-x,-y);actor.draw();c.restore()
-  });
+  },0,actor);
   c.save();c.translate(x,y);stand(c);
-  for(const obj of items.sort((a,b)=>a.depth-b.depth))obj.draw(obj.i,obj.j);
+  for(const obj of orderScene(items,a))obj.draw(obj.i,obj.j);
   c.restore();return hits
  }
 }

@@ -39,3 +39,17 @@ test('platform limits, escalated warnings and friendly competitions use separate
  group.update(locals(),[event],5000);
  assert.equal(group.update(locals(),[event],5600).filter(p=>p.gesture==='cheer').length,6)
 });
+test('Passengers at every tram door stay on the correct side at all 16 camera bearings',async()=>{
+ const {orderScene}=await import('../site/city2d-projection.js');
+ for(let k=0;k<16;k++){
+  const a=k*Math.PI/8;
+  if(Math.abs(Math.cos(a))<1e-6)continue;
+  const item=(u,v,long=false)=>({u,v,long,rx:long?205:7,ry:long?23:6,depth:u*Math.sin(a)+v*Math.cos(a)});
+  for(const u of [-185,-138,0,138,185]){
+   const tram=item(0,0,true),other=item(0,-100,true),front=item(u,36),back=item(u,-36);
+   const items=orderScene([front,tram,other,back],a);
+   if(Math.cos(a)<0)items.reverse();
+   assert.deepEqual(items,[other,back,tram,front])
+  }
+ }
+});

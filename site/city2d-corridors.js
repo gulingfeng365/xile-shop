@@ -39,7 +39,11 @@ export function shapeAvenue(tile,i,j,road){
   lot.h=Math.min(lot.h,n<2?136:68);
   const {u,v,w,h}=lot;
   if(lot.use){
-   const box=[u-w/2-9,v-h-40,w+18,h+47];
+   // The south-side parcel ends before the footbridge landing. Use
+   // that footprint for both the solid wall and the rotating camera.
+   if(tram&&n>=2)lot.footprint=70;
+   const depth=lot.footprint??h+40;
+   const box=[u-w/2-9,v-depth,w+18,depth+7];
    tile.boxes.push(box);
    add(lot.plotId,u,v+30,lot.name,'进入'+lot.name,box)
   }

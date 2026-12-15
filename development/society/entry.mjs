@@ -42,7 +42,7 @@ export function officialEntry(assets,origin=fetch){
       return response
      }
     }catch{/* Preserve the existing walking map on missing bindings or clock failure. */}
-   }else if(env.SOCIETY==='enabled'&&url.searchParams.get('v')==='r70'&&url.pathname.startsWith('/city2d')){
+   }else if(env.SOCIETY==='enabled'&&url.searchParams.get('v')==='r71'&&url.pathname.startsWith('/city2d')){
     return assets.fetch(request)
    }
    return origin(request)

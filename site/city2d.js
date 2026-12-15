@@ -18,7 +18,7 @@ import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {address} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
-import {cars,colors,transport} from './city2d-transit.js?v=r70';
+import {cars,colors,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
 let weather=[],society,companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -55,12 +55,12 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r70';
-import {observers,speech,incidentSignal} from './city2d-witness.js?v=r70';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=r71';
 const witnesses=observers();
-import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r70';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r70';
-import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r70';
+import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r71';
+import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -641,7 +641,7 @@ function draw(t){
   for(const s of scenes){
    if(s===scene&&s.tram){
     for(const u of [-175,-80,0,80,175])focus.push([s.x+u*s.dir,s.y]);
-    if(s.e.stage!=='warning')focus.push([s.policeX,s.y-165*s.dir],[s.policeX,s.y+66*s.dir])
+    if(s.e.stage!=='warning')focus.push([s.policeX,s.y-167*s.dir],[s.policeX+62*s.dir,s.y-138*s.dir],[s.policeX+13*s.dir,s.y+67*s.dir])
    }
    if(s.route)actors.push({x:s.x,y:s.y,range:560,draw:()=>streetResponse(ctx,s,t)});
    else streetResponse(ctx,s,t,actors,s===scene?focus:null)
