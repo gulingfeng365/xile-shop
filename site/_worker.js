@@ -1,3 +1,4 @@
+import {createAvatarFaceHandler} from './avatar-face-api.mjs';
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -1379,6 +1380,8 @@ async function avatarHandle(request,env,write){
  if(!(await update.run()).meta?.changes)return json({error:'该形象已变化，请刷新。'},409);
  return json(await avatarSnapshot(db,id));
 }
+const avatarFaceHandle=createAvatarFaceHandler({identify:currentUser});
+const onRequestExtra_avatar_face=({request,env})=>avatarFaceHandle(request,env);
 const onRequestExtra_avatar_get=({request,env})=>avatarHandle(request,env,false);
 const onRequestExtra_avatar_post=({request,env})=>avatarHandle(request,env,true);
 
@@ -2183,6 +2186,7 @@ var routes = [
   { routePath: "/api/elections", mountPath: "/api", method: "", middlewares: [], modules: [civicElectionEndpoint] },
   { routePath: "/api/assembly", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_assembly_get] },
   { routePath: "/api/assembly", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_assembly_post] },
+  { routePath: "/api/avatar-face", mountPath: "/api", method: "", middlewares: [], modules: [onRequestExtra_avatar_face] },
   { routePath: "/api/avatar", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_avatar_get] },
   { routePath: "/api/avatar", mountPath: "/api", method: "POST", middlewares: [], modules: [onRequestExtra_avatar_post] },
   { routePath: "/api/arena-store", mountPath: "/api", method: "GET", middlewares: [], modules: [onRequestExtra_arena_store_get] },
