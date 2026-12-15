@@ -262,6 +262,9 @@ export function blockArt(block){
       r(x,0,345,165,'#b2ce75');
       for(let i=0;i<260;i++)o(x+rand()*345,rand()*165,2,1,i%2?'#7aaa4d':'#d2df84');
     }
+    if(block.rural)countryside(block);
+    if(block.harbor)harbor(block);
+    else if(block.center)scenicGround(block);
     const sy=dy+215;
     for(const x of [70,116])r(x,sy-18,5,19,ink);
     r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
@@ -270,7 +273,8 @@ export function blockArt(block){
     r(514,sy-72,25,6,ink,3);
     for(const lot of block.lots){
       const {u,v,use,terrain}=lot;
-      if(use)facade(lot);
+      if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
+      else if(use)facade(lot);
       else if(['waterfront','wetland'].includes(terrain))water(u,v-60,117,64);
       else if(terrain==='farmland'){
         for(let i=0;i<6;i++){r(u-105,v-113+i*19,210,16,'#af7746',6);for(let j=0;j<15;j++)o(u-97+j*14,v-110+i*19,6,5,i%2?'#f1bf49':'#79a544')}
@@ -317,6 +321,220 @@ export function lobby(lot,label){
   if(school)for(let x of [122,620])for(let y of [220,410]){
     for(let i=0;i<2;i++)r(x+i*83-12,y-14,30,19,'#a96945',5);
   }
+  r(570,472,128,61,accent,6);for(let i=0;i<4;i++)r(579+i*9,514-i*10,48,7,cream,2);text('2F ↑',670,495,17,cream);
   r(341,497,158,49,accent,6);text('出 口 ↓',420,521,18,cream);
   return b
+}
+
+// Draw in the same units as pedestrians, with the rear axle behind the cabin.
+export function motor(ctx,x,y,angle,paint,brake=false){
+  c=ctx;c.save();c.translate(x,y);
+  o(5,2,40,15,shadow);
+  c.scale(1,.82);c.rotate(angle);
+  for(const X of [-23,18])for(const Y of [-21,14]){
+    r(X-6,Y,15,8,'#342f2c',3);r(X-2,Y+2,7,4,'#958673',2)
+  }
+  r(-38,-19,76,39,ink,10);r(-37,-20,73,36,paint,9);
+  r(-34,-18,67,4,'#ffffff66',2);
+  r(-35,12,67,4,'#35242344',2);
+  r(-24,-17,44,32,'#294c4a',6);
+  poly('#90c0b7',10,-15,16,-12,18,8,10,14);
+  poly('#66918a',-16,-14,-22,-11,-22,9,-16,13);
+  r(-16,-16,26,30,paint,4);r(-14,-14,22,3,'#ffffff55',2);
+  for(const side of [-1,1]){
+    r(7,side*20-3,7,5,ink,2);
+    r(30,side*11-4,5,8,cream,2);
+    r(-37,side*11-4,5,8,brake?'#ffed89':'#d84a33',2)
+  }
+  r(34,-6,3,12,'#8a644c',2);r(-38,-6,3,12,cream,2);
+  c.restore()
+}
+
+function landmark({u,v,name},zone){
+  c.save();c.translate(u,v);
+  r(-37,-12,74,65,'#ead8b1',4);o(12,1,105,18,shadow);
+  const red='#ba5034',gold='#ffc962',wood='#835537',teal='#295d56';
+  if(zone==='coast'){
+    poly(wood,-58,0,-34,-201,34,-201,58,0);
+    for(let i=0;i<5;i++){
+      const w=54-i*5,y=-40*i;
+      poly(i%2?red:cream,-w,y,-w+5,y-40,w-5,y-40,w,y);
+      poly('#59351126',w-24,y,w-29,y-40,w-5,y-40,w,y)
+    }
+    r(-42,-248,84,54,teal,6);r(-35,-244,70,38,gold,4);
+    for(let i of [-22,0,22])r(i-2,-245,5,42,wood);
+    poly(red,-52,-245,0,-278,52,-245);o(0,-277,6,6,gold);
+    r(-54,-203,108,11,ink,4);pane(-13,-154,26,34);
+    for(let side of [-1,1])for(let j=0;j<3;j++)o(side*(66+j*13),-4-j%2*7,16,12,['#81796c','#aba18a','#c5b99e'][j])
+  }else if(zone==='field'){
+    poly(wood,-85,0,-51,-180,51,-180,85,0);
+    poly('#ffdb90',-79,-6,-46,-178,46,-178,79,-6);
+    for(let j=0;j<12;j++)r(-46-j*2.5,-171+j*14,92+j*5,2,'#bd733652');
+    poly(red,-69,-173,0,-236,69,-173);r(-69,-176,138,9,'#8f4731',4);
+    for(let side of [-1,1])pane(side*49-12,-51,24,31);
+  }else if(zone==='urban'){
+    o(0,-130,103,106,teal);o(-5,-134,96,100,'#85b7ad');
+    for(let j=-2;j<=2;j++)line(j*25,-205,j*41,-136,'#37665e',5);
+    c.save();c.translate(16,-198);c.rotate(-.56);
+    r(-23,-13,118,29,teal,7);r(20,-11,74,20,gold,3);r(85,-18,16,38,ink,3);c.restore();
+    house(-106,-142,212,142,cream);r(-112,-145,224,12,teal,5);
+    for(let s of [-1,1])pane(s*72-18,-116,36,60);
+  }else{
+    for(const s of [-1,1]){line(52*s,-175,83*s,0,wood,15);line(62*s,-135,-78*s,-10,wood,8)}
+    house(-88,-220,176,75,'#edb56e');roof(-94,-262,188,52,teal,'#51846a');
+    for(let j=0;j<4;j++)pane(-78+j*41,-197,32,37);
+    r(-106,-149,212,12,wood,3);house(-64,-97,128,97,'#e5a161')
+  }
+  door(0,0,teal);r(-60,-82,120,28,teal,5);text(name,0,-68,16,cream);
+  planter(-95,0,54);planter(41,0,54);c.restore()
+}
+export function animateBlock(ctx,tile,t){
+  c=ctx;
+  if(tile.center&&tile.zone==='field'){
+    const {u,v}=tile.lots[0];
+    c.save();c.translate(tile.x+u,tile.y+v-174);c.rotate(t/3200);
+    for(let n=0;n<4;n++){
+      c.rotate(Math.PI/2);r(-3,-109,6,110,'#84462d');r(3,-106,22,74,cream,2);
+      for(let j=0;j<6;j++)r(3,-104+j*13,22,2,'#ae8041');
+    }
+    o(0,0,12,12,'#883b28');o(-1,-1,7,7,'#ffd05d');c.restore()
+  }
+  if(tile.lake)return;
+  const X=tile.x,Y=tile.y+tile.dy;
+  for(const d of [1,-1]){
+    const lane=Y+280+d*20;
+    const stride=1680;
+    const start=((t*.092*d+Math.floor(Y/720)*357+d*286-X)%stride+stride)%stride;
+    if(start<840)motor(ctx,X+start,lane,d>0?0:Math.PI,d>0?'#de7841':'#4d9688');
+  }
+}
+
+// The upper room shares the lobby's aisle footprints so the player can
+// always walk between the stairs, workstation and four benches.
+export function upperRoom(lot,title){
+  const b=document.createElement('canvas');b.width=1680;b.height=1120;
+  c=b.getContext('2d');c.scale(2,2);seed=lot.id;
+  const medical=lot.use==='healthcare',sky=lot.zone==='urban',sea=lot.zone==='coast';
+  const accent=medical?'#478884':sky?'#365576':sea?'#286779':'#895635';
+  r(0,0,840,560,ink);r(7,6,826,548,accent,9);r(13,12,814,535,'#cda678',7);
+  for(let j=0;j<23;j++)for(let i=0;i<8;i++){
+    r(16+i*101,65+j*21,100,20,medical?'#dae9d5':(i+j)%3?'#f2cf9b':'#f6d8ac',2)
+  }
+  r(13,11,814,66,accent,4);text(title+' · 2F',420,44,22,cream);
+  for(let X of [50,575]){
+    r(X,17,213,54,'#634233',3);r(X+4,21,205,44,sky?'#22446a':'#a3d5ce');
+    o(X+47,35,11,11,'#ffe490');
+    for(let n=0;n<13;n++){
+      const h=10+rand()*17;
+      if(sky)r(X+5+n*15,65-h,17,h,ink);
+      else if(!sea)o(X+15+n*15,58,12,h/2,n%2?'#8db34c':'#4a8657');
+    }
+    if(sea)r(X+4,47,205,18,'#3b91a2');
+    for(let n=1;n<4;n++)r(X+52*n,21,5,45,cream)
+  }
+  r(302,283,236,159,accent,18);r(311,292,218,141,'#ffffff33',16);
+  o(420,362,53,53,'#fff2c333');o(420,362,44,44,accent);
+  for(let j=0;j<8;j++){
+    const a=j*Math.PI/4;
+    o(420+Math.cos(a)*28,362+Math.sin(a)*28,5,5,'#ffdc87')
+  }
+  for(const [x,y,w,h] of furniture){
+    r(x+6,y+7,w,h,shadow,6);r(x,y,w,h,'#835433',6);r(x,y-10,w,h,'#c0834d',6);
+    if(x===325){
+      r(x+8,y-4,w-16,h-14,accent,4);text('值班台',420,y+19,18,cream);continue
+    }
+    for(let i=0;i<4;i++){
+      const X=x+24+43*i;
+      if(medical){
+        r(X-14,y-2,29,44,cream,3);r(X-11,y+4,22,28,'#80b8ad',3);r(X-3,y+10,6,16,cream);r(X-8,y+15,16,6,cream)
+      }else if(sky||sea||lot.use==='office'){
+        r(X-17,y-8,36,32,ink,4);r(X-14,y-5,30,23,'#70b6ae',3);
+        for(let j=0;j<3;j++)r(X-10+j*8,10+y-j*4,5,4+j*4,cream);
+        r(X-14,y+28,28,10,cream,3)
+      }else if(lot.use==='residential'){
+        r(X-22,y,44,48,i%2?'#c5603c':'#e0a651',6);r(X-18,y,35,14,cream,3)
+      }else{
+        for(let j=0;j<4;j++){
+          r(X-16+j*8,y,7,42-j%2*5,['#437765','#b34f37','#e2b74c','#28617a'][j],2);
+          r(X-15+j*8,y+6,5,5,cream)
+        }
+      }
+    }
+  }
+  for(let a of [70,700])planter(a,505,70);
+  r(336,495,168,48,accent,6);text('下楼  ↓',420,518,18,cream);
+  return b
+}
+
+// Country roads keep the original lane centres so long drives cross district seams.
+function countryside(block){
+  const y=block.dy+280,coast=block.zone==='coast',field=block.zone==='field';
+  const grass=coast?'#efd095':field?'#c9d26f':'#9bbd6a';
+  r(0,0,840,720,grass);
+  for(let j=0;j<1300;j++){
+    const a=rand()*840,b=rand()*720;
+    o(a,b,1+rand()*3,1,rand()>.5?'#edee9288':'#70543233')
+  }
+  for(let [w,k] of [[66,'#9c815f'],[61,'#ecce99'],[43,'#f3e0ab'],[41,'#737e76']]){
+    r(0,y-w,840,w*2,k);r(420-w-12,0,2*w+24,720,k)
+  }
+  for(let i=0;i<840;i+=43)if(Math.abs(i-420)>80)r(i,y-2,23,4,'#f9db90',2);
+  for(let i=0;i<720;i+=43)if(Math.abs(i-y)>70)r(418,i,4,23,'#f9db90',2);
+  if(coast)for(const lot of block.lots)if(!lot.use){
+    for(let i=0;i<9;i++){
+      const x=lot.u-108+rand()*210,Y=lot.v+12+rand()*19;
+      o(x,Y,5,3,'#cf8d5c');o(x-1,Y-2,4,2,'#fff2c7')
+    }
+  }
+}
+function scenicGround(block){
+  for(const lot of block.lots){
+    const {u,v}=lot;
+    if(block.zone==='field'){
+      for(let j=0;j<8;j++){
+        const y=v-197+j*26;
+        r(u-151,y,302,20,'#c39047',6);
+        for(let i=0;i<27;i++){
+          const x=u-145+i*11;line(x,y+15,x-3,y,'#827e37');o(x-3,y,4,8,i%3?'#ffc445':'#ffe578')
+        }
+      }
+    }else if(block.zone==='forest'){
+      for(let i=0;i<6;i++)tree(u-134+i*51,v-158-i%2*56,block.area==='红枫谷'?2:i%2)
+    }
+  }
+}
+export function raceGate(ctx,x,y,n){
+  c=ctx;
+  for(const d of [-1,1]){
+    o(x,y+43*d,10,4,shadow);r(x-3,y+43*d-46,6,48,ink,2);
+    for(let i=0;i<4;i++)for(let j=0;j<3;j++)r(x+3+i*7,y+43*d-46+j*7,7,7,(i+j)%2?cream:ink)
+  }
+  r(x-19,y-18,38,30,'#144d43',8);text(String(n),x,y-3,18,cream)
+}
+function harbor(block){
+  const sea='#559eaa',sand='#efd595';
+  r(0,0,840,337,sand);r(0,0,840,156,sea);
+  for(let x=0;x<840;x++){
+    const y=156+Math.sin(x*Math.PI/210)*13+Math.sin(x*Math.PI/84)*5;
+    r(x,130,1,y-120,'#ffefc9');r(x,130,1,y-125,'#a6d9ca');r(x,126,1,y-130,sea)
+  }
+  for(let i=0;i<165;i++)r(rand()*840,rand()*133,rand()*23+5,2,i%2?'#afe1d1':'#76bbc0',1);
+  for(let i=0;i<170;i++)o(rand()*840,187+rand()*142,1+rand()*3,1,i%2?'#ffc568':cream);
+  for(const [x,y] of [[64,108],[315,91],[628,118],[750,76]]){
+    o(x,y+6,34,5,'#377e8e');poly('#8f4934',x-29,y-7,x+29,y-7,x+19,y+5,x-18,y+5);
+    r(x-28,y-7,56,4,'#ffc966');line(x,y-7,x,y-58,ink);
+    poly(cream,x-3,y-53,x-3,y-11,x-24,y-11);poly('#f48a50',x+3,y-47,x+23,y-12,x+3,y-12)
+  }
+  r(356,0,128,335,'#806442');r(365,0,110,335,'#737e76');
+  for(let n=0;n<335;n+=43)r(418,n,4,23,'#f9db90');
+  for(let n=0;n<206;n+=26)for(let x of [352,477]){
+    r(x,n,11,22,'#b88750',2);r(x,n,11,5,cream,2)
+  }
+  if(block.center){
+    for(let i=0;i<19;i++){
+      const y=76+i*14;
+      r(85,y,194,13,'#ad7345');r(85,y,194,3,'#dfaa64');
+      if(i%3===0)for(const x of [82,272]){r(x,y-12,11,21,'#76472f',2);o(x+5,y-11,6,3,'#f3ba70')}
+    }
+  }
 }

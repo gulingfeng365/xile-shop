@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 FILES = {"life.html", "life.css", "city2d.html", "city2d.css", "city2d.js",
-         "city2d-art.js", "city2d-crowd.js", "city2d-region.js", "city-lab-engine.mjs"}
+         "city2d-art.js", "city2d-crowd.js", "city2d-region.js", "city2d-roam.js", "city-lab-engine.mjs"}
 
 
 class Preview(BaseHTTPRequestHandler):

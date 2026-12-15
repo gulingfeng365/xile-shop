@@ -31,7 +31,16 @@ function leg(seconds,length,speed){
   const dir=t<half?1:-1,elapsed=t%half;
   return [Math.min(duration,elapsed)*speed,dir,elapsed<duration?Math.sin(elapsed*10)*2.4:0]
 }
-export function outsideCrowd(tile,ms){
+function staff(lot,night,x,y){
+  const p=person(20000+lot.id,night?90:0,lot.use==='education'?'teacher':lot.use,x,y,0,0);
+  p.id='staff-'+lot.plotId+(night?'-night':'-day');
+  if(night){
+    p.job='夜班值守';p.greeting='晚上好，我从傍晚六点值班到早上八点。';
+    p.reply='夜里的车少。灯光亮着的地方都可以进去看看。'
+  }
+  return p
+}
+export function outsideCrowd(tile,ms,hour=9){
   const {key,x,y,dy}=tile,people=[];
   const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
   const walk=(role,a,b,u,v,phase)=>{
@@ -48,7 +57,7 @@ export function outsideCrowd(tile,ms){
     walk('painter',420,48,420,155,6);
     add('painter',625,479,-1);add('park',245,474,1);add('park',495,190,-1);
     add('wait',333,638,1);add('stroll',598,270,-1);
-    return people
+    return hour>=21||hour<6?people.slice(0,3):people
   }
   const use=tile.lots.map(l=>l.site?null:l.use);
   if(key&&!use.some(Boolean)){
@@ -74,12 +83,20 @@ export function outsideCrowd(tile,ms){
       add(lot.use==='healthcare'?'visit':lot.use,lot.u+61,lot.v+25,-1);
     }
   }
-  return people
+  if(hour===7||hour===18){
+    for(const lot of tile.lots)if(lot.use&&!lot.site){
+      const colleague=staff(lot,false,x+lot.u-56,y+lot.v+25);
+      colleague.greeting=hour===7?'八点开工，我来早了。':'夜班的同事到了，我要回家了。';
+      people.push(colleague)
+    }
+  }
+  return hour>=21||hour<6?people.slice(0,5):people
 }
-export function indoorCrowd(lot,ms){
+export function indoorCrowd(lot,ms,hour=9,floor=1){
   const people=[],role=lot.use;
   const add=(job,x,y,d=0,s=0)=>people.push(person(20000+lot.id,people.length,job,x,y,d,s));
-  add(role==='education'?'teacher':role,role==='education'?359:420,153);
+  const night=hour<8||hour>=18;
+  people.push(staff(lot,night,role==='education'?359:420,153));
   const guest=role==='healthcare'?'visit':role==='education'?'classmate':role;
   for(const [x,y] of [[129,223],[696,412],[618,223],[200,412]]){
     add(guest,x,y,x<400?1:-1);
@@ -88,5 +105,11 @@ export function indoorCrowd(lot,ms){
   }
   const [dist,d,step]=leg(ms/1000,288,30);
   add(role,520,d>0?140+dist:428-dist,0,step);
-  return people
+  for(const p of people.slice(1))p.id='guest-'+floor+'-'+p.id;
+  if(floor===2){
+    const supervisor=person(30000+lot.id,night?12:2,role,420,153,0,0);
+    supervisor.id='shift-'+lot.plotId+(night?'-night':'-day');
+    people[0]=supervisor
+  }
+  return night&&role!=='healthcare'?people.slice(0,1):people
 }

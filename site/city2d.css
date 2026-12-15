@@ -78,3 +78,26 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #places{overflow-x:auto}
 #places button{min-width:max-content}
 @media(max-width:640px){#routes{margin-top:4px}#grow{min-height:36px}#places button{min-height:38px}}
+#tools:not([hidden]){position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap;padding:5px;border-radius:20px;background:#123f39d9;box-shadow:0 3px 10px #102b2630}
+#tools button{min-height:38px;font-size:14px;border-radius:15px;background:transparent;color:#fffbe7;border:none;padding:6px 14px}
+#tools #trip,#tools button[aria-pressed=true]{background:#ffd379;color:#153e33}
+#tools button:hover{background:#518369}
+#task{position:absolute;top:62px;left:14px;min-height:34px;padding:4px 13px;font-size:13px;background:#ffdf96}
+#travel{width:min(94vw,530px);max-width:none;padding:22px}
+#travel form{float:right}#travel form button{color:#21483c;background:#e8ead9;margin:0;min-height:32px;padding:2px 12px;font-size:20px}
+#travel p{font-size:14px;color:#566958}
+#lines{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#lines button{text-align:left;background:#e6eddc;color:#1d493c;padding:11px 9px;margin:0;border:1px solid #cad9bc}
+#lines button:hover{background:#ffe1a0}
+#lines small{display:block;font-weight:400;margin-top:5px;font-size:12px}
+#pond{position:relative;height:34px;background:#77babc;border-radius:12px}
+#pond i,#pond b{position:absolute;height:100%;width:23%;left:57%;background:#387648}
+#pond b{width:8px;background:#ffd868;border:2px solid #965433;border-radius:6px}
+@media(max-width:520px){#lines{grid-template-columns:repeat(2,1fr)}#tools button{padding:6px 10px}#tools:not([hidden]){bottom:5px}}
+#wallet{position:absolute;top:15px;right:98px;color:#fff3d3;background:#123f39de;padding:7px 12px;border-radius:18px;font-size:13px;pointer-events:none}
+#body{white-space:pre-line}
+@media(max-width:640px){#wallet{top:auto;bottom:57px;right:9px;padding:4px 9px;font-size:12px}.pin{max-width:70%}}
+#mode{display:flex;align-items:center;gap:6px;margin:8px 0 14px;font-size:14px;font-weight:600}
+#navigate{accent-color:#184f43;width:18px;height:18px}
+#bearing{position:absolute;top:63px;right:12px;min-height:34px;padding:5px 11px;border:0;color:#fffbe7;background:#164a40;font-size:13px}
+@media(max-width:640px){#bearing{top:99px}}
