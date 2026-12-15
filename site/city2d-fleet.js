@@ -79,7 +79,7 @@ export function usedValue(car,now){
  // Never revalue an old low-price registration at a new sticker price.
  if(!car.invoice){
   const [,,,,id,seats,boxes]=fleet[car.model],spec=catalog[id];
-  const old=spec?Math.round((spec.model[0]*3+seats*2+boxes*7+(spec.group>5?110:0)+(spec.group===3?130:0))/5)*5:
+  const old=spec?Math.round((spec.originalLength*1.5+seats*2+boxes*7+(spec.group>5?110:0)+(spec.group===3?130:0))/5)*5:
    [140,90,220,190,265,320][car.model];
   return Math.floor(old*car.condition/200)
  }

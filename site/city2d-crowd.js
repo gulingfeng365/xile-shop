@@ -27,7 +27,7 @@ function person(key,i,role,x,y,dir,step){
   const n=(Math.imul(key+1,2654435761)+i*479)>>>0;
   const [job,greeting,reply]=voices[role];
   return {id:key+'-'+i,name:family[n%family.length]+given[Math.floor(n/37)%given.length],
-    job,greeting,reply,x,y,dir,step,color:colors[(n>>>5)%colors.length],hat:n%6===0&&role!=='healthcare',hair:(n>>>9)%5,bag:role==='education'||role==='classmate'||n%4===0,nurse:role==='healthcare'};
+    job,greeting,reply,x,y,dir,step,color:colors[(n>>>5)%colors.length],hat:n%6===0&&role!=='healthcare',hair:(n>>>9)%5,child:role==='education'||role==='classmate',bag:role==='education'||role==='classmate'||n%4===0,nurse:role==='healthcare'};
 }
 // A walk includes a pause at both ends. Use the same clock after a block leaves the viewport.
 function leg(seconds,length,speed){
@@ -74,6 +74,13 @@ export function outsideCrowd(tile,ms,hour=9){
     const f=d>0?dist/length:1-dist/length;
     add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
   };
+  if(!key||tile.place?.area){
+   const firm=(tile.place?.area?.city||0)*12+6;
+   if(!key||tile.lots.some(l=>l.firm===firm)){
+    const p=person(key,86,'errand',x+220,y+dy+201,-1,0);
+    people.push({...p,...resident(firm,2),job:'面包房采购员',greeting:'要不要一起活动活动？可以折返跑，也可以比拔河。'})
+   }
+  }
   if(tile.avenue){
    const road=tile.avenue;
    for(let k=0;k<(road.station?10:5);k++){

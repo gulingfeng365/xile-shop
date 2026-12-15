@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     def hit(label,root='#transport'):
         p.locator(root).get_by_role('button',name=label,exact=True).first.click()
     def scene(stage):
-        p.wait_for_selector('#incident[open][data-stage="'+stage+'"]')
+        p.wait_for_selector('#incident[open][data-stage="'+stage+'"]',timeout=180000)
         if os.getenv('ART_CHECK'):p.screenshot(path='/tmp/event-'+stage+'.png')
     def board():
         p.click('#mobility');hit('轨道交通');hit('直达杏林广场')
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     assert 'incident' not in data()['me']
     print('Withdrew safely',flush=True)
     board();hit('仍要争抢驾驶权','#incident')
-    p.wait_for_selector('#incident:is([data-stage=driving],[data-stage=custody])')
+    p.wait_for_selector('#incident:is([data-stage=driving],[data-stage=escort],[data-stage=custody])')
     if p.get_attribute('#incident','data-stage')=='driving':
         scene('driving')
         p.reload();scene('driving')

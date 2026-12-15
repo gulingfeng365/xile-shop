@@ -20,7 +20,12 @@ with sync_playwright() as pw:
     def drive(south,limit):
         p.click('#mobility');hit('私家车');hit('驶向南方' if south else '驶向北方')
         p.wait_for_selector('#game[data-car=true]')
-        key='ArrowDown' if south else 'ArrowUp'
+        # Rotate the actual input vector to keep the route in world coordinates.
+        yaw=sequence%4 if os.getenv('TURN_CHECK') else 0
+        p.keyboard.press('x')
+        for _ in range(yaw*4):p.keyboard.press('c')
+        p.wait_for_selector(f'#game[data-yaw="{yaw*4}"]')
+        key=['ArrowDown','ArrowLeft','ArrowUp','ArrowRight'][(yaw+(0 if south else 2))%4]
         p.keyboard.down(key)
         old=int(p.get_attribute('#game','data-y'))
         X=int(p.get_attribute('#game','data-x'))
@@ -46,8 +51,10 @@ with sync_playwright() as pw:
         assert not issues,issues
         print(name,'south' if south else 'north',y,'at',round(time.monotonic()-start,1),flush=True)
     start=time.monotonic()
+    sequence=0
     for names,top in plans:
         for name in names.split():
+            sequence+=1
             p.click('#mobility');hit('轨道交通');hit('南北 · '+name)
             shot(name+'-street')
             drive(False,origin(top)+150)

@@ -1,5 +1,5 @@
 import {avenues,railways} from './city2d-corridors.js';
-import {transitVehicle} from './city2d-vehicles.js';
+import {tramSet,tramSpacing} from './city2d-vehicles.js';
 import {originY} from './city2d-region.js';
 const $=key=>document.getElementById(key);
 const point=n=>Math.min(n,14-n);
@@ -74,31 +74,23 @@ export function tramCab(initial,post,leave){
  }
  function paint(c,x,y,t,figure){
   const d=forward();
-  for(const dx of [-52,52]){
-   c.save();c.translate(x+dx,y);c.scale(.685,.68);
-   transitVehicle(c,0,0,d<0?Math.PI:0,'有轨电车',colour,velocity?t:0);
-   c.restore()
-  }
+  const open=waitUntil>t?Math.min(1,(waitUntil-t)/400,(2200-waitUntil+t)/400):0;
+  tramSet(c,x,y,d,colour,velocity?t:0,open);
   c.save();c.translate(x,y);
-  c.lineWidth=2.5;c.strokeStyle='#294538';c.beginPath();
-  c.moveTo(-26,-33);c.lineTo(-15,-49);c.lineTo(-26,-61);c.stroke();
-  c.fillStyle='#34453d';c.fillRect(-39,-62,28,3);
   if(waitUntil>t||distance>span-640){
    const waiting=waitUntil>t,walk=waiting?Math.max(0,(waitUntil-t)/2200):1;
    for(let n=0;n<(waiting?state.boarded:4);n++){
     const offset=waiting?0:d*(span-distance);
-    figure(c,offset-78+n*46,d*(12+18*walk),colours[n],waiting?Math.sin(t/85)*3:0,n===1)
+    figure(c,offset+[-tramSpacing,-9,10,tramSpacing][n],d*(12+18*walk),colours[n],waiting?Math.sin(t/85)*3:0,n===1)
    }
   }
-  c.fillStyle='#163f39';c.beginPath();c.roundRect(-64,-98,128,26,9);c.fill();
-  c.font='bold 14px system-ui';c.fillStyle='#fff4ca';c.textAlign='center';c.fillText(line.road+' · 值乘',0,-80);
+  if(c.orbit)c.rotate(-c.orbit);
+  c.fillStyle='#163f39';c.beginPath();c.roundRect(-64,-123,128,26,9);c.fill();
+  c.font='bold 14px system-ui';c.fillStyle='#fff4ca';c.textAlign='center';c.fillText(line.road+' · 值乘',0,-105);
   c.restore()
  }
  return {position,step,observe,paint,key,stop,get direction(){return forward()}}
 }
 export function peerTram(c,x,y,a,t){
- for(const dx of [-52,52]){
-  c.save();c.translate(x+dx,y);c.scale(.685,.68);
-  transitVehicle(c,0,0,a,'有轨电车','#387668',t);c.restore()
- }
+ tramSet(c,x,y,Math.cos(a)<0?-1:1,'#387668',t)
 }

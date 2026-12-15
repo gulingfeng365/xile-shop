@@ -212,3 +212,16 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
  #incident h2{font-size:16px}
  #incidentChoices button{padding:5px 9px;min-height:36px}
 }
+#breath{position:absolute;left:14px;top:66px;background:#153f39ee;color:#fff7d4;padding:6px 12px;border-radius:12px;font-weight:bold;font-size:13px;pointer-events:none}
+#breath meter{display:block;width:100%;height:12px;accent-color:#92da7f}
+#orbit:not([hidden]){position:absolute;top:60px;right:14px;display:flex;align-items:center;padding:2px;background:#123f39eb;border-radius:22px;box-shadow:0 3px 10px #28330e22}
+#orbit button{border:0;background:none;color:#fff5d7;width:36px;min-height:36px;font-size:22px;padding:0;line-height:1;border-radius:18px}
+#orbit button:hover,#orbit button:active{background:#49796a}
+#orbit #north{width:48px;font-size:12px;color:#ffda83}
+#bearing{top:108px}
+@media(max-width:640px){#orbit:not([hidden]){top:54px;right:9px}#bearing{top:98px}}
+body.competing :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bearing,#useItem,#orbit,#carnival){display:none!important}
+#contest{grid-area:task;align-self:start;background:#15473e;color:#fff9e8;border-radius:18px;padding:14px}
+#contest p{margin:8px 0}
+#contest div{display:flex;flex-wrap:wrap;gap:5px}
+#contest button{font-size:14px;padding:6px 9px;min-height:36px;background:#ffdf95}

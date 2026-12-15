@@ -44,7 +44,16 @@ with sync_playwright() as pw:
     p.wait_for_selector('#game[data-encounter=escort]')
     p.wait_for_timeout(1000)
     p.screenshot(path='/tmp/permit-escort.png')
-    p.wait_for_selector('#incident[data-stage=custody]')
+    p.wait_for_selector('#game[data-transfer=ride]')
+    before=int(p.get_attribute('#game','data-x'))
+    p.click('#turnRight')
+    p.wait_for_timeout(1700)
+    assert int(p.get_attribute('#game','data-x'))>before+400
+    p.screenshot(path='/tmp/permit-ride.png')
+    p.reload()
+    p.wait_for_selector('#game[data-transfer=ride]')
+    assert int(p.get_attribute('#game','data-x'))>before+400
+    p.wait_for_selector('#incident[data-stage=custody]',timeout=190000)
     p.reload()
     p.wait_for_selector('#incident[data-stage=custody]')
     print('Police stop and custody restored',flush=True)

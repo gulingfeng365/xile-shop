@@ -1,3 +1,5 @@
+import {resolveEffort} from '../../site/city2d-body.js';
+import {contestActions,contestAct,contestView} from './contests.mjs';
 import {incidentActions,incidentView,handleIncident} from './incidents.mjs';
 import {tramActions,tramAction} from './tram.mjs';
 import {fleetActions,progressRides,processSubcontracts,fleetAct,rideBoard} from './fleet.mjs';
@@ -176,6 +178,7 @@ function runPeriod(s){
  initializeCommunity(s);advanceWeather(s,log);
  for(const f of s.firms)freight(s,f);
  for(const [n,npc] of s.npcs.entries()){
+  if(npc.health<100)npc.health=Math.min(100,npc.health+8);
   npc.household=Math.floor(n/5)*2+Number(n%5>=2);
   const shift=(s.tick+2+n%5)%6;
   npc.activity=shift===0?'在家休息':shift===1?'出门通勤':shift===4?'购买晚餐':shift===5?'回家探亲':'在岗';
@@ -253,11 +256,18 @@ export function act(s,id,a,payout){
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
  check(!p.incident||['rideDecision','continueLife'].includes(a.type),'请先处理当前事件');
- check(!p.suspended||['hearing','rideDecision','continueLife'].includes(a.type),'停职期间请先出席听证');
+ check(!p.suspended||['hearing','rideDecision','continueLife','stride'].includes(a.type),'停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
  check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
- if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
+ if(a.type==='stride'){
+  check(typeof a.run==='boolean'&&!p.tram,'当前无法跑动');
+  resolveEffort(p,s.now,a.run);
+  return 0
+ }
+ if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
+ if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log);
+ else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
@@ -287,7 +297,8 @@ export function act(s,id,a,payout){
    p.studied=s.tick;p.training??={};p.training[p.firm]=1;
    message='完成在职进修，任命考核可抵一班'
   }else{
-   check(p.energy<=60,'体力低于或等于 60 时可接受护理');
+   check(p.energy<=60||p.health<100,'体力低于或等于 60 或受伤时可接受护理');
+   p.health=Math.min(100,(p.health??100)+35);
    p.energy=Math.min(100,p.energy+40);message='护理后体力 '+p.energy
   }
   f.stock--;delta=studying&&!(s.districts[f.city].schoolUntil>s.tick)?-24:-12;f.cash-=delta;break
@@ -493,7 +504,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

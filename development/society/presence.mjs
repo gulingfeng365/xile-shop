@@ -49,9 +49,9 @@ export async function presence(db,user,a,stamp=Date.now()){
  return {alias:row.alias,nearby:results.map(({detail,scene,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
   if(street&&scene){
-   const {number,stage,start,station,city,dir,model,roadX,roadY,escortAt,aid}=JSON.parse(scene);
+   const {number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,aid}=JSON.parse(scene);
    if(['intercept','driving','lastCall'].includes(stage)||escortAt!=null)
-    item.encounter={number,stage,start,station,city,dir,model,roadX,roadY,escortAt,aid:!!aid}
+    item.encounter={number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,aid:!!aid}
   }
   return item
  })}

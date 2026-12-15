@@ -1,8 +1,7 @@
-import {originY} from './city2d-region.js';
-import {automobile,transitVehicle} from './city2d-vehicles.js';
+import {encounterPoint,escortScene} from './city2d-escort.js';
+import {automobile,tramSet} from './city2d-vehicles.js';
 import {fleet,colors,stockPaint} from './city2d-fleet.js';
-import {avenues} from './city2d-corridors.js';
-import {address,towns} from './city2d-jobs.js';
+import {address} from './city2d-jobs.js';
 import {figure} from './city2d-art.js';
 
 const $=id=>document.getElementById(id);
@@ -37,31 +36,28 @@ function station(c,e,elapsed){
 // time is anchored to the server so returning to a case cannot restart it.
 export function streetScene(e,now){
  if(!e)return;
- const escort=e.escortAt!=null?(now-e.escortAt)/50000:-1;
- if(escort>=6||escort<0&&!['intercept','warning','driving','lastCall'].includes(e.stage))return;
- const tram=e.model==null,dir=e.dir||1;
- const stop=tram?avenues[e.city*2].stops[e.station]:null;
- const x0=tram?stop.i*840+631:e.roadX;
- const y=tram?originY(stop.j)+399+dir*17:e.roadY;
- const seconds=e.stage==='warning'?0:Math.max(0,((e.escortAt??now)-e.start)/50000);
- const duration=tram?5:3;
- const progress=Math.min(1,seconds/duration);
- const distance=tram?375:122;
- const x=x0+dir*distance*(2*progress-progress*progress);
- const approach=escort>=0?0:Math.max(0,1-progress*1.25);
- const depart=Math.max(0,escort-3.5)**2*59;
- const policeX=x+dir*((tram?190:123)+330*approach**2+depart);
- return {x,y,dir,progress,policeX,escort,tram,e}
+ if(e.escortAt!=null)return escortScene(e,now);
+ if(['intercept','warning','driving','lastCall'].includes(e.stage))return {...encounterPoint(e,now),escort:-1,e}
 }
 export function streetResponse(c,s,t){
  const {x,y,dir,progress,tram,policeX,escort,e}=s;
+ if(s.route){
+  const walking=s.phase==='walk',r=s.route;
+  automobile(c,walking?r.end:x,walking?r.curb:y,walking?Math.PI:s.angle,'#f6f4e8',walking,'v-patrol',{time:t,spin:walking?0:t*.014});
+  if(r.remote&&Math.abs(x-r.end)<580){
+   c.save();c.translate(r.end,r.door);c.rotate(-(c.orbit||0));
+   rect(c,-61,-91,122,86,'#f2dfb2',4);rect(c,-66,-91,132,26,ink,4);
+   text(c,0,-72,'辖区值勤站',cream,15);rect(c,-18,-59,36,56,'#43847a',3);c.restore()
+  }
+  if(walking){
+   figure(c,x,y,'#2468b6',Math.sin(t/90)*3);
+   figure(c,x+25,y,'#374e71',Math.sin(t/90)*3,true)
+  }
+  return
+ }
  const angle=dir>0?0:Math.PI;
  if(tram){
-  for(const delta of [-52,52]){
-   c.save();c.translate(x+delta,y);c.scale(.685,.68);
-   transitVehicle(c,0,0,angle,'有轨电车',['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0);
-   c.restore()
-  }
+  tramSet(c,x,y,dir,['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0)
  }else automobile(c,x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18});
  if(e.stage==='warning')return;
  const v=y-(tram?90:39)*dir;
@@ -78,7 +74,7 @@ export function streetResponse(c,s,t){
  }
  if(escort<0&&a>.5){
   const u=policeX-dir*60;
-  rect(c,u-53,v-57,106,23,ink,9);text(c,u,v-41,'请立即停车',cream,14)
+  c.save();c.translate(u,v);c.rotate(-(c.orbit||0));rect(c,-53,-57,106,23,ink,9);text(c,0,-41,'请立即停车',cream,14);c.restore()
  }
 }
 export function incidentDialog(post,travel,clear){
@@ -102,7 +98,7 @@ export function incidentDialog(post,travel,clear){
   const set=(title,msg)=>{$('incidentTitle').textContent=title;$('incidentBody').textContent=msg};
   const result=e.strength!=null?'体魄与体力判定 '+e.strength+' 对 '+e.contest+'。':'';
   if(escort){
-   set('前往警察局','民警已接管车辆，正在带你上车。')
+   set('前往'+(e.journey?.dest.name||'警察局'),'民警已接管车辆。可旋转视角查看沿途街道。')
   }else if(e.stage==='intercept'){
    set('警车拦停',e.detail+'。车辆已被收回，等待民警处理。');
    if(ready)option(e.detain?'随民警前往警察局':'接受警告，离开现场','finish')
@@ -123,7 +119,7 @@ export function incidentDialog(post,travel,clear){
    option('创建角色并继承','inherit',()=>({heir:'new',name:name.value}))
   }else{
    const medical=e.stage==='hospital';
-   set(address(e.city,medical?4:1).name+(medical?' · 治疗中':' · 拘留中'),result+e.detail+'。'+(medical?'治疗结束后将移交民警。':'期满后可办理离所。'));
+   set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?' · 治疗中':' · 拘留中'),result+e.detail+'。'+(medical?'治疗结束后将移交民警。':'期满后可办理离所。'));
    if(ready)option(medical?'办理出院':'办理离所','finish')
   }
   for(const b of panel.querySelectorAll('button'))b.disabled=frozen;
@@ -134,13 +130,13 @@ export function incidentDialog(post,travel,clear){
   const game=now(),elapsed=Math.max(0,game-e.start)/50;
   const remaining=Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000));
   const ready=!remaining;
-  const escort=e.escortAt!=null&&game<e.escortAt+300000;
+  const escort=e.escortAt!=null&&game<(e.journey?.arrival??e.escortAt+300000);
   screen.hidden=escort||['intercept','warning','driving','lastCall'].includes(e.stage);
   const token=[escort,e.number,e.stage,ready,e.aid,e.team,frozen].join();
   if(token!==key){page(e,ready,previous,escort);key=token;
-   if(!escort&&e.stage==='custody')travel(address(e.city,1));
+   if(!escort&&e.stage==='custody')travel(e.journey?.dest||address(e.city,1));
    if(e.stage==='hospital')travel(address(e.city,4))}
-  $('incidentClock').textContent=frozen?'世界时钟已暂停':remaining?'约 '+remaining+' 秒':'';
+  $('incidentClock').textContent=frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';
   if(screen.hidden){frame=requestAnimationFrame(draw);return}
   c.setTransform(2,0,0,2,0,0);
   if(e.stage==='dead'){
@@ -169,7 +165,7 @@ export function incidentDialog(post,travel,clear){
     dialog.hidden=true;dialog.removeAttribute('open');document.body.classList.remove('handling');cancelAnimationFrame(frame);key='';
     if(old.stage==='warning')after?.();
     else if(old.stage==='intercept')travel({i:Math.floor(old.roadX/840),j:old.row,name:'返回街边'});
-    else travel(address(old.city,old.stage==='dead'?4:1));
+    else travel(old.journey?.dest||address(old.city,old.stage==='dead'?4:1));
     after=null
    }
   },

@@ -95,7 +95,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
   if(placeInfo){
     const {city,bend}=placeInfo;
     if(placeInfo.canal){
-      block.boxes.push([0,0,357,91],[483,0,357,91]);
+      block.boxes.push([0,0,339,91],[501,0,339,91]);
       block.trees=block.trees.filter(([,y])=>y>126)
     }
     if(placeInfo.promenade){
@@ -108,7 +108,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
       !(city===1&&x>470&&y>480)&&!(city===2&&x<380&&y>480));
     if(city===1)block.boxes.push([525,530,315,158]);
     if(city===2){
-      block.water=[176,607,155,81];
+      block.water=[168,607,139,81];
       place('pond-'+key,176,706,'荷塘','湖边钓鱼',[75,580,200,90]);
       for(const x of [30,87,146,214,263,301])block.trees.push([x,536+x%17,1])
     }
@@ -119,7 +119,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
     for(const tree of block.trees){
       const [u,v]=tree,road={place:placeInfo,dy};
       const side=Math.sign(u-roadCenter(road,v))||1;
-      const bound=Math.max(...[-60,0,60].map(d=>roadCenter(road,v+d)*side))+74;
+      const bound=Math.max(...[-142,-70,0,70,142].map(d=>roadCenter(road,v+d)*side))+74;
       if(u*side<bound)tree[0]=side*bound
     }
   }

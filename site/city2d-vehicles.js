@@ -28,9 +28,16 @@ function tint(hex,f){
  return tones.get(key)
 }
 function shell(ctx,x,y,a,pitch=.54){
+ a+=ctx.orbit||0;
  const ca=Math.cos(a),sa=Math.sin(a),rise=Math.sqrt(1-pitch*pitch);
- ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.lineCap='round';
- function P(u,v,z){return [u*ca-v*sa,(u*sa+v*ca)*pitch-z*rise]}
+ const cross=pitch+(1-pitch)*sa*sa;
+ ctx.save();ctx.translate(x,y);if(ctx.orbit)ctx.rotate(-ctx.orbit);ctx.lineJoin='round';ctx.lineCap='round';
+ // The street grid is already in ground coordinates. Rotate the long axis
+ // exactly with its lane, retaining the original foreshortening across it.
+ function P(u,v,z){
+  if(ctx.orbit)return [u*ca-v*sa*cross,u*sa+v*ca*cross-z*rise];
+  return [u*ca-v*sa,(u*sa+v*ca)*pitch-z*rise]
+ }
  function path(points){
   ctx.beginPath();
   for(const pt of points)ctx.lineTo(...P(...pt));
@@ -238,11 +245,20 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
 
 // Raised roofs, multiple glass planes and separate bogies. Side windows and
 // doors follow the chassis, so street traffic and timetable views share geometry.
-export function transitVehicle(ctx,x,y,angle,mode,color,time=0){
+// A common projection for route previews, street traffic, peers and drivers.
+// Lengths are specified on the horizontal street, heights before projection.
+export const transitSize={
+ '公交':[204,42,58], '大巴':[224,44,65], '有轨电车':[132,46,61],
+ '地铁':[344,54,68], '城际':[398,56,71], '渡轮':[168,54,36]
+};
+export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
+export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
  const p=shell(ctx,x,y,angle,.43);
  const {ring,band,face,stroke,box,shade,side,end}=p;
- const l=rail?78:boat?84:73,w=boat?27:19,h=boat?36:rail?49:45;
+ const [length,breadth,h]=transitSize[mode]||transitSize['公交'];
+ const l=length/2,w=breadth/2;
+ const tram=mode==='有轨电车';
  const dark=tint(color,-.38),hi=tint(color,.35),roof=tint(color,.76);
  const panel=(a,b,v,z,t,k,e=ink)=>face([[a,v,z],[b,v,z],[b,v,t],[a,v,t]],k,e,.8);
  if(boat){
@@ -268,10 +284,10 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0){
   face(top,roof);
   const crown=ring(-l+5,l-7,w-4,h+3,4);
   band(top,crown,hi);face(crown,rail?'#e4ddd0':roof);
-  for(const a of [-47,5])box(a,a+28,9,h+3,3,'#819790','#e3e5cb');
+  for(const a of (l>140?[-l+26,-44,22,l-59]:[-47,5]))box(a,a+28,9,h+3,3,'#819790','#e3e5cb');
   for(let u=-44;u<=-24;u+=4)stroke([[u,-7,h+6],[u,7,h+6]],'#88998d',1.7);
   panel(-l+4,l-5,side*w,13,19,rail?color:'#ffdb8d',null);
-  for(const a of rail?[-58,-42,42,58]:[-47,45])p.wheel(a,side*(w-1),rail?6:8,0,time/100,true);
+  for(const a of rail?[16-l,32-l,l-32,l-16]:[27-l,l-31])p.wheel(a,side*(w-1),rail?7:9,0,time/100,true);
   if(p.visibleEnd>.08){
    const u=end*l;
    face([[u,-15,22],[u,15,22],[u-4*end,14,h-3],[u-4*end,-14,h-3]],'#396367',ink);
@@ -279,23 +295,33 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0){
    for(const s of [-1,1])stroke([[u,s*9,15],[u,s*14,15]],end>0?'#fff8cc':'#f95a39',4)
   }
  }
- const width=boat?17:20;
- for(let i=0;i<6;i++){
-  const a=(i-3)*width,v=side*(boat?18:w-.4),b=a+width-2;
-  const door=!boat&&(i===5||i===2&&!highway);
+ const count=boat?6:tram?5:rail?14:8;
+ const width=boat?17:(length-21)/count;
+ for(let i=0;i<count;i++){
+  const a=(i-count/2)*width,v=side*(boat?18:w-.4),b=a+width-2;
+  const door=!boat&&(tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway);
   if(door){
-   panel(a,b,v,10,h-3,dark);
-   for(const dx of [1.5,9.5])panel(a+dx,a+dx+7,v,14,h-6,'#82b3ab');
+   const mid=(a+b)/2,open=(detail.doors||0)*(b-a)*.43;
+   panel(a,b,v,8,h-6,ink);
+   panel(a+1,b-1,v,9,12,'#efbd68',null);
+   for(const d of [-1,1]){
+    const u=(d<0?a:mid)+d*open,z=u+(b-a)/2;
+    panel(u,z,v,9,h-6,rail?color:dark);
+    panel(u+1.4,z-1.4,v,h-27,h-9,'#8dc4c1');
+    stroke([[u+1,v,14],[z-1,v,14]],ivory,1.4)
+   }
    continue
   }
-  panel(a,b,v,h-14,h+1,'#294648');
-  panel(a+1.5,b-1.5,v,h-12,h-.5,'#99cabb',null);
+  panel(a,b,v,h-(boat?14:27),h-3,'#294648');
+  panel(a+1.5,b-1.5,v,h-(boat?12:25),h-5,'#86b9b4',null);
   if(i%2===0){
    const X=a+7;
    const disc=(z,r,k)=>face(Array.from({length:10},(_,j)=>[X+r*Math.cos(tau*j/10),v,z+r*Math.sin(tau*j/10)]),k,null);
-   disc(h-7,4,'#5c4030');disc(h-9,3,'#f7bd88')
+   const eye=h-(boat?7:17);
+   if(!boat)panel(a+2,b-2,v,h-25,h-20,['#427168','#ae5b3a','#46638a'][i%3],null);
+   disc(eye,boat?4:6,'#5c4030');disc(eye-2,boat?3:4.6,'#f7bd88')
   }
-  stroke([[a+3,v,h-6],[a+7,v,h-2]],'#fffdea99',1.6)
+  stroke([[a+3,v,h-11],[a+7,v,h-6]],'#fffdea99',1.6)
  }
  ctx.restore()
 }
@@ -310,4 +336,43 @@ export function beams(c,x,y,angle){
   c.beginPath();c.moveTo(29,d*12-3);c.lineTo(181,d*27-40);c.lineTo(181,d*27+40);c.lineTo(29,d*12+3);c.fill()
  }
  c.restore()
+}
+
+// Three articulated low-floor sections, joined by flexible bellows. Use
+// the same door offsets when drawing passengers boarding a stopped train.
+export function tramSet(ctx,x,y,d,color,t,doors=0){
+ ctx.save();ctx.translate(x,y);
+ if(ctx.orbit){
+  const a=ctx.orbit;
+  for(const side of [-1,1]){
+   ctx.save();ctx.translate(tramSpacing/2*side,0);ctx.rotate(-a);
+   ctx.fillStyle='#455451';ctx.fillRect(-9,-61,18,61);
+   for(let j=-6;j<=6;j+=3){ctx.fillStyle='#788584';ctx.fillRect(j,-60,1,58)}
+   ctx.restore()
+  }
+  const step=Math.sin(a)<0?-tramSpacing:tramSpacing;
+  for(const delta of [-step,0,step])transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors});
+  ctx.rotate(-a);ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.moveTo(-10,-57);ctx.lineTo(4,-71);ctx.lineTo(-10,-84);ctx.stroke();
+  ctx.fillStyle=ink;ctx.fillRect(-25,-85,30,3);ctx.restore();return
+ }
+ for(const side of [-1,1]){
+  const u=tramSpacing/2*side;
+  ctx.fillStyle='#46504c';ctx.fillRect(u-9,-62,18,61);
+  for(let j=-6;j<=6;j+=3){
+   ctx.fillStyle='#75817b';ctx.fillRect(u+j,-61,1.5,58)
+  }
+ }
+ for(const delta of [-tramSpacing,0,tramSpacing]){
+  transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors})
+ }
+ for(const sign of [-1,1]){
+  const end=sign*(tramLength/2-2);
+  ctx.fillStyle='#264842';ctx.fillRect(end-6,-53,12,23);
+  ctx.fillStyle='#a5ccc4';ctx.fillRect(end-5,-51,10,12);
+  ctx.fillStyle=sign===d?'#fff3be':'#c23b31';ctx.fillRect(end-4,-18,8,4)
+ }
+ ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.lineJoin='round';
+ ctx.beginPath();ctx.moveTo(-19,-60);ctx.lineTo(-3,-72);ctx.lineTo(-19,-84);ctx.stroke();
+ ctx.fillStyle=ink;ctx.fillRect(-34,-85.5,30,3);ctx.restore()
 }

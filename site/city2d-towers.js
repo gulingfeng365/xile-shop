@@ -1,7 +1,7 @@
 // The frontage and door are the existing parcel's. Tall elevations are drawn
 // separately so a tower can rise above its block without clipping at a seam.
 
-const finishes=[
+export const finishes=[
  ['#f2c27b','#ad6e47','#fff3c9','#286458','#4b9688'],
  ['#efab7c','#9b5841','#ffe3af','#4c626e','#5598ad'],
  ['#b4cda5','#66866e','#ffefbf','#285e56','#76b4a4'],

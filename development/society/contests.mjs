@@ -1,0 +1,133 @@
+import {challenges,duel,spendEffort,endurance} from '../../site/city2d-body.js';
+import {industries,resident} from '../../site/city2d-jobs.js';
+const second=50000;
+const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+export const contestActions=['compete','returnParcel','issueChallenge','cancelChallenge','joinChallenge','acceptChallenge','declineChallenge'];
+export function competitor(npc,index){
+ return {...npc,fitness:npc.fitness??(32+(index*23+17)%44),health:npc.health??100,energy:npc.energy??70}
+}
+const nameOf=n=>resident(Math.floor(n/5),n%5).name;
+function ready(p,kind,s,check){
+ check(!p.suspended&&!p.incident&&!p.tram&&!p.assignment&&!p.work,'请先结束当前任务');
+ check(!(p.nextContest>s.now),'还没缓过劲来');
+ const b=endurance(p,s.now);
+ check(b.energy>=challenges[kind].cost&&b.health>=35&&b.ratio>=.18,'体力、耐力或健康不足，请先休息或去医院')
+}
+function save(p,result,now){
+ p.nextContest=now+8*second;
+ (p.contests??=[]).unshift({...result,time:now});
+ p.contests.length=Math.min(p.contests.length,8)
+}
+export function contestView(s,p){
+ const challenges=[];
+ for(const actor of Object.values(s.people)){
+  const match=actor.challenge;
+  if(match&&s.now<match.until){
+   const mine=actor===p,joined=p.entry===match.number;
+   if(mine||joined||!match.pending)challenges.push({...match,mine,joined})
+  }
+ }
+ return {challenges:challenges.slice(-48)}
+}
+function remember(p,n,delta){
+ const bond=((p.friends??={})[n]??={trust:0});
+ bond.trust=Math.max(0,Math.min(10,bond.trust+delta))
+}
+export function contestAct(s,p,a,check,log,roll=random){
+ if(a.type==='returnParcel'){
+  const q=p.disputed;
+  check(q&&q.number===a.number&&p.bag[q.item]>0,'请先从市集购回一件同类物品');
+  p.bag[q.item]--;s.firms[q.firm].stock++;
+  remember(p,q.npc,1);delete p.disputed;
+  const d=s.districts[q.city];d.support=Math.min(100,d.support+1);
+  return '已将'+industries[q.item].product+'归还给'+nameOf(q.npc)
+ }
+ if(a.type==='cancelChallenge'){
+  check(p.challenge&&p.challenge.number===a.number);
+  delete p.challenge;return '已收起约赛牌'
+ }
+ if(a.type==='issueChallenge'){
+  check(['race','tug','seize'].includes(a.kind)&&Number.isInteger(a.city)&&s.districts[a.city]);
+  ready(p,a.kind,s,check);
+  const item=a.kind==='seize'?a.item:null;
+  if(item!==null)check(Number.isInteger(item)&&p.bag[item]>0,'需要一件可交接的物品');
+  check(!p.challenge||p.challenge.until<=s.now,'请先收起旧约赛');
+  delete p.entry;
+  p.challenge={kind:a.kind,city:a.city,item,number:s.contestNumber=(s.contestNumber||0)+1,
+   until:s.now+90*second};
+  return '约赛已发出，有效期 90 秒'
+ }
+ if(a.type==='joinChallenge'||a.type==='declineChallenge'){
+  const owner=Object.values(s.people).find(v=>v.challenge?.number===a.number);
+  const match=owner?.challenge;
+  check(match&&owner!==p&&match.until>s.now&&a.kind===match.kind&&a.item===match.item,'约赛已更新');
+  if(a.type==='declineChallenge'){
+   check(p.entry===match.number);
+   delete p.entry;delete match.pending;return '已退出约赛'
+  }
+  check(!match.pending&&(!p.challenge||p.challenge.until<=s.now),'已有人应约或你已发起约赛');
+  check(!Object.values(s.people).some(v=>v.challenge?.number===p.entry&&v.challenge?.until>s.now),'请先退出之前的约赛');
+  ready(p,match.kind,s,check);ready(owner,match.kind,s,check);
+  if(match.item!==null)check(p.bag[match.item]>0,'你没有约定的物品');
+  p.entry=match.number;match.pending=true;
+  return '已应约，等待发起人确认'
+ }
+ if(a.type==='acceptChallenge'){
+  const match=p.challenge;
+  check(match&&match.number===a.number&&match.pending&&match.until>s.now,'约赛已过期');
+  const other=Object.values(s.people).find(v=>v.entry===match.number);
+  check(other&&other!==p,'对方已离开');
+  ready(p,match.kind,s,check);ready(other,match.kind,s,check);
+  const q=duel(p,other,match.kind,s.now,roll);
+  if(match.item!==null){
+   const item=match.item;
+   check(p.bag[item]>0&&other.bag[item]>0,'双方都需要持有约定的物品');
+   const [from,to]=q.won?[other,p]:[p,other];
+   from.bag[item]--;to.bag[item]++
+  }
+  spendEffort(p,match.kind,s.now);spendEffort(other,match.kind,s.now);
+  delete other.entry;delete p.challenge;
+  const caption=challenges[q.kind].name+' · '+(match.item===null?'友谊赛':industries[match.item].product+' 1 件');
+  save(p,{...q,summary:caption,other:'参赛街坊'},s.now);
+  save(other,{...q,left:q.right,right:q.left,chance:-q.chance,margin:-q.margin,won:!q.won,summary:caption,other:'参赛街坊'},s.now);
+  return caption+(q.won?' · 胜出':' · 对方胜出')
+ }
+ const {kind,npc:n}=a;
+ check(['race','tug','seize','scuffle'].includes(kind)&&Number.isInteger(n)&&n>=0&&n<180);
+ ready(p,kind,s,check);
+ const npc=s.npcs[n],opponent=competitor(npc,n),firm=Math.floor(n/5),f=s.firms[firm],d=s.districts[f.city];
+ check(npc.nextContest==null||npc.nextContest<=s.now,'街坊正在休息');
+ check(opponent.energy>=challenges[kind].cost&&opponent.health>=35,'街坊需要休息');
+ if(kind==='seize'){
+  check([6,7,8,10].includes(f.sector)&&f.open&&!f.sealed&&f.stock>0&&npc.parcelAt!==s.tick,'手头没有可交接的货物');
+  check(!p.disputed,'上一次的物品纠纷尚未解决');
+  npc.parcelAt=s.tick
+ }
+ const q=duel(p,opponent,kind,s.now,roll),other=nameOf(n);
+ spendEffort(p,kind,s.now);spendEffort(npc,kind,s.now);npc.nextContest=s.now+15*second;
+ delete p.challenge;
+ let summary=challenges[kind].name+' · '+(q.won?'你胜出':other+'胜出');
+ if(kind==='seize'||kind==='scuffle'){
+  d.support=Math.max(0,d.support-1);remember(p,n,-2);
+  p.disturbances=(p.disturbances||0)+1;
+  if(kind==='seize'&&q.won){
+   f.stock--;p.bag[f.sector]=(p.bag[f.sector]||0)+1;
+   p.disputed={number:p.disturbances,npc:n,firm,item:f.sector,city:f.city};
+   summary+='，拿走了'+industries[f.sector].product+'，可归还'
+  }
+  if(kind==='scuffle'){
+   p.health=Math.max(10,(p.health??100)-(q.won?5:18));
+   npc.health=Math.max(10,opponent.health-(q.won?18:5));
+   summary+='，健康降至 '+p.health
+  }
+  npc.memory=summary;log(s,other+' 与人发生纠纷，街坊已上报');summary+='，社区信心下降'
+ }else{
+  remember(p,n,1);npc.memory='参加了'+challenges[kind].name;
+  if(p.practice!==s.tick){
+   p.fitness=Math.min(90,(p.fitness??50)+1);
+   p.practice=s.tick;summary+='，体魄 +1'
+  }
+ }
+ save(p,{...q,summary,other,npc:n},s.now);
+ return summary
+}

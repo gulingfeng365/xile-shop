@@ -1,3 +1,5 @@
+import {describe} from './city2d-sport.js';
+import {challenges,endurance} from './city2d-body.js';
 import {incidentDialog} from './city2d-incident.js';
 import {groups} from './city2d-catalog.js';
 import {automobile} from './city2d-vehicles.js';
@@ -212,6 +214,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    return
   }
   if(tab===7){
+   const matches=card('街坊约赛 · 90 秒','应约后，由发起人确认开赛。争物赛双方各持一件同类物品，胜者取得对方的一件。');
+   const available=data.challenges||[];
+   if(!available.some(q=>q.mine||q.joined)){
+    for(const kind of ['race','tug'])action(matches,'约'+challenges[kind].name,'issueChallenge',{kind,city});
+    for(const [i,n] of Object.entries(me.bag||{}))if(n>0&&industries[i])
+     action(matches,'争物赛 · '+industries[i].product,'issueChallenge',{kind:'seize',city,item:Number(i)})
+   }
+   button(matches,'刷新约赛',()=>sync());
+   for(const q of available){
+    const args={number:q.number,kind:q.kind,item:q.item};
+    const label=towns[q.city]+' '+challenges[q.kind].name+(q.item==null?'':' · '+industries[q.item].product);
+    if(q.mine){
+     if(q.pending)action(matches,'确认开赛 · '+label,'acceptChallenge',args);
+     action(matches,'取消 · '+label,'cancelChallenge',args)
+    }else if(q.joined)action(matches,'退出 · '+label,'declineChallenge',args);
+    else action(matches,'应约 · '+label,'joinChallenge',args)
+   }
    const welcome=card('通讯录 · '+data.contacts.length+' 位熟人','在招聘栏或当面认识新街坊。每天一件家事，一人办妥就会通知其他熟人。');
    button(welcome,'认识同事',()=>show(1));
    for(const q of data.contacts){
@@ -389,6 +408,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
     el(box,'p','家人 · '+life.family.map(q=>q.kin+' '+q.name).join('　'));
     action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
     if(life.estatePay)action(box,'领取上代工资 '+life.estatePay,'estatePay');
+    if(me.disputed)action(box,'归还'+industries[me.disputed.item].product,'returnParcel',{number:me.disputed.number});
+    for(const q of (me.contests||[]).slice(0,3))el(box,'p',describe(q));
     for(const entry of life.record.slice(0,4))el(box,'p',entry)
    }
    if(employer){
@@ -457,11 +478,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
+  if(command?.type==='stride'&&busy)return;
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){queued=command;return}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
-  busy=true;reading=!command||command.type==='pulse';
+  busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
-   const payload=command&&JSON.stringify(command),heartbeat=command?.type==='pulse';
+   const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
@@ -484,7 +506,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':'三城生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
-   if(command&&command.type!=='pulse'){
+   if(command&&!heartbeat){
     notice.textContent=data.me.history[0];
     if(['apply','found'].includes(command.type))tab=3;
     if(command.type==='introduce')tab=7;
@@ -493,11 +515,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    if(dialog.open&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
+  return result
   }catch(e){
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
    incident.error(e.message);if(cab.active())cab.error(e.message);
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
+   return {error:notice.textContent}
   }finally{busy=false;if(queued){const next=queued;queued=null;sync(next)}}
  }
  function open(c,k,index,section=1){
@@ -519,7 +543,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- return {open,canDrive,street:incident.street,sceneTime:incident.time,
+ let nextStride=0,desired=false;
+ function exert(running){
+  if(!data||data.paused||data.me.incident||data.me.tram)return;
+  const now=performance.now(),b=endurance(data.me,data.now+(now-last)*50);
+  const target=running&&b.canRun&&!document.hidden;
+  if(target!==desired){desired=target;nextStride=0}
+  if(!busy&&now>=nextStride&&(target||data.me.effort?.running)){
+   nextStride=now+(target?3000:800);
+   sync({type:'stride',run:target})
+  }
+  return b
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
+ return {open,exert,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

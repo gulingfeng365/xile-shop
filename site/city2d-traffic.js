@@ -67,11 +67,11 @@ export function flows(tile,t,vehicle){
 export function drawTraffic(c,vehicles,t){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
-   c.save();c.translate(a.x,a.y);c.scale(.76,.75);
-   transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t);
+   c.save();c.translate(a.x,a.y);
+   transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t,{doors:a.stopped?1:0});
    if(a.stopped){
-    c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-61,42,19,7);c.fill();
-    c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-47)
+    c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-88,42,19,7);c.fill();
+    c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-74)
    }
    c.restore()
   }else automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery})

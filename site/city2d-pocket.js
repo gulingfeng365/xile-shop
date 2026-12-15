@@ -163,9 +163,9 @@ export function pocket(canvas,allowed,tell,clear){
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
   if(key==='bubble')play(c,x,y,dt,t);
-  if(key==='umbrella'){c.save();c.translate(x,y);canopy(c);c.restore()}
+  if(key==='umbrella'){c.save();c.translate(x,y);c.scale(.76,.76);canopy(c);c.restore()}
   if(key==='lantern'){
-   c.save();c.translate(x,y);lantern(c,t);c.restore();
+   c.save();c.translate(x,y);c.scale(.76,.76);lantern(c,t);c.restore();
    if(held&&elapsed-emitted>.17){
     emitted=elapsed;sparks.push({x:x+17,y:y-18,vx:45*Math.sin(sequence++),vy:-72,life:1.6,color:'#ffed82'})
    }
@@ -183,7 +183,7 @@ export function pocket(canvas,allowed,tell,clear){
    oval(c,0,0,5,6,'#ffefb9');c.restore()
   }
   if(key==='flute'){
-   segment(c,x,y-26,x+19,y-16,'#8e542e',6);
+   segment(c,x,y-20,x+15,y-12,'#8e542e',6);
    if(held&&elapsed-emitted>.29){emitted=elapsed;tone(audio,sequence++);celebrate=elapsed+.65}
    if(celebrate>elapsed){
     c.font='bold 24px serif';c.fillStyle='#fff1a0';c.fillText('♪',x+18,y-53+7*Math.sin(t/160))
@@ -199,7 +199,7 @@ export function pocket(canvas,allowed,tell,clear){
 }
 
 export function renderItem(c,p,x,t){
- c.save();c.translate(x,p.y);
+ c.save();c.translate(x,p.y);c.scale(.76,.76);
  if(p.item==='umbrella')canopy(c);
  if(p.item==='lantern')lantern(c,t);
  if(p.item==='kite'){

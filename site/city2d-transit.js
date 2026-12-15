@@ -4,9 +4,9 @@ import {railways,stations,avenues,railClock} from './city2d-corridors.js';
 import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
 import {towns} from './city2d-jobs.js';
-import {districts} from './city2d-roam.js?v=r69';
-import {width,originY} from './city2d-region.js?v=r69';
-import {vehicleScene} from './city2d-art.js?v=r69';
+import {districts} from './city2d-roam.js?v=r70';
+import {width,originY} from './city2d-region.js?v=r70';
+import {vehicleScene} from './city2d-art.js?v=r70';
 
 export const cars=fleet;
 export {colors};

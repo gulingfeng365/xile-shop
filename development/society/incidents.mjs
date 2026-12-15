@@ -1,3 +1,5 @@
+import {transferRoute} from '../../site/city2d-escort.js';
+import {duel,spendEffort} from '../../site/city2d-body.js';
 import {permitted,specialPermit,fleet} from '../../site/city2d-fleet.js';
 import {avenues} from '../../site/city2d-corridors.js';
 import {shiftMs,address,towns} from '../../site/city2d-jobs.js';
@@ -27,10 +29,15 @@ function history(p,entry){
  (p.recordLife??=[]).unshift(entry);p.recordLife.length=Math.min(12,p.recordLife.length)
 }
 function detention(s,p,e,detail,seconds){
- if(['intercept','driving','lastCall'].includes(e.stage))e.escortAt=s.now;
- e.stage='custody';e.detail=detail;e.due=s.now+seconds*realSecond;
+ if(['intercept','driving','lastCall','warning'].includes(e.stage)){
+  e.escortAt=s.now;
+  if(e.stage==='warning')e.start=s.now;
+  const {dest,arrival,remote}=transferRoute(e);
+  e.journey={dest,arrival,remote}
+ }
+ e.stage='custody';e.detail=detail;e.due=(e.journey?.arrival??s.now)+seconds*realSecond;
  history(p,towns[e.city]+' · '+detail+'，拘留 '+seconds+' 秒');
- return detail+' · 已带到'+address(e.city,1).name
+ return detail+' · 前往'+(e.journey?.dest.name||address(e.city,1).name)
 }
 function succeed(s,id,p,e,a,check){
  check(e.stage==='dead','当前角色仍在世');
@@ -58,7 +65,7 @@ function succeed(s,id,p,e,a,check){
  // Retain the account, all property, independent businesses and liabilities.
  // No duplicate bank account, cash credit, title transfer or copied inventory.
  p.generation=(p.generation||1)+1;p.display=name;
- p.fitness=50;p.energy=70;p.health=100;
+ p.fitness=50;p.energy=70;p.health=100;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
  delete p.incident;
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';
  history(p,entry);return entry
@@ -125,16 +132,17 @@ export function handleIncident(s,id,p,a,check,log,random=roll){
    delete p.incident;return [0,'已听从劝告，未产生拘留记录']
   }
   check(choice==='continue','请先确认警告');
-  const fitness=p.fitness??50;
-  e.strength=Math.round(fitness*.65+p.energy*.25+(p.health??100)*.1);
-  e.contest=Math.floor(random()*75)+10;
-  p.energy=Math.max(0,p.energy-12);
+  const driver=s.npcs[e.city*60+40];
+  const q=e.test=duel(p,{...driver,fitness:56+2*e.city},'steering',s.now,random);
+  e.strength=q.left.total;
+  e.contest=q.right.total+q.chance;
+  spendEffort(p,'steering',s.now);spendEffort(driver,'steering',s.now);
   const district=s.districts[e.city];
   p.disrupted=s.tick;
   district.disruptions=(district.disruptions||0)+1;
   district.delayUntil=s.now+realSecond*60;
   log(s,road(e)+' · 行车受到干扰，临时增派接驳车');
-  if(e.strength<e.contest)return [0,detention(s,p,e,'乘务员与民警制止了争抢',36)];
+  if(!q.won)return [0,detention(s,p,e,'乘务员与民警制止了争抢',36)];
   e.stage='driving';e.start=s.now;e.arrival=s.now+5*realSecond;e.broadcastUntil=s.now+90*realSecond;
   return [0,'你取得了电车控制权，警方正在赶来']
  }

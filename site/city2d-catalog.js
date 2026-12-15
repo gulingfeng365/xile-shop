@@ -154,18 +154,20 @@ const shapes={
 export const catalog=Object.create(null),extended=[];
 for(const [g,[group,list]] of series.entries())for(const row of list.trim().split('\n')){
  const [id,name,body,L,W,Z,S,C,K,kit,retail]=row.split(' ');
- const [l,w,z,seats,boxes,top]=[+L/2,+W/2,+Z,+S,+C,+K];
+ const [length,height]=({bus:[204,59],coach:[226,67],school:[182,61],tour:[196,56],
+  minibus:[144,51],heavy:[164,58],freight:[140,51],panel:[109,46]})[body]||[0,0];
+ const [l,w,z,seats,boxes,top]=[(length?length+(+L-120)*.7:+L)/2,+W/2,height?height+(+Z-48)*.5:+Z,+S,+C,+K];
  const [a,b,lo,hi,panels]=shapes[body],platform=['heavy','freight','pickup','crew'].includes(body);
  const r=body==='tractor'?10:body==='heavy'||g===3?9:l>49?8:6+Math.floor(l/21);
  const h=platform?21:Math.round(z*.53);
  const style='v-'+id;
  const model=[l,w,h,z,-l+r+6,l-r-5,l*a,l*b,l*lo,l*hi,r];
- const axles=l>=60&&body==='heavy'||l>64&&body==='coach'?3:2;
+ const axles=+L>=120&&body==='heavy'||+L>128&&body==='coach'?3:2;
  const rough=g===3||['rescue','relief','flood','medic','ranger','snow','plough'].includes(kit);
  const turn=+(Math.min(8.6,245/l+(g===2?1.4:0))).toFixed(2);
  const accel=Math.round(15900/l*(top/90)**.5+(g===2?120:0));
  const price=Number(retail);
- catalog[style]={id:style,name,model,kit,body,panels,group:g+1,category:group,axles,rough,platform};
+ catalog[style]={id:style,name,model,kit,body,panels,group:g+1,category:group,originalLength:+L,axles,rough,platform};
  extended.push([name,Math.floor(top/.15),accel,turn,style,seats,boxes,price])
 }
 export const workingKits=['ladder','dig','dump','drum','crane','lift','power','pump','scoop','plough','grit','tow','coffee','ice','bread','awning','library'];

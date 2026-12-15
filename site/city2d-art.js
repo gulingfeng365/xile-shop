@@ -3,7 +3,7 @@ import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
 import {boulevard,trackScene} from './city2d-boulevard.js';
 import {streetSurface,junctionLights} from './city2d-streets.js';
-import {automobile,transitVehicle} from './city2d-vehicles.js';
+import {automobile,transitVehicle,tramSet} from './city2d-vehicles.js';
 // Original vector sprites. All world coordinates are feet on a 10-unit grid.
 let c,seed;
 const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -74,10 +74,11 @@ function ground(){
   }
   for(let i=0;i<2600;i++){let x=rand()*1020-90,y=rand()*720-80;if((x<342||x>497)&&(y<174||y>349))o(x,y,rand()*2.5,1,rand()<.5?'#7aaa4d':'#d2df84')}
 }
-function outside(){
+function outside(flat=false){
   ground();streetSurface(c);
   for(let [x,y,w,h] of [[127,156,66,36],[608,160,64,36],[120,477,100,87],[569,476,142,88],[246,118,90,85]])r(x,y,w,h,'#ead8b1',4);
   for(let i=0;i<88;i++){let x=rand()*840,y=rand()*560;poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
+  if(flat)return;
   house(72,82,176,88,'#ffdf9a');roof(66,38,188,57,'#b95936','#e88044');
   r(203,29,22,43,'#ad5739');r(198,24,32,9,'#894936');r(204,28,20,3,'#52342a');
   pane(86,114,40,36);pane(194,114,40,36);door(160,170,'#87513d');
@@ -137,7 +138,12 @@ export function background(indoor){
   if(indoor)inside();else outside();return b
 }
 export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
-  c=ctx;c.save();c.translate(Math.round(x),Math.round(y));o(1,0,14,5,shadow);
+  c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
+  // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
+  // from sole to crown, slightly taller than a sedan's roof above its axles.
+  if(ctx.orbit)c.rotate(-ctx.orbit);
+  const size=style?.child?.66:.76;
+  c.scale(size,size);o(1,0,14,5,shadow);
   for(let i of [-1,1]){
     r(i*5-3,-11+i*phase,7,12,ink,2);r(i*5-4,-4+i*phase,9,5,'#583a2c',2);
     r(i*10-3,-23-i*phase,6,11,shirt,2);o(i*10,-12-i*phase,3,3,'#f3b477')
@@ -250,7 +256,7 @@ function water(x,y,w,h){
     o(X,Y,10,5,'#46896a');o(X-2,Y-2,8,4,'#92bd61');if(i%3===0)o(X,Y-5,4,3,'#fff2c7');
   }
 }
-function park(){
+function park(flat=false){
   // Adapt the park-walk shoreline, plank bridge and four stops to free walking.
   r(0,0,840,720,'#b2ce75');
   for(let i=0;i<2800;i++)o(rand()*840,rand()*720,rand()*3,1,i%2?'#7aaa4d':'#d2df84');
@@ -281,6 +287,10 @@ function park(){
   planter(64,513,70);planter(690,572,86);
   for(let i=0;i<9;i++){r(476+i*12,148,13,60,'#935b39');r(477+i*12,150,11,54,'#ce9760')}
   for(let y of [146,202])r(472,y,116,6,'#824631',3);
+  if(flat)return;
+  parkFeatures()
+}
+function parkFeatures(){
   for(let x of [622,695])r(x,378,7,57,'#854e31');
   roof(610,358,102,31,'#226255','#448565');
   for(const [a,b,s] of [[174,493,'入口'],[174,213,'银杏坡'],[532,178,'湖心桥'],[660,437,'风铃亭']]){
@@ -306,8 +316,8 @@ function townGround({place:{city,bend,n,promenade,canal}}){
   if(canal){
     r(0,0,840,94,'#936443');r(0,0,840,87,'#4d999f');r(0,6,840,75,'#73bec0');
     for(let a=0;a<78;a++)r(rand()*840,rand()*73+8,rand()*20+5,2,'#b3e0d5',1);
-    r(355,0,130,97,promenade?'#ecc789':'#737e76');
-    for(const x of [350,479])for(let y=0;y<92;y+=18){
+    r(337,0,166,97,promenade?'#ecc789':'#737e76');
+    for(const x of [332,497])for(let y=0;y<92;y+=18){
       r(x,y,11,17,'#945437',3);r(x,y,11,5,'#ffdb90',3)
     }
     for(const u of [144,688]){
@@ -334,7 +344,7 @@ function townGround({place:{city,bend,n,promenade,canal}}){
     for(let x=0;x<840;x+=16)if(Math.abs(x-420)>54)r(x,690,8,30,'#925f41');
     for(const y of [695,710]){r(0,y,840,5,'#514e42');r(0,y,840,2,'#958c78')}
   }else if(city===2){
-    water(176,607,155,81);
+    water(168,607,139,81);
     for(let i=0;i<3;i++){
       const x=135+i*35,y=609+(i+n)%3*11;
       o(x,y,15,6,'#559d96');o(x,y-5,10,6,cream);o(x+6,y-12,6,6,cream);o(x+12,y-11,4,2,'#eb973e')
@@ -348,16 +358,18 @@ function townGround({place:{city,bend,n,promenade,canal}}){
     for(let k=0;k<4;k++)planter(15,55+k*32,78);
   }
 }
-export function blockArt(block){
+export function blockArt(block,flat=false){
   const b=document.createElement('canvas'),{dy}=block;
   b.width=1680;b.height=2*(560+dy);c=b.getContext('2d');c.scale(2,2);seed=734+block.key;
+  if(flat&&!block.key){outside(true);return b}
   if(block.avenue){
-   boulevard(c,block);roadDetails(c,block);
+   boulevard(c,block,flat);roadDetails(c,block);
+   if(flat)return b;
    for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use)facade(lot);
    for(const t of block.trees)tree(...t);
    return b
   }
-  if(block.lake){park();parkEntrances(c)}
+  if(block.lake){park(flat);parkEntrances(c)}
   else{
     if(block.place){townGround(block);streetSurface(c,block)}
     else{
@@ -369,7 +381,7 @@ export function blockArt(block){
     if(block.rural)countryside(block);
     streetSurface(c,block);
     if(block.harbor)harbor(block);
-    else if(block.center)scenicGround(block);
+    else if(block.center&&(!flat||block.zone!=='forest'))scenicGround(block);
     }
     if(block.climate==='snow'){
       for(const x of [0,494])for(const y of [0,512]){
@@ -378,13 +390,16 @@ export function blockArt(block){
       }
     }
     roadDetails(c,block);
+    if(!flat){
     const sy=dy+215;
     for(const x of [70,116])r(x,sy-18,5,19,ink);
     r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
     r(524,sy-60,5,61,ink);r(519,sy-6,15,9,ink,3);
     r(516,sy-70,21,22,ink,5);r(519,sy-66,15,14,'#ffdc79',4);
     r(514,sy-72,25,6,ink,3);
+    }
     for(const lot of block.lots){
+      if(flat&&(lot.use||block.center&&lot===block.lots[0]))continue;
       const {u,v,use,terrain}=lot;
       if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
       else if(lot.tower)forecourt(c,lot);
@@ -399,6 +414,7 @@ export function blockArt(block){
     }
     for(let i=0;i<86;i++){const x=rand()*840,y=rand()*b.height/2;if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
   }
+  if(flat)return b;
   for(const t of block.trees)seasonalTree(...t,block.climate);
   const stop=block.stops['stop'+block.key],y=stop[1]-block.y-20;
   c.translate(stop[0]-block.x-300,0);
@@ -490,6 +506,18 @@ export function animateBlock(ctx,tile,t,direction){
   c=ctx;
   if(tile.avenue){c.save();trackScene(c,tile,t,direction);c.restore();return}
   junctionLights(c,tile,t);
+  if(c.orbit&&tile.lake){
+   c.save();c.translate(tile.x,tile.y);
+   c.save();c.translate(660,437);c.rotate(-c.orbit);c.translate(-660,-437);
+   for(const x of [622,695])r(x,378,7,57,'#854e31');
+   roof(610,358,102,31,'#226255','#448565');c.restore();
+   for(const name of ['入口','银杏坡','湖心桥','风铃亭']){
+    const [u,v]=tile.stops[name];c.save();c.translate(u-tile.x,v-tile.y);c.rotate(-c.orbit);
+    r(-33,13,66,22,cream,6);text(name,0,24,14);c.restore()
+   }
+   c.restore()
+  }
+  if(c.orbit&&tile.center)return;
   if(tile.center&&tile.zone==='field'){
     const {u,v}=tile.lots[0];
     c.save();c.translate(tile.x+u,tile.y+v-174);c.rotate(t/3200);
@@ -651,6 +679,7 @@ function harbor(block){
 }
 
 // Shared rolling stock for the street and the illustrated journey view.
+const railGap=mode=>mode==='地铁'?352:406;
 export function vehicleScene(canvas,t,mode,color,style){
  c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
  const boat=mode==='渡轮',rail=['地铁','城际','有轨电车'].includes(mode),car=mode==='私家车';
@@ -679,7 +708,8 @@ export function vehicleScene(canvas,t,mode,color,style){
   c.restore()
  }
  else{
-  if(rail)for(const x of [66,384])transitVehicle(c,x,100,0,mode,color,t);
+  if(mode==='有轨电车'){tramSet(c,225,103,1,color,t);return}
+  if(rail)for(const x of [225-railGap(mode),225+railGap(mode)])transitVehicle(c,x,100,0,mode,color,t);
   transitVehicle(c,225,boat?101+Math.sin(t/350)*2:100,rail?0:.19,mode,color,t)
  }
 }
@@ -700,7 +730,7 @@ function seasonalTree(x,y,p,climate){
 // A temporary street stall borrows the host building's frontage. Its physical
 // counter and approach point are shared by pointer, walking and keyboard input.
 export function streetMeeting(ctx,event,t){
- c=ctx;c.save();c.translate(event.x,event.y);
+ c=ctx;c.save();c.translate(event.x,event.y);if(c.orbit)c.rotate(-c.orbit);
  const tint={kitchen:'#ae4e39',festival:'#d17632',shelter:'#397a71',library:'#395674'}[event.kind];
  o(4,0,55,10,shadow);
  for(const side of [-1,1]){
@@ -842,4 +872,17 @@ function dispatchRoom(branch){
    text(['水','药','餐'][i],a+27,338,14,hue)
   }
  }
+}
+
+// Separate the original brushwork from the ground when the camera turns.
+export function treeStamp(p,climate){
+ const b=document.createElement('canvas');b.width=176;b.height=222;
+ c=b.getContext('2d');c.scale(2,2);seed=734+p;
+ seasonalTree(44,100,p,climate);return b
+}
+export function frontStamp(lot){
+ const b=document.createElement('canvas'),{w,h}=lot;
+ b.width=w*2;b.height=h*2;
+ c=b.getContext('2d');c.scale(2,2);seed=734+lot.id;
+ facade({...lot,u:w/2,v:h});return b
 }
