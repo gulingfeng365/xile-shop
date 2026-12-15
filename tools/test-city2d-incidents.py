@@ -49,7 +49,8 @@ with sync_playwright() as pw:
     print('Police station release',flush=True)
     if os.getenv('INCIDENT_OUTCOME')=='legacy':
         p.click('#civic');hit('车队','#society')
-        p.locator('#society button:has-text("登记 140 元")').first.click()
+        p.click('#society [data-listing="0"] button:has-text("全款购车")')
+        p.click('#society button:has-text("确认支付 122,897")')
         p.wait_for_selector('#society button:has-text("驾驶营运车")')
         p.keyboard.press('Escape')
         before=data()

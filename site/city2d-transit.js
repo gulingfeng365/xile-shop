@@ -1,7 +1,7 @@
 import {catalog,groups,workingKits} from './city2d-catalog.js';
 import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
-import {liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
+import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
 import {towns} from './city2d-jobs.js';
 import {districts} from './city2d-roam.js?v=r69';
@@ -68,7 +68,7 @@ export function itinerary(from,to,network=lines){
   }
  }
 }
-export function transport({position,arrive,garage,drive,locate,paintModel,decorate,delay,canChallenge,challenge}){
+export function transport({position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
@@ -218,7 +218,28 @@ export function transport({position,arrive,garage,drive,locate,paintModel,decora
    decorate(selected,n);screen.dataset.livery=n
   };
   const info=garage();
+  const price=quoteCar(selected);
+  note('裸车 '+yuan(price.retail)+' · 落地约 '+yuan(price.total));
+  const blocked=!canDrive(selected);
+  if(blocked)note('特种车辆 · 限'+specialPermit(selected).label+'使用。当前身份不可驾驶、购买或租借。');
+  else note('免费试驾不取得车辆产权，不能接营运订单。');
+  if(canChallenge())btn(panel,'去车行看报价',()=>{dialog.close();dealership(selected)});
   note('本机车库 · 累计行驶 '+(info.distance/24000).toFixed(2)+' km');
+  if(blocked){
+   if(canChallenge()){
+    const warn=btn(panel,'违规尝试驾驶',()=>{
+     warn.disabled=true;
+     note('未经许可驾驶特种车辆属于游戏内违法行为。警方会制止，可能带往警察局拘留。');
+     btn(panel,'放弃，返回看车',carsPage);
+     btn(panel,'确认违规尝试',()=>{
+      const station=nearest(...position());
+      const city=station?.city??(station?.name==='云埠码头'?1:station?.name==='松泽湖畔'?2:0);
+      dialog.close();attempt(selected,city)
+     }).scrollIntoView({block:'nearest'})
+    })
+   }
+   return
+  }
   btn(panel,'调车并驾驶',()=>{dialog.close();drive(selected,paint)}).className='primary';
   for(const dir of [-1,1,-2])btn(panel,dir===-2?'驶向西方':dir===-1?'驶向北方':'驶向南方',()=>{
    dialog.close();drive(selected,paint,dir)

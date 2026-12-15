@@ -12,7 +12,7 @@ root=Path(__file__).resolve().parents[1]
 default=['seams','zoom','rail','towers','vehicles','roam','transit','market','community','pocket','fleet','society','duty']
 fail=[]
 for name in sys.argv[1:] or default:
-    if name not in default+['paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
+    if name not in default+['permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
         raise ValueError(name)
     with tempfile.TemporaryDirectory() as folder:
         with socket.socket() as s:
@@ -20,8 +20,9 @@ for name in sys.argv[1:] or default:
             port=s.getsockname()[1]
         url=f'http://127.0.0.1:{port}'
         env=dict(os.environ,PORT=str(port),CITY_URL=url,TRIAL_DB=folder+'/trial.sqlite')
+        if name in ('fleet','paints','incidents'):env['TRIAL_DEPOSIT']='500000'
         server_cmd=['node']
-        if name=='incidents' and env.get('INCIDENT_OUTCOME')=='legacy':
+        if name=='permits' or name=='incidents' and env.get('INCIDENT_OUTCOME')=='legacy':
             # Preload only into this disposable local preview. Keep the driver
             # and production code free of deterministic gameplay rolls.
             fixture=Path(folder)/'legacy.mjs'

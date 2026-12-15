@@ -86,3 +86,17 @@ test('Two tabs issue competing decisions against one saved event',async()=>{
  assert.equal(choices.filter(r=>r.status==='fulfilled').length,1);
  assert.equal((await processWorld(e,id)).account.deposit,2000)
 });
+test('Unauthorized special vehicle use can end with a warning or station custody',()=>{
+ for(const roll of [.1,.9]){
+  const s=create(0);
+  act(s,'g',{type:'keepFit'});
+  const p=s.people.g;
+  handleIncident(s,'g',p,{type:'attemptSpecial',city:0,model:96,roadX:160,roadY:300,row:0},assert.ok,()=>{},()=>roll);
+  assert.equal(p.incident.stage,'intercept');
+  const finish={type:'rideDecision',stage:'intercept',choice:'finish',number:p.incident.number};
+  assert.throws(()=>act(s,'g',finish));
+  advance(s,p.incident.due);act(s,'g',finish);
+  if(roll===.1)assert.equal(p.incident.stage,'custody');
+  else assert.equal(p.incident,undefined)
+ }
+});

@@ -1,6 +1,6 @@
 """Verify paint persistence, visible peer vehicles and a shared municipal order."""
 from playwright.sync_api import sync_playwright
-import os,time
+import os,time,uuid
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     url=os.environ['CITY_URL']
@@ -56,11 +56,15 @@ with sync_playwright() as pw:
     viewer.screenshot(path='/tmp/paint-peer.png')
     p.click('#vehicle')
     def services(page):
+        response=page.request.post(url+'/api/world/society',headers={'Origin':url},
+            data=dict(type='apply',firm=9,role=0 if page==p else 1,request=str(uuid.uuid4())))
+        assert response.ok,response.text()[:100]
         page.click('#civic')
         page.click('#society button:text-is("车队")')
         page.get_by_label('营运车型分类').select_option('8')
         item=page.locator('#society article',has_text='道路压路机')
-        item.locator('button:has-text("登记")').click()
+        item.locator('button:has-text("全款购车")').click()
+        item.locator('button:has-text("确认支付")').click()
     services(p)
     p.wait_for_selector('#society article:has-text("道路抢修")')
     p.screenshot(path='/tmp/commission.png')

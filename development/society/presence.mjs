@@ -1,4 +1,4 @@
-import {fleet,colors,liveries} from '../../site/city2d-fleet.js';
+import {specialPermit,permitted,fleet,colors,liveries} from '../../site/city2d-fleet.js';
 import {across,deep,north} from '../../site/city2d-roam.js';
 import {height,width,offset} from '../../site/city2d-region.js';
 import {RuleError} from './model.mjs';
@@ -15,6 +15,15 @@ export async function presence(db,user,a,stamp=Date.now()){
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const vehicle=street&&a.vehicle===true;
+ if(vehicle){
+  const model=fleet.findIndex(v=>v[4]===a.style);
+  if(specialPermit(model)){
+   const row=await db.prepare(`SELECT p.body AS person,f.body AS firm FROM society_entities p
+    LEFT JOIN society_entities f ON f.kind='firms' AND f.entity_id=CAST(json_extract(p.body,'$.firm') AS TEXT)
+    WHERE p.kind='people' AND p.entity_id=?`).bind(user).first();
+   if(!row||!permitted(model,JSON.parse(row.person),JSON.parse(row.firm||'null')))throw new RuleError('特种车辆驾驶资格无效')
+  }
+ }
  const item=street&&['bubble','umbrella','flute','camera','kite','lantern'].includes(a.item)?a.item:'';
  const detail=vehicle?{
   style:styles.has(a.style)?a.style:'sedan',
@@ -31,10 +40,19 @@ export async function presence(db,user,a,stamp=Date.now()){
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
+  json_extract(e.body,'$.incident') AS scene,
   json_extract(e.body,'$.unit.branch') AS team FROM society_presence p
   LEFT JOIN society_outfits o ON o.actor=p.actor
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- return {alias:row.alias,nearby:results.map(({detail,...p})=>({...p,...JSON.parse(detail||'{}')}))}
+ return {alias:row.alias,nearby:results.map(({detail,scene,...p})=>{
+  const item={...p,...JSON.parse(detail||'{}')};
+  if(street&&scene){
+   const {number,stage,start,station,city,dir,model,roadX,roadY,escortAt,aid}=JSON.parse(scene);
+   if(['intercept','driving','lastCall'].includes(stage)||escortAt!=null)
+    item.encounter={number,stage,start,station,city,dir,model,roadX,roadY,escortAt,aid:!!aid}
+  }
+  return item
+ })}
 }

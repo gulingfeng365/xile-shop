@@ -1,9 +1,9 @@
 import {catalog} from '../../site/city2d-catalog.js';
-import {fleet,jobs,badges} from '../../site/city2d-fleet.js';
+import {permitted,fleet,jobs,badges,quoteCar,usedValue,secondHand} from '../../site/city2d-fleet.js';
 import {resident,towns} from '../../site/city2d-jobs.js';
 import {access} from './weather.mjs';
 const available=f=>f.open&&!f.sealed;
-export const fleetActions=['sellCar','registerCar','serviceCar','acceptRide','claimRide','abandonRide'];
+export const fleetActions=['sellCar','buyUsed','returnCar','rentCar','insureCar','registerCar','serviceCar','acceptRide','claimRide','abandonRide'];
 // Public commissions are budgeted per city, category and shift. The vehicle
 // title determines eligibility, never the model or fee sent by the driver.
 const commissions={
@@ -87,31 +87,86 @@ export function progressRides(s,now,log){
 }
 export function fleetAct(s,p,a,check,log){
  const {caravan:car,ride}=p;
- if(a.type==='registerCar'){
+ const authorize=model=>check(permitted(model,p,s.firms[p.firm]),'当前身份无权购买、租借或运营该特种车辆');
+ if(a.type==='buyUsed'){
+  const d=s.districts[a.city];
+  check(!car&&Number.isInteger(a.city)&&d&&available(s.firms[a.city*12+8]));
+  const index=d.preowned?.findIndex(q=>q.listing===a.listing);
+  check(index>=0,'此车已售出或下架');
+  const title=d.preowned[index],q=secondHand(title,s.now);
+  check(q.total===a.price,'二手车报价已变化，请重新确认');
+  authorize(title.model);
+  d.preowned.splice(index,1);
+  d.dealer+=q.asking;s.treasury+=q.transfer+q.insurance;
+  d.licenses++;
+  const {listing,...history}=title;
+  p.caravan={...history,city:a.city,deliveries:0,income:0,basis:Math.floor(q.asking*.95),
+   paid:q.total,plate:badges[a.city]+'·'+String(d.licenses).padStart(5,'0'),
+   insuredUntil:q.insurance?s.now+365*86400000:title.insuredUntil};
+  return [-q.total,'二手车已过户 · '+p.caravan.plate]
+ }
+ if(a.type==='registerCar'||a.type==='rentCar'){
   const model=fleet[a.model],d=s.districts[a.city];
   check(Number.isInteger(a.model)&&model&&Number.isInteger(a.city)&&d);
-  check(!car,'已经有一辆营运车');
-  const f=s.firms[a.city*12+8];check(available(f)&&a.price===model[7]);
+  authorize(a.model);
+  check(!car,'已有车辆，请先转让或退租');
+  const f=s.firms[a.city*12+8],invoice=quoteCar(a.model);
+  const renting=a.type==='rentCar',charge=renting?invoice.daily:invoice.total;
+  check(available(f)&&a.price===charge,'报价已更新或车行暂停营业');
   d.licenses=(d.licenses||0)+1;
   p.caravan={city:a.city,plate:badges[a.city]+'·'+String(d.licenses).padStart(5,'0'),model:a.model,
-   deliveries:0,condition:100,income:0};
-  f.cash+=model[7];
-  return [-model[7],model[0]+' 营运登记成功 · '+p.caravan.plate]
+   deliveries:0,condition:100,income:0,purchased:s.now,invoice,
+   ...(renting?{rentedUntil:s.now+86400000}:{insuredUntil:s.now+365*86400000})};
+  if(renting)f.cash+=charge;
+  else{
+   // Separate dealership proceeds from the operator's working capital.
+   d.dealer=(d.dealer||0)+invoice.retail;
+   s.treasury+=invoice.registration+invoice.tax+invoice.insurance
+  }
+  return [-charge,model[0]+(renting?' 日租成功 · ':' 购车上牌成功 · ')+p.caravan.plate]
  }
- check(car,'请先登记一辆营运车');
+ check(car,'请先购车或租车');
+ const rental=!!car.rentedUntil;
+ if(a.type==='returnCar'){
+  check(rental&&!ride&&car.plate===a.plate,'请先结清本车订单');
+  delete p.caravan;return [0,'已还车，不再续租']
+ }
  if(a.type==='sellCar'){
-  check(!ride&&car.plate===a.plate,'有未结订单或车牌已更新');
-  const f=s.firms[car.city*12+8],price=Math.floor(fleet[car.model][7]*car.condition/200);
-  check(f.cash>=price&&available(f));
-  f.cash-=price;delete p.caravan;
+  check(!rental&&!ride&&car.plate===a.plate,'有未结订单、租赁车辆或车牌已更新');
+  const d=s.districts[car.city],f=s.firms[car.city*12+8],price=usedValue(car,s.now);
+  check(available(f)&&Number.isSafeInteger(a.minimum)&&price>=a.minimum,'估价发生变化，请重新确认');
+  if(car.invoice){
+   check(d.dealer>=price,'车行资金不足');
+   d.dealer-=price;
+   // A local lot retains the last twelve vehicles. No previous actor,
+   // account, plate, earnings or order details are published.
+   d.nextListing=(d.nextListing||0)+1;
+   (d.preowned??=[]).unshift({listing:d.nextListing,model:car.model,condition:car.condition,
+    insuredUntil:car.insuredUntil,purchased:car.purchased,invoice:car.invoice,basis:car.basis,
+    priorTrips:(car.priorTrips||0)+car.deliveries,deliveries:0});
+   if(d.preowned.length>12)d.preowned.pop()
+  }else{check(f.cash>=price);f.cash-=price}
+  delete p.caravan;
   return [price,'已办理车辆转让 +'+price]
  }
+ if(a.type==='insureCar'){
+  check(!rental&&car.insuredUntil<=s.now&&a.plate===car.plate);
+  car.insuredUntil=s.now+365*86400000;
+  s.treasury+=car.invoice.insurance;
+  return [-car.invoice.insurance,'车险已续保一年']
+ }
  if(a.type==='serviceCar'){
-  const workshop=s.firms[car.city*12+7];check(!ride&&car.condition<100&&available(workshop)&&workshop.stock>0);
-  workshop.stock--;workshop.cash+=12;car.condition=100;
-  return [-12,'车辆保养完成']
+  const workshop=s.firms[car.city*12+7];
+  check(!rental&&!ride&&car.condition<100&&available(workshop)&&workshop.stock>0);
+  const price=quoteCar(car.model).service;
+  check(a.plate===car.plate&&price===a.price,'保养报价已更新');
+  workshop.stock--;workshop.cash+=price;car.condition=100;
+  return [-price,'车辆保养完成']
  }
  if(a.type==='acceptRide'){
+  authorize(car.model);
+  check(!rental||car.rentedUntil>s.now,'租期已结束，请还车');
+  check(!car.insuredUntil||car.insuredUntil>s.now,'请先续保');
   check(!ride&&car.condition>=10&&a.tick===s.tick,'已有订单、车辆需要保养，或班次已变化');
   const order=contracts(s,car.city,car.model,p).find(r=>r.kind===a.kind);
   check(order,'已被接单或供需发生变化');
@@ -129,7 +184,7 @@ export function fleetAct(s,p,a,check,log){
   const qualified=s.firms[p.firm]?.sector===8;
   const duration=Math.ceil(order.seconds*(qualified?.8:1));
   p.ride={...order,rough:order.effect==='passUntil'||car.model===2||!!catalog[m[4]]?.rough,due:s.now+duration*50000,escrow:order.pay};
-  car.condition-=order.boxes>2?10:5;
+  car.condition-=order.boxes>2?2:1;
   return [0,order.title+' · '+duration+' 秒后预计到达，运费已托管']
  }
  check(ride,'没有待处理订单');
@@ -157,5 +212,5 @@ export function processSubcontracts(s,now,log){
  }
 }
 export function rideBoard(s,p){
- return p.caravan&&!p.ride?contracts(s,p.caravan.city,p.caravan.model,p):[]
+ return p.caravan&&permitted(p.caravan.model,p,s.firms[p.firm])&&!p.ride&&!(p.caravan.rentedUntil<=s.now||p.caravan.insuredUntil<=s.now)?contracts(s,p.caravan.city,p.caravan.model,p):[]
 }

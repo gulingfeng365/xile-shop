@@ -2,12 +2,12 @@ import {catalog,extended} from './city2d-catalog.js';
 // The free street garage remains available. Business vehicles carry a separate
 // registration, accounting record and service history shared across devices.
 export const fleet=[
- ['海蓝轿车',660,410,6,'sedan',4,1,140],
- ['云雀小车',540,560,8,'compact',2,1,90],
- ['山野越野车',610,380,5,'suv',4,3,220],
- ['远行旅行车',590,340,4.6,'wagon',5,3,190],
- ['松果面包车',535,295,4.4,'van',7,5,265],
- ['云埠小货车',480,255,3.8,'truck',1,8,320]
+ ['海蓝轿车',660,410,6,'sedan',4,1,109800],
+ ['云雀小车',540,560,8,'compact',2,1,59800],
+ ['山野越野车',610,380,5,'suv',4,3,198800],
+ ['远行旅行车',590,340,4.6,'wagon',5,3,169800],
+ ['松果面包车',535,295,4.4,'van',7,5,79800],
+ ['云埠小货车',480,255,3.8,'truck',1,8,128000]
 ];
 fleet.push(...extended);
 export const modelGroup=index=>catalog[fleet[index]?.[4]]?.group??0;
@@ -56,4 +56,75 @@ export function streetCar(seed,lane){
  const paint=i<56&&i!==21?swatches[family][choice>>>30]:stockPaint(i);
  const livery=i<56&&i!==21&&(n>>>24)<76?1+((n>>>16)%4):0;
  return {shape,color:colors[paint],livery}
+}
+
+// Indicative mainland market prices for fictional models, in whole yuan.
+// Simplified drive-away quote. Insurance is a first-year estimate only.
+const electric=new Set(['v-bean','v-nest','v-puff','v-lark','v-panda','v-comet','v-wave','v-stream','v-city','v-shuttle']);
+const machinery=new Set(['v-roller','v-loader','v-excavate','v-tractor']);
+export function quoteCar(index){
+ const [,,,,style,,,retail]=fleet[index];
+ const plant=machinery.has(style),ev=electric.has(style);
+ const baseTax=plant?0:Math.round(retail/11.3);
+ const tax=baseTax-(ev?Math.min(15000,Math.floor(baseTax/2)):0);
+ const heavy=modelGroup(index)>=6||style==='truck';
+ const insurance=Math.round(((heavy?2400:950)+retail*(heavy?.026:.021))/10)*10;
+ const registration=plant?0:120;
+ const service=Math.round(((heavy?520:ev?100:190)+retail*(ev?.001:.0019))/10)*10;
+ const daily=Math.round((retail*(heavy?.0021:.0011)+(heavy?90:40))/10)*10;
+ return {retail,tax,insurance,registration,total:retail+tax+insurance+registration,daily,service,
+  category:plant?'作业机械':ev?'新能源':'常规动力'}
+}
+export function usedValue(car,now){
+ // Never revalue an old low-price registration at a new sticker price.
+ if(!car.invoice){
+  const [,,,,id,seats,boxes]=fleet[car.model],spec=catalog[id];
+  const old=spec?Math.round((spec.model[0]*3+seats*2+boxes*7+(spec.group>5?110:0)+(spec.group===3?130:0))/5)*5:
+   [140,90,220,190,265,320][car.model];
+  return Math.floor(old*car.condition/200)
+ }
+ const years=Math.floor(Math.max(0,now-car.purchased)/86400000)/365;
+ const retained=Math.max(.08,.88*Math.pow(.85,years)-(car.deliveries+(car.priorTrips||0))*.00015);
+ return Math.floor(Math.min(car.basis??Infinity,car.invoice.retail*retained*(.55+.45*car.condition/100)))
+}
+export const yuan=n=>n.toLocaleString('zh-CN')+' 元';
+
+export function secondHand(car,now){
+ const value=usedValue(car,now);
+ const asking=Math.ceil(value*1.05);
+ const transfer=300;
+ const insurance=car.insuredUntil<=now?car.invoice.insurance:0;
+ return {asking,transfer,insurance,total:asking+transfer+insurance,
+  age:Math.floor((now-car.purchased)/86400000)}
+}
+
+// Access belongs to the current person, never to the registration or paint.
+const police={label:'警务人员',branch:0,sector:1};
+const army={label:'驻军人员',branch:1};
+const fire={label:'消防救援队员',branch:2};
+const medicine={label:'医护或消防救援人员',sector:4,branch:2};
+const works={label:'营造社职工或工程兵',sector:9,branch:1,role:0};
+const sanitation={label:'市政或营造社职工',sector:0,alternate:9};
+const transit={label:'交通物流职工',sector:8};
+export function specialPermit(model){
+ const spec=catalog[fleet[model]?.[4]];
+ if(!spec)return null;
+ const {group,kit}=spec;
+ if(group===10)return ['police','command'].includes(kit)?police:['tarp','relief'].includes(kit)?army:fire;
+ if(group===11)return medicine;
+ if(group===8)return works;
+ if(group===9)return sanitation;
+ if(['school','tow'].includes(kit))return transit;
+ if(kit==='kitchen')return fire;
+ if(kit==='satellite')return {label:'传媒文旅职工',sector:11};
+ return null
+}
+export function permitted(model,person,firm){
+ const q=specialPermit(model);
+ if(!q)return true;
+ if(!person||person.suspended||person.incident)return false;
+ const u=person.unit;
+ if(u&&q.branch===u.branch&&(q.role==null||u.role===q.role))return true;
+ return !!(firm?.open&&!firm.sealed&&Number.isInteger(firm.sector)&&
+  (firm.sector===q.sector||firm.sector===q.alternate))
 }

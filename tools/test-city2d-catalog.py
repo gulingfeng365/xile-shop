@@ -1,5 +1,5 @@
 """Render every chassis at the same paint, then drive it via the actual garage."""
-import base64,os
+import base64,os,uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     p.click('[href="/city2d"]')
     p.wait_for_selector('#game[data-near=home]')
     items=p.evaluate("""async()=>{
-     const {fleet,modelGroup,stockPaint,colors}=await import('/city2d-fleet.js');
+     const {specialPermit,fleet,modelGroup,stockPaint,colors}=await import('/city2d-fleet.js');
      const {automobile}=await import('/city2d-vehicles.js');
      const {workingKits,catalog}=await import('/city2d-catalog.js');
      const b=document.createElement('canvas');b.width=180;b.height=130;
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
        out.add(style)
       }
       s.fillStyle='#214139';s.fillText(name,col+97,row+118);
-      results.push([name,style,modelGroup(i),work])
+      results.push([name,style,modelGroup(i),work,specialPermit(i)])
      }
      window.contactSheet=sheet.toDataURL().split(',')[1];
      return results
@@ -55,7 +55,22 @@ with sync_playwright() as pw:
     if os.getenv('SHEET_ONLY'):
         b.close()
         raise SystemExit()
-    for i,(title,style,group,works) in enumerate(items):
+    sector=branch=None
+    url=os.environ['CITY_URL']
+    def post(action,**args):
+        res=p.request.post(url+'/api/world/society',headers={'Origin':url},data=dict(type=action,request=str(uuid.uuid4()),**args))
+        assert res.ok,res.text()[:130]
+    for i,(title,style,group,works,required) in enumerate(items):
+        if required and not (sector!=None and sector==required.get('sector') or branch!=None and branch==required.get('branch')):
+            if 'sector' in required:
+                sector=required['sector']
+                post('apply',firm=sector,role=0)
+            else:
+                if branch!=None:post('resign')
+                branch=required['branch']
+                post('enlist',city=0,branch=branch,role=0)
+            p.reload()
+            p.wait_for_selector('#pocket')
         if i==66:p.set_viewport_size({'width':390,'height':830})
         p.click('#mobility')
         p.locator('#transport nav').get_by_role('button',name='私家车',exact=True).click()

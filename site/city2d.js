@@ -1,4 +1,4 @@
-import {patrol} from './city2d-incident.js';
+import {streetResponse,streetScene} from './city2d-incident.js';
 import {avenues} from './city2d-corridors.js';
 import {paintFor,liveryFor} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
@@ -118,7 +118,7 @@ function target(){
 }
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
-const paused=()=>$("incident").open||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -434,15 +434,28 @@ function resize(){
 }
 new ResizeObserver(resize).observe(canvas);
 function draw(t){
+  const scene=society?.street();
+  if(scene){
+   x=scene.x;y=scene.y;locationId='street';
+   canvas.dataset.encounter=scene.escort>=0?'escort':scene.e.stage;
+   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
+  }else delete canvas.dataset.encounter;
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
-  const ox=clamp(w/2-(x+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
+  const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x<840&&y>0?Math.min(1,y/190)*Math.min(1,(840-x)/160)*Math.max(0,h/2-200*scale):0;
   const oy=clamp(h/2-lead-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   cam={ox,oy,scale};ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   ctx.translate(ox,oy);ctx.scale(scale,scale);
-  const visible=[],blocks=[];
+  const visible=[],blocks=[],players=online?.nearby()||[];
+  const scenes=scene?[scene]:[];
+  const seenCases=new Set();
+  for(const p of players){
+   const other=streetScene(p.encounter,society.sceneTime());
+   if(p.encounter)seenCases.add(p.encounter.number);
+   if(other)scenes.push(other)
+  }
   crowd=indoor()&&!inStore()&&!inMetro()?indoorCrowd(world.venues.get(here()),t,hour(),floor):[];
   if(inMetro()){
    subwayScene(ctx,metro,t);visible.push(pois());
@@ -462,22 +475,21 @@ function draw(t){
     }
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
-   animateBlock(ctx,tile,t,cab?.direction);
+   animateBlock(ctx,tile,t,scene?.tram?scene.dir:cab?.direction);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
   }
   if(!indoor()){
-   const traffic=blocks.flatMap(tile=>flows(tile,t,car?{x,y}:garage.parked));
-   drawTraffic(ctx,traffic,t);
+
    for(const e of society?.alerts?.()||[]){
-    const station=avenues[e.city*2].stops[e.station];
-    const u=station.i*840+631,v=originY(station.j)+399;
-    if(Math.abs(x-u)<1400&&Math.abs(y-v)<1100){
-     patrol(ctx,u+155*e.dir,v,e.dir,t);
-     if(e.aid)motor(ctx,u-125,v+108,0,'#f6f4e8',true,'v-med',{time:t})
-    }
+    if(e.mine||seenCases.has(e.number))continue;
+    const nearby=streetScene(e,society.sceneTime());
+    if(nearby&&Math.abs(x-nearby.x)<1400&&Math.abs(y-nearby.y)<1100)scenes.push(nearby)
    }
+   const traffic=blocks.flatMap(tile=>flows(tile,t,car?{x,y}:garage.parked));
+   drawTraffic(ctx,traffic.filter(v=>!scenes.some(s=>Math.abs(v.x-s.x)<305&&Math.abs(v.y-s.y)<128)),t);
+
   }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
@@ -517,6 +529,9 @@ function draw(t){
   }
   crowd.sort((a,b)=>a.y-b.y);
   for(const p of crowd){
+   for(const s of scenes)if(Math.abs(p.x-s.x)<210&&Math.abs(p.y-s.y)<58){
+    p.y=s.y+(p.y<s.y?-77:77)
+   }
    const dance=gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
    figure(ctx,p.x,p.y-(dance?Math.abs(Math.sin(t/140))*9:0),p.color,dance?4*Math.sin(t/73):p.step,p.hat,p.dir,p)
   }
@@ -527,9 +542,11 @@ function draw(t){
     drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav])
    }
   }
-  const players=online?.nearby()||[];
+  canvas.dataset.streetCases=scenes.length;
+  for(const s of scenes)streetResponse(ctx,s,t);
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
+    if(streetScene(p.encounter,society.sceneTime()))continue;
     const u=p.x+(Math.hypot(p.x-x,p.y-y)<36?(i%2?-42:42):0);
     if(p.style==='tram')peerTram(ctx,u,p.y,p.angle,t);
     else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
@@ -566,6 +583,10 @@ function draw(t){
     }
 
     ctx.restore()
+  }
+  if(scene){
+   for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
+   return
   }
   if(cab){
    cab.paint(ctx,x,y,t,figure);
@@ -692,7 +713,7 @@ function frame(t){
   }
   if(race)rally(t);
   const paint=[x,y,phase,dir,locationId,nav,zoom].join(':');
-  if(active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
+  if(!$('incident').hidden||active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
   requestAnimationFrame(frame)
 }
 let floor=1;
@@ -997,8 +1018,11 @@ function clearRoad(u,v,a,parkingMove=false){
     }
   return true
 }
-function setCar(on,direction=0){
-  if(indoor()||paused()||bridgeRide)return;
+function setCar(on,direction=0,revoked=false){
+  if(indoor()||(!revoked&&paused())||bridgeRide)return;
+  if(on&&!society.canDrive(garage.selected)){
+   tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
+  }
   stopParking();
   if(on){
     const tile=world.at(x,y);
@@ -1071,7 +1095,15 @@ function button(label,action){
 }
 const openTransit=transport({
   position:()=>[x,y],garage:()=>garage,
-  delay:city=>society?.delay(city),canChallenge:()=>society?.live(),
+  canDrive:i=>society.canDrive(i),
+  attempt:(model,city)=>{
+   if(car)setCar(false);
+   const tile=world.at(x,y);
+   if(tile.lake||indoor()){tell('请先回到街上。');return}
+   const u=clamp(Math.round(x-tile.x),100,548);
+   society.attempt(model,city,{roadX:tile.x+u,roadY:Math.round(tile.y+throughLane(tile,u,1)),row:row(tile.y)})
+  },
+  dealership:i=>society.dealership(i),delay:city=>society?.delay(city),canChallenge:()=>society?.live(),
   challenge:(leg,done)=>society.challenge(leg,done),
   decorate(i,finish){
    (garage.liveries??={})[cars[i][4]]=finish;
@@ -1400,6 +1432,11 @@ society=connect(({i,j,id,name},navigate)=>{
   world.syncFronts(companyList);applyMeetings();const tile=world.at(i*width,originY(j));[x,y]=street[id??("stop"+tile.key)];trail=[];throttle=0;
   destinations();refresh();tell('已到 '+name+'，互动进楼。');canvas.focus({preventScroll:true})
 },()=>{stop();clearInput()},(firms,projects,districts,sky)=>{
+  if(car&&!society.canDrive(garage.selected)){
+   setCar(false,0,true);
+   garage.parked=null;garage.selected=0;garage.paint=paintFor(garage,0);saveBook();
+   tell('特种车使用资格已失效，车辆已收回。')
+  }
   gear.enable(society.live());weather=sky;
   companyList=firms;
   refreshMeetings(projects);

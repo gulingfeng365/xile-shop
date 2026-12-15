@@ -199,3 +199,16 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #transport select[aria-label="车身涂装"]{display:block;width:100%;margin-top:7px;padding:6px;border:1px solid #aec8b0;border-radius:9px;background:#fffdf3;color:#174c42;font:inherit}
 #transport .swatch{box-shadow:inset 0 0 0 1px #38332422}
 #transport .swatch[aria-pressed=true]{outline:2px solid #15473e;outline-offset:1px}
+#society canvas.dealerCar{position:static;width:clamp(88px,23vw,140px);height:auto;float:right;margin:-6px 0 2px 6px;border-radius:14px;background:linear-gradient(#e3eddd 66%,#e6d8bc 66%);pointer-events:none}
+#society article[data-listing]{display:flow-root}
+#incident{grid-area:task;background:#15473e;color:#fff9e8;border-radius:18px;width:100%;padding:16px;align-self:start}
+#incident canvas[hidden]{display:none}
+#incidentClock,#incidentNote{color:#ffdf90}
+#incidentChoices button:first-child{color:#15473e;background:#ffe29c}
+body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bearing,#wallet,#useItem,#pin,#carnival){display:none!important}
+@media(max-width:760px){
+ #incident{padding:10px 13px;font-size:13px}
+ #incidentChoices{margin-top:6px;gap:5px}
+ #incident h2{font-size:16px}
+ #incidentChoices button{padding:5px 9px;min-height:36px}
+}

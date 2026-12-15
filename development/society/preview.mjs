@@ -17,11 +17,11 @@ export function sandbox(path=':memory:'){
   try{for(const stmt of stmts)stmt.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  }}}
 }
-export async function guest(db){
+export async function guest(db,deposit=2000){
  const id=crypto.randomUUID(),token=crypto.randomUUID();
  db.prepare("INSERT INTO users VALUES(?,?,'','',0,'')").run(id,id);
  db.prepare("INSERT INTO sessions VALUES(?,?,'2099-01-01','')").run(await hash(token),id);
- db.prepare("INSERT INTO bank_accounts VALUES(?,2000,?,0,'')").run(id,id);
+ db.prepare("INSERT INTO bank_accounts VALUES(?,?,?,0,'')").run(id,deposit,id);
  return {token,id}
 }
 if(import.meta.main){
@@ -43,7 +43,7 @@ if(import.meta.main){
   if(['life','city2d'].includes(file))file+='.html';
   if(!/^(life|city2d(-[a-z]+)?|city-lab-engine)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(file==='city2d.html'&&!req.headers.cookie?.includes('trial_id=')){
-   const {token}=await guest(env.db);res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
+   const {token}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');

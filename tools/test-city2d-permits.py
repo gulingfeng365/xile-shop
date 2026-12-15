@@ -1,0 +1,67 @@
+"""Exercise both restricted and authorized garage paths with a temporary account."""
+from playwright.sync_api import sync_playwright
+import os,uuid
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    p=b.new_page(viewport={'width':390,'height':850})
+    url=os.environ['CITY_URL']
+    issues=[]
+    p.on('pageerror',lambda e:issues.append(str(e)))
+    p.set_default_timeout(22000)
+    p.goto(url+'/life')
+    p.click('[href="/city2d"]')
+    def garage():
+        p.wait_for_selector('#pocket')
+        p.click('#mobility')
+        p.click('#transport nav button:text-is("私家车")')
+        p.get_by_label('车型分类',exact=True).select_option('10')
+        p.click('#transport button[data-model="v-patrol"]')
+    witness=b.new_page(viewport={'width':1280,'height':850})
+    witness.goto(url+'/city2d')
+    witness.wait_for_selector('#pocket')
+    garage()
+    assert not p.locator('#transport button:has-text("调车并驾驶")').count()
+    p.click('button:text-is("去车行看报价")')
+    row=p.locator('[data-listing="96"]')
+    assert '不可购买' in row.inner_text() and row.locator('button').count()==0
+    p.screenshot(path='/tmp/permit-dealer.png')
+    p.keyboard.press('Escape')
+    garage()
+    p.click('button:text-is("违规尝试驾驶")')
+    p.click('button:text-is("放弃，返回看车")')
+    p.click('button:text-is("违规尝试驾驶")')
+    p.click('button:text-is("确认违规尝试")')
+    p.wait_for_selector('#incident[data-stage=intercept]')
+    p.wait_for_selector('#game[data-encounter=intercept]')
+    assert not p.locator('dialog[open]').count() and p.locator('#incidentArt').is_hidden()
+    start=int(p.get_attribute('#game','data-x'))
+    witness.wait_for_selector('#game[data-street-cases="1"]',timeout=8500)
+    witness.screenshot(path='/tmp/permit-witness.png')
+    p.wait_for_timeout(1300)
+    assert int(p.get_attribute('#game','data-x'))>start
+    p.screenshot(path='/tmp/permit-stop.png')
+    p.click('button:text-is("随民警前往警察局")')
+    p.wait_for_selector('#game[data-encounter=escort]')
+    p.wait_for_timeout(1000)
+    p.screenshot(path='/tmp/permit-escort.png')
+    p.wait_for_selector('#incident[data-stage=custody]')
+    p.reload()
+    p.wait_for_selector('#incident[data-stage=custody]')
+    print('Police stop and custody restored',flush=True)
+    p.click('button:text-is("办理离所")',timeout=50000)
+    p.wait_for_selector('#game[data-near="district-0-1"]')
+    def post(action,**args):
+        res=p.request.post(url+'/api/world/society',data=dict(type=action,request=str(uuid.uuid4()),**args),headers={'Origin':url})
+        assert res.ok,res.text()[:130]
+    post('enlist',branch=0,city=0,role=1)
+    p.reload()
+    garage()
+    p.click('button:text-is("调车并驾驶")')
+    p.wait_for_selector('#game[data-car=true][data-model="v-patrol"]')
+    p.screenshot(path='/tmp/permit-drive.png')
+    post('resign')
+    p.click('#civic')
+    p.wait_for_selector('#game[data-car=false]')
+    assert not issues,issues
+    print('Police appointment permits driving, resignation removes access',flush=True)
+    b.close()

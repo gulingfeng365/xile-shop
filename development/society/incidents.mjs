@@ -1,6 +1,7 @@
+import {permitted,specialPermit,fleet} from '../../site/city2d-fleet.js';
 import {avenues} from '../../site/city2d-corridors.js';
 import {shiftMs,address,towns} from '../../site/city2d-jobs.js';
-export const incidentActions=['challengeRide','rideDecision','interveneRide','continueLife','keepFit','estatePay'];
+export const incidentActions=['attemptSpecial','challengeRide','rideDecision','interveneRide','continueLife','keepFit','estatePay'];
 const realSecond=50000;
 const roll=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const road=e=>avenues[e.city*2].road;
@@ -17,7 +18,7 @@ export function incidentView(s,p){
  for(const who of Object.values(s.people)){
   const e=who.incident;
   if(!e||!['driving','lastCall'].includes(e.stage)||s.now>e.broadcastUntil)continue;
-  events.push({number:e.number,city:e.city,station:e.station,dir:e.dir,start:e.start,
+  events.push({number:e.number,stage:e.stage,city:e.city,station:e.station,dir:e.dir,start:e.start,
    mine:who===p,aid:!!e.aid,team:!!e.team})
  }
  return {life,streetAlerts:events.slice(-32)}
@@ -26,6 +27,7 @@ function history(p,entry){
  (p.recordLife??=[]).unshift(entry);p.recordLife.length=Math.min(12,p.recordLife.length)
 }
 function detention(s,p,e,detail,seconds){
+ if(['intercept','driving','lastCall'].includes(e.stage))e.escortAt=s.now;
  e.stage='custody';e.detail=detail;e.due=s.now+seconds*realSecond;
  history(p,towns[e.city]+' · '+detail+'，拘留 '+seconds+' 秒');
  return detail+' · 已带到'+address(e.city,1).name
@@ -87,6 +89,21 @@ export function handleIncident(s,id,p,a,check,log,random=roll){
   log(s,road(q)+(med?' · 急救支援已到场':' · 乘客已得到协助'));
   return [0,trained?'专业支援已到场':'已协助工作人员']
  }
+ if(a.type==='attemptSpecial'){
+  check(!e&&!p.tram&&Number.isInteger(a.city)&&towns[a.city]&&Number.isInteger(a.model)&&specialPermit(a.model));
+  check(!permitted(a.model,p,s.firms[p.firm]),'你已有该车的驾驶资格');
+  const number=s.nextIncident=(s.nextIncident||0)+1;
+  const q=p.incident={number,model:a.model,city:a.city,stage:'intercept',start:s.now};
+  const {roadX,roadY,row}=a;
+  check(Number.isSafeInteger(roadX)&&roadX>=0&&roadX<2822400&&Number.isSafeInteger(row)&&row>=-1310&&row<2610&&
+   Number.isSafeInteger(roadY)&&Math.abs(roadY-row*720-300)<200,'街道位置无效');
+  Object.assign(q,{roadX,roadY,row});
+  const name=fleet[a.model][0];
+  q.detail='民警制止了未经许可驾驶'+name+'的行为';
+  q.due=s.now+realSecond*4;
+  q.detain=random()<.55;
+  return [0,q.detail]
+ }
  if(a.type==='challengeRide'){
   const line=Number.isInteger(a.city)&&avenues[a.city*2];
   check(!e&&!p.tram&&line&&Number.isInteger(a.station)&&line.stops[a.station]&&[-1,1].includes(a.dir)&&line.stops[a.station+a.dir],'当前不在可用的乘车区段');
@@ -97,6 +114,12 @@ export function handleIncident(s,id,p,a,check,log,random=roll){
  check(e&&a.number===e.number&&a.stage===e.stage,'事件已更新，请查看最新状态');
  if(a.type==='continueLife')return [0,succeed(s,id,p,e,a,check)];
  const choice=a.choice;
+ if(e.stage==='intercept'){
+  check(choice==='finish'&&s.now>=e.due,'正在处理');
+  if(e.detain)return [0,detention(s,p,e,e.detail,36)];
+  history(p,e.detail+'，警告后放行');delete p.incident;
+  return [0,'已交还车辆，民警警告后放行']
+ }
  if(e.stage==='warning'){
   if(choice==='withdraw'){
    delete p.incident;return [0,'已听从劝告，未产生拘留记录']

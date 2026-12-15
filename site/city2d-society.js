@@ -1,6 +1,7 @@
 import {incidentDialog} from './city2d-incident.js';
 import {groups} from './city2d-catalog.js';
-import {modelGroup,fleet} from './city2d-fleet.js';
+import {automobile} from './city2d-vehicles.js';
+import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan} from './city2d-fleet.js';
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
@@ -10,7 +11,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
- let queued,reading,endTimer,fleetGroup=0;
+ let queued,reading,endTimer,fleetGroup=0,offer;
  let data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
@@ -21,10 +22,25 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  const card=(name,detail)=>{
   const box=el(body,'article');el(box,'b',name);el(box,'p',detail);return box
  };
+ function displayCar(row,i){
+  const canvas=document.createElement('canvas');
+  canvas.width=360;canvas.height=244;canvas.className='dealerCar';
+  canvas.setAttribute('aria-hidden','true');
+  const ctx=canvas.getContext('2d');ctx.scale(2,2);
+  automobile(ctx,90,85,.58,colors[stockPaint(i)],false,fleet[i][4],{time:320});
+  row.prepend(canvas)
+ }
  const action=(root,label,type,args={},disabled=false)=>button(root,label,()=>sync({type,...args}),disabled||data.paused);
  const incident=incidentDialog(sync,travel,clear);
+ const canDrive=i=>permitted(i,data?.me,data?.firms[data?.me.firm]);
+ function restricted(row,model){
+  if(canDrive(model))return false;
+  el(row,'p','特种车辆 · 限'+specialPermit(model).label+'使用，当前身份不可购买、租借或驾驶。');
+  return true
+ }
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
  function show(n=tab){
+  offer=null;
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
@@ -76,22 +92,65 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    }else action(train,'接班驾驶电车','takeLine',{city},me.energy<8||!!me.work||!!me.assignment);
    const car=me.caravan,ride=me.ride;
    if(!car){
-    card(towns[city]+' · 营运登记','登记一辆车承接本城客货订单。自用车库仍可免费开车。转让时按车况折算，最高返还一半。');
+    const funds=data.account?.deposit||0;
+    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为元。购车含首年保险和上牌。日租含保险，按游戏日计费，现实约 28 分 48 秒，期满不自动续租。');
+    const used=data.districts[city].preowned||[];
+    if(used.length){
+     el(body,'h3','本城二手车 · '+used.length+' 辆');
+     for(const car of used){
+      const q=secondHand(car,data.now),ref='used/'+city+'/'+car.listing+'/'+q.total;
+      const row=card(fleet[car.model][0]+' · '+yuan(q.asking),'车龄 '+q.age+' 天 · 车况 '+car.condition+'% · 历史营运 '+car.priorTrips+' 单');
+      displayCar(row,car.model);
+      if(restricted(row,car.model))continue;
+      el(row,'p','过户 '+yuan(q.transfer)+' · '+(q.insurance?'续保 '+yuan(q.insurance):'原保险随车转入'));
+      if(offer===ref){
+       action(row,'确认过户 '+yuan(q.total),'buyUsed',{city,listing:car.listing,price:q.total},funds<q.total||!!data.account?.frozen);
+       button(row,'取消',()=>{offer=null;render()})
+      }else button(row,'购买二手车 '+yuan(q.total),()=>{offer=ref;render()},data.paused||funds<q.total||!!data.account?.frozen)
+     }
+     el(body,'h3','新车和日租')
+    }
     const list=el(body,'select');list.setAttribute('aria-label','营运车型分类');
     groups.forEach((name,i)=>list.add(new Option(name,i)));
-    list.value=String(fleetGroup);list.onchange=()=>{fleetGroup=Number(list.value);render()};
-    fleet.forEach(([name,,,,,seats,boxes,price],model)=>{
+    list.value=String(fleetGroup);list.onchange=()=>{fleetGroup=Number(list.value);offer=null;render()};
+    fleet.forEach(([name,,,,,seats,boxes],model)=>{
      if(modelGroup(model)!==fleetGroup)return;
-     const row=card(name,seats+' 位乘客 · '+boxes+' 箱货');
-     action(row,'登记 '+price+' 元','registerCar',{model,price,city})
+     const q=quoteCar(model);
+     const row=card(name+' · '+yuan(q.retail),q.category+' · '+seats+' 位乘客 · '+boxes+' 箱货');
+     row.dataset.listing=model;displayCar(row,model);
+     if(restricted(row,model))return;
+     el(row,'small','购置税 '+yuan(q.tax)+'　首年保险 '+yuan(q.insurance)+'　上牌 '+yuan(q.registration)+'　常规保养 '+yuan(q.service));
+     const short=q.total-funds;
+     el(row,'p','落地 '+yuan(q.total)+(short>0?'，还差 '+yuan(short):''));
+     for(const [type,label,price] of [['registerCar','全款购车',q.total],['rentCar','日租',q.daily]]){
+      const ref=[city,model,type,price].join('/');
+      if(offer===ref){
+       el(row,'p',towns[city]+' · '+name+' · '+label+'，扣款后存款 '+yuan(funds-price));
+       action(row,'确认支付 '+yuan(price),type,{model,price,city},funds<price||!!data.account?.frozen);
+       button(row,'取消',()=>{offer=null;render()})
+      }else button(row,label+' '+yuan(price),()=>{offer=ref;render();body.querySelector('[data-listing="'+model+'"]').scrollIntoView({block:'nearest'})},data.paused||funds<price||!!data.account?.frozen)
+     }
     });return
    }
-   const [name,,,,,seats,boxes,price]=fleet[car.model];
+   const [name,,,,,seats,boxes]=fleet[car.model];
+   const rental=!!car.rentedUntil,expired=car.rentedUntil<=data.now,insurance=car.insuredUntil<=data.now;
    const intro=card(car.plate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   displayCar(intro,car.model);
+   if(rental)el(intro,'p',expired?'租期结束，结清订单后请还车':'日租 · 剩余约 '+Math.ceil((car.rentedUntil-data.now)/50000)+' 秒，不自动续租');
+   else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
    if(!ride){
-    button(intro,'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)});
-    action(intro,'保养 12 元','serviceCar',{},car.condition===100);
-    action(intro,'转让收回 '+Math.floor(price*car.condition/200),'sellCar',{plate:car.plate});
+    if(!restricted(intro,car.model))button(intro,'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
+    if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate});
+    else{
+     const {service}=quoteCar(car.model),minimum=usedValue(car,data.now);
+     if(insurance)action(intro,'续保一年 '+yuan(car.invoice.insurance),'insureCar',{plate:car.plate});
+     action(intro,'保养 '+yuan(service),'serviceCar',{plate:car.plate,price:service},car.condition===100);
+     if(offer===car.plate){
+      action(intro,'确认转让 '+yuan(minimum),'sellCar',{plate:car.plate,minimum});
+      button(intro,'取消',()=>{offer=null;render()})
+     }else button(intro,'转让收回 '+yuan(minimum),()=>{offer=car.plate;render()});
+     el(intro,'p','车行按原始裸车价、车龄、车况和接单次数估价。税费和保险不退。')
+    }
     el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。专用车辆还可承接本城公共委托。');
     for(const q of data.rideBoard){
      const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
@@ -410,7 +469,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    if(res.status===401){data=null;if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
-   if(command&&!heartbeat)pending=null;
+   if(command&&!heartbeat){pending=null;offer=null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -460,7 +519,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- return {open,generation:()=>data?.life?.generation||1,
+ return {open,canDrive,street:incident.street,sceneTime:incident.time,
+  attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
+   fleetGroup=modelGroup(model);open();show(9);
+   body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})
+  },generation:()=>data?.life?.generation||1,
   delay:city=>data?.districts[city]?.delayUntil>data?.now+(data?.paused?0:(performance.now()-last)*50),
   challenge:incident.begin,alerts:()=>data?.streetAlerts||[],tramPost:sync,unit:()=>data?.me.unit,contact(index){
   if(!data)return;
