@@ -1,0 +1,20 @@
+{
+  "state": "deployed-production",
+  "module": "xile-civic-identity-program",
+  "sourceSha256": "6ea4ca2aa7c14f76c3770527b597ab199088fe776e2fc82e51362f1fc55ff39c",
+  "previousSha256": "5626a87b1b895516aa2e4f0ec9cb634d0c6e3b803055da88a2f5447f8b313d56",
+  "unchangedBindings": 4,
+  "existingRoutesUnchanged": true,
+  "legacyStateUnchanged": true,
+  "registryRows": 0,
+  "eventRows": 0,
+  "statusRows": 0,
+  "adminGuestGet": 405,
+  "adminGuestPost": 401,
+  "guestTelecomRead": 401,
+  "guestCarrierRead": 401,
+  "guestCredentialFieldsExposed": false,
+  "realPlayerMutations": 0,
+  "secondaryInitialRouting": false,
+  "isolatedChecks": "60+"
+}
