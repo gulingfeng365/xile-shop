@@ -1,3 +1,4 @@
+import {emotes} from '../../site/city2d-jobs.js';
 import {specialPermit,permitted,fleet,colors,liveries} from '../../site/city2d-fleet.js';
 import {across,deep,north} from '../../site/city2d-roam.js';
 import {height,width,offset} from '../../site/city2d-region.js';
@@ -32,6 +33,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
   brake:!!a.brake,working:a.working===true
  }:{item,playing:!!item&&a.playing===true};
+ if(!vehicle&&typeof a.emote==='string'&&Object.hasOwn(emotes,a.emote))detail.emote=a.emote;
  const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
    vehicle=excluded.vehicle,seen=excluded.seen RETURNING alias`)
@@ -40,6 +42,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
+  json_extract(e.body,'$.carried') AS carried,
   json_extract(e.body,'$.contests[0]') AS contest,
   json_extract(e.body,'$.incident') AS scene,
   json_extract(e.body,'$.unit.branch') AS team FROM society_presence p
@@ -47,8 +50,14 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- return {alias:row.alias,nearby:results.map(({detail,scene,contest,...p})=>{
+ return {alias:row.alias,nearby:results.map(({detail,scene,contest,carried,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
+  if(carried){
+   const {firm,missing,at,ticket}=JSON.parse(carried);
+   item.bundle=firm%12;
+   if(missing&&room==='district-'+Math.floor(firm/12)+'-'+firm%12+':1'&&worldMs-at<350000)
+    item.dispute={kind:'missing',x:166,y:236,key:'counter-'+firm+'-'+ticket}
+  }
   if(contest&&Number.isSafeInteger(worldMs)){
    const {time,spot,kind,npc,settled}=JSON.parse(contest);
    if(spot?.room===room&&['seize','scuffle'].includes(kind)&&worldMs>=time&&worldMs-time<8200*50&&

@@ -28,6 +28,12 @@ export async function processWorld(env,user=null,command=null){
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
+    if(command.type==='counter'){
+     const at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
+     const i=command.firm;
+     if(!Number.isInteger(i)||at?.room!=='district-'+Math.floor(i/12)+'-'+i%12+':1'||Math.hypot(at.x-166,at.y-236)>65)
+      throw new RuleError('请走到一楼物品柜前，等位置同步后再试')
+    }
     delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.

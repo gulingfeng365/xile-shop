@@ -18,7 +18,8 @@ import {models,beams} from './city2d-vehicles.js';
 import {flows,drawTraffic,responseTraffic} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
-import {address} from './city2d-jobs.js';
+import {everyday,cabinet,parcel} from './city2d-everyday.js';
+import {address,counters} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
 import {cars,colors,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
@@ -410,6 +411,7 @@ function interact(){
   else if(k==='stairs'&&world.venues.get(here())?.tower)elevator(world.venues.get(here()));
   else if(k==='stairs')enterFloor(world.venues.get(here()),floor+1);
   else if(k==='exit'&&floor>1)enterFloor(world.venues.get(here()),world.venues.get(here()).tower?1:floor-1);
+  else if(k==='counter')daily.counter();
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
   else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
@@ -639,14 +641,22 @@ function draw(t){
     owner.job=shifts[lot.use][2];owner.greeting='来值班台帮忙'+shifts[lot.use][1]+'吧。';
     crowd=crowd.slice(0,3)
   }
-  const place=indoor()?locationId+':'+floor:'street';
+  const place=roomKey();
+  const carried=society?.tradeSnapshot()?.me.carried;
+  if(atCabinet()){
+   const i=cabinetId();
+   cabinet(ctx,i%12,society.tradeSnapshot().firms[i].onShelf??4)
+  }
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
+  if(carried?.missing&&atCabinet()&&carried.firm===cabinetId()&&society.sceneTime()-carried.at<350000)
+   stimuli.push({kind:'missing',x:166,y:236,key:'counter-'+carried.firm+'-'+carried.ticket});
   const contest=sports.signal(t,x,y,place);
   if(contest)stimuli.push(contest);
   for(const p of players)if(p.dispute)stimuli.push(p.dispute);
   const talking=witnesses.update(crowd,stimuli,t,walkable,place);
   canvas.dataset.witnesses=talking.length;
+  daily.reactions(crowd,players,talking,t);
   canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
   nearbyPerson=null;
   if(!car&&!cab&&!bridgeRide&&!paused()&&!path.length&&!scene&&!near()){
@@ -679,7 +689,8 @@ function draw(t){
     if(tram)peerTram(ctx,u,p.y,p.angle,t);
     else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
     else{
-     figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1));
+     figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1),daily.pose(p.emote,t));
+     if(p.bundle!=null){ctx.save();ctx.translate(u,p.y);stand(ctx);parcel(ctx,p.bundle);ctx.restore()}
      if(p.item){
       ctx.save();ctx.translate(u,p.y);stand(ctx);ctx.translate(-u,-p.y);
       renderItem(ctx,p,u,t);ctx.restore()
@@ -722,11 +733,13 @@ function draw(t){
    const team=society?.unit();
    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
    if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt);return}
-   figure(ctx,x,y,['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,dir);
+   const gesture=daily.key();
+   figure(ctx,x,y-(gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,dir,daily.pose(gesture,t));
    ctx.save();ctx.translate(x,y);stand(ctx);ctx.translate(-x,-y);
    gear?.paint(ctx,t,x,y,!indoor());ctx.restore();
    ctx.translate(x,y);stand(ctx);
    helper.paint(ctx,t);
+   if(carried)parcel(ctx,carried.firm%12);
    ctx.restore()
   }
   if(!scene&&!bridgeRide&&!sports.active())
@@ -858,6 +871,7 @@ function pad(){
  const rail=stage==='driving'||stage==='lastCall',warning=stage==='warning';
  const show=!stage||warning||rail;
  if(!show&&stickPointer!==null)release();
+ $('everyday').hidden=!!(car||cab||stage);
  stickEl.hidden=!show;$('thumb').hidden=!show;
  const lever=$('lever');lever.hidden=!(cab||rail||warning);
  if(!lever.hidden){
@@ -904,6 +918,7 @@ function greet(p){
   $('rides').replaceChildren(ask);
   const level=book.contacts[p.id]?.level||0;
   if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;
+  $('rides').append(button('自由动作',()=>daily.gestures(p)));
   if(!indoor()||p.id.startsWith("civic-"))social(p);
   if(book.flowers>0)$('rides').append(button('送花 ×'+book.flowers,e=>{
     book.flowers--;const affinity=remember(p,2);e.currentTarget.disabled=true;
@@ -944,6 +959,7 @@ addEventListener('keydown',e=>{
   if(['Equal','NumpadAdd','Minus','NumpadSubtract','Digit0','Numpad0'].includes(e.code)){
    e.preventDefault();adjustZoom(e.code.endsWith('0')?1:zoom+(['Minus','NumpadSubtract'].includes(e.code)?-.12:.12));return
   }
+  if(e.code==='KeyF'&&!e.repeat&&!car&&!cab){e.preventDefault();daily.gestures();return}
   if(cab){
    if(['Space','ArrowRight','ArrowLeft','ArrowDown','ArrowUp','KeyA','KeyS','KeyW','KeyD','KeyE','Escape'].includes(e.code)){
     e.preventDefault();if(!e.repeat)cab.key(e.code);down.add(e.code)
@@ -1026,6 +1042,11 @@ function enterFloor(lot,n){
   const label=lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(!up&&lot.plotId==='district-'+lot.city+'-'+lot.sector&&society?.live()){
+   const [name,item]=counters[lot.sector];
+   room.counter=[166,236,name,'查看'+name,furniture[0]];
+   locNames.counter=name;guideLines.counter='查看'+item+'，可以领用、归还或整理。'
+  }
   if(!up||office&&n===2)room.stairs=[630,450,n===2?'电梯':'楼梯',n===2?'前往'+area:'上楼',[570,472,128,61]];
   locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':'上楼可以帮忙'+activity+'。';
   locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
@@ -1709,7 +1730,25 @@ if(talk)setupNpcDialog();
 
 
 gear=pocket(canvas,()=>!cab&&!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
-const online=neighborhood(()=>({room:indoor()?locationId+':'+(inStore()?1:floor):'street',
+const roomKey=()=>indoor()?locationId+':'+(inStore()?1:floor):'street';
+const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
+function cabinetId(){
+ const lot=world.venues.get(locationId);return lot.city*12+lot.sector
+}
+function neighbors(){
+ const list=crowd.slice();
+ if(inStore())for(const [u,v,p] of npc)list.push({id:p.uid,x:u,y:v,name:p.name,job:p.role});
+ if(inMetro())for(const [i,u] of [118,300,561,656,755].entries())
+  list.push({id:'rider-'+i,x:u,y:216+i%2*9,name:'乘客'+(i+1),job:'乘客'});
+ for(const p of online.nearby())if(!p.vehicle)list.push({...p,id:p.alias,peer:true});
+ const dist=p=>Math.hypot(x-p.x,y-p.y);
+ return list.filter(p=>dist(p)<155).sort((a,b)=>dist(a)-dist(b))
+}
+const daily=everyday({button,modal,tell,stop,clearInput,remember,people:neighbors,
+ location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
+ state:()=>society?.tradeSnapshot(),post:a=>society.compete(a)});
+$('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
+const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
  x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
   bridgeRide=null;delete canvas.dataset.height;

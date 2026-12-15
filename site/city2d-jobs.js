@@ -38,3 +38,17 @@ export function frontage(city,index){
  const [i,j]=[[60+col,8+row],[426+row,173+col],[215+col,83+row]][city];
  return {i,j,slot:index%2,id:'front-'+city+'-'+index}
 }
+
+// Reusable objects are separate from saleable output and personal bank balances.
+export const counters=[
+ ['便民柜','折叠伞','办事员'],['服务台','反光背心','值班员'],['阅览柜','法规汇编','书记员'],
+ ['大堂柜','计算器','柜员'],['药房','星叶药盒','药师'],['图书角','植物图鉴','图书管理员'],
+ ['烘焙台','烤盘','店员'],['工具柜','量尺','工长'],['寄存处','手推车','调度员'],
+ ['绘图桌','样板册','设计师'],['农具房','浇水壶','农场主'],['器材室','采访录音笔','编辑']
+];
+export const emotes={
+ wave:['挥手招呼','你好呀！','direct'],thanks:['道谢','谢谢你！','cheer'],
+ help:['呼叫帮忙','谁能帮我一下？','direct'],cheer:['鼓掌加油','加油！','cheer'],
+ rude:['大声催促','快让一让！','back'],sorry:['道歉','刚才对不起。','direct'],
+ dance:['跳舞','一起跳吧！','cheer'],quiet:['请小声点','请小声一点。','direct']
+};

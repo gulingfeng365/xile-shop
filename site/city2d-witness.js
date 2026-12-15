@@ -1,6 +1,7 @@
 // Short-lived, local observations. Only confirmed actions can start a dispute.
 // The server owns community effects, account balances and the incident itself.
 const lines={
+ missing:['先登记再拿啊！','快把东西还给柜台！','请等一下！'],
  warning:['师傅，有人靠近驾驶台！','等等，别碰操纵台！','请退到黄线后面。'],
  driving:['车还在动，大家站稳！','别挤到轨道边上！','快让开，车开过来了！'],
  intercept:['路口有车，先等等。','往路边靠一靠！'],
@@ -18,6 +19,7 @@ const friendly=k=>k==='race'||k==='tug';
 const ease=f=>Math.min(1,Math.max(0,f));
 function describe(p,k,n,caller){
  const rail=k==='driving'||k==='warning';
+ if(k==='missing')return [caller?'call':'direct',caller?'值班室吗？有件东西没登记！':lines.missing[n%3],'东西还回去了吗？'];
  if(friendly(k))return ['cheer',lines[k][n%lines[k].length],'刚刚的比赛真精彩！下回也叫上我吧。'];
  if(p.child)return ['back','我去找大人！','刚才吓了我一跳。我先去找老师。'];
  if(p.attendant&&rail)return ['direct',k==='warning'?'请离开驾驶台！':'站台后退，留出通道！','我在这边疏导乘客，你也先别靠近轨道。'];

@@ -14,7 +14,7 @@ integrated = parser.parse_args().integrated
 site = Path(__file__).resolve().parents[1] / 'site'
 assets = {}
 for name in ('city2d.html','city2d.css','city2d.js','city2d-art.js',
-             'city2d-region.js','city2d-roam.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic.js','city2d-vehicles.js','city2d-pocket.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-society.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
+             'city2d-everyday.js','city2d-region.js','city2d-roam.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic.js','city2d-vehicles.js','city2d-pocket.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-society.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)?\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',

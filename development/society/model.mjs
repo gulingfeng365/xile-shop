@@ -1,3 +1,4 @@
+import {counterAction} from './counters.mjs';
 import {tradeActions,tradeAct,advanceTrades} from './trades.mjs';
 import {resolveEffort} from '../../site/city2d-body.js';
 import {contestActions,contestAct,contestView} from './contests.mjs';
@@ -267,7 +268,8 @@ export function act(s,id,a,payout){
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
- if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
+ if(a.type==='counter')message=counterAction(s,p,a,check,log);
+ else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
