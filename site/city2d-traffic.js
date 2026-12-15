@@ -1,3 +1,4 @@
+import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow} from './city2d-boulevard.js';
@@ -78,4 +79,45 @@ export function drawTraffic(c,vehicles,t){
    c.restore()
   }else automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery})
  }
+}
+
+// Compute a reservation around the entire response, including a patrol car
+// that is still approaching from ahead and the far lanes of a tram avenue.
+// Hold upstream traffic at the edge. Cars already clear continue normally.
+export function responseTraffic(vehicles,scenes){
+ if(!scenes.length)return vehicles;
+ const areas=[];
+ for(const s of scenes){
+  if(s.e?.stage==='warning')continue;
+  if(s.tram){
+   const mid=s.y-s.dir*rail.offset;
+   areas.push({l:Math.min(s.x-215,s.policeX-78),r:Math.max(s.x+215,s.policeX+78),
+    t:mid-rail.half,b:mid+rail.half})
+  }else{
+   const u=s.policeX??s.x;
+   areas.push({l:Math.min(s.x,u)-90,r:Math.max(s.x,u)+90,t:s.y-84,b:s.y+84})
+  }
+ }
+ if(!areas.length)return vehicles;
+ const results=[];
+ for(const v of vehicles){
+  const horizontal=Math.abs(Math.cos(v.angle))>.7;
+  const dir=Math.sign(horizontal?Math.cos(v.angle):Math.sin(v.angle));
+  const reach=v.bus?116:78;
+  const x=horizontal?'x':'y',y=horizontal?'y':'x';
+  let held;
+  for(const box of areas){
+   const [left,right,low,high]=horizontal?[box.l,box.r,box.t,box.b]:[box.t,box.b,box.l,box.r];
+   if(v[y]<low-19||v[y]>high+19)continue;
+   const start=dir===1?left:right,end=dir===1?right:left;
+   const gap=(start-v[x])*dir;
+   if(gap>=reach||(v[x]-end)*dir>=reach)continue;
+   const goal=start-dir*reach;
+   if(!held||(held[x]-goal)*dir>0)held={...v,[x]:goal,brake:true,stopped:false}
+  }
+  const q=held||v;
+  if(held&&results.some(p=>Math.abs(p[y]-q[y])<30&&Math.abs(p[x]-q[x])<165))continue;
+  results.push(q)
+ }
+ return results
 }

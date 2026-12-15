@@ -92,3 +92,22 @@ test('Only the foreground bus crossing the projected line of sight can hide a pe
  assert.ok(coversPerson(120,0,Math.PI/2,102,21,62));
  assert.ok(!coversPerson(120,0,3*Math.PI/2,102,21,62))
 });
+test('Both sets of approach lanes stay clear of the full street response, including the farther patrol car',async()=>{
+ const {responseTraffic}=await import('../site/city2d-traffic.js');
+ const {rail,railY}=await import('../site/city2d-corridors.js');
+ for(const dir of [-1,1])for(const gap of [520,270,190]){
+  const x=1150,policeX=x+dir*gap;
+  const scene={x,y:railY(dir),dir,tram:true,policeX,e:{stage:'driving'}};
+  for(const side of [-1,1])for(const lane of [rail.inner,rail.outer]){
+   const v={x:policeX,y:rail.mid+lane*side,angle:side===1?0:Math.PI};
+   const [waiting]=responseTraffic([v],[scene]);
+   assert.ok(waiting.brake);
+   assert.ok(Math.abs(waiting.x-policeX)>145);
+   assert.ok(Math.abs(waiting.x-x)>270);
+   assert.equal(v.x,policeX);
+   const free={...v,x:x+side*900};
+   assert.equal(responseTraffic([free],[scene])[0],free);
+   assert.equal(responseTraffic([v],[{...scene,e:{stage:'warning'}}])[0],v)
+  }
+ }
+});

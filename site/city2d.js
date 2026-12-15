@@ -15,7 +15,7 @@ import {drawElevation,floorLabel} from './city2d-towers.js';
 import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams} from './city2d-vehicles.js';
-import {flows,drawTraffic} from './city2d-traffic.js';
+import {flows,drawTraffic,responseTraffic} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {address} from './city2d-jobs.js';
@@ -598,7 +598,7 @@ function draw(t){
     if(nearby&&Math.abs(x-nearby.x)<1400&&Math.abs(y-nearby.y)<1100)scenes.push(nearby)
    }
    const traffic=blocks.flatMap(tile=>flows(tile,streetTime,car?{x,y}:garage.parked));
-   const moving=traffic.filter(v=>!scenes.some(s=>Math.abs(v.x-s.x)<305&&Math.abs(v.y-s.y)<128));
+   const moving=responseTraffic(traffic,scenes);
    for(const v of moving)actors.push({x:v.x,y:v.y,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
 
   }
