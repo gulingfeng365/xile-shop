@@ -149,8 +149,11 @@ export function createPopulationState(config = {}) {
 }
 
 function allocateWhole(value, state) {
-  const whole = Math.floor(value);
-  const fraction = value - whole;
+  // Residual accumulators can be below zero after a stochastic round-up.
+  // Clamp the next draw so demographic flows never emit a negative person.
+  const safeValue = Math.max(0, finite(value));
+  const whole = Math.floor(safeValue);
+  const fraction = safeValue - whole;
   return whole + (nextRandom(state) < fraction ? 1 : 0);
 }
 
@@ -174,14 +177,14 @@ function updateRegion(region, state, drivers = {}) {
   const birthsExpected = region.ageGroups['15-24'] * region.femaleShare * region.rates.annualBirthsPerWoman / 12
     + region.ageGroups['25-44'] * region.femaleShare * region.rates.annualBirthsPerWoman / 12;
   const births = Math.min(1_000_000_000, allocateWhole(birthsExpected + region.remainders.births, state));
-  region.remainders.births = birthsExpected + region.remainders.births - births;
+  region.remainders.births = Math.max(0, birthsExpected + region.remainders.births - births);
   region.ageGroups['0-4'] += births;
 
   let deaths = 0;
   for (const band of AGE_BANDS) {
     const expected = region.ageGroups[band.id] * region.rates.annualDeathRates[band.id] / 12;
     const leaving = Math.min(region.ageGroups[band.id], allocateWhole(expected + region.remainders.deaths[band.id], state));
-    region.remainders.deaths[band.id] = expected + region.remainders.deaths[band.id] - leaving;
+    region.remainders.deaths[band.id] = Math.max(0, expected + region.remainders.deaths[band.id] - leaving);
     region.ageGroups[band.id] -= leaving;
     deaths += leaving;
   }
@@ -192,7 +195,7 @@ function updateRegion(region, state, drivers = {}) {
   const grossOut = Math.max(0, region.population * region.rates.annualOutMigrationRate / 12 - migrationDriver / 12);
   const inMigration = Math.max(0, allocateWhole(grossIn + region.remainders.migration, state));
   const outMigration = Math.min(Math.max(0, region.population - deaths), Math.max(0, allocateWhole(grossOut, state)));
-  region.remainders.migration = grossIn + region.remainders.migration - inMigration;
+  region.remainders.migration = Math.max(0, grossIn + region.remainders.migration - inMigration);
   region.ageGroups['25-44'] += inMigration;
   region.ageGroups['25-44'] -= Math.min(region.ageGroups['25-44'], outMigration);
 
