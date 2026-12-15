@@ -55,6 +55,8 @@ with sync_playwright() as pw:
         with p.expect_response(lambda r:r.request.method=='POST' and '"choice":"power"' in (r.request.post_data or '')) as reply:
             drag(-1)
         assert reply.value.json()['life']['report']['powerAt']>0
+        p.wait_for_selector('#incidentChoices [data-power]:disabled')
+        p.wait_for_function("document.querySelector('#lever').textContent==='牵引中 · 下拉停车'")
         print('Joystick traction accepted',flush=True)
         p.wait_for_function("game.dataset.reaction.includes('call')",timeout=4500)
         print('Passenger response',p.get_attribute('#game','data-reaction'),p.get_attribute('#game','data-speech'),flush=True)
@@ -64,6 +66,7 @@ with sync_playwright() as pw:
             from pathlib import Path
             out=Path(os.environ['STOP_VIEWS']);out.mkdir(exist_ok=True,parents=True)
             p.locator('#incident button:text-is("拒绝停车")').wait_for()
+            p.wait_for_function("document.querySelector('#lever').textContent==='下拉停车'")
             for k in range(16):
                 if k:p.click('#turnRight')
                 p.wait_for_selector(f'#game[data-yaw="{k}"]')

@@ -857,11 +857,13 @@ function pad(){
  const stage=$('incident').hidden?'':$('incident').dataset.stage;
  const rail=stage==='driving'||stage==='lastCall',warning=stage==='warning';
  const show=!stage||warning||rail;
-  if(!show&&stickPointer!==null)release();
+ if(!show&&stickPointer!==null)release();
  stickEl.hidden=!show;$('thumb').hidden=!show;
  const lever=$('lever');lever.hidden=!(cab||rail||warning);
  if(!lever.hidden){
-  const hint=warning?'下拉收手':cab?'上推牵引 · 下拉制动':stage==='lastCall'?'下拉停车':'上推牵引 · 下拉停车';
+  const power=rail&&$('incidentChoices').querySelector('[data-power]');
+  const hint=warning?'下拉收手':cab?'上推牵引 · 下拉制动':
+    !power?'下拉停车':power.disabled?'牵引中 · 下拉停车':'上推牵引 · 下拉停车';
   if(lever.textContent!==hint)lever.textContent=hint
  }
  const label=warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';

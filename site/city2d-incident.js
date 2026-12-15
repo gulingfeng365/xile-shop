@@ -154,7 +154,7 @@ export function incidentDialog(post,travel,clear){
    set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?' · 治疗中':' · 拘留中'),result+e.detail+'。'+(medical?'治疗结束后将移交民警。':'期满后可办理离所。'));
    if(ready)option(medical?'办理出院':'办理离所','finish')
   }
-  for(const b of panel.querySelectorAll('button'))b.disabled=frozen;
+  if(frozen)for(const b of panel.querySelectorAll('button'))b.disabled=true;
   dialog.dataset.stage=escort?'escort':e.stage
  }
  function draw(t){
