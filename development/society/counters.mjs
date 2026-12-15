@@ -51,6 +51,7 @@ export function moveObject(s,p,a,spot,check){
   check(held&&held.firm===a.firm&&held.ticket===a.ticket,'手里没有这件物品');
   const object={firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6,droppedAt:s.now};
   if(a.type==='throwObject'){
+   check(!held.packed,'请先从装备中取出物品');
    check(Number.isFinite(a.dx)&&Number.isFinite(a.dy),'无效的投掷方向');
    const limit=throwRange(p.fitness);
    const distance=Math.hypot(a.dx,a.dy);

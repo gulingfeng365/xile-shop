@@ -22,7 +22,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const a=inventory();
   return a?.items[a.selected];
  };
- const carried=()=>snapshot()?.me.carried;
+ const carried=()=>{
+  const item=snapshot()?.me.carried;
+  return item?.packed?undefined:item;
+ };
  const canUse=()=>available()&&(held()||tossing&&carried());
  const aiming=()=>available()&&(held()||carried()||ordinary());
  const throwMode=document.getElementById('throwMode');

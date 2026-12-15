@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     run(shooter,'buy',lambda:cards.nth(1).get_by_role('button',name='地下购买 · 460 元',exact=True).click())
     run(shooter,'equip',lambda:cards.nth(0).get_by_role('button',name='装备',exact=True).click())
     drop=run(shooter,'drop',lambda:cards.nth(1).get_by_role('button',name='丢弃',exact=True).click())['armoryDrops'][0]
-    panel.get_by_role('button',name='关闭枪支面板').click()
+    panel.get_by_role('button',name='关闭装备面板').click()
     origin=move(shooter,'a',290)
     assert origin['x']<140
     aim(shooter,drop)

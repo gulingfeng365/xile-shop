@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     market.locator('summary').click()
     send(page,'contact',market.get_by_text('向街坊打听违禁品').click)
     send(page,'illicitBuy',market.get_by_text('买入',exact=True).first.click)
-    page.get_by_label('关闭枪支面板').click()
+    page.get_by_label('关闭装备面板').click()
     case=send(page,'surrender',lambda:page.click('#surrender'))['armory']['case']
     assert case['stage']=='criminalHold'
     peer.wait_for_selector('#streetPhone[data-court]')

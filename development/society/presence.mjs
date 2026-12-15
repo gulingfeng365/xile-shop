@@ -52,7 +52,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    if(!row||!permitted(model,JSON.parse(row.person),JSON.parse(row.firm||'null')))throw new RuleError('特种车辆驾驶资格无效')
   }
  }
- const item=street&&['bubble','umbrella','flute','camera','kite','lantern'].includes(a.item)?a.item:'';
+ const item=street&&['bubble','umbrella','flute','camera','kite','lantern','tableKnife','rod','bouquet'].includes(a.item)?a.item:'';
  const detail=vehicle?{
   style:styles.has(a.style)?a.style:'sedan',
   livery:Number.isInteger(a.livery)&&a.livery>=0&&a.livery<liveries.length?a.livery:0,
@@ -98,8 +98,8 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
 
   }
   if(carried){
-   const {firm,missing,at,ticket}=JSON.parse(carried);
-   item.bundle=firm%12;
+   const {firm,missing,at,ticket,packed}=JSON.parse(carried);
+   if(!packed)item.bundle=firm%12;
    if(missing&&room==='district-'+Math.floor(firm/12)+'-'+firm%12+':1'&&worldMs-at<350000)
     item.dispute={kind:'missing',x:166,y:236,key:'counter-'+firm+'-'+ticket}
   }

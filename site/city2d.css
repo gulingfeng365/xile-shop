@@ -367,3 +367,33 @@ body.errand #routeCard{display:none}
  #walkingWith #stopWatching{min-width:32px;padding:0}
 }
 #shiftAlert{position:absolute;top:100px;right:10px;background:#ffedc1;color:#743511;border:1px solid #ad6739;font-size:13px;min-height:44px;z-index:4}
+
+/* The same bag and checkout tickets are accessible from the equipment sheet. */
+#kitNav{display:flex;gap:5px;position:sticky;top:-18px;z-index:2;background:#f6eddb;padding:9px 0 7px;clear:both}
+#kitNav button{flex:1;padding:7px 3px;min-height:41px;font-size:14px;background:#235649;color:#fff5dc}
+#kitTools,#kitLoans,#kitOther{scroll-margin-top:53px}
+#kitNow{margin:8px 0 12px;color:#4c604a;font-size:14px}
+#kitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#kitGrid button,#kitLoans button{border:1px solid #ddcda8;background:#fffaec;color:#254539;border-radius:13px;text-align:left;min-height:48px;display:flex;align-items:center;gap:8px;padding:10px;font-size:15px;line-height:1.3}
+#kitGrid button:hover,#kitLoans button:hover{background:#ffe19b}
+#kitGrid [aria-pressed=true]{background:#dfedd5;border-color:#4d805f;box-shadow:inset 0 0 0 1px #4d805f}
+#kitGrid small{font-size:12px;display:block;color:#685d47;margin-top:3px;font-weight:400}
+#kitGrid canvas{position:static;pointer-events:none;width:43px;height:48px;flex:none}
+#kitLoans,#kitOther{margin:16px 0 8px;border-top:1px solid #d5c6a1;padding-top:12px}
+#kitLoans h3{margin:0}
+#kitLoans p{font-size:14px;line-height:1.6}
+#kitLoans div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#kitLoans p{flex-basis:100%;margin:5px 0}
+@media(max-width:480px){
+ #kitNav{top:-12px}
+ #kitGrid button{padding:7px 4px;gap:3px;font-size:14px}
+ #kitGrid canvas{width:32px;height:37px}
+ #kitGrid small{font-size:11px}
+}
+#armory{max-width:min(94vw,620px);max-height:85dvh}
+#armory form button,#kitNav button,#kitGrid button,#kitLoans button{margin:0}
+#armory form button{width:38px;min-height:38px;padding:0}
+#kitLoans button{width:auto}
+#kitGrid button:focus-visible,#kitNav button:focus-visible{outline:3px solid #ad6125;outline-offset:2px}
+@media(min-width:610px){#kitGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#kitGrid button{flex-direction:column;text-align:center;gap:4px}}
+#tools.inside :is(#trip,#mobility,#vehicle),#tools.inside:not(:has(button:not([hidden]):is(#pocket,#armoryOpen))){display:none}

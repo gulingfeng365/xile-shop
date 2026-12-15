@@ -33,12 +33,16 @@
 <button id="turnRight" aria-label="向右旋转 22.5 度" title="向右转（C）">↷</button>
 </div>
 <span id="wallet"></span><div id="tools">
-<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="pocket" hidden>背包</button><button id="armoryOpen" hidden>枪支</button>
+<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="pocket" hidden>背包</button><button id="armoryOpen" hidden>装备</button>
 </div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><div id="orderHud"><output id="orderStatus" hidden></output><output id="hitNotice" aria-live="polite" hidden></output><button id="surrender" hidden></button><button id="throwMode" aria-pressed="false" hidden>投掷模式</button></div><output id="carnival" hidden></output><div id="dashboard" hidden><output id="speedometer"></output><button id="reverse" aria-pressed="false" title="R">倒挡</button><button id="headlamp" title="L">自动灯</button><button id="parkAssist" title="P">泊车</button><button id="operate" hidden title="F">作业</button><button id="horn" title="H">鸣笛</button></div><button id="bearing" hidden></button><button id="task" hidden></button>
 </section>
 <dialog id="streetPhoneDialog" aria-label="随身手机"><form method="dialog"><button aria-label="关闭手机">×</button></form><iframe id="streetPhoneFrame" title="随身手机"></iframe></dialog>
-<dialog id="armory"  aria-label="虚构枪支"><form method="dialog"><button aria-label="关闭枪支面板">×</button></form>
-<h2>虚构枪支</h2><p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
+<dialog id="armory"  aria-label="装备"><form method="dialog"><button aria-label="关闭装备面板">×</button></form>
+<h2>装备</h2>
+<nav id="kitNav" aria-label="装备分区"><button type="button" data-jump="kitTools">随身用品</button><button type="button" data-jump="kitLoans">领用与拾获</button><button type="button" data-jump="kitOther">其他装备</button></nav>
+<div id="kitTools"><p id="kitNow"></p><div id="kitGrid"></div></div>
+<section id="kitLoans"><h3>领用与拾获</h3><div></div></section>
+<h3 id="kitOther">其他装备</h3><p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
 <div id="armoryFilters" role="group" aria-label="枪支分类"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">制式</button><button type="button" aria-pressed="false">土制</button></div>
 <div id="armorySupply"></div><div id="armoryControls"></div><details id="armoryMarket"><summary>街坊交易</summary><div id="armoryTrade"></div></details><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
 <dialog id="inventory" aria-label="随身物品"><form method="dialog"><button aria-label="关闭背包">×</button></form>

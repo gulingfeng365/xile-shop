@@ -1,3 +1,4 @@
+import {counters} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -6,6 +7,9 @@ export const items=[
  ['flute','陶笛','按住吹一首小曲，附近街坊会跟着跳舞。'],
  ['camera','拍立得','给这一刻留影，照片可以存到设备。'],
  ['kite','燕子风筝','放线后试着跑起来，停步时风筝慢慢落下。'],
+ ['rod','钓竿','走到湖心桥、风铃亭或池塘钓点，按操作键抛竿。'],
+ ['bouquet','花束','走近想送花的街坊，按操作键送花。'],
+ ['tableKnife','餐刀','用一份营养餐分出两份餐点，分别恢复 17 和 18 点体力。'],
  ['lantern','纸灯笼','入夜后提灯照亮脚下，按住放出萤火。']
 ];
 const palette=['#ff8063','#ffcd57','#68d9d0','#db91cb','#99d97e'];
@@ -47,7 +51,100 @@ function tone(audio,index){
  level.gain.setValueAtTime(.001,t);level.gain.exponentialRampToValueAtTime(.055,t+.035);
  level.gain.exponentialRampToValueAtTime(.001,t+.33);note.connect(level);level.connect(audio.destination);note.start();note.stop(t+.36)
 }
-export function pocket(canvas,allowed,tell,clear){
+function rod(c){
+ segment(c,8,-11,32,-47,'#623e24',3);
+ segment(c,12,-18,32,-47,'#deb86d',1.5);
+ segment(c,32,-47,35,-17,'#e3cb8c',1);
+ oval(c,13,-16,4,4,'#2c574e');oval(c,13,-16,2,2,'#eabe76');
+ oval(c,35,-17,2,4,'#cf5738');oval(c,35,-15,2,2,'#fff2ca')
+}
+function bouquet(c){
+ for(const d of [-1,0,1]){
+  const x=14+d*7,y=-23+Math.abs(d)*5;
+  segment(c,14,-5,x,y,'#368053',2);
+  for(let i=0;i<6;i++)oval(c,x+Math.cos(i*Math.PI/3)*3.3,y+Math.sin(i*Math.PI/3)*3.3,2.6,2.6,d?'#dd6746':'#ffc445');
+  oval(c,x,y,2,2,'#fff3bb')
+ }
+ paper(c,10,-12,9,4,'#faac57')
+}
+function tableSetting(c,t){
+ c.save();c.translate(14,-14);
+ oval(c,0,2,14,5,'#46675b');oval(c,0,0,14,5,'#fff3cb');
+ const gap=t?3+Math.cos(t/160):1;
+ for(const d of [-1,1]){
+  oval(c,d*(gap+2),-2,5,3,'#b2652e');oval(c,d*(gap+2),-3,4,2.5,'#ffcc6b')
+ }
+ c.rotate(-.45);
+ const h=t?Math.sin(t/100)*2:0;
+ paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
+ paper(c,-2, -4+h,4,9,'#84472e');c.restore()
+}
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give}){
+ const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
+ let saving=false,cutUntil=0;
+ async function save(command){
+  if(saving)return;
+  saving=true;
+  try{
+   const result=await post(command);
+   if(result?.me){tell(result.me.history[0]);return result.me}
+   const message=result?.error||'正在同步，请稍后再试';
+   if(sheet.open)byId('kitNow').textContent=message;
+   else tell(message);
+  }finally{saving=false}
+ }
+ async function select(item){
+  if(saving)return;
+  const q=state()?.me.carried;
+  if(item==='bouquet'&&!flowers()){
+   const message='还没有鲜花，可到花店购买或照料屋顶花园。';
+   if(sheet.open)byId('kitNow').textContent=message;
+   else dialog.querySelector('p').textContent=message;
+   return
+  }
+  if(item&&!free()){
+   const message='请先收起当前手持装备。';
+   if(sheet.open)byId('kitNow').textContent=message;else dialog.querySelector('p').textContent=message;
+   return
+  }
+  if(q&&!q.packed&&!await save({type:'packObject',packed:true,firm:q.firm,ticket:q.ticket}))return;
+  if(sheet.open)sheet.close();
+  set(item)
+ }
+ function refreshKit(){
+  const data=state(),me=data?.me;
+  if(!me)return;
+  const q=me.carried,name=q&&counters[q.firm%12][1];
+  const active=q&&!q.packed?name:items.find(([id])=>id===key)?.[1];
+  byId('kitNow').textContent='手中 · '+(active||(!free()?'其他装备':'空手'))+'　营养餐 '+(me.bag?.[6]||0)+'　分餐 '+(me.servings||0);
+  grid.querySelector('[data-item=bouquet] small').textContent='送花 · '+flowers()+' 束';
+  for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.item===key&&(!q||q.packed)&&free()));
+  const line=document.createElement('p');
+  line.textContent=q?name+' · '+data.firms[q.firm].name+' · '+(q.missing?'未登记':q.found?'拾获':'已登记')+(q.packed?' · 已收纳':' · 手持'):
+    '当前没有领用或拾获的物品。到单位一楼的物品柜可领用。';
+  loans.replaceChildren(line);
+  function action(label,run){
+   const b=document.createElement('button');
+   b.type='button';b.textContent=label;b.onclick=run;loans.append(b)
+  }
+  if(q)action((q.packed?'取出':'收纳')+name,async()=>{
+   if(q.packed&&!free()){byId('kitNow').textContent='请先收起当前手持装备。';return}
+   const next=await save({type:'packObject',packed:!q.packed,firm:q.firm,ticket:q.ticket});
+   if(!next)return;
+   if(q.packed&&key)set('');
+   sheet.close();tell(next.history[0])
+  });
+  if(atCounter())action('打开身边的物品柜',()=>{sheet.close();visitCounter()});
+  if(me.servings)action('吃一份餐点 · +'+(me.servings%2?18:17)+' 体力',async()=>{
+   if(await save({type:'eatServing'}))refreshKit()
+  });
+  if(me.bag?.[6])action('吃一整份营养餐',async()=>{
+   if(await save({type:'eat'}))refreshKit()
+  });
+ }
+ byId('armoryOpen').addEventListener('click',()=>{refreshKit();sheet.scrollTop=0});
+ for(const b of byId('kitNav').children)b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
+
  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
  const list=dialog.querySelector('section'),snap=byId('photo');
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
@@ -60,22 +157,50 @@ export function pocket(canvas,allowed,tell,clear){
   pad.firstElementChild.style.transform=''
  };
  function set(item){
-  reset();key=item;dialog.close();canvas.dataset.item=key;
+  reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
   open.textContent=key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
-  pad.firstElementChild.textContent=({bubble:'发射',umbrella:'收伞',flute:'吹奏',camera:'拍照',kite:'收线',lantern:'萤火'})[key];
+  pad.firstElementChild.textContent=({bubble:'发射',umbrella:'收伞',flute:'吹奏',camera:'拍照',rod:'抛竿',bouquet:'送花',tableKnife:'分餐',kite:'收线',lantern:'萤火'})[key];
   tell(items.find(([id])=>id===key)[2]);
   canvas.focus({preventScroll:true})
  }
- open.onclick=()=>{clear();dialog.showModal()};
+ open.onclick=()=>{clear();dialog.querySelector('p').textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()};
  for(const [item,name,hint] of [...items,['','空手','把物品收回背包。']]){
   const b=document.createElement('button'),small=document.createElement('small');
   b.textContent=name;small.textContent=hint;b.append(small);list.append(b);
-  b.onclick=()=>set(item)
+  b.onclick=()=>select(item);
+  const card=document.createElement('button'),title=document.createElement('span');
+  card.type='button';card.dataset.item=item;card.setAttribute('aria-label',name);
+  const art=document.createElement('canvas');art.width=100;art.height=112;
+  const c=art.getContext('2d');
+  c.scale(2,2);
+  const icon={umbrella:[24,54,.91],flute:[14,54,1.38],kite:[10,88,.63],lantern:[11,49,1.1],
+   camera:[1,50,1.45],bubble:[0,52,1.56],rod:[3,51,1.18],bouquet:[3,49,1.65],tableKnife:[2,50,1.55]}[item];
+  if(icon){
+   c.translate(icon[0],icon[1]);c.scale(icon[2],icon[2]);
+   renderItem(c,{y:0,item},0,0)
+  }else{
+   paper(c,10,22,30,23,'#407463');paper(c,13,17,24,10,'#b67543');paper(c,20,25,10,8,'#ffca65')
+  }
+  const detail=document.createElement('small');
+  detail.textContent=({umbrella:'雨天出行',flute:'演奏',camera:'拍照',kite:'放风筝',lantern:'照明',bubble:'追彩球',rod:'湖畔垂钓',bouquet:'送花',tableKnife:'切分营养餐'})[item]||'收回背包';
+  title.textContent=name;title.append(detail);card.append(art,title);card.onclick=()=>select(item);grid.append(card)
  }
  function use(){
   if(!key||!allowed())return;
+  if(key==='rod'){fish();return}
+  if(key==='bouquet'){
+   const message=give();
+   if(!flowers())set('');
+   tell(message);return
+  }
+  if(key==='tableKnife'){
+   if(!saving&&performance.now()>cutUntil)save({type:'divideMeal'}).then(me=>{
+    if(me&&key==='tableKnife')cutUntil=performance.now()+1000
+   });
+   return
+  }
   if(key==='camera'){
    const image=canvas.toDataURL('image/png');
    snap.querySelector('img').src=image;snap.querySelector('a').href=image;
@@ -157,11 +282,18 @@ export function pocket(canvas,allowed,tell,clear){
   if(score.textContent!==line)score.textContent=line
  }
  function paint(c,t,x,y,active){
-  const ok=!!key&&active;
+  const ok=!!key&&active&&free();
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
   if(!ok){release();last=t;return}
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
+  if(key==='rod'||key==='bouquet'){
+   c.save();c.translate(x,y);c.scale(.76,.76);
+   if(key==='rod')rod(c);else bouquet(c);
+   c.restore()
+  }
+  if(key==='tableKnife'){c.save();c.translate(x,y);c.scale(.76,.76);tableSetting(c,t<cutUntil?t:0);c.restore()}
+  if(key==='camera'){c.save();c.translate(x,y);c.scale(.76,.76);paper(c,6,-21,18,13,'#293934');oval(c,15,-15,5,5,'#7accc1');c.restore()}
   if(key==='bubble')play(c,x,y,dt,t);
   if(key==='umbrella'){c.save();c.translate(x,y);c.scale(.76,.76);canopy(c);c.restore()}
   if(key==='lantern'){
@@ -195,11 +327,14 @@ export function pocket(canvas,allowed,tell,clear){
   }
   c.restore()
  }
- return {paint,release,pose:()=>({item:key,playing:held}),enable:on=>{open.hidden=!on;if(!on&&key)set('')},dancing:()=>key==='flute'&&celebrate>elapsed}
+ return {paint,release,reconcile:q=>{if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')},pose:()=>({item:key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{open.hidden=!on;if(!on&&key)set('')},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
  c.save();c.translate(x,p.y);c.scale(.76,.76);
+ if(p.item==='rod')rod(c);
+ if(p.item==='bouquet')bouquet(c);
+ if(p.item==='tableKnife')tableSetting(c,p.playing?t:0);
  if(p.item==='umbrella')canopy(c);
  if(p.item==='lantern')lantern(c,t);
  if(p.item==='kite'){

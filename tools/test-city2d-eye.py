@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         panel.get_by_role('button',name='地下购买 · 320 元',exact=True).click()
         panel.get_by_role('button',name='装备',exact=True).click()
         panel.get_by_text('彗星 · 手持',exact=True).wait_for()
-        panel.get_by_role('button',name='关闭枪支面板').click()
+        panel.get_by_role('button',name='关闭装备面板').click()
         assert len(wasm)==(0 if mobile else 1)
         page.click('#eyeToggle')
         page.wait_for_selector('#eyeView[data-gun="comet"]')

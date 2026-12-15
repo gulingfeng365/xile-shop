@@ -243,7 +243,7 @@ function destinations(){
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
   $('thumb').classList.toggle('inside',indoor());
-  $('tools').hidden=indoor();$('task').hidden=indoor()||!job;
+  $('tools').hidden=inDetention();$('tools').classList.toggle('inside',indoor());$('task').hidden=indoor()||!job;
   $('places').replaceChildren();buttons.clear();
   for(const [k,[,,name]] of Object.entries(local())){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
@@ -978,11 +978,11 @@ function draw(t){
    figure(ctx,u,v-(!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,pose);
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
-   gear?.paint(ctx,t,u,v,!indoor());ctx.restore();
+   gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();
    ctx.translate(u,v);stand(ctx);
    helper.paint(ctx,t);
    if(item)armory.weapon(ctx,item,facing,shot);
-   else if(carried)parcel(ctx,carried.firm%12);
+   else if(carried&&!carried.packed)parcel(ctx,carried.firm%12);
    ctx.restore()
   }
   if(!scene&&!bridgeRide&&!sports.active())
@@ -1279,7 +1279,7 @@ function greet(p){
   }
   if(!indoor()||p.id.startsWith("civic-"))social(p);
   if(book.flowers>0)$('rides').append(button('送花 ×'+book.flowers,e=>{
-    book.flowers--;const affinity=remember(p,2);e.currentTarget.disabled=true;
+    if(!book.flowers)return;book.flowers--;gear?.reconcile();const affinity=remember(p,2);e.currentTarget.disabled=true;
     $('body').textContent='谢谢你的花！ · 交情 '+affinity
   }));
   modal.showModal()
@@ -2179,7 +2179,22 @@ function setupNpcDialog(){
 if(talk)setupNpcDialog();
 
 
-gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
+gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
+ state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
+ atCounter:()=>atCabinet()&&near()==='counter',visitCounter:()=>daily.counter(),
+ fish:()=>{
+  const k=near();
+  if(k==='湖心桥'||k==='风铃亭'||k?.startsWith('pond-'))castLine();
+  else tell('请先走到湖心桥、风铃亭或池塘钓点。')
+ },
+ flowers:()=>book.flowers||0,
+ give:()=>{
+  if(!book.flowers)return '还没有鲜花。';
+  if(!nearbyPerson)return '请走近要送花的街坊。';
+  book.flowers--;
+  return nearbyPerson.name+' 收到了花 · 交情 '+remember(nearbyPerson,2)
+ }
+});
 const roomKey=()=>indoor()?locationId+':'+(inStore()?1:floor):'street';
 const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
 function cabinetId(){
@@ -2291,7 +2306,7 @@ society=connect(({i,j,id,name},navigate)=>{
    garage.parked=null;garage.selected=0;garage.paint=paintFor(garage,0);saveBook();
    tell('特种车使用资格已失效，车辆已收回。')
   }
-  gear.enable(society.live());weather=sky;
+  gear.enable(society.live());gear.reconcile(society.tradeSnapshot()?.me.carried);weather=sky;
   if(firms.length!==companyList.length||firms.some((f,i)=>f.sites?.length!==companyList[i]?.sites?.length))invalidateRoutines(world);
   companyList=firms;
   refreshMeetings(projects);

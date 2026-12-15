@@ -353,6 +353,24 @@ export function act(s,id,a,payout,spot,peers=[]){
   p.bag[f.sector]=(p.bag[f.sector]||0)+1;
   message='购入'+sectors[f.sector].product+' · '+delta;break
  }
+ case 'packObject':{
+  const q=p.carried;
+  check(q&&q.firm===a.firm&&q.ticket===a.ticket&&typeof a.packed==='boolean','物品已变化，请重新查看');
+  check(!!q.packed!==a.packed,'物品状态已更新');
+  q.packed=a.packed;
+  message=a.packed?'已收进背包，仍保留原领用记录。':'已拿回手里。';break
+ }
+ case 'divideMeal':{
+  check(p.bag[6]>0,'背包里没有营养餐，可到面包房购买');
+  p.bag[6]--;p.servings=(p.servings||0)+2;
+  message='分好了两份餐点，已放入背包。';break
+ }
+ case 'eatServing':{
+  check(p.servings>0&&p.energy<100,'需要一份餐点，且体力未满');
+  const gain=Math.min(100-p.energy,p.servings%2?18:17);
+  p.servings--;p.energy+=gain;
+  message='吃了一份餐点，体力 +'+gain+'，还剩 '+p.servings+' 份。';break
+ }
  case 'eat':
   check(p.bag[6]>0&&p.energy<100,'需要营养餐或体力已满');
   p.bag[6]--;p.energy=Math.min(100,p.energy+35);message='用餐后体力 '+p.energy;break;

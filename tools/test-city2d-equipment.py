@@ -1,0 +1,85 @@
+"""Select everyday gear, split a paid meal and retain a library checkout."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+url=os.environ['CITY_URL']
+out=Path(os.getenv('LIFE_DIR','/tmp/r75'));out.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    for width in [1240,390,320]:
+        mobile=width<500
+        p=b.new_page(viewport={'width':width,'height':760},is_mobile=mobile,has_touch=mobile)
+        p.set_default_timeout(18000)
+        faults=[]
+        p.on('pageerror',lambda e:faults.append(str(e)))
+        def hit(loc):
+            if mobile:loc.tap()
+            else:loc.click()
+        def open_kit():
+            hit(p.get_by_role('button',name='装备',exact=True))
+            p.wait_for_selector('#armory[open]')
+            assert p.locator('#armory').evaluate('e=>e.scrollWidth<=e.clientWidth')
+        def submit(op,fn):
+            with p.expect_response(lambda r:f'"type":"{op}"' in (r.request.post_data or '')) as result:
+                fn()
+            assert result.value.ok,result.value.text()[:150]
+            return result.value.json()
+        p.goto(url+'/life')
+        p.click('[href="/city2d"]')
+        p.wait_for_selector('#armoryOpen')
+        open_kit()
+        p.screenshot(path=out/f'kit-{width}.png')
+        for i,key in enumerate(['umbrella','flute','camera','kite','lantern','rod','bubble','']):
+            if i:open_kit()
+            hit(p.locator(f'#kitGrid [data-item="{key}"]'))
+            p.wait_for_function('k=>game.dataset.item===k',arg=key)
+        v=p.evaluate("""async()=>{
+          const api='/api/world/society',v=await (await fetch(api)).json();
+          const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},
+             body:JSON.stringify({type:'shop',request:crypto.randomUUID(),firm:6,price:v.firms[6].price})});
+          if(!r.ok)throw new Error(await r.text());
+          return r.json()
+        }""")
+        p.reload();p.wait_for_selector('#armoryOpen')
+        open_kit()
+        hit(p.locator('#kitGrid [data-item=tableKnife]'))
+        p.wait_for_selector('#game[data-item=tableKnife]')
+        p.wait_for_selector('#useItem')
+        m=submit('divideMeal',lambda: p.tap('#useItem') if mobile else p.keyboard.press('j'))
+        assert m['me']['servings']==2 and not m['me']['bag']['6']
+        assert m['account']['deposit']==v['account']['deposit']
+        p.screenshot(path=out/f'plate-{width}.png')
+        open_kit()
+        q=submit('eatServing',lambda:hit(p.locator('#kitLoans button').filter(has_text='吃一份餐点')))
+        assert q['me']['energy']==min(100,m['me']['energy']+17)
+        p.keyboard.press('Escape')
+        p.click('#civic')
+        s=p.locator('#society')
+        s.get_by_role('button',name='招聘',exact=True).click()
+        p.select_option('#society section select','5')
+        s.get_by_role('button',name='前往大学',exact=True).click()
+        p.wait_for_selector('#game[data-near="district-0-5"]')
+        p.click('#action');p.click('[data-place="counter"]')
+        p.wait_for_function("game.dataset.near==='counter' && game.dataset.route==='idle'")
+        p.wait_for_timeout(1500)
+        open_kit()
+        hit(p.get_by_role('button',name='打开身边的物品柜'))
+        m=submit('counter',lambda:hit(p.get_by_role('button',name='登记领用',exact=True)))
+        original=m['me']['carried']
+        stock=m['firms'][5]['onShelf']
+        assert stock==v['firms'][5].get('onShelf',4)-1
+        for packed,label in [(True,'收纳植物图鉴'),(False,'取出植物图鉴')]:
+            open_kit()
+            p.get_by_role('button',name=label).scroll_into_view_if_needed()
+            if not packed:p.screenshot(path=out/f'library-{width}.png')
+            m=submit('packObject',lambda:hit(p.get_by_role('button',name=label)))
+            assert m['me']['carried']['packed']==packed
+            assert m['me']['carried']['ticket']==original['ticket']
+            assert m['firms'][5]['onShelf']==stock
+            assert m['me']['servings']==1
+            if packed:
+                p.reload();p.wait_for_selector('#armoryOpen')
+        assert not faults,faults
+        print('Passed equipment, food, stored ticket and reload at',width,flush=True)
+        p.close()
+    b.close()

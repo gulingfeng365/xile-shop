@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     picked = press('拾取彗星', 'pick')
     assert picked['me']['armory']['items']['comet']['finish'] == 1
     press('装备', 'equip', panel.locator('section').first)
-    panel.get_by_role('button', name='关闭枪支面板').click()
+    panel.get_by_role('button', name='关闭装备面板').click()
     player.wait_for_selector('#useItem[data-sidearm]')
     player.screenshot(path=out/'desktop.png')
     game=player.locator('#game').bounding_box()
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     holder.get_by_role('button',name='装备',exact=True).tap()
     holder.get_by_text('彗星 · 手持',exact=True).wait_for()
     mobile.screenshot(path=out/'mobile-panel.png')
-    holder.get_by_role('button',name='关闭枪支面板').tap()
+    holder.get_by_role('button',name='关闭装备面板').tap()
     mobile.wait_for_selector('#game[data-aiming=true]')
     box=mobile.locator('#game').bounding_box()
     mobile.touchscreen.tap(box['x']+box['width']*.58,box['y']+box['height']*.68)
