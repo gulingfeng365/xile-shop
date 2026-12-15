@@ -13,7 +13,7 @@ test('Both model controls preserve draft and saved features',async()=>{
  const elements=new Map(),get=id=>elements.get(id)||elements.set(id,new Element()).get(id);
  const saved=defaultLook();saved.morph.jaw=5;
  const previous={};for(const key of ['document','requestAnimationFrame','fetch'])previous[key]=globalThis[key];
- const stages={};const requests=[];
+ const requests=[];
  globalThis.document={getElementById:id=>get(id),createElement:()=>new Element()};
  globalThis.requestAnimationFrame=fn=>(queueMicrotask(fn),1);
  globalThis.fetch=async(_,opts)=>{requests.push(opts);return new Response(JSON.stringify(opts.method==='PUT'?{...JSON.parse(opts.body),revision:5}:{look:saved,revision:4}),{status:200});};
@@ -30,17 +30,17 @@ test('Both model controls preserve draft and saved features',async()=>{
   const bodies=Object.fromEntries(Object.keys(styles.body).map((k,i)=>[k,get('studio-presets').children[i]]));
   assert.equal(Number(jaw.value),5);
   assert.equal(get('studio-save').disabled,true);
-  set(jaw,'input',12);set(hair,'change','ponytail');const tint=Object.keys(styles.hairTint).at(-1);set(hairTint,'change',tint);
+  set(jaw,'input',12);set(hair,'change','tail');const tint=Object.keys(styles.hairTint).at(-1);set(hairTint,'change',tint);
   for(const body of ['woman','man','balanced']){
    bodies[body].fire('click');
    assert.equal(model.value,body);
    assert.equal(bodies[body].attributes['aria-pressed'],'true');
-   assert.equal(Number(jaw.value),12);assert.equal(hair.value,'ponytail');assert.equal(hairTint.value,tint);
+   assert.equal(Number(jaw.value),12);assert.equal(hair.value,'tail');assert.equal(hairTint.value,tint);
   }
   set(model,'change','woman');assert.equal(bodies.woman.attributes['aria-pressed'],'true');
   await get('studio-form').fire('submit');
   const submitted=JSON.parse(requests.at(-1).body);
-  assert.equal(submitted.look.morph.jaw,12);assert.equal(submitted.look.style.hair,'ponytail');
+  assert.equal(submitted.look.morph.jaw,12);assert.equal(submitted.look.style.hair,'tail');
   assert.equal(submitted.look.style.hairTint,tint);assert.equal(submitted.look.style.body,'woman');assert.equal(submitted.revision,4);
   assert.equal(get('studio-save').disabled,true);
   bodies.woman.fire('click');assert.equal(get('studio-save').disabled,true);
