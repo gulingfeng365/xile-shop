@@ -1,3 +1,4 @@
+import {residentsAt} from './city2d-atlas.js';
 import {resident,industries} from './city2d-jobs.js';
 // Pedestrians are local fictional characters. Only the original store cast uses chat APIs.
 const family='江林沈周徐陆夏唐方乔韩陈黎顾柳何任钟许齐宋杜丁苏白';
@@ -45,6 +46,17 @@ function staff(lot,night,x,y){
   }
   return p
 }
+function locals({area,i,j},hour,venue){
+ return residentsAt(area,i,j,hour).filter(p=>p.venue===venue).map((p,k)=>{
+  const key=(p.home*4019+j)*11;
+  const member=person(key,p.slot,'residential',0,0,0,0);
+  const familyName=family[Math.abs(key+p.family)%family.length];
+  const job=[['排版员','教师','图书管理员'],['理货员','检验员','调度员'],['茶农','护林员','民宿管家']][area.city][p.slot%3];
+  return Object.assign(member,{id:p.id,name:familyName+member.name.slice(1),job,
+    greeting:'我是'+area.name+'的'+job+'，现在正在'+p.phase+'。',
+    reply:'我住在'+area.name+' '+(p.home+1)+' 街，工作地点是 '+(p.work+1)+' 街。每天 '+(7+p.slot%3)+' 点出门。'})
+ })
+}
 export function outsideCrowd(tile,ms,hour=9){
   const {key,x,y,dy}=tile,people=[];
   const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
@@ -63,6 +75,16 @@ export function outsideCrowd(tile,ms,hour=9){
     add('painter',625,479,-1);add('park',245,474,1);add('park',495,190,-1);
     add('wait',333,638,1);add('stroll',598,270,-1);
     return hour>=21||hour<6?people.slice(0,3):people
+  }
+  if(tile.place?.area){
+    const home=tile.lots[0].address;
+    for(const [k,p] of locals(home,hour,-1).entries()){
+      const [dist,d,step]=leg(ms/1000+k*4,270,27);
+      people.push({...p,x:x+38+k%2*435+(d>0?dist:270-dist),y:y+(k%4<2?390:506),dir:d,step})
+    }
+    walk('wait',36,390,249,390,1);
+    walk('errand',500,505,780,505,4);
+    return people
   }
   if(tile.place){
     for(let n=0;n<(hour<6||hour>=21?4:8);n++){
@@ -128,6 +150,10 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
     const supervisor=person(30000+lot.id,night?12:2,role,420,153,0,0);
     supervisor.id='shift-'+lot.plotId+(night?'-night':'-day');
     people[0]=supervisor
+  }
+  if(lot.address&&floor===1){
+    const group=locals(lot.address,hour,lot.address.slot);
+    if(group.length)return [people[0],...group.map((p,i)=>({...p,x:108+i%5*150,y:252+Math.floor(i/5)*190}))]
   }
   return night&&role!=='healthcare'?people.slice(0,1):people
 }

@@ -11,7 +11,7 @@ export function sandbox(path=':memory:'){
  return {db,SOCIETY:'sandbox',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:3600000+(Date.now()-start)*50,rate:50})},
  XILE_DB:{prepare(sql){
   const stmt=db.prepare(sql);
-  return {bind(...args){return {first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args)}},first:()=>stmt.get()}
+  return {bind(...args){return {first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args)}},first:()=>stmt.get(),all:()=>({results:stmt.all()})}
  },batch(stmts){
   db.exec('BEGIN IMMEDIATE');
   try{for(const stmt of stmts)stmt.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
@@ -30,7 +30,7 @@ if(import.meta.main){
  createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||'life';
-  if(file==='api/world/society'){
+  if(['api/world/society','api/world/society/presence'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
@@ -49,5 +49,5 @@ if(import.meta.main){
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
    res.end(data)
   }catch{res.writeHead(404);res.end()}
- }).listen(Number(process.env.PORT||3000))
+ }).listen(Number(process.env.PORT||3000),'127.0.0.1')
 }

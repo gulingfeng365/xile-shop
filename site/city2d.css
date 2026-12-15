@@ -141,3 +141,6 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #transport .swatch{border-radius:50%;min-height:29px;width:29px;padding:0;color:white;text-shadow:0 1px 4px #222;vertical-align:middle}
 #society nav[hidden]{display:none}
 @media(max-width:420px){#tools button{padding:5px 7px;font-size:13px}#tools:not([hidden]){gap:1px}}
+#society progress{accent-color:#27705c;width:100%;height:14px}
+#society article small{line-height:1.65}
+@media(max-width:490px){#society nav{display:grid;grid-template-columns:repeat(4,1fr)}#society nav button{min-height:33px;font-size:13px}}

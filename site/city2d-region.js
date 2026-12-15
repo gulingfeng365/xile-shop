@@ -92,7 +92,17 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
   }
   if(placeInfo){
     const {city,bend}=placeInfo;
-    block.trees=block.trees.filter(([x,y])=>Math.abs(x-420-bend)>74&&
+    if(placeInfo.canal){
+      block.boxes.push([0,0,357,91],[483,0,357,91]);
+      block.trees=block.trees.filter(([,y])=>y>126)
+    }
+    if(placeInfo.promenade){
+      for(const v of [156,226,572,647]){
+        const u=420+bend*(v===156||v===647?.5:1);
+        block.trees.push([u-52,v,0],[u+52,v,1])
+      }
+    }
+    block.trees=block.trees.filter(([x,y])=>(Math.abs(x-420-bend)>74||placeInfo.promenade&&[156,226,572,647].includes(y))&&
       !(city===1&&x>470&&y>480)&&!(city===2&&x<380&&y>480));
     if(city===1)block.boxes.push([525,530,315,158]);
     if(city===2){

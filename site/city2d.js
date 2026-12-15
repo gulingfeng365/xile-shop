@@ -1,9 +1,45 @@
+import {address} from './city2d-jobs.js';
+import {neighborhood} from './city2d-online.js';
 import {cars,colors,transport} from './city2d-transit.js?v=r64';
 import {connect} from './city2d-society.js';
-let society,companyList=[];
+let society,companyList=[],streetEvents=[];
+function applyMeetings(){
+ if(!world)return;
+ for(const e of streetEvents){
+  const tile=world.at(e.i*width,originY(e.j));
+  const id='event-'+e.id;
+  if(tile.stops[id])continue;
+  const host=tile.lots[e.sector%2];
+  const u=host.u+(e.sector%2?78:-78),v=host.v+38;
+  e.x=tile.x+u;e.y=tile.y+v;
+  const box=[u-46,v-24,92,28];
+  tile.boxes.push(box);e.box=box;
+  tile.stops[id]=street[id]=[e.x,e.y+26,e.title,'参与'+e.title,[e.x-47,e.y-90,94,94]];
+  locNames[id]=e.title;guideLines[id]='找'+e.contact+'了解情况。'
+ }
+}
+function refreshMeetings(projects){
+ const current=projects.filter(e=>!e.finished);
+ const unchanged=current.length===streetEvents.length&&current.every((p,n)=>p.id===streetEvents[n].id);
+ if(unchanged){
+  current.forEach((p,n)=>Object.assign(streetEvents[n],p));
+  applyMeetings();return
+ }
+ for(const e of streetEvents){
+  const tile=world.at(e.i*width,originY(e.j)),id='event-'+e.id;
+  tile.boxes=tile.boxes.filter(b=>b!==e.box);
+  delete tile.stops[id];delete street[id];delete locNames[id];delete guideLines[id];
+  if(nav===id){nav='';path=[]}
+ }
+ streetEvents=current.map(p=>({...p,...address(p.city,p.sector)}));
+ // The workplace and project each have their own stable ID.
+ current.forEach((p,n)=>streetEvents[n].id=p.id);
+ applyMeetings();
+ if(!indoor()){destinations();refresh()}
+}
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r64';
 import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r64';
-import {background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r64';
+import {streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r64';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r64';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -137,7 +173,7 @@ function rebuild(){
   }
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,years,register);
-  world.syncFronts(companyList);world.at(x,y);
+  world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
 function chooseRoute(){
@@ -212,6 +248,11 @@ function interact(){
   if(paused()||path.length||$('action').disabled)return;
   if(car){setCar(false);return}
   const k=near();if(!k)return;
+  if(k.startsWith('event-')){
+    const event=streetEvents.find(e=>'event-'+e.id===k);
+    if(event)society.open(event.city,event.sector,undefined,6);
+    return
+  }
   if(!indoor()&&finishJob(k))return;
   if(k==='湖心桥'||k==='风铃亭'||k.startsWith('pond-')){castLine();return}
   clearInput();
@@ -309,6 +350,9 @@ function draw(t){
       crowd.push(...outsideCrowd(tile,t,hour()));
     }
   for(const tile of blocks)animateBlock(ctx,tile,t);
+  if(!indoor())for(const event of streetEvents){
+   if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
+  }
   if(race)raceGate(ctx,...race.gates[race.index],race.index+1);
   ctx.save();ctx.beginPath();ctx.moveTo(x,y);for(const p of path.slice(0,450))ctx.lineTo(...p);
   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#fff4bf';ctx.setLineDash([2,10]);ctx.stroke();ctx.restore();
@@ -344,6 +388,15 @@ function draw(t){
   }
   crowd.sort((a,b)=>a.y-b.y);
   for(const p of crowd)figure(ctx,p.x,p.y,p.color,p.step,p.hat,p.dir,p);
+  const players=online?.nearby()||[];
+  canvas.dataset.nearby=players.length;
+  for(const [i,p] of players.entries()){
+    const u=p.x+(Math.hypot(p.x-x,p.y-y)<36?(i%2?-42:42):0);
+    if(p.vehicle)motor(ctx,u,p.y,p.angle||0,'#bc6241');
+    else figure(ctx,u,p.y,'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,false,Math.sign(-p.dx||1));
+    ctx.save();ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,p.y-69,88,21,7);ctx.fill();
+    ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,p.y-54);ctx.restore()
+  }
   if(!indoor()&&(hour()>=19||hour()<6)){
     ctx.fillStyle='#1523548c';ctx.fillRect(-ox/scale,-oy/scale,w/scale,h/scale);
     ctx.save();ctx.globalCompositeOperation='screen';
@@ -604,6 +657,8 @@ function saveBook(){
   try{localStorage.setItem('ginkgoTravel',JSON.stringify(book))}catch{}
 }
 function clearRoad(u,v,a){
+  const localTile=world.at(u,v);
+  if(localTile?.place?.promenade&&Math.abs(v-localTile.y-localTile.dy-280)>44)return false;
   const r=Math.cos(a),s=Math.sin(a);
   for(const i of [-29,0,29])for(const j of [-12,12])
     if(!walkable(u+i*r-j*s,v+i*s+j*r))return false;
@@ -621,6 +676,7 @@ function setCar(on,vertical=0){
       candidates.push([x+d*radius,tile.y+tile.dy+300,0])
     }
     if(vertical){
+      if(tile.place?.promenade){tell('这里是步行街，沿横向车道前往下一个路口。');return}
       candidates.length=0;
       candidates.push([tile.x+420+(tile.place?.bend||0),tile.y+tile.dy+280,vertical*Math.PI/2])
     }
@@ -956,6 +1012,8 @@ function setupNpcDialog(){
 if(talk)setupNpcDialog();
 
 
+const online=neighborhood(()=>({room:indoor()?locationId+':'+(inStore()?1:floor):'street',
+ x:Math.round(x),y:Math.round(y),vehicle:car}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
   if(navigate){
     if(indoor()){tell('走到街上再开始导航。');return}
@@ -963,10 +1021,11 @@ society=connect(({i,j,id,name},navigate)=>{
   }
   if(car)setCar(false);
   stop();setWaypoint(null);locationId='street';delete canvas.dataset.floor;roomArt=null;
-  world.syncFronts(companyList);world.at(i*width,originY(j));[x,y]=street[id];trail=[];throttle=0;
+  world.syncFronts(companyList);applyMeetings();const tile=world.at(i*width,originY(j));[x,y]=street[id??("stop"+tile.key)];trail=[];throttle=0;
   setOverview(false);destinations();refresh();tell('已到 '+name+'，互动进楼。');canvas.focus({preventScroll:true})
-},()=>{stop();clearInput()},firms=>{
+},()=>{stop();clearInput()},(firms,projects)=>{
   companyList=firms;
+  refreshMeetings(projects);
   if(indoor())return;
   world.syncFronts(firms);
   const current=world.at(x,y);
@@ -975,4 +1034,4 @@ society=connect(({i,j,id,name},navigate)=>{
     destinations();refresh();current.changed=false
   }
   lastPaint=''
-});
+},online);

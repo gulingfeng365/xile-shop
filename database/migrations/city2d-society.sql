@@ -21,3 +21,16 @@ BEGIN
  UPDATE bank_accounts SET deposit=deposit+NEW.delta WHERE user_id=NEW.actor;
 END;
 CREATE INDEX IF NOT EXISTS society_bank_history ON society_receipts(actor,version DESC) WHERE delta!=0;
+
+-- Version 2. Legacy snapshots are promoted atomically on the first write.
+CREATE TABLE IF NOT EXISTS society_entities(
+ kind TEXT NOT NULL, entity_id TEXT NOT NULL, revision INTEGER NOT NULL,
+ body TEXT NOT NULL CHECK(json_valid(body)), PRIMARY KEY(kind,entity_id)
+);
+CREATE INDEX IF NOT EXISTS society_changes ON society_entities(revision);
+CREATE TABLE IF NOT EXISTS society_presence(
+ actor TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ alias TEXT NOT NULL UNIQUE, room TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,
+ vehicle INTEGER NOT NULL, seen INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS society_nearby ON society_presence(room,x,y,seen);

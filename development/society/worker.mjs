@@ -1,3 +1,5 @@
+import {presence} from './presence.mjs';
+import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function hash(token){
@@ -15,25 +17,26 @@ export async function processWorld(env,user=null,command=null){
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
-  const row=await db.prepare('SELECT * FROM society_world WHERE singleton=1').first();
+  const row=await readState(db);
   const {now,paused}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
-  const s=row?JSON.parse(row.body):create(now),before=s.tick;
+  const s=row.state??create(now),before=s.tick;
   if(!paused)advance(s,now);
-  let delta=0,replay=false;
+  let delta=0,replay=false,payout;
   if(command){
-   const receipt=await query('SELECT command FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+   const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
-   if(receipt)replay=true;
-   else delta=act(s,user,command)
+   if(receipt){if(row.version<receipt.version)continue;replay=true}
+   else delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}})
   }
-  if(!paused&&(!row||before!==s.tick||command&&!replay)){
+  if(!paused&&(!row.version||before!==s.tick||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
    try{
     await db.batch([
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
-     query('INSERT OR REPLACE INTO society_world VALUES(1,?,?)',version,JSON.stringify(s))
+     ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
+     ...writeState(db,s,version,row.previous)
     ])
    }catch(e){
     if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
@@ -54,7 +57,7 @@ export default {
  },
  async fetch(req,env){
   const url=new URL(req.url);
-  if(!['enabled','sandbox'].includes(env.SOCIETY)||url.pathname!=='/api/world/society')return reply({},404);
+  if(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname))return reply({},404);
   try{
    if(!['GET','POST'].includes(req.method))return reply({},405);
    const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
@@ -68,8 +71,14 @@ export default {
     const raw=await req.text();
     if(raw.length>800)return reply({},413);
     a=JSON.parse(raw);
+    if(url.pathname.endsWith('/presence')){
+     const clock=await sample(env);
+     if(clock.paused)return reply({nearby:[],paused:true});
+     return reply(await presence(env.XILE_DB,session.user_id,a))
+    }
     if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
    }
+   if(url.pathname.endsWith('/presence'))return reply({},405);
    return reply(await processWorld(env,session.user_id,a))
   }catch(e){
    if(e instanceof RuleError)return reply({error:e.message},409);

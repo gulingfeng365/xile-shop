@@ -1,9 +1,12 @@
+import {resident} from './city2d-jobs.js';
+import {wards,villages,apartment} from './city2d-atlas.js';
 import {industries,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
-export function connect(travel,clear,syncMap){
+export function connect(travel,clear,syncMap,online){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
+ let queued,reading;
  let data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
@@ -34,13 +37,93 @@ export function connect(travel,clear,syncMap){
     const b=button(grid,s.place,()=>visit(city,k));
     el(b,'small',s.name)
    });
+   const guide=card('街区和乡镇','选择站点可直达，交通菜单提供逐站换乘。');
+   const region=el(guide,'select');region.setAttribute('aria-label','选择街区');
+   const areas=[...wards,...villages].filter(w=>w.city===city);
+   areas.forEach((w,i)=>el(region,'option',w.name).value=i);
+   button(guide,'到站下车',()=>{dialog.close();travel(areas[region.value])});
    if(!data)return;
+   const active=data.projects.filter(x=>x.city===city&&!x.finished);
+   button(body,active.length?'街坊求助 · '+active.map(p=>p.title).join('、'):'发起街坊活动',()=>show(6));
    el(body,'h3','城市消息');
    for(const item of data.news.slice(0,8))el(body,'p',item);
    if(!data.news.length)el(body,'p','各行各业正在营业，可以到招聘栏挑选工作。');
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===6){
+   const d=data.districts[city],projects=data.projects.filter(x=>x.city===city);
+   const intro=card(towns[city]+' · 街坊议事','社区信心 '+d.support+' / 100　我的志愿履历 '+(me.service||0)+' 次');
+   for(const [until,title] of [['fairUntil','周末街市营业中'],['schoolUntil','夜校学费减半'],['mealsUntil','夜班食堂供餐中'],['housingUntil','临时床位开放']])
+    if(d[until]>data.tick)el(intro,'small',title+' · 剩余 '+(d[until]-data.tick)+' 班');
+   if(d.housingUntil>data.tick)action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
+   for(const x of projects.filter(p=>!p.finished)){
+    const box=card(x.title+' · '+x.contact+' 联络',x.why+'。剩余 '+(x.due-data.tick)+' 班。');
+    const bar=el(box,'progress');bar.max=x.goal;bar.value=x.progress;
+    el(box,'small','进度 '+x.progress+' / '+x.goal+'　我的贡献 '+x.contributed);
+    const args={project:x.id};
+    button(box,'去现场',()=>visit(city,x.sector));
+    if(!x.volunteered){
+     action(box,'当志愿者','volunteer',args,me.energy<10);
+     if(x.kind==='library'&&(employer?.sector===5||me.training?.[me.firm]))action(box,'来讲一堂课','tutor',args);
+     if(x.kind==='shelter'&&me.lease?.city===city&&me.lease.until>=x.due)action(box,'借出客房','openRoom',args);
+     if(employer?.sector===8&&work?.done)action(box,'调接驳车 · 6','busSeats',args,work.shuttle)
+    }
+    if(me.bag?.[6])action(box,'捐一份餐','donate',args);
+    if(me.bag?.[7])action(box,'用面粉做点心','cook',args);
+    if(!me.bag?.[6]&&!me.bag?.[7])button(box,'去市集备货',()=>show(5));
+    if(employer?.city===city&&employer.sector===0&&me.role>=2&&work?.done&&!x.grant)
+      action(box,'拨付公款 60','grant',args);
+    firms.forEach((f,i)=>{if(f.mine&&f.open&&!f.sealed&&!x.sponsors.includes(i))
+     action(box,f.name+' 赞助 40','sponsor',{...args,firm:i})});
+    for(const msg of x.messages)el(box,'small',msg)
+   }
+   const org=card('我想发起活动','每天一次。报名志愿服务消耗 10 体力，捐赠会从随身物品扣除，不达标也不会返还。');
+   for(const [kind,name] of Object.entries({kitchen:'夜班食堂',shelter:'临时安置点',festival:'周末街市',library:'街坊夜校'})){
+    if(!projects.some(p=>p.kind===kind&&!p.finished))action(org,name,'organize',{kind,city},me.nextProject>data.tick)
+   }
+   for(const x of projects.filter(p=>p.finished))card(x.title+' · '+(x.success?'完成':'未达标'),x.outcome);
+   return
+  }
+  if(tab===5){
+   const meName=online.alias().slice(0,5);
+   const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
+   for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近'));
+   if(me.lease?.until>data.tick){
+    const home=apartment(me.lease.unit);
+    const lease=card(home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
+    button(lease,'回公寓',()=>{dialog.close();travel(home)});
+    action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+   }else{
+    const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
+    const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
+    wards.forEach((ward,n)=>{if(ward.city===city&&!data.occupied.includes(n))el(list,'option',ward.name).value=n});
+    button(rent,'租住七天',()=>sync({type:'lease',unit:Number(list.value)}),!list.options.length||data.paused)
+   }
+   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60);
+   action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
+   for(const [item,count] of Object.entries(me.bag||{}))if(count){
+    const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
+    if(item==='6')action(box,'吃一份','eat',{},me.energy===100);
+    if(!me.offer){
+     const price=el(box,'input');price.type='number';price.min=1;price.max=100;price.value=20;price.setAttribute('aria-label','单价');
+     button(box,'上架一份',()=>sync({type:'sell',item:Number(item),price:price.valueAsNumber}),data.paused)
+    }
+   }
+   el(body,'h3','街坊摊位');
+   if(!data.offers.length)el(body,'p','暂无挂单。可先向商铺购买，再摆摊。');
+   for(const o of data.offers){
+    const box=card(industries[o.item].product+' · '+o.price+' 元','摊位 '+o.id+(o.mine?' · 我的':''));
+    action(box,o.mine?'撤单':'买下',''+(o.mine?'withdrawOffer':'purchase'),{sale:o.id,price:o.price})
+   }
+   el(body,'h3',towns[city]+'商铺');
+   firms.forEach((f,i)=>{
+    if(f.city!==city||![6,7,10].includes(f.sector)||!f.open||f.sealed)return;
+    const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
+    action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
+   });
+   return
+  }
   if(tab===1||tab===2){
    const select=el(body,'select');
    firms.forEach((f,i)=>{if(f.city===city)el(select,'option',industries[f.sector].name+' · '+f.name+(f.mine?'（我的）':'')).value=i});
@@ -48,6 +131,11 @@ export function connect(travel,clear,syncMap){
    const f=firms[firm],s=industries[sector],input=industries[s.input];
    const r=card(f.name+' · '+(!f.open?'破产':f.sealed?'查封中':f.hiring?'招聘中':'停止招聘'),
      input.product+' → '+s.product+'　库存 '+f.stock+' · 已供货 '+f.orders+' 批');
+   if(f.contract!=null){
+    const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
+   }
+   if(f.freight)el(r,'p',firms[f.freight.carrier].name+' 承运 · '+(f.freight.delayed?'延误':'在途')+' · 预计 '+(f.freight.due-data.tick)+' 班后送达');
+   if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');
    if(f.sites?.length)f.sites.forEach((index,n)=>button(r,n?'分店 '+n:'前往总店',()=>{
     dialog.close();travel({...frontage(city,index),name:f.name})
    }));
@@ -57,20 +145,23 @@ export function connect(travel,clear,syncMap){
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':'可直接应聘'));
      const npc=f.crew[i];
-     el(row,'small','候补 '+npc.name+'　'+(npc.memory||'待命'));
+     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
+     const index=(f.city*12+f.sector)*5+i;
+     if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(mine)show(3);else sync({type:'apply',firm,role:i})
-     },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)))
+     },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0)))
     });
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
+    if(f.freight&&(f.mine||employer?.sector===8&&work?.done))action(r,'改道 · 公司支付 5','reroute',{firm});
     if(f.mine&&f.open){
      action(r,'注资 100','invest',{firm});action(r,'分红 50','draw',{firm});
      action(r,f.hiring?'停止招聘':'开放招聘','hiring',{firm});
      action(r,'贷款 500','loan',{firm},!!f.debt);action(r,'增设网点 350','expand',{firm});
      action(r,'违规退税 20','evade',{firm},!!f.violations);
-     const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，每日租金 12，贷款分五天每天还 110。');
-     firms.forEach((g,i)=>{if(g.city===city&&g.sector===s.input&&g.open)
+     const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，跨城另付运费 3，每日租金 12，贷款分五天每天还 110。');
+     firms.forEach((g,i)=>{if(g.sector===s.input&&g.open)
       action(suppliers,(f.contract===i?'已签约 ':'签约 ')+g.name,'contract',{firm,source:i},f.contract===i)})
     }
     if(sector>=3&&f.open){
@@ -97,6 +188,7 @@ export function connect(travel,clear,syncMap){
     else{
      el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
      action(box,j.duty,'duty',{},work.done);action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
+     if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      action(box,'放弃本班','cancel');
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
@@ -117,6 +209,7 @@ export function connect(travel,clear,syncMap){
     const box=card('第 '+c.id+' 号 · '+c.target,c.result||((c.formal?'书面':'口头')+'指令 · '+c.units+' 人 · '+(c.reply||'等待回应')));
     if(c.result)continue;
     const info={caseId:c.id};
+    for(const n of c.witnesses)action(box,'请'+resident(Math.floor(n/5),n%5).name+'作证','witness',{...info,resident:n});
     if(c.proof.length)el(box,'p',c.proof.join('、'));
     if(c.agent){
      action(box,'保留原始指令','retain',info);
@@ -132,8 +225,9 @@ export function connect(travel,clear,syncMap){
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
+  if(busy&&reading&&command&&command.type!=='pulse'&&!queued){queued=command;return}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
-  busy=true;
+  busy=true;reading=!command||command.type==='pulse';
   try{
    const payload=command&&JSON.stringify(command),heartbeat=command?.type==='pulse';
    // An ambiguous financial response must survive unrelated heartbeats.
@@ -144,9 +238,9 @@ export function connect(travel,clear,syncMap){
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(command&&!heartbeat)pending=null;
-   data=result;syncMap(data.firms);last=performance.now();
+   data=result;syncMap(data.firms,data.projects,data.districts);last=performance.now();
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
-   tabs.lastChild.textContent='案件'+(waiting?' '+waiting:'');
+   tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':'三城生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
    if(command&&command.type!=='pulse'){
@@ -160,7 +254,7 @@ export function connect(travel,clear,syncMap){
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
-  }finally{busy=false}
+  }finally{busy=false;if(queued){const next=queued;queued=null;sync(next)}}
  }
  function open(c,k,index,section=1){
   clear();
@@ -168,13 +262,13 @@ export function connect(travel,clear,syncMap){
   notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.work?3:0);sync()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
- citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2?0:tab)};
- ['三城','招聘','企业','我的','案件'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
+ ['三城','招聘','企业','我的','案件','市集','街坊'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&data.me.work?.elapsed<shiftMs)sync({type:'pulse'});
-  else if(data&&dialog.open&&tab>=3)sync()},6000);
+  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work)sync()},30000);
- return {open,hour:()=>data?Math.floor((data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8)%24:null}
+ return {open,live:()=>!!data&&!data.paused,hour:()=>data?Math.floor((data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8)%24:null}
 }

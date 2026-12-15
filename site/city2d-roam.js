@@ -1,3 +1,4 @@
+import {areaAt,districtPlan} from './city2d-atlas.js';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r64';
 
@@ -123,9 +124,16 @@ export function expand(world,years,register){
       plot.plot.plotId=id;
       plot.b={firm,sector,city,name,closed,use:industries[sector].use,height:sector===6?94:168}
     });
-    const tile=makeBlock(i,j,key,plots,world.venues,place);
+    const area=!place&&!center&&!harbor&&!shops.has(key)&&areaAt(i,j);
+    const plan=area?districtPlan(i,j,area,plots,hash(key)):place;
+    const tile=makeBlock(i,j,key,plots,world.venues,plan);
+    if(area){
+      tile.place=plan;
+      for(const [slot,lot] of tile.lots.entries())lot.address={area,i,j,slot}
+    }
     tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
+    if(area){tile.area=area.name+' · '+plan.street;tile.rural=false;tile.zone=['urban','coast','forest'][area.city]}
     if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
     if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}
     if(harbor){

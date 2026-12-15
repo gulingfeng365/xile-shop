@@ -1,3 +1,5 @@
+import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
+import {wards,apartment} from '../../site/city2d-atlas.js';
 import {industries as sectors,address,resident,shiftMs as period} from '../../site/city2d-jobs.js';
 export class RuleError extends Error {}
 function check(ok,reason='当前身份或状态无法执行此操作'){
@@ -9,13 +11,13 @@ function employer(city,sector,name,owner=null,cash=6000){
 }
 export function create(now){
  const firms=Array.from({length:36},(_,i)=>employer(Math.floor(i/12),i%12,address(Math.floor(i/12),i%12).name));
- return {now,tick:Math.floor(now/period),firms,people:{},cases:[],news:[],treasury:300000,
+ return {nextSale:1,now,tick:Math.floor(now/period),firms,people:{},cases:[],news:[],treasury:300000,
   npcs:Array.from({length:180},(_,i)=>({funds:i%5===4?720:200,skill:6+i%8,trust:50+i%40,loyalty:30+i%71,memory:''}))}
 }
 function log(s,text){
  s.news.unshift(text);s.news.length=Math.min(24,s.news.length)
 }
-const person=()=>({firm:null,role:null,xp:{},work:null,suspended:false,review:[],history:[]});
+const person=()=>({bag:{},energy:70,firm:null,role:null,xp:{},work:null,suspended:false,review:[],history:[]});
 const validFirm=f=>f&&f.open&&!f.sealed;
 function transfer(a,b,amount){
  check(Number.isSafeInteger(amount)&&amount>=0&&a.cash>=amount,'企业资金不足');
@@ -24,11 +26,13 @@ function transfer(a,b,amount){
 function supplier(s,f){
  const input=sectors[f.sector].input;
  return s.firms.filter(g=>g.city===f.city&&g.sector===input&&validFirm(g)&&g.stock)
-  .sort((a,b)=>Number(!!b.owner)-Number(!!a.owner)||b.stock-a.stock)[0]
+  .sort((a,b)=>b.stock-a.stock||Number(!!b.owner)-Number(!!a.owner))[0]
 }
 function produce(s,f,source){
- check(validFirm(f)&&validFirm(source)&&source.stock>0,'上游缺货或已停业');
- transfer(f,source,30);source.stock--;source.orders++;f.stock+=2;
+ check(validFirm(f)&&canMake(f,source),'原料尚未到货或已停业');
+ if(source.delivered)f.material--;
+ else{transfer(f,source,30);source.stock--;source.orders++}
+ f.stock+=2;
  f.cash-=2;s.treasury+=2
 }
 function close(s,f){
@@ -38,6 +42,7 @@ function close(s,f){
   if(!p.work&&!p.review.length)Object.assign(p,{role:null,firm:null})
  }
  f.staff=f.staff.filter(id=>s.people[id].work);
+ emergency(s,s.firms.indexOf(f),'破产',log);
  log(s,f.name+' 破产，停止招聘和履约')
 }
 function evidence(c,note){
@@ -80,9 +85,14 @@ function tickCases(s){
    if(c.reply==='举报')npc.loyalty=Math.max(0,npc.loyalty-4)
   }
   if(!c.reply)continue; // designated human must answer personally
+  if(c.press&&!c.published&&!s.firms[f.city*12+11].staff.length){
+   c.published=true;evidence(c,'采访材料');log(s,f.name+' 调查引发媒体关注')
+  }
   if(!c.due){
    if(c.executed){
+    emergency(s,c.target,'停业',log);
     f.sealed=c.id;evidence(c,'现场记录');
+    c.witnesses=s.npcs.flatMap((npc,n)=>Math.floor(n/5)===f.city*12+f.sector&&npc.activity==='在岗'?[n]:[]);
     if(c.authorized)evidence(c,'违规账簿')
    }
    if((!f.owner||f.founder!=null)&&(c.warned||c.executed)){c.appeal=true;evidence(c,'企业申诉')}
@@ -113,9 +123,53 @@ function localBusiness(s){
   f.contract=city*12+sectors[sector].input
  }
 }
+// Goods in transit have already left the supplier and been paid for.
+// Delays do not charge the consignee twice. A closed receiver retains its assets.
+function freight(s,f){
+ const order=f.freight;
+ if(order&&s.tick>=order.due){
+  const carrier=s.firms[order.carrier];
+  if(!validFirm(carrier)||carrier.worksUntil>s.tick){order.due++;order.delayed=true}
+  else{
+   f.material=(f.material||0)+1;f.received=(f.received||0)+1;
+   delete f.freight
+  }
+ }
+ const source=s.firms[f.contract];
+ if(!validFirm(f)||!validFirm(source)||source.city===f.city||!source.stock||
+   f.freight||f.material>=2||f.cash<80||f.stock>=20*f.branches)return;
+ const carrier=source.city*12+8,truck=s.firms[carrier];
+ if(!validFirm(truck)||truck.worksUntil>s.tick)return;
+ transfer(f,source,30);transfer(f,truck,3);
+ source.stock--;source.orders++;
+ f.freight={carrier,source:f.contract,due:s.tick+1,delayed:false}
+}
+function supply(s,f){
+ if(f.material)return {delivered:true};
+ return f.contract==null?supplier(s,f):s.firms[f.contract]
+}
+function canMake(f,source){
+ return source?.delivered||validFirm(source)&&source.city===f.city&&source.stock>0
+}
+export function quote(f){
+ return (f.owner?27:18)+(f.freight||f.received?3:0)+(f.stock<3?6:f.stock>=14&&f.cash>6200?-3:0)
+}
 function runPeriod(s){
+ // Freight hub in Yunbu imports wheat from Songze. Xile buys flour from Yunbu.
+ if(s.firms[20].contract==null)s.firms[20].contract=34;
+ if(s.firms[6].contract==null)s.firms[6].contract=19;
+ if(s.firms[32].contract==null)s.firms[32].contract=22;
+ if(s.firms[18].contract==null)s.firms[18].contract=7;
+ for(const f of s.firms)freight(s,f);
+ for(const [n,npc] of s.npcs.entries()){
+  npc.household=Math.floor(n/3);
+  const shift=(s.tick+2+n%5)%6;
+  npc.activity=shift===0?'在家休息':shift===1?'出门通勤':shift===4?'购买晚餐':shift===5?'回家探亲':'在岗';
+  npc.energy=Math.min(100,Math.max(0,(npc.energy??75)+(shift===0?25:-6)))
+ }
  if(s.tick%6===1)localBusiness(s);
  tickCases(s);
+ advanceCommunity(s,log);
  for(const [i,f] of s.firms.entries()){
   if(!validFirm(f))continue;
   const base=f.city*12,bank=s.firms[base+3],landlord=s.firms[base+9];
@@ -132,9 +186,10 @@ function runPeriod(s){
   // Return part of the city tax as a resident allowance.
   const recipient=households.reduce((a,b)=>a.funds<b.funds?a:b);
   if(s.treasury>=2&&recipient.funds<200){s.treasury-=2;recipient.funds+=2}
-  const price=f.owner?22:18;
+  const price=quote(f);
   if(f.stock&&market.funds>=price){
-   market.funds-=price;f.cash+=price;f.stock--
+   market.funds-=price;f.cash+=price;f.stock--;
+   if(f.sector===6){market.energy=Math.min(100,market.energy+20);market.meal=f.name}
   }
   const present=f.staff.map(k=>s.people[k]).filter(p=>active(p,s.tick*period));
   f.cover=5-present.length;
@@ -143,11 +198,13 @@ function runPeriod(s){
   let role=s.tick%5;
   while(present.some(p=>p.role===role))role=(role+1)%5;
   const npc=s.npcs[who+role],job=sectors[f.sector].jobs[role];
-  const source=f.contract!=null?s.firms[f.contract]:supplier(s,f);
-  if(!validFirm(source)||!source.stock||f.cash<32+job.pay||f.stock>=(f.owner?4:20)*f.branches){
+  const source=supply(s,f);
+  if(!canMake(f,source)||f.cash<32+job.pay||f.stock>=(f.owner?4:20)*f.branches){
    npc.memory='等待资金、原料或出货';continue
   }
-  produce(s,f,source);f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
+  if(f.sector===4&&s.districts[f.city].mealsUntil>s.tick&&s.tick%2===0)f.stock+=2;
+  else produce(s,f,source);
+  f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
   npc.memory=f.name+' · '+job.duty;
   if(f.contract!=null)f.contracts++;
   if(f.founder!=null&&f.cash>=900&&f.branches<3){
@@ -168,19 +225,101 @@ function leave(s,id,p){
  }
  p.firm=p.role=null
 }
-export function act(s,id,a){
+export function act(s,id,a,payout){
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=industry?.jobs[p.role];
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
  check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
+ p.bag??={};p.energy??=70;initializeCommunity(s);
+ if(commonActions.includes(a.type)){
+  message=communityAction(s,id,p,a,{check,log});
+  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
+ }
  switch(a.type){
+ case 'lease':{
+  check(Number.isInteger(a.unit)&&wards[a.unit]&&(!p.lease||p.lease.until<=s.tick),'请先等当前租期结束');
+  check(!Object.values(s.people).some(q=>q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
+  const house=apartment(a.unit),landlord=s.firms[house.city*12+9];
+  check(validFirm(landlord));landlord.cash+=60;delta=-60;
+  p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
+ }
+ case 'rest':
+  check(!w&&(p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
+  p.rested=s.tick;p.energy=Math.min(100,p.energy+30);message='休息后体力 '+p.energy;break;
+ case 'study':
+ case 'clinic':{
+  const studying=a.type==='study';
+  check(validFirm(f)&&f.sector===(studying?5:4)&&f.stock>0);
+  if(studying){
+   check(current&&p.studied!==s.tick&&xp>=1,'需要本单位实际出勤记录，每班最多进修一次');
+   p.studied=s.tick;p.training??={};p.training[p.firm]=1;
+   message='完成在职进修，任命考核可抵一班'
+  }else{
+   check(p.energy<=60,'体力低于或等于 60 时可接受护理');
+   p.energy=Math.min(100,p.energy+40);message='护理后体力 '+p.energy
+  }
+  f.stock--;delta=studying&&!(s.districts[f.city].schoolUntil>s.tick)?-24:-12;f.cash-=delta;break
+ }
+ case 'shareMeal':{
+  check(Number.isInteger(a.resident)&&s.npcs[a.resident]&&p.bag[6]>0);
+  p.friends??={};const bond=p.friends[a.resident]??={trust:0};
+  check(bond.tick!==s.tick,'这班刚送过餐');
+  p.bag[6]--;bond.tick=s.tick;bond.trust=Math.min(10,bond.trust+1);
+  const npc=s.npcs[a.resident];npc.energy=Math.min(100,(npc.energy??70)+20);
+  message='一起吃了顿饭，交情 '+bond.trust;break
+ }
+ case 'shop':{
+  check(validFirm(f)&&[6,7,10].includes(f.sector)&&f.stock>0,'库存不足或停业');
+  check(a.price===quote(f),'报价已变化，请刷新');
+  delta=-quote(f);f.cash-=delta;f.stock--;
+  p.bag[f.sector]=(p.bag[f.sector]||0)+1;
+  message='购入'+sectors[f.sector].product+' · '+delta;break
+ }
+ case 'eat':
+  check(p.bag[6]>0&&p.energy<100,'需要营养餐或体力已满');
+  p.bag[6]--;p.energy=Math.min(100,p.energy+35);message='用餐后体力 '+p.energy;break;
+ case 'sell':{
+  check(!p.offer&&Number.isInteger(a.item)&&p.bag[a.item]>0&&Number.isInteger(a.price)&&a.price>=1&&a.price<=100);
+  s.nextSale??=1;
+  p.bag[a.item]--;p.offer={id:s.nextSale++,item:a.item,price:a.price};
+  message='挂单出售'+sectors[a.item].product;break
+ }
+ case 'withdrawOffer':
+  check(p.offer&&a.sale===p.offer.id);
+  p.bag[p.offer.item]++;delete p.offer;message='已撤下商品';break;
+ case 'purchase':{
+  const entry=Object.entries(s.people).find(([,other])=>other.offer&&other.offer.id===a.sale);
+  check(entry&&entry[0]!==id&&payout,'商品已售出或已撤单');
+  const [seller,other]=entry,{price,item}=other.offer;
+  check(price===a.price,'报价不匹配');
+  payout(seller,price);delta=-price;
+  p.bag[item]=(p.bag[item]||0)+1;
+  delete other.offer;
+  other.history.unshift(sectors[item].product+' 售出 +'+price);other.history.length=Math.min(12,other.history.length);
+  message='交易成功 · '+sectors[item].product+' −'+price;break
+ }
+ case 'roadworks':{
+  check(current?.sector===9&&w?.done&&!w.project&&s.treasury>=100&&validFirm(current));
+  const hub=s.firms[current.city*12+8];
+  check(!(hub.worksUntil>s.tick),'已有道路施工');
+  hub.worksUntil=s.tick+3;w.project=true;s.treasury-=100;current.cash+=100;
+  message=hub.name+' 改造施工，发货暂停三班';log(s,message);break
+ }
+ case 'reroute':{
+  check(f?.freight&&validFirm(f)&&(own||current?.sector===8&&w?.done&&!w.rerouted));
+  const carrier=s.firms[f.city*12+8];
+  check(validFirm(carrier)&&!(carrier.worksUntil>s.tick));
+  transfer(f,carrier,5);f.freight.carrier=f.city*12+8;f.freight.due=s.tick+1;
+  if(!own)w.rerouted=true;
+  message=f.name+' 已改由本地货运站接货';log(s,message);break
+ }
  case 'apply':{
   const j=sectors[f?.sector]?.jobs[a.role];
   check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
   check(!f.staff.some(k=>s.people[k].role===a.role),'岗位已有人任职');
-  check(!j.requires||p.firm===a.firm&&xp>=j.requires&&f.reputation>=50,'任命需要本单位履历和良好信誉');
+  check(!j.requires||p.firm===a.firm&&xp+(p.training?.[p.firm]||0)>=j.requires&&f.reputation>=50,'任命需要本单位履历和良好信誉');
   leave(s,id,p);p.firm=a.firm;p.role=a.role;f.staff.push(id);
   message=j.requires?'通过资格审查，获任命为'+j.title:'入职成功 · '+j.title;
   if(j.requires)log(s,f.name+' · '+j.title+' 已获任命');
@@ -189,6 +328,7 @@ export function act(s,id,a){
  case 'quit':leave(s,id,p);break;
  case 'start':
   check(validFirm(current)&&job&&!w,'无法接班');
+  check(p.energy>=10,'需要先用餐、休息或接受护理');
   p.work={elapsed:0,last:s.now,done:false};message='开始值班 · '+job.duty;break;
  case 'pulse':
   check(w);
@@ -196,8 +336,8 @@ export function act(s,id,a){
   w.last=s.now;return 0;
  case 'duty':
   check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
-  produce(s,current,current.contract==null?supplier(s,current):s.firms[current.contract]);
-  current.cash-=job.pay;w.escrow=job.pay;w.done=true;message=job.duty+'完成，产出两份'+industry.product;break;
+  produce(s,current,supply(s,current));
+  current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);message=job.duty+'完成，产出两份'+industry.product;break;
  case 'deliver':{
   check(w?.done&&!w.delivered&&validFirm(current)&&validFirm(f)&&current.stock&&f.cash>=32&&
    f.city===current.city&&sectors[f.sector].input===current.sector&&
@@ -223,7 +363,7 @@ export function act(s,id,a){
  case 'hiring':check(own&&validFirm(f));f.hiring=!f.hiring;break;
  case 'contract':{
   const g=s.firms[a.source];
-  check(own&&validFirm(f)&&Number.isInteger(a.source)&&validFirm(g)&&g.city===f.city&&g.sector===sectors[f.sector].input);
+  check(own&&validFirm(f)&&Number.isInteger(a.source)&&validFirm(g)&&g.sector===sectors[f.sector].input);
   f.contract=a.source;message='签约 '+g.name+' · 每批 30';break
  }
  case 'loan':{
@@ -250,10 +390,15 @@ export function act(s,id,a){
    complainant:direct?null:id,deputy:(base+1)*5+s.tick%3,formal,units,cost,authorized:!!f.violations&&formal,proof:formal?['签发文件']:[],result:''});
   message='已立案 · 调派 '+units+' 人，公务车 '+units/2+' 辆';break
  }
- case 'reply':case 'appeal':case 'publish':case 'audit':case 'retain':{
+ case 'witness':case 'reply':case 'appeal':case 'publish':case 'audit':case 'retain':{
   const c=s.cases.find(c=>c.id===a.caseId&&!c.result);check(c);
   const target=s.firms[c.target],local=current?.city===target.city;
-  if(a.type==='reply'){
+  if(a.type==='witness'){
+   check(c.executed&&(target.owner===id||local&&current.sector===2||c.press&&local&&current.sector===11));
+   const n=a.resident;
+   check(Number.isInteger(n)&&Math.floor(n/5)===target.city*12+target.sector&&p.friends?.[n]?.trust>=2&&c.witnesses?.includes(n),'需现场目击且与你熟悉的员工');
+   evidence(c,'目击证言');message='已提交现场员工证言'
+  }else if(a.type==='reply'){
    check(c.agent===id&&!c.reply&&['执行','要求补件','拒绝','举报','通知老板','联系记者'].includes(a.choice));
    respond(c,a.choice)
   }else if(a.type==='retain'){
@@ -293,13 +438,16 @@ export function view(s,id){
   const agent=c.agent===id,boss=c.boss===id,owner=target.owner===id&&(c.warned||c.executed),
    media=local&&workplace.sector===11&&c.press,audit=local&&workplace.sector===2&&me.role===3;
   if(!(agent||boss||owner||media||audit||c.published||c.result||c.complainant===id))continue;
-  cases.push({id:c.id,target:target.name,agent,boss,owner,media,audit,units:c.units,formal:c.formal,
+  cases.push({id:c.id,target:target.name,
+   witnesses:!c.result&&(owner||audit||media)?(c.witnesses||[]).filter(n=>me.friends?.[n]?.trust>=2):[],agent,boss,owner,media,audit,units:c.units,formal:c.formal,
    proof:agent||boss||audit?c.proof:[],reply:agent||audit?c.reply:c.reply?'已处理':'',appeal:c.appeal,published:c.published,result:c.result})
  }
- return {now:s.now,me,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,mine:owner===id,violations:owner===id?violations:undefined,
+ const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
+ const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
+ return {...communityView(s,id),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+  firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    staff:staff.map(k=>s.people[k].role),crew:sectors[f.sector].jobs.map((j,r)=>{
     const n=(f.city*12+f.sector)*5+r;
-    return {...resident(f.city*12+f.sector,r),memory:s.npcs[n].memory}
+    return {...resident(f.city*12+f.sector,r),memory:s.npcs[n].memory,activity:s.npcs[n].activity,household:s.npcs[n].household,energy:s.npcs[n].energy,meal:s.npcs[n].meal}
    })}))}
 }

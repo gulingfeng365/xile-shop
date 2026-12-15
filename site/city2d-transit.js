@@ -1,3 +1,5 @@
+import {wards,villages} from './city2d-atlas.js';
+import {towns} from './city2d-jobs.js';
 import {districts} from './city2d-roam.js?v=r64';
 import {width,originY} from './city2d-region.js?v=r64';
 import {vehicleScene} from './city2d-art.js?v=r64';
@@ -21,6 +23,13 @@ export const lines=[
  ['渡轮','南海航线','#226f80',7,'云埠码头 南湾港 椰风港 珊瑚湾 东海岸'],
  ['渡轮','北海航线','#226f80',7,'北辰港 冰镜湾 长桥港']
 ].map(([mode,name,color,seconds,path])=>({mode,name,color,seconds,path:path.split(' ')}));
+const trunk=lines.slice(),feeds=new Map(),routes=new Map();
+for(const area of [...wards,...villages]){
+ const {name,hub,city,village}=area;
+ const line={mode:village?'大巴':'公交',name:name+(village?'乡村客运':'社区接驳'),
+  color:village?'#925f3a':'#22765c',seconds:village?6:3,path:[hub,name],city};
+ stops.set(name,area);lines.push(line);feeds.set(name,line)
+}
 export function nearest(x,y){
  let station,dist=Infinity;
  for(const s of stops.values()){
@@ -31,6 +40,15 @@ export function nearest(x,y){
 }
 // A route is a list of adjacent station pairs. Prefer fewer transfers.
 export function itinerary(from,to,network=lines){
+ if(network===lines){
+  if(from===to)return [];
+  const a=feeds.get(from),b=feeds.get(to),u=a?.path[0]||from,v=b?.path[0]||to;
+  const key=u+'|'+v;
+  if(!routes.has(key))routes.set(key,itinerary(u,v,trunk));
+  const path=routes.get(key);
+  if(!path)return;
+  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
+ }
  const queue=[{at:from,legs:[],cost:0}],seen=new Set();
  while(queue.length){
   queue.sort((a,b)=>b.cost-a.cost);
@@ -74,7 +92,8 @@ export function transport({position,arrive,garage,drive,locate}){
   const label=add(panel,'label','从 '+from+' 出发　');
   const select=add(label,'select','');
   select.setAttribute('aria-label','目的站');
-  for(const name of stops.keys())if(name!==from)add(select,'option',name).value=name;
+  const groups=['干线',...towns].map(t=>{const g=add(select,'optgroup','');g.label=t;return g});
+  for(const [name,stop] of stops)if(name!==from)add(groups[(stop.city??-1)+1],'option',name).value=name;
   select.value=to;select.onchange=()=>{to=select.value;plan()};
   const first=legList[0].line;
   draw(first.mode,first.color);
@@ -88,8 +107,9 @@ export function transport({position,arrive,garage,drive,locate}){
   }
   note('免费接驳至起点 · '+legList.length+' 站 · 乘车动画约 '+legList.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
   btn(panel,'上车出发',()=>{trip=legList.slice();ride()}).className='primary';
-  add(panel,'h3','全部线路 · 选择沿线站点');
+  add(panel,'h3','干线与当前接驳 · 其余线路可从目的站选择');
   for(const line of lines){
+   if(line.city!=null&&!line.path.includes(to)&&line.path[1]!==from)continue;
    const row=add(panel,'div',line.mode+' · '+line.name);row.style.borderColor=line.color;
    add(row,'br','');
    for(const name of line.path)btn(row,name,()=>{to=name;plan(line);panel.scrollTop=0}).disabled=name===from
