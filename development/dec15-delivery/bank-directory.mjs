@@ -21,8 +21,8 @@ const JS=`
   const data=await res.json();if((!res.ok&&res.status!==409)||data.bank!==bank)throw Error();
   account.hidden=true;button.hidden=data.debitCard==='issued'||data.debitCard==='revoked';
   card.dataset.mode=data.debitCardRef?'owned':'preview';
-  if(!data.debitCardRef){card.querySelector('[data-card-ref]').textContent='领取后显示凭证编号';card.querySelector('[data-card-status]').textContent=data.debitCard==='revoked'?'领取已被停用':'未领取 · 样式预览';}
-  if(data.debitCardRef){card.querySelector('[data-card-ref]').textContent='凭证编号 · •••• '+data.debitCardRef;card.querySelector('[data-card-status]').textContent=data.debitCard==='revoked'?'已撤销':'已领取';}
+  if(!data.debitCardRef){card.querySelector('[data-card-ref]').textContent='尚未开卡';card.querySelector('[data-card-status]').textContent=data.debitCard==='revoked'?'领取已被停用':'未领取 · 样式预览';}
+  if(data.debitCardRef){card.querySelector('[data-card-ref]').textContent='•••• '+data.debitCardRef;card.querySelector('[data-card-status]').textContent=data.debitCard==='revoked'?'已撤销':'已领取';}
   button.dataset.action=data.opened?'claim-debit-card':'open-zero-account';
   button.textContent=data.opened?'领取银行卡':'开立账户';
   if(data.opened){say(data.debitCard==='issued'?'银行卡已领取。本卡仅在游戏内登记，支付尚未开通。':data.debitCard==='revoked'?'银行卡已由站长撤销，不能自行重新领取。':'账户已开立，可领取一张本行银行卡。存款和支付未开通。');}
@@ -43,7 +43,7 @@ async function load(claim=false){button.disabled=true;try{
  const d=await r.json();if(d.bank!==bank)throw Error();
  const st=d.creditCard;card.dataset.mode=d.creditCardRef?'owned':'preview';
  card.querySelector('[data-card-status]').textContent=st==='issued'?'已领取 · 未开通授信':st==='revoked'?'已撤销':'未领取 · 样式预览';
- card.querySelector('[data-card-ref]').textContent=d.creditCardRef?'凭证编号 · •••• '+d.creditCardRef:'领取后显示凭证编号';
+ card.querySelector('[data-card-ref]').textContent=d.creditCardRef?'•••• '+d.creditCardRef:'尚未开卡';
  button.hidden=!d.opened||st!=='unclaimed';
  status.textContent=!d.opened?'请先在本行账户页开户。':st==='revoked'?'凭证已由站长撤销，不能自行重新领取。':'可用额度：0 联邦币。未启用消费、授信或还款合同。';
  }catch{status.textContent='暂时无法核对凭证，请稍后刷新。';}finally{button.disabled=false;}}
@@ -105,6 +105,12 @@ export async function partnerAccount(req,db,bank){
  }catch{return deny('UNAVAILABLE',503);}
 }
 const HARD_CSS=`
+#xd-bank-directory .bank-plastic.xd-partner-card{position:relative;isolation:isolate;box-sizing:border-box;width:min(100%,25rem);max-width:100%;margin:.65rem 0 .5rem}
+#xd-bank-directory .bank-plastic.xd-partner-card[data-bank=wangxian]{background:radial-gradient(at 17% 13%,#466965,#274b49 76%);border-color:#40625b}
+#xd-bank-directory .bank-plastic.xd-partner-card[data-bank=xueyang]{background:radial-gradient(at 17% 13%,#72505a,#4d303f 76%);border-color:#6e4d56}
+#xd-bank-directory .xd-partner-card .xd-card-engraving{position:absolute;inset:0;width:100%;height:100%;color:#f2ddba;pointer-events:none;z-index:-1;opacity:.4}
+#xd-bank-directory .xd-partner-card .xd-partner-card-status{margin-left:.5rem;letter-spacing:0;font-size:inherit;white-space:normal}
+
 
 .bank-hero.xd-bank-home-hero{padding-block:clamp(1.1rem,3vw,2rem);min-height:0;margin-block-end:0}
 #xd-bank-directory .xd-bank-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
@@ -158,9 +164,15 @@ const bankArt={
  xueyang:'<svg viewBox="0 0 480 300" aria-hidden="true" class="xd-card-engraving"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M490 23 250 300H355L490 146zM471 5 226 290M457 0 205 293M442 0 191 297M421 0 174 295M495 50 279 299M497 71 300 300M499 91 319 300M504 110 339 300M548 139 402 300M525 139 383 300" opacity=".5"/><path d="M388 81 481 175 388 269 295 175zM388 99 464 175 388 252 312 175zM388 115 449 175 388 235 328 175z" opacity=".35"/></g></svg>'
 };
 function cardArt(bank, managed=false){
+ if(Object.hasOwn(bankArt,bank))
+  return '<article class="bank-plastic xd-partner-card" '+(managed?'data-partner-debit-card ':'')+'data-bank="'+bank+'" data-mode="preview" aria-label="'+names[bank]+'游戏银行卡">'+
+   bankArt[bank]+'<span class="bank-plastic-name">'+names[bank]+'</span>'+
+   '<span class="bank-plastic-chip" aria-hidden="true"></span>'+
+   '<span class="bank-card-number" data-card-ref>尚未开卡</span>'+
+   '<span class="bank-plastic-mark">FEDERAL COIN <span aria-hidden="true">'+(bank==='wangxian'?'✦':'◆')+'</span><span class="xd-partner-card-status" data-card-status>'+ (managed?'未领取 · 样式预览':'样式预览')+'</span></span></article>';
  return '<article class="xd-virtual-card" '+(managed?'data-partner-debit-card ':'')+'data-bank="'+bank+'" data-mode="preview" aria-label="'+names[bank]+'游戏银行卡">'+(bankArt[bank]??'')+
   '<header><strong>'+names[bank]+'</strong><span aria-hidden="true" class="xd-card-mark">'+mark[bank]+'</span></header>'+
-  '<p class="xd-card-type">游戏银行卡</p><p data-card-ref>'+(managed?'领取后显示凭证编号':'凭证编号仅对持卡人显示')+'</p>'+
+  '<p class="xd-card-type">游戏银行卡</p><p data-card-ref>'+(managed?'尚未开卡':'凭证编号仅对持卡人显示')+'</p>'+
   '<footer><span data-card-status>'+(managed?'未领取 · 样式预览':'样式预览')+'</span><small>喜乐世界 · 非支付卡</small></footer></article>';
 }
 function nativeLoanContents(s){
@@ -200,7 +212,7 @@ export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}
   if(u.pathname==='/bank/partner-credit-v1.js')return new Response(req.method==='HEAD'?null:CREDIT_JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
   if(u.pathname==='/bank/partner-opening-v1.js')return new Response(req.method==='HEAD'?null:JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'public,max-age=120','x-content-type-options':'nosniff'}});
   if(u.pathname==='/bank/partner-loan-tab-v1.js')return new Response(req.method==='HEAD'?null:PARTNER_LOAN_JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
-  if(u.pathname==='/bank/directory-v8.css'||u.pathname==='/bank/directory-v7.css'||u.pathname==='/bank/directory-v6.css'||u.pathname==='/bank/directory-v5.css'||u.pathname==='/bank-directory-v1.css')return new Response(req.method==='HEAD'?null:HARD_CSS,{headers:{'content-type':'text/css; charset=UTF-8','cache-control':'public,max-age=120'}});
+  if(u.pathname==='/bank/directory-v9.css'||u.pathname==='/bank/directory-v8.css'||u.pathname==='/bank/directory-v7.css'||u.pathname==='/bank/directory-v6.css'||u.pathname==='/bank/directory-v5.css'||u.pathname==='/bank-directory-v1.css')return new Response(req.method==='HEAD'?null:HARD_CSS,{headers:{'content-type':'text/css; charset=UTF-8','cache-control':'public,max-age=120'}});
   const parts=u.pathname.split('/');
   const valid=parts.length===4&&parts[0]===''&&parts[1]==='bank'&&Object.hasOwn(names,parts[2])&&['deposit','credit','loan'].includes(parts[3]);
   if(!valid&&!['/bank','/bank.html','/bank/'].includes(u.pathname))return new Response(null,{status:404});
@@ -225,7 +237,7 @@ export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}
    .on('link[href^="bank.css"]',{element(e){const href=e.getAttribute('href');if(href)e.setAttribute('href','/'+href);}})
    .on('a[href="account.html#desk"]',{element(e){e.setAttribute('href','/account#desk');}})
    .on('meta[name="description"]',{element(e){e.setAttribute('content','喜乐站内银行目录、虚拟联邦币存款、信用卡和贷款服务。');}})
-   .on('head',{element(e){e.append('<link rel="stylesheet" href="/bank/directory-v8.css">'+(legacyCredit?'<script defer src="/credit.js?v=2"></script>':'')+(nativeLoan?'<link rel="stylesheet" href="/loan.css?v=1"><script defer src="/loan.js?v=1"></script>':'')+(service==='loan'&&bank!=='yuandan'?'<script defer src="/bank/partner-loan-tab-v1.js"></script>':'')+(bank!=='yuandan'&&service==='credit'?'<script defer src="/bank/partner-credit-v1.js"></script>':'')+(bank!=='yuandan'&&service==='deposit'?'<script defer src="/bank/partner-opening-v1.js?v=4"></script>':''),{html:true});}})
+   .on('head',{element(e){e.append('<link rel="stylesheet" href="/bank/directory-v9.css">'+(legacyCredit?'<script defer src="/credit.js?v=2"></script>':'')+(nativeLoan?'<link rel="stylesheet" href="/loan.css?v=1"><script defer src="/loan.js?v=1"></script>':'')+(service==='loan'&&bank!=='yuandan'?'<script defer src="/bank/partner-loan-tab-v1.js"></script>':'')+(bank!=='yuandan'&&service==='credit'?'<script defer src="/bank/partner-credit-v1.js"></script>':'')+(bank!=='yuandan'&&service==='deposit'?'<script defer src="/bank/partner-opening-v1.js?v=4"></script>':''),{html:true});}})
    .on('#bank-title',{element(e){e.setInnerContent('银行');}})
    .on('.bank-hero',{element(e){e.setAttribute('class',(e.getAttribute('class')||'bank-hero')+' xd-bank-home-hero');}})
    .on('.bank-hero p',{element(e){e.remove();}})
