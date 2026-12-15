@@ -804,6 +804,9 @@ function social(p){
     request.textContent='带路';request.onclick=()=>{modal.close();guideJob()}
   });
   $('rides').append(follow,request);
+  if(society.live()&&p.id.startsWith('civic-')){
+   $('rides').append(button('留个联系方式',()=>{modal.close();society.contact(Number(p.id.slice(6)))}))
+  }
   if(indoor()&&!inStore()&&p.id.startsWith('civic-')){
     const lot=world.venues.get(here());
     $('rides').append(button('询问招聘',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)}))

@@ -149,3 +149,26 @@ test('independent crews, real public service payment, cooperative rescue and deb
  act(s,'resident',{type:'complain',firm:36});
  assert.equal(total(),before+1100)
 });
+
+test('family care belongs to everyone, introductions and reciprocity remain personal',()=>{
+ const s=create(0);
+ const talk=(id,type,args={})=>act(s,id,{type,resident:30,...args});
+ for(const id of ['lin','wang'])talk(id,'introduce');
+ const task=view(s,'lin').contacts[0];
+ talk('lin','helpNeighbor',task.kind?{day:0,kind:task.kind}:{});
+ assert.ok(view(s,'wang').contacts[0].done);
+ assert.throws(()=>talk('wang','helpNeighbor',{day:0,kind:task.kind}));
+ talk('lin','shop',{firm:6,price:quote(s.firms[6])});
+ talk('lin','shareMeal');
+ talk('lin','introduceFriend');
+ assert.equal(view(s,'lin').contacts.length,2);
+ assert.equal(view(s,'wang').contacts.length,1);
+ const before=s.firms[6].cash;
+ talk('lin','askFavor');
+ assert.equal(s.firms[6].cash,before+18);
+ assert.throws(()=>talk('lin','askFavor'));
+ assert.throws(()=>talk('wang','introduceFriend'));
+ assert.ok(!view(s,'wang').me.letters.some(t=>t.includes('请你吃')));
+ advance(s,6*shiftMs);
+ assert.equal(view(s,'lin').contacts[0].done,false)
+});

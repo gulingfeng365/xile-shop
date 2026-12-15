@@ -14,7 +14,7 @@ for(let i=0;i<12;i++){
 }
 const go=async(p,type,args={})=>{
  const v=await processWorld(env,p.id,type?{type,request:crypto.randomUUID(),...args}:null);
- if(type==='clinic')p.wallet-=12;
+ if(type==='lease')p.wallet-=60;
  if(type==='pay')p.wallet+=industries[p.sector].jobs[p.role].pay;
  assert.equal(v.account.deposit,p.wallet);
  return v
@@ -33,8 +33,9 @@ for(let round=0;round<rounds;round++){
   if(role!==-1){
    p.role=role;await go(p,'apply',{firm:p.firm,role})
   }
-  if(v.me.energy<10)await go(p,'clinic',{firm:Math.floor(p.firm/12)*12+4});
-  await go(p,'start');await go(p,'duty');p.done=false;
+  if(round===0)await go(p,'lease',{unit:Math.floor(p.firm/12)*30+p.sector});
+  if(v.me.energy<10)await go(p,'rest');
+  const shift=await go(p,'start');await go(p,shift.firms[p.firm].supplied?'duty':'backup');p.done=false;
  }
  const since=Date.now();
  while(squad.some(p=>!p.done)){

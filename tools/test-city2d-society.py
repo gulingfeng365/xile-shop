@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         result = command(employee,'领薪 12')
         elapsed = time.monotonic()-start
         assert result['account']['deposit']==2012
-        assert elapsed>=287
+        assert 287<=elapsed<291
         print('Paid after',round(elapsed,1),'seconds',flush=True)
     assert not errors, errors
     browser.close()

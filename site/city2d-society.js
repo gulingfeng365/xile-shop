@@ -1,12 +1,12 @@
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
-import {industries,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
+import {industries,standby,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
 export function connect(travel,clear,syncMap,online){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
- let queued,reading;
+ let queued,reading,endTimer;
  let data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
@@ -51,6 +51,33 @@ export function connect(travel,clear,syncMap,online){
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===7){
+   const welcome=card('通讯录 · '+data.contacts.length+' 位熟人','在招聘栏或当面认识新街坊。每天一件家事，一人办妥就会通知其他熟人。');
+   button(welcome,'认识同事',()=>show(1));
+   for(const q of data.contacts){
+    const box=card(q.name+' · '+q.mentor+'　交情 '+q.trust,q.cityName+' · '+firms[q.firm].name+' · '+(q.activity||'休息中'));
+    box.className='contact';
+    const args={resident:q.index};
+    el(box,'blockquote',q.done?q.thanks:q.story);
+    if(!q.done){
+     const trained={school:5,clinic:4,resume:11,garden:10,errand:8}[q.kind]===employer?.sector;
+     action(box,trained?q.label.split(' · ')[0]+' · 专长 5 体力':q.label,'helpNeighbor',{...args,day:q.day,kind:q.kind})
+    }
+    if(me.bag?.[6])action(box,'一起用餐','shareMeal',args,me.friends[q.index].tick===data.tick);
+    if(q.trust>=2){
+     if(q.kin&&!q.met)action(box,'认识家人 '+q.kin,'introduceFriend',args);
+     if(q.cooldown)el(box,'small',q.cooldown+' 班后可再请托');
+     else{
+      action(box,'去蹭饭','askFavor',args,!!work||me.energy>80);
+      if(me.firm===q.firm)action(box,'请教工作','hireMentor',args)
+     }
+     if(q.tip)button(box,q.tip.text,()=>{at(firms[q.tip.target]);show(1)})
+    }
+   }
+   el(body,'h3','收到的口信');
+   for(const letter of me.letters||[])el(body,'p',letter);
+   return
+  }
   if(tab===6){
    const d=data.districts[city],projects=data.projects.filter(x=>x.city===city);
    const intro=card(towns[city]+' · 街坊议事','社区信心 '+d.support+' / 100　我的志愿履历 '+(me.service||0)+' 次');
@@ -147,6 +174,8 @@ export function connect(travel,clear,syncMap,online){
      const npc=f.crew[i];
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
      const index=npc.index;
+     if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
+     else button(row,'联系'+npc.name,()=>show(7));
      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(mine)show(3);else sync({type:'apply',firm,role:i})
@@ -194,7 +223,11 @@ export function connect(travel,clear,syncMap,online){
     if(!work){action(box,'接班','start');action(box,'离职','quit')}
     else{
      el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
-     action(box,j.duty,'duty',{},work.done);action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
+     if(!work.done&&!employer.supplied){
+      el(box,'p','正在等货。可等原料到站，或完成维护照常领薪，让下一批多产一份。');
+      action(box,standby[employer.sector],'backup')
+     }else action(box,j.duty,'duty',{},work.done);
+     action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      action(box,'放弃本班','cancel');
      if(work.done&&!work.delivered){
@@ -260,13 +293,22 @@ export function connect(travel,clear,syncMap,online){
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(command&&!heartbeat)pending=null;
    data=result;syncMap(data.firms,data.projects,data.districts);last=performance.now();
+   clearTimeout(endTimer);
+   const work=data.me.work;
+   if(work&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
+    const remaining=(shiftMs-work.elapsed)/50;
+    if(remaining<=12000)endTimer=setTimeout(()=>{
+     if(!document.hidden)sync({type:'pulse'})
+    },remaining+30)
+   }
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':'三城生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
    if(command&&command.type!=='pulse'){
     notice.textContent=data.me.history[0];
-    if(['apply','found'].includes(command.type))tab=3
+    if(['apply','found'].includes(command.type))tab=3;
+    if(command.type==='introduce')tab=7
    }
    if(dialog.open&&(!command||command.type!=='pulse'||tab===3||tab===4)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
@@ -284,12 +326,19 @@ export function connect(travel,clear,syncMap,online){
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
- ['三城','招聘','企业','我的','案件','市集','街坊'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ ['三城','招聘','企业','我的','案件','市集','街坊','熟人'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&data?.me.work&&!data.paused)sync({type:'pulse'})
+ });
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&data.me.work?.elapsed<shiftMs)sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work)sync()},30000);
- return {open,live:()=>!!data&&!data.paused,hour:()=>data?Math.floor((data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8)%24:null}
+ return {open,contact(index){
+  if(!data)return;
+  open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
+  if(!data.me.friends?.[index])sync({type:'introduce',resident:index})
+ },live:()=>!!data&&!data.paused,hour:()=>data?Math.floor((data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8)%24:null}
 }

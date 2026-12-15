@@ -4,7 +4,7 @@ export function recruit(s){
  while(s.npcs.length<s.firms.length*5){
   const n=s.npcs.length;
   s.npcs.push({funds:0,energy:75,trust:50+n%40,skill:3+n%8,loyalty:30+n%71,
-   household:60+Math.floor((n-180)/3),memory:'刚来报到',activity:'待命'})
+   household:Math.floor(n/5)*2+Number(n%5>=2),memory:'刚来报到',activity:'待命'})
  }
 }
 const roster=(s,i)=>s.npcs.slice(i*5,i*5+5);

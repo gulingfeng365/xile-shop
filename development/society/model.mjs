@@ -1,8 +1,9 @@
+import {conversations,converse,network} from './neighbors.mjs';
 import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
 import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce.mjs';
 import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
-import {industries as sectors,address,resident,shiftMs as period} from '../../site/city2d-jobs.js';
+import {industries as sectors,standby,address,resident,shiftMs as period} from '../../site/city2d-jobs.js';
 export class RuleError extends Error {}
 function check(ok,reason='当前身份或状态无法执行此操作'){
  if(!ok)throw new RuleError(reason)
@@ -34,7 +35,7 @@ function produce(s,f,source){
  check(validFirm(f)&&canMake(f,source),'原料尚未到货或已停业');
  if(source.delivered)f.material--;
  else{transfer(f,source,30);source.stock--;source.orders++}
- f.stock+=2;
+ f.stock+=f.tuned?3:2;f.tuned=false;
  f.cash-=2;s.treasury+=2
 }
 function close(s,f){
@@ -168,7 +169,7 @@ function runPeriod(s){
  recruit(s);
  for(const f of s.firms)freight(s,f);
  for(const [n,npc] of s.npcs.entries()){
-  npc.household=Math.floor(n/3);
+  npc.household=Math.floor(n/5)*2+Number(n%5>=2);
   const shift=(s.tick+2+n%5)%6;
   npc.activity=shift===0?'在家休息':shift===1?'出门通勤':shift===4?'购买晚餐':shift===5?'回家探亲':'在岗';
   npc.energy=Math.min(100,Math.max(0,(npc.energy??75)+(shift===0?25:-6)))
@@ -240,6 +241,10 @@ export function act(s,id,a,payout){
  check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
+ if(conversations.includes(a.type)){
+  message=converse(s,p,a,check);
+  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
+ }
  if(reviewActions.includes(a.type)){
   message=intervene(s,id,a,check,log);
   p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
@@ -345,6 +350,13 @@ export function act(s,id,a,payout){
   check(w);
   if(s.now-w.last<=12000*50)w.elapsed=Math.min(period,w.elapsed+s.now-w.last);
   w.last=s.now;return 0;
+ case 'backup':{
+  check(w&&!w.done&&validFirm(current)&&current.cash>=job.pay);
+  check(!canMake(current,supply(s,current)),'原料已经到货，可恢复生产');
+  w.done=true;w.maintenance=true;w.escrow=job.pay;current.cash-=job.pay;
+  current.tuned=true;p.energy=Math.max(0,p.energy-10);
+  message=standby[current.sector]+'完成，下次生产多一份';break
+ }
  case 'duty':
   check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
   produce(s,current,supply(s,current));
@@ -465,8 +477,8 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...communityView(s,id),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
+ return {...communityView(s,id),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+  firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
 }

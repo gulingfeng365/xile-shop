@@ -17,6 +17,7 @@ export const industries=[
  ['传媒文旅','报社','office','民情简报',9,'记者 编辑 摄影师 导游 酒店经理','采访居民 校对稿件 拍摄街景 收集游客反馈 汇总客流',4]
 ].map(([name,place,use,product,input,jobs,duties,leader])=>({name,place,use,product,input,leader,
  jobs:jobs.split(' ').map((title,i)=>({title,duty:duties.split(' ')[i],pay:12+i*2,requires:i>=leader?(i-leader+1)*3:0}))}));
+export const standby=['核对申请档案','整理值班记录','整理裁判文书','复核存款回单','消毒候诊室','修订下学期课表','检修烤箱','校准计量设备','规划替代线路','复测工地边界','疏通田间水渠','核对采访底稿'];
 export const layouts=[
  [[60,4],[61,4],[60,5],[61,5],[62,4],[62,5]],
  [[422,176],[422,175],[422,174],[423,174],[424,174],[425,174]],
