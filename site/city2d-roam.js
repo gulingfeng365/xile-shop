@@ -1,3 +1,4 @@
+import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r64';
@@ -126,6 +127,15 @@ export function expand(world,years,register){
     });
     const area=!place&&!center&&!harbor&&!shops.has(key)&&areaAt(i,j);
     const plan=area?districtPlan(i,j,area,plots,hash(key)):place;
+    if(area){
+      for(const branch of [1,2]){
+        const station=post(area.city,branch);
+        if(station.i!==i||station.j!==j)continue;
+        const p=plots[branch+1];
+        p.plot.plotId=station.id;p.plot.terrain='urban';
+        p.b={use:'civic',branch,city:area.city,height:branch===1?170:140,name:towns[area.city]+station.name}
+      }
+    }
     const tile=makeBlock(i,j,key,plots,world.venues,plan);
     if(area){
       tile.place=plan;

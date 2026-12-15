@@ -143,7 +143,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
 
 
 // Use the same facades, glass, planters and pitched tile roofs at street scale.
-function facade({u,v,w,h,name,use,variant,site,closed,sector}){
+function facade({u,v,w,h,name,use,variant,site,closed,sector,branch}){
   const l=u-w/2,t=v-h;
   const [wall,k,a]=[
     ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
@@ -196,6 +196,8 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector}){
     for(const m of [-1,1])for(let i=0;i<7;i++)r(u+m*79-27+i*8,v-56,7,54,i%2?'#547479':'#486064');
     r(l-5,v-69,w+10,10,k,3)
   }
+  const team=sector===1?0:branch;
+  if(team!=null)precinct(u,v,t,team);
   const y=retail?v-114:v-88;
   r(u-63,y,126,29,k,5);r(u-60,y+2,120,24,cream,4);text(name,u,y+15,Math.min(17,114/name.length));
   if(closed){r(u-36,v-39,72,25,'#9d4437',4);text('停业',u,v-26,15,cream)}
@@ -213,7 +215,7 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector}){
       o(X,v-24,8,7,'#60954c');o(X,v-30,6,6,['#ffbe52','#f48974','#ffe49d','#ec8464'][i]);o(X,v-31,2,2,cream)
     }
   }
-  if(use==='civic'){
+  if(use==='civic'&&team==null){
     r(u-84,v-123,4,42,ink);poly('#e87940',u-80,v-123,u-51,v-123,u-58,v-114,u-51,v-105,u-80,v-105);
   }
 }
@@ -377,7 +379,8 @@ export const furniture=[[78,137,178,66],[575,137,178,66],[78,326,178,66],[575,32
 export function lobby(lot,label){
   const b=document.createElement('canvas');b.width=1680;b.height=1120;c=b.getContext('2d');c.scale(2,2);
   const {use,name}=lot,school=use==='education',clinic=use==='healthcare',home=use==='residential';
-  const accent=clinic?'#407f7d':home?'#b75d3c':school?'#306453':'#876044';
+  const branch=lot.sector===1?0:lot.branch;
+  const accent=branch!=null?precinctColors[branch]:clinic?'#407f7d':home?'#b75d3c':school?'#306453':'#876044';
   r(0,0,840,560,'#295349');r(6,3,828,553,'#945d39',12);r(12,8,816,542,'#edd2a0',8);
   for(let x=14;x<810;x+=40)for(let y=70;y<520;y+=40)r(x,y,38,38,clinic?'#e0e9cf':home?'#ecc48c':'#f3debc');
   r(12,8,816,62,accent,6);text(name,420,39,24,cream);
@@ -402,6 +405,7 @@ export function lobby(lot,label){
       }
     }
   }
+  if(branch!=null)dispatchRoom(branch);
   for(let x of [60,722])planter(x,519,62);
   for(let x of [51,755])planter(x,259,38);
   if(school)for(let x of [122,620])for(let y of [220,410]){
@@ -750,4 +754,110 @@ export function streetMeeting(ctx,event,t){
  }
  r(-34,-14,68,7,'#613c29',3);r(-33,-13,66*event.progress/event.goal,5,'#ffe58a',2);
  c.restore()
+}
+
+// Keep the paper colours visible through weather. Reflections are attached to
+// the roadway, falling drops fill the screen independently of camera zoom.
+export function weatherLayer(ctx,sky,t,w,h,d){
+ if(!sky||sky==='晴')return;
+ ctx.save();ctx.setTransform(d,0,0,d,0,0);
+ ctx.fillStyle=sky==='阴天'?'#567a9215':'#385d8028';ctx.fillRect(0,0,w,h);
+ if(sky==='浓雾'){
+  for(let n=0;n<8;n++){
+   const x=(n*133+t*.018)%(w+420)-210,y=(n*317)%h;
+   const g=ctx.createRadialGradient(x,y,10,x,y,320);
+   g.addColorStop(0,'#fff3d787');g.addColorStop(1,'#f7f2df00');
+   ctx.fillStyle=g;ctx.fillRect(x-320,y-320,640,640)
+  }
+ }else if(sky!=='阴天'){
+  const count=sky==='小雨'?36:sky==='大雨'?100:165;
+  ctx.lineCap='round';ctx.strokeStyle='#e8f8ffd6';ctx.lineWidth=1.3;
+  ctx.beginPath();
+  for(let n=1;n<=count;n++){
+   const x=(n*3737+t*.12)%(w+40)-20,y=(n*2371+t*(.43+n%6*.03))%(h+40)-20;
+   ctx.moveTo(x,y);ctx.lineTo(x+3,y+10+n%6)
+  }
+  ctx.stroke();
+ }
+ ctx.restore()
+}
+export function reliefPost(ctx,lot,t,q){
+ if(!q||(!q.built&&!q.alert))return;
+ ctx.save();ctx.translate(lot.u+78,lot.v+38);
+ ctx.fillStyle='#55392944';ctx.beginPath();ctx.ellipse(4,1,44,9,0,0,Math.PI*2);ctx.fill();
+ for(let i=-1;i<=1;i+=2){
+  ctx.fillStyle='#955b38';ctx.fillRect(i*29-3,-37,6,38);
+  ctx.fillStyle=q.pass?'#e5b152':'#d55642';ctx.beginPath();ctx.arc(i*29,-39,6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff8c7';ctx.beginPath();ctx.arc(i*29,-40,2+Math.sin(t/180),0,Math.PI*2);ctx.fill()
+ }
+ ctx.fillStyle=q.pass?'#27675b':'#b44b35';ctx.fillRect(-34,-33,68,22);
+ ctx.fillStyle='#fff4db';ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillText(q.built?'改造通车':q.active&&!q.pass?'暂停发车':'应急值守',0,-17);
+ ctx.restore()
+}
+
+const precinctColors=['#305675','#456850','#a53e29'];
+function precinct(u,v,t,branch){
+ const hue=precinctColors[branch],jack=['#4f86a5','#789755','#da5f3b'][branch];
+ c.save();c.translate(u,v);
+ const top=t-v;
+ // Timber-clad roof, observation windows and separate vehicle bays.
+ roof(-116,top-38,232,49,hue,jack);
+ for(let side of [-1,1]){
+  const a=side*81;
+  r(a-29,-72,58,72,hue,3);r(a-25,-64,50,62,'#403c30',3);
+  for(let n=0;n<5;n++)r(a-25,-63+n*5,50,4,n%2?'#dbc4a1':'#b99870');
+  r(a-30,-77,60,7,jack,4);
+  r(a-22,-26,44,25,branch===0?cream:jack,5);
+  r(a-19,-33,38,19,hue,5);r(a-16,-30,32,12,'#8ebfbe',3);
+  r(a-20,-4,9,8,ink,2);r(a+11,-4,9,8,ink,2);
+  r(a-23,-13,46,7,cream,2);r(a-8,-12,16,5,hue);
+  for(const z of [-15,15])o(a+z,-10,4,3,'#ffdb78');
+  if(branch===1){
+   r(a-17,-39,34,7,'#b4ad72',2);
+   for(let i=-12;i<=12;i+=12)r(a+i,-39,3,7,hue)
+  }else{
+   r(a-11,-36,11,5,'#ef6249',2);r(a,-36,11,5,'#488aca',2)
+  }
+ }
+ r(-48,-114,96,26,hue,3);poly(hue,-53,-113,0,-148,53,-113);
+ line(-51,-114,0,-148,cream,4);line(0,-148,51,-114,cream,4);
+ o(0,-116,16,16,'#ffcc5a');o(0,-116,13,13,jack);
+ if(branch===1){
+  const path=[];
+  for(let n=0;n<10;n++){
+   const a=n*Math.PI/5,radius=n%2?5:12;
+   path.push(Math.sin(a)*radius,-116-Math.cos(a)*radius)
+  }
+  poly(cream,...path);
+  for(let s of [-1,1])for(let j=0;j<3;j++)line(19*s,-115+j*5,35*s,-121+j*5,'#ffdc88',2)
+ }else if(branch===0){
+  poly(cream,-9,-123,9,-123,8,-113,0,-104,-8,-113);
+  poly('#528aa6',-6,-120,6,-120,6,-115,0,-109,-6,-115)
+ }else{
+  poly('#ffd762',-9,-111,-5,-123,0,-119,2,-128,9,-114,4,-107,-4,-107);
+  o(0,-112,4,5,cream)
+ }
+ const pole=77;
+ r(pole,top-58,4,75,ink,2);o(pole+2,top-59,4,4,'#e9b34a');
+ poly(jack,pole+4,top-55,pole+39,top-51,pole+29,top-41,pole+39,top-30,pole+4,top-34);
+ line(pole+8,top-48,pole+22,top-46,cream,3);
+ c.restore()
+}
+function dispatchRoom(branch){
+ const hue=precinctColors[branch];
+ r(298,76,244,69,'#895c38',7);r(303,80,234,60,'#b9d5a0',5);
+ for(let n=0;n<8;n++)r(311+n*29,85,19,50,n%2?'#e4ca88':'#95b379',3);
+ for(let n=0;n<2;n++)line(310,92+n*28,530,92+n*8,cream,5);
+ for(let n=0;n<4;n++){
+  const x=333+n*49,y=91+n%2*27;o(x,y,6,6,hue);o(x,y,2,2,cream)
+ }
+ for(const x of [78,575]){
+  r(x,312,178,79,hue,7);
+  for(let i=0;i<3;i++){
+   const a=x+6+i*56;
+   r(a,317,53,67,'#dba75b',5);r(a+5,325,43,26,'#78452d',3);r(a+8,329,37,18,'#dce4ba',3);
+   r(a+2,355,49,3,'#835533');r(a+4,361,44,24,'#976139',3);r(a+18,363,16,4,cream);
+   text(['水','药','餐'][i],a+27,338,14,hue)
+  }
+ }
 }

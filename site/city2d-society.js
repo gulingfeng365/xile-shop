@@ -1,3 +1,4 @@
+import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {industries,standby,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
@@ -43,6 +44,8 @@ export function connect(travel,clear,syncMap,online){
    areas.forEach((w,i)=>el(region,'option',w.name).value=i);
    button(guide,'到站下车',()=>{dialog.close();travel(areas[region.value])});
    if(!data)return;
+   const weather=data.weather[city];
+   button(r,weather.sky+' · '+weather.consequence,()=>show(6));
    const active=data.projects.filter(x=>x.city===city&&!x.finished);
    button(body,active.length?'街坊求助 · '+active.map(p=>p.title).join('、'):'发起街坊活动',()=>show(6));
    el(body,'h3','城市消息');
@@ -51,6 +54,39 @@ export function connect(travel,clear,syncMap,online){
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===8){
+   const {units,call:q}=data.services[city],u=me.unit;
+   const intro=card(towns[city]+' · 联合勤务',u?towns[u.city]+branches[u.branch].name+' · '+branches[u.branch].posts[u.role]+' · 成功协作 '+(me.record[u.branch]||0)+' 次':'队籍独立于本职工作。居民也能参与，专长影响体力和效率。正式工资在招聘栏接班领取。');
+   if(u){
+    if(u.role!==4)action(intro,'申请任命 · 需三次协作','appoint',{},!(me.record[u.branch]>=3));
+    action(intro,'离队','resign')
+   }
+   if(q){
+    const d=calls[q.kind],args={call:q.id,city};
+    const box=card(d.name+' · '+(q.result||'剩余 '+(q.due-data.tick)+' 班'),d.story);
+    button(box,'前往'+industries[d.sector].place,()=>visit(city,d.sector));
+    q.progress.forEach((n,b)=>{
+     const row=el(box,'div');el(row,'small',branches[b].name+' '+n+'/2');
+     if(q.result||n===2)return;
+     if(!q.mine&&(u?.city!==city||u.branch===b))
+      action(row,d.actions[b],'assist',{...args,branch:b});
+     if(u?.city===city&&u.role===4&&q.priority==null)
+      action(row,'优先调车 18','dispatch',{...args,team:b})
+    });
+    if(!q.result&&q.assigned&&!q.mine)action(box,'拒绝调派','decline',args);
+    if(q.mine)el(box,'p',q.mine.declined?'已拒绝':'你的贡献 '+q.mine.points);
+    for(const line of q.lines)el(box,'small',line)
+   }
+   branches.forEach((b,i)=>{
+    const box=card(b.name,'主管 · '+units[i].leader);
+    button(box,'前往'+b.name,()=>{
+     if(!i)return visit(city,1);
+     dialog.close();travel(post(city,i))
+    });
+    if(!u)for(let k=0;k<4;k++)action(box,'报名'+b.posts[k],'enlist',{city,branch:i,role:k})
+   });
+   return
+  }
   if(tab===7){
    const welcome=card('通讯录 · '+data.contacts.length+' 位熟人','在招聘栏或当面认识新街坊。每天一件家事，一人办妥就会通知其他熟人。');
    button(welcome,'认识同事',()=>show(1));
@@ -81,6 +117,17 @@ export function connect(travel,clear,syncMap,online){
   if(tab===6){
    const d=data.districts[city],projects=data.projects.filter(x=>x.city===city);
    const intro=card(towns[city]+' · 街坊议事','社区信心 '+d.support+' / 100　我的志愿履历 '+(me.service||0)+' 次');
+   const q=data.weather[city];
+   const post=card(q.sky+' · '+q.kind,q.consequence+(d.buildDue?' · '+d.improvement+'施工中':''));
+   button(post,'去货运站',()=>visit(city,8));
+   if(q.alert&&q.need){
+    const args={city,start:q.start};
+    el(post,'p','应急准备 '+(5-q.need)+'/5 · 物流、营造和农业职工一次可做三份');
+    action(post,'支援现场 · 10 体力','prepareRoad',args,me.energy<10||me.emergency===data.tick);
+    if(me.bag?.[6])action(post,'送一份餐 · 进度 +2','supplyDepot',args)
+   }
+   if(employer?.city===city&&employer.sector===9&&work?.done&&!work.project&&!d.buildDue&&!q.built)
+    action(post,'申请财政改造 300 · 两周通行','buildBypass',{city});
    for(const [until,title] of [['fairUntil','周末街市营业中'],['schoolUntil','夜校学费减半'],['mealsUntil','夜班食堂供餐中'],['housingUntil','临时床位开放']])
     if(d[until]>data.tick)el(intro,'small',title+' · 剩余 '+(d[until]-data.tick)+' 班');
    if(d.housingUntil>data.tick)action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
@@ -292,7 +339,7 @@ export function connect(travel,clear,syncMap,online){
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(command&&!heartbeat)pending=null;
-   data=result;syncMap(data.firms,data.projects,data.districts);last=performance.now();
+   data=result;syncMap(data.firms,data.projects,data.districts,data.weather);last=performance.now();
    clearTimeout(endTimer);
    const work=data.me.work;
    if(work&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
@@ -326,7 +373,7 @@ export function connect(travel,clear,syncMap,online){
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
- ['三城','招聘','企业','我的','案件','市集','街坊','熟人'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&data?.me.work&&!data.paused)sync({type:'pulse'})
@@ -334,9 +381,9 @@ export function connect(travel,clear,syncMap,online){
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&data.me.work?.elapsed<shiftMs)sync({type:'pulse'});
-  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work)sync()},30000);
- return {open,contact(index){
+ return {open,unit:()=>data?.me.unit,contact(index){
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
   if(!data.me.friends?.[index])sync({type:'introduce',resident:index})

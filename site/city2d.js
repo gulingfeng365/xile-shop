@@ -1,8 +1,10 @@
+import {pocket} from './city2d-pocket.js';
+let gear;
 import {address} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
 import {cars,colors,transport} from './city2d-transit.js?v=r64';
 import {connect} from './city2d-society.js';
-let society,companyList=[],streetEvents=[];
+let weather=[],society,companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
  for(const e of streetEvents){
@@ -39,7 +41,7 @@ function refreshMeetings(projects){
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r64';
 import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r64';
-import {streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r64';
+import {weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r64';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r64';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -101,7 +103,7 @@ function target(){
 }
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
-const paused=()=>$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -349,7 +351,12 @@ function draw(t){
       ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);visible.push(tile.stops);blocks.push(tile);
       crowd.push(...outsideCrowd(tile,t,hour()));
     }
-  for(const tile of blocks)animateBlock(ctx,tile,t);
+  for(const tile of blocks){
+   animateBlock(ctx,tile,t);
+   for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
+    ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
+   }
+  }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
   }
@@ -387,7 +394,10 @@ function draw(t){
     crowd=crowd.slice(0,3)
   }
   crowd.sort((a,b)=>a.y-b.y);
-  for(const p of crowd)figure(ctx,p.x,p.y,p.color,p.step,p.hat,p.dir,p);
+  for(const p of crowd){
+   const dance=gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
+   figure(ctx,p.x,p.y-(dance?Math.abs(Math.sin(t/140))*9:0),p.color,dance?4*Math.sin(t/73):p.step,p.hat,p.dir,p)
+  }
   const players=online?.nearby()||[];
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
@@ -424,19 +434,25 @@ function draw(t){
     ctx.restore()
   }
   ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+  if(!indoor()){
+   const tile=world.at(x,y),city=tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
+   weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
+  }
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
     motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4]);
-  if(car){motor(ctx,x,y,heading,colors[garage.paint],down.has('Space'),cars[garage.selected][4]);return}
+  if(car){gear?.paint(ctx,t,x,y,false);motor(ctx,x,y,heading,colors[garage.paint],down.has('Space'),cars[garage.selected][4]);return}
   const lift=jumpHeight(t);
   y-=lift;
-  figure(ctx,x,y,'#2468b6',Math.sin(phase)*(running?4:2.6),false,dir);
+  const team=society?.unit();
+  figure(ctx,x,y,['#365781','#59724b','#c94a2e'][team?.branch]||'#2468b6',Math.sin(phase)*(running?4:2.6),!!team,dir);
+  gear?.paint(ctx,t,x,y,!indoor());
   y+=lift;
   ctx.beginPath();ctx.moveTo(x-6,y-lift-56);ctx.lineTo(x+6,y-lift-56);ctx.lineTo(x,y-lift-48);ctx.closePath();ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()
 }
 const stickEl=$('stick');
 function release(){stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
-function clearInput(){release();down.clear()}
+function clearInput(){gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);
@@ -457,7 +473,7 @@ function greet(p){
   $('rides').replaceChildren(ask);
   const level=book.contacts[p.id]?.level||0;
   if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;
-  if(!indoor())social(p);
+  if(!indoor()||p.id.startsWith("civic-"))social(p);
   if(book.flowers>0)$('rides').append(button('送花 ×'+book.flowers,e=>{
     book.flowers--;const affinity=remember(p,2);e.currentTarget.disabled=true;
     $('body').textContent='谢谢你的花！ · 交情 '+affinity
@@ -543,9 +559,11 @@ function remember(p,n){
 }
 function desk(){
   const lot=world.venues.get(here());
+  if(lot.branch!=null&&society.live()){society.open(lot.city,0,undefined,8);return}
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
+  if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
   const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
   if(floor===2){
@@ -1015,6 +1033,7 @@ function setupNpcDialog(){
 if(talk)setupNpcDialog();
 
 
+gear=pocket(canvas,()=>!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
 const online=neighborhood(()=>({room:indoor()?locationId+':'+(inStore()?1:floor):'street',
  x:Math.round(x),y:Math.round(y),vehicle:car}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
@@ -1026,7 +1045,8 @@ society=connect(({i,j,id,name},navigate)=>{
   stop();setWaypoint(null);locationId='street';delete canvas.dataset.floor;roomArt=null;
   world.syncFronts(companyList);applyMeetings();const tile=world.at(i*width,originY(j));[x,y]=street[id??("stop"+tile.key)];trail=[];throttle=0;
   setOverview(false);destinations();refresh();tell('已到 '+name+'，互动进楼。');canvas.focus({preventScroll:true})
-},()=>{stop();clearInput()},(firms,projects)=>{
+},()=>{stop();clearInput()},(firms,projects,districts,sky)=>{
+  gear.enable(society.live());weather=sky;
   companyList=firms;
   refreshMeetings(projects);
   if(indoor())return;

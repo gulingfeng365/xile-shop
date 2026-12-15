@@ -1,3 +1,4 @@
+import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
 import {resident,industries} from './city2d-jobs.js';
 // Pedestrians are local fictional characters. Only the original store cast uses chat APIs.
@@ -36,6 +37,12 @@ function leg(seconds,length,speed){
 function staff(lot,night,x,y){
   const p=person(20000+lot.id,night?90:0,lot.use==='education'?'teacher':lot.use,x,y,0,0);
   p.id='staff-'+lot.plotId+(night?'-night':'-day');
+  if(lot.branch!=null){
+    const b=branches[lot.branch];
+    return Object.assign(p,{name:b.names[lot.city],job:b.posts[4],hat:true,color:lot.branch===1?'#526849':'#b7432e',
+      greeting:'你好，这里是'+lot.name+'。',reply:'去大厅的值班台查看联合勤务，普通居民也可以搭把手。'})
+  }
+  if(lot.sector===1){p.hat=true;p.color='#325a7c'}
   if(lot.sector!=null){
     const i=lot.firm??(lot.city*12+lot.sector),role=night?1:0,job=industries[lot.sector].jobs[role];
     return Object.assign(p,resident(i,role),{job:job.title,greeting:'今天我负责'+job.duty+'。',reply:'到服务台可以应聘，空班由我们补上。'})
@@ -118,6 +125,9 @@ export function outsideCrowd(tile,ms,hour=9){
     for(const [n,lot] of tile.lots.entries())if(use[n]){
       add(lot.use==='healthcare'?'visit':lot.use,lot.u+61,lot.v+25,-1);
     }
+  }
+  for(const lot of tile.lots)if((lot.branch!=null||lot.sector===1)&&hour!==7&&hour!==18){
+    people.push(staff(lot,false,x+lot.u-53,y+lot.v+22))
   }
   if(hour===7||hour===18){
     for(const lot of tile.lots)if(lot.use&&!lot.site){

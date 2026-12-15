@@ -15,10 +15,13 @@
 <canvas id="game" tabindex="0" aria-label="点街坊打招呼，点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
 <div class="pin" id="pin">家门口</div><button id="overview" aria-pressed="false">缩小</button>
 <span id="wallet"></span><div id="tools">
-<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="run">跑步</button><button id="jump">跳跃</button>
-</div><button id="bearing" hidden></button><button id="task" hidden></button>
+<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="run">跑步</button><button id="jump">跳跃</button><button id="pocket" hidden>背包</button>
+</div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><output id="carnival" hidden></output><button id="bearing" hidden></button><button id="task" hidden></button>
 </section>
-<dialog id="transport" aria-label="交通与车库">
+<dialog id="inventory" aria-label="随身物品"><form method="dialog"><button aria-label="关闭背包">×</button></form>
+<h2>随身物品</h2><p>装备后按 J，或用屏幕右侧的操作盘。</p><section></section></dialog>
+<dialog id="photo" aria-label="留影"><form method="dialog"><button aria-label="关闭照片">×</button></form><h2>银杏路留影</h2><img alt="刚拍下的街景"><a download="银杏路.png">保存照片</a></dialog>
+<dialog id="transport"  aria-label="交通与车库">
 <form method="dialog"><button aria-label="关闭交通">×</button></form>
 <h2>公共交通</h2><nav></nav>
 <canvas width="900" height="256" aria-hidden="true"></canvas><section></section>

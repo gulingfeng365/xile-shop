@@ -70,6 +70,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
       const name=site?'建设工地':b?(b.name||landmarks[id]||catalog[use][(id*7+j+i+2*(n>>1))%4]):'';
       const lot={u,v,w,h,use,name,id,site,terrain:plot.terrain,variant:(id*7+i+j+2*(n>>1))%4,plotId:plot.plotId};
       if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,closed:b.closed});
+      if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});
       block.lots.push(lot);
       if(b){
         const box=[u-w/2-9,v-h-40,w+18,h+47];

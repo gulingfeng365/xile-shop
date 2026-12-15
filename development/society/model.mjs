@@ -1,3 +1,5 @@
+import {serviceActions,advanceServices,unitsView,perform} from './service.mjs';
+import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from './weather.mjs';
 import {conversations,converse,network} from './neighbors.mjs';
 import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
 import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce.mjs';
@@ -14,8 +16,9 @@ function employer(city,sector,name,owner=null,cash=6000){
 }
 export function create(now){
  const firms=Array.from({length:36},(_,i)=>employer(Math.floor(i/12),i%12,address(Math.floor(i/12),i%12).name));
- return {nextSale:1,now,tick:Math.floor(now/period),firms,people:{},cases:[],news:[],treasury:300000,
-  npcs:Array.from({length:180},(_,i)=>({funds:i%5===4?720:200,skill:6+i%8,trust:50+i%40,loyalty:30+i%71,memory:''}))}
+ const state={nextSale:1,now,tick:Math.floor(now/period),firms,people:{},cases:[],news:[],treasury:300000,
+  npcs:Array.from({length:180},(_,i)=>({funds:i%5===4?720:200,skill:6+i%8,trust:50+i%40,loyalty:30+i%71,memory:''}))};
+ initializeCommunity(state);advanceServices(state,log);return state
 }
 function log(s,text){
  s.news.unshift(text);s.news.length=Math.min(24,s.news.length)
@@ -134,7 +137,7 @@ function freight(s,f){
  const order=f.freight;
  if(order&&s.tick>=order.due){
   const carrier=s.firms[order.carrier];
-  if(!validFirm(carrier)||carrier.worksUntil>s.tick){order.due++;order.delayed=true}
+  if(!validFirm(carrier)||carrier.worksUntil>s.tick||!access(s,carrier.city)){order.due++;order.delayed=true}
   else{
    f.material=(f.material||0)+1;f.received=(f.received||0)+1;
    delete f.freight
@@ -144,7 +147,7 @@ function freight(s,f){
  if(!validFirm(f)||!validFirm(source)||source.city===f.city||!source.stock||
    f.freight||f.material>=2||f.cash<80||f.stock>=20*f.branches)return;
  const carrier=source.city*12+8,truck=s.firms[carrier];
- if(!validFirm(truck)||truck.worksUntil>s.tick)return;
+ if(!validFirm(truck)||truck.worksUntil>s.tick||!access(s,truck.city))return;
  transfer(f,source,30);transfer(f,truck,3);
  source.stock--;source.orders++;
  f.freight={carrier,source:f.contract,due:s.tick+1,delayed:false}
@@ -167,6 +170,7 @@ function runPeriod(s){
  if(s.firms[18].contract==null)s.firms[18].contract=7;
  if(s.tick%6===1)localBusiness(s);
  recruit(s);
+ initializeCommunity(s);advanceWeather(s,log);
  for(const f of s.firms)freight(s,f);
  for(const [n,npc] of s.npcs.entries()){
   npc.household=Math.floor(n/5)*2+Number(n%5>=2);
@@ -175,7 +179,7 @@ function runPeriod(s){
   npc.energy=Math.min(100,Math.max(0,(npc.energy??75)+(shift===0?25:-6)))
  }
  tickCases(s);
- advanceCommunity(s,log);
+ advanceCommunity(s,log);advanceServices(s,log);
  const residents=settleWorkforce(s,log);
  for(const [i,f] of s.firms.entries()){
   if(!validFirm(f))continue;
@@ -241,19 +245,12 @@ export function act(s,id,a,payout){
  check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
- if(conversations.includes(a.type)){
-  message=converse(s,p,a,check);
-  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
- }
- if(reviewActions.includes(a.type)){
-  message=intervene(s,id,a,check,log);
-  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
- }
- if(commonActions.includes(a.type)){
-  message=communityAction(s,id,p,a,{check,log});
-  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
- }
- switch(a.type){
+ if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
+ else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
+ else if(conversations.includes(a.type))message=converse(s,p,a,check);
+ else if(reviewActions.includes(a.type))message=intervene(s,id,a,check,log);
+ else if(commonActions.includes(a.type))message=communityAction(s,id,p,a,{check,log});
+ else switch(a.type){
  case 'lease':{
   check(Number.isInteger(a.unit)&&wards[a.unit]&&(!p.lease||p.lease.until<=s.tick),'请先等当前租期结束');
   check(!Object.values(s.people).some(q=>q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
@@ -326,7 +323,7 @@ export function act(s,id,a,payout){
  case 'reroute':{
   check(f?.freight&&validFirm(f)&&(own||current?.sector===8&&w?.done&&!w.rerouted));
   const carrier=s.firms[f.city*12+8];
-  check(validFirm(carrier)&&!(carrier.worksUntil>s.tick));
+  check(validFirm(carrier)&&!(carrier.worksUntil>s.tick)&&access(s,carrier.city));
   transfer(f,carrier,5);f.freight.carrier=f.city*12+8;f.freight.due=s.tick+1;
   if(!own)w.rerouted=true;
   message=f.name+' 已改由本地货运站接货';log(s,message);break
@@ -477,7 +474,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...communityView(s,id),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
