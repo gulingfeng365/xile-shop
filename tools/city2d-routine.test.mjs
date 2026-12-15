@@ -60,3 +60,18 @@ test('Ambient walkers stay off roofs and clear shopfronts and benches in the thr
   }
  }
 });
+test('Each trip reaches the actual door before crossing into the next room',()=>{
+ const map=city();
+ for(let n=0;n<180;n++){
+  const p=identity('civic-'+n);
+  if(!p)continue;
+  const start=routinePhase(p,0).time;
+  for(const end of [63,714,834,990]){
+   const at=(end-start+1728)*second;
+   const q=locate(map,p,at-500,[]);
+   const next=locate(map,p,at,[]);
+   assert.equal(q.entrance,next.room,q.id+' '+end);
+   if(q.room==='street')assert.ok(Math.hypot(q.x-q.door[0],q.y-q.door[1])<1,q.id+' '+end);
+  }
+ }
+});

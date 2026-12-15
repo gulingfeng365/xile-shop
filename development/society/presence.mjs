@@ -2,9 +2,27 @@ import {confinement,detentionRoom} from '../../site/city2d-law.js';
 import {emotes} from '../../site/city2d-jobs.js';
 import {specialPermit,permitted,fleet,colors,liveries} from '../../site/city2d-fleet.js';
 import {across,deep,north} from '../../site/city2d-roam.js';
-import {height,width,offset} from '../../site/city2d-region.js';
+import {layouts} from '../../site/city2d-jobs.js';
+import {column,row,height,width,offset} from '../../site/city2d-region.js';
 import {RuleError} from './model.mjs';
 
+// Street updates are frequent. Keep the full journal for a room transition,
+// but do not resend paused walkers from another city on every heartbeat.
+export function localRoutines(notes,room,x,y,now){
+ const i=column(x),j=row(y);
+ return Object.fromEntries(Object.entries(notes).filter(([id,note])=>{
+  if(note.end<=now)return false;
+  if(room!=='street')return true;
+  if(id.startsWith('ginkgo-'))return i<=2&&Math.abs(j)<=2;
+  const m=/^local-(\d+)-(-?\d+)-/.exec(id);
+  if(m)return Math.abs(i-Number(m[1]))<=4&&Math.abs(j-Number(m[2]))<=3;
+  if(id.startsWith('civic-')){
+   const sites=layouts[Math.floor(Number(id.slice(6))/60)];
+   return sites?.some(([u,v])=>Math.abs(i-u)<=5&&Math.abs(j-v)<=4);
+  }
+  return false;
+ }));
+}
 const styles=new Set(['tram',...fleet.map(v=>v[4])]);
 // Positions are ephemeral visual hints, never authority for money or roles.
 export async function presence(db,user,a,stamp=Date.now(),worldMs){
@@ -60,7 +78,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
  const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
   .map(({actor,...e})=>e);
  const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
- return {alias:row.alias,routines:JSON.parse(head?.routines||'{}'),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
+ return {alias:row.alias,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
   if(armory&&!p.vehicle){
    const {items,selected,case:police}=JSON.parse(armory);
