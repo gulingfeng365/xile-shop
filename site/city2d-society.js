@@ -56,10 +56,18 @@ export function connect(travel,clear,syncMap,online){
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
   if(tab===8){
    const {units,call:q}=data.services[city],u=me.unit;
-   const intro=card(towns[city]+' · 联合勤务',u?towns[u.city]+branches[u.branch].name+' · '+branches[u.branch].posts[u.role]+' · 成功协作 '+(me.record[u.branch]||0)+' 次':'队籍独立于本职工作。居民也能参与，专长影响体力和效率。正式工资在招聘栏接班领取。');
+   const intro=card(towns[city]+' · 联合勤务',u?towns[u.city]+branches[u.branch].name+' · '+branches[u.branch].posts[u.role]+' · 成功协作 '+(me.record[u.branch]||0)+' 次':'队籍独立于本职工作。居民也能参与，专长影响体力和效率。参与行动前报到可领取勤务津贴。');
    if(u){
+    const a=me.assignment;
+    if(a){
+     el(intro,'p',(a.done?'协作已完成':'请参与本队行动')+' · 剩余 '+Math.ceil((shiftMs-a.elapsed)/50000)+' 秒');
+     action(intro,'领取勤务津贴 '+a.amount,'dutyPay',{},!a.done||a.elapsed<shiftMs);
+     action(intro,'放弃本次津贴','cancelDuty')
+    }else if(u.city===city&&q&&!q.result&&!q.mine&&q.progress[u.branch]<2){
+     action(intro,'报到值勤 · 四小时 '+(14+u.role*2),'reportIn',{},!!work||me.energy<5)
+    }
     if(u.role!==4)action(intro,'申请任命 · 需三次协作','appoint',{},!(me.record[u.branch]>=3));
-    action(intro,'离队','resign')
+    action(intro,'离队','resign',{},!!a)
    }
    if(q){
     const d=calls[q.kind],args={call:q.id,city};
@@ -341,7 +349,7 @@ export function connect(travel,clear,syncMap,online){
    if(command&&!heartbeat)pending=null;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather);last=performance.now();
    clearTimeout(endTimer);
-   const work=data.me.work;
+   const work=data.me.work||data.me.assignment;
    if(work&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
     const remaining=(shiftMs-work.elapsed)/50;
     if(remaining<=12000)endTimer=setTimeout(()=>{
@@ -355,9 +363,10 @@ export function connect(travel,clear,syncMap,online){
    if(command&&command.type!=='pulse'){
     notice.textContent=data.me.history[0];
     if(['apply','found'].includes(command.type))tab=3;
-    if(command.type==='introduce')tab=7
+    if(command.type==='introduce')tab=7;
+    if(command.type==='reportIn')tab=8
    }
-   if(dialog.open&&(!command||command.type!=='pulse'||tab===3||tab===4)){
+   if(dialog.open&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
   }catch(e){
@@ -369,20 +378,20 @@ export function connect(travel,clear,syncMap,online){
  function open(c,k,index,section=1){
   clear();
   if(c!=null){city=c;sector=k;firm=index??city*12+sector}
-  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.work?3:0);sync()
+  notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.assignment?8:data?.me.work?3:0);sync()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
  ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&data?.me.work&&!data.paused)sync({type:'pulse'})
+  if(!document.hidden&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
-  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&data.me.work?.elapsed<shiftMs)sync({type:'pulse'});
+  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.me.work||data.me.assignment)?.elapsed<shiftMs)sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===5&&!body.contains(document.activeElement)))sync()},6000);
- setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work)sync()},30000);
+ setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  return {open,unit:()=>data?.me.unit,contact(index){
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);

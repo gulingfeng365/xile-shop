@@ -6,7 +6,8 @@ import {vehicleScene} from './city2d-art.js?v=r64';
 
 export const cars=[
  ['海蓝轿车',660,410,6,'sedan'],['云雀小车',540,560,8,'compact'],
- ['山野越野车',610,380,5,'suv'],['远行旅行车',590,340,4.6,'wagon']
+ ['山野越野车',610,380,5,'suv'],['远行旅行车',590,340,4.6,'wagon'],
+ ['松果面包车',535,295,4.4,'van'],['云埠小货车',480,255,3.8,'truck']
 ];
 export const colors=['#287bba','#df7540','#4f9170','#e4b23f','#aa5252','#e8ddbe'];
 export const stops=new Map([...districts,['大学路',1,0],['东湖花市',0,1],['喜乐市政厅',60,4],
@@ -68,7 +69,15 @@ export function itinerary(from,to,network=lines){
 export function transport({position,arrive,garage,drive,locate}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
- let frame,trip,from,to,selected=0,paint=0;
+ let frame,trip,from,to,selected=0,paint=0,drag;
+ screen.onpointerdown=e=>{
+  if(heading.textContent!=='私家车库')return;
+  screen.setPointerCapture(e.pointerId);drag={x:e.clientX,a:Number(screen.dataset.angle??.58),id:e.pointerId}
+ };
+ screen.onpointermove=e=>{
+  if(drag?.id===e.pointerId)screen.dataset.angle=drag.a+(e.clientX-drag.x)*Math.PI*2/screen.clientWidth
+ };
+ screen.onpointerup=screen.onlostpointercapture=screen.onpointercancel=()=>{drag=null};
  const add=(parent,tag,title,fn)=>{
   const e=document.createElement(tag);parent.append(e);e.textContent=title;if(fn)e.onclick=fn;return e
  };
@@ -136,6 +145,9 @@ export function transport({position,arrive,garage,drive,locate}){
   reset('私家车库');
   const [name,top,accel,,style]=cars[selected];
   draw('私家车',colors[paint],style);
+  const turn=add(panel,'div','拖动车身查看各面　');
+  for(const [label,angle] of [['正面',Math.PI/2],['侧面',0],['斜前',.58],['车尾',-1.94]])
+   btn(turn,label,()=>screen.dataset.angle=angle);
   note(name+' · 最高 '+Math.round(top*.15)+' km/h · 加速至极速 '+(top/accel).toFixed(1)+' 秒');
   const row=add(panel,'div','');
   cars.forEach(([title],i)=>btn(row,title,()=>{selected=i;carsPage()}).setAttribute('aria-pressed',i===selected));

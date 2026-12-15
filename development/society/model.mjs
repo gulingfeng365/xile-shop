@@ -1,4 +1,4 @@
-import {serviceActions,advanceServices,unitsView,perform} from './service.mjs';
+import {serviceActions,advanceServices,unitsView,perform,publicShift} from './service.mjs';
 import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from './weather.mjs';
 import {conversations,converse,network} from './neighbors.mjs';
 import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
@@ -251,6 +251,8 @@ export function act(s,id,a,payout){
  else if(reviewActions.includes(a.type))message=intervene(s,id,a,check,log);
  else if(commonActions.includes(a.type))message=communityAction(s,id,p,a,{check,log});
  else switch(a.type){
+ case 'reportIn':case 'dutyPay':case 'cancelDuty':
+  [delta,message]=publicShift(s,p,id,a,check,period);break
  case 'lease':{
   check(Number.isInteger(a.unit)&&wards[a.unit]&&(!p.lease||p.lease.until<=s.tick),'请先等当前租期结束');
   check(!Object.values(s.people).some(q=>q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
@@ -259,7 +261,7 @@ export function act(s,id,a,payout){
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
  case 'rest':
-  check(!w&&(p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
+  check(!w&&!p.assignment&&(p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
   p.rested=s.tick;p.energy=Math.min(100,p.energy+30);message='休息后体力 '+p.energy;break;
  case 'study':
  case 'clinic':{
@@ -340,13 +342,15 @@ export function act(s,id,a,payout){
  }
  case 'quit':leave(s,id,p);break;
  case 'start':
-  check(validFirm(current)&&job&&!w,'无法接班');
+  check(validFirm(current)&&job&&!w&&!p.assignment,'无法接班');
   check(p.energy>=10,'需要先用餐、休息或接受护理');
   p.work={elapsed:0,last:s.now,done:false};message='开始值班 · '+job.duty;break;
- case 'pulse':
-  check(w);
-  if(s.now-w.last<=12000*50)w.elapsed=Math.min(period,w.elapsed+s.now-w.last);
-  w.last=s.now;return 0;
+ case 'pulse':{
+  const shift=w||p.assignment;
+  check(shift);
+  if(s.now-shift.last<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-shift.last);
+  shift.last=s.now;return 0
+ }
  case 'backup':{
   check(w&&!w.done&&validFirm(current)&&current.cash>=job.pay);
   check(!canMake(current,supply(s,current)),'原料已经到货，可恢复生产');

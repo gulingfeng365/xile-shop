@@ -27,7 +27,7 @@ export function neighborhood(position,enabled){
    for(const p of result.nearby){
     const old=peers.get(p.alias);
     if(old&&old.room===sample.room&&Math.hypot(p.x-old.x,p.y-old.y)<900){
-     p.dx=old.x-p.x;p.dy=old.y-p.y;p.angle=Math.atan2(-p.dy,-p.dx)
+     p.dx=old.x-p.x;p.dy=old.y-p.y;p.angle??=Math.atan2(-p.dy,-p.dx)
     }
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }

@@ -82,7 +82,7 @@ export function perform(s,p,id,a,check,log){
   return '报到成功 · '+towns[a.city]+branches[a.branch].posts[a.role]
  }
  if(a.type==='resign'){
-  check(u);
+  check(u&&!p.assignment,'请先完成勤务交班');
   delete p.unit;
   return '已办理离队，保留服务履历'
  }
@@ -120,7 +120,32 @@ export function perform(s,p,id,a,check,log){
  const cost=specialist?5:10;
  check(p.energy>=cost,'体力不足');p.energy-=cost;
  entry.points=specialist||q.priority===branch?2:1;
+ if(p.assignment&&enlisted)p.assignment.done=true;
  const line=(enlisted?branches[branch].posts[u.role]:'热心居民')+' · '+calls[q.kind].actions[branch];
  step(s,q,branch,line,entry.points,log);
  return line+'，消耗 '+cost+' 体力'
+}
+
+// Finance one four-hour shift from the municipal account. The employee must
+// collect it personally. Ordinary employment and duty cannot overlap.
+export function publicShift(s,p,id,a,check,period){
+ const u=p.unit,w=p.assignment;
+ if(a.type==='reportIn'){
+  check(u&&!p.work&&!w&&p.energy>=5,'需有队籍，且当前没有工作或勤务班次');
+  const call=s.districts[u.city].call;
+  check(call&&!call.result&&!call.people[id]&&call.progress[u.branch]<2,'没有待处理的本队任务');
+  const amount=14+u.role*2;
+  check(s.treasury>=amount,'本期勤务预算已用完');
+  s.treasury-=amount;
+  p.assignment={elapsed:0,last:s.now,amount,done:false};
+  return [0,'到岗，请协助本城行动，完成四小时勤务后领取津贴']
+ }
+ check(w);
+ if(a.type==='cancelDuty'){
+  s.treasury+=w.amount;delete p.assignment;
+  return [0,'已交班，未领津贴归还财政']
+ }
+ check(w.done&&w.elapsed===period,'请完成协作并达到四小时在线时长');
+ delete p.assignment;
+ return [w.amount,'勤务津贴到账 +'+w.amount]
 }

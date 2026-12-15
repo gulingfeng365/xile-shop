@@ -12,12 +12,26 @@ export async function presence(db,user,a,stamp=Date.now()){
  if(typeof room!=='string'||!(/^(street|[a-z0-9-]{1,64}:[123])$/.test(room))||
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
+ const vehicle=street&&a.vehicle===true;
+ const item=street&&['bubble','umbrella','flute','camera','kite','lantern'].includes(a.item)?a.item:'';
+ const detail=vehicle?{
+  style:['compact','sedan','wagon','suv','van','truck'].includes(a.style)?a.style:'sedan',
+  paint:Number.isInteger(a.paint)&&a.paint>=0&&a.paint<=5?a.paint:0,
+  angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
+  brake:!!a.brake
+ }:{item,playing:!!item&&a.playing===true};
  const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
    vehicle=excluded.vehicle,seen=excluded.seen RETURNING alias`)
-   .bind(user,crypto.randomUUID(),room,x,y,Number(street&&a.vehicle===true),stamp).first();
- const {results}=await db.prepare(`SELECT alias,x,y,vehicle FROM society_presence
-  WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND actor<>?
+   .bind(user,crypto.randomUUID(),room,x,y,Number(vehicle),stamp).first();
+ await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
+   ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
+   .bind(user,JSON.stringify(detail)).run();
+ const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
+  json_extract(e.body,'$.unit.branch') AS team FROM society_presence p
+  LEFT JOIN society_outfits o ON o.actor=p.actor
+  LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
+  WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- return {alias:row.alias,nearby:results}
+ return {alias:row.alias,nearby:results.map(({detail,...p})=>({...p,...JSON.parse(detail||'{}')}))}
 }

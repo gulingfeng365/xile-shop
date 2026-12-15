@@ -1,0 +1,71 @@
+import {automobile,transitVehicle} from './city2d-vehicles.js';
+// One signal cycle per block. Axes enter the junction half a cycle apart.
+// Absolute lane numbers keep cars moving when the tile under them is evicted.
+const cycle=10000,mod=(n,m)=>(n%m+m)%m;
+const paints=['#b55041','#4d9688','#e6aa40','#7188a9','#e9d9b0','#62814b'];
+const shapes=['compact','wagon','sedan','suv'];
+const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const bendAt=(tile,y)=>(tile.place?.bend||0)*smooth(y/320)*smooth((720-y)/210);
+function streetY(j){return j*720+280}
+export function flows(tile,t,vehicle){
+ if(tile.lake)return [];
+ const out=[],i=tile.x/840,j=(tile.y+tile.dy)/720;
+ const seconds=t/cycle;
+ // Cars pass intersections at t = 0. The bus stops at the north curb on its
+ // westward trip, making up the time between stations.
+ for(const d of [-1,1]){
+  const origin=i-d*Math.floor(seconds+.5);
+  const n=mod(origin+j*7+(d>0?1:0),8);
+  if(n%2===1&&d<0||n%2===0&&d>0)continue;
+  const bus=n===0;
+  const f=mod(seconds+.5,1)-.5;
+  let dx=d*f*840,stopped=false;
+  if(bus){
+   if(f>.14&&f<=.31){dx=-117.6;stopped=true}
+   if(f>.31)dx=-117.6-(f-.31)*302.4/.19
+  }
+  const x=tile.x+420+dx;
+  let y=streetY(j)+d*22,angle=d>0?0:Math.PI;
+  if(vehicle){
+   const distance=Math.abs(vehicle.x-x),gap=y-vehicle.y;
+   if(distance<340&&Math.abs(gap)<40){
+    const side=vehicle.y>=streetY(j)?-1:1;
+    const shift=side*42-gap;
+    const mix=smooth((340-distance)/218);
+    y+=mix*shift;
+    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
+   }
+  }
+  out.push({x,y,angle,bus,stopped,shape:shapes[mod(origin+j,4)],color:paints[mod(origin+j*5,6)],spin:dx/8})
+ }
+ if(tile.place?.promenade)return out;
+ const f=mod(seconds,1)-.5;
+ for(const d of [-1,1]){
+  const id=j-d*Math.floor(seconds);
+  if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
+  const y=streetY(j)+f*720*d,v=y-tile.y;
+  if(v<0||v>=tile.dy+560)continue;
+  let x=tile.x+420+bendAt(tile,v)-d*22;
+  const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
+  if(vehicle&&Math.abs(vehicle.x-x)<42){
+   const mix=smooth((300-Math.abs(vehicle.y-y))/184);
+   const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
+   x+=mix*(vehicle.x-x+side*44)
+  }
+  out.push({x,y,angle,shape:shapes[mod(id+i,4)],color:paints[mod(id*3+i+1,6)],spin:f*88})
+ }
+ return out
+}
+export function drawTraffic(c,vehicles,t){
+ for(const a of vehicles.sort((a,b)=>a.y-b.y)){
+  if(a.bus){
+   c.save();c.translate(a.x,a.y);c.scale(.76,.75);
+   transitVehicle(c,0,0,a.angle,'公交','#317865',a.stopped?0:t);
+   if(a.stopped){
+    c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-61,42,19,7);c.fill();
+    c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-47)
+   }
+   c.restore()
+  }else automobile(c,a.x,a.y,a.angle,a.color,false,a.shape,{spin:a.spin})
+ }
+}

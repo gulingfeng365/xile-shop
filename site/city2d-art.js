@@ -1,3 +1,4 @@
+import {automobile,transitVehicle} from './city2d-vehicles.js';
 // Original vector sprites. All world coordinates are feet on a 10-unit grid.
 let c,seed;
 const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
@@ -416,36 +417,7 @@ export function lobby(lot,label){
   return b
 }
 
-// Draw in the same units as pedestrians, with the rear axle behind the cabin.
-export function motor(ctx,x,y,angle,paint,brake=false,style='sedan'){
-  c=ctx;c.save();c.translate(x,y);
-  o(5,2,40,15,shadow);
-  c.scale(1,.82);c.rotate(angle);
-  if(style==='compact')c.scale(.78,.94);
-  for(const X of [-23,18])for(const Y of [-21,14]){
-    r(X-6,Y,15,8,'#342f2c',3);r(X-2,Y+2,7,4,'#958673',2)
-  }
-  r(-38,-19,76,39,ink,10);r(-37,-20,73,36,paint,9);
-  r(-34,-18,67,4,'#ffffff66',2);
-  r(-35,12,67,4,'#35242344',2);
-  r(-24,-17,44,32,'#294c4a',6);
-  poly('#90c0b7',10,-15,16,-12,18,8,10,14);
-  poly('#66918a',-16,-14,-22,-11,-22,9,-16,13);
-  r(-16,-16,26,30,paint,4);r(-14,-14,22,3,'#ffffff55',2);
-  for(const side of [-1,1]){
-    r(7,side*20-3,7,5,ink,2);
-    r(30,side*11-4,5,8,cream,2);
-    r(-37,side*11-4,5,8,brake?'#ffed89':'#d84a33',2)
-  }
-  if(style==='suv'||style==='wagon'){
-    r(-30,-15,22,28,paint,4);r(-28,-12,6,22,ink,2);
-    for(const side of [-1,1])r(-25,side*11-2,32,4,'#e1ded1',2);
-    if(style==='suv'){o(-34,-1,7,11,ink);o(-34,-1,4,7,'#928b71')}
-    else r(-19,-8,22,14,'#375859',4)
-  }
-  r(34,-6,3,12,'#8a644c',2);r(-38,-6,3,12,cream,2);
-  c.restore()
-}
+export const motor=automobile;
 
 function landmark({u,v,name},zone){
   c.save();c.translate(u,v);
@@ -495,21 +467,6 @@ export function animateBlock(ctx,tile,t){
       for(let j=0;j<6;j++)r(3,-104+j*13,22,2,'#ae8041');
     }
     o(0,0,12,12,'#883b28');o(-1,-1,7,7,'#ffd05d');c.restore()
-  }
-  if(tile.lake)return;
-  const X=tile.x,Y=tile.y+tile.dy;
-  if(!tile.rural){
-    const u=((t*.078+Math.floor(Y/720)*473-X)%2520+2520)%2520;
-    if(u<840){c.save();c.translate(X+u,Y+272);c.scale(.78,.72);carrier(0,0,'公交','#327962');c.restore()}
-  }
-  for(const d of [1,-1]){
-    const lane=Y+280+d*20;
-    const stride=1680;
-    const start=((t*.092*d+Math.floor(Y/720)*357+d*286-X)%stride+stride)%stride;
-    if(start<840){
-      const variant=(Math.floor((X+start-t*.092*d)/stride)&3);
-      motor(ctx,X+start,lane,d>0?0:Math.PI,['#de7841','#4d9688','#d9ab46','#778aae'][variant],false,['compact','wagon','sedan','suv'][variant])
-    }
   }
 }
 
@@ -656,29 +613,6 @@ function harbor(block){
 }
 
 // Shared rolling stock for the street and the illustrated journey view.
-function carrier(x,y,mode,color){
- c.save();c.translate(x,y);
- const boat=mode==='渡轮',rail=mode==='地铁'||mode==='城际';
- o(4,6,77,9,shadow);
- if(boat){
-  poly('#9a4935',-86,-14,88,-14,68,6,-68,6);
-  r(-78,-15,158,5,cream,2);r(-59,-41,120,26,cream,5);
-  r(-38,-59,72,19,color,4);r(-27,-55,51,10,'#bfe5dc',2);
-  r(-49,-66,8,25,ink);poly('#e96b47',-45,-66,-70,-60,-45,-53)
- }else{
-  for(const d of [-49,48]){o(d,0,10,10,ink);o(d,0,5,5,'#c7c0a5')}
-  r(-76,-45,152,46,ink,10);r(-74,-43,148,40,rail?cream:color,9);
-  r(-68,-48,128,7,rail?color:cream,4);r(-71,-12,141,6,rail?color:'#ffda89',2);
-  r(63,-9,9,6,'#ffefaa',2);r(-76,-12,6,9,'#e57440',2);
-  if(rail){r(-81,-20,7,9,ink);r(74,-20,7,9,ink)}
- }
- for(let i=0;i<6;i++){
-  const u=(i-3)*(boat?18:22);
-  r(u,-36,boat?15:19,19,ink,3);r(u+2,-34,boat?11:15,14,'#98ccc3',2);
-  if(i%2===0){o(u+8,-28,4,5,'#684531');o(u+9,-26,3,3,'#ffcf92')}
- }
- c.restore()
-}
 export function vehicleScene(canvas,t,mode,color,style){
  c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
  const boat=mode==='渡轮',rail=mode==='地铁'||mode==='城际',car=mode==='私家车';
@@ -687,18 +621,27 @@ export function vehicleScene(canvas,t,mode,color,style){
  for(let i=0;i<8;i++)o(i*110-(d*.12)%110,86,87,38+i%3*10,i%2?'#85b381':'#9ec477');
  for(let i=0;i<7;i++){
   const x=i*102-(d*.47)%102;
+  c.save();if(car){c.translate(x*.06,1);c.scale(.94,.67)}
   house(x,46,63,30,'#ffe4ab');roof(x-2,30,67,21,i%2?'#27635b':'#a95932',i%2?'#448675':'#e48c48');
-  pane(x+10,54,16,18);pane(x+37,54,16,18);
+  pane(x+10,54,16,18);pane(x+37,54,16,18);c.restore();
  }
  r(0,76,450,52,boat?'#62aaac':rail?'#e0ba86':'#737e76');
  if(rail){
   for(let i=0;i<32;i++)r(i*16-d%16,93,8,25,'#936341');
   for(const v of [96,111])r(0,v,450,4,ink)
  }else for(let i=0;i<16;i++)r(i*36-d%36,boat?88+i%4*11:104,18,3,boat?'#bce7d9':'#ffe1a2',2);
- if(car)motor(c,225,103,0,color,false,style);
+ if(car){
+  r(0,52,450,76,'#727e75');r(0,50,450,5,'#d3bf99');
+  for(const x of [4,40,76,355,391,427])r(x,91,20,3,'#ffe5ad',1);
+  o(225,92,99,27,'#62736b');o(225,90,98,25,'#97a397');o(225,90,95,23,'#829386');
+  const scale=style==='truck'?1.34:style==='van'||style==='suv'?1.46:1.56;
+  c.save();c.translate(225,86);c.scale(scale,scale);
+  motor(c,0,0,Number(canvas.dataset.angle??.58),color,false,style,{pitch:.42});
+  c.restore()
+ }
  else{
-  if(rail)for(const x of [66,384])carrier(x,97,mode,color);
-  carrier(225,boat?101+Math.sin(t/350)*2:97,mode,color)
+  if(rail)for(const x of [66,384])transitVehicle(c,x,100,0,mode,color,t);
+  transitVehicle(c,225,boat?101+Math.sin(t/350)*2:100,rail?0:.19,mode,color,t)
  }
 }
 function seasonalTree(x,y,p,climate){

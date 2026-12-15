@@ -34,3 +34,9 @@ CREATE TABLE IF NOT EXISTS society_presence(
  vehicle INTEGER NOT NULL, seen INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS society_nearby ON society_presence(room,x,y,seen);
+
+-- Separate visual state permits upgrades without invalidating active sessions.
+CREATE TABLE IF NOT EXISTS society_outfits(
+ actor TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ detail TEXT NOT NULL CHECK(json_valid(detail))
+);

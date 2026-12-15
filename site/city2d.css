@@ -157,3 +157,9 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #photo img{width:100%;display:block;border-radius:9px;margin-bottom:10px}
 #photo a{display:block;text-align:center;color:#155043;font-weight:bold}
 @media(max-width:520px){#useItem{width:70px;height:70px;right:9px;bottom:89px}#useItem span{width:49px;line-height:49px}#carnival{top:48px;font-size:12px}#tools button{padding-inline:6px}}
+#transport canvas{touch-action:none;cursor:grab}#transport canvas:active{cursor:grabbing}
+#dashboard:not([hidden]){display:flex;align-items:center;gap:5px;position:absolute;bottom:75px;left:12px;padding:5px;background:#123f39e6;border-radius:17px;color:#fff1cb;font-size:13px;box-shadow:0 3px 10px #102b2630}
+#dashboard button{background:#f4ecda;color:#20483e;min-height:34px;padding:3px 10px;border-radius:12px;font-size:13px}
+#dashboard #reverse[aria-pressed=true]{background:#ffc56b}
+#speedometer{font-variant-numeric:tabular-nums;min-width:82px;margin-inline:5px}
+@media(max-width:640px){#dashboard:not([hidden]){bottom:86px;left:8px;gap:3px}#dashboard button{padding:3px 8px}}

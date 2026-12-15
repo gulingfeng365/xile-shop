@@ -1,4 +1,6 @@
-import {pocket} from './city2d-pocket.js';
+import {models,beams} from './city2d-vehicles.js';
+import {flows,drawTraffic} from './city2d-traffic.js';
+import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {address} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
@@ -292,14 +294,23 @@ function update(dt){
     const moving=a||b;
     const desired=moving?Math.atan2(b,a):heading;
     const change=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
-    heading=throttle<30&&moving?desired:heading+clamp(change,-turn*dt,turn*dt);
-    throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,top);
+    wheelTurn+=(clamp(change,-.48,.48)-wheelTurn)*Math.min(1,dt*11);
+    const rate=throttle<30?turn*2:turn;
+    const nextHeading=heading+clamp(change,-rate*dt,rate*dt);
+    if(clearRoad(x,y,nextHeading))heading=nextHeading;
+    const limit=reverse?Math.min(156,top):top;
+    throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,limit);
+    const direction=reverse?-1:1;
     for(let left=throttle*dt;left>0;left-=4){
-      const len=Math.min(left,4),nx=x+len*Math.cos(heading),ny=y+len*Math.sin(heading);
+      const len=Math.min(left,4),nx=x+direction*len*Math.cos(heading),ny=y+direction*len*Math.sin(heading);
       if(!clearRoad(nx,ny,heading)){throttle=0;break}
-      x=nx;y=ny;garage.distance+=len
+      x=nx;y=ny;garage.distance+=len;wheelRoll+=direction*len
     }
-    $('step').textContent=Math.round(throttle*.15)+' km/h';
+    const speed=Math.round(throttle*.15);
+    $('step').textContent=speed+' km/h';
+    const label=(reverse?'R':'D')+'　'+speed+' km/h';
+    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+    canvas.dataset.heading=heading.toFixed(3);canvas.dataset.speed=speed;
   }else if(a||b){
     if(path.length)stop();
     const d=dt*(running||down.has("ShiftLeft")||down.has("ShiftRight")?325:160)/Math.max(1,Math.hypot(a,b));steer(a*d,b*d);
@@ -357,6 +368,10 @@ function draw(t){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
   }
+  if(!indoor()){
+   const traffic=blocks.flatMap(tile=>flows(tile,t,car?{x,y}:garage.parked));
+   drawTraffic(ctx,traffic,t)
+  }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
   }
@@ -402,9 +417,12 @@ function draw(t){
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
     const u=p.x+(Math.hypot(p.x-x,p.y-y)<36?(i%2?-42:42):0);
-    if(p.vehicle)motor(ctx,u,p.y,p.angle||0,'#bc6241');
-    else figure(ctx,u,p.y,'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,false,Math.sign(-p.dx||1));
-    ctx.save();ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,p.y-69,88,21,7);ctx.fill();
+    if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{spin:p.dx||p.dy?t*.015:0});
+    else{
+     figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1));
+     if(p.item)renderItem(ctx,p,u,t)
+    }
+    ctx.save();if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,p.y-69,88,21,7);ctx.fill();
     ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,p.y-54);ctx.restore()
   }
   if(!indoor()&&(hour()>=19||hour()<6)){
@@ -430,7 +448,7 @@ function draw(t){
         }
       }
     }
-    if(car)light(x+Math.cos(heading)*67,y+Math.sin(heading)*54,98);
+
     ctx.restore()
   }
   ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
@@ -441,7 +459,21 @@ function draw(t){
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
     motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4]);
-  if(car){gear?.paint(ctx,t,x,y,false);motor(ctx,x,y,heading,colors[garage.paint],down.has('Space'),cars[garage.selected][4]);return}
+  if(car){
+   gear?.paint(ctx,t,x,y,false);
+   const style=cars[garage.selected][4];
+   const lit=lamp===1||!lamp&&(hour()>=18||hour()<7||weather[world.at(x,y).place?.city]?.active);
+   if(lit)beams(ctx,x,y,heading);
+   motor(ctx,x,y,heading,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{spin:wheelRoll/models[style][8],steer:wheelTurn,time:t});
+   if(t<honkUntil){
+    ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
+    for(const radius of [58,68,78]){
+     ctx.beginPath();ctx.arc(x,y,radius+(600-honkUntil+t)/32,heading-.45,heading+.45);ctx.stroke()
+    }
+    ctx.restore()
+   }
+   return
+  }
   const lift=jumpHeight(t);
   y-=lift;
   const team=society?.unit();
@@ -493,6 +525,11 @@ canvas.onclick=e=>{
 addEventListener('keydown',e=>{
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(paused()||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(car&&!e.repeat){
+   if(e.code==='KeyR')toggleReverse();
+   if(e.code==='KeyL')cycleLamp();
+   if(e.code==='KeyH')honk()
+  }
   if(!indoor()&&!e.repeat&&e.code==='KeyV')setCar(!car);
   if(e.code==='Space'&&!indoor()&&e.target.tagName!=='BUTTON'){
     e.preventDefault();if(car)down.add(e.code);else if(!e.repeat)jump()
@@ -662,7 +699,32 @@ function rally(t){
   tell('旗门 '+(race.index+1)+'/5 · '+(race.sign>0?'向东':'向西')+(next[1]<y-28?'偏上':next[1]>y+28?'偏下':'直行')+' · 剩余 '+Math.ceil(18-elapsed)+' 秒')
 }
 
-let car=false,throttle=0,heading=0,running=false,air=-1000,trail=[],friend=null,job=null;
+let reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
+function toggleReverse(){
+ if(!car)return;
+ throttle=0;reverse=!reverse;
+ $('reverse').setAttribute('aria-pressed',String(reverse));
+ $('reverse').textContent=reverse?'前进挡':'倒挡';
+ tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
+}
+function cycleLamp(){
+ lamp=(lamp+1)%3;$('headlamp').textContent=['自动灯','开灯中','已关灯'][lamp]
+}
+function honk(){
+ if(!car||performance.now()<honkUntil)return;
+ honkUntil=performance.now()+600;
+ if(!window.AudioContext)return;
+ hornSound??=new AudioContext();
+ const t=hornSound.currentTime;
+ for(const freq of [330,415]){
+  const node=hornSound.createOscillator(),gain=hornSound.createGain();
+  node.type='triangle';node.frequency.value=freq;
+  gain.gain.value=.05;gain.gain.exponentialRampToValueAtTime(.001,t+.32);
+  node.connect(gain);gain.connect(hornSound.destination);node.start();node.stop(t+.33)
+ }
+}
+$('reverse').onclick=toggleReverse;$('headlamp').onclick=cycleLamp;$('horn').onclick=honk;
+let car=false,throttle=0,heading=0,wheelTurn=0,running=false,air=-1000,trail=[],friend=null,job=null;
 const book={epoch:Date.now(),credit:0,contacts:{},flowers:0,fish:0,jobs:0,best:0,visited:[]};
 try{
   const saved=JSON.parse(localStorage.getItem('ginkgoTravel'));
@@ -678,7 +740,8 @@ function clearRoad(u,v,a){
   const localTile=world.at(u,v);
   if(localTile?.place?.promenade&&Math.abs(v-localTile.y-localTile.dy-280)>44)return false;
   const r=Math.cos(a),s=Math.sin(a);
-  for(const i of [-29,0,29])for(const j of [-12,12])
+  const [length,half]=models[cars[garage.selected][4]];
+  for(const i of [5-length,0,length-5])for(const j of [4-half,half-4])
     if(!walkable(u+i*r-j*s,v+i*s+j*r))return false;
   return true
 }
@@ -710,6 +773,9 @@ function setCar(on,vertical=0){
     }
   }
   saveBook();destinations();
+  reverse=false;wheelTurn=0;$('dashboard').hidden=!on;
+  $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
+  $('speedometer').textContent='D　0 km/h';
   car=on;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
@@ -719,7 +785,7 @@ function jumpHeight(t){
   return u>0&&u<1?148*u*(1-u):0
 }
 function jump(){
-  if(car){throttle=0;return}
+  if(car){throttle=0;brakeUntil=performance.now()+450;return}
   if(performance.now()-air>570)air=performance.now();
   canvas.focus({preventScroll:true})
 }
@@ -1035,7 +1101,7 @@ if(talk)setupNpcDialog();
 
 gear=pocket(canvas,()=>!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
 const online=neighborhood(()=>({room:indoor()?locationId+':'+(inStore()?1:floor):'street',
- x:Math.round(x),y:Math.round(y),vehicle:car}),()=>society?.live());
+ x:Math.round(x),y:Math.round(y),vehicle:car,...(car?{angle:heading,paint:garage.paint,style:cars[garage.selected][4],brake:down.has('Space')}:gear.pose())}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
   if(navigate){
     if(indoor()){tell('走到街上再开始导航。');return}
