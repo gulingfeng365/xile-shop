@@ -1,0 +1,19 @@
+<section id="character-studio" class="studio" aria-labelledby="studio-title">
+ <header class="studio-heading"><div><p class="studio-kicker">角色工坊 · 造型</p><h2 id="studio-title">角色外观</h2><p>从一个角色底模开始，单独调整五官、发型和身形。外观不会消耗能力点。</p></div><a href="/stocking-practice">用能力点去理货实训 ↗</a></header>
+ <div class="studio-grid">
+  <div class="studio-stage">
+   <div class="studio-label"><span id="studio-dimension">正在准备预览</span><span>拖动可旋转</span></div>
+   <div class="studio-preview" id="studio-preview" aria-label="角色外观预览"></div>
+   <div class="studio-buttons" aria-label="预览视角"><button type="button" id="studio-front">正面</button><button type="button" id="studio-side">侧面</button><button type="button" id="studio-back">背面</button><button type="button" id="studio-body">看身形</button></div>
+  </div>
+  <form id="studio-form" class="studio-controls" autocomplete="off" aria-label="角色造型设置">
+   <fieldset><legend>角色底模</legend><div id="studio-presets" class="studio-buttons"></div><small>选新底模会替换当前预览，不会自动覆盖存档。</small></fieldset>
+   <fieldset><legend>发型、配色与角色</legend><div id="studio-styles" class="studio-style-grid"></div></fieldset>
+   <div id="studio-morphs" class="studio-morphs"></div>
+   <div class="studio-save">
+    <p id="studio-status" role="status" aria-live="polite">正在读取角色外观…</p>
+    <div class="studio-buttons"><button type="submit" id="studio-save" disabled>保存角色外观</button><button type="button" id="studio-reload" hidden>重新读取</button><a id="studio-login" href="/account#desk" hidden>登录后保存</a></div>
+   </div>
+  </form>
+ </div>
+</section>
