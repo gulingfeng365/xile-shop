@@ -53,7 +53,7 @@ while(Date.now()-start<duration){
   if(v.tick===2)await go(buyer,'complain',{firm:36});
   if(v.tick===5){
    const record=(await processWorld(env,officer)).cases[0];
-   assert.equal(record.reply,'');
+   assert.ok(!record.reply);
    await go(officer,'retain',{caseId:record.id});
    await go(officer,'reply',{caseId:record.id,choice:'通知老板'});
    await go(seller,'appeal',{caseId:record.id,lawyer:true});

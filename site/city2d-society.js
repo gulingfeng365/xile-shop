@@ -218,7 +218,21 @@ export function connect(travel,clear,syncMap,online){
     const info={caseId:c.id};
     for(const n of c.witnesses)action(box,'请'+resident(Math.floor(n/5),n%5).name+'作证','witness',{...info,resident:n});
     if(c.proof.length)el(box,'p',c.proof.join('、'));
+    el(box,'small','公务车 '+c.vehicles+' 辆'+(c.due?' · '+(c.due-data.tick)+' 班后复核':'')+(c.lifted?' · 已提前复工':''));
+    if(c.grounds!=null)el(box,'p',c.grounds?'立案时存在违规记录':'立案时无违规记录');
+    if(c.sources.length)el(box,'small','独立来源 '+c.sources.length+' · '+c.sources.join('、'));
+    if(c.boss&&!c.executed&&!c.withdrawn){
+     action(box,'撤回指令','withdrawOrder',info);
+     if(c.objection){
+      el(box,'p','经办人提出异议 · '+c.objection);
+      if(!c.supplement)action(box,'补发书面文件','supplyFile',info);
+      if(!c.pressured)action(box,'强令重办 · 将留痕','insist',info)
+     }
+    }
+    if(c.boss&&c.executed&&c.due&&!c.lifted)action(box,'提前解封','standDown',info);
+    if(c.mayCorrect&&c.published&&!c.corrected)action(box,'刊登更正','correction',info);
     if(c.agent){
+     if(!c.reply)action(box,'申请回避','recuse',info);
      action(box,'保留原始指令','retain',info);
      if(!c.reply)for(const choice of ['执行','要求补件','拒绝','举报','通知老板','联系记者'])action(box,choice,'reply',{...info,choice})
     }

@@ -1,3 +1,4 @@
+import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
 import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce.mjs';
 import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
@@ -46,9 +47,6 @@ function close(s,f){
  emergency(s,s.firms.indexOf(f),'破产',log);
  log(s,f.name+' 破产，停止招聘和履约')
 }
-function evidence(c,note){
- if(!c.proof.includes(note))c.proof.push(note)
-}
 function respond(c,choice){
  c.reply=choice;
  if(choice==='举报'||choice==='要求补件')evidence(c,'经办人记录');
@@ -58,20 +56,25 @@ function respond(c,choice){
 }
 function examine(s,c){
  const f=s.firms[c.target],boss=s.people[c.boss];
- const abuse=!c.authorized&&c.proof.length>=2;
- if(c.published)f.reputation=Math.max(0,f.reputation-5);
+ const {abuse,serious,violation}=findings(c);
+ c.serious=!!serious;
+ const district=s.districts[f.city];
+ if(abuse)district.support=Math.max(0,district.support-(c.units===8?8:3));
+ if(c.corrected)district.support=Math.min(100,district.support+2);
+ if(c.published&&!c.corrected)f.reputation=Math.max(0,f.reputation-5);
  if(abuse){
   if(boss){boss.suspended=true;boss.review.push(c.id)}
   else s.npcs[c.commander].trust=Math.max(0,s.npcs[c.commander].trust-25);
-  const payment=Math.min(s.treasury,c.executed?160:40);
+  const payment=Math.min(s.treasury,violation?0:c.executed?(c.lifted?80:160):40);
   f.cash+=payment;s.treasury-=payment;
   c.result='越权成立 · 停职调查，赔偿 '+payment;
- }else if(c.executed&&c.authorized&&c.proof.includes('违规账簿')){
+ }
+ if(violation){
   const penalty=Math.min(400,f.cash);f.cash-=penalty;s.treasury+=penalty;
   f.violations=0;f.reputation=Math.max(0,f.reputation-15);
   if(!f.cash)close(s,f);
-  c.result='违规成立 · 罚款 '+penalty
- }else c.result='证据不足，解除限制';
+  c.result=(c.result?c.result+'，':'')+'违规成立 · 罚款 '+penalty
+ }else if(!abuse)c.result=c.withdrawn?'撤回并归档':'证据不足，解除限制';
  if(f.sealed===c.id)f.sealed=0;
  log(s,f.name+' · '+c.result)
 }
@@ -237,6 +240,10 @@ export function act(s,id,a,payout){
  check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
+ if(reviewActions.includes(a.type)){
+  message=intervene(s,id,a,check,log);
+  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
+ }
  if(commonActions.includes(a.type)){
   message=communityAction(s,id,p,a,{check,log});
   p.history.unshift(message);p.history.length=Math.min(12,p.history.length);return 0
@@ -394,12 +401,14 @@ export function act(s,id,a,payout){
   check(direct||p.nextComplaint==null||s.tick>=p.nextComplaint,'每个游戏日可投诉一次');
   if(!direct)p.nextComplaint=s.tick+6;
   const units=direct&&a.large?8:2,cost=units*8;
+  const deployed=s.cases.reduce((n,c)=>n+(!c.result&&!c.withdrawn&&!c.lifted&&s.firms[c.target].city===f.city?c.units:0),0);
+  check(deployed+units<=12,'本城 12 人和 6 辆公务车正在其他地方执勤');
   check(s.treasury>=cost);s.treasury-=cost;
   const police=s.firms[base+1];police.cash+=cost;
-  const agent=police.staff.find(k=>k!==id&&s.people[k].role<3&&!s.people[k].suspended);
+  const agent=police.staff.find(k=>k!==id&&s.people[k].role<3&&!s.people[k].suspended&&!s.cases.some(c=>c.agent===k&&!c.result));
   const formal=!direct||!!a.formal;
   s.cases.push({id:s.cases.length+1,target:a.firm,boss:direct?id:null,agent,commander:base*5+4,
-   complainant:direct?null:id,deputy:(base+1)*5+s.tick%3,formal,units,cost,authorized:!!f.violations&&formal,proof:formal?['签发文件']:[],result:''});
+   complainant:direct?null:id,deputy:(base+1)*5+s.tick%3,formal,units,cost,grounds:!!f.violations,conflict:direct&&own,authorized:!!f.violations&&formal,proof:[...(formal?['签发文件']:[]),...(direct&&own?['利益冲突']:[])],result:''});
   message='已立案 · 调派 '+units+' 人，公务车 '+units/2+' 辆';break
  }
  case 'witness':case 'reply':case 'appeal':case 'publish':case 'audit':case 'retain':{
@@ -430,7 +439,7 @@ export function act(s,id,a,payout){
  case 'hearing':{
   check(p.review.length);const c=s.cases[p.review.shift()-1];
   p.suspended=!!p.review.length;
-  if(c.proof.length>=3){
+  if(c.serious??(c.proof.length>=3)){
    p.xp[p.firm]=0;
    if(!p.suspended){current.staff=current.staff.filter(k=>k!==id);current.cash+=p.work?.escrow||0;p.work=null;p.firm=p.role=null}
    message='听证裁定免职'
@@ -450,9 +459,9 @@ export function view(s,id){
   const agent=c.agent===id,boss=c.boss===id,owner=target.owner===id&&(c.warned||c.executed),
    media=local&&workplace.sector===11&&c.press,audit=local&&workplace.sector===2&&me.role===3;
   if(!(agent||boss||owner||media||audit||c.published||c.result||c.complainant===id))continue;
-  cases.push({id:c.id,target:target.name,
+  cases.push({...redacted(c,agent,boss,audit,media),id:c.id,target:target.name,
    witnesses:!c.result&&(owner||audit||media)?(c.witnesses||[]).filter(n=>me.friends?.[n]?.trust>=2):[],agent,boss,owner,media,audit,units:c.units,formal:c.formal,
-   proof:agent||boss||audit?c.proof:[],reply:agent||audit?c.reply:c.reply?'已处理':'',appeal:c.appeal,published:c.published,result:c.result})
+   proof:agent||boss||audit?c.proof:[],reply:agent||audit?(c.reply||''):c.reply?'已处理':'',appeal:c.appeal,published:c.published,result:c.result})
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
