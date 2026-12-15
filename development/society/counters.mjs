@@ -1,3 +1,4 @@
+import {throwRange,seconds} from '../../site/city2d-armory.js';
 import {counters} from '../../site/city2d-jobs.js';
 
 export function counterAction(s,p,a,check,log){
@@ -41,16 +42,27 @@ export function counterAction(s,p,a,check,log){
 export function moveObject(s,p,a,spot,check){
  check(spot&&typeof spot.room==='string','请稍等位置同步');
  const all=s.lostObjects??=[];
- if(a.type==='setDown'){
+ if(a.type==='setDown'||a.type==='throwObject'){
   const held=p.carried;
   check(held&&held.firm===a.firm&&held.ticket===a.ticket,'手里没有这件物品');
-  const number=s.objectNumber=(s.objectNumber||0)+1;
-  all.push({number,firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6});
+  const object={firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6};
+  if(a.type==='throwObject'){
+   check(Number.isFinite(a.dx)&&Number.isFinite(a.dy),'无效的投掷方向');
+   const limit=throwRange(p.fitness);
+   const distance=Math.hypot(a.dx,a.dy);
+   check(distance>=8&&distance<=limit+.001,'投掷距离不在体魄允许范围内');
+   const x=spot.x+a.dx,y=spot.y+a.dy;
+   check(x>=0&&(spot.room==='street'||x<=840&&y>=0&&y<=560),'落点不在当前场景');
+   Object.assign(object,{x,y,fromX:spot.x,fromY:spot.y,thrown:s.now,landing:s.now+.65*seconds});
+  }
+  object.number=s.objectNumber=(s.objectNumber||0)+1;
+  all.push(object);
   delete p.carried;
+  if(a.type==='throwObject')return '已投掷'+counters[held.firm%12][1]+'，落点距离 '+Math.round(Math.hypot(a.dx,a.dy))+'。';
   return '已放下'+counters[held.firm%12][1]+'。街坊可以拾取送还，一天后由失物处收回。'
  }
  const i=all.findIndex(v=>v.number===a.number),q=all[i];
- check(q&&!p.carried&&q.room===spot.room&&Math.hypot(spot.x-q.x,spot.y-q.y)<=80,'物品已被拾取、离得太远或双手已满');
+ check(q&&(!q.landing||s.now>=q.landing)&&!p.carried&&q.room===spot.room&&Math.hypot(spot.x-q.x,spot.y-q.y)<=80,'物品已被拾取、离得太远或双手已满');
  all.splice(i,1);
  p.carried={firm:q.firm,ticket:q.ticket,at:s.now,found:true};
  return '拾到'+counters[q.firm%12][1]+'，请交还'+s.firms[q.firm].name

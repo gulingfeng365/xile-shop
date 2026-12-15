@@ -42,3 +42,19 @@ test('Lost objects require proximity, can only be collected once, and return aft
  assert.equal(s.firms[4].onShelf,4);
  assert.deepEqual(s.lostObjects,[])
 });
+
+test('Throw range uses world fitness and items cannot be caught before they land',()=>{
+ const s=create(1),spot={room:'library:2',x:100,y:200};
+ act(s,'reader',{type:'counter',firm:5,choice:'borrow'});
+ const toss={type:'throwObject',firm:5,ticket:1,dx:140,dy:0};
+ assert.throws(()=>act(s,'reader',toss,null,spot),/体魄/);
+ s.people.reader.fitness=80;
+ act(s,'reader',toss,null,spot);
+ assert.equal(s.lostObjects[0].x,240);
+ assert.equal(s.lostObjects[0].room,spot.room);
+ const where={...spot,x:240},pick={type:'pickUp',number:1};
+ assert.throws(()=>act(s,'friend',pick,null,where));
+ s.now=s.lostObjects[0].landing;
+ act(s,'friend',pick,null,where);
+ assert.equal(s.people.friend.carried.firm,5);
+});

@@ -20,6 +20,7 @@ with sync_playwright() as pw:
         shot('start')
         choose('泡泡枪')
         p.wait_for_selector('#useItem')
+        p.wait_for_selector('#game[data-aiming=true]')
         before=p.evaluate('game.dataset.x')
         if mobile:
             dev=p.context.new_cdp_session(p)

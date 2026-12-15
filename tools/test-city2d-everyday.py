@@ -72,8 +72,22 @@ with sync_playwright() as pw:
  assert not p.locator('#rides button:has-text("拾起植物图鉴")').count()
  second=p
  p=first
- p.click('#everyday');do('场景行动');dropped=transact('放下植物图鉴','setDown')
+ p.wait_for_selector('#game[data-aiming=true]')
+ p.get_by_role('button',name='投掷模式').click()
+ p.wait_for_selector('#useItem[data-throw]')
+ game=p.locator('#game')
+ box=game.bounding_box()
+ p.mouse.move(box['x']+box['width']*.255,box['y']+box['height']*.48)
+ p.screenshot(path=out/'throw-aim.png')
+ with p.expect_response(lambda r:'"type":"throwObject"' in (r.request.post_data or '')) as thrown:
+  p.keyboard.press('j')
+ assert thrown.value.ok,thrown.value.text()
+ dropped=thrown.value.json()
  assert len(dropped['lostObjects'])==1 and 'carried' not in dropped['me']
+ book=dropped['lostObjects'][0]
+ assert book['landing']>dropped['now']
+ assert ((book['x']-book['fromX'])**2+(book['y']-book['fromY'])**2)**.5<69,book
+ p.wait_for_timeout(700)
  p=second
  do('刷新身边物品')
  p.wait_for_selector('#rides button:has-text("拾起植物图鉴")')

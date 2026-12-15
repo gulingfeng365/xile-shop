@@ -2,14 +2,14 @@
 // peers after loss of connectivity and never render a different room/floor.
 export function neighborhood(position,enabled){
  const endpoint='/api/world/society/presence',peers=new Map();
- let active=false,alias='',pending=false,sequence=0;
+ let active=false,alias='',pending=false,sequence=0,signals=[];
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
  }
  function leave(){
   if(!active)return;
-  sequence++;active=false;peers.clear();
+  sequence++;active=false;peers.clear();signals=[];
   request({leave:true},true).catch(()=>{})
  }
  async function refresh(){
@@ -22,6 +22,7 @@ export function neighborhood(position,enabled){
    if(!response.ok){peers.clear();return}
    const result=await response.json();
    if(ticket!==sequence)return;
+   signals=(result.signals||[]).filter(e=>e.room===sample.room);
    active=!result.paused;alias=result.alias||'';
    const now=performance.now(),seen=new Set();
    for(const p of result.nearby){
@@ -38,7 +39,7 @@ export function neighborhood(position,enabled){
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
  setInterval(refresh,1200);
  return {
-  refresh,alias:()=>alias,
+  refresh,alias:()=>alias,signals:()=>signals,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{

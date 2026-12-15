@@ -43,6 +43,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    .bind(user,JSON.stringify(detail)).run();
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
   json_extract(e.body,'$.carried') AS carried,
+  json_extract(e.body,'$.armory') AS armory,
   json_extract(e.body,'$.contests[0]') AS contest,
   json_extract(e.body,'$.incident') AS scene,
   json_extract(e.body,'$.unit.branch') AS team FROM society_presence p
@@ -50,8 +51,14 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- return {alias:row.alias,nearby:results.map(({detail,scene,contest,carried,...p})=>{
+ const head=await db.prepare("SELECT json_extract(body,'$.armorySignals') AS signals FROM society_world").first();
+ const signals=JSON.parse(head?.signals||'[]').filter(e=>e.room===room&&worldMs-e.at<300000&&Math.hypot(x-e.x,y-e.y)<1200);
+ return {alias:row.alias,signals,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
+  if(armory&&!p.vehicle){
+   const {items,selected}=JSON.parse(armory);
+   if(items[selected])item.sidearm=items[selected];
+  }
   if(carried){
    const {firm,missing,at,ticket}=JSON.parse(carried);
    item.bundle=firm%12;

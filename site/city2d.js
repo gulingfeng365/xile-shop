@@ -1,3 +1,5 @@
+import {armoryUI} from './city2d-armory-ui.js?v=r72';
+import {market,nearMarket,officerAt} from './city2d-armory.js?v=r72';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
@@ -60,7 +62,7 @@ function refreshMeetings(projects){
  if(!indoor()){destinations();refresh()}
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
-import {observers,speech,incidentSignal} from './city2d-witness.js?v=r71';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=r72';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r71';
@@ -170,7 +172,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -654,16 +656,43 @@ function draw(t){
     crowd=crowd.slice(0,3)
   }
   const place=roomKey();
-  const data=society?.tradeSnapshot(),carried=data?.me.carried;
+  const data=society?.tradeSnapshot(),carried=data?.me.carried,now=society?.sceneTime();
   for(const o of data?.lostObjects||[]){
    if(o.room!==place||Math.hypot(o.x-x,o.y-y)>1800)continue;
-   ctx.save();ctx.translate(o.x,o.y);stand(ctx);
+   const flight=o.landing?Math.max(0,Math.min(1,(now-o.thrown)/(o.landing-o.thrown))):1;
+   const u=flight<1?o.fromX+(o.x-o.fromX)*flight:o.x;
+   const v=flight<1?o.fromY+(o.y-o.fromY)*flight:o.y;
+   ctx.save();ctx.translate(u,v);stand(ctx);
    ctx.fillStyle='#654b3244';ctx.beginPath();ctx.ellipse(0,0,14,5,0,0,2*Math.PI);ctx.fill();
-   ctx.translate(-12,5);parcel(ctx,o.firm%12);ctx.restore()
+   ctx.translate(-12,5-Math.sin(flight*Math.PI)*47);
+   ctx.rotate(Math.sin(flight*Math.PI)*2.6);
+   parcel(ctx,o.firm%12);ctx.restore()
   }
   if(atCabinet()){
    const i=cabinetId();
    cabinet(ctx,i%12,society.tradeSnapshot().firms[i].onShelf??4)
+  }
+  const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
+  const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
+  armory.effects(ctx,events,now);
+  for(const drop of data?.armoryDrops||[]){
+   if(drop.room!==place||drop.expires<=now||Math.hypot(drop.x-x,drop.y-y)>900)continue;
+   actors.push({x:drop.x,y:drop.y,draw:()=>{
+    ctx.save();ctx.translate(drop.x,drop.y);stand(ctx);
+    ctx.translate(-13,15);armory.paint(ctx,drop.item,1);ctx.restore()
+   }});
+  }
+  if(nearMarket({room:place,x,y})){
+   ctx.save();ctx.translate(market.x,market.y);stand(ctx);
+   ctx.font='bold 12px system-ui';ctx.textAlign='center';
+   ctx.fillStyle='#624638';ctx.fillText('地下交易点',0,20);ctx.restore();
+  }
+  const police=data?.me.armory?.case;
+  if(police?.room===place&&now>=police.arrival&&police.stage!=='custody'){
+   const officer=officerAt(police,now);
+   actors.push({...officer,draw:()=>figure(ctx,officer.x,officer.y,'#365781',
+    now<police.arrival+250000?Math.sin(t/90)*3:0,true,Math.sign(x-officer.x),
+    {gesture:'direct',wave:Math.sin(t/180)})});
   }
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
@@ -671,8 +700,16 @@ function draw(t){
    stimuli.push({kind:'missing',x:166,y:236,key:'counter-'+carried.firm+'-'+carried.ticket});
   const contest=sports.signal(t,x,y,place);
   if(contest)stimuli.push(contest);
+  stimuli.push(...events);
+  if(armory.held()&&!car&&!cab)stimuli.push({kind:'armed',key:'armed-self',x,y});
+  for(const peer of players)if(peer.sidearm)stimuli.push({kind:'armed',key:'armed-'+peer.alias,x:peer.x,y:peer.y});
+  for(const p of crowd)p.affinity=book.contacts[p.id]?.level||0;
   for(const p of players)if(p.dispute)stimuli.push(p.dispute);
   const talking=witnesses.update(crowd,stimuli,t,walkable,place);
+  if(police?.room===place&&now>=police.arrival&&police.stage!=='custody'){
+   const officer=officerAt(police,now);
+   talking.unshift({...officer,speech:'警察，请停下配合。'});
+  }
   if(lesson?.line&&!crowd[1].witness)talking.unshift({...crowd[1],speech:lesson.line});
   if(lesson?.line&&lesson.response==='confront'&&lesson.elapsed>4&&lesson.elapsed<10)
    talking.push({...crowd[0],speech:'都冷静一下，别动手！'});
@@ -711,7 +748,8 @@ function draw(t){
     else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
     else{
      figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1),daily.pose(p.emote,t));
-     if(p.bundle!=null){ctx.save();ctx.translate(u,p.y);stand(ctx);parcel(ctx,p.bundle);ctx.restore()}
+     if(p.sidearm){ctx.save();ctx.translate(u,p.y);stand(ctx);armory.paint(ctx,p.sidearm,Math.sign(-p.dx||1));ctx.restore()}
+    if(p.bundle!=null){ctx.save();ctx.translate(u,p.y);stand(ctx);parcel(ctx,p.bundle);ctx.restore()}
      if(p.item){
       ctx.save();ctx.translate(u,p.y);stand(ctx);ctx.translate(-u,-p.y);
       renderItem(ctx,p,u,t);ctx.restore()
@@ -761,6 +799,9 @@ function draw(t){
    ctx.translate(x,y);stand(ctx);
    helper.paint(ctx,t);
    if(carried)parcel(ctx,carried.firm%12);
+   const shot=events.findLast(e=>e.kind==='shot'&&Math.hypot(e.x-x,e.y-y)<12);
+   const facing=shot?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir;
+   armory.paint(ctx,armory.held(),facing,armory.recoil(events));
    ctx.restore()
   }
   if(!scene&&!bridgeRide&&!sports.active())
@@ -864,6 +905,8 @@ function draw(t){
    weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
   }
   if(bridgeRide||sports.active())drawPlayer();
+  armory.muzzle(ctx,events,stand,t,(dx,dy)=>Math.sign(rotate(dx,dy,cam.a)[0])||1,canvas);
+  armory.drawReticle(ctx,cam,x,y,w,h,d);
   // A location cue remains visible when the body is behind a passing vehicle.
   if(!cab&&!car&&!sports.active()){
    const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
@@ -951,6 +994,7 @@ canvas.onclick=e=>{
   if(paused()||cab||performance.now()<blockTap||pointers.size>1)return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
+  if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
   let person,closest=Infinity;
   for(const p of crowd){
    const [u,v]=rotate(a-p.x,b-p.y,cam.a);
@@ -1034,7 +1078,8 @@ function frame(t){
   if(race)rally(t);
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
-  if(sports.active()||!$('incident').hidden||active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
+  if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
+  armory.update();
   if(leavingClass&&!path.length){
    leavingClass=false;
    if(room?.seat&&indoor()&&near()==='exit')enterFloor(world.venues.get(here()),1)
@@ -1762,7 +1807,7 @@ function setupNpcDialog(){
 if(talk)setupNpcDialog();
 
 
-gear=pocket(canvas,()=>!cab&&!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
+gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
 const roomKey=()=>indoor()?locationId+':'+(inStore()?1:floor):'street';
 const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
 function cabinetId(){
@@ -1804,6 +1849,15 @@ const daily=everyday({classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:s
  location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
  state:()=>society?.tradeSnapshot(),post:async a=>{await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
+const armory=armoryUI({
+ snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
+ position:()=>({x,y,room:roomKey()}),
+ submit:async command=>{await online.refresh();return society.compete(command)},
+ available:()=>!paused()&&!car&&!cab&&!bridgeRide&&!!society?.live(),
+ clear:clearInput,notice:tell,walkable,ordinary:()=>gear?.pose().item,
+ facing:()=>-cam.a+(dir<0?Math.PI:0),
+ aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
+});
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
  x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{

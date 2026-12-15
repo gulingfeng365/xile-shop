@@ -297,3 +297,18 @@ body.errand #routeCard{display:none}
 #rides .actionHint{font-size:13px;color:#566960}
 #rides:has(.actionGroups) select{width:100%;background:white;border:1px solid #a4baa4;color:#17473e;padding:6px 10px;font:inherit}
 @media(max-width:360px){#placeNote:has(.actionGroups){padding:13px}}
+
+#armory{width:min(480px,calc(100% - 32px));max-height:78dvh;overflow:auto;border:1px solid #caac7e;border-radius:16px;background:#fff8e8;color:#273f34;padding:16px}
+#armory form{float:right}
+#armory h2{margin:0 0 12px}
+#armoryControls section{border-top:1px solid #e2d1ab;padding:8px 0}
+#armoryControls h3{margin:0 0 6px}
+#armoryControls button,#armoryControls select{margin:3px;min-height:44px}
+#armoryResult{display:block;color:#7e4430}
+#orderHud{position:absolute;left:10px;top:80px;z-index:4;display:flex;align-items:center;gap:5px}
+#orderStatus{background:#263e4c;color:#fff6db;padding:6px 9px;border-radius:8px}
+#useItem[data-sidearm]{background:#854c37}
+
+#throwMode{min-height:36px}
+#throwMode[aria-pressed=true]{background:#875831;color:#fff5de}
+#useItem[data-throw]{background:#876138}

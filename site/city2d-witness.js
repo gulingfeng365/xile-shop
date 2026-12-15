@@ -1,7 +1,10 @@
-import {reaction} from './city2d-reactions.js';
+import {profile,reaction} from './city2d-reactions.js';
 // Short-lived, local observations. Only confirmed actions can start a dispute.
 // The server owns community effects, account balances and the incident itself.
 const lines={
+ armed:['手里拿的是什么？','别往前走，先看看。'],
+ shot:['快离开这里！','大家往旁边退！'],
+ theft:['有人拿走了箱子里的东西！','请把东西放回去！'],
  missing:['先登记再拿啊！','快把东西还给柜台！','请等一下！'],
  warning:['师傅，有人靠近驾驶台！','等等，别碰操纵台！','请退到黄线后面。'],
  driving:['车还在动，大家站稳！','别挤到轨道边上！','快让开，车开过来了！'],
@@ -16,6 +19,7 @@ function hash(id){
  for(const c of String(id))v=(v*31+c.charCodeAt(0))>>>0;
  return v
 }
+const serious=k=>k==='shot'||k==='theft';
 const friendly=k=>k==='race'||k==='tug';
 const ease=f=>Math.min(1,Math.max(0,f));
 function describe(p,event,n,caller){
@@ -23,6 +27,13 @@ function describe(p,event,n,caller){
  const stance=reaction(p,{key:event.key+':'+k,actor:event.actor,trust:p.affinity,severity:k==='warning'?.25:.8});
  if(p.child&&!friendly(k))return ['back','我去找大人！','刚才吓了我一跳。我先去找老师。'];
  const rail=k==='driving'||k==='warning';
+ if(k==='armed')return [stance==='object'?'direct':'back',lines.armed[n%2],'刚才我看到有人拿着枪。'];
+ if(serious(k)){
+  if(caller)return ['call',k==='shot'?'喂，警察吗？有人开枪！':'有人偷了储物箱里的东西！','刚才我报了警，希望大家都平安。'];
+  if(stance==='object'&&k==='theft')return ['direct',lines.theft[n%2],'东西找回来了吗？'];
+  if(profile(p).impulse<.36&&n%3===0)return ['direct','先看看情况，别挤过去。','出事时我在旁边看见了。'];
+  return ['back',lines[k][n%2],'刚才的事把我吓坏了。'];
+ }
  if(k==='missing')return [caller?'call':stance==='object'?'direct':'back',caller?'值班室吗？有件东西没登记！':lines.missing[n%3],'东西还回去了吗？'];
  if(friendly(k))return ['cheer',lines[k][n%lines[k].length],'刚刚的比赛真精彩！下回也叫上我吧。'];
  if(p.attendant&&rail)return ['direct',k==='warning'?'请离开驾驶台！':'站台后退，留出通道！','我在这边疏导乘客，你也先别靠近轨道。'];
@@ -52,16 +63,27 @@ function refuge(p,event,n,pose,canWalk){
 }
 export function observers(){
  const states=new Map(),calls=new Map();
+ const key='ginkgoWitnessJournal';
+ let journal={};
+ try{journal=JSON.parse(localStorage.getItem(key))||{}}catch{}
+ function remember(id,event,memory){
+  const previous=journal[id];
+  if(!serious(event.kind)||previous?.key===event.key)return;
+  delete journal[id];
+  journal[id]={key:event.key,memory,trust:Math.max(-10,(previous?.trust||0)-1)};
+  const oldest=Object.keys(journal);
+  if(oldest.length>160)delete journal[oldest[0]];
+  try{localStorage.setItem(key,JSON.stringify(journal))}catch{}
+ }
  function update(people,events,t,canWalk=()=>true,room='street'){
   const active=events.filter(e=>e&&!e.settled&&lines[e.kind]&&(!e.room||e.room===room));
   for(const [id,r] of states)if(t-r.seen>30000)states.delete(id);
   for(const [id,at] of calls)if(t-at>30000)calls.delete(id);
-  if(!states.size&&!active.length)return [];
   // Select a caller near the scene before moving anyone. An actor at the
   // fringe may lose sight of a moving vehicle before they can lift a phone.
   const visible=[],chosen=new Map();
   for(const e of active){
-   if(e.kind==='warning'||friendly(e.kind)||calls.has(e.key))continue;
+   if(e.kind==='warning'||e.kind==='armed'||friendly(e.kind)||calls.has(e.key))continue;
    let best=Infinity;
    for(const p of people){
     if(p.id===e.target||p.child||p.nurse||p.attendant||/医生|医师|教师|老师|护士/.test(p.job))continue;
@@ -88,7 +110,9 @@ export function observers(){
     if(!r||r.key!==event.key||r.kind!==event.kind){
      const n=hash(p.id),k=event.kind;
      const caller=chosen.get(event.key)===p.id;
-     const [pose,line,memory]=describe(p,event,n,caller);
+     const context={...p,affinity:(p.affinity||0)+(journal[id]?.trust||0)};
+    const [pose,line,memory]=describe(context,event,n,caller);
+    remember(id,event,memory);
      if(pose==='call')calls.set(event.key,t);
      const start={...p,x:r?.x??p.x,y:r?.y??p.y};
      r={key:event.key,kind:k,pose,line,memory,first:t+80+n%370,
@@ -103,7 +127,10 @@ export function observers(){
     r.seen=t;
     if(calls.has(event.key))calls.set(event.key,t)
    }
-   if(!r)continue;
+   if(!r){
+    if(journal[id]){p.greeting=journal[id].memory;p.witness=true}
+    continue;
+   }
    const age=t-r.first,quiet=t-r.seen;
    if(age<0)continue;
    if(quiet>0&&r.kind==='warning'){

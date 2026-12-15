@@ -41,7 +41,7 @@ if(import.meta.main){
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
   if(['life','city2d'].includes(file))file+='.html';
-  if(!/^(life|city2d(-[a-z]+)?|city-lab-engine)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
+  if(!/^(life|city2d(-[a-z]+)*|city-lab-engine)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(file==='city2d.html'&&!req.headers.cookie?.includes('trial_id=')){
    const {token}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
   }
