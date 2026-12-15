@@ -200,7 +200,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
  }
  // Cache by parcel, light and bearing. Limit raster memory while travelling.
  const projections=new Map();
- let cutout;
+ let cutout,cutoutSource,cutoutKey;
  let pixels=0;
  function bake(lot,a,night){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
@@ -230,39 +230,55 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     remaining-=n;base+=height
    }
   }
-  const size=b.width*b.height;
+  // Crop unused padding once, including the cast shadow on either side.
+  // Keep world-space hit polygons and the mask centre in original units.
+  const vertices=out.flatMap(o=>o.points);
+  const xs=vertices.map(p=>p[0]),ys=vertices.map(p=>p[1]);
+  const minX=Math.max(0,Math.floor((left+Math.min(...xs)-65)*scale));
+  const maxX=Math.min(b.width,Math.ceil((left+Math.max(...xs)+65)*scale));
+  const minY=Math.max(0,Math.floor((top+Math.min(...ys)-40)*scale));
+  const maxY=Math.min(b.height,Math.ceil((top+Math.max(...ys)+65)*scale));
+  const crop=document.createElement('canvas');
+  crop.width=maxX-minX;crop.height=maxY-minY;
+  crop.getContext('2d').drawImage(b,-minX,-minY);
+  const size=crop.width*crop.height;
   while(pixels+size>20000000&&projections.size){
    const [id,v]=projections.entries().next().value;
    projections.delete(id);pixels-=v.size
   }
-  pixels+=size;entry={b,out,left,top,size,scale,width:b.width/scale,height:b.height/scale};
+  pixels+=size;entry={b:crop,out,left:left-minX/scale,top:top-minY/scale,size,scale,width:crop.width/scale,height:crop.height/scale};
   projections.set(key,entry);return entry
  }
  function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night);
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
-  c.save();
   let image=q.b;
-  const holes=focus.filter(([x,y])=>Math.abs(x-i)<q.left+40&&Math.abs(y-j)<q.top+60&&
+  const holes=focus.filter(([x,y])=>x-i>=-q.left-40&&x-i<=q.width-q.left+40&&y-j>=-q.top-60&&y-j<=q.height-q.top+60&&
    (hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41)||
    focus.length>1&&(hitFace(shapes,x-35,y-26)||hitFace(shapes,x+35,y-26))));
   if(holes.length){
+   // Repainting a source canvas after a draw forces Chromium to flush
+   // pending commands. A stationary camera needs the same cutout each frame.
    const mask=cutout??=document.createElement('canvas');
-   if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
-   const g=mask.getContext('2d');
-   g.clearRect(0,0,q.b.width,q.b.height);g.drawImage(q.b,0,0);
-   g.save();g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
-   for(const [x,y] of holes){
-   const u=q.left-i+x,v=q.top-j-16+y;
-   const shade=g.createRadialGradient(u,v,26,u,v,116);
-   shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
-   rect(g,shade,u-118,v-118,236,236)
+   const key=[i,j,...holes.flat()].join(',');
+   if(cutoutSource!==q||cutoutKey!==key){
+    cutoutSource=q;cutoutKey=key;
+    if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
+    const g=mask.getContext('2d');
+    g.clearRect(0,0,q.b.width,q.b.height);g.drawImage(q.b,0,0);
+    g.save();g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
+    for(const [x,y] of holes){
+     const u=q.left-i+x,v=q.top-j-16+y;
+     const shade=g.createRadialGradient(u,v,26,u,v,116);
+     shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
+     rect(g,shade,u-118,v-118,236,236)
+    }
+    g.restore();
    }
-   g.restore();
    image=mask
   }
-  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height);c.restore()
+  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t){
   const {a,scale}=cam,hits=[],items=[],W=w/(2*scale),H=h/(2*scale);
