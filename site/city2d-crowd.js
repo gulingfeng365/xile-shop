@@ -207,3 +207,51 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
   }
   return night&&role!=='healthcare'?people.slice(0,1):people
 }
+
+// Reuse the actual named shift roster. Each resident can be in only one
+// public location during a shift. Closed businesses have no open counter.
+const uniforms=['#40766c','#344f72','#5e5271','#3b6069','#e6f0df','#836047','#ba7142','#407b86','#417557','#cd8237','#697e40','#8e506b'];
+export function residentLocation(f,q){
+ if(!f||!q)return;
+ if(!f.open||f.sealed||q.activity==='待业')return 'away';
+ if(q.index===32)return 'ginkgo';
+ switch(q.activity){
+  case '在家休息':case '回家探亲':return 'home';
+  case '出门通勤':case '购买晚餐':return 'street';
+  case '在岗':return q.index%5===4?'office':'lobby';
+  default:return q.index%2?'street':'lobby'
+ }
+}
+export function rosterPeople(tile,room,companies,clock,floor=1){
+ if(!companies.length)return [];
+ const members=[];
+ const lots=room?[room]:tile.lots;
+ for(const l of lots){
+  if(l.sector==null||l.site||l.closed)continue;
+  const i=l.firm??l.city*12+l.sector,f=companies[i];
+  if(!f||!f.crew||f.sites?.length&&l.plotId!=='front-'+f.city+'-'+f.sites[0])continue;
+  const phase=room?(floor===3?'office':floor===1?'lobby':'none'):'street';
+  for(const q of f.crew){
+   if(residentLocation(f,q)!==phase)continue;
+   const role=q.index%5,job=industries[f.sector].jobs[role];
+   const p=person(41000+q.index,role,'office',0,0,0,0);
+   const [dist,d,step]=leg(clock/1000+role*5.6,80,17+role*2);
+   const delta=d>0?dist:80-dist;
+   if(room){
+    p.x=phase==='office'?420:[107,266,559,704][role];
+    p.y=phase==='office'?153:244+delta*.72;
+   }else{
+    p.x=tile.x+l.u+(role%2?1:-1)*(32+delta);
+    p.y=tile.y+l.v+22+Math.floor(role/2)*13;
+    p.dir=d*(role%2?1:-1)
+   }
+   p.step=phase==='office'?0:step;
+   const activity=q.activity||'准备交班';
+   members.push({...p,id:q.id,name:q.name,job:job.title,worker:true,firm:i,
+    color:uniforms[f.sector],hat:[1,7,8,9,10].includes(f.sector),nurse:f.sector===4,
+    bag:[5,6,8,11].includes(f.sector),greeting:f.name+' · '+activity+'。'+(q.memory||'今天我负责'+job.duty)+'。',
+    reply:'我是'+job.title+'，负责'+job.duty+'。'+(q.energy<40?'今天有点累，想找人一起吃饭。':'想找工作可以到大厅服务台问问。')})
+  }
+ }
+ return members
+}

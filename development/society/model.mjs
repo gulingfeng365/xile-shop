@@ -1,3 +1,4 @@
+import {tradeActions,tradeAct,advanceTrades} from './trades.mjs';
 import {resolveEffort} from '../../site/city2d-body.js';
 import {contestActions,contestAct,contestView} from './contests.mjs';
 import {incidentActions,incidentView,handleIncident} from './incidents.mjs';
@@ -238,7 +239,7 @@ export function advance(s,now){
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
-  s.tick++;runPeriod(s)
+  s.tick++;advanceTrades(s);runPeriod(s)
  }
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now
@@ -266,7 +267,8 @@ export function act(s,id,a,payout){
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
- if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log);
+ if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
+ else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
