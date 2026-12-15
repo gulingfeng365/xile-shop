@@ -17,6 +17,8 @@ node development/society/preview.mjs
 - 生成街区按住宅地址和槽位计算 19 个稳定身份。地图只计算视野附近的日程，暂停和追赶用少量例外记录表示。程序居民没有逐人独立银行账户。旧任务人物、乘客和随机路人继续按各自规则活动。
 - 在「招聘」选择岗位并接班。在单位任意楼层视为返岗。未完成任务且连续在线离岗超过 30 现实秒，在下一次有效心跳确认。缺少位置、超过 12 秒的心跳间隔都不追加离岗时间。离开前可主动交接。同事接班消耗体力，临时顶班比提前交接更累，影响关系和单位信誉。无人接手会推迟生产。任务完成后可继续计时，也可按已确认工时提前结算。
 - 浏览器验收使用空白隔离库，每个场景重新启动预览。先运行 `TRIAL_DB=:memory: PORT=32876 node development/society/preview.mjs`，再以 `CITY_URL=http://127.0.0.1:32876 LIFE_DIR=/tmp/r75 python tools/test-city2d-follow.py` 测试整圈同行。另有 `outings`、`attendance` 和 `life-perf` 同名脚本。运行 `node tools/city2d-population.mjs` 枚举住址及抽样耗时。最后运行 `node --test development/society/*.test.mjs tools/city2d*.test.mjs`。
+- 可直接运行 `python tools/verify-city2d.py outings attendance follow commute life-perf release`。脚本为各场景单独创建临时库，`follow` 走银杏路短线，`commute` 从市政厅职工下班跟到本人住址。两个场景分别需要约 216 和 360 现实秒。交通和职业回归推荐使用相同入口，以便加载各自的隔离测试余额。
+- 长测命令 `node development/society/career-cycle.mjs` 使用三个临时银行账户轮换进入 12 个行业，从零履历应聘。四轮各 10 班，正常速度约需 3 小时 14 分钟。逐班检查工资重复提交、资金总额及库存。只用于本地内存库，不读取线上账号。
 - 本次未更改数据库结构、生产绑定或发布门槛。回滚时用同一版本的站点资源和 Worker 一起恢复。旧版不处理新增的同行、代班和离岗字段，回滚前先让进行中的班次结清，保留当前数据库和银行流水。
 
 ## r71 街头操作与观察
