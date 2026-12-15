@@ -3,6 +3,7 @@ import {errands} from './city2d-trades.js';
 import {upright as stand,screenLift,coversPerson} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
 import {camera,rotate,radians,wrap,streetscape,hitFace} from './city2d-orbit.js';
+import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
 import {avenues} from './city2d-corridors.js';
 import {paintFor,liveryFor} from './city2d-fleet.js';
@@ -735,7 +736,10 @@ function draw(t){
   for(const s of scenes){
    if(s===scene&&s.tram){
     for(const u of [-175,-80,0,80,175])focus.push([s.x+u*s.dir,s.y]);
-    if(s.e.stage!=='warning')focus.push([s.policeX,s.y-167*s.dir],[s.policeX+62*s.dir,s.y-138*s.dir],[s.policeX+13*s.dir,s.y+67*s.dir])
+    if(s.e.stage!=='warning'){
+     const unit=pickup(s);
+     focus.push([s.policeX,s.y-167*s.dir],[unit.x-28*s.dir,unit.y-34*s.dir],[unit.x,unit.y])
+    }
    }
    if(s.route)actors.push({x:s.x,y:s.y,range:560,draw:()=>streetResponse(ctx,s,t)});
    else streetResponse(ctx,s,t,actors,s===scene?focus:null)

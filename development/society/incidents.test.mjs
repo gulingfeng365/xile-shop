@@ -119,3 +119,20 @@ test('Traction is continuous, optional, bounded by the original deadline and vis
  choice('refuse');assert.throws(()=>choice('power'));
  choice('stop');assert.equal(e.stage,'custody')
 });
+test('Officers and passengers walk to the same-side car in all three cities and both directions',async()=>{
+ const {encounterPoint,escortPair,pickup,transferRoute}=await import('../../site/city2d-escort.js');
+ for(const city of [0,1,2])for(const dir of [-1,1])for(const station of [1,4,6]){
+  const e={city,dir,station,start:0,stage:'custody',escortAt:250000};
+  const q=encounterPoint(e,e.escortAt),unit=pickup(q),leg=transferRoute(e).legs[0];
+  assert.equal(leg.x,unit.x);assert.equal(leg.y,unit.y);
+  for(let f=0;f<=350;f++){
+   const [a,b]=escortPair(q,f/100);
+   assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>16);
+   for(const p of [a,b]){
+    assert.ok((p.y-q.y)*dir>=36);
+    assert.ok((unit.y-p.y)*dir>=28);
+    if(f===350)assert.ok(Math.hypot(p.x-unit.x,p.y-unit.y)<40)
+   }
+  }
+ }
+});

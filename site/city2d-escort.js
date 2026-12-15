@@ -28,6 +28,26 @@ function lane(j,x,dir){
  const {mid,mix}=section(road,x-i*840);
  return origin(j)+mid+dir*(laneOffset(road.tram,mix))
 }
+// Keep both the walking animation and the booked vehicle on the same
+// side of the tracks. The return service continues on the opposite line.
+export function pickup(q){
+ return q.tram?{x:q.policeX+13*q.dir,y:q.y+q.dir*(rail.outer-rail.offset)}:
+  {x:q.policeX,y:q.y-39*q.dir}
+}
+export function escortPair(q,seconds){
+ const {x,y,dir}=q;
+ const curb=rail.outer-rail.offset;
+ const walk=(points,start,end)=>{
+  const f=Math.min(1,Math.max(0,(seconds-start)/(end-start)))*(points.length-1);
+  const n=Math.min(points.length-2,Math.floor(f)),s=f-n;
+  const [u,v]=points[n],[a,b]=points[n+1];
+  return {x:x+dir*(u+(a-u)*s),y:y+dir*(v+(b-v)*s),moving:seconds>start&&seconds<end}
+ };
+ return [
+  walk([[138,38],[144,58],[172,curb-32],[192,curb-29]],.72,3.15),
+  walk([[175,curb-34],[161,49],[172,58],[196,62],[218,curb-32]],0,3.15)
+ ]
+}
 export function transferRoute(e){
  const q=encounterPoint(e,e.escortAt);
  const j=row(q.y),target=address(e.city,1);
@@ -42,7 +62,7 @@ export function transferRoute(e){
  const dist=x=>Math.abs(x-q.policeX)+Math.abs(end-x);
  const turn=options.sort((a,b)=>dist(a)-dist(b))[0]+(j<dest.j?-19:19);
  const legs=[];
- let elapsed=3.5,x=q.policeX,y=q.y-(q.tram?rail.inner+rail.offset:39)*q.dir;
+ let elapsed=3.5,{x,y}=pickup(q);
  function line(u,v,speed,phase='ride'){
   const length=Math.hypot(u-x,v-y);
   if(length<.01)return;

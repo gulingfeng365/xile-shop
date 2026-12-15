@@ -72,6 +72,11 @@ with sync_playwright() as pw:
             print('Stopped train and officers at all 16 bearings',flush=True)
         p.reload();scene('driving')
         drag(1)
+        if os.getenv('STOP_VIEWS'):
+            p.wait_for_selector('#game[data-encounter=escort]')
+            for step in range(3):
+                p.wait_for_timeout(420)
+                p.screenshot(path=out/f'escort-{step}.png')
     scene('custody')
     p.reload();scene('custody')
     print('Detained and restored after reload',flush=True)

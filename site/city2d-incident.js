@@ -1,6 +1,6 @@
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
-import {encounterPoint,escortScene} from './city2d-escort.js';
+import {encounterPoint,escortScene,pickup,escortPair} from './city2d-escort.js';
 import {automobile,tramSet,tramLength} from './city2d-vehicles.js';
 import {fleet,colors,stockPaint} from './city2d-fleet.js';
 import {address} from './city2d-jobs.js';
@@ -69,7 +69,8 @@ export function streetResponse(c,s,t,actors,focus){
  const v=y-(tram?rail.inner+rail.offset:39)*dir;
  const a=Math.max(0,Math.min(1,(progress-.77)/.23));
  add(policeX,v,()=>automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
- if(tram)add(policeX+dir*13,y+dir*(rail.inner-rail.offset),()=>automobile(c,policeX+dir*13,y+dir*(rail.inner-rail.offset),angle+dir*.38*a,'#f6f4e8',true,'v-police',{time:t}));
+ const car=pickup(s);
+ if(tram)add(car.x,car.y,()=>automobile(c,car.x,car.y,angle+dir*.15*a,'#f6f4e8',true,'v-patrol',{time:t}));
  if(e.aid)add(x-dir*128,y+dir*(rail.outer-rail.offset),()=>automobile(c,x-dir*128,y+dir*(rail.outer-rail.offset),angle,'#f6f4e8',true,'v-med',{time:t}));
  if(tram&&e.team){
   const px=x-dir*80,py=y+dir*148;
@@ -79,16 +80,22 @@ export function streetResponse(c,s,t,actors,focus){
   const px=x-dir*139,py=y+dir*151;
   add(px,py,()=>figure(c,px,py,'#e5f5dc',0,false,dir,{hair:0,nurse:true,gesture:'aid',wave:Math.sin(t/220)}))
  }
- if(escort>=0&&escort<3.5){
+ if(tram&&escort>=0&&escort<3.5){
+  const [rider,officer]=escortPair(s,escort);
+  const step=Math.sin(t/90)*3;
+  add(rider.x,rider.y,()=>figure(c,rider.x,rider.y,'#2468b6',rider.moving?step:0,false,dir));
+  add(officer.x,officer.y,()=>figure(c,officer.x,officer.y,'#374e71',officer.moving?-step:0,true,escort<.8?-dir:dir))
+ }else if(escort>=0&&escort<3.5){
   const f=Math.min(1,escort/3.2);
   // Walk along the outside of the vehicle, around its nose and to the curb.
-  const route=tram?[[138,36],[239,36],[239,-129],[186,-134]]:[[0,25],[79,25],[83,-10],[119,-14]];
+  const route=[[0,25],[79,25],[83,-10],[119,-14]];
   const n=Math.min(2,Math.floor(f*3)),k=f*3-n;
   const px=x+dir*(route[n][0]*(1-k)+route[n+1][0]*k),py=y+dir*(route[n][1]*(1-k)+route[n+1][1]*k);
   add(px,py,()=>figure(c,px,py,'#2468b6',Math.sin(t/90)*3,false,dir));
   add(px+dir*24,py+6,()=>figure(c,px+dir*24,py+6,'#374e71',Math.sin(t/90)*3,true,dir))
  }else if(escort<0&&a>.05){
-  const px=policeX+dir*(tram?51+12*a:-32),py=v+dir*(tram?29:12)*a;
+  const px=tram?car.x-dir*28:policeX-32*dir;
+  const py=tram?car.y-dir*(26+8*a):v+dir*12*a;
   add(px,py,()=>figure(c,px,py,'#374e71',a<1?Math.sin(t/90)*3:0,true,-dir))
  }
  for(const item of items.sort((l,r)=>l.depth-r.depth))item.paint();
