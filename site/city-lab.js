@@ -570,6 +570,25 @@ $('history-view').addEventListener('click', () => {
 $('history-current').addEventListener('click', () => { historicalView = null; render(); });
 $('history-report').addEventListener('click', () => { const report = developmentReport(history); const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `xile-city-report-${report.toWorldMs}.json`; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); notify($('history-status'), '发展报告已生成。'); });
 canvas.addEventListener('click', inspectCanvas);
+function movePlayerBy(dx, dz) {
+  if (historicalView || !fineCityView()) return;
+  const current = shownCity();
+  const nextX = Math.max(-180, Math.min(180, player.x + dx));
+  const nextZ = Math.max(-180, Math.min(180, player.z + dz));
+  if (!playerCanOccupy(current, nextX, nextZ)) return;
+  player.x = nextX;
+  player.z = nextZ;
+  if (dx) player.dir = Math.sign(dx);
+  player.phase += .8;
+  draw();
+}
+document.querySelectorAll('[data-move]').forEach(button => button.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  const step = 6;
+  const moves = { up: [0, -step], down: [0, step], left: [-step, 0], right: [step, 0] };
+  const [dx, dz] = moves[button.dataset.move] || [0, 0];
+  movePlayerBy(dx, dz);
+}));
 window.addEventListener('keydown', event => {
   if (historicalView || !fineCityView() || event.metaKey || event.ctrlKey || event.altKey) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
@@ -578,15 +597,7 @@ window.addEventListener('keydown', event => {
     const step = 6;
     const dx = (event.code === 'ArrowRight' || event.code === 'KeyD' ? step : 0) - (event.code === 'ArrowLeft' || event.code === 'KeyA' ? step : 0);
     const dz = (event.code === 'ArrowDown' || event.code === 'KeyS' ? step : 0) - (event.code === 'ArrowUp' || event.code === 'KeyW' ? step : 0);
-    const current = shownCity();
-    const nextX = Math.max(-180, Math.min(180, player.x + dx));
-    const nextZ = Math.max(-180, Math.min(180, player.z + dz));
-    if (!playerCanOccupy(current, nextX, nextZ)) return;
-    player.x = Math.max(-180, Math.min(180, nextX));
-    player.z = Math.max(-180, Math.min(180, nextZ));
-    if (dx) player.dir = Math.sign(dx);
-    player.phase += .8;
-    draw();
+    movePlayerBy(dx, dz);
   } else if (event.code === 'KeyE') {
     if (document.activeElement?.matches('input,select,textarea,button')) return;
     event.preventDefault();
