@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {act,advance,create} from './model.mjs';
 import {atWork} from './attendance.mjs';
 import {second} from '../../site/city2d-routine.js';
-import {shiftMs} from '../../site/city2d-jobs.js';
+import {address,industries,shiftMs} from '../../site/city2d-jobs.js';
 
 const street={room:'street',x:160,y:200};
 const site={room:'district-0-6:1',x:420,y:480};
@@ -63,4 +63,29 @@ test('Exhausted colleagues refuse and missing coverage delays production',()=>{
  advance(s,shiftMs);
  assert.equal(f.uncovered,0);
  assert.ok(s.news.some(e=>JSON.stringify(e).includes('生产延误')));
+});
+test('Each of the 60 roles in every city can hand over an unfinished shift and leave voluntarily',()=>{
+ for(let city=0;city<3;city++)for(const [sector,industry] of industries.entries()){
+  for(const [role,job] of industry.jobs.entries()){
+   const s=create(3600000),firm=city*12+sector,door=address(city,sector);
+   const spot={room:door.id+':1',x:420,y:480};
+   const send=(type,fields={})=>act(s,'worker',{type,...fields},null,spot);
+   if(job.requires){
+    send('apply',{firm,role:0});
+    assert.throws(()=>send('apply',{firm,role}),/任命/);
+    // Isolate the appointment threshold from the much longer training loop.
+    s.people.worker.xp[firm]=job.requires;
+   }
+   send('apply',{firm,role});
+   send('start');
+   assert.equal(s.people.worker.work.offSite,false);
+   assert.equal(send('handover'),0);
+   const q=s.people.worker.lastShift;
+   assert.equal(Math.floor(q.colleague/5),firm);
+   assert.notEqual(q.colleague%5,role);
+   assert.equal(s.npcs[q.colleague].coverRole,role);
+   assert.equal(s.people.worker.work,null);
+   assert.equal(s.firms[firm].reputation,70);
+  }
+ }
 });

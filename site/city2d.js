@@ -857,10 +857,32 @@ function draw(t){
    if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
    visiblePeople++;
    const rain=p.activity&&!indoor()&&weather[p.city]?.sky?.endsWith('雨');
-   const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:rain?{...p,umbrella:true}:p;
+   const chatting=!p.gesture&&(p.activity==='和家人聊天'||p.activity==='驻足聊天'||p.activity==='停下交谈');
+   const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:chatting?
+    {...p,gesture:'talk',wave:Math.sin(t/255),umbrella:rain}:rain?{...p,umbrella:true}:p;
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
      bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
+    if(!bounce&&!p.gesture&&p.activity==='给家人留话'){
+     ctx.save();ctx.translate(u,v);stand(ctx);
+     // A folded note with three strokes and a pencil that travels along it.
+     ctx.translate(10,-13);ctx.rotate(-.18);
+     ctx.fillStyle='#fff1be';ctx.strokeStyle='#965d38';ctx.lineWidth=1;
+     ctx.beginPath();ctx.roundRect(-7,-5,14,11,1.4);ctx.fill();ctx.stroke();
+     const progress=(t/780)%4;
+     ctx.fillStyle='#805333';
+     for(let row=0;row<3;row++){
+      const fraction=clamp(progress-row,0,1);
+      ctx.fillRect(-5,-3+row*3,fraction*(row===2?6:10),1)
+     }
+     if(progress<3){
+      const row=Math.floor(progress),px=-5+(progress-row)*(row===2?6:10),py=-3+row*3;
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+5,py-8);
+      ctx.strokeStyle='#cc6d22';ctx.lineWidth=2.4;ctx.stroke();
+      ctx.fillStyle='#ffca91';ctx.beginPath();ctx.arc(px+3,py-4,2.6,0,Math.PI*2);ctx.fill()
+     }
+     ctx.restore()
+    }
     if(watching?.id===p.id||p.activity==='一起吃饭'||p.activity==='驻足聊天'){
      ctx.save();ctx.translate(u,v);stand(ctx);
      const caption=p.name+' · '+p.activity;
@@ -1142,9 +1164,9 @@ stickEl.onpointerdown=e=>{if(stickPointer!==null)return;stickPointer=e.pointerId
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer)release()};
 // Follow the resident's route, without moving the resident to the player.
-let watching=null,nextWalk=0,autoWalk=false;
+let watching=null,nextWalk=0,autoWalk=false,watchedRoom;
 function watchResident(p){
- watching=p;autoWalk=true;nextWalk=0;stop();clearInput();
+ watching=p;watchedRoom=null;autoWalk=true;nextWalk=0;stop();clearInput();
  if(modal.open)modal.close();
 }
 function stopWatching(){
@@ -1180,6 +1202,12 @@ function updateWalk(t){
  if(!society?.live()||inDetention()||car||cab){stopWatching();return}
  const now=society.sceneTime(),data=society.tradeSnapshot(),q=locate(world,watching,now,companyList,changes());
  if(!q){stopWatching();tell('对方现在不方便见面。');return}
+ // Fetch the settled receipt or family response once when a watched
+ // employee arrives, without waiting for the general 30-second refresh.
+ if(watchedRoom!==q.room){
+  watchedRoom=q.room;
+  if(q.worker&&q.room!=='street'&&!paused())society.refreshResidents();
+ }
  const panel=$('walkingWith'),join=data.me.outing;
  panel.hidden=false;
  const same=q.room===roomKey();
