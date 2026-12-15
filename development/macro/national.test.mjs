@@ -21,6 +21,8 @@ test('creates a coherent fictional national baseline with the fixed world rate',
   assert.equal(state.fiscalRisk.schema, 'xile-macro/fiscal-risk-1');
   assert.equal(state.publicPolicy.schema, 'xile-public-policy/1');
   assert.equal(state.resilience.schema, 'xile-macro/resilience-1');
+  assert.equal(state.latest.indicators.districtCount, 3);
+  assert.ok(state.latest.indicators.dependencyRatio >= 0);
   assert.equal(validateNationalState(state), true);
 });
 
@@ -74,6 +76,9 @@ test('environment, food and safety policies create causal aggregate changes', ()
   assert.ok(result.state.housing.national.shortage >= 0);
   assert.ok(result.state.transport.national.passengerShortage >= 0);
   assert.ok(result.state.governance.publicTrust >= 0 && result.state.governance.publicTrust <= 1);
+  assert.equal(result.state.latest.indicators.districtCount, 3);
+  assert.ok(result.state.latest.indicators.debtToGdp >= 0);
+  assert.equal(nationalSummary(result.state).indicators.districtCount, 3);
 });
 
 test('financial, social, policy and resilience modules respond to causal shocks', () => {
