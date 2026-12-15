@@ -628,7 +628,6 @@ function draw(t){
       p.x+=turn*(30-dist);
     }
   }
-  if(sports.active())crowd=crowd.filter(p=>p.id!==sports.active());
   if(friend)crowd=crowd.filter(p=>p.id!==friend.id);
   if(friend&&!indoor()&&!car){
     const p=trail.find(p=>Math.hypot(p.x-x,p.y-y)>43);
@@ -664,6 +663,8 @@ function draw(t){
   }
   crowd.sort((a,b)=>a.y-b.y);
   for(const p of crowd){
+   // Keep the participant clickable immediately after closing the activity.
+   if(p.id===sports.active())continue;
    const dance=!p.gesture&&gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
    const drawPerson=()=>figure(ctx,p.x,p.y-(dance?Math.abs(Math.sin(t/140))*9:0),p.color,dance?4*Math.sin(t/73):p.step,p.hat,p.dir,p);
    actors.push({x:p.x,y:p.y,draw:drawPerson})
@@ -892,10 +893,14 @@ canvas.onclick=e=>{
   if(paused()||cab||performance.now()<blockTap||pointers.size>1)return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
-  const person=crowd.findLast(p=>{
+  let person,closest=Infinity;
+  for(const p of crowd){
    const [u,v]=rotate(a-p.x,b-p.y,cam.a);
-   return Math.abs(u)<14&&v*cam.pitch>=-36&&v*cam.pitch<=2
-  });
+   const vertical=v*cam.pitch;
+   if(Math.abs(u)>=14||vertical< -36||vertical>2)continue;
+   const distance=u*u+(vertical+16)**2;
+   if(distance<=closest){person=p;closest=distance}
+  }
   if(person)return greet(person);
   const face=hitFace(faces,(i-cam.sx)/cam.scale,(j-cam.sy)/cam.scale);
   if(face&&street[face])return face===near()&&!path.length?interact():plan(face);
