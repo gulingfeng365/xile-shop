@@ -14,7 +14,7 @@ export function advanceOutings(s){
   if(!p.outing||s.now<p.outing.until)continue;
   const q=p.outing;
   const bond=p.streetBonds[q.id];
-  bond.memory='上次说好同行，后来走散了。';
+  bond.memory='上次说好同行，后来走散了。';bond.at=s.now;
   bond.trust=Math.max(-5,bond.trust-1);
   p.history.unshift(q.name+' 等了一会儿，独自出发了。');p.history.length=Math.min(p.history.length,12);
   delete p.outing;changed=true;
@@ -40,7 +40,7 @@ export function outingAction(s,p,a,spot,check,quote){
  if(a.op==='leave'){
   check(p.outing?.id===id,'没有这次同行');
   const bond=p.streetBonds[id];
-  bond.memory='上次你提前向我道别了。';
+  bond.memory='上次你提前向我道别了。';bond.at=s.now;
   delete p.outing;
   return [0,'已向'+person.name+'道别'];
  }
@@ -51,7 +51,7 @@ export function outingAction(s,p,a,spot,check,quote){
  const n=s.npcs[person.index],temper=profile(person),today=Math.floor((s.now+28800000)/day);
  const name=q.name,join=p.outing;
  function remember(memory,delta,cost=0){
-  bond.memory=memory;bond.at=s.now;
+  bond.memory=memory;bond.name=name;bond.at=s.now;
   bond.trust=Math.min(10,Math.max(-5,bond.trust+delta));
   if(n){
    const connection=(p.friends??={})[person.index]??={trust:0};

@@ -184,6 +184,34 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
    o(side*10.3,-22,3.5,3.1,'#ffca91');
   }
   if(hat){r(-12,-46,24,10,'#17584c',6);r(-13+dir*3,-40,26,5,'#277461',3);r(-2,-44,4,4,'#ffcb69')}
+  if(style&&!style.gesture&&!style.heldSide){
+    if(style.groceries||style.commuting){
+      c.save();c.translate(-11,-12+phase);
+      if(style.groceries){
+        // A paper sack with two little scored rolls.
+        for(const x of [-2,3]){
+          o(x,1,2.7,6,'#b45b2d');o(x,0,2.3,5,'#f2ac4d');
+          for(const y of [-2,1])line(x-1,y,x+1,y-1,'#ffe2a2',1)
+        }
+        r(-6,2,12,10,'#ba783d',1);r(-6,2,10,10,'#ffd284',1);r(-7,2,13,2,'#ffe5a4');
+        o(-1,8,2,2,'#438469');
+      }else{
+        r(-3,0,6,5,ink,1);r(-2,1,4,3,'#c18a50',1);
+        r(-7,3,14,9,'#653f30',2);r(-7,3,14,4,'#ac6542',2);r(-1,6,2,3,'#f4bf6e')
+      }
+      c.restore()
+    }
+    if(style.umbrella){
+      c.save();c.translate(9,-50-phase*.35);
+      line(1,0,1,39,'#593c2c',1.7);o(1,37,2.8,3,'#fbc084');
+      const tone=style.hair%2?'#cd6743':'#267568';
+      o(1,-13,1.6,2,ink);
+      c.beginPath();c.moveTo(-24,0);c.bezierCurveTo(-20,-18,20,-18,26,0);c.fillStyle=tone;c.fill();
+      c.beginPath();c.moveTo(-10,0);c.bezierCurveTo(-7,-17,9,-17,12,0);c.fillStyle='#ffce78';c.fill();
+      for(const x of [-17,-5,7,19])o(x,0,6.6,2.5,tone);
+      c.restore()
+    }
+  }
   c.restore()
 }
 

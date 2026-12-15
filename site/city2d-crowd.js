@@ -274,7 +274,7 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
 
 // Reuse the actual named shift roster. Each resident can be in only one
 // public location during a shift. Closed businesses have no open counter.
-const uniforms=['#40766c','#344f72','#5e5271','#3b6069','#e6f0df','#836047','#ba7142','#407b86','#417557','#cd8237','#697e40','#8e506b'];
+export const uniforms=['#40766c','#344f72','#5e5271','#3b6069','#e6f0df','#836047','#ba7142','#407b86','#417557','#cd8237','#697e40','#8e506b'];
 export function residentLocation(f,q){
  if(!f||!q)return;
  if(!f.open||f.sealed||q.activity==='待业')return 'away';

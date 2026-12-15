@@ -85,6 +85,10 @@ const indoor=()=>locationId!=='street';
 let years=0,room,roomArt,city,world;
 try{years=Math.max(0,Math.min(200,parseInt(localStorage.getItem('ginkgoYears'),10)||0))}catch{}
 const cache=new Map(),grounds=new Map();
+// One screen-sized ground layer, captured only when the camera settles.
+// The source canvases themselves serve as invalidation keys for rebuilding.
+const groundFrame=document.createElement('canvas');
+let priorView='',groundView='',groundSources=[];
 const here=()=>locationId,inStore=()=>locationId==='shop';
 const tell=s=>{$('status').textContent=s};
 const street={...coreStops};
@@ -568,7 +572,13 @@ function draw(t){
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   cam.apply(ctx);
-  if(yawAngle){
+  const viewKey=indoor()?'':[x,y,scale,cam.sx,cam.sy,yawAngle,w,h,d].join(',');
+  const reuse=viewKey&&viewKey===groundView&&groundSources.every(([tile,img])=>
+   world.at(tile.x,tile.y)===tile&&(!tile.key&&!yawAngle?back[0]:(yawAngle?grounds:cache).get(tile.key))===img);
+  if(reuse){
+   ctx.save();ctx.resetTransform();ctx.drawImage(groundFrame,0,0);ctx.restore();
+  }else groundSources=[];
+  if(yawAngle&&!reuse){
    ctx.fillStyle='#8fc7bf';ctx.fillRect(cam.left-1,cam.top-1,cam.right-cam.left+2,cam.bottom-cam.top+2);
    ctx.fillStyle='#f8f7cf94';
    for(let u=Math.floor(cam.left/77)*77;u<cam.right;u+=77)
@@ -611,7 +621,11 @@ function draw(t){
         img=blockArt(tile,!!yawAngle);store.set(tile.key,img);
         if(store.size>16)store.delete(store.keys().next().value);
       }
-      ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);visible.push(tile.stops);blocks.push(tile);
+      if(!reuse){
+       ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);
+       groundSources.push([tile,img]);
+      }
+      visible.push(tile.stops);blocks.push(tile);
       const residents=outsideCrowd(tile,streetTime,hour(),!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-399)<180),companyList.length>0);
       if(!companyList.length)crowd.push(...residents);
       else{
@@ -619,6 +633,17 @@ function draw(t){
        crowd.push(...rosterPeople(tile,null,companyList,society.sceneTime()/50))
       }
     }
+  if(!reuse){
+   groundView='';
+   if(viewKey&&viewKey===priorView&&canvas.width*canvas.height<=4000000){
+    if(groundFrame.width!==canvas.width||groundFrame.height!==canvas.height){
+     groundFrame.width=canvas.width;groundFrame.height=canvas.height;
+    }
+    groundFrame.getContext('2d',{alpha:false}).drawImage(canvas,0,0);
+    groundView=viewKey;
+   }
+  }
+  priorView=viewKey;
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
@@ -637,7 +662,13 @@ function draw(t){
    }
    const traffic=blocks.flatMap(tile=>flows(tile,streetTime,car?{x,y}:garage.parked));
    const moving=responseTraffic(traffic,scenes);
-   for(const v of moving)actors.push({x:v.x,y:v.y,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
+   const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
+   for(const v of moving){
+    const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
+    const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
+    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
+    actors.push({x:v.x,y:v.y,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
+   }
 
   }
   if(!indoor())for(const event of streetEvents){
@@ -796,6 +827,9 @@ function draw(t){
    let best=58;
    for(const p of crowd){
     const d=Math.hypot(p.x-x,p.y-y);
+    // The grocery buyer stands by the starting gate. Passing neighbours
+    // must not steal the E prompt while approaching this fixed contact.
+    if(p.id==='civic-32'&&d<50){nearbyPerson=p;break}
     if(d<best){best=d;nearbyPerson=p}
    }
   }
@@ -822,7 +856,8 @@ function draw(t){
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
    visiblePeople++;
-   const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:p;
+   const rain=p.activity&&!indoor()&&weather[p.city]?.sky?.endsWith('雨');
+   const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:rain?{...p,umbrella:true}:p;
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
      bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
@@ -2268,4 +2303,4 @@ society=connect(({i,j,id,name},navigate)=>{
   canvas.focus({preventScroll:true});
   society.tramPost({type:'pulse'})
  }
-});
+},id=>watchResident(identity(id)));

@@ -1,4 +1,4 @@
-import {appearance} from './city2d-crowd.js';
+import {appearance,uniforms} from './city2d-crowd.js';
 // Positions are sampled from world time. The server and renderer use the same
 // address book and walking geometry; no tick or saved row per distant walker.
 import {width,originY,column,row} from './city2d-region.js';
@@ -155,6 +155,17 @@ export function routinePhase(p,now,delay=0){
  return {index,time,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
 }
 export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
+const oldLegs=['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'];
+export function activityAt(p,k,n,inactive,cover,note,now){
+ if(cover)return '代班';
+ if(note?.until>now)return note.label;
+ if(inactive&&k<2)return k?'求职登记':'去求职';
+ if(k>=4&&k<=6){
+  if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
+  if(n?.plan?.visit==='clinic'&&k<6)return k===4?'前往医院':'复诊';
+ }
+ return (p.old?oldLegs:legs)[k];
+}
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
 export function delayAt(note,now){
  if(!note||now>=note.end)return 0;
@@ -177,9 +188,7 @@ export function locate(map,p,now,companies,changes={}){
  };
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const errand=inactive&&k<2?(k?'求职登记':'去求职'):k===4||k===5?
-  n?.plan?.visit==='clinic'?(k===4?'前往医院':'复诊'):n?.plan?.visit==='home'?(n.plan.rain?'避雨回家':'提早休息'):null:null;
- const activity=cover?'代班':note?.until>now?note.label:errand|| (p.old?['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'][k]:legs[k]);
+ const activity=activityAt(p,k,n,inactive,cover,note,now);
  let pos;
  if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
  else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
@@ -201,10 +210,13 @@ export function locate(map,p,now,companies,changes={}){
  if(note?.until>now)pos.step=0;
  const end=cover?addressBook.office:to;
  return {...p,...pos,activity,destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
-  color:p.color??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),hat:p.hat??(p.seed%7===0),nurse:p.firm%12===4,
+  color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
+  hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
+  groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
+  commuting:!cover&&k===0&&p.job!=null,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
-  reply:p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+  reply:n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 export function roomTile(map,room){
  if(room==='shop:1')return map.at(0,0);

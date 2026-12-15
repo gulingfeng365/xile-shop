@@ -10,7 +10,7 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {industries,standby,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
-export function connect(travel,clear,syncMap,online,dispatchCar,cab){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -224,7 +224,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    });
    return
   }
+  if((tab===3||tab===7)&&me.outing){
+   const q=me.outing;
+   const walk=card('与'+q.name+'同行','约好在'+q.destination+'见面 · 还剩 '+Math.max(0,Math.ceil((q.until-data.now)/50000))+' 秒');
+   button(walk,'继续跟上',()=>{dialog.close();resumeOuting(q.id)});
+   action(walk,'提前道别','outing',{op:'leave',resident:q.id})
+  }
   if(tab===7){
+   const memories=Object.entries(me.streetBonds||{}).filter(([,q])=>q.memory&&q.name)
+    .sort((a,b)=>b[1].at-a[1].at).slice(0,6);
+   if(memories.length){
+    const notes=card('街坊近况','最近来往的街坊 · 见面时可以接着聊');
+    for(const [,q] of memories)el(notes,'p',q.name+' · 交情 '+q.trust+'　'+q.memory);
+   }
    const matches=card('街坊约赛 · 90 秒','应约后，由发起人确认开赛。争物赛双方各持一件同类物品，胜者取得对方的一件。');
    const available=data.challenges||[];
    if(!available.some(q=>q.mine||q.joined)){

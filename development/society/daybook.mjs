@@ -7,9 +7,9 @@ import {shiftMs} from '../../site/city2d-jobs.js';
 const people=Array.from({length:180},(_,i)=>identity('civic-'+i));
 const open=f=>f.open&&!f.sealed;
 function aims(s,p,n,at){
- const firm=s.firms[p.firm],storm=forecast(Math.floor(at/shiftMs),p.city).active;
+ const storm=forecast(Math.floor(at/shiftMs),p.city).active;
  const visit=(n.health??100)<85?'clinic':(n.energy??75)<30||storm?'home':'visit';
- return {visit,work:open(firm)?'office':'school',rain:storm};
+ return {visit,rain:storm};
 }
 export function planDay(s,at){
  for(const p of people){
@@ -34,7 +34,7 @@ function shop(s,p,n,at,sector,quote){
  n.funds-=price;f.cash+=price;f.stock--;
  f.lastCustomer=s.tick;
  f.lastReceipt={at,price,name:p.name};
- n.receipt={at,price,place:f.name};
+ n.receipt={at,price,place:f.name,sector};
  if(sector===6){
   n.energy=Math.min(100,(n.energy??75)+20);
   n.meal=f.name;n.treated=date;
