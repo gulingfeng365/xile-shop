@@ -24,3 +24,16 @@ assert.match(css,/\.range-shell-casing/);
 assert.match(html,/<div class="range-effects" id="range-effects" aria-hidden="true"><\/div>/);
 
 console.log('range firing effects source and cleanup contract passed');
+
+const duel=readFileSync(new URL('../../../site/duel.js',import.meta.url),'utf8');
+const duelCss=readFileSync(new URL('../../../site/duel.css',import.meta.url),'utf8');
+const duelHtml=readFileSync(new URL('../../../site/duel.html',import.meta.url),'utf8');
+assert.match(duel,/function shotEffect\(gearId=''\)/);
+assert.match(duel,/shotEffect\(gearId\);/);
+assert.match(duel,/duel-shot-flash/);
+assert.match(duel,/duel-shell-casing/);
+assert.match(duelCss,/\.duel-shot-effects/);
+assert.match(duelCss,/\.duel-shell-casing/);
+assert.match(duelHtml,/<div class="duel-shot-effects" id="duel-shot-effects" aria-hidden="true"><\/div>/);
+
+console.log('duel firing effects source contract passed');
