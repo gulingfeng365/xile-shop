@@ -1,0 +1,8 @@
+# In-game partner-bank checkout
+
+Apply partner deposit schema first, then partner-payments.sql, before routing new payment calls. Do not initialize the issuer liquidity table with invented funds. A funded issuer balance is needed for credit spending, and repayment replenishes that issuer. Existing credit debt is payable even when a person's card is revoked or their next Monday limit falls below outstanding debt. No real payment rails or fees are used.
+
+- Checkout: apply the checked splice to the Worker that serves /api/checkout; keep the module as an additional part. Accept bankId wangxian/xueyang with payment debit/credit. Clients still send SKU quantity, shownTotal and the existing storeVisit/zone data. The server, not the customer, computes prices. A retry only replays the same bank/payment/basket.
+- Bank UI: route authenticated /bank/{bank}/credit-state GET to partnerCreditState(db,user.id,bank), POST with the original same-origin rule to partnerCreditRepay(db,user.id,bank,body). Send no client identity in payload. Use its status and body. Existing credit issuance, masked credentials and admin revocation remain unchanged. Both modeled products use whole virtual federal coins.
+- Rollback: turn off new checkout options and revert checkout code, not DB receipts/debts. Keep repayment access after any real credit is extended. Do not drop observer triggers while preserving credit grants.
+- Tests: python partner-payments.test.py (Python 3/SQLite). Also tested module via a Node DatabaseSync batch adapter with one actual order, one order item, same request replay, cross-issuer attempted replay denied, two identical repayment requests debit the wallet exactly once, altered replay denied. Production not touched by this task.
