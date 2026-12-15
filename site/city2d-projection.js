@@ -22,10 +22,42 @@ export function relativeDepth(a,b,angle){
  if(gapX&&!gapY&&Math.abs(sx)>1e-6)return dx*sx;
  return a.depth-b.depth
 }
+// A person near a corner can be closer than the facade even when
+// farther than its centre. Only constrain objects sharing screen columns.
+// Keep the existing painter order for unrelated pairs and break cycles
+// (overlapping decorative footprints) in stable input order.
+function orderBlock(group,angle){
+ const walls=group.filter(o=>o.facade);
+ if(!walls.length)return group;
+ const sin=Math.sin(angle),cos=Math.cos(angle);
+ const before=new Map();
+ for(const wall of walls){
+  for(const other of group){
+   if(other===wall)continue;
+   const dx=wall.u-other.u,dy=wall.v-other.v;
+   const span=(wall.rx+other.rx)*Math.abs(cos)+(wall.ry+other.ry)*Math.abs(sin);
+   if(Math.abs(dx*cos-dy*sin)>span)continue;
+   const delta=relativeDepth(wall,other,angle);
+   if(!delta)continue;
+   const near=delta>0?wall:other,far=delta>0?other:wall;
+   if(!before.has(near))before.set(near,new Set());
+   before.get(near).add(far)
+  }
+ }
+ const seen=new Set(),out=[];
+ function paint(item){
+  if(seen.has(item))return;
+  seen.add(item);
+  before.get(item)?.forEach(paint);
+  out.push(item)
+ }
+ group.forEach(paint);
+ return out
+}
 export function orderScene(items,angle){
  items.sort((a,b)=>a.depth-b.depth);
  const wide=items.filter(q=>q.long);
- if(!wide.length)return items;
+ if(!wide.length)return orderBlock(items,angle);
  // Preserve ordinary painter order within each strip. Adjacent strips
  // are delimited by trains, sorted along their common track normal.
  wide.sort((a,b)=>relativeDepth(a,b,angle));
@@ -39,7 +71,7 @@ export function orderScene(items,angle){
   }
   strips[slot].push(item)
  }
- return strips.flatMap((group,i)=>i<wide.length?[...group,wide[i]]:group)
+ return strips.flatMap((group,i)=>orderBlock(group,angle).concat(wide[i]||[]))
 }
 
 // Trace the screen ray passing through the player's chest against the

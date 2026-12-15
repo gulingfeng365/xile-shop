@@ -111,3 +111,17 @@ test('Both sets of approach lanes stay clear of the full street response, includ
   }
  }
 });
+test('The same facade stays solid from the front and reveals the doorstep from behind',async()=>{
+ const {orderScene,coversPerson}=await import('../site/city2d-projection.js');
+ for(let k=0;k<16;k++){
+  const a=k*Math.PI/8,s=Math.sin(a),c=Math.cos(a);
+  const home={u:0,v:0,rx:88,ry:64.5,facade:true,depth:0};
+  for(const u of [-76,0,76]){
+   const hero={u,v:72,rx:8,ry:6,depth:u*s+72*c};
+   if(Math.abs(c)<1e-6)continue;
+   const intersects=Math.abs(u*c-72*s)<=96*Math.abs(c)+70.5*Math.abs(s);
+   if(intersects)assert.equal(orderScene([hero,home],a).at(-1),c>0?hero:home);
+   if(c>0||!u)assert.equal(coversPerson(-u,-72,a,88,64.5,1000),c<0)
+  }
+ }
+});

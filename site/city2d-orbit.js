@@ -1,4 +1,4 @@
-import {upright as stand,groundPitch,orderScene} from './city2d-projection.js';
+import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
@@ -73,6 +73,12 @@ function side(c,w,h,lot,k,back,night){
  rect(c,'#603529',w-5,-h,3,h);
  rect(c,back?'#66493216':'#50322136',0,-h,w,h)
 }
+function footprint(lot){
+ if(lot.plotId==='bus')return 32;
+ if(lot.tower)return lot.depth??122;
+ if(lot.original)return {home:129,shop:136,school:119,bank:117}[lot.plotId];
+ return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
+}
 export function streetscape({treeStamp,frontStamp,trees,original}){
  const stamps=new Map();
  function building(c,lot,X,Y,a,night,hits){
@@ -80,7 +86,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   const palette=colors[lot.use==='healthcare'?1:wrap(lot.variant||0)%4];
   const [tone,shade,stone,ink,glaze]=tower?finishes[tower.variant]:[];
   const [wall,roof,accent,dark,glass]=tower?[tower.style===2?ink:tone,ink,stone,shade,glaze]:palette;
-  const d=bus?32:tower?lot.depth:lot.original?({home:129,shop:136,school:119,bank:117}[id]):lot.footprint??Math.min(164,h+29,w*.81);
+  const d=footprint(lot);
   const L=-w/2,R=w/2;
   const pt=(i,j,z=0)=>{const [u,v]=rotate(i,j,a);return [u,v*groundPitch-z]};
   const corners=[[L,0],[R,0],[R,-d],[L,-d]],base=corners.map(p=>pt(...p)),cap=corners.map(p=>pt(...p,h));
@@ -269,7 +275,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   }
   function add(u,v,r,t,draw,depth=0,foot={}){
    const [i,raw]=rotate(u-x,v-y,a),j=raw*groundPitch;
-   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw,depth:j+depth,u,v:v-(foot.inset||0),rx:foot.rx||8,ry:foot.ry||6,long:foot.long})
+   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw,depth:j+depth,u,v:v-(foot.inset||0),rx:foot.rx||8,ry:foot.ry||6,long:foot.long,facade:foot.facade})
   }
   for(const b of blocks){
    for(const l of b.key?b.lots:homes){
@@ -278,8 +284,12 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits));
      continue
     }
-    const inset=(l.tower?122:l.footprint??Math.min(140,l.h+30))/2;
-    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,focus),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset})
+    const inset=footprint(l)/2;
+    const dx=b.x+l.u-x,dy=b.y+l.v-inset-y;
+    // Keep a wall behind the player opaque, even if their hat overlaps it.
+    // Multi-point rescue scenes still need a wide view of the vehicle.
+    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,1000);
+    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)
