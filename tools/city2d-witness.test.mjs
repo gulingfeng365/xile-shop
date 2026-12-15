@@ -84,3 +84,11 @@ test('Real timetable across both tracks lets riders exit before boarding and kee
   assert.deepEqual([...seen].sort(),['上车','下车','候车'].sort())
  }
 });
+test('Only the foreground bus crossing the projected line of sight can hide a pedestrian',async()=>{
+ const {coversPerson}=await import('../site/city2d-projection.js');
+ assert.ok(coversPerson(20,49,Math.PI/8,102,21,62));
+ assert.ok(!coversPerson(20,-49,Math.PI/8,102,21,62));
+ assert.ok(!coversPerson(20,49,Math.PI/2,102,21,62));
+ assert.ok(coversPerson(120,0,Math.PI/2,102,21,62));
+ assert.ok(!coversPerson(120,0,3*Math.PI/2,102,21,62))
+});

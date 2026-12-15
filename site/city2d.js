@@ -1,6 +1,6 @@
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
-import {upright as stand,screenLift} from './city2d-projection.js';
+import {upright as stand,screenLift,coversPerson} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
 import {camera,rotate,radians,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
@@ -584,7 +584,7 @@ function draw(t){
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
-   animateBlock(ctx,tile,t,track?.dir??cab?.direction,actors,streetTime);
+   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
@@ -596,7 +596,7 @@ function draw(t){
     const nearby=streetScene(e,society.sceneTime());
     if(nearby&&Math.abs(x-nearby.x)<1400&&Math.abs(y-nearby.y)<1100)scenes.push(nearby)
    }
-   const traffic=blocks.flatMap(tile=>flows(tile,t,car?{x,y}:garage.parked));
+   const traffic=blocks.flatMap(tile=>flows(tile,streetTime,car?{x,y}:garage.parked));
    const moving=traffic.filter(v=>!scenes.some(s=>Math.abs(v.x-s.x)<305&&Math.abs(v.y-s.y)<128));
    for(const v of moving)actors.push({x:v.x,y:v.y,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
 
@@ -692,6 +692,7 @@ function draw(t){
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
     actors.push({x:parked.x,y:parked.y,draw:()=>motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4],{livery:liveryFor(garage,garage.selected)})});
 
+  let pedestrianPainted=false,occluded=false;
   function drawPlayer(){
    if(cab){cab.paint(ctx,x,y,t,figure);return}
    ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
@@ -713,6 +714,7 @@ function draw(t){
     }
     return
    }
+   pedestrianPainted=true;
    const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
    const [dxLift,dyLift]=screenLift(yawAngle,lift);
    ctx.save();ctx.translate(-dxLift,-dyLift);
@@ -738,6 +740,13 @@ function draw(t){
    if(s.route)actors.push({x:s.x,y:s.y,range:560,draw:()=>streetResponse(ctx,s,t)});
    else streetResponse(ctx,s,t,actors,s===scene?focus:null)
   }
+  if(!scene&&!car&&!cab&&!bridgeRide&&!sports.active()){
+   for(const item of actors){
+    if(!item.long||!coversPerson(item.x-x,item.y-y,yawAngle,item.rx,item.ry,62))continue;
+    const paint=item.draw;
+    item.draw=()=>{if(pedestrianPainted)occluded=true;paint()}
+   }
+  }
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
@@ -758,6 +767,7 @@ function draw(t){
    }
   }
   canvas.dataset.streetCases=scenes.length;
+  canvas.dataset.occluded=String(occluded);
 
   if(!indoor()&&(hour()>=19||hour()<6)){
     ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
@@ -820,6 +830,12 @@ function draw(t){
   if(!cab&&!car&&!sports.active()){
    const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
    ctx.save();ctx.translate(x,y);stand(ctx);ctx.translate(0,-lift);
+   if(occluded){
+    // Mark the position above the vehicle. Never redraw a second body on its roof.
+    ctx.translate(0,-18);ctx.fillStyle='#195c9e';ctx.strokeStyle='#fff8dc';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,-59,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff8dc';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('我',0,-55)
+   }
    ctx.beginPath();ctx.moveTo(-6,-46);ctx.lineTo(6,-46);ctx.lineTo(0,-39);ctx.closePath();
    ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore()
   }

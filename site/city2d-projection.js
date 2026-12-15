@@ -41,3 +41,21 @@ export function orderScene(items,angle){
  }
  return strips.flatMap((group,i)=>i<wide.length?[...group,wide[i]]:group)
 }
+
+// Trace the screen ray passing through the player's chest against the
+// footprint of an occluder. A bus in the next lane can cover someone
+// visually even though their feet are well outside its physical footprint.
+export function coversPerson(dx,dy,a,rx,ry,height){
+ const pitch=a?groundPitch:1;
+ let near=0,far=(height-17)/pitch;
+ for(const [p,d,r] of [[dx,Math.sin(a),rx],[dy,Math.cos(a),ry]]){
+  if(Math.abs(d)<1e-6){
+   if(Math.abs(p)>r)return false;
+   continue
+  }
+  const u=(p-r)/d,v=(p+r)/d;
+  near=Math.max(near,Math.min(u,v));far=Math.min(far,Math.max(u,v));
+  if(far<near)return false
+ }
+ return true
+}
