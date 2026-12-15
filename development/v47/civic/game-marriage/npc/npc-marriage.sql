@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS xile_npc_marriage_app_v1(
  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
- npc_id TEXT NOT NULL CHECK(npc_id IN ('NPC-148','NPC-149','NPC-150')),
+ npc_id TEXT NOT NULL CHECK(npc_id IN ('NPC-001','NPC-002','NPC-003','NPC-004','NPC-005','NPC-006','NPC-007','NPC-008','NPC-147','NPC-148','NPC-149','NPC-150')),
  stage TEXT NOT NULL CHECK(stage IN ('pending','refused','consented','withdrawn','issued')),
  created_utc INTEGER NOT NULL, response_utc INTEGER NOT NULL, updated_utc INTEGER NOT NULL,
  response TEXT, consent_until INTEGER
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS xile_npc_marriage_op_v1(
 CREATE TRIGGER IF NOT EXISTS xile_npc_marriage_op_guard_v1 BEFORE INSERT ON xile_npc_marriage_op_v1
 BEGIN
  SELECT CASE WHEN NEW.action='apply' AND (
- NEW.npc_id NOT IN ('NPC-148','NPC-149','NPC-150') OR NEW.eligible_at<=NEW.at
+ NEW.npc_id NOT IN ('NPC-001','NPC-002','NPC-003','NPC-004','NPC-005','NPC-006','NPC-007','NPC-008','NPC-147','NPC-148','NPC-149','NPC-150') OR NEW.eligible_at<=NEW.at
  OR EXISTS(SELECT 1 FROM xile_npc_marriage_certificate_v1 c WHERE c.user_id=NEW.user_id OR c.npc_id=NEW.npc_id)
  OR EXISTS(SELECT 1 FROM xile_marriage_member_v1 c WHERE c.user_id=NEW.user_id)
  OR EXISTS(SELECT 1 FROM xile_npc_marriage_app_v1 a WHERE a.user_id=NEW.user_id AND (
