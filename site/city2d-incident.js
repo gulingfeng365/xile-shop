@@ -1,3 +1,4 @@
+import {upright as stand} from './city2d-projection.js';
 import {encounterPoint,escortScene} from './city2d-escort.js';
 import {automobile,tramSet} from './city2d-vehicles.js';
 import {fleet,colors,stockPaint} from './city2d-fleet.js';
@@ -45,7 +46,7 @@ export function streetResponse(c,s,t){
   const walking=s.phase==='walk',r=s.route;
   automobile(c,walking?r.end:x,walking?r.curb:y,walking?Math.PI:s.angle,'#f6f4e8',walking,'v-patrol',{time:t,spin:walking?0:t*.014});
   if(r.remote&&Math.abs(x-r.end)<580){
-   c.save();c.translate(r.end,r.door);c.rotate(-(c.orbit||0));
+   c.save();c.translate(r.end,r.door);stand(c);
    rect(c,-61,-91,122,86,'#f2dfb2',4);rect(c,-66,-91,132,26,ink,4);
    text(c,0,-72,'辖区值勤站',cream,15);rect(c,-18,-59,36,56,'#43847a',3);c.restore()
   }
@@ -56,25 +57,34 @@ export function streetResponse(c,s,t){
   return
  }
  const angle=dir>0?0:Math.PI;
- if(tram){
-  tramSet(c,x,y,dir,['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0)
- }else automobile(c,x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18});
- if(e.stage==='warning')return;
+ const items=[];
+ const add=(u,w,paint)=>items.push({depth:u*Math.sin(c.orbit||0)+w*Math.cos(c.orbit||0),paint});
+ add(x,y,()=>{
+  if(tram)tramSet(c,x,y,dir,['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0);
+  else automobile(c,x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18})
+ });
+ if(e.stage==='warning'){items[0].paint();return}
  const v=y-(tram?90:39)*dir;
  const a=Math.max(0,Math.min(1,(progress-.77)/.23));
- automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012});
- if(tram)automobile(c,policeX+dir*13,y+dir*73,angle+dir*.38*a,'#f6f4e8',true,'v-police',{time:t});
- if(e.aid)automobile(c,x-dir*128,y+dir*89,angle,'#f6f4e8',true,'v-med',{time:t});
+ add(policeX,v,()=>automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
+ if(tram)add(policeX+dir*13,y+dir*73,()=>automobile(c,policeX+dir*13,y+dir*73,angle+dir*.38*a,'#f6f4e8',true,'v-police',{time:t}));
+ if(e.aid)add(x-dir*128,y+dir*89,()=>automobile(c,x-dir*128,y+dir*89,angle,'#f6f4e8',true,'v-med',{time:t}));
  if(escort>=0&&escort<3.5){
-  const f=Math.min(1,escort/3.2),px=x+(policeX-x)*f,py=y+17+(v-y)*f;
-  figure(c,px,py,'#2468b6',Math.sin(t/90)*3,false,dir);
-  figure(c,px+dir*25,py+6,'#374e71',Math.sin(t/90)*3,true,dir)
+  const f=Math.min(1,escort/3.2);
+  // Walk along the outside of the vehicle, around its nose and to the curb.
+  const route=tram?[[138,30],[239,30],[239,-53],[186,-56]]:[[0,25],[79,25],[83,-10],[119,-14]];
+  const n=Math.min(2,Math.floor(f*3)),k=f*3-n;
+  const px=x+dir*(route[n][0]*(1-k)+route[n+1][0]*k),py=y+dir*(route[n][1]*(1-k)+route[n+1][1]*k);
+  add(px,py,()=>figure(c,px,py,'#2468b6',Math.sin(t/90)*3,false,dir));
+  add(px+dir*24,py+6,()=>figure(c,px+dir*24,py+6,'#374e71',Math.sin(t/90)*3,true,dir))
  }else if(escort<0&&a>.05){
-  figure(c,policeX-dir*(22+36*a),v+dir*(tram?46:34)*a,'#374e71',a<1?Math.sin(t/90)*3:0,true,-dir)
+  const px=policeX+dir*(tram?51+12*a:-32),py=v+dir*(tram?29:12)*a;
+  add(px,py,()=>figure(c,px,py,'#374e71',a<1?Math.sin(t/90)*3:0,true,-dir))
  }
+ for(const item of items.sort((l,r)=>l.depth-r.depth))item.paint();
  if(escort<0&&a>.5){
   const u=policeX-dir*60;
-  c.save();c.translate(u,v);c.rotate(-(c.orbit||0));rect(c,-53,-57,106,23,ink,9);text(c,0,-41,'请立即停车',cream,14);c.restore()
+  c.save();c.translate(u,v);stand(c);rect(c,-53,-57,106,23,ink,9);text(c,0,-41,'请立即停车',cream,14);c.restore()
  }
 }
 export function incidentDialog(post,travel,clear){

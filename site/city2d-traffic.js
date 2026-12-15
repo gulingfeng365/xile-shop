@@ -1,3 +1,4 @@
+import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow} from './city2d-boulevard.js';
 import {layout,roadCenter} from './city2d-streets.js';
@@ -70,6 +71,7 @@ export function drawTraffic(c,vehicles,t){
    c.save();c.translate(a.x,a.y);
    transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t,{doors:a.stopped?1:0});
    if(a.stopped){
+    stand(c);
     c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-88,42,19,7);c.fill();
     c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-74)
    }

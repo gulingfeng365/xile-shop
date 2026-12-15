@@ -1,3 +1,4 @@
+import {upright as stand,groundPitch} from './city2d-projection.js';
 import {finishes} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
@@ -9,9 +10,10 @@ export function rotate(x,y,a){
  return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)
 }
 export function camera(a,x,y,w,h,scale,ox,oy){
+ const pitch=a?groundPitch:1;
  const sx=a?w/2:ox+x*scale,sy=a?h/2:oy+y*scale;
  const point=(i,j)=>{
-  const [u,v]=rotate((i-sx)/scale,(j-sy)/scale,-a);
+  const [u,v]=rotate((i-sx)/scale,(j-sy)/scale/pitch,-a);
   return [x+u,y+v]
  };
  const corners=[[0,0],[0,h],[w,h],[w,0]].map(p=>point(...p));
@@ -20,8 +22,8 @@ export function camera(a,x,y,w,h,scale,ox,oy){
  const fringe=corners.concat([point(0,h+850*scale),point(w,h+850*scale)]);
  const fx=fringe.map(p=>p[0]),fy=fringe.map(p=>p[1]);
  const skyline={left:Math.min(...fx)-210,right:Math.max(...fx)+210,top:Math.min(...fy)-210,bottom:Math.max(...fy)+210};
- return {skyline,point,scale,a,sx,sy,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),
-  apply(c){c.orbit=a;c.translate(sx,sy);c.scale(scale,scale);c.rotate(a);c.translate(-x,-y)}}
+ return {skyline,point,scale,pitch,a,sx,sy,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),
+  apply(c){c.orbit=a;c.translate(sx,sy);c.scale(scale,scale*pitch);c.rotate(a);c.translate(-x,-y)}}
 }
 export function hitFace(faces,x,y){
  for(let n=faces.length-1;n>=0;n--){
@@ -78,9 +80,9 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   const palette=colors[lot.use==='healthcare'?1:wrap(lot.variant||0)%4];
   const [tone,shade,stone,ink,glaze]=tower?finishes[tower.variant]:[];
   const [wall,roof,accent,dark,glass]=tower?[tower.style===2?ink:tone,ink,stone,shade,glaze]:palette;
-  const d=bus?19:tower?lot.depth:Math.min(87,h*.57);
+  const d=bus?32:tower?lot.depth:lot.original?({home:129,shop:136,school:119,bank:117}[id]):Math.min(164,h+29,w*.81);
   const L=-w/2,R=w/2;
-  const pt=(i,j,z=0)=>{const [u,v]=rotate(i,j,a);return [u,v-z]};
+  const pt=(i,j,z=0)=>{const [u,v]=rotate(i,j,a);return [u,v*groundPitch-z]};
   const corners=[[L,0],[R,0],[R,-d],[L,-d]],base=corners.map(p=>pt(...p)),cap=corners.map(p=>pt(...p,h));
   const shape=(k,p)=>{
    face(c,k,p);hits.push({id,points:p.map(([u,v])=>[u+X,v+Y])})
@@ -109,7 +111,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   }
   shape(tower?'#e4d4ad':roof,cap);
   if(!tower&&!bus){
-   const ridge=[pt(L+10,-d/2,h+21),pt(R-10,-d/2,h+21)];
+   const ridge=[pt(L+12,-d/2,h+38),pt(R-12,-d/2,h+38)];
    const panels=[[cap[0],cap[1],ridge[1],ridge[0]],[cap[1],cap[2],ridge[1]],
     [cap[2],cap[3],ridge[0],ridge[1]],[cap[3],cap[0],ridge[0]]];
    const slope=[Math.cos(a),Math.sin(a),-Math.cos(a),-Math.sin(a)];
@@ -118,7 +120,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     if(!(i%2)){
      for(let n=1;n<8;n++){
       const dy=(i?-d:0)+(i?1:-1)*n*d/16;
-      const s=pt(L+n*1.25,dy,h+21*n/8),e=pt(R-n*1.25,dy,h+21*n/8);
+      const s=pt(L+n*1.5,dy,h+38*n/8),e=pt(R-n*1.5,dy,h+38*n/8);
       c.beginPath();c.moveTo(...s);c.lineTo(...e);c.strokeStyle='#fff4d545';c.lineWidth=1.5;c.stroke()
      }
     }
@@ -145,7 +147,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
   const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
-  const left=Math.ceil(lot.w/2+134),top=tower?230+tower.floors*20:lot.h+202;
+  const left=Math.ceil(Math.hypot(lot.w/2,180)+26),top=tower?240+tower.floors*20:lot.h+221;
   const scale=tower?1.25:1.6;
   b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+199)*scale);
   g.scale(scale,scale);g.translate(left,top);
@@ -155,15 +157,15 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    const story=15+((lot.id*13+variant)%5);
    const body=(w,h,depth,base,n,inset,last)=>{
     const [dx,dy]=rotate(0,-inset,a);
-    building(g,{...lot,w,h,depth,upper:base>0,crown:last,tower:{...tower,floors:n}},dx,dy-base,a,night,out)
+    building(g,{...lot,w,h,depth,upper:base>0,crown:last,tower:{...tower,floors:n}},dx,dy*groundPitch-base,a,night,out)
    };
-   body(lot.w,77,98,0,2,0,false);
+   body(lot.w,77,122,0,2,0,false);
    const tiers=style===1?3:style===3?Math.ceil(floors/9):1;
    let remaining=floors-2,base=77;
    for(let j=0;j<tiers;j++){
     const n=Math.ceil(remaining/(tiers-j)),height=n*story+6;
     const w=Math.round(lot.w*(.62+((lot.id*7)%6)*.041))-j*12;
-    body(w,height,82-j*4,base,n,8+2*j,j===tiers-1);
+    body(w,height,96-j*4,base,n,13+2*j,j===tiers-1);
     remaining-=n;base+=height
    }
   }
@@ -186,7 +188,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t){
   const {a,scale}=cam,hits=[],items=[],W=w/(2*scale),H=h/(2*scale);
   function add(u,v,r,t,draw){
-   const [i,j]=rotate(u-x,v-y,a);
+   const [i,raw]=rotate(u-x,v-y,a),j=raw*groundPitch;
    if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw})
   }
   for(const b of blocks){
@@ -196,7 +198,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits));
      continue
     }
-    add(b.x+l.u,b.y+l.v,205,l.tower?850:l.h+160,(i,j)=>stamp(c,l,i,j,a,night,hits))
+    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits))
    }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)
@@ -210,9 +212,9 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    }
   }
   for(const actor of actors)add(actor.x,actor.y,270,120,()=>{
-   c.save();c.rotate(a);c.translate(-x,-y);actor.draw();c.restore()
+   c.save();c.scale(1,groundPitch);c.rotate(a);c.translate(-x,-y);actor.draw();c.restore()
   });
-  c.save();c.translate(x,y);c.rotate(-a);
+  c.save();c.translate(x,y);stand(c);
   for(const obj of items.sort((a,b)=>a.j-b.j))obj.draw(obj.i,obj.j);
   c.restore();return hits
  }

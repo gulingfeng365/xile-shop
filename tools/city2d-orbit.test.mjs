@@ -12,7 +12,7 @@ test('Sixteen bearings are exact, reversible and independent of map size and zoo
    for(const [u,v] of [[600,0],[0,700],[1200,700],[1200,0],[cam.sx,cam.sy]]){
     const [m,n]=cam.point(u,v),[dx,dy]=rotate(m-x,n-y,a);
     assert.ok(Math.abs(dx*scale+cam.sx-u)<1e-6);
-    assert.ok(Math.abs(dy*scale+cam.sy-v)<1e-6);
+    assert.ok(Math.abs(dy*cam.pitch*scale+cam.sy-v)<1e-6);
     assert.ok(m>=cam.left&&m<=cam.right&&n>=cam.top&&n<=cam.bottom)
    }
   }

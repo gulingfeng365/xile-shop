@@ -1,3 +1,4 @@
+import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {section,railClock,railways} from './city2d-corridors.js';
 import {transitVehicle,tramSet} from './city2d-vehicles.js';
@@ -112,7 +113,7 @@ export function boulevard(c,tile,flat=false){
  c.restore()
 }
 function upright(c,x,y){
- if(c.orbit){c.translate(x,y);c.rotate(-c.orbit);c.translate(-x,-y)}
+ if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
 }
 function amenities(c,tile){
  const {city,station}=tile.avenue;
@@ -213,7 +214,7 @@ export function trackScene(c,tile,t,direction){
   for(const x of [30,280,534,797]){
    c.save();upright(c,x,402);rect(c,x-2,309,4,93,'#45534b',1);line(c,x-8,309,x+8,309,ink,3);c.restore()
   }
-  const dx=-Math.sin(c.orbit||0)*84,dy=-Math.cos(c.orbit||0)*84;
+  const [dx,dy]=screenLift(c.orbit||0,-84);
   for(const y of [382,416])line(c,dx,y+dy,840+dx,y+dy,'#264238a6',1.1)
  }
  c.restore()
@@ -229,7 +230,7 @@ export function footbridge(c,tile){
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit){
   const a=c.orbit;
-  const raise=z=>c.translate(-z*Math.sin(a),-z*Math.cos(a));
+  const raise=z=>c.translate(...screenLift(a,-z));
   rect(c,226,210,49,362,'#30261f44',5);
   for(const y of [247,347,452,552]){
    c.save();upright(c,242,y);rect(c,231,y-65,23,65,'#906c4f',4);
@@ -242,14 +243,14 @@ export function footbridge(c,tile){
     rect(c,x,y-16,2,29,'#c19762');c.restore()
    }
    for(const d of [-1,1]){
-    c.save();raise(15);line(c,82,y+d*15,242-64*Math.sin(a),y+d*15-64*Math.cos(a),color,4);c.restore()
+    c.save();raise(15);line(c,82,y+d*15,242-64*Math.sin(a)/groundPitch,y+d*15-64*Math.cos(a)/groundPitch,color,4);c.restore()
    }
   }
   raise(64);rect(c,215,210,55,363,ink,4);rect(c,216,211,49,358,'#dab57b',4);
   rect(c,221,213,40,353,'#f4e1b8');
   for(let j=224;j<565;j+=13)line(c,221,j,261,j,'#d2b991',1.1);
   for(const x of [216,264]){
-   for(let y=222;y<562;y+=17)line(c,x,y,x-17*Math.sin(a),y-17*Math.cos(a),color,2);
+   for(let y=222;y<562;y+=17)line(c,x,y,x-17*Math.sin(a)/groundPitch,y-17*Math.cos(a)/groundPitch,color,2);
    c.save();raise(17);line(c,x,210,x,570,color,4);c.restore()
   }
   upright(c,242,386);rect(c,200,356,84,24,color,5);label(c,242,368,road,cream,12);

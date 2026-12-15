@@ -14,7 +14,7 @@ with sync_playwright() as pw:
  rect=p.locator('#game').bounding_box()
  scale=max(rect['width']/840,rect['height']/560,.93)
  def meet():
-  p.mouse.click(rect['x']+rect['width']/2+41.72*scale,rect['y']+rect['height']/2+25*scale)
+  p.mouse.click(rect['x']+rect['width']/2+41.72*scale,rect['y']+rect['height']/2+10*scale)
   p.get_by_role('button',name='街头互动').click(timeout=10000)
  meet()
  p.locator('#contest button').filter(has_text='争抢物品').click()

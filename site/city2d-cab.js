@@ -1,3 +1,4 @@
+import {upright as stand} from './city2d-projection.js';
 import {avenues,railways} from './city2d-corridors.js';
 import {tramSet,tramSpacing} from './city2d-vehicles.js';
 import {originY} from './city2d-region.js';
@@ -84,7 +85,7 @@ export function tramCab(initial,post,leave){
     figure(c,offset+[-tramSpacing,-9,10,tramSpacing][n],d*(12+18*walk),colours[n],waiting?Math.sin(t/85)*3:0,n===1)
    }
   }
-  if(c.orbit)c.rotate(-c.orbit);
+  stand(c);
   c.fillStyle='#163f39';c.beginPath();c.roundRect(-64,-123,128,26,9);c.fill();
   c.font='bold 14px system-ui';c.fillStyle='#fff4ca';c.textAlign='center';c.fillText(line.road+' · 值乘',0,-105);
   c.restore()

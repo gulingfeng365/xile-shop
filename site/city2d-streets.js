@@ -1,3 +1,4 @@
+import {upright as stand} from './city2d-projection.js';
 import {spineHalf} from './city2d-network.js';
 import {section} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
@@ -164,7 +165,7 @@ export function junctionLights(c,tile,t){
  for(const [x,y,axis] of [[-62,-59,0],[63,59,0],[-61,59,1],[62,-59,1]]){
   const u=x;
   c.save();if(tile.network?.spine)c.translate(Math.sign(u)*35,0);
-  if(c.orbit){c.translate(x,y);c.rotate(-c.orbit);c.translate(-x,-y)}
+  if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
   rect(c,x-2,y-25,4,26,'#39473e',1);rect(c,x-5,y-3,10,5,'#495146',2);
   rect(c,x-6,y-49,12,28,'#273b34',4);
   rect(c,x-7,y-50,14,4,'#4e6254',2);

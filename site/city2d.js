@@ -1,3 +1,4 @@
+import {upright as stand,screenLift} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
 import {camera,rotate,radians,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
@@ -542,7 +543,7 @@ function draw(t){
     ctx.fillStyle=focus?'#ffcf50':'#fff2c9';ctx.strokeStyle=focus?'#815815':'#486951';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(u,v,focus?20:13,focus?8:5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(focus&&near()!==id){
-      ctx.save();ctx.translate(u,v);ctx.rotate(-yawAngle);ctx.translate(-u,-v);
+      ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
       ctx.beginPath();ctx.moveTo(u-9,v-27);ctx.lineTo(u+9,v-27);ctx.lineTo(u,v-15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
     }
   }
@@ -605,11 +606,11 @@ function draw(t){
     else{
      figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1));
      if(p.item){
-      ctx.save();ctx.translate(u,p.y);ctx.rotate(-yawAngle);ctx.translate(-u,-p.y);
+      ctx.save();ctx.translate(u,p.y);stand(ctx);ctx.translate(-u,-p.y);
       renderItem(ctx,p,u,t);ctx.restore()
      }
     }
-    ctx.save();ctx.translate(u,p.y);ctx.rotate(-yawAngle);ctx.translate(-u,-p.y);if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,p.y-69,88,21,7);ctx.fill();
+    ctx.save();ctx.translate(u,p.y);stand(ctx);ctx.translate(-u,-p.y);if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,p.y-69,88,21,7);ctx.fill();
     ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,p.y-54);ctx.restore()
   }
   if(!indoor()&&(hour()>=19||hour()<6)){
@@ -620,7 +621,7 @@ function draw(t){
       glow.addColorStop(0,'#ffdb75cc');glow.addColorStop(1,'#ffd36b00');
       ctx.fillStyle=glow;ctx.fillRect(X-radius,Y-radius,radius*2,radius*2)
     }
-    const atHeight=(u,v,z,r)=>light(u-z*Math.sin(yawAngle),v-z*Math.cos(yawAngle),r);
+    const atHeight=(u,v,z,r)=>{const [i,j]=screenLift(yawAngle,z);light(u-i,v-j,r)};
     for(const tile of blocks){
       if(yawAngle){
        if(!tile.key){
@@ -695,15 +696,15 @@ function draw(t){
   }
   for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
-  const dxLift=lift*Math.sin(yawAngle),dyLift=lift*Math.cos(yawAngle);
+  const [dxLift,dyLift]=screenLift(yawAngle,lift);
   ctx.save();ctx.translate(-dxLift,-dyLift);
   const team=society?.unit();
   const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
   if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt);return}
   figure(ctx,x,y,['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,dir);
-  ctx.save();ctx.translate(x,y);ctx.rotate(-yawAngle);ctx.translate(-x,-y);
+  ctx.save();ctx.translate(x,y);stand(ctx);ctx.translate(-x,-y);
   gear?.paint(ctx,t,x,y,!indoor());ctx.restore();
-  ctx.translate(x,y);ctx.rotate(-yawAngle);
+  ctx.translate(x,y);stand(ctx);
   ctx.beginPath();ctx.moveTo(-6,-46);ctx.lineTo(6,-46);ctx.lineTo(0,-39);ctx.closePath();ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore()
 }
 const stickEl=$('stick');
@@ -742,7 +743,7 @@ canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   const person=crowd.findLast(p=>{
    const [u,v]=rotate(a-p.x,b-p.y,cam.a);
-   return Math.abs(u)<14&&v>=-36&&v<=2
+   return Math.abs(u)<14&&v*cam.pitch>=-36&&v*cam.pitch<=2
   });
   if(person)return greet(person);
   const face=hitFace(faces,(i-cam.sx)/cam.scale,(j-cam.sy)/cam.scale);

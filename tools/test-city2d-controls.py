@@ -25,8 +25,8 @@ with sync_playwright() as pw:
  turn(8)
  r=p.locator('#game').bounding_box()
  scale=max(.93,r['width']/840,r['height']/560)*.68
- # The shop back wall is 480 units east, its ground line 86 units north.
- p.mouse.click(r['x']+r['width']/2-480*scale,r['y']+r['height']/2+45*scale)
+ # The shop back wall is 480 units east, its ground line 161 units north.
+ p.mouse.click(r['x']+r['width']/2-480*scale,r['y']+r['height']/2+54*scale)
  p.wait_for_selector('#game[data-route=walking]',timeout=9000)
  p.wait_for_selector('#game[data-route=idle][data-near=shop]')
  p.keyboard.press('e')

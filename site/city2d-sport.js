@@ -1,3 +1,4 @@
+import {upright as stand} from './city2d-projection.js';
 import {challenges} from './city2d-body.js';
 import {industries} from './city2d-jobs.js';
 export function sport(panel,figure,post){
@@ -59,7 +60,7 @@ export function sport(panel,figure,post){
   const displacement=race?Math.sin(Math.PI*f)*73:0;
   const a=race?-displacement-d*f*13:pull?-34*f*d+step:wave*12;
   const b=race?24-displacement+d*f*13:pull?66-34*f*d+step:54-24*wave;
-  c.save();c.translate(x,y);c.rotate(-(c.orbit||0));
+  c.save();c.translate(x,y);stand(c);
   const yaw=c.orbit;c.orbit=0;
   if(pull){
    c.strokeStyle='#855129';c.lineWidth=4;c.beginPath();c.moveTo(a,-14);c.lineTo(b,-14);c.stroke();

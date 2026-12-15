@@ -38,6 +38,16 @@ with sync_playwright() as pw:
     p.wait_for_selector('#incident:is([data-stage=driving],[data-stage=escort],[data-stage=custody])')
     if p.get_attribute('#incident','data-stage')=='driving':
         scene('driving')
+        if os.getenv('STOP_VIEWS'):
+            from pathlib import Path
+            out=Path(os.environ['STOP_VIEWS']);out.mkdir(exist_ok=True,parents=True)
+            p.locator('#incident button:text-is("拒绝停车")').wait_for()
+            for k in range(16):
+                if k:p.click('#turnRight')
+                p.wait_for_selector(f'#game[data-yaw="{k}"]')
+                p.screenshot(path=out/f'stop-{k:02}.png')
+            p.click('#north')
+            print('Stopped train and officers at all 16 bearings',flush=True)
         p.reload();scene('driving')
         hit('停车配合','#incident')
     scene('custody')

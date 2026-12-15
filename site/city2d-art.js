@@ -1,3 +1,4 @@
+import {upright as stand} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
@@ -141,7 +142,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
   // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
   // from sole to crown, slightly taller than a sedan's roof above its axles.
-  if(ctx.orbit)c.rotate(-ctx.orbit);
+  stand(c);
   const size=style?.child?.66:.76;
   c.scale(size,size);o(1,0,14,5,shadow);
   for(let i of [-1,1]){
@@ -508,11 +509,11 @@ export function animateBlock(ctx,tile,t,direction){
   junctionLights(c,tile,t);
   if(c.orbit&&tile.lake){
    c.save();c.translate(tile.x,tile.y);
-   c.save();c.translate(660,437);c.rotate(-c.orbit);c.translate(-660,-437);
+   c.save();c.translate(660,437);stand(c);c.translate(-660,-437);
    for(const x of [622,695])r(x,378,7,57,'#854e31');
    roof(610,358,102,31,'#226255','#448565');c.restore();
    for(const name of ['入口','银杏坡','湖心桥','风铃亭']){
-    const [u,v]=tile.stops[name];c.save();c.translate(u-tile.x,v-tile.y);c.rotate(-c.orbit);
+    const [u,v]=tile.stops[name];c.save();c.translate(u-tile.x,v-tile.y);stand(c);
     r(-33,13,66,22,cream,6);text(name,0,24,14);c.restore()
    }
    c.restore()
@@ -730,7 +731,7 @@ function seasonalTree(x,y,p,climate){
 // A temporary street stall borrows the host building's frontage. Its physical
 // counter and approach point are shared by pointer, walking and keyboard input.
 export function streetMeeting(ctx,event,t){
- c=ctx;c.save();c.translate(event.x,event.y);if(c.orbit)c.rotate(-c.orbit);
+ c=ctx;c.save();c.translate(event.x,event.y);stand(c);
  const tint={kitchen:'#ae4e39',festival:'#d17632',shelter:'#397a71',library:'#395674'}[event.kind];
  o(4,0,55,10,shadow);
  for(const side of [-1,1]){

@@ -1,3 +1,4 @@
+import {upright as stand,groundPitch} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {equipment} from './city2d-coachwork.js';
 // Orthographic coachwork. Length, track and height live in separate axes.
@@ -30,12 +31,12 @@ function tint(hex,f){
 function shell(ctx,x,y,a,pitch=.54){
  a+=ctx.orbit||0;
  const ca=Math.cos(a),sa=Math.sin(a),rise=Math.sqrt(1-pitch*pitch);
- const cross=pitch+(1-pitch)*sa*sa;
- ctx.save();ctx.translate(x,y);if(ctx.orbit)ctx.rotate(-ctx.orbit);ctx.lineJoin='round';ctx.lineCap='round';
+
+ ctx.save();ctx.translate(x,y);stand(ctx);ctx.lineJoin='round';ctx.lineCap='round';
  // The street grid is already in ground coordinates. Rotate the long axis
  // exactly with its lane, retaining the original foreshortening across it.
  function P(u,v,z){
-  if(ctx.orbit)return [u*ca-v*sa*cross,u*sa+v*ca*cross-z*rise];
+  if(ctx.orbit)return [u*ca-v*sa,(u*sa+v*ca)*groundPitch-z*rise];
   return [u*ca-v*sa,(u*sa+v*ca)*pitch-z*rise]
  }
  function path(points){
@@ -345,14 +346,14 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
  if(ctx.orbit){
   const a=ctx.orbit;
   for(const side of [-1,1]){
-   ctx.save();ctx.translate(tramSpacing/2*side,0);ctx.rotate(-a);
+   ctx.save();ctx.translate(tramSpacing/2*side,0);stand(ctx);
    ctx.fillStyle='#455451';ctx.fillRect(-9,-61,18,61);
    for(let j=-6;j<=6;j+=3){ctx.fillStyle='#788584';ctx.fillRect(j,-60,1,58)}
    ctx.restore()
   }
   const step=Math.sin(a)<0?-tramSpacing:tramSpacing;
   for(const delta of [-step,0,step])transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors});
-  ctx.rotate(-a);ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();
+  stand(ctx);ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();
   ctx.moveTo(-10,-57);ctx.lineTo(4,-71);ctx.lineTo(-10,-84);ctx.stroke();
   ctx.fillStyle=ink;ctx.fillRect(-25,-85,30,3);ctx.restore();return
  }
