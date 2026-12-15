@@ -1,4 +1,5 @@
 import {createIntercityPlanner, planningTime} from './planner.mjs';
+import {createPlanningStations} from './planning-stations.mjs';
 
 const at = id => document.getElementById(id);
 const text = (t, name = 'p') => {const e = document.createElement(name);e.textContent = t;return e;};
@@ -25,7 +26,32 @@ async function setup() {
   if (!response.ok) throw new Error('CATALOG_HTTP');
   const planner = await createIntercityPlanner(await response.json());
   const readFrom = populate(planner,'from','YD-XL-XLC'), readTo = populate(planner,'to','YD-HT-01');
-  const show = () => {
+  let stationDirectory=null;
+  function showStations() {
+    if (!stationDirectory) return;
+    for (const [side,read] of [['from',readFrom],['to',readTo]]) {
+      const item=stationDirectory.lookup(read());
+      const box=at(side+'-planning-stations');
+      box.replaceChildren(text((side==='from'?'出发地：':'目的地：')+item.territory.name+' · '+item.count+' 个筹设投票站'));
+      if (item.stations) {
+        const list=text('','ul');
+        for (const s of item.stations) list.append(text(s.name+'（'+s.id+'）','li'));
+        box.append(list);
+      }
+    }
+  }
+  for (const side of ['from','to']) for (const tier of ['state','city','district']) at(side+'-'+tier).addEventListener('change',showStations);
+  void fetch('/api/world/territory-plan',{credentials:'omit',cache:'no-cache'})
+    .then(r=>{if(!r.ok)throw Error('STATION_HTTP');return r.json();})
+    .then(createPlanningStations).then(value=>{
+      stationDirectory=value;
+      at('station-status').textContent='各地数量来自全国政区筹设名册，与城际试算使用同一州、市、区。';
+      showStations();
+    }).catch(()=>{at('station-status').textContent='暂时无法核对筹设投票站目录；仍可试算城际行程。';});
+  let active;
+  const show = async () => {
+    active?.abort();
+    const thisQuery = active = new AbortController();
     const input = at('depart').value;
     at('legs').replaceChildren();
     at('access').textContent = '';
@@ -34,7 +60,22 @@ async function setup() {
       return;
     }
     const [h,m] = input.split(':').map(Number);
-    const j = planner.plan({fromId:readFrom(),toId:readTo(),departMinute:h*60+m});
+    const query = new URLSearchParams({from:readFrom(), to:readTo(), depart:h*60+m});
+    at('summary').textContent='正在查询行程…';
+    let j;
+    try {
+      const response = await fetch('/api/world/intercity-plan?'+query, {
+        signal:thisQuery.signal, credentials:'omit'
+      });
+      if (!response.ok) throw new Error('PLAN_HTTP');
+      j = await response.json();
+      if (j.schema !== 'xile-intercity-api/1' || j.mode !== 'planning-only' ||
+          j.bookable !== false || j.territoryVersion !== '0.2') throw new Error('PLAN_CONTRACT');
+    } catch {
+      if (!thisQuery.signal.aborted) at('summary').textContent='暂时无法查询城际行程，请稍后重试。';
+      return;
+    }
+    if (thisQuery.signal.aborted) return;
     if (j.from.access==='district-connection-unplanned'||j.to.access==='district-connection-unplanned')
       at('access').textContent='按所属城市规划城际段。所选区到城际规划节点之间的交通不计入试算。';
     if (j.status==='same-city') {
@@ -52,9 +93,9 @@ async function setup() {
       at('legs').append(li);
     }
   };
-  at('trip').addEventListener('submit',e=>{e.preventDefault();show();});
+  at('trip').addEventListener('submit',e=>{e.preventDefault();void show();});
   at('planner').hidden=false;
   at('loading').textContent='';
-  show();
+  void show();
 }
 void setup().catch(()=>{at('loading').textContent='暂时无法核实 v0.2 全国政区和线路试算表，未生成行程。';});

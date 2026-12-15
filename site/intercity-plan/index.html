@@ -7,7 +7,7 @@
  <meta name="robots" content="noindex">
  <title>全国城际行程规划试算｜喜乐城</title>
  <link rel="stylesheet" href="./intercity.css">
- <script type="module" src="./view.mjs"></script>
+ <script type="module" src="./view.mjs?v=planning-api-v1"></script>
 </head>
 <body>
  <main>
@@ -40,6 +40,12 @@
     <h2 id="result-title">建议行程</h2><p id="summary" aria-live="polite">选择起讫地后试算。</p>
     <p id="access"></p><ol id="legs"></ol>
    </section>
+   <details class="results" id="planning-stations">
+    <summary>查看所选政区的筹设投票站</summary>
+    <p id="station-status" aria-live="polite">正在核对全国政区筹设目录…</p>
+    <div id="from-planning-stations"></div><div id="to-planning-stations"></div>
+    <p class="note">筹设站不是已开放的投票地点，也不是车站。此处不分配选民或显示交通接驳路线。</p>
+   </details>
   </section>
   <footer>选择「区」只用于定位所属城市，区内接驳和站址尚未规划。规划节点不是运营车站，也不是投票站。</footer>
  </main>
