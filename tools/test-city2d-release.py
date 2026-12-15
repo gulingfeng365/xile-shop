@@ -9,9 +9,9 @@ with sync_playwright() as pw:
  errors=[];modules=set()
  def verify(r):
   if not r.url.startswith(url+'/city2d'):return
-  if r.headers.get('x-city2d-version')!='transit-r74':errors.append(r.url)
+  if r.headers.get('x-city2d-version')!='transit-r75':errors.append(r.url)
   if '.js?' in r.url or '.mjs?' in r.url:
-   assert r.url.endswith('?v=r74')
+   assert r.url.endswith('?v=r75')
    modules.add(r.url)
   if r.url.endswith('/city2d'):
    assert 'no-store' in r.headers['cache-control']

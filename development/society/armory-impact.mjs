@@ -1,3 +1,4 @@
+import {fillScene,roomTile} from '../../site/city2d-routine.js';
 import {blocker,isClassroom,metroRiders,shopStaff} from '../../site/city2d-geometry.js';
 import {classmates} from '../../site/city2d-lesson.js';
 import {outsideCrowd,indoorCrowd,rosterPeople} from '../../site/city2d-crowd.js';
@@ -23,19 +24,21 @@ function scenePeople(s,spot,map,range){
  const hour=Math.floor(s.now/3600000+8)%24, time=s.now/50;
  const companies=s.firms.map((f,i)=>({...f,crew:[0,1,2,3,4].map(role=>rosterEntry(s,i,role))}));
  if(spot.room==='street'){
-  const people=[];
+  const people=[],tiles=[];
   for(let j=row(spot.y-range);j<=row(spot.y+range);j++){
    for(let i=column(spot.x-range);i<=column(spot.x+range);i++){
     const tile=map.at(i*width,originY(j));
     if(!tile)continue;
+    tiles.push(tile);
     people.push(...outsideCrowd(tile,time,hour).filter(p=>!p.id.startsWith('civic-')||
      !tile.key&&p.id==='civic-32'&&companies[6]?.open&&!companies[6].sealed));
     people.push(...rosterPeople(tile,null,companies,time));
    }
   }
-  return people;
+  return fillScene(map,tiles,spot.room,companies,s.now,s.routines,people);
  }
- if(spot.room==='shop:1')return shopStaff.map(([x,y],i)=>({id:['NPC-150','NPC-148','NPC-001'][i],x,y}));
+ const populate=people=>fillScene(map,[roomTile(map,spot.room)],spot.room,companies,s.now,s.routines,people);
+ if(spot.room==='shop:1')return populate(shopStaff.map(([x,y],i)=>({id:['NPC-150','NPC-148','NPC-001'][i],x,y})));
  if(spot.room.startsWith('metro-'))return metroRiders.map(([x,y],i)=>({id:'rider-'+i,x,y,attendant:true}));
  const [key,level]=spot.room.split(':'),floor=Number(level);
  if(!map.venues.has(key)){
@@ -56,7 +59,7 @@ function scenePeople(s,spot,map,range){
  let people=indoorCrowd(lot,time,hour,floor);
  if(lot.sector!=null&&!lot.tower&&floor!==2)
   people=[...rosterPeople(null,lot,companies,time,floor),...people.filter(p=>!p.id.startsWith('civic-'))];
- return floor===2?people.slice(0,3):people;
+ return floor===2?people.slice(0,3):populate(people);
 }
 function wallAt(spot,x,y,map){
  return blocker(spot.room,x,y,map);

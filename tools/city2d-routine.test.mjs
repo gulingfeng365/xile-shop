@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {region,simulate,width,originY} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {identity,locate,routineScene,roomTile,second,day,routinePhase} from '../site/city2d-routine.js';
+import {blocker} from '../site/city2d-geometry.js';
+
+const city=()=>expand(region(simulate(0)),0,()=>{});
+test('Three-city commutes use walkable pavements and real doors in every shift',()=>{
+ const map=city();
+ for(let n=0;n<180;n++){
+  if(n===32)continue; // the existing Ginkgo Road contact retains their post
+  const p=identity('civic-'+n),stages=new Set();
+  for(let t=0;t<1728;t+=23){
+   const q=locate(map,p,t*second,[]);
+   stages.add(q.activity);
+   assert.ok(!blocker(q.room,q.x,q.y,map,true),q.id+' '+q.room);
+   if(q.room!=='street')assert.ok(roomTile(map,q.room));
+  }
+  assert.equal(stages.size,8);
+ }
+});
+test('Same address, shift and location across clients, room transitions and tile seams',()=>{
+ const a=city(),b=city(),p=identity('local-70-4-0');
+ const tiles=[70,71].map(i=>a.at(i*width,originY(4)));
+ let last,doors=0;
+ for(let t=0;t<1728;t+=3){
+  const q=locate(a,p,t*second,[]);
+  assert.deepEqual(q,locate(b,p,t*second,[]));
+  const scene=routineScene(a,q.room==='street'?tiles:[roomTile(a,q.room)],q.room,[],t*second);
+  assert.equal(scene.filter(v=>v.id===p.id).length,1);
+  if(last&&last.room!==q.room)doors++;
+  if(last&&last.room==='street'&&q.room==='street')assert.ok(Math.hypot(q.x-last.x,q.y-last.y)<120);
+  last=q;
+ }
+ assert.equal(doors,8);
+ assert.deepEqual(routinePhase(p,0),routinePhase(p,day));
+});
+test('Old street routines respect protected roles and the fixed local contact',()=>{
+ const map=city(),tiles=[map.at(0,0)];
+ assert.equal(identity('civic-32'),undefined);
+ for(const bad of ['local-0-0-0','local-70-4-9','civic-180','civic-01','__proto__'])assert.equal(identity(bad),undefined);
+ const crowd=routineScene(map,tiles,'street',[],3600000);
+ assert.ok(crowd.length>=5);
+ assert.ok(crowd.every(n=>n.id.startsWith('ginkgo-')&&!n.child));
+});

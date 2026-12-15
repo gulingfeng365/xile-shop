@@ -1,0 +1,207 @@
+// Positions are sampled from world time. The server and renderer use the same
+// address book and walking geometry; no tick or saved row per distant walker.
+import {width,originY,column,row} from './city2d-region.js';
+import {coreStops,blocker} from './city2d-geometry.js';
+import {address,industries,resident,layouts} from './city2d-jobs.js';
+import {areaAt} from './city2d-atlas.js';
+import {across,deep} from './city2d-roam.js';
+
+export const second=50000,day=86400000;
+const mod=(x,m)=>((x%m)+m)%m;
+const tileAt=(map,i,j)=>map.at(i*width,originY(j));
+const cache=new WeakMap();
+function memo(map){
+ if(!cache.has(map))cache.set(map,{paths:new Map(),blocks:new Map()});
+ return cache.get(map);
+}
+function bounded(m,k,v,limit){
+ if(m.size>=limit)m.delete(m.keys().next().value);
+ m.set(k,v);return v;
+}
+const line=(x,y)=>[x,y];
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function clear(map,a,b){
+ const count=Math.ceil(distance(a,b)/5);
+ for(let i=0;i<=count;i++){
+  const f=i/(count||1);
+  if(blocker('street',a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,map,true))return false;
+ }
+ return true;
+}
+// First try the two main pavements. If a tree, building or canal obstructs
+// them, search only the surrounding blocks, never the entire city.
+function pathBetween(map,a,b){
+ const ax=a[0],ay=a[1],bx=b[0],by=b[1];
+ for(const y of [ay,by,...[row(ay),row(by)].flatMap(j=>[j*720+215,j*720+520])]){
+  const list=[a,line(ax,y),line(bx,y),b];
+  if(list.every((v,i)=>!i||clear(map,list[i-1],v)))return list;
+ }
+ const stride=400000,pack=(x,y)=>y*stride+x;
+ const q=[],visited=new Set(),cost=(x,y)=>Math.abs(x-bx)+Math.abs(y-by);
+ const add=(x,y,prev)=>{
+  const k=pack(x,y);
+  if(visited.has(k)||!clear(map,prev?.p||a,[x,y]))return;
+  visited.add(k);
+  const g=(prev?.g||0)+1,f=cost(x,y)+g*9;
+  let l=0,r=q.length;
+  while(l<r){const m=(l+r)>>1;if(q[m].f>f)l=m+1;else r=m}
+  q.splice(l,0,{p:[x,y],g,f,prev});
+ };
+ const x=Math.round(ax/10)*10,y=Math.round(ay/10)*10;
+ for(const dx of [0,-10,10])for(const dy of [0,-10,10])add(x+dx,y+dy);
+ while(q.length&&visited.size<15000){
+  const v=q.pop(),[x,y]=v.p;
+  if(cost(x,y)<25&&clear(map,v.p,b)){
+   const pts=[b];for(let p=v;p;p=p.prev)pts.push(p.p);
+   return [...pts,a].reverse();
+  }
+  for(const [u,w] of [[x-10,y],[x+10,y],[x,y-10],[x,y+10]])add(u,w,v);
+ }
+ return [];
+}
+export function sidewalk(map,a,b){
+ const key=a.join(',')+'>'+b.join(','),paths=memo(map).paths;
+ if(paths.has(key))return paths.get(key);
+ const pts=pathBetween(map,a,b),lengths=[0];
+ for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
+ return bounded(paths,key,{pts,lengths,total:lengths.at(-1)},512);
+}
+function walk(map,a,b,f){
+ const {pts,lengths,total}=sidewalk(map,a,b);
+ if(!total)return {x:a[0],y:a[1],step:0,dir:1};
+ const d=total*f;
+ let lo=1,hi=pts.length-1;
+ while(lo<hi){const m=(lo+hi)>>1;if(lengths[m]<=d)lo=m+1;else hi=m}
+ const [x,y]=pts[lo-1],dx=pts[lo][0]-x,dy=pts[lo][1]-y;
+ const k=(d-lengths[lo-1])/(lengths[lo]-lengths[lo-1]||1);
+ return {x:x+dx*k,y:y+dy*k,dir:Math.sign(dx)||1,step:2.2*Math.sin(d/4)};
+}
+function door(tile,lot){
+ const point=lot&&tile.stops[lot.plotId];
+ return point&&{name:lot.name,room:lot.plotId+':1',at:point.slice(0,2)};
+}
+function block(map,i,j){
+ const key=i+','+j,m=memo(map).blocks;
+ if(m.has(key))return m.get(key);
+ const tile=tileAt(map,i,j);
+ if(!tile?.place?.area)return;
+ const next=tileAt(map,i+1,j);
+ const work=next?.place?.area===tile.place.area?next:tile;
+ const home=door(tile,tile.lots[1]),office=door(work,work.lots[0]);
+ if(!home||!office)return;
+ const shop=door(tile,tile.lots.find(l=>l.use==='retail'))||door(tile,tile.lots[0]);
+ const visit=door(work,work.lots[1])||home;
+ return bounded(m,key,{home,office,shop,visit,city:tile.place.area.city},192);
+}
+function district(map,firm){
+ const city=Math.floor(firm/12),sector=firm%12,{i,j}=address(city,sector);
+ const m=memo(map).blocks;
+ if(m.has(firm))return m.get(firm);
+ const tile=tileAt(map,i,j),office=door(tile,tile.lots[sector%2]);
+ const sites=[tile,...layouts[city].map(([u,v])=>tileAt(map,u,v))];
+ const near=sites.slice().sort((a,b)=>distance([a.x,a.y],[tile.x,tile.y])-distance([b.x,b.y],[tile.x,tile.y]));
+ const homes=near.map(t=>door(t,t.lots.find(l=>l.use==='residential'))).filter(Boolean);
+ if(!homes.length){
+  for(const dx of [1,-1,2,-2]){
+   const group=block(map,i+dx,j);
+   if(group)homes.push(group.home);
+  }
+ }
+ const shop=near.map(t=>door(t,t.lots.find(l=>l.use==='retail'&&l!==tile.lots[sector%2]))).find(Boolean);
+ return bounded(m,firm,{office,home:homes[0],visit:homes.find(h=>h.room!==homes[0]?.room)||homes[0],shop,city},192);
+}
+const oldDoor=(key,room='street')=>({room,at:coreStops[key].slice(0,2),name:coreStops[key][2]});
+const old={home:oldDoor('home'),office:oldDoor('bank'),shop:oldDoor('shop','shop:1'),visit:oldDoor('school'),city:0};
+const names=['小禾','柏川','云青','夏桐','阿岚','何安','余佳','小满','周悦'];
+const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
+export function identity(id){
+ if(typeof id!=='string')return;
+ const local=/^local-(\d{1,3})-(-?\d{1,3})-([0-8])$/.exec(id);
+ if(local){
+  const i=+local[1],j=+local[2],slot=+local[3],area=areaAt(i,j);
+  if(!area||id!=='local-'+i+'-'+j+'-'+slot)return;
+  const seed=i*4019+j*11+slot;
+  return {id,i,j,slot,seed,city:area.city,name:'江林沈周徐陆夏唐方乔韩陈黎顾柳何任钟许齐'[mod(seed-slot+Math.floor(slot/3),20)]+names[mod(seed,9)],
+   job:[['排版员','教师','图书管理员'],['理货员','检验员','调度员'],['茶农','护林员','民宿管家']][area.city][slot%3]};
+ }
+ if(/^ginkgo-[0-8]$/.test(id)){
+  const slot=+id.slice(-1);
+  return {id,slot,seed:10+slot,city:0,name:names[slot],job:['店员','设计师','会计'][slot%3],old:true};
+ }
+ const m=/^civic-(\d{1,3})$/.exec(id);
+ if(!m||+m[1]>=180||+m[1]===32||id!=='civic-'+(+m[1]))return;
+ const index=+m[1],firm=Math.floor(index/5),slot=index%5;
+ return {...resident(firm,slot),firm,index,slot,seed:41000+index,city:Math.floor(firm/12),job:industries[firm%12].jobs[slot].title};
+}
+// Seconds here are real seconds at 50x. A day lasts 1728 seconds.
+export function routinePhase(p,now,delay=0){
+ const start=p.old?0:p.index!=null?mod(4-p.slot*4,24)*72:72*(7+p.slot%3);
+ const period=p.old?216:1728;
+ const time=mod((now-delay)/second+576-start+(p.old?p.slot*24:-(p.seed%13)),period);
+ const times=p.old?[28,54,82,110,138,161,190]:[63,648,714,766,834,915,990];
+ const k=times.findIndex(t=>time<t),index=k<0?7:k;
+ const a=times[index-1]||0,b=times[index]||period;
+ return {index,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
+}
+const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
+const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
+export function locate(map,p,now,companies,changes={}){
+ const f=companies[p.firm],n=f?.crew?.[p.slot];
+ if(n?.detained||n?.resting)return;
+ const addressBook=p.old?old:p.index!=null?district(map,p.firm):block(map,p.i,p.j);
+ if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
+ const note=changes[p.id],delay=note&&note.day===Math.floor(now/day)?note.delay-Math.max(0,note.until-now):0;
+ const phase=routinePhase(p,now,delay),k=phase.index;
+ const inactive=f&&(!f.open||f.sealed);
+ const from=addressBook[inactive?'home':routeKeys[k]],to=addressBook[inactive?'home':routeKeys[k+1]];
+ const moving=from!==to&&from.room+from.at!==to.room+to.at;
+ const activity=inactive?'待业':note?.until>now?note.label:legs[k];
+ let pos;
+ if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
+ else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
+ else{
+  const place=mod(p.seed,12);
+  pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:135+place%6*108,y:to.room==='shop:1'?204+Math.floor(place/5)*24:246+Math.floor(place/6)*49,step:0,dir:place%2?1:-1};
+ }
+ if(note?.until>now)pos.step=0;
+ return {...p,...pos,activity,destination:to.name,door:to.at,entrance:to.room,remaining:phase.remaining,
+  color:palette[mod(p.seed,6)],hair:mod(p.seed,5),hat:p.seed%7===0,nurse:p.firm%12===4,
+  worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
+  greeting:activity+' · '+to.name+'。'+(n?.memory||''),reply:'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+}
+export function roomTile(map,room){
+ if(room==='shop:1')return map.at(0,0);
+ const key=room.split(':')[0],lot=map.venues.get(key);
+ if(!lot)return;
+ const cell=Math.floor(lot.id/4)-10000;
+ if(cell<0)return;
+ const j=Math.floor(cell/across);
+ return tileAt(map,cell%across,j>=deep?deep-1-j:j);
+}
+export function routineScene(map,tiles,room,companies,now,changes){
+ const ids=new Set(),visible=new Set(),cities=new Set(),out=[];
+ for(const tile of tiles){
+  if(!tile)continue;
+  visible.add(tile.key);
+  if(!tile.key)for(let k=0;k<9;k++)ids.add('ginkgo-'+k);
+  const i=column(tile.x),j=row(tile.y);
+  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<9;k++)ids.add('local-'+u+'-'+j+'-'+k);
+  for(const [city,sites] of layouts.entries())if(sites.some(([a,b])=>Math.abs(i-a)<=2&&Math.abs(j-b)<=1))cities.add(city);
+ }
+ for(const city of cities)for(let k=0;k<60;k++)ids.add('civic-'+(city*60+k));
+ for(const id of ids){
+  const p=identity(id);
+  if(!p)continue;
+  const q=locate(map,p,now,companies,changes);
+  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
+ }
+ return out;
+}
+export function scheduled(id){
+ return id.startsWith('local-')||id.startsWith('civic-')&&id!=='civic-32'&&Number(id.slice(6))<180;
+}
+
+export function fillScene(map,tiles,room,companies,now,changes,people){
+ const local=routineScene(map,tiles,room,companies,now,changes);
+ return people.filter(n=>!scheduled(n.id)).concat(local);
+}

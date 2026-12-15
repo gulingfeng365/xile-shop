@@ -1,7 +1,8 @@
+import {fillScene,roomTile} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
-import {armoryUI} from './city2d-armory-ui.js?v=r74';
+import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
-import {market,nearMarket,officerAt} from './city2d-armory.js?v=r74';
+import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
@@ -64,7 +65,7 @@ function refreshMeetings(projects){
  if(!indoor()){destinations();refresh()}
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
-import {observers,speech,incidentSignal} from './city2d-witness.js?v=r74';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
@@ -318,7 +319,7 @@ eyeToggle.onclick=async()=>{
  try{
   await worldViewport.requestFullscreen();
   if(document.fullscreenElement!==worldViewport||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=r74');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=r75');
   if(ticket!==eyeTicket||document.fullscreenElement!==worldViewport)return;
   stop();clearInput();
   perspective=perspectiveView(eye,{initial:-angle()+(dir<0?Math.PI:0),figure,canSee:(u,v)=>{
@@ -656,10 +657,14 @@ function draw(t){
     figure(ctx,u,v,color,0,p===clerk);ctx.fillStyle='#164437';ctx.beginPath();ctx.roundRect(u-26,v-69,52,21,6);ctx.fill();
     ctx.fillStyle='#fff5d5';ctx.font='bold 14px "Noto Sans CJK SC",sans-serif';ctx.textAlign='center';ctx.fillText(p.name,u,v-54)
   }
+  if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
+   const place=roomKey();
+   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,society.sceneTime(),society.tradeSnapshot()?.routines,crowd);
+  }
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
     const dx=p.x-x,dy=p.y-y,dist=Math.hypot(dx,dy);
-    if(dist<30){
+    if(dist<30&&!p.activity){
       const turn=dx<0?-1:1;
       p.x+=turn*(30-dist);
     }

@@ -51,10 +51,10 @@ test('Walking entry serves one complete module graph in static and gated builds'
     if(integrated)assert.equal(response.headers.get('cache-control'),'private, no-store')
    }
    for(const [,file] of data.matchAll(/["']((?:\.\/|\/)city2d(?:-[a-z]+)?\.(?:js|mjs|css)(?:\?v=r\d+)?)["']/g)){
-    assert.match(file,/\?v=r74$/);queue.add(file.replace(/^\./,''))
+    assert.match(file,/\?v=r75$/);queue.add(file.replace(/^\./,''))
    }
   }
   assert.ok(queue.size>=26,queue.size+' assets');
-  assert.ok(queue.has('/city2d-coachwork.js?v=r74')&&queue.has('/city2d-incident.js?v=r74'))
+  assert.ok(queue.has('/city2d-coachwork.js?v=r75')&&queue.has('/city2d-incident.js?v=r75'))
  }
 })
