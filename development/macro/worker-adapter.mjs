@@ -14,6 +14,12 @@ export const MACRO_PERSISTENCE_SCHEMA = 'xile-macro-persistence/1';
 const MAX_WORLD_MS = 253402271999999;
 const PERIOD_RE = /^(?:\d{4}-(?:0[1-9]|1[0-2])|\d{4}-Q[1-4]|\d{4})$/;
 const HASH_RE = /^[a-f0-9]{8,128}$/i;
+// Keep each D1 value well below the documented row/string limit. The state
+// itself can be much larger because a district-level fiscal ledger is retained
+// for audit. Chunks are deliberately conservative so future fields and UTF-8
+// expansion still leave room for D1 metadata.
+const STATE_CHUNK_CODE_UNITS = 200_000;
+const STATE_INLINE_MAX_BYTES = 1_500_000;
 
 function fail(message) { throw new TypeError(message); }
 function requireString(value, name, pattern = null) {
@@ -27,11 +33,45 @@ function requireInteger(value, name, min = 0) {
   return value;
 }
 function clone(value) { return value == null ? value : JSON.parse(JSON.stringify(value)); }
+function utf8Bytes(value) { return new TextEncoder().encode(value).byteLength; }
 function jsonText(value, name) {
   let text;
   try { text = JSON.stringify(value); } catch { fail(`${name} is not serializable`); }
   if (typeof text !== 'string' || text.length > 8_000_000) fail(`${name} is too large`);
   return text;
+}
+function splitStateJson(text) {
+  const chunks = [];
+  for (let start = 0; start < text.length;) {
+    let end = Math.min(text.length, start + STATE_CHUNK_CODE_UNITS);
+    // Do not leave a UTF-16 high surrogate at the end of a D1 row.
+    if (end < text.length) {
+      const code = text.charCodeAt(end - 1);
+      if (code >= 0xd800 && code <= 0xdbff) end -= 1;
+    }
+    if (end <= start) end = Math.min(text.length, start + STATE_CHUNK_CODE_UNITS);
+    chunks.push(text.slice(start, end));
+    start = end;
+  }
+  return chunks;
+}
+function serializeStateForD1(state, stateHash) {
+  let text;
+  try { text = JSON.stringify(state); } catch { fail('state is not serializable'); }
+  if (typeof text !== 'string') fail('state is not serializable');
+  const bytes = utf8Bytes(text);
+  if (bytes <= STATE_INLINE_MAX_BYTES) return { stateJson: text, chunks: null };
+  const chunks = splitStateJson(text);
+  if (chunks.length > 1000) fail('state is too large for chunked persistence');
+  const manifest = JSON.stringify({
+    schema: MACRO_PERSISTENCE_SCHEMA,
+    storage: 'chunks',
+    stateHash: String(stateHash).toLowerCase(),
+    chunkCount: chunks.length,
+    byteLength: bytes,
+    latest: clone(state?.latest ?? null)
+  });
+  return { stateJson: manifest, chunks };
 }
 function parseJson(value, name) {
   try { return JSON.parse(value); } catch { fail(`${name} is corrupt`); }
@@ -100,7 +140,28 @@ export async function readMacroState(db) {
   requireInteger(row.revision, 'revision');
   requireString(row.last_period_key, 'last_period_key', PERIOD_RE);
   requireString(row.state_hash, 'state_hash', HASH_RE);
-  const storedState = parseJson(row.state_json, 'state_json');
+  let storedState = parseJson(row.state_json, 'state_json');
+  if (storedState?.storage === 'chunks') {
+    if (storedState.schema !== MACRO_PERSISTENCE_SCHEMA || !Number.isSafeInteger(storedState.chunkCount) || storedState.chunkCount < 1 || storedState.chunkCount > 1000) fail('state chunk manifest is invalid');
+    let chunkRows;
+    try {
+      const result = await db.prepare(`SELECT chunk_index,chunk_count,chunk_bytes,state_hash,chunk_text
+        FROM xile_macro_state_chunks WHERE singleton=1 ORDER BY chunk_index`).all();
+      chunkRows = rows(result);
+    } catch { fail('state chunks are unavailable'); }
+    if (chunkRows.length !== storedState.chunkCount) fail('state chunks are incomplete');
+    const parts = [];
+    for (let index = 0; index < chunkRows.length; index += 1) {
+      const chunk = chunkRows[index];
+      if (chunk.chunk_index !== index || chunk.chunk_count !== storedState.chunkCount || chunk.state_hash.toLowerCase() !== row.state_hash.toLowerCase()) fail('state chunk metadata is invalid');
+      if (utf8Bytes(chunk.chunk_text) !== chunk.chunk_bytes) fail('state chunk byte length is invalid');
+      parts.push(chunk.chunk_text);
+    }
+    const payload = parts.join('');
+    if (storedState.byteLength !== utf8Bytes(payload)) fail('state chunk byte total is invalid');
+    storedState = parseJson(payload, 'state chunks');
+    if (storedState?.latest && stableHash(storedState.latest) !== row.state_hash.toLowerCase()) fail('state chunks latest hash mismatch');
+  }
   if (row.state_hash.toLowerCase() !== stableHash(storedState.latest)) fail('state_hash does not match state_json.latest');
   let state = storedState;
   try { validateNationalState(state); } catch {
@@ -153,7 +214,8 @@ export async function persistMacroPeriod(db, input = {}) {
   const stateRevision = requireInteger(input.stateRevision ?? 0, 'stateRevision');
   const inputHash = requireString(input.inputHash, 'inputHash', HASH_RE).toLowerCase();
   const outputHash = requireString(input.outputHash, 'outputHash', HASH_RE).toLowerCase();
-  const stateJson = jsonText(input.state, 'state');
+  const serializedState = serializeStateForD1(input.state, outputHash);
+  const stateJson = serializedState.stateJson;
   const reportJson = jsonText(input.report ?? {}, 'report');
   const frequency = input.frequency ?? (periodKey.includes('-Q') ? 'quarter' : /^\d{4,}$/.test(periodKey) ? 'year' : 'month');
   if (!['month', 'quarter', 'year'].includes(frequency)) fail('frequency is invalid');
@@ -206,12 +268,20 @@ export async function persistMacroPeriod(db, input = {}) {
       state_hash=excluded.state_hash,updated_at=excluded.updated_at
       WHERE EXISTS (SELECT 1 FROM xile_macro_period_receipts WHERE period_key=? AND input_hash=?)`)
     .bind(periodKey, worldMs, stateRevision, stateJson, outputHash, createdAt, periodKey, inputHash);
+  const chunkStatements = serializedState.chunks
+    ? [
+      db.prepare('DELETE FROM xile_macro_state_chunks WHERE singleton=1'),
+      ...serializedState.chunks.map((chunk, chunkIndex) => db.prepare(`INSERT INTO xile_macro_state_chunks
+        (singleton,chunk_index,chunk_count,chunk_bytes,state_hash,chunk_text)
+        VALUES(?,?,?,?,?,?)`).bind(1, chunkIndex, serializedState.chunks.length, utf8Bytes(chunk), outputHash, chunk))
+    ]
+    : [];
   const historyInsert = db.prepare(`INSERT INTO xile_macro_history
     (period_key,frequency,world_ms,state_revision,state_hash,report_json,created_at)
     SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM xile_macro_period_receipts WHERE period_key=? AND input_hash=?)
     ON CONFLICT(period_key) DO NOTHING`)
     .bind(periodKey, frequency, worldMs, stateRevision, outputHash, reportJson, createdAt, periodKey, inputHash);
-  await db.batch([receiptInsert, stateUpsert, historyInsert, ...eventStatements, ...ledgerStatements]);
+  await db.batch([receiptInsert, stateUpsert, historyInsert, ...chunkStatements, ...eventStatements, ...ledgerStatements]);
   const receipt = await db.prepare(`SELECT period_key,world_ms,input_hash,output_hash,state_revision,status,created_at
     FROM xile_macro_period_receipts WHERE period_key=?`).bind(periodKey).first();
   if (!receipt) fail('macro receipt was not committed');
