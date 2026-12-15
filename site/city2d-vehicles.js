@@ -77,28 +77,49 @@ function shell(ctx,x,y,a,pitch=.54){
  }
  function wheel(u,v,r,turn,spin,near){
   const d=Math.sign(v),s=Math.sin(turn),c=Math.cos(turn);
-  function point(theta,radius,depth){
-   const dx=radius*Math.cos(theta);
-   return [u+dx*c-depth*d*s,v+dx*s+depth*d*c,r+radius*Math.sin(theta)]
-  }
-  function disc(radius,depth,color,edge){
-   face(Array.from({length:18},(_,i)=>point(tau*i/18,radius,depth)),color,edge,.6)
-  }
+  // Projection is affine. The tyre silhouette is the convex hull of the
+  // inner and outer ellipses. Draw its two tangent arcs in a single path,
+  // keeping the spokes live and avoiding 18 tiny filled faces per wheel.
   const depth=near?2.1:-2.1;
-  disc(r,-depth,rubber,rubber);
-  for(let i=0;i<18;i++){
-   const t=i*tau/18,b=t+tau/18;
-   face([point(t,r,-depth),point(t,r,depth),point(b,r,depth),point(b,r,-depth)],rubber,rubber,.32)
+  const [x,y]=P(u-depth*d*s,v+depth*d*c,r);
+  const [ox,oy]=P(u+depth*d*s,v-depth*d*c,r);
+  const dx=ox-x,dy=oy-y;
+  const ax=r*(c*ca-s*sa),ay=r*(c*sa+s*ca)*(ctx.orbit?groundPitch:pitch),by=-r*rise;
+  const k=.5522847498307936;
+  function half(cx,cy,a,b,h,j){
+   ctx.bezierCurveTo(cx+a+k*h,cy+b+k*j,cx+h+k*a,cy+j+k*b,cx+h,cy+j);
+   ctx.bezierCurveTo(cx+h-k*a,cy+j-k*b,cx-a+k*h,cy-b+k*j,cx-a,cy-b)
   }
-  disc(r,depth,rubber,'#1a2528');
+  function paint(color,edge){
+   ctx.closePath();ctx.fillStyle=color;ctx.fill();
+   ctx.strokeStyle=edge;ctx.lineWidth=.6;ctx.stroke()
+  }
+  function disc(scale,color,edge){
+   const a=ax*scale,b=ay*scale,j=by*scale;
+   ctx.beginPath();ctx.moveTo(x+a,y+b);
+   half(x,y,a,b,0,j);half(x,y,-a,-b,0,-j);paint(color,edge)
+  }
+  // Support along the normal to the axle displacement. Choose the half
+  // ellipse facing away from the second hub, including edge-on wheels.
+  const t=Math.atan2(-dx*by,ax*dy-ay*dx);
+  const ct=Math.cos(t),st=Math.sin(t);
+  const a=ax*ct,b=ay*ct+by*st;
+  let h=-ax*st,j=-ay*st+by*ct;
+  if(h*dx+j*dy>0){h=-h;j=-j}
+  ctx.beginPath();ctx.moveTo(x+a,y+b);
+  half(x,y,a,b,h,j);ctx.lineTo(ox-a,oy-b);half(ox,oy,-a,-b,-h,-j);
+  paint(rubber,rubber);
+  disc(1,rubber,'#1a2528');
   if(!near)return;
-  disc(r*.64,depth,'#c7c7b8','#4a5553');
-  disc(r*.43,depth,'#516061','#e9ddbe');
-  for(let j=0;j<5;j++){
-   const t=j*tau/5+spin;
-   stroke([point(t,r*.17,depth),point(t,r*.53,depth)],'#e1ddc9',1.3)
+  disc(.64,'#c7c7b8','#4a5553');
+  disc(.43,'#516061','#e9ddbe');
+  ctx.beginPath();
+  for(let n=0;n<5;n++){
+   const angle=n*tau/5+spin,i=ax*Math.cos(angle),v=ay*Math.cos(angle)+by*Math.sin(angle);
+   ctx.moveTo(x+.17*i,y+.17*v);ctx.lineTo(x+.53*i,y+.53*v)
   }
-  disc(r*.21,depth,ivory,'#67726e')
+  ctx.strokeStyle='#e1ddc9';ctx.lineWidth=1.3;ctx.stroke();
+  disc(.21,ivory,'#67726e')
  }
  return {P,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
   visibleSide:Math.abs(ca),visibleEnd:Math.abs(sa)}
