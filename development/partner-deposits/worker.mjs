@@ -9,8 +9,9 @@ async function getView(db,uid){
  const rows=await db.prepare(`SELECT a.bank_id AS bankId,COALESCE(b.balance,0) AS balance
  FROM xile_partner_game_bank_opening_v1 a LEFT JOIN xile_partner_deposit_balances_v1 b ON b.owner=a.user_id AND b.bank_id=a.bank_id WHERE a.user_id=?`).bind(uid).all();
  const balances=new Map(rows.results.map(x=>[x.bankId,x.balance]));
- return BANKS.map(bankId=>({bankId,opened:balances.has(bankId),balance:balances.get(bankId)??0,demandInterestBp:0}));
+ return BANKS.map(bankId=>({bankId,opened:balances.has(bankId),balance:balances.get(bankId)??0,available:balances.has(bankId),demandInterestBp:0}));
 }
+const wallet=async(db,uid)=>(await db.prepare('SELECT balance FROM users WHERE id=?').bind(uid).first())?.balance??null;
 async function body(req){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')??''))return null;
  const r=req.body?.getReader();if(!r)return null;
@@ -31,7 +32,7 @@ export default {async fetch(req,env){
   const db=env.ACCOUNTS?.withSession?env.ACCOUNTS.withSession('first-primary'):env.ACCOUNTS;
   const token=await hash(cookies[0].slice('__Host-xile_session='.length));const a=await db.prepare(session).bind(token).first();
   if(!a)return fail('LOGIN_REQUIRED','请先登录。',401);
-  if(req.method==='GET')return out({ok:true,banks:await getView(db,a.id)});
+  if(req.method==='GET')return out({ok:true,wallet:await wallet(db,a.id),banks:await getView(db,a.id)});
   const x=await body(req);if(!x)return fail('INVALID_REQUEST','请选择银行并填写正整数金额。',400);
   const id=x.requestId.toLowerCase();let receipt=await get(db,a.id,id),replayed=!!receipt;
   if(!receipt){
@@ -45,6 +46,6 @@ export default {async fetch(req,env){
   }
   if(!receipt)return fail('TRANSFER_UNAVAILABLE','未转账。请确认账户已开立且余额足够。',409);
   if(receipt.bankId!==x.bankId||receipt.action!==x.action||receipt.amount!==x.amount)return fail('REQUEST_CONFLICT','这笔请求编号已用于另一项操作。',409);
-  return out({ok:true,requestId:id,receipt,replayed,banks:await getView(db,a.id)});
+  return out({ok:true,requestId:id,receipt,replayed,wallet:await wallet(db,a.id),banks:await getView(db,a.id)});
  }catch{return fail('TRANSFER_UNCONFIRMED','暂未核实结果，请使用同一请求编号重试。',503);}
 }};
