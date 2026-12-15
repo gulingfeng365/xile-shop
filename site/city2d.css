@@ -124,3 +124,20 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #society form button{flex:0 0 38px}
 #society output{flex:1}
 #society section>select{width:98%}
+#transport{width:min(94vw,510px);max-width:none;padding:18px}
+#transport[open]{display:flex;flex-direction:column;max-height:92dvh}
+#transport h2{font-size:19px;margin:4px 34px 10px 0}
+#transport form{position:absolute;right:16px;top:12px}
+#transport nav:not([hidden]){display:flex;gap:6px;margin-bottom:8px}
+#transport button{width:auto;margin:3px;padding:6px 10px;font-size:14px;min-height:36px;background:#e4eddf;color:#1e5045}
+#transport .primary,#transport button[aria-pressed=true]{background:#195448;color:#fff7dc}
+#transport .primary{width:calc(100% - 6px);min-height:42px}
+#transport canvas{position:static;width:100%;height:auto;border-radius:14px;flex:none}
+#transport section{overflow:auto;overscroll-behavior:contain;padding:8px 0}
+#transport section div{border-left:4px solid #ddaf56;background:#f7f1df;padding:9px;margin:7px 0;border-radius:6px 12px 12px 6px;font-size:14px}
+#transport p{margin:9px 0;font-size:14px}#transport h3{font-size:15px}
+#transport select{color:#15473e;background:white;max-width:100%;padding:8px;border-radius:10px;border:1px solid #c5d8cc;font:inherit}
+#transport progress{display:block;width:100%;accent-color:#2a785e;margin:14px 0}
+#transport .swatch{border-radius:50%;min-height:29px;width:29px;padding:0;color:white;text-shadow:0 1px 4px #222;vertical-align:middle}
+#society nav[hidden]{display:none}
+@media(max-width:420px){#tools button{padding:5px 7px;font-size:13px}#tools:not([hidden]){gap:1px}}

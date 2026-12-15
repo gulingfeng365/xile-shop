@@ -3,7 +3,7 @@
 import {generateCity,advanceCity,WORLD_YEAR_MS,RATE} from './city-lab-engine.mjs';
 
 export const width=840, height=720, offset=160;
-export const column=x=>Math.floor(x/width), row=y=>Math.floor((y+offset)/height);
+export const column=x=>Math.floor(x/width), row=y=>Math.floor((y+(y<0?0:offset))/height);
 export const originY=j=>j*height-offset*(j>0);
 const catalog={
   residential:['松庭公寓','桂香里','晴川小筑','枫林人家'],

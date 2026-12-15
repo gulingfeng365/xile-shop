@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123f39"><title>银杏路 · 喜乐街区</title>
-<link rel="stylesheet" href="/city2d.css?v=r63"><script type="module" src="/city2d.js?v=r63"></script></head>
+<link rel="stylesheet" href="/city2d.css?v=r64"><script type="module" src="/city2d.js?v=r64"></script></head>
 <body><div class="frame">
 <header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>银杏路</h1></div>
 <span class="local">喜乐街区 · 步行地图</span>
@@ -15,9 +15,14 @@
 <canvas id="game" tabindex="0" aria-label="点街坊打招呼，点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
 <div class="pin" id="pin">家门口</div><button id="overview" aria-pressed="false">缩小</button>
 <span id="wallet"></span><div id="tools">
-<button id="trip">远行</button><button id="vehicle">开车</button><button id="run">跑步</button><button id="jump">跳跃</button>
+<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="run">跑步</button><button id="jump">跳跃</button>
 </div><button id="bearing" hidden></button><button id="task" hidden></button>
 </section>
+<dialog id="transport" aria-label="交通与车库">
+<form method="dialog"><button aria-label="关闭交通">×</button></form>
+<h2>公共交通</h2><nav></nav>
+<canvas width="900" height="256" aria-hidden="true"></canvas><section></section>
+</dialog>
 <dialog id="travel"><form method="dialog"><button aria-label="关闭">×</button></form>
 <h2>银杏路长途站</h2><p id="tripIntro"></p><label id="mode"><input type="checkbox" id="navigate"> 自驾指路，保留当前位置</label><div id="lines"></div><p id="record"></p></dialog>
 <dialog id="fish"><h2>湖心桥 · 垂钓</h2><p id="hint">当浮标进入绿色区间时收线。</p><div id="pond"><i></i><b></b></div><button id="reel">收线</button><form method="dialog"><button>收竿离开</button></form></dialog>

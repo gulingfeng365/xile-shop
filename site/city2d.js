@@ -1,9 +1,10 @@
+import {cars,colors,transport} from './city2d-transit.js?v=r64';
 import {connect} from './city2d-society.js';
 let society,companyList=[];
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r63';
-import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r63';
-import {background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r63';
-import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r63';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r64';
+import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r64';
+import {background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r64';
+import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r64';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -39,7 +40,7 @@ const boxes=[Object.values(street).map(a=>a[4]).concat(trees.map(([x,y])=>[x-11,
 const inside=(x,y,[l,t,w,h],m=0)=>x>=l-m&&x<=l+w+m&&y>=t-m&&y<=t+h+m;
 function walkable(x,y,i=+indoor()){
   if(!i){
-    if(!inside(x,y,[20,50,world.w-40,world.h-70]))return false;
+    if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return false;
     const tile=world.at(x,y);
     if(!tile.key)return !boxes[0].some(b=>inside(x,y,b,8));
     const u=x-tile.x,v=y-tile.y;
@@ -64,7 +65,7 @@ function target(){
 }
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
-const paused=()=>$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -72,7 +73,7 @@ const guideLines={home:'回家看看家人，或管理自己的住所。',school
 // A* expands only the visible route corridor, even on the regional grid.
 function route(tx,ty){
   const stride=Math.ceil(world.w/10)+2;
-  const point=n=>[n%stride*10,Math.floor(n/stride)*10];
+  const point=n=>[((n%stride)+stride)%stride*10,Math.floor(n/stride)*10];
   function snap(a,b){
     let best=Infinity,key;
     for(let j=Math.round(b/10)-2;j<=Math.round(b/10)+2;j++)
@@ -159,7 +160,7 @@ function refresh(){
   const k=near(),point=nav||target();
   $('step').textContent=path.length&&!nav?'地图标记':locNames[point];
   const tile=world.at(x,y);
-  $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(row(y)+1):locNames[here()]);
+  $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
   $('routeMode').textContent=path.length?'正在步行':point===k?'已到达':'推荐目的地';
   $('routeIntro').textContent=path.length&&!nav?'点击停下或手动转向。':guideLines[point];
   $('guide').disabled=false;
@@ -193,6 +194,7 @@ function dialogAt(id){
     const [u,v]=street[project.plotId];
     routes['stop'+world.at(u,v).key]=project.plotId.split('-').pop()+' 号地附近';
   }
+  if(bus)$('rides').append(button('公交与换乘',()=>{modal.close();openTransit()}));
   if(bus)for(const k of Object.keys(routes)){
     if(k===id)continue;
     const button=document.createElement('button');
@@ -243,15 +245,16 @@ function update(dt){
     b=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
   const before=near(),px=x,py=y,old=local();
   if(car){
+    const [,top,accel,turn]=cars[garage.selected];
     const moving=a||b;
     const desired=moving?Math.atan2(b,a):heading;
     const change=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
-    heading=throttle<30&&moving?desired:heading+clamp(change,-6*dt,6*dt);
-    throttle=clamp(throttle+(down.has('Space')?-1450:moving?410:-630)*dt,0,speed);
+    heading=throttle<30&&moving?desired:heading+clamp(change,-turn*dt,turn*dt);
+    throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,top);
     for(let left=throttle*dt;left>0;left-=4){
       const len=Math.min(left,4),nx=x+len*Math.cos(heading),ny=y+len*Math.sin(heading);
       if(!clearRoad(nx,ny,heading)){throttle=0;break}
-      x=nx;y=ny
+      x=nx;y=ny;garage.distance+=len
     }
     $('step').textContent=Math.round(throttle*.15)+' km/h';
   }else if(a||b){
@@ -286,7 +289,9 @@ new ResizeObserver(resize).observe(canvas);
 function draw(t){
   const {w,h,d}=size,scale=overview?(indoor()?Math.min(w/840,h/560):Math.max(w/1850,h/1420)):Math.min(2.15,Math.max(w/840,h/560,.93));
   const ox=clamp(w/2-(x+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
-  const oy=clamp(h/2-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,0);
+  // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
+  const lead=!indoor()&&x<840&&y>0?Math.min(1,y/190)*Math.min(1,(840-x)/160)*Math.max(0,h/2-200*scale):0;
+  const oy=clamp(h/2-lead-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   cam={ox,oy,scale};ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   ctx.translate(ox,oy);ctx.scale(scale,scale);
   const visible=[],blocks=[];
@@ -366,7 +371,10 @@ function draw(t){
     ctx.restore()
   }
   ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
-  if(car){motor(ctx,x,y,heading,'#2676bb',down.has('Space'));return}
+  const parked=garage.parked;
+  if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
+    motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4]);
+  if(car){motor(ctx,x,y,heading,colors[garage.paint],down.has('Space'),cars[garage.selected][4]);return}
   const lift=jumpHeight(t);
   y-=lift;
   figure(ctx,x,y,'#2468b6',Math.sin(phase)*(running?4:2.6),false,dir);
@@ -406,7 +414,7 @@ function greet(p){
 canvas.onclick=e=>{
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),a=(e.clientX-rect.left-cam.ox)/cam.scale,b=(e.clientY-rect.top-cam.oy)/cam.scale;
-  if(!inside(a,b,[0,0,indoor()?840:world.w-1,indoor()?560:world.h-1]))return;
+  if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;
   const person=crowd.findLast(p=>Math.abs(a-p.x)<14&&b>=p.y-44&&b<=p.y+2);
   if(person)return greet(person);
   const k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
@@ -589,6 +597,9 @@ try{
   const saved=JSON.parse(localStorage.getItem('ginkgoTravel'));
   if(saved&&Array.isArray(saved.visited))Object.assign(book,saved)
 }catch{}
+const garage=book.garage??={selected:0,paint:0,distance:0,parked:null};
+if(!cars[garage.selected]||!colors[garage.paint])Object.assign(garage,{selected:0,paint:0});
+addEventListener('pagehide',()=>{if(car)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
   try{localStorage.setItem('ginkgoTravel',JSON.stringify(book))}catch{}
 }
@@ -598,22 +609,36 @@ function clearRoad(u,v,a){
     if(!walkable(u+i*r-j*s,v+i*s+j*r))return false;
   return true
 }
-function setCar(on){
+function setCar(on,vertical=0){
   if(indoor()||paused())return;
   if(on){
     const tile=world.at(x,y);
     if(tile.lake){tell('公园内请步行，到附近街道再开车。');return}
     const candidates=[[x,tile.y+tile.dy+300,0]];
+    const p=garage.parked;
+    if(p&&Math.hypot(x-p.x,y-p.y)<70)candidates.unshift([p.x,p.y,p.heading]);
     for(let radius=10;radius<=70;radius+=10)for(const d of [-1,1]){
       candidates.push([x+d*radius,tile.y+tile.dy+300,0])
+    }
+    if(vertical){
+      candidates.length=0;
+      candidates.push([tile.x+420+(tile.place?.bend||0),tile.y+tile.dy+280,vertical*Math.PI/2])
     }
     const spot=candidates.find(([u,v,a])=>world.at(u,v)===tile&&clearRoad(u,v,a));
     if(!spot){tell('这里太窄，请到街面开车。');return}
     [x,y,heading]=spot
   }
+  garage.parked=on?null:{x,y,heading};
+  if(!on){
+    for(const side of [1,-1]){
+      const u=x-side*36*Math.sin(heading),v=y+side*36*Math.cos(heading);
+      if(walkable(u,v)){x=u;y=v;break}
+    }
+  }
+  saveBook();destinations();
   car=on;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);tell(car?'已上车，方向键或摇杆驾驶。':'已停车。');canvas.focus({preventScroll:true});lastPaint=''
+  canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
 }
 function jumpHeight(t){
   const u=(t-air)/560;
@@ -634,6 +659,21 @@ $('vehicle').onclick=()=>setCar(!car);
 function button(label,action){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b
 }
+const openTransit=transport({
+  position:()=>[x,y],garage:()=>garage,
+  drive(selected,paint,dir){Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)},
+  locate(p){setWaypoint({...p,name:'停车处'})},
+  arrive({i,j,name}){
+    const tile=world.at(i*width,originY(j));
+    setWaypoint(null);[x,y]=street[tile.key?'stop'+tile.key:'bus'];trail=[];throttle=0;
+    if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
+    setOverview(false);destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
+  }
+});
+$('mobility').onclick=()=>{
+  if(car)setCar(false);
+  stop();clearInput();openTransit()
+};
 function visit(index){
   const [name,i,j]=districts[index];
   const tile=world.at(i*width,originY(j));
@@ -650,7 +690,7 @@ function visit(index){
 $('trip').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();$('navigate').checked=false;
-  $('tripIntro').textContent='可搭快线或自驾。横穿全图按最高车速约需现实 '+Math.floor(world.w/speed/60)+' 分钟，不受游戏时钟倍率影响。';
+  $('tripIntro').textContent='按最高车速，东西、南北穿越都约需现实 71 分钟。可直达，或勾选自驾指路。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');

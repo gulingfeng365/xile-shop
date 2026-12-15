@@ -1,8 +1,8 @@
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
-import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r63';
+import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r64';
 
 // A permanent address is independent of exploration order and cache eviction.
-export const across=3360,deep=1300;
+export const across=3360,deep=2610,north=1310;
 export const speed=660;
 export const districts=[
   ['银杏路',0,0,'urban','银杏路站'],
@@ -15,6 +15,20 @@ export const districts=[
   ['向阳农场',2200,792,'field','向阳牧场'],
   ['云港市',2795,410,'urban','云港天象馆'],
   ['杏仁镇',3110,865,'field','杏仁磨坊'],
+  ['北辰港',0,-1309,'coast','极光灯塔'],
+  ['雪杉岭',0,-890,'forest','雪杉缆车站'],
+  ['白桦镇',0,-315,'field','白桦磨坊'],
+  ['冰镜湾',1400,-1250,'coast','望冰塔'],
+  ['霜河城',820,-545,'urban','北辰星馆'],
+  ['云顶牧场',2490,-775,'field','云顶牧场'],
+  ['长桥港',3180,-1120,'coast','长桥灯塔'],
+  ['茶山驿',0,1450,'forest','茶山观景台'],
+  ['花田镇',0,2010,'field','花田风车'],
+  ['椰风港',0,2608,'coast','椰风灯塔'],
+  ['南湖城',1050,1740,'urban','南湖天文馆'],
+  ['稻香原',1520,2370,'field','稻香磨坊'],
+  ['青竹谷',2450,1870,'forest','竹海瞭望台'],
+  ['珊瑚湾',3300,2550,'coast','珊瑚灯塔'],
   ['东海岸',3358,1298,'coast','日出灯塔']
 ];
 function hash(n){
@@ -27,7 +41,10 @@ export function district(i,j){
   let found=0,best=Infinity;
   for(let n=0;n<districts.length;n++){
     if(n===1)continue;
-    const [,a,b]=districts[n],d=(i-a)**2+(j-b)**2;
+    const [,a,b]=districts[n];
+    // Do not re-zone previously generated streets or their saved homes.
+    if(j>=0&&j<1300&&(b<0||b>=1300))continue;
+    const d=(i-a)**2+(j-b)**2;
     if(d<best){best=d;found=n}
   }
   return districts[found]
@@ -61,14 +78,14 @@ export function expand(world,years,register){
     }
   }
   function at(x,y){
-    if(x<0||y<0||x>=world.w||y>=world.h)return;
-    if(x<coreW&&y<coreH)return core(x,y);
-    const i=column(x),j=row(y),key=10000+j*across+i;
+    if(x<0||y<world.top||x>=world.w||y>=world.h)return;
+    if(x<coreW&&y>=0&&y<coreH)return core(x,y);
+    const i=column(x),j=row(y),key=10000+(j<0?deep-1-j:j)*across+i;
     if(cache.has(key))return cache.get(key);
     const [name,a,b,zone,title]=district(i,j);
     const distance=Math.hypot(i-a,j-b);
     const center=distance===0;
-    const dense=distance<(zone==='urban'?32:5)||(i%37<5&&j%23<5);
+    const dense=distance<(zone==='urban'?32:5)||(i%37<5&&((j%23)+23)%23<5);
     const terrain=dense?'urban':zone==='urban'?'forest':zone==='coast'?'waterfront':zone==='forest'?'forest':'farmland';
     const plots=Array.from({length:4},(_,n)=>{
       const id=key*4+n,r=hash(id),plot={plotId:'road-'+id,terrain};
@@ -107,6 +124,7 @@ export function expand(world,years,register){
       plot.b={firm,sector,city,name,closed,use:industries[sector].use,height:sector===6?94:168}
     });
     const tile=makeBlock(i,j,key,plots,world.venues,place);
+    tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
     if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
     if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}
@@ -126,5 +144,5 @@ export function expand(world,years,register){
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,h:deep*height-offset,at,syncFronts})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts})
 }

@@ -321,6 +321,12 @@ export function blockArt(block){
     if(block.harbor)harbor(block);
     else if(block.center)scenicGround(block);
     }
+    if(block.climate==='snow'){
+      for(const x of [0,494])for(const y of [0,512]){
+        r(x,y,346,y?208:329,'#e0ebe3dd',15);
+        for(let n=0;n<74;n++)o(x+rand()*342,y+rand()*(y?195:310),3,1,'#ffffffbb')
+      }
+    }
     const sy=dy+215;
     for(const x of [70,116])r(x,sy-18,5,19,ink);
     r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
@@ -339,7 +345,7 @@ export function blockArt(block){
     }
     for(let i=0;i<86;i++){const x=rand()*840,y=rand()*b.height/2;if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
   }
-  for(const t of block.trees)tree(...t);
+  for(const t of block.trees)seasonalTree(...t,block.climate);
   const y=block.stops['stop'+block.key][1]-block.y-20;
   r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text('公交',306,y-33,14,cream);
   return b
@@ -384,10 +390,11 @@ export function lobby(lot,label){
 }
 
 // Draw in the same units as pedestrians, with the rear axle behind the cabin.
-export function motor(ctx,x,y,angle,paint,brake=false){
+export function motor(ctx,x,y,angle,paint,brake=false,style='sedan'){
   c=ctx;c.save();c.translate(x,y);
   o(5,2,40,15,shadow);
   c.scale(1,.82);c.rotate(angle);
+  if(style==='compact')c.scale(.78,.94);
   for(const X of [-23,18])for(const Y of [-21,14]){
     r(X-6,Y,15,8,'#342f2c',3);r(X-2,Y+2,7,4,'#958673',2)
   }
@@ -402,6 +409,12 @@ export function motor(ctx,x,y,angle,paint,brake=false){
     r(7,side*20-3,7,5,ink,2);
     r(30,side*11-4,5,8,cream,2);
     r(-37,side*11-4,5,8,brake?'#ffed89':'#d84a33',2)
+  }
+  if(style==='suv'||style==='wagon'){
+    r(-30,-15,22,28,paint,4);r(-28,-12,6,22,ink,2);
+    for(const side of [-1,1])r(-25,side*11-2,32,4,'#e1ded1',2);
+    if(style==='suv'){o(-34,-1,7,11,ink);o(-34,-1,4,7,'#928b71')}
+    else r(-19,-8,22,14,'#375859',4)
   }
   r(34,-6,3,12,'#8a644c',2);r(-38,-6,3,12,cream,2);
   c.restore()
@@ -458,11 +471,18 @@ export function animateBlock(ctx,tile,t){
   }
   if(tile.lake)return;
   const X=tile.x,Y=tile.y+tile.dy;
+  if(!tile.rural){
+    const u=((t*.078+Math.floor(Y/720)*473-X)%2520+2520)%2520;
+    if(u<840){c.save();c.translate(X+u,Y+272);c.scale(.78,.72);carrier(0,0,'公交','#327962');c.restore()}
+  }
   for(const d of [1,-1]){
     const lane=Y+280+d*20;
     const stride=1680;
     const start=((t*.092*d+Math.floor(Y/720)*357+d*286-X)%stride+stride)%stride;
-    if(start<840)motor(ctx,X+start,lane,d>0?0:Math.PI,d>0?'#de7841':'#4d9688');
+    if(start<840){
+      const variant=(Math.floor((X+start-t*.092*d)/stride)&3);
+      motor(ctx,X+start,lane,d>0?0:Math.PI,['#de7841','#4d9688','#d9ab46','#778aae'][variant],false,['compact','wagon','sedan','suv'][variant])
+    }
   }
 }
 
@@ -538,7 +558,7 @@ export function upperRoom(lot,title,floor=2,office=false){
 // Country roads keep the original lane centres so long drives cross district seams.
 function countryside(block){
   const y=block.dy+280,coast=block.zone==='coast',field=block.zone==='field';
-  const grass=coast?'#efd095':field?'#c9d26f':'#9bbd6a';
+  const grass=block.climate==='snow'?'#cbdeda':coast?'#efd095':field?'#c9d26f':'#9bbd6a';
   r(0,0,840,720,grass);
   for(let j=0;j<1300;j++){
     const a=rand()*840,b=rand()*720;
@@ -606,4 +626,64 @@ function harbor(block){
       if(i%3===0)for(const x of [82,272]){r(x,y-12,11,21,'#76472f',2);o(x+5,y-11,6,3,'#f3ba70')}
     }
   }
+}
+
+// Shared rolling stock for the street and the illustrated journey view.
+function carrier(x,y,mode,color){
+ c.save();c.translate(x,y);
+ const boat=mode==='渡轮',rail=mode==='地铁'||mode==='城际';
+ o(4,6,77,9,shadow);
+ if(boat){
+  poly('#9a4935',-86,-14,88,-14,68,6,-68,6);
+  r(-78,-15,158,5,cream,2);r(-59,-41,120,26,cream,5);
+  r(-38,-59,72,19,color,4);r(-27,-55,51,10,'#bfe5dc',2);
+  r(-49,-66,8,25,ink);poly('#e96b47',-45,-66,-70,-60,-45,-53)
+ }else{
+  for(const d of [-49,48]){o(d,0,10,10,ink);o(d,0,5,5,'#c7c0a5')}
+  r(-76,-45,152,46,ink,10);r(-74,-43,148,40,rail?cream:color,9);
+  r(-68,-48,128,7,rail?color:cream,4);r(-71,-12,141,6,rail?color:'#ffda89',2);
+  r(63,-9,9,6,'#ffefaa',2);r(-76,-12,6,9,'#e57440',2);
+  if(rail){r(-81,-20,7,9,ink);r(74,-20,7,9,ink)}
+ }
+ for(let i=0;i<6;i++){
+  const u=(i-3)*(boat?18:22);
+  r(u,-36,boat?15:19,19,ink,3);r(u+2,-34,boat?11:15,14,'#98ccc3',2);
+  if(i%2===0){o(u+8,-28,4,5,'#684531');o(u+9,-26,3,3,'#ffcf92')}
+ }
+ c.restore()
+}
+export function vehicleScene(canvas,t,mode,color,style){
+ c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
+ const boat=mode==='渡轮',rail=mode==='地铁'||mode==='城际',car=mode==='私家车';
+ const d=car?0:t*(rail?.165:.078);
+ r(0,0,450,128,'#bde2da');o(375,28,18,18,'#fff0b2');
+ for(let i=0;i<8;i++)o(i*110-(d*.12)%110,86,87,38+i%3*10,i%2?'#85b381':'#9ec477');
+ for(let i=0;i<7;i++){
+  const x=i*102-(d*.47)%102;
+  house(x,46,63,30,'#ffe4ab');roof(x-2,30,67,21,i%2?'#27635b':'#a95932',i%2?'#448675':'#e48c48');
+  pane(x+10,54,16,18);pane(x+37,54,16,18);
+ }
+ r(0,76,450,52,boat?'#62aaac':rail?'#e0ba86':'#737e76');
+ if(rail){
+  for(let i=0;i<32;i++)r(i*16-d%16,93,8,25,'#936341');
+  for(const v of [96,111])r(0,v,450,4,ink)
+ }else for(let i=0;i<16;i++)r(i*36-d%36,boat?88+i%4*11:104,18,3,boat?'#bce7d9':'#ffe1a2',2);
+ if(car)motor(c,225,103,0,color,false,style);
+ else{
+  if(rail)for(const x of [66,384])carrier(x,97,mode,color);
+  carrier(225,boat?101+Math.sin(t/350)*2:97,mode,color)
+ }
+}
+function seasonalTree(x,y,p,climate){
+ if(climate==='tropic'&&p!==1){
+  o(x+9,y,28,8,shadow);line(x,y,x-7,y-62,'#94603a',9);
+  for(const d of [-1,1])for(let j=0;j<3;j++){
+   const top=y-87+j*15;
+   poly(['#306b4d','#579045','#85b546'][j],x-7,y-60,x+d*19,top-9,x+d*39,top+11,x+d*17,top+3)
+  }
+  for(const dx of [-9,1])o(x+dx,y-55,6,7,'#b56d35')
+ }else{
+  tree(x,y,p);
+  if(climate==='snow'){o(x-6,y-59,24,9,'#eaf6ed');o(x+13,y-48,15,6,'#eaf6ed');o(x+5,y,16,4,'#f7f9ed')}
+ }
 }

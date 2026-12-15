@@ -129,6 +129,9 @@ export function connect(travel,clear,syncMap){
   }
  }
  async function sync(command){
+  if(document.body.hasAttribute('data-static-map')){
+   tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
+  }
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   busy=true;
   try{

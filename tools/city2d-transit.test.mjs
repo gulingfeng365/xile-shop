@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {north,deep,speed,expand,districts} from '../site/city2d-roam.js';
+import {region,simulate,row,originY,width} from '../site/city2d-region.js';
+import {itinerary,stops,nearest,lines} from '../site/city2d-transit.js';
+test('north and south extend the old coordinate space without a seam',()=>{
+ const world=expand(region(simulate(0)),0,()=>{}),ids=new Set();
+ assert.ok(Math.abs(world.w-(world.h-world.top))<=160);
+ assert.ok((world.h-world.top)/speed>4200);
+ assert.equal(world.at(420,world.top-1),undefined);
+ assert.equal(world.at(420,world.h),undefined);
+ for(let j=-north;j<deep;j++){
+  const start=originY(j),end=originY(j+1);
+  assert.equal(row(start),j);assert.equal(row(end-1),j);
+  const b=world.at(420,start);
+  assert.equal(b,world.at(420,end-1));assert.equal(b.y,start);
+  assert.ok(!ids.has(b.key));ids.add(b.key);
+  assert.ok(!b.boxes.some(([u,,w])=>u<=440&&u+w>=400),'road obstructed '+j);
+  if(j>24&&j<1300)assert.equal(b.key,10000+j*3360)
+ }
+});
+test('every station connects in both directions and corresponds to a physical stop',()=>{
+ const world=expand(region(simulate(0)),0,()=>{});
+ assert.equal(new Set(lines.map(x=>x.mode)).size,5);
+ for(const line of lines)for(const name of line.path)assert.ok(stops.has(name));
+ for(const [from,{i,j}] of stops){
+  const b=world.at(i*width,originY(j));
+  const [x,y]=b.key?b.stops['stop'+b.key]:[290,170];
+  assert.equal(nearest(x,y).name,from);
+  for(const [to] of stops){
+   let current=from;
+   for(const leg of itinerary(from,to)){
+    assert.equal(current,leg.from);
+    assert.equal(Math.abs(leg.line.path.indexOf(current)-leg.line.path.indexOf(leg.to)),1);
+    current=leg.to
+   }
+   assert.equal(current,to)
+  }
+ }
+ for(const [name] of districts)assert.ok(stops.has(name))
+});
