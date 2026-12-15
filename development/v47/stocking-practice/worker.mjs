@@ -1,5 +1,5 @@
 import {buildFromRecord,createPractice,play,view} from './model.mjs';
-import {html,script,css} from './assets.mjs';
+import {html,script,css,cast} from './assets.mjs';
 const api='/api/game/stocking-practice',page='/stocking-practice';
 const reply=(body,status=200,more={})=>Response.json(body,{status,headers:{'cache-control':'private, no-store',vary:'Cookie','x-content-type-options':'nosniff','x-xile-stocking-practice':'1',...more}});
 const error=(code,status)=>reply({error:code},status);
@@ -73,7 +73,7 @@ async function handle(req,env){
 export default {fetch(req,env){
  const path=new URL(req.url).pathname;
  if(path===api)return handle(req,env);
- const file=path===page||path===page+'/'?[html,'text/html']:path===page+'/play.js'?[script,'text/javascript']:path===page+'/style.css'?[css,'text/css']:null;
+ const file=path===page||path===page+'/'?[html,'text/html']:path===page+'/play.js'?[script,'text/javascript']:path===page+'/style.css'?[css,'text/css']:path===page+'/cast.mjs'?[cast,'text/javascript']:null;
  if(!file)return error('NOT_FOUND',404);
  if(!['GET','HEAD'].includes(req.method))return reply({error:'METHOD'},405,{allow:'GET, HEAD'});
  return new Response(req.method==='HEAD'?null:file[0],{headers:{'content-type':file[1]+'; charset=utf-8','cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin','content-security-policy':"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
