@@ -409,7 +409,8 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'pulse':{
   const shift=w||p.assignment||p.tram;
   check(shift);
-  if(s.now-shift.last<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-shift.last);
+  const from=w?Math.max(shift.last,spot?.onlineSince??0):shift.last;
+  if(s.now>=from&&s.now-from<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-from);
   shift.last=s.now;return 0
  }
  case 'backup':{

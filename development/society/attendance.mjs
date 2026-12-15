@@ -15,7 +15,7 @@ export function atWork(f,spot){
 export function attendance(w,f,spot,now){
  if(w.done)return false;
  const here=atWork(f,spot);
- const dt=now-(w.checked??now);
+ const dt=now-Math.max(w.checked??now,spot?.onlineSince??0);
  if(here)w.away=0;
  else if(here===false&&w.offSite&&dt>=0&&dt<=12*second)w.away=(w.away||0)+dt;
  w.checked=now;

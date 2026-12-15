@@ -34,7 +34,12 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
  if(typeof room!=='string'||!(/^(street|[a-z0-9-]{1,64}:(?:[1-9]|[12][0-9]|3[0-6]))$/.test(room))||
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
- const own=await db.prepare("SELECT json_extract(body,'$.armory.case') AS legal FROM society_entities WHERE kind='people' AND entity_id=?").bind(user).first();
+ const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
+  p.seen,json_extract(o.detail,'$.onlineSince') AS onlineSince
+  FROM (SELECT ? AS actor) u
+  LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
+  LEFT JOIN society_presence p ON p.actor=u.actor
+  LEFT JOIN society_outfits o ON o.actor=u.actor`).bind(user).first();
  const record=JSON.parse(own?.legal||'null');
  if(confinement(record)&&room!==detentionRoom(record.city)+':1')return {nearby:[],legalStage:record.stage};
  const vehicle=street&&a.vehicle===true;
@@ -55,6 +60,10 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
   brake:!!a.brake,working:a.working===true
  }:{item,playing:!!item&&a.playing===true};
+ // This server sample starts a new interval after an explicit departure
+ // or stale presence. Never trust a client-provided connection timestamp.
+ if(Number.isSafeInteger(worldMs))detail.onlineSince=own?.seen>0&&stamp-own.seen<5000?
+  own.onlineSince??worldMs:worldMs;
  if(!vehicle&&typeof a.emote==='string'&&Object.hasOwn(emotes,a.emote))detail.emote=a.emote;
  const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,
@@ -79,7 +88,8 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   .map(({actor,...e})=>e);
  const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
  return {alias:row.alias,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
-  const item={...p,...JSON.parse(detail||'{}')};
+  const {onlineSince,...appearance}=JSON.parse(detail||'{}');
+  const item={...p,...appearance};
   if(armory&&!p.vehicle){
    const {items,selected,case:police}=JSON.parse(armory);
    if(items[selected])item.sidearm=items[selected];

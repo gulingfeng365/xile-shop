@@ -61,3 +61,26 @@ test('A shared meal, interrupted walk and disconnected shift survive storage rel
  assert.equal(state.me.work.away,24*second);
  assert.equal(state.me.work.elapsed,24*second);
 });
+test('A short page departure between two pulses excludes the offline seconds from both clocks',async t=>{
+ const env=fixture(),db=env.XILE_DB;
+ t.after(()=>env.db.close());
+ const a=await guest(env.db),b=await guest(env.db);
+ await send(env,a.id,'apply',{firm:6,role:0});
+ const ping=()=>presence(db,a.id,{...street,onlineSince:0},Date.now(),env.now);
+ await ping();
+ await send(env,a.id,'start');
+ env.now+=6*second;
+ await ping();
+ await send(env,a.id,'pulse');
+ await presence(db,a.id,{leave:true});
+ env.now+=4*second;
+ await ping();
+ env.now+=2*second;
+ await ping();
+ const state=await send(env,a.id,'pulse');
+ assert.equal(state.me.work.elapsed,8*second);
+ assert.equal(state.me.work.away,8*second);
+ const peer=await presence(db,b.id,street,Date.now(),env.now);
+ assert.equal(peer.nearby.length,1);
+ assert.ok(!('onlineSince' in peer.nearby[0]));
+});
