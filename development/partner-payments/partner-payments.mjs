@@ -26,6 +26,12 @@ export async function partnerCreditRepay(db,uid,bank,{amount,requestId}={}){
  catch(e){if(!failure(e))throw e;return denied('钱包余额不足、无欠款或超过应还金额。未发生扣款。');}
  return await check()??denied('未确认还款。');
 }
+export async function partnerPaymentReplay(db,{uid,bank,kind,requestId,lines,zone}){
+ const r=await selectReceipt(db,uid,requestId.toLowerCase());if(!r)return null;
+ const fp=JSON.stringify([bank,kind,zone,lines.map(l=>[l.id,l.quantity]).sort((a,b)=>a[0].localeCompare(b[0]))]);
+ if(r.fingerprint!==fp||!r.order_id)return denied('这个请求编号已用于另一笔交易。');
+ return {status:200,body:{order:{id:r.order_id,total:r.amount,createdAt:r.created_at,payment:r.kind,bankId:r.bank_id},duplicate:true}};
+}
 export async function partnerCheckout(db,{uid,bank,kind,requestId,orderId,total,createdAt,lines,zone}){
  if(!banks.has(bank)||!['debit','credit'].includes(kind)||!idRE.test(requestId??''))return denied('银行付款方式无效。',400);
  const key=requestId.toLowerCase();
