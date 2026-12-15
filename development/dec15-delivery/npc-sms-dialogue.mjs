@@ -36,7 +36,7 @@ function canonicalReply(text,id,p){
 const allowed=new Set(['https://xn--fjqs1p.shop']);
 const registry='xile_npc_ai_turn_v1',cookie='__Host-xile_session=',uuid=/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 const sec=1000,min=60*sec,day=1440*min;
-const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'private,no-store','Content-Type':'application/json; charset=UTF-8','X-Content-Type-Options':'nosniff','Vary':'Cookie, Origin','x-xile-npc-sms':'bounded-ai-v3-relationship'}});
+const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'private,no-store','Content-Type':'application/json; charset=UTF-8','X-Content-Type-Options':'nosniff','Vary':'Cookie, Origin','x-xile-npc-sms':'bounded-ai-v4-chat'}});
 const fail=(code,error,status)=>json({ok:false,code,error},status);
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('');
 const stable=x=>Array.from(x).reduce((z,c)=>Math.imul(z^c.codePointAt(0),16777619)>>>0,2166136261);
@@ -93,13 +93,13 @@ export async function handle(req,env){
  if(previous){
   claimed=await db.prepare('UPDATE '+registry+' SET lease=?,lease_ms=? WHERE user_id=? AND request_id=? AND reply IS NULL AND lease=? AND lease_ms<? RETURNING request_id').bind(lease,at,id,requestId,previous.lease,at-40000).first();
  }else{
-  claimed=await db.prepare('INSERT INTO '+registry+' (user_id,request_id,npc_id,text,created_ms,lease,lease_ms) SELECT ?,?,?,?,?,?,? WHERE (SELECT count(*) FROM '+registry+' WHERE user_id=? AND created_ms>=?)<8 AND (SELECT count(*) FROM '+registry+' WHERE user_id=? AND created_ms>=?)<25 AND (SELECT count(*) FROM '+registry+' WHERE created_ms>=?)<120 AND (SELECT count(*) FROM '+registry+' WHERE created_ms>=?)<1200 ON CONFLICT(user_id,request_id) DO NOTHING RETURNING request_id').bind(id,requestId,npcId,text,at,lease,at,id,at-60*min,id,at-day,at-10*min,at-day).first();
+  claimed=await db.prepare('INSERT INTO '+registry+' (user_id,request_id,npc_id,text,created_ms,lease,lease_ms) SELECT ?,?,?,?,?,?,? WHERE (SELECT count(*) FROM '+registry+' WHERE user_id=? AND created_ms>=?)<12 AND (SELECT count(*) FROM '+registry+' WHERE user_id=? AND created_ms>=?)<90 AND (SELECT count(*) FROM '+registry+' WHERE user_id=? AND created_ms>=?)<320 AND (SELECT count(*) FROM '+registry+' WHERE created_ms>=?)<120 AND (SELECT count(*) FROM '+registry+' WHERE created_ms>=?)<1200 ON CONFLICT(user_id,request_id) DO NOTHING RETURNING request_id').bind(id,requestId,npcId,text,at,lease,at,id,at-min,id,at-60*min,id,at-day,at-10*min,at-day).first();
  }
  if(!claimed){
   previous=await get(db,id,requestId);
   if(previous&&(previous.npc_id!==npcId||previous.text!==text))return fail('REQUEST_CONFLICT','这条请求已用于其他短信。',409);
   if(previous?.reply)return receipt(previous,true);
-  return previous?fail('PENDING','NPC 还在回复，再点发送会核对同一条短信。',409):fail('RATE_LIMITED','NPC 短信请求较多，请稍后再发。',429);
+  return previous?fail('PENDING','NPC 还在回复，再点发送会核对同一条短信。',409):fail('RATE_LIMITED','这条短信发送频率受限，尚未发出。请稍后再试，原文会保留。',429);
  }
  const fromProfile=canonicalReply(text,npcId,p);
  const recent=fromProfile?{results:[]}:await db.prepare('SELECT text,reply FROM '+registry+' WHERE user_id=? AND npc_id=? AND completed_ms>=? ORDER BY completed_ms DESC LIMIT 4').bind(id,npcId,at-7*day).all();
