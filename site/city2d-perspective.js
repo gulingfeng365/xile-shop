@@ -45,7 +45,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   lastX=e.clientX;
  };
  canvas.onlostpointercapture=()=>{drag=null};
- function frameView({x,y,room,world,people,props,item,shot,hit,night,t}){
+ function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,t}){
   if(t-frame<24&&w)return;
   frame=t;
   const started=performance.now();
@@ -209,11 +209,12 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    ctx.moveTo(u,v-12);ctx.lineTo(u,v-5);ctx.moveTo(u,v+5);ctx.lineTo(u,v+12);
    ctx.stroke();
   };
-  if(item){aim('#3c3b3bc9',3.6);aim('#fff2d1',1.5)}
+  if(aiming){aim('#3c3b3bc9',3.6);aim('#fff2d1',1.5)}
   if(shot?.impact&&shot.age>80&&shot.age<610){
    ctx.save();ctx.translate(w*.5,horizon);drawImpact(ctx,shot.impact.kind,shot.age-80);ctx.restore();
   }
   canvas.dataset.gun=item?.model||'';
+  canvas.dataset.reticle=String(!!aiming);
   canvas.dataset.flash=String(!!shot&&shot.age<225);
   canvas.dataset.paint=String(++painted);
   canvas.dataset.paintMs=(performance.now()-started).toFixed(2);
