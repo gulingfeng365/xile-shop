@@ -37,7 +37,7 @@ function staff(lot,night,x,y){
   const p=person(20000+lot.id,night?90:0,lot.use==='education'?'teacher':lot.use,x,y,0,0);
   p.id='staff-'+lot.plotId+(night?'-night':'-day');
   if(lot.sector!=null){
-    const i=lot.city*12+lot.sector,role=night?1:0,job=industries[lot.sector].jobs[role];
+    const i=lot.firm??(lot.city*12+lot.sector),role=night?1:0,job=industries[lot.sector].jobs[role];
     return Object.assign(p,resident(i,role),{job:job.title,greeting:'今天我负责'+job.duty+'。',reply:'到服务台可以应聘，空班由我们补上。'})
   }
   if(night){
@@ -144,7 +144,7 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
   for(const p of people.slice(1))p.id='guest-'+floor+'-'+p.id;
   if(floor===3){
     const job=industries[lot.sector].jobs[4];
-    Object.assign(people[0],resident(lot.city*12+lot.sector,4),{job:job.title,greeting:'上楼来办事吗？',reply:'这里可以查看本单位的办理记录。'})
+    Object.assign(people[0],resident(lot.firm??(lot.city*12+lot.sector),4),{job:job.title,greeting:'上楼来办事吗？',reply:'这里可以查看本单位的办理记录。'})
   }
   if(floor===2){
     const supervisor=person(30000+lot.id,night?12:2,role,420,153,0,0);

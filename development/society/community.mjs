@@ -12,7 +12,7 @@ const topic=(s,city,kind)=>s.projects?.find(x=>x.city===city&&x.kind===kind&&!x.
 function add(s,city,kind,why,log,source=null){
  const d=definitions[kind];
  const id=s.projects.length+1;
- const target=source==null?city*60+id%60:s.firms[source].city*60+s.firms[source].sector*5;
+ const target=source==null?city*60+id%60:source*5;
  const x={id,city,kind,source,target,why,goal:d.goal,progress:0,start:s.tick,due:s.tick+6*d.days,
   volunteers:{},donors:{},sponsors:[],messages:[],finished:false};
  s.projects.push(x);
@@ -44,7 +44,7 @@ function finish(s,x,ok,log){
   }
   if(x.kind==='kitchen'){
    for(let n=0;n<5;n++){
-    const npc=s.npcs[x.city*60+(x.target+n)%60];
+    const npc=s.npcs[x.source==null?x.city*60+(x.target+n)%60:x.target+n];
     npc.energy=Math.min(100,(npc.energy||0)+35);npc.meal='街坊夜班食堂'
    }
    area.mealsUntil=s.tick+6;x.outcome='夜班职员有了热饭，医院未来六班减少餐食压力'
@@ -97,7 +97,7 @@ export function advanceCommunity(s,log){
   if(x.due<=s.tick){finish(s,x,false,log);continue}
   // Nearby residents volunteer based on their own savings, energy and trust.
   const n=x.city*60+(x.id*13+s.tick*7)%60,npc=s.npcs[n];
-  if(npc.trust+Math.floor(s.districts[x.city].support/4)>=78&&npc.energy>=20){
+  if(npc.trust+Math.floor((50-s.districts[x.city].support)/4)>=60&&npc.energy>=20){
    npc.energy-=5;npc.memory='帮忙'+definitions[x.kind].title;
    contribute(s,x,1,nameOf(n)+' 过来帮了一班',log)
   }

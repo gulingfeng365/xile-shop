@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandbox,guest} from './preview.mjs';
 import worker,{processWorld} from './worker.mjs';
-import {create,act,advance,quote} from './model.mjs';
+import {create,act,advance,quote,view} from './model.mjs';
 import {presence} from './presence.mjs';
 import {readState} from './storage.mjs';
 import {shiftMs} from '../../site/city2d-jobs.js';
@@ -113,13 +113,39 @@ test('a witness must have been present and know the requester',()=>{
  go('officer','apply',{firm:1,role:0});
  for(let i=0;i<2;i++){
   go('owner','shop',{firm:6,price:quote(s.firms[6])});
-  go('owner','shareMeal',{resident:34});
+  go('owner','shareMeal',{resident:184});
   if(i===0)advance(s,shiftMs)
  }
  go('citizen','complain',{firm:36});go('officer','reply',{caseId:1,choice:'执行'});
- assert.throws(()=>go('owner','witness',{caseId:1,resident:34}));
+ assert.throws(()=>go('owner','witness',{caseId:1,resident:184}));
  advance(s,shiftMs*2);
- assert.throws(()=>go('owner','witness',{caseId:1,resident:30}));
- go('owner','witness',{caseId:1,resident:34});
+ assert.throws(()=>go('owner','witness',{caseId:1,resident:180}));
+ go('owner','witness',{caseId:1,resident:184});
  assert.ok(s.cases[0].proof.includes('目击证言'))
+});
+
+test('independent crews, real public service payment, cooperative rescue and debt settlement',()=>{
+ const s=create(0);
+ const total=()=>s.treasury+s.npcs.reduce((v,n)=>v+n.funds,0)+s.firms.reduce((v,f)=>v+f.cash,0);
+ const before=total();
+ act(s,'owner',{type:'found',name:'私营茶楼',city:0,sector:6});
+ act(s,'owner',{type:'loan',firm:36});
+ const old=view(s,'visitor');
+ assert.notEqual(old.firms[6].crew[0].id,old.firms[36].crew[0].id);
+ const f=s.firms[36],bank=s.firms[3];
+ for(let i=180;i<185;i++){s.npcs[i].funds+=80;f.cash-=80}
+ s.treasury+=f.cash;f.cash=0;f.open=false;
+ const plan=view(s,'visitor').firms[36].succession;
+ assert.equal(plan.votes,5);
+ const request={type:'rescue',firm:36,round:0,price:plan.relief};
+ const previous=bank.cash;
+ assert.equal(act(s,'helper',request),-600);
+ assert.throws(()=>act(s,'rival',request));
+ assert.ok(f.open&&f.collective);
+ assert.equal(f.debt,0);assert.equal(bank.cash,previous+550);
+ assert.throws(()=>act(s,'owner',{type:'draw',firm:36}));
+ assert.throws(()=>act(s,'helper',{type:'draw',firm:36}));
+ assert.equal(total(),before+1100);
+ act(s,'resident',{type:'complain',firm:36});
+ assert.equal(total(),before+1100)
 });

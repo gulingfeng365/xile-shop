@@ -28,7 +28,7 @@ export function address(city,sector){
 }
 export function resident(firm,role){
  const n=firm*5+role;
- return {id:'civic-'+n,name:'沈周唐苏许杨夏宋柳徐陈林'[n%12]+['青禾','子涵','安','云舒','海宁','小满','清远','书林','沐','晚晴','文星','澄','远山','雨','思齐'][Math.floor(n/12)%15]}
+ return {id:'civic-'+n,name:(n<180?'沈周唐苏许杨夏宋柳徐陈林':'韩罗陶丁叶梁章顾洪乔钟江')[n%12]+['青禾','子涵','安','云舒','海宁','小满','清远','书林','沐','晚晴','文星','澄','远山','雨','思齐'][Math.floor(n/12)%15]}
 }
 
 // Reserve two street fronts per block. Addresses remain occupied after closing.

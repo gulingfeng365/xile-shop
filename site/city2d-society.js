@@ -146,7 +146,7 @@ export function connect(travel,clear,syncMap,online){
      const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':'可直接应聘'));
      const npc=f.crew[i];
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
-     const index=(f.city*12+f.sector)*5+i;
+     const index=npc.index;
      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
      button(row,mine?'我的班次':occupied?'在职':j.requires?'申请任命':'应聘',()=>{
       if(mine)show(3);else sync({type:'apply',firm,role:i})
@@ -154,6 +154,13 @@ export function connect(travel,clear,syncMap,online){
     });
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
+    if(f.collective)el(r,'p','员工合作社 · 经营结余按日分给员工');
+    if(f.succession){
+     const {round,price,relief,waiting,votes,eligible}=f.succession;
+     const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 元周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
+     action(box,'接手经营 '+price,'takeover',{firm,price,round},waiting);
+     action(box,'资助合作社 '+relief,'rescue',{firm,price:relief,round},!eligible)
+    }
     if(f.freight&&(f.mine||employer?.sector===8&&work?.done))action(r,'改道 · 公司支付 5','reroute',{firm});
     if(f.mine&&f.open){
      action(r,'注资 100','invest',{firm});action(r,'分红 50','draw',{firm});
