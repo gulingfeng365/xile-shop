@@ -80,5 +80,5 @@ export function rosterEntry(s,i,r){
  const active=n.coverUntil>s.tick;
  const activity=active?'代班':!profile||!s.firms[i].open||s.firms[i].sealed?n.activity:
   note?.until>s.now?note.label:legs[routinePhase(profile,s.now,delayAt(note,s.now)).index];
- return {...resident(i,r),index,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
+ return {...resident(i,r),index,plan:n.plan,receipt:n.receipt,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
 }

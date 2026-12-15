@@ -1,3 +1,4 @@
+import {planDay,runErrands} from './daybook.mjs';
 import {attendance,finishShift} from './attendance.mjs';
 import {activeRoutines,advanceOutings,outingAction} from './outings.mjs';
 import {npcProperty} from './npc-property.mjs';
@@ -35,7 +36,7 @@ export function create(now){
  const firms=Array.from({length:36},(_,i)=>employer(Math.floor(i/12),i%12,address(Math.floor(i/12),i%12).name));
  const state={nextSale:1,now,tick:Math.floor(now/period),firms,people:{},cases:[],news:[],treasury:300000,
   npcs:Array.from({length:180},(_,i)=>({funds:i%5===4?720:200,skill:6+i%8,trust:50+i%40,loyalty:30+i%71,memory:''}))};
- initializeCommunity(state);advanceServices(state,log);return state
+ initializeCommunity(state);advanceServices(state,log);planDay(state,now);return state
 }
 function log(s,text){
  s.news.unshift(text);s.news.length=Math.min(24,s.news.length)
@@ -187,7 +188,7 @@ function runPeriod(s){
  if(s.firms[18].contract==null)s.firms[18].contract=7;
  if(s.tick%6===1)localBusiness(s);
  recruit(s);
- initializeCommunity(s);advanceWeather(s,log);
+ initializeCommunity(s);advanceWeather(s,log);planDay(s,s.tick*period);
  for(const f of s.firms)freight(s,f);
  for(const [n,npc] of s.npcs.entries()){
   if(npc.health<100)npc.health=Math.min(100,npc.health+8);
@@ -216,7 +217,8 @@ function runPeriod(s){
   const recipient=households.reduce((a,b)=>a.funds<b.funds?a:b);
   if(s.treasury>=2&&recipient.funds<200){s.treasury-=2;recipient.funds+=2}
   const price=quote(f);
-  if(f.stock&&market.funds>=price){
+  // A real visit within this period already consumed the retail unit.
+  if(f.lastCustomer!==s.tick-1&&f.stock&&market.funds>=price){
    market.funds-=price;f.cash+=price;f.stock--;
    if(f.sector===6){market.energy=Math.min(100,market.energy+20);market.meal=f.name}
   }
@@ -246,20 +248,25 @@ function runPeriod(s){
 export function advance(s,now,observers){
  recruit(s);
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
+ let from=s.now,shopping=false;
+ if(!s.npcs[0]?.plan)planDay(s,s.now);
  const until=Math.floor(now/period);
  while(s.tick<until){
   // Deliver before the weather and factory shift at the next boundary.
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
+  shopping=runErrands(s,from,end+1,quote)||shopping;
+  from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
   s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s)
  }
+ shopping=runErrands(s,from,now,quote)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
  const outings=advanceOutings(s);
  const reported=progressReports(s);
  const populationChanged=npcProperty(s,observers);
- return progressLaw(s)||reported||populationChanged||outings;
+ return progressLaw(s)||reported||populationChanged||outings||shopping;
 }
 function leave(s,id,p){
  check(!p.work&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件');

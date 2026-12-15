@@ -359,6 +359,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    const f=firms[firm],s=industries[sector],input=industries[s.input];
    const r=card(f.name+' · '+(!f.open?'破产':f.sealed?'查封中':f.hiring?'招聘中':'停止招聘'),
      input.product+' → '+s.product+'　库存 '+f.stock+' · 已供货 '+f.orders+' 批');
+   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }

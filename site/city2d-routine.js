@@ -94,7 +94,8 @@ function block(map,i,j){
  const work=next?.place?.area===tile.place.area?next:tile;
  const home=door(tile,tile.lots[1]),office=door(work,work.lots[0]);
  if(!home||!office)return;
- const shop=door(tile,tile.lots.find(l=>l.use==='retail'))||door(tile,tile.lots[0]);
+ const shop=door(tile,tile.lots.find(l=>l.use==='retail'))||door(work,work.lots.find(l=>l.use==='retail'))||
+  {name:'巷口餐车',room:'street',at:tile.stops['stop'+tile.key].slice(0,2)};
  const visit=door(work,work.lots[1])||home;
  return bounded(m,key,{home,office,shop,visit,city:tile.place.area.city},192);
 }
@@ -112,8 +113,12 @@ function district(map,firm){
    if(group)homes.push(group.home);
   }
  }
- const shop=near.map(t=>door(t,t.lots.find(l=>l.use==='retail'&&l!==tile.lots[sector%2]))).find(Boolean);
- return bounded(m,firm,{office,home:homes[0],visit:homes.find(h=>h.room!==homes[0]?.room)||homes[0],shop,city},192);
+ const institution=k=>{
+  const {i,j}=address(city,k),block=tileAt(map,i,j);
+  return door(block,block.lots[k%2]);
+ };
+ const shop=institution(6),clinic=institution(4),school=institution(5);
+ return bounded(m,firm,{office,home:homes[0],visit:homes.find(h=>h.room!==homes[0]?.room)||homes[0],shop,clinic,school,city},192);
 }
 const oldDoor=(key,room='street')=>({room,at:coreStops[key].slice(0,2),name:coreStops[key][2]});
 const old={home:{...oldDoor('home'),name:'银杏路小院'},office:{...oldDoor('bank'),name:'银行街口'},
@@ -147,7 +152,7 @@ export function routinePhase(p,now,delay=0){
  const times=p.old?[28,54,82,110,138,161,190]:[63,648,714,766,834,915,990];
  const k=times.findIndex(t=>time<t),index=k<0?7:k;
  const a=times[index-1]||0,b=times[index]||period;
- return {index,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
+ return {index,time,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
 }
 export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
@@ -164,9 +169,17 @@ export function locate(map,p,now,companies,changes={}){
  const phase=routinePhase(p,now,delay),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
- const from=addressBook[inactive?'home':routeKeys[k]],to=addressBook[inactive?'home':routeKeys[k+1]];
+ const stop=stage=>{
+  const key=routeKeys[stage];
+  if(key==='office'&&inactive)return addressBook.school;
+  if(key==='visit'&&n?.plan)return addressBook[n.plan.visit]||addressBook.visit;
+  return addressBook[key];
+ };
+ const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const activity=cover?'代班':inactive?'待业':note?.until>now?note.label:p.old?['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'][k]:legs[k];
+ const errand=inactive&&k<2?(k?'求职登记':'去求职'):k===4||k===5?
+  n?.plan?.visit==='clinic'?(k===4?'前往医院':'复诊'):n?.plan?.visit==='home'?(n.plan.rain?'避雨回家':'提早休息'):null:null;
+ const activity=cover?'代班':note?.until>now?note.label:errand|| (p.old?['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'][k]:legs[k]);
  let pos;
  if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
  else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
@@ -224,7 +237,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  for(const p of people){
   if(room==='street'&&!p.old){
    const phase=routinePhase(p,now,delayAt(changes[p.id],now));
-   if(phase.index%2&&!companies[p.firm]?.crew?.[p.slot]?.coverStart)continue;
+   if(phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
   }
   const q=locate(map,p,now,companies,changes);
   if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);

@@ -50,7 +50,7 @@ test('A finished task remains payable while travelling. Early settlement only pa
  for(let i=0;i<24;i++)tick(6,street);
  assert.equal(p.work.elapsed,shiftMs/2);
  assert.equal(send('cancel',street),6);
- assert.equal(f.cash,cash+6);
+ assert.equal(f.cash,cash+6+(f.lastReceipt?.price||0));
  assert.throws(()=>send('pay',street));
 });
 test('Exhausted colleagues refuse and missing coverage delays production',()=>{
