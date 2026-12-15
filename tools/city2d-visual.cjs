@@ -68,6 +68,12 @@ function startServer() {
       await centerRange.selectOption('center');
       await page.waitForTimeout(250);
     }
+    await page.locator('#city').focus();
+    await page.keyboard.press('e');
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#inspector').isVisible(), true);
+    assert.equal(await page.locator('#interact-building').isVisible(), true);
+    assert.deepEqual(pageErrors, []);
     const center = await page.locator('#city').evaluate(canvas => ({ width: canvas.width, height: canvas.height, pixels: canvas.toDataURL('image/png').length }));
     assert.ok(center.width > 0 && center.height > 0);
     assert.ok(center.pixels > 1000);
