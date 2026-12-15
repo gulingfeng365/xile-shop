@@ -1,0 +1,39 @@
+import {territories} from './city2d-territories.js';
+export const cities=territories.filter(t=>t.tier==='city');
+export const towns=['YD-XL-XLC','YD-XL-02','YD-XL-03'].map(id=>cities.find(t=>t.id===id).name);
+export const shiftMs=4*3600000;
+export const industries=[
+ ['政府行政','市政厅','civic','经营许可',11,'里长 办事员 科长 局长 市长','走访商户 受理登记 审核材料 签发许可 核定预算',2],
+ ['公共安全','警察局','civic','巡查记录',0,'警员 巡逻员 调查员 分队长 警察局长','接听报案 街区巡逻 核实线索 安排勤务 复核出勤',3],
+ ['司法监察','司法中心','civic','合规意见',1,'律师 检察官 法官 监察员 书记员','提供辩护 审阅案卷 主持听证 复核程序 登记证言',5],
+ ['金融保险','商业银行','office','建设信贷',5,'银行柜员 信贷员 会计师 保险员 行长','办理开户 审查贷款 核对凭证 评估风险 审批额度',4],
+ ['医疗卫生','中心医院','healthcare','健康证明',6,'医生 护士 药师 急救员 院长','门诊体检 记录体征 核对处方 转运病人 审核病历',4],
+ ['教育科研','大学','education','人才档案',4,'教师 大学教授 研究员 教务员 校长','讲授基础课 指导实习 整理实验数据 登记成绩 签发证书',4],
+ ['商业零售','面包房','retail','营养餐',7,'店员 收银员 采购员 店长 企业经理','烘烤面包 核对货款 验收面粉 安排上架 核算销量',3],
+ ['工业制造','加工厂','office','面粉',8,'操作工 工程师 质检员 维修员 厂长','启动磨机 校准转速 抽检面粉 保养设备 安排生产',4],
+ ['交通物流','货运站','civic','到站麦粮',10,'公交司机 货车司机 快递员 调度员 仓管员','接送工人 运输麦粮 送交运单 调配车辆 清点入库',5],
+ ['建筑地产','营造社','office','场地租约',3,'建筑工 设计师 测绘员 房产经纪 项目经理','铺设地砖 绘制平面图 测定边界 签订租约 验收工程',4],
+ ['农林渔业','农场','retail','小麦',2,'农户 渔民 牧场工 林业员 农场主','收割小麦 清理灌渠 堆制肥料 维护防护林 核算收成',4],
+ ['传媒文旅','报社','office','民情简报',9,'记者 编辑 摄影师 导游 酒店经理','采访居民 校对稿件 拍摄街景 收集游客反馈 汇总客流',4]
+].map(([name,place,use,product,input,jobs,duties,leader])=>({name,place,use,product,input,leader,
+ jobs:jobs.split(' ').map((title,i)=>({title,duty:duties.split(' ')[i],pay:12+i*2,requires:i>=leader?(i-leader+1)*3:0}))}));
+export const layouts=[
+ [[60,4],[61,4],[60,5],[61,5],[62,4],[62,5]],
+ [[422,176],[422,175],[422,174],[423,174],[424,174],[425,174]],
+ [[209,80],[210,79],[211,79],[212,80],[211,81],[210,81]]
+];
+export function address(city,sector){
+ const [i,j]=layouts[city][sector>>1];
+ return {i,j,id:'district-'+city+'-'+sector,name:towns[city]+industries[sector].place}
+}
+export function resident(firm,role){
+ const n=firm*5+role;
+ return {id:'civic-'+n,name:'沈周唐苏许杨夏宋柳徐陈林'[n%12]+['青禾','子涵','安','云舒','海宁','小满','清远','书林','沐','晚晴','文星','澄','远山','雨','思齐'][Math.floor(n/12)%15]}
+}
+
+// Reserve two street fronts per block. Addresses remain occupied after closing.
+export function frontage(city,index){
+ const block=Math.floor(index/2),row=Math.floor(block/18),col=block%18;
+ const [i,j]=[[60+col,8+row],[426+row,173+col],[215+col,83+row]][city];
+ return {i,j,slot:index%2,id:'front-'+city+'-'+index}
+}

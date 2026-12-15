@@ -1,3 +1,4 @@
+import {resident,industries} from './city2d-jobs.js';
 // Pedestrians are local fictional characters. Only the original store cast uses chat APIs.
 const family='江林沈周徐陆夏唐方乔韩陈黎顾柳何任钟许齐宋杜丁苏白';
 const given=['知雨','青','小棠','初晓','年','景禾','星野','悦','南枝','朗','安然','澄','一川','舟','明月','文竹','向晚','海','林溪','西','晓岚','朔','望舒','梨','晴','小满','言','庭','子墨','遥','雁','秋','舒','冬','念','远'];
@@ -34,6 +35,10 @@ function leg(seconds,length,speed){
 function staff(lot,night,x,y){
   const p=person(20000+lot.id,night?90:0,lot.use==='education'?'teacher':lot.use,x,y,0,0);
   p.id='staff-'+lot.plotId+(night?'-night':'-day');
+  if(lot.sector!=null){
+    const i=lot.city*12+lot.sector,role=night?1:0,job=industries[lot.sector].jobs[role];
+    return Object.assign(p,resident(i,role),{job:job.title,greeting:'今天我负责'+job.duty+'。',reply:'到服务台可以应聘，空班由我们补上。'})
+  }
   if(night){
     p.job='夜班值守';p.greeting='晚上好，我从傍晚六点值班到早上八点。';
     p.reply='夜里的车少。灯光亮着的地方都可以进去看看。'
@@ -58,6 +63,15 @@ export function outsideCrowd(tile,ms,hour=9){
     add('painter',625,479,-1);add('park',245,474,1);add('park',495,190,-1);
     add('wait',333,638,1);add('stroll',598,270,-1);
     return hour>=21||hour<6?people.slice(0,3):people
+  }
+  if(tile.place){
+    for(let n=0;n<(hour<6||hour>=21?4:8);n++){
+      const u=30+n%4*201,v=n<4?390:510;
+      walk(n%3?'office':'stroll',u,v,u+148,v,n*6.7)
+    }
+    walk('errand',420+tile.place.bend,184,420+tile.place.bend,524,4);
+    walk('stroll',440+tile.place.bend,542,440+tile.place.bend,200,7);
+    return people
   }
   const use=tile.lots.map(l=>l.site?null:l.use);
   if(key&&!use.some(Boolean)){
@@ -106,6 +120,10 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
   const [dist,d,step]=leg(ms/1000,288,30);
   add(role,520,d>0?140+dist:428-dist,0,step);
   for(const p of people.slice(1))p.id='guest-'+floor+'-'+p.id;
+  if(floor===3){
+    const job=industries[lot.sector].jobs[4];
+    Object.assign(people[0],resident(lot.city*12+lot.sector,4),{job:job.title,greeting:'上楼来办事吗？',reply:'这里可以查看本单位的办理记录。'})
+  }
   if(floor===2){
     const supervisor=person(30000+lot.id,night?12:2,role,420,153,0,0);
     supervisor.id='shift-'+lot.plotId+(night?'-night':'-day');

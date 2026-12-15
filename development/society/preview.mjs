@@ -1,0 +1,53 @@
+import {DatabaseSync} from 'node:sqlite';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import worker,{hash,processWorld} from './worker.mjs';
+const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
+export function sandbox(path=':memory:'){
+ const db=new DatabaseSync(path);
+ for(const file of ['schema','migrations/youdan-bank','migrations/city2d-society'])db.exec(read('database/'+file+'.sql'));
+ db.exec('CREATE TABLE IF NOT EXISTS anchor(start INTEGER PRIMARY KEY); INSERT INTO anchor SELECT '+Date.now()+' WHERE NOT EXISTS(SELECT 1 FROM anchor)');
+ const start=db.prepare('SELECT start FROM anchor').get().start;
+ return {db,SOCIETY:'sandbox',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:3600000+(Date.now()-start)*50,rate:50})},
+ XILE_DB:{prepare(sql){
+  const stmt=db.prepare(sql);
+  return {bind(...args){return {first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args)}},first:()=>stmt.get()}
+ },batch(stmts){
+  db.exec('BEGIN IMMEDIATE');
+  try{for(const stmt of stmts)stmt.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+ }}}
+}
+export async function guest(db){
+ const id=crypto.randomUUID(),token=crypto.randomUUID();
+ db.prepare("INSERT INTO users VALUES(?,?,'','',0,'')").run(id,id);
+ db.prepare("INSERT INTO sessions VALUES(?,?,'2099-01-01','')").run(await hash(token),id);
+ db.prepare("INSERT INTO bank_accounts VALUES(?,2000,?,0,'')").run(id,id);
+ return {token,id}
+}
+if(import.meta.main){
+ const env=sandbox(process.env.TRIAL_DB||'/tmp/xile-society.sqlite');
+ setInterval(()=>processWorld(env).catch(console.error),30000);
+ createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  let file=url.pathname.slice(1)||'life';
+  if(file==='api/world/society'){
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+   // The private Cloud portal terminates TLS upstream.
+   const forwarded=req.headers['x-forwarded-host']||req.headers.host;
+   const origin=req.headers['sec-fetch-site']==='same-origin'&&/^https:\/\/[a-z0-9-]+\.preview\.chatgpt\.site$/.test(req.headers.origin)
+    ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
+   const response=await worker.fetch(new Request(origin+url.pathname,{method:req.method,headers:req.headers,
+    body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
+   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
+  }
+  if(['life','city2d'].includes(file))file+='.html';
+  if(!/^(life|city2d(-[a-z]+)?|city-lab-engine)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
+  if(file==='city2d.html'&&!req.headers.cookie?.includes('trial_id=')){
+   const {token}=await guest(env.db);res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
+  }
+  try{const data=read('site/'+file);
+   res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
+   res.end(data)
+  }catch{res.writeHead(404);res.end()}
+ }).listen(Number(process.env.PORT||3000))
+}

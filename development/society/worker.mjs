@@ -1,0 +1,80 @@
+import {create,advance,act,view,RuleError} from './model.mjs';
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+export async function hash(token){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+}
+async function sample(env){
+ const res=await env.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+ const t=await res.json();
+ if(!res.ok||!Number.isSafeInteger(t.worldMs)||t.worldMs<0||(!t.paused&&t.rate!==50))
+  throw new Error('clock');
+ return {now:t.worldMs,paused:!!t.paused}
+}
+export async function processWorld(env,user=null,command=null){
+ const db=env.XILE_DB;
+ const query=(sql,...args)=>db.prepare(sql).bind(...args);
+ for(let attempt=0;attempt<5;attempt++){
+  const row=await db.prepare('SELECT * FROM society_world WHERE singleton=1').first();
+  const {now,paused}=await sample(env);
+  if(paused&&command)throw new RuleError('世界时钟已暂停');
+  const s=row?JSON.parse(row.body):create(now),before=s.tick;
+  if(!paused)advance(s,now);
+  let delta=0,replay=false;
+  if(command){
+   const receipt=await query('SELECT command FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+   if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
+   if(receipt)replay=true;
+   else delta=act(s,user,command)
+  }
+  if(!paused&&(!row||before!==s.tick||command&&!replay)){
+   const version=(row?.version||0)+1;
+   const posted=command&&!replay;
+   try{
+    await db.batch([
+     query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
+     query('INSERT OR REPLACE INTO society_world VALUES(1,?,?)',version,JSON.stringify(s))
+    ])
+   }catch(e){
+    if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
+    if(e.message.includes('society_bank'))throw new RuleError('请检查银行开户、冻结状态和存款余额');
+    throw e
+   }
+  }
+  if(!user)return;
+  const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
+  const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
+  return {...view(s,user),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox'}
+ }
+ throw new RuleError('城市繁忙，请重试')
+}
+export default {
+ async scheduled(event,env){
+  if(env.SOCIETY==='enabled')await processWorld(env)
+ },
+ async fetch(req,env){
+  const url=new URL(req.url);
+  if(!['enabled','sandbox'].includes(env.SOCIETY)||url.pathname!=='/api/world/society')return reply({},404);
+  try{
+   if(!['GET','POST'].includes(req.method))return reply({},405);
+   const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
+   const token=req.headers.get('cookie')?.split(/; */).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1);
+   const session=token&&await env.XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
+    .bind(await hash(token),new Date().toISOString()).first();
+   if(!session)return reply({error:'请登录官网账号'},401);
+   let a=null;
+   if(req.method==='POST'){
+    if(req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return reply({},403);
+    const raw=await req.text();
+    if(raw.length>800)return reply({},413);
+    a=JSON.parse(raw);
+    if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
+   }
+   return reply(await processWorld(env,session.user_id,a))
+  }catch(e){
+   if(e instanceof RuleError)return reply({error:e.message},409);
+   if(e instanceof SyntaxError||e instanceof TypeError)return reply({error:'操作参数无效'},400);
+   return reply({error:'共享世界或时钟暂不可用'},503)
+  }
+ }
+}

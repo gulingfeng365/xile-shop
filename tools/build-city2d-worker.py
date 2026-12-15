@@ -7,7 +7,7 @@ import json
 site = Path(__file__).resolve().parents[1] / 'site'
 assets = {}
 for name in ('city2d.html','city2d.css','city2d.js','city2d-art.js',
-             'city2d-region.js','city2d-roam.js','city2d-crowd.js','city-lab-engine.mjs'):
+             'city2d-region.js','city2d-roam.js','city2d-crowd.js','city2d-society.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
@@ -23,7 +23,7 @@ export default {
     const stream = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
     return new Response(request.method === 'HEAD' ? null : stream, {headers:{
       'Content-Type': mime+'; charset=utf-8', 'Cache-Control':'no-cache',
-      'X-Content-Type-Options':'nosniff','X-City2D-Version':'roam-r62'
+      'X-Content-Type-Options':'nosniff','X-City2D-Version':'roam-r63'
     }});
   }
 }

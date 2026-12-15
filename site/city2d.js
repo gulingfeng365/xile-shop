@@ -1,7 +1,9 @@
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r62';
-import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r62';
-import {background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r62';
-import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r62';
+import {connect} from './city2d-society.js';
+let society,companyList=[];
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r63';
+import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r63';
+import {background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r63';
+import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r63';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -62,7 +64,7 @@ function target(){
 }
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
-const paused=()=>$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -126,7 +128,7 @@ function rebuild(){
   Object.assign(street,oldStreet);world.at(0,0).stops=oldStreet;
   function register(tile,add){
     for(const [id,point] of Object.entries(tile.stops)){
-      if(!add){delete street[id];delete locNames[id];delete guideLines[id];continue}
+      if(!add){cache.delete(tile.key);delete street[id];delete locNames[id];delete guideLines[id];continue}
       street[id]=point;
       locNames[id]=id==='入口'?'湖畔公园':point[2];
       guideLines[id]=point[3]+'。'
@@ -134,7 +136,7 @@ function rebuild(){
   }
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,years,register);
-  world.at(x,y);
+  world.syncFronts(companyList);world.at(x,y);
   lastPaint='';
 }
 function chooseRoute(){
@@ -209,15 +211,16 @@ function interact(){
   if(car){setCar(false);return}
   const k=near();if(!k)return;
   if(!indoor()&&finishJob(k))return;
-  if(k==='湖心桥'||k==='风铃亭'){castLine();return}
+  if(k==='湖心桥'||k==='风铃亭'||k.startsWith('pond-')){castLine();return}
   clearInput();
   const lot=world.venues.get(k);
+  if(lot?.closed){tell('目前停业，查看企业页了解情况。');return}
   if(lot&&!lot.site)enterFloor(lot,1);
-  else if(k==='stairs')enterFloor(world.venues.get(here()),2);
-  else if(k==='exit'&&floor===2)enterFloor(world.venues.get(here()),1);
+  else if(k==='stairs')enterFloor(world.venues.get(here()),floor+1);
+  else if(k==='exit'&&floor>1)enterFloor(world.venues.get(here()),floor-1);
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';x=420;y=490;destinations();setOverview(false);tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';delete canvas.dataset.floor;roomArt=null;destinations();setOverview(false);tell('回到银杏路。')}
+  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();setOverview(false);tell('回到银杏路。')}
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -448,15 +451,17 @@ const shifts={
 };
 function enterFloor(lot,n){
   floor=n;
-  const up=n===2,[title,activity]=shifts[lot.use];
-  const label=up?'值班台':services[lot.use][0];
+  const up=n>1,office=lot.sector!=null&&lot.h>=140;
+  const area=['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处','经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'][lot.sector];
+  const [title,activity]=n===3?[area,lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
+  const label=n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
-    exit:[420,490,up?'下楼':'出口',up?'回到一楼':'走出'+lot.name,store.exit[4]]};
-  if(!up)room.stairs=[630,450,'楼梯','上楼',[570,472,128,61]];
-  locNames.stairs=title;guideLines.stairs='上楼可以帮忙'+activity+'。';
-  locNames.service=label;guideLines.service=up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
-  locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到一楼。':'回到'+lot.name+'门前。';
-  roomArt=up?upperRoom(lot,title):lobby(lot,label);
+    exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(!up||office&&n===2)room.stairs=[630,450,n===2?'电梯':'楼梯',n===2?'前往'+area:'上楼',[570,472,128,61]];
+  locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':'上楼可以帮忙'+activity+'。';
+  locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
+  locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到'+(n-1)+'楼。':'回到'+lot.name+'门前。';
+  roomArt=up?upperRoom(lot,title,n,office):lobby(lot,label);
   locationId=lot.plotId;x=420;y=490;destinations();setOverview(false);
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
   lastPaint=''
@@ -467,7 +472,7 @@ function changeCredit(n){
 function ledger(){
   $('wallet').textContent=clockLabel()+' · '+book.credit+' 券'+(friend?' · '+friend.name+'同行':'');
 }
-function hour(){return Math.floor((Date.now()-book.epoch)/60000+9)%24}
+function hour(){return society?.hour()??Math.floor((Date.now()-book.epoch)/60000+9)%24}
 function clockLabel(){
   return (hour()+24)%24+' 时'
 }
@@ -477,8 +482,10 @@ function remember(p,n){
 }
 function desk(){
   const lot=world.venues.get(here());
+  if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
+  if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
   const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
   if(floor===2){
     const [title,activity,role]=shifts[lot.use];
@@ -507,7 +514,7 @@ function desk(){
     })
   }
   if(lot.use==='residential'){
-    if(book.home?.id===lot.plotId)add('休息到早上',()=>{
+    if(society?.hour()==null&&book.home?.id===lot.plotId)add('休息到早上',()=>{
       book.epoch=Date.now();saveBook();ledger();note('早上九点，街坊们已经出门了')
     });
     add('租住 · 20 券',()=>{
@@ -643,7 +650,7 @@ function visit(index){
 $('trip').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();$('navigate').checked=false;
-  $('tripIntro').textContent='搭乘直达快线，或自己沿路驾驶。距离按直线估算。';
+  $('tripIntro').textContent='可搭快线或自驾。横穿全图按最高车速约需现实 '+Math.floor(world.w/speed/60)+' 分钟，不受游戏时钟倍率影响。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
@@ -701,6 +708,10 @@ function social(p){
     request.textContent='带路';request.onclick=()=>{modal.close();guideJob()}
   });
   $('rides').append(follow,request);
+  if(indoor()&&!inStore()&&p.id.startsWith('civic-')){
+    const lot=world.venues.get(here());
+    $('rides').append(button('询问招聘',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)}))
+  }
   if(job)$('rides').append(button('放弃委托',()=>{job=null;$('task').hidden=true;modal.close()}))
 }
 function guideJob(){
@@ -904,3 +915,24 @@ function setupNpcDialog(){
 }
 if(talk)setupNpcDialog();
 
+
+society=connect(({i,j,id,name},navigate)=>{
+  if(navigate){
+    if(indoor()){tell('走到街上再开始导航。');return}
+    world.at(i*width,originY(j));const [u,v]=street[id];setWaypoint({name,x:u,y:v});return
+  }
+  if(car)setCar(false);
+  stop();setWaypoint(null);locationId='street';delete canvas.dataset.floor;roomArt=null;
+  world.syncFronts(companyList);world.at(i*width,originY(j));[x,y]=street[id];trail=[];throttle=0;
+  setOverview(false);destinations();refresh();tell('已到 '+name+'，互动进楼。');canvas.focus({preventScroll:true})
+},()=>{stop();clearInput()},firms=>{
+  companyList=firms;
+  if(indoor())return;
+  world.syncFronts(firms);
+  const current=world.at(x,y);
+  if(current.changed){
+    if(!walkable(x,y))[x,y]=street['stop'+current.key];
+    destinations();refresh();current.changed=false
+  }
+  lastPaint=''
+});

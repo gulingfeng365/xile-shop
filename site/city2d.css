@@ -101,3 +101,26 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #navigate{accent-color:#184f43;width:18px;height:18px}
 #bearing{position:absolute;top:63px;right:12px;min-height:34px;padding:5px 11px;border:0;color:#fffbe7;background:#164a40;font-size:13px}
 @media(max-width:640px){#bearing{top:99px}}
+#routes:not([hidden]){grid-template-columns:minmax(0,1fr) auto auto}
+#civic{font-size:14px;background:#f5cb6c;padding:5px}
+#society{width:530px;max-width:96vw;max-height:92dvh;padding:16px;overflow:hidden}
+#society[open]{display:flex;flex-direction:column;gap:10px}
+#society form,#society nav{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#society output,#society footer{font-size:13px;color:#835124}
+#society section{overflow:auto;overscroll-behavior:contain;min-height:260px;height:55dvh}
+#society article{padding:13px;background:#f5efdd;border-radius:16px;margin:8px 0;overflow-wrap:anywhere}
+#society p{margin:5px 0;font-size:14px}
+#society small{display:block;font-size:12px;font-weight:400;margin:3px 0}
+#society button,#society select,#society input{padding:6px 10px;min-height:38px;font-size:14px;border-radius:12px;margin:2px;max-width:98%}
+#society select,#society input{border:1px solid #d6ceba;font:inherit;color:#15473e;background:white}
+#society nav button{flex:1;margin:0;padding-inline:2px}
+#society nav button[aria-pressed=false],#society form button{background:#e1ebdd;color:#15473e}
+#society .sectors{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+#society .sectors button{background:#e3eddf;color:#214d40;padding-inline:0}
+#society .sectors small{color:#51785e}
+#society button:disabled{opacity:.45}
+#society footer:empty{display:none}
+#society button{width:auto}
+#society form button{flex:0 0 38px}
+#society output{flex:1}
+#society section>select{width:98%}

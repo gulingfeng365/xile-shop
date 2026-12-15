@@ -1,4 +1,5 @@
-import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r62';
+import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
+import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r63';
 
 // A permanent address is independent of exploration order and cache eviction.
 export const across=3360,deep=1300;
@@ -32,8 +33,33 @@ export function district(i,j){
   return districts[found]
 }
 const uses=['residential','retail','civic','office','education','residential','healthcare','retail'];
+const neighborhoods=new Map();
+layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
+ const bend=[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-46],[-56,42,56,40,-38,-56]][city][n];
+ neighborhoods.set(i+','+j,{city,n,bend})
+}));
 export function expand(world,years,register){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
+  const shops=new Map();
+  function syncFronts(firms){
+    const next=new Map();
+    for(const [firm,f] of firms.entries())for(const index of f.sites||[]){
+      const {i,j,slot,id}=frontage(f.city,index),key=10000+j*across+i;
+      if(!next.has(key))next.set(key,[]);
+      next.get(key)[slot]={id,firm,sector:f.sector,city:f.city,
+        name:f.name+(index!==f.sites[0]?'分店':''),closed:!f.open||!!f.sealed}
+    }
+    for(const [key,entries] of next){
+      if(JSON.stringify(shops.get(key))===JSON.stringify(entries))continue;
+      shops.set(key,entries);
+      const old=cache.get(key);
+      if(!old)continue;
+      cache.delete(key);register(old,false);
+      for(const lot of old.lots)world.venues.delete(lot.plotId);
+      const fresh=at(old.x,old.y);
+      fresh.changed=true
+    }
+  }
   function at(x,y){
     if(x<0||y<0||x>=world.w||y>=world.h)return;
     if(x<coreW&&y<coreH)return core(x,y);
@@ -60,8 +86,30 @@ export function expand(world,years,register){
     }
     const harbor=zone==='coast'&&j===b&&Math.abs(i-a)<=2;
     if(harbor)for(const plot of plots.slice(0,2))if(plot.b&&!plot.b.height)plot.b.floors=1;
-    const tile=makeBlock(i,j,key,plots,world.venues);
+    const place=neighborhoods.get(i+','+j);
+    if(place){
+      const {city,n}=place;
+      for(const [k,p] of plots.entries()){
+        if(k<2){
+          const sector=n*2+k,site=address(city,sector);
+          p.plot.plotId=site.id;
+          p.b={sector,name:site.name,use:industries[sector].use,height:[187,146,175,250,182,174,98,190,111,234,94,162][sector]}
+        }else{
+          p.plot.terrain=city===2?'farmland':'urban';
+          p.b=city===2&&k===2||city===1&&k===3?null:{use:k===2?'residential':'retail',floors:2,
+            name:[['杏花里','文庙茶楼'],['海员公寓','码头'],['荷塘','松林民宿']][city][k-2]}
+        }
+      }
+    }
+    shops.get(key)?.forEach(({id,firm,sector,city,name,closed},slot)=>{
+      const plot=plots[slot];
+      plot.plot.plotId=id;
+      plot.b={firm,sector,city,name,closed,use:industries[sector].use,height:sector===6?94:168}
+    });
+    const tile=makeBlock(i,j,key,plots,world.venues,place);
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
+    if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
+    if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}
     if(harbor){
       tile.harbor=true;
       tile.trees=tile.trees.filter(([,v])=>v>190);
@@ -78,5 +126,5 @@ export function expand(world,years,register){
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,h:deep*height-offset,at})
+  return Object.assign(world,{w:across*width,h:deep*height-offset,at,syncFronts})
 }

@@ -47,7 +47,7 @@ export function region(city){
 }
 
 // Render geometry, doors and collision shapes come from the same four parcels.
-export function makeBlock(i,j,key,plots,venues){
+export function makeBlock(i,j,key,plots,venues,placeInfo){
   const x=i*width,y=originY(j),dy=j?offset:0;
   const block={key,x,y,dy,lots:[],trees:[],boxes:[],stops:{},lake:i===1&&j===1,
     plotIds:plots.map(({plot})=>plot.plotId)};
@@ -63,11 +63,13 @@ export function makeBlock(i,j,key,plots,venues){
   }else{
     for(let n=0;n<4;n++){
       const {id,plot,b}=plots[n];
-      const u=(n%2?640:180)+(id%3-1)*10,v=(n<2?170:490)+dy;
+      const u=(n%2?640:180)+(id%3-1)*10+(placeInfo?placeInfo.bend/2:0),
+        v=(n<2?170:490)+dy-(placeInfo&&n<2?(placeInfo.n+n)%3*12:0);
       const use=b?.use,site=b&&b.projectId,tall=dy&&n<2&&['office','residential'].includes(use);
       const w=use==='residential'?184:224,h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
       const name=site?'建设工地':b?(b.name||landmarks[id]||catalog[use][(id*7+j+i+2*(n>>1))%4]):'';
       const lot={u,v,w,h,use,name,id,site,terrain:plot.terrain,variant:(id*7+i+j+2*(n>>1))%4,plotId:plot.plotId};
+      if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,closed:b.closed});
       block.lots.push(lot);
       if(b){
         const box=[u-w/2-9,v-h-40,w+18,h+47];
@@ -86,6 +88,17 @@ export function makeBlock(i,j,key,plots,venues){
       for(const lot of block.lots.slice(0,2))if(lot.h<150){
         block.trees.push([lot.u-62,128,lot.id%3],[lot.u+55,102,(lot.id+1)%3]);
       }
+    }
+  }
+  if(placeInfo){
+    const {city,bend}=placeInfo;
+    block.trees=block.trees.filter(([x,y])=>Math.abs(x-420-bend)>74&&
+      !(city===1&&x>470&&y>480)&&!(city===2&&x<380&&y>480));
+    if(city===1)block.boxes.push([525,530,315,158]);
+    if(city===2){
+      block.water=[176,607,155,81];
+      place('pond-'+key,176,706,'荷塘','湖边钓鱼',[75,580,200,90]);
+      for(const x of [30,87,146,214,263,301])block.trees.push([x,536+x%17,1])
     }
   }
   const sy=block.lake?628:dy+216;
