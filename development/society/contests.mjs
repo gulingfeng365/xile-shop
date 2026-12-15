@@ -1,3 +1,5 @@
+import {profile} from '../../site/city2d-reactions.js';
+import {classmates,lessonState,reactInClass} from '../../site/city2d-lesson.js';
 import {challenges,duel,spendEffort,endurance} from '../../site/city2d-body.js';
 import {industries,resident} from '../../site/city2d-jobs.js';
 const second=50000;
@@ -33,7 +35,7 @@ function remember(p,n,delta){
  const bond=((p.friends??={})[n]??={trust:0});
  bond.trust=Math.max(0,Math.min(10,bond.trust+delta))
 }
-export function contestAct(s,p,a,check,log,roll=random){
+export function contestAct(s,p,a,check,log,roll=random,spot){
  if(a.type==='returnParcel'){
   const q=p.disputed;
   check(q&&q.number===a.number&&p.bag[q.item]>0,'请先从市集购回一件同类物品');
@@ -94,6 +96,28 @@ export function contestAct(s,p,a,check,log,roll=random){
   save(p,{...q,summary:caption,other:'参赛街坊'},s.now);
   save(other,{...q,left:q.right,right:q.left,chance:-q.chance,margin:-q.margin,won:!q.won,summary:caption,other:'参赛街坊'},s.now);
   return caption+(q.won?' · 胜出':' · 对方胜出')
+ }
+ if(a.seat!=null){
+  const city=a.city;
+  check(a.type==='compete'&&a.kind==='scuffle'&&Number.isInteger(city)&&city>=0&&city<3&&
+   spot?.room==='district-'+city+'-5:2'&&Number.isInteger(a.seat));
+  const target=classmates(city)[a.seat];
+  if(target?.seat===1)reactInClass(lessonState(city,s.lessons?.[city],p,s.now,spot.x,spot.y),target,0);
+  check(target&&Math.hypot(spot.x-target.x,spot.y-target.y)<125,'对方已经走远');
+  ready(p,a.kind,s,check);
+  const other=(s.classmates??={})[target.id]??={fitness:profile(target).fitness,energy:80,health:100};
+  check(!(other.nextContest>s.now),'对方已离开冲突现场');
+  const q=duel(p,other,a.kind,s.now,roll);
+  spendEffort(p,a.kind,s.now);
+  other.nextContest=s.now+15*second;
+  p.health=Math.max(10,(p.health??100)-(q.won?5:18));
+  p.disturbances=(p.disturbances||0)+1;
+  p.classTrust=(p.classTrust||0)-4;
+  const d=s.districts[city];d.support=Math.max(0,d.support-1);
+  const summary='课堂冲突 · '+(q.won?'你占上风':'对方制止了你')+'，健康降至 '+p.health+'，课堂信任 −4';
+  save(p,{...q,summary,other:target.name,target:target.id},s.now);
+  log(s,'大学课堂发生冲突，目击者已报告校方');
+  return summary
  }
  const {kind,npc:n}=a;
  check(['race','tug','seize','scuffle'].includes(kind)&&Number.isInteger(n)&&n>=0&&n<180);

@@ -551,6 +551,7 @@ export function upperRoom(lot,title,floor=2,office=false){
    rooftop(c,lot);
    r(570,472,128,61,ink,6);text('电梯',634,502,18,cream);return b
   }
+  const classroom=floor===2&&lot.sector===5&&lot.plotId==='district-'+lot.city+'-5';
   const medical=lot.use==='healthcare',sky=lot.zone==='urban',sea=lot.zone==='coast';
   const accent=floor===3?'#254f4c':medical?'#478884':sky?'#365576':sea?'#286779':'#895635';
   r(0,0,840,560,ink);r(7,6,826,548,accent,9);r(13,12,814,535,'#cda678',7);
@@ -569,6 +570,12 @@ export function upperRoom(lot,title,floor=2,office=false){
     if(sea)r(X+4,47,205,18,'#3b91a2');
     for(let n=1;n<4;n++)r(X+52*n,21,5,45,cream)
   }
+  if(classroom){
+    r(290,81,260,73,'#884f32',5);r(295,85,250,63,'#26564c',4);
+    text('银杏观察课',389,113,20,cream);
+    for(let i=-4;i<=4;i++)line(488,135,488+i*8,96+Math.abs(i)*3,'#fad778',2);
+    r(315,145,22,4,'#f8f4df');r(460,144,31,6,'#b8a373');
+  }
   r(302,283,236,159,accent,18);r(311,292,218,141,'#ffffff33',16);
   o(420,362,53,53,'#fff2c333');o(420,362,44,44,accent);
   for(let j=0;j<8;j++){
@@ -578,11 +585,16 @@ export function upperRoom(lot,title,floor=2,office=false){
   for(const [x,y,w,h] of furniture){
     r(x+6,y+7,w,h,shadow,6);r(x,y,w,h,'#835433',6);r(x,y-10,w,h,'#c0834d',6);
     if(x===325){
-      r(x+8,y-4,w-16,h-14,accent,4);text(floor===3?title:'值班台',420,y+19,18,cream);continue
+      r(x+8,y-4,w-16,h-14,accent,4);text(floor===3?title:classroom?'讲台':'值班台',420,y+19,18,cream);continue
     }
     for(let i=0;i<4;i++){
       const X=x+24+43*i;
-      if(medical){
+      if(classroom){
+        r(X-17,y+4,34,36,'#704530',2);r(X-18,y+1,34,36,cream,2);
+        line(X-1,y+1,X-1,y+37,'#d0b285');
+        for(let j=0;j<4;j++)line(X-14,y+8+j*6,X-5,y+8+j*6,'#8ea5a2');
+        if(i!==1)line(X+5,y+30,X+12,y+7,'#d38931',3)
+      }else if(medical){
         r(X-14,y-2,29,44,cream,3);r(X-11,y+4,22,28,'#80b8ad',3);r(X-3,y+10,6,16,cream);r(X-8,y+15,16,6,cream)
       }else if(sky||sea||lot.use==='office'){
         r(X-17,y-8,36,32,ink,4);r(X-14,y-5,30,23,'#70b6ae',3);
@@ -611,6 +623,17 @@ export function upperRoom(lot,title,floor=2,office=false){
     r(570,472,128,61,ink,7);r(575,477,118,51,'#446c65',6);text(lot.tower?'电梯':'电梯  ↑ 3F',634,502,17,cream)
   }
   for(let a of [70,700])planter(a,505,70);
+  if(classroom){
+    r(15,448,810,95,'#cfdbbc');
+    for(let i=16;i<820;i+=40)line(i,449,i,542,'#b6c6a6');
+    for(const [x,w] of [[15,305],[466,359]]){
+      r(x,425,w,28,'#674229');r(x,424,w,21,'#deac69');r(x,424,w,5,'#ffde99');
+    }
+    r(329,425,129,24,'#eed7a5');text('二楼走廊',392,437,15,ink);
+    r(99,478,124,49,accent,6);text('下楼',161,503,18,cream);
+    if(office){r(601,478,128,49,ink,7);text('电梯 ↑ 3F',665,503,17,cream)}
+    return b
+  }
   r(336,495,168,48,accent,6);text(lot.tower?'返回大堂':'下楼  ↓',420,518,18,cream);
   if(lot.tower){
    r(570,472,128,61,ink,6);text('电梯',634,502,18,cream)

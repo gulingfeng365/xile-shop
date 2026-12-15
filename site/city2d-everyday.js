@@ -1,15 +1,30 @@
+import {reaction} from './city2d-reactions.js';
 import {counters,emotes} from './city2d-jobs.js';
 
-export function everyday({button,modal,tell,stop,clearInput,location,people,state,post,remember}){
+const groups=[
+ {name:'善意行动',solo:['wave','cheer'],pair:['wave','thanks','cheer','sorry'],tip:'向大家致意，或选一位街坊表达善意。'},
+ {name:'语言',solo:['help'],pair:['help','quiet','thanks','sorry'],tip:'可以向周围求助，也可以找人单独说话。'},
+ {name:'场景行动',solo:['dance'],pair:['dance'],contest:'friendly',tip:'使用身边的物品，或和街坊一起活动。'},
+ {name:'越轨行动',pair:['rude'],tip:'催促别人可能惹恼对方，影响交情。'},
+ {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
+];
+
+export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember}){
  const el=id=>document.getElementById(id);
- let act=null;
+ let act=null,watch;
+ function update(){
+  if(!watch)return;
+  if(!modal.open||!choices.contains(watch.tabs)){watch=null;return}
+  const q=classNow();
+  if(watch.phase!==q?.phase)watch.redraw()
+ }
  const active=()=>act&&act.room===location().room&&performance.now()<act.end?act:null;
  const title=el('title'),body=el('body'),choices=el('rides');
  function menu(name,text){
   stop();clearInput();el('visit').hidden=true;title.textContent=name;body.textContent=text;
   choices.replaceChildren();if(!modal.open)modal.showModal()
  }
- function counter(){
+ function counter(restricted=false,back){
   const {firm}=location(),data=state(),f=data?.firms[firm];
   if(!f)return tell('共享服务暂未连接');
   const [name,item,host]=counters[f.sector],held=data.me.carried;
@@ -35,15 +50,29 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
    });
    choices.append(b)
   }
+  if(restricted){
+   if(!held)add('未经允许拿走','take');
+   choices.append(button('回到自由行动',back));return
+  }
   if(held?.firm===firm){
    if(held.missing)add('补登记','register');
    add('归还'+item,'return')
   }else if(!held){
    add('登记领用','borrow');add('未经允许拿走','take')
   }else body.textContent+=' · 请先回'+data.firms[held.firm].name+'归还';
-  add('帮忙整理','tidy')
+  add('帮忙整理','tidy');
+  if(back)choices.append(button('回到自由行动',back))
  }
  function respond(p,k){
+  const response=reaction(p,{role:'social',key:k+'-'+Math.floor((state()?.now||0)/300000),
+   actor:state()?.me,trust:p.affinity,severity:k==='rude'?1:k==='dance'||k==='help'?.55:.18});
+  if(response==='refuse'){
+   if(k==='rude')return '你凶什么？排队去！';
+   if(k==='dance')return '今天没心情跳舞。';
+   if(k==='help'&&!/医|护士/.test(p.job))return '我赶时间，你问问别人吧。';
+   if(k==='quiet')return '我说话已经够轻了。';
+   if(k==='wave')return '嗯，先忙了。'
+  }
   if(k==='rude')return p.child?'我去找大人。':/警|保安/.test(p.job)?'请遵守秩序！':'别催，大家都在等。';
   if(k==='sorry')return '没关系，下次好好说。';
   if(k==='help')return /医生|护士|药师/.test(p.job)?'哪里不舒服？':p.child?'我去叫大人！':p.witness?'我也很紧张，找别人吧。':'怎么了？我来看看。';
@@ -61,40 +90,136 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
    modal.close();tell(result.me.history[0])
   }))
  }
- function gestures(target){
-  const {room}=location();
-  menu(target?'对'+target.name+'做动作':'自由动作',target?'对方会自行回应。':'选择动作，或先选身边的人。');
-  for(const [key,[label]] of Object.entries(emotes))choices.append(button(label,()=>{
-   const {x,y}=location();
-   const near=people().filter(p=>Math.hypot(x-p.x,y-p.y)<155);
-   const p=target?near.find(p=>p.id===target.id):near[0];
-   if(target&&!p){body.textContent='对方已走远。';return}
-   act={key,room,end:performance.now()+4600,id:p?.id,answer:p&&!p.peer?respond(p,key):''};
-   if(p&&!p.peer){
-    if(key==='rude')remember(p,-1);
-    else if(key==='sorry'&&p.affinity<0)remember(p,1)
+ function gestures(target,group=groups[0]){
+  const {room,x,y,counter:atShelf}=location(),data=state(),held=data?.me.carried;
+  const lesson=classNow();
+  const nearby=people(),selected=target&&nearby.find(p=>p.id===target.id);
+  menu('自由行动',target&&!selected?'对方已走远，请重新选择。':group.tip);
+  const tabs=document.createElement('nav');
+  tabs.className='actionGroups';tabs.setAttribute('aria-label','行动分类');
+  for(const g of groups){
+   const tab=button(g.name,()=>{
+    gestures(selected,g);
+    choices.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+   });
+   tab.setAttribute('aria-pressed',String(group===g));tabs.append(tab)
+  }
+  choices.append(tabs);
+  function row(text,kind='actionHint'){
+   const node=document.createElement(kind==='actionHeading'?'h3':'div');
+   node.className=kind;node.textContent=text;choices.append(node)
+  }
+  function current(){
+   const p=people().find(p=>p.id===selected?.id);
+   if(!p)gestures(selected,group);
+   return p
+  }
+  function gesture(key,pair){
+   const label=pair?emotes[key][0]:({wave:'向大家挥手',cheer:'为大家鼓掌',help:'大声求助',dance:'独自跳舞'})[key];
+   const b=button(label,()=>{
+    const p=pair?current():null;
+    if(pair&&!p)return;
+    act={key,room,end:performance.now()+4600,id:p?.id,answer:p&&!p.peer?respond(p,key):''};
+    if(p&&!p.peer){
+     if(key==='rude')remember(p,-1);
+     else if(key==='sorry'&&p.affinity<0)remember(p,1)
+    }
+    modal.close();tell((p?'对'+p.name+' · ':'')+label+(act.answer?' · '+act.answer:''))
+   });
+   b.disabled=pair&&!selected;choices.append(b)
+  }
+  const back=()=>gestures(selected,group);
+  watch=lesson?{tabs,phase:lesson.phase,redraw:back}:null;
+  function lessonOption(label,choice){
+   if(!lesson.options.includes(choice))return;
+   const b=button(label,async()=>{
+    if(['kick','skip','window','throw'].includes(choice)&&!b.dataset.warn){
+     b.dataset.warn='1';b.textContent='确认'+label;
+     body.textContent=choice==='skip'?'提前离开会记一次缺勤。':'同学会看到你的行为，课堂信任会下降。';return
+    }
+    b.disabled=true;
+    const result=await post({type:'lesson',city:lesson.city,start:lesson.start,phase:lesson.phase,choice});
+    if(!modal.open||!choices.contains(b))return;
+    if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
+    modal.close();tell(result.me.history[0]);
+    if(choice==='skip'||choice==='excuse')leaveClass()
+   });
+   choices.append(b)
+  }
+  if(lesson){
+   body.textContent='银杏观察课 · '+(lesson.attending?'正在旁听':lesson.phase==='idle'?'等待入座':'课堂进行中')+
+    ' · 课堂信任 '+(data.me.classTrust||0)+' · 缺勤 '+(data.me.absences||0);
+   if(group===groups[1])lessonOption('向邻座认真道歉','apologize');
+   if(group===groups[0]){
+    if(lesson.near){
+     row(lesson.outside?'楼外窗下':'互动行动 · 邻座','actionHeading');lessonOption(lesson.outside?'捡起笔交还失主':'帮邻座捡起笔','return')
+    }else row(lesson.pos?'先走近地上的笔。':lesson.phase==='window'?'笔掉到大学楼外的窗下了。':'眼下没有人需要帮忙。');
+    modal.scrollTop=0;return
    }
-   modal.close();tell((p?'对'+p.name+' · ':'')+label+(act.answer?' · '+act.answer:''))
-  }));
-  if(!target){
-   if(state())choices.append(button('刷新身边物品',async e=>{
+   if(group===groups[3]){
+    if(lesson.options.some(c=>['kick','throw','window','skip'].includes(c))){
+     row('单人行动','actionHeading');
+     lessonOption('踢走铅笔','kick');lessonOption('从门口扔到走廊','throw');lessonOption('从窗户扔出去','window');lessonOption('溜出教室逃课','skip')
+    }
+   }
+  }
+  if(group.solo||group.contest==='conflict'&&atShelf&&!held){
+   row('单人行动','actionHeading');
+   for(const key of group.solo||[])gesture(key,false)
+  }
+  if(group.contest==='friendly'){
+   if(lesson){
+    lessonOption('入座旁听','join');lessonOption('向讲师请假离开','excuse');
+    if(lesson.pos&&!lesson.near)choices.append(button('走到笔旁',()=>{modal.close();walkTo(...lesson.pos)}));
+    if(!lesson.outside&&!lesson.attending&&!lesson.options.includes('join'))row('到旁听座位查看本节课的入座情况。')
+   }
+   if(data)choices.append(button('刷新身边物品',async e=>{
     const b=e.currentTarget;b.disabled=true;
     const result=await post();
     if(!modal.open||!choices.contains(b))return;
     if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
-    gestures()
+    back()
    }));
-   if(location().counter)choices.append(button('查看物品柜',counter));
-   const data=state(),held=data?.me.carried;
-   if(held)objectOption('放下'+counters[held.firm%12][1],{type:'setDown',firm:held.firm,ticket:held.ticket});
-   else{
-    const {room,x,y}=location();
-    for(const o of data?.lostObjects||[])if(o.room===room&&Math.hypot(o.x-x,o.y-y)<=80)
+   if(atShelf)choices.append(button('查看物品柜',()=>counter(false,back)));
+   if(held){
+    const item=counters[held.firm%12][1];
+    objectOption('放下'+item,{type:'setDown',firm:held.firm,ticket:held.ticket});
+    row('随身携带'+item+'，来自'+data.firms[held.firm].name+'。')
+   }else for(const o of data?.lostObjects||[]){
+    if(o.room===room&&Math.hypot(o.x-x,o.y-y)<=80)
      objectOption('拾起'+counters[o.firm%12][1],{type:'pickUp',number:o.number})
    }
-   if(held)body.textContent+=' 随身携带'+counters[held.firm%12][1]+'，来自'+data.firms[held.firm].name+'。';
-   for(const p of people())choices.append(button('对'+p.name+'…',()=>gestures(p)))
   }
+  if(group.contest==='conflict'){
+   if(atShelf&&!held)choices.append(button('擅自取物',()=>counter(true,back)));
+
+  }
+  row('互动行动','actionHeading');
+  const picker=document.createElement('select');
+  picker.setAttribute('aria-label','互动对象');
+  picker.add(new Option(nearby.length?'选择附近的人':'附近暂时没有人',''));
+  for(const p of nearby)picker.add(new Option(p.name+' · '+(p.peer?'玩家':p.job||'街坊'),p.id));
+  picker.value=selected?.id||'';picker.disabled=!nearby.length;
+  picker.onchange=()=>{
+   gestures(nearby.find(p=>p.id===picker.value),group);
+   choices.querySelector('select').focus({preventScroll:true})
+  };
+  choices.append(picker);
+  const pair=lesson&&group===groups[1]?['wave','thanks','help','sorry','quiet','cheer']:group.pair;
+  for(const key of pair||[])gesture(key,true);
+  if(group.contest&&!(lesson&&group.contest==='friendly')){
+   const eligible=p=>p&&!p.peer&&(p.seat!=null||/^civic-\d+$/.test(p.id)&&Number(p.id.slice(6))<180)&&
+    Math.hypot(p.x-x,p.y-y)<125&&data&&!data.paused;
+   if(eligible(selected)){
+    choices.append(button(lesson?'动手打人':group.contest==='friendly'?'友好比试':'冲突与争抢',()=>{
+     const p=current();
+     if(!p)return;
+     if(!eligible(p)){body.textContent='请再靠近一点。';return}
+     modal.close();contest(p,group.contest)
+    }))
+   }else row(lesson?'请先选一位在身边的课堂人物。':'靠近在岗或出行的单位职工，可查看'+(group.contest==='friendly'?'友好比试。':'冲突与争抢选项。'))
+  }
+  modal.scrollTop=0
  }
  function pose(k,t){
   if(!emotes[k])return null;
@@ -113,7 +238,11 @@ export function everyday({button,modal,tell,stop,clearInput,location,people,stat
   }
   for(const p of players)if(p.emote&&emotes[p.emote])talking.push({...p,speech:emotes[p.emote][1]})
  }
- return {gestures,counter,pose,reactions,key:()=>active()?.key}
+ function depart(){
+  menu('提前离开课堂','可以向讲师请假，也可以溜走。未经请假会记一次缺勤。');
+  choices.append(button('请假离开',()=>gestures(null,groups[2])),button('逃课',()=>gestures(null,groups[3])))
+ }
+ return {gestures,update,depart,classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
 }
 
 export function parcel(c,i){

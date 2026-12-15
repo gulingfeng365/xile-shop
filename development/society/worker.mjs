@@ -29,7 +29,7 @@ export async function processWorld(env,user=null,command=null){
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
     let at;
-    if(['counter','setDown','pickUp'].includes(command.type)){
+    if(['lesson','counter','setDown','pickUp'].includes(command.type)||command.type==='compete'&&command.seat!=null){
      at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
     }
     if(command.type==='counter'){

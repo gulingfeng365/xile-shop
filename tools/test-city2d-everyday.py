@@ -31,11 +31,26 @@ with sync_playwright() as pw:
   assert reply.value.ok,reply.value.text()[:160]
   p.wait_for_selector('#placeNote',state='hidden')
   return reply.value.json()
- p.click('#everyday');do('挥手招呼')
+ p.set_viewport_size({'width':320,'height':720})
+ p.click('#everyday')
+ for label in ['善意行动','语言','场景行动','越轨行动','违法犯罪']:
+  do(label)
+  assert p.locator('#rides [aria-pressed=true]').inner_text()==label
+  assert p.locator('#placeNote').evaluate('e=>e.scrollWidth<=e.clientWidth')
+ do('善意行动');p.screenshot(path=out/'mobile.png')
+ assert p.get_by_role('button',name='挥手招呼',exact=True).is_disabled()
+ do('向大家挥手')
+ p.set_viewport_size({'width':1230,'height':850})
+ p.keyboard.press('f')
+ p.select_option('#rides select',index=1)
+ do('语言');assert p.input_value('#rides select')
+ p.screenshot(path=out/'language.png')
+ do('善意行动');do('挥手招呼')
  p.wait_for_timeout(1000);p.screenshot(path=out/'street.png')
  go(4,'中心医院')
  p.screenshot(path=out/'counter.png')
- p.click('#quick');do('未经允许拿走')
+ p.click('#everyday');do('违法犯罪');p.screenshot(path=out/'risk.png')
+ do('擅自取物');do('未经允许拿走')
  p.screenshot(path=out/'warning.png')
  v=transact('确认擅自拿走')
  assert v['me']['carried']['missing'] and v['firms'][4]['onShelf']==3
@@ -53,11 +68,11 @@ with sync_playwright() as pw:
  assert not transact('登记领用')['me']['carried']['missing']
  first=p
  p=player();go(5,'大学')
- p.click('#everyday')
+ p.click('#everyday');do('场景行动')
  assert not p.locator('#rides button:has-text("拾起植物图鉴")').count()
  second=p
  p=first
- p.click('#everyday');dropped=transact('放下植物图鉴','setDown')
+ p.click('#everyday');do('场景行动');dropped=transact('放下植物图鉴','setDown')
  assert len(dropped['lostObjects'])==1 and 'carried' not in dropped['me']
  p=second
  do('刷新身边物品')

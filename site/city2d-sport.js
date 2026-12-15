@@ -3,7 +3,7 @@ import {challenges} from './city2d-body.js';
 import {industries} from './city2d-jobs.js';
 export function sport(panel,figure,post){
  const [title,detail,choices]=panel.children;
- let opponent,match,start=0,event;
+ let mode,opponent,match,start=0,event;
  const action=(label,fn)=>{
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;choices.append(b)
  };
@@ -13,15 +13,17 @@ export function sport(panel,figure,post){
  function ready(){
   choices.replaceChildren();
   title.textContent=opponent.name+' · '+opponent.job;
-  detail.textContent='体魄、体力、耐力和健康共同决定表现。和街坊友好比试会增加交情。';
-  const npc=Number(opponent.id.slice(6));
+  detail.textContent=mode==='conflict'?'冲突可能造成伤害、物品纠纷和交情损失。':'体魄、体力、耐力和健康共同决定表现。和街坊友好比试会增加交情。';
+  const npc=Number(opponent.id.slice(6)),classroom=opponent.seat!=null;
   for(const kind of ['race','tug','seize','scuffle']){
+   if(classroom&&kind!=='scuffle')continue;
+   if(mode&&(mode==='friendly')!==(kind==='race'||kind==='tug'))continue;
    if(kind==='seize'&&![6,7,8,10].includes(Math.floor(npc/5)%12))continue;
    const q=challenges[kind];
-   action(q.name+' · '+q.cost+' 体力',()=>{
+   action((classroom?'动手打人':q.name)+' · '+q.cost+' 体力',()=>{
     const play=async()=>{
      choices.replaceChildren();detail.textContent='等待街坊回应…';
-     const result=await post({type:'compete',kind,npc});
+     const result=await post({type:'compete',kind,...(classroom?{seat:opponent.seat,city:Number(opponent.id.split('-')[1])}:{npc})});
      if(!opponent)return;
      if(!result?.me){
       detail.textContent=result?.error||'正在同步，请稍后重试';
@@ -34,7 +36,7 @@ export function sport(panel,figure,post){
       if(match!==entry)return;
       detail.textContent=describe(match);
       const item=result.me.disputed;
-      if(item&&item.npc===npc)action('归还'+industries[item.item].product,async()=>{
+      if(!classroom&&item&&item.npc===npc)action('归还'+industries[item.item].product,async()=>{
        choices.replaceChildren();
        const reply=await post({type:'returnParcel',number:item.number});
        if(reply?.me&&match===entry)event.settled=true;
@@ -51,7 +53,8 @@ export function sport(panel,figure,post){
   }
   action('离开',close)
  }
- function open(p){
+ function open(p,filter){
+  mode=filter;
   opponent=p;panel.hidden=false;document.body.classList.add('competing');ready()
  }
  function paint(c,t,x,y,shirt){

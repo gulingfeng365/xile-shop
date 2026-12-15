@@ -59,10 +59,10 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
     item.dispute={kind:'missing',x:166,y:236,key:'counter-'+firm+'-'+ticket}
   }
   if(contest&&Number.isSafeInteger(worldMs)){
-   const {time,spot,kind,npc,settled}=JSON.parse(contest);
+   const {time,spot,kind,npc,target,settled}=JSON.parse(contest);
    if(spot?.room===room&&['seize','scuffle'].includes(kind)&&worldMs>=time&&worldMs-time<8200*50&&
       Math.hypot(spot.x-x,spot.y-y)<1200){
-    item.dispute={key:'street-'+spot.number,x:spot.x,y:spot.y,kind,target:'civic-'+npc,settled:!!settled}
+    item.dispute={key:'street-'+spot.number,x:spot.x,y:spot.y,kind,target:target||'civic-'+npc,settled:!!settled}
    }
   }
   if(street&&scene){

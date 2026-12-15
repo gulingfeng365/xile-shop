@@ -279,3 +279,21 @@ body.errand #routeCard{display:none}
 @media(max-width:1060px),(max-height:625px){
  .world #thumb:not([hidden]) #quick{width:44px;height:44px}
 }
+
+#placeNote:has(.actionGroups){width:min(94vw,420px);max-width:94vw;max-height:92dvh;padding:20px;border:1px solid #dedbc6}
+#placeNote:has(.actionGroups) h2{font-size:21px}
+#placeNote:has(.actionGroups) p{font-size:14px;margin:5px 0 14px;color:#47635a}
+#rides .actionGroups{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#rides .actionGroups button{grid-column:span 2;background:#f4efdd;color:#695539}
+#rides .actionGroups button:nth-child(n+4){grid-column:span 3}
+#rides .actionGroups button:last-child{color:#98432b}
+#rides .actionGroups button[aria-pressed=true]{background:#18564c;color:#fff8df}
+#rides .actionGroups button:last-child[aria-pressed=true]{background:#963f2b}
+#rides:has(.actionGroups){grid-template-columns:repeat(2,minmax(0,1fr))}
+#rides:has(.actionGroups) button,#rides:has(.actionGroups) select{min-height:43px;border-radius:12px}
+#rides .actionHeading,#rides .actionHint,#rides:has(.actionGroups) select{grid-column:1/-1}
+#rides .actionHeading{font-size:15px;margin:10px 0 2px;display:flex;align-items:center;gap:10px}
+#rides .actionHeading:after{content:"";height:1px;background:#dedbc6;flex:1}
+#rides .actionHint{font-size:13px;color:#566960}
+#rides:has(.actionGroups) select{width:100%;background:white;border:1px solid #a4baa4;color:#17473e;padding:6px 10px;font:inherit}
+@media(max-width:360px){#placeNote:has(.actionGroups){padding:13px}}

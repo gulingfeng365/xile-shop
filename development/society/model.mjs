@@ -1,3 +1,4 @@
+import {lessonAction} from './lessons.mjs';
 import {counterAction,moveObject,recoverObjects} from './counters.mjs';
 import {tradeActions,tradeAct,advanceTrades} from './trades.mjs';
 import {resolveEffort} from '../../site/city2d-body.js';
@@ -268,10 +269,11 @@ export function act(s,id,a,payout,spot){
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
- if(a.type==='setDown'||a.type==='pickUp')message=moveObject(s,p,a,spot,check);
+ if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
+ else if(a.type==='setDown'||a.type==='pickUp')message=moveObject(s,p,a,spot,check);
  else if(a.type==='counter')message=counterAction(s,p,a,check,log);
  else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
- else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log);
+ else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
@@ -509,7 +511,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

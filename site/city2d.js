@@ -1,3 +1,4 @@
+import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
 import {upright as stand,screenLift,coversPerson} from './city2d-projection.js';
@@ -112,6 +113,7 @@ function walkable(x,y,i=+indoor()){
   }
   if(inMetro())return inside(x,y,[26,199,788,325])&&
    ![[0,300,373,42],[469,300,371,42],[150,225,137,38],[535,225,137,38],[70,185,42,84],[710,185,42,84]].some(b=>inside(x,y,b,7));
+  if(!inStore()&&room?.seat&&y>=418&&y<=461&&(x<330||x>455))return false;
   if(!inStore())return inside(x,y,[30,90,780,435])&&!furniture.some(b=>inside(x,y,b,10));
   return inside(x,y,i?[30,90,780,435]:[20,50,800,490])&&!boxes[i].some(b=>inside(x,y,b,8));
 }
@@ -127,7 +129,7 @@ function target(){
 }
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
-const sports=sport($('contest'),figure,a=>society.compete(a));
+const sports=sport($('contest'),figure,async a=>{if(a.seat!=null)await online.refresh();return society.compete(a)});
 let nearbyPerson,helping=false;
 const assist=$('assist');
 for(const button of assist.children)button.onclick=async()=>{
@@ -403,6 +405,10 @@ function interact(){
     return
   }
   if(!indoor()&&finishJob(k))return;
+  if(k==='seat'){daily.classroom();return}
+  if((k==='exit'||k==='stairs')&&room?.seat&&indoor()&&!inStore()&&classNow()?.attending){
+   daily.depart();return
+  }
   if(k==='湖心桥'||k==='风铃亭'||k.startsWith('pond-')){castLine();return}
   clearInput();
   const lot=world.venues.get(k);
@@ -636,7 +642,13 @@ function draw(t){
     const p=trail.find(p=>Math.hypot(p.x-x,p.y-y)>43);
     if(p)crowd.push({...friend,...p,step:Math.sin(phase)*2});
   }
-  if(indoor()&&!inStore()&&floor===2){
+  const lesson=classNow();
+  if(lesson?.outside)drawPencil(ctx,lesson,t);
+  else if(lesson){
+   crowd=classmates(lesson.city);
+   lesson.line=reactInClass(lesson,crowd[1],t);
+   drawPencil(ctx,lesson,t)
+  }else if(indoor()&&!inStore()&&floor===2){
     const lot=world.venues.get(here()),owner=crowd[0];
     owner.job=shifts[lot.use][2];owner.greeting='来值班台帮忙'+shifts[lot.use][1]+'吧。';
     crowd=crowd.slice(0,3)
@@ -661,6 +673,9 @@ function draw(t){
   if(contest)stimuli.push(contest);
   for(const p of players)if(p.dispute)stimuli.push(p.dispute);
   const talking=witnesses.update(crowd,stimuli,t,walkable,place);
+  if(lesson?.line&&!crowd[1].witness)talking.unshift({...crowd[1],speech:lesson.line});
+  if(lesson?.line&&lesson.response==='confront'&&lesson.elapsed>4&&lesson.elapsed<10)
+   talking.push({...crowd[0],speech:'都冷静一下，别动手！'});
   canvas.dataset.witnesses=talking.length;
   daily.reactions(crowd,players,talking,t);
   canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
@@ -1020,6 +1035,11 @@ function frame(t){
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(sports.active()||!$('incident').hidden||active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
+  if(leavingClass&&!path.length){
+   leavingClass=false;
+   if(room?.seat&&indoor()&&near()==='exit')enterFloor(world.venues.get(here()),1)
+  }
+  daily.update();
   pad();requestAnimationFrame(frame)
 }
 let floor=1;
@@ -1048,12 +1068,19 @@ function enterFloor(lot,n){
   const label=lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(n===2&&lot.sector===5&&lot.plotId==='district-'+lot.city+'-5'&&society?.live()){
+   room.exit=[161,490,'下楼','回到一楼',[99,478,124,49]];
+   room.service[2]='讲台';
+   room.seat=[...seat,'旁听座位','查看课堂',[149,213,76,61]];
+   locNames.seat='旁听座位';guideLines.seat='靠近座位，点互动参加银杏观察课。'
+  }
   if(!up&&lot.plotId==='district-'+lot.city+'-'+lot.sector&&society?.live()){
    const [name,item]=counters[lot.sector];
    room.counter=[166,236,name,'查看'+name,furniture[0]];
    locNames.counter=name;guideLines.counter='查看'+item+'，可以领用、归还或整理。'
   }
   if(!up||office&&n===2)room.stairs=[630,450,n===2?'电梯':'楼梯',n===2?'前往'+area:'上楼',[570,472,128,61]];
+  if(room.seat&&room.stairs)room.stairs=[665,490,'电梯','前往'+area,[601,478,128,49]];
   locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':'上楼可以帮忙'+activity+'。';
   locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
   locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到'+(n-1)+'楼。':'回到'+lot.name+'门前。';
@@ -1064,7 +1091,7 @@ function enterFloor(lot,n){
    if(up){room.exit[3]='返回一楼大厅';guideLines.exit='回到一楼大厅。'}
   }
   roomArt=up?upperRoom(lot,title,n,office||!!lot.tower):lobby(lot,label);
-  locationId=lot.plotId;x=420;y=490;destinations();
+  locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
   lastPaint=''
 }
@@ -1751,7 +1778,29 @@ function neighbors(){
  return list.filter(p=>dist(p)<155).sort((a,b)=>dist(a)-dist(b))
   .map(p=>({...p,affinity:book.contacts[p.id]?.level||0}))
 }
-const daily=everyday({button,modal,tell,stop,clearInput,remember,people:neighbors,
+function classNow(){
+ if(!society?.live())return;
+ const data=society.tradeSnapshot();
+ if(!indoor()){
+  for(const id in data.lessons){
+   const city=Number(id),q=data.lessons[id];
+   if(q.phase!=='window')continue;
+   const [u,v]=windowFoot(city);
+   if(Math.hypot(x-u,y-v)>280)continue;
+   const snapshot=lessonState(city,q,data.me,society.sceneTime(),x,y,0);
+   if(snapshot.pos)return snapshot
+  }
+ }else if(!inStore()&&room?.seat){
+  const city=world.venues.get(here()).city;
+  return lessonState(city,data.lessons[city],data.me,society.sceneTime(),x,y)
+ }
+}
+let leavingClass=false;
+function leaveClass(){
+ leavingClass=true;plan('exit')
+}
+setInterval(()=>{if(!document.hidden&&/^district-[012]-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
+const daily=everyday({classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
  location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
  state:()=>society?.tradeSnapshot(),post:async a=>{await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};

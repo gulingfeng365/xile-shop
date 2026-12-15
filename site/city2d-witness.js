@@ -1,3 +1,4 @@
+import {reaction} from './city2d-reactions.js';
 // Short-lived, local observations. Only confirmed actions can start a dispute.
 // The server owns community effects, account balances and the incident itself.
 const lines={
@@ -17,16 +18,18 @@ function hash(id){
 }
 const friendly=k=>k==='race'||k==='tug';
 const ease=f=>Math.min(1,Math.max(0,f));
-function describe(p,k,n,caller){
+function describe(p,event,n,caller){
+ const k=event.kind;
+ const stance=reaction(p,{key:event.key+':'+k,actor:event.actor,trust:p.affinity,severity:k==='warning'?.25:.8});
+ if(p.child&&!friendly(k))return ['back','我去找大人！','刚才吓了我一跳。我先去找老师。'];
  const rail=k==='driving'||k==='warning';
- if(k==='missing')return [caller?'call':'direct',caller?'值班室吗？有件东西没登记！':lines.missing[n%3],'东西还回去了吗？'];
+ if(k==='missing')return [caller?'call':stance==='object'?'direct':'back',caller?'值班室吗？有件东西没登记！':lines.missing[n%3],'东西还回去了吗？'];
  if(friendly(k))return ['cheer',lines[k][n%lines[k].length],'刚刚的比赛真精彩！下回也叫上我吧。'];
- if(p.child)return ['back','我去找大人！','刚才吓了我一跳。我先去找老师。'];
  if(p.attendant&&rail)return ['direct',k==='warning'?'请离开驾驶台！':'站台后退，留出通道！','我在这边疏导乘客，你也先别靠近轨道。'];
  if(p.nurse||/护士|医师|医生/.test(p.job))return ['aid','有人受伤吗？','我在这里等一下，有人不舒服可以叫我。'];
  if(/老师|教师/.test(p.job))return ['direct','孩子们，跟紧我！','先把孩子带离这儿，再来问清楚。'];
  if(caller)return ['call',rail?'喂，站里吗？车出事了！':k==='seize'?'喂，这里有人抢东西！':k==='scuffle'?'喂，这边有人打架！':'这里有车被拦下了。','我看见了，刚才在打电话求助。'];
- return [n%3?'back':'direct',lines[k][n%lines[k].length],rail?'刚才我在等车，差点挤到站台边。':'我看见两个人起了争执，先退到了旁边。']
+ return [stance==='object'?'direct':'back',lines[k][n%lines[k].length],rail?'刚才我在等车，差点挤到站台边。':'我看见两个人起了争执，先退到了旁边。']
 }
 export function incidentSignal(s){
  if(!s||s.route||s.escort>=0)return;
@@ -85,7 +88,7 @@ export function observers(){
     if(!r||r.key!==event.key||r.kind!==event.kind){
      const n=hash(p.id),k=event.kind;
      const caller=chosen.get(event.key)===p.id;
-     const [pose,line,memory]=describe(p,k,n,caller);
+     const [pose,line,memory]=describe(p,event,n,caller);
      if(pose==='call')calls.set(event.key,t);
      const start={...p,x:r?.x??p.x,y:r?.y??p.y};
      r={key:event.key,kind:k,pose,line,memory,first:t+80+n%370,
