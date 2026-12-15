@@ -1,4 +1,4 @@
-import {groups,styles,defaultLook,preset,validateLook} from './model.mjs';
+import {groups,styles,defaultLook,validateLook} from './model.mjs';
 import {fallback,mount3d} from './render.mjs';
 const get=id=>document.getElementById('studio-'+id),form=get('form');
 if(form)start();
@@ -28,13 +28,18 @@ function start(){
    form.setAttribute('aria-busy',String(busy));
    draw();
  }
+ const setStyle=(key,value)=>{
+  if(look.style[key]===value)return;
+  look={...look,style:{...look.style,[key]:value}};
+  change();
+ };
  const change=()=>{
   touched=true;
   if(!busy&&!conflict&&revision!==null)status(same()?'当前是已保存的角色外观。':'外观已调整，尚未保存。');
   sync();
  };
  for(const [key,title] of Object.entries(styles.body)){
-   const b=el('button',title+'底模');b.type='button';b.addEventListener('click',()=>{look=preset(key);change();});
+   const b=el('button',title+'底模');b.type='button';b.title='只替换底模，保留五官、发型和配色';b.addEventListener('click',()=>setStyle('body',key));
    presets.set(key,b);get('presets').append(b);
  }
  const styleNames={body:'角色模型',hair:'发型',hairTint:'发色',iris:'瞳色',tone:'肤色',lipTint:'唇色',cloth:'预览服装配色'};
@@ -42,7 +47,7 @@ function start(){
    const label=el('label'),span=el('span',styleNames[k]),sel=el('select');
    sel.id='studio-style-'+k;label.htmlFor=sel.id;label.append(span,sel);
    for(const [value,label] of Object.entries(v)){const o=el('option',label);o.value=value;sel.append(o);}
-   sel.addEventListener('change',()=>{look.style[k]=sel.value;change();});colors.set(k,sel);get('styles').append(label);
+   sel.addEventListener('change',()=>setStyle(k,sel.value));colors.set(k,sel);get('styles').append(label);
  }
  for(const [title,labels] of Object.entries(groups)){
    const d=el('details'),sum=el('summary',title+' · '+Object.keys(labels).length+' 项');d.append(sum);

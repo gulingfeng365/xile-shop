@@ -11,7 +11,7 @@ export default {async fetch(request,env){
    for(const k of ['content-length','etag','last-modified'])headers.delete(k);
    if(request.method==='HEAD')return new Response(null,{status:200,headers});
    const html=new HTMLRewriter()
-    .on('head',{element(e){e.append('<link rel="stylesheet" href="/character-studio/studio.css?v=1"><script type="module" src="/character-studio/editor.mjs?v=1"></script>',{html:true});}})
+    .on('head',{element(e){e.append('<link rel="stylesheet" href="/character-studio/studio.css?v=1"><script type="module" src="/character-studio/editor.mjs?v=2"></script>',{html:true});}})
     .on('script[src^="/avatar-face-widget.mjs"]',{element(e){e.remove();}})
     .on('#av-face-panel',{element(e){e.remove();}})
     .on('header.av-title',{element(e){e.after(shell,{html:true});}})
