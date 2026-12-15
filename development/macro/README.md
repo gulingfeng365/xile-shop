@@ -44,6 +44,14 @@ console.log(nationalSummary(result.state));
 
 调度器会把已结算月份写入月度历史。在季度末和年度末，若已有完整组成月份，会另外写入季度或年度报告行，不移动当前月度状态游标。
 
+## 已审核全国政区接入
+
+`development/macro/territories/registry.mjs` 固化了站长审核的 `1 联邦、12 州、63 市、296 区` 目录。它只保存政区编号、名称和上下级关系，保留 `territoryActivation: null` 与 `electoralUseActivated: false`，不会修改选民归属、选区状态、投票站或历史选票。
+
+全国宏观状态使用 `development/macro/territories/national-adapter.mjs` 的 `createApprovedTerritoryNationalState` 创建。调用方必须为全部296个区提供经过核对的 `population`、`housingUnits`、`jobs`、`employed` 和 `medianRent` 等基线字段。缺少基线、出现未知区或重复汇总时会直接拒绝，规划文件中的站点预算和旧的三地区测试值不会被自动扩展成全国数据。
+
+`site/_worker.js` 的调度接入首装时要传入 `territoryMode: 'approved-district'` 和 `districtBaseline`。296区状态超过 D1 单行限制时由 `macro-state-chunks.sql` 分片保存。Cloudflare 调度应按月或更小分区运行，避免一次请求累计多个全国周期。
+
 所有测试都使用隔离的虚构数据。模块不会读取真实玩家的健康、身份或账户资料，也不会改变已经确定的货币发行、银行和政治制度。
 
 微观系统接入时应先调用 `adaptCommerceEvents` 或 `applyCommerceEvents`。事件必须带有独立的订单、支付或交易编号，不能使用玩家编号作为幂等键。适配器会丢弃原始载荷和玩家身份字段，并拒绝未知货币、负金额及缺少稳定编号的事件。
