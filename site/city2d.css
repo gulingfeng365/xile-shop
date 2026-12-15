@@ -181,3 +181,21 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #wallet{right:148px}
 .pin{max-width:calc(100% - 304px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 @media(max-width:640px){#wallet{right:9px}.pin{max-width:calc(100% - 152px);font-size:12px}}
+#transport section.catalog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;overflow:visible}
+#transport .catalog input{border:1px solid #c5d8cc;border-radius:10px;font:inherit;font-size:14px;min-width:0;width:100%;padding:7px 9px;color:#15473e}
+#transport .catalog select{font-size:14px}
+#society [aria-label="营运车型分类"]{width:100%;margin:5px 0}
+
+#dashboard:not([hidden]){max-width:calc(100% - 16px);flex-wrap:wrap}
+#dashboard #operate[aria-pressed=true]{background:#ffd076}
+#incident{width:min(94vw,560px);max-width:none;padding:20px}
+#incident canvas{position:static;display:block;width:100%;height:auto;cursor:auto;border-radius:13px;margin:12px 0}
+#incident h2{font-size:20px}
+#incidentClock,#incidentNote{color:#93492e;font-weight:bold;font-size:14px}
+#incidentChoices{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#incidentChoices input{font:inherit;min-width:0;border-radius:12px;border:1px solid #a1b79d;padding:7px;width:100%}
+#incidentChoices button:first-child{background:#15473e;color:ivory}
+#incidentChoices button+button:last-child{background:#ffe1c5;color:#87351f}
+#transport select[aria-label="车身涂装"]{display:block;width:100%;margin-top:7px;padding:6px;border:1px solid #aec8b0;border-radius:9px;background:#fffdf3;color:#174c42;font:inherit}
+#transport .swatch{box-shadow:inset 0 0 0 1px #38332422}
+#transport .swatch[aria-pressed=true]{outline:2px solid #15473e;outline-offset:1px}

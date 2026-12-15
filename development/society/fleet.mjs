@@ -1,12 +1,43 @@
+import {catalog} from '../../site/city2d-catalog.js';
 import {fleet,jobs,badges} from '../../site/city2d-fleet.js';
 import {resident,towns} from '../../site/city2d-jobs.js';
 import {access} from './weather.mjs';
 const available=f=>f.open&&!f.sealed;
 export const fleetActions=['sellCar','registerCar','serviceCar','acceptRide','claimRide','abandonRide'];
-function contracts(s,city){
+// Public commissions are budgeted per city, category and shift. The vehicle
+// title determines eligibility, never the model or fee sent by the driver.
+const commissions={
+ 6:['夜校末班接驳',8,5,55,18,'schoolUntil','夜校进修半价'],
+ 7:['应急餐食补给',6,4,65,21,'mealsUntil','医院减轻供餐压力'],
+ 8:['道路抢修',9,8,95,30,'passUntil','抢通货运站'],
+ 9:['清理临时安置点',0,9,70,22,'housingUntil','居民可免费休息'],
+ 10:['应急通道巡护',1,8,80,26,'passUntil','保障风雨天通行'],
+ 11:['巡回义诊',4,5,75,24,'support','社区信心增加 3 点'],
+ 12:['周末街市筹备',10,6,60,19,'fairUntil','面包房客流增加']
+};
+function contracts(s,city,model,driver){
  const d=s.districts?.[city];
  if(!d)return [];
  const result=[];
+ const group=catalog[fleet[model]?.[4]]?.group;
+ // A temporary shuttle is available once per shift to a different driver.
+ // Keep the disruption number so a late vehicle cannot clear a newer event.
+ const seats=fleet[model]?.[5];
+ if(d.delayUntil>s.now&&d.rides?.[13]!==s.tick&&seats>=4&&driver.disrupted!==s.tick&&
+   s.treasury>=14&&available(s.firms[city*12+8])){
+  result.push({kind:13,city,title:'电车停运接驳',origin:city*12+8,destination:city*12+8,
+   seats:Math.min(12,seats),boxes:0,seconds:18,pay:14,effect:'shuttle',
+   disruption:d.disruptions,service:'送走滞留乘客，提前恢复本线发车',tick:s.tick})
+ }
+ const spec=commissions[group];
+ if(spec&&d.rides?.[group]!==s.tick){
+  const [title,from,to,seconds,pay,effect,detail]=spec;
+  const origin=city*12+from,destination=city*12+to;
+  if(s.treasury>=pay&&available(s.firms[origin])&&available(s.firms[destination])){
+   result.push({kind:group,title,city,origin,destination,seats:0,boxes:0,seconds,pay,effect,
+    service:detail+(effect==='support'?'':'，持续 3 班'),tick:s.tick})
+  }
+ }
  for(const [kind,[title,from,to,seats,boxes,seconds,pay]] of jobs.entries()){
   if(d.rides?.[kind]===s.tick)continue;
   const origin=city*12+from,destination=city*12+to;
@@ -24,7 +55,16 @@ function contracts(s,city){
 function deliver(s,ride,log){
  s.shipments=(s.shipments||0)+1;
  const f=s.firms[ride.destination];
- if(ride.boxes){
+ if(ride.effect){
+  const d=s.districts[ride.city];
+  if(ride.effect==='shuttle'){
+   d.shuttleRiders=(d.shuttleRiders||0)+ride.seats;
+   if(d.disruptions===ride.disruption)d.delayUntil=0;
+   ride.service='接驳车送达 '+ride.seats+' 位滞留乘客'
+  }else if(ride.effect==='support')d.support=Math.min(100,d.support+3);
+  else d[ride.effect]=Math.max(d[ride.effect]||0,s.tick+3);
+  log(s,towns[ride.city]+' · '+ride.service)
+ }else if(ride.boxes){
   f.material=(f.material||0)+ride.boxes;
   f.delivered=(f.delivered||0)+ride.boxes
  }else{
@@ -73,20 +113,22 @@ export function fleetAct(s,p,a,check,log){
  }
  if(a.type==='acceptRide'){
   check(!ride&&car.condition>=10&&a.tick===s.tick,'已有订单、车辆需要保养，或班次已变化');
-  const order=contracts(s,car.city).find(r=>r.kind===a.kind);
+  const order=contracts(s,car.city,car.model,p).find(r=>r.kind===a.kind);
   check(order,'已被接单或供需发生变化');
+  if(order.effect==='shuttle')check(order.disruption===a.disruption,'接驳需求已更新');
   const m=fleet[car.model];
   check(order.seats<=m[5]&&order.boxes<=m[6],'座位或载重不足');
   const d=s.districts[car.city];
   (d.rides??={})[order.kind]=s.tick;
-  if(order.boxes){
+  if(order.effect)s.treasury-=order.pay;
+  else if(order.boxes){
    const a=s.firms[order.origin],b=s.firms[order.destination];
    a.stock-=order.boxes;a.orders+=order.boxes;
    b.cash-=order.wholesale+order.pay;a.cash+=order.wholesale
   }else s.npcs[order.npc].funds-=order.pay;
   const qualified=s.firms[p.firm]?.sector===8;
   const duration=Math.ceil(order.seconds*(qualified?.8:1));
-  p.ride={...order,rough:car.model===2,due:s.now+duration*50000,escrow:order.pay};
+  p.ride={...order,rough:order.effect==='passUntil'||car.model===2||!!catalog[m[4]]?.rough,due:s.now+duration*50000,escrow:order.pay};
   car.condition-=order.boxes>2?10:5;
   return [0,order.title+' · '+duration+' 秒后预计到达，运费已托管']
  }
@@ -115,5 +157,5 @@ export function processSubcontracts(s,now,log){
  }
 }
 export function rideBoard(s,p){
- return p.caravan&&!p.ride?contracts(s,p.caravan.city):[]
+ return p.caravan&&!p.ride?contracts(s,p.caravan.city,p.caravan.model,p):[]
 }

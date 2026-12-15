@@ -54,3 +54,20 @@ test('Pedestrian closures are signed at both ends, while the other direction sta
  console.log({tJunctions:count,skyline});
  assert.ok(count>=80&&skyline.every(n=>n>900))
 })
+
+import {laneMotion} from '../site/city2d-boulevard.js';
+import {signalPhase} from '../site/city2d-streets.js';
+test('Traffic brakes before the crossing and is released by the green light',()=>{
+ for(let k=0;k<3;k++)for(const d of [-1,1]){
+  let prev=-421,wait=0;
+  for(let ms=-5000;ms<5000;ms+=10){
+   const car=laneMotion(ms/1000,k,d);
+   assert.ok(car.x>=prev);
+   if(car.stopped){wait+=10;assert.ok(car.braking&&car.x<-148)}
+   if(car.x>0&&prev<=0)assert.equal(signalPhase(ms)[0],2);
+   prev=car.x
+  }
+  assert.ok(wait>=500);
+  assert.ok(prev>418)
+ }
+})

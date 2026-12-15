@@ -1,17 +1,17 @@
+import {streetCar} from './city2d-fleet.js';
 import {corridorFlow} from './city2d-boulevard.js';
 import {layout,roadCenter} from './city2d-streets.js';
 import {automobile,transitVehicle} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
+const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
 const cycle=10000,mod=(n,m)=>(n%m+m)%m;
-const paints=['#b55041','#4d9688','#e6aa40','#7188a9','#e9d9b0','#62814b'];
-const shapes=['compact','wagon','sedan','suv'];
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const bendAt=(tile,y)=>roadCenter(tile,y)-420;
 function streetY(j){return j*720+280+(j<0?160:0)}
 export function flows(tile,t,vehicle){
  if(tile.lake)return [];
- if(tile.avenue)return corridorFlow(tile,t);
+ if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=tile.y<0?tile.y/720:(tile.y+tile.dy)/720;
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
@@ -42,7 +42,7 @@ export function flows(tile,t,vehicle){
     angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
    }
   }
-  out.push({x,y,angle,bus,stopped,shape:shapes[mod(origin+j,4)],color:paints[mod(origin+j*5,6)],spin:dx/8})
+  out.push({x,y,angle,bus,stopped,...(bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d)),spin:dx/8})
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
@@ -59,7 +59,7 @@ export function flows(tile,t,vehicle){
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
    x+=mix*(vehicle.x-x+side*44)
   }
-  out.push({x,y,angle,shape:shapes[mod(id+i,4)],color:paints[mod(id*3+i+1,6)],spin:f*88})
+  out.push({x,y,angle,...streetCar(id*59+i*13+d),spin:f*88})
   }
  }
  return out
@@ -68,12 +68,12 @@ export function drawTraffic(c,vehicles,t){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
    c.save();c.translate(a.x,a.y);c.scale(.76,.75);
-   transitVehicle(c,0,0,a.angle,'公交','#317865',a.stopped?0:t);
+   transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t);
    if(a.stopped){
     c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-61,42,19,7);c.fill();
     c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-47)
    }
    c.restore()
-  }else automobile(c,a.x,a.y,a.angle,a.color,false,a.shape,{spin:a.spin})
+  }else automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery})
  }
 }

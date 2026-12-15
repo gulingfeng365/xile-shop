@@ -1,0 +1,146 @@
+import {avenues} from '../../site/city2d-corridors.js';
+import {shiftMs,address,towns} from '../../site/city2d-jobs.js';
+export const incidentActions=['challengeRide','rideDecision','interveneRide','continueLife','keepFit','estatePay'];
+const realSecond=50000;
+const roll=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+const road=e=>avenues[e.city*2].road;
+function family(p){
+ const gen=p.generation||1;
+ const surname=[...(p.display||'林')][0];
+ const names=['清和','晚晴','小满','夏生','嘉禾','安宁','星野','一帆'];
+ return ['家姐','弟弟','表亲'].map((kin,i)=>({kin,name:surname+names[(gen*3+i)%names.length]}))
+}
+export function incidentView(s,p){
+ const life={name:p.display||'林青',generation:p.generation||1,health:p.health??100,fitness:p.fitness??50,
+  family:family(p),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
+ const events=[];
+ for(const who of Object.values(s.people)){
+  const e=who.incident;
+  if(!e||!['driving','lastCall'].includes(e.stage)||s.now>e.broadcastUntil)continue;
+  events.push({number:e.number,city:e.city,station:e.station,dir:e.dir,start:e.start,
+   mine:who===p,aid:!!e.aid,team:!!e.team})
+ }
+ return {life,streetAlerts:events.slice(-32)}
+}
+function history(p,entry){
+ (p.recordLife??=[]).unshift(entry);p.recordLife.length=Math.min(12,p.recordLife.length)
+}
+function detention(s,p,e,detail,seconds){
+ e.stage='custody';e.detail=detail;e.due=s.now+seconds*realSecond;
+ history(p,towns[e.city]+' · '+detail+'，拘留 '+seconds+' 秒');
+ return detail+' · 已带到'+address(e.city,1).name
+}
+function succeed(s,id,p,e,a,check){
+ check(e.stage==='dead','当前角色仍在世');
+ const relatives=family(p);
+ let name;
+ if(a.heir==='new'){
+  name=typeof a.name==='string'?a.name.trim():'';
+  check(/^[\p{L}·]{2,10}$/u.test(name),'请填写 2 至 10 个字的虚构姓名')
+ }else{
+  check(Number.isInteger(a.heir)&&relatives[a.heir],'请选择游戏亲属');
+  name=relatives[a.heir].name
+ }
+ const previous=p.display||'林青';
+ const f=s.firms[p.firm];
+ if(f){
+  f.staff=f.staff.filter(actor=>actor!==id);
+  if(p.work?.escrow){
+   if(p.work.elapsed===shiftMs)p.estatePay=(p.estatePay||0)+p.work.escrow;
+   else f.cash+=p.work.escrow
+  }
+ }
+ if(p.assignment)s.treasury+=p.assignment.amount;
+ delete p.assignment;delete p.unit;
+ p.work=null;p.firm=null;p.role=null;p.xp={};p.training={};p.record={};
+ // Retain the account, all property, independent businesses and liabilities.
+ // No duplicate bank account, cash credit, title transfer or copied inventory.
+ p.generation=(p.generation||1)+1;p.display=name;
+ p.fitness=50;p.energy=70;p.health=100;
+ delete p.incident;
+ const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';
+ history(p,entry);return entry
+}
+export function handleIncident(s,id,p,a,check,log,random=roll){
+ const e=p.incident;
+ if(a.type==='estatePay'){
+  check(!e&&p.estatePay>0);
+  const money=p.estatePay;delete p.estatePay;
+  return [money,'已领取上代结清的工资 '+money]
+ }
+ if(a.type==='keepFit'){
+  check(!e&&!p.work&&!p.assignment&&!p.tram&&p.trainedAt!==s.tick&&p.energy>=7&&(p.fitness??50)<90,'每班可锻炼一次，需要 7 点体力');
+  p.trainedAt=s.tick;p.energy-=7;p.fitness=Math.min(90,(p.fitness??50)+4);
+  return [0,'完成街区慢跑，体魄 '+p.fitness]
+ }
+ if(a.type==='interveneRide'){
+  const active=Object.values(s.people).find(other=>other.incident?.number===a.number);
+  const q=active?.incident;
+  check(!e&&q&&['driving','lastCall'].includes(q.stage)&&q.broadcastUntil>=s.now,'现场已移交');
+  const med=a.help==='aid',key=med?'aid':'team';
+  check((med||a.help==='team')&&!q[key]&&p.energy>=5);
+  const role=s.firms[p.firm],branch=p.unit;
+  const trained=med?(role?.city===q.city&&role.sector===4||branch?.city===q.city&&branch.branch===2):
+    (role?.city===q.city&&role.sector===1||branch?.city===q.city&&branch.branch===0);
+  check(!p.suspended);
+  q[key]=trained?2:1;p.energy-=5;
+  log(s,road(q)+(med?' · 急救支援已到场':' · 乘客已得到协助'));
+  return [0,trained?'专业支援已到场':'已协助工作人员']
+ }
+ if(a.type==='challengeRide'){
+  const line=Number.isInteger(a.city)&&avenues[a.city*2];
+  check(!e&&!p.tram&&line&&Number.isInteger(a.station)&&line.stops[a.station]&&[-1,1].includes(a.dir)&&line.stops[a.station+a.dir],'当前不在可用的乘车区段');
+  const number=s.nextIncident=(s.nextIncident||0)+1;
+  p.incident={city:a.city,station:a.station,dir:a.dir,stage:'warning',number,start:s.now};
+  return [0,'乘务员提醒你立即停止干扰驾驶']
+ }
+ check(e&&a.number===e.number&&a.stage===e.stage,'事件已更新，请查看最新状态');
+ if(a.type==='continueLife')return [0,succeed(s,id,p,e,a,check)];
+ const choice=a.choice;
+ if(e.stage==='warning'){
+  if(choice==='withdraw'){
+   delete p.incident;return [0,'已听从劝告，未产生拘留记录']
+  }
+  check(choice==='continue','请先确认警告');
+  const fitness=p.fitness??50;
+  e.strength=Math.round(fitness*.65+p.energy*.25+(p.health??100)*.1);
+  e.contest=Math.floor(random()*75)+10;
+  p.energy=Math.max(0,p.energy-12);
+  const district=s.districts[e.city];
+  p.disrupted=s.tick;
+  district.disruptions=(district.disruptions||0)+1;
+  district.delayUntil=s.now+realSecond*60;
+  log(s,road(e)+' · 行车受到干扰，临时增派接驳车');
+  if(e.strength<e.contest)return [0,detention(s,p,e,'乘务员与民警制止了争抢',36)];
+  e.stage='driving';e.start=s.now;e.arrival=s.now+5*realSecond;e.broadcastUntil=s.now+90*realSecond;
+  return [0,'你取得了电车控制权，警方正在赶来']
+ }
+ if(['driving','lastCall'].includes(e.stage)){
+  if(choice==='stop')return [0,detention(s,p,e,'停车配合，民警接管电车',36)];
+  check(choice==='refuse'&&s.now>=e.arrival,'请等待现场处置');
+  if(e.stage==='driving'){
+   e.stage='lastCall';e.arrival=s.now+3*realSecond;
+   return [0,'拒停后风险升高，请立即停车']
+  }
+  const outcome=random()+.09*(e.aid||0)+.05*(e.team||0);
+  if(outcome<.18){
+   p.health=0;e.stage='dead';
+   e.detail='拒停后现场发生冲突，警察开枪。角色经抢救无效去世。';
+   history(p,road(e)+' · 角色死亡');
+   log(s,road(e)+' · 发生人员伤亡，现场已移交调查');
+   return [0,'本代角色去世，等待本人选择接续角色']
+  }
+  if(outcome<.7){
+   p.health=35;e.stage='hospital';e.due=s.now+24*realSecond;
+   e.detail='冲突升级，角色受伤。急救人员已送你入院。';
+   return [0,e.detail]
+  }
+  return [0,detention(s,p,e,'民警制止了危险行为',72)]
+ }
+ check(choice==='finish'&&s.now>=e.due,'尚未到办理时间');
+ if(e.stage==='hospital'){
+  p.health=80;return [0,detention(s,p,e,'治疗结束，移送警察局',60)]
+ }
+ check(e.stage==='custody');delete p.incident;
+ return [0,'已办离所，可继续生活']
+}

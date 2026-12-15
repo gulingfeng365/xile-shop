@@ -1,3 +1,8 @@
+import {patrol} from './city2d-incident.js';
+import {avenues} from './city2d-corridors.js';
+import {paintFor,liveryFor} from './city2d-fleet.js';
+import {catalog,workingKits} from './city2d-catalog.js';
+import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
 let cab;
 import {drawElevation,floorLabel} from './city2d-towers.js';
@@ -9,7 +14,7 @@ import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {address} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
-import {cars,colors,transport} from './city2d-transit.js?v=r64';
+import {cars,colors,transport} from './city2d-transit.js?v=r69';
 import {connect} from './city2d-society.js';
 let weather=[],society,companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -46,10 +51,10 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r64';
-import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r64';
-import {weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r64';
-import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r64';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r69';
+import {outsideCrowd,indoorCrowd} from './city2d-crowd.js?v=r69';
+import {weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r69';
+import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r69';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -113,7 +118,7 @@ function target(){
 }
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
-const paused=()=>$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$("incident").open||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -372,6 +377,7 @@ function update(dt){
   if(car){
     const [,top,accel,turn]=cars[garage.selected];
     const moving=a||b;
+    if(moving&&operating)operate(false);
     if(parking&&(moving||down.has('Space')))stopParking();
     if(parking){rollIntoBay(dt);return}
     const desired=moving?Math.atan2(b,a):heading;
@@ -463,7 +469,15 @@ function draw(t){
   }
   if(!indoor()){
    const traffic=blocks.flatMap(tile=>flows(tile,t,car?{x,y}:garage.parked));
-   drawTraffic(ctx,traffic,t)
+   drawTraffic(ctx,traffic,t);
+   for(const e of society?.alerts?.()||[]){
+    const station=avenues[e.city*2].stops[e.station];
+    const u=station.i*840+631,v=originY(station.j)+399;
+    if(Math.abs(x-u)<1400&&Math.abs(y-v)<1100){
+     patrol(ctx,u+155*e.dir,v,e.dir,t);
+     if(e.aid)motor(ctx,u-125,v+108,0,'#f6f4e8',true,'v-med',{time:t})
+    }
+   }
   }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
@@ -518,7 +532,7 @@ function draw(t){
   for(const [i,p] of players.entries()){
     const u=p.x+(Math.hypot(p.x-x,p.y-y)<36?(i%2?-42:42):0);
     if(p.style==='tram')peerTram(ctx,u,p.y,p.angle,t);
-    else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{spin:p.dx||p.dy?t*.015:0});
+    else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
     else{
      figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1));
      if(p.item)renderItem(ctx,p,u,t)
@@ -565,22 +579,15 @@ function draw(t){
   }
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
-    motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4]);
+    motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4],{livery:liveryFor(garage,garage.selected)});
   if(car){
    gear?.paint(ctx,t,x,y,false);
    const style=cars[garage.selected][4];
-   const lit=lamp===1||!lamp&&(hour()>=18||hour()<7||weather[world.at(x,y).place?.area?.city??world.at(x,y).place?.city]?.active);
+   const road=world.at(x,y),below=inTunnel(road,x,y,heading);
+   if(below)tunnelView(ctx,road,heading);
+   const lit=lamp===1||!lamp&&(below||hour()>=18||hour()<7||weather[road.place?.area?.city??road.place?.city]?.active);
    if(lit)beams(ctx,x,y,heading);
-   const below=inTunnel(world.at(x,y),x,y,heading);
-   ctx.save();if(below){
-    ctx.translate(x,y);ctx.rotate(heading);ctx.fillStyle='#122f36a3';
-    ctx.beginPath();ctx.roundRect(-81,-30,162,60,28);ctx.fill();
-    ctx.strokeStyle='#ffe7aa';ctx.setLineDash([10,8]);ctx.lineWidth=2;
-    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-95,side*28);ctx.lineTo(95,side*28);ctx.stroke()}
-    ctx.setLineDash([]);ctx.rotate(-heading);ctx.translate(-x,-y);ctx.globalAlpha=.74
-   }
-   motor(ctx,x,y,heading,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{spin:wheelRoll/models[style][8],steer:wheelTurn,time:t});
-   ctx.restore();
+   motor(ctx,x,y,heading,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t});
    for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
    if(t<honkUntil){
     ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -595,7 +602,8 @@ function draw(t){
   const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
   y-=lift;
   const team=society?.unit();
-  figure(ctx,x,y,['#365781','#59724b','#c94a2e'][team?.branch]||'#2468b6',Math.sin(phase)*(running?4:2.6),!!team,dir);
+  const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
+  figure(ctx,x,y,['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,dir);
   gear?.paint(ctx,t,x,y,!indoor());
   y+=lift;
   ctx.beginPath();ctx.moveTo(x-6,y-lift-56);ctx.lineTo(x+6,y-lift-56);ctx.lineTo(x,y-lift-48);ctx.closePath();ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()
@@ -657,6 +665,7 @@ addEventListener('keydown',e=>{
    if(e.code==='KeyR')toggleReverse();
    if(e.code==='KeyL')cycleLamp();
    if(e.code==='KeyH')honk();
+   if(e.code==='KeyF'&&!$('operate').hidden)operate(!operating);
    if(e.code==='KeyP')parkAssist()
   }
   if(!indoor()&&!e.repeat&&e.code==='KeyV')setCar(!car);
@@ -863,7 +872,14 @@ function rally(t){
   tell('旗门 '+(race.index+1)+'/5 · '+(race.sign>0?'向东':'向西')+(next[1]<y-28?'偏上':next[1]>y+28?'偏下':'直行')+' · 剩余 '+Math.ceil(18-elapsed)+' 秒')
 }
 
-let reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
+let operating=false,reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
+function operate(enabled){
+ if(enabled&&(throttle>1||parking||inTunnel(world.at(x,y),x,y,heading))){tell('到地面靠边停稳后再操作设备。');return}
+ operating=enabled;
+ $('operate').setAttribute('aria-pressed',String(enabled));$('operate').textContent=enabled?'收起':'作业';
+ canvas.dataset.working=String(enabled)
+}
+$('operate').onclick=()=>operate(!operating);
 function toggleReverse(){
  if(!car)return;
  throttle=0;reverse=!reverse;
@@ -896,6 +912,7 @@ try{
 }catch{}
 const garage=book.garage??={selected:0,paint:0,distance:0,parked:null};
 if(!cars[garage.selected]||!colors[garage.paint])Object.assign(garage,{selected:0,paint:0});
+garage.paints??={[cars[garage.selected][4]]:garage.paint};
 addEventListener('pagehide',()=>{if(car)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
   try{localStorage.setItem('ginkgoTravel',JSON.stringify(book))}catch{}
@@ -980,7 +997,7 @@ function clearRoad(u,v,a,parkingMove=false){
     }
   return true
 }
-function setCar(on,vertical=0){
+function setCar(on,direction=0){
   if(indoor()||paused()||bridgeRide)return;
   stopParking();
   if(on){
@@ -996,7 +1013,11 @@ function setCar(on,vertical=0){
     for(let radius=10;radius<=70;radius+=10)for(const d of [-1,1]){
       candidates.push([x+d*radius,tile.y+lane,0])
     }
-    if(vertical){
+    if(direction===-2){
+      candidates.length=0;
+      candidates.push([x,tile.y+throughLane(tile,x-tile.x,-1),Math.PI])
+    }else if(direction){
+      const vertical=direction;
       candidates.length=0;
       if(tile.network?.closed===vertical){tell('前方是步行区，到下一个路口转弯。');return}
       candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0)-(tile.network?.spine?24*vertical:0),tile.y+(tile.network?.tunnel?399-vertical*184:tile.avenue?399:tile.dy+280),vertical*Math.PI/2])
@@ -1022,6 +1043,9 @@ function setCar(on,vertical=0){
   reverse=false;wheelTurn=0;$('dashboard').hidden=!on;
   $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
   $('speedometer').textContent='D　0 km/h';
+  const style=cars[garage.selected][4];
+  $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
+  operate(false);canvas.dataset.model=style;
   car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
@@ -1047,6 +1071,19 @@ function button(label,action){
 }
 const openTransit=transport({
   position:()=>[x,y],garage:()=>garage,
+  delay:city=>society?.delay(city),canChallenge:()=>society?.live(),
+  challenge:(leg,done)=>society.challenge(leg,done),
+  decorate(i,finish){
+   (garage.liveries??={})[cars[i][4]]=finish;
+   saveBook()
+  },
+  paintModel(i,paint){
+   garage.paints??={};
+   if(paint==null)delete garage.paints[cars[i][4]];
+   else garage.paints[cars[i][4]]=paint;
+   if(i===garage.selected)garage.paint=paintFor(garage,i);
+   saveBook()
+  },
   drive(selected,paint,dir){Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)},
   locate(p){setWaypoint({...p,name:'停车处'})},
   arrive({i,j,name},mode){
@@ -1351,7 +1388,7 @@ if(talk)setupNpcDialog();
 
 gear=pocket(canvas,()=>!cab&&!car&&!indoor()&&!paused()&&society?.live(),tell,clearInput);
 const online=neighborhood(()=>({room:indoor()?locationId+':'+(inStore()?1:floor):'street',
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,style:cars[garage.selected][4],brake:down.has('Space')}:gear.pose())}),()=>society?.live());
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){
@@ -1376,7 +1413,7 @@ society=connect(({i,j,id,name},navigate)=>{
   lastPaint=''
 },online,model=>{
  if(indoor()){tell('请先走出大楼再取车。');return}
- garage.selected=model;saveBook();setCar(true)
+ garage.selected=model;garage.paint=paintFor(garage,model);saveBook();setCar(true)
 },{
  active:()=>!!cab,
  error:msg=>tell(msg),

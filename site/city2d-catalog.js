@@ -1,0 +1,171 @@
+// Body family, length/width in map units, cabin height, capacity, road
+// speed and fitted equipment. Slugs are network IDs. Append to preserve
+// the existing numeric garage and fleet registration records.
+const series=[
+ ['城市小车',`
+bean 豆苗双座 micro 54 30 30 1 1 70 glass
+nest 小巢三门 hatch 61 32 33 3 1 78 canvas
+puff 棉糖电动 mini 58 33 34 3 1 72 charge
+lark 云雀长续航 hatch 68 35 35 4 2 86 solar
+lemon 柠檬双门 coupe 65 34 30 1 1 88 stripe
+kite 风筝敞篷 roadster 63 33 27 1 1 84 open
+reef 珊瑚跨界 crossover 70 36 37 4 2 85 rails
+little 小鹿厢旅 microvan 66 33 39 4 3 76 rack
+panda 团团代步 mini 57 32 37 2 1 61 accessible
+alley 巷口小货卡 pickup 71 33 34 1 3 68 flat`],
+ ['家用轿车',`
+rice 米白家轿 saloon 78 35 32 4 1 90 glass
+east 东岭四门 saloon 85 36 34 4 2 95 classic
+bamboo 翠竹混动 liftback 83 37 33 4 2 94 charge
+bay 海湾长轴 executive 98 39 36 4 2 96 panorama
+lantern 灯影礼宾 limousine 119 39 37 7 2 80 formal
+sun 晨光出租 saloon 84 36 34 4 1 91 taxi
+stream 溪流网约车 liftback 87 37 34 4 2 88 hail
+willow 柳叶掀背 hatch 76 35 35 4 2 87 roof
+old 旧城老爷车 vintage 89 36 38 4 1 69 classic
+maple 红枫婚车 executive 96 40 35 4 2 86 wedding`],
+ ['运动轿跑',`
+flash 逐光跑车 coupe 81 39 27 1 1 99 wing
+summer 夏日敞篷 roadster 79 37 27 1 1 95 open
+silver 银线双门 coupe 84 38 28 1 1 98 stripe
+sand 沙丘拉力 hatch 72 37 33 3 1 93 rally
+wind 风切猎装 shooting 91 39 31 4 2 99 rails
+comet 彗星电跑 fastback 91 40 28 3 1 99 glass
+swan 白鹭旅行跑车 shooting 94 39 33 4 2 97 panorama
+iris 鸢尾复古跑车 vintage 83 36 31 1 1 88 race
+spark 火花小钢炮 hatch 73 36 31 3 1 97 wing
+wave 浪潮四门轿跑 fastback 93 39 32 4 2 98 roof`],
+ ['越野皮卡',`
+forest 林地短轴越野 trail 76 37 40 3 2 85 spare
+hill 丘陵越野 trail 85 39 43 4 3 88 rally
+ridge 山脊穿越 expedition 99 40 46 4 4 82 expedition
+rain 雨燕城市越野 crossover 85 38 40 4 2 94 panorama
+summit 雪峰长轴越野 utility 101 40 45 6 3 93 spare
+quarry 石场双排皮卡 crew 104 39 40 4 4 82 boards
+desert 大漠单排皮卡 pickup 102 40 39 1 5 87 flat
+cove 浅湾钓鱼车 crew 99 38 42 4 3 78 boat
+canyon 峡谷露营皮卡 crew 108 40 44 4 4 80 tent
+pine 青松林业巡护 trail 88 39 44 4 3 83 ranger`],
+ ['旅行房车',`
+milk 牛奶旅行车 estate 88 36 36 4 3 92 rails
+lake 湖风单车旅行版 estate 95 38 37 4 3 91 bikes
+cedar 雪松滑雪版 estate 94 38 38 4 3 90 skis
+sail 风帆冲浪版 estate 91 37 37 4 2 88 surf
+cloud 云朵七座 minivan 96 39 42 6 3 85 roof
+plum 梅雨商务车 minivan 101 40 43 7 3 89 formal
+tea 茶山升顶房车 camper 105 39 48 4 4 77 poptop
+moon 月台旅居车 coach 121 40 54 5 5 72 awning
+star 星空观景房车 camper 112 40 49 4 4 74 solar
+camp 原野野营车 utility 97 39 43 4 4 84 tent`],
+ ['客运接驳',`
+city 杏林城市公交 bus 134 40 49 36 0 62 ac
+school 阳光校车 school 120 39 45 24 0 59 school
+shuttle 机场摆渡车 bus 129 40 47 32 1 58 shuttle
+port 港区通勤中巴 minibus 110 39 44 16 2 74 ac
+coach 远方长途客车 coach 136 40 53 35 3 82 luggage
+garden 花园观光车 tour 108 38 40 12 0 42 openbus
+access 无障碍接驳车 minibus 106 39 47 10 2 60 accessible
+night 星夜卧铺大巴 coach 133 40 55 20 4 78 sleeper
+taxibus 合乘小巴 minivan 99 38 44 8 2 72 taxi
+loop 环湖敞顶巴士 tour 128 40 46 26 0 52 deck`],
+ ['物流货运',`
+box 云埠厢式货车 freight 116 40 45 1 8 76 box
+cool 农鲜冷藏车 freight 122 40 46 1 8 72 fridge
+post 绿邮投递车 panel 96 37 43 1 5 78 post
+express 同城快递车 panel 92 37 40 1 4 81 parcel
+timber 林场运木车 heavy 134 40 46 1 11 64 logs
+steel 钢材平板车 heavy 130 40 45 1 12 68 pipes
+crate 果园栏板货车 freight 111 39 43 1 7 71 crates
+container 码头集装箱车 heavy 138 40 49 1 14 67 container
+tow 平板清障车 heavy 127 40 43 1 6 73 tow
+moving 喜迁搬家车 freight 119 39 45 2 9 70 moving`],
+ ['工程机械',`
+mixer 工地搅拌车 heavy 125 40 47 1 7 58 drum
+tipper 矿区自卸车 heavy 120 40 48 1 10 60 dump
+crane 伸臂起重车 heavy 132 40 45 1 5 54 crane
+bucket 高空作业车 freight 109 39 44 1 3 63 lift
+roller 道路压路机 tractor 89 40 42 0 0 35 roller
+loader 场站装载机 tractor 97 40 43 0 2 38 scoop
+repair 工务检修车 crew 106 39 42 4 3 71 repair
+paver 道路养护车 freight 118 39 44 2 6 62 cones
+excavate 履带挖掘机 tractor 95 40 45 0 1 28 dig
+pump 混凝土泵车 heavy 135 40 48 1 6 53 pump`],
+ ['市政环卫',`
+water 城南洒水车 freight 118 40 44 1 7 60 tank
+sweep 街巷清扫车 tractor 84 38 42 1 1 39 brushes
+waste 压缩垃圾车 heavy 121 40 46 1 8 61 compactor
+cycle 分类回收车 freight 112 39 42 1 6 65 recycle
+snow 高原除雪车 freight 108 40 44 1 4 55 plough
+drain 管网疏通车 heavy 123 40 46 1 5 59 spool
+power 电力抢修车 freight 111 40 43 2 4 69 power
+tree 园林绿化车 pickup 98 38 40 1 4 72 plants
+park 公园巡园车 microvan 75 35 38 3 2 50 ranger
+salt 冬季撒布车 heavy 113 40 44 1 6 58 grit`],
+ ['公共勤务',`
+patrol 城区巡逻警车 saloon 86 37 34 4 2 96 police
+police 交通巡查车 crossover 90 38 41 4 3 91 police
+command 移动指挥车 panel 109 40 47 4 3 79 command
+rescue 山地救援车 expedition 103 40 46 5 4 81 rescue
+fire 城市消防车 heavy 127 40 49 5 6 77 engine
+ladder 云梯消防车 heavy 139 40 49 3 5 70 ladder
+flood 防汛排涝车 freight 126 40 46 2 7 66 flood
+army 驻军后勤运输车 heavy 125 40 48 2 9 72 tarp
+relief 驻军救灾越野车 utility 100 40 45 6 3 81 relief
+beach 海滩救生车 crew 104 39 42 4 3 82 lifeguard`],
+ ['医疗保障',`
+med 急救救护车 panel 103 39 46 4 3 90 ambulance
+icu 重症监护车 freight 115 40 46 4 4 83 icu
+blood 流动献血车 coach 128 40 51 12 3 72 blood
+clinic 巡回医疗车 coach 131 40 52 10 4 70 clinic
+baby 新生儿转运车 minivan 97 38 42 4 2 87 ambulance
+care 社区护理车 microvan 81 35 40 3 2 76 care
+lab 移动检验车 panel 108 39 48 3 4 74 lab
+vet 动物救护车 panel 101 38 45 2 4 77 vet
+medbike 湖区急救越野车 trail 90 39 43 4 2 85 medic
+supply 医疗物资冷链车 freight 114 39 45 1 7 78 vaccine`],
+ ['街市与田野',`
+bread 面包流动车 panel 95 37 44 1 4 64 bread
+coffee 银杏咖啡车 microvan 79 36 42 1 2 60 coffee
+ice 夏日冰淇淋车 panel 90 37 45 1 3 62 ice
+kitchen 灾区炊事车 heavy 128 40 48 3 7 63 kitchen
+book 流动图书馆 coach 122 40 49 8 6 65 library
+media 电视转播车 panel 107 39 46 4 3 78 satellite
+news 采访旅行车 estate 89 37 37 4 2 91 news
+tractor 松泽农用拖拉机 tractor 82 39 41 0 2 41 farm
+hay 牧场运草车 freight 108 39 42 1 6 63 hay
+flower 鲜花售卖车 pickup 93 37 39 1 4 71 flower`]
+];
+export const groups=['常用六款',...series.map(([group])=>group)];
+const shapes={
+ // Front and rear glass feet, then roof returns. Axles follow the overhang.
+ micro:[-.82,.67,-.66,.31,2],mini:[-.88,.72,-.78,.5,2],hatch:[-.8,.57,-.66,.23,2],
+ microvan:[-.9,.8,-.84,.57,3],crossover:[-.81,.55,-.67,.25,3],
+ coupe:[-.67,.56,-.29,.19,1],roadster:[-.54,.47,-.42,.17,1],saloon:[-.69,.55,-.4,.22,2],
+ executive:[-.71,.52,-.48,.21,3],liftback:[-.82,.57,-.44,.23,2],
+ limousine:[-.79,.68,-.64,.43,4],vintage:[-.74,.35,-.61,.21,2],
+ fastback:[-.86,.57,-.36,.22,2],shooting:[-.85,.52,-.64,.14,3],
+ trail:[-.85,.45,-.79,.29,2],utility:[-.87,.52,-.8,.27,3],expedition:[-.9,.55,-.81,.24,3],
+ estate:[-.89,.58,-.77,.27,3],minivan:[-.92,.72,-.82,.42,4],camper:[-.93,.8,-.87,.65,3],
+ pickup:[-.06,.61,.02,.38,1],crew:[-.32,.66,-.26,.41,2],
+ bus:[-.94,.95,-.92,.87,7],school:[-.9,.71,-.85,.58,6],minibus:[-.91,.83,-.86,.65,5],
+ coach:[-.92,.94,-.87,.79,6],tour:[-.94,.91,-.88,.83,5],panel:[-.92,.79,-.85,.54,3],
+ freight:[.24,.88,.28,.74,1],heavy:[.32,.91,.35,.78,1],tractor:[-.42,.27,-.35,.2,1]
+};
+export const catalog=Object.create(null),extended=[];
+for(const [g,[group,list]] of series.entries())for(const row of list.trim().split('\n')){
+ const [id,name,body,L,W,Z,S,C,K,kit]=row.split(' ');
+ const [l,w,z,seats,boxes,top]=[+L/2,+W/2,+Z,+S,+C,+K];
+ const [a,b,lo,hi,panels]=shapes[body],platform=['heavy','freight','pickup','crew'].includes(body);
+ const r=body==='tractor'?10:body==='heavy'||g===3?9:l>49?8:6+Math.floor(l/21);
+ const h=platform?21:Math.round(z*.53);
+ const style='v-'+id;
+ const model=[l,w,h,z,-l+r+6,l-r-5,l*a,l*b,l*lo,l*hi,r];
+ const axles=l>=60&&body==='heavy'||l>64&&body==='coach'?3:2;
+ const rough=g===3||['rescue','relief','flood','medic','ranger','snow','plough'].includes(kit);
+ const turn=+(Math.min(8.6,245/l+(g===2?1.4:0))).toFixed(2);
+ const accel=Math.round(15900/l*(top/90)**.5+(g===2?120:0));
+ const price=Math.round((l*3+seats*2+boxes*7+(g>4?110:0)+(g===2?130:0))/5)*5;
+ catalog[style]={id:style,name,model,kit,body,panels,group:g+1,category:group,axles,rough,platform};
+ extended.push([name,Math.floor(top/.15),accel,turn,style,seats,boxes,price])
+}
+export const workingKits=['ladder','dig','dump','drum','crane','lift','power','pump','scoop','plough','grit','tow','coffee','ice','bread','awning','library'];

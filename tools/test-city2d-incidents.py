@@ -1,0 +1,74 @@
+"""Passenger warning, custody, reload, branch consequences and asset continuity.
+Run with a fresh isolated preview. Optional INCIDENT_OUTCOME selects assertions,
+never a request field. The deterministic fixture runs in the test process only.
+"""
+from playwright.sync_api import sync_playwright
+import os, time
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    actors=b.new_context(viewport={'width':1240,'height':810})
+    p=actors.new_page()
+    url=os.getenv('CITY_URL','http://127.0.0.1:3035')
+    api=url+'/api/world/society'
+    errors=[]
+    p.set_default_timeout(27000)
+    p.on('pageerror',lambda e:(errors.append(str(e)),print(e,flush=True)))
+    def hit(label,root='#transport'):
+        p.locator(root).get_by_role('button',name=label,exact=True).first.click()
+    def scene(stage):
+        p.wait_for_selector('#incident[open][data-stage="'+stage+'"]')
+        if os.getenv('ART_CHECK'):p.screenshot(path='/tmp/event-'+stage+'.png')
+    def board():
+        p.click('#mobility');hit('轨道交通');hit('直达杏林广场')
+        p.click('[data-place^=tram-]')
+        p.wait_for_function("game.dataset.route==='idle' && game.dataset.near.startsWith('tram-')")
+        p.click('#action');hit('上车出发')
+        hit('争抢驾驶权')
+        scene('warning')
+    def data():
+        return actors.request.get(api).json()
+    p.goto(url+'/life')
+    p.click('[href="/city2d"]')
+    p.wait_for_selector('#pocket')
+    board();hit('收手，继续乘车','#incident')
+    p.wait_for_selector('#incident:not([open])',state='attached')
+    assert 'incident' not in data()['me']
+    print('Withdrew safely',flush=True)
+    board();hit('仍要争抢驾驶权','#incident')
+    p.wait_for_selector('#incident:is([data-stage=driving],[data-stage=custody])')
+    if p.get_attribute('#incident','data-stage')=='driving':
+        scene('driving')
+        p.reload();scene('driving')
+        hit('停车配合','#incident')
+    scene('custody')
+    p.reload();scene('custody')
+    print('Detained and restored after reload',flush=True)
+    hit_release=p.locator('#incident button:has-text("办理离所")')
+    hit_release.click(timeout=55000)
+    p.wait_for_selector('#game[data-near="district-0-1"]')
+    print('Police station release',flush=True)
+    if os.getenv('INCIDENT_OUTCOME')=='legacy':
+        p.click('#civic');hit('车队','#society')
+        p.locator('#society button:has-text("登记 140 元")').first.click()
+        p.wait_for_selector('#society button:has-text("驾驶营运车")')
+        p.keyboard.press('Escape')
+        before=data()
+        for i in range(2):
+            if i:p.set_viewport_size({'width':390,'height':850})
+            board();hit('仍要争抢驾驶权','#incident')
+            scene('driving')
+            hit('拒绝停车','#incident');scene('lastCall')
+            hit('确认拒停，承担风险','#incident');scene('dead')
+            p.reload();scene('dead')
+            if not i:p.locator('#incidentChoices button').first.click()
+            else:
+                p.fill('#incidentChoices input','顾北')
+                hit('创建角色并继承','#incident')
+            p.wait_for_selector('#incident:not([open])',state='attached')
+            v=data()
+            assert v['life']['generation']==i+2 and v['account']==before['account']
+            assert v['me']['caravan']==before['me']['caravan']
+            if i:assert v['life']['name']=='顾北'
+            print('Successor',v['life']['name'],v['account'],flush=True)
+    assert not errors,errors
+    b.close()

@@ -4,7 +4,7 @@ import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
-import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r64';
+import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r69';
 
 // A permanent address is independent of exploration order and cache eviction.
 export const across=3360,deep=2610,north=1310;

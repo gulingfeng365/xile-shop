@@ -1,7 +1,9 @@
+import {fleet,colors,liveries} from '../../site/city2d-fleet.js';
 import {across,deep,north} from '../../site/city2d-roam.js';
 import {height,width,offset} from '../../site/city2d-region.js';
 import {RuleError} from './model.mjs';
 
+const styles=new Set(['tram',...fleet.map(v=>v[4])]);
 // Positions are ephemeral visual hints, never authority for money or roles.
 export async function presence(db,user,a,stamp=Date.now()){
  if(a.leave===true){
@@ -15,10 +17,11 @@ export async function presence(db,user,a,stamp=Date.now()){
  const vehicle=street&&a.vehicle===true;
  const item=street&&['bubble','umbrella','flute','camera','kite','lantern'].includes(a.item)?a.item:'';
  const detail=vehicle?{
-  style:['compact','sedan','wagon','suv','van','truck','tram'].includes(a.style)?a.style:'sedan',
-  paint:Number.isInteger(a.paint)&&a.paint>=0&&a.paint<=5?a.paint:0,
+  style:styles.has(a.style)?a.style:'sedan',
+  livery:Number.isInteger(a.livery)&&a.livery>=0&&a.livery<liveries.length?a.livery:0,
+  paint:Number.isInteger(a.paint)&&a.paint>=0&&a.paint<colors.length?a.paint:0,
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
-  brake:!!a.brake
+  brake:!!a.brake,working:a.working===true
  }:{item,playing:!!item&&a.playing===true};
  const row=await db.prepare(`INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)
    ON CONFLICT(actor) DO UPDATE SET room=excluded.room,x=excluded.x,y=excluded.y,

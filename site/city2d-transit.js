@@ -1,14 +1,15 @@
+import {catalog,groups,workingKits} from './city2d-catalog.js';
 import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
-import {fleet} from './city2d-fleet.js';
+import {liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
 import {towns} from './city2d-jobs.js';
-import {districts} from './city2d-roam.js?v=r64';
-import {width,originY} from './city2d-region.js?v=r64';
-import {vehicleScene} from './city2d-art.js?v=r64';
+import {districts} from './city2d-roam.js?v=r69';
+import {width,originY} from './city2d-region.js?v=r69';
+import {vehicleScene} from './city2d-art.js?v=r69';
 
 export const cars=fleet;
-export const colors=['#287bba','#df7540','#4f9170','#e4b23f','#aa5252','#e8ddbe'];
+export {colors};
 export const stops=new Map([...districts,['大学路',1,0],['东湖花市',0,1],['喜乐市政厅',60,4],
  ['喜乐大学城',61,4],['松泽湖畔',210,81],['云埠码头',424,174]].map(([name,i,j])=>[name,{name,i,j}]));
 export const lines=[
@@ -67,7 +68,7 @@ export function itinerary(from,to,network=lines){
   }
  }
 }
-export function transport({position,arrive,garage,drive,locate}){
+export function transport({position,arrive,garage,drive,locate,paintModel,decorate,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
@@ -127,10 +128,12 @@ export function transport({position,arrive,garage,drive,locate}){
  }
  function ride(){
   const leg=trip[0],{line}=leg;
-  const wait=boarding===line?railClock(performance.now()).next:0;
+  const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
+  const wait=(boarding===line?railClock(performance.now()).next:0)+(disruption?3:0);
   boarding=null;
   const start=performance.now()+wait*1000;
   reset(line.mode+' · '+line.name);
+  if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
   let alight=false;
@@ -143,7 +146,17 @@ export function transport({position,arrive,garage,drive,locate}){
    ride()
   }
   btn(panel,'跳到下一站',next);
+  let interfere;
+  if(line.mode==='有轨电车'&&canChallenge()){
+   interfere=btn(panel,'争抢驾驶权',()=>{
+    const target=stops.get(leg.to);
+    cancelAnimationFrame(frame);trip=null;boarding=null;dialog.close();
+    challenge(leg,()=>arrive(target,line.mode))
+   });
+   interfere.disabled=!!wait
+  }
   draw(line.mode,line.color,null,t=>{
+   if(interfere)interfere.disabled=t<start;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    progress.value=Math.max(0,t-start);if(progress.value>=progress.max)next()
   })
@@ -156,17 +169,58 @@ export function transport({position,arrive,garage,drive,locate}){
   for(const [label,angle] of [['正面',Math.PI/2],['侧面',0],['斜前',.58],['车尾',-1.94]])
    btn(turn,label,()=>screen.dataset.angle=angle);
   note(name+' · 最高 '+Math.round(top*.15)+' km/h · 加速至极速 '+(top/accel).toFixed(1)+' 秒');
+  const spec=catalog[style],group=modelGroup(selected);
+  screen.dataset.model=style;
+  const selector=add(panel,'section','');selector.className='catalog';
+  const picker=add(selector,'select','');picker.setAttribute('aria-label','车型分类');
+  groups.forEach((label,i)=>picker.add(new Option(label+' · '+(i===0?6:10),i)));
+  picker.value=String(group);
+  const search=add(selector,'input','');search.type='search';search.placeholder='搜索 '+cars.length+' 款车型';
+  search.setAttribute('aria-label','查找车辆');
   const row=add(panel,'div','');
-  cars.forEach(([title],i)=>btn(row,title,()=>{selected=i;carsPage()}).setAttribute('aria-pressed',i===selected));
-  const palette=add(panel,'div','车漆　');
+  function choose(i){
+   selected=i;paint=paintFor(garage(),i);screen.dataset.working='false';carsPage()
+  }
+  function fill(){
+   row.replaceChildren();
+   const term=search.value.trim();
+   for(const [i,[title]] of cars.entries()){
+    if(term?!title.includes(term):modelGroup(i)!==Number(picker.value))continue;
+    const item=btn(row,title,()=>choose(i));
+    item.dataset.model=cars[i][4];item.setAttribute('aria-pressed',String(i===selected))
+   }
+   if(!row.children.length)row.textContent='未找到车型，试试“消防”或“旅行”'
+  }
+  picker.onchange=()=>choose(cars.findIndex((_,i)=>modelGroup(i)===Number(picker.value)));
+  search.oninput=fill;fill();
+  note((spec?.axles||2)+' 轴 · '+cars[selected][5]+' 位乘客 · '+cars[selected][6]+' 箱货'+(spec?.rough?' · 可通行风雨路段':''));
+  if(spec&&workingKits.includes(spec.kit)){
+   const control=btn(panel,'演示作业',()=>{screen.dataset.working=String(screen.dataset.working!=='true');control.setAttribute('aria-pressed',screen.dataset.working)});
+   control.setAttribute('aria-pressed',screen.dataset.working||'false')
+  }
+  screen.dataset.paint=paint;
+  const finish=liveryFor(garage(),selected);
+  screen.dataset.livery=finish;
+  const palette=add(panel,'div','车漆 · '+paintNames[paint]+'　');
+  btn(palette,'原厂色',()=>{paint=stockPaint(selected);paintModel(selected,null);decorate(selected,0);carsPage()});
+  add(palette,'br','');
   colors.forEach((color,i)=>{
-   const b=btn(palette,i===paint?'✓':'',()=>{paint=i;carsPage()});
-   b.style.background=color;b.className='swatch';b.setAttribute('aria-label',['蓝','橙','绿','黄','红','米白'][i])
+   const b=btn(palette,i===paint?'✓':'',()=>{paint=i;paintModel(selected,i);carsPage()});
+   b.style.background=color;b.className='swatch';b.setAttribute('aria-label',paintNames[i]);
+   b.setAttribute('aria-pressed',String(paint===i));b.title=paintNames[i]
   });
+  const trim=add(palette,'select','');
+  trim.setAttribute('aria-label','车身涂装');
+  liveries.forEach((name,i)=>trim.add(new Option('涂装 · '+name,i)));
+  trim.value=String(finish);
+  trim.onchange=()=>{
+   const n=Number(trim.value);
+   decorate(selected,n);screen.dataset.livery=n
+  };
   const info=garage();
   note('本机车库 · 累计行驶 '+(info.distance/24000).toFixed(2)+' km');
   btn(panel,'调车并驾驶',()=>{dialog.close();drive(selected,paint)}).className='primary';
-  for(const dir of [-1,1])btn(panel,dir===-1?'驶向北方':'驶向南方',()=>{
+  for(const dir of [-1,1,-2])btn(panel,dir===-2?'驶向西方':dir===-1?'驶向北方':'驶向南方',()=>{
    dialog.close();drive(selected,paint,dir)
   });
   if(info.parked)btn(panel,'导航到停车处',()=>{dialog.close();locate(info.parked)})
@@ -195,12 +249,13 @@ export function transport({position,arrive,garage,drive,locate}){
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
  dialog.onclose=()=>cancelAnimationFrame(frame);
  return (station,mode)=>{
+  ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position();from=station?.name||nearest(x,y).name;
   boarding=railways.find(r=>r.mode===mode&&r.path.includes(from))||null;
   if(boarding){
    const idx=boarding.path.indexOf(from);
    to=boarding.path[idx+1]||boarding.path[idx-1]
   }else to=from==='银杏路'?'湖畔公园':'银杏路';
-  ({selected,paint}=garage());dialog.showModal();plan(boarding)
+  dialog.showModal();plan(boarding)
  }
 }

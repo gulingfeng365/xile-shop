@@ -3,19 +3,29 @@ from pathlib import Path
 import base64
 import gzip
 import json
+import argparse
+import re
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--integrated', action='store_true',
+                    help='emit the combined module beside development/society/entry.mjs')
+integrated = parser.parse_args().integrated
 
 site = Path(__file__).resolve().parents[1] / 'site'
 assets = {}
 for name in ('city2d.html','city2d.css','city2d.js','city2d-art.js',
-             'city2d-region.js','city2d-roam.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic.js','city2d-vehicles.js','city2d-pocket.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-society.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
+             'city2d-region.js','city2d-roam.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic.js','city2d-vehicles.js','city2d-pocket.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-society.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
-    if name == 'city2d.html':
+    # Keep the previous release's dependencies separate when falling back.
+    content = re.sub(r'''(city2d(?:-[a-z]+)?\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
+                     r'\1?v=r69', content)
+    if name == 'city2d.html' and not integrated:
         content = content.replace('<body>', '<body data-static-map>')
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
 print('const files = '+json.dumps(assets)+';')
 print("""
-export default {
+const assets = {
   async fetch(request) {
     let path = new URL(request.url).pathname;
     if (path === '/city2d' || path === '/city2d/') path = '/city2d.html';
@@ -25,8 +35,13 @@ export default {
     const stream = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
     return new Response(request.method === 'HEAD' ? null : stream, {headers:{
       'Content-Type': mime+'; charset=utf-8', 'Cache-Control':'no-cache',
-      'X-Content-Type-Options':'nosniff','X-City2D-Version':'transit-r64'
+      'X-Content-Type-Options':'nosniff','X-City2D-Version':'transit-r69'
     }});
   }
 }
 """)
+
+if integrated:
+    print("import {officialEntry} from './entry.mjs'; export default officialEntry(assets);")
+else:
+    print('export default assets;')

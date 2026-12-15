@@ -6,7 +6,7 @@ export async function hash(token){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
-async function sample(env){
+export async function sample(env){
  const res=await env.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
  const t=await res.json();
  if(!res.ok||!Number.isSafeInteger(t.worldMs)||t.worldMs<0||(!t.paused&&t.rate!==50))

@@ -1,4 +1,6 @@
-import {fleet} from './city2d-fleet.js';
+import {incidentDialog} from './city2d-incident.js';
+import {groups} from './city2d-catalog.js';
+import {modelGroup,fleet} from './city2d-fleet.js';
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
@@ -8,7 +10,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
- let queued,reading,endTimer;
+ let queued,reading,endTimer,fleetGroup=0;
  let data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
@@ -20,6 +22,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   const box=el(body,'article');el(box,'b',name);el(box,'p',detail);return box
  };
  const action=(root,label,type,args={},disabled=false)=>button(root,label,()=>sync({type,...args}),disabled||data.paused);
+ const incident=incidentDialog(sync,travel,clear);
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
  function show(n=tab){
   tab=n;body.scrollTop=0;render()
@@ -47,6 +50,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    if(!data)return;
    const weather=data.weather[city];
    button(r,weather.sky+' · '+weather.consequence,()=>show(6));
+   const district=data.districts[city];
+   if(district.delayUntil>data.now){
+    const row=card('有轨电车临时调整','乘客候车时间延长。'+(district.rides?.[13]===data.tick?'接驳已派单。':'有 4 个以上客座的营运车可以支援。'));
+    button(row,'查看接驳委托',()=>show(9))
+   }
+   if(district.shuttleRiders)el(r,'p','接驳车累计接送 '+district.shuttleRiders+' 人次');
    const active=data.projects.filter(x=>x.city===city&&!x.finished);
    button(body,active.length?'街坊求助 · '+active.map(p=>p.title).join('、'):'发起街坊活动',()=>show(6));
    el(body,'h3','城市消息');
@@ -68,7 +77,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    const car=me.caravan,ride=me.ride;
    if(!car){
     card(towns[city]+' · 营运登记','登记一辆车承接本城客货订单。自用车库仍可免费开车。转让时按车况折算，最高返还一半。');
+    const list=el(body,'select');list.setAttribute('aria-label','营运车型分类');
+    groups.forEach((name,i)=>list.add(new Option(name,i)));
+    list.value=String(fleetGroup);list.onchange=()=>{fleetGroup=Number(list.value);render()};
     fleet.forEach(([name,,,,,seats,boxes,price],model)=>{
+     if(modelGroup(model)!==fleetGroup)return;
      const row=card(name,seats+' 位乘客 · '+boxes+' 箱货');
      action(row,'登记 '+price+' 元','registerCar',{model,price,city})
     });return
@@ -79,11 +92,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
     button(intro,'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)});
     action(intro,'保养 12 元','serviceCar',{},car.condition===100);
     action(intro,'转让收回 '+Math.floor(price*car.condition/200),'sellCar',{plate:car.plate});
-    el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。');
+    el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。专用车辆还可承接本城公共委托。');
     for(const q of data.rideBoard){
-     const row=card(q.title+' · '+q.pay+' 元',firms[q.origin].name+' → '+firms[q.destination].name+' · '+(q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人'));
+     const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
      const fits=q.seats<=seats&&q.boxes<=boxes;
-     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind},!fits||car.condition<10)
+     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
     }
    }else{
     const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/50000))+' 秒后签收');
@@ -94,6 +107,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    return
   }
   if(tab===8){
+   for(const q of data.streetAlerts||[])if(q.city===city&&!q.mine){
+    const scene=card('有轨电车 · 现场求助','有乘客干扰驾驶，可协助现场处置。');
+    if(!q.team)action(scene,'协助疏导 · 5 体力','interveneRide',{number:q.number,help:'team'});
+    if(!q.aid)action(scene,'联系急救 · 5 体力','interveneRide',{number:q.number,help:'aid'})
+   }
    const {units,call:q}=data.services[city],u=me.unit;
    const intro=card(towns[city]+' · 联合勤务',u?towns[u.city]+branches[u.branch].name+' · '+branches[u.branch].posts[u.role]+' · 成功协作 '+(me.record[u.branch]||0)+' 次':'队籍独立于本职工作。居民也能参与，专长影响体力和效率。参与行动前报到可领取勤务津贴。');
    if(u){
@@ -307,6 +325,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
+   if(data.life){
+    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    el(box,'p','家人 · '+life.family.map(q=>q.kin+' '+q.name).join('　'));
+    action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
+    if(life.estatePay)action(box,'领取上代工资 '+life.estatePay,'estatePay');
+    for(const entry of life.record.slice(0,4))el(box,'p',entry)
+   }
    if(employer){
     const j=industries[employer.sector].jobs[me.role];
     const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时，约 4 分 48 秒。离线暂停计时。');
@@ -388,9 +413,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    if(command&&!heartbeat)pending=null;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather);last=performance.now();
    clearTimeout(endTimer);
-   cab.observe(data.me.tram);
+   cab.observe(data.me.tram);incident.observe(data);
    const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);
-   if(work&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
+   if(work&&!data.me.incident&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
     const remaining=(shiftMs-work.elapsed)/50;
     if(remaining<=12000)endTimer=setTimeout(()=>{
      if(!document.hidden)sync({type:'pulse'})
@@ -412,7 +437,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   }catch(e){
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
-   if(cab.active())cab.error(e.message);
+   incident.error(e.message);if(cab.active())cab.error(e.message);
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
   }finally{busy=false;if(queued){const next=queued;queued=null;sync(next)}}
  }
@@ -426,15 +451,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
+  if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
+  if(data?.me.incident&&!document.hidden){sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&((data.me.work||data.me.assignment)?.elapsed<shiftMs||cab.active()&&data.me.tram))sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- return {open,tramPost:sync,unit:()=>data?.me.unit,contact(index){
+ return {open,generation:()=>data?.life?.generation||1,
+  delay:city=>data?.districts[city]?.delayUntil>data?.now+(data?.paused?0:(performance.now()-last)*50),
+  challenge:incident.begin,alerts:()=>data?.streetAlerts||[],tramPost:sync,unit:()=>data?.me.unit,contact(index){
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
   if(!data.me.friends?.[index])sync({type:'introduce',resident:index})

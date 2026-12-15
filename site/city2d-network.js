@@ -170,3 +170,37 @@ export function parkEntrances(c){
  }
  sign(c,114,398,'湖底隧道','隧');sign(c,696,398,'湖底隧道','隧')
 }
+
+// A temporary section through the landscape shows just the occupied tunnel.
+// The deck, lake and normal pedestrian routes remain visible from the surface.
+export function tunnelView(c,tile,heading){
+ const lake=tile.lake,vertical=!lake||Math.abs(Math.sin(heading))>.7;
+ const length=lake?(vertical?584:704):322,half=lake?47:85;
+ c.save();
+ c.translate(tile.x+420,tile.y+(lake?(vertical?360:440):399));
+ if(vertical)c.rotate(Math.PI/2);
+ c.translate(-length/2,0);
+ const shade=c.createLinearGradient(0,-half-14,0,half+14);
+ for(const [v,k] of [[0,'#302a2370'],[.04,'#27393c'],[.12,'#2c393a'],[.45,'#535f5e'],[.87,'#344342'],[.96,'#253236'],[1,'#352a2177']])shade.addColorStop(v,k);
+ rect(c,0,-half-14,length,2*half+28,shade,5);
+ for(const s of [-1,1]){
+  rect(c,0,s*half-2,length,4,'#cac5a1');
+  rect(c,0,s*half-1,length,2,'#e8d7a4');
+  for(let u=0;u<length-14;u+=18)rect(c,u,s*(half+7)-3,9,6,'#9b7a4a');
+  for(let u=17;u<length-12;u+=65){
+   const glow=c.createRadialGradient(u,s*half,0,u,s*half,48);
+   glow.addColorStop(0,'#ffc86984');glow.addColorStop(1,'#f3d39100');
+   rect(c,u-48,s*half-48,96,96,glow);
+   rect(c,u-8,s*(half+4)-3,16,6,'#ffe39f',2);
+   rect(c,u-6,s*(half+4)-2,12,4,'#fffbee',2)
+  }
+  if(!lake)for(let x=5;x<length-15;x+=33)rect(c,x,s*44-1,16,2,'#fff5cf');
+  for(let x=38;x<length-20;x+=120){
+   const y=s*22;
+   line(c,x-8*s,y,x+9*s,y,pale,2);
+   for(const d of [-1,1])line(c,x+9*s,y,x+4*s,y+4*d,pale,2)
+  }
+  line(c,0,s*2,length,s*2,gold,2)
+ }
+ c.restore()
+}

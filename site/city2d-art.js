@@ -1,3 +1,4 @@
+import {catalog} from './city2d-catalog.js';
 import {roadDetails,parkEntrances} from './city2d-network.js';
 import {rooftop,forecourt} from './city2d-towers.js';
 import {boulevard,trackScene} from './city2d-boulevard.js';
@@ -671,9 +672,10 @@ export function vehicleScene(canvas,t,mode,color,style){
   r(0,52,450,76,'#727e75');r(0,50,450,5,'#d3bf99');
   for(const x of [4,40,76,355,391,427])r(x,91,20,3,'#ffe5ad',1);
   o(225,92,99,27,'#62736b');o(225,90,98,25,'#97a397');o(225,90,95,23,'#829386');
-  const scale=style==='truck'?1.34:style==='van'||style==='suv'?1.46:1.56;
+  const variant=catalog[style];
+  const scale=variant?Math.min(1.6,76/(variant.model[3]+variant.model[0]*.35+(variant.platform?12:0))):style==='truck'?1.34:style==='van'||style==='suv'?1.46:1.56;
   c.save();c.translate(225,86);c.scale(scale,scale);
-  motor(c,0,0,Number(canvas.dataset.angle??.58),color,false,style,{pitch:.42});
+  motor(c,0,0,Number(canvas.dataset.angle??.58),color,false,style,{pitch:.42,time:t,livery:Number(canvas.dataset.livery)||0,working:canvas.dataset.working==='true'});
   c.restore()
  }
  else{

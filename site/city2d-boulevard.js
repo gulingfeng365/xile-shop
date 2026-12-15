@@ -1,3 +1,4 @@
+import {streetCar} from './city2d-fleet.js';
 import {section,railClock,railways} from './city2d-corridors.js';
 import {transitVehicle} from './city2d-vehicles.js';
 import {signalPhase} from './city2d-streets.js';
@@ -129,18 +130,44 @@ export function boulevard(c,tile){
  }
  c.restore()
 }
-export function corridorFlow(tile,t){
+// Each lane reaches the stop bar on red, waits, and leaves on green.
+// The endpoints and speed at the seam are independent of light timing.
+export function laneMotion(seconds,lane,dir,free=false){
+ const cycle=Math.floor((seconds+5)/10),t=seconds-cycle*10;
+ const reaction=.12+.19*lane+(dir<0?.14:0);
+ const halt=-3.38+.21*lane,go=-2.5+reaction,cross=go+1.93;
+ const stop=-159-8*lane;
+ function segment(a,b,u,v,start,end){
+  const f=(t-a)/(b-a),g=1-f;
+  return u+(v-u)*f*f*(3-2*f)+(b-a)*f*g*(g*start-f*end)
+ }
+ const x=free?84*t:t<halt?segment(-5,halt,-420,stop,84,0):t<go?stop:
+  t<cross?segment(go,cross,stop,0,0,113):segment(cross,5,0,420,113,84);
+ return {cycle,x,braking:!free&&t>=halt-.48&&t<go,stopped:!free&&t>=halt&&t<go}
+}
+export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
  for(const d of [-1,1])for(const [k,lane] of (q.tram?[78,119]:[29,72,117]).entries()){
-  const phase=t/10000+(k-1)*.108+d*.049+Math.sin(t/4100+k*5+d)*.032;
-  const turn=Math.floor(phase+.5),slot=q.n-d*turn;
-  if((slot+3*k+d)%3===0)continue;
-  const u=420+(phase-turn)*840*d,profile=section(q,u);
-  if(profile.mix<.4&&k>0)continue;
-  const slope=(section(q,u+2).mid-section(q,u-2).mid)/4;
-  rows.push({x:tile.x+u,y:tile.y+profile.mid+d*lane*profile.half/140,angle:(d===1?0:Math.PI)+Math.atan(slope),
-   color:['#cc6940','#e9ae4d','#33826a','#5886aa','#f2ddb7'][Math.abs(slot+k)%5],
-   shape:['compact','sedan','wagon','suv','van','truck'][Math.abs(slot+d*k)%6],spin:t*.0105})
+  const motion=laneMotion(t/1000,k,d,tile.network?.tunnel);
+  const slot=q.n-d*motion.cycle;
+  if((slot+4*k+d)%3===0)continue;
+  let u=420+motion.x*d;
+  const height=x=>{
+   const {mid,mix}=section(q,x);
+   return mid+d*(20+(lane-20)*mix)
+  };
+  if(section(q,u).mix<.55&&k>0)continue;
+  let brake=motion.braking;
+  // Hold the following vehicle clear of a stopped player or parked car.
+  if(vehicle&&Math.abs(height(u)+tile.y-vehicle.y)<29){
+   const gap=(vehicle.x-tile.x-u)*d;
+   if(gap>=0&&gap<128){u=vehicle.x-tile.x-128*d;brake=true}
+   if(gap<0&&gap>-105)continue
+  }
+  const slope=(height(u+2)-height(u-2))/4;
+  rows.push({x:tile.x+u,y:tile.y+height(u),angle:(d===1?0:Math.PI)+Math.atan(slope),
+   ...streetCar(slot*37+q.j*59+k*11+d,
+    ((q.j*7+Math.floor(slot/4)+k+(d>0?3:0))%6+6)%6),spin:u/8,brake})
  }
  return rows
 }

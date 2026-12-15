@@ -1,3 +1,5 @@
+import {catalog} from './city2d-catalog.js';
+import {equipment} from './city2d-coachwork.js';
 // Orthographic coachwork. Length, track and height live in separate axes.
 // Only the ground plane yaws. Z remains vertical at every heading.
 const tau=Math.PI*2,ink='#263e3c',rubber='#292f32',ivory='#fff4d1';
@@ -11,6 +13,7 @@ export const models={
  van:[48,20,21,44,-31,31,-45,37,-40,24,8.2],
  truck:[54,20,20,40,-34,33,1,45,6,32,9]
 };
+for(const [key,s] of Object.entries(catalog))models[key]=s.model;
 const tones=new Map();
 function tint(hex,f){
  const key=hex+f;
@@ -119,12 +122,23 @@ function roofRails(p,lo,hi,w,z){
 }
 export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movement={}){
  const [l,w,h,z,rear,front,a,b,lo,hi,r]=models[style]||models.sedan;
+ const spec=catalog[style],axles=spec?.axles===3?[rear,rear+2*r+2,front]:[rear,front];
  const p=shell(ctx,x,y,angle,movement.pitch);
  const {face,stroke,ring,band,side,end,visibleSide,visibleEnd}=p;
  const dark=tint(color,-.34),rim=tint(color,-.12),lit=tint(color,.24),shine=tint(color,.49);
+ const finish=movement.livery||0;
+ const contrast=finish%2?ivory:'#2c3439';
+ const roof=finish>0&&finish<=2?contrast:lit;
+ function stripes(start,end,width,height){
+  if(finish<3||end-start<4)return;
+  for(const d of [-1,1]){
+   const a=d*width*.1,b=d*width*.33;
+   face([[start,a,height],[end,a,height],[end,b,height],[start,b,height]],contrast,null)
+  }
+ }
  const spin=movement.spin||0,turn=movement.steer||0;
  p.shade(-l,l,w);
- for(const u of [rear,front])p.wheel(u,-side*(w-2),r,u===front?turn:0,spin,false);
+ for(const u of axles)p.wheel(u,-side*(w-2),r,u===front?turn:0,spin,false);
  const sill=ring(-l+2,l-2,w-1,5,4),lower=ring(-l,l,w,h-4,4),belt=ring(-l+1,l-1,w-1,h,5);
  band(sill,lower,[rim,dark,dark,rim,color,rim,dark,dark]);
  band(lower,belt,[lit,color,rim,color,lit,color,rim,color],rim,.5);
@@ -134,6 +148,8 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
   stroke([[b+1,d*(w-6),h],[l-7,d*(w-8),h]],shine,1.35);
   stroke([[a-1,d*(w-6),h],[-l+6,d*(w-7),h]],rim,.8)
  }
+ stripes(b+1,l-3,w,h);
+ if(!spec?.platform&&style!=='truck')stripes(-l+3,a-1,w,h);
  if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake);
  if(visibleSide>.06){
   const v=side*w,mid=(lo+hi)/2;
@@ -142,7 +158,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
   for(const u of [a+8,mid+4])stroke([[u,v,h-3],[u+4,v,h-3]],ivory,1.35);
   stroke([[-l+7,v,h-6],[l-7,v,h-6]],'#fff3cc55',1.2)
  }
- for(const u of [rear,front]){
+ for(const u of axles){
   const v=side*w;
   if(visibleSide>.12){
    const arch=Array.from({length:13},(_,n)=>[u+(r+1)*Math.cos(n*Math.PI/12),v,r+(r+1)*Math.sin(n*Math.PI/12)]);
@@ -150,6 +166,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
   }
   p.wheel(u,v-.9*side,r,u===front?turn:0,spin,true)
  }
+ if(spec&&end>0)equipment(p,spec,color,dark,lit,movement,true);
  // The tapered cabin is its own hull. Front and rear glass are sloping planes.
  const base=ring(a,b,w-2,h+.2,2),top=ring(lo,hi,w-5,z-1,2);
  band(base,top,['#366364',rim,'#466f75',rim,'#31585d',rim,'#40686b',rim],ink,1);
@@ -167,14 +184,19 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
   stroke([at(t0,.86),at(t1,.86)],'#fbffe277',.65)
  }
  glass(2,.035,.965);glass(6,.05,.95);
- const panels=style==='compact'||style==='truck'?1:style==='wagon'||style==='suv'?3:2;
+ const panels=spec?spec.panels:style==='compact'||style==='truck'?1:style==='wagon'||style==='suv'?3:2;
  for(const i of [0,4])for(let k=0;k<panels;k++){
   if(style==='van'&&((i===0&&k===0)||(i===4&&k===1)))continue;
   glass(i,k/panels+.023,(k+1)/panels-.023)
  }
  const crown=ring(lo+1,hi-1,w-5.6,z+1,3);
- band(top,crown,rim,ink,.6);face(crown,lit,ink,.9);
+ band(top,crown,rim,ink,.6);face(crown,roof,ink,.9);
+ stripes(lo+2,hi-2,w,z+1.05);
  stroke([[lo+4,-w+8,z+1],[hi-4,-w+8,z+1]],shine,1.6);
+ if(spec){
+  if(end<0)equipment(p,spec,color,dark,lit,movement,true);
+  equipment(p,spec,color,dark,lit,movement,false)
+ }
  if(style==='truck'){
   const base=ring(-l+2,-2,w-1,h,2),lip=ring(-l+2,-2,w-1,h+7,2);
   band(base,lip,dark);face(lip,color);
@@ -195,7 +217,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
  }
  if(style==='wagon')face(ring(-17,hi-3,w-9,z+1.1,2),'#477273',ink,.8);
  if(style==='wagon'||style==='suv')roofRails(p,lo+3,hi-3,w,z+1);
- if(style==='suv'&&end<0&&visibleEnd>.3){
+ if((style==='suv'||spec?.kit==='spare')&&end<0&&visibleEnd>.3){
   const tyre=rad=>Array.from({length:18},(_,n)=>[-l-1,rad*Math.cos(n*tau/18),19+rad*Math.sin(n*tau/18)]);
   face(tyre(8),rubber);face(tyre(5),rim);face(tyre(2),ivory)
  }

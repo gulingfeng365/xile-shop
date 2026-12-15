@@ -70,3 +70,72 @@ test('Catch-up over a storm delivers pre-storm cargo at the same time as a runni
  assert.ok(s.people.driver.ride.received);
  assert.equal(s.firms[28].material,live.firms[28].material)
 });
+
+test('Only matching vehicles can claim a public commission and funding is conserved',async()=>{
+ const {rideBoard}=await import('./fleet.mjs');
+ for(const [i,effect] of ['schoolUntil','mealsUntil','passUntil','housingUntil','passUntil','support','fairUntil'].entries()){
+  const model=56+i*10+(i===2?4:0),kind=6+i,city=i%3;
+  const s=create(0);
+  act(s,'a',register(model,city));act(s,'b',register(model,city));act(s,'c',register(0,city));
+  const p=s.people.a,d=s.districts[city];
+  const [offer]=rideBoard(s,p);
+  assert.equal(offer.effect,effect);
+  const take={type:'acceptRide',tick:0,kind,pay:99999,model};
+  assert.throws(()=>act(s,'c',take),/供需/);
+  const start=s.treasury;
+  s.treasury=0;
+  assert.throws(()=>act(s,'a',take),/供需/);
+  s.treasury=start;
+  act(s,'a',take);
+  assert.equal(s.treasury,start-offer.pay);
+  assert.throws(()=>act(s,'b',take),/供需/);
+  advance(s,p.ride.due);
+  assert.equal(d[effect],effect==='support'?53:3);
+  act(s,'a',{type:'claimRide'});
+  assert.equal(p.caravan.income,offer.pay);
+  assert.throws(()=>act(s,'a',{type:'claimRide'}),/没有待处理/)
+ }
+});
+test('A road roller can restore a storm-closed freight route and release a stalled delivery',async()=>{
+ const {access}=await import('./weather.mjs');
+ const s=create(shiftMs*9);
+ act(s,'a',register(80,2));act(s,'b',register(4,2));
+ assert.equal(access(s,2),false);
+ act(s,'b',{type:'acceptRide',tick:9,kind:2});
+ act(s,'a',{type:'acceptRide',tick:9,kind:8});
+ advance(s,s.people.b.ride.due);
+ assert.ok(s.people.b.ride.delayed&&!s.people.b.ride.received);
+ advance(s,s.people.a.ride.due);
+ assert.equal(access(s,2),true);
+ assert.ok(s.people.b.ride.received)
+});
+test('Disrupted trams create shared relief work with stale request and self-dealing protection',async()=>{
+ const {view}=await import('./model.mjs');
+ const s=create(0);
+ for(const id of ['passenger','neighbor','other'])act(s,id,register(4));
+ function interrupt(id){
+  act(s,id,{type:'challengeRide',city:0,station:0,dir:1});
+  const q=s.people[id].incident;
+  act(s,id,{type:'rideDecision',choice:'continue',stage:q.stage,number:q.number});
+  if(q.stage==='driving')act(s,id,{type:'rideDecision',choice:'stop',stage:q.stage,number:q.number})
+ }
+ interrupt('passenger');
+ const active=id=>view(s,id).rideBoard.find(r=>r.effect==='shuttle');
+ assert.ok(!active('passenger'));
+ const offer=active('neighbor');
+ assert.equal(offer.seats,7);
+ const accept={type:'acceptRide',tick:0,kind:13,disruption:offer.disruption};
+ assert.throws(()=>act(s,'neighbor',{...accept,disruption:0}));
+ act(s,'neighbor',accept);
+ assert.ok(!active('other'));
+ const fork=structuredClone(s);
+ advance(s,s.people.neighbor.ride.due);
+ assert.equal(s.districts[0].delayUntil,0);
+ assert.equal(s.districts[0].shuttleRiders,7);
+ advance(s,s.people.passenger.incident.due);
+ act(s,'passenger',{type:'rideDecision',stage:'custody',number:1,choice:'finish'});
+ assert.ok(!active('passenger'));
+ fork.districts[0].disruptions++;
+ advance(fork,fork.people.neighbor.ride.due);
+ assert.ok(fork.districts[0].delayUntil>fork.now)
+});

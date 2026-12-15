@@ -1,3 +1,4 @@
+import {incidentActions,incidentView,handleIncident} from './incidents.mjs';
 import {tramActions,tramAction} from './tram.mjs';
 import {fleetActions,progressRides,processSubcontracts,fleetAct,rideBoard} from './fleet.mjs';
 import {serviceActions,advanceServices,unitsView,perform,publicShift} from './service.mjs';
@@ -110,7 +111,7 @@ function tickCases(s){
   }else if(c.due<=s.tick)examine(s,c)
  }
 }
-function active(p,now){return p.work&&now-p.work.last<=12000*50&&p.work.elapsed<period}
+function active(p,now){return !p.incident&&p.work&&now-p.work.last<=12000*50&&p.work.elapsed<period}
 function addSite(s,f){
  const count=s.firms.reduce((n,g)=>n+(g.city===f.city?(g.sites?.length||0):0),0);
  check(count<648,'本城商业用地已满');
@@ -251,11 +252,13 @@ export function act(s,id,a,payout){
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=industry?.jobs[p.role];
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
- check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
+ check(!p.incident||['rideDecision','continueLife'].includes(a.type),'请先处理当前事件');
+ check(!p.suspended||['hearing','rideDecision','continueLife'].includes(a.type),'停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
  check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
- if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
+ if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
+ else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
@@ -466,7 +469,7 @@ export function act(s,id,a,payout){
   p.suspended=!!p.review.length;
   if(c.serious??(c.proof.length>=3)){
    p.xp[p.firm]=0;
-   if(!p.suspended){current.staff=current.staff.filter(k=>k!==id);current.cash+=p.work?.escrow||0;p.work=null;p.firm=p.role=null}
+   if(!p.suspended&&current){current.staff=current.staff.filter(k=>k!==id);current.cash+=p.work?.escrow||0;p.work=null;p.firm=p.role=null}
    message='听证裁定免职'
   }else message='完成听证，恢复职务';
   log(s,message);break
@@ -490,7 +493,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
