@@ -25,6 +25,7 @@ import { createFiscalRiskState, advanceFiscalRiskPeriod, fiscalRiskSummary, vali
 import { createPublicPolicyState, advancePublicPolicyPeriod, publicPolicySummary, validatePublicPolicyState } from './public-policy.mjs';
 import { createResilienceState, advanceResiliencePeriod, resilienceSummary, validateResilienceState } from './resilience.mjs';
 import { periodFor, stableHash, consistencyReport, validateState as validateStatisticsState } from './statistics.mjs';
+import { APPROVED_TERRITORY_ROWS, TERRITORY_COUNTS, TERRITORY_APPROVAL_DIGEST, TERRITORY_PLAN_VERSION, TERRITORY_APPROVAL_STATUS, createDistrictRegions, validateApprovedTerritoryRows } from './territories/registry.mjs';
 
 export const NATIONAL_SCHEMA = 'xile-national-macro/1';
 export const WORLD_RATE = 50;
@@ -99,6 +100,13 @@ function defaultRegions(config) {
       medianRent: nonNegative(row.medianRent ?? 0), wageIndex: nonNegative(row.wageIndex ?? 100),
       costOfLivingIndex: nonNegative(row.costOfLivingIndex ?? 100), ageGroups: row.ageGroups ? clone(row.ageGroups) : ageGroupsFor(population) };
   });
+}
+function configuredRegions(options) {
+  if (options.territoryMode === 'approved-district') {
+    if (options.districtBaseline == null) throw new TypeError('approved district baseline is required');
+    return defaultRegions({ regions: createDistrictRegions({ rows: APPROVED_TERRITORY_ROWS, baseline: options.districtBaseline }) });
+  }
+  return defaultRegions(options);
 }
 function buildPopulation(regions, startWorldMs, seed) {
   return createPopulationState({ seed, worldMs: startWorldMs, regions: regions.map(row => ({
@@ -205,13 +213,23 @@ function validateNationalState(state) {
   assert(state?.schema === NATIONAL_SCHEMA, 'invalid national schema'); assert(state.worldRate === WORLD_RATE, 'world rate must remain 50x');
   assert(Number.isSafeInteger(state.lastWorldMs) && state.lastWorldMs >= 0, 'invalid national world time'); assert(typeof state.lastPeriodKey === 'string', 'missing national period'); parseMonth(state.lastPeriodKey);
   assert(Number.isSafeInteger(state.revision) && state.revision >= 1, 'invalid national revision'); assert(Array.isArray(state.history) && state.history.length <= 240, 'invalid macro history');
-  assertPopulationInvariant(state.population); validateEconomy(state.economy); validateFiscalState(state.fiscal); validateHumanCapitalState(state.humanCapital); validateCityState(state.city); validateEnvironmentState(state.environment); validatePublicSafetyState(state.publicSafety); validateFoodSystem(state.food); validateHouseholdState(state.households); validateHousingMarket(state.housing); validateTransportState(state.transport); validateGovernanceState(state.governance); validateSocialProtectionState(state.socialProtection); validateCreditMarket(state.credit); validateFiscalRiskState(state.fiscalRisk); validatePublicPolicyState(state.publicPolicy); validateResilienceState(state.resilience); if (state.latest) validateStatisticsState(state.latest); return true;
+  assertPopulationInvariant(state.population); validateEconomy(state.economy); validateFiscalState(state.fiscal); validateHumanCapitalState(state.humanCapital); validateCityState(state.city); validateEnvironmentState(state.environment); validatePublicSafetyState(state.publicSafety); validateFoodSystem(state.food); validateHouseholdState(state.households); validateHousingMarket(state.housing); validateTransportState(state.transport); validateGovernanceState(state.governance); validateSocialProtectionState(state.socialProtection); validateCreditMarket(state.credit); validateFiscalRiskState(state.fiscalRisk); validatePublicPolicyState(state.publicPolicy); validateResilienceState(state.resilience);
+  if (state.territory) {
+    assert(state.territory.schema === 'xile-national-territory/1', 'invalid territory schema');
+    assert(state.territory.mode === 'approved-district', 'invalid territory mode');
+    assert(state.territory.planningVersion === TERRITORY_PLAN_VERSION && state.territory.approvalStatus === TERRITORY_APPROVAL_STATUS, 'invalid territory approval status');
+    assert(state.territory.approvalDigest === TERRITORY_APPROVAL_DIGEST, 'invalid territory approval digest');
+    assert(state.territory.electoralUseActivated === false && state.territory.territoryActivation === null, 'territory electoral activation is forbidden');
+    assert(state.city.regions.length === TERRITORY_COUNTS.district, 'approved district count mismatch');
+    validateApprovedTerritoryRows(APPROVED_TERRITORY_ROWS);
+  }
+  if (state.latest) validateStatisticsState(state.latest); return true;
 }
 export { validateNationalState };
 
 export function createNationalState(options = {}) {
   const startWorldMs = integer(options.worldMs, monthStartWorldMs(options.startPeriod ?? '2026-01')); assert(startWorldMs >= 0, 'worldMs must be non-negative');
-  const startPeriod = options.startPeriod ?? periodFor(startWorldMs, 'month'); parseMonth(startPeriod); const regions = defaultRegions(options); const country = String(options.country ?? 'xile');
+  const startPeriod = options.startPeriod ?? periodFor(startWorldMs, 'month'); parseMonth(startPeriod); const regions = configuredRegions(options); const country = String(options.country ?? 'xile');
   const population = buildPopulation(regions, startWorldMs, options.seed ?? 'xile-national-v1'), city = buildCity(regions, startWorldMs, country), economy = buildEconomy(regions, startPeriod), fiscal = buildFiscal(startWorldMs);
   const populationBaseline = populationSummary(population);
   const environment = createEnvironmentState({ worldMs: startWorldMs, startPeriod, country, energy: options.energy, resources: options.resources, environment: options.environment, policy: options.environmentPolicy });
@@ -257,7 +275,8 @@ export function createNationalState(options = {}) {
   const publicPolicy = createPublicPolicyState({ worldMs: startWorldMs, periodKey: startPeriod, population: populationBaseline.population, agenda: options.policyAgenda ?? [] });
   const resilience = createResilienceState({ worldMs: startWorldMs, periodKey: startPeriod, reserveTargets: options.reserveTargets, reserves: options.reserves, policy: options.resiliencePolicy });
   const humanCapital = createHumanCapitalState({ startPeriod, population: humanPopulationFrom(regions), facilities: humanFacilities(city), labor: { laborDemand: economy.indicators.employment, employed: economy.indicators.employment } });
-  const state = { schema: NATIONAL_SCHEMA, version: 1, country, seed: String(options.seed ?? 'xile-national-v1'), worldRate: WORLD_RATE, lastWorldMs: startWorldMs, lastPeriodKey: startPeriod, revision: 1, population, economy, fiscal, humanCapital, city, environment, publicSafety, food, households, housing, transport, governance, socialProtection, credit, fiscalRisk, publicPolicy, resilience, history: [], receipts: {}, events: [], pendingInvestment: {}, latest: null };
+  const territory = options.territoryMode === 'approved-district' ? Object.freeze({ schema: 'xile-national-territory/1', mode: 'approved-district', planningVersion: TERRITORY_PLAN_VERSION, approvalStatus: TERRITORY_APPROVAL_STATUS, counts: Object.freeze({ ...TERRITORY_COUNTS }), approvalDigest: TERRITORY_APPROVAL_DIGEST, territoryActivation: null, electoralUseActivated: false }) : null;
+  const state = { schema: NATIONAL_SCHEMA, version: 1, country, seed: String(options.seed ?? 'xile-national-v1'), worldRate: WORLD_RATE, lastWorldMs: startWorldMs, lastPeriodKey: startPeriod, revision: 1, population, economy, fiscal, humanCapital, city, environment, publicSafety, food, households, housing, transport, governance, socialProtection, credit, fiscalRisk, publicPolicy, resilience, territory, history: [], receipts: {}, events: [], pendingInvestment: {}, latest: null };
   state.latest = reportState(state, startPeriod, startWorldMs, populationSummary(population).lastFlows, null); validateStatisticsState(state.latest); validateNationalState(state); return state;
 }
 
