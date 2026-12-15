@@ -146,6 +146,25 @@ function humanFacilities(city) {
     teachers: { primary: Math.max(1, round(schoolCapacity * 0.58 / 25)), secondary: Math.max(1, round(schoolCapacity * 0.42 / 22)), tertiary: Math.max(1, round(schoolCapacity * 0.18 / 18)) },
     hospitals: Math.max(1, beds / 12), beds: Math.max(1, beds), clinicians: Math.max(1, beds / 8), researchInstitutes: Math.max(1, Math.round(rows.length * 2)) };
 }
+function nationalIndicators(state, economy, fiscal, population) {
+  const regions = Array.isArray(state.city?.regions) ? state.city.regions : [];
+  const popRegions = Array.isArray(state.population?.regions) ? state.population.regions : [];
+  const totalPopulation = Math.max(1, sum(regions.map(row => row.population)));
+  const workingAge = sum(popRegions.map(row => { const age = row.ageGroups ?? {}; return (age['15-24'] ?? 0) + (age['25-44'] ?? 0) + (age['45-64'] ?? 0); }));
+  const dependents = Math.max(0, totalPopulation - workingAge);
+  const housingUnits = sum(regions.map(row => row.housingUnits));
+  const occupiedUnits = sum(regions.map(row => row.occupiedHousingUnits ?? row.housingUnits));
+  const jobs = sum(regions.map(row => row.jobs));
+  const wages = regions.map(row => Number(row.wageIndex) || 0).filter(value => value > 0);
+  const averageWageIndex = wages.length ? sum(wages) / wages.length : 0;
+  const wageSpread = wages.length && averageWageIndex > 0 ? (Math.max(...wages) - Math.min(...wages)) / averageWageIndex : 0;
+  const regionalPopulationHhi = regions.reduce((value, row) => { const share = Math.max(0, Number(row.population) || 0) / totalPopulation; return value + share * share; }, 0);
+  const city = citySummary(state.city);
+  const gdp = Math.max(0, Number(economy?.indicators?.nominalGdp ?? economy?.indicators?.gdp) || 0);
+  const debt = Math.max(0, Number(fiscal?.debtPrincipal) || 0);
+  return { districtCount: regions.length, dependencyRatio: workingAge > 0 ? dependents / workingAge : 0, laborParticipationRate: population?.labourForce > 0 ? population.labourForce / totalPopulation : 0, jobCoverageRate: totalPopulation > 0 ? jobs / totalPopulation : 0, housingVacancyRate: housingUnits > 0 ? Math.max(0, housingUnits - occupiedUnits) / housingUnits : 0, regionalPopulationHhi, regionalWageSpread: Math.max(0, wageSpread), debtToGdp: gdp > 0 ? debt / gdp : 0, publicDebtPerCapita: debt / totalPopulation, hospitalBedsPerThousand: totalPopulation > 0 ? (Number(city.hospitalBeds) || 0) / totalPopulation * 1000 : 0, schoolCapacityPerChild: totalPopulation > 0 ? (Number(city.schoolCapacity) || 0) / Math.max(1, dependents * 0.35) : 0 };
+}
+
 function buildFiscal(startWorldMs) { return createFiscalState({ currency: '联邦币', treasuryCash: 1_000_000_000, worldMs: startWorldMs }); }
 
 function reportState(state, periodKey, worldMs, flows, fiscalReceipt) {
@@ -161,7 +180,8 @@ function reportState(state, periodKey, worldMs, flows, fiscalReceipt) {
   const regions = state.city.regions.map(row => ({ id: row.id, name: row.name, total: row.population, population: row.population, employment: row.employed, unemployed: row.unemployed, housingStock: row.housingUnits, averageWage: row.wageIndex, priceIndex: row.costOfLivingIndex }));
   const laborForce = pop.labourForce;
   const employment = Math.min(laborForce, Math.max(0, round(econ.employment ?? pop.employed)));
-  return { schema: 'xile-national-state/1', periodKey, worldMs, revision: state.revision,
+  const indicators = nationalIndicators(state, state.economy, state.fiscal, pop);
+  return { schema: 'xile-national-state/1', periodKey, worldMs, revision: state.revision, indicators,
     population: { total: city.population, population: city.population, births: flows?.births ?? 0, deaths: flows?.deaths ?? 0, inMigration: flows?.inMigration ?? 0, outMigration: flows?.outMigration ?? 0, laborForce: pop.labourForce, employment: pop.employed, regions },
     economy: { gdp, nominalGdp: econ.nominalGdp ?? gdp, realGdp: econ.realGdp ?? gdp, consumption: econ.consumption ?? 0, investment, publicSpending, exports, imports, employment, laborForce, unemployment: Math.max(0, laborForce - employment), wages: econ.averageWage ?? 0, priceIndex: econ.cpi ?? 100, taxRevenue: econ.taxRevenue ?? 0 },
     fiscal: { revenue: fiscalReceipt?.revenue ?? 0, spending: publicSpending, publicSpending, balance: (fiscalReceipt?.revenue ?? 0) - publicSpending, taxRevenue: fiscalReceipt?.taxRevenue ?? 0, publicDebt: fiscal.debtPrincipal, cashBalance: fiscal.treasuryCash, publicInvestment: fiscalReceipt?.publicInvestment ?? 0 },
