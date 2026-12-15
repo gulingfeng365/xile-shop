@@ -29,6 +29,13 @@ with sync_playwright() as pw:
         p.wait_for_selector('#armoryOpen')
         open_kit()
         p.screenshot(path=out/f'kit-{width}.png')
+        hit(p.locator('#kitNav [data-jump=kitOther]'))
+        close=p.get_by_role('button',name='关闭装备面板')
+        assert close.bounding_box()['y']<200
+        hit(close)
+        open_kit()
+        hit(p.locator('#kitGrid [data-item=bouquet]'))
+        assert '还没有鲜花' in p.inner_text('#kitNow')
         for i,key in enumerate(['umbrella','flute','camera','kite','lantern','rod','bubble','']):
             if i:open_kit()
             hit(p.locator(f'#kitGrid [data-item="{key}"]'))
@@ -80,6 +87,21 @@ with sync_playwright() as pw:
             assert m['me']['servings']==1
             if packed:
                 p.reload();p.wait_for_selector('#armoryOpen')
+        open_kit()
+        hit(p.locator('#kitNav [data-jump=kitLoans]'))
+        hit(p.locator('#kitCatalogue summary'))
+        hit(p.locator('#kitCatalogue button').filter(has_text='烤盘'))
+        p.wait_for_selector('#game[data-near="district-0-6"]')
+        open_kit()
+        hit(p.get_by_role('button',name='前往原单位归还植物图鉴'))
+        p.wait_for_selector('#game[data-near="district-0-5"]')
+        p.click('#action');p.click('[data-place="counter"]')
+        p.wait_for_function("game.dataset.near==='counter' && game.dataset.route==='idle'")
+        p.wait_for_timeout(1500)
+        open_kit()
+        hit(p.get_by_role('button',name='打开身边的物品柜'))
+        m=submit('counter',lambda:hit(p.get_by_role('button',name='归还植物图鉴',exact=True)))
+        assert not m['me'].get('carried') and m['firms'][5]['onShelf']==stock+1
         assert not faults,faults
         print('Passed equipment, food, stored ticket and reload at',width,flush=True)
         p.close()

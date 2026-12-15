@@ -299,8 +299,7 @@ body.errand #routeCard{display:none}
 @media(max-width:360px){#placeNote:has(.actionGroups){padding:13px}}
 
 #armory{width:min(480px,calc(100% - 32px));max-height:78dvh;overflow:auto;border:1px solid #caac7e;border-radius:16px;background:#fff8e8;color:#273f34;padding:16px}
-#armory form{float:right}
-#armory h2{margin:0 0 12px}
+#armory h2{margin:0}
 #armoryControls section{border-top:1px solid #e2d1ab;padding:8px 0}
 #armoryControls h3{margin:0 0 6px}
 #armoryControls button,#armoryControls select{margin:3px;min-height:44px}
@@ -369,9 +368,9 @@ body.errand #routeCard{display:none}
 #shiftAlert{position:absolute;top:100px;right:10px;background:#ffedc1;color:#743511;border:1px solid #ad6739;font-size:13px;min-height:44px;z-index:4}
 
 /* The same bag and checkout tickets are accessible from the equipment sheet. */
-#kitNav{display:flex;gap:5px;position:sticky;top:-18px;z-index:2;background:#f6eddb;padding:9px 0 7px;clear:both}
-#kitNav button{flex:1;padding:7px 3px;min-height:41px;font-size:14px;background:#235649;color:#fff5dc}
-#kitTools,#kitLoans,#kitOther{scroll-margin-top:53px}
+#kitNav{display:flex;gap:5px;position:sticky;top:-16px;z-index:2;background:#f6eddb;padding:9px 0 7px;clear:both}
+#kitNav button{flex:1;white-space:nowrap;padding:7px 3px;min-height:41px;font-size:14px;background:#235649;color:#fff5dc}
+#kitTools,#kitLoans,#kitOther{scroll-margin-top:2px}
 #kitNow{margin:8px 0 12px;color:#4c604a;font-size:14px}
 #kitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #kitGrid button,#kitLoans button{border:1px solid #ddcda8;background:#fffaec;color:#254539;border-radius:13px;text-align:left;min-height:48px;display:flex;align-items:center;gap:8px;padding:10px;font-size:15px;line-height:1.3}
@@ -392,7 +391,9 @@ body.errand #routeCard{display:none}
 }
 #armory{max-width:min(94vw,620px);max-height:85dvh}
 #armory form button,#kitNav button,#kitGrid button,#kitLoans button{margin:0}
-#armory form button{width:38px;min-height:38px;padding:0}
+#kitNav form button{width:41px;min-height:41px;padding:0;background:#e7d7b8;color:#254539;font-size:20px}
+@media(max-width:360px){#kitNav button{font-size:12px;padding-inline:1px}}
+#armory{overscroll-behavior:contain;scroll-padding-top:58px}
 #kitLoans button{width:auto}
 #kitGrid button:focus-visible,#kitNav button:focus-visible{outline:3px solid #ad6125;outline-offset:2px}
 @media(min-width:610px){#kitGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#kitGrid button{flex-direction:column;text-align:center;gap:4px}}

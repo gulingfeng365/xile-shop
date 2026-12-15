@@ -83,6 +83,13 @@ function tableSetting(c,t){
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0;
+ function notice(message){
+  if(sheet.open){
+   byId('kitNow').textContent=message;
+   sheet.scrollTop=0
+  }else if(dialog.open)dialog.querySelector('p').textContent=message;
+  else tell(message)
+ }
  async function save(command){
   if(saving)return;
   saving=true;
@@ -90,8 +97,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    const result=await post(command);
    if(result?.me){tell(result.me.history[0]);return result.me}
    const message=result?.error||'正在同步，请稍后再试';
-   if(sheet.open)byId('kitNow').textContent=message;
-   else tell(message);
+   notice(message);
   }finally{saving=false}
  }
  async function select(item){
@@ -99,13 +105,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const q=state()?.me.carried;
   if(item==='bouquet'&&!flowers()){
    const message='还没有鲜花，可到花店购买或照料屋顶花园。';
-   if(sheet.open)byId('kitNow').textContent=message;
-   else dialog.querySelector('p').textContent=message;
+   notice(message);
    return
   }
   if(item&&!free()){
    const message='请先收起当前手持装备。';
-   if(sheet.open)byId('kitNow').textContent=message;else dialog.querySelector('p').textContent=message;
+   notice(message);
    return
   }
   if(q&&!q.packed&&!await save({type:'packObject',packed:true,firm:q.firm,ticket:q.ticket}))return;
@@ -164,11 +169,14 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    b.type='button';b.textContent=label;b.onclick=run;loans.append(b)
   }
   if(q)action((q.packed?'取出':'收纳')+name,async()=>{
-   if(q.packed&&!free()){byId('kitNow').textContent='请先收起当前手持装备。';return}
+   if(q.packed&&!free()){notice('请先收起当前手持装备。');return}
    const next=await save({type:'packObject',packed:!q.packed,firm:q.firm,ticket:q.ticket});
    if(!next)return;
    if(q.packed&&key)set('');
    sheet.close();tell(next.history[0])
+  });
+  if(q&&!atCounter(q.firm))action('前往原单位归还'+name,()=>{
+   sheet.close();travel(Math.floor(q.firm/12),q.firm%12)
   });
   if(atCounter())action('打开身边的物品柜',()=>{sheet.close();visitCounter()});
   if(me.servings)action('吃一份餐点 · +'+(me.servings%2?18:17)+' 体力',async()=>{
@@ -180,7 +188,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   loans.append(catalogue(data));
  }
  byId('armoryOpen').addEventListener('click',()=>{refreshKit();sheet.scrollTop=0});
- for(const b of byId('kitNav').children)b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
+ for(const b of byId('kitNav').querySelectorAll('[data-jump]'))b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
 
  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
  const list=dialog.querySelector('section'),snap=byId('photo');

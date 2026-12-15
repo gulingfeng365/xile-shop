@@ -2187,7 +2187,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
   return lot?.city??lot?.address?.area?.city??place?.area?.city??place?.city??0
  },
  travel:(city,sector)=>society.visit(city,sector),
- atCounter:()=>atCabinet()&&near()==='counter',visitCounter:()=>daily.counter(),
+ atCounter:firm=>atCabinet()&&near()==='counter'&&(firm==null||firm===cabinetId()),visitCounter:()=>daily.counter(),
  fish:()=>{
   const k=near();
   if(k==='湖心桥'||k==='风铃亭'||k?.startsWith('pond-'))castLine();
