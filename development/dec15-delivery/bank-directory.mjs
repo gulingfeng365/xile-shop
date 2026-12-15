@@ -25,8 +25,9 @@ const JS=`
   if(data.debitCardRef){card.querySelector('[data-card-ref]').textContent='•••• '+data.debitCardRef;card.querySelector('[data-card-status]').textContent=data.debitCard==='revoked'?'已撤销':'已领取';}
   button.dataset.action=data.opened?'claim-debit-card':'open-zero-account';
   button.textContent=data.opened?'领取银行卡':'开立账户';
-  if(data.opened){say(data.debitCard==='issued'?'银行卡已领取。本卡仅在游戏内登记，支付尚未开通。':data.debitCard==='revoked'?'银行卡已由站长撤销，不能自行重新领取。':'账户已开立，可领取一张本行银行卡。存款和支付未开通。');}
+  if(data.opened){say(data.debitCard==='issued'?'银行卡已领取。':data.debitCard==='revoked'?'银行卡已由站长撤销，不能自行重新领取。':'账户已开立，可领取一张本行银行卡。');}
   else say('尚未开户。开户不会转移联邦币，不会签署存款或信用卡合同。');
+ if(action&&data.opened)document.dispatchEvent(new Event('xile-partner-bank-account-ready'));
  }catch{say('暂时无法核对合作银行账户，请稍后刷新。');}
  finally{pending=false;button.disabled=false;}
  }
@@ -34,22 +35,7 @@ const JS=`
 })();
 `;
 const PARTNER_LOAN_JS="(()=>{const node=document.getElementById('xile-partner-loans');if(!node)return;\nconst api='/api/world/partner-loans',names={wangxian:'忘羡银行',xueyang:'薛洋银行'},pending=new Map();\nconst el=(t,s)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;return n};\nconst tip=el('p');tip.setAttribute('role','status');\nconst listing=el('div');node.append(tip,listing);\nasync function load(){try{\n const res=await fetch(api,{cache:'no-store'}),data=await res.json();\n if(!res.ok){tip.textContent=data.error;return}\n listing.replaceChildren();\n for(const b of data.banks.filter(b=>b.bank_id===node.dataset.loanBank)){const group=el('section');group.append(el('h3',names[b.bank_id]));\n group.append(el('p',!b.opened?'请先在银行目录开通该行账户。':!b.available?'已开户；条款或放贷资金尚未启用。':'本期总利率 '+(b.total_rate_bp/100).toFixed(2)+'%，最高本金 '+b.max_principal+' 联邦币。'));\n if(b.opened&&b.available&&!data.loans.some(l=>l.bank_id===b.bank_id&&l.outstanding>0)){control(group,'申请贷款',b.max_principal,a=>{const due=a+Math.ceil(a*b.total_rate_bp/10000);if(!confirm('向'+names[b.bank_id]+'借入 '+a+' 联邦币，合计应还 '+due+' 联邦币。确认？'))return null;\n return {action:'borrow',bankId:b.bank_id,amount:a,revision:b.revision,acceptTotal:due}})}\n for(const l of data.loans.filter(l=>l.bank_id===b.bank_id)){group.append(el('p','贷款本金 '+l.principal+'，剩余应还 '+l.outstanding+' 联邦币。'));\n if(l.outstanding>0)control(group,'还款',l.outstanding,a=>confirm('向'+names[b.bank_id]+'归还 '+a+' 联邦币？')?{action:'repay',bankId:b.bank_id,amount:a,loanId:l.id}:null);}\n listing.append(group);}\n}catch{tip.textContent='暂时无法读取贷款状态，请稍后重试。'}}\nfunction control(root,label,max,make){const f=el('form'),input=el('input');input.type='number';input.min=1;input.step=1;input.max=max;input.required=true;input.setAttribute('aria-label',label+'金额');const btn=el('button',label);btn.type='submit';f.append(input,btn);root.append(f);\nf.addEventListener('submit',async e=>{e.preventDefault();const a=input.valueAsNumber;if(!Number.isSafeInteger(a)||a<1||a>max)return;const body=make(a);if(!body)return;\nconst key=JSON.stringify(body);body.requestId=pending.get(key)||crypto.randomUUID();pending.set(key,body.requestId);btn.disabled=true;\ntry{const r=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const v=await r.json();tip.textContent=v.ok?'已完成。':v.error;if(v.ok){pending.delete(key);await load()}}\ncatch{tip.textContent='状态未确认，可保留原金额重试。'}finally{btn.disabled=false}})}\nload();\n})();";
-const CREDIT_JS=`
-(()=>{const area=document.querySelector('[data-partner-credit]');if(!area)return;
-const bank=area.dataset.partnerCredit,status=area.querySelector('[role=status]'),card=area.querySelector('[data-partner-debit-card]'),button=area.querySelector('button'),account=area.querySelector('[data-credit-login]');
-async function load(claim=false){button.disabled=true;try{
- const r=await fetch('/bank/'+bank+'/account',claim?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'claim-credit-card'}),cache:'no-store'}:{cache:'no-store'});
- if(r.status===401){account.hidden=false;status.textContent='登录并开立本行账户后，可以登记游戏信用凭证。';return;}
- const d=await r.json();if(d.bank!==bank)throw Error();
- const st=d.creditCard;card.dataset.mode=d.creditCardRef?'owned':'preview';
- card.querySelector('[data-card-status]').textContent=st==='issued'?'已领取 · 未开通授信':st==='revoked'?'已撤销':'未领取 · 样式预览';
- card.querySelector('[data-card-ref]').textContent=d.creditCardRef?'•••• '+d.creditCardRef:'尚未开卡';
- button.hidden=!d.opened||st!=='unclaimed';
- status.textContent=!d.opened?'请先在本行账户页开户。':st==='revoked'?'凭证已由站长撤销，不能自行重新领取。':'可用额度：0 联邦币。未启用消费、授信或还款合同。';
- }catch{status.textContent='暂时无法核对凭证，请稍后刷新。';}finally{button.disabled=false;}}
- button.addEventListener('click',()=>load(true));load();
-})();
-`;
+const CREDIT_JS="(()=>{\nconst area=document.querySelector('[data-partner-credit]');if(!area)return;\nconst bank=area.dataset.partnerCredit,status=area.querySelector('[role=status]'),card=area.querySelector('[data-partner-debit-card]'),button=area.querySelector('[data-credit-claim]'),login=area.querySelector('[data-credit-login]'),terms=area.querySelector('[data-credit-terms]'),form=area.querySelector('form'),amount=form.querySelector('input'),submit=form.querySelector('button'),fmt=new Intl.NumberFormat('zh-CN');\nlet busy=false,pending=null;\nconst path='/bank/'+bank+'/credit-state',money=n=>fmt.format(n)+' 联邦币';\nasync function request(path,payload){\n const r=await fetch(path,{cache:'no-store',credentials:'same-origin',...(payload?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}:{})});\n return [r,await r.json()];\n}\nfunction showState(x){\n const c=x.card;terms.textContent=!c?.active?'额度为本行存款的 20%，向下取整；每周一 00:00（UTC+8）复核。本期无利息。':\n  '授信额度 '+money(c.limit)+'；可用额度 '+money(c.available)+'；应还 '+money(c.debt)+'。每周一 00:00（UTC+8）复核，本期无利息。';\n form.hidden=!(c?.debt>0);\n if(c?.debt>0)amount.max=String(c.debt);\n if(!x.opened)status.textContent='请先在本行账户页开户。';\n else if(c?.active&&!x.funded)status.textContent='已申领；本行授信资金尚未到位，目前不能刷信用卡。';\n else if(c?.active)status.textContent=c.canPurchase?'信用卡可用。':'当前没有可用额度。';\n else status.textContent='开卡后按本行存款计算初始额度。';\n}\nasync function load(claim=false){\n if(busy)return;busy=true;button.disabled=true;\n try{\n  const [r,d]=await request('/bank/'+bank+'/account',claim?{action:'claim-credit-card'}:null);\n  if(r.status===401){login.hidden=false;status.textContent='登录并开立本行账户后，可申领信用卡。';return;}\n  if(!r.ok||d.bank!==bank)throw Error(d.error||'暂时无法核对卡片。');\n  login.hidden=true;const st=d.creditCard;card.dataset.mode=d.creditCardRef?'owned':'preview';\n  card.querySelector('[data-card-status]').textContent=st==='issued'?'信用卡 · 已申领':st==='revoked'?'信用卡 · 已撤销':'信用卡 · 未申领';\n  card.querySelector('[data-card-ref]').textContent=d.creditCardRef?'•••• '+d.creditCardRef:'尚未开卡';\n  button.hidden=!d.opened||st!=='unclaimed';\n  const [r2,x]=await request(path);if(!r2.ok||!x.ok||x.bank!==bank)throw Error(x.error||'暂时无法核对授信账本。');\n  showState(x);\n  if(st==='revoked')status.textContent='信用卡已撤销；已产生的欠款仍可还。';\n }catch(e){status.textContent=e.message||'暂时无法核对信用卡，请稍后刷新。';}finally{busy=false;button.disabled=false;}\n}\nbutton.addEventListener('click',()=>load(true));\nform.addEventListener('submit',async e=>{\n e.preventDefault();if(busy)return;\n const a=amount.valueAsNumber;if(!Number.isSafeInteger(a)||a<1)return;\n if(pending&&pending.amount!==a){status.textContent='上一笔结果未确认，请按原金额重试。';return;}\n if(!pending&&!window.confirm('用钱包向本行还款 '+money(a)+'？'))return;\n pending??={amount:a,requestId:crypto.randomUUID()};busy=true;submit.disabled=true;\n try{\n  const [r,x]=await request(path,pending);\n  if(!r.ok||!x.ok){if(r.status<500)pending=null;throw Error(x.error||'结果未确认，请按原金额重试。');}\n  showState(x);status.textContent='已还款 '+money(x.receipt.amount)+'。';amount.value='';pending=null;\n }catch(x){status.textContent=x.message+(pending?' 按原金额重试不会重复扣款。':'');}finally{busy=false;submit.disabled=false;}\n});\nload();\n})();";
 const SESSION_SQL="SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?";
 const openSQL="INSERT INTO xile_partner_game_bank_opening_v1 (user_id,bank_id,opened_at) SELECT u.id,?,? FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? ON CONFLICT(user_id,bank_id) DO NOTHING";
 const claimSQL="INSERT INTO xile_partner_self_debit_v1(user_id,bank_id,issued_at) SELECT s.user_id,a.bank_id,? FROM sessions s JOIN xile_partner_game_bank_opening_v1 a ON a.user_id=s.user_id AND a.bank_id=? WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM xile_active_game_debit_card_by_bank_v2 v WHERE v.user_id=s.user_id AND v.bank_id=a.bank_id) ON CONFLICT(user_id,bank_id) DO NOTHING";
@@ -105,6 +91,22 @@ export async function partnerAccount(req,db,bank){
  }catch{return deny('UNAVAILABLE',503);}
 }
 const HARD_CSS=`
+
+.xd-deposit-tools[hidden]{display:none!important}
+.xd-deposit-tools form{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap}
+.xd-deposit-tools label{display:grid;gap:.35rem;min-width:0}
+.xd-deposit-tools input{max-width:100%;box-sizing:border-box;min-height:2.5rem;inline-size:min(100%,12rem)}
+.xd-deposit-tools button{min-height:2.75rem}
+
+
+#xd-bank-directory .xd-bank-rates{margin:.45rem 0 .75rem;max-width:44rem;border:1px solid #cedbd3;border-radius:.65rem;padding:.25rem .7rem;background:#fff9}
+#xd-bank-directory .xd-bank-rates summary{cursor:pointer;line-height:2.35;font-weight:650}
+#xd-bank-directory .xd-bank-rates dl{display:grid;gap:.45rem;margin:.25rem 0 .65rem}
+#xd-bank-directory .xd-bank-rates dl div{display:grid;grid-template-columns:minmax(4rem,auto) 1fr;gap:.8rem}
+#xd-bank-directory .xd-bank-rates dl dd{margin:0}
+#xd-bank-directory .bank-plastic.xd-issuer-credit .bank-plastic-chip{filter:saturate(.65) brightness(1.06)}
+#xd-bank-directory .bank-plastic.xd-issuer-credit .bank-plastic-mark{border-top:1px solid #f0dcb03b;padding-top:.3rem}
+
 #xd-bank-directory .bank-plastic.xd-partner-card{position:relative;isolation:isolate;box-sizing:border-box;width:min(100%,25rem);max-width:100%;margin:.65rem 0 .5rem}
 #xd-bank-directory .bank-plastic.xd-partner-card[data-bank=wangxian]{background:radial-gradient(at 17% 13%,#466965,#274b49 76%);border-color:#40625b}
 #xd-bank-directory .bank-plastic.xd-partner-card[data-bank=xueyang]{background:radial-gradient(at 17% 13%,#72505a,#4d303f 76%);border-color:#6e4d56}
@@ -163,13 +165,26 @@ const bankArt={
  wangxian:'<svg viewBox="0 0 480 300" aria-hidden="true" class="xd-card-engraving"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M133 249c64-118 117-82 150-150s88-68 220-25M158 265c58-92 94-76 129-149s112-70 226-27M187 270c49-74 83-65 117-139s112-68 196-40M217 274c48-71 73-60 101-122s112-76 186-39M257 281c47-65 73-66 95-116s65-65 156-40M286 293c49-70 74-69 94-117s62-50 123-43M318 298c44-63 62-72 91-105s61-39 95-49" opacity=".58"/><path d="M-24 263c122-18 212 18 321-33 64-30 127-45 211-24M-28 277c136-22 206 19 336-35 53-25 117-40 201-21M-25 292c143-25 211 15 345-38 68-27 117-35 181-18" opacity=".36"/><circle cx="348" cy="94" r="46" opacity=".28"/><circle cx="348" cy="94" r="55" opacity=".14"/></g></svg>',
  xueyang:'<svg viewBox="0 0 480 300" aria-hidden="true" class="xd-card-engraving"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M490 23 250 300H355L490 146zM471 5 226 290M457 0 205 293M442 0 191 297M421 0 174 295M495 50 279 299M497 71 300 300M499 91 319 300M504 110 339 300M548 139 402 300M525 139 383 300" opacity=".5"/><path d="M388 81 481 175 388 269 295 175zM388 99 464 175 388 252 312 175zM388 115 449 175 388 235 328 175z" opacity=".35"/></g></svg>'
 };
-function cardArt(bank, managed=false){
+const PARTNER_DEPOSIT_JS="(()=>{const root=document.querySelector('[data-partner-deposits]');if(!root)return;\nconst bankId=root.dataset.partnerDeposits,api='/api/world/partner-deposits',form=root.querySelector('form'),amount=form.querySelector('input'),msg=root.querySelector('[data-deposit-message]'),funds=root.querySelector('[data-deposit-funds]'),buttons=Array.from(form.querySelectorAll('button')),fmt=new Intl.NumberFormat('zh-CN');\nlet pending=null,busy=false,verified=false;\nconst set=()=>{for(const b of buttons)b.disabled=busy||!verified;};\nasync function load(payload){\n if(busy)return;busy=true;set();\n try{\n  const r=await fetch(api,{cache:'no-store',credentials:'same-origin',...(payload?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}:{})});\n  if(r.status===401){verified=false;msg.textContent='登录并开户后可存取款。';root.hidden=false;return;}\n  const v=await r.json();if(!r.ok||!v.ok){if(r.status<500)pending=null;throw Error(v.error||'暂未核实存款状态。');}\n  const b=v.banks.find(d=>d.bankId===bankId);if(!b||!Number.isSafeInteger(b.balance)||!Number.isSafeInteger(v.wallet))throw Error('存款状态不完整。');\n  verified=b.available===true&&b.opened===true;root.hidden=false;\n  funds.textContent='本行活期存款 '+fmt.format(b.balance)+'；钱包 '+fmt.format(v.wallet)+' 联邦币。';\n  if(payload){pending=null;amount.value='';msg.textContent=(payload.action==='deposit'?'已存入 ':'已取出 ')+fmt.format(payload.amount)+' 联邦币。';}\n  else msg.textContent=verified?'活期不计息，可随时存取。':'开立本行账户后即可存取款。';\n }catch(e){if(!payload)verified=false;root.hidden=false;msg.textContent=(e.message||'暂未核实存款状态。')+(pending?' 保留原金额重试，不会重复扣款。':'');}\n finally{busy=false;set();}\n}\nform.addEventListener('submit',e=>{e.preventDefault();if(!verified||busy)return;const action=e.submitter?.value,a=amount.valueAsNumber;\n if(!['deposit','withdraw'].includes(action)||!Number.isSafeInteger(a)||a<1||a>100000000){msg.textContent='请输入有效的正整数金额。';return;}\n if(pending&&(pending.action!==action||pending.amount!==a)){msg.textContent='上一笔未确认，请用相同金额和操作重试。';return;}\n if(!pending&&!window.confirm((action==='deposit'?'存入 ':'取出 ')+fmt.format(a)+' 联邦币，确认？'))return;\n pending??={action,bankId,amount:a,requestId:crypto.randomUUID()};load(pending);\n});\ndocument.addEventListener('xile-partner-bank-account-ready',()=>load());load();\n})();";
+const depositPanel=bank=>'<div class="xd-deposit-tools" data-partner-deposits="'+bank+'" hidden><p data-deposit-funds></p><p role="status" data-deposit-message></p><form><label>金额（联邦币）<input type="number" min="1" max="100000000" step="1" inputmode="numeric" required></label><button type="submit" value="deposit" disabled>存入</button><button type="submit" value="withdraw" disabled>取出</button></form></div>';
+const NATIVE_CREDIT_CARD_JS=`
+(()=>{const card=document.querySelector('[data-native-credit-card]'),number=document.getElementById('credit-number'),pane=document.getElementById('credit-card-section');if(!card||!number||!pane)return;
+ const label=card.querySelector('[data-card-ref]'),status=card.querySelector('[data-card-status]');
+ function sync(){const m=pane.hidden?null:number.textContent.trim().match(/(\\d{4})$/);const value=m?'•••• '+m[1]:'尚未开卡', tag=m?'信用卡 · 已申领':'信用卡 · 卡样';if(label.textContent!==value)label.textContent=value;if(status.textContent!==tag)status.textContent=tag;card.dataset.mode=m?'owned':'preview';}
+ const o=new MutationObserver(sync);o.observe(number,{subtree:true,characterData:true,childList:true});o.observe(pane,{attributes:true,attributeFilter:['hidden']});sync();
+})();
+`;
+const RATE_LEDGER_YUANDAN='<details class="xd-bank-rates"><summary>原耽银行利率与费用</summary><dl><div><dt>活期存款</dt><dd>0% · 不计息</dd></div><div><dt>分期贷款</dt><dd>固定年利率 12% · 按剩余本金计息 · 4、8 或 12 周</dd></div><div><dt>信用卡</dt><dd>本期不计息 · 额度为本行银行卡存款的 20%（向下取整），每周一 00:00（UTC+8）复核</dd></div></dl></details>';
+function cardArt(bank, managed=false,credit=false){
+ const kind=credit?'信用卡':'银行卡';
+ if(bank==='yuandan'&&credit)
+  return '<article class="bank-plastic xd-partner-card xd-issuer-credit" data-bank="yuandan" data-native-credit-card data-mode="preview" aria-label="原耽银行信用卡"><span class="bank-plastic-decoration" aria-hidden="true"></span><span class="bank-plastic-name">原耽银行</span><span class="bank-plastic-chip" aria-hidden="true"></span><span class="bank-card-number" data-card-ref>尚未开卡</span><span class="bank-plastic-mark">FEDERAL COIN <span aria-hidden="true">✦</span><span class="xd-partner-card-status" data-card-status>信用卡 · 卡样</span></span></article>';
  if(Object.hasOwn(bankArt,bank))
-  return '<article class="bank-plastic xd-partner-card" '+(managed?'data-partner-debit-card ':'')+'data-bank="'+bank+'" data-mode="preview" aria-label="'+names[bank]+'游戏银行卡">'+
+  return '<article class="bank-plastic xd-partner-card'+(credit?' xd-issuer-credit':'')+'" '+(managed?'data-partner-debit-card ':'')+'data-bank="'+bank+'" data-mode="preview" aria-label="'+names[bank]+'游戏'+kind+'">'+
    bankArt[bank]+'<span class="bank-plastic-name">'+names[bank]+'</span>'+
    '<span class="bank-plastic-chip" aria-hidden="true"></span>'+
    '<span class="bank-card-number" data-card-ref>尚未开卡</span>'+
-   '<span class="bank-plastic-mark">FEDERAL COIN <span aria-hidden="true">'+(bank==='wangxian'?'✦':'◆')+'</span><span class="xd-partner-card-status" data-card-status>'+ (managed?'未领取 · 样式预览':'样式预览')+'</span></span></article>';
+   '<span class="bank-plastic-mark">FEDERAL COIN <span aria-hidden="true">'+(bank==='wangxian'?'✦':'◆')+'</span><span class="xd-partner-card-status" data-card-status>'+ (credit?'信用卡 · 卡样':managed?'未领取 · 样式预览':'样式预览')+'</span></span></article>';
  return '<article class="xd-virtual-card" '+(managed?'data-partner-debit-card ':'')+'data-bank="'+bank+'" data-mode="preview" aria-label="'+names[bank]+'游戏银行卡">'+(bankArt[bank]??'')+
   '<header><strong>'+names[bank]+'</strong><span aria-hidden="true" class="xd-card-mark">'+mark[bank]+'</span></header>'+
   '<p class="xd-card-type">游戏银行卡</p><p data-card-ref>'+(managed?'尚未开卡':'凭证编号仅对持卡人显示')+'</p>'+
@@ -192,12 +207,12 @@ export function directoryHtml(bank,service,legacyCredit=null,isDirectory=false,n
   body='<section id="xd-bank-loans" class="xd-bank-panel">'+(bank==='yuandan'?(nativeLoan??'<h2>原耽银行分期贷款</h2><a href="/loan">打开原贷款页</a>'):'<div id="xile-partner-loans" data-loan-bank="'+bank+'"><h2>'+names[bank]+' · 游戏贷款</h2><p>仅在游戏内使用联邦币。</p><a href="'+link(bank,'deposit')+'">查看本行账户</a></div>')+'</section>';
  }else if(bank==='yuandan'){
   body=service==='credit'?
-   '<section id="xd-credit-panel" class="xd-bank-panel" aria-label="原耽银行信用卡">'+(legacyCredit??'<h2>信用卡服务暂时加载失败</h2><p>请重试，或打开兼容的<a href="/credit">原耽银行信用卡页面</a>。</p>')+'</section>':
-   '';
+   '<section id="xd-credit-panel" class="xd-bank-panel" aria-label="原耽银行信用卡">'+cardArt('yuandan',false,true)+(legacyCredit??'<h2>信用卡服务暂时加载失败</h2><p>请重试，或打开兼容的<a href="/credit">原耽银行信用卡页面</a>。</p>')+'</section>':
+   RATE_LEDGER_YUANDAN;
  }else{
   const p=products[bank];
-  body='<section id="'+(service==='credit'?'xd-credit-panel':'xd-bank-products')+'" class="xd-bank-panel"><h2>'+names[bank]+(service==='credit'?'信用卡':'账户与存款')+'</h2><span class="xd-bank-state">筹备中 · 非生效合同</span><p>合作银行暂未开通存款、授信或消费。</p>'+
-    (service==='credit'?'<div data-partner-credit="'+bank+'">'+cardArt(bank,true).replaceAll('游戏银行卡','游戏信用凭证')+'<p role="status" aria-live="polite">核对信用凭证状态中…</p><button type="button" hidden>领取游戏信用凭证</button><a href="/account#desk" data-credit-login hidden>去登录</a> <a href="'+link(bank,'deposit')+'">本行账户</a></div>':'<dl><dt>拟定存款利率及期限</dt><dd>'+p.deposit+'</dd><dt>拟定起存</dt><dd>'+p.minimum+'</dd><dt>拟定提前支取</dt><dd>'+p.early+'</dd></dl><div data-partner-opening="'+bank+'"><h3>账户与银行卡</h3>'+cardArt(bank,true)+'<p role="status" aria-live="polite">正在核对登录状态…</p><button type="button" hidden>仅开立空账户</button><a href="/account#desk" data-account-login hidden>去登录</a></div>')+'</section>';
+  body='<section id="'+(service==='credit'?'xd-credit-panel':'xd-bank-products')+'" class="xd-bank-panel"><h2>'+names[bank]+(service==='credit'?'信用卡':'账户与存款')+'</h2>'+(service==='credit'?'':'<details class="xd-bank-rates"><summary>存款利率</summary><p>活期存款不计息。以下定期方案尚未启用。</p></details>')+''+
+    (service==='credit'?'<div data-partner-credit="'+bank+'">'+cardArt(bank,true,true)+'<p role="status" aria-live="polite">核对信用凭证状态中…</p><button type="button" data-credit-claim hidden>申领信用卡</button><a href="/account#desk" data-credit-login hidden>去登录</a> <a href="'+link(bank,'deposit')+'">本行账户</a><p data-credit-terms>额度按本行存款的 20% 计算；每周一复核。</p><form hidden><label>钱包还款金额 <input type="number" min="1" step="1" inputmode="numeric" required></label><button type="submit">还款</button></form></div>':'<dl><dt>拟定存款利率及期限</dt><dd>'+p.deposit+'</dd><dt>拟定起存</dt><dd>'+p.minimum+'</dd><dt>拟定提前支取</dt><dd>'+p.early+'</dd></dl><div data-partner-opening="'+bank+'">'+cardArt(bank,true)+'<p role="status" aria-live="polite">正在核对登录状态…</p><button type="button" hidden>开立账户</button><a href="/account#desk" data-account-login hidden>去登录</a></div>'+depositPanel(bank))+'</section>';
  }
  return '<section id="xd-bank-directory" aria-label="银行业务"><nav class="xd-bank-grid" aria-label="可选银行">'+tabs+'</nav>'+'<nav class="xd-bank-links" aria-label="'+names[bank]+'业务">'+actions+'</nav>'+body+'</section>';
 }
@@ -209,10 +224,12 @@ export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}
   const accountPath=Object.keys(products).find(id=>u.pathname==='/bank/'+id+'/account');
   if(accountPath)return partnerAccount(req,env.ACCOUNTS,accountPath);
   if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:404});
+  if(u.pathname==='/bank/partner-deposit-v1.js')return new Response(req.method==='HEAD'?null:PARTNER_DEPOSIT_JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+  if(u.pathname==='/bank/yuandan-credit-card-v1.js')return new Response(req.method==='HEAD'?null:NATIVE_CREDIT_CARD_JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
   if(u.pathname==='/bank/partner-credit-v1.js')return new Response(req.method==='HEAD'?null:CREDIT_JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
   if(u.pathname==='/bank/partner-opening-v1.js')return new Response(req.method==='HEAD'?null:JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'public,max-age=120','x-content-type-options':'nosniff'}});
   if(u.pathname==='/bank/partner-loan-tab-v1.js')return new Response(req.method==='HEAD'?null:PARTNER_LOAN_JS,{headers:{'content-type':'text/javascript; charset=UTF-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
-  if(u.pathname==='/bank/directory-v9.css'||u.pathname==='/bank/directory-v8.css'||u.pathname==='/bank/directory-v7.css'||u.pathname==='/bank/directory-v6.css'||u.pathname==='/bank/directory-v5.css'||u.pathname==='/bank-directory-v1.css')return new Response(req.method==='HEAD'?null:HARD_CSS,{headers:{'content-type':'text/css; charset=UTF-8','cache-control':'public,max-age=120'}});
+  if(u.pathname==='/bank/directory-v11.css'||u.pathname==='/bank/directory-v10.css'||u.pathname==='/bank/directory-v9.css'||u.pathname==='/bank/directory-v8.css'||u.pathname==='/bank/directory-v7.css'||u.pathname==='/bank/directory-v6.css'||u.pathname==='/bank/directory-v5.css'||u.pathname==='/bank-directory-v1.css')return new Response(req.method==='HEAD'?null:HARD_CSS,{headers:{'content-type':'text/css; charset=UTF-8','cache-control':'public,max-age=120'}});
   const parts=u.pathname.split('/');
   const valid=parts.length===4&&parts[0]===''&&parts[1]==='bank'&&Object.hasOwn(names,parts[2])&&['deposit','credit','loan'].includes(parts[3]);
   if(!valid&&!['/bank','/bank.html','/bank/'].includes(u.pathname))return new Response(null,{status:404});
@@ -237,11 +254,12 @@ export function createBankDirectory({fetchOrigin=fetch,Rewriter=HTMLRewriter}={}
    .on('link[href^="bank.css"]',{element(e){const href=e.getAttribute('href');if(href)e.setAttribute('href','/'+href);}})
    .on('a[href="account.html#desk"]',{element(e){e.setAttribute('href','/account#desk');}})
    .on('meta[name="description"]',{element(e){e.setAttribute('content','喜乐站内银行目录、虚拟联邦币存款、信用卡和贷款服务。');}})
-   .on('head',{element(e){e.append('<link rel="stylesheet" href="/bank/directory-v9.css">'+(legacyCredit?'<script defer src="/credit.js?v=2"></script>':'')+(nativeLoan?'<link rel="stylesheet" href="/loan.css?v=1"><script defer src="/loan.js?v=1"></script>':'')+(service==='loan'&&bank!=='yuandan'?'<script defer src="/bank/partner-loan-tab-v1.js"></script>':'')+(bank!=='yuandan'&&service==='credit'?'<script defer src="/bank/partner-credit-v1.js"></script>':'')+(bank!=='yuandan'&&service==='deposit'?'<script defer src="/bank/partner-opening-v1.js?v=4"></script>':''),{html:true});}})
+   .on('head',{element(e){e.append('<link rel="stylesheet" href="/bank/directory-v11.css">'+(legacyCredit?'<script defer src="/credit.js?v=2"></script><script defer src="/bank/yuandan-credit-card-v1.js"></script>':'')+(nativeLoan?'<link rel="stylesheet" href="/loan.css?v=1"><script defer src="/loan.js?v=1"></script>':'')+(service==='loan'&&bank!=='yuandan'?'<script defer src="/bank/partner-loan-tab-v1.js"></script>':'')+(bank!=='yuandan'&&service==='credit'?'<script defer src="/bank/partner-credit-v1.js?v=2"></script>':'')+(bank!=='yuandan'&&service==='deposit'?'<script defer src="/bank/partner-opening-v1.js?v=5"></script><script defer src="/bank/partner-deposit-v1.js"></script>':''),{html:true});}})
    .on('#bank-title',{element(e){e.setInnerContent('银行');}})
    .on('.bank-hero',{element(e){e.setAttribute('class',(e.getAttribute('class')||'bank-hero')+' xd-bank-home-hero');}})
    .on('.bank-hero p',{element(e){e.remove();}})
    .on('.bank-services',{element(e){e.remove();}})
+   .on('.bank-disclaimer p',{element(e){e.setInnerContent('联邦币是游戏货币，仅限站内使用，不能充值现金、提现或兑换。');}})
    .on('header a[href="/credit"]',{element(e){e.remove();}})
    .on('.bank-footer .bank-shell span',{element(e){e.setInnerContent('银行 · 喜乐便利店');}})
    .on('.bank-hero',{element(e){e.after(directoryHtml(bank,service,legacyCredit,!valid,nativeLoan),{html:true});}});
