@@ -25,8 +25,8 @@ with sync_playwright() as pw:
    const start=performance.now();
    function watch(t){
     if(t-start>36000)return reject(Error('No passing frame'));
-    if(Math.abs(t%16000-14500)<150)
-     return resolve([t%16000,game.toDataURL('image/png')]);
+    if(Math.abs(Number(game.dataset.railPhase)-14500)<150)
+     return resolve([Number(game.dataset.railPhase),game.toDataURL('image/png')]);
     requestAnimationFrame(watch)
    }
    requestAnimationFrame(watch)

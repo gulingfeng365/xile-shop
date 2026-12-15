@@ -187,7 +187,7 @@ export function corridorFlow(tile,t,vehicle){
  }
  return rows
 }
-export function trackScene(c,tile,t,direction,actors){
+export function trackScene(c,tile,t,direction,actors,streetTime=t){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
@@ -202,7 +202,7 @@ export function trackScene(c,tile,t,direction,actors){
   const color=railways[road.city*2].color;
   for(const d of [-1,1]){
    if(direction===d)continue;
-   const clock=railClock(t,d);
+   const clock=railClock(streetTime,d);
    const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
    const travel=f*f*(3-2*f)*1512;
    for(const offset of [0]){

@@ -68,7 +68,7 @@ export function itinerary(from,to,network=lines){
   }
  }
 }
-export function transport({position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
@@ -129,7 +129,8 @@ export function transport({position,arrive,garage,drive,locate,paintModel,decora
  function ride(){
   const leg=trip[0],{line}=leg;
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
-  const wait=(boarding===line?railClock(performance.now()).next:0)+(disruption?3:0);
+  const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
+  const wait=(boarding===line?railClock(clock(),dir).next:0)+(disruption?3:0);
   boarding=null;
   const start=performance.now()+wait*1000;
   reset(line.mode+' · '+line.name);

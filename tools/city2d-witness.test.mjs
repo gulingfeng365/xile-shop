@@ -53,3 +53,34 @@ test('Passengers at every tram door stay on the correct side at all 16 camera be
   }
  }
 });
+test('A person standing on the sidewalk is not on the roof of the bus at the curb',async()=>{
+ const {orderScene}=await import('../site/city2d-projection.js');
+ for(let k=0;k<16;k++){
+  const a=k*Math.PI/8,dy=Math.cos(a);
+  const bus={u:255,v:249,rx:102,ry:21,long:true,depth:255*Math.sin(a)+249*dy};
+  const hero={u:160,v:200,rx:8,ry:6,depth:160*Math.sin(a)+200*dy};
+  const first=orderScene([bus,hero],a)[0];
+  if(Math.abs(dy)>1e-6)assert.equal(first,dy>0?hero:bus)
+ }
+});
+test('Real timetable across both tracks lets riders exit before boarding and keeps them clear of a moving train',async()=>{
+ const {platformTrip}=await import('../site/city2d-crowd.js');
+ const {rail,railY,railClock}=await import('../site/city2d-corridors.js');
+ for(const d of [-1,1]){
+  const seen=new Set();
+  for(let ms=0;ms<32000;ms+=50){
+   const passengers=[];
+   for(const n of [0,1,2])for(const p of platformTrip(ms,d,n)){
+    seen.add(p.verb);
+    assert.ok(p.x>=481&&p.x<=817);
+    const offset=(p.y-railY(d))*d;
+    assert.ok(offset>=23&&offset<=rail.platform-rail.offset);
+    if(offset<36)assert.ok(railClock(ms,d).waiting);
+    if(p.verb==='上车')assert.ok(railClock(ms,d).phase>2);
+    for(const q of passengers)assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>12);
+    passengers.push(p)
+   }
+  }
+  assert.deepEqual([...seen].sort(),['上车','下车','候车'].sort())
+ }
+});

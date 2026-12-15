@@ -1,4 +1,4 @@
-import {rail} from './city2d-corridors.js';
+import {rail,railClock,railways} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
@@ -66,7 +66,7 @@ function locals({area,i,j},hour,venue){
     reply:'我住在'+area.name+' '+(p.home+1)+' 街，工作地点是 '+(p.work+1)+' 街。每天 '+(7+p.slot%3)+' 点出门。'})
  })
 }
-export function outsideCrowd(tile,ms,hour=9){
+export function outsideCrowd(tile,ms,hour=9,interrupted=false){
   const {key,x,y,dy}=tile,people=[];
   const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
   const walk=(role,a,b,u,v,phase)=>{
@@ -89,11 +89,25 @@ export function outsideCrowd(tile,ms,hour=9){
     walk(k%3?'office':'errand',u,v,u+260,v,k*4)
    }
    add('wait',323,road.tram?193:222,1);
-   if(road.station)for(const u of [557,594,652,687])for(const d of [-1,1]){
+   if(road.station)for(const u of [557,680,709])for(const d of [-1,1]){
     add('wait',u+(d<0?11:0),rail.mid+d*rail.platform,u>610?-1:1);
     const p=people.at(-1);p.platform=[x+542,x+716];
-    if(u===652)Object.assign(p,{attendant:true,job:'站务员',hat:true,color:'#18635b',
+    if(u===655)Object.assign(p,{attendant:true,job:'站务员',hat:true,color:'#18635b',
      greeting:'请站在黄线内侧，等车停稳再上。',reply:'过街请走天桥，别横穿轨道。'})
+   }
+   if(road.station&&!interrupted)for(const d of [-1,1]){
+    const line=railways[road.city*2],end=line.path.at(d===1?-1:0);
+    for(let n=0;n<3;n++)for(const r of platformTrip(ms,d,n)){
+     const slot=110+((r.slot%8+8)%8)*6+n*2+(d===1?1:0);
+     const p=person(key,slot,'wait',x+r.x,y+r.y,r.dir,r.step);
+     const leaving=r.verb==='下车';
+     if(road.station.name===end&&!leaving)continue;
+     Object.assign(p,{platform:[x+485,x+812],travel:r.verb,
+      job:leaving?'到站乘客':'通勤乘客',
+      greeting:leaving?'到'+road.station.name+'了，我先找找出口。':'我坐'+line.name+'往'+end+'方向走。',
+      reply:leaving?'我刚下车，等会儿还有约。':'下一站是'+line.path[road.station.index+d]+'。先让下车的人过去吧。'});
+     people.push(p)
+    }
    }
    return people
   }
@@ -260,4 +274,29 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
   }
  }
  return members
+}
+
+// The same rider comes back on a later service. Stagger the doors so
+// alighting finishes before a new passenger walks to that door.
+export function platformTrip(ms,d,n){
+ const clock=railClock(ms,d),phase=clock.phase;
+ const run=Math.floor((ms/1000+(d<0?7:0))/16);
+ const door=631+(n-1)*138,side=n===0?-1:1;
+ const y=rail.mid+rail.platform*d;
+ const crossing=(x,dy,dir,verb)=>({x,y:y-dy*d,dir,verb,step:Math.sin(ms/75)*2.8});
+ const drift=phase-.48-n*.09,boarding=phase-2-n*.08;
+ const riders=[];
+ if(drift>=0&&drift<9){
+  const step=Math.min(1,drift/.75),distance=Math.max(0,drift-.75);
+  riders.push({...crossing(door+side*Math.min([8,26,34][n],distance*24),13*(1-step),side,'下车'),
+    slot:run,step:distance>[8,26,34][n]/24?0:Math.sin(ms/75)*2.5})
+ }
+ if(boarding<=1.25||phase>9){
+  const f=phase>9?0:Math.max(0,boarding/1.25);
+  const wait=phase>9?Math.min(1,(phase-9)/3):1;
+  const x=door-side*(24*(1-f)+(1-wait)*14);
+  riders.push({...crossing(x,13*f,-side,f>0?'上车':'候车'),slot:phase>9?run+2:run+1,
+   step:f===0&&wait===1?0:Math.sin(ms/82)*2.5})
+ }
+ return riders
 }
