@@ -42,6 +42,9 @@ export async function processWorld(env,user=null,command=null){
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
     let at,peers;
+    if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
+     at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
+    }
     if(['outing','armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
     }

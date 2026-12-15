@@ -376,6 +376,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
      const index=npc.index;
      const place=residentLocation(f,npc);
+     if(npc.index<180&&npc.index!==32){
+      el(row,'small',npc.detained?'暂时无法见面':npc.resting?'正在休养':npc.activity==='代班'?'正在帮同事完成任务':'体力 '+(npc.energy??75)+' · 按城市时钟出行');
+     }else
      el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
      if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
      else button(row,'联系'+npc.name,()=>show(7));
@@ -446,7 +449,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
      }else action(box,j.duty,'duty',{},work.done);
      action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
-     action(box,'放弃本班','cancel');
+     if(!work.done){
+      el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
+      action(box,'提前交接','handover');
+     }
+     action(box,work.done?'提前结算 '+Math.floor(work.elapsed*(work.escrow||0)/shiftMs)+' 元':'放弃本班','cancel');
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
@@ -524,6 +531,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':'三城生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
+   if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
+    notice.textContent=data.me.history[0];
+   }
    if(command&&!heartbeat){
     notice.textContent=data.me.history[0];
     if(['apply','found'].includes(command.type))tab=3;
@@ -557,7 +567,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
-  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&((data.me.work||data.me.assignment)?.elapsed<shiftMs||cab.active()&&data.me.tram))sync({type:'pulse'});
+  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&((data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}

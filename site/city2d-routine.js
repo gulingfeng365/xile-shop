@@ -158,9 +158,10 @@ export function locate(map,p,now,companies,changes={}){
  const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
+ const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
  const from=addressBook[inactive?'home':routeKeys[k]],to=addressBook[inactive?'home':routeKeys[k+1]];
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const activity=inactive?'待业':note?.until>now?note.label:p.old?['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'][k]:legs[k];
+ const activity=cover?'代班':inactive?'待业':note?.until>now?note.label:p.old?['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'][k]:legs[k];
  let pos;
  if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
  else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
@@ -168,11 +169,23 @@ export function locate(map,p,now,companies,changes={}){
   const place=mod(p.seed,12);
   pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:135+place%6*108,y:to.room==='shop:1'?204+Math.floor(place/5)*24:246+Math.floor(place/6)*49,step:0,dir:place%2?1:-1};
  }
+ if(cover){
+  // Start the detour at the last point on the normal schedule.
+  const basis={...n,coverStart:null},list=companies.slice();
+  list[p.firm]={...f,crew:f.crew.slice()};list[p.firm].crew[p.slot]=basis;
+  const last=locate(map,p,n.coverStart,list,changes);
+  const a=last.room==='street'?[last.x,last.y]:last.door,b=addressBook.office.at;
+  const trip=sidewalk(map,a,b);
+  const ratio=trip.total?Math.min(1,(now-n.coverStart)/second*72/trip.total):1;
+  if(ratio<1)pos={room:'street',...walk(map,a,b,ratio)};
+  else pos={room:addressBook.office.room,x:157+p.slot*117,y:297,step:0,dir:1};
+ }
  if(note?.until>now)pos.step=0;
- return {...p,...pos,activity,destination:to.name,door:to.at,entrance:to.room,remaining:phase.remaining,
+ const end=cover?addressBook.office:to;
+ return {...p,...pos,activity,destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:palette[mod(p.seed,6)],hair:mod(p.seed,5),hat:p.seed%7===0,nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
-  greeting:(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
+  greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
   reply:p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 export function roomTile(map,room){

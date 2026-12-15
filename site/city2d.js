@@ -1282,6 +1282,13 @@ addEventListener('keyup',e=>{
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function frame(t){
   updateDetention();updateWalk(t);
+  const work=society?.tradeSnapshot()?.me.work;
+  const alert=$('shiftAlert');
+  alert.hidden=!work?.offSite||!!work.done||!!watching||!!car||!!cab||inDetention();
+  if(!alert.hidden){
+   const hint='离岗 '+Math.floor((work.away||0)/50000)+' / 30 秒 · 交接';
+   if(alert.textContent!==hint)alert.textContent=hint;
+  }
   const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=false;
   if(active)update(Math.min((t-last)/1000,.04)*(t<staggerUntil?.52:1));last=t;
@@ -2189,6 +2196,7 @@ const armory=armoryUI({
  firstPerson:()=>!!perspective,
  aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
 });
+$('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
 $('streetPhone').onclick=async()=>{
  clearInput();stop();
  await online.refresh();

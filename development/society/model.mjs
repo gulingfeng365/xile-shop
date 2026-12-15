@@ -1,3 +1,4 @@
+import {attendance,finishShift} from './attendance.mjs';
 import {activeRoutines,advanceOutings,outingAction} from './outings.mjs';
 import {npcProperty} from './npc-property.mjs';
 import {invitations} from './testimony.mjs';
@@ -222,8 +223,10 @@ function runPeriod(s){
   const present=f.staff.map(k=>s.people[k]).filter(p=>active(p,s.tick*period));
   f.cover=5-present.length;
   if(!f.cover)continue;
+  if(f.uncovered>0){f.uncovered--;log(s,f.name+' 人手不足，生产延误一班');continue}
   const who=i*5;
-  let role=s.tick%5;
+  const substitute=s.npcs.slice(who,who+5).findIndex(n=>n.coverUntil===s.tick);
+  let role=substitute>=0?substitute:s.tick%5;
   while(present.some(p=>p.role===role))role=(role+1)%5;
   const npc=s.npcs[who+role],job=sectors[f.sector].jobs[role];
   const source=supply(s,f);
@@ -282,7 +285,9 @@ export function act(s,id,a,payout,spot,peers=[]){
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
- if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
+ if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
+  [delta,message]=finishShift(s,p,current,job,'absent',check);
+ }else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log);
  else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
@@ -393,7 +398,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'start':
   check(validFirm(current)&&job&&!w&&!p.assignment,'无法接班');
   check(p.energy>=10,'需要先用餐、休息或接受护理');
-  p.work={elapsed:0,last:s.now,done:false};message='开始值班 · '+job.duty;break;
+  p.work={elapsed:0,last:s.now,done:false};attendance(p.work,current,spot,s.now);message='开始值班 · '+job.duty;break;
  case 'pulse':{
   const shift=w||p.assignment||p.tram;
   check(shift);
@@ -420,7 +425,10 @@ export function act(s,id,a,payout,spot,peers=[]){
   current.reputation=Math.min(100,current.reputation+1);
   message=f.name+' 签收了'+industry.product+'，单位收到 30';break
  }
- case 'cancel':check(w);current.cash+=w.escrow||0;p.work=null;if(!current.open)leave(s,id,p);break;
+ case 'handover':case 'cancel':
+  check(w&&(!w.done||a.type==='cancel'),'当前没有待交接的工作');
+  [delta,message]=finishShift(s,p,current,job,a.type,check);
+  if(!current.open)leave(s,id,p);break;
  case 'pay':
   check(w?.done&&w.elapsed===period&&w.escrow===job.pay,'工时、任务或薪资资金不足');
   delta=w.escrow;p.xp[p.firm]=xp+1;p.work=null;

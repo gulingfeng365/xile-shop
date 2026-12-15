@@ -366,3 +366,4 @@ body.errand #routeCard{display:none}
  #walkingWith button{min-height:44px}
  #walkingWith #stopWatching{min-width:32px;padding:0}
 }
+#shiftAlert{position:absolute;top:100px;right:10px;background:#ffedc1;color:#743511;border:1px solid #ad6739;font-size:13px;min-height:44px;z-index:4}
