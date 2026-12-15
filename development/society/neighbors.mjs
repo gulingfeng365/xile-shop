@@ -1,10 +1,12 @@
+import {nextOfKin} from '../../site/city2d-routine.js';
+import {rosterEntry} from './workforce.mjs';
 import {resident,industries,towns} from '../../site/city2d-jobs.js';
 export const conversations=['introduce','helpNeighbor','askFavor','introduceFriend','hireMentor'];
 function task(s,n){
  const npc=s.npcs[n],firm=Math.floor(n/5),f=s.firms[firm];
  const day=Math.floor(s.tick/6);
  const dayOff=!f.open||f.sealed;
- const relative=firm*5+[1,0,3,4,2][n%5];
+ const relative=firm*5+nextOfKin(n%5);
  const kind=dayOff?'resume':npc.energy<40?'meal':['garden','school','meal','errand','clinic'][(day+n)%5];
  const mentor=industries[f.sector].jobs[n%5].title;
  const details={
@@ -40,7 +42,7 @@ export function network(s,p){
   const n=Number(key),npc=s.npcs[n],request=task(s,n);
   const next=request.relative;
   return {...request,index:n,name:who(n),trust:bond.trust,kin:next==null?'':who(next),met:next!=null&&!!p.friends[next],
-    cityName:towns[request.city],activity:npc.activity,memory:npc.memory,energyLeft:npc.energy,
+    cityName:towns[request.city],activity:rosterEntry(s,request.firm,n%5).activity,memory:npc.memory,energyLeft:npc.energy,
     tip:bond.trust>=2?guidance(s,p,n):null,cooldown:Math.max(0,(bond.nextFavor||0)-s.tick)}
  }).sort((a,b)=>b.trust-a.trust||a.index-b.index)
 }

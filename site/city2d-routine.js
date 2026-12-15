@@ -92,13 +92,16 @@ function block(map,i,j){
  if(!tile?.place?.area)return;
  const next=tileAt(map,i+1,j);
  const work=next?.place?.area===tile.place.area?next:tile;
- const home=door(tile,tile.lots[1]),office=door(work,work.lots[0]);
+ const home=door(tile,tile.lots.find(l=>l.use==='residential')||tile.lots[1]),office=door(work,work.lots[0]);
  if(!home||!office)return;
  const shop=door(tile,tile.lots.find(l=>l.use==='retail'))||door(work,work.lots.find(l=>l.use==='retail'))||
   {name:'巷口餐车',room:'street',at:tile.stops['stop'+tile.key].slice(0,2)};
- const visit=door(work,work.lots[1])||home;
+ const visit=door(work,work.lots.find(l=>l.use==='residential')||work.lots[1])||home;
  return bounded(m,key,{home,office,shop,visit,city:tile.place.area.city},192);
 }
+// Use the same relative as the contact book, including when that relative
+// is at work. A visit can end with a note at an empty apartment.
+export const nextOfKin=slot=>[1,0,3,4,2][slot];
 function district(map,firm){
  const city=Math.floor(firm/12),sector=firm%12,{i,j}=address(city,sector);
  const m=memo(map).blocks;
@@ -106,7 +109,7 @@ function district(map,firm){
  const tile=tileAt(map,i,j),office=door(tile,tile.lots[sector%2]);
  const sites=[tile,...layouts[city].map(([u,v])=>tileAt(map,u,v))];
  const near=sites.slice().sort((a,b)=>distance([a.x,a.y],[tile.x,tile.y])-distance([b.x,b.y],[tile.x,tile.y]));
- const homes=near.map(t=>door(t,t.lots.find(l=>l.use==='residential'))).filter(Boolean);
+ const homes=[...new Set(near)].map(t=>door(t,t.lots.find(l=>l.use==='residential'))).filter(Boolean);
  if(!homes.length){
   for(const dx of [1,-1,2,-2]){
    const group=block(map,i+dx,j);
@@ -118,7 +121,12 @@ function district(map,firm){
   return door(block,block.lots[k%2]);
  };
  const shop=institution(6),clinic=institution(4),school=institution(5);
- return bounded(m,firm,{office,home:homes[0],visit:homes.find(h=>h.room!==homes[0]?.room)||homes[0],shop,clinic,school,city},192);
+ return bounded(m,firm,Array.from({length:5},(_,slot)=>{
+  const relative=nextOfKin(slot);
+  const host=homes[relative%homes.length];
+  const visit=host&&{...host,name:resident(firm,relative).name+'家 · '+host.name};
+  return {office,home:homes[slot%homes.length],visit,shop,clinic,school,city};
+ }),192);
 }
 const oldDoor=(key,room='street')=>({room,at:coreStops[key].slice(0,2),name:coreStops[key][2]});
 const old={home:{...oldDoor('home'),name:'银杏路小院'},office:{...oldDoor('bank'),name:'银行街口'},
@@ -162,6 +170,8 @@ export function activityAt(p,k,n,inactive,cover,note,now){
  if(inactive&&k<2)return k?'求职登记':'去求职';
  if(k>=4&&k<=6){
   if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
+  if(k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
+   return n.familyVisit.met?'和家人聊天':'给家人留话';
   if(n?.plan?.visit==='clinic'&&k<6)return k===4?'前往医院':'复诊';
  }
  return (p.old?oldLegs:legs)[k];
@@ -174,7 +184,7 @@ export function delayAt(note,now){
 export function locate(map,p,now,companies,changes={}){
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
- const addressBook=p.old?old:p.index!=null?district(map,p.firm):block(map,p.i,p.j);
+ const addressBook=p.old?old:p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
  const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
@@ -216,7 +226,8 @@ export function locate(map,p,now,companies,changes={}){
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
   commuting:!cover&&k===0&&p.job!=null,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
-  reply:n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+  reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
+   n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 export function roomTile(map,room){
  if(room==='shop:1')return map.at(0,0);

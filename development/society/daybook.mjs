@@ -1,6 +1,6 @@
 // Decisions made before leaving work remain fixed for the walk. Each sale
 // replaces one unit of background demand, including across long offline gaps.
-import {identity,routinePhase,delayAt,day,second} from '../../site/city2d-routine.js';
+import {identity,nextOfKin,routinePhase,delayAt,day,second} from '../../site/city2d-routine.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {forecast} from './weather.mjs';
 import {shiftMs} from '../../site/city2d-jobs.js';
@@ -46,6 +46,26 @@ function shop(s,p,n,at,sector,quote){
  }
  return true;
 }
+function knock(s,p,n,at){
+ if(inCustody(n.armory?.case)||n.knockedOutUntil>at||n.coverUntil>s.tick)return false;
+ const host=people[p.firm*5+nextOfKin(p.slot)];
+ if(!host)return false; // Original market contact stays at the starting gate.
+ const relative=s.npcs[host.index];
+ const {index}=routinePhase(host,at,delayAt(s.routines?.[host.id],at));
+ const met=(index===7||index>=5&&relative.plan?.visit==='home')&&
+  !inCustody(relative.armory?.case)&&!(relative.knockedOutUntil>at)&&!(relative.coverUntil>s.tick);
+ if(met){
+  n.energy=Math.min(100,(n.energy??75)+4);
+  relative.energy=Math.min(100,(relative.energy??75)+4);
+  relative.memory=p.name+'来家里坐了一会儿，一起聊了今天的事。';
+ }else{
+  relative.memory=p.name+'来过，门口留了张便条。';
+ }
+ const story=met?'刚和'+host.name+'聊了会儿，心情好多了。':host.name+'不在，我在门口留了话。';
+ n.familyVisit={at,met,story};
+ n.memory=story;
+ return true;
+}
 // One check per roster household, independent of the procedural population.
 // Each interval is split at shift boundaries by advance().
 export function runErrands(s,start,end,quote){
@@ -60,7 +80,7 @@ export function runErrands(s,start,end,quote){
   const elapsed=(end-start+delayAt(note,start)-delayAt(note,end))/second;
   const time=phase.time;
   for(const [offset,sector] of [[714,6],[834,4]]){
-   if(sector===4&&n.plan.visit!=='clinic')continue;
+   if(sector===4&&n.plan.visit==='home')continue;
    const wait=(offset-time+1728)%1728||1728;
    if(wait>elapsed)continue;
    const target=start-delayAt(note,start)+Math.round(wait*second);
@@ -69,10 +89,13 @@ export function runErrands(s,start,end,quote){
     // The pause is recovered gradually at 1.25x walking speed.
     at=Math.round((4*target+note.end)/5);
    }
-   queue.push({at,p,n,sector});
+   queue.push({at,p,n,sector:sector===4&&n.plan.visit==='visit'?null:sector});
   }
  }
  queue.sort((a,b)=>a.at-b.at||a.p.index-b.p.index);
- for(const {at,p,n,sector} of queue)if(shop(s,p,n,at,sector,quote))changed=true;
+ for(const {at,p,n,sector} of queue){
+  const settled=sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote);
+  changed=changed||settled;
+ }
  return changed;
 }

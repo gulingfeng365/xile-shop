@@ -43,3 +43,23 @@ test('Health affects the next visit and a clinic charges for care only upon arri
  assert.equal(s.firms[4].stock,7);
  assert.equal(s.firms[4].cash,6012);
 });
+test('A worker meets the same relative as in contacts, or leaves a note if they are away',()=>{
+ const s=create(0),map=expand(region(simulate(0)),0,()=>{});
+ // Slot 1 visits slot 0 while slot 0 is working, then slot 0 visits slot 1 at home.
+ advance(s,280*second);
+ assert.equal(s.npcs[1].familyVisit.met,false);
+ assert.match(s.npcs[0].memory,/便条/);
+ advance(s,570*second);
+ const firms=view(s,'visitor').firms;
+ const a=locate(map,identity('civic-0'),s.now,firms);
+ const b=locate(map,identity('civic-1'),s.now,firms);
+ assert.equal(a.activity,'和家人聊天');
+ assert.equal(a.room,b.room);
+ assert.notEqual(a.room,'street');
+ assert.ok(a.destination.includes(b.name));
+ assert.equal(s.npcs[0].familyVisit.met,true);
+ assert.ok(a.reply.includes(b.name));
+ const before=s.npcs[1].energy;
+ advance(s,571*second);
+ assert.equal(s.npcs[1].energy,before);
+});
