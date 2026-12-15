@@ -1,3 +1,4 @@
+import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
 import {resident,industries} from './city2d-jobs.js';
@@ -73,6 +74,16 @@ export function outsideCrowd(tile,ms,hour=9){
     const f=d>0?dist/length:1-dist/length;
     add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
   };
+  if(tile.avenue){
+   const road=tile.avenue;
+   for(let k=0;k<(road.station?10:5);k++){
+    const v=k%2?229:552,u=k%4<2?42:512;
+    walk(k%3?'office':'errand',u,v,u+260,v,k*4)
+   }
+   add('wait',323,222,1);
+   if(road.station)for(const u of [557,594,652,687])add('wait',u,449,u>610?-1:1);
+   return people
+  }
   if(tile.lake){
     walk('park',173,249,173,458,0);
     walk('painter',222,210,472,184,7);
@@ -83,23 +94,41 @@ export function outsideCrowd(tile,ms,hour=9){
     add('wait',333,638,1);add('stroll',598,270,-1);
     return hour>=21||hour<6?people.slice(0,3):people
   }
+  if(!tile.rural&&!tile.place?.promenade&&hour>=6&&hour<22){
+    const cx=420+(tile.place?.bend||0),cy=dy+280;
+    // Wait on the footway until the perpendicular flow has cleared.
+    const cycle=ms%20000;
+    const cross=(n,offset)=>{
+     const u=(cycle+offset)%20000;
+     const f=Math.min(1,Math.max(0,(u%10000-2700)/3400));
+     const a=(u<10000?f:1-f)*2-1;
+     if(n===0)add('errand',cx-83,cy+a*57,1,Math.abs(a)<1?Math.sin(ms/88)*2.1:0);
+     else add('stroll',cx+a*62,cy+80,u<10000?1:-1,Math.abs(a)<1?Math.sin(ms/90)*2.2:0)
+    };
+    cross(0,0);cross(1,5000)
+  }
   if(tile.place?.area){
     const home=tile.lots[0].address;
     for(const [k,p] of locals(home,hour,-1).entries()){
       const [dist,d,step]=leg(ms/1000+k*4,270,27);
-      people.push({...p,x:x+38+k%2*435+(d>0?dist:270-dist),y:y+(k%4<2?390:506),dir:d,step})
+      const v=k%4<2?373:522,mid=roadCenter(tile,v);
+      const u=k%2?mid+87+(736-mid-87)*(d>0?dist:270-dist)/270:38+(mid-130)*(d>0?dist:270-dist)/270;
+      people.push({...p,x:x+u,y:y+v,dir:d,step})
     }
     walk('wait',36,390,249,390,1);
-    walk('errand',500,505,780,505,4);
+    walk('errand',roadCenter(tile,521)+83,521,780,521,4);
     return people
   }
   if(tile.place){
     for(let n=0;n<(hour<6||hour>=21?4:8);n++){
-      const u=30+n%4*201,v=n<4?390:510;
-      walk(n%3?'office':'stroll',u,v,u+148,v,n*6.7)
+      const v=n<4?374:521,mid=roadCenter(tile,v);
+      const lo=n%4>=2?mid+82:30,hi=n%4>=2?806:mid-86;
+      const u=lo+n%2*(hi-lo)/2;
+      walk(n%3?'office':'stroll',u,v,u+(hi-lo)/2,v,n*6.7)
     }
-    walk('errand',420+tile.place.bend,184,420+tile.place.bend,524,4);
-    walk('stroll',440+tile.place.bend,542,440+tile.place.bend,200,7);
+    const mid=420+tile.place.bend;
+    walk('errand',mid-94,217,mid-94,344,4);
+    walk('stroll',Math.max(mid,420)+73,520,Math.max(mid,420)+73,655,7);
     return people
   }
   const use=tile.lots.map(l=>l.site?null:l.use);
@@ -114,11 +143,10 @@ export function outsideCrowd(tile,ms,hour=9){
   walk(kind(0,'stroll'),62,dy+231,352,dy+231,0);
   walk(kind(1,'errand'),493,dy+226,778,dy+226,5);
   walk('stroll',360,dy+72,360,dy+188,6);
-  walk('office',483,dy+481,483,dy+71,0);
+  walk('office',496,dy+183,496,dy+71,0);
   walk(kind(2,'classmate'),53,dy+337,317,dy+337,4);
   walk(kind(3,'office'),517,dy+338,771,dy+338,8);
-  walk('errand',343,dy+248,343,dy+324,7);
-  walk('stroll',387,dy+341,456,dy+341,2);
+
   if(!key){
     add('classmate',120,520,1);add('education',151,530,-1);add('errand',714,199,-1);
   }else{
@@ -152,9 +180,14 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
   const [dist,d,step]=leg(ms/1000,288,30);
   add(role,520,d>0?140+dist:428-dist,0,step);
   for(const p of people.slice(1))p.id='guest-'+floor+'-'+p.id;
-  if(floor===3){
+  if(floor===3&&lot.sector!=null&&!lot.tower){
     const job=industries[lot.sector].jobs[4];
     Object.assign(people[0],resident(lot.firm??(lot.city*12+lot.sector),4),{job:job.title,greeting:'上楼来办事吗？',reply:'这里可以查看本单位的办理记录。'})
+  }
+  if(lot.tower&&floor>2){
+   Object.assign(people[0],person(100000+lot.id,floor,role,420,153,0,0),{
+    id:lot.plotId+'-resident-'+floor,job:floor===lot.tower.floors?'屋顶园丁':'楼层管理员',
+    greeting:'这里是'+lot.name+floor+'楼。你也住这附近吗？',reply:'往右下角走就是电梯，一楼大厅可以出街。'})
   }
   if(floor===2){
     const supervisor=person(30000+lot.id,night?12:2,role,420,153,0,0);

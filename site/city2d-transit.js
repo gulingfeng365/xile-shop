@@ -1,14 +1,12 @@
+import {railways,stations,avenues,railClock} from './city2d-corridors.js';
+import {fleet} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
 import {towns} from './city2d-jobs.js';
 import {districts} from './city2d-roam.js?v=r64';
 import {width,originY} from './city2d-region.js?v=r64';
 import {vehicleScene} from './city2d-art.js?v=r64';
 
-export const cars=[
- ['海蓝轿车',660,410,6,'sedan'],['云雀小车',540,560,8,'compact'],
- ['山野越野车',610,380,5,'suv'],['远行旅行车',590,340,4.6,'wagon'],
- ['松果面包车',535,295,4.4,'van'],['云埠小货车',480,255,3.8,'truck']
-];
+export const cars=fleet;
 export const colors=['#287bba','#df7540','#4f9170','#e4b23f','#aa5252','#e8ddbe'];
 export const stops=new Map([...districts,['大学路',1,0],['东湖花市',0,1],['喜乐市政厅',60,4],
  ['喜乐大学城',61,4],['松泽湖畔',210,81],['云埠码头',424,174]].map(([name,i,j])=>[name,{name,i,j}]));
@@ -24,6 +22,8 @@ export const lines=[
  ['渡轮','南海航线','#226f80',7,'云埠码头 南湾港 椰风港 珊瑚湾 东海岸'],
  ['渡轮','北海航线','#226f80',7,'北辰港 冰镜湾 长桥港']
 ].map(([mode,name,color,seconds,path])=>({mode,name,color,seconds,path:path.split(' ')}));
+for(const station of stations)stops.set(station.name,station);
+lines.push(...railways);
 const trunk=lines.slice(),feeds=new Map(),routes=new Map();
 for(const area of [...wards,...villages]){
  const {name,hub,city,village}=area;
@@ -69,7 +69,7 @@ export function itinerary(from,to,network=lines){
 export function transport({position,arrive,garage,drive,locate}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
- let frame,trip,from,to,selected=0,paint=0,drag;
+ let frame,trip,from,to,boarding,selected=0,paint=0,drag;
  screen.onpointerdown=e=>{
   if(heading.textContent!=='私家车库')return;
   screen.setPointerCapture(e.pointerId);drag={x:e.clientX,a:Number(screen.dataset.angle??.58),id:e.pointerId}
@@ -125,7 +125,10 @@ export function transport({position,arrive,garage,drive,locate}){
   }
  }
  function ride(){
-  const leg=trip[0],{line}=leg,start=performance.now();
+  const leg=trip[0],{line}=leg;
+  const wait=boarding===line?railClock(performance.now()).next:0;
+  boarding=null;
+  const start=performance.now()+wait*1000;
   reset(line.mode+' · '+line.name);
   note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
@@ -134,12 +137,15 @@ export function transport({position,arrive,garage,drive,locate}){
   function next(){
    trip.shift();from=leg.to;
    if(!trip.length||alight){
-    trip=null;dialog.close();arrive(stops.get(from));return
+    trip=null;dialog.close();arrive(stops.get(from),line.mode);return
    }
    ride()
   }
   btn(panel,'跳到下一站',next);
-  draw(line.mode,line.color,null,t=>{progress.value=t-start;if(progress.value>=progress.max)next()})
+  draw(line.mode,line.color,null,t=>{
+   if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
+   progress.value=Math.max(0,t-start);if(progress.value>=progress.max)next()
+  })
  }
  function carsPage(){
   reset('私家车库');
@@ -164,11 +170,33 @@ export function transport({position,arrive,garage,drive,locate}){
   });
   if(info.parked)btn(panel,'导航到停车处',()=>{dialog.close();locate(info.parked)})
  }
- btn(modes,'乘车',plan);btn(modes,'私家车',carsPage);
+ function rapid(){
+  reset('轨道交通与城市干道');
+  note('选站可以乘坐接驳车，沿街上天桥或从 M 入口进地铁。');
+  towns.forEach((name,i)=>{
+   const road=avenues[i*2],express=avenues[i*2+1];
+   const h=add(panel,'h3',name+' · '+road.road);
+   const row=add(panel,'div','');
+   btn(row,'直达'+road.stops[0].name,()=>{dialog.close();arrive(road.stops[0])});
+   btn(row,'六车道 · '+express.road,()=>{dialog.close();arrive({name:express.road,i:express.left+4,j:express.j})});
+   for(const route of railways.filter(r=>r.railCity===i)){
+    const r=add(panel,'div',route.mode+' · '+route.name);
+    r.style.borderColor=route.color;
+    add(r,'br','');
+    for(const name of route.path)btn(r,name,()=>{to=name;plan(route);panel.scrollTop=0}).disabled=from===name
+   }
+  })
+ }
+ btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'私家车',carsPage);
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
  dialog.onclose=()=>cancelAnimationFrame(frame);
- return ()=>{
-  const [x,y]=position();from=nearest(x,y).name;to=from==='银杏路'?'湖畔公园':'银杏路';
-  ({selected,paint}=garage());dialog.showModal();plan()
+ return (station,mode)=>{
+  const [x,y]=position();from=station?.name||nearest(x,y).name;
+  boarding=railways.find(r=>r.mode===mode&&r.path.includes(from))||null;
+  if(boarding){
+   const idx=boarding.path.indexOf(from);
+   to=boarding.path[idx+1]||boarding.path[idx-1]
+  }else to=from==='银杏路'?'湖畔公园':'银杏路';
+  ({selected,paint}=garage());dialog.showModal();plan(boarding)
  }
 }

@@ -21,7 +21,7 @@ test('north and south extend the old coordinate space without a seam',()=>{
 });
 test('every station connects in both directions and corresponds to a physical stop',()=>{
  const world=expand(region(simulate(0)),0,()=>{});
- assert.equal(new Set(lines.map(x=>x.mode)).size,5);
+ assert.equal(new Set(lines.map(x=>x.mode)).size,6);
  for(const line of lines)for(const name of line.path)assert.ok(stops.has(name));
  for(const [from,{i,j}] of stops){
   const b=world.at(i*width,originY(j));

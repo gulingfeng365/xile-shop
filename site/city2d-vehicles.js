@@ -217,7 +217,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
 // Raised roofs, multiple glass planes and separate bogies. Side windows and
 // doors follow the chassis, so street traffic and timetable views share geometry.
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0){
- const rail=mode==='城际'||mode==='地铁',boat=mode==='渡轮',highway=mode==='大巴';
+ const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
  const p=shell(ctx,x,y,angle,.43);
  const {ring,band,face,stroke,box,shade,side,end}=p;
  const l=rail?78:boat?84:73,w=boat?27:19,h=boat?36:rail?49:45;

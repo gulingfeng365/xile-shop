@@ -1,3 +1,4 @@
+import {fleetActions,progressRides,processSubcontracts,fleetAct,rideBoard} from './fleet.mjs';
 import {serviceActions,advanceServices,unitsView,perform,publicShift} from './service.mjs';
 import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from './weather.mjs';
 import {conversations,converse,network} from './neighbors.mjs';
@@ -228,6 +229,7 @@ export function advance(s,now){
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
  const until=Math.floor(now/period);
  while(s.tick<until){s.tick++;runPeriod(s)}
+ progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now
 }
 function leave(s,id,p){
@@ -245,7 +247,8 @@ export function act(s,id,a,payout){
  check(!p.suspended||a.type==='hearing','停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
- if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
+ if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
+ else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
  else if(conversations.includes(a.type))message=converse(s,p,a,check);
  else if(reviewActions.includes(a.type))message=intervene(s,id,a,check,log);
@@ -478,7 +481,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

@@ -1,0 +1,252 @@
+import {section,railClock,railways} from './city2d-corridors.js';
+import {transitVehicle} from './city2d-vehicles.js';
+import {signalPhase} from './city2d-streets.js';
+const cream='#fff0c9',ink='#24463f',gold='#efb758';
+function rect(c,x,y,w,h,color,r=0){
+ c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+}
+function line(c,x,y,u,v,color,width=1){
+ c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function label(c,x,y,msg,color=cream,size=13){
+ c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+ c.font='bold '+size+'px system-ui';c.fillText(msg,x,y)
+}
+function oval(c,x,y,w,h,color){
+ c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
+}
+function stripe(c,road,v,width,color){
+ c.beginPath();
+ for(let u=0;u<=840;u+=10){
+  const {mid,half}=section(road,u);
+  c.lineTo(u,mid+v*half/140)
+ }
+ c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function track(c,x,y,width){
+ for(let n=x;n<x+width-3;n+=12)rect(c,n,y-14,4,28,'#77664d');
+ for(const d of [-1,1]){
+  rect(c,x,y+d*9-2,width,5,'#48504a');
+  rect(c,x,y+d*9-2,width,1.7,'#bcc3b5')
+ }
+}
+export function boulevard(c,tile){
+ const {avenue:road}=tile,{tram,city,station,bridge}=road;
+ c.save();c.lineJoin='round';c.lineCap='butt';
+ rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city]);
+ for(let i=0;i<1200;i++)oval(c,(i*2077)%840,(i*i*13+i*43)%720,2,1,i%2?'#86ac58':'#c5d777');
+ for(const [w,k] of [[189,'#a49268'],[184,'#efe0b7'],[178,'#ded2ae'],[143,'#fff4d6'],[140,'#6e7a73']]){
+  for(let u=0;u<840;u+=4){
+   const {mid,half}=section(road,u);
+   const depth=half+w-140;
+   rect(c,u,mid-depth,4,depth*2,k)
+  }
+ }
+ for(const d of [-1,1])for(let x=0;x<840;x+=22){
+  const {mid,half}=section(road,x);
+  line(c,x,mid+d*(half+4),x,mid+d*(half+42),'#bbac8d',1)
+ }
+ rect(c,350,0,140,720,'#eddab1');
+ rect(c,367,0,106,720,'#697872');
+ if(!road.edge)rect(c,0,259,840,280,'#6e7a73');
+ else for(let u=0;u<840;u+=4){
+  const {mid,half}=section(road,u);rect(c,u,mid-half,4,2*half,'#707b74')
+ }
+ for(const d of [-1,1]){
+  stripe(c,road,d*137,1.8,'#ede3b9');
+  for(const v of tram?[98]:[50,95]){
+   c.save();c.setLineDash([16,14]);stripe(c,road,d*v,2,'#f4e8c7');c.restore()
+  }
+  if(!road.edge){
+   for(const lane of tram?[78,118]:[29,72,116]){
+    const x=420-140*d,y=399+lane*d;
+    line(c,x-d*11,y,x+d*9,y,cream,3);
+    line(c,x+d*9,y,x+d*3,y-5,cream,2.7);line(c,x+d*9,y,x+d*3,y+5,cream,2.7)
+   }
+  }
+ }
+ rect(c,365,259,110,280,'#707b74');
+ for(let y=0;y<720;y+=39)if(y<193||y>591)rect(c,418,y,4,20,'#efd58c');
+ for(const d of [-1,1]){
+  for(let n=0;n<9;n++)rect(c,377+n*10,389+d*159,6,19,cream);
+  rect(c,420+(d<0?-49:2),398+d*178,47,3,cream);
+  const x=420+d*86;
+  if(!bridge)for(let k=0;k<28;k++)rect(c,x-10,262+k*10,20,5.5,'#f4edd2');
+  rect(c,x+d*22,d<0?402:261,3,135,cream)
+ }
+ if(tram){
+  rect(c,0,365,840,68,'#b8aa87');
+  for(const u of [0,479]){
+   rect(c,u,365,361,68,'#96b475');
+   for(const y of [362,432])rect(c,u,y,361,4,cream)
+  }
+  for(const y of [382,416])track(c,0,y,840);
+  if(station){
+   for(const d of [-1,1]){
+    const y=399+d*45;
+    rect(c,535,y-10,219,21,'#796945',6);rect(c,533,y-12,219,20,'#e8d9af',6);
+    line(c,540,y-d*6,745,y-d*6,gold,4);
+    for(let n=0;n<11;n++)rect(c,543+n*19,y-d*6-1,12,2,'#fff2a7')
+   }
+  }
+ }else{
+  for(const x of [0,477]){
+   rect(c,x,391,363,16,'#efdbad',6);rect(c,x,393,363,11,'#87964e',5);
+   for(let n=12;n<356;n+=26)oval(c,n+x,397,12,6,n%3?'#517a4b':'#5d904d')
+  }
+ }
+ for(const x of [28,345,487,810])for(const y of [253,548]){
+  line(c,x,y,x,y-49,ink,3);line(c,x,y-49,x+10,y-49,ink,3);
+  rect(c,x+6,y-49,16,6,cream,2);rect(c,x+6,y-51,16,3,ink)
+ }
+ for(const x of [283,331])rect(c,x,180,5,40,ink);
+ rect(c,276,175,68,24,ink,5);label(c,310,187,'公交站');
+ rect(c,273,212,70,7,'#985332',3);rect(c,273,209,70,4,'#f5b255',2);
+ if(station){
+  rect(c,556,181,5,42,ink);rect(c,522,169,75,31,'#fff1c7',4);
+  rect(c,524,171,71,27,railways[city*2].color,4);
+  label(c,560,184,'T · 电车');
+  if(tile.stops['metro-'+tile.key]){
+   rect(c,692,177,113,45,'#40574c',5);
+   for(let i=0;i<6;i++)rect(c,700,190+i*5,97,3,'#b1af98');
+   for(const x of [691,800])rect(c,x,160,6,63,ink);
+   rect(c,684,146,128,35,'#1c5651',6);
+   rect(c,687,149,122,26,railways[city*2+1].color,5);
+   label(c,748,162,'M  '+station.name,cream,13)
+  }
+ }
+ c.restore()
+}
+export function corridorFlow(tile,t){
+ const q=tile.avenue,rows=[];
+ for(const d of [-1,1])for(const [k,lane] of (q.tram?[78,119]:[29,72,117]).entries()){
+  const phase=t/10000+(k-1)*.088;
+  const turn=Math.floor(phase+.5),slot=q.n-d*turn;
+  if((slot+3*k+d)%3===0)continue;
+  const u=420+(phase-turn)*840*d,profile=section(q,u);
+  if(profile.mix<.4&&k>0)continue;
+  const slope=(section(q,u+2).mid-section(q,u-2).mid)/4;
+  rows.push({x:tile.x+u,y:tile.y+profile.mid+d*lane*profile.half/140,angle:(d===1?0:Math.PI)+Math.atan(slope),
+   color:['#cc6940','#e9ae4d','#33826a','#5886aa','#f2ddb7'][Math.abs(slot+k)%5],
+   shape:['compact','sedan','wagon','suv','van','truck'][Math.abs(slot+d*k)%6],spin:t*.0105})
+ }
+ return rows
+}
+export function trackScene(c,tile,t){
+ const road=tile.avenue;
+ c.save();c.translate(tile.x,tile.y);
+ for(const [x,y,axis] of [[356,245,0],[486,545,0],[356,545,1],[486,245,1]]){
+  rect(c,x-2,y-36,4,36,ink);rect(c,x-6,y-56,13,28,'#263d37',4);
+  for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,signalPhase(t)[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
+ }
+ if(road.tram){
+  const color=railways[road.city*2].color;
+  for(const d of [-1,1]){
+   const clock=railClock(t,d);
+   const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
+   const travel=f*f*(3-2*f)*1512;
+   for(const offset of [0]){
+    const u=((631+(4-road.n)*840+travel*d)%1512+1512)%1512;
+    if(u>=840)continue;
+    const v=399+d*17;
+    for(const delta of [-52,52]){
+     c.save();c.translate(u+delta,v);c.scale(.685,.68);
+     transitVehicle(c,0,0,d>0?0:Math.PI,'有轨电车',color,clock.waiting?0:t);c.restore()
+    }
+    line(c,u-28,v-35,u-15,v-49,ink,2);line(c,u-15,v-49,u-25,v-61,ink,2);
+    line(c,u-37,v-61,u-13,v-61,ink,2)
+   }
+  }
+  for(const x of [30,280,534,797]){
+   rect(c,x-2,331,4,71,'#45534b',1);line(c,x-8,331,x+8,331,ink,3)
+  }
+  for(const y of [321,355])line(c,0,y,840,y,'#264238a6',1.1)
+ }
+ c.restore()
+}
+export function bridgePoint(tile,f){
+ const span=2*160+321,s=Math.max(0,Math.min(1,f))*span;
+ const u=Math.min(160,s,span-s);
+ return {x:tile.x+82+u,y:tile.y+229+Math.max(0,Math.min(321,s-160)),lift:u*.4}
+}
+export function footbridge(c,tile){
+ const {road,city}=tile.avenue;
+ const color=['#256858','#3b6982','#9e5941'][city];
+ c.save();c.translate(tile.x,tile.y);
+ rect(c,226,210,49,362,'#30261f44',5);
+ for(const y of [247,347,452,552]){
+  rect(c,231,y-76,23,73,'#906c4f',4);
+  rect(c,233,y-76,14,73,'#d8ba88',4);rect(c,224,y-9,36,10,'#7b745c',3)
+ }
+ rect(c,215,146,55,363,ink,4);rect(c,216,147,49,358,'#dab57b',4);
+ rect(c,221,149,40,353,'#f4e1b8');
+ for(let j=160;j<501;j+=13)line(c,221,j,261,j,'#d2b991',1.1);
+ for(const y of [229,550]){
+  for(let j=0;j<20;j++){
+   const x=82+j*8,v=y-j*3.2;
+   rect(c,x,v-14,9,31,'#93795c');rect(c,x,v-16,9,29,cream);
+   rect(c,x,v-16,2,29,'#c19762')
+  }
+  for(const d of [-1,1]){
+   for(let n=0;n<6;n++)line(c,83+n*28,y+d*15-n*11.2,83+n*28,y+d*15-n*11.2-15,color,2);
+   line(c,82,y+d*15-15,242,y+d*15-79,color,4)
+  }
+ }
+ for(const x of [216,264]){
+  for(let y=164;y<496;y+=16)line(c,x,y,x,y-19,color,2);
+  line(c,x,147,x,478,color,4);line(c,x+1,147,x+1,478,'#89bd9e',1.5)
+ }
+ rect(c,208,288,20,91,color,4);
+ c.translate(218,333);c.rotate(-Math.PI/2);label(c,0,0,road,cream,12);c.restore()
+}
+
+export function subwayScene(c,station,t){
+ const {city,name}=station,route=railways[2*city+1];
+ const clock=railClock(t);
+ c.save();
+ rect(c,0,0,840,560,'#243e3b');
+ for(let x=0;x<840;x+=42)for(let y=75;y<555;y+=32)rect(c,x,y,41,31,'#e6d6b8');
+ rect(c,0,0,840,72,route.color);
+ rect(c,0,67,840,5,gold);
+ label(c,420,34,'M　'+name+'　·　'+route.name,cream,23);
+ rect(c,0,79,840,100,'#484943');
+ track(c,0,142,840);
+ for(let n=0;n<4;n++){
+  const x=120+196*n;
+  line(c,x,80,x,164,'#786d56',6);
+  rect(c,x-67,81,131,6,'#fff7cf',3)
+ }
+ const f=clock.phase<4?0:clock.phase<10?1:-1;
+ const delta=clock.phase<4?0:clock.phase<10?(clock.phase-4)/6:(16-clock.phase)/6;
+ const offset=delta*delta*1100*f;
+ for(let i=0;i<5;i++)transitVehicle(c,offset+92+i*160,147,0,'地铁',route.color,t);
+ for(let x=0;x<840;x+=14)rect(c,x,181,11,8,gold,1);
+ rect(c,0,191,840,3,'#f9eece');
+ for(const x of [70,710]){
+  rect(c,x,252,56,27,'#3a4b433d',11);
+  rect(c,x,110,41,158,'#746a58',5);rect(c,x+1,110,32,154,'#fff0cc',5);
+  rect(c,x+1,147,40,21,route.color);rect(c,x+1,238,40,21,route.color)
+ }
+ for(const x of [150,535]){
+  rect(c,x,250,137,20,'#61482a40',8);
+  for(let i=0;i<3;i++){
+   rect(c,x+i*44,234,40,24,route.color,5);
+   rect(c,x+i*44,225,40,16,'#679689',5);
+   rect(c,x+i*44+3,257,5,9,ink);rect(c,x+i*44+32,257,5,9,ink)
+  }
+ }
+ for(const x of [0,488]){
+  rect(c,x,333,352,8,ink,3);
+  for(let j=0;j<9;j++)rect(c,x+j*42,306,5,32,'#6a9489',2);
+  rect(c,x,300,352,8,route.color,2)
+ }
+ for(const x of [330,471]){
+  rect(c,x,280,42,72,ink,7);rect(c,x+3,276,36,64,'#73928c',5);
+  rect(c,x+7,300,27,18,'#173c34',3);label(c,x+20,309,'↑','#8ded9c',17)
+ }
+ rect(c,276,93,289,43,'#192d2b',6);
+ label(c,420,113,clock.waiting?'列车到站　·　请上车':'下班列车　'+clock.next+' 秒',clock.waiting?'#adf8b1':'#f4cc71',18);
+ rect(c,105,420,146,49,route.color,6);label(c,178,445,'站内换乘 →',cream,18);
+ rect(c,330,500,180,52,ink,6);label(c,420,526,'出口  A　↑',cream,20);
+ c.restore()
+}

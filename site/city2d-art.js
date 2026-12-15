@@ -1,3 +1,6 @@
+import {depth,rooftop} from './city2d-towers.js';
+import {boulevard,trackScene} from './city2d-boulevard.js';
+import {streetSurface,junctionLights} from './city2d-streets.js';
 import {automobile,transitVehicle} from './city2d-vehicles.js';
 // Original vector sprites. All world coordinates are feet on a 10-unit grid.
 let c,seed;
@@ -30,6 +33,11 @@ function pane(x,y,w,h){
 }
 function door(x,y,k){r(x-21,y-49,42,50,'#503e30',3);r(x-18,y-46,36,46,k);pane(x-14,y-43,28,29);o(x+11,y-10,2,2,'#ffe27f');r(x-25,y-1,50,6,'#9b876b',2);r(x-27,y,54,3,cream,2)}
 function roof(x,y,w,h,k,a){
+  const d=x===66?16:25;
+  poly(a,x+8,y,x+d+8,y-13,x+w+d-8,y-13,x+w-8,y);
+  poly(k,x+w-8,y,x+w+d-8,y-13,x+w+d+10,y+h-13,x+w+10,y+h);
+  poly('#582a264d',x+w-8,y,x+w+d-8,y-13,x+w+d+10,y+h-13,x+w+10,y+h);
+  line(x+w+10,y+h,x+w+10+d,y+h-13,'#724334',4);
   poly('#332f253d',x+6,y+6,x+w-5,y+6,x+w+12,y+h+10,x+5,y+h+10);
   poly(k,x-10,y+h,x+8,y,x+w-8,y,x+w+10,y+h);
   for(let i=1;i<5;i++) line(x+8-i*3.6,y+h*i/5,x+w-8+i*3.6,y+h*i/5,a,1.8);
@@ -37,6 +45,15 @@ function roof(x,y,w,h,k,a){
   r(x-11,y+h-2,w+22,7,a,3);r(x+6,y-1,w-12,5,a,2);
 }
 function house(x,y,w,h,k){
+  const a=x+w,v=y+h,d=x===72?16:25;
+  poly('#47331e35',x,v,a+11,v+7,a+d+18,v-9,a+d,y-13,x,y);
+  poly(k,a-2,y,a+d,y-13,a+d,v-13,a-2,v);
+  poly('#5f352d61',a-2,y,a+d,y-13,a+d,v-13,a-2,v);
+  for(let i=0;i<2;i++){
+   const t=y+24+29*i;
+   poly('#414c43',a+4,t,a+d-3,t-7,a+d-3,t+13,a+4,t+20);
+   poly('#89aaa2',a+6,t+2,a+d-5,t-4,a+d-5,t+10,a+6,t+16)
+  }
   r(x+10,y+10,w+4,h,shadow,8);r(x,y,w,h,'#846048',5);r(x+3,y+3,w-6,h-12,k);
   for(let i=1;i<5;i++)r(x+5,y+i*16,w-10,2,'#72573810');
 }
@@ -56,7 +73,7 @@ function ground(){
   for(let i=0;i<2600;i++){let x=rand()*1020-90,y=rand()*720-80;if((x<342||x>497)&&(y<174||y>349))o(x,y,rand()*2.5,1,rand()<.5?'#7aaa4d':'#d2df84')}
 }
 function outside(){
-  ground();
+  ground();streetSurface(c);
   for(let [x,y,w,h] of [[127,156,66,36],[608,160,64,36],[120,477,100,87],[569,476,142,88],[246,118,90,85]])r(x,y,w,h,'#ead8b1',4);
   for(let i=0;i<88;i++){let x=rand()*840,y=rand()*560;poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
   house(72,82,176,88,'#ffdf9a');roof(66,38,188,57,'#b95936','#e88044');
@@ -82,7 +99,7 @@ function outside(){
   house(538,404,204,87,'#abc9ba');
   for(let x of [553,583,670,701])pane(x,433,20,43);
   for(let x of [540,576,604,660,690,728]){r(x,421,12,68,'#fff4d7');r(x+8,425,4,60,'#d1c3a0');r(x-3,480,18,9,cream)}
-  door(640,491,'#2d6661');poly('#264d51',519,408,640,351,761,408);poly('#d1e0c0',536,403,640,361,744,403);
+  door(640,491,'#2d6661');poly('#203e3d',640,351,665,338,786,395,761,408);poly('#264d51',519,408,640,351,761,408);poly('#d1e0c0',536,403,640,361,744,403);
   o(640,386,15,15,'#316365');text('币',640,387,17,cream);r(528,405,224,24,'#2c5553',3);text('原 耽 银 行',640,417,17,cream);
   for(let [x,y,z] of trees)tree(x,y,z);
   for(let x of [33,810]){r(x,199,5,22,'#553f31');r(x-7,191,19,12,'#c34d32',4);r(x-3,195,11,2,cream)}
@@ -157,6 +174,7 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch}){
     for(let i=0;i<3;i++)r(l,t+i*32,w,7,'#996347');
     r(l,v-38,w,40,'#3b7162',4);text(name,u,v-19,18,cream);return
   }
+  depth(c,u,v,w,h,k,wall);
   house(l,t,w,h,wall);
   roof(l-4,t-38,w+8,49,k,a);
   const rows=Math.floor((h-77)/38);
@@ -332,9 +350,15 @@ function townGround({place:{city,bend,n,promenade,canal}}){
 export function blockArt(block){
   const b=document.createElement('canvas'),{dy}=block;
   b.width=1680;b.height=2*(560+dy);c=b.getContext('2d');c.scale(2,2);seed=734+block.key;
+  if(block.avenue){
+   boulevard(c,block);
+   for(const lot of block.lots)if(lot.use&&!lot.tower)facade(lot);
+   for(const t of block.trees)tree(...t);
+   return b
+  }
   if(block.lake)park();
   else{
-    if(block.place)townGround(block);
+    if(block.place){townGround(block);streetSurface(c,block)}
     else{
     c.save();c.translate(0,dy);ground();c.restore();
     if(dy)for(const x of [0,495]){
@@ -342,6 +366,7 @@ export function blockArt(block){
       for(let i=0;i<260;i++)o(x+rand()*345,rand()*165,2,1,i%2?'#7aaa4d':'#d2df84');
     }
     if(block.rural)countryside(block);
+    streetSurface(c,block);
     if(block.harbor)harbor(block);
     else if(block.center)scenicGround(block);
     }
@@ -360,7 +385,7 @@ export function blockArt(block){
     for(const lot of block.lots){
       const {u,v,use,terrain}=lot;
       if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
-      else if(use)facade(lot);
+      else if(use&&!lot.tower)facade(lot);
       else if(block.place){
         if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);
       }
@@ -459,6 +484,8 @@ function landmark({u,v,name},zone){
 }
 export function animateBlock(ctx,tile,t){
   c=ctx;
+  if(tile.avenue){c.save();trackScene(c,tile,t);c.restore();return}
+  junctionLights(c,tile,t);
   if(tile.center&&tile.zone==='field'){
     const {u,v}=tile.lots[0];
     c.save();c.translate(tile.x+u,tile.y+v-174);c.rotate(t/3200);
@@ -475,6 +502,10 @@ export function animateBlock(ctx,tile,t){
 export function upperRoom(lot,title,floor=2,office=false){
   const b=document.createElement('canvas');b.width=1680;b.height=1120;
   c=b.getContext('2d');c.scale(2,2);seed=lot.id;
+  if(lot.tower?.floors===floor){
+   rooftop(c,lot);
+   r(570,472,128,61,ink,6);text('电梯',634,502,18,cream);return b
+  }
   const medical=lot.use==='healthcare',sky=lot.zone==='urban',sea=lot.zone==='coast';
   const accent=floor===3?'#254f4c':medical?'#478884':sky?'#365576':sea?'#286779':'#895635';
   r(0,0,840,560,ink);r(7,6,826,548,accent,9);r(13,12,814,535,'#cda678',7);
@@ -532,10 +563,13 @@ export function upperRoom(lot,title,floor=2,office=false){
       }
     }
   }else if(office){
-    r(570,472,128,61,ink,7);r(575,477,118,51,'#446c65',6);text('电梯  ↑ 3F',634,502,17,cream)
+    r(570,472,128,61,ink,7);r(575,477,118,51,'#446c65',6);text(lot.tower?'电梯':'电梯  ↑ 3F',634,502,17,cream)
   }
   for(let a of [70,700])planter(a,505,70);
-  r(336,495,168,48,accent,6);text('下楼  ↓',420,518,18,cream);
+  r(336,495,168,48,accent,6);text(lot.tower?'返回大堂':'下楼  ↓',420,518,18,cream);
+  if(lot.tower){
+   r(570,472,128,61,ink,6);text('电梯',634,502,18,cream)
+  }
   return b
 }
 
@@ -615,7 +649,7 @@ function harbor(block){
 // Shared rolling stock for the street and the illustrated journey view.
 export function vehicleScene(canvas,t,mode,color,style){
  c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
- const boat=mode==='渡轮',rail=mode==='地铁'||mode==='城际',car=mode==='私家车';
+ const boat=mode==='渡轮',rail=['地铁','城际','有轨电车'].includes(mode),car=mode==='私家车';
  const d=car?0:t*(rail?.165:.078);
  r(0,0,450,128,'#bde2da');o(375,28,18,18,'#fff0b2');
  for(let i=0;i<8;i++)o(i*110-(d*.12)%110,86,87,38+i%3*10,i%2?'#85b381':'#9ec477');

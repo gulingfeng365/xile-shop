@@ -1,9 +1,10 @@
+import {fleet} from './city2d-fleet.js';
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {industries,standby,towns,cities,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
-export function connect(travel,clear,syncMap,online){
+export function connect(travel,clear,syncMap,online,dispatchCar){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -54,6 +55,35 @@ export function connect(travel,clear,syncMap,online){
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===9){
+   const car=me.caravan,ride=me.ride;
+   if(!car){
+    card(towns[city]+' · 营运登记','登记一辆车承接本城客货订单。自用车库仍可免费开车。转让时按车况折算，最高返还一半。');
+    fleet.forEach(([name,,,,,seats,boxes,price],model)=>{
+     const row=card(name,seats+' 位乘客 · '+boxes+' 箱货');
+     action(row,'登记 '+price+' 元','registerCar',{model,price,city})
+    });return
+   }
+   const [name,,,,,seats,boxes,price]=fleet[car.model];
+   const intro=card(car.plate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   if(!ride){
+    button(intro,'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)});
+    action(intro,'保养 12 元','serviceCar',{},car.condition===100);
+    action(intro,'转让收回 '+Math.floor(price*car.condition/200),'sellCar',{plate:car.plate});
+    el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。');
+    for(const q of data.rideBoard){
+     const row=card(q.title+' · '+q.pay+' 元',firms[q.origin].name+' → '+firms[q.destination].name+' · '+(q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人'));
+     const fits=q.seats<=seats&&q.boxes<=boxes;
+     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind},!fits||car.condition<10)
+    }
+   }else{
+    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/50000))+' 秒后签收');
+    button(row,'前往收货单位',()=>visit(car.city,ride.destination%12));
+    if(ride.received)action(row,'收取运费 '+ride.escrow,'claimRide');
+    else action(row,'将订单和运费转给货运站','abandonRide')
+   }
+   return
+  }
   if(tab===8){
    const {units,call:q}=data.services[city],u=me.unit;
    const intro=card(towns[city]+' · 联合勤务',u?towns[u.city]+branches[u.branch].name+' · '+branches[u.branch].posts[u.role]+' · 成功协作 '+(me.record[u.branch]||0)+' 次':'队籍独立于本职工作。居民也能参与，专长影响体力和效率。参与行动前报到可领取勤务津贴。');
@@ -382,7 +412,7 @@ export function connect(travel,clear,syncMap,online){
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
- ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
@@ -390,11 +420,12 @@ export function connect(travel,clear,syncMap,online){
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.me.work||data.me.assignment)?.elapsed<shiftMs)sync({type:'pulse'});
-  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
+ function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  return {open,unit:()=>data?.me.unit,contact(index){
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
   if(!data.me.friends?.[index])sync({type:'introduce',resident:index})
- },live:()=>!!data&&!data.paused,hour:()=>data?Math.floor((data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8)%24:null}
+ },live:()=>!!data&&!data.paused,day:()=>data?Math.floor(clock()/24):null,hour:()=>data?Math.floor(clock())%24:null}
 }

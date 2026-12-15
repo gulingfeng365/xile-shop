@@ -9,7 +9,7 @@ export async function presence(db,user,a,stamp=Date.now()){
   return {nearby:[]}
  }
  const {room,x,y}=a,street=room==='street';
- if(typeof room!=='string'||!(/^(street|[a-z0-9-]{1,64}:[123])$/.test(room))||
+ if(typeof room!=='string'||!(/^(street|[a-z0-9-]{1,64}:(?:[1-9]|[12][0-9]|3[0-6]))$/.test(room))||
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const vehicle=street&&a.vehicle===true;

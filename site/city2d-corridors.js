@@ -1,0 +1,68 @@
+// The selected rows avoid the original road, residential lease entrances and
+// business frontage reservations. Every line is a contiguous strip of blocks.
+const plans=[
+ [60,3,-10,'杏林大道','文昌快速路','喜乐市政厅','杏林广场 南书馆 学府东门 白塔巷 清河西岸 柳荫里 东城体育场 喜乐东站'],
+ [360,171,162,'海港大道','临海货运路','云埠码头','海港会展中心 海关街 白沙湾 红仓库 铁路公园 灯塔路 客轮码头 云埠总站'],
+ [175,78,94,'松溪大道','环湖公路','松泽湖畔','松溪花园 茶市口 林业大学 白鹭洲 水杉公园 牧场路 山麓村 松泽温泉']
+];
+export const railways=[],avenues=[],stations=[];
+for(const [city,[left,j,fast,road,express,hub,locations]] of plans.entries()){
+ const names=locations.split(' ');
+ const line=names.map((name,n)=>({name,city,i:left+4+9*n,j,index:n,rail:true,road}));
+ stations.push(...line);
+ const avenue={city,left,j,road,stops:line,tram:true};
+ const bypass={city,left,j:fast,road:express,stops:[],tram:false};
+ avenues.push(avenue,bypass);
+ railways.push({mode:'有轨电车',name:['杏林 T1','海港 T2','松溪 T3'][city],path:names,color:['#bd5236','#176f77','#468052'][city],seconds:4,railCity:city},
+   {mode:'地铁',name:['喜乐 3 号线','云埠 1 号线','松泽 1 号线'][city],path:[hub,names[0],names[3],names[5],names[7]],color:['#447b93','#9d543a','#466d61'][city],seconds:3,railCity:city})
+}
+export function corridor(i,j){
+ const route=avenues.find(q=>j===q.j&&i>=q.left&&i<q.left+72);
+ if(!route)return null;
+ const n=i-route.left;
+ return {...route,n,station:route.stops.find(s=>s.i===i),bridge:route.tram?n%3===1:n%2===0,edge:n===0?-1:n===71?1:0}
+}
+export function shapeAvenue(tile,i,j,road){
+ const {station,tram,bridge}=road;
+ tile.avenue=road;tile.area=road.road;
+ tile.trees=[];tile.boxes=[];delete tile.water;
+ const add=(id,u,v,name,action,box)=>{
+  tile.stops[id]=[u+tile.x,v+tile.y,name,action,[tile.x+box[0],tile.y+box[1],box[2],box[3]]]
+ };
+ for(const k of Object.keys(tile.stops))delete tile.stops[k];
+ for(const [n,lot] of tile.lots.entries()){
+  lot.u=n%2?636:174;lot.v=n<2?182:673;
+  lot.h=Math.min(lot.h,n<2?136:68);
+  const {u,v,w,h}=lot;
+  if(lot.use){
+   const box=[u-w/2-9,v-h-40,w+18,h+47];
+   tile.boxes.push(box);
+   add(lot.plotId,u,v+30,lot.name,'进入'+lot.name,box)
+  }
+  for(const side of [-1,1]){
+   const x=u+side*148,y=v-42;
+   tile.trees.push([x,y,(n+side+1)%3]);tile.boxes.push([x-11,y-12,22,16])
+  }
+ }
+ const id=tile.key;
+ add('stop'+id,308,240,station?.name||'公交站','选择线路',[270,182,73,45]);
+ if(bridge){
+  add('skyN-'+id,82,229,'天桥北梯','过天桥到南侧',[64,155,171,89]);
+  add('skyS-'+id,82,550,'天桥南梯','过天桥到北侧',[64,482,171,89])
+ }
+ if(station){
+  add('tram-'+id,562,237,'有轨电车','在'+station.name+'乘电车',[530,177,62,59]);
+  if([0,3,5,7].includes(station.index))
+   add('metro-'+id,747,233,'地铁入口','进入'+station.name+'地铁站',[696,166,107,59])
+ }
+}
+// Progressive tapers make the arterial join its two-lane continuation.
+export function section(road,u){
+ const t=road.edge?Math.max(0,Math.min(1,(road.edge<0?u:840-u)/295)):1;
+ const f=t*t*(3-2*t);
+ return {mid:440-41*f,half:45+95*f,mix:f}
+}
+export function railClock(t,dir=1){
+ const phase=((t/1000+(dir<0?7:0))%16+16)%16;
+ return {phase,waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
+}

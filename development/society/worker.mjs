@@ -20,7 +20,7 @@ export async function processWorld(env,user=null,command=null){
   const row=await readState(db);
   const {now,paused}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
-  const s=row.state??create(now),before=s.tick;
+  const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   if(!paused)advance(s,now);
   let delta=0,replay=false,payout;
   if(command){
@@ -29,7 +29,7 @@ export async function processWorld(env,user=null,command=null){
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}})
   }
-  if(!paused&&(!row.version||before!==s.tick||command&&!replay)){
+  if(!paused&&(!row.version||before!==s.tick||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
    try{

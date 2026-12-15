@@ -1,3 +1,5 @@
+import {corridorFlow} from './city2d-boulevard.js';
+import {layout,roadCenter} from './city2d-streets.js';
 import {automobile,transitVehicle} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
@@ -5,11 +7,12 @@ const cycle=10000,mod=(n,m)=>(n%m+m)%m;
 const paints=['#b55041','#4d9688','#e6aa40','#7188a9','#e9d9b0','#62814b'];
 const shapes=['compact','wagon','sedan','suv'];
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-const bendAt=(tile,y)=>(tile.place?.bend||0)*smooth(y/320)*smooth((720-y)/210);
-function streetY(j){return j*720+280}
+const bendAt=(tile,y)=>roadCenter(tile,y)-420;
+function streetY(j){return j*720+280+(j<0?160:0)}
 export function flows(tile,t,vehicle){
  if(tile.lake)return [];
- const out=[],i=tile.x/840,j=(tile.y+tile.dy)/720;
+ if(tile.avenue)return corridorFlow(tile,t);
+ const out=[],i=tile.x/840,j=tile.y<0?tile.y/720:(tile.y+tile.dy)/720;
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
@@ -21,11 +24,14 @@ export function flows(tile,t,vehicle){
   const f=mod(seconds+.5,1)-.5;
   let dx=d*f*840,stopped=false;
   if(bus){
-   if(f>.14&&f<=.31){dx=-117.6;stopped=true}
-   if(f>.31)dx=-117.6-(f-.31)*302.4/.19
+   const stop=layout(tile).stop;
+   if(f>0&&f<=.22)dx=(stop-420)*smooth(f/.22);
+   if(f>.22&&f<=.36){dx=stop-420;stopped=true}
+   if(f>.36)dx=stop-420-stop*smooth((f-.36)/.14)
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*22,angle=d>0?0:Math.PI;
+  if(bus&&stopped)y-=9;
   if(vehicle){
    const distance=Math.abs(vehicle.x-x),gap=y-vehicle.y;
    if(distance<340&&Math.abs(gap)<40){
@@ -41,9 +47,10 @@ export function flows(tile,t,vehicle){
  if(tile.place?.promenade)return out;
  const f=mod(seconds,1)-.5;
  for(const d of [-1,1]){
-  const id=j-d*Math.floor(seconds);
+  for(const center of [j-1,j,j+1]){
+  const id=center-d*Math.floor(seconds);
   if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
-  const y=streetY(j)+f*720*d,v=y-tile.y;
+  const y=streetY(center)+Math.abs(f)*(streetY(center+(f*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
   let x=tile.x+420+bendAt(tile,v)-d*22;
   const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
@@ -53,6 +60,7 @@ export function flows(tile,t,vehicle){
    x+=mix*(vehicle.x-x+side*44)
   }
   out.push({x,y,angle,shape:shapes[mod(id+i,4)],color:paints[mod(id*3+i+1,6)],spin:f*88})
+  }
  }
  return out
 }
