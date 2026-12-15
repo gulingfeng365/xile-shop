@@ -1,3 +1,4 @@
+import {rail} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
@@ -84,11 +85,11 @@ export function outsideCrowd(tile,ms,hour=9){
   if(tile.avenue){
    const road=tile.avenue;
    for(let k=0;k<(road.station?10:5);k++){
-    const v=k%2?229:552,u=k%4<2?42:512;
+    const v=road.tram?(k%2?201:597):k%2?229:552,u=k%4<2?42:512;
     walk(k%3?'office':'errand',u,v,u+260,v,k*4)
    }
-   add('wait',323,222,1);
-   if(road.station)for(const u of [557,594,652,687])add('wait',u,449,u>610?-1:1);
+   add('wait',323,road.tram?193:222,1);
+   if(road.station)for(const u of [557,594,652,687])for(const d of [-1,1])add('wait',u+(d<0?11:0),rail.mid+d*rail.platform,u>610?-1:1);
    return people
   }
   if(tile.lake){

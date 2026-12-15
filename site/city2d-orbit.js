@@ -88,7 +88,24 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    face(c,k,p);hits.push({id,points:p.map(([u,v])=>[u+X,v+Y])})
   };
   c.save();c.translate(X,Y);
-  if(!lot.upper)face(c,'#55362135',corners.map(([x,y])=>pt(x+19,y+9)));
+  if(!lot.upper){
+   const cast=lot.tower?50:23;
+   const offset=corners.map(([x,y])=>pt(x+cast,y+cast*.46));
+   face(c,'#55362135',[base[3],offset[3],offset[2],offset[1],offset[0],base[0]])
+  }
+  if(bus){
+   for(const x of [-35,35]){
+    const [u,v]=pt(x,-10);
+    rect(c,'#42534a',u-3,v-64,6,64);rect(c,'#d3bc85',u-2,v-60,2,59)
+   }
+   shape('#905435',[pt(-36,0,17),pt(36,0,17),pt(36,-23,17),pt(-36,-23,17)]);
+   shape('#29675b',cap);
+   const [u,v]=pt(0,-10,56);
+   rect(c,'#ffe096',u-37,v-11,74,21);c.fillStyle='#164438';c.textAlign='center';
+   c.font='bold 13px system-ui';c.fillText('银杏路站',u,v+5);
+   hits.push({id,points:[[u-38,v-12],[u+38,v-12],[u+38,v+53],[u-38,v+53]].map(([x,y])=>[x+X,y+Y])});
+   c.restore();return
+  }
   for(let i=0;i<4;i++){
    const j=(i+1)%4,[x,y]=base[i],[u,v]=base[j];
    if(u-x<.001)continue;
@@ -105,6 +122,23 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      rect(c,'#ffe8b6',w/2-1,-34,2,34);
      c.fillStyle='#fff4ce';c.textAlign='center';c.font='bold 13px sans-serif';
      c.fillText(lot.name,w/2,-47,w-12)
+    }
+   }
+   // Recess windows and trace each corner, eave and foundation on its own wall.
+   rect(c,'#54341a33',0,-h,span,6);
+   rect(c,'#502e2744',0,-h,4,h);rect(c,'#fff7c55e',span-5,-h,4,h);
+   rect(c,'#633d2a66',0,-5,span,5);
+   if(i&&!tower&&span>75){
+    rect(c,'#fff1c5b0',9,-h,3,h-3);rect(c,'#936840',12,-h,2,h-4);
+    rect(c,'#704b36',span-15,-h,4,h-3);rect(c,'#f3e4bc',span-13,-h,2,h-6);
+    const box=span*.52;
+    rect(c,'#744a34',box-22,-10,44,11);rect(c,'#c97d43',box-21,-10,42,6);
+    for(let k=0;k<9;k++){
+     rect(c,k%2?'#487449':'#7c9b3e',box-20+k*4.5,-16-k%3,6,7);
+     if(k%3!==1)rect(c,k%2?'#ffd166':'#e0653b',box-19+k*4.5,-18-k%3,4,4)
+    }
+    if(id==='shop'||lot.use==='retail'){
+     for(let k=0;k<12;k++)rect(c,k%2?'#ffd598':'#bf573b',span*.15+k*span*.7/12,-h+8,span*.7/12+.5,10)
     }
    }
    c.restore()
@@ -125,6 +159,26 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      }
     }
    }
+   const edge=(p,q,k,w)=>{
+    c.beginPath();c.moveTo(...p);c.lineTo(...q);c.strokeStyle=k;c.lineWidth=w;c.lineCap='round';c.stroke()
+   };
+   for(let i=0;i<4;i++)if(slope[i]>0){
+    edge(cap[i],cap[(i+1)%4],'#66402e',5);edge(cap[i],cap[(i+1)%4],accent,2)
+   }
+   edge(ridge[0],ridge[1],roof,6);edge(ridge[0],ridge[1],'#ffd99e99',2);
+   if(id==='home'||(!lot.original&&lot.id%3===1)){
+    const x=w*.28;
+    const points=[[x-10,-d/2+10],[x+10,-d/2+10],[x+10,-d/2-10],[x-10,-d/2-10]];
+    const top=points.map(p=>pt(...p,h+65));
+    for(let k=0;k<4;k++){
+     const j=(k+1)%4;
+     if(top[k][0]>=top[j][0])continue;
+     shape(k%2?'#874331':'#ba633e',[top[k],top[j],pt(...points[j],h+32),pt(...points[k],h+32)]);
+     edge(top[k],top[j],'#76382c',5)
+    }
+    shape('#cb8054',top);
+    shape('#563831',points.map(([u,v])=>pt(x+(u-x)*.6,-d/2+(v+d/2)*.6,h+65)))
+   }
   }else if(tower&&lot.crown){
    for(const x of [-w*.42,w*.06]){
     const q=[[x,-28],[x+w*.32,-28],[x+w*.32,-d+10],[x,-d+10]];
@@ -140,6 +194,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
  }
  // Cache by parcel, light and bearing. Limit raster memory while travelling.
  const projections=new Map();
+ let cutout;
  let pixels=0;
  function bake(lot,a,night){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.variant,lot.use,lot.tower?.floors].join('|');
@@ -148,7 +203,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   const {tower}=lot;
   const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
   const left=Math.ceil(Math.hypot(lot.w/2,180)+26),top=tower?240+tower.floors*20:lot.h+221;
-  const scale=tower?1.25:1.6;
+  const scale=tower?1.08:1.32;
   b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+199)*scale);
   g.scale(scale,scale);g.translate(left,top);
   if(!tower)building(g,lot,0,0,a,night,out);
@@ -170,26 +225,49 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    }
   }
   const size=b.width*b.height;
-  while(pixels+size>10000000&&projections.size){
+  while(pixels+size>20000000&&projections.size){
    const [id,v]=projections.entries().next().value;
    projections.delete(id);pixels-=v.size
   }
-  pixels+=size;entry={b,out,left,top,size,width:b.width/scale,height:b.height/scale};
+  pixels+=size;entry={b,out,left,top,size,scale,width:b.width/scale,height:b.height/scale};
   projections.set(key,entry);return entry
  }
- function stamp(c,l,i,j,a,night,hits){
+ function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night);
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   c.save();
-  if(hitFace(shapes,0,-18)||hitFace(shapes,0,-1))c.globalAlpha=.42;
-  c.drawImage(q.b,i-q.left,j-q.top,q.width,q.height);c.restore()
+  let image=q.b;
+  const holes=focus.filter(([x,y])=>hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41));
+  if(holes.length){
+   const mask=cutout??=document.createElement('canvas');
+   if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
+   const g=mask.getContext('2d');
+   g.clearRect(0,0,q.b.width,q.b.height);g.drawImage(q.b,0,0);
+   g.save();g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
+   for(const [x,y] of holes){
+   const u=q.left-i+x,v=q.top-j-16+y;
+   const shade=g.createRadialGradient(u,v,26,u,v,116);
+   shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
+   rect(g,shade,u-118,v-118,236,236)
+   }
+   g.restore();
+   image=mask
+  }
+  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height);c.restore()
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t){
   const {a,scale}=cam,hits=[],items=[],W=w/(2*scale),H=h/(2*scale);
-  function add(u,v,r,t,draw){
+  const focus=[[0,0]];
+  for(const actor of actors)if(actor.focus){
+   for(const [u,v] of actor.focus){
+    const [dx,dy]=rotate(u-x,v-y,a);
+    focus.push([dx,dy*groundPitch])
+   }
+  }
+  function add(u,v,r,t,draw,depth=0){
    const [i,raw]=rotate(u-x,v-y,a),j=raw*groundPitch;
-   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw})
+   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw,depth:j+depth})
   }
   for(const b of blocks){
    for(const l of b.key?b.lots:homes){
@@ -198,7 +276,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits));
      continue
     }
-    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits))
+    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,focus),-Math.cos(a)*Math.min(140,l.h+30)*groundPitch/2)
    }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)
@@ -211,11 +289,11 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     })
    }
   }
-  for(const actor of actors)add(actor.x,actor.y,270,120,()=>{
+  for(const actor of actors)add(actor.x,actor.y,actor.range||270,actor.range||120,()=>{
    c.save();c.scale(1,groundPitch);c.rotate(a);c.translate(-x,-y);actor.draw();c.restore()
   });
   c.save();c.translate(x,y);stand(c);
-  for(const obj of items.sort((a,b)=>a.j-b.j))obj.draw(obj.i,obj.j);
+  for(const obj of items.sort((a,b)=>a.depth-b.depth))obj.draw(obj.i,obj.j);
   c.restore();return hits
  }
 }

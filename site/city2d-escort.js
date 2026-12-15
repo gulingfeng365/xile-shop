@@ -1,6 +1,6 @@
 // The clock and road geometry are shared by the map, witnesses and settlement.
 // No client-reported time or vehicle speed participates in release decisions.
-import {avenues,corridor,section} from './city2d-corridors.js';
+import {avenues,corridor,section,railY,laneOffset,rail} from './city2d-corridors.js';
 import {address} from './city2d-jobs.js';
 import {spines} from './city2d-network.js';
 const second=50000;
@@ -10,7 +10,7 @@ export function encounterPoint(e,now){
  const tram=e.model==null,dir=e.dir||1;
  const stop=tram?avenues[e.city*2].stops[e.station]:null;
  const x0=tram?stop.i*840+631:e.roadX;
- const y=tram?origin(stop.j)+399+dir*17:e.roadY;
+ const y=tram?origin(stop.j)+railY(dir):e.roadY;
  const seconds=e.stage==='warning'?0:Math.max(0,((e.escortAt??now)-e.start)/second);
  const progress=Math.min(1,seconds/(tram?5:3));
  const x=Math.max(32,Math.min(2822368,x0+dir*(tram?375:122)*(2*progress-progress*progress)));
@@ -22,7 +22,7 @@ function lane(j,x,dir){
  const i=Math.floor(x/840),road=corridor(i,j);
  if(!road)return origin(j)+(j?440:280)+dir*20;
  const {mid,mix}=section(road,x-i*840);
- return origin(j)+mid+dir*(20+mix*(road.tram?58:52))
+ return origin(j)+mid+dir*(laneOffset(road.tram,mix))
 }
 export function transferRoute(e){
  const q=encounterPoint(e,e.escortAt);
@@ -38,7 +38,7 @@ export function transferRoute(e){
  const dist=x=>Math.abs(x-q.policeX)+Math.abs(end-x);
  const turn=options.sort((a,b)=>dist(a)-dist(b))[0]+(j<dest.j?-19:19);
  const legs=[];
- let elapsed=3.5,x=q.policeX,y=q.y-(q.tram?90:39)*q.dir;
+ let elapsed=3.5,x=q.policeX,y=q.y-(q.tram?rail.inner+rail.offset:39)*q.dir;
  function line(u,v,speed,phase='ride'){
   const length=Math.hypot(u-x,v-y);
   if(length<.01)return;

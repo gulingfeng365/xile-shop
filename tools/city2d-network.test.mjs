@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spines} from '../site/city2d-network.js';
-import {avenues} from '../site/city2d-corridors.js';
+import {transitSize} from '../site/city2d-vehicles.js';
+import {avenues,railY,rail} from '../site/city2d-corridors.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
-import {onRoad} from '../site/city2d-streets.js';
+import {onRoad,throughLane} from '../site/city2d-streets.js';
 import {expand} from '../site/city2d-roam.js';
 import {wards} from '../site/city2d-atlas.js';
 const world=expand(region(simulate(0)),0,()=>{});
@@ -28,7 +29,11 @@ test('All six east/west roads join the country roads and pass through the interc
   for(let i=road.left;i<road.left+72;i++){
    const tile=block(i,road.j);
    for(let u=0;u<840;u+=4){
-    assert.ok(onRoad(tile,tile.x+u,tile.y+(road.tram?477:471)),[road.road,i,u])
+    for(const d of [-1,1]){
+     const lane=throughLane(tile,u,d);
+     assert.ok(onRoad(tile,tile.x+u,tile.y+lane),[road.road,i,u,d]);
+     if(u&&u<840)assert.ok(Math.abs(lane-throughLane(tile,u-4,d))<3)
+    }
    }
   }
  }
@@ -71,3 +76,19 @@ test('Traffic brakes before the crossing and is released by the green light',()=
   assert.ok(prev>418)
  }
 })
+
+test('Tram envelopes, passenger platforms and car lanes stay disjoint',()=>{
+ const half=transitSize['有轨电车'][1]/2;
+ assert.ok(railY(1)-railY(-1)-2*half>=45);
+ assert.ok(rail.platform-12>rail.offset+half);
+ assert.ok(rail.inner-19>=rail.platform+11);
+ assert.ok(rail.outer+19<=rail.half);
+ for(const a of avenues.filter(x=>x.tram))for(const station of a.stops){
+  const tile=block(station.i,station.j);
+  for(const d of [-1,1]){
+   for(const y of [railY(d),railY(d)+d*half,rail.mid+d*rail.platform])
+    assert.equal(onRoad(tile,tile.x+611,tile.y+y),false);
+   assert.equal(throughLane(tile,611,d),rail.mid+d*rail.inner)
+  }
+ }
+});

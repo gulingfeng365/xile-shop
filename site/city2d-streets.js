@@ -1,6 +1,6 @@
 import {upright as stand} from './city2d-projection.js';
 import {spineHalf} from './city2d-network.js';
-import {section} from './city2d-corridors.js';
+import {section,rail,laneOffset} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
 // Horizontal streets use right-hand traffic, 46-unit lanes. Stop bars always
 // precede the zebra crossing on the approaching lane.
@@ -207,7 +207,7 @@ export function onRoad(tile,x,y){
  if(tile.avenue){
   if(Math.abs(u-420)<=48)return true;
   const {mid,half,mix}=section(tile.avenue,u),side=Math.abs(v-mid);
-  return side<half&&(side>(tile.avenue.tram?55:8)*mix)
+  return side<half&&(side>(tile.avenue.tram?rail.clear:8)*mix)
  }
  if(Math.abs(dy)<46)return true;
  if(tile.network?.closed*dy>0)return false;
@@ -221,7 +221,7 @@ export function onRoad(tile,x,y){
 export function throughLane(tile,u,d){
  if(!tile.avenue)return tile.dy+280+d*20;
  const {mid,mix}=section(tile.avenue,u);
- return mid+d*(20+mix*(tile.avenue.tram?58:52))
+ return mid+d*(laneOffset(tile.avenue.tram,mix))
 }
 export function followLane(tile,u,v,dx,dy){
  if(Math.abs(dx)<.001&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){

@@ -1,3 +1,4 @@
+import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {encounterPoint,escortScene} from './city2d-escort.js';
 import {automobile,tramSet} from './city2d-vehicles.js';
@@ -64,15 +65,15 @@ export function streetResponse(c,s,t){
   else automobile(c,x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18})
  });
  if(e.stage==='warning'){items[0].paint();return}
- const v=y-(tram?90:39)*dir;
+ const v=y-(tram?rail.inner+rail.offset:39)*dir;
  const a=Math.max(0,Math.min(1,(progress-.77)/.23));
  add(policeX,v,()=>automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
- if(tram)add(policeX+dir*13,y+dir*73,()=>automobile(c,policeX+dir*13,y+dir*73,angle+dir*.38*a,'#f6f4e8',true,'v-police',{time:t}));
- if(e.aid)add(x-dir*128,y+dir*89,()=>automobile(c,x-dir*128,y+dir*89,angle,'#f6f4e8',true,'v-med',{time:t}));
+ if(tram)add(policeX+dir*13,y+dir*(rail.inner-rail.offset),()=>automobile(c,policeX+dir*13,y+dir*(rail.inner-rail.offset),angle+dir*.38*a,'#f6f4e8',true,'v-police',{time:t}));
+ if(e.aid)add(x-dir*128,y+dir*(rail.outer-rail.offset),()=>automobile(c,x-dir*128,y+dir*(rail.outer-rail.offset),angle,'#f6f4e8',true,'v-med',{time:t}));
  if(escort>=0&&escort<3.5){
   const f=Math.min(1,escort/3.2);
   // Walk along the outside of the vehicle, around its nose and to the curb.
-  const route=tram?[[138,30],[239,30],[239,-53],[186,-56]]:[[0,25],[79,25],[83,-10],[119,-14]];
+  const route=tram?[[138,36],[239,36],[239,-129],[186,-134]]:[[0,25],[79,25],[83,-10],[119,-14]];
   const n=Math.min(2,Math.floor(f*3)),k=f*3-n;
   const px=x+dir*(route[n][0]*(1-k)+route[n+1][0]*k),py=y+dir*(route[n][1]*(1-k)+route[n+1][1]*k);
   add(px,py,()=>figure(c,px,py,'#2468b6',Math.sin(t/90)*3,false,dir));

@@ -1,5 +1,5 @@
 import {upright as stand} from './city2d-projection.js';
-import {avenues,railways} from './city2d-corridors.js';
+import {avenues,railways,railY,rail} from './city2d-corridors.js';
 import {tramSet,tramSpacing} from './city2d-vehicles.js';
 import {originY} from './city2d-region.js';
 const $=key=>document.getElementById(key);
@@ -10,7 +10,7 @@ export function tramCab(initial,post,leave){
  const line=avenues[state.city*2],colour=railways[state.city*2].color;
  const span=9*840;
  const forward=()=>state.leg<7?1:-1;
- const position=()=>[(line.stops[point(state.leg)].i*840+631)+forward()*distance,originY(line.j)+399+17*forward()];
+ const position=()=>[(line.stops[point(state.leg)].i*840+631)+forward()*distance,originY(line.j)+railY(forward())];
  function show(){
   $('tramPower').textContent=power?'滑行':'牵引';
   $('tramPower').setAttribute('aria-pressed',String(power))
@@ -82,7 +82,7 @@ export function tramCab(initial,post,leave){
    const waiting=waitUntil>t,walk=waiting?Math.max(0,(waitUntil-t)/2200):1;
    for(let n=0;n<(waiting?state.boarded:4);n++){
     const offset=waiting?0:d*(span-distance);
-    figure(c,offset+[-tramSpacing,-9,10,tramSpacing][n],d*(12+18*walk),colours[n],waiting?Math.sin(t/85)*3:0,n===1)
+    figure(c,offset+[-tramSpacing,-9,10,tramSpacing][n],d*(20+(rail.platform-rail.offset-20)*walk),colours[n],waiting?Math.sin(t/85)*3:0,n===1)
    }
   }
   stand(c);

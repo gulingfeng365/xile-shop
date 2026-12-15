@@ -1,3 +1,7 @@
+// One cross-section shared by vehicle centres, ballast, boarding and collision.
+export const rail=Object.freeze({mid:399,offset:50,platform:86,inner:117,outer:159,half:180,clear:96});
+export const railY=d=>rail.mid+rail.offset*d;
+export const laneOffset=(tram,mix)=>20+mix*((tram?rail.inner:72)-20);
 // The selected rows avoid the original road, residential lease entrances and
 // business frontage reservations. Every line is a contiguous strip of blocks.
 const plans=[
@@ -31,7 +35,7 @@ export function shapeAvenue(tile,i,j,road){
  };
  for(const k of Object.keys(tile.stops))delete tile.stops[k];
  for(const [n,lot] of tile.lots.entries()){
-  lot.u=n%2?636:174;lot.v=n<2?182:673;
+  lot.u=n%2?636:174;lot.v=tram?(n<2?154:686):(n<2?182:673);
   lot.h=Math.min(lot.h,n<2?136:68);
   const {u,v,w,h}=lot;
   if(lot.use){
@@ -45,22 +49,23 @@ export function shapeAvenue(tile,i,j,road){
   }
  }
  const id=tile.key;
- add('stop'+id,308,240,station?.name||'公交站','选择线路',[270,182,73,45]);
+ const shift=tram?36:0;
+ add('stop'+id,308,240-shift,station?.name||'公交站','选择线路',[270,182-shift,73,45]);
  if(bridge){
-  add('skyN-'+id,82,229,'天桥北梯','过天桥到南侧',[64,155,171,89]);
-  add('skyS-'+id,82,550,'天桥南梯','过天桥到北侧',[64,482,171,89])
+  add('skyN-'+id,82,tram?201:229,'天桥北梯','过天桥到南侧',[64,tram?127:155,171,89]);
+  add('skyS-'+id,82,tram?597:550,'天桥南梯','过天桥到北侧',[64,tram?529:482,171,89])
  }
  if(station){
-  add('tram-'+id,562,237,'有轨电车','在'+station.name+'乘电车',[530,177,62,59]);
+  add('tram-'+id,562,201,'有轨电车','在'+station.name+'乘电车',[530,141,62,59]);
   if([0,3,5,7].includes(station.index))
-   add('metro-'+id,747,233,'地铁入口','进入'+station.name+'地铁站',[696,166,107,59])
+   add('metro-'+id,747,197,'地铁入口','进入'+station.name+'地铁站',[696,130,107,59])
  }
 }
 // Progressive tapers make the arterial join its two-lane continuation.
 export function section(road,u){
  const t=road.edge?Math.max(0,Math.min(1,(road.edge<0?u:840-u)/295)):1;
  const f=t*t*(3-2*t);
- return {mid:440-41*f,half:45+95*f,mix:f}
+ return {mid:440-41*f,half:45+(road.tram?rail.half-45:95)*f,mix:f}
 }
 export function railClock(t,dir=1){
  const phase=((t/1000+(dir<0?7:0))%16+16)%16;

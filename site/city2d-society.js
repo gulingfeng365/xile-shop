@@ -1,3 +1,4 @@
+import {residentLocation} from './city2d-crowd.js';
 import {describe} from './city2d-sport.js';
 import {challenges,endurance} from './city2d-body.js';
 import {incidentDialog} from './city2d-incident.js';
@@ -364,6 +365,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
      const npc=f.crew[i];
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
      const index=npc.index;
+     const place=residentLocation(f,npc);
+     el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
      if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
      else button(row,'联系'+npc.name,()=>show(7));
      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
@@ -408,6 +411,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
     el(box,'p','家人 · '+life.family.map(q=>q.kin+' '+q.name).join('　'));
     action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
     if(life.estatePay)action(box,'领取上代工资 '+life.estatePay,'estatePay');
+    if(me.trade){
+     const idx=me.trade.target,buyer=firms[idx];
+     button(box,'搭车到'+buyer.name,()=>visit(buyer.city,buyer.sector));
+     action(box,'取消帮工并退还货物','cancelTrade',{number:me.trade.number})
+    }
     if(me.disputed)action(box,'归还'+industries[me.disputed.item].product,'returnParcel',{number:me.disputed.number});
     for(const q of (me.contests||[]).slice(0,3))el(box,'p',describe(q));
     for(const entry of life.record.slice(0,4))el(box,'p',entry)
@@ -556,7 +564,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,exert,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
+ return {open,exert,trade:()=>data?.me.trade,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

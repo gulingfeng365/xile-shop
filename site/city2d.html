@@ -13,6 +13,7 @@
 <div id="routeIntro">进店逛货架，或去服务台找乔粒。</div></section>
 <section class="world" aria-label="可步行地图">
 <canvas id="game" tabindex="0" aria-label="点街坊打招呼，点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
+<button hidden id="meet"></button>
 <output hidden id="breath"><span></span><meter min="0" max="100" aria-label="剩余耐力"></meter></output>
 <div id="tramPanel"  hidden><b id="tramNext"></b><output id="tramInfo"></output><progress id="tramProgress" aria-label="到下一站的进度" max="7560"></progress><div><button id="tramPower">牵引</button><button id="tramBrake">制动</button><button id="tramDoor" disabled>开门</button><button id="tramPause">返回车队</button></div></div>
 <div class="pin" id="pin">家门口</div><div id="zoom" role="group" aria-label="视野缩放"><button id="zoomOut" aria-label="缩小" title="缩小（−）">−</button><button id="zoomReset" aria-label="恢复默认大小" title="恢复默认大小（0）">100%</button><button id="zoomIn" aria-label="放大" title="放大（+）">+</button></div>
@@ -28,6 +29,7 @@
 <dialog id="inventory" aria-label="随身物品"><form method="dialog"><button aria-label="关闭背包">×</button></form>
 <h2>随身物品</h2><p>装备后按 J，或用屏幕右侧的操作盘。</p><section></section></dialog>
 <dialog id="photo" aria-label="留影"><form method="dialog"><button aria-label="关闭照片">×</button></form><h2>银杏路留影</h2><img alt="刚拍下的街景"><a download="银杏路.png">保存照片</a></dialog>
+<section hidden id="errand" aria-live="polite"><strong></strong><p></p><div></div></section>
 <section hidden id="contest" aria-live="polite"><strong></strong><p></p><div></div></section>
 <section hidden id="incident" aria-labelledby="incidentTitle">
 <h2 id="incidentTitle"></h2><canvas id="incidentArt" width="1440" height="536"></canvas>

@@ -1,6 +1,6 @@
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
-import {section,railClock,railways} from './city2d-corridors.js';
+import {section,railClock,railways,railY,rail} from './city2d-corridors.js';
 import {transitVehicle,tramSet} from './city2d-vehicles.js';
 import {signalPhase} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
@@ -21,7 +21,7 @@ function stripe(c,road,v,width,color){
  c.beginPath();
  for(let u=0;u<=840;u+=10){
   const {mid,half}=section(road,u);
-  c.lineTo(u,mid+v*half/140)
+  c.lineTo(u,mid+v*half/(road.tram?rail.half:140))
  }
  c.strokeStyle=color;c.lineWidth=width;c.stroke()
 }
@@ -34,6 +34,7 @@ function track(c,x,y,width){
 }
 export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
+ const halfRoad=tram?rail.half:140,extra=halfRoad-140;
  c.save();c.lineJoin='round';c.lineCap='butt';
  rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city]);
  for(let i=0;i<1200;i++)oval(c,(i*2077)%840,(i*i*13+i*43)%720,2,1,i%2?'#86ac58':'#c5d777');
@@ -50,46 +51,46 @@ export function boulevard(c,tile,flat=false){
  }
  rect(c,350,0,140,720,'#eddab1');
  rect(c,367,0,106,720,'#697872');
- if(!road.edge)rect(c,0,259,840,280,'#6e7a73');
+ if(!road.edge)rect(c,0,399-halfRoad,840,2*halfRoad,'#6e7a73');
  else for(let u=0;u<840;u+=4){
   const {mid,half}=section(road,u);rect(c,u,mid-half,4,2*half,'#707b74')
  }
  for(const d of [-1,1]){
-  stripe(c,road,d*137,1.8,'#ede3b9');
-  for(const v of tram?[98]:[50,95]){
+  stripe(c,road,d*(halfRoad-3),1.8,'#ede3b9');
+  for(const v of tram?[(rail.inner+rail.outer)/2]:[50,95]){
    c.save();c.setLineDash([16,14]);stripe(c,road,d*v,2,'#f4e8c7');c.restore()
   }
   if(!road.edge){
-   for(const lane of tram?[78,118]:[29,72,116]){
+   for(const lane of tram?[rail.inner,rail.outer]:[29,72,116]){
     const x=420-140*d,y=399+lane*d;
     line(c,x-d*11,y,x+d*9,y,cream,3);
     line(c,x+d*9,y,x+d*3,y-5,cream,2.7);line(c,x+d*9,y,x+d*3,y+5,cream,2.7)
    }
   }
  }
- rect(c,365,259,110,280,'#707b74');
- for(let y=0;y<720;y+=39)if(y<193||y>591)rect(c,418,y,4,20,'#efd58c');
+ rect(c,365,399-halfRoad,110,2*halfRoad,'#707b74');
+ for(let y=0;y<720;y+=39)if(y<193-extra||y>591+extra)rect(c,418,y,4,20,'#efd58c');
  for(const d of [-1,1]){
-  for(let n=0;n<9;n++)rect(c,377+n*10,389+d*159,6,19,cream);
-  rect(c,420+(d<0?-49:2),398+d*178,47,3,cream);
+  for(let n=0;n<9;n++)rect(c,377+n*10,389+d*(159+extra),6,19,cream);
+  rect(c,420+(d<0?-49:2),398+d*(178+extra),47,3,cream);
   const x=420+d*86;
-  if(!bridge)for(let k=0;k<28;k++)rect(c,x-10,262+k*10,20,5.5,'#f4edd2');
-  rect(c,x+d*22,d<0?402:261,3,135,cream)
+  if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,262-extra+k*10,20,5.5,'#f4edd2');
+  rect(c,x+d*22,d<0?402:261-extra,3,135+extra,cream)
  }
  c.save();
  if(road.edge){
   c.beginPath();c.rect(road.edge<0?295:0,0,545,720);c.clip()
  }
  if(tram){
-  rect(c,0,365,840,68,'#b8aa87');
+  rect(c,0,rail.mid-74,840,148,'#b8aa87');
   for(const u of [0,479]){
-   rect(c,u,365,361,68,'#96b475');
-   for(const y of [362,432])rect(c,u,y,361,4,cream)
+   rect(c,u,rail.mid-74,361,148,'#96b475');
+   for(const y of [rail.mid-76,rail.mid+73])rect(c,u,y,361,4,cream)
   }
-  for(const y of [382,416])track(c,0,y,840);
+  for(const y of [railY(-1),railY(1)])track(c,0,y,840);
   if(station){
    for(const d of [-1,1]){
-    const y=399+d*45;
+    const y=rail.mid+d*rail.platform;
     rect(c,483,y-10,336,21,'#796945',6);rect(c,481,y-12,336,20,'#e8d9af',6);
     line(c,488,y-d*6,813,y-d*6,gold,4);
     for(let n=0;n<17;n++)rect(c,489+n*19,y-d*6-1,12,2,'#fff2a7')
@@ -103,7 +104,7 @@ export function boulevard(c,tile,flat=false){
  }
  c.restore();
  if(tram&&road.edge){
-  for(const y of [382,416]){
+  for(const y of [railY(-1),railY(1)]){
    const x=road.edge<0?301:539;
    rect(c,x-4,y-13,9,26,ink);
    for(let i=-10;i<13;i+=8)rect(c,x-4,y+i,9,4,gold)
@@ -116,12 +117,13 @@ function upright(c,x,y){
  if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
 }
 function amenities(c,tile){
- const {city,station}=tile.avenue;
- for(const x of [28,345,487,810])for(const y of [253,548]){
+ const {city,station,tram}=tile.avenue;
+ for(const x of [28,345,487,810])for(const y of tram?[215,584]:[253,548]){
   c.save();upright(c,x,y);
   line(c,x,y,x,y-49,ink,3);line(c,x,y-49,x+10,y-49,ink,3);
   rect(c,x+6,y-49,16,6,cream,2);rect(c,x+6,y-51,16,3,ink);c.restore()
  }
+ c.save();if(tram)c.translate(0,-36);
  c.save();upright(c,310,220);
  for(const x of [283,331])rect(c,x,180,5,40,ink);
  rect(c,276,175,68,24,ink,5);label(c,310,187,'公交站');
@@ -142,7 +144,7 @@ function amenities(c,tile){
    label(c,748,162,'M  '+station.name,cream,13);c.restore()
   }
  }
-
+ c.restore()
 }
 // Each lane reaches the stop bar on red, waits, and leaves on green.
 // The endpoints and speed at the seam are independent of light timing.
@@ -161,7 +163,7 @@ export function laneMotion(seconds,lane,dir,free=false){
 }
 export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
- for(const d of [-1,1])for(const [k,lane] of (q.tram?[78,119]:[29,72,117]).entries()){
+ for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:[29,72,117]).entries()){
   const motion=laneMotion(t/1000,k,d,tile.network?.tunnel);
   const slot=q.n-d*motion.cycle;
   if((slot+4*k+d)%3===0)continue;
@@ -189,7 +191,7 @@ export function trackScene(c,tile,t,direction){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
- if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,245,0],[486,545,0],[356,545,1],[486,245,1]]){
+ if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,road.tram?208:245,0],[486,road.tram?590:545,0],[356,road.tram?590:545,1],[486,road.tram?208:245,1]]){
   c.save();if(tile.network?.spine)c.translate(Math.sign(x-420)*36,0);
   upright(c,x,y);rect(c,x-2,y-36,4,36,ink);rect(c,x-6,y-56,13,28,'#263d37',4);
   for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,signalPhase(t)[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
@@ -206,7 +208,7 @@ export function trackScene(c,tile,t,direction){
    for(const offset of [0]){
     const u=((631+(4-road.n)*840+travel*d)%1512+1512)%1512;
     if(u>=840)continue;
-    const v=399+d*17;
+    const v=railY(d);
     const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
     tramSet(c,u,v,d,color,clock.waiting?0:t,road.station&&Math.abs(u-631)<1?open:0)
    }
@@ -215,22 +217,23 @@ export function trackScene(c,tile,t,direction){
    c.save();upright(c,x,402);rect(c,x-2,309,4,93,'#45534b',1);line(c,x-8,309,x+8,309,ink,3);c.restore()
   }
   const [dx,dy]=screenLift(c.orbit||0,-84);
-  for(const y of [382,416])line(c,dx,y+dy,840+dx,y+dy,'#264238a6',1.1)
+  for(const y of [railY(-1),railY(1)])line(c,dx,y+dy,840+dx,y+dy,'#264238a6',1.1)
  }
  c.restore()
 }
 export function bridgePoint(tile,f){
- const span=2*160+321,s=Math.max(0,Math.min(1,f))*span;
+ const rise=tile.avenue.tram?396:321,span=2*160+rise,s=Math.max(0,Math.min(1,f))*span;
  const u=Math.min(160,s,span-s);
- return {x:tile.x+82+u,y:tile.y+229+Math.max(0,Math.min(321,s-160)),lift:u*.4}
+ return {x:tile.x+82+u,y:tile.y+(tile.avenue.tram?201:229)+Math.max(0,Math.min(rise,s-160)),lift:u*.4}
 }
 export function footbridge(c,tile){
- const {road,city}=tile.avenue;
+ const {road,city,tram}=tile.avenue;
  const color=['#256858','#3b6982','#9e5941'][city];
  c.save();c.translate(tile.x,tile.y);
+ if(tram){c.translate(0,201);c.scale(1,396/321);c.translate(0,-229)}
  if(c.orbit){
   const a=c.orbit;
-  const raise=z=>c.translate(...screenLift(a,-z));
+  const raise=z=>{const [x,y]=screenLift(a,-z);c.translate(x,tram?y*321/396:y)};
   rect(c,226,210,49,362,'#30261f44',5);
   for(const y of [247,347,452,552]){
    c.save();upright(c,242,y);rect(c,231,y-65,23,65,'#906c4f',4);

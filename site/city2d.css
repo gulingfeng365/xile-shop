@@ -225,3 +225,12 @@ body.competing :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bea
 #contest p{margin:8px 0}
 #contest div{display:flex;flex-wrap:wrap;gap:5px}
 #contest button{font-size:14px;padding:6px 9px;min-height:36px;background:#ffdf95}
+#meet{position:absolute;bottom:75px;left:50%;transform:translateX(-50%);min-height:33px;padding:6px 12px;font-size:13px;background:#123f39ef;color:#fff7d9;white-space:nowrap}
+#meet:active{transform:translateX(-50%)}
+body.errand #routeCard{display:none}
+#errand{grid-area:task;border-radius:18px;background:#15473e;color:#fffae2;padding:14px;align-self:start}
+#errand p{font-size:13px;margin:6px 0}
+#errand div{display:flex;gap:4px;flex-wrap:wrap}
+#errand button{font-size:13px;min-height:34px;padding:6px 10px;background:#ffe1a0;border:0}
+#errand button:last-child{background:#e9f1cf}
+@media(max-width:640px){#meet{bottom:87px}#errand{padding:9px 12px}}

@@ -1,3 +1,4 @@
+import {rail} from './city2d-corridors.js';
 // Urban north–south collectors run from one edge of each planning area to
 // the other. Their end tapers still meet a two-lane country road at x=420.
 export const spines=[
@@ -86,7 +87,7 @@ export function roadDetails(c,tile){
  if(!net)return;
  if(net.closed){pocket(c,tile);return}
  const {spine,tunnel}=net;
- const end=560+tile.dy,cy=tile.avenue?399:tile.dy+280,half=tile.avenue?140:45;
+ const end=560+tile.dy,cy=tile.avenue?399:tile.dy+280,half=tile.avenue?.tram?rail.half:tile.avenue?140:45;
  c.save();c.lineCap='butt';
  for(const d of [-1,1]){
   const length=d<0?cy-half:end-cy-half;

@@ -12,7 +12,7 @@ root=Path(__file__).resolve().parents[1]
 default=['seams','zoom','rail','towers','vehicles','roam','transit','market','community','pocket','fleet','society','duty']
 fail=[]
 for name in sys.argv[1:] or default:
-    if name not in default+['ride','controls','competition','bearings','orbit','condition','scale','permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
+    if name not in default+['trades','ride','controls','competition','bearings','orbit','condition','scale','permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
         raise ValueError(name)
     with tempfile.TemporaryDirectory() as folder:
         with socket.socket() as s:

@@ -21,3 +21,101 @@ export function tagChoices(q){
  const row=trades[q.source%12].options;
  return row.map((_,i)=>row[(i+q.number)%row.length])
 }
+
+// Street controls are client-side conveniences. Inventory, tags, deadlines,
+// eligibility and all deposits are verified inside the shared world transaction.
+export function errands(panel,post,route,tell){
+ const [title,text,buttons]=panel.children;
+ let q,last='',busy=false,isHere=false,session=0,feedback='';
+ function action(label,fn,disabled=false){
+  const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=disabled;buttons.append(b)
+ }
+ function close(){
+  panel.hidden=true;document.body.classList.remove('errand');last=''
+ }
+ function show(name,body){
+  panel.hidden=false;document.body.classList.add('errand');
+  title.textContent=name;text.textContent=body;buttons.replaceChildren()
+ }
+ async function send(a){
+  if(busy)return;
+  busy=true;
+  const result=await post(a);busy=false;
+  if(!result?.me){
+   feedback=result?.error||'正在同步，请稍后重试';
+   if(!q){close();tell(feedback);feedback=''}
+   last='';return
+  }
+  q=result.me.trade;
+  feedback=result.me.history[0];
+  if(!q){
+   close();tell(feedback);feedback='';return
+  }
+  last=''
+ }
+ function offer(p){
+  if(q||busy)return;
+  const n=Number(p.id.slice(6)),source=Math.floor(n/5),trade=trades[source%12];
+  if(!(n>=0&&n<180))return;
+  const item=industries[source%12].product;
+  session=performance.now();
+  show(trade.title+' · '+p.name,trade.prepare+'，把'+item+'送到'+industries[trade.receiver].place+'。同城 4 元，跨城 7 元，专业人员加 1 元。');
+  for(const cross of [false,true])action(cross?'跨城接单':'同城接单',()=>send({type:'takeTrade',resident:n,cross}));
+  action('先不接',close)
+ }
+ function update(current,now,near,allowed){
+  if(!allowed){
+   if(!panel.hidden)close();
+   return
+  }
+  if(busy)return;
+  if(!current){
+   if(q||session&&performance.now()-session>20000)close();
+   q=null;return
+  }
+  q=current;session=0;
+  const kind=q.source%12,trade=trades[kind],product=industries[kind].product;
+  const dest='district-'+Math.floor(q.target/12)+'-'+q.target%12;
+  isHere=near===dest;
+  const wait=Math.max(0,Math.ceil((q.ready-now)/50000)),left=Math.ceil((q.until-now)/50000);
+  const key=[q.number,q.stage,isHere,wait,left,feedback].join('|');
+  if(last===key)return;
+  last=key;
+  const pack=q.stage==='pack',a={number:q.number};
+  const target=industries[trade.receiver].place;
+  const task=pack?trade.prepare:trade.deliver;
+  show(trade.title+' · '+q.fee+' 元',task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));
+  if(pack){
+   if(wait)action('整理中 '+wait+' 秒',()=>{},true);
+   else for(const [tag,s] of tagChoices(q).entries())action('贴签 · '+s,()=>send({...a,type:'packTrade',tag}))
+  }else if(!isHere){
+   action('前往'+target,()=>route(q.target));
+  }else action(wait?'等待交接 '+wait+' 秒':'E · 交付'+product,deliver,!!wait);
+  action('退单',()=>send({...a,type:'cancelTrade'}))
+ }
+ function deliver(){
+  if(!q||q.stage!=='carry'||!isHere||panel.hidden)return false;
+  send({type:'deliverTrade',number:q.number,target:q.target});return true
+ }
+ function paint(c,t){
+  if(!q)return;
+  const prop=trades[q.source%12].prop;
+  c.save();c.translate(11,-12);
+  if(q.stage==='pack')c.translate(2*Math.sin(t/84),-Math.abs(4*Math.cos(t/84)));
+  const box=(k,x,y,w,h)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
+  if(prop==='folder'){
+   c.rotate(-.21);box('#794530',-6,-9,13,16);box('#fff7d3',-5,-8,11,13);
+   for(let j=0;j<3;j++)box('#70908c',-3,-6+j*3,7,1)
+  }else if(prop==='sack'){
+   c.fillStyle='#d6b269';c.beginPath();c.ellipse(0,0,8,9,0,0,7);c.fill();
+   box('#be8a54',-4,-10,9,5);box('#875031',-4,-7,9,2);box('#fff3bd',-5,-3,10,6)
+  }else{
+   box('#674836',-10,-7,21,14);box(prop==='case'?'#f6f3db':'#d69b52',-9,-6,19,11);
+   box('#ffdfa0',-2,-6,4,11);box('#fff6d8',-9,-5,19,2);
+   if(prop==='meal'){box('#528151',-9,-3,19,4);box('#ffc95f',-4,-3,8,4)}
+   if(prop==='case'){box('#d65d42',-1,-5,3,9);box('#d65d42',-4,-2,9,3)}
+  }
+  c.restore()
+ }
+ return {update,offer,deliver,paint,close}
+}

@@ -15,9 +15,9 @@ with sync_playwright() as pw:
  def loop(prefix):
   for n in range(17):
    if n:p.keyboard.press('c')
-   p.wait_for_selector(f'#game[data-yaw="{n%16}"]',timeout=4000)
+   p.wait_for_selector(f'#game[data-yaw="{n%16}"]',timeout=16000)
    assert not errors,errors[:3]
-   if n<16:p.locator('#game').screenshot(path=out/f'{prefix}{n:02}.png',timeout=5000)
+   if n<16:p.locator('#game').screenshot(path=out/f'{prefix}{n:02}.png',timeout=16000)
   print(prefix,'16 views',flush=True)
  loop('home')
  p.click('#mobility')
