@@ -55,21 +55,63 @@ function staff(lot,night,x,y){
   }
   return p
 }
+export function appearance(home,j,slot){
+ const key=(home*4019+j)*11;
+ const {name,hair,hat,color}=person(key,slot,'residential',0,0,0,0);
+ return {name:family[Math.abs(key+Math.floor(slot/3))%family.length]+name.slice(1),hair,hat,color};
+}
 function locals({area,i,j},hour,venue){
  return residentsAt(area,i,j,hour).filter(p=>p.venue===venue).map((p,k)=>{
   const key=(p.home*4019+j)*11;
   const member=person(key,p.slot,'residential',0,0,0,0);
   const familyName=family[Math.abs(key+p.family)%family.length];
   const job=[['排版员','教师','图书管理员'],['理货员','检验员','调度员'],['茶农','护林员','民宿管家']][area.city][p.slot%3];
-  return Object.assign(member,{id:p.id,name:familyName+member.name.slice(1),job,
+  return Object.assign(member,{id:p.id,...look,job,
     greeting:'我是'+area.name+'的'+job+'，现在正在'+p.phase+'。',
     reply:'我住在'+area.name+' '+(p.home+1)+' 街，工作地点是 '+(p.work+1)+' 街。每天 '+(7+p.slot%3)+' 点出门。'})
  })
 }
-export function outsideCrowd(tile,ms,hour=9,interrupted=false){
+// Legacy ambient pedestrians use short, cached, obstacle-free stretches.
+const promenades=new WeakMap();
+function pavement(tile,a,b,u,v){
+ if(!promenades.has(tile))promenades.set(tile,new Map());
+ const cache=promenades.get(tile),key=[a,b,u,v].join(',');
+ if(cache.has(key))return cache.get(key);
+ const horizontal=b===v;
+ let best,score=-Infinity;
+ for(const offset of [0,-8,8,-16,16,-24,24,-32,32]){
+  const cross=(horizontal?b:a)+offset;
+  let lo=horizontal?a:b,hi=horizontal?u:v;
+  const choose=end=>{
+   const value=end-lo-Math.abs(offset)*.8;
+   if(end>lo&&value>score){
+    score=value;best=horizontal?[lo,cross,end,cross]:[cross,lo,cross,end];
+   }
+  };
+  const spans=[];
+  for(const box of tile.boxes){
+   const [x,y,w,h]=box;
+   const start=horizontal?y:x;
+   if(cross<start-9||cross>start+(horizontal?h:w)+9)continue;
+   spans.push(horizontal?[x-10,x+w+10]:[y-10,y+h+10]);
+  }
+  for(const [min,max] of spans.sort((m,n)=>m[0]-n[0])){
+   if(min>=hi)break;
+   choose(min);lo=Math.max(lo,max)
+  }
+  choose(hi);
+ }
+ cache.set(key,best);return best;
+}
+export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
   const {key,x,y,dy}=tile,people=[];
   const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
   const walk=(role,a,b,u,v,phase)=>{
+    if(tile.place&&!tile.avenue&&(a===u||b===v)){
+     const segment=pavement(tile,a,b,u,v);
+     if(!segment)return;
+     [a,b,u,v]=segment
+    }
     const length=Math.hypot(u-a,v-b);
     const [dist,d,step]=leg(ms/1000+phase+key*3,length,23+(people.length*7)%15);
     const f=d>0?dist/length:1-dist/length;
@@ -129,14 +171,16 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false){
      const u=(cycle+offset)%20000;
      const f=Math.min(1,Math.max(0,(u%10000-2700)/3400));
      const a=(u<10000?f:1-f)*2-1;
-     if(n===0)add('errand',cx-83,cy+a*57,1,Math.abs(a)<1?Math.sin(ms/88)*2.1:0);
-     else add('stroll',cx+a*62,cy+80,u<10000?1:-1,Math.abs(a)<1?Math.sin(ms/90)*2.2:0)
+     const coords=n?[cx-62,cy+80,cx+62,cy+80]:[cx-83,cy-57,cx-83,cy+57];
+     const [x0,y0,x1,y1]=tile.place?pavement(tile,...coords)||coords:coords;
+     add(n?'stroll':'errand',x0+(x1-x0)*(a+1)/2,y0+(y1-y0)*(a+1)/2,
+      !n||u<10000?1:-1,Math.abs(a)<1?Math.sin(ms/89)*2.1:0)
     };
     cross(0,0);cross(1,5000)
   }
   if(tile.place?.area){
     const home=tile.lots[0].address;
-    for(const [k,p] of locals(home,hour,-1).entries()){
+    if(!scheduled)for(const [k,p] of locals(home,hour,-1).entries()){
       const [dist,d,step]=leg(ms/1000+k*4,270,27);
       const v=k%4<2?373:522,mid=roadCenter(tile,v);
       const u=k%2?mid+87+(736-mid-87)*(d>0?dist:270-dist)/270:38+(mid-130)*(d>0?dist:270-dist)/270;

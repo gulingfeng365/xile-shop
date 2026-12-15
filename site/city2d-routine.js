@@ -1,3 +1,4 @@
+import {appearance} from './city2d-crowd.js';
 // Positions are sampled from world time. The server and renderer use the same
 // address book and walking geometry; no tick or saved row per distant walker.
 import {width,originY,column,row} from './city2d-region.js';
@@ -6,12 +7,16 @@ import {address,industries,resident,layouts} from './city2d-jobs.js';
 import {areaAt} from './city2d-atlas.js';
 import {across,deep} from './city2d-roam.js';
 
+export const populationPerBlock=19;
 export const second=50000,day=86400000;
 const mod=(x,m)=>((x%m)+m)%m;
 const tileAt=(map,i,j)=>map.at(i*width,originY(j));
 const cache=new WeakMap();
+export function invalidateRoutines(map){
+ cache.delete(map);
+}
 function memo(map){
- if(!cache.has(map))cache.set(map,{paths:new Map(),blocks:new Map()});
+ if(!cache.has(map))cache.set(map,{paths:new Map(),blocks:new Map(),scenes:new Map()});
  return cache.get(map);
 }
 function bounded(m,k,v,limit){
@@ -117,12 +122,12 @@ const names=['小禾','柏川','云青','夏桐','阿岚','何安','余佳','小
 const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
  if(typeof id!=='string')return;
- const local=/^local-(\d{1,3})-(-?\d{1,3})-([0-8])$/.exec(id);
+ const local=/^local-(\d{1,3})-(-?\d{1,3})-(\d{1,2})$/.exec(id);
  if(local){
   const i=+local[1],j=+local[2],slot=+local[3],area=areaAt(i,j);
-  if(!area||id!=='local-'+i+'-'+j+'-'+slot)return;
+  if(slot>=populationPerBlock||!area||id!=='local-'+i+'-'+j+'-'+slot)return;
   const seed=i*4019+j*11+slot;
-  return {id,i,j,slot,seed,city:area.city,name:'江林沈周徐陆夏唐方乔韩陈黎顾柳何任钟许齐'[mod(seed-slot+Math.floor(slot/3),20)]+names[mod(seed,9)],
+  return {id,i,j,slot,seed,city:area.city,...appearance(i,j,slot),
    job:[['排版员','教师','图书管理员'],['理货员','检验员','调度员'],['茶农','护林员','民宿管家']][area.city][slot%3]};
  }
  if(/^ginkgo-[0-8]$/.test(id)){
@@ -136,7 +141,7 @@ export function identity(id){
 }
 // Seconds here are real seconds at 50x. A day lasts 1728 seconds.
 export function routinePhase(p,now,delay=0){
- const start=p.old?0:p.index!=null?mod(4-p.slot*4,24)*72:72*(7+p.slot%3);
+ const start=p.old?0:p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
  const period=p.old?216:1728;
  const time=mod((now-delay)/second+576-start+(p.old?p.slot*24:-(p.seed%13)),period);
  const times=p.old?[28,54,82,110,138,161,190]:[63,648,714,766,834,915,990];
@@ -166,8 +171,8 @@ export function locate(map,p,now,companies,changes={}){
  if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
  else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
  else{
-  const place=mod(p.seed,12);
-  pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:135+place%6*108,y:to.room==='shop:1'?204+Math.floor(place/5)*24:246+Math.floor(place/6)*49,step:0,dir:place%2?1:-1};
+  const place=mod(p.seed,to.room==='shop:1'?12:21);
+  pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:108+place%7*99,y:to.room==='shop:1'?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1};
  }
  if(cover){
   // Start the detour at the last point on the normal schedule.
@@ -183,7 +188,7 @@ export function locate(map,p,now,companies,changes={}){
  if(note?.until>now)pos.step=0;
  const end=cover?addressBook.office:to;
  return {...p,...pos,activity,destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
-  color:palette[mod(p.seed,6)],hair:mod(p.seed,5),hat:p.seed%7===0,nurse:p.firm%12===4,
+  color:p.color??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),hat:p.hat??(p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
   reply:p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
@@ -197,20 +202,30 @@ export function roomTile(map,room){
  const j=Math.floor(cell/across);
  return tileAt(map,cell%across,j>=deep?deep-1-j:j);
 }
-export function routineScene(map,tiles,room,companies,now,changes){
- const ids=new Set(),visible=new Set(),cities=new Set(),out=[];
+function neighborhood(map,tiles,size){
+ const key=tiles.map(t=>t?.key).join(',')+'@'+size;
+ const scenes=memo(map).scenes;
+ if(scenes.has(key))return scenes.get(key);
+ const ids=new Set(),visible=new Set(),cities=new Set();
  for(const tile of tiles){
   if(!tile)continue;
   visible.add(tile.key);
   if(!tile.key)for(let k=0;k<9;k++)ids.add('ginkgo-'+k);
   const i=column(tile.x),j=row(tile.y);
-  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<9;k++)ids.add('local-'+u+'-'+j+'-'+k);
+  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<size;k++)ids.add('local-'+u+'-'+j+'-'+k);
   for(const [city,sites] of layouts.entries())if(sites.some(([a,b])=>Math.abs(i-a)<=2&&Math.abs(j-b)<=1))cities.add(city);
  }
  for(const city of cities)for(let k=0;k<60;k++)ids.add('civic-'+(city*60+k));
- for(const id of ids){
-  const p=identity(id);
-  if(!p)continue;
+ return bounded(scenes,key,{visible,people:[...ids].map(identity).filter(Boolean)},32);
+}
+export function routineScene(map,tiles,room,companies,now,changes={},size=populationPerBlock){
+ const {visible,people}=neighborhood(map,tiles,size);
+ const out=[];
+ for(const p of people){
+  if(room==='street'&&!p.old){
+   const phase=routinePhase(p,now,delayAt(changes[p.id],now));
+   if(phase.index%2&&!companies[p.firm]?.crew?.[p.slot]?.coverStart)continue;
+  }
   const q=locate(map,p,now,companies,changes);
   if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
  }

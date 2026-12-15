@@ -30,7 +30,7 @@ function scenePeople(s,spot,map,range){
     const tile=map.at(i*width,originY(j));
     if(!tile)continue;
     tiles.push(tile);
-    people.push(...outsideCrowd(tile,time,hour).filter(p=>!p.id.startsWith('civic-')||
+    people.push(...outsideCrowd(tile,time,hour,false,true).filter(p=>!p.id.startsWith('civic-')||
      !tile.key&&p.id==='civic-32'&&companies[6]?.open&&!companies[6].sealed));
     people.push(...rosterPeople(tile,null,companies,time));
    }

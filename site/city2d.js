@@ -1,4 +1,4 @@
-import {fillScene,roomTile,identity,locate} from './city2d-routine.js';
+import {fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
@@ -612,7 +612,7 @@ function draw(t){
         if(store.size>16)store.delete(store.keys().next().value);
       }
       ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);visible.push(tile.stops);blocks.push(tile);
-      const residents=outsideCrowd(tile,streetTime,hour(),!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-399)<180));
+      const residents=outsideCrowd(tile,streetTime,hour(),!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-399)<180),companyList.length>0);
       if(!companyList.length)crowd.push(...residents);
       else{
        crowd.push(...residents.filter(v=>!v.id.startsWith('civic-')||(!tile.key&&v.id==='civic-32'&&companyList[6]?.open&&!companyList[6].sealed)));
@@ -810,6 +810,7 @@ function draw(t){
   if(inStore())for(const [u,v,p] of npc)aimSubjects.push({x:u,y:v,height:33});
   if(inMetro())for(const [u,v] of metroRiders)aimSubjects.push({x:u,y:v,height:31});
   crowd.sort((a,b)=>a.y-b.y);
+  let visiblePeople=0;
   for(const p of crowd){
    // Keep the participant clickable immediately after closing the activity.
    if(p.id===sports.active())continue;
@@ -817,6 +818,10 @@ function draw(t){
    const impact=combat.hits.get(p.id);
    const [u,v,bounce]=paintOffset(p,impact);
    aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
+   const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
+   const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
+   if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
+   visiblePeople++;
    const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:p;
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
@@ -842,6 +847,7 @@ function draw(t){
    };
    actors.push({x:p.x,y:p.y,draw:drawPerson})
   }
+  canvas.dataset.people=visiblePeople;
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
@@ -1314,7 +1320,7 @@ function frame(t){
   if(race)rally(t);
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
-  if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
+  if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32))}
   armory.update();
   if(leavingClass&&!path.length){
    leavingClass=false;
@@ -2223,6 +2229,7 @@ society=connect(({i,j,id,name},navigate)=>{
    tell('特种车使用资格已失效，车辆已收回。')
   }
   gear.enable(society.live());weather=sky;
+  if(firms.length!==companyList.length||firms.some((f,i)=>f.sites?.length!==companyList[i]?.sites?.length))invalidateRoutines(world);
   companyList=firms;
   refreshMeetings(projects);
   if(indoor())return;

@@ -39,8 +39,24 @@ test('Same address, shift and location across clients, room transitions and tile
 test('Old street routines respect protected roles and the fixed local contact',()=>{
  const map=city(),tiles=[map.at(0,0)];
  assert.equal(identity('civic-32'),undefined);
- for(const bad of ['local-0-0-0','local-70-4-9','civic-180','civic-01','__proto__'])assert.equal(identity(bad),undefined);
+ for(const bad of ['local-0-0-0','local-70-4-19','civic-180','civic-01','__proto__'])assert.equal(identity(bad),undefined);
  const crowd=routineScene(map,tiles,'street',[],3600000);
  assert.ok(crowd.length>=5);
  assert.ok(crowd.every(n=>n.id.startsWith('ginkgo-')&&!n.child));
+});
+
+import {outsideCrowd} from '../site/city2d-crowd.js';
+import {layouts} from '../site/city2d-jobs.js';
+test('Ambient walkers stay off roofs and clear shopfronts and benches in the three business districts',()=>{
+ const map=city();
+ for(const [i,j] of layouts.flat()){
+  const tile=map.at(i*width,originY(j));
+  for(let stamp=0;stamp<42000;stamp+=350){
+   const people=outsideCrowd(tile,stamp,15,false,true);
+   assert.ok(people.length>=7);
+   for(const p of people.filter(p=>!p.id.startsWith('civic-'))){
+    assert.ok(!blocker('street',p.x,p.y,map,true),[i,j,p.id,p.x-tile.x,p.y-tile.y].join(' '));
+   }
+  }
+ }
 });
