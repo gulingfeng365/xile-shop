@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { runMacroScheduler } from './runner.mjs';
+import { APPROVED_TERRITORY_ROWS } from './territories/registry.mjs';
 
 class D1Statement {
   constructor(db, sql) { this.db = db; this.sql = sql; this.args = []; }
@@ -12,7 +13,7 @@ class D1Statement {
   run() { const result = this.db.prepare(this.sql).run(...this.args); return { meta: { changes: Number(result.changes) } }; }
 }
 class D1TestDouble {
-  constructor() { this.db = new DatabaseSync(':memory:'); this.db.exec('PRAGMA foreign_keys = ON'); this.db.exec(readFileSync(new URL('../../database/migrations/macro-national.sql', import.meta.url), 'utf8')); }
+  constructor() { this.db = new DatabaseSync(':memory:'); this.db.exec('PRAGMA foreign_keys = ON'); this.db.exec(readFileSync(new URL('../../database/migrations/macro-national.sql', import.meta.url), 'utf8')); this.db.exec(readFileSync(new URL('../../database/migrations/macro-state-chunks.sql', import.meta.url), 'utf8')); }
   prepare(sql) { return new D1Statement(this.db, sql); }
   async batch(statements) { return statements.map(statement => statement.run()); }
 }
@@ -23,6 +24,12 @@ class QueueD1TestDouble extends D1TestDouble {
   }
 }
 const atEnd = (year, month) => Date.UTC(year, month, 1) - 8 * 60 * 60 * 1000 - 1;
+function approvedBaseline() {
+  return Object.fromEntries(APPROVED_TERRITORY_ROWS.filter(row => row.tier === 'district').map((row, index) => {
+    const population = 800 + index * 2;
+    return [row.id, { population, housingUnits: Math.round(population / 2.5), jobs: Math.round(population * 0.5), employed: Math.round(population * 0.45), medianRent: 400 + index }];
+  }));
+}
 
 test('persists an isolated catch-up and retries without duplicate periods', async () => {
   const db = new D1TestDouble();
@@ -46,6 +53,40 @@ test('rejects an initial world clock that is after the scheduler target', async 
     }),
     /cannot precede/
   );
+});
+
+test('bootstraps the approved 296-district topology on first scheduler run', async () => {
+  const db = new D1TestDouble();
+  const start = Date.UTC(2026, 0, 1) - 8 * 60 * 60 * 1000;
+  const result = await runMacroScheduler(db, {
+    initialWorldMs: start,
+    startPeriod: '2026-01',
+    targetWorldMs: start,
+    options: { territoryMode: 'approved-district', districtBaseline: approvedBaseline() }
+  });
+  assert.equal(result.state.city.regions.length, 296);
+  assert.equal(result.state.territory.mode, 'approved-district');
+  assert.equal(result.state.territory.electoralUseActivated, false);
+  assert.equal(result.state.lastPeriodKey, '2026-01');
+});
+
+test('limits approved-district catch-up to one month per invocation', async () => {
+  const db = new D1TestDouble();
+  const start = Date.UTC(2026, 0, 1) - 8 * 60 * 60 * 1000;
+  const result = await runMacroScheduler(db, {
+    initialWorldMs: start,
+    startPeriod: '2026-01',
+    targetWorldMs: atEnd(2026, 12),
+    options: { territoryMode: 'approved-district', districtBaseline: approvedBaseline() }
+  });
+  assert.equal(result.state.city.regions.length, 296);
+  assert.equal(result.advancedPeriods, 1);
+  assert.equal(result.limited, true);
+  assert.equal(result.state.lastPeriodKey, '2026-02');
+  const resumed = await runMacroScheduler(db, { targetWorldMs: atEnd(2026, 12) });
+  assert.equal(resumed.advancedPeriods, 1);
+  assert.equal(resumed.limited, true);
+  assert.equal(resumed.state.lastPeriodKey, '2026-03');
 });
 
 test('consumes checkout queue inputs exactly once after the destination period commits', async () => {
