@@ -1,0 +1,602 @@
+{
+  "NPC-001": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-002": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-003": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-004": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-005": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-006": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-007": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-008": {
+    "gender": "nonbinary",
+    "genderLabel": "非二元"
+  },
+  "NPC-009": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-010": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-011": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-012": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-013": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-014": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-015": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-016": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-017": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-018": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-019": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-020": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-021": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-022": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-023": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-024": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-025": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-026": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-027": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-028": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-029": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-030": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-031": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-032": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-033": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-034": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-035": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-036": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-037": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-038": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-039": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-040": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-041": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-042": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-043": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-044": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-045": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-046": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-047": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-048": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-049": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-050": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-051": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-052": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-053": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-054": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-055": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-056": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-057": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-058": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-059": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-060": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-061": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-062": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-063": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-064": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-065": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-066": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-067": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-068": {
+    "gender": "nonbinary",
+    "genderLabel": "非二元"
+  },
+  "NPC-069": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-070": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-071": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-072": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-073": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-074": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-075": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-076": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-077": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-078": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-079": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-080": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-081": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-082": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-083": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-084": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-085": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-086": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-087": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-088": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-089": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-090": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-091": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-092": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-093": {
+    "gender": "nonbinary",
+    "genderLabel": "非二元"
+  },
+  "NPC-094": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-095": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-096": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-097": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-098": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-099": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-100": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-101": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-102": {
+    "gender": "nonbinary",
+    "genderLabel": "非二元"
+  },
+  "NPC-103": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-104": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-105": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-106": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-107": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-108": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-109": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-110": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-111": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-112": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-113": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-114": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-115": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-116": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-117": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-118": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-119": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-120": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-121": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-122": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-123": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-124": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-125": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-126": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-127": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-128": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-129": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-130": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-131": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-132": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-133": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-134": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-135": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-136": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-137": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-138": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-139": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-140": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-141": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-142": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-143": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-144": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-145": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-146": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-147": {
+    "gender": "female",
+    "genderLabel": "女"
+  },
+  "NPC-148": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-149": {
+    "gender": "male",
+    "genderLabel": "男"
+  },
+  "NPC-150": {
+    "gender": "male",
+    "genderLabel": "男"
+  }
+}
