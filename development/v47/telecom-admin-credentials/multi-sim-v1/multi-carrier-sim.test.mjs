@@ -104,3 +104,26 @@ assert.equal(saved.carrier_id,'xielian');assert.equal(saved.phone_number,'G-1000
 assert.equal((await call(request('revoke','sim','100008','attempt absent provider','federal'))).code,'SIM_NOT_ACTIVE');
 assert.equal(db.prepare("SELECT COUNT(*) n FROM xile_telecom_sim_status WHERE user_id='later-id' AND active=1").get().n,2);
 console.log('60+ isolated credential and multi-carrier SIM checks passed');
+
+// Concurrent taps with different request IDs cannot assign a second SIM at
+// the same carrier. They may assign one at a different carrier concurrently.
+const burst=await Promise.all([
+ ...Array.from({length:12},()=>request('issue','sim','100003','same provider concurrent','federal')),
+ ...Array.from({length:6},()=>request('issue','sim','100003','other provider concurrent','huacheng'))
+].map(body=>call(body)));
+assert.ok(burst.every(x=>x.status===200&&x.state==='issued'));
+for(const carrierId of ['federal','huacheng']){
+ const a=burst.filter(x=>x.carrierId===carrierId);
+ assert.equal(new Set(a.map(x=>x.simId)).size,1);
+ assert.equal(new Set(a.map(x=>x.number)).size,1);
+ assert.equal(a.filter(x=>x.changed===true).length,1);
+}
+assert.equal(db.prepare("SELECT COUNT(*) n FROM xile_telecom_sim_status WHERE user_id='regular-id' AND active=1").get().n,2);
+assert.throws(()=>db.prepare("INSERT INTO xile_telecom_sim_registry VALUES(?,?,?,?,?,?,?)")
+ .run('SIM-'+'a'.repeat(32),'regular-id','federal','G-F-199993',0,now,'owner-issue'),/xile_sim_registry_collision|UNIQUE constraint/);
+const legacyRace=await Promise.all(Array.from({length:6},()=>call(request('issue','sim','100008','legacy concurrent','xielian'))));
+assert.ok(legacyRace.every(x=>x.status===200&&x.number==='G-100008'&&x.state==='issued'&&x.changed===false));
+assert.equal(new Set(legacyRace.map(x=>x.simId)).size,1);
+assert.equal(db.prepare("SELECT COUNT(*) n FROM xile_telecom_sim_registry WHERE user_id='later-id' AND legacy_routing=1").get().n,1);
+assert.equal(db.prepare("SELECT COUNT(*) n FROM (SELECT user_id,carrier_id FROM xile_telecom_sim_registry GROUP BY user_id,carrier_id HAVING COUNT(*)>1)").get().n,0);
+console.log('Concurrent owner issuance, legacy adoption, direct uniqueness and isolation checks passed (24 overlapping requests).');
