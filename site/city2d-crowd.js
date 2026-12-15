@@ -252,7 +252,7 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
   if(!f||!f.crew||f.sites?.length&&l.plotId!=='front-'+f.city+'-'+f.sites[0])continue;
   const phase=room?(floor===3?'office':floor===1?'lobby':'none'):'street';
   for(const q of f.crew){
-   if(residentLocation(f,q)!==phase)continue;
+   if(q.detained||q.resting||residentLocation(f,q)!==phase)continue;
    const role=q.index%5,job=industries[f.sector].jobs[role];
    const p=person(41000+q.index,role,'office',0,0,0,0);
    const [dist,d,step]=leg(clock/1000+role*5.6,80,17+role*2);
@@ -267,7 +267,7 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
    }
    p.step=phase==='office'?0:step;
    const activity=q.activity||'准备交班';
-   members.push({...p,id:q.id,name:q.name,job:job.title,worker:true,firm:i,
+   members.push({...p,id:q.id,name:q.name,job:job.title,worker:true,firm:i,foundItem:q.foundItem,
     color:uniforms[f.sector],hat:[1,7,8,9,10].includes(f.sector),nurse:f.sector===4,
     bag:[5,6,8,11].includes(f.sector),greeting:f.name+' · '+activity+'。'+(q.memory||'今天我负责'+job.duty)+'。',
     reply:'我是'+job.title+'，负责'+job.duty+'。'+(q.energy<40?'今天有点累，想找人一起吃饭。':'想找工作可以到大厅服务台问问。')})

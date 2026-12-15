@@ -1,3 +1,5 @@
+import {furniture,shelves,trees} from './city2d-geometry.js';
+export {furniture,shelves,trees};
 import {upright as stand} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {roadDetails,parkEntrances} from './city2d-network.js';
@@ -108,8 +110,6 @@ function outside(flat=false){
   for(let [x,y,z] of trees)tree(x,y,z);
   for(let x of [33,810]){r(x,199,5,22,'#553f31');r(x-7,191,19,12,'#c34d32',4);r(x-3,195,11,2,cream)}
 }
-export const trees=[[35,65,1],[46,145,0],[294,52,1],[504,94,0],[788,72,1],[800,148,0],[32,415,1],[51,484,0],[332,436,1],[505,438,0],[775,410,0],[806,453,1],[780,500,2]];
-export const shelves=[[85,103,189,57],[365,106,158,42],[580,106,157,42],[114,282,190,43],[369,246,126,43],[369,382,126,43],[566,332,166,42]];
 function inside(){
   r(-500,-500,1840,1560,'#265148');
   r(6,3,828,553,'#945d39',12);r(12,8,816,542,'#f3dcb0',8);
@@ -145,9 +145,10 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   stand(c);
   const size=style?.child?.66:.76;
   c.scale(size,size);o(1,0,14,5,shadow);
+  if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
   for(let i of [-1,1]){
     r(i*5-3,-11+i*phase,7,12,ink,2);r(i*5-4,-4+i*phase,9,5,'#583a2c',2);
-    if(style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='back'))continue;
+    if(i===style?.heldSide||style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='back'))continue;
     r(i*10-3,-23-i*phase,6,11,shirt,2);o(i*10,-12-i*phase,3,3,'#f3b477')
   }
   r(-9,-26,18,17,shirt,4);r(-7,-23,3,12,'#ffffff36');r(-11,-42,22,19,'#4f3125',7);
@@ -175,6 +176,12 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
       o(0,-26,2,1.7,'#a15040')
     }
     if(style.nurse){r(-9,-44,18,8,cream,2);r(-3,-41,6,2,'#be4c3c');r(-1,-43,2,6,'#be4c3c')}
+  }
+  if(style?.heldSide){
+   const side=style.heldSide;
+   line(side*6,-22,side*8,-18,shirt,6);
+   line(side*8,-18,side*10.3,-22,shirt,5.5);
+   o(side*10.3,-22,3.5,3.1,'#ffca91');
   }
   if(hat){r(-12,-46,24,10,'#17584c',6);r(-13+dir*3,-40,26,5,'#277461',3);r(-2,-44,4,4,'#ffcb69')}
   c.restore()
@@ -434,7 +441,6 @@ export function blockArt(block,flat=false){
   r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text('公交',306,y-33,14,cream);
   return b
 }
-export const furniture=[[78,137,178,66],[575,137,178,66],[78,326,178,66],[575,326,178,66],[325,164,190,60]];
 export function lobby(lot,label){
   const b=document.createElement('canvas');b.width=1680;b.height=1120;c=b.getContext('2d');c.scale(2,2);
   const {use,name}=lot,school=use==='education',clinic=use==='healthcare',home=use==='residential';
@@ -921,4 +927,27 @@ export function frontStamp(lot){
  b.width=w*2;b.height=h*2;
  c=b.getContext('2d');c.scale(2,2);seed=734+lot.id;
  facade({...lot,u:w/2,v:h});return b
+}
+
+export function detentionArt(name){
+ const image=document.createElement('canvas');
+ image.width=840;image.height=560;c=image.getContext('2d');
+ r(0,0,840,560,'#39564f');
+ r(154,53,532,462,'#735541',18);
+ r(176,105,488,365,'#ead3ab',7);
+ for(let y=119;y<=465;y+=25)for(let x=181;x<663;x+=34)
+  r(x,y,32,23,(x+y)%3?'#eed8b3':'#e5cda5',2);
+ r(174,79,492,34,'#457269',5);
+ text(name+' · 羁押区',420,94,18);
+ r(217,140,128,45,'#906446',6);r(222,143,118,22,'#a7b9a7',6);
+ r(222,143,32,18,'#e1e7d6',4);
+ r(499,195,106,45,'#916b49',7);r(504,197,97,9,'#b28661',4);
+ r(522,204,28,18,'#fbefc7',4);line(526,209,545,209,'#729184',2);
+ text('值班台',554,252,13);
+ r(183,425,472,16,'#4d6556');
+ r(363,407,114,37,'#574a3d',3);r(369,411,102,29,'#314e45',3);
+ for(let x=374;x<474;x+=12)r(x,410,4,30,'#a4b9a7',2);
+ r(461,421,7,8,'#c19752',2);
+ text('铁门',420,462,14);
+ return image;
 }

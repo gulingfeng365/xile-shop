@@ -1,24 +1,16 @@
+import {observeCase,statute} from './statutes.mjs';
+import {confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
+import {contrabandAction,contrabandOps} from './contraband.mjs';
+import {inCustody} from '../../site/city2d-law.js';
+import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
 import {models,finishes,nearMarket,officerAt,seconds} from '../../site/city2d-armory.js';
 
-const fresh = () => ({items:{},parts:0,selected:null,reputation:100,records:[]});
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
-function record(a,now,label,loss){
- a.reputation=Math.max(0,a.reputation-loss);
- a.records.unshift({at:now,label});
- a.records.length=Math.min(a.records.length,16);
-}
-function report(p,when,spot,level){
- const a=p.armory;
- if(a.case?.stage==='custody')return;
- if(a.case){
-  a.case.level=Math.min(3,Math.max(level,a.case.level+1));
-  return;
- }
- a.case={stage:'dispatch',arrival:when+3*seconds,level,room:spot.room,
-  origin:{x:spot.x+(spot.x>90?-86:86),y:spot.y},target:{x:spot.x,y:spot.y}};
-}
 export function armoryView(s){
- return {armoryDrops:(s.armoryDrops||[]).filter(d=>d.expires>s.now),
+ return {npcPolicing:s.npcs.flatMap(n=>{
+  const c=n.armory?.case;
+  return c&&!inCustody(c)?[{room:c.room,origin:c.origin,target:c.target,arrival:c.arrival}]:[];
+ }).slice(0,18),armoryWitnesses:s.armoryWitnesses||{},armoryDrops:(s.armoryDrops||[]).filter(d=>d.expires>s.now),
   armorySignals:(s.armorySignals||[]).filter(e=>e.at+6*seconds>s.now)};
 }
 function signal(s,spot,kind,extra={}){
@@ -27,28 +19,20 @@ function signal(s,spot,kind,extra={}){
  signals.push({key,kind,room:spot.room,x:spot.x,y:spot.y,at:s.now,...extra});
  return key;
 }
-export function armoryAction(s,p,command,spot,check){
- const a=p.armory??=fresh();
+export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
+ const a=p.armory??=freshArmory();
  const {op,model}=command;
  const item=Object.hasOwn(models,model)?a.items[model]:null;
  const spec=Object.hasOwn(models,model)?models[model]:null;
  const police=a.case;
- if(police?.stage==='custody'){
-  check(op==='release'&&s.now>=police.until,'拘留尚未结束');
-  delete a.case;
-  return [0,'已离所，记录保留'];
- }
+ if(inCustody(police))return confinementAction(s,p,command,spot,check,stationExit);
  if(op==='police'||op==='surrender'){
   check(police&&spot?.room===police.room&&s.now>=police.arrival,'警员还未到场');
   const officer=officerAt(police,s.now);
   const range=distance(officer,spot);
   if(op==='surrender'||range<=28){
    check(range<=64,'请走到警员附近');
-   a.selected=null;
-   police.stage='custody';
-   police.until=s.now+(12+6*police.level)*seconds;
-   record(a,s.now,'警方现场处置并拘留',5*police.level);
-   return [0,'已被警方控制，拘留中'];
+   return [0,takeIntoCustody(s,p)];
   }
   police.stage='pursuit';
   police.origin=officer;
@@ -60,6 +44,7 @@ export function armoryAction(s,p,command,spot,check){
   a.selected=null;return [0,'已收纳'];
  }
  check(spot&&!p.tram,'请在步行位置同步后再操作');
+ if(contrabandOps.has(op))return contrabandAction(s,p,a,command,spot,check);
  if(['buy','parts','steal'].includes(op))check(nearMarket(spot),'请到银杏路家门口的地下交易点');
  if(op==='parts'){
   check(a.parts<=8,'零件已满');
@@ -74,8 +59,14 @@ export function armoryAction(s,p,command,spot,check){
   if(op==='steal'){
    check(!(a.cacheUntil>s.now),'储物箱已经被取空');
    a.cacheUntil=s.now+300*seconds;
-   record(a,s.now,'未经许可从储物箱取走'+spec.name,9);
-   signal(s,spot,'theft');report(p,s.now,spot,1);
+   const label='未经许可从储物箱取走'+spec.name;
+   const evidence=observeCase(s,actor,spot,'theft',label);
+   if(statute(s,'theft').enabled){
+    signal(s,spot,'theft');
+    noteArmoryTheft(s,p,spot);
+    reportHealthIncident(s,p,spot,{law:'theft',label,loss:9,level:1,evidence});
+    s.legalEvents.at(-1).reported='npc';
+   }
   }
   a.items[model]={model,finish:0,trim:false};
   return [op==='buy'?-spec.cost:0,'已获得'+spec.name];
@@ -104,18 +95,27 @@ export function armoryAction(s,p,command,spot,check){
  if(op==='drop'){
   const drops=s.armoryDrops=(s.armoryDrops||[]).filter(d=>d.expires>s.now);
   check(drops.length<160,'地面物品过多');
-  drops.push({...spot,key:crypto.randomUUID(),item,expires:s.now+900*seconds});
+  drops.push({room:spot.room,x:spot.x,y:spot.y,key:crypto.randomUUID(),item,expires:s.now+900*seconds});
   delete a.items[model];
   if(a.selected===model)a.selected=null;
   return [0,'已丢弃'+spec.name];
  }
  check(op==='fire'&&a.selected===model,'请先装备');
  check(!(a.nextShot>s.now),'请等发射动作结束');
- a.nextShot=s.now+seconds*.75;
  const {dx,dy}=command;
- check(Number.isFinite(dx)&&Number.isFinite(dy)&&Math.hypot(dx,dy)<=240.001,'目标不在游戏互动范围');
- signal(s,spot,'shot',{dx,dy,hit:command.hit===true,item});
- record(a,s.now,'公共区域发射'+spec.name,7);
- report(p,s.now,spot,2);
- return [0,'已发射'];
+ const reach=Math.hypot(dx,dy);
+ check(Number.isFinite(reach)&&reach<=240.001,'目标不在游戏互动范围');
+ const ratio=Math.min(1,spec.range/Math.max(1,reach));
+ const shot=resolveArmoryImpact(s,spot,dx*ratio,dy*ratio,spec.impact,peers,personFor);
+ a.nextShot=s.now+seconds*spec.delay;
+ a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias});
+ noteArmoryWitnesses(s,p,spot,shot.people,'shot');
+ const struck=shot.impact?.kind;
+ const aimedAtSomeone=struck==='player'||struck==='npc';
+ const assault=aimedAtSomeone||struck==='protected';
+ reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人死亡':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+spec.name,
+  criminal:assault,loss:assault?13:7,level:assault?3:2,harm:shot.impact?.damage,
+  severity:shot.impact?.down?6:assault?3:0,evidence:a.lastShot});
+ const detail=aimedAtSomeone?'命中人物':struck==='protected'?'对方受到保护':shot.impact?.to?'命中地上物品':struck?'命中场景':'已发射';
+ return [0,detail];
 }

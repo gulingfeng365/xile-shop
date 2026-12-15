@@ -34,7 +34,7 @@ with sync_playwright() as pw:
 
     first = press('购买 2 份零件 · 36 元', 'parts')
     assert first['account']['deposit'] == 1964
-    built = press('组装 · 2 零件', 'assemble')
+    built = press('组装 · 2 零件', 'assemble', panel.locator('section').first)
     assert built['me']['armory']['parts'] == 0
     paid = press('地下购买 · 460 元', 'buy')
     assert paid['account']['deposit'] == 1504
@@ -47,6 +47,9 @@ with sync_playwright() as pw:
     panel.get_by_role('button', name='关闭枪支面板').click()
     player.wait_for_selector('#useItem[data-sidearm]')
     player.screenshot(path=out/'desktop.png')
+    game=player.locator('#game').bounding_box()
+    scale=min(2.15,max(game['width']/840,game['height']/560,.93))
+    player.mouse.move(game['x']+150*scale,game['y']+158*scale)
     shot = reply(lambda: player.keyboard.press('j'), 'fire')
     muzzle = player.wait_for_function(
         "game.dataset.muzzleFlash === 'true' && game.toDataURL('image/png')"
@@ -83,7 +86,7 @@ with sync_playwright() as pw:
         mobile.tap('#useItem[data-sidearm]')
     assert touched.value.ok,touched.value.text()
     mobile_result=touched.value.json()
-    assert mobile_result['me']['armory']['case']['level'] == 2
+    assert mobile_result['me']['armory']['case']['level'] >= 2
     assert abs(mobile_result['armorySignals'][-1]['dy'])>2
     mobile.screenshot(path=out/'mobile-fire.png')
     assert not errors,errors

@@ -2,17 +2,19 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123f39"><title>银杏路 · 喜乐街区</title>
-<link rel="stylesheet" href="/city2d.css?v=r72"><script type="module" src="/city2d.js?v=r72"></script></head>
+<link rel="stylesheet" href="/city2d.css?v=r73"><script type="module" src="/city2d.js?v=r73"></script></head>
 <body><div class="frame">
 <header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>银杏路</h1></div>
 <span class="local">喜乐街区 · 步行地图</span>
-<button id="npcOpen" type="button" aria-haspopup="dialog" aria-controls="npcTalk" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 19H6l-4 3 1-6V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8Z"/><path d="M7 9h10M7 13h6"/></svg>找街坊聊天</button><a href="/map">返回地图 ↗</a></header>
+<button id="streetPhone" type="button" aria-haspopup="dialog">手机</button><button id="npcOpen" type="button" aria-haspopup="dialog" aria-controls="npcTalk" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 19H6l-4 3 1-6V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8Z"/><path d="M7 9h10M7 13h6"/></svg>找街坊聊天</button><a href="/map">返回地图 ↗</a></header>
 <main>
 <section id="routeCard" aria-label="街区导航"><div class="small" id="routeMode">推荐目的地</div>
 <div class="instruction"><strong id="step">喜乐超市</strong><button id="guide" disabled>带路</button></div>
 <div id="routeIntro">进店逛货架，或去服务台找乔粒。</div></section>
 <section class="world" aria-label="可步行地图">
 <canvas id="game" tabindex="0" aria-label="点街坊打招呼，点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
+<canvas id="eyeView" aria-label="第一人称街景，拖动画面转头，按 J 或点物品按钮使用" hidden></canvas>
+<button id="eyeToggle" type="button" aria-pressed="false" title="全屏切换第一人称">第一人称</button>
 <div id="stick" role="group" aria-label="触控摇杆，可用方向键代替"><i></i></div>
 <div id="thumb" role="group" aria-label="地图动作"><button id="run">跑步</button><button id="jump">跳跃</button><button id="everyday" title="自由动作（F）">动作</button><button id="quick" title="互动（E）">互动</button></div>
 <output id="lever" hidden></output>
@@ -30,11 +32,13 @@
 </div>
 <span id="wallet"></span><div id="tools">
 <button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="pocket" hidden>背包</button><button id="armoryOpen" hidden>枪支</button>
-</div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><div id="orderHud"><output id="orderStatus" hidden></output><button id="surrender" hidden></button><button id="throwMode" aria-pressed="false" hidden>投掷模式</button></div><output id="carnival" hidden></output><div id="dashboard" hidden><output id="speedometer"></output><button id="reverse" aria-pressed="false" title="R">倒挡</button><button id="headlamp" title="L">自动灯</button><button id="parkAssist" title="P">泊车</button><button id="operate" hidden title="F">作业</button><button id="horn" title="H">鸣笛</button></div><button id="bearing" hidden></button><button id="task" hidden></button>
+</div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><div id="orderHud"><output id="orderStatus" hidden></output><output id="hitNotice" aria-live="polite" hidden></output><button id="surrender" hidden></button><button id="throwMode" aria-pressed="false" hidden>投掷模式</button></div><output id="carnival" hidden></output><div id="dashboard" hidden><output id="speedometer"></output><button id="reverse" aria-pressed="false" title="R">倒挡</button><button id="headlamp" title="L">自动灯</button><button id="parkAssist" title="P">泊车</button><button id="operate" hidden title="F">作业</button><button id="horn" title="H">鸣笛</button></div><button id="bearing" hidden></button><button id="task" hidden></button>
 </section>
-<dialog id="armory" aria-label="虚构枪支"><form method="dialog"><button aria-label="关闭枪支面板">×</button></form>
+<dialog id="streetPhoneDialog" aria-label="随身手机"><form method="dialog"><button aria-label="关闭手机">×</button></form><iframe id="streetPhoneFrame" title="随身手机"></iframe></dialog>
+<dialog id="armory"  aria-label="虚构枪支"><form method="dialog"><button aria-label="关闭枪支面板">×</button></form>
 <h2>虚构枪支</h2><p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
-<div id="armoryControls"></div><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
+<div id="armoryFilters" role="group" aria-label="枪支分类"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">制式</button><button type="button" aria-pressed="false">土制</button></div>
+<div id="armorySupply"></div><div id="armoryControls"></div><details id="armoryMarket"><summary>街坊交易</summary><div id="armoryTrade"></div></details><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
 <dialog id="inventory" aria-label="随身物品"><form method="dialog"><button aria-label="关闭背包">×</button></form>
 <h2>随身物品</h2><p>装备后按 J，或用屏幕右侧的操作盘。</p><section></section></dialog>
 <dialog id="photo" aria-label="留影"><form method="dialog"><button aria-label="关闭照片">×</button></form><h2>银杏路留影</h2><img alt="刚拍下的街景"><a download="银杏路.png">保存照片</a></dialog>

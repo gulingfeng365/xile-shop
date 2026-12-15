@@ -1,14 +1,22 @@
-import {drawSidearm,drawMuzzleFlash,finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
+import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
+import {drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
+import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
-export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing}){
+export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,lockPoint,refreshWorld,firstPerson}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
  const status=document.getElementById('orderStatus');
  const controls=document.getElementById('armoryControls');
  const cases=document.getElementById('armoryCases');
- let aim=null, cursor=null, aimRoom='', tossing=false, pending=false, lastResult='', lastSound='', lastPursuit=0, audio;
- const flashes=new Map();
+ let aim=null, cursor=null, aimRoom='', tossing=false, pending=false, lastResult='', lastPursuit=0, audio;
+ const shotTimes=new Map();
+ const hitNotice=document.getElementById('hitNotice');
+ const filters=document.getElementById('armoryFilters');
+ let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;
+ for(const button of filters.querySelectorAll('button')){
+  button.onclick=()=>{family=button.textContent;render();controls.scrollIntoView({block:'nearest'})};
+ }
  const inventory=()=>snapshot()?.me.armory;
  const held=()=>{
   const a=inventory();
@@ -20,12 +28,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const throwMode=document.getElementById('throwMode');
  throwMode.onclick=()=>{tossing=!tossing;update()};
  function targetPoint(){
-  const pos=position(), cursorPoint=aimRoom===pos.room&&(aim||(cursor&&aimPoint(cursor)));
-  const angle=facing();
+  const pos=position(),angle=facing();
+  if(firstPerson())return [pos.x+Math.cos(angle)*240,pos.y+Math.sin(angle)*240];
+  const cursorPoint=aimRoom===pos.room&&(aim||(cursor&&aimPoint(cursor)));
   return cursorPoint||[pos.x+Math.cos(angle)*92,pos.y+Math.sin(angle)*92];
  }
  function drawReticle(ctx,cam,x,y,w,h,d){
-  if(!aiming())return;
+  if(!aiming()||firstPerson())return;
   const [u,v]=targetPoint();
   const {dx,dy}=tossing?trajectory():{dx:u-x,dy:v-y};
   const cs=Math.cos(cam.a),sn=Math.sin(cam.a);
@@ -76,66 +85,112 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }finally{pending=false}
  }
  function render(){
+  const adjunct=document.getElementById('armoryTrade');
+  adjunct.replaceChildren();
   const data=snapshot(), a=inventory();
   controls.replaceChildren();
+  for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',String(family===button.textContent));
   cases.replaceChildren();
   document.getElementById('armoryResult').textContent=lastResult;
   document.getElementById('armorySummary').textContent=!data?'共享世界未连接':data.paused?'世界时钟已暂停':
    '通用零件 '+(a?.parts||0)+' · 社会信誉 '+(a?.reputation??100)+' · 通缉 '+(a?.case?.level??0);
   if(!data||data.paused)return;
+  for(const row of Object.values(a?.records||[])){
+   const card=document.createElement('li');
+   card.textContent=(row.classification?row.classification+' · ':'')+row.label;
+   cases.append(card);
+  }
+  const local=nearMarket(position());
+  const supply=document.getElementById('armorySupply');
+  supply.replaceChildren(local?button('购买 2 份零件 · 36 元',()=>post('parts')):'地下交易点在银杏路的家门口。');
   for(const [model,spec] of Object.entries(models)){
-   const item=a?.items[model], group=document.createElement('section');
-   const name=document.createElement('h3');
+   if(family!=='全部'&&family!==spec.family)continue;
+   const item=a?.items[model],group=document.createElement('section');
+   const art=document.createElement('canvas');
+   art.width=208;art.height=104;art.dataset.model=model;art.setAttribute('aria-hidden','true');
+   const brush=art.getContext('2d');
+   brush.translate(72,53);
+   brush.scale(2.42,2.42);
+   drawSidearm(brush,item||{model},{preview:true});
+   const name=document.createElement('h3'), badge=document.createElement('span');
    name.textContent=spec.name+(a?.selected===model?' · 手持':'');
-   group.append(name);
+   badge.textContent=spec.family;
+   badge.className='armory-family';
+   group.append(art,badge,name);
+   const tools=document.createElement('div');
+   tools.className='armory-card-actions';
    if(item){
     const palette=document.createElement('select');
     palette.setAttribute('aria-label',spec.name+'涂装');
     for(const [index,finish] of finishes.entries())palette.add(new Option(finish,index,index===item.finish,index===item.finish));
     palette.onchange=()=>post('finish',{model,finish:Number(palette.value),trim:item.trim});
-    group.append(button(a.selected===model?'收纳':'装备',()=>post(a.selected===model?'stow':'equip',{model})),palette,
+    tools.append(button(a.selected===model?'收纳':'装备',()=>post(a.selected===model?'stow':'equip',{model})),palette,
      button(item.trim?'卸下外壳':'装上外壳 · 1 零件',()=>post('finish',{model,finish:item.finish,trim:!item.trim})),
      button('丢弃',()=>post('drop',{model})));
    }else{
-    group.append(button('组装 · '+spec.parts+' 零件',()=>post('assemble',{model})));
-    if(nearMarket(position()))group.append(button('地下购买 · '+spec.cost+' 元',()=>post('buy',{model})),
+    tools.append(button('组装 · '+spec.parts+' 零件',()=>post('assemble',{model})));
+    if(local)tools.append(button('地下购买 · '+spec.cost+' 元',()=>post('buy',{model})),
      button('从储物箱偷取',()=>post('steal',{model})));
    }
-   controls.append(group);
-  }
-  if(nearMarket(position()))controls.append(button('购买 2 份零件 · 36 元',()=>post('parts')));
-  else{
-   const hint=document.createElement('p');hint.textContent='地下交易点在银杏路的家门口。';controls.append(hint);
+   group.append(tools);controls.append(group);
   }
   const pos=position();
   for(const drop of data.armoryDrops){
    if(drop.expires>clock()&&drop.room===pos.room&&Math.hypot(drop.x-pos.x,drop.y-pos.y)<=44)
     controls.append(button('拾取'+models[drop.item.model].name,()=>post('pick',{key:drop.key})));
   }
-  for(const entry of a?.records||[]){
-   const row=document.createElement('li');row.textContent=entry.label;cases.append(row);
+  if(local){
+   if(!(a?.contactUntil>clock())){
+    adjunct.append(button('向街坊打听违禁品',()=>post('contact')));
+   }else{
+    const stock=document.createElement('p');
+    stock.textContent='材料 '+(a.materials||0)+' · 制作经验 '+(a.craftSkill||0);
+    adjunct.append(stock,button('购入 1 份通用材料 · 45 元',()=>post('illicitMaterials')));
+    for(const [goods,spec] of Object.entries(illegalGoods)){
+     const box=document.createElement('section'), name=document.createElement('h3'), icon=document.createElement('span');
+     icon.className='illicit-icon illicit-'+goods;
+     icon.style.color=spec.color;icon.setAttribute('aria-hidden','true');
+     name.append(icon,document.createTextNode(spec.name+' · '+spec.form));
+     const caption=document.createElement('small');
+     caption.textContent='基础难度 '+spec.difficulty+' · '+(spec.risk==='一般'?'一般风险':spec.risk+'风险');
+     const quality=document.createElement('select');
+     quality.setAttribute('aria-label',spec.name+'纯度');
+     qualities.forEach(({name},n)=>quality.add(new Option(name,n,n===1,n===1)));
+     const detail=document.createElement('output');
+     const fields=()=>({goods,quality:Number(quality.value)});
+     quality.onchange=()=>{
+      const n=Number(quality.value),level=qualities[n];
+      detail.textContent='难度 '+(spec.difficulty+level.challenge)+' · 材料 '+level.materials+
+       ' · 持有 '+(a.goods?.[goods]?.[n]||0)+' · 买 '+goodsPrice(goods,n,'buy')+' / 卖 '+goodsPrice(goods,n,'sell')+' 元';
+     };
+     quality.onchange();
+     box.append(name,caption,quality,detail,button('买入',()=>post('illicitBuy',fields())),
+      button('卖出',()=>post('illicitSell',fields())),button('尝试制作',()=>post('illicitMake',fields())));
+     adjunct.append(box);
+    }
+   }
   }
  }
  open.onclick=()=>{clear();render();panel.showModal()};
  function choose(point){aim=point;aimRoom=position().room}
  function trajectory(){
-  const pos=position(),target=targetPoint();
+  const pos=position(),raw=targetPoint(),target=tossing||firstPerson()?raw:lockPoint(raw);
   let dx=target[0]-pos.x,dy=target[1]-pos.y;
-  const limit=tossing?throwRange(snapshot()?.me.fitness):235;
+  const limit=tossing?throwRange(snapshot()?.me.fitness):models[held().model].range;
   const ratio=Math.min(1,limit/Math.max(1,Math.hypot(dx,dy)));
   dx*=ratio;dy*=ratio;
-  let hit=false;
+  if(!tossing)return {dx,dy};
   const steps=Math.ceil(Math.hypot(dx,dy)/4);
   for(let i=1;i<=steps;i++){
    if(walkable(pos.x+dx*i/steps,pos.y+dy*i/steps))continue;
-   const stop=tossing?(i-1)/steps:i/steps;
-   dx*=stop;dy*=stop;hit=true;break;
+   const stop=(i-1)/steps;
+   dx*=stop;dy*=stop;break;
   }
-  return {dx,dy,hit};
+  return {dx,dy};
  }
  function fire(){
   if(!canUse()||pending)return;
-  const item=held(),{dx,dy,hit}=trajectory();
+  const item=held(),{dx,dy}=trajectory();
   if(tossing){
    if(Math.hypot(dx,dy)<8){notice('这里太近了，换一个落点');return}
    const {firm,ticket}=carried();
@@ -146,8 +201,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    return;
   }
   const play=beep();
-  post('fire',{model:item.model,dx,dy,hit}).then(r=>{
-   if(r&&!r.error){play();lastSound=r.armorySignals.at(-1)?.key}
+  post('fire',{model:item.model,dx,dy}).then(r=>{
+   if(r&&!r.error&&!r.replay)play();
   });
  }
  pad.addEventListener('pointerdown',e=>{if(canUse())e.stopImmediatePropagation()},true);
@@ -159,7 +214,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  },true);
  document.getElementById('game').addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){cursor={clientX:e.clientX,clientY:e.clientY};aimRoom=position().room;aim=null}});
  const surrender=document.getElementById('surrender');
- surrender.onclick=()=>post(inventory()?.case?.stage==='custody'?'release':'surrender');
+ surrender.onclick=()=>post(inCustody(inventory()?.case)?'release':'surrender');
  function update(){
   const a=inventory(), now=clock(), c=a?.case, pos=position();
   open.hidden=!snapshot()||!available();
@@ -182,12 +237,21 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   surrender.hidden=true;status.hidden=!c;
   if(!c)return;
   let label;
-  if(c.stage==='custody'){
-   label=now<c.until?'拘留 · '+Math.ceil((c.until-now)/seconds)+' 秒':'拘留期满';
-   surrender.hidden=now<c.until;surrender.textContent='办理离所';
+  if(inCustody(c)){
+   if(c.stage==='criminalHold'){
+    label='刑事拘留 · '+Math.max(0,Math.ceil((c.hearing-now)/seconds))+' 秒后审理';
+   }else{
+    const what=c.stage==='sentence'?'服刑':'拘留';
+    label=now<c.until?what+' · '+Math.ceil((c.until-now)/seconds)+' 秒':what+'期满';
+    surrender.hidden=now<c.until;
+    surrender.textContent='办理离所';
+   }
+   if(confinement(c)&&performance.now()-lastSync>2200){
+    lastSync=performance.now();refreshWorld()
+   }
   }else{
    const same=c.room===pos.room, officer=officerAt(c,now), range=Math.hypot(officer.x-pos.x,officer.y-pos.y);
-   label='通缉 '+c.level+' 级 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员到场');
+   label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+c.level+' 级 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员到场');
    surrender.hidden=!same||now<c.arrival||range>64||!available();
    surrender.textContent='停下配合';
    if(!pending&&same&&available()&&now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
@@ -196,53 +260,84 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   if(status.textContent!==label)status.textContent=label;
  }
- function effects(ctx,events,now){
+ function frameEffects(events,t,now,alias){
+  const hits=new Map(), shots=new Map(), drawing=[];
   for(const ev of events){
-   if(ev.kind!=='shot')continue;
-   const age=(now-ev.at)/seconds;
-   if(age<0||age>.95)continue;
-   const {x,y,dx,dy}=ev;
-   const fraction=Math.min(1,age/.15), tail=Math.max(0,fraction-.25);
-   ctx.save();ctx.globalAlpha=Math.max(0,1-age/.95);
-   ctx.strokeStyle='#f9a256';ctx.lineWidth=3;
-   ctx.beginPath();ctx.moveTo(x+dx*tail,y+dy*tail);ctx.lineTo(x+dx*fraction,y+dy*fraction);ctx.stroke();
-   if(fraction===1&&ev.hit){
-    ctx.strokeStyle='#f6ba54';
-    for(let n=0;n<6;n++){
-     const angle=n*Math.PI/3;
-     ctx.beginPath();ctx.moveTo(x+dx,y+dy);
-     ctx.lineTo(x+dx+Math.cos(angle)*age*23,y+dy+Math.sin(angle)*age*23);ctx.stroke();
+   if(ev.kind!=='shot'||now-ev.at>seconds*3)continue;
+   if(!shotTimes.has(ev.key))shotTimes.set(ev.key,t);
+   const since=shotTimes.get(ev.key),age=t-since;
+   const shot={...ev,age};
+   if(ev.source)shots.set(ev.source,shot);
+   if(ev.impact?.id){
+    const hit={...ev.impact,age,dx:ev.dx,dy:ev.dy};
+    const isMe=alias===hit.id;
+    if(isMe&&hit.damage&&age<80&&receivedHit?.key!==ev.key){
+     receivedHit={key:ev.key,t:since,damage:hit.damage};
     }
+    if((isMe&&hit.damage||hit.to)&&age<500&&t-lastSync>550){
+     lastSync=t;refreshWorld()
+    }
+    hits.set(hit.id,hit);
    }
-   ctx.restore();
+   if(age<=680)drawing.push(shot);
   }
+  for(const [key,timestamp] of shotTimes)if(t-timestamp>8000)shotTimes.delete(key);
+  const show=receivedHit&&t-receivedHit.t<1900;
+  hitNotice.hidden=!show;
+  if(show){
+   const feedback='受到击中 · 生命 −'+receivedHit.damage;
+   if(hitNotice.textContent!==feedback)hitNotice.textContent=feedback;
+  }
+  activeMuzzle=false;
+  return {hits,shots,drawing};
  }
- function paint(ctx,item,dir,time=1000){
+ function weapon(ctx,item,dir,shot){
   if(!item)return;
-  ctx.save();ctx.scale(dir<0?-1:1,1);ctx.translate(8,-17);
-  drawSidearm(ctx,item,time);ctx.restore();
- }
- function muzzle(ctx,events,stand,t,screenDirection,canvas){
-  let lit=false;
-  for(const ev of events){
-   if(ev.kind!=='shot'||clock()-ev.at>seconds*2)continue;
-   if(!flashes.has(ev.key))flashes.set(ev.key,t);
-   const age=t-flashes.get(ev.key);
-   if(age>230)continue;
-   const dir=screenDirection(ev.dx,ev.dy);
-   const radius=age<70?14:Math.max(3,14*(230-age)/160);
-   ctx.save();ctx.translate(ev.x,ev.y);stand(ctx);
-   ctx.translate((ev.item.trim?31:27)*dir,-18);
-   ctx.globalAlpha=age<90?1:Math.max(0,1-(age-90)/140);
-   drawMuzzleFlash(ctx,radius);ctx.restore();
-   lit=true;
+  const age=shot?.age??1000;
+  ctx.save();ctx.scale(dir<0?-1:1,1);ctx.translate(7.5,-17);
+  drawSidearm(ctx,item,{age});
+  if(age>=0&&age<230){
+   const [u,v]=sidearmMuzzle(item,age);
+   ctx.translate(u,v);
+   ctx.globalAlpha=age<75?1:1-(age-75)/155;
+   drawMuzzleFlash(ctx,14*(.65+.35*(1-age/230)));
+   activeMuzzle=true;
   }
-  canvas.dataset.muzzleFlash=String(lit);
-  for(const [key,seen] of flashes)if(t-seen>8000)flashes.delete(key);
+  ctx.restore();
  }
- function recoil(events){
-  const hit=events.findLast(e=>e.kind==='shot'&&e.key===lastSound);
-  return hit?(clock()-hit.at)/seconds*1000:1000;
+ function groundItem(ctx,item){
+  ctx.save();ctx.translate(-10,-5);ctx.scale(.76,.76);
+  drawSidearm(ctx,item);ctx.restore();
  }
- return {held,canUse,aiming,choose,update,effects,paint,recoil,muzzle,drawReticle};
+ function flight(ctx,shot,stand,side){
+  const {age,dx,dy,x,y,impact}=shot;
+  if(age<155&&Math.hypot(dx,dy)>3){
+   const progress=Math.min(1,.24+age/140),tail=Math.max(0,progress-.38);
+   const height=[16,impact?.kind==='player'||impact?.kind==='npc'||impact?.kind==='protected'?15:5];
+   const [muzzle]=sidearmMuzzle(shot.item,age);
+   const points=[tail,progress].map(f=>{
+    const lift=height[0]+(height[1]-height[0])*f;
+    // At the start, align the streak with the hand and the painted muzzle.
+    const hand=(7.5+muzzle)*side*(1-f);
+    const a=ctx.orbit||0,pitch=a?.62:1;
+    return [x+dx*f+Math.cos(a)*hand-Math.sin(a)*lift/pitch,
+     y+dy*f-Math.sin(a)*hand-Math.cos(a)*lift/pitch];
+   });
+   ctx.save();ctx.globalAlpha=1-age/175;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(...points[0]);ctx.lineTo(...points[1]);
+   ctx.strokeStyle='#e79441';ctx.lineWidth=3.6;ctx.stroke();
+   ctx.strokeStyle='#fff2bd';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+  }
+  if(!impact||age<65||age>600)return;
+  const human=impact.kind==='player'||impact.kind==='npc'||impact.kind==='protected';
+  ctx.save();ctx.translate(impact.x,impact.y);stand(ctx);
+  ctx.translate(0,human?-17:impact.id?-5:-1);
+  drawImpact(ctx,impact.kind,age-65);
+  ctx.restore();
+ }
+ function finishFrame(canvas){
+  const next=String(activeMuzzle);
+  if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
+ }
+ return {held,canUse,aiming,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post};
 }

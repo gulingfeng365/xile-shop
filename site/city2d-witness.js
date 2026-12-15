@@ -110,7 +110,7 @@ export function observers(){
     if(!r||r.key!==event.key||r.kind!==event.kind){
      const n=hash(p.id),k=event.kind;
      const caller=chosen.get(event.key)===p.id;
-     const context={...p,affinity:(p.affinity||0)+(journal[id]?.trust||0)};
+     const context={...p,affinity:(p.affinity||0)+(p.sharedMemory?0:journal[id]?.trust||0)};
     const [pose,line,memory]=describe(context,event,n,caller);
     remember(id,event,memory);
      if(pose==='call')calls.set(event.key,t);
@@ -128,7 +128,7 @@ export function observers(){
     if(calls.has(event.key))calls.set(event.key,t)
    }
    if(!r){
-    if(journal[id]){p.greeting=journal[id].memory;p.witness=true}
+    if(p.sharedMemory||journal[id]){p.greeting=p.sharedMemory||journal[id].memory;p.witness=true}
     continue;
    }
    const age=t-r.first,quiet=t-r.seen;
@@ -139,7 +139,7 @@ export function observers(){
    if(quiet>0&&r.kind==='seize'&&events.some(e=>e?.settled&&e.key===r.key)){
     r.memory='东西还回去了，大家都松了口气。'
    }
-   p.greeting=r.memory;p.witness=true;
+   p.greeting=quiet>1000&&p.sharedMemory?p.sharedMemory:r.memory;p.witness=true;
    if(quiet>3500)continue;
    const move=ease(age/850),returning=ease((quiet-1000)/2200);
    const u=r.from+(r.goal.x-r.from)*move,v=r.base+(r.goal.y-r.base)*move;

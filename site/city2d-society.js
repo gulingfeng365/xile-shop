@@ -83,6 +83,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===10){
+   const code=data.law;
+   card('法典 · 第 '+code.revision+' 版',code.canEnact?'在任市长可签发或废止条文。':'查看当前生效的游戏条文。');
+   for(const law of code.statutes){
+    const row=card(law.name,law.enabled?law.classification+' · 已生效':'未生效');
+    if(code.canEnact)action(row,law.enabled?'废止条文':'签发条文','legal',
+     {op:'enact',statute:law.id,enabled:!law.enabled,revision:code.revision});
+   }
+   return
+  }
   if(tab===9){
    const q=me.tram;
    const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?
@@ -539,7 +549,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab)};
- ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ ['三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
@@ -548,7 +558,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab){
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&((data.me.work||data.me.assignment)?.elapsed<shiftMs||cab.active()&&data.me.tram))sync({type:'pulse'});
-  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  let nextStride=0,desired=false;

@@ -1,7 +1,8 @@
+import {observeCase,statute} from './statutes.mjs';
 import {throwRange,seconds} from '../../site/city2d-armory.js';
 import {counters} from '../../site/city2d-jobs.js';
 
-export function counterAction(s,p,a,check,log){
+export function counterAction(s,p,a,check,log,actor,spot){
  const i=a.firm,f=s.firms[i],held=p.carried;
  check(Number.isInteger(i)&&i>=0&&i<36&&f,'找不到物品柜');
  const [,item,host]=counters[f.sector],n=f.onShelf??4;
@@ -26,10 +27,13 @@ export function counterAction(s,p,a,check,log){
   return host+'和你一起清点了'+n+'件'+item+'，体力 −3'
  }
  check(['borrow','take'].includes(a.choice)&&!held&&n>0,'请先归还手中物品，或等待补货');
- const missing=a.choice==='take';
+ const taken=a.choice==='take';
+ const missing=taken&&statute(s,'theft').enabled;
  check(missing||staff||(p.counterTrust||0)>-3,'请先协助整理，恢复信任');
  f.onShelf=n-1;f.checkouts=(f.checkouts||0)+1;
  p.carried={firm:i,missing,ticket:f.checkouts,at:s.now};
+ if(taken)observeCase(s,actor,spot,'theft','未经登记取走'+item);
+ if(taken&&!missing)return '已取走'+item;
  if(!missing)return host+(staff?'已记入值班领用单。':'已登记，记得带回来。');
  p.counterTrust=Math.max(-10,(p.counterTrust||0)-3);
  f.lossReports=(f.lossReports||0)+1;
@@ -45,7 +49,7 @@ export function moveObject(s,p,a,spot,check){
  if(a.type==='setDown'||a.type==='throwObject'){
   const held=p.carried;
   check(held&&held.firm===a.firm&&held.ticket===a.ticket,'手里没有这件物品');
-  const object={firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6};
+  const object={firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6,droppedAt:s.now};
   if(a.type==='throwObject'){
    check(Number.isFinite(a.dx)&&Number.isFinite(a.dy),'无效的投掷方向');
    const limit=throwRange(p.fitness);

@@ -6,7 +6,7 @@
   const formatClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const formatDay=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'});
   const contactKey='xile-phone-contacts-v1',noteKey='xile-phone-note-v1';
-  const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom'].map(key=>[key,by(key+'-view')]));
+  const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom','police'].map(key=>[key,by(key+'-view')]));
   const routes={
     map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'},
     neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位 NPC 玩家的日程和联系方式。'},
@@ -22,7 +22,7 @@
     carrier:{title:'游戏手机卡',anchor:'carrier'}
   };
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
-  const mainPaths=['home','contacts','notes','telecom','carrier'];
+  const mainPaths=['home','contacts','notes','telecom','carrier','police'];
   let current={app:'home',entry:'handset'},trail=[],locked=false,frame=null,frameReady=false,frameTimer=0,prefill=null,watch=null,frameArea='';
   let telecomEntry='handset',contacts=[];
   function parseUID(raw){
@@ -75,6 +75,7 @@
       by('route-open').href=route.href;by('route-open').textContent='前往'+route.title+' ↗';
       if(by('route-arena'))by('route-arena').hidden=current.app!=='shop';
     }
+    if(key==='police')readPolice();
     if(key==='telecom'){
       const spec=entryParts[current.entry]||entryParts.handset;
       by('telecom-title').textContent=spec.title;
@@ -82,10 +83,45 @@
     }
     showRunning();
     if(focus){
-      const selectors={home:'.phone-apps a',lock:'#phone-unlock',contacts:'#phone-contacts-title',notes:'#phone-note-title',route:'#phone-route-title',telecom:'#phone-telecom-title'};
+      const selectors={home:'.phone-apps a',lock:'#phone-unlock',contacts:'#phone-contacts-title',notes:'#phone-note-title',route:'#phone-route-title',telecom:'#phone-telecom-title',police:'#phone-police-title'};
       views[key]?.querySelector(selectors[key])?.focus({preventScroll:true});
     }
   }
+  let policeRead=0;
+  const reportRequests=new Map();
+  async function readPolice(message){
+    const serial=++policeRead,status=by('police-status'),list=by('police-events');
+    if(!message)status.textContent='正在查看现场事件…';
+    try{
+      const response=await fetch('/api/world/society?feed=police',{cache:'no-store'});
+      if(!response.ok)throw Error('共享世界未开放或尚未登录');
+      const data=await response.json();
+      if(serial!==policeRead)return;
+      status.textContent=message||(data.paused?'世界时钟已暂停':!data.atScene?'请先在地图里走到事发地点。':
+        data.reports.length?'法典版本 '+data.revision:'附近没有可以提交的事件。');
+      list.replaceChildren();
+      for(const event of data.reports){
+        const row=document.createElement('article'),name=document.createElement('p'),button=document.createElement('button');
+        const rule=data.statutes.find(s=>s.id===event.law);
+        name.textContent=event.detail+(event.reported?' · 已受理':!event.enabled||!rule?.enabled?' · 无生效条文':'');
+        button.textContent='报警';button.disabled=!!event.reported||data.paused;
+        button.onclick=async()=>{
+          button.disabled=true;
+          let request=reportRequests.get(event.number);
+          if(!request){request=crypto.randomUUID();reportRequests.set(event.number,request)}
+          try{
+            const response=await fetch('/api/world/society',{method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({type:'legal',op:'report',number:event.number,request})});
+            const result=await response.json();
+            if(response.status<500)reportRequests.delete(event.number);
+            await readPolice(response.ok?'已受理，警员出勤':result.error||'接警服务暂不可用');
+          }catch{status.textContent='请求暂未完成，可以重试。';button.disabled=false}
+        };
+        row.append(name,button);list.append(row);
+      }
+    }catch(error){if(serial===policeRead)status.textContent=error.message}
+  }
+  by('police-refresh').addEventListener('click',()=>readPolice());
   function stopWatching(){if(watch){watch.disconnect();watch=null;}}
   // Only replace a number we filled ourselves and that has not subsequently been edited.
   // Keep both fields in sync; never redirect a draft, an active call or a manual entry.
@@ -305,6 +341,7 @@
   drawContacts();
   const launch=new URLSearchParams(location.search),selected=launch.get('app'),guestNpc=parseUID(launch.get('npc'));
   if(guestNpc&&['sms','calls'].includes(selected))configure('telecom',selected,guestNpc);
+  else if(selected==='police')configure('police');
   else show(false);
   window.addEventListener('pagehide',event=>{if(!event.persisted)window.clearInterval(clockTimer);});
   window.addEventListener('pageshow',event=>{if(event.persisted){clock();online();}});

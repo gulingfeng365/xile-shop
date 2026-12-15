@@ -1,3 +1,4 @@
+import {confinement,detentionRoom} from '../../site/city2d-law.js';
 import {emotes} from '../../site/city2d-jobs.js';
 import {specialPermit,permitted,fleet,colors,liveries} from '../../site/city2d-fleet.js';
 import {across,deep,north} from '../../site/city2d-roam.js';
@@ -15,6 +16,9 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
  if(typeof room!=='string'||!(/^(street|[a-z0-9-]{1,64}:(?:[1-9]|[12][0-9]|3[0-6]))$/.test(room))||
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
+ const own=await db.prepare("SELECT json_extract(body,'$.armory.case') AS legal FROM society_entities WHERE kind='people' AND entity_id=?").bind(user).first();
+ const record=JSON.parse(own?.legal||'null');
+ if(confinement(record)&&room!==detentionRoom(record.city)+':1')return {nearby:[],legalStage:record.stage};
  const vehicle=street&&a.vehicle===true;
  if(vehicle){
   const model=fleet.findIndex(v=>v[4]===a.style);
@@ -51,13 +55,18 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- const head=await db.prepare("SELECT json_extract(body,'$.armorySignals') AS signals FROM society_world").first();
+ const head=await db.prepare("SELECT json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events FROM society_world").first();
  const signals=JSON.parse(head?.signals||'[]').filter(e=>e.room===room&&worldMs-e.at<300000&&Math.hypot(x-e.x,y-e.y)<1200);
- return {alias:row.alias,signals,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
+ const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
+  .map(({actor,...e})=>e);
+ return {alias:row.alias,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
   if(armory&&!p.vehicle){
-   const {items,selected}=JSON.parse(armory);
+   const {items,selected,case:police}=JSON.parse(armory);
    if(items[selected])item.sidearm=items[selected];
+   if(police?.room===room&&!['custody','criminalHold','sentence'].includes(police.stage))
+    item.enforcement={room,arrival:police.arrival,origin:police.origin,target:police.target};
+
   }
   if(carried){
    const {firm,missing,at,ticket}=JSON.parse(carried);

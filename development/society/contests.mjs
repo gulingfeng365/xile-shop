@@ -1,3 +1,4 @@
+import {observeCase,statute} from './statutes.mjs';
 import {profile} from '../../site/city2d-reactions.js';
 import {classmates,lessonState,reactInClass} from '../../site/city2d-lesson.js';
 import {challenges,duel,spendEffort,endurance} from '../../site/city2d-body.js';
@@ -35,7 +36,7 @@ function remember(p,n,delta){
  const bond=((p.friends??={})[n]??={trust:0});
  bond.trust=Math.max(0,Math.min(10,bond.trust+delta))
 }
-export function contestAct(s,p,a,check,log,roll=random,spot){
+export function contestAct(s,p,a,check,log,roll=random,spot,actor){
  if(a.type==='returnParcel'){
   const q=p.disputed;
   check(q&&q.number===a.number&&p.bag[q.item]>0,'请先从市集购回一件同类物品');
@@ -120,6 +121,7 @@ export function contestAct(s,p,a,check,log,roll=random,spot){
   return summary
  }
  const {kind,npc:n}=a;
+ const unregulated=kind==='seize'&&!statute(s,'theft').enabled;
  check(['race','tug','seize','scuffle'].includes(kind)&&Number.isInteger(n)&&n>=0&&n<180);
  ready(p,kind,s,check);
  const npc=s.npcs[n],opponent=competitor(npc,n),firm=Math.floor(n/5),f=s.firms[firm],d=s.districts[f.city];
@@ -127,18 +129,25 @@ export function contestAct(s,p,a,check,log,roll=random,spot){
  check(opponent.energy>=challenges[kind].cost&&opponent.health>=35,'街坊需要休息');
  if(kind==='seize'){
   check([6,7,8,10].includes(f.sector)&&f.open&&!f.sealed&&f.stock>0&&npc.parcelAt!==s.tick,'手头没有可交接的货物');
-  check(!p.disputed,'上一次的物品纠纷尚未解决');
+  check(unregulated||!p.disputed,'上一次的物品纠纷尚未解决');
   npc.parcelAt=s.tick
  }
  const q=duel(p,opponent,kind,s.now,roll),other=nameOf(n);
  spendEffort(p,kind,s.now);spendEffort(npc,kind,s.now);npc.nextContest=s.now+15*second;
  delete p.challenge;
  let summary=challenges[kind].name+' · '+(q.won?'你胜出':other+'胜出');
- if(kind==='seize'||kind==='scuffle'){
+ if(unregulated){
+  if(q.won){
+   f.stock--;p.bag[f.sector]=(p.bag[f.sector]||0)+1;
+   observeCase(s,actor,spot,'theft','拿走'+industries[f.sector].product);
+   summary+='，拿走了'+industries[f.sector].product;
+  }
+ }else if(kind==='seize'||kind==='scuffle'){
   d.support=Math.max(0,d.support-1);remember(p,n,-2);
   p.disturbances=(p.disturbances||0)+1;
   if(kind==='seize'&&q.won){
    f.stock--;p.bag[f.sector]=(p.bag[f.sector]||0)+1;
+   observeCase(s,actor,spot,'theft','抢走'+industries[f.sector].product);
    p.disputed={number:p.disturbances,npc:n,firm,item:f.sector,city:f.city};
    summary+='，拿走了'+industries[f.sector].product+'，可归还'
   }
@@ -155,6 +164,6 @@ export function contestAct(s,p,a,check,log,roll=random,spot){
    p.practice=s.tick;summary+='，体魄 +1'
   }
  }
- save(p,{...q,summary,other,npc:n,...(kind==='seize'&&q.won?{parcel:p.disputed.number}:{})},s.now);
+ save(p,{...q,summary,other,npc:n,...(kind==='seize'&&q.won&&!unregulated?{parcel:p.disputed.number}:{})},s.now);
  return summary
 }

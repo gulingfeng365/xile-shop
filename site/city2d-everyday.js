@@ -9,7 +9,7 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
-export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember}){
+export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions}){
  const el=id=>document.getElementById(id);
  let act=null,watch;
  function update(){
@@ -28,11 +28,12 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   const {firm}=location(),data=state(),f=data?.firms[firm];
   if(!f)return tell('共享服务暂未连接');
   const [name,item,host]=counters[f.sector],held=data.me.carried;
+  const theft=data.law?.statutes.find(rule=>rule.id==='theft')?.enabled??true;
   menu(f.name+' · '+name,host+'在岗 · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
    (held?' · 随身携带'+counters[held.firm%12][1]+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
   function add(label,choice){
    const b=button(label,async()=>{
-    if(choice==='take'&&!b.dataset.confirm){
+    if(choice==='take'&&theft&&!b.dataset.confirm){
      b.dataset.confirm='1';b.textContent='确认擅自拿走';
      body.textContent='未经许可拿走物品会影响信任，工作人员会登记缺失，附近的人也可能制止。';return
     }
@@ -45,6 +46,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
      return
     }
     modal.close();tell(res.me.history[0]);
+    if(choice==='take'&&!res.me.carried?.missing)return;
     const line=choice==='take'?'等等，请回来登记！':choice==='return'?'收到了，谢谢！':choice==='tidy'?'谢谢帮忙清点！':'登记好了。';
     act={room:location().room,end:performance.now()+4200,line}
    });
@@ -190,6 +192,18 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
      objectOption('拾起'+counters[o.firm%12][1],{type:'pickUp',number:o.number})
    }
   }
+  for(const action of sceneActions?.(group===groups[1]?'language':group===groups[3]?'misconduct':
+   group===groups[4]?'crime':group===groups[2]?'scene':'kind',selected)||[]){
+   choices.append(button(action.label,async e=>{
+    const b=e.currentTarget;b.disabled=true;
+    const response=await post(action.command);
+    if(!modal.open||!choices.contains(b))return;
+    if(response?.error||!response?.me){
+     body.textContent=response?.error||'正在同步，请稍后再试';b.disabled=false;return;
+    }
+    modal.close();tell(response.me.history[0]);
+   }));
+  }
   if(group.contest==='conflict'){
    if(atShelf&&!held)choices.append(button('擅自取物',()=>counter(true,back)));
 
@@ -242,10 +256,18 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   menu('提前离开课堂','可以向讲师请假，也可以溜走。未经请假会记一次缺勤。');
   choices.append(button('请假离开',()=>gestures(null,groups[2])),button('逃课',()=>gestures(null,groups[3])))
  }
- return {gestures,update,depart,classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
+ return {gestures,update,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
 }
 
 export function parcel(c,i){
+ if(i===5){
+  c.fillStyle='#365553';c.fillRect(4,-21,17,15);
+  c.fillStyle='#ffedc3';c.fillRect(7,-19,14,13);
+  c.fillStyle='#4e8071';c.fillRect(4,-21,16,13);
+  c.fillStyle='#b4d3a2';c.fillRect(7,-19,2,9);
+  c.beginPath();c.ellipse(13,-15,3.1,2.6,-.48,0,Math.PI*2);c.fill();
+  return;
+ }
  c.fillStyle='#734534';c.fillRect(4,-20,16,14);
  c.fillStyle=i===4?'#f4ffe8':'#eda858';c.fillRect(5,-19,14,12);
  c.fillStyle=i===4?'#338a79':'#974625';c.fillRect(10,-18,4,10);c.fillRect(7,-15,10,4)

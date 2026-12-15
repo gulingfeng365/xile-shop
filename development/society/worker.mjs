@@ -1,3 +1,4 @@
+import {statute} from './statutes.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
@@ -21,32 +22,37 @@ export async function processWorld(env,user=null,command=null){
   const {now,paused}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
-  if(!paused)advance(s,now);
+  const courtChanged=!paused&&advance(s,now);
   let delta=0,replay=false,payout;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
-    let at;
-    if(['armory','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&command.seat!=null){
-     at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
+    let at,peers;
+    if(['armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+     at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
     }
     if(command.type==='counter'){
      const i=command.firm;
      if(!Number.isInteger(i)||at?.room!=='district-'+Math.floor(i/12)+'-'+i%12+':1'||Math.hypot(at.x-166,at.y-236)>65)
       throw new RuleError('请走到一楼物品柜前，等位置同步后再试')
     }
-    delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}},at);
+    if(at&&(command.type==='armory'&&command.op==='fire'||command.type==='legal'&&command.op==='verbal')){
+     const {room,x,y}=at;
+     peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE room=? AND actor<>? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
+      room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
+    }
+    delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}},at,peers);
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
-    if(command.type==='compete'&&['seize','scuffle'].includes(command.kind)){
+    if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){
      const spot=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-3000).first();
      if(spot)s.people[user].contests[0].spot={...spot,number:row.version+1}
     }
    }
   }
-  if(!paused&&(!row.version||before!==s.tick||s.shipments!==shipments||command&&!replay)){
+  if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
    try{
@@ -96,6 +102,13 @@ export default {
     if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
    }
    if(url.pathname.endsWith('/presence'))return reply({},405);
+   if(req.method==='GET'&&url.searchParams.get('feed')==='police'){
+    const data=await processWorld(env,session.user_id);
+    const at=await env.XILE_DB.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
+     .bind(session.user_id,Date.now()-5000).first();
+    const reports=at?data.legalEvents.filter(e=>e.room===at.room&&e.alias!==at.alias&&Math.hypot(at.x-e.x,at.y-e.y)<=195):[];
+    return reply({paused:data.paused,atScene:!!at,reports,revision:data.law.revision,statutes:data.law.statutes});
+   }
    return reply(await processWorld(env,session.user_id,a))
   }catch(e){
    if(e instanceof RuleError)return reply({error:e.message},409);

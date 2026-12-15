@@ -312,3 +312,40 @@ body.errand #routeCard{display:none}
 #throwMode{min-height:36px}
 #throwMode[aria-pressed=true]{background:#875831;color:#fff5de}
 #useItem[data-throw]{background:#876138}
+#armory{width:min(620px,calc(100vw - 28px));box-sizing:border-box;padding:16px 18px;color:#253d35;background:#f6eddb}
+#armoryFilters,#armorySupply{margin:8px 0}
+#armoryFilters button{min-height:36px;margin-right:5px;color:#30564a;background:#faf4e4;border:1px solid #cabb9d}
+#armoryFilters button[aria-pressed=true]{background:#285c50;color:#fff7df;border-color:#285c50}
+#armoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
+#armoryControls section{position:relative;border:1px solid #dfcead;border-radius:11px;padding:6px;background:#fff8e7;min-width:0}
+#armoryControls section canvas{position:static;pointer-events:none;display:block;width:100%;height:auto;background:radial-gradient(ellipse at 52% 48%,#f6e8cb,#ead9b6);border-radius:7px}
+.armory-family{position:absolute;top:10px;left:10px;color:#46564a;background:#fff8e8e6;padding:1px 5px;border-radius:4px;font-size:11px}
+#armoryControls section h3{margin:6px 3px 3px;color:#244b3f}
+.armory-card-actions{display:flex;flex-wrap:wrap;gap:4px}
+#armoryControls .armory-card-actions :is(button,select){margin:0;min-height:38px;padding:5px 8px;font-size:13px}
+#hitNotice{background:#523d34;color:#fff3cc;padding:6px 8px;border-radius:8px}
+#orderHud{flex-wrap:wrap;max-width:calc(100% - 20px)}
+@media(max-width:480px){
+ #armory{padding:12px}
+ #armoryControls{gap:6px}
+ #armoryControls .armory-card-actions :is(button,select){font-size:12px;min-height:40px;padding:4px 6px}
+}
+#armoryMarket{margin-top:12px;padding:8px;border:1px solid #d8c29e;border-radius:9px}
+#armoryMarket summary{cursor:pointer;font-weight:700}
+#armoryTrade section{border-top:1px solid #e0cfb2;margin:8px 0;padding:6px 0}
+#armoryTrade section h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+#armoryTrade output{display:block;margin:5px 0}
+#armoryTrade button{margin-right:4px}
+.illicit-icon{display:inline-block;width:24px;height:18px;border:2px solid #403f3a;background:currentColor;border-radius:4px;box-shadow:inset 2px 2px #fff7d960}
+.illicit-b{width:14px;height:23px;border-radius:6px 6px 4px 4px;box-shadow:inset 0 5px #2e574c,inset 3px 0 #fff7d960}
+.illicit-c{width:21px;height:23px;transform:rotate(-9deg);border-radius:4px 8px 3px 3px;box-shadow:inset 0 -5px #734f30}
+#eyeToggle{position:absolute;top:12px;left:112px;z-index:4;background:#f8efd9;color:#254d40;border:1px solid #beb092;padding:6px 8px;font-size:13px}
+.world:fullscreen{width:100%;height:100%;border:0;border-radius:0;min-height:0;aspect-ratio:auto}
+#eyeView:not([hidden]){display:block;z-index:1;cursor:grab}
+#eyeView:active{cursor:grabbing}
+.eye-level :is(#zoom,#orbit,#pin,#wallet,#meet){visibility:hidden}
+.eye-level #eyeToggle{left:16px;top:16px}
+.eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}
+#streetPhoneDialog{width:min(440px,calc(100vw - 24px));padding:0;max-height:88dvh;border:1px solid #ae9677;border-radius:16px;background:#163e36}
+#streetPhoneDialog form{display:flex;justify-content:flex-end;padding:4px 8px}
+#streetPhoneFrame{display:block;width:100%;height:min(72dvh,680px);border:0}

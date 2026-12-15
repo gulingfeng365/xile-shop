@@ -65,6 +65,11 @@ function succeed(s,id,p,e,a,check){
  // Retain the account, all property, independent businesses and liabilities.
  // No duplicate bank account, cash credit, title transfer or copied inventory.
  p.generation=(p.generation||1)+1;p.display=name;
+ if(p.armory?.case&&e.cause==='shooting'){
+  delete p.armory.case;
+  p.armory.selected=null;
+ }
+ delete p.lastGameHit;
  p.fitness=50;p.energy=70;p.health=100;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
  delete p.incident;
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';

@@ -1,3 +1,8 @@
+import {npcProperty} from './npc-property.mjs';
+import {legalAction,progressReports} from './legal.mjs';
+import {codeView,publicCases} from './statutes.mjs';
+import {progressLaw} from './armory-law.mjs';
+import {inCustody} from '../../site/city2d-law.js';
 import {armoryAction,armoryView} from './armory.mjs';
 import {lessonAction} from './lessons.mjs';
 import {counterAction,moveObject,recoverObjects} from './counters.mjs';
@@ -117,7 +122,7 @@ function tickCases(s){
   }else if(c.due<=s.tick)examine(s,c)
  }
 }
-function active(p,now){return !p.incident&&p.armory?.case?.stage!=='custody'&&p.work&&now-p.work.last<=12000*50&&p.work.elapsed<period}
+function active(p,now){return !p.incident&&!inCustody(p.armory?.case)&&p.work&&now-p.work.last<=12000*50&&p.work.elapsed<period}
 function addSite(s,f){
  const count=s.firms.reduce((n,g)=>n+(g.city===f.city?(g.sites?.length||0):0),0);
  check(count<648,'本城商业用地已满');
@@ -245,7 +250,10 @@ export function advance(s,now){
   s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s)
  }
  progressRides(s,now,log);processSubcontracts(s,now,log);
- s.now=now
+ s.now=now;
+ const reported=progressReports(s);
+ const populationChanged=npcProperty(s);
+ return progressLaw(s)||reported||populationChanged;
 }
 function leave(s,id,p){
  check(!p.work&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件');
@@ -254,14 +262,14 @@ function leave(s,id,p){
  }
  p.firm=p.role=null
 }
-export function act(s,id,a,payout,spot){
+export function act(s,id,a,payout,spot,peers=[]){
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=industry?.jobs[p.role];
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
- check(p.armory?.case?.stage!=='custody'||a.type==='armory','请先完成拘留');
+ check(!inCustody(p.armory?.case)||a.type==='armory','请先完成拘留');
  check(!p.incident||['rideDecision','continueLife'].includes(a.type),'请先处理当前事件');
- check(a.type==='armory'&&['release','surrender','police','stow'].includes(a.op)||!p.suspended||['hearing','rideDecision','continueLife','stride'].includes(a.type),'停职期间请先出席听证');
+ check(a.type==='armory'&&['release','surrender','police','stow','statement','appeal','escape'].includes(a.op)||!p.suspended||['hearing','rideDecision','continueLife','stride'].includes(a.type),'停职期间请先出席听证');
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
  check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
@@ -271,12 +279,13 @@ export function act(s,id,a,payout,spot){
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
- if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check);
+ if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log);
+ else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
  else if(['setDown','pickUp','throwObject'].includes(a.type))message=moveObject(s,p,a,spot,check);
- else if(a.type==='counter')message=counterAction(s,p,a,check,log);
+ else if(a.type==='counter')message=counterAction(s,p,a,check,log,id,spot);
  else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
- else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot);
+ else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
@@ -514,7 +523,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

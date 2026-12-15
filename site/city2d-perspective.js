@@ -1,0 +1,253 @@
+import {coreStops,furniture,shelves,trees} from './city2d-geometry.js';
+import {column,originY,row,width} from './city2d-region.js';
+import {drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
+
+const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
+const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
+const canvasColor='#dab987';
+const near=5;
+
+function clip(points){
+ const result=[];
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length];
+  if(a[2]>=near)result.push(a);
+  if((a[2]>=near)===(b[2]>=near))continue;
+  const f=(near-a[2])/(b[2]-a[2]);
+  result.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,near]);
+ }
+ return result;
+}
+function polygon(ctx,points,color,edge){
+ ctx.fillStyle=color;
+ ctx.beginPath();
+ for(const [x,y] of points)ctx.lineTo(x,y);
+ ctx.closePath();ctx.fill();
+ if(edge){ctx.strokeStyle=edge;ctx.stroke()}
+}
+function roomGround(room){
+ if(room.startsWith('detention-'))return '#d7bf94';
+ return room.startsWith('metro-')?'#bbb6a2':'#e4c38e';
+}
+
+export function perspectiveView(canvas,{initial,figure,canSee}){
+ const ctx=canvas.getContext('2d',{alpha:false});
+ let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
+ let lastActorX,lastActorY,painted=0;
+ const turn=amount=>{heading+=amount};
+ canvas.onpointerdown=e=>{
+  if(drag!=null)return;
+  drag=e.pointerId;lastX=e.clientX;canvas.setPointerCapture(drag);
+ };
+ canvas.onpointermove=e=>{
+  if(e.pointerId!==drag)return;
+  turn((e.clientX-lastX)*.007);
+  lastX=e.clientX;
+ };
+ canvas.onlostpointercapture=()=>{drag=null};
+ function frameView({x,y,room,world,people,props,item,shot,hit,night,t}){
+  if(t-frame<24&&w)return;
+  frame=t;
+  const started=performance.now();
+  const box=canvas.getBoundingClientRect();
+  if(box.width<1||box.height<1)return;
+  const d=Math.min(1.5,devicePixelRatio||1);
+  if(w!==box.width||h!==box.height||d!==ratio){
+   w=box.width;h=box.height;ratio=d;
+   canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+  }
+  const travel=Math.hypot(x-(lastActorX??x),y-(lastActorY??y));
+  lastActorX=x;lastActorY=y;steps+=travel*.13;
+  walking+=(Math.min(1,travel/3)-walking)*.27;
+  const eye=29+walking*Math.sin(steps*2)*1.3;
+  const horizon=h*.45;
+  const lens=Math.min(w*.91,h*1.28),c=Math.cos(heading),s=Math.sin(heading);
+  const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)];
+  const project=([side,up,depth])=>[w*.5+side*lens/depth,horizon-up*lens/depth];
+  const indoor=room!=='street';
+  ctx.setTransform(d,0,0,d,0,0);
+  const sky=ctx.createLinearGradient(0,0,0,horizon+100);
+  sky.addColorStop(0,indoor?'#ccd0b1':night?'#46627b':'#8dc2b5');
+  sky.addColorStop(1,indoor?'#eee0b9':night?'#c6a78b':'#f4e8b3');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=indoor?roomGround(room):night?'#777d6f':'#b5bc88';
+  ctx.fillRect(0,horizon,w,h-horizon);
+  const queue=[];
+  function face(vertices,color,edge=null,ground=false){
+   const camera=vertices.map(p=>view(...p));
+   if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
+     camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))return;
+   const visible=clip(camera);
+   const depth=visible.reduce((sum,p)=>sum+p[2],0)/visible.length;
+   const points=visible.map(project);
+   const draw=()=>polygon(ctx,points,color,edge);
+   if(ground)draw();else queue.push({depth,draw});
+  }
+  function rectangle(u,v,wid,dep,color,z=0){
+   face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
+  }
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0){
+   const q=view(u+wid*.5,v+dep*.5,tall*.5);
+   const radius=Math.hypot(wid,dep)*.5;
+   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
+   const f=tall+floor;
+   const points=[[u,v],[u+wid,v],[u+wid,v+dep],[u,v+dep]];
+   for(let i=0;i<4;i++){
+    if(i===0&&y>v||i===1&&x<u+wid||i===2&&y<v+dep||i===3&&x>u)continue;
+    const [a,b]=points[i],[e,g]=points[(i+1)%4];
+    face([[a,b,floor],[e,g,floor],[e,g,f],[a,b,f]],i%2?color:color,'#614c3a55');
+    if(!roof)continue;
+    const length=Math.hypot(e-a,g-b);
+    const count=Math.max(1,Math.floor(length/47));
+    const storeys=Math.min(9,Math.max(1,Math.floor(tall/24)));
+    for(let column=0;column<count;column++){
+     const q=(column+.3)/count,r=(column+.68)/count;
+     for(let level=0;level<storeys;level++){
+      const sill=9+level*(tall-8)/storeys;
+      const high=sill+Math.min(13,tall/3);
+      if(high>tall-4)continue;
+      const outward=0.3;
+      const nx=(g-b)/length*outward,ny=(a-e)/length*outward;
+      const corner=(k,z)=>[a+(e-a)*k+nx,b+(g-b)*k+ny,z+floor];
+      face([corner(q,sill),corner(r,sill),corner(r,high),corner(q,high)],
+       night?'#f7d59b':'#6d9897','#4c625b');
+     }
+    }
+   }
+   if(roof){
+    const ridge=v+dep*.5,peak=f+Math.min(24,dep*.26);
+    face([[u,v,f],[u+wid,v,f],[u+wid,ridge,peak],[u,ridge,peak]],roof,'#594c3a66');
+    face([[u,ridge,peak],[u+wid,ridge,peak],[u+wid,v+dep,f],[u,v+dep,f]],roof,'#594c3a66');
+    face([[u,v,f],[u,ridge,peak],[u,v+dep,f]],color);
+    face([[u+wid,v,f],[u+wid,v+dep,f],[u+wid,ridge,peak]],color);
+   }else face(points.map(([a,b])=>[a,b,f]),'#b79c78');
+  }
+  function tree(u,v,style){
+   const q=view(u,v,0);
+   if(q[2]<near||q[2]>780||Math.abs(q[0])>q[2])return;
+   const base=project(q),groundScale=lens/q[2],ht=31+style*5;
+   queue.push({depth:q[2],draw(){
+    ctx.save();ctx.translate(...base);ctx.scale(groundScale,groundScale);
+    ctx.fillStyle='#74543d';ctx.fillRect(-1.8,-ht,3.6,ht);
+    const amber=style===1;
+    for(const [u,v,r,color] of [[-8,-ht,10,amber?'#d89a3f':'#849758'],[8,-ht-4,11,amber?'#edac55':'#a5aa58'],[0,-ht-12,11,amber?'#f4c46b':'#aeba71']]){
+     ctx.fillStyle=color;ctx.beginPath();ctx.arc(u,v,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+   }});
+  }
+  if(indoor){
+   const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
+   for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
+   if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
+   rectangle(30,90,780,435,'#dcc398');
+   for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
+   boxShape(26,85,788,5,55,'#8ca286');
+   boxShape(26,525,788,5,55,'#8ca286');
+   boxShape(25,90,5,435,55,'#7e9682');
+   boxShape(810,90,5,435,55,'#7e9682');
+  }else{
+   for(let j=row(y-820);j<=row(y+820);j++){
+    for(let i=column(x-820);i<=column(x+820);i++){
+     const tile=world.at(i*width,originY(j));
+     if(!tile)continue;
+     const u=tile.x,v=tile.y;
+     rectangle(u,v,840,560+tile.dy,canvasColor);
+     const road=v+tile.dy+254;
+     rectangle(u,road,840,62,'#657479',.1);
+     rectangle(u+388,v,64,560+tile.dy,'#657479',.2);
+     for(let n=0;n<840;n+=58)rectangle(u+n,road+31,26,2,'#e5cc91',.25);
+     for(let n=0;n<550+tile.dy;n+=54)rectangle(u+419,v+n,2,24,'#e5cc91',.3);
+     if(tile.water){
+      const [a,b,rx,ry]=tile.water;
+      face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
+     }
+     if(!tile.key){
+      for(const [id,stop] of Object.entries(coreStops)){
+       if(id==='bus')continue;
+       const [a,b,wid,dep]=stop[4],k=['home','school','shop','bank'].indexOf(id);
+       boxShape(a,b,wid,dep,39+k*8,walls[k],roofs[k]);
+      }
+     }else for(const lot of tile.lots){
+      if(!lot.use)continue;
+      const a=lot.u-lot.w/2,b=lot.v-lot.h,look=lot.id%walls.length;
+      boxShape(u+a,v+b,lot.w,lot.h,lot.tower?Math.min(280,lot.tower.floors*9):34+lot.h*.24,walls[look],roofs[look]);
+     }
+     for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
+    }
+   }
+  }
+  for(const entity of people){
+   const q=view(entity.x,entity.y,0);
+   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
+   const base=project(q),scale=lens/q[2];
+   queue.push({depth:q[2]-.1,draw(){
+    ctx.save();ctx.translate(...base);ctx.scale(scale,scale);
+    figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,entity.dir,entity);
+    ctx.restore()
+   }});
+  }
+  for(const prop of props){
+   const q=view(prop.x,prop.y,4);
+   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]||!canSee(prop.x,prop.y))continue;
+   const p=project(q),scale=lens/q[2];
+   queue.push({depth:q[2],draw:()=>{
+    ctx.save();ctx.translate(...p);ctx.scale(scale,scale);prop.draw(ctx);ctx.restore()
+   }});
+  }
+  queue.sort((a,b)=>b.depth-a.depth);
+  for(const q of queue)q.draw();
+  if(hit&&hit.age<330){
+   ctx.fillStyle='rgba(250,235,185,'+(.1*(1-hit.age/330))+')';ctx.fillRect(0,0,w,h);
+  }
+  if(item)heldModel(ctx,item,shot,walking,steps,w,h);
+  ctx.lineWidth=3;ctx.strokeStyle='#302d2ab0';
+  const aim=(color,thickness)=>{
+   const u=w*.5,v=horizon;
+   ctx.strokeStyle=color;ctx.lineWidth=thickness;ctx.beginPath();
+   ctx.moveTo(u-12,v);ctx.lineTo(u-5,v);ctx.moveTo(u+5,v);ctx.lineTo(u+12,v);
+   ctx.moveTo(u,v-12);ctx.lineTo(u,v-5);ctx.moveTo(u,v+5);ctx.lineTo(u,v+12);
+   ctx.stroke();
+  };
+  if(item){aim('#3c3b3bc9',3.6);aim('#fff2d1',1.5)}
+  if(shot?.impact&&shot.age>80&&shot.age<610){
+   ctx.save();ctx.translate(w*.5,horizon);drawImpact(ctx,shot.impact.kind,shot.age-80);ctx.restore();
+  }
+  canvas.dataset.gun=item?.model||'';
+  canvas.dataset.flash=String(!!shot&&shot.age<225);
+  canvas.dataset.paint=String(++painted);
+  canvas.dataset.paintMs=(performance.now()-started).toFixed(2);
+ }
+ return {frame:frameView,turn,heading:()=>heading,dispose(){
+  canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=null;
+ }};
+}
+
+function heldModel(ctx,item,shot,walking,steps,w,h){
+ const volume=sidearmVolume(item);
+ const age=shot?.age??1000;
+ const kick=Math.max(0,1-age/195);
+ const size=Math.min(w,h)*.34;
+ const sway=Math.sin(steps)*walking*.027;
+ const centre=[w*.66+size*sway,h*.84+size*walking*.022*Math.cos(steps*2)+size*kick*.06];
+ const camera=([front,up,side])=>[side*.96-front*.56,up-front*.25,33+front*.64-kick*3];
+ const plan=([x,y,z])=>[centre[0]+size*x/z,centre[1]+size*y/z];
+ const pieces=volume.faces.map(face=>{
+  const pose=face.points.map(camera);
+  return {depth:pose.reduce((sum,p)=>sum+p[2],0)/pose.length,color:face.color,points:pose.map(plan)};
+ });
+ ctx.save();ctx.translate(...centre);ctx.scale(size/120,size/120);
+ polygon(ctx,[[15,16],[88,34],[102,109],[34,103],[2,43]],'#38615e','#2c4544');
+ polygon(ctx,[[-9,-6],[11,-8],[24,8],[21,27],[5,38],[-12,23]],'#d9986b','#705344');
+ polygon(ctx,[[-9,-6],[11,-8],[16,2],[1,11],[-11,8]],'#f0bd8c');
+ ctx.restore();
+ ctx.lineWidth=1.05;
+ pieces.sort((a,b)=>b.depth-a.depth);
+ for(const face of pieces)polygon(ctx,face.points,face.color,'#302835bf');
+ if(age<225){
+  const p=plan(camera(volume.nose));
+  ctx.save();ctx.translate(...p);ctx.rotate(-.78);
+  ctx.globalAlpha=1-age/230;
+  drawMuzzleFlash(ctx,size*.17);ctx.restore();
+ }
+}

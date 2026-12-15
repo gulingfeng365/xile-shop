@@ -1,5 +1,7 @@
-import {armoryUI} from './city2d-armory-ui.js?v=r72';
-import {market,nearMarket,officerAt} from './city2d-armory.js?v=r72';
+import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
+import {armoryUI} from './city2d-armory-ui.js?v=r73';
+import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {market,nearMarket,officerAt} from './city2d-armory.js?v=r73';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
@@ -13,7 +15,7 @@ import {paintFor,liveryFor} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
-let cab;
+let cab,perspective;
 import {drawElevation,floorLabel} from './city2d-towers.js';
 import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
@@ -62,10 +64,10 @@ function refreshMeetings(projects){
  if(!indoor()){destinations();refresh()}
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
-import {observers,speech,incidentSignal} from './city2d-witness.js?v=r72';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=r73';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r71';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -77,19 +79,14 @@ const residents={desk:clerk,manager,customer};
 let talkTo=()=>{};
 let locationId='street',bridgeRide,metro;
 const inMetro=()=>locationId.startsWith('metro-');
+const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>locationId!=='street';
 let years=0,room,roomArt,city,world;
 try{years=Math.max(0,Math.min(200,parseInt(localStorage.getItem('ginkgoYears'),10)||0))}catch{}
 const cache=new Map(),grounds=new Map();
 const here=()=>locationId,inStore=()=>locationId==='shop';
 const tell=s=>{$('status').textContent=s};
-const street={
-  home:[160,200,'家','回家',[62,27,193,152]],
-  school:[190,520,'学校','看校门公告',[68,357,245,140]],
-  shop:[640,200,'超市','进入超市',[510,27,264,157]],
-  bus:[290,170,'车站','看站牌',[251,73,92,70]],
-  bank:[640,520,'银行','查看银行入口',[521,359,238,138]]
-};
+const street={...coreStops};
 const store={
   shelf:[180,190,'货架','看商品',shelves[0]],
   desk:[640,400,'服务台','找'+clerk.name+'聊聊',shelves[6]],
@@ -97,27 +94,9 @@ const store={
   customer:[510,230,'岚见','找岚见聊聊',[479,130,43,72]],
   exit:[420,490,'出口','走出超市',[341,495,158,60]]
 };
-const npc=[[642,310,clerk,'#347554'],[300,420,manager,'#436790'],[500,199,customer,'#ab5949']];
-const boxes=[Object.values(street).map(a=>a[4]).concat(trees.map(([x,y])=>[x-11,y-12,22,16]),[[26,189,19,32],[803,189,19,32]]),
-  shelves.concat(npc.map(([x,y])=>[x-10,y-9,20,12]),[[60,502,62,22],[722,502,62,22]])];
-const inside=(x,y,[l,t,w,h],m=0)=>x>=l-m&&x<=l+w+m&&y>=t-m&&y<=t+h+m;
+const npc=shopStaff.map(([x,y],i)=>[x,y,[clerk,manager,customer][i],['#347554','#436790','#ab5949'][i]]);
 function walkable(x,y,i=+indoor()){
-  if(!i){
-    if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return false;
-    const tile=world.at(x,y);
-    if(!tile.key)return !boxes[0].some(b=>inside(x,y,b,8));
-    const u=x-tile.x,v=y-tile.y;
-    if(tile.water){
-      const [cx,cy,rx,ry]=tile.water;
-      if(((u-cx)/rx)**2+((v-cy)/ry)**2<1)return false;
-    }
-    return !tile.boxes.some(b=>inside(u,v,b,8));
-  }
-  if(inMetro())return inside(x,y,[26,199,788,325])&&
-   ![[0,300,373,42],[469,300,371,42],[150,225,137,38],[535,225,137,38],[70,185,42,84],[710,185,42,84]].some(b=>inside(x,y,b,7));
-  if(!inStore()&&room?.seat&&y>=418&&y<=461&&(x<330||x>455))return false;
-  if(!inStore())return inside(x,y,[30,90,780,435])&&!furniture.some(b=>inside(x,y,b,10));
-  return inside(x,y,i?[30,90,780,435]:[20,50,800,490])&&!boxes[i].some(b=>inside(x,y,b,8));
+ return !blocker(i?roomKey():'street',x,y,world,true);
 }
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
@@ -172,7 +151,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -319,6 +298,44 @@ modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refres
 const orbitDraw=streetscape({original:back[0],trees,treeStamp,frontStamp});
 let yaw=0,faces=[];
 const angle=()=>indoor()?0:radians(yaw);
+const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
+let eyeTicket=0;
+function closePerspective(){
+ eyeTicket++;
+ perspective?.dispose();perspective=null;eye.hidden=true;
+ eyeToggle.textContent='第一人称';eyeToggle.setAttribute('aria-pressed','false');
+ worldViewport.classList.remove('eye-level');clearInput();lastPaint='';
+}
+eyeToggle.onclick=async()=>{
+ if(perspective){
+  closePerspective();
+  if(document.fullscreenElement===worldViewport)await document.exitFullscreen().catch(()=>{});
+  return
+ }
+ if(car||cab||bridgeRide||paused())return;
+ if(!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
+ const ticket=++eyeTicket;
+ try{
+  await worldViewport.requestFullscreen();
+  if(document.fullscreenElement!==worldViewport||ticket!==eyeTicket)return;
+  const {perspectiveView}=await import('./city2d-perspective.js?v=r73');
+  if(ticket!==eyeTicket||document.fullscreenElement!==worldViewport)return;
+  stop();clearInput();
+  perspective=perspectiveView(eye,{initial:-angle()+(dir<0?Math.PI:0),figure,canSee:(u,v)=>{
+   const count=Math.ceil(Math.hypot(u-x,v-y)/9);
+   for(let k=1;k<count;k++)if(blocker(roomKey(),x+(u-x)*k/count,y+(v-y)*k/count,world))return false;
+   return true;
+  }});
+  eye.hidden=false;
+  eyeToggle.textContent='俯视地图';eyeToggle.setAttribute('aria-pressed','true');
+  worldViewport.classList.add('eye-level');lastPaint='';
+ }catch{
+  closePerspective();tell('当前浏览器无法开启全屏。');
+ }
+};
+document.addEventListener('fullscreenchange',()=>{
+ if(document.fullscreenElement!==worldViewport&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
+});
 function turn(n){
  if(indoor()||paused()&&$('incident').hidden)return;
  yaw=wrap(n);
@@ -407,6 +424,13 @@ function interact(){
     return
   }
   if(!indoor()&&finishJob(k))return;
+  if(inDetention()){
+   const law=society.tradeSnapshot().me.armory.case;
+   if(k==='service'){
+    showCourt(law);return
+   }
+   if(k==='gate'){daily.detention();return}
+  }
   if(k==='seat'){daily.classroom();return}
   if((k==='exit'||k==='stairs')&&room?.seat&&indoor()&&!inStore()&&classNow()?.attending){
    daily.depart();return
@@ -449,7 +473,8 @@ function update(dt){
   // Unproject the screen direction, preserving the analogue stick magnitude.
   const pitch=angle()?cam.pitch:1;
   const strength=Math.hypot(inputX,inputY)/(Math.hypot(inputX,inputY/pitch)||1);
-  const [a,b]=rotate(inputX*strength,inputY*strength/pitch,-angle());
+  const [a,b]=perspective?rotate(inputX,inputY,perspective.heading()+Math.PI/2):
+   rotate(inputX*strength,inputY*strength/pitch,-angle());
   if(cab){
     [x,y]=cab.step(dt,performance.now(),inputY<-.15||Math.abs(inputX)>.25,down.has('Space')||inputY>.35);
     canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
@@ -512,7 +537,7 @@ function update(dt){
   }
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
-let size,cam,lastTick,lastPaint='',crowd=[];
+let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;
 const clamp=(n,min,max)=>min>max?(min+max)/2:Math.max(min,Math.min(max,n));
 function resize(){
   const {width:w,height:h}=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
@@ -557,7 +582,7 @@ function draw(t){
    if(p.encounter)seenCases.add(p.encounter.number);
    if(other)scenes.push(other)
   }
-  crowd=indoor()&&!inStore()&&!inMetro()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
+  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
   if(crowd.length&&companyList.length){
    const lot=world.venues.get(here());
    if(lot.sector!=null&&!lot.tower){
@@ -570,7 +595,7 @@ function draw(t){
   }
   if(inMetro()){
    subwayScene(ctx,metro,streetTime);visible.push(pois());
-   for(const [n,u] of [118,300,561,656,755].entries())figure(ctx,u,216+n%2*9,['#b75339','#395d77','#e6a843'][n%3],0,n===2)
+   for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2)
   }
   else if(indoor()){ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);visible.push(pois())}
   else for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
@@ -650,36 +675,69 @@ function draw(t){
    crowd=classmates(lesson.city);
    lesson.line=reactInClass(lesson,crowd[1],t);
    drawPencil(ctx,lesson,t)
-  }else if(indoor()&&!inStore()&&floor===2){
+  }else if(indoor()&&!inStore()&&!inDetention()&&floor===2){
     const lot=world.venues.get(here()),owner=crowd[0];
     owner.job=shifts[lot.use][2];owner.greeting='来值班台帮忙'+shifts[lot.use][1]+'吧。';
     crowd=crowd.slice(0,3)
   }
   const place=roomKey();
   const data=society?.tradeSnapshot(),carried=data?.me.carried,now=society?.sceneTime();
+  const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
+  const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
+  const alias=online?.alias();
+  const combat=armory.frameEffects(events,t,now,alias);
+  const ownHit=combat.hits.get(alias);
+  if(ownHit?.damage&&ownHit.age<650)staggerUntil=t+(650-ownHit.age);
+  const hit=events.findLast(e=>e.impact)?.impact;
+  canvas.dataset.impact=hit?.kind||'';
+  canvas.dataset.impactTarget=hit?.id||'';
+  aimSubjects=[];
+  function paintOffset(actor,hit){
+   if(!hit||!['npc','player'].includes(hit.kind)||hit.age>630)return [actor.x,actor.y,0];
+   const bounce=hit.down?Math.min(1,hit.age/230):Math.sin(Math.min(1,hit.age/530)*Math.PI);
+   const distance=Math.max(1,Math.hypot(hit.dx,hit.dy));
+   const offset=9*bounce;
+   const [u,v]=screenLift(yawAngle,5*bounce);
+   return [actor.x+offset*hit.dx/distance-u,actor.y+offset*hit.dy/distance-v,bounce];
+  }
+  function propPose(object,key){
+   const impact=combat.hits.get(key);
+   if(!impact?.to)return {x:object.x,y:object.y,lift:0,turn:0};
+   const step=Math.max(0,Math.min(1,impact.age/580));
+   return {x:impact.x+(impact.to.x-impact.x)*step,y:impact.y+(impact.to.y-impact.y)*step,
+    lift:Math.sin(step*Math.PI)*14,turn:Math.sin(step*Math.PI)*.8};
+  }
   for(const o of data?.lostObjects||[]){
    if(o.room!==place||Math.hypot(o.x-x,o.y-y)>1800)continue;
    const flight=o.landing?Math.max(0,Math.min(1,(now-o.thrown)/(o.landing-o.thrown))):1;
-   const u=flight<1?o.fromX+(o.x-o.fromX)*flight:o.x;
-   const v=flight<1?o.fromY+(o.y-o.fromY)*flight:o.y;
-   ctx.save();ctx.translate(u,v);stand(ctx);
-   ctx.fillStyle='#654b3244';ctx.beginPath();ctx.ellipse(0,0,14,5,0,0,2*Math.PI);ctx.fill();
-   ctx.translate(-12,5-Math.sin(flight*Math.PI)*47);
-   ctx.rotate(Math.sin(flight*Math.PI)*2.6);
-   parcel(ctx,o.firm%12);ctx.restore()
+   const pos=flight===1?propPose(o,'parcel:'+o.number):{
+    x:o.fromX+(o.x-o.fromX)*flight,y:o.fromY+(o.y-o.fromY)*flight,
+    lift:Math.sin(flight*Math.PI)*47,turn:Math.sin(flight*Math.PI)*2.6};
+   if(flight===1)aimSubjects.push({x:pos.x,y:pos.y,height:11});
+   actors.push({x:pos.x,y:pos.y,draw:()=>{
+    ctx.save();ctx.translate(pos.x,pos.y);stand(ctx);
+    ctx.fillStyle='#654b3244';ctx.beginPath();ctx.ellipse(0,0,14,5,0,0,2*Math.PI);ctx.fill();
+    ctx.translate(-12,5-pos.lift);
+    ctx.rotate(pos.turn);
+    parcel(ctx,o.firm%12);ctx.restore();
+   }});
   }
   if(atCabinet()){
    const i=cabinetId();
-   cabinet(ctx,i%12,society.tradeSnapshot().firms[i].onShelf??4)
+   cabinet(ctx,i%12,data.firms[i].onShelf??4)
   }
-  const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
-  const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
-  armory.effects(ctx,events,now);
+  for(const shot of combat.drawing){
+   const side=Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1;
+   actors.push({x:shot.x+shot.dx*.5,y:shot.y+shot.dy*.5,draw:()=>armory.flight(ctx,shot,stand,side)});
+  }
   for(const drop of data?.armoryDrops||[]){
    if(drop.room!==place||drop.expires<=now||Math.hypot(drop.x-x,drop.y-y)>900)continue;
-   actors.push({x:drop.x,y:drop.y,draw:()=>{
-    ctx.save();ctx.translate(drop.x,drop.y);stand(ctx);
-    ctx.translate(-13,15);armory.paint(ctx,drop.item,1);ctx.restore()
+   const pos=propPose(drop,'drop:'+drop.key);
+   aimSubjects.push({x:pos.x,y:pos.y,height:11});
+   actors.push({x:pos.x,y:pos.y,draw:()=>{
+    ctx.save();ctx.translate(pos.x,pos.y);stand(ctx);
+    ctx.translate(0,-pos.lift);ctx.rotate(pos.turn);
+    armory.groundItem(ctx,drop.item);ctx.restore();
    }});
   }
   if(nearMarket({room:place,x,y})){
@@ -688,7 +746,8 @@ function draw(t){
    ctx.fillStyle='#624638';ctx.fillText('地下交易点',0,20);ctx.restore();
   }
   const police=data?.me.armory?.case;
-  if(police?.room===place&&now>=police.arrival&&police.stage!=='custody'){
+  const patrols=[...players.map(p=>p.enforcement),...(data?.npcPolicing||[]),police].filter(c=>c?.room===place&&now>=c.arrival&&!inCustody(c));
+  for(const police of patrols){
    const officer=officerAt(police,now);
    actors.push({...officer,draw:()=>figure(ctx,officer.x,officer.y,'#365781',
     now<police.arrival+250000?Math.sin(t/90)*3:0,true,Math.sign(x-officer.x),
@@ -696,17 +755,26 @@ function draw(t){
   }
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
-  if(carried?.missing&&atCabinet()&&carried.firm===cabinetId()&&society.sceneTime()-carried.at<350000)
+  if(data?.law.statutes.find(l=>l.id==='theft')?.enabled&&carried?.missing&&atCabinet()&&carried.firm===cabinetId()&&society.sceneTime()-carried.at<350000)
    stimuli.push({kind:'missing',x:166,y:236,key:'counter-'+carried.firm+'-'+carried.ticket});
   const contest=sports.signal(t,x,y,place);
-  if(contest)stimuli.push(contest);
+  if(contest&&(contest.kind!=='seize'||data?.law.statutes.find(l=>l.id==='theft')?.enabled))stimuli.push(contest);
   stimuli.push(...events);
   if(armory.held()&&!car&&!cab)stimuli.push({kind:'armed',key:'armed-self',x,y});
   for(const peer of players)if(peer.sidearm)stimuli.push({kind:'armed',key:'armed-'+peer.alias,x:peer.x,y:peer.y});
-  for(const p of crowd)p.affinity=book.contacts[p.id]?.level||0;
+  const originalPositions=new Map();
+  const memories=data?.armoryWitnesses||{};
+  const personal=data?.me.armory?.witnesses||{};
+  for(const p of crowd){
+   originalPositions.set(p.id,[p.x,p.y]);
+   p.affinity=(book.contacts[p.id]?.level||0)+(personal[p.id]?.trust||0);
+   const memory=personal[p.id]||memories[p.id];
+   if(memory)p.greeting=p.sharedMemory=personal[p.id]?memory.kind==='shot'?'我还记得你开枪的那件事。':'我还记得储物箱失窃的事。':
+    memory.kind==='shot'?'我见过这里发生枪击，那之后一直很留意周围。':'店里的人还记得那次失窃。';
+  }
   for(const p of players)if(p.dispute)stimuli.push(p.dispute);
   const talking=witnesses.update(crowd,stimuli,t,walkable,place);
-  if(police?.room===place&&now>=police.arrival&&police.stage!=='custody'){
+  for(const police of patrols){
    const officer=officerAt(police,now);
    talking.unshift({...officer,speech:'警察，请停下配合。'});
   }
@@ -730,33 +798,56 @@ function draw(t){
    const label='E · '+nearbyPerson.name+' · '+nearbyPerson.job;
    if(meet.textContent!==label)meet.textContent=label
   }
+  if(inStore())for(const [u,v,p] of npc)aimSubjects.push({x:u,y:v,height:33});
+  if(inMetro())for(const [u,v] of metroRiders)aimSubjects.push({x:u,y:v,height:31});
   crowd.sort((a,b)=>a.y-b.y);
   for(const p of crowd){
    // Keep the participant clickable immediately after closing the activity.
    if(p.id===sports.active())continue;
    const dance=!p.gesture&&gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
-   const drawPerson=()=>figure(ctx,p.x,p.y-(dance?Math.abs(Math.sin(t/140))*9:0),p.color,dance?4*Math.sin(t/73):p.step,p.hat,p.dir,p);
+   const impact=combat.hits.get(p.id);
+   const [u,v,bounce]=paintOffset(p,impact);
+   aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
+   const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:p;
+   const drawPerson=()=>{
+    figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
+     bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
+    if(p.foundItem!=null){
+     ctx.save();ctx.translate(u,v);stand(ctx);parcel(ctx,p.foundItem%12);ctx.restore();
+    }
+   };
    actors.push({x:p.x,y:p.y,draw:drawPerson})
   }
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
-    const u=p.x+(Math.hypot(p.x-x,p.y-y)<36?(i%2?-42:42):0);
     const tram=p.style==='tram';
-    actors.push({x:u,y:p.y,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
-    if(tram)peerTram(ctx,u,p.y,p.angle,t);
-    else if(p.vehicle)motor(ctx,u,p.y,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
-    else{
-     figure(ctx,u,p.y,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,Math.sign(-p.dx||1),daily.pose(p.emote,t));
-     if(p.sidearm){ctx.save();ctx.translate(u,p.y);stand(ctx);armory.paint(ctx,p.sidearm,Math.sign(-p.dx||1));ctx.restore()}
-    if(p.bundle!=null){ctx.save();ctx.translate(u,p.y);stand(ctx);parcel(ctx,p.bundle);ctx.restore()}
-     if(p.item){
-      ctx.save();ctx.translate(u,p.y);stand(ctx);ctx.translate(-u,-p.y);
-      renderItem(ctx,p,u,t);ctx.restore()
+    const [u,v,bounce]=paintOffset(p,combat.hits.get(p.alias));
+    const shot=combat.shots.get(p.alias);
+    const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
+    if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
+    actors.push({x:p.x,y:p.y,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
+     if(tram)peerTram(ctx,u,v,p.angle,t);
+     else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
+     else{
+      const style=bounce?{gesture:'back',wave:bounce,flinch:bounce}:
+       p.sidearm?{heldSide:facing}:daily.pose(p.emote,t);
+      figure(ctx,u,v,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,facing,style);
+      if(p.sidearm||p.bundle!=null){
+       ctx.save();ctx.translate(u,v);stand(ctx);
+       if(p.sidearm)armory.weapon(ctx,p.sidearm,facing,shot);
+       else parcel(ctx,p.bundle);
+       ctx.restore();
+      }
+      if(p.item&&!p.sidearm){
+       ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
+       renderItem(ctx,{...p,y:v},u,t);ctx.restore()
+      }
      }
-    }
-    ctx.save();ctx.translate(u,p.y);stand(ctx);ctx.translate(-u,-p.y);if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,p.y-69,88,21,7);ctx.fill();
-    ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,p.y-54);ctx.restore()
+     ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
+     if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);
+     ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,v-69,88,21,7);ctx.fill();
+     ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,v-54);ctx.restore()
     }})
   }
   const parked=garage.parked;
@@ -792,16 +883,19 @@ function draw(t){
    const team=society?.unit();
    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
    if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt);return}
-   const gesture=daily.key();
-   figure(ctx,x,y-(gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,dir,daily.pose(gesture,t));
-   ctx.save();ctx.translate(x,y);stand(ctx);ctx.translate(-x,-y);
-   gear?.paint(ctx,t,x,y,!indoor());ctx.restore();
-   ctx.translate(x,y);stand(ctx);
+   const gesture=daily.key(),item=armory.held();
+   const shot=combat.shots.get(alias);
+   const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1;
+   const [u,v,bounce]=paintOffset({x,y},ownHit);
+   const pose=bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
+   figure(ctx,u,v-(!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
+    ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,pose);
+   ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
+   gear?.paint(ctx,t,u,v,!indoor());ctx.restore();
+   ctx.translate(u,v);stand(ctx);
    helper.paint(ctx,t);
-   if(carried)parcel(ctx,carried.firm%12);
-   const shot=events.findLast(e=>e.kind==='shot'&&Math.hypot(e.x-x,e.y-y)<12);
-   const facing=shot?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir;
-   armory.paint(ctx,armory.held(),facing,armory.recoil(events));
+   if(item)armory.weapon(ctx,item,facing,shot);
+   else if(carried)parcel(ctx,carried.firm%12);
    ctx.restore()
   }
   if(!scene&&!bridgeRide&&!sports.active())
@@ -905,7 +999,18 @@ function draw(t){
    weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
   }
   if(bridgeRide||sports.active())drawPlayer();
-  armory.muzzle(ctx,events,stand,t,(dx,dy)=>Math.sign(rotate(dx,dy,cam.a)[0])||1,canvas);
+  if(perspective){
+   const policePeople=patrols.map(c=>({...officerAt(c,now),color:'#365781',hat:true}));
+   const people=[...crowd,...players.filter(p=>!p.vehicle),...policePeople];
+   for(const [i,[u,v]] of (inStore()?shopStaff:inMetro()?metroRiders:[]).entries())
+    people.push({x:u,y:v,color:['#3e7561','#88664c','#5d6694'][i%3]});
+   const props=[];
+   for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
+   for(const o of data?.armoryDrops||[])if(o.room===place&&o.expires>now)
+    props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
+   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),shot:combat.shots.get(alias),hit:ownHit,night,t});
+  }
+  armory.finishFrame(canvas);
   armory.drawReticle(ctx,cam,x,y,w,h,d);
   // A location cue remains visible when the body is behind a passing vehicle.
   if(!cab&&!car&&!sports.active()){
@@ -980,7 +1085,7 @@ function greet(p){
   ask.textContent=p.witness?'你还好吗？':'附近有什么好去处？';
   ask.onclick=()=>{$('body').textContent=p.witness?'谢谢关心。我先缓一缓，等会儿再忙自己的事。':p.reply;ask.hidden=true};
   $('rides').replaceChildren(ask);
-  const level=book.contacts[p.id]?.level||0;
+  const level=(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0);
   if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;
   $('rides').append(button('自由动作',()=>daily.gestures(p)));
   if(!indoor()||p.id.startsWith("civic-"))social(p);
@@ -1015,6 +1120,9 @@ canvas.onclick=e=>{
 addEventListener('keydown',e=>{
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
+  if(perspective&&['KeyQ','KeyC'].includes(e.code)){
+   e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;
+  }
   if(!indoor()&&['KeyQ','KeyC','KeyX'].includes(e.code)){
    e.preventDefault();if(!e.repeat)turn(e.code==='KeyX'?0:yaw+(e.code==='KeyQ'?-1:1));return
   }
@@ -1053,9 +1161,10 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function frame(t){
+  updateDetention();
   const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=false;
-  if(active)update(Math.min((t-last)/1000,.04));last=t;
+  if(active)update(Math.min((t-last)/1000,.04)*(t<staggerUntil?.52:1));last=t;
   stride=society?.exert(exerting&&wasMoving);
   const meter=$('breath');
   meter.hidden=!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
@@ -1078,7 +1187,7 @@ function frame(t){
   if(race)rally(t);
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
-  if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
+  if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
   armory.update();
   if(leavingClass&&!path.length){
    leavingClass=false;
@@ -1086,6 +1195,49 @@ function frame(t){
   }
   daily.update();
   pad();requestAnimationFrame(frame)
+}
+function showCourt(file){
+ const pending=file.stage==='criminalHold';
+ $('title').textContent=pending?'刑事案卷':'法院判决';
+ $('body').textContent=(pending?'待审理':'据案卷判处 '+file.judgment.term+' 秒游戏服刑时长')+
+  ' · '+file.offences.filter(e=>e.classification==='犯罪').map(e=>e.label).join('、')+
+  ' · 扣押 '+file.seized.length+' 件枪支及 '+file.seizedGoods+' 件违禁品';
+ $('visit').hidden=true;
+ const choices=$('rides');choices.replaceChildren();
+ const allowed=pending?!file.legalStatement:!file.appealed;
+ const action=button(pending?'提交陈述':'申请复核',()=>{
+  modal.close();armory.post(pending?'statement':'appeal');
+ });
+ action.disabled=!allowed;choices.append(action);
+ modal.showModal();
+}
+let courtSync=0;
+function updateDetention(){
+ const file=society?.tradeSnapshot()?.me.armory?.case;
+ if(online?.legalStage()&&online.legalStage()!==file?.stage&&performance.now()>courtSync){
+  courtSync=performance.now()+1800;society?.compete()
+ }
+ if(confinement(file)&&!inDetention()){
+  clearInput();stop();
+  car=false;bridgeRide=null;floor=1;
+  locationId=detentionRoom(file.city);
+  room={service:[...detention.desk,'值班台','提交陈述',[508,217,96,73]],gate:[...detention.gate,'羁押区铁门','查看动作',[364,407,112,50]]};
+  locNames[locationId]='羁押区';locNames.gate='羁押区铁门';locNames.service='值班台';
+  guideLines.gate='在动作面板可查看现场选择。';guideLines.service='可提交陈述或申请复核。';
+  [x,y]=detention.spawn;
+  roomArt=detentionArt(file.station.name);destinations();refresh();
+  tell('已押送至'+file.station.name+'羁押区。');
+ }else if(!confinement(file)&&inDetention()){
+  const station=society.tradeSnapshot().me.armory.returnStation;
+  const tile=world.at(station.i*width,originY(station.j));
+  [x,y]=tile.stops[station.id];
+  clearInput();stop();locationId='street';roomArt=null;destinations();refresh();
+  tell(file?'你已离开羁押区，警方正在追捕。':'已办理离所。');
+ }
+ if(inDetention()){
+  const text=file.stage==='criminalHold'?'提交陈述':'申请复核';
+  if(room.service[3]!==text){room.service[3]=text;refresh()}
+ }
 }
 let floor=1;
 const shifts={
@@ -1816,12 +1968,12 @@ function cabinetId(){
 function neighbors(){
  const list=crowd.slice();
  if(inStore())for(const [u,v,p] of npc)list.push({id:p.uid,x:u,y:v,name:p.name,job:p.role});
- if(inMetro())for(const [i,u] of [118,300,561,656,755].entries())
-  list.push({id:'rider-'+i,x:u,y:216+i%2*9,name:'乘客'+(i+1),job:'乘客'});
+ if(inMetro())for(const [i,[u,v]] of metroRiders.entries())
+  list.push({id:'rider-'+i,x:u,y:v,name:'乘客'+(i+1),job:'乘客'});
  for(const p of online.nearby())if(!p.vehicle)list.push({...p,id:p.alias,peer:true});
  const dist=p=>Math.hypot(x-p.x,y-p.y);
  return list.filter(p=>dist(p)<155).sort((a,b)=>dist(a)-dist(b))
-  .map(p=>({...p,affinity:book.contacts[p.id]?.level||0}))
+  .map(p=>({...p,affinity:(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0)}))
 }
 function classNow(){
  if(!society?.live())return;
@@ -1846,6 +1998,25 @@ function leaveClass(){
 }
 setInterval(()=>{if(!document.hidden&&/^district-[012]-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
 const daily=everyday({classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
+ sceneActions:(group,selected)=>{
+  const data=society?.tradeSnapshot(),actions=[];
+  if(!data)return actions;
+  if(group==='language'&&selected&&!inDetention()){
+   actions.push({label:'针对性取向的言语攻击',command:{type:'legal',op:'verbal',target:selected.alias||selected.id}});
+  }
+  if(group==='crime'&&inDetention()){
+   actions.push({label:'尝试越狱',command:{type:'armory',op:'escape'}});
+  }
+  if(group==='scene'&&!inDetention()){
+   const seen=[...(data.legalEvents||[]),...(online?.legalEvents()||[])];
+   for(const event of new Map(seen.map(e=>[e.number,e])).values()){
+    if(event.room!==roomKey()||event.alias===online.alias()||event.until<=society.sceneTime()||
+     event.reported||Math.hypot(x-event.x,y-event.y)>195)continue;
+    actions.push({label:'报警 · '+event.detail,command:{type:'legal',op:'report',number:event.number}});
+   }
+  }
+  return actions
+ },
  location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
  state:()=>society?.tradeSnapshot(),post:async a=>{await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
@@ -1853,14 +2024,35 @@ const armory=armoryUI({
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
  submit:async command=>{await online.refresh();return society.compete(command)},
- available:()=>!paused()&&!car&&!cab&&!bridgeRide&&!!society?.live(),
+ available:()=>!inDetention()&&!paused()&&!car&&!cab&&!bridgeRide&&!!society?.live(),
  clear:clearInput,notice:tell,walkable,ordinary:()=>gear?.pose().item,
- facing:()=>-cam.a+(dir<0?Math.PI:0),
+ refreshWorld:()=>society?.compete(),
+ lockPoint:([a,b])=>{
+  let pick,nearest=Infinity;
+  for(const target of aimSubjects){
+   const [u,v]=rotate(a-target.x,b-target.y,cam.a);
+   const height=v*cam.pitch;
+   const distance=u*u+(height+target.height/2)**2;
+   if(Math.abs(u)<=13&&height<=5&&height>=-target.height&&distance<nearest){
+    pick=target;nearest=distance;
+   }
+  }
+  return pick?pick.original||[pick.x,pick.y]:[a,b]
+ },
+ facing:()=>perspective?perspective.heading():-cam.a+(dir<0?Math.PI:0),
+ firstPerson:()=>!!perspective,
  aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
 });
+$('streetPhone').onclick=async()=>{
+ clearInput();stop();
+ await online.refresh();
+ $('streetPhoneFrame').src='/phone?embed=city2d&app=police';
+ $('streetPhoneDialog').showModal();
+};
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
  x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())}),()=>society?.live());
 society=connect(({i,j,id,name},navigate)=>{
+  if(inDetention()){tell('当前在羁押区。');return}
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){
     if(indoor()){tell('走到街上再开始导航。');return}

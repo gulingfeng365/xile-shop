@@ -1,3 +1,4 @@
+import {inCustody} from '../../site/city2d-law.js';
 // Economic residents keep their identity and savings when a shop closes.
 import {resident} from '../../site/city2d-jobs.js';
 export function recruit(s){
@@ -73,5 +74,5 @@ export function settleWorkforce(s,log){
 }
 export function rosterEntry(s,i,r){
  const index=i*5+r,n=s.npcs[index]||{};
- return {...resident(i,r),index,memory:n.memory,activity:n.activity,household:n.household,energy:n.energy,meal:n.meal}
+ return {...resident(i,r),index,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity:n.activity,household:n.household,energy:n.energy,meal:n.meal}
 }

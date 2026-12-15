@@ -36,12 +36,12 @@ if(import.meta.main){
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
    const origin=req.headers['sec-fetch-site']==='same-origin'&&/^https:\/\/[a-z0-9-]+\.preview\.chatgpt\.site$/.test(req.headers.origin)
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
-   const response=await worker.fetch(new Request(origin+url.pathname,{method:req.method,headers:req.headers,
+   const response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
     body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
-  if(['life','city2d'].includes(file))file+='.html';
-  if(!/^(life|city2d(-[a-z]+)*|city-lab-engine)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
+  if(['life','city2d','phone'].includes(file))file+='.html';
+  if(!/^(life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(file==='city2d.html'&&!req.headers.cookie?.includes('trial_id=')){
    const {token}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
   }
