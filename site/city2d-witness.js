@@ -29,7 +29,7 @@ function describe(p,k,n,caller){
 export function incidentSignal(s){
  if(!s||s.route||s.escort>=0)return;
  const kind=s.tram?s.e.stage==='warning'?'warning':'driving':'intercept';
- return {key:'ride-'+s.e.number,kind,x:s.x,y:s.y,dir:s.dir,tram:s.tram}
+ return {key:'ride-'+s.e.number,kind,x:s.x,y:s.y,dir:s.dir,tram:s.tram,team:s.e.team,aid:s.e.aid}
 }
 // Sample a short escape on the pavement. Never direct people across the
 // tracks, through a building or out through the ends of a platform.
@@ -90,6 +90,10 @@ export function observers(){
       from:start.x,base:start.y,x:start.x,y:start.y,goal:refuge(start,event,n,pose,canWalk),
       side:Math.sign(event.x-start.x)||1};
      states.set(id,r)
+    }
+    if(event.team&&p.attendant&&r.pose==='direct')r.line='跟着工作人员往出口走！';
+    if(event.aid&&r.pose==='call'){
+     r.pose='direct';r.line='急救车到了，让一下！';r.memory='救护人员已经到了，我们帮忙让了条路。'
     }
     r.seen=t;
     if(calls.has(event.key))calls.set(event.key,t)

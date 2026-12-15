@@ -1,3 +1,4 @@
+import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
@@ -125,7 +126,34 @@ function target(){
 const back=[background(false),background(true)];
 const modal=$('placeNote'),talk=$('npcTalk');
 const sports=sport($('contest'),figure,a=>society.compete(a));
-let nearbyPerson;
+let nearbyPerson,helping=false;
+const assist=$('assist');
+for(const button of assist.children)button.onclick=async()=>{
+ if(helping||paused()||assist.hidden||button.hidden)return;
+ helping=true;
+ try{
+  const result=await society.compete({type:'interveneRide',number:Number(assist.dataset.number),help:button.dataset.help});
+  if(result?.me){
+   const e=result.streetAlerts.find(r=>r.number===Number(assist.dataset.number));
+   if(e)assist.dataset.done=[e.aid?'aid':'',e.team?'team':''].join(' ');
+   tell(result.me.history[0])
+  }else tell(result?.error||'正在同步，请稍后再试')
+ }finally{helping=false}
+};
+function nearbyAid(scenes){
+ const event=!paused()&&!car&&!cab&&!indoor()&&scenes.find(s=>s.tram&&
+   ['driving','lastCall'].includes(s.e.stage)&&Math.hypot(s.x-x,s.y-y)<705&&
+   society.sceneTime()<=(s.e.broadcastUntil??s.e.start+4500000))?.e;
+ if(!event){assist.hidden=true;return}
+ if(assist.dataset.number!==String(event.number)){
+  assist.dataset.number=event.number;assist.dataset.done=''
+ }
+ for(const b of assist.children){
+  b.disabled=helping;
+  b.hidden=!!event[b.dataset.help]||assist.dataset.done.includes(b.dataset.help)
+ }
+ assist.hidden=[...assist.children].every(b=>b.hidden)
+}
 const helper=errands($('errand'),a=>society.compete(a),index=>{
  const target=address(Math.floor(index/12),index%12);
  const tile=world.at(target.i*width,originY(target.j));
@@ -553,6 +581,7 @@ function draw(t){
     }
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
+   if(yawAngle)quay(ctx,tile,actors,t);
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
    animateBlock(ctx,tile,t,track?.dir??cab?.direction,actors);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
@@ -610,6 +639,7 @@ function draw(t){
     crowd=crowd.slice(0,3)
   }
   const place=indoor()?locationId+':'+floor:'street';
+  nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
   const contest=sports.signal(t,x,y,place);
   if(contest)stimuli.push(contest);
@@ -792,6 +822,7 @@ function pad(){
  const stage=$('incident').hidden?'':$('incident').dataset.stage;
  const rail=stage==='driving'||stage==='lastCall',warning=stage==='warning';
  const show=!stage||warning||rail;
+  if(!show&&stickPointer!==null)release();
  stickEl.hidden=!show;$('thumb').hidden=!show;
  const lever=$('lever');lever.hidden=!(cab||rail||warning);
  if(!lever.hidden){
@@ -894,7 +925,10 @@ addEventListener('keydown',e=>{
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
   if(e.code==='Escape')stop()
 });
-addEventListener('keyup',e=>down.delete(e.code));
+addEventListener('keyup',e=>{
+ down.delete(e.code);
+ if(stickPointer===null&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code))leverChoice=''
+});
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 function frame(t){
   const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);

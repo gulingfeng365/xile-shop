@@ -71,6 +71,14 @@ export function streetResponse(c,s,t,actors,focus){
  add(policeX,v,()=>automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
  if(tram)add(policeX+dir*13,y+dir*(rail.inner-rail.offset),()=>automobile(c,policeX+dir*13,y+dir*(rail.inner-rail.offset),angle+dir*.38*a,'#f6f4e8',true,'v-police',{time:t}));
  if(e.aid)add(x-dir*128,y+dir*(rail.outer-rail.offset),()=>automobile(c,x-dir*128,y+dir*(rail.outer-rail.offset),angle,'#f6f4e8',true,'v-med',{time:t}));
+ if(tram&&e.team){
+  const px=x-dir*80,py=y+dir*148;
+  add(px,py,()=>figure(c,px,py,'#1c7666',0,true,dir,{hair:1,gesture:'direct',wave:Math.sin(t/160)}))
+ }
+ if(tram&&e.aid){
+  const px=x-dir*139,py=y+dir*151;
+  add(px,py,()=>figure(c,px,py,'#e5f5dc',0,false,dir,{hair:0,nurse:true,gesture:'aid',wave:Math.sin(t/220)}))
+ }
  if(escort>=0&&escort<3.5){
   const f=Math.min(1,escort/3.2);
   // Walk along the outside of the vehicle, around its nose and to the curb.

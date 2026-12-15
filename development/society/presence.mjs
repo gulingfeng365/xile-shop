@@ -57,9 +57,9 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    }
   }
   if(street&&scene){
-   const {number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,aid,powerAt}=JSON.parse(scene);
+   const {number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,aid,powerAt,team,broadcastUntil}=JSON.parse(scene);
    if(['intercept','driving','lastCall'].includes(stage)||escortAt!=null)
-    item.encounter={number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,powerAt,aid:!!aid}
+    item.encounter={number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,powerAt,broadcastUntil,team:!!team,aid:!!aid}
   }
   return item
  })}
