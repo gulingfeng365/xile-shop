@@ -234,3 +234,36 @@ body.errand #routeCard{display:none}
 #errand button{font-size:13px;min-height:34px;padding:6px 10px;background:#ffe1a0;border:0}
 #errand button:last-child{background:#e9f1cf}
 @media(max-width:640px){#meet{bottom:87px}#errand{padding:9px 12px}}
+
+/* Place both thumbs inside the playable area. The centre stays clear for taps. */
+.world{--pad:106px;--inset:16px;--base:18px}
+.world #stick{position:absolute;z-index:3;bottom:var(--base);left:var(--inset);width:var(--pad);height:var(--pad);cursor:grab;background:radial-gradient(#234a42a8,#294d4380);box-shadow:inset 0 0 0 2px #fff7daac,0 2px 10px #1e352b33;backdrop-filter:blur(2px)}
+.world #stick:active{cursor:grabbing}
+.world #stick:before,.world #stick:after{background:#fff3cd99}
+.world #stick i{background:radial-gradient(circle at 45% 30%,#538571,#15524a);border:2px solid #fff3ce;pointer-events:none}
+.world #stick i:before{content:"";position:absolute;inset:27%;border-radius:50%;border:2px solid #fff3ce88}
+#thumb:not([hidden]){position:absolute;right:var(--inset);bottom:var(--base);z-index:3;display:grid;grid-template-columns:repeat(2,50px);gap:6px;justify-items:end;pointer-events:none}
+#thumb button{border-radius:50%;height:50px;width:50px;padding:0;font-size:14px;color:#fff8dc;background:#17493ede;border:2px solid #fff5ced9;box-shadow:0 3px 7px #102b2b55;touch-action:none;user-select:none;pointer-events:auto}
+#thumb #quick{grid-column:1/3;width:60px;height:60px;color:#563817;background:#ffd274}
+#quick:disabled{opacity:.7}
+#thumb.inside :is(#run,#jump),body.handling #thumb :is(#run,#jump),body.competing :is(#thumb,#stick),body.driving-tram #thumb{display:none!important}
+#lever{position:absolute;bottom:calc(var(--base) + var(--pad) + 9px);left:9px;border-radius:15px;padding:4px 10px;font-size:12px;background:#173e36ee;color:#fff6d1;pointer-events:none}
+.world #useItem{bottom:calc(var(--base) + 128px)}
+.world #dashboard:not([hidden]){left:50%;transform:translateX(-50%);white-space:nowrap}
+#play .act{width:100%}
+@media(max-width:1060px),(max-height:625px){
+ .world{--pad:90px;--inset:10px;--base:63px}
+ .world #dashboard:not([hidden]){bottom:auto;top:95px;max-width:98%;overflow-x:auto}
+ .world #thumb:not([hidden]){grid-template-columns:repeat(2,44px);gap:4px}
+ .world #thumb button{width:44px;height:44px;font-size:13px}
+ .world #thumb #quick{height:50px;width:50px}
+ .world #useItem{right:9px;bottom:calc(var(--base) + 108px);width:58px;height:58px}
+ .world #useItem span{width:42px;line-height:42px}
+ .world #wallet{top:auto;bottom:64px;right:50%;transform:translateX(50%);white-space:nowrap}
+ .world #meet{bottom:99px;max-width:calc(100% - 206px);overflow:hidden;text-overflow:ellipsis}
+ .driving-tram .world{--base:120px}
+ body.handling .world{--base:12px}
+}
+@media(max-width:640px){
+ .world{min-height:clamp(365px,54dvh,530px)}
+}

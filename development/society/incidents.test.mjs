@@ -100,3 +100,22 @@ test('Unauthorized special vehicle use can end with a warning or station custody
   else assert.equal(p.incident,undefined)
  }
 });
+test('Traction is continuous, optional, bounded by the original deadline and visible to peers',async()=>{
+ const {encounterPoint}=await import('../../site/city2d-escort.js');
+ const {s,p,choice}=story();
+ assert.throws(()=>choice('power'));
+ choice('continue');
+ const e=p.incident,start=structuredClone(e);
+ advance(s,e.start+50000);
+ choice('power',0,{powerAt:-999999,speed:25000});
+ assert.equal(e.powerAt,s.now);
+ assert.deepEqual(encounterPoint(e,s.now),encounterPoint(start,s.now));
+ assert.throws(()=>choice('power'));
+ assert.equal(view(s,'guest').streetAlerts[0].powerAt,s.now);
+ advance(s,e.arrival);
+ const extra=encounterPoint(e,s.now).x-encounterPoint(start,s.now).x;
+ assert.ok(extra>0&&extra<=140);
+ assert.equal(e.arrival,start.arrival);
+ choice('refuse');assert.throws(()=>choice('power'));
+ choice('stop');assert.equal(e.stage,'custody')
+});

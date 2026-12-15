@@ -41,7 +41,7 @@ export function streetScene(e,now){
  if(e.escortAt!=null)return escortScene(e,now);
  if(['intercept','warning','driving','lastCall'].includes(e.stage))return {...encounterPoint(e,now),escort:-1,e}
 }
-export function streetResponse(c,s,t){
+export function streetResponse(c,s,t,actors,focus){
  const {x,y,dir,progress,tram,policeX,escort,e}=s;
  if(s.route){
   const walking=s.phase==='walk',r=s.route;
@@ -59,12 +59,13 @@ export function streetResponse(c,s,t){
  }
  const angle=dir>0?0:Math.PI;
  const items=[];
- const add=(u,w,paint)=>items.push({depth:u*Math.sin(c.orbit||0)+w*Math.cos(c.orbit||0),paint});
+ const add=(u,w,paint)=>actors?actors.push({x:u,y:w,draw:paint,range:320,focus:u===x&&w===y?focus:null}):
+   items.push({depth:u*Math.sin(c.orbit||0)+w*Math.cos(c.orbit||0),paint});
  add(x,y,()=>{
   if(tram)tramSet(c,x,y,dir,['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0);
   else automobile(c,x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18})
  });
- if(e.stage==='warning'){items[0].paint();return}
+ if(e.stage==='warning'){items[0]?.paint();return}
  const v=y-(tram?rail.inner+rail.offset:39)*dir;
  const a=Math.max(0,Math.min(1,(progress-.77)/.23));
  add(policeX,v,()=>automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
@@ -85,7 +86,8 @@ export function streetResponse(c,s,t){
  for(const item of items.sort((l,r)=>l.depth-r.depth))item.paint();
  if(escort<0&&a>.5){
   const u=policeX-dir*60;
-  c.save();c.translate(u,v);stand(c);rect(c,-53,-57,106,23,ink,9);text(c,0,-41,'请立即停车',cream,14);c.restore()
+  const sign=()=>{c.save();c.translate(u,v);stand(c);rect(c,-53,-57,106,23,ink,9);text(c,0,-41,'请立即停车',cream,14);c.restore()};
+  if(actors)actors.push({x:u,y:v,draw:sign});else sign()
  }
 }
 export function incidentDialog(post,travel,clear){
@@ -121,6 +123,10 @@ export function incidentDialog(post,travel,clear){
    set(final?'最后一次停车警告':ready?'警车已到场':'电车控制权已转移',
      result+(final?'继续拒停可能导致警方开枪、受伤或角色死亡。':'你可以随时停车，配合民警处理。')+(e.aid?' 急救支援已到。':'')+(e.team?' 乘客已得到协助。':''));
    option('停车配合','stop');
+   if(!ready&&!final){
+    const power=option(e.powerAt!=null?'牵引中':'牵引加速','power');
+    power.dataset.power='';power.disabled=e.powerAt!=null
+   }
    if(ready)option(final?'确认拒停，承担风险':'拒绝停车','refuse')
   }else if(e.stage==='dead'){
    set(life.name+' · 生命结束',e.detail+' 请选择游戏亲属或创建新角色。存款、物品、车辆、住房租约、企业和债务全部保留，个人职位不会继承。');
@@ -143,7 +149,7 @@ export function incidentDialog(post,travel,clear){
   const ready=!remaining;
   const escort=e.escortAt!=null&&game<(e.journey?.arrival??e.escortAt+300000);
   screen.hidden=escort||['intercept','warning','driving','lastCall'].includes(e.stage);
-  const token=[escort,e.number,e.stage,ready,e.aid,e.team,frozen].join();
+  const token=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen].join();
   if(token!==key){page(e,ready,previous,escort);key=token;
    if(!escort&&e.stage==='custody')travel(e.journey?.dest||address(e.city,1));
    if(e.stage==='hospital')travel(address(e.city,4))}

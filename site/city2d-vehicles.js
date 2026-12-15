@@ -30,7 +30,7 @@ function tint(hex,f){
 }
 function shell(ctx,x,y,a,pitch=.54){
  a+=ctx.orbit||0;
- const ca=Math.cos(a),sa=Math.sin(a),rise=Math.sqrt(1-pitch*pitch);
+ const ca=Math.cos(a),sa=Math.sin(a),rise=Math.sqrt(1-(ctx.orbit?groundPitch:pitch)**2);
 
  ctx.save();ctx.translate(x,y);stand(ctx);ctx.lineJoin='round';ctx.lineCap='round';
  // The street grid is already in ground coordinates. Rotate the long axis

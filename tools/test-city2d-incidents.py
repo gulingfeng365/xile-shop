@@ -25,6 +25,12 @@ with sync_playwright() as pw:
         p.click('#action');hit('上车出发')
         hit('争抢驾驶权')
         scene('warning')
+    def drag(direction):
+        box=p.locator('#stick').bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        p.mouse.move(x,y);p.mouse.down()
+        p.mouse.move(x,y+direction*box['height']*.47,steps=3)
+        p.mouse.up()
     def data():
         return actors.request.get(api).json()
     p.goto(url+'/life')
@@ -37,7 +43,7 @@ with sync_playwright() as pw:
         from pathlib import Path
         out=Path(os.environ['STOP_VIEWS']);out.mkdir(exist_ok=True,parents=True)
         p.screenshot(path=out/'warning.png')
-    hit('收手，继续乘车','#incident')
+    drag(1)
     p.wait_for_selector('#incident:not([open])',state='attached')
     assert 'incident' not in data()['me']
     print('Withdrew safely',flush=True)
@@ -45,9 +51,13 @@ with sync_playwright() as pw:
     p.wait_for_selector('#incident:is([data-stage=driving],[data-stage=escort],[data-stage=custody])')
     if p.get_attribute('#incident','data-stage')=='driving':
         scene('driving')
-        p.wait_for_timeout(750)
-        print('Passenger response',p.get_attribute('#game','data-reaction'),p.get_attribute('#game','data-speech'),flush=True)
+        p.wait_for_selector('#incidentChoices [data-power]')
+        with p.expect_response(lambda r:r.request.method=='POST' and '"choice":"power"' in (r.request.post_data or '')) as reply:
+            drag(-1)
+        assert reply.value.json()['life']['report']['powerAt']>0
+        print('Joystick traction accepted',flush=True)
         p.wait_for_function("game.dataset.reaction.includes('call')",timeout=4500)
+        print('Passenger response',p.get_attribute('#game','data-reaction'),p.get_attribute('#game','data-speech'),flush=True)
         if os.getenv('STOP_VIEWS'):
             p.wait_for_timeout(550)
             p.screenshot(path=out/'witness.png')
@@ -61,7 +71,7 @@ with sync_playwright() as pw:
             p.click('#north')
             print('Stopped train and officers at all 16 bearings',flush=True)
         p.reload();scene('driving')
-        hit('停车配合','#incident')
+        drag(1)
     scene('custody')
     p.reload();scene('custody')
     print('Detained and restored after reload',flush=True)

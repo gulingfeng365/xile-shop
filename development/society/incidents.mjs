@@ -20,7 +20,7 @@ export function incidentView(s,p){
  for(const who of Object.values(s.people)){
   const e=who.incident;
   if(!e||!['driving','lastCall'].includes(e.stage)||s.now>e.broadcastUntil)continue;
-  events.push({number:e.number,stage:e.stage,city:e.city,station:e.station,dir:e.dir,start:e.start,
+  events.push({number:e.number,stage:e.stage,city:e.city,station:e.station,dir:e.dir,start:e.start,powerAt:e.powerAt,
    mine:who===p,aid:!!e.aid,team:!!e.team})
  }
  return {life,streetAlerts:events.slice(-32)}
@@ -149,6 +149,11 @@ export function handleIncident(s,id,p,a,check,log,random=roll){
   return [0,'你取得了电车控制权，警方正在赶来']
  }
  if(['driving','lastCall'].includes(e.stage)){
+  if(choice==='power'){
+   check(e.stage==='driving'&&s.now<e.arrival&&e.powerAt==null,'已结束牵引');
+   e.powerAt=s.now;
+   return [0,'已牵引加速，仍可制动停车']
+  }
   if(choice==='stop')return [0,detention(s,p,e,'停车配合，民警接管电车',36)];
   check(choice==='refuse'&&s.now>=e.arrival,'请等待现场处置');
   if(e.stage==='driving'){

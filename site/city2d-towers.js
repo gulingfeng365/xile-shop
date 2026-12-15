@@ -216,7 +216,7 @@ function elevation(lot,night){
  }else topGarden(y-5,w);
  return {b,W,H}
 }
-export function drawElevation(c,tile,lot,x,y,night,target){
+export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
  const key=lot.plotId+'-'+night;
  if(!cache.has(key)){
   if(cache.size>22)cache.delete(cache.keys().next().value);
@@ -226,7 +226,8 @@ export function drawElevation(c,tile,lot,x,y,night,target){
  const u=tile.x+lot.u,v=tile.y+lot.v,left=u-157,top=v-H+14;
  const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*.61;
  const player=hides(x,y),goal=target&&hides(target[0],target[1]);
- if(!player&&!goal){c.drawImage(b,left,top,W,H);return}
+ const holes=focus.filter(([u,v])=>hides(u,v));
+ if(!player&&!goal&&!holes.length){c.drawImage(b,left,top,W,H);return}
  // Only punch a feathered window through the painted elevation near the
  // obscured actor or door. Other floors keep their full occlusion and colour.
  const mask=cutout??=document.createElement('canvas');
@@ -244,6 +245,7 @@ export function drawElevation(c,tile,lot,x,y,night,target){
  }
  if(player)clear(x,y,111);
  if(goal)clear(target[0],target[1],80);
+ for(const [u,v] of holes)clear(u,v,120);
  g.restore();
  c.drawImage(mask,0,0,b.width,b.height,left,top,W,H)
 }

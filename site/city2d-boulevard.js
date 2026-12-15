@@ -187,7 +187,7 @@ export function corridorFlow(tile,t,vehicle){
  }
  return rows
 }
-export function trackScene(c,tile,t,direction){
+export function trackScene(c,tile,t,direction,actors){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
@@ -210,7 +210,15 @@ export function trackScene(c,tile,t,direction){
     if(u>=840)continue;
     const v=railY(d);
     const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
-    tramSet(c,u,v,d,color,clock.waiting?0:t,road.station&&Math.abs(u-631)<1?open:0)
+    const doors=road.station&&Math.abs(u-631)<1?open:0;
+    if(actors){
+     const x=tile.x+u,y=tile.y+v;
+     actors.push({x,y,range:310,draw:()=>{
+      c.save();
+      if(road.edge){c.beginPath();c.rect(tile.x+(road.edge<0?296:0),tile.y,544,720);c.clip()}
+      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
+     }})
+    }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
    }
   }
   for(const x of [30,280,534,797]){
@@ -230,16 +238,17 @@ export function footbridge(c,tile){
  const {road,city,tram}=tile.avenue;
  const color=['#256858','#3b6982','#9e5941'][city];
  c.save();c.translate(tile.x,tile.y);
- if(tram){c.translate(0,201);c.scale(1,396/321);c.translate(0,-229)}
+ const north=tram?201:229,south=tram?597:550,span=south-north,mid=(north+south)/2;
+ const feet=tram?[211,399,587]:[247,347,452,552];
  if(c.orbit){
   const a=c.orbit;
-  const raise=z=>{const [x,y]=screenLift(a,-z);c.translate(x,tram?y*321/396:y)};
-  rect(c,226,210,49,362,'#30261f44',5);
-  for(const y of [247,347,452,552]){
+  const raise=z=>{const [x,y]=screenLift(a,-z);c.translate(x,y)};
+  rect(c,226,north-19,49,span+41,'#30261f44',5);
+  for(const y of feet){
    c.save();upright(c,242,y);rect(c,231,y-65,23,65,'#906c4f',4);
    rect(c,233,y-65,14,65,'#d8ba88',4);c.restore()
   }
-  for(const y of [229,550]){
+  for(const y of [north,south]){
    for(let j=0;j<20;j++){
     c.save();raise(j*3.2);const x=82+j*8;
     rect(c,x,y-15,10,31,'#93795c');rect(c,x,y-16,10,29,cream);
@@ -249,25 +258,25 @@ export function footbridge(c,tile){
     c.save();raise(15);line(c,82,y+d*15,242-64*Math.sin(a)/groundPitch,y+d*15-64*Math.cos(a)/groundPitch,color,4);c.restore()
    }
   }
-  raise(64);rect(c,215,210,55,363,ink,4);rect(c,216,211,49,358,'#dab57b',4);
-  rect(c,221,213,40,353,'#f4e1b8');
-  for(let j=224;j<565;j+=13)line(c,221,j,261,j,'#d2b991',1.1);
+  raise(64);rect(c,215,north-19,55,span+42,ink,4);rect(c,216,north-18,49,span+37,'#dab57b',4);
+  rect(c,221,north-16,40,span+32,'#f4e1b8');
+  for(let j=north-5;j<south+15;j+=13)line(c,221,j,261,j,'#d2b991',1.1);
   for(const x of [216,264]){
-   for(let y=222;y<562;y+=17)line(c,x,y,x-17*Math.sin(a)/groundPitch,y-17*Math.cos(a)/groundPitch,color,2);
-   c.save();raise(17);line(c,x,210,x,570,color,4);c.restore()
+   for(let y=north-7;y<south+12;y+=17)line(c,x,y,x-17*Math.sin(a)/groundPitch,y-17*Math.cos(a)/groundPitch,color,2);
+   c.save();raise(17);line(c,x,north-19,x,south+20,color,4);c.restore()
   }
-  upright(c,242,386);rect(c,200,356,84,24,color,5);label(c,242,368,road,cream,12);
+  upright(c,242,mid);rect(c,200,mid-30,84,24,color,5);label(c,242,mid-18,road,cream,12);
   c.restore();return
  }
- rect(c,226,210,49,362,'#30261f44',5);
- for(const y of [247,347,452,552]){
+ rect(c,226,north-19,49,span+41,'#30261f44',5);
+ for(const y of feet){
   rect(c,231,y-76,23,73,'#906c4f',4);
   rect(c,233,y-76,14,73,'#d8ba88',4);rect(c,224,y-9,36,10,'#7b745c',3)
  }
- rect(c,215,146,55,363,ink,4);rect(c,216,147,49,358,'#dab57b',4);
- rect(c,221,149,40,353,'#f4e1b8');
- for(let j=160;j<501;j+=13)line(c,221,j,261,j,'#d2b991',1.1);
- for(const y of [229,550]){
+ rect(c,215,north-83,55,span+42,ink,4);rect(c,216,north-82,49,span+37,'#dab57b',4);
+ rect(c,221,north-80,40,span+32,'#f4e1b8');
+ for(let j=north-69;j<south-49;j+=13)line(c,221,j,261,j,'#d2b991',1.1);
+ for(const y of [north,south]){
   for(let j=0;j<20;j++){
    const x=82+j*8,v=y-j*3.2;
    rect(c,x,v-14,9,31,'#93795c');rect(c,x,v-16,9,29,cream);
@@ -279,11 +288,11 @@ export function footbridge(c,tile){
   }
  }
  for(const x of [216,264]){
-  for(let y=164;y<496;y+=16)line(c,x,y,x,y-19,color,2);
-  line(c,x,147,x,478,color,4);line(c,x+1,147,x+1,478,'#89bd9e',1.5)
+  for(let y=north-65;y<south-54;y+=16)line(c,x,y,x,y-19,color,2);
+  line(c,x,north-82,x,south-46,color,4);line(c,x+1,north-82,x+1,south-46,'#89bd9e',1.5)
  }
- rect(c,208,288,20,91,color,4);
- c.translate(218,333);c.rotate(-Math.PI/2);label(c,0,0,road,cream,12);c.restore()
+ rect(c,208,mid-102,20,91,color,4);
+ c.translate(218,mid-57);c.rotate(-Math.PI/2);label(c,0,0,road,cream,12);c.restore()
 }
 
 export function subwayScene(c,station,t){

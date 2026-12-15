@@ -13,7 +13,11 @@ export function encounterPoint(e,now){
  const y=tram?origin(stop.j)+railY(dir):e.roadY;
  const seconds=e.stage==='warning'?0:Math.max(0,((e.escortAt??now)-e.start)/second);
  const progress=Math.min(1,seconds/(tram?5:3));
- const x=Math.max(32,Math.min(2822368,x0+dir*(tram?375:122)*(2*progress-progress*progress)));
+ // Integrate the extra traction from the server-confirmed instant.
+ // The stopping deadline stays fixed. Reconnecting cannot restart the boost.
+ const powered=tram&&e.powerAt!=null?Math.max(0,progress-(e.powerAt-e.start)/(5*second)):0;
+ const boost=140*powered*powered*(3-2*powered);
+ const x=Math.max(32,Math.min(2822368,x0+dir*((tram?375:122)*(2*progress-progress*progress)+boost)));
  const approach=e.escortAt!=null?0:Math.max(0,1-progress*1.25);
  const policeX=Math.max(45,Math.min(2822355,x+dir*((tram?190:123)+330*approach**2)));
  return {x,y,dir,progress,policeX,tram}

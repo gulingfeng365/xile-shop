@@ -223,6 +223,7 @@ $('far').onchange=e=>{if(e.target.value)plan(e.target.value);e.target.value='';c
 function destinations(){
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
+  $('thumb').classList.toggle('inside',indoor());
   $('tools').hidden=indoor();$('task').hidden=indoor()||!job;
   $('places').replaceChildren();buttons.clear();
   for(const [k,[,,name]] of Object.entries(local())){
@@ -406,9 +407,12 @@ function update(dt){
   if(bridgeRide){walkBridge(dt);return}
   const inputX=stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
     inputY=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
-  const [a,b]=rotate(inputX,inputY,-angle());
+  // Unproject the screen direction, preserving the analogue stick magnitude.
+  const pitch=angle()?cam.pitch:1;
+  const strength=Math.hypot(inputX,inputY)/(Math.hypot(inputX,inputY/pitch)||1);
+  const [a,b]=rotate(inputX*strength,inputY*strength/pitch,-angle());
   if(cab){
-    [x,y]=cab.step(dt,performance.now(),!!(a||b),down.has('Space'));
+    [x,y]=cab.step(dt,performance.now(),inputY<-.15||Math.abs(inputX)>.25,down.has('Space')||inputY>.35);
     canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
     return
   }
@@ -549,7 +553,8 @@ function draw(t){
     }
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
-   animateBlock(ctx,tile,t,scene?.tram?scene.dir:cab?.direction);
+   const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
+   animateBlock(ctx,tile,t,track?.dir??cab?.direction,actors);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
@@ -563,8 +568,7 @@ function draw(t){
    }
    const traffic=blocks.flatMap(tile=>flows(tile,t,car?{x,y}:garage.parked));
    const moving=traffic.filter(v=>!scenes.some(s=>Math.abs(v.x-s.x)<305&&Math.abs(v.y-s.y)<128));
-   if(yawAngle)for(const v of moving)actors.push({x:v.x,y:v.y,draw:()=>drawTraffic(ctx,[v],t)});
-   else drawTraffic(ctx,moving,t);
+   for(const v of moving)actors.push({x:v.x,y:v.y,draw:()=>drawTraffic(ctx,[v],t)});
 
   }
   if(!indoor())for(const event of streetEvents){
@@ -631,15 +635,21 @@ function draw(t){
   for(const p of crowd){
    const dance=!p.gesture&&gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
    const drawPerson=()=>figure(ctx,p.x,p.y-(dance?Math.abs(Math.sin(t/140))*9:0),p.color,dance?4*Math.sin(t/73):p.step,p.hat,p.dir,p);
-   if(yawAngle)actors.push({x:p.x,y:p.y,draw:drawPerson});else drawPerson()
+   actors.push({x:p.x,y:p.y,draw:drawPerson})
   }
+  const focus=[];
+  for(const s of scenes){
+   if(s===scene&&s.tram){
+    for(const u of [-175,-80,0,80,175])focus.push([s.x+u*s.dir,s.y]);
+    if(s.e.stage!=='warning')focus.push([s.policeX,s.y-165*s.dir],[s.policeX,s.y+66*s.dir])
+   }
+   if(s.route)actors.push({x:s.x,y:s.y,range:560,draw:()=>streetResponse(ctx,s,t)});
+   else streetResponse(ctx,s,t,actors,s===scene?focus:null)
+  }
+  if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
     actors.push({x:tile.x+242,y:tile.y+390,range:360,draw:()=>footbridge(ctx,tile)});
-   for(const s of scenes){
-    const focus=s===scene&&s.tram?[-156,146,252].map(u=>[s.x+u*s.dir,s.y]):null;
-    actors.push({x:s.x,y:s.y,range:560,focus,draw:()=>streetResponse(ctx,s,t)})
-   }
    const extra=new Set(blocks);
    // Include the bases of tall buildings below the screen in camera space.
    const edge=cam.skyline;
@@ -652,11 +662,11 @@ function draw(t){
    const fringe=blocks.filter(tile=>tile.y+560+tile.dy>=(h-oy)/scale-1)
     .map(tile=>world.at(tile.x,tile.y+560+tile.dy)).filter(b=>b?.towers);
    for(const tile of [...new Set([...blocks,...fringe])])for(const lot of tile.towers||[]){
-    drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav])
+    drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus)
    }
   }
   canvas.dataset.streetCases=scenes.length;
-  if(!yawAngle)for(const s of scenes)streetResponse(ctx,s,t);
+
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
@@ -769,13 +779,47 @@ function draw(t){
   helper.paint(ctx,t);
   ctx.beginPath();ctx.moveTo(-6,-46);ctx.lineTo(6,-46);ctx.lineTo(0,-39);ctx.closePath();ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore()
 }
-const stickEl=$('stick');
-function release(){stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
+const stickEl=$('stick'),quick=$('quick');
+quick.onclick=()=>{
+ const stage=$('incident').dataset.stage;
+ if(!$('incident').hidden){
+  if(['warning','driving','lastCall'].includes(stage))$('incidentChoices').querySelector('button')?.click();
+  return
+ }
+ if(!paused())interact()
+};
+function pad(){
+ const stage=$('incident').hidden?'':$('incident').dataset.stage;
+ const rail=stage==='driving'||stage==='lastCall',warning=stage==='warning';
+ const show=!stage||warning||rail;
+ stickEl.hidden=!show;$('thumb').hidden=!show;
+ const lever=$('lever');lever.hidden=!(cab||rail||warning);
+ if(!lever.hidden){
+  const hint=warning?'下拉收手':cab?'上推牵引 · 下拉制动':stage==='lastCall'?'下拉停车':'上推牵引 · 下拉停车';
+  if(lever.textContent!==hint)lever.textContent=hint
+ }
+ const label=warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
+ if(quick.textContent!==label)quick.textContent=label;
+ quick.disabled=!(warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
+}
+let leverChoice='';
+function leverInput(v){
+ const stage=$('incident').dataset.stage;
+ if($('incident').hidden||!['warning','driving','lastCall'].includes(stage))return false;
+ if(v>.64&&leverChoice!=='stop'){leverChoice='stop';quick.click()}
+ else if(v<-.64&&stage==='driving'&&!leverChoice){
+  const power=$('incidentChoices').querySelector('[data-power]');
+  if(power&&!power.disabled){leverChoice='power';power.click()}
+ }
+ return true
+}
+function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
 function clearInput(){cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);
   stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];
+  leverInput(stick[1]);
   stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'
 }
 stickEl.onpointerdown=e=>{if(stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
@@ -822,6 +866,8 @@ addEventListener('keydown',e=>{
   if(!indoor()&&['KeyQ','KeyC','KeyX'].includes(e.code)){
    e.preventDefault();if(!e.repeat)turn(e.code==='KeyX'?0:yaw+(e.code==='KeyQ'?-1:1));return
   }
+  if(!e.repeat&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code)&&
+    leverInput(['ArrowUp','KeyW'].includes(e.code)?-1:1)){e.preventDefault();return}
   if(paused())return;
   if(['Equal','NumpadAdd','Minus','NumpadSubtract','Digit0','Numpad0'].includes(e.code)){
    e.preventDefault();adjustZoom(e.code.endsWith('0')?1:zoom+(['Minus','NumpadSubtract'].includes(e.code)?-.12:.12));return
@@ -877,7 +923,7 @@ function frame(t){
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(sports.active()||!$('incident').hidden||active||paint!==lastPaint||(!inStore()&&!paused()&&Math.floor(t/50)!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/50)}
-  requestAnimationFrame(frame)
+  pad();requestAnimationFrame(frame)
 }
 let floor=1;
 const shifts={
