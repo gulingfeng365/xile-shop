@@ -27,7 +27,15 @@ export async function processWorld(env,user=null,command=null){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    if(receipt){if(row.version<receipt.version)continue;replay=true}
-   else delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}})
+   else{
+    delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}});
+    // Pin the short-lived visual to the most recent presence sample, not
+    // to a position chosen in the command or to the actor's next stop.
+    if(command.type==='compete'&&['seize','scuffle'].includes(command.kind)){
+     const spot=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-3000).first();
+     if(spot)s.people[user].contests[0].spot={...spot,number:row.version+1}
+    }
+   }
   }
   if(!paused&&(!row.version||before!==s.tick||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
@@ -74,7 +82,7 @@ export default {
     if(url.pathname.endsWith('/presence')){
      const clock=await sample(env);
      if(clock.paused)return reply({nearby:[],paused:true});
-     return reply(await presence(env.XILE_DB,session.user_id,a))
+     return reply(await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now))
     }
     if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
    }

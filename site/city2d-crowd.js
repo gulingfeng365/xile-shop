@@ -89,7 +89,12 @@ export function outsideCrowd(tile,ms,hour=9){
     walk(k%3?'office':'errand',u,v,u+260,v,k*4)
    }
    add('wait',323,road.tram?193:222,1);
-   if(road.station)for(const u of [557,594,652,687])for(const d of [-1,1])add('wait',u+(d<0?11:0),rail.mid+d*rail.platform,u>610?-1:1);
+   if(road.station)for(const u of [557,594,652,687])for(const d of [-1,1]){
+    add('wait',u+(d<0?11:0),rail.mid+d*rail.platform,u>610?-1:1);
+    const p=people.at(-1);p.platform=[x+542,x+716];
+    if(u===652)Object.assign(p,{attendant:true,job:'站务员',hat:true,color:'#18635b',
+     greeting:'请站在黄线内侧，等车停稳再上。',reply:'过街请走天桥，别横穿轨道。'})
+   }
    return people
   }
   if(tile.lake){

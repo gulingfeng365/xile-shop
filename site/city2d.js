@@ -56,6 +56,8 @@ function refreshMeetings(projects){
  if(!indoor()){destinations();refresh()}
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r70';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=r70';
+const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r70';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,trees,blockArt,lobby,furniture} from '/city2d-art.js?v=r70';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r70';
@@ -502,6 +504,7 @@ function draw(t){
     for(let v=Math.floor(cam.top/42)*42;v<cam.bottom;v+=42)
      if(u<0||u>=world.w||v<world.top||v>=world.h)ctx.fillRect(u+13*Math.sin(v),v,10+8*Math.cos(u),2)
   }
+  const streetTime=society?.live()?society.sceneTime()/50:t;
   const visible=[],blocks=[],players=online?.nearby()||[];
   const scenes=scene?[scene]:[];
   const seenCases=new Set();
@@ -510,7 +513,7 @@ function draw(t){
    if(p.encounter)seenCases.add(p.encounter.number);
    if(other)scenes.push(other)
   }
-  crowd=indoor()&&!inStore()&&!inMetro()?indoorCrowd(world.venues.get(here()),t,hour(),floor):[];
+  crowd=indoor()&&!inStore()&&!inMetro()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
   if(crowd.length&&companyList.length){
    const lot=world.venues.get(here());
    if(lot.sector!=null&&!lot.tower){
@@ -537,7 +540,7 @@ function draw(t){
         if(store.size>16)store.delete(store.keys().next().value);
       }
       ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);visible.push(tile.stops);blocks.push(tile);
-      const residents=outsideCrowd(tile,t,hour());
+      const residents=outsideCrowd(tile,streetTime,hour());
       if(!companyList.length)crowd.push(...residents);
       else{
        crowd.push(...residents.filter(v=>!v.id.startsWith('civic-')||(!tile.key&&v.id==='civic-32'&&companyList[6]?.open&&!companyList[6].sealed)));
@@ -602,6 +605,14 @@ function draw(t){
     owner.job=shifts[lot.use][2];owner.greeting='来值班台帮忙'+shifts[lot.use][1]+'吧。';
     crowd=crowd.slice(0,3)
   }
+  const place=indoor()?locationId+':'+floor:'street';
+  const stimuli=scenes.map(incidentSignal);
+  const contest=sports.signal(t,x,y,place);
+  if(contest)stimuli.push(contest);
+  for(const p of players)if(p.dispute)stimuli.push(p.dispute);
+  const talking=witnesses.update(crowd,stimuli,t,walkable,place);
+  canvas.dataset.witnesses=talking.length;
+  canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
   nearbyPerson=null;
   if(!car&&!cab&&!bridgeRide&&!paused()&&!path.length&&!scene&&!near()){
    let best=58;
@@ -618,10 +629,7 @@ function draw(t){
   }
   crowd.sort((a,b)=>a.y-b.y);
   for(const p of crowd){
-   for(const s of scenes)if(Math.abs(p.x-s.x)<210&&Math.abs(p.y-s.y)<58){
-    p.y=s.y+(p.y<s.y?-77:77)
-   }
-   const dance=gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
+   const dance=!p.gesture&&gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
    const drawPerson=()=>figure(ctx,p.x,p.y-(dance?Math.abs(Math.sin(t/140))*9:0),p.color,dance?4*Math.sin(t/73):p.step,p.hat,p.dir,p);
    if(yawAngle)actors.push({x:p.x,y:p.y,draw:drawPerson});else drawPerson()
   }
@@ -711,6 +719,7 @@ function draw(t){
 
     ctx.restore()
   }
+  canvas.dataset.speech=speech(ctx,talking,cam,x,y,w,h,d).join(' / ');
   if(scene){
    if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
    return
@@ -778,8 +787,8 @@ function greet(p){
   $('body').textContent=p.greeting;
   $('visit').hidden=true;$('visit').removeAttribute('href');
   const ask=document.createElement('button');
-  ask.textContent='附近有什么好去处？';
-  ask.onclick=()=>{$('body').textContent=p.reply;ask.hidden=true};
+  ask.textContent=p.witness?'你还好吗？':'附近有什么好去处？';
+  ask.onclick=()=>{$('body').textContent=p.witness?'谢谢关心。我先缓一缓，等会儿再忙自己的事。':p.reply;ask.hidden=true};
   $('rides').replaceChildren(ask);
   const level=book.contacts[p.id]?.level||0;
   if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;

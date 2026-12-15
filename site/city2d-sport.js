@@ -3,7 +3,7 @@ import {challenges} from './city2d-body.js';
 import {industries} from './city2d-jobs.js';
 export function sport(panel,figure,post){
  const [title,detail,choices]=panel.children;
- let opponent,match,start=0;
+ let opponent,match,start=0,event;
  const action=(label,fn)=>{
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;choices.append(b)
  };
@@ -28,13 +28,16 @@ export function sport(panel,figure,post){
       action('返回',ready);action('离开',close);return
      }
      match=result.me.contests[0];start=performance.now();detail.textContent=q.name+'进行中…';
+     const entry=match;
+     event={key:'contest-'+match.time,kind,target:opponent.id,until:start+(kind==='race'||kind==='tug'?2700:8200)};
      setTimeout(()=>{
-      if(!match)return;
+      if(match!==entry)return;
       detail.textContent=describe(match);
       const item=result.me.disputed;
       if(item&&item.npc===npc)action('归还'+industries[item.item].product,async()=>{
        choices.replaceChildren();
        const reply=await post({type:'returnParcel',number:item.number});
+       if(reply?.me&&match===entry)event.settled=true;
        detail.textContent=reply?.me?.history[0]||reply?.error||'请到「我的」处理纠纷';action('离开',close)
       });
       action('离开',close)
@@ -81,7 +84,12 @@ export function sport(panel,figure,post){
   }
   c.orbit=yaw;c.restore()
  }
- return {paint,open,close,active:()=>opponent?.id}
+ function signal(t,x,y,room){
+  if(!event||t>event.until)return;
+  if(!event.room)Object.assign(event,{room,x,y});
+  return event
+ }
+ return {paint,open,close,signal,active:()=>opponent?.id}
 }
 export function describe(q){
  return q.summary+'。你的表现 '+q.left.total+'，对方 '+q.right.total+'，临场修正 '+(q.chance>0?'+':'')+q.chance+' 计入对方，平局由守方胜出。'

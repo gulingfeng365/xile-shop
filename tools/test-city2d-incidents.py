@@ -30,7 +30,14 @@ with sync_playwright() as pw:
     p.goto(url+'/life')
     p.click('[href="/city2d"]')
     p.wait_for_selector('#pocket')
-    board();hit('收手，继续乘车','#incident')
+    board()
+    p.wait_for_function("game.dataset.reaction.includes('direct') && game.dataset.speech.length>0")
+    assert 'call' not in p.get_attribute('#game','data-reaction')
+    if os.getenv('STOP_VIEWS'):
+        from pathlib import Path
+        out=Path(os.environ['STOP_VIEWS']);out.mkdir(exist_ok=True,parents=True)
+        p.screenshot(path=out/'warning.png')
+    hit('收手，继续乘车','#incident')
     p.wait_for_selector('#incident:not([open])',state='attached')
     assert 'incident' not in data()['me']
     print('Withdrew safely',flush=True)
@@ -38,7 +45,12 @@ with sync_playwright() as pw:
     p.wait_for_selector('#incident:is([data-stage=driving],[data-stage=escort],[data-stage=custody])')
     if p.get_attribute('#incident','data-stage')=='driving':
         scene('driving')
+        p.wait_for_timeout(750)
+        print('Passenger response',p.get_attribute('#game','data-reaction'),p.get_attribute('#game','data-speech'),flush=True)
+        p.wait_for_function("game.dataset.reaction.includes('call')",timeout=4500)
         if os.getenv('STOP_VIEWS'):
+            p.wait_for_timeout(550)
+            p.screenshot(path=out/'witness.png')
             from pathlib import Path
             out=Path(os.environ['STOP_VIEWS']);out.mkdir(exist_ok=True,parents=True)
             p.locator('#incident button:text-is("拒绝停车")').wait_for()

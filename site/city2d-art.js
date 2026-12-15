@@ -147,6 +147,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   c.scale(size,size);o(1,0,14,5,shadow);
   for(let i of [-1,1]){
     r(i*5-3,-11+i*phase,7,12,ink,2);r(i*5-4,-4+i*phase,9,5,'#583a2c',2);
+    if(style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='back'))continue;
     r(i*10-3,-23-i*phase,6,11,shirt,2);o(i*10,-12-i*phase,3,3,'#f3b477')
   }
   r(-9,-26,18,17,shirt,4);r(-7,-23,3,12,'#ffffff36');r(-11,-42,22,19,'#4f3125',7);
@@ -161,6 +162,17 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
     if(style.hair===4){for(const side of [-1,1])o(side*11,-29,3.5,6,hair)}
     if(style.bag){
       line(-7,-24,8,-12,'#783f2c',2);r(2,-17,11,10,'#954c2f',2);r(2,-17,11,5,'#e5a751',2)
+    }
+    if(style.gesture){
+      const call=style.gesture==='call',back=style.gesture==='back',cheer=style.gesture==='cheer';
+      for(const side of back||cheer?[-1,1]:[1]){
+        const u=side*(call?13:cheer?16:back?11:20);
+        const v=call?-29:back?-26:cheer?-36+style.wave*5:-24+style.wave*6;
+        line(8*side,-20,side*14,-18,shirt,6);line(side*14,-18,u,v,shirt,5);
+        if(call){r(9,-35,7,13,'#253145',2);r(10,-33,5,8,'#9ae2dc',1)}
+        o(u,v,3,3,'#ffbc80')
+      }
+      o(0,-26,2,1.7,'#a15040')
     }
     if(style.nurse){r(-9,-44,18,8,cream,2);r(-3,-41,6,2,'#be4c3c');r(-1,-43,2,6,'#be4c3c')}
   }

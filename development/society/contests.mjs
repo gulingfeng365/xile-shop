@@ -39,6 +39,9 @@ export function contestAct(s,p,a,check,log,roll=random){
   check(q&&q.number===a.number&&p.bag[q.item]>0,'请先从市集购回一件同类物品');
   p.bag[q.item]--;s.firms[q.firm].stock++;
   remember(p,q.npc,1);delete p.disputed;
+  const match=p.contests?.find(m=>m.parcel===q.number);
+  if(match)match.settled=true;
+  s.npcs[q.npc].memory='刚才拿走的'+industries[q.item].product+'已经还回来了';
   const d=s.districts[q.city];d.support=Math.min(100,d.support+1);
   return '已将'+industries[q.item].product+'归还给'+nameOf(q.npc)
  }
@@ -128,6 +131,6 @@ export function contestAct(s,p,a,check,log,roll=random){
    p.practice=s.tick;summary+='，体魄 +1'
   }
  }
- save(p,{...q,summary,other,npc:n},s.now);
+ save(p,{...q,summary,other,npc:n,...(kind==='seize'&&q.won?{parcel:p.disputed.number}:{})},s.now);
  return summary
 }

@@ -172,3 +172,17 @@ test('family care belongs to everyone, introductions and reciprocity remain pers
  advance(s,6*shiftMs);
  assert.equal(view(s,'lin').contacts[0].done,false)
 });
+test('nearby people hear a confirmed dispute in the original room only, never a fabricated or stale report',async()=>{
+ const e=setup(),db=e.XILE_DB,a=await guest(e.db),b=await guest(e.db);
+ const point={room:'street',x:160,y:200,dispute:{kind:'scuffle'}};
+ const see=async(t,spot=point)=>(await presence(db,b.id,spot,Date.now(),t)).nearby[0]?.dispute;
+ await presence(db,a.id,point);
+ assert.equal(await see(0),undefined);
+ await send(e,a.id,{type:'compete',npc:32,kind:'seize',spot:{x:12,y:18}});
+ await presence(db,a.id,{...point,x:460});
+ const report=await see(1000);
+ assert.deepEqual({...report,key:''},{x:160,y:200,key:'',kind:'seize',target:'civic-32',settled:false});
+ assert.equal(await see(410000),undefined);
+ await presence(db,a.id,{...point,room:'district-0-3:2'});
+ assert.equal(await see(2000,{...point,room:'district-0-3:2'}),undefined)
+});

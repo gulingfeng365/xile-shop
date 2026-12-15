@@ -5,7 +5,7 @@ import {RuleError} from './model.mjs';
 
 const styles=new Set(['tram',...fleet.map(v=>v[4])]);
 // Positions are ephemeral visual hints, never authority for money or roles.
-export async function presence(db,user,a,stamp=Date.now()){
+export async function presence(db,user,a,stamp=Date.now(),worldMs){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
   return {nearby:[]}
@@ -40,14 +40,22 @@ export async function presence(db,user,a,stamp=Date.now()){
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
+  json_extract(e.body,'$.contests[0]') AS contest,
   json_extract(e.body,'$.incident') AS scene,
   json_extract(e.body,'$.unit.branch') AS team FROM society_presence p
   LEFT JOIN society_outfits o ON o.actor=p.actor
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- return {alias:row.alias,nearby:results.map(({detail,scene,...p})=>{
+ return {alias:row.alias,nearby:results.map(({detail,scene,contest,...p})=>{
   const item={...p,...JSON.parse(detail||'{}')};
+  if(contest&&Number.isSafeInteger(worldMs)){
+   const {time,spot,kind,npc,settled}=JSON.parse(contest);
+   if(spot?.room===room&&['seize','scuffle'].includes(kind)&&worldMs>=time&&worldMs-time<8200*50&&
+      Math.hypot(spot.x-x,spot.y-y)<1200){
+    item.dispute={key:'street-'+spot.number,x:spot.x,y:spot.y,kind,target:'civic-'+npc,settled:!!settled}
+   }
+  }
   if(street&&scene){
    const {number,stage,start,station,city,dir,model,roadX,roadY,escortAt,journey,aid}=JSON.parse(scene);
    if(['intercept','driving','lastCall'].includes(stage)||escortAt!=null)

@@ -138,6 +138,8 @@ export function handleIncident(s,id,p,a,check,log,random=roll){
   e.contest=q.right.total+q.chance;
   spendEffort(p,'steering',s.now);spendEffort(driver,'steering',s.now);
   const district=s.districts[e.city];
+  driver.memory='驾驶台受到干扰，向调度报告了情况';
+  s.npcs[e.city*60+43].memory='收到司机报告，协助安排接驳车';
   p.disrupted=s.tick;
   district.disruptions=(district.disruptions||0)+1;
   district.delayUntil=s.now+realSecond*60;
