@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="color-scheme" content="light">
+ <meta name="robots" content="noindex">
+ <title>全国城际行程规划试算｜喜乐城</title>
+ <link rel="stylesheet" href="./intercity.css">
+ <script type="module" src="./view.mjs?v=planning-api-v1"></script>
+</head>
+<body>
+ <main>
+  <nav aria-label="页面导航"><a href="/territories">全国政区表</a><a href="/transit">喜乐城本地交通</a></nav>
+  <header><p class="eyebrow">原耽国 · 规划预览</p><h1>全国城际行程试算</h1>
+   <p>从 12 州、63 市、296 区的 v0.2 名录挑选起讫地，比较一条建议行程。线路、时刻和耗时是试算设定；这里没有售票、座位或实时发车信息。</p>
+  </header>
+  <p id="loading" role="status">正在校验政区版本…</p>
+  <section id="planner" hidden>
+   <form id="trip">
+    <div class="endpoints">
+     <fieldset><legend>出发地</legend>
+      <label for="from-state">州</label><select id="from-state"></select>
+      <label for="from-city">市</label><select id="from-city"></select>
+      <label for="from-district">区（可选）</label><select id="from-district"></select>
+     </fieldset>
+     <fieldset><legend>目的地</legend>
+      <label for="to-state">州</label><select id="to-state"></select>
+      <label for="to-city">市</label><select id="to-city"></select>
+      <label for="to-district">区（可选）</label><select id="to-district"></select>
+     </fieldset>
+    </div>
+    <div class="time">
+     <label for="depart">模拟第 1 日，从此时开始等车 <input id="depart" type="time" value="08:00" required></label>
+     <button type="submit">试算行程</button>
+    </div>
+    <p class="note">查询时钟由你手动选择，与当前站点的世界时间、现实时间和本地站末班车无关。</p>
+   </form>
+   <section class="results" aria-labelledby="result-title">
+    <h2 id="result-title">建议行程</h2><p id="summary" aria-live="polite">选择起讫地后试算。</p>
+    <p id="access"></p><ol id="legs"></ol>
+   </section>
+   <details class="results" id="planning-stations">
+    <summary>查看所选政区的筹设投票站</summary>
+    <p id="station-status" aria-live="polite">正在核对全国政区筹设目录…</p>
+    <div id="from-planning-stations"></div><div id="to-planning-stations"></div>
+    <p class="note">筹设站不是已开放的投票地点，也不是车站。此处不分配选民或显示交通接驳路线。</p>
+   </details>
+  </section>
+  <footer>选择「区」只用于定位所属城市，区内接驳和站址尚未规划。规划节点不是运营车站，也不是投票站。</footer>
+ </main>
+</body>
+</html>

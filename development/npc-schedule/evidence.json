@@ -1,0 +1,32 @@
+{
+  "generatedAt": "synthetic-run",
+  "rosterSize": 150,
+  "uniqueUids": 150,
+  "weekdaySchedules": 150,
+  "weekendSchedules": 150,
+  "weekdayAverageSegments": 9,
+  "weekendAverageSegments": 10,
+  "noonFarSnapshot": {
+    "dayIndex": 1,
+    "minute": 720,
+    "population": 150,
+    "byPlace": {
+      "school": 22,
+      "shop": 22,
+      "bank": 22,
+      "archive": 21,
+      "work": 42,
+      "park": 21
+    },
+    "byKind": {
+      "study": 22,
+      "work": 107,
+      "social": 21
+    }
+  },
+  "nearSnapshotUids": [
+    "NPC-001",
+    "NPC-002",
+    "NPC-003"
+  ]
+}
