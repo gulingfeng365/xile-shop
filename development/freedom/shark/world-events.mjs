@@ -8,6 +8,8 @@ const sourceFor=(actor,receipt)=>JSON.stringify([actor,receipt]);
 function payload(kind,data) {
  if(kind==='item.purchased'&&integer(data?.firm)&&integer(data?.sector)&&integer(data?.amountMinor)&&data.amountMinor>0)
   return {firm:data.firm,sector:data.sector,amountMinor:data.amountMinor};
+ if(kind==='stall.purchased'&&integer(data?.stallNo)&&integer(data?.sector)&&integer(data?.amountMinor)&&data.amountMinor>0)
+  return {stallNo:data.stallNo,sector:data.sector,amountMinor:data.amountMinor};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -55,6 +57,11 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
   const f=state.firms[command.firm];
   if(f) return appendWorldEvent(state,{...base,kind:'item.purchased',
    data:{firm:command.firm,sector:f.sector,amountMinor:-delta}});
+ }
+ if(command.type==='stall'&&command.op==='buy'&&delta<0) {
+  const stall=Object.values(state.people).find(p=>p.stall?.number===command.number)?.stall;
+  if(stall) return appendWorldEvent(state,{...base,kind:'stall.purchased',
+   data:{stallNo:stall.number,sector:stall.item,amountMinor:-delta}});
  }
  if(command.type==='apply') {
   const p=state.people[actor];
