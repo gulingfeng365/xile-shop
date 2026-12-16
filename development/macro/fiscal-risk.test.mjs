@@ -70,3 +70,24 @@ test('regional transfer pressure and history remain bounded over multiple period
   assert.ok(state.national.transferCoverage >= 0 && state.national.transferCoverage <= 1);
   assert.equal(validateFiscalRiskState(state), true);
 });
+
+test('binds diagnostics to the SHARK policy and formal currency without creating a ledger', () => {
+  const policyVersion = 'shark-budget-v2';
+  const input = baseInput({
+    policyVersion,
+    fiscal: { ...baseInput().fiscal, currency: '联邦币', policyVersion }
+  });
+  const state = createFiscalRiskState({ periodKey: '2026-01' });
+  assert.equal(Object.hasOwn(state, 'ledger'), false);
+  const result = advanceFiscalRiskPeriod(state, input);
+  assert.equal(result.receipt.policyVersion, policyVersion);
+  assert.equal(result.receipt.currency, '联邦币');
+  assert.equal(fiscalRiskSummary(result.state).policyVersion, policyVersion);
+});
+
+test('rejects unknown currency and negative fiscal money inputs', () => {
+  assert.throws(() => createFiscalRiskState({ currency: 'USD' }), /unsupported game currency/);
+  const state = createFiscalRiskState({ periodKey: '2026-01' });
+  assert.throws(() => advanceFiscalRiskPeriod(state, baseInput({ fiscal: { ...baseInput().fiscal, currency: 'USD' } })), /unsupported game currency/);
+  assert.throws(() => advanceFiscalRiskPeriod(state, baseInput({ fiscal: { ...baseInput().fiscal, treasuryCash: -1 } })), /safe integer/);
+});
