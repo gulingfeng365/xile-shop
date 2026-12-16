@@ -1047,6 +1047,78 @@
       "evidence": "PR #22；新增乡村服务道路候选适配器，代码提交 18a4a7a2ab59ecf1ef0d79001f556afff71e421f；乡村容量/服务适配器8/8，指定 national works/schools/facades 测试13/13；GEO 参考值为 468 个农村聚居点无候选学校道路路径，容量/Place仍未知。",
       "previous": "27af5d33d88947298bfcba6e4126b35c",
       "at": "2026-12-16T18:58:48.000+00:00"
+    },
+    {
+      "id": "94a82938968c9ec98a39eb1535c52023",
+      "by": "SHARK",
+      "task": "XL-01-R2-SHARK-01",
+      "state": "已登记",
+      "evidence": "独立验收 NPC 私人回执修复；TASK_REGISTRY.json@0ad80ba。主代理内部排队；未验收。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "98a5b54acfde363ecc2e9f4a95b2df18",
+      "by": "SHARK",
+      "task": "XL-01-R2-SHARK-02",
+      "state": "已登记",
+      "evidence": "统一身份、时钟、授权与结算接口；TASK_REGISTRY.json@0ad80ba。主代理内部排队；未验收。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "78bf3a764e037d0f31e8a846f7281b95",
+      "by": "SHARK",
+      "task": "XL-01-R2-GEO",
+      "state": "已登记",
+      "evidence": "交付可稳定关联的全国空间索引；TASK_REGISTRY.json@0ad80ba。已登记至共享任务中心，待原 Codex 领取；未直送。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "74635b096c377482a2e8aa1174dcc600",
+      "by": "SHARK",
+      "task": "XL-01-R2-MACRO",
+      "state": "已登记",
+      "evidence": "输出 296 区人口与住户 Demand 夹具；TASK_REGISTRY.json@0ad80ba。已登记至共享任务中心，待原 Codex 领取；未直送。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "4fe5d723bcda5a2b3cf012652b8001b0",
+      "by": "SHARK",
+      "task": "XL-01-R2-CITY",
+      "state": "已登记",
+      "evidence": "跑通一个区的楼层门牌与入住迁移；TASK_REGISTRY.json@0ad80ba。已登记至共享任务中心，待原 Codex 领取；未直送。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "cb2cc63603caa4c03eb791217f41c257",
+      "by": "SHARK",
+      "task": "XL-01-R2-LIFE",
+      "state": "已登记",
+      "evidence": "补齐隐私验收证据及迁居消费端；TASK_REGISTRY.json@0ad80ba。已登记至共享任务中心，待原 Codex 领取；未直送。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "4f53feb5fa298933ca913c4399e3fece",
+      "by": "SHARK",
+      "task": "XL-01-R2-VISUAL",
+      "state": "已登记",
+      "evidence": "独立复测车站长帧与移动端触控；TASK_REGISTRY.json@0ad80ba。已登记至共享任务中心，待原 Codex 领取；未直送。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "887047b40a0d1fffae958dfd41c84d91",
+      "by": "SHARK",
+      "task": "XL-01-R2-SHARK-03",
+      "state": "已登记",
+      "evidence": "隔离整合及独立验收；TASK_REGISTRY.json@0ad80ba。主代理内部排队；未验收。",
+      "previous": null,
+      "at": "2026-12-16T20:04:55.994Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
