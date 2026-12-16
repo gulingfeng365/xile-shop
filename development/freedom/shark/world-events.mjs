@@ -16,6 +16,7 @@ function payload(kind,data) {
  if(kind==='neighbor.helped'&&integer(data?.resident)&&
     ['garden','school','meal','resume','errand','clinic'].includes(data.task))
   return {resident:data.resident,task:data.task};
+ if(kind==='neighbor.mealShared'&&integer(data?.resident)) return {resident:data.resident};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -84,6 +85,10 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
    eventId:event.id,from:contact,to:actor,worldMs,kind:'verifiedHelp'});
   return event;
  }
+ // A shared meal is not a request completed for the neighbor. Log the
+ // inventory-backed act without fabricating a debt or replacing earlier help.
+ if(command.type==='shareMeal')
+  return appendWorldEvent(state,{...base,kind:'neighbor.mealShared',data:{resident:command.resident}});
  if(command.type==='apply') {
   const p=state.people[actor];
   if(p?.firm===command.firm&&p.role===command.role)

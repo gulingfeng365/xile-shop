@@ -143,13 +143,41 @@ test('a neighbor remembers a real favor but can reciprocate only under normal co
  const energy=env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.energy',?) WHERE kind='npcs' AND entity_id='0'");
  energy.run(0);
  await assert.rejects(post('askFavor','reciprocity-rest'),/需要休息/);
- energy.run(75);
+ // Legacy snapshots may have no energy field. They should use the same
+ // initial 75 as the active workforce rather than refuse until a world tick.
+ env.db.prepare("UPDATE society_entities SET body=json_remove(body,'$.energy') WHERE kind='npcs' AND entity_id='0'").run();
+ assert.equal((await processWorld(env,id)).contacts.find(c=>c.index===0).energyLeft,75);
  const before=(await readState(env.XILE_DB)).state.npcs[0].funds;
  status=await post('askFavor','reciprocity-meal');
  assert.match(status.me.letters[0],/还记得上次你帮我/);
  assert.equal(status.contacts.find(c=>c.index===0).mealFavorAvailable,false);
  assert.equal((await readState(env.XILE_DB)).state.npcs[0].funds,before-18);
+ assert.equal((await readState(env.XILE_DB)).state.npcs[0].energy,65);
  assert.equal((await post('askFavor','reciprocity-meal')).replay,true);
  await assert.rejects(post('askFavor','reciprocity-again'),/交情不足/);
  assert.equal((await readState(env.XILE_DB)).state.npcs[0].funds,before-18);
+});
+
+
+test('a shared meal consumes one meal and records a private act, not a favor debt',async t=>{
+ const {env,id}=await open(t);
+ const meal={type:'shareMeal',resident:0,request:'shared-neighbor-meal'};
+ await assert.rejects(processWorld(env,id,meal));
+ await processWorld(env,id,buy);
+ env.db.exec(`CREATE TEMP TRIGGER fail_shared_meal BEFORE INSERT ON society_world
+   WHEN json_extract(NEW.body,'$.worldEventRelay.events[1].kind')='neighbor.mealShared'
+   BEGIN SELECT RAISE(ABORT,'share-meal-save-failed'); END`);
+ await assert.rejects(processWorld(env,id,meal),/share-meal-save-failed/);
+ assert.equal((await processWorld(env,id)).me.bag[6],1);
+ env.db.exec('DROP TRIGGER fail_shared_meal');
+ const result=await processWorld(env,id,meal);
+ assert.equal(result.me.bag[6],0);
+ assert.equal(result.contacts.find(c=>c.index===0).mealFavorAvailable,false);
+ assert.equal((await processWorld(env,id,meal)).replay,true);
+ const {state}=await readState(env.XILE_DB);
+ assert.equal(state.people[id].verifiedNeighborRelationships,undefined);
+ const events=readParticipantEvents(state,id);
+ assert.deepEqual(events.map(e=>e.kind),['item.purchased','neighbor.mealShared']);
+ assert.deepEqual(events[1].data,{resident:0});
+ assert.deepEqual(readParticipantEvents(state,'someone-else'),[]);
 });

@@ -1,13 +1,15 @@
 import {nextOfKin} from '../../site/city2d-routine.js';
 import {rosterEntry} from './workforce.mjs';
 import {resident,industries,towns} from '../../site/city2d-jobs.js';
+// Old snapshots and the initial base roster may not carry an energy value.
+const energyOf=npc=>npc.energy??75;
 export const conversations=['introduce','helpNeighbor','askFavor','introduceFriend','hireMentor'];
 function task(s,n){
  const npc=s.npcs[n],firm=Math.floor(n/5),f=s.firms[firm];
  const day=Math.floor(s.tick/6);
  const dayOff=!f.open||f.sealed;
  const relative=firm*5+nextOfKin(n%5);
- const kind=dayOff?'resume':npc.energy<40?'meal':['garden','school','meal','errand','clinic'][(day+n)%5];
+ const kind=dayOff?'resume':energyOf(npc)<40?'meal':['garden','school','meal','errand','clinic'][(day+n)%5];
  const mentor=industries[f.sector].jobs[n%5].title;
  const details={
   garden:['社区花圃缺人，陪我去浇一回水吧。','浇花 · 10 体力',10],
@@ -52,7 +54,7 @@ export function network(s,p,actor){
   const next=request.relative;
   return {...request,index:n,name:who(n),trust:bond.trust,kin:next==null?'':who(next),met:next!=null&&!!p.friends[next],
     mealFavorAvailable:bond.trust>=2||Boolean(rememberedHelp(s,p,n,actor)),
-    cityName:towns[request.city],activity:rosterEntry(s,request.firm,n%5).activity,memory:npc.memory,energyLeft:npc.energy,
+    cityName:towns[request.city],activity:rosterEntry(s,request.firm,n%5).activity,memory:npc.memory,energyLeft:energyOf(npc),
     tip:bond.trust>=2?guidance(s,p,n):null,cooldown:Math.max(0,(bond.nextFavor||0)-s.tick)}
  }).sort((a,b)=>b.trust-a.trust||a.index-b.index)
 }
@@ -105,7 +107,7 @@ export function converse(s,p,a,check,actor){
  }
  const remembered=a.type==='askFavor'&&bond.trust<2&&rememberedHelp(s,p,n,actor);
  check((bond.trust>=2||remembered)&&!(bond.nextFavor>s.tick),'交情不足，或对方刚帮过忙');
- check(npc.energy>=20,'对方需要休息');
+ check(energyOf(npc)>=20,'对方需要休息');
  let message;
  if(a.type==='hireMentor'){
   check(p.firm===q.firm&&p.xp[q.firm]>=1&&!p.training?.[q.firm]&&npc.skill>=6&&local.open&&!local.sealed,'需同单位有出勤记录，且未取得培训资格');
@@ -122,7 +124,7 @@ export function converse(s,p,a,check,actor){
   }
   message=remembered?'还记得上次你帮我，这顿我请。体力 +20':'请你吃了顿饭，体力 +20'
  }
- npc.energy-=10;bond.nextFavor=s.tick+12;
+ npc.energy=energyOf(npc)-10;bond.nextFavor=s.tick+12;
  history(p,name+' · '+message);
  return name+message
 }
