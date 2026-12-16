@@ -7,8 +7,11 @@ const grace=30*second;
 export function atWork(f,spot){
  if(!spot)return null;
  const key=spot.room.split(':')[0];
- if(f.sites?.length)return f.sites.some(n=>frontage(f.city,n).id===key);
- return key===address(f.city,f.sector).id;
+ if(f.sites?.some(n=>frontage(f.city,n).id===key))return true;
+ // Expansions add storefronts without replacing a base employer's address.
+ // Founded storefront businesses have no base unit, so only their listed
+ // frontages count as a workplace.
+ return !f.privateOwner&&Number.isInteger(f.sector)&&key===address(f.city,f.sector).id;
 }
 // Sample only contiguous, foreground heartbeats with a fresh map presence.
 // An absent sample or a reconnect must never charge time since the last login.
