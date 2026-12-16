@@ -1,3 +1,4 @@
+import {jet as drawJet} from './city2d-jet.js';
 import {covered} from './city2d-rail-cover.js';
 import {runningPoint,trackSpacing} from './city2d-alignment.js';
 import {pixelsPerKm} from './city2d-grid.js';
@@ -68,10 +69,45 @@ function train(c,t){
  for(let i=0;i<24;i++)box(c,i*20-t*.45%20,111,11,4,'#a78161');
  for(let i=0;i<7;i++)box(c,i*80-t*.74%80,120,55,3,'#eeddb3')
 }
-export function distanceScene(canvas,t,mode){
+function aircraftScene(c,t,model,angle,altitude,bank=0,compact=true){
+ const color=['#e69932','#cc4e42','#587350','#52758a'][model];
+ const jet=model===3;
+ const co=Math.cos(angle),si=Math.sin(angle);
+ const point=([x,y,z])=>[222+x*co-y*si,69+.37*(x*si+y*co)-z+Math.sin(t*.003)*2-Math.min(9,altitude/300)];
+ const face=(paint,...pts)=>poly(c,paint,...pts.flatMap(point));
+ const hull=(paint,outline,z,h)=>{
+  const base=outline.map(([x,y])=>[x,y,z]),top=base.map(([x,y])=>[x,y,z+h]);
+  face('#254854',...base);
+  for(let i=0;i<top.length;i++){
+   const k=(i+1)%top.length;
+   face(i%2?'#42606a':'#294752',base[i],base[k],top[k],top[i])
+  }
+  face(paint,...top)
+ };
+ if(jet){drawJet(c,angle,bank,compact);return}
+ hull(color,[[-128,-4],[-24,-10],[-24,10],[-128,4]],0,9);
+ face(ink,[-108,0,5],[-129,0,33],[-139,0,33],[-132,0,0]);
+ const side=co>=0?1:-1;
+ for(const s of [-side,side]){
+  face(ink,[-52,24*s,-23],[55,24*s,-23],[66,24*s,-18],[55,24*s,-27],[-52,24*s,-27]);
+  for(const x of [-30,30])face(ink,[x,16*s,0],[x+3,16*s,0],[x+4,24*s,-23],[x,24*s,-23])
+ }
+ hull(color,[[-64,-12],[-30,-24],[35,-24],[67,-13],[79,0],[67,13],[35,24],[-30,24],[-64,12]],-14,35);
+ hull('#9ed2d6',[[28,-17],[50,-14],[68,0],[50,14],[28,17]],16,7);
+ for(const x of [-28,-8,12])face('#b8dee3',[x,24*side,14],[x+14,24*side,14],[x+14,24*side,2],[x,24*side,2]);
+ if(model===1){
+  box(c,198,46,24,7,cream);box(c,207,38,7,23,cream)
+ }
+ hull(ink,[[-6,-5],[6,-5],[6,5],[-6,5]],21,10);
+ c.save();c.translate(...point([0,0,32]));c.scale(1,.31);c.rotate(t*.018);
+ for(let i=0;i<4;i++){c.rotate(Math.PI/2);box(c,0,-3,117,6,ink,3);box(c,108,-3,8,6,sun)}
+ c.restore()
+}
+export function distanceScene(canvas,t,mode,model,bearing=0,altitude=300){
  const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
  sky(c,t);
- if(mode==='航空')plane(c,221,60+Math.sin(t*.0015)*4);
+ if(model!=null)aircraftScene(c,t,model,bearing*Math.PI/8,altitude);
+ else if(mode==='航空')plane(c,221,60+Math.sin(t*.0015)*4);
  else{box(c,0,96,450,32,'#887864');train(c,t)}
 }
 export function terminalHall(c,station,t){
@@ -415,4 +451,148 @@ export function cabinScene(c,leg,t){
  box(c,265,29,310,35,ink,10);
  label(c,420,53,line.name+'  ·  '+leg.to,17);
  for(const x of [68,730]){box(c,x,489,39,12,sun,4);box(c,x+15,476,9,38,cream,3)}
+}
+
+// Local aerial view in kilometres, with the destination kept in the same
+// frame as the flight integrator. No whole-country overview.
+export function flyover(c,w,h,t,leg,seats,roads,land){
+ const q=leg.controls.state,[u,v]=seats[leg.toCity].air;
+ const x=q.dx+u,y=q.dy+v,scale=55/(1+q.altitude/850);
+ // The ground is static between crossings. Keep one overscanned image
+ // per active journey, discarded along with the leg when the doors open.
+ let buffer=leg.scenery;
+ const margin=260;
+ if(!buffer||buffer.scale!==scale||buffer.w!==w||buffer.h!==h||
+    Math.abs(x-buffer.x)*scale>margin||Math.abs(y-buffer.y)*scale*.72>margin){
+  const canvas=buffer?.canvas||document.createElement('canvas');
+  canvas.width=w+margin*2;canvas.height=h+margin*2;
+  aerialGround(canvas.getContext('2d'),canvas.width,canvas.height,x,y,scale,seats,roads,land);
+  buffer=leg.scenery={canvas,x,y,scale,w,h}
+ }
+ c.drawImage(buffer.canvas,(buffer.x-x)*scale-margin,(buffer.y-y)*scale*.72-margin);
+ c.save();c.translate(w/2,h/2);
+ for(let i=0;i<8;i++){
+  const a=((i*327+t*.021-x*11)%(w+300)+w+300)%(w+300)-w/2-150,b=Math.sin(i*41-y*.035)*h*.52;
+  for(let k=-2;k<=2;k++)dot(c,a+k*26,b,35-7*Math.abs(k),'#fffff839')
+ }
+ const factor=Math.min(1.28,w/360,h/230);
+ c.save();c.scale(factor,factor);c.translate(-222,-69);
+ if(leg.line.model!=null)aircraftScene(c,t,leg.line.model,q.heading,300,q.bank,false);
+ else{c.translate(222,69);c.rotate(q.heading);plane(c,0,0)}
+ c.restore();
+ c.translate(0,-h*.28);
+ box(c,-128,-16,256,32,'#153d3dd9',16);
+ label(c,0,0,leg.to+' · '+q.remaining.toFixed(1)+' km',15);
+ c.restore()
+}
+
+function aerialGround(c,w,h,x,y,scale,seats,roads,land){
+ c.save();
+ c.fillStyle='#69b4bc';c.fillRect(0,0,w,h);
+ c.translate(w/2,h/2);
+ c.save();c.scale(scale,scale*.72);c.translate(-x,-y);
+ c.beginPath();
+ for(const rings of land)for(const ring of rings){
+  ring.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath()
+ }
+ c.fillStyle='#aabf79';c.fill('evenodd');c.clip('evenodd');
+ const rx=Math.ceil(w/scale/2)+2,ry=Math.ceil(h/scale/.72)+2;
+ // Curved, survey-based national roads, with smaller local streets below
+ // the regional carriageways. The frame is clipped to the national coast.
+ function stroke(color,width,dash=[]){
+  c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])
+ }
+ function paving(level){
+  const w=[.085,.14,.19,.24][level];
+  stroke('#42574355',w+.065);stroke('#edd4a2',w+.035);stroke('#626f68',w);
+  if(level>1){stroke('#f3d389',.024);stroke('#78876c',.012)}
+  else stroke('#f6e8c5',.012,[.082,.066])
+ }
+ function hash(i,j){
+  let n=Math.imul(i,39577)^Math.imul(j,97531);
+  n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0
+ }
+ for(let i=Math.floor(x)-rx;i<=x+rx;i++)for(let j=Math.floor(y)-ry;j<=y+ry;j++){
+  const seed=hash(i,j),hill=Math.sin(i/4)+Math.cos(j/5)>.45;
+  const corner=(a,b)=>[a+.23*Math.sin(b*.6+a*.4),b+.24*Math.sin(a*.72+b*.15)];
+  const shape=[corner(i,j),corner(i+1,j),corner(i+1,j+1),corner(i,j+1)];
+  c.fillStyle=hill?'#639669':['#daca84','#c9c577','#acc675','#c4bc68','#a0b965'][seed%5];
+  c.beginPath();for(const point of shape)c.lineTo(...point);
+  c.closePath();c.fill();stroke(c.fillStyle,.03);
+  if(!hill){
+   const [[a,b],[d,e],[f,g],[h,k]]=shape;
+   c.beginPath();
+   for(let t=.12;t<1;t+=.13){c.moveTo(a+(d-a)*t,b+(e-b)*t);c.lineTo(h+(f-h)*t,k+(g-k)*t)}
+   stroke('#fff5b844',.024)
+  }
+ }
+ for(let i=Math.floor(x)-rx;i<=x+rx;i++)for(let j=Math.floor(y)-ry;j<=y+ry;j++){
+  if(Math.sin(i/4)+Math.cos(j/5)<=.45)continue;
+  for(let k=0;k<6;k++){
+   const seed=hash(i*6+k,j),u=i+seed%107/107,v=j+(seed>>>8)%113/113,r=.13+(seed%21)/100;
+   dot(c,u,v,r,'#396e50');dot(c,u-.03,v-.09,r*.93,['#629055','#559464','#80a854'][seed%3])
+  }
+ }
+ const runways=[];
+ for(const [index,seat] of seats.entries()){
+  if(seat.air&&Math.abs(seat.air[0]-x)<rx+2&&Math.abs(seat.air[1]-y)<ry+2)runways.push(seat.air);
+  const [a,b]=seat.center,radius=Math.sqrt(seat.area/Math.PI);
+  if(Math.abs(a-x)>rx+radius+2||Math.abs(b-y)>ry+radius+2)continue;
+  c.save();c.translate(a,b);c.rotate(seat.axis);
+  const ring=radius*.83;
+  for(let i=-Math.ceil(radius);i<=radius;i++)for(let j=-Math.ceil(radius);j<=radius;j++){
+   const r=Math.hypot(i,j),seed=hash(i+index,j);
+   if(r>radius*(.87+seed%37/100))continue;
+   c.fillStyle='#7a867d';c.fillRect(i-.51,j-.51,1.02,1.02);
+   c.fillStyle='#dfd4ae';c.fillRect(i-.445,j-.445,.89,.89);
+   if(seed%9===0){
+    c.fillStyle='#98bc65';c.fillRect(i-.42,j-.42,.84,.84);
+    for(let k=-1;k<=1;k++)dot(c,i+k*.2,j-k*.2,.13,'#54885d');
+    continue
+   }
+   for(let k=0;k<6;k++){
+    const n=hash(i*6+k,j),u=i-.405+k%3*.275,v=j-.31+Math.floor(k/3)*.41;
+    const height=(r<radius*.5?.24:.07)*(1+n%10/15);
+    const width=.13+n%6*.016;
+    c.fillStyle='#796e58aa';c.fillRect(u+.06,v+.03,width,.24);
+    c.fillStyle='#a5856c';c.fillRect(u,v-height,width,.24+height);
+    c.fillStyle='#f8d29e';c.fillRect(u,v-height,width*.7,.24+height);
+    c.fillStyle=['#b86546','#e0a555','#7494a2','#cf754a','#ffedca'][n%5];c.fillRect(u,v-height,width,.24);
+    c.fillStyle='#fff4ce99';c.fillRect(u,v-height,width,.055)
+   }
+  }
+  if(radius>2){
+   c.beginPath();c.ellipse(0,0,ring,ring*.9,0,0,Math.PI*2);paving(2);
+   for(let n=0;n<4;n++){
+    c.rotate(Math.PI/2);
+    c.beginPath();c.moveTo(ring-.6,-1.4);c.bezierCurveTo(ring+1,-.3,ring+.7,.65,ring-1,.55);
+    paving(0)
+   }
+  }
+  c.restore();
+
+ }
+ c.lineJoin='round';c.lineCap='round';
+ for(const [level,[left,top,right,bottom],path] of roads){
+  if(left>x+rx||right<x-rx||top>y+ry||bottom<y-ry)continue;
+  c.beginPath();c.moveTo(...path[0]);
+  for(let i=1;i<path.length-1;i++){
+   const [a,b]=path[i],[u,v]=path[i+1];
+   c.quadraticCurveTo(a,b,(a+u)/2,(b+v)/2)
+  }
+  c.lineTo(...path.at(-1));paving(level)
+ }
+ for(const [a,b] of runways){
+  box(c,a-2,b-.44,4,1.4,'#b2c68a',.13);
+  box(c,a-1.6,b+.36,3.2,.14,'#6e837c');
+  for(const i of [-1.5,-.67,.67,1.5])box(c,a+i-.06,b,.12,.42,'#6e837c');
+  box(c,a-.69,b+.38,1.38,.47,'#8a9386',.06);
+  box(c,a-.65,b+.47,1.3,.38,'#f2d696',.05);
+  box(c,a-.56,b+.52,1.12,.22,'#427a81',.05);
+  box(c,a-1.9,b-.26,3.8,.52,'#b2c68a',.08);
+  box(c,a-1.8,b-.18,3.6,.36,'#475962',.05);
+  for(let k=-8;k<=8;k++)box(c,a+.2*k,b-.02,.12,.04,cream,0)
+ }
+ c.restore();
+ c.restore();
 }

@@ -219,7 +219,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
 
 
 // Use the same facades, glass, planters and pitched tile roofs at street scale.
-function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels}){
+function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode}){
   const l=u-w/2,t=v-h;
   const [wall,k,a]=[
     ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
@@ -261,6 +261,70 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,lev
    text((air?'✈  ':'G  ')+name,u,v-47,16,cream);
    for(const d of [-1,1]){r(u+d*61-3,v-31,6,32,ink);planter(u+d*90-16,v-5,32)}
    return
+  }
+  if(officeCode){
+    const assembly=officeCode==='assembly',palace=officeCode==='president';
+    const trim=assembly?'#36736e':palace?'#a54432':'#385f80';
+    const shade=assembly?'#20484b':palace?'#71392d':'#243e59';
+    const top=t+48;
+    house(l,top,w,h-48,'#f3ce8e');
+    for(const side of [-1,1]){
+     const x=u+side*87;
+     r(x-25,top-6,50,h-1-42,'#e7b976',3);
+     roof(x-29,top-25,58,24,shade,trim);
+     for(let y=top+9;y<v-25;y+=34){
+      for(const d of [-1,1])pane(x+d*11-8,y,16,23);
+      r(x-25,y+23,50,4,'#fff1c8')
+     }
+    }
+    if(assembly){
+     o(u,top-12,50,33,trim);
+     for(const d of [-33,-16,0,16,33])line(u+d,top-12,u+d*.45,t+8,'#77ab91',3);
+     r(u-55,top-14,110,9,shade,3);o(u,t+4,6,5,'#ffce72')
+    }else if(palace){
+     roof(u-71,top-33,142,36,shade,trim);
+     r(u-21,t+12,42,33,cream,5);
+     o(u,t+26,12,12,shade);o(u,t+26,10,10,cream);
+     line(u,t+26,u,t+19,ink);line(u,t+26,u+6,t+28,ink)
+    }else{
+     r(u-56,t+12,112,62,shade,5);
+     for(let x=u-49;x<u+50;x+=14)r(x,t+18,9,29,'#81b8b3',2);
+     r(u-60,t+8,120,8,trim,2)
+    }
+    r(u-62,top+14,124,h-66,shade);
+    r(u-21,v-55,42,54,'#8b4b39',3);
+    line(u,v-50,u,v-3,'#542c2c',3);
+    for(const d of [-52,-33,33,52]){
+     r(u+d-6,top+12,12,h-66,'#ffeac0');
+     r(u+d+2,top+13,4,h-66,'#d39e68');
+     for(const y of [top+13,v-16])r(u+d-9,y,18,7,cream,2)
+    }
+    for(let k=0;k<3;k++)r(u-57-k*5,v-10+k*4,114+k*10,4,k===1?'#caa578':cream);
+    poly(cream,u-71,top+6,u,top-18,u+71,top+6);
+    o(u,top-5,7,7,'#e6a84f');r(u-71,top+4,142,27,trim,3);
+    text(name,u,top+17,16,cream);
+    for(const d of [-1,1])planter(u+d*90-16,v-4,32);
+    return
+  }
+  if(site==='vacant'){
+    r(l,t-27,w,h+27,'#c9b877',8);
+    for(let i=0;i<9;i++){
+     r(l+8+i*25,t-27,6,h+28,'#85644a',2);
+     line(l+13+i*24,t-11,l+8+i*24,t-19,'#709849',3)
+    }
+    for(const y of [t-21,v-13])r(l,y,w,6,'#ecd099');
+    r(u-71,v-40,142,34,'#39664d',4);text(name,u,v-24,16,cream);return
+  }
+  if(site==='derelict'){
+    house(l,t,w,h,'#b59977');
+    r(l-6,t-12,w+12,16,'#754e40',3);
+    for(let i=0;i<4;i++){
+     const x=l+13+i*52;r(x,t+10,39,43,'#454b42',2);
+     line(x,t+20,x+40,t+46,'#946340',7);
+     line(x,t+41,x+38,t+16,'#c08b54',6)
+    }
+    r(u-50,v-51,100,51,'#685646',4);
+    r(u-58,v-43,116,30,'#944f39',3);text(name,u,v-28,16,cream);return
   }
   if(site){
     r(l,t,w,h,'#c79e70',10);

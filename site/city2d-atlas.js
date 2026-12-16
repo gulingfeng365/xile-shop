@@ -17,7 +17,7 @@ for(const [city,[left,top,prefix,suffix,hub]] of regions.entries()){
  }
  for(let n=0;n<40;n++){
   const i=left+(n%10)*7+3,j=top+(n<20?-6:66)+(Math.floor(n/10)%2)*(n<20?-6:6);
-  const name=(['杏','湾','松'][city]||cityNames[city][0])+'青石柳荷云竹枫鹿梅泉'[n%10]+['桥村','岭镇','湾村','溪镇'][Math.floor(n/10)];
+  const name=(['杏','湾','松'][city]||(city>=10?cityNames[city]:cityNames[city][0]))+'青石柳荷云竹枫鹿梅泉'[n%10]+['桥村','岭镇','湾村','溪镇'][Math.floor(n/10)];
   const v={city,name,hub,i,j,n,village:true};
   villages.push(v);
   for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)rural.set((i+x)+','+(j+y),v)

@@ -2,7 +2,7 @@ import society,{hash,sample} from './worker.mjs';
 
 // Optional combined release. Requests to the original entry and assets keep
 // going to the current origin until the official world passes every gate.
-const paths=['/city2d','/city2d/','/city2d.html'];
+const paths=['/open-world','/open-world/','/open-world.html','/city2d','/city2d/','/city2d.html'];
 const unavailable=()=>Response.json({error:'共享世界尚未开放'},{status:503,headers:{'Cache-Control':'no-store'}});
 async function storageReady(env){
  if(env.SOCIETY!=='enabled')return false;

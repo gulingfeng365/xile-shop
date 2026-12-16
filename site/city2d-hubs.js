@@ -2,7 +2,8 @@ import {covered} from './city2d-rail-cover.js';
 import {makeAlignment} from './city2d-alignment.js';
 import {rail,express} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
-import {kilometres} from './city2d-grid.js';
+import {roads,flights,seats} from './city2d-nation-data.js';
+import {national,kilometres} from './city2d-grid.js';
 import {width,originY} from './city2d-region.js';
 import {wards} from './city2d-atlas.js';
 import {cityNames as towns,expansion,capitals} from './city2d-cities.js';
@@ -13,10 +14,14 @@ export const terminals=[
  ['喜乐西站',59,-1,1,'高铁',0],['云埠东站',432,173,1,'高铁',1],['松泽湖站',209,83,3,'高铁',2],
  ['喜乐银杏机场',67,-34,1,'航空',0],['云埠海湾机场',367,127,1,'航空',1],['松泽林溪机场',182,49,1,'航空',2]
 ].map(([name,i,j,slot,mode,city])=>({name,i,j,slot,mode,city}));
-for(const city of expansion){
+for(const city of expansion.slice(0,7)){
  const name=city.name.slice(0,-1);
  terminals.push({name:name+'北站',city:city.city,i:city.left+32,j:city.top-1,slot:1,mode:'高铁'},
   {name:name+'机场',city:city.city,i:city.left+35,j:city.top+61,slot:1,mode:'航空'})
+}
+const airCities=new Set(flights.flatMap(([a,b])=>[a,b]));
+if(national)for(const q of expansion.slice(7)){
+ if(airCities.has(q.city))terminals.push({name:q.name.slice(0,-1)+'机场',city:q.city,i:q.left+35,j:q.top+61,slot:1,mode:'航空'})
 }
 const byBlock=new Map(terminals.map(t=>[t.i+','+t.j,t]));
 export const terminalAt=(i,j)=>byBlock.get(i+','+j);
@@ -35,6 +40,11 @@ for(let city=0;city<towns.length;city++){
  for(let col=0;col<6;col++)connect(towns[city]+'纵线 '+(col+1),local.filter(w=>w.n%6===col).map(w=>w.name));
  // Through services follow each city's employment and residential axes.
  // Ward numbers run west to east in rows of six; transfers are physical.
+ if(city>=10){
+  if(airport)connect(towns[city]+'机场线',[airport.name,hubs[city]]);
+  connect(towns[city]+'中心线',[local[13].name,hubs[city],local[15].name]);
+  continue
+ }
  const [label,via]=[
   ['文教线',[0,7,14,15,22,29]],['码头快线',[24,19,14,9,10,5]],['茶山线',[12,7,8,15,22,23]],
   ['双谷线',[1,7,13,20,21,16,10,4]],['两岸线',[24,18,13,8,9,16,23,29]],
@@ -51,12 +61,26 @@ for(const [mode,start,color,seconds] of [['高铁',0,'#25658b',null],['航空',3
  for(const [a,b] of [[0,2],[2,1],[0,1]])connections.push({mode,name:(mode==='高铁'?'G':'XL')+(100+a*10+b),
   path:[terminals[start+a].name,terminals[start+b].name],color,seconds})
 }
-for(const {city} of expansion){
+for(const {city} of expansion.slice(0,7)){
  const rail=terminalFor(city,'高铁'),airport=terminalFor(city,'航空');
  for(const [mode,source,target] of [['高铁',rail,city===3?1:city-1],['航空',airport,0],['航空',airport,city%2?1:2]]){
   const air=mode==='航空';
   connections.push({mode,name:(air?'XL':'G')+(100+target*10+city),color:air?'#2a8491':'#25658b',seconds:air?12:null,city,
    path:[terminalFor(target,mode).name,source.name]})
+ }
+}
+if(national){
+ for(const [a,b,km,id] of roads)connections.push({mode:'大巴',city:a,name:'城际 '+id,color:'#975426',
+  seconds:Math.ceil(km*3600/(80*50)),path:[hubs[a],hubs[b]]});
+ for(const [a,b,km,id] of flights){
+  const path=[a,b].map(city=>terminalFor(city,'航空').name);
+  if(!connections.some(l=>l.mode==='航空'&&l.path.every(name=>path.includes(name))))
+   connections.push({mode:'航空',city:a,name:'XL'+id.slice(1),color:'#2a8491',km,path})
+ }
+ for(const line of connections.filter(q=>q.mode==='航空')){
+  const [[x,y],[u,v]]=line.path.map(name=>seats[terminals.find(t=>t.name===name).city].center);
+  line.km??=Math.hypot(x-u,y-v);
+  line.seconds=Math.ceil((600+line.km*3600/720)/50)
  }
 }
 // The timetable and renderer both consume cumulative running distance.

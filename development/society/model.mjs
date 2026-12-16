@@ -29,6 +29,8 @@ import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce
 import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
 import {industries as sectors,standby,address,resident,shiftMs as period} from '../../site/city2d-jobs.js';
+import {settleSites,develop} from '../../site/city2d-development.js';
+import {dispatchFlight} from '../../site/city2d-aviation.js';
 export class RuleError extends Error {}
 function check(ok,reason='当前身份或状态无法执行此操作'){
  if(!ok)throw new RuleError(reason)
@@ -277,7 +279,8 @@ export function advance(s,now,observers){
  const outings=advanceOutings(s);
  const reported=progressReports(s);
  const populationChanged=npcProperty(s,observers);
- return progressLaw(s)||reported||populationChanged||outings||shopping;
+ const built=settleSites(s,now);
+ return progressLaw(s)||built||reported||populationChanged||outings||shopping;
 }
 function leave(s,id,p){
  check(!p.work&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件');
@@ -326,6 +329,8 @@ export function act(s,id,a,payout,spot,peers=[]){
  else if(reviewActions.includes(a.type))message=intervene(s,id,a,check,log);
  else if(commonActions.includes(a.type))message=communityAction(s,id,p,a,{check,log});
  else switch(a.type){
+ case 'develop':[delta,message]=develop(s,a,spot,check);break
+ case 'flight':[delta,message]=dispatchFlight(s,p,a,spot,check);break
  case 'reportIn':case 'dutyPay':case 'cancelDuty':
   [delta,message]=publicShift(s,p,id,a,check,period);break
  case 'lease':{
@@ -588,7 +593,7 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

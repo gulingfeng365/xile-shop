@@ -1,3 +1,4 @@
+import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
 import {across,north,deep} from './city2d-roam.js';
 import {appearance} from './city2d-crowd.js';
@@ -21,10 +22,10 @@ const jobs=[
  ['画师','去写生','看这片树影，风一吹，画面就变了。']
 ];
 export function visitor(id){
- const m=/^walk-([0-9])-(\d{1,4})-(-?\d{1,4})-(\d{1,2})$/.exec(id);
+ const m=/^walk-(\d{1,2})-(\d{1,5})-(-?\d{1,5})-(\d{1,2})$/.exec(id);
  if(!m)return;
  const city=+m[1],i=+m[2],j=+m[3],slot=+m[4];
- if(i>=across||j< -north||j>=deep||slot>=64||id!=='walk-'+city+'-'+i+'-'+j+'-'+slot)return;
+ if(!capitals[city]||i>=across||j< -north||j>=deep||slot>=64||id!=='walk-'+city+'-'+i+'-'+j+'-'+slot)return;
  const seed=(Math.imul(i+193,11369)^Math.imul(j+227,1619)^Math.imul(slot+31,3137))>>>0;
  const [job,errand,reply]=jobs[seed%jobs.length];
  return {id,i,j,city,slot,seed,job,errand,reply,visitor:true,...appearance(i+71,j-17,slot+33),bag:seed%3===0};

@@ -37,9 +37,13 @@ export function centerAt(spot){
  if(spot?.room!=='street')return -1;
  return capitals.findIndex(q=>Math.abs(spot.x-q.i*width-340)<300&&Math.abs(spot.y-originY(q.j)-310)<240)
 }
+export function campusCity(spot){
+ if(spot?.room==='street'&&Math.hypot(spot.x-190,spot.y-520)<72)return 0;
+ const match=/^district-([012])-5:[12]$/.exec(spot?.room);
+ return match?Number(match[1]):capitals.findIndex(q=>q.campus&&spot?.room===q.campus+':1')
+}
 export function campusAt(spot){
- return spot?.room==='street'&&Math.hypot(spot.x-190,spot.y-520)<72||
- /^district-[012]-5:[12]$/.test(spot?.room)||capitals.slice(3).some(q=>spot?.room===q.campus+':1')
+ return campusCity(spot)>=0
 }
 export function course(now){
  const day=localDay(now),index=day%subjects.length,[name,title,...values]=subjects[index];
@@ -47,7 +51,8 @@ export function course(now){
  return {name,title,choices,answer:choices.indexOf(values[0])}
 }
 export function posting(city,slot,day){
- const task=duties[city][slot],title=localJob(city,slot);
+ const title=localJob(city,slot);
+ const task=duties[city]?.[slot]??title+['核对委托单','安排交接班','复核交付单'][slot];
  const number=10+(city*13+slot*7+day*11)%87;
  return {title,task,number,labels:[0,1,2].map(i=>'交付 '+(number+(day+slot+city+i)%3)+' 号')}
 }

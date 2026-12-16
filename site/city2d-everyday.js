@@ -1,4 +1,5 @@
-import {centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
+import {national} from './city2d-grid.js';
+import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
 import {cityNames} from './city2d-cities.js';
 import {localDay} from './city2d-leisure.js';
 import {hobbies,project,activeHobby} from './city2d-leisure.js';
@@ -123,7 +124,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    choices.append(b)
   };
   if(section==='family'){
-   show('家人','可以随时打电话。答应后，到银杏路家门口一起活动。改约后再取消会降低亲密度。');
+   show('家人',national?'可在银杏路家门口或租住房一楼团聚。在租住房团聚后，家人今天可帮忙建设当地校园食堂。':'可以随时打电话。答应后，到银杏路家门口一起活动。改约后再取消会降低亲密度。');
    const pos=location();
    if(pos.room==='street'&&Math.hypot(pos.x-160,pos.y-200)>78&&Math.hypot(pos.x-160,pos.y-200)<2400){
     choices.append(button('走到银杏路家门口',()=>{modal.close();walkTo(160,200)}))
@@ -147,6 +148,16 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    const q=course(now),study=book.school||{};
    show('校园生活','学分 '+(study.credits||0)+' · 课堂信任 '+(me.classTrust||0)+'。累计 3 学分后，亲自处理职业事件少消耗 2 点体力。\n'+
     (campusAt(spot)?study.day===day?'今天已交卷':q.name+'课 · '+q.title:'请到银杏路校门、三城大学一二楼或新增城市中心的大学一楼。'));
+   if(national){
+    const city=campusCity(spot),site=data.schoolProjects?.[city];
+    if(book.parcel)body.textContent+='\n'+book.parcel.shop+' · 请送到'+cityNames[book.parcel.city]+'大学一楼';
+    if(city>=0){
+     body.textContent+='\n'+(site?.level?'食堂已开放 · '+site.builder:'校园配餐 · 建设进度 '+Math.min(2,site?.delivered||0)+'/2')+
+      ' · 余餐 '+(site?.meals||0)+'，交卷时有餐可恢复 '+(site?.level?6:2)+' 体力';
+     if(book.parcel?.city===city)add('交付学生餐 · 运费 6 元','unloadMeals',0);
+     if(site?.delivered>=2&&!site.level)add('协建食堂 · 报酬 8 元','buildKitchen',0)
+    }
+   }
    if(campusAt(spot)){
     if(study.day!==day)q.choices.forEach((value,i)=>add('回答 · '+value,'class',i));
     if(study.clubDay!==day)clubs.forEach(([name,first,show],i)=>add(name+' · '+(study.rehearsal===i?show:first),'club',i))
@@ -156,6 +167,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    show('城市兼职','每个游戏日可结算一单，消耗 4 体力。报酬 '+((book.reputation||0)>0?10:8)+' 元。\n'+
     (book.gigDay===day?'今天已交付':gig?.day===day?'回到'+cityNames[gig.city]+'中心交付 '+posting(gig.city,gig.index,day).number+' 号单。':
     city<0?'在远行菜单选择任一城市中心，抵达后可接单。':cityNames[city]+' · 今日委托'));
+   if(national){
+    if(book.parcel)body.textContent+='\n待送学生餐 · '+cityNames[book.parcel.city]+'大学一楼，在校园生活中交付';
+    else if(city>=0&&book.mealDay!==day)add('领取本市学生餐 · 配送至大学一楼','collectMeals',0)
+   }
    if(gig?.day===day){
     if(city===gig.city)posting(city,gig.index,day).labels.forEach((v,i)=>add(v,'deliver',i));
     add('退回委托','cancelGig',0)

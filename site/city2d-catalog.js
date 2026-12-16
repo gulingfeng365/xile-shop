@@ -133,7 +133,12 @@ media 电视转播车 panel 107 39 46 4 3 78 satellite 1980000
 news 采访旅行车 estate 89 37 37 4 2 91 news 189800
 tractor 松泽农用拖拉机 tractor 82 39 41 0 2 41 farm 96800
 hay 牧场运草车 freight 108 39 42 1 6 63 hay 128000
-flower 鲜花售卖车 pickup 93 37 39 1 4 71 flower 89800`]
+flower 鲜花售卖车 pickup 93 37 39 1 4 71 flower 89800`],
+ ['驻军保障',`
+fieldclinic 驻军卫生保障车 panel 119 40 48 5 3 78 ambulance 528000
+signal 驻军通信保障车 expedition 108 39 44 4 3 85 satellite 458000
+shelter 驻军宿营保障车 heavy 140 41 54 3 12 68 tarp 598000
+fieldbus 驻军人员接驳车 coach 130 41 55 14 4 82 coach 668000`]
 ];
 export const groups=['常用六款',...series.map(([group])=>group)];
 const shapes={

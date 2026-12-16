@@ -65,7 +65,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const b=button(grid,s.place,()=>visit(city,k));
     el(b,'small',s.name)
    });
-   const network=card('十城远行','到市中心后步行进楼，或在交通里查找机场和高铁站。');
+   const network=card(capitals.length===63?'全国远行':'十城远行','到市中心后步行进楼，或在交通里查找机场和高铁站。');
    const select=el(network,'select');select.setAttribute('aria-label','远行城市');
    capitals.forEach(q=>el(select,'option',cityNames[q.city]+' · '+q.theme).value=q.city);
    select.value=String(city);
@@ -592,7 +592,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(command&&!heartbeat){pending=null;offer=null}
-   data=result;syncMap(data.firms,data.projects,data.districts,data.weather);last=performance.now();
+   data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
    const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);

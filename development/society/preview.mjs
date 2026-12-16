@@ -25,11 +25,11 @@ export async function guest(db,deposit=2000){
  return {token,id}
 }
 if(import.meta.main){
- const env=sandbox(process.env.TRIAL_DB||'/tmp/xile-society.sqlite');
+ const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
  setInterval(()=>processWorld(env).catch(console.error),30000);
  createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
-  let file=url.pathname.slice(1)||'life';
+  let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
   if(['api/world/society','api/world/society/presence'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
@@ -40,14 +40,17 @@ if(import.meta.main){
     body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
-  if(['life','city2d','phone'].includes(file))file+='.html';
-  if(!/^(life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
-  if(file==='city2d.html'&&!req.headers.cookie?.includes('trial_id=')){
+  if(file==='open-world/')file='open-world';
+  if(file==='map')file='index';
+  if(['index','open-world','life','city2d','phone'].includes(file))file+='.html';
+  if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
+  if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
-   res.end(data)
+   res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
+    ?data.replace('<html ','<html data-nation="63" '):data)
   }catch{res.writeHead(404);res.end()}
  }).listen(Number(process.env.PORT||3000),'127.0.0.1')
 }

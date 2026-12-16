@@ -1,9 +1,10 @@
-import {blockKey} from './city2d-grid.js';
+import {seats} from './city2d-nation-data.js';
+import {national,west,pixelsPerKm,blockKey} from './city2d-grid.js';
 import {territories} from './city2d-territories.js';
 
 // Economic seats 0..2 are unchanged. A geographic city is never a branch
 // index. Each additional capital uses its own official county names.
-export const mapCities=territories.filter(t=>t.tier==='city').slice(0,10);
+export const mapCities=territories.filter(t=>t.tier==='city').slice(0,national?63:10);
 export const cityNames=mapCities.map(c=>c.name);
 export const expansion=[
  [1280,-830,'山城与温泉','暖泉大道','岭北公路','晴川 白溪 桂洲 丰泽 望岭 石泉','老城 山居 学苑 溪谷 楼台','登山向导 温泉前台 地质员','山货行 山地学院 科考馆 温泉旅社 道路驿站 医院',2,'#347860'],
@@ -21,6 +22,28 @@ export const expansion=[
  return {left,top,theme,road,bypass,prefix:parts.join(' '),suffix,jobs:jobs.split(' '),shops:shops.split(' '),
   style,color,city,name,hub:name,official,campus:"road-"+(blockKey(left+32,top+28)*4+1),i:left+32,j:top+28}
 });
+const specialties={
+ 渔业:'收鱼员 养殖员 冷链员 鱼市',旅游:'导游 前台 策展人 旅社',工业:'质检员 技师 采购员 机床厂',
+ 林业:'育苗员 护林员 木工 林场',物流:'分拣员 调度员 仓管员 转运仓',农业:'农技员 果农 育种员 果园',
+ 能源:'巡检员 电工 调度员 电力站',矿业:'地质员 测绘员 化验员 地质馆',科研:'研究员 实验员 编辑 科研所',
+ 水利:'测量员 桥梁技师 巡河员 水务所',制造:'设计师 装配员 质检员 制造厂',生态:'护林员 园艺师 观鸟员 苗圃',
+ 粮食:'磨坊工 烘焙师 农技员 粮仓',港口:'理货员 引航员 调度员 货代行',船舶:'轮机员 设计师 焊工 船坞',贸易:'翻译 会计 采购员 商行'
+};
+for(let city=10;city<mapCities.length;city++){
+ const {id,name}=mapCities[city],{center:[x,y],industry,main}=seats[city];
+ const i=west+Math.round(x*pixelsPerKm/840),j=Math.round(y*pixelsPerKm/720);
+ const official=territories.filter(t=>t.parentId===id&&t.tier==='district');
+ const prefix=Array.from('东南西北中新',(s,k)=>name+(official[k]?.name.slice(0,-1)||s)).join(' ');
+ const jobs=specialties[industry].split(' '),work=jobs.pop();
+ const style=/港口|船舶|渔业|水利/.test(industry)?1:/林业|农业|生态|粮食/.test(industry)?2:0;
+ const count=main>500000?6:main>120000?4:3;
+ const columns=Array.from({length:count},(_,k)=>Math.floor((k+.5)*72/count)+(city+k*3)%5-2);
+ const tram=[9,15,21,27,33,39,45][city%7],bypassRow=tram<28?50+city%6:4+city%5;
+ expansion.push({city,name,hub:name,official,i,j,left:i-32,top:j-28,prefix,suffix:'旧坊 学苑 商街 新区 花园',
+  campus:'road-'+(blockKey(i,j)*4+1),theme:industry+'与'+work,road:name+'中央大道',bypass:name+'环城路',
+  jobs,shops:['便利店',industry+'学院','图书馆',work,'政务厅','医院'],style,color:['#a25843','#337895','#427755'][style],
+  layout:industry+'走廊',columns,tram,bypassRow,curve:7+city*11%43,wavelength:7+city%12,alley:3+city%5,period:7+city%8,water:4+city%6})
+}
 export const capitals=[
  ['喜乐市政厅',60,4,'市政花园与大学街'],['云埠码头',424,174,'港口与铁路'],['松泽湖畔',210,81,'湖岸与茶山']
 ].map(([name,i,j,theme],city)=>({name,i,j,theme,city})).concat(expansion);
@@ -57,7 +80,7 @@ const plans=[
  ['港区疏运线',[8,22,31,59,66],46,16,13,9,4,13,8],
  ['潮沟渔街',[13,36,62],9,41,39,6,2,10,5]
 ];
-for(const q of expansion){
+for(const q of expansion.slice(0,7)){
  const [layout,columns,tram,bypassRow,curve,wavelength,alley,period,water]=plans[q.city-3];
  Object.assign(q,{layout,columns,tram,bypassRow,curve,wavelength,alley,period,water})
 }

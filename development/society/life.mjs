@@ -1,4 +1,7 @@
-import {campusAt,centerAt,course,clubs,familyPlans,eventAt,posting} from '../../site/city2d-life.js';
+import {national} from '../../site/city2d-grid.js';
+import {apartment} from '../../site/city2d-atlas.js';
+import {cityNames} from '../../site/city2d-cities.js';
+import {campusCity,campusAt,centerAt,course,clubs,familyPlans,eventAt,posting} from '../../site/city2d-life.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {atWork} from './attendance.mjs';
 import {recordHobby} from './leisure.mjs';
@@ -42,17 +45,55 @@ export function perform(s,p,a,spot,check,now=s.now,shift=p){
    if(kin.pending==='later')kin.closeness--;
    delete kin.pending;return done('好，我自己安排。')
   }
-  check(spot.room==='street'&&Math.hypot(spot.x-160,spot.y-200)<78||spot.relativePresent,'请到银杏路的家门口');
+  const home=national&&p.lease?.until>s.tick&&apartment(p.lease.unit);
+  check(spot.room==='street'&&Math.hypot(spot.x-160,spot.y-200)<78||spot.relativePresent||
+   home&&spot.room===home.id+':1','请到银杏路家门口或租住房一楼');
+  if(home&&spot.room===home.id+':1')book.familyHelp={city:home.city,day};
   delete kin.pending;kin.closeness++;
   p.energy=Math.min(100,(p.energy??75)+6);
   return done(task+' · '+reply,hobby)
+ }
+ // Orders are shared, but each parcel has a single carrier. Only the
+ // server picks the supplier, debits stock, and releases payment on arrival.
+ if(national&&(op==='collectMeals'||op==='unloadMeals'||op==='buildKitchen')){
+  const city=op==='collectMeals'?centerAt(spot):campusCity(spot);
+  check(city>=0,'请到城市中心取餐，送至本市学校');
+  const projects=s.schoolProjects??={};
+  const site=projects[city]??={meals:0,delivered:0,level:0};
+  const supplier=sector=>s.firms.filter(f=>f.open&&!f.sealed&&f.stock>0&&f.sector===sector)
+    .sort((a,b)=>Number(b.city===city)-Number(a.city===city)||b.stock-a.stock)[0];
+  if(op==='collectMeals'){
+   check(!book.parcel&&book.mealDay!==day,'每天可领取一批餐食，请先完成在途配送');
+   const shop=supplier(6);
+   check(shop&&s.treasury>=18,'等待面包房补货或公共预算');
+   spend(2);shop.stock--;shop.cash+=12;s.treasury-=18;
+   book.parcel={city,shop:shop.name};book.mealDay=day;
+   return done(shop.name+'已备餐，送往'+cityNames[city]+(city?'大学一楼':'大学一楼或银杏路校门'))
+  }
+  if(op==='unloadMeals'){
+   check(book.parcel?.city===city,'请送至取货城市的学校');
+   site.meals++;site.delivered++;delete book.parcel;
+   return done('学校签收 · 运费 6 元，食堂余餐 '+site.meals,null,6)
+  }
+  check(site.delivered>=2&&!site.level,'需累计签收两单，且未建成');
+  const builder=supplier(9);
+  check(builder&&s.treasury>=32,'等待营造社提供场地和公共预算');
+  const help=book.familyHelp;
+  const cost=help?.city===city&&help.day===day?1:4;
+  spend(cost);s.treasury-=32;builder.stock--;builder.cash+=24;
+  site.level=1;site.builder=builder.name;
+  return done(builder.name+'承建的校园食堂已开放，施工报酬 8 元'+(cost===1?' · 家人协助节省 3 体力':''),null,8)
  }
  if(op==='class'||op==='club'){
   check(campusAt(spot),'请到银杏路校门或大学教学楼');
   const study=book.school??={credits:0};
   if(op==='class'){
    check(valid(index,3)&&study.day!==day,'今天已经交卷');
-   spend(2);study.day=day;
+   const site=national&&s.schoolProjects?.[campusCity(spot)];
+   if(site?.meals>0){
+    site.meals--;p.energy=Math.min(100,(p.energy??75)+(site.level?6:2))
+   }else spend(2);
+   study.day=day;
    const q=course(now),correct=index===q.answer;
    if(correct)study.credits++;
    return done(q.name+(correct?'答对了，学分 +1':'订正 · '+q.choices[q.answer]),4)

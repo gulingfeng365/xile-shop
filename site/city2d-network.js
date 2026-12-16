@@ -10,9 +10,13 @@ export const spines=[
 ,...expansion.map(({left,top,prefix,columns})=>[columns.map(x=>left+x),top,prefix.split(' ').slice(0,columns.length).map(s=>s+'路').join(' ')])
 ].flatMap(([columns,top,names],city)=>columns.map((i,n)=>({i,top,city,name:names.split(' ')[n],index:n})));
 spines.forEach((s,n)=>s.number=n+1);
-const byColumn=new Map(spines.map(s=>[s.i,s]));
+const byColumn=new Map();
+for(const s of spines){
+ if(!byColumn.has(s.i))byColumn.set(s.i,[]);
+ byColumn.get(s.i).push(s)
+}
 export function planRoads(i,j,place,avenue){
- const spine=byColumn.get(i);
+ const spine=byColumn.get(i)?.find(s=>j>=s.top&&j<s.top+60);
  if(spine&&j>=spine.top&&j<spine.top+60){
   if(place){place.promenade=false;place.bend=0}
   return {spine,edge:j===spine.top?-1:j===spine.top+59?1:0,tunnel:!!avenue&&!avenue.tram}

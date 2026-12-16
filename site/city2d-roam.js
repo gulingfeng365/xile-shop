@@ -1,3 +1,7 @@
+import {landmarks} from './city2d-institutions.js';
+import {sites,structure,byDoor} from './city2d-development.js';
+import {countryside} from './city2d-nation.js';
+import {national,west} from './city2d-grid.js';
 import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
 import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
@@ -99,6 +103,22 @@ export function expand(world,years,register,survey=false){
       fresh.changed=true
     }
   }
+  let development={};
+  function syncSites(records={}){
+    if(!sites.size)return;
+    const changed=new Set();
+    for(const id of new Set([...Object.keys(records),...Object.keys(development)])){
+      if(records[id]?.phase!==development[id]?.phase)changed.add(byDoor.get(id)?.key)
+    }
+    development=Object.fromEntries(Object.entries(records).map(([id,q])=>[id,{...q}]));
+    for(const key of changed){
+      const old=cache.get(key);
+      if(!old)continue;
+      cache.delete(key);register(old,false);
+      for(const lot of old.lots)world.venues.delete(lot.plotId);
+      at(old.x,old.y).changed=true
+    }
+  }
   function at(x,y){
     if(x<0||y<world.top||x>=world.w||y>=world.h)return;
     if(x<coreW&&y>=0&&y<coreH){
@@ -109,7 +129,7 @@ export function expand(world,years,register,survey=false){
     const i=column(x),j=row(y),key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
     const old=legacyBlock(i,j);
-    const reserve=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j)&&reserveAt(i,j);
+    const reserve=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j)&&(i>=west?countryside(i,j):reserveAt(i,j));
     const [name,a,b,zone,title]=reserve?[reserve.name,Infinity,Infinity,reserve.zone]:district(i,j);
     const distance=Math.hypot(i-a,j-b);
     const center=distance===0;
@@ -180,6 +200,13 @@ export function expand(world,years,register,survey=false){
         plots[slot]=moved
       }
     }
+    if(!survey&&sites.has(key))for(const q of sites.get(key)){
+      const plot=plots[q.slot];
+      if(!plot.b&&plot.plot.plotId===q.id)plot.b=structure(q,development[q.id])
+    }
+    const office=landmarks.find(q=>q.i===i&&q.j===j);
+    if(office&&!plots[0].b&&plots[0].plot.plotId===office.id)
+      plots[0].b={use:'civic',name:office.name,officeCode:office.code,height:198};
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
     if(survey&&generic)tile.generic=genericPlots(key,dense,terrain,zone,false,false,12);
     if(reserve){
@@ -193,9 +220,14 @@ export function expand(world,years,register,survey=false){
     }
     if(arterial)shapeAvenue(tile,i,j,arterial,network?.tunnel,!!network?.spine);
     skyline(tile,i,j);
-    tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
+    tile.climate=i>=west?(j<3000?'snow':null):j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
     if(area){tile.area=area.name+' · '+plan.street;tile.rural=false;tile.zone=['urban','coast','forest'][regionStyle(area.city)]}
+    if(reserve?.tier!=null){
+      tile.roadTier=reserve.tier;tile.stops['stop'+key][2]=reserve.name+'休息点';
+    }
+    if(national&&terminal){tile.rural=false;tile.zone='urban';tile.area=terminal.name+'站前路'}
+    if(office){tile.area='喜乐城 · 联邦大道';tile.rural=false;tile.zone='urban'}
     if(arterial)tile.area=arterial.road;
     if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
     if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}
@@ -218,5 +250,5 @@ export function expand(world,years,register,survey=false){
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites})
 }

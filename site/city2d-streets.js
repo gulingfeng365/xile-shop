@@ -98,7 +98,7 @@ function farmJunction(c,block,cy,end){
 }
 export function streetSurface(c,block={}){
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
- if(rural&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
+ if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
   farmJunction(c,block,cy,end);return
  }
  const bend=cx-420;
@@ -136,6 +136,23 @@ export function streetSurface(c,block={}){
   rect(c,n+8,cy-1.5,21,3,yellow,1)
  }
  if(!rural)platform(c,stop,cy);
+ if(block.roadTier!=null||block.area==='喜乐城 · 联邦大道'){
+  // Flush markers, dashed edge treatment and textured service shoulders.
+  for(const dir of [-1,1]){
+   const edge=cy+dir*66;
+   for(const [a,b] of [[0,cx-148],[cx+148,840]]){
+    line(c,a,edge,b,edge,'#f7f1dfbb',2);
+    for(let k=a+12;k<b-8;k+=28){
+     rect(c,k,edge-dir*4,4,2,'#ffe4a8',1);
+     rect(c,k,cy+dir*82,14,3,block.roadTier!=null?'#fff3cf':'#c27751',1)
+    }
+    if(block.roadTier>=2){
+     line(c,a,cy+dir*3,b,cy+dir*3,yellow,2);
+     for(let k=a+36;k<b-25;k+=88)arrow(c,k,cy+dir*36,dir===1?0:Math.PI)
+    }
+   }
+  }
+ }
  if(walk){
   // A continuous pedestrian mall meets the carriageway at a raised crossing.
   rect(c,cx-35,cy-72,70,144,'#b37951');

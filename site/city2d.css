@@ -451,3 +451,20 @@ body.errand #routeCard{display:none}
 .world.riding #tools{z-index:5}
 .world.riding .pin{max-width:94px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #routeCard #transport.aboard:not([open]){display:none}
+.world.flying :is(#zoom,#stick,#thumb,#eyeToggle,#bearing,#tools,#orbit,#task,#useItem,#wallet,.pin){display:none!important}
+.world.flying #game{pointer-events:none}
+#flightHud{position:absolute;inset:10px;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#flightHud button{pointer-events:auto;touch-action:manipulation;border:1px solid #fff9df77;border-radius:14px;background:#143e3be8;color:#fffbe7;min-height:43px;font-weight:bold;padding:7px 12px}
+#flightHud button:active{background:#aa602e}
+#flightHud p{margin:0;padding:7px 10px;border-radius:12px;background:#153e3ede;color:#fffbe7;font-size:13px;align-self:center;order:-1;text-align:center}
+.flightControls{position:absolute;bottom:4px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#flightHud .flightControls button:last-child{color:#143e3b;background:#ffce78}
+.world:not(.flying) #flightHud :is(.flightControls,p){display:none}
+.world:not(.flying) #flightHud{align-items:center;top:53px}
+@media(max-width:520px){#flightHud button{font-size:13px;padding:6px 9px}.flightControls{gap:4px}}
+#rides:has(.officeTree){display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#rides:has(.officeTree) :is(select,input){min-width:0;padding:10px;border:1px solid #acc3b4;background:#fffdf4;border-radius:10px;font:inherit}
+.officeTree{max-height:42dvh;overflow:auto;text-align:left}
+.officeTree details{padding:5px 9px;border-left:2px solid #a4bcb0}
+.officeTree summary{cursor:pointer;font-weight:bold;padding:5px}
+.officeTree span,.officeTree small{display:inline-block;margin:3px;border-radius:5px;padding:4px 8px;background:#edf0e0}

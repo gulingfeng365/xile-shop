@@ -1,5 +1,7 @@
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
-import {kilometres,kmh} from './city2d-grid.js';
+import {aircraft,flightPlan,pilot} from './city2d-aviation.js';
+import {travelKm} from './city2d-nation.js';
+import {national,kilometres,kmh} from './city2d-grid.js';
 import {distanceScene,consist} from './city2d-terminal.js';
 import {trainPosition} from './city2d-alignment.js';
 import {terminals,connections,railAxes} from './city2d-hubs.js';
@@ -80,7 +82,7 @@ const trunk=adjacency(lines.filter(line=>!feeds.has(line.path[1])));
 function shortest(from,graph){
  const queue=[{at:from,legs:[],cost:0}],seen=new Set(),best=new Map();
  while(queue.length){
-  queue.sort((a,b)=>b.cost-a.cost);
+
   const {at,legs,cost}=queue.pop(),prev=legs.at(-1)?.line,key=at+'|'+prev?.name;
   if(seen.has(key))continue;
   seen.add(key);
@@ -88,7 +90,14 @@ function shortest(from,graph){
   for(const leg of graph.get(at)||[]){
    if(seen.has(leg.to+'|'+leg.line.name))continue;
    const wait=prev&&prev!==leg.line?12:0;
-   queue.push({at:leg.to,legs:[...legs,leg],cost:cost+leg.line.seconds+wait})
+   const next={at:leg.to,legs:[...legs,leg],cost:cost+leg.line.seconds+wait};
+   let lo=0,hi=queue.length;
+   while(lo<hi){
+    const mid=(lo+hi)>>1;
+    if(queue[mid].cost>=next.cost)lo=mid+1;
+    else hi=mid
+   }
+   queue.splice(lo,0,next)
   }
  }
  return best
@@ -97,15 +106,19 @@ export function itinerary(from,to,network=lines){
  if(from===to)return [];
  if(network!==lines)return shortest(from,adjacency(network)).get(to);
  const a=feeds.get(from),b=feeds.get(to),u=a?.path[0]||from,v=b?.path[0]||to;
- if(!routes.has(u))routes.set(u,shortest(u,trunk));
+ if(!routes.has(u)){
+  if(routes.size>=4)routes.delete(routes.keys().next().value);
+  routes.set(u,shortest(u,trunk))
+ }
  const path=routes.get(u).get(v);
  if(!path)return;
  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
 }
-export function transport({track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
- let bearing=0;
+ let bearing=0,flightHud;
+ const world=document.getElementById('game').parentElement;
  const hud=document.createElement('aside');
  hud.id='trainHud';hud.hidden=true;
  const game=document.getElementById('game');
@@ -141,12 +154,13 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
  };
  const btn=(parent,label,fn)=>add(parent,'button',label,fn);
  const note=t=>add(panel,'p',t);
- function draw(mode,color,style,update){
+ function draw(mode,color,style,update,model,controls){
   cancelAnimationFrame(frame);
   function tick(t){
-   if(!dialog.open&&hud.hidden)return;
+   if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden)return update(clock());
+   if(!hud.hidden||flightHud)return update(clock());
+   else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
     const [l,w,h]=transitSize[mode];
@@ -179,7 +193,9 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
   function list(){
    for(const g of groups)g.replaceChildren();
    const term=search.value.trim();
-   for(const [name,stop] of stops)if(name!==from&&(!term||name.includes(term)))
+   const local=stops.get(from)?.city??0;
+   for(const [name,stop] of stops)if(name!==from&&(!term||name.includes(term))&&
+    (!national||term||name===to||stop.city==null||stop.city===local||stop.mode||capitals[stop.city]===stop))
     add(groups[(stop.city??-1)+1],'option',name).value=name;
    select.value=to;
    if(term&&select.selectedIndex<0)select.insertBefore(new Option(select.options.length?'选择匹配的站点':'没有匹配站点','',true,true),select.firstChild)
@@ -199,9 +215,10 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
    panel.lastChild.append(' → '+end)
   }
   note('免费接驳至起点 · '+legList.length+' 站 · 预计用时约 '+legList.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-  btn(panel,'上车出发',()=>{trip=legList.slice();ride()}).className='primary';
+  btn(panel,national&&first.mode==='航空'?'登机出发':'上车出发',()=>{trip=legList.slice();ride()}).className='primary';
   if(stops.get(from)?.mode){
    const mode=stops.get(from).mode;
+   if(national&&mode==='航空'&&flight)airService(stops.get(from));
    const row=add(panel,'div',mode==='航空'?'直飞航班':'本站高铁');add(row,'br','');
    for(const line of connections.filter(r=>r.mode===mode&&r.path.includes(from))){
     const dest=line.path.find(n=>n!==from);
@@ -216,6 +233,30 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
    add(row,'br','');
    for(const name of line.path)btn(row,name,()=>{to=name;plan(line);panel.scrollTop=0}).disabled=name===from
   }
+ }
+ function airService(origin){
+  const box=add(panel,'div','通航调度 · 从航站楼出发');
+  const dest=add(box,'select',''),model=add(box,'select','');
+  dest.setAttribute('aria-label','通航目的机场');model.setAttribute('aria-label','飞行器');
+  for(const t of terminals.filter(q=>q.mode==='航空'&&q!==origin))add(dest,'option',t.name).value=t.city;
+  aircraft.forEach((spec,i)=>add(model,'option',spec.name).value=i);
+  const info=add(box,'p',''),status=add(box,'small','');
+  const preview=()=>{
+   const spec=aircraft[+model.value],q=flightPlan(origin.city,+dest.value,+model.value);
+   info.textContent=q.line.km.toFixed(1)+' 公里 · 约 '+q.line.seconds+' 秒 · '+
+    (spec.fee?spec.fee+' 元':spec.branch===1?'驻军值勤 · 5 体力':'消防值勤 · 5 体力');
+   draw('航空',spec.color,null,null,+model.value)
+  };
+  dest.onchange=model.onchange=preview;preview();
+  const go=btn(box,'申请起飞',async()=>{
+   const command={type:'flight',origin:origin.city,destination:+dest.value,model:+model.value};
+   go.disabled=true;
+   const reply=await flight(command);
+   go.disabled=false;
+   if(!reply?.me){status.textContent=reply?.error||'等待同步后重试';return}
+   trip=[flightPlan(command.origin,command.destination,command.model)];
+   ride()
+  })
  }
  function ride(){
   const leg=trip[0],{line}=leg;
@@ -233,10 +274,16 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
   if(dialog.open)dialog.close();
   const restore=passenger(leg);
   dock.classList.add('journey');
-  if(line.mode!=='高铁'){
+  if(national&&line.mode==='航空'){
+   flightHud=add(world,'div','');flightHud.id='flightHud';
+   world.classList.add('flying');
+   leg.fromCity=stops.get(leg.from).city;leg.toCity=stops.get(leg.to).city;
+   game.focus({preventScroll:true})
+  }else if(line.mode!=='高铁'){
    dock.append(dialog);dialog.classList.add('aboard');dialog.show();
   }
   function leave(){
+   flightHud?.remove();flightHud=null;world.classList.remove('flying');
    dock.classList.remove('journey');
    restore();
    if(dialog.classList.contains('aboard')){
@@ -266,7 +313,7 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
    focusCar(0);
    const view=btn(panel,'进车厢',()=>restore.view(!game.dataset.cabin));
    restore.onview=inside=>{view.textContent=inside?'跟随列车':'进车厢'}
-  }else if(transitSize[line.mode]){
+  }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
@@ -304,8 +351,32 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
 
    })
   }
+  const controls=flightHud?pilot(leg):null;
+  if(controls){
+   leg.controls=controls;
+   const view=btn(flightHud,'机内活动',()=>{leg.inside=!leg.inside;world.classList.toggle('flying',!leg.inside);view.textContent=leg.inside?'跟随飞行':'机内活动'})
+  }
+  let lastFlight=start,releaseKeys;
+  if(controls&&line.model!=null){
+   const bar=add(flightHud,'div','');bar.className='flightControls';
+   const keys={j:'left',l:'right',i:'fast',k:'slow',u:'up',o:'down',p:'auto'};
+   for(const [n,name] of ['左转','右转','加速','减速','爬升','下降','自动返航线'].entries()){
+    const key=Object.keys(keys)[n];
+    btn(bar,name+' '+key.toUpperCase(),()=>controls.control(keys[key]))
+   }
+   const listen=e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||leg.inside||document.querySelector('dialog:modal')||e.target.matches('input,textarea,select'))return;
+    const op=keys[e.key.toLowerCase()];
+    if(op){e.preventDefault();e.stopImmediatePropagation();controls.control(op)}
+   };
+   window.addEventListener('keydown',listen,true);
+   releaseKeys=()=>window.removeEventListener('keydown',listen,true)
+  }
+  const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
   let alight=false;
-  const exit=btn(panel,'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
+  if(trip.length>1||line.mode!=='航空'){
+  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
+  }
   async function next(){
    if(finishing)return;
    finishing=true;
@@ -324,7 +395,7 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
 
    }
 
-   leave();trip.shift();from=leg.to;
+   releaseKeys?.();leave();trip.shift();from=leg.to;
    if(!trip.length||alight){
     trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
    }
@@ -348,12 +419,24 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
    if(interfere)interfere.disabled=t<start;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    progress.value=Math.max(0,t-start);
+   if(phase){
+    const label=progress.position<.12?'起飞爬升':progress.position<.85?'巡航':'进近降落';
+    phase.textContent=label+' · 剩余 '+Math.ceil((progress.max-progress.value)/1000)+' 秒'
+   }
+   if(controls){
+    const landed=controls.step(Math.max(0,t-lastFlight)/1000),s=controls.state;
+    lastFlight=t;
+    progress.value=progress.max*Math.max(0,1-s.remaining/line.km);
+    phase.textContent=(s.auto?'自动':'手动')+' · 航向 '+s.course+'° / 目标 '+s.bearing+'° · '+s.remaining.toFixed(1)+' km · '+s.speed+' km/h · '+s.altitude+' m'+(s.remaining<2&&s.altitude>400?' · 请下降':'');
+    if(landed&&t-start>=progress.max)next();
+    return
+   }
    if(progress.value>=progress.max){next();return}
    if(route){
     const pose=trainPosition(route.alignment,leg.from,progress.position,route.focus,consist.pitch);
     track({...route,...pose})
    }
-  })
+  },line.model,controls)
  }
  function carsPage(){
   reset('私家车库');
@@ -442,7 +525,7 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
  }
  function shuttle(target){
   const [x,y]=position();
-  const distance=Math.hypot(x-(target.x??target.i*width+300),y-(target.y??originY(target.j)+360));
+  const distance=travelKm(x,y,target)*24000;
   const seconds=Math.max(3,Math.ceil(kilometres(distance)*3600/(60*50)));
   trip=[{from:'当前位置',to:target.name,target,line:{name:'接驳车',mode:'公交',color:'#287574',seconds}}];
   ride()
@@ -453,8 +536,8 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
   towns.forEach((name,i)=>{
    const road=avenues[i*2],express=avenues[i*2+1];
    add(panel,'h3',name+' · '+road.road);
-   const plan=expansion[i-3];
-   if(plan)note(plan.layout+' · '+plan.columns.length+' 条南北干道 · '+(plan.tram<plan.bypassRow?'电车在快速路以北':'电车在快速路以南'));
+   const layout=expansion[i-3];
+   if(layout)note(layout.layout+' · '+layout.columns.length+' 条南北干道 · '+(layout.tram<layout.bypassRow?'电车在快速路以北':'电车在快速路以南'));
    const row=add(panel,'div','');
    btn(row,'直达'+road.stops[0].name,()=>{shuttle(road.stops[0])});
    btn(row,'六车道 · '+express.road,()=>{shuttle({name:express.road,i:express.left+4,j:express.j})});
@@ -474,6 +557,7 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
   draw('高铁','#25658b');
   note('搭接驳车到站外，步行进大厅，走到检票口或登机口乘车。也可以直接规划换乘。');
   for(const [i,town] of towns.entries()){
+   if(!terminals.some(t=>t.city===i))continue;
    add(panel,'h3',town);
    for(const q of terminals.filter(station=>station.city===i)){
     const row=add(panel,'div',q.name+' · '+(q.mode==='航空'?'机场':'高铁站'));
@@ -486,7 +570,7 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
  }
  btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'高铁与航空',intercity);btn(modes,'私家车',carsPage);
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
- dialog.onclose=()=>{if(hud.hidden&&!dialog.open)cancelAnimationFrame(frame)};
+ dialog.onclose=()=>{if(hud.hidden&&!dialog.open&&!flightHud)cancelAnimationFrame(frame)};
  return (station,mode)=>{
   if(trip)return;
   if(mode==='shuttle'){dialog.showModal();shuttle(station);return}

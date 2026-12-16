@@ -147,7 +147,7 @@ const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
  if(typeof id!=='string')return;
  if(id.startsWith('walk-'))return visitor(id);
- const local=/^local-(\d{1,4})-(-?\d{1,4})-(\d{1,2})$/.exec(id);
+ const local=/^local-(\d{1,5})-(-?\d{1,5})-(\d{1,2})$/.exec(id);
  if(local){
   const i=+local[1],j=+local[2],slot=+local[3],area=areaAt(i,j);
   if(slot>=populationPerBlock||!area||id!=='local-'+i+'-'+j+'-'+slot)return;

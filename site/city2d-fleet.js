@@ -35,7 +35,7 @@ const finishes=[
  [5,9,0,20,6,7,15,23,16,12],[2,3,21,0,6,15,9,16,23,20],
  [0,6,12,17,14,8,2,1,3,5],[6,17,3,1,3,17,0,17,3,6],
  [21,2,12,9,1,0,3,15,2,17],[6,6,16,1,4,4,0,19,19,3],
- [6,6,4,6,21,9,6,23,6,6],[18,14,10,19,12,6,0,2,17,9]
+ [6,6,4,6,21,9,6,23,6,6],[18,14,10,19,12,6,0,2,17,9],[6,19,12,19]
 ].flat();
 export function stockPaint(i){return finishes[i]??0}
 export function paintFor(car,i){return car.paints?.[fleet[i][4]]??stockPaint(i)}
@@ -110,6 +110,7 @@ export function specialPermit(model){
  const spec=catalog[fleet[model]?.[4]];
  if(!spec)return null;
  const {group,kit}=spec;
+ if(group===13)return army;
  if(group===10)return ['police','command'].includes(kit)?police:['tarp','relief'].includes(kit)?army:fire;
  if(group===11)return medicine;
  if(group===8)return works;

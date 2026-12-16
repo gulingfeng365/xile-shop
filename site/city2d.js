@@ -1,9 +1,14 @@
 import {availableTopics,streetInvite} from './city2d-life.js';
-import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
+import {terminals as airTerminals} from './city2d-hubs.js';
+import {directoryPanel,landmarks} from './city2d-institutions.js';
+import {byDoor,districtSites,builds} from './city2d-development.js';
+import {nearestSeat,travelKm} from './city2d-nation.js';
+import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
+import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt} from './city2d-hubs.js';
-import {stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {flyover,stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -38,7 +43,7 @@ import {address,counters} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
 import {cars,colors,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
-let weather=[],society,companyList=[],streetEvents=[];
+let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
  for(const e of streetEvents){
@@ -237,7 +242,7 @@ function rebuild(){
     }
   }
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
-  expand(world,years,register);
+  expand(world,years,register);world.syncSites(development);
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
@@ -467,6 +472,23 @@ function interact(){
   if(k==='湖心桥'||k==='风铃亭'||k.startsWith('pond-')){castLine();return}
   clearInput();
   const lot=world.venues.get(k);
+  if(lot?.site&&byDoor.has(k)){
+    const record=development[k],q=byDoor.get(k);
+    const remaining=record?.until?Math.max(0,Math.ceil((record.until-society.sceneTime())/50000)):0;
+    if(remaining){tell(record.builder+' · 预计还有 '+remaining+' 秒。');return}
+    $('title').textContent=cityNames[q.city]+' · '+lot.name;
+    $('visit').hidden=true;$('rides').replaceChildren();
+    $('body').textContent='个人出资，完工后向街坊开放。拆除需 10 游戏分钟，新建需 30 游戏分钟。';
+    const order=(label,kind)=>button(label,async()=>{
+     const reply=await society.compete({type:'develop',id:k,kind});
+     if(!reply?.me){$('body').textContent=reply?.error||'同步中，请稍后重试';return}
+     modal.close();tell(reply.me.history[0])
+    });
+    if(lot.site==='derelict')$('rides').append(order('委托拆除 · 60 元',-1));
+    else if(lot.site==='vacant')builds.forEach((v,i)=>$('rides').append(order('建'+v.name+' · '+v.cost+' 元',i)));
+    else{society.refreshResidents();tell('正在查询竣工进度');return}
+    modal.showModal();return
+  }
   if(lot?.closed){tell('目前停业，查看企业页了解情况。');return}
   if(lot&&!lot.site)enterFloor(lot,1);
   else if(k==='stairs'&&world.venues.get(here())?.tower)elevator(world.venues.get(here()));
@@ -705,6 +727,10 @@ function draw(t){
   cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!drawingLandscape&&!yaw,cabLead);
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
+  if(passage?.leg.controls&&!passage.leg.inside&&!scene){
+   flyover(ctx,w,h,t,passage.leg,seats,aerialRoads,land);
+   return
+  }
   cam.apply(ctx);
   if(drawingLandscape){trainLandscape(t);return}
   const viewKey=indoor()?'':[x,y,scale,cam.sx,cam.sy,yawAngle,w,h,d].join(',');
@@ -1738,7 +1764,8 @@ function enterFloor(lot,n){
   const up=n>1,office=lot.sector!=null&&lot.h>=140;
   const area=['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处','经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'][lot.sector];
   const [title,activity]=lot.tower?[floorLabel(lot,n),n===lot.tower.floors?'打理花圃':'拜访街坊']:n===3?[area,lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
-  const label=lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
+  const officeInfo=landmarks.find(q=>q.code===lot.officeCode);
+  const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
   if(n===2&&lot.sector===5&&lot.plotId==='district-'+lot.city+'-5'&&society?.live()){
@@ -1763,7 +1790,12 @@ function enterFloor(lot,n){
    guideLines.service=activity+'。';
    if(up){room.exit[3]='返回一楼大厅';guideLines.exit='回到一楼大厅。'}
   }
-  roomArt=up?upperRoom(lot,title,n,office||!!lot.tower):lobby(lot,label);
+  if(officeInfo){
+   room.service[3]='查阅机构与服务';
+   guideLines.service=room.service[3];locNames.stairs=officeInfo.hall;
+   if(!up)room.stairs[3]='前往'+officeInfo.hall
+  }
+  roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
   locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
   lastPaint=''
@@ -1784,6 +1816,15 @@ function remember(p,n){
 }
 function desk(){
   const lot=world.venues.get(here());
+  if(lot.officeCode){
+   const office=landmarks.find(q=>q.code===lot.officeCode);
+   $('title').textContent=office.name+' · '+(floor===1?office.desk:office.hall);
+   $('body').textContent='查询四级机构及下属单位。组织方案待审核，名录不授予公职。';
+   $('rides').replaceChildren();directoryPanel($('rides'),office.code);
+   const visit=$('visit');visit.hidden=false;visit.href=office.link;
+   visit.textContent=({assembly:'前往议会',president:'查看政治 NPC 名册',government:'前往市政厅'})[office.code];
+   modal.showModal();return
+  }
   if(lot.branch!=null&&society.live()){society.open(lot.city,0,undefined,8);return}
   if(lot.tower&&floor>2){
    const host=indoorCrowd(lot,0,hour(),floor)[0];
@@ -1939,7 +1980,7 @@ $('reverse').onclick=toggleReverse;$('headlamp').onclick=cycleLamp;$('horn').onc
 let car=false,throttle=0,heading=0,wheelTurn=0,running=false,air=-1000,trail=[],friend=null,job=null;
 const book={epoch:Date.now(),credit:0,contacts:{},flowers:0,fish:0,jobs:0,best:0,visited:[]};
 try{
-  const saved=JSON.parse(localStorage.getItem('ginkgoTravel'));
+  const saved=JSON.parse((national&&localStorage.getItem('openWorldTravel-v1'))||localStorage.getItem('ginkgoTravel'));
   if(saved&&Array.isArray(saved.visited))Object.assign(book,saved)
 }catch{}
 const garage=book.garage??={selected:0,paint:0,distance:0,parked:null};
@@ -1947,7 +1988,7 @@ if(!cars[garage.selected]||!colors[garage.paint])Object.assign(garage,{selected:
 garage.paints??={[cars[garage.selected][4]]:garage.paint};
 addEventListener('pagehide',()=>{if(car)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
-  try{localStorage.setItem('ginkgoTravel',JSON.stringify(book))}catch{}
+  try{localStorage.setItem(national?'openWorldTravel-v1':'ginkgoTravel',JSON.stringify(book))}catch{}
 }
 let parking=null,planned=false,ramp=null,yawRate=0,bodyYaw=0,laneYaw=0;
 function resetRamp(){
@@ -2152,7 +2193,7 @@ function boardPassenger(leg){
  locationId='metro-ride-'+(hash>>>0);floor=1;x=420;y=402;
  room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
  locNames[locationId]=line.name+' · '+leg.to;
- locNames.service='车厢过道';guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
+ locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
   clearInput();path=[];nav='';passage=null;
   delete canvas.dataset.cabin;delete canvas.dataset.passenger;
@@ -2176,6 +2217,7 @@ function boardPassenger(leg){
  return leave
 }
 const openTransit=transport({
+ flight:command=>society.compete(command),
  passenger:boardPassenger,
  track(route){
   if(!route){
@@ -2240,6 +2282,13 @@ const openTransit=transport({
     destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });
+if($('airportLink'))$('airportLink').onclick=()=>{
+ if(passage||paused()||cab)return;
+ if(car)setCar(false);
+ stop();clearInput();
+ const airport=airTerminals.filter(q=>q.mode==='航空').sort((a,b)=>travelKm(x,y,a)-travelKm(x,y,b))[0];
+ openTransit(airport,'shuttle')
+};
 $('mobility').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();openTransit()
@@ -2258,14 +2307,14 @@ function visit(index,city){
 $('trip').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();$('navigate').checked=false;
-  $('tripIntro').textContent='地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。原十城保留旧街区，自驾限同一片区。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
     detail.textContent=sight+' · '+kilometres(distance).toFixed(1)+' km';
     b.append(detail);return b
   }));
-  const cities=document.createElement('h3');cities.textContent='十城中心';
+  const cities=document.createElement('h3');cities.textContent=national?'全国城市中心':'十城中心';
   const other=document.createElement('h3');other.textContent='远郊与地标';
   const reserves=document.createElement('h3');reserves.textContent='原野与公路休息点';
   function tripButton(q){
@@ -2274,11 +2323,32 @@ $('trip').onclick=()=>{
     const b=button(name,()=>visit(null,q)),detail=document.createElement('small');
     if(q.city!=null)b.dataset.city=String(q.city);
     else b.dataset.reserve=name;
-    detail.textContent=q.theme+' · '+kilometres(dist).toFixed(1)+' km';
+    detail.textContent=(national&&q.city!=null?seats[q.city].state+' · ':'')+q.theme+' · '+(national?travelKm(x,y,q):kilometres(dist)).toFixed(1)+' km';
     b.append(detail);return b
   }
   const [home,park]=$('lines').children;
   $('lines').prepend(home,park,cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
+  if(national){
+    const city=nearestSeat(x,y),title=document.createElement('h3');
+    title.textContent=cityNames[city]+' · 建设地块';
+    const choices=districtSites.filter(q=>q.city===city).map(q=>{
+      const current=development[q.id];
+      const name=current?.phase==='open'?builds[current.kind].name:current?.phase==='vacant'?'已清场':current?'施工中':q.name.slice(2);
+      return button(q.name.slice(0,2)+name,()=>{
+       $('travel').close();
+       if($('navigate').checked){
+        world.at(q.i*width,originY(q.j));const [u,v]=street[q.id];setWaypoint({name,x:u,y:v})
+       }else openTransit({...q,name,door:q.id},'shuttle')
+      })
+    });
+    const federal=document.createElement('h3');federal.textContent='喜乐城 · 联邦大道';
+    park.after(federal,...landmarks.map(q=>button(q.name,()=>{
+     $('travel').close();
+     if($('navigate').checked){
+      world.at(q.i*width,originY(q.j));const [u,v]=street[q.id];setWaypoint({name:q.name,x:u,y:v})
+     }else openTransit({...q,door:q.id},'shuttle')
+    })),title,...choices)
+  }
   if(book.home){
     $('lines').append(button('回 '+book.home.name,()=>{
       if($('navigate').checked){$('travel').close();setWaypoint(book.home);return}
@@ -2717,7 +2787,8 @@ society=connect(({i,j,id,name},navigate)=>{
   stop();clearInput();setWaypoint(null);
   world.syncFronts(companyList);applyMeetings();
   openTransit({name,i,j,door:id},'shuttle')
-},()=>{stop();clearInput()},(firms,projects,districts,sky)=>{
+},()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
+  development=records||{};
   if(car&&!society.canDrive(garage.selected)){
    setCar(false,0,true);
    garage.parked=null;garage.selected=0;garage.paint=paintFor(garage,0);saveBook();
@@ -2728,7 +2799,7 @@ society=connect(({i,j,id,name},navigate)=>{
   companyList=firms;
   refreshMeetings(projects);
   if(indoor())return;
-  world.syncFronts(firms);
+  world.syncSites(development);world.syncFronts(firms);
   const current=world.at(x,y);
   if(current.changed){
     if(!walkable(x,y))[x,y]=street['stop'+current.key];
