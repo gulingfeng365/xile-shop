@@ -64,7 +64,7 @@ layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
 }));
 export function expand(world,years,register){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
-  const shops=new Map();
+  const shops=new Map(),cleared=new WeakSet();
   function syncFronts(firms){
     const next=new Map();
     for(const [firm,f] of firms.entries())for(const index of f.sites||[]){
@@ -86,7 +86,11 @@ export function expand(world,years,register){
   }
   function at(x,y){
     if(x<0||y<world.top||x>=world.w||y>=world.h)return;
-    if(x<coreW&&y>=0&&y<coreH)return core(x,y);
+    if(x<coreW&&y>=0&&y<coreH){
+      const tile=core(x,y);
+      if(tile&&!cleared.has(tile)){railPlantings(tile);cleared.add(tile)}
+      return tile
+    }
     const i=column(x),j=row(y),key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
     const old=legacyBlock(i,j);

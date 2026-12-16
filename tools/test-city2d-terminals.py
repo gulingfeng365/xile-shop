@@ -69,7 +69,7 @@ with sync_playwright() as pw:
                 choose('看车头')
                 # Sample the pixels in the same frame as the grade check.
                 shot=page.wait_for_function('''()=>
-                    game.dataset.railGrade==='bridge'&&game.dataset.railView==='street'
+                    game.dataset.railGrade==='ground'&&game.dataset.railView==='street'
                     &&game.toDataURL().split(',')[1]''').json_value()
                 (out/f'高铁-明线-{width}.png').write_bytes(base64.b64decode(shot))
                 choose('车内吸烟 · 违法，乘务员会制止')

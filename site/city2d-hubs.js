@@ -1,3 +1,4 @@
+import {makeAlignment} from './city2d-alignment.js';
 import {roadCenter} from './city2d-streets.js';
 import {kilometres} from './city2d-grid.js';
 import {width,originY} from './city2d-region.js';
@@ -56,13 +57,14 @@ for(const {city} of expansion){
    path:[terminalFor(target,mode).name,source.name]})
  }
 }
-// Departure intervals and running time are independent. Existing city
-// coordinates define the chord until the national rail atlas is adopted.
-for(const line of connections.filter(t=>t.mode==='高铁')){
+// The timetable and renderer both consume cumulative running distance.
+export const railAxes=connections.filter(t=>t.mode==='高铁').map(line=>{
  const [a,b]=line.path.map(name=>terminals.find(t=>t.name===name));
- line.km=kilometres(Math.hypot((b.i-a.i)*width,originY(b.j)-originY(a.j)));
- line.seconds=24+Math.ceil(line.km*3600/(240*50))
-}
+ const route=makeAlignment(line.name,a.name,a.i*width+420,originY(a.j)+320,b.i*width+420,originY(b.j)+320);
+ line.km=kilometres(route.length);
+ line.seconds=24+Math.ceil(line.km*3600/(240*50));
+ return route
+});
 export function stationDoors(tile,i,j){
  const terminal=terminalAt(i,j);
  if(terminal){
@@ -82,34 +84,23 @@ export function stationDoors(tile,i,j){
  tile.stops['metro-'+tile.key]=[x,y,district.name+'地铁站','进站乘地铁',[x-42,y-37,84,35]]
 }
 
-// Measure all civil works along the same centreline in both directions.
-// The station origin is the middle of the block, not the ticket office.
-export const railAxes=connections.filter(l=>l.mode==='高铁').map(line=>{
- const [a,b]=line.path.map(n=>terminals.find(t=>t.name===n));
- const dx=(b.i-a.i)*width,dy=originY(b.j)-originY(a.j),length=Math.hypot(dx,dy);
- return {name:line.name,x:a.i*width+420,y:originY(a.j)+320,dx:dx/length,dy:dy/length,
-  length,axis:Math.atan2(dy,dx),from:a.name}
-});
-export function stationing(r,x,y){
- return (x-r.x)*r.dx+(y-r.y)*r.dy
-}
+export const stationing=(r,x,y)=>r.project(x,y).at;
 export function railProfile(r,blocks,lo,hi,flat=false){
  const cuts=[];
  const span=(x,y,w,h)=>{
-  const u=x-r.x,v=y-r.y;
-  const across=Math.abs(u*r.dy-v*r.dx);
-  const half=Math.abs(r.dy)*w+Math.abs(r.dx)*h;
-  if(across>half+92)return;
-  const at=u*r.dx+v*r.dy;
-  const reach=Math.abs(r.dx)*w+Math.abs(r.dy)*h+125;
+  const {at,cross,dx,dy}=r.project(x,y);
+  const half=Math.abs(dy)*w+Math.abs(dx)*h;
+  if(Math.abs(cross)>half+98)return;
+  const reach=Math.abs(dx)*w+Math.abs(dy)*h+130;
   if(at+reach>=lo&&at-reach<=hi)cuts.push([at-reach,at+reach])
  };
  for(const b of blocks){
   // Avoid longitudinal running above streets. Transverse crossings use
   // a separate deck, with foundations outside the full carriageway.
   if(b.dy!=null){
-   if(Math.abs(r.dx)<.32)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
-   if(Math.abs(r.dy)<.32)span(b.x+420,b.y+b.dy+280,420,b.avenue?220:90)
+   const local=r.project(b.x+420,b.y+360);
+   if(Math.abs(local.dx)<.32)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
+   if(Math.abs(local.dy)<.32)span(b.x+420,b.y+b.dy+280,420,b.avenue?220:90)
   }
   for(const l of b.lots){
    if(!l.use&&!l.site)continue;
@@ -140,7 +131,8 @@ export function railProfile(r,blocks,lo,hi,flat=false){
   if(b.dy==null||b.avenue||b.network?.tunnel||b.lake||b.place?.canal)continue;
   const centre=stationing(r,b.x+420,b.y+360);
   for(let t=Math.ceil((centre-570)/360)*360;t<centre+570;t+=360){
-   const u=r.x+t*r.dx-b.x,v=r.y+t*r.dy-b.y;
+   if(r.grade(t).type!=='bridge')continue;
+   const p=r.at(t),u=p.x-b.x,v=p.y-b.y;
    if(u<48||u>width-48||v<48||v>560+b.dy-48)continue;
    if(Math.abs(u-roadCenter(b,v))<(b.network?.spine?150:125)||Math.abs(v-b.dy-280)<120)continue;
    if(!surface.some(([a,end])=>a+30<=t&&t+30<=end))continue;
@@ -155,15 +147,14 @@ export function railProfile(r,blocks,lo,hi,flat=false){
 // tunnels. Apply once per generated block, including after plot changes.
 export function railPlantings(tile){
  for(const r of railAxes){
-  const across=(u,v)=>(tile.x+u-r.x)*r.dy-(tile.y+v-r.y)*r.dx;
-  if(Math.abs(across(420,360))>780)continue;
+  if(!r.near(tile.x+420,tile.y+360,780))continue;
   const at=stationing(r,tile.x+420,tile.y+360);
   if(at< -800||at>r.length+800)continue;
   const {surface}=railProfile(r,[tile],at-800,at+800);
   if(!surface.length)continue;
   tile.trees=tile.trees.filter(([u,v])=>{
-   if(Math.abs(across(u,v))>155)return true;
-   const t=stationing(r,tile.x+u,tile.y+v);
+   const {at:t,cross}=r.project(tile.x+u,tile.y+v);
+   if(Math.abs(cross)>155)return true;
    return !surface.some(([a,b])=>t>=a-24&&t<=b+24)
   })
  }

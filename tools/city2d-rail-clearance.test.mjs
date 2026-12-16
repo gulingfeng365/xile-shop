@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {trainPosition} from '../site/city2d-alignment.js';
 import {railProfile,railAxes,connections,stationing} from '../site/city2d-hubs.js';
 import {roadCenter} from '../site/city2d-streets.js';
 import {groundPitch,screenLift} from '../site/city2d-projection.js';
@@ -26,7 +27,7 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
  for(const r of railAxes){
   const seen=new Set(),buildings=[];
   for(let t=0;t<r.length+240;t+=240){
-   const i=column(r.x+r.dx*t),j=row(r.y+r.dy*t);
+   const p=r.at(t),i=column(p.x),j=row(p.y);
    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
     const key=a+','+b;
     if(seen.has(key))continue;
@@ -35,7 +36,8 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
     if(!tile)continue;
     const profile=railProfile(r,[tile],0,r.length);
     for(const t of profile.piers){
-     const u=r.x+t*r.dx-tile.x,v=r.y+t*r.dy-tile.y;
+     const axis=r.at(t),u=axis.x-tile.x,v=axis.y-tile.y;
+     assert.equal(r.grade(t).type,'bridge');
      assert.ok(!tile.avenue&&!tile.network?.tunnel);
      assert.ok(Math.abs(u-roadCenter(tile,v))>=(tile.network?.spine?150:125));
      assert.ok(Math.abs(v-tile.dy-280)>=120);
@@ -43,7 +45,7 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
     }
     for(const [u,v] of tile.trees){
      const at=stationing(r,tile.x+u,tile.y+v);
-     const cross=(tile.x+u-r.x)*r.dy-(tile.y+v-r.y)*r.dx;
+     const {cross}=r.project(tile.x+u,tile.y+v);
      if(Math.abs(cross)<150)assert.ok(!profile.surface.some(([a,b])=>a<=at&&at<=b),r.name+' tree '+key)
     }
     for(const lot of tile.lots){
@@ -53,7 +55,7 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
      const points=[];
      for(const u of [-lot.w/2,lot.w/2])for(const v of [-Math.max(lot.footprint||0,164),0]){
       const x=tile.x+lot.u+u,y=tile.y+lot.v+v;
-      points.push([stationing(r,x,y),(x-r.x)*r.dy-(y-r.y)*r.dx])
+      points.push([stationing(r,x,y),r.project(x,y).cross])
      }
      if(points.every(p=>p[1]>70)||points.every(p=>p[1]<-70))continue;
      const start=Math.min(...points.map(p=>p[0])),end=Math.max(...points.map(p=>p[0]));
@@ -70,7 +72,7 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
  assert.ok(covered>0&&tunneled>0&&tunneled<total);
  assert.ok(supports>0);
  console.log({supports,inspected,covered,km:kilometres(total),boreKm:kilometres(tunneled)});
- const r=railAxes[0],tile={x:r.x+200*r.dx,y:r.y+200*r.dy,lots:[]};
+ const r=railAxes[0],tile={...r.at(200),lots:[]};
  assert.deepEqual(railProfile(r,[tile],0,400).surface,[[0,400]]);
  tile.lots.push({u:0,v:0,w:220,h:130,site:'new'});
  assert.deepEqual(railProfile(r,[tile],0,400).surface,[])
@@ -99,5 +101,41 @@ test('Rail head gap, body dimensions and vertical projection share the street sc
    cars++
   });
   assert.equal(cars,8)
+ }
+});
+
+test('Chainage, curvature, reverse travel and grades remain consistent along every route',()=>{
+ for(const r of railAxes){
+  assert.ok(r.length>r.chord*1.005);
+  const first=r.at(0),last=r.at(r.length);
+  assert.ok(Math.hypot(first.x-r.x,first.y-r.y)<1e-5);
+  assert.ok(Math.hypot(last.x-r.endX,last.y-r.endY)<1e-5);
+  let prev=first,grade=r.grade(0),distance=0;
+  const kinds=new Set();
+  for(let s=120;s<=r.length;s+=120){
+   const p=r.at(s),offset=r.project(p.x,p.y);
+   const g=r.grade(s);
+   kinds.add(g.type);
+   assert.ok(Math.abs(offset.at-s)<.001);
+   assert.ok(Math.abs(offset.cross)<.001);
+   assert.ok(Math.abs(g.rise-grade.rise)*deckHeight/120<.025);
+   assert.ok(Math.abs(p.axis-prev.axis)<.009);
+   const length=Math.hypot(p.x-prev.x,p.y-prev.y);
+   assert.ok(Math.abs(length-120)<.003);distance+=length;
+   prev=p;grade=g
+  }
+  assert.ok(Math.abs(distance-r.length)<130);
+  assert.deepEqual(kinds,new Set(['ground','approach','bridge']));
+  for(const f of [.15,.32,.7,.94]){
+   const outward=trainPosition(r,r.from,f,0,consist.pitch);
+   const home=trainPosition(r,'reverse',1-f,0,consist.pitch);
+   const tail=trainPosition(r,r.from,f,7,consist.pitch);
+   assert.ok(Math.hypot(outward.x-home.x,outward.y-home.y)<1e-6);
+   assert.ok(Math.abs(Math.cos(outward.axis-home.axis)+1)<.00001);
+   assert.equal(tail.playerX,outward.playerX);
+   assert.equal(tail.playerY,outward.playerY);
+   assert.ok(Math.abs(outward.at-tail.at-4200)<1e-6);
+   assert.ok(Math.abs(tail.axis-outward.axis)>1e-6)
+  }
  }
 });

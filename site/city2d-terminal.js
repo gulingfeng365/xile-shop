@@ -135,13 +135,13 @@ const railCentre=(consist.gauge+consist.railHead)/2;
 export const projectedHeight=(orbit,height)=>height*heightFactor(orbit?groundPitch:.43);
 // The viaduct and train use the same world matrix as the surrounding lots.
 export const deckHeight=7.5*metre,beamDepth=1.5*metre;
-function liftDeck(c){
- const [dx,dy]=screenLift(c.orbit||0,projectedHeight(c.orbit,deckHeight));
+function liftDeck(c,rise=1){
+ const [dx,dy]=screenLift(c.orbit||0,projectedHeight(c.orbit,deckHeight*rise));
  c.translate(-dx,-dy)
 }
-export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
+export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridge=true){
  const {railHead,sleeper,spacing}=consist;
- if(spans.length){
+ if(spans.length&&bridge){
   c.save();c.translate(x,y);c.rotate(axis);
   for(const [a,b] of spans)box(c,a,-48,b-a,145,'#28302f55');
   c.restore();
@@ -157,26 +157,40 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
   }
  }
  c.save();
- if(!bore.length)liftDeck(c);
+ if(!bore.length)liftDeck(c,rise);
  c.translate(x,y);c.rotate(axis);
  // Resolve the vertical displacement in the already rotated track frame.
  const [lx,ly]=screenLift(c.orbit||0,projectedHeight(c.orbit,beamDepth));
  const dx=lx*Math.cos(axis)+ly*Math.sin(axis),dy=ly*Math.cos(axis)-lx*Math.sin(axis);
  for(const [a,b] of spans){
   const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
+  if(bridge){
   const bottom=dy>=0?69:-66;
   poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);
   poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);
   strip(-66,135,'#62584f');strip(-66,122,'#b5ac99');
- strip(-54,108,'#887c70');
+  }else{
+   // Low formation: sloped shoulders and a pair of drainage channels.
+   const edge=78+rise*52;
+   strip(-edge,2*edge,'#8c8059');strip(-edge+4,2*edge-8,'#adad6d');
+   strip(-66,132,'#c7af89');strip(-60,120,'#736950');
+  }
+  strip(-54,108,'#887c70');
   for(let j=Math.ceil((a+distance)/spacing)*spacing-distance;j+6<b;j+=spacing)
    box(c,j,-sleeper/2,6,sleeper,'#554c44');
   for(const v of [-railCentre,railCentre]){
    strip(v-railHead/2,railHead,'#dad6c7');
    strip(v-railHead/2,railHead*.35,'#fff9e4')
   }
- strip(-66,6,cream);strip(50,5,cream);
- for(let j=Math.ceil((a+distance)/210)*210-distance;j+16<b;j+=210)box(c,j,55,16,10,sun);
+  if(bridge){
+   strip(-66,6,cream);strip(50,5,cream);
+   for(let j=Math.ceil((a+distance)/210)*210-distance;j+16<b;j+=210)box(c,j,55,16,10,sun);
+  }else{
+   for(const d of [-1,1]){
+    strip(d*59-1,2,'#544b39');
+    for(let j=Math.ceil((a+distance)/84)*84-distance;j<b;j+=84)box(c,j-2,59*d-3,5,6,cream)
+   }
+  }
  }
  // Only a rider sees the cutaway. Street traffic and buildings pass over
  // the buried section. Portals terminate the surface ballast at both ends.
@@ -191,27 +205,48 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
  }
  c.restore()
 }
-export function followTrain(c,{x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[],piers=[]},vehicle){
+// Use short chords with common absolute sleeper spacing. A train and a
+// pedestrian looking at the same place see identical ties and support piers.
+export function paintAlignment(c,r,surface,piers){
+ for(const [lo,hi] of surface){
+  for(let a=lo,b;a<hi;a=b){
+   b=Math.min(hi,(Math.floor(a/144)+1)*144);
+   const mid=(a+b)/2,p=r.at(mid),grade=r.grade(mid);
+   const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid);
+   railDeck(c,p.x,p.y,p.axis,mid,[[a-mid-.8,b-mid+.8]],[],local,grade.rise,grade.type==='bridge')
+  }
+ }
+}
+export function followTrain(c,route,vehicle){
  const {cars,pitch,scale}=consist;
- railDeck(c,x,y,axis,distance,surface,bore,piers);
- c.save();if(!bore.length)liftDeck(c);
- c.save();c.translate(x,y);c.rotate(axis);
- // Clip coaches and couplers at the portal, not just the sleepers.
- c.beginPath();
- for(const [a,b] of [...surface,...bore])c.rect(a,-240,b-a,480);
- c.clip();c.rotate(-axis);c.translate(-x,-y);
- c.save();c.translate(x,y);c.rotate(axis);
- for(let j=0;j<cars-1;j++)box(c,(focus-j-.5)*pitch-14,-29,28,58,ink,5);
- c.restore();
+ const {x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[],piers=[],
+  alignment,at,direction=1}=route;
+ const tunnel=bore.length>0;
+ if(alignment&&!tunnel)paintAlignment(c,alignment,surface,piers);
+ else railDeck(c,x,y,axis,distance,surface,bore,piers);
  const backward=Math.sin(axis+(c.orbit||0))>0;
  for(let k=0;k<cars;k++){
   const j=backward?cars-1-k:k,offset=(focus-j)*pitch;
   if(Math.abs(offset)>3100)continue;
-  c.save();c.translate(x+offset*Math.cos(axis),y+offset*Math.sin(axis));c.scale(scale,scale);
-  vehicle(c,0,0,axis+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1,section});
+  const s=alignment?at+direction*offset:offset;
+  const clips=alignment&&!tunnel?surface:tunnel?bore:surface;
+  if(!clips.some(([a,b])=>a<s+pitch/2&&b>s-pitch/2))continue;
+  const p=alignment?alignment.at(s):{x:x+offset*Math.cos(axis),y:y+offset*Math.sin(axis),axis};
+  const angle=p.axis+(direction<0?Math.PI:0);
+  c.save();c.translate(p.x,p.y);
+  if(!tunnel)liftDeck(c,alignment?alignment.grade(s).rise:1);
+  c.rotate(p.axis);
+  c.beginPath();
+  for(const [a,b] of clips)c.rect(a-s,-240,b-a,480);
+  c.clip();
+  for(const d of [-1,1]){
+   if(j-d<0||j-d>=cars)continue;
+   box(c,d*direction*pitch/2-14,-29,28,58,ink,5)
+  }
+  c.rotate(-p.axis);c.scale(scale,scale);
+  vehicle(c,0,0,angle+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1,section});
   c.restore()
  }
- c.restore();c.restore()
 }
 
 export function tunnelRide(c,route,vehicle){
@@ -234,5 +269,6 @@ export function tunnelRide(c,route,vehicle){
   c.restore()
  }
  c.restore();
- followTrain(c,{...route,surface:[],bore:[[-3600,3600]]},vehicle)
+ const at=route.at||0;
+ followTrain(c,{...route,surface:[],bore:[[at-3600,at+3600]]},vehicle)
 }

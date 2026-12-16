@@ -1,7 +1,8 @@
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
 import {kilometres,kmh} from './city2d-grid.js';
 import {distanceScene,consist} from './city2d-terminal.js';
-import {terminals,connections} from './city2d-hubs.js';
+import {trainPosition} from './city2d-alignment.js';
+import {terminals,connections,railAxes} from './city2d-hubs.js';
 import {catalog,groups,workingKits} from './city2d-catalog.js';
 import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
@@ -227,10 +228,8 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
   note((line.mode==='高铁'?line.name+' · ':'')+leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
   if(line.mode==='高铁'){
-   const origin=stops.get(leg.from),dest=stops.get(leg.to);
-   const axis=Math.atan2(originY(dest.j)-originY(origin.j),(dest.i-origin.i)*width);
-   const dx=(dest.i-origin.i)*width,dy=originY(dest.j)-originY(origin.j);
-   route={axis,dx,dy,length:Math.hypot(dx,dy),color:line.color,origin,line:line.name,focus:0};
+   const alignment=railAxes.find(r=>r.name===line.name);
+   route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,focus:0};
    dialog.close();hud.append(panel);hud.hidden=false;panel.scrollTop=0;
    const left=btn(panel,'↶',()=>turnRail(bearing-1));
    const turn=btn(panel,'',()=>turnRail(0));
@@ -349,10 +348,8 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
    progress.value=Math.max(0,t-start);
    if(progress.value>=progress.max){next();return}
    if(route){
-    const f=progress.position,offset=route.focus*consist.pitch;
-    const playerX=route.origin.i*width+420+route.dx*f,playerY=originY(route.origin.j)+320+route.dy*f;
-    track({...route,playerX,playerY,distance:route.length*f-offset,
-     x:playerX-offset*Math.cos(route.axis),y:playerY-offset*Math.sin(route.axis)})
+    const pose=trainPosition(route.alignment,leg.from,progress.position,route.focus,consist.pitch);
+    track({...route,...pose})
    }
   })
  }
