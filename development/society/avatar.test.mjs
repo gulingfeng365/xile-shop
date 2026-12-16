@@ -58,3 +58,16 @@ test('age bands for the six school stages do not change identities on the next s
   }
  }
 });
+test('family members keep the appearance shown before succession',()=>{
+ const s=create(0);
+ act(s,'a',{type:'avatar',...first,age:28,height:175});
+ const next=view(s,'a').life.family[0];
+ assert.equal(next.avatar.age,31);
+ assert.equal(next.avatar.gender,'女');
+ s.people.a.incident={number:1,stage:'dead'};
+ act(s,'a',{type:'continueLife',number:1,stage:'dead',heir:0});
+ const result=view(s,'a');
+ assert.deepEqual(result.avatar,next.avatar);
+ assert.equal(result.life.name,next.name);
+ assert.equal(result.life.generation,2)
+});

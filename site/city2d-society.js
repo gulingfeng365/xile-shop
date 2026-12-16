@@ -587,7 +587,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(data.life){
     const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
     showProfile(box);
-    el(box,'p','家人 · '+life.family.map(q=>q.kin+' '+q.name).join('　'));
+    const family=el(box,'details');
+    el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));
+    for(const q of life.family)el(family,'p',q.kin+' '+q.name+' · '+profileLine(q.avatar));
     action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
     const meters=life.meters||[];
     const habit=card('生活习惯 · 心情 '+(life.mood??100)+'/100','瘾力满格立即焦虑，持续不适会损耗体力。重复对应行为可暂时缓解，休养或护理会降低瘾力。');

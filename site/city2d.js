@@ -1590,7 +1590,17 @@ function routineOptions(p){
 
 function greet(p){
   stop();clearInput();
-  $('title').textContent=p.name+' · '+p.job+' · '+profileLine(p.avatar||residentProfile(p.id,society.sceneTime(),p.child,p.schoolStage));
+  const avatar=p.avatar||residentProfile(p.id,society.sceneTime(),p.child,p.schoolStage);
+  const title=$('title');
+  title.textContent=p.name+' · '+p.job;
+  const portrait=document.createElement('canvas');
+  portrait.className='streetPortrait';portrait.width=144;portrait.height=180;
+  const brush=portrait.getContext('2d');
+  brush.translate(72,159);brush.scale(3,3);
+  figure(brush,0,0,p.color,0,p.hat,0,{...p,gesture:null,avatar});
+  const info=document.createElement('small');
+  info.textContent=profileLine(avatar).replace(' 岁 · ',' 岁\n');
+  title.prepend(portrait);title.append(info);
   $('body').textContent=p.greeting;
   $('visit').hidden=true;$('visit').removeAttribute('href');
   const ask=document.createElement('button');

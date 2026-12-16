@@ -1,3 +1,4 @@
+import {playerProfile,residentProfile,heightBand} from '../../site/city2d-avatar.js';
 import {habitView} from './habits.mjs';
 import {across,deep,north} from '../../site/city2d-grid.js';
 import {transferRoute} from '../../site/city2d-escort.js';
@@ -9,15 +10,23 @@ export const incidentActions=['attemptSpecial','challengeRide','rideDecision','i
 const realSecond=50000;
 const roll=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const road=e=>avenues[e.city*2].road;
-function family(p){
+function family(p,id,now){
  const gen=p.generation||1;
  const surname=[...(p.display||'林')][0];
  const names=['清和','晚晴','小满','夏生','嘉禾','安宁','星野','一帆'];
- return ['家姐','弟弟','表亲'].map((kin,i)=>({kin,name:surname+names[(gen*3+i)%names.length]}))
+ const parent=playerProfile(id,p.avatar,gen,now);
+ return ['家姐','弟弟','表亲'].map((kin,i)=>{
+  const trait=residentProfile('kin-'+id+'-'+gen+'-'+i,0);
+  const age=Math.max(6,parent.age+[3,-2,1][i]);
+  const [min,max]=heightBand(age);
+  const height=Math.min(max,Math.max(min,Math.round((parent.height*2+trait.height)/3)));
+  const avatar={...trait,age,height,gender:['女','男',trait.gender][i]};
+  return {kin,name:surname+names[(gen*3+i)%names.length],avatar}
+ })
 }
-export function incidentView(s,p){
+export function incidentView(s,p,id){
  const life={...habitView(p),name:p.display||'林青',generation:p.generation||1,health:p.health??100,fitness:p.fitness??50,
-  family:family(p),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
+  family:family(p,id,s.now),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
  const events=[];
  for(const who of Object.values(s.people)){
   const e=who.incident;
@@ -43,7 +52,7 @@ function detention(s,p,e,detail,seconds){
 }
 function succeed(s,id,p,e,a,check){
  check(e.stage==='dead','当前角色仍在世');
- const relatives=family(p);
+ const relatives=family(p,id,s.now);
  let name;
  if(a.heir==='new'){
   name=typeof a.name==='string'?a.name.trim():'';
@@ -66,7 +75,9 @@ function succeed(s,id,p,e,a,check){
  p.work=null;p.firm=null;p.role=null;p.xp={};p.training={};p.record={};
  // Retain the account, all property, independent businesses and liabilities.
  // No duplicate bank account, cash credit, title transfer or copied inventory.
- p.generation=(p.generation||1)+1;p.display=name;delete p.avatar;
+ p.generation=(p.generation||1)+1;p.display=name;
+ if(a.heir==='new')delete p.avatar;
+ else p.avatar={...relatives[a.heir].avatar,since:s.now};
  if(p.armory?.case&&e.cause==='shooting'){
   delete p.armory.case;
   p.armory.selected=null;

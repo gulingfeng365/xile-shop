@@ -503,3 +503,6 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
 #society .avatarEditor label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
 #society .avatarEditor :is(input,select){width:48%;min-width:82px;box-sizing:border-box}
 #society .avatarEditor small{display:block;margin:6px 0}
+#placeNote h2:has(.streetPortrait){display:flow-root;font-size:20px}
+#placeNote .streetPortrait{position:static;pointer-events:none;float:left;width:66px;height:auto;margin-right:12px;background:linear-gradient(#ffefce 78%,#e9c38f 78%);border-radius:16px}
+#placeNote .streetPortrait+small{display:block;white-space:pre-line;margin-top:5px;color:#496556;font-size:14px;line-height:1.6;font-weight:500}
