@@ -50,6 +50,12 @@ console.log(nationalSummary(result.state));
 
 全国宏观状态使用 `development/macro/territories/national-adapter.mjs` 的 `createApprovedTerritoryNationalState` 创建。调用方必须为全部296个区提供经过核对的 `population`、`housingUnits`、`jobs`、`employed` 和 `medianRent` 等基线字段。缺少基线、出现未知区或重复汇总时会直接拒绝，规划文件中的站点预算和旧的三地区测试值不会被自动扩展成全国数据。
 
+## XL-01-R2 候选 Demand 夹具
+
+`buildCandidateDemandFixture()` 从现有 GEO 对照人口与结构表生成296区隔离夹具，字段明确标注人数、岗位和住宅单元；`core` 是主城区常住人数。来源版本仍是 `XL-GEO-1.0-rc1` 候选 ID，待 GEO 给出稳定 ID 对照后再替换，夹具始终标记 `candidate` 且 `productionApproved: false`。
+
+`ruralHouseholds` 的口径是农村常住户数，单位为户，缺少对应数据时为 `null` / `unknown`。当前规划数据的住宅户型、入住率和 `requiredUnits` 描述住房需求或住宅单元，不是实际住户数；该字段不会从人口、住宅单元或选民信息推算。宏观家庭模块的候选家庭模型仍可用于隔离模拟，但不冒充这项观测户数。
+
 `site/_worker.js` 的调度接入首装时要传入 `territoryMode: 'approved-district'` 和 `districtBaseline`。296区状态超过 D1 单行限制时由 `macro-state-chunks.sql` 分片保存。Cloudflare 调度应按月或更小分区运行，避免一次请求累计多个全国周期。
 
 所有测试都使用隔离的虚构数据。模块不会读取真实玩家的健康、身份或账户资料，也不会改变已经确定的货币发行、银行和政治制度。

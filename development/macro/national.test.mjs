@@ -87,6 +87,14 @@ test('applies balanced district migration events through the national period bou
   const movedSource = moved.state.population.regions.find(row => row.id === source.id);
   const controlDestination = control.state.population.regions.find(row => row.id === destination.id);
   const movedDestination = moved.state.population.regions.find(row => row.id === destination.id);
+  const priorPopulation = january.state.population.regions.reduce((total, row) => total + row.population, 0);
+  const periodFlows = moved.state.population.lastFlows.totals;
+  assert(periodFlows.births > 0);
+  assert(periodFlows.deaths > 0);
+  assert.equal(periodFlows.population, priorPopulation + periodFlows.births - periodFlows.deaths
+    + periodFlows.inMigration - periodFlows.outMigration);
+  assert.equal(periodFlows.births, control.state.population.lastFlows.totals.births);
+  assert.equal(periodFlows.deaths, control.state.population.lastFlows.totals.deaths);
   assert.equal(moved.state.population.lastMigrationEvents.eventCount, 1);
   assert.equal(moved.state.population.lastMigrationEvents.events[0].eventId, event.eventId);
   assert.equal(moved.state.population.lastFlows.worldMs, worldMs);

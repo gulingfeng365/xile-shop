@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { APPROVED_TERRITORY_ROWS } from './territories/registry.mjs';
 import { createApprovedTerritoryNationalState } from './territories/national-adapter.mjs';
-import { buildCandidateDistrictPopulationInput } from './district-input.mjs';
+import { buildCandidateDemandFixture, buildCandidateDistrictPopulationInput, CANDIDATE_DEMAND_FIXTURE_SCHEMA } from './district-input.mjs';
 import {
   advancePopulation,
   applyPopulationMigrationEvents,
@@ -60,6 +60,53 @@ test('creates the complete candidate GEO district queue and conserves every popu
   assert.equal(capital.main, 2_160_000);
 });
 
+test('emits the R2 candidate Demand fixture with explicit units and unknown rural household counts', () => {
+  const fixture = buildCandidateDemandFixture();
+  assert.equal(fixture.schema, CANDIDATE_DEMAND_FIXTURE_SCHEMA);
+  assert.equal(fixture.version, 1);
+  assert.equal(fixture.sourceRevision, 'XL-GEO-1.0-rc1');
+  assert.equal(fixture.period, '2026-01');
+  assert.equal(fixture.status, 'candidate');
+  assert.equal(fixture.productionApproved, false);
+  assert.equal(fixture.districts.length, 296);
+  assert.deepEqual(fixture.fieldUnits, {
+    residents: 'persons', urban: 'persons', rural: 'persons', core: 'persons',
+    jobs: 'positions', units: 'dwelling-units', ruralHouseholds: 'households'
+  });
+  assert.equal(fixture.summary.residents, 25_000_000);
+  assert.equal(fixture.summary.residents, fixture.summary.urban + fixture.summary.rural);
+  assert.equal(fixture.summary.ruralHouseholds, null);
+  assert.equal(fixture.summary.ruralHouseholdsStatus, 'unknown');
+  assert.equal(fixture.sources.ruralHouseholds, null);
+  const original = candidate.districts.find(row => row.id === 'YD-XL-XLC-YX');
+  const demand = fixture.districts.find(row => row.districtId === original.id);
+  assert.equal(demand.residents, original.population);
+  assert.equal(demand.urban, original.urban);
+  assert.equal(demand.rural, original.rural);
+  assert.equal(demand.core, original.main);
+  assert.equal(demand.units, original.housingUnits);
+  assert.equal(demand.ruralHouseholds, null);
+  assert.equal(demand.ruralHouseholdsStatus, 'unknown');
+  assert.equal(demand.baselineStatus, 'candidate');
+  assert.equal(Object.hasOwn(demand, 'voters'), false);
+  for (const row of fixture.districts) {
+    assert.equal(row.residents, row.urban + row.rural, row.districtId);
+    assert.equal(row.ruralHouseholds, null, row.districtId);
+  }
+
+  const populationRows = JSON.parse(readFileSync(new URL('../../design/world/population.json', import.meta.url), 'utf8'));
+  const voterProbe = populationRows.find(row => row.tier === 'district');
+  voterProbe.voterCount = 1;
+  const withVoterMetadata = buildCandidateDemandFixture({ population: populationRows });
+  const voterProbeDemand = withVoterMetadata.districts.find(row => row.districtId === voterProbe.id);
+  assert.equal(voterProbeDemand.residents, voterProbe.population);
+  assert.equal(voterProbeDemand.ruralHouseholds, null);
+});
+
+test('rejects a malformed period for the candidate Demand fixture', () => {
+  assert.throws(() => buildCandidateDemandFixture({}, { period: '2026-13' }), /YYYY-MM/);
+});
+
 test('rejects duplicate district source rows and duplicate district queue entries', () => {
   const populationRows = JSON.parse(readFileSync(new URL('../../design/world/population.json', import.meta.url), 'utf8'));
   const duplicate = structuredClone(populationRows);
@@ -94,6 +141,19 @@ test('dynamic district stocks preserve urban and rural closure with zero static 
 
   const result = advancePopulation(state, 12);
   const summary = populationSummary(result.state);
+  assert(result.state.lastFlows.totals.births > 0);
+  assert(result.state.lastFlows.totals.deaths > 0);
+  const cumulativeFlows = result.state.history.reduce((total, month) => ({
+    births: total.births + month.totals.births,
+    deaths: total.deaths + month.totals.deaths,
+    inMigration: total.inMigration + month.totals.inMigration,
+    outMigration: total.outMigration + month.totals.outMigration
+  }), { births: 0, deaths: 0, inMigration: 0, outMigration: 0 });
+  assert.equal(summary.population, 25_000_000 + cumulativeFlows.births - cumulativeFlows.deaths
+    + cumulativeFlows.inMigration - cumulativeFlows.outMigration);
+  const repeated = advancePopulation(createPopulationStateFromDistrictInput(candidate, { seed: 'isolated-geo-population' }), 12);
+  assert.deepEqual(repeated.state.lastFlows, result.state.lastFlows);
+  assert.deepEqual(repeated.state.regions, result.state.regions);
   assert.equal(summary.population, summary.urban + summary.rural);
   assert.equal(result.state.lastFlows.totals.inMigration, 0);
   assert.equal(result.state.lastFlows.totals.outMigration, 0);

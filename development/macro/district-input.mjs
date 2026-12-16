@@ -8,8 +8,18 @@ import { APPROVED_TERRITORY_ROWS, TERRITORY_COUNTS, validateApprovedTerritoryRow
 
 export const CANDIDATE_DISTRICT_INPUT_SCHEMA = 'xile-macro-candidate-district-input/1';
 export const CANDIDATE_DISTRICT_INPUT_STATUS = 'candidate';
+export const CANDIDATE_DEMAND_FIXTURE_SCHEMA = 'xile-macro-candidate-demand-fixture/1';
 export const GEO_DESIGN_VERSION = 'XL-GEO-1.0-rc1';
 export const INITIAL_POPULATION = 25_000_000;
+export const CANDIDATE_DEMAND_FIELD_UNITS = Object.freeze({
+  residents: 'persons',
+  urban: 'persons',
+  rural: 'persons',
+  core: 'persons',
+  jobs: 'positions',
+  units: 'dwelling-units',
+  ruralHouseholds: 'households'
+});
 
 const STRUCTURE_FIELDS = Object.freeze(['urban', 'rural', 'main', 'satellite', 'town', 'village', 'hamlet', 'dispersed']);
 const AGE_SHARES = Object.freeze({ '0-4': 0.08, '5-14': 0.14, '15-24': 0.14, '25-44': 0.34, '45-64': 0.20, '65-79': 0.07, '80+': 0.03 });
@@ -253,6 +263,67 @@ export function buildCandidateDistrictPopulationInput(sources = {}) {
     },
     summary,
     hierarchy,
+    districts
+  });
+}
+
+/**
+ * Emit the isolated Demand contract rows from the GEO candidate baseline.
+ * `ruralHouseholds` is a household count, not people or housing units. The
+ * checked-in candidate sources do not contain a measured household count, so
+ * its value remains null and is never inferred from voters, population, or
+ * required dwelling units.
+ */
+export function buildCandidateDemandFixture(sources = {}, { period = '2026-01' } = {}) {
+  if (typeof period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+    fail('candidate Demand period must use YYYY-MM');
+  }
+  const input = buildCandidateDistrictPopulationInput(sources);
+  const districts = input.districts.map(row => ({
+    districtId: row.id,
+    period,
+    residents: row.population,
+    urban: row.urban,
+    rural: row.rural,
+    core: row.main,
+    jobs: row.jobs,
+    units: row.housingUnits,
+    ruralHouseholds: null,
+    ruralHouseholdsStatus: 'unknown',
+    baselineStatus: CANDIDATE_DISTRICT_INPUT_STATUS
+  }));
+  const summary = {
+    districts: districts.length,
+    residents: districts.reduce((total, row) => total + row.residents, 0),
+    urban: districts.reduce((total, row) => total + row.urban, 0),
+    rural: districts.reduce((total, row) => total + row.rural, 0),
+    core: districts.reduce((total, row) => total + row.core, 0),
+    ruralHouseholds: null,
+    ruralHouseholdsStatus: 'unknown'
+  };
+  if (summary.residents !== INITIAL_POPULATION || summary.residents !== summary.urban + summary.rural) {
+    fail('candidate Demand population does not conserve the 25,000,000-person baseline');
+  }
+  return freezeDeep({
+    schema: CANDIDATE_DEMAND_FIXTURE_SCHEMA,
+    version: 1,
+    sourceRevision: input.worldDesignVersion,
+    period,
+    status: CANDIDATE_DISTRICT_INPUT_STATUS,
+    productionApproved: false,
+    fieldUnits: CANDIDATE_DEMAND_FIELD_UNITS,
+    fieldDefinitions: {
+      core: 'Main-settlement residents, measured in persons.',
+      units: 'Candidate dwelling units; this is not a household count.',
+      ruralHouseholds: 'Count of rural resident households; null means no household-count source was provided.'
+    },
+    sources: {
+      population: input.sources.population,
+      structure: input.sources.structure,
+      housingUnits: input.sources.macroRegions,
+      ruralHouseholds: null
+    },
+    summary,
     districts
   });
 }
