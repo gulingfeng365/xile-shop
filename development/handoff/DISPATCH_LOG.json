@@ -768,6 +768,60 @@
       "evidence": "PR #22 / 847a8f8: 2/2 道路生命周期测试通过；PR21 SHARK 只有只读授权快照与对账，无施工授权、Receipt/退款写接口。请求 SHARK 提供授权/结算契约；未用 CITY 本地资金替代，入住迁移/通路连通/门牌历史待联调。",
       "previous": "ad007090125240329ebab3bbeb6817fa",
       "at": "2026-12-16T17:52:09.669220+00:00"
+    },
+    {
+      "id": "193c76e0620043f087ee4a8bb2d51439",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：development/city-reports/demand-versus-actual.md 与63市、296区CSV；计划/实际分离，主城面积仅按主城人口÷密度。",
+      "previous": "f4ef58a9c73847ce8f01e377fa8ae64e",
+      "at": "2026-12-16T17:55:04.745297+00:00"
+    },
+    {
+      "id": "5127b8d65fdc4bb5b3a405e80a88b377",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：site/city-lab-engine.mjs 仅计入已建状态并报告住宅/岗位缺口；seeded audit 见 development/city-reports/CITY-02.md。",
+      "previous": "046414ae9acd4b2e91ef655df6becd05",
+      "at": "2026-12-16T17:55:04.919770+00:00"
+    },
+    {
+      "id": "b57d76604ce14c8da872f881f5fdd15c",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：候选学位/门诊供需表、Ginkgo 人门比审计、22/22 地图和学校回归；病床/员工映射仍缺源。",
+      "previous": "8fd71b1a57424807821cea69b58c5805",
+      "at": "2026-12-16T17:55:05.091316+00:00"
+    },
+    {
+      "id": "3c7fec8491c740cd9cfb01e1c868f331",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：rural-capacity.mjs 为候选需求适配器、不会造 Place；5/5 通过，等待 MACRO ruralHouseholds。",
+      "previous": "ed2cb5c040b649c89b2a8160f2dd3171",
+      "at": "2026-12-16T17:55:05.270158+00:00"
+    },
+    {
+      "id": "770521093f4346749d083ad4bde8432d",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：City2D 楼层/房间键保留 plotId:floor，5/5 通过；桌面与触屏截图在 evidence/。",
+      "previous": "e8ee557f759d423ebaa73d77d9ee9817",
+      "at": "2026-12-16T17:55:05.448669+00:00"
+    },
+    {
+      "id": "c2563705595242538be37b9c54e58184",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "等待依赖",
+      "evidence": "PR #22，最终分支头 f75fe97：道路范围2/2通过；PR21 无施工授权/结算 Receipt API，已请求 SHARK；未本地代收，入住迁移、Place历史和通路连通仍待联调。",
+      "previous": "922f2b9719244319a66a682c0d8f8f3e",
+      "at": "2026-12-16T17:55:05.644094+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"

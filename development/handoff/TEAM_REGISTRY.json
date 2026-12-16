@@ -239,7 +239,7 @@
         "CITY-06"
       ],
       "state": "第一轮已提交待审查；CITY-06 等待 SHARK 施工授权与 Receipt 接口",
-      "lastCommit": "d117b40e6dfb2fd1b20517bb815718f51336f8a7",
+      "lastCommit": "f75fe9784b555dc6070e5e0d6bf28d023898b41d",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
       "blockers": "全国实际建筑库存与区级 Place crosswalk 缺失；乡村 Demand 尚无 ruralHouseholds；SHARK PR21 没有施工授权/结算 Receipt；入住迁移及道路完整连通需 LIFE/GEO 联调。",
       "modelVerification": "六名子代理使用已接受的 gpt-6-luna / max spawn overrides，任务期间六并发槽均启动；运行时模型标签不可见。主代理实际模型/session/effort 不能由当前工具核实。"
