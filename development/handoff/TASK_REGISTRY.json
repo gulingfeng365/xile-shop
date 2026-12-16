@@ -251,13 +251,13 @@
       ],
       "acceptance": "逐级差集、重叠、350000 多边形面积报告",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "波兰式海岸和偏远边界复核"
+      "issues": "候选边界和岛屿归属未获生产批准；现有拓扑闭合不证明现实海岸线。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-02",
@@ -279,13 +279,13 @@
       ],
       "acceptance": "主城63、卫星49、镇1451、村12000 的归属与距离异常表",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "复核其他农村居民点及散居容量"
+      "issues": "聚居点归属和人口总账自洽；空间分布仍是候选。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-03",
@@ -307,13 +307,13 @@
       ],
       "acceptance": "跨瓦片连续，提交喀斯特、丹霞、火山、冰川剖面",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "山地峡谷、荒漠、保护区与灾害成本"
+      "issues": "slopeDeg 为启发式值，不是工程坡度；高坡聚居点和铁路走廊需工程复核。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-04",
@@ -335,13 +335,13 @@
       ],
       "acceptance": "逆流、环与断流反例和路径图",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "湿地、洪泛、地下河、河谷带"
+      "issues": "两处入海末段精确 covers 判定存在浮点边界差；1e-9 km 容差通过。河湖连通和季节水文未建模。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-05",
@@ -363,13 +363,13 @@
       ],
       "acceptance": "逐区互斥、全国七类精确闭合，提交差额表",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "农牧、资源、植被适宜性和旅游价值"
+      "issues": "土地类别预算闭合不等于农艺适宜；7个筛查格待人工复核，保护区只有点无边界。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-06",
@@ -391,13 +391,13 @@
       ],
       "acceptance": "全量往返查询、折线里程及跨水穿山异常清单",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "优化分块生成、协同桥隧选线"
+      "issues": "桥隧统计是候选空间估计，不证明净空或施工可行；海运超出陆地索引。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "CITY-01",
@@ -425,13 +425,16 @@
       ],
       "acceptance": "输出63行市表及按区差额，主城面积仅用主城人口除密度",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "消除同质街区，复核街道和高楼比例"
+      "state": "待审查",
+      "delivery": "PR #22；63市、296区需求/规划/实际差额表已更新；规划与实际分开，全国实际库存仍未知。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/demand-versus-actual.md；city-demand-vs-actual.csv；district-demand-vs-actual.csv",
+        "主城面积按主城人口÷密度；63个城市实验样本偏置有效。"
+      ],
+      "issues": "全国实际建筑库存与区级 Place crosswalk 缺失；city-lab 样本不能计入全国已建量。",
+      "next": "等待 SHARK 审查 PR #22；补稳定 Place 到区级映射与真实库存快照。"
     },
     {
       "id": "CITY-02",
@@ -459,13 +462,16 @@
       ],
       "acceptance": "提交住户容量和商工岗位对照，禁止拉长道路充数",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "产权空间登记、出租与多中心办公区"
+      "state": "待审查",
+      "delivery": "PR #22；住宅与商工容量按已竣工实体统计，规划项目不计已建；种子审计验证住宅/岗位差额。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-02.md；seed city-02-audit",
+        "区域样本已建住宅 5,956 / 需求 1,100,989；岗位容量 7,584 / 需求 1,325,000；非全国总量。"
+      ],
+      "issues": "city-lab 与全国63市之间无稳定采样/地块对照；教育/医疗岗位与实体床位/座位仍需分项源。",
+      "next": "等待 SHARK 审查 PR #22；取得实际建筑登记与区级 capacity 单位。"
     },
     {
       "id": "CITY-03",
@@ -493,13 +499,16 @@
       ],
       "acceptance": "银杏中学与城乡样本的容量、服务半径、入口可达报告",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "大学、科研、文化、军营和联邦机关实体"
+      "state": "待审查",
+      "delivery": "PR #22；学校/医疗/机关容量与服务半径审计完成；银杏中学人门比标为装饰场景，不作学籍/雇员数据。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-03.md",
+        "指定 national works/schools/facades 测试 13/13；national-map 合并回归通过。"
+      ],
+      "issues": "候选座位/门诊量不是现存 Place 容量；医院床位与银杏中学员工映射无数据源。",
+      "next": "等待 SHARK 审查 PR #22；接入正式设施 ID、座位、床位与人员来源。"
     },
     {
       "id": "CITY-04",
@@ -527,13 +536,16 @@
       ],
       "acceptance": "抽查村、散居、农庄的住户与道路接入，提交缺口清单",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "集市、粮仓、农业加工和水电"
+      "state": "待审查",
+      "delivery": "PR #22；rural-capacity.mjs 仅生成 GEO/MACRO 候选容量，不写成已建 Place；乡村路网样本复核通过。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/world/rural-capacity.mjs 与 rural-capacity.test.mjs",
+        "村庄、农庄、散居及296区 Demand 适配检查通过；实测 rural-capacity 子项 5/5。"
+      ],
+      "issues": "MACRO ruralHouseholds 尚未提供；候选家庭容量不可作为建成住宅或入住记录。",
+      "next": "等待 SHARK 审查 PR #22 与 MACRO 提供 ruralHouseholds；再做农庄实际入住联调。"
     },
     {
       "id": "CITY-05",
@@ -561,13 +573,16 @@
       ],
       "acceptance": "验证楼层、门、物品与人物同层，出入返回原址，交录像",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "多数可进、重要场所多层、常驻人物和任务"
+      "state": "待审查",
+      "delivery": "PR #22；新 Place buildingId 接入动态多层电梯，旧 plotId:floor presence alias 保持；同层互动与入口已检查。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-05-room-links.md；CITY-PLACE-INTEGRATION.md",
+        "Place/room-link/society lifecycle 专项测试通过；/life 银杏中学桌面与触屏截图存 development/city-reports/evidence/。"
+      ],
+      "issues": "新旧身份仍通过旧门牌兼容；在线居民迁移到版本化 roomKey 未实现，非所有旧楼层都具备真实容量。",
+      "next": "等待 SHARK 审查 PR #22；与 LIFE 联调入住/迁址并扩展重要公共场所室内。"
     },
     {
       "id": "CITY-06",
@@ -595,13 +610,16 @@
       ],
       "acceptance": "提交并发防重、停工回滚、地址迁移和断路测试",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "桥轨、公共设施全生命周期及历史回放"
+      "state": "等待依赖",
+      "delivery": "PR #22；拆除/建设/Place 墓碑与稳定门牌、两端道路改线流程已接通；本地支付没有冒充 SHARK 授权或 Receipt。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-06.md；CITY-PLACE-INTEGRATION.md",
+        "national works 13/13、拆建道路生命周期 2/2、Place snapshot 墓碑与门牌回归通过；桌面/触屏入口截图已保存。"
+      ],
+      "issues": "SHARK PR21 尚无施工授权、结算/退款 Receipt 写接口；入住迁移、rollback、数据库并发防重的外部授权边界和公共路网完整连通未证明。",
+      "next": "等待 SHARK 提供授权、结算、退款 Receipt 契约；CITY 只在契约到达后联调该依赖。"
     },
     {
       "id": "MACRO-01",
@@ -1047,13 +1065,17 @@
       ],
       "acceptance": "交同机16档帧时间中位及p95、峰值内存、同屏数、边缘截图",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。",
-      "next": "分块、LOD、缓存淘汰和密集集会预算"
+      "state": "待审查",
+      "delivery": "优化建筑栅格签名/临时画布/命中顶点复用；扩展16朝向桌面与触屏性能测量。桌面整体未测得提速，风险保留给SHARK复核。",
+      "commit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "PR #24",
+        "帧时间及资源报告 development/handoff/visual-evidence/VISUAL-01/README.md",
+        "桌面/触屏各38样本，页面错误0"
+      ],
+      "issues": "第10朝向修改后p95 83ms；继续分析真实目标硬件上的旋转尾帧。",
+      "next": "SHARK审查后按回归结果决定验收或后续任务；不得标为已整合/已验收/已发布。"
     },
     {
       "id": "VISUAL-02",
@@ -1079,13 +1101,17 @@
       ],
       "acceptance": "交16档人门、楼路比例及淡出开关图",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。",
-      "next": "城乡风格、年龄体型、树木、室内层次"
+      "state": "待审查",
+      "delivery": "人物身高标尺进入 figure() 绘制；暖色银杏路夹具覆盖三种身高/16朝向；天气高质量档保留原粒子/雾层。",
+      "commit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "PR #24",
+        "32项Node测试通过",
+        "development/handoff/visual-evidence/VISUAL-03.md"
+      ],
+      "issues": "年龄体型和人物/门/阴影还需在最终入口做目测复核。",
+      "next": "SHARK审查后按回归结果决定验收或后续任务；不得标为已整合/已验收/已发布。"
     },
     {
       "id": "VISUAL-03",
@@ -1111,13 +1137,17 @@
       ],
       "acceptance": "交变体转身、动作衔接和穿插检查",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。",
-      "next": "第三人称动作、旧角色兼容及全屏资源回收"
+      "state": "待审查",
+      "delivery": "新增人物姿态landmark/步态/持物点适配器和边界测试；当前仍与街道Canvas actor绘制隔离。",
+      "commit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "PR #24",
+        "tools/city2d-character-rig.test.mjs",
+        "32项Node测试通过"
+      ],
+      "issues": "等待SHARK外观键和真实街道人物身份/绘制接口后接线验收；未声称已上线骨骼动画。",
+      "next": "SHARK审查后按回归结果决定验收或后续任务；不得标为已整合/已验收/已发布。"
     },
     {
       "id": "VISUAL-04",
@@ -1143,13 +1173,17 @@
       ],
       "acceptance": "交车辆16档、站台净空和物品锚点矩阵",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。",
-      "next": "多色车辆、特种外形、航空及室内资产"
+      "state": "待审查",
+      "delivery": "加入轿车、消防车、公交、轨距和列车共享单位及16朝向锚点检查；现有尺寸通过，未无依据改比例。",
+      "commit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "PR #24",
+        "tools/city2d-vehicle-scale.test.mjs",
+        "tools/city2d-rail-clearance.test.mjs；车辆/铁路相关测试通过"
+      ],
+      "issues": "目前是测量和回归，没有替换模型资源；后续按真实素材继续验收。",
+      "next": "SHARK审查后按回归结果决定验收或后续任务；不得标为已整合/已验收/已发布。"
     },
     {
       "id": "VISUAL-05",
@@ -1175,13 +1209,17 @@
       ],
       "acceptance": "交暂停不漂移、昼夜阴影和多档降级截图",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。",
-      "next": "降水、季节、生态与水岸"
+      "state": "待审查",
+      "delivery": "天气时间绑定社会模拟时钟，暂停时冻结；按视口像素选择天气质量并加入低强度昼夜色调。",
+      "commit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "PR #24",
+        "tools/city2d-weather-quality.test.mjs",
+        "tools/city2d-light.test.mjs；天气光照测试通过"
+      ],
+      "issues": "需要后续目标设备核对不同气候与昼夜实景层次。",
+      "next": "SHARK审查后按回归结果决定验收或后续任务；不得标为已整合/已验收/已发布。"
     },
     {
       "id": "VISUAL-06",
@@ -1207,13 +1245,17 @@
       ],
       "acceptance": "交390×844、横屏和桌面真实入口无遮挡截图与操作记录",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。",
-      "next": "移动端布局、键鼠、无障碍和旧入口回归"
+      "state": "待审查",
+      "delivery": "移动安全区及44px控件；真实入口覆盖桌面、390×844竖屏、844×390横屏旋转按钮与摇杆拖动。",
+      "commit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "PR #24",
+        "development/handoff/visual-evidence/VISUAL-06/touch-ui-report.json",
+        "三种视口自动验收通过；无控件溢出"
+      ],
+      "issues": "手机是Headless Chrome DPR1触屏模拟，需实体手机再验收。",
+      "next": "SHARK审查后按回归结果决定验收或后续任务；不得标为已整合/已验收/已发布。"
     }
   ]
 }

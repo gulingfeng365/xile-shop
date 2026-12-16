@@ -4,6 +4,7 @@ import {streetDesk} from './city2d-traffic-desk.js';
 let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
 import {stacks,libraryPanel} from './city2d-reading.js';
+import {addressFor,streetAddress,enterRoom as enterLinkedRoom,changeFloor as changeLinkedFloor,exitRoom as exitLinkedRoom} from './city2d-room-links.js';
 import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js';
 import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
@@ -263,6 +264,7 @@ function rebuild(){
   world.venues.set('school',southFronts[0]);
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,0,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
+  world.syncPlaces(society?.tradeSnapshot()?.places);
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
@@ -553,8 +555,17 @@ function interact(preferStall=false){
   else if(k==='exit'&&floor>1)enterFloor(world.venues.get(here()),world.venues.get(here()).tower?1:floor-1);
   else if(k==='counter')daily.counter();
   else if(k==='service')desk();
-  else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
+  else if(k==='shop'){
+   locNames.exit='超市出口';guideLines.exit='回到银杏路。';
+   roomLink=enterLinkedRoom('shop',1,streetAddress({x,y,door:'shop'}),'store');
+   locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')
+  }
+  else if(k==='exit'){
+   const point=street[locationId],fallback=point?streetAddress({x:point[0],y:point[1],door:locationId}):null;
+   const prior=exitLinkedRoom(currentRoomAddress(),fallback);
+   if(prior?.kind==='street'){x=prior.x;y=prior.y}else if(point)[x,y]=point;
+   roomLink=null;locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')
+  }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -2020,7 +2031,7 @@ function updateDetention(){
   if(room.service[3]!==text){room.service[3]=text;refresh()}
  }
 }
-let floor=1;
+let floor=1,roomLink=null;
 const shifts={
   civic:['设施维护室','检修灯光','站务员'],education:['自然实验室','整理标本','实验员'],
   office:['城市设计室','校对图纸','建筑师'],healthcare:['医护培训室','整理物资','护士长'],
@@ -2039,6 +2050,8 @@ function elevator(lot){
  modal.showModal()
 }
 function enterFloor(lot,n){
+  const prior=locationId==='street'?streetAddress({x,y,door:lot.plotId}):currentRoomAddress();
+  const sameBuilding=indoor()&&locationId===lot.plotId;
   floor=n;
   const library=lot.plotId==='school'||lot.schoolIndex!=null;
   const up=n>1,office=library||lot.sector!=null&&lot.h>=140;
@@ -2093,6 +2106,8 @@ function enterFloor(lot,n){
    guideLines.service=room.service[3];locNames.stairs=officeInfo.hall;
    if(!up)room.stairs[3]='前往'+officeInfo.hall
   }
+  const roomType=room.seat?'classroom':library&&n===3?'library':lot.use==='healthcare'&&n===1?'clinic':lot.schoolIndex!=null&&n===2?'training':n===1?'lobby':'main';
+  roomLink=sameBuilding?changeLinkedFloor(roomLink||prior,n,roomType):enterLinkedRoom(lot.buildingId||lot.plotId,n,prior,roomType,lot.plotId);
   roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
   locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
@@ -3055,7 +3070,14 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
   return nearbyPerson.name+' 收到了花 · 交情 '+remember(nearbyPerson,2)
  }
 });
-const roomKey=()=>indoor()?locationId+':'+(inStore()?1:floor):'street';
+function currentRoomAddress(){
+ if(!indoor())return streetAddress({x,y});
+ const legacyBuildingId=locationId,lot=world?.venues.get(legacyBuildingId),buildingId=lot?.buildingId||legacyBuildingId,level=inStore()?1:floor;
+ if(roomLink?.buildingId===buildingId&&roomLink.legacyBuildingId===legacyBuildingId&&roomLink.floor===level)return roomLink;
+ const kind=inStore()?'store':inMetro()?'platform':inDetention()?'holding':room?.seat?'classroom':lot?.schoolIndex!=null&&level===3?'library':lot?.use==='healthcare'&&level===1?'clinic':lot?.schoolIndex!=null&&level===2?'training':level===1?'lobby':'main';
+ return addressFor(buildingId,level,kind,null,legacyBuildingId)
+}
+const roomKey=()=>currentRoomAddress().legacyRoom;
 const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
 function cabinetId(){
  const lot=world.venues.get(locationId);return lot.city*12+lot.sector
@@ -3224,7 +3246,7 @@ society=connect(({i,j,id,name},navigate)=>{
   refreshMeetings(projects);
   if(indoor()&&!passage?.leg.controls)return;
   world.syncWorks(society?.tradeSnapshot()?.works);
-  world.syncSites(development);world.syncFronts(firms);
+  world.syncSites(development);world.syncPlaces(society?.tradeSnapshot()?.places);world.syncFronts(firms);
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){

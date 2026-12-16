@@ -25,6 +25,7 @@ const STAGES = Object.freeze([
   'completed', 'active', 'maintenance', 'conversion', 'retired', 'demolition'
 ]);
 const STAGE_ORDER = new Map(STAGES.map((stage, index) => [stage, index]));
+const BUILT_STATUSES = new Set(['completed', 'active', 'maintenance']);
 const VALID_USES = new Set(['residential', 'retail', 'office', 'education', 'healthcare', 'industrial', 'civic', 'park']);
 const WORLD_MIN = 0;
 const MAX_EVENTS = 20_000;
@@ -34,6 +35,14 @@ const MAX_PLOTS = 100_000;
 const BASE_POPULATION = 4_800 * CITY_SCALE;
 const BASE_JOBS = 2_650 * CITY_SCALE;
 const BASE_BUDGET = 48_000_000 * CITY_SCALE;
+// The XLC main-settlement candidate uses a 2.319-person household and 94%
+// occupancy. Keep these as explicit sandbox assumptions until Demand supplies
+// an authoritative per-settlement household profile.
+const HOUSEHOLD_SIZE = 2.319;
+const TARGET_HOUSING_OCCUPANCY = 0.94;
+const TARGET_JOB_OCCUPANCY = 0.86;
+const APARTMENT_UNITS_PER_FLOOR = 4;
+const JOBS_PER_COMMERCIAL_FLOOR = 6;
 
 const clone = value => typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
@@ -185,8 +194,25 @@ function buildingOrdinal(plots, plotId) {
   return plots.slice(0, index + 1).filter(plot => plot.landUse !== 'park').length;
 }
 
-function buildingFor(plot, number, worldMs, rand, status = 'active') {
-  const floors = plot.landUse === 'park' ? 0 : plot.landUse === 'residential' ? 4 + Math.floor(rand() * 5) : plot.landUse === 'office' ? 5 + Math.floor(rand() * 7) : 2 + Math.floor(rand() * 3);
+function isDetachedResidential(plot) {
+  return plot.landUse === 'residential' && ['rural', 'village'].includes(plot.district);
+}
+
+function buildingFor(plot, number, worldMs, rand, status = 'active', floorOverride = null) {
+  const residentialFloorRoll = plot.landUse === 'residential' ? rand() : null;
+  const generatedFloors = plot.landUse === 'park' ? 0 : plot.landUse === 'residential' ? (isDetachedResidential(plot) ? 2 : 4 + Math.floor(residentialFloorRoll * 5)) : plot.landUse === 'office' ? 5 + Math.floor(rand() * 7) : 2 + Math.floor(rand() * 3);
+  const floors = Number.isSafeInteger(floorOverride) && floorOverride >= 0 ? floorOverride : generatedFloors;
+  const detached = isDetachedResidential(plot);
+  const mixedUse = plot.landUse === 'residential' && plot.zoning === 'residential-mixed';
+  const hasCommercialUse = ['retail', 'office', 'education', 'healthcare', 'industrial'].includes(plot.landUse);
+  const commercialFloors = hasCommercialUse ? floors : mixedUse ? 1 : 0;
+  const residentialFloors = plot.landUse === 'residential' ? (mixedUse ? Math.max(0, floors - commercialFloors) : floors) : 0;
+  const unitsPerFloor = plot.landUse === 'residential' ? (detached ? 1 : APARTMENT_UNITS_PER_FLOOR) : 0;
+  // A detached home is one dwelling across the whole structure. Apartment
+  // counts use dwelling floors only, so a mixed-use ground floor adds jobs.
+  const units = detached ? 1 : residentialFloors * unitsPerFloor;
+  const jobsPerFloor = commercialFloors > 0 ? JOBS_PER_COMMERCIAL_FLOOR : 0;
+  const jobCapacity = commercialFloors * jobsPerFloor;
   const footprint = { x: plot.bounds.x + 1, z: plot.bounds.z + 1, width: plot.bounds.width - 2, depth: plot.bounds.depth - 2 };
   return {
     buildingId: id('building-ginkgo', number),
@@ -200,8 +226,14 @@ function buildingFor(plot, number, worldMs, rand, status = 'active') {
     height: floors ? 3.2 * floors : 0,
     footprint,
     entrances: floors ? [{ entranceId: `${id('building-ginkgo', number)}-main`, x: footprint.x + footprint.width / 2, z: footprint.z + footprint.depth, access: 'public' }] : [],
-    units: plot.landUse === 'residential' ? floors * 4 : 0,
-    jobs: ['retail', 'office', 'education', 'healthcare', 'industrial'].includes(plot.landUse) ? floors * 6 : 0,
+    dwellingType: plot.landUse === 'residential' ? detached ? 'detached' : mixedUse ? 'mixed-use-apartment' : 'apartment' : null,
+    residentialFloors,
+    unitsPerFloor,
+    units,
+    commercialFloors,
+    jobsPerFloor,
+    jobCapacity,
+    jobs: jobCapacity,
     quality: Math.round((0.72 + rand() * 0.25) * 100) / 100,
     constructionCost: Math.round((plot.area * (floors || 1) * 480) / 100) * 100,
     ownerId: plot.ownerId,
@@ -221,11 +253,46 @@ function initialBuildings(seed, plots, startWorldMs) {
 }
 
 function metricSnapshot(state) {
-  const residential = state.buildings.filter(b => b.use === 'residential' && ['active', 'maintenance'].includes(b.status));
-  const offices = state.buildings.filter(b => ['office', 'retail', 'education', 'healthcare', 'industrial'].includes(b.use) && ['active', 'maintenance'].includes(b.status));
+  const residential = state.buildings.filter(b => b.use === 'residential' && BUILT_STATUSES.has(b.status));
   const housingUnits = residential.reduce((sum, b) => sum + b.units, 0);
-  const jobs = offices.reduce((sum, b) => sum + b.jobs, 0);
-  return { housingUnits, jobs, occupiedHousing: Math.round(housingUnits * state.metrics.occupancyRate) };
+  // Capacity is counted from active, built entities only. Projects and reserved
+  // plots are deliberately excluded until their buildings enter the stock.
+  const jobCapacity = state.buildings.reduce((sum, b) => sum + (BUILT_STATUSES.has(b.status) ? (b.jobCapacity ?? b.jobs ?? 0) : 0), 0);
+  return { housingUnits, jobCapacity };
+}
+
+function reconcileDemandCapacity(state) {
+  const totals = metricSnapshot(state);
+  const households = Math.max(0, int(state.metrics.households, 0));
+  const jobs = Math.max(0, int(state.metrics.jobs, 0));
+  const requiredHousingUnits = households ? Math.ceil(households / TARGET_HOUSING_OCCUPANCY) : 0;
+  const occupiedHousingUnits = Math.min(totals.housingUnits, households);
+  const vacantHousingUnits = Math.max(0, totals.housingUnits - households);
+  const housingShortfall = Math.max(0, requiredHousingUnits - totals.housingUnits);
+  const unhousedHouseholds = Math.max(0, households - totals.housingUnits);
+  const vacantJobs = Math.max(0, totals.jobCapacity - jobs);
+  const jobShortfall = Math.max(0, jobs - totals.jobCapacity);
+
+  state.metrics.housingUnits = totals.housingUnits;
+  state.metrics.requiredHousingUnits = requiredHousingUnits;
+  state.metrics.occupiedHousingUnits = occupiedHousingUnits;
+  state.metrics.vacantHousingUnits = vacantHousingUnits;
+  state.metrics.housingShortfall = housingShortfall;
+  state.metrics.unhousedHouseholds = unhousedHouseholds;
+  state.metrics.residentCapacity = Math.round(totals.housingUnits * HOUSEHOLD_SIZE);
+  state.metrics.targetResidentCapacity = Math.round(totals.housingUnits * TARGET_HOUSING_OCCUPANCY * HOUSEHOLD_SIZE);
+  state.metrics.householdSize = HOUSEHOLD_SIZE;
+  state.metrics.targetHousingOccupancy = TARGET_HOUSING_OCCUPANCY;
+  state.metrics.occupancyRate = totals.housingUnits ? occupiedHousingUnits / totals.housingUnits : 0;
+  state.metrics.housingVacancyRate = totals.housingUnits ? vacantHousingUnits / totals.housingUnits : 1;
+  state.metrics.jobCapacity = totals.jobCapacity;
+  state.metrics.vacantJobs = vacantJobs;
+  state.metrics.jobShortfall = jobShortfall;
+  state.metrics.jobVacancyRate = totals.jobCapacity ? vacantJobs / totals.jobCapacity : 0;
+  state.metrics.housingDemand = clamp((households - totals.housingUnits * TARGET_HOUSING_OCCUPANCY) / Math.max(1, households), 0, 0.95);
+  state.metrics.officeDemand = clamp((jobs - totals.jobCapacity * TARGET_JOB_OCCUPANCY) / Math.max(1, jobs), 0, 0.95);
+  state.metrics.employmentRate = state.metrics.population > 0 ? clamp(jobs / state.metrics.population, 0, 0.98) : 0;
+  return totals;
 }
 
 function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorldMs = 0, scenario = {}, scope = 'region' } = {}) {
@@ -254,24 +321,25 @@ function createState({ seed = 'ginkgo-road-v1', cityId = 'ginkgo-lab', startWorl
     eventSequence: 0,
     metrics: {
       population: 4_800 * scale,
-      households: Math.round(4_800 * scale * .4),
+      households: Math.round((4_800 * scale) / HOUSEHOLD_SIZE),
       jobs: 2_650 * scale,
       basePopulation: 4_800 * scale,
       baseJobs: 2_650 * scale,
       simulationStartWorldMs: startWorldMs,
-      occupancyRate: 0.88,
-      housingDemand: 0.08,
-      officeDemand: 0.05,
+      occupancyRate: TARGET_HOUSING_OCCUPANCY,
+      housingDemand: 0,
+      officeDemand: 0,
       publicBudget: 48_000_000 * scale,
       basePublicBudget: 48_000_000 * scale,
       taxRevenue: 0,
       constructionSpend: 0,
       infrastructureSpend: 0,
-      employmentRate: 0.55,
+      employmentRate: 2_650 / 4_800,
       trafficDemand: 0,
       lastUpdatedWorldMs: startWorldMs
     }
   };
+  reconcileDemandCapacity(state);
   event(state, 'city-created', startWorldMs, { cityId, seed: state.seed, roads: state.roads.length, plots: state.plots.length });
   buildings.forEach(building => event(state, 'building-active', startWorldMs, { buildingId: building.buildingId, plotId: building.plotId, use: building.use }));
   return state;
@@ -308,17 +376,19 @@ function availablePlot(state, requestedPlotId, use = null) {
 }
 
 function demandUse(state) {
-  const housing = state.metrics.housingDemand * (state.scenario?.housingBias ?? 1);
-  const office = state.metrics.officeDemand * (state.scenario?.officeBias ?? 1);
+  const households = Math.max(0, int(state.metrics.households, 0));
+  const jobs = Math.max(0, int(state.metrics.jobs, 0));
+  const housing = clamp((households - (state.metrics.housingUnits || 0) * TARGET_HOUSING_OCCUPANCY) / Math.max(1, households), 0, 1) * (state.scenario?.housingBias ?? 1);
+  const office = clamp((jobs - (state.metrics.jobCapacity || 0) * TARGET_JOB_OCCUPANCY) / Math.max(1, jobs), 0, 1) * (state.scenario?.officeBias ?? 1);
   if (housing >= office && housing >= .12) return 'residential';
-  if (office > housing && office >= .12) return 'office';
+  if (office > housing && office >= .10) return 'office';
   return null;
 }
 
 function createProject(state, { requestId, plot, use, ownerId, worldMs, budget }) {
   const number = buildingOrdinal(state.plots, plot.plotId);
   const rand = random(`${state.seed}:${plot.plotId}:${number}`);
-  const floors = use === 'residential' ? 5 + Math.floor(rand() * 3) : 6 + Math.floor(rand() * 4);
+  const floors = use === 'residential' ? (isDetachedResidential(plot) ? 2 : 5 + Math.floor(rand() * 3)) : 6 + Math.floor(rand() * 4);
   const projectId = `project-${state.cityId}-${String(number).padStart(3, '0')}`;
   const cost = Math.round(plot.area * floors * (use === 'office' ? 720 : 560));
   if (budget < cost) return null;
@@ -414,13 +484,9 @@ function updateDemand(state, worldMs) {
   const years = Math.max(0, worldMs - state.metrics.simulationStartWorldMs) / WORLD_YEAR_MS;
   const growth = Math.min(0.18, years * (state.scenario?.populationGrowth ?? DEFAULT_SCENARIO.populationGrowth));
   state.metrics.population = Math.round(state.metrics.basePopulation * (1 + growth));
-  state.metrics.households = Math.round(state.metrics.population * .4);
-  const totals = metricSnapshot(state);
+  state.metrics.households = Math.round(state.metrics.population / HOUSEHOLD_SIZE);
   state.metrics.jobs = Math.round(state.metrics.baseJobs * (1 + Math.min(.12, years * (state.scenario?.jobGrowth ?? DEFAULT_SCENARIO.jobGrowth))));
-  state.metrics.occupancyRate = clamp(state.metrics.households / Math.max(1, totals.housingUnits), .72, .99);
-  state.metrics.housingDemand = clamp((state.metrics.households - totals.housingUnits * .9) / Math.max(1, state.metrics.households), 0, .95);
-  state.metrics.officeDemand = clamp((state.metrics.jobs - totals.jobs * .86) / Math.max(1, state.metrics.jobs), 0, .95);
-  state.metrics.employmentRate = clamp(state.metrics.jobs / Math.max(1, state.metrics.population), .35, .98);
+  reconcileDemandCapacity(state);
   state.metrics.trafficDemand = Math.round(state.metrics.population * .55 + state.metrics.jobs * .35);
   recalculateTransport(state);
   state.metrics.taxRevenue = Math.round(years * (state.metrics.population * 150 + state.metrics.jobs * 250));
@@ -443,7 +509,7 @@ function evolveProject(state, project, worldMs) {
   if (next.complete) {
     const plot = state.plots.find(item => item.plotId === project.plotId);
     const building = {
-      ...buildingFor(plot, Number(project.buildingId.slice(-3)), worldMs, random(`${state.seed}:${project.projectId}:building`), 'completed'),
+      ...buildingFor(plot, Number(project.buildingId.slice(-3)), worldMs, random(`${state.seed}:${project.projectId}:building`), 'completed', project.floors),
       buildingId: project.buildingId,
       use: project.use,
       ownerId: project.ownerId,
@@ -508,6 +574,7 @@ export function advanceCity(inputState, clock) {
       event(state, 'building-maintenance', snapshot.worldMs, { buildingId: building.buildingId, plotId: building.plotId });
     }
   });
+  reconcileDemandCapacity(state);
   event(state, 'city-settled', snapshot.worldMs, { elapsedWorldMs: elapsed, population: state.metrics.population, housingDemand: state.metrics.housingDemand, officeDemand: state.metrics.officeDemand });
   return { state, advanced: true, elapsedWorldMs: elapsed };
 }

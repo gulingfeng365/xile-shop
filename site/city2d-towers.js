@@ -6,6 +6,16 @@ export const storeyMetres=lot=>lot.use==='residential'?3.05:3.45;
 export const storeyHeight=lot=>storeyMetres(lot)*metre*heightFactor(groundPitch);
 export const upperWidth=lot=>Math.round(lot.w*(.84+((lot.id*7)%6)*.022));
 export const towerExtent=lot=>Math.ceil(240+lot.tower.floors*storeyHeight(lot));
+function stableBuildingSeed(id){
+ let seed=2166136261;
+ for(const char of String(id))seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
+ return seed
+}
+export function placeTower({buildingId,floors,use,city=0}={}){
+ if(!Number.isSafeInteger(floors)||floors<3)return null;
+ const seed=stableBuildingSeed(buildingId);
+ return {floors,variant:seed%finishes.length,style:use==='residential'?0:1+(seed>>>5)%3,city:Math.max(0,Math.min(2,city))}
+}
 export const skylineReach=Math.ceil(240+36*3.45*metre*heightFactor(groundPitch));
 import {expansion,regionStyle} from './city2d-cities.js';
 // The frontage and door are the existing parcel's. Tall elevations are drawn
@@ -19,8 +29,10 @@ export const finishes=[
  ['#d98e63','#98533c','#ffda90','#5b725b','#7aa2a4']
 ];
 export function skyline(tile,i,j){
+ for(const lot of tile.lots)if(lot.tower)(tile.towers??=[]).push(lot);
+ if(tile.place?.village||tile.place?.canal)return;
  const area=tile.place?.area;
- if(!area||area.village||tile.place.canal)return;
+ if(!area)return;
  const city=regionStyle(area.city),region=expansion[area.city-3];
  if(region&&region.i===i&&region.j===j)return;
  const distances=region?[[region.i,region.j],[region.left+18,region.top+18],[region.left+53,region.top+42]]:[[[63,4],[81,2],[100,-11],[112,15]],[[422,172],[391,156],[375,141]],[[210,78],[195,68]]][city];

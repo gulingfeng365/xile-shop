@@ -1,5 +1,6 @@
 import {cartBay} from './city2d-market.js';
 import {workLayer,replacePlots} from './city2d-works.js';
+import {indexCityPlaces} from './city2d-place.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
 import {countryside,urbanFootprint} from './city2d-nation.js';
@@ -113,6 +114,19 @@ export function expand(world,years,register,survey=false){
     for(const key of new Set([...prev.keys(),...next.keys()])){
       const old=cache.get(key);
       if(!old||JSON.stringify(prev.get(key))===JSON.stringify(next.get(key)))continue;
+      cache.delete(key);register(old,false);
+      for(const lot of old.lots)world.venues.delete(lot.plotId);
+      at(old.x,old.y).changed=true
+    }
+  }
+  let places=new Map();
+  function syncPlaces(records=[]){
+    const next=indexCityPlaces(records),previous=places;places=next;
+    for(const sourcePlotId of new Set([...previous.keys(),...next.keys()])){
+      const oldPlace=previous.get(sourcePlotId),newPlace=next.get(sourcePlotId);
+      if(JSON.stringify(oldPlace)===JSON.stringify(newPlace))continue;
+      const key=(newPlace||oldPlace)?.sourceBlock.key,old=cache.get(key);
+      if(!old)continue;
       cache.delete(key);register(old,false);
       for(const lot of old.lots)world.venues.delete(lot.plotId);
       at(old.x,old.y).changed=true
@@ -244,7 +258,7 @@ export function expand(world,years,register,survey=false){
     const school=schoolSites.get(key);
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
-    if(record)replacePlots(plots,record);
+    if(record)replacePlots(plots,record,places);
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
     if(record){
       tile.roadWorks=record.pending;
@@ -306,5 +320,5 @@ export function expand(world,years,register,survey=false){
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks,syncPlaces})
 }

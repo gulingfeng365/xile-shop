@@ -3,6 +3,1042 @@
   "created": "2026-12-16T17:08:49+00:00",
   "version": "1.0",
   "status": "接管快照，非发布批准",
-  "events": [],
+  "events": [
+    {
+      "id": "12693628dc0340198236d519d038d8f4",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 01 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.219983+00:00"
+    },
+    {
+      "id": "a7bdd2b1c0284bd384593e170496638a",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 01 已回报领取与基准核验。",
+      "previous": "12693628dc0340198236d519d038d8f4",
+      "at": "2026-12-16T17:18:57.282155+00:00"
+    },
+    {
+      "id": "c0c4652ee22640a0be4f9f957e6f4814",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "a7bdd2b1c0284bd384593e170496638a",
+      "at": "2026-12-16T17:18:57.340198+00:00"
+    },
+    {
+      "id": "9a1eb6cbb5764f62bbb8789d009d35b0",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 02 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.437480+00:00"
+    },
+    {
+      "id": "7c3db2bc88ad488f9d06e411169474af",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 02 已回报领取与基准核验。",
+      "previous": "9a1eb6cbb5764f62bbb8789d009d35b0",
+      "at": "2026-12-16T17:18:57.500884+00:00"
+    },
+    {
+      "id": "2542e95b18fc4e59bf5ba61de527219b",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "7c3db2bc88ad488f9d06e411169474af",
+      "at": "2026-12-16T17:18:57.557962+00:00"
+    },
+    {
+      "id": "1a879bb103624a459b9f992f82f38521",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 03 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.613677+00:00"
+    },
+    {
+      "id": "2b15df74d3674728b22cfb1352c2b168",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 03 已回报领取与基准核验。",
+      "previous": "1a879bb103624a459b9f992f82f38521",
+      "at": "2026-12-16T17:18:57.686515+00:00"
+    },
+    {
+      "id": "c152c0b0fee148118570a1b6af0bd9df",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "2b15df74d3674728b22cfb1352c2b168",
+      "at": "2026-12-16T17:18:57.745890+00:00"
+    },
+    {
+      "id": "26d02d65d93e4f9da7ecaa303545274b",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 04 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.805876+00:00"
+    },
+    {
+      "id": "153c78f74af94f0f876d3cdb6c5a214d",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 04 已回报领取与基准核验。",
+      "previous": "26d02d65d93e4f9da7ecaa303545274b",
+      "at": "2026-12-16T17:18:57.861198+00:00"
+    },
+    {
+      "id": "f66b60f0787a4fa69674e8ac2e4ddf0f",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "153c78f74af94f0f876d3cdb6c5a214d",
+      "at": "2026-12-16T17:18:57.916378+00:00"
+    },
+    {
+      "id": "2f233c22035749919979562f137a429e",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 05 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.971883+00:00"
+    },
+    {
+      "id": "416d9d90e0144ef2ba29096f43db8cb7",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 05 已回报领取与基准核验。",
+      "previous": "2f233c22035749919979562f137a429e",
+      "at": "2026-12-16T17:18:58.054002+00:00"
+    },
+    {
+      "id": "3bf64cb522c74ea398ada4b1eeea81b1",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "416d9d90e0144ef2ba29096f43db8cb7",
+      "at": "2026-12-16T17:18:58.140813+00:00"
+    },
+    {
+      "id": "9ce326fa2d4c4551b4b3f103e87a28ae",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 06 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:58.243807+00:00"
+    },
+    {
+      "id": "54226c8067224789a1823615e8e1a160",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 06 已回报领取与基准核验。",
+      "previous": "9ce326fa2d4c4551b4b3f103e87a28ae",
+      "at": "2026-12-16T17:18:58.307497+00:00"
+    },
+    {
+      "id": "69b5b34d28f34d83b3d7b69c9c3cfebd",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "54226c8067224789a1823615e8e1a160",
+      "at": "2026-12-16T17:18:58.359703+00:00"
+    },
+    {
+      "id": "e6a78640edcc41c284fef53a087bc618",
+      "by": "SHARK",
+      "task": "LIFE-02",
+      "state": "等待依赖",
+      "evidence": "待 LIFE 原会话认领：隔离回归发现私人帮忙回执泄露给无关玩家。候选补丁仅供 LIFE 审查，未并入 SHARK、未直发。",
+      "previous": null,
+      "at": "2026-12-16T17:18:58.409009+00:00"
+    },
+    {
+      "id": "db13d5203fb042728a3fbf40e9c6af40",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "c0c4652ee22640a0be4f9f957e6f4814",
+      "at": "2026-12-16T17:21:05.841174+00:00"
+    },
+    {
+      "id": "29fffc9fc97c4cbab486a5b332c5b35e",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "2542e95b18fc4e59bf5ba61de527219b",
+      "at": "2026-12-16T17:21:05.881957+00:00"
+    },
+    {
+      "id": "10b75ac47de84ff8b52cc41a3a69666c",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "c152c0b0fee148118570a1b6af0bd9df",
+      "at": "2026-12-16T17:21:05.924824+00:00"
+    },
+    {
+      "id": "e63ce7b9b87b45cbb18bec142803a238",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "f66b60f0787a4fa69674e8ac2e4ddf0f",
+      "at": "2026-12-16T17:21:05.969422+00:00"
+    },
+    {
+      "id": "b340afed13554a28a2ead363fddb68b1",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "3bf64cb522c74ea398ada4b1eeea81b1",
+      "at": "2026-12-16T17:21:06.013202+00:00"
+    },
+    {
+      "id": "55c0e92dfe704378ae62598dd078ff85",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "69b5b34d28f34d83b3d7b69c9c3cfebd",
+      "at": "2026-12-16T17:21:06.068352+00:00"
+    },
+    {
+      "id": "182ca6548e8d46e292c82df0acdb2777",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "待整合",
+      "evidence": "暂停、畸形时钟、时钟倒退拒写；游戏年成长及离线继承测试通过。正式 Actor 稳定角色映射待联调。",
+      "previous": "db13d5203fb042728a3fbf40e9c6af40",
+      "at": "2026-12-16T17:21:06.120444+00:00"
+    },
+    {
+      "id": "d07a8e7120fe43e4b0bf5795cabd9037",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "待整合",
+      "evidence": "同一法条判定，离线重大投票等待，地域/任期/版本核验通过。正式法案双证写入仍待联调。",
+      "previous": "29fffc9fc97c4cbab486a5b332c5b35e",
+      "at": "2026-12-16T17:21:06.169559+00:00"
+    },
+    {
+      "id": "80fb4433d0924706a868bc1f726509e4",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "待整合",
+      "evidence": "同事件去重、跨日回忆、条件追问和跨账户隔离用例通过；真实 LIFE 目击供方待接。",
+      "previous": "10b75ac47de84ff8b52cc41a3a69666c",
+      "at": "2026-12-16T17:21:06.212039+00:00"
+    },
+    {
+      "id": "fe93bb061b9b4f359326206dfb7acb88",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "待整合",
+      "evidence": "对账、冻结回滚、同号重放和差额检测通过；MACRO 与合作银行记账单位不凭推断接入。",
+      "previous": "e63ce7b9b87b45cbb18bec142803a238",
+      "at": "2026-12-16T17:21:06.256667+00:00"
+    },
+    {
+      "id": "b2aa77681a634b03a2b13f26a31d55ad",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "待整合",
+      "evidence": "双连接、失败回滚、重开、五次争用后重试均通过。长周期压力和真实吞吐待测。",
+      "previous": "b340afed13554a28a2ead363fddb68b1",
+      "at": "2026-12-16T17:21:06.306241+00:00"
+    },
+    {
+      "id": "ea7c5e9342154e2f8d33f469f9b7bb5e",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "待整合",
+      "evidence": "指定命令 30/30、全国 51/51、扩展 69/69（与指定项有重叠）；构建通过；银杏路和全国入口桌面/移动模拟 4 组通过。",
+      "previous": "55c0e92dfe704378ae62598dd078ff85",
+      "at": "2026-12-16T17:21:06.350983+00:00"
+    },
+    {
+      "id": "637954b632a24feb8b67a98dd9cdbdda",
+      "by": "GEO",
+      "task": "GEO-01",
+      "state": "已领取",
+      "evidence": "已从 handoff/six-teams-v1@dc73b569 建立 /workspace/xl-GEO 的 team/geo-v1；领取边界/行政拓扑审计，由本任务树子代理 /root/geo01_boundary 执行，配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:23:31.762287+00:00"
+    },
+    {
+      "id": "15b9f2a3b8a4498ba3e6f809c784a9ed",
+      "by": "GEO",
+      "task": "GEO-02",
+      "state": "已领取",
+      "evidence": "已领取聚居点审计，由 /root/geo02_settlements 执行，隔离分支 team/geo-02-settlements；配置 gpt-6-luna/max。当前环境 shapely 缺失，先做 JSON 审计，根代理另查依赖。",
+      "previous": null,
+      "at": "2026-12-16T17:23:31.845215+00:00"
+    },
+    {
+      "id": "906409e47b2f4e7b8e7208d8ace2f567",
+      "by": "GEO",
+      "task": "GEO-03",
+      "state": "已领取",
+      "evidence": "已领取地形/地质审计，由 /root/geo03_terrain 执行，隔离分支 team/geo-03-terrain；配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:23:31.917434+00:00"
+    },
+    {
+      "id": "6411730c86c341089ec91199c6871786",
+      "by": "GEO",
+      "task": "GEO-04",
+      "state": "已领取",
+      "evidence": "已领取水文审计，由 /root/geo04_hydrology 执行，隔离分支 team/geo-04-hydrology；配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:23:31.973234+00:00"
+    },
+    {
+      "id": "e7c9aa466e7d4e319945565cdfaba121",
+      "by": "GEO",
+      "task": "GEO-05",
+      "state": "已领取",
+      "evidence": "已领取生态/土地审计，由 /root/geo05_ecology 执行，隔离分支 team/geo-05-ecology；配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:23:32.012753+00:00"
+    },
+    {
+      "id": "aa3908792b4a47ffa5ffe8bd67939752",
+      "by": "GEO",
+      "task": "GEO-06",
+      "state": "已领取",
+      "evidence": "已领取交通/空间索引审计，由 /root/geo06_transport_index 执行，隔离分支 team/geo-06-transport-index；配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:23:32.051082+00:00"
+    },
+    {
+      "id": "d992e140fee941cd86b44ebb9b05e4ea",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "已领取",
+      "evidence": "由 /root/city_01 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-01，分支 agents/city-01；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:40.293472+00:00"
+    },
+    {
+      "id": "fae4c860aee54510874e7be27061af0c",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_01 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "d992e140fee941cd86b44ebb9b05e4ea",
+      "at": "2026-12-16T17:23:40.463374+00:00"
+    },
+    {
+      "id": "7112718c25054e1788dcadcb89a17333",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "已领取",
+      "evidence": "由 /root/city_02 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-02，分支 agents/city-02；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:40.634060+00:00"
+    },
+    {
+      "id": "fc9a070923134baf98db4ac933836458",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_02 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "7112718c25054e1788dcadcb89a17333",
+      "at": "2026-12-16T17:23:40.813706+00:00"
+    },
+    {
+      "id": "1c39093f35b340bda567a1ee079477af",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "已领取",
+      "evidence": "由 /root/city_03 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-03，分支 agents/city-03；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:40.975609+00:00"
+    },
+    {
+      "id": "5fbce499b21b47ee8376156a24730298",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_03 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "1c39093f35b340bda567a1ee079477af",
+      "at": "2026-12-16T17:23:41.147201+00:00"
+    },
+    {
+      "id": "097bb83211e0437596a2db2fd8b3c866",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "已领取",
+      "evidence": "由 /root/city_04 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-04，分支 agents/city-04；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:41.318048+00:00"
+    },
+    {
+      "id": "f286c5e706c54fdcaa0bfde7ec40d05b",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_04 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "097bb83211e0437596a2db2fd8b3c866",
+      "at": "2026-12-16T17:23:41.492268+00:00"
+    },
+    {
+      "id": "b6f94697eaa34eedbe1c5815fca5cd5b",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "已领取",
+      "evidence": "由 /root/city_05 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-05，分支 agents/city-05；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:41.666849+00:00"
+    },
+    {
+      "id": "600e16bd29e044f3a57bedc500d57764",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_05 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "b6f94697eaa34eedbe1c5815fca5cd5b",
+      "at": "2026-12-16T17:23:41.843451+00:00"
+    },
+    {
+      "id": "495998f82bf542b097466e2c70afdd4d",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "已领取",
+      "evidence": "由 /root/city_06 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-06，分支 agents/city-06；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:42.021652+00:00"
+    },
+    {
+      "id": "ad007090125240329ebab3bbeb6817fa",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_06 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "495998f82bf542b097466e2c70afdd4d",
+      "at": "2026-12-16T17:23:42.189068+00:00"
+    },
+    {
+      "id": "2e9eff19a70c49cfb52a65d962203167",
+      "by": "GEO",
+      "task": "GEO-01",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo01_boundary 已启动，按单岗分支进行边界与行政拓扑检查，无派生数据手改。",
+      "previous": "637954b632a24feb8b67a98dd9cdbdda",
+      "at": "2026-12-16T17:24:55.251735+00:00"
+    },
+    {
+      "id": "906692792d9c47c6b48cfe8dd0c2d93d",
+      "by": "GEO",
+      "task": "GEO-02",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo02_settlements 已启动，按单岗分支进行 JSON/点位审计；几何依赖由根代理核验。",
+      "previous": "15b9f2a3b8a4498ba3e6f809c784a9ed",
+      "at": "2026-12-16T17:24:55.291861+00:00"
+    },
+    {
+      "id": "2ed1ae2ec81242afa0ec33568205a4a1",
+      "by": "GEO",
+      "task": "GEO-03",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo03_terrain 已启动，按单岗分支进行地形/地质连续性与特殊地貌检查。",
+      "previous": "906409e47b2f4e7b8e7208d8ace2f567",
+      "at": "2026-12-16T17:24:55.336260+00:00"
+    },
+    {
+      "id": "678d156dd568407b9b4b1ee2c200ffdf",
+      "by": "GEO",
+      "task": "GEO-04",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo04_hydrology 已启动，按单岗分支进行河网逆坡/汇流/海岸检查。",
+      "previous": "6411730c86c341089ec91199c6871786",
+      "at": "2026-12-16T17:24:55.379355+00:00"
+    },
+    {
+      "id": "cfee3b0727db458298e251f2a1fa4d2a",
+      "by": "GEO",
+      "task": "GEO-05",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo05_ecology 已启动，按单岗分支进行七类土地闭合与适宜性检查。",
+      "previous": "e7c9aa466e7d4e319945565cdfaba121",
+      "at": "2026-12-16T17:24:55.415425+00:00"
+    },
+    {
+      "id": "95a6b3ed555f4f01802dfaf098fd0556",
+      "by": "GEO",
+      "task": "GEO-06",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo06_transport_index 已启动，按单岗分支进行坐标、线路及空间索引检查。",
+      "previous": "aa3908792b4a47ffa5ffe8bd67939752",
+      "at": "2026-12-16T17:24:55.461175+00:00"
+    },
+    {
+      "id": "e8604115c4634e9193bcbcc72421e18d",
+      "by": "VISUAL",
+      "task": "VISUAL-01",
+      "state": "已领取",
+      "evidence": "基于 handoff/six-teams-v1@74b7756 接管；主代理工作树 /workspace/xl-VISUAL，分支 team/visual-v1。性能采样子岗 /root/visual_01_perf；主代理负责 city2d-orbit.js 集成。",
+      "previous": null,
+      "at": "2026-12-16T17:30:08.233034+00:00"
+    },
+    {
+      "id": "621dc17d630346c3ab464c066b1864cc",
+      "by": "VISUAL",
+      "task": "VISUAL-02",
+      "state": "已领取",
+      "evidence": "独立工作树 /workspace/xl-VISUAL-02，分支 team/visual-02-art；子岗 /root/visual_02_art 配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:30:08.413870+00:00"
+    },
+    {
+      "id": "f303c44feca14b0a8e3cd7fe80849fc6",
+      "by": "VISUAL",
+      "task": "VISUAL-03",
+      "state": "已领取",
+      "evidence": "独立工作树 /workspace/xl-VISUAL-03，分支 team/visual-03-animation；子岗 /root/visual_03_animation 配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:30:08.587767+00:00"
+    },
+    {
+      "id": "10c18725da684e10848fb0d1af239bff",
+      "by": "VISUAL",
+      "task": "VISUAL-04",
+      "state": "已领取",
+      "evidence": "独立工作树 /workspace/xl-VISUAL-04，分支 team/visual-04-assets；子岗 /root/visual_04_assets 配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:30:08.771065+00:00"
+    },
+    {
+      "id": "0db27bf7caf147578f89a089987fb63a",
+      "by": "VISUAL",
+      "task": "VISUAL-05",
+      "state": "已领取",
+      "evidence": "独立工作树 /workspace/xl-VISUAL-05，分支 team/visual-05-weather-light；子岗 /root/visual_05_weather 配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:30:08.962252+00:00"
+    },
+    {
+      "id": "1c3fc9d5c2ef4191ad9c0ed2c340c847",
+      "by": "VISUAL",
+      "task": "VISUAL-06",
+      "state": "已领取",
+      "evidence": "独立工作树 /workspace/xl-VISUAL-06，分支 team/visual-06-touch-ui；子岗 /root/visual_06_touch 配置 gpt-6-luna/max。",
+      "previous": null,
+      "at": "2026-12-16T17:30:09.139621+00:00"
+    },
+    {
+      "id": "64b157a44b914ac8b3a741d401d37191",
+      "by": "VISUAL",
+      "task": "VISUAL-01",
+      "state": "正在开发",
+      "evidence": "任务子岗 visual_01_perf 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
+      "previous": "e8604115c4634e9193bcbcc72421e18d",
+      "at": "2026-12-16T17:30:09.315506+00:00"
+    },
+    {
+      "id": "fbbe9042d18f4066b6a4f47f8bb60c01",
+      "by": "VISUAL",
+      "task": "VISUAL-02",
+      "state": "正在开发",
+      "evidence": "任务子岗 visual_02_art 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
+      "previous": "621dc17d630346c3ab464c066b1864cc",
+      "at": "2026-12-16T17:30:09.488968+00:00"
+    },
+    {
+      "id": "d574b9e8209d4071b7c2faa02dd26009",
+      "by": "VISUAL",
+      "task": "VISUAL-03",
+      "state": "正在开发",
+      "evidence": "任务子岗 visual_03_animation 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
+      "previous": "f303c44feca14b0a8e3cd7fe80849fc6",
+      "at": "2026-12-16T17:30:09.679431+00:00"
+    },
+    {
+      "id": "e91b6dd50d8d4d19bcd4d4a1b1f93c78",
+      "by": "VISUAL",
+      "task": "VISUAL-04",
+      "state": "正在开发",
+      "evidence": "任务子岗 visual_04_assets 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
+      "previous": "10c18725da684e10848fb0d1af239bff",
+      "at": "2026-12-16T17:30:09.860484+00:00"
+    },
+    {
+      "id": "3cc17f9c2e5a4ddba32353d6c6aa1670",
+      "by": "VISUAL",
+      "task": "VISUAL-05",
+      "state": "正在开发",
+      "evidence": "任务子岗 visual_05_weather 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
+      "previous": "0db27bf7caf147578f89a089987fb63a",
+      "at": "2026-12-16T17:30:10.033630+00:00"
+    },
+    {
+      "id": "cab5c3d6d66340b3b6710d5901c71dfc",
+      "by": "VISUAL",
+      "task": "VISUAL-06",
+      "state": "正在开发",
+      "evidence": "任务子岗 visual_06_touch 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
+      "previous": "1c3fc9d5c2ef4191ad9c0ed2c340c847",
+      "at": "2026-12-16T17:30:10.206431+00:00"
+    },
+    {
+      "id": "5adc27b50e52420184665c24142e9c17",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "已领取",
+      "evidence": "team/life-v1 已从最新前序中心提交建立独立工作树 /workspace/xl-LIFE；主代理负责 traffic.mjs 与真实浏览器整合，LIFE-01 交通子岗独立负责 presence 回归。",
+      "previous": null,
+      "at": "2026-12-16T17:42:43.521069+00:00"
+    },
+    {
+      "id": "301a712f8a3448daa5c5904cf51bd4ec",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "正在开发",
+      "evidence": "traffic.test.mjs 增加 presence 持久化后的 2.2 秒漏拍复现，提交 9a90ce4；capture 窗口已改为 3000ms。桌面连续 10/10 次通过，触屏 2/10 进行中。",
+      "previous": "5adc27b50e52420184665c24142e9c17",
+      "at": "2026-12-16T17:42:43.747567+00:00"
+    },
+    {
+      "id": "155c5b57e3da4a189b43b42a62149a3a",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-02-schedule 在 neighbors.network 暴露 NPC 感谢回执路径发现隐私泄露；修复仅依据帮助者现有个人 letters/history，不新增身份授权字段。",
+      "previous": "e6a78640edcc41c284fef53a087bc618",
+      "at": "2026-12-16T17:42:43.968305+00:00"
+    },
+    {
+      "id": "f60098981cbc4704bd5fc318bbd6a27c",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "待审查",
+      "evidence": "本地提交 b6e3ee16ed2044573918ab5d1f93a15a0b045278；daybook 4/4、live 12/12、routine-live 4/4、city2d-routine 6/6 串行测试通过。整合时仍复核 SHARK 权威身份与授权契约。",
+      "previous": "155c5b57e3da4a189b43b42a62149a3a",
+      "at": "2026-12-16T17:42:44.189756+00:00"
+    },
+    {
+      "id": "8cb8f2991ef64c43997f820ed5fb550e",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-03-education 修复基础单位扩店后出勤地点识别，保留新街铺登记门面规则。",
+      "previous": null,
+      "at": "2026-12-16T17:42:44.393418+00:00"
+    },
+    {
+      "id": "248d809bb90849c0b7cd7f9a44cd3916",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "待审查",
+      "evidence": "本地提交 961d7c5dc3057098817b9584d8a38b82d9cf3b9d；attendance 6/6、lessons 4/4、national-schools 7/7、life 8/8 串行测试通过。",
+      "previous": "8cb8f2991ef64c43997f820ed5fb550e",
+      "at": "2026-12-16T17:42:44.602177+00:00"
+    },
+    {
+      "id": "154559adc44f4aad91c749f19571dc2c",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-04-family 收窄拒绝邀约与 NPC 自主决定边界，未伪造监护关系或婚姻身份。",
+      "previous": null,
+      "at": "2026-12-16T17:42:44.823456+00:00"
+    },
+    {
+      "id": "b57b25affb624356b2ad4b2650b8f4e0",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "待审查",
+      "evidence": "本地提交 b71f903e0d9b845ea773c4f1109b6692dd7dceaf；life 10/10、daybook 4/4、outings 6/6 串行测试通过。监护字段与权威 Actor pending 队列仍缺。",
+      "previous": "154559adc44f4aad91c749f19571dc2c",
+      "at": "2026-12-16T17:42:45.067032+00:00"
+    },
+    {
+      "id": "7ef3ee589a5541eda13e616961b0f3cb",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-05-services 为市集、街摊和企业订单补充冻结账户回滚与停业拒单回归。",
+      "previous": null,
+      "at": "2026-12-16T17:42:45.305442+00:00"
+    },
+    {
+      "id": "fc67cde4b6ea435ca224afbc5868da61",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "待审查",
+      "evidence": "本地提交 186ba8a0f30f428a8b60a5101323d0f947766cd5；national-market 4/4、national-stalls 3/3、national-enterprise 4/4 串行测试通过。测试只覆盖本地 society_receipts.delta 单位。",
+      "previous": "7ef3ee589a5541eda13e616961b0f3cb",
+      "at": "2026-12-16T17:42:45.518359+00:00"
+    },
+    {
+      "id": "118cae1044654926bed6c819694e74f7",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-06-comms 实现警务通知去重与通信页手动重连，不存消息正文。",
+      "previous": null,
+      "at": "2026-12-16T17:42:45.727318+00:00"
+    },
+    {
+      "id": "bae26972e26c4484bd4524b08bce6fe9",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "待审查",
+      "evidence": "本地提交 e1bd05e060b3330460527be06e2336f54d7826ac；phone-shell-adapter 5/5 串行测试与 JS 语法检查通过。SHARK 正式统一通信通知契约仍缺。",
+      "previous": "118cae1044654926bed6c819694e74f7",
+      "at": "2026-12-16T17:42:45.939739+00:00"
+    },
+    {
+      "id": "f4ef58a9c73847ce8f01e377fa8ae64e",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "待审查",
+      "evidence": "PR #22 / f9e38c9: 63市、296区需求/规划/实际差额表；全国已建库存标未知；主城区面积仅按主城人口÷密度；修复住房偏置后63/63样本有限。",
+      "previous": "fae4c860aee54510874e7be27061af0c",
+      "at": "2026-12-16T17:52:08.724113+00:00"
+    },
+    {
+      "id": "046414ae9acd4b2e91ef655df6becd05",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "待审查",
+      "evidence": "PR #22 / d3bea89: city-lab 按已建住宅和商工容量统计，计划不入库存；seed city-02-audit 已核对；全国实际库存仍无跨表总账。",
+      "previous": "fc9a070923134baf98db4ac933836458",
+      "at": "2026-12-16T17:52:08.903983+00:00"
+    },
+    {
+      "id": "8fd71b1a57424807821cea69b58c5805",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "待审查",
+      "evidence": "PR #22 / 39a077c: 银杏中学人门比例为装饰场景非学籍；候选学位/门诊容量296区、63市无数值缺口；22/22 回归及桌面/触屏入口通过；病床与员工映射缺源。",
+      "previous": "5fbce499b21b47ee8376156a24730298",
+      "at": "2026-12-16T17:52:09.079709+00:00"
+    },
+    {
+      "id": "ed2cb5c040b649c89b2a8160f2dd3171",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "待审查",
+      "evidence": "PR #22 / 06b3013: 乡村16,575处候选轮廓/道路接入审计；容量适配器不造已建 Place；5/5 检查通过；待 MACRO 提供 ruralHouseholds。",
+      "previous": "f286c5e706c54fdcaa0bfde7ec40d05b",
+      "at": "2026-12-16T17:52:09.305760+00:00"
+    },
+    {
+      "id": "e8ee557f759d423ebaa73d77d9ee9817",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "待审查",
+      "evidence": "PR #22 / a53ab17: PR19 three-walk 与 City2D 分离；City2D楼层/房间/门牌适配保留旧 plotId:floor；5/5 检查通过，入口桌面/触屏截图已保存。",
+      "previous": "600e16bd29e044f3a57bedc500d57764",
+      "at": "2026-12-16T17:52:09.499306+00:00"
+    },
+    {
+      "id": "922f2b9719244319a66a682c0d8f8f3e",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "等待依赖",
+      "evidence": "PR #22 / 847a8f8: 2/2 道路生命周期测试通过；PR21 SHARK 只有只读授权快照与对账，无施工授权、Receipt/退款写接口。请求 SHARK 提供授权/结算契约；未用 CITY 本地资金替代，入住迁移/通路连通/门牌历史待联调。",
+      "previous": "ad007090125240329ebab3bbeb6817fa",
+      "at": "2026-12-16T17:52:09.669220+00:00"
+    },
+    {
+      "id": "193c76e0620043f087ee4a8bb2d51439",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：development/city-reports/demand-versus-actual.md 与63市、296区CSV；计划/实际分离，主城面积仅按主城人口÷密度。",
+      "previous": "f4ef58a9c73847ce8f01e377fa8ae64e",
+      "at": "2026-12-16T17:55:04.745297+00:00"
+    },
+    {
+      "id": "5127b8d65fdc4bb5b3a405e80a88b377",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：site/city-lab-engine.mjs 仅计入已建状态并报告住宅/岗位缺口；seeded audit 见 development/city-reports/CITY-02.md。",
+      "previous": "046414ae9acd4b2e91ef655df6becd05",
+      "at": "2026-12-16T17:55:04.919770+00:00"
+    },
+    {
+      "id": "b57d76604ce14c8da872f881f5fdd15c",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：候选学位/门诊供需表、Ginkgo 人门比审计、22/22 地图和学校回归；病床/员工映射仍缺源。",
+      "previous": "8fd71b1a57424807821cea69b58c5805",
+      "at": "2026-12-16T17:55:05.091316+00:00"
+    },
+    {
+      "id": "3c7fec8491c740cd9cfb01e1c868f331",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：rural-capacity.mjs 为候选需求适配器、不会造 Place；5/5 通过，等待 MACRO ruralHouseholds。",
+      "previous": "ed2cb5c040b649c89b2a8160f2dd3171",
+      "at": "2026-12-16T17:55:05.270158+00:00"
+    },
+    {
+      "id": "770521093f4346749d083ad4bde8432d",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "待审查",
+      "evidence": "PR #22，最终分支头 f75fe97：City2D 楼层/房间键保留 plotId:floor，5/5 通过；桌面与触屏截图在 evidence/。",
+      "previous": "e8ee557f759d423ebaa73d77d9ee9817",
+      "at": "2026-12-16T17:55:05.448669+00:00"
+    },
+    {
+      "id": "c2563705595242538be37b9c54e58184",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "等待依赖",
+      "evidence": "PR #22，最终分支头 f75fe97：道路范围2/2通过；PR21 无施工授权/结算 Receipt API，已请求 SHARK；未本地代收，入住迁移、Place历史和通路连通仍待联调。",
+      "previous": "922f2b9719244319a66a682c0d8f8f3e",
+      "at": "2026-12-16T17:55:05.644094+00:00"
+    },
+    {
+      "id": "1079386ef3f54f60946abfde74eb4c0d",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "待审查",
+      "evidence": "team/life-v1@a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b 已推送，PR #23；桌面与触屏各10/10，本人罚单号、固定帧刷新持久化和每次仅扣60元均核验；双客户端警员/驾驶员同图通过；全国首轮55项通过。",
+      "previous": "301a712f8a3448daa5c5904cf51bd4ec",
+      "at": "2026-12-16T18:00:01.433209+00:00"
+    },
+    {
+      "id": "6b9376651fb24316a756e4f671dfa73e",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "待审查",
+      "evidence": "NPC私人帮忙回执与家庭访客姓名泄露修复已整合进 team/life-v1@a9ed63c；PR #23；daybook、live、routine-live与city2d-routine回归通过。",
+      "previous": "f60098981cbc4704bd5fc318bbd6a27c",
+      "at": "2026-12-16T18:00:01.644687+00:00"
+    },
+    {
+      "id": "4fe38021975e4c56b199e8b7ac01f59f",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "待审查",
+      "evidence": "扩店雇主保留原址的出勤修复已整合进 team/life-v1@a9ed63c；PR #23；attendance、lessons及national-schools回归通过。",
+      "previous": "248d809bb90849c0b7cd7f9a44cd3916",
+      "at": "2026-12-16T18:00:01.859250+00:00"
+    },
+    {
+      "id": "d2f4aa2d43bd430487cc60bd5ad25104",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "待审查",
+      "evidence": "拒绝邀约无副作用、NPC身份匹配才执行自主家庭决定已整合进 team/life-v1@a9ed63c；PR #23；未伪造监护与Actor pending接口。",
+      "previous": "b57b25affb624356b2ad4b2650b8f4e0",
+      "at": "2026-12-16T18:00:02.063922+00:00"
+    },
+    {
+      "id": "f899ecbffe494bdfa84710b1697b3130",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "待审查",
+      "evidence": "冻结账户市集/摊位回滚及企业停业拒单测试已整合进 team/life-v1@a9ed63c；PR #23；真实bank_events单位映射仍未确认。",
+      "previous": "fc67cde4b6ea435ca224afbc5868da61",
+      "at": "2026-12-16T18:00:02.280028+00:00"
+    },
+    {
+      "id": "3209aed5e1c24d70b9c2ea5ac2f7681c",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "待审查",
+      "evidence": "手机警务通知去重及保护通话/短信草稿的手动重连已整合进 team/life-v1@a9ed63c；PR #23；正式统一通知契约仍待SHARK提供。",
+      "previous": "bae26972e26c4484bd4524b08bce6fe9",
+      "at": "2026-12-16T18:00:02.479466+00:00"
+    },
+    {
+      "id": "79d1ee01e6b44a8cb4c977acfe8235dd",
+      "by": "VISUAL",
+      "task": "VISUAL-01",
+      "state": "待审查",
+      "evidence": "PR #24 / branch team/visual-v1 @ cc23991；16朝向 desktop/mobile 各38样本，32/32测试通过。桌面平均帧间隔未改善，角度10 p95=83ms，待后续性能任务；未减NPC或街景。",
+      "previous": "64b157a44b914ac8b3a741d401d37191",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "e3d7d52dd14e452386b1e0f70b7dbf4e",
+      "by": "VISUAL",
+      "task": "VISUAL-02",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；figureMetrics已接入实际图形绘制，124/160/195cm×16档夹具和天气高档兼容回归通过。暖色入口画面对比保存在VISUAL-01与VISUAL-06 evidence。",
+      "previous": "fbbe9042d18f4066b6a4f47f8bb60c01",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "0cab87226c604a1688bcee378a7567d8",
+      "by": "VISUAL",
+      "task": "VISUAL-03",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；pose landmarks/step/held anchor adapter 与测试提交。尚未接入街道 Canvas actor renderer，保留为明确后续接口工作。",
+      "previous": "d574b9e8209d4071b7c2faa02dd26009",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "ba4a1715b34a4f148496f02572935f32",
+      "by": "VISUAL",
+      "task": "VISUAL-04",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；sedan/ladder/bus/rail gauge/train scale 与全朝向锚点检查通过；未发现足以支持修改模型比例的证据。",
+      "previous": "e91b6dd50d8d4d19bcd4d4a1b1f93c78",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "97fe9e589d864333a08935f3da958cc8",
+      "by": "VISUAL",
+      "task": "VISUAL-05",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；天气使用canonical scene clock，冻结时稳定；viewport quality 与ambient lighting tests通过。",
+      "previous": "3cc17f9c2e5a4ddba32353d6c6aa1670",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "e007b86007b74fcb9d64bb167f45d8f5",
+      "by": "VISUAL",
+      "task": "VISUAL-06",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；CSS safe-area与44px触控目标，真实入口 desktop/portrait/landscape 自动交互通过，screenshots和report已提交。",
+      "previous": "cab5c3d6d66340b3b6710d5901c71dfc",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "9b3e7694d7d84189b5cacbb817a88e33",
+      "by": "GEO",
+      "task": "GEO-01",
+      "state": "待审查",
+      "evidence": "边界/行政拓扑复核通过：国界面积350000.00000000006 km²；372个几何与登记一致；76组父子最大对称差5.47e-12 km²、最大兄弟重叠7.28e-12 km²；63份市档与区ID对齐。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。候选边界，待 SHARK 审查。",
+      "previous": "2e9eff19a70c49cfb52a65d962203167",
+      "at": "2026-12-16T18:13:40.495382+00:00"
+    },
+    {
+      "id": "737f3b04f3ac4d2caacce1f9abeac6f2",
+      "by": "GEO",
+      "task": "GEO-02",
+      "state": "待审查",
+      "evidence": "聚居点复核通过：18,138个点的区/市/国界归属与足迹区ID差异0，足迹面积最大误差0；六类数量与人口合计25,000,000一致。卫星城49个，距中心10.234505–29.613621 km。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "906692792d9c47c6b48cfe8dd0c2d93d",
+      "at": "2026-12-16T18:13:40.692312+00:00"
+    },
+    {
+      "id": "4c9bd7a7877849e6bb69cc2d153b8987",
+      "by": "GEO",
+      "task": "GEO-03",
+      "state": "待审查",
+      "evidence": "地形复核完成：21,868点，4 km最大高差1258.65 m、16 km瓦片边缘最大906.89 m；已提交全坡度差、特殊地貌和施工点筛查。聚居点样坡>18° 271个、>30° 115个；坡度是启发式值，保留候选。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "2ed1ae2ec81242afa0ec33568205a4a1",
+      "at": "2026-12-16T18:13:40.902250+00:00"
+    },
+    {
+      "id": "a6a1829e9d9840aa81e52430ea0e3ba1",
+      "by": "GEO",
+      "task": "GEO-04",
+      "state": "待审查",
+      "evidence": "独立提交 9204af5ce578e7be8f177b8ca70d847f82803cab 已由主代理审阅并整合为 2253376；河网拓扑脚本测试7/7。30河/82段无逆坡、环、未声明相交；2个入海末端精确 covers 有浮点差，1e-9 km容差检查通过。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "678d156dd568407b9b4b1ee2c200ffdf",
+      "at": "2026-12-16T18:13:41.100459+00:00"
+    },
+    {
+      "id": "f4a4c6ec1b484fb898d55c3c26916818",
+      "by": "GEO",
+      "task": "GEO-05",
+      "state": "待审查",
+      "evidence": "生态/土地复核完成：七类全国预算与296区账本重算闭合，建设用地按空地网格10566.772 km²加聚居足迹10433.228 km²对账；最大残差1.82e-12 km²。7个农艺候选需人工复核；2个保护区仍是点位，无保护边界。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "cfee3b0727db458298e251f2a1fa4d2a",
+      "at": "2026-12-16T18:13:41.306704+00:00"
+    },
+    {
+      "id": "fc3d187105df4e20a0a1a5638f7991a0",
+      "by": "GEO",
+      "task": "GEO-06",
+      "state": "待审查",
+      "evidence": "独立提交 855d46d880cc6c712b8cdcc785bf3cdc0613c2e1 已由主代理审阅并整合为 401c550；专项测试1/1。632线路/17842接驳与六层46x43空间索引0错；107城区线路增加桥隧/成本字段，铁路80条线路跨河、113交点已列坐标；海运仍需独立海域索引。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "95a6b3ed555f4f01802dfaf098fd0556",
+      "at": "2026-12-16T18:13:41.522912+00:00"
+    },
+    {
+      "id": "86dc1431679143a4b699e95954956b2d",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "193c76e0620043f087ee4a8bb2d51439",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "c3f2693059eb41c8820cc5fa0f2e83af",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "5127b8d65fdc4bb5b3a405e80a88b377",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "d09efbacd1bb4ad5b76f4440fedb7fd9",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "b57d76604ce14c8da872f881f5fdd15c",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "27af5d33d88947298bfcba6e4126b35c",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "3c7fec8491c740cd9cfb01e1c868f331",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "57742d334e854978b155bace4ad24caf",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "770521093f4346749d083ad4bde8432d",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "e8768cd5bf4c4544a403815b3c797725",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "等待依赖",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "c2563705595242538be37b9c54e58184",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    }
+  ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
 }

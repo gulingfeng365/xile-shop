@@ -1,6 +1,8 @@
 import {national,blockKey,across,deep} from '../../site/city2d-grid.js';
 import {nearestSeat} from '../../site/city2d-nation.js';
-import {inspect,workId,plans} from '../../site/city2d-works.js';
+import {inspect,workId,plans,workFloors} from '../../site/city2d-works.js';
+import {cities} from '../../site/city2d-jobs.js';
+import {makeCityPlace} from '../../site/city2d-place.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 
@@ -16,7 +18,9 @@ export function settleWorks(s,now){
    dispatch(job,job.until,'路政与建设窗口值班员');changed=true
   }
   if(job.phase==='building'&&now>=job.until){
-   job.phase='done';delete job.until;changed=true
+   job.phase='done';delete job.until;
+   if(job.place)job.place={...job.place,state:job.kind==='remove'?'removed':job.place.use==='residential'?'available':'active'};
+   changed=true
   }
  }
  return changed
@@ -46,13 +50,32 @@ export function worksOrder(s,p,a,spot,check){
  const block=inspect(world,i,j);
  check(block&&block.city===nearestSeat(spot.x,spot.y),'请在所属城市办理');
  const {city}=block;
- const lot=block.lots.find(q=>q.slot===slot)?.lot;
+ const parcel=block.lots.find(q=>q.slot===slot),lot=parcel?.lot,doorXY=parcel?.doorXY;
  const plan=plans[kind];
  check(slot===4?kind===block.road:lot&&(kind==='remove'?lot.use:!lot.use&&plan.use),'地块用途已变化或已有专用设施');
  const contractor=s.firms.find(f=>f.city===city&&f.sector===9&&f.open&&!f.sealed&&f.stock);
  check(contractor,'本市施工队缺少建材或停业');
- const job={key,i,j,city,slot,kind,number:s.workSerial=(s.workSerial||0)+1,
-  door:lot?.plotId,phase:'requested',until:s.now+300000,builder:contractor.name,before:record};
+ const number=s.workSerial=(s.workSerial||0)+1,placeHistory=[...(record?.placeHistory||[])];
+ let place=null;
+ if(slot!==4&&doorXY&&cities[city]?.id){
+  const sourceBlock={i,j,slot,key};
+  if(kind==='remove'){
+   place=record?.place||makeCityPlace({buildingId:'legacy:'+lot.plotId,settlementId:cities[city].id,
+    floors:Number.isSafeInteger(lot.levels)&&lot.levels>0?lot.levels:0,
+    floorsKnown:Number.isSafeInteger(lot.levels)&&lot.levels>0,capacity:0,capacityKnown:false,occupancyKnown:false,
+    doorXY,state:'active',revision:record?.number??0,sourcePlotId:lot.plotId,sourceBlock,
+    legacyAddress:lot.plotId,identityQuality:'legacy-plot-address'});
+  }else{
+   if(record?.kind==='remove'&&record.place)placeHistory.push({...record.place,state:'removed'});
+   place=makeCityPlace({buildingId:'city-work:'+lot.plotId+':'+number,settlementId:cities[city].id,
+    floors:workFloors(kind),floorsKnown:workFloors(kind)>0,capacity:0,capacityKnown:false,occupancyKnown:false,
+    doorXY,state:'available',revision:number,sourcePlotId:lot.plotId,sourceBlock,legacyAddress:lot.plotId,
+    identityQuality:'city-work',use:plan.use});
+  }
+ }
+ const job={key,i,j,city,slot,kind,number,
+  door:lot?.plotId,doorXY,phase:'requested',until:s.now+300000,builder:contractor.name,before:record,
+  ...(place?{place}:{}),...(placeHistory.length?{placeHistory}:{})};
  if(authorized(s,p,city))dispatch(job,s.now,'本市政务人员');
  (s.works??={})[id]=job;
  contractor.stock--;contractor.cash+=plan.cost;
