@@ -1,0 +1,198 @@
+{
+  "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+  "created": "2026-12-16T17:08:49+00:00",
+  "version": "1.0",
+  "status": "接管快照，非发布批准",
+  "teams": [
+    {
+      "id": "SHARK",
+      "name": "小鲨核心与统一指挥",
+      "requested": "GPT-6.3 Astra Medium",
+      "plannedChildren": 6,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/shark-v1",
+      "worktreePlan": "../xl-SHARK",
+      "worktree": null,
+      "branch": null,
+      "modules": [
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt"
+      ],
+      "current": null,
+      "queue": [
+        "SHARK-01",
+        "SHARK-02",
+        "SHARK-03",
+        "SHARK-04",
+        "SHARK-05",
+        "SHARK-06"
+      ],
+      "state": "待新对话接管",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "市长开关法条未见与正式议会生效凭证贯通。沙盒时钟和试用会话无法证明生产绑定、正式身份映射及跨账本一致。已补全历史，禁止整枝覆盖。并发写入重试耗尽会返回城市繁忙。"
+    },
+    {
+      "id": "GEO",
+      "name": "全国地理与空间生成",
+      "requested": "GPT-6 Luna Max",
+      "plannedChildren": 6,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/geo-v1",
+      "worktreePlan": "../xl-GEO",
+      "worktree": null,
+      "branch": null,
+      "modules": [
+        "Space"
+      ],
+      "current": null,
+      "queue": [
+        "GEO-01",
+        "GEO-02",
+        "GEO-03",
+        "GEO-04",
+        "GEO-05",
+        "GEO-06"
+      ],
+      "state": "待新对话接管",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。"
+    },
+    {
+      "id": "CITY",
+      "name": "城乡建设与建筑",
+      "requested": "GPT-6 Luna Max",
+      "plannedChildren": 6,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/city-v1",
+      "worktreePlan": "../xl-CITY",
+      "worktree": null,
+      "branch": null,
+      "modules": [
+        "Place"
+      ],
+      "current": null,
+      "queue": [
+        "CITY-01",
+        "CITY-02",
+        "CITY-03",
+        "CITY-04",
+        "CITY-05",
+        "CITY-06"
+      ],
+      "state": "待新对话接管",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。"
+    },
+    {
+      "id": "MACRO",
+      "name": "人口与宏观经济",
+      "requested": "GPT-6 Luna Max",
+      "plannedChildren": 6,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/macro-v1",
+      "worktreePlan": "../xl-MACRO",
+      "worktree": null,
+      "branch": null,
+      "modules": [
+        "Demand"
+      ],
+      "current": null,
+      "queue": [
+        "MACRO-01",
+        "MACRO-02",
+        "MACRO-03",
+        "MACRO-04",
+        "MACRO-05",
+        "MACRO-06"
+      ],
+      "state": "待新对话接管",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "旧合成人口、选民数和投票站数都不能替代人口。候选经济收据与正式账本的单位和重放边界待核。"
+    },
+    {
+      "id": "LIFE",
+      "name": "社会生活与交通",
+      "requested": "GPT-6 Luna Max",
+      "plannedChildren": 6,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/life-v1",
+      "worktreePlan": "../xl-LIFE",
+      "worktree": null,
+      "branch": null,
+      "modules": [
+        "Journey"
+      ],
+      "current": null,
+      "queue": [
+        "LIFE-01",
+        "LIFE-02",
+        "LIFE-03",
+        "LIFE-04",
+        "LIFE-05",
+        "LIFE-06"
+      ],
+      "state": "待新对话接管",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "触屏单跑也曾超时，尚未判明采样、时钟、UI 各自影响。位置来自客户端，固定事件帧只含有限车辆。轨迹、排队、超速、违停和申诉不完整。"
+    },
+    {
+      "id": "VISUAL",
+      "name": "画面与客户端性能",
+      "requested": "GPT-6 Luna Max",
+      "plannedChildren": 6,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/visual-v1",
+      "worktreePlan": "../xl-VISUAL",
+      "worktree": null,
+      "branch": null,
+      "modules": [
+        "View"
+      ],
+      "current": null,
+      "queue": [
+        "VISUAL-01",
+        "VISUAL-02",
+        "VISUAL-03",
+        "VISUAL-04",
+        "VISUAL-05",
+        "VISUAL-06"
+      ],
+      "state": "待新对话接管",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。"
+    }
+  ]
+}

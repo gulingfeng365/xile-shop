@@ -1,0 +1,8 @@
+{
+  "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+  "created": "2026-12-16T17:08:49+00:00",
+  "version": "1.0",
+  "status": "接管快照，非发布批准",
+  "events": [],
+  "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
+}

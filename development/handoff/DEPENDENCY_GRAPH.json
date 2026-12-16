@@ -1,0 +1,618 @@
+{
+  "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+  "created": "2026-12-16T17:08:49+00:00",
+  "version": "1.0",
+  "status": "接管快照，非发布批准",
+  "modules": [
+    {
+      "contract": "Space",
+      "owner": "GEO",
+      "consumers": [
+        "CITY",
+        "MACRO",
+        "LIFE",
+        "VISUAL"
+      ]
+    },
+    {
+      "contract": "Demand",
+      "owner": "MACRO",
+      "consumers": [
+        "CITY",
+        "LIFE",
+        "SHARK"
+      ]
+    },
+    {
+      "contract": "Place",
+      "owner": "CITY",
+      "consumers": [
+        "LIFE",
+        "VISUAL",
+        "MACRO"
+      ]
+    },
+    {
+      "contract": "Clock",
+      "owner": "SHARK",
+      "consumers": [
+        "GEO",
+        "CITY",
+        "MACRO",
+        "LIFE",
+        "VISUAL"
+      ]
+    },
+    {
+      "contract": "Actor",
+      "owner": "SHARK",
+      "consumers": [
+        "LIFE",
+        "MACRO",
+        "CITY",
+        "VISUAL"
+      ]
+    },
+    {
+      "contract": "Mind",
+      "owner": "SHARK",
+      "consumers": [
+        "LIFE"
+      ]
+    },
+    {
+      "contract": "Law",
+      "owner": "SHARK",
+      "consumers": [
+        "LIFE",
+        "MACRO"
+      ]
+    },
+    {
+      "contract": "Receipt",
+      "owner": "SHARK",
+      "consumers": [
+        "MACRO",
+        "LIFE",
+        "CITY"
+      ]
+    },
+    {
+      "contract": "Journey",
+      "owner": "LIFE",
+      "consumers": [
+        "SHARK",
+        "VISUAL",
+        "MACRO",
+        "CITY"
+      ]
+    },
+    {
+      "contract": "View",
+      "owner": "VISUAL",
+      "consumers": [
+        "LIFE",
+        "CITY",
+        "SHARK"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "task": "SHARK-01",
+      "integrationRequires": [
+        "Demand",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "SHARK-02",
+      "integrationRequires": [
+        "Demand",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "SHARK-03",
+      "integrationRequires": [
+        "Demand",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "SHARK-04",
+      "integrationRequires": [
+        "Demand",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "SHARK-05",
+      "integrationRequires": [
+        "Demand",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "SHARK-06",
+      "integrationRequires": [
+        "Demand",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "GEO-01",
+      "integrationRequires": [
+        "Clock"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "GEO-02",
+      "integrationRequires": [
+        "Clock"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "GEO-03",
+      "integrationRequires": [
+        "Clock"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "GEO-04",
+      "integrationRequires": [
+        "Clock"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "GEO-05",
+      "integrationRequires": [
+        "Clock"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "GEO-06",
+      "integrationRequires": [
+        "Clock"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "CITY-01",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Clock",
+        "Actor",
+        "Receipt",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "CITY-02",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Clock",
+        "Actor",
+        "Receipt",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "CITY-03",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Clock",
+        "Actor",
+        "Receipt",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "CITY-04",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Clock",
+        "Actor",
+        "Receipt",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "CITY-05",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Clock",
+        "Actor",
+        "Receipt",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "CITY-06",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Clock",
+        "Actor",
+        "Receipt",
+        "Journey",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "MACRO-01",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Law",
+        "Receipt",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "MACRO-02",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Law",
+        "Receipt",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "MACRO-03",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Law",
+        "Receipt",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "MACRO-04",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Law",
+        "Receipt",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "MACRO-05",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Law",
+        "Receipt",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "MACRO-06",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Law",
+        "Receipt",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "LIFE-01",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Place",
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "LIFE-02",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Place",
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "LIFE-03",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Place",
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "LIFE-04",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Place",
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "LIFE-05",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Place",
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "LIFE-06",
+      "integrationRequires": [
+        "Space",
+        "Demand",
+        "Place",
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt",
+        "View"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "VISUAL-01",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "VISUAL-02",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "VISUAL-03",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "VISUAL-04",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "VISUAL-05",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    },
+    {
+      "task": "VISUAL-06",
+      "integrationRequires": [
+        "Space",
+        "Place",
+        "Clock",
+        "Actor",
+        "Journey"
+      ],
+      "startRequires": [
+        "29443bf"
+      ],
+      "before": "XL-01 集成"
+    }
+  ]
+}

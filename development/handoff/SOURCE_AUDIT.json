@@ -1,0 +1,2319 @@
+{
+  "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+  "created": "2026-12-16T17:08:49+00:00",
+  "version": "1.0",
+  "status": "接管快照，非发布批准",
+  "branches": [
+    {
+      "branch": "city2d-growth",
+      "sha": "7377b7fcbd919e2c0796ef59f3e42999895ce2cf",
+      "subject": "Build isolated walking map Worker for official site",
+      "common": "7377b7fcbd919e2c0796ef59f3e42999895ce2cf",
+      "unique": 0,
+      "behind": 130,
+      "changed": 0,
+      "examples": [],
+      "pr": [
+        20
+      ]
+    },
+    {
+      "branch": "dot/account-admin-inline-batch",
+      "sha": "c9b6b0832fb59d590a174ab94e7537db76ee4f47",
+      "subject": "Archive booth rendering of deterministic NPC profile answers",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 14,
+      "behind": 132,
+      "changed": 14,
+      "examples": [
+        "development/account-management/account-owner-inline-worker.mjs",
+        "development/bank-directory/bank-card-gallery-and-loan-worker.mjs",
+        "development/civil-services/npc-marriage-public-service-worker.mjs",
+        "development/npc-directory/gender-catalog.v1.json"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/bank-directory-v1",
+      "sha": "fdecacaf9b149b3110b6e381967dc321d7d016ba",
+      "subject": "Prove opt-in scope, idempotency and zero wallet impact",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 4,
+      "behind": 132,
+      "changed": 3,
+      "examples": [
+        "development/v47/bank-directory/partner-account-opening.sql",
+        "development/v47/bank-directory/partner-account-opening.test.mjs",
+        "development/v47/bank-directory/worker.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/bank-tally-neighbor-dec15",
+      "sha": "b077f1991088b207156381bfa028a266138c3632",
+      "subject": "Record immutable one-time game bank capital schema",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 13,
+      "behind": 132,
+      "changed": 9,
+      "examples": [
+        "development/dec15-delivery/bank-directory.mjs",
+        "development/dec15-delivery/c38-v3-original-form-flow.mjs",
+        "development/dec15-delivery/npc-relationship-catalog.v1.json",
+        "development/dec15-delivery/npc-sms-dialogue.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/c38-first-policy-evidence",
+      "sha": "38f64ba1ad5686d3a7b5303b58f1dbaef6d1ec7e",
+      "subject": "Show combined NPC and player enrollment in the original elections list",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 134,
+      "behind": 135,
+      "changed": 582,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/c38-owner-utc-pause-repair",
+      "sha": "79c2c7a13a4b1651472a36dd1744255820b30ced",
+      "subject": "Archive live native referendum authorization and paused-clock repair",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 148,
+      "behind": 135,
+      "changed": 613,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/certified-proposal-policy-executor-v1",
+      "sha": "6192f98c41c69ad5b65569b42b1b47339a7c32cc",
+      "subject": "Provide read-only public policy status and private verified government RPC",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 9,
+      "behind": 132,
+      "changed": 9,
+      "examples": [
+        "development/v47/site-effects/README.md",
+        "development/v47/site-effects/effect.mjs",
+        "development/v47/site-effects/effect.test.mjs",
+        "development/v47/site-effects/policy-executor.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/certified-proposal-transit-effect-v1",
+      "sha": "c2cc030083fdbdee6cd91f6876c3d0d5910841d6",
+      "subject": "Add isolated certified site effect: README.md",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 6,
+      "behind": 132,
+      "changed": 6,
+      "examples": [
+        "development/v47/site-effects/README.md",
+        "development/v47/site-effects/effect.mjs",
+        "development/v47/site-effects/effect.test.mjs",
+        "development/v47/site-effects/transit-admission-gate.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/chamber-official-runtime",
+      "sha": "3ed22c1c75a96fa55a2347dd485924858b48e492",
+      "subject": "Wire private parliamentary release preflight to existing authority and ballot gates",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 98,
+      "behind": 135,
+      "changed": 567,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/character-studio-v2",
+      "sha": "6d03194bd3d80296d45bfbf7f3e5aabe5216a107",
+      "subject": "Use existing low-ponytail ID in appearance regression",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 4,
+      "behind": 132,
+      "changed": 29,
+      "examples": [
+        "database/migrations/avatar-face-v1.sql",
+        "database/migrations/character-stats-v1.sql",
+        "development/v47/character-stats/README.md",
+        "development/v47/character-stats/runtime.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/civic-clock-identity-population",
+      "sha": "3d75fa7469fe0b6a0bc45eab471e1eedc4607f04",
+      "subject": "Publish verified fictional population aggregates without elector or account details",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 134,
+      "behind": 135,
+      "changed": 587,
+      "examples": [
+        "AGENTS.md",
+        "development/civic-clock-identity-population/README.md",
+        "development/civic-clock-identity-population/apply-pages.mjs",
+        "development/civic-clock-identity-population/backfill-existing-identities.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/elector40",
+      "sha": "f102561ee191adcbf86de005020ddfb53fd12ab0",
+      "subject": "M40: city hall and isolated server-backed election center",
+      "common": "f102561ee191adcbf86de005020ddfb53fd12ab0",
+      "unique": 0,
+      "behind": 141,
+      "changed": 0,
+      "examples": [],
+      "pr": [
+        3
+      ]
+    },
+    {
+      "branch": "dot/federal-territory-authoring",
+      "sha": "8e8c5450ac2eab3d5269fc8b59178b9f1859ad74",
+      "subject": "Test authored territory freeze and independent signature enforcement",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 100,
+      "behind": 135,
+      "changed": 569,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/fictional-constitution-rules-v02",
+      "sha": "24fa22d105014c8ebf2a25968d15e844e7e4b032",
+      "subject": "Add optional owner-only result selection for future fictional referenda",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 5,
+      "behind": 132,
+      "changed": 5,
+      "examples": [
+        "development/v47/game-law/README.md",
+        "development/v47/game-law/draft-catalog.json",
+        "development/v47/game-law/official-result-override-production.json",
+        "development/v47/game-law/referendum-rules.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/fictional-law-book-v03",
+      "sha": "600ebb94b864dc09ad51335fc2ea03b830fb8dcd",
+      "subject": "Add isolated dual-ledger transit settlement coordinator",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 9,
+      "behind": 132,
+      "changed": 9,
+      "examples": [
+        "development/v47/game-law/README.md",
+        "development/v47/game-law/draft-catalog.json",
+        "development/v47/game-law/official-result-override-production.json",
+        "development/v47/game-law/public-law-worker.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/formal-election-owner-governance",
+      "sha": "8cbbd2811e463239fbb619ace43081e6aabf2a82",
+      "subject": "Record independently verified live owner-machine geography registration without election release",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 181,
+      "behind": 135,
+      "changed": 628,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/future-national-station-rolls",
+      "sha": "e71a68e8b43cf6f201e8c0e4ab916686e0f0eca9",
+      "subject": "Verify future station ballot frontiers against frozen 1024-station membership",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 109,
+      "behind": 135,
+      "changed": 583,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/future-national-stations-2080",
+      "sha": "ad1a6f0ceff03db5c388befd7847cc77ed26e3dc",
+      "subject": "Preserve safe native authorization failure codes",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 207,
+      "behind": 135,
+      "changed": 655,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/game-admin-telecom-credentials",
+      "sha": "91087c1693d45904ac7c2d69e2378732476982ff",
+      "subject": "Allow authenticated players to apply for one SIM per selected carrier",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 17,
+      "behind": 132,
+      "changed": 14,
+      "examples": [
+        "development/v47/telecom-admin-credentials/DEPLOYMENT.md",
+        "development/v47/telecom-admin-credentials/identity.mjs",
+        "development/v47/telecom-admin-credentials/multi-sim-v1/DEPLOYMENT.md",
+        "development/v47/telecom-admin-credentials/multi-sim-v1/identity.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/game-civil-marriage",
+      "sha": "f4c199b967342bf834c964b46867e49106ed968a",
+      "subject": "Implement private reciprocal consent for game civil marriage certificates",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 149,
+      "behind": 135,
+      "changed": 617,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/game-marriage-admin-mailbox",
+      "sha": "bffb6e52e8605384203a501e467eea4feeb2c2bd",
+      "subject": "Add owner-only auditable game civil certificate issue and revocation",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 150,
+      "behind": 135,
+      "changed": 622,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/game-npc-marriage-adult-cohort",
+      "sha": "b6a7f03ead09bc1b2fec0f84094850073bf0d219",
+      "subject": "Expand independently consenting NPC marriage cohort to twelve canonical contributors",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 152,
+      "behind": 135,
+      "changed": 630,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/game-npc-marriage-consent",
+      "sha": "91ba91b57c4718b47dc255871b5873eb63e93624",
+      "subject": "Build consent-first adult NPC marriage application and 150 roster-based relationship profiles",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 151,
+      "behind": 135,
+      "changed": 627,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/game-party-registry-seat-arc",
+      "sha": "a17a6794afc633fe3d3d61b94243fc7a8fa2d110",
+      "subject": "Version 30-position party questionnaire and separate archived names from identity history",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 141,
+      "behind": 135,
+      "changed": 596,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/gameplay-release-2026-12-15",
+      "sha": "ff45ba5905cf6eaa7e62bc3a36d10d30af12bf89",
+      "subject": "Bundle December 15 live character and gameplay changes",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 7,
+      "behind": 132,
+      "changed": 64,
+      "examples": [
+        "database/migrations/avatar-face-v1.sql",
+        "database/migrations/character-stats-v1.sql",
+        "database/migrations/stocking-practice-v1.sql",
+        "development/npc-schedule/README.md"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/ginkgo-work-chain-v1",
+      "sha": "6bc854b7e110df86c73e4068525e0bfd3dc63a86",
+      "subject": "Document first occupational chain sandbox and rollback",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 4,
+      "behind": 132,
+      "changed": 4,
+      "examples": [
+        "development/v47/ginkgo-work-chain/README.md",
+        "development/v47/ginkgo-work-chain/preview.html",
+        "development/v47/ginkgo-work-chain/work-chain.mjs",
+        "development/v47/ginkgo-work-chain/work-chain.test.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/intercity-game-api",
+      "sha": "e0f23d2448aa87564fb51ddd8ef24ae294ce1802",
+      "subject": "Serve intercity plans through the game API while preserving station directory",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 11,
+      "behind": 132,
+      "changed": 14,
+      "examples": [
+        "development/v47/civic/INTERCITY-PLANNER.md",
+        "development/v47/civic/api/INTERCITY-API.md",
+        "development/v47/civic/api/build-intercity-worker.mjs",
+        "development/v47/civic/api/intercity-http.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/intercity-planning-station-bridge",
+      "sha": "065d4b26093a5da547bd1e43cb3ed7edea2cb2a5",
+      "subject": "Record intercity planning station production validation and rollback",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 15,
+      "behind": 132,
+      "changed": 12,
+      "examples": [
+        "development/v47/civic/INTERCITY-PLANNER.md",
+        "development/v47/civic/INTERCITY-PLANNING-STATIONS.md",
+        "development/v47/civic/intercity-planner.test.mjs",
+        "development/v47/civic/intercity-planning-stations.test.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/intercity-territory-planner",
+      "sha": "a32559f1c37cd117fcfc737fb765a1709e1b4a28",
+      "subject": "Reflect cross-party consensus in six game policy stances",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 10,
+      "behind": 132,
+      "changed": 9,
+      "examples": [
+        "development/v47/civic/INTERCITY-PLANNER.md",
+        "development/v47/civic/intercity-planner.test.mjs",
+        "development/v47/live-tally/party-questionnaire-v2-catalog.json",
+        "development/v47/live-tally/party-questionnaire-v4-spectrum.json"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/live-npc-schedule-v1",
+      "sha": "6211b93be18f44bbc4f39512991458450267a511",
+      "subject": "Wire live neighborhood routines to the authoritative game clock",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 2,
+      "behind": 132,
+      "changed": 13,
+      "examples": [
+        "development/npc-schedule/README.md",
+        "development/npc-schedule/evidence.json",
+        "development/npc-schedule/evidence.mjs",
+        "development/npc-schedule/live/README.md"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/local-transit-clock-sync",
+      "sha": "d837ab172d2ad931b1e31ff8f4289bbf23a2776f",
+      "subject": "Reference canonical paused clock in local transit client",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 5,
+      "behind": 132,
+      "changed": 3,
+      "examples": [
+        "development/v47/transit/local-transit-clock-worker.mjs",
+        "development/v47/transit/world-pause-v1.sql",
+        "site/transit.js"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/m39",
+      "sha": "d37441aca1a34c598b72bce1bde174a001fa81c5",
+      "subject": "M39: restore first-person carry, broaden street navigation and fix phone, bank and cart",
+      "common": "d37441aca1a34c598b72bce1bde174a001fa81c5",
+      "unique": 0,
+      "behind": 144,
+      "changed": 0,
+      "examples": [],
+      "pr": [
+        1
+      ]
+    },
+    {
+      "branch": "dot/m41-civic-work",
+      "sha": "1f8b15014f349459fcbaaa3776ee71e6f696890b",
+      "subject": "M41: owner referendum publishing, parliament portal and shop shifts",
+      "common": "ad3b7d5fa69bfbd33fc6a7a29f2d2337e8567e54",
+      "unique": 1,
+      "behind": 140,
+      "changed": 44,
+      "examples": [
+        "development/parliament/mandates.sql",
+        "development/parliament/parliament-policy.mjs",
+        "development/parliament/policy.test.mjs",
+        "development/referendum/verify-browser.cjs"
+      ],
+      "pr": [
+        4
+      ]
+    },
+    {
+      "branch": "dot/m44-world-lab",
+      "sha": "8d1d4f9e94aaed20c237a76f436692281e6d9f78",
+      "subject": "Keep internal civic anchors inside the administrator lab",
+      "common": "107cf94ecf40c61ea037ee43a0a8a96716c14327",
+      "unique": 2,
+      "behind": 138,
+      "changed": 80,
+      "examples": [
+        "development/v44/core/build.py",
+        "development/v44/core/clock-worker.js",
+        "development/v44/core/smoke.mjs",
+        "development/v44/core/world-clock.sql"
+      ],
+      "pr": [
+        7
+      ]
+    },
+    {
+      "branch": "dot/m45-work-models",
+      "sha": "b6ed164a52b2fa6d418eb0c5f3f677aaa8df65e2",
+      "subject": "Integrate seven verified Work civilian GLBs and on-demand held poses",
+      "common": "2ac0576ab5701967e1f3920fd97ef65a6b204747",
+      "unique": 1,
+      "behind": 137,
+      "changed": 16,
+      "examples": [
+        "development/v45/work-models/README.md",
+        "site/explore.html",
+        "site/three-walk/asset-mart.js",
+        "site/three-walk/assets/ginkgo-walker.glb"
+      ],
+      "pr": [
+        8
+      ]
+    },
+    {
+      "branch": "dot/national-chamber-station-candidate",
+      "sha": "5975c29266121d8e9ed3aed6a510d2a0c6e21378",
+      "subject": "Follow certified seats for prime minister and keep the presidential ballot separate",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 137,
+      "behind": 135,
+      "changed": 588,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/national-territory-table",
+      "sha": "2e1446088c1265f968ed85d453698176097fc662",
+      "subject": "Record project owner approval of all current fictional territory names",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 106,
+      "behind": 135,
+      "changed": 576,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/native-game-card-admin-v1",
+      "sha": "8954754a3f044763373e6b4d982c3073b613d180",
+      "subject": "Display and claim zero-limit credit credentials on partner bank credit tabs",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 13,
+      "behind": 132,
+      "changed": 11,
+      "examples": [
+        "development/v47/game-card-admin/bank-directory-integrated-loans.mjs",
+        "development/v47/game-card-admin/bank-directory-partner-credit-readiness.mjs",
+        "development/v47/game-card-admin/debit-card-cap-view.sql",
+        "development/v47/game-card-admin/native-card-admin.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/native-referendum-owner-removal",
+      "sha": "e66c566f1828dd6c46ca88e39f33ddae21f66fe9",
+      "subject": "Archive owner deletion expansion and maintain legacy public scope",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 13,
+      "behind": 132,
+      "changed": 9,
+      "examples": [
+        "development/v47/live-tally/native-owner-removal/deletion.test.mjs",
+        "development/v47/live-tally/native-owner-removal/legacy-draft-delete.sql",
+        "development/v47/live-tally/native-owner-removal/legacy-election-route.mjs",
+        "development/v47/live-tally/native-owner-removal/native-v3-public-route.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/npc-dynamic-party-scoring",
+      "sha": "344af3016c4861e6f7d0e75c7b003c03680e7b45",
+      "subject": "Score future fictional elections with verified dynamic party evidence and separate turnout",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 140,
+      "behind": 135,
+      "changed": 597,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/npc-issue-lexicon-16",
+      "sha": "f4b59660d3be4481b6deff66f5990107f5af3c4f",
+      "subject": "Record live lexicon release, unchanged custody, and signed replay tests",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 147,
+      "behind": 135,
+      "changed": 606,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/npc-meaning-pilot",
+      "sha": "c19943522f54725013e5a990a30c7baf0e62074f",
+      "subject": "Validate NPC semantic referendum and audited tally candidate",
+      "common": "ddfe4515eb8a91c37e9d870ea801255748e2cabf",
+      "unique": 1,
+      "behind": 139,
+      "changed": 29,
+      "examples": [
+        "development/npc-semantics/README.md",
+        "development/npc-semantics/actual-provider.json",
+        "development/npc-semantics/assemble-model.mjs",
+        "development/npc-semantics/baseline.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/npc-sms-ai-private-draft",
+      "sha": "154941c80dbcc2acab5aa172d751e6405489ff55",
+      "subject": "Archive private NPC SMS alternate with personal information and action guards",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 153,
+      "behind": 135,
+      "changed": 633,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/official-npc-party-integration",
+      "sha": "f4a77679f16b0ad67791834cfdcabc1c71055e5c",
+      "subject": "Verify frozen signed NPC party policy in the future parliamentary attendance queue",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 141,
+      "behind": 135,
+      "changed": 600,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/owner-player-display-nickname-v1",
+      "sha": "1739e7d15e35fc97eedbedc5a6142f2143015a6e",
+      "subject": "Prove nickname audit and session guard against in-memory SQLite",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 3,
+      "behind": 132,
+      "changed": 3,
+      "examples": [
+        "development/v47/mailbox/player-display-nickname/migration.sql",
+        "development/v47/mailbox/player-display-nickname/worker.mjs",
+        "development/v47/mailbox/player-display-nickname/worker.test.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/partner-deposits-safe-dec15",
+      "sha": "8aeab111fe68c266f7967d45e4ab4d2312903090",
+      "subject": "Return live per-issuer availability and game wallet balance",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 5,
+      "behind": 132,
+      "changed": 3,
+      "examples": [
+        "development/partner-deposits/deposit.test.mjs",
+        "development/partner-deposits/migration.sql",
+        "development/partner-deposits/worker.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/partner-game-loans-v1",
+      "sha": "61fe09e9038ce4653269491f3ef26148d31b7fa7",
+      "subject": "Integrate partner products into existing /loan page without replacing original loan service",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 3,
+      "behind": 132,
+      "changed": 2,
+      "examples": [
+        "development/v47/partner-loans/partner-loans.mjs",
+        "development/v47/partner-loans/partner-loans.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/partner-payments-credit",
+      "sha": "7b4dbba94641b2dce1b1d5199692ffcee5b1db2d",
+      "subject": "Add exact partner checkout Worker without touching Pages",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 7,
+      "behind": 132,
+      "changed": 6,
+      "examples": [
+        "development/partner-payments/README.md",
+        "development/partner-payments/partner-checkout-worker.mjs",
+        "development/partner-payments/partner-payments.mjs",
+        "development/partner-payments/partner-payments.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/party-panel-mobile-v5",
+      "sha": "23ffeb9413afc3f79b2b8998a74c3851628f346e",
+      "subject": "Expand and focus only the first invalid questionnaire group in Chromium",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 144,
+      "behind": 135,
+      "changed": 603,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/party-questionnaire-rights-scope",
+      "sha": "a8907993306ef6cd6d987034c4b6cbed09af7b59",
+      "subject": "Update founding party platforms and all three public answer sheets",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 20,
+      "behind": 132,
+      "changed": 5,
+      "examples": [
+        "development/v47/live-tally/party-registry-v5/QUESTIONNAIRE-POLICY-AUDIT.md",
+        "development/v47/live-tally/party-registry-v5/assembly-questionnaire-rights.test.mjs",
+        "development/v47/live-tally/party-registry-v5/assembly.mjs",
+        "development/v47/live-tally/party-registry-v5/federal-owner-review.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/party-questionnaire-v5-constitutional",
+      "sha": "40ec38cc9028d0c89c11a4ea416fdf66250acca2",
+      "subject": "Add append-only federal material review decisions",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 8,
+      "behind": 132,
+      "changed": 3,
+      "examples": [
+        "development/v47/live-tally/party-registry-v5/assembly.mjs",
+        "development/v47/live-tally/party-registry-v5/federal-owner-review.sql",
+        "development/v47/live-tally/party-registry-v5/party-questionnaire-v5.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/phone-power-rail",
+      "sha": "71892ebf579f70eda88e981b3e229ed5fc3e691c",
+      "subject": "Make the phone side key identifiable and bust the embedded stylesheet cache",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 4,
+      "behind": 132,
+      "changed": 2,
+      "examples": [
+        "development/v47/phone/power-rail-style-worker.mjs",
+        "site/phone.css"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/playable-face-workshop",
+      "sha": "b285a7d71c636c87982395782d44610ecedf39bc",
+      "subject": "Add persistent face editing and character stats workshop",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 1,
+      "behind": 132,
+      "changed": 17,
+      "examples": [
+        "database/migrations/avatar-face-v1.sql",
+        "database/migrations/character-stats-v1.sql",
+        "development/v47/character-stats/README.md",
+        "development/v47/character-stats/runtime.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/public-services-civil-desk",
+      "sha": "72ee5da5787d09f67326c94855c7b2f8b1394df8",
+      "subject": "Archive live Public Services same-account identity issuance desk",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 1,
+      "behind": 132,
+      "changed": 1,
+      "examples": [
+        "development/v47/civil-services/identity-desks-worker.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/resident-population-live-readiness",
+      "sha": "d4ba66944a4a589e6a77761d1c9f512e30fa6f6b",
+      "subject": "Fence demographic event writes on the effective World clock",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 136,
+      "behind": 135,
+      "changed": 588,
+      "examples": [
+        "AGENTS.md",
+        "development/civic-clock-identity-population/README.md",
+        "development/civic-clock-identity-population/apply-pages.mjs",
+        "development/civic-clock-identity-population/backfill-existing-identities.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/signed-presidential-ballot-candidate",
+      "sha": "809dbef4c0c4272935c633d8474c0ba2a9cdc27f",
+      "subject": "Build independent presidential ballot service with separate signed calendar and NPC lane",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 142,
+      "behind": 135,
+      "changed": 605,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/stocking-practice-v1",
+      "sha": "6a1d42df9cfb3708acb28abcf1aa4cda48b900c6",
+      "subject": "Show the saved character during stocking gameplay",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 3,
+      "behind": 132,
+      "changed": 26,
+      "examples": [
+        "database/migrations/avatar-face-v1.sql",
+        "database/migrations/character-stats-v1.sql",
+        "database/migrations/stocking-practice-v1.sql",
+        "development/v47/character-stats/README.md"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/telecom-carriers",
+      "sha": "ac718a5e55126612f133033d2c14f181fc1fd2e6",
+      "subject": "Record legacy-only SMS activation and dark per-SIM, NPC deployment evidence",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 28,
+      "behind": 132,
+      "changed": 25,
+      "examples": [
+        "development/telecom-carriers/RELEASE.md",
+        "development/telecom-carriers/apply-sms-consent.mjs",
+        "development/telecom-carriers/billing.mjs",
+        "development/telecom-carriers/carrier-choice.sql"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/telecom-direct-audio-repair",
+      "sha": "00bf0c37e234983a6782c8ce353b798b7af99b6b",
+      "subject": "Keep outbound voice setup visible and request mic in native click handler",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 4,
+      "behind": 132,
+      "changed": 2,
+      "examples": [
+        "development/v47/telecom/direct-audio-client-worker.mjs",
+        "site/telecom.js"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-live-private-bindings",
+      "sha": "6a76a234165e1a68259041e78bc5e5dbdb92fdce",
+      "subject": "Bind V3 release and roles to exact private C38 authority",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 150,
+      "behind": 135,
+      "changed": 629,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-online-first-2310",
+      "sha": "c653c3deba6f4b87442cb0cfde1ebe4dbf2e8c86",
+      "subject": "Expand verified in-game policy lexicon and version nuanced NPC issue scoring",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 282,
+      "behind": 135,
+      "changed": 726,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-owner-referendum-controls",
+      "sha": "479f936bc9d780a7675f1e46cc75404ca88763f3",
+      "subject": "Add append-only owner controls for unsigned drafts, native cancellation and listing archive",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 283,
+      "behind": 135,
+      "changed": 732,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-projection-preparation",
+      "sha": "b633d66d99940167ee14aa4ca2f8ffc4aed0d12e",
+      "subject": "Add resumable private V3 projection checkpoint orchestration",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 152,
+      "behind": 135,
+      "changed": 636,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-reuse-signed-source-stations",
+      "sha": "936a7cb61751d4d3c0489aa798e417766c7c0ced",
+      "subject": "Reuse separately signed V3 station projection evidence across source-roster aliases",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 208,
+      "behind": 135,
+      "changed": 660,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-source-seal-revocation",
+      "sha": "708e2f45b9fb85d1dbde71bfaa1bf3e1783fc17b",
+      "subject": "Recheck the independent station seal during candidate assembly",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 209,
+      "behind": 135,
+      "changed": 660,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-source-seal-warmup",
+      "sha": "1da8e94d31312dbe3a1fb8a01485da276801d83e",
+      "subject": "Warm reusable V3 source station seals with resumable isolated signatures",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 210,
+      "behind": 135,
+      "changed": 661,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-source-seal-warmup-signer-epochs",
+      "sha": "3491af3f5eeaa8601bf19e145f6a9df66d2e1a17",
+      "subject": "Keep separate immutable source station evidence for each authorized signer epoch",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 211,
+      "behind": 135,
+      "changed": 663,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-source-station-workflow-wiring",
+      "sha": "2b0e8d47817bfc3ea3adb089124edf3818f6fa7e",
+      "subject": "Wire optional station source reuse and isolated verifiable warmup Workflow",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 212,
+      "behind": 135,
+      "changed": 669,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-station-proof-gates",
+      "sha": "ab796d0bf393ec8ad3e5102bd2e844fddb10ba5e",
+      "subject": "Add independent V3 station proof, phase and turnout trust adapters",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 126,
+      "behind": 135,
+      "changed": 612,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v3-wall-precertificate-source",
+      "sha": "aa24e7284c4e39c993bac1abb447e619c4f35e9f",
+      "subject": "Add a non-cyclic signed-v3 wall-closure publication source",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 151,
+      "behind": 135,
+      "changed": 631,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "dot/v4-big-update",
+      "sha": "0c0d883d2d59174bfe8aed03533759c3e6dc7523",
+      "subject": "Integrate independent four-tier Chamber readiness and signed ballot gates",
+      "common": "79b63f564898379f7aa5f1e30ce4171e1782348d",
+      "unique": 104,
+      "behind": 135,
+      "changed": 573,
+      "examples": [
+        "AGENTS.md",
+        "development/coordination/README.md",
+        "development/coordination/civic-release-queue.json",
+        "development/coordination/metrics.mjs"
+      ],
+      "pr": [
+        9
+      ]
+    },
+    {
+      "branch": "dot/v40-life-m43",
+      "sha": "ab4307689865c52f4ed24d6fd99332efd6d0b9b8",
+      "subject": "Prepare M43 2D life, careers and synthetic census playback",
+      "common": "ddfe4515eb8a91c37e9d870ea801255748e2cabf",
+      "unique": 1,
+      "behind": 139,
+      "changed": 36,
+      "examples": [
+        "development/v40/budget/ops/quota-reservations.mjs",
+        "development/v40/budget/ops/run-budgeted-chunk.mjs",
+        "development/v40/kernel/README.md",
+        "development/v40/kernel/demo.mjs"
+      ],
+      "pr": [
+        6
+      ]
+    },
+    {
+      "branch": "dot/v40-npc-memory",
+      "sha": "107cf94ecf40c61ea037ee43a0a8a96716c14327",
+      "subject": "Release M43: 2D life, career workbench and synthetic voting replay",
+      "common": "107cf94ecf40c61ea037ee43a0a8a96716c14327",
+      "unique": 0,
+      "behind": 138,
+      "changed": 0,
+      "examples": [],
+      "pr": []
+    },
+    {
+      "branch": "dot/xile-local-transit-scope",
+      "sha": "1f6394ba996026cf33b2bdcf9d5a1344823ef9a9",
+      "subject": "Label the four-stop transit network as Xile City local transit",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 1,
+      "behind": 132,
+      "changed": 1,
+      "examples": [
+        "site/transit.html"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "main",
+      "sha": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "subject": "Record deployed Ginkgo pedestrian model from verified one-asset release",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 0,
+      "behind": 132,
+      "changed": 0,
+      "examples": [],
+      "pr": []
+    },
+    {
+      "branch": "open-world-sidearms",
+      "sha": "67c64badd5e0a1ca172c8307861fb8f702622835",
+      "subject": "Document open-world handoff, design constraints and isolated verification commands",
+      "common": "67c64badd5e0a1ca172c8307861fb8f702622835",
+      "unique": 0,
+      "behind": 7,
+      "changed": 0,
+      "examples": [],
+      "pr": []
+    },
+    {
+      "branch": "preview",
+      "sha": "c8d22babb6a640391f52a8f3276d23f1b3cc1c45",
+      "subject": "Add protected replay of verified polling-station counts",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 18,
+      "behind": 133,
+      "changed": 50,
+      "examples": [
+        ".github/workflows/pages-preview.yml",
+        "development/preview/README.md",
+        "development/preview/build_c38_chain.py",
+        "development/preview/c38-all500-fixture-keys.mjs"
+      ],
+      "pr": [
+        10
+      ]
+    },
+    {
+      "branch": "society-street-life",
+      "sha": "1337819ba34d3be111fd767d3deac3bd7cbd0428",
+      "subject": "Group free actions by context and simulate shared classroom events and bystander reactions",
+      "common": "1337819ba34d3be111fd767d3deac3bd7cbd0428",
+      "unique": 0,
+      "behind": 97,
+      "changed": 0,
+      "examples": [],
+      "pr": []
+    },
+    {
+      "branch": "team2/npc-schedule-audit",
+      "sha": "dd9c42ae29df62a3d9e104ffb252dbaf3db6182a",
+      "subject": "fix: normalize local NPC schedule day boundaries",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 4,
+      "behind": 132,
+      "changed": 3,
+      "examples": [
+        "development/team2/npc-schedule/README.md",
+        "development/team2/npc-schedule/schedule.mjs",
+        "development/team2/npc-schedule/test.mjs"
+      ],
+      "pr": [
+        14
+      ]
+    },
+    {
+      "branch": "traffic-junctions-63",
+      "sha": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+      "subject": "Reap isolated society previews with their test runner and document load incident",
+      "common": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+      "unique": 0,
+      "behind": 0,
+      "changed": 0,
+      "examples": [],
+      "pr": []
+    },
+    {
+      "branch": "work/arcade-art",
+      "sha": "57f34ff729e7a284669630911252bf968453b7bb",
+      "subject": "Synchronize published assembly archive and single owner-only experiment desk",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 0,
+      "behind": 133,
+      "changed": 0,
+      "examples": [],
+      "pr": []
+    },
+    {
+      "branch": "work/cloudflare-paid-budget",
+      "sha": "e172493cd1e67bdffe480945aa07f2ba60dc18e0",
+      "subject": "Document safe resource budget and simulation integration",
+      "common": "ddfe4515eb8a91c37e9d870ea801255748e2cabf",
+      "unique": 2,
+      "behind": 139,
+      "changed": 2,
+      "examples": [
+        "ops/CLOUDFLARE_PAID_BUDGET.md",
+        "ops/cloudflare-budget.mjs"
+      ],
+      "pr": [
+        5
+      ]
+    },
+    {
+      "branch": "work/district-expansion",
+      "sha": "c0a7208ae377779b91eca9ed49820ce78dc26efc",
+      "subject": "Verify combined street, grip, contact, driving and fallback paths in /explore",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 18,
+      "behind": 133,
+      "changed": 243,
+      "examples": [
+        "authoring/canopy/README.md",
+        "authoring/canopy/anchors.json",
+        "authoring/canopy/blocks.json",
+        "authoring/canopy/build.py"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/dynamic-city-engine",
+      "sha": "824ef188ada3d0803506db33985d357ad4d8ec67",
+      "subject": "Add mobile controls for fine street walking",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 9,
+      "behind": 132,
+      "changed": 39,
+      "examples": [
+        "README.md",
+        "development/city-simulation/README.md",
+        "development/city-simulation/city2d-visual.test.mjs",
+        "development/city-simulation/clock.mjs"
+      ],
+      "pr": [
+        16
+      ]
+    },
+    {
+      "branch": "work/m46-three-world-weather",
+      "sha": "1f42ddcfd209db40e7cce6449707c63ffbf5d9f2",
+      "subject": "M46: connect world clock weather and staged street assets",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 19,
+      "behind": 133,
+      "changed": 249,
+      "examples": [
+        "authoring/canopy/README.md",
+        "authoring/canopy/anchors.json",
+        "authoring/canopy/blocks.json",
+        "authoring/canopy/build.py"
+      ],
+      "pr": [
+        18
+      ]
+    },
+    {
+      "branch": "work/m47-open-world-interiors",
+      "sha": "17ed768df6066079b3a9bb2606afa2a416f4801e",
+      "subject": "Add firing effects to NPC duels",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 24,
+      "behind": 133,
+      "changed": 291,
+      "examples": [
+        "authoring/canopy/README.md",
+        "authoring/canopy/anchors.json",
+        "authoring/canopy/blocks.json",
+        "authoring/canopy/build.py"
+      ],
+      "pr": [
+        19
+      ]
+    },
+    {
+      "branch": "work/macro-national",
+      "sha": "1998307bc57d66b83e1c48127142f4542d311469",
+      "subject": "feat(macro): expose structural indicators in summary",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 31,
+      "behind": 132,
+      "changed": 66,
+      "examples": [
+        "README.md",
+        "database/migrations/macro-input-queue.sql",
+        "database/migrations/macro-national.sql",
+        "database/migrations/macro-state-chunks.sql"
+      ],
+      "pr": [
+        17
+      ]
+    },
+    {
+      "branch": "work/model-overhaul",
+      "sha": "b233a19411d3ad9dd099e16d081fc28cb8055871",
+      "subject": "Build 29 branching street trees with original bark and fan leaf textures",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 15,
+      "behind": 133,
+      "changed": 202,
+      "examples": [
+        "authoring/canopy/README.md",
+        "authoring/canopy/anchors.json",
+        "authoring/canopy/blocks.json",
+        "authoring/canopy/build.py"
+      ],
+      "pr": [
+        2
+      ]
+    },
+    {
+      "branch": "work/model-overhaul-facades",
+      "sha": "e3485fa75edebce9a9930276eec020494e1fcf38",
+      "subject": "Reduce Civic return depth for tree clearance and verify fixed glazing and opening anchors",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 2,
+      "behind": 133,
+      "changed": 25,
+      "examples": [
+        "authoring/facades/README.md",
+        "authoring/facades/build.py",
+        "authoring/facades/capture.py",
+        "authoring/facades/compare.py"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/model-overhaul-grip-motion",
+      "sha": "0c08945f798efc9cc64bfdb29ff6d4ffb3c1b753",
+      "subject": "Keep both bowl sleeves in frame and animate explicit fullscreen grip changes",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 1,
+      "behind": 133,
+      "changed": 11,
+      "examples": [
+        "authoring/grip-motion/README.md",
+        "authoring/grip-motion/bowl.jpg",
+        "authoring/grip-motion/desktop-bowl.jpg",
+        "authoring/grip-motion/desktop-stow.jpg"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/model-overhaul-hands-r2",
+      "sha": "0ee44fb6a12158fd051094cf5f3102112fe92da7",
+      "subject": "Refine first-person grips and four packaged goods with Blender sources and capture tests",
+      "common": "9e1082c837f924af43129e24d8e711014e8f7848",
+      "unique": 7,
+      "behind": 144,
+      "changed": 70,
+      "examples": [
+        "authoring/detail/README.md",
+        "authoring/detail/build.py",
+        "authoring/detail/fit.blend",
+        "authoring/detail/form.py"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/model-overhaul-integration",
+      "sha": "c0a7208ae377779b91eca9ed49820ce78dc26efc",
+      "subject": "Verify combined street, grip, contact, driving and fallback paths in /explore",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 18,
+      "behind": 133,
+      "changed": 243,
+      "examples": [
+        "authoring/canopy/README.md",
+        "authoring/canopy/anchors.json",
+        "authoring/canopy/blocks.json",
+        "authoring/canopy/build.py"
+      ],
+      "pr": [
+        11
+      ]
+    },
+    {
+      "branch": "work/model-overhaul-pedestrian-r2",
+      "sha": "155487d9ff3f6a0a8198aaf04c1a3b644d67d5b8",
+      "subject": "Refine pedestrian proportions, face, hair and jacket with packed Blender source and gait checks",
+      "common": "9e1082c837f924af43129e24d8e711014e8f7848",
+      "unique": 7,
+      "behind": 144,
+      "changed": 76,
+      "examples": [
+        "authoring/detail/README.md",
+        "authoring/detail/build.py",
+        "authoring/detail/fit.blend",
+        "authoring/detail/form.py"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/model-overhaul-props",
+      "sha": "175570f53e8f12f895b29334e9898b9606de25f8",
+      "subject": "Add Ginkgo Street benches, flower planters and tree grilles as an optional world-space GLB",
+      "common": "57f34ff729e7a284669630911252bf968453b7bb",
+      "unique": 1,
+      "behind": 133,
+      "changed": 18,
+      "examples": [
+        "authoring/street-props/README.md",
+        "authoring/street-props/build.py",
+        "authoring/street-props/check.py",
+        "authoring/street-props/editable.py"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/model-overhaul-sedan-r2",
+      "sha": "9d9efc2f229609049be75760a40635a67d2b69ab",
+      "subject": "Refine sedan optics, wheel arches, tyre UVs and glass without changing the drive rig",
+      "common": "9e1082c837f924af43129e24d8e711014e8f7848",
+      "unique": 7,
+      "behind": 144,
+      "changed": 74,
+      "examples": [
+        "authoring/detail/README.md",
+        "authoring/detail/build.py",
+        "authoring/detail/fit.blend",
+        "authoring/detail/form.py"
+      ],
+      "pr": []
+    },
+    {
+      "branch": "work/npc-schedule-simulation",
+      "sha": "6a963ea893117f6cdb5511e3e5e50db87a9cc9dc",
+      "subject": "Add deterministic NPC schedule simulation core",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 1,
+      "behind": 132,
+      "changed": 6,
+      "examples": [
+        "development/npc-schedule/README.md",
+        "development/npc-schedule/evidence.json",
+        "development/npc-schedule/evidence.mjs",
+        "development/npc-schedule/package.json"
+      ],
+      "pr": [
+        15
+      ]
+    },
+    {
+      "branch": "work/south-residences-art",
+      "sha": "f39383c6bd58a8d4c96dd9603c68778e522bf44f",
+      "subject": "扩展银杏南路住宅区，更新 4 款装备模型并新增 15 款虚构装备",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 1,
+      "behind": 132,
+      "changed": 100,
+      "examples": [
+        "development/residences/README.md",
+        "development/residences/carry.png",
+        "development/residences/catalog.png",
+        "development/residences/facade.jpg"
+      ],
+      "pr": [
+        12
+      ]
+    },
+    {
+      "branch": "work/sport-finish-hands",
+      "sha": "91da6e571de91c36b72ca3e9330607d277748642",
+      "subject": "更新 19 款街景道具材质和三维手套，加入右侧多点触控与横屏练习",
+      "common": "a65156bfede0091e05b51e3702840f480e6bfce8",
+      "unique": 2,
+      "behind": 132,
+      "changed": 111,
+      "examples": [
+        "development/residences/README.md",
+        "development/residences/carry.png",
+        "development/residences/catalog.png",
+        "development/residences/facade.jpg"
+      ],
+      "pr": [
+        13
+      ]
+    }
+  ],
+  "pullRequests": [
+    {
+      "baseRefName": "main",
+      "headRefName": "city2d-growth",
+      "headRefOid": "7377b7fcbd919e2c0796ef59f3e42999895ce2cf",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "number": 20,
+      "state": "OPEN",
+      "title": "扩建银杏路连续步行街区、室内与街坊",
+      "updatedAt": "2026-12-15T13:39:03Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/20"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/m47-open-world-interiors",
+      "headRefOid": "17ed768df6066079b3a9bb2606afa2a416f4801e",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 19,
+      "state": "OPEN",
+      "title": "M47: expand open world with enterable interiors and deep NPC interaction",
+      "updatedAt": "2026-12-15T00:57:25Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/19"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/m46-three-world-weather",
+      "headRefOid": "1f42ddcfd209db40e7cce6449707c63ffbf5d9f2",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 18,
+      "state": "OPEN",
+      "title": "M46: 3D街景天气与世界时钟联动",
+      "updatedAt": "2026-12-14T21:13:24Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/18"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/macro-national",
+      "headRefOid": "1998307bc57d66b83e1c48127142f4542d311469",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 17,
+      "state": "OPEN",
+      "title": "feat: add macro national simulation and aggregate interfaces",
+      "updatedAt": "2026-12-15T03:06:05Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/17"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/dynamic-city-engine",
+      "headRefOid": "824ef188ada3d0803506db33985d357ad4d8ec67",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "number": 16,
+      "state": "OPEN",
+      "title": "动态城市实验场：政策演化、物业权益与建设生命周期",
+      "updatedAt": "2026-12-15T01:15:56Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/16"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/npc-schedule-simulation",
+      "headRefOid": "6a963ea893117f6cdb5511e3e5e50db87a9cc9dc",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "number": 15,
+      "state": "OPEN",
+      "title": "新增独立 NPC 日程行为模型与远近模拟测试",
+      "updatedAt": "2026-12-14T19:20:37Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/15"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "team2/npc-schedule-audit",
+      "headRefOid": "dd9c42ae29df62a3d9e104ffb252dbaf3db6182a",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 14,
+      "state": "OPEN",
+      "title": "docs: establish NPC schedule work boundary",
+      "updatedAt": "2026-12-14T19:14:19Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/14"
+    },
+    {
+      "baseRefName": "work/south-residences-art",
+      "headRefName": "work/sport-finish-hands",
+      "headRefOid": "91da6e571de91c36b72ca3e9330607d277748642",
+      "isDraft": false,
+      "mergeable": "MERGEABLE",
+      "number": 13,
+      "state": "OPEN",
+      "title": "升级 19 款道具和三维手套，加入街景右侧触控与横屏靶场",
+      "updatedAt": "2026-12-14T00:12:55Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/13"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/south-residences-art",
+      "headRefOid": "f39383c6bd58a8d4c96dd9603c68778e522bf44f",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 12,
+      "state": "OPEN",
+      "title": "银杏南路扩建至双倍地图，开放 220 户住宅并升级 19 款靶场装备",
+      "updatedAt": "2026-12-13T22:55:53Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/12"
+    },
+    {
+      "baseRefName": "work/model-overhaul",
+      "headRefName": "work/model-overhaul-integration",
+      "headRefOid": "c0a7208ae377779b91eca9ed49820ce78dc26efc",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 11,
+      "state": "OPEN",
+      "title": "银杏路接入评审 | 街区立面、树木、街具及第一人称取放动作",
+      "updatedAt": "2026-12-13T22:10:57Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/11"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "preview",
+      "headRefOid": "c8d22babb6a640391f52a8f3276d23f1b3cc1c45",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 10,
+      "state": "OPEN",
+      "title": "Preview-only Cloudflare deployment and isolated test data",
+      "updatedAt": "2026-12-14T00:37:51Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/10"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/v4-big-update",
+      "headRefOid": "0c0d883d2d59174bfe8aed03533759c3e6dc7523",
+      "isDraft": true,
+      "mergeable": "CONFLICTING",
+      "number": 9,
+      "state": "OPEN",
+      "title": "V4 R12 — integrated city candidate and formal referendum backend draft",
+      "updatedAt": "2026-12-14T03:16:14Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/9"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/m45-work-models",
+      "headRefOid": "b6ed164a52b2fa6d418eb0c5f3f677aaa8df65e2",
+      "isDraft": false,
+      "mergeable": "UNKNOWN",
+      "number": 8,
+      "state": "MERGED",
+      "title": "M45：发布 Work 的三类场景模型和四套民用持物",
+      "updatedAt": "2026-12-13T17:55:45Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/8"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/m44-world-lab",
+      "headRefOid": "8d1d4f9e94aaed20c237a76f436692281e6d9f78",
+      "isDraft": false,
+      "mergeable": "UNKNOWN",
+      "number": 7,
+      "state": "MERGED",
+      "title": "M44：管理员实验室、跨区交通与街坊对话",
+      "updatedAt": "2026-12-13T17:49:19Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/7"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/v40-life-m43",
+      "headRefOid": "ab4307689865c52f4ed24d6fd99332efd6d0b9b8",
+      "isDraft": false,
+      "mergeable": "UNKNOWN",
+      "number": 6,
+      "state": "MERGED",
+      "title": "M43：2D 银杏路、职业工作台与合成计票回放",
+      "updatedAt": "2026-12-13T17:33:06Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/6"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/cloudflare-paid-budget",
+      "headRefOid": "e172493cd1e67bdffe480945aa07f2ba60dc18e0",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 5,
+      "state": "OPEN",
+      "title": "Workers Paid: resource budgets and safe simulation scaling",
+      "updatedAt": "2026-12-13T17:01:49Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/5"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/m41-civic-work",
+      "headRefOid": "1f8b15014f349459fcbaaa3776ee71e6f696890b",
+      "isDraft": false,
+      "mergeable": "UNKNOWN",
+      "number": 4,
+      "state": "MERGED",
+      "title": "M41：公投发布、四级议会入口与便利店值班",
+      "updatedAt": "2026-12-13T16:45:25Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/4"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/elector40",
+      "headRefOid": "f102561ee191adcbf86de005020ddfb53fd12ab0",
+      "isDraft": false,
+      "mergeable": "UNKNOWN",
+      "number": 3,
+      "state": "MERGED",
+      "title": "M40：市政厅及独立服务器票箱",
+      "updatedAt": "2026-12-13T15:54:30Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/3"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "work/model-overhaul",
+      "headRefOid": "b233a19411d3ad9dd099e16d081fc28cb8055871",
+      "isDraft": true,
+      "mergeable": "MERGEABLE",
+      "number": 2,
+      "state": "OPEN",
+      "title": "银杏路资产升级 | 第一人称手部、行人、轿车、超市和街区",
+      "updatedAt": "2026-12-13T22:11:16Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/2"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "dot/m39",
+      "headRefOid": "d37441aca1a34c598b72bce1bde174a001fa81c5",
+      "isDraft": false,
+      "mergeable": "UNKNOWN",
+      "number": 1,
+      "state": "MERGED",
+      "title": "M39：第一人称持物、银杏路导航与日常玩法修复",
+      "updatedAt": "2026-12-13T15:42:40Z",
+      "url": "https://github.com/gulingfeng365/xile-shop/pull/1"
+    }
+  ],
+  "openIssues": [],
+  "publicAssets": {
+    "index": {
+      "blob": "9d27e3ca337237ada51cc448a8c22769a682d927",
+      "bytes": 7318,
+      "matches": [
+        "city2d-growth",
+        "dot/account-admin-inline-batch",
+        "dot/bank-directory-v1",
+        "dot/bank-tally-neighbor-dec15",
+        "dot/certified-proposal-policy-executor-v1",
+        "dot/certified-proposal-transit-effect-v1",
+        "dot/character-studio-v2",
+        "dot/fictional-constitution-rules-v02",
+        "dot/fictional-law-book-v03",
+        "dot/game-admin-telecom-credentials",
+        "dot/gameplay-release-2026-12-15",
+        "dot/ginkgo-work-chain-v1",
+        "dot/intercity-game-api",
+        "dot/intercity-planning-station-bridge",
+        "dot/intercity-territory-planner",
+        "dot/live-npc-schedule-v1",
+        "dot/local-transit-clock-sync",
+        "dot/native-game-card-admin-v1",
+        "dot/native-referendum-owner-removal",
+        "dot/owner-player-display-nickname-v1",
+        "dot/partner-deposits-safe-dec15",
+        "dot/partner-game-loans-v1",
+        "dot/partner-payments-credit",
+        "dot/party-questionnaire-rights-scope",
+        "dot/party-questionnaire-v5-constitutional",
+        "dot/phone-power-rail",
+        "dot/playable-face-workshop",
+        "dot/public-services-civil-desk",
+        "dot/stocking-practice-v1",
+        "dot/telecom-carriers",
+        "dot/telecom-direct-audio-repair",
+        "dot/xile-local-transit-scope",
+        "main",
+        "preview",
+        "society-street-life",
+        "team2/npc-schedule-audit",
+        "work/arcade-art",
+        "work/district-expansion",
+        "work/dynamic-city-engine",
+        "work/m46-three-world-weather",
+        "work/macro-national",
+        "work/model-overhaul",
+        "work/model-overhaul-facades",
+        "work/model-overhaul-grip-motion",
+        "work/model-overhaul-integration",
+        "work/model-overhaul-props",
+        "work/npc-schedule-simulation"
+      ]
+    },
+    "life": {
+      "blob": "b73f0aca64cefc2790c7f97d37f7b6764bd809d1",
+      "bytes": 3429,
+      "matches": [
+        "city2d-growth",
+        "dot/account-admin-inline-batch",
+        "dot/bank-directory-v1",
+        "dot/bank-tally-neighbor-dec15",
+        "dot/certified-proposal-policy-executor-v1",
+        "dot/certified-proposal-transit-effect-v1",
+        "dot/character-studio-v2",
+        "dot/fictional-constitution-rules-v02",
+        "dot/fictional-law-book-v03",
+        "dot/game-admin-telecom-credentials",
+        "dot/gameplay-release-2026-12-15",
+        "dot/ginkgo-work-chain-v1",
+        "dot/intercity-game-api",
+        "dot/intercity-planning-station-bridge",
+        "dot/intercity-territory-planner",
+        "dot/live-npc-schedule-v1",
+        "dot/local-transit-clock-sync",
+        "dot/native-game-card-admin-v1",
+        "dot/native-referendum-owner-removal",
+        "dot/owner-player-display-nickname-v1",
+        "dot/partner-deposits-safe-dec15",
+        "dot/partner-game-loans-v1",
+        "dot/partner-payments-credit",
+        "dot/party-questionnaire-rights-scope",
+        "dot/party-questionnaire-v5-constitutional",
+        "dot/phone-power-rail",
+        "dot/playable-face-workshop",
+        "dot/public-services-civil-desk",
+        "dot/stocking-practice-v1",
+        "dot/telecom-carriers",
+        "dot/telecom-direct-audio-repair",
+        "dot/xile-local-transit-scope",
+        "main",
+        "open-world-sidearms",
+        "preview",
+        "society-street-life",
+        "team2/npc-schedule-audit",
+        "traffic-junctions-63",
+        "work/arcade-art",
+        "work/district-expansion",
+        "work/dynamic-city-engine",
+        "work/m46-three-world-weather",
+        "work/m47-open-world-interiors",
+        "work/macro-national",
+        "work/model-overhaul",
+        "work/model-overhaul-facades",
+        "work/model-overhaul-grip-motion",
+        "work/model-overhaul-integration",
+        "work/model-overhaul-props",
+        "work/npc-schedule-simulation",
+        "work/south-residences-art",
+        "work/sport-finish-hands"
+      ]
+    },
+    "city2d": {
+      "blob": "408cb17fee07f8da53692bf5e4d457c83b6a93f7",
+      "bytes": 6279,
+      "matches": []
+    },
+    "city2d.js": {
+      "blob": "24550309690cc2df058a3af79b13d2c53803fbfd",
+      "bytes": 49849,
+      "matches": []
+    },
+    "city2d-art.js": {
+      "blob": "9dc2b53f9ac6dad2322878910bf5da2022a6c0eb",
+      "bytes": 32959,
+      "matches": []
+    },
+    "open-world": {
+      "blob": "9d27e3ca337237ada51cc448a8c22769a682d927",
+      "bytes": 7318,
+      "matches": []
+    },
+    "explore": {
+      "blob": "33b12432db23ac8abd48dd31073f19dd0bb6d0e2",
+      "bytes": 4434,
+      "matches": [
+        "city2d-growth",
+        "dot/account-admin-inline-batch",
+        "dot/bank-directory-v1",
+        "dot/bank-tally-neighbor-dec15",
+        "dot/c38-first-policy-evidence",
+        "dot/c38-owner-utc-pause-repair",
+        "dot/certified-proposal-policy-executor-v1",
+        "dot/certified-proposal-transit-effect-v1",
+        "dot/chamber-official-runtime",
+        "dot/character-studio-v2",
+        "dot/civic-clock-identity-population",
+        "dot/federal-territory-authoring",
+        "dot/fictional-constitution-rules-v02",
+        "dot/fictional-law-book-v03",
+        "dot/formal-election-owner-governance",
+        "dot/future-national-station-rolls",
+        "dot/future-national-stations-2080",
+        "dot/game-admin-telecom-credentials",
+        "dot/game-civil-marriage",
+        "dot/game-marriage-admin-mailbox",
+        "dot/game-npc-marriage-adult-cohort",
+        "dot/game-npc-marriage-consent",
+        "dot/game-party-registry-seat-arc",
+        "dot/gameplay-release-2026-12-15",
+        "dot/ginkgo-work-chain-v1",
+        "dot/intercity-game-api",
+        "dot/intercity-planning-station-bridge",
+        "dot/intercity-territory-planner",
+        "dot/live-npc-schedule-v1",
+        "dot/local-transit-clock-sync",
+        "dot/m45-work-models",
+        "dot/national-chamber-station-candidate",
+        "dot/national-territory-table",
+        "dot/native-game-card-admin-v1",
+        "dot/native-referendum-owner-removal",
+        "dot/npc-dynamic-party-scoring",
+        "dot/npc-issue-lexicon-16",
+        "dot/npc-sms-ai-private-draft",
+        "dot/official-npc-party-integration",
+        "dot/owner-player-display-nickname-v1",
+        "dot/partner-deposits-safe-dec15",
+        "dot/partner-game-loans-v1",
+        "dot/partner-payments-credit",
+        "dot/party-panel-mobile-v5",
+        "dot/party-questionnaire-rights-scope",
+        "dot/party-questionnaire-v5-constitutional",
+        "dot/phone-power-rail",
+        "dot/playable-face-workshop",
+        "dot/public-services-civil-desk",
+        "dot/resident-population-live-readiness",
+        "dot/signed-presidential-ballot-candidate",
+        "dot/stocking-practice-v1",
+        "dot/telecom-carriers",
+        "dot/telecom-direct-audio-repair",
+        "dot/v3-live-private-bindings",
+        "dot/v3-online-first-2310",
+        "dot/v3-owner-referendum-controls",
+        "dot/v3-projection-preparation",
+        "dot/v3-reuse-signed-source-stations",
+        "dot/v3-source-seal-revocation",
+        "dot/v3-source-seal-warmup",
+        "dot/v3-source-seal-warmup-signer-epochs",
+        "dot/v3-source-station-workflow-wiring",
+        "dot/v3-station-proof-gates",
+        "dot/v3-wall-precertificate-source",
+        "dot/v4-big-update",
+        "dot/xile-local-transit-scope",
+        "main",
+        "open-world-sidearms",
+        "preview",
+        "society-street-life",
+        "team2/npc-schedule-audit",
+        "traffic-junctions-63",
+        "work/arcade-art",
+        "work/district-expansion",
+        "work/dynamic-city-engine",
+        "work/m46-three-world-weather",
+        "work/macro-national",
+        "work/model-overhaul",
+        "work/model-overhaul-facades",
+        "work/model-overhaul-grip-motion",
+        "work/model-overhaul-integration",
+        "work/model-overhaul-props",
+        "work/npc-schedule-simulation"
+      ]
+    },
+    "phone": {
+      "blob": "3a11c5f68107446e381b39600c37b8e019eb2a4e",
+      "bytes": 14905,
+      "matches": []
+    },
+    "bank": {
+      "blob": "da0810d5e750ee5752aae0f9f858b43d368f1b7f",
+      "bytes": 9348,
+      "matches": []
+    },
+    "society": {
+      "blob": "9d27e3ca337237ada51cc448a8c22769a682d927",
+      "bytes": 7318,
+      "matches": []
+    },
+    "phone.js": {
+      "blob": "6f5062bc0d860fef13b5a6d6f082888da329df54",
+      "bytes": 16729,
+      "matches": [
+        "city2d-growth",
+        "dot/account-admin-inline-batch",
+        "dot/bank-directory-v1",
+        "dot/bank-tally-neighbor-dec15",
+        "dot/c38-first-policy-evidence",
+        "dot/c38-owner-utc-pause-repair",
+        "dot/certified-proposal-policy-executor-v1",
+        "dot/certified-proposal-transit-effect-v1",
+        "dot/chamber-official-runtime",
+        "dot/character-studio-v2",
+        "dot/civic-clock-identity-population",
+        "dot/federal-territory-authoring",
+        "dot/fictional-constitution-rules-v02",
+        "dot/fictional-law-book-v03",
+        "dot/formal-election-owner-governance",
+        "dot/future-national-station-rolls",
+        "dot/future-national-stations-2080",
+        "dot/game-admin-telecom-credentials",
+        "dot/game-civil-marriage",
+        "dot/game-marriage-admin-mailbox",
+        "dot/game-npc-marriage-adult-cohort",
+        "dot/game-npc-marriage-consent",
+        "dot/game-party-registry-seat-arc",
+        "dot/gameplay-release-2026-12-15",
+        "dot/ginkgo-work-chain-v1",
+        "dot/intercity-game-api",
+        "dot/intercity-planning-station-bridge",
+        "dot/intercity-territory-planner",
+        "dot/live-npc-schedule-v1",
+        "dot/local-transit-clock-sync",
+        "dot/national-chamber-station-candidate",
+        "dot/national-territory-table",
+        "dot/native-game-card-admin-v1",
+        "dot/native-referendum-owner-removal",
+        "dot/npc-dynamic-party-scoring",
+        "dot/npc-issue-lexicon-16",
+        "dot/npc-sms-ai-private-draft",
+        "dot/official-npc-party-integration",
+        "dot/owner-player-display-nickname-v1",
+        "dot/partner-deposits-safe-dec15",
+        "dot/partner-game-loans-v1",
+        "dot/partner-payments-credit",
+        "dot/party-panel-mobile-v5",
+        "dot/party-questionnaire-rights-scope",
+        "dot/party-questionnaire-v5-constitutional",
+        "dot/phone-power-rail",
+        "dot/playable-face-workshop",
+        "dot/public-services-civil-desk",
+        "dot/resident-population-live-readiness",
+        "dot/signed-presidential-ballot-candidate",
+        "dot/stocking-practice-v1",
+        "dot/telecom-carriers",
+        "dot/telecom-direct-audio-repair",
+        "dot/v3-live-private-bindings",
+        "dot/v3-online-first-2310",
+        "dot/v3-owner-referendum-controls",
+        "dot/v3-projection-preparation",
+        "dot/v3-reuse-signed-source-stations",
+        "dot/v3-source-seal-revocation",
+        "dot/v3-source-seal-warmup",
+        "dot/v3-source-seal-warmup-signer-epochs",
+        "dot/v3-source-station-workflow-wiring",
+        "dot/v3-station-proof-gates",
+        "dot/v3-wall-precertificate-source",
+        "dot/v4-big-update",
+        "dot/xile-local-transit-scope",
+        "main",
+        "preview",
+        "society-street-life",
+        "team2/npc-schedule-audit",
+        "work/arcade-art",
+        "work/district-expansion",
+        "work/dynamic-city-engine",
+        "work/m46-three-world-weather",
+        "work/m47-open-world-interiors",
+        "work/macro-national",
+        "work/model-overhaul",
+        "work/model-overhaul-facades",
+        "work/model-overhaul-grip-motion",
+        "work/model-overhaul-integration",
+        "work/model-overhaul-props",
+        "work/npc-schedule-simulation",
+        "work/south-residences-art",
+        "work/sport-finish-hands"
+      ]
+    },
+    "bank.js": {
+      "blob": "d705f4b95e22beaa22f318bb69520cd24a7e5c33",
+      "bytes": 15960,
+      "matches": [
+        "city2d-growth",
+        "dot/account-admin-inline-batch",
+        "dot/bank-directory-v1",
+        "dot/bank-tally-neighbor-dec15",
+        "dot/c38-first-policy-evidence",
+        "dot/c38-owner-utc-pause-repair",
+        "dot/certified-proposal-policy-executor-v1",
+        "dot/certified-proposal-transit-effect-v1",
+        "dot/chamber-official-runtime",
+        "dot/character-studio-v2",
+        "dot/civic-clock-identity-population",
+        "dot/elector40",
+        "dot/federal-territory-authoring",
+        "dot/fictional-constitution-rules-v02",
+        "dot/fictional-law-book-v03",
+        "dot/formal-election-owner-governance",
+        "dot/future-national-station-rolls",
+        "dot/future-national-stations-2080",
+        "dot/game-admin-telecom-credentials",
+        "dot/game-civil-marriage",
+        "dot/game-marriage-admin-mailbox",
+        "dot/game-npc-marriage-adult-cohort",
+        "dot/game-npc-marriage-consent",
+        "dot/game-party-registry-seat-arc",
+        "dot/gameplay-release-2026-12-15",
+        "dot/ginkgo-work-chain-v1",
+        "dot/intercity-game-api",
+        "dot/intercity-planning-station-bridge",
+        "dot/intercity-territory-planner",
+        "dot/live-npc-schedule-v1",
+        "dot/local-transit-clock-sync",
+        "dot/m39",
+        "dot/m41-civic-work",
+        "dot/m44-world-lab",
+        "dot/m45-work-models",
+        "dot/national-chamber-station-candidate",
+        "dot/national-territory-table",
+        "dot/native-game-card-admin-v1",
+        "dot/native-referendum-owner-removal",
+        "dot/npc-dynamic-party-scoring",
+        "dot/npc-issue-lexicon-16",
+        "dot/npc-meaning-pilot",
+        "dot/npc-sms-ai-private-draft",
+        "dot/official-npc-party-integration",
+        "dot/owner-player-display-nickname-v1",
+        "dot/partner-deposits-safe-dec15",
+        "dot/partner-game-loans-v1",
+        "dot/partner-payments-credit",
+        "dot/party-panel-mobile-v5",
+        "dot/party-questionnaire-rights-scope",
+        "dot/party-questionnaire-v5-constitutional",
+        "dot/phone-power-rail",
+        "dot/playable-face-workshop",
+        "dot/public-services-civil-desk",
+        "dot/resident-population-live-readiness",
+        "dot/signed-presidential-ballot-candidate",
+        "dot/stocking-practice-v1",
+        "dot/telecom-carriers",
+        "dot/telecom-direct-audio-repair",
+        "dot/v3-live-private-bindings",
+        "dot/v3-online-first-2310",
+        "dot/v3-owner-referendum-controls",
+        "dot/v3-projection-preparation",
+        "dot/v3-reuse-signed-source-stations",
+        "dot/v3-source-seal-revocation",
+        "dot/v3-source-seal-warmup",
+        "dot/v3-source-seal-warmup-signer-epochs",
+        "dot/v3-source-station-workflow-wiring",
+        "dot/v3-station-proof-gates",
+        "dot/v3-wall-precertificate-source",
+        "dot/v4-big-update",
+        "dot/v40-life-m43",
+        "dot/v40-npc-memory",
+        "dot/xile-local-transit-scope",
+        "main",
+        "open-world-sidearms",
+        "preview",
+        "society-street-life",
+        "team2/npc-schedule-audit",
+        "traffic-junctions-63",
+        "work/arcade-art",
+        "work/cloudflare-paid-budget",
+        "work/district-expansion",
+        "work/dynamic-city-engine",
+        "work/m46-three-world-weather",
+        "work/m47-open-world-interiors",
+        "work/macro-national",
+        "work/model-overhaul",
+        "work/model-overhaul-facades",
+        "work/model-overhaul-grip-motion",
+        "work/model-overhaul-integration",
+        "work/model-overhaul-props",
+        "work/npc-schedule-simulation",
+        "work/south-residences-art",
+        "work/sport-finish-hands"
+      ]
+    },
+    "explore.js": {
+      "blob": "89ef1012e578d57b0165b5a03ef7e6748ed8ef3f",
+      "bytes": 85381,
+      "matches": [
+        "city2d-growth",
+        "dot/account-admin-inline-batch",
+        "dot/bank-directory-v1",
+        "dot/bank-tally-neighbor-dec15",
+        "dot/c38-first-policy-evidence",
+        "dot/c38-owner-utc-pause-repair",
+        "dot/certified-proposal-policy-executor-v1",
+        "dot/certified-proposal-transit-effect-v1",
+        "dot/chamber-official-runtime",
+        "dot/character-studio-v2",
+        "dot/civic-clock-identity-population",
+        "dot/federal-territory-authoring",
+        "dot/fictional-constitution-rules-v02",
+        "dot/fictional-law-book-v03",
+        "dot/formal-election-owner-governance",
+        "dot/future-national-station-rolls",
+        "dot/future-national-stations-2080",
+        "dot/game-admin-telecom-credentials",
+        "dot/game-civil-marriage",
+        "dot/game-marriage-admin-mailbox",
+        "dot/game-npc-marriage-adult-cohort",
+        "dot/game-npc-marriage-consent",
+        "dot/game-party-registry-seat-arc",
+        "dot/gameplay-release-2026-12-15",
+        "dot/ginkgo-work-chain-v1",
+        "dot/intercity-game-api",
+        "dot/intercity-planning-station-bridge",
+        "dot/intercity-territory-planner",
+        "dot/live-npc-schedule-v1",
+        "dot/local-transit-clock-sync",
+        "dot/m44-world-lab",
+        "dot/m45-work-models",
+        "dot/national-chamber-station-candidate",
+        "dot/national-territory-table",
+        "dot/native-game-card-admin-v1",
+        "dot/native-referendum-owner-removal",
+        "dot/npc-dynamic-party-scoring",
+        "dot/npc-issue-lexicon-16",
+        "dot/npc-sms-ai-private-draft",
+        "dot/official-npc-party-integration",
+        "dot/owner-player-display-nickname-v1",
+        "dot/partner-deposits-safe-dec15",
+        "dot/partner-game-loans-v1",
+        "dot/partner-payments-credit",
+        "dot/party-panel-mobile-v5",
+        "dot/party-questionnaire-rights-scope",
+        "dot/party-questionnaire-v5-constitutional",
+        "dot/phone-power-rail",
+        "dot/playable-face-workshop",
+        "dot/public-services-civil-desk",
+        "dot/resident-population-live-readiness",
+        "dot/signed-presidential-ballot-candidate",
+        "dot/stocking-practice-v1",
+        "dot/telecom-carriers",
+        "dot/telecom-direct-audio-repair",
+        "dot/v3-live-private-bindings",
+        "dot/v3-online-first-2310",
+        "dot/v3-owner-referendum-controls",
+        "dot/v3-projection-preparation",
+        "dot/v3-reuse-signed-source-stations",
+        "dot/v3-source-seal-revocation",
+        "dot/v3-source-seal-warmup",
+        "dot/v3-source-seal-warmup-signer-epochs",
+        "dot/v3-source-station-workflow-wiring",
+        "dot/v3-station-proof-gates",
+        "dot/v3-wall-precertificate-source",
+        "dot/v4-big-update",
+        "dot/xile-local-transit-scope",
+        "main",
+        "open-world-sidearms",
+        "preview",
+        "society-street-life",
+        "team2/npc-schedule-audit",
+        "traffic-junctions-63",
+        "work/arcade-art",
+        "work/district-expansion",
+        "work/dynamic-city-engine",
+        "work/m46-three-world-weather",
+        "work/macro-national",
+        "work/model-overhaul",
+        "work/model-overhaul-facades",
+        "work/model-overhaul-grip-motion",
+        "work/model-overhaul-integration",
+        "work/model-overhaul-props",
+        "work/npc-schedule-simulation"
+      ]
+    },
+    "city2d.css": {
+      "blob": "f7f1196f84efbce7109baadf5eca85f4f606056d",
+      "bytes": 13935,
+      "matches": []
+    }
+  }
+}

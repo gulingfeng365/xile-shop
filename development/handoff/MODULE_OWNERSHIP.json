@@ -1,0 +1,97 @@
+{
+  "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+  "created": "2026-12-16T17:08:49+00:00",
+  "version": "1.0",
+  "status": "接管快照，非发布批准",
+  "owners": {
+    "SHARK": {
+      "owns": [
+        "Clock",
+        "Actor",
+        "Mind",
+        "Law",
+        "Receipt"
+      ],
+      "files": [
+        "development/society/worker.mjs、development/v44/core/，对照 3d75fa7",
+        "development/parliament/、development/society/statutes.mjs、legal.mjs",
+        "候选 c199435 的 development/npc-semantics/，新建独立适配模块",
+        "database/migrations/city2d-society.sql、youdan-bank.sql，对照 b077f19",
+        "development/society/storage.mjs、独立并发测试",
+        "tools/build-city2d-worker.py、独立集成测试和发布清单"
+      ],
+      "compare": "dot/civic-clock-identity-population、dot/certified-proposal-policy-executor-v1、dot/bank-tally-neighbor-dec15、dot/gameplay-release-2026-12-15、PR9"
+    },
+    "GEO": {
+      "owns": [
+        "Space"
+      ],
+      "files": [
+        "tools/world/geography.py 边界函数",
+        "tools/world/settlements.py",
+        "tools/world/environment.py 地形函数",
+        "新增 tools/world/basin_check.py",
+        "tools/world/land.py",
+        "tools/world/atlas.py、transport.py"
+      ],
+      "compare": "dot/federal-territory-authoring、dot/intercity-planning-station-bridge"
+    },
+    "CITY": {
+      "owns": [
+        "Place"
+      ],
+      "files": [
+        "development/world/planning.mjs",
+        "site/city-lab-engine.mjs 分区模块",
+        "site/city2d-institutions.js",
+        "新增 development/world/rural-capacity.mjs",
+        "新增 site/city2d-room-links.js，对照 PR19",
+        "development/society/works.mjs、site/city2d-works.js"
+      ],
+      "compare": "PR16 work/dynamic-city-engine、PR19 work/m47-open-world-interiors、已含 PR20"
+    },
+    "MACRO": {
+      "owns": [
+        "Demand"
+      ],
+      "files": [
+        "PR17 population.mjs、新增 district-input.mjs",
+        "economy.mjs、commerce-adapter.mjs",
+        "food-system.mjs、environment.mjs",
+        "households.mjs、housing-market.mjs",
+        "fiscal.mjs、fiscal-risk.mjs",
+        "national.mjs、benchmark.mjs"
+      ],
+      "compare": "PR17 work/macro-national@1998307、dot/resident-population-live-readiness"
+    },
+    "LIFE": {
+      "owns": [
+        "Journey"
+      ],
+      "files": [
+        "development/society/traffic.mjs、presence.mjs、tools/test-traffic-desk.py",
+        "daybook.mjs、neighbors.mjs、site/city2d-routine.js",
+        "attendance.mjs、qualifications.mjs、lessons.mjs",
+        "life.mjs、social.mjs",
+        "market.mjs、stalls.mjs、enterprise.mjs",
+        "site/city2d-pocket.js、通信适配测试"
+      ],
+      "compare": "PR14/15、dot/live-npc-schedule-v1、dot/game-civil-marriage、dot/intercity-game-api"
+    },
+    "VISUAL": {
+      "owns": [
+        "View"
+      ],
+      "files": [
+        "site/city2d-orbit.js、tools/test-city2d-life-perf.py",
+        "site/city2d-art.js、body.js 对应 city2d-body.js",
+        "PR11、13 与 Dot character-studio-v2 的独立模型资源",
+        "site/city2d-coachwork.js、PR12、19 模型目录",
+        "PR18 天气资源、新增独立光照适配",
+        "site/city2d.css、独立触屏测试"
+      ],
+      "compare": "PR2/11/12/13/18/19、dot/character-studio-v2、线上2474aa7"
+    }
+  },
+  "shared": "AGENTS、发布、SQL、权威服务、共享入口、契约与任务登记由 SHARK 协调单写，地理派生数据仅 GEO 统一构建。已有 Dot 保护先行。"
+}
