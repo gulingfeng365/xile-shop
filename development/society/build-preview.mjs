@@ -1,5 +1,5 @@
 // The two local preview homes are shared by trial sessions.
-import {siteCommand,readSite,SiteError} from './build-site.mjs';
+import {siteCommand,readSite,SiteError,suiteUnit,readSuite,suiteDelta,restoreSuite} from './build-site.mjs';
 import {restore} from '../../site/city2d-build-migrate.js';
 import {catalog,validate,delta} from '../../site/city2d-build-model.js';
 import {hash,processWorld,sample} from './worker.mjs';
@@ -38,7 +38,7 @@ function price(db,unit,actor,before,after){
  return amount
 }
 
-function transact(db,token,input,digest,now,site,unit){
+function transact(db,token,input,digest,now,site,unit,since){
  db.exec('BEGIN IMMEDIATE');
  try{
   const actor=db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
@@ -52,10 +52,21 @@ function transact(db,token,input,digest,now,site,unit){
   db.exec('CREATE TABLE IF NOT EXISTS trial_assets(id TEXT PRIMARY KEY, actor TEXT, sold INTEGER)');
   // Existing and default-unit purchases have no mapping. Keep sold IDs reserved globally.
   db.exec('CREATE TABLE IF NOT EXISTS trial_asset_units(id TEXT PRIMARY KEY REFERENCES trial_assets(id),unit TEXT NOT NULL)');
+  db.exec('CREATE INDEX IF NOT EXISTS trial_asset_by_unit ON trial_asset_units(unit)');
+  const suite=suiteUnit.test(unit)?readSuite(db,actor,unit):null;
+  const canEdit=suite?.canEdit??true;
+  if(input&&!canEdit)throw new Invalid(403,'仅试建者可装修');
   const row=db.prepare('SELECT * FROM trial_build WHERE unit=?').get(unit);
-  const assets=()=>db.prepare(`SELECT id,actor,sold FROM trial_assets
-   LEFT JOIN trial_asset_units USING(id) WHERE COALESCE(unit,?)=?`).all(primary,unit);
-  let revision=row?.revision??0,plan=restore(unit,row?JSON.parse(row.diff):null,assets());
+  const assets=()=>unit===primary
+   ?db.prepare('SELECT id,actor,sold FROM trial_assets LEFT JOIN trial_asset_units USING(id) WHERE unit IS NULL').all()
+   :db.prepare('SELECT id,actor,sold FROM trial_asset_units JOIN trial_assets USING(id) WHERE unit=?').all(unit);
+  let revision=row?.revision??suite?.revision??0;
+  if(!input&&since===String(revision)){
+   db.exec('COMMIT');
+   return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}})
+  }
+  const decode=diff=>suite?restoreSuite(suite.blueprint,suite.index,diff,assets()):restore(unit,diff,assets());
+  let plan=decode(row?JSON.parse(row.diff):null);
   if(input){
    const request='build:'+input.eventId;
    const receipt=db.prepare('SELECT command FROM society_receipts WHERE actor=? AND request_id=?').get(actor,request);
@@ -63,9 +74,9 @@ function transact(db,token,input,digest,now,site,unit){
     if(receipt.command!==digest)throw new Invalid(409,'请求编号已被使用');
    }else{
     if(input.revision!==revision)throw new Invalid(409,'装修已更新，请刷新后再试');
+    const diff=suite?suiteDelta(suite.blueprint,suite.index,input.plan):delta(unit,input.plan);
     const cost=price(db,unit,actor,plan,input.plan);
-    const diff=delta(unit,input.plan);
-    plan=restore(unit,diff,assets());
+    plan=decode(diff);
     const version=db.prepare('SELECT version+1 AS next FROM society_world WHERE singleton=1').get().next;
     // Reuse society_guard and society_post for frozen accounts, funds and ledger.
     db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(actor,request,digest,-cost,version,now);
@@ -77,7 +88,7 @@ function transact(db,token,input,digest,now,site,unit){
   if(balance==null)throw new Invalid(403,'请先开户');
   const owned=assets().filter(a=>a.actor===actor&&!a.sold).map(row=>row.id);
   db.exec('COMMIT');
-  return reply({unit,plan,revision,balance,owned})
+  return reply({unit,plan,revision,balance,owned,canEdit})
  }catch(e){db.exec('ROLLBACK');throw e}
 }
 
@@ -94,9 +105,9 @@ export async function buildRequest(req,env){
   const token=await hash(cookie);
   const params=new URL(req.url).searchParams,site=params.get('site');
   const unit=params.get('unit')??primary;
-  if(![primary,second].includes(unit)||params.getAll('unit').length>1||(site!==null&&params.has('unit')))
+  if((![primary,second].includes(unit)&&!suiteUnit.test(unit))||params.getAll('unit').length>1||(site!==null&&params.has('unit')))
    throw new Invalid(400,'住宅编号无效');
-  if(!post)return transact(env.db,token,null,null,null,site,unit);
+  if(!post)return transact(env.db,token,null,null,null,site,unit,params.get('since'));
   if(req.headers.get('content-type')?.split(';')[0]!=='application/json')throw new Invalid(415,'需要 JSON');
   const raw=await req.text();
   if(raw.length>65536)throw new Invalid(413,'装修数据过大');
@@ -105,7 +116,7 @@ export async function buildRequest(req,env){
     ||!Number.isSafeInteger(input.revision)||input.revision<0)throw new Invalid(400,'请求编号或版本无效');
   if(site!==null&&site!==input.id)throw new Invalid(400,'地块编号不匹配');
   if(site===null&&Object.hasOwn(input,'unit')&&input.unit!==unit)throw new Invalid(400,'住宅编号不匹配');
-  const reason=site===null&&validate(input.plan);
+  const reason=site===null&&!suiteUnit.test(unit)&&validate(input.plan);
   if(reason)throw new Invalid(400,reason);
   if(!env.db.prepare('SELECT 1 FROM society_world').get()){
    transact(env.db,token,null,null,null,null,unit);
