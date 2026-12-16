@@ -109,16 +109,16 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
+      "parallelism": 6,
       "children": [],
       "branchPlan": "team/macro-v1",
       "worktreePlan": "../xl-MACRO",
-      "worktree": null,
-      "branch": null,
+      "worktree": "../xl-MACRO",
+      "branch": "team/macro-v1",
       "modules": [
         "Demand"
       ],
-      "current": null,
+      "current": "MACRO-01..MACRO-06（待SHARK审查）",
       "queue": [
         "MACRO-01",
         "MACRO-02",
@@ -127,9 +127,9 @@
         "MACRO-05",
         "MACRO-06"
       ],
-      "state": "待新对话接管",
-      "lastCommit": null,
-      "pr": null,
+      "state": "MACRO-01..06已提交PR #26，等待SHARK审查；子岗按gpt-6-luna/max配置，主代理型号与公开会话标识未核实",
+      "lastCommit": "46a49dd49af9aaedca4e13958875441977997ef7",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/26",
       "blockers": "旧合成人口、选民数和投票站数都不能替代人口。候选经济收据与正式账本的单位和重放边界待核。"
     },
     {
