@@ -1,4 +1,5 @@
-import {connections} from '../../site/city2d-hubs.js';
+import {habits} from '../../site/city2d-habits.js';
+import {connections,terminals} from '../../site/city2d-hubs.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
@@ -6,32 +7,61 @@ import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
 const trains=connections.filter(q=>q.mode==='高铁');
+
+const limit=habits.tobacco.limit;
 function onBoard(s,p,line){
  const prohibited=statute(s,'railSmoke');
  const message=smoke(p);
- if(!prohibited.enabled)return message+'。邻座要求开窗通风，乘务员请你收好。';
+ if(!prohibited.enabled)return message+'。邻座咳嗽着换了座位，乘务员请你收好。';
  const a=p.armory??=freshArmory();
  lawRecord(a,s.now,line+' 次列车内吸烟',4,prohibited.classification);
  p.railWarnings=(p.railWarnings||0)+1;
  return message+'。邻座叫来乘务员，列车员制止吸烟并登记违规，信誉 −4。'
 }
-// One persistent commuter per route and direction. Only wake when another rider
-// can observe the trip. Everyone boarding the same service sees the same choice.
+// Invert a round-trip timetable instead of assigning an actor to a train.
+// Eight 9-second services per world hour. In each pair of time blocks the
+// second block carries the same residents home in the opposite direction.
+// A resident's base, departure slot and travel days are independent of line.
+const hour=3600000;
+const hubs=terminals.filter(t=>t.mode==='高铁');
+const byHome=new Map(hubs.map(t=>[t.name,trains.filter(q=>q.path.includes(t.name))]));
+const purposes=['探亲','去复诊','出差','去看展','上夜班','赶集','参加培训','去探望朋友'];
+export function passengerPlan(now,line,from){
+ const day=Math.floor(now/(24*hour)),slot=Math.floor(now/(9*second))%192;
+ const minuteSlot=slot%8,stay=[1,2,3,4,6,3,4,2][minuteSlot];
+ const returning=Math.floor(slot/(8*stay))%2===1;
+ const depart=returning?slot-stay*8:slot;
+ const other=line.path.find(t=>t!==from);
+ const home=returning?other:from,away=returning?from:other;
+ const options=byHome.get(home),homeIndex=hubs.findIndex(t=>t.name===home);
+ // Two groups alternate travel days. On the next travel day people based
+ // at a hub may be headed to another city. No actor can occupy two lines.
+ const seat=(options.indexOf(line)+Math.floor(day/2))%options.length;
+ const id='traveler-'+[homeIndex,day%2,depart,seat].join('-');
+ const seed=((homeIndex*2+day%2)*192+depart)*10+seat;
+ const name='林沈周秦叶夏方黎何宋程郑杨顾许黄'[seed%16]+
+  '子书文安乐雅景清雨嘉远庭楚沐之知'[Math.floor(seed/16)%16]+
+  '晴晨帆羽朗桐月宁澜洲霖禾岚阳南溪'[Math.floor(seed/256)%16];
+ return {id,name,seed,home,away,returning,reason:purposes[(seed+day)%purposes.length],
+  outbound:day*24*hour+depart*9*second,returnAt:day*24*hour+(depart+8*stay)*9*second}
+}
 export function commuter(s,line,from,roll=Math.random){
- const route=line.name+'/'+line.path.indexOf(from);
- const id='rail-'+route;
+ const plan=passengerPlan(s.now,line,from);
+ const {id,seed,name}=plan;
  const passengers=s.railPassengers??={};
- const n=passengers[route]??={id,at:s.now,energy:80,tobacco:3,
-  name:'夏林陈周沈方徐祝许陆'[trains.indexOf(line)%10]+(line.path[0]===from?'师傅':'女士'),
-  habits:{tobacco:{level:35,elapsed:0,rising:true}}};
+ const smoker=seed%4===0;
+ const n=passengers[id]??={id,name,at:s.now,energy:80,tobacco:smoker?3:0,
+  habits:smoker?{tobacco:{level:limit-seed%5,elapsed:0,rising:true}}:{}};
  if(n.until>s.now)return n.last;
  passTime(n,s.now-n.at);
  n.at=s.now;n.until=s.now+line.seconds*second;
  const {impulse}=profile(n);
  const {mood}=habitView(n);
- const risk=impulse*.7+(100-mood)*.005-(statute(s,'railSmoke').enabled?.18:0)-.16*(n.railWarnings||0);
- const tempted=n.habits.tobacco?.level===40;
+ const support=n.supportUntil>s.now?.23:0;
+ const risk=impulse*.7+(100-mood)*.005-(statute(s,'railSmoke').enabled?.18:0)-.16*(n.railWarnings||0)-support;
+ const tempted=n.habits.tobacco?.level===limit;
  const take=tempted&&n.tobacco>0&&roll()<risk;
+ n.action=take?'stopped':tempted?'restless':'settled';
  n.last=take?n.name+'忍不住点烟。'+onBoard(s,n,line.name):
   tempted?n.name+'攥紧衣角：“有点难熬，等下车再说吧。”':n.name+'放好行李，坐在窗边看风景。';
  return n.last
@@ -45,10 +75,50 @@ export function railAction(s,p,a,check){
  if(a.op==='board'){
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
   check(line,'车次不匹配');
-  p.railJourney={line:line.name,until:s.now+line.seconds*second,from:a.from,to:a.to,scene:commuter(s,line,a.from)};
+  const plan=passengerPlan(s.now,line,a.from),route=plan.id;
+  const scene=commuter(s,line,a.from);
+  const n=s.railPassengers[route];
+  const seen=p.railContacts?.[route];
+  const greeting=seen&&seen.trip!==n.until?n.name+'朝你点头：“上回多谢了。”':'';
+  p.railJourney={line:line.name,route,until:s.now+line.seconds*second,from:a.from,to:a.to,
+   scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
+   home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt};
   return [0,p.railJourney.scene]
  }
  const journey=p.railJourney;
+ if(a.op==='talk'){
+  check(journey?.until>s.now&&journey.line===a.line&&!journey.spoke,'已经交谈过或列车已到站');
+  const n=s.railPassengers[journey.route];
+  check(n&&n.until===journey.trip,'对方已经下车');
+  const contacts=p.railContacts??={};
+  const old=contacts[journey.route];
+  check(old?.trip!==n.until,'这一程已经聊过了');
+  journey.spoke=true;
+  const trust=Math.min(10,(old?.trust||0)+1);
+  let answer;
+  if(n.action==='restless'){
+   n.supportUntil=s.now+4*3600000;
+   n.energy=Math.min(100,n.energy+4);
+   n.action='settled';
+   answer='跟你说说话好多了。我把烟收起来，等到站再说。'
+  }else if(n.action==='stopped'){
+   answer='我知道刚才影响大家了，下次会记住的。'
+  }else if(journey.returning){
+   answer=trust>1?'又见面了！事情办完了，我这就回'+journey.home+'。':'忙完了，终于可以回家了。'
+  }else{
+   const h=Math.floor(journey.returnAt/3600000+8)%24,m=Math.floor(journey.returnAt/60000)%60;
+   answer='我去'+journey.to+journey.reason+'，订了 '+h+'点'+String(m).padStart(2,'0')+' 分的回程票。'
+  }
+  n.last=n.name+'：“'+answer+'”';
+  contacts[journey.route]={name:n.name,trust,trip:n.until,at:s.now,memory:answer,
+   line:journey.line,from:journey.from,to:journey.to};
+  if(Object.keys(contacts).length>64){
+   const oldest=Object.keys(contacts).sort((a,b)=>contacts[a].at-contacts[b].at)[0];
+   delete contacts[oldest]
+  }
+  journey.scene=n.last;journey.action=n.action;
+  return [0,n.last]
+ }
  if(a.op==='arrive'){
   check(journey?.line===a.line,'车次不匹配');
   delete p.railJourney;return [0,'已下车']

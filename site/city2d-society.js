@@ -251,6 +251,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const notes=card('街坊近况','最近来往的街坊 · 见面时可以接着聊');
     for(const [,q] of memories)el(notes,'p',q.name+' · 交情 '+q.trust+'　'+q.memory);
    }
+   const passengers=Object.entries(me.railContacts||{}).sort((a,b)=>b[1].at-a[1].at);
+   if(passengers.length){
+    const cabin=card('旅途相识','每位乘客都有自己的安排，去程或返程都有可能重逢。');
+    for(const [route,n] of passengers)el(cabin,'p',(n.line?n.line+' '+n.from+' → '+n.to:route.split('/')[0])+' · '+n.name+' · 交情 '+n.trust+'　'+n.memory)
+   }
    const matches=card('街坊约赛 · 90 秒','应约后，由发起人确认开赛。争物赛双方各持一件同类物品，胜者取得对方的一件。');
    const available=data.challenges||[];
    if(!available.some(q=>q.mine||q.joined)){

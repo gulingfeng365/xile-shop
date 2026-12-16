@@ -14,6 +14,7 @@ export function indulge(p,key,gain=specs[key].gain){
  const map=p.habits??={};
  const h=map[key]??={level:0};
  const relieved=h.level===spec.limit;
+ if(relieved)h.rising=true;
  h.level=relieved?Math.floor(spec.limit*.65):Math.min(spec.limit,h.level+gain);
  h.elapsed=0;
  return spec.name+' · 瘾力 '+h.level+'/'+spec.limit+(h.level===spec.limit?'，已经感到焦虑、难以集中。':relieved?'，不适暂时缓解。':'');

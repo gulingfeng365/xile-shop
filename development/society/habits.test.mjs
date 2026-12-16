@@ -63,7 +63,7 @@ test('Old casual play meters are retired without altering scores',()=>{
  assert.equal(habitView(p).mood,100);
  assert.equal(p.arcade.plays,1)
 });
-import {commuter} from './rail-life.mjs';
+import {commuter,passengerPlan} from './rail-life.mjs';
 import {connections} from '../../site/city2d-hubs.js';
 const line=connections.find(t=>t.mode==='高铁');
 test('Smoking urge grows while abstaining, illegal on board only while the law applies',()=>{
@@ -83,13 +83,60 @@ test('Smoking urge grows while abstaining, illegal on board only while the law a
 });
 test('Same rider can wait, break the rule or learn from a warning. No repeat per service',()=>{
  const s=create(0),from=line.path[0];
- commuter(s,line,from);
+ commuter(s,line,from,()=>1);
  const n=Object.values(s.railPassengers)[0];
- s.now+=hour;n.impulse=0;
+ n.impulse=0;
  assert.match(commuter(s,line,from,()=>.45),/下车/);
  s.now+=hour;n.impulse=1;
- assert.match(commuter(s,line,from,()=>.45),/制止/);
- commuter(s,line,from,()=>0);
+ assert.match(commuter(s,line,line.path[1],()=>.45),/制止/);
+ commuter(s,line,line.path[1],()=>0);
  assert.equal(n.railWarnings,1);
  assert.equal(n.tobacco,2)
+});
+test('Two passengers see one intervention, private contacts remember later trips',()=>{
+ const s=create(0);
+ commuter(s,line,line.path[0],()=>1);
+ const board={type:'railLife',op:'board',line:line.name,from:line.path[0],to:line.path[1]};
+ act(s,'guest',board);
+ const talk={type:'railLife',op:'talk',line:line.name};
+ act(s,'guest',talk);
+ assert.throws(()=>act(s,'guest',talk));
+ act(s,'other',board);
+ assert.match(s.people.other.railJourney.scene,/好多了/);
+ assert.ok(!s.people.other.railContacts);
+ s.now+=9*50000;
+ act(s,'guest',board);
+ assert.notEqual(s.people.guest.railJourney.route,s.people.other.railJourney.route);
+ assert.doesNotMatch(s.people.guest.railJourney.scene,/上回多谢/);
+ s.now=3600000;
+ act(s,'guest',{...board,from:board.to,to:board.from});
+ assert.match(s.people.guest.railJourney.scene,/上回多谢/);
+ assert.throws(()=>act(s,'other',talk))
+});
+test('Across ten cities every scheduled traveler has one outward and one matching return, plus rest days',()=>{
+ const links=connections.filter(t=>t.mode==='高铁');
+ const seen=new Map();
+ for(let d=0;d<4;d++)for(let k=0;k<192;k++)for(const train of links)for(const from of train.path){
+  const at=(d*192+k)*9*50000;
+  const plan=passengerPlan(at,train,from);
+  assert.equal(plan.returning?plan.returnAt:plan.outbound,at);
+  assert.deepEqual(passengerPlan(at+1,train,from),plan);
+  const entries=seen.get(plan.id)||[];
+  entries.push([d,train.name,plan.returning,from,plan.home]);
+  seen.set(plan.id,entries)
+ }
+ let changes=0;
+ for(const trips of seen.values()){
+  assert.equal(trips.length,4);
+  assert.equal(trips[2][0]-trips[0][0],2);
+  assert.deepEqual(trips.map(t=>t[2]),[false,true,false,true]);
+  assert.equal(trips[0][4],trips[2][4]);
+  for(const i of [0,2]){
+   assert.equal(trips[i][1],trips[i+1][1]);
+   assert.notEqual(trips[i][3],trips[i+1][3])
+  }
+  if(trips[0][1]!==trips[2][1])changes++
+ }
+ assert.ok(changes>0);
+ console.log(seen.size,'distinct passengers,',changes,'changed routes')
 });

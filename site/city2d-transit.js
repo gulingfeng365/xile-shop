@@ -218,6 +218,15 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
     if(!r?.me?.railJourney||!scene.isConnected)return;
     scene.textContent=r.me.railJourney.scene;
     const ban=r.law.statutes.find(t=>t.id==='railSmoke')?.enabled;
+    const seat=r.me.railJourney;
+    if(!seat.spoke){
+     const chat=btn(panel,seat.action==='restless'?'陪'+seat.passenger+'说说话':'和'+seat.passenger+'打招呼',async()=>{
+      chat.disabled=true;
+      const result=await railLife({op:'talk',line:line.name});
+      if(!result?.me)chat.disabled=false;
+      scene.textContent=result?.me?.railJourney?.scene||result?.error||'正在同步，请稍等'
+     })
+    }
     if(r.me.tobacco){
      const light=btn(panel,ban?'车内吸烟 · 违法，乘务员会制止':'车内吸烟',async()=>{
       light.disabled=true;
@@ -225,7 +234,12 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
       scene.textContent=reply?.error||reply?.me?.history[0]||'正在同步，请稍后再试';
       light.disabled=!reply?.me?.tobacco&&!!reply?.me
      });
-     btn(panel,'忍到下车',()=>{light.remove();scene.textContent='把烟收起来，望着车窗外。'})
+     const wait=btn(panel,'忍到下车',()=>{
+      const waiting=wait.getAttribute('aria-pressed')!=='true';
+      wait.setAttribute('aria-pressed',String(waiting));
+      wait.textContent=waiting?'重新考虑':'忍到下车';light.hidden=waiting;
+      scene.textContent=waiting?'把烟收起来，望着车窗外。':seat.scene
+     })
     }
    })
   }

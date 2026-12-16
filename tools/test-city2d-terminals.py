@@ -43,6 +43,11 @@ with sync_playwright() as pw:
             assert mode in dialog.locator('section').first.inner_text()
             choose('上车出发')
             if mode=='高铁':
+                with page.expect_response(lambda r:'"op":"talk"' in (r.request.post_data or '')) as response:
+                    hit(dialog.locator('button').filter(has_text='说说话').or_(dialog.locator('button').filter(has_text='打招呼')).first)
+                assert response.value.ok,response.value.text()[:150]
+                assert response.value.json()['me']['railContacts']
+                photo('高铁-邻座')
                 choose('车内吸烟 · 违法，乘务员会制止')
                 dialog.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
             photo(mode+'-ride')
