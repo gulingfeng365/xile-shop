@@ -37,11 +37,47 @@ with sync_playwright() as pw:
             dialog.get_by_text('查看校址',exact=True).nth(q['grade']).tap()
             p.wait_for_selector('#game[data-near="'+q['id']+'"]',timeout=(q['seconds']+150)*1000)
             p.wait_for_timeout(900)
+            if os.getenv('CHECK_LIBRARY'):
+                start_angle=int(p.get_attribute('#game','data-yaw'))
+                angles=set()
+                for k in range(16):
+                    angles.add(int(p.get_attribute('#game','data-yaw')))
+                    p.tap('#turnRight')
+                    p.wait_for_function('(k)=>+game.dataset.yaw===k',arg=(start_angle+k+1)%16)
+                assert len(angles)==16
+                sample=p.evaluate('''() => new Promise(resolve=>{
+                  const start=performance.now();
+                  const frames=new Set();
+                  function read(){
+                    frames.add(game.dataset.railPhase);
+                    const dt=performance.now()-start;
+                    if(dt<3000)return requestAnimationFrame(read);
+                    resolve({fps:Math.round(frames.size*10000/dt)/10,people:+game.dataset.people,heap:Math.round((performance.memory?.usedJSHeapSize||0)/1048576)})
+                  }
+                  read()
+                })''')
+                print('paint',q['city'],json.dumps(sample),flush=True)
+                assert sample['fps']>0
             p.screenshot(path=out/('campus-'+str(q['city'])+'.png'))
             p.tap('#action')
             p.wait_for_selector('#game[data-floor="1"]')
             p.wait_for_timeout(600)
             assert p.get_attribute('#game','data-location')==q['id']
+            if os.getenv('CHECK_LIBRARY'):
+                def walk(key):
+                    p.tap('#places [data-place='+key+']')
+                    p.wait_for_function('k=>game.dataset.near===k&&game.dataset.route==="idle"',arg=key)
+                    p.tap('#action')
+                for n in [2,3]:
+                    walk('stairs')
+                    p.wait_for_selector('#game[data-floor="'+str(n)+'"]')
+                walk('shelf'+str(q['city']%4))
+                p.wait_for_selector('#placeNote[open]')
+                assert '书架' in p.inner_text('#title')
+                p.keyboard.press('Escape')
+                for n in [2,1]:
+                    walk('exit')
+                    p.wait_for_selector('#game[data-floor="'+str(n)+'"]')
             print(round(time.monotonic()-start),q['city'],q['name'],q['rank'],q['id'],flush=True)
             assert not errors,errors[:1]
             p.tap('#places [data-place=exit]')

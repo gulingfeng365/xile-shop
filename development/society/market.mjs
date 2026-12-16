@@ -1,5 +1,5 @@
 import {towns,address,shiftMs} from '../../site/city2d-jobs.js';
-import {booth,counters} from '../../site/city2d-market.js';
+import {booth,counters,cartBay,cartIndex} from '../../site/city2d-market.js';
 import {inCustody} from '../../site/city2d-law.js';
 const trader=(s,city,i)=>s.npcs[city*60+50+i];
 function ready(n,s){return !inCustody(n.armory?.case)&&!(n.knockedOutUntil>s.tick*shiftMs)}
@@ -8,6 +8,7 @@ function offer(s,city,index){
  const row=booth(city,index,s.tick);
  if(n.crate?.left){row.item=n.crate.item;row.price=n.crate.price}
  row.available=!!(ready(n,s)&&f.open&&!f.sealed&&(n.crate?.left||f.stock&&n.funds>=8));
+ if(row.available&&cartIndex(city,s.tick)===index)row.cart=true;
  row.story=n.marketStory;
  return row
 }
@@ -36,7 +37,10 @@ export function produceTrade(s,p,a,spot,check){
  const {city,index}=a;
  check(Number.isInteger(city)&&towns[city]&&Number.isInteger(index)&&counters[index],'摊位不存在');
  const {x,y,label}=counters[index];
- check(spot?.room===address(city,10).id+':1'&&Math.hypot(spot.x-x,spot.y-y)<=75,'请走到'+label+'摊前');
+ const inside=spot?.room===address(city,10).id+':1'&&Math.hypot(spot.x-x,spot.y-y)<=75;
+ const bay=cartBay(city);
+ const outside=spot?.room==='street'&&cartIndex(city,s.tick)===index&&Math.hypot(spot.x-bay.x,spot.y-bay.y)<=86;
+ check(inside||outside,'请走到'+label+'摊前');
  const q=offer(s,city,index),n=trader(s,city,index);
  check(q.available&&q.item===a.item&&q.price===a.price,'摊主休息、缺货或行情已变，请刷新');
  const id=city*4+index,bonds=p.marketBonds??={},trust=bonds[id]||0;

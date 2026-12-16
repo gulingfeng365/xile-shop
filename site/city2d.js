@@ -1,6 +1,6 @@
 import {stacks,libraryPanel} from './city2d-reading.js';
 import {residentProfile,profileLine} from './city2d-avatar.js';
-import {counters as marketStands} from './city2d-market.js';
+import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
@@ -480,6 +480,11 @@ function interact(preferStall=false){
     showCourt(law);return
    }
    if(k==='gate'){daily.detention();return}
+  }
+  if(k?.startsWith('cart-')){
+   const city=Number(k.slice(5)),offer=society.tradeSnapshot()?.bazaars?.[city]?.find(q=>q.cart);
+   if(!offer){tell('街市暂时休摊，可到同街的菜市场逛逛。');return}
+   society.open(city,10,undefined,5,offer.index);return
   }
   if(/^shelf[0-3]$/.test(k)){
    libraryPanel({lot:world.venues.get(here()),index:+k.at(-1),modal,button,society,online});return
@@ -983,6 +988,16 @@ function draw(t){
   }
   const place=roomKey();
   const data=society?.tradeSnapshot(),carried=data?.me.carried,now=society?.sceneTime();
+  if(national&&!indoor())for(const rows of Object.values(data?.bazaars||{})){
+   const offer=rows.find(q=>q.cart);
+   if(!offer)continue;
+   const bay=cartBay(offer.city);
+   if(Math.abs(bay.x-x)>1500||Math.abs(bay.y-y)>1400)continue;
+   const seller=cartAgent(offer);
+   crowd.push(seller);
+   const focus=Math.hypot(x-bay.x,y-bay.y)<160?[[seller.x,seller.y],[bay.x,bay.y]]:undefined;
+   actors.push({...bay,focus,draw:()=>drawStall(ctx,{...bay,produce:offer.item,price:offer.price,left:1,item:10})})
+  }
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
   const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
   const alias=online?.alias();
@@ -1222,7 +1237,7 @@ function draw(t){
   }
   if(national&&!indoor())for(const q of data?.stalls||[]){
    if(Math.abs(q.x-x)<1900&&Math.abs(q.y-y)<1500)
-    actors.push({x:q.x,y:q.y,draw:()=>drawStall(ctx,q)})
+    actors.push({x:q.x,y:q.y,focus:Math.hypot(q.x-x,q.y-y)<160?[[q.x,q.y]]:undefined,draw:()=>drawStall(ctx,q)})
   }
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
@@ -1611,6 +1626,9 @@ function greet(p){
   ask.textContent=p.witness?'你还好吗？':'附近有什么好去处？';
   ask.onclick=()=>{$('body').textContent=p.witness?'谢谢关心。我先缓一缓，等会儿再忙自己的事。':p.reply;ask.hidden=true};
   $('rides').replaceChildren(ask);
+  if(p.vendor!=null)$('rides').prepend(button('看看摊上的菜',()=>{
+   modal.close();society.open(p.city,10,undefined,5,p.vendor)
+  }));
   const level=(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0);
   if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;
   $('rides').append(button('自由动作',()=>daily.gestures(p)));

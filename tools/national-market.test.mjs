@@ -52,3 +52,45 @@ test('conflict, mediation and a shared purchase change real sales and stock',()=
  s.tick++;streetSales(s);assert.equal(q.till,40);
  assert.equal(cash(s)+delta,before)
 });
+test('one street seller per market rotates on duty, shares stock and respects closing time',async()=>{
+ const {cartBay,cartAgent,cartIndex}=await import('../site/city2d-market.js');
+ const {region,simulate}=await import('../site/city2d-region.js');
+ const {expand}=await import('../site/city2d-roam.js');
+ const {onRoad}=await import('../site/city2d-streets.js');
+ const {blocker}=await import('../site/city2d-geometry.js');
+ const world=expand(region(simulate(0)),0,()=>{});
+ const s=create(0),before=cash(s),names=new Set();
+ let delta=0;
+ for(const [city,name] of towns.entries()){
+  const bay=cartBay(city),tile=world.at(bay.x,bay.y);
+  const [x,y]=tile.stops[bay.id];
+  for(let tick=0;tick<6;tick++){
+   s.tick=tick;
+   const offers=bazaars(s,[city])[city];
+   const index=cartIndex(city,tick);
+   if(tick>=4){
+    assert(!offers.some(q=>q.cart));
+    assert.throws(()=>act(s,name,{...offers[0],type:'produce',op:'buy'},null,{room:'street',x,y}));
+    continue
+   }
+   assert.equal(offers.filter(q=>q.cart).length,1);
+   const row=offers[index],agent=cartAgent(row);
+   names.add(agent.id);
+   for(const point of [agent,bay,{x,y},{x:bay.x-30,y:bay.y},{x:bay.x+30,y:bay.y}]){
+    assert.equal(blocker('street',point.x,point.y,world,true),undefined,name+' '+JSON.stringify(point));
+    assert(!onRoad(tile,point.x,point.y),name)
+   }
+   const action={...row,type:'produce',op:'buy'};
+   const street={room:'street',x,y};
+   assert.throws(()=>act(s,name,{...action,index:(index+1)%4},null,street));
+   assert.throws(()=>act(s,name,action,null,{...street,x:x-160}));
+   delta+=act(s,name,action,null,street);
+   const n=s.npcs[city*60+50+index];
+   assert.equal(n.crate.left,4);
+   delta+=act(s,name,action,null,{...counters[index],room:address(city,10).id+':1'});
+   assert.equal(n.crate.left,3);
+   assert.equal(s.people[name].marketBonds[city*4+index],2)
+  }
+ }
+ assert.equal(names.size,252);assert.equal(cash(s)+delta,before)
+});

@@ -1,3 +1,4 @@
+import {cartBay} from './city2d-market.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
@@ -271,6 +272,10 @@ export function expand(world,years,register,survey=false){
       tile.boxes.push([0,0,network?.spine?260:337,154],[network?.spine?580:496,0,network?.spine?260:344,154]);
     }
     for(const lot of tile.lots)lot.zone=zone;
+    if(national&&place?.n===5&&tile.stops['district-'+place.city+'-10']){
+      const {x,y,id}=cartBay(place.city);
+      tile.stops[id]=[x+37,y+10,'街市','逛街市',[x-33,y-48,66,52]]
+    }
     railPlantings(tile);
     if(cache.size>=256){
       const oldest=cache.keys().next().value,block=cache.get(oldest);

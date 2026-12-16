@@ -261,3 +261,7 @@ NPC 以稳定游戏编号派生模型，学校内学生初始年龄按学段分�
 银杏中学及全国学业名录的学校在三楼开放图书馆。城市、自然、经营、人文各有一个书架，每天换篇。走到书架前阅读和答题。全国版在读学员答对后可记入本人或孩子的读书笔记，一天每位学生限一次，消耗 2 点体力，增加 6 点掌握度，本校多加 2 点。NPC 学习日程共用同一记账规则。兼容地图支持阅读，学籍结算仅在全国版。书架目前共 12 篇短读物。
 
 CITY_NATIONAL=1 node --test tools/national-schools.test.mjs 可验证结算规则。浏览器测试用 CITY_URL 指向隔离预览运行 python tools/test-city2d-library.py，在全国版另设 CAMPUS=1 访问学籍所在学校，兼容版设 CITY_ROUTE=/city2d LEGACY=1。
+
+每城东侧街市有一个流动摊位。四家摊主的家人从 8 点到午夜轮班，午夜至次日 8 点休息。街市与场内同一个摊位共用存货、报价、收入、交情和纠纷。摊位数量不计入企业总数，轮班家属按需生成，只在摊位显示，尚未模拟其收摊后的个人路线。
+
+手机交易走查使用 CITY_URL 指向全国版隔离服务，运行 python tools/test-national-cart.py。全城巡检可用 CHECK_LIBRARY=1 GRADE_OFFSET=2 python tools/test-national-school-tour.py，默认逐城实走，含共享时钟下的接驳行程、16 方向街景、楼梯与图书馆。

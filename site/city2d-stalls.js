@@ -27,5 +27,5 @@ export function drawStall(c,q){
  }
  c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 元':'售罄',0,-7);
  rect(-48,-76,96,20,'#163f38ed');c.fillStyle='#fff4cd';c.font='bold 12px system-ui';
- c.fillText('E · '+industries[q.item].product,0,-62);c.restore()
+ c.fillText('E · '+(q.produce||industries[q.item].product),0,-62);c.restore()
 }

@@ -1,3 +1,4 @@
+import {national,streetTop,streetInset} from './city2d-grid.js';
 import {address,resident,towns} from './city2d-jobs.js';
 
 export const counters=[
@@ -12,10 +13,37 @@ export const booth=(city,index,tick)=>{
  return {city,index,name:stallName(city,index),label:counter.label,item:counter.goods[season],
   price:5+index+(city+tick+index*7)%4}
 };
+// Each hall sends one family-run pushcart to the east end of the block.
+// Stock, prices and trust belong to the corresponding indoor booth.
+export function cartBay(city){
+ const {i,j}=address(city,10);
+ return {i,j,id:'cart-'+city,name:towns[city]+'街市',x:i*840+790,y:streetTop(j)+streetInset(j)+193}
+}
+export function cartIndex(city,tick){
+ if(!national||tick%6>=4)return -1;
+ return (Math.floor(tick/6)+tick%6+city)%4
+}
+export function cartAgent(offer){
+ const {city,index,name,label,item,price}=offer;
+ const {x,y}=cartBay(city);
+ const given=['晓禾','青山','木晴','晨星','海棠','阿桂','小川','秋云'];
+ return {id:'vendor-'+city+'-'+index,name:name[0]+given[(city+index)%given.length],
+  x:x-39,y:y+5,dir:1,step:0,hat:true,job:label+'摊主',vendor:index,city,
+  color:['#527561','#c4683b','#8b6046','#945775'][index],hair:index,
+  greeting:'我和'+name+'一家，轮流到街上来卖'+item+'。一份 '+price+' 元。',
+  reply:offer.story||'菜市场在这条街的西头。今天我在外面看摊。'}
+}
 export function marketCard({city,data,button,card,action,el,dialog,travel,counter,selected}){
  const q=address(city,10);
  const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');
  button(r,'去菜市场',()=>{dialog.close();travel({...q,name:towns[city]+'菜市场'})});
+ if(national){
+  const bay=cartBay(city),cart=data.bazaars?.[city]?.find(q=>q.cart);
+  if(cart){
+   el(r,'p','街市 · '+cartAgent(cart).name+'在街东卖'+cart.item+'，与场内'+cart.label+'摊共用库存。');
+   button(r,'去街市',()=>{dialog.close();travel(bay)})
+  }else el(r,'small','街市休摊，通常在 8 点至午夜轮班营业。')
+ }
  const stock=Object.entries(data.me.basket||{}).filter(([,n])=>n);
  if(stock.length){
   el(r,'p','菜篮 · '+stock.map(([item,n])=>item+' × '+n).join('、'));
