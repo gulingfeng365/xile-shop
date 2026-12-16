@@ -56,6 +56,7 @@ export function schoolPanel({el,body,button,action,card,data,city,travel,dialog,
   const r=card(school.name+' · '+school.rank,stages[school.stage]+' · 学习质量 '+school.quality+' · 掌握度 '+student.mastery+' / 100');
   if(!student.finished){
    button(r,'前往学校',()=>{dialog.close();travel(school)});
+   if(!student.graduated)el(r,'small',student.reading?'上次阅读 · 《'+student.reading.title+'》':'学校三楼图书馆每天可做一篇笔记，本校阅读另加 2 点掌握度。');
    if(!student.graduated)doIt(r,person==='child'?'陪孩子上课':'到校上课','attend');
    if(school.track!=null&&!student.graduated&&!student.question){
     const track=tracks[school.track];

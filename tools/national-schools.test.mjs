@@ -116,3 +116,40 @@ test('a school leaver can qualify for a matching field, work and resume studies 
  assert.equal(me.school,9);assert.equal(me.diplomas.length,3);
  assert.equal(me.major,undefined);assert.equal(p.firm,6)
 });
+test('physical stacks check day, floor, distance and track independent household notes',async()=>{
+ const {stacks,volume}=await import('../site/city2d-reading.js');
+ const s=create(0),id='reader';
+ const shelf=stacks[0],spot={...shelf,room:schools[0].id+':3'};
+ const book=volume(0,0,1);
+ for(const person of ['self','child']){
+  const request={type:'school',person,op:'read',campus:0,day:0,index:0,answer:book.correct};
+  act(s,id,{type:'school',person,op:'enroll',target:person==='self'?0:1});
+  for(const invalid of [null,{...spot,room:schools[0].id+':1'},{...spot,x:420}])
+   assert.throws(()=>act(s,id,request,null,invalid));
+  for(const patch of [{day:1},{answer:(book.correct+1)%3},{campus:5},{index:-1}]){
+   assert.throws(()=>act(s,id,{...request,...patch},null,spot))
+  }
+  act(s,id,request,null,spot);
+  const record=s.people[id].students[person];
+  assert.equal(record.mastery,person==='self'?18:16);
+  assert.equal(record.reading.title,book.title);
+  assert.throws(()=>act(s,id,request,null,spot))
+ }
+ assert.equal(s.people[id].energy,66);
+ s.now=86400000;
+ const next=volume(0,1,0);
+ act(s,id,{type:'school',person:'child',op:'read',day:1,campus:-1,index:0,answer:next.correct},null,{...shelf,room:'school:3'});
+ assert.equal(s.people[id].students.child.mastery,22)
+});
+test('simulated households share the library rules and do not read twice',async()=>{
+ const {campusDay}=await import('../development/society/qualifications.mjs');
+ const {advance}=await import('../development/society/model.mjs');
+ const {shiftMs}=await import('../site/city2d-jobs.js');
+ const s=create(0);
+ advance(s,shiftMs*3);
+ const actor=s.npcs[18],book=actor.students.self;
+ assert.ok(book.reading);
+ const previous=structuredClone(book);
+ campusDay(s,s.firms[3],3,assert.ok);
+ assert.deepEqual(book,previous)
+});

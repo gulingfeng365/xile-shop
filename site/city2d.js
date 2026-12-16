@@ -1,3 +1,4 @@
+import {stacks,libraryPanel} from './city2d-reading.js';
 import {residentProfile,profileLine} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
@@ -479,6 +480,9 @@ function interact(preferStall=false){
     showCourt(law);return
    }
    if(k==='gate'){daily.detention();return}
+  }
+  if(/^shelf[0-3]$/.test(k)){
+   libraryPanel({lot:world.venues.get(here()),index:+k.at(-1),modal,button,society,online});return
   }
   if(/^produce[0-3]$/.test(k)){
    society.open(world.venues.get(here()).city,10,undefined,5,Number(k.at(-1)));return
@@ -1867,13 +1871,21 @@ function elevator(lot){
 }
 function enterFloor(lot,n){
   floor=n;
-  const up=n>1,office=lot.sector!=null&&lot.h>=140;
-  const area=['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处','经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'][lot.sector];
-  const [title,activity]=lot.tower?[floorLabel(lot,n),n===lot.tower.floors?'打理花圃':'拜访街坊']:n===3?[area,lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
+  const library=lot.plotId==='school'||lot.schoolIndex!=null;
+  const up=n>1,office=library||lot.sector!=null&&lot.h>=140;
+  const area=library?'图书馆':['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处','经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'][lot.sector];
+  const [title,activity]=lot.tower?[floorLabel(lot,n),n===lot.tower.floors?'打理花圃':'拜访街坊']:n===3?[area,library?'查看书目':lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
   const officeInfo=landmarks.find(q=>q.code===lot.officeCode);
   const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(library&&n===3){
+   stacks.forEach(({x,y,label},i)=>{
+    const key='shelf'+i;
+    room[key]=[x,y,label+'书架','阅读'+label+'书籍',furniture[i]];
+    locNames[key]=label+'书架';guideLines[key]='走到书架前阅读今日选篇。'
+   })
+  }
   if(!up&&lot.sector===10&&lot.plotId==='district-'+lot.city+'-10'){
    marketStands.forEach(({x,y,label},i)=>{
     const key='produce'+i;
@@ -1942,6 +1954,15 @@ function desk(){
    visit.textContent=({assembly:'前往议会',president:'查看政治 NPC 名册',government:'前往市政厅'})[office.code];
    modal.showModal();return
   }
+  if(floor===3&&(lot.plotId==='school'||lot.schoolIndex!=null)){
+   $('title').textContent=lot.name+' · 图书馆';
+   $('visit').hidden=true;
+   $('body').textContent='每天更新四篇选读。走到书架前读书答题，在读学生每天可记一篇笔记。';
+   $('rides').replaceChildren(...stacks.map(({label},i)=>button('去'+label+'书架',()=>{
+    modal.close();document.querySelector('#places [data-place="shelf'+i+'"]').click()
+   })));
+   modal.showModal();return
+  }
   if(lot.schoolIndex!=null&&society.live()){society.open(lot.city,5,undefined,11);return}
   if(lot.branch!=null&&society.live()){society.open(lot.city,0,undefined,8);return}
   if(lot.tower&&floor>2){
@@ -1975,7 +1996,7 @@ function desk(){
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
   if(room.produce0)add('逛菜市场',()=>{modal.close();society.open(lot.city,10,undefined,5)});
   if(lot.plotId==='school'&&floor===1){
-   add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室。'});
+   add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
   }
   const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';

@@ -255,3 +255,9 @@ CITY_NATIONAL=1 node development/society/payroll-soak.mjs 15000 在隔离内存�
 NPC 以稳定游戏编号派生模型，学校内学生初始年龄按学段分布，体型与头身比、肩宽、步幅及站姿由原卡通人物绘制函数处理。加载街区时按需计算，无需为全国居民逐个保存模型。校内学生为场景角色，角色成长和升学档案尚未逐人同步。没有接管官网身份资料。
 
 可用 node --test development/society/avatar.test.mjs 验证，双浏览器测试使用 CITY_URL 指向临时服务，运行 python tools/test-city2d-avatar.py。兼容入口另指定 CITY_ROUTE=/city2d。
+
+### 学校三楼
+
+银杏中学及全国学业名录的学校在三楼开放图书馆。城市、自然、经营、人文各有一个书架，每天换篇。走到书架前阅读和答题。全国版在读学员答对后可记入本人或孩子的读书笔记，一天每位学生限一次，消耗 2 点体力，增加 6 点掌握度，本校多加 2 点。NPC 学习日程共用同一记账规则。兼容地图支持阅读，学籍结算仅在全国版。书架目前共 12 篇短读物。
+
+CITY_NATIONAL=1 node --test tools/national-schools.test.mjs 可验证结算规则。浏览器测试用 CITY_URL 指向隔离预览运行 python tools/test-city2d-library.py，在全国版另设 CAMPUS=1 访问学籍所在学校，兼容版设 CITY_ROUTE=/city2d LEGACY=1。

@@ -1,3 +1,4 @@
+import {stacks,volume} from '../../site/city2d-reading.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {schools,stages,requirements,tracks,subjects} from '../../site/city2d-schools.js';
 import {localDay} from '../../site/city2d-leisure.js';
@@ -79,6 +80,18 @@ export function schooling(s,p,a,spot,check){
   return student.comment=score+' 分 · '+(student.finished?'博士答辩通过，已毕业':'录取至'+next.name)
  }
  check(!student.question,'请先提交当前试卷');
+ if(a.op==='read'){
+  const shelf=Number.isInteger(a.index)&&stacks[a.index];
+  const source=a.campus===-1?'school':Number.isInteger(a.campus)&&schools[a.campus]?.id;
+  check(shelf&&source&&spot?.room===source+':3'&&Math.hypot(spot.x-shelf.x,spot.y-shelf.y)<=48,'请到图书馆相应的书架前');
+  check(!student.graduated&&student.reading?.day!==day&&day===a.day,'当日笔记已完成或书目已更新');
+  const book=volume(a.index,day,a.campus+1);
+  check(a.answer===book.correct&&p.energy>=2,'请重读原文，记笔记需要 2 点体力');
+  const gain=6+(school.index===a.campus?2:0);
+  student.reading={day,title:book.title,campus:a.campus};p.energy-=2;
+  student.mastery=Math.min(100,student.mastery+gain);
+  return student.comment='读完《'+book.title+'》 · 掌握度 '+student.mastery
+ }
  if(a.op==='major'){
   check(!student.graduated&&student.major==null&&tracks[school.track]?.subjects.includes(a.major),'请选择本校开设的专业');
   student.major=a.major;
@@ -173,6 +186,12 @@ export function campusDay(s,firm,index,check){
  }
  study('attend');
  if(actor.trust>55)study('review');
+ if((day+index)%3===0&&actor.energy>=2&&student.reading?.day!==day){
+  const shelf=(index+day)%4;
+  const chapter=volume(shelf,day,current.index+1);
+  schooling(clock,actor,{op:'read',person,index:shelf,campus:current.index,day,answer:chapter.correct},
+   {...stacks[shelf],room:current.id+':3'},check)
+ }
  const q=schools[student.school];
  if(student.mastery<60)return;
  const grade=student.mastery>=78?2:student.mastery>=69?1:0;
