@@ -1137,6 +1137,15 @@
       "evidence": "MACRO 主代理在本会话确认领取；沿用 team/macro-v1 和 PR #26（当前头 c728345f948fb3f6585a59f004fed37189da4b59），按 XL-01-R2-MACRO 做隔离验收和夹具补足；不部署、不写生产。",
       "previous": "74635b096c377482a2e8aa1174dcc600",
       "at": "2026-12-16T20:12:28.528534+00:00"
+    },
+    {
+      "id": "1d3dbfd5ce2b4c76ab7032f151c1a025",
+      "by": "CITY",
+      "task": "XL-01-R2-CITY",
+      "state": "已领取",
+      "evidence": "CITY 主代理认领第二轮隔离任务；沿用 team/city-v1@18a4a7a2ab59ecf1ef0d79001f556afff71e421f 与 PR #22；工作树 /workspace/team/city-v1。先在一个现有区验证 Place、旧门牌/楼层与入住迁移夹具；GEO、MACRO、SHARK-02 仍是跨队整合依赖。仅隔离验收，不部署、不写生产。",
+      "previous": "4fe5d723bcda5a2b3cf012652b8001b0",
+      "at": "2026-12-16T20:12:44.203448+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
