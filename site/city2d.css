@@ -468,3 +468,12 @@ body.errand #routeCard{display:none}
 .officeTree details{padding:5px 9px;border-left:2px solid #a4bcb0}
 .officeTree summary{cursor:pointer;font-weight:bold;padding:5px}
 .officeTree span,.officeTree small{display:inline-block;margin:3px;border-radius:5px;padding:4px 8px;background:#edf0e0}
+.onHighway :is(#eyeToggle,#operate){display:none!important}
+.world.onHighway .pin{max-width:calc(100% - 22px);white-space:normal;line-height:1.35;background:#174943;color:#fff2ca}
+#mode+label:has(#motorwayMode){display:block;padding:9px 0;color:#15564b;font-weight:700}
+@media(max-width:760px){
+ .world.onHighway #dashboard:not([hidden]){top:94px;width:calc(100% - 16px);flex-wrap:nowrap;justify-content:flex-start;max-height:48px}
+ .world.onHighway #dashboard button{padding:3px 7px;flex-shrink:0}
+ .world.onHighway #speedometer{min-width:72px;font-size:12px}
+ .world.onHighway .pin{top:47px;max-width:calc(100% - 158px);font-size:12px}
+}

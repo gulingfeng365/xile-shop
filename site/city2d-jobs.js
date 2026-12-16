@@ -1,3 +1,4 @@
+import {placeBlock} from './city2d-grid.js';
 import {territories} from './city2d-territories.js';
 export const cities=territories.filter(t=>t.tier==='city');
 export const towns=['YD-XL-XLC','YD-XL-02','YD-XL-03'].map(id=>cities.find(t=>t.id===id).name);
@@ -22,7 +23,7 @@ export const layouts=[
  [[60,4],[61,4],[60,5],[61,5],[62,4],[62,5]],
  [[422,176],[422,175],[422,174],[423,174],[424,174],[425,174]],
  [[209,80],[210,79],[211,79],[212,80],[211,81],[210,81]]
-];
+].map((blocks,city)=>blocks.map(([i,j])=>placeBlock(city,i,j)));
 export function address(city,sector){
  const [i,j]=layouts[city][sector>>1];
  return {i,j,id:'district-'+city+'-'+sector,name:towns[city]+industries[sector].place}
@@ -35,7 +36,7 @@ export function resident(firm,role){
 // Reserve two street fronts per block. Addresses remain occupied after closing.
 export function frontage(city,index){
  const block=Math.floor(index/2),row=Math.floor(block/18),col=block%18;
- const [i,j]=[[60+col,8+row],[426+row,173+col],[215+col,83+row]][city];
+ const [i,j]=placeBlock(city,...[[60+col,8+row],[426+row,173+col],[215+col,83+row]][city]);
  return {i,j,slot:index%2,id:'front-'+city+'-'+index}
 }
 

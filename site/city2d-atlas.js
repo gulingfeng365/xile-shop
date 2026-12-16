@@ -1,3 +1,4 @@
+import {placeBlock} from './city2d-grid.js';
 import {blockKey} from './city2d-grid.js';
 import {expansion,cityNames,regionStyle} from './city2d-cities.js';
 // Generate from absolute coordinates. A district occupies a 12 by 12 catchment.
@@ -5,7 +6,7 @@ const regions=[
  [60,-30,'杏花 朱雀 文庙 玉泉 南书 清河','旧坊 学园 商街 新城 北苑','喜乐市政厅'],
  [360,130,'灯船 港西 远洋 海门 白沙 潮生','船埠 铁路 工坊 渔市 滨江','云埠码头'],
  [175,52,'松溪 鹿鸣 茶岭 溪谷 竹泉 芦汀','湖畔 山居 田园 林场 温泉','松泽湖畔']
-];
+].map(([i,j,...rest],city)=>[...placeBlock(city,i,j),...rest]);
 regions.push(...expansion.map(r=>[r.left,r.top,r.prefix,r.suffix,r.hub]));
 export const wards=[],villages=[];
 const rural=new Map();

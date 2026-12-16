@@ -1,25 +1,10 @@
-import {national,west,pixelsPerKm} from './city2d-grid.js';
+import {national,pixelsPerKm,streetTop} from './city2d-grid.js';
 import {capitals} from './city2d-cities.js';
 import {land,roads,seats,routes} from './city2d-nation-data.js';
 
-// Ten saved street systems keep their original addresses. The national
-// projection is in km east/south, never the storage offset of the new tiles.
-export function project(x,y){
- if(x>=west*840)return [(x-west*840)/pixelsPerKm,y/pixelsPerKm];
- const city=nearestSeat(x,y),q=capitals[city],[u,v]=seats[city].center;
- return [u+(x-q.i*840-300)/pixelsPerKm,v+(y-q.j*720-200)/pixelsPerKm]
-}
-// Local inspection uses the legacy frame only where its forward projection
-// really maps to this location. Never snap a neighbouring city's streets.
-export function streetPoint(x,y){
- for(let city=0;city<10;city++){
-  const [u,v]=seats[city].center,q=capitals[city];
-  if(Math.abs(x-u)>8||Math.abs(y-v)>8)continue;
-  const a=q.i*840+300+(x-u)*pixelsPerKm,b=q.j*720+200+(y-v)*pixelsPerKm;
-  if(a>=0&&a<west*840&&nearestSeat(a,b)===city)return [a,b]
- }
- return [west*840+x*pixelsPerKm,y*pixelsPerKm]
-}
+// XL-KM-SE-1 everywhere: east and south, measured from the NW origin.
+export const project=(x,y)=>[x/pixelsPerKm,y/pixelsPerKm];
+export const streetPoint=(x,y)=>[x*pixelsPerKm,y*pixelsPerKm];
 export function nearestSeat(x,y){
  let best=Infinity,city=0;
  for(const q of capitals){
@@ -35,12 +20,12 @@ if(national){
   row[i]=Math.min(row[i],row[k]+via[i])
 }
 export function travelKm(x,y,target){
- const u=target.x??target.i*840+300,v=target.y??target.j*720+200+(target.j<=0?160:0);
+ const u=target.x??target.i*840+300,v=target.y??streetTop(target.j)+360;
  const direct=Math.hypot(x-u,y-v)/pixelsPerKm;
  if(!national)return direct;
  const a=nearestSeat(x,y),b=nearestSeat(u,v);
  if(a===b)return direct;
- const access=(n,X,Y)=>Math.hypot(X-capitals[n].i*840-300,Y-capitals[n].j*720-200)/pixelsPerKm;
+ const access=(n,X,Y)=>Math.hypot(X/pixelsPerKm-seats[n].center[0],Y/pixelsPerKm-seats[n].center[1]);
  return distances[a][b]+access(a,x,y)+access(b,u,v)
 }
 export function inland(x,y){

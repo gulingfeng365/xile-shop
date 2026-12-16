@@ -1,3 +1,4 @@
+import {placeBlock} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 import {localLane} from './city2d-grid.js';
 import {rail,express} from './city2d-corridors.js';
@@ -8,7 +9,7 @@ export const spines=[
  [[368,393,419],130,'西港路 船坞大道 临港路'],
  [[184,208,236],52,'茶山路 湖心大道 松泉路']
 ,...expansion.map(({left,top,prefix,columns})=>[columns.map(x=>left+x),top,prefix.split(' ').slice(0,columns.length).map(s=>s+'路').join(' ')])
-].flatMap(([columns,top,names],city)=>columns.map((i,n)=>({i,top,city,name:names.split(' ')[n],index:n})));
+].flatMap(([columns,top,names],city)=>columns.map((i,n)=>({i:city<3?placeBlock(city,i,top)[0]:i,top:city<3?placeBlock(city,i,top)[1]:top,city,name:names.split(' ')[n],index:n})));
 spines.forEach((s,n)=>s.number=n+1);
 const byColumn=new Map();
 for(const s of spines){

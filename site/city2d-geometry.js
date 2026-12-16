@@ -1,3 +1,4 @@
+import {coreX,coreY} from './city2d-grid.js';
 import {detention} from './city2d-law.js';
 // Shared geometry for the street artwork, walking and game impacts.
 export const coreStops={
@@ -13,6 +14,8 @@ export const furniture=[[78,137,178,66],[575,137,178,66],[78,326,178,66],[575,32
 export const shopStaff=[[642,310],[300,420],[500,199]];
 export const metroRiders=[[118,216],[300,225],[561,216],[656,225],[755,216]];
 
+export const streetStops=Object.fromEntries(Object.entries(coreStops).map(([id,[x,y,name,action,[a,b,w,h]]])=>
+ [id,[x+coreX,y+coreY,name,action,[a+coreX,b+coreY,w,h]]]));
 const buildings=Object.entries(coreStops).map(([name,stop])=>[stop[4],name==='bus'?'metal':'stone']);
 const coreFixtures=buildings.concat(trees.map(([x,y])=>[[x-11,y-12,22,16],'wood']),
  [[[26,189,19,32],'metal'],[[803,189,19,32],'metal']]);
@@ -29,7 +32,7 @@ export function blocker(room,x,y,world,walking=false){
   if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return 'stone';
   const tile=world.at(x,y);
   if(!tile)return 'stone';
-  if(!tile.key)return coreFixtures.find(([box])=>inside(x,y,box,walking?8:0))?.[1];
+  if(!tile.key)return coreFixtures.find(([box])=>inside(x-tile.x,y-tile.y,box,walking?8:0))?.[1];
   const u=x-tile.x,v=y-tile.y;
   if(tile.water){
    const [cx,cy,rx,ry]=tile.water;

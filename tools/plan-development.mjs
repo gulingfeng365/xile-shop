@@ -7,18 +7,16 @@ import {expand} from '../site/city2d-roam.js';
 import {region,simulate,originY} from '../site/city2d-region.js';
 import {capitals} from '../site/city2d-cities.js';
 import {railAxes} from '../site/city2d-hubs.js';
-import {pairs} from '../site/city2d-rail-land.js';
 import {areaAt} from '../site/city2d-atlas.js';
 import {inland,project} from '../site/city2d-nation.js';
 assert(national);
 const world=expand(region(simulate(12)),12,()=>{},true);
-const reserved=new Set(pairs.flatMap(([a,b])=>[Math.floor(a/4),Math.floor(b/4)]));
 const plan=[];
 for(const q of capitals){
  const options=[];
  for(let k=-45;k<=45;k++)for(const v of [-1,1]){
   const i=q.i+k,j=q.j+v*(q.city<3?42:32);
-  if(i<1||areaAt(i,j)||reserved.has(blockKey(i,j)))continue;
+  if(i<1||areaAt(i,j))continue;
   const x=i*840+420,y=originY(j)+360;
   if(!inland(...project(x,y))||railAxes.some(r=>r.near(x,y,1450)))continue;
   const b=world.at(x,y);

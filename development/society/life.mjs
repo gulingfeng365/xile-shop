@@ -1,3 +1,4 @@
+import {coreX,coreY} from '../../site/city2d-grid.js';
 import {national} from '../../site/city2d-grid.js';
 import {apartment} from '../../site/city2d-atlas.js';
 import {cityNames} from '../../site/city2d-cities.js';
@@ -46,7 +47,7 @@ export function perform(s,p,a,spot,check,now=s.now,shift=p){
    delete kin.pending;return done('好，我自己安排。')
   }
   const home=national&&p.lease?.until>s.tick&&apartment(p.lease.unit);
-  check(spot.room==='street'&&Math.hypot(spot.x-160,spot.y-200)<78||spot.relativePresent||
+  check(spot.room==='street'&&Math.hypot(spot.x-coreX-160,spot.y-coreY-200)<78||spot.relativePresent||
    home&&spot.room===home.id+':1','请到银杏路家门口或租住房一楼');
   if(home&&spot.room===home.id+':1')book.familyHelp={city:home.city,day};
   delete kin.pending;kin.closeness++;

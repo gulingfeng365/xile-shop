@@ -1,3 +1,4 @@
+import {streetInset} from './city2d-grid.js';
 import {project} from './city2d-nation.js';
 import {originY} from './city2d-region.js';
 import {national,blockKey} from './city2d-grid.js';
@@ -15,7 +16,7 @@ export const aircraft=[
 export function airPoint(city,model){
  if(!(model<3))return seats[city].air;
  const {i,j}=terminalFor(city,'航空');
- return project(i*840+640,originY(j)+(j?160:0)+105)
+ return project(i*840+640,originY(j)+streetInset(j)+105)
 }
 export function flightPlan(origin,destination,model){
  if(!national||![origin,destination,model].every(Number.isInteger)||origin===destination)return;

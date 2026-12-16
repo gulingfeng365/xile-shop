@@ -1,3 +1,4 @@
+import {coreX,coreY} from "./city2d-grid.js";
 import {localDay,hobbies,favorite} from './city2d-leisure.js';
 import {capitals,cityNames,localJob} from './city2d-cities.js';
 import {originY,width} from './city2d-region.js';
@@ -38,7 +39,7 @@ export function centerAt(spot){
  return capitals.findIndex(q=>Math.abs(spot.x-q.i*width-340)<300&&Math.abs(spot.y-originY(q.j)-310)<240)
 }
 export function campusCity(spot){
- if(spot?.room==='street'&&Math.hypot(spot.x-190,spot.y-520)<72)return 0;
+ if(spot?.room==='street'&&Math.hypot(spot.x-coreX-190,spot.y-coreY-520)<72)return 0;
  const match=/^district-([012])-5:[12]$/.exec(spot?.room);
  return match?Number(match[1]):capitals.findIndex(q=>q.campus&&spot?.room===q.campus+':1')
 }

@@ -1,3 +1,4 @@
+import {placeBlock} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
@@ -12,7 +13,7 @@ const plans=[
  [60,3,-10,'杏林大道','文昌快速路','喜乐市政厅','杏林广场 南书馆 学府东门 白塔巷 清河西岸 柳荫里 东城体育场 喜乐东站'],
  [360,171,162,'海港大道','临海货运路','云埠码头','海港会展中心 海关街 白沙湾 红仓库 铁路公园 灯塔路 客轮码头 云埠总站'],
  [175,78,94,'松溪大道','环湖公路','松泽湖畔','松溪花园 茶市口 林业大学 白鹭洲 水杉公园 牧场路 山麓村 松泽温泉']
-];
+].map(([i,j,k,...rest],city)=>[...placeBlock(city,i,j),placeBlock(city,i,k)[1],...rest]);
 for(const q of expansion){
  const base=q.name.slice(0,-1);
  const stops=['广场','剧院','学院','花园','西街','东门','体育场','东站'].map(n=>base+n).join(' ');

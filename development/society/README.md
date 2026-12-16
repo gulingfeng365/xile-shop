@@ -190,3 +190,16 @@ MOBILE=1 CITY_URL=http://127.0.0.1:3022 python tools/test-national-flight.py
 三款直升机使用航站楼坐标。垂直起降和悬停期间，视角读取实时街区和建筑，巡航时回到全国概览。H 切换悬停或巡航，悬停后 I/K 以每小时 0.2 公里为一档增减速度，J/L 转向，P 重新沿当前位置飞往目的地。固定翼飞机继续使用郊外跑道。低空画面只绘制街景和部分动画，暂未绘制街上所有动态行人和车辆。
 
 浏览器检查用 tools/test-national-flight.py 以及 tools/test-national-airframes.py。后者将现用飞行绘制函数的 64 个方向样本逐个检查空白、重复和裁切，在 airframes.png 保存 16 个代表性投影。
+
+### 全国坐标统一
+
+全国版街道、行车和低空视图均使用 XL-KM-SE-1 西北原点，每公里 24,000 单位。老街只保留街区内的相对布局，初始化建筑目录时放在全国中心点附近。原十城单独预览沿用自己的网格。全国联调使用新库，不导入试验版地址、租约和停车点。改变规划后，依次执行以下命令并审核差异。
+
+```sh
+node tools/build-city2d-nation.mjs
+CITY_NATIONAL=1 node tools/plan-development.mjs
+CITY_NATIONAL=1 node tools/city2d-route-survey.mjs site/city2d-national-cover.js
+CITY_NATIONAL=1 node --test tools/national-*.test.mjs
+```
+
+远行中勾选城际自驾，按公路档案寻路，车辆沿圆滑处理后的折线前进，P 开启巡航，左右换道，下或空格制动。城际专用车道采用独立近景绘制，接入普通街区时在当前街区停靠。真实时间长途测试通过 ENDURANCE=1 运行 tools/test-national-road.py。

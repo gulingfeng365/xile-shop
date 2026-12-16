@@ -1,7 +1,7 @@
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
 import {countryside} from './city2d-nation.js';
-import {national,west} from './city2d-grid.js';
+import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
 import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
 import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
@@ -41,14 +41,14 @@ export const districts=[
   ['青竹谷',2450,1870,'forest','竹海瞭望台'],
   ['珊瑚湾',3300,2550,'coast','珊瑚灯塔'],
   ['东海岸',3358,1298,'coast','日出灯塔']
-];
+].map(([name,i,j,...rest])=>[name,i+coreI,j+coreJ,...rest]);
 function hash(n){
   n=Math.imul(n^(n>>>16),0x7feb352d);
   n=Math.imul(n^(n>>>15),0x846ca68b);
   return (n^(n>>>16))>>>0
 }
 export function district(i,j){
-  if(i===1&&j===1)return districts[1];
+  if(i===coreI+1&&j===coreJ+1)return districts[1];
   let found=0,best=Infinity;
   for(let n=0;n<districts.length;n++){
     if(n===1)continue;
@@ -68,7 +68,7 @@ layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
 }));
 import {pairs} from './city2d-rail-land.js';
 const relocation=new Map();
-for(const [a,b,flags] of pairs){relocation.set(a,[b,flags>>1]);relocation.set(b,[a,flags&1])}
+if(!national)for(const [a,b,flags] of pairs){relocation.set(a,[b,flags>>1]);relocation.set(b,[a,flags&1])}
 function genericPlots(key,dense,terrain,zone,reserve,center,years){
     const plots=Array.from({length:4},(_,n)=>{
       const id=key*4+n,r=hash(id),plot={plotId:'road-'+id,terrain};
@@ -121,15 +121,15 @@ export function expand(world,years,register,survey=false){
   }
   function at(x,y){
     if(x<0||y<world.top||x>=world.w||y>=world.h)return;
-    if(x<coreW&&y>=0&&y<coreH){
+    if(x>=coreX&&x<coreX+coreW&&y>=coreY&&y<coreY+coreH){
       const tile=core(x,y);
       if(tile&&!cleared.has(tile)){railPlantings(tile);cleared.add(tile)}
       return tile
     }
     const i=column(x),j=row(y),key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
-    const old=legacyBlock(i,j);
-    const reserve=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j)&&(i>=west?countryside(i,j):reserveAt(i,j));
+    const old=legacyBlock(i,j)||national&&(landmarks.some(q=>q.i===i&&q.j===j)||districts.some(([,a,b])=>i===a&&j===b));
+    const reserve=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j)&&(national?countryside(i,j):reserveAt(i,j));
     const [name,a,b,zone,title]=reserve?[reserve.name,Infinity,Infinity,reserve.zone]:district(i,j);
     const distance=Math.hypot(i-a,j-b);
     const center=distance===0;
@@ -205,7 +205,7 @@ export function expand(world,years,register,survey=false){
       if(!plot.b&&plot.plot.plotId===q.id)plot.b=structure(q,development[q.id])
     }
     const office=landmarks.find(q=>q.i===i&&q.j===j);
-    if(office&&!plots[0].b&&plots[0].plot.plotId===office.id)
+    if(office&&plots[0].plot.plotId===office.id)
       plots[0].b={use:'civic',name:office.name,officeCode:office.code,height:198};
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
     if(survey&&generic)tile.generic=genericPlots(key,dense,terrain,zone,false,false,12);
@@ -220,7 +220,7 @@ export function expand(world,years,register,survey=false){
     }
     if(arterial)shapeAvenue(tile,i,j,arterial,network?.tunnel,!!network?.spine);
     skyline(tile,i,j);
-    tile.climate=i>=west?(j<3000?'snow':null):j<=-650?'snow':j>=1850?'tropic':null;
+    tile.climate=national?(j<3000?'snow':null):j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
     if(area){tile.area=area.name+' · '+plan.street;tile.rural=false;tile.zone=['urban','coast','forest'][regionStyle(area.city)]}
     if(reserve?.tier!=null){

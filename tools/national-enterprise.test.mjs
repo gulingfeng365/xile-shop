@@ -1,6 +1,6 @@
 import {test as run} from 'node:test';
 import assert from 'node:assert/strict';
-import {national} from '../site/city2d-grid.js';
+import {national,streetTop,streetInset} from '../site/city2d-grid.js';
 import {districtSites} from '../site/city2d-development.js';
 import {licences} from '../site/city2d-enterprise.js';
 import {create,act} from '../development/society/model.mjs';
@@ -51,7 +51,7 @@ test('desk presence, frozen account rollback, replay and competing registrations
  const {id,i,j}=districtSites[0];
  const go=(u,op)=>processWorld(env,u.id,{type:'enterprise',id,op,request:crypto.randomUUID()});
  const at=(u,spot)=>presence(env.XILE_DB,u.id,spot,Date.now());
- await at(a,{room:'street',x:i*840+180,y:j*720+520+(j<0?160:0)});
+ await at(a,{room:'street',x:i*840+180,y:streetTop(j)+streetInset(j)+520});
  await processWorld(env,a.id,{type:'develop',id,kind:1,request:crypto.randomUUID()});
  now+=1800000;
  await assert.rejects(go(a,'register'),/服务台/);

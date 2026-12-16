@@ -1,3 +1,4 @@
+import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
 import {aircraft,flightPlan,pilot} from './city2d-aviation.js';
 import {travelKm} from './city2d-nation.js';
@@ -17,8 +18,8 @@ import {vehicleScene} from './city2d-art.js?v=r71';
 
 export const cars=fleet;
 export {colors};
-export const stops=new Map([...districts,['大学路',1,0],['东湖花市',0,1],['喜乐市政厅',60,4],
- ['喜乐大学城',61,4],['松泽湖畔',210,81],['云埠码头',424,174]].map(([name,i,j])=>[name,{name,i,j}]));
+export const stops=new Map([...districts,['大学路',...placeBlock(0,1,0)],['东湖花市',...placeBlock(0,0,1)],['喜乐市政厅',...placeBlock(0,60,4)],
+ ['喜乐大学城',...placeBlock(0,61,4)],['松泽湖畔',...placeBlock(2,210,81)],['云埠码头',...placeBlock(1,424,174)]].map(([name,i,j])=>[name,{name,i,j}]));
 export const lines=[
  ['公交','银杏 1 路','#24795f',3,'银杏路 大学路 湖畔公园 东湖花市'],
  ['地铁','喜乐 2 号线','#ba5341',4,'湖畔公园 银杏路 喜乐市政厅 喜乐大学城 风车原'],

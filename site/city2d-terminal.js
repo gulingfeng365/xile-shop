@@ -1,5 +1,8 @@
 import {jet as drawJet,helicopter} from './city2d-jet.js';
-import {covered} from './city2d-rail-cover.js';
+import {covered as localCuts} from './city2d-rail-cover.js';
+import {covered as nationalCuts} from './city2d-national-cover.js';
+import {national as wide} from './city2d-grid.js';
+const covered=wide?nationalCuts:localCuts;
 import {runningPoint,trackSpacing} from './city2d-alignment.js';
 import {pixelsPerKm} from './city2d-grid.js';
 import {upright,screenLift,groundPitch,heightFactor} from './city2d-projection.js';

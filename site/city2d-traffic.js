@@ -1,3 +1,4 @@
+import {streetTop,streetInset,streetRow} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
@@ -11,11 +12,11 @@ const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
 const cycle=10000,mod=(n,m)=>(n%m+m)%m;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const bendAt=(tile,y)=>roadCenter(tile,y)-420;
-function streetY(j){return j*720+280+(j<0?160:0)}
+function streetY(j){return streetTop(j)+streetInset(j)+280}
 export function flows(tile,t,vehicle){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
- const out=[],i=tile.x/840,j=tile.y<0?tile.y/720:(tile.y+tile.dy)/720;
+ const out=[],i=tile.x/840,j=streetRow(tile.y);
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.

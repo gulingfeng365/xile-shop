@@ -1,3 +1,4 @@
+import {streetTop as origin,streetRow as row} from './city2d-grid.js';
 // The clock and road geometry are shared by the map, witnesses and settlement.
 // No client-reported time or vehicle speed participates in release decisions.
 import {across} from './city2d-grid.js';
@@ -5,8 +6,7 @@ import {avenues,corridor,section,railY,laneOffset,rail} from './city2d-corridors
 import {address} from './city2d-jobs.js';
 import {spines} from './city2d-network.js';
 const second=50000;
-const origin=j=>j*720-(j>0?160:0);
-const row=y=>Math.floor((y+(y<0?0:160))/720);
+
 export function encounterPoint(e,now){
  const tram=e.model==null,dir=e.dir||1;
  const stop=tram?avenues[e.city*2].stops[e.station]:null;

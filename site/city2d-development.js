@@ -1,3 +1,4 @@
+import {streetTop,streetInset} from './city2d-grid.js';
 import {parcels} from './city2d-parcels.js';
 import {national,blockKey} from './city2d-grid.js';
 
@@ -32,7 +33,7 @@ export function settleSites(s,now){
 export function develop(s,a,spot,check){
  const q=byDoor.get(a.id);
  check(q&&spot?.room==='street','请先前往建设用地');
- const x=q.i*840+(q.slot===2?180:640),y=q.j*720+520+(q.j<0?160:0);
+ const x=q.i*840+(q.slot===2?180:640),y=streetTop(q.j)+streetInset(q.j)+520;
  check(Math.hypot(x-spot.x,y-spot.y)<86,'请在地块告示牌前办理');
  const records=s.development??={},phase=records[q.id]?.phase??q.phase;
  const clear=a.kind===-1,plan=Number.isInteger(a.kind)&&builds[a.kind];

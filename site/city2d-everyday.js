@@ -1,3 +1,4 @@
+import {coreX,coreY} from './city2d-grid.js';
 import {national} from './city2d-grid.js';
 import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
 import {cityNames} from './city2d-cities.js';
@@ -126,8 +127,8 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   if(section==='family'){
    show('家人',national?'可在银杏路家门口或租住房一楼团聚。在租住房团聚后，家人今天可帮忙建设当地校园食堂。':'可以随时打电话。答应后，到银杏路家门口一起活动。改约后再取消会降低亲密度。');
    const pos=location();
-   if(pos.room==='street'&&Math.hypot(pos.x-160,pos.y-200)>78&&Math.hypot(pos.x-160,pos.y-200)<2400){
-    choices.append(button('走到银杏路家门口',()=>{modal.close();walkTo(160,200)}))
+   if(pos.room==='street'&&Math.hypot(pos.x-coreX-160,pos.y-coreY-200)>78&&Math.hypot(pos.x-coreX-160,pos.y-coreY-200)<2400){
+    choices.append(button('走到银杏路家门口',()=>{modal.close();walkTo(coreX+160,coreY+200)}))
    }
    data.life.family.forEach(({kin,name},i)=>{
     const q=book.generation===data.life.generation&&book.family?.[i];

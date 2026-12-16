@@ -1,3 +1,5 @@
+import {coreX,coreY} from './city2d-grid.js';
+import {motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {terminals as airTerminals} from './city2d-hubs.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
@@ -14,7 +16,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {blocker,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -120,7 +122,7 @@ function walkable(x,y,i=+indoor()){
 }
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
-let x=160,y=200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
+let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 const down=new Set();
 const near=()=>Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
 function target(){
@@ -233,7 +235,7 @@ const favorites=['plot-ginkgo-124','plot-ginkgo-003','plot-ginkgo-004','plot-gin
 function rebuild(){
   if(car)setCar(false);city=simulate(years);world=region(city);cache.clear();grounds.clear();
   for(const k of Object.keys(street))delete street[k];
-  Object.assign(street,oldStreet);world.at(0,0).stops=oldStreet;
+  Object.assign(street,oldStreet);world.at(coreX,coreY).stops=oldStreet;
   function register(tile,add){
     for(const [id,point] of Object.entries(tile.stops)){
       if(!add){cache.delete(tile.key);grounds.delete(tile.key);delete street[id];delete locNames[id];delete guideLines[id];continue}
@@ -522,6 +524,26 @@ function update(dt){
   if(bridgeRide){walkBridge(dt);return}
   const inputX=stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
     inputY=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
+  if(roadTrip&&car){
+   const [,top,accel]=cars[garage.selected];
+   const braking=down.has('Space')||inputY>.26||performance.now()<brakeUntil;
+   const trip=roadTrip;
+   const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
+   [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
+   garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
+   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+   canvas.dataset.routeMetres=Math.round(trip.at/24);
+   canvas.dataset.speed=Math.round(kmh(throttle));canvas.dataset.heading=heading.toFixed(3);
+   const label=(reverse?'R':trip.cruise?'巡航':'D')+' '+canvas.dataset.speed+' km/h';
+   if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+   const message=roadLabel(trip);
+   if($('pin').textContent!==message)$('pin').textContent=message;
+   if(step.arrived){
+    const name=cityNames[trip.destination];
+    setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')
+   }
+   return
+  }
   // Unproject the screen direction, preserving the analogue stick magnitude.
   const pitch=angle()?cam.pitch:1;
   const strength=Math.hypot(inputX,inputY)/(Math.hypot(inputX,inputY/pitch)||1);
@@ -750,7 +772,7 @@ function draw(t){
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
-  const lead=!indoor()&&x<840&&y>0?Math.min(1,y/190)*Math.min(1,(840-x)/160)*Math.max(0,h/2-200*scale):0;
+  const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
   const oy=clamp(h/2-lead-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   // Reserve zero for flat interiors. Outdoors north is a full turn,
   // using the same projection and zoom on foot and aboard the train.
@@ -761,6 +783,13 @@ function draw(t){
   cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!drawingLandscape&&!yaw,cabLead);
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
+  if(roadTrip&&car&&!scene){
+   paintRoad(ctx,roadTrip,w,h,zoom,yawAngle,transportTime(),{
+    style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
+    spin:wheelRoll/models[cars[garage.selected][4]][10],brake:down.has('Space')||t<brakeUntil,time:t
+   },treeStamp);
+   return
+  }
   if(passage?.leg.controls&&!passage.leg.inside&&!scene){
    delete canvas.dataset.flightGround;
    flyover(ctx,w,h,t,passage.leg,seats,aerialRoads,land,localFlight);
@@ -1279,7 +1308,7 @@ function draw(t){
       if(yawAngle){
        if(!tile.key){
         for(const [u,v,z] of [[106,170,40],[214,170,40],[302,142,35],[561,175,36],[717,175,36],[191,491,101],[641,491,103]])
-         atHeight(u,v,z,56)
+         atHeight(tile.x+u,tile.y+v,z,56)
        }else{
         for(const lot of tile.lots)if(lot.use){
          const u=tile.x+lot.u,v=tile.y+lot.v;
@@ -1295,7 +1324,7 @@ function draw(t){
        continue
       }
       if(!tile.key){
-        for(const [u,v] of [[106,130],[214,130],[302,107],[561,139],[717,139],[191,390],[641,388]])light(u,v,70);
+        for(const [u,v] of [[106,130],[214,130],[302,107],[561,139],[717,139],[191,390],[641,388]])light(tile.x+u,tile.y+v,70);
       }else if(tile.lake){
         for(const [u,v] of Object.values(tile.stops))light(u,v-26,78)
       }else{
@@ -2039,6 +2068,7 @@ function resetRamp(){
  canvas.dataset.ramp='off'
 }
 function toggleRamp(){
+ if(roadTrip){setCar(false);return}
  if(!car||reverse||parking)return;
  if(planned){resetRamp();tell('已接管方向');return}
  planned=true;
@@ -2073,6 +2103,11 @@ function stopParking(){
  parking=null;$('parkAssist').textContent='泊车';throttle=0;wheelTurn=0
 }
 function parkAssist(){
+ if(roadTrip){
+  if(reverse)toggleReverse();
+  roadTrip.cruise=!roadTrip.cruise;
+  tell(roadTrip.cruise?'已开启巡航，向后或空格刹车可取消。':'已取消巡航');return
+ }
  if(!car)return;
  if(parking){stopParking();return}
  const tile=world.at(x,y),d=Math.cos(heading)>=0?1:-1;
@@ -2148,11 +2183,38 @@ function clearRoad(u,v,a,parkingMove=false){
     }
   return true
 }
+let roadTrip=null;
+function beginRoad(destination){
+ if(!national||indoor()||bridgeRide||cab)return;
+ const route=motorway(x,y,destination);
+ if(!route){tell('已在本市，可使用街道导航。');return}
+ if(!car)setCar(true);
+ if(!car)return;
+ setWaypoint(null);roadTrip=route;
+ worldViewport.classList.add('onHighway');
+ canvas.dataset.highway=cityNames[destination];
+ $('run').textContent='巡航';$('rampAssist').textContent='就近驶出';$('parkAssist').textContent='巡航';
+ $('places').replaceChildren();$('routeMode').textContent='城际自驾';$('step').textContent=cityNames[destination];
+ $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 就近驶出。';
+ tell(roadLabel(route));closePerspective()
+}
+function leaveRoad(){
+ roadTrip=null;
+ worldViewport.classList.remove('onHighway');
+ delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
+ $('rampAssist').textContent='匝道';$('parkAssist').textContent='泊车';
+ // Resolve a safe street stop in the actual block reached. A street door
+ // may sit off the alignment, but never relocate to a different city.
+ const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
+ if(stop)[x,y]=stop;
+ heading=0
+}
 function setCar(on,direction=0,revoked=false){
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
   if(on&&!society.canDrive(garage.selected)){
    tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
   }
+  if(!on&&roadTrip)leaveRoad();
   stopParking();
   if(on){
     const tile=world.at(x,y);
@@ -2209,12 +2271,14 @@ function jumpHeight(t){
   return u>0&&u<1?148*u*(1-u):0
 }
 function jump(){
+  if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
   if(car){stopParking();throttle=0;brakeUntil=performance.now()+450;return}
   if(performance.now()-air>570)air=performance.now();
   canvas.focus({preventScroll:true})
 }
 $('jump').onclick=jump;
 $('run').onclick=()=>{
+  if(roadTrip){parkAssist();return}
   if(car){toggleRace();return}
   running=!running;$('run').textContent=running?'慢走':'跑步';
   $('run').setAttribute('aria-pressed',running);canvas.focus({preventScroll:true})
@@ -2340,16 +2404,28 @@ function visit(index,city){
   const [name,i,j]=city?[cityNames[city.city]??city.name,city.i,city.j]:districts[index];
   const tile=world.at(i*width,originY(j));
   const id=tile.key?'stop'+tile.key:'bus';
-  if($('navigate').checked){
+  if(national&&$('motorwayMode').checked&&city?.city!=null&&nearestSeat(x,y)!==city.city){
+    $('travel').close();beginRoad(city.city);return
+  }
+  if($('navigate').checked||national&&$('motorwayMode').checked){
     const [u,v]=street[id];
     $('travel').close();setWaypoint({name,x:u,y:v});tell('按箭头方向行驶，点击方向提示可取消。');return
   }
   $('travel').close();openTransit({name,i,j},'shuttle')
 }
+if(national){
+ const label=document.createElement('label'),input=document.createElement('input');
+ input.type='checkbox';input.id='motorwayMode';
+ label.append(input,' 城际自驾 · 按实际车速走公路');
+ $('mode').after(label);
+ input.onchange=()=>{if(input.checked)$('navigate').checked=false};
+ $('navigate').onchange=()=>{if($('navigate').checked)input.checked=false}
+}
 $('trip').onclick=()=>{
+  if(national)$('motorwayMode').checked=false;
   if(car)setCar(false);
   stop();clearInput();$('navigate').checked=false;
-  $('tripIntro').textContent=national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。原十城保留旧街区，自驾限同一片区。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');

@@ -1,3 +1,4 @@
+import {placeBlock} from './city2d-grid.js';
 import {territories} from './city2d-territories.js';
 import {blockKey,national} from './city2d-grid.js';
 
@@ -87,7 +88,7 @@ export const landmarks=national?[
  ['president','总统府','公民来信处','国事礼宾厅','/political-npc'],
  ['government','总理府','政务服务中心','内阁会议厅','/city-hall']
 ].map(([code,name,desk,hall,link],n)=>{
- const i=55+n,j=-5;
+ const [i,j]=placeBlock(0,55+n,-5);
  return {i,j,code,name,desk,hall,link,id:'road-'+blockKey(i,j)*4}
 }):[];
 export function directoryPanel(parent,code){

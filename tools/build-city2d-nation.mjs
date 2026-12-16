@@ -21,7 +21,7 @@ for(const {id,mode,origin,destination,path} of network.routes){
   const level=['普通公路','州内公路','市际公路','国家高速公路'].indexOf(mode);
   const points=path.map(p=>p.map(n=>+n.toFixed(4)));
   const x=points.map(p=>p[0]),y=points.map(p=>p[1]);
-  routes.push([level,[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)],points])
+  routes.push([level,[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)],points,id])
  }
  const a=cities.findIndex(q=>q.id===origin),b=cities.findIndex(q=>q.id===destination);
  if(a<0||b<0||a===b)continue;

@@ -1,4 +1,8 @@
-import {covered} from './city2d-rail-cover.js';
+import {placeBlock} from './city2d-grid.js';
+import {covered as localCuts} from './city2d-rail-cover.js';
+import {covered as nationalCuts} from './city2d-national-cover.js';
+import {national as wide} from './city2d-grid.js';
+const covered=wide?nationalCuts:localCuts;
 import {makeAlignment} from './city2d-alignment.js';
 import {rail,express} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
@@ -13,7 +17,7 @@ import {cityNames as towns,expansion,capitals} from './city2d-cities.js';
 export const terminals=[
  ['喜乐西站',59,-1,1,'高铁',0],['云埠东站',432,173,1,'高铁',1],['松泽湖站',209,83,3,'高铁',2],
  ['喜乐银杏机场',67,-34,1,'航空',0],['云埠海湾机场',367,127,1,'航空',1],['松泽林溪机场',182,49,1,'航空',2]
-].map(([name,i,j,slot,mode,city])=>({name,i,j,slot,mode,city}));
+].map(([name,i,j,slot,mode,city])=>({name,i:placeBlock(city,i,j)[0],j:placeBlock(city,i,j)[1],slot,mode,city}));
 for(const city of expansion.slice(0,7)){
  const name=city.name.slice(0,-1);
  terminals.push({name:name+'北站',city:city.city,i:city.left+32,j:city.top-1,slot:1,mode:'高铁'},

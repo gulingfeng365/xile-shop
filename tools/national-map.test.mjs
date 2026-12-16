@@ -1,7 +1,7 @@
 // CITY_NATIONAL=1 node --test tools/national-map.test.mjs
 import {test as run} from 'node:test';
 import assert from 'node:assert/strict';
-import {national,blockCoords,blockKey} from '../site/city2d-grid.js';
+import {national,blockCoords,blockKey,across,deep,streetRow,coreX,coreY} from '../site/city2d-grid.js';
 import {seats} from '../site/city2d-nation-data.js';
 import {project,travelKm,inland} from '../site/city2d-nation.js';
 import {capitals} from '../site/city2d-cities.js';
@@ -16,10 +16,18 @@ import {fleet,permitted} from '../site/city2d-fleet.js';
 import {flightPlan,pilot} from '../site/city2d-aviation.js';
 import {create,act} from '../development/society/model.mjs';
 const test=national?run:run.skip;
-test('old key encodings survive map growth',()=>{
- for(const [i,j,key] of [[0,0,10000],[1,-1,10000+2610*3360+1],[10079,7829,10000+3360*3920+11760*10080-1]]){
-  assert.equal(blockKey(i,j),key);assert.deepEqual(blockCoords(key),{i,j})
+test('one national NW origin and a continuous, reversible address space',()=>{
+ for(const [i,j] of [[0,0],[1,1],[10079,7829],[10080,7830],[across-1,deep-1]]){
+  const key=10000+i+j*across;
+  assert.equal(blockKey(i,j),key);assert.deepEqual(blockCoords(key),{i,j});
+  assert.deepEqual(project(i*840,j*720),[i*840/24000,j*720/24000])
  }
+ for(let j=0;j<deep;j++){
+  assert.equal(streetRow(originY(j)),j);assert.equal(streetRow(originY(j+1)-1),j)
+ }
+ const map=expand(region(simulate(0)),0,()=>{});
+ assert.equal(map.at(coreX+160,coreY+200).key,0);
+ assert.notEqual(map.at(160,200).key,0)
 });
 test('all seats, campuses, apartments, travellers and stops resolve',()=>{
  const world=expand(region(simulate(0)),0,()=>{});
@@ -29,7 +37,7 @@ test('all seats, campuses, apartments, travellers and stops resolve',()=>{
   const [x,y]=project(i*840+300,j*720+200);
   assert(inland(x,y),name);
   assert(Math.hypot(x-seats[city].center[0],y-seats[city].center[1])<.05);
-  assert(Number.isFinite(travelKm(160,200,{i,j})));
+  assert(Number.isFinite(travelKm(coreX+160,coreY+200,{i,j})));
   if(city)assert(itinerary(capitals[0].name,name)?.length,name);
   assert.deepEqual(blockCoords(blockKey(i,j)),{i,j});
   const b=tile(i,j);
@@ -149,7 +157,7 @@ test('all helicopter gates resolve to their live block, hover and rejoin without
   const {city,i,j}=terminal;
   const [x,y]=streetPoint(...airPoint(city,0));
   assert.equal(Math.floor(x/840),i);
-  assert.equal(Math.floor((y+(y<0?0:160))/720),j);
+  assert.equal(streetRow(y),j);
   assert.deepEqual(airPoint(city,3),seats[city].air);
   const plan=flightPlan(city,city?0:1,0);
   const c=pilot(plan);

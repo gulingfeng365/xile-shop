@@ -1,3 +1,4 @@
+import {coreX,coreY} from './city2d-grid.js';
 import {localJob} from './city2d-cities.js';
 import {visitor,visitorAt,passers} from './city2d-footfall.js';
 import {pastime} from './city2d-leisure.js';
@@ -5,7 +6,7 @@ import {appearance,uniforms} from './city2d-crowd.js';
 // Positions are sampled from world time. The server and renderer use the same
 // address book and walking geometry; no tick or saved row per distant walker.
 import {width,originY,column,row} from './city2d-region.js';
-import {coreStops,blocker} from './city2d-geometry.js';
+import {streetStops as coreStops,blocker} from './city2d-geometry.js';
 import {address,industries,resident,layouts} from './city2d-jobs.js';
 import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
@@ -243,7 +244,7 @@ export function locate(map,p,now,companies,changes={}){
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 export function roomTile(map,room){
- if(room==='shop:1')return map.at(0,0);
+ if(room==='shop:1')return map.at(coreX,coreY);
  const key=room.split(':')[0],lot=map.venues.get(key);
  if(!lot)return;
  const pos=blockCoords(Math.floor(lot.id/4));

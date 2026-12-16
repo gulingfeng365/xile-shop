@@ -1,11 +1,12 @@
+import {coreI,coreJ,streetRow,streetTop,streetInset} from './city2d-grid.js';
 import {roadCenter} from './city2d-streets.js';
 // Project the dynamic-city-engine region onto the original four-corner blocks.
 // Each plot keeps its ID through planning, construction and occupancy.
 import {generateCity,advanceCity,WORLD_YEAR_MS,RATE} from './city-lab-engine.mjs';
 
 export const width=840, height=720, offset=160;
-export const column=x=>Math.floor(x/width), row=y=>Math.floor((y+(y<0?0:offset))/height);
-export const originY=j=>j*height-offset*(j>0);
+export const column=x=>Math.floor(x/width), row=streetRow;
+export const originY=streetTop;
 const catalog={
   residential:['松庭公寓','桂香里','晴川小筑','枫林人家'],
   office:['云帆大厦','长风中心','海棠大厦','晨光大厦'],
@@ -41,16 +42,16 @@ export function region(city){
       const id=swaps.get(index)??index,plot=city.plots[id];
       return {id,plot,b:built.get(plot.plotId)}
     });
-    tiles.set(key,makeBlock(i,j,key,plots,venues))
+    tiles.set(key,makeBlock(i+coreI,j+coreJ,key,plots,venues))
   }
   return {venues,tiles,w:columns/2*width,h:rows/2*height-offset,
-    at:(x,y)=>tiles.get(row(y)*columns+column(x))};
+    at:(x,y)=>tiles.get((row(y)-coreJ)*columns+column(x)-coreI)};
 }
 
 // Render geometry, doors and collision shapes come from the same four parcels.
 export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
-  const x=i*width,y=originY(j),dy=j?offset:0;
-  const block={key,x,y,dy,lots:[],trees:[],boxes:[],stops:{},lake:i===1&&j===1,
+  const x=i*width,y=originY(j),dy=streetInset(j);
+  const block={key,x,y,dy,lots:[],trees:[],boxes:[],stops:{},lake:i===coreI+1&&j===coreJ+1,
     plotIds:plots.map(({plot})=>plot.plotId)};
   if(!key)return block;
   function place(id,u,v,name,action,box){
