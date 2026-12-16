@@ -11,6 +11,24 @@
 | LIFE · 社会生活与交通 | [更新 LIFE 清单](problems/LIFE.md) |
 | VISUAL · 画面与性能 | [更新 VISUAL 清单](problems/VISUAL.md) |
 
+## 本轮收件与整合顺序
+
+2026-12-17（UTC+8）从中心分支核对：五支 Codex 队已更新清单，共 44 项；加 SHARK 原有 4 项，合计 48 条问题记录（含依赖、待核实和待验收，不能当作 48 个已确认缺陷）。GitHub PR #21–#26 均开放、未合并；各分支测试不等于集成验收。
+
+| 队伍 | 清单条目 | 候选 PR |
+| --- | ---: | --- |
+| SHARK | 4 | [#21](https://github.com/gulingfeng365/xile-shop/pull/21) |
+| GEO | 7 | [#25](https://github.com/gulingfeng365/xile-shop/pull/25) |
+| CITY | 10 | [#22](https://github.com/gulingfeng365/xile-shop/pull/22) |
+| MACRO | 9 | [#26](https://github.com/gulingfeng365/xile-shop/pull/26) |
+| LIFE | 10 | [#23](https://github.com/gulingfeng365/xile-shop/pull/23) |
+| VISUAL | 8 | [#24](https://github.com/gulingfeng365/xile-shop/pull/24) |
+
+1. **先解共同依赖**：SHARK 对齐稳定 Actor、Clock、Law 和 Receipt。交通位置、离线家庭决定及 NPC 记忆权限归入身份/事件接口；拆建授权、银行最小记账单位、重放与回滚归入结算接口。只读候选不等于写入权限。
+2. **Space → Demand → Place**：先核地理 ID，再接 296 区人口和农村住户口径，最后对齐已建建筑、门牌和住户迁移。计划、候选容量不计入实建；未知值不填 0。
+3. **不等上游也能推进**：优先审查 LIFE-P002 的旧档隐私补丁，独立回归参与者/无关角色访问；VISUAL 继续同场景长帧复测，移动端 p95 暂不能算改善。审查按 [隔离整合顺序](INTEGRATION_ORDER.md) 执行，不将生产状态写成已验收。
+4. **同步交付证据**：LIFE-P010 报告交付与任务登记不一致。任务登记逐项引用实际提交、PR 和验收证据；整队 PR 已开不等于该队每项任务已经交付或验收。以上是整合顺序，不代表新任务已被各队领取。
+
 ## Codex 开工、提交和交接时怎么填
 
 1. 拉取 `handoff/six-teams-v1`，先读本页和本队清单。以本轮实际发现为准，把**尚未解决**的缺陷、卡点、待定接口、未验收事项列全；没有新增就不造条目。
