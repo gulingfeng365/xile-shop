@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {railProfile,railAxes,connections,stationing} from '../site/city2d-hubs.js';
+import {consist} from '../site/city2d-terminal.js';
+import {kilometres} from '../site/city2d-grid.js';
+import {expand} from '../site/city2d-roam.js';
+import {simulate,region,column,row,width,originY} from '../site/city2d-region.js';
+
+test('Eight coaches, consistent gauge and enough time to finish before a return service',()=>{
+ assert.equal(kilometres(consist.cars*consist.pitch),.2);
+ assert.ok(Math.abs(consist.gauge/24-1.435)<1e-10);
+ assert.equal(railAxes.length,10);
+ for(const axis of railAxes){
+  const t=connections.find(q=>q.name===axis.name&&q.mode==='高铁');
+  assert.equal(t.km,kilometres(axis.length));
+  assert.ok(t.seconds>9&&t.seconds+9<72);
+  assert.equal(t.seconds,24+Math.ceil(t.km*72/240))
+ }
+});
+test('Every building intersecting a rail corridor has a covered crossing, even after local construction',()=>{
+ const world=expand(region(simulate(0)),0,()=>{});
+ let inspected=0,covered=0,total=0,tunneled=0;
+ for(const r of railAxes){
+  const seen=new Set(),buildings=[];
+  for(let t=0;t<r.length+240;t+=240){
+   const i=column(r.x+r.dx*t),j=row(r.y+r.dy*t);
+   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+    const key=a+','+b;
+    if(seen.has(key))continue;
+    seen.add(key);
+    const tile=world.at(a*width,originY(b));
+    if(!tile)continue;
+    const profile=railProfile(r,[tile],0,r.length);
+    for(const [u,v] of tile.trees){
+     const at=stationing(r,tile.x+u,tile.y+v);
+     const cross=(tile.x+u-r.x)*r.dy-(tile.y+v-r.y)*r.dx;
+     if(Math.abs(cross)<150)assert.ok(!profile.surface.some(([a,b])=>a<=at&&at<=b),r.name+' tree '+key)
+    }
+    for(const lot of tile.lots){
+     if(!lot.use&&!lot.site)continue;
+     inspected++;
+     // Independently project the footprint corners onto both rail axes.
+     const points=[];
+     for(const u of [-lot.w/2,lot.w/2])for(const v of [-Math.max(lot.footprint||0,164),0]){
+      const x=tile.x+lot.u+u,y=tile.y+lot.v+v;
+      points.push([stationing(r,x,y),(x-r.x)*r.dy-(y-r.y)*r.dx])
+     }
+     if(points.every(p=>p[1]>70)||points.every(p=>p[1]<-70))continue;
+     const start=Math.min(...points.map(p=>p[0])),end=Math.max(...points.map(p=>p[0]));
+     if(end<0||start>r.length)continue;
+     assert.ok(profile.surface.every(([l,h])=>h<=start||l>=end),r.name+' '+lot.plotId);
+     covered++
+    }
+    if(profile.underground.length)buildings.push({x:tile.x,y:tile.y,lots:tile.lots})
+   }
+  }
+  const {underground}=railProfile(r,buildings,0,r.length);
+  total+=r.length;tunneled+=underground.reduce((sum,[a,b])=>sum+Math.min(b,r.length)-Math.max(a,0),0)
+ }
+ assert.ok(covered>0&&tunneled>0&&tunneled<total);
+ console.log({inspected,covered,km:kilometres(total),boreKm:kilometres(tunneled)});
+ const r=railAxes[0],tile={x:r.x+200*r.dx,y:r.y+200*r.dy,lots:[]};
+ assert.deepEqual(railProfile(r,[tile],0,400).surface,[[0,400]]);
+ tile.lots.push({u:0,v:0,w:220,h:130,site:'new'});
+ assert.deepEqual(railProfile(r,[tile],0,400).surface,[])
+});

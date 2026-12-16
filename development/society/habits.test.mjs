@@ -70,11 +70,21 @@ test('Smoking urge grows while abstaining, illegal on board only while the law a
  const {s,p}=play();
  const doRail=op=>act(s,'guest',{type:'railLife',op,...(op==='board'?{line:line.name,from:line.path[0],to:line.path[1]}:{})});
  assert.equal(doRail('stock'),-10);
- doRail('smoke');passTime(p,4*hour-1);
+ assert.throws(()=>doRail('smoke'),/打火机/);
+ assert.equal(p.tobacco,5);
+ assert.equal(doRail('matches'),-1);
+ doRail('smoke');assert.equal(p.matches,4);passTime(p,4*hour-1);
  assert.equal(habitView(p).mood,100);
  passTime(p,1);assert.equal(habitView(p).mood,82);
  delete p.armory;
- doRail('board');doRail('smoke');
+ doRail('board');
+ assert.throws(()=>doRail('board'),/尚未到站/);
+ assert.throws(()=>act(s,'guest',{type:'railLife',op:'arrive',line:line.name}),/尚未到站/);
+ p.matches=0;
+ assert.throws(()=>doRail('smoke'),/打火机/);
+ assert.equal(p.tobacco,4);assert.equal(p.railWarnings,undefined);
+ assert.equal(doRail('lighter'),-5);
+ doRail('smoke');assert.equal(p.lighter,19);
  assert.equal(p.armory.reputation,96);
  assert.equal(habitView(p).mood,100);
  s.statutes={railSmoke:{enabled:false}};
@@ -93,6 +103,14 @@ test('Same rider can wait, break the rule or learn from a warning. No repeat per
  assert.equal(n.railWarnings,1);
  assert.equal(n.tobacco,2)
 });
+test('A craving alone cannot supply a passenger with a light',()=>{
+ const s=create(0);
+ commuter(s,line,line.path[0],()=>1);
+ const n=Object.values(s.railPassengers)[0];
+ n.lighter=n.matches=0;n.impulse=1;s.now+=hour;
+ commuter(s,line,line.path[1],()=>0);
+ assert.equal(n.tobacco,3);assert.equal(n.action,'restless')
+});
 test('Two passengers see one intervention, private contacts remember later trips',()=>{
  const s=create(0);
  commuter(s,line,line.path[0],()=>1);
@@ -104,7 +122,7 @@ test('Two passengers see one intervention, private contacts remember later trips
  act(s,'other',board);
  assert.match(s.people.other.railJourney.scene,/好多了/);
  assert.ok(!s.people.other.railContacts);
- s.now+=9*50000;
+ s.now+=line.seconds*50000;
  act(s,'guest',board);
  assert.notEqual(s.people.guest.railJourney.route,s.people.other.railJourney.route);
  assert.doesNotMatch(s.people.guest.railJourney.scene,/上回多谢/);

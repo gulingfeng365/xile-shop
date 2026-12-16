@@ -5,6 +5,10 @@ import {illegalGoods} from '../../site/city2d-law.js';
 const hour=3600000;
 import {habits as specs,flip,lights} from '../../site/city2d-habits.js';
 export function smoke(p){
+ if(!(p.tobacco>0))throw Error('没有烟草');
+ if(p.lighter>0)p.lighter--;
+ else if(p.matches>0)p.matches--;
+ else throw Error('需要打火机或火柴');
  p.tobacco--;
  (p.habits??={}).tobacco={level:0,elapsed:0,rising:true};
  return '吸烟后烟瘾暂时缓解，余 '+p.tobacco+' 份'

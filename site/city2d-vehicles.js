@@ -289,7 +289,7 @@ export const transitSize={
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
- if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color);
+ if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
  const p=shell(ctx,x,y,angle,.43);
  const {ring,band,face,stroke,box,shade,side,end}=p;
@@ -416,11 +416,12 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
 
 // Fuselage and streamliner use tapered cross-sections rather than flat cards.
 // Paint far to near along the vehicle axis, then the visible details.
-function longDistance(ctx,x,y,angle,mode,color){
+function longDistance(ctx,x,y,angle,mode,color,coach=false){
  const aircraft=mode==='航空';
  const p=shell(ctx,x,y,angle,.43),{face,stroke,side,end}=p;
  const stations=aircraft?
   [[-151,2,53,3],[-88,19,43,18],[88,19,43,18],[117,15,42,15],[138,8,39,9],[145,2,39,3]]:
+  coach?[[-202,22,29,24],[-195,26,29,27],[195,26,29,27],[202,22,29,24]]:
   [[-202,22,29,24],[-195,26,29,27],[100,26,29,27],[126,25,28,25],[163,22,21,17],[197,12,15,10],[203,4,15,6]];
  const wing=d=>{
   face([[-32,0,40],[33,d*6,37],[-77,d*109,40],[-98,d*109,42]],'#dce4db');
@@ -466,8 +467,8 @@ function longDistance(ctx,x,y,angle,mode,color){
  ctx.closePath();ctx.lineWidth=1.9;ctx.strokeStyle=ink;ctx.stroke();
  const h=aircraft?44:34,w=side*(aircraft?19:26);
  if(p.visibleSide>.05){
-  if(!aircraft)stroke([[-193,w,h],[106,w,h]],ink,15);
-  for(let i=aircraft?-87:-187;i<88;i+=aircraft?10:21){
+  if(!aircraft)stroke([[-193,w,h],[coach?193:106,w,h]],ink,15);
+  for(let i=aircraft?-87:-187;i<(coach?175:88);i+=aircraft?10:21){
    const width=aircraft?5:15;
    face([[i,w,h-5],[i+width,w,h-5],[i+width,w,h+5],[i,w,h+5]],aircraft?'#346074':'#7bbabc');
    stroke([[i+1,w,h+2],[i+width-1,w,h+2]],'#c2ede6',1)
@@ -478,7 +479,12 @@ function longDistance(ctx,x,y,angle,mode,color){
   stroke([[-145,0,84],[-122,0,81]],'#ffbd48',5);
   wing(side)
  }
- if(end>0||p.visibleSide>.5){
+ if(coach){
+  for(const u of [-165,165]){
+   if(p.visibleSide>.05)face([[u-10,w,6],[u+10,w,6],[u+10,w,45],[u-10,w,45]],color);
+   stroke([[u-20,0,57],[u+20,0,57]],'#a2b4b1',6)
+  }
+ }else if(end>0||p.visibleSide>.5){
   const windshield=aircraft?[[96,-15,52],[96,15,52],[125,12,46],[125,-12,46]]:
     [[119,-18,51],[119,18,51],[158,18,36],[158,-18,36]];
   face(windshield,'#265262');

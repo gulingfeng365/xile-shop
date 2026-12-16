@@ -19,7 +19,7 @@ function onBoard(s,p,line){
  return message+'。邻座叫来乘务员，列车员制止吸烟并登记违规，信誉 −4。'
 }
 // Invert a round-trip timetable instead of assigning an actor to a train.
-// Eight 9-second services per world hour. In each pair of time blocks the
+// Eight departures per world hour, with overlapping services. In each pair of time blocks the
 // second block carries the same residents home in the opposite direction.
 // A resident's base, departure slot and travel days are independent of line.
 const hour=3600000;
@@ -50,7 +50,7 @@ export function commuter(s,line,from,roll=Math.random){
  const {id,seed,name}=plan;
  const passengers=s.railPassengers??={};
  const smoker=seed%4===0;
- const n=passengers[id]??={id,name,at:s.now,energy:80,tobacco:smoker?3:0,
+ const n=passengers[id]??={id,name,at:s.now,energy:80,tobacco:smoker?3:0,lighter:smoker&&seed%12===0?20:0,matches:smoker&&seed%12===4?5:0,
   habits:smoker?{tobacco:{level:limit-seed%5,elapsed:0,rising:true}}:{}};
  if(n.until>s.now)return n.last;
  passTime(n,s.now-n.at);
@@ -60,19 +60,26 @@ export function commuter(s,line,from,roll=Math.random){
  const support=n.supportUntil>s.now?.23:0;
  const risk=impulse*.7+(100-mood)*.005-(statute(s,'railSmoke').enabled?.18:0)-.16*(n.railWarnings||0)-support;
  const tempted=n.habits.tobacco?.level===limit;
- const take=tempted&&n.tobacco>0&&roll()<risk;
+ const take=tempted&&n.tobacco>0&&(n.lighter>0||n.matches>0)&&roll()<risk;
  n.action=take?'stopped':tempted?'restless':'settled';
  n.last=take?n.name+'忍不住点烟。'+onBoard(s,n,line.name):
   tempted?n.name+'攥紧衣角：“有点难熬，等下车再说吧。”':n.name+'放好行李，坐在窗边看风景。';
  return n.last
 }
 export function railAction(s,p,a,check){
+ if(a.op==='lighter'||a.op==='matches'){
+  const lighter=a.op==='lighter',cost=lighter?5:1;
+  check(!p[a.op],'还有可用的点火工具');
+  p[a.op]=lighter?20:5;s.treasury+=cost;
+  return [-cost,lighter?'打火机可用 20 次':'火柴 +5']
+ }
  if(a.op==='stock'){
   check((p.tobacco||0)<=15,'随身空间不足');
   p.tobacco=(p.tobacco||0)+5;s.treasury+=10;
   return [-10,'随身烟草 +5']
  }
  if(a.op==='board'){
+  check(!(p.railJourney?.until>s.now),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
   check(line,'车次不匹配');
   const plan=passengerPlan(s.now,line,a.from),route=plan.id;
@@ -121,9 +128,11 @@ export function railAction(s,p,a,check){
  }
  if(a.op==='arrive'){
   check(journey?.line===a.line,'车次不匹配');
+  check(journey.until<=s.now,'列车尚未到站');
   delete p.railJourney;return [0,'已下车']
  }
  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
+ check(p.lighter>0||p.matches>0,'需要打火机或火柴');
  const aboard=journey?.until>s.now;
  check(!a.line||aboard&&a.line===journey.line,'列车已经到站');
  return [0,aboard?onBoard(s,p,journey.line):smoke(p)]

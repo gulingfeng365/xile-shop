@@ -476,7 +476,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
     action(habit,'购买烟草 · 5 份 / 10 元','railLife',{op:'stock'});
-    if(me.tobacco)action(habit,'吸烟 · 余 '+me.tobacco+' 份 · 此后烟瘾会逐渐升高','railLife',{op:'smoke'});
+    if(!me.lighter)action(habit,'购买打火机 · 20 次 / 5 元','railLife',{op:'lighter'});
+    if(!me.matches)action(habit,'购买火柴 · 5 根 / 1 元','railLife',{op:'matches'});
+    el(habit,'p','烟草 '+(me.tobacco||0)+' 份 · 打火机 '+(me.lighter||0)+' 次 · 火柴 '+(me.matches||0)+' 根'+(me.tobacco&&!me.matches&&!me.lighter?' · 缺少点火工具':''));
+    if(me.tobacco&&(me.matches||me.lighter))action(habit,'吸烟 · 余 '+me.tobacco+' 份 · 此后烟瘾会逐渐升高','railLife',{op:'smoke'});
     const level=me.console?.level||0;
     el(habit,'p','掌机 · 熄灯街区 第 '+(level+1)+' 关。按一格，自己和上下左右切换，全部熄灭即可过关。连续操作每秒 +1，上限 '+habits.console.limit+'。');
     const grid=el(habit,'div');

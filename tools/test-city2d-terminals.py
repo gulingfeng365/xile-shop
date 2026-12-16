@@ -19,7 +19,7 @@ with sync_playwright() as pw:
             if mobile:loc.tap()
             else:loc.click()
         def choose(name):
-            hit(dialog.get_by_role('button',name=name,exact=True))
+            hit(page.locator('#transport,#trainHud').get_by_role('button',name=name,exact=True))
         def photo(label):
             page.wait_for_timeout(350)
             page.screenshot(path=out/f'{label}-{width}.png')
@@ -32,6 +32,7 @@ with sync_playwright() as pw:
             assert dialog.evaluate('e=>e.scrollWidth<=e.clientWidth')
             photo('hubs')
             choose('接驳到'+departure)
+            page.wait_for_selector('#transport:not([open])',state='attached',timeout=100000)
             photo(mode+'-outside')
             walk('metro-')
             page.wait_for_function("game.dataset.location.startsWith('metro-')")
@@ -43,14 +44,37 @@ with sync_playwright() as pw:
             assert mode in dialog.locator('section').first.inner_text()
             choose('上车出发')
             if mode=='高铁':
+                hud=page.locator('#trainHud')
+                page.wait_for_selector('#game[data-train]')
+                assert not dialog.is_visible()
+                assert '跳到下一站' not in page.inner_text('body')
+                choose('跟车右转')
+                canvas=page.locator('#game')
+                assert canvas.get_attribute('data-follow')=='1'
+                if not mobile:
+                    page.keyboard.press('q')
+                    assert canvas.get_attribute('data-follow')=='0'
+                before=canvas.get_attribute('data-x')
+                page.wait_for_function("document.querySelector('#trainHud progress').value>750")
+                assert canvas.get_attribute('data-x')!=before
+                photo('高铁-跟车')
                 with page.expect_response(lambda r:'"op":"talk"' in (r.request.post_data or '')) as response:
-                    hit(dialog.locator('button').filter(has_text='说说话').or_(dialog.locator('button').filter(has_text='打招呼')).first)
+                    hit(hud.locator('button').filter(has_text='说说话').or_(hud.locator('button').filter(has_text='打招呼')).first)
                 assert response.value.ok,response.value.text()[:150]
                 assert response.value.json()['me']['railContacts']
                 photo('高铁-邻座')
+                choose('看车尾')
+                photo('高铁-车尾')
+                choose('看车头')
+                page.wait_for_function("game.dataset.railGrade==='bridge'&&game.dataset.railView==='street'")
+                # Capture the actual painted frame, even on a fast crossing.
+                import base64
+                shot=canvas.evaluate('e=>e.toDataURL().split(",")[1]')
+                (out/f'高铁-明线-{width}.png').write_bytes(base64.b64decode(shot))
                 choose('车内吸烟 · 违法，乘务员会制止')
-                dialog.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
+                hud.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
             photo(mode+'-ride')
+            page.wait_for_selector('#trainHud',state='hidden',timeout=90000)
             page.wait_for_selector('#transport:not([open])',state='attached')
             assert destination in page.inner_text('#status'),page.inner_text('#status')
             photo(mode+'-arrival')
@@ -62,9 +86,14 @@ with sync_playwright() as pw:
         page.wait_for_selector('#society output:has-text("试玩银行")')
         hit(page.locator('#society nav button').nth(3))
         hit(page.get_by_role('button',name='购买烟草',exact=False))
+        page.wait_for_selector('#society p:has-text("缺少点火工具")')
+        hit(page.get_by_role('button',name='购买火柴',exact=False))
         page.wait_for_selector('#society button:has-text("吸烟 · 余 5")')
         page.evaluate("document.querySelector('#society').close()")
         ride('高铁','喜乐西站','松泽湖站','检票口')
+        if os.getenv('RAIL_ONLY'):
+            page.close()
+            continue
         ride('航空','松泽林溪机场','云埠海湾机场','登机口')
         hit(page.locator('#mobility'))
         dialog.get_by_label('查找车站').fill('灯船船埠')
@@ -72,7 +101,7 @@ with sync_playwright() as pw:
         assert picker.locator('option').count()>=9
         picker.select_option('灯船船埠东站')
         choose('上车出发')
-        while dialog.is_visible():choose('跳到下一站')
+        page.wait_for_selector('#transport:not([open])',state='attached',timeout=180000)
         assert '灯船船埠东站' in page.inner_text('#status')
         assert not errors,errors
         page.close()

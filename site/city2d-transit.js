@@ -1,6 +1,6 @@
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
 import {kilometres,kmh} from './city2d-grid.js';
-import {distanceScene} from './city2d-terminal.js';
+import {distanceScene,consist} from './city2d-terminal.js';
 import {terminals,connections} from './city2d-hubs.js';
 import {catalog,groups,workingKits} from './city2d-catalog.js';
 import {spines} from './city2d-network.js';
@@ -101,16 +101,36 @@ export function itinerary(from,to,network=lines){
  if(!path)return;
  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
 }
-export function transport({railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({track,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0;
+ const hud=document.createElement('aside');
+ hud.id='trainHud';hud.hidden=true;
+ const game=document.getElementById('game');
+ game.parentNode.append(hud);
+ let turnRail;
+ document.addEventListener('keydown',e=>{
+  if(!turnRail||!['q','c','x','ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  turnRail(e.key==='x'?0:bearing+(['q','ArrowLeft'].includes(e.key)?-1:1))
+ },true);
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
+ game.addEventListener("pointerdown",e=>{
+  if(turnRail){
+   game.setPointerCapture(e.pointerId);drag={x:e.clientX,a:bearing,id:e.pointerId,rail:true};return
+  }
+ });
+ game.addEventListener('pointermove',e=>{
+  if(drag?.rail&&drag.id===e.pointerId)turnRail?.(drag.a+Math.round((e.clientX-drag.x)*16/game.clientWidth))
+ });
+ game.addEventListener('lostpointercapture',()=>{drag=null});
  screen.onpointerdown=e=>{
   if(heading.textContent!=='私家车库')return;
   screen.setPointerCapture(e.pointerId);drag={x:e.clientX,a:Number(screen.dataset.angle??.58),id:e.pointerId}
  };
  screen.onpointermove=e=>{
+
   if(drag?.id===e.pointerId)screen.dataset.angle=drag.a+(e.clientX-drag.x)*Math.PI*2/screen.clientWidth
  };
  screen.onpointerup=screen.onlostpointercapture=screen.onpointercancel=()=>{drag=null};
@@ -122,9 +142,10 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
  function draw(mode,color,style,update){
   cancelAnimationFrame(frame);
   function tick(t){
-   if(!dialog.open)return;
+   if(!dialog.open&&hud.hidden)return;
    frame=requestAnimationFrame(tick);
-   if(bearing&&transitSize[mode]){
+   if(!hud.hidden)return update(clock());
+   else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
     const [l,w,h]=transitSize[mode];
     const scale=Math.min(1,112/(h+.43*(l*Math.abs(Math.sin(a))+w*Math.abs(Math.cos(a)))));
@@ -135,7 +156,7 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   update?.(t)
+   update?.(clock())
   }
   frame=requestAnimationFrame(tick)
  }
@@ -175,7 +196,7 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
    }
    panel.lastChild.append(' → '+end)
   }
-  note('免费接驳至起点 · '+legList.length+' 站 · 乘车动画约 '+legList.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
+  note('免费接驳至起点 · '+legList.length+' 站 · 预计用时约 '+legList.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
   btn(panel,'上车出发',()=>{trip=legList.slice();ride()}).className='primary';
   if(stops.get(from)?.mode){
    const mode=stops.get(from).mode;
@@ -198,24 +219,61 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
   const leg=trip[0],{line}=leg;
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
   const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
-  const wait=(boarding===line?railClock(clock(),dir).next:0)+(disruption?3:0);
+  const wait=(line.mode==='有轨电车'&&boarding===line?railClock(clock(),dir).next:0)+(disruption?3:0);
   boarding=null;
-  const start=performance.now()+wait*1000;
+  let start=clock()+wait*1000,route;
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
-  note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
+  note((line.mode==='高铁'?line.name+' · ':'')+leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
-  if(transitSize[line.mode]){
+  if(line.mode==='高铁'){
+   const origin=stops.get(leg.from),dest=stops.get(leg.to);
+   const axis=Math.atan2(originY(dest.j)-originY(origin.j),(dest.i-origin.i)*width);
+   const dx=(dest.i-origin.i)*width,dy=originY(dest.j)-originY(origin.j);
+   route={axis,dx,dy,length:Math.hypot(dx,dy),color:line.color,origin,line:line.name,focus:0};
+   dialog.close();hud.append(panel);hud.hidden=false;panel.scrollTop=0;
+   const left=btn(panel,'↶',()=>turnRail(bearing-1));
+   const turn=btn(panel,'',()=>turnRail(0));
+   const right=btn(panel,'↷',()=>turnRail(bearing+1));
+   left.setAttribute('aria-label','跟车左转');right.setAttribute('aria-label','跟车右转');
+   turnRail=i=>{
+    bearing=((i%16)+16)%16;game.dataset.follow=bearing;route.bearing=bearing;
+    turn.textContent='跟车 '+(bearing+1)+'/16 · 复位'
+   };
+   turnRail(0);
+   function focusCar(index){
+    route.focus=index;
+    car.textContent=(index===consist.cars-1?'车尾':index?'车厢':'车头')+' · '+(index+1)+'/'+consist.cars;
+    tail.textContent=index===consist.cars-1?'看车头':'看车尾'
+   }
+   const car=btn(panel,'',()=>focusCar((route.focus+1)%consist.cars));
+   const tail=btn(panel,'',()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1));
+   focusCar(0)
+  }else if(transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey;
+  let journey,finishing=false,boarded=false,boardingPending=false;
   if(line.mode==='高铁'&&railLife){
+   boardingPending=true;
    journey=railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
    const scene=note('车厢里 · '+line.name);
    Promise.resolve(journey).then(r=>{
-    if(!r?.me?.railJourney||!scene.isConnected)return;
+    boardingPending=false;
+    if(!scene.isConnected)return;
+    if(r?.error){
+     finishing=true;cancelAnimationFrame(frame);
+     hud.hidden=true;dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
+     trip=null;arrive(stops.get(leg.from),line.mode);
+     return
+    }
+    if(!r?.me?.railJourney){
+     scene.textContent='当前仅可搭车游览';
+     return
+    }
+    boarded=true;
+    start=r.me.railJourney.until/50-progress.max;
     scene.textContent=r.me.railJourney.scene;
     const ban=r.law.statutes.find(t=>t.id==='railSmoke')?.enabled;
     const seat=r.me.railJourney;
@@ -227,12 +285,14 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
       scene.textContent=result?.me?.railJourney?.scene||result?.error||'正在同步，请稍等'
      })
     }
-    if(r.me.tobacco){
+    if(!r.me.tobacco)note('没有随身烟草');
+    else if(!r.me.lighter&&!r.me.matches)note('缺少点火工具 · 需要打火机或火柴');
+    else{
      const light=btn(panel,ban?'车内吸烟 · 违法，乘务员会制止':'车内吸烟',async()=>{
       light.disabled=true;
       const reply=await railLife({op:'smoke',line:line.name});
       scene.textContent=reply?.error||reply?.me?.history[0]||'正在同步，请稍后再试';
-      light.disabled=!reply?.me?.tobacco&&!!reply?.me
+      light.disabled=!!reply?.me&&(!reply.me.tobacco||(!reply.me.lighter&&!reply.me.matches))
      });
      const wait=btn(panel,'忍到下车',()=>{
       const waiting=wait.getAttribute('aria-pressed')!=='true';
@@ -245,28 +305,55 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
   }
   let alight=false;
   const exit=btn(panel,'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
-  function next(){
-   if(journey)Promise.resolve(journey).then(r=>{if(r?.me?.railJourney)railLife({op:'arrive',line:line.name})});
+  async function next(){
+   if(finishing)return;
+   finishing=true;
+   if(journey){
+    await journey;
+    if(boarded){
+     const reply=await railLife({op:'arrive',line:line.name});
+     if(!reply?.me){
+      progress.title=reply?.error||'等待到站确认';
+      setTimeout(()=>{finishing=false},1000);return
+     }
+    }
+   }
+   if(!hud.hidden){
+    hud.hidden=true;dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
+    if(trip.length>1&&!alight)dialog.showModal()
+   }
+
    trip.shift();from=leg.to;
    if(!trip.length||alight){
-    trip=null;dialog.close();arrive(stops.get(from),line.mode);return
+    trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
    }
    ride()
   }
-  btn(panel,'跳到下一站',next);
+
   let interfere;
-  if(line.mode==='有轨电车'&&canChallenge()){
+  if(line.mode==='有轨电车'&&!leg.resumed&&canChallenge()){
    interfere=btn(panel,'争抢驾驶权',()=>{
-    const target=stops.get(leg.to);
+
     cancelAnimationFrame(frame);trip=null;boarding=null;dialog.close();
-    challenge(leg,()=>arrive(target,line.mode))
+    challenge(leg,()=>{
+     trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,line.seconds-progress.value/1000)}}];
+     dialog.showModal();ride()
+    })
    });
    interfere.disabled=!!wait
   }
   draw(line.mode,line.color,null,t=>{
+   if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
-   progress.value=Math.max(0,t-start);if(progress.value>=progress.max)next()
+   progress.value=Math.max(0,t-start);
+   if(progress.value>=progress.max){next();return}
+   if(route){
+    const f=progress.position,offset=route.focus*consist.pitch;
+    const playerX=route.origin.i*width+420+route.dx*f,playerY=originY(route.origin.j)+320+route.dy*f;
+    track({...route,playerX,playerY,distance:route.length*f-offset,
+     x:playerX-offset*Math.cos(route.axis),y:playerY-offset*Math.sin(route.axis)})
+   }
   })
  }
  function carsPage(){
@@ -354,6 +441,13 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
   });
   if(info.parked)btn(panel,'导航到停车处',()=>{dialog.close();locate(info.parked)})
  }
+ function shuttle(target){
+  const [x,y]=position();
+  const distance=Math.hypot(x-(target.x??target.i*width+300),y-(target.y??originY(target.j)+360));
+  const seconds=Math.max(3,Math.ceil(kilometres(distance)*3600/(60*50)));
+  trip=[{from:'当前位置',to:target.name,target,line:{name:'接驳车',mode:'公交',color:'#287574',seconds}}];
+  ride()
+ }
  function rapid(){
   reset('轨道交通与城市干道');
   note('选站可以乘坐接驳车，沿街上天桥或从 M 入口进地铁。');
@@ -363,10 +457,10 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
    const plan=expansion[i-3];
    if(plan)note(plan.layout+' · '+plan.columns.length+' 条南北干道 · '+(plan.tram<plan.bypassRow?'电车在快速路以北':'电车在快速路以南'));
    const row=add(panel,'div','');
-   btn(row,'直达'+road.stops[0].name,()=>{dialog.close();arrive(road.stops[0])});
-   btn(row,'六车道 · '+express.road,()=>{dialog.close();arrive({name:express.road,i:express.left+4,j:express.j})});
+   btn(row,'直达'+road.stops[0].name,()=>{shuttle(road.stops[0])});
+   btn(row,'六车道 · '+express.road,()=>{shuttle({name:express.road,i:express.left+4,j:express.j})});
    for(const axis of spines.filter(s=>s.city===i)){
-    btn(row,'南北 · '+axis.name,()=>{dialog.close();arrive({name:axis.name,i:axis.i,j:express.j-1})})
+    btn(row,'南北 · '+axis.name,()=>{shuttle({name:axis.name,i:axis.i,j:express.j-1})})
    }
    for(const route of railways.filter(r=>r.railCity===i)){
     const r=add(panel,'div',route.mode+' · '+route.name);
@@ -385,7 +479,7 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
    for(const q of terminals.filter(station=>station.city===i)){
     const row=add(panel,'div',q.name+' · '+(q.mode==='航空'?'机场':'高铁站'));
     row.style.borderColor=q.mode==='航空'?'#287574':'#336494';add(row,'br','');
-    btn(row,'接驳到'+q.name,()=>{dialog.close();arrive(q)});
+    btn(row,'接驳到'+q.name,()=>{shuttle(q)});
     if(q.name!==from)btn(row,'规划到站路线',()=>{to=q.name;plan();panel.scrollTop=0})
    }
   }
@@ -393,8 +487,9 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
  }
  btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'高铁与航空',intercity);btn(modes,'私家车',carsPage);
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
- dialog.onclose=()=>cancelAnimationFrame(frame);
+ dialog.onclose=()=>{if(hud.hidden&&!dialog.open)cancelAnimationFrame(frame)};
  return (station,mode)=>{
+  if(mode==='shuttle'){dialog.showModal();shuttle(station);return}
   ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position();from=station?.name||nearest(x,y).name;
   boarding=lines.find(r=>r.mode===mode&&r.path.includes(from))||null;

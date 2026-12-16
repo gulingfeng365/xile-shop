@@ -419,3 +419,10 @@ body.errand #routeCard{display:none}
 #society .lightsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:204px;padding:9px;background:#243e40;border-radius:16px;margin:8px auto}
 #society .lightsGrid button{height:48px;margin:0;background:#365955;color:#9bc2b0;font-size:20px;border-radius:9px}
 #society .lightsGrid button[data-lit="1"]{background:#ffd87b;color:#714624;box-shadow:inset 0 -3px #e9a552,0 0 8px #ffcd7133}
+.world.onTrain{position:fixed;inset:0;width:100vw;height:100dvh;max-height:none;z-index:1000;border-radius:0;min-height:0;aspect-ratio:auto}
+.world.onTrain>:not(#game,#trainHud){display:none!important}
+.world.onTrain #game{width:100%;height:100%;touch-action:none}
+#trainHud:not([hidden]){position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,660px);max-height:38%;overflow:auto;overscroll-behavior:contain;background:#fffaf0ed;border-radius:18px;box-shadow:0 4px 24px #16392e44;padding:10px 14px;color:#204944;font-size:14px;z-index:10}
+#trainHud p{margin:3px 0}#trainHud p:first-child{font-weight:700}
+#trainHud progress{width:100%;display:block;height:8px;accent-color:#277361;margin:5px 0}
+#trainHud button{padding:6px 9px;margin:2px;width:auto;font-size:14px;min-height:35px;background:#e0ecdf;color:#19483e}

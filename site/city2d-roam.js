@@ -1,5 +1,5 @@
 import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
-import {terminalAt,stationDoors} from './city2d-hubs.js';
+import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
 import {skyline} from './city2d-towers.js';
 import {corridor,shapeAvenue} from './city2d-corridors.js';
@@ -181,6 +181,7 @@ export function expand(world,years,register){
       tile.boxes.push([0,0,337,154],[496,0,344,154]);
     }
     for(const lot of tile.lots)lot.zone=zone;
+    railPlantings(tile);
     if(cache.size>=256){
       const oldest=cache.keys().next().value,block=cache.get(oldest);
       cache.delete(oldest);

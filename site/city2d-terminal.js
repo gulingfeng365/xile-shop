@@ -1,3 +1,4 @@
+import {pixelsPerKm} from './city2d-grid.js';
 import {upright} from './city2d-projection.js';
 
 const ink='#204944',cream='#fff1cb',sun='#e6a344',teal='#287574';
@@ -123,4 +124,79 @@ export function stationSign(c,tile){
  label(c,0,-46,(tile.terminal?(q.mode==='航空'?'✈  ':'G  '):'M  ')+q.name,14);
  box(c,-wide/2+8,-34,wide-16,2,sun);
  c.restore()
+}
+
+const metre=pixelsPerKm/1000;
+export const consist={cars:8,pitch:25*metre,gauge:1.435*metre,scale:25*metre/414};
+// The viaduct and train use the same world matrix as the surrounding lots.
+export function railDeck(c,x,y,axis,distance,spans,bore=[]){
+ const {gauge}=consist;
+ c.save();c.translate(x,y);c.rotate(axis);
+ for(const [a,b] of spans){
+ const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
+ strip(-45,148,'#302c2260');strip(-66,135,'#62584f');strip(-66,122,'#b5ac99');
+ strip(-54,108,'#887c70');
+ for(let j=Math.ceil((a+distance)/23)*23-distance;j+10<b;j+=23)box(c,j,-39,10,78,'#554c44');
+ for(const v of [-gauge/2,gauge/2]){
+  strip(v-3,6,'#303c40');strip(v-3,6,'#c7c6ba');strip(v-3,2,'#fdf0ce')
+ }
+ strip(-66,6,cream);strip(50,5,cream);
+ for(let j=Math.ceil((a+distance)/210)*210-distance;j+16<b;j+=210)box(c,j,55,16,10,sun);
+ }
+ // Only a rider sees the cutaway. Street traffic and buildings pass over
+ // the buried section. Portals terminate the surface ballast at both ends.
+ for(const [a,b] of bore){
+  box(c,a,-105,b-a,210,'#243438');
+  for(const v of [-94,80]){
+   box(c,a,v,b-a,14,'#536465');
+   for(let k=a+35;k+22<b;k+=88)box(c,k,v+3,22,6,'#ffe091')
+  }
+  for(const v of [-gauge/2,gauge/2])box(c,a,v-2,b-a,4,'#8c9a96');
+  for(const k of [a,b])box(c,k-9,-96,18,192,'#162b30',6)
+ }
+ c.restore()
+}
+export function followTrain(c,{x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[]},vehicle){
+ const {cars,pitch,scale}=consist;
+ railDeck(c,x,y,axis,distance,surface,bore);
+ c.save();c.translate(x,y);c.rotate(axis);
+ // Clip coaches and couplers at the portal, not just the sleepers.
+ c.beginPath();
+ for(const [a,b] of [...surface,...bore])c.rect(a,-240,b-a,480);
+ c.clip();c.rotate(-axis);c.translate(-x,-y);
+ c.save();c.translate(x,y);c.rotate(axis);
+ for(let j=0;j<cars-1;j++)box(c,(focus-j-.5)*pitch-14,-29,28,58,ink,5);
+ c.restore();
+ const backward=Math.sin(axis+(c.orbit||0))>0;
+ for(let k=0;k<cars;k++){
+  const j=backward?cars-1-k:k,offset=(focus-j)*pitch;
+  if(Math.abs(offset)>3100)continue;
+  c.save();c.translate(x+offset*Math.cos(axis),y+offset*Math.sin(axis));c.scale(scale,scale);
+  vehicle(c,0,0,axis+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1});
+  c.restore()
+ }
+ c.restore()
+}
+
+export function tunnelRide(c,route,vehicle){
+ const {x,y,axis,distance}=route;
+ c.save();c.translate(x,y);c.rotate(axis);
+ box(c,-3600,-3600,7200,7200,'#283c40');
+ for(const side of [-1,1]){
+  c.save();c.scale(1,side);
+  box(c,-3600,98,7200,245,'#455c60');
+  for(let n=-17;n<=17;n++){
+   const u=n*224-distance%224;
+   box(c,u,103,216,230,'#50676a',6);
+   box(c,u,101,11,234,'#334749');
+   box(c,u+26,138,120,9,'#fff4bb',4);
+   box(c,u+22,132,128,21,'#fff9ad39',8);
+   for(let j=0;j<6;j++)box(c,u+35+j*18,219,9,42,'#2d464b',3)
+  }
+  box(c,-3600,169,7200,12,'#2b444c');
+  box(c,-3600,174,7200,3,'#dda854');
+  c.restore()
+ }
+ c.restore();
+ followTrain(c,{...route,surface:[],bore:[[-3600,3600]]},vehicle)
 }

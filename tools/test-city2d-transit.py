@@ -23,6 +23,7 @@ with sync_playwright() as pw:
     assert page.evaluate('JSON.parse(localStorage.ginkgoTravel).garage.distance>1000')
     page.click('#trip')
     page.locator('#lines button:has-text("北辰港")').click()
+    page.wait_for_selector('#transport:not([open])',state='attached',timeout=180000)
     page.locator('#places button').first.click()
     page.wait_for_function("game.dataset.route==='idle' && game.dataset.near.startsWith('road-')")
     page.click('#action')
@@ -40,8 +41,7 @@ with sync_playwright() as pw:
     page.select_option('#transport select','椰风港')
     assert '换乘' in page.inner_text('#transport section')
     hit('上车出发')
-    while page.locator('#transport').is_visible():
-        hit('跳到下一站')
+    page.wait_for_selector('#transport:not([open])',state='attached',timeout=180000)
     assert int(page.get_attribute('#game','data-y'))>1870000
     assert not errors,errors
     print('Passed /life, northbound drive, northern building, ferry, transfer and southern arrival.')
