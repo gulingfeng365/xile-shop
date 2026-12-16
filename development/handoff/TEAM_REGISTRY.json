@@ -291,9 +291,11 @@
           "task": "LIFE-01",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "回归提交已返回；主代理浏览器复验进行中",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-01-transport",
-          "worktree": "/workspace/xl-LIFE-01"
+          "worktree": "/workspace/xl-LIFE-01",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -301,9 +303,11 @@
           "task": "LIFE-02",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-02-schedule",
-          "worktree": "/workspace/xl-LIFE-02"
+          "worktree": "/workspace/xl-LIFE-02",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -311,9 +315,11 @@
           "task": "LIFE-03",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-03-education",
-          "worktree": "/workspace/xl-LIFE-03"
+          "worktree": "/workspace/xl-LIFE-03",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -321,9 +327,11 @@
           "task": "LIFE-04",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-04-family",
-          "worktree": "/workspace/xl-LIFE-04"
+          "worktree": "/workspace/xl-LIFE-04",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -331,9 +339,11 @@
           "task": "LIFE-05",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-05-services",
-          "worktree": "/workspace/xl-LIFE-05"
+          "worktree": "/workspace/xl-LIFE-05",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -341,9 +351,11 @@
           "task": "LIFE-06",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-06-comms",
-          "worktree": "/workspace/xl-LIFE-06"
+          "worktree": "/workspace/xl-LIFE-06",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         }
       ],
       "branchPlan": "team/life-v1",
@@ -369,10 +381,10 @@
         "LIFE-05",
         "LIFE-06"
       ],
-      "state": "正在开发；LIFE-01 真实浏览器复验进行中，LIFE-02 至 LIFE-06 已有本地提交待整合；未发布",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "LIFE-04 监护关系与权威 Actor pending 存储缺少正式接口；LIFE-06 缺 SHARK 正式统一通知契约。LIFE-01 触屏连续10次验收进行中。当前工具不暴露主代理的可公开会话 ID 与实际模型标签；六名本地子代理按 GPT-6 Luna Max 参数启动，并发实际为6。"
+      "state": "LIFE-01 至 LIFE-06 首轮实现已推送并提交 PR #23，待审查；未合并或发布",
+      "lastCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/23",
+      "blockers": "LIFE-01：摄像头仍依赖客户端位置，完整驾驶物理与申诉流程待后续；LIFE-04：监护关系与权威 Actor pending 存储缺少正式接口；LIFE-05：bank_events 单位映射未确认；LIFE-06：缺 SHARK 正式统一通知契约。主代理公开会话 ID/实际模型标签不由当前工具暴露；六名子代理按 gpt-6-luna/max 配置并发执行，运行时标签不可核验。"
     },
     {
       "id": "VISUAL",

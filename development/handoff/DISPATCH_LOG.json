@@ -822,6 +822,60 @@
       "evidence": "PR #22，最终分支头 f75fe97：道路范围2/2通过；PR21 无施工授权/结算 Receipt API，已请求 SHARK；未本地代收，入住迁移、Place历史和通路连通仍待联调。",
       "previous": "922f2b9719244319a66a682c0d8f8f3e",
       "at": "2026-12-16T17:55:05.644094+00:00"
+    },
+    {
+      "id": "1079386ef3f54f60946abfde74eb4c0d",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "待审查",
+      "evidence": "team/life-v1@a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b 已推送，PR #23；桌面与触屏各10/10，本人罚单号、固定帧刷新持久化和每次仅扣60元均核验；双客户端警员/驾驶员同图通过；全国首轮55项通过。",
+      "previous": "301a712f8a3448daa5c5904cf51bd4ec",
+      "at": "2026-12-16T18:00:01.433209+00:00"
+    },
+    {
+      "id": "6b9376651fb24316a756e4f671dfa73e",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "待审查",
+      "evidence": "NPC私人帮忙回执与家庭访客姓名泄露修复已整合进 team/life-v1@a9ed63c；PR #23；daybook、live、routine-live与city2d-routine回归通过。",
+      "previous": "f60098981cbc4704bd5fc318bbd6a27c",
+      "at": "2026-12-16T18:00:01.644687+00:00"
+    },
+    {
+      "id": "4fe38021975e4c56b199e8b7ac01f59f",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "待审查",
+      "evidence": "扩店雇主保留原址的出勤修复已整合进 team/life-v1@a9ed63c；PR #23；attendance、lessons及national-schools回归通过。",
+      "previous": "248d809bb90849c0b7cd7f9a44cd3916",
+      "at": "2026-12-16T18:00:01.859250+00:00"
+    },
+    {
+      "id": "d2f4aa2d43bd430487cc60bd5ad25104",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "待审查",
+      "evidence": "拒绝邀约无副作用、NPC身份匹配才执行自主家庭决定已整合进 team/life-v1@a9ed63c；PR #23；未伪造监护与Actor pending接口。",
+      "previous": "b57b25affb624356b2ad4b2650b8f4e0",
+      "at": "2026-12-16T18:00:02.063922+00:00"
+    },
+    {
+      "id": "f899ecbffe494bdfa84710b1697b3130",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "待审查",
+      "evidence": "冻结账户市集/摊位回滚及企业停业拒单测试已整合进 team/life-v1@a9ed63c；PR #23；真实bank_events单位映射仍未确认。",
+      "previous": "fc67cde4b6ea435ca224afbc5868da61",
+      "at": "2026-12-16T18:00:02.280028+00:00"
+    },
+    {
+      "id": "3209aed5e1c24d70b9c2ea5ac2f7681c",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "待审查",
+      "evidence": "手机警务通知去重及保护通话/短信草稿的手动重连已整合进 team/life-v1@a9ed63c；PR #23；正式统一通知契约仍待SHARK提供。",
+      "previous": "bae26972e26c4484bd4524b08bce6fe9",
+      "at": "2026-12-16T18:00:02.479466+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
