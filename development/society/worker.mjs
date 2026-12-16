@@ -8,21 +8,38 @@ export async function hash(token){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
-export async function sample(env){
- const res=await env.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
- const t=await res.json();
- if(!res.ok||!Number.isSafeInteger(t.worldMs)||t.worldMs<0||(!t.paused&&t.rate!==50))
+export async function readClock(env){
+ let t;
+ try{
+  const res=await env.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+  if(!res.ok)throw new Error('clock status');
+  t=await res.json()
+ }catch(cause){
+  // Keep upstream transport and JSON errors distinct from bad client commands.
+  throw new Error('clock',{cause})
+ }
+ // The preview and older running clocks omit paused. An explicit flag must be boolean.
+ if(!Number.isSafeInteger(t?.worldMs)||t.worldMs<0||
+    (Object.hasOwn(t,'paused')&&typeof t.paused!=='boolean')||
+    (![0,50].includes(t.rate)||(!t.paused&&t.rate!==50))||
+    (Object.hasOwn(t,'revision')&&(!Number.isSafeInteger(t.revision)||t.revision<0)))
   throw new Error('clock');
- return {now:t.worldMs,paused:!!t.paused}
+ return {worldMs:t.worldMs,paused:t.paused===true,rate:t.rate,revision:t.revision??null}
+}
+export async function sample(env){
+ const {worldMs,paused}=await readClock(env);
+ return {now:worldMs,paused}
 }
 export async function processWorld(env,user=null,command=null,focus){
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
-  const row=await readState(db);
+  let row;
+  try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
   const {now,paused}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
+  if(!paused&&row.version&&now<s.now)throw new Error('clock behind persisted world');
   const observers=new Map();
   if(!paused){
    for(const [index,npc] of s.npcs.entries()){
@@ -119,6 +136,11 @@ export default {
     if(url.pathname.endsWith('/presence')){
      const clock=await sample(env);
      if(clock.paused)return reply({nearby:[],paused:true});
+     let head;
+     try{
+      head=await env.XILE_DB.prepare("SELECT json_extract(body,'$.now') AS world_ms FROM society_world WHERE singleton=1").first();
+     }catch(cause){throw new Error('state',{cause})}
+     if(head&&(!Number.isSafeInteger(head.world_ms)||head.world_ms>clock.now))throw new Error('clock behind persisted world');
      return reply(await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
