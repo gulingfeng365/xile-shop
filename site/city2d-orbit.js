@@ -5,13 +5,15 @@ import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2
 export const steps=16;
 export const wrap=n=>((n%steps)+steps)%steps;
 export const radians=n=>wrap(n)*Math.PI/8;
+export const streetBearing=n=>radians(n)||2*Math.PI;
 export function rotate(x,y,a){
  const c=Math.cos(a),s=Math.sin(a);
  return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)
 }
-export function camera(a,x,y,w,h,scale,ox,oy){
+export function camera(a,x,y,w,h,scale,ox,oy,frameNorth=false,leadX=0){
  const pitch=a?groundPitch:1;
- const sx=a?w/2:ox+x*scale,sy=a?h/2:oy+y*scale;
+ const centre=a&&!frameNorth;
+ const sx=centre?w/2-leadX:ox+x*scale,sy=centre?h/2:oy+y*scale;
  const point=(i,j)=>{
   const [u,v]=rotate((i-sx)/scale,(j-sy)/scale/pitch,-a);
   return [x+u,y+v]
@@ -25,7 +27,8 @@ export function camera(a,x,y,w,h,scale,ox,oy){
  return {skyline,point,scale,pitch,a,sx,sy,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),
   apply(c){c.orbit=a;c.translate(sx,sy);c.scale(scale,scale*pitch);c.rotate(a);c.translate(-x,-y)}}
 }
-export function hitFace(faces,x,y){
+export function hitFace(faces,x,y,all=false){
+ const ids=all?new Set():null;
  for(let n=faces.length-1;n>=0;n--){
   const {id,points}=faces[n];
   let inside=false;
@@ -33,8 +36,12 @@ export function hitFace(faces,x,y){
    const [u,v]=points[i],[r,s]=points[j];
    if((v>y)!==(s>y)&&x<(r-u)*(y-v)/(s-v)+u)inside=!inside
   }
-  if(inside)return id
+  if(inside){
+   if(!all)return id;
+   ids.add(id)
+  }
  }
+ if(all)return [...ids]
 }
 const homes=[
  ['home',160,170,176,88,0],['shop',640,175,244,107,1],
@@ -53,7 +60,7 @@ function rect(c,k,...args){c.fillStyle=k;c.fillRect(...args)}
 function side(c,w,h,lot,k,back,night){
  const [wall,roof,accent,dark,glass]=k;
  rect(c,wall,0,-h,w,h);rect(c,dark,0,-9,w,9);
- const tower=lot.tower,rows=tower?tower.floors:Math.max(1,Math.floor(h/57)),rh=(h-13)/rows;
+ const tower=lot.tower,rows=tower?tower.floors:lot.levels??Math.max(1,Math.floor(h/57)),rh=(h-13)/rows;
  const count=Math.max(1,Math.floor(w/(tower?20:35))),gap=w/count;
  for(let j=0;j<rows;j++){
   const y=-h+j*rh;
@@ -73,9 +80,14 @@ function side(c,w,h,lot,k,back,night){
  rect(c,'#603529',w-5,-h,3,h);
  rect(c,back?'#66493216':'#50322136',0,-h,w,h)
 }
+// Keep the ground parcel independent of its elevation.
+export function facadeHeight(lot){
+ if(!lot.levels||lot.tower)return lot.h;
+ return Math.round((lot.use==='retail'?118:94)+(lot.levels-1)*storeyHeight(lot))
+}
 function footprint(lot){
  if(lot.plotId==='bus')return 32;
- if(lot.tower)return lot.depth??122;
+ if(lot.tower)return lot.depth??lot.footprint??122;
  if(lot.original)return {home:129,shop:136,school:119,bank:117}[lot.plotId];
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
@@ -172,6 +184,23 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     edge(cap[i],cap[(i+1)%4],'#66402e',5);edge(cap[i],cap[(i+1)%4],accent,2)
    }
    edge(ridge[0],ridge[1],roof,6);edge(ridge[0],ridge[1],'#ffd99e99',2);
+   // The original atlas extends above the eaves. Project its gables on
+   // the front plane after the hip roof, without baking the sky into it.
+   if(lot.original&&Math.cos(a)>.001){
+    const [x,y]=base[0],[u,v]=base[1];
+    c.save();c.transform((u-x)/w,(v-y)/w,0,1,x,y);
+    function detail(l,t,r,b,outline){
+     c.save();c.beginPath();
+     for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-lot.v);
+     c.closePath();c.clip();
+     c.drawImage(original,2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);
+     c.restore()
+    }
+    if(id==='school')detail(148,342,232,407,[[148,379],[190,342],[232,379],[222,379],[222,407],[158,407],[158,379]]);
+    if(id==='bank')detail(519,351,761,409,[[519,408],[640,351],[761,408]]);
+    if(id==='shop')detail(554,53,726,91,[[554,53],[726,53],[726,91],[554,91]]);
+    c.restore()
+   }
    if(id==='home'||(!lot.original&&lot.id%3===1)){
     const x=w*.28;
     const points=[[x-10,-d/2+10],[x+10,-d/2+10],[x+10,-d/2-10],[x-10,-d/2-10]];
@@ -203,10 +232,11 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
  function bake(lot,a,night){
-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
+  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
   let entry=projections.get(key);
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
+  if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
   const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
   const left=Math.ceil(Math.hypot(lot.w/2,180)+26),top=tower?towerExtent(lot):lot.h+221;
   const scale=tower?1.08:1.32;
@@ -220,13 +250,14 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     const [dx,dy]=rotate(0,-inset,a);
     building(g,{...lot,w,h,depth,upper:base>0,crown:last,tower:{...tower,floors:n}},dx,dy*groundPitch-base,a,night,out)
    };
-   body(lot.w,story*2,122,0,2,0,false);
+   const depth=lot.footprint??122;
+   body(lot.w,story*2,depth,0,2,0,false);
    const tiers=style===1?3:style===3?Math.ceil(floors/9):1;
    let remaining=floors-2,base=story*2;
    for(let j=0;j<tiers;j++){
     const n=Math.ceil(remaining/(tiers-j)),height=n*story;
     const w=upperWidth(lot)-j*9;
-    body(w,height,112-j*4,base,n,5+2*j,j===tiers-1);
+    body(w,height,depth-10-j*4,base,n,5+2*j,j===tiers-1);
     remaining-=n;base+=height
    }
   }
@@ -281,7 +312,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t){
-  const {a,scale}=cam,hits=[],items=[],W=w/(2*scale),H=h/(2*scale);
+  const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
   const focus=[[0,0]];
   for(const actor of actors)if(actor.focus){
    for(const [u,v] of actor.focus){
@@ -305,7 +336,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
     const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
-    add(b.x+l.u,b.y+l.v,246,l.tower?towerExtent(l):l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    add(b.x+l.u,b.y+l.v,246,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)

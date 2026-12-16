@@ -1,3 +1,4 @@
+import {pavement} from './city2d-corridors.js';
 import {across,north,deep} from './city2d-roam.js';
 import {appearance} from './city2d-crowd.js';
 import {column,row} from './city2d-region.js';
@@ -43,7 +44,7 @@ function plan(tile){
    // Leave the original front gate and its interaction area clear.
    const left=right?(road||core?502:mid+92):core&&!bottom?251:55;
    const rightEnd=right?791:road||core?337:mid-92;
-   const y=core?(bottom?514:201):road?(road.tram?(bottom?585:181):(bottom?551:212)):tile.dy+(bottom?330:190);
+   const y=core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
    const gap=bottom&&!road&&!core?16:21;
    // Find a clear strip wide enough for two streams moving in opposite directions.
    let best=0,lo=left,hi=left;

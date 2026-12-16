@@ -1,5 +1,6 @@
 import {covered} from './city2d-rail-cover.js';
 import {makeAlignment} from './city2d-alignment.js';
+import {rail,express} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {kilometres} from './city2d-grid.js';
 import {width,originY} from './city2d-region.js';
@@ -96,7 +97,7 @@ export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
  // coordinate. Longitudinal overlaps go into the existing covered cut.
  function crossing(b,vertical,local){
   let t=local.at,p;
-  const cy=b.y+(b.avenue?399:b.dy+280);
+  const cy=b.y+(b.avenue?rail.mid:b.dy+280);
   for(let i=0;i<5;i++){
    p=r.at(t);
    const err=vertical?p.x-b.x-roadCenter(b,p.y-b.y):p.y-cy;
@@ -106,7 +107,7 @@ export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
   p=r.at(t);
   const u=p.x-b.x,v=p.y-b.y;
   if(vertical?v<0||v>=560+b.dy:u<0||u>=width)return;
-  const half=vertical?(b.network?.spine?116:72):b.avenue?207:71;
+  const half=vertical?(b.network?.spine?116:72):b.avenue?(b.avenue.tram?rail.half:express.half):72;
   const sin=Math.abs(vertical?p.dx:p.dy);
   const reach=(half+90)/Math.max(sin,.25);
   if(t+reach<lo||t-reach>hi||t+reach<0||t-reach>r.length)return;
@@ -127,7 +128,7 @@ export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
    const minor=!b.place&&!b.avenue&&!b.network;
    if(Math.abs(local.dx)<.32&&!minor)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
    else if(Math.abs(local.dx)>=.18&&!b.place?.promenade)crossing(b,true,local);
-   if(Math.abs(local.dy)<.32&&!minor)span(b.x+420,b.y+(b.avenue?399:b.dy+280),420,b.avenue?220:90);
+   if(Math.abs(local.dy)<.32&&!minor)span(b.x+420,b.y+(b.avenue?rail.mid:b.dy+280),420,b.avenue?rail.half+20:90);
    else if(Math.abs(local.dy)>=.18)crossing(b,false,local)
   }
   for(const l of b.lots){

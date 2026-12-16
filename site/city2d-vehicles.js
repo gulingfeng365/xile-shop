@@ -135,7 +135,12 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
   ctx.strokeStyle='#e1ddc9';ctx.lineWidth=1.3;ctx.stroke();
   disc(.21,ivory,'#67726e')
  }
- return {P,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
+ // Camera-space depth uses the same axes and section corrections as P.
+ function depth(u,v,z){
+  if(section){v*=section.width;z*=section.height}
+  return (u*sa+v*ca)*rise+z*(ctx.orbit?groundPitch:pitch)
+ }
+ return {P,depth,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
   visibleSide:Math.abs(ca),visibleEnd:Math.abs(sa)}
 }
 function lights(ctx,p,x,w,h,front,brake){
@@ -443,7 +448,7 @@ function longDistance(ctx,x,y,angle,mode,color,coach=false,section=null){
   const a=stations[i-1],b=stations[i];
   const pts=[cross(a,j),cross(b,j),cross(b,j+1),cross(a,j+1)];
   const paint=j===0||j===7?'#749997':j===1||j===6?'#bcd3d0':j<8?'#fffae5':j===8||j===15?color:'#91b1b4';
-  const depth=pts.reduce((s,[u,v,z])=>s+u*Math.sin(angle)+v*Math.cos(angle)+z*.47,0);
+  const depth=pts.reduce((s,[u,v,z])=>s+p.depth(u,v,z),0);
   faces.push({pts,paint,depth})
  }
  faces.sort((a,b)=>a.depth-b.depth);

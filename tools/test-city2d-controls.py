@@ -25,8 +25,16 @@ with sync_playwright() as pw:
  turn(8)
  r=p.locator('#game').bounding_box()
  scale=max(.93,r['width']/840,r['height']/560)*.68
- # The shop back wall is 480 units east, its ground line 161 units north.
+ # At 180 degrees the five-storey cafe occludes the rear of the shop.
+ # A short tap selects the cafe. A long press can reach the shop behind it.
  p.mouse.click(r['x']+r['width']/2-480*scale,r['y']+r['height']/2+54*scale)
+ assert '杏仁咖啡' in p.inner_text('#status'),p.inner_text('#status')
+ p.reload();p.wait_for_selector('#game[data-near=home]')
+ for _ in range(3):p.click('#zoomOut')
+ turn(8)
+ p.mouse.move(r['x']+r['width']/2-480*scale,r['y']+r['height']/2+54*scale)
+ p.mouse.down();p.wait_for_timeout(720);p.mouse.up()
+ p.locator('#rides').get_by_role('button',name='喜乐超市',exact=True).click()
  p.wait_for_selector('#game[data-route=walking]',timeout=9000)
  p.wait_for_selector('#game[data-route=idle][data-near=shop]')
  p.keyboard.press('e')

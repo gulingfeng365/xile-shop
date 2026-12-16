@@ -295,6 +295,14 @@ export function paintAlignment(c,r,surface,piers,underpasses=[]){
   for(let t=Math.ceil(lo/span)*span;t<hi;t+=span)wayside(c,r,t)
  }
 }
+// Keep the selected cab visible on narrow screens. Move the framing
+// point along the consist, never the train, rider or virtual metre.
+export function cabFraming(route,orbit,width,scale){
+ const end=route.focus===0?1:route.focus===consist.cars-1?-1:0;
+ const dx=end*Math.cos(route.axis+orbit)*consist.pitch/2;
+ const margin=Math.min(width*.24,consist.width*scale);
+ return Math.sign(dx)*Math.max(0,Math.abs(dx)*scale+margin-width/2)
+}
 export function followTrain(c,route,vehicle){
  const {cars,pitch,scale}=consist;
  const {x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[],piers=[],

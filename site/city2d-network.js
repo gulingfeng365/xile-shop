@@ -1,5 +1,5 @@
 import {expansion} from './city2d-cities.js';
-import {rail} from './city2d-corridors.js';
+import {rail,express} from './city2d-corridors.js';
 // Urban north–south collectors run from one edge of each planning area to
 // the other. Their end tapers still meet a two-lane country road at x=420.
 export const spines=[
@@ -105,7 +105,7 @@ export function roadDetails(c,tile){
  if(!net)return;
  if(net.closed){pocket(c,tile);return}
  const {spine,tunnel}=net;
- const end=560+tile.dy,cy=tile.avenue?399:tile.dy+280,half=tile.avenue?.tram?rail.half:tile.avenue?140:45;
+ const end=560+tile.dy,cy=tile.avenue?rail.mid:tile.dy+280,half=tile.avenue?.tram?rail.half:tile.avenue?express.half:72;
  c.save();c.lineCap='butt';
  for(const d of [-1,1]){
   const length=d<0?cy-half:end-cy-half;
@@ -154,14 +154,14 @@ export function roadDetails(c,tile){
   }
  }else if(tunnel){
   // The express road spans the sunken north–south carriageway.
-  rect(c,309,259,222,280,road);
+  rect(c,309,rail.mid-half,222,half*2,road);
   for(const s of [-1,1]){
-   for(const y of [50,95])for(let x=310;x<528;x+=30)rect(c,x,399+y*s,16,2,stone);
-   rect(c,309,399+s*137,222,3,stone);
-   for(let x=310;x<526;x+=12)rect(c,x,399+s*137,3,4,'#7e755f')
+   for(const y of [80,152])for(let x=310;x<528;x+=30)rect(c,x,rail.mid+y*s,16,2,stone);
+   rect(c,309,rail.mid+s*(half-3),222,3,stone);
+   for(let x=310;x<526;x+=12)rect(c,x,rail.mid+s*(half-3),3,4,'#7e755f')
   }
   connectors(c,net);
-  rect(c,308,391,224,16,'#e6d5a6');rect(c,308,394,224,10,'#769856')
+  rect(c,308,rail.mid-8,224,16,'#e6d5a6');rect(c,308,rail.mid-5,224,10,'#769856')
  }
  if(tile.place?.canal&&!tile.avenue){
   for(const x of [324,510])for(let y=0;y<98;y+=16){
@@ -195,9 +195,9 @@ export function parkEntrances(c){
 // The deck, lake and normal pedestrian routes remain visible from the surface.
 export function tunnelView(c,tile,heading){
  const lake=tile.lake,vertical=!lake||Math.abs(Math.sin(heading))>.7;
- const length=lake?(vertical?584:704):322,half=lake?47:85;
+ const length=lake?(vertical?584:704):2*express.half,half=lake?47:85;
  c.save();
- c.translate(tile.x+420,tile.y+(lake?(vertical?360:440):399));
+ c.translate(tile.x+420,tile.y+(lake?(vertical?360:440):rail.mid));
  if(vertical)c.rotate(Math.PI/2);
  c.translate(-length/2,0);
  const shade=c.createLinearGradient(0,-half-14,0,half+14);
@@ -228,42 +228,42 @@ export function tunnelView(c,tile,heading){
 // Four outer right-turn connectors at each grade-separated junction.
 // Coordinates are relative to the deck centre. The same circular centreline
 // drives pavement, vehicle position, wheel lock and collision bounds.
-export const rampRadius=net=>136+net.spine.number%4*6;
+export const rampRadius=net=>102+net.spine.number%4*4;
 export function onRamp(tile,u,v){
  if(!tile.network?.tunnel)return false;
- const r=rampRadius(tile.network),x=r+62-Math.abs(u-420),y=r+116-Math.abs(v-399);
+ const r=rampRadius(tile.network),x=r+62-Math.abs(u-420),y=r+express.lanes[2]-Math.abs(v-rail.mid);
  return x>=0&&y>=0&&Math.abs(Math.hypot(x,y)-r)<=25
 }
 export function rampPlan(tile,x,y,a){
  if(!tile?.network?.tunnel)return;
- const u=x-tile.x-420,v=y-tile.y-399;
+ const u=x-tile.x-420,v=y-tile.y-rail.mid;
  const vertical=Math.abs(Math.sin(a))>.985,horizontal=Math.abs(Math.cos(a))>.985;
  if(!vertical&&!horizontal)return;
  const side=vertical?u:v;
  const d=Math.sign(vertical?Math.sin(a):Math.cos(a));
  const sx=-d,sy=vertical?-d:d;
- if(vertical?Math.abs(side)>84:Math.abs(side)>137||side*d<8)return;
+ if(vertical?Math.abs(side)>84:Math.abs(side)>express.half||side*d<8)return;
  const radius=rampRadius(tile.network);
- const lead=-(vertical?v:u)*d-(vertical?116:62)-radius;
+ const lead=-(vertical?v:u)*d-(vertical?express.lanes[2]:62)-radius;
  if(lead<46)return;
- const target=vertical?sx*62:sy*116;
+ const target=vertical?sx*62:sy*express.lanes[2];
  if(Math.abs(target-side)>lead*.8)return;
- return {vertical,sx,sy,radius,lead,side,target,x:tile.x+420,y:tile.y+399,
+ return {vertical,sx,sy,radius,lead,side,target,x:tile.x+420,y:tile.y+rail.mid,
          length:lead+radius*Math.PI/2}
 }
 export function rampPoint(plan,distance){
  const {vertical,sx,sy,radius:r,lead,side,target,x,y}=plan;
  if(distance<lead){
   const f=distance/lead,offset=side+(target-side)*f*f*(3-2*f);
-  return vertical?[x+offset,y+sy*(r+116+lead-distance)]:[x+sx*(r+62+lead-distance),y+offset]
+  return vertical?[x+offset,y+sy*(r+express.lanes[2]+lead-distance)]:[x+sx*(r+62+lead-distance),y+offset]
  }
  const t=vertical?(distance-lead)/r:Math.PI/2-(distance-lead)/r;
- return [x+sx*(62+r-r*Math.cos(t)),y+sy*(116+r-r*Math.sin(t))]
+ return [x+sx*(62+r-r*Math.cos(t)),y+sy*(express.lanes[2]+r-r*Math.sin(t))]
 }
 function connectors(c,net){
  const r=rampRadius(net);
  for(const sx of [-1,1])for(const sy of [-1,1]){
-  c.save();c.translate(420+sx*(62+r),399+sy*(116+r));c.scale(-sx,-sy);
+  c.save();c.translate(420+sx*(62+r),rail.mid+sy*(express.lanes[2]+r));c.scale(-sx,-sy);
   const arc=(radius,width,color,start=0,end=Math.PI/2)=>{
    c.beginPath();c.arc(0,0,radius,start,end);
    c.strokeStyle=color;c.lineWidth=width;c.stroke()

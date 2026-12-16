@@ -26,3 +26,53 @@ test('Screen-relative controls and facade picks match the nearest drawn polygon'
  assert.equal(hitFace(faces,24,4),'near');assert.equal(hitFace(faces,1,1),'rear');
  assert.equal(hitFace(faces,1,-1),undefined)
 });
+
+test('Walking and train cameras share the ground and vertical metre at north and all other bearings',async()=>{
+ const {metre,localLane}=await import('../site/city2d-grid.js');
+ const {groundPitch,heightFactor}=await import('../site/city2d-projection.js');
+ const {streetBearing,facadeHeight}=await import('../site/city2d-orbit.js');
+ const {consist,projectedHeight}=await import('../site/city2d-terminal.js');
+ const {rail,express}=await import('../site/city2d-corridors.js');
+ assert.equal(localLane,metre*3);
+ for(const [offset,centres,outer] of [[8,express.lanes,express.half],[rail.clear,[rail.inner,rail.outer],rail.half]]){
+  for(const [i,x] of centres.entries())assert.equal(x-offset,(i+.5)*localLane);
+  assert.equal(outer-offset,localLane*centres.length)
+ }
+ for(let i=0;i<16;i++){
+  const a=streetBearing(i);
+  for(const walking of [false,true]){
+   const cam=camera(a,160,200,840,560,1,0,0,walking&&!i);
+   assert.equal(cam.pitch,groundPitch);
+   assert.ok(Math.abs(projectedHeight(a,consist.height)-3.75*metre*heightFactor(cam.pitch))<1e-6);
+   for(const length of [metre,localLane,consist.pitch,consist.width,consist.gauge]){
+    const [x,y]=cam.point(cam.sx,cam.sy+length*groundPitch);
+    assert.ok(Math.abs(Math.hypot(x-160,y-200)-length)<1e-6)
+   }
+  }
+ }
+ for(const [use,height] of [['residential',3.05],['office',3.45],['retail',3.45]]){
+  const base=facadeHeight({levels:1,use});
+  for(let levels=2;levels<=8;levels++){
+   const extra=facadeHeight({levels,use})-base;
+   assert.ok(Math.abs(extra-(levels-1)*height*metre*heightFactor(groundPitch))<=.5)
+  }
+ }
+});
+test('Cab framing preserves zoom and keeps both ends on screen through all bearings',async()=>{
+ const {cabFraming,consist}=await import('../site/city2d-terminal.js');
+ for(let n=0;n<16;n++)for(const scale of [.68,1,1.55])for(const width of [320,390,1280]){
+  for(const end of [-1,0,1]){
+   const route={axis:.34,focus:end===1?0:end===-1?7:3};
+   const lead=cabFraming(route,radians(n),width,scale);
+   const offset=end*consist.pitch/2*Math.cos(route.axis+radians(n))*scale-lead;
+   assert.ok(Math.abs(offset)<=width/2-Math.min(width*.24,consist.width*scale)+1e-6)
+  }
+ }
+});
+test('Overlapping parcels retain visible click order and unique long press choices',()=>{
+ const points=[[0,0],[40,0],[40,40],[0,40]];
+ const faces=['shop','cafe','cafe'].map(id=>({id,points}));
+ assert.equal(hitFace(faces,20,20),'cafe');
+ assert.deepEqual(hitFace(faces,20,20,true),['cafe','shop']);
+ assert.deepEqual(hitFace(faces,50,50,true),[])
+});

@@ -71,6 +71,8 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
       const variant=plots[n].variant??(id*7+i+j+2*(n>>1))%4;
       const name=site?'建设工地':b?(b.name||landmarks[id]||catalog[use][variant]):'';
       const lot={u,v,w,h,use,name,id,site,terrain:plot.terrain,variant,plotId:plot.plotId};
+      if(b&&!site&&!b.height&&b.sector==null&&b.branch==null)
+        lot.levels=Math.min(8,Math.max(1,b.floors||1));
       if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,closed:b.closed});
       if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});
       block.lots.push(lot);

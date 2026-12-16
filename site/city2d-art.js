@@ -219,7 +219,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
 
 
 // Use the same facades, glass, planters and pitched tile roofs at street scale.
-function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal}){
+function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels}){
   const l=u-w/2,t=v-h;
   const [wall,k,a]=[
     ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
@@ -270,9 +270,10 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal}){
   }
   house(l,t,w,h,wall);
   roof(l-4,t-38,w+8,49,k,a);
-  const rows=Math.floor((h-77)/38);
+  const rows=levels?levels-1:Math.floor((h-77)/38);
+  const pitch=levels&&rows?(h-(use==='retail'?118:94))/rows:38;
   for(let j=0;j<rows;j++){
-    const y=t+17+j*38;
+    const y=t+17+j*pitch;
     for(let i=0;i<4;i++)pane(l+13+i*(w-22)/4,y,30,26);
     r(l-2,y+28,w+4,4,a,2);
   }

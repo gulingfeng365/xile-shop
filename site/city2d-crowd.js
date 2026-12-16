@@ -1,5 +1,5 @@
 import {localJob} from './city2d-cities.js';
-import {rail,railClock,railways} from './city2d-corridors.js';
+import {pavement as sidewalk,rail,railClock,railways} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
@@ -129,10 +129,10 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
   if(tile.avenue){
    const road=tile.avenue;
    for(let k=0;k<(road.station?10:5);k++){
-    const v=road.tram?(k%2?201:597):k%2?229:552,u=k%4<2?42:512;
+    const v=sidewalk(road.tram,k%2?-1:1),u=k%4<2?42:512;
     walk(k%3?'office':'errand',u,v,u+260,v,k*4)
    }
-   add('wait',323,road.tram?193:222,1);
+   add('wait',323,sidewalk(road.tram,-1),1);
    if(road.station)for(const u of [557,680,709])for(const d of [-1,1]){
     add('wait',u+(d<0?11:0),rail.mid+d*rail.platform,u>610?-1:1);
     const p=people.at(-1);p.platform=[x+542,x+716];

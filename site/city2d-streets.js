@@ -251,7 +251,7 @@ export function onRoad(tile,x,y){
  if(onRamp(tile,u,v))return true;
  if(tile.network?.spine&&Math.abs(u-420)<spineHalf(tile,v))return true;
  if(tile.avenue){
-  if(Math.abs(u-420)<=48)return true;
+  if(Math.abs(u-420)<=localLane)return true;
   const {mid,half,mix}=section(tile.avenue,u),side=Math.abs(v-mid);
   return side<half&&(side>(tile.avenue.tram?rail.clear:8)*mix)
  }

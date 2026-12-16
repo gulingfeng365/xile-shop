@@ -3,7 +3,7 @@ import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt} from './city2d-hubs.js';
-import {stationSign,cabinScene,terminalHall,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -15,10 +15,10 @@ import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
 import {upright as stand,screenLift,coversPerson} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
-import {camera,rotate,radians,wrap,streetscape,hitFace} from './city2d-orbit.js';
+import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
-import {avenues} from './city2d-corridors.js';
+import {avenues,rail,express,pavement} from './city2d-corridors.js';
 import {paintFor,liveryFor} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
@@ -315,7 +315,7 @@ modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refres
 // The camera follows the player at every magnification. No fit-world mode.
 const orbitDraw=streetscape({original:back[0],trees,treeStamp,frontStamp});
 let yaw=0,faces=[];
-const angle=()=>indoor()?0:radians(yaw);
+const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
 let eyeTicket=0;
 function closePerspective(){
@@ -683,17 +683,18 @@ function draw(t){
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
-  const scale=drawingLandscape?zoom*Math.min(w/1050,h/760):Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
+  const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x<840&&y>0?Math.min(1,y/190)*Math.min(1,(840-x)/160)*Math.max(0,h/2-200*scale):0;
   const oy=clamp(h/2-lead-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
-  // The stock north-facing street sprites are pre-projected. A train
-  // needs the same ground pitch at north as at every other bearing.
-  const yawAngle=angle()||(drawingLandscape?2*Math.PI:0),actors=[];
+  // Reserve zero for flat interiors. Outdoors north is a full turn,
+  // using the same projection and zoom on foot and aboard the train.
+  const yawAngle=angle(),actors=[];
   $('orbit').hidden=indoor();
   canvas.dataset.yaw=indoor()?0:yaw;
-  cam=camera(yawAngle,x,y,w,h,scale,ox,oy);
+  const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
+  cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!drawingLandscape&&!yaw,cabLead);
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   cam.apply(ctx);
@@ -755,7 +756,7 @@ function draw(t){
        groundSources.push([tile,img]);
       }
       visible.push(tile.stops);blocks.push(tile);
-      const residents=outsideCrowd(tile,streetTime,hour(),!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-399)<180),companyList.length>0);
+      const residents=outsideCrowd(tile,streetTime,hour(),!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0);
       if(!companyList.length)crowd.push(...residents);
       else{
        crowd.push(...residents.filter(v=>!v.id.startsWith('civic-')||(!tile.key&&v.id==='civic-32'&&companyList[6]?.open&&!companyList[6].sealed)));
@@ -1480,6 +1481,36 @@ function greet(p){
   }));
   modal.showModal()
 }
+// A long press disambiguates overlapping roofs without flattening the skyline.
+let parcelPress;
+canvas.addEventListener('pointerdown',e=>{
+ parcelPress=e.isPrimary&&e.button===0&&!indoor()&&!car&&!cab&&!paused()?
+  {x:e.clientX,y:e.clientY,id:e.pointerId,start:e.timeStamp}:null
+});
+canvas.addEventListener('pointermove',e=>{
+ if(parcelPress&&Math.hypot(e.clientX-parcelPress.x,e.clientY-parcelPress.y)>9)parcelPress=null
+});
+canvas.addEventListener('pointercancel',()=>{parcelPress=null});
+canvas.addEventListener('contextmenu',e=>{if(parcelPress)e.preventDefault()});
+canvas.addEventListener('pointerup',e=>{
+ const press=parcelPress;
+ parcelPress=null;
+ if(!press||e.pointerId!==press.id||e.timeStamp-press.start<480||performance.now()<blockTap||
+    indoor()||car||cab||paused()||armory.aiming()||bridgeRide)return;
+ const rect=canvas.getBoundingClientRect();
+ const stack=hitFace(faces,(e.clientX-rect.left-cam.sx)/cam.scale,
+  (e.clientY-rect.top-cam.sy)/cam.scale,true).filter(id=>street[id]);
+ if(stack.length<2)return;
+ blockTap=performance.now()+450;
+ stop();clearInput();
+ $('title').textContent='要去哪一栋？';
+ $('body').textContent='按从近到远的顺序排列。选好后步行到门口。';
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ $('rides').replaceChildren(...stack.map(id=>button(locNames[id]||street[id][2],()=>{
+  modal.close();plan(id)
+ })));
+ modal.showModal()
+});
 canvas.onclick=e=>{
   if(paused()||cab||performance.now()<blockTap||pointers.size>1)return;
   if(car){tell('请先下车，再与街坊互动。');return}
@@ -1570,7 +1601,14 @@ function frame(t){
   }
   const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=false;
-  if(active)update(Math.min((t-last)/1000,.04)*(t<staggerUntil?.52:1));last=t;
+  // Integrate slow frames in short collision-safe steps. Never replay a
+  // background tab's entire idle period when the player returns.
+  if(active){
+   const elapsed=Math.max(0,Math.min((t-last)/1000,.16))*(t<staggerUntil?.52:1);
+   const count=Math.ceil(elapsed/.04);
+   for(let n=0;n<count;n++)update(elapsed/count)
+  }
+  last=t;
   stride=society?.exert(exerting&&wasMoving);
   const meter=$('breath');
   meter.hidden=!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
@@ -1991,7 +2029,7 @@ function inTunnel(tile,u,v,angle){
   const east=Math.abs(Math.cos(angle))>.7;
   return east?u-tile.x>68&&u-tile.x<772:v-tile.y>68&&v-tile.y<652
  }
- return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<86&&Math.abs(v-tile.y-399)<161&&Math.abs(Math.sin(angle))>.7
+ return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<86&&Math.abs(v-tile.y-rail.mid)<express.half&&Math.abs(Math.sin(angle))>.7
 }
 function clearRoad(u,v,a,parkingMove=false){
   const localTile=world.at(u,v);
@@ -2003,12 +2041,12 @@ function clearRoad(u,v,a,parkingMove=false){
    return vertical?Math.abs(u-localTile.x-420)<72:Math.abs(v-localTile.y-440)<72
   }
   if(localTile.network?.tunnel){
-   const side=Math.abs(u-localTile.x-420),gap=Math.abs(v-localTile.y-399);
-   if(side<86&&gap<161){
-    const entry=Math.abs(y-localTile.y-399)>=161||inTunnel(localTile,x,y,heading);
+   const side=Math.abs(u-localTile.x-420),gap=Math.abs(v-localTile.y-rail.mid);
+   if(side<86&&gap<express.half){
+    const entry=Math.abs(y-localTile.y-rail.mid)>=express.half||inTunnel(localTile,x,y,heading);
     if(entry!==inTunnel(localTile,u,v,a))return false
    }
-   if(inTunnel(localTile,x,y,heading)&&side>=85&&gap<161)return false
+   if(inTunnel(localTile,x,y,heading)&&side>=85&&gap<express.half)return false
   }
   const r=Math.cos(a),s=Math.sin(a);
   const [length,half]=models[cars[garage.selected][4]];
@@ -2045,7 +2083,7 @@ function setCar(on,direction=0,revoked=false){
       const vertical=direction;
       candidates.length=0;
       if(tile.network?.closed===vertical){tell('前方是步行区，到下一个路口转弯。');return}
-      candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0)-(tile.network?.spine?24*vertical:0),tile.y+(tile.network?.tunnel?399-vertical*184:tile.avenue?399:tile.dy+280),vertical*Math.PI/2])
+      candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0)-(tile.network?.spine?24*vertical:0),tile.y+(tile.network?.tunnel?rail.mid-vertical*(express.half+48):tile.avenue?rail.mid:tile.dy+280),vertical*Math.PI/2])
     }
     const spot=candidates.find(([u,v,a])=>world.at(u,v)===tile&&clearRoad(u,v,a));
     if(!spot){tell('这里太窄，请到街面开车。');return}
@@ -2055,7 +2093,7 @@ function setCar(on,direction=0,revoked=false){
     const tile=world.at(x,y);
     // Drop off at the nearest portal instead of on water or in moving traffic.
     if(tile.lake&&Math.abs(Math.cos(heading))>.7)x=tile.x+(x-tile.x<420?-92:932);
-    else y=tile.y+(tile.lake?(y-tile.y<360?-92:812):(y-tile.y<399?177:621))
+    else y=tile.y+(tile.lake?(y-tile.y<360?-92:812):(pavement(tile.avenue?.tram,y-tile.y<rail.mid?-1:1)))
   }
   garage.parked=on?null:{x,y,heading};
   if(!on){

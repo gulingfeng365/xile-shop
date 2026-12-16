@@ -1,7 +1,7 @@
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
-import {section,railClock,railways,railY,rail} from './city2d-corridors.js';
+import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
 import {transitVehicle,tramSet,tramLength} from './city2d-vehicles.js';
 import {signalPhase} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
@@ -22,20 +22,20 @@ function stripe(c,road,v,width,color){
  c.beginPath();
  for(let u=0;u<=840;u+=10){
   const {mid,half}=section(road,u);
-  c.lineTo(u,mid+v*half/(road.tram?rail.half:140))
+  c.lineTo(u,mid+v*half/(road.tram?rail.half:express.half))
  }
  c.strokeStyle=color;c.lineWidth=width;c.stroke()
 }
 function track(c,x,y,width){
- for(let n=x;n<x+width-3;n+=12)rect(c,n,y-14,4,28,'#77664d');
+ for(let n=x;n<x+width-3;n+=15.6)rect(c,n,y-31,6,62,'#77664d');
  for(const d of [-1,1]){
-  rect(c,x,y+d*9-2,width,5,'#48504a');
-  rect(c,x,y+d*9-2,width,1.7,'#bcc3b5')
+  rect(c,x,y+d*18.12-2,width,5,'#48504a');
+  rect(c,x,y+d*18.12-2,width,1.7,'#bcc3b5')
  }
 }
 export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
- const halfRoad=tram?rail.half:140,extra=halfRoad-140;
+ const halfRoad=tram?rail.half:express.half,extra=halfRoad-140;
  c.save();c.lineJoin='round';c.lineCap='butt';
  rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city%3]);
  for(let i=0;i<1200;i++)oval(c,(i*2077)%840,(i*i*13+i*43)%720,2,1,i%2?'#86ac58':'#c5d777');
@@ -50,37 +50,37 @@ export function boulevard(c,tile,flat=false){
   const {mid,half}=section(road,x);
   line(c,x,mid+d*(half+4),x,mid+d*(half+42),'#bbac8d',1)
  }
- rect(c,350,0,140,720,'#eddab1');
- rect(c,367,0,106,720,'#697872');
- if(!road.edge)rect(c,0,399-halfRoad,840,2*halfRoad,'#6e7a73');
+ rect(c,331,0,178,720,'#eddab1');
+ rect(c,348,0,144,720,'#697872');
+ if(!road.edge)rect(c,0,rail.mid-halfRoad,840,2*halfRoad,'#6e7a73');
  else for(let u=0;u<840;u+=4){
   const {mid,half}=section(road,u);rect(c,u,mid-half,4,2*half,'#707b74')
  }
  for(const d of [-1,1]){
   stripe(c,road,d*(halfRoad-3),1.8,'#ede3b9');
-  for(const v of tram?[(rail.inner+rail.outer)/2]:[50,95]){
+  for(const v of tram?[(rail.inner+rail.outer)/2]:[80,152]){
    c.save();c.setLineDash([16,14]);stripe(c,road,d*v,2,'#f4e8c7');c.restore()
   }
   if(!road.edge){
-   for(const lane of tram?[rail.inner,rail.outer]:[29,72,116]){
-    const x=420-140*d,y=399+lane*d;
+   for(const lane of tram?[rail.inner,rail.outer]:express.lanes){
+    const x=420-140*d,y=rail.mid+lane*d;
     line(c,x-d*11,y,x+d*9,y,cream,3);
     line(c,x+d*9,y,x+d*3,y-5,cream,2.7);line(c,x+d*9,y,x+d*3,y+5,cream,2.7)
    }
   }
  }
- rect(c,365,399-halfRoad,110,2*halfRoad,'#707b74');
- for(let y=0;y<720;y+=39)if(y<193-extra||y>591+extra)rect(c,418,y,4,20,'#efd58c');
+ rect(c,348,rail.mid-halfRoad,144,2*halfRoad,'#707b74');
+ for(let y=0;y<720;y+=39)if(y<rail.mid-206-extra||y>rail.mid+192+extra)rect(c,418,y,4,20,'#efd58c');
  for(const d of [-1,1]){
-  for(let n=0;n<9;n++)rect(c,377+n*10,389+d*(159+extra),6,19,cream);
-  rect(c,420+(d<0?-49:2),398+d*(178+extra),47,3,cream);
+  for(let n=0;n<9;n++)rect(c,377+n*10,rail.mid-10+d*(159+extra),6,19,cream);
+  rect(c,420+(d<0?-49:2),rail.mid-1+d*(178+extra),47,3,cream);
   const x=420+d*86;
-  if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,262-extra+k*10,20,5.5,'#f4edd2');
-  rect(c,x+d*22,d<0?402:261-extra,3,135+extra,cream)
+  if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,rail.mid-137-extra+k*10,20,5.5,'#f4edd2');
+  rect(c,x+d*22,d<0?rail.mid+3:rail.mid-138-extra,3,135+extra,cream)
  }
  c.save();
  if(road.edge){
-  c.beginPath();c.rect(road.edge<0?295:0,0,545,720);c.clip()
+  c.beginPath();c.rect(road.edge<0?360:0,0,480,720);c.clip()
  }
  if(tram){
   rect(c,0,rail.mid-74,840,148,'#b8aa87');
@@ -99,14 +99,14 @@ export function boulevard(c,tile,flat=false){
   }
  }else{
   for(const x of [0,477]){
-   rect(c,x,391,363,16,'#efdbad',6);rect(c,x,393,363,11,'#87964e',5);
-   for(let n=12;n<356;n+=26)oval(c,n+x,397,12,6,n%3?'#517a4b':'#5d904d')
+   rect(c,x,rail.mid-8,363,16,'#efdbad',6);rect(c,x,rail.mid-6,363,11,'#87964e',5);
+   for(let n=12;n<356;n+=26)oval(c,n+x,rail.mid-2,12,6,n%3?'#517a4b':'#5d904d')
   }
  }
  c.restore();
  if(tram&&road.edge){
   for(const y of [railY(-1),railY(1)]){
-   const x=road.edge<0?301:539;
+   const x=road.edge<0?366:474;
    rect(c,x-4,y-13,9,26,ink);
    for(let i=-10;i<13;i+=8)rect(c,x-4,y+i,9,4,gold)
   }
@@ -119,12 +119,12 @@ function upright(c,x,y){
 }
 function amenities(c,tile){
  const {city,station,tram}=tile.avenue;
- for(const x of [28,345,487,810])for(const y of tram?[215,584]:[253,548]){
+ for(const x of [28,345,487,810])for(const y of [pavement(tram,-1),pavement(tram,1)]){
   c.save();upright(c,x,y);
   line(c,x,y,x,y-49,ink,3);line(c,x,y-49,x+10,y-49,ink,3);
   rect(c,x+6,y-49,16,6,cream,2);rect(c,x+6,y-51,16,3,ink);c.restore()
  }
- c.save();if(tram)c.translate(0,-36);
+ c.save();c.translate(0,pavement(tram,-1)-232);
  c.save();if(tile.network?.tunnel)c.translate(360,0);upright(c,310,220);
  for(const x of [283,331])rect(c,x,180,5,40,ink);
  rect(c,276,175,68,24,ink,5);label(c,310,187,'公交站');
@@ -164,7 +164,7 @@ export function laneMotion(seconds,lane,dir,free=false){
 }
 export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
- for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:[29,72,117]).entries()){
+ for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:express.lanes).entries()){
   const motion=laneMotion(t/1000,k,d,tile.network?.tunnel);
   const slot=q.n-d*motion.cycle;
   if((slot+4*k+d)%3===0)continue;
@@ -192,14 +192,14 @@ export function trackScene(c,tile,t,direction,actors){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
- if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,road.tram?208:245,0],[486,road.tram?590:545,0],[356,road.tram?590:545,1],[486,road.tram?208:245,1]]){
+ if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,pavement(road.tram,-1),0],[486,pavement(road.tram,1),0],[356,pavement(road.tram,1),1],[486,pavement(road.tram,-1),1]]){
   c.save();if(tile.network?.spine)c.translate(Math.sign(x-420)*36,0);
   upright(c,x,y);rect(c,x-2,y-36,4,36,ink);rect(c,x-6,y-56,13,28,'#263d37',4);
   for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,signalPhase(t)[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
   c.restore()
  }
  if(road.tram){
-  if(road.edge){c.beginPath();c.rect(road.edge<0?296:0,0,544,720);c.clip()}
+  if(road.edge){c.beginPath();c.rect(road.edge<0?360:0,0,480,720);c.clip()}
   const color=railways[road.city*2].color;
   for(const d of [-1,1]){
    if(direction===d)continue;
@@ -216,14 +216,14 @@ export function trackScene(c,tile,t,direction,actors){
      const x=tile.x+u,y=tile.y+v;
      actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,draw:()=>{
       c.save();
-      if(road.edge){c.beginPath();c.rect(tile.x+(road.edge<0?296:0),tile.y,544,720);c.clip()}
+      if(road.edge){c.beginPath();c.rect(tile.x+(road.edge<0?360:0),tile.y,480,720);c.clip()}
       tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
      }})
     }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
    }
   }
   for(const x of [30,280,534,797]){
-   c.save();upright(c,x,402);rect(c,x-2,309,4,93,'#45534b',1);line(c,x-8,309,x+8,309,ink,3);c.restore()
+   c.save();upright(c,x,rail.mid);rect(c,x-2,rail.mid-93,4,93,'#45534b',1);line(c,x-8,rail.mid-93,x+8,rail.mid-93,ink,3);c.restore()
   }
   const [dx,dy]=screenLift(c.orbit||0,-84);
   for(const y of [railY(-1),railY(1)])line(c,dx,y+dy,840+dx,y+dy,'#264238a6',1.1)
@@ -231,16 +231,16 @@ export function trackScene(c,tile,t,direction,actors){
  c.restore()
 }
 export function bridgePoint(tile,f){
- const rise=tile.avenue.tram?396:321,span=2*160+rise,s=Math.max(0,Math.min(1,f))*span;
+ const rise=pavement(tile.avenue.tram,1)-pavement(tile.avenue.tram,-1),span=2*160+rise,s=Math.max(0,Math.min(1,f))*span;
  const u=Math.min(160,s,span-s);
- return {x:tile.x+82+u,y:tile.y+(tile.avenue.tram?201:229)+Math.max(0,Math.min(rise,s-160)),lift:u*.4}
+ return {x:tile.x+82+u,y:tile.y+pavement(tile.avenue.tram,-1)+Math.max(0,Math.min(rise,s-160)),lift:u*.4}
 }
 export function footbridge(c,tile){
  const {road,city,tram}=tile.avenue;
  const color=['#256858','#3b6982','#9e5941'][city%3];
  c.save();c.translate(tile.x,tile.y);
- const north=tram?201:229,south=tram?597:550,span=south-north,mid=(north+south)/2;
- const feet=tram?[211,399,587]:[247,347,452,552];
+ const north=pavement(tram,-1),south=pavement(tram,1),span=south-north,mid=(north+south)/2;
+ const feet=[north,rail.mid,south];
  if(c.orbit){
   const a=c.orbit;
   const raise=z=>{const [x,y]=screenLift(a,-z);c.translate(x,y)};
