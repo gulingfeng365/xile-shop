@@ -1272,13 +1272,15 @@
       "provides": [],
       "acceptance": "用脱敏旧档测：参与者可读，陌生人从回执、联系人、公开名册均读不到私人正文或姓名；记录实际提交和独立回归。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "主代理内部排队；未验收",
       "commit": null,
       "pr": null,
-      "evidence": [],
+      "evidence": [
+        "DISPATCH_LOG 4bc5578f0eb1f8c3e0f6d688017b9067：独立 checkout LIFE PR #23 @612d8cbc，运行 live.test.mjs 13/13 通过，包含陌生人读取旧档公开联系人/名册时明细脱敏；仅隔离测试通过，未合并。未验证所有旧档格式。"
+      ],
       "issues": "未验收；未授权生产。",
-      "next": "LIFE-P002；PR #23 的隐私补丁 612d8cbc 单独核对，不等待 LIFE 全包。"
+      "next": "整合生命模块补丁前核对参与者可见性及旧格式覆盖。"
     },
     {
       "id": "XL-01-R2-SHARK-02",
@@ -1299,10 +1301,11 @@
       "commit": null,
       "pr": null,
       "evidence": [
-        "DISPATCH_LOG d2fbb8fbf93240da639164a6ad74a15a：R2_DISTRICT_CROSSWALK.md@8f8e97b40ce7a8cc22b280bcfd16b2436c3005c9: 296 区候选数据无错配；已核定 SHARK 与 Space 在暂停速率和缺失 revision 上的真实差异，接口修复与回归尚未交付。"
+        "DISPATCH_LOG d2fbb8fbf93240da639164a6ad74a15a：R2_DISTRICT_CROSSWALK.md@8f8e97b40ce7a8cc22b280bcfd16b2436c3005c9: 296 区候选数据无错配；已核定 SHARK 与 Space 在暂停速率和缺失 revision 上的真实差异，接口修复与回归尚未交付。",
+        "DISPATCH_LOG 8ddbbc0bae76bf8ef02155239bf1db07：时钟子项已实现并推送隔离分支 team/shark-r2-clock@b097bf30ad3570eaeac011a63d5c04cb364f0611。SHARK 新旧回归 36/36，实际 GEO Space 暂停态联调通过，旧时钟无 revision 明确拒绝；原写路径停钟拒写。Actor/Receipt 尚未交付，保留正在开发。"
       ],
       "issues": "未验收；未授权生产。",
-      "next": "先消除 Clock 暂停倍率与 revision 的契约不一致，再接 Actor 与 Receipt，缺授权或单位时拒写。"
+      "next": "时钟子项隔离已通过；继续稳定 Actor 与正式 Receipt，缺失依赖拒绝写。"
     },
     {
       "id": "XL-01-R2-GEO",
