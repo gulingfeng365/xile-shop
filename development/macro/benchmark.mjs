@@ -8,11 +8,16 @@
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { createNationalState, advanceNationalState, nationalSummary } from './national.mjs';
+import { createNationalState, advanceNationalState, createNationalCheckpoint, restoreNationalCheckpoint, nationalSummary } from './national.mjs';
 import { buildReports, stableHash } from './statistics.mjs';
+import { APPROVED_TERRITORY_ROWS } from './territories/registry.mjs';
+import { buildCandidateDistrictPopulationInput } from './district-input.mjs';
 
 export const BENCHMARK_SCHEMA = 'xile-macro-benchmark/1';
+export const RECOVERY_BENCHMARK_SCHEMA = 'xile-macro-recovery-benchmark/1';
 const WORLD_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DEFAULT_SCALE_MONTHS = Object.freeze([12, 60, 120]);
+const SCALE_DISTRICT_COUNT = 296;
 
 function assertInteger(value, name, { minimum = 0, maximum = Number.MAX_SAFE_INTEGER } = {}) {
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
@@ -65,9 +70,51 @@ function syntheticRegions(count) {
   });
 }
 
+function syntheticDistrictBaseline() {
+  const rows = APPROVED_TERRITORY_ROWS.filter(row => row.tier === 'district');
+  return Object.fromEntries(rows.map((row, index) => {
+    const population = 3_000 + ((index * 37) % 1_500);
+    return [row.id, {
+      population,
+      housingUnits: Math.round(population / 2.7),
+      jobs: Math.round(population * 0.5),
+      employed: Math.round(population * 0.46),
+      medianRent: 420 + ((index * 19) % 500)
+    }];
+  }));
+}
+
+/** Return the reviewed candidate adapter's 296 district rows as benchmark-only input. */
+export function candidateDistrictBenchmarkBaseline() {
+  const candidate = buildCandidateDistrictPopulationInput();
+  if (candidate.status !== 'candidate' || candidate.productionApproved !== false || candidate.summary?.districts !== SCALE_DISTRICT_COUNT) {
+    throw new TypeError('candidate population input is not a 296-district isolated candidate');
+  }
+  return candidate.districts;
+}
+
+function normalizeDistrictBaseline(input) {
+  if (input === undefined || input === null) return syntheticDistrictBaseline();
+  const entries = input instanceof Map
+    ? [...input.entries()]
+    : Array.isArray(input)
+      ? input.map(row => [row?.id ?? row?.districtId, row])
+      : (typeof input === 'object' ? Object.entries(input) : null);
+  if (!entries) throw new TypeError('districtBaseline must be a 296-row object, array or Map');
+  const baseline = Object.fromEntries(entries.map(([id, row]) => [String(id ?? row?.districtId ?? row?.id ?? ''), row]));
+  if (Object.keys(baseline).length !== SCALE_DISTRICT_COUNT) throw new RangeError(`districtBaseline must contain ${SCALE_DISTRICT_COUNT} districts`);
+  return baseline;
+}
+
+function districtBaselinePopulation(baseline) {
+  return Object.values(baseline).reduce((total, row) => total + (Number.isSafeInteger(row?.population) ? row.population : 0), 0);
+}
+
 function elapsedMs(start, end) {
   return Math.max(0, Number((end - start).toFixed(3)));
 }
+
+const sum = values => values.reduce((total, value) => total + (Number.isFinite(value) ? value : 0), 0);
 
 function transactionInputs(startPeriod, months, regionId) {
   const periods = {};
@@ -93,6 +140,192 @@ function summarizeTimings(values) {
     maxMs: Math.max(...values),
     meanMs: Number((total / values.length).toFixed(3))
   };
+}
+
+function sampledRss() {
+  return typeof process?.memoryUsage === 'function' ? process.memoryUsage().rss : 0;
+}
+
+function scaleRun({ months, startPeriod, seed, inputAssemblyBatchSize, districtBaseline, checkpointAfterMonths, recover }) {
+  globalThis.gc?.();
+  const started = performance.now();
+  const rssAtStartBytes = sampledRss();
+  let peakRssBytes = rssAtStartBytes;
+  const sampleMemory = () => { peakRssBytes = Math.max(peakRssBytes, sampledRss()); };
+  let cursor = createNationalState({
+    worldMs: monthStartWorldMs(startPeriod),
+    startPeriod,
+    seed,
+    territoryMode: 'approved-district',
+    districtBaseline
+  });
+  sampleMemory();
+  const initialized = performance.now();
+  const initialDistrictId = cursor.city.regions[0].id;
+  let periodsApplied = 0;
+  let checkpointBytes = 0;
+  for (let index = 0; index < months; index += 1) {
+    const periodKey = shiftMonth(startPeriod, index);
+    const transactions = [{
+      eventId: `macro-scale-sale-${index + 1}`,
+      kind: 'sale',
+      amount: 75 + (index % 200),
+      industry: 'services',
+      region: initialDistrictId
+    }];
+    const result = advanceNationalState(cursor, {
+      worldMs: monthEndWorldMs(periodKey),
+      periodKey,
+      paused: false,
+      revision: index + 1
+    }, {
+      maxPeriods: 1,
+      inputAssemblyBatchSize,
+      transactions
+    });
+    cursor = result.state;
+    periodsApplied += result.periods.length;
+    sampleMemory();
+    if (recover && index + 1 === checkpointAfterMonths) {
+      let checkpoint = createNationalCheckpoint(cursor);
+      let serialized = JSON.stringify(checkpoint);
+      checkpointBytes = Buffer.byteLength(serialized);
+      cursor = null;
+      checkpoint = null;
+      const parsedCheckpoint = JSON.parse(serialized);
+      serialized = null;
+      cursor = restoreNationalCheckpoint(parsedCheckpoint);
+      sampleMemory();
+    }
+  }
+  const completed = performance.now();
+  const summary = nationalSummary(cursor);
+  const summaryHash = stableHash(summary);
+  const population = cursor.latest.population;
+  const parentTerritories = population.territories ?? [];
+  const urbanRuralClosed = Number.isSafeInteger(population.urban)
+    && Number.isSafeInteger(population.rural)
+    && population.total === population.urban + population.rural
+    && population.regions.every(row => Number.isSafeInteger(row.urban) && Number.isSafeInteger(row.rural)
+      && row.population === row.urban + row.rural)
+    && population.regions.reduce((total, row) => total + row.urban, 0) === population.urban
+    && population.regions.reduce((total, row) => total + row.rural, 0) === population.rural;
+  const householdDistricts = cursor.latest.households.districts ?? [];
+  const housingDistricts = Object.values(cursor.housing.regions);
+  const crossModuleClosed = cursor.territory?.counts?.district === SCALE_DISTRICT_COUNT
+    && population.regions.length === SCALE_DISTRICT_COUNT
+    && parentTerritories.length === 76
+    && parentTerritories.every(row => row.population === row.urban + row.rural)
+    && householdDistricts.length === SCALE_DISTRICT_COUNT
+    && Object.keys(cursor.households.districts ?? {}).length === SCALE_DISTRICT_COUNT
+    && housingDistricts.length === SCALE_DISTRICT_COUNT
+    && sum(population.regions.map(row => row.population)) === population.total
+    && householdDistricts.reduce((total, row) => total + row.population, 0) === population.total
+    && Object.values(cursor.households.districts ?? {}).reduce((total, row) => total + row.totals.population, 0) === population.total
+    && housingDistricts.reduce((total, row) => total + row.population, 0) === population.total
+    && cursor.housing.national.urbanPopulation === population.urban
+    && cursor.housing.national.ruralPopulation === population.rural;
+  const replay = advanceNationalState(cursor, {
+    worldMs: monthEndWorldMs(shiftMonth(startPeriod, months - 1)),
+    periodKey: shiftMonth(startPeriod, months - 1),
+    paused: false,
+    revision: months
+  }, { maxPeriods: 1, inputAssemblyBatchSize });
+  sampleMemory();
+  return {
+    elapsedMs: elapsedMs(started, completed),
+    advanceElapsedMs: elapsedMs(initialized, completed),
+    initializationMs: elapsedMs(started, initialized),
+    rssAtStartBytes,
+    peakRssBytes,
+    peakRssDeltaBytes: Math.max(0, peakRssBytes - rssAtStartBytes),
+    checkpointBytes,
+    periodsApplied,
+    finalPeriodKey: cursor.lastPeriodKey,
+    districts: cursor.city.regions.length,
+    territoryDistrictCount: cursor.territory?.counts?.district ?? null,
+    populationDistrictCount: population.regions.length,
+    parentTerritoryCount: parentTerritories.length,
+    householdDistrictCount: Object.keys(cursor.households.districts ?? {}).length,
+    householdReportDistrictCount: householdDistricts.length,
+    housingDistrictCount: housingDistricts.length,
+    inputAssemblyBatchSize,
+    inputAssemblyBatchCount: Math.ceil(cursor.city.regions.length / inputAssemblyBatchSize),
+    monthlyReports: buildReports(cursor.history.map(row => row.state), { frequency: 'month' }).length,
+    summaryHash,
+    summary,
+    urbanRuralClosed,
+    crossModuleClosed,
+    urbanisation: cursor.latest.development.urbanisation,
+    idempotentReplay: replay.replayed === true && replay.periods.length === 0 && stableHash(nationalSummary(replay.state)) === summaryHash
+  };
+}
+
+/**
+ * Benchmark continuous monthly scheduling against a JSON checkpoint/recovery
+ * run on 296 districts. A synthetic baseline is the default; an isolated
+ * candidate baseline can be injected with `districtBaseline`. RSS is sampled
+ * after each month and during checkpoint serialization/restoration. Kernels
+ * retain full-region state and history, so this reports their actual RSS.
+ */
+export function runMacroRecoveryBenchmark(options = {}) {
+  const monthsList = options.months ?? DEFAULT_SCALE_MONTHS;
+  if (!Array.isArray(monthsList) || monthsList.length < 1 || monthsList.length > 3) {
+    throw new RangeError('months must be an array containing one to three durations');
+  }
+  const months = [...new Set(monthsList.map((value, index) => assertInteger(value, `months[${index}]`, { minimum: 2, maximum: 120 })))]
+    .sort((a, b) => a - b);
+  const startPeriod = String(options.startPeriod ?? '2026-01');
+  parseMonth(startPeriod);
+  const inputAssemblyBatchSize = assertInteger(options.inputAssemblyBatchSize ?? 32, 'inputAssemblyBatchSize', { minimum: 1, maximum: SCALE_DISTRICT_COUNT });
+  const useCandidateBaseline = options.baselineSource === 'candidate' && options.districtBaseline == null;
+  const districtBaseline = normalizeDistrictBaseline(options.districtBaseline ?? (useCandidateBaseline ? candidateDistrictBenchmarkBaseline() : undefined));
+  const baselinePopulation = districtBaselinePopulation(districtBaseline);
+  const baselineSource = useCandidateBaseline || options.districtBaseline != null
+    ? 'isolated-candidate'
+    : String(options.baselineSource ?? 'isolated-synthetic');
+  const seed = String(options.seed ?? 'xile-macro-scale-benchmark-v1');
+  const runs = [];
+  for (const duration of months) {
+    const checkpointAfterMonths = options.checkpointAfterMonths === undefined
+      ? Math.floor(duration / 2)
+      : assertInteger(options.checkpointAfterMonths, 'checkpointAfterMonths', { minimum: 1, maximum: duration - 1 });
+    const continuous = scaleRun({ months: duration, startPeriod, seed, inputAssemblyBatchSize, districtBaseline, checkpointAfterMonths, recover: false });
+    const recovered = scaleRun({ months: duration, startPeriod, seed, inputAssemblyBatchSize, districtBaseline, checkpointAfterMonths, recover: true });
+    runs.push({
+      months: duration,
+      targetPeriod: shiftMonth(startPeriod, duration - 1),
+      checkpointAfterMonths,
+      continuous,
+      recovered,
+      summaryEqual: continuous.summaryHash === recovered.summaryHash,
+      urbanRuralClosed: continuous.urbanRuralClosed && recovered.urbanRuralClosed,
+      crossModuleClosed: continuous.crossModuleClosed && recovered.crossModuleClosed,
+      deterministicReplay: continuous.idempotentReplay && recovered.idempotentReplay
+    });
+  }
+  return {
+    schema: RECOVERY_BENCHMARK_SCHEMA,
+    options: { months, startPeriod, districtCount: SCALE_DISTRICT_COUNT, baselinePopulation, baselineSource, inputAssemblyBatchSize, seed },
+    deterministic: runs.every(run => run.summaryEqual && run.urbanRuralClosed && run.crossModuleClosed),
+    idempotent: runs.every(run => run.deterministicReplay),
+    runs
+  };
+}
+
+export function formatMacroRecoveryBenchmark(result) {
+  if (!result || result.schema !== RECOVERY_BENCHMARK_SCHEMA) throw new TypeError('invalid recovery benchmark result');
+  const lines = [
+    `Xile macro recovery benchmark ${result.options.startPeriod}`,
+    `districts=${result.options.districtCount} baselinePopulation=${result.options.baselinePopulation} source=${result.options.baselineSource} inputAssemblyBatch=${result.options.inputAssemblyBatchSize} seed=${result.options.seed}`,
+    `deterministic=${result.deterministic} idempotent=${result.idempotent}`
+  ];
+  for (const run of result.runs) {
+    const continuous = run.continuous;
+    const recovered = run.recovered;
+    lines.push(`${run.months} months through ${run.targetPeriod}: continuous=${continuous.elapsedMs}ms/${(continuous.peakRssBytes / 1_048_576).toFixed(1)}MiB RSS, recovered=${recovered.elapsedMs}ms/${(recovered.peakRssBytes / 1_048_576).toFixed(1)}MiB RSS, checkpoint=${recovered.checkpointBytes}B after=${run.checkpointAfterMonths}, summaryEqual=${run.summaryEqual}, urbanRuralClosed=${run.urbanRuralClosed}, crossModuleClosed=${run.crossModuleClosed}`);
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -183,6 +416,10 @@ function cliOptions(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--json') options.json = true;
+    else if (arg === '--scale') options.scale = true;
+    else if (arg === '--durations') options.months = String(argv[++index]).split(',').map(Number);
+    else if (arg === '--input-assembly-batch') options.inputAssemblyBatchSize = Number(argv[++index]);
+    else if (arg === '--candidate-baseline') options.baselineSource = 'candidate';
     else if (arg === '--months') options.months = Number(argv[++index]);
     else if (arg === '--repeats') options.repeats = Number(argv[++index]);
     else if (arg === '--regions') options.regionCount = Number(argv[++index]);
@@ -194,8 +431,11 @@ function cliOptions(argv) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const result = runMacroBenchmark(cliOptions(process.argv.slice(2)));
+  const options = cliOptions(process.argv.slice(2));
+  const scale = options.scale;
+  delete options.scale;
+  const result = scale ? runMacroRecoveryBenchmark(options) : runMacroBenchmark(options);
   process.stdout.write(process.argv.includes('--json')
     ? `${JSON.stringify(result)}\n`
-    : `${formatBenchmark(result)}\n`);
+    : `${scale ? formatMacroRecoveryBenchmark(result) : formatBenchmark(result)}\n`);
 }
