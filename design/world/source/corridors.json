@@ -1,0 +1,356 @@
+[
+  {
+    "id": "X-COAST",
+    "name": "海棠—晨港走廊",
+    "category": "express",
+    "stops": [
+      "YD-XL-XLC",
+      "YD-HT-01",
+      "YD-CG-01",
+      "YD-YJ-01"
+    ],
+    "travelMinutes": [
+      97,
+      73,
+      95
+    ],
+    "dwellMinutes": 8,
+    "firstMinute": 360,
+    "lastMinute": 1200,
+    "headwayMinutes": 120
+  },
+  {
+    "id": "X-NORTH",
+    "name": "青岚—北辰走廊",
+    "category": "express",
+    "stops": [
+      "YD-XL-XLC",
+      "YD-QL-01",
+      "YD-YL-01",
+      "YD-BC-01",
+      "YD-SY-01"
+    ],
+    "travelMinutes": [
+      79,
+      87,
+      125,
+      89
+    ],
+    "dwellMinutes": 8,
+    "firstMinute": 360,
+    "lastMinute": 1200,
+    "headwayMinutes": 120
+  },
+  {
+    "id": "X-LAKE",
+    "name": "镜湖—西陇走廊",
+    "category": "express",
+    "stops": [
+      "YD-XL-XLC",
+      "YD-JH-01",
+      "YD-JC-01",
+      "YD-FY-01",
+      "YD-XL2-01"
+    ],
+    "travelMinutes": [
+      77,
+      95,
+      86,
+      123
+    ],
+    "dwellMinutes": 8,
+    "firstMinute": 360,
+    "lastMinute": 1200,
+    "headwayMinutes": 120
+  },
+  {
+    "id": "X-LOOP",
+    "name": "区域联络线",
+    "category": "express",
+    "stops": [
+      "YD-SY-01",
+      "YD-FY-01",
+      "YD-XL2-01",
+      "YD-YJ-01"
+    ],
+    "travelMinutes": [
+      90,
+      115,
+      99
+    ],
+    "dwellMinutes": 8,
+    "firstMinute": 450,
+    "lastMinute": 1170,
+    "headwayMinutes": 180
+  },
+  {
+    "id": "R-XL",
+    "name": "喜乐州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-XL-XLC",
+      "YD-XL-02",
+      "YD-XL-03",
+      "YD-XL-04",
+      "YD-XL-05",
+      "YD-XL-06"
+    ],
+    "travelMinutes": [
+      31,
+      29,
+      36,
+      28,
+      25
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-HT",
+    "name": "海棠州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-HT-01",
+      "YD-HT-02",
+      "YD-HT-03",
+      "YD-HT-04",
+      "YD-HT-05",
+      "YD-HT-06"
+    ],
+    "travelMinutes": [
+      33,
+      31,
+      25,
+      30,
+      35
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-QL",
+    "name": "青岚州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-QL-01",
+      "YD-QL-02",
+      "YD-QL-03",
+      "YD-QL-04",
+      "YD-QL-05"
+    ],
+    "travelMinutes": [
+      31,
+      28,
+      36,
+      25
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-YL",
+    "name": "云岭州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-YL-01",
+      "YD-YL-02",
+      "YD-YL-03",
+      "YD-YL-04",
+      "YD-YL-05"
+    ],
+    "travelMinutes": [
+      34,
+      32,
+      44,
+      28
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-JH",
+    "name": "镜湖州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-JH-01",
+      "YD-JH-02",
+      "YD-JH-03",
+      "YD-JH-04",
+      "YD-JH-05"
+    ],
+    "travelMinutes": [
+      25,
+      30,
+      28,
+      33
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-JC",
+    "name": "霁川州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-JC-01",
+      "YD-JC-02",
+      "YD-JC-03",
+      "YD-JC-04",
+      "YD-JC-05",
+      "YD-JC-06"
+    ],
+    "travelMinutes": [
+      32,
+      25,
+      33,
+      27,
+      30
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-BC",
+    "name": "北辰州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-BC-01",
+      "YD-BC-02",
+      "YD-BC-03",
+      "YD-BC-04"
+    ],
+    "travelMinutes": [
+      45,
+      38,
+      41
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-SY",
+    "name": "松野州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-SY-01",
+      "YD-SY-02",
+      "YD-SY-03",
+      "YD-SY-04",
+      "YD-SY-05"
+    ],
+    "travelMinutes": [
+      33,
+      29,
+      37,
+      34
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-FY",
+    "name": "枫原州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-FY-01",
+      "YD-FY-02",
+      "YD-FY-03",
+      "YD-FY-04",
+      "YD-FY-05"
+    ],
+    "travelMinutes": [
+      28,
+      31,
+      33,
+      27
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-YJ",
+    "name": "远岬州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-YJ-01",
+      "YD-YJ-02",
+      "YD-YJ-03",
+      "YD-YJ-04",
+      "YD-YJ-05"
+    ],
+    "travelMinutes": [
+      37,
+      30,
+      39,
+      29
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-CG",
+    "name": "晨港州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-CG-01",
+      "YD-CG-02",
+      "YD-CG-03",
+      "YD-CG-04",
+      "YD-CG-05",
+      "YD-CG-06"
+    ],
+    "travelMinutes": [
+      28,
+      31,
+      27,
+      32,
+      29
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  },
+  {
+    "id": "R-XL2",
+    "name": "西陇州区域线",
+    "category": "regional",
+    "stops": [
+      "YD-XL2-01",
+      "YD-XL2-02",
+      "YD-XL2-03",
+      "YD-XL2-04",
+      "YD-XL2-05"
+    ],
+    "travelMinutes": [
+      39,
+      36,
+      35,
+      43
+    ],
+    "dwellMinutes": 4,
+    "firstMinute": 420,
+    "lastMinute": 1245,
+    "headwayMinutes": 75
+  }
+]
