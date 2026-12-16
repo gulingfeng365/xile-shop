@@ -10,7 +10,7 @@ export function tramCab(initial,post,leave){
  const line=avenues[state.city*2],colour=railways[state.city*2].color;
  const span=9*840;
  const forward=()=>state.leg<7?1:-1;
- const position=()=>[(line.stops[point(state.leg)].i*840+631)+forward()*distance,originY(line.j)+railY(forward())];
+ const position=()=>[(line.express[point(state.leg)].i*840+631)+forward()*distance,originY(line.j)+railY(forward())];
  function show(){
   $('tramPower').textContent=power?'滑行':'牵引';
   $('tramPower').setAttribute('aria-pressed',String(power))
@@ -38,7 +38,7 @@ export function tramCab(initial,post,leave){
  $('tramBrake').onlostpointercapture=()=>{hold=false};
  $('tramBrake').onclick=e=>{if(!e.detail){brake();hold=false;velocity=0}};
  show();
- const label=()=>state.leg===14?'终点 · '+line.stops[0].name:'下一站 '+line.stops[point(state.leg+1)].name;
+ const label=()=>state.leg===14?'终点 · '+line.express[0].name:'下一站 '+line.express[point(state.leg+1)].name;
  function step(dt,t,thrust,braking){
   const ready=t>=waitUntil&&state.leg<14;
   const remaining=span-distance;

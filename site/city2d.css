@@ -409,3 +409,6 @@ body.errand #routeCard{display:none}
 #kitCatalogue section canvas{flex:none;max-width:30%;margin:0;height:auto}
 @media(max-width:400px){#kitCatalogue section button{font-size:13px}#kitCatalogue section small{font-size:11px}}
 #kitLoans .kitTask{white-space:pre-line;border-left:4px solid #bf7725;background:#ffefc6;padding:7px 9px;border-radius:5px;color:#57412a}
+#transport nav{flex-wrap:wrap}
+#transport label input[type=search]{display:block;width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border:1px solid #ccb895;background:#fffcf3;color:#254539;font:inherit;border-radius:9px;margin:6px 0}
+@media(max-width:520px){#transport nav:not([hidden]){gap:4px}#transport nav button{flex:auto;padding:6px;margin:0;font-size:13px;min-height:40px}}

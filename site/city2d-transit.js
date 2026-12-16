@@ -1,3 +1,5 @@
+import {distanceScene} from './city2d-terminal.js';
+import {terminals,connections} from './city2d-hubs.js';
 import {catalog,groups,workingKits} from './city2d-catalog.js';
 import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
@@ -5,7 +7,7 @@ import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNam
 import {wards,villages} from './city2d-atlas.js';
 import {towns} from './city2d-jobs.js';
 import {districts} from './city2d-roam.js?v=r71';
-import {width,originY} from './city2d-region.js?v=r71';
+import {width,originY,column,row} from './city2d-region.js?v=r71';
 import {vehicleScene} from './city2d-art.js?v=r71';
 
 export const cars=fleet;
@@ -24,49 +26,78 @@ export const lines=[
  ['渡轮','南海航线','#226f80',7,'云埠码头 南湾港 椰风港 珊瑚湾 东海岸'],
  ['渡轮','北海航线','#226f80',7,'北辰港 冰镜湾 长桥港']
 ].map(([mode,name,color,seconds,path])=>({mode,name,color,seconds,path:path.split(' ')}));
-for(const station of stations)stops.set(station.name,station);
-lines.push(...railways);
-const trunk=lines.slice(),feeds=new Map(),routes=new Map();
+for(const station of [...stations,...terminals])stops.set(station.name,station);
+lines.push(...railways,...connections);
+const feeds=new Map(),routes=new Map();
 for(const area of [...wards,...villages]){
  const {name,hub,city,village}=area;
  const line={mode:village?'大巴':'公交',name:name+(village?'乡村客运':'社区接驳'),
   color:village?'#925f3a':'#22765c',seconds:village?6:3,path:[hub,name],city};
- stops.set(name,area);lines.push(line);feeds.set(name,line)
+ stops.set(name,area);lines.push(line);
+ if(village)feeds.set(name,line)
+}
+// A 4-block grid uses the actual green signs at existing curb stops. Keep
+// special addresses such as the university, ports and tram platforms intact.
+const occupied=new Map([...stops.values()].map(s=>[s.i+','+s.j,s]));
+const compass=['西北','北','东北','西','东','西南','南','东南'];
+for(const {name,i,j,city} of wards){
+ let k=0;
+ for(const dy of [-4,0,4])for(const dx of [-4,0,4]){
+  if(!dx&&!dy)continue;
+  const label=name+compass[k++]+'站',key=(i+dx)+','+(j+dy);
+  if(occupied.has(key))continue;
+  const stop={name:label,i:i+dx,j:j+dy,city};
+  const bus={mode:'公交',name:name+' '+k+' 路',city,seconds:3,color:'#25836c',path:[name,label]};
+  stops.set(label,stop);lines.push(bus);occupied.set(key,stop);feeds.set(label,bus)
+ }
 }
 export function nearest(x,y){
+ const here=occupied.get(column(x)+','+row(y));
+ if(here)return here;
  let station,dist=Infinity;
  for(const s of stops.values()){
-  const d=Math.hypot(x-s.i*width-300,y-originY(s.j)-360);
+  const d=(x-s.i*width-300)**2+(y-originY(s.j)-360)**2;
   if(d<dist){dist=d;station=s}
  }
  return station
 }
-// A route is a list of adjacent station pairs. Prefer fewer transfers.
-export function itinerary(from,to,network=lines){
- if(network===lines){
-  if(from===to)return [];
-  const a=feeds.get(from),b=feeds.get(to),u=a?.path[0]||from,v=b?.path[0]||to;
-  const key=u+'|'+v;
-  if(!routes.has(key))routes.set(key,itinerary(u,v,trunk));
-  const path=routes.get(key);
-  if(!path)return;
-  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
+// Only route the transfer network. Leaf stops have exactly one feeder.
+// Cache the complete shortest-path tree per origin rather than exploring
+// almost a thousand destinations on every selection.
+function adjacency(network){
+ const map=new Map();
+ for(const line of network)for(let i=0;i<line.path.length;i++){
+  const from=line.path[i];
+  if(!map.has(from))map.set(from,[]);
+  for(const to of [line.path[i-1],line.path[i+1]])if(to)map.get(from).push({from,to,line})
  }
- const queue=[{at:from,legs:[],cost:0}],seen=new Set();
+ return map
+}
+const trunk=adjacency(lines.filter(line=>!feeds.has(line.path[1])));
+function shortest(from,graph){
+ const queue=[{at:from,legs:[],cost:0}],seen=new Set(),best=new Map();
  while(queue.length){
   queue.sort((a,b)=>b.cost-a.cost);
   const {at,legs,cost}=queue.pop(),prev=legs.at(-1)?.line,key=at+'|'+prev?.name;
-  if(at===to)return legs;
   if(seen.has(key))continue;
   seen.add(key);
-  for(const line of network){
-   const i=line.path.indexOf(at);
-   if(i<0)continue;
-   for(const next of [line.path[i-1],line.path[i+1]])if(next){
-    queue.push({at:next,legs:[...legs,{line,from:at,to:next}],cost:cost+line.seconds+(prev&&prev!==line?12:0)})
-   }
+  if(!best.has(at))best.set(at,legs);
+  for(const leg of graph.get(at)||[]){
+   if(seen.has(leg.to+'|'+leg.line.name))continue;
+   const wait=prev&&prev!==leg.line?12:0;
+   queue.push({at:leg.to,legs:[...legs,leg],cost:cost+leg.line.seconds+wait})
   }
  }
+ return best
+}
+export function itinerary(from,to,network=lines){
+ if(from===to)return [];
+ if(network!==lines)return shortest(from,adjacency(network)).get(to);
+ const a=feeds.get(from),b=feeds.get(to),u=a?.path[0]||from,v=b?.path[0]||to;
+ if(!routes.has(u))routes.set(u,shortest(u,trunk));
+ const path=routes.get(u).get(v);
+ if(!path)return;
+ return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
 }
 export function transport({clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
@@ -89,7 +120,10 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open)return;
-   frame=requestAnimationFrame(tick);vehicleScene(screen,t,mode,color,style);update?.(t)
+   frame=requestAnimationFrame(tick);
+   if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
+   else vehicleScene(screen,t,mode,color,style);
+   update?.(t)
   }
   frame=requestAnimationFrame(tick)
  }
@@ -103,9 +137,22 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   const label=add(panel,'label','从 '+from+' 出发　');
   const select=add(label,'select','');
   select.setAttribute('aria-label','目的站');
+  const search=add(label,'input','');
+  search.type='search';search.placeholder='搜索站名、机场或街区';search.setAttribute('aria-label','查找车站');
+  label.insertBefore(search,select);
   const groups=['干线',...towns].map(t=>{const g=add(select,'optgroup','');g.label=t;return g});
-  for(const [name,stop] of stops)if(name!==from)add(groups[(stop.city??-1)+1],'option',name).value=name;
-  select.value=to;select.onchange=()=>{to=select.value;plan()};
+  function list(){
+   for(const g of groups)g.replaceChildren();
+   const term=search.value.trim();
+   for(const [name,stop] of stops)if(name!==from&&(!term||name.includes(term)))
+    add(groups[(stop.city??-1)+1],'option',name).value=name;
+   select.value=to;
+   if(term&&select.selectedIndex<0)select.insertBefore(new Option(select.options.length?'选择匹配的站点':'没有匹配站点','',true,true),select.firstChild)
+  }
+  list();search.oninput=()=>{
+   select.querySelector(':scope > option')?.remove();list()
+  };
+  select.onchange=()=>{if(select.value){to=select.value;plan()}};
   const first=legList[0].line;
   draw(first.mode,first.color);
   let prev;
@@ -118,9 +165,17 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   }
   note('免费接驳至起点 · '+legList.length+' 站 · 乘车动画约 '+legList.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
   btn(panel,'上车出发',()=>{trip=legList.slice();ride()}).className='primary';
+  if(stops.get(from)?.mode){
+   const mode=stops.get(from).mode;
+   const row=add(panel,'div',mode==='航空'?'直飞航班':'本站高铁');add(row,'br','');
+   for(const line of connections.filter(r=>r.mode===mode&&r.path.includes(from))){
+    const dest=line.path.find(n=>n!==from);
+    btn(row,line.name+' → '+dest,()=>{to=dest;plan(line);panel.scrollTop=0})
+   }
+  }
   add(panel,'h3','干线与当前接驳 · 其余线路可从目的站选择');
   for(const line of lines){
-   if(line.city!=null&&!line.path.includes(to)&&line.path[1]!==from)continue;
+   if(line.city!=null&&!line.path.includes(to)&&!line.path.includes(from))continue;
    const row=add(panel,'div',line.mode+' · '+line.name);row.style.borderColor=line.color;
    add(row,'br','');
    for(const name of line.path)btn(row,name,()=>{to=name;plan(line);panel.scrollTop=0}).disabled=name===from
@@ -267,13 +322,28 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
    }
   })
  }
- btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'私家车',carsPage);
+ function intercity(){
+  reset('高铁与航空');
+  draw('高铁','#25658b');
+  note('搭接驳车到站外，步行进大厅，走到检票口或登机口乘车。也可以直接规划换乘。');
+  for(const [i,town] of towns.entries()){
+   add(panel,'h3',town);
+   for(const q of terminals.filter(station=>station.city===i)){
+    const row=add(panel,'div',q.name+' · '+(q.mode==='航空'?'机场':'高铁站'));
+    row.style.borderColor=q.mode==='航空'?'#287574':'#336494';add(row,'br','');
+    btn(row,'接驳到'+q.name,()=>{dialog.close();arrive(q)});
+    if(q.name!==from)btn(row,'规划到站路线',()=>{to=q.name;plan();panel.scrollTop=0})
+   }
+  }
+  panel.scrollTop=0
+ }
+ btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'高铁与航空',intercity);btn(modes,'私家车',carsPage);
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
  dialog.onclose=()=>cancelAnimationFrame(frame);
  return (station,mode)=>{
   ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position();from=station?.name||nearest(x,y).name;
-  boarding=railways.find(r=>r.mode===mode&&r.path.includes(from))||null;
+  boarding=lines.find(r=>r.mode===mode&&r.path.includes(from))||null;
   if(boarding){
    const idx=boarding.path.indexOf(from);
    to=boarding.path[idx+1]||boarding.path[idx-1]

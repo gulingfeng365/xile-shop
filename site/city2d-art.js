@@ -217,13 +217,49 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
 
 
 // Use the same facades, glass, planters and pitched tile roofs at street scale.
-function facade({u,v,w,h,name,use,variant,site,closed,sector,branch}){
+function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal}){
   const l=u-w/2,t=v-h;
   const [wall,k,a]=[
     ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
     ['#f2ac66','#7a4641','#ae5940'],['#abc9ba','#285766','#49868a']
   ][use==='healthcare'?1:variant];
   r(u-39,v-8,78,v>400?78:54,'#ead8b1',6);
+  if(terminal){
+   const air=terminal==='航空',trim=air?'#267671':'#285e89';
+   house(l,t,w,h,'#ffdfa5');
+   for(let x=l+8;x<l+w-8;x+=21){
+    r(x,t+9,19,h-20,'#336469',2);
+    for(let y=t+12;y<v-24;y+=27){
+     r(x+2,y,15,22,'#86c0bb');poly('#c8e5cf99',x+2,y+16,x+14,y,x+17,y,x+2,y+21)
+    }
+   }
+   for(const d of [-1,1]){
+    r(u+d*85-6,t,12,h,'#f6c378',3);r(u+d*85-4,t,4,h,'#ffe8b4');
+   }
+   if(air){
+    r(u+70,t-72,23,73,'#d99a57',4);r(u+74,t-72,12,73,cream,3);
+    poly(ink,u+53,t-74,u+110,t-74,u+99,t-49,u+64,t-49);
+    for(let j=0;j<4;j++)r(u+61+j*11,t-70,8,14,'#7fc2c6');
+    r(u+51,t-81,60,9,trim,5);r(u+80,t-101,3,21,ink);o(u+81,t-102,4,4,'#ea614b');
+    poly(trim,l-7,t-21,u,t-5,l+w+7,t-21,l+w+2,t+9,l-2,t+9);
+    poly('#85bfb5',l-7,t-21,l+8,t-37,u,t-18,l+w-9,t-37,l+w+7,t-21,u,t-5)
+   }else{
+    for(let k=0;k<3;k++){
+     const x=l+37+k*75;
+     o(x,t,39,34,trim);o(x,t,34,28,'#75b4ba');o(x,t,27,22,'#aed4cf');
+     for(let dx=-18;dx<=18;dx+=9)r(x+dx,t-19,2,20,trim);
+    }
+    r(l-6,t-3,w+12,12,trim,3);o(u,t,17,17,ink);o(u,t,14,14,cream);
+    line(u,t,u-6,t-7,ink);line(u,t,u+9,t-4,ink)
+   }
+   r(u-37,v-46,74,46,ink,3);
+   for(const x of [u-33,u+2]){r(x,v-41,31,41,'#bce1ce');r(x+4,v-36,23,31,'#428088')}
+   poly('#caa062',l-4,v-57,l+6,v-73,l+w-6,v-73,l+w+4,v-57);
+   r(l-4,v-59,w+8,28,trim,4);r(l-3,v-34,w+6,3,'#eeb35b');
+   text((air?'✈  ':'G  ')+name,u,v-47,16,cream);
+   for(const d of [-1,1]){r(u+d*61-3,v-31,6,32,ink);planter(u+d*90-16,v-5,32)}
+   return
+  }
   if(site){
     r(l,t,w,h,'#c79e70',10);
     for(let x=l;x<l+w;x+=32){r(x,t-20,6,h+20,'#825633');line(x,t+45,x+32,t,'#ffe69b',4)}

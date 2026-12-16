@@ -35,7 +35,7 @@ export function tramAction(s,p,a,check,log){
  // acceleration and dwell time it takes over 15 seconds at 480 units/s.
  check(s.now-q.depart>=15*50000&&s.now-q.last<=12*50000,'尚未到站或刚恢复在线，请稍后再开门');
  const city=q.city,d=s.districts[city],operator=s.firms[city*12+8];
- const stops=avenues[city*2].stops;
+ const stops=avenues[city*2].express;
  q.depart=s.now;q.leg++;
  const index=Math.min(q.leg,14-q.leg),stop=stops[index];
  let riders=0;

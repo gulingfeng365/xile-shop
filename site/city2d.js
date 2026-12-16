@@ -1,3 +1,4 @@
+import {stationSign,terminalHall} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -387,7 +388,7 @@ function pinch(e){
 }
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);
 function subway(tile){
- stop();clearInput();metro=tile.avenue.station;locationId='metro-'+tile.key;floor=1;
+ stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;
  x=420;y=470;
  room={service:[420,220,'候车区','乘地铁',[280,83,276,122]],
   transfer:[181,409,'换乘大厅','查询换乘',[105,414,150,62]],
@@ -395,7 +396,14 @@ function subway(tile){
  locNames[locationId]=metro.name+' · 地铁';locNames.service='候车区';
  locNames.transfer='换乘大厅';guideLines.transfer='查找其他线路。';
  guideLines.service='沿站台黄线内侧候车。';locNames.exit='A 口';guideLines.exit='出站回到大道。';
- destinations();refresh();tell('已进站，过闸后到候车区上车。')
+ if(metro.mode){
+  const air=metro.mode==='航空',gate=air?'登机口':'检票口';
+  room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
+  locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
+  guideLines.service='走到'+gate+'选择目的地。';
+  room.exit[2]='出站'
+ }
+ destinations();refresh();tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
 }
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
@@ -424,7 +432,7 @@ function interact(){
   }
   if(k.startsWith('metro-')){subway(world.at(x,y));return}
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
-  if(inMetro()&&k!=='exit'){openTransit(metro,k==='service'?'地铁':null);return}
+  if(inMetro()&&k!=='exit'){openTransit(metro,k==='service'?metro.mode||'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
     if(event)society.open(event.city,event.sector,undefined,6);
@@ -608,7 +616,9 @@ function draw(t){
    }
   }
   if(inMetro()){
-   subwayScene(ctx,metro,streetTime);visible.push(pois());
+   if(metro.mode)terminalHall(ctx,metro,streetTime);
+   else subwayScene(ctx,metro,streetTime);
+   visible.push(pois());
    for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2)
   }
   else if(indoor()){ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);visible.push(pois())}
@@ -648,6 +658,10 @@ function draw(t){
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
+   if(tile.terminal||tile.subway){
+    const [x,y]=tile.stops['metro-'+tile.key];
+    actors.push({x,y:y-8,draw:()=>stationSign(ctx,tile)})
+   }
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
@@ -1866,7 +1880,7 @@ function button(label,action){
 function transportTime(){return society?.live()?society.sceneTime()/50:performance.now()}
 const openTransit=transport({
  clock:transportTime,
-  position:()=>[x,y],garage:()=>garage,
+  position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
   attempt:(model,city)=>{
    if(car)setCar(false);
@@ -1896,7 +1910,7 @@ const openTransit=transport({
     const tile=world.at(i*width,originY(j));
     setWaypoint(null);[x,y]=street[tile.key?'stop'+tile.key:'bus'];trail=[];throttle=0;
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
-    if(mode==='地铁'&&tile.stops['metro-'+tile.key]){subway(tile);return}
+    if((mode==='地铁'||mode==='航空'||mode==='高铁')&&tile.stops['metro-'+tile.key]){subway(tile);return}
     destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });

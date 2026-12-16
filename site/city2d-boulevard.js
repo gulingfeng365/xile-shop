@@ -1,3 +1,4 @@
+import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {section,railClock,railways,railY,rail} from './city2d-corridors.js';
@@ -204,9 +205,9 @@ export function trackScene(c,tile,t,direction,actors){
    if(direction===d)continue;
    const clock=railClock(t,d);
    const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
-   const travel=f*f*(3-2*f)*1512;
+   const travel=f*f*(3-2*f)*1260;
    for(const offset of [0]){
-    const u=((631+(4-road.n)*840+travel*d)%1512+1512)%1512;
+    const u=((631+(4-road.n)*840+travel*d)%1260+1260)%1260;
     if(u>=840)continue;
     const v=railY(d);
     const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
@@ -296,7 +297,7 @@ export function footbridge(c,tile){
 }
 
 export function subwayScene(c,station,t){
- const {city,name}=station,route=railways[2*city+1];
+ const {city,name}=station,route=station.rail?railways[2*city+1]:connections.find(q=>q.mode==='地铁'&&q.path.includes(name))||railways[2*city+1];
  const clock=railClock(t);
  c.save();
  rect(c,0,0,840,560,'#243e3b');

@@ -11,14 +11,20 @@ const plans=[
 ];
 export const railways=[],avenues=[],stations=[];
 for(const [city,[left,j,fast,road,express,hub,locations]] of plans.entries()){
- const names=locations.split(' ');
- const line=names.map((name,n)=>({name,city,i:left+4+9*n,j,index:n,rail:true,road}));
+ const old=locations.split(' ');
+ const infill=[
+  '杏林书院 梧桐园 朱雀台 文庙南 白塔公园 美术馆 柳堤 清河桥 杏林剧院 文化街 运动公园 东城展馆 站前里 喜乐东广场',
+  '海港公园 远洋街 灯船码头 海风里 旧港仓库 红砖厂 滨江剧院 白沙南 铁路新村 信号楼 灯塔公园 轮渡街 临港路 航运大厦',
+  '松溪北门 茶岭路 茶市东 森林书屋 植物园 鹿鸣桥 白鹭洲东 湖滨公园 牧场西 松林路 山麓茶园 芦汀渡口 温泉街 汤泉广场'
+ ][city].split(' ');
+ const names=old.flatMap((name,n)=>[name,...infill.slice(n*2,n*2+2)]);
+ const line=names.map((name,n)=>({name,city,i:left+4+3*n,j,index:n,rail:true,road}));
  stations.push(...line);
- const avenue={city,left,j,road,stops:line,tram:true};
+ const avenue={city,left,j,road,stops:line,express:line.filter(s=>s.index%3===0),tram:true};
  const bypass={city,left,j:fast,road:express,stops:[],tram:false};
  avenues.push(avenue,bypass);
  railways.push({mode:'有轨电车',name:['杏林 T1','海港 T2','松溪 T3'][city],path:names,color:['#bd5236','#176f77','#468052'][city],seconds:4,railCity:city},
-   {mode:'地铁',name:['喜乐 3 号线','云埠 1 号线','松泽 1 号线'][city],path:[hub,names[0],names[3],names[5],names[7]],color:['#447b93','#9d543a','#466d61'][city],seconds:3,railCity:city})
+   {mode:'地铁',name:['喜乐 3 号线','云埠 1 号线','松泽 1 号线'][city],path:[hub,...names],color:['#447b93','#9d543a','#466d61'][city],seconds:3,railCity:city})
 }
 export function corridor(i,j){
  const route=avenues.find(q=>j===q.j&&i>=q.left&&i<q.left+72);
@@ -61,8 +67,7 @@ export function shapeAvenue(tile,i,j,road){
  }
  if(station){
   add('tram-'+id,562,201,'有轨电车','在'+station.name+'乘电车',[530,141,62,59]);
-  if([0,3,5,7].includes(station.index))
-   add('metro-'+id,747,197,'地铁入口','进入'+station.name+'地铁站',[696,130,107,59])
+  add('metro-'+id,747,197,'地铁入口','进入'+station.name+'地铁站',[696,130,107,59])
  }
 }
 // Progressive tapers make the arterial join its two-lane continuation.

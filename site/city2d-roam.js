@@ -1,3 +1,4 @@
+import {terminalAt,stationDoors} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
 import {skyline} from './city2d-towers.js';
 import {corridor,shapeAvenue} from './city2d-corridors.js';
@@ -143,6 +144,13 @@ export function expand(world,years,register){
     // across the water when a civic quarter shares the harbour tile.
     if(harbor&&plan)plan.bend=0;
     const arterial=corridor(i,j),network=planRoads(i,j,plan,arterial);
+    const terminal=terminalAt(i,j);
+    if(terminal){
+     const p=plots[terminal.slot];
+     p.plot.plotId='metro-'+key;
+     p.plot.terrain='urban';
+     p.b={name:terminal.name,use:'civic',height:terminal.slot<2?168:94}
+    }
     const tile=makeBlock(i,j,key,plots,world.venues,plan);
     if(area){
       tile.place=plan;
@@ -157,6 +165,7 @@ export function expand(world,years,register){
     if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
     if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}
     prepareRoad(tile,network);
+    stationDoors(tile,i,j);
     if(harbor){
       tile.harbor=true;
       tile.trees=tile.trees.filter(([,v])=>v>190);
