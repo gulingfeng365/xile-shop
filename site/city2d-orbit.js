@@ -91,6 +91,9 @@ function footprint(lot){
  if(lot.original)return {home:129,shop:136,school:119,bank:117}[lot.plotId];
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
+export function behindTrack({axis,cross},bearing){
+ return cross*Math.cos(axis+bearing)>0
+}
 export function streetscape({treeStamp,frontStamp,trees,original}){
  const stamps=new Map();
  function building(c,lot,X,Y,a,night,hits){
@@ -311,9 +314,9 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   }
   c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
  }
- return function draw(c,blocks,cam,x,y,night,w,h,actors,t){
+ return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
-  const focus=[[0,0]];
+  const focus=railLayer?[]:[[0,0]],behind=[];
   for(const actor of actors)if(actor.focus){
    for(const [u,v] of actor.focus){
     const [dx,dy]=rotate(u-x,v-y,a);
@@ -322,7 +325,15 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   }
   function add(u,v,r,t,draw,depth=0,foot={}){
    const [i,raw]=rotate(u-x,v-y,a),j=raw*groundPitch;
-   if(Math.abs(i)<W+r&&j>-H-r&&j<H+t)items.push({i,j,draw,depth:j+depth,u,v:v-(foot.inset||0),rx:foot.rx||8,ry:foot.ry||6,long:foot.long,facade:foot.facade})
+   if(Math.abs(i)>=W+r||j<=-H-r||j>=H+t)return;
+   let group=items;
+   if(railLayer&&!foot.long){
+    const p=railLayer.alignment.project(u,v-(foot.inset||0));
+    // An elevated deck projects over the far verge. Paint the distant
+    // bank first so tree crowns and bus signs cannot sit on the rails.
+    if(behindTrack(p,a))group=behind
+   }
+   group.push({i,j,draw,depth:j+depth,u,v:v-(foot.inset||0),rx:foot.rx||8,ry:foot.ry||6,long:foot.long,facade:foot.facade})
   }
   for(const b of blocks){
    for(const l of b.key?b.lots:homes){
@@ -342,7 +353,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    // physical kerb instead of baking it into the foreshortened ground.
    if(b.key&&!b.avenue){
     const stop=b.stops['stop'+b.key];
-    if(stop)add(stop[0],stop[1]-20,40,75,(i,j)=>{
+    if(stop&&!b.omitted?.pole)add(stop[0],stop[1]-20,40,75,(i,j)=>{
      rect(c,'#254840',i-3,j-66,6,66);
      rect(c,'#24463f',i-26,j-68,52,27);
      rect(c,'#f8d581',i-24,j-66,48,23);
@@ -351,11 +362,11 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     });
     if(!b.lake){
      const spine=b.network?.spine;
-     add(b.x+(spine?65:95),b.y+b.dy+190,34,25,(i,j)=>{
+     if(!b.omitted?.bench)add(b.x+(spine?65:95),b.y+b.dy+190,34,25,(i,j)=>{
       for(const x of [-24,20])rect(c,'#533c28',i+x,j-14,4,14);
       rect(c,'#9c522c',i-30,j-19,60,11);rect(c,'#efaa50',i-30,j-9,60,5)
      });
-     add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
+     if(!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
       rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
       rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
      })
@@ -376,6 +387,11 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    c.save();c.scale(1,groundPitch);c.rotate(a);c.translate(-x,-y);actor.draw();c.restore()
   },0,actor);
   c.save();c.translate(x,y);stand(c);
+  if(railLayer){
+   for(const obj of orderScene(behind,a))obj.draw(obj.i,obj.j);
+   c.restore();railLayer.draw();
+   c.save();c.translate(x,y);stand(c)
+  }
   for(const obj of orderScene(items,a))obj.draw(obj.i,obj.j);
   c.restore();return hits
  }

@@ -183,10 +183,47 @@ export function railPlantings(tile){
   if(at< -800||at>r.length+800)continue;
   const {surface}=railProfile(r,[tile],at-800,at+800);
   if(!surface.length)continue;
-  tile.trees=tile.trees.filter(([u,v])=>{
-   const {at:t,cross}=r.project(tile.x+u,tile.y+v);
-   if(Math.abs(cross)>155)return true;
-   return !surface.some(([a,b])=>t>=a-24&&t<=b+24)
-  })
+  const clear=(u,v,margin)=>{
+   const p=r.project(tile.x+u,tile.y+v);
+   return Math.abs(p.cross)>154+margin||!surface.some(([a,b])=>p.at>=a-margin&&p.at<=b+margin)
+  };
+  tile.trees=tile.trees.filter(([u,v])=>clear(u,v,42));
+  if(!tile.key||tile.avenue||tile.lake)continue;
+  // A bench or lamp must not survive as an invisible collision on the track.
+  tile.boxes=tile.boxes.filter(([u,v,w,h])=>{
+   if(w===22&&h===16)return clear(u+11,v+12,42);
+   const kind=w===60&&h===13?'bench':w===9&&h===20?'lamp':null;
+   if(!kind||clear(u+w/2,v+h/2,Math.hypot(w,h)/2))return true;
+   (tile.omitted??={})[kind]=true;
+   return false
+  });
+  const stop=tile.stops['stop'+tile.key];
+  if(!stop)continue;
+  const oldX=stop[0]-tile.x,oldY=stop[1]-tile.y;
+  if(clear(oldX+6,oldY-41.5,44)&&clear(oldX,oldY,14))continue;
+  const pole=tile.boxes.find(([u,v,w,h])=>w===48&&h===43&&u===oldX-18&&v===oldY-63);
+  if(!pole)continue;
+  // Keep the route ID. Prefer the same kerb, with the opposite side
+  // available where the railway runs along the entire northern footway.
+  const cy=tile.dy+280;
+  const sites=[];
+  for(const v of [cy-110,cy+115])for(const u of [55,165,245,308,538,600,697,780]){
+   if(!clear(u+6,v-21.5,44)||!clear(u,v+20,14)||Math.abs(u-420)<(tile.network?.spine?180:110))continue;
+   if(tile.boxes.some(box=>{
+    const [x,y,w,h]=box;
+    return box!==pole&&u+33>x&&u-21<x+w&&v+32>y&&v-46<y+h
+   }))continue;
+   sites.push({u,v,d:Math.hypot(u-oldX,v+20-oldY)})
+  }
+  const site=sites.sort((a,b)=>a.d-b.d)[0];
+  if(site){
+   pole[0]=site.u-18;pole[1]=site.v-43;
+   stop[0]=tile.x+site.u;stop[1]=tile.y+site.v+20;
+   stop[4]=[tile.x+pole[0],tile.y+pole[1],48,43]
+  }else{
+   // The stop remains accessible from the route list in a covered road.
+   tile.boxes=tile.boxes.filter(box=>box!==pole);
+   (tile.omitted??={}).pole=true
+  }
  }
 }

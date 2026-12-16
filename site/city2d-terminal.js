@@ -303,12 +303,14 @@ export function cabFraming(route,orbit,width,scale){
  const margin=Math.min(width*.24,consist.width*scale);
  return Math.sign(dx)*Math.max(0,Math.abs(dx)*scale+margin-width/2)
 }
-export function followTrain(c,route,vehicle){
+export function followTrain(c,route,vehicle,actors=null){
  const {cars,pitch,scale}=consist;
  const {x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[],piers=[],
   alignment,at,direction=1}=route;
  const tunnel=bore.length>0;
- if(alignment&&!tunnel)paintAlignment(c,alignment,surface,piers,route.underpasses);
+ if(alignment&&!tunnel){
+  if(!actors)paintAlignment(c,alignment,surface,piers,route.underpasses)
+ }
  else if(tunnel){
   // One bore per running direction. Cutaway spans are relative to the
   // camera, whereas clipping the coaches uses absolute chainage.
@@ -323,19 +325,28 @@ export function followTrain(c,route,vehicle){
   if(!clips.some(([a,b])=>a<s+pitch/2&&b>s-pitch/2))continue;
   const p=alignment?runningPoint(alignment,s,direction):{x:x+offset*Math.cos(axis),y:y+offset*Math.sin(axis),axis};
   const angle=p.axis+(direction<0?Math.PI:0);
-  c.save();c.translate(p.x,p.y);
-  if(!tunnel)liftDeck(c,alignment?alignment.grade(s).rise:1);
-  c.rotate(p.axis);
-  c.beginPath();
-  for(const [a,b] of clips)c.rect(a-s,-240,b-a,480);
-  c.clip();
-  for(const d of [-1,1]){
-   if(j-d<0||j-d>=cars)continue;
-   box(c,d*direction*pitch/2-14,-29,28,58,ink,5)
-  }
-  c.rotate(-p.axis);c.scale(scale,scale);
-  vehicle(c,0,0,angle+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1,section});
-  c.restore()
+  // A coach can be behind a different building than the cab.
+  // Draw the track on the ground, then sort each car with the street.
+  const draw=()=>{
+   c.save();c.translate(p.x,p.y);
+   if(!tunnel)liftDeck(c,alignment?alignment.grade(s).rise:1);
+   c.rotate(p.axis);
+   c.beginPath();
+   for(const [a,b] of clips)c.rect(a-s,-240,b-a,480);
+   c.clip();
+   for(const d of [-1,1]){
+    if(j-d<0||j-d>=cars)continue;
+    box(c,d*direction*pitch/2-14,-29,28,58,ink,5)
+   }
+   c.rotate(-p.axis);c.scale(scale,scale);
+   vehicle(c,0,0,angle+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1,section});
+   c.restore()
+  };
+  if(actors){
+   const u=Math.abs(Math.cos(angle)),v=Math.abs(Math.sin(angle));
+   actors.push({x:p.x,y:p.y,range:pitch/2+deckHeight,long:true,
+    rx:(pitch*u+consist.width*v)/2,ry:(pitch*v+consist.width*u)/2,draw})
+  }else draw()
  }
 }
 

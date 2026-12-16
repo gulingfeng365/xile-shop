@@ -664,7 +664,10 @@ function trainLandscape(t){
    ctx.restore()
   }
 
- const {surface,underground,piers,underpasses}=railProfile(r,blocks,at-3200,at+3200);
+ // Bound the visible rail in world space, including the camera lead,
+ // sloping deck and the width of the road cut at each end.
+ const span=420+Math.hypot(Math.max(cam.sx,size.w-cam.sx),size.h/(2*cam.pitch))/cam.scale;
+ const {surface,underground,piers,underpasses}=railProfile(r,blocks,at-span,at+span);
 
  if(underground.some(([a,b])=>a<=at&&at<=b)){
   ctx.restore();
@@ -672,8 +675,11 @@ function trainLandscape(t){
  }
  canvas.dataset.railGrade=grade.type;
  canvas.dataset.railView='street';
- const train={x,y,range:3500,draw:()=>followTrain(ctx,{...trainRide,surface,piers,underpasses},transitVehicle)};
- orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,[train],t);
+ const coaches=[];
+ followTrain(ctx,{...trainRide,surface,piers,underpasses},transitVehicle,coaches);
+ orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,coaches,t,{
+  alignment:r,draw:()=>paintAlignment(ctx,r,surface,piers,underpasses)
+ });
  ctx.restore()
 }
 function draw(t){

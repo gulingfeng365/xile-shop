@@ -23,7 +23,7 @@ test('Eight coaches, consistent gauge and enough time to finish before a return 
 });
 test('Every building intersecting a rail corridor has a covered crossing, even after local construction',()=>{
  const world=expand(region(simulate(0)),0,()=>{});
- let supports=0,inspected=0,covered=0,total=0,tunneled=0;
+ let supports=0,furniture=0,underpassStops=0,inspected=0,covered=0,total=0,tunneled=0;
  for(const r of railAxes){
   const seen=new Set(),buildings=[];
   for(let t=0;t<r.length+240;t+=240){
@@ -46,7 +46,17 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
     for(const [u,v] of tile.trees){
      const at=stationing(r,tile.x+u,tile.y+v);
      const {cross}=r.project(tile.x+u,tile.y+v);
-     if(Math.abs(cross)<150)assert.ok(!profile.surface.some(([a,b])=>a<=at&&at<=b),r.name+' tree '+key)
+     if(Math.abs(cross)<196)assert.ok(!profile.surface.some(([a,b])=>a<=at&&at<=b),r.name+' tree '+key)
+    }
+    if(tile.key&&!tile.avenue&&!tile.lake){
+     if(tile.omitted?.pole)underpassStops++;
+     for(const [u,v,w,h] of tile.boxes){
+      if(!(w===60&&h===13||w===9&&h===20||w===48&&h===43))continue;
+      furniture++;
+      const {at,cross}=r.project(tile.x+u+w/2,tile.y+v+h/2);
+      if(Math.abs(cross)<154+Math.hypot(w,h)/2)
+       assert.ok(!profile.surface.some(([a,b])=>a<=at&&at<=b),r.name+' furniture '+key)
+     }
     }
     for(const lot of tile.lots){
      if(!lot.use&&!lot.site)continue;
@@ -57,7 +67,7 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
       const x=tile.x+lot.u+u,y=tile.y+lot.v+v;
       points.push([stationing(r,x,y),r.project(x,y).cross])
      }
-     if(points.every(p=>p[1]>70)||points.every(p=>p[1]<-70))continue;
+     if(points.every(p=>p[1]>154)||points.every(p=>p[1]<-154))continue;
      const start=Math.min(...points.map(p=>p[0])),end=Math.max(...points.map(p=>p[0]));
      if(end<0||start>r.length)continue;
      assert.ok(profile.surface.every(([l,h])=>h<=start||l>=end),r.name+' '+lot.plotId);
@@ -71,7 +81,7 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
  }
  assert.ok(covered>0&&tunneled>0&&tunneled<total);
  assert.ok(supports>0);
- console.log({supports,inspected,covered,km:kilometres(total),boreKm:kilometres(tunneled)});
+ console.log({supports,furniture,underpassStops,inspected,covered,km:kilometres(total),boreKm:kilometres(tunneled)});
  const r=railAxes[0],tile={...r.at(70000),lots:[]};
  assert.deepEqual(railProfile(r,[tile],69800,70200).surface,[[69800,70200]]);
  tile.lots.push({u:0,v:0,w:220,h:130,site:'new'});
@@ -160,4 +170,24 @@ test('Skew crossings follow the street centre and covered roads have no duplicat
  const b=r.at((r.bridges[0].start+r.bridges[0].end)/2);
  const elevated=railProfile(r,[{...tile,lots:[],x:b.x-420,y:b.y-280}],0,r.length);
  assert.equal(elevated.underpasses.length,0)
+});
+
+test('Street rendering queues individual coaches at their actual locations in both directions',()=>{
+ const r=railAxes.find(a=>a.name==='G102'),at=3.5*24000;
+ for(const from of [r.from,'return']){
+  const direction=from===r.from?1:-1;
+  const pose=trainPosition(r,from,direction===1?at/r.length:1-at/r.length,0,consist.pitch);
+  const actors=[],renders=[];
+  const c=new Proxy({orbit:Math.PI/4},{get:(obj,key)=>obj[key]??(()=>{})});
+  followTrain(c,{...pose,focus:0,surface:[[at-1800,at+1800]]},(...args)=>renders.push(args),actors);
+  assert.equal(renders.length,0);
+  assert.equal(actors.length,4);
+  for(const q of actors){
+   assert.ok(q.long&&q.rx>0&&q.ry>0);
+   assert.ok(Math.abs(Math.abs(r.project(q.x,q.y).cross)-60)<1);
+   q.draw()
+  }
+  assert.equal(renders.length,4);
+  assert.equal(renders.filter(v=>!v.at(-1).coach).length,1)
+ }
 });

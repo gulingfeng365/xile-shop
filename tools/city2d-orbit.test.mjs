@@ -76,3 +76,12 @@ test('Overlapping parcels retain visible click order and unique long press choic
  assert.deepEqual(hitFace(faces,20,20,true),['cafe','shop']);
  assert.deepEqual(hitFace(faces,50,50,true),[])
 });
+test('The far bank is occluded by the deck and swaps sides after a half turn',async()=>{
+ const {behindTrack}=await import('../site/city2d-orbit.js');
+ for(let n=0;n<16;n++)for(const axis of [.23,1.55,2.13]){
+  const a=radians(n),p={axis,cross:199};
+  assert.equal(behindTrack(p,a),Math.cos(axis+a)>0);
+  assert.notEqual(behindTrack(p,a),behindTrack(p,a+Math.PI));
+  assert.notEqual(behindTrack(p,a),behindTrack({...p,cross:-p.cross},a))
+ }
+});
