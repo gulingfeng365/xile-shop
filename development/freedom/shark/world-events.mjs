@@ -1,0 +1,69 @@
+// Stored inside the existing world snapshot, with its receipt in the same batch.
+// This is a bounded private relay, not the canonical bank or public news archive.
+const MAX_EVENTS=512,MAX_DEPTH=8;
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const id=s=>typeof s==='string'&&s.length>0&&s.length<=160&&!/[\u0000-\u001f]/.test(s);
+const sourceFor=(actor,receipt)=>JSON.stringify([actor,receipt]);
+
+function payload(kind,data) {
+ if(kind==='item.purchased'&&integer(data?.firm)&&integer(data?.sector)&&integer(data?.amountMinor)&&data.amountMinor>0)
+  return {firm:data.firm,sector:data.sector,amountMinor:data.amountMinor};
+ if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
+  return {firm:data.firm,role:data.role};
+ if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
+  return {firm:data.firm,role:data.role};
+ throw new Error('world event payload invalid');
+}
+
+export function appendWorldEvent(state,{kind,actor,receipt,worldMs,data,parentId=null}) {
+ if(!id(actor)||!id(receipt)||!integer(worldMs)) throw new Error('world event identity invalid');
+ const body=payload(kind,data),source=sourceFor(actor,receipt);
+ const stream=state.worldEventRelay??{schema:1,events:[]};
+ if(stream.schema!==1||!Array.isArray(stream.events)||stream.events.length>MAX_EVENTS)
+  throw new Error('world event relay invalid');
+ const existing=stream.events.find(e=>e.source===source);
+ if(existing) {
+  if(existing.kind!==kind||existing.worldMs!==worldMs||existing.parentId!==parentId||
+     JSON.stringify(existing.data)!==JSON.stringify(body)) throw new Error('world event source conflict');
+  return existing;
+ }
+ if(stream.events.length>=MAX_EVENTS) throw new Error('world event relay requires archiving');
+ const tail=stream.events.at(-1);
+ if(tail&&(!integer(tail.sequence)||worldMs<tail.worldMs)) throw new Error('world event clock rollback');
+ const parent=parentId===null?null:stream.events.find(e=>e.id===parentId&&e.actor===actor);
+ if(parentId!==null&&(!parent||!integer(parent.depth)||parent.depth>=MAX_DEPTH))
+  throw new Error('world event parent missing or depth exceeded');
+ const sequence=(tail?.sequence??0)+1;
+ if(!integer(sequence)) throw new Error('world event sequence exhausted');
+ const event={id:'world-event-'+sequence,sequence,kind,actor,source,worldMs,parentId,depth:parent?parent.depth+1:0,
+  confidence:'confirmed',visibility:'participant',data:body};
+ state.worldEventRelay={schema:1,events:[...stream.events,event]};
+ return event;
+}
+
+// Caller must have resolved the principal from the existing authenticated session.
+export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32}={}) {
+ if(!id(authenticatedActor)||!integer(after)||!integer(limit)||limit<1||limit>64) return [];
+ return (state.worldEventRelay?.events??[]).filter(e=>e.actor===authenticatedActor&&e.sequence>after)
+   .slice(0,limit).map(({id,sequence,kind,worldMs,parentId,confidence,data})=>
+    ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
+}
+
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob}) {
+ const base={actor,receipt:command.request,worldMs};
+ if(command.type==='shop'&&delta<0) {
+  const f=state.firms[command.firm];
+  if(f) return appendWorldEvent(state,{...base,kind:'item.purchased',
+   data:{firm:command.firm,sector:f.sector,amountMinor:-delta}});
+ }
+ if(command.type==='apply') {
+  const p=state.people[actor];
+  if(p?.firm===command.firm&&p.role===command.role)
+   return appendWorldEvent(state,{...base,kind:'job.started',data:{firm:p.firm,role:p.role}});
+ }
+ if(command.type==='quit'&&integer(previousJob?.firm)&&integer(previousJob?.role)) {
+  const p=state.people[actor];
+  if(!integer(p?.firm)) return appendWorldEvent(state,{...base,kind:'job.left',data:previousJob});
+ }
+ return null;
+}
