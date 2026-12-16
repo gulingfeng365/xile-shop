@@ -1,3 +1,4 @@
+import {leisureAction} from './leisure.mjs';
 import {planDay,runErrands} from './daybook.mjs';
 import {attendance,finishShift} from './attendance.mjs';
 import {activeRoutines,advanceOutings,outingAction} from './outings.mjs';
@@ -295,6 +296,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
+ else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log);
  else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);

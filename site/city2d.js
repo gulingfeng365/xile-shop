@@ -1,3 +1,4 @@
+import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
@@ -848,7 +849,7 @@ function draw(t){
   for(const p of crowd){
    // Keep the participant clickable immediately after closing the activity.
    if(p.id===sports.active())continue;
-   const dance=!p.gesture&&gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175;
+   const dance=!p.gesture&&(p.hobby===3||gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175);
    const impact=combat.hits.get(p.id);
    const [u,v,bounce]=paintOffset(p,impact);
    aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
@@ -863,6 +864,9 @@ function draw(t){
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
      bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
+    if(!bounce&&!p.gesture&&p.hobby!=null){
+     ctx.save();ctx.translate(u,v);stand(ctx);drawHobby(ctx,p.hobby,t);ctx.restore()
+    }
     if(!bounce&&!p.gesture&&p.activity==='给家人留话'){
      ctx.save();ctx.translate(u,v);stand(ctx);
      // A folded note with three strokes and a pencil that travels along it.
@@ -885,7 +889,7 @@ function draw(t){
     }
     if(watching?.id===p.id||p.activity==='一起吃饭'||p.activity==='驻足聊天'){
      ctx.save();ctx.translate(u,v);stand(ctx);
-     const caption=p.name+' · '+p.activity;
+     const caption=p.name+' · '+p.activity+(p.hobby!=null&&!p.activity.startsWith('一起')?' · '+hobbies[p.hobby].action:'');
      ctx.font='bold 13px sans-serif';ctx.textAlign='center';
      const w=ctx.measureText(caption).width+18;
      ctx.fillStyle='#214d42';ctx.beginPath();ctx.roundRect(-w/2,-67,w,23,10);ctx.fill();
@@ -925,6 +929,9 @@ function draw(t){
        if(p.sidearm)armory.weapon(ctx,p.sidearm,facing,shot);
        else parcel(ctx,p.bundle);
        ctx.restore();
+      }
+      if(!bounce&&p.hobby!=null&&!p.sidearm&&p.bundle==null&&!p.item){
+       ctx.save();ctx.translate(u,v);stand(ctx);drawHobby(ctx,p.hobby,t);ctx.restore()
       }
       if(p.item&&!p.sidearm){
        ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
@@ -971,6 +978,8 @@ function draw(t){
    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
    if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt);return}
    const gesture=daily.key(),item=armory.held();
+   const hobby=activeHobby(data?.me.leisure?.active,{room:place,x,y},now);
+   canvas.dataset.hobby=hobbies[hobby]?.name||'';
    const shot=combat.shots.get(alias);
    const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1;
    const [u,v,bounce]=paintOffset({x,y},ownHit);
@@ -983,6 +992,7 @@ function draw(t){
    helper.paint(ctx,t);
    if(item)armory.weapon(ctx,item,facing,shot);
    else if(carried&&!carried.packed)parcel(ctx,carried.firm%12);
+   else if(!canvas.dataset.item&&!bounce)drawHobby(ctx,hobby,t);
    ctx.restore()
   }
   if(!scene&&!bridgeRide&&!sports.active())
@@ -1255,6 +1265,9 @@ function routineOptions(p){
  }));
  if(!indoor()&&!data.me.outing)add('陪你去'+p.destination,'walk');
  add('停下来聊聊','chat');
+ const interest=favorite(p.seed);
+ info.textContent+='\n爱好 · '+hobbies[interest].name+(bond?.souvenir&&bond.memory!==bond.souvenir?' · '+bond.souvenir:'');
+ add((p.hobby===interest?'加入':'约对方一起')+hobbies[interest].action,'hobby',{index:interest});
  const shop=data.firms.map((f,vendor)=>({f,vendor})).filter(({f})=>f.city===p.city&&f.sector===6&&f.open&&!f.sealed&&f.stock>0)
   .sort((a,b)=>b.f.stock-a.f.stock||a.vendor-b.vendor)[0];
  if(data.me.servings)add('分给对方一份餐点 · 还剩 '+data.me.servings+' 份','share');
@@ -2243,6 +2256,8 @@ const daily=everyday({meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
   if(!data)return actions;
+  if(selected?.peer&&selected.joinUntil&&group==='scene')
+   actions.push({label:'加入旅伴 · '+hobbies[selected.hobby].name,command:{type:'leisure',op:'join',index:selected.hobby,alias:selected.alias,until:selected.joinUntil}});
   if(selected?.activity&&group==='misconduct')actions.push({label:'拦住对方耽搁行程',command:{type:'outing',op:'interrupt',resident:selected.id}});
   if(selected?.activity&&group==='kind')actions.push({label:'停下来聊聊',command:{type:'outing',op:'chat',resident:selected.id}});
   if(selected?.activity&&group==='kind'&&data.me.servings)

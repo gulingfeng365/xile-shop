@@ -1,3 +1,4 @@
+import {hobbies,project,activeHobby} from './city2d-leisure.js';
 import {reaction} from './city2d-reactions.js';
 import {counters,emotes,cabinetVisit} from './city2d-jobs.js';
 
@@ -103,6 +104,37 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    modal.close();tell(result.me.history[0])
   }))
  }
+ function leisure(back){
+  const data=state(),book=data.me.leisure;
+  menu('我的闲暇','可以独自练习，也可开放给附近一位玩家。每天每项爱好记录一次练习和一次结伴。');
+  const notify=async(e,op,index)=>{
+   const b=e.currentTarget;b.disabled=true;
+   const response=await post({type:'leisure',op,index});
+   if(!modal.open||!choices.contains(b))return;
+   if(!response?.me){body.textContent=response?.error||'稍后再试';b.disabled=false;return}
+   modal.close();tell(response.me.history[0])
+  };
+  if(activeHobby(book?.active,location(),data.now)!=null)
+   choices.append(button('结束当前活动',e=>notify(e,'end')));
+  hobbies.forEach(({name},i)=>{
+   const skill=book?.skills[i];
+   choices.append(button(name+' · '+(skill?.days||0)+' 天',()=>{
+    menu(name,'今天的主题是《'+project(i,data.now)+'》。已练习 '+(skill?.days||0)+' 天，其中 '+(skill?.together||0)+' 天有旅伴。');
+    choices.append(button('独自练习',e=>notify(e,'solo',i)),
+     button('邀请附近玩家 · 40 秒',e=>notify(e,'host',i)),
+     button('换个爱好',()=>leisure(back)))
+   }))
+  });
+  if(book?.album.length)choices.append(button('翻看生活相册',()=>{
+   menu('生活相册','最近十二次活动');
+   for(const entry of book.album){
+    const line=document.createElement('div');line.className='actionHint';line.textContent=entry.line;choices.append(line)
+   }
+   choices.append(button('回到闲暇',()=>leisure(back)))
+  }));
+  choices.append(button('回到自由行动',back));
+  modal.scrollTop=0
+ }
  function gestures(target,group=groups[0]){
   const {room,x,y,counter:atShelf}=location(),data=state(),held=data?.me.carried;
   const lesson=classNow();
@@ -159,6 +191,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    });
    choices.append(b)
   }
+  if(data&&group===groups[2])choices.append(button('我的闲暇',()=>leisure(back)));
   if(lesson){
    body.textContent='银杏观察课 · '+(lesson.attending?'正在旁听':lesson.phase==='idle'?'等待入座':'课堂进行中')+
     ' · 课堂信任 '+(data.me.classTrust||0)+' · 缺勤 '+(data.me.absences||0);
@@ -223,7 +256,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   const picker=document.createElement('select');
   picker.setAttribute('aria-label','互动对象');
   picker.add(new Option(nearby.length?'选择附近的人':'附近暂时没有人',''));
-  for(const p of nearby)picker.add(new Option(p.name+' · '+(p.peer?'玩家':p.job||'街坊'),p.id));
+  for(const p of nearby)picker.add(new Option(p.name+' · '+(p.peer?(p.joinUntil?'邀请一起'+hobbies[p.hobby].action:'玩家'):p.job||'街坊'),p.id));
   picker.value=selected?.id||'';picker.disabled=!nearby.length;
   picker.onchange=()=>{
    gestures(nearby.find(p=>p.id===picker.value),group);

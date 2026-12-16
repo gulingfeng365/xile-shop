@@ -1,3 +1,5 @@
+import {favorite,hobbies,project} from '../../site/city2d-leisure.js';
+import {recordHobby} from './leisure.mjs';
 import {participantsNear} from './armory-impact.mjs';
 import {identity,second,day,delayAt} from '../../site/city2d-routine.js';
 import {profile} from '../../site/city2d-reactions.js';
@@ -80,6 +82,22 @@ export function outingAction(s,p,a,spot,check,quote){
   p.outing={id,name,destination:q.destination,entrance:q.entrance,door:q.door,
    after:s.now+3*second,until:s.now+(q.remaining+60)*second};
   return remember('一起去'+q.destination+'吧，到那里再聊。',0);
+ }
+ if(a.op==='hobby'){
+  const index=favorite(person.seed);
+  check(a.index===index,'请先问问对方的爱好');
+  if(bond.trust<0)return remember('今天我想自己待一会儿。',0);
+  if(q.activity==='代班'||q.activity==='在岗'||n?.energy<15)
+   return remember('现在抽不开身，晚点再约吧。',0);
+  pause(s,q,'一起'+hobbies[index].action,12,check);
+  s.routines[id].hobby=index;
+  recordHobby(s,p,index,spot,name,12);
+  const earned=bond.practice!==today;
+  bond.practice=today;
+  const memory='还记得我们一起'+hobbies[index].action+'《'+project(index,s.now)+'》吗？';
+  bond.souvenir=memory;
+  if(n&&earned)n.energy=Math.min(100,(n.energy??75)+3);
+  return remember(memory,earned?1:0)
  }
  if(a.op==='meal'||a.op==='share'){
   const share=a.op==='share',shop=!share&&mealVendor(s.firms,person.city);

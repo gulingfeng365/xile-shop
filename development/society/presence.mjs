@@ -1,3 +1,4 @@
+import {activeHobby} from '../../site/city2d-leisure.js';
 import {confinement,detentionRoom} from '../../site/city2d-law.js';
 import {emotes} from '../../site/city2d-jobs.js';
 import {specialPermit,permitted,fleet,colors,liveries} from '../../site/city2d-fleet.js';
@@ -73,6 +74,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
+  json_extract(e.body,'$.leisure.active') AS leisure,
   json_extract(e.body,'$.carried') AS carried,
   json_extract(e.body,'$.armory') AS armory,
   json_extract(e.body,'$.contests[0]') AS contest,
@@ -87,9 +89,17 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
  const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
   .map(({actor,...e})=>e);
  const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
- return {alias:row.alias,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,...p})=>{
+ return {alias:row.alias,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
   const {onlineSince,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
+  if(leisure&&!p.vehicle){
+   const session=JSON.parse(leisure);
+   const index=activeHobby(session,{...p,room},worldMs);
+   if(index!=null){
+    item.hobby=index;
+    if(session.open)item.joinUntil=session.until
+   }
+  }
   if(armory&&!p.vehicle){
    const {items,selected,case:police}=JSON.parse(armory);
    if(items[selected])item.sidearm=items[selected];

@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sandbox,guest} from './preview.mjs';
+import {presence} from './presence.mjs';
+import {processWorld} from './worker.mjs';
+import {act,advance,create} from './model.mjs';
+import {hobbies,favorite} from '../../site/city2d-leisure.js';
+import {identity,second,day} from '../../site/city2d-routine.js';
+
+const spot={x:160,y:200,room:'street'};
+test('Local invitations respect consent, exact room, fresh presence and the invitation timestamp',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ let now=3600000;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50});
+ const a=await guest(env.db),b=await guest(env.db),c=await guest(env.db);
+ const ping=(u,where=spot)=>presence(env.XILE_DB,u.id,where,Date.now(),now);
+ const send=(u,op,index=0,more={})=>processWorld(env,u.id,{type:'leisure',op,index,request:crypto.randomUUID(),...more});
+ const {alias}=await ping(a);await ping(b);
+ await send(a,'solo');
+ const invite={alias,until:now+40*second};
+ assert.equal((await ping(b)).nearby[0].joinUntil,undefined);
+ await assert.rejects(send(b,'join',0,invite),/附近/);
+ await send(a,'host');
+ const peer=(await ping(b)).nearby[0];
+ assert.equal(peer.joinUntil,invite.until);
+ assert.equal(peer.hobby,0);
+ assert.ok(!peer.album&&!peer.skills);
+ await ping(b,{...spot,x:650});
+ await assert.rejects(send(b,'join',0,invite),/附近/);
+ await ping(b,{...spot,room:'shop:1'});
+ await assert.rejects(send(b,'join',0,invite),/附近/);
+ await ping(b);
+ await assert.rejects(send(b,'join',0,{alias,until:1}),/切换/);
+ await send(b,'join',0,invite);
+ await ping(c);
+ await assert.rejects(send(c,'join',0,invite));
+ for(const u of [a,b]){
+  const book=(await processWorld(env,u.id)).me.leisure;
+  assert.equal(book.skills[0].days,1);
+  assert.equal(book.skills[0].together,1);
+  assert.match(book.album[0].line,/旅伴/);
+ }
+ now+=41*second;
+ assert.equal((await ping(b)).nearby[0].hobby,undefined);
+});
+test('Neighbors have stable interests and remember the project beyond chat',()=>{
+ const s=create(3600000),resident='ginkgo-0',index=favorite(identity(resident).seed);
+ const play=(op,i=index)=>act(s,'a',{type:'outing',op,index:i,resident},null,spot);
+ assert.throws(()=>play('hobby',(index+1)%8),/爱好/);
+ play('hobby');
+ const me=s.people.a;
+ assert.equal(s.routines[resident].hobby,index);
+ assert.match(me.leisure.album[0].line,/小禾/);
+ advance(s,s.now+13*second);
+ play('chat');
+ assert.match(me.streetBonds[resident].souvenir,/一起/);
+});
+test('Eight interests, a bounded diary and daily progression without currency inflation',()=>{
+ const s=create(0);
+ for(let d=0;d<3;d++){
+  for(let index=0;index<hobbies.length;index++){
+   for(let i=0;i<2;i++)assert.equal(act(s,'a',{type:'leisure',op:'solo',index},null,spot),0)
+  }
+  advance(s,s.now+day);
+ }
+ assert.equal(s.people.a.leisure.album.length,12);
+ for(const q of Object.values(s.people.a.leisure.skills))assert.equal(q.days,3);
+});
