@@ -1,3 +1,4 @@
+import {homeAccessError} from '../../site/city2d-build-access.js';
 // The two local preview homes are shared by trial sessions.
 import {siteCommand,readSite,SiteError,suiteUnit,readSuite,suiteDelta,restoreSuite} from './build-site.mjs';
 import {restore} from '../../site/city2d-build-migrate.js';
@@ -116,7 +117,7 @@ export async function buildRequest(req,env){
     ||!Number.isSafeInteger(input.revision)||input.revision<0)throw new Invalid(400,'请求编号或版本无效');
   if(site!==null&&site!==input.id)throw new Invalid(400,'地块编号不匹配');
   if(site===null&&Object.hasOwn(input,'unit')&&input.unit!==unit)throw new Invalid(400,'住宅编号不匹配');
-  const reason=site===null&&!suiteUnit.test(unit)&&validate(input.plan);
+  const reason=site===null&&!suiteUnit.test(unit)&&(validate(input.plan)||homeAccessError(input.plan));
   if(reason)throw new Invalid(400,reason);
   if(!env.db.prepare('SELECT 1 FROM society_world').get()){
    transact(env.db,token,null,null,null,null,unit);

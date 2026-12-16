@@ -1,22 +1,10 @@
+import {homeStops,homeAccessError} from './city2d-build-access.js';
 import {catalog,rect,walk,rooms,validate} from './city2d-build-model.js';
 import {paintHome,paintSuite} from './city2d-build-art.js';
 import {editHome} from './city2d-build-editor.js';
 
 const actions={sofa:'坐下',chair:'坐下',bed:'躺下休息',lamp:'切换灯光',tv:'看电视',table:'用餐',plant:'浇水'};
 
-// Pick a standing spot on the actual routing lattice, not the item's centre.
-function approach(plan,item,walk){
- const [x,y,w,h]=rect(item);
- let best=Infinity,point;
- for(let a=Math.ceil((x-24)/10)*10;a<=x+w+24;a+=10){
-  for(let b=Math.ceil((y-24)/10)*10;b<=y+h+24;b+=10){
-   if(!walk(plan,a,b))continue;
-   const score=Math.hypot(a-x-w/2,b-y-h/2)-(b>y+h?12:0);
-   if(score<best){point=[a,b];best=score}
-  }
- }
- return point
-}
 async function fetchRoom(settings,revision){
  const {endpoint}=settings;
  const url=new URL(endpoint,location.href);
@@ -33,13 +21,13 @@ async function fetchRoom(settings,revision){
 export function residence(number=101){
  return fetchRoom({
   endpoint:'/api/world/build'+(number===101?'':'?unit=home:1:'+number),
-  title:'银杏路 · '+number+' 室',walk,validate,rooms,paint:paintHome,
+  title:'银杏路 · '+number+' 室',walk,validate:p=>validate(p)||homeAccessError(p),rooms,paint:paintHome,approaches:homeStops,
   stops:()=>({exit:[420,490,'出口','走出住宅',[350,505,140,55]]})
  })
 }
 export async function suite(site,n){
  const {api,plan:blueprint,building,lot}=site,index=n-1;
- const {suiteError,suiteWalk,suiteRooms}=await import('./city2d-build-suite.js');
+ const {suiteError,suiteWalk,suiteRooms,suiteStops}=await import('./city2d-build-suite.js');
  const rooms=plan=>suiteRooms(blueprint,index,plan,lot);
  return fetchRoom({
   shellRevision:site.revision,
@@ -50,6 +38,7 @@ export async function suite(site,n){
    return Math.abs(boundary-n)<=6?boundary:snap(n)
   },
   title:'试建住宅 · '+n+' 层',rooms,
+  approaches:plan=>suiteStops(blueprint,index,plan),
   walk:(plan,x,y)=>suiteWalk(blueprint,index,plan,x,y),
   validate:plan=>suiteError(blueprint,index,plan),
   paint:(ctx,plan,off)=>paintSuite(ctx,blueprint,index,plan,off,rooms(plan)),
@@ -62,10 +51,10 @@ function prepare(data,settings){
  const art=document.createElement('canvas');
  art.width=840;art.height=560;
  const ctx=art.getContext('2d');
- const stops=settings.stops(),items=new Map();
+ const stops=settings.stops(),items=new Map(),approaches=settings.approaches(plan);
  for(const item of plan.items){
   if(item.stored)continue;
-  const spot=approach(plan,item,walk);if(!spot)continue;
+  const spot=approaches.get(item.id);if(!spot)continue;
   const key='furn-'+item.id;
   items.set(key,item);
   stops[key]=[...spot,catalog[item.kind].name,actions[item.kind],rect(item)]

@@ -1,3 +1,4 @@
+import {matchStops} from './city2d-build-access.js';
 // The street blueprint stays authoritative for the footprint and vertical links.
 // The independently furnished floor uses the same 840 × 560 view as floorWalk.
 import {catalog,rect,wallRects} from './city2d-build-model.js';
@@ -113,17 +114,7 @@ function doorSpace(w){
  return w.vertical?[w.x-20,w.y+w.door-30,48,60]:[w.x+w.door-30,w.y-20,60,48]
 }
 
-// Approach a furniture face directly. Proximity through a partition doesn't count.
-function canUse([x,y,w,h],points,obstacles,cells){
- for(const [u,v] of points){
-  let path;
-  if(u>=x&&u<x+w&&Math.abs(v-y-h/2)<h/2+24)path=[u,Math.min(v,y+h),1,v<y?y-v:v-y-h];
-  else if(v>=y&&v<y+h&&Math.abs(u-x-w/2)<w/2+24)path=[Math.min(u,x+w),v,u<x?x-u:u-x-w,1];
-  if(path&&contains(cells,path)&&!obstacles.some(b=>intersects(path,b)))return true
- }
- return false
-}
-function access(bp,index,plan,cells,obstacles){
+function access(bp,index,plan,cells,obstacles,readOnly=false){
  const {result,at}=partition(bp.floors[index],plan.walls);
  if(Object.keys(plan.labels).some(key=>!result.some(r=>r.id===key)))return '房间用途对应的房间不存在';
  const stops=Object.values(floorStops(bp,index));
@@ -144,8 +135,15 @@ function access(bp,index,plan,cells,obstacles){
  }
  if(stops.some(s=>!seen.has(node(s))))return '请保留入口、楼梯和电梯之间的通道';
  if(reached.size!==result.length)return '请为每个房间保留可通行的门和路线';
- for(const item of plan.items)if(!item.stored&&!canUse(rect(item),points,obstacles,cells))return catalog[item.kind].name+'旁没有可到达的空位';
+ const matches=matchStops(plan.items,points,obstacles,stops,line=>contains(cells,line));
+ if(readOnly)return matches;
+ for(const item of plan.items)if(!item.stored&&!matches.has(item.id))return catalog[item.kind].name+'旁没有可到达的空位';
  return ''
+}
+
+export function suiteStops(bp,index,plan){
+ const obstacles=[...plan.walls.flatMap(wallRects),...plan.items.filter(i=>!i.stored).map(rect)];
+ return access(bp,index,plan,new Set(bp.floors[index].cells),obstacles,true)
 }
 
 export function suiteError(blueprint,index,plan){
