@@ -217,6 +217,9 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #orbit:not([hidden]){position:absolute;top:60px;right:14px;display:flex;align-items:center;padding:2px;background:#123f39eb;border-radius:22px;box-shadow:0 3px 10px #28330e22}
 #orbit button{border:0;background:none;color:#fff5d7;width:36px;min-height:36px;font-size:22px;padding:0;line-height:1;border-radius:18px}
 #orbit button:hover,#orbit button:active{background:#49796a}
+#orbit #facadeFade{display:flex;align-items:center;gap:4px;width:auto;padding:0 8px 0 11px;font-size:12px;white-space:nowrap}
+#facadeFade span{border-radius:10px;padding:4px;background:#ffda83;color:#163f38}
+#facadeFade[aria-pressed=false] span{background:#e8eee6;color:#4b5c51}
 #orbit #north{width:48px;font-size:12px;color:#ffda83}
 #bearing{top:108px}
 @media(max-width:640px){#orbit:not([hidden]){top:54px;right:9px}#bearing{top:98px}}

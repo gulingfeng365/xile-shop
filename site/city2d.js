@@ -327,7 +327,19 @@ function dialogAt(id){
 }
 modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refresh()});
 // The camera follows the player at every magnification. No fit-world mode.
-const orbitDraw=streetscape({original:back[0],trees,treeStamp,frontStamp});
+const fadeControl=$('facadeFade'),fadeKey='ginkgo.facadeFade.v1';
+let fadeBuildings=true;
+try{fadeBuildings=localStorage.getItem(fadeKey)!=='off'}catch{}
+function showFadeChoice(){
+ fadeControl.setAttribute('aria-pressed',String(fadeBuildings));
+ fadeControl.querySelector('span').textContent=fadeBuildings?'开':'关'
+}
+showFadeChoice();
+fadeControl.onclick=()=>{
+ fadeBuildings=!fadeBuildings;showFadeChoice();lastPaint='';
+ try{localStorage.setItem(fadeKey,fadeBuildings?'on':'off')}catch{}
+};
+const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back[0],trees,treeStamp,frontStamp});
 let yaw=0,faces=[];
 const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
@@ -1345,7 +1357,7 @@ function draw(t){
    for(const tile of [...new Set([...blocks,...fringe])])for(const lot of tile.towers||[]){
     const u=tile.x+lot.u,v=tile.y+lot.v;
     if(u+205<cam.left||u-157>cam.right||v+14<cam.top||v-towerExtent(lot)>cam.bottom)continue;
-    drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus)
+    drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus,fadeBuildings)
    }
   }
 

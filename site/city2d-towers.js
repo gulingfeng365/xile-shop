@@ -234,7 +234,7 @@ function elevation(lot,night){
  }else topGarden(y-5,w);
  return {b,W,H}
 }
-export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
+export function drawElevation(c,tile,lot,x,y,night,target,focus=[],fadeBuildings=true){
  const key=lot.plotId+'-'+night;
  const art=cache.get(key)||elevation(lot,night);
  cache.delete(key);
@@ -242,6 +242,7 @@ export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
  cache.set(key,art);
  const {b,W,H}=art;
  const u=tile.x+lot.u,v=tile.y+lot.v,left=u-157,top=v-H+14;
+ if(!fadeBuildings){c.drawImage(b,left,top,W,H);return}
  const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*.61;
  const player=hides(x,y),goal=target&&hides(target[0],target[1]);
  const holes=focus.filter(([u,v])=>hides(u,v));

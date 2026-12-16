@@ -99,7 +99,7 @@ export function footprint(lot){
 export function behindTrack({axis,cross},bearing){
  return cross*Math.cos(axis+bearing)>0
 }
-export function streetscape({treeStamp,frontStamp,trees,original}){
+export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true}){
  const stamps=new Map();
  function building(c,lot,X,Y,a,night,hits){
   const {w,plotId:id,tower}=lot,bus=id==='bus',h=lot.h;
@@ -325,8 +325,8 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
-  const focus=railLayer?[]:[[0,0]],behind=[];
-  for(const actor of actors)if(actor.focus){
+  const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
+  if(enabled)for(const actor of actors)if(actor.focus){
    for(const [u,v] of actor.focus){
     const [dx,dy]=rotate(u-x,v-y,a);
     focus.push([dx,dy*groundPitch])
@@ -348,7 +348,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    for(const l of b.key?b.lots:homes){
     if(b.key&&!l.use)continue;
     if(b.center&&l===b.lots[0]){
-     add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits));
+     add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits,enabled));
      continue
     }
     const inset=footprint(l)/2;
@@ -408,7 +408,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
 
 // Rotationally symmetric landmarks keep their silhouette. Windows,
 // access points, blade hub and observation tube orbit their own centre.
-function landmark(c,lot,zone,a,i,j,t,hits){
+function landmark(c,lot,zone,a,i,j,t,hits,enabled){
  const w=zone==='coast'?54:zone==='field'?82:98;
  const red='#b95436',gold='#ffd766',ink='#28564c',cream='#fff1c9',wood='#875639';
  const oval=(x,y,rx,ry,k)=>{
@@ -425,7 +425,7 @@ function landmark(c,lot,zone,a,i,j,t,hits){
  };
  const heading=Math.cos(a),offset=Math.sin(a);
  c.save();c.translate(i,j);
- if(Math.abs(i)<w&&j>=0&&j<260)c.globalAlpha=.53;
+ if(enabled&&Math.abs(i)<w&&j>=0&&j<260)c.globalAlpha=.53;
  hits.push({id:lot.plotId,points:[[i-w,j],[i-w,j-190],[i,j-266],[i+w,j-190],[i+w,j]]});
  oval(12,5,w+12,16,'#55361d4d');
  function rotor(){
