@@ -14,7 +14,7 @@ import {wards,villages} from './city2d-atlas.js';
 import {cityNames as towns,capitals,expansion} from './city2d-cities.js';
 import {districts} from './city2d-roam.js?v=r71';
 import {width,originY,column,row} from './city2d-region.js?v=r71';
-import {vehicleScene} from './city2d-art.js?v=r71';
+import {vehicleScene} from './city2d-art.js?v=r80';
 
 export const cars=fleet;
 export {colors};

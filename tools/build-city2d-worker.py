@@ -18,7 +18,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
-                     r'\1?v=r78', content)
+                     r'\1?v=r80', content)
     if name in ('city2d.html','open-world.html') and not integrated:
         content = content.replace('<body>', '<body data-static-map>')
     encoded = gzip.compress(content.encode(), mtime=0)
@@ -36,7 +36,7 @@ const assets = {
     const stream = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
     return new Response(request.method === 'HEAD' ? null : stream, {headers:{
       'Content-Type': mime+'; charset=utf-8', 'Cache-Control':'no-cache',
-      'X-Content-Type-Options':'nosniff','X-City2D-Version':'transit-r78'
+      'X-Content-Type-Options':'nosniff','X-City2D-Version':'transit-r80'
     }});
   }
 }

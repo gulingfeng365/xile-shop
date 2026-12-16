@@ -1,6 +1,6 @@
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
-import {figure} from './city2d-art.js?v=r71';
+import {figure} from './city2d-art.js?v=r80';
 import {residentProfile,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';

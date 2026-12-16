@@ -31,11 +31,12 @@ export function camera(a,x,y,w,h,scale,ox,oy,frameNorth=false,leadX=0){
 export function hitFace(faces,x,y,all=false){
  const ids=all?new Set():null;
  for(let n=faces.length-1;n>=0;n--){
-  const {id,points}=faces[n];
+  const {id,points,offsetX=0,offsetY=0}=faces[n];
+  const localX=x-offsetX,localY=y-offsetY;
   let inside=false;
   for(let i=0,j=points.length-1;i<points.length;j=i++){
    const [u,v]=points[i],[r,s]=points[j];
-   if((v>y)!==(s>y)&&x<(r-u)*(y-v)/(s-v)+u)inside=!inside
+   if((v>localY)!==(s>localY)&&localX<(r-u)*(localY-v)/(s-v)+u)inside=!inside
   }
   if(inside){
    if(!all)return id;
@@ -98,6 +99,46 @@ export function footprint(lot){
 }
 export function behindTrack({axis,cross},bearing){
  return cross*Math.cos(axis+bearing)>0
+}
+function rasterSourceMatches(memo,lot,tower){
+ return memo.plotId===lot.plotId&&memo.name===lot.name&&memo.site===lot.site&&memo.closed===lot.closed&&
+  memo.h===lot.h&&memo.w===lot.w&&memo.levels===lot.levels&&memo.footprint===lot.footprint&&
+  memo.depth===lot.depth&&memo.variant===lot.variant&&memo.use===lot.use&&memo.original===lot.original&&
+  memo.upper===lot.upper&&memo.towerFloors===tower?.floors&&memo.towerStyle===tower?.style&&
+  memo.towerVariant===tower?.variant&&memo.towerCrown===tower?.crown&&
+  memo.towerFootprint===tower?.footprint&&memo.towerDepth===tower?.depth&&memo.towerName===tower?.name
+}
+// A lot is stable across render frames. Memoize its visual signature and the
+// two light variants for each bearing so cache hits do not allocate a key
+// array and joined string every frame. Appearance mutations invalidate it.
+export function createRasterKey(){
+ const sources=new WeakMap();
+ return (lot,a,night)=>{
+  const tower=lot.tower||null;
+  let memo=sources.get(lot);
+  if(!memo||!rasterSourceMatches(memo,lot,tower)){
+   const signature=JSON.stringify([
+    lot.plotId,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.depth,
+    lot.variant,lot.use,lot.original,lot.upper,
+    tower?.floors,tower?.style,tower?.variant,tower?.crown,tower?.footprint,tower?.depth,tower?.name
+   ]);
+   memo={
+    plotId:lot.plotId,name:lot.name,site:lot.site,closed:lot.closed,h:lot.h,w:lot.w,
+    levels:lot.levels,footprint:lot.footprint,depth:lot.depth,variant:lot.variant,use:lot.use,
+    original:lot.original,upper:lot.upper,towerFloors:tower?.floors,towerStyle:tower?.style,
+    towerVariant:tower?.variant,towerCrown:tower?.crown,towerFootprint:tower?.footprint,
+    towerDepth:tower?.depth,towerName:tower?.name,signature,views:new Map()
+   };
+   sources.set(lot,memo)
+  }
+  let views=memo.views.get(a);
+  if(!views){
+   const frame=`|${a}|`;
+   views={day:memo.signature+frame+'0',night:memo.signature+frame+'1'};
+   memo.views.set(a,views)
+  }
+  return night?views.night:views.day
+ }
 }
 export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true}){
  const stamps=new Map();
@@ -236,7 +277,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   c.restore()
  }
  // Cache by parcel, light and bearing. Limit raster memory while travelling.
- const projections=new Map(),bounds=new Map();
+ const projections=new Map(),bounds=new Map(),rasterKey=createRasterKey();
+ const raster=document.createElement('canvas');
  // Keep the exact cropped footprint after a raster is evicted. A distant
  // tower's ground parcel can be outside the viewport while its roof is in it.
  // Test the full painted rectangle (including shadows) in camera space.
@@ -244,7 +286,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
  function bake(lot,a,night,i,j){
-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
+  const key=rasterKey(lot,a,night);
   const box=bounds.get(key);
   if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||
            j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;
@@ -252,12 +294,13 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
   if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
-  const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
+  const b=raster;
   const reach=Math.hypot(lot.w/2,footprint(lot));
   const left=Math.ceil(reach+52),margin=Math.ceil(reach*groundPitch+50);
   const top=(tower?towerExtent(lot):lot.h)+margin;
   const scale=tower?1.08:1.32;
   b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+margin)*scale);
+  const g=b.getContext('2d'),out=[];
   g.scale(scale,scale);g.translate(left,top);
   if(!tower)building(g,lot,0,0,a,night,out);
   else{
@@ -302,7 +345,9 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night,i,j);
   if(!q)return;
-  const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
+  // Hit polygons share the immutable local vertices from the cached raster.
+  // Offsets avoid allocating a second array for every vertex on every frame.
+  const shapes=q.out.map(({id,points})=>({id,points,offsetX:i,offsetY:j}));
   hits.push(...shapes);
   let image=q.b;
   const holes=focus.filter(([x,y])=>x-i>=-q.left-40&&x-i<=q.width-q.left+40&&y-j>=-q.top-60&&y-j<=q.height-q.top+60&&

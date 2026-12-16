@@ -97,7 +97,7 @@ import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r80';
 import {qualityForViewport,weatherAnimationTime,lightingLayer} from './city2d-light.js';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
