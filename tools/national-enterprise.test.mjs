@@ -1,0 +1,73 @@
+import {test as run} from 'node:test';
+import assert from 'node:assert/strict';
+import {national} from '../site/city2d-grid.js';
+import {districtSites} from '../site/city2d-development.js';
+import {licences} from '../site/city2d-enterprise.js';
+import {create,act} from '../development/society/model.mjs';
+import {enterpriseView,processDeliveries,commerceTick} from '../development/society/enterprise.mjs';
+import {sandbox,guest} from '../development/society/preview.mjs';
+import {presence} from '../development/society/presence.mjs';
+import {processWorld} from '../development/society/worker.mjs';
+
+const test=national?run:run.skip;
+const desk=id=>({room:id+':1',x:420,y:250});
+test('every city can register, dispatch, receive and redeem each service',()=>{
+ for(const {id} of districtSites.filter(q=>q.slot===2))for(const [kind,l] of licences.entries()){
+  const s=create(0);
+  s.development={[id]:{kind,phase:'open'}};
+  const op=(user,op,price)=>act(s,user,{type:'enterprise',id,op,price},null,desk(id));
+  assert.equal(op('owner','register'),-120);
+  assert.throws(()=>op('other','order'),/经营者/);
+  assert.throws(()=>op('other','register'),/已登记/);
+  const q=s.enterprises[id],cash=s.firms.reduce((n,f)=>n+f.cash,0);
+  op('owner','order');op('owner','open');
+  assert.equal(q.cash,72);
+  assert.equal(s.firms.reduce((n,f)=>n+f.cash,0),cash+48);
+  assert.equal(processDeliveries(s,q.delivery.due-1),false);
+  assert.equal(processDeliveries(s,q.delivery.due),true);
+  assert.equal(processDeliveries(s,Infinity),false);
+  assert.equal(q.stock,6);
+  assert.equal(enterpriseView(s,'other')[id].cash,undefined);
+  assert.throws(()=>op('other','buy',l.price-1),/报价/);
+  s.people.other.health=55;
+  const treasury=s.treasury;
+  assert.equal(op('other','buy',l.price),-l.price);
+  assert.equal(q.stock,5);
+  assert.equal(q.cash-72+s.treasury-treasury,l.price);
+  if(kind===3)assert.throws(()=>op('other','buy',l.price),/今天/);
+  if(kind===2)assert.equal(s.people.other.health,67);
+  if(kind===1){
+   const funds=s.npcs.reduce((n,p)=>n+p.funds,0);
+   commerceTick(s);
+   assert.equal(q.stock,4);
+   assert.equal(s.npcs.reduce((n,p)=>n+p.funds,0),funds-l.price)
+  }
+ }
+});
+test('desk presence, frozen account rollback, replay and competing registrations',async()=>{
+ const env=sandbox(),a=await guest(env.db),b=await guest(env.db);
+ let now=0;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50});
+ const {id,i,j}=districtSites[0];
+ const go=(u,op)=>processWorld(env,u.id,{type:'enterprise',id,op,request:crypto.randomUUID()});
+ const at=(u,spot)=>presence(env.XILE_DB,u.id,spot,Date.now());
+ await at(a,{room:'street',x:i*840+180,y:j*720+520+(j<0?160:0)});
+ await processWorld(env,a.id,{type:'develop',id,kind:1,request:crypto.randomUUID()});
+ now+=1800000;
+ await assert.rejects(go(a,'register'),/服务台/);
+ await at(a,desk(id));await at(b,desk(id));
+ env.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(a.id);
+ await assert.rejects(go(a,'register'),/冻结/);
+ assert.ok(!(await processWorld(env,a.id)).enterprises?.[id]);
+ env.db.exec('UPDATE bank_accounts SET frozen=0');
+ const outcome=await Promise.allSettled([a,b].map(u=>go(u,'register')));
+ assert.equal(outcome.filter(r=>r.status==='fulfilled').length,1);
+ const owner=[a,b][outcome.findIndex(r=>r.status==='fulfilled')];
+ const command={type:'enterprise',op:'order',id,request:crypto.randomUUID()};
+ await processWorld(env,owner.id,command);
+ const replay=await processWorld(env,owner.id,command);
+ assert.ok(replay.replay);
+ assert.equal(replay.enterprises[id].cash,72);
+ now=replay.enterprises[id].delivery.due;
+ assert.equal((await processWorld(env,owner.id)).enterprises[id].stock,6)
+});

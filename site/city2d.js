@@ -1,6 +1,7 @@
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {terminals as airTerminals} from './city2d-hubs.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
+import {shopCounter} from './city2d-enterprise.js';
 import {byDoor,districtSites,builds} from './city2d-development.js';
 import {nearestSeat,travelKm} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
@@ -1846,6 +1847,13 @@ function desk(){
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
+  if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
+   add('营业执照与柜台',async()=>{
+    await online.refresh();
+    if(!modal.open||here()!==lot.plotId)return;
+    shopCounter({id:lot.plotId,kind:development[lot.plotId].kind,society,button,title:$('title'),body:$('body'),actions:$('rides'),modal})
+   })
+  }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
   const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
