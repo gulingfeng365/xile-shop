@@ -13,9 +13,18 @@ function add(a,b){
  return v;
 }
 function validSummary(p){
- return p?.schema===1&&amount(p.cursor)&&amount(p.purchases)&&amount(p.amountMinor)&&
-  !!p.bySector&&typeof p.bySector==='object'&&!Array.isArray(p.bySector)&&
-  Object.entries(p.bySector).every(([label,value])=>/^\d+$/.test(label)&&amount(value?.purchases)&&amount(value?.amountMinor));
+ if(!(p?.schema===1&&amount(p.cursor)&&amount(p.purchases)&&amount(p.amountMinor)&&
+      p.purchases<=p.cursor&&p.bySector&&typeof p.bySector==='object'&&!Array.isArray(p.bySector)))return false;
+ let purchases=0,amountMinor=0;
+ for(const [label,value] of Object.entries(p.bySector)){
+  if(!amount(Number(label))||String(Number(label))!==label||
+     !amount(value?.purchases)||value.purchases===0||
+     !amount(value.amountMinor)||value.amountMinor<value.purchases)return false;
+  purchases+=value.purchases;
+  amountMinor+=value.amountMinor;
+  if(!amount(purchases)||!amount(amountMinor))return false;
+ }
+ return purchases===p.purchases&&amountMinor===p.amountMinor;
 }
 
 export async function applyIsolatedMarketSignals(env,{limit=32}={}){
@@ -29,7 +38,7 @@ export async function applyIsolatedMarketSignals(env,{limit=32}={}){
   if(!row.state||!amount(row.state.now)||row.state.now>clock.worldMs)return no('world-unavailable');
   const relay=row.state.worldEventRelay??{schema:1,events:[]};
   const archived=relay.archivedThrough??0;
-  const previous=row.state[key]??blank();
+  const previous=Object.hasOwn(row.state,key)?row.state[key]:blank();
   if(relay.schema!==1||!amount(archived)||!Array.isArray(relay.events)||
       !validSummary(previous)||previous.cursor>(relay.events.at(-1)?.sequence??archived))return no('market-cursor-invalid');
   let cold=[];
@@ -47,6 +56,7 @@ export async function applyIsolatedMarketSignals(env,{limit=32}={}){
   try{
    for(const event of series){
     if(event?.sequence!==next.cursor+1||event.confidence!=='confirmed')return no('event-gap');
+    if(!amount(event.worldMs)||event.worldMs>clock.worldMs)return no('event-time-invalid');
     if(event.kind==='item.purchased'||event.kind==='stall.purchased'){
      const {sector,amountMinor}=event.data??{};
      if(!amount(sector)||!amount(amountMinor)||amountMinor===0)return no('purchase-event-invalid');

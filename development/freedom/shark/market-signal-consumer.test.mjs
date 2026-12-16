@@ -75,3 +75,33 @@ test('archive gaps, paused clock and production are rejected without consumer pr
  assert.equal((await applyIsolatedMarketSignals(e)).code,'world-paused');
  assert.equal(await read(e),undefined);
 });
+
+test('inconsistent persisted totals cannot be extended or silently reset',async t=>{
+ const {e,id,buy}=await setup(t);
+ await processWorld(e,id,buy(1));
+ await applyIsolatedMarketSignals(e);
+ await processWorld(e,id,buy(2));
+ const original=(await read(e));
+ const update=e.db.prepare("UPDATE society_world SET body=json_set(body,'$.marketEventSignalV1',json(?))");
+ for(const broken of [null,{...original,amountMinor:999},{...original,purchases:2},
+  {...original,bySector:{'06':original.bySector[6]}}]){
+  update.run(JSON.stringify(broken));
+  assert.equal((await applyIsolatedMarketSignals(e)).code,'market-cursor-invalid');
+  assert.deepEqual(await read(e),broken);
+ }
+ update.run(JSON.stringify(original));
+ assert.equal((await applyIsolatedMarketSignals(e)).cursor,2);
+ assert.equal((await read(e)).amountMinor,36);
+});
+
+test('archived future events are not included in an earlier world snapshot',async t=>{
+ const {e,id,buy}=await setup(t);
+ await processWorld(e,id,buy(1));
+ await archiveWorldRelay(e,1);
+ const update=e.db.prepare("UPDATE freedom_event_archive SET body=json_set(body,'$.worldMs',?) WHERE sequence=1");
+ update.run(6);
+ assert.equal((await applyIsolatedMarketSignals(e)).code,'event-time-invalid');
+ assert.equal(await read(e),undefined);
+ update.run(5);
+ assert.equal((await applyIsolatedMarketSignals(e)).cursor,1);
+});
