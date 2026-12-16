@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>银杏路人物与校门比例校准</title>
+<style>
+  :root{color-scheme:light;--paper:#fff8e8;--ink:#21443c;--accent:#a84d34;--line:#dfc59c}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eee2c6;color:var(--ink);font:16px/1.5 system-ui,"Noto Sans CJK SC",sans-serif}
+  main{max-width:1120px;margin:24px auto;padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 36px #46392520}
+  h1{margin:0 0 4px;color:var(--accent);font-size:24px}
+  p{margin:4px 0 14px;max-width:82ch}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+  button{border:1px solid #b78f61;border-radius:999px;background:#fff4d4;color:#21443c;padding:7px 11px;font:inherit;cursor:pointer}
+  button[aria-pressed=true]{background:#266552;color:#fff4d4;border-color:#266552}
+  canvas{display:block;width:100%;height:auto;border:1px solid #c8aa79;border-radius:12px;background:#e8d6ad}
+  output{display:block;font-variant-numeric:tabular-nums;margin-top:8px}
+  .note{font-size:13px;color:#665844}
+  @media(max-width:600px){main{margin:0;padding:12px;border-radius:0}h1{font-size:20px}}
+</style>
+<main>
+  <h1>银杏路人物与校门比例校准</h1>
+  <p>隔离画面对照夹具：使用现有人物绘制函数，保留暖色校舍、树影与地面纹理。画面不连接游戏状态，也不替代 /life → /city2d 实机验收。</p>
+  <div class="toolbar" id="bearings" aria-label="选择十六档视角"></div>
+  <canvas id="scene" width="1100" height="600" aria-label="银杏中学立面与三种身高人物"></canvas>
+  <output id="metrics" aria-live="polite"></output>
+  <p class="note">背景校门高 50 画面单位；人物身高分别为 124、160、195 厘米。此夹具用于核对人物比例和旋转后仍保持竖直，建筑淡出开关请在真实入口单独验收。</p>
+</main>
+<script type="module">
+import {figure,figureMetrics} from '../../site/city2d-art.js';
+
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
+const output=document.querySelector('#metrics');
+const heights=[124,160,195],colors=['#557b5d','#c75e3c','#39707a'];
+let bearing=0;
+const buttons=document.querySelector('#bearings');
+for(let n=0;n<16;n++){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=`${n} · ${n*22.5}°`;
+  button.dataset.bearing=n;button.setAttribute('aria-pressed',String(n===0));
+  button.addEventListener('click',()=>{bearing=n;draw()});
+  buttons.append(button)
+}
+function polygon(fill,points){ctx.fillStyle=fill;ctx.beginPath();points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath();ctx.fill()}
+function draw(){
+  const w=canvas.width,h=canvas.height,angle=bearing*Math.PI/8;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#e9d6ad';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(w/2,h/2+95);ctx.orbit=angle;ctx.rotate(angle);ctx.scale(1,angle?.62:1);
+  // Warm paved school forecourt and the amber school façade.
+  ctx.fillStyle='#cdb78e';ctx.fillRect(-440,-38,880,190);
+  for(let x=-420;x<440;x+=38){ctx.strokeStyle='#b59a70';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,-30);ctx.lineTo(x,145);ctx.stroke()}
+  for(let y=12;y<150;y+=34){ctx.strokeStyle='#b59a7066';ctx.beginPath();ctx.moveTo(-440,y);ctx.lineTo(440,y);ctx.stroke()}
+  ctx.fillStyle='#f2ac66';ctx.fillRect(-190,-286,380,286);
+  polygon('#7a4641',[[-207,-286],[0,-344],[207,-286]]);
+  ctx.fillStyle='#ae5940';ctx.fillRect(-190,-17,380,17);
+  for(let floor=0;floor<3;floor++)for(let col=-1;col<=1;col++){
+    const x=col*112-22,y=-253+floor*78;
+    ctx.fillStyle='#493a31';ctx.fillRect(x,y,44,46);
+    ctx.fillStyle='#88b2aa';ctx.fillRect(x+4,y+4,36,34);
+    ctx.fillStyle='#fff0cc';ctx.fillRect(x+21,y+4,2,34);
+  }
+  // The reference doorway remains at 50 units in every view.
+  ctx.fillStyle='#503e30';ctx.fillRect(-24,-50,48,50);
+  ctx.fillStyle='#236452';ctx.fillRect(-20,-47,40,47);
+  ctx.fillStyle='#86b6aa';ctx.fillRect(-15,-43,30,25);
+  ctx.fillStyle='#fff4d4';ctx.fillRect(-1,-43,2,25);
+  ctx.fillStyle='#ffd36d';ctx.beginPath();ctx.arc(14,-10,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#71463a';ctx.fillRect(-89,-326,178,30);
+  ctx.fillStyle='#fff4d4';ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('银 杏 中 学',0,-311);
+  // Distant gingkoes retain their familiar warm canopy and soft ground shade.
+  for(const x of [-270,270]){
+    ctx.fillStyle='#453c2538';ctx.beginPath();ctx.ellipse(x+8,4,27,8,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#6e5638';ctx.fillRect(x-4,-30,8,32);
+    for(const [dx,dy,color] of [[-9,-47,'#ba722a'],[8,-50,'#ed9c35'],[0,-65,'#ffc546']]){
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x+dx,dy,19,0,Math.PI*2);ctx.fill();
+    }
+  }
+  for(let i=0;i<heights.length;i++){
+    const avatar={age:32,height:heights[i],gender:'女',build:1,hair:0,outfit:0};
+    figure(ctx,[-112,0,112][i],36,colors[i],0,false,0,{avatar});
+  }
+  ctx.restore();
+  for(const button of buttons.children)button.setAttribute('aria-pressed',String(+button.dataset.bearing===bearing));
+  const rows=heights.map(height=>{
+    const {standingHeight}=figureMetrics({avatar:{age:32,height,gender:'女',build:1,hair:0}});
+    return `${height} cm: ${standingHeight.toFixed(1)} px, ${((standingHeight/50)*100).toFixed(0)}% of 50 px door`;
+  });
+  output.textContent=`视角 ${bearing}/15 (${(bearing*22.5).toFixed(1)}°) · ${rows.join(' · ')}`;
+}
+draw();
+</script>

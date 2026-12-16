@@ -173,14 +173,28 @@ export function background(indoor){
   let b=document.createElement('canvas');b.width=1680;b.height=1120;c=b.getContext('2d');c.scale(2,2);seed=734;
   if(indoor)inside();else outside();return b
 }
-export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
-  c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
-  // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
-  // from sole to crown, slightly taller than a sedan's roof above its axles.
-  stand(c);
+// Keep the Ginkgo character silhouettes calibrated to the original doorway:
+// the 42 px body brush at the default adult scale is about 32 px tall.
+// Export the measured brush footprint so scale comparisons can use the same
+// numbers as the live renderer without constructing a canvas.
+export function figureMetrics(style=null){
   const q=style?.avatar,model=q&&proportions(q);
   const size=model?.size??(style?.child?.66:.76),width=model?.width??1;
-  const head=model?.head??1,shoulder=model?.shoulders??1,legs=model?.legs??1;
+  return {
+    size,width,model,
+    head:model?.head??1,
+    shoulders:model?.shoulders??1,
+    legs:model?.legs??1,
+    standingHeight:42*size,
+    shadowRadiusX:14*size*width,
+    shadowRadiusY:5*size
+  }
+}
+export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
+  c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
+  stand(c);
+  const q=style?.avatar;
+  const {size,width,model,head,shoulders:shoulder,legs}=figureMetrics(style);
   const cut=q?.hair??style?.hair??0;
   const hair=model?.elder?'#a49b8c':['#4c3026','#6b4030','#3e3631','#8a5935','#523533','#594032','#44302e'][cut];
   c.scale(size,size);o(1,0,14*width,5,shadow);
