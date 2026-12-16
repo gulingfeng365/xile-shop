@@ -8,7 +8,7 @@ route=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {schools} from './site/city2d-schools.js';
 import {travelKm} from './site/city2d-nation.js';
 import {coreX,coreY,streetTop} from './site/city2d-grid.js';
-let x=coreX+160,y=coreY+200,list=schools.filter(q=>!q.stage&&q.grade===q.city%3),order=[];
+let x=coreX+160,y=coreY+200,list=schools.filter(q=>!q.stage&&q.grade===(q.city+Number(process.env.GRADE_OFFSET||0))%3),order=[];
 while(list.length){
  list.sort((a,b)=>travelKm(x,y,a)-travelKm(x,y,b));
  const q=list.shift();

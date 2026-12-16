@@ -36,7 +36,7 @@ export function skyline(tile,i,j){
   lot.tower={floors,variant,style:lot.use==='residential'?0:1+(seed>>>23)%3,city};
   // Recess alternating towers into their own forecourts. Move the entry,
   // click target and collision rectangle with the elevation.
-  const setback=tile.avenue?0:(seed>>>25)%4*13;
+  const setback=tile.avenue?0:Math.min((seed>>>25)%4*13,Math.max(0,lot.v-(lot.footprint??122)-12));
   const stop=tile.stops[lot.plotId];
   const box=tile.boxes.find(([x,y,w])=>w===lot.w+18&&Math.abs(x+tile.x-stop[4][0])<1&&Math.abs(y+tile.y-stop[4][1])<1);
   if(box&&setback){

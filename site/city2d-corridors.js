@@ -52,6 +52,8 @@ export function shapeAvenue(tile,i,j,road,interchange=false,spine=false){
  for(const k of Object.keys(tile.stops))delete tile.stops[k];
  for(const [n,lot] of tile.lots.entries()){
   lot.u=spine?(n%2?714:126):(n%2?636:174);lot.v=n<2?74:700;lot.footprint=n<2?74:68;
+  // These parcels are re-centred independently of the curved local streets.
+  lot.w=Math.min(lot.w,2*(Math.abs(lot.u-420)-(spine?2:1)*localLane-11));
   lot.h=Math.min(lot.h,n<2?136:68);
   const {u,v,w,h}=lot;
   if(lot.use){

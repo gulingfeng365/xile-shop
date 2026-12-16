@@ -246,9 +246,11 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   const {tower}=lot;
   if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
   const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
-  const left=Math.ceil(Math.hypot(lot.w/2,180)+26),top=tower?towerExtent(lot):lot.h+221;
+  const reach=Math.hypot(lot.w/2,footprint(lot));
+  const left=Math.ceil(reach+52),margin=Math.ceil(reach*groundPitch+50);
+  const top=(tower?towerExtent(lot):lot.h)+margin;
   const scale=tower?1.08:1.32;
-  b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+199)*scale);
+  b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+margin)*scale);
   g.scale(scale,scale);g.translate(left,top);
   if(!tower)building(g,lot,0,0,a,night,out);
   else{
@@ -352,7 +354,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
     const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
-    add(b.x+l.u,b.y+l.v,246,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
    // physical kerb instead of baking it into the foreshortened ground.

@@ -1,4 +1,4 @@
-import {coreI,coreJ,streetRow,streetTop,streetInset} from './city2d-grid.js';
+import {localLane,metre,coreI,coreJ,streetRow,streetTop,streetInset} from './city2d-grid.js';
 import {roadCenter} from './city2d-streets.js';
 // Project the dynamic-city-engine region onto the original four-corner blocks.
 // Each plot keeps its ID through planning, construction and occupancy.
@@ -48,6 +48,22 @@ export function region(city){
     at:(x,y)=>tiles.get((row(y)-coreJ)*columns+column(x)-coreI)};
 }
 
+// Target frontage and depth (metres). Preserve door centres and fit the
+// walls between the actual road envelope, neighbouring parcels and canals.
+const plans={
+ residential:[11,9.5],education:[13,11.75],healthcare:[13,11.5],
+ civic:[12,10],office:[12.5,11],retail:[11.5,9]
+};
+export function parcelSize(use,u,v,n,dy,place,spine){
+ const [width,depth]=plans[use]??[10,8];
+ const bend=place?.bend||0;
+ const verge=localLane*(spine?2:1)+11;
+ // The curve stays between its centreline at the seam and full deflection.
+ const edge=n%2?u-420-Math.max(bend,0):420+Math.min(bend,0)-u;
+ const w=Math.floor(Math.min(width*metre,2*(edge-verge),2*(u-10),2*(830-u)));
+ const back=n>=2?dy+280+localLane+14:place?.canal?102:12;
+ return {w,depth:Math.floor(Math.min(depth*metre,v-back))}
+}
 // Render geometry, doors and collision shapes come from the same four parcels.
 export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const x=i*width,y=originY(j),dy=streetInset(j);
@@ -68,11 +84,11 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       const u=spine?(n%2?714:126):(n%2?640:180)+(id%3-1)*10+(placeInfo?placeInfo.bend/2:0),
         v=(n<2?170:b?.branch!=null?509:490)+dy-(placeInfo&&n<2?(placeInfo.n+n)%3*12:0);
       const use=b?.use,site=b&&b.projectId,tall=dy&&n<2&&['office','residential'].includes(use);
-      const desired=({residential:228,education:266,healthcare:260,civic:252,office:254,retail:244})[use]??224;
-      const w=spine?Math.min(224,desired):Math.min(desired,2*Math.min(u-10,830-u)),h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
+      const {w,depth}=parcelSize(use,u,v,n,dy,placeInfo,spine);
+      const h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
       const variant=plots[n].variant??(id*7+i+j+2*(n>>1))%4;
       const name=site?(b.name||'建设工地'):b?(b.name||landmarks[id]||catalog[use][variant]):'';
-      const lot={u,v,w,h,use,name,id,site,terrain:plot.terrain,variant,plotId:plot.plotId};
+      const lot={u,v,w,h,footprint:depth,use,name,id,site,terrain:plot.terrain,variant,plotId:plot.plotId};
       if(b&&!site&&!b.height&&b.sector==null&&b.branch==null)
         lot.levels=Math.min(8,Math.max(1,b.floors||1));
       // Storey count is independent of the depth reserved for a door or a railway.
@@ -85,7 +101,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});
       block.lots.push(lot);
       if(b){
-        const box=[u-w/2-9,v-h-40,w+18,h+47];
+        const box=[u-w/2-9,v-depth,w+18,depth+7];
         block.boxes.push(box);
         place(plot.plotId,u,v+30,name,site?'查看建设进度':'进入'+name,box);
         venues.set(plot.plotId,lot);
@@ -98,7 +114,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
     block.boxes.push([spine?35:65,dy+178,60,13],[spine?583:522,dy+169,9,20]);
     if(dy){
       block.trees.push([36,78,1],[326,85,0],[496,89,0],[793,65,1]);
-      for(const lot of block.lots.slice(0,2))if(lot.h<150){
+      for(const lot of block.lots.slice(0,2))if(lot.v-lot.footprint>148){
         block.trees.push([lot.u-62,128,lot.id%3],[lot.u+55,102,(lot.id+1)%3]);
       }
     }
