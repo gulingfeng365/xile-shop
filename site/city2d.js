@@ -1391,8 +1391,14 @@ function draw(t){
    else if(!canvas.dataset.item&&!bounce)drawHobby(ctx,hobby,t);
    ctx.restore()
   }
-  if(!drawingLandscape&&!scene&&!bridgeRide&&!sports.active())
-   actors.push({x,y,range:350,long:!!cab,rx:cab?204:8,ry:cab?23:6,draw:drawPlayer,focus:cab?[[x-174,y],[x+174,y]]:null});
+  if(!drawingLandscape&&!scene&&!bridgeRide&&!sports.active()){
+   // A pedestrian-sized window can make a sedan look painted onto the
+   // facade. Include its front and rear at the current driving angle.
+   const length=car?models[cars[garage.selected][4]][0]:0;
+   const visibility=cab?[[x-174,y],[x+174,y]]:car?
+    [-length,length].map(d=>[x+d*Math.cos(bodyYaw),y+d*Math.sin(bodyYaw)]):null;
+   actors.push({x,y,range:350,long:!!cab,rx:cab?204:8,ry:cab?23:6,draw:drawPlayer,focus:visibility})
+  }
   const focus=[];
   if(cab)for(const u of [-175,-80,80,175])focus.push([x+u,y]);
   for(const s of scenes){

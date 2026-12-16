@@ -236,11 +236,18 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   c.restore()
  }
  // Cache by parcel, light and bearing. Limit raster memory while travelling.
- const projections=new Map();
+ const projections=new Map(),bounds=new Map();
+ // Keep the exact cropped footprint after a raster is evicted. A distant
+ // tower's ground parcel can be outside the viewport while its roof is in it.
+ // Test the full painted rectangle (including shadows) in camera space.
+ let screen;
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
- function bake(lot,a,night){
+ function bake(lot,a,night,i,j){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
+  const box=bounds.get(key);
+  if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||
+           j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;
   let entry=projections.get(key);
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
@@ -288,10 +295,13 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    projections.delete(id);pixels-=v.size
   }
   pixels+=size;entry={b:crop,out,left:left-minX/scale,top:top-minY/scale,size,scale,width:crop.width/scale,height:crop.height/scale};
+  if(bounds.size>=1024)bounds.delete(bounds.keys().next().value);
+  bounds.set(key,{left:entry.left,top:entry.top,width:entry.width,height:entry.height});
   projections.set(key,entry);return entry
  }
  function stamp(c,l,i,j,a,night,hits,focus){
-  const q=bake(l,a,night);
+  const q=bake(l,a,night,i,j);
+  if(!q)return;
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
@@ -325,6 +335,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
+  screen={left:-cam.sx/scale-2,right:(w-cam.sx)/scale+2,top:-cam.sy/scale-2,bottom:(h-cam.sy)/scale+2};
   const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
   if(enabled)for(const actor of actors)if(actor.focus){
    for(const [u,v] of actor.focus){
