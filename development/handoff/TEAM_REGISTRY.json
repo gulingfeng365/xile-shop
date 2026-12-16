@@ -401,7 +401,7 @@
           "task": "VISUAL-01",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-01-perf-sampler",
           "worktree": "/workspace/xl-VISUAL-01"
         },
@@ -410,7 +410,7 @@
           "task": "VISUAL-02",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-02-art",
           "worktree": "/workspace/xl-VISUAL-02"
         },
@@ -419,7 +419,7 @@
           "task": "VISUAL-03",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-03-animation",
           "worktree": "/workspace/xl-VISUAL-03"
         },
@@ -428,7 +428,7 @@
           "task": "VISUAL-04",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-04-assets",
           "worktree": "/workspace/xl-VISUAL-04"
         },
@@ -437,7 +437,7 @@
           "task": "VISUAL-05",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-05-weather-light",
           "worktree": "/workspace/xl-VISUAL-05"
         },
@@ -446,7 +446,7 @@
           "task": "VISUAL-06",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-06-touch-ui",
           "worktree": "/workspace/xl-VISUAL-06"
         }
@@ -474,10 +474,10 @@
         "VISUAL-05",
         "VISUAL-06"
       ],
-      "state": "正在开发",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "等待六岗独立实现与主代理性能整合、真实入口视觉和性能复验；第一人称暂停上线，未触碰 Dot M39 页面写权。配置模型 gpt-6-luna/max；主代理真实模型/推理档未通过工具暴露。"
+      "state": "首轮已提交 PR #24，待 SHARK 审查；桌面性能收益未达标",
+      "lastCommit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "blockers": "桌面16朝向平均帧间隔没有改善证据（37.94→38.49ms；p95 47.77→48.17ms），第10朝向修改后p95为83ms；VISUAL-03骨骼姿态适配器仍未接入街道Canvas人物，需后续真实角色联调。手机仅Headless触屏仿真；未降低城市规模/NPC/玩法。第一人称继续暂停上线。"
     }
   ]
 }

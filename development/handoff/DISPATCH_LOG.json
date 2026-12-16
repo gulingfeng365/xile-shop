@@ -876,6 +876,60 @@
       "evidence": "手机警务通知去重及保护通话/短信草稿的手动重连已整合进 team/life-v1@a9ed63c；PR #23；正式统一通知契约仍待SHARK提供。",
       "previous": "bae26972e26c4484bd4524b08bce6fe9",
       "at": "2026-12-16T18:00:02.479466+00:00"
+    },
+    {
+      "id": "79d1ee01e6b44a8cb4c977acfe8235dd",
+      "by": "VISUAL",
+      "task": "VISUAL-01",
+      "state": "待审查",
+      "evidence": "PR #24 / branch team/visual-v1 @ cc23991；16朝向 desktop/mobile 各38样本，32/32测试通过。桌面平均帧间隔未改善，角度10 p95=83ms，待后续性能任务；未减NPC或街景。",
+      "previous": "64b157a44b914ac8b3a741d401d37191",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "e3d7d52dd14e452386b1e0f70b7dbf4e",
+      "by": "VISUAL",
+      "task": "VISUAL-02",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；figureMetrics已接入实际图形绘制，124/160/195cm×16档夹具和天气高档兼容回归通过。暖色入口画面对比保存在VISUAL-01与VISUAL-06 evidence。",
+      "previous": "fbbe9042d18f4066b6a4f47f8bb60c01",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "0cab87226c604a1688bcee378a7567d8",
+      "by": "VISUAL",
+      "task": "VISUAL-03",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；pose landmarks/step/held anchor adapter 与测试提交。尚未接入街道 Canvas actor renderer，保留为明确后续接口工作。",
+      "previous": "d574b9e8209d4071b7c2faa02dd26009",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "ba4a1715b34a4f148496f02572935f32",
+      "by": "VISUAL",
+      "task": "VISUAL-04",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；sedan/ladder/bus/rail gauge/train scale 与全朝向锚点检查通过；未发现足以支持修改模型比例的证据。",
+      "previous": "e91b6dd50d8d4d19bcd4d4a1b1f93c78",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "97fe9e589d864333a08935f3da958cc8",
+      "by": "VISUAL",
+      "task": "VISUAL-05",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；天气使用canonical scene clock，冻结时稳定；viewport quality 与ambient lighting tests通过。",
+      "previous": "3cc17f9c2e5a4ddba32353d6c6aa1670",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "e007b86007b74fcb9d64bb167f45d8f5",
+      "by": "VISUAL",
+      "task": "VISUAL-06",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；CSS safe-area与44px触控目标，真实入口 desktop/portrait/landscape 自动交互通过，screenshots和report已提交。",
+      "previous": "cab5c3d6d66340b3b6710d5901c71dfc",
+      "at": "2026-12-16T18:04:52.274467+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
