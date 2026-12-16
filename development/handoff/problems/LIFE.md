@@ -76,6 +76,15 @@
 - 下一步：请 SHARK 发布通知事件的 ID、权限、游标/重放、已读与失败语义；LIFE 按契约接入并验证隐私、去重和断线恢复。
 - 关闭条件与最终证据：真实通知供方覆盖电话、短信、任务和罚单；重连不丢、不重放或泄露正文，权限/去重测试通过并经 SHARK 验收。
 
+## LIFE-P010 · LIFE 任务登记与团队交付状态不一致
+
+- 状态：受阻；优先级：P1；负责人：SHARK（共享任务登记单写；LIFE 提供证据）。
+- 对应任务 / 依赖队伍：LIFE-01 至 LIFE-06；依赖队伍：SHARK。
+- 核实级别与问题：已核实为登记不一致。当前 `TEAM_REGISTRY.json` 记录 PR #23 和代码提交，但 `TASK_REGISTRY.json` 中六项仍显示“已分配 / 仅登记”，`commit`、`pr`、`evidence` 为空。共享任务登记归 SHARK 协调，本队不直接改该文件。
+- 证据：本轮核对的共享分支提交 `d44a933` 中，`TASK_REGISTRY.json` 未记录 LIFE 六项的 commit/PR/evidence；`TEAM_REGISTRY.json` 仍只记首轮提交 `a9ed63c`；PR #23 当前开放、草稿、未合并，head `612d8cb`。
+- 下一步：请 SHARK 将实际代码提交、PR、测试证据和待审查状态同步到六项任务，并区分待审查与已验收；LIFE 随审查结果补交证据。
+- 关闭条件与最终证据：TASK_REGISTRY 六项与 TEAM_REGISTRY、PR 头及测试证据一致，且验收状态由对应负责人明确记录。
+
 ## 怀疑但未核实 / 待端到端验收
 
 ## LIFE-P008 · NPC 日程连续跟随与断线恢复尚无完整场景证据
@@ -95,15 +104,6 @@
 - 证据：`TASK_REGISTRY.json` LIFE-01 `next`；`MODULE_OWNERSHIP.json` 中 LIFE=Journey、GEO=Space、CITY=Place；PR #23 覆盖范围。
 - 下一步：先盘点 63 城现有线路、站点、机场/货运入口与可用 UI；请 SHARK 协调数据供方和归属后，抽取城际/城乡路线做多端演练。
 - 关闭条件与最终证据：完成覆盖清单和缺项归属；跨方式路线、换乘、时钟/延误与到达在浏览器场景通过，SHARK/GEO/CITY 对接口及数据验收。
-
-## LIFE-P010 · LIFE 任务登记与团队交付状态不一致
-
-- 状态：受阻；优先级：P1；负责人：SHARK（共享任务登记单写；LIFE 提供证据）。
-- 对应任务 / 依赖队伍：LIFE-01 至 LIFE-06；依赖队伍：SHARK。
-- 核实级别与问题：已核实为登记不一致。当前 `TEAM_REGISTRY.json` 记录 PR #23 和代码提交，但 `TASK_REGISTRY.json` 中六项仍显示“已分配 / 仅登记”，`commit`、`pr`、`evidence` 为空。共享任务登记归 SHARK 协调，本队不直接改该文件。
-- 证据：最新共享分支 `d44a933` 中 `TASK_REGISTRY.json` 仍未记录 LIFE 六项的 commit/PR/evidence；`TEAM_REGISTRY.json` 仍只记首轮提交 `a9ed63c`；PR #23 当前开放、草稿、未合并，head `612d8cb`。
-- 下一步：请 SHARK 将实际代码提交、PR、测试证据和待审查状态同步到六项任务，并区分待审查与已验收；LIFE 随审查结果补交证据。
-- 关闭条件与最终证据：TASK_REGISTRY 六项与 TEAM_REGISTRY、PR 头及测试证据一致，且验收状态由对应负责人明确记录。
 
 ## 新条目模板
 
