@@ -66,7 +66,7 @@ function succeed(s,id,p,e,a,check){
  p.work=null;p.firm=null;p.role=null;p.xp={};p.training={};p.record={};
  // Retain the account, all property, independent businesses and liabilities.
  // No duplicate bank account, cash credit, title transfer or copied inventory.
- p.generation=(p.generation||1)+1;p.display=name;
+ p.generation=(p.generation||1)+1;p.display=name;delete p.avatar;
  if(p.armory?.case&&e.cause==='shooting'){
   delete p.armory.case;
   p.armory.selected=null;

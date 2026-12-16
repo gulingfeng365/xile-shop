@@ -1,3 +1,4 @@
+import {proportions} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
 import {furniture,shelves,trees,southFronts} from './city2d-geometry.js';
 export {furniture,shelves,trees};
@@ -176,24 +177,53 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
   // from sole to crown, slightly taller than a sedan's roof above its axles.
   stand(c);
-  const size=style?.child?.66:.76;
-  c.scale(size,size);o(1,0,14,5,shadow);
+  const q=style?.avatar,model=q&&proportions(q);
+  const size=model?.size??(style?.child?.66:.76),width=model?.width??1;
+  const head=model?.head??1,shoulder=model?.shoulders??1,legs=model?.legs??1;
+  const cut=q?.hair??style?.hair??0;
+  const hair=model?.elder?'#a49b8c':['#4c3026','#6b4030','#3e3631','#8a5935','#523533','#594032','#44302e'][cut];
+  c.scale(size,size);o(1,0,14*width,5,shadow);
   if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
-  for(let i of [-1,1]){
-    r(i*5-3,-11+i*phase,7,12,ink,2);r(i*5-4,-4+i*phase,9,5,'#583a2c',2);
+  phase*=model?.stride??1;
+  const hip=-11*legs,neck=-42+19*head;
+  for(const i of [-1,1]){
+    const foot=i*5*width,step=i*phase;
+    r(foot-3,hip+step,7,-hip+1,ink,2);r(foot-4,-4+step,9,5,'#583a2c',2);
     if(i===style?.heldSide||style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='stretch'||style.gesture==='back'))continue;
-    r(i*10-3,-23-i*phase,6,11,shirt,2);o(i*10,-12-i*phase,3,3,'#f3b477')
+    const wrist=i*10*shoulder;
+    r(wrist-3,neck-i*phase,6,11,shirt,2);o(wrist,neck+11-i*phase,3,3,'#f3b477')
   }
-  r(-9,-26,18,17,shirt,4);r(-7,-23,3,12,'#ffffff36');r(-11,-42,22,19,'#4f3125',7);
-  r(-9,-39,18,17,'#ffca91',6);r(-10,-42,20,7,'#4c3026',4);
+  if(cut===6)r(-11,-35,22,19,hair,6);
+  r(-9*shoulder,neck-3,18*shoulder,hip-neck+5,shirt,4);
+  if(q?.build===3)o(0,hip-4,10*width,7,shirt);
+  r(-7*shoulder,neck,3,hip-neck,'#ffffff36');
+  if(q?.gender==='女'){
+   o(-2,neck+2,2,2,cream);o(2,neck+2,2,2,cream)
+  }else if(q){r(-1,neck+1,2,hip-neck-1,'#ffffff45',1)}
+  c.save();
+  c.translate((model?.lean??0)*(dir||1),-42);
+  c.scale(head,head);c.translate(0,42);
+  r(-11,-42,22,19,hair,7);
+  r(-9,-39,18,17,'#ffca91',6);r(-10,-42,20,7,hair,4);
   for(let i of [-1,1])o(i*4+dir*2,-31,1.5,2,ink);
+  if(cut===1&&!hat){o(0,-44,6,5,hair);r(-5,-42,10,2,'#ea9f50',1)}
+  if(cut===2||cut===6){r(-11,-39,4,cut===6?18:15,hair,2);r(7,-39,4,cut===6?18:15,hair,2)}
+  if(cut===3)for(let j=-1;j<=1;j++)o(j*6,-39,5,5,hair);
+  if(cut===4)for(const side of [-1,1]){o(side*11,-29,3.5,6,hair);r(side*11-2,-25,4,2,'#efa444',1)}
+  if(cut===5){o(-5,-36,6,4,hair);r(7,-38,3,8,hair,2)}
+  if(q?.age<12)for(const side of [-1,1])o(side*6,-27,2,1.3,'#ed9c75');
+  if(model?.elder){
+    for(const side of [-1,1]){
+     const u=side*4+dir*2;
+     r(u-3.5,-34,7,6,'#674d37',2);r(u-2.5,-33,5,4,'#eee0ba',1);
+     o(u,-31,1.1,1.5,ink)
+    }
+    r(-1+dir*2,-32,2,1,'#674d37')
+  }
+  if(hat){r(-12,-46,24,10,'#17584c',6);r(-13+dir*3,-40,26,5,'#277461',3);r(-2,-44,4,4,'#ffcb69')}
+  if(style?.nurse){r(-9,-44,18,8,cream,2);r(-3,-41,6,2,'#be4c3c');r(-1,-43,2,6,'#be4c3c')}
+  c.restore();
   if(style){
-    const hair=['#4c3026','#6b4030','#3e3631','#8a5935','#523533'][style.hair];
-    r(-10,-42,20,7,hair,4);
-    if(style.hair===1){o(0,-44,6,5,hair);r(-5,-42,10,2,'#ea9f50',1)}
-    if(style.hair===2){r(-11,-39,4,15,hair,2);r(7,-39,4,15,hair,2)}
-    if(style.hair===3)for(let j=-1;j<=1;j++)o(j*6,-39,5,5,hair);
-    if(style.hair===4){for(const side of [-1,1])o(side*11,-29,3.5,6,hair)}
     if(style.bag){
       line(-7,-24,8,-12,'#783f2c',2);r(2,-17,11,10,'#954c2f',2);r(2,-17,11,5,'#e5a751',2)
     }
@@ -210,7 +240,6 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
       }
       o(0,-26,2,1.7,'#a15040')
     }
-    if(style.nurse){r(-9,-44,18,8,cream,2);r(-3,-41,6,2,'#be4c3c');r(-1,-43,2,6,'#be4c3c')}
   }
   if(style?.heldSide){
    const side=style.heldSide;
@@ -218,7 +247,6 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
    line(side*8,-18,side*10.3,-22,shirt,5.5);
    o(side*10.3,-22,3.5,3.1,'#ffca91');
   }
-  if(hat){r(-12,-46,24,10,'#17584c',6);r(-13+dir*3,-40,26,5,'#277461',3);r(-2,-44,4,4,'#ffcb69')}
   if(style&&!style.gesture&&!style.heldSide){
     if(style.groceries||style.commuting){
       c.save();c.translate(-11,-12+phase);

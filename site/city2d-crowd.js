@@ -1,3 +1,4 @@
+import {schools} from './city2d-schools.js';
 import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
 import {pavement as sidewalk,rail,railClock,railways} from './city2d-corridors.js';
@@ -26,6 +27,10 @@ const voices={
   civic:['办事员','我在整理今天的来访登记。','要坐车的话，去路边的绿牌子下面等就好。'],
   rural:['园艺师','我刚巡完这片地，准备回去歇一会儿。','附近的绿色站牌可以搭车回银杏路。']
 };
+function schoolYear(p,lot){
+ if(!p.child||lot.use!=='education')return;
+ p.schoolStage=schools[lot.schoolIndex]?.stage??(/小学/.test(lot.name)?0:/中学/.test(lot.name)?1:/大学|学院/.test(lot.name)?3:undefined)
+}
 function person(key,i,role,x,y,dir,step){
   const n=(Math.imul(key+1,2654435761)+i*479)>>>0;
   const [job,greeting,reply]=voices[role];
@@ -226,6 +231,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
   }else{
     for(const [n,lot] of tile.lots.entries())if(use[n]){
       add(lot.use==='healthcare'?'visit':lot.use,lot.u+61,lot.v+25,-1);
+      schoolYear(people.at(-1),lot);
     }
   }
   for(const lot of tile.lots)if((lot.branch!=null||lot.sector===1)&&hour!==7&&hour!==18){
@@ -253,7 +259,7 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
   }
   const [dist,d,step]=leg(ms/1000,288,30);
   add(role,520,d>0?140+dist:428-dist,0,step);
-  for(const p of people.slice(1))p.id='guest-'+floor+'-'+p.id;
+  for(const p of people.slice(1)){p.id='guest-'+floor+'-'+p.id;schoolYear(p,lot)}
   if(floor===3&&lot.sector!=null&&!lot.tower){
     const job=industries[lot.sector].jobs[4];
     Object.assign(people[0],resident(lot.firm??(lot.city*12+lot.sector),4),{job:job.title,greeting:'上楼来办事吗？',reply:'这里可以查看本单位的办理记录。'})

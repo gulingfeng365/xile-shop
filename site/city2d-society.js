@@ -1,3 +1,5 @@
+import {figure} from './city2d-art.js?v=r71';
+import {residentProfile,heightBand,builds,genders,hairstyles,profileLine} from './city2d-avatar.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel} from './city2d-employment.js';
@@ -32,6 +34,68 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const card=(name,detail)=>{
   const box=el(body,'article');el(box,'b',name);el(box,'p',detail);return box
  };
+ let drafting;
+ function showProfile(box){
+  const current=data.avatar;
+  if(!current)return;
+  el(box,'p',profileLine(current));
+  const panel=el(box,'details');
+  panel.className='avatarEditor';
+  el(panel,'summary','人物资料与外形');
+  if(drafting?.generation!==data.life.generation)drafting=null;
+  panel.open=!!drafting;
+  const draft=drafting||{...current,generation:data.life.generation};
+  panel.ontoggle=()=>{if(panel.isConnected)drafting=panel.open?draft:null};
+  const art=el(panel,'canvas');
+  art.width=504;art.height=288;
+  art.setAttribute('aria-label','街坊和本人按同一比例站立');
+  const context=art.getContext('2d');
+  const fields={};
+  for(const [key,label,options] of [['gender','性别',genders],['age','年龄'],['height','身高（厘米）'],['build','体型',builds],['hair','发型',hairstyles]]){
+   const row=el(panel,'label',label);
+   const field=fields[key]=el(row,options?'select':'input');
+   field.name=key;
+   if(options)options.forEach((name,i)=>el(field,'option',name).value=key==='gender'?name:i);
+   else{
+    field.type='number';field.inputMode='numeric';
+    if(key==='age'){field.min=6;field.max=100}
+   }
+   field.value=draft[key];
+   field.oninput=()=>{
+    draft[key]=key==='gender'?field.value:Number(field.value);
+    if(key==='age'&&field.validity.valid){
+     const [lo,hi]=heightBand(draft.age);
+     fields.height.value=draft.height=Math.max(lo,Math.min(hi,draft.height))
+    }
+    draw()
+   }
+  }
+  const note=el(panel,'small');
+  const save=button(panel,'保存人物资料',()=>sync({type:'avatar',...draft}));
+  function draw(){
+   const [lo,hi]=heightBand(draft.age);
+   fields.height.min=lo;fields.height.max=hi;
+   save.disabled=data.paused||!draft.age||!draft.height||!fields.age.validity.valid||!fields.height.validity.valid;
+   note.textContent='仅填写虚构角色信息。身高范围 '+lo+'–'+hi+' 厘米，每 365 个游戏日长一岁。';
+   if(save.disabled)return;
+   const c=context;
+   c.save();c.scale(2,2);
+   c.fillStyle='#faedd1';c.fillRect(0,0,252,144);
+   c.fillStyle='#e4c590';c.fillRect(0,109,252,35);
+   c.font='bold 11px sans-serif';c.textAlign='center';
+   for(const cm of [100,150,200]){
+    const y=115-cm*32*2.45/170;
+    c.fillStyle='#dfc9a3';c.fillRect(34,y,210,1);c.fillStyle='#7d563a';c.fillText(cm,18,y+4)
+   }
+   for(const [x,avatar,label,color] of [[87,current,'当前','#43877a'],[184,draft,'预览','#2468b6']]){
+    c.save();c.translate(x,115);c.scale(2.45,2.45);
+    figure(c,0,0,color,0,false,0,{avatar});c.restore();
+    c.fillStyle='#214d40';c.fillText(label+' '+avatar.height+' cm',x,136)
+   }
+   c.restore()
+  }
+  draw()
+ }
  function displayCar(row,i){
   const canvas=document.createElement('canvas');
   canvas.width=360;canvas.height=244;canvas.className='dealerCar';
@@ -295,6 +359,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const q of data.contacts){
     const box=card(q.name+' · '+q.mentor+'　交情 '+q.trust,q.cityName+' · '+firms[q.firm].name+' · '+(q.activity||'休息中'));
     box.className='contact';
+    el(box,'small',profileLine(residentProfile('civic-'+q.index,data.now)));
     const args={resident:q.index};
     el(box,'blockquote',q.done?q.thanks:q.story);
     if(!q.done){
@@ -364,7 +429,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(tab===5){
    const meName=online.alias().slice(0,5);
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
-   for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近'));
+   for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近 · '+profileLine(n.avatar)));
    const counter=async(op,params,type='stall')=>{
     await online.refresh();
     return sync({type,op,...params})
@@ -472,6 +537,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
+     el(row,'small',profileLine(residentProfile('civic-'+npc.index,data.now)));
      if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
      const place=residentLocation(f,npc);
@@ -520,6 +586,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }else if(tab===3){
    if(data.life){
     const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    showProfile(box);
     el(box,'p','家人 · '+life.family.map(q=>q.kin+' '+q.name).join('　'));
     action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
     const meters=life.meters||[];
@@ -637,6 +704,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
   if(command?.type==='stride'&&busy)return;
+  if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){queued=command;return}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
@@ -670,6 +738,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){
     notice.textContent=data.me.history[0];
+    if(command.type==='avatar')drafting=null;
     if(['apply','found'].includes(command.type))tab=3;
     if(command.type==='introduce')tab=7;
     if(command.type==='reportIn')tab=8

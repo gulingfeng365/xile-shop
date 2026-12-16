@@ -1,3 +1,4 @@
+import {residentProfile,profileLine} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
@@ -861,7 +862,7 @@ function draw(t){
    else if(metro.mode)terminalHall(ctx,metro,streetTime);
    else subwayScene(ctx,metro,streetTime);
    visible.push(pois());
-   for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2)
+   for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.sceneTime())})
   }
   else if(indoor()){ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);visible.push(pois())}
   else for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
@@ -945,7 +946,7 @@ function draw(t){
     }
   }
   if(inStore())for(let [u,v,p,color] of npc){
-    figure(ctx,u,v,color,0,p===clerk);ctx.fillStyle='#164437';ctx.beginPath();ctx.roundRect(u-26,v-69,52,21,6);ctx.fill();
+    figure(ctx,u,v,color,0,p===clerk,0,{avatar:residentProfile(p.uid,society?.sceneTime())});ctx.fillStyle='#164437';ctx.beginPath();ctx.roundRect(u-26,v-69,52,21,6);ctx.fill();
     ctx.fillStyle='#fff5d5';ctx.font='bold 14px "Noto Sans CJK SC",sans-serif';ctx.textAlign='center';ctx.fillText(p.name,u,v-54)
   }
   if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
@@ -1062,6 +1063,7 @@ function draw(t){
   const memories=data?.armoryWitnesses||{};
   const personal=data?.me.armory?.witnesses||{};
   for(const p of crowd){
+   p.avatar=residentProfile(p.id,now,p.child,p.schoolStage);
    originalPositions.set(p.id,[p.x,p.y]);
    p.affinity=(book.contacts[p.id]?.level||0)+(personal[p.id]?.trust||0);
    const memory=personal[p.id]||memories[p.id];
@@ -1193,7 +1195,7 @@ function draw(t){
      else{
       const style=bounce?{gesture:'back',wave:bounce,flinch:bounce}:
        p.sidearm?{heldSide:facing}:daily.pose(p.emote,t);
-      figure(ctx,u,v,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,facing,style);
+      figure(ctx,u,v,['#365781','#59724b','#c94a2e'][p.team]||'#9b5077',p.dx||p.dy?Math.sin(t/90)*2:0,p.team!=null,facing,{...style,avatar:p.avatar});
       if(p.sidearm||p.bundle!=null){
        ctx.save();ctx.translate(u,v);stand(ctx);
        if(p.sidearm)armory.weapon(ctx,p.sidearm,facing,shot);
@@ -1259,7 +1261,7 @@ function draw(t){
    const [u,v,bounce]=paintOffset({x,y},ownHit);
    const pose=bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
    figure(ctx,u,v-(!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
-    ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,pose);
+    ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
    gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();
    ctx.translate(u,v);stand(ctx);
@@ -1588,7 +1590,7 @@ function routineOptions(p){
 
 function greet(p){
   stop();clearInput();
-  $('title').textContent=p.name+' · '+p.job;
+  $('title').textContent=p.name+' · '+p.job+' · '+profileLine(p.avatar||residentProfile(p.id,society.sceneTime(),p.child,p.schoolStage));
   $('body').textContent=p.greeting;
   $('visit').hidden=true;$('visit').removeAttribute('href');
   const ask=document.createElement('button');
@@ -2786,7 +2788,7 @@ function setupNpcDialog(){
     recipient=residents[key];
     for(const el of choices)el.setAttribute('aria-pressed',String(el.dataset.actor===key));
     $('npcTitle').textContent=recipient.name;
-    $('npcRole').textContent='喜乐超市 · '+recipient.role+' · NPC';
+    $('npcRole').textContent='喜乐超市 · '+recipient.role+' · '+profileLine(residentProfile(recipient.uid,society.sceneTime()));
     document.querySelector('#npcTalk .portrait').dataset.person=key;
     message.placeholder=key==='desk'?'比如：今天店里忙吗？':key==='manager'?'比如：当店长是什么感觉？':'比如：你喜欢看什么书？';
     message.value='';connect()

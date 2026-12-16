@@ -496,3 +496,10 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
 #routes:has(#publicWorks){grid-template-columns:1fr 1fr 1fr}
 #routes:has(#publicWorks) select{grid-column:1/-1}
 #publicWorks{font-size:14px;padding:5px}
+
+#society .avatarEditor{margin:8px 0;border-radius:14px;background:#f8f1dc;padding:8px 12px}
+#society .avatarEditor summary{cursor:pointer;font-weight:bold;line-height:2}
+#society .avatarEditor canvas{position:static;pointer-events:none;display:block;width:min(100%,320px);height:auto;margin:8px auto;border-radius:12px}
+#society .avatarEditor label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+#society .avatarEditor :is(input,select){width:48%;min-width:82px;box-sizing:border-box}
+#society .avatarEditor small{display:block;margin:6px 0}
