@@ -1,5 +1,5 @@
 import {reaction} from './city2d-reactions.js';
-import {counters,emotes} from './city2d-jobs.js';
+import {counters,emotes,cabinetVisit} from './city2d-jobs.js';
 
 const groups=[
  {name:'善意行动',solo:['wave','cheer'],pair:['wave','thanks','cheer','sorry'],tip:'向大家致意，或选一位街坊表达善意。'},
@@ -31,23 +31,23 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   const theft=data.law?.statutes.find(rule=>rule.id==='theft')?.enabled??true;
   menu(f.name+' · '+name,host+'在岗 · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
    (held?' · 随身携带'+counters[held.firm%12][1]+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
-  function add(label,choice){
+  function add(label,choice,fields={}){
    const b=button(label,async()=>{
     if(choice==='take'&&theft&&!b.dataset.confirm){
      b.dataset.confirm='1';b.textContent='确认擅自拿走';
      body.textContent='未经许可拿走物品会影响信任，工作人员会登记缺失，附近的人也可能制止。';return
     }
     for(const child of choices.children)child.disabled=true;
-    const res=await post({type:'counter',firm,choice,ticket:held?.ticket});
+    const res=await post({type:'counter',firm,choice,ticket:held?.ticket,...fields});
     if(!modal.open||!choices.contains(b))return;
     if(!res?.me){
-     body.textContent=res?.error||'正在同步，请稍后再试';
+     body.textContent=(choice==='visit'?fieldsPrompt+'\n':'')+(res?.error||'正在同步，请稍后再试');
      for(const child of choices.children)child.disabled=false;
      return
     }
     modal.close();tell(res.me.history[0]);
     if(choice==='take'&&!res.me.carried?.missing)return;
-    const line=choice==='take'?'等等，请回来登记！':choice==='return'?'收到了，谢谢！':choice==='tidy'?'谢谢帮忙清点！':'登记好了。';
+    const line=choice==='visit'?'有你帮忙，轻松多了！':choice==='take'?'等等，请回来登记！':choice==='return'?'收到了，谢谢！':choice==='tidy'?'谢谢帮忙清点！':'登记好了。';
     act={room:location().room,end:performance.now()+4200,line}
    });
    choices.append(b)
@@ -55,6 +55,17 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   if(restricted){
    if(!held)add('未经允许拿走','take');
    choices.append(button('回到自由行动',back));return
+  }
+  const task=held&&cabinetVisit(held,data.tick);
+  const fieldsPrompt=task&&task.title+' · '+task.prompt;
+  if(task?.firm===firm&&!held.missing&&!held.found){
+   if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';
+   else if(data.me.visitTick===data.tick||f.visitTick===data.tick)body.textContent+=' · 本班协作已完成。';
+   else choices.append(button('协作 · '+task.title,()=>{
+    menu(f.name+' · '+counters[held.firm%12][1],fieldsPrompt+'\n完成后消耗 4 点体力，帮忙分担本班工作。');
+    task.options.forEach((option,answer)=>add(option,'visit',{answer,tick:data.tick,origin:held.firm}));
+    choices.append(button('回到柜台',()=>counter(false,back)))
+   }))
   }
   if(held?.firm===firm){
    if(held.missing)add('补登记','register');

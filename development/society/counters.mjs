@@ -1,6 +1,7 @@
 import {observeCase,statute} from './statutes.mjs';
 import {throwRange,seconds} from '../../site/city2d-armory.js';
-import {counters} from '../../site/city2d-jobs.js';
+import {inCustody} from '../../site/city2d-law.js';
+import {counters,cabinetVisit,resident} from '../../site/city2d-jobs.js';
 
 export function counterAction(s,p,a,check,log,actor,spot){
  const i=a.firm,f=s.firms[i],held=p.carried;
@@ -20,6 +21,32 @@ export function counterAction(s,p,a,check,log,actor,spot){
   return host+'收回了'+item+(held.missing?'，已撤销寻物，保留缺失记录。':'，谢谢及时归还！')
  }
  check(f.open&&!f.sealed,'柜台暂时关闭');
+ if(a.choice==='visit'){
+  check(held&&held.firm===a.origin&&held.ticket===a.ticket&&!held.packed,'请先取出对应的物品');
+  check(!held.missing&&!held.found,'请先补登记或归还拾获的物品');
+  const task=cabinetVisit(held,s.tick);
+  check(task.firm===i&&a.tick===s.tick,'地点或班次变化，请重新查看协作单');
+  check(p.visitTick!==s.tick&&f.visitTick!==s.tick,'本班已完成协作，换班后再来吧');
+  check(p.energy>=4,'完成协作需要 4 点体力');
+  check(a.answer===task.index,'没有对上，请再核对一次');
+  const start=i*5;
+  const target=s.npcs.slice(start,start+5).map((n,r)=>({n,r}))
+   .filter(({n})=>!inCustody(n.armory?.case)&&!(n.knockedOutUntil>s.now))
+   .sort((a,b)=>Number(b.n.coverUntil>s.tick)-Number(a.n.coverUntil>s.tick)||(a.n.energy??75)-(b.n.energy??75))[0];
+  check(target,'同事暂时都不在，稍后再来吧');
+  const {n,r}=target,who=resident(i,r).name;
+  const link=(p.friends??={})[start+r]??={trust:0};
+  link.trust=Math.min(10,link.trust+1);
+  n.energy=Math.min(100,(n.energy??75)+8);
+  n.memory='有人用'+counters[held.firm%12][1]+'帮忙'+task.title+'。';
+  p.energy-=4;p.visitTick=f.visitTick=s.tick;
+  let effect='帮同事分担了工作';
+  if(f.uncovered>0){f.uncovered--;effect='补上一次缺岗延误'}
+  else if(!f.tuned){f.tuned=true;effect='下次生产多一份'}
+  const message=task.title+'完成 · '+who+' 交情 '+link.trust+' · '+effect+' · 体力 −4';
+  log(s,f.name+' · '+n.memory);
+  return message
+ }
  if(a.choice==='tidy'){
   check(p.lastTidy!==s.tick&&p.energy>=3,'本班已整理过，或体力不足');
   p.lastTidy=s.tick;p.energy-=3;

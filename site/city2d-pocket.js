@@ -1,5 +1,5 @@
 import {parcel} from './city2d-everyday.js';
-import {counters,towns,industries} from './city2d-jobs.js';
+import {counters,towns,industries,cabinetVisit} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -175,6 +175,16 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(q.packed&&key)set('');
    sheet.close();tell(next.history[0])
   });
+  if(q&&!q.missing&&!q.found){
+   const task=cabinetVisit(q,data.tick);
+   const line=document.createElement('p'),dest=data.firms[task.firm];
+   const done=me.visitTick===data.tick||dest.visitTick===data.tick;
+   line.textContent='协作单 · '+task.title+' · '+dest.name+'\n'+(done?'本班已完成协作':
+    q.packed?'取出后可协作':!dest.open||dest.sealed?'暂时停业':'到一楼物品柜帮忙，体力 −4');
+   line.className='kitTask';loans.append(line);
+   if(!done&&!q.packed&&dest.open&&!dest.sealed&&!atCounter(task.firm))
+    action('前往协作 · '+industries[task.to].place,()=>{sheet.close();travel(task.city,task.to)})
+  }
   if(q&&!atCounter(q.firm))action('前往原单位归还'+name,()=>{
    sheet.close();travel(Math.floor(q.firm/12),q.firm%12)
   });

@@ -105,9 +105,31 @@ with sync_playwright() as pw:
                 p.reload();p.wait_for_selector('#armoryOpen')
         open_kit()
         hit(p.locator('#kitNav [data-jump=kitLoans]'))
-        hit(p.locator('#kitCatalogue summary'))
-        hit(p.locator('#kitCatalogue button').filter(has_text='烤盘'))
-        p.wait_for_selector('#game[data-near="district-0-6"]')
+        if width==390:
+            p.screenshot(path=out/'work-order.png')
+            hit(p.get_by_role('button',name='前往协作 · 农场'))
+            p.wait_for_selector('#game[data-near="district-0-10"]')
+            p.click('#action');p.click('[data-place="counter"]')
+            p.wait_for_function("game.dataset.near==='counter' && game.dataset.route==='idle'")
+            p.wait_for_timeout(1500)
+            open_kit()
+            hit(p.get_by_role('button',name='打开身边的物品柜'))
+            hit(p.get_by_role('button',name='协作 · 辨认植物'))
+            clues={'扇形叶':'银杏','粉花':'荷花','中空':'竹子'}
+            answer=next(v for k,v in clues.items() if k in p.inner_text('#body'))
+            p.screenshot(path=out/'botany.png')
+            hit(p.locator('#rides').get_by_role('button',name=next(v for v in clues.values() if v!=answer),exact=True))
+            p.wait_for_function("document.getElementById('body').textContent.includes('核对一次')")
+            done=submit('counter',lambda:hit(p.locator('#rides').get_by_role('button',name=answer,exact=True)))
+            assert done['me']['energy']==m['me']['energy']-4
+            assert done['firms'][10]['visitTick']==done['tick']
+            assert done['me']['carried']['ticket']==original['ticket']
+            p.wait_for_selector('#placeNote',state='hidden')
+            p.screenshot(path=out/'farm.png')
+        else:
+            hit(p.locator('#kitCatalogue summary'))
+            hit(p.locator('#kitCatalogue button').filter(has_text='烤盘'))
+            p.wait_for_selector('#game[data-near="district-0-6"]')
         open_kit()
         hit(p.get_by_role('button',name='前往原单位归还植物图鉴'))
         p.wait_for_selector('#game[data-near="district-0-5"]')

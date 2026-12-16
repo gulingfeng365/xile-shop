@@ -52,3 +52,36 @@ export const emotes={
  rude:['大声催促','快让一让！','back'],sorry:['道歉','刚才对不起。','direct'],
  dance:['跳舞','一起跳吧！','cheer'],quiet:['请小声点','请小声一点。','direct']
 };
+
+// A loan has one partner site in its own city. Keep prompts stable until
+// the shift changes, even if another player buys stock during the visit.
+const visits=[
+ [4,'雨天接送','用折叠伞接出院的街坊，接送单上写的是',['东门','西门','南门']],
+ [9,'带队参观','穿好反光背心，带访客沿预约路线参观',['样板间','展廊','屋顶花园']],
+ [0,'查阅汇编','翻到办事员需要的章节',['公园开放','养犬登记','市集摊位']],
+ [6,'核对账单'],
+ [1,'核对失物','用星叶药盒上的图案匹配失物登记',['弯月','银杏叶','三颗星']],
+ [10,'辨认植物','翻图鉴，为观察记录配上植物名',['银杏','荷花','竹子'],['金黄色扇形叶','池塘里开粉花','中空有节的茎']],
+ [5,'烘焙课摆盘'],
+ [8,'量取货箱'],
+ [7,'推车运货'],
+ [11,'挑选封面','对照样板册，为本期封面配色',['天蓝','松绿','杏黄'],['晴空','针叶林','熟杏']],
+ [3,'照看盆栽'],
+ [2,'整理采访','回听录音，把访谈归到合适栏目',['街坊调解','法律讲堂','失物归还'],['邻居们总算谈妥了','给同学们上了一节普法课','钱包已经交还给失主']]
+];
+export function cabinetVisit(q,tick){
+ const sector=q.firm%12,city=Math.floor(q.firm/12);
+ const [to,title,text,options,clues]=visits[sector];
+ const seed=q.ticket*7+city*11+tick*13+sector*17;
+ const index=seed%3,amount=seed%6+3;
+ const result={firm:city*12+to,title,city,to};
+ if(options)return {...result,prompt:text+'「'+(clues||options)[index]+'」。',options,index};
+ const [prompt,n,unit]={
+  3:['用计算器核对 '+amount+' 份早餐，每份 8 元，共多少元？',amount*8,' 元'],
+  6:['每排能放 '+amount+' 块面包，烤盘摆满 3 排能放几块？',amount*3,' 块'],
+  7:['量尺上货箱左沿在 '+amount+'，右沿在 32，箱宽是多少？',32-amount,' 格'],
+  8:['有 '+(amount*2-1)+' 箱麦粮，手推车每趟运 2 箱，最少几趟？',amount,' 趟'],
+  10:['大堂有 '+amount+' 盆花，每盆浇两杯，浇水壶要装几杯？',amount*2,' 杯']
+ }[sector];
+ return {...result,prompt,options:[0,1,2].map(k=>(n+k-index)+unit),index}
+}
