@@ -85,42 +85,42 @@
           "task": "GEO-01",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo02_settlements",
           "task": "GEO-02",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo03_terrain",
           "task": "GEO-03",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo04_hydrology",
           "task": "GEO-04",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo05_ecology",
           "task": "GEO-05",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo06_transport_index",
           "task": "GEO-06",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         }
       ],
       "branchPlan": "team/geo-v1",
@@ -146,10 +146,10 @@
         "GEO-05",
         "GEO-06"
       ],
-      "state": "正在开发",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。 当前工具不暴露主代理的实际模型/推理档或持久会话 ID；六名本地子代理均由调用参数指定 gpt-6-luna/max，实际并发 6。"
+      "state": "六岗首轮与主代理全量复核完成；PR #25 为草稿，待 SHARK 审查；未生产写入。",
+      "lastCommit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
+      "blockers": "候选边界、分区、产业和地质仍待跨队审查；坡度/桥隧需工程复核，保护区边界和海域索引缺失。根代理实际模型/effort不由工具暴露；六名子代理配置 gpt-6-luna/max，实际并发6。"
     },
     {
       "id": "CITY",
@@ -291,9 +291,11 @@
           "task": "LIFE-01",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "回归提交已返回；主代理浏览器复验进行中",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-01-transport",
-          "worktree": "/workspace/xl-LIFE-01"
+          "worktree": "/workspace/xl-LIFE-01",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -301,9 +303,11 @@
           "task": "LIFE-02",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-02-schedule",
-          "worktree": "/workspace/xl-LIFE-02"
+          "worktree": "/workspace/xl-LIFE-02",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -311,9 +315,11 @@
           "task": "LIFE-03",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-03-education",
-          "worktree": "/workspace/xl-LIFE-03"
+          "worktree": "/workspace/xl-LIFE-03",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -321,9 +327,11 @@
           "task": "LIFE-04",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-04-family",
-          "worktree": "/workspace/xl-LIFE-04"
+          "worktree": "/workspace/xl-LIFE-04",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -331,9 +339,11 @@
           "task": "LIFE-05",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-05-services",
-          "worktree": "/workspace/xl-LIFE-05"
+          "worktree": "/workspace/xl-LIFE-05",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         },
         {
           "session": null,
@@ -341,9 +351,11 @@
           "task": "LIFE-06",
           "actualModel": "gpt-6-luna",
           "effort": "max",
-          "state": "本地提交，待主代理审查整合",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
           "branch": "task/life-06-comms",
-          "worktree": "/workspace/xl-LIFE-06"
+          "worktree": "/workspace/xl-LIFE-06",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
         }
       ],
       "branchPlan": "team/life-v1",
@@ -369,10 +381,10 @@
         "LIFE-05",
         "LIFE-06"
       ],
-      "state": "正在开发；LIFE-01 真实浏览器复验进行中，LIFE-02 至 LIFE-06 已有本地提交待整合；未发布",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "LIFE-04 监护关系与权威 Actor pending 存储缺少正式接口；LIFE-06 缺 SHARK 正式统一通知契约。LIFE-01 触屏连续10次验收进行中。当前工具不暴露主代理的可公开会话 ID 与实际模型标签；六名本地子代理按 GPT-6 Luna Max 参数启动，并发实际为6。"
+      "state": "LIFE-01 至 LIFE-06 首轮实现已推送并提交 PR #23，待审查；未合并或发布",
+      "lastCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/23",
+      "blockers": "LIFE-01：摄像头仍依赖客户端位置，完整驾驶物理与申诉流程待后续；LIFE-04：监护关系与权威 Actor pending 存储缺少正式接口；LIFE-05：bank_events 单位映射未确认；LIFE-06：缺 SHARK 正式统一通知契约。主代理公开会话 ID/实际模型标签不由当前工具暴露；六名子代理按 gpt-6-luna/max 配置并发执行，运行时标签不可核验。"
     },
     {
       "id": "VISUAL",
@@ -389,7 +401,7 @@
           "task": "VISUAL-01",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-01-perf-sampler",
           "worktree": "/workspace/xl-VISUAL-01"
         },
@@ -398,7 +410,7 @@
           "task": "VISUAL-02",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-02-art",
           "worktree": "/workspace/xl-VISUAL-02"
         },
@@ -407,7 +419,7 @@
           "task": "VISUAL-03",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-03-animation",
           "worktree": "/workspace/xl-VISUAL-03"
         },
@@ -416,7 +428,7 @@
           "task": "VISUAL-04",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-04-assets",
           "worktree": "/workspace/xl-VISUAL-04"
         },
@@ -425,7 +437,7 @@
           "task": "VISUAL-05",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-05-weather-light",
           "worktree": "/workspace/xl-VISUAL-05"
         },
@@ -434,7 +446,7 @@
           "task": "VISUAL-06",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running",
+          "state": "completed; included in PR #24",
           "branch": "team/visual-06-touch-ui",
           "worktree": "/workspace/xl-VISUAL-06"
         }
@@ -462,10 +474,10 @@
         "VISUAL-05",
         "VISUAL-06"
       ],
-      "state": "正在开发",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "等待六岗独立实现与主代理性能整合、真实入口视觉和性能复验；第一人称暂停上线，未触碰 Dot M39 页面写权。配置模型 gpt-6-luna/max；主代理真实模型/推理档未通过工具暴露。"
+      "state": "首轮已提交 PR #24，待 SHARK 审查；桌面性能收益未达标",
+      "lastCommit": "cc239917efa93760e1ad1480daffd43fa6488f71",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "blockers": "桌面16朝向平均帧间隔没有改善证据（37.94→38.49ms；p95 47.77→48.17ms），第10朝向修改后p95为83ms；VISUAL-03骨骼姿态适配器仍未接入街道Canvas人物，需后续真实角色联调。手机仅Headless触屏仿真；未降低城市规模/NPC/玩法。第一人称继续暂停上线。"
     }
   ]
 }

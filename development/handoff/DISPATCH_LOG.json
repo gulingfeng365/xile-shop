@@ -822,6 +822,168 @@
       "evidence": "PR #22，最终分支头 f75fe97：道路范围2/2通过；PR21 无施工授权/结算 Receipt API，已请求 SHARK；未本地代收，入住迁移、Place历史和通路连通仍待联调。",
       "previous": "922f2b9719244319a66a682c0d8f8f3e",
       "at": "2026-12-16T17:55:05.644094+00:00"
+    },
+    {
+      "id": "1079386ef3f54f60946abfde74eb4c0d",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "待审查",
+      "evidence": "team/life-v1@a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b 已推送，PR #23；桌面与触屏各10/10，本人罚单号、固定帧刷新持久化和每次仅扣60元均核验；双客户端警员/驾驶员同图通过；全国首轮55项通过。",
+      "previous": "301a712f8a3448daa5c5904cf51bd4ec",
+      "at": "2026-12-16T18:00:01.433209+00:00"
+    },
+    {
+      "id": "6b9376651fb24316a756e4f671dfa73e",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "待审查",
+      "evidence": "NPC私人帮忙回执与家庭访客姓名泄露修复已整合进 team/life-v1@a9ed63c；PR #23；daybook、live、routine-live与city2d-routine回归通过。",
+      "previous": "f60098981cbc4704bd5fc318bbd6a27c",
+      "at": "2026-12-16T18:00:01.644687+00:00"
+    },
+    {
+      "id": "4fe38021975e4c56b199e8b7ac01f59f",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "待审查",
+      "evidence": "扩店雇主保留原址的出勤修复已整合进 team/life-v1@a9ed63c；PR #23；attendance、lessons及national-schools回归通过。",
+      "previous": "248d809bb90849c0b7cd7f9a44cd3916",
+      "at": "2026-12-16T18:00:01.859250+00:00"
+    },
+    {
+      "id": "d2f4aa2d43bd430487cc60bd5ad25104",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "待审查",
+      "evidence": "拒绝邀约无副作用、NPC身份匹配才执行自主家庭决定已整合进 team/life-v1@a9ed63c；PR #23；未伪造监护与Actor pending接口。",
+      "previous": "b57b25affb624356b2ad4b2650b8f4e0",
+      "at": "2026-12-16T18:00:02.063922+00:00"
+    },
+    {
+      "id": "f899ecbffe494bdfa84710b1697b3130",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "待审查",
+      "evidence": "冻结账户市集/摊位回滚及企业停业拒单测试已整合进 team/life-v1@a9ed63c；PR #23；真实bank_events单位映射仍未确认。",
+      "previous": "fc67cde4b6ea435ca224afbc5868da61",
+      "at": "2026-12-16T18:00:02.280028+00:00"
+    },
+    {
+      "id": "3209aed5e1c24d70b9c2ea5ac2f7681c",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "待审查",
+      "evidence": "手机警务通知去重及保护通话/短信草稿的手动重连已整合进 team/life-v1@a9ed63c；PR #23；正式统一通知契约仍待SHARK提供。",
+      "previous": "bae26972e26c4484bd4524b08bce6fe9",
+      "at": "2026-12-16T18:00:02.479466+00:00"
+    },
+    {
+      "id": "79d1ee01e6b44a8cb4c977acfe8235dd",
+      "by": "VISUAL",
+      "task": "VISUAL-01",
+      "state": "待审查",
+      "evidence": "PR #24 / branch team/visual-v1 @ cc23991；16朝向 desktop/mobile 各38样本，32/32测试通过。桌面平均帧间隔未改善，角度10 p95=83ms，待后续性能任务；未减NPC或街景。",
+      "previous": "64b157a44b914ac8b3a741d401d37191",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "e3d7d52dd14e452386b1e0f70b7dbf4e",
+      "by": "VISUAL",
+      "task": "VISUAL-02",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；figureMetrics已接入实际图形绘制，124/160/195cm×16档夹具和天气高档兼容回归通过。暖色入口画面对比保存在VISUAL-01与VISUAL-06 evidence。",
+      "previous": "fbbe9042d18f4066b6a4f47f8bb60c01",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "0cab87226c604a1688bcee378a7567d8",
+      "by": "VISUAL",
+      "task": "VISUAL-03",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；pose landmarks/step/held anchor adapter 与测试提交。尚未接入街道 Canvas actor renderer，保留为明确后续接口工作。",
+      "previous": "d574b9e8209d4071b7c2faa02dd26009",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "ba4a1715b34a4f148496f02572935f32",
+      "by": "VISUAL",
+      "task": "VISUAL-04",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；sedan/ladder/bus/rail gauge/train scale 与全朝向锚点检查通过；未发现足以支持修改模型比例的证据。",
+      "previous": "e91b6dd50d8d4d19bcd4d4a1b1f93c78",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "97fe9e589d864333a08935f3da958cc8",
+      "by": "VISUAL",
+      "task": "VISUAL-05",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；天气使用canonical scene clock，冻结时稳定；viewport quality 与ambient lighting tests通过。",
+      "previous": "3cc17f9c2e5a4ddba32353d6c6aa1670",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "e007b86007b74fcb9d64bb167f45d8f5",
+      "by": "VISUAL",
+      "task": "VISUAL-06",
+      "state": "待审查",
+      "evidence": "PR #24 / branch head cc23991；CSS safe-area与44px触控目标，真实入口 desktop/portrait/landscape 自动交互通过，screenshots和report已提交。",
+      "previous": "cab5c3d6d66340b3b6710d5901c71dfc",
+      "at": "2026-12-16T18:04:52.274467+00:00"
+    },
+    {
+      "id": "9b3e7694d7d84189b5cacbb817a88e33",
+      "by": "GEO",
+      "task": "GEO-01",
+      "state": "待审查",
+      "evidence": "边界/行政拓扑复核通过：国界面积350000.00000000006 km²；372个几何与登记一致；76组父子最大对称差5.47e-12 km²、最大兄弟重叠7.28e-12 km²；63份市档与区ID对齐。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。候选边界，待 SHARK 审查。",
+      "previous": "2e9eff19a70c49cfb52a65d962203167",
+      "at": "2026-12-16T18:13:40.495382+00:00"
+    },
+    {
+      "id": "737f3b04f3ac4d2caacce1f9abeac6f2",
+      "by": "GEO",
+      "task": "GEO-02",
+      "state": "待审查",
+      "evidence": "聚居点复核通过：18,138个点的区/市/国界归属与足迹区ID差异0，足迹面积最大误差0；六类数量与人口合计25,000,000一致。卫星城49个，距中心10.234505–29.613621 km。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "906692792d9c47c6b48cfe8dd0c2d93d",
+      "at": "2026-12-16T18:13:40.692312+00:00"
+    },
+    {
+      "id": "4c9bd7a7877849e6bb69cc2d153b8987",
+      "by": "GEO",
+      "task": "GEO-03",
+      "state": "待审查",
+      "evidence": "地形复核完成：21,868点，4 km最大高差1258.65 m、16 km瓦片边缘最大906.89 m；已提交全坡度差、特殊地貌和施工点筛查。聚居点样坡>18° 271个、>30° 115个；坡度是启发式值，保留候选。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "2ed1ae2ec81242afa0ec33568205a4a1",
+      "at": "2026-12-16T18:13:40.902250+00:00"
+    },
+    {
+      "id": "a6a1829e9d9840aa81e52430ea0e3ba1",
+      "by": "GEO",
+      "task": "GEO-04",
+      "state": "待审查",
+      "evidence": "独立提交 9204af5ce578e7be8f177b8ca70d847f82803cab 已由主代理审阅并整合为 2253376；河网拓扑脚本测试7/7。30河/82段无逆坡、环、未声明相交；2个入海末端精确 covers 有浮点差，1e-9 km容差检查通过。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "678d156dd568407b9b4b1ee2c200ffdf",
+      "at": "2026-12-16T18:13:41.100459+00:00"
+    },
+    {
+      "id": "f4a4c6ec1b484fb898d55c3c26916818",
+      "by": "GEO",
+      "task": "GEO-05",
+      "state": "待审查",
+      "evidence": "生态/土地复核完成：七类全国预算与296区账本重算闭合，建设用地按空地网格10566.772 km²加聚居足迹10433.228 km²对账；最大残差1.82e-12 km²。7个农艺候选需人工复核；2个保护区仍是点位，无保护边界。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "cfee3b0727db458298e251f2a1fa4d2a",
+      "at": "2026-12-16T18:13:41.306704+00:00"
+    },
+    {
+      "id": "fc3d187105df4e20a0a1a5638f7991a0",
+      "by": "GEO",
+      "task": "GEO-06",
+      "state": "待审查",
+      "evidence": "独立提交 855d46d880cc6c712b8cdcc785bf3cdc0613c2e1 已由主代理审阅并整合为 401c550；专项测试1/1。632线路/17842接驳与六层46x43空间索引0错；107城区线路增加桥隧/成本字段，铁路80条线路跨河、113交点已列坐标；海运仍需独立海域索引。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
+      "previous": "95a6b3ed555f4f01802dfaf098fd0556",
+      "at": "2026-12-16T18:13:41.522912+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
