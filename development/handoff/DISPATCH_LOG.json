@@ -1128,6 +1128,15 @@
       "evidence": "LIFE 主代理已在当前原对话领取；基线 handoff/six-teams-v1@8eb2d9e；继续 /workspace/xl-LIFE 的 team/life-v1@612d8cb 与 PR #23；仅隔离验收，不部署。先补隐私正反对照，再验证迁居幂等消费、断线恢复和失败回滚。",
       "previous": "cb2cc63603caa4c03eb791217f41c257",
       "at": "2026-12-16T20:12:13.280478+00:00"
+    },
+    {
+      "id": "ad0b58a304824cac90183bc1c491962a",
+      "by": "MACRO",
+      "task": "XL-01-R2-MACRO",
+      "state": "已领取",
+      "evidence": "MACRO 主代理在本会话确认领取；沿用 team/macro-v1 和 PR #26（当前头 c728345f948fb3f6585a59f004fed37189da4b59），按 XL-01-R2-MACRO 做隔离验收和夹具补足；不部署、不写生产。",
+      "previous": "74635b096c377482a2e8aa1174dcc600",
+      "at": "2026-12-16T20:12:28.528534+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
