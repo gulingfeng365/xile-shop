@@ -28,3 +28,13 @@
 - `team/build-v1`：`b8601c78b28e096b90893395c593105b9421f15a`
 
 主分支部署痕迹与候选功能分开。候选 #21–#27 和历史有效 PR 未一锅合并。保留模块所有权，先做有证据的独立改动。原始大项保留在 XL-FREEDOM-01 用户指令；本表是首批领取，不是缩减范围。
+
+## 首批实际隔离交付
+- **GEO**：[9ba9a7e](https://github.com/gulingfeng365/xile-shop/commit/9ba9a7e7946030e41d7529de86411d25fdd80d89)。实际 GEO Space/296 区候选生态回归10/10，不推断地块、保护区与物种。
+- **CITY**：[50fc809](https://github.com/gulingfeng365/xile-shop/commit/50fc80993b2c2e2c3d181eb863646fb749df1d50)。全国候选道路覆盖5/5，学/医/公交无候选路的聚居点468/1/1，容量仍未知；未改建筑。
+- **LIFE**：[8f284a6](https://github.com/gulingfeng365/xile-shop/commit/8f284a6b4724d1aa30271f6276f34b7ccb6c2288)。独立摆摊回归5/5，125成交、实测库存和余额、重复回执、冻结回滚；旧库存仅有三类，未扩商品。
+- **VISUAL**：[be2fa39](https://github.com/gulingfeng365/xile-shop/commit/be2fa3996f27d31024bcdf3ea0fd44ae8124f698)。实际192条原样本与否证3项测试；桌面手机仿真的p95均变差，禁止据此宣称已优化。
+- **MACRO**：[6774ac9](https://github.com/gulingfeng365/xile-shop/commit/6774ac9e1362d7f62d8fecf9c5ec81336554ca38)。粗粒度就业信号3项原机回归已计入SHARK总数，只读同期间观测聚合。
+- **SHARK**：[6774ac9](https://github.com/gulingfeng365/xile-shop/commit/6774ac9e1362d7f62d8fecf9c5ec81336554ca38)。真实隔离 HTTP、关系、世界事件与既有回归合计43/43；只在显式沙盒开关捕获，暂不归档和公开。
+
+[SHARK 草稿 PR #28](https://github.com/gulingfeng365/xile-shop/pull/28) 指向 `integration/xl-01`，依赖 #21。其余成果保留各队的可审查候选分支；未合并或部署。长时间接续时，先集中验证 LIFE 市集与世界事件接口，再考虑有权威数据支撑的消费者接入。使用原隔离预览生命周期管理，不运行重复完整世界实例。
