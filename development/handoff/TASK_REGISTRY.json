@@ -1372,12 +1372,13 @@
       "provides": [],
       "acceptance": "旧门牌仍可解析，同层交互可用，拆建迁移恰好一次，失败不丢住户和资金；输出复现命令、测试和回滚说明。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已领取",
+      "state": "等待依赖",
       "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
       "commit": null,
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
       "evidence": [
-        "DISPATCH_LOG 1d3dbfd5ce2b4c76ab7032f151c1a025 [已领取] CITY 主代理认领第二轮隔离任务；沿用 team/city-v1@18a4a7a2ab59ecf1ef0d79001f556afff71e421f 与 PR #22；工作树 /workspace/team/city-v1。先在一个现有区验证 Place、旧门牌/楼层与入住迁移夹具；GEO、MACRO、SHARK-02 仍是跨队整合依赖。仅隔离验收，不部署、不写生产。"
+        "DISPATCH_LOG 1d3dbfd5ce2b4c76ab7032f151c1a025 [已领取] CITY 主代理认领第二轮隔离任务；沿用 team/city-v1@18a4a7a2ab59ecf1ef0d79001f556afff71e421f 与 PR #22；工作树 /workspace/team/city-v1。先在一个现有区验证 Place、旧门牌/楼层与入住迁移夹具；GEO、MACRO、SHARK-02 仍是跨队整合依赖。仅隔离验收，不部署、不写生产。",
+        "DISPATCH_LOG b367ac6f06c4ae7b8da30428c36f84b6 [等待依赖] SHARK 已核 PR #22 头 8c26a95193e398327c51acca2991e62ae5a6af22，为 CITY-R2.md 证据提交（非功能补丁）。选 YD-QL-04-D01，队伍报告隔离测试 12/12、13/13；缺实际 Place-区映射、持久住户迁移、Actor/Receipt 及 LIFE 消费端，单区端到端验收保留。"
       ],
       "issues": "未验收；未授权生产。",
       "next": "沿用 PR #22；选现有、可复现的一个区，先以隔离夹具接 Place，联同 LIFE 验证旧档与入住；已建、规划、未知分别记录。关联 CITY-P001/P002/P006。"
