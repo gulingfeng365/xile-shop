@@ -7,7 +7,7 @@ import {sandbox,guest} from '../../society/preview.mjs';
 import {processWorld} from '../../society/worker.mjs';
 import {readState} from '../../society/storage.mjs';
 import {archiveWorldRelay,initializeIsolatedArchive} from './event-archive.mjs';
-import {applyIsolatedMarketSignals} from './market-signal-consumer.mjs';
+import {applyIsolatedMarketSignals,inspectIsolatedMarketCoverage} from './market-signal-consumer.mjs';
 
 async function setup(t){
  const dir=mkdtempSync(join(tmpdir(),'freedom-market-consumer-')),path=join(dir,'state.sqlite'),opened=[];
@@ -104,4 +104,41 @@ test('archived future events are not included in an earlier world snapshot',asyn
  assert.equal(await read(e),undefined);
  update.run(5);
  assert.equal((await applyIsolatedMarketSignals(e)).cursor,1);
+});
+
+test('MACRO coverage is read-only and only tracks the isolated captured prefix',async t=>{
+ const {e,id,buy}=await setup(t);
+ const report={schema:'xile-national-macro/1',worldRate:50,worldMs:5,periodKey:'1970-01',gdp:100};
+ const inspect=()=>inspectIsolatedMarketCoverage(e,report);
+ assert.equal((await inspect()).status,'unknown');
+ await processWorld(e,id,buy(1));
+ assert.equal((await inspect()).reason,'consumer-not-started');
+ await applyIsolatedMarketSignals(e);
+ await processWorld(e,id,buy(2));
+ assert.equal((await inspect()).status,'pending');
+ await archiveWorldRelay(e,2);
+ await applyIsolatedMarketSignals(e);
+ const before=e.db.prepare('SELECT * FROM society_world').get();
+ const balance=cash(e,id);
+ assert.deepEqual(await inspect(),{
+  schema:'xile-market-coverage/1',scope:'isolated-relay-prefix',status:'caught-up',reason:null
+ });
+ assert.deepEqual(e.db.prepare('SELECT * FROM society_world').get(),before);
+ assert.equal(cash(e,id),balance);
+ assert.equal(report.gdp,100);
+ assert.equal((await inspectIsolatedMarketCoverage(e,{...report,periodKey:'1969-12'})).reason,'snapshot-mismatch');
+ assert.equal((await inspectIsolatedMarketCoverage({...e,SOCIETY:'enabled'},report)).reason,'isolation-required');
+ e.WORLD_CLOCK.fetch=()=>Response.json({worldMs:5,rate:0,paused:true,revision:8});
+ assert.equal((await inspect()).reason,'world-paused');
+});
+
+test('MACRO coverage distinguishes relay purchase absence from unavailable data',async t=>{
+ const {e,id}=await setup(t);
+ await processWorld(e,id,{type:'apply',firm:6,role:0,request:'market-coverage-hire'});
+ await applyIsolatedMarketSignals(e);
+ const report={schema:'xile-national-macro/1',worldRate:50,worldMs:5,periodKey:'1970-01'};
+ assert.equal((await inspectIsolatedMarketCoverage(e,report)).status,'no-purchases');
+ let revision=6;
+ e.WORLD_CLOCK.fetch=()=>Response.json({worldMs:5,rate:50,revision:++revision});
+ assert.equal((await inspectIsolatedMarketCoverage(e,report)).reason,'clock-changed');
 });

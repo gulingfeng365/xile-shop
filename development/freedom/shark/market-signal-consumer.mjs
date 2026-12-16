@@ -87,3 +87,39 @@ export async function applyIsolatedMarketSignals(env,{limit=32}={}){
  }
  return no('world-conflict');
 }
+
+// Read-only operational diagnostic for MACRO. The relay excludes world activity
+// not captured through these commands; even its complete prefix is not a census.
+export async function inspectIsolatedMarketCoverage(env,nationalSummary){
+ const base={schema:'xile-market-coverage/1',scope:'isolated-relay-prefix'};
+ const result=(status,reason=null)=>Object.freeze({...base,status,reason});
+ const unknown=reason=>result('unknown',reason);
+ if(!permitted(env))return unknown('isolation-required');
+ const now=await readClock(env);
+ if(now.paused)return unknown('world-paused');
+ const period=new Date(now.worldMs+8*60*60*1000).toJSON()?.slice(0,7);
+ if(!period||now.revision===null||nationalSummary?.schema!=='xile-national-macro/1'||
+    nationalSummary.worldRate!==50||nationalSummary.worldMs!==now.worldMs||
+    nationalSummary.periodKey!==period)return unknown('snapshot-mismatch');
+ // Query only the compact world header, never participant or bank rows.
+ const {results}=await env.XILE_DB.prepare('SELECT body FROM society_world WHERE singleton=1').all();
+ const fresh=await readClock(env);
+ if(fresh.paused||fresh.revision!==now.revision||fresh.worldMs!==now.worldMs)return unknown('clock-changed');
+ if(!results.length)return unknown('no-world-snapshot');
+ let state;
+ try{state=JSON.parse(results[0].body);}catch{return unknown('invalid-world-snapshot');}
+ if(!amount(state?.now)||state.now>now.worldMs)return unknown('invalid-world-snapshot');
+ const relay=state.worldEventRelay;
+ if(relay===undefined)return unknown('no-relay');
+ if(relay?.schema!==1||!Array.isArray(relay.events)||!amount(relay.archivedThrough??0))
+  return unknown('invalid-relay');
+ const tail=relay.events.at(-1),archived=relay.archivedThrough??0;
+ const through=tail?.sequence??archived,endTime=tail?.worldMs??relay.archiveWorldMs??0;
+ if(!amount(through)||through-archived!==relay.events.length||!amount(endTime)||endTime>now.worldMs)
+  return unknown('invalid-relay');
+ const signal=state[key];
+ if(signal===undefined)return unknown('consumer-not-started');
+ if(!validSummary(signal)||signal.cursor>through)return unknown('invalid-checkpoint');
+ if(signal.cursor<through)return result('pending','consumer-behind');
+ return result(signal.purchases===0?'no-purchases':'caught-up');
+}
