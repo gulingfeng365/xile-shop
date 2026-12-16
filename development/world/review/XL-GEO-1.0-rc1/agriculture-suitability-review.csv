@@ -1,0 +1,8 @@
+districtId,cellX,cellY,cellCenterEastKm,cellCenterSouthKm,agricultureKm2,sampleMethod,sampleEastKm,sampleSouthKm,crop,soil,rainfallMm,meanC,slopeDeg,landform,habitat,reviewFlags
+YD-BC-01-D05,564,232,566,234,1.640321802,terrain-cell-center,566.000000,234.000000,牧场,棕壤,772,6.74,5.43,中山,针叶林,meanC<7C
+YD-FY-04-D02,420,592,422,594,7.365728552,terrain-cell-center,422.000000,594.000000,牧场,冲积土,959,5.12,18.11,高山,针叶林,meanC<7C;slope>18deg
+YD-FY-05-D02,348,592,350,594,13.877246683,terrain-cell-center,350.000000,594.000000,牧场,棕壤,1063,3.73,10.89,高山,针叶林,meanC<7C
+YD-FY-05-D03,320,548,322,550,1.879848606,terrain-cell-center,322.000000,550.000000,牧场,棕壤,1008,5.05,10.51,高山,针叶林,meanC<7C
+YD-XL2-01-D04,260,484,262,486,2.116567099,terrain-cell-center,262.000000,486.000000,牧场,盐碱土,297,11.58,7.62,丘陵,灌丛,saline-soil;rainfall<350mm
+YD-XL2-04-D04,312,536,314,538,14.315498739,terrain-cell-center,314.000000,538.000000,牧场,棕壤,959,6.26,8.81,中山,针叶林,meanC<7C
+YD-YL-01-D04,344,212,346,214,5.150059637,terrain-cell-center,346.000000,214.000000,牧场,棕壤,945,6.63,5.59,中山,针叶林,meanC<7C

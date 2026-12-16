@@ -1,0 +1,342 @@
+{
+  "task": "XL-01-R2-GEO",
+  "status": "PASS · candidate-only isolated acceptance",
+  "datasetVersion": "XL-GEO-1.0-rc1",
+  "sourceRevision": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+  "coordinateFrame": "XL-KM-SE-1",
+  "authorityStatus": "candidate; not authoritative and not production-ready",
+  "productionWritten": false,
+  "idPolicy": {
+    "administrativeAndSettlementIds": "preserved from existing candidate files; no new territory, settlement, population, clock, or person identity is created",
+    "landCellIds": "derived only for existing 4 km district accounting cells from frame + district ID + integer grid indices",
+    "landCellLimit": "not a cadastral parcel, title, ownership, or real-world lot ID; no parcel polygons/source exist in this candidate schema",
+    "versioning": "every crosswalk row includes XL-GEO version and source baseline; authoritative migration requires an explicit later crosswalk"
+  },
+  "counts": {
+    "administrativeAreas": {
+      "city": 63,
+      "district": 296,
+      "federal": 1,
+      "state": 12
+    },
+    "administrativeGeometryFeatures": 371,
+    "settlements": 18138,
+    "settlementKinds": {
+      "dispersed": 1117,
+      "hamlet": 3458,
+      "main": 63,
+      "satellite": 49,
+      "town": 1451,
+      "village": 12000
+    },
+    "landAccountingCells": 28698,
+    "landAccountingCellDuplicateKeys": 0,
+    "crosswalkRows": 47208,
+    "coordinateFrameTiles": "46x43",
+    "spatialIndexTiles": 1488
+  },
+  "identityContinuityFromSourceRevision": {
+    "administrativeAreas": {
+      "baselineCount": 372,
+      "candidateCount": 372,
+      "unchangedCount": 372,
+      "addedCount": 0,
+      "removedCount": 0,
+      "addedSample": [],
+      "removedSample": []
+    },
+    "settlements": {
+      "baselineCount": 18138,
+      "candidateCount": 18138,
+      "unchangedCount": 18138,
+      "addedCount": 0,
+      "removedCount": 0,
+      "addedSample": [],
+      "removedSample": []
+    },
+    "landCells": {
+      "baselineCount": 28698,
+      "candidateCount": 28698,
+      "unchangedCount": 28698,
+      "addedCount": 0,
+      "removedCount": 0,
+      "addedSample": [],
+      "removedSample": []
+    }
+  },
+  "hierarchy": {
+    "parentLinks": 371,
+    "parentClosureGroups": 76,
+    "maxSymmetricDifferenceKm2": 5.467626351673971e-12,
+    "maxChildrenOutsideParentKm2": 4.730091318627672e-12,
+    "maxSiblingOverlapKm2": 7.275957614183426e-12,
+    "toleranceKm2": 1e-05
+  },
+  "settlementReconnection": {
+    "missingFootprints": 0,
+    "extraFootprints": 0,
+    "parentCityMismatches": 0,
+    "pointOutsideDistrict": 0,
+    "footprintDistrictMismatches": 0,
+    "footprintOutsideDistrict": 0,
+    "maxFootprintAreaPropertyDeltaKm2": 0.0
+  },
+  "spatialIndexReconnection": {
+    "areas": {
+      "sourceFeatureCount": 371,
+      "indexedFeatureCount": 371,
+      "tileMembershipCount": 7248,
+      "unindexedFeatureCount": 0,
+      "unknownFeatureCount": 0,
+      "duplicateMembershipCount": 0,
+      "tileLayerMismatchCount": 0,
+      "membershipDeltaCount": 0
+    },
+    "settlements": {
+      "sourceFeatureCount": 18138,
+      "indexedFeatureCount": 18138,
+      "tileMembershipCount": 19874,
+      "unindexedFeatureCount": 0,
+      "unknownFeatureCount": 0,
+      "duplicateMembershipCount": 0,
+      "tileLayerMismatchCount": 0,
+      "membershipDeltaCount": 0
+    },
+    "terrain": {
+      "sourceFeatureCount": 21868,
+      "indexedFeatureCount": 21868,
+      "tileMembershipCount": 21868,
+      "unindexedFeatureCount": 0,
+      "unknownFeatureCount": 0,
+      "duplicateMembershipCount": 0,
+      "tileLayerMismatchCount": 0,
+      "membershipDeltaCount": 0
+    },
+    "roads": {
+      "sourceFeatureCount": 18474,
+      "indexedFeatureCount": 18474,
+      "tileMembershipCount": 35008,
+      "unindexedFeatureCount": 0,
+      "unknownFeatureCount": 0,
+      "duplicateMembershipCount": 0,
+      "tileLayerMismatchCount": 0,
+      "membershipDeltaCount": 0
+    },
+    "water": {
+      "sourceFeatureCount": 30,
+      "indexedFeatureCount": 30,
+      "tileMembershipCount": 343,
+      "unindexedFeatureCount": 0,
+      "unknownFeatureCount": 0,
+      "duplicateMembershipCount": 0,
+      "tileLayerMismatchCount": 0,
+      "membershipDeltaCount": 0
+    },
+    "landmarks": {
+      "sourceFeatureCount": 1066,
+      "indexedFeatureCount": 1066,
+      "tileMembershipCount": 1066,
+      "unindexedFeatureCount": 0,
+      "unknownFeatureCount": 0,
+      "duplicateMembershipCount": 0,
+      "tileLayerMismatchCount": 0,
+      "membershipDeltaCount": 0
+    }
+  },
+  "landCellParentAreaMissingFromTileCount": 0,
+  "settlementCenterMissingFromIndexTile": 0,
+  "settlementParentAreaMissingFromIndexTile": 0,
+  "landUseLedgerReconciliation": {
+    "agriculture": {
+      "ledgerKm2": 140000.00000000026,
+      "landCellKm2": 139999.9999999999,
+      "settlementFootprintsKm2": 0,
+      "reconciliationDeltaKm2": -3.4924596548080444e-10
+    },
+    "forest": {
+      "ledgerKm2": 97999.99999999991,
+      "landCellKm2": 98000.0,
+      "settlementFootprintsKm2": 0,
+      "reconciliationDeltaKm2": 8.731149137020111e-11
+    },
+    "grassShrub": {
+      "ledgerKm2": 34999.99999999996,
+      "landCellKm2": 34999.99999999999,
+      "settlementFootprintsKm2": 0,
+      "reconciliationDeltaKm2": 2.9103830456733704e-11
+    },
+    "bare": {
+      "ledgerKm2": 28000.0,
+      "landCellKm2": 28000.0,
+      "settlementFootprintsKm2": 0,
+      "reconciliationDeltaKm2": 0.0
+    },
+    "waterWetland": {
+      "ledgerKm2": 17500.00000000001,
+      "landCellKm2": 17500.000000000004,
+      "settlementFootprintsKm2": 0,
+      "reconciliationDeltaKm2": -7.275957614183426e-12
+    },
+    "construction": {
+      "ledgerKm2": 21000.00000000003,
+      "landCellKm2": 10566.772445660898,
+      "settlementFootprintsKm2": 10433.227554339137,
+      "reconciliationDeltaKm2": 7.275957614183426e-12
+    },
+    "other": {
+      "ledgerKm2": 10499.999999999864,
+      "landCellKm2": 10499.999999999854,
+      "settlementFootprintsKm2": 0,
+      "reconciliationDeltaKm2": -9.094947017729282e-12
+    }
+  },
+  "cityP010": {
+    "reference": {
+      "pullRequest": 22,
+      "gitRef": "refs/pull/22/head",
+      "commit": "8c26a95193e398327c51acca2991e62ae5a6af22",
+      "isolatedTestCommand": "node --test development/world/rural-services.test.mjs",
+      "isolatedTestResult": "PASS 3/3"
+    },
+    "method": "same candidate rural-links mode=乡村道路, undirected connectivity, and candidate facility counts as CITY PR #22; no service radius inferred",
+    "ruralSettlementCount": 16575,
+    "candidateRuralRoadEdgeCount": 17108,
+    "ruralCandidateSourcePopulationWeight": 5710871,
+    "noPathByService": {
+      "school": {
+        "candidateProviderSettlementCount": 1229,
+        "candidateRoadEdgeCount": 17108,
+        "ruralSettlementCount": 16575,
+        "noRoadPathSettlementCount": 468,
+        "geoCandidatePopulationWeightWithoutPath": 119745,
+        "matchesCITYP010Count": true
+      },
+      "clinic": {
+        "candidateProviderSettlementCount": 5680,
+        "candidateRoadEdgeCount": 17108,
+        "ruralSettlementCount": 16575,
+        "noRoadPathSettlementCount": 1,
+        "geoCandidatePopulationWeightWithoutPath": 165,
+        "matchesCITYP010Count": true
+      },
+      "busStop": {
+        "candidateProviderSettlementCount": 13236,
+        "candidateRoadEdgeCount": 17108,
+        "ruralSettlementCount": 16575,
+        "noRoadPathSettlementCount": 1,
+        "geoCandidatePopulationWeightWithoutPath": 165,
+        "matchesCITYP010Count": true
+      }
+    },
+    "allModeSensitivityOnly": {
+      "school": {
+        "noPathSettlementCountIfAllFeederModesWereIncluded": 468,
+        "geoCandidatePopulationWeightWithoutPath": 119745,
+        "notAcceptedAsServiceRule": true
+      },
+      "clinic": {
+        "noPathSettlementCountIfAllFeederModesWereIncluded": 0,
+        "geoCandidatePopulationWeightWithoutPath": 0,
+        "notAcceptedAsServiceRule": true
+      },
+      "busStop": {
+        "noPathSettlementCountIfAllFeederModesWereIncluded": 0,
+        "geoCandidatePopulationWeightWithoutPath": 0,
+        "notAcceptedAsServiceRule": true
+      }
+    },
+    "otherModeNoRouteEdges": [
+      {
+        "routeId": "F/YD-YJ-05/village/0036",
+        "mode": "渡轮",
+        "origin": "YD-YJ-05/village/0036",
+        "destination": "YD-YJ-05/dispersed/0002"
+      }
+    ],
+    "noPathPointsAllIndexed": true,
+    "noPathPointsAllIncidentLinksIndexed": true,
+    "noPathPointParentAndGeometryMismatches": 0,
+    "uniqueNoRouteSettlementsWithOtherCandidateModes": 2,
+    "interpretation": "reproduced candidate-graph gaps; these do not show real-world roads, built schools, access failure, capacity, or an accepted service threshold",
+    "pointAuditFile": "r2-city-p010-no-route-points.csv"
+  },
+  "spaceQueryFixtures": {
+    "schemaVersion": "XL-GEO-SPACE-QUERY-FIXTURES-1",
+    "datasetVersion": "XL-GEO-1.0-rc1",
+    "sourceRevision": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+    "coordinateFrame": "XL-KM-SE-1",
+    "status": "candidate; isolated query samples only",
+    "clockContext": {
+      "worldMs": 0,
+      "revision": 1,
+      "paused": false,
+      "rate": 50
+    },
+    "samples": [
+      {
+        "caseId": "YD-QL-04-interior-unique",
+        "purpose": "unique in-district match",
+        "pointEastSouthKm": [
+          205.802304,
+          256.11136
+        ],
+        "candidateSettlementId": "YD-QL-04/village/0003",
+        "expectedDistrictId": "YD-QL-04-D01",
+        "expectedCandidates": [
+          "YD-QL-04-D01"
+        ],
+        "expectedAmbiguous": false,
+        "boundaryClearanceKm": 16.425699234119325
+      },
+      {
+        "caseId": "YD-QL-04-shared-boundary-ambiguous",
+        "purpose": "shared district border must remain ambiguous",
+        "pointEastSouthKm": [
+          224.47986472029,
+          257.93255116351
+        ],
+        "candidateSettlementId": null,
+        "expectedDistrictId": null,
+        "expectedCandidates": [
+          "YD-QL-04-D01",
+          "YD-QL-04-D02"
+        ],
+        "expectedAmbiguous": true,
+        "sharedBoundaryDistrictIds": [
+          "YD-QL-04-D01",
+          "YD-QL-04-D02"
+        ]
+      }
+    ],
+    "limitations": [
+      "These coordinates are isolated tests against the candidate Space layer, not authoritative cadastral or production coordinates.",
+      "The event ID and Clock snapshot in the test are synthetic caller-supplied fixture values; Space does not create or advance a clock."
+    ]
+  },
+  "checks": {
+    "candidateSourceMetadata": "PASS",
+    "administrativeIdsUnique": "PASS",
+    "administrativeParentLinks": "PASS",
+    "administrativeGeometryClosure": "PASS",
+    "settlementIdsUnique": "PASS",
+    "settlementFootprintsOneToOne": "PASS",
+    "settlementDistrictCityReconnection": "PASS",
+    "settlementPointAndFootprintContainment": "PASS",
+    "landCellCandidateIdsUnique": "PASS",
+    "candidateIdsGloballyUnique": "PASS",
+    "landCellParentAreaIndexed": "PASS",
+    "settlementCenterAndParentInIndexTile": "PASS",
+    "landCellLedgerReconciliation": "PASS",
+    "spatialIndexExactTileMembership": "PASS",
+    "cityP010RuralNoRouteReproduced": "PASS",
+    "cityP010CandidatePointsSpatiallyReconnected": "PASS",
+    "districtQueryFixturesPrepared": "PASS",
+    "settlementAuditCounts": "PASS"
+  },
+  "limitations": [
+    "No authoritative land parcel or ownership source is present; candidate 4 km accounting-cell IDs are not parcel IDs in a cadastral sense.",
+    "No-route points are computed from candidate rural-road links and candidate facility counts only; no new links were generated.",
+    "Spatial-index terrain references are row indices scoped to this source revision, not cross-version stable identities.",
+    "Candidate ID stability does not authorize production migration or adoption as official geography."
+  ]
+}
