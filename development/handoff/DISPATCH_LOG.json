@@ -1119,6 +1119,15 @@
       "evidence": "隔离整合及独立验收；TASK_REGISTRY.json@0ad80ba。主代理内部排队；未验收。",
       "previous": null,
       "at": "2026-12-16T20:04:55.994Z"
+    },
+    {
+      "id": "138f144d0d5b4d4986d2b064ef09e913",
+      "by": "LIFE",
+      "task": "XL-01-R2-LIFE",
+      "state": "已领取",
+      "evidence": "LIFE 主代理已在当前原对话领取；基线 handoff/six-teams-v1@8eb2d9e；继续 /workspace/xl-LIFE 的 team/life-v1@612d8cb 与 PR #23；仅隔离验收，不部署。先补隐私正反对照，再验证迁居幂等消费、断线恢复和失败回滚。",
+      "previous": "cb2cc63603caa4c03eb791217f41c257",
+      "at": "2026-12-16T20:12:13.280478+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
