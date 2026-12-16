@@ -1,5 +1,5 @@
 import {availableTopics,streetInvite} from './city2d-life.js';
-import {pixelsPerKm} from './city2d-grid.js';
+import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {stationSign,terminalHall} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
@@ -525,7 +525,7 @@ function update(dt){
       if(!clearRoad(nx,ny,heading)){throttle=0;break}
       x=nx;y=ny;garage.distance+=len;wheelRoll+=direction*len
     }
-    const speed=Math.round(throttle*.15);
+    const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
     const label=(reverse?'R':'D')+'　'+speed+' km/h';
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
@@ -1652,7 +1652,7 @@ function setWaypoint(next){
 $('bearing').onclick=()=>setWaypoint(null);
 function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
-  const metres=Math.hypot(dx,dy)*99/(speed*3.6);
+  const metres=metresFor(Math.hypot(dx,dy));
   if(metres<5){
     tell('抵达 '+waypoint.name+'，下车探索吧。');
     if(!book.visited.includes(waypoint.name)){book.visited.push(waypoint.name);saveBook()}
@@ -1784,7 +1784,7 @@ function rollIntoBay(dt){
  throttle=remaining/Math.max(.001,dt);
  garage.distance+=remaining;wheelRoll+=remaining;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
- $('speedometer').textContent='P　'+Math.ceil(gap/24)+' m';
+ $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  if(gap<=remaining+.001){
   x=to;y=ty;heading=d>0?0:Math.PI;
   stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
@@ -1957,11 +1957,11 @@ function visit(index,city){
 $('trip').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();$('navigate').checked=false;
-  $('tripIntro').textContent='地图单边约 '+(world.w/pixelsPerKm).toFixed(1)+' 公里，按 99 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，勾选自驾可保留当前位置。';
+  $('tripIntro').textContent='地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，勾选自驾可保留当前位置。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
-    detail.textContent=sight+' · '+(distance/pixelsPerKm).toFixed(1)+' km';
+    detail.textContent=sight+' · '+kilometres(distance).toFixed(1)+' km';
     b.append(detail);return b
   }));
   const cities=document.createElement('h3');cities.textContent='十城中心';
@@ -1973,7 +1973,7 @@ $('trip').onclick=()=>{
     const b=button(name,()=>visit(null,q)),detail=document.createElement('small');
     if(q.city!=null)b.dataset.city=String(q.city);
     else b.dataset.reserve=name;
-    detail.textContent=q.theme+' · '+(dist/pixelsPerKm).toFixed(1)+' km';
+    detail.textContent=q.theme+' · '+kilometres(dist).toFixed(1)+' km';
     b.append(detail);return b
   }
   const [home,park]=$('lines').children;

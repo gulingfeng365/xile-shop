@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {across,north,deep,blockKey,legacyBlock,blockCoords,pixelsPerKm,speed} from '../site/city2d-grid.js';
+import {across,north,deep,blockKey,legacyBlock,blockCoords,metresFor,kmh,kilometres,pixelsPerKm,speed} from '../site/city2d-grid.js';
 import {expand} from '../site/city2d-roam.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {wilds,capitals} from '../site/city2d-cities.js';
@@ -37,4 +37,10 @@ test('reserves stay uninhabited after growth and the ten centers still resolve',
   assert.ok(!tile.wilderness);
   for(const lot of tile.lots)if(lot.use)assert.equal(roomTile(map,lot.plotId+':1')?.key,tile.key)
  }
+});
+test('car, garage, navigation and distance audit use a common real-time scale',()=>{
+ assert.equal(kmh(660),99);
+ assert.equal(kilometres(660*3600),99);
+ assert.equal(metresFor(24),1);
+ assert.equal(kilometres(840),0.035)
 });

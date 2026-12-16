@@ -1,3 +1,4 @@
+import {kilometres,kmh} from './city2d-grid.js';
 import {distanceScene} from './city2d-terminal.js';
 import {terminals,connections} from './city2d-hubs.js';
 import {catalog,groups,workingKits} from './city2d-catalog.js';
@@ -225,7 +226,7 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   const turn=add(panel,'div','拖动车身查看各面　');
   for(const [label,angle] of [['正面',Math.PI/2],['侧面',0],['斜前',.58],['车尾',-1.94]])
    btn(turn,label,()=>screen.dataset.angle=angle);
-  note(name+' · 最高 '+Math.round(top*.15)+' km/h · 加速至极速 '+(top/accel).toFixed(1)+' 秒');
+  note(name+' · 最高 '+Math.round(kmh(top))+' km/h · 加速至极速 '+(top/accel).toFixed(1)+' 秒');
   const spec=catalog[style],group=modelGroup(selected);
   screen.dataset.model=style;
   const selector=add(panel,'section','');selector.className='catalog';
@@ -281,7 +282,7 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   if(blocked)note('特种车辆 · 限'+specialPermit(selected).label+'使用。当前身份不可驾驶、购买或租借。');
   else note('免费试驾不取得车辆产权，不能接营运订单。');
   if(canChallenge())btn(panel,'去车行看报价',()=>{dialog.close();dealership(selected)});
-  note('本机车库 · 累计行驶 '+(info.distance/24000).toFixed(2)+' km');
+  note('本机车库 · 累计行驶 '+kilometres(info.distance).toFixed(2)+' km');
   if(blocked){
    if(canChallenge()){
     const warn=btn(panel,'违规尝试驾驶',()=>{

@@ -1,7 +1,10 @@
 // Coordinates stay in world pixels. A kilometre at the posted speed of
 // 99 km/h takes 3600/99 real seconds at 660 world pixels per second.
 export const across=10080,deep=7830,north=3930;
-export const speed=660,pixelsPerKm=speed*3600/99;
+export const speed=660,cruiseKmh=99,pixelsPerKm=speed*3600/cruiseKmh;
+export const kilometres=units=>units/pixelsPerKm;
+export const metresFor=units=>kilometres(units)*1000;
+export const kmh=perSecond=>kilometres(perSecond)*3600;
 const oldWidth=3360,oldSouth=2610,oldNorth=1310;
 const split=10000+oldWidth*(oldNorth+oldSouth);
 export function legacyBlock(i,j){

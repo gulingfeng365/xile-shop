@@ -30,7 +30,7 @@ with sync_playwright() as pw:
   pos=int(p.get_attribute('#game','data-x'))
   elapsed=time.monotonic()-start
   marker=pos//100000
-  if marker not in marks or pos<=old:
+  if marker not in marks or pos<=old or pos>=goal:
    marks.add(marker)
    print(round(elapsed,2),pos,round(100*pos/width,1),round((pos-initial)/max(1,elapsed),1),errors[:2],flush=True)
    p.screenshot(path=os.getenv('LIFE_DIR','/tmp')+'/road-run-'+str(marker)+'.png')
