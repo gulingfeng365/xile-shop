@@ -13,7 +13,7 @@ const plans=[
 for(const q of expansion){
  const base=q.name.slice(0,-1);
  const stops=['广场','剧院','学院','花园','西街','东门','体育场','东站'].map(n=>base+n).join(' ');
- plans.push([q.left,q.top+31,q.top+8,q.road,q.bypass,q.name,stops])
+ plans.push([q.left,q.top+q.tram,q.top+q.bypassRow,q.road,q.bypass,q.name,stops])
 }
 export const railways=[],avenues=[],stations=[];
 for(const [city,[left,j,fast,road,express,hub,locations]] of plans.entries()){

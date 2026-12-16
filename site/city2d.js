@@ -1956,7 +1956,8 @@ $('trip').onclick=()=>{
     detail.textContent=q.theme+' · '+(dist/pixelsPerKm).toFixed(1)+' km';
     b.append(detail);return b
   }
-  $('lines').prepend(cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
+  const [home,park]=$('lines').children;
+  $('lines').prepend(home,park,cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
   if(book.home){
     $('lines').append(button('回 '+book.home.name,()=>{
       if($('navigate').checked){$('travel').close();setWaypoint(book.home);return}

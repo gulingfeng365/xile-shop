@@ -6,8 +6,9 @@ export const spines=[
  [[68,92,119],-30,'学林路 中央大道 文昌东路'],
  [[368,393,419],130,'西港路 船坞大道 临港路'],
  [[184,208,236],52,'茶山路 湖心大道 松泉路']
-,...expansion.map(({left,top,prefix})=>[[left+9,left+33,left+58],top,prefix.split(' ').slice(0,3).map(s=>s+'路').join(' ')])
+,...expansion.map(({left,top,prefix,columns})=>[columns.map(x=>left+x),top,prefix.split(' ').slice(0,columns.length).map(s=>s+'路').join(' ')])
 ].flatMap(([columns,top,names],city)=>columns.map((i,n)=>({i,top,city,name:names.split(' ')[n],index:n})));
+spines.forEach((s,n)=>s.number=n+1);
 const byColumn=new Map(spines.map(s=>[s.i,s]));
 export function planRoads(i,j,place,avenue){
  const spine=byColumn.get(i);
@@ -18,7 +19,22 @@ export function planRoads(i,j,place,avenue){
  if(!place?.area||place.area.village||place.promenade||avenue)return;
  // Matched pairs of T junctions enclose a play street without marooning
  // cars at an unmarked dead end. Never cut through a canal or arterial.
- const {city}=place.area,top=spines[city*3].top;
+ const {city}=place.area;
+ const q=expansion[city-3];
+ if(q){
+  // Pedestrian blocks always start and end as a pair, with parallel
+  // roads available on either side. Waterfront paths keep their bridges.
+  const x=i-q.left,y=j-q.top;
+  if(x<2||x>69||x%q.alley!==1)return;
+  const step=(y+Math.floor(x/q.alley)*3)%q.period;
+  if(step>1)return;
+  const first=y-step;
+  if(first<2||first>56||[q.tram,q.bypassRow,28].some(v=>v===first||v===first+1))return;
+  if(q.style===1&&[first,first+1].some(v=>v%q.water===0))return;
+  place.bend=0;
+  return {closed:step===0?1:-1}
+ }
+ const top=spines[city*3].top;
  const dy=j-top;
  const k=(dy+i*3)%7;
  if(i%5===2&&(k===1||k===2)){
@@ -151,7 +167,7 @@ export function roadDetails(c,tile){
    rect(c,x,y,9,15,'#774d36');rect(c,x,y,9,5,'#f3cf79')
   }
  }
- sign(c,574,cy+half+66,tunnel?'下穿直行':spine.name,'S'+(spine.city*3+spine.index+1));
+ sign(c,574,cy+half+66,tunnel?'下穿直行':spine.name,'S'+(spine.number));
  c.restore()
 }
 

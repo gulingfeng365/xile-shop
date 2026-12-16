@@ -27,6 +27,15 @@ for(let city=0;city<towns.length;city++){
  // Five east-west and six north-south services. All use actual ward entrances.
  for(let r=0;r<5;r++)connect(towns[city]+'横线 '+(r+1),local.filter(w=>Math.floor(w.n/6)===r).map(w=>w.name));
  for(let col=0;col<6;col++)connect(towns[city]+'纵线 '+(col+1),local.filter(w=>w.n%6===col).map(w=>w.name));
+ // Through services follow each city's employment and residential axes.
+ // Ward numbers run west to east in rows of six; transfers are physical.
+ const [label,via]=[
+  ['文教线',[0,7,14,15,22,29]],['码头快线',[24,19,14,9,10,5]],['茶山线',[12,7,8,15,22,23]],
+  ['双谷线',[1,7,13,20,21,16,10,4]],['两岸线',[24,18,13,8,9,16,23,29]],
+  ['粮仓线',[6,13,14,15,16,23]],['剧院线',[26,19,13,8,9,16,22,27]],
+  ['会展快线',[0,7,14,21,28,29]],['船坞线',[11,16,21,20,19,24]],['盐场线',[18,19,14,9,4,5]]
+ ][city];
+ connect(towns[city]+label,via.map(n=>local[n].name));
  const near=station=>local.slice().sort((a,b)=>Math.hypot(a.i-station.i,a.j-station.j)-Math.hypot(b.i-station.i,b.j-station.j))[0].name;
  connect(towns[city]+'机场快线',[airport.name,near(airport),hubs[city],rail.name]);
  const name=near(rail);

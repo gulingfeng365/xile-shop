@@ -5,7 +5,7 @@ import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
 import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
-import {cityNames as towns,capitals} from './city2d-cities.js';
+import {cityNames as towns,capitals,expansion} from './city2d-cities.js';
 import {districts} from './city2d-roam.js?v=r71';
 import {width,originY,column,row} from './city2d-region.js?v=r71';
 import {vehicleScene} from './city2d-art.js?v=r71';
@@ -308,7 +308,9 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   note('选站可以乘坐接驳车，沿街上天桥或从 M 入口进地铁。');
   towns.forEach((name,i)=>{
    const road=avenues[i*2],express=avenues[i*2+1];
-   const h=add(panel,'h3',name+' · '+road.road);
+   add(panel,'h3',name+' · '+road.road);
+   const plan=expansion[i-3];
+   if(plan)note(plan.layout+' · '+plan.columns.length+' 条南北干道 · '+(plan.tram<plan.bypassRow?'电车在快速路以北':'电车在快速路以南'));
    const row=add(panel,'div','');
    btn(row,'直达'+road.stops[0].name,()=>{dialog.close();arrive(road.stops[0])});
    btn(row,'六车道 · '+express.road,()=>{dialog.close();arrive({name:express.road,i:express.left+4,j:express.j})});

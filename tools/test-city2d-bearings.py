@@ -14,7 +14,9 @@ with sync_playwright() as pw:
  page.goto(os.environ['CITY_URL']+'/life')
  page.click('[href="/city2d"]')
  page.wait_for_selector('#game[data-near=home]')
- count=page.evaluate("async ()=>(await import('/city2d-roam.js')).districts.length")
+ page.click('#trip')
+ count=page.locator('#lines button').count()
+ page.keyboard.press('Escape')
  started=time.monotonic()
  total=0
  for n in range(count):

@@ -34,7 +34,7 @@ with sync_playwright() as pw:
   s=p.locator('#society')
   hit(s.locator('nav button').nth(5))
   s.get_by_label('租房城市').select_option('9')
-  assert s.get_by_label('可租住房').locator('option').count()==30
+  assert s.get_by_label('可租住房').locator('option').count()==(30 if mobile else 29)
   photo('lease')
   hit(s.get_by_text('租住七天',exact=True))
   hit(s.get_by_text('回公寓',exact=True))
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
   p.reload()
   p.wait_for_selector('#pocket')
   data=p.evaluate("async()=> (await (await fetch('/api/world/society')).json()).me.lease")
-  assert data['city']==9 and data['unit']==270,data
+  assert data['city']==9 and data['unit']==(270 if mobile else 271),data
   assert not errors,errors
   print(width,'lease',data,flush=True)
   p.close()

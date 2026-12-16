@@ -43,13 +43,14 @@ export function districtPlan(i,j,area,plots,seed){
  const {name,village}=area,city=regionStyle(area.city),extra=expansion[area.city-3];
  const dx=i-area.i,dy=j-area.j;
  const distance=Math.hypot(dx,dy);
- const quay=city===1&&(j%4===0||village);
+ const waterfront=extra?(j-extra.top)%extra.water===0:j%4===0;
+ const quay=city===1&&(waterfront||village);
  const lake=city===2&&Math.sin(i/3)+Math.cos(j/4)>.42;
- const bend=Math.round((city===0?15:city===1?28:54)*Math.sin(i*.8+j*.43));
+ const bend=extra?Math.round(extra.curve*Math.sin((j-extra.top)*Math.PI/extra.wavelength+(i-extra.left)*.45)):Math.round((city===0?15:city===1?28:54)*Math.sin(i*.8+j*.43));
  const kind=village?3:quay?1:lake?2:city===0?0:4;
  const trade=seed%6,base=name.slice(0,2);
  const promenade=city===0?i%3===1:city===1?i%6===1:i%4!==0;
- const canal=city===1&&!village&&j%4===0;
+ const canal=city===1&&!village&&waterfront;
  const tower=!village&&distance<(extra?.city===7?5:4)&&city!==2;
  if(extra){
   const style=['retail','education','civic','office','office','healthcare'][trade];
@@ -58,7 +59,7 @@ export function districtPlan(i,j,area,plots,seed){
   plots[1].b={use:tower?'office':'residential',name:district+['里','园','庭','苑'][seed%4],height:tower?234:113+seed%64};
   plots[2].b=lake&&!village?null:{use:'residential',name:district+'家园',height:94};
   plots[3].b=quay||village?null:{use:'retail',name:district+extra.shops[0],height:94};
-  if(city===1&&extra.j%4===0&&i===extra.i&&j===extra.j+1)plots[3].b={use:'healthcare',name:extra.name+'中心医院',height:94};
+  if(city===1&&(extra.j-extra.top)%extra.water===0&&i===extra.i&&j===extra.j+1)plots[3].b={use:'healthcare',name:extra.name+'中心医院',height:94};
   if(i===extra.i&&j===extra.j){
    plots[0].b={use:'civic',name:extra.name+'政务大厅',height:155};
    plots[1].b={use:'education',name:extra.name.slice(0,-1)+extra.shops[1],height:132};

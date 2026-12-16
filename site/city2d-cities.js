@@ -44,3 +44,19 @@ export const wilds=[
 export function reserveAt(i,j){
  return wilds.find(p=>Math.abs(i-p.i)<=p.rx&&Math.abs(j-p.j)<=p.ry)
 }
+
+// Street plans are local to the surveyed west/north corner. Reserve tram and
+// bypass rows away from residential lease entrances and central forecourts.
+const plans=[
+ ['双谷山道',[16,51],21,51,54,13,4,11,7],
+ ['沿河双岸',[9,23,42,63],37,15,19,8,3,8,5],
+ ['田间长街',[11,47],15,44,5,19,7,14,9],
+ ['剧院步行区',[8,27,39,58],32,5,31,7,2,5,4],
+ ['会展中轴',[6,16,28,37,48,62],27,52,7,10,3,8,6],
+ ['港区疏运线',[8,22,31,59,66],46,16,13,9,4,13,8],
+ ['潮沟渔街',[13,36,62],9,41,39,6,2,10,5]
+];
+for(const q of expansion){
+ const [layout,columns,tram,bypassRow,curve,wavelength,alley,period,water]=plans[q.city-3];
+ Object.assign(q,{layout,columns,tram,bypassRow,curve,wavelength,alley,period,water})
+}

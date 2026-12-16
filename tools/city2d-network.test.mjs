@@ -92,3 +92,19 @@ test('Tram envelopes, passenger platforms and car lanes stay disjoint',()=>{
   }
  }
 });
+test('ten distinct street plans survive translation to local coordinates',()=>{
+ const seen=new Set();
+ for(let city=0;city<10;city++){
+  const axes=spines.filter(s=>s.city===city),[tram,express]=avenues.filter(a=>a.city===city);
+  const columns=axes.map(s=>s.i-tram.left);
+  const rows=[tram.j-axes[0].top,express.j-axes[0].top];
+  assert.ok(columns.length>=2&&columns.length<=6);
+  assert.ok(rows.every(r=>r>=0&&r<60));
+  assert.ok(!seen.has(JSON.stringify([columns,rows])));
+  seen.add(JSON.stringify([columns,rows]));
+  for(const axis of axes){
+   assert.ok(block(axis.i,express.j).network.tunnel);
+   assert.ok(block(axis.i,tram.j).avenue.tram);
+  }
+ }
+});
