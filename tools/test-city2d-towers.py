@@ -25,6 +25,7 @@ with sync_playwright() as pw:
         p.click('#mobility')
         for label in ['轨道交通','直达'+station]:
             p.locator('#transport').get_by_role('button',name=label,exact=True).first.click()
+        p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
         p.click('#zoomOut');p.click('#zoomOut');shot('view')
         walk('road-')
         shot('lobby')

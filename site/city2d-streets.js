@@ -1,8 +1,9 @@
+import {localLane} from './city2d-grid.js';
 import {upright as stand} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,laneOffset} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
-// Horizontal streets use right-hand traffic, 46-unit lanes. Stop bars always
+// Horizontal streets use right-hand traffic, 3 m lanes. Stop bars always
 // precede the zebra crossing on the approaching lane.
 const asphalt='#747f77',ivory='#f9efd0',sand='#e8d4a9',yellow='#f8d584';
 function line(c,x,y,u,v,k,d=1){
@@ -20,7 +21,7 @@ export function layout(block={}){
  return {cx,cy,city,rural,walk,signal:!rural&&!walk&&!block.lake,stop:Math.min(240,cx-185),end:560+dy}
 }
 function turning(c,x,y,s,t){
- c.save();c.translate(x,y);c.scale(s,t);
+ c.save();c.translate(x,y);c.scale(s,t);c.translate(23,26);
  // A continuous curb return instead of a plus sign with square corners.
  c.beginPath();c.moveTo(49,46);c.lineTo(75,46);c.quadraticCurveTo(49,46,49,72);c.closePath();c.fillStyle=asphalt;c.fill();
  c.beginPath();c.moveTo(49,72);c.quadraticCurveTo(49,46,75,46);
@@ -45,7 +46,7 @@ function drain(c,x,y){
 }
 function platform(c,x,y){
  // Flag and shelter are on the north footway, curbside of westbound traffic.
- c.save();c.translate(x,y);
+ c.save();c.translate(x,y-27);
  rect(c,-58,-61,116,14,'#c6ac7e',3);rect(c,-58,-62,116,12,'#fae1a9',3);
  for(let i=-50;i<53;i+=10)rect(c,i,-58,6,3,'#c39a58',1);
  c.setLineDash([11,6]);
@@ -65,25 +66,25 @@ export function streetSurface(c,block={}){
  }
  if(!walk){
   if(block.place?.walkSide)for(const [k,w] of [['#7aa05d',172],['#efd296',151],['#ffedc0',123]])avenue(k,w);
-  for(const [k,w] of [['#b49e79',111],[ivory,106],['#586b62',101],[asphalt,98]])avenue(k,w);
+  for(const [k,w] of [['#b49e79',157],[ivory,152],['#586b62',147],[asphalt,localLane*2]])avenue(k,w);
   c.save();c.setLineDash([19,17]);avenue(yellow,3);c.restore()
  }
  // Walkable paving behind both curbs. Each section terminates before the
  // junction, keeping pedestrian ramps clear even on curved streets.
- for(const [a,b] of [[0,cx-51],[cx+51,840]]){
+ for(const [a,b] of [[0,cx-74],[cx+74,840]]){
   for(const side of [-1,1]){
-   const y=cy+side*47,foot=side===-1?y-17:y;
+   const y=cy+side*(localLane+2),foot=side===-1?y-17:y;
    rect(c,a,foot,b-a,18,rural?'#e1ce9f':sand);
    for(let n=a+12;n<b;n+=24)line(c,n,foot,n,foot+17,'#ae91615c');
    line(c,a,y,b,y,'#a89171',6);line(c,a,y-side*2,b,y-side*2,ivory,3)
   }
  }
- rect(c,0,cy-45,840,90,asphalt);
+ rect(c,0,cy-localLane,840,localLane*2,asphalt);
  // Subtle twin worn strips, local patches and aggregate instead of flat fills.
- for(const d of [-1,1])for(const k of [-1,1])rect(c,0,cy+d*23+k*11-3,840,6,'#3b52480e');
+ for(const d of [-1,1])for(const k of [-1,1])rect(c,0,cy+d*36+k*18-3,840,6,'#3b52480e');
  for(let n=0;n<390;n++){
-  const x=(n*1997+cx*13)%840,y=(n*n*13+n*41)%89;
-  rect(c,x,cy+y-44,1+n%3,.8,n%2?'#bfc4a52b':'#3c47392e')
+  const x=(n*1997+cx*13)%840,y=(n*n*13+n*41)%143;
+  rect(c,x,cy+y-71,1+n%3,.8,n%2?'#bfc4a52b':'#3c47392e')
  }
  for(let n=0;n<840;n+=42){
   if(!walk&&Math.abs(n+11-cx)<120)continue;
@@ -93,42 +94,42 @@ export function streetSurface(c,block={}){
  if(!rural)platform(c,stop,cy);
  if(walk){
   // A continuous pedestrian mall meets the carriageway at a raised crossing.
-  rect(c,cx-35,cy-45,70,90,'#b37951');
-  for(let i=0;i<10;i++)rect(c,cx-27,cy-43+i*9,54,5,ivory,1);
+  rect(c,cx-35,cy-72,70,144,'#b37951');
+  for(let i=0;i<16;i++)rect(c,cx-27,cy-70+i*9,54,5,ivory,1);
   for(const s of [-1,1]){
-   rect(c,cx+s*48-2,cy+(s<0?3:-43),4,40,ivory);
-   studs(c,cx,cy+(s>0?48:-55),false)
+   rect(c,cx+s*48-2,cy+(s<0?3:-70),4,67,ivory);
+   studs(c,cx,cy+(s>0?75:-82),false)
   }
  }else{
   for(const s of [-1,1])for(const t of [-1,1])turning(c,cx,cy,s,t);
   for(const s of [-1,1]){
    // Approach-only stop lines. Southbound vehicles use the west half.
-   const a=cx+s*83,b=cy+s*80;
+   const a=cx+s*106,b=cy+s*106;
    if(!rural){
-    for(let k=0;k<9;k++){
-     rect(c,a-12,cy-41+k*9.5,24,5.8,ivory,1);
-     rect(c,cx-43+k*10,b-12,6.3,24,ivory,1)
+    for(let k=0;k<14;k++){
+     rect(c,a-12,cy-68+k*10,24,5.8,ivory,1);
+     rect(c,cx-68+k*10,b-12,6.3,24,ivory,1)
     }
-    studs(c,a,cy-56,false);studs(c,a,cy+48,false);
-    studs(c,cx-52,b,true);studs(c,cx+59,b,true);
-    arrow(c,cx+s*142,cy-s*22,s===1?Math.PI:0);
-    if(!bend)arrow(c,cx+s*24,cy+s*135,-s*Math.PI/2);
+    studs(c,a,cy-81,false);studs(c,a,cy+73,false);
+    studs(c,cx-75,b,true);studs(c,cx+82,b,true);
+    arrow(c,cx+s*161,cy-s*36,s===1?Math.PI:0);
+    if(!bend)arrow(c,cx+s*36,cy+s*154,-s*Math.PI/2);
     rect(c,cx-1.95,b-15,3.9,30,asphalt);
-    line(c,cx+s*106,cy-s*2,cx+s*106,cy-s*42,ivory,3.5);
-    line(c,cx+s*3,cy+s*101,cx+s*45,cy+s*101,ivory,3.5);
-    drain(c,cx+s*119,cy-44);drain(c,cx+s*119,cy+39)
+    line(c,cx+s*128,cy-s*2,cx+s*128,cy-s*69,ivory,3.5);
+    line(c,cx+s*3,cy+s*128,cx+s*69,cy+s*128,ivory,3.5);
+    drain(c,cx+s*119,cy-71);drain(c,cx+s*119,cy+66)
    }else{
     for(let n=0;n<5;n++){
-     const x=cx+s*(8+n*8),y=cy+s*71;
+     const x=cx+s*(8+n*8),y=cy+s*96;
      c.fillStyle=ivory;c.beginPath();c.moveTo(x-3,y);c.lineTo(x+3,y);c.lineTo(x,y+s*6);c.fill()
     }
    }
-   const outside=cx+s*(rural?72:105);
-   const roadEnd=cx+s*(rural?110:121);
+   const outside=cx+s*(rural?88:121);
+   const roadEnd=cx+s*(rural?118:140);
    line(c,outside,cy,roadEnd,cy,yellow,2.8);
    for(const a of [-1,1]){
     const left=s===-1?0:cx+106,right=s===-1?cx-106:840;
-    line(c,left,cy+a*43,right,cy+a*43,rural?'#e6dcb5':'#ced0ad',1.35)
+    line(c,left,cy+a*70,right,cy+a*70,rural?'#e6dcb5':'#ced0ad',1.35)
    }
   }
  }
@@ -162,7 +163,7 @@ export function junctionLights(c,tile,t){
  if(!signal||tile.network?.closed)return;
  const phases=signalPhase(t);
  c.save();c.translate(tile.x+cx,tile.y+cy);
- for(const [x,y,axis] of [[-62,-59,0],[63,59,0],[-61,59,1],[62,-59,1]]){
+ for(const [x,y,axis] of [[-85,-86,0],[85,86,0],[-85,86,1],[85,-86,1]]){
   const u=x;
   c.save();if(tile.network?.spine)c.translate(Math.sign(u)*35,0);
   if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
@@ -191,7 +192,7 @@ export function parkingBays(block){
  if(rural||block.lake||block.avenue)return [];
  const slots=[];
  const right=Math.min(700,cx+178);
- for(const [u,v,length,dir] of [[right,cy+54,126,1],[right+132,cy+54,105,1],[cx+164,cy-54,122,-1]]){
+ for(const [u,v,length,dir] of [[right,cy+86,126,1],[right+132,cy+86,105,1],[cx+164,cy-86,122,-1]]){
   if(u+length>836)continue;
   // Keep front doors and kiosks usable. A dedicated bay must not overlap trees.
   if((block.boxes||[]).some(([a,b,w,h])=>u<a+w&&u+length>a&&v-10<b+h&&v+10>b))continue;
@@ -202,7 +203,7 @@ export function parkingBays(block){
 export function onRoad(tile,x,y){
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
- if(tile.lake)return Math.abs(dy)<=45||Math.abs(u-420)<=49;
+ if(tile.lake)return Math.abs(dy)<=localLane||Math.abs(u-420)<=localLane;
  if(onRamp(tile,u,v))return true;
  if(tile.network?.spine&&Math.abs(u-420)<spineHalf(tile,v))return true;
  if(tile.avenue){
@@ -210,17 +211,17 @@ export function onRoad(tile,x,y){
   const {mid,half,mix}=section(tile.avenue,u),side=Math.abs(v-mid);
   return side<half&&(side>(tile.avenue.tram?rail.clear:8)*mix)
  }
- if(Math.abs(dy)<46)return true;
+ if(Math.abs(dy)<localLane)return true;
  if(tile.network?.closed*dy>0)return false;
- if(!tile.place?.promenade&&Math.abs(u-roadCenter(tile,v))<=50)return true;
- if(Math.abs(dy)>77)return false;
+ if(!tile.place?.promenade&&Math.abs(u-roadCenter(tile,v))<=localLane)return true;
+ if(Math.abs(dy)>109)return false;
  return parkingBays(tile).some(b=>Math.abs(u-b.x)<b.length/2+24&&Math.abs(v-b.y)<22)
 }
 
 // A straight steering input follows the current lane through its bends and
 // tapers. Only apply the change of centreline, never snap a turning car.
 export function throughLane(tile,u,d){
- if(!tile.avenue)return tile.dy+280+d*20;
+ if(!tile.avenue)return tile.dy+280+d*localLane/2;
  const {mid,mix}=section(tile.avenue,u);
  return mid+d*(laneOffset(tile.avenue.tram,mix))
 }

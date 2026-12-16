@@ -18,6 +18,7 @@ with sync_playwright() as pw:
     for left,station,express in plans:
         for title in ['直达'+station,'六车道 · '+express]:
             p.click('#mobility');hit('轨道交通');hit(title)
+            p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
             p.click('#mobility');hit('私家车');hit('驶向西方')
             p.wait_for_selector('#game[data-car=true]')
             sequence+=1

@@ -22,6 +22,7 @@ with sync_playwright() as pw:
         hit(p.locator('[href="/city2d"]'))
         p.wait_for_selector('#game[data-near=home]')
         hit(p.locator('#mobility'));select('轨道交通');select('南北 · 学林路')
+        p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
         hit(p.locator('#mobility'));select('私家车');select('驶向南方')
         p.wait_for_selector('#game[data-car=true]')
         if mobile:hit(p.locator('#rampAssist'))

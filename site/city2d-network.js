@@ -49,7 +49,7 @@ export function planRoads(i,j,place,avenue){
 export function spineHalf(tile,v){
  const {edge}=tile.network;
  const f=edge?Math.min(1,Math.max(0,(edge<0?v:560+tile.dy-v)/180)):1;
- return 49+36*f*f*(3-2*f)
+ return 72+13*f*f*(3-2*f)
 }
 export function prepareRoad(tile,net){
  if(!net)return;

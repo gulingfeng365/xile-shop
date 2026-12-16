@@ -48,6 +48,7 @@ with sync_playwright() as pw:
         p.click('#mobility')
         for title in ['轨道交通','直达杏林广场']:
             p.locator('#transport').get_by_role('button',name=title,exact=True).first.click()
+        p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
         measure('station')
         p.click('#turnRight')
         p.wait_for_selector('#game[data-yaw="1"]')

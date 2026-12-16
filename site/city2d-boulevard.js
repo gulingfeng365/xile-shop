@@ -171,7 +171,7 @@ export function corridorFlow(tile,t,vehicle){
   let u=420+motion.x*d;
   const height=x=>{
    const {mid,mix}=section(q,x);
-   return mid+d*(20+(lane-20)*mix)
+   return mid+d*(36+(lane-36)*mix)
   };
   if(section(q,u).mix<.55&&k>0)continue;
   let brake=motion.braking;

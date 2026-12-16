@@ -1,8 +1,9 @@
+import {localLane} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
 export const rail=Object.freeze({mid:399,offset:50,platform:86,inner:117,outer:159,half:180,clear:96});
 export const railY=d=>rail.mid+rail.offset*d;
-export const laneOffset=(tram,mix)=>20+mix*((tram?rail.inner:72)-20);
+export const laneOffset=(tram,mix)=>localLane/2+mix*((tram?rail.inner:72)-localLane/2);
 // The selected rows avoid the original road, residential lease entrances and
 // business frontage reservations. Every line is a contiguous strip of blocks.
 const plans=[
@@ -86,7 +87,7 @@ export function shapeAvenue(tile,i,j,road,interchange=false){
 export function section(road,u){
  const t=road.edge?Math.max(0,Math.min(1,(road.edge<0?u:840-u)/295)):1;
  const f=t*t*(3-2*t);
- return {mid:440-41*f,half:45+(road.tram?rail.half-45:95)*f,mix:f}
+ return {mid:440-41*f,half:localLane+((road.tram?rail.half:140)-localLane)*f,mix:f}
 }
 export function railClock(t,dir=1){
  const phase=((t/1000+(dir<0?7:0))%16+16)%16;

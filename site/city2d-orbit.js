@@ -1,5 +1,5 @@
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
-import {finishes} from './city2d-towers.js';
+import {finishes,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
 export const steps=16;
@@ -18,8 +18,8 @@ export function camera(a,x,y,w,h,scale,ox,oy){
  };
  const corners=[[0,0],[0,h],[w,h],[w,0]].map(p=>point(...p));
  const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
- // A high-rise may extend above its ground cell by 850 map units.
- const fringe=corners.concat([point(0,h+850*scale),point(w,h+850*scale)]);
+ // A high-rise may extend above its ground cell by its entire projected height.
+ const fringe=corners.concat([point(0,h+skylineReach*scale),point(w,h+skylineReach*scale)]);
  const fx=fringe.map(p=>p[0]),fy=fringe.map(p=>p[1]);
  const skyline={left:Math.min(...fx)-210,right:Math.max(...fx)+210,top:Math.min(...fy)-210,bottom:Math.max(...fy)+210};
  return {skyline,point,scale,pitch,a,sx,sy,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),
@@ -53,7 +53,7 @@ function rect(c,k,...args){c.fillStyle=k;c.fillRect(...args)}
 function side(c,w,h,lot,k,back,night){
  const [wall,roof,accent,dark,glass]=k;
  rect(c,wall,0,-h,w,h);rect(c,dark,0,-9,w,9);
- const tower=lot.tower,rows=tower?tower.floors:Math.max(1,Math.floor(h/43)),rh=(h-13)/rows;
+ const tower=lot.tower,rows=tower?tower.floors:Math.max(1,Math.floor(h/57)),rh=(h-13)/rows;
  const count=Math.max(1,Math.floor(w/(tower?20:35))),gap=w/count;
  for(let j=0;j<rows;j++){
   const y=-h+j*rh;
@@ -208,23 +208,23 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
   const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
-  const left=Math.ceil(Math.hypot(lot.w/2,180)+26),top=tower?240+tower.floors*20:lot.h+221;
+  const left=Math.ceil(Math.hypot(lot.w/2,180)+26),top=tower?towerExtent(lot):lot.h+221;
   const scale=tower?1.08:1.32;
   b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+199)*scale);
   g.scale(scale,scale);g.translate(left,top);
   if(!tower)building(g,lot,0,0,a,night,out);
   else{
    const {floors,style,variant}=tower;
-   const story=15+((lot.id*13+variant)%5);
+   const story=storeyHeight(lot);
    const body=(w,h,depth,base,n,inset,last)=>{
     const [dx,dy]=rotate(0,-inset,a);
     building(g,{...lot,w,h,depth,upper:base>0,crown:last,tower:{...tower,floors:n}},dx,dy*groundPitch-base,a,night,out)
    };
-   body(lot.w,77,122,0,2,0,false);
+   body(lot.w,story*2,122,0,2,0,false);
    const tiers=style===1?3:style===3?Math.ceil(floors/9):1;
-   let remaining=floors-2,base=77;
+   let remaining=floors-2,base=story*2;
    for(let j=0;j<tiers;j++){
-    const n=Math.ceil(remaining/(tiers-j)),height=n*story+6;
+    const n=Math.ceil(remaining/(tiers-j)),height=n*story;
     const w=Math.round(lot.w*(.62+((lot.id*7)%6)*.041))-j*12;
     body(w,height,96-j*4,base,n,13+2*j,j===tiers-1);
     remaining-=n;base+=height
@@ -304,8 +304,8 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     const dx=b.x+l.u-x,dy=b.y+l.v-inset-y;
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
-    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,1000);
-    add(b.x+l.u,b.y+l.v,246,l.tower?900:l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
+    add(b.x+l.u,b.y+l.v,246,l.tower?towerExtent(l):l.h+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)

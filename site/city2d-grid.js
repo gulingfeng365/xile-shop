@@ -2,6 +2,8 @@
 // 99 km/h takes 3600/99 real seconds at 660 world pixels per second.
 export const across=10080,deep=7830,north=3930;
 export const speed=660,cruiseKmh=99,pixelsPerKm=speed*3600/cruiseKmh;
+export const metre=pixelsPerKm/1000;
+export const localLane=3*metre;
 export const kilometres=units=>units/pixelsPerKm;
 export const metresFor=units=>kilometres(units)*1000;
 export const kmh=perSecond=>kilometres(perSecond)*3600;

@@ -56,6 +56,7 @@ with sync_playwright() as pw:
         for name in names.split():
             sequence+=1
             p.click('#mobility');hit('轨道交通');hit('南北 · '+name)
+            p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
             shot(name+'-street')
             drive(False,origin(top)+150)
             drive(True,origin(top+60)-140)

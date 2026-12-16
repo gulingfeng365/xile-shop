@@ -21,6 +21,7 @@ with sync_playwright() as pw:
         if os.getenv('ART_CHECK'):p.screenshot(path='/tmp/rail-'+n+'.png')
     def go(title):
         p.click('#mobility');hit('轨道交通');hit(title)
+        p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
     go('直达杏林广场');shot('boulevard')
     walk('skyN-')
     p.wait_for_function('Number(game.dataset.height)>60')

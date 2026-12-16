@@ -23,6 +23,7 @@ with sync_playwright() as pw:
  p.click('#mobility')
  for title in ['轨道交通','直达杏林广场']:
   p.locator('#transport').get_by_role('button',name=title,exact=True).first.click()
+ p.wait_for_selector('#game:not([data-passenger])',timeout=180000)
  loop('city')
  p.set_viewport_size({'width':390,'height':844})
  p.click('#turnLeft')

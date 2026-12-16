@@ -1,3 +1,11 @@
+import {metre} from './city2d-grid.js';
+import {groundPitch,heightFactor} from './city2d-projection.js';
+// The north-facing artwork and the orbit atlas use one vertical ruler.
+// Storeys are world lengths; only the last step projects into artwork.
+export const storeyMetres=lot=>lot.use==='residential'?3.05:3.45;
+export const storeyHeight=lot=>storeyMetres(lot)*metre*heightFactor(groundPitch);
+export const towerExtent=lot=>Math.ceil(240+lot.tower.floors*storeyHeight(lot));
+export const skylineReach=Math.ceil(240+36*3.45*metre*heightFactor(groundPitch));
 import {expansion,regionStyle} from './city2d-cities.js';
 // The frontage and door are the existing parcel's. Tall elevations are drawn
 // separately so a tower can rise above its block without clipping at a seam.
@@ -81,10 +89,10 @@ export function forecourt(c,lot){
 function elevation(lot,night){
  const {floors,style,variant,city}=lot.tower;
  const [base,shade,stone,ink,glaze]=finishes[variant];
- const storey=15+((lot.id*13+variant)%5);
- const W=362,H=222+floors*storey;
- const b=document.createElement('canvas');b.width=W*1.5;b.height=Math.ceil(H*1.5);
- const c=b.getContext('2d');c.scale(1.5,1.5);c.translate(157,H-14);
+ const storey=storeyHeight(lot);
+ const W=362,H=towerExtent(lot);
+ const b=document.createElement('canvas');b.width=W;b.height=H;
+ const c=b.getContext('2d');c.translate(157,H-14);
  let state=lot.id;
  const rand=()=>((state=Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
  const windowColor=()=>night&&rand()<.55?['#ffd178','#ffefb0','#ea9e55'][Math.floor(rand()*3)]:night?'#34525c':glaze;
@@ -128,7 +136,14 @@ function elevation(lot,night){
  rect(c,-full/2,-75,full,22,ink);
  c.font='bold 13px system-ui';c.textAlign='center';c.fillStyle=stone;
  c.fillText(lot.name,0,-59,full-18);
- let y=-77,w=Math.floor(full*(.62+((lot.id*7)%6)*.041));
+ // Second floor above the glazed lobby.
+ const podium=storey*2;
+ mass(-full/2,-77,full,podium-77,30,base,shade,stone);
+ for(let x=-full/2+7;x<full/2-17;x+=25){
+  rect(c,x,-podium+6,19,podium-89,ink);
+  rect(c,x+2,-podium+8,15,podium-93,windowColor())
+ }
+ let y=-podium,w=Math.floor(full*(.62+((lot.id*7)%6)*.041));
  const offset=((lot.id*19)%5-2)*6;c.translate(offset,0);
  for(let n=3;n<=floors;n++){
   if(n===4||style===1&&(n===Math.floor(floors*.55)||n===floors-3)||style===3&&n%8===0){
@@ -221,7 +236,7 @@ function elevation(lot,night){
 export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
  const key=lot.plotId+'-'+night;
  if(!cache.has(key)){
-  if(cache.size>22)cache.delete(cache.keys().next().value);
+  if(cache.size>=12)cache.delete(cache.keys().next().value);
   cache.set(key,elevation(lot,night))
  }
  const {b,W,H}=cache.get(key);
@@ -238,7 +253,7 @@ export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
  }
  const g=mask.getContext('2d');
  g.save();g.clearRect(0,0,b.width,b.height);g.drawImage(b,0,0);
- g.scale(1.5,1.5);g.globalCompositeOperation='destination-out';
+ g.globalCompositeOperation='destination-out';
  function clear(a,b,r){
   const X=a-left,Y=b-top-21;
   const fade=g.createRadialGradient(X,Y,0,X,Y,r);

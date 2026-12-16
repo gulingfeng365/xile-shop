@@ -1,3 +1,4 @@
+import {localLane} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -32,13 +33,13 @@ export function flows(tile,t,vehicle){
    if(f>.36)dx=stop-420-stop*smooth((f-.36)/.14)
   }
   const x=tile.x+420+dx;
-  let y=streetY(j)+d*22,angle=d>0?0:Math.PI;
+  let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
   if(bus&&stopped)y-=9;
   if(vehicle){
    const distance=Math.abs(vehicle.x-x),gap=y-vehicle.y;
    if(distance<340&&Math.abs(gap)<40){
     const side=vehicle.y>=streetY(j)?-1:1;
-    const shift=side*42-gap;
+    const shift=side*localLane/2;
     const mix=smooth((340-distance)/218);
     y+=mix*shift;
     angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
@@ -54,12 +55,12 @@ export function flows(tile,t,vehicle){
   if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
   const y=streetY(center)+Math.abs(f)*(streetY(center+(f*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
-  let x=tile.x+420+bendAt(tile,v)-d*22;
+  let x=tile.x+420+bendAt(tile,v)-d*localLane/2;
   const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
   if(vehicle&&Math.abs(vehicle.x-x)<42){
    const mix=smooth((300-Math.abs(vehicle.y-y))/184);
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
-   x+=mix*(vehicle.x-x+side*44)
+   x+=mix*(vehicle.x-x+side*localLane/2)
   }
   out.push({x,y,angle,...streetCar(id*59+i*13+d),spin:f*88})
   }

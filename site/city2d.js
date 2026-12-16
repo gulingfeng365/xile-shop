@@ -25,7 +25,7 @@ import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
-import {drawElevation,floorLabel} from './city2d-towers.js';
+import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
@@ -1174,7 +1174,14 @@ function draw(t){
    faces=orbitDraw(ctx,extra,cam,x,y,night,w,h,actors,t)
   }else if(blocks.length){
    const fringe=blocks.filter(tile=>tile.y+560+tile.dy>=(h-oy)/scale-1)
-    .map(tile=>world.at(tile.x,tile.y+560+tile.dy)).filter(b=>b?.towers);
+    .flatMap(tile=>{
+     const out=[];
+     for(let depth=0;depth<skylineReach;depth+=720){
+      const b=world.at(tile.x,tile.y+560+tile.dy+depth);
+      if(b?.towers)out.push(b)
+     }
+     return out
+    });
    for(const tile of [...new Set([...blocks,...fringe])])for(const lot of tile.towers||[]){
     drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus)
    }
@@ -1219,7 +1226,7 @@ function draw(t){
         light(tile.x+526,tile.y+tile.dy+155,112);
         for(const lot of tile.lots)if(lot.use){
           const X=tile.x+lot.u,Y=tile.y+lot.v;
-          if(lot.tower&&[...blocks].some(z=>z.y>tile.y&&z.towers?.some(l=>Math.abs(z.x+l.u-X)<l.w/2&&(l.tower.floors*19+49)>z.y+l.v-Y)))continue;
+          if(lot.tower&&[...blocks].some(z=>z.y>tile.y&&z.towers?.some(l=>Math.abs(z.x+l.u-X)<l.w/2&&(towerExtent(l)-150)>z.y+l.v-Y)))continue;
           light(X,Y-19,lot.tower?48:72);
           if(tile.center&&lot===tile.lots[0])light(X,Y-226,98);
           for(const side of [-1,1])light(X+side*(lot.w/4+12),Y-38,44)
@@ -1935,7 +1942,7 @@ function parkAssist(){
  if(parking){stopParking();return}
  const tile=world.at(x,y),d=Math.cos(heading)>=0?1:-1;
  const [length]=models[cars[garage.selected][4]];
- if(Math.abs(y-tile.y-tile.dy-280)>45||Math.abs(Math.sin(heading))>.48){
+ if(Math.abs(y-tile.y-tile.dy-280)>72||Math.abs(Math.sin(heading))>.48){
   tell('在横向车道直行时按 P 可自动泊入前方车位。');return
  }
  const bays=[];
@@ -1987,7 +1994,7 @@ function clearRoad(u,v,a,parkingMove=false){
   if(localTile.lake){
    const vertical=Math.abs(Math.sin(heading))>.7;
    if(vertical!==(Math.abs(Math.sin(a))>.7))return false;
-   return vertical?Math.abs(u-localTile.x-420)<48:Math.abs(v-localTile.y-440)<45
+   return vertical?Math.abs(u-localTile.x-420)<72:Math.abs(v-localTile.y-440)<72
   }
   if(localTile.network?.tunnel){
    const side=Math.abs(u-localTile.x-420),gap=Math.abs(v-localTile.y-399);
@@ -2121,7 +2128,7 @@ const openTransit=transport({
  track(route){
   if(!route){
    trainRide=null;worldViewport.classList.remove('onTrain');delete canvas.dataset.train;delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.chainage;delete canvas.dataset.heading;
-   tunnelCamera=gradeInside=false;gradeSince=0;
+   tunnelCamera=false;
    yaw=0;$('north').textContent='北 ↑';lastPaint='';resize();return
   }
   if(!trainRide){
