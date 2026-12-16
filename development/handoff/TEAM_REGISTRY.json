@@ -12,12 +12,43 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "task": "SHARK-01",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-02",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-03",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-04",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-05",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-06",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      ],
       "branchPlan": "team/shark-v1",
       "worktreePlan": "../xl-SHARK",
       "worktree": null,
-      "branch": null,
+      "branch": "team/shark-v1",
       "modules": [
         "Clock",
         "Actor",
@@ -25,7 +56,7 @@
         "Law",
         "Receipt"
       ],
-      "current": null,
+      "current": "SHARK-01 至 SHARK-06",
       "queue": [
         "SHARK-01",
         "SHARK-02",
@@ -34,10 +65,10 @@
         "SHARK-05",
         "SHARK-06"
       ],
-      "state": "待新对话接管",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "市长开关法条未见与正式议会生效凭证贯通。沙盒时钟和试用会话无法证明生产绑定、正式身份映射及跨账本一致。已补全历史，禁止整枝覆盖。并发写入重试耗尽会返回城市繁忙。"
+      "state": "第一轮隔离回归完成，待跨队集成；未部署",
+      "lastCommit": "9668cc4c329a16e5cc03f81a17854769d046e0cc",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/21",
+      "blockers": "主代理模型无法从当前工具核实；五队未登记可续发会话。正式身份映射、法案执行、合作账本一致、跨队集成未验。"
     },
     {
       "id": "GEO",
@@ -47,16 +78,66 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "session": "/root/geo01_boundary",
+          "task": "GEO-01",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo02_settlements",
+          "task": "GEO-02",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo03_terrain",
+          "task": "GEO-03",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo04_hydrology",
+          "task": "GEO-04",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo05_ecology",
+          "task": "GEO-05",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo06_transport_index",
+          "task": "GEO-06",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        }
+      ],
       "branchPlan": "team/geo-v1",
       "worktreePlan": "../xl-GEO",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/xl-GEO",
+      "branch": "team/geo-v1",
       "modules": [
         "Space"
       ],
-      "current": null,
+      "current": [
+        "GEO-01",
+        "GEO-02",
+        "GEO-03",
+        "GEO-04",
+        "GEO-05",
+        "GEO-06"
+      ],
       "queue": [
         "GEO-01",
         "GEO-02",
@@ -65,10 +146,10 @@
         "GEO-05",
         "GEO-06"
       ],
-      "state": "待新对话接管",
+      "state": "正在开发",
       "lastCommit": null,
       "pr": null,
-      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。"
+      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。 当前工具不暴露主代理的实际模型/推理档或持久会话 ID；六名本地子代理均由调用参数指定 gpt-6-luna/max，实际并发 6。"
     },
     {
       "id": "CITY",
@@ -78,16 +159,77 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "id": "/root/city_01",
+          "task": "CITY-01",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-01",
+          "branch": "agents/city-01",
+          "status": "completed"
+        },
+        {
+          "id": "/root/city_02",
+          "task": "CITY-02",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-02",
+          "branch": "agents/city-02",
+          "status": "completed"
+        },
+        {
+          "id": "/root/city_03",
+          "task": "CITY-03",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-03",
+          "branch": "agents/city-03",
+          "status": "completed"
+        },
+        {
+          "id": "/root/city_04",
+          "task": "CITY-04",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-04",
+          "branch": "agents/city-04",
+          "status": "completed"
+        },
+        {
+          "id": "/root/city_05",
+          "task": "CITY-05",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-05",
+          "branch": "agents/city-05",
+          "status": "completed"
+        },
+        {
+          "id": "/root/city_06",
+          "task": "CITY-06",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-06",
+          "branch": "agents/city-06",
+          "status": "waiting dependency"
+        }
+      ],
       "branchPlan": "team/city-v1",
       "worktreePlan": "../xl-CITY",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/team/city-v1",
+      "branch": "team/city-v1",
       "modules": [
         "Place"
       ],
-      "current": null,
+      "current": "CITY-01 through CITY-06 (parallel)",
       "queue": [
         "CITY-01",
         "CITY-02",
@@ -96,10 +238,11 @@
         "CITY-05",
         "CITY-06"
       ],
-      "state": "待新对话接管",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。"
+      "state": "第一轮已提交待审查；CITY-06 等待 SHARK 施工授权与 Receipt 接口",
+      "lastCommit": "f75fe9784b555dc6070e5e0d6bf28d023898b41d",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "blockers": "全国实际建筑库存与区级 Place crosswalk 缺失；乡村 Demand 尚无 ruralHouseholds；SHARK PR21 没有施工授权/结算 Receipt；入住迁移及道路完整连通需 LIFE/GEO 联调。",
+      "modelVerification": "六名子代理使用已接受的 gpt-6-luna / max spawn overrides，任务期间六并发槽均启动；运行时模型标签不可见。主代理实际模型/session/effort 不能由当前工具核实。"
     },
     {
       "id": "MACRO",
@@ -140,16 +283,96 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "session": null,
+          "localAgent": "traffic",
+          "task": "LIFE-01",
+          "actualModel": "gpt-6-luna",
+          "effort": "max",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
+          "branch": "task/life-01-transport",
+          "worktree": "/workspace/xl-LIFE-01",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
+        },
+        {
+          "session": null,
+          "localAgent": "schedule",
+          "task": "LIFE-02",
+          "actualModel": "gpt-6-luna",
+          "effort": "max",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
+          "branch": "task/life-02-schedule",
+          "worktree": "/workspace/xl-LIFE-02",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
+        },
+        {
+          "session": null,
+          "localAgent": "education",
+          "task": "LIFE-03",
+          "actualModel": "gpt-6-luna",
+          "effort": "max",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
+          "branch": "task/life-03-education",
+          "worktree": "/workspace/xl-LIFE-03",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
+        },
+        {
+          "session": null,
+          "localAgent": "family",
+          "task": "LIFE-04",
+          "actualModel": "gpt-6-luna",
+          "effort": "max",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
+          "branch": "task/life-04-family",
+          "worktree": "/workspace/xl-LIFE-04",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
+        },
+        {
+          "session": null,
+          "localAgent": "services",
+          "task": "LIFE-05",
+          "actualModel": "gpt-6-luna",
+          "effort": "max",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
+          "branch": "task/life-05-services",
+          "worktree": "/workspace/xl-LIFE-05",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
+        },
+        {
+          "session": null,
+          "localAgent": "communications",
+          "task": "LIFE-06",
+          "actualModel": "gpt-6-luna",
+          "effort": "max",
+          "state": "已并入首轮代码并提交 PR #23，待审查",
+          "branch": "task/life-06-comms",
+          "worktree": "/workspace/xl-LIFE-06",
+          "integratedCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+          "modelSource": "spawn override；运行时标签不可见"
+        }
+      ],
       "branchPlan": "team/life-v1",
       "worktreePlan": "../xl-LIFE",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/xl-LIFE",
+      "branch": "team/life-v1",
       "modules": [
         "Journey"
       ],
-      "current": null,
+      "current": [
+        "LIFE-01",
+        "LIFE-02",
+        "LIFE-03",
+        "LIFE-04",
+        "LIFE-05",
+        "LIFE-06"
+      ],
       "queue": [
         "LIFE-01",
         "LIFE-02",
@@ -158,10 +381,10 @@
         "LIFE-05",
         "LIFE-06"
       ],
-      "state": "待新对话接管",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "触屏单跑也曾超时，尚未判明采样、时钟、UI 各自影响。位置来自客户端，固定事件帧只含有限车辆。轨迹、排队、超速、违停和申诉不完整。"
+      "state": "LIFE-01 至 LIFE-06 首轮实现已推送并提交 PR #23，待审查；未合并或发布",
+      "lastCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/23",
+      "blockers": "LIFE-01：摄像头仍依赖客户端位置，完整驾驶物理与申诉流程待后续；LIFE-04：监护关系与权威 Actor pending 存储缺少正式接口；LIFE-05：bank_events 单位映射未确认；LIFE-06：缺 SHARK 正式统一通知契约。主代理公开会话 ID/实际模型标签不由当前工具暴露；六名子代理按 gpt-6-luna/max 配置并发执行，运行时标签不可核验。"
     },
     {
       "id": "VISUAL",
@@ -171,16 +394,78 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "session": "/root/visual_01_perf",
+          "task": "VISUAL-01",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-01-perf-sampler",
+          "worktree": "/workspace/xl-VISUAL-01"
+        },
+        {
+          "session": "/root/visual_02_art",
+          "task": "VISUAL-02",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-02-art",
+          "worktree": "/workspace/xl-VISUAL-02"
+        },
+        {
+          "session": "/root/visual_03_animation",
+          "task": "VISUAL-03",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-03-animation",
+          "worktree": "/workspace/xl-VISUAL-03"
+        },
+        {
+          "session": "/root/visual_04_assets",
+          "task": "VISUAL-04",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-04-assets",
+          "worktree": "/workspace/xl-VISUAL-04"
+        },
+        {
+          "session": "/root/visual_05_weather",
+          "task": "VISUAL-05",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-05-weather-light",
+          "worktree": "/workspace/xl-VISUAL-05"
+        },
+        {
+          "session": "/root/visual_06_touch",
+          "task": "VISUAL-06",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-06-touch-ui",
+          "worktree": "/workspace/xl-VISUAL-06"
+        }
+      ],
       "branchPlan": "team/visual-v1",
       "worktreePlan": "../xl-VISUAL",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/xl-VISUAL",
+      "branch": "team/visual-v1",
       "modules": [
         "View"
       ],
-      "current": null,
+      "current": [
+        "VISUAL-01",
+        "VISUAL-02",
+        "VISUAL-03",
+        "VISUAL-04",
+        "VISUAL-05",
+        "VISUAL-06"
+      ],
       "queue": [
         "VISUAL-01",
         "VISUAL-02",
@@ -189,10 +474,10 @@
         "VISUAL-05",
         "VISUAL-06"
       ],
-      "state": "待新对话接管",
+      "state": "正在开发",
       "lastCommit": null,
       "pr": null,
-      "blockers": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。"
+      "blockers": "等待六岗独立实现与主代理性能整合、真实入口视觉和性能复验；第一人称暂停上线，未触碰 Dot M39 页面写权。配置模型 gpt-6-luna/max；主代理真实模型/推理档未通过工具暴露。"
     }
   ]
 }

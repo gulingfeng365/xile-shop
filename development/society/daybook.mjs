@@ -65,6 +65,7 @@ function knock(s,p,n,at){
  const {index}=routinePhase(host,at,delayAt(s.routines?.[host.id],at));
  const met=(index===7||index>=5&&relative.plan?.visit==='home')&&
   !inCustody(relative.armory?.case)&&!(relative.knockedOutUntil>at)&&!(relative.coverUntil>s.tick);
+ const story=met?'刚和家人聊了会儿，心情好多了。':'家人不在，我留了张便条。';
  if(met){
   decide(s,n,p,at,'visit');
   // The schedule has put both relatives in the same apartment.
@@ -78,17 +79,19 @@ function knock(s,p,n,at){
    const index=favorite(p.seed);
    exchange(at,guest,owner,{op:'invite',index},check);
    const accept=relative.energy>=25&&(host.seed+Math.floor(at/day))%4!==0;
-   const message=exchange(at,owner,guest,{op:accept?'accept':'decline',until:relative.social[p.id].until},check);
+   exchange(at,owner,guest,{op:accept?'accept':'decline',until:relative.social[p.id].until},check);
    n.daily??={};relative.daily??={};
-   n.daily.last=host.name+' · '+message;relative.daily.last=p.name+' · '+message
+   n.daily.last=story;relative.daily.last=story;
+   n.familyVisit={at,met:true,story};relative.familyVisit={at,met:true,story};
+   n.memory=story;relative.memory=story
   }catch(e){if(e!==skip)throw e}
   n.energy=Math.min(100,(n.energy??75)+4);
   relative.energy=Math.min(100,(relative.energy??75)+4);
-  relative.memory=p.name+'来家里坐了一会儿，一起聊了今天的事。';
+  relative.memory=story;
  }else{
-  relative.memory=p.name+'来过，门口留了张便条。';
+  relative.memory='收到一张家人的便条。';
  }
- const story=met?'刚和'+host.name+'聊了会儿，心情好多了。':host.name+'不在，我在门口留了话。';
+ n.daily??={};n.daily.last=story;
  n.familyVisit={at,met,story};
  n.memory=story;
  return true;

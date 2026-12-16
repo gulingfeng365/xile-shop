@@ -8,7 +8,8 @@ import {localDay} from '../../site/city2d-leisure.js';
 import {course,posting} from '../../site/city2d-life.js';
 import {capitals} from '../../site/city2d-cities.js';
 import {originY,width} from '../../site/city2d-region.js';
-import {perform} from './life.mjs';
+import {decide,perform} from './life.mjs';
+import {exchange} from './social.mjs';
 const check=(ok,msg)=>assert.ok(ok,msg),home={room:'street',x:160,y:200};
 const school={room:'street',x:190,y:520};
 const command=(s,op,index)=>({type:'daylife',op,index,day:localDay(s.now)});
@@ -51,6 +52,39 @@ test('Family, class and club can be played independently and carry over across d
  assert.equal(p.classTrust,1);
  assert.equal(p.daily.family[2].closeness,1);
  assert.throws(()=>send('visit',2,home));
+});
+test('Family automation is restricted to its matching NPC actor, and human choices wait for an online command',()=>{
+ const s=create(start),who=identity('civic-0'),npc=s.npcs[who.index];
+ npc.daily={generation:1,family:[{pending:'asked'}]};
+ const before=structuredClone(npc);
+ assert.equal(decide(s,npc,{...who,controller:'human'},s.now,'visit'),false);
+ assert.deepEqual(npc,before);
+ assert.equal(decide(s,s.npcs[1],who,s.now,'visit'),false);
+ assert.deepEqual(npc,before);
+ assert.equal(decide(s,npc,{...who,controller:'npc'},s.now,'visit'),true);
+ assert.equal(npc.daily.family[0].pending,undefined);
+});
+test('Relationship invitations require the invited actor consent, work for NPCs and humans, and reject without side effects',()=>{
+ const now=start,check=(ok,msg)=>assert.ok(ok,msg);
+ const human={energy:70},npc={energy:70};
+ const a={id:'human',name:'真人',actor:human,spot:{room:'street',x:0,y:0}};
+ const b={id:'npc',name:'街坊',actor:npc,spot:{room:'street',x:5,y:0}};
+ assert.throws(()=>exchange(now,b,a,{op:'accept',until:now+45*50000},check),/邀约已结束/);
+ assert.equal(human.social,undefined);
+ assert.equal(npc.social,undefined);
+ exchange(now,a,b,{op:'invite',index:2},check);
+ const until=human.social.npc.until;
+ const left=structuredClone(human.social),right=structuredClone(npc.social);
+ assert.throws(()=>exchange(now,a,b,{op:'accept',until},check),/等对方自己决定/);
+ assert.deepEqual(human.social,left);
+ assert.deepEqual(npc.social,right);
+ assert.throws(()=>exchange(now,b,a,{op:'accept',until:until+1},check),/邀约已结束/);
+ assert.deepEqual(human.social,left);
+ assert.deepEqual(npc.social,right);
+ exchange(now,b,a,{op:'accept',until},check);
+ assert.equal(human.leisure.skills[2].together,1);
+ assert.equal(npc.leisure.skills[2].together,1);
+ assert.equal(human.social.npc.affinity,npc.social.human.affinity);
 });
 test('All sectors have a single workplace decision per shift and require presence',()=>{
  for(let i=0;i<12;i++){

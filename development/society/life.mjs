@@ -167,6 +167,11 @@ export function perform(s,p,a,spot,check,now=s.now,shift=p){
 // Advance one scheduled decision at the actor's actual destination.
 // The command reducer above owns all rules. No balance changes on refusal.
 export function decide(s,n,person,at,phase){
+ // Scheduled decisions belong to the matched NPC roster entry. A human
+ // controller must make personal choices through the online command path.
+ // Do not infer or synthesize identity from a display name or account key.
+ if((person?.controller!=null&&person.controller!=='npc')||!Number.isInteger(person?.index)||
+    s.npcs?.[person.index]!==n||person.id!=='civic-'+person.index)return false;
  if(inCustody(n.armory?.case)||n.knockedOutUntil>at||n.coverUntil>s.tick||n.tram)return false;
  const day=localDay(at),pick=Math.abs(person.seed+day*7),firm=s.firms[person.firm];
  const shift={firm:person.firm,role:person.slot,work:{}};

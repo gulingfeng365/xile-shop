@@ -4,6 +4,7 @@ import {routinePhase,identity,activityAt,delayAt} from '../../site/city2d-routin
 import {inCustody} from '../../site/city2d-law.js';
 // Economic residents keep their identity and savings when a shop closes.
 import {resident} from '../../site/city2d-jobs.js';
+import {publicMemory} from './public-memory.mjs';
 export function recruit(s){
  while(s.npcs.length<s.firms.length*5){
   const n=s.npcs.length;
@@ -85,5 +86,5 @@ export function rosterEntry(s,i,r){
   n,inactive,active,note,s.now):active?'代班':n.activity;
  const record=n.students?.self||n.students?.child;
  const study=record&&(n.students.child?'孩子':'进修')+' · '+schools[record.school].name+' · '+record.comment;
- return {...resident(i,r),study,index,plan:n.plan,familyVisit:n.familyVisit,receipt:n.receipt,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,pastime:n.leisure?.active?.until>s.now?n.leisure.active:undefined,recent:n.daily?.last,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
+ return {...resident(i,r),study,index,plan:n.plan,familyVisit:n.familyVisit,receipt:n.receipt,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,pastime:n.leisure?.active?.until>s.now?n.leisure.active:undefined,recent:n.daily?.last,memory:publicMemory(n),detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
 }

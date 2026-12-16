@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {act,advance,create} from './model.mjs';
 import {atWork} from './attendance.mjs';
 import {second} from '../../site/city2d-routine.js';
-import {address,industries,shiftMs} from '../../site/city2d-jobs.js';
+import {address,frontage,industries,shiftMs} from '../../site/city2d-jobs.js';
 
 const street={room:'street',x:160,y:200};
 const site={room:'district-0-6:1',x:420,y:480};
@@ -43,6 +43,13 @@ test('Time resets upon returning to any floor, a planned handover burdens a coll
  assert.equal(atWork({sites:[3],city:1},{room:'front-1-3:2'}),true);
  assert.equal(atWork({sites:[3],city:1},{room:'front-1-30:2'}),false);
 });
+test('Expanded employers retain their base workplace while storefront businesses stay at their listed sites',()=>{
+ const base={city:1,sector:6,sites:[3]},storefront={...base,privateOwner:true};
+ assert.equal(atWork(base,{room:address(1,6).id+':2'}),true);
+ assert.equal(atWork(base,{room:frontage(1,3).id+':1'}),true);
+ assert.equal(atWork(storefront,{room:address(1,6).id+':2'}),false);
+ assert.equal(atWork(storefront,{room:frontage(1,3).id+':1'}),true);
+});
 test('A finished task remains payable while travelling. Early settlement only pays time accrued',()=>{
  const {p,f,send,tick}=fixture();
  send('duty',site);
@@ -70,6 +77,11 @@ test('Each of the 60 roles in every city can hand over an unfinished shift and l
    const s=create(3600000),firm=city*12+sector,door=address(city,sector);
    const spot={room:door.id+':1',x:420,y:480};
    const send=(type,fields={})=>act(s,'worker',{type,...fields},null,spot);
+   // Keep this test focused on handover behavior, not national hiring exams.
+   send('quit');
+   s.people.worker.certificates??={};
+   s.people.worker.certificates[firm+'-'+role]=true;
+   s.people.worker.certificates[firm+'-0']=true;
    if(job.requires){
     send('apply',{firm,role:0});
     assert.throws(()=>send('apply',{firm,role}),/任命/);

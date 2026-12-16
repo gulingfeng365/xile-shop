@@ -7,6 +7,7 @@ import {coreX,coreY} from '../../site/city2d-grid.js';
 import {instruction} from '../../site/city2d-junction.js';
 import {junctionTraffic} from '../../site/city2d-traffic.js';
 import {attendance} from './attendance.mjs';
+import {presence} from './presence.mjs';
 
 const node=junctionAt(coreX+160,coreY+200);
 const time=3700000;
@@ -28,7 +29,8 @@ test('approach bars, direction and shared clock are identical on both axes',()=>
   assert.equal(capture(point(d,-172,at),point(d,-133,at+10000)),undefined);
   assert.equal(capture(point(d,-124,at),point(d,-98,at+10000)),undefined);
   assert.equal(capture(point(d,-117,at),point(d,-140,at+10000)),undefined);
-  assert.equal(capture(point(d,-155,at),point(d,-110,at+110000)),undefined)
+  assert.equal(capture(point(d,-155,at),point(d,-110,at+110000)).dir,d);
+  assert.equal(capture(point(d,-155,at),point(d,-110,at+151000)),undefined)
  }
 });
 test('no charge on green, transitional light, opposing lane, repeal or impossible jump',()=>{
@@ -104,6 +106,22 @@ test('server samples issue only to driver, frozen account rolls back, payment an
  assert.equal(paid.treasury-start.treasury,60);
  assert.equal(paid.account.deposit,1940);
  assert.equal(paid.ledger.length,1)
+});
+
+test('presence persists a driver sample and captures a crossing after a delayed heartbeat',async()=>{
+ const env=sandbox(),{id}=await guest(env.db),events=[];
+ const sample=(along,at,stamp)=>presence(env.XILE_DB,id,
+  {...point(0,along,at),room:'street',vehicle:true,driving:true},stamp,at,
+  event=>{events.push(event);return event});
+ await sample(-144,time,1000);
+ const saved=await env.XILE_DB.prepare("SELECT json_extract(detail,'$.drive') AS drive FROM society_outfits WHERE actor=?")
+  .bind(id).first();
+ assert.equal(JSON.parse(saved.drive).x,node.x-144);
+ const result=await sample(-105,time+110000,3200);
+ assert.equal(events.length,1);
+ assert.equal(events[0].dir,0);
+ assert.equal(events[0].x,node.x-128);
+ assert.equal(result.ticket.to,time+110000);
 });
 
 import {progressDrivers,settleDrivers} from './traffic.mjs';
