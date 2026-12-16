@@ -1,3 +1,4 @@
+import {templateBody} from '../development/society/build-templates.mjs';
 // Offline logical snapshots. Never attach a writable source or replace a file.
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
@@ -55,6 +56,7 @@ function snapshot(file){
   const assets=homes?db.prepare('SELECT id, actor, sold FROM trial_assets ORDER BY id').all():[];
   const links=mapped?db.prepare('SELECT id,unit FROM trial_asset_units ORDER BY id').all():[];
   const blueprints=sites?db.prepare('SELECT plot,revision,building,actor,op,plan FROM trial_blueprints ORDER BY plot,revision').all():[];
+  for(const row of blueprints)row.plan=templateBody(db,row.plan);
   const buildings=history(blueprints);
   const primary='home:1:101',second='home:1:102';
   const units=new Map(rows.map(row=>[row.unit,row]));

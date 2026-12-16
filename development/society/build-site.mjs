@@ -1,3 +1,4 @@
+import {storeTemplate,templateBody} from './build-templates.mjs';
 // Sandbox-only: the actual parcel registry, world clock, occupancy and receipts
 // remain authoritative. A trial design carries no conveyance or real asset.
 import {isDeepStrictEqual} from 'node:util';
@@ -51,7 +52,7 @@ export function siteCommand(db,actor,input,digest,now){
  }
  if(op!=='construct')checkInteriors(db,building,removing?null:plan);
  const next=revision+1,version=row.version+1;
- db.prepare('INSERT INTO trial_blueprints VALUES(?,?,?,?,?,?)').run(id,next,building,actor,op,removing?null:JSON.stringify(plan));
+ db.prepare('INSERT INTO trial_blueprints VALUES(?,?,?,?,?,?)').run(id,next,building,actor,op,removing?null:storeTemplate(db,plan));
  // Match CITY's 10/30 game minutes and settleSites lifecycle. Never advance time.
  records[id]={revision:next,builder:'隔离试建',kind:0,phase:removing?'clearing':'building',
   until:now+(removing?10:30)*60000,building:removing?undefined:building,exterior};
@@ -66,7 +67,7 @@ export function readSite(db,actor,id){
  requireSite(byDoor.has(id)&&record?.phase==='open'&&record.building,'建筑未开放');
  const result=db.prepare('SELECT actor,plan FROM trial_blueprints WHERE plot=? AND revision=?').get(id,record.revision);
  requireSite(result,'图纸缺失');
- return {revision:record.revision,owner:result.actor===actor,plan:JSON.parse(result.plan)}
+ return {revision:record.revision,owner:result.actor===actor,plan:JSON.parse(templateBody(db,result.plan))}
 }
 
 const uuid='[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
@@ -106,7 +107,7 @@ export function readSuite(db,actor,unit){
  const key='$.development."'+row.plot+'"';
  const record=JSON.parse(db.prepare('SELECT json_extract(body,?) AS record FROM society_world WHERE singleton=1').get(key)?.record??'null');
  requireSite(record?.phase==='open'&&record.building===building&&record.revision===row.revision,'建筑未开放');
- const blueprint=JSON.parse(row.plan);
+ const blueprint=JSON.parse(templateBody(db,row.plan));
  requireSite(blueprint.floors[index],'住宅楼层不存在',404);
  return {blueprint,index,canEdit:row.actor===actor,revision:row.revision}
 }

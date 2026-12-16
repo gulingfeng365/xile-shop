@@ -1,3 +1,4 @@
+import {storeTemplate} from '../development/society/build-templates.mjs';
 import {plotTemplate} from '../site/city2d-build-plot-model.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -156,6 +157,13 @@ test('building-only archive, retired floors, reconstruction and mixed-unit rollb
   assert.deepEqual(restored.prepare(query).all(),db.prepare(query).all());
  }
  restored.close();
+ const first=db.prepare('SELECT plan FROM trial_blueprints WHERE revision=1').get();
+ const ref=storeTemplate(db,JSON.parse(first.plan));
+ db.prepare('UPDATE trial_blueprints SET plan=? WHERE revision=1').run(ref);
+ assert.equal(archive('backup',source,null,dir+'/mixed.sqlite'),digest);
+ db.prepare("UPDATE trial_templates SET body='{}'").run();
+ assert.throws(()=>archive('verify',source,digest));
+ db.prepare('UPDATE trial_blueprints SET plan=? WHERE revision=1').run(first.plan);
  function reject(sql,...params){
   db.prepare(sql).run(...params);
   const file=dir+'/bad.sqlite';

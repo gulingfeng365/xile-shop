@@ -51,6 +51,11 @@ test('CITY signpost, retained history, occupant safety and rebuilding with a fre
  await request(b,command('construct',3,build.plan));
  assert.notEqual(state().building,identity);
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM trial_blueprints').get().n,4);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM trial_templates').get().n,2);
+ await settle();
+ assert.deepEqual((await request(b)).plan,build.plan);
+ db.prepare("UPDATE trial_templates SET body='{}'").run();
+ await request(b,null,500);
  assert.equal(db.prepare('SELECT sum(deposit) AS balance FROM bank_accounts').get().balance,4000)
 });
 
