@@ -4,7 +4,7 @@
 
 ## 1. 先找到正确版本
 
-- 仓库为 https://github.com/gulingfeng365/xile-shop ，开发分支为 `open-world-sidearms`。这份交接的代码检查点是 `509cd1d4177812304f0352d611d73754dfa3d1fb`。此后可能有新提交，始终核对 GitHub 最新分支。不要回退到检查点。
+- 仓库为 https://github.com/gulingfeng365/xile-shop ，开发分支为 `traffic-junctions-63`，包含原分支 `open-world-sidearms` 的交接提交 `67c64ba`。这份交接的代码检查点是 `f440269a222be065879a967a7aec2ab7655b09ba`。此后可能有新提交，始终核对 GitHub 最新分支。不要回退到检查点。
 - 先读根目录 `AGENTS.md`、`development/society/README.md`、`development/society/城市生活验收.md` 及相关目录说明。旧文件里会有“三城”和早期版本描述，区分历史记录和当前实际代码。做地图、交通、人口或生成器之前读 `design/world/WORLD_DESIGN.md`、`GEOGRAPHY.md`、`ACCEPTANCE.md`、涉及的城市档案、地理图层及其生成脚本。检查当前工作区、分支、HEAD、远端差异和未提交文件。
 - 使用自己的工作分支，基于已核验的最新开发分支。与其他 Codex 同时工作时划清文件范围。每个完整批次实测后及时推送 GitHub。不能快进时保留双方工作，推独立分支并汇报或提 PR。不要强推、删除他人分支、重置本地脏工作区。发给我真实的远端提交哈希和链接，区分已推送、合并、发布三种状态。
 - 目前只做隔离验收。未经我新的明确指令，禁止发布到官网、改生产绑定、操作生产库、动真实账户或存档。第一人称暂缓上线，不删除已有实验性实现。不要上传密钥、登录信息、存档、测试数据库。不要设置定时接续任务。如果上一位 Codex 仍在工作，先拉取其最新交接，再协调并发修改。
@@ -14,13 +14,13 @@
 ```sh
 git status -sb
 git remote -v
-git fetch origin open-world-sidearms
-git log -12 --oneline origin/open-world-sidearms
-git diff --stat HEAD...origin/open-world-sidearms
-git merge-base --is-ancestor 509cd1d4177812304f0352d611d73754dfa3d1fb origin/open-world-sidearms
+git fetch origin traffic-junctions-63
+git log -12 --oneline origin/traffic-junctions-63
+git diff --stat HEAD...origin/traffic-junctions-63
+git merge-base --is-ancestor f440269a222be065879a967a7aec2ab7655b09ba origin/traffic-junctions-63
 ```
 
-没有克隆时执行 `git clone --branch open-world-sidearms https://github.com/gulingfeng365/xile-shop.git`。交接文件中的绝对运行路径、浏览器进程及截图不一定在新环境里存在。请自己确认环境。
+没有克隆时执行 `git clone --branch traffic-junctions-63 https://github.com/gulingfeng365/xile-shop.git`。交接文件中的绝对运行路径、浏览器进程及截图不一定在新环境里存在。请自己确认环境。
 
 ## 2. 地图与世界的长期方向
 
@@ -39,11 +39,19 @@ git merge-base --is-ancestor 509cd1d4177812304f0352d611d73754dfa3d1fb origin/ope
 - `city2d-jobs.js`、`city2d-employment.js`、`city2d-schools.js`、`city2d-market.js`、`city2d-stalls.js`、`city2d-works.js` 及 `development/society` 同类模块负责工作、教育、摆摊、建设。全国 756 个基础单位、3780 个基础职工岗位，新增单位可有额外班组。约 1179 万在岗人数是区级统计分配。区级政务岗位可招考，不能因此获得全市权限。家庭升学、学校档次与专业实训影响应聘。NPC 街边摊和菜市场共用库存。摊位不会使周围建筑一起消失。已测双账号交易。
 - `ee85ac4` 加入“城市生活 → 结社”，核心在 `site/city2d-associations.js`、`development/society/associations.mjs`、`site/city2d-society.js`、`development/society/model.mjs`、`worker.mjs`。12 种社团性质、7 种法人形式、18 项业务可组合。出版社只是一个例子。同一机构可以跨行业。可出资、加入退出、移交、发行、购买、阅读及符合条件时分红。具体业务共享若干效果，尚未都有独立场地、雇员和完整经营链。登记资金在独立法人账本，不能绕过银行。需要继续建设成员提案、选举、日常预算、实际岗位与 NPC 自主结社。
 - `509cd1d` 扩大游行示威。可个人或组织发起，先去市政厅门前，另一账号到现场点集会或按 E 加入，游行可选择“随队步行”，手动移动接回控制。首批参与者取当地在册职工，其他人按城市和活动确定性生成，可见区域才展开。规模由主城区人口、议题、成员数等决定。按共享时钟分批到场和离开。普通背景车流在队伍外围停让。已在喜乐城实测预计 1656 位街坊，加入时到场人数仍在增长。不能把预计响应数说成同时在屏幕上绘制的人数。大部分扩展参与者仍无完整持久职业、财产、社会关系。活动路线主要沿市政厅所在街，尚无完整城市级改道和长期议题处理。
-- 当前交通模块在 `city2d-traffic.js`、`city2d-streets.js`、`city2d-boulevard.js`、`city2d-network.js`、`city2d-corridors.js`、`city2d-transit.js`、`city2d-vehicles.js`。已有 130 款车、公共交通、私家车、弯道、部分立交、隧道、过街天桥、可跟随的列车及航空系统。线路记录不等于同时运行的车辆。普通路口有信号灯、停车线和斑马线，背景车辆按约 10 秒相位错峰，缺少完整逐车跟驰、转向排队、行人过街、拥堵传播和跨路口控制。用户问过工作量及现状，尚未指定整套交通重写。若接到交通指令，应先做一个可验证的连续街段，用统一时钟逐步推广，并保留既有可玩流程。
+- 当前交通模块在 `city2d-traffic.js`、`city2d-streets.js`、`city2d-boulevard.js`、`city2d-network.js`、`city2d-corridors.js`、`city2d-transit.js`、`city2d-vehicles.js`。已有 130 款车、公共交通、私家车、弯道、部分立交、隧道、过街天桥、可跟随的列车及航空系统。线路记录不等于同时运行的车辆。普通路口有信号灯、停车线和斑马线，背景车辆按约 10 秒相位错峰，缺少完整逐车跟驰、转向排队、行人过街、拥堵传播和跨路口控制。用户明确要求继续做交通系统，优先交警违章抓拍和处罚。
+
+### 交通系统最新进展
+
+- `be8f97d`、`0b6c490`、`f440269` 已接入两张地图。共享几何与信号在 `site/city2d-junction.js`。服务端 `development/society/presence.mjs` 提取相邻驾驶采样，`traffic.mjs` 和 `worker.mjs` 负责核验、开单和结算。外部请求不能直接开单。法典条目为 `redLight`。在“城市生活 → 交警”查单、缴款。缴款进国库，支持冻结回滚和请求重放。每次 60 元、以车辆中心越过停止线为准，都是首版可调的游戏参数。
+- 招聘选警察局，通过考核后应聘、接班，在普通信号路口旁步行下令，点“返回街面执勤”。街面工具条可以切换东西、南北、全停或交回自动控制。有效期现实 30 秒，切换预留清空时间。游行占用路口时停车优先。执勤者在现场看到车辆越线时可留下执勤视角的游戏画面。司机和执勤者照片是两个视角，在本标签页保留最近 12 张。异机只有记录。现场被遮挡、网络卡顿或采样跨越灯色转换时可能缺图或漏判，不能据此推断线上可靠率。
+- 全国货运站的货车司机与快递员完成生产并领薪后，可在有适用路口的街段出车。司机根据性格和历史选择等灯或冒险，真实账户承担罚款，下班次余额足够才缴清。执勤人员可看本市货运站近期罚单。背景车流没有个人账户。请继续扩大具名驾驶员覆盖范围、完善等灯和路网衔接。
+- 首版覆盖普通十字路口。主干道特殊路口、隧道、立交、完整跟车和转向交通、跨端照片、申诉复核、超速和违停等仍需单独设计。车辆移动仍依赖客户端位置，法条、灯色、路径段、缴款由服务端复核，未实现服务端完整驾驶物理。车队的排队显示在客户端计算，跨端不保证每辆背景车逐帧一致。
+- `3260562` 在 `site/city2d-orbit.js` 保留裁剪后建筑投影边界，降低车站旋转时逐帧重新绘图的开销，继续保留原有 2000 万像素上限。验收时仍要检查高楼边缘、阴影、16 档旋转与车辆遮挡。
 
 ## 4. 接下来如何做
 
-优先执行我在这份提示后提出的最新要求。没有额外要求时，先复现大规模集会和街区问题，核查慢帧下移动、遮挡、身份、入场、散场和交易。再做能从头玩到尾的一批社会生活内容。建议把组织经营、招聘、公共议题、职业与家庭连接起来。不要把上面的建议视作我已经确认的具体规则。不能仅替换按钮文字、对话或展示静态模型。不要用预录图或虚构数字冒充实机测试。
+优先执行我在这份提示后提出的最新要求。没有额外要求时，先验证交通违章取证、交警执勤和处罚，再复现大规模集会和街区问题，核查慢帧下移动、遮挡、身份、入场、散场和交易。再做能从头玩到尾的一批社会生活内容。建议把组织经营、招聘、公共议题、职业与家庭连接起来。不要把上面的建议视作我已经确认的具体规则。不能仅替换按钮文字、对话或展示静态模型。不要用预录图或虚构数字冒充实机测试。
 
 - 先对比原入口和全国版的真实地图。用浏览器、触屏和键鼠，检查 16 档旋转、缩放、建筑淡出开关、原校门和家附近的街景。用独立账号验证共享状态和刷新持久化。性能测试区分同机多浏览器并发与单实例，记录视口、帧率、可见人数和采样时间。
 - 游行重点检查大小城市差异、是否重复实例化、是否穿楼、背景车辆是否碾过人群、临时停让解除、发起人和普通成员权限、在线中断和自主离队。模型测试与浏览器测试分别列出。不要伪造生产结果。
@@ -62,7 +70,7 @@ TRIAL_DB=:memory: PORT=3091 node development/society/preview.mjs
 全国版访问 http://127.0.0.1:3090/open-world ，原入口访问 http://127.0.0.1:3091/life 再进入 /city2d 。修改服务端模块后重启隔离服务。首次登记同名社团等测试用全新临时数据库。
 
 ```sh
-CITY_NATIONAL=1 node --test tools/national-*.test.mjs tools/city2d-facades.test.mjs
+CITY_NATIONAL=1 node --test tools/national-*.test.mjs tools/city2d-facades.test.mjs development/society/traffic.test.mjs
 node --test development/society/*.test.mjs tools/city2d*.test.mjs
 python tools/build-city2d-worker.py --integrated >/tmp/xile-integrated.mjs
 node --check /tmp/xile-integrated.mjs
@@ -70,10 +78,15 @@ CITY_NATIONAL=1 node tools/survey-city2d-blocks.mjs
 git diff --check
 ```
 
+双账号执勤测试需要空缺警员岗位。单测 NPC 发车时，在刚启动的全国版隔离服务运行 `CITY_URL=http://127.0.0.1:3090 CITY=0 python tools/test-traffic-freight.py`，预计现实约五分钟。不能跳时。
+
 改入口模板后执行 `node tools/build-city2d-nation.mjs` 生成 `site/open-world.html` 等文件，检查差异。新浏览器模块检查 `tools/build-city2d-worker.py` 静态资源清单。不要只改生成产物。示例实机验收如下。
 
 ```sh
 export CITY_URL=http://127.0.0.1:3090
+LIFE_DIR=/tmp/xile-cameras python tools/test-traffic-desk.py
+LIFE_DIR=/tmp/xile-post python tools/test-traffic-officer.py
+CITY_URL=http://127.0.0.1:3091 CITY_PATH=/city2d LIFE_DIR=/tmp/xile-cameras-old python tools/test-traffic-desk.py
 LIFE_DIR=/tmp/xile-clubs ENDURANCE=1 python tools/test-national-associations.py
 LIFE_DIR=/tmp/xile-heights INDOOR=1 python tools/test-city2d-heights.py
 LIFE_DIR=/tmp/xile-outside python tools/test-city2d-heights.py
