@@ -1384,7 +1384,8 @@
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
       "evidence": [
         "DISPATCH_LOG 1d3dbfd5ce2b4c76ab7032f151c1a025 [已领取] CITY 主代理认领第二轮隔离任务；沿用 team/city-v1@18a4a7a2ab59ecf1ef0d79001f556afff71e421f 与 PR #22；工作树 /workspace/team/city-v1。先在一个现有区验证 Place、旧门牌/楼层与入住迁移夹具；GEO、MACRO、SHARK-02 仍是跨队整合依赖。仅隔离验收，不部署、不写生产。",
-        "DISPATCH_LOG b367ac6f06c4ae7b8da30428c36f84b6 [等待依赖] SHARK 已核 PR #22 头 8c26a95193e398327c51acca2991e62ae5a6af22，为 CITY-R2.md 证据提交（非功能补丁）。选 YD-QL-04-D01，队伍报告隔离测试 12/12、13/13；缺实际 Place-区映射、持久住户迁移、Actor/Receipt 及 LIFE 消费端，单区端到端验收保留。"
+        "DISPATCH_LOG b367ac6f06c4ae7b8da30428c36f84b6 [等待依赖] SHARK 已核 PR #22 头 8c26a95193e398327c51acca2991e62ae5a6af22，为 CITY-R2.md 证据提交（非功能补丁）。选 YD-QL-04-D01，队伍报告隔离测试 12/12、13/13；缺实际 Place-区映射、持久住户迁移、Actor/Receipt 及 LIFE 消费端，单区端到端验收保留。",
+        "DISPATCH_LOG d902ca3afe5d27bb1373d144e864cae0：SHARK 隔离候选 team/shark-r2-district-place@cfa70c480c3a9df0c5208e506cb753de1003fdf2：实际 GEO/MACRO/CITY 模块的青榕区 Place/既有租约只读对接通过，4/4，连同时钟 6/6；合成建筑与显式测试套号关联，无状态改动。正式锚点、持久 unit→Place、Actor/Receipt 和迁居写入仍未完成。"
       ],
       "issues": "未验收；未授权生产。",
       "next": "沿用 PR #22；选现有、可复现的一个区，先以隔离夹具接 Place，联同 LIFE 验证旧档与入住；已建、规划、未知分别记录。关联 CITY-P001/P002/P006。"
