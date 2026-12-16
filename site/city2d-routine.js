@@ -73,15 +73,23 @@ export function sidewalk(map,a,b){
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
  return bounded(paths,key,{pts,lengths,total:lengths.at(-1)},512);
 }
-function walk(map,a,b,f){
+function walk(map,a,b,f,seed){
  const {pts,lengths,total}=sidewalk(map,a,b);
  if(!total)return {x:a[0],y:a[1],step:0,dir:1};
- const d=total*f;
+ // Keep appointment and door times identical, but vary pace along a
+ // shared route. Neighbors leaving a shift no longer march in lockstep.
+ const d=total*(f+Math.sin(Math.PI*f)*((seed%11)-5)*.011);
  let lo=1,hi=pts.length-1;
  while(lo<hi){const m=(lo+hi)>>1;if(lengths[m]<=d)lo=m+1;else hi=m}
  const [x,y]=pts[lo-1],dx=pts[lo][0]-x,dy=pts[lo][1]-y;
  const k=(d-lengths[lo-1])/(lengths[lo]-lengths[lo-1]||1);
- return {x:x+dx*k,y:y+dy*k,dir:Math.sign(dx)||1,step:2.2*Math.sin(d/4)};
+ let u=x+dx*k,v=y+dy*k;
+ if(Math.abs(dy)>65&&Math.abs(dx)<2){
+  const side=(seed%5-2)*6;
+  const offset=side*Math.sin(Math.PI*k);
+  if(offset&&!blocker('street',u+offset,v,map,true)&&!blocker('street',u+offset*.5,v,map,true))u+=offset;
+ }
+ return {x:u,y:v,dir:Math.sign(dx)||1,step:2.2*Math.sin(d/4)};
 }
 function door(tile,lot){
  const point=lot&&tile.stops[lot.plotId];
@@ -204,7 +212,7 @@ export function locate(map,p,now,companies,changes={}){
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
  const activity=activityAt(p,k,n,inactive,cover,note,now);
  let pos;
- if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f)};
+ if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f,p.seed)};
  else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
  else{
   const place=mod(p.seed,to.room==='shop:1'?12:21);
@@ -218,7 +226,7 @@ export function locate(map,p,now,companies,changes={}){
   const a=last.room==='street'?[last.x,last.y]:last.door,b=addressBook.office.at;
   const trip=sidewalk(map,a,b);
   const ratio=trip.total?Math.min(1,(now-n.coverStart)/second*72/trip.total):1;
-  if(ratio<1)pos={room:'street',...walk(map,a,b,ratio)};
+  if(ratio<1)pos={room:'street',...walk(map,a,b,ratio,p.seed)};
   else pos={room:addressBook.office.room,x:157+p.slot*117,y:297,step:0,dir:1};
  }
  if(note?.until>now)pos.step=0;

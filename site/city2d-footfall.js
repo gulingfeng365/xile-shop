@@ -40,7 +40,8 @@ function plan(tile){
   for(let s=0;s<4;s++){
    const right=s%2,bottom=s>=2;
    const mid=420+(tile.place?.bend||0);
-   const left=right?(road||core?502:mid+92):55;
+   // Leave the original front gate and its interaction area clear.
+   const left=right?(road||core?502:mid+92):core&&!bottom?251:55;
    const rightEnd=right?791:road||core?337:mid-92;
    const y=core?(bottom?514:201):road?(road.tram?(bottom?585:181):(bottom?551:212)):tile.dy+(bottom?330:190);
    const gap=bottom&&!road&&!core?16:21;
