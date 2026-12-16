@@ -111,12 +111,12 @@
 
 ## CITY-P011 · 共享派发日志事件链阻止状态同步
 
-- 状态：待 SHARK 协调；优先级：P1；负责人：SHARK（共享派发日志与跨队协调），VISUAL 核对本队事件，CITY 等待恢复后补报状态。
+- 状态：已关闭；优先级：P1；负责人：SHARK（共享派发日志与跨队协调），VISUAL 核对本队事件，CITY 等待恢复后补报状态。
 - 对应任务 / 依赖队伍：XL-01-R2-CITY；SHARK 负责共享事件链，VISUAL 负责其派发事件。
 - 问题：共享分支的全量事件重放在 VISUAL 的 R2 领取事件处发现 `previous` 与当前任务 `lastEvent` 不匹配，`center.py CITY` 因此退出。CITY 的领取回执已写入并推送；R2 隔离报告已推入 PR #22，但目前无法通过中心校验追加进度事件。
 - 核实分类：**已复现**（在最新共享快照重复运行 `python development/handoff/center.py CITY`，校验报“事件版本冲突，请拉取重核”）。
 - 证据：`development/handoff/DISPATCH_LOG.json` 中 VISUAL 事件 `11fcade8f9f94333a882f5a37f6bffe5` 对应任务 `XL-01-R2-VISUAL`；重放期望 `previous=4f53feb5fa298933ca913c4399e3fece`，事件记录为 `previous=243d12816a214cd584c91fc22e9628de`。CITY 领取事件 `1d3dbfd5ce2b4c76ab7032f151c1a025` 在冲突点前有效。CITY 未修改 VISUAL 的日志或任务记录。
-- 下一步：请 SHARK 与 VISUAL 依仓库事件流程核对并修复其链；修复后 CITY 重跑中心校验，再记录 PR #22 报告提交的待验收状态。
+- 关闭证据：SHARK 已校正 `11fcade8` 的同任务前序（`979c46b`），保留原作者、时间和回执；中心已成功追加 CITY 的等待依赖回执（`c353ae5`）。重跑真实 `python development/handoff/center.py CITY` 通过；在隔离副本复放旧错链，`5bd9d52` 能准确指出 VISUAL 任务及期望前序。仅关闭事件链故障，单区迁居仍待验收。
 - 关闭条件：全量 `center.py CITY` 校验通过；CITY 能在共享日志追加与当前 `lastEvent` 相连的状态事件；不改写其他团队的历史归属。
 
 ---
