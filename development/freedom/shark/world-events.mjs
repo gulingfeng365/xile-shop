@@ -30,16 +30,18 @@ export function appendWorldEvent(state,{kind,actor,receipt,worldMs,data,parentId
   return existing;
  }
  if(stream.events.length>=MAX_EVENTS) throw new Error('world event relay requires archiving');
- const tail=stream.events.at(-1);
- if(tail&&(!integer(tail.sequence)||worldMs<tail.worldMs)) throw new Error('world event clock rollback');
+ const tail=stream.events.at(-1),archivedThrough=stream.archivedThrough??0,archiveWorldMs=stream.archiveWorldMs??0;
+ if(!integer(archivedThrough)||!integer(archiveWorldMs)||
+    (tail&&(!integer(tail.sequence)||tail.sequence<archivedThrough+1))||
+    worldMs<Math.max(tail?.worldMs??0,archiveWorldMs)) throw new Error('world event clock rollback');
  const parent=parentId===null?null:stream.events.find(e=>e.id===parentId&&e.actor===actor);
  if(parentId!==null&&(!parent||!integer(parent.depth)||parent.depth>=MAX_DEPTH))
   throw new Error('world event parent missing or depth exceeded');
- const sequence=(tail?.sequence??0)+1;
+ const sequence=(tail?.sequence??archivedThrough)+1;
  if(!integer(sequence)) throw new Error('world event sequence exhausted');
  const event={id:'world-event-'+sequence,sequence,kind,actor,source,worldMs,parentId,depth:parent?parent.depth+1:0,
   confidence:'confirmed',visibility:'participant',data:body};
- state.worldEventRelay={schema:1,events:[...stream.events,event]};
+ state.worldEventRelay={...stream,schema:1,events:[...stream.events,event]};
  return event;
 }
 
