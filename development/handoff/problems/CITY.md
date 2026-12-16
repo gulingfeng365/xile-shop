@@ -4,19 +4,19 @@
 
 ## 本轮核对摘要
 
-- 共享基线：`handoff/six-teams-v1`，核对到 `fca8136`；CITY 代码分支 `team/city-v1` 的工作树干净。
-- 本轮 CITY 代码提交：Place 生命周期 `485877354849a59674ae92358dc291e031a22e0a`，乡村服务适配器 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`。PR #22 仍 open / draft、mergeable 状态未知、review 为空，均未验收。
-- 已核对的回归：指定测试 13/13；乡村容量/服务适配器 8/8；Place、门牌、拆建与 national-map 之前扩展回归 31/31。当前没有已知持续失败的测试。详细命令和限制见 PR #22 与 `development/city-reports/CITY-PLACE-INTEGRATION.md`。
+- 共享基线：`handoff/six-teams-v1`，核对到 `898bf59`；CITY 代码分支 `team/city-v1` 工作树干净，head 为 `8c26a95193e398327c51acca2991e62ae5a6af22`。
+- 本轮 CITY 代码提交：Place 生命周期 `485877354849a59674ae92358dc291e031a22e0a`，乡村服务适配器 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`，R2 隔离验收报告 `8c26a95193e398327c51acca2991e62ae5a6af22`。PR #22 当前 open / draft / mergeable，尚无 review 或状态检查结果，仍未验收。
+- 本轮隔离回归：Place、房间链接与生命周期 12/12；全国工程、学校与 facade 13/13。此前指定测试 13/13、乡村容量/服务适配器 8/8、Place/门牌/拆建与 national-map 扩展回归 31/31。当前没有已知持续失败的测试。R2 命令、范围与未覆盖项见 `development/city-reports/CITY-R2.md`；其他证据见 PR #22 与 `development/city-reports/CITY-PLACE-INTEGRATION.md`。
 - 本轮检查到的未结项如下。条目中的“核实分类”区分已复现、未核实和代码待验收；已提交但未验收的代码不标为已关闭。
 
 ## CITY-P001 · 建筑门牌与入住迁移
 
 - 状态：受阻；优先级：P0；负责人：CITY（Place/门牌）主责，LIFE（入住迁移）协作，SHARK（拆建授权）依赖。
-- 对应任务 / 依赖队伍：CITY-05、CITY-06；LIFE-02 / LIFE-04；SHARK；需要 SHARK 协调跨队迁移事件与授权边界。
-- 问题：Place 已有新建 ID、版本楼层键和拆除墓碑；旧客户端仍走 `plotId:floor`。住宅竣工只发布 `available`，新建 Place 没有住户/occupancy 关联或拆除前迁出记录。当前无法证明占用者在拆建中只迁移一次，也没有 persisted room key 的双读/迁移方案。
-- 核实分类：**代码已改但还没验收**。门牌兼容单测通过；对人口迁移、双客户端升级和占用房屋拆建尚无端到端测试。
-- 证据：提交 `485877354849a59674ae92358dc291e031a22e0a`；PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22)；`development/city-reports/CITY-PLACE-INTEGRATION.md`、`CITY-05-room-links.md`；`city2d-room-links` 与 Society Place 生命周期测试通过。
-- 下一步：请 SHARK 明确拆建授权事件和 Place revision 校验；请 LIFE 提供可幂等的住户迁出/迁入契约。之后用旧客户端和新客户端、已入住住宅、拆除失败和重试夹具联测。
+- 对应任务 / 依赖队伍：CITY-05、CITY-06、XL-01-R2-CITY；LIFE-02 / LIFE-04 的入住迁移消费端；GEO 的稳定区级 Place crosswalk；MACRO 的 R2 Demand；SHARK-02 的授权与 Receipt。需 SHARK 协调事件契约和跨队 owner。
+- 问题：Place 已有新建 ID、版本楼层键和拆除墓碑；旧客户端仍走 `plotId:floor`。住宅竣工只发布 `available`，新建 Place 没有住户/occupancy 关联或拆除前迁出记录。R2 在 `YD-QL-04-D01` 的隔离验收还确认 Place 当前只有 city-level settlement ID，没有 district crosswalk；因此尚不能证明指定区的实际建筑入住者在拆建中只迁移一次，也没有 persisted room key 的双读/迁移方案。
+- 核实分类：**已复现**：目前 Place/works 接口没有持久住户迁移记录，R2 隔离报告未能将真实 Place 关联到目标区；**代码已改但还没验收**：新建 ID、楼层键、旧地址 alias 和拆除墓碑已实现并通过局部测试，但 PR #22 仍是草稿，入住迁移、双客户端升级和已入住住宅拆建尚无端到端验收。
+- 证据：Place 生命周期提交 `485877354849a59674ae92358dc291e031a22e0a`；PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22) 当前 head `8c26a95193e398327c51acca2991e62ae5a6af22`；`development/city-reports/CITY-PLACE-INTEGRATION.md`、`CITY-05-room-links.md`、`CITY-R2.md`；R2 Place/房间链接/生命周期 12/12、全国工程/学校/facade 13/13。
+- 下一步：请 SHARK-02 明确拆建授权事件和 Place revision 校验；请 LIFE 提供幂等住户迁出/迁入消费契约；请 GEO/MACRO 提供 district crosswalk 与版本化 Demand。之后用指定区的已入住 Place、旧客户端地址、重复迁移、离线重试、拆除失败和回滚夹具联测。
 - 关闭条件：授权迁移在同一 Place revision 上恰好执行一次；旧门牌仍可解析到历史记录，新客户端切换后同层互动一致；失败回滚不丢住户、不覆盖后续 revision，测试和 PR 验收记录齐全。
 
 ## CITY-P002 · 全国实建 Place 总账与区级对照
@@ -92,11 +92,11 @@
 ## CITY-P009 · PR #22 代码尚未跨队验收
 
 - 状态：待验收；优先级：P1；负责人：CITY 主代理提交与修复，SHARK 按整合流程审查。
-- 对应任务 / 依赖队伍：CITY-01 至 CITY-06；SHARK-06。
+- 对应任务 / 依赖队伍：CITY-01 至 CITY-06、XL-01-R2-CITY；SHARK-06 与 R2 的 GEO / MACRO / LIFE / SHARK-02 接口。
 - 问题：Place 投影、楼层/门牌适配、需求报告及乡村服务候选道路适配已提交，但 PR #22 仍为草稿。已有本地/隔离回归不等于目标集成分支验收，也不证明 SHARK 写接口或真实入住链路。
 - 核实分类：**代码已改但还没验收**。
-- 证据：PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22) 当前 open / draft，GitHub `mergeable=UNKNOWN` 且 reviews 为空；代码提交 `485877354849a59674ae92358dc291e031a22e0a` 与 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`；指定测试 13/13、乡村适配器 8/8 通过。
-- 下一步：等待 SHARK review；按评审反馈修复并在最新 integration base 重跑指定测试、Place/门牌/拆建测试，再更新共享中心证据。
+- 证据：PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22) 当前 open / draft，head `8c26a95193e398327c51acca2991e62ae5a6af22`，GitHub `mergeable=MERGEABLE`，reviews 与状态检查为空；本轮报告提交 `8c26a95193e398327c51acca2991e62ae5a6af22`；隔离测试 12/12、13/13 通过。
+- 下一步：等待 SHARK review 和 GEO/MACRO/LIFE/SHARK-02 接口；按评审反馈修复并在最新 integration base 重跑指定测试、Place/门牌/拆建测试，再更新共享中心证据。
 - 关闭条件：PR 获明确审查结论并合入预定集成分支；合入头的测试证据更新，兼容与回滚说明仍成立。关闭仅表示代码验收，不表示已发布或生产启用。
 
 ## CITY-P010 · 候选乡村学校路网存在未连通点
