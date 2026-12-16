@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNationalState, advanceNationalState, nationalSummary, validateNationalState, upgradeNationalState, WORLD_RATE } from './national.mjs';
+import { createNationalState, advanceNationalState, createNationalCheckpoint, restoreNationalCheckpoint, nationalSummary, validateNationalState, upgradeNationalState, WORLD_RATE } from './national.mjs';
+import { APPROVED_TERRITORY_ROWS } from './territories/registry.mjs';
+import { buildCandidateDistrictPopulationInput } from './district-input.mjs';
 
 const endOf = (year, month) => Date.UTC(year, month, 1) - 8 * 60 * 60 * 1000 - 1;
 
@@ -81,6 +83,47 @@ test('environment, food and safety policies create causal aggregate changes', ()
   assert.equal(nationalSummary(result.state).indicators.districtCount, 3);
 });
 
+test('keeps sanitized LIFE workforce observations separate from candidate model rows', () => {
+  const state = createNationalState({ startPeriod: '2026-01', seed: 'life-workforce' });
+  assert.equal(state.latest.workforceSource, 'candidate-model');
+  assert.equal(state.latest.economy.workforceSource, 'candidate-model');
+  assert.equal(state.latest.economy.observedWorkforce, null);
+  assert.equal(state.latest.economy.tables, null);
+  const worldMs = endOf(2026, 1);
+  const lifeWorkforce = {
+    schema: 'xile-life-workforce-aggregate/1', version: 1,
+    eventId: 'life-workforce-2026-01-r4', sourceRevision: 4,
+    periodKey: '2026-01', worldMs, currency: '联邦币', currencyUnit: 'major',
+    laborForce: 100, employed: 90, payroll: 2_250,
+    byIndustryComplete: true,
+    byIndustry: [
+      { industry: 'manufacturing', employed: 50, payroll: 1_250 },
+      { industry: 'services', employed: 40, payroll: 1_000 }
+    ]
+  };
+  const result = advanceNationalState(state, { worldMs, periodKey: '2026-01', paused: false, revision: 1 }, {
+    maxPeriods: 1, lifeWorkforce
+  });
+  const report = result.state.latest;
+  assert.equal(report.workforceSource, 'life-observed');
+  assert.equal(report.economy.workforceSource, 'life-observed');
+  assert.equal(report.economy.observedWorkforce.eventId, lifeWorkforce.eventId);
+  assert.equal(report.economy.observedWorkforce.payroll, 2_250);
+  assert.notEqual(report.economy.wages, report.economy.observedWorkforce.averageWage);
+  assert.deepEqual(report.economy.tables.employment.map(row => row.level), ['life-observed', 'life-industry', 'life-industry']);
+  assert.equal(report.economy.tables.employment[0].payroll, 2_250);
+  assert.equal(report.economy.tables.employment[1].employment + report.economy.tables.employment[2].employment, 90);
+  assert.equal(nationalSummary(result.state).workforceSource, 'life-observed');
+  assert.equal(nationalSummary(result.state).workforceTables.employment.length, 3);
+
+  assert.throws(() => advanceNationalState(state, { worldMs, periodKey: '2026-01', paused: false }, {
+    maxPeriods: 1, lifeWorkforce: { ...lifeWorkforce, periodKey: '2026-02' }
+  }), /must match the authoritative national period/);
+  assert.throws(() => advanceNationalState(state, { worldMs, periodKey: '2026-01', paused: false }, {
+    maxPeriods: 1, lifeWorkforce: { ...lifeWorkforce, worldMs: worldMs - 1 }
+  }), /must match the authoritative national period/);
+});
+
 test('financial, social, policy and resilience modules respond to causal shocks', () => {
   const state = createNationalState({ startPeriod: '2026-01', seed: 'risk-systems' });
   const result = advanceNationalState(state, endOf(2026, 4), {
@@ -154,6 +197,186 @@ test('supports offline catch-up and idempotent same-period replay', () => {
   assert.equal(replay.periods.length, 0);
   assert.equal(replay.replayed, true);
   assert.deepEqual(nationalSummary(replay.state), nationalSummary(first.state));
+});
+
+test('uses the authoritative clock sample, leaves paused time untouched and rejects rollback', () => {
+  const state = createNationalState({ startPeriod: '2026-01', seed: 'clock-contract' });
+  const paused = advanceNationalState(state, {
+    worldMs: endOf(2026, 2), periodKey: '2026-02', paused: true, revision: 4
+  });
+  assert.equal(paused.paused, true);
+  assert.equal(paused.periods.length, 0);
+  assert.deepEqual(nationalSummary(paused.state), nationalSummary(state));
+  assert.throws(() => advanceNationalState(state, {
+    worldMs: state.lastWorldMs - 1, periodKey: '2025-12', paused: false, revision: 5
+  }), /rollback/);
+  assert.throws(() => advanceNationalState(state, {
+    worldMs: endOf(2026, 2), periodKey: '2026-01', paused: false, revision: 5
+  }), /periodKey does not match/);
+  assert.equal(state.lastPeriodKey, '2026-01');
+});
+
+test('rejects stale clock revisions after a paused authoritative sample', () => {
+  const state = createNationalState({ startPeriod: '2026-01', seed: 'clock-revision' });
+  const paused = advanceNationalState(state, {
+    worldMs: endOf(2026, 1), periodKey: '2026-01', paused: true, rate: 0, revision: 9
+  });
+  assert.equal(paused.state.lastPeriodKey, state.lastPeriodKey);
+  assert.equal(paused.state.lastWorldMs, state.lastWorldMs);
+  assert.equal(paused.state.lastClockRevision, 9);
+  assert.throws(() => advanceNationalState(paused.state, {
+    worldMs: endOf(2026, 1), periodKey: '2026-01', paused: false, rate: 50, revision: 8
+  }), /stale world clock revision/);
+});
+
+test('schedules approved 296-district states one month per dispatch and records input assembly batches', () => {
+  const districts = APPROVED_TERRITORY_ROWS.filter(row => row.tier === 'district');
+  const districtBaseline = Object.fromEntries(districts.map((row, index) => {
+    const population = 1_000 + (index % 37);
+    return [row.id, {
+      population, housingUnits: Math.round(population / 2.7), jobs: Math.round(population * 0.5),
+      employed: Math.round(population * 0.45), medianRent: 450 + (index % 100)
+    }];
+  }));
+  const state = createNationalState({
+    startPeriod: '2026-01', seed: 'district-dispatch', territoryMode: 'approved-district', districtBaseline
+  });
+  const result = advanceNationalState(state, {
+    worldMs: endOf(2026, 4), periodKey: '2026-04', paused: false, revision: 2
+  }, { maxPeriods: 12, inputAssemblyBatchSize: 64 });
+  assert.equal(result.periods.length, 1);
+  assert.equal(result.limited, true);
+  assert.equal(result.state.lastPeriodKey, '2026-01');
+  assert.equal(result.periods[0].regionsProcessed, 296);
+  assert.equal(result.periods[0].inputAssemblyBatchSize, 64);
+  assert.equal(result.periods[0].inputAssemblyBatchCount, 5);
+  assert.equal(Object.keys(result.state.households.districts ?? {}).length, 296);
+  assert.equal(result.state.latest.households.districts?.length, 296);
+});
+
+test('forwards SHARK fiscal receipts through the monthly national boundary', () => {
+  const start = Date.UTC(2026, 0, 1) - 8 * 60 * 60 * 1000;
+  const policyVersion = 'shark-policy-r1';
+  const treasuryPartyId = 'national-treasury';
+  const state = createNationalState({
+    worldMs: start, startPeriod: '2026-01', seed: 'national-fiscal-receipt', policyVersion, treasuryPartyId
+  });
+  const result = advanceNationalState(state, {
+    worldMs: endOf(2026, 1), periodKey: '2026-01', paused: false, revision: 1
+  }, {
+    includeCurrent: true, policyVersion, treasuryPartyId,
+    aggregateFiscalReceipts: [{
+      version: 1, sourceRevision: 1, eventId: 'national-tax-1', requestId: 'national-request-1',
+      worldMs: endOf(2026, 1), regionId: 'central', category: 'tax:payroll',
+      payer: 'employer', payee: treasuryPartyId, amountMinor: 1_000,
+      currency: '联邦币', status: 'settled'
+    }]
+  });
+  assert.equal(result.state.fiscal.receipts['2026-01'].aggregateReceiptCount, 1);
+  assert.equal(result.state.latest.fiscal.inputStatus, 'receipt-backed');
+  assert.equal(result.state.latest.fiscal.policyVersion, policyVersion);
+  assert.equal(result.state.fiscal.currency, '联邦币');
+});
+
+test('connects candidate GEO, LIFE freight and resource import inputs to food and environment', () => {
+  const candidate = buildCandidateDistrictPopulationInput();
+  const districtBaseline = Object.fromEntries(candidate.districts.map(row => [row.id, row]));
+  const districtIds = candidate.districts.map(row => row.id);
+  const geoInput = {
+    schema: 'xile-geo-resource/1', version: 1, geoVersion: 'XL-GEO-1.0-rc1',
+    sourceRevision: 'national-geo-candidate-r1', eventId: 'national-geo-1',
+    worldMs: Date.UTC(2026, 0, 1), status: 'candidate',
+    units: {
+      area: 'km2', waterStock: 'm3', fuelStock: 'tonne', mineralStock: 'tonne',
+      energyCapacity: 'energy-unit/month', stock: 'tonne', yield: 'tonne/ha/year'
+    },
+    districts: Object.fromEntries(districtIds.map(id => [id, {
+      resource: 'water', crop: 'rice', agricultureAreaKm2: 4, yieldTonnesPerHaYear: 3.8
+    }])),
+    quantities: {
+      waterStockM3: 1_000_000, waterRenewalM3PerMonth: 1_000,
+      fuelStockTonnes: 10_000, fuelRenewalTonnesPerMonth: 10,
+      mineralStockTonnes: 20_000, mineralRenewalTonnesPerMonth: 20,
+      landKm2: 10_000, protectedLandKm2: 1_000,
+      renewableCapacityPerMonth: 100, fossilCapacityPerMonth: 200,
+      nuclearCapacityPerMonth: 0, storageCapacityPerMonth: 40
+    }
+  };
+  const freightFor = worldMs => ({
+    schema: 'xile-life-freight/1', version: 1,
+    sourceRevision: 'national-life-freight-candidate-r1',
+    eventId: `national-life-${worldMs}`, worldMs, status: 'candidate',
+    units: { capacity: 'tonne/month', distance: 'km', cost: 'index-points/100 per tonne-km' },
+    regions: Object.fromEntries(districtIds.map(id => [id, {
+      capacityTonnesPerMonth: 1_000, routeKm: 10, logisticsCostIndex: 100
+    }]))
+  });
+  const state = createNationalState({
+    worldMs: Date.UTC(2026, 0, 1) - 8 * 60 * 60 * 1000,
+    startPeriod: '2026-01', territoryMode: 'approved-district', districtBaseline, geoInput,
+    seed: 'national-supply-input'
+  });
+  const firstDistrict = districtIds[0];
+  const january = advanceNationalState(state, {
+    worldMs: endOf(2026, 1), periodKey: '2026-01', paused: false, revision: 1
+  }, {
+    maxPeriods: 1, lifeTransport: freightFor(endOf(2026, 1)),
+    resourceImports: { eventId: 'national-fuel-import-jan', fuelTonnes: 100, mineralTonnes: 50 }
+  });
+  const february = advanceNationalState(january.state, {
+    worldMs: endOf(2026, 2), periodKey: '2026-02', paused: false, revision: 2
+  }, {
+    maxPeriods: 1, lifeTransport: freightFor(endOf(2026, 2)),
+    resourceImports: { eventId: 'national-fuel-import-feb', fuelTonnes: 100, mineralTonnes: 50 }
+  });
+  assert.equal(february.state.environment.inputSources.geo.status, 'candidate');
+  assert.equal(february.state.food.inputSources.geo.status, 'candidate');
+  assert.equal(february.state.environment.resources.lastFlows.periodKey, '2026-02');
+  assert.ok(february.state.environment.resources.lastFlows.fuelImports > 0);
+  assert.ok(february.state.food.regions[firstDistrict].last.transportedTonnes > 0);
+  assert.equal(february.state.food.currency, '联邦币');
+  assert.equal(february.state.fiscal.currency, '联邦币');
+});
+
+test('round-trips integrity-checked national checkpoints', () => {
+  const initial = createNationalState({ startPeriod: '2026-01', seed: 'checkpoint' });
+  const advanced = advanceNationalState(initial, {
+    worldMs: endOf(2026, 1), periodKey: '2026-01', paused: false, revision: 1
+  }, { includeCurrent: true });
+  const serialized = JSON.stringify(createNationalCheckpoint(advanced.state));
+  const restored = restoreNationalCheckpoint(JSON.parse(serialized));
+  assert.deepEqual(nationalSummary(restored), nationalSummary(advanced.state));
+  const corrupted = JSON.parse(serialized);
+  const corruptedState = JSON.parse(corrupted.stateJson);
+  corruptedState.latest.population.total += 1;
+  corrupted.stateJson = JSON.stringify(corruptedState);
+  assert.throws(() => restoreNationalCheckpoint(corrupted), /hash mismatch/);
+});
+
+test('reports the candidate nationwide urban/rural split and district closure', () => {
+  const candidate = buildCandidateDistrictPopulationInput();
+  const districtBaseline = Object.fromEntries(candidate.districts.map(row => [row.id, row]));
+  const state = createNationalState({
+    startPeriod: '2026-01', seed: 'urban-rural', territoryMode: 'approved-district', districtBaseline
+  });
+  const population = state.latest.population;
+  assert.equal(population.total, 25_000_000);
+  assert.equal(population.baselineStatus, 'candidate');
+  assert.equal(population.total, population.urban + population.rural);
+  assert.equal(population.regions.length, 296);
+  assert.equal(population.regions.reduce((total, row) => total + row.urban, 0), population.urban);
+  assert.equal(population.regions.reduce((total, row) => total + row.rural, 0), population.rural);
+  assert.equal(population.territories.length, 76);
+  assert.ok(population.territories.every(row => row.baselineStatus === 'candidate'));
+  const capital = population.territories.find(row => row.id === 'YD-XL-XLC');
+  assert.equal(capital.population, 3_000_000);
+  assert.equal(capital.urban, 2_700_000);
+  assert.equal(capital.rural, 300_000);
+  assert.equal(state.latest.development.urbanisation, 0.77156516);
+  assert.equal(nationalSummary(state).urban, population.urban);
+  const invalid = structuredClone(state);
+  invalid.latest.population.urban += 1;
+  assert.throws(() => validateNationalState(invalid), /does not close/);
 });
 
 test('upgrades an additive snapshot from an earlier macro revision', () => {
