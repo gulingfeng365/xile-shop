@@ -14,13 +14,14 @@ function floorNumber(value){
 function pathPart(value){return encodeURIComponent(identifier(value,'room id'))}
 function freezeAddress(value){return Object.freeze(value)}
 
-export function addressFor(buildingId,floor,room='main',returnTo=null){
+export function addressFor(buildingId,floor,room='main',returnTo=null,legacyBuildingId=buildingId){
  const id=identifier(buildingId,'building id'),level=floorNumber(floor),name=identifier(room,'room id');
+ const legacyId=identifier(legacyBuildingId,'legacy building id');
  const buildingKey=prefix+'/building/'+encodeURIComponent(id);
  const layerKey=buildingKey+'/floor/'+level;
- return freezeAddress({kind:'interior',buildingId:id,floor:level,room:name,buildingKey,
+ return freezeAddress({kind:'interior',buildingId:id,legacyBuildingId:legacyId,floor:level,room:name,buildingKey,
   floorKey:layerKey,layerKey,roomKey:layerKey+'/room/'+pathPart(name),
-  entryDoorKey:buildingKey+'/door/entry',doorKey:layerKey+'/door/exit',legacyRoom:id+':'+level,
+  entryDoorKey:buildingKey+'/door/entry',doorKey:layerKey+'/door/exit',legacyRoom:legacyId+':'+level,
   returnTo:returnTo||null})
 }
 
@@ -33,14 +34,14 @@ export function streetAddress({x,y,door=null}={}){
   doorKey:door==null?null:prefix+'/street-door/'+pathPart(door),returnTo:null})
 }
 
-export function enterRoom(buildingId,floor,previous,room='main'){
+export function enterRoom(buildingId,floor,previous,room='main',legacyBuildingId=buildingId){
  if(!previous||typeof previous.legacyRoom!=='string')throw new TypeError('entry needs a prior address');
- return addressFor(buildingId,floor,room,previous)
+ return addressFor(buildingId,floor,room,previous,legacyBuildingId)
 }
 
 export function changeFloor(address,floor,room=address?.room){
  if(address?.kind!=='interior')throw new TypeError('floor change needs an interior address');
- return addressFor(address.buildingId,floor,room,address.returnTo)
+ return addressFor(address.buildingId,floor,room,address.returnTo,address.legacyBuildingId||address.buildingId)
 }
 
 export function exitRoom(address,fallback=null){

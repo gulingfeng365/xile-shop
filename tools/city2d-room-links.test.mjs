@@ -45,6 +45,17 @@ test('floor changes retain the entry address and exit returns to the exact prior
  assert.deepEqual(exitRoom(enterRoom('shop',1,prior,'store')),prior);
 });
 
+test('new building identities keep the historic City2D presence room alias',()=>{
+ const prior=streetAddress({x:190,y:521,door:'plot-a'});
+ const lobby=enterRoom('city-work:plot-a:2',1,prior,'lobby','plot-a');
+ const upstairs=changeFloor(lobby,2,'main');
+ assert.equal(lobby.buildingId,'city-work:plot-a:2');
+ assert.equal(lobby.roomKey,'xile-city2d:v1/building/city-work%3Aplot-a%3A2/floor/1/room/lobby');
+ assert.equal(lobby.legacyRoom,'plot-a:1');
+ assert.equal(upstairs.legacyRoom,'plot-a:2');
+ assert.equal(exitRoom(upstairs),prior);
+});
+
 test('nested entry exits to its prior room and invalid addresses are rejected',()=>{
  const outer=enterRoom('district-0-4',1,streetAddress({x:440,y:290,door:'district-0-4'}),'clinic');
  const inner=enterRoom('district-0-4',2,outer,'treatment');

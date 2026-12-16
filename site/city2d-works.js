@@ -3,6 +3,8 @@ import {apartment,wards} from './city2d-atlas.js';
 import {byDoor,builds} from './city2d-development.js';
 import {national,blockKey,streetRow,streetTop} from './city2d-grid.js';
 import {nearestSeat} from './city2d-nation.js';
+import {placeTower} from './city2d-towers.js';
+import {regionStyle} from './city2d-cities.js';
 
 const leases=new Set(national?wards.map((_,i)=>apartment(i).id):[]);
 const reserved=new Set();
@@ -16,6 +18,11 @@ export const plans={
  walk:{name:'拆路改步行街',cost:90,minutes:10}
 };
 export const workId=(key,slot)=>key+'-'+slot;
+export function workFloors(kind){
+ const plan=plans[kind];
+ if(!plan?.use)return 0;
+ return plan.use==='office'?6:3
+}
 export function canAlter(tile,lot){
  return !!lot&&tile.key>=10000&&!reserved.has(tile.key)&&!tile.harbor&&!tile.avenue&&!tile.center&&!tile.wilderness&&
   !tile.place?.canal&&!tile.water&&(!lot.site||lot.rebuilt)&&!lot.officeCode&&lot.schoolIndex==null&&
@@ -29,7 +36,11 @@ export function canLink(t){
 export function inspect(world,i,j){
  const tile=world.at(i*840,streetTop(j));
  if(!tile||tile.key!==blockKey(i,j))return;
- const lots=tile.lots.map((lot,slot)=>canAlter(tile,lot)?{slot,lot}:null).filter(Boolean);
+ const lots=tile.lots.map((lot,slot)=>{
+  if(!canAlter(tile,lot))return null;
+  const door=tile.stops[lot.plotId];
+  return {slot,lot,doorXY:Array.isArray(door)?door.slice(0,2).map(Math.round):null}
+ }).filter(Boolean);
  const city=tile.place?.area?.city??nearestSeat(tile.x,tile.y);
  let road;
  if(canLink(tile)&&tile.network?.closed!==-1){
@@ -60,7 +71,7 @@ export function workLayer(records={}){
  }
  return blocks
 }
-export function replacePlots(plots,record){
+export function replacePlots(plots,record,places=new Map()){
  for(const [slot,job] of Object.entries(record.lots)){
   const p=plots[slot];
   if(job.door!==p.plot.plotId)continue;
@@ -69,7 +80,11 @@ export function replacePlots(plots,record){
    p.b={name:plans[job.kind].name+'施工中',use:'civic',projectId:'building',height:95}
   }else{
    const plan=plans[job.kind];
-   p.b=plan.use?{name:plan.name+' '+job.number+' 号',use:plan.use,floors:plan.use==='office'?6:3}:null
+   const place=places.get(job.door);
+   const floors=place?.floorsKnown?place.floors:workFloors(job.kind),buildingId=place?.buildingId||'city-work:'+job.door+':'+job.number;
+   const tower=plan.use?placeTower({buildingId,floors,use:plan.use,city:regionStyle(job.city)}):null;
+   p.b=plan.use?{name:plan.name+' '+job.number+' 号',use:plan.use,floors,...(tower?{tower}:{}),
+    ...(place?{buildingId,place}: {})}:null
   }
  }
 }

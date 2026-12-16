@@ -89,6 +89,9 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       const variant=plots[n].variant??(id*7+i+j+2*(n>>1))%4;
       const name=site?(b.name||'建设工地'):b?(b.name||landmarks[id]||catalog[use][variant]):'';
       const lot={u,v,w,h,footprint:depth,use,name,id,site,terrain:plot.terrain,variant,plotId:plot.plotId};
+      if(b?.buildingId)lot.buildingId=b.buildingId;
+      if(b?.place)lot.placeEntity=b.place;
+      if(b?.tower)lot.tower={...b.tower};
       if(b&&!site&&!b.height&&b.sector==null&&b.branch==null)
         lot.levels=Math.min(8,Math.max(1,b.floors||1));
       // Storey count is independent of the depth reserved for a door or a railway.

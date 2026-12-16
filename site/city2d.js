@@ -264,6 +264,7 @@ function rebuild(){
   world.venues.set('school',southFronts[0]);
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,0,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
+  world.syncPlaces(society?.tradeSnapshot()?.places);
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
@@ -2106,7 +2107,7 @@ function enterFloor(lot,n){
    if(!up)room.stairs[3]='前往'+officeInfo.hall
   }
   const roomType=room.seat?'classroom':library&&n===3?'library':lot.use==='healthcare'&&n===1?'clinic':lot.schoolIndex!=null&&n===2?'training':n===1?'lobby':'main';
-  roomLink=sameBuilding?changeLinkedFloor(roomLink||prior,n,roomType):enterLinkedRoom(lot.plotId,n,prior,roomType);
+  roomLink=sameBuilding?changeLinkedFloor(roomLink||prior,n,roomType):enterLinkedRoom(lot.buildingId||lot.plotId,n,prior,roomType,lot.plotId);
   roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
   locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
@@ -3071,11 +3072,10 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
 });
 function currentRoomAddress(){
  if(!indoor())return streetAddress({x,y});
- const buildingId=locationId,level=inStore()?1:floor;
- if(roomLink?.buildingId===buildingId&&roomLink.floor===level)return roomLink;
- const lot=world?.venues.get(buildingId);
+ const legacyBuildingId=locationId,lot=world?.venues.get(legacyBuildingId),buildingId=lot?.buildingId||legacyBuildingId,level=inStore()?1:floor;
+ if(roomLink?.buildingId===buildingId&&roomLink.legacyBuildingId===legacyBuildingId&&roomLink.floor===level)return roomLink;
  const kind=inStore()?'store':inMetro()?'platform':inDetention()?'holding':room?.seat?'classroom':lot?.schoolIndex!=null&&level===3?'library':lot?.use==='healthcare'&&level===1?'clinic':lot?.schoolIndex!=null&&level===2?'training':level===1?'lobby':'main';
- return addressFor(buildingId,level,kind)
+ return addressFor(buildingId,level,kind,null,legacyBuildingId)
 }
 const roomKey=()=>currentRoomAddress().legacyRoom;
 const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
@@ -3246,7 +3246,7 @@ society=connect(({i,j,id,name},navigate)=>{
   refreshMeetings(projects);
   if(indoor()&&!passage?.leg.controls)return;
   world.syncWorks(society?.tradeSnapshot()?.works);
-  world.syncSites(development);world.syncFronts(firms);
+  world.syncSites(development);world.syncPlaces(society?.tradeSnapshot()?.places);world.syncFronts(firms);
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){
