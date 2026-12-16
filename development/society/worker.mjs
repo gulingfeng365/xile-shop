@@ -86,8 +86,8 @@ export async function processWorld(env,user=null,command=null,focus){
     const captureEvents=env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated';
     const employee=captureEvents&&command.type==='quit'?s.people[user]:null;
     const previousJob=employee?{firm:employee.firm,role:employee.role}:null;
-    delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob});
+    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,resale:payout?.offer});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){

@@ -449,7 +449,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   check(entry&&entry[0]!==id&&payout,'商品已售出或已撤单');
   const [seller,other]=entry,{price,item}=other.offer;
   check(validMarketPrice(price)&&price===a.price,'报价不匹配');
-  payout(seller,price);delta=-price;
+  payout(seller,price,{sale:a.sale,item});delta=-price;
   p.bag[item]=(p.bag[item]||0)+1;
   delete other.offer;
   other.history.unshift(sectors[item].product+' 售出 +'+price);other.history.length=Math.min(12,other.history.length);

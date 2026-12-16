@@ -9,6 +9,7 @@ import {readState} from '../../society/storage.mjs';
 import {capitals} from '../../../site/city2d-cities.js';
 import {readParticipantEvents} from '../shark/world-events.mjs';
 import {national} from '../../../site/city2d-grid.js';
+import {applyIsolatedMarketSignals} from '../shark/market-signal-consumer.mjs';
 
 const {i,j,city}=capitals[0],firm=city*12+6,spot={room:'street',x:i*840+300,y:j*720+200};
 const go=(s,id,op,args)=>act(s,id,{type:'stall',op,...args},null,spot);
@@ -68,6 +69,7 @@ run('premium sale transfers stock once and settles original quoted value exactly
 
 test('direct resale above 100 uses existing stock and posts both bank sides once',async t=>{
  const env=sandbox(),seller=await guest(env.db),buyer=await guest(env.db);
+ env.SOCIETY_WORLD_EVENTS='isolated';
  t.after(()=>env.db.close());
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50});
  const exec=(id,command,request)=>processWorld(env,id,{...command,request});
@@ -83,6 +85,7 @@ test('direct resale above 100 uses existing stock and posts both bank sides once
  await assert.rejects(exec(buyer.id,buy,'resale-frozen'));
  assert.equal((await processWorld(env,buyer.id)).account.deposit,2000);
  assert.equal((await processWorld(env,seller.id)).offers.find(o=>o.mine).id,id);
+ assert.deepEqual(readParticipantEvents((await readState(env.XILE_DB)).state,buyer.id),[]);
  env.db.prepare('UPDATE bank_accounts SET frozen=0 WHERE user_id=?').run(seller.id);
  for(let i=0;i<2;i++){
   const bought=await exec(buyer.id,buy,'resale-buy');
@@ -93,4 +96,16 @@ test('direct resale above 100 uses existing stock and posts both bank sides once
  const completed=await processWorld(env,seller.id);
  assert.equal(completed.account.deposit,stock.account.deposit+125);
  assert.equal(completed.offers.some(o=>o.mine),false);
+ const {state}=await readState(env.XILE_DB);
+ const buyerEvents=readParticipantEvents(state,buyer.id);
+ assert.deepEqual(buyerEvents.map(({kind,data})=>({kind,data})),[
+  {kind:'resale.purchased',data:{sale:id,item:6,amountMinor:125}}
+ ]);
+ assert(!readParticipantEvents(state,seller.id).some(e=>e.kind==='resale.purchased'));
+ const market=await applyIsolatedMarketSignals(env);
+ assert.equal(market.processed,2);
+ const aggregate=(await readState(env.XILE_DB)).state.marketEventSignalV1;
+ assert.equal(aggregate.purchases,1);
+ assert.equal(aggregate.amountMinor,2000-stock.account.deposit);
+
 });

@@ -10,6 +10,8 @@ function payload(kind,data) {
   return {firm:data.firm,sector:data.sector,amountMinor:data.amountMinor};
  if(kind==='stall.purchased'&&integer(data?.stallNo)&&integer(data?.sector)&&integer(data?.amountMinor)&&data.amountMinor>0)
   return {stallNo:data.stallNo,sector:data.sector,amountMinor:data.amountMinor};
+ if(kind==='resale.purchased'&&integer(data?.sale)&&integer(data?.item)&&integer(data?.amountMinor)&&data.amountMinor>0)
+  return {sale:data.sale,item:data.item,amountMinor:data.amountMinor};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -53,7 +55,7 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -65,6 +67,8 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
   if(stall) return appendWorldEvent(state,{...base,kind:'stall.purchased',
    data:{stallNo:stall.number,sector:stall.item,amountMinor:-delta}});
  }
+ if(command.type==='purchase'&&delta<0&&resale)
+  return appendWorldEvent(state,{...base,kind:'resale.purchased',data:{...resale,amountMinor:-delta}});
  if(command.type==='apply') {
   const p=state.people[actor];
   if(p?.firm===command.firm&&p.role===command.role)
