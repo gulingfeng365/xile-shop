@@ -150,7 +150,7 @@ function interior(c,b,plan,trim,paper){
   b.label('出 门 ↓',420,500,16,cream,78);
 }
 
-export function paintHome(ctx,plan){
+export function paintHome(ctx,plan,off=new Set()){
   ctx.save();
   const b=brushes(ctx),{box,label}=b;
   const trim=['#ac6a44','#f8e7bf','#417761','#405676'][plan.ceiling];
@@ -170,7 +170,7 @@ export function paintHome(ctx,plan){
   }
   for(const item of plan.items){
     if(item.stored)continue;
-    if(item.kind==='lamp'){
+    if(item.kind==='lamp'&&!off.has('furn-'+item.id)){
       const [x,y]=rect(item), light=ctx.createRadialGradient(x+8,y,2,x+8,y,66);
       light.addColorStop(0,'#fffdb4cc');light.addColorStop(1,'#ffdc6300');
       box(x-58,y-66,132,132,light);
