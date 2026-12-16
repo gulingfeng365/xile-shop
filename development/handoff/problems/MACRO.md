@@ -4,9 +4,9 @@
 
 ## 本轮核对
 
-- 依据：共享分支 `handoff/six-teams-v1` 最新提交 `dcef06e244a64f8f41e71a823e6669121fe53542`；本队归属为 `MODULE_OWNERSHIP.json` 的 `Demand`。共享 `TEAM_REGISTRY.json` 仍是“待新对话接管”快照，按本会话实际交付补充证据，不改共享登记文件。
-- 本队开发证据：`team/macro-v1` / `d8994ca524390e223a3b1136685ff0fd52996909`；[PR #26](https://github.com/gulingfeng365/xile-shop/pull/26) 目标 `integration/xl-01`，当前开放、未合并、待SHARK验收。
-- 当前测试：宏观套件181通过、0失败；Geo验算通过；隔离候选人口12/60/120月连续运行与恢复摘要一致，`deterministic=true`、`idempotent=true`，长跑跨模块守恒项通过。详情见 PR #26 的 `development/macro/reports/MACRO-01-06-verification.md`。
+- 依据：登记前拉取的共享分支 `handoff/six-teams-v1` 最新提交 `3108136d0172b472f4553ecaba0ef75b12f4b75c`；本队归属为 `MODULE_OWNERSHIP.json` 的 `Demand`。共享 `TEAM_REGISTRY.json` 仍是“待新对话接管”快照，按本会话实际交付补充证据，不改共享登记文件。
+- 本队开发证据：`team/macro-v1` / `c728345f948fb3f6585a59f004fed37189da4b59`；[PR #26](https://github.com/gulingfeng365/xile-shop/pull/26) 目标 `integration/xl-01`，当前开放、未合并、可合并，待SHARK验收。
+- 当前测试：宏观套件182通过、0失败；Geo验算通过；隔离候选人口12/60/120月连续运行与恢复摘要一致，`deterministic=true`、`idempotent=true`，长跑跨模块守恒项通过。详情见 PR #26 的 `development/macro/reports/MACRO-01-06-verification.md`。
 - 以下状态区分已复现、代码已改待验收、外部输入阻塞和待核实项。PR #26 未合并前，代码改动不视为正式验收或关闭。
 
 ## MACRO-P001 · 权威人口来源与正式货币/回执边界尚未接通
@@ -50,7 +50,7 @@
 - 状态：待核实；优先级：P1；负责人：MACRO（调度/统计）；依赖：SHARK确认全国模拟目标Worker/执行环境的内存与检查点上限。
 - 对应任务：MACRO-06。
 - 性质：资源使用已复现；是否超出生产预算尚未核实。
-- 问题与证据：候选296区120个月连续路径峰值RSS约2.50 GiB；中点JSON恢复路径峰值RSS约2.87 GiB，检查点约117.9 MiB。批次参数用于分组输入装配；现有测试不能证明生产执行有硬内存上限或流式状态存储。
+- 问题与证据：迁移集成后的候选296区120个月连续/中点JSON恢复路径峰值RSS分别约2.55/2.87 GiB，检查点约117.9 MiB。批次参数用于分组输入装配；现有测试不能证明生产执行有硬内存上限或流式状态存储。
 - 下一步：SHARK提供实际目标执行环境及峰值内存/检查点限制；MACRO在该限制下测量完整归档历史和恢复路径，必要时提出历史裁剪、压缩或分块落盘方案。
 - 关闭条件与最终证据：明确获准的运行预算；在目标执行环境完成120个月连续/恢复测试，资源指标在预算内且摘要一致；由SHARK验收。
 
