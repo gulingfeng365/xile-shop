@@ -173,14 +173,28 @@ export function background(indoor){
   let b=document.createElement('canvas');b.width=1680;b.height=1120;c=b.getContext('2d');c.scale(2,2);seed=734;
   if(indoor)inside();else outside();return b
 }
-export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
-  c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
-  // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
-  // from sole to crown, slightly taller than a sedan's roof above its axles.
-  stand(c);
+// Keep the Ginkgo character silhouettes calibrated to the original doorway:
+// the 42 px body brush at the default adult scale is about 32 px tall.
+// Export the measured brush footprint so scale comparisons can use the same
+// numbers as the live renderer without constructing a canvas.
+export function figureMetrics(style=null){
   const q=style?.avatar,model=q&&proportions(q);
   const size=model?.size??(style?.child?.66:.76),width=model?.width??1;
-  const head=model?.head??1,shoulder=model?.shoulders??1,legs=model?.legs??1;
+  return {
+    size,width,model,
+    head:model?.head??1,
+    shoulders:model?.shoulders??1,
+    legs:model?.legs??1,
+    standingHeight:42*size,
+    shadowRadiusX:14*size*width,
+    shadowRadiusY:5*size
+  }
+}
+export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
+  c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
+  stand(c);
+  const q=style?.avatar;
+  const {size,width,model,head,shoulders:shoulder,legs}=figureMetrics(style);
   const cut=q?.hair??style?.hair??0;
   const hair=model?.elder?'#a49b8c':['#4c3026','#6b4030','#3e3631','#8a5935','#523533','#594032','#44302e'][cut];
   c.scale(size,size);o(1,0,14*width,5,shadow);
@@ -1078,19 +1092,32 @@ export function streetMeeting(ctx,event,t){
 
 // Keep the paper colours visible through weather. Reflections are attached to
 // the roadway, falling drops fill the screen independently of camera zoom.
-export function weatherLayer(ctx,sky,t,w,h,d){
+const weatherQuality={high:{rain:1,fog:8},medium:{rain:.65,fog:5},low:{rain:.35,fog:3}};
+const weatherRain={small:36,heavy:100,storm:165};
+export function weatherWorkload(sky,quality='high'){
+ const level=Object.hasOwn(weatherQuality,quality)?quality:'high';
+ const rainBase=sky==='小雨'?weatherRain.small:sky==='大雨'?weatherRain.heavy:weatherRain.storm;
+ const rainSky=!!sky&&!['晴','阴天','浓雾'].includes(sky);
+ return {
+  quality:level,
+  rainDrops:rainSky?Math.floor(rainBase*weatherQuality[level].rain):0,
+  fogLayers:sky==='浓雾'?weatherQuality[level].fog:0
+ }
+}
+export function weatherLayer(ctx,sky,t,w,h,d,quality='high'){
  if(!sky||sky==='晴')return;
+ const {rainDrops,fogLayers}=weatherWorkload(sky,quality);
  ctx.save();ctx.setTransform(d,0,0,d,0,0);
  ctx.fillStyle=sky==='阴天'?'#567a9215':'#385d8028';ctx.fillRect(0,0,w,h);
  if(sky==='浓雾'){
-  for(let n=0;n<8;n++){
+  for(let n=0;n<fogLayers;n++){
    const x=(n*133+t*.018)%(w+420)-210,y=(n*317)%h;
    const g=ctx.createRadialGradient(x,y,10,x,y,320);
    g.addColorStop(0,'#fff3d787');g.addColorStop(1,'#f7f2df00');
    ctx.fillStyle=g;ctx.fillRect(x-320,y-320,640,640)
   }
  }else if(sky!=='阴天'){
-  const count=sky==='小雨'?36:sky==='大雨'?100:165;
+  const count=rainDrops;
   ctx.lineCap='round';ctx.strokeStyle='#e8f8ffd6';ctx.lineWidth=1.3;
   ctx.beginPath();
   for(let n=1;n<=count;n++){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wrap,radians,rotate,camera,hitFace} from '../site/city2d-orbit.js';
+import {wrap,radians,rotate,camera,hitFace,createRasterKey} from '../site/city2d-orbit.js';
 test('Sixteen bearings are exact, reversible and independent of map size and zoom',()=>{
  assert.equal(wrap(-1),15);
  assert.equal(new Set(Array.from({length:16},(_,n)=>radians(n))).size,16);
@@ -25,6 +25,27 @@ test('Screen-relative controls and facade picks match the nearest drawn polygon'
   {id:'near',points:[[20,-50],[45,0],[45,50],[20,10]]}];
  assert.equal(hitFace(faces,24,4),'near');assert.equal(hitFace(faces,1,1),'rear');
  assert.equal(hitFace(faces,1,-1),undefined)
+});
+test('Facade hit polygons can share cached local vertices with a screen offset',()=>{
+ const local={id:'local',points:[[0,0],[20,0],[20,20],[0,20]],offsetX:10,offsetY:20};
+ assert.equal(hitFace([local],20,30),'local');
+ assert.equal(hitFace([local],29,39),'local');
+ assert.equal(hitFace([local],9,30),undefined);
+ assert.deepEqual(hitFace([local],20,30,true),['local']);
+});
+test('Raster keys reuse stable lot signatures and invalidate every visual variant',()=>{
+ const key=createRasterKey(),lot={
+  plotId:'tower-4',name:'云渡金融中心',site:'district-0-6',h:2800,w:280,footprint:140,
+  variant:1,use:'office',tower:{floors:32,style:1,variant:2,crown:true}
+ };
+ const first=key(lot,radians(4),false);
+ assert.equal(key(lot,radians(4),false),first);
+ assert.notEqual(key(lot,radians(4),true),first);
+ assert.notEqual(key(lot,radians(5),false),first);
+ lot.tower.style=3;
+ assert.notEqual(key(lot,radians(4),false),first);
+ lot.closed=true;
+ assert.notEqual(key(lot,radians(4),false),first);
 });
 
 test('Walking and train cameras share the ground and vertical metre at north and all other bearings',async()=>{
