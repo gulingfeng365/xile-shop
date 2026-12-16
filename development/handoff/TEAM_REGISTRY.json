@@ -85,42 +85,42 @@
           "task": "GEO-01",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo02_settlements",
           "task": "GEO-02",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo03_terrain",
           "task": "GEO-03",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo04_hydrology",
           "task": "GEO-04",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo05_ecology",
           "task": "GEO-05",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         },
         {
           "session": "/root/geo06_transport_index",
           "task": "GEO-06",
           "model": "gpt-6-luna",
           "effort": "max",
-          "state": "running"
+          "state": "completed"
         }
       ],
       "branchPlan": "team/geo-v1",
@@ -146,10 +146,10 @@
         "GEO-05",
         "GEO-06"
       ],
-      "state": "正在开发",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。 当前工具不暴露主代理的实际模型/推理档或持久会话 ID；六名本地子代理均由调用参数指定 gpt-6-luna/max，实际并发 6。"
+      "state": "六岗首轮与主代理全量复核完成；PR #25 为草稿，待 SHARK 审查；未生产写入。",
+      "lastCommit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
+      "blockers": "候选边界、分区、产业和地质仍待跨队审查；坡度/桥隧需工程复核，保护区边界和海域索引缺失。根代理实际模型/effort不由工具暴露；六名子代理配置 gpt-6-luna/max，实际并发6。"
     },
     {
       "id": "CITY",

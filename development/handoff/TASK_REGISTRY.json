@@ -251,13 +251,13 @@
       ],
       "acceptance": "逐级差集、重叠、350000 多边形面积报告",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "波兰式海岸和偏远边界复核"
+      "issues": "候选边界和岛屿归属未获生产批准；现有拓扑闭合不证明现实海岸线。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-02",
@@ -279,13 +279,13 @@
       ],
       "acceptance": "主城63、卫星49、镇1451、村12000 的归属与距离异常表",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "复核其他农村居民点及散居容量"
+      "issues": "聚居点归属和人口总账自洽；空间分布仍是候选。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-03",
@@ -307,13 +307,13 @@
       ],
       "acceptance": "跨瓦片连续，提交喀斯特、丹霞、火山、冰川剖面",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "山地峡谷、荒漠、保护区与灾害成本"
+      "issues": "slopeDeg 为启发式值，不是工程坡度；高坡聚居点和铁路走廊需工程复核。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-04",
@@ -335,13 +335,13 @@
       ],
       "acceptance": "逆流、环与断流反例和路径图",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "湿地、洪泛、地下河、河谷带"
+      "issues": "两处入海末段精确 covers 判定存在浮点边界差；1e-9 km 容差通过。河湖连通和季节水文未建模。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-05",
@@ -363,13 +363,13 @@
       ],
       "acceptance": "逐区互斥、全国七类精确闭合，提交差额表",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "农牧、资源、植被适宜性和旅游价值"
+      "issues": "土地类别预算闭合不等于农艺适宜；7个筛查格待人工复核，保护区只有点无边界。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "GEO-06",
@@ -391,13 +391,13 @@
       ],
       "acceptance": "全量往返查询、折线里程及跨水穿山异常清单",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
+      "state": "待审查",
       "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
+      "commit": "a55711e9f95837103401fc258bec5079867f55d1",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
-      "issues": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。",
-      "next": "优化分块生成、协同桥隧选线"
+      "issues": "桥隧统计是候选空间估计，不证明净空或施工可行；海运超出陆地索引。",
+      "next": "等待 SHARK 审查 PR #25；保留 candidate 状态，不迁移生产。"
     },
     {
       "id": "CITY-01",
