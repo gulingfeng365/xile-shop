@@ -18,6 +18,7 @@ if(national)for(const [index,{i,j}] of parcels.entries()){
 export const byDoor=new Map(districtSites.map(q=>[q.id,q]));
 export function structure(q,entry){
  const phase=entry?.phase??q.phase;
+ if(phase==='open'&&entry.exterior)return {name:'试建住宅',use:'civic',floors:entry.exterior.floors.length};
  if(phase==='open')return {...builds[entry.kind],floors:entry.kind===0?5:2};
  const name={vacant:'预留建设用地',derelict:'废弃厂房',clearing:'拆除施工',building:'新楼施工'}[phase];
  return {name,use:'civic',height:phase==='vacant'?42:116,projectId:phase}

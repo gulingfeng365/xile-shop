@@ -357,7 +357,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   }
   for(const b of blocks){
    for(const l of b.key?b.lots:homes){
-    if(b.key&&!l.use)continue;
+    if(b.key&&(!l.use||l.custom))continue;
     if(b.center&&l===b.lots[0]){
      add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits,enabled));
      continue

@@ -59,7 +59,7 @@ test('16 views and painted floors keep canvas transforms balanced',()=>{
  let balance=0;
  const point=(...p)=>assert.ok(p.every(Number.isFinite));
  const c={save(){balance++},restore(){balance--},beginPath(){},closePath(){},fill(){},
-  fillText(){},translate:point,rotate:point,lineTo:point,arc:point,fillRect:point};
+  fillText(){},rect:point,scale:point,translate:point,rotate:point,lineTo:point,arc:point,fillRect:point};
  const plan=two();
  for(let i=0;i<16;i++)drawPlot(c,lot,plan,i*Math.PI/8);
  paintFloor(c,plan,1);

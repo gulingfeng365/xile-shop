@@ -1,5 +1,7 @@
 // This room belongs only to the local preview. All trial sessions share it.
-import {catalog,generate,validate,delta,restore} from '../../site/city2d-build-model.js';
+import {siteCommand,readSite,SiteError} from './build-site.mjs';
+import {restore} from '../../site/city2d-build-migrate.js';
+import {catalog,validate,delta} from '../../site/city2d-build-model.js';
 import {hash,processWorld,sample} from './worker.mjs';
 
 const unit='home:1:101';
@@ -35,16 +37,21 @@ function price(db,actor,before,after){
  return amount
 }
 
-function transact(db,token,input,digest,now){
+function transact(db,token,input,digest,now,site){
  db.exec('BEGIN IMMEDIATE');
  try{
   const actor=db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
    .get(token,new Date().toISOString())?.user_id;
   if(!actor)throw new Invalid(401,'请重新进入试玩');
+  if(site!==null&&site!==undefined){
+   const result=input?siteCommand(db,actor,input,digest,now):readSite(db,actor,site);
+   db.exec('COMMIT');return reply(result)
+  }
   db.exec('CREATE TABLE IF NOT EXISTS trial_build(unit TEXT PRIMARY KEY, revision INTEGER, diff TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS trial_assets(id TEXT PRIMARY KEY, actor TEXT, sold INTEGER)');
   const row=db.prepare('SELECT * FROM trial_build WHERE unit=?').get(unit);
-  let revision=row?.revision??0,plan=row?restore(unit,JSON.parse(row.diff)):generate(unit);
+  const assets=()=>db.prepare('SELECT id,actor,sold FROM trial_assets').all();
+  let revision=row?.revision??0,plan=restore(unit,row?JSON.parse(row.diff):null,assets());
   if(input){
    const request='build:'+input.eventId;
    const receipt=db.prepare('SELECT command FROM society_receipts WHERE actor=? AND request_id=?').get(actor,request);
@@ -54,7 +61,7 @@ function transact(db,token,input,digest,now){
     if(input.revision!==revision)throw new Invalid(409,'装修已更新，请刷新后再试');
     const cost=price(db,actor,plan,input.plan);
     const diff=delta(unit,input.plan);
-    plan=restore(unit,diff);
+    plan=restore(unit,diff,assets());
     const version=db.prepare('SELECT version+1 AS next FROM society_world WHERE singleton=1').get().next;
     // Reuse society_guard and society_post for frozen accounts, funds and ledger.
     db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run(actor,request,digest,-cost,version,now);
@@ -75,29 +82,32 @@ export async function buildRequest(req,env){
   if(env.SOCIETY!=='sandbox'||!env.db)throw new Invalid(404,'仅限隔离试玩');
   const post=req.method==='POST';
   if(!post&&req.method!=='GET')throw new Invalid(405,'请求方法无效');
-  const origin=req.headers.get('origin'),site=req.headers.get('sec-fetch-site');
-  if(((origin||post)&&origin!==new URL(req.url).origin)||(site&&site!=='same-origin'))
+  const origin=req.headers.get('origin'),fetchSite=req.headers.get('sec-fetch-site');
+  if(((origin||post)&&origin!==new URL(req.url).origin)||(fetchSite&&fetchSite!=='same-origin'))
    throw new Invalid(403,'请求来源无效');
   const cookie=req.headers.get('cookie')?.match(/(?:^|;\s*)trial_id=([^;]+)/)?.[1];
   if(!cookie)throw new Invalid(401,'请重新进入试玩');
   const token=await hash(cookie);
-  if(!post)return transact(env.db,token);
+  const site=new URL(req.url).searchParams.get('site');
+  if(!post)return transact(env.db,token,null,null,null,site);
   if(req.headers.get('content-type')?.split(';')[0]!=='application/json')throw new Invalid(415,'需要 JSON');
   const raw=await req.text();
   if(raw.length>65536)throw new Invalid(413,'装修数据过大');
   const input=JSON.parse(raw);
   if(typeof input?.eventId!=='string'||!/^[-a-zA-Z0-9_:]{1,100}$/.test(input.eventId)
     ||!Number.isSafeInteger(input.revision)||input.revision<0)throw new Invalid(400,'请求编号或版本无效');
-  const reason=validate(input.plan);
+  if(site!==null&&site!==input.id)throw new Invalid(400,'地块编号不匹配');
+  const reason=site===null&&validate(input.plan);
   if(reason)throw new Invalid(400,reason);
   if(!env.db.prepare('SELECT 1 FROM society_world').get()){
    transact(env.db,token);
    await processWorld(env)
   }
-  const {now}=await sample(env);
-  return transact(env.db,token,input,await hash(raw),now)
+  const {now,paused}=await sample(env);
+  if(paused)throw new Invalid(409,'世界时钟已暂停');
+  return transact(env.db,token,input,await hash(raw),now,site)
  }catch(e){
-  if(e instanceof Invalid)return reply({error:e.message},e.status);
+  if(e instanceof Invalid||e instanceof SiteError)return reply({error:e.message},e.status);
   if(e instanceof SyntaxError)return reply({error:'装修数据格式无效'},400);
   if(e.message.includes('society_bank'))return reply({error:'请检查冻结状态和存款余额'},403);
   return reply({error:'装修暂不可用'},500)

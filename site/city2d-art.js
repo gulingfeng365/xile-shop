@@ -612,7 +612,7 @@ export function blockArt(block,flat=false,resolution=2){
   if(block.avenue){
    boulevard(c,block,flat);roadDetails(c,block);
    if(flat)return b;
-   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use)facade(lot);
+   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use&&!lot.custom)facade(lot);
    for(const t of block.trees)tree(...t);
    return b
   }
@@ -646,6 +646,7 @@ export function blockArt(block,flat=false,resolution=2){
     r(514,sy-72,25,6,ink,3);
     }
     for(const lot of block.lots){
+      if(lot.custom)continue;
       if(flat&&(lot.use||block.center&&lot===block.lots[0]))continue;
       const {u,v,use,terrain}=lot;
       if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
