@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {railAxes,railProfile} from '../site/city2d-hubs.js';
+import {railAxes,railProfile,coveredAt} from '../site/city2d-hubs.js';
 import {pairs} from '../site/city2d-rail-land.js';
 import {covered} from '../site/city2d-rail-cover.js';
 import {blockCoords,pixelsPerKm as km} from '../site/city2d-grid.js';
@@ -11,12 +11,16 @@ test('Both tracks are continuous between planned portals with room for the full 
  let surface=0,bridge=0,approach=0,total=0;
  for(const r of railAxes){
   const cuts=covered[r.name];
+  for(const [a,b] of cuts){
+   for(const t of [a,b,(a+b)/2])assert.ok(coveredAt(r,t))
+  }
   assert.equal(cuts[0][0],0);
   assert.equal(cuts.at(-1)[1],r.length);
   const spans=railProfile(r,[],0,r.length).surface;
   assert.ok(spans.length>0);
   for(const [a,b] of spans){
    assert.ok(b-a>=.5*km);
+   assert.ok(!coveredAt(r,(a+b)/2));
    surface+=b-a
   }
   total+=r.length;
@@ -48,6 +52,8 @@ test('Right of way exchanges preserve old IDs and uses including future construc
    assert.equal(l.plotId,other.plotId);
    assert.equal(l.use,other.use);
    assert.equal(l.site,other.site);
+   assert.equal(l.name,other.name);
+   assert.equal(l.variant,other.variant);
    if(l.use){
     active++;
     assert.ok(to.stops[l.plotId]);

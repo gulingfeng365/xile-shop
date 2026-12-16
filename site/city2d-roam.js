@@ -9,7 +9,7 @@ import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
 
 // A permanent address is independent of exploration order and cache eviction.
-import {across,deep,north,speed,blockKey,legacyBlock} from './city2d-grid.js';
+import {across,deep,north,speed,blockKey,blockCoords,legacyBlock} from './city2d-grid.js';
 export {across,deep,north,speed};
 export const districts=[
   ['银杏路',0,0,'urban','银杏路站'],
@@ -173,7 +173,11 @@ export function expand(world,years,register,survey=false){
         const pair=relocation.get(plot.id);
         if(pair==null)continue;
         const [other,denseOther]=pair;
-        plots[slot]=genericPlots(Math.floor(other/4),denseOther,terrain,zone,false,false,years)[other%4]
+        const sourceKey=Math.floor(other/4),source=blockCoords(sourceKey);
+        const moved=genericPlots(sourceKey,denseOther,terrain,zone,false,false,years)[other%4];
+        // The catalogue and facade follow the original address across the tracks.
+        moved.variant=(other*7+source.i+source.j+2*((other%4)>>1))%4;
+        plots[slot]=moved
       }
     }
     const tile=makeBlock(i,j,key,plots,world.venues,plan);

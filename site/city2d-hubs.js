@@ -86,6 +86,10 @@ export function stationDoors(tile,i,j){
 }
 
 export const stationing=(r,x,y)=>r.project(x,y).at;
+// An occupied cover interval cannot be reopened by local construction.
+export function coveredAt(r,at){
+ return at<=0||at>=r.length||!!covered[r.name]?.some(([a,b])=>a<=at&&at<=b)
+}
 export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
  const cuts=survey?[]:[...(covered[r.name]||[])].map(span=>span.slice()),crossings=[];
  // Locate a road centreline on the curve by solving for its transverse
