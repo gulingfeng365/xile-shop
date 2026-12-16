@@ -38,7 +38,7 @@ At city level, the reconstructed requirement is 10,765,872 dwellings, the candid
 
 ## Actual generated entities and the national gap
 
-All national actual building, housing-unit and resident-capacity cells in both demand tables are explicitly `unknown`, and their actual-minus-demand deltas are `unknown`. They are not zero: the current code does not expose a completed national built-stock census. The 63-row lab file records real entities returned by one isolated urban-core sample per city, but it is explicitly scoped to `urban-core` and `national_stock_included=false`; those samples have no district address crosswalk and cannot be summed into national stock. Each sample has a fixed population parameter of 240,000, 400–400 instantiated buildings, 3,312–3,652 residential dwellings and 5,754–6,414 modeled jobs. The population parameter is not the city population in the dossier.
+All national actual building, housing-unit and resident-capacity cells in both demand tables are explicitly `unknown`, and their actual-minus-demand deltas are `unknown`. They are not zero: the current code does not expose a completed national built-stock census. The 63-row lab file records real entities returned by one isolated urban-core sample per city, but it is explicitly scoped to `urban-core` and `national_stock_included=false`; those samples have no district address crosswalk and cannot be summed into national stock. Each sample has a fixed population parameter of 240,000, 400–400 instantiated buildings, 2,728–3,068 residential dwellings and 6,630–7,290 modeled jobs. The population parameter is not the city population in the dossier.
 
 Evidence trail:
 
