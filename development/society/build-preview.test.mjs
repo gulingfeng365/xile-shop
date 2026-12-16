@@ -121,3 +121,28 @@ test('two homes have independent edits and assets with global receipt and item i
  assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM trial_asset_units').get().n,1);
  assert.equal(sold.balance,2000-2*catalog.lamp.price+Math.floor(catalog.lamp.price/2))
 });
+
+test('100 moves leave one final placement, full receipts and an unchanged outdoor body',async t=>{
+ const {env,a,request}=await setup(t);
+ const {db}=env;
+ let state=await request(a);
+ // The first save bootstraps the trial world if no game tick has occurred.
+ state=await request(a,buy(state));
+ const world=()=>db.prepare('SELECT body FROM society_world WHERE singleton=1').get().body;
+ const before=world();
+ const original=state.plan.items.at(-1);
+ for(let n=1;n<=100;n++){
+  const body=save(state);
+  const lamp=body.plan.items.find(i=>i.id===original.id);
+  Object.assign(lamp,{stored:false,x:400+n,y:350});
+  state=await request(a,body)
+ }
+ const rows=db.prepare('SELECT revision,diff FROM trial_build').all();
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].revision,101);
+ assert.deepEqual(JSON.parse(rows[0].diff),{v:1,items:[[original.id,'lamp',500,350,0,false]]});
+ assert.equal(db.prepare('SELECT count(*) AS n FROM trial_assets').get().n,1);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM society_receipts WHERE request_id LIKE 'build:%'").get().n,101);
+ assert.equal(state.balance,1880);
+ assert.equal(world(),before)
+});

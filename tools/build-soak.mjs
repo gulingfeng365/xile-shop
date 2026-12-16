@@ -2,6 +2,7 @@
 // SQLite world. No test controls its time, and no session leaves the process.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 const root=new URL(process.env.CITY_URL);
 assert.equal(root.hostname,'127.0.0.1');
@@ -29,16 +30,19 @@ async function client(){
 const a=await client(),b=await client(),spare=await b(null,'read',102);
 let current=await a();
 const asset=crypto.randomUUID();
+// Some kernels omit /proc/PID/task/PID/children. Resolve the launcher's
+// preview sibling once, outside the timed requests. Never sample another run.
+let preview,pageBytes;
+try{
+ pageBytes=Number(execFileSync('getconf',['PAGESIZE'],{encoding:'utf8'}));
+ const ids=execFileSync('ps',['--ppid',String(process.ppid),'-o','pid='],{encoding:'utf8'}).trim().split(/\s+/);
+ preview=ids.find(id=>id!==String(process.pid)&&readFileSync('/proc/'+id+'/cmdline','utf8').includes('society/preview.mjs'))
+}catch{}
 const sample=()=>{
- try{
-  const children=readFileSync('/proc/'+process.ppid+'/task/'+process.ppid+'/children','utf8').trim().split(' ');
-  for(const pid of children)if(pid!==String(process.pid)&&readFileSync('/proc/'+pid+'/cmdline','utf8').includes('society/preview.mjs')){
-   const fields=readFileSync('/proc/'+pid+'/stat','utf8').split(' ');
-   return {pid:Number(pid),rssKiB:Number(readFileSync('/proc/'+pid+'/status','utf8').match(/VmRSS:\s+(\d+)/)[1]),
-    cpuTicks:Number(fields[13])+Number(fields[14])}
-  }
- }catch{}
- return null
+ if(!preview)return null;
+ const fields=readFileSync('/proc/'+preview+'/stat','utf8').split(' ');
+ assert.equal(Number(fields[3]),process.ppid);
+ return {pid:Number(preview),rssKiB:Number(fields[23])*pageBytes/1024,cpuTicks:Number(fields[13])+Number(fields[14])}
 };
 const begin=sample();
 let peak=0;
@@ -69,4 +73,4 @@ for(const [name,samples] of Object.entries(timings)){
  timingMs[name]={n:samples.length,median:samples[Math.floor(samples.length*.5)],p95:samples[Math.floor(samples.length*.95)],max:samples.at(-1)}
 }
 console.log(JSON.stringify({rounds,periodMs:period,elapsedMs:performance.now()-start,node:process.version,begin,end:sample(),
- peakSampledRSSKiB:peak,timingMs,units:2,clients:2,furniture:current.plan.items.length,balance:current.balance},null,2))
+ peakSampledRSSKiB:peak||null,timingMs,units:2,clients:2,furniture:current.plan.items.length,balance:current.balance},null,2))
