@@ -8,7 +8,7 @@ import {width,originY,column,row} from './city2d-region.js';
 import {coreStops,blocker} from './city2d-geometry.js';
 import {address,industries,resident,layouts} from './city2d-jobs.js';
 import {areaAt} from './city2d-atlas.js';
-import {across,deep} from './city2d-roam.js';
+import {blockCoords} from './city2d-grid.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -246,10 +246,8 @@ export function roomTile(map,room){
  if(room==='shop:1')return map.at(0,0);
  const key=room.split(':')[0],lot=map.venues.get(key);
  if(!lot)return;
- const cell=Math.floor(lot.id/4)-10000;
- if(cell<0)return;
- const j=Math.floor(cell/across);
- return tileAt(map,cell%across,j>=deep?deep-1-j:j);
+ const pos=blockCoords(Math.floor(lot.id/4));
+ if(pos)return tileAt(map,pos.i,pos.j);
 }
 function neighborhood(map,tiles,size){
  const key=tiles.map(t=>t?.key).join(',')+'@'+size;

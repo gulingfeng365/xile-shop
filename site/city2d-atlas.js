@@ -1,3 +1,4 @@
+import {blockKey} from './city2d-grid.js';
 import {expansion,cityNames,regionStyle} from './city2d-cities.js';
 // Generate from absolute coordinates. A district occupies a 12 by 12 catchment.
 const regions=[
@@ -98,6 +99,6 @@ export function residentsAt(area,i,j,hour){
 // north/south namespace as the existing walking-map save.
 export function apartment(index){
  const w=wards[index],i=w.i+(w.city===1&&w.n===22?3:5),j=w.j+4;
- const block=10000+(j<0?2610-1-j:j)*3360+i;
+ const block=blockKey(i,j);
  return {city:w.city,name:w.name+'公寓',i,j,id:'road-'+(block*4+1)}
 }

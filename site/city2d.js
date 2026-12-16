@@ -1,4 +1,5 @@
-import {capitals,cityNames} from './city2d-cities.js';
+import {pixelsPerKm} from './city2d-grid.js';
+import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {stationSign,terminalHall} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
@@ -1921,7 +1922,7 @@ $('mobility').onclick=()=>{
 };
 function visit(index,city){
   bridgeRide=null;delete canvas.dataset.height;
-  const [name,i,j]=city?[cityNames[city.city],city.i,city.j]:districts[index];
+  const [name,i,j]=city?[cityNames[city.city]??city.name,city.i,city.j]:districts[index];
   const tile=world.at(i*width,originY(j));
   const id=tile.key?'stop'+tile.key:'bus';
   if($('navigate').checked){
@@ -1936,19 +1937,26 @@ function visit(index,city){
 $('trip').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();$('navigate').checked=false;
-  $('tripIntro').textContent='按最高车速，东西、南北穿越都约需现实 71 分钟。可直达，或勾选自驾指路。';
+  $('tripIntro').textContent='地图单边约 '+(world.w/pixelsPerKm).toFixed(1)+' 公里，按 99 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，勾选自驾可保留当前位置。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
-    detail.textContent=sight+' · '+(distance/speed*99/3600).toFixed(1)+' km';
+    detail.textContent=sight+' · '+(distance/pixelsPerKm).toFixed(1)+' km';
     b.append(detail);return b
   }));
   const cities=document.createElement('h3');cities.textContent='十城中心';
   const other=document.createElement('h3');other.textContent='远郊与地标';
-  $('lines').prepend(cities,...capitals.map(q=>{
-    const b=button(cityNames[q.city],()=>visit(null,q)),detail=document.createElement('small');
-    b.dataset.city=String(q.city);detail.textContent=q.theme;b.append(detail);return b
-  }),other);
+  const reserves=document.createElement('h3');reserves.textContent='原野与公路休息点';
+  function tripButton(q){
+    const name=cityNames[q.city]??q.name;
+    const dist=Math.hypot(x-q.i*width-300,y-originY(q.j)-360);
+    const b=button(name,()=>visit(null,q)),detail=document.createElement('small');
+    if(q.city!=null)b.dataset.city=String(q.city);
+    else b.dataset.reserve=name;
+    detail.textContent=q.theme+' · '+(dist/pixelsPerKm).toFixed(1)+' km';
+    b.append(detail);return b
+  }
+  $('lines').prepend(cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
   if(book.home){
     $('lines').append(button('回 '+book.home.name,()=>{
       if($('navigate').checked){$('travel').close();setWaypoint(book.home);return}

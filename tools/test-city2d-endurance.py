@@ -1,5 +1,5 @@
 """Actual browser, unmodified simulation time, eastward drive from Ginkgo Road.
-Requires a local server on localhost:3000. Allow well over 71 minutes.
+Requires a local server on localhost:3000. Allow over 214 minutes, or run DRIVE_LEG=0,1,2 separately.
 """
 import time
 import os
@@ -12,9 +12,16 @@ with sync_playwright() as pw:
  p.goto(os.getenv('CITY_URL','http://localhost:3000')+'/life')
  p.click('[href="/city2d"]')
  p.wait_for_selector('#game[data-near=home]')
+ leg=os.getenv('DRIVE_LEG')
+ if leg in ('1','2'):
+  p.click('#trip')
+  p.click('[data-reserve="'+('春麦原' if leg=='1' else '雨松林海')+'"]')
  p.click('#vehicle')
  p.wait_for_selector('#game[data-car=true]')
- width=3360*840
+ width=10080*840
+ goal=width if leg is None or leg=='2' else (int(leg)+1)*3360*840+400
+ initial=int(p.get_attribute('#game','data-x'))
+ assert abs(initial-int(leg or 0)*3360*840)<800
  start=time.monotonic()
  p.keyboard.down('ArrowRight')
  old=-1
@@ -25,14 +32,14 @@ with sync_playwright() as pw:
   marker=pos//100000
   if marker not in marks or pos<=old:
    marks.add(marker)
-   print(round(elapsed,2),pos,round(100*pos/width,1),round((pos-160)/max(1,elapsed),1),errors[:2],flush=True)
-   p.screenshot(path='/tmp/road-run-'+str(marker)+'.png')
-  if pos<=old:break
+   print(round(elapsed,2),pos,round(100*pos/width,1),round((pos-initial)/max(1,elapsed),1),errors[:2],flush=True)
+   p.screenshot(path=os.getenv('LIFE_DIR','/tmp')+'/road-run-'+str(marker)+'.png')
+  if pos<=old or pos>=goal:break
   old=pos
   p.wait_for_timeout(6000)
  p.keyboard.up('ArrowRight')
- assert pos>width-120,(width-pos,errors)
- assert elapsed>4200
+ assert pos>goal-120,(goal-pos,errors)
+ assert elapsed>(4200 if leg else 12600)
  assert not errors,errors[:3]
- print('Edge reached in',round(elapsed/60,2),'wall minutes')
+ print('Segment completed in',round(elapsed/60,2),'wall minutes')
  b.close()

@@ -1,3 +1,4 @@
+import {blockCoords} from "../site/city2d-grid.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate,services} from '../site/city2d-region.js';
@@ -57,7 +58,7 @@ test('Regional roads, landmarks and addresses survive travel and eviction',()=>{
   assert.ok(world.w/speed>3600);
   assert.equal(world.at(world.w,1),undefined);
   assert.equal(world.at(1,world.h),undefined);
-  assert.equal(world.at(world.w-1,world.h-1).key,10000+deep*across-1);
+  assert.deepEqual(blockCoords(world.at(world.w-1,world.h-1).key),{i:across-1,j:deep-1});
   const before=world.at(64*width,originY(6));
   for(const [name,i,j,,title] of districts.slice(2)){
     const tile=world.at(i*width,originY(j));

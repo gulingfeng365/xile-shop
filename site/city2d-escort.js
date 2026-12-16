@@ -1,5 +1,6 @@
 // The clock and road geometry are shared by the map, witnesses and settlement.
 // No client-reported time or vehicle speed participates in release decisions.
+import {across} from './city2d-grid.js';
 import {avenues,corridor,section,railY,laneOffset,rail} from './city2d-corridors.js';
 import {address} from './city2d-jobs.js';
 import {spines} from './city2d-network.js';
@@ -17,9 +18,9 @@ export function encounterPoint(e,now){
  // The stopping deadline stays fixed. Reconnecting cannot restart the boost.
  const powered=tram&&e.powerAt!=null?Math.max(0,progress-(e.powerAt-e.start)/(5*second)):0;
  const boost=140*powered*powered*(3-2*powered);
- const x=Math.max(32,Math.min(2822368,x0+dir*((tram?375:122)*(2*progress-progress*progress)+boost)));
+ const x=Math.max(32,Math.min(across*840-32,x0+dir*((tram?375:122)*(2*progress-progress*progress)+boost)));
  const approach=e.escortAt!=null?0:Math.max(0,1-progress*1.25);
- const policeX=Math.max(45,Math.min(2822355,x+dir*((tram?190:123)+330*approach**2)));
+ const policeX=Math.max(45,Math.min(across*840-45,x+dir*((tram?190:123)+330*approach**2)));
  return {x,y,dir,progress,policeX,tram}
 }
 function lane(j,x,dir){
@@ -54,7 +55,7 @@ export function transferRoute(e){
  const remote=Math.abs(q.policeX/840-target.i)+Math.abs(j-target.j)>104;
  // A remote road has a local intake post. Avoid an hour-long transfer
  // across the world for a brief detention.
- const dest=remote?{i:Math.max(0,Math.min(3359,Math.floor(q.policeX/840)+(q.policeX<1411200?2:-2))),j,name:'辖区值勤站'}:target;
+ const dest=remote?{i:Math.max(0,Math.min(across-1,Math.floor(q.policeX/840)+(q.policeX<across*420?2:-2))),j,name:'辖区值勤站'}:target;
  const end=dest.i*840+(remote?300:[650,640,612][e.city]);
  const curb=lane(dest.j,end,-1);
  const door=remote?curb-49:dest.j*720+188;

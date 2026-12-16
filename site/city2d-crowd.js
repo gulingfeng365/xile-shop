@@ -105,6 +105,7 @@ function pavement(tile,a,b,u,v){
  cache.set(key,best);return best;
 }
 export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
+  if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
   const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
   const walk=(role,a,b,u,v,phase)=>{

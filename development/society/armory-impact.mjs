@@ -5,7 +5,8 @@ import {outsideCrowd,indoorCrowd,rosterPeople} from '../../site/city2d-crowd.js'
 import {column,row,originY,width,region,simulate} from '../../site/city2d-region.js';
 import {address,frontage} from '../../site/city2d-jobs.js';
 import {post} from '../../site/city2d-service.js';
-import {across,deep,expand} from '../../site/city2d-roam.js';
+import {blockCoords} from '../../site/city2d-grid.js';
+import {expand} from '../../site/city2d-roam.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {profile} from '../../site/city2d-reactions.js';
@@ -48,9 +49,8 @@ function scenePeople(s,spot,map,range){
    kind==='front'?frontage(Number(city),Number(index)):kind==='post'?post(Number(city),Number(index)):null;
   if(coordinate)map.at(coordinate.i*width,originY(coordinate.j));
   else if(kind==='road'){
-   const cell=Math.floor(Number(city)/4)-10000;
-   const i=cell%across, encoded=Math.floor(cell/across);
-   if(cell>=0)map.at(i*width,originY(encoded>=deep?deep-1-encoded:encoded));
+   const pos=blockCoords(Math.floor(Number(city)/4));
+   if(pos)map.at(pos.i*width,originY(pos.j));
   }
  }
  const lot=map.venues.get(key);

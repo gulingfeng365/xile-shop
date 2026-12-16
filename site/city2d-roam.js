@@ -1,4 +1,4 @@
-import {expansion,regionStyle} from './city2d-cities.js';
+import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
 import {terminalAt,stationDoors} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
 import {skyline} from './city2d-towers.js';
@@ -9,8 +9,8 @@ import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
 
 // A permanent address is independent of exploration order and cache eviction.
-export const across=3360,deep=2610,north=1310;
-export const speed=660;
+import {across,deep,north,speed,blockKey,legacyBlock} from './city2d-grid.js';
+export {across,deep,north,speed};
 export const districts=[
   ['银杏路',0,0,'urban','银杏路站'],
   ['湖畔公园',1,1,'lake','湖心桥'],
@@ -68,7 +68,7 @@ export function expand(world,years,register){
   function syncFronts(firms){
     const next=new Map();
     for(const [firm,f] of firms.entries())for(const index of f.sites||[]){
-      const {i,j,slot,id}=frontage(f.city,index),key=10000+j*across+i;
+      const {i,j,slot,id}=frontage(f.city,index),key=blockKey(i,j);
       if(!next.has(key))next.set(key,[]);
       next.get(key)[slot]={id,firm,sector:f.sector,city:f.city,
         name:f.name+(index!==f.sites[0]?'分店':''),closed:!f.open||!!f.sealed}
@@ -87,20 +87,22 @@ export function expand(world,years,register){
   function at(x,y){
     if(x<0||y<world.top||x>=world.w||y>=world.h)return;
     if(x<coreW&&y>=0&&y<coreH)return core(x,y);
-    const i=column(x),j=row(y),key=10000+(j<0?deep-1-j:j)*across+i;
+    const i=column(x),j=row(y),key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
-    const [name,a,b,zone,title]=district(i,j);
+    const old=legacyBlock(i,j);
+    const reserve=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j)&&reserveAt(i,j);
+    const [name,a,b,zone,title]=reserve?[reserve.name,Infinity,Infinity,reserve.zone]:district(i,j);
     const distance=Math.hypot(i-a,j-b);
     const center=distance===0;
-    const dense=distance<(zone==='urban'?32:5)||(i%37<5&&((j%23)+23)%23<5);
+    const dense=!reserve&&(distance<(zone==='urban'?32:5)||(i%37<5&&((j%23)+23)%23<5));
     const terrain=dense?'urban':zone==='urban'?'forest':zone==='coast'?'waterfront':zone==='forest'?'forest':'farmland';
     const plots=Array.from({length:4},(_,n)=>{
       const id=key*4+n,r=hash(id),plot={plotId:'road-'+id,terrain};
-      const developed=r%100<(dense?84:17)+Math.min(12,years)||center;
+      const developed=!reserve&&r%100<(dense?84:17)+Math.min(12,years)||center;
       const use=uses[(r>>>8)%uses.length];
       return {plot,id,b:developed?{use,floors:2+r%7}:null}
     });
-    if(!dense&&!plots.some(p=>p.b)&&hash(key)%3===0){
+    if(!reserve&&!dense&&!plots.some(p=>p.b)&&hash(key)%3===0){
       plots[1].b={use:'retail',floors:1,name:zone==='field'?'田边小铺':zone==='coast'?'海鲜小铺':'林间驿站'}
     }
     if(center){
@@ -153,6 +155,11 @@ export function expand(world,years,register){
      p.b={name:terminal.name,use:'civic',height:terminal.slot<2?168:94}
     }
     const tile=makeBlock(i,j,key,plots,world.venues,plan);
+    if(reserve){
+      tile.wilderness=true;
+      tile.stops['stop'+key][2]='公路休息点';
+      tile.stops['stop'+key][3]='呼叫接驳'
+    }
     if(area){
       tile.place=plan;
       for(const [slot,lot] of tile.lots.entries())lot.address={area,i,j,slot}

@@ -186,3 +186,16 @@ test('nearby people hear a confirmed dispute in the original room only, never a 
  await presence(db,a.id,{...point,room:'district-0-3:2'});
  assert.equal(await see(2000,{...point,room:'district-0-3:2'}),undefined)
 });
+test('seven municipal housing markets charge once and never credit a company',async()=>{
+ const e=setup(),b=await guest(e.db);
+ for(let city=3;city<10;city++){
+  const a=await guest(e.db),rent={type:'lease',unit:city*30,request:crypto.randomUUID()};
+  const before=await processWorld(e,a.id);
+  const tenant=await processWorld(e,a.id,rent);
+  assert.equal(tenant.account.deposit,1940);
+  assert.equal(tenant.me.lease.city,city);
+  assert.deepEqual(tenant.firms.map(f=>f.cash),before.firms.map(f=>f.cash));
+  assert.equal((await processWorld(e,a.id,rent)).account.deposit,1940);
+  await assert.rejects(processWorld(e,b.id,rent),/租用/)
+ }
+});

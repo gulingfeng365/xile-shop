@@ -1,3 +1,4 @@
+import {across,deep,north} from '../../site/city2d-grid.js';
 import {transferRoute} from '../../site/city2d-escort.js';
 import {duel,spendEffort} from '../../site/city2d-body.js';
 import {permitted,specialPermit,fleet} from '../../site/city2d-fleet.js';
@@ -107,7 +108,7 @@ export function handleIncident(s,id,p,a,check,log,random=roll){
   const number=s.nextIncident=(s.nextIncident||0)+1;
   const q=p.incident={number,model:a.model,city:a.city,stage:'intercept',start:s.now};
   const {roadX,roadY,row}=a;
-  check(Number.isSafeInteger(roadX)&&roadX>=0&&roadX<2822400&&Number.isSafeInteger(row)&&row>=-1310&&row<2610&&
+  check(Number.isSafeInteger(roadX)&&roadX>=0&&roadX<across*840&&Number.isSafeInteger(row)&&row>=-north&&row<deep&&
    Number.isSafeInteger(roadY)&&Math.abs(roadY-row*720-300)<200,'街道位置无效');
   Object.assign(q,{roadX,roadY,row});
   const name=fleet[a.model][0];
