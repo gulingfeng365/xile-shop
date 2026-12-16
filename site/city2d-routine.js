@@ -1,3 +1,4 @@
+import {visitor,visitorAt,passers} from './city2d-footfall.js';
 import {pastime} from './city2d-leisure.js';
 import {appearance,uniforms} from './city2d-crowd.js';
 // Positions are sampled from world time. The server and renderer use the same
@@ -136,6 +137,7 @@ const names=['小禾','柏川','云青','夏桐','阿岚','何安','余佳','小
 const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
  if(typeof id!=='string')return;
+ if(id.startsWith('walk-'))return visitor(id);
  const local=/^local-(\d{1,3})-(-?\d{1,3})-(\d{1,2})$/.exec(id);
  if(local){
   const i=+local[1],j=+local[2],slot=+local[3],area=areaAt(i,j);
@@ -183,6 +185,7 @@ export function delayAt(note,now){
  return now<note.until?note.delay-(note.until-now):(note.end-now)/4;
 }
 export function locate(map,p,now,companies,changes={}){
+ if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
  const addressBook=p.old?old:p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
@@ -274,5 +277,6 @@ export function scheduled(id){
 
 export function fillScene(map,tiles,room,companies,now,changes,people){
  const local=routineScene(map,tiles,room,companies,now,changes);
+ if(room==='street')for(const tile of tiles)if(tile)passers(tile,now,changes||{},delayAt,local);
  return people.filter(n=>!scheduled(n.id)).concat(local);
 }

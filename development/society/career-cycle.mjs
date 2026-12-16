@@ -9,6 +9,10 @@ import {presence} from './presence.mjs';
 import {processWorld} from './worker.mjs';
 import {readState} from './storage.mjs';
 
+// Optionally run a single group in an independent world. Each group still
+// starts at zero experience and has to work all ten full shifts.
+const groups=process.argv.length>2?[Number(process.argv[2])]:[0,1,2,3];
+assert.ok(groups.every(g=>Number.isInteger(g)&&g>=0&&g<4));
 const env=sandbox(),start=Date.now(),workers=[],completed=new Set();
 for(let i=0;i<3;i++)workers.push((await guest(env.db)).id);
 let capital,wages=0,checks=0,production=0,maintenance=0;
@@ -63,7 +67,7 @@ async function finish(p){
  completed.add(p.sector+':'+p.role);wages++;
  return true;
 }
-for(let group=0;group<4;group++)for(let turn=0;turn<10;turn++){
+for(const group of groups)for(let turn=0;turn<10;turn++){
  const team=[];
  for(let city=0;city<3;city++)team.push(await begin(city,group*3+city,turn));
  const pending=new Set(team);
@@ -79,7 +83,7 @@ for(let group=0;group<4;group++)for(let turn=0;turn<10;turn++){
   await audit();
  }
 }
-assert.equal(completed.size,60);
-assert.equal(wages,120);
+assert.equal(completed.size,15*groups.length);
+assert.equal(wages,30*groups.length);
 console.log('DONE',JSON.stringify({seconds:seconds(),checks,wages,production,maintenance,occupations:completed.size,capital}));
 env.db.close();

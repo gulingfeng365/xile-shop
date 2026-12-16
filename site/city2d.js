@@ -845,7 +845,7 @@ function draw(t){
   if(inStore())for(const [u,v,p] of npc)aimSubjects.push({x:u,y:v,height:33});
   if(inMetro())for(const [u,v] of metroRiders)aimSubjects.push({x:u,y:v,height:31});
   crowd.sort((a,b)=>a.y-b.y);
-  let visiblePeople=0;
+  let visiblePeople=0,visibleVisitors=0;
   for(const p of crowd){
    // Keep the participant clickable immediately after closing the activity.
    if(p.id===sports.active())continue;
@@ -856,7 +856,7 @@ function draw(t){
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
-   visiblePeople++;
+   visiblePeople++;if(p.visitor)visibleVisitors++;
    const rain=p.activity&&!indoor()&&weather[p.city]?.sky?.endsWith('雨');
    const chatting=!p.gesture&&(p.activity==='和家人聊天'||p.activity==='驻足聊天'||p.activity==='停下交谈');
    const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:chatting?
@@ -909,6 +909,7 @@ function draw(t){
    actors.push({x:p.x,y:p.y,draw:drawPerson})
   }
   canvas.dataset.people=visiblePeople;
+  canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
