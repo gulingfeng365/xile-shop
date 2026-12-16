@@ -1173,6 +1173,15 @@
       "evidence": "当前对话主代理已领取；沿用 team/visual-v1 @e7a8b023 与 PR #24；开始仅限隔离验收，不部署、不写生产。",
       "previous": "243d12816a214cd584c91fc22e9628de",
       "at": "2026-12-16T20:13:38.379Z"
+    },
+    {
+      "id": "7313e516f2614b879d044a4e1ac910c0",
+      "by": "MACRO",
+      "task": "XL-01-R2-MACRO",
+      "state": "待审查",
+      "evidence": "隔离交付 commit abb97fa90f8c5513f6568e8b5de38eb47334407c 已推送 team/macro-v1 并更新 PR #26；宏观套件184/184通过，python tools/world/verify.py PASS。Demand夹具296区、25,000,000人守恒；ruralHouseholds=null/unknown，单位households，不从人口、住宅单元或选民推算；同seed出生死亡复算一致，区际迁移平衡且检查点重放幂等。ID仍为XL-GEO-1.0-rc1候选，待GEO稳定ID映射和SHARK验收；仅隔离，无生产变更。",
+      "previous": "243d12816a214cd584c91fc22e9628de",
+      "at": "2026-12-16T20:24:09.102946+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
