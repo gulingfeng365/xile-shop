@@ -1,3 +1,4 @@
+import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
 import {countryside} from './city2d-nation.js';
@@ -104,6 +105,18 @@ export function expand(world,years,register,survey=false){
       fresh.changed=true
     }
   }
+  let works=new Map();
+  function syncWorks(records){
+    if(!national)return;
+    const next=workLayer(records),prev=works;works=next;
+    for(const key of new Set([...prev.keys(),...next.keys()])){
+      const old=cache.get(key);
+      if(!old||JSON.stringify(prev.get(key))===JSON.stringify(next.get(key)))continue;
+      cache.delete(key);register(old,false);
+      for(const lot of old.lots)world.venues.delete(lot.plotId);
+      at(old.x,old.y).changed=true
+    }
+  }
   let development={};
   function syncSites(records={}){
     if(!sites.size)return;
@@ -178,7 +191,12 @@ export function expand(world,years,register,survey=false){
     // The waterfront bridge is straight. Do not bend its collision lane
     // across the water when a civic quarter shares the harbour tile.
     if(harbor&&plan)plan.bend=0;
-    const arterial=corridor(i,j),network=planRoads(i,j,plan,arterial);
+    const arterial=corridor(i,j),record=works.get(key);
+    let network=planRoads(i,j,plan,arterial);
+    if(record?.junction!=null){
+      network=record.junction?{closed:record.junction}:undefined;
+      if(plan)plan.bend=0
+    }
     const terminal=terminalAt(i,j);
     if(terminal){
      const p=plots[terminal.slot];
@@ -211,7 +229,12 @@ export function expand(world,years,register,survey=false){
     const school=schoolSites.get(key);
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
+    if(record)replacePlots(plots,record);
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
+    if(record){
+      tile.roadWorks=record.pending;
+      for(const slot of Object.keys(record.lots))tile.lots[slot].rebuilt=true
+    }
     if(school&&tile.lots[0].plotId===school.id){
       tile.lots[0].schoolIndex=school.index;
       tile.lots[0].city=school.city
@@ -258,5 +281,5 @@ export function expand(world,years,register,survey=false){
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
 }

@@ -212,6 +212,14 @@ export function streetSurface(c,block={}){
   // Keep the railway flange and crossing boards above the street material.
   for(const y of [695,710]){rect(c,350,y,140,5,'#514e42');rect(c,350,y,140,2,'#958c78')}
  }
+ if(block.roadWorks){
+  for(const x of [330,510]){
+   rect(c,x-4,cy+82,8,34,'#563e2d');
+   rect(c,x-26,cy+66,52,24,'#f5b44b');
+   c.font='bold 13px system-ui';c.fillStyle='#5f3928';c.textAlign='center';
+   c.fillText('施工',x,cy+83)
+  }
+ }
  c.restore()
 }
 export function signalPhase(t){

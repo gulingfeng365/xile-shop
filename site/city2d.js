@@ -1,3 +1,4 @@
+import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
@@ -101,7 +102,7 @@ const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
 let years=0,room,roomArt,city,world;
-try{years=Math.max(0,Math.min(200,parseInt(localStorage.getItem('ginkgoYears'),10)||0))}catch{}
+if(!national)try{years=Math.max(0,Math.min(200,parseInt(localStorage.getItem('ginkgoYears'),10)||0))}catch{}
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -246,7 +247,7 @@ function rebuild(){
     }
   }
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
-  expand(world,years,register);world.syncSites(development);
+  expand(world,years,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
@@ -500,6 +501,7 @@ function interact(preferStall=false){
     else{society.refreshResidents();tell('正在查询竣工进度');return}
     modal.showModal();return
   }
+  if(lot?.rebuilt&&lot.site){tell('工程施工中，可在城市发展里查看进度。');return}
   if(lot?.closed){tell('目前停业，查看企业页了解情况。');return}
   if(lot&&!lot.site)enterFloor(lot,1);
   else if(k==='stairs'&&world.venues.get(here())?.tower)elevator(world.venues.get(here()));
@@ -2630,7 +2632,30 @@ function castLine(){
 
 rebuild();chooseRoute();
 const growth=$('growth');
+async function worksReport(){
+ const data=await society.compete();
+ if(!growth.open)return;
+ if(!data?.me){
+  $('stats').textContent=data?.error||'正在同步，点击刷新工程';return
+ }
+ $('stats').textContent=cityNames[nearestSeat(x,y)]+' · 可用余额 '+(data.account?.deposit??0)+' 元';
+ workPanel({world,x,y,data,select:Number($('projects').querySelector('select')?.value),
+  send:async a=>{
+   await online.refresh();
+   const reply=await society.compete({type:'works',...a});
+   if(reply?.me)$('stats').textContent=reply.me.history[0]+' · 余额 '+reply.account.deposit+' 元';
+   return reply
+  },
+  travel:q=>{growth.close();openTransit(q,'shuttle')}
+ })
+}
 function report(){
+  if(national){
+   $('stats').textContent='查询本市公共工程…';$('projects').replaceChildren();
+   $('saveNote').textContent='申请人出资，路政与建设窗口可直接派工。无人处理时，值班员会在 5 游戏分钟后派工。';
+   $('advance').textContent='刷新工程';
+   worksReport();return
+  }
   const {population,jobs}=city.metrics;
   $('stats').textContent='第 '+years+' 年 · 人口 '+population.toLocaleString()+' · 岗位 '+jobs.toLocaleString()+' · 已建 '+city.buildings.length+' 栋'+(years>=200?' · 本轮模拟结束':'');
   $('projects').replaceChildren();
@@ -2642,8 +2667,10 @@ function report(){
   }
   $('advance').disabled=years>=200;
 }
-$('grow').onclick=()=>{if(car){setCar(false);if(car)return}clearInput();stop();report();growth.showModal()};
+$('grow').onclick=()=>{if(car){setCar(false);if(car)return}if(national&&(indoor()||passage)){tell('请走到街面查看工程。');return}
+ clearInput();stop();growth.showModal();report()};
 $('advance').onclick=()=>{
+  if(national){worksReport();return}
   years++;rebuild();chooseRoute();
   if(!walkable(x,y)){
     const tile=world.at(x,y);
@@ -2981,6 +3008,7 @@ society=connect(({i,j,id,name},navigate)=>{
   companyList=firms;
   refreshMeetings(projects);
   if(indoor()&&!passage?.leg.controls)return;
+  world.syncWorks(society?.tradeSnapshot()?.works);
   world.syncSites(development);world.syncFronts(firms);
   if(indoor())return;
   const current=world.at(x,y);

@@ -27,7 +27,7 @@ export function skyline(tile,i,j){
  const km=Math.min(...distances.map(([x,y])=>Math.hypot((x-i)*.88,j-y)));
  const density=Math.max(0,1-km/(region?.city===7?19:13))*(region&&city===2?.62:1);
  for(const [slot,lot] of tile.lots.slice(0,2).entries()){
-  if(lot.schoolIndex!=null||!lot.use||lot.site||lot.terminal||lot.branch!=null||lot.plotId.startsWith('metro-'))continue;
+  if(lot.rebuilt||lot.schoolIndex!=null||!lot.use||lot.site||lot.terminal||lot.branch!=null||lot.plotId.startsWith('metro-'))continue;
   const seed=Math.imul(lot.id^((i+9)*1663),0x9e3779b1)>>>0;
   const chance=tile.avenue?.station?1:tile.avenue?.tram?.74:([.14,.11,.035][city]+density*.81);
   if(seed%1000>=chance*1000)continue;
