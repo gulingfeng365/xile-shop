@@ -1316,13 +1316,13 @@
       "provides": [],
       "acceptance": "输出版本化 ID 对照和可复跑的唯一性、层级及重连报告；候选路网缺口保留，不把估算写成实测。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
-      "delivery": "已登记至共享任务中心，待原 Codex 领取；未直送",
+      "state": "已领取",
+      "delivery": "原 GEO 会话领取；继续 team/geo-v1 与 PR #25；隔离验收，不部署。",
       "commit": null,
-      "pr": null,
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [],
       "issues": "未验收；未授权生产。",
-      "next": "沿用 PR #25；优先稳定 12 州/63 市/296 区、聚居点、地块 ID 和版本。候选与权威数据分别标注，校对 CITY-P010 的乡村无路点。"
+      "next": "核验全国行政区、聚居点及地块 ID 唯一性、层级与重连；对照 CITY-P010 乡村无路候选点；生成版本化对照和可复跑报告并更新 PR #25。"
     },
     {
       "id": "XL-01-R2-MACRO",
