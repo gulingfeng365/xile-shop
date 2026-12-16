@@ -1,4 +1,4 @@
-import {placeBlock} from './city2d-grid.js';
+import {placeBlock,anchors} from './city2d-grid.js';
 // Public-service posts are secondments. Employment and shift payroll are separate.
 export const branches=[
  {name:'警察局',sector:1,posts:['社区民警','交通警察','寻人专员','警务联络员','值班警长'],names:['沈知秋','冯悦','王小满']},
@@ -21,6 +21,6 @@ export const calls=[
 ];
 export function post(city,branch){
  // An entrance at a fixed city block without replacing the original Ginkgo Road.
- const [i,j]=placeBlock(city,...[[63,5],[425,175],[212,81]][city]);
+ const [i,j]=city>=3?[anchors[city][0]-29,anchors[city][1]-26]:placeBlock(city,...[[63,5],[425,175],[212,81]][city]);
  return {city,i,j,id:'post-'+city+'-'+branch,branch,name:branches[branch].name}
 }

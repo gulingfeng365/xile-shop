@@ -15,7 +15,7 @@ export async function sample(env){
   throw new Error('clock');
  return {now:t.worldMs,paused:!!t.paused}
 }
-export async function processWorld(env,user=null,command=null){
+export async function processWorld(env,user=null,command=null,focus){
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
@@ -91,7 +91,7 @@ export async function processWorld(env,user=null,command=null){
   if(!user)return;
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
   const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
-  return {...view(s,user),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox'}
+  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox'}
  }
  throw new RuleError('城市繁忙，请重试')
 }
@@ -130,7 +130,8 @@ export default {
     const reports=at?data.legalEvents.filter(e=>e.room===at.room&&e.alias!==at.alias&&Math.hypot(at.x-e.x,at.y-e.y)<=195):[];
     return reply({paused:data.paused,atScene:!!at,invitations:data.invitations,reports,revision:data.law.revision,statutes:data.law.statutes});
    }
-   return reply(await processWorld(env,session.user_id,a))
+   const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number);
+   return reply(await processWorld(env,session.user_id,a,focus))
   }catch(e){
    if(e instanceof RuleError)return reply({error:e.message},409);
    if(e instanceof SyntaxError||e instanceof TypeError)return reply({error:'操作参数无效'},400);

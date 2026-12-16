@@ -1,3 +1,4 @@
+import {towns} from '../../site/city2d-jobs.js';
 import {avenues} from '../../site/city2d-corridors.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 
@@ -8,7 +9,7 @@ export function tramAction(s,p,a,check,log){
  const q=p.tram;
  if(a.type==='takeLine'){
   const city=a.city;
-  check(Number.isInteger(city)&&city>=0&&city<3);
+  check(Number.isInteger(city)&&city>=0&&city<towns.length);
   check(!q&&!p.work&&!p.assignment&&p.energy>=8,'需有 8 点体力，且当前没有班次');
   const firm=s.firms[city*12+8];
   check(firm.open&&!firm.sealed,'本城运输企业暂停运营');

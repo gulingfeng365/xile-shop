@@ -1,3 +1,4 @@
+import {fixedWorkers} from '../../site/city2d-jobs.js';
 import {trades,tradeTerms,tagChoices} from '../../site/city2d-trades.js';
 import {industries,resident,shiftMs} from '../../site/city2d-jobs.js';
 export const tradeActions=['takeTrade','packTrade','deliverTrade','cancelTrade'];
@@ -27,7 +28,7 @@ export function tradeAct(s,p,a,check,log){
  check(!p.tram&&!p.assignment&&!p.work&&!p.ride,'请先完成当前班次或行程');
  if(a.type==='takeTrade'){
   const n=a.resident;
-  check(!q&&Number.isInteger(n)&&n>=0&&n<180&&s.npcs[n],'请先办完已有委托');
+  check(!q&&Number.isInteger(n)&&n>=0&&n<fixedWorkers&&s.npcs[n],'请先办完已有委托');
   const source=Math.floor(n/5),f=s.firms[source],sector=f.sector,b=trades[sector];
   const {target,skilled,cost,fee}=tradeTerms(s.firms,p,source,!!a.cross),g=s.firms[target];
   check(open(f)&&open(g),'当前有单位暂停营业');

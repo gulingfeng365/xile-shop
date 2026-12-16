@@ -33,15 +33,15 @@ export const problems=[
 ];
 export const topics=['最近在忙什么？','你平常喜欢去哪儿？','聊聊家里人','交换联系方式','约下次见面','赴街坊之约'];
 export function centerAt(spot){
- const office=/^district-([0-2])-0:1$/.exec(spot?.room);
- if(office)return +office[1];
+ const office=/^district-(\d{1,2})-0:1$/.exec(spot?.room);
+ if(office&&capitals[+office[1]])return +office[1];
  if(spot?.room!=='street')return -1;
  return capitals.findIndex(q=>Math.abs(spot.x-q.i*width-340)<300&&Math.abs(spot.y-originY(q.j)-310)<240)
 }
 export function campusCity(spot){
  if(spot?.room==='street'&&Math.hypot(spot.x-coreX-190,spot.y-coreY-520)<72)return 0;
- const match=/^district-([012])-5:[12]$/.exec(spot?.room);
- return match?Number(match[1]):capitals.findIndex(q=>q.campus&&spot?.room===q.campus+':1')
+ const match=/^district-(\d{1,2})-5:[12]$/.exec(spot?.room);
+ return match&&capitals[+match[1]]?Number(match[1]):capitals.findIndex(q=>q.campus&&spot?.room===q.campus+':1')
 }
 export function campusAt(spot){
  return campusCity(spot)>=0

@@ -1,7 +1,7 @@
-import {placeBlock} from './city2d-grid.js';
+import {placeBlock,anchors,national} from './city2d-grid.js';
 import {territories} from './city2d-territories.js';
 export const cities=territories.filter(t=>t.tier==='city');
-export const towns=['YD-XL-XLC','YD-XL-02','YD-XL-03'].map(id=>cities.find(t=>t.id===id).name);
+export const towns=national?cities.map(c=>c.name):['YD-XL-XLC','YD-XL-02','YD-XL-03'].map(id=>cities.find(t=>t.id===id).name);
 export const shiftMs=4*3600000;
 export const industries=[
  ['政府行政','市政厅','civic','经营许可',11,'里长 办事员 科长 局长 市长','走访商户 受理登记 审核材料 签发许可 核定预算',2],
@@ -24,6 +24,14 @@ export const layouts=[
  [[422,176],[422,175],[422,174],[423,174],[424,174],[425,174]],
  [[209,80],[210,79],[211,79],[212,80],[211,81],[210,81]]
 ].map((blocks,city)=>blocks.map(([i,j])=>placeBlock(city,i,j)));
+// Reserve a compact administrative quarter for each employment centre.
+// Preserve the campus at the centre and apartment addresses on ward lots.
+for(let city=3;city<towns.length;city++){
+ const [i,j]=anchors[city];
+ const left=i-30+city%3*8,top=j-28;
+ layouts.push(Array.from({length:6},(_,n)=>[left+n%3,top+Math.floor(n/3)]))
+}
+export const baseFirms=towns.length*12,fixedWorkers=baseFirms*5;
 export function address(city,sector){
  const [i,j]=layouts[city][sector>>1];
  return {i,j,id:'district-'+city+'-'+sector,name:towns[city]+industries[sector].place}
@@ -36,7 +44,7 @@ export function resident(firm,role){
 // Reserve two street fronts per block. Addresses remain occupied after closing.
 export function frontage(city,index){
  const block=Math.floor(index/2),row=Math.floor(block/18),col=block%18;
- const [i,j]=placeBlock(city,...[[60+col,8+row],[426+row,173+col],[215+col,83+row]][city]);
+ const [i,j]=city>=3?[anchors[city][0]+46+col,anchors[city][1]+row]:placeBlock(city,...[[60+col,8+row],[426+row,173+col],[215+col,83+row]][city]);
  return {i,j,slot:index%2,id:'front-'+city+'-'+index}
 }
 

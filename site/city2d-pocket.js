@@ -127,7 +127,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const details=document.createElement('details'),summary=document.createElement('summary');
   const city=document.createElement('select'),shelf=document.createElement('section');
   details.id='kitCatalogue';
-  summary.textContent='查看三城物品柜 · 12 类物品';
+  summary.textContent='查看各地物品柜 · 12 类物品';
   city.setAttribute('aria-label','领用城市');
   towns.forEach((name,i)=>city.add(new Option(name,String(i))));
   city.value=String(data.me.carried?Math.floor(data.me.carried.firm/12):homeCity());

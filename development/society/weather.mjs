@@ -2,14 +2,14 @@ import {towns} from '../../site/city2d-jobs.js';
 const threat=['河道涨水','海雾封港','山洪漫桥'];
 export function forecast(tick,city){
  // The same low-pressure front travels from the mountains through the capital to the sea.
- const day=42,offset=[14,19,9][city];
+ const day=42,offset=[14,19,9][city%3]+Math.floor(city/3)%13;
  const week=Math.floor((tick-offset)/day);
  const date=w=>day*w+offset+((Math.abs(w)*19+Math.floor(Math.abs(w)/7))%6);
  let start=date(week);
  if(tick>=start+3)start=date(week+1);
  const until=start-tick,active=until<=0,alert=until<=4;
- return {start,until,active,alert,kind:threat[city],
-  sky:active?['大雨','浓雾','暴雨'][city]:alert?'阴天':(tick+city*3)%11===5?'小雨':'晴'}
+ return {start,until,active,alert,kind:threat[city%3],
+  sky:active?['大雨','浓雾','暴雨'][city%3]:alert?'阴天':(tick+city*3)%11===5?'小雨':'晴'}
 }
 export function access(s,city){
  const d=s.districts?.[city];
@@ -58,7 +58,7 @@ export function respondToWeather(s,p,a,check,log){
   check(!q.built&&!d.buildDue&&local?.city===city&&local.sector===9&&p.work?.done&&!p.work.project);
   check(s.treasury>=300&&d.support>=40&&local.open&&!local.sealed,'需财政 300 元和 40 点社区信心');
   p.work.project=true;s.treasury-=300;local.cash+=300;
-  d.improvement=['河堤排水沟','港区引导灯','高架便桥'][city];
+  d.improvement=['河堤排水沟','港区引导灯','高架便桥'][city%3];
   d.buildDue=s.tick+6;
   log(s,towns[city]+' · '+d.improvement+'动工');
   return d.improvement+'将在一天后通车'

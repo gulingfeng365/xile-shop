@@ -1,3 +1,4 @@
+import {fixedWorkers} from '../../site/city2d-jobs.js';
 import {indulge,recover,dependent,round} from './habits.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -12,7 +13,7 @@ import {identity,nextOfKin,routinePhase,delayAt,day,second} from '../../site/cit
 import {inCustody} from '../../site/city2d-law.js';
 import {forecast} from './weather.mjs';
 import {shiftMs} from '../../site/city2d-jobs.js';
-const people=Array.from({length:180},(_,i)=>identity('civic-'+i));
+const people=Array.from({length:fixedWorkers},(_,i)=>identity('civic-'+i));
 const open=f=>f.open&&!f.sealed;
 function aims(s,p,n,at){
  const storm=forecast(Math.floor(at/shiftMs),p.city).active;

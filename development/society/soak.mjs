@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {sandbox,guest} from './preview.mjs';
 import {processWorld} from './worker.mjs';
 import {readState} from './storage.mjs';
-import {shiftMs} from '../../site/city2d-jobs.js';
+import {shiftMs,baseFirms} from '../../site/city2d-jobs.js';
 import {setTimeout as sleep} from 'node:timers/promises';
 const duration=Number(process.argv[2]||7200)*1000;
 const env=sandbox(),db=env.db;
@@ -24,7 +24,7 @@ async function audit(){
 }
 await go(worker,'apply',{firm:0,role:1});
 await go(seller,'found',{name:'银杏夜校食堂',city:0,sector:6});
-await go(seller,'contract',{firm:36,source:19});
+await go(seller,'contract',{firm:baseFirms,source:19});
 await go(official,'apply',{firm:2,role:3});
 await go(officer,'apply',{firm:1,role:0});
 console.log(await audit());
@@ -50,7 +50,7 @@ while(Date.now()-start<duration){
    await go(buyer,'purchase',{sale:offer.id,price:23});
    summary.sales++;
   }
-  if(v.tick===2)await go(buyer,'complain',{firm:36});
+  if(v.tick===2)await go(buyer,'complain',{firm:baseFirms});
   if(v.tick===5){
    const record=(await processWorld(env,officer)).cases[0];
    assert.ok(!record.reply);

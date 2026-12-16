@@ -8,7 +8,7 @@ export const desks=[
 ];
 const names=[['李知行','周晴','沈方','唐小满','姜禾'],['顾安','陈初','方可','林青','孟然'],['严枫','何雨','蓝星','杨夏','莫远']];
 export function classmates(city){
- return desks.map(([x,y,job],i)=>({id:'lesson-'+city+'-'+i,seat:i,x,y,job,name:names[city][i],
+ return desks.map(([x,y,job],i)=>({id:'lesson-'+city+'-'+i,seat:i,x,y,job,name:names[city%3][i],
   color:['#265e57','#d69a49','#7b6089','#507398','#b76755'][i],hair:i,step:0,dir:0,
   greeting:i?'今天要画叶脉，你带笔了吗？':'今天我们观察银杏的叶脉。',
   reply:i?'坐到窗边吧，光线好。':'看叶柄，两条细脉会慢慢分开。'}))
@@ -17,7 +17,7 @@ const positions={floor:[162,242],kicked:[345,257],thrown:[419,491]};
 // Window on the left of the university entrance, on the same pavement.
 export function windowFoot(city){
  const {i,j}=address(city,5);
- return [i*840+[668,666,658][city]-54,j*720+200]
+ return [i*840+([668,666,658][city]??640)-54,j*720+200]
 }
 export function lessonState(city,q,me,now,x,y,floor=2){
  const active=q&&now<q.end;

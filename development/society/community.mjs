@@ -77,12 +77,12 @@ export function emergency(s,source,why,log){
 }
 export function advanceCommunity(s,log){
  initializeCommunity(s);
- for(let city=0;city<3;city++){
+ for(let city=0;city<towns.length;city++){
   const area=s.districts[city],bakery=s.firms[city*12+6];
   if(s.tick%6===4&&bakery.stock<3&&!topic(s,city,'kitchen')){
    add(s,city,'kitchen','营养餐库存不足，医院正在找晚班餐食',log,city*12+4)
   }
-  if(s.tick%42===city*6+8&&!topic(s,city,'festival')){
+  if(s.tick%42===(city*6+8)%42&&!topic(s,city,'festival')){
    add(s,city,'festival','社区商户申请开放周末集市',log)
   }
   if(area.fairUntil>s.tick&&bakery.open&&!bakery.sealed&&bakery.stock){

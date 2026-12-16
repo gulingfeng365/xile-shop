@@ -1,3 +1,4 @@
+import {baseFirms} from '../../site/city2d-jobs.js';
 import {observeCase,statute} from './statutes.mjs';
 import {throwRange,seconds} from '../../site/city2d-armory.js';
 import {inCustody} from '../../site/city2d-law.js';
@@ -5,7 +6,7 @@ import {counters,cabinetVisit,resident} from '../../site/city2d-jobs.js';
 
 export function counterAction(s,p,a,check,log,actor,spot){
  const i=a.firm,f=s.firms[i],held=p.carried;
- check(Number.isInteger(i)&&i>=0&&i<36&&f,'找不到物品柜');
+ check(Number.isInteger(i)&&i>=0&&i<baseFirms&&f,'找不到物品柜');
  const [,item,host]=counters[f.sector],n=f.onShelf??4;
  const staff=p.firm===i&&p.work!=null;
  if(a.choice==='return'||a.choice==='register'){

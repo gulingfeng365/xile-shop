@@ -7,7 +7,7 @@ import {appearance,uniforms} from './city2d-crowd.js';
 // address book and walking geometry; no tick or saved row per distant walker.
 import {width,originY,column,row} from './city2d-region.js';
 import {streetStops as coreStops,blocker} from './city2d-geometry.js';
-import {address,industries,resident,layouts} from './city2d-jobs.js';
+import {address,industries,resident,layouts,fixedWorkers} from './city2d-jobs.js';
 import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 
@@ -160,8 +160,8 @@ export function identity(id){
   const slot=+id.slice(-1);
   return {id,slot,seed:10+slot,city:0,name:names[slot],job:['店员','设计师','会计'][slot%3],old:true};
  }
- const m=/^civic-(\d{1,3})$/.exec(id);
- if(!m||+m[1]>=180||+m[1]===32||id!=='civic-'+(+m[1]))return;
+ const m=/^civic-(\d{1,4})$/.exec(id);
+ if(!m||+m[1]>=fixedWorkers||+m[1]===32||id!=='civic-'+(+m[1]))return;
  const index=+m[1],firm=Math.floor(index/5),slot=index%5;
  return {...resident(firm,slot),firm,index,slot,seed:41000+index,city:Math.floor(firm/12),job:industries[firm%12].jobs[slot].title};
 }
@@ -280,7 +280,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  return out;
 }
 export function scheduled(id){
- return id.startsWith('local-')||id.startsWith('civic-')&&id!=='civic-32'&&Number(id.slice(6))<180;
+ return id.startsWith('local-')||id.startsWith('civic-')&&id!=='civic-32'&&Number(id.slice(6))<fixedWorkers;
 }
 
 export function fillScene(map,tiles,room,companies,now,changes,people){

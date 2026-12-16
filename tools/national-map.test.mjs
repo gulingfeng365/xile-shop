@@ -89,7 +89,7 @@ test('family visits, suppliers, freight, construction and school meals are share
   assert.equal(play(id,'unloadMeals'),6);
   assert.throws(()=>play(id,'unloadMeals'))
  }
- assert.equal(s.firms[6].stock,7);
+ assert.equal(s.firms[62*12+6].stock,6);assert.equal(s.firms[6].stock,8);
  assert.equal(view(s,'builder').schoolProjects[62].meals,2);
  act(s,'builder',{type:'lease',unit:62*30});
  play('builder','call',center);play('builder','visit',{room:home.id+':1',x:340,y:350});

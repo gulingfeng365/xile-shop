@@ -75,6 +75,7 @@ const page=readFileSync(new URL('city2d.html',site),'utf8')
  .replace('银杏路 · 喜乐街区','开放世界｜喜乐.shop')
  .replace('<h1>银杏路</h1>','<h1>开放世界</h1>')
  .replace('喜乐街区 · 步行地图','喜乐.shop')
+ .replaceAll('三城生活','城市生活')
  .replace('银杏路长途站','城际远行')
  .replace('href="/map">返回地图 ↗','href="/">回首页 ↗')
  .replace('<button id="streetPhone"','<button type="button" id="airportLink">去机场</button><button id="streetPhone"');

@@ -1,3 +1,5 @@
+import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
+import {towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
 import {railAction} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
@@ -41,9 +43,10 @@ function employer(city,sector,name,owner=null,cash=6000){
   sealed:0,reputation:70,contracts:0,orders:0,violations:0,hiring:true}
 }
 export function create(now){
- const firms=Array.from({length:36},(_,i)=>employer(Math.floor(i/12),i%12,address(Math.floor(i/12),i%12).name));
+ const firms=Array.from({length:baseFirms},(_,i)=>employer(Math.floor(i/12),i%12,address(Math.floor(i/12),i%12).name));
  const state={nextSale:1,now,tick:Math.floor(now/period),firms,people:{},cases:[],news:[],treasury:300000,
-  npcs:Array.from({length:180},(_,i)=>({funds:i%5===4?720:200,skill:6+i%8,trust:50+i%40,loyalty:30+i%71,memory:''}))};
+  npcs:Array.from({length:fixedWorkers},(_,i)=>({funds:i%5===4?720:200,skill:6+i%8,trust:50+i%40,loyalty:30+i%71,memory:''}))};
+ if(markets.length)state.reserve=markets.reduce((total,row)=>total+row.units*500,0)-baseFirms*500;
  initializeCommunity(state);advanceServices(state,log);planDay(state,now);return state
 }
 function log(s,text){
@@ -147,10 +150,10 @@ function newBusiness(s,city,sector,name,owner){
 function localBusiness(s){
  // One independently funded small business per town. Founders reinvest
  // earnings and sign local supply contracts without touching human accounts.
- for(let city=0;city<3;city++){
+ for(let city=0;city<towns.length;city++){
   if(s.firms.some(f=>f.city===city&&(f.founder!=null||f.collective)))continue;
-  const sector=[6,8,10][city],firm=city*12+sector,n=firm*5+4;
-  const owner=s.npcs[n],name=resident(firm,4).name+sectors[sector].place;
+  const sector=[6,8,10][city%3],firm=city*12+sector,n=firm*5+4;
+  const owner=s.npcs[n],name=(city>=3?towns[city]:'')+resident(firm,4).name+sectors[sector].place;
   if(owner.funds<500||s.firms.some(f=>f.name===name))continue;
   const f=newBusiness(s,city,sector,name,'npc:'+n);
   f.founder=n;owner.funds-=500;owner.memory='创办'+name;
@@ -272,7 +275,7 @@ export function advance(s,now,observers){
   shopping=runErrands(s,from,end+1,quote)||shopping;
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
-  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);commerceTick(s)
+  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);commerceTick(s);employmentTick(s)
  }
  shopping=runErrands(s,from,now,quote)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
@@ -339,9 +342,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   check(Number.isInteger(a.unit)&&wards[a.unit]&&(!p.lease||p.lease.until<=s.tick),'请先等当前租期结束');
   check(!Object.values(s.people).some(q=>q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
   const house=apartment(a.unit);
-  // Beyond the three staffed offices these are municipal apartments.
-  // 36 and higher are player companies, never implicit public landlords.
-  if(house.city<3){
+  if(house.city<towns.length){
    const landlord=s.firms[house.city*12+9];
    check(validFirm(landlord));landlord.cash+=60
   }else s.treasury+=60;
@@ -442,6 +443,18 @@ export function act(s,id,a,payout,spot,peers=[]){
   if(!own)w.rerouted=true;
   message=f.name+' 已改由本地货运站接货';log(s,message);break
  }
+ case 'registry':{
+  const unit=establishment(a.key,a.number,s.labour);
+  check(unit&&unit.slots>=5&&unit.sector>=3,'请选择开放招聘且设有完整班组的单位');
+  check(!s.firms.some(f=>f.registry===unit.id),'该单位已在招聘列表中');
+  check(unit.staff<unit.slots&&s.reserve>=500,'本期没有空缺');
+  check(!s.people[id].work,'请先完成当前班次');
+  const firm=newBusiness(s,unit.city,unit.sector,unit.name,'registry:'+unit.id);
+  s.reserve-=500;firm.registry=unit.id;firm.market=a.key;firm.number=a.number;
+  firm.contract=unit.city*12+sectors[unit.sector].input;
+  const index=s.firms.length-1;
+  return act(s,id,{type:'apply',firm:index,role:0},payout,spot,peers)
+ }
  case 'apply':{
   const j=sectors[f?.sector]?.jobs[a.role];
   check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
@@ -504,7 +517,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'found':{
   const name=typeof a.name==='string'&&a.name.trim();
   check(name&&name.length<=16&&!s.firms.some(g=>g.name===name),'请使用未注册的名称，最多 16 字');
-  check(Number.isInteger(a.city)&&a.city>=0&&a.city<3&&Number.isInteger(a.sector)&&a.sector>=3&&a.sector<12);
+  check(Number.isInteger(a.city)&&a.city>=0&&a.city<towns.length&&Number.isInteger(a.sector)&&a.sector>=3&&a.sector<12);
   delta=-500;newBusiness(s,a.city,a.sector,name,id);break
  }
  case 'invest':check(own&&f.open);f.cash+=100;delta=-100;break;
@@ -581,7 +594,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);
  return delta
 }
-export function view(s,id){
+export function view(s,id,focus){
  const me=s.people[id]||person(),workplace=s.firms[me.firm];
  const cases=[];
  for(const c of s.cases){
@@ -595,8 +608,8 @@ export function view(s,id){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:[0,1,2].map(i=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
-   crew:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
+   crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
 }

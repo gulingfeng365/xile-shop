@@ -1,9 +1,10 @@
+import {towns} from "../../site/city2d-jobs.js";
 import {reaction} from '../../site/city2d-reactions.js';
 import {lessonState,classmates} from '../../site/city2d-lesson.js';
 export function lessonAction(s,p,a,spot,check){
  const {city,choice}=a;
  const outside=spot?.room==='street';
- check(Number.isInteger(city)&&city>=0&&city<3&&(outside||spot?.room==='district-'+city+'-5:2'),'请先到大学二楼教室');
+ check(Number.isInteger(city)&&city>=0&&city<towns.length&&(outside||spot?.room==='district-'+city+'-5:2'),'请先到大学二楼教室');
  const rooms=s.lessons??={},q=rooms[city];
  const state=lessonState(city,q,p,s.now,spot.x,spot.y,outside?0:2);
  check(state.options.includes(choice),'课堂情况已变化，请靠近后再试');

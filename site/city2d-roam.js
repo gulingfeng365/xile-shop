@@ -63,7 +63,7 @@ export function district(i,j){
 const uses=['residential','retail','civic','office','education','residential','healthcare','retail'];
 const neighborhoods=new Map();
 layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
- const bend=[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-46],[-56,42,56,40,-38,-56]][city][n];
+ const bend=city>=3?Math.round(18*Math.sin(city+n)):[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-46],[-56,42,56,40,-38,-56]][city][n];
  neighborhoods.set(i+','+j,{city,n,bend})
 }));
 import {pairs} from './city2d-rail-land.js';
@@ -154,7 +154,7 @@ export function expand(world,years,register,survey=false){
         }else{
           p.plot.terrain=city===2?'farmland':'urban';
           p.b=city===2&&k===2||city===1&&k===3?null:{use:k===2?'residential':'retail',floors:2,
-            name:[['杏花里','文庙茶楼'],['海员公寓','码头'],['荷塘','松林民宿']][city][k-2]}
+            name:city>=3?towns[city]+(k===2?'职工公寓':'街坊商行'):[['杏花里','文庙茶楼'],['海员公寓','码头'],['荷塘','松林民宿']][city][k-2]}
         }
       }
     }
@@ -165,7 +165,7 @@ export function expand(world,years,register,survey=false){
     });
     const area=!place&&!center&&!harbor&&!shops.has(key)&&areaAt(i,j);
     const plan=area?districtPlan(i,j,area,plots,hash(key)):place;
-    if(area&&area.city<3){
+    if(area&&area.city<towns.length){
       for(const branch of [1,2]){
         const station=post(area.city,branch);
         if(station.i!==i||station.j!==j)continue;

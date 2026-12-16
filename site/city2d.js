@@ -169,7 +169,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  if(Math.hypot(point[0]-x,point[1]-y)<4400&&!car)plan(target.id);
  else{
   setWaypoint({x:point[0],y:point[1],name:target.name});
-  tell('已标记 '+target.name+'。可开车或用三城生活搭车。')
+  tell('已标记 '+target.name+'。可开车或用城市生活搭车。')
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
@@ -2791,7 +2791,7 @@ let leavingClass=false;
 function leaveClass(){
  leavingClass=true;plan('exit')
 }
-setInterval(()=>{if(!document.hidden&&/^district-[012]-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
+setInterval(()=>{if(!document.hidden&&/^district-(?:[0-9]|[1-5][0-9]|6[0-2])-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
 const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
@@ -2953,4 +2953,8 @@ society=connect(({i,j,id,name},navigate)=>{
   canvas.focus({preventScroll:true});
   society.tramPost({type:'pulse'})
  }
-},id=>watchResident(identity(id)));
+},id=>watchResident(identity(id)),()=>{
+ if(!indoor())return nearestSeat(x,y);
+ const lot=world.venues.get(here());
+ return lot?.city??lot?.address?.area?.city??metro?.city??0
+});

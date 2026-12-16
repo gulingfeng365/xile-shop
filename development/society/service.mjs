@@ -52,10 +52,10 @@ export function advanceServices(s,log){
     const n=s.npcs[city*60+branches[b].sector*5+(s.tick+b)%5];
     if(q.progress[b]>=2||n.energy<15||(n.trust+s.tick+b)%5===0)continue;
     n.memory=calls[q.kind].actions[b];n.energy-=5;
-    step(s,q,b,branches[b].names[city]+' · '+n.memory,1,log);
+    step(s,q,b,branches[b].names[city%3]+' · '+n.memory,1,log);
     if(q.result)break
    }
-  }else if(!q||s.tick%6===city||front.until===3){
+  }else if(!q||s.tick%6===city%6||front.until===3){
    add(s,city,front.alert?4:[0,1,2,3,5][(Math.floor(s.tick/6)+city)%5])
   }
  }
@@ -65,9 +65,9 @@ function leader(s,city,branch){
 }
 export function unitsView(s,id){
  const p=s.people[id];
- return [0,1,2].map(city=>{
+ return towns.map((_,city)=>{
   const q=s.districts?.[city]?.call;
-  const units=branches.map((b,i)=>({leader:leader(s,city,i)?'在任主管':b.names[city]+'（代理）'}));
+  const units=branches.map((b,i)=>({leader:leader(s,city,i)?'在任主管':b.names[city%3]+'（代理）'}));
   if(!q)return {units};
   const {people,...call}=q;
   const order=people[id];
