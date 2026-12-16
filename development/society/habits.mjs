@@ -4,6 +4,11 @@ import {illegalGoods} from '../../site/city2d-law.js';
 // Durations and effects are fictional balance parameters.
 const hour=3600000;
 import {habits as specs,flip,lights} from '../../site/city2d-habits.js';
+export function smoke(p){
+ p.tobacco--;
+ (p.habits??={}).tobacco={level:0,elapsed:0,rising:true};
+ return '吸烟后烟瘾暂时缓解，余 '+p.tobacco+' 份'
+}
 export function indulge(p,key,gain=specs[key].gain){
  const spec=specs[key];
  const map=p.habits??={};
@@ -19,13 +24,13 @@ export function habitView(p){
   const active=h.level===specs[key].limit,stage=active?1+Math.floor(h.elapsed/hour):0;
   mood-=stage*18;
   return {key,name:specs[key].name,level:h.level,limit:specs[key].limit,stage,physical:specs[key].physical>0,
-   status:!active?'未形成依赖':stage<3?'焦虑、难以集中':specs[key].physical?'强烈不适、体力和健康下降':'疲倦、烦躁、体力下降'}
+   status:!active?h.rising?'正在积累':'未满格':stage<3?'焦虑、难以集中':specs[key].physical?'强烈不适、体力和健康下降':'疲倦、烦躁、体力下降'}
  });
  return {mood:Math.max(0,mood),meters};
 }
 export function recover(p,amount){
  for(const [key,h] of Object.entries(p.habits||{})){
-  h.level-=amount;h.elapsed=0;
+  h.rising=false;h.level-=amount;h.elapsed=0;
   if(h.level<=0)delete p.habits[key]
  }
 }
@@ -34,6 +39,13 @@ export function passTime(p,dt){
  for(const [key,h] of Object.entries(p.habits||{})){
   let t=dt;
   while(t>0){
+   if(h.rising&&h.level<specs[key].limit){
+    const interval=hour/10;
+    const used=Math.min(t,interval-h.elapsed);
+    t-=used;h.elapsed+=used;
+    if(h.elapsed===interval){h.elapsed=0;h.level++}
+    continue
+   }
    const step=h.level===specs[key].limit?hour:12*hour;
    const next=(Math.floor(h.elapsed/step)+1)*step;
    const used=Math.min(t,next-h.elapsed);
@@ -47,6 +59,7 @@ export function passTime(p,dt){
      p.health=Math.max(Math.min(20,hp),hp-specs[key].physical)
     }
     if(stage<6)continue;
+    h.rising=false;
    }
    h.elapsed=0;h.level-=5;
    if(h.level<=0){delete p.habits[key];break}

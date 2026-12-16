@@ -63,3 +63,33 @@ test('Old casual play meters are retired without altering scores',()=>{
  assert.equal(habitView(p).mood,100);
  assert.equal(p.arcade.plays,1)
 });
+import {commuter} from './rail-life.mjs';
+import {connections} from '../../site/city2d-hubs.js';
+const line=connections.find(t=>t.mode==='高铁');
+test('Smoking urge grows while abstaining, illegal on board only while the law applies',()=>{
+ const {s,p}=play();
+ const doRail=op=>act(s,'guest',{type:'railLife',op,...(op==='board'?{line:line.name,from:line.path[0],to:line.path[1]}:{})});
+ assert.equal(doRail('stock'),-10);
+ doRail('smoke');passTime(p,4*hour-1);
+ assert.equal(habitView(p).mood,100);
+ passTime(p,1);assert.equal(habitView(p).mood,82);
+ delete p.armory;
+ doRail('board');doRail('smoke');
+ assert.equal(p.armory.reputation,96);
+ assert.equal(habitView(p).mood,100);
+ s.statutes={railSmoke:{enabled:false}};
+ doRail('smoke');assert.equal(p.armory.reputation,96);
+ assert.throws(()=>act(s,'guest',{type:'railLife',op:'board',line:'fabricated'}))
+});
+test('Same rider can wait, break the rule or learn from a warning. No repeat per service',()=>{
+ const s=create(0),from=line.path[0];
+ commuter(s,line,from);
+ const n=Object.values(s.railPassengers)[0];
+ s.now+=hour;n.impulse=0;
+ assert.match(commuter(s,line,from,()=>.45),/下车/);
+ s.now+=hour;n.impulse=1;
+ assert.match(commuter(s,line,from,()=>.45),/制止/);
+ commuter(s,line,from,()=>0);
+ assert.equal(n.railWarnings,1);
+ assert.equal(n.tobacco,2)
+});

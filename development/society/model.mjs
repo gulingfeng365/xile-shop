@@ -1,3 +1,4 @@
+import {railAction} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
 import {peerExchange} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
@@ -340,6 +341,8 @@ export function act(s,id,a,payout,spot,peers=[]){
   delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
+ case 'railLife':
+  [delta,message]=railAction(s,p,a,check);p.habitAt??=s.now;break;
  case 'habit':
   check(!p.tram,'请先结束值乘');
   message=habitAction(p,a,check,s.now);p.habitAt??=s.now;break;

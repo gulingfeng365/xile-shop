@@ -1901,6 +1901,7 @@ function button(label,action){
 }
 function transportTime(){return society?.live()?society.sceneTime()/50:performance.now()}
 const openTransit=transport({
+ railLife:a=>society.compete({type:'railLife',...a}),
  clock:transportTime,
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),

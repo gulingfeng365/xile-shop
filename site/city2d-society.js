@@ -465,6 +465,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(meters.length)action(habit,'医院护理 · 12 元 · 各项瘾力 −45','clinic',{firm:city*12+4});
     el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
+    action(habit,'购买烟草 · 5 份 / 10 元','railLife',{op:'stock'});
+    if(me.tobacco)action(habit,'吸烟 · 余 '+me.tobacco+' 份 · 此后烟瘾会逐渐升高','railLife',{op:'smoke'});
     const level=me.console?.level||0;
     el(habit,'p','掌机 · 熄灯街区 第 '+(level+1)+' 关。按一格，自己和上下左右切换，全部熄灭即可过关。连续操作每秒 +1，上限 '+habits.console.limit+'。');
     const grid=el(habit,'div');

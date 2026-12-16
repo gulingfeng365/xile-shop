@@ -1,6 +1,6 @@
 import {illegalGoods} from './city2d-law.js';
 
-export const habits={console:{name:'电子游戏',limit:600,gain:1,physical:0},coffee:{name:'餐后咖啡',limit:120,gain:20,physical:0},
+export const habits={tobacco:{name:'烟瘾',limit:40,physical:2},console:{name:'电子游戏',limit:600,gain:1,physical:0},coffee:{name:'餐后咖啡',limit:120,gain:20,physical:0},
  ...Object.fromEntries(Object.entries(illegalGoods).map(([key,{name}],i)=>[key,{name,limit:[30,20,10][i],gain:10,physical:4+2*i}]))};
 
 // 3×3 lights. Every level starts from an explicit combination of legal moves.

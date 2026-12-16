@@ -100,7 +100,7 @@ export function itinerary(from,to,network=lines){
  if(!path)return;
  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
 }
-export function transport({clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
@@ -194,9 +194,29 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
+  let journey;
+  if(line.mode==='高铁'&&railLife){
+   journey=railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
+   const scene=note('车厢里 · '+line.name);
+   Promise.resolve(journey).then(r=>{
+    if(!r?.me?.railJourney||!scene.isConnected)return;
+    scene.textContent=r.me.railJourney.scene;
+    const ban=r.law.statutes.find(t=>t.id==='railSmoke')?.enabled;
+    if(r.me.tobacco){
+     const light=btn(panel,ban?'车内吸烟 · 违法，乘务员会制止':'车内吸烟',async()=>{
+      light.disabled=true;
+      const reply=await railLife({op:'smoke',line:line.name});
+      scene.textContent=reply?.error||reply?.me?.history[0]||'正在同步，请稍后再试';
+      light.disabled=!reply?.me?.tobacco&&!!reply?.me
+     });
+     btn(panel,'忍到下车',()=>{light.remove();scene.textContent='把烟收起来，望着车窗外。'})
+    }
+   })
+  }
   let alight=false;
   const exit=btn(panel,'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
   function next(){
+   if(journey)Promise.resolve(journey).then(r=>{if(r?.me?.railJourney)railLife({op:'arrive',line:line.name})});
    trip.shift();from=leg.to;
    if(!trip.length||alight){
     trip=null;dialog.close();arrive(stops.get(from),line.mode);return

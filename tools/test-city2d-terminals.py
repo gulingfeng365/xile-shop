@@ -42,6 +42,9 @@ with sync_playwright() as pw:
             hit(dialog.locator('button').filter(has_text='→ '+destination))
             assert mode in dialog.locator('section').first.inner_text()
             choose('上车出发')
+            if mode=='高铁':
+                choose('车内吸烟 · 违法，乘务员会制止')
+                dialog.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
             photo(mode+'-ride')
             page.wait_for_selector('#transport:not([open])',state='attached')
             assert destination in page.inner_text('#status'),page.inner_text('#status')
@@ -50,6 +53,12 @@ with sync_playwright() as pw:
             page.wait_for_selector('#game[data-location=street]')
             assert not errors,errors
             print(width,departure,destination,'OK',flush=True)
+        hit(page.locator('#civic'))
+        page.wait_for_selector('#society output:has-text("试玩银行")')
+        hit(page.locator('#society nav button').nth(3))
+        hit(page.get_by_role('button',name='购买烟草',exact=False))
+        page.wait_for_selector('#society button:has-text("吸烟 · 余 5")')
+        page.evaluate("document.querySelector('#society').close()")
         ride('高铁','喜乐西站','松泽湖站','检票口')
         ride('航空','松泽林溪机场','云埠海湾机场','登机口')
         hit(page.locator('#mobility'))
