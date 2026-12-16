@@ -840,6 +840,7 @@ function draw(t){
   canvas.dataset.witnesses=talking.length;
   daily.reactions(crowd,players,talking,t);
   canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
+  if(!stimuli.length&&!lesson?.line)daily.ambient(crowd,now,talking,t,x,y);
   nearbyPerson=null;
   if(!car&&!cab&&!bridgeRide&&!paused()&&!path.length&&!scene&&!near()){
    let best=58;
@@ -1270,7 +1271,7 @@ function routineOptions(p){
  const menu=$('rides');
  const info=document.createElement('div');
  info.className='strollInfo';
- info.textContent=(bond?bond.memory+' · 交情 '+bond.trust:'初次见面')+'\n'+p.reply;
+ info.textContent=(bond?bond.memory+' · 交情 '+bond.trust:'初次见面')+'\n'+p.reply+(p.recent?'\n近况 · '+p.recent:'');
  menu.prepend(info);
  menu.append(button('跟着走',()=>watchResident(identity(p.id))));
  const nearby=Math.hypot(p.x-x,p.y-y)<155;
@@ -2290,8 +2291,26 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
   if(!data)return actions;
+  if(selected?.peer&&group==='language'){
+   const alias=selected.alias,link=data.me.social?.[alias];
+   const offer=(label,op,index)=>actions.push({label,command:{type:'social',op,index,alias,until:link?.until}});
+   if(link?.until>data.now){
+    const title=hobbies[link.index].name;
+    if(link.incoming){
+     offer('接受邀约 · '+title,'accept');
+     offer('婉拒邀约','decline')
+    }else offer('撤回邀约 · '+title,'withdraw')
+   }else for(const [index,h] of hobbies.entries())offer('单独邀请 · '+h.name,'invite',index)
+  }
   if(selected?.peer&&selected.joinUntil&&group==='scene')
    actions.push({label:'加入旅伴 · '+hobbies[selected.hobby].name,command:{type:'leisure',op:'join',index:selected.hobby,alias:selected.alias,until:selected.joinUntil}});
+  if(selected?.worker&&group==='language'){
+   const id=selected.id,offer=data.me.social?.[id];
+   if(offer?.incoming&&offer.until>data.now){
+    for(const [label,reply] of [['接受邀约 · '+hobbies[offer.index].name,'accept'],['婉拒邀约','decline']])
+     actions.push({label,command:{type:'outing',op:'answer',resident:id,until:offer.until,reply}})
+   }else actions.push({label:'听听对方想做什么',command:{type:'outing',op:'propose',resident:id}})
+  }
   if(selected?.activity&&group==='language'){
    for(const {label,index} of availableTopics(data.me.streetBonds?.[selected.id]))
     actions.push({label,command:{type:'outing',op:'topic',resident:selected.id,index}})
@@ -2350,7 +2369,10 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())}),()=>society?.live());
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
+ society?.refreshResidents();
+ if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
+});
 society=connect(({i,j,id,name},navigate)=>{
   if(inDetention()){tell('当前在羁押区。');return}
   bridgeRide=null;delete canvas.dataset.height;

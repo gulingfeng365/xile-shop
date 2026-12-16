@@ -89,3 +89,38 @@ test('Contact, invitation, early arrival and actual reunion with a resident',()=
  assert.equal(bond.appointment,undefined);
  assert.equal(bond.trust,2);
 });
+test('Scheduled relatives play together only when they meet, with matching albums',()=>{
+ const s=create(start);
+ advance(s,start+3*86400000);
+ let shared=0;
+ for(const [i,n] of s.npcs.entries()){
+  for(const [id,link] of Object.entries(n.social||{})){
+   assert.equal(link.until,0);
+   if(link.affinity>0){
+    const partner=s.npcs[identity(id).index];
+    assert.equal(partner.social['civic-'+i].affinity,link.affinity);
+    assert.ok(n.leisure.album.some(a=>a.line.startsWith('和')));
+    shared++
+   }
+  }
+ }
+ assert.ok(shared>0)
+});
+test('Peer activity requires an explicit answer from the right player in range',()=>{
+ const s=create(start);
+ const send=(id,op,extra={})=>{
+  const other=id==='one'?'two':'one';
+  act(s,id,{type:'social',op,index:2,alias:other,...extra},null,{...home,alias:id},[{actor:other,alias:other,x:170,y:205}])
+ };
+ send('one','invite');
+ const until=s.people.two.social.one.until;
+ assert.throws(()=>send('one','accept',{until}));
+ assert.throws(()=>send('two','accept',{until:until+1}));
+ send('two','decline',{until});
+ assert.equal(s.people.one.leisure,undefined);
+ assert.throws(()=>send('two','accept',{until}));
+ advance(s,s.now+1000000);
+ send('two','invite');
+ send('one','accept',{until:s.people.one.social.two.until});
+ for(const p of Object.values(s.people))assert.equal(p.leisure.skills[2].together,1)
+});

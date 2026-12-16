@@ -1,6 +1,7 @@
 // Presence is separate from the economic clock and transactions. Hide stale
 // peers after loss of connectivity and never render a different room/floor.
-export function neighborhood(position,enabled){
+export function neighborhood(position,enabled,onSocial){
+ let socialAt;
  const endpoint='/api/world/society/presence',peers=new Map();
  function notifyCourt(active){
   const phone=document.getElementById('streetPhone');
@@ -29,6 +30,10 @@ export function neighborhood(position,enabled){
    if(!response.ok){notifyCourt(false);peers.clear();return}
    const result=await response.json();
    if(ticket!==sequence)return;
+   if(result.socialAt!=null&&result.socialAt!==socialAt){
+    socialAt=result.socialAt;
+    onSocial?.(result.invitation)
+   }
    signals=(result.signals||[]).filter(e=>e.room===sample.room);
    legal=(result.legalEvents||[]).filter(e=>e.room===sample.room);
    routines=result.routines||{};

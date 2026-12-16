@@ -1,3 +1,4 @@
+import {peerExchange} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
 import {planDay,runErrands} from './daybook.mjs';
@@ -297,6 +298,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
+ else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person);
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log);

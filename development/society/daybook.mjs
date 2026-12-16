@@ -1,3 +1,9 @@
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {locate} from '../../site/city2d-routine.js';
+let dailyMap;
+import {exchange} from './social.mjs';
+import {favorite} from '../../site/city2d-leisure.js';
 // Decisions made before leaving work remain fixed for the walk. Each sale
 // replaces one unit of background demand, including across long offline gaps.
 import {decide} from './life.mjs';
@@ -57,6 +63,21 @@ function knock(s,p,n,at){
   !inCustody(relative.armory?.case)&&!(relative.knockedOutUntil>at)&&!(relative.coverUntil>s.tick);
  if(met){
   decide(s,n,p,at,'visit');
+  // The schedule has put both relatives in the same apartment.
+  dailyMap??=expand(region(simulate(0)),0,()=>{});
+  const crew=s.npcs.slice(p.firm*5,p.firm*5+5),companies=[];
+  companies[p.firm]={open:true,crew};
+  const guest={actor:n,id:p.id,name:p.name,spot:locate(dailyMap,p,at,companies,s.routines)};
+  const owner={actor:relative,id:host.id,name:host.name,spot:locate(dailyMap,host,at,companies,s.routines)};
+  const skip=Symbol(),check=ok=>{if(!ok)throw skip};
+  try{
+   const index=favorite(p.seed);
+   exchange(at,guest,owner,{op:'invite',index},check);
+   const accept=relative.energy>=25&&(host.seed+Math.floor(at/day))%4!==0;
+   const message=exchange(at,owner,guest,{op:accept?'accept':'decline',until:relative.social[p.id].until},check);
+   n.daily??={};relative.daily??={};
+   n.daily.last=host.name+' · '+message;relative.daily.last=p.name+' · '+message
+  }catch(e){if(e!==skip)throw e}
   n.energy=Math.min(100,(n.energy??75)+4);
   relative.energy=Math.min(100,(relative.energy??75)+4);
   relative.memory=p.name+'来家里坐了一会儿，一起聊了今天的事。';

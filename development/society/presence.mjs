@@ -36,7 +36,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
-  p.seen,json_extract(o.detail,'$.onlineSince') AS onlineSince
+  json_extract(e.body,'$.social') AS social,p.seen,json_extract(o.detail,'$.onlineSince') AS onlineSince
   FROM (SELECT ? AS actor) u
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
   LEFT JOIN society_presence p ON p.actor=u.actor
@@ -89,7 +89,9 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
  const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
   .map(({actor,...e})=>e);
  const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
- return {alias:row.alias,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
+ const social=JSON.parse(own?.social||'{}');
+ const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
+ return {alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
   const {onlineSince,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
   if(leisure&&!p.vehicle){

@@ -1,3 +1,4 @@
+import {exchange} from './social.mjs';
 import {topics,contactLine} from '../../site/city2d-life.js';
 import {favorite,hobbies,project} from '../../site/city2d-leisure.js';
 import {recordHobby} from './leisure.mjs';
@@ -73,6 +74,23 @@ export function outingAction(s,p,a,spot,check,quote){
   return remember('谢谢你陪我到'+join.destination+'。',earned?1:0);
  }
  check(!(bond.next>s.now),'请等对方说完');
+ if(a.op==='propose'||a.op==='answer'){
+  check(n&&spot.alias,'需要一位在场的常驻职工');
+  const npc={actor:n,id,name,spot:q},human={actor:p,id:spot.alias,name:'街坊',spot};
+  if(a.op==='propose'){
+   if(bond.trust<0||n.energy<25||q.activity==='代班')return remember('我想先忙完，改天吧。',0);
+   const index=favorite(q.seed);
+   exchange(s.now,npc,human,{op:'invite',index},check);
+   return remember('要不要一起'+hobbies[index].action+'？到语言面板回复我吧。',0)
+  }
+  check(['accept','decline'].includes(a.reply),'请确认是否参加');
+  const message=exchange(s.now,human,npc,{op:a.reply,until:a.until},check);
+  if(a.reply==='accept'){
+   pause(s,q,'一起'+hobbies[p.social[id].index].action,15,check);
+   s.routines[id].hobby=p.social[id].index
+  }
+  return remember(message,0)
+ }
  if(a.op==='topic'){
   const k=a.index;
   check(Number.isInteger(k)&&k>=0&&k<topics.length,'请选择话题');

@@ -333,7 +333,12 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   const picker=document.createElement('select');
   picker.setAttribute('aria-label','互动对象');
   picker.add(new Option(nearby.length?'选择附近的人':'附近暂时没有人',''));
-  for(const p of nearby)picker.add(new Option(p.name+' · '+(p.peer?(p.joinUntil?'邀请一起'+hobbies[p.hobby].action:'玩家'):p.job||'街坊'),p.id));
+  for(const p of nearby){
+   const invite=data?.me.social?.[p.id];
+   const label=invite?.incoming&&invite.until>data.now?'邀你一起'+hobbies[invite.index].name:
+    p.peer?(p.joinUntil?'邀请一起'+hobbies[p.hobby].action:'玩家'):p.job||'街坊';
+   picker.add(new Option(p.name+' · '+label,p.id))
+  }
   picker.value=selected?.id||'';picker.disabled=!nearby.length;
   picker.onchange=()=>{
    gestures(nearby.find(p=>p.id===picker.value),group);
@@ -376,11 +381,29 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   }
   for(const p of players)if(p.emote&&emotes[p.emote])talking.push({...p,speech:emotes[p.emote][1]})
  }
+ // A resident's independent gesture is keyed by world time. Re-entering
+ // the street cannot restart it. Never overwrite an interaction or a rush.
+ function ambient(crowd,now,talking,t,x,y){
+  if(!Number.isFinite(now))return;
+  const secs=now/50000;
+  for(const p of crowd){
+   if(!p.activity||p.gesture||p.witness||p.hobby!=null||p.speech||!Number.isInteger(p.seed))continue;
+   const phase=secs+Math.abs(p.seed%83);
+   if(phase%83>=4)continue;
+   const moving=Math.abs(p.step||0)>.01;
+   const choices=moving?['wave','point','phone','look']:['stretch','phone','look','dance','cheer'];
+   const key=choices[(Math.floor(phase/83)+Math.abs(p.seed))%choices.length];
+   const action=pose(key,t);
+   p.gesture=action.gesture;p.wave=action.wave;
+   if(!talking.length&&Math.hypot(p.x-x,p.y-y)<138)
+    talking.push({...p,speech:key==='phone'&&p.recent?p.recent.slice(0,17):emotes[key][1]})
+  }
+ }
  function depart(){
   menu('提前离开课堂','可以向讲师请假，也可以溜走。未经请假会记一次缺勤。');
   choices.append(button('请假离开',()=>gestures(null,groups[2])),button('逃课',()=>gestures(null,groups[3])))
  }
- return {gestures,update,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
+ return {gestures,update,ambient,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
 }
 
 export function parcel(c,i){
