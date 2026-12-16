@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEconomy, registerEnterprise, recordTransaction, advanceMonth, advanceMonths, validateEconomy } from './economy.mjs';
+import { createEconomy, registerEnterprise, recordTransaction, advanceMonth, advanceMonths, validateEconomy, economySummaryTables } from './economy.mjs';
 
 function fixture() {
   return createEconomy({
@@ -25,19 +25,37 @@ test('recorded transaction is idempotent and feeds the next period', () => {
   state = recordTransaction(state, { eventId: 'sale-1', periodKey: 'month:1', kind: 'sale', amount: 2400, industry: 'manufacturing', enterpriseId: 'factory-1' });
   const replay = recordTransaction(state, { eventId: 'sale-1', periodKey: 'month:1', kind: 'sale', amount: 2400, industry: 'manufacturing', enterpriseId: 'factory-1' });
   assert.deepEqual(replay, state);
-  assert.throws(() => recordTransaction(state, { eventId: 'sale-1', periodKey: 'month:1', kind: 'sale', amount: 2401, industry: 'manufacturing' }), /conflict/);
+  assert.throws(() => recordTransaction(state, { eventId: 'sale-1', periodKey: 'month:1', kind: 'sale', amount: 2400, industry: 'services', enterpriseId: 'factory-1' }), /conflict/);
+  assert.throws(() => recordTransaction(state, { eventId: 'sale-1', periodKey: 'month:2', kind: 'sale', amount: 2400, industry: 'manufacturing', enterpriseId: 'factory-1' }), /conflict/);
   const next = advanceMonth(state, { periodKey: 'month:1', demandByIndustry: { manufacturing: 10000 } });
   assert.equal(next.history.length, 1);
+  assert.equal(next.history[0].recordedSales, 2400);
+  assert.equal(next.indicators.consumption, 2400);
   assert.ok(next.history[0].nominalGdp >= 0);
   assert.equal(validateEconomy(next).ok, true);
 });
 
 test('period retry does not duplicate a month', () => {
   const state = fixture();
-  const first = advanceMonth(state, { periodKey: 'month:1' });
-  const retry = advanceMonth(first, { periodKey: 'month:1' });
+  const inputs = { periodKey: 'month:1', demandByIndustry: { services: 1000 } };
+  const first = advanceMonth(state, inputs);
+  const retry = advanceMonth(first, inputs);
   assert.deepEqual(retry, first);
   assert.equal(first.periodIndex, 1);
+  assert.throws(() => advanceMonth(first, { periodKey: 'month:1', demandByIndustry: { services: 1001 } }), /period input conflict/);
+});
+
+test('wage receipts deduplicate by event and period while later periods remain separate', () => {
+  let state = fixture();
+  const january = { eventId: 'wage-2026-01', periodKey: '2026-01', kind: 'wage', amount: 40, currency: 'federal-credit', currencyUnit: 'major', worldMs: 1000 };
+  state = recordTransaction(state, january);
+  state = recordTransaction(state, { ...january });
+  assert.equal(state.events.length, 1);
+  state = recordTransaction(state, { ...january, eventId: 'wage-2026-02', periodKey: '2026-02', amount: 55, worldMs: 2000 });
+  const february = advanceMonth(advanceMonth(state, { periodKey: '2026-01' }), { periodKey: '2026-02' });
+  assert.equal(february.history[0].recordedWages, 40);
+  assert.equal(february.history[1].recordedWages, 55);
+  assert.equal(february.events.length, 2);
 });
 
 test('causal demand can raise output and employment while losses can bankrupt', () => {
@@ -67,4 +85,18 @@ test('enterprise registration is separate from period processing', () => {
   assert.ok(next.enterprises['new-co']);
   assert.equal(next.indicators.enterpriseCount, 4);
   assert.equal(validateEconomy(next).ok, true);
+});
+
+test('review tables reconcile employment, payroll and GDP subtotals', () => {
+  const state = advanceMonth(fixture(), { periodKey: '2026-01', demandByIndustry: { services: 10000, manufacturing: 8000 } });
+  const tables = economySummaryTables(state);
+  const industries = tables.employment.filter(row => row.level === 'industry');
+  const gdpIndustries = tables.gdp.filter(row => row.level === 'industry');
+  const round = value => Math.round(value * 1e5) / 1e5;
+  assert.equal(tables.periodKey, '2026-01');
+  assert.equal(industries.reduce((total, row) => total + row.employment, 0), tables.employment[0].employment);
+  assert.equal(round(industries.reduce((total, row) => total + row.payroll, 0)), round(tables.employment[0].payroll));
+  assert.equal(round(gdpIndustries.reduce((total, row) => total + row.nominalGdp, 0)), round(tables.gdp[0].nominalGdp));
+  assert.equal(round(gdpIndustries.reduce((total, row) => total + row.realGdp, 0)), round(tables.gdp[0].realGdp));
+  assert.ok(tables.gdp.some(row => row.level === 'enterprise' && row.id === 'service-1'));
 });
