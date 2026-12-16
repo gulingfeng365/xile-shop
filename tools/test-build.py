@@ -82,6 +82,10 @@ def exercise(browser, touch, shared):
 
     def measure(name):
         p.wait_for_timeout(800)
+        cdp.send("Performance.enable")
+        def metrics():
+            return {m["name"]:m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
+        start = metrics()
         result = p.evaluate("""()=>new Promise(resolve=>{
             const intervals=[], start=performance.now();
             let previous=start;
@@ -96,6 +100,11 @@ def exercise(browser, touch, shared):
             }
             requestAnimationFrame(tick)
         })""")
+        end = metrics()
+        result["mainTaskPct"] = round(100*(end["TaskDuration"]-start["TaskDuration"]) /
+                                     (end["Timestamp"]-start["Timestamp"]),1)
+        result["scenePeople"] = p.get_attribute("#game","data-people")
+        result["furniture"] = len(read()["plan"]["items"])
         result["heapMiB"] = round(cdp.send("Runtime.getHeapUsage")["usedSize"]/2**20, 1)
         print(mode, name, result, flush=True)
 

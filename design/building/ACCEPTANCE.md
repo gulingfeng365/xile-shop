@@ -11,6 +11,7 @@ export LIFE_DIR=/tmp/build-evidence
 CITY_NATIONAL=0 node tools/with-society-preview.mjs python tools/test-build.py
 CITY_NATIONAL=0 node tools/with-society-preview.mjs python tools/test-build-sync.py
 CITY_NATIONAL=0 BUILD_TOUCH=1 node tools/with-society-preview.mjs python tools/test-build-sync.py
+CITY_NATIONAL=0 node tools/with-society-preview.mjs python tools/test-build-portrait.py
 CITY_NATIONAL=1 node tools/with-society-preview.mjs python tools/test-build-site.py
 CITY_NATIONAL=1 MOBILE=1 node tools/with-society-preview.mjs python tools/test-build-site.py
 CITY_NATIONAL=0 BUILD_PERF=1 node tools/with-society-preview.mjs python tools/test-build.py
@@ -34,3 +35,26 @@ CITY_NATIONAL=1 DEST=39 ENDURANCE=1 node tools/with-society-preview.mjs python t
 21:24:43–22:55:55 UTC，1280×844，约 148.8 公里，99 km/h 巡航、停车再出发、跨路段、抵达松塘市栈桥商街，脚本成功退出。未跳时。独立几何测试在 25295 个街区对 252218 棵树逐个采样树干碰撞区域九点，未发现占用受检车道。建设街区的 1528 棵保留，树冠与阴影仍可能覆盖路面。
 
 [路上](evidence/road.png) · [到达](evidence/road-arrival.png) · [每分钟采样](evidence/road.csv)。91 个样本中预览 RSS 最大 323680 KiB，累计 CPU 到最后一次为 64.29 秒。Chromium 同组进程 RSS 求和最大 1198680 KiB，可能重复计入共享页。最大单个 Chromium 进程从首次 385524 增至到站前 532884 KiB，到站采样为 684036 KiB。进程组累计 CPU 末次 4001 秒。数据表明内存上升，仍需往返测试和堆快照区分缓存、到站加载与泄漏。
+
+## 地块施工
+
+桌面 1320×850 和触控 844×390 均在 road-962793970 完成图纸保存和加载、屋顶和逐层立面、撤销重做、上下层不同轮廓、楼梯和电梯、预览与街景各 16 个旋转档位。实际等待施工后从街面进入，二层换地板并购置盆栽，一层无家具，重返二层能找到同一编号。收纳、恢复饰面、出售、回到改建界面检查两层不同外观，拆除后等地块重新空置，再提交新的建造请求。首次建造 revision 1，重建请求 revision 3。脚本未等待第二栋竣工，未在浏览器提交改建工程，服务端另测改建和占用拒绝。
+
+[设计](evidence/plot-design.png) · [施工](evidence/plot-construction.png) · [竣工后街景](evidence/plot-street-6.png) · [二层](evidence/plot-upper.png) · [横屏装修](evidence/plot-touch-interior.png)
+
+## 室内前台采样
+
+4 秒单次 requestAnimationFrame 回调间隔。游戏的可见人物计数为 1，7 件家具，只取当前室内，画面没有室外楼群。编辑器静置，未持续拖动。TaskDuration 比值为渲染主线程任务耗时占采样窗口比例，非整机 CPU 占用。堆为 CDP Runtime.getHeapUsage 的采样值。
+
+| 场景 | 回调 Hz | P95 毫秒 | 主线程任务 | JS 堆 MiB |
+| --- | ---: | ---: | ---: | ---: |
+| 桌面生活 | 60.1 | 17.4 | 11.7% | 21.4 |
+| 桌面装修 | 60.2 | 17.0 | 3.9% | 22.1 |
+| 横屏生活 | 60.2 | 17.7 | 9.4% | 22.5 |
+| 横屏装修 | 60.2 | 17.0 | 3.8% | 23.2 |
+
+## 竖屏和回归
+
+- 390×844 竖屏触控，1.5 倍放大并复制沙发，撤销回到零支出，重做、恢复原倍率并确认。余额 2000 到 1320，两个编号不同。关闭原浏览器上下文，另一访客读到相同设计、独立余额及空的已购清单。[竖屏复制](evidence/build-portrait-copy.png) · [另一访客进入](evidence/build-portrait-reopen.png)
+- 政策、社会生活、角色、视角和预览回收 43 项通过，含成功、失败、中断、父进程丢失及空闲退出。加上 BUILD 41 项和全国 51 项，共 135 项 Node 测试。三个命令分别执行，地理校验和 Chromium 脚本另计。
+- 初次双客户端 100 轮请求正确完成，但系统没有提供 /proc/PID/task/PID/children，未得到有效的服务器进程采样。已改为查找同一托管父进程下的预览子进程，实测内存页大小，扩展至 1000 轮复验。仅测回环地址、内存 SQLite 和两个隔离账户。
