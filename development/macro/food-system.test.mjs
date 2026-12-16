@@ -10,6 +10,21 @@ const base = () => createFoodSystem({
   }]
 });
 
+const geoInput = (overrides = {}) => ({
+  schema: 'xile-geo-resource/1', version: 1, geoVersion: 'XL-GEO-1.0-rc1',
+  sourceRevision: 'candidate-geo-snapshot-r1', eventId: 'geo-static-2026-01', worldMs: 0,
+  status: 'candidate', units: { area: 'km2', stock: 'tonne', yield: 'tonne/ha/year' },
+  districts: { central: { resource: '风能', crop: '稻米', agricultureAreaKm2: 12, yieldTonnesPerHaYear: 3.5 } },
+  ...overrides
+});
+
+const lifeInput = (capacityTonnesPerMonth) => ({
+  schema: 'xile-life-freight/1', version: 1, sourceRevision: 'life-capacity-candidate-r1',
+  eventId: `life-freight-${capacityTonnesPerMonth}`, worldMs: 1, status: 'candidate',
+  units: { capacity: 'tonne/month', distance: 'km', cost: 'index-points/100 per tonne-km' },
+  regions: { central: { capacityTonnesPerMonth, routeKm: 10, logisticsCostIndex: 200 } }
+});
+
 test('creates a bounded food system with an auditable national summary', () => {
   const state = base();
   assert.equal(state.schema, 'xile-food/1');
@@ -68,5 +83,59 @@ test('summary is a stable aggregate interface', () => {
   assert.equal(summary.periodKey, '2026-02');
   assert.equal(summary.foodSecurity, 1);
   assert.equal(typeof summary.importDependency, 'number');
+});
+
+test('candidate GEO agriculture fields set hectares, yield, crop and resource metadata', () => {
+  const state = createFoodSystem({
+    periodKey: '2026-01', geoInput: geoInput(),
+    regions: [{ id: 'central', population: 1000, storageCapacity: 100, inventory: 0, importCapacity: 100 }]
+  });
+  assert.equal(state.regions.central.arableLand, 1200);
+  assert.equal(state.regions.central.cultivatedLand, 840);
+  assert.equal(state.regions.central.yieldPerHectare, 3.5);
+  assert.equal(state.regions.central.crop, '稻米');
+  assert.equal(state.regions.central.resource, '风能');
+  assert.equal(state.units.stock, 'tonne');
+  assert.equal(state.inputSources.geo.status, 'candidate');
+});
+
+test('LIFE monthly freight capacity caps imports and records abstract route cost', () => {
+  const state = createFoodSystem({
+    periodKey: '2026-01', regions: [{ id: 'central', population: 1000, arableLand: 0, cultivatedLand: 0, yieldPerHectare: 0, storageCapacity: 100, inventory: 0, importCapacity: 100 }]
+  });
+  const outageInput = { policy: { autoImport: false }, regions: { central: { weatherIndex: 0, imports: 100 } }, lifeTransport: lifeInput(0) };
+  const outage = advanceFoodMonth(state, '2026-02', outageInput);
+  const row = outage.state.regions.central;
+  assert.equal(row.last.imports, 0);
+  assert.ok(row.last.shortage > 0);
+  assert.equal(row.last.endingInventory, 0);
+  assert.equal(outage.state.national.routeCostUnits, 0);
+  const replay = advanceFoodMonth(outage.state, '2026-02', outageInput);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.state, outage.state);
+
+  const constrained = advanceFoodMonth(state, '2026-02', {
+    policy: { autoImport: false }, regions: { central: { weatherIndex: 0, imports: 100 } }, lifeTransport: lifeInput(5)
+  });
+  assert.equal(constrained.state.regions.central.last.imports, 5);
+  assert.equal(constrained.state.regions.central.last.shortage, 15);
+  assert.equal(constrained.state.national.transportedTonnes, 5);
+  assert.equal(constrained.state.national.routeCostUnits, 100);
+  assert.equal(constrained.state.units.routeCost, 'abstract-logistics-cost-unit');
+  const flow = constrained.state.regions.central.last;
+  assert.ok(Math.abs(flow.inventoryBefore + flow.production + flow.imports - flow.exports - flow.spoilage - flow.servedDemand - flow.waste - flow.endingInventory) < 1e-5);
+});
+
+test('food input rejects invalid candidate versions, units, regions and negative flows', () => {
+  assert.throws(() => createFoodSystem({
+    geoInput: geoInput({ geoVersion: 'XL-GEO-9.0' }), regions: [{ id: 'central', population: 1 }]
+  }), /candidate XL-GEO version/);
+  assert.throws(() => createFoodSystem({
+    geoInput: geoInput({ units: { area: 'hectare', stock: 'tonne', yield: 'tonne/ha/year' } }), regions: [{ id: 'central', population: 1 }]
+  }), /units.area/);
+  const state = base();
+  assert.throws(() => advanceFoodMonth(state, '2026-02', { regions: { central: { imports: -1 } } }), /valid range/);
+  assert.throws(() => advanceFoodMonth(state, '2026-02', { lifeTransport: lifeInput(-1) }), /valid range/);
+  assert.throws(() => advanceFoodMonth(state, '2026-02', { lifeTransport: { ...lifeInput(10), regions: { unknown: { capacityTonnesPerMonth: 10, routeKm: 1, logisticsCostIndex: 100 } } } }), /unknown region/);
 });
 
