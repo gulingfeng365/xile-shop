@@ -108,12 +108,18 @@ def exercise(a, b):
         .map(k=>JSON.parse(localStorage.getItem(k)))""")
     assert stale in drafts, "Stale edits must survive closing the editor"
     assert read(b)["plan"] == current["plan"]
+    press(b, "#decorate")
+    press(b, "合并冲突草稿")
+    for material, value in [("墙纸","薄荷"),("天花板","象牙")]:
+        expect(b.locator("#atelier").get_by_role("button", name=material, exact=True)).to_contain_text(value)
+    press(b, "存为图纸")
+    press(b, "退出")
     press(b, "#action")
     enter(b, 102)
     press(b, "#decorate")
-    press(b, "天花板")
+    press(b, "套用图纸")
     second = submit(b, 1, unit=102)
-    assert second["plan"]["ceiling"] == 1
+    assert second["plan"]["ceiling"] == 1 and second["plan"]["paper"] == 1
     assert read(a) == current
     synced(a, 2)
 

@@ -1,3 +1,4 @@
+import {combine,designOf,fitDesign} from './city2d-build-draft.js';
 import {catalog,rect} from './city2d-build-model.js';
 
 
@@ -30,6 +31,7 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
  const top=d.querySelector('.row'),foot=d.querySelector('.foot'),msg=d.querySelector('output');
  const undo=[],redo=[],modes=new Map();
  let plan=copy(base),selected='',tool='移动',drag,busy=false,step=6,pending,slot='甲';
+ let zoom=1,offsetX=0,offsetY=0;
  const objects=()=>[...plan.items,...plan.walls];
  const chosen=()=>objects().find(o=>o.id===selected);
  const note=(text,error=false)=>{msg.textContent=text;msg.classList.toggle('error',error)};
@@ -47,6 +49,7 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
   note(hint||'点选或拖动家具和隔墙')
  }
  function draw(){
+  ctx.save();ctx.setTransform(zoom,0,0,zoom,offsetX,offsetY);
   paint(ctx,plan);
   const o=chosen();
   if(o&&!o.stored){
@@ -54,6 +57,7 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
    ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(x-4,y-4,w+8,h+8);
    ctx.strokeStyle='#146756';ctx.lineWidth=3;ctx.setLineDash([6,3]);ctx.strokeRect(x-4,y-4,w+8,h+8);ctx.restore()
   }
+  ctx.restore()
  }
  const key=()=>['xile.build',unit,revision,slot].join('.');
  function save(auto=false){
@@ -130,6 +134,20 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
   const o=chosen();if(!o||o.kind)return note('请选中带门的隔墙');
   change(()=>{o.door=null},'已封门')
  });
+ btn(tools,'复制',()=>{
+  const o=chosen();
+  if(!o?.kind||o.stored)return note('选中一件家具后点复制');
+  mode('复制','点地面放置同款 · 新购 ¥'+catalog[o.kind].price)
+ });
+ btn(tools,'缩放 1×',()=>{}).onclick=e=>{
+  if(busy||drag)return;
+  zoom=zoom===1?1.5:zoom===1.5?2:1;
+  const o=chosen(),[x,y,w,h]=o&&!o.stored?box(o):[420,280,0,0];
+  offsetX=clamp(420-(x+w/2)*zoom,840*(1-zoom),0);
+  offsetY=clamp(280-(y+h/2)*zoom,560*(1-zoom),0);
+  e.currentTarget.textContent='缩放 '+zoom+'×';draw();
+  mode('移动',zoom>1?'拖动空白处平移视图':'已恢复全景')
+ };
  const grid=document.createElement('select');grid.setAttribute('aria-label','吸附精度');
  for(const [label,n] of [['自由',1],['0.1 m',2.4],['0.25 m',6],['0.5 m',12],['1 m',24]])grid.add(new Option(label,n));
  grid.value=step;grid.onchange=()=>{step=Number(grid.value)};tools.append(grid);
@@ -149,6 +167,31 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
  for(const s of '甲乙丙')picker.add(new Option(s,s));
  picker.onchange=()=>{slot=picker.value};drafts.append(picker);
  btn(drafts,'存草稿',()=>save());btn(drafts,'读草稿',()=>load(false));btn(drafts,'恢复自动保存',()=>load(true));
+ const conflictKey='xile.build.conflict.'+unit;
+ const designKey=()=>'xile.build.design.'+slot;
+ btn(drafts,'合并冲突草稿',()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem(conflictKey));
+   if(!saved)return note('没有待合并的冲突草稿');
+   const merged=combine(saved.base,saved.plan,plan,validate);
+   change(()=>{plan=merged},'已合并，请核对布局和金额再确认')
+  }catch(e){note(e.message,true)}
+ });
+ btn(drafts,'存为图纸',()=>{
+  try{
+   localStorage.setItem(designKey(),JSON.stringify(designOf(plan)));
+   note('已存图纸 · '+slot+'，不含家具资产')
+  }catch{note('无法写入本机图纸',true)}
+ });
+ btn(drafts,'套用图纸',()=>{
+  try{
+   const design=JSON.parse(localStorage.getItem(designKey()));
+   if(!design)return note('此槽位没有图纸');
+   const next=fitDesign(base,design);
+   const error=validate(next);if(error)return note(error,true);
+   change(()=>{plan=next},'已匹配原件，多余收纳，请核对待购金额')
+  }catch{note('无法套用图纸，已保留当前方案',true)}
+ });
  const submit=btn(foot,'确认装修',async()=>{
   const error=validate(plan);if(error)return note(error,true);
   busy=true;rail.inert=canvas.inert=top.inert=submit.disabled=true;
@@ -159,9 +202,18 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
    const result=await response.json();
    if(!response.ok){
     pending=null;
-    note(response.status===409?'版本冲突 · 草稿保留在本机，请退出同步。':result.error||'保存失败',true);
+    if(response.status===409){
+     try{
+      localStorage.setItem(conflictKey,JSON.stringify({base,plan}));
+      note('版本冲突 · 退出同步后可合并冲突草稿',true)
+     }catch{note('版本冲突 · 本机存储失败，请先核对改动',true)}
+    }else note(result.error||'保存失败',true);
     return
    }
+   try{
+    localStorage.removeItem(conflictKey);
+    localStorage.removeItem(key()+'.auto')
+   }catch{}
    d.close();onSave(result)
   }catch{note('保存回执中断，可重试同一笔或重新进屋核对',true)}
   finally{busy=false;rail.inert=canvas.inert=top.inert=submit.disabled=false}
@@ -174,9 +226,13 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
   if(!busy&&!drag&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?forward:back).click()}
  };
  const snap=n=>Math.round(Math.round(n/step)*step);
- function point(e){
+ function pixel(e){
   const b=canvas.getBoundingClientRect();
   return [Math.round((e.clientX-b.left)*840/b.width),Math.round((e.clientY-b.top)*560/b.height)]
+ }
+ function point(e){
+  const [x,y]=pixel(e);
+  return [Math.round((x-offsetX)/zoom),Math.round((y-offsetY)/zoom)]
  }
  canvas.onpointerdown=e=>{
   if(busy||drag||e.button!==0)return;
@@ -189,6 +245,15 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
    if(!hit||hit.kind||hit.length<76)return note('请选择足够长的隔墙');
    selected=hit.id;mode('移动');
    return change(()=>{hit.door=clamp(hit.vertical?y-hit.y:x-hit.x,38,hit.length-38)},'门洞已更新')
+  }
+  if(tool==='复制'){
+   const o=copy(chosen());mode('移动');
+   if(!o?.kind)return;
+   return change(()=>{
+    const [,,w,h]=rect(o);
+    o.id=crypto.randomUUID();o.x=snap(x-w/2);o.y=snap(y-h/2);
+    plan.items.push(o);selected=o.id
+   },'已添加同款，确认后扣款')
   }
   if(tool==='放回'||Object.hasOwn(catalog,tool)){
    const o=tool==='放回'?chosen():{kind:tool,id:crypto.randomUUID(),r:0};
@@ -203,6 +268,10 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
   if(tool==='隔墙'){
    selected=crypto.randomUUID();plan.walls.push({id:selected,x,y,length:8,door:null,vertical:true})
   }else{
+   if(!hit&&zoom>1){
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,pan:pixel(e),offsetX,offsetY,previous};return
+   }
    selected=hit?.id;draw();if(!hit)return;
    note(hit.kind?catalog[hit.kind].name+' · '+hit.r*90+'°':'隔墙 · '+(hit.length/24).toFixed(2)+' m')
   }
@@ -210,6 +279,12 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
  };
  canvas.onpointermove=e=>{
   if(!drag||drag.id!==e.pointerId)return;
+  if(drag.pan){
+   const [x,y]=pixel(e);
+   offsetX=clamp(drag.offsetX+x-drag.pan[0],840*(1-zoom),0);
+   offsetY=clamp(drag.offsetY+y-drag.pan[1],560*(1-zoom),0);
+   draw();return
+  }
   const [x,y]=point(e),o=chosen(),dx=x-drag.x,dy=y-drag.y;
   if(tool==='隔墙'){
    o.vertical=Math.abs(dy)>Math.abs(dx);
@@ -224,7 +299,7 @@ export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,ed
  };
  canvas.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  const {previous}=drag;drag=null;
+  const {previous,pan}=drag;drag=null;if(pan)return;
   if(tool==='隔墙'){
    mode('移动');if(chosen().length<24){plan=previous;draw();return note('请拖出至少 1 米的隔墙')}
   }
