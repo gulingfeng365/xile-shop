@@ -118,7 +118,7 @@
       "modules": [
         "Demand"
       ],
-      "current": "MACRO-01, MACRO-02, MACRO-03, MACRO-04, MACRO-05, MACRO-06",
+      "current": "MACRO-01..MACRO-06（待SHARK审查）",
       "queue": [
         "MACRO-01",
         "MACRO-02",
@@ -127,8 +127,8 @@
         "MACRO-05",
         "MACRO-06"
       ],
-      "state": "当前任务树内已接管，6个gpt-6-luna/max子岗并行；公开会话标识及主代理型号未核实",
-      "lastCommit": "8bb04ae0d6aaf7a254bd24ff7bd2da6f9ca03926",
+      "state": "六项初始任务已提交待SHARK审查；子岗按gpt-6-luna/max配置，主代理型号与公开会话标识未核实",
+      "lastCommit": "46a49dd49af9aaedca4e13958875441977997ef7",
       "pr": null,
       "blockers": "旧合成人口、选民数和投票站数都不能替代人口。候选经济收据与正式账本的单位和重放边界待核。"
     },

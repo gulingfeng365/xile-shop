@@ -57,6 +57,60 @@
       "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；全国调度统计 使用 task/macro-06-national / ../xl-MACRO-national 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
       "previous": null,
       "at": "2026-12-16T17:31:04.474890+00:00"
+    },
+    {
+      "id": "5293a21003f7433ab4caa3c33ec616c2",
+      "by": "MACRO",
+      "task": "MACRO-01",
+      "state": "待审查",
+      "evidence": "commit 46a49dd；基于PR17人口引擎接入296区候选人口队列，初始总人口25,000,000、城区19,289,129、农村5,710,871；181项测试及Geo验算通过；12/60/120月城乡与跨级加总、恢复摘要一致。报告 development/macro/reports/MACRO-01-06-verification.md。待GEO生产人口源审查。",
+      "previous": "9ded0c4e16904f99919581fdf5aeb18c",
+      "at": "2026-12-16T19:02:01.963030+00:00"
+    },
+    {
+      "id": "4627286467b842579d1ed7b693dbd104",
+      "by": "MACRO",
+      "task": "MACRO-02",
+      "state": "待审查",
+      "evidence": "commit 46a49dd；产业与就业扩展保留eventId去重，并接入脱敏LIFE雇佣/薪资汇总接口；181项测试通过，长跑三时长确定性与闭合通过。报告 development/macro/reports/MACRO-01-06-verification.md。LIFE实时源及SHARK正式回执仍需接线审查。",
+      "previous": "f17743cef85e474ba20d0d019eb4e30a",
+      "at": "2026-12-16T19:02:02.146666+00:00"
+    },
+    {
+      "id": "10f1d037babe40ce8570fd04911a7bac",
+      "by": "MACRO",
+      "task": "MACRO-03",
+      "state": "待审查",
+      "evidence": "commit 46a49dd；供应链、环境和物流接受显式区级输入并验证库存流量守恒与断供情景；181项测试、12/60/120月闭合通过。报告 development/macro/reports/MACRO-01-06-verification.md。GEO资源与LIFE运输生产源仍需接线审查。",
+      "previous": "6d64dcc064364bac8abb69c8dcab5316",
+      "at": "2026-12-16T19:02:02.348477+00:00"
+    },
+    {
+      "id": "213608d74af844878a4e42ccc8e0d0bc",
+      "by": "MACRO",
+      "task": "MACRO-04",
+      "state": "待审查",
+      "evidence": "commit 46a49dd；家庭与住房模块提供296区租住需求、家庭支出和住房统计；人口区级浮点汇总最大尾差约0.000019人，严格控制在0.01人内；181项测试与三时长恢复通过。报告 development/macro/reports/MACRO-01-06-verification.md。",
+      "previous": "24631fad1e1543abaa8fb5bbabd5c396",
+      "at": "2026-12-16T19:02:02.546202+00:00"
+    },
+    {
+      "id": "6183b7b1b7ed4c13b05dbac2116e0296",
+      "by": "MACRO",
+      "task": "MACRO-05",
+      "state": "待审查",
+      "evidence": "commit 46a49dd；财政投资用显式SHARK政策版本和成功回执计算预算，不创建货币或银行交易；预算、撤销和长期回归测试通过。报告 development/macro/reports/MACRO-01-06-verification.md。正式政策/收据源待SHARK审查接线。",
+      "previous": "fe9e8117f4844f91bd2c955eeb93e08a",
+      "at": "2026-12-16T19:02:02.734913+00:00"
+    },
+    {
+      "id": "1dcc16cc41a946688225eb0d7e5f9c09",
+      "by": "MACRO",
+      "task": "MACRO-06",
+      "state": "待审查",
+      "evidence": "commit 46a49dd；296区全国调度、四级统计及JSON检查点恢复交付；12/60/120月连续与恢复摘要相同，deterministic=true、idempotent=true，120月恢复峰值RSS 2.87GiB。181项测试通过。报告 development/macro/reports/MACRO-01-06-verification.md。",
+      "previous": "4a9fdf7ea5204d54a63c37f9ea3815ab",
+      "at": "2026-12-16T19:02:02.930603+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
