@@ -4,6 +4,7 @@ import {groundPitch,heightFactor} from './city2d-projection.js';
 // Storeys are world lengths; only the last step projects into artwork.
 export const storeyMetres=lot=>lot.use==='residential'?3.05:3.45;
 export const storeyHeight=lot=>storeyMetres(lot)*metre*heightFactor(groundPitch);
+export const upperWidth=lot=>Math.round(lot.w*(.84+((lot.id*7)%6)*.022));
 export const towerExtent=lot=>Math.ceil(240+lot.tower.floors*storeyHeight(lot));
 export const skylineReach=Math.ceil(240+36*3.45*metre*heightFactor(groundPitch));
 import {expansion,regionStyle} from './city2d-cities.js';
@@ -143,7 +144,7 @@ function elevation(lot,night){
   rect(c,x,-podium+6,19,podium-89,ink);
   rect(c,x+2,-podium+8,15,podium-93,windowColor())
  }
- let y=-podium,w=Math.floor(full*(.62+((lot.id*7)%6)*.041));
+ let y=-podium,w=upperWidth(lot);
  const offset=((lot.id*19)%5-2)*6;c.translate(offset,0);
  for(let n=3;n<=floors;n++){
   if(n===4||style===1&&(n===Math.floor(floors*.55)||n===floors-3)||style===3&&n%8===0){
@@ -157,7 +158,7 @@ function elevation(lot,night){
    face(c,night&&rand()<.45?'#dbab62':'#345661',X,Y-3,X+6,Y-6,X+6,Y-h-1,X,Y-h+2);
    line(c,X,Y-4,X+6,Y-7,'#c3d5af55')
   }
-  const count=Math.max(4,Math.floor(w/(style===0?23:17))),span=(w-10)/count;
+  const count=Math.max(4,Math.floor(w/(style===0?34:29))),span=(w-10)/count;
   for(let j=0;j<count;j++){
    const X=x+5+span*j,Y=y-h+2;
    rect(c,X,Y,span-2,h-4,ink);
@@ -235,11 +236,11 @@ function elevation(lot,night){
 }
 export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
  const key=lot.plotId+'-'+night;
- if(!cache.has(key)){
-  if(cache.size>=12)cache.delete(cache.keys().next().value);
-  cache.set(key,elevation(lot,night))
- }
- const {b,W,H}=cache.get(key);
+ const art=cache.get(key)||elevation(lot,night);
+ cache.delete(key);
+ if(cache.size>=20)cache.delete(cache.keys().next().value);
+ cache.set(key,art);
+ const {b,W,H}=art;
  const u=tile.x+lot.u,v=tile.y+lot.v,left=u-157,top=v-H+14;
  const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*.61;
  const player=hides(x,y),goal=target&&hides(target[0],target[1]);
@@ -247,24 +248,31 @@ export function drawElevation(c,tile,lot,x,y,night,target,focus=[]){
  if(!player&&!goal&&!holes.length){c.drawImage(b,left,top,W,H);return}
  // Only punch a feathered window through the painted elevation near the
  // obscured actor or door. Other floors keep their full occlusion and colour.
+ // Only composite the strip which contains people. Copying a 36-storey
+ // elevation on every step was more expensive than painting the street.
+ const points=holes.map(([a,b])=>[a,b,130]);
+ if(player)points.push([x,y,146]);
+ if(goal)points.push([target[0],target[1],92]);
+ const start=Math.max(0,Math.floor(Math.min(...points.map(([,b,r])=>b-top-21-r))));
+ const end=Math.min(H,Math.ceil(Math.max(...points.map(([,b,r])=>b-top-21+r))));
+ const height=end-start;
+ if(start)c.drawImage(b,0,0,W,start,left,top,W,start);
+ if(end<H)c.drawImage(b,0,end,W,H-end,left,top+end,W,H-end);
  const mask=cutout??=document.createElement('canvas');
- if(mask.width<b.width||mask.height<b.height){
-  mask.width=b.width;mask.height=Math.max(mask.height,b.height)
+ if(mask.width<W||mask.height<height){
+  mask.width=W;mask.height=Math.max(384,height)
  }
  const g=mask.getContext('2d');
- g.save();g.clearRect(0,0,b.width,b.height);g.drawImage(b,0,0);
+ g.save();g.clearRect(0,0,W,height);g.drawImage(b,0,-start);
  g.globalCompositeOperation='destination-out';
- function clear(a,b,r){
-  const X=a-left,Y=b-top-21;
+ for(const [a,v,r] of points){
+  const X=a-left,Y=v-top-start-21;
   const fade=g.createRadialGradient(X,Y,0,X,Y,r);
-  fade.addColorStop(0,'rgba(0,0,0,.94)');fade.addColorStop(.43,'rgba(0,0,0,.84)');fade.addColorStop(1,'rgba(0,0,0,0)');
+  fade.addColorStop(0,'rgba(0,0,0,.98)');fade.addColorStop(.48,'rgba(0,0,0,.91)');fade.addColorStop(1,'rgba(0,0,0,0)');
   g.fillStyle=fade;g.fillRect(X-r,Y-r,2*r,2*r)
  }
- if(player)clear(x,y,111);
- if(goal)clear(target[0],target[1],80);
- for(const [u,v] of holes)clear(u,v,120);
  g.restore();
- c.drawImage(mask,0,0,b.width,b.height,left,top,W,H)
+ c.drawImage(mask,0,0,W,height,left,top+start,W,height)
 }
 let cutout;
 export function floorLabel(lot,n){

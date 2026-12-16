@@ -617,10 +617,11 @@ function beneathTracks(actors,profiles){
   const range=actor.range||190;
   if(Math.abs(cross)>range+135||!surface.some(([a,b])=>at+range>=a&&at-range<b))continue;
   const draw=actor.draw;
+  const [liftX,liftY]=screenLift(cam.a,projectedHeight(cam.a,deckHeight*r.grade(at).rise));
   actor.draw=()=>{
    ctx.save();ctx.beginPath();ctx.rect(actor.x-4000,actor.y-4000,8000,8000);
    const matrix=ctx.getTransform();
-   ctx.translate(x,y);ctx.rotate(axis);
+   ctx.translate(x-liftX,y-liftY);ctx.rotate(axis);
    const edge=127;
    for(const [a,b] of surface)ctx.rect(a-at,-edge,b-a,edge*2);
    ctx.clip('evenodd');ctx.setTransform(matrix);
@@ -632,7 +633,7 @@ let tunnelCamera=false;
 function trainLandscape(t){
  const blocks=[];
  const {alignment:r,at}=trainRide,grade=r.grade(at);
- const [liftX,liftY]=tunnelCamera?[0,0]:screenLift(cam.a,projectedHeight(cam.a,deckHeight*grade.rise));
+ const [liftX,liftY]=screenLift(cam.a,projectedHeight(cam.a,deckHeight*grade.rise));
  ctx.save();ctx.translate(liftX,liftY);
  for(let j=row(Math.max(world.top,cam.top-liftY));j<=row(cam.bottom-liftY)&&j<deep;j++)
   for(let i=column(Math.max(0,cam.left-liftX));i<=column(cam.right-liftX)&&i<across;i++){
@@ -656,10 +657,10 @@ function trainLandscape(t){
  const {surface,underground,piers,underpasses}=railProfile(r,blocks,at-3200,at+3200);
 
  const tunnel=underground.find(([a,b])=>a<=at&&at<=b);
- canvas.dataset.railGrade=tunnel?'tunnel':grade.type;
+ canvas.dataset.railGrade=tunnel||at<=0||at>=r.length?'tunnel':grade.type;
  canvas.dataset.chainage=at.toFixed(1);
  canvas.dataset.heading=trainRide.axis.toFixed(5);
- tunnelCamera=!!tunnel;
+ tunnelCamera=!!tunnel||at<=0||at>=r.length;
  if(tunnelCamera){
   ctx.restore();canvas.dataset.railView='tunnel';
   tunnelRide(ctx,trainRide,transitVehicle)
@@ -1183,6 +1184,8 @@ function draw(t){
      return out
     });
    for(const tile of [...new Set([...blocks,...fringe])])for(const lot of tile.towers||[]){
+    const u=tile.x+lot.u,v=tile.y+lot.v;
+    if(u+205<cam.left||u-157>cam.right||v+14<cam.top||v-towerExtent(lot)>cam.bottom)continue;
     drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus)
    }
   }
@@ -2027,7 +2030,7 @@ function setCar(on,direction=0,revoked=false){
     const p=garage.parked;
     if(p&&Math.hypot(x-p.x,y-p.y)<70){
      const side=p.y-tile.y-tile.dy-280;
-     candidates.unshift([p.x,Math.abs(side)>48?tile.y+tile.dy+280+Math.sign(side)*22:p.y,p.heading])
+     candidates.unshift([p.x,Math.abs(side)>72?tile.y+tile.dy+280+Math.sign(side)*36:p.y,p.heading])
     }
     for(let radius=10;radius<=70;radius+=10)for(const d of [-1,1]){
       candidates.push([x+d*radius,tile.y+lane,0])

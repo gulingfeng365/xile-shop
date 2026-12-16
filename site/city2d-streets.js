@@ -229,8 +229,16 @@ export function followLane(tile,u,v,dx,dy){
  if(Math.abs(dx)<.001&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){
   dx+=roadCenter(tile,v+dy)-roadCenter(tile,v)
  }else if(Math.abs(dy)<.001&&tile.avenue?.edge){
-  const side=Math.sign(v-section(tile.avenue,u).mid);
-  dy+=throughLane(tile,u+dx,side)-throughLane(tile,u,side)
+  const road=tile.avenue,prev=section(road,u),next=section(road,u+dx);
+  const side=Math.sign(v-prev.mid)||Math.sign(dx);
+  // A driver can enter the taper off-centre, e.g. after turning around.
+  // Carry the same fraction of the clear lane into the next cross-section.
+  const error=v-throughLane(tile,u,side);
+  const room=q=>{
+   const centre=laneOffset(road.tram,q.mix);
+   return side*error<0?centre-(road.tram?rail.clear:8)*q.mix:q.half-centre
+  };
+  dy+=throughLane(tile,u+dx,side)+error*room(next)/room(prev)-v
  }
  return [dx,dy]
 }

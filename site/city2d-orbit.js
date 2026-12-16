@@ -1,5 +1,5 @@
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
-import {finishes,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
+import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
 export const steps=16;
@@ -225,8 +225,8 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    let remaining=floors-2,base=story*2;
    for(let j=0;j<tiers;j++){
     const n=Math.ceil(remaining/(tiers-j)),height=n*story;
-    const w=Math.round(lot.w*(.62+((lot.id*7)%6)*.041))-j*12;
-    body(w,height,96-j*4,base,n,13+2*j,j===tiers-1);
+    const w=upperWidth(lot)-j*9;
+    body(w,height,112-j*4,base,n,5+2*j,j===tiers-1);
     remaining-=n;base+=height
    }
   }

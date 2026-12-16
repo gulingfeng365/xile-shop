@@ -109,7 +109,8 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
  const hud=document.createElement('aside');
  hud.id='trainHud';hud.hidden=true;
  const game=document.getElementById('game');
- game.parentNode.append(hud);
+ const dock=document.getElementById('routeCard');
+ dock.append(hud);
  let turnRail;
  document.addEventListener('keydown',e=>{
   if(!turnRail||game.dataset.cabin||document.querySelector('dialog:modal')||!['q','c','x','ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -231,11 +232,12 @@ export function transport({track,passenger,railLife,clock=()=>performance.now(),
   // Keep the walking map, pocket, phone and normal action sheet interactive.
   if(dialog.open)dialog.close();
   const restore=passenger(leg);
-  const dock=game.parentNode;
+  dock.classList.add('journey');
   if(line.mode!=='高铁'){
    dock.append(dialog);dialog.classList.add('aboard');dialog.show();
   }
   function leave(){
+   dock.classList.remove('journey');
    restore();
    if(dialog.classList.contains('aboard')){
     dialog.close();dialog.classList.remove('aboard');document.body.append(dialog)

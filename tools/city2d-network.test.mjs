@@ -4,7 +4,7 @@ import {spines} from '../site/city2d-network.js';
 import {transitSize} from '../site/city2d-vehicles.js';
 import {avenues,railY,rail} from '../site/city2d-corridors.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
-import {onRoad,throughLane} from '../site/city2d-streets.js';
+import {onRoad,throughLane,followLane} from '../site/city2d-streets.js';
 import {expand} from '../site/city2d-roam.js';
 import {wards} from '../site/city2d-atlas.js';
 const world=expand(region(simulate(0)),0,()=>{});
@@ -105,6 +105,22 @@ test('ten distinct street plans survive translation to local coordinates',()=>{
   for(const axis of axes){
    assert.ok(block(axis.i,express.j).network.tunnel);
    assert.ok(block(axis.i,tram.j).avenue.tram);
+  }
+ }
+});
+
+test('Off-centre vehicles can enter and leave both ends without touching tram tracks or median',()=>{
+ for(const road of avenues)for(const end of [0,71]){
+  const tile=world.at((road.left+end)*width,originY(road.j));
+  for(const d of [-1,1])for(const offset of [-27,-12,0,12,27]){
+   const start=end?840:0,dx=end?-4:4;
+   let u=start,v=throughLane(tile,start,d)+offset;
+   for(const step of [dx,-dx])for(let n=0;n<80;n++){
+    const [,dy]=followLane(tile,u,v,step,0);
+    v+=dy;u+=step;
+    assert.ok(onRoad(tile,tile.x+u,tile.y+v),[road.road,end,d,offset,u,v])
+   }
+   assert.ok(Math.abs(v-throughLane(tile,start,d)-offset)<1e-6)
   }
  }
 });

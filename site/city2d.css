@@ -419,21 +419,28 @@ body.errand #routeCard{display:none}
 #society .lightsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:204px;padding:9px;background:#243e40;border-radius:16px;margin:8px auto}
 #society .lightsGrid button{height:48px;margin:0;background:#365955;color:#9bc2b0;font-size:20px;border-radius:9px}
 #society .lightsGrid button[data-lit="1"]{background:#ffd87b;color:#714624;box-shadow:inset 0 -3px #e9a552,0 0 8px #ffcd7133}
-/* Travel information lives beside the same controls used on foot. */
-.world.riding #transport.aboard[open],#trainHud:not([hidden]){
- position:absolute;inset:auto auto 68px 50%;transform:translateX(-50%);margin:0;
- width:min(calc(100% - 280px),620px);max-height:32%;padding:8px 12px;
- overflow:auto;overscroll-behavior:contain;background:#fffaf0ed;border-radius:16px;
- box-shadow:0 4px 24px #16392e44;color:#204944;font-size:14px;z-index:2
+/* Keep the map and thumb controls clear at every aspect ratio.
+   The normal navigation column carries journey information while riding. */
+#routeCard.journey{min-width:0;align-self:start;padding:12px}
+#routeCard.journey :is(#routeIntro,#routeMode){display:none}
+#routeCard.journey .instruction{margin:0;min-height:34px}
+#routeCard.journey #step{font-size:16px}
+#routeCard.journey #guide{position:static;min-height:34px;padding:5px 12px}
+#routeCard.journey #transport.aboard[open],#trainHud:not([hidden]){
+ position:static;margin:7px 0 0;width:100%;max-height:min(40dvh,350px);
+ padding:8px 10px;overflow:auto;overscroll-behavior:contain;background:#fffaf0;
+ border-radius:12px;color:#204944;font-size:14px
 }
-.world.riding #transport.aboard canvas{display:none}
-.world.riding #transport.aboard h2{font-size:14px;margin:0}
-.world.riding #transport.aboard section{padding:0}
-.world.riding #transport.aboard p{margin:2px 0}
-.world.riding #transport.aboard progress{margin:3px 0;height:6px}
-@media(max-width:680px){
- .world.riding #transport.aboard[open],.world.riding #trainHud:not([hidden]){
-  width:94%;bottom:calc(var(--base) + 116px);max-height:24%;padding:6px 9px;font-size:12px
+#routeCard.journey #transport.aboard canvas{display:block;max-height:74px;object-fit:contain;background:#e5d9bc}
+#routeCard.journey #transport.aboard section{overflow:visible}
+#routeCard.journey #transport.aboard h2{font-size:14px;margin:0}
+#routeCard.journey #transport.aboard section{padding:0}
+#routeCard.journey #transport.aboard p{margin:2px 0}
+#routeCard.journey #transport.aboard progress{margin:3px 0;height:6px}
+@media(max-width:820px) and (orientation:portrait),(max-width:640px){
+ #routeCard.journey{padding:6px 10px}
+ #routeCard.journey #transport.aboard[open],#routeCard.journey #trainHud:not([hidden]){
+  margin-top:4px;max-height:164px;padding:6px 9px;font-size:12px
  }
 }
 #trainHud p{margin:3px 0}#trainHud p:first-child{font-weight:700}
@@ -443,4 +450,4 @@ body.errand #routeCard{display:none}
 .supplies button{min-height:38px;padding:6px 10px}
 .world.riding #tools{z-index:5}
 .world.riding .pin{max-width:94px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.world.riding #transport.aboard:not([open]){display:none}
+#routeCard #transport.aboard:not([open]){display:none}

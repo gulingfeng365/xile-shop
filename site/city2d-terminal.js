@@ -1,3 +1,4 @@
+import {covered} from './city2d-rail-cover.js';
 import {runningPoint,trackSpacing} from './city2d-alignment.js';
 import {pixelsPerKm} from './city2d-grid.js';
 import {upright,screenLift,groundPitch,heightFactor} from './city2d-projection.js';
@@ -237,6 +238,46 @@ function roadCut(c,{x,y,axis,vertical,half},rise){
  }
  c.restore()
 }
+// A portal belongs to the surveyed end of a bore. Never attach one to
+// a viewport clipping edge. Wing walls taper into the ballast shoulders.
+function portal(c,r,at,direction){
+ const p=r.at(at);
+ c.save();c.translate(p.x,p.y);c.rotate(p.axis);c.scale(direction,1);
+ box(c,-12,-147,30,294,'#605e58');
+ for(const d of [-1,1]){
+  c.save();c.scale(1,d);
+  poly(c,'#686a60',0,112,172,142,172,149,-16,149,-16,112);
+  poly(c,'#e3d6b8',6,119,167,142,167,146,6,130);
+  box(c,-9,102,26,43,'#c6b99d',3);
+  box(c,-6,105,19,37,'#efe3c5',2);
+  for(let k=0;k<3;k++)box(c,11,109+10*k,6,5,'#cd8933');
+  c.restore()
+ }
+ for(const side of [-1,1]){
+  box(c,-10,side*trackSpacing/2-53,22,106,'#283c40',6);
+  for(let n=0;n<8;n++)box(c,11+11*n,side*trackSpacing/2-53,12,106,'rgba(24,39,41,'+(.44-n*.055)+')')
+ }
+ c.restore()
+}
+
+function wayside(c,r,at){
+ const p=r.at(at),grade=r.grade(at);
+ // Posts on alternating sides with chainage measured from the same
+ // origin in both directions. Heights are projected vertically.
+ const side=Math.round(at/(50*metre))%2?1:-1;
+ c.save();liftDeck(c,grade.rise);
+ c.translate(p.x-side*p.dy*117,p.y+side*p.dx*117);
+ upright(c);
+ const h=projectedHeight(c.orbit,6.4*metre);
+ box(c,-8,-5,16,9,'#5d635c',2);
+ box(c,-5,-h,10,h,'#4e5b56',2);box(c,-4,-h,5,h,'#b8bba6');
+ for(const dy of [0,12,24])box(c,-7,-h+dy,14,4,'#384e45');
+ if(at%(500*metre)===0){
+  box(c,-20,-67,40,21,cream,4);label(c,0,-56,(at/(1000*metre)).toFixed(1),12,ink)
+ }
+ c.restore()
+}
+
 export function paintAlignment(c,r,surface,piers,underpasses=[]){
  for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);
  for(const [lo,hi] of surface){
@@ -246,6 +287,12 @@ export function paintAlignment(c,r,surface,piers,underpasses=[]){
    const local=piers.filter(t=>t>=a&&t<b).map(t=>t-mid);
    railDeck(c,p.x,p.y,p.axis,mid,[[a-mid-.8,b-mid+.8]],[],local,grade.rise,grade.type==='bridge')
   }
+  for(const [a,b] of covered[r.name]||[]){
+   if(lo===b)portal(c,r,b,1);
+   if(hi===a)portal(c,r,a,-1)
+  }
+  const span=50*metre;
+  for(let t=Math.ceil(lo/span)*span;t<hi;t+=span)wayside(c,r,t)
  }
 }
 export function followTrain(c,route,vehicle){

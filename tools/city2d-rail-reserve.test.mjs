@@ -57,3 +57,13 @@ test('Right of way exchanges preserve old IDs and uses including future construc
   console.log({years,active})
  }
 });
+
+test('A stopped saloon clears street furniture through every yaw at the harbour taper',()=>{
+ const world=expand(region(simulate(0)),0,()=>{});
+ const tile=world.at(301887,123369);
+ const radius=Math.hypot(43,18)+8;
+ for(const [x,y,w,h] of tile.boxes){
+  const dx=Math.max(0,x-327,327-x-w),dy=Math.max(0,y-409,409-y-h);
+  assert.ok(Math.hypot(dx,dy)>radius,[x,y,w,h])
+ }
+});

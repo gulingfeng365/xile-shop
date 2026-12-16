@@ -477,7 +477,7 @@ export function blockArt(block,flat=false){
     }
     roadDetails(c,block);
     if(!flat){
-    const sy=dy+215;
+    const sy=dy+188;
     for(const x of [70,116])r(x,sy-18,5,19,ink);
     r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
     r(524,sy-60,5,61,ink);r(519,sy-6,15,9,ink,3);

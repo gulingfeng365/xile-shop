@@ -84,7 +84,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
     }
   }
   if(!block.lake){
-    block.boxes.push([65,dy+205,60,13],[522,dy+196,9,20]);
+    block.boxes.push([65,dy+178,60,13],[522,dy+169,9,20]);
     if(dy){
       block.trees.push([36,78,1],[326,85,0],[496,89,0],[793,65,1]);
       for(const lot of block.lots.slice(0,2))if(lot.h<150){
@@ -123,7 +123,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
       if(u*side<bound)tree[0]=side*bound
     }
   }
-  const sy=block.lake?628:dy+216;
+  const sy=block.lake?628:dy+189;
   const stopX=300+Math.min(0,placeInfo?.bend||0);
   block.boxes.push([stopX-18,sy-43,48,43]);
   place('stop'+key,stopX,sy+20,'公交站','选择线路',[stopX-18,sy-43,48,43]);

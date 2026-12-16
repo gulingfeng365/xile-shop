@@ -28,6 +28,20 @@ with sync_playwright() as pw:
             hit(page.locator(f'[data-place^="{prefix}"]').first)
             page.wait_for_function("k=>game.dataset.route==='idle'&&game.dataset.near.startsWith(k)",arg=prefix)
             hit(page.locator('#action'))
+        def verify_controls(mode):
+            page.wait_for_selector(f'#game[data-passenger="{mode}"]')
+            # Check actual hit testing. A visible but obstructed button is unusable.
+            blocked=page.evaluate("""()=>{
+                const blocked=[];
+                for(const id of ['pocket','armoryOpen','everyday','stick','quick','streetPhone']){
+                    const b=document.getElementById(id),r=b.getBoundingClientRect();
+                    if(!r.width||!r.height){blocked.push(id);continue}
+                    const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                    if(!b.contains(top))blocked.push([id,top?.id]);
+                }
+                return blocked
+            }""")
+            assert not blocked,(mode,blocked)
         def ride(mode,departure,destination,gate):
             hit(page.locator('#mobility'));choose('高铁与航空')
             assert dialog.evaluate('e=>e.scrollWidth<=e.clientWidth')
@@ -60,6 +74,7 @@ with sync_playwright() as pw:
                     }
                     requestAnimationFrame(capture)
                 }''')
+                verify_controls(mode)
                 assert not dialog.is_visible()
                 assert '跳到下一站' not in page.inner_text('body')
                 choose('跟车右转')
@@ -69,7 +84,7 @@ with sync_playwright() as pw:
                     page.keyboard.press('q')
                     assert canvas.get_attribute('data-follow')=='0'
                 before=canvas.get_attribute('data-x')
-                page.wait_for_function("document.querySelector('#trainHud progress').value>750")
+                page.wait_for_function("x=>document.querySelector('#trainHud progress').value>750&&game.dataset.x!==x",arg=before)
                 assert canvas.get_attribute('data-x')!=before
                 photo('高铁-跟车')
                 with page.expect_response(lambda r:'"op":"talk"' in (r.request.post_data or '')) as response:
@@ -95,6 +110,15 @@ with sync_playwright() as pw:
                 page.wait_for_selector('#game[data-cabin=高铁]')
                 photo('高铁-车厢')
                 choose('跟随列车')
+            else:
+                verify_controls(mode)
+                hit(page.locator('#everyday'))
+                page.wait_for_selector('#placeNote[open]')
+                page.keyboard.press('Escape')
+                hit(page.locator('#armoryOpen'))
+                page.wait_for_selector('#armory[open]')
+                assert '烟草 4 份' in page.inner_text('#kitTools')
+                page.keyboard.press('Escape')
             photo(mode+'-ride')
             page.wait_for_selector('#trainHud',state='hidden',timeout=90000)
             page.wait_for_selector('#transport:not([open])',state='attached')
