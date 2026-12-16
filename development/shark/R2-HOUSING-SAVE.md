@@ -9,3 +9,5 @@ CITY_NATIONAL=1 node --test development/shark/housing-relocation.test.mjs develo
 ```
 
 回退：只舍弃此分支及临时 SQLite 测试库；不需要修改正式存档。
+
+追加跨队端到端验证：`CITY_NATIONAL=1 XILE_GEO=<GEO checkout> XILE_MACRO=<MACRO checkout> XILE_CITY=<CITY checkout> node --test development/shark/housing-district-e2e.test.mjs development/shark/housing-relocation.test.mjs`。实际 GEO `13986b3`、MACRO `abb97fa`、CITY `8c26a95` 的模块走同一迁居写路径，7/7 通过。先用共有区界证明不能迁，再改回合法区内样点，关库重开确认套号、门牌、余额与回执。建筑、居民和位置锚点均为夹具，真实官网未连接。
