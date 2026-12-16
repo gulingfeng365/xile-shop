@@ -3,6 +3,61 @@
   "created": "2026-12-16T17:08:49+00:00",
   "version": "1.0",
   "status": "接管快照，非发布批准",
-  "events": [],
+  "events": [
+    {
+      "id": "9ded0c4e16904f99919581fdf5aeb18c",
+      "by": "MACRO",
+      "task": "MACRO-01",
+      "state": "正在开发",
+      "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；人口 使用 task/macro-01-population / ../xl-MACRO-population 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
+      "previous": null,
+      "at": "2026-12-16T17:31:04.346725+00:00"
+    },
+    {
+      "id": "f17743cef85e474ba20d0d019eb4e30a",
+      "by": "MACRO",
+      "task": "MACRO-02",
+      "state": "正在开发",
+      "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；产业就业 使用 task/macro-02-industry / ../xl-MACRO-industry 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
+      "previous": null,
+      "at": "2026-12-16T17:31:04.374340+00:00"
+    },
+    {
+      "id": "6d64dcc064364bac8abb69c8dcab5316",
+      "by": "MACRO",
+      "task": "MACRO-03",
+      "state": "正在开发",
+      "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；资源供应链 使用 task/macro-03-supply / ../xl-MACRO-supply 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
+      "previous": null,
+      "at": "2026-12-16T17:31:04.400147+00:00"
+    },
+    {
+      "id": "24631fad1e1543abaa8fb5bbabd5c396",
+      "by": "MACRO",
+      "task": "MACRO-04",
+      "state": "正在开发",
+      "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；家庭经济 使用 task/macro-04-household / ../xl-MACRO-household 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
+      "previous": null,
+      "at": "2026-12-16T17:31:04.425272+00:00"
+    },
+    {
+      "id": "fe9e8117f4844f91bd2c955eeb93e08a",
+      "by": "MACRO",
+      "task": "MACRO-05",
+      "state": "正在开发",
+      "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；财政投资 使用 task/macro-05-fiscal / ../xl-MACRO-fiscal 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
+      "previous": null,
+      "at": "2026-12-16T17:31:04.448595+00:00"
+    },
+    {
+      "id": "4a9fdf7ea5204d54a63c37f9ea3815ab",
+      "by": "MACRO",
+      "task": "MACRO-06",
+      "state": "正在开发",
+      "evidence": "接管 commit dc73b569e202a1ab5934df95b702a7da2d788714；PR17 engine 以 8bb04ae 集成至 team/macro-v1；全国调度统计 使用 task/macro-06-national / ../xl-MACRO-national 隔离开发；代理模型 gpt-6-luna reasoning=max，尚待代码提交。",
+      "previous": null,
+      "at": "2026-12-16T17:31:04.474890+00:00"
+    }
+  ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
 }
