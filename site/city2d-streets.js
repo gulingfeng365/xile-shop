@@ -55,8 +55,52 @@ function platform(c,x,y){
  for(const s of [-1,1])line(c,67*s,-43,76*s,-31,'#ffe2a2',2);
  c.restore()
 }
+// Country access retains the full driving envelope. Select the road class
+// from the row or column alone so a change of tile never breaks a through road.
+export function countryClass(index){
+ const phase=((index%23)+23)%23;
+ return phase===0?'collector':phase===6||phase===15?'gravel':'access'
+}
+function farmJunction(c,block,cy,end){
+ const i=Math.round(block.x/840),j=Math.round(block.y/720);
+ const roads=[{type:countryClass(i),vertical:true},{type:countryClass(j),vertical:false}];
+ const order={access:0,gravel:1,collector:2};
+ for(const {type,vertical} of roads.sort((a,b)=>order[a.type]-order[b.type])){
+  c.save();
+  if(vertical){c.translate(420,0);c.rotate(Math.PI/2)}
+  else c.translate(0,cy);
+  const length=vertical?end:840,centre=vertical?cy:420;
+  const strip=(mid,w,color)=>{c.fillStyle=color;c.fillRect(0,mid-w/2,length,w)};
+  if(type==='collector'){
+   strip(0,164,'#b8aa75');strip(0,154,'#f4dfac');strip(0,144,asphalt);
+   for(const d of [-1,1])strip(d*65,2,'#eee2bc');
+   for(let n=9;n<length-20;n+=42)if(Math.abs(n-centre)>92)rect(c,n,-1.5,22,3,yellow)
+  }else{
+   const gravel=type==='gravel',snow=block.climate==='snow';
+   const base=snow?'#d4d5bd':gravel?'#d2b483':block.zone==='field'?'#b5c079':'#9cc271';
+   strip(0,163,snow?'#dce2cd':gravel?'#aeaa65':'#abc674');
+   strip(0,148,base);
+   for(const d of [-1,1]){
+    strip(d*36,57,snow?'#c1c9b6':gravel?'#dec396':'#c3c383');
+    for(const track of [18,54]){
+     strip(d*track,11,gravel?'#b9996c':'#bda875');
+     strip(d*track,6,gravel?'#c8a773':'#d7c389')
+    }
+   }
+   const seed=Math.abs(Math.imul(i+23,j+47));
+   for(let n=0;n<68;n++){
+    const u=(n*137+seed)%length,v=(n*n*31+seed)%142-71;
+    c.fillStyle=n%3?'#ffedbb6e':'#94734970';c.fillRect(u,v,n%5+2,1.6)
+   }
+  }
+  c.restore()
+ }
+}
 export function streetSurface(c,block={}){
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
+ if(rural&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
+  farmJunction(c,block,cy,end);return
+ }
  const bend=cx-420;
  c.save();c.lineCap='butt';c.lineJoin='round';
  function avenue(color,width){

@@ -36,13 +36,17 @@ with sync_playwright() as pw:
     # Observe painted frames on the real main canvas without changing the simulation.
     page.evaluate("""()=>{
       const game=document.querySelector('#game');
-      window.tripStats=[];window.scenes={};
+      window.tripStats=[];window.scenes={};window.paints=[];
       let previous;
       function sample(t){
         const q=game.dataset;
+        if(q.train && q.chainage && window.paints.at(-1)?.[1]!==q.chainage){
+          window.paints.push([t,q.chainage]);
+        }
         if(q.train && q.chainage && (!previous||t-previous>300)){
           previous=t;
-          if(q.railView==='street' && !window.scenes[q.railGrade]){
+          if(q.railView==='street' && !window.scenes[q.railGrade] &&
+             tripStats.slice(-2).length===2 && tripStats.slice(-2).every(row=>row[3]===q.railGrade)){
             window.scenes[q.railGrade]=game.toDataURL().split(',')[1]
           }
           tripStats.push([Math.round(t),+q.chainage,+q.heading,q.railGrade,q.railView,+q.yaw])
@@ -56,7 +60,7 @@ with sync_playwright() as pw:
         dest=next(q for q in line['path'] if q!=station)
         walk('service')
         choose(line['name']+' → '+dest)
-        page.evaluate('tripStats.length=0')
+        page.evaluate('tripStats.length=paints.length=0')
         departed=time.monotonic()
         with page.expect_response(lambda r:'"op":"board"' in (r.request.post_data or '')) as receipt:
             choose('上车出发')
@@ -89,7 +93,11 @@ with sync_playwright() as pw:
         positions=[f[1] for f in stats]
         assert max(angles)-min(angles)>.02
         assert abs(positions[-1]-positions[0])>.7*line['km']*24000
-        result=dict(n=i+1,station=station,destination=dest,line=line['name'],km=line['km'],
+        paints=page.evaluate('window.paints')
+        assert len(paints)>5
+        duration=(paints[-1][0]-paints[0][0])/1000
+        rate=(len(paints)-1)/duration
+        result=dict(paints=len(paints),fps=round(rate,1),n=i+1,station=station,destination=dest,line=line['name'],km=line['km'],
                     seconds=round(time.monotonic()-departed,2),elapsed=round(time.monotonic()-start),
                     now=arrival['now'],samples=len(stats),angleRange=round(max(angles)-min(angles),3),
                     grades=sorted(set(f[3] for f in stats)),yaw=sorted(set(f[5] for f in stats)),

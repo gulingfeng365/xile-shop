@@ -459,8 +459,8 @@ export function blockArt(block,flat=false){
   else{
     if(block.place){townGround(block);streetSurface(c,block)}
     else{
-    c.save();c.translate(0,dy);ground();c.restore();
-    if(dy)for(const x of [0,495]){
+    if(!block.rural){c.save();c.translate(0,dy);ground();c.restore()}
+    if(dy&&!block.rural)for(const x of [0,495]){
       r(x,0,345,165,'#b2ce75');
       for(let i=0;i<260;i++)o(x+rand()*345,rand()*165,2,1,i%2?'#7aaa4d':'#d2df84');
     }
@@ -722,11 +722,6 @@ function countryside(block){
     const a=rand()*840,b=rand()*720;
     o(a,b,1+rand()*3,1,rand()>.5?'#edee9288':'#70543233')
   }
-  for(let [w,k] of [[66,'#9c815f'],[61,'#ecce99'],[43,'#f3e0ab'],[41,'#737e76']]){
-    r(0,y-w,840,w*2,k);r(420-w-12,0,2*w+24,720,k)
-  }
-  for(let i=0;i<840;i+=43)if(Math.abs(i-420)>80)r(i,y-2,23,4,'#f9db90',2);
-  for(let i=0;i<720;i+=43)if(Math.abs(i-y)>70)r(418,i,4,23,'#f9db90',2);
   if(coast)for(const lot of block.lots)if(!lot.use){
     for(let i=0;i<9;i++){
       const x=lot.u-108+rand()*210,Y=lot.v+12+rand()*19;

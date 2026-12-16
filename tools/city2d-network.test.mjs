@@ -124,3 +124,18 @@ test('Off-centre vehicles can enter and leave both ends without touching tram tr
   }
  }
 });
+
+test('Country roads change surface without cutting the public through lanes',async()=>{
+ const {countryClass}=await import('../site/city2d-streets.js');
+ assert.deepEqual(new Set(Array.from({length:47},(_,i)=>countryClass(i-23))),new Set(['collector','gravel','access']));
+ for(let j=-25;j<=25;j++){
+  const tile=world.at(800*width,originY(j));
+  if(!tile.rural)continue;
+  for(const d of [-1,1]){
+   for(const u of [1,419,839]){
+    assert.equal(throughLane(tile,u,d),tile.dy+280+d*36);
+    assert.ok(onRoad(tile,tile.x+u,tile.y+throughLane(tile,u,d)))
+   }
+  }
+ }
+});
