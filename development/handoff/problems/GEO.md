@@ -1,14 +1,14 @@
 # GEO · 全国地理问题清单
 
-[返回问题总台账](../PROBLEM_BOARD.md)。本轮依据共享分支 `handoff/six-teams-v1@028ca0e`、`TEAM_REGISTRY.json`、`MODULE_OWNERSHIP.json`、GEO-01–06 派发记录及 `team/geo-v1@a55711e9` / PR #25 更新。GEO 负责 `Space` 与地理生成；`Place`、`Demand`、`Journey`、`View` 分别由 CITY、MACRO、LIFE、VISUAL 负责。跨队接口归属不清的事项标待 SHARK 协调。
+[返回问题总台账](../PROBLEM_BOARD.md)。本轮依据共享分支 `handoff/six-teams-v1@44ce321`、`TEAM_REGISTRY.json`、`MODULE_OWNERSHIP.json`、GEO 派发记录及 `team/geo-v1@13986b3` / PR #25 更新。GEO 负责 `Space` 与地理生成；`Place`、`Demand`、`Journey`、`View` 分别由 CITY、MACRO、LIFE、VISUAL 负责。跨队接口归属不清的事项标待 SHARK 协调。
 
 ## GEO-P001 · 候选地理数据缺少权威来源核验
 
 - 问题：边界、政区、坐标、人口空间分布、产业与资源仍是 candidate；内部闭合不能证明真实海岸、地理位置或行政分配准确，也不构成生产批准。
 - 优先级 / 状态 / 负责人：P0 / 待核实 / GEO（边界与行政拓扑）。
 - 对应任务 / 依赖队伍：GEO-01、GEO-02、GEO-05；需要权威地理来源及 SHARK 对来源和后续状态的协调决定。
-- 证据与核验分类：**已复现**内部数据闭合：350,000.00000000006 km²，1 联邦、12 州、63 市、296 区；76 组父子最大对称差 5.47e-12 km²、最大兄弟重叠 7.28e-12 km²；18,138 个聚居点人口合计 25,000,000，行政归属差异为 0。**尚未核实**现实边界与地理真实性。两处入海末段的精确 `covers` 判定有浮点差异，在 1e-9 km 容差内通过，最大端点间距 7.09e-15 km；不是已确认越界。证据：PR #25、`development/world/review/XL-GEO-1.0-rc1/administrative-area-deltas.csv`、`hierarchy-closure-deltas.csv`、`settlement-point-assignment-audit.csv`、`river-profile-and-outlet-audit.csv`。
-- 下一步：取得可追溯的边界/坐标来源与版本；由 SHARK 确认现实数据核验与候选转正责任及审批路径。GEO 对比权威来源并记录有证据的差异。
+- 证据与核验分类：**已复现**内部数据闭合：350,000.00000000006 km²，1 联邦、12 州、63 市、296 区；76 组父子最大对称差 5.47e-12 km²、最大兄弟重叠 7.28e-12 km²；18,138 个聚居点人口合计 25,000,000，行政归属差异为 0。R2 对照含 28,698 个区/4 km 网格派生键；**已复现数据限制**是没有权威地籍源 ID 或地籍多边形，这些键只是候选土地记账格，不是产权或官方地块 ID。**尚未核实**现实边界与地理真实性。两处入海末段的精确 `covers` 判定有浮点差异，在 1e-9 km 容差内通过，最大端点间距 7.09e-15 km；不是已确认越界。证据：PR #25、`development/world/review/XL-GEO-1.0-rc1/R2_SPACE_ID_REPORT.md`、`r2-space-id-crosswalk.csv`、`administrative-area-deltas.csv`、`hierarchy-closure-deltas.csv`、`settlement-point-assignment-audit.csv`、`river-profile-and-outlet-audit.csv`。
+- 下一步：取得可追溯的边界/坐标及地籍来源与版本；由 SHARK 确认现实数据核验与候选转正责任及审批路径。GEO 对比权威来源并记录有证据的差异。
 - 关闭条件与最终证据：权威数据版本及许可/来源记录齐全，边界、政区和关键坐标逐项对比通过，SHARK 接受候选状态变更；否则保留 candidate，不迁移生产。
 
 ## GEO-P002 · 启发式坡度不足以支持工程与线路验收
@@ -58,12 +58,21 @@
 
 ## GEO-P007 · Space 与 GEO 交通改动尚未跨队验收
 
-- 问题：Space 适配器、河网检查器和城区桥隧估计已提交，但 PR 未合并；只有 GEO 分支回归通过，尚无整合分支及 CITY/MACRO/LIFE/VISUAL 消费验收。
+- 问题：Space 适配器、河网检查器、城区桥隧估计及 XL-01-R2 稳定 ID 审计均已提交，但 PR 未合并；只有候选数据与 GEO 分支回归通过，尚无整合分支及 CITY/MACRO/LIFE/VISUAL 消费验收。
 - 优先级 / 状态 / 负责人：P0 / 待验收 / GEO 提交方；SHARK 负责整合，消费方分别由 CITY、MACRO、LIFE、VISUAL 验收。
 - 对应任务 / 依赖队伍：GEO-01 至 GEO-06；SHARK-06 整合顺序以及各消费方的 Space 合同测试。
-- 证据与核验分类：**代码已改但还没验收**：`team/geo-v1@a55711e9f95837103401fc258bec5079867f55d1`，PR #25 为 open/draft，base `integration/xl-01`，尚无 review；确认通过 `verify.py`、`planning.mjs`、basin 7/7、transport 1/1、Space 5/5。所有地理数据仍为 candidate，未生产写入。证据：PR #25、[XL-GEO-1.0-rc1 复核报告](../../world/review/XL-GEO-1.0-rc1/README.md)。
+- 证据与核验分类：**已复现**R2 区域/聚居点/候选记账格 ID 对照无增删，76 组父子闭合及六层空间索引重连通过；Space 对 `YD-QL-04/village/0003` 中心坐标 `(205.802304,256.11136) km` 唯一命中 D01，共边坐标 `(224.47986472029,257.93255116351) km` 返回 D01/D02 两个候选且不强制归属。回归 `verify.py`、`planning.mjs`、basin 7/7、transport 1/1、Space 7/7 均通过。**代码已改但还没验收**：`team/geo-v1@13986b3fa837749e67aa4e1a710dc796194947af`，PR #25 为 open/draft，base `integration/xl-01`，尚无 review；CITY/MACRO/LIFE/VISUAL 在整合分支的消费合同还未验收。**尚未核实**候选几何与现实地理的吻合。Clock 暂停倍率/revision 约束差异归 SHARK 协调，不在 GEO 改契约。所有地理数据仍为 candidate，未生产写入。证据：PR #25、[XL-GEO-1.0-rc1 复核报告](../../world/review/XL-GEO-1.0-rc1/README.md)、[R2 Space ID 报告](../../world/review/XL-GEO-1.0-rc1/R2_SPACE_ID_REPORT.md)。
 - 下一步：SHARK 审查并在整合分支逐件引入；CITY/MACRO/LIFE/VISUAL 对其消费字段、时间快照、单位和几何边界做合同回归；GEO 修复验收反馈。
 - 关闭条件与最终证据：PR 合并到 `integration/xl-01`，整合分支复测通过并由 SHARK 和对应消费队验收；仅 PR 创建或本地测试通过不关闭。
+
+## GEO-P008 · CITY-P010 候选乡村服务图仍有无路径点
+
+- 问题：按 CITY 当前仅使用候选乡村道路的无向服务图，有聚居点无法到达候选学校、诊所或公交站；渡轮等其他接驳是否计入服务路径尚无 LIFE 规则。
+- 优先级 / 状态 / 负责人：P1 / 受阻 / 待 SHARK 协调 CITY（服务图消费口径）、LIFE（运行/渡轮规则）与 GEO（候选空间证据）。
+- 对应任务 / 依赖队伍：XL-01-R2-GEO、CITY-P010；LIFE 路径规则，以及 SHARK 对跨队接口归属的协调。
+- 证据与核验分类：**已复现**候选乡村道路图的无路径点数为学校 468、诊所 1、公交站 1，对应候选源人口权重 119,745/165/165；470 条服务点审计均可重连原聚居点、区/市、足迹及空间索引。在隔离 `refs/pull/22/head@8c26a95193e398327c51acca2991e62ae5a6af22` 上，`node --test development/world/rural-services.test.mjs` 3/3 通过。**怀疑但未核实**这些候选断连对应现实服务缺失或可达性问题。全接驳敏感性检查中，单条渡轮边可消除诊所/公交候选缺口，学校 468 个缺口仍在；不代表渡轮已批准为服务边。没有补造道路、设施或容量。证据：PR #25、`development/world/review/XL-GEO-1.0-rc1/R2_SPACE_ID_REPORT.md`、`r2-city-p010-no-route-points.csv`、`r2-space-id-audit.json`。
+- 下一步：CITY 明确服务路径消费的数据口径，LIFE 决定渡轮等接驳的连通规则；SHARK 协调责任和接口。规则确定后由 GEO 按相同候选输入重跑并对照，不改变未证实的现实服务结论。
+- 关闭条件与最终证据：CITY/LIFE 的路径规则及交通方式纳入范围有版本化决定；候选无路径审计按该规则复算并可重现，所有候选缺口均有去向记录；现实可达性若无权威路网与设施数据则继续标注未核实。
 
 ## 新条目模板
 
