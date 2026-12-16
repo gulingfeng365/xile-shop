@@ -10,3 +10,4 @@
 | BUILD-P004 | P1 待处理 | BUILD · XL-01-BUILD-02 | 空地设计约束待对齐。现有 Place 契约只列建筑与门牌。 | 向中心提交地块边界与工程状态需求，验证越界、占地冲突、取消与竣工回读。 |
 | BUILD-P005 | P2 待处理 | BUILD · XL-01-BUILD-03 | 家具、建造与社会经济事件的消费方式待定，见 Receipt 候选契约。 | 通过中心核定消费字段，验证只统计成功回执，重放不重复、撤销可追溯。 |
 | BUILD-P006 | P1 待验收 | BUILD 道路专项 · CITY、VISUAL 复核 | 试建街区 road-962793970 有 4 棵树根在车道内，126 个建设街区共 480 棵。楼宽外偏及大道植树坐标未按实际车道留空。 | fa605d9 移动树根并同步碰撞，126 街区仍有 1528 棵树。扩检 25295 个街区、252218 棵树，每棵碰撞区 9 点通过。待共享整合复验。 |
+| BUILD-P007 | P1 待整合 | BUILD · CITY · SHARK | 62cfb73 与 CITY 8c26a95 用 git merge-tree 核对有两处冲突。site/city2d-development.js 的 structure 和 site/city2d.js 的 roomKey。当前 integration/xl-01 dc73b56 无冲突。 | 保留 CITY 的 place、tower 和楼层计算，仅为有 exterior 的试建楼优先使用自定义层数及几何。以 currentRoomAddress 统一正式地址，区分试用 101 和 102 的 legacyRoom，重测在线位置、占用保护、跨层及两户隔离。未直接改动 CITY 分支。 |

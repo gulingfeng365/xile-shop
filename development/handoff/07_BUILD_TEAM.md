@@ -44,3 +44,7 @@
 team/build-v1 → integration/xl-01 的草稿 PR #27。仅提交两项隔离子集待审查。游戏分支 design/building/ACCEPTANCE.md 给出运行命令、原图及采样。BUILD 42、全国 51、政策社会等 43 项 Node 测试通过，地理验证通过。桌面和横屏触控通过装修、双客户端冲突、独立套号、两层试建与同址重建请求。另验竖屏触摸复制沙发。无物理手机或生产环境结果。
 
 1000 轮隔离写入，读/写 P95 为 2.98/12.90 ms。100 次移动仅一个当前位置，101 条含购买的回执，室外世界正文不变。跨城长测行驶约 149 公里至松塘市，通过。浏览器进程内存增长仍需往返分析。接手先看此 SHA 后的增量和 SHARK 整合冲突。下一步对接稳定单元、正式访问与资产、每层多户分隔、建筑真实尺度及 NPC 行为，不能把临时访客和候选报价迁入生产。
+
+## 整合预检
+
+使用 git merge-tree --write-tree --name-only --no-messages 62cfb73 对比当时各远端头。integration/xl-01 dc73b56 可直接合并，CITY 8c26a95 存在两处冲突，详见 BUILD-P007。VISUAL 247e2a9、LIFE 612d8cb、SHARK 9668cc4、freedom-shark 6774ac9、GEO 13986b3 和 MACRO abb97fa 未出现文本冲突。这是逐分支差异检查，尚未联合运行，也没有修改其他分支。
