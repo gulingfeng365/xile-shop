@@ -1,3 +1,4 @@
+import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel} from './city2d-employment.js';
 import {habits,lights} from './city2d-habits.js';
 import {illegalGoods,qualities} from './city2d-law.js';
@@ -19,7 +20,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
- let queued,reading,endTimer,fleetGroup=0,offer;
+ let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
@@ -100,6 +101,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});
+  if(tab===1&&me.exam){
+   const e=me.exam,q=e.question;
+   const box=card(firms[e.firm].name+' · 第 '+(e.done+1)+' / '+e.total+' 题',q.title);
+   q.choices.forEach((label,answer)=>action(box,label,'exam',{op:'answer',firm:e.firm,role:e.role,answer,ticket:q.ticket}));
+   action(box,'放弃考核','exam',{op:'cancel',firm:e.firm})
+  }
   if(tab===10){
    const code=data.law;
    card('法典 · 第 '+code.revision+' 版',code.canEnact?'在任市长可签发或废止条文。':'查看当前生效的游戏条文。');
@@ -402,7 +410,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(tab===1&&towns.length>3)registryPanel(body,city,data,async(key,number)=>{
    const reply=await sync({type:'registry',key,number});
-   if(reply?.me){at(reply.firms[reply.me.firm]);show(3)}
+   if(reply?.me){at(reply.firms[reply.me.exam?.firm??reply.me.firm]);show(reply.me.exam?1:3)}
   },i=>{at(data.firms[i]);show(1)});
   if(tab===1||tab===2){
    const select=el(body,'select');
@@ -411,6 +419,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const f=firms[firm],s=industries[sector],input=industries[s.input];
    const r=card(f.name+' · '+(!f.open?'破产':f.sealed?'查封中':f.hiring?'招聘中':'停止招聘'),
      input.product+' → '+s.product+'　库存 '+f.stock+' · 已供货 '+f.orders+' 批');
+   if(towns.length>3){
+    const org=organization(f);
+    el(r,'p',org.kind+' · '+org.size+' · '+org.positions+' 个岗位')
+   }
    if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
@@ -424,9 +436,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(tab===1){
     s.jobs.forEach((j,i)=>{
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
-     const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':'可直接应聘'));
+     const rule=requirements(f,i,me),passed=me.certificates?.[firm+'-'+i];
+     const needs=!j.requires&&rule.pass&&!passed;
+     const row=card(j.title+'　'+j.pay+' / 班',j.duty+' · '+(j.requires?'任命需 '+j.requires+' 班履历':passed?'考核已通过':needs?'须答对 '+rule.pass+' / '+rule.questions+' 题':'可直接应聘'));
+     if(rule.threshold&&!j.requires)el(row,'p','原要求 '+rule.threshold+' 题 · 毕业院校减免 '+rule.bonus+' · 履历减免 '+rule.practice+(rule.civil?' · 公务员至少答对一题':''));
+     if(needs&&!mine&&!occupied){
+      action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
+      return
+     }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
+     if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
      const place=residentLocation(f,npc);
      if(npc.index<fixedWorkers&&npc.index!==32){
@@ -651,7 +671,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
- [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典'].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业']:[])].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})

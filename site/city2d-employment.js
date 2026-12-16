@@ -54,7 +54,12 @@ export function establishment(key,n,changes){
   ['农场','果园','合作社'],['日报社','文化馆','书店']
  ];
  const prefixName=['晨曦','青屿','万和','锦程','七里','麦香','银杉','华新','春江','恒远'][(n+key)%10];
- return {id:row.id+'-'+row.sector+'-'+n,city:row.city,sector:row.sector,slots:end-before,staff,
+ const form=forms[row.sector][n%forms[row.sector].length],size=end-before;
+ const ownership=row.sector<3?'机关':
+  (row.sector===4||row.sector===5)&&n%3!==2?'事业单位':
+  form==='合作社'?'合作社':row.sector===6&&n%4===1?'连锁分店':
+  size<10?'个体工商户':row.sector!==6&&n%3===0?'国有企业':'私营企业';
+ return {ownership,form,id:row.id+'-'+row.sector+'-'+n,city:row.city,sector:row.sector,slots:end-before,staff,
   name:row.name+prefixName+forms[row.sector][n%forms[row.sector].length]+' '+(n+1)+' 号'}
 }
 export function totals(city,changes){
@@ -128,7 +133,7 @@ export function registryPanel(parent,city,data,join,selectFirm){
   for(let n=active.start;n<Math.min(units,active.start+6);n++){
    const unit=establishment(row.key,n,data.labour);
    const line=add(results,'article'),i=data.firms.findIndex(f=>f.registry===unit.id);
-   add(line,'strong',unit.name);add(line,'p',unit.staff+' 人在岗 · 编制 '+unit.slots+' 人');
+   add(line,'strong',unit.name);add(line,'p',unit.ownership+' · '+unit.form+' · '+unit.staff+' 人在岗 · 编制 '+unit.slots+' 人');
    if(i>=0)add(line,'button','查看单位').onclick=()=>selectFirm(i);
    else if(!mask&&unit.staff<unit.slots&&unit.slots>=5){
     const role=industries[unit.sector].jobs[0];

@@ -1889,6 +1889,7 @@ function desk(){
    visit.textContent=({assembly:'前往议会',president:'查看政治 NPC 名册',government:'前往市政厅'})[office.code];
    modal.showModal();return
   }
+  if(lot.schoolIndex!=null&&society.live()){society.open(lot.city,5,undefined,11);return}
   if(lot.branch!=null&&society.live()){society.open(lot.city,0,undefined,8);return}
   if(lot.tower&&floor>2){
    const host=indoorCrowd(lot,0,hour(),floor)[0];

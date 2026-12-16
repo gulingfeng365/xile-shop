@@ -1,0 +1,137 @@
+import {inCustody} from '../../site/city2d-law.js';
+import {schools,stages,requirements} from '../../site/city2d-schools.js';
+import {localDay} from '../../site/city2d-leisure.js';
+import {national} from '../../site/city2d-grid.js';
+import {industries,shiftMs} from '../../site/city2d-jobs.js';
+
+const papers=[
+ ['三角形内角和是多少度？','180','90','360'],
+ ['3x + 2 = 17，x 是多少？','5','6','7'],
+ ['一项支出从 80 增至 100，涨幅是？','25%','20%','15%'],
+ ['两个独立事件概率各为一半，同时发生的概率是？','1/4','1/2','1'],
+ ['比较教学方法时，哪项最能减少分组偏差？','随机分组','只选高分学生','只公布最好一组'],
+ ['采集到与假设相反的数据，应该怎样处理？','保留并解释','删除记录','调换标签']
+];
+const civic=[
+ ['办事人缺少必要材料，应当怎么办？','一次告知缺项','扣留其证件','直接销毁申请'],
+ ['亲属参与自己评审的项目，应如何处理？','申报并回避','自行评分','私下约定'],
+ ['面对申请人隐私信息，应当怎么办？','按职权和必要范围处理','公布给无关人员','带回家保存'],
+ ['公共款项报销前应先做什么？','核验凭据和用途','只看金额','代签空白单']
+];
+function question(row,ticket){
+ // Only presentation order travels to the client. Resolve the correct text
+ // against the server's paper, never against a client-supplied index.
+ const order=(Math.imul(ticket,2654435761)>>>16)%3;
+ return {ticket,title:row[0],choices:[0,1,2].map((_,i)=>row[1+(i-order+3)%3])}
+}
+function mark(q,a,row,check){
+ check(q&&q.ticket===a.ticket&&Number.isInteger(a.answer)&&a.answer>=0&&a.answer<3,'题目已变化，请重新查看');
+ return q.choices[a.answer]===row[1]
+}
+export function schooling(s,p,a,spot,check){
+ check(national&&['self','child'].includes(a.person),'请选择学生');
+ const family=p.students??={},person=a.person,student=family[person],day=localDay(s.now);
+ const target=Number.isInteger(a.target)&&schools[a.target];
+ if(a.op==='enroll'){
+  check(!student&&target&&target.stage===0,'请先选择小学');
+  family[person]={school:target.index,mastery:10,diplomas:[]};
+  return '已入学 · '+target.name
+ }
+ check(student&&!student.finished,'请先办理入学，或查看毕业档案');
+ const school=schools[student.school];
+ if(a.op==='answer'){
+  const q=student.question,correct=mark(q,a,papers[school.stage],check),next=schools[q.target];
+  const score=Math.min(100,Math.round(student.mastery*.7)+(correct?30:0));
+  const line=school.stage===5?82:next.cut;
+  delete student.question;
+  if(score<line){
+   student.retry=s.now+3600000;
+   return student.comment=score+' 分，未达到 '+line+' 分。游戏一小时后可再考。'
+  }
+  student.diplomas.push({school:school.index,score,day});
+  if(school.stage===5)student.finished=true;
+  else{student.school=next.index;student.mastery=10}
+  return student.comment=score+' 分 · '+(student.finished?'博士答辩通过，已毕业':'录取至'+next.name)
+ }
+ check(!student.question,'请先提交当前试卷');
+ if(a.op==='exam'){
+  check(target&&target.stage===Math.min(5,school.stage+1),'请按学段报名');
+  check(!(student.retry>s.now)&&student.mastery>=40,'掌握度须达到 40，补考需间隔一游戏小时');
+  check(school.stage!==5||target===school,'请在本校答辩');
+  student.question={...question(papers[school.stage],s.nextPaper=(s.nextPaper||0)+1),target:target.index};
+  return '已报名 · '+(school.stage===5?'博士答辩':stages[target.stage]+'入学考试')
+ }
+ const attend=a.op==='attend';
+ check(attend||a.op==='review','未知学业操作');
+ if(attend)check(spot?.room===school.id+':1','请前往所读学校一楼');
+ check(student[a.op]!==day,'今天已经完成，明天继续');
+ check(p.energy>=3,'体力不足');
+ student[a.op]=day;p.energy-=3;
+ const gain=attend?Math.round(school.quality*.52)+(s.schoolProjects?.[school.city]?.level?3:0):12;
+ student.mastery=Math.min(100,student.mastery+gain);
+ return student.comment=(attend?'上课':'复习')+'完成 · 掌握度 '+student.mastery
+}
+function jobPaper(f,e,civil){
+ if(civil)return civic[e.done];
+ if(e.done)return papers[e.done+1];
+ return ['哪项属于本岗职责？',industries[f.sector].jobs[e.role].duty,'私自更改工时','替别人签字']
+}
+export function examination(s,p,f,a,check){
+ if(a.op==='cancel'&&p.exam){delete p.exam;return '已取消考核'}
+ check(national&&f?.open&&!f.sealed&&f.hiring&&Number.isInteger(a.role)&&industries[f.sector].jobs[a.role],'岗位未开放');
+ const key=a.firm+'-'+a.role,rule=requirements(f,a.role,p);
+ if(a.op==='begin'){
+  check(rule.pass>0&&!p.exam&&!(p.retry?.[key]>s.now),'请先完成考试或等待补考');
+  p.exam={key,firm:a.firm,role:a.role,pass:rule.pass,total:rule.questions,score:0,done:0};
+ }else{
+  const e=p.exam;
+  check(a.op==='answer'&&e?.key===key,'请先报名');
+  if(mark(e.question,a,jobPaper(f,e,rule.civil),check))e.score++;
+  e.done++;
+  if(e.done===e.total){
+   delete p.exam;
+   if(e.score<e.pass){
+    (p.retry??={})[key]=s.now+3600000;
+    return '未通过，答对 '+e.score+' 题。一游戏小时后可再考'
+   }
+   (p.certificates??={})[key]=true;
+   return '通过考核 · '+f.name+'，可申请入职'
+  }
+ }
+ const e=p.exam,ticket=s.nextPaper=(s.nextPaper||0)+1;
+ const row=jobPaper(f,e,rule.civil);
+ e.question=question(row,ticket);
+ return '第 '+(e.done+1)+' 题，共 '+e.total+' 题'
+}
+
+// One household per company follows a school path. Model the lesson at
+// shift resolution, keeping the public clock independent of online presence.
+export function campusDay(s,firm,index,check){
+ if(!national||index%6!==s.tick%6)return;
+ const actor=s.npcs[index*5+index%5];
+ if(actor.energy<6||actor.knockedOutUntil>s.tick*shiftMs||inCustody(actor.armory?.case))return;
+ const person=index%3?'child':'self';
+ const now=s.tick*shiftMs;
+ const day=localDay(now);
+ const book=actor.students?.[person];
+ if(book?.finished||book?.attend===day||book?.retry>now)return;
+ const clock={now,schoolProjects:s.schoolProjects};
+ function study(op,params={}){
+  const current=schools[actor.students?.[person]?.school];
+  schooling(clock,actor,{op,person,...params},current&&{room:current.id+':1'},check)
+ }
+ if(!book)study('enroll',{target:firm.city*18+(index+firm.city)%3});
+ const student=actor.students[person];
+ study('attend');
+ if(actor.trust>55)study('review');
+ const q=schools[student.school];
+ if(student.mastery<60)return;
+ const grade=student.mastery>=78?2:student.mastery>=69?1:0;
+ const target=q.stage===5?q.index:firm.city*18+(q.stage+1)*3+grade;
+ study('exam',{target});
+ const row=papers[q.stage];
+ const correct=(index*31+day*17)%100<student.mastery;
+ const question=student.question;
+ study('answer',{answer:question.choices.indexOf(row[correct?1:2]),ticket:question.ticket});
+ if(person==='self'&&student.diplomas.at(-1)?.day===day)actor.skill+=1+q.grade
+}

@@ -3,6 +3,7 @@ import {sites,structure,byDoor} from './city2d-development.js';
 import {countryside} from './city2d-nation.js';
 import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
 import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
+import {schoolSites} from './city2d-schools.js';
 import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
 import {skyline} from './city2d-towers.js';
@@ -207,7 +208,14 @@ export function expand(world,years,register,survey=false){
     const office=landmarks.find(q=>q.i===i&&q.j===j);
     if(office&&plots[0].plot.plotId===office.id)
       plots[0].b={use:'civic',name:office.name,officeCode:office.code,height:198};
+    const school=schoolSites.get(key);
+    if(school&&plots[0].plot.plotId===school.id)
+      plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
+    if(school&&tile.lots[0].plotId===school.id){
+      tile.lots[0].schoolIndex=school.index;
+      tile.lots[0].city=school.city
+    }
     if(survey&&generic)tile.generic=genericPlots(key,dense,terrain,zone,false,false,12);
     if(reserve){
       tile.wilderness=true;

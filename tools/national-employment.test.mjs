@@ -1,3 +1,4 @@
+import {qualify} from '../development/society/test-applicant.mjs';
 import {test as run} from 'node:test';
 import assert from 'node:assert/strict';
 import {national} from '../site/city2d-grid.js';
@@ -33,7 +34,7 @@ test('regional workforce, district and workplace capacities conserve counts',()=
  for(let i=0;i<12;i++){state.tick++;employmentTick(state)}
  assert.equal(markets.reduce((n,q)=>n+scaleOf(q,state.labour).workers,0)+Object.values(state.seeking).reduce((n,v)=>n+v,0),total[0])
 });
-test('63 local payrolls: onsite attendance, production and four-hour pay',()=>{
+test('63 local payrolls: onsite attendance, production and four-hour pay',async()=>{
  const s=create(0),map=expand(region(simulate(0)),0,()=>{}),doors=new Set();
  assert.equal(s.firms.length,756);assert.equal(s.npcs.length,3780);
  for(let n=0;n<fixedWorkers;n++)if(n!==32)assert.equal(identity('civic-'+n)?.city,Math.floor(n/60));
@@ -43,6 +44,9 @@ test('63 local payrolls: onsite attendance, production and four-hour pay',()=>{
   assert.ok(tile.stops[id],id);assert.equal(map.venues.get(id).city,f.city);
   assert(!doors.has(id));doors.add(id);assert(atWork(f,spot));
   const go=(type)=>act(s,id,{type,firm,role:0},null,spot);
+  await qualify({me:{},firms:s.firms},(type,args)=>{
+   act(s,id,{type,...args});return {me:s.people[id]}
+  },firm,0);
   go('apply');go('start');go('duty');
   const start=s.now;
   for(let t=1;t<=24;t++){s.now=start+t*shiftMs/24;go('pulse')}

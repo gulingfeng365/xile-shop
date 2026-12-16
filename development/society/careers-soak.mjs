@@ -1,3 +1,4 @@
+import {qualify} from './test-applicant.mjs';
 // Live-clock progression through each profession. No injected experience or pay.
 // All deposits stay in this local in-memory SQLite database.
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ for(let round=0;round<rounds;round++){
   const v=await go(p),jobs=industries[p.sector].jobs;
   const role=jobs.findIndex((j,i)=>!p.roles.has(i)&&j.requires<=round);
   if(role!==-1){
+   await qualify(v,(type,args)=>go(p,type,args),p.firm,role);
    p.role=role;await go(p,'apply',{firm:p.firm,role})
   }
   if(round===0)await go(p,'lease',{unit:Math.floor(p.firm/12)*30+p.sector});

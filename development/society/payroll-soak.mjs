@@ -1,3 +1,4 @@
+import {qualify} from './test-applicant.mjs';
 // CITY_NATIONAL=1 node development/society/payroll-soak.mjs 7200
 import {setTimeout as wait} from 'node:timers/promises';
 import assert from 'node:assert/strict';
@@ -18,7 +19,14 @@ function command(q,type,firm=q.firm){
  q.balance+=act(s,q.id,{type,firm,role:0},null,q.spot);
  assert(q.balance>=0)
 }
-for(const q of people)command(q,'apply');
+for(const q of people){
+ const run=(type,args)=>{
+  act(s,q.id,{type,...args});
+  return {me:s.people[q.id]}
+ };
+ await qualify({firms:s.firms,me:{}},run,q.firm,0);
+ command(q,'apply')
+}
 let last=-1,checks=0;
 function sample(){
  const elapsed=Date.now()-start;

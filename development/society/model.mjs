@@ -1,3 +1,5 @@
+import {schooling,examination,campusDay} from './qualifications.mjs';
+import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
 import {towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
@@ -145,6 +147,7 @@ function addSite(s,f){
 }
 function newBusiness(s,city,sector,name,owner){
  const f={...employer(city,sector,name,owner,500),stock:0};
+ f.privateOwner=true;
  addSite(s,f);s.firms.push(f);recruit(s);log(s,name+' 开业');return f
 }
 function localBusiness(s){
@@ -212,6 +215,7 @@ function runPeriod(s){
  tickCases(s);
  advanceCommunity(s,log);advanceServices(s,log);
  const residents=settleWorkforce(s,log);
+ if(markets.length)s.firms.forEach((f,i)=>campusDay(s,f,i,check));
  for(const [i,f] of s.firms.entries()){
   if(!validFirm(f))continue;
   const base=f.city*12,bank=s.firms[base+3],landlord=s.firms[base+9];
@@ -443,6 +447,8 @@ export function act(s,id,a,payout,spot,peers=[]){
   if(!own)w.rerouted=true;
   message=f.name+' 已改由本地货运站接货';log(s,message);break
  }
+ case 'school':message=schooling(s,p,a,spot,check);break;
+ case 'exam':message=examination(s,p,f,a,check);break;
  case 'registry':{
   const unit=establishment(a.key,a.number,s.labour);
   check(unit&&unit.slots>=5&&unit.sector>=3,'请选择开放招聘且设有完整班组的单位');
@@ -451,14 +457,19 @@ export function act(s,id,a,payout,spot,peers=[]){
   check(!s.people[id].work,'请先完成当前班次');
   const firm=newBusiness(s,unit.city,unit.sector,unit.name,'registry:'+unit.id);
   s.reserve-=500;firm.registry=unit.id;firm.market=a.key;firm.number=a.number;
+  firm.positions=unit.slots;firm.ownership=unit.ownership;firm.form=unit.form;
   firm.contract=unit.city*12+sectors[unit.sector].input;
   const index=s.firms.length-1;
+  if(requirements(firm,0,p).pass){
+   message=examination(s,p,firm,{op:'begin',firm:index,role:0},check);break
+  }
   return act(s,id,{type:'apply',firm:index,role:0},payout,spot,peers)
  }
  case 'apply':{
   const j=sectors[f?.sector]?.jobs[a.role];
   check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
   check(!f.staff.some(k=>s.people[k].role===a.role),'岗位已有人任职');
+  check(j.requires||!requirements(f,a.role,p).pass||p.certificates?.[a.firm+'-'+a.role],'请先通过岗位考核');
   check(!j.requires||p.firm===a.firm&&xp+(p.training?.[p.firm]||0)>=j.requires&&f.reputation>=50,'任命需要本单位履历和良好信誉');
   leave(s,id,p);p.firm=a.firm;p.role=a.role;f.staff.push(id);
   message=j.requires?'通过资格审查，获任命为'+j.title:'入职成功 · '+j.title;

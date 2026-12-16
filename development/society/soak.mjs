@@ -1,3 +1,4 @@
+import {qualify} from './test-applicant.mjs';
 // Real-time exercise of an isolated society. No network requests or real accounts.
 // node development/society/soak.mjs [seconds]
 import assert from 'node:assert/strict';
@@ -21,6 +22,10 @@ async function audit(){
  assert.ok(s.firms.every(f=>f.stock>=0&&f.cash>=0));
  summary.checks++;
  return {seconds:Math.round((Date.now()-start)/1000),version,tick:s.tick,received:s.firms[6].received||0,...summary}
+}
+for(const [id,firm,role] of [[worker,0,1],[official,2,3],[officer,1,0]]){
+ const v=await processWorld(env,id,null);
+ await qualify(v,(type,a)=>go(id,type,a),firm,role)
 }
 await go(worker,'apply',{firm:0,role:1});
 await go(seller,'found',{name:'银杏夜校食堂',city:0,sector:6});
