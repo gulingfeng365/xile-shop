@@ -88,3 +88,31 @@ test('offline household education follows shared shifts without player attendanc
  assert.ok(records.some(n=>n.students.child?.diplomas.length));
  assert.equal(Object.keys(s.people).length,0)
 });
+test('a school leaver can qualify for a matching field, work and resume studies without a duplicate diploma',()=>{
+ const {s,school}=family();
+ const me=school('enroll',{target:2}),p=s.people.a;
+ for(const target of [4,7]){
+  s.now+=86400000;
+  school('attend');school('review');school('exam',{target});
+  school('answer',answerFor(me.question))
+ }
+ assert.equal(me.school,7);
+ assert.throws(()=>school('major',{major:8}));
+ school('major',{major:0});
+ assert.throws(()=>school('practice'));
+ act(s,'a',{type:'school',person:'self',op:'practice'},null,{room:schools[7].id+':2'});
+ const {choices,ticket}=me.question;
+ school('answer',{ticket,answer:choices.indexOf('分类并保留分歧')});
+ assert.equal(requirements(s.firms[0],0,p).specialty,0);
+ s.now+=86400000;school('attend');school('review');
+ school('graduate');school('answer',answerFor(me.question));
+ assert.equal(me.graduated,true);
+ assert.equal(requirements(s.firms[0],0,p).pass,1);
+ assert.equal(requirements(s.firms[1],0,p).pass,2);
+ assert.throws(()=>school('graduate'));
+ assert.throws(()=>school('major',{major:1}));
+ act(s,'a',{type:'apply',firm:6,role:0});
+ school('exam',{target:9});school('answer',answerFor(me.question));
+ assert.equal(me.school,9);assert.equal(me.diplomas.length,3);
+ assert.equal(me.major,undefined);assert.equal(p.firm,6)
+});

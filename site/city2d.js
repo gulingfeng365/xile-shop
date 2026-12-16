@@ -1855,6 +1855,9 @@ function enterFloor(lot,n){
   const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(n===2&&lot.schoolIndex!=null){
+   room.service[2]='实训台';room.service[3]='查看专业实训'
+  }
   if(n===2&&lot.sector===5&&lot.plotId==='district-'+lot.city+'-5'&&society?.live()){
    room.exit=[161,490,'下楼','回到一楼',[99,478,124,49]];
    room.service[2]='讲台';
@@ -1870,6 +1873,7 @@ function enterFloor(lot,n){
   if(room.seat&&room.stairs)room.stairs=[665,490,'电梯','前往'+area,[601,478,128,49]];
   locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':'上楼可以帮忙'+activity+'。';
   locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
+  if(n===2&&lot.schoolIndex!=null){locNames.service='实训台';guideLines.service='到实训台参加专业实训。'}
   locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到'+(n-1)+'楼。':'回到'+lot.name+'门前。';
   if(lot.tower){
    room.stairs=[630,450,'电梯','乘电梯',[570,472,128,61]];

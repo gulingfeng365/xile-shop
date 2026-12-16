@@ -1,5 +1,5 @@
 import {inCustody} from '../../site/city2d-law.js';
-import {schools,stages,requirements} from '../../site/city2d-schools.js';
+import {schools,stages,requirements,tracks,subjects} from '../../site/city2d-schools.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {national} from '../../site/city2d-grid.js';
 import {industries,shiftMs} from '../../site/city2d-jobs.js';
@@ -11,6 +11,20 @@ const papers=[
  ['两个独立事件概率各为一半，同时发生的概率是？','1/4','1/2','1'],
  ['比较教学方法时，哪项最能减少分组偏差？','随机分组','只选高分学生','只公布最好一组'],
  ['采集到与假设相反的数据，应该怎样处理？','保留并解释','删除记录','调换标签']
+];
+const workshops=[
+ ['收到多份群众意见，该怎样形成简报？','分类并保留分歧','只写赞同意见','删掉原始记录'],
+ ['大型活动前应优先安排哪项工作？','评估场地容量','取消出口标志','关闭广播'],
+ ['合同出现争议，先核对什么？','签署的条款和事实','签字的颜色','纸张的厚度'],
+ ['投入 100 元，一年单利 5%，利息是多少？','5 元','10 元','105 元'],
+ ['如何保护就诊者信息？','限授权人员查阅','公开病历','张贴姓名'],
+ ['一半同学没有理解新知识，如何调整？','用例子重新讲解','跳过讲解','删除作业'],
+ ['进价 18 元，售价 25 元，单件毛利多少？','7 元','43 元','18 元'],
+ ['500 件产品有 10 件不合格，合格率多少？','98%','90%','2%'],
+ ['时速 60 公里，半小时走多远？','30 公里','60 公里','120 公里'],
+ ['长 12 米宽 8 米的房间面积是多少？','96 平方米','40 平方米','20 平方米'],
+ ['如何避免过量灌溉？','根据土壤湿度调整','每天固定翻倍','全年停止浇水'],
+ ['发布新闻之前应当做什么？','交叉核实消息来源','只看转发量','编造目击者']
 ];
 const civic=[
  ['办事人缺少必要材料，应当怎么办？','一次告知缺项','扣留其证件','直接销毁申请'],
@@ -40,20 +54,46 @@ export function schooling(s,p,a,spot,check){
  check(student&&!student.finished,'请先办理入学，或查看毕业档案');
  const school=schools[student.school];
  if(a.op==='answer'){
-  const q=student.question,correct=mark(q,a,papers[school.stage],check),next=schools[q.target];
+  const q=student.question;
+  if(q?.practice){
+   student.practice=mark(q,a,workshops[student.major],check);
+   delete student.question;
+   return student.comment=student.practice?subjects[student.major]+'实训通过':'实训未通过，可重新练习'
+  }
+  const correct=mark(q,a,papers[school.stage],check),next=schools[q.target];
   const score=Math.min(100,Math.round(student.mastery*.7)+(correct?30:0));
-  const line=school.stage===5?82:next.cut;
+  const line=q.final?60:school.stage===5?82:next.cut;
   delete student.question;
   if(score<line){
    student.retry=s.now+3600000;
    return student.comment=score+' 分，未达到 '+line+' 分。游戏一小时后可再考。'
   }
-  student.diplomas.push({school:school.index,score,day});
+  if(!student.graduated)student.diplomas.push({school:school.index,score,day,major:student.major,practice:student.practice});
+  if(q.final){
+   student.graduated=true;
+   return student.comment=score+' 分 · '+school.name+'毕业'
+  }
+  delete student.graduated;delete student.major;delete student.practice;
   if(school.stage===5)student.finished=true;
   else{student.school=next.index;student.mastery=10}
   return student.comment=score+' 分 · '+(student.finished?'博士答辩通过，已毕业':'录取至'+next.name)
  }
  check(!student.question,'请先提交当前试卷');
+ if(a.op==='major'){
+  check(!student.graduated&&student.major==null&&tracks[school.track]?.subjects.includes(a.major),'请选择本校开设的专业');
+  student.major=a.major;
+  return student.comment='已选修'+subjects[a.major]
+ }
+ if(a.op==='practice'){
+  check(!student.graduated&&student.major!=null&&!student.practice&&spot?.room===school.id+':2','请前往本校二楼实训');
+  student.question={...question(workshops[student.major],s.nextPaper=(s.nextPaper||0)+1),practice:true};
+  return '已领取实训题'
+ }
+ if(a.op==='graduate'){
+  check(!student.graduated&&school.stage<5&&student.mastery>=40&&!(student.retry>s.now),'掌握度须达到 40，补考需间隔一游戏小时');
+  student.question={...question(papers[school.stage],s.nextPaper=(s.nextPaper||0)+1),final:true};
+  return '已领取毕业试卷'
+ }
  if(a.op==='exam'){
   check(target&&target.stage===Math.min(5,school.stage+1),'请按学段报名');
   check(!(student.retry>s.now)&&student.mastery>=40,'掌握度须达到 40，补考需间隔一游戏小时');
@@ -63,7 +103,7 @@ export function schooling(s,p,a,spot,check){
  }
  const attend=a.op==='attend';
  check(attend||a.op==='review','未知学业操作');
- if(attend)check(spot?.room===school.id+':1','请前往所读学校一楼');
+ if(attend)check(!student.graduated&&spot?.room===school.id+':1','请前往所读学校一楼');
  check(student[a.op]!==day,'今天已经完成，明天继续');
  check(p.energy>=3,'体力不足');
  student[a.op]=day;p.energy-=3;
@@ -118,10 +158,19 @@ export function campusDay(s,firm,index,check){
  const clock={now,schoolProjects:s.schoolProjects};
  function study(op,params={}){
   const current=schools[actor.students?.[person]?.school];
-  schooling(clock,actor,{op,person,...params},current&&{room:current.id+':1'},check)
+  schooling(clock,actor,{op,person,...params},current&&{room:current.id+(op==='practice'?':2':':1')},check)
  }
  if(!book)study('enroll',{target:firm.city*18+(index+firm.city)%3});
  const student=actor.students[person];
+ const current=schools[student.school];
+ if(current.track!=null&&!student.practice){
+  const options=tracks[current.track].subjects;
+  if(student.major==null)study('major',{major:options.includes(firm.sector)?firm.sector:options[index%4]});
+  study('practice');
+  const question=student.question;
+  const correct=(index*23+day*13)%100<actor.skill+65;
+  study('answer',{ticket:question.ticket,answer:question.choices.indexOf(workshops[student.major][correct?1:2])})
+ }
  study('attend');
  if(actor.trust>55)study('review');
  const q=schools[student.school];

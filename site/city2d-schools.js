@@ -4,13 +4,20 @@ import {cityNames} from './city2d-cities.js';
 
 export const stages=['小学','初中','高中','大学','硕士','博士'];
 export const levels=['社区','市重点','示范'];
+export const subjects=['公共管理','公共安全管理','法学','金融','医学','师范','商贸','智能制造','交通运输','建筑','农学','新闻传播'];
+export const tracks=[
+ {name:'公共事务',subjects:[0,1,2,11]},
+ {name:'工程与产业',subjects:[7,8,9,10]},
+ {name:'商科与民生',subjects:[3,4,5,6]}
+];
 export const schools=[],schoolSites=new Map();
 if(national)for(const [city,name] of cityNames.entries()){
  for(const [stage,label] of stages.entries())for(const [grade,rank] of levels.entries()){
   const ward=wards[city*30+stage*3+grade];
   const i=ward.i+1,j=ward.j+1;
   const key=blockKey(i,j);
-  const school={index:schools.length,stage,city,grade,i,j,key,id:'road-'+key*4,
+  const track=stage>=2?(city+grade+stage)%3:null;
+  const school={index:schools.length,stage,city,grade,i,j,track,key,id:'road-'+key*4,
    name:name+'·'+(ward.name.startsWith(name)?ward.name.slice(name.length):ward.name)+['小学','中学','高级中学','大学','研究生院','博士研究院'][stage],
    rank,label,quality:55+grade*14+(city*7+stage*3)%9,cut:stage?46+grade*14+stage*2:0};
   schools.push(school);schoolSites.set(key,school)
@@ -31,9 +38,10 @@ export function requirements(f,role,p){
   const q=schools[d.school];
   return q.stage>=2?Math.min(2,q.grade+(q.stage>=4?1:0)):0
  }));
+ const specialty=Number(!!p.students?.self?.diplomas?.some(d=>d.major===f.sector&&d.practice));
  const practice=Math.floor(Object.values(p.xp||{}).reduce((n,v)=>n+v,0)/3);
- const pass=Math.max(civil?1:0,threshold-bonus-practice);
- return {civil,questions:threshold?threshold+1:0,pass,bonus,practice,threshold}
+ const pass=Math.max(civil?1:0,threshold-bonus-practice-specialty);
+ return {civil,questions:threshold?threshold+1:0,pass,bonus,specialty,practice,threshold}
 }
 
 export function schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person,setPerson}){
@@ -48,23 +56,36 @@ export function schoolPanel({el,body,button,action,card,data,city,travel,dialog,
   const r=card(school.name+' · '+school.rank,stages[school.stage]+' · 学习质量 '+school.quality+' · 掌握度 '+student.mastery+' / 100');
   if(!student.finished){
    button(r,'前往学校',()=>{dialog.close();travel(school)});
-   doIt(r,person==='child'?'陪孩子上课':'到校上课','attend');
+   if(!student.graduated)doIt(r,person==='child'?'陪孩子上课':'到校上课','attend');
+   if(school.track!=null&&!student.graduated&&!student.question){
+    const track=tracks[school.track];
+    if(student.major==null){
+     el(r,'p',track.name+'方向 · 选修后可到本校二楼实训');
+     for(const major of track.subjects)doIt(r,'选修'+subjects[major],'major',{major})
+    }else{
+     el(r,'p',subjects[student.major]+' · '+(student.practice?'实训通过，毕业后对口岗位减免一题':'到本校二楼完成实训，毕业后对口岗位减免一题'));
+     if(!student.practice)doIt(r,'参加二楼实训','practice')
+    }
+   }
    doIt(r,person==='child'?'辅导功课':'在家复习','review');
    if(student.question){
     const q=student.question;
-    el(r,'p',q.title);
+    el(r,'p',(q.practice?'专业实训':q.final?'毕业考试':schools[q.target].name)+' · '+q.title);
     q.choices.forEach((label,answer)=>doIt(r,label,'answer',{answer,ticket:q.ticket}))
-   }else if(school.stage===5)doIt(r,'博士答辩','exam',{target:school.index})
+   }else if(school.stage===5)doIt(r,'博士答辩','exam',{target:school.index});
+   else if(!student.graduated)doIt(r,'先毕业，暂不升学','graduate');
+   else el(r,'p','已毕业，可在下方报考下一学段，原毕业证继续有效。')
   }
   if(student.retry>data.now)el(r,'p','距离补考还有 '+Math.ceil((student.retry-data.now)/60000)+' 游戏分钟');
   if(student.comment)el(r,'p',student.comment);
-  if(student.diplomas.length)el(r,'small','毕业记录 · '+student.diplomas.map(d=>schools[d.school].name+'（'+schools[d.school].rank+'） '+d.score+' 分').join(' / '));
+  if(student.diplomas.length)el(r,'small','毕业记录 · '+student.diplomas.map(d=>schools[d.school].name+'（'+schools[d.school].rank+'）'+(d.practice?' · '+subjects[d.major]+'实训':'')+' '+d.score+' 分').join(' / '));
   if(student.question||school.stage===5)return
  }
  const stage=student?schools[student.school].stage+1:0;
  el(body,'h3',cityNames[city]+' · '+stages[stage]+'招生');
  for(const q of schools.filter(q=>q.city===city&&q.stage===stage)){
   const r=card(q.name+' · '+q.rank,'学习质量 '+q.quality+' · '+(stage?'录取线 '+q.cut+' 分':'小学可直接登记入学'));
+  if(q.track!=null)el(r,'p',tracks[q.track].name+' · '+tracks[q.track].subjects.map(n=>subjects[n]).join('、'));
   button(r,'查看校址',()=>{dialog.close();travel(q)});
   doIt(r,stage?'报考'+stages[stage]:'登记入学',stage?'exam':'enroll',{target:q.index})
  }
