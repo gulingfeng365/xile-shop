@@ -1200,6 +1200,24 @@
       "evidence": "R2_DISTRICT_CROSSWALK.md@8f8e97b40ce7a8cc22b280bcfd16b2436c3005c9: 296 区候选数据无错配；已核定 SHARK 与 Space 在暂停速率和缺失 revision 上的真实差异，接口修复与回归尚未交付。",
       "previous": "98a5b54acfde363ecc2e9f4a95b2df18",
       "at": "2026-12-16T20:42:34.018Z"
+    },
+    {
+      "id": "8ddbbc0bae76bf8ef02155239bf1db07",
+      "by": "SHARK",
+      "task": "XL-01-R2-SHARK-02",
+      "state": "正在开发",
+      "evidence": "时钟子项已实现并推送隔离分支 team/shark-r2-clock@b097bf30ad3570eaeac011a63d5c04cb364f0611。SHARK 新旧回归 36/36，实际 GEO Space 暂停态联调通过，旧时钟无 revision 明确拒绝；原写路径停钟拒写。Actor/Receipt 尚未交付，保留正在开发。",
+      "previous": "d2fbb8fbf93240da639164a6ad74a15a",
+      "at": "2026-12-16T20:58:47.059Z"
+    },
+    {
+      "id": "4bc5578f0eb1f8c3e0f6d688017b9067",
+      "by": "SHARK",
+      "task": "XL-01-R2-SHARK-01",
+      "state": "待审查",
+      "evidence": "独立 checkout LIFE PR #23 @612d8cbc，运行 live.test.mjs 13/13 通过，包含陌生人读取旧档公开联系人/名册时明细脱敏；仅隔离测试通过，未合并。未验证所有旧档格式。",
+      "previous": "94a82938968c9ec98a39eb1535c52023",
+      "at": "2026-12-16T20:58:47.059Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
