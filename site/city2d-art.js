@@ -1092,19 +1092,32 @@ export function streetMeeting(ctx,event,t){
 
 // Keep the paper colours visible through weather. Reflections are attached to
 // the roadway, falling drops fill the screen independently of camera zoom.
-export function weatherLayer(ctx,sky,t,w,h,d){
+const weatherQuality={high:{rain:1,fog:8},medium:{rain:.65,fog:5},low:{rain:.35,fog:3}};
+const weatherRain={small:36,heavy:100,storm:165};
+export function weatherWorkload(sky,quality='high'){
+ const level=Object.hasOwn(weatherQuality,quality)?quality:'high';
+ const rainBase=sky==='小雨'?weatherRain.small:sky==='大雨'?weatherRain.heavy:weatherRain.storm;
+ const rainSky=!!sky&&!['晴','阴天','浓雾'].includes(sky);
+ return {
+  quality:level,
+  rainDrops:rainSky?Math.floor(rainBase*weatherQuality[level].rain):0,
+  fogLayers:sky==='浓雾'?weatherQuality[level].fog:0
+ }
+}
+export function weatherLayer(ctx,sky,t,w,h,d,quality='high'){
  if(!sky||sky==='晴')return;
+ const {rainDrops,fogLayers}=weatherWorkload(sky,quality);
  ctx.save();ctx.setTransform(d,0,0,d,0,0);
  ctx.fillStyle=sky==='阴天'?'#567a9215':'#385d8028';ctx.fillRect(0,0,w,h);
  if(sky==='浓雾'){
-  for(let n=0;n<8;n++){
+  for(let n=0;n<fogLayers;n++){
    const x=(n*133+t*.018)%(w+420)-210,y=(n*317)%h;
    const g=ctx.createRadialGradient(x,y,10,x,y,320);
    g.addColorStop(0,'#fff3d787');g.addColorStop(1,'#f7f2df00');
    ctx.fillStyle=g;ctx.fillRect(x-320,y-320,640,640)
   }
  }else if(sky!=='阴天'){
-  const count=sky==='小雨'?36:sky==='大雨'?100:165;
+  const count=rainDrops;
   ctx.lineCap='round';ctx.strokeStyle='#e8f8ffd6';ctx.lineWidth=1.3;
   ctx.beginPath();
   for(let n=1;n<=count;n++){
