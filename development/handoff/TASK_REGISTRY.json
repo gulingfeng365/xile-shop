@@ -1321,15 +1321,16 @@
       "provides": [],
       "acceptance": "输出版本化 ID 对照和可复跑的唯一性、层级及重连报告；候选路网缺口保留，不把估算写成实测。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已领取",
-      "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
-      "commit": null,
+      "state": "待审查",
+      "delivery": "隔离交付 commit 13986b3fa837749e67aa4e1a710dc796194947af 已推送 team/geo-v1，PR #25 更新且保持 open/draft；待跨队验收。",
+      "commit": "13986b3fa837749e67aa4e1a710dc796194947af",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [
-        "DISPATCH_LOG e560009b7abd4e01998c3aa18a6b2bf9 [已领取] 原 GEO 主代理在当前会话领取；沿用 team/geo-v1@a55711e9f95837103401fc258bec5079867f55d1 与 PR #25，仅隔离验收、不部署；任务基于 TASK_REGISTRY.json@8eb2d9e。"
+        "DISPATCH_LOG e560009b7abd4e01998c3aa18a6b2bf9 [已领取] 原 GEO 主代理在当前会话领取；沿用 team/geo-v1@a55711e9f95837103401fc258bec5079867f55d1 与 PR #25，仅隔离验收、不部署；任务基于 TASK_REGISTRY.json@8eb2d9e。",
+        "DISPATCH_LOG 06d234cb0b6e44c8af7aede7ad56a4b9 [待审查] 隔离交付 commit 13986b3fa837749e67aa4e1a710dc796194947af 已推送 team/geo-v1 并更新 PR #25（open/draft）。R2 审计 47,208 行 ID 对照、76 组层级闭合、六层空间索引及 CITY-P010 470 条点位重连通过；唯一点与 D01/D02 共边歧义点的 Space 查询夹具已绑定版本/坐标系，Space 7/7；verify.py、planning.mjs、basin 7/7、transport 1/1 通过，隔离 PR #22 的 rural-services 3/3；候选乡村道路无路径点学校/诊所/公交为 468/1/1（候选源人口权重 119745/165/165）。待 CITY/LIFE 明确渡轮是否计入服务路径，待 SHARK 协调 Clock 暂停倍率/revision 契约；候选土地格不是地籍/产权 ID。未部署、未写生产。"
       ],
-      "issues": "未验收；未授权生产。",
-      "next": "核验全国行政区、聚居点及地块 ID 唯一性、层级与重连；对照 CITY-P010 乡村无路候选点；生成版本化对照和可复跑报告并更新 PR #25。"
+      "issues": "待 SHARK/CITY/MACRO 在整合分支验收；LIFE 尚需决定渡轮是否计入服务路径；SHARK 与 Space 的 Clock 暂停倍率/revision 契约差异待协调；候选土地记账格不是地籍或产权 ID。未授权生产。",
+      "next": "等待 SHARK 审查 PR #25 并在 integration/xl-01 复测；CITY/MACRO 核验版本化点位查询样例；CITY/LIFE 明确服务图是否纳入渡轮；Clock 接口由 SHARK 处理。保持候选标记，不部署、不写生产。"
     },
     {
       "id": "XL-01-R2-MACRO",

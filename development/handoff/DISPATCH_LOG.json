@@ -1218,6 +1218,15 @@
       "evidence": "独立 checkout LIFE PR #23 @612d8cbc，运行 live.test.mjs 13/13 通过，包含陌生人读取旧档公开联系人/名册时明细脱敏；仅隔离测试通过，未合并。未验证所有旧档格式。",
       "previous": "94a82938968c9ec98a39eb1535c52023",
       "at": "2026-12-16T20:58:47.059Z"
+    },
+    {
+      "id": "06d234cb0b6e44c8af7aede7ad56a4b9",
+      "by": "GEO",
+      "task": "XL-01-R2-GEO",
+      "state": "待审查",
+      "evidence": "隔离交付 commit 13986b3fa837749e67aa4e1a710dc796194947af 已推送 team/geo-v1 并更新 PR #25（open/draft）。R2 审计 47,208 行 ID 对照、76 组层级闭合、六层空间索引及 CITY-P010 470 条点位重连通过；唯一点与 D01/D02 共边歧义点的 Space 查询夹具已绑定版本/坐标系，Space 7/7；verify.py、planning.mjs、basin 7/7、transport 1/1 通过，隔离 PR #22 的 rural-services 3/3；候选乡村道路无路径点学校/诊所/公交为 468/1/1（候选源人口权重 119745/165/165）。待 CITY/LIFE 明确渡轮是否计入服务路径，待 SHARK 协调 Clock 暂停倍率/revision 契约；候选土地格不是地籍/产权 ID。未部署、未写生产。",
+      "previous": "e560009b7abd4e01998c3aa18a6b2bf9",
+      "at": "2026-12-16T20:58:44Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
