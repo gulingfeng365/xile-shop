@@ -1294,13 +1294,15 @@
       "provides": [],
       "acceptance": "非法或暂停时钟拒写；稳定角色 ID 不随控制者变化；离线重大决定等待；用现有银行最小单位，重放只结算一次，冻结/失败回滚且账本与 Place 不变。记录接口版本和证据。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
+      "state": "正在开发",
       "delivery": "主代理内部排队；未验收",
       "commit": null,
       "pr": null,
-      "evidence": [],
+      "evidence": [
+        "DISPATCH_LOG d2fbb8fbf93240da639164a6ad74a15a：R2_DISTRICT_CROSSWALK.md@8f8e97b40ce7a8cc22b280bcfd16b2436c3005c9: 296 区候选数据无错配；已核定 SHARK 与 Space 在暂停速率和缺失 revision 上的真实差异，接口修复与回归尚未交付。"
+      ],
       "issues": "未验收；未授权生产。",
-      "next": "基于 PR #21；关联 SHARK-P001/P004、LIFE-P004/P005/P006、CITY-P006。分别明确 Clock/Actor 和施工授权/Receipt；只读适配不冒充写权。"
+      "next": "先消除 Clock 暂停倍率与 revision 的契约不一致，再接 Actor 与 Receipt，缺授权或单位时拒写。"
     },
     {
       "id": "XL-01-R2-GEO",
