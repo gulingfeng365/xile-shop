@@ -1,12 +1,13 @@
 """Reach hubs on foot from the public walking map, take a train and fly."""
 from pathlib import Path
 import os
+import base64
 from playwright.sync_api import sync_playwright
 
 out=Path(os.getenv('LIFE_DIR','/tmp/r75'));out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-    for mobile in [False,True]:
+    for mobile in ([True] if os.getenv('MOBILE_ONLY') else [False,True]):
         width=390 if mobile else 1280
         page=browser.new_page(viewport={'width':width,'height':844},is_mobile=mobile,has_touch=mobile)
         errors=[]
@@ -66,10 +67,10 @@ with sync_playwright() as pw:
                 choose('看车尾')
                 photo('高铁-车尾')
                 choose('看车头')
-                page.wait_for_function("game.dataset.railGrade==='bridge'&&game.dataset.railView==='street'")
-                # Capture the actual painted frame, even on a fast crossing.
-                import base64
-                shot=canvas.evaluate('e=>e.toDataURL().split(",")[1]')
+                # Sample the pixels in the same frame as the grade check.
+                shot=page.wait_for_function('''()=>
+                    game.dataset.railGrade==='bridge'&&game.dataset.railView==='street'
+                    &&game.toDataURL().split(',')[1]''').json_value()
                 (out/f'高铁-明线-{width}.png').write_bytes(base64.b64decode(shot))
                 choose('车内吸烟 · 违法，乘务员会制止')
                 hud.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
