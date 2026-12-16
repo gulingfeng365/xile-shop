@@ -1,0 +1,11 @@
+id,kind,districtId,eastKm,southKm,nearestRailRouteId,nearestRailDistanceKm,status
+YD-XL-04-D01/industry,山地旅游产业园,YD-XL-04-D01,278.238671,381.666667,T0015,0.000000000,candidate-site; pedestrian access unverified
+YD-HT-01-D01/industry,旅游产业园,YD-HT-01-D01,281.909366,45.506410,T0217,0.000000000,candidate-site; pedestrian access unverified
+YD-HT-06-D01/industry,旅游产业园,YD-HT-06-D01,323.021148,120.371795,T0022,0.000000000,candidate-site; pedestrian access unverified
+YD-QL-03-D01/industry,旅游产业园,YD-QL-03-D01,218.773414,205.512821,T0025,0.000000000,candidate-site; pedestrian access unverified
+YD-JH-02-D01/industry,旅游产业园,YD-JH-02-D01,453.697885,331.756410,T0032,0.000000000,candidate-site; pedestrian access unverified
+YD-JC-06-D01/industry,旅游产业园,YD-JC-06-D01,555.743202,557.820513,T0039,0.000000000,candidate-site; pedestrian access unverified
+YD-BC-04-D01/industry,旅游产业园,YD-BC-04-D01,614.474320,273.772436,T0042,0.000000000,candidate-site; pedestrian access unverified
+YD-YJ-02-D01/industry,旅游产业园,YD-YJ-02-D01,139.486405,111.564103,T0051,0.000000000,candidate-site; pedestrian access unverified
+YD-YJ-05-D01/industry,旅游产业园,YD-YJ-05-D01,146.827795,76.333333,T0054,0.000000000,candidate-site; pedestrian access unverified
+YD-XL2-04-D01/industry,旅游产业园,YD-XL2-04-D01,306.135952,517.451923,T0062,0.000000000,candidate-site; pedestrian access unverified

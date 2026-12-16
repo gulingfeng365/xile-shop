@@ -1,0 +1,3 @@
+extreme,settlementId,cityId,districtId,eastKm,southKm,distanceToCityCenterKm
+nearest,YD-JH-01/satellite/0003,YD-JH-01,YD-JH-01-D01,509.056467,355.372209,10.234505
+farthest,YD-XL-02/satellite/0001,YD-XL-02,YD-XL-02-D02,350.196301,300.936912,29.613621
