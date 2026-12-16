@@ -4,6 +4,12 @@ import {national} from '../../site/city2d-grid.js';
 import {nearestSeat} from '../../site/city2d-nation.js';
 import {industries,shiftMs} from '../../site/city2d-jobs.js';
 
+// Store currency in whole game units: the limit is integer precision, not a
+// product-independent policy ceiling. NPC willingness is still demand-based.
+const validPrice=price=>Number.isSafeInteger(price)&&price>=1;
+const canCreditTill=q=>validPrice(q.price)&&Number.isSafeInteger(q.till)&&q.till>=0&&
+ q.till<=Number.MAX_SAFE_INTEGER-q.price;
+
 export function stalls(s,id){
  const list=[];
  for(const [owner,p] of Object.entries(s.people)){
@@ -21,7 +27,7 @@ export function vend(s,id,p,a,spot,check){
  if(a.op==='open'){
   const {item,price,amount}=a;
   check(!p.stall&&[6,7,10].includes(item),'已有摊位或商品不适合摆摊');
-  check(Number.isInteger(price)&&price>=1&&price<=100,'单价需为 1 至 100 元');
+  check(validPrice(price),'单价必须是可精确记账的正整数');
   check(Number.isInteger(amount)&&amount>0&&amount<=p.bag[item],'请核对背包数量');
   check(!stalls(s,id).some(q=>Math.hypot(q.x-x,q.y-y)<110),'请与其他摊位保持距离');
   p.bag[item]-=amount;
@@ -34,6 +40,7 @@ export function vend(s,id,p,a,spot,check){
  check(Math.hypot(x-q.x,y-q.y)<=150,'请走到摊位旁');
  if(a.op==='buy'){
   check(seller!==id&&q.left&&q.price===a.price,'商品售罄或报价已变');
+  check(canCreditTill(q),'请摊主先结算营业款');
   p.bag[q.item]=(p.bag[q.item]||0)+1;
   take(q,spot.alias?.slice(0,5)||'街坊');
   return [-q.price,'买到'+industries[q.item].product+' · −'+q.price+' 元']
@@ -61,7 +68,7 @@ export function streetSales(s){
  if(!national)return;
  for(const p of Object.values(s.people)){
   const q=p.stall;
-  if(!q?.left)continue;
+  if(!q?.left||!canCreditTill(q))continue;
   if(s.tick>0&&q.lastDeal!==s.tick-1&&q.mediated!==s.tick-1)vendorEvent(s,p,q);
   if(q.event==='conflict')continue;
   let visits=q.event==='partner'?2:1;
@@ -69,7 +76,7 @@ export function streetSales(s){
   const maxPrice=(store.open&&store.stock?22:32)+(s.tick+q.number)%6;
   if(q.price>maxPrice)continue;
   const base=q.city*60;
-  for(let k=0;k<60;k++){
+  for(let k=0;k<60&&canCreditTill(q);k++){
    const customer=s.npcs[base+(q.number+s.tick*11+k)%60];
    if(customer.funds<q.price||customer.stallVisit===s.tick||inCustody(customer.armory?.case)||customer.knockedOutUntil>s.tick*shiftMs)continue;
    customer.funds-=q.price;customer.stallVisit=s.tick;

@@ -489,13 +489,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
     if(item==='6')action(box,'吃一份','eat',{},me.energy===100);
-    if(!me.offer||towns.length>3&&!me.stall){
-     const price=el(box,'input');price.type='number';price.min=1;price.max=100;price.value=20;price.setAttribute('aria-label','单价');
-     if(towns.length>3&&!me.stall&&[6,7,10].includes(+item)){
-      const amount=el(box,'input');amount.type='number';amount.min=1;amount.max=count;amount.value=count;amount.setAttribute('aria-label','摆摊数量');
-      button(box,'就地摆摊',()=>counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber}),data.paused)
-     }
-     if(!me.offer)button(box,'上架一份',()=>sync({type:'sell',item:Number(item),price:price.valueAsNumber}),data.paused)
+    const priceField=(label,max)=>{const input=el(box,'input');input.type='number';input.min=1;input.max=max;input.step=1;input.value=20;input.setAttribute('aria-label',label);return input};
+    if(towns.length>3&&!me.stall&&[6,7,10].includes(+item)){
+     const price=priceField('摆摊单价',Number.MAX_SAFE_INTEGER);
+     const amount=el(box,'input');amount.type='number';amount.min=1;amount.max=count;amount.value=count;amount.setAttribute('aria-label','摆摊数量');
+     button(box,'就地摆摊',()=>{if(price.reportValidity()&&amount.reportValidity())return counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber})},data.paused)
+    }
+    if(!me.offer){
+     const price=priceField('挂单单价',100);
+     button(box,'上架一份',()=>{if(price.reportValidity())return sync({type:'sell',item:Number(item),price:price.valueAsNumber})},data.paused)
     }
    }
    el(body,'h3','街坊摊位');
