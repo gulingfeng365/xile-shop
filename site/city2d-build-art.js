@@ -1,3 +1,4 @@
+import {paintFloor,floorStops,floorWalk} from './city2d-build-plot-art.js';
 import {catalog,rect,wallRects,rooms} from './city2d-build-model.js';
 
 const cream='#fff5d6', walnut='#764532', honey='#e9a85e', ink='#2e4847', shade='#673c2933';
@@ -105,18 +106,12 @@ function windowBay({box,poly,oval},x){
   for(const u of [-72,72])oval(x+u,21,4,4,honey);
 }
 
-function interior(c,b,plan,trim,paper){
-  const {box,poly,oval}=b;
-  box(0,0,840,560,ink);box(6,4,828,551,walnut,10);box(10,7,820,542,trim,8);
-  box(23,15,794,77,paper,3);
-  for(let i=26;i<815;i+=14)box(i,16,4,71,'#fff9d84f');
-  box(22,80,796,10,walnut);box(22,80,796,4,honey);
-  c.save();c.beginPath();c.rect(26,90,788,435);c.clip();
+function floorPattern({box,oval,poly},plan,left,top,w,h){
   const wood=plan.floor<2, dy=wood?22:40, dx=wood?130:40;
-  box(26,90,788,435,['#cf925f','#945740','#d3af8f','#7ba49b'][plan.floor]);
-  for(let i=0;i*dy<435;i++){
-    const y=90+i*dy;
-    for(let x=20-(wood?i*53%dx:0);x<815;x+=dx){
+  box(left,top,w,h,['#cf925f','#945740','#d3af8f','#7ba49b'][plan.floor]);
+  for(let i=0;i*dy<h;i++){
+    const y=top+i*dy;
+    for(let x=left-6-(wood?i*53%dx:0);x<left+w;x+=dx){
       box(x,y,dx-1,dy-1,['#efb97f','#b77751','#f6dfb8','#add3bc'][plan.floor],wood?1:3);
       box(x,y,dx-1,2,'#ffefc639');
       if(wood){
@@ -127,6 +122,16 @@ function interior(c,b,plan,trim,paper){
       }else poly('#fffde375',x-5,y,x,y-5,x+5,y,x,y+5);
     }
   }
+}
+
+function interior(c,b,plan,trim,paper){
+  const {box,poly,oval}=b;
+  box(0,0,840,560,ink);box(6,4,828,551,walnut,10);box(10,7,820,542,trim,8);
+  box(23,15,794,77,paper,3);
+  for(let i=26;i<815;i+=14)box(i,16,4,71,'#fff9d84f');
+  box(22,80,796,10,walnut);box(22,80,796,4,honey);
+  c.save();c.beginPath();c.rect(26,90,788,435);c.clip();
+  floorPattern(b,plan,26,90,788,435);
   box(26,90,788,13,shade);box(26,90,12,435,shade);box(804,90,10,435,shade);
   for(const x of [136,704]){
     for(const u of [-49,3]){
@@ -150,12 +155,41 @@ function interior(c,b,plan,trim,paper){
   b.label('出 门 ↓',420,500,16,cream,78);
 }
 
-export function paintHome(ctx,plan,off=new Set()){
-  ctx.save();
-  const b=brushes(ctx),{box,label}=b;
+function materials(plan){
   const trim=['#ac6a44','#f8e7bf','#417761','#405676'][plan.ceiling];
   const paper=['#ffda93','#a7dac2','#ffc2ac','#accce3'][plan.paper];
-  interior(ctx,b,plan,trim,paper);
+  return {trim,paper};
+}
+
+export function paintHome(ctx,plan,off=new Set()){
+  ctx.save();
+  const b=brushes(ctx),finish=materials(plan);
+  interior(ctx,b,plan,finish.trim,finish.paper);
+  furnish(ctx,b,plan,off,finish);
+  ctx.restore();
+}
+
+export function paintSuite(ctx,blueprint,index,plan,off=new Set(),suiteRooms=[]){
+  const b=brushes(ctx),finish=materials(plan);
+  ctx.save();
+  paintFloor(ctx,blueprint,index,{...finish,draw({x,y,w,h},cellW){
+    floorPattern(b,plan,x,y,w,h);
+    const portals=Object.values(floorStops(blueprint,index)).map(stop=>stop[4]);
+    // Check both ends and every intervening cell of a label across a courtyard.
+    function fits(cx,cy,width){
+      for(let u=cx-width/2;u<cx+width/2+cellW/2;u+=cellW/2){
+        const px=Math.min(u,cx+width/2);
+        if(!floorWalk(blueprint,index,px,cy-15)||!floorWalk(blueprint,index,px,cy+15))return false;
+      }
+      return true;
+    }
+    furnish(ctx,b,plan,off,finish,{rooms:suiteRooms,portals,fits});
+  }});
+  ctx.restore();
+}
+
+function furnish(ctx,b,plan,off,{trim,paper},suite){
+  const {box,label}=b;
   for(const wall of plan.walls){
     if(wall.door!=null){
       const {x,y,door,vertical}=wall;
@@ -179,18 +213,24 @@ export function paintHome(ctx,plan,off=new Set()){
   }
   if(Object.keys(plan.labels).length){
     const occupied=plan.items.filter(item=>!item.stored).map(rect).concat(plan.walls.flatMap(wallRects));
-    for(const {id,x,y} of rooms(plan)){
+    if(suite)occupied.push(...suite.portals);
+    for(const {id,x,y} of suite?.rooms??rooms(plan)){
       const name=plan.labels[id];
       if(!name)continue;
       const width=Math.min(142,24+14*name.length);
       // Leave nearby furniture visible without crossing a partition.
-      const dy=[0,28,-28,56,-56].find(d=>y+d>=104&&y+d<=511&&
-        !occupied.some(([u,v,w,h])=>x+width/2>u&&x-width/2<u+w&&y+d+16>v&&y+d-16<v+h)&&
-        !plan.walls.some(w=>!w.vertical&&x>=w.x&&x<=w.x+w.length&&
-          y+Math.min(0,d)<w.y+8&&y+Math.max(0,d)>w.y))??0;
-      box(x-width/2,y+dy-12,width,24,'#254c44db',10);
-      label(name,x,y+dy,14,cream,width-12);
+      const offsets=[[0,0],[0,28],[0,-28],[0,56],[0,-56]];
+      if(suite)for(const dx of [30,-30,60,-60,90,-90])offsets.push([dx,0]);
+      const [dx,dy]=offsets.find(([a,d])=>{
+        const cx=x+a,cy=y+d;
+        if(suite?!suite.fits(cx,cy,width):cy<104||cy>511)return false;
+        if(occupied.some(([u,v,w,h])=>cx+width/2>u&&cx-width/2<u+w&&cy+16>v&&cy-16<v+h))return false;
+        return !plan.walls.some(w=>w.vertical
+          ? a&&y>=w.y&&y<=w.y+w.length&&Math.min(x,cx)<w.x+8&&Math.max(x,cx)>w.x
+          : x>=w.x&&x<=w.x+w.length&&Math.min(y,cy)<w.y+8&&Math.max(y,cy)>w.y);
+      })??[0,0];
+      box(x+dx-width/2,y+dy-12,width,24,'#254c44db',10);
+      label(name,x+dx,y+dy,14,cream,width-12);
     }
   }
-  ctx.restore();
 }

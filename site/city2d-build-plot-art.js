@@ -173,12 +173,18 @@ function floorboards(c,x,y,w,h,id){
  }
 }
 
-function opening(c,a,kind){
+function opening(c,a,kind,finish){
  const strip=(color,width,y,h)=>block(c,color,-width/2,y,width,h);
  strip('#76463333',a,2,9);
  strip('#744332',a+1,-4,8);
- strip('#e89f62',a,-3,4);
- strip('#ffd899',a,-3,1.5);
+ if(finish){
+  strip(finish.paper,a,-8,9);
+  strip(finish.trim,a,-9,5);
+  strip('#fff6dd99',a,-9,1.5)
+ }else{
+  strip('#e89f62',a,-3,4);
+  strip('#ffd899',a,-3,1.5)
+ }
  if(!kind)return;
  const entry=kind==='entry',win=kind==='window';
  strip('#613c32',a*.81,-7,14);
@@ -229,12 +235,12 @@ function landing(c,kind,x,y){
  c.restore()
 }
 
-export function paintPlan(c,floor,box,editing){
+export function paintPlan(c,floor,box,editing,finish){
  const w=box.w/size,h=box.h/size;
  c.save();c.translate(box.x,box.y);
  c.textAlign='center';c.textBaseline='middle';
  const cells=new Set(floor.cells);
- if(!editing){
+ if(!editing&&!finish){
   for(const id of cells)floorboards(c,col(id)*w,row(id)*h,w,h,id)
  }
  for(const id of grid){
@@ -250,7 +256,7 @@ export function paintPlan(c,floor,box,editing){
    c.rotate(Math.atan2(-dx,dy));
    const a=dx?h:w;
    const kind=floor.fixtures.find(f=>f.cell===id&&f.side===side&&!shaft(f))?.kind;
-   if(!editing){opening(c,a,kind);c.restore();continue}
+   if(!editing){opening(c,a,kind,finish);c.restore();continue}
    block(c,'#71513d',-a/2,-3,a,6);
    if(kind){
     c.fillStyle={entry:'#08735f',door:'#ce592c',window:'#208ab4'}[kind];
@@ -271,7 +277,17 @@ export function paintPlan(c,floor,box,editing){
  }
  c.restore()
 }
-export function paintFloor(c,plan,index){
+export function paintFloor(c,plan,index,finish){
  c.fillStyle='#384c47';c.fillRect(0,0,840,560);
- paintPlan(c,plan.floors[index],room,false)
+ const floor=plan.floors[index];
+ if(finish){
+  // Keep furnishings in world coordinates and draw portals above the clipped layer.
+  const w=room.w/size,h=room.h/size;
+  c.save();c.beginPath();
+  for(const id of floor.cells)c.rect(room.x+col(id)*w,room.y+row(id)*h,w,h);
+  c.clip();
+  finish.draw(room,w,h);
+  c.restore()
+ }
+ paintPlan(c,floor,room,false,finish)
 }
