@@ -1,3 +1,5 @@
+import {habits} from './city2d-habits.js';
+import {illegalGoods,qualities} from './city2d-law.js';
 import {eventAt} from './city2d-life.js';
 import {capitals,cityNames} from './city2d-cities.js';
 import {residentLocation} from './city2d-crowd.js';
@@ -356,7 +358,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     };
     region.onchange()
    }
-   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60);
+   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
@@ -452,6 +454,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
     el(box,'p','家人 · '+life.family.map(q=>q.kin+' '+q.name).join('　'));
     action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
+    const meters=life.meters||[];
+    const habit=card('生活习惯 · 心情 '+(life.mood??100)+'/100','瘾力满格立即焦虑，持续不适会损耗体力。重复对应行为可暂时缓解，休养或护理会降低瘾力。');
+    for(const meter of meters){
+     el(habit,'p',meter.name+' · 瘾力 '+meter.level+'/'+meter.limit+' · '+meter.status);
+     const bar=el(habit,'meter');bar.max=meter.limit;bar.value=meter.level;
+     bar.setAttribute('aria-label',meter.name+'瘾力');
+    }
+    const effect=key=>meters.find(m=>m.key===key)?.stage?' · 暂时缓解':' · 瘾力 +'+habits[key].gain+'，上限 '+habits[key].limit;
+    if(meters.length)action(habit,'医院护理 · 12 元 · 各项瘾力 −45','clinic',{firm:city*12+4});
+    el(habit,'p','掌机猜拳'+effect('game')+'。'+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
+    ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
+    if(me.bag?.[6])action(habit,'营养餐配咖啡'+effect('coffee'),'habit',{key:'coffee'});
+    for(const [key,slots] of Object.entries(me.armory?.goods||{}))slots.forEach((count,quality)=>{
+     if(count)action(habit,'使用 '+illegalGoods[key].name+' · '+qualities[quality].name+' ×1'+effect(key)+'，可能损失健康','habit',{key,quality})
+    });
     if(life.estatePay)action(box,'领取上代工资 '+life.estatePay,'estatePay');
     if(me.trade){
      const idx=me.trade.target,buyer=firms[idx];
@@ -562,7 +579,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
-   document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':'三城生活';
+   document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'三城生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];
@@ -600,7 +617,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
-  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&((data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
+  if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}

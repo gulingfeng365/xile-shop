@@ -1,3 +1,4 @@
+import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
 import {peerExchange} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
@@ -194,6 +195,7 @@ function runPeriod(s){
  initializeCommunity(s);advanceWeather(s,log);planDay(s,s.tick*period);
  for(const f of s.firms)freight(s,f);
  for(const [n,npc] of s.npcs.entries()){
+  passTime(npc,period);
   if(npc.health<100)npc.health=Math.min(100,npc.health+8);
   npc.household=Math.floor(n/5)*2+Number(n%5>=2);
   const shift=(s.tick+2+n%5)%6;
@@ -289,6 +291,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
  p.bag??={};p.energy??=70;initializeCommunity(s);
  check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
+ if(a.type==='pulse')heartbeat(p,s.now,spot);
  if(a.type==='stride'){
   check(typeof a.run==='boolean'&&!p.tram,'当前无法跑动');
   resolveEffort(p,s.now,a.run);
@@ -332,9 +335,12 @@ export function act(s,id,a,payout,spot,peers=[]){
   delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
+ case 'habit':
+  check(!p.tram,'请先结束值乘');
+  message=habitAction(p,a,check);p.habitAt=s.now;break;
  case 'rest':
   check(!w&&!p.assignment&&(p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
-  p.rested=s.tick;p.energy=Math.min(100,p.energy+30);message='休息后体力 '+p.energy;break;
+  recover(p,15);p.rested=s.tick;p.energy=Math.min(100,p.energy+30);message='休息后体力 '+p.energy;break;
  case 'study':
  case 'clinic':{
   const studying=a.type==='study';
@@ -344,8 +350,8 @@ export function act(s,id,a,payout,spot,peers=[]){
    p.studied=s.tick;p.training??={};p.training[p.firm]=1;
    message='完成在职进修，任命考核可抵一班'
   }else{
-   check(p.energy<=60||p.health<100,'体力低于或等于 60 或受伤时可接受护理');
-   p.health=Math.min(100,(p.health??100)+35);
+   check(p.energy<=60||p.health<100||Object.keys(p.habits||{}).length,'体力低于或等于 60 或受伤时可接受护理');
+   recover(p,45);p.health=Math.min(100,(p.health??100)+35);
    p.energy=Math.min(100,p.energy+40);message='护理后体力 '+p.energy
   }
   f.stock--;delta=studying&&!(s.districts[f.city].schoolUntil>s.tick)?-24:-12;f.cash-=delta;break
@@ -438,6 +444,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   p.work={elapsed:0,last:s.now,done:false};attendance(p.work,current,spot,s.now);message='开始值班 · '+job.duty;break;
  case 'pulse':{
   const shift=w||p.assignment||p.tram;
+  if(!shift&&p.habits)return 0;
   check(shift);
   const from=w?Math.max(shift.last,spot?.onlineSince??0):shift.last;
   if(s.now>=from&&s.now-from<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-from);

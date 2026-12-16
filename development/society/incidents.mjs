@@ -1,3 +1,4 @@
+import {habitView} from './habits.mjs';
 import {across,deep,north} from '../../site/city2d-grid.js';
 import {transferRoute} from '../../site/city2d-escort.js';
 import {duel,spendEffort} from '../../site/city2d-body.js';
@@ -15,7 +16,7 @@ function family(p){
  return ['家姐','弟弟','表亲'].map((kin,i)=>({kin,name:surname+names[(gen*3+i)%names.length]}))
 }
 export function incidentView(s,p){
- const life={name:p.display||'林青',generation:p.generation||1,health:p.health??100,fitness:p.fitness??50,
+ const life={...habitView(p),name:p.display||'林青',generation:p.generation||1,health:p.health??100,fitness:p.fitness??50,
   family:family(p),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
  const events=[];
  for(const who of Object.values(s.people)){
@@ -71,6 +72,7 @@ function succeed(s,id,p,e,a,check){
   p.armory.selected=null;
  }
  delete p.lastGameHit;
+ delete p.arcade;delete p.habits;delete p.habitAt;
  p.fitness=50;p.energy=70;p.health=100;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
  delete p.incident;
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';

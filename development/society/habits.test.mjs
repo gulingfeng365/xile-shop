@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {act,create,view} from './model.mjs';
+import {heartbeat,habitView,passTime,recover} from './habits.mjs';
+const hour=3600000;
+function play(){
+ const s=create(0);
+ const use=(key,hand=0)=>act(s,'guest',{type:'habit',key,hand,quality:0});
+ use('game');
+ const p=s.people.guest;
+ p.armory={goods:{a:[4,0,0],b:[2,0,0],c:[1,0,0]}};
+ return {s,p,use}
+}
+test('Independent thresholds, discomfort on the exact action, matching relief only',()=>{
+ const {s,p,use}=play();
+ assert.equal(habitView(p).meters.length,1);
+ for(let i=1;i<59;i++)use('game');
+ assert.equal(habitView(p).mood,100);
+ use('game');
+ assert.equal(view(s,'guest').life.mood,82);
+ use('a');use('a');use('b');
+ assert.equal(habitView(p).mood,82);
+ use('a');use('c');
+ assert.equal(habitView(p).mood,46);
+ use('a');
+ assert.equal(habitView(p).mood,64);
+ assert.equal(p.habits.game.level,600);
+ assert.equal(p.armory.goods.a[0],0);
+ assert.throws(()=>use('a'));assert.throws(()=>use('game',4));assert.throws(()=>use('__proto__'))
+});
+test('Only continuous presence accrues time and NPC catch-up agrees',()=>{
+ const {p,use}=play();
+ use('c');
+ const npc=structuredClone(p);
+ heartbeat(p,40*hour,{onlineSince:40*hour});
+ assert.equal(p.energy,70);
+ for(let j=1;j<=24;j++)heartbeat(p,40*hour+j*300000,{onlineSince:40*hour});
+ passTime(npc,2*hour);
+ assert.equal(npc.energy,p.energy);
+ assert.equal(p.energy,55);assert.equal(p.health,92);
+ recover(p,45);assert.equal(habitView(p).mood,100);
+ passTime(p,100*hour);assert.equal(p.health,92)
+});
+test('Coffee uses a real meal, recovery is finite with no other purchases',()=>{
+ const {p,use}=play();
+ assert.throws(()=>use('coffee'));
+ p.bag[6]=6;
+ for(let j=0;j<6;j++)use('coffee');
+ assert.equal(p.bag[6],0);assert.equal(habitView(p).mood,82);
+ passTime(p,400*hour);
+ assert.equal(habitView(p).meters.length,0)
+});

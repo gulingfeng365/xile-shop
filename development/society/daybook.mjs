@@ -1,3 +1,4 @@
+import {indulge,recover,dependent,round} from './habits.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {locate} from '../../site/city2d-routine.js';
@@ -15,7 +16,7 @@ const people=Array.from({length:180},(_,i)=>identity('civic-'+i));
 const open=f=>f.open&&!f.sealed;
 function aims(s,p,n,at){
  const storm=forecast(Math.floor(at/shiftMs),p.city).active;
- const visit=(n.health??100)<85?'clinic':(n.energy??75)<30||storm?'home':'visit';
+ const visit=(n.health??100)<85||dependent(n)?'clinic':(n.energy??75)<30||storm?'home':'visit';
  return {visit,rain:storm};
 }
 export function planDay(s,at){
@@ -46,8 +47,10 @@ function shop(s,p,n,at,sector,quote){
   n.energy=Math.min(100,(n.energy??75)+20);
   n.meal=f.name;n.treated=date;
   n.memory='在'+f.name+'花了 '+price+' 元买晚餐。';
+  if(p.index%7===2&&n.plan?.visit!=='clinic')n.memory+=indulge(n,'coffee');
+  if(p.index%5===3&&n.plan?.visit!=='clinic')n.memory+=round(n,(date+p.index)%3,(date*2+p.slot)%3);
  }else{
-  n.health=Math.min(100,(n.health??100)+35);
+  recover(n,45);n.health=Math.min(100,(n.health??100)+35);
   n.energy=Math.min(100,(n.energy??75)+20);
   n.memory='到'+f.name+'复诊，现在好多了。';
  }
