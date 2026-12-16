@@ -178,12 +178,18 @@ export function paintHome(ctx,plan){
     furniture(ctx,b,item);
   }
   if(Object.keys(plan.labels).length){
+    const occupied=plan.items.filter(item=>!item.stored).map(rect).concat(plan.walls.flatMap(wallRects));
     for(const {id,x,y} of rooms(plan)){
       const name=plan.labels[id];
       if(!name)continue;
       const width=Math.min(142,24+14*name.length);
-      box(x-width/2,y-12,width,24,'#254c44db',10);
-      label(name,x,y,14,cream,width-12);
+      // Leave nearby furniture visible without crossing a partition.
+      const dy=[0,28,-28,56,-56].find(d=>y+d>=104&&y+d<=511&&
+        !occupied.some(([u,v,w,h])=>x+width/2>u&&x-width/2<u+w&&y+d+16>v&&y+d-16<v+h)&&
+        !plan.walls.some(w=>!w.vertical&&x>=w.x&&x<=w.x+w.length&&
+          y+Math.min(0,d)<w.y+8&&y+Math.max(0,d)>w.y))??0;
+      box(x-width/2,y+dy-12,width,24,'#254c44db',10);
+      label(name,x,y+dy,14,cream,width-12);
     }
   }
   ctx.restore();
