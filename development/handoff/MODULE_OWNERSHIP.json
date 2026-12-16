@@ -1,7 +1,7 @@
 {
   "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
   "created": "2026-12-16T17:08:49+00:00",
-  "version": "1.0",
+  "version": "1.1",
   "status": "接管快照，非发布批准",
   "owners": {
     "SHARK": {
@@ -91,6 +91,18 @@
         "site/city2d.css、独立触屏测试"
       ],
       "compare": "PR2/11/12/13/18/19、dot/character-studio-v2、线上2474aa7"
+    },
+    "BUILD": {
+      "owns": [
+        "Blueprint"
+      ],
+      "files": [
+        "site/city2d-build*.js",
+        "design/building/",
+        "tools/ 下 BUILD 专项测试",
+        "site/city2d.js 最小入口、development/society/preview.mjs 隔离 /api/world/build，共享改动交 SHARK 复核"
+      ],
+      "compare": "integration/xl-01@dc73b56、CITY-05/06、PR19"
     }
   },
   "shared": "AGENTS、发布、SQL、权威服务、共享入口、契约与任务登记由 SHARK 协调单写，地理派生数据仅 GEO 统一构建。已有 Dot 保护先行。"

@@ -6,15 +6,23 @@ def load(name):
     return json.loads((root/(name+'.json')).read_text())
 def require(condition,message):
     if not condition:raise SystemExit(message)
-teams={t['id']:t for t in load('TEAM_REGISTRY')['teams']}
+rows=load('TEAM_REGISTRY')['teams']
+teams={t['id']:t for t in rows}
 book=load('TASK_REGISTRY')
 tasks={t['id']:t for t in book['tasks']}
-require(len(teams)==6 and len(tasks)==len(book['tasks']),'团队或任务编号异常')
+require(teams and len(teams)==len(rows) and len(tasks)==len(book['tasks']),'团队或任务编号异常')
 require(set(load('MODULE_OWNERSHIP')['owners'])==set(teams),'属主缺失')
-require({e['task'] for e in load('DEPENDENCY_GRAPH')['tasks']}==set(tasks),'依赖表不匹配')
+edges=load('DEPENDENCY_GRAPH')['tasks']
+require(len(edges)==len(tasks) and {e['task'] for e in edges}==set(tasks),'依赖表不匹配')
+require({t['team'] for t in tasks.values()}==set(teams),'未知队伍或空队列')
+briefs=[p.read_text() for p in root.glob('[0-9]*_TEAM.md')]
 for team,row in teams.items():
-    require(len(set(row['queue']))>=6 and all(tasks[k]['team']==team for k in row['queue']),'任务归属异常')
-    require(any(all(k in f.read_text() for k in row['queue'][:6]) for f in root.glob('0[1-6]*.md')),'岗位缺失')
+    queue=row['queue']
+    owned={k for k,t in tasks.items() if t['team']==team}
+    require(len(queue)==len(owned) and set(queue)==owned,'任务归属异常')
+    # 原接管岗位和分批新增任务共享队列，后续派发仅需登记到中心。
+    initial=[k for k in queue if k.startswith(team+'-')] or queue
+    require(any(all(k in brief for k in initial) for brief in briefs),'岗位缺失')
 events=load('DISPATCH_LOG')['events']
 seen=set()
 def apply(e):

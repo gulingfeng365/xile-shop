@@ -10,12 +10,17 @@
 | MACRO · 人口与宏观经济 | [更新 MACRO 清单](problems/MACRO.md) |
 | LIFE · 社会生活与交通 | [更新 LIFE 清单](problems/LIFE.md) |
 | VISUAL · 画面与性能 | [更新 VISUAL 清单](problems/VISUAL.md) |
+| BUILD · 单栋建筑与装修 | [更新 BUILD 清单](problems/BUILD.md) |
 
 ## 第二轮开工入口
 
 读取 [任务登记](TASK_REGISTRY.json) 中 `XL-01-R2-*`，只领取本队条目，并按 [派发日志](DISPATCH_LOG.json) 留下领取回执。继续使用原对话、分支和 PR；只在隔离环境验收。条目登记不代表已向 Codex 会话直送。
 
 [青榕区跨队对接回执](R2_DISTRICT_CROSSWALK.md)：GEO／MACRO 的 296 区候选数据已核对；Place 区级绑定和 Clock 契约差异待修，不代表单区迁居验收。
+
+## BUILD 新增批次
+
+从 [第七队交接](07_BUILD_TEAM.md) 进入。首批 XL-01-BUILD-01 对接问题由 SHARK 经中心协调，未获其他队确认。下方统计保留原收件时点。
 
 ## 本轮收件与整合顺序
 

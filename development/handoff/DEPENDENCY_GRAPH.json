@@ -1,7 +1,7 @@
 {
   "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
   "created": "2026-12-16T17:08:49+00:00",
-  "version": "1.0",
+  "version": "1.1",
   "status": "接管快照，非发布批准",
   "modules": [
     {
@@ -29,7 +29,8 @@
       "consumers": [
         "LIFE",
         "VISUAL",
-        "MACRO"
+        "MACRO",
+        "BUILD"
       ]
     },
     {
@@ -40,7 +41,8 @@
         "CITY",
         "MACRO",
         "LIFE",
-        "VISUAL"
+        "VISUAL",
+        "BUILD"
       ]
     },
     {
@@ -50,7 +52,8 @@
         "LIFE",
         "MACRO",
         "CITY",
-        "VISUAL"
+        "VISUAL",
+        "BUILD"
       ]
     },
     {
@@ -65,7 +68,8 @@
       "owner": "SHARK",
       "consumers": [
         "LIFE",
-        "MACRO"
+        "MACRO",
+        "BUILD"
       ]
     },
     {
@@ -74,7 +78,8 @@
       "consumers": [
         "MACRO",
         "LIFE",
-        "CITY"
+        "CITY",
+        "BUILD"
       ]
     },
     {
@@ -94,6 +99,17 @@
         "LIFE",
         "CITY",
         "SHARK"
+      ]
+    },
+    {
+      "contract": "Blueprint",
+      "owner": "BUILD",
+      "consumers": [
+        "CITY",
+        "VISUAL",
+        "SHARK",
+        "LIFE",
+        "MACRO"
       ]
     }
   ],
@@ -690,6 +706,41 @@
         "XL-01-R2-LIFE"
       ],
       "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-BUILD-01",
+      "startRequires": [
+        "dc73b56"
+      ],
+      "integrationRequires": [
+        "XL-01-R2-CITY",
+        "XL-01-R2-SHARK-01",
+        "XL-01-R2-SHARK-02"
+      ],
+      "before": "XL-01 BUILD 分批隔离验收"
+    },
+    {
+      "task": "XL-01-BUILD-02",
+      "startRequires": [
+        "XL-01-BUILD-01"
+      ],
+      "integrationRequires": [
+        "XL-01-BUILD-01",
+        "CITY-06"
+      ],
+      "before": "XL-01 BUILD 分批隔离验收"
+    },
+    {
+      "task": "XL-01-BUILD-03",
+      "startRequires": [
+        "XL-01-BUILD-02"
+      ],
+      "integrationRequires": [
+        "XL-01-BUILD-02",
+        "XL-01-R2-LIFE",
+        "XL-01-R2-MACRO"
+      ],
+      "before": "XL-01 BUILD 分批隔离验收"
     }
   ]
 }

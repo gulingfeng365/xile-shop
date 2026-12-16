@@ -1,7 +1,7 @@
 {
   "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
   "created": "2026-12-16T17:08:49+00:00",
-  "version": "1.0",
+  "version": "1.1",
   "status": "接管快照，非发布批准",
   "teams": [
     {
@@ -465,6 +465,36 @@
       "lastCommit": "e7a8b023f5e2cf8ddf51c0e4603d7bf27c7eda37",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
       "blockers": "桌面16朝向平均帧间隔没有改善证据（37.94→38.49ms；p95 47.77→48.17ms），第10朝向修改后p95为83ms；VISUAL-03骨骼姿态适配器仍未接入街道Canvas人物，需后续真实角色联调。手机仅Headless触屏仿真；未降低城市规模/NPC/玩法。第一人称继续暂停上线。"
+    },
+    {
+      "id": "BUILD",
+      "name": "单栋建筑设计与装修",
+      "requested": null,
+      "plannedChildren": null,
+      "session": null,
+      "actualModel": null,
+      "effort": null,
+      "parallelism": null,
+      "children": [],
+      "branchPlan": "team/build-v1",
+      "worktreePlan": "/workspace/build",
+      "worktree": "/workspace/build",
+      "branch": "team/build-v1",
+      "modules": [
+        "Blueprint"
+      ],
+      "current": "XL-01-BUILD-01",
+      "queue": [
+        "XL-01-BUILD-01",
+        "XL-01-BUILD-02",
+        "XL-01-BUILD-03"
+      ],
+      "state": "首批已领取，隔离开发",
+      "lastCommit": null,
+      "pr": null,
+      "blockers": "稳定套号、权威写入与渲染对接待中心协调。",
+      "base": "dc73b569e202a1ab5934df95b702a7da2d788714",
+      "target": "integration/xl-01"
     }
   ]
 }

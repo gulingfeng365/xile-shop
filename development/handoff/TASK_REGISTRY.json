@@ -1,7 +1,7 @@
 {
   "base": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
   "created": "2026-12-16T17:08:49+00:00",
-  "version": "1.0",
+  "version": "1.1",
   "status": "接管快照，非发布批准",
   "states": [
     "待分配",
@@ -22,8 +22,8 @@
   "programme": {
     "id": "XL-01",
     "owner": "SHARK",
-    "goal": "六队接管并在隔离分支贯通人口、建设、出行与账本",
-    "acceptance": "36岗位逐件核验，按 INTEGRATION_ORDER 完成跨队验收",
+    "goal": "七队在隔离分支贯通人口、建设、单栋设计、出行与账本",
+    "acceptance": "原36岗位及后续各批任务逐件核验，按 INTEGRATION_ORDER 完成跨队验收",
     "state": "已分配"
   },
   "tasks": [
@@ -1467,6 +1467,89 @@
       "evidence": [],
       "issues": "未验收；未授权生产。",
       "next": "先验隐私与权威接口，再按 Space → Demand → Place → Journey 串联。用现有 PR 和 integration/xl-01；不把候选结果写成生产状态。"
+    },
+    {
+      "id": "XL-01-BUILD-01",
+      "parent": "XL-01",
+      "userRequirement": "银杏路住宅装修与独立加载。单栋室内装修、家具摆放、图纸与低存储增量。",
+      "team": "BUILD",
+      "owner": "BUILD 主代理",
+      "priority": "P0",
+      "type": "隔离开发",
+      "goal": "银杏路住宅装修与独立加载",
+      "scope": "单栋室内装修、家具摆放、图纸与低存储增量。",
+      "dependencies": [
+        "XL-01-R2-CITY",
+        "XL-01-R2-SHARK-01",
+        "XL-01-R2-SHARK-02"
+      ],
+      "provides": [
+        "Blueprint"
+      ],
+      "acceptance": "室外不取室内明细，进出与重载可复原，验证多套隔离、越权冲突和存储开销。",
+      "created": "2026-12-16T21:05:16.771279+00:00",
+      "state": "已分配",
+      "delivery": "中心登记，未跨会话直送",
+      "commit": null,
+      "pr": null,
+      "evidence": [],
+      "issues": "跨队依赖待中心协调，未验收。",
+      "next": "单栋室内装修、家具摆放、图纸与低存储增量。"
+    },
+    {
+      "id": "XL-01-BUILD-02",
+      "parent": "XL-01",
+      "userRequirement": "空地自由建设。按地块约束设计单栋室内外、楼层门窗和图纸。",
+      "team": "BUILD",
+      "owner": "BUILD 主代理",
+      "priority": "P1",
+      "type": "隔离开发",
+      "goal": "空地自由建设",
+      "scope": "按地块约束设计单栋室内外、楼层门窗和图纸。",
+      "dependencies": [
+        "XL-01-BUILD-01",
+        "CITY-06"
+      ],
+      "provides": [
+        "Blueprint"
+      ],
+      "acceptance": "验证越界、碰撞、通行、取消恢复和竣工读取，候选设计不改实际容量。",
+      "created": "2026-12-16T21:05:16.771279+00:00",
+      "state": "已分配",
+      "delivery": "中心登记，未跨会话直送",
+      "commit": null,
+      "pr": null,
+      "evidence": [],
+      "issues": "跨队依赖待中心协调，未验收。",
+      "next": "按地块约束设计单栋室内外、楼层门窗和图纸。"
+    },
+    {
+      "id": "XL-01-BUILD-03",
+      "parent": "XL-01",
+      "userRequirement": "建筑与社会经济联动。对接家庭、经营、用工、材料与权威结算。",
+      "team": "BUILD",
+      "owner": "BUILD 主代理",
+      "priority": "P2",
+      "type": "隔离开发",
+      "goal": "建筑与社会经济联动",
+      "scope": "对接家庭、经营、用工、材料与权威结算。",
+      "dependencies": [
+        "XL-01-BUILD-02",
+        "XL-01-R2-LIFE",
+        "XL-01-R2-MACRO"
+      ],
+      "provides": [
+        "Blueprint"
+      ],
+      "acceptance": "验证成功回执只计一次，失败无变更，撤销可追溯。",
+      "created": "2026-12-16T21:05:16.771279+00:00",
+      "state": "已分配",
+      "delivery": "中心登记，未跨会话直送",
+      "commit": null,
+      "pr": null,
+      "evidence": [],
+      "issues": "跨队依赖待中心协调，未验收。",
+      "next": "对接家庭、经营、用工、材料与权威结算。"
     }
   ]
 }

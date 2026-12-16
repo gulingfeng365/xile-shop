@@ -1,13 +1,15 @@
-# 喜乐.shop 六队接管中心
+# 喜乐.shop 七队接管中心
 
-v1.0 · 基准 29443bf41dfeb875bdc73ddce055bd716cdcbde9 · 生效时间见 SOURCE_AUDIT.json 的 created（UTC）。这是开发接管快照，不是生产发布。复制 01 至 06 任一完整文件至对应新对话。每个主代理独立获准使用六个子岗，六队不共用同一棵子代理树。
+v1.1 新增 [BUILD 单栋设计](07_BUILD_TEAM.md)，基于 integration/xl-01 的 dc73b56，按三批任务推进。原中心分支名和六队历史保持不变。跨队请求统一在中心登记，由 SHARK 协调。当前领取情况以 center.py 回放为准。
+
+原始快照 v1.0 · 基准 29443bf41dfeb875bdc73ddce055bd716cdcbde9 · 生效时间见 SOURCE_AUDIT.json 的 created（UTC）。这是开发接管快照，不是生产发布。复制 01 至 06 任一完整文件至对应新对话。每个主代理独立获准使用六个子岗，六队不共用同一棵子代理树。
 
 ## 先核事实
 
 读根 AGENTS.md、DEVELOPMENT_BASELINE.md 与 SOURCE_AUDIT.json，再读 USER_REQUIREMENTS.md、DESIGN_CHANGELOG.md、KNOWN_ISSUES.md。全国设计在 design/world，开放世界历史和测试在 development/society/CODEX_HANDOFF.md。规则相抵时先核用户最新明确指令、负责人和生产权限。
 
 - 已核线上生活、步行、漫游等公开入口。全国版、固定抓拍及其正式结算没有线上验收证据。全国隔离版、政区、施工、社会及交通已有代码与测试，不重做。开发基准包含旧银杏路扩建和 6fa0b33 固定摄像头。宏观、动态城市、独立室内和 Dot 成果须逐件比对。具体模块证据与剩余任务见每队 Prompt。
-- 目前无新常驻团队领取证据。TASK_REGISTRY.json 的已分配表示规划归属，首轮各队 01 优先，其余独立岗可同时开工。next 是接续目标，未检查前不认定已实现。36岗对应36条任务。字段 userRequirement 为用户要求摘录或摘要，详见设计档案。空值保留。运行中或已结束只根据实际回执判断。
+- 原始快照时无新常驻团队领取证据。TASK_REGISTRY.json 的已分配表示规划归属，首轮各队 01 优先，其余独立岗可同时开工。next 是接续目标，未检查前不认定已实现。36岗对应36条任务。字段 userRequirement 为用户要求摘录或摘要，详见设计档案。空值保留。运行中或已结束只根据实际回执判断。
 - 本次本环境模型目录含 gpt-6.3-astra medium 及 gpt-6-luna max。曾短暂启用6名本地审计助手，1名完成，5名按用户澄清中止，不是持久会话，没有给新对话发指令。没有验证42个代理同时在线的容量。不可利用嵌套或伪造身份绕过限制。
 
 ## 指挥与跨会话交接
