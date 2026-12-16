@@ -65,3 +65,11 @@ test('16 views and painted floors keep canvas transforms balanced',()=>{
  paintFloor(c,plan,1);
  assert.equal(balance,0)
 });
+test('entrance and shaft stops remain independently usable',()=>{
+ const plan=two(),before=structuredClone(plan);
+ assert.match(brush(plan,1,113,'lift'),/重叠/);
+ assert.deepEqual(plan,before);
+ for(const f of plan.floors)f.fixtures.find(s=>s.kind==='stairs').cell=113;
+ assert.match(brush(plan,0,113,'entry',['S']),/重叠/);
+ assert.match(plotError(plan),/重叠/);
+});

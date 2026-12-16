@@ -123,7 +123,7 @@ async function sitePanel(id,enter=false){
  if(indoor()||![id,'door-'+id].includes(near()))return;
  if(detail&&detail.revision!==revision){society.refreshResidents();throw Error('楼层已变化，请重新查看')}
  if(enter&&detail){
-  visitSite={api,id,plan:detail.plan};enterSiteFloor(1,'exit');return
+  return enterSiteFloor(1,'exit',{api,id,plan:detail.plan,building:record.building,revision,lot:siteBounds(lot)})
  }
  async function post(op,plan){
   const result=await siteRequest(id,{op,plan,revision});
@@ -151,16 +151,27 @@ async function sitePanel(id,enter=false){
  }
  modal.showModal()
 }
-function enterSiteFloor(n,portal){
+async function enterSiteFloor(n,portal,site=visitSite){
+ const before=locationId,level=floor;
  stop();clearInput();closePerspective();
- const {id,api,plan}=visitSite;
- room=api.floorStops(plan,n-1);
- roomArt=document.createElement('canvas');roomArt.width=840;roomArt.height=560;
- api.paintFloor(roomArt.getContext('2d'),plan,n-1);
- floor=n;locationId=id;[x,y]=room[portal];
+ try{
+  const {suite}=await import('./city2d-build.js');
+  const next=await suite(site,n);
+  if(locationId!==before||level!==floor||paused()||near()!==(portal==='exit'?'door-'+site.id:portal))return;
+  visitSite=site;floor=n;locationId=site.id;
+  installSuite(next,portal)
+ }catch(e){tell('楼层读取失败 · '+e.message)}
+}
+function installSuite(next,portal){
+ const {id}=visitSite;
+ residence=next;room=next.stops;roomArt=next.art;
+ path=[];nav='';clearInput();
+ const entry=portal||Object.keys(room)[0];
+ if(portal||!next.canWalk(x,y))[x,y]=room[entry];
  for(const [k,[,,name,action]] of Object.entries(room)){locNames[k]=name;guideLines[k]=action}
- visitRoute(world.venues.get(id),portal);
- canvas.dataset.floor=n;destinations();refresh();lastPaint='';tell('试建住宅 · '+n+' 层')
+ visitRoute(world.venues.get(id),entry);
+ canvas.dataset.floor=floor;canvas.dataset.revision=next.revision;canvas.dataset.unit=next.unit;
+ destinations();refresh();lastPaint='';tell('试建住宅 · '+floor+' 层')
 }
 function sitePortal(k){
  const {id,plan}=visitSite;
@@ -185,12 +196,8 @@ let indoorVisitor;
 function visitRoute(lot,portal){
  const guest=indoorCrowd({...lot,use:'residential'},0,12,floor)[1];
  const [u,v]=room[portal];
- let trail=[];
- for(const key of Object.keys(room)){
-  if(key===portal)continue;
-  const [a,b]=room[key],steps=route(a,b,u,v);
-  if(steps.length>trail.length)trail=steps
- }
+ const dest=Object.values(room).reduce((best,p)=>Math.hypot(p[0]-u,p[1]-v)>Math.hypot(best[0]-u,best[1]-v)?p:best);
+ let trail=route(dest[0],dest[1],u,v);
  if(!trail.length)trail=[[u,v]];
  // The same clock and the same collision grid drive both ends of the path.
  indoorVisitor=ms=>{
@@ -229,6 +236,25 @@ async function enterHome(number=101){
  }catch(e){$('body').textContent='住宅读取失败 · '+e.message}
  finally{trigger.disabled=false}
 }
+function applyInterior(next){
+ if(atHome())installHome(next);
+ else if(atSite())installSuite(next)
+}
+// Skip all outdoor and background work. A modal keeps its old revision
+// until saved or closed so an incoming edit cannot erase an active draft.
+let syncingInterior=false;
+async function refreshInterior(){
+ if(!residence||syncingInterior||document.hidden||paused()||(!atHome()&&!atSite()))return;
+ const before=residence;
+ syncingInterior=true;
+ try{
+  const next=await before.refresh();
+  if(next&&residence===before&&!paused())applyInterior(next)
+ }catch{
+  if(residence===before)tell('装修同步中断，已保留当前室内，稍后重试')
+ }finally{syncingInterior=false}
+}
+if(document.documentElement.dataset.build==='sandbox')setInterval(refreshInterior,3000);
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -251,8 +277,7 @@ const store={
 };
 const npc=shopStaff.map(([x,y],i)=>[x,y,[clerk,manager,customer][i],['#347554','#436790','#ab5949'][i]]);
 function walkable(x,y,i=+indoor()){
- if(i&&atSite())return visitSite.api.floorWalk(visitSite.plan,floor-1,x,y);
- if(i&&atHome())return residence.canWalk(x,y);
+ if(i&&(atHome()||atSite()))return residence.canWalk(x,y);
  return !blocker(i?roomKey():'street',x,y,world,true);
 }
 const pois=()=>inStore()?store:indoor()?room:street;
@@ -412,9 +437,14 @@ function destinations(){
   $('thumb').classList.toggle('inside',indoor());
   $('tools').hidden=inDetention();$('tools').classList.toggle('inside',indoor());$('task').hidden=indoor()||!job;
   $('places').replaceChildren();buttons.clear();
-  if(atHome()){
-   const edit=button('装修',()=>{stop();clearInput();residence.edit(home=>{if(atHome())installHome(home)})});
-   edit.id='decorate';$('places').append(edit)
+  if(atHome()||atSite()){
+   if(residence.canEdit){
+    const edit=button('装修',()=>{
+     stop();clearInput();const before=residence;
+     before.edit(next=>{if(residence===before)applyInterior(next)})
+    });
+    edit.id='decorate';$('places').append(edit)
+   }
   }else if(residence){residence=null;delete canvas.dataset.revision;delete canvas.dataset.unit}
   for(const [k,[,,name]] of Object.entries(local())){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
@@ -631,12 +661,12 @@ function interact(preferStall=false){
   const k=near();
   if(nearbyPerson&&!k)return greet(nearbyPerson);
   if(!k)return;
-  if(atSite())return sitePortal(k);
+  if(atSite()&&!k.startsWith('furn-'))return sitePortal(k);
   if(!indoor()&&document.documentElement.dataset.build==='sandbox'){
    if(k.startsWith('door-road-'))return sitePanel(k.slice(5),true).catch(e=>tell(e.message));
    if(world.venues.get(k)?.custom)return sitePanel(k).catch(e=>tell(e.message))
   }
-  if(atHome()&&k!=='exit'){
+  if((atSite()||atHome())&&k.startsWith('furn-')){
    tell(residence.use(k,x,y));lastPaint='';return
   }
   if(k.startsWith('sky')){
@@ -1208,7 +1238,7 @@ function draw(t){
   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#fff4bf';ctx.setLineDash([2,10]);ctx.stroke();ctx.restore();
   for(const group of visible)for(const [id,[u,v]] of Object.entries(group)){
     const focus=(nav||target())===id;
-    if(!focus&&atHome()&&id.startsWith('furn-'))continue;
+    if(!focus&&(atHome()||atSite())&&id.startsWith('furn-'))continue;
     ctx.fillStyle=focus?'#ffcf50':'#fff2c9';ctx.strokeStyle=focus?'#815815':'#486951';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(u,v,focus?20:13,focus?8:5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(focus&&near()!==id){
@@ -1576,7 +1606,7 @@ function draw(t){
    const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1;
    const [u,v,bounce]=paintOffset({x,y},ownHit);
    const pose=bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
-   const using=atHome()&&residence.pose(x,y);
+   const using=(atHome()||atSite())&&residence.pose(x,y);
    if(using){
     residence.draw(ctx,t,using);
     ctx.save();

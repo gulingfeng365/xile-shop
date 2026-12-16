@@ -56,6 +56,7 @@ export function plotError(plan){
   }
   if(!k){
    if(!entrance||!outside(floor,entrance))return '请在首层临街外墙设入口，避开封闭内院';
+   if([...links.values()].includes(entrance.cell))return '入口与竖井不可重叠';
    core=links;
    if(plan.floors.length>1&&!core.size)return '多层建筑需要楼梯或电梯'
   }else if(core.size!==links.size||[...links].some(([kind,id])=>core.get(kind)!==id))return prefix+'请让楼梯、电梯在所有楼层对齐'
@@ -108,7 +109,9 @@ export function brush(plan,index,cell,kind,side){
  }
  if(!has)return '请点选已绘制的地板';
  if(kind==='entry'&&index)return '请回首层设置入口';
+ if(kind==='entry'&&floor.fixtures.some(f=>shaft(f)&&f.cell===cell))return '入口与竖井不可重叠';
  if(shaft({kind})){
+  if(plan.floors[0].fixtures.some(f=>f.kind==='entry'&&f.cell===cell))return '入口与竖井不可重叠';
   if(plan.floors.some(level=>!level.cells.includes(cell)))return '请选各层都有地板的位置';
   for(const level of plan.floors){
    level.fixtures=level.fixtures.filter(f=>f.kind!==kind&&!(shaft(f)&&f.cell===cell));

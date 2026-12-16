@@ -26,6 +26,21 @@ with sync_playwright() as pw:
         p.wait_for_selector('#game[data-near="'+key+'"][data-route="idle"]')
         press('#action')
 
+    def point(x, y):
+        canvas = p.locator('#buildCanvas')
+        b = canvas.bounding_box()
+        (canvas.tap if touch else canvas.click)(position=dict(x=b['width']*x/840,y=b['height']*y/560))
+
+    def confirm():
+        with p.expect_response(lambda r: '/api/world/build?unit=site:' in r.url and r.request.method=='POST') as response:
+            press('确认装修')
+        assert response.value.ok, response.value.text()
+        p.wait_for_selector('#atelier', state='detached')
+        saved = response.value.json()
+        assert saved['unit'] == p.get_attribute('#game','data-unit')
+        assert str(saved['revision']) == p.get_attribute('#game','data-revision')
+        return saved
+
     def construct(rebuild=False):
         press('自由设计 · 隔离试建')
         if not rebuild:
@@ -76,8 +91,37 @@ with sync_playwright() as pw:
         press('前往 2 层')
         p.wait_for_selector('#game[data-floor="2"]')
         shot('upper')
+        press('#decorate')
+        press('地板')
+        press('盆栽')
+        point(540,340)
+        shot('interior')
+        saved = confirm()
+        plant, = saved['plan']['items']
+        assert saved['owned']==[plant['id']] and saved['plan']['floor']==1
         walk('lift')
         press('前往 1 层')
+        p.wait_for_selector('#game[data-floor="1"]')
+        assert p.get_attribute('#game','data-unit') == saved['unit'][:-1]+'1'
+        assert not p.locator('[data-place^="furn-"]').count()
+        walk('stairs')
+        press('前往 2 层')
+        p.wait_for_selector('#game[data-floor="2"]')
+        assert p.locator('[data-place="furn-'+plant['id']+'"]').count()==1
+        press('#decorate')
+        point(plant['x']+12,plant['y']+12)
+        press('收纳')
+        for _ in range(3):
+            press('地板')
+        stored = confirm()
+        assert stored['plan']['items'][0]['stored'] and stored['balance']==saved['balance']
+        press('#decorate')
+        press('出售 ¥25')
+        empty = confirm()
+        assert empty['balance']==saved['balance']+25 and not empty['plan']['items']
+        walk('lift')
+        press('前往 1 层')
+        p.wait_for_selector('#game[data-floor="1"]')
         walk('exit')
         p.wait_for_selector('#game[data-location="street"]')
         walk(site)

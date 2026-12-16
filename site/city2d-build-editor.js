@@ -1,5 +1,5 @@
-import {catalog,rect,rooms,validate} from './city2d-build-model.js';
-import {paintHome} from './city2d-build-art.js';
+import {catalog,rect} from './city2d-build-model.js';
+
 
 const css=document.createElement('link');
 css.rel='stylesheet';css.href=new URL('./city2d-build.css',import.meta.url);
@@ -18,11 +18,11 @@ function cost(base,plan){
   base.items.reduce((sum,o)=>sum+(next.has(o.id)?0:Math.floor(catalog[o.kind].price/2)),0);
 }
 
-export function editHome(snapshot,onSave){
+export function editHome(snapshot,onSave,{validate,rooms,paint,endpoint,title,edgeSnap}){
  const {unit,revision,plan:base,owned=[]}=snapshot;
  const d=document.createElement('dialog');
  d.id='atelier';d.setAttribute('aria-label','住宅装修');
- d.innerHTML=`<div class="row"><strong>银杏路 · ${unit.split(':').at(-1)} 室</strong><span class="cost"></span></div>
+ d.innerHTML=`<div class="row"><strong>${title}</strong><span class="cost"></span></div>
  <div class="stage"><canvas id="buildCanvas" width="840" height="560" aria-label="拖动家具或画隔墙"></canvas></div>
  <aside></aside><div class="row foot"><output aria-live="polite"></output></div>`;
  document.body.append(d);
@@ -47,7 +47,7 @@ export function editHome(snapshot,onSave){
   note(hint||'点选或拖动家具和隔墙')
  }
  function draw(){
-  paintHome(ctx,plan);
+  paint(ctx,plan);
   const o=chosen();
   if(o&&!o.stored){
    const [x,y,w,h]=box(o);
@@ -92,11 +92,14 @@ export function editHome(snapshot,onSave){
   }
  }
  function commit(previous,message){
+  if(Object.keys(plan.labels).length){
+   const live=new Set(rooms(plan).map(r=>r.id));
+   for(const id of Object.keys(plan.labels))if(!live.has(id))delete plan.labels[id]
+  }
   const error=validate(plan);
   if(error){plan=previous;draw();return note(error,true)}
   if(JSON.stringify(plan)!==JSON.stringify(previous)){
    undo.push(previous);if(undo.length>80)undo.shift();redo.length=0;pending=null;
-   for(const id of Object.keys(plan.labels))if(!rooms(plan).some(r=>r.id===id))delete plan.labels[id];
    update();note(message);save(true)
   }else draw()
  }
@@ -151,10 +154,14 @@ export function editHome(snapshot,onSave){
   busy=true;rail.inert=canvas.inert=top.inert=submit.disabled=true;
   pending??=crypto.randomUUID();note('正在核对设计和库存…');
   try{
-   const response=await fetch('/api/world/build'+(unit==='home:1:101'?'':'?unit='+encodeURIComponent(unit)),{method:'POST',headers:{'Content-Type':'application/json'},
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({revision,eventId:pending,plan}),signal:AbortSignal.timeout(12000)});
    const result=await response.json();
-   if(!response.ok){pending=null;note(result.error||'保存失败',true);return}
+   if(!response.ok){
+    pending=null;
+    note(response.status===409?'版本冲突 · 草稿保留在本机，请退出同步。':result.error||'保存失败',true);
+    return
+   }
    d.close();onSave(result)
   }catch{note('保存回执中断，可重试同一笔或重新进屋核对',true)}
   finally{busy=false;rail.inert=canvas.inert=top.inert=submit.disabled=false}
@@ -206,7 +213,7 @@ export function editHome(snapshot,onSave){
   const [x,y]=point(e),o=chosen(),dx=x-drag.x,dy=y-drag.y;
   if(tool==='隔墙'){
    o.vertical=Math.abs(dy)>Math.abs(dx);
-   const edge=(n,min,max)=>n<=min+8?min:n>=max-8?max:snap(n);
+   const edge=(n,min,max)=>edgeSnap?edgeSnap(n,min===30,snap):n<=min+8?min:n>=max-8?max:snap(n);
    const a=edge(drag.x,30,810),b=edge(drag.y,90,525),c=edge(x,30,810),f=edge(y,90,525);
    o.x=o.vertical?a:Math.min(a,c);o.y=o.vertical?Math.min(b,f):b;
    o.length=Math.max(8,Math.abs(o.vertical?f-b:c-a));o.door=o.length>=76?Math.floor(o.length/2):null
