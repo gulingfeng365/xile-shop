@@ -71,13 +71,13 @@
 
 ## CITY-P007 · 诊疗没有核验患者在院门牌
 
-- 状态：待核实；优先级：P2；负责人：待 SHARK 协调 `development/society/model.mjs` 服务动作的实际 owner，CITY 提供 clinic Place/门牌，LIFE 核对使用规则。
+- 状态：待 SHARK 协调 owner；优先级：P1；负责人：SHARK 指定 `development/society/model.mjs` 服务动作 owner，CITY 提供 clinic Place/门牌，LIFE 核对使用规则。
 - 对应任务 / 依赖队伍：CITY-03、CITY-05；可能关联 LIFE-05；模块归属在 `MODULE_OWNERSHIP.json` 中未明确，不擅自改对方清单。
-- 问题：CITY-05 代码审计指出诊所操作检查了机构/库存/患者条件，但没有检查 `spot.room` 是否为医院/诊室。尚未用行为测试确认是否能从街道或其他房间完成治疗。
-- 核实分类：**怀疑但未核实**（静态审计线索，缺实际反例和明确 owner）。
-- 证据：`development/city-reports/CITY-05-room-links.md` 的开放集成缺口；`development/society/model.mjs` clinic action；`INTERFACE_CONTRACTS.md` Place 契约。
-- 下一步：SHARK 确认 Society model 的责任队；LIFE/CITY 用隔离会话对比街道、普通室内、有效诊室三种位置，并定义可接受的 Place/room ID。
-- 关闭条件：行为测试证明只有符合规则的有效诊室能完成治疗，患者/机构状态和回执边界正确，旧客户端仍解析既有 clinic 门牌；或 SHARK 明确移交代码 owner 并更新任务登记。
+- 问题：诊疗动作只检查医院机构、库存和患者状态，不检查 `spot.room`。在隔离 Society 调用中，患者位于 `street` 仍能扣 12 元、消耗一份医院库存并恢复健康，绕过诊室门牌与同层交互。
+- 核实分类：**已复现**。
+- 证据：`development/society/model.mjs:383-397`；隔离复现：`act(create(0), 'patient', {type:'apply', firm:6, role:0})` 后设 `patient.health=50`，再以 `spot={room:'street',x:0,y:0}` 调用 `{type:'clinic',firm:4}`，返回 `-12`、健康升至 85、医院库存由 8 降至 7；`MODULE_OWNERSHIP.json` 未登记该文件 owner。
+- 下一步：SHARK 指定该动作 owner，并明确有效 clinic Place/版本门牌规则；之后由 CITY、LIFE 与 owner 联测街道、无关室内、有效诊室三种位置，并覆盖失败无副作用。
+- 关闭条件：无效位置治疗被拒且健康、医院库存、资金均不变；有效诊室同层治疗成功；旧门牌继续兼容，且 owner/契约和相关回归经 SHARK 验收。
 
 ## CITY-P008 · 道路改线未证明全网持续可达
 
