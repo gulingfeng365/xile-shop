@@ -1327,10 +1327,11 @@
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
       "evidence": [
         "DISPATCH_LOG e560009b7abd4e01998c3aa18a6b2bf9 [已领取] 原 GEO 主代理在当前会话领取；沿用 team/geo-v1@a55711e9f95837103401fc258bec5079867f55d1 与 PR #25，仅隔离验收、不部署；任务基于 TASK_REGISTRY.json@8eb2d9e。",
-        "DISPATCH_LOG 06d234cb0b6e44c8af7aede7ad56a4b9 [待审查] 隔离交付 commit 13986b3fa837749e67aa4e1a710dc796194947af 已推送 team/geo-v1 并更新 PR #25（open/draft）。R2 审计 47,208 行 ID 对照、76 组层级闭合、六层空间索引及 CITY-P010 470 条点位重连通过；唯一点与 D01/D02 共边歧义点的 Space 查询夹具已绑定版本/坐标系，Space 7/7；verify.py、planning.mjs、basin 7/7、transport 1/1 通过，隔离 PR #22 的 rural-services 3/3；候选乡村道路无路径点学校/诊所/公交为 468/1/1（候选源人口权重 119745/165/165）。待 CITY/LIFE 明确渡轮是否计入服务路径，待 SHARK 协调 Clock 暂停倍率/revision 契约；候选土地格不是地籍/产权 ID。未部署、未写生产。"
+        "DISPATCH_LOG 06d234cb0b6e44c8af7aede7ad56a4b9 [待审查] 隔离交付 commit 13986b3fa837749e67aa4e1a710dc796194947af 已推送 team/geo-v1 并更新 PR #25（open/draft）。R2 审计 47,208 行 ID 对照、76 组层级闭合、六层空间索引及 CITY-P010 470 条点位重连通过；唯一点与 D01/D02 共边歧义点的 Space 查询夹具已绑定版本/坐标系，Space 7/7；verify.py、planning.mjs、basin 7/7、transport 1/1 通过，隔离 PR #22 的 rural-services 3/3；候选乡村道路无路径点学校/诊所/公交为 468/1/1（候选源人口权重 119745/165/165）。待 CITY/LIFE 明确渡轮是否计入服务路径，待 SHARK 协调 Clock 暂停倍率/revision 契约；候选土地格不是地籍/产权 ID。未部署、未写生产。",
+        "DISPATCH_LOG 478e3df0fac344fa9429e3f6eecbc961 [待审查] 更新跨队状态：SHARK 的隔离分支 team/shark-r2-clock@b097bf30ad3570eaeac011a63d5c04cb364f0611 新旧回归 36/36，实际 GEO Space 暂停态联调通过，旧时钟缺 revision 明确拒绝；Actor/Receipt 尚未交付，仍待 SHARK 审查与整合。原暂停速率/revision 差异已在 SHARK 隔离分支得到验证修复，但未在 integration/xl-01 验收。GEO R2 继续待审查；渡轮是否计入 CITY-P010 服务路径待 LIFE/CITY 决定。候选数据，不部署、不写生产。"
       ],
-      "issues": "待 SHARK/CITY/MACRO 在整合分支验收；LIFE 尚需决定渡轮是否计入服务路径；SHARK 与 Space 的 Clock 暂停倍率/revision 契约差异待协调；候选土地记账格不是地籍或产权 ID。未授权生产。",
-      "next": "等待 SHARK 审查 PR #25 并在 integration/xl-01 复测；CITY/MACRO 核验版本化点位查询样例；CITY/LIFE 明确服务图是否纳入渡轮；Clock 接口由 SHARK 处理。保持候选标记，不部署、不写生产。"
+      "issues": "待 SHARK/CITY/MACRO 在整合分支验收；LIFE 尚需决定渡轮是否计入服务路径；SHARK Clock 子项已在隔离分支与 GEO Space 暂停态联调通过（36/36），但 SHARK 全任务 Actor/Receipt 尚未交付且未合入整合分支；候选土地记账格不是地籍或产权 ID。未授权生产。",
+      "next": "等待 SHARK 审查并在 integration/xl-01 复测 PR #25；CITY/MACRO 核验版本化点位查询样例；CITY/LIFE 明确服务图是否纳入渡轮；Clock/Actor/Receipt 后续整合归 SHARK。保持候选标记，不部署、不写生产。"
     },
     {
       "id": "XL-01-R2-MACRO",
