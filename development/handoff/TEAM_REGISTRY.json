@@ -159,16 +159,77 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "id": "/root/city_01",
+          "task": "CITY-01",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-01",
+          "branch": "agents/city-01",
+          "status": "running"
+        },
+        {
+          "id": "/root/city_02",
+          "task": "CITY-02",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-02",
+          "branch": "agents/city-02",
+          "status": "running"
+        },
+        {
+          "id": "/root/city_03",
+          "task": "CITY-03",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-03",
+          "branch": "agents/city-03",
+          "status": "running"
+        },
+        {
+          "id": "/root/city_04",
+          "task": "CITY-04",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-04",
+          "branch": "agents/city-04",
+          "status": "running"
+        },
+        {
+          "id": "/root/city_05",
+          "task": "CITY-05",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-05",
+          "branch": "agents/city-05",
+          "status": "running"
+        },
+        {
+          "id": "/root/city_06",
+          "task": "CITY-06",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "modelSource": "spawn override; runtime label not exposed",
+          "worktree": "/workspace/team/city-jobs/CITY-06",
+          "branch": "agents/city-06",
+          "status": "running"
+        }
+      ],
       "branchPlan": "team/city-v1",
       "worktreePlan": "../xl-CITY",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/team/city-v1",
+      "branch": "team/city-v1",
       "modules": [
         "Place"
       ],
-      "current": null,
+      "current": "CITY-01 through CITY-06 (parallel)",
       "queue": [
         "CITY-01",
         "CITY-02",
@@ -177,10 +238,11 @@
         "CITY-05",
         "CITY-06"
       ],
-      "state": "待新对话接管",
+      "state": "正在开发",
       "lastCommit": null,
       "pr": null,
-      "blockers": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。"
+      "blockers": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
+      "modelVerification": "Primary agent model/session ID are not exposed by the available introspection; child model/effort record reflects accepted spawn overrides."
     },
     {
       "id": "MACRO",

@@ -338,6 +338,114 @@
       "at": "2026-12-16T17:23:32.051082+00:00"
     },
     {
+      "id": "d992e140fee941cd86b44ebb9b05e4ea",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "已领取",
+      "evidence": "由 /root/city_01 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-01，分支 agents/city-01；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:40.293472+00:00"
+    },
+    {
+      "id": "fae4c860aee54510874e7be27061af0c",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_01 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "d992e140fee941cd86b44ebb9b05e4ea",
+      "at": "2026-12-16T17:23:40.463374+00:00"
+    },
+    {
+      "id": "7112718c25054e1788dcadcb89a17333",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "已领取",
+      "evidence": "由 /root/city_02 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-02，分支 agents/city-02；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:40.634060+00:00"
+    },
+    {
+      "id": "fc9a070923134baf98db4ac933836458",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_02 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "7112718c25054e1788dcadcb89a17333",
+      "at": "2026-12-16T17:23:40.813706+00:00"
+    },
+    {
+      "id": "1c39093f35b340bda567a1ee079477af",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "已领取",
+      "evidence": "由 /root/city_03 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-03，分支 agents/city-03；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:40.975609+00:00"
+    },
+    {
+      "id": "5fbce499b21b47ee8376156a24730298",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_03 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "1c39093f35b340bda567a1ee079477af",
+      "at": "2026-12-16T17:23:41.147201+00:00"
+    },
+    {
+      "id": "097bb83211e0437596a2db2fd8b3c866",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "已领取",
+      "evidence": "由 /root/city_04 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-04，分支 agents/city-04；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:41.318048+00:00"
+    },
+    {
+      "id": "f286c5e706c54fdcaa0bfde7ec40d05b",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_04 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "097bb83211e0437596a2db2fd8b3c866",
+      "at": "2026-12-16T17:23:41.492268+00:00"
+    },
+    {
+      "id": "b6f94697eaa34eedbe1c5815fca5cd5b",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "已领取",
+      "evidence": "由 /root/city_05 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-05，分支 agents/city-05；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:41.666849+00:00"
+    },
+    {
+      "id": "600e16bd29e044f3a57bedc500d57764",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_05 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "b6f94697eaa34eedbe1c5815fca5cd5b",
+      "at": "2026-12-16T17:23:41.843451+00:00"
+    },
+    {
+      "id": "495998f82bf542b097466e2c70afdd4d",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "已领取",
+      "evidence": "由 /root/city_06 确认领取；子代理并发配置 gpt-6-luna/max（spawn override），实际运行标签不可读取；工作树 /workspace/team/city-jobs/CITY-06，分支 agents/city-06；团队基线 dc73b569，含游戏基准 29443bf。",
+      "previous": null,
+      "at": "2026-12-16T17:23:42.021652+00:00"
+    },
+    {
+      "id": "ad007090125240329ebab3bbeb6817fa",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "正在开发",
+      "evidence": "已启动：/root/city_06 正在负责该岗，主代理整合与复核；不触及正式地理、存档或发布。",
+      "previous": "495998f82bf542b097466e2c70afdd4d",
+      "at": "2026-12-16T17:23:42.189068+00:00"
+    },
+    {
       "id": "2e9eff19a70c49cfb52a65d962203167",
       "by": "GEO",
       "task": "GEO-01",
