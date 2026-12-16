@@ -98,6 +98,7 @@ import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
+import {qualityForViewport,weatherAnimationTime,lightingLayer} from './city2d-light.js';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -1539,7 +1540,9 @@ function draw(t){
   if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   if(!cab&&!indoor()){
    const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
-   weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
+   const worldMs=society?.sceneTime?.()??0,quality=qualityForViewport(w,h,d);
+   weatherLayer(ctx,weather[city]?.sky,weatherAnimationTime(worldMs),w,h,d,quality);
+   lightingLayer(ctx,worldMs,tile.climate,w,h,d,quality)
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
