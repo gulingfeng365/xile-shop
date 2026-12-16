@@ -59,6 +59,65 @@ test('advances monthly population, enterprise, fiscal, services and city state',
   assert.equal(validateNationalState(result.state), true);
 });
 
+test('applies balanced district migration events through the national period boundary', () => {
+  const candidate = buildCandidateDistrictPopulationInput();
+  const districtBaseline = Object.fromEntries(candidate.districts.map(row => [row.id, row]));
+  const state = createNationalState({
+    startPeriod: '2026-01', seed: 'national-population-migration',
+    territoryMode: 'approved-district', districtBaseline
+  });
+  const source = state.population.regions.find(row => row.urban > 1 && row.ageGroups['25-44'] > 1);
+  const destination = state.population.regions.find(row => row.id !== source.id && row.rural > 0);
+  const worldMs = endOf(2026, 2);
+  const event = {
+    version: 1, sourceRevision: 'life-migration-candidate-r1', eventId: 'national-migration-feb-1',
+    worldMs, fromRegionId: source.id, toRegionId: destination.id,
+    fromResidence: 'urban', toResidence: 'rural', ageGroups: { '25-44': 1 }
+  };
+  const january = advanceNationalState(state, {
+    worldMs: endOf(2026, 1), periodKey: '2026-01', paused: false, revision: 1
+  }, { includeCurrent: true, maxPeriods: 1 });
+  const sample = { worldMs, periodKey: '2026-02', paused: false, revision: 2 };
+  const options = { includeCurrent: true, maxPeriods: 4 };
+  const control = advanceNationalState(january.state, sample, options);
+  const moved = advanceNationalState(january.state, sample, {
+    ...options, periods: { '2026-02': { populationMigrationEvents: [event] } }
+  });
+  const controlSource = control.state.population.regions.find(row => row.id === source.id);
+  const movedSource = moved.state.population.regions.find(row => row.id === source.id);
+  const controlDestination = control.state.population.regions.find(row => row.id === destination.id);
+  const movedDestination = moved.state.population.regions.find(row => row.id === destination.id);
+  assert.equal(moved.state.population.lastMigrationEvents.eventCount, 1);
+  assert.equal(moved.state.population.lastMigrationEvents.events[0].eventId, event.eventId);
+  assert.equal(moved.state.population.lastFlows.worldMs, worldMs);
+  assert.equal(moved.state.population.history.at(-1).worldMs, worldMs);
+  assert.equal(movedSource.population, controlSource.population - 1);
+  assert.equal(movedSource.urban, controlSource.urban - 1);
+  assert.equal(movedDestination.population, controlDestination.population + 1);
+  assert.equal(movedDestination.rural, controlDestination.rural + 1);
+  assert.equal(moved.state.population.lastFlows.totals.inMigration, control.state.population.lastFlows.totals.inMigration + 1);
+  assert.equal(moved.state.population.lastFlows.totals.outMigration, control.state.population.lastFlows.totals.outMigration + 1);
+  assert.equal(moved.state.latest.population.inMigration, control.state.latest.population.inMigration + 1);
+  assert.equal(moved.state.latest.population.outMigration, control.state.latest.population.outMigration + 1);
+  assert.equal(moved.state.latest.population.total, control.state.latest.population.total);
+  assert.equal(moved.state.city.regions.find(row => row.id === source.id).population,
+    control.state.city.regions.find(row => row.id === source.id).population - 1);
+  assert.equal(moved.state.city.regions.find(row => row.id === destination.id).population,
+    control.state.city.regions.find(row => row.id === destination.id).population + 1);
+  assert.equal(moved.state.housing.national.urbanPopulation,
+    moved.state.population.regions.reduce((total, row) => total + row.urban, 0));
+  assert.equal(validateNationalState(moved.state), true);
+
+  const restored = restoreNationalCheckpoint(createNationalCheckpoint(moved.state));
+  const replay = advanceNationalState(restored, sample, {
+    ...options, periods: { '2026-02': { populationMigrationEvents: [event] } }
+  });
+  assert.equal(replay.periods.length, 0);
+  assert.equal(replay.replayed, true);
+  assert.equal(replay.state.population.lastMigrationEvents.eventCount, 1);
+  assert.deepEqual(nationalSummary(replay.state), nationalSummary(moved.state));
+});
+
 test('environment, food and safety policies create causal aggregate changes', () => {
   const state = createNationalState({ startPeriod: '2026-01', seed: 'causal-systems' });
   const result = advanceNationalState(state, endOf(2026, 3), {

@@ -414,6 +414,66 @@ function totalsFromFlows(flows) {
   return total;
 }
 
+function includeMigrationInLatestFlows(state, sourceRegions, events) {
+  if (!state.lastFlows || state.lastFlows.worldMs !== state.worldMs) return;
+  const deltas = new Map();
+  const getDelta = (id) => {
+    if (!deltas.has(id)) deltas.set(id, { inMigration: 0, outMigration: 0,
+      inMigrationUrban: 0, inMigrationRural: 0, outMigrationUrban: 0, outMigrationRural: 0,
+      urbanChange: 0, ruralChange: 0 });
+    return deltas.get(id);
+  };
+  for (const event of events) {
+    const from = getDelta(event.fromRegionId), to = getDelta(event.toRegionId);
+    from.outMigration += event.population;
+    from[event.fromResidence === 'urban' ? 'outMigrationUrban' : 'outMigrationRural'] += event.population;
+    from[event.fromResidence === 'urban' ? 'urbanChange' : 'ruralChange'] -= event.population;
+    to.inMigration += event.population;
+    to[event.toResidence === 'urban' ? 'inMigrationUrban' : 'inMigrationRural'] += event.population;
+    to[event.toResidence === 'urban' ? 'urbanChange' : 'ruralChange'] += event.population;
+  }
+  const currentRegions = new Map(state.regions.map(region => [region.id, region]));
+  const rows = state.lastFlows.regions.map(previousFlow => {
+    const current = currentRegions.get(previousFlow.regionId);
+    const previous = sourceRegions.get(previousFlow.regionId);
+    const delta = deltas.get(previousFlow.regionId);
+    const previousWorkingAge = previous.ageGroups['15-24'] + previous.ageGroups['25-44'] + previous.ageGroups['45-64'];
+    const currentWorkingAge = current.ageGroups['15-24'] + current.ageGroups['25-44'] + current.ageGroups['45-64'];
+    const participation = previousWorkingAge > 0 ? previousFlow.labourForce / previousWorkingAge : 0;
+    const labourForce = roundCount(currentWorkingAge * participation);
+    const employmentRate = previousFlow.labourForce > 0 ? previousFlow.employed / previousFlow.labourForce : current.labour.employment;
+    const employed = roundCount(labourForce * clamp(employmentRate, 0, 1));
+    const households = Math.max(1, Math.round(current.population / current.householdSize));
+    const formed = Math.max(0, households - previousFlow.households);
+    const dissolved = Math.max(0, previousFlow.households - households);
+    current.flows.householdsFormed += formed;
+    current.flows.householdsDissolved += dissolved;
+    return Object.freeze({ ...previousFlow,
+      population: current.population, urban: current.urban, rural: current.rural,
+      urbanChange: previousFlow.urbanChange + (delta?.urbanChange ?? 0),
+      ruralChange: previousFlow.ruralChange + (delta?.ruralChange ?? 0),
+      inMigration: previousFlow.inMigration + (delta?.inMigration ?? 0),
+      outMigration: previousFlow.outMigration + (delta?.outMigration ?? 0),
+      netMigration: previousFlow.netMigration + (delta?.inMigration ?? 0) - (delta?.outMigration ?? 0),
+      inMigrationUrban: previousFlow.inMigrationUrban + (delta?.inMigrationUrban ?? 0),
+      inMigrationRural: previousFlow.inMigrationRural + (delta?.inMigrationRural ?? 0),
+      outMigrationUrban: previousFlow.outMigrationUrban + (delta?.outMigrationUrban ?? 0),
+      outMigrationRural: previousFlow.outMigrationRural + (delta?.outMigrationRural ?? 0),
+      labourForce, employed, unemployed: Math.max(0, labourForce - employed),
+      households: previousFlow.households + formed - dissolved,
+      householdsFormed: previousFlow.householdsFormed + formed,
+      householdsDissolved: previousFlow.householdsDissolved + dissolved
+    });
+  });
+  const latest = Object.freeze({ ...state.lastFlows, regions: Object.freeze(rows), totals: Object.freeze(totalsFromFlows(rows)) });
+  state.lastFlows = latest;
+  const lastHistoryIndex = state.history.length - 1;
+  if (lastHistoryIndex >= 0 && state.history[lastHistoryIndex].worldMs === state.worldMs) {
+    state.history = state.history.slice();
+    state.history[lastHistoryIndex] = latest;
+  }
+}
+
 /**
  * Apply explicit between-region migration as one atomic batch. Each event
  * carries its age-cohort and residence counts, so the source district loses
@@ -523,6 +583,7 @@ export function applyPopulationMigrationEvents(input, events = []) {
     events: normalized.map(event => Object.freeze({ ...event, ageGroups: Object.freeze({ ...event.ageGroups }) }))
   });
   state.lastMigrationEvents = receipt;
+  includeMigrationInLatestFlows(state, regionById, normalized);
   validateState(state);
   return { state, receipt };
 }

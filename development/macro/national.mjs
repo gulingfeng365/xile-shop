@@ -7,7 +7,7 @@
  * multiplier is an invariant here, while calendar conversion follows the
  * existing UTC+08 world-clock rule.
  */
-import { createPopulationState, advancePopulation, populationSummary, assertPopulationInvariant, AGE_BANDS } from './population.mjs';
+import { createPopulationState, advancePopulation, applyPopulationMigrationEvents, populationSummary, assertPopulationInvariant, AGE_BANDS } from './population.mjs';
 import { createEconomy, advanceMonth, recordTransaction, validateEconomy, economySummaryTables } from './economy.mjs';
 import { adaptLifeWorkforceAggregate } from './commerce-adapter.mjs';
 import { createFiscalState, applyFiscalPeriod, validateFiscalState, summarizeFiscalState } from './fiscal.mjs';
@@ -607,7 +607,25 @@ export function advanceNationalState(previous, clockSample, options = {}) {
   let state = clone(previous); const applied = [];
   for (let i = 1; i <= periods; i += 1) {
     const periodKey = nextMonth(previous.lastPeriodKey, initialBaseline ? i - 1 : i), input = periodDrivers(options, periodKey), worldMs = periodKey === targetPeriod ? targetWorldMs : monthEndWorldMs(periodKey);
-    const popResult = advancePopulation(state.population, 1, input.populationDrivers ?? {}, { historyLimit: 240 }); popResult.state.worldMs = worldMs; const popSummaryValue = populationSummary(popResult.state); state.population = popResult.state;
+    const popResult = advancePopulation(state.population, 1, input.populationDrivers ?? {}, { historyLimit: 240 });
+    popResult.state.worldMs = worldMs;
+    if (popResult.state.lastFlows) {
+      const alignedFlows = Object.freeze({ ...popResult.state.lastFlows, worldMs });
+      popResult.state.lastFlows = alignedFlows;
+      const lastHistoryIndex = popResult.state.history.length - 1;
+      if (lastHistoryIndex >= 0 && popResult.state.history[lastHistoryIndex].monthIndex === popResult.state.monthIndex) {
+        popResult.state.history = popResult.state.history.slice();
+        popResult.state.history[lastHistoryIndex] = alignedFlows;
+      }
+      popResult.periods[popResult.periods.length - 1] = alignedFlows;
+    }
+    if (input.populationMigrationEvents !== undefined) {
+      const migrationResult = applyPopulationMigrationEvents(popResult.state, input.populationMigrationEvents);
+      popResult.state = migrationResult.state;
+      if (popResult.periods.length > 0) popResult.periods[popResult.periods.length - 1] = popResult.state.lastFlows;
+    }
+    const popSummaryValue = populationSummary(popResult.state);
+    state.population = popResult.state;
     let economy = state.economy; for (const event of input.transactions ?? []) economy = recordTransaction(economy, { ...event, periodKey, worldMs });
     if (periodKey !== state.food.periodKey) {
       const weatherIndex = input.foodDrivers?.weatherIndex ?? clamp(1 - state.environment.environment.climateRisk * 0.35, 0.55, 1.1);

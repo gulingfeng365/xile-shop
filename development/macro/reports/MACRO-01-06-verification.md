@@ -13,9 +13,10 @@
 
 | Check | Result |
 | --- | --- |
-| `node --test --test-concurrency=1 development/macro/*.test.mjs development/macro/territories/*.test.mjs` | 181 passed, 0 failed |
+| `node --test --test-concurrency=1 development/macro/*.test.mjs development/macro/territories/*.test.mjs` | 182 passed, 0 failed |
 | `python tools/world/verify.py` | PASS; 350,000 km², 25,000,000 residents, 10,879,469 units, 3,374,342 buildings |
 | 12/60/120-month candidate recovery matrix | `deterministic=true`, `idempotent=true`; all population, urban/rural, 296-district, household, housing, and parent-territory closure checks passed |
+| National migration integration | A balanced district move is applied at the authoritative period boundary, reflected in city and migration flows, and remains idempotent after JSON checkpoint restoration |
 
 ### Long-run candidate matrix
 
@@ -23,9 +24,11 @@ Benchmark command: `node --expose-gc` with `runMacroRecoveryBenchmark({ months: 
 
 | Months | End period | Continuous | Recovered | Checkpoint | Peak RSS continuous / recovered |
 | ---: | --- | ---: | ---: | ---: | ---: |
-| 12 | 2026-12 | 6.55 s | 6.41 s | 15.1 MiB | 0.50 / 0.59 GiB |
-| 60 | 2030-12 | 68.88 s | 73.25 s | 60.7 MiB | 1.42 / 1.72 GiB |
-| 120 | 2035-12 | 255.78 s | 260.79 s | 117.9 MiB | 2.50 / 2.87 GiB |
+| 12 | 2026-12 | 6.18 s | 6.07 s | 15.1 MiB | 0.50 / 0.58 GiB |
+| 60 | 2030-12 | 72.20 s | 71.76 s | 60.7 MiB | 1.42 / 1.79 GiB |
+| 120 | 2035-12 | 245.51 s | 268.30 s | 117.9 MiB | 2.55 / 2.87 GiB |
+
+The migration integration test moved one 25–44-year-old from an urban source district to a rural destination at the February 2026 period boundary. National population remained unchanged; source/destination stocks, urban/rural counts, city stocks, and in/out migration flows matched the movement. After JSON checkpoint restoration, replaying the same period applied no second move.
 
 At month 120, total population was 23,926,083 (urban 18,470,658; rural 5,455,425). Household aggregate population differed from the integer population count by approximately 0.000001 person due to floating-point summation. The cross-module check allows at most 0.01 person; the largest observed residual across the matrix was approximately 0.000019 person. Housing and urban/rural counts closed exactly.
 
