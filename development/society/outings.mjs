@@ -3,7 +3,7 @@ import {topics,contactLine,streetInvite} from '../../site/city2d-life.js';
 import {favorite,hobbies,project} from '../../site/city2d-leisure.js';
 import {recordHobby} from './leisure.mjs';
 import {participantsNear} from './armory-impact.mjs';
-import {identity,second,day,delayAt} from '../../site/city2d-routine.js';
+import {householdNote,errandChoice,identity,second,day,delayAt} from '../../site/city2d-routine.js';
 import {profile} from '../../site/city2d-reactions.js';
 
 export function activeRoutines(s){
@@ -74,6 +74,30 @@ export function outingAction(s,p,a,spot,check,quote){
   return remember('谢谢你陪我到'+join.destination+'。',earned?1:0);
  }
  check(!(bond.next>s.now),'请等对方说完');
+ if(['promise','deliver','withdraw'].includes(a.op)){
+  const choice=errandChoice(p,q,s.now);
+  check(choice?.op===a.op,'口信已处理或找错人了');
+  if(a.op==='promise'){
+   const note=householdNote(q,s.now);
+   pause(s,q,'托人带话',5,check);
+   p.letter=note;bond.letterDay=today;
+   return remember('请帮我转告'+note.name+'：“'+note.line+'”',0)
+  }
+  const letter=p.letter;
+  if(a.op==='withdraw'){
+   delete p.letter;
+   return remember('谢谢你回来告诉我，我自己联系吧。',0)
+  }
+  pause(s,q,'听家里捎来的话',12,check);
+  s.routines[id].hobby=letter.hobby;
+  if(n)recordHobby(s,n,letter.hobby,q,letter.by,12);
+  const sender=all[letter.from];
+  sender.trust=Math.min(10,sender.trust+1);
+  sender.at=s.now;sender.memory=name+'收到口信了，谢谢你。';
+  sender.souvenir=letter.answer;
+  delete p.letter;
+  return remember(letter.answer,1)
+ }
  if(a.op==='respond'){
   const offer=streetInvite(q,p,s.now);
   check(offer&&offer.until===a.until&&offer.index===a.index,'对方已结束邀请，请看看街坊现在的行程');
@@ -119,7 +143,8 @@ export function outingAction(s,p,a,spot,check,quote){
    const known=bond.talked?.[k]!=null;
    const earned=bond.conversation!==today;
    (bond.talked??={})[k]=today;bond.conversation=today;
-   const reply=k===0&&n?.daily?.last?n.daily.last:contactLine(q,k,Math.min(2,Math.floor(temper.impulse*3)),known);
+   const note=k===2&&householdNote(q,s.now);
+   const reply=note?(person.old?'我和邻居':'我和家里人')+note.name+'很熟。'+(p.letter?.from===id?'别忘了上次的口信。':note.line):k===0&&n?.daily?.last?n.daily.last:contactLine(q,k,Math.min(2,Math.floor(temper.impulse*3)),known);
    return remember((known?'上回说到这儿了。':'')+reply,earned?1:0)
   }
   if(k===3){

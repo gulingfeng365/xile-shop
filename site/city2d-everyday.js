@@ -13,7 +13,7 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
-export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident}){
+export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident}){
  const el=id=>document.getElementById(id);
  let act=null,watch;
  function update(){
@@ -124,6 +124,10 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   };
   if(section==='family'){
    show('家人','可以随时打电话。答应后，到银杏路家门口一起活动。改约后再取消会降低亲密度。');
+   const pos=location();
+   if(pos.room==='street'&&Math.hypot(pos.x-160,pos.y-200)>78&&Math.hypot(pos.x-160,pos.y-200)<2400){
+    choices.append(button('走到银杏路家门口',()=>{modal.close();walkTo(160,200)}))
+   }
    data.life.family.forEach(({kin,name},i)=>{
     const q=book.generation===data.life.generation&&book.family?.[i];
     const [line,action]=familyPlans[i];

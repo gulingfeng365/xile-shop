@@ -287,3 +287,38 @@ export function fillScene(map,tiles,room,companies,now,changes,people){
  if(room==='street')for(const tile of tiles)if(tile)passers(tile,now,changes||{},delayAt,local);
  return people.filter(n=>!scheduled(n.id)).concat(local);
 }
+
+// Local residents live in households of three (four in the last group).
+// Pick an actual resident who follows the same clock. Never synthesize a
+// name that cannot be met. The original courtyard cast are neighbors.
+export function householdContact(person){
+ if(!person||person.visitor)return;
+ const {slot}=person;
+ if(person.old)return identity('ginkgo-'+(slot+1)%9);
+ if(person.index!=null)return identity('civic-'+(person.firm*5+nextOfKin(slot)));
+ if(person.i==null)return;
+ const base=Math.min(15,3*Math.floor(slot/3));
+ const next=base+(slot-base+1)%(base===15?4:3);
+ return identity('local-'+person.i+'-'+person.j+'-'+next)
+}
+const letters=[
+ ['家里的老相册找到了，今晚一起挑照片吧。','还好没扔！我带相机去翻拍。',2],
+ ['门口那盆花开了，来看看吧。','我带点花土过来，顺便帮忙换盆。',5],
+ ['咱们上回那盘棋还摆着呢。','正好想到一步好棋，今晚接着下。',6],
+ ['合唱团明天排练，谱子放在桌上了。','收到，我先练一段节奏。',7],
+ ['之前借的书读完了，等你来拿。','我正想看结尾，谢谢你跑一趟。',4]
+];
+export function householdNote(person,now){
+ const to=householdContact(person);
+ if(!to)return;
+ const date=Math.floor((now+28800000)/day);
+ const [line,answer,hobby]=letters[mod(person.seed+date,letters.length)];
+ return {from:person.id,by:person.name,to:to.id,name:to.name,line,answer,hobby,date}
+}
+export function errandChoice(me,person,now){
+ const q=me?.letter;
+ if(q)return q.to===person.id?{op:'deliver',label:'转告'+q.by+'的口信'}:q.from===person.id?{op:'withdraw',label:'说明没法带话'}:null;
+ const note=householdNote(person,now),bond=me?.streetBonds?.[person.id];
+ if(!note||bond?.letterDay===note.date||bond?.trust<0)return;
+ return {op:'promise',label:'帮忙给'+note.name+'带话',line:note.line}
+}

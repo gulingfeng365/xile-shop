@@ -72,7 +72,7 @@ function succeed(s,id,p,e,a,check){
   p.armory.selected=null;
  }
  delete p.lastGameHit;
- delete p.console;delete p.arcade;delete p.habits;delete p.habitAt;
+ delete p.letter;delete p.console;delete p.arcade;delete p.habits;delete p.habitAt;
  p.fitness=50;p.energy=70;p.health=100;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
  delete p.incident;
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';

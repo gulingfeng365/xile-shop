@@ -240,6 +240,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    action(walk,'提前道别','outing',{op:'leave',resident:q.id})
   }
   if(tab===7){
+   if(me.letter){
+    const q=me.letter,box=card(q.by+'托你给'+q.name+'带话',q.line);
+    button(box,'去找'+q.name,()=>{dialog.close();resumeOuting(q.to)});
+    button(box,'去找委托人',()=>{dialog.close();resumeOuting(q.from)})
+   }
    const memories=Object.entries(me.streetBonds||{}).filter(([,q])=>q.memory&&q.name)
     .sort((a,b)=>b[1].at-a[1].at).slice(0,6);
    if(memories.length){

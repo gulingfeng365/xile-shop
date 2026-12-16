@@ -3,7 +3,7 @@ import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {stationSign,terminalHall} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
-import {fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
+import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {blocker,coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
@@ -1242,6 +1242,8 @@ async function socialAction(cmd){
  await online.refresh();
  const result=await society.compete(cmd);
  if(result?.me){
+  if(result.me.letter&&cmd.op==='promise')watchResident(identity(result.me.letter.to));
+  if(cmd.op==='deliver'||cmd.op==='withdraw')stopWatching();
   if(result.me.outing&&cmd.op==='walk')watchResident(identity(result.me.outing.id));
   if(['leave','arrive'].includes(cmd.op))stopWatching();
   tell(result.me.history[0]);
@@ -1250,6 +1252,12 @@ async function socialAction(cmd){
 }
 $('walkingAction').onclick=async()=>{
  const outing=society.tradeSnapshot()?.me.outing;
+ const letter=society.tradeSnapshot()?.me.letter;
+ if($('walkingAction').dataset.op==='deliver'&&letter){
+  const result=await socialAction({type:'outing',op:'deliver',resident:letter.to});
+  if(!result?.me)tell(result?.error||'正在同步，请稍等');
+  return
+ }
  if(!outing)return;
  const response=await socialAction({type:'outing',op:$('walkingAction').dataset.op,resident:outing.id});
  if(!response?.me)tell(response?.error||'正在同步，请稍等');
@@ -1282,6 +1290,11 @@ function updateWalk(t){
   const arrived=now>=join.after&&same&&q.room===join.entrance&&d<125&&(q.room!=='street'||Math.hypot(x-join.door[0],y-join.door[1])<65);
   action.dataset.op=arrived?'arrive':'leave';
   action.textContent=arrived?'到了，打招呼':'提前道别';
+ }
+ if(data.me.letter?.to===q.id){
+  label.textContent='给'+q.name+'带话 · '+q.activity+' → '+q.destination;
+  action.hidden=!same||d>135;
+  action.dataset.op='deliver';action.textContent='转告口信'
  }
  $('resumeWalk').textContent=autoWalk?'停步':'跟上';
  if(paused()||!autoWalk||bridgeRide||path.length)return;
@@ -1319,6 +1332,11 @@ function routineOptions(p){
   info.textContent+='\n'+p.name+'问「'+offer.line+'」';
   add('好，一起'+hobbies[offer.index].action,'respond',{index:offer.index,until:offer.until,reply:'accept'});
   add('今天不约了','respond',{index:offer.index,until:offer.until,reply:'decline'})
+ }
+ const letter=errandChoice(data.me,p,data.now);
+ if(letter){
+  if(letter.line)info.textContent+='\n想捎句话 · '+letter.line;
+  add(letter.label,letter.op)
  }
  if(!indoor()&&!data.me.outing)add('陪你去'+p.destination,'walk');
  add('停下来聊聊','chat');
@@ -2395,6 +2413,10 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
     actions.push({label,command:{type:'outing',op:'topic',resident:selected.id,index}})
   }
   if(selected?.activity&&group==='misconduct')actions.push({label:'拦住对方耽搁行程',command:{type:'outing',op:'interrupt',resident:selected.id}});
+  if(selected?.activity&&group==='kind'){
+   const choice=errandChoice(data.me,selected,data.now);
+   if(choice)actions.push({label:choice.label,command:{type:'outing',op:choice.op,resident:selected.id}})
+  }
   if(selected?.activity&&group==='kind')actions.push({label:'停下来聊聊',command:{type:'outing',op:'chat',resident:selected.id}});
   if(selected?.activity&&group==='kind'&&data.me.servings)
    actions.push({label:'分享一份餐点',command:{type:'outing',op:'share',resident:selected.id}});
@@ -2415,7 +2437,7 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
   return actions
  },
  location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
- state:()=>society?.tradeSnapshot(),post:async a=>{await online.refresh();return society.compete(a)}});
+ state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),

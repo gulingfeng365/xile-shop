@@ -33,6 +33,11 @@ with sync_playwright() as pw:
  choose('约个别的时间','later')
  leave()
  for d in range(4):
+  if d and os.getenv('TERM_OFFSET'):
+   print('Advancing test clock by one simulated day',flush=True)
+   offset=Path(os.environ['TERM_OFFSET'])
+   swap=offset.with_suffix('.tmp')
+   swap.write_text(str(d));swap.replace(offset)
   target=initial['now']+d*86400000
   while True:
    v=read()
@@ -45,6 +50,8 @@ with sync_playwright() as pw:
   if d:
    p.reload();p.wait_for_selector('#pocket')
    p.tap('#trip');p.locator('#lines button').filter(has_text='银杏路').first.tap()
+   # The district shortcut stops at the bus stop. The family meets at home.
+   p.tap('[data-place=home]');p.wait_for_selector('#game[data-near=home][data-route=idle]')
    enter('家人')
    if d==3:
     me=choose('合练节目','visit')
