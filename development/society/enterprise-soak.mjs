@@ -20,7 +20,7 @@ function issue(id,op,price){
  assert.ok(bank.get(id)>=0)
 }
 function total(){
- return s.treasury+s.npcs.reduce((n,p)=>n+p.funds,0)+s.firms.reduce((n,f)=>n+f.cash,0)
+ return (s.reserve||0)+s.treasury+s.npcs.reduce((n,p)=>n+p.funds,0)+s.firms.reduce((n,f)=>n+f.cash,0)
  +Object.values(s.enterprises||{}).reduce((n,q)=>n+q.cash,0)+[...bank.values()].reduce((n,x)=>n+x,0)
 }
 const initial=total();
@@ -45,8 +45,11 @@ function audit(){
  assert.equal(total(),initial);
  assert.ok(s.firms.every(f=>f.stock>=0&&f.cash>=0));
  const sales=all.reduce((n,q)=>n+q.sales,0),inTransit=all.filter(q=>q.delivery).length;
+ const local=all.reduce((n,q)=>n+(q.localBookings||0),0),remote=all.reduce((n,q)=>n+(q.remoteBookings||0),0);
+ assert.equal(local+remote,sales);
+ assert(all.every(q=>!(q.kind===1||q.kind===2)||!q.remoteBookings));
  assert.equal((orders-inTransit)*6,all.reduce((n,q)=>n+q.stock,0)+sales);
- console.log(JSON.stringify({elapsed:elapsed/1000,tick:s.tick,checks:++checks,total:initial,orders,inTransit,shortages,sales}))
+ console.log(JSON.stringify({elapsed:elapsed/1000,tick:s.tick,checks:++checks,total:initial,orders,inTransit,shortages,sales,local,remote}))
 }
 audit();
 while(Date.now()-start<duration){

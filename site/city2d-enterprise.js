@@ -32,6 +32,8 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
+    if(shop.localBookings||shop.remoteBookings)
+     text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;
     if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
     else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');

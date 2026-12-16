@@ -10,36 +10,51 @@ import {inCustody} from '../../site/city2d-law.js';
 function entry(q,text){
  q.journal.unshift(text);q.journal.length=Math.min(6,q.journal.length)
 }
-function sale(s,q){
+function sale(s,q,channel='到店'){
  const tax=Math.floor(q.price/10);
  q.stock--;q.sales++;q.cash+=q.price-tax;s.treasury+=tax;
- entry(q,'成交 '+q.price+' 元，税费 '+tax+' 元')
+ entry(q,channel+'成交 '+q.price+' 元，税费 '+tax+' 元')
 }
 function receive(q,now){
  if(!q.delivery||q.delivery.due>now)return false;
  entry(q,q.delivery.source+' 已交付 6 份物资');
  q.stock+=6;delete q.delivery;return true
 }
-// Each settled four-hour period allows one remote reservation per shop.
-// Payment and consumption use existing resident wallets, never synthetic sales.
-export function commerceTick(s){
+// Reuse the payroll's city rosters. A meal or treatment requires a local
+// customer. Lodging and tuition can also receive a remote reservation.
+function customer(pool,key,busy,q,s){
+ if(!pool?.length)return;
+ const start=(key+s.tick*17)%pool.length,now=s.tick*shiftMs;
+ for(let n=0;n<Math.min(pool.length,12);n++){
+  const p=pool[(start+n)%pool.length];
+  if(busy.has(p)||p.funds<100+q.price||inCustody(p.armory?.case)||p.knockedOutUntil>now||p.tram)continue;
+  if(q.kind===2&&(p.health??100)>=100)continue;
+  if(q.kind===3&&p.tuitionDay===localDay(now))continue;
+  if(q.kind<2&&(p.energy??75)>85)continue;
+  return p
+ }
+}
+export function commerceTick(s,locals){
  if(!s.enterprises)return;
  const busy=new Set();
  for(const [door,q] of Object.entries(s.enterprises)){
   receive(q,s.tick*shiftMs);
-  if(!q.open||!q.stock||q.price>licences[q.kind].price+6)continue;
-  const start=(byDoor.get(door).key+s.tick*17)%s.npcs.length;
-  for(let n=0;n<8;n++){
-   const i=(start+n)%s.npcs.length,p=s.npcs[i];
-   if(busy.has(i)||p.funds<100+q.price||inCustody(p.armory?.case)||p.knockedOutUntil>s.tick*shiftMs||p.tram)continue;
-   if(q.kind===2&&(p.health??100)>=100)continue;
-   if(q.kind===3&&p.tuitionDay===localDay(s.tick*shiftMs))continue;
-   if(q.kind<2&&(p.energy??75)>85)continue;
-   busy.add(i);p.funds-=q.price;sale(s,q);
-   benefit(p,q.kind,s.tick*shiftMs);
-   p.memory='预约了'+mapCities[byDoor.get(door).city].name+'的'+licences[q.kind].item;
-   break
+  if(!q.open||!q.stock||q.price>licences[q.kind].price+6||q.lastBooking===s.tick)continue;
+  const {city,key}=byDoor.get(door);
+  const pool=locals?.[city]??s.npcs.filter((_,n)=>s.firms[Math.floor(n/5)].city===city);
+  let p=customer(pool,key,busy,q,s),remote=false;
+  if(!p&&(q.kind===0||q.kind===3)){
+   p=customer(s.npcs,key,busy,q,s);
+   remote=!!p&&!pool.includes(p)
   }
+  if(!p)continue;
+  busy.add(p);p.funds-=q.price;
+  q.lastBooking=s.tick;
+  const field=remote?'remoteBookings':'localBookings';
+  q[field]=(q[field]||0)+1;
+  sale(s,q,remote?'异地预约':'本市街坊');
+  benefit(p,q.kind,s.tick*shiftMs);
+  p.memory='预约了'+mapCities[city].name+'的'+licences[q.kind].item
  }
 }
 export function processDeliveries(s,now){

@@ -266,6 +266,7 @@ function runPeriod(s){
    addSite(s,f);transfer(f,landlord,350);f.branches++;log(s,f.name+' 增设门店')
   }
  }
+ return residents
 }
 export function advance(s,now,observers){
  recruit(s);
@@ -285,7 +286,10 @@ export function advance(s,now,observers){
   shopping=runErrands(s,from,end+1,quote)||shopping;
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
-  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);if(markets.length)marketDay(s);streetSales(s);commerceTick(s);employmentTick(s);snapshot(s,s.tick*period)
+  s.tick++;recoverObjects(s);advanceTrades(s);
+  const residents=runPeriod(s);
+  if(markets.length)marketDay(s);
+  streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
  }
  shopping=runErrands(s,from,now,quote)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);

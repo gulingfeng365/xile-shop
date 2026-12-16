@@ -71,3 +71,31 @@ test('desk presence, frozen account rollback, replay and competing registrations
  now=replay.enterprises[id].delivery.due;
  assert.equal((await processWorld(env,owner.id)).enterprises[id].stock,6)
 });
+test('local counters cannot debit other cities, remote bookings are bounded and accounted for',()=>{
+ const {id,city}=districtSites.at(-1);
+ for(const kind of [0,1,2,3]){
+  const s=create(0),price=licences[kind].price;
+  const shop={open:true,kind,price,stock:6,cash:0,sales:0,journal:[]};
+  s.enterprises={[id]:shop};
+  const local=s.npcs.filter((_,i)=>s.firms[Math.floor(i/5)].city===city);
+  for(const p of s.npcs){p.health=60;p.energy=50}
+  for(const p of local)p.funds=0;
+  const sum=()=>s.npcs.reduce((n,p)=>n+p.funds,0)+shop.cash+s.treasury;
+  const before=sum();
+  commerceTick(s);
+  const expected=Number(kind===0||kind===3);
+  assert.equal(shop.sales,expected);
+  assert.equal(shop.remoteBookings||0,expected);
+  assert.equal(sum(),before);
+  s.tick++;
+  for(const p of local)p.funds=200;
+  const after=sum();
+  commerceTick(s);
+  commerceTick(s);
+  assert.equal(sum(),after);
+  assert.equal(shop.localBookings,1);
+  assert.equal(shop.sales,expected+1);
+  assert.equal(local.filter(p=>p.funds===200-price).length,1);
+  assert.equal(shop.stock,6-shop.sales)
+ }
+});
