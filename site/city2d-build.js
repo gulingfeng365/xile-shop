@@ -17,8 +17,9 @@ function approach(plan,item){
  }
  return point
 }
-export async function residence(){
- const response=await fetch('/api/world/build',{cache:'no-store'});
+export async function residence(number=101){
+ const endpoint='/api/world/build'+(number===101?'':'?unit=home:1:'+number);
+ const response=await fetch(endpoint,{cache:'no-store'});
  const data=await response.json();
  if(!response.ok)throw Error(data.error);
  return prepare(data)
@@ -39,7 +40,7 @@ function prepare(data){
  paintHome(ctx,plan);
  let active,rest;
  const off=new Set();
- return {art,stops,revision:data.revision,canWalk:(x,y)=>walk(plan,x,y),
+ return {art,stops,unit:data.unit,revision:data.revision,canWalk:(x,y)=>walk(plan,x,y),
   edit:apply=>editHome(data,result=>apply(prepare(result))),
   use(key,x,y){
    const item=items.get(key);

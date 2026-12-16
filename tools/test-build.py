@@ -22,6 +22,8 @@ def exercise(browser, touch, shared):
     p = context.new_page()
     p.set_default_timeout(12000)
     errors = []
+    resources = []
+    p.on("request", lambda r: resources.append(r.url))
     p.on("pageerror", lambda e: errors.append(str(e)))
     cdp = context.new_cdp_session(p)
     canvas = p.locator("#buildCanvas")
@@ -99,7 +101,10 @@ def exercise(browser, touch, shared):
 
     try:
         p.goto(url + "/city2d")
+        p.wait_for_selector('#game[data-near="home"]')
+        assert not any('/api/world/build' in r or 'build-model.js' in r for r in resources)
         enter()
+        p.wait_for_function("Number(game.dataset.people)>0")
         if perf:
             measure("inside")
             press("#decorate")
@@ -194,6 +199,16 @@ def exercise(browser, touch, shared):
         enter()
         assert read() == saved
         shot("reload")
+        press("#action")
+        p.wait_for_selector('#game[data-near="home"]')
+        press("#action")
+        press("进入 102 室")
+        p.wait_for_selector('#game[data-unit="home:1:102"][data-revision="0"]')
+        press("#decorate")
+        press("读草稿")
+        assert "暂无" in p.locator("#atelier output").inner_text()
+        press("退出")
+        assert read() == saved
         assert not errors, errors
         return saved
     except Exception:

@@ -159,6 +159,7 @@ function enterSiteFloor(n,portal){
  api.paintFloor(roomArt.getContext('2d'),plan,n-1);
  floor=n;locationId=id;[x,y]=room[portal];
  for(const [k,[,,name,action]] of Object.entries(room)){locNames[k]=name;guideLines[k]=action}
+ visitRoute(world.venues.get(id),portal);
  canvas.dataset.floor=n;destinations();refresh();lastPaint='';tell('试建住宅 · '+n+' 层')
 }
 function sitePortal(k){
@@ -176,22 +177,54 @@ function sitePortal(k){
  modal.showModal()
 }
 const atHome=()=>indoor()&&locationId==='home';
+// Ephemeral return point only. Never publish local coordinates as a property right.
+addEventListener('pagehide',()=>{
+ if(atHome())try{sessionStorage.setItem('build.return',JSON.stringify({unit:residence.unit,x,y}))}catch{}
+});
+let indoorVisitor;
+function visitRoute(lot,portal){
+ const guest=indoorCrowd({...lot,use:'residential'},0,12,floor)[1];
+ const [u,v]=room[portal];
+ let trail=[];
+ for(const key of Object.keys(room)){
+  if(key===portal)continue;
+  const [a,b]=room[key],steps=route(a,b,u,v);
+  if(steps.length>trail.length)trail=steps
+ }
+ if(!trail.length)trail=[[u,v]];
+ // The same clock and the same collision grid drive both ends of the path.
+ indoorVisitor=ms=>{
+  const n=trail.length,phase=(ms/210)%(2*n+16);
+  const pos=Math.max(0,Math.min(n-1,phase,2*n+7-phase));
+  const i=Math.floor(pos),[a,b]=trail[i],[c,d]=trail[i+1]||trail[i];
+  return {...guest,x:a+(c-a)*(pos-i),y:b+(d-b)*(pos-i),dir:Math.sign(c-a)*(phase>n?-1:1),
+    step:pos===0||pos===n-1?0:Math.sin(ms/90)*2}
+ }
+}
 function installHome(home){
   stop();clearInput();closePerspective();
   if(!atHome()||!home.canWalk(x,y)){x=420;y=490}
+  if(!atHome())try{
+   const saved=JSON.parse(sessionStorage.getItem('build.return'));sessionStorage.removeItem('build.return');
+   if(saved?.unit===home.unit&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&home.canWalk(saved.x,saved.y)){
+    x=saved.x;y=saved.y
+   }
+  }catch{}
   residence=home;room=home.stops;roomArt=home.art;floor=1;locationId='home';
   for(const [id,[,,name,action]] of Object.entries(room)){
    locNames[id]=name;guideLines[id]=action
   }
-  canvas.dataset.floor=1;canvas.dataset.revision=home.revision;
+  const number=Number(home.unit.split(':').at(-1));
+  canvas.dataset.floor=1;canvas.dataset.revision=home.revision;canvas.dataset.unit=home.unit;
+  visitRoute({id:61000+number,plotId:'home-'+number},'exit');
   destinations();refresh();lastPaint='';
-  tell('银杏路 · 101 室，点家具走近互动。')
+  tell('银杏路 · '+number+' 室，点家具走近互动。')
 }
-async function enterHome(){
- const trigger=$('enterHome');trigger.disabled=true;
+async function enterHome(number=101){
+ const trigger=$(number===101?'enterHome':'enterSecond');trigger.disabled=true;
  try{
   const {residence}=await import('./city2d-build.js');
-  const home=await residence();
+  const home=await residence(number);
   if(modal.open&&trigger.isConnected&&near()==='home'){modal.close();installHome(home)}
  }catch(e){$('body').textContent='住宅读取失败 · '+e.message}
  finally{trigger.disabled=false}
@@ -294,7 +327,7 @@ const guideLines={home:'回家看看家人，或管理自己的住所。',school
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 // A* expands only the visible route corridor, even on the regional grid.
-function route(tx,ty){
+function route(tx,ty,fromX=x,fromY=y){
   const stride=Math.ceil(world.w/10)+2;
   const point=n=>[((n%stride)+stride)%stride*10,Math.floor(n/stride)*10];
   function snap(a,b){
@@ -306,7 +339,7 @@ function route(tx,ty){
       }
     return key
   }
-  const start=snap(x,y),end=snap(tx,ty);
+  const start=snap(fromX,fromY),end=snap(tx,ty);
   if(start==null||end==null)return [];
   const queue=[[start,0]],prev=new Map([[start,null]]),closed=new Set();
   while(queue.length){
@@ -373,7 +406,7 @@ function chooseRoute(){
 $('far').onchange=e=>{if(e.target.value)plan(e.target.value);e.target.value='';canvas.focus({preventScroll:true})};
 
 function destinations(){
-  if(!indoor())visitSite=null;
+  if(!indoor()){visitSite=null;indoorVisitor=null}
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
   $('thumb').classList.toggle('inside',indoor());
@@ -382,7 +415,7 @@ function destinations(){
   if(atHome()){
    const edit=button('装修',()=>{stop();clearInput();residence.edit(home=>{if(atHome())installHome(home)})});
    edit.id='decorate';$('places').append(edit)
-  }else if(residence){residence=null;delete canvas.dataset.revision}
+  }else if(residence){residence=null;delete canvas.dataset.revision;delete canvas.dataset.unit}
   for(const [k,[,,name]] of Object.entries(local())){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
   }
@@ -426,7 +459,9 @@ function dialogAt(id){
     routes['stop'+world.at(u,v).key]=project.plotId.split('-').pop()+' 号地附近';
   }
   if(id==='home'&&document.documentElement.dataset.build==='sandbox'){
-   const entry=button('进入住宅',enterHome);entry.id='enterHome';$('rides').append(entry)
+   const entry=button('进入住宅',()=>enterHome());entry.id='enterHome';
+   const second=button('进入 102 室',()=>enterHome(102));second.id='enterSecond';
+   $('body').textContent='银杏路 · 进入住宅默认到 101 室。两户均为隔离试玩。';$('rides').append(entry,second)
   }
   if(bus)$('rides').append(button('公交与换乘',()=>{modal.close();openTransit()}));
   if(bus)for(const k of Object.keys(routes)){
@@ -1173,6 +1208,7 @@ function draw(t){
   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#fff4bf';ctx.setLineDash([2,10]);ctx.stroke();ctx.restore();
   for(const group of visible)for(const [id,[u,v]] of Object.entries(group)){
     const focus=(nav||target())===id;
+    if(!focus&&atHome()&&id.startsWith('furn-'))continue;
     ctx.fillStyle=focus?'#ffcf50':'#fff2c9';ctx.strokeStyle=focus?'#815815':'#486951';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(u,v,focus?20:13,focus?8:5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(focus&&near()!==id){
@@ -1196,6 +1232,7 @@ function draw(t){
       p.x+=turn*(30-dist);
     }
   }
+  if((atSite()||atHome())&&indoorVisitor)crowd.push(indoorVisitor(streetTime));
   if(friend)crowd=crowd.filter(p=>p.id!==friend.id);
   if(friend&&!indoor()&&!car){
     const p=trail.find(p=>Math.hypot(p.x-x,p.y-y)>43);
@@ -3194,7 +3231,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
   return nearbyPerson.name+' 收到了花 · 交情 '+remember(nearbyPerson,2)
  }
 });
-const roomKey=()=>indoor()?locationId+':'+(inStore()?1:floor):'street';
+const roomKey=()=>atHome()&&residence.unit==='home:1:102'?'home-102:1':indoor()?locationId+':'+(inStore()?1:floor):'street';
 const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
 function cabinetId(){
  const lot=world.venues.get(locationId);return lot.city*12+lot.sector

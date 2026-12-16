@@ -22,7 +22,7 @@ export function editHome(snapshot,onSave){
  const {unit,revision,plan:base,owned=[]}=snapshot;
  const d=document.createElement('dialog');
  d.id='atelier';d.setAttribute('aria-label','住宅装修');
- d.innerHTML=`<div class="row"><strong>银杏路 · 101 室</strong><span class="cost"></span></div>
+ d.innerHTML=`<div class="row"><strong>银杏路 · ${unit.split(':').at(-1)} 室</strong><span class="cost"></span></div>
  <div class="stage"><canvas id="buildCanvas" width="840" height="560" aria-label="拖动家具或画隔墙"></canvas></div>
  <aside></aside><div class="row foot"><output aria-live="polite"></output></div>`;
  document.body.append(d);
@@ -151,7 +151,7 @@ export function editHome(snapshot,onSave){
   busy=true;rail.inert=canvas.inert=top.inert=submit.disabled=true;
   pending??=crypto.randomUUID();note('正在核对设计和库存…');
   try{
-   const response=await fetch('/api/world/build',{method:'POST',headers:{'Content-Type':'application/json'},
+   const response=await fetch('/api/world/build'+(unit==='home:1:101'?'':'?unit='+encodeURIComponent(unit)),{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({revision,eventId:pending,plan}),signal:AbortSignal.timeout(12000)});
    const result=await response.json();
    if(!response.ok){pending=null;note(result.error||'保存失败',true);return}
