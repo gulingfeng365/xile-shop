@@ -6,6 +6,10 @@ import {marketDay,bazaars,vendorEvent} from '../development/society/market.mjs';
 import {streetSales} from '../development/society/stalls.mjs';
 import {address,towns} from '../site/city2d-jobs.js';
 import {counters} from '../site/city2d-market.js';
+import {sandbox,guest} from '../development/society/preview.mjs';
+import {presence} from '../development/society/presence.mjs';
+import {processWorld} from '../development/society/worker.mjs';
+import {readState} from '../development/society/storage.mjs';
 const test=national?run:run.skip;
 function cash(s){
  return [...s.npcs.map(n=>n.funds),...s.firms.map(f=>f.cash),...Object.values(s.people).map(p=>p.stall?.till||0)].reduce((x,y)=>x+y,0)
@@ -93,4 +97,31 @@ test('one street seller per market rotates on duty, shares stock and respects cl
   }
  }
  assert.equal(names.size,252);assert.equal(cash(s)+delta,before)
+});
+
+test('a frozen bank rolls back market stock, basket, trust and receipt together',async()=>{
+ const env=sandbox(),user=await guest(env.db),now=3600000;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50});
+ const at={room:address(0,10).id+':1',...counters[0]};
+ await presence(env.XILE_DB,user.id,at,Date.now());
+ const data=await processWorld(env,user.id,undefined,[0]);
+ const offer=data.bazaars[0][0],firm=0*12+10,vendor=0*60+50;
+ const buy={type:'produce',op:'buy',city:0,index:0,item:offer.item,price:offer.price};
+ await processWorld(env,user.id,{...buy,request:crypto.randomUUID()});
+ const receiptCount=()=>env.db.prepare('SELECT COUNT(*) AS n FROM society_receipts WHERE actor=? AND delta!=0').get(user.id).n;
+ const receipts=receiptCount(),stateBefore=(await readState(env.XILE_DB)).state;
+ const oldPerson=stateBefore.people[user.id];
+ assert.equal(oldPerson.marketBonds[0],1);
+ const oldVendor=stateBefore.npcs[vendor],oldFirm=stateBefore.firms[firm];
+ const deposit=env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user.id).deposit;
+ env.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(user.id);
+ await assert.rejects(processWorld(env,user.id,{...buy,request:crypto.randomUUID()}),/银行开户、冻结状态和存款余额/);
+ const stateAfter=(await readState(env.XILE_DB)).state;
+ assert.deepEqual(stateAfter.npcs[vendor],oldVendor);
+ assert.equal(stateAfter.firms[firm].stock,oldFirm.stock);
+ assert.equal(stateAfter.firms[firm].cash,oldFirm.cash);
+ assert.deepEqual(stateAfter.people[user.id].marketBonds,oldPerson.marketBonds);
+ assert.deepEqual(stateAfter.people[user.id].basket,oldPerson.basket);
+ assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(user.id).deposit,deposit);
+ assert.equal(receiptCount(),receipts)
 });
