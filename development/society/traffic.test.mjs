@@ -105,3 +105,39 @@ test('server samples issue only to driver, frozen account rolls back, payment an
  assert.equal(paid.account.deposit,1940);
  assert.equal(paid.ledger.length,1)
 });
+
+import {progressDrivers,settleDrivers} from './traffic.mjs';
+import {vanPosition} from '../../site/city2d-junction.js';
+import {shiftMs,address,towns} from '../../site/city2d-jobs.js';
+import {national,streetTop} from '../../site/city2d-grid.js';
+test('real freight staff wait on red or incur a personal citation, including on sparse updates',()=>{
+ const run={index:0,node,style:'van',paint:1,arrive:time,rush:true};
+ const setup=()=>({treasury:300,now:time,tick:1,npcs:[{funds:10}],couriers:[{...run}]});
+ const s=setup(),sparse=setup(),calm=setup(),legal=setup();
+ legal.statutes={redLight:{enabled:false}};
+ calm.couriers[0].rush=false;
+ progressDrivers(s,time);
+ progressDrivers(calm,time);
+ assert.equal(vanPosition(calm.couriers[0],time+50000).brake,true);
+ assert.equal(vanPosition(s.couriers[0],time+60000).x,node.x-128);
+ progressDrivers(s,time+80000);
+ for(const world of [s,sparse,calm,legal])progressDrivers(world,time+2000000);
+ assert.deepEqual(s.npcs,sparse.npcs);
+ assert.equal(calm.npcs[0].tickets,undefined);
+ assert.equal(legal.npcs[0].tickets,undefined);
+ assert.equal(s.npcs[0].tickets.length,1);
+ settleDrivers(s);
+ assert.equal(s.treasury,300);
+ s.npcs[0].funds+=100;
+ settleDrivers(s);settleDrivers(s);
+ assert.equal(s.npcs[0].funds,50);
+ assert.equal(s.treasury,360);
+ assert.equal(s.npcs[0].tickets[0].paid,shiftMs)
+});
+test('traffic officers have at least one ordinary intersection in each administrative quarter',{skip:!national},()=>{
+ for(const [city,name] of towns.entries()){
+  const {i,j}=address(city,1);
+  const d=[0,1,-1];
+  assert.ok(d.some(a=>d.some(b=>junctionAt((i+a)*840+420,streetTop(j+b)+280))),name)
+ }
+});

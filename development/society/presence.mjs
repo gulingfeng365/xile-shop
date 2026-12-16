@@ -82,7 +82,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
- const ticket=crossing?await recordCrossing(crossing):undefined;
+ const ticket=crossing?await recordCrossing({...crossing,plate:row.alias}):undefined;
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
   json_extract(e.body,'$.leisure.active') AS leisure,
   json_extract(e.body,'$.carried') AS carried,

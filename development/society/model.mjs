@@ -1,4 +1,4 @@
-import {issue,publicOrders,trafficAction} from './traffic.mjs';
+import {issue,localRegister,publicOrders,trafficAction,sendDriver,progressDrivers,settleDrivers} from './traffic.mjs';
 import {associations,associationView} from './associations.mjs';
 import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
 import {marketDay,bazaars,produceTrade} from './market.mjs';
@@ -262,6 +262,7 @@ function runPeriod(s){
   if(f.sector===4&&s.districts[f.city].mealsUntil>s.tick&&s.tick%2===0)f.stock+=2;
   else produce(s,f,source);
   f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
+  sendDriver(s,f,role);
   npc.activity='在岗';npc.memory=f.name+' · '+job.duty;
   if(f.contract!=null)f.contracts++;
   if(f.founder!=null&&f.cash>=900&&f.branches<3){
@@ -286,22 +287,24 @@ export function advance(s,now,observers){
   // Sparse wake-ups must agree with a server that was continuously online.
   const end=(s.tick+1)*period-1;
   shopping=runErrands(s,from,end+1,quote)||shopping;
+  progressDrivers(s,end);
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
   s.tick++;recoverObjects(s);advanceTrades(s);
-  const residents=runPeriod(s);
+  const residents=runPeriod(s);settleDrivers(s);
   if(markets.length)marketDay(s);
   streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
  }
  shopping=runErrands(s,from,now,quote)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
  s.now=now;
+ const drivers=progressDrivers(s,now);
  const outings=advanceOutings(s);
  const reported=progressReports(s);
  const populationChanged=npcProperty(s,observers);
  const changedWorks=settleWorks(s,now),built=settleSites(s,now),delivered=processDeliveries(s,now);
  if(changedWorks||built)snapshot(s);
- return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping;
+ return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers;
 }
 function leave(s,id,p){
  check(!p.work&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件');
@@ -644,7 +647,7 @@ export function view(s,id,focus){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

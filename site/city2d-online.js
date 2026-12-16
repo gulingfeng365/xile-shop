@@ -54,7 +54,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic){
  addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
  setInterval(refresh,1200);
- setInterval(()=>{if(!pending&&!document.hidden&&enabled()&&position().driving)refresh()},240);
+ setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
   refresh,routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){

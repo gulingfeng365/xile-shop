@@ -522,3 +522,6 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
  .world #dashboard button{flex-shrink:0;padding-inline:6px}
  .world #speedometer{font-size:12px;min-width:max-content}
 }
+#dutySignal:not([hidden]){position:absolute;z-index:4;top:96px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;max-width:98%;background:#15473eed;color:#fff4ce;padding:5px 7px;border-radius:16px;font-size:13px;white-space:nowrap}
+#dutySignal button{background:#fff5ce;color:#15473e;min-height:34px;min-width:40px;font-size:13px;padding:4px}
+@media(max-width:375px){#dutySignal output{white-space:normal;font-size:11px}}

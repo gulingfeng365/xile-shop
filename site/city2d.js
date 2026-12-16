@@ -1,5 +1,5 @@
-import {crossing,instruction} from './city2d-junction.js';
-import {sampleFrame,saveFrame} from './city2d-traffic-desk.js';
+import {crossing,instruction,vanPosition,departure} from './city2d-junction.js';
+import {sampleFrame,saveFrame,fieldCamera,streetDesk} from './city2d-traffic-desk.js';
 let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
 import {stacks,libraryPanel} from './city2d-reading.js';
@@ -117,6 +117,11 @@ const cache=new Map(),grounds=new Map();
 const groundFrame=document.createElement('canvas');
 let priorView='',groundView='',groundSources=[];
 const here=()=>locationId,inStore=()=>locationId==='shop';
+const updateDesk=streetDesk(canvas.parentElement,async op=>{
+ const response=await society.compete({type:'traffic',op});
+ if(response?.trafficOrders)dutyOrders=response.trafficOrders;
+ tell(response?.error||response?.me?.history[0]||'勤务正在同步，请稍后再试')
+});
 const tell=s=>{$('status').textContent=s};
 const street={...coreStops};
 const store={
@@ -901,6 +906,23 @@ function draw(t){
      if(u<0||u>=world.w||v<world.top||v>=world.h)ctx.fillRect(u+13*Math.sin(v),v,10+8*Math.cos(u),2)
   }
   const streetTime=transportTime();
+  const post=society?.tradeSnapshot()?.me.work?.post;
+  const observing=post?.until>streetTime*50&&!indoor()&&Math.hypot(x-post.x,y-post.y)<=265;
+  function cameraFocus(p){
+   if(!observing||Math.hypot(p.x-post.x,p.y-post.y)>260)return;
+   const half=models[p.style]?.[0]||46;
+   return [-half,half].map(d=>[p.x+d*Math.cos(p.angle||0),p.y+d*Math.sin(p.angle||0)])
+  }
+  const freightRuns=society?.tradeSnapshot()?.couriers||[];
+  const streetEventsNow=society?.tradeSnapshot()?.associations?.events||[];
+  const vans=[];
+  for(const run of freightRuns){
+   const time=streetTime*50;
+   if(time<run.arrive-120000||time>=run.arrive+1800000)continue;
+   const go=departure(run,time,dutyOrders,streetEventsNow);
+   const vehicle=vanPosition({...run,go},time);
+   if(vehicle)vans.push({...vehicle,driver:'civic-'+run.index})
+  }
   canvas.dataset.railPhase=Math.round(streetTime%16000);
   const visible=[],blocks=[],players=online?.nearby()||[];
   const scenes=scene?[scene]:[];
@@ -921,6 +943,7 @@ function draw(t){
     }
    }
   }
+  if(indoor()&&vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
   if(inMetro()){
    if(passage)cabinScene(ctx,passage.leg,streetTime);
    else if(metro.mode)terminalHall(ctx,metro,streetTime);
@@ -964,7 +987,7 @@ function draw(t){
   priorView=viewKey;
   const railLayers=blocks.length?streetRails(blocks):[];
   const night=hour()>=19||hour()<6;
-  const rules=new Map(),streetEventsNow=society?.tradeSnapshot()?.associations?.events||[];
+  const rules=new Map();
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
    if(tile.terminal||tile.subway){
@@ -994,6 +1017,14 @@ function draw(t){
     const box=assemblyBounds(e,stamp);
     if(box&&box.l<cam.right+250&&box.r>cam.left-250&&box.t<cam.bottom+250&&box.b>cam.top-250)closures.push(box)
    }
+   let onScreenRuns=0;
+   for(const v of vans){
+    if(v.x<cam.left-180||v.x>cam.right+180||v.y<cam.top-180||v.y>cam.bottom+180)continue;
+    onScreenRuns++;
+    traffic.push({...v,shape:v.style,color:colors[v.paint],spin:v.x/8})
+   }
+   if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
+   canvas.dataset.couriers=onScreenRuns;
    const moving=responseTraffic(manageQueues(traffic,rules,streetTime),scenes,closures);
    canvas.dataset.queued=moving.reduce((n,v)=>n+Number(!!v.brake),0);
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
@@ -1001,7 +1032,7 @@ function draw(t){
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
-    actors.push({x:v.x,y:v.y,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
+    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
    }
 
   }
@@ -1299,7 +1330,7 @@ function draw(t){
     const shot=combat.shots.get(p.alias);
     const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
     if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
-    actors.push({x:p.x,y:p.y,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
+    actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
      else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
      else{
@@ -1497,6 +1528,14 @@ function draw(t){
     }
 
     ctx.restore()
+  }
+  if(observing){
+   const passing=players.filter(p=>p.vehicle&&p.style!=='tram').concat(vans);
+   fieldCamera(canvas,passing.filter(p=>{
+    const [i,j]=rotate(p.x-x,p.y-y,cam.a);
+    const u=cam.sx+i*scale,v=cam.sy+j*cam.pitch*scale;
+    return u>0&&u<w&&v>0&&v<h
+   }),post,now)
   }
   canvas.dataset.speech=speech(ctx,talking,cam,x,y,w,h,d).join(' / ');
   if(scene){
@@ -1870,6 +1909,9 @@ function frame(t){
   }
   updateDetention();updateWalk(t);
   const work=society?.tradeSnapshot()?.me.work;
+  const post=work?.post,stamp=society?.sceneTime();
+  const onPost=post?.until>stamp&&!indoor()&&!car&&!cab&&!bridgeRide&&Math.hypot(x-post.x,y-post.y)<=265;
+  updateDesk(onPost?post:null,onPost?instruction(post,stamp,dutyOrders,society?.tradeSnapshot()?.associations?.events).mode:'',stamp);
   const alert=$('shiftAlert');
   alert.hidden=!work?.offSite||!!work.done||!!watching||!!car||!!cab||inDetention();
   if(!alert.hidden){
@@ -3155,7 +3197,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{

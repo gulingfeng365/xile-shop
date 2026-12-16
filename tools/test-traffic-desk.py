@@ -25,6 +25,11 @@ with sync_playwright() as pw:
             # Begin at the start of red. Never skip time or modify the signal.
             for light in ('绿灯','红灯'):
                 p.wait_for_selector('#game[data-signal="'+light+'"]',timeout=18000)
+            # Let the server observe a stopped vehicle after the phase change.
+            with p.expect_response(lambda r:r.url.endswith('/presence') and r.request.post_data_json.get('driving')) as observation:
+                p.wait_for_timeout(300)
+            assert observation.value.ok
+            assert p.get_attribute('#game','data-signal')=='红灯'
             if mobile:
                 c=p.context.new_cdp_session(p)
                 b=p.locator('#stick').bounding_box()
