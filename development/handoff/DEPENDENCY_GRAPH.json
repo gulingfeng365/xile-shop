@@ -613,6 +613,83 @@
         "29443bf"
       ],
       "before": "XL-01 集成"
+    },
+    {
+      "task": "XL-01-R2-SHARK-01",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-SHARK-02",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-GEO",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-MACRO",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [
+        "XL-01-R2-GEO"
+      ],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-CITY",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [
+        "XL-01-R2-GEO",
+        "XL-01-R2-MACRO",
+        "XL-01-R2-SHARK-02"
+      ],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-LIFE",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [
+        "XL-01-R2-SHARK-02"
+      ],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-VISUAL",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-01 第二轮隔离验收"
+    },
+    {
+      "task": "XL-01-R2-SHARK-03",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [
+        "XL-01-R2-SHARK-01",
+        "XL-01-R2-SHARK-02",
+        "XL-01-R2-CITY",
+        "XL-01-R2-LIFE"
+      ],
+      "before": "XL-01 第二轮隔离验收"
     }
   ]
 }
