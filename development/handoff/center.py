@@ -22,7 +22,10 @@ def apply(e):
     seen.add(e['id'])
     t=tasks[e['task']]
     require(e['by'] in ('SHARK',t['team']) and e['evidence'].strip(),'团队或证据有误')
-    require(e['previous']==t.get('lastEvent'),'事件版本冲突，请拉取重核')
+    expected=t.get('lastEvent')
+    require(e['previous']==expected,
+            f"事件版本冲突，请拉取重核：{e['task']} / {e['id']}；"
+            f"应接 {expected!r}，实接 {e['previous']!r}")
     state=e['state']
     if state in ('已发送','已送达','发送失败'):
         t['delivery']=state
