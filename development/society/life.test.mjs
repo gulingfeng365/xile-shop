@@ -124,3 +124,18 @@ test('Peer activity requires an explicit answer from the right player in range',
  send('one','accept',{until:s.people.one.social.two.until});
  for(const p of Object.values(s.people))assert.equal(p.leisure.skills[2].together,1)
 });
+test('Street invitation is actor-specific, time-bound and a decline is respected for the day',async()=>{
+ const {streetInvite}=await import('../../site/city2d-life.js');
+ const {participantsNear}=await import('./armory-impact.mjs');
+ const s=create(start),me={};
+ const actor=participantsNear(s,home).find(q=>Math.hypot(q.x-home.x,q.y-home.y)<155&&streetInvite(q,me,start));
+ assert.ok(actor);
+ const offer=streetInvite(actor,me,start);
+ const send=fields=>act(s,'guest',{type:'outing',op:'respond',resident:actor.id,reply:'decline',
+  index:offer.index,until:offer.until,...fields},null,home);
+ assert.throws(()=>send({until:offer.until+1}));
+ send();
+ assert.equal(streetInvite(actor,s.people.guest,start),undefined);
+ assert.throws(()=>send({reply:'accept'}));
+ assert.ok(!s.people.guest.leisure)
+});

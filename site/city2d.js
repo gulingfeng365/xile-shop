@@ -1,4 +1,4 @@
-import {availableTopics} from './city2d-life.js';
+import {availableTopics,streetInvite} from './city2d-life.js';
 import {pixelsPerKm} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {stationSign,terminalHall} from './city2d-terminal.js';
@@ -839,6 +839,16 @@ function draw(t){
    talking.push({...crowd[0],speech:'都冷静一下，别动手！'});
   canvas.dataset.witnesses=talking.length;
   daily.reactions(crowd,players,talking,t);
+  if(canvas.dataset.inviter)delete canvas.dataset.inviter;
+  if(!talking.length&&!stimuli.length&&!paused()&&!car&&!cab&&data&&!indoor()){
+   const host=crowd.find(p=>p.activity&&Math.abs(p.x-x)<130&&Math.abs(p.y-y)<95&&
+    !p.gesture&&Math.hypot(p.x-x,p.y-y)<141&&streetInvite(p,data.me,now));
+   if(host){
+    const offer=streetInvite(host,data.me,now);
+    canvas.dataset.inviter=host.id;
+    talking.push({...host,speech:offer.line})
+   }
+  }
   canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
   if(!stimuli.length&&!lesson?.line)daily.ambient(crowd,now,talking,t,x,y);
   nearbyPerson=null;
@@ -857,7 +867,8 @@ function draw(t){
   if(nearbyPerson){
    const bond=data?.me.streetBonds?.[nearbyPerson.id];
    const invite=nearbyPerson.activity&&bond?.trust>0&&!data?.me.outing&&!indoor();
-   const label=invite?nearbyPerson.name+' · 一起去'+nearbyPerson.destination+'吗？':'E · '+nearbyPerson.name+' · '+nearbyPerson.job;
+   const offer=streetInvite(nearbyPerson,data?.me,now);
+   const label=offer?'E · '+nearbyPerson.name+' · '+offer.line:invite?nearbyPerson.name+' · 一起去'+nearbyPerson.destination+'吗？':'E · '+nearbyPerson.name+' · '+nearbyPerson.job;
    if(meet.textContent!==label)meet.textContent=label
   }
   if(inStore())for(const [u,v,p] of npc)aimSubjects.push({x:u,y:v,height:33});
@@ -1282,6 +1293,12 @@ function routineOptions(p){
   if(result?.me){modal.close();return}
   $('body').textContent=result?.error||'正在同步，请稍等';b.disabled=false;
  }));
+ const offer=streetInvite(p,data.me,society.sceneTime());
+ if(offer){
+  info.textContent+='\n'+p.name+'问「'+offer.line+'」';
+  add('好，一起'+hobbies[offer.index].action,'respond',{index:offer.index,until:offer.until,reply:'accept'});
+  add('今天不约了','respond',{index:offer.index,until:offer.until,reply:'decline'})
+ }
  if(!indoor()&&!data.me.outing)add('陪你去'+p.destination,'walk');
  add('停下来聊聊','chat');
  for(const {label,index} of availableTopics(bond))add(label,'topic',{index});
@@ -2263,7 +2280,7 @@ function neighbors(){
  for(const p of online.nearby())if(!p.vehicle)list.push({...p,id:p.alias,peer:true});
  const dist=p=>Math.hypot(x-p.x,y-p.y);
  return list.filter(p=>dist(p)<155).sort((a,b)=>dist(a)-dist(b))
-  .map(p=>({...p,affinity:(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0)}))
+  .map(p=>({...p,invitation:streetInvite(p,society?.tradeSnapshot()?.me,society?.sceneTime()),affinity:(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0)}))
 }
 function classNow(){
  if(!society?.live())return;
@@ -2312,6 +2329,9 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
    }else actions.push({label:'听听对方想做什么',command:{type:'outing',op:'propose',resident:id}})
   }
   if(selected?.activity&&group==='language'){
+   const invitation=streetInvite(selected,data.me,society.sceneTime());
+   if(invitation)for(const [label,reply] of [['好，一起'+hobbies[invitation.index].action,'accept'],['今天不约了','decline']])
+    actions.push({label,command:{type:'outing',op:'respond',resident:selected.id,reply,index:invitation.index,until:invitation.until}});
    for(const {label,index} of availableTopics(data.me.streetBonds?.[selected.id]))
     actions.push({label,command:{type:'outing',op:'topic',resident:selected.id,index}})
   }

@@ -1,4 +1,4 @@
-import {localDay} from './city2d-leisure.js';
+import {localDay,hobbies,favorite} from './city2d-leisure.js';
 import {capitals,cityNames,localJob} from './city2d-cities.js';
 import {originY,width} from './city2d-region.js';
 import {industries} from './city2d-jobs.js';
@@ -69,4 +69,21 @@ export function availableTopics(bond){
   if(index===3&&bond?.contact||index===4&&(!bond?.contact||bond.appointment)||index===5&&!bond?.appointment)return [];
   return [{label,index}]
  })
+}
+
+// An invitation is a short-lived intention, resolved from the same world
+// clock on server and map. No per-frame requests or offscreen actor writes.
+export function streetInvite(p,me,now){
+ if(!Number.isSafeInteger(p?.seed)||!p.activity||!Number.isFinite(now)||
+   p.activity==='代班'||p.activity==='在岗'||p.activity.startsWith('一起')||p.activity==='驻足交谈')return;
+ const bond=me?.streetBonds?.[p.id],link=me?.social?.[p.id];
+ if((bond?.trust??0)<0||link?.until>now||link?.cooldown>now||bond?.next>now||
+   bond?.declined===localDay(now)||bond?.sharedDay===localDay(now))return;
+ const seed=Math.abs(p.seed),cycle=120*50000;
+ const shifted=now+((seed*37)%120)*50000;
+ const offset=shifted%cycle;
+ const duration=(p.hobby!=null?48:bond?.contact?38:24)*50000;
+ if(offset>=duration)return;
+ const index=p.hobby??favorite(seed);
+ return {index,until:now+duration-offset,line:'一起'+hobbies[index].action+'吗？'}
 }

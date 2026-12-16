@@ -1,5 +1,5 @@
 import {exchange} from './social.mjs';
-import {topics,contactLine} from '../../site/city2d-life.js';
+import {topics,contactLine,streetInvite} from '../../site/city2d-life.js';
 import {favorite,hobbies,project} from '../../site/city2d-leisure.js';
 import {recordHobby} from './leisure.mjs';
 import {participantsNear} from './armory-impact.mjs';
@@ -74,6 +74,23 @@ export function outingAction(s,p,a,spot,check,quote){
   return remember('谢谢你陪我到'+join.destination+'。',earned?1:0);
  }
  check(!(bond.next>s.now),'请等对方说完');
+ if(a.op==='respond'){
+  const offer=streetInvite(q,p,s.now);
+  check(offer&&offer.until===a.until&&offer.index===a.index,'对方已结束邀请，请看看街坊现在的行程');
+  check(['accept','decline'].includes(a.reply),'请选择是否参加');
+  if(a.reply==='decline'){
+   bond.declined=today;
+   return remember('没关系，今天不再打扰你。',0)
+  }
+  const {index}=offer;
+  pause(s,q,'一起'+hobbies[index].action,15,check);
+  s.routines[id].hobby=index;
+  recordHobby(s,p,index,spot,name,15);
+  if(n)recordHobby(s,n,index,q,'同行的街坊',15);
+  const earned=bond.practice!==today;
+  bond.practice=today;bond.sharedDay=today;
+  return remember('你来啦，一起'+hobbies[index].action+'吧。',earned?1:0)
+ }
  if(a.op==='propose'||a.op==='answer'){
   check(n&&spot.alias,'需要一位在场的常驻职工');
   const npc={actor:n,id,name,spot:q},human={actor:p,id:spot.alias,name:'街坊',spot};

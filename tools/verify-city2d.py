@@ -12,7 +12,7 @@ root=Path(__file__).resolve().parents[1]
 default=['seams','zoom','rail','towers','vehicles','roam','transit','market','community','pocket','fleet','society','duty']
 fail=[]
 for name in sys.argv[1:] or default:
-    if name not in default+['shift-event','term','invites','daylife','frontier','ten','terminals','city-days','footfall','leisure','equipment-day','equipment','commute','outings','attendance','follow','life-perf','illicit','law-phone','combat','eye','armory','lesson','everyday','meals','release','occlusion','platform','thumb','assist','witnesses','passing','trades','ride','controls','competition','bearings','orbit','condition','scale','permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
+    if name not in default+['spontaneous','shift-event','term','invites','daylife','frontier','ten','terminals','city-days','footfall','leisure','equipment-day','equipment','commute','outings','attendance','follow','life-perf','illicit','law-phone','combat','eye','armory','lesson','everyday','meals','release','occlusion','platform','thumb','assist','witnesses','passing','trades','ride','controls','competition','bearings','orbit','condition','scale','permits','dealer','paints','incidents','network','tram','catalog','avenues','endurance','service-cycle']:
         raise ValueError(name)
     with tempfile.TemporaryDirectory() as folder:
         with socket.socket() as s:

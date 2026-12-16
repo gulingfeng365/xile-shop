@@ -343,7 +343,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
   for(const p of nearby){
    const invite=data?.me.social?.[p.id];
    const label=invite?.incoming&&invite.until>data.now?'邀你一起'+hobbies[invite.index].name:
-    p.peer?(p.joinUntil?'邀请一起'+hobbies[p.hobby].action:'玩家'):p.job||'街坊';
+    p.invitation?p.invitation.line:p.peer?(p.joinUntil?'邀请一起'+hobbies[p.hobby].action:'玩家'):p.job||'街坊';
    picker.add(new Option(p.name+' · '+label,p.id))
   }
   picker.value=selected?.id||'';picker.disabled=!nearby.length;
