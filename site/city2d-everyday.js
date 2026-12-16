@@ -109,7 +109,9 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
  }
  function lifeMenu(section,back,feedback='',data=state()){
   const {me,now}=data,day=localDay(now),book=me.daily||{},spot=location();
-  const show=(name,info)=>menu(name,(feedback?feedback+'\n':'')+info);
+  const show=(name,info)=>{
+   menu(name,(feedback?feedback+'\n':'')+info)
+  };
   const add=(label,op,index)=>{
    const b=button(label,async()=>{
     b.disabled=true;
@@ -129,7 +131,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
     if(!q?.pending&&q?.day!==day)add('打给'+label,'call',i);
     else{
      const text=document.createElement('div');text.className='actionHint';
-     text.textContent=label+' · '+(q.pending?line:'今天已经联系过');choices.append(text);
+     text.textContent=label+(q.pending?feedback.endsWith(line)?'':' · '+line:' · 今天已经联系过');choices.append(text);
      if(q.pending){
       add(action,'visit',i);
       if(q.pending==='asked')add('约个别的时间','later',i);
@@ -165,7 +167,9 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    show('职业事件','职业口碑 '+(book.reputation||0)+' · 处理 '+(counts?.handled||0)+' · 上报 '+(counts?.reported||0)+' · 搁置 '+(counts?.missed||0)+'\n'+
     (!active?'到单位接班后，完成本职任务前可以处理当班事件。':me.work.event?'已处理当班事件':event.title+' · '+event.news));
    if(active&&!me.work.event){
-    add(event.solve+' · 口碑 +2','workEvent',0);add('上报负责人 · 口碑 +1','workEvent',1);add('先搁置 · 口碑 −2','workEvent',2)
+    add(event.solve+' · 消耗 '+(book.school?.credits>=3?2:4)+' 体力 · 口碑 +2','workEvent',0);
+    add('上报负责人 · 口碑 +1','workEvent',1);
+    add('先搁置 · 同事可能加班 · 口碑 −2','workEvent',2)
    }
   }
   choices.append(button('返回场景行动',back));modal.scrollTop=0
@@ -313,9 +317,10 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
      objectOption('拾起'+counters[o.firm%12][1],{type:'pickUp',number:o.number})
    }
   }
+  const pairActions=[];
   for(const action of sceneActions?.(group===groups[1]?'language':group===groups[3]?'misconduct':
    group===groups[4]?'crime':group===groups[2]?'scene':'kind',selected)||[]){
-   choices.append(button(action.label,async e=>{
+   const choice=button(action.label,async e=>{
     const b=e.currentTarget;b.disabled=true;
     const response=await post(action.command);
     if(!modal.open||!choices.contains(b))return;
@@ -323,7 +328,9 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
      body.textContent=response?.error||'正在同步，请稍后再试';b.disabled=false;return;
     }
     modal.close();tell(response.me.history[0]);
-   }));
+   });
+   if(action.command.alias||action.command.resident!=null)pairActions.push(choice);
+   else choices.append(choice)
   }
   if(group.contest==='conflict'){
    if(atShelf&&!held)choices.append(button('擅自取物',()=>counter(true,back)));
@@ -344,7 +351,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    gestures(nearby.find(p=>p.id===picker.value),group);
    choices.querySelector('select').focus({preventScroll:true})
   };
-  choices.append(picker);
+  choices.append(picker,...pairActions);
   if(selected?.activity&&meetResident)choices.append(button('行程与邀约',()=>{
    const p=current();if(p){modal.close();meetResident(p)}
   }));

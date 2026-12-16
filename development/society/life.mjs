@@ -3,7 +3,7 @@ import {localDay} from '../../site/city2d-leisure.js';
 import {atWork} from './attendance.mjs';
 import {recordHobby} from './leisure.mjs';
 import {inCustody} from '../../site/city2d-law.js';
-import {address} from '../../site/city2d-jobs.js';
+import {address,resident} from '../../site/city2d-jobs.js';
 
 const valid=(i,n)=>Number.isInteger(i)&&i>=0&&i<n;
 const second=50000;
@@ -75,7 +75,24 @@ export function perform(s,p,a,spot,check,now=s.now,shift=p){
   skill[kind]++;shift.work.event=kind;
   const change=[2,1,-2][index];
   book.reputation=Math.min(100,Math.max(-100,(book.reputation||0)+change));
-  return done(e.news+' · '+[e.solve,'记录情况，通知负责人','暂不处理'][index]+' · 职业口碑 '+book.reputation)
+  const occupied=new Set(f.staff.map(id=>s.people[id]?.role));
+  const role=[1,2,3,4].map(step=>(shift.role+step)%5).find(r=>{
+   const peer=s.npcs[shift.firm*5+r];
+   return peer&&!occupied.has(r)&&!inCustody(peer.armory?.case)&&!(peer.knockedOutUntil>now)&&!(peer.coverUntil>s.tick)
+  });
+  let reaction='';
+  if(role!=null){
+   const id=shift.firm*5+role,peer=s.npcs[id];
+   const link=(p.friends??={})[id]??={trust:0};
+   const pressure=p.strain??={};
+   const strain=[-1,0,1][index];
+   pressure[id]=Math.max(0,Math.min(10,(pressure[id]||0)+strain));
+   link.trust=Math.max(0,Math.min(10,link.trust-strain));
+   peer.energy=Math.max(0,(peer.energy??75)-[0,1,4][index]);
+   peer.memory=['多亏你腾出手来，我可以按时下班了。','收到交接记录了，我去跟进。','又要我来收尾，今晚得晚回家了。'][index];
+   reaction=' · '+resident(shift.firm,role).name+'说「'+peer.memory+'」'
+  }
+  return done(e.news+' · '+[e.solve,'记录情况，通知负责人','暂不处理'][index]+' · 职业口碑 '+book.reputation+reaction)
  }
  if(op==='applyGig'||op==='deliver'||op==='cancelGig'){
   if(op==='cancelGig'){

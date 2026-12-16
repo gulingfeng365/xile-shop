@@ -1,3 +1,4 @@
+import {eventAt} from './city2d-life.js';
 import {capitals,cityNames} from './city2d-cities.js';
 import {residentLocation} from './city2d-crowd.js';
 import {describe} from './city2d-sport.js';
@@ -471,6 +472,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(!work){action(box,'接班','start');action(box,'离职','quit')}
     else{
      el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
+     if(!work.done&&!work.event){
+      const event=eventAt(employer,me.role);
+      el(box,'p','当班事件 · '+event.news+'。可在单位打开「自由行动 → 场景行动 → 职业事件」，也可继续本职任务。')
+     }
      if(!work.done&&!employer.supplied){
       el(box,'p','正在等货。可等原料到站，或完成维护照常领薪，让下一批多产一份。');
       action(box,standby[employer.sector],'backup')
