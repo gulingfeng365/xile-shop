@@ -314,16 +314,78 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "session": "/root/visual_01_perf",
+          "task": "VISUAL-01",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-01-perf-sampler",
+          "worktree": "/workspace/xl-VISUAL-01"
+        },
+        {
+          "session": "/root/visual_02_art",
+          "task": "VISUAL-02",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-02-art",
+          "worktree": "/workspace/xl-VISUAL-02"
+        },
+        {
+          "session": "/root/visual_03_animation",
+          "task": "VISUAL-03",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-03-animation",
+          "worktree": "/workspace/xl-VISUAL-03"
+        },
+        {
+          "session": "/root/visual_04_assets",
+          "task": "VISUAL-04",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-04-assets",
+          "worktree": "/workspace/xl-VISUAL-04"
+        },
+        {
+          "session": "/root/visual_05_weather",
+          "task": "VISUAL-05",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-05-weather-light",
+          "worktree": "/workspace/xl-VISUAL-05"
+        },
+        {
+          "session": "/root/visual_06_touch",
+          "task": "VISUAL-06",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running",
+          "branch": "team/visual-06-touch-ui",
+          "worktree": "/workspace/xl-VISUAL-06"
+        }
+      ],
       "branchPlan": "team/visual-v1",
       "worktreePlan": "../xl-VISUAL",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/xl-VISUAL",
+      "branch": "team/visual-v1",
       "modules": [
         "View"
       ],
-      "current": null,
+      "current": [
+        "VISUAL-01",
+        "VISUAL-02",
+        "VISUAL-03",
+        "VISUAL-04",
+        "VISUAL-05",
+        "VISUAL-06"
+      ],
       "queue": [
         "VISUAL-01",
         "VISUAL-02",
@@ -332,10 +394,10 @@
         "VISUAL-05",
         "VISUAL-06"
       ],
-      "state": "待新对话接管",
+      "state": "正在开发",
       "lastCommit": null,
       "pr": null,
-      "blockers": "车站旋转历史低帧，缓存裁剪边缘、高楼遮挡、轨道净空、角色与房车比例需实测。第一人称暂停上线，Dot M39 页面写权待交接。"
+      "blockers": "等待六岗独立实现与主代理性能整合、真实入口视觉和性能复验；第一人称暂停上线，未触碰 Dot M39 页面写权。配置模型 gpt-6-luna/max；主代理真实模型/推理档未通过工具暴露。"
     }
   ]
 }
