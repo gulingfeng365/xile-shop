@@ -29,7 +29,8 @@ test('approach bars, direction and shared clock are identical on both axes',()=>
   assert.equal(capture(point(d,-172,at),point(d,-133,at+10000)),undefined);
   assert.equal(capture(point(d,-124,at),point(d,-98,at+10000)),undefined);
   assert.equal(capture(point(d,-117,at),point(d,-140,at+10000)),undefined);
-  assert.equal(capture(point(d,-155,at),point(d,-110,at+110000)),undefined)
+  assert.equal(capture(point(d,-155,at),point(d,-110,at+110000)).dir,d);
+  assert.equal(capture(point(d,-155,at),point(d,-110,at+151000)),undefined)
  }
 });
 test('no charge on green, transitional light, opposing lane, repeal or impossible jump',()=>{

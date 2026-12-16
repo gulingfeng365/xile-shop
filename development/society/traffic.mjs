@@ -14,8 +14,11 @@ export function junctionAt(x,y){
 }
 export function capture(prev,next){
  if(!prev||!next||prev.style!==next.style)return;
+ // Touch browsers can leave a presence request in flight long enough to
+ // skip a few 240 ms heartbeats. Keep the crossing when the endpoints still
+ // describe one plausible, unambiguous stop-line pass.
  const elapsed=(next.at-prev.at)/50;
- if(!(elapsed>0&&elapsed<=1600)||Math.hypot(next.x-prev.x,next.y-prev.y)>elapsed*.68+12)return;
+ if(!(elapsed>0&&elapsed<=3000)||Math.hypot(next.x-prev.x,next.y-prev.y)>elapsed*.68+12)return;
  if(prev.x===next.x&&prev.y===next.y)return;
  let node=junctionAt(prev.x,prev.y);
  let hit=node&&overLine(node,prev,next);
