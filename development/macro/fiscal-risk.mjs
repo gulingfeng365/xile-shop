@@ -9,6 +9,7 @@
 
 export const FISCAL_RISK_SCHEMA = 'xile-macro/fiscal-risk-1';
 export const FISCAL_RISK_VERSION = 1;
+export const FISCAL_RISK_CURRENCIES = Object.freeze(['联邦币']);
 const MAX_HISTORY = 240;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 const clone = value => structuredClone(value);
@@ -27,6 +28,25 @@ function integer(value, name, min = 0) {
 function text(value, name) {
   assert(typeof value === 'string' && value.trim().length > 0 && value.length <= 120, `${name} must be text`);
   return value.trim();
+}
+function knownCurrency(value, name = 'currency') {
+  const currency = text(value, name);
+  assert(FISCAL_RISK_CURRENCIES.includes(currency), `unsupported game currency: ${currency}`);
+  return currency;
+}
+function signedInteger(value, name) {
+  assert(Number.isSafeInteger(value) && value >= -MAX_SAFE && value <= MAX_SAFE, `${name} must be a safe integer`);
+  return value;
+}
+function roundedNonNegative(value, name, fallback = 0) {
+  const resolved = value ?? fallback;
+  assert(Number.isFinite(resolved) && resolved >= 0, `${name} must be non-negative`);
+  return integer(round(resolved), name);
+}
+function roundedSigned(value, name, fallback = 0) {
+  const resolved = value ?? fallback;
+  assert(Number.isFinite(resolved) && Math.abs(resolved) <= MAX_SAFE, `${name} must be finite`);
+  return signedInteger(round(resolved), name);
 }
 function stable(value) {
   if (value === undefined) return 'undefined';
@@ -56,27 +76,33 @@ function normalisePolicy(policy = {}) {
     potentialGrowthRate: clamp(finite(policy.potentialGrowthRate, 0.02), -1, 1)
   };
 }
-function normaliseFiscal(input = {}) {
+function normaliseFiscal(input = {}, currencyFallback = '联邦币') {
   assert(input && typeof input === 'object' && !Array.isArray(input), 'fiscal observation must be an object');
   const keys = ['revenue', 'expenditure', 'interest', 'debtPrincipal', 'treasuryCash', 'taxRevenue', 'transfers', 'publicInvestment'];
+  const signedKeys = new Set(['revenue', 'expenditure', 'taxRevenue', 'transfers', 'publicInvestment']);
   const result = {};
-  for (const key of keys) result[key] = integer(round(nonNegative(input[key])), `fiscal.${key}`);
-  result.deficit = integer(round(nonNegative(input.deficit)), 'fiscal.deficit');
-  result.surplus = integer(round(nonNegative(input.surplus)), 'fiscal.surplus');
-  result.periodDays = integer(round(nonNegative(input.periodDays, 30)), 'fiscal.periodDays', 1);
+  for (const key of keys) {
+    const value = input[key] ?? 0;
+    result[key] = signedKeys.has(key) ? signedInteger(value, `fiscal.${key}`) : integer(value, `fiscal.${key}`);
+  }
+  result.deficit = integer(input.deficit ?? 0, 'fiscal.deficit');
+  result.surplus = integer(input.surplus ?? 0, 'fiscal.surplus');
+  result.periodDays = integer(input.periodDays ?? 30, 'fiscal.periodDays', 1);
+  result.currency = knownCurrency(input.currency ?? currencyFallback, 'fiscal.currency');
+  result.policyVersion = input.policyVersion == null ? null : text(input.policyVersion, 'fiscal.policyVersion');
   return result;
 }
 function normaliseEconomy(input = {}) {
   assert(input && typeof input === 'object' && !Array.isArray(input), 'economy observation must be an object');
   return {
-    nominalGdp: integer(round(nonNegative(input.nominalGdp ?? input.gdp)), 'economy.nominalGdp'),
-    realGdp: integer(round(nonNegative(input.realGdp ?? input.gdp)), 'economy.realGdp'),
+    nominalGdp: roundedNonNegative(input.nominalGdp ?? input.gdp, 'economy.nominalGdp'),
+    realGdp: roundedNonNegative(input.realGdp ?? input.gdp, 'economy.realGdp'),
     growthRate: clamp(finite(input.growthRate, 0), -1, 1),
     unemploymentRate: clamp(nonNegative(input.unemploymentRate, 0), 0, 1),
     inflationRate: clamp(finite(input.inflationRate, 0), -1, 5),
-    potentialGdp: integer(round(nonNegative(input.potentialGdp)), 'economy.potentialGdp'),
-    laborForce: integer(round(nonNegative(input.laborForce)), 'economy.laborForce'),
-    population: integer(round(nonNegative(input.population)), 'economy.population')
+    potentialGdp: roundedNonNegative(input.potentialGdp, 'economy.potentialGdp'),
+    laborForce: roundedNonNegative(input.laborForce, 'economy.laborForce'),
+    population: roundedNonNegative(input.population, 'economy.population')
   };
 }
 function normaliseRegion(row, index) {
@@ -84,12 +110,12 @@ function normaliseRegion(row, index) {
   const id = text(String(row.id ?? row.regionId ?? `region-${index + 1}`), `regions[${index}].id`);
   return {
     id,
-    population: integer(round(nonNegative(row.population)), `${id}.population`),
-    revenue: integer(round(nonNegative(row.revenue)), `${id}.revenue`),
-    expenditure: integer(round(nonNegative(row.expenditure)), `${id}.expenditure`),
-    transferReceived: integer(round(nonNegative(row.transferReceived ?? row.transfersReceived)), `${id}.transferReceived`),
-    transferPaid: integer(round(nonNegative(row.transferPaid ?? row.transfersPaid)), `${id}.transferPaid`),
-    publicInvestment: integer(round(nonNegative(row.publicInvestment)), `${id}.publicInvestment`)
+    population: roundedNonNegative(row.population, `${id}.population`),
+    revenue: roundedSigned(row.revenue, `${id}.revenue`),
+    expenditure: roundedSigned(row.expenditure, `${id}.expenditure`),
+    transferReceived: roundedNonNegative(row.transferReceived ?? row.transfersReceived, `${id}.transferReceived`),
+    transferPaid: roundedNonNegative(row.transferPaid ?? row.transfersPaid, `${id}.transferPaid`),
+    publicInvestment: roundedSigned(row.publicInvestment, `${id}.publicInvestment`)
   };
 }
 function validateRegion(row) {
@@ -99,9 +125,10 @@ function validateRegion(row) {
 
 export function validateFiscalRiskState(state) {
   assert(state && state.schema === FISCAL_RISK_SCHEMA && state.version === FISCAL_RISK_VERSION, 'invalid fiscal risk schema');
-  text(state.currency, 'currency');
+  knownCurrency(state.currency);
   integer(state.lastWorldMs, 'lastWorldMs');
   text(state.lastPeriodKey, 'lastPeriodKey');
+  if (state.policyVersion != null) text(state.policyVersion, 'policyVersion');
   integer(state.revision, 'revision');
   assert(state.policy && typeof state.policy === 'object', 'invalid fiscal risk policy');
   assert(state.national && typeof state.national === 'object', 'invalid fiscal risk national summary');
@@ -118,14 +145,15 @@ export function validateFiscalRiskState(state) {
 }
 
 export function createFiscalRiskState({ currency = '联邦币', worldMs = 0, periodKey = 'baseline', policy = {} } = {}) {
-  text(currency, 'currency');
+  knownCurrency(currency);
   integer(worldMs, 'worldMs');
   text(periodKey, 'periodKey');
   const normalisedPolicy = normalisePolicy(policy);
   const state = {
     schema: FISCAL_RISK_SCHEMA,
     version: FISCAL_RISK_VERSION,
-    currency,
+    currency: knownCurrency(currency),
+    policyVersion: null,
     lastWorldMs: worldMs,
     lastPeriodKey: periodKey,
     revision: 0,
@@ -171,7 +199,8 @@ function calculateRegions(rows, policy) {
 }
 
 function calculateResult(previous, input) {
-  const fiscal = normaliseFiscal(input.fiscal);
+  const fiscal = normaliseFiscal(input.fiscal, previous.currency);
+  if (fiscal.currency !== previous.currency) throw new TypeError('fiscal currency does not match fiscal risk state');
   const economy = normaliseEconomy(input.economy);
   const policy = normalisePolicy({ ...previous.policy, ...(input.policy ?? {}) });
   const rows = Array.isArray(input.regions) ? input.regions.map(normaliseRegion) : [];
@@ -193,7 +222,7 @@ function calculateResult(previous, input) {
   const outputGap = economy.potentialGdp > 0 ? Math.max(0, 1 - economy.realGdp / economy.potentialGdp) : Math.max(0, -economy.growthRate / Math.max(0.01, policy.potentialGrowthRate));
   const cyclicalRisk = clamp(cyclicalGap / 0.15 * 0.65 + outputGap * 0.35, 0, 1);
   const automaticStabilizerNeed = policy.autoStabilizers
-    ? round(economy.population * cyclicalGap * policy.averageMonthlyBenefit + fiscal.taxRevenue * Math.max(0, -economy.growthRate) * policy.taxReliefSensitivity)
+    ? Math.max(0, round(economy.population * cyclicalGap * policy.averageMonthlyBenefit + fiscal.taxRevenue * Math.max(0, -economy.growthRate) * policy.taxReliefSensitivity))
     : 0;
   const reserveRuleBreached = fiscal.treasuryCash <= policy.reserveFloor;
   const budgetRules = {
@@ -251,8 +280,12 @@ export function advanceFiscalRiskPeriod(previous, input = {}) {
   }
   if (periodKey < previous.lastPeriodKey && previous.revision > 0) throw new RangeError('fiscal risk period cannot move backwards');
   const result = calculateResult(previous, input);
+  const suppliedPolicyVersion = input.policyVersion == null ? null : text(input.policyVersion, 'policyVersion');
+  if (suppliedPolicyVersion && result.fiscal.policyVersion && suppliedPolicyVersion !== result.fiscal.policyVersion) throw new Error('fiscal risk policy version conflicts with fiscal receipt');
+  const policyVersion = suppliedPolicyVersion ?? result.fiscal.policyVersion ?? previous.policyVersion;
   const next = clone(previous);
   next.policy = result.policy;
+  next.policyVersion = policyVersion == null ? null : text(policyVersion, 'policyVersion');
   next.lastWorldMs = worldMs;
   next.lastPeriodKey = periodKey;
   next.revision += 1;
@@ -263,6 +296,8 @@ export function advanceFiscalRiskPeriod(previous, input = {}) {
     version: FISCAL_RISK_VERSION,
     periodKey,
     worldMs,
+    currency: previous.currency,
+    policyVersion: next.policyVersion,
     fingerprint,
     revision: next.revision,
     status: result.national.status,
@@ -284,5 +319,5 @@ export function advanceFiscalRiskPeriod(previous, input = {}) {
 
 export function fiscalRiskSummary(state) {
   validateFiscalRiskState(state);
-  return { schema: FISCAL_RISK_SCHEMA, version: FISCAL_RISK_VERSION, currency: state.currency, periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs, revision: state.revision, ...clone(state.national) };
+  return { schema: FISCAL_RISK_SCHEMA, version: FISCAL_RISK_VERSION, currency: state.currency, policyVersion: state.policyVersion, periodKey: state.lastPeriodKey, worldMs: state.lastWorldMs, revision: state.revision, ...clone(state.national) };
 }
