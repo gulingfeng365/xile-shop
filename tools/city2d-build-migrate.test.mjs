@@ -1,3 +1,4 @@
+import {plotTemplate} from '../site/city2d-build-plot-model.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -67,6 +68,8 @@ test('SQLite read-only snapshot, isolated rollback and tamper detection',t=>{
  db.close();
  const before=readFileSync(source);
  const digest=archive('backup',source,null,backup);
+ const legacy=[[{unit,revision:8,diff:JSON.stringify(diff)}],assets];
+ assert.equal(digest,createHash('sha256').update(JSON.stringify(legacy)).digest('hex'));
  assert.equal(archive('verify',backup,digest),digest);
  assert.equal(archive('rollback',backup,digest,copy),digest);
  assert.throws(()=>archive('rollback',backup,digest,source),/EEXIST/);
@@ -97,6 +100,8 @@ test('two-home archive retains active and sold mappings, rejects missing homes o
  const digest=archive('backup',source,null,backup);
  assert.equal(archive('rollback',backup,digest,copy),digest);
  const changed=new DatabaseSync(copy);
+ const legacy=['trial_build','trial_assets','trial_asset_units'].map(table=>changed.prepare('SELECT * FROM '+table+' ORDER BY 1').all());
+ assert.equal(digest,createHash('sha256').update(JSON.stringify(legacy)).digest('hex'));
  assert.equal(changed.prepare('SELECT COUNT(*) AS n FROM trial_build').get().n,2);
  assert.equal(changed.prepare('SELECT COUNT(*) AS n FROM trial_asset_units').get().n,2);
  // Simulate a damaged source that did not enforce foreign keys.
@@ -109,4 +114,61 @@ test('two-home archive retains active and sold mappings, rejects missing homes o
  changed.exec("DELETE FROM trial_asset_units WHERE id='fake'; DELETE FROM trial_build WHERE unit='home:1:102'");
  assert.throws(()=>archive('backup',copy,null,dir+'/missing.sqlite'));
  changed.close()
+});
+
+test('building-only archive, retired floors, reconstruction and mixed-unit rollback',t=>{
+ const dir=mkdtempSync('/tmp/build-suites-');
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const source=dir+'/source.sqlite',backup=dir+'/backup.sqlite',copy=dir+'/rollback.sqlite';
+ const db=new DatabaseSync(source);
+ t.after(()=>db.close());
+ db.exec('CREATE TABLE trial_blueprints(plot TEXT,revision INTEGER,building TEXT,actor TEXT,op TEXT,plan TEXT,PRIMARY KEY(plot,revision))');
+ const old=crypto.randomUUID(),current=crypto.randomUUID();
+ const plan=plotTemplate(),upper=structuredClone(plan.floors[0]);
+ upper.fixtures=upper.fixtures.filter(f=>f.kind!=='entry');
+ plan.floors.push(upper);
+ const add=db.prepare("INSERT INTO trial_blueprints VALUES('road-42',?,?,'sandbox',?,?)");
+ add.run(1,old,'construct',JSON.stringify(plan));
+ add.run(2,old,'remodel',JSON.stringify(plotTemplate()));
+ add.run(3,old,'remove',null);
+ add.run(4,current,'construct',JSON.stringify(plan));
+ const plain=dir+'/plain.sqlite';
+ const hash=archive('backup',source,null,plain);
+ assert.equal(archive('verify',plain,hash),hash);
+ db.exec('CREATE TABLE trial_build(unit TEXT PRIMARY KEY, revision INTEGER, diff TEXT); CREATE TABLE trial_assets(id TEXT PRIMARY KEY, actor TEXT, sold INTEGER); CREATE TABLE trial_asset_units(id TEXT PRIMARY KEY, unit TEXT)');
+ const active='site:'+current+':2',retired='site:'+old+':2';
+ const save=db.prepare('INSERT INTO trial_build VALUES(?,?,?)');
+ save.run(unit,1,'{"v":1,"floor":1}');
+ save.run('home:1:102',2,'null');
+ save.run(retired,4,'null');
+ save.run('site:'+current+':1',5,'{"v":1,"floor":2}');
+ save.run(active,6,JSON.stringify({v:1,items:[{id,kind:'chair',x:490,y:350,r:1,stored:true}]}));
+ for(const a of assets){
+  db.prepare('INSERT INTO trial_assets VALUES(?,?,?)').run(a.id,a.actor,a.sold);
+  db.prepare('INSERT INTO trial_asset_units VALUES(?,?)').run(a.id,a.sold?retired:active);
+ }
+ const before=readFileSync(source),digest=archive('backup',source,null,backup);
+ assert.equal(archive('rollback',backup,digest,copy),digest);
+ assert.deepEqual(readFileSync(source),before);
+ const restored=new DatabaseSync(copy,{readOnly:true});
+ for(const table of ['trial_build','trial_assets','trial_asset_units','trial_blueprints']){
+  const query='SELECT * FROM '+table+' ORDER BY 1,2';
+  assert.deepEqual(restored.prepare(query).all(),db.prepare(query).all());
+ }
+ restored.close();
+ function reject(sql,...params){
+  db.prepare(sql).run(...params);
+  const file=dir+'/bad.sqlite';
+  assert.throws(()=>archive('backup',source,null,file));
+ }
+ reject('UPDATE trial_build SET diff=? WHERE unit=?','{"v":1,"floor":2}',retired);
+ db.prepare("UPDATE trial_build SET diff='null' WHERE unit=?").run(retired);
+ reject('UPDATE trial_assets SET actor=? WHERE id=?','intruder',id);
+ db.prepare("UPDATE trial_assets SET actor='sandbox' WHERE id=?").run(id);
+ reject('UPDATE trial_asset_units SET unit=? WHERE id=?',retired,id);
+ db.prepare('UPDATE trial_asset_units SET unit=? WHERE id=?').run(active,id);
+ reject('UPDATE trial_blueprints SET plan=? WHERE revision=1',JSON.stringify({...plan,version:99}));
+ db.prepare('UPDATE trial_blueprints SET plan=? WHERE revision=1').run(JSON.stringify(plan));
+ reject('UPDATE trial_build SET diff=? WHERE unit=?','{"v":99,"floor":1}',active);
+ assert.equal(archive('verify',copy,digest),digest);
 });
