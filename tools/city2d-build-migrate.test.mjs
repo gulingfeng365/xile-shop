@@ -77,3 +77,36 @@ test('SQLite read-only snapshot, isolated rollback and tamper detection',t=>{
  assert.throws(()=>archive('verify',copy,digest),/摘要/);
  assert.deepEqual(readFileSync(source),before);
 });
+test('two-home archive retains active and sold mappings, rejects missing homes or orphan IDs',t=>{
+ const dir=mkdtempSync('/tmp/build-multi-');
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const source=dir+'/source.sqlite',backup=dir+'/backup.sqlite',copy=dir+'/rollback.sqlite';
+ const db=new DatabaseSync(source),second='home:1:102';
+ db.exec('CREATE TABLE trial_build(unit TEXT PRIMARY KEY, revision INTEGER, diff TEXT); CREATE TABLE trial_assets(id TEXT PRIMARY KEY, actor TEXT, sold INTEGER); CREATE TABLE trial_asset_units(id TEXT PRIMARY KEY, unit TEXT)');
+ db.prepare('INSERT INTO trial_build VALUES(?,?,?)').run(unit,8,JSON.stringify(diff));
+ const other=v1.generate(second);
+ const otherId=crypto.randomUUID(),soldId=crypto.randomUUID();
+ other.items.push({id:otherId,kind:'lamp',x:100,y:100,r:0,stored:true});
+ db.prepare('INSERT INTO trial_build VALUES(?,?,?)').run(second,2,JSON.stringify(v1.delta(second,other)));
+ for(const a of assets)db.prepare('INSERT INTO trial_assets VALUES(?,?,?)').run(a.id,a.actor,a.sold);
+ for(const id of [otherId,soldId]){
+  db.prepare('INSERT INTO trial_assets VALUES(?,?,?)').run(id,'sandbox',Number(id===soldId));
+  db.prepare('INSERT INTO trial_asset_units VALUES(?,?)').run(id,second);
+ }
+ db.close();
+ const digest=archive('backup',source,null,backup);
+ assert.equal(archive('rollback',backup,digest,copy),digest);
+ const changed=new DatabaseSync(copy);
+ assert.equal(changed.prepare('SELECT COUNT(*) AS n FROM trial_build').get().n,2);
+ assert.equal(changed.prepare('SELECT COUNT(*) AS n FROM trial_asset_units').get().n,2);
+ // Simulate a damaged source that did not enforce foreign keys.
+ changed.exec('PRAGMA foreign_keys=OFF');
+ changed.prepare('DELETE FROM trial_asset_units WHERE id=?').run(soldId);
+ assert.throws(()=>archive('verify',copy,digest),/摘要/);
+ changed.prepare('INSERT INTO trial_asset_units VALUES(?,?)').run(soldId,second);
+ changed.exec("INSERT INTO trial_asset_units VALUES('fake','home:1:102')");
+ assert.throws(()=>archive('backup',copy,null,dir+'/bad.sqlite'));
+ changed.exec("DELETE FROM trial_asset_units WHERE id='fake'; DELETE FROM trial_build WHERE unit='home:1:102'");
+ assert.throws(()=>archive('backup',copy,null,dir+'/missing.sqlite'));
+ changed.close()
+});

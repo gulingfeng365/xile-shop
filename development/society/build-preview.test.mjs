@@ -9,8 +9,8 @@ async function setup(t){
  const env=sandbox();
  t.after(()=>env.db.close());
  const a=await guest(env.db),b=await guest(env.db,0);
- async function request(user,body,status=200,origin='http://localhost'){
-  const response=await buildRequest(new Request(url,{
+ async function request(user,body,status=200,origin='http://localhost',query=''){
+  const response=await buildRequest(new Request(url+query,{
    method:body?'POST':'GET',headers:{cookie:'trial_id='+user.token,origin,'content-type':'application/json'},
    body:body&&JSON.stringify(body)
   }),env);
@@ -89,4 +89,35 @@ test('concurrent edits by two guests commit only one revision and preserve the w
  const floor=results.findIndex(r=>r.ok)+1;
  assert.equal((await request(b)).plan.floor,floor);
  assert.deepEqual(JSON.parse(env.db.prepare('SELECT diff FROM trial_build').get().diff),{v:1,floor})
+});
+
+test('two homes have independent edits and assets with global receipt and item identities',async t=>{
+ const {a,request,env}=await setup(t);
+ const second=(body,status)=>request(a,body,status,undefined,'?unit=home:1:102');
+ for(const query of ['?unit=','?unit=home:1:103','?unit=home:1:101&unit=home:1:102','?unit=home:1:102&site=x'])
+  await request(a,null,400,undefined,query);
+ const one=await request(a),two=await second();
+ assert.equal(two.unit,'home:1:102');
+ const purchase=buy(one);
+ purchase.plan.floor=2;
+ const first=await request(a,purchase);
+ assert.deepEqual(await request(a,purchase,200,undefined,'?unit=home:1:101'),first);
+ await second(purchase,409);
+ await second({...purchase,unit:one.unit},400);
+ const clone=buy(two);
+ clone.plan.items.at(-1).id=first.owned[0];
+ await second(clone,409);
+ assert.equal((await second()).revision,0);
+ const other=await second(buy(two));
+ assert.equal(other.plan.floor,0);
+ assert.equal(other.owned.length,1);
+ assert.notEqual(other.owned[0],first.owned[0]);
+ assert.deepEqual(await request(a),{...first,balance:other.balance});
+ const sell=save(other);
+ sell.plan.items.pop();
+ const sold=await second(sell);
+ assert.deepEqual(sold.owned,[]);
+ assert.deepEqual((await request(a)).owned,first.owned);
+ assert.equal(env.db.prepare('SELECT COUNT(*) AS n FROM trial_asset_units').get().n,1);
+ assert.equal(sold.balance,2000-2*catalog.lamp.price+Math.floor(catalog.lamp.price/2))
 });

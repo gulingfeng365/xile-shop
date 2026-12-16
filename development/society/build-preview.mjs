@@ -1,15 +1,15 @@
-// This room belongs only to the local preview. All trial sessions share it.
+// The two local preview homes are shared by trial sessions.
 import {siteCommand,readSite,SiteError} from './build-site.mjs';
 import {restore} from '../../site/city2d-build-migrate.js';
 import {catalog,validate,delta} from '../../site/city2d-build-model.js';
 import {hash,processWorld,sample} from './worker.mjs';
 
-const unit='home:1:101';
+const primary='home:1:101',second='home:1:102';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 class Invalid extends Error{
  constructor(status,message){super(message);this.status=status}
 }
-function price(db,actor,before,after){
+function price(db,unit,actor,before,after){
  const owned=new Map(before.items.map(item=>[item.id,item.kind]));
  const seen=new Set();
  let amount=0;
@@ -24,6 +24,7 @@ function price(db,actor,before,after){
     throw new Invalid(400,'新家具编号无效');
    if(db.prepare('SELECT 1 FROM trial_assets WHERE id=?').get(id))throw new Invalid(409,'家具编号已使用');
    db.prepare('INSERT INTO trial_assets VALUES(?,?,0)').run(id,actor);
+   if(unit!==primary)db.prepare('INSERT INTO trial_asset_units VALUES(?,?)').run(id,unit);
    amount+=catalog[kind].price
   }
  }
@@ -37,7 +38,7 @@ function price(db,actor,before,after){
  return amount
 }
 
-function transact(db,token,input,digest,now,site){
+function transact(db,token,input,digest,now,site,unit){
  db.exec('BEGIN IMMEDIATE');
  try{
   const actor=db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
@@ -49,8 +50,11 @@ function transact(db,token,input,digest,now,site){
   }
   db.exec('CREATE TABLE IF NOT EXISTS trial_build(unit TEXT PRIMARY KEY, revision INTEGER, diff TEXT)');
   db.exec('CREATE TABLE IF NOT EXISTS trial_assets(id TEXT PRIMARY KEY, actor TEXT, sold INTEGER)');
+  // Existing and default-unit purchases have no mapping. Keep sold IDs reserved globally.
+  db.exec('CREATE TABLE IF NOT EXISTS trial_asset_units(id TEXT PRIMARY KEY REFERENCES trial_assets(id),unit TEXT NOT NULL)');
   const row=db.prepare('SELECT * FROM trial_build WHERE unit=?').get(unit);
-  const assets=()=>db.prepare('SELECT id,actor,sold FROM trial_assets').all();
+  const assets=()=>db.prepare(`SELECT id,actor,sold FROM trial_assets
+   LEFT JOIN trial_asset_units USING(id) WHERE COALESCE(unit,?)=?`).all(primary,unit);
   let revision=row?.revision??0,plan=restore(unit,row?JSON.parse(row.diff):null,assets());
   if(input){
    const request='build:'+input.eventId;
@@ -59,7 +63,7 @@ function transact(db,token,input,digest,now,site){
     if(receipt.command!==digest)throw new Invalid(409,'请求编号已被使用');
    }else{
     if(input.revision!==revision)throw new Invalid(409,'装修已更新，请刷新后再试');
-    const cost=price(db,actor,plan,input.plan);
+    const cost=price(db,unit,actor,plan,input.plan);
     const diff=delta(unit,input.plan);
     plan=restore(unit,diff,assets());
     const version=db.prepare('SELECT version+1 AS next FROM society_world WHERE singleton=1').get().next;
@@ -71,7 +75,7 @@ function transact(db,token,input,digest,now,site){
   }
   const balance=db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(actor)?.deposit;
   if(balance==null)throw new Invalid(403,'请先开户');
-  const owned=db.prepare('SELECT id FROM trial_assets WHERE actor=? AND sold=0').all(actor).map(row=>row.id);
+  const owned=assets().filter(a=>a.actor===actor&&!a.sold).map(row=>row.id);
   db.exec('COMMIT');
   return reply({unit,plan,revision,balance,owned})
  }catch(e){db.exec('ROLLBACK');throw e}
@@ -88,8 +92,11 @@ export async function buildRequest(req,env){
   const cookie=req.headers.get('cookie')?.match(/(?:^|;\s*)trial_id=([^;]+)/)?.[1];
   if(!cookie)throw new Invalid(401,'请重新进入试玩');
   const token=await hash(cookie);
-  const site=new URL(req.url).searchParams.get('site');
-  if(!post)return transact(env.db,token,null,null,null,site);
+  const params=new URL(req.url).searchParams,site=params.get('site');
+  const unit=params.get('unit')??primary;
+  if(![primary,second].includes(unit)||params.getAll('unit').length>1||(site!==null&&params.has('unit')))
+   throw new Invalid(400,'住宅编号无效');
+  if(!post)return transact(env.db,token,null,null,null,site,unit);
   if(req.headers.get('content-type')?.split(';')[0]!=='application/json')throw new Invalid(415,'需要 JSON');
   const raw=await req.text();
   if(raw.length>65536)throw new Invalid(413,'装修数据过大');
@@ -97,15 +104,18 @@ export async function buildRequest(req,env){
   if(typeof input?.eventId!=='string'||!/^[-a-zA-Z0-9_:]{1,100}$/.test(input.eventId)
     ||!Number.isSafeInteger(input.revision)||input.revision<0)throw new Invalid(400,'请求编号或版本无效');
   if(site!==null&&site!==input.id)throw new Invalid(400,'地块编号不匹配');
+  if(site===null&&Object.hasOwn(input,'unit')&&input.unit!==unit)throw new Invalid(400,'住宅编号不匹配');
   const reason=site===null&&validate(input.plan);
   if(reason)throw new Invalid(400,reason);
   if(!env.db.prepare('SELECT 1 FROM society_world').get()){
-   transact(env.db,token);
+   transact(env.db,token,null,null,null,null,unit);
    await processWorld(env)
   }
   const {now,paused}=await sample(env);
   if(paused)throw new Invalid(409,'世界时钟已暂停');
-  return transact(env.db,token,input,await hash(raw),now,site)
+  // Preserve old single-home receipts while binding all other requests to their unit.
+  const digest=await hash(unit===primary?raw:unit+'\n'+raw);
+  return transact(env.db,token,input,digest,now,site,unit)
  }catch(e){
   if(e instanceof Invalid||e instanceof SiteError)return reply({error:e.message},e.status);
   if(e instanceof SyntaxError)return reply({error:'装修数据格式无效'},400);
