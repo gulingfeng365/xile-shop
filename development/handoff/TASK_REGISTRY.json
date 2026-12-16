@@ -425,13 +425,16 @@
       ],
       "acceptance": "输出63行市表及按区差额，主城面积仅用主城人口除密度",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "消除同质街区，复核街道和高楼比例"
+      "state": "待审查",
+      "delivery": "PR #22；63市、296区需求/规划/实际差额表已更新；规划与实际分开，全国实际库存仍未知。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/demand-versus-actual.md；city-demand-vs-actual.csv；district-demand-vs-actual.csv",
+        "主城面积按主城人口÷密度；63个城市实验样本偏置有效。"
+      ],
+      "issues": "全国实际建筑库存与区级 Place crosswalk 缺失；city-lab 样本不能计入全国已建量。",
+      "next": "等待 SHARK 审查 PR #22；补稳定 Place 到区级映射与真实库存快照。"
     },
     {
       "id": "CITY-02",
@@ -459,13 +462,16 @@
       ],
       "acceptance": "提交住户容量和商工岗位对照，禁止拉长道路充数",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "产权空间登记、出租与多中心办公区"
+      "state": "待审查",
+      "delivery": "PR #22；住宅与商工容量按已竣工实体统计，规划项目不计已建；种子审计验证住宅/岗位差额。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-02.md；seed city-02-audit",
+        "区域样本已建住宅 5,956 / 需求 1,100,989；岗位容量 7,584 / 需求 1,325,000；非全国总量。"
+      ],
+      "issues": "city-lab 与全国63市之间无稳定采样/地块对照；教育/医疗岗位与实体床位/座位仍需分项源。",
+      "next": "等待 SHARK 审查 PR #22；取得实际建筑登记与区级 capacity 单位。"
     },
     {
       "id": "CITY-03",
@@ -493,13 +499,16 @@
       ],
       "acceptance": "银杏中学与城乡样本的容量、服务半径、入口可达报告",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "大学、科研、文化、军营和联邦机关实体"
+      "state": "待审查",
+      "delivery": "PR #22；学校/医疗/机关容量与服务半径审计完成；银杏中学人门比标为装饰场景，不作学籍/雇员数据。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-03.md",
+        "指定 national works/schools/facades 测试 13/13；national-map 合并回归通过。"
+      ],
+      "issues": "候选座位/门诊量不是现存 Place 容量；医院床位与银杏中学员工映射无数据源。",
+      "next": "等待 SHARK 审查 PR #22；接入正式设施 ID、座位、床位与人员来源。"
     },
     {
       "id": "CITY-04",
@@ -527,13 +536,16 @@
       ],
       "acceptance": "抽查村、散居、农庄的住户与道路接入，提交缺口清单",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "集市、粮仓、农业加工和水电"
+      "state": "待审查",
+      "delivery": "PR #22；rural-capacity.mjs 仅生成 GEO/MACRO 候选容量，不写成已建 Place；乡村路网样本复核通过。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/world/rural-capacity.mjs 与 rural-capacity.test.mjs",
+        "村庄、农庄、散居及296区 Demand 适配检查通过；实测 rural-capacity 子项 5/5。"
+      ],
+      "issues": "MACRO ruralHouseholds 尚未提供；候选家庭容量不可作为建成住宅或入住记录。",
+      "next": "等待 SHARK 审查 PR #22 与 MACRO 提供 ruralHouseholds；再做农庄实际入住联调。"
     },
     {
       "id": "CITY-05",
@@ -561,13 +573,16 @@
       ],
       "acceptance": "验证楼层、门、物品与人物同层，出入返回原址，交录像",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "多数可进、重要场所多层、常驻人物和任务"
+      "state": "待审查",
+      "delivery": "PR #22；新 Place buildingId 接入动态多层电梯，旧 plotId:floor presence alias 保持；同层互动与入口已检查。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-05-room-links.md；CITY-PLACE-INTEGRATION.md",
+        "Place/room-link/society lifecycle 专项测试通过；/life 银杏中学桌面与触屏截图存 development/city-reports/evidence/。"
+      ],
+      "issues": "新旧身份仍通过旧门牌兼容；在线居民迁移到版本化 roomKey 未实现，非所有旧楼层都具备真实容量。",
+      "next": "等待 SHARK 审查 PR #22；与 LIFE 联调入住/迁址并扩展重要公共场所室内。"
     },
     {
       "id": "CITY-06",
@@ -595,13 +610,16 @@
       ],
       "acceptance": "提交并发防重、停工回滚、地址迁移和断路测试",
       "created": "2026-12-16T17:08:49+00:00",
-      "state": "已分配",
-      "delivery": "仅登记",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
-      "issues": "规划需求不能当作已生成建筑数量。空地、老楼、通行权与室内地址变更需联合检查。动态引擎 PR16 和室内 PR19 独立候选。",
-      "next": "桥轨、公共设施全生命周期及历史回放"
+      "state": "等待依赖",
+      "delivery": "PR #22；拆除/建设/Place 墓碑与稳定门牌、两端道路改线流程已接通；本地支付没有冒充 SHARK 授权或 Receipt。",
+      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "development/city-reports/CITY-06.md；CITY-PLACE-INTEGRATION.md",
+        "national works 13/13、拆建道路生命周期 2/2、Place snapshot 墓碑与门牌回归通过；桌面/触屏入口截图已保存。"
+      ],
+      "issues": "SHARK PR21 尚无施工授权、结算/退款 Receipt 写接口；入住迁移、rollback、数据库并发防重的外部授权边界和公共路网完整连通未证明。",
+      "next": "等待 SHARK 提供授权、结算、退款 Receipt 契约；CITY 只在契约到达后联调该依赖。"
     },
     {
       "id": "MACRO-01",
