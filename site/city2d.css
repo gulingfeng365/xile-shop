@@ -482,8 +482,17 @@ body.errand #routeCard{display:none}
 #roadStop button{padding:8px 9px;min-height:37px;margin:3px;background:#fff1cc;color:#253d39;border-radius:9px;border:none;font:inherit;cursor:pointer}
 #roadStop [data-stop=lane]{background:#9e3a2f;color:#fff}
 @media(max-width:540px){#roadStop:not([hidden]){font-size:12px}#roadStop button{padding:6px;margin:2px}}
-html[data-nation="63"] #growth{width:min(470px,95vw);max-height:86dvh;overflow:auto}
+html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overflow:auto}
 #projects article{border-top:1px solid #decfbb;padding:10px 0}
 #projects article b{display:block;margin-bottom:5px}
 #projects select{max-width:100%;padding:6px;margin:3px 5px 3px 0}
 #projects button{padding:7px 9px;min-height:36px}
+#growth{width:min(390px,94vw)}
+#growth dl{display:grid;grid-template-columns:1fr auto;line-height:1.9}
+#growth dd{margin:0;font-weight:bold;text-align:right}
+#growth input{width:100%;accent-color:#174943}
+#growth section div{display:flex;justify-content:space-between;margin:10px 0}
+#growth small{display:block;line-height:1.6;margin-bottom:12px}
+#routes:has(#publicWorks){grid-template-columns:1fr 1fr 1fr}
+#routes:has(#publicWorks) select{grid-column:1/-1}
+#publicWorks{font-size:14px;padding:5px}

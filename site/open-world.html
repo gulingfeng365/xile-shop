@@ -2,7 +2,7 @@
 <html data-module="open-world" lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123f39"><title>开放世界｜喜乐.shop</title>
-<link rel="stylesheet" href="/city2d.css?v=r78"><script type="module" src="/city2d.js?v=r78"></script></head>
+<link rel="stylesheet" href="/city2d.css?v=r79"><script type="module" src="/city2d.js?v=r79"></script></head>
 <body><div class="frame">
 <header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>开放世界</h1></div>
 <span class="local">喜乐.shop</span>
@@ -61,7 +61,7 @@
 <dialog id="travel"><form method="dialog"><button aria-label="关闭">×</button></form>
 <h2>城际远行</h2><p id="tripIntro"></p><label id="mode"><input type="checkbox" id="navigate"> 自驾指路，保留当前位置</label><div id="lines"></div><p id="record"></p></dialog>
 <dialog id="fish"><h2>湖心桥 · 垂钓</h2><p id="hint">当浮标进入绿色区间时收线。</p><div id="pond"><i></i><b></b></div><button id="reel">收线</button><form method="dialog"><button>收竿离开</button></form></dialog>
-<div class="directions"><nav aria-label="自动步行到地点" id="places"></nav><div id="routes"><select id="far" aria-label="跨区步行"></select><button id="civic">城市生活</button><button id="grow">城市发展</button></div></div>
+<div class="directions"><nav aria-label="自动步行到地点" id="places"></nav><div id="routes"><select id="far" aria-label="跨区步行"></select><button id="civic">城市生活</button><button id="publicWorks">公共工程</button><button id="grow">城市回放</button></div></div>
 <section id="play" aria-label="步行与互动">
 <div class="act"><p role="status" id="status">正在铺设街道…</p><button id="action" disabled>载入中</button></div>
 </section>
@@ -70,7 +70,8 @@
 <dialog id="society" aria-label="城市生活">
 <form method="dialog"><select aria-label="城市"></select><output></output><button aria-label="关闭">×</button></form>
 <nav></nav><section></section><footer role="status"></footer></dialog>
-<dialog id="growth"><h2>城市发展</h2><p id="stats"></p><p id="saveNote">本机模拟 · 每推进一年，按住房和就业需求安排建设。可从这里步行去看新项目。</p><div id="projects"></div><button id="advance">推进一年</button><form method="dialog"><button>回街上</button></form></dialog>
+<dialog id="worksDialog"><h2>公共工程</h2><p id="stats"></p><p id="saveNote">申请人出资，路政与建设窗口可直接派工。无人处理时，值班员会在 5 游戏分钟后派工。</p><div id="projects"></div><button id="reloadWorks">刷新工程</button><form method="dialog"><button>回街上</button></form></dialog>
+<dialog id="growth"><h2>城市回放</h2><section></section><form method="dialog"><button>回街上</button></form></dialog>
 <dialog id="placeNote" aria-labelledby="title"><h2 id="title"></h2><p id="body"></p><div id="rides"></div><a id="visit"></a><form method="dialog"><button autofocus>返回</button></form></dialog>
 <dialog id="npcTalk" aria-labelledby="npcTitle" aria-describedby="npcNotice">
 <div class="npcHead">

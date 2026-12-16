@@ -23,11 +23,11 @@ with sync_playwright() as pw:
         p.locator('#projects article').filter(has_text=label).filter(has_text='待派工').first.wait_for()
         print(p.inner_text('#stats'),flush=True)
     def refresh():
-        hit(p.locator('#advance'))
+        hit(p.locator('#reloadWorks'))
         p.wait_for_timeout(1700)
     try:
         p.wait_for_timeout(2000)
-        hit(p.locator('#grow'))
+        hit(p.locator('#publicWorks'))
         p.wait_for_selector('#projects article')
         shot('initial')
         apply('西北地块')

@@ -1,3 +1,4 @@
+import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
@@ -101,8 +102,7 @@ let locationId='street',bridgeRide,metro;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
-let years=0,room,roomArt,city,world;
-if(!national)try{years=Math.max(0,Math.min(200,parseInt(localStorage.getItem('ginkgoYears'),10)||0))}catch{}
+let room,roomArt,city,world;
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -175,7 +175,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -235,7 +235,7 @@ const buttons=new Map();
 const oldStreet={...street};
 const favorites=['plot-ginkgo-124','plot-ginkgo-003','plot-ginkgo-004','plot-ginkgo-008','plot-ginkgo-006','plot-ginkgo-242','入口','plot-ginkgo-241','plot-ginkgo-246'];
 function rebuild(){
-  if(car){setCar(false);if(car)return}city=simulate(years);world=region(city);cache.clear();grounds.clear();
+  if(car){setCar(false);if(car)return}city=simulate(0);world=region(city);cache.clear();grounds.clear();
   for(const k of Object.keys(street))delete street[k];
   Object.assign(street,oldStreet);world.at(coreX,coreY).stops=oldStreet;
   function register(tile,add){
@@ -247,7 +247,7 @@ function rebuild(){
     }
   }
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
-  expand(world,years,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
+  expand(world,0,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
@@ -501,7 +501,7 @@ function interact(preferStall=false){
     else{society.refreshResidents();tell('正在查询竣工进度');return}
     modal.showModal();return
   }
-  if(lot?.rebuilt&&lot.site){tell('工程施工中，可在城市发展里查看进度。');return}
+  if(lot?.rebuilt&&lot.site){tell('工程施工中，可在公共工程里查看进度。');return}
   if(lot?.closed){tell('目前停业，查看企业页了解情况。');return}
   if(lot&&!lot.site)enterFloor(lot,1);
   else if(k==='stairs'&&world.venues.get(here())?.tower)elevator(world.venues.get(here()));
@@ -2635,10 +2635,10 @@ function castLine(){
 }
 
 rebuild();chooseRoute();
-const growth=$('growth');
+const growth=$('growth'),worksDialog=$('worksDialog');
 async function worksReport(){
  const data=await society.compete();
- if(!growth.open)return;
+ if(!worksDialog.open)return;
  if(!data?.me){
   $('stats').textContent=data?.error||'正在同步，点击刷新工程';return
  }
@@ -2650,40 +2650,24 @@ async function worksReport(){
    if(reply?.me)$('stats').textContent=reply.me.history[0]+' · 余额 '+reply.account.deposit+' 元';
    return reply
   },
-  travel:q=>{growth.close();openTransit(q,'shuttle')}
+  travel:q=>{worksDialog.close();openTransit(q,'shuttle')}
  })
 }
-function report(){
-  if(national){
-   $('stats').textContent='查询本市公共工程…';$('projects').replaceChildren();
-   $('saveNote').textContent='申请人出资，路政与建设窗口可直接派工。无人处理时，值班员会在 5 游戏分钟后派工。';
-   $('advance').textContent='刷新工程';
-   worksReport();return
-  }
-  const {population,jobs}=city.metrics;
-  $('stats').textContent='第 '+years+' 年 · 人口 '+population.toLocaleString()+' · 岗位 '+jobs.toLocaleString()+' · 已建 '+city.buildings.length+' 栋'+(years>=200?' · 本轮模拟结束':'');
-  $('projects').replaceChildren();
-  for(const p of city.projects.slice(-2)){
-    const button=document.createElement('button');
-    button.textContent=p.plotId.split('-').pop()+' 号地 · '+locNames[p.plotId]+' · 步行前往';
-    button.onclick=()=>{growth.close();plan(p.plotId)};
-    $('projects').append(button)
-  }
-  $('advance').disabled=years>=200;
-}
-$('grow').onclick=()=>{if(car){setCar(false);if(car)return}if(national&&(indoor()||passage)){tell('请走到街面查看工程。');return}
- clearInput();stop();growth.showModal();report()};
-$('advance').onclick=()=>{
-  if(national){worksReport();return}
-  years++;rebuild();chooseRoute();
-  if(!walkable(x,y)){
-    const tile=world.at(x,y);
-    const door=Object.values(tile.stops).find(p=>inside(x,y,p[4],8));
-    [x,y]=door||tile.stops['stop'+tile.key];
-  }
-  try{localStorage.setItem('ginkgoYears',years)}catch{$('saveNote').textContent='此次进度仅在本页有效。'}
-  destinations();refresh();report()
+$('grow').onclick=()=>{
+ const data=society?.tradeSnapshot();
+ const city=national?nearestSeat(x,y):Math.min(2,world.at(x,y)?.place?.area?.city??0);
+ replay(growth,cityNames[city],data?.archive?.[city]);
+ growth.showModal()
 };
+if(worksDialog){
+ $('publicWorks').onclick=()=>{
+  if(car){setCar(false);if(car)return}
+  if(indoor()||passage){tell('请走到街面查看工程。');return}
+  clearInput();stop();$('projects').replaceChildren();$('stats').textContent='查询本市公共工程…';
+  worksDialog.showModal();worksReport()
+ };
+ $('reloadWorks').onclick=worksReport
+}
 destinations();resize();refresh();tell('点地点步行，走近门口互动。');requestAnimationFrame(frame);
 
 
