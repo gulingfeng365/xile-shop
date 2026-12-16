@@ -1,6 +1,8 @@
 // Orthographic street camera. The horizontal plane is foreshortened;
 // vertical brushwork is measured in the same pixels as the Ginkgo facades.
 export const groundPitch=.62;
+// For world dimensions only. Upright sprites have their pitch baked in.
+export const heightFactor=pitch=>Math.sqrt(1-pitch*pitch);
 export function upright(c){
  if(!c.orbit)return;
  c.rotate(-c.orbit);

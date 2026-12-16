@@ -1,5 +1,5 @@
 import {pixelsPerKm} from './city2d-grid.js';
-import {upright,screenLift} from './city2d-projection.js';
+import {upright,screenLift,groundPitch,heightFactor} from './city2d-projection.js';
 
 const ink='#204944',cream='#fff1cb',sun='#e6a344',teal='#287574';
 function box(c,x,y,w,h,fill,r=0){
@@ -127,22 +127,27 @@ export function stationSign(c,tile){
 }
 
 const metre=pixelsPerKm/1000;
-export const consist={cars:8,pitch:25*metre,gauge:1.435*metre,scale:25*metre/414};
+export const consist={cars:8,pitch:25*metre,width:3.35*metre,height:3.75*metre,
+ gauge:1.435*metre,railHead:.075*metre,sleeper:2.6*metre,spacing:.65*metre,scale:25*metre/414};
+// Preserve the 414-unit longitudinal pitch, including couplers.
+const section={width:consist.width/(52*consist.scale),height:consist.height/(56*consist.scale)};
+const railCentre=(consist.gauge+consist.railHead)/2;
+export const projectedHeight=(orbit,height)=>height*heightFactor(orbit?groundPitch:.43);
 // The viaduct and train use the same world matrix as the surrounding lots.
 export const deckHeight=7.5*metre,beamDepth=1.5*metre;
 function liftDeck(c){
- const [dx,dy]=screenLift(c.orbit||0,deckHeight);
+ const [dx,dy]=screenLift(c.orbit||0,projectedHeight(c.orbit,deckHeight));
  c.translate(-dx,-dy)
 }
 export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
- const {gauge}=consist;
+ const {railHead,sleeper,spacing}=consist;
  if(spans.length){
   c.save();c.translate(x,y);c.rotate(axis);
   for(const [a,b] of spans)box(c,a,-48,b-a,145,'#28302f55');
   c.restore();
   for(const t of piers){
    c.save();c.translate(x+t*Math.cos(axis),y+t*Math.sin(axis));upright(c);
-   const h=deckHeight-beamDepth;
+   const h=projectedHeight(c.orbit,deckHeight-beamDepth);
    c.fillStyle='#353d3d55';c.beginPath();c.ellipse(5,2,38,14,0,0,Math.PI*2);c.fill();
    box(c,-28,-13,56,20,'#786e62',5);
    box(c,-20,-h,40,h,'#8a8176',3);box(c,-18,-h,24,h-2,'#e0d5bf',3);
@@ -154,7 +159,9 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
  c.save();
  if(!bore.length)liftDeck(c);
  c.translate(x,y);c.rotate(axis);
- const [dx,dy]=screenLift((c.orbit||0)+axis,beamDepth);
+ // Resolve the vertical displacement in the already rotated track frame.
+ const [lx,ly]=screenLift(c.orbit||0,projectedHeight(c.orbit,beamDepth));
+ const dx=lx*Math.cos(axis)+ly*Math.sin(axis),dy=ly*Math.cos(axis)-lx*Math.sin(axis);
  for(const [a,b] of spans){
   const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
   const bottom=dy>=0?69:-66;
@@ -162,10 +169,12 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
   poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);
   strip(-66,135,'#62584f');strip(-66,122,'#b5ac99');
  strip(-54,108,'#887c70');
- for(let j=Math.ceil((a+distance)/23)*23-distance;j+10<b;j+=23)box(c,j,-39,10,78,'#554c44');
- for(const v of [-gauge/2,gauge/2]){
-  strip(v-3,6,'#303c40');strip(v-3,6,'#c7c6ba');strip(v-3,2,'#fdf0ce')
- }
+  for(let j=Math.ceil((a+distance)/spacing)*spacing-distance;j+6<b;j+=spacing)
+   box(c,j,-sleeper/2,6,sleeper,'#554c44');
+  for(const v of [-railCentre,railCentre]){
+   strip(v-railHead/2,railHead,'#dad6c7');
+   strip(v-railHead/2,railHead*.35,'#fff9e4')
+  }
  strip(-66,6,cream);strip(50,5,cream);
  for(let j=Math.ceil((a+distance)/210)*210-distance;j+16<b;j+=210)box(c,j,55,16,10,sun);
  }
@@ -177,7 +186,7 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
    box(c,a,v,b-a,14,'#536465');
    for(let k=a+35;k+22<b;k+=88)box(c,k,v+3,22,6,'#ffe091')
   }
-  for(const v of [-gauge/2,gauge/2])box(c,a,v-2,b-a,4,'#8c9a96');
+  for(const v of [-railCentre,railCentre])box(c,a,v-railHead/2,b-a,railHead,'#8c9a96');
   for(const k of [a,b])box(c,k-9,-96,18,192,'#162b30',6)
  }
  c.restore()
@@ -199,7 +208,7 @@ export function followTrain(c,{x,y,axis,distance,color,focus=0,surface=[[-3600,3
   const j=backward?cars-1-k:k,offset=(focus-j)*pitch;
   if(Math.abs(offset)>3100)continue;
   c.save();c.translate(x+offset*Math.cos(axis),y+offset*Math.sin(axis));c.scale(scale,scale);
-  vehicle(c,0,0,axis+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1});
+  vehicle(c,0,0,axis+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1,section});
   c.restore()
  }
  c.restore();c.restore()

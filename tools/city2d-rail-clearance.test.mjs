@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {railProfile,railAxes,connections,stationing} from '../site/city2d-hubs.js';
 import {roadCenter} from '../site/city2d-streets.js';
-import {consist,deckHeight,beamDepth} from '../site/city2d-terminal.js';
+import {groundPitch,screenLift} from '../site/city2d-projection.js';
+import {consist,deckHeight,beamDepth,projectedHeight,railDeck,followTrain} from '../site/city2d-terminal.js';
 import {kilometres} from '../site/city2d-grid.js';
 import {expand} from '../site/city2d-roam.js';
 import {simulate,region,column,row,width,originY} from '../site/city2d-region.js';
@@ -73,4 +74,30 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
  assert.deepEqual(railProfile(r,[tile],0,400).surface,[[0,400]]);
  tile.lots.push({u:0,v:0,w:220,h:130,site:'new'});
  assert.deepEqual(railProfile(r,[tile],0,400).surface,[])
+});
+
+test('Rail head gap, body dimensions and vertical projection share the street scale',()=>{
+ const shapes=[];
+ const c={save(){},restore(){},translate(){},rotate(){},beginPath(){},moveTo(){},lineTo(){},
+  closePath(){},fill(){},clip(){},scale(){},rect(){},roundRect(...p){shapes.push(p)}};
+ railDeck(c,0,0,0,0,[[0,600]]);
+ const rails=shapes.filter(([, ,w,h])=>w===600&&h===consist.railHead);
+ assert.equal(rails.length,2);
+ assert.ok(Math.abs(rails[1][1]-rails[0][1]-rails[0][3]-1.435*24)<1e-8);
+ for(let i=1;i<=16;i++){
+  const a=i*Math.PI/8;
+  c.orbit=a;
+  const [dx,dy]=screenLift(a,projectedHeight(a,deckHeight));
+  assert.ok(Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<1e-8);
+  const rise=(dx*Math.sin(a)+dy*Math.cos(a))*groundPitch;
+  assert.ok(Math.abs(rise-180*Math.sqrt(1-groundPitch**2))<1e-8);
+  let cars=0;
+  followTrain(c,{x:0,y:0,axis:.4,focus:3,distance:0},(...args)=>{
+   const {section}=args.at(-1);
+   assert.ok(Math.abs(52*section.width*consist.scale-3.35*24)<1e-8);
+   assert.ok(Math.abs(56*section.height*consist.scale-3.75*24)<1e-8);
+   cars++
+  });
+  assert.equal(cars,8)
+ }
 });

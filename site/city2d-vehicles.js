@@ -1,4 +1,4 @@
-import {upright as stand,groundPitch} from './city2d-projection.js';
+import {upright as stand,groundPitch,heightFactor} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {equipment} from './city2d-coachwork.js';
 // Orthographic coachwork. Length, track and height live in separate axes.
@@ -42,13 +42,14 @@ export function vehiclePose(yaw,orbit=0){
  const c=Math.cos(offset),s=Math.sin(offset);
  return {slot:basis.slot,ca:basis.ca*c-basis.sa*s,sa:basis.sa*c+basis.ca*s}
 }
-function shell(ctx,x,y,a,pitch=.54){
- const {ca,sa}=vehiclePose(a,ctx.orbit),rise=Math.sqrt(1-(ctx.orbit?groundPitch:pitch)**2);
+function shell(ctx,x,y,a,pitch=.54,section=null){
+ const {ca,sa}=vehiclePose(a,ctx.orbit),rise=heightFactor(ctx.orbit?groundPitch:pitch);
 
  ctx.save();ctx.translate(x,y);stand(ctx);ctx.lineJoin='round';ctx.lineCap='round';
  // The street grid is already in ground coordinates. Rotate the long axis
  // exactly with its lane, retaining the original foreshortening across it.
  function P(u,v,z){
+  if(section){v*=section.width;z*=section.height}
   if(ctx.orbit)return [u*ca-v*sa,(u*sa+v*ca)*groundPitch-z*rise];
   return [u*ca-v*sa,(u*sa+v*ca)*pitch-z*rise]
  }
@@ -289,7 +290,7 @@ export const transitSize={
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
- if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach);
+ if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach,detail.section);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
  const p=shell(ctx,x,y,angle,.43);
  const {ring,band,face,stroke,box,shade,side,end}=p;
@@ -416,9 +417,9 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
 
 // Fuselage and streamliner use tapered cross-sections rather than flat cards.
 // Paint far to near along the vehicle axis, then the visible details.
-function longDistance(ctx,x,y,angle,mode,color,coach=false){
+function longDistance(ctx,x,y,angle,mode,color,coach=false,section=null){
  const aircraft=mode==='航空';
- const p=shell(ctx,x,y,angle,.43),{face,stroke,side,end}=p;
+ const p=shell(ctx,x,y,angle,.43,section),{face,stroke,side,end}=p;
  const stations=aircraft?
   [[-151,2,53,3],[-88,19,43,18],[88,19,43,18],[117,15,42,15],[138,8,39,9],[145,2,39,3]]:
   coach?[[-202,22,29,24],[-195,26,29,27],[195,26,29,27],[202,22,29,24]]:

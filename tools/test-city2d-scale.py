@@ -21,8 +21,8 @@ with sync_playwright() as pw:
       const {figure}=await import('/city2d-art.js');
       const {automobile,transitVehicle,tramSet}=await import('/city2d-vehicles.js');
       const {drawTraffic}=await import('/city2d-traffic.js');
-      const sheet=document.createElement('canvas');sheet.width=1160;sheet.height=450;
-      const c=sheet.getContext('2d');c.fillStyle='#f6f1dc';c.fillRect(0,0,1160,450);
+      const sheet=document.createElement('canvas');sheet.width=1160;sheet.height=705;
+      const c=sheet.getContext('2d');c.fillStyle='#f6f1dc';c.fillRect(0,0,sheet.width,sheet.height);
       c.textAlign='center';c.font='bold 16px system-ui';
       for(const y of [137,353]){
        c.fillStyle='#cec6a8';c.fillRect(20,y-18,1120,42);
@@ -46,12 +46,29 @@ with sync_playwright() as pw:
       c.fillText('有轨电车',x,y+51);
       figure(c,649,y,'#bd7033',0,true);
       transitVehicle(c,900,y,0,'地铁','#35658c');c.fillText('地铁单节',900,y+51);
+      const {followTrain,deckHeight,projectedHeight}=await import('/city2d-terminal.js');
+      const {groundPitch}=await import('/city2d-projection.js');
+      const level=551;
+      c.fillStyle='#cec6a8';c.fillRect(20,level-12,1120,24);
+      c.save();c.orbit=Math.PI*2;c.translate(0,level);c.scale(1,groundPitch);
+      figure(c,64,0,'#2d76a4');
+      automobile(c,153,0,0,'#c35334',false,'sedan');
+      transitVehicle(c,335,0,0,'公交','#397459');
+      c.beginPath();c.rect(505,-200,632,440);c.clip();
+      followTrain(c,{x:820,y:projectedHeight(c.orbit,deckHeight)/groundPitch,
+          axis:0,distance:0,color:'#287574',surface:[[-310,310]]},transitVehicle);
+      c.restore();
+      c.fillStyle='#24483e';
+      for(const [x,title] of [[64,'行人'],[153,'轿车'],[335,'公交'],[820,'高铁车头 · 含连接间距 25 米']])
+        c.fillText(title,x,level+103);
+      c.fillRect(508,678,120,2);c.fillText('5 米',661,684);
       return sheet.toDataURL().split(',')[1]
     }""")
     (out/'lineup.png').write_bytes(base64.b64decode(chart))
     p.click('#mobility')
     for title in ['轨道交通','直达杏林广场']:
         p.locator('#transport').get_by_role('button',name=title,exact=True).first.click()
+    p.wait_for_selector('#transport:not([open])',state='attached',timeout=60000)
     shot('square')
     p.click('[data-place^=tram-]')
     p.wait_for_function("game.dataset.near.startsWith('tram-') && game.dataset.route==='idle'")

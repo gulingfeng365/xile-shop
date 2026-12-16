@@ -3,7 +3,7 @@ import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet} from './city2d-streets.js';
 import {railAxes,stationing,railProfile} from './city2d-hubs.js';
-import {stationSign,terminalHall,followTrain,railDeck,tunnelRide,deckHeight} from './city2d-terminal.js';
+import {stationSign,terminalHall,followTrain,railDeck,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -604,7 +604,7 @@ function streetRails(blocks){
 let tunnelCamera=false,gradeSince=0,gradeInside=false;
 function trainLandscape(t){
  const blocks=[];
- const [liftX,liftY]=screenLift(cam.a,deckHeight);
+ const [liftX,liftY]=screenLift(cam.a,projectedHeight(cam.a,deckHeight));
  ctx.save();ctx.translate(liftX,liftY);
  for(let j=row(Math.max(world.top,cam.top-liftY));j<=row(cam.bottom-liftY)&&j<deep;j++)
   for(let i=column(Math.max(0,cam.left-liftX));i<=column(cam.right-liftX)&&i<across;i++){
