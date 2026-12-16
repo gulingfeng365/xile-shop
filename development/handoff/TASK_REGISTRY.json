@@ -1704,24 +1704,26 @@
     {
       "id": "FREEDOM-BUILD",
       "parent": "XL-FREEDOM-01",
-      "userRequirement": "开放世界持久身份、可组合机制及跨系统因果；按最新指令暂停建筑、装修和迁居。",
-      "goal": "建筑与装修（按最新指令暂停）",
+      "userRequirement": "建筑系统暂停仅针对小鲨本人开发，其他人可以继续。",
+      "goal": "BUILD 在原分支继续建筑研发；小鲨本人不承担建筑修改",
       "team": "BUILD",
-      "owner": "现有 BUILD，暂停",
+      "owner": "现有 BUILD 原团队",
       "priority": "P0",
       "type": "开放世界升级",
-      "scope": "保留现有 team/build-v1、PR #27，不改任何建筑、装修、迁居模块",
+      "scope": "原 team/build-v1 与 PR #27 保留；SHARK 不改建筑、装修或相关迁居代码，不禁止其他团队在原授权范围内继续。",
       "dependencies": [],
       "provides": [],
-      "acceptance": "只有用户解除暂停才恢复；本轮不领取、不执行、不合并。",
+      "acceptance": "原队照既有验收标准；没有核验回执不标完成；仍不自动发布生产。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "等待依赖",
-      "delivery": "用户要求暂停；未发放执行",
+      "state": "已分配",
+      "delivery": "保留原团队分工；小鲨未直送新指令，未核验本任务的新回执",
       "commit": null,
       "pr": null,
-      "evidence": [],
-      "issues": "用户明确暂停。",
-      "next": "建筑与装修（按最新指令暂停）"
+      "evidence": [
+        "DISPATCH_LOG 181ee23be86a0b3ec8eb7b212029d209：用户 2026-12-17 05:26:53（UTC+8）澄清：只暂停小鲨本人开发建筑，不限制 BUILD 或其他人员。撤回将 BUILD 全队标为暂停的错误记录；现有原队任务和 PR #27 不变。本事件不代表新的外部送达、领取或验收。"
+      ],
+      "issues": "旧暂停范围已更正；非全队暂停，不改变隔离验收或发布授权。",
+      "next": "BUILD 走原分支和 PR 继续，无须等小鲨恢复开发。"
     }
   ],
   "programmes": {
