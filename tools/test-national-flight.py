@@ -50,12 +50,22 @@ with sync_playwright() as pw:
     p.wait_for_selector(".flightControls")
     assert not p.locator("#transport").is_visible()
     if mobile:
+        p.get_by_text("悬停 / 巡航 H", exact=True).tap()
+        p.wait_for_selector("#game[data-flight-ground]")
         p.get_by_text("右转 L", exact=True).tap()
     else:
         p.keyboard.press("j")
     p.wait_for_timeout(850)
     assert "手动" in p.inner_text("#flightHud")
+    if mobile:
+        p.wait_for_function("document.querySelector('#flightHud p').innerText.includes('悬停')")
     p.screenshot(path=out / ("heli.png" if mobile else "jet.png"))
+    if mobile:
+        p.get_by_text("加速 I",exact=True).tap()
+        p.wait_for_function("document.querySelector('#flightHud').innerText.includes('低速巡视')")
+        p.wait_for_timeout(1700)
+        p.get_by_text("机内活动",exact=True).tap()
+        p.get_by_text("跟随飞行",exact=True).tap()
     p.get_by_text("自动返航线 P", exact=True).click()
     p.wait_for_function("!game.dataset.passenger", timeout=65000)
     assert "登机口" in p.inner_text("#places")

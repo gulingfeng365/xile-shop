@@ -1,4 +1,4 @@
-import {jet as drawJet} from './city2d-jet.js';
+import {jet as drawJet,helicopter} from './city2d-jet.js';
 import {covered} from './city2d-rail-cover.js';
 import {runningPoint,trackSpacing} from './city2d-alignment.js';
 import {pixelsPerKm} from './city2d-grid.js';
@@ -70,38 +70,8 @@ function train(c,t){
  for(let i=0;i<7;i++)box(c,i*80-t*.74%80,120,55,3,'#eeddb3')
 }
 function aircraftScene(c,t,model,angle,altitude,bank=0,compact=true){
- const color=['#e69932','#cc4e42','#587350','#52758a'][model];
- const jet=model===3;
- const co=Math.cos(angle),si=Math.sin(angle);
- const point=([x,y,z])=>[222+x*co-y*si,69+.37*(x*si+y*co)-z+Math.sin(t*.003)*2-Math.min(9,altitude/300)];
- const face=(paint,...pts)=>poly(c,paint,...pts.flatMap(point));
- const hull=(paint,outline,z,h)=>{
-  const base=outline.map(([x,y])=>[x,y,z]),top=base.map(([x,y])=>[x,y,z+h]);
-  face('#254854',...base);
-  for(let i=0;i<top.length;i++){
-   const k=(i+1)%top.length;
-   face(i%2?'#42606a':'#294752',base[i],base[k],top[k],top[i])
-  }
-  face(paint,...top)
- };
- if(jet){drawJet(c,angle,bank,compact);return}
- hull(color,[[-128,-4],[-24,-10],[-24,10],[-128,4]],0,9);
- face(ink,[-108,0,5],[-129,0,33],[-139,0,33],[-132,0,0]);
- const side=co>=0?1:-1;
- for(const s of [-side,side]){
-  face(ink,[-52,24*s,-23],[55,24*s,-23],[66,24*s,-18],[55,24*s,-27],[-52,24*s,-27]);
-  for(const x of [-30,30])face(ink,[x,16*s,0],[x+3,16*s,0],[x+4,24*s,-23],[x,24*s,-23])
- }
- hull(color,[[-64,-12],[-30,-24],[35,-24],[67,-13],[79,0],[67,13],[35,24],[-30,24],[-64,12]],-14,35);
- hull('#9ed2d6',[[28,-17],[50,-14],[68,0],[50,14],[28,17]],16,7);
- for(const x of [-28,-8,12])face('#b8dee3',[x,24*side,14],[x+14,24*side,14],[x+14,24*side,2],[x,24*side,2]);
- if(model===1){
-  box(c,198,46,24,7,cream);box(c,207,38,7,23,cream)
- }
- hull(ink,[[-6,-5],[6,-5],[6,5],[-6,5]],21,10);
- c.save();c.translate(...point([0,0,32]));c.scale(1,.31);c.rotate(t*.018);
- for(let i=0;i<4;i++){c.rotate(Math.PI/2);box(c,0,-3,117,6,ink,3);box(c,108,-3,8,6,sun)}
- c.restore()
+ if(model===3)drawJet(c,angle,bank,compact);
+ else helicopter(c,t,model,angle,bank,compact)
 }
 export function distanceScene(canvas,t,mode,model,bearing=0,altitude=300){
  const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);
@@ -455,11 +425,13 @@ export function cabinScene(c,leg,t){
 
 // Local aerial view in kilometres, with the destination kept in the same
 // frame as the flight integrator. No whole-country overview.
-export function flyover(c,w,h,t,leg,seats,roads,land){
- const q=leg.controls.state,[u,v]=seats[leg.toCity].air;
+export function flyover(c,w,h,t,leg,seats,roads,land,street){
+ const q=leg.controls.state,[u,v]=q.target;
  const x=q.dx+u,y=q.dy+v,scale=55/(1+q.altitude/850);
  // The ground is static between crossings. Keep one overscanned image
  // per active journey, discarded along with the leg when the doors open.
+ const near=q.local&&street?.(leg,x,y,q.altitude,t);
+ if(!near){
  let buffer=leg.scenery;
  const margin=260;
  if(!buffer||buffer.scale!==scale||buffer.w!==w||buffer.h!==h||
@@ -470,19 +442,24 @@ export function flyover(c,w,h,t,leg,seats,roads,land){
   buffer=leg.scenery={canvas,x,y,scale,w,h}
  }
  c.drawImage(buffer.canvas,(buffer.x-x)*scale-margin,(buffer.y-y)*scale*.72-margin);
+ }
  c.save();c.translate(w/2,h/2);
- for(let i=0;i<8;i++){
+ if(!near)for(let i=0;i<8;i++){
   const a=((i*327+t*.021-x*11)%(w+300)+w+300)%(w+300)-w/2-150,b=Math.sin(i*41-y*.035)*h*.52;
   for(let k=-2;k<=2;k++)dot(c,a+k*26,b,35-7*Math.abs(k),'#fffff839')
  }
  const factor=Math.min(1.28,w/360,h/230);
+ if(near){
+  c.save();c.translate(28,68);c.rotate(q.heading);c.scale(factor,factor);
+  c.beginPath();c.ellipse(0,0,72,26,0,0,Math.PI*2);c.fillStyle='#172e3244';c.fill();c.restore()
+ }
  c.save();c.scale(factor,factor);c.translate(-222,-69);
- if(leg.line.model!=null)aircraftScene(c,t,leg.line.model,q.heading,300,q.bank,false);
+ if(leg.line.model!=null)aircraftScene(c,t,leg.line.model,q.heading,q.altitude,q.bank,false);
  else{c.translate(222,69);c.rotate(q.heading);plane(c,0,0)}
  c.restore();
  c.translate(0,-h*.28);
  box(c,-128,-16,256,32,'#153d3dd9',16);
- label(c,0,0,leg.to+' · '+q.remaining.toFixed(1)+' km',15);
+ label(c,0,0,near||leg.to+' · '+q.remaining.toFixed(1)+' km',15);
  c.restore()
 }
 

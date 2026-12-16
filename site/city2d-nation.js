@@ -9,6 +9,17 @@ export function project(x,y){
  const city=nearestSeat(x,y),q=capitals[city],[u,v]=seats[city].center;
  return [u+(x-q.i*840-300)/pixelsPerKm,v+(y-q.j*720-200)/pixelsPerKm]
 }
+// Local inspection uses the legacy frame only where its forward projection
+// really maps to this location. Never snap a neighbouring city's streets.
+export function streetPoint(x,y){
+ for(let city=0;city<10;city++){
+  const [u,v]=seats[city].center,q=capitals[city];
+  if(Math.abs(x-u)>8||Math.abs(y-v)>8)continue;
+  const a=q.i*840+300+(x-u)*pixelsPerKm,b=q.j*720+200+(y-v)*pixelsPerKm;
+  if(a>=0&&a<west*840&&nearestSeat(a,b)===city)return [a,b]
+ }
+ return [west*840+x*pixelsPerKm,y*pixelsPerKm]
+}
 export function nearestSeat(x,y){
  let best=Infinity,city=0;
  for(const q of capitals){

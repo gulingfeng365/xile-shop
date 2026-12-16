@@ -359,8 +359,8 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
   let lastFlight=start,releaseKeys;
   if(controls&&line.model!=null){
    const bar=add(flightHud,'div','');bar.className='flightControls';
-   const keys={j:'left',l:'right',i:'fast',k:'slow',u:'up',o:'down',p:'auto'};
-   for(const [n,name] of ['左转','右转','加速','减速','爬升','下降','自动返航线'].entries()){
+   const keys={j:'left',l:'right',i:'fast',k:'slow',u:'up',o:'down',...(line.model<3?{h:'hover'}:{}),p:'auto'};
+   for(const [n,name] of ['左转','右转','加速','减速','爬升','下降',...(line.model<3?['悬停 / 巡航']:[]),'自动返航线'].entries()){
     const key=Object.keys(keys)[n];
     btn(bar,name+' '+key.toUpperCase(),()=>controls.control(keys[key]))
    }
@@ -427,7 +427,7 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
     const landed=controls.step(Math.max(0,t-lastFlight)/1000),s=controls.state;
     lastFlight=t;
     progress.value=progress.max*Math.max(0,1-s.remaining/line.km);
-    phase.textContent=(s.auto?'自动':'手动')+' · 航向 '+s.course+'° / 目标 '+s.bearing+'° · '+s.remaining.toFixed(1)+' km · '+s.speed+' km/h · '+s.altitude+' m'+(s.remaining<2&&s.altitude>400?' · 请下降':'');
+    phase.textContent=(s.auto?'自动':'手动')+' · '+s.phase+' · 航向 '+s.course+'° / 目标 '+s.bearing+'° · '+s.remaining.toFixed(1)+' km · '+s.speed+' km/h · '+s.altitude+' m'+(s.remaining<2&&s.altitude>400?' · 请下降':'');
     if(landed&&t-start>=progress.max)next();
     return
    }

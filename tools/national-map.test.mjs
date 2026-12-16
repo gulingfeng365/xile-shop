@@ -141,3 +141,29 @@ test('archived road points have a surface tier, runways clear roads',()=>{
   for(let k=-2;k<=2;k+=.05)assert.equal(roadTier(seat.air[0]+k,seat.air[1]),-1)
  }
 });
+
+import {streetPoint} from '../site/city2d-nation.js';
+import {airPoint} from '../site/city2d-aviation.js';
+test('all helicopter gates resolve to their live block, hover and rejoin without skipping time',()=>{
+ for(const terminal of terminals.filter(t=>t.mode==='航空')){
+  const {city,i,j}=terminal;
+  const [x,y]=streetPoint(...airPoint(city,0));
+  assert.equal(Math.floor(x/840),i);
+  assert.equal(Math.floor((y+(y<0?0:160))/720),j);
+  assert.deepEqual(airPoint(city,3),seats[city].air);
+  const plan=flightPlan(city,city?0:1,0);
+  const c=pilot(plan);
+  c.control('hover');assert(!c.step(60));
+  assert.equal(c.state.remaining,plan.line.km);
+  assert(c.state.local);
+  c.control('fast');c.step(1);
+  assert.equal(c.state.speed,.2);
+  assert.ok(Math.abs(plan.line.km-c.state.remaining-.2*50/3600)<1e-6);
+  c.control('auto');assert(c.step(plan.line.seconds));
+  const direct=pilot(plan);
+  assert(!direct.step(plan.line.seconds-1));
+  assert.equal(direct.state.remaining,0);
+  assert(direct.state.local);
+  assert(direct.step(1))
+ }
+});

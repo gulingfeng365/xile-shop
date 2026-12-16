@@ -184,3 +184,9 @@ MOBILE=1 CITY_URL=http://127.0.0.1:3022 python tools/test-national-flight.py
 在 /open-world 前往甲区或乙区，个人出资建设的楼竣工后对所有街坊开放。首个在一楼服务台登记的玩家出资 120 元成为经营者，建设者和经营者可以不同。四种登记分别接入住房、市场、卫生和教育机构编号。经营者另有企业账户，订货从原三城上游及承运站结算，每批六份，按公路距离计算到货时间。营业期间可在柜台消费，NPC 也可按需求远程预约。没有为 63 市复制原有 180 名职工。
 
 在根目录运行 CITY_NATIONAL=1 node --test tools/national-*.test.mjs。用全新内存预览库运行 CITY_URL=http://127.0.0.1:3050 python tools/test-national-shop.py，手机验收加 MOBILE=1。长测 CITY_NATIONAL=1 node development/society/enterprise-soak.mjs 18000 为每市预置一个已竣工门店并增加首批上游备货，随后按共用 50 倍时钟校验资金和库存。此脚本不读取正式银行。
+
+### 直升机低空巡视
+
+三款直升机使用航站楼坐标。垂直起降和悬停期间，视角读取实时街区和建筑，巡航时回到全国概览。H 切换悬停或巡航，悬停后 I/K 以每小时 0.2 公里为一档增减速度，J/L 转向，P 重新沿当前位置飞往目的地。固定翼飞机继续使用郊外跑道。低空画面只绘制街景和部分动画，暂未绘制街上所有动态行人和车辆。
+
+浏览器检查用 tools/test-national-flight.py 以及 tools/test-national-airframes.py。后者将现用飞行绘制函数的 64 个方向样本逐个检查空白、重复和裁切，在 airframes.png 保存 16 个代表性投影。

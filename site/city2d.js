@@ -3,7 +3,7 @@ import {terminals as airTerminals} from './city2d-hubs.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
 import {shopCounter} from './city2d-enterprise.js';
 import {byDoor,districtSites,builds} from './city2d-development.js';
-import {nearestSeat,travelKm} from './city2d-nation.js';
+import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
@@ -705,6 +705,39 @@ function trainLandscape(t){
  });
  ctx.restore()
 }
+// Render low passes from live address tiles. Flight thumbnails have their
+// own bounded cache and never displace the full-resolution pedestrian art.
+function localFlight(leg,east,south,altitude,t){
+ if(!inland(east,south))return;
+ const [cx,cy]=streetPoint(east,south),center=world.at(cx,cy);
+ if(!center)return;
+ const {w,h}=size,images=leg.thumbnails??=new Map();
+ const scale=Math.max(w/2900,h/1850,.72/(1+altitude/420));
+ const left=cx-w/2/scale,right=cx+w/2/scale,top=cy-h/2/scale,bottom=cy+h/2/scale;
+ ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-cx,-cy);
+ const towers=[],actors=[];
+ for(let j=row(top);j<=row(bottom+skylineReach);j++)for(let i=column(left);i<=column(right);i++){
+  const tile=world.at(i*width,originY(j));
+  if(!tile)continue;
+  if(tile.towers)towers.push(tile);
+  if(tile.y>bottom)continue;
+  let image=images.get(tile);
+  if(!image){
+   image=tile.key?blockArt(tile,false,.5):back[0];
+   if(images.size>=30)images.delete(images.keys().next().value);
+   images.set(tile,image)
+  }
+  ctx.drawImage(image,tile.x,tile.y,width,560+tile.dy);
+  animateBlock(ctx,tile,t,undefined,actors)
+ }
+ for(const actor of actors)actor.draw();
+ for(const tile of towers)for(const lot of tile.towers){
+  if(tile.y+lot.v-towerExtent(lot)<=bottom)drawElevation(ctx,tile,lot,Infinity,Infinity,hour()>=19||hour()<6)
+ }
+ ctx.restore();
+ canvas.dataset.flightGround=String(center.key);
+ return center.terminal?.name||center.area||'银杏路'
+}
 function draw(t){
   const scene=society?.street();
   if(scene){
@@ -729,7 +762,8 @@ function draw(t){
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   if(passage?.leg.controls&&!passage.leg.inside&&!scene){
-   flyover(ctx,w,h,t,passage.leg,seats,aerialRoads,land);
+   delete canvas.dataset.flightGround;
+   flyover(ctx,w,h,t,passage.leg,seats,aerialRoads,land,localFlight);
    return
   }
   cam.apply(ctx);
@@ -2204,7 +2238,7 @@ function boardPassenger(leg){
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
   clearInput();path=[];nav='';passage=null;
-  delete canvas.dataset.cabin;delete canvas.dataset.passenger;
+  delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;
   worldViewport.classList.remove('riding','onTrain');
   locationId='street';lastPaint=''
  };
@@ -2806,8 +2840,9 @@ society=connect(({i,j,id,name},navigate)=>{
   if(firms.length!==companyList.length||firms.some((f,i)=>f.sites?.length!==companyList[i]?.sites?.length))invalidateRoutines(world);
   companyList=firms;
   refreshMeetings(projects);
-  if(indoor())return;
+  if(indoor()&&!passage?.leg.controls)return;
   world.syncSites(development);world.syncFronts(firms);
+  if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){
     if(!walkable(x,y))[x,y]=street['stop'+current.key];

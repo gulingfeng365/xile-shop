@@ -6,13 +6,13 @@ const faces=[];
 function panel(color,points){
  faces.push({color,points})
 }
-function shell(sections,colors){
+function shell(sections,colors,target=faces){
  const rings=sections.map(([x,y,z,w,h])=>Array.from({length:12},(_,i)=>{
   const a=i*Math.PI/6;return [x,y+Math.sin(a)*w,z+Math.cos(a)*h]
  }));
  for(let k=1;k<rings.length;k++)for(let i=0;i<12;i++){
   const j=(i+1)%12,a=rings[k-1],b=rings[k];
-  panel(colors[Math.min(i,11-i)], [a[i],a[j],b[j],b[i]])
+  target.push({color:colors[Math.min(i,11-i)],points:[a[i],a[j],b[j],b[i]]})
  }
 }
 const alloy=['#e6f4eb','#b9d3d9','#86a6b7','#55778c','#385769','#254157'];
@@ -63,15 +63,21 @@ for(const [x,y,w,h] of [[-34,-7,4,14],[-24,-7,4,14],[-34,-7,14,3],[-34,4,14,3],[
  panel(ink,[[x,y,17],[x+w,y,17],[x+w,y+h,17],[x,y+h,17]])
 }
 export function jet(c,heading,bank=0,compact=false){
+ render(c,heading,bank,compact,faces,3)
+}
+function projection(heading,bank,compact){
  const co=Math.cos(heading),si=Math.sin(heading),cb=Math.cos(bank),sb=Math.sin(bank);
  const pitch=compact?.37:.6,vertical=Math.sqrt(1-pitch*pitch);
- const project=([x,y,z])=>{
+ return ([x,y,z])=>{
   const v=y*cb-z*sb,h=z*cb+y*sb,depth=x*si+v*co;
   return [x*co-v*si,pitch*depth-vertical*h,vertical*depth+pitch*h]
  };
+}
+function render(c,heading,bank,compact,mesh,model){
+ const project=projection(heading,bank,compact);
  // Per-pixel depth avoids a far wing painting over the canopy during a
  // turn. Cache settled bearings and quantise only the short bank animation.
- const key=[heading.toFixed(4),Math.round(bank*32),compact].join('/');
+ const key=[model,heading.toFixed(4),Math.round(bank*32),compact].join('/');
  let sprite=sprites.get(key);
  if(!sprite){
   sprite=document.createElement('canvas');
@@ -93,7 +99,7 @@ export function jet(c,heading,bank=0,compact=false){
     pixels.data[k*4+2]=paint&255;pixels.data[k*4+3]=255
    }
   }
-  for(const face of faces){
+  for(const face of mesh){
    const pts=face.points.map(p=>{
     const [x,y,z]=project(p);
     return [width/2+2*x,height/2+2*y,z]
@@ -106,4 +112,86 @@ export function jet(c,heading,bank=0,compact=false){
   sprites.set(key,sprite)
  }
  c.drawImage(sprite,82,-36,280,210)
+}
+
+// Continuous shell sections for the three rotorcraft. The high-visibility
+// cabin, rescue stretcher fairings and long transport bay share a renderer.
+function rotorcraft(model){
+ const mesh=[],coat=[
+  ['#fff0ac','#ffcb56','#e79125','#bd531e','#894332','#452f37'],
+  ['#fff3dc','#ffb798','#e54831','#b42129','#792335','#432134'],
+  ['#cad99b','#99ae7b','#6a8d65','#496447','#32493e','#1d3734']
+ ][model];
+ const body=(rows,paint)=>shell(rows,paint,mesh);
+ const face=(color,...points)=>mesh.push({color,points});
+ const long=model===2?16:0;
+ body([[-128,0,17,0,0],[-123,0,16,4,4],[-92,0,12,6,5],[-48,0,6,9,9],[-25,0,4,14,13]],coat);
+ body([[-59-long,0,5,0,0],[-44-long,0,5,14,14],[-32-long,0,2,23,20],
+  [-18-long,0,0,26,25],[23,0,0,26,25],[48,0,-2,23,21],[65,0,-6,17,15],[74,0,-8,10,9],[78,0,-9,0,0]],coat);
+ body([[19,0,7,20,12],[29,0,8,25,16],[45,0,6,23,16],[56,0,4,21,14],[68,0,0,15,10],[75,0,-4,7,4],[76,0,-5,0,0]],glass);
+ body([[-44-long,0,17,0,0],[-35-long,0,19,15,9],[0,0,20,16,10],[19,0,17,7,7],[26,0,14,0,0]],model===1?alloy:coat);
+ for(const s of [-1,1]){
+  const panel=(color,...points)=>face(color,...points.map(([x,y,z])=>[x,s*y,z]));
+  panel(ink,[-126,1,13],[-132,1,42],[-123,1,43],[-103,1,14]);
+  panel(coat[1],[-129,1.2,37],[-130,1.2,41],[-123,1.2,41],[-120,1.2,37]);
+  panel(coat[2],[-115,1,14],[-121,26,14],[-113,26,14],[-97,2,14]);
+  panel('#f8efcb',[-121,23,14.5],[-121,26,14.5],[-113,26,14.5],[-111,23,14.5]);
+  panel(ink,[25,26,-4],[26,26,8],[29,13,23],[25,12,24],[22,25,9],[22,26,-4]);
+  panel(ink,[33,1,25],[57,1,20],[75,1,0],[65,1,11]);
+  panel('#efffff',[39,13,20],[42,14,20],[58,13,14],[53,13,17]);
+  panel('#ffedc3',[-29-long,25,-7],[24,26,-7],[24,25,-11],[-28-long,24,-11]);
+  for(let x=4;x>=-18-long;x-=17){
+   panel(ink,[x,27,-3],[x,27,11],[x+3,25,15],[x+14,25,15],[x+14,27,-3]);
+   panel('#3283a4',[x+1,27.5,-1],[x+1,27.5,10],[x+4,25.5,13],[x+13,25.5,13],[x+13,27.5,-1]);
+   panel('#97dcdd',[x+2,28,4],[x+2,28,10],[x+4,26,13],[x+12,26,13]);
+   panel(ink,[x+9,27,-5],[x+14,27,-5],[x+14,27,-7],[x+9,27,-7])
+  }
+  for(let i=0;i<5;i++){
+   const x=-32-long+4*i;
+   panel(ink,[x,15,23],[x+2,15,23],[x+4,11,28],[x+2,11,28])
+  }
+  for(const x of [-24-long,33]){
+   panel(ink,[x,16,-16],[x+4,16,-16],[x+9,27,-34],[x+4,27,-34]);
+   panel('#8aa7aa',[x,17,-16],[x+1,17,-16],[x+6,28,-34],[x+4,28,-34])
+  }
+  body([[-47-long,s*27,-34,0,0],[-44-long,s*27,-34,2,2],[48,s*27,-34,2,2],[59,s*27,-29,1,2],[62,s*27,-26,0,0]],dark);
+  if(model===1){
+   body([[-40,s*26,-16,0,0],[-31,s*26,-16,6,6],[18,s*26,-16,6,6],[25,s*26,-16,0,0]],alloy);
+   panel('#d83230',[-16,32.5,-14],[-5,32.5,-14],[-5,32.5,-18],[-16,32.5,-18]);
+   panel('#d83230',[-12,32.5,-11],[-9,32.5,-11],[-9,32.5,-21],[-12,32.5,-21])
+  }
+  panel(ink,[-6,3,25],[1,3,25],[1,3,40],[-6,3,40])
+ }
+ body([[-13,0,39,0,0],[-7,0,39,8,3],[3,0,39,8,3],[8,0,39,0,0]],blue);
+ return mesh
+}
+const helicopters=[0,1,2].map(rotorcraft);
+export function helicopter(c,t,model,heading,bank,compact){
+ const project=projection(heading,bank,compact);
+ c.save();c.translate(0,Math.sin(t*.003)*1.6);
+ const tail=()=>{
+  c.save();
+  const [x,y]=project([-120,-5,24]);
+  c.translate(x+222,y+69);c.scale(Math.max(.17,Math.abs(Math.cos(heading))),1);
+  c.rotate(-t*.029);c.fillStyle=ink;
+  for(let i=0;i<3;i++){c.rotate(Math.PI*2/3);c.fillRect(-1.8,0,3.6,17);c.fillStyle=orange;c.fillRect(-1.8,14,3.6,3);c.fillStyle=ink}
+  c.restore()
+ };
+ const far=Math.cos(heading)>0;
+ if(far)tail();
+ render(c,heading,bank,compact,helicopters[model],model);
+ if(!far)tail();
+ const [x,y]=project([-3,0,41]),[a,b]=project([97,0,41]),[u,v]=project([-3,100,41]);
+ c.save();c.transform((a-x)/100,(b-y)/100,(u-x)/100,(v-y)/100,222+x,69+y);
+ c.fillStyle='#a3dada28';c.beginPath();c.arc(0,0,118,0,Math.PI*2);c.fill();
+ c.rotate(t*.015);
+ for(let i=0;i<4;i++){
+  c.rotate(Math.PI/2);
+  for(const [alpha,theta] of [[.15,-.18],[.3,-.09],[.94,0]]){
+   c.save();c.rotate(theta);c.globalAlpha=alpha;
+   c.fillStyle=ink;c.fillRect(0,-3,116,6);c.fillStyle='#ffcd59';c.fillRect(105,-3,8,6);c.restore()
+  }
+ }
+ c.fillStyle='#ffd37a';c.beginPath();c.arc(0,0,5,0,Math.PI*2);c.fill();
+ c.restore();c.restore()
 }

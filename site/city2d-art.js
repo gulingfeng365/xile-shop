@@ -509,9 +509,9 @@ function townGround({place:{city,bend,n,promenade,canal}}){
     for(let k=0;k<4;k++)planter(15,55+k*32,78);
   }
 }
-export function blockArt(block,flat=false){
+export function blockArt(block,flat=false,resolution=2){
   const b=document.createElement('canvas'),{dy}=block;
-  b.width=1680;b.height=2*(560+dy);c=b.getContext('2d');c.scale(2,2);seed=734+block.key;
+  b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;
   if(flat&&!block.key){outside(true);return b}
   if(block.avenue){
    boulevard(c,block,flat);roadDetails(c,block);
@@ -563,7 +563,7 @@ export function blockArt(block,flat=false){
         for(let i=0;i<6;i++){r(u-105,v-113+i*19,210,16,'#af7746',6);for(let j=0;j<15;j++)o(u-97+j*14,v-110+i*19,6,5,i%2?'#f1bf49':'#79a544')}
       }else if(terrain!=='forest')for(let j=0;j<3;j++)planter(u-76,v-85+j*32,152);
     }
-    for(let i=0;i<86;i++){const x=rand()*840,y=rand()*b.height/2;if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
+    for(let i=0;i<86;i++){const x=rand()*840,y=rand()*(560+dy);if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
   }
   if(flat)return b;
   for(const t of block.trees)seasonalTree(...t,block.climate);
