@@ -78,16 +78,66 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "session": "/root/geo01_boundary",
+          "task": "GEO-01",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo02_settlements",
+          "task": "GEO-02",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo03_terrain",
+          "task": "GEO-03",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo04_hydrology",
+          "task": "GEO-04",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo05_ecology",
+          "task": "GEO-05",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        },
+        {
+          "session": "/root/geo06_transport_index",
+          "task": "GEO-06",
+          "model": "gpt-6-luna",
+          "effort": "max",
+          "state": "running"
+        }
+      ],
       "branchPlan": "team/geo-v1",
       "worktreePlan": "../xl-GEO",
-      "worktree": null,
-      "branch": null,
+      "worktree": "/workspace/xl-GEO",
+      "branch": "team/geo-v1",
       "modules": [
         "Space"
       ],
-      "current": null,
+      "current": [
+        "GEO-01",
+        "GEO-02",
+        "GEO-03",
+        "GEO-04",
+        "GEO-05",
+        "GEO-06"
+      ],
       "queue": [
         "GEO-01",
         "GEO-02",
@@ -96,10 +146,10 @@
         "GEO-05",
         "GEO-06"
       ],
-      "state": "待新对话接管",
+      "state": "正在开发",
       "lastCommit": null,
       "pr": null,
-      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。"
+      "blockers": "边界、分区和产业仍候选。水系是骨架，地形样点不能直接提供施工坡度，桥隧净空需复验。 当前工具不暴露主代理的实际模型/推理档或持久会话 ID；六名本地子代理均由调用参数指定 gpt-6-luna/max，实际并发 6。"
     },
     {
       "id": "CITY",
