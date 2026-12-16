@@ -2,7 +2,7 @@ import {coreX,coreY} from "./city2d-grid.js";
 import {localDay,hobbies,favorite} from './city2d-leisure.js';
 import {capitals,cityNames,localJob} from './city2d-cities.js';
 import {originY,width} from './city2d-region.js';
-import {industries} from './city2d-jobs.js';
+import {jobAt,shiftIssue} from './city2d-jobs.js';
 
 // Each actor can start any activity independently. The engine supplies
 // location and employment, never the command sent by the client.
@@ -58,8 +58,8 @@ export function posting(city,slot,day){
  return {title,task,number,labels:[0,1,2].map(i=>'交付 '+(number+(day+slot+city+i)%3)+' 号')}
 }
 export function eventAt(firm,role){
- const [news,solve]=problems[firm.sector];
- return {title:industries[firm.sector].jobs[role].title,news,solve}
+ const [news,solve]=shiftIssue(firm)||problems[firm.sector];
+ return {title:jobAt(firm,role).title,news,solve}
 }
 export function contactLine(person,topic,tone,known){
  const where=person.destination||cityNames[person.city],job=person.job||'街坊';

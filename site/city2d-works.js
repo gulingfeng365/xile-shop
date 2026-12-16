@@ -128,7 +128,7 @@ export function workPanel({world,x,y,data,send,travel,select}){
    const args={i,j,slot};
    if(record&&record.phase!=='done'){
     add('p',plans[record.kind].name+' · '+(record.phase==='requested'?'待派工':'施工中')+' · '+record.builder,box);
-    if(record.phase==='requested'&&data.firms[data.me.firm]?.city===city&&data.firms[data.me.firm]?.sector===0){
+    if(record.phase==='requested'&&!data.firms[data.me.firm]?.publicOffice&&data.firms[data.me.firm]?.city===city&&data.firms[data.me.firm]?.sector===0){
      add('button','路政派工',box).onclick=()=>submit({...args,op:'dispatch',number:record.number})
     }
     return

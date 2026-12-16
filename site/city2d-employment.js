@@ -1,7 +1,7 @@
 import {census} from './city2d-employment-data.js';
 import {seats} from './city2d-nation-data.js';
 import {national} from './city2d-grid.js';
-import {industries,towns} from './city2d-jobs.js';
+import {jobAt,industries,towns} from './city2d-jobs.js';
 
 // Candidate workplace sizes, not a register of real organisations. The
 // district's occupied posts and vacancies are conserved independently.
@@ -119,7 +119,7 @@ export function registryPanel(parent,city,data,join,selectFirm){
   results.replaceChildren();
   const row=byCity[city].find(r=>r.id===active.district&&r.sector===active.sector);
   const {units,slots,workers}=scaleOf(row,data.labour);
-  const mask=active.sector<3;
+  const mask=active.sector===1||active.sector===2;
   add(results,'p',units+' 家单位 · '+workers+' 名在岗 · '+(slots-workers)+' 个空缺'+(mask?' · 公职请在下方对应部门报名':''));
   if(active.start>=units)active.start=0;
   const page=add(results,'input');page.type='number';page.min='1';page.max=String(Math.ceil(units/6));
@@ -136,8 +136,8 @@ export function registryPanel(parent,city,data,join,selectFirm){
    add(line,'strong',unit.name);add(line,'p',unit.ownership+' · '+unit.form+' · '+unit.staff+' 人在岗 · 编制 '+unit.slots+' 人');
    if(i>=0)add(line,'button','查看单位').onclick=()=>selectFirm(i);
    else if(!mask&&unit.staff<unit.slots&&unit.slots>=5){
-    const role=industries[unit.sector].jobs[0];
-    const b=add(line,'button','应聘'+role.title+' · '+role.pay+' 元 / 班');
+    const role=jobAt(unit,0);
+    const b=add(line,'button',(unit.sector===0?'公务员招考 · ':'应聘')+role.title+' · '+role.pay+' 元 / 班');
     b.onclick=async()=>{b.disabled=true;try{await join(row.key,n)}finally{b.disabled=false}}
    }else if(!mask)add(line,'small',unit.slots<5?'小微单位，暂未设完整班组':'本期满员')
   }

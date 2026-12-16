@@ -3,7 +3,7 @@ import {inCustody} from '../../site/city2d-law.js';
 import {schools,stages,requirements,tracks,subjects} from '../../site/city2d-schools.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {national} from '../../site/city2d-grid.js';
-import {industries,shiftMs} from '../../site/city2d-jobs.js';
+import {jobAt,industries,shiftMs} from '../../site/city2d-jobs.js';
 
 const papers=[
  ['三角形内角和是多少度？','180','90','360'],
@@ -127,7 +127,7 @@ export function schooling(s,p,a,spot,check){
 function jobPaper(f,e,civil){
  if(civil)return civic[e.done];
  if(e.done)return papers[e.done+1];
- return ['哪项属于本岗职责？',industries[f.sector].jobs[e.role].duty,'私自更改工时','替别人签字']
+ return ['哪项属于本岗职责？',jobAt(f,e.role).duty,'私自更改工时','替别人签字']
 }
 export function examination(s,p,f,a,check){
  if(a.op==='cancel'&&p.exam){delete p.exam;return '已取消考核'}

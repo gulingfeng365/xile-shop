@@ -1,3 +1,4 @@
+import {jobAt} from './city2d-jobs.js';
 import {schools} from './city2d-schools.js';
 import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
@@ -53,7 +54,7 @@ function staff(lot,night,x,y){
   }
   if(lot.sector===1){p.hat=true;p.color='#325a7c'}
   if(lot.sector!=null){
-    const i=lot.firm??(lot.city*12+lot.sector),role=night?1:0,job=industries[lot.sector].jobs[role];
+    const i=lot.firm??(lot.city*12+lot.sector),role=night?1:0,job=jobAt(lot,role);
     return Object.assign(p,resident(i,role),{job:job.title,greeting:'今天我负责'+job.duty+'。',reply:'到服务台可以应聘，空班由我们补上。'})
   }
   if(night){
@@ -261,7 +262,7 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
   add(role,520,d>0?140+dist:428-dist,0,step);
   for(const p of people.slice(1)){p.id='guest-'+floor+'-'+p.id;schoolYear(p,lot)}
   if(floor===3&&lot.sector!=null&&!lot.tower){
-    const job=industries[lot.sector].jobs[4];
+    const job=jobAt(lot,4);
     Object.assign(people[0],resident(lot.firm??(lot.city*12+lot.sector),4),{job:job.title,greeting:'上楼来办事吗？',reply:'这里可以查看本单位的办理记录。'})
   }
   if(lot.tower&&floor>2){
@@ -306,7 +307,7 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
   const phase=room?(floor===3?'office':floor===1?'lobby':'none'):'street';
   for(const q of f.crew){
    if(q.detained||q.resting||residentLocation(f,q)!==phase)continue;
-   const role=q.index%5,job=industries[f.sector].jobs[role];
+   const role=q.index%5,job=jobAt(f,role);
    const p=person(41000+q.index,role,'office',0,0,0,0);
    const [dist,d,step]=leg(clock/1000+role*5.6,80,17+role*2);
    const delta=d>0?dist:80-dist;

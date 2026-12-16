@@ -23,7 +23,7 @@ export function settleWorks(s,now){
 }
 function authorized(s,p,city){
  const f=s.firms[p.firm];
- return f?.open&&!f.sealed&&f.city===city&&f.sector===0&&!p.suspended
+ return f?.open&&!f.publicOffice&&!f.sealed&&f.city===city&&f.sector===0&&!p.suspended
 }
 export function worksOrder(s,p,a,spot,check){
  const {i,j,slot,kind}=a;

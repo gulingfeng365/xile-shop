@@ -7,7 +7,7 @@ import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
-import {towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
+import {jobAt,towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
 import {railAction} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
@@ -252,7 +252,7 @@ function runPeriod(s){
   const substitute=s.npcs.slice(who,who+5).findIndex(n=>n.coverUntil===s.tick);
   let role=substitute>=0?substitute:s.tick%5;
   while(present.some(p=>p.role===role))role=(role+1)%5;
-  const npc=s.npcs[who+role],job=sectors[f.sector].jobs[role];
+  const npc=s.npcs[who+role],job=jobAt(f,role);
   const source=supply(s,f);
   if(!canMake(f,source)||f.cash<32+job.pay||f.stock>=(f.owner?4:20)*f.branches){
    npc.memory='等待资金、原料或出货';continue
@@ -306,7 +306,7 @@ function leave(s,id,p){
 }
 export function act(s,id,a,payout,spot,peers=[]){
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
- const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=industry?.jobs[p.role];
+ const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
  check(!inCustody(p.armory?.case)||a.type==='armory','请先完成拘留');
@@ -463,11 +463,14 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'exam':message=examination(s,p,f,a,check);break;
  case 'registry':{
   const unit=establishment(a.key,a.number,s.labour);
-  check(unit&&unit.slots>=5&&unit.sector>=3,'请选择开放招聘且设有完整班组的单位');
+  check(unit&&unit.slots>=5&&(unit.sector===0||unit.sector>=3),'请选择开放招聘且设有完整班组的单位');
   check(!s.firms.some(f=>f.registry===unit.id),'该单位已在招聘列表中');
   check(unit.staff<unit.slots&&s.reserve>=500,'本期没有空缺');
   check(!s.people[id].work,'请先完成当前班次');
-  const firm=newBusiness(s,unit.city,unit.sector,unit.name,'registry:'+unit.id);
+  check(!p.exam,'请先完成已报名的考核');
+  const office=unit.sector===0;
+  const firm=newBusiness(s,unit.city,unit.sector,unit.name,office?null:'registry:'+unit.id);
+  if(office){delete firm.privateOwner;firm.publicOffice=true}
   s.reserve-=500;firm.registry=unit.id;firm.market=a.key;firm.number=a.number;
   firm.positions=unit.slots;firm.ownership=unit.ownership;firm.form=unit.form;
   firm.contract=unit.city*12+sectors[unit.sector].input;
@@ -478,7 +481,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   return act(s,id,{type:'apply',firm:index,role:0},payout,spot,peers)
  }
  case 'apply':{
-  const j=sectors[f?.sector]?.jobs[a.role];
+  const j=jobAt(f,a.role);
   check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
   check(!f.staff.some(k=>s.people[k].role===a.role),'岗位已有人任职');
   check(j.requires||!requirements(f,a.role,p).pass||p.certificates?.[a.firm+'-'+a.role],'请先通过岗位考核');
@@ -562,7 +565,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'order':{
   check(validFirm(f)&&f.sector>=3&&!s.cases.some(c=>!c.result&&c.target===a.firm),'已有案件或目标不可查');
   const direct=a.type==='order',base=f.city*12;
-  check(!direct||current?.city===f.city&&current.sector<=1&&job.requires&&validFirm(current));
+  check(!direct||current?.city===f.city&&!current.publicOffice&&current.sector<=1&&job.requires&&validFirm(current));
   check(!direct||!s.cases.some(c=>c.boss===id&&!c.result),'请先完成当前调查');
   check(direct||p.nextComplaint==null||s.tick>=p.nextComplaint,'每个游戏日可投诉一次');
   if(!direct)p.nextComplaint=s.tick+6;

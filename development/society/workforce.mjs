@@ -15,7 +15,7 @@ const roster=(s,i)=>s.npcs.slice(i*5,i*5+5);
 const ballot=(s,i)=>roster(s,i).filter(n=>n.funds>=65&&n.trust>=55);
 export function succession(s,i){
  const f=s.firms[i];
- if(f.open||i<baseFirms||f.sealed)return null;
+ if(f.open||i<baseFirms||f.publicOffice||f.sealed)return null;
  const bank=s.firms[12*f.city+3];
  const due=Math.max(0,f.debt-f.cash);
  const votes=ballot(s,i).length;

@@ -1,11 +1,12 @@
-import {qualify} from '../development/society/test-applicant.mjs';
+import {eventAt} from '../site/city2d-life.js';
+import {qualify,answerFor} from '../development/society/test-applicant.mjs';
 import {test as run} from 'node:test';
 import assert from 'node:assert/strict';
 import {national} from '../site/city2d-grid.js';
 import {markets,totals,scaleOf,establishment,employmentTick} from '../site/city2d-employment.js';
 import {census} from '../site/city2d-employment-data.js';
 import {create,act,advance,view} from '../development/society/model.mjs';
-import {address,towns,baseFirms,fixedWorkers,shiftMs,frontage} from '../site/city2d-jobs.js';
+import {jobAt,address,towns,baseFirms,fixedWorkers,shiftMs,frontage} from '../site/city2d-jobs.js';
 import {region,simulate,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {atWork} from '../development/society/attendance.mjs';
@@ -74,4 +75,31 @@ test('district employer opens once, hires, trades, retains its physical door and
  const material=s.firms[f.contract],stock=material.stock;
  act(s,'a',{type:'start'},null,spot);act(s,'a',{type:'duty'},null,spot);
  assert.equal(material.stock,stock-1);assert.equal(f.stock,2)
+});
+test('district offices require civil exams and cannot exercise citywide powers',()=>{
+ const s=create(0),row=markets.find(q=>q.sector===0);
+ act(s,'clerk',{type:'registry',key:row.key,number:0});
+ const p=s.people.clerk,firm=p.exam.firm,f=s.firms[firm];
+ assert.equal(f.publicOffice,true);assert.equal(f.owner,null);
+ assert.throws(()=>act(s,'clerk',{type:'apply',firm,role:0}));
+ while(p.exam)act(s,'clerk',{type:'exam',op:'answer',firm,role:0,...answerFor(p.exam.question)});
+ act(s,'clerk',{type:'apply',firm,role:0});
+ const spot={room:frontage(f.city,f.sites[0]).id+':1',x:420,y:250};
+ const go=type=>act(s,'clerk',{type,firm,role:0},null,spot);
+ go('start');go('duty');
+ for(let t=1;t<=24;t++){s.now=t*shiftMs/24;go('pulse')}
+ assert.equal(go('pay'),12);
+ p.role=4;assert.equal(view(s,'clerk').law.canEnact,false);
+ assert.equal(view(s,'clerk').firms[firm].publicOffice,true)
+});
+test('local duties and shift incidents reflect the actual workplace',()=>{
+ for(const [form,sector,duty] of [['超市',6,'理货补架'],['便利店',6,'补齐早餐货架'],['政务站',0,'受理经营申请']]){
+  const f={form,sector};
+  assert.equal(jobAt(f,0).duty,duty);
+  for(let i=0;i<5;i++){
+   const event=eventAt(f,i);
+   assert.ok(event.title&&event.news&&event.solve);
+   assert.notEqual(event.news,eventAt({sector},i).news)
+  }
+ }
 });

@@ -92,7 +92,7 @@ export function expand(world,years,register,survey=false){
     for(const [firm,f] of firms.entries())for(const index of f.sites||[]){
       const {i,j,slot,id}=frontage(f.city,index),key=blockKey(i,j);
       if(!next.has(key))next.set(key,[]);
-      next.get(key)[slot]={id,firm,sector:f.sector,city:f.city,
+      next.get(key)[slot]={id,firm,form:f.form,sector:f.sector,city:f.city,
         name:f.name+(index!==f.sites[0]?'分店':''),closed:!f.open||!!f.sealed}
     }
     for(const [key,entries] of next){
@@ -173,10 +173,10 @@ export function expand(world,years,register,survey=false){
         }
       }
     }
-    shops.get(key)?.forEach(({id,firm,sector,city,name,closed},slot)=>{
+    shops.get(key)?.forEach(({id,firm,sector,city,name,closed,form},slot)=>{
       const plot=plots[slot];
       plot.plot.plotId=id;
-      plot.b={firm,sector,city,name,closed,use:industries[sector].use,height:sector===6?94:168}
+      plot.b={firm,sector,city,name,closed,form,use:industries[sector].use,height:sector===6?94:168}
     });
     const area=!place&&!center&&!harbor&&!shops.has(key)&&areaAt(i,j);
     const plan=area?districtPlan(i,j,area,plots,hash(key)):place;

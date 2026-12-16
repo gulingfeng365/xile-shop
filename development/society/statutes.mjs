@@ -19,7 +19,7 @@ export function codeView(s,p){
 }
 function canEnact(s,p){
  const office=s.firms[p.firm];
- return office?.sector===0&&p.role===4&&!p.suspended&&office.owner==null;
+ return office?.sector===0&&!office.publicOffice&&p.role===4&&!p.suspended&&office.owner==null;
 }
 export function enact(s,p,a,check,log){
  check(canEnact(s,p),'需要在任市长身份');

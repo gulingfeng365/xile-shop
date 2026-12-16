@@ -17,7 +17,7 @@ import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,used
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
-import {industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage} from './city2d-jobs.js';
+import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
@@ -413,7 +413,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(me.bag?.[6])action(box,'捐一份餐','donate',args);
     if(me.bag?.[7])action(box,'用面粉做点心','cook',args);
     if(!me.bag?.[6]&&!me.bag?.[7])button(box,'去市集备货',()=>show(5));
-    if(employer?.city===city&&employer.sector===0&&me.role>=2&&work?.done&&!x.grant)
+    if(employer?.city===city&&!employer.publicOffice&&employer.sector===0&&me.role>=2&&work?.done&&!x.grant)
       action(box,'拨付公款 60','grant',args);
     firms.forEach((f,i)=>{if(f.mine&&f.open&&!f.sealed&&!x.sponsors.includes(i))
      action(box,f.name+' 赞助 40','sponsor',{...args,firm:i})});
@@ -525,7 +525,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }));
    else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
-    s.jobs.forEach((j,i)=>{
+    s.jobs.forEach((_,i)=>{
+     const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
      const rule=requirements(f,i,me),passed=me.certificates?.[firm+'-'+i];
      const needs=!j.requires&&rule.pass&&!passed;
@@ -573,7 +574,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(sector>=3&&f.open){
      action(r,'投诉企业','complain',{firm});
-     if(employer?.city===city&&employer.sector<2&&industries[employer.sector].jobs[me.role].requires){
+     if(employer?.city===city&&!employer.publicOffice&&employer.sector<2&&industries[employer.sector].jobs[me.role].requires){
       const order=card('下达调查令','普通调派 2 人和 1 辆车，扩大调派 8 人和 4 辆车。无依据下令可能被追责。');
       for(const formal of [true,false])for(const large of [false,true])
        action(order,(formal?'书面':'口头')+(large?' · 64':' · 16'),'order',{firm,formal,large})
@@ -632,7 +633,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const entry of life.record.slice(0,4))el(box,'p',entry)
    }
    if(employer){
-    const j=industries[employer.sector].jobs[me.role];
+    const j=jobAt(employer,me.role);
     const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时，约 4 分 48 秒。离线暂停计时。');
     button(box,'去单位',()=>{
      if(!employer.sites)return visit(employer.city,employer.sector);

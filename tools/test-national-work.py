@@ -1,5 +1,5 @@
 """On a fresh national preview, hire through the real district directory."""
-import os,time
+import os,re,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 out=Path(os.environ.get('LIFE_DIR','/tmp/work'))
@@ -28,7 +28,15 @@ with sync_playwright() as pw:
         dialog.locator('summary:has-text("按区查单位")').click()
         p.wait_for_timeout(800)
         p.screenshot(path=out/('jobs-'+city+'.png'))
-        dialog.locator('details button:has-text("应聘店员"):visible').first.click()
+        if os.getenv('CIVIL'):
+            dialog.locator('details [aria-label="单位行业"]').select_option('0')
+            dialog.locator('details button:has-text("公务员招考"):visible').first.click()
+            for answer in ['一次告知缺项','申报并回避','按职权和必要范围处理','核验凭据和用途']:
+                choose(answer)
+            choose('应聘')
+            choose('我的')
+        else:
+            dialog.locator('details button:has-text("应聘店员"):visible').first.click()
         choose('去单位')
         p.wait_for_selector('#game[data-near^=front]',timeout=900000)
         p.click('#action')
@@ -40,7 +48,9 @@ with sync_playwright() as pw:
         p.click('#rides button:has-text("岗位与企业")')
         choose('我的')
         choose('接班')
-        choose('烘烤面包')
+        duty=dialog.locator('button:visible').filter(has_text=re.compile('^(烘烤面包|准备午市套餐|补齐早餐货架|分拣当日鲜蔬|理货补架|走访服务家庭|受理经营申请|登记新办企业)$')).first
+        print(duty.inner_text(),flush=True)
+        duty.click()
         dialog.get_by_text('任务已完成',exact=False).first.wait_for()
         p.screenshot(path=out/('work-'+city+'.png'))
         print('At work',city,p.locator('#game').get_attribute('data-location'),flush=True)

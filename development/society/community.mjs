@@ -124,7 +124,7 @@ export function communityAction(s,id,p,a,tools){
   p.bag[item]--;score=item===7&&local?.sector===6?3:2;
   message=item===7?'现场用面粉烘烤点心':'送来一份营养餐'
  }else if(a.type==='grant'){
-  check(local?.city===x.city&&local.sector===0&&p.role>=2&&p.work?.done&&!x.grant&&s.treasury>=60);
+  check(local?.city===x.city&&local.sector===0&&!local.publicOffice&&p.role>=2&&p.work?.done&&!x.grant&&s.treasury>=60);
   const provider=s.firms[x.city*12+definitions[kind].sector];
   check(provider.open&&!provider.sealed);
   provider.cash+=60;s.treasury-=60;x.grant=true;

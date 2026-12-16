@@ -97,7 +97,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
         lot.levels=Math.max(base,Math.round(b.height/68))
       }
       if(b?.officeCode)lot.officeCode=b.officeCode;
-      if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,closed:b.closed});
+      if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,form:b.form,closed:b.closed});
       if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});
       block.lots.push(lot);
       if(b){
