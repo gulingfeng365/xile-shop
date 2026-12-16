@@ -63,7 +63,10 @@
         "SHARK-03",
         "SHARK-04",
         "SHARK-05",
-        "SHARK-06"
+        "SHARK-06",
+        "XL-01-R2-SHARK-01",
+        "XL-01-R2-SHARK-02",
+        "XL-01-R2-SHARK-03"
       ],
       "state": "第一轮隔离回归完成，待跨队集成；未部署",
       "lastCommit": "9668cc4c329a16e5cc03f81a17854769d046e0cc",
@@ -144,7 +147,8 @@
         "GEO-03",
         "GEO-04",
         "GEO-05",
-        "GEO-06"
+        "GEO-06",
+        "XL-01-R2-GEO"
       ],
       "state": "六岗首轮与主代理全量复核完成；PR #25 为草稿，待 SHARK 审查；未生产写入。",
       "lastCommit": "a55711e9f95837103401fc258bec5079867f55d1",
@@ -236,7 +240,8 @@
         "CITY-03",
         "CITY-04",
         "CITY-05",
-        "CITY-06"
+        "CITY-06",
+        "XL-01-R2-CITY"
       ],
       "state": "六岗已并行提交并由主代理整合；PR #22 为草稿待审查，未发布。",
       "lastCommit": "18a4a7a2ab59ecf1ef0d79001f556afff71e421f",
@@ -268,7 +273,8 @@
         "MACRO-03",
         "MACRO-04",
         "MACRO-05",
-        "MACRO-06"
+        "MACRO-06",
+        "XL-01-R2-MACRO"
       ],
       "state": "待新对话接管",
       "lastCommit": null,
@@ -379,7 +385,8 @@
         "LIFE-03",
         "LIFE-04",
         "LIFE-05",
-        "LIFE-06"
+        "LIFE-06",
+        "XL-01-R2-LIFE"
       ],
       "state": "LIFE-01 至 LIFE-06 首轮实现已推送并提交 PR #23，待审查；未合并或发布",
       "lastCommit": "a9ed63c3152ca0f3e5bb5f55b876cf83df09b53b",
@@ -472,7 +479,8 @@
         "VISUAL-03",
         "VISUAL-04",
         "VISUAL-05",
-        "VISUAL-06"
+        "VISUAL-06",
+        "XL-01-R2-VISUAL"
       ],
       "state": "首轮已提交 PR #24，待 SHARK 审查；桌面性能收益未达标",
       "lastCommit": "cc239917efa93760e1ad1480daffd43fa6488f71",
