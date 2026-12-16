@@ -1,3 +1,4 @@
+import {fitSite} from './city2d-build-site.js';
 import {cartBay} from './city2d-market.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
@@ -123,7 +124,7 @@ export function expand(world,years,register,survey=false){
     if(!sites.size)return;
     const changed=new Set();
     for(const id of new Set([...Object.keys(records),...Object.keys(development)])){
-      if(records[id]?.phase!==development[id]?.phase)changed.add(byDoor.get(id)?.key)
+      if(records[id]?.phase!==development[id]?.phase||records[id]?.revision!==development[id]?.revision)changed.add(byDoor.get(id)?.key)
     }
     development=Object.fromEntries(Object.entries(records).map(([id,q])=>[id,{...q}]));
     for(const key of changed){
@@ -295,6 +296,10 @@ export function expand(world,years,register,survey=false){
     if(national&&place?.n===5&&tile.stops['district-'+place.city+'-10']){
       const {x,y,id}=cartBay(place.city);
       tile.stops[id]=[x+37,y+10,'街市','逛街市',[x-33,y-48,66,52]]
+    }
+    if(!survey&&sites.has(key))for(const lot of tile.lots){
+     const site=development[lot.plotId];
+     if(site?.phase==='open'&&site.exterior)fitSite(tile,lot,site)
     }
     railPlantings(tile);
     if(cache.size>=256){

@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
+import {buildRequest} from './build-preview.mjs';
 import worker,{hash,processWorld} from './worker.mjs';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
@@ -30,13 +31,20 @@ if(import.meta.main){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence'].includes(file)){
-   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+  const build=file==='api/world/build';
+  if(build||['api/world/society','api/world/society/presence'].includes(file)){
+   const chunks=[];let size=0;
+   for await(const chunk of req){
+    if(build&&(size+=chunk.length)>65536){
+     res.writeHead(413,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'装修数据过大'}));return
+    }
+    chunks.push(chunk)
+   }
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
    const origin=req.headers['sec-fetch-site']==='same-origin'&&/^https:\/\/[a-z0-9-]+\.preview\.chatgpt\.site$/.test(req.headers.origin)
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
-   const response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
+   const response=await (build?buildRequest:worker.fetch)(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
     body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
@@ -47,7 +55,8 @@ if(import.meta.main){
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
   }
-  try{const data=read('site/'+file);
+  try{let data=read('site/'+file);
+   if(['open-world.html','city2d.html'].includes(file))data=data.replace('<html ','<html data-build="sandbox" ');
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
    res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
     ?data.replace('<html ','<html data-nation="63" '):data)

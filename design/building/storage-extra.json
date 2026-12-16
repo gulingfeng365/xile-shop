@@ -1,0 +1,67 @@
+{
+  "node": "v24.22.3",
+  "ddl": "CREATE TABLE IF NOT EXISTS trial_blueprints (plot TEXT,revision INTEGER,building TEXT,actor TEXT,op TEXT,plan TEXT,PRIMARY KEY(plot,revision));CREATE INDEX IF NOT EXISTS trial_blueprints_by_building ON trial_blueprints(building,revision);CREATE TABLE IF NOT EXISTS trial_asset_units(id TEXT PRIMARY KEY REFERENCES trial_assets(id),unit TEXT NOT NULL);CREATE INDEX IF NOT EXISTS trial_asset_by_unit ON trial_asset_units(unit)",
+  "templateDDL": "CREATE TABLE IF NOT EXISTS trial_templates(key TEXT PRIMARY KEY, body TEXT NOT NULL) WITHOUT ROWID",
+  "results": [
+    {
+      "count": 100,
+      "blueprintJsonBytes": 85300,
+      "sqlite": 90112,
+      "pages": {
+        "sqlite_autoindex_trial_asset_units_1": 12288,
+        "sqlite_autoindex_trial_blueprints_1": 4096,
+        "sqlite_schema": 4096,
+        "trial_asset_by_unit": 12288,
+        "trial_asset_units": 16384,
+        "trial_blueprints": 24576,
+        "trial_blueprints_by_building": 12288,
+        "trial_templates": 4096
+      }
+    },
+    {
+      "count": 1000,
+      "blueprintJsonBytes": 853000,
+      "sqlite": 495616,
+      "pages": {
+        "sqlite_autoindex_trial_asset_units_1": 57344,
+        "sqlite_autoindex_trial_blueprints_1": 28672,
+        "sqlite_schema": 4096,
+        "trial_asset_by_unit": 61440,
+        "trial_asset_units": 94208,
+        "trial_blueprints": 192512,
+        "trial_blueprints_by_building": 53248,
+        "trial_templates": 4096
+      }
+    },
+    {
+      "count": 10000,
+      "blueprintJsonBytes": 8530000,
+      "sqlite": 4628480,
+      "pages": {
+        "sqlite_autoindex_trial_asset_units_1": 499712,
+        "sqlite_autoindex_trial_blueprints_1": 266240,
+        "sqlite_schema": 4096,
+        "trial_asset_by_unit": 577536,
+        "trial_asset_units": 897024,
+        "trial_blueprints": 1867776,
+        "trial_blueprints_by_building": 512000,
+        "trial_templates": 4096
+      }
+    },
+    {
+      "count": 100000,
+      "blueprintJsonBytes": 85300000,
+      "sqlite": 46931968,
+      "pages": {
+        "sqlite_autoindex_trial_asset_units_1": 4993024,
+        "sqlite_autoindex_trial_blueprints_1": 2719744,
+        "sqlite_schema": 4096,
+        "trial_asset_by_unit": 5738496,
+        "trial_asset_units": 8929280,
+        "trial_blueprints": 19415040,
+        "trial_blueprints_by_building": 5128192,
+        "trial_templates": 4096
+      }
+    }
+  ]
+}

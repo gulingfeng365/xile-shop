@@ -1,3 +1,5 @@
+import {bounds as siteBounds,siteRequest} from './city2d-build-site.js';
+import {drawPlot} from './city2d-build-plot-art.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -111,7 +113,157 @@ let locationId='street',bridgeRide,metro;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
-let room,roomArt,city,world;
+let room,roomArt,city,world,residence;
+let visitSite;
+const atSite=()=>indoor()&&visitSite?.id===locationId;
+async function sitePanel(id,enter=false){
+ const lot=world.venues.get(id),record=development[id],revision=record?.revision||0;
+ const api=await import('./city2d-build-plot.js');
+ const detail=lot.custom?await siteRequest(id):null;
+ if(indoor()||![id,'door-'+id].includes(near()))return;
+ if(detail&&detail.revision!==revision){society.refreshResidents();throw Error('楼层已变化，请重新查看')}
+ if(enter&&detail){
+  return enterSiteFloor(1,'exit',{api,id,plan:detail.plan,building:record.building,revision,lot:siteBounds(lot)})
+ }
+ async function post(op,plan){
+  const result=await siteRequest(id,{op,plan,revision});
+  await society.refreshResidents();
+  // Only request a fresh world snapshot. CITY settles against the server clock.
+  if(result.until)setTimeout(()=>society.refreshResidents(),Math.max(0,(result.until-society.sceneTime())/50)+250);
+  tell(op==='remove'?'拆除中 · 10 游戏分钟':'试建中 · 30 游戏分钟')
+ }
+ const edit=()=>{
+  modal.close();
+  api.openPlot({...siteBounds(lot),plan:detail?.plan},plan=>post(detail?'remodel':'construct',plan))
+ };
+ if(!detail)return edit();
+ $('title').textContent='试建住宅 · '+detail.plan.floors.length+' 层';
+ $('body').textContent='从入口进入。图纸及工程仅在本次隔离世界生效。';
+ $('visit').hidden=true;
+ $('rides').replaceChildren(button('走到入口',()=>{modal.close();plan('door-'+id)}));
+ if(detail.owner){
+  $('rides').append(button('改建',edit),button('拆除试建',()=>{
+   $('body').textContent='确认拆除？将保留图纸和建筑历史。';
+   $('rides').replaceChildren(button('确认拆除',async()=>{
+    try{await post('remove');modal.close()}catch(e){$('body').textContent=e.message}
+   }))
+  }))
+ }
+ modal.showModal()
+}
+async function enterSiteFloor(n,portal,site=visitSite){
+ const before=locationId,level=floor;
+ stop();clearInput();closePerspective();
+ try{
+  const {suite}=await import('./city2d-build.js');
+  const next=await suite(site,n);
+  if(locationId!==before||level!==floor||paused()||near()!==(portal==='exit'?'door-'+site.id:portal))return;
+  visitSite=site;floor=n;locationId=site.id;
+  installSuite(next,portal)
+ }catch(e){tell('楼层读取失败 · '+e.message)}
+}
+function installSuite(next,portal){
+ const {id}=visitSite;
+ residence=next;room=next.stops;roomArt=next.art;
+ path=[];nav='';clearInput();
+ const entry=portal||Object.keys(room)[0];
+ if(portal||!next.canWalk(x,y))[x,y]=room[entry];
+ for(const [k,[,,name,action]] of Object.entries(room)){locNames[k]=name;guideLines[k]=action}
+ visitRoute(world.venues.get(id),entry);
+ canvas.dataset.floor=floor;canvas.dataset.revision=next.revision;canvas.dataset.unit=next.unit;
+ destinations();refresh();lastPaint='';tell('试建住宅 · '+floor+' 层')
+}
+function leaveSuite(message){
+ const {id}=visitSite;
+ const point=street['door-'+id]||street[id];
+ if(!point)return tell('正在等待街区同步');
+ path=[];nav='';clearInput();
+ [x,y]=point;locationId='street';roomArt=null;floor=1;
+ delete canvas.dataset.floor;destinations();refresh();tell(message)
+}
+function sitePortal(k){
+ const {plan}=visitSite;
+ if(k==='exit')return leaveSuite('已走出住宅');
+ $('title').textContent=k==='stairs'?'楼梯':'电梯';$('body').textContent='当前 '+floor+' 层';
+ $('visit').hidden=true;$('rides').replaceChildren();
+ for(let n=1;n<=plan.floors.length;n++){
+  if(n===floor||k==='stairs'&&Math.abs(n-floor)!==1)continue;
+  $('rides').append(button('前往 '+n+' 层',()=>{modal.close();enterSiteFloor(n,k)}))
+ }
+ modal.showModal()
+}
+const atHome=()=>indoor()&&locationId==='home';
+// Ephemeral return point only. Never publish local coordinates as a property right.
+addEventListener('pagehide',()=>{
+ if(atHome())try{sessionStorage.setItem('build.return',JSON.stringify({unit:residence.unit,x,y}))}catch{}
+});
+let indoorVisitor;
+function visitRoute(lot,portal){
+ const guest=indoorCrowd({...lot,use:'residential'},0,12,floor)[1];
+ const [u,v]=room[portal];
+ const dest=Object.values(room).reduce((best,p)=>Math.hypot(p[0]-u,p[1]-v)>Math.hypot(best[0]-u,best[1]-v)?p:best);
+ let trail=route(dest[0],dest[1],u,v);
+ if(!trail.length)trail=[[u,v]];
+ // The same clock and the same collision grid drive both ends of the path.
+ indoorVisitor=ms=>{
+  const n=trail.length,phase=(ms/210)%(2*n+16);
+  const pos=Math.max(0,Math.min(n-1,phase,2*n+7-phase));
+  const i=Math.floor(pos),[a,b]=trail[i],[c,d]=trail[i+1]||trail[i];
+  return {...guest,x:a+(c-a)*(pos-i),y:b+(d-b)*(pos-i),dir:Math.sign(c-a)*(phase>n?-1:1),
+    step:pos===0||pos===n-1?0:Math.sin(ms/90)*2}
+ }
+}
+function installHome(home){
+  stop();clearInput();closePerspective();
+  if(!atHome()||!home.canWalk(x,y)){x=420;y=490}
+  if(!atHome())try{
+   const saved=JSON.parse(sessionStorage.getItem('build.return'));sessionStorage.removeItem('build.return');
+   if(saved?.unit===home.unit&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&home.canWalk(saved.x,saved.y)){
+    x=saved.x;y=saved.y
+   }
+  }catch{}
+  residence=home;room=home.stops;roomArt=home.art;floor=1;locationId='home';
+  for(const [id,[,,name,action]] of Object.entries(room)){
+   locNames[id]=name;guideLines[id]=action
+  }
+  const number=Number(home.unit.split(':').at(-1));
+  canvas.dataset.floor=1;canvas.dataset.revision=home.revision;canvas.dataset.unit=home.unit;
+  visitRoute({id:61000+number,plotId:'home-'+number},'exit');
+  destinations();refresh();lastPaint='';
+  tell('银杏路 · '+number+' 室，点家具走近互动。')
+}
+async function enterHome(number=101){
+ const trigger=$(number===101?'enterHome':'enterSecond');trigger.disabled=true;
+ try{
+  const {residence}=await import('./city2d-build.js');
+  const home=await residence(number);
+  if(modal.open&&trigger.isConnected&&near()==='home'){modal.close();installHome(home)}
+ }catch(e){$('body').textContent='住宅读取失败 · '+e.message}
+ finally{trigger.disabled=false}
+}
+function applyInterior(next){
+ if(atHome())installHome(next);
+ else if(atSite())installSuite(next)
+}
+// Skip all outdoor and background work. A modal keeps its old revision
+// until saved or closed so an incoming edit cannot erase an active draft.
+let syncingInterior=false;
+async function refreshInterior(){
+ if(!residence||syncingInterior||document.hidden||paused()||(!atHome()&&!atSite()))return;
+ const before=residence;
+ syncingInterior=true;
+ try{
+  const next=await before.refresh();
+  if(next&&residence===before&&!paused())applyInterior(next)
+ }catch(error){
+  if(residence!==before||paused())return;
+  if(atSite()&&[404,409].includes(error.status)){
+   society.refreshResidents();
+   leaveSuite('楼层已改变，请从街道重新查看')
+  }else tell('装修同步中断，已保留当前室内，稍后重试')
+ }finally{syncingInterior=false}
+}
+if(document.documentElement.dataset.build==='sandbox')setInterval(refreshInterior,3000);
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -134,14 +286,28 @@ const store={
 };
 const npc=shopStaff.map(([x,y],i)=>[x,y,[clerk,manager,customer][i],['#347554','#436790','#ab5949'][i]]);
 function walkable(x,y,i=+indoor()){
+ if(i&&(atHome()||atSite()))return residence.canWalk(x,y);
  return !blocker(i?roomKey():'street',x,y,world,true);
 }
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 const down=new Set();
-const near=()=>Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
+function near(){
+ const group=local();
+ let closest,best=29;
+ for(const k in group){
+  const d=Math.hypot(group[k][0]-x,group[k][1]-y);
+  if(d<best){
+   if(!atHome()&&!atSite()&&!group['door-'+k]&&!k.startsWith('door-road-'))return k;
+   closest=k;best=d
+  }
+ }
+ return closest
+}
 function target(){
+  if(atSite())return near()||Object.keys(room)[0];
+  if(atHome())return near()||'exit';
   if(indoor())return inStore()?'desk':'service';
   if(!world.at(x,y).key)return 'shop';
   return near()||Object.keys(local())[0]
@@ -189,13 +355,13 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
+const paused=()=>!!$('buildPlot')?.open||!!$('atelier')?.open||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 // A* expands only the visible route corridor, even on the regional grid.
-function route(tx,ty){
+function route(tx,ty,fromX=x,fromY=y){
   const stride=Math.ceil(world.w/10)+2;
   const point=n=>[((n%stride)+stride)%stride*10,Math.floor(n/stride)*10];
   function snap(a,b){
@@ -207,7 +373,7 @@ function route(tx,ty){
       }
     return key
   }
-  const start=snap(x,y),end=snap(tx,ty);
+  const start=snap(fromX,fromY),end=snap(tx,ty);
   if(start==null||end==null)return [];
   const queue=[[start,0]],prev=new Map([[start,null]]),closed=new Set();
   while(queue.length){
@@ -274,11 +440,21 @@ function chooseRoute(){
 $('far').onchange=e=>{if(e.target.value)plan(e.target.value);e.target.value='';canvas.focus({preventScroll:true})};
 
 function destinations(){
+  if(!indoor()){visitSite=null;indoorVisitor=null}
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
   $('thumb').classList.toggle('inside',indoor());
   $('tools').hidden=inDetention();$('tools').classList.toggle('inside',indoor());$('task').hidden=indoor()||!job;
   $('places').replaceChildren();buttons.clear();
+  if(atHome()||atSite()){
+   if(residence.canEdit){
+    const edit=button('装修',()=>{
+     stop();clearInput();const before=residence;
+     before.edit(next=>{if(residence===before)applyInterior(next)})
+    });
+    edit.id='decorate';$('places').append(edit)
+   }
+  }else if(residence){residence=null;delete canvas.dataset.revision;delete canvas.dataset.unit}
   for(const [k,[,,name]] of Object.entries(local())){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
   }
@@ -307,7 +483,7 @@ function refresh(){
 function stop(){path=[];nav='';refresh()}
 function dialogAt(id){
   const bus=id==='bus'||id.startsWith('stop');
-  const [msg,link,label]={
+  let [msg,link,label]={
     service:indoor()&&!inStore()?[services[world.venues.get(here()).use][1]]:null,
     school:['校门外的银杏叶落了一地。公告栏目前没有开放报名的活动。'],
     home:['推开这扇门，回家看看。','/home','前往我的家 ↗'],
@@ -320,6 +496,11 @@ function dialogAt(id){
   for(const project of city.projects.slice(-2)){
     const [u,v]=street[project.plotId];
     routes['stop'+world.at(u,v).key]=project.plotId.split('-').pop()+' 号地附近';
+  }
+  if(id==='home'&&document.documentElement.dataset.build==='sandbox'){
+   const entry=button('进入住宅',()=>enterHome());entry.id='enterHome';
+   const second=button('进入 102 室',()=>enterHome(102));second.id='enterSecond';
+   msg='银杏路 · 进入住宅默认到 101 室。两户均为隔离试玩。';$('rides').append(entry,second)
   }
   if(bus)$('rides').append(button('公交与换乘',()=>{modal.close();openTransit()}));
   if(bus)for(const k of Object.keys(routes)){
@@ -489,6 +670,14 @@ function interact(preferStall=false){
   const k=near();
   if(nearbyPerson&&!k)return greet(nearbyPerson);
   if(!k)return;
+  if(atSite()&&!k.startsWith('furn-'))return sitePortal(k);
+  if(!indoor()&&document.documentElement.dataset.build==='sandbox'){
+   if(k.startsWith('door-road-'))return sitePanel(k.slice(5),true).catch(e=>tell(e.message));
+   if(world.venues.get(k)?.custom)return sitePanel(k).catch(e=>tell(e.message))
+  }
+  if((atSite()||atHome())&&k.startsWith('furn-')){
+   tell(residence.use(k,x,y));lastPaint='';return
+  }
   if(k.startsWith('sky')){
    const tile=world.at(x,y),north=k.startsWith('skyN-');
    bridgeRide={tile,dir:north?1:-1,f:north?0:1};
@@ -542,7 +731,14 @@ function interact(preferStall=false){
     });
     if(lot.site==='derelict')$('rides').append(order('委托拆除 · 60 元',-1));
     else if(lot.site==='vacant')builds.forEach((v,i)=>$('rides').append(order('建'+v.name+' · '+v.cost+' 元',i)));
-    else{society.refreshResidents();tell('正在查询竣工进度');return}
+    else{
+     tell('正在查询竣工进度');
+     society.refreshResidents()?.then(()=>{
+      if(near()===k&&!paused()&&world.venues.get(k)?.site!==lot.site)interact()
+     });return
+    }
+    if(lot.site==='vacant'&&document.documentElement.dataset.build==='sandbox')
+     $('rides').prepend(button('自由设计 · 隔离试建',()=>sitePanel(k).catch(e=>tell(e.message))));
     modal.showModal();return
   }
   if(lot?.rebuilt&&lot.site){tell('工程施工中，可在公共工程里查看进度。');return}
@@ -933,7 +1129,7 @@ function draw(t){
    if(p.encounter)seenCases.add(p.encounter.number);
    if(other)scenes.push({...other,avatar:p.avatar})
   }
-  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
+  crowd=indoor()&&!atSite()&&!atHome()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
   if(crowd.length&&companyList.length){
    const lot=world.venues.get(here());
    if(lot.sector!=null&&!lot.tower){
@@ -990,6 +1186,11 @@ function draw(t){
   const night=hour()>=19||hour()<6;
   const rules=new Map();
   for(const tile of blocks){
+   for(const lot of tile.lots)if(lot.custom){
+    const shape=siteBounds(lot,tile.x,tile.y);
+    actors.push({x:shape.x+shape.w/2,y:shape.y+shape.h,range:800,long:true,rx:shape.w/2,ry:shape.h/2,
+     draw:()=>drawPlot(ctx,shape,lot.custom,yawAngle)})
+   }
    if(yawAngle)quay(ctx,tile,actors,t);
    if(tile.terminal||tile.subway){
     const [x,y]=tile.stops['metro-'+tile.key];
@@ -1046,6 +1247,7 @@ function draw(t){
   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#fff4bf';ctx.setLineDash([2,10]);ctx.stroke();ctx.restore();
   for(const group of visible)for(const [id,[u,v]] of Object.entries(group)){
     const focus=(nav||target())===id;
+    if(!focus&&(atHome()||atSite())&&id.startsWith('furn-'))continue;
     ctx.fillStyle=focus?'#ffcf50':'#fff2c9';ctx.strokeStyle=focus?'#815815':'#486951';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(u,v,focus?20:13,focus?8:5,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     if(focus&&near()!==id){
@@ -1057,7 +1259,7 @@ function draw(t){
     figure(ctx,u,v,color,0,p===clerk,0,{avatar:residentProfile(p.uid,society?.sceneTime())});ctx.fillStyle='#164437';ctx.beginPath();ctx.roundRect(u-26,v-69,52,21,6);ctx.fill();
     ctx.fillStyle='#fff5d5';ctx.font='bold 14px "Noto Sans CJK SC",sans-serif';ctx.textAlign='center';ctx.fillText(p.name,u,v-54)
   }
-  if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
+  if(companyList.length&&!atSite()&&!atHome()&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
    const place=roomKey();
    crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,society.sceneTime(),changes(),crowd);
   }
@@ -1069,6 +1271,7 @@ function draw(t){
       p.x+=turn*(30-dist);
     }
   }
+  if((atSite()||atHome())&&indoorVisitor)crowd.push(indoorVisitor(streetTime));
   if(friend)crowd=crowd.filter(p=>p.id!==friend.id);
   if(friend&&!indoor()&&!car){
     const p=trail.find(p=>Math.hypot(p.x-x,p.y-y)>43);
@@ -1080,7 +1283,7 @@ function draw(t){
    crowd=classmates(lesson.city);
    lesson.line=reactInClass(lesson,crowd[1],t);
    drawPencil(ctx,lesson,t)
-  }else if(indoor()&&!inStore()&&!inDetention()&&floor===2){
+  }else if(indoor()&&!atSite()&&!inStore()&&!inDetention()&&floor===2){
     const lot=world.venues.get(here()),owner=crowd[0];
     owner.job=shifts[lot.use][2];owner.greeting='来值班台帮忙'+shifts[lot.use][1]+'吧。';
     crowd=crowd.slice(0,3)
@@ -1412,8 +1615,20 @@ function draw(t){
    const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1;
    const [u,v,bounce]=paintOffset({x,y},ownHit);
    const pose=bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
+   const using=(atHome()||atSite())&&residence.pose(x,y);
+   if(using){
+    residence.draw(ctx,t,using);
+    ctx.save();
+    if(['sofa','chair','bed'].includes(using.kind)){
+     ctx.translate(using.x,using.y);
+     if(using.kind==='bed'){ctx.translate(-18,0);ctx.rotate(Math.PI/2)}
+     else ctx.scale(1,.76);
+     ctx.translate(-u,-v)
+    }
+   }
    figure(ctx,u,v-(!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
+   if(using)ctx.restore();
    if(assembly?.joined&&nearAssembly(assembly,now,x,y))placard(ctx,u,v,assembly.kind?'示威':'游行');
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
    gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();
@@ -2742,7 +2957,7 @@ $('trip').onclick=()=>{
     title.textContent=cityNames[city]+' · 建设地块';
     const choices=districtSites.filter(q=>q.city===city).map(q=>{
       const current=development[q.id];
-      const name=current?.phase==='open'?builds[current.kind].name:current?.phase==='vacant'?'已清场':current?'施工中':q.name.slice(2);
+      const name=current?.phase==='open'?(current.exterior?'试建住宅':builds[current.kind].name):current?.phase==='vacant'?'已清场':current?'施工中':q.name.slice(2);
       return button(q.name.slice(0,2)+name,()=>{
        $('travel').close();
        if($('navigate').checked){
@@ -3055,7 +3270,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
   return nearbyPerson.name+' 收到了花 · 交情 '+remember(nearbyPerson,2)
  }
 });
-const roomKey=()=>indoor()?locationId+':'+(inStore()?1:floor):'street';
+const roomKey=()=>atHome()&&residence.unit==='home:1:102'?'home-102:1':indoor()?locationId+':'+(inStore()?1:floor):'street';
 const atCabinet=()=>indoor()&&!inStore()&&room?.counter;
 function cabinetId(){
  const lot=world.venues.get(locationId);return lot.city*12+lot.sector

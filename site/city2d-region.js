@@ -64,6 +64,47 @@ export function parcelSize(use,u,v,n,dy,place,spine){
  const back=n>=2?dy+280+localLane+14:place?.canal?102:12;
  return {w,depth:Math.floor(Math.min(depth*metre,v-back))}
 }
+// A frontage can reach the road verge. Offsetting a trunk from that
+// frontage then puts the tree itself in traffic. Relocate it before deriving
+// any collision boxes, with a deterministic search on the original corner.
+function plantVerge(block,place,spine){
+ const road={dy:block.dy,place},mid=block.dy+280,half=localLane*(spine?2:1);
+ const roots=[],retry=[];
+ function clear(u,v){
+  if(u<13||u>827||v<14||v>block.dy+552||Math.abs(v-mid)<(u>490?123:localLane+16))return false;
+  if(place?.promenade)return true;
+  // Include the whole trunk collider and the bend across its 16-unit depth.
+  return Math.abs(u-roadCenter(road,v-12))>=half+14&&Math.abs(u-roadCenter(road,v+4))>=half+14
+ }
+ for(const tree of block.trees)(clear(tree[0],tree[1])?roots:retry).push(tree);
+ if(!retry.length)return;
+ const stops=Object.values(block.stops);
+ for(const [a,b,p] of retry){
+  const side=a<roadCenter(road,b)?-1:1;
+  const south=b>mid;
+  let best=Infinity,pick;
+  // Search along the verge first, then the grass around the parcel.
+  for(const offset of [26,54,90,138,190,240,280,320]){
+   for(let step=0;step<=52;step++){
+    const v=b+(step%2?1:-1)*Math.ceil(step/2)*26;
+    if(Math.abs(v-mid)<localLane+20)continue;
+    const u=Math.round(roadCenter(road,v)+side*(half+offset));
+    const score=(u-a)**2+(v-b)**2+((v>mid)!==south?1e6:0);
+    if(score>=best||!clear(u,v))continue;
+    if(block.boxes.some(([x,y,w,h])=>u>x-16&&u<x+w+16&&v>y-12&&v<y+h+22))continue;
+    if(roots.some(([x,y])=>Math.abs(u-x)<34&&Math.abs(v-y)<30))continue;
+    if(stops.some(([x,y])=>Math.abs(u+block.x-x)<38&&Math.abs(v+block.y-y)<35))continue;
+    if(block.water){
+     const [x,y,w,h]=block.water;
+     if(((u-x)/(w+12))**2+((v-y)/(h+12))**2<1)continue
+    }
+    best=score;pick=[u,v,p]
+   }
+  }
+  if(pick)roots.push(pick)
+ }
+ block.trees=roots
+}
 // Render geometry, doors and collision shapes come from the same four parcels.
 export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const x=i*width,y=originY(j),dy=streetInset(j);
@@ -154,7 +195,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const stopX=spine?242:300+Math.min(0,placeInfo?.bend||0);
   block.boxes.push([stopX-18,sy-43,48,43]);
   place('stop'+key,stopX,sy+20,'公交站','选择线路',[stopX-18,sy-43,48,43]);
-  if(spine)block.trees=block.trees.filter(([u])=>u>=12&&u<=828);
+  if(!block.lake)plantVerge(block,placeInfo,spine);
   for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
   return block
 }
