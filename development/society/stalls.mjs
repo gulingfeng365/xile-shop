@@ -6,8 +6,8 @@ import {industries,shiftMs} from '../../site/city2d-jobs.js';
 
 // Store currency in whole game units: the limit is integer precision, not a
 // product-independent policy ceiling. NPC willingness is still demand-based.
-const validPrice=price=>Number.isSafeInteger(price)&&price>=1;
-const canCreditTill=q=>validPrice(q.price)&&Number.isSafeInteger(q.till)&&q.till>=0&&
+export const validMarketPrice=price=>Number.isSafeInteger(price)&&price>=1;
+const canCreditTill=q=>validMarketPrice(q.price)&&Number.isSafeInteger(q.till)&&q.till>=0&&
  q.till<=Number.MAX_SAFE_INTEGER-q.price;
 
 export function stalls(s,id){
@@ -27,7 +27,7 @@ export function vend(s,id,p,a,spot,check){
  if(a.op==='open'){
   const {item,price,amount}=a;
   check(!p.stall&&[6,7,10].includes(item),'已有摊位或商品不适合摆摊');
-  check(validPrice(price),'单价必须是可精确记账的正整数');
+  check(validMarketPrice(price),'单价必须是可精确记账的正整数');
   check(Number.isInteger(amount)&&amount>0&&amount<=p.bag[item],'请核对背包数量');
   check(!stalls(s,id).some(q=>Math.hypot(q.x-x,q.y-y)<110),'请与其他摊位保持距离');
   p.bag[item]-=amount;

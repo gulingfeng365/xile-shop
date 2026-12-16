@@ -13,14 +13,14 @@ import {national} from '../../../site/city2d-grid.js';
 const {i,j,city}=capitals[0],firm=city*12+6,spot={room:'street',x:i*840+300,y:j*720+200};
 const go=(s,id,op,args)=>act(s,id,{type:'stall',op,...args},null,spot);
 const run=national?test:test.skip;
-run('flexible stall price keeps NPC willingness and separate direct-listing bounds',()=>{
+run('flexible stall price keeps NPC willingness and integer-accounting bounds',()=>{
  const s=create(0);
  act(s,'seller',{type:'shop',firm,price:quote(s.firms[firm])});
  for(const price of [0,1.25,NaN,Number.MAX_SAFE_INTEGER+1]){
   assert.throws(()=>go(s,'seller','open',{item:6,amount:1,price}),/精确记账/);
   assert.equal(s.people.seller.bag[6],1);
  }
- assert.throws(()=>act(s,'seller',{type:'sell',item:6,price:125}));
+ assert.throws(()=>act(s,'seller',{type:'sell',item:6,price:1.25}),/精确记账/);
  go(s,'seller','open',{item:6,amount:1,price:125});
  const q=s.people.seller.stall;
  streetSales(s);
@@ -64,4 +64,33 @@ run('premium sale transfers stock once and settles original quoted value exactly
  assert.equal(final.till,0);
  assert.equal(final.left,0);
  assert.equal(final.sold,1);
+});
+
+test('direct resale above 100 uses existing stock and posts both bank sides once',async t=>{
+ const env=sandbox(),seller=await guest(env.db),buyer=await guest(env.db);
+ t.after(()=>env.db.close());
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50});
+ const exec=(id,command,request)=>processWorld(env,id,{...command,request});
+ const snapshot=await processWorld(env,seller.id);
+ const stock=await exec(seller.id,{type:'shop',firm,price:snapshot.firms[firm].price},'resale-stock');
+ const sell={type:'sell',item:6,price:125};
+ const offered=await exec(seller.id,sell,'resale-list');
+ assert.equal(offered.me.bag[6],0);
+ const {id}=offered.offers.find(o=>o.mine);
+ const buy={type:'purchase',sale:id,price:125};
+ await assert.rejects(exec(buyer.id,{...buy,price:124},'resale-stale'),/报价/);
+ env.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(seller.id);
+ await assert.rejects(exec(buyer.id,buy,'resale-frozen'));
+ assert.equal((await processWorld(env,buyer.id)).account.deposit,2000);
+ assert.equal((await processWorld(env,seller.id)).offers.find(o=>o.mine).id,id);
+ env.db.prepare('UPDATE bank_accounts SET frozen=0 WHERE user_id=?').run(seller.id);
+ for(let i=0;i<2;i++){
+  const bought=await exec(buyer.id,buy,'resale-buy');
+  assert.equal(bought.replay,i===1);
+  assert.equal(bought.account.deposit,1875);
+  assert.equal(bought.me.bag[6],1);
+ }
+ const completed=await processWorld(env,seller.id);
+ assert.equal(completed.account.deposit,stock.account.deposit+125);
+ assert.equal(completed.offers.some(o=>o.mine),false);
 });

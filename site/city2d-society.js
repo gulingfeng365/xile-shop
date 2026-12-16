@@ -496,7 +496,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      button(box,'就地摆摊',()=>{if(price.reportValidity()&&amount.reportValidity())return counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber})},data.paused)
     }
     if(!me.offer){
-     const price=priceField('挂单单价',100);
+     const price=priceField('挂单单价',Number.MAX_SAFE_INTEGER);
      button(box,'上架一份',()=>{if(price.reportValidity())return sync({type:'sell',item:Number(item),price:price.valueAsNumber})},data.paused)
     }
    }

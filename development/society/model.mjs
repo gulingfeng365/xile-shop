@@ -4,7 +4,7 @@ import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
 import {marketDay,bazaars,produceTrade} from './market.mjs';
 import {snapshot,archives} from './archive.mjs';
 import {settleWorks,worksOrder} from './works.mjs';
-import {vend,stalls,streetSales} from './stalls.mjs';
+import {vend,stalls,streetSales,validMarketPrice} from './stalls.mjs';
 import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
@@ -435,7 +435,8 @@ export function act(s,id,a,payout,spot,peers=[]){
   check(p.bag[6]>0&&p.energy<100,'需要营养餐或体力已满');
   p.bag[6]--;p.energy=Math.min(100,p.energy+35);message='用餐后体力 '+p.energy;break;
  case 'sell':{
-  check(!p.offer&&Number.isInteger(a.item)&&p.bag[a.item]>0&&Number.isInteger(a.price)&&a.price>=1&&a.price<=100);
+  check(!p.offer&&Number.isInteger(a.item)&&sectors[a.item]&&p.bag[a.item]>0,'没有可出售的商品或已有挂单');
+  check(validMarketPrice(a.price),'单价必须是可精确记账的正整数');
   s.nextSale??=1;
   p.bag[a.item]--;p.offer={id:s.nextSale++,item:a.item,price:a.price};
   message='挂单出售'+sectors[a.item].product;break
@@ -447,7 +448,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   const entry=Object.entries(s.people).find(([,other])=>other.offer&&other.offer.id===a.sale);
   check(entry&&entry[0]!==id&&payout,'商品已售出或已撤单');
   const [seller,other]=entry,{price,item}=other.offer;
-  check(price===a.price,'报价不匹配');
+  check(validMarketPrice(price)&&price===a.price,'报价不匹配');
   payout(seller,price);delta=-price;
   p.bag[item]=(p.bag[item]||0)+1;
   delete other.offer;
