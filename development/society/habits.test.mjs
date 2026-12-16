@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {act,create,view} from './model.mjs';
+import {act,create,view,advance} from './model.mjs';
 import {heartbeat,habitView,passTime,recover} from './habits.mjs';
 const hour=3600000;
 function play(){
@@ -13,10 +13,15 @@ function play(){
 }
 test('Independent thresholds, discomfort on the exact action, matching relief only',()=>{
  const {s,p,use}=play();
- assert.equal(habitView(p).meters.length,1);
- for(let i=1;i<59;i++)use('game');
+ for(let i=0;i<75;i++)use('game');
+ assert.equal(habitView(p).meters.length,0);
+ const flip=()=>act(s,'guest',{type:'habit',key:'console',move:0,moves:p.console?.moves||0});
+ flip();
+ s.now=hour;flip();
+ assert.equal(habitView(p).meters.length,0);
+ for(let j=0;j<119;j++){s.now+=5*50000;flip()}
  assert.equal(habitView(p).mood,100);
- use('game');
+ s.now+=5*50000;flip();
  assert.equal(view(s,'guest').life.mood,82);
  use('a');use('a');use('b');
  assert.equal(habitView(p).mood,82);
@@ -24,7 +29,7 @@ test('Independent thresholds, discomfort on the exact action, matching relief on
  assert.equal(habitView(p).mood,46);
  use('a');
  assert.equal(habitView(p).mood,64);
- assert.equal(p.habits.game.level,600);
+ assert.equal(p.habits.console.level,600);
  assert.equal(p.armory.goods.a[0],0);
  assert.throws(()=>use('a'));assert.throws(()=>use('game',4));assert.throws(()=>use('__proto__'))
 });
@@ -49,4 +54,12 @@ test('Coffee uses a real meal, recovery is finite with no other purchases',()=>{
  assert.equal(p.bag[6],0);assert.equal(habitView(p).mood,82);
  passTime(p,400*hour);
  assert.equal(habitView(p).meters.length,0)
+});
+
+test('Old casual play meters are retired without altering scores',()=>{
+ const {s,p}=play();
+ p.habits={game:{level:600,elapsed:0}};
+ advance(s,0);
+ assert.equal(habitView(p).mood,100);
+ assert.equal(p.arcade.plays,1)
 });

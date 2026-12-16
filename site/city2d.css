@@ -415,3 +415,7 @@ body.errand #routeCard{display:none}
 #lines h3{grid-column:1/-1;font-size:16px;color:#215346;margin:7px 0 1px}
 #lines button[data-city]{background:#f3e2b8;border-color:#dcc38d}
 #lines button[data-city]:hover{background:#ffda85}
+
+#society .lightsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:204px;padding:9px;background:#243e40;border-radius:16px;margin:8px auto}
+#society .lightsGrid button{height:48px;margin:0;background:#365955;color:#9bc2b0;font-size:20px;border-radius:9px}
+#society .lightsGrid button[data-lit="1"]{background:#ffd87b;color:#714624;box-shadow:inset 0 -3px #e9a552,0 0 8px #ffcd7133}

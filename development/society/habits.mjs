@@ -3,13 +3,13 @@ import {illegalGoods} from '../../site/city2d-law.js';
 // Game-time milliseconds. A full meter stays full until relief or recovery.
 // Durations and effects are fictional balance parameters.
 const hour=3600000;
-import {habits as specs} from '../../site/city2d-habits.js';
-export function indulge(p,key){
+import {habits as specs,flip,lights} from '../../site/city2d-habits.js';
+export function indulge(p,key,gain=specs[key].gain){
  const spec=specs[key];
  const map=p.habits??={};
  const h=map[key]??={level:0};
  const relieved=h.level===spec.limit;
- h.level=relieved?Math.floor(spec.limit*.65):Math.min(spec.limit,h.level+spec.gain);
+ h.level=relieved?Math.floor(spec.limit*.65):Math.min(spec.limit,h.level+gain);
  h.elapsed=0;
  return spec.name+' · 瘾力 '+h.level+'/'+spec.limit+(h.level===spec.limit?'，已经感到焦虑、难以集中。':relieved?'，不适暂时缓解。':'');
 }
@@ -67,9 +67,24 @@ export function round(p,choice,other){
  score.plays++;
  if(won)score.wins++;
  score.last=hands[choice]+' 对 '+hands[other]+'，'+(won?'你赢了':choice===other?'平局':'你输了');
- return score.last+' · '+indulge(p,'game')
+ return score.last
 }
-export function habitAction(p,a,check){
+export function habitAction(p,a,check,now){
+ if(a.key==='console'){
+  const board=p.console??={level:0,mask:lights(0),moves:0,played:0};
+  check(Number.isInteger(a.move)&&a.move>=0&&a.move<9&&board.moves===a.moves,'请按当前关卡选择灯格');
+  const dt=now-(board.at??now);
+  board.at=now;
+  // A move after an idle period starts a new interval. Client time is ignored.
+  const before=Math.floor(board.played/50000);
+  if(dt>0&&dt<=5*50000)board.played+=dt;
+  const seconds=Math.floor(board.played/50000)-before;
+  board.moves++;
+  board.mask=flip(board.mask,a.move);
+  const solved=!board.mask;
+  if(solved)board.mask=lights(++board.level);
+  return (solved?'过关！':'灯光已切换')+(seconds?' · '+indulge(p,'console',seconds):'')
+ }
  if(a.key==='game'){
   check(Number.isInteger(a.hand)&&a.hand>=0&&a.hand<3,'请选择出拳');
   return round(p,a.hand,Math.floor(Math.random()*3))

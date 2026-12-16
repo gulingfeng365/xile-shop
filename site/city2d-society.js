@@ -1,4 +1,4 @@
-import {habits} from './city2d-habits.js';
+import {habits,lights} from './city2d-habits.js';
 import {illegalGoods,qualities} from './city2d-law.js';
 import {eventAt} from './city2d-life.js';
 import {capitals,cityNames} from './city2d-cities.js';
@@ -463,8 +463,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     const effect=key=>meters.find(m=>m.key===key)?.stage?' · 暂时缓解':' · 瘾力 +'+habits[key].gain+'，上限 '+habits[key].limit;
     if(meters.length)action(habit,'医院护理 · 12 元 · 各项瘾力 −45','clinic',{firm:city*12+4});
-    el(habit,'p','掌机猜拳'+effect('game')+'。'+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
+    el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
+    const level=me.console?.level||0;
+    el(habit,'p','掌机 · 熄灯街区 第 '+(level+1)+' 关。按一格，自己和上下左右切换，全部熄灭即可过关。连续操作每秒 +1，上限 '+habits.console.limit+'。');
+    const grid=el(habit,'div');
+    grid.className='lightsGrid';
+    for(let move=0;move<9;move++){
+     const lit=((me.console?.mask??lights(0))>>move)&1;
+     action(grid,lit?'☀':'○','habit',{key:'console',move,moves:me.console?.moves||0});
+     grid.lastChild.setAttribute('aria-label','第'+(move+1)+'格'+(lit?'亮':'灭'));
+     grid.lastChild.dataset.lit=lit;
+    }
     if(me.bag?.[6])action(habit,'营养餐配咖啡'+effect('coffee'),'habit',{key:'coffee'});
     for(const [key,slots] of Object.entries(me.armory?.goods||{}))slots.forEach((count,quality)=>{
      if(count)action(habit,'使用 '+illegalGoods[key].name+' · '+qualities[quality].name+' ×1'+effect(key)+'，可能损失健康','habit',{key,quality})

@@ -24,21 +24,25 @@ with sync_playwright() as pw:
         assert r.value.ok,r.value.text()[:120]
         return r.value.json()['life']
     assert play()['mood']==100
-    page.evaluate("""async()=>{
-     for(let n=1;n<59;n++){
-      const res=await fetch('/api/world/society',{method:'POST',headers:{'Content-Type':'application/json'},
-       body:JSON.stringify({type:'habit',key:'game',hand:n%3,request:crypto.randomUUID()})});
-      if(!res.ok)throw Error(await res.text())
-     }
-    }""")
-    assert play()['mood']==82
-    page.locator('#society meter[value="600"]').wait_for()
-    page.get_by_text('生活习惯',exact=False).first.scroll_into_view_if_needed()
+    assert play()['meters']==[]
+    def flip(index):
+        with page.expect_response(lambda r:r.url.endswith('/api/world/society') and r.request.method=='POST' and 'console' in r.request.post_data) as r:
+            page.locator('.lightsGrid button').nth(index).tap()
+        assert r.value.ok,r.value.text()[:120]
+        return r.value.json()
+    flip(0)
+    page.wait_for_timeout(1350)
+    state=flip(5)
+    assert state['me']['console']['level']==1
+    assert state['life']['meters'][0]['key']=='console'
+    page.locator('#society meter').wait_for()
+    page.locator('.lightsGrid').scroll_into_view_if_needed()
     page.screenshot(path=out/'habit-390.png')
     page.set_viewport_size({'width':1280,'height':850})
     page.reload()
     open_life()
-    page.locator('#society meter[value="600"]').wait_for()
+    page.locator('#society meter').wait_for()
+    page.locator('.lightsGrid').scroll_into_view_if_needed()
     page.screenshot(path=out/'habit-1280.png')
     assert play()['mood']==100
     assert not errors,errors

@@ -252,6 +252,11 @@ function runPeriod(s){
 }
 export function advance(s,now,observers){
  recruit(s);
+ // Early preview attributed a meter to casual hand games. Keep the scores only.
+ if(!s.casualPlayMigrated){
+  for(const p of [...Object.values(s.people),...s.npcs])if(p.habits)delete p.habits.game;
+  s.casualPlayMigrated=true
+ }
  check(Number.isSafeInteger(now)&&now>=s.now,'时钟回退');
  let from=s.now,shopping=false;
  if(!s.npcs[0]?.plan)planDay(s,s.now);
@@ -337,7 +342,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  }
  case 'habit':
   check(!p.tram,'请先结束值乘');
-  message=habitAction(p,a,check);p.habitAt=s.now;break;
+  message=habitAction(p,a,check,s.now);p.habitAt??=s.now;break;
  case 'rest':
   check(!w&&!p.assignment&&(p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
   recover(p,15);p.rested=s.tick;p.energy=Math.min(100,p.energy+30);message='休息后体力 '+p.energy;break;
