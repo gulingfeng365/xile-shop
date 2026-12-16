@@ -46,7 +46,7 @@ export function siteCommand(db,actor,input,digest,now){
   const error=plotError(plan);requireSite(!error,error,400);
   // Only the outer shell is published in the street snapshot.
   exterior={version:1,roof:plan.roof,floors:plan.floors.map(f=>({
-   cells:f.cells,fixtures:f.fixtures.filter(o=>!shaft(o)).map(({kind,cell,side})=>({kind,cell,side}))
+   ...(f.facade?{facade:f.facade}:{}),cells:f.cells,fixtures:f.fixtures.filter(o=>!shaft(o)).map(({kind,cell,side})=>({kind,cell,side}))
   }))}
  }
  if(op!=='construct')checkInteriors(db,building,removing?null:plan);

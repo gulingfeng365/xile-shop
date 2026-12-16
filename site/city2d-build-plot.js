@@ -1,4 +1,4 @@
-import {size,limit,labels,roofs,plotError,plotQuote,plotTemplate,brush} from './city2d-build-plot-model.js';
+import {size,limit,labels,facades,roofs,plotError,plotQuote,plotTemplate,brush} from './city2d-build-plot-model.js';
 import {paintPlan,drawPlot} from './city2d-build-plot-art.js';
 import {groundPitch} from './city2d-projection.js';
 export * from './city2d-build-plot-model.js';
@@ -29,12 +29,12 @@ const markup=`
 <section><strong>空地设计室</strong><select aria-label="模板" id="plotTemplate">${options({ell:'转角小楼',court:'三合院',box:'方形店铺',blank:'空白图纸'})}</select>
 <button id="plotReset">套用</button><button id="plotClose">关闭</button></section>
 <div class="plotColumns"><div>
-<section><select aria-label="楼层" id="plotLevel"></select><button id="plotAdd">加一层</button><button id="plotRemove">减顶层</button><button id="plotUndo">撤销</button></section>
+<section><select aria-label="楼层" id="plotLevel"></select><button id="plotAdd">加一层</button><button id="plotRemove">减顶层</button><button id="plotUndo">撤销</button><button id="plotRedo">重做</button></section>
 <canvas width="600" height="600" id="plotGrid" aria-label="逐格绘制楼层"></canvas>
 <section id="plotTools">${Object.entries(tools).map(([id,t])=>`<button data-kind="${id}">${t}</button>`).join('')}</section>
 <small id="plotHint"></small>
 </div><div>
-<section>屋顶<select id="plotRoof" aria-label="屋顶">${options(roofs)}</select>
+<section>本层外墙<select id="plotFacade" aria-label="本层外墙">${options(facades)}</select>屋顶<select id="plotRoof" aria-label="屋顶">${options(roofs)}</select>
 <button id="plotPrev" aria-label="左转">↶</button><span id="plotYaw"></span><button id="plotNext" aria-label="右转">↷</button></section>
 <canvas width="660" height="486" id="plotView" aria-label="立体预览"></canvas>
 <section><b id="plotStats"></b></section>
@@ -50,8 +50,9 @@ export function openPlot(lot,onBuild){
  const key='city2d.build.preview.plot.v1.'+lot.id;
  const clone=value=>JSON.parse(JSON.stringify(value));
  let plan=lot.plan&&!plotError(lot.plan)?clone(lot.plan):plotTemplate(),index=0,yaw=2,mode='paint',busy=false;
- const history=[],grid=find('Grid'),view=find('View'),level=find('Level');
+ const history=[],future=[],grid=find('Grid'),view=find('View'),level=find('Level');
  function snapshot(){
+  future.length=0;
   history.push({plan:clone(plan),index});
   if(history.length>60)history.shift()
  }
@@ -60,6 +61,8 @@ export function openPlot(lot,onBuild){
   level.innerHTML=options(floors.map((_,i)=>(i+1)+' 层'));
   level.value=index;find('Roof').value=plan.roof;
   find('Undo').disabled=!history.length;
+  find('Redo').disabled=!future.length;
+  find('Facade').value=floors[index].facade||'apricot';
   find('Remove').disabled=floors.length===1;
   find('Add').disabled=floors.length>=limit;
   const ctx=grid.getContext('2d');
@@ -105,7 +108,14 @@ export function openPlot(lot,onBuild){
   if(find('Template').value==='blank')plan.floors[0]={cells:[],fixtures:[]};
   render()
  };
- find('Undo').onclick=()=>{({plan,index}=history.pop());render()};
+ function travel(from,to){
+  if(!from.length)return;
+  to.push({plan,index});
+  ({plan,index}=from.pop());render()
+ }
+ find('Undo').onclick=()=>travel(history,future);
+ find('Redo').onclick=()=>travel(future,history);
+ find('Facade').onchange=e=>{snapshot();plan.floors[index].facade=e.target.value;render()};
  find('Add').onclick=()=>{
   snapshot();const next=clone(plan.floors[index]);
   next.fixtures=next.fixtures.filter(f=>f.kind!=='entry');

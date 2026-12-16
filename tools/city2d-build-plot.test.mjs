@@ -73,3 +73,15 @@ test('entrance and shaft stops remain independently usable',()=>{
  assert.match(brush(plan,0,113,'entry',['S']),/重叠/);
  assert.match(plotError(plan),/重叠/);
 });
+test('facade choices are per floor and reject unknown materials',()=>{
+ const plan=two();
+ for(const facade of ['brick','timber','mint','glass','apricot']){
+  plan.floors[1].facade=facade;
+  assert.equal(plotError(plan),'');
+  assert.equal(plan.floors[0].facade,undefined)
+ }
+ for(const facade of ['unknown','constructor',null,{}]){
+  plan.floors[1].facade=facade;
+  assert.match(plotError(plan),/外墙材质/)
+ }
+});

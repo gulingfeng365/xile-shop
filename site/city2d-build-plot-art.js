@@ -67,10 +67,29 @@ function rooftop(c,style,id,cells){
  }
 }
 
-function facade(band,kind,side,lit){
- const dark=side?'#89503b':'#ad6544';
- band(side?'#d99e6c':'#ffe1ab',-.016,0,1.016,1);
- for(let j=1;j<6;j++)band('#99553b18',0,j*.15,1,j*.15+.018);
+const cladding={
+ apricot:['#d99e6c','#ffe1ab','#ad6544'],
+ brick:['#a45640','#d87d59','#823e2e'],
+ timber:['#965431','#e7a45f','#703d29'],
+ mint:['#68a397','#b8e2bc','#33665a'],
+ glass:['#417486','#86cdd4','#325365']
+};
+function facade(band,kind,side,lit,material='apricot'){
+ const [shadow,sun,dark]=cladding[material];
+ band(side?shadow:sun,-.016,0,1.016,1);
+ if(material==='glass'){
+  band('#ecfff74a',.1,.52,.92,.86);
+  band('#defaf6',.03,.09,.1,.9);
+  band('#e3ffff',0,.49,1,.53)
+ }else if(material==='timber'){
+  for(let j=0;j<4;j++)band('#57342255',j*.25,.1,j*.25+.035,.9)
+ }else for(let j=1;j<6;j++){
+  band(material==='brick'?'#ffdeb580':'#99553b18',0,j*.15,1,j*.15+.018);
+  if(material==='brick'){
+   const seam=j%2?.3:.7;
+   band('#ffdeb580',seam,j*.15,seam+.04,j*.15+.15)
+  }
+ }
  band('#80503e',-.01,0,1.01,.09);
  band('#f8be7c',0,.08,1,.11);
  band('#76392838',0,.79,1,.91);
@@ -131,7 +150,7 @@ export function drawPlot(c,lot,plan,angle=c.orbit||0){
    const p=(u,v)=>[x+dy*w*(u-.5)-sx*v,y-dx*h*(u-.5)-sy*v];
    const band=(fill,l,b,r,t)=>face(c,fill,p(l,b),p(r,b),p(r,t),p(l,t));
    const kind=floor.fixtures.find(f=>f.cell===cell&&f.side===side&&!shaft(f))?.kind;
-   facade(band,kind,dx,(col(cell)+row(cell)+k)%3!==0)
+   facade(band,kind,dx,(col(cell)+row(cell)+k)%3!==0,floor.facade)
   }
   c.translate(-sx,-sy);
   const above=new Set(plan.floors[k+1]?.cells);

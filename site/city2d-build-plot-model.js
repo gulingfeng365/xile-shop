@@ -2,6 +2,7 @@
 export const size=12, limit=12;
 export const sides={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 export const labels={entry:'入口',door:'门',window:'窗',stairs:'楼梯',lift:'电梯'};
+export const facades={apricot:'杏黄',brick:'红砖',timber:'杉木',mint:'青瓷',glass:'玻璃幕墙'};
 export const roofs={tile:'陶瓦',flat:'平顶',garden:'花园'};
 export const col=i=>i%size, row=i=>Math.floor(i/size);
 export const shaft=f=>f.kind==='stairs'||f.kind==='lift';
@@ -32,6 +33,7 @@ export function plotError(plan){
   const prefix=(k+1)+' 层 · ';
   if(!Array.isArray(floor?.cells)||!floor.cells.length||floor.cells.length>grid.length||
      !Array.isArray(floor.fixtures)||floor.fixtures.length>grid.length*5)return prefix+'请绘制平面';
+  if(floor.facade!==undefined&&(typeof floor.facade!=='string'||!Object.hasOwn(facades,floor.facade)))return prefix+'外墙材质无效';
   const cells=new Set(floor.cells);
   if(cells.size!==floor.cells.length||[...cells].some(id=>!Number.isInteger(id)||id<0||id>=grid.length))return prefix+'格子越界或重复';
   if(flood(floor.cells[0],cells).size!==cells.size)return prefix+'请连接分离的地板';

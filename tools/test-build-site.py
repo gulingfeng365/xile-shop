@@ -54,6 +54,11 @@ with sync_playwright() as pw:
         pos = {'x': b['width']*9.5/12, 'y': b['height']*9.5/12}
         (grid.tap if touch else grid.click)(position=pos)
         p.select_option('#plotRoof','garden')
+        p.select_option('#plotFacade','mint')
+        press('#plotUndo')
+        assert p.input_value('#plotFacade')=='apricot'
+        press('#plotRedo')
+        assert p.input_value('#plotFacade')=='mint'
         views=set()
         for _ in range(16):
             press('#plotNext')
@@ -127,6 +132,10 @@ with sync_playwright() as pw:
         walk(site)
         press('改建')
         assert p.locator('#plotLevel option').count()==2
+        p.select_option('#plotLevel','1')
+        assert p.input_value('#plotFacade')=='mint'
+        p.select_option('#plotLevel','0')
+        assert p.input_value('#plotFacade')=='apricot'
         press('#plotClose')
         walk(site)
         press('拆除试建')
