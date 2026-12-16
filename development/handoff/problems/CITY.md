@@ -4,7 +4,7 @@
 
 ## 本轮核对摘要
 
-- 共享基线：`handoff/six-teams-v1`，核对到 `898bf59`；CITY 代码分支 `team/city-v1` 工作树干净，head 为 `8c26a95193e398327c51acca2991e62ae5a6af22`。
+- 共享基线：`handoff/six-teams-v1`，拉取并核对到 `fa38b41`；CITY 代码分支 `team/city-v1` 工作树干净，head 为 `8c26a95193e398327c51acca2991e62ae5a6af22`。
 - 本轮 CITY 代码提交：Place 生命周期 `485877354849a59674ae92358dc291e031a22e0a`，乡村服务适配器 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`，R2 隔离验收报告 `8c26a95193e398327c51acca2991e62ae5a6af22`。PR #22 当前 open / draft / mergeable，尚无 review 或状态检查结果，仍未验收。
 - 本轮隔离回归：Place、房间链接与生命周期 12/12；全国工程、学校与 facade 13/13。此前指定测试 13/13、乡村容量/服务适配器 8/8、Place/门牌/拆建与 national-map 扩展回归 31/31。当前没有已知持续失败的测试。R2 命令、范围与未覆盖项见 `development/city-reports/CITY-R2.md`；其他证据见 PR #22 与 `development/city-reports/CITY-PLACE-INTEGRATION.md`。
 - 本轮检查到的未结项如下。条目中的“核实分类”区分已复现、未核实和代码待验收；已提交但未验收的代码不标为已关闭。
