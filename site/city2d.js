@@ -1,3 +1,4 @@
+import {counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
@@ -477,6 +478,9 @@ function interact(preferStall=false){
     showCourt(law);return
    }
    if(k==='gate'){daily.detention();return}
+  }
+  if(/^produce[0-3]$/.test(k)){
+   society.open(world.venues.get(here()).city,10,undefined,5,Number(k.at(-1)));return
   }
   if(k==='seat'){daily.classroom();return}
   if((k==='exit'||k==='stairs')&&room?.seat&&indoor()&&!inStore()&&classNow()?.attending){
@@ -1858,6 +1862,13 @@ function enterFloor(lot,n){
   const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(!up&&lot.sector===10&&lot.plotId==='district-'+lot.city+'-10'){
+   marketStands.forEach(({x,y,label},i)=>{
+    const key='produce'+i;
+    room[key]=[x,y,label+'摊','挑选'+label,i?furniture[i]:[325,164,86,60]];
+    locNames[key]=label+'摊';guideLines[key]='走到摊前挑菜或与摊主商量拼单。'
+   })
+  }
   if(n===2&&lot.schoolIndex!=null){
    room.service[2]='实训台';room.service[3]='查看专业实训'
   }
@@ -1950,6 +1961,7 @@ function desk(){
   }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
+  if(room.produce0)add('逛菜市场',()=>{modal.close();society.open(lot.city,10,undefined,5)});
   if(lot.plotId==='school'&&floor===1){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室。'});
    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})

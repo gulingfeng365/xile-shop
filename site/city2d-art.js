@@ -1,3 +1,4 @@
+import {counters as marketStands} from './city2d-market.js';
 import {furniture,shelves,trees,southFronts} from './city2d-geometry.js';
 export {furniture,shelves,trees};
 import {upright as stand} from './city2d-projection.js';
@@ -617,14 +618,36 @@ export function lobby(lot,label){
   const accent=branch!=null?precinctColors[branch]:clinic?'#407f7d':home?'#b75d3c':school?'#306453':'#876044';
   r(0,0,840,560,'#295349');r(6,3,828,553,'#945d39',12);r(12,8,816,542,'#edd2a0',8);
   for(let x=14;x<810;x+=40)for(let y=70;y<520;y+=40)r(x,y,38,38,clinic?'#e0e9cf':home?'#ecc48c':'#f3debc');
-  r(12,8,816,62,accent,6);text(name,420,39,24,cream);
+  const market=lot.sector===10&&lot.plotId==='district-'+lot.city+'-10';
+  r(12,8,816,62,accent,6);text(market?'街坊菜市场':name,420,39,24,cream);
   for(let x of [80,184,576,680])pane(x,16,80,46);
   r(288,272,264,171,accent,14);r(297,281,246,153,'#ffffff35',10);
   for(const [x,y,w,h] of furniture){
     r(x+6,y+7,w,h,shadow,6);r(x,y,w,h,'#895738',6);
-    if(x===325){
+    if(market&&x===325){
+      r(x,y-10,w,h,'#cd9055',5);
+      r(416,y,93,30,accent,4);text(label,462,y+15,16,cream);
+      r(325,y-41,86,27,'#316844',5);text('时蔬摊',368,y-27,15,cream);
+      for(let k=0;k<12;k++){
+       const u=337+k%4*20,v=y+Math.floor(k/4)*15;
+       o(u,v,9,8,'#528e56');o(u-3,v-2,5,6,'#aacf60');o(u+1,v+2,3,4,cream)
+      }
+    }else if(x===325){
       r(x,y-12,w,h,'#cd9055',6);r(x+35,y,120,30,accent,5);text(label,420,y+15,17,cream);
       if(school){r(x-18,80,w+36,68,'#986033',5);r(x-13,85,w+26,58,'#275648');text('银杏观察课',447,113,18,cream)}
+    }else if(market&&(x>420||y>250)){
+      const n=(y>250?2:0)+(x>420?1:0);
+      const color=['#528e56','#c86343','#d59c37','#8d6047'][n];
+      for(let k=0;k<4;k++){
+       r(x+3+43*k,y+2,41,57,'#d69e55',3);
+       for(let j=0;j<9;j++){
+        const u=x+10+43*k+j%3*12,v=y+11+Math.floor(j/3)*16;
+        o(u,v,6,7,k%2?color:['#8cac4d','#f4b13f','#be6035','#efd299'][n]);
+        o(u-2,v-3,2,2,cream)
+       }
+      }
+      for(let j=0;j<12;j++)r(x-1+15*j,y-31,15,23,j%2?cream:color,[1,1,7,7]);
+      r(x+49,y-40,80,24,'#234a3c',5);text(marketStands[n].label+'摊',x+89,y-28,15,cream)
     }else if(home||clinic){
       r(x,y-5,w,h,accent,8);
       for(let i=0;i<3;i++)r(x+5+i*57,y+9,54,41,clinic?'#a6d1bf':'#ffcc81',7);

@@ -1,3 +1,4 @@
+import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel} from './city2d-employment.js';
 import {habits,lights} from './city2d-habits.js';
@@ -21,7 +22,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
- let data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
+ let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
  };
@@ -364,14 +365,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const meName=online.alias().slice(0,5);
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近'));
-   const counter=async(op,params)=>{
+   const counter=async(op,params,type='stall')=>{
     await online.refresh();
-    return sync({type:'stall',op,...params})
+    return sync({type,op,...params})
    };
    if(towns.length>3){
     const own=me.stall;
     if(own){
      const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 元 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 元');
+     if(own.story)el(r,'p',own.story);
      if(own.last)el(r,'small','上位顾客 · '+own.last);
      for(const [op,label] of [['restock','补一份'],['collect','收款'],['close','收摊并结算']]){
       button(r,label,()=>counter(op,{number:own.number}),data.paused)
@@ -383,6 +385,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
+   marketCard({city,data,button,card,action,el,dialog,travel,counter,selected:selectedStand});
    if(me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
@@ -683,7 +686,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return {error:notice.textContent}
   }finally{busy=false;if(queued){const next=queued;queued=null;sync(next)}}
  }
- function open(c,k,index,section=1){
+ function open(c,k,index,section=1,stand){
+  selectedStand=stand;
   clear();
   if(c==null&&towns.length>3&&localCity){
    const at=localCity();
@@ -693,7 +697,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);sync()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
- citySelect.onchange=()=>{city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
+ citySelect.onchange=()=>{selectedStand=undefined;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业']:[])].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{

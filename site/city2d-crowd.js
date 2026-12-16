@@ -1,3 +1,4 @@
+import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
 import {pavement as sidewalk,rail,railClock,railways} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
@@ -306,6 +307,9 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
    if(room){
     p.x=phase==='office'?420:[107,266,559,704][role];
     p.y=phase==='office'?153:244+delta*.72;
+    if(l.sector===10&&phase==='lobby'&&marketStands[role]){
+     const stall=marketStands[role];p.x=stall.x+(role%2?1:-1)*(46+delta/3);p.y=stall.y;
+    }
    }else{
     p.x=tile.x+l.u+(role%2?1:-1)*(32+delta);
     p.y=tile.y+l.v+22+Math.floor(role/2)*13;

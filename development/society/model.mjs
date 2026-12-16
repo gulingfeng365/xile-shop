@@ -1,3 +1,4 @@
+import {marketDay,bazaars,produceTrade} from './market.mjs';
 import {snapshot,archives} from './archive.mjs';
 import {settleWorks,worksOrder} from './works.mjs';
 import {vend,stalls,streetSales} from './stalls.mjs';
@@ -283,7 +284,7 @@ export function advance(s,now,observers){
   shopping=runErrands(s,from,end+1,quote)||shopping;
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
-  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);streetSales(s);commerceTick(s);employmentTick(s);snapshot(s,s.tick*period)
+  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);if(markets.length)marketDay(s);streetSales(s);commerceTick(s);employmentTick(s);snapshot(s,s.tick*period)
  }
  shopping=runErrands(s,from,now,quote)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
@@ -390,6 +391,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   message='一起吃了顿饭，交情 '+bond.trust;break
  }
  case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
+ case 'produce':[delta,message]=produceTrade(s,p,a,spot,check);break;
  case 'stall':[delta,message]=vend(s,id,p,a,spot,check);break;
  case 'shop':{
   check(validFirm(f)&&[6,7,10].includes(f.sector)&&f.stock>0,'库存不足或停业');
@@ -628,7 +630,7 @@ export function view(s,id,focus){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

@@ -1,3 +1,4 @@
+import {vendorEvent} from './market.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {national} from '../../site/city2d-grid.js';
 import {nearestSeat} from '../../site/city2d-nation.js';
@@ -58,8 +59,12 @@ function take(q,buyer){
 }
 export function streetSales(s){
  if(!national)return;
- for(const {stall:q} of Object.values(s.people)){
+ for(const p of Object.values(s.people)){
+  const q=p.stall;
   if(!q?.left)continue;
+  if(s.tick>0&&q.lastDeal!==s.tick-1&&q.mediated!==s.tick-1)vendorEvent(s,p,q);
+  if(q.event==='conflict')continue;
+  let visits=q.event==='partner'?2:1;
   const store=s.firms[q.city*12+q.item];
   const maxPrice=(store.open&&store.stock?22:32)+(s.tick+q.number)%6;
   if(q.price>maxPrice)continue;
@@ -71,7 +76,7 @@ export function streetSales(s){
    customer.memory='逛街买了'+industries[q.item].product;
    if(q.item===6)customer.energy=Math.min(100,customer.energy+20);
    else (customer.purchases??={})[q.item]=(customer.purchases[q.item]||0)+1;
-   take(q,'本地街坊');break
+   take(q,'本地街坊');if(!--visits||!q.left)break
   }
  }
 }

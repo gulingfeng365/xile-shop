@@ -1,0 +1,107 @@
+import {towns,address,shiftMs} from '../../site/city2d-jobs.js';
+import {booth,counters} from '../../site/city2d-market.js';
+import {inCustody} from '../../site/city2d-law.js';
+const trader=(s,city,i)=>s.npcs[city*60+50+i];
+function ready(n,s){return !inCustody(n.armory?.case)&&!(n.knockedOutUntil>s.tick*shiftMs)}
+function offer(s,city,index){
+ const n=trader(s,city,index),f=s.firms[city*12+10];
+ const row=booth(city,index,s.tick);
+ if(n.crate?.left){row.item=n.crate.item;row.price=n.crate.price}
+ row.available=!!(ready(n,s)&&f.open&&!f.sealed&&(n.crate?.left||f.stock&&n.funds>=8));
+ row.story=n.marketStory;
+ return row
+}
+export function bazaars(s,focus){
+ const out={};
+ for(let i=0;i<towns.length;i++)if(!focus||focus.includes(i))out[i]=counters.map((_,k)=>offer(s,i,k));
+ return out
+}
+function stock(s,row){
+ const n=trader(s,row.city,row.index);
+ if(!n.crate?.left){
+  const f=s.firms[row.city*12+10];
+  n.funds-=8;f.cash+=8;f.stock--;
+  n.crate={left:5,item:row.item,price:row.price}
+ }
+ return n
+}
+export function produceTrade(s,p,a,spot,check){
+ if(a.op==='cook'){
+  const pantry=Object.keys(p.basket||{}).filter(k=>p.basket[k]>0);
+  check(pantry.reduce((sum,k)=>sum+p.basket[k],0)>=2,'需要两份食材');
+  for(let i=0;i<2;i++)p.basket[pantry.find(k=>p.basket[k]>0)]--;
+  p.bag[6]=(p.bag[6]||0)+1;
+  return [0,'做好了一份营养餐，已放入背包']
+ }
+ const {city,index}=a;
+ check(Number.isInteger(city)&&towns[city]&&Number.isInteger(index)&&counters[index],'摊位不存在');
+ const {x,y,label}=counters[index];
+ check(spot?.room===address(city,10).id+':1'&&Math.hypot(spot.x-x,spot.y-y)<=75,'请走到'+label+'摊前');
+ const q=offer(s,city,index),n=trader(s,city,index);
+ check(q.available&&q.item===a.item&&q.price===a.price,'摊主休息、缺货或行情已变，请刷新');
+ const id=city*4+index,bonds=p.marketBonds??={},trust=bonds[id]||0;
+ if(a.op==='buy'){
+  stock(s,q);n.crate.left--;n.funds+=q.price;
+  const basket=p.basket??={};basket[q.item]=(basket[q.item]||0)+1;
+  bonds[id]=Math.min(8,trust+1);
+  n.marketStory='刚卖出一份'+q.item+'。';
+  return [-q.price,'买到'+q.item+' · '+q.price+' 元']
+ }
+ const stall=p.stall;
+ check(stall?.city===city,'请先在本市摆摊');
+ if(a.op==='mediate'){
+  check(stall.event==='conflict'&&stall.vendor===index,'这位摊主和你没有纠纷');
+  stall.event='peace';stall.mediated=s.tick;bonds[id]=Math.max(0,trust);
+  n.marketStory='重新划好摊界，大家都能过得去。';
+  return [0,stall.story=n.marketStory]
+ }
+ check(a.op==='partner'&&stall.event!=='conflict'&&stall.lastDeal!==s.tick,'先解决纠纷，每班限一次拼单');
+ check(trust>=2,'先买两份菜，和摊主熟悉一下');
+ const f=s.firms[city*12+10];
+ check(stall.item===10&&f.stock>0,'小麦摊可联合进货，农场需有库存');
+ f.stock--;f.cash+=12;stall.left++;stall.lastDeal=s.tick;
+ stall.event='partner';stall.vendor=index;
+ n.marketStory='凑够一车了，这班我给你带客。';
+ return [-12,stall.story=q.name+'帮你拼单，12 元购入一份小麦']
+}
+
+// Deterministic per shift, so retrying a shared write never redraws the outcome.
+export function marketDay(s){
+ for(let city=0;city<towns.length;city++){
+  const i=(s.tick+city)%4,j=(i+1)%4;
+  const a=offer(s,city,i),b=offer(s,city,j);
+  if(!a.available||!b.available)continue;
+  const seller=trader(s,city,i),peer=trader(s,city,j);
+  const roll=(s.tick*37+city*29+seller.loyalty)%100;
+  if(roll<22){
+   seller.marketStory='和'+b.name+'争摊位，耽误了一班生意。';
+   peer.marketStory='等市场管理员来调解摊界。';continue
+  }
+  const customer=s.npcs[city*60+(s.tick*7)%50];
+  if(!ready(customer,s)||customer.funds<a.price)continue;
+  stock(s,a);seller.crate.left--;seller.funds+=a.price;customer.funds-=a.price;
+  customer.meal=a.item;customer.energy=Math.min(100,customer.energy+5);
+  seller.marketStory='今天的'+a.item+'已经开张了。';
+  if(roll>=62&&customer.funds>=b.price){
+   const next=offer(s,city,j);
+   if(!next.available)continue;
+   stock(s,next);peer.crate.left--;peer.funds+=next.price;customer.funds-=next.price;
+   seller.marketStory='给'+b.name+'介绍了一位客人。';peer.marketStory='和'+a.name+'一起卖出了搭配菜。'
+  }
+ }
+}
+export function vendorEvent(s,p,q){
+ const i=(s.tick+q.number)%4,n=trader(s,q.city,i);
+ if(!ready(n,s))return;
+ const id=q.city*4+i,trust=p.marketBonds?.[id]||0;
+ const roll=(s.tick*37+q.number*17+n.loyalty+q.city*29)%100;
+ const seller=booth(q.city,i,s.tick).name;
+ q.vendor=i;
+ if(roll<Math.max(2,(q.item===10?26:10)+(q.price<12?10:0)-trust*3)){
+  q.event='conflict';q.story=seller+'觉得你挤了摊位，这班少了客人。到菜市场可协调。';
+  n.marketStory='摊位边界还没谈妥。'
+ }else if(roll>74-trust*3){
+  q.event='partner';q.story=seller+'帮你招呼顾客，这班最多多卖一份。';
+  n.marketStory='帮邻摊带客，人多更热闹。'
+ }else{q.event='peace';q.story='相邻摊主各自照看生意。'}
+}
