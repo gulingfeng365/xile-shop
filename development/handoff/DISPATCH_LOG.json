@@ -984,6 +984,60 @@
       "evidence": "独立提交 855d46d880cc6c712b8cdcc785bf3cdc0613c2e1 已由主代理审阅并整合为 401c550；专项测试1/1。632线路/17842接驳与六层46x43空间索引0错；107城区线路增加桥隧/成本字段，铁路80条线路跨河、113交点已列坐标；海运仍需独立海域索引。PR #25 草稿，head a55711e9f95837103401fc258bec5079867f55d1，base integration/xl-01。",
       "previous": "95a6b3ed555f4f01802dfaf098fd0556",
       "at": "2026-12-16T18:13:41.522912+00:00"
+    },
+    {
+      "id": "86dc1431679143a4b699e95954956b2d",
+      "by": "CITY",
+      "task": "CITY-01",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "193c76e0620043f087ee4a8bb2d51439",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "c3f2693059eb41c8820cc5fa0f2e83af",
+      "by": "CITY",
+      "task": "CITY-02",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "5127b8d65fdc4bb5b3a405e80a88b377",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "d09efbacd1bb4ad5b76f4440fedb7fd9",
+      "by": "CITY",
+      "task": "CITY-03",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "b57d76604ce14c8da872f881f5fdd15c",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "27af5d33d88947298bfcba6e4126b35c",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "3c7fec8491c740cd9cfb01e1c868f331",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "57742d334e854978b155bace4ad24caf",
+      "by": "CITY",
+      "task": "CITY-05",
+      "state": "待审查",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "770521093f4346749d083ad4bde8432d",
+      "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "e8768cd5bf4c4544a403815b3c797725",
+      "by": "CITY",
+      "task": "CITY-06",
+      "state": "等待依赖",
+      "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
+      "previous": "c2563705595242538be37b9c54e58184",
+      "at": "2026-12-16T18:28:03.126+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
