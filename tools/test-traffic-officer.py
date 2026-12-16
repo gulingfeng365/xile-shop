@@ -1,5 +1,6 @@
 """Two isolated players share a live junction. Use an empty national preview."""
 import os
+import base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -63,13 +64,16 @@ with sync_playwright() as pw:
         desk.get_by_text('红灯 · 南北放行',exact=False).first.wait_for()
         assert not desk.get_by_text('全向停止',exact=True).count()
         driver.screenshot(path=out/'direct-ticket.png')
-        officer.wait_for_selector('#game[data-field-shot]')
+        driver_src=desk.get_by_alt_text('路口固定摄像头抓拍').first.get_attribute('src')
         officer.click('#dutySignal [aria-label="恢复自动"]')
         officer.wait_for_selector('#dutySignal',state='hidden')
         officer.click('#civic')
         choose('交警')
         panel.get_by_text('我的执勤记录',exact=True).wait_for()
-        panel.get_by_text('执勤视角',exact=False).first.scroll_into_view_if_needed()
+        image=panel.get_by_alt_text('路口固定摄像头抓拍').first
+        image.scroll_into_view_if_needed()
+        assert driver_src==image.get_attribute('src')
+        (out/'shared-camera.png').write_bytes(base64.b64decode(driver_src.split(',')[1]))
         officer.screenshot(path=out/'officer-record.png')
         assert not errors,errors
         print('driver cited, officer released',flush=True)

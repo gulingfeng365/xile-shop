@@ -1,12 +1,33 @@
 // Street time is wall milliseconds. Evidence and orders use shared world milliseconds.
+import {rail,express} from './city2d-corridors.js';
 import {layout,signalPhase} from './city2d-streets.js';
 import {assemblyBounds} from './city2d-associations.js';
 
 export const directions=['向东','向南','向西','向北'];
-export function crossing(tile){
- if(!tile||tile.avenue||tile.network?.closed||tile.network?.spine)return;
+// Every street junction has a stable installation, including unlit
+// crossings. A grade-separated road has cameras but no red-light offence.
+export function installation(tile){
+ if(!tile||tile.lake)return;
  const {cx,cy,signal}=layout(tile);
- if(signal)return {key:tile.x+'-'+tile.y,x:tile.x+cx,y:tile.y+cy}
+ const spine=!!tile.network?.spine,avenue=tile.avenue;
+ const half=avenue?(avenue.tram?rail:express).half:72;
+ return {key:tile.x+'-'+tile.y,x:tile.x+(avenue||spine?420:cx),y:tile.y+(avenue?rail.mid:cy),
+  bars:[avenue?109:spine?188:128,half+(spine?54:avenue?38:56)],
+  widths:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
+  signal:!tile.network?.tunnel&&!tile.network?.closed&&!!(avenue||signal),
+  road:{x:tile.x,y:tile.y,roadTier:tile.roadTier,area:tile.area,dy:tile.dy||0,bend:tile.place?.bend||0,city:avenue?.city??tile.place?.city??0,
+   spine,name:tile.network?.spine?.name,number:tile.network?.spine?.number,edge:tile.network?.edge||0,avenue:avenue?{tram:!!avenue.tram,city:avenue.city,edge:avenue.edge,bridge:avenue.bridge,station:!!avenue.station}:null}}
+}
+export function crossing(tile){
+ const node=installation(tile);
+ return node?.signal?node:undefined
+}
+export function cameraAt(node,dir){
+ const axis=dir%2,d=dir<2?1:-1;
+ const side=node.widths[axis]+18;
+ const ahead=Math.max(node.widths[1-axis]+13,node.bars[axis]-43);
+ const dx=axis?-side:-ahead,dy=axis?-ahead:side;
+ return {id:node.key+'-'+dir,x:node.x+d*dx,y:node.y+d*dy,dir}
 }
 export function instruction(node,now,orders=[],events=[]){
  for(const e of events){
@@ -26,12 +47,12 @@ export function overLine(node,from,to){
  const axis=Math.abs(dx)>=Math.abs(dy)?0:1;
  const u=axis?'y':'x',v=axis?'x':'y',d=Math.sign(to[u]-from[u]);
  if(!d)return;
- const bar=node[u]-128*d;
+ const bar=node[u]-(node.bars?.[axis]??128)*d;
  if((from[u]-bar)*d>=0||(to[u]-bar)*d<0)return;
  const ratio=(bar-from[u])/(to[u]-from[u]);
  const side=from[v]+(to[v]-from[v])*ratio;
  const lane=(side-node[v])*d*(axis?-1:1);
- if(lane<2||lane>69)return;
+ if(lane<(axis?2:Math.max(2,node.median||0))||lane>(node.widths?.[axis]??72)-2)return;
  return {key:node.key,axis,dir:axis+(d<0?2:0),[u]:bar,[v]:Math.round(side),at:Math.round(from.at+(to.at-from.at)*ratio)}
 }
 
@@ -52,7 +73,7 @@ export function departure(run,now,orders,events){
 export function vanPosition(run,now){
  if(now<run.arrive-120000||now>=run.arrive+1800000)return;
  const elapsed=now<run.arrive?now-run.arrive:Math.max(0,now-(run.go??Infinity));
- const dx=-224+elapsed*80/50000;
+ const dx=-(run.node.bars[0]+96)+elapsed*80/50000;
  if(dx>420)return;
  return {x:run.node.x+dx,y:run.node.y+36,at:now,style:run.style,paint:run.paint,angle:0,
   brake:now>=run.arrive&&now<(run.go??Infinity)}

@@ -1,5 +1,6 @@
 """Drive on the real shared clock, then inspect and settle the camera ticket."""
 import os
+import base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -43,10 +44,14 @@ with sync_playwright() as pw:
             tap(p.locator('#civic'))
             d=p.locator('#society')
             tap(d.get_by_text('交警',exact=True))
-            evidence=d.get_by_alt_text('车辆越线时的地图画面').first
+            evidence=d.get_by_alt_text('路口固定摄像头抓拍').first
             evidence.wait_for()
             evidence.scroll_into_view_if_needed()
             assert evidence.evaluate('img=>img.naturalWidth>0')
+            fixed=evidence.get_attribute('src')
+            assert fixed.startswith('data:image/png;base64,')
+            (out/(prefix+'-camera.png')).write_bytes(base64.b64decode(fixed.split(',')[1]))
+            p.evaluate('sessionStorage.clear()')
             pay=d.get_by_text('缴纳 60 元',exact=True)
             assert pay.count()==1,d.inner_text()
             pay.scroll_into_view_if_needed()
@@ -63,6 +68,7 @@ with sync_playwright() as pw:
             tap(d.get_by_text('交警',exact=True))
             d.get_by_text('已缴清',exact=False).first.wait_for()
             evidence.wait_for()
+            assert evidence.get_attribute('src')==fixed
             assert not pay.count() and not errors,errors
             print(prefix,'paid once',data['account']['deposit'],flush=True)
         except Exception:

@@ -1,5 +1,6 @@
-import {crossing,instruction,vanPosition,departure} from './city2d-junction.js';
-import {sampleFrame,saveFrame,fieldCamera,streetDesk} from './city2d-traffic-desk.js';
+import {drawCameras} from './city2d-road-camera.js';
+import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
+import {streetDesk} from './city2d-traffic-desk.js';
 let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
 import {stacks,libraryPanel} from './city2d-reading.js';
@@ -995,8 +996,9 @@ function draw(t){
     actors.push({x,y:y-8,draw:()=>stationSign(ctx,tile)})
    }
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
-   const node=crossing(tile);
-   const rule=node&&instruction(node,streetTime*50,dutyOrders,streetEventsNow);
+   const node=installation(tile);
+   if(node)drawCameras(ctx,node,actors);
+   const rule=node?.signal&&instruction(node,streetTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
@@ -1529,14 +1531,6 @@ function draw(t){
 
     ctx.restore()
   }
-  if(observing){
-   const passing=players.filter(p=>p.vehicle&&p.style!=='tram').concat(vans);
-   fieldCamera(canvas,passing.filter(p=>{
-    const [i,j]=rotate(p.x-x,p.y-y,cam.a);
-    const u=cam.sx+i*scale,v=cam.sy+j*cam.pitch*scale;
-    return u>0&&u<w&&v>0&&v<h
-   }),post,now)
-  }
   canvas.dataset.speech=speech(ctx,talking,cam,x,y,w,h,d).join(' / ');
   if(scene){
    if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
@@ -1951,7 +1945,6 @@ function frame(t){
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32))}
-  sampleFrame(canvas,car&&!roadTrip&&!parking&&!indoor()?world.at(x,y):null,x,y,transportTime()*50);
   armory.update();
   if(leavingClass&&!path.length){
    leavingClass=false;
@@ -3203,7 +3196,6 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
 },result=>{
  dutyOrders=result.trafficOrders||[];
  if(result.ticket){
-  saveFrame(result.ticket);
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }

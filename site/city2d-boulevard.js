@@ -182,20 +182,21 @@ export function corridorFlow(tile,t,vehicle){
    if(gap<0&&gap>-105)continue
   }
   const slope=(height(u+2)-height(u-2))/4;
-  rows.push({x:tile.x+u,y:tile.y+height(u),angle:(d===1?0:Math.PI)+Math.atan(slope),
+  rows.push({route:'a'+q.j+'/'+slot+'/'+k+'/'+d,axis:0,d,lane:k,offset:lane,
+   x:tile.x+u,y:tile.y+height(u),angle:(d===1?0:Math.PI)+Math.atan(slope),
    ...streetCar(slot*37+q.j*59+k*11+d,
     ((q.j*7+Math.floor(slot/4)+k+(d>0?3:0))%6+6)%6),spin:u/8,brake})
  }
  return rows
 }
-export function trackScene(c,tile,t,direction,actors){
+export function trackScene(c,tile,t,direction,actors,lights){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
  if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,pavement(road.tram,-1),0],[486,pavement(road.tram,1),0],[356,pavement(road.tram,1),1],[486,pavement(road.tram,-1),1]]){
   c.save();if(tile.network?.spine)c.translate(Math.sign(x-420)*94,0);
   upright(c,x,y);rect(c,x-2,y-36,4,36,ink);rect(c,x-6,y-56,13,28,'#263d37',4);
-  for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,signalPhase(t)[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
+  for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,(lights||signalPhase(t))[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
   c.restore()
  }
  if(road.tram){

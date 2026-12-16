@@ -3,7 +3,7 @@ import {expand} from '../../site/city2d-roam.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {national,streetTop} from '../../site/city2d-grid.js';
 import {inCustody} from '../../site/city2d-law.js';
-import {crossing,instruction,overLine,vanPosition,departure} from '../../site/city2d-junction.js';
+import {cameraAt,crossing,instruction,overLine,vanPosition,departure} from '../../site/city2d-junction.js';
 import {statute} from './statutes.mjs';
 import {shiftMs,address,resident} from '../../site/city2d-jobs.js';
 
@@ -17,13 +17,17 @@ export function capture(prev,next){
  const elapsed=(next.at-prev.at)/50;
  if(!(elapsed>0&&elapsed<=1600)||Math.hypot(next.x-prev.x,next.y-prev.y)>elapsed*.68+12)return;
  if(prev.x===next.x&&prev.y===next.y)return;
- const node=junctionAt(prev.x,prev.y);
- if(!node)return;
- const hit=overLine(node,prev,next);
+ let node=junctionAt(prev.x,prev.y);
+ let hit=node&&overLine(node,prev,next);
+ if(!hit){
+  node=junctionAt(next.x,next.y);
+  hit=node&&overLine(node,prev,next)
+ }
  if(!hit)return;
  const angle=hit.dir*Math.PI/2;
  if(Math.cos(next.angle-angle)<.65)return;
- return {...hit,node,style:next.style,paint:next.paint,from:prev.at,to:next.at}
+ return {...hit,node,style:next.style,paint:next.paint,angle:next.angle,livery:next.livery||0,
+  brake:!!next.brake,working:!!next.working,from:prev.at,to:next.at}
 }
 export function issue(s,p,event,now=s.now){
  const law=statute(s,'redLight');
@@ -34,12 +38,18 @@ export function issue(s,p,event,now=s.now){
  if([state,query(event.from),query(event.to)].some(q=>q.lights[event.axis]!==0||q.mode!==state.mode))return;
  if((p.tickets||[]).some(t=>t.key===event.key&&t.dir===event.dir&&Math.abs(t.at-event.at)<250000))return;
  const id=s.ticketNumber=(s.ticketNumber||0)+1;
- const ticket={...event,id,fine:60,mode:state.mode,revision:s.lawRevision||0};
+ // Capture a compact fixed-camera scene once, even with no browser present.
+ const {nearby=[],...record}=event;
+ const {x,y,angle,style,paint,brake,livery,working}=event;
+ const mount=cameraAt(event.node,event.dir);
+ const frame={version:1,mount,camera:mount.id,node:event.node,dir:event.dir,at:event.at,
+  lights:state.lights,mode:state.mode,vehicles:[{x,y,angle,style,paint,brake,livery,working},...nearby]};
+ const ticket={...record,frame,id,fine:60,mode:state.mode,revision:s.lawRevision||0};
  p.tickets=[ticket,...(p.tickets||[]).filter((t,i)=>!t.paid||i<19)];
  const control=s.trafficOrders?.find(o=>o.key===event.key&&o.at<=event.at&&o.until>event.at);
  const officer=s.people?.[control?.actor];
  if(officer){
-  officer.cameraBook=[{id,plate:event.plate,key:event.key,at:event.at,mode:state.mode,style:event.style,dir:event.dir,fine:ticket.fine},
+  officer.cameraBook=[{id,frame,plate:event.plate,key:event.key,at:event.at,mode:state.mode,style:event.style,dir:event.dir,fine:ticket.fine},
    ...(officer.cameraBook||[]).slice(0,11)]
  }
  p.history??=[];
@@ -85,7 +95,7 @@ export function sendDriver(s,firm,role){
  if(!n||n.knockedOutUntil>s.tick*shiftMs||inCustody(n.armory?.case))return;
  const {i,j}=address(firm.city,8);
  const node=junctionAt(i*840+420,streetTop(j)+280);
- if(!node)return;
+ if(!node||node.road.avenue)return;
  const {impulse}=profile({id:'civic-'+index});
  const slot=(Math.imul(index+77,2654435761)^Math.imul(s.tick,2246822519))>>>0;
  const arrive=s.tick*shiftMs+(40+slot%190)*50000;
@@ -145,8 +155,8 @@ export function localRegister(s,p){
  const firm=unit.city*12+8;
  return [1,2].flatMap(role=>{
   const driver=s.npcs[firm*5+role];
-  return (driver?.tickets||[]).map(({id,key,at,dir,mode,fine,paid,style,plate})=>({
-   id,key,at,dir,mode,fine,paid,style,plate,name:resident(firm,role).name
+  return (driver?.tickets||[]).map(({id,key,at,dir,mode,fine,paid,style,plate,frame})=>({
+   id,key,at,dir,mode,fine,paid,style,plate,frame,name:resident(firm,role).name
   }))
  }).sort((a,b)=>b.at-a.at).slice(0,12)
 }

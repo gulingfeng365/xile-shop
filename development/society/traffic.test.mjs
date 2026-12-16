@@ -141,3 +141,42 @@ test('traffic officers have at least one ordinary intersection in each administr
   assert.ok(d.some(a=>d.some(b=>junctionAt((i+a)*840+420,streetTop(j+b)+280))),name)
  }
 });
+
+import {installation,cameraAt,crossing,overLine} from '../../site/city2d-junction.js';
+import {express,rail,avenues,corridor} from '../../site/city2d-corridors.js';
+test('each approach has a stable lens, but an unlit or grade-separated junction cannot issue a red ticket',()=>{
+ const base={x:840,y:720,dy:160};
+ for(const part of [{rural:true},{place:{promenade:true}},{network:{closed:1}},{avenue:{tram:false},network:{tunnel:true,spine:{}}}]){
+  const tile={...base,...part},at=installation(tile);
+  const ids=[0,1,2,3].map(d=>cameraAt(at,d).id);
+  assert.equal(new Set(ids).size,4);
+  assert.equal(crossing(tile),undefined)
+ }
+ assert.equal(installation({...base,lake:true}),undefined);
+ for(const route of avenues){
+  for(let n=0;n<72;n++){
+   const tile={...base,x:(route.left+n)*840,y:streetTop(route.j),avenue:corridor(route.left+n,route.j)};
+   const node=crossing(tile);
+   for(const lane of tile.avenue.tram?[rail.inner,rail.outer]:express.lanes){
+    for(const d of [-1,1]){
+     const y=node.y+lane*d;
+     const left={x:node.x-125*d,y,at:10},right={x:node.x-91*d,y,at:30};
+     const hit=overLine(node,left,right);
+     assert.equal(hit.x,node.x-109*d);
+     assert.equal(cameraAt(node,hit.dir).dir,d>0?0:2)
+    }
+   }
+   assert.equal(overLine(node,{x:node.x-125,y:node.y+4,at:10},{x:node.x-91,y:node.y+4,at:30}),undefined)
+  }
+ }
+});
+test('camera capture survives storage, and is identical for the officer and driver',()=>{
+ const p={history:[]},s={now:time+10000,people:{officer:{}},
+  trafficOrders:[{...node,actor:'officer',at:time-120000,until:time+250000,mode:'南北放行'}]};
+ const result=issue(s,p,hit());
+ const stored=JSON.parse(JSON.stringify(result.frame));
+ assert.equal(stored.camera,cameraAt(node,0).id);
+ assert.equal(stored.vehicles[0].x,node.x-128);
+ assert.deepEqual(stored.lights,[0,2]);
+ assert.deepEqual(stored,JSON.parse(JSON.stringify(s.people.officer.cameraBook[0].frame)))
+});

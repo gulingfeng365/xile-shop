@@ -65,7 +65,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   brake:!!a.brake,working:a.working===true
  }:{item,playing:!!item&&a.playing===true};
  if(vehicle&&recordCrossing&&a.driving===true&&detail.style!=='tram'){
-  detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle}
+  detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle,brake:detail.brake,working:detail.working,livery:detail.livery}
  }
  const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
@@ -82,7 +82,18 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
- const ticket=crossing?await recordCrossing({...crossing,plate:row.alias}):undefined;
+ let ticket;
+ if(crossing){
+  const {results:peers}=await db.prepare(`SELECT p.x,p.y,o.detail FROM society_presence p
+   JOIN society_outfits o ON o.actor=p.actor WHERE p.vehicle=1 AND p.room='street'
+   AND p.actor<>? AND p.seen>? AND p.x BETWEEN ? AND ? AND p.y BETWEEN ? AND ?
+   ORDER BY p.seen DESC LIMIT 6`).bind(user,stamp-550,crossing.x-160,crossing.x+160,crossing.y-160,crossing.y+160).all();
+  const nearby=peers.flatMap(({x,y,detail})=>{
+   const {style,paint,brake,livery,working,angle}=JSON.parse(detail);
+   return style==='tram'?[]:[{x,y,style,paint,brake,livery,working,angle}]
+  });
+  ticket=await recordCrossing({...crossing,plate:row.alias,nearby})
+ }
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
   json_extract(e.body,'$.leisure.active') AS leisure,
   json_extract(e.body,'$.carried') AS carried,

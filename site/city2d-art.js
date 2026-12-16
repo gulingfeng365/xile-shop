@@ -772,7 +772,7 @@ function landmark({u,v,name},zone){
 }
 export function animateBlock(ctx,tile,t,direction,actors,lights){
   c=ctx;
-  if(tile.avenue){c.save();trackScene(c,tile,t,direction,actors);c.restore();return}
+  if(tile.avenue){c.save();trackScene(c,tile,t,direction,actors,lights);c.restore();return}
   junctionLights(c,tile,t,lights);
   if(c.orbit&&tile.lake){
    c.save();c.translate(tile.x,tile.y);

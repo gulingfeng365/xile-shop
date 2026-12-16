@@ -146,14 +146,15 @@ export function junctionTraffic(){
    let queued=false;
    for(const {node,lights} of visible.values()){
     const dist=(car[u]-node[u])*d;
-    if(dist> -128||dist< -410||Math.abs(car[v]-node[v])>90)continue;
-    const key=axis+(d<0?2:0);
+    const bar=node.bars[axis];
+    if(dist> -bar||dist< -420||Math.abs(car[v]-node[v])>node.widths[axis]+18)continue;
+    const key=axis+(d<0?2:0)+4*(car.lane||0);
     let lanes=queues.get(node.key);
     if(lights[axis]===2&&!lanes?.[key].length)continue;
-    if(!lanes){lanes=[[],[],[],[]];queues.set(node.key,lanes)}
+    if(!lanes){lanes=Array.from({length:12},()=>[]);queues.set(node.key,lanes)}
     const lane=lanes[key],last=lane.at(-1);
     const radius=car.bus?115:64;
-    const stop=last?last.pos-last.radius-radius-21:-132-radius;
+    const stop=last?last.pos-last.radius-radius-21:-bar-4-radius;
     if(dist<stop-32)continue;
     lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
     diverted.set(car.route,time+45000);
@@ -171,13 +172,14 @@ export function junctionTraffic(){
      const u=axis?'y':'x',v=axis?'x':'y';
      const dt=Math.max(0,Math.min(.25,(time-entry.at)/1000));
      entry.at=time;
-     const permitted=entry.pos> -132-radius||lights[axis]===2;
-     let limit=permitted?Infinity:-132-radius;
+     const stop=-node.bars[axis]-4-radius;
+     const permitted=entry.pos>stop||lights[axis]===2;
+     let limit=permitted?Infinity:stop;
      if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
      const room=Math.max(0,limit-entry.pos);
      entry.speed=Math.min(118,entry.speed+150*dt,Math.sqrt(280*room));
      entry.pos+=Math.min(room,dt*entry.speed);
-     result.push({...car,[u]:node[u]+d*entry.pos,[v]:node[v]+(axis?-1:1)*d*localLane/2,
+     result.push({...car,[u]:node[u]+d*entry.pos,[v]:node[v]+(axis?-1:1)*d*(car.offset??localLane/2),
       brake:room<35,stopped:false,spin:entry.pos/8});
      lead=entry
     }
