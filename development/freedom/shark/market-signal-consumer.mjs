@@ -1,0 +1,79 @@
+// Server-only integration probe. No player endpoint, posting, or pricing authority.
+import {readClock} from '../../society/worker.mjs';
+import {readState,writeState} from '../../society/storage.mjs';
+
+const key='marketEventSignalV1';
+const amount=n=>Number.isSafeInteger(n)&&n>=0;
+const permitted=env=>env?.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated';
+const no=code=>({ok:false,code});
+const blank=()=>({schema:1,cursor:0,purchases:0,amountMinor:0,bySector:{}});
+function add(a,b){
+ const v=a+b;
+ if(!amount(a)||!amount(b)||!amount(v))throw Error('invalid or overflowing market total');
+ return v;
+}
+function validSummary(p){
+ return p?.schema===1&&amount(p.cursor)&&amount(p.purchases)&&amount(p.amountMinor)&&
+  !!p.bySector&&typeof p.bySector==='object'&&!Array.isArray(p.bySector)&&
+  Object.entries(p.bySector).every(([label,value])=>/^\d+$/.test(label)&&amount(value?.purchases)&&amount(value?.amountMinor));
+}
+
+export async function applyIsolatedMarketSignals(env,{limit=32}={}){
+ if(!permitted(env))return no('isolation-required');
+ if(!amount(limit)||limit<1||limit>64)return no('invalid-limit');
+ const db=env.XILE_DB,sql=(q,...args)=>db.prepare(q).bind(...args);
+ for(let attempt=0;attempt<5;attempt++){
+  const clock=await readClock(env);
+  if(clock.paused)return no('world-paused');
+  const row=await readState(db);
+  if(!row.state||!amount(row.state.now)||row.state.now>clock.worldMs)return no('world-unavailable');
+  const relay=row.state.worldEventRelay??{schema:1,events:[]};
+  const archived=relay.archivedThrough??0;
+  const previous=row.state[key]??blank();
+  if(relay.schema!==1||!amount(archived)||!Array.isArray(relay.events)||
+      !validSummary(previous)||previous.cursor>(relay.events.at(-1)?.sequence??archived))return no('market-cursor-invalid');
+  let cold=[];
+  if(previous.cursor<archived){
+   const {results}=await sql(`SELECT sequence,body FROM freedom_event_archive
+    WHERE sequence>? AND sequence<=? ORDER BY sequence LIMIT ?`,previous.cursor,archived,limit).all();
+   try{cold=results.map(({sequence,body})=>{const e=JSON.parse(body);return e.sequence===sequence?e:null;});}
+   catch{return no('event-relay-invalid');}
+   if(cold.length!==Math.min(limit,archived-previous.cursor))return no('event-gap');
+  }
+  const hot=relay.events.filter(e=>e.sequence>Math.max(archived,previous.cursor)).slice(0,limit-cold.length);
+  const series=[...cold,...hot];
+  if(!series.length)return {ok:true,processed:0,cursor:previous.cursor};
+  let next=structuredClone(previous);
+  try{
+   for(const event of series){
+    if(event?.sequence!==next.cursor+1||event.confidence!=='confirmed')return no('event-gap');
+    if(event.kind==='item.purchased'||event.kind==='stall.purchased'){
+     const {sector,amountMinor}=event.data??{};
+     if(!amount(sector)||!amount(amountMinor)||amountMinor===0)return no('purchase-event-invalid');
+     const n=next.bySector[sector]??{purchases:0,amountMinor:0};
+     next.bySector[sector]={purchases:add(n.purchases,1),amountMinor:add(n.amountMinor,amountMinor)};
+     next.purchases=add(next.purchases,1);
+     next.amountMinor=add(next.amountMinor,amountMinor);
+    }
+    next.cursor=event.sequence;
+   }
+  }catch{return no('market-total-overflow');}
+  const latest=await readClock(env);
+  if(latest.paused)return no('world-paused');
+  if(latest.worldMs<clock.worldMs||latest.revision!==clock.revision)return no('clock-changed');
+  row.state[key]=next;
+  const version=row.version+1;
+  try{
+   await db.batch([
+    sql('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)','','freedom-market-signal:'+next.cursor,
+     'freedom-market-signal',0,version,latest.worldMs),
+    ...writeState(db,row.state,version,row.previous)
+   ]);
+   return {ok:true,processed:series.length,cursor:next.cursor};
+  }catch(error){
+   if(String(error?.message).includes('society_conflict'))continue;
+   throw error;
+  }
+ }
+ return no('world-conflict');
+}
