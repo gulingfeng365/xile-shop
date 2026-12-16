@@ -158,6 +158,7 @@ for (const id of cityOrder) {
     actual_sample_instantiated_buildings: sample.buildings.length,
     actual_sample_residential_dwellings: sampleUnits,
     actual_sample_jobs: sampleJobs,
+    sample_housing_bias: sample.scenario.housingBias,
     sample_housing_bias_finite: Number.isFinite(sample.scenario.housingBias),
     actual_sample_projects: sample.projects.length,
     national_stock_included: false
@@ -188,7 +189,8 @@ assert.equal(sum(allSettlements, node => node.population), 25000000);
 assert.equal(allSettlements.length, 18138);
 assert.equal(sampleRows.length, 63);
 assert.deepEqual(samplePopulationParameters, [240000]);
-assert.equal(finiteHousingBiasSamples, 0);
+assert.equal(finiteHousingBiasSamples, 63);
+assert.ok(sampleRows.every(row => row.sample_housing_bias > 0));
 assert.deepEqual(Object.fromEntries(['main','satellite','town','village','hamlet','dispersed'].map(kind => [kind, allSettlements.filter(node => node.kind === kind).length])), {
   main: 63, satellite: 49, town: 1451, village: 12000, hamlet: 3458, dispersed: 1117
 });
@@ -232,7 +234,7 @@ const report = `# CITY-01: demand versus actual generation\n\n` +
   `## Actual generated entities and the national gap\n\n` +
   `All national actual building, housing-unit and resident-capacity cells in both demand tables are explicitly \`unknown\`, and their actual-minus-demand deltas are \`unknown\`. They are not zero: the current code does not expose a completed national built-stock census. The 63-row lab file records real entities returned by one isolated urban-core sample per city, but it is explicitly scoped to \`urban-core\` and \`national_stock_included=false\`; those samples have no district address crosswalk and cannot be summed into national stock. Each sample has a fixed population parameter of ${samplePopulationParameters[0].toLocaleString('en-US')}, ${sampleBuildingRange[0]}–${sampleBuildingRange[1]} instantiated buildings, ${sampleUnitRange[0].toLocaleString('en-US')}–${sampleUnitRange[1].toLocaleString('en-US')} residential dwellings and ${sampleJobRange[0].toLocaleString('en-US')}–${sampleJobRange[1].toLocaleString('en-US')} modeled jobs. The population parameter is not the city population in the dossier.\n\n` +
   `Evidence trail:\n\n` +
-  `- \`development/world/planning.mjs:20-33\` reads district baselines and city dossiers as plans. At lines 35-44, \`labSample()\` calls \`generateCity()\` once with \`scope: 'urban-core'\`; its own comment says sample parcel counts do not enter the national census. It reads \`main.requiredUnits\` at line 42, but the main settlement object is built from \`settlementColumns\` at lines 29-30; that column list omits \`requiredUnits\`. Therefore all ${sampleRows.length} emitted per-city samples have a non-finite housing bias (${finiteHousingBiasSamples} finite), and none is a valid city-specific demand-fit check. The sample’s initial building records remain countable only as isolated preview entities.\n` +
+  `- \`development/world/planning.mjs:20-33\` reads district baselines and city dossiers as plans. At lines 35-46, \`labSample()\` calls \`generateCity()\` once with \`scope: 'urban-core'\`; its own comment says sample parcel counts do not enter the national census. The published \`settlementColumns\` omits \`requiredUnits\`, so the adapter now reconstructs it as ceil(population ÷ household ÷ occupancy) before calculating housing bias. All ${sampleRows.length} emitted samples now have finite, positive housing bias (${finiteHousingBiasSamples} finite). The sample remains one isolated preview per city rather than a national city build.\n` +
   `- \`site/city-lab-engine.mjs:188-228, 231-281\` creates actual sample building records from developed sample plots; residential unit counts and modeled jobs are per-building fields. These are the only directly countable generated building entities tied to the planner adapter.\n` +
   `- \`site/city2d-grid.js:4-6\` switches national dimensions, and \`site/city2d-cities.js:5-8\` selects 10 legacy cities or 63 national map cities. \`site/city2d-roam.js:75-87, 144-155\` makes procedural plots, while its \`expand()\` path caches only generated blocks on demand; the visible national map has no traversal-backed national entity ledger.\n` +
   `- \`site/city2d-nation.js\` uses seat geometry and area envelopes for urban footprints, not the candidate per-city housing or facility totals. There is no keyed join from its generated lots to the 63 dossiers’ district demand rows.\n\n` +

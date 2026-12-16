@@ -38,8 +38,10 @@ export function labSample(id){
  const plan=cityPlan(id);
  const {city,main,districts}=plan;
  const d=districts.find(q=>q.id===main.districtId);
+ const requiredUnits=Math.ceil(main.population/main.household/main.occupancy);
+ assert.ok(Number.isSafeInteger(requiredUnits)&&requiredUnits>0);
  const sample=generateCity({cityId:id,scope:'urban-core',seed:rules.version+'/'+id,
-  scenario:{name:city.industry,housingBias:main.requiredUnits/main.housingUnits,
+  scenario:{name:city.industry,housingBias:requiredUnits/main.housingUnits,
    officeBias:d.jobs/d.employed,transitInvestment:d.economy.costIndex}});
  return {plan,sample};
 }
