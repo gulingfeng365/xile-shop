@@ -1,23 +1,23 @@
 # VISUAL · 画面与性能问题清单
 
-[返回问题总台账](../PROBLEM_BOARD.md) · 本清单只登记 VISUAL 所属问题。核对依据：`team/visual-v1@cc239917`、[PR #24](https://github.com/gulingfeng365/xile-shop/pull/24)、VISUAL 任务回执与本轮性能/浏览器证据。
+[返回问题总台账](../PROBLEM_BOARD.md) · 本清单只登记 VISUAL 所属问题。核对依据：`team/visual-v1@e7a8b023`、[PR #24](https://github.com/gulingfeng365/xile-shop/pull/24)、VISUAL 任务回执与本轮性能/浏览器证据。
 
 ## 当前验证概况
 
-- PR #24 目标为 `integration/xl-01`，当前仍 open、mergeable；尚无 review/comment，不能视为已整合或已验收。
-- `node --test --test-concurrency=1` 覆盖的 32 项视觉、角色、天气、资产和轨道测试全部通过；Worker 构建/语法及触屏入口自动验收通过，未发现本轮失败测试。
-- 桌面/触屏性能各有 38 个 1.5 秒样本；手机是 Headless Chrome DPR 1 模拟。详细逐角数据与截图见[性能报告](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/README.md)；触屏记录见[跨端报告](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-06/touch-ui-report.json)。
+- PR #24 目标为 `integration/xl-01`，当前 open、mergeable，头提交 `e7a8b023`；尚无 review，不能视为已整合或已验收。
+- `node --test --test-concurrency=1 tools/city2d-*.test.mjs` 共 86 项，85 通过、1 项既有跳过、0 失败；Worker 集成构建与 `node --check`、构建器 Python 编译检查、真实入口开车转向检查通过。
+- 本轮桌面/触屏性能在 Chromium 156、DPR 1 下各测 16 档，每档 1 秒；移动端是 Headless Chrome 仿真。数据和截图见[轮圈路径缓存报告](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/wheel-cache-results.json)；完整历史报告见[性能记录](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/README.md)，触屏记录见[跨端报告](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-06/touch-ui-report.json)。
 
-## VISUAL-P001 · 旋转时桌面帧耗未改善
+## VISUAL-P001 · 密集旋转仍有长帧，改动待验收
 
 - 问题：车站密集场景旋转仍有明显长帧，当前渲染缓存改动没有证明改善桌面总体性能。
 - 优先级：P0。
-- 状态：处理中。
+- 状态：待验收。
 - 负责人：VISUAL 性能岗。
 - 对应任务：VISUAL-01。
-- 证据：[已复现] 同一 Headless Chrome/DPR 1 的 16 朝向对比，桌面中位帧间隔均值 37.94→38.49ms，p95 均值 47.77→48.17ms；第 10 朝向 p95 由 54.55 升至 83.00ms。PR #24 的缓存键、栅格画布和命中顶点复用已提交，但未达到提速证据。可见人数峰值保持约 94–95 人，没有缩城或减 NPC。见[性能报告](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/README.md)、提交 `cc239917`。
-- 下一步：固定城市/时间/视口，在目标桌面设备对第 10 朝向及全 16 朝向做可重复 CPU/帧耗剖析；定位主耗时后再改，不以缩小城市、删 NPC、清街或停玩法降负载。
-- 关闭条件：同机同场景至少三次复测，16 朝向整体中位数与 p95 优于本报告基线，最差朝向不再出现该长帧回退；保留原密集规模并由 SHARK 复核帧预算。
+- 证据：[已复现] 同一 Headless Chrome/DPR 1 的本轮16朝向前后采样，桌面中位帧间隔均值 40.86→39.53ms，p95 均值 52.48→48.08ms；第10档中位/p95 54.90/74.54→47.75/65.19ms。手机模拟中位数均值 33.51→33.33ms，p95 均值 35.52→38.03ms，未证实移动端尾帧改善。桌面第10档可见人数前后均为82名人物、51名访客。[代码已改，待验收] 提交 `e7a8b023` 为车轮椭圆加有界 `Path2D` 缓存；保留每帧轮转、转向、灯光与车辆/人物规模，修改前后静态车辆画廊逐像素一致。真实入口开车转至225°后车身正立、页面无错误。PR #24 尚未 review。见[本轮数据](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/wheel-cache-results.json)及[画面与性能报告](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/README.md)。
+- 下一步：同机同场景再做至少三次16档采样；按调用栈分别测车辆/电车面片和可见行人绘制，尤其检查移动端p95。请 SHARK review PR #24 的缓存变更后再评估保留。
+- 关闭条件：同机同场景至少三次复测，16档整体中位数与p95相对同条件基线稳定改善，最差朝向长帧在目标桌面和手机设备均回到验收预算；可见城市规模、NPC和玩法不变，SHARK完成代码与帧预算验收。
 
 ## VISUAL-P002 · 高楼裁切、遮挡与透视边界未确认
 
@@ -59,8 +59,8 @@
 - 状态：待验收。
 - 负责人：VISUAL 资产岗。
 - 对应任务：VISUAL-04。
-- 证据：[代码测试已通过，待画面验收] 当前检查值为轿车 1.50m、消防车 1.667m、公交 1.75m、轨距 1.435m、列车宽 3.35m；[车辆比例测试](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/tools/city2d-vehicle-scale.test.mjs)检查 16 朝向几何，[轨道净空测试](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/tools/city2d-rail-clearance.test.mjs)覆盖道路/轨道净空。没有提交车辆与站台同屏的 16 档截图矩阵；PR #24 尚未 review。
-- 下一步：采集车辆转向、列车/站台净空、物品锚点在 16 朝向的截图；对照人物、道路车道和建筑入口核比例。
+- 证据：[代码测试通过，画面矩阵部分已补，待验收] 检查值为轿车1.50m、消防车1.667m、公交1.75m、轨距1.435m、列车宽3.35m；[车辆比例测试](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/tools/city2d-vehicle-scale.test.mjs)检查16朝向几何，[轨道净空测试](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/tools/city2d-rail-clearance.test.mjs)覆盖道路/轨道净空。本轮补了轿车、SUV、三轴救援车和电车0°/225°像素一致画廊，以及真实入口开车后的0°和225°截图；未覆盖完整车辆/站台16档矩阵。PR #24 尚未 review。见[画面记录](https://github.com/gulingfeng365/xile-shop/blob/team/visual-v1/development/handoff/visual-evidence/VISUAL-01/README.md)。
+- 下一步：采集车辆转向、列车/站台净空、物品锚点在16档的截图；对照人物、道路车道和建筑入口核比例。
 - 关闭条件：全向截图矩阵及净空检查通过视觉验收；若现有模型比例一致，记录结果而不无依据改尺度。
 
 ## VISUAL-P006 · 移动端 UI 仅通过浏览器仿真
@@ -98,4 +98,4 @@
 
 ## 测试失败
 
-- 本轮核对未发现失败测试：32 项 Node 测试、Worker 构建/语法检查和触屏自动验收均通过。性能 P95 未改善属于未满足的验收目标，登记在 VISUAL-P001，不作为失败的测试断言。
+- 本轮核对未发现失败测试：86项 City2D Node 测试中85项通过、1项既有跳过；Worker 构建/语法检查和真实入口车辆操作通过。移动模拟p95未改善属于未满足的验收目标，登记在 VISUAL-P001，不是失败的测试断言。
