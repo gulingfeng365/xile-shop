@@ -2,7 +2,7 @@ import {cartBay} from './city2d-market.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
-import {countryside} from './city2d-nation.js';
+import {countryside,urbanFootprint} from './city2d-nation.js';
 import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
 import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
 import {schoolSites} from './city2d-schools.js';
@@ -144,13 +144,27 @@ export function expand(world,years,register,survey=false){
     const i=column(x),j=row(y),key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
     const old=legacyBlock(i,j)||national&&(landmarks.some(q=>q.i===i&&q.j===j)||districts.some(([,a,b])=>i===a&&j===b));
-    const reserve=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j)&&(national?countryside(i,j):reserveAt(i,j));
+    const unplanned=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j);
+    const urban=unplanned&&urbanFootprint(i,j);
+    const reserve=unplanned&&!urban&&(national?countryside(i,j):reserveAt(i,j));
     const [name,a,b,zone,title]=reserve?[reserve.name,Infinity,Infinity,reserve.zone]:district(i,j);
     const distance=Math.hypot(i-a,j-b);
     const center=distance===0;
-    const dense=!reserve&&(distance<(zone==='urban'?32:5)||(i%37<5&&((j%23)+23)%23<5));
+    const dense=!!urban||!reserve&&(distance<(zone==='urban'?32:5)||(i%37<5&&((j%23)+23)%23<5));
     const terrain=dense?'urban':zone==='urban'?'forest':zone==='coast'?'waterfront':zone==='forest'?'forest':'farmland';
     const plots=genericPlots(key,dense,terrain,zone,reserve,center,years);
+    if(urban){
+     for(const lot of plots){
+      const {plot,b,id}=lot;
+      if(!b)continue;
+      b.city=urban.city;
+      if(urban.distance>.65){
+       if(hash(id+51)%100<(urban.distance-.65)*135){
+        plot.terrain='forest';lot.b=null
+       }else b.floors=Math.max(2,Math.round(b.floors*(1.35-urban.distance)))
+      }
+     }
+    }
     if(center){
       plots[0].b={use:'civic',floors:1,name:title,height:240};
       plots[1].b={use:'retail',floors:2,name:name+'集市'};
@@ -222,7 +236,7 @@ export function expand(world,years,register,survey=false){
     }
     if(!survey&&sites.has(key))for(const q of sites.get(key)){
       const plot=plots[q.slot];
-      if(!plot.b&&plot.plot.plotId===q.id)plot.b=structure(q,development[q.id])
+      if((!plot.b||urban)&&plot.plot.plotId===q.id)plot.b=structure(q,development[q.id])
     }
     const office=landmarks.find(q=>q.i===i&&q.j===j);
     if(office&&plots[0].plot.plotId===office.id)
@@ -254,6 +268,12 @@ export function expand(world,years,register,survey=false){
     skyline(tile,i,j);
     tile.climate=national?(j<3000?'snow':null):j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
+    if(urban){
+     tile.zone='urban';tile.area=towns[urban.city]+(urban.distance<.65?'城区':'近郊');
+     if(urban.city===0&&Math.hypot(i-coreI,j-coreJ)<=12)tile.area='银杏路';
+     tile.urbanCity=urban.city;
+     for(const lot of tile.lots)lot.city??=urban.city
+    }
     if(area){tile.area=area.name+' · '+plan.street;tile.rural=false;tile.zone=['urban','coast','forest'][regionStyle(area.city)]}
     if(reserve?.tier!=null){
       tile.roadTier=reserve.tier;tile.stops['stop'+key][2]=reserve.name+'休息点';

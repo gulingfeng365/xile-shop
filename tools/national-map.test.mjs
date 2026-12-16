@@ -175,3 +175,21 @@ test('all helicopter gates resolve to their live block, hover and rejoin without
   assert(direct.step(1))
  }
 });
+test('Ginkgo Road is surrounded on all sides by paved, occupied neighbourhoods',async()=>{
+ const {urbanFootprint}=await import('../site/city2d-nation.js');
+ const {layout}=await import('../site/city2d-streets.js');
+ const map=expand(region(simulate(0)),0,()=>{});
+ for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+  const x=coreX+i*840,y=coreY+j*720;
+  assert.equal(urbanFootprint(x/840,y/720)?.city,0);
+  const tile=map.at(x,y);
+  assert.equal(layout(tile).rural,false);
+  if((i<0||j<0)&&tile.urbanCity!=null){
+   assert(!tile.wilderness);
+   for(const lot of tile.lots.filter(q=>q.use))assert.equal(lot.city,0)
+  }
+ }
+ for(const {i,j,city} of capitals)assert.equal(urbanFootprint(i,j)?.city,city);
+ const farmland=map.at(24000*180,24000*333);
+ assert(farmland.rural&&farmland.wilderness)
+});

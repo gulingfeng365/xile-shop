@@ -71,3 +71,25 @@ export function roadTier(x,y){
  }
  return tier
 }
+
+// Continuous infill across the edges of the hand-built precincts. Distances
+// are in XL kilometres; the enclosing administrative population is irrelevant.
+// The elongated radius follows the surveyed city axis. Normalise the angular
+// terms by their RMS so the uncut envelope retains the planned built area.
+const envelopes=seats.map(({area,center,axis},city)=>{
+ const aspect=1.12+(city*11%9)*.045;
+ const radius=Math.sqrt(area/Math.PI/(1+(.12**2+.06**2)/2));
+ return {city,center,cos:Math.cos(axis),sin:Math.sin(axis),radius,aspect,reach:radius*aspect*1.18}
+});
+export function urbanFootprint(i,j){
+ if(!national)return;
+ const [x,y]=project(i*840+420,streetTop(j)+280);
+ for(const {city,center,cos,sin,radius,aspect,reach} of envelopes){
+  const dx=x-center[0],dy=y-center[1];
+  if(Math.abs(dx)>reach||Math.abs(dy)>reach)continue;
+  const u=(cos*dx+sin*dy)/aspect,v=(cos*dy-sin*dx)*aspect;
+  const a=Math.atan2(v,u);
+  const distance=Math.hypot(u,v)/(radius*(1+.12*Math.cos(3*a+city)+.06*Math.sin(5*a-city)));
+  if(distance<=1&&inland(x,y))return {city,distance}
+ }
+}
