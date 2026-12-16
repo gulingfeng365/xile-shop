@@ -606,6 +606,114 @@
       "evidence": "任务子岗 visual_06_touch 已启动；独立 worktree/branch 如任务领取记录。主代理按 VISUAL-01 至 VISUAL-06 验收范围实施与整合，等待独立代码与测试回执。",
       "previous": "1c3fc9d5c2ef4191ad9c0ed2c340c847",
       "at": "2026-12-16T17:30:10.206431+00:00"
+    },
+    {
+      "id": "5adc27b50e52420184665c24142e9c17",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "已领取",
+      "evidence": "team/life-v1 已从最新前序中心提交建立独立工作树 /workspace/xl-LIFE；主代理负责 traffic.mjs 与真实浏览器整合，LIFE-01 交通子岗独立负责 presence 回归。",
+      "previous": null,
+      "at": "2026-12-16T17:42:43.521069+00:00"
+    },
+    {
+      "id": "301a712f8a3448daa5c5904cf51bd4ec",
+      "by": "LIFE",
+      "task": "LIFE-01",
+      "state": "正在开发",
+      "evidence": "traffic.test.mjs 增加 presence 持久化后的 2.2 秒漏拍复现，提交 9a90ce4；capture 窗口已改为 3000ms。桌面连续 10/10 次通过，触屏 2/10 进行中。",
+      "previous": "5adc27b50e52420184665c24142e9c17",
+      "at": "2026-12-16T17:42:43.747567+00:00"
+    },
+    {
+      "id": "155c5b57e3da4a189b43b42a62149a3a",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-02-schedule 在 neighbors.network 暴露 NPC 感谢回执路径发现隐私泄露；修复仅依据帮助者现有个人 letters/history，不新增身份授权字段。",
+      "previous": "e6a78640edcc41c284fef53a087bc618",
+      "at": "2026-12-16T17:42:43.968305+00:00"
+    },
+    {
+      "id": "f60098981cbc4704bd5fc318bbd6a27c",
+      "by": "LIFE",
+      "task": "LIFE-02",
+      "state": "待审查",
+      "evidence": "本地提交 b6e3ee16ed2044573918ab5d1f93a15a0b045278；daybook 4/4、live 12/12、routine-live 4/4、city2d-routine 6/6 串行测试通过。整合时仍复核 SHARK 权威身份与授权契约。",
+      "previous": "155c5b57e3da4a189b43b42a62149a3a",
+      "at": "2026-12-16T17:42:44.189756+00:00"
+    },
+    {
+      "id": "8cb8f2991ef64c43997f820ed5fb550e",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-03-education 修复基础单位扩店后出勤地点识别，保留新街铺登记门面规则。",
+      "previous": null,
+      "at": "2026-12-16T17:42:44.393418+00:00"
+    },
+    {
+      "id": "248d809bb90849c0b7cd7f9a44cd3916",
+      "by": "LIFE",
+      "task": "LIFE-03",
+      "state": "待审查",
+      "evidence": "本地提交 961d7c5dc3057098817b9584d8a38b82d9cf3b9d；attendance 6/6、lessons 4/4、national-schools 7/7、life 8/8 串行测试通过。",
+      "previous": "8cb8f2991ef64c43997f820ed5fb550e",
+      "at": "2026-12-16T17:42:44.602177+00:00"
+    },
+    {
+      "id": "154559adc44f4aad91c749f19571dc2c",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-04-family 收窄拒绝邀约与 NPC 自主决定边界，未伪造监护关系或婚姻身份。",
+      "previous": null,
+      "at": "2026-12-16T17:42:44.823456+00:00"
+    },
+    {
+      "id": "b57b25affb624356b2ad4b2650b8f4e0",
+      "by": "LIFE",
+      "task": "LIFE-04",
+      "state": "待审查",
+      "evidence": "本地提交 b71f903e0d9b845ea773c4f1109b6692dd7dceaf；life 10/10、daybook 4/4、outings 6/6 串行测试通过。监护字段与权威 Actor pending 队列仍缺。",
+      "previous": "154559adc44f4aad91c749f19571dc2c",
+      "at": "2026-12-16T17:42:45.067032+00:00"
+    },
+    {
+      "id": "7ef3ee589a5541eda13e616961b0f3cb",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-05-services 为市集、街摊和企业订单补充冻结账户回滚与停业拒单回归。",
+      "previous": null,
+      "at": "2026-12-16T17:42:45.305442+00:00"
+    },
+    {
+      "id": "fc67cde4b6ea435ca224afbc5868da61",
+      "by": "LIFE",
+      "task": "LIFE-05",
+      "state": "待审查",
+      "evidence": "本地提交 186ba8a0f30f428a8b60a5101323d0f947766cd5；national-market 4/4、national-stalls 3/3、national-enterprise 4/4 串行测试通过。测试只覆盖本地 society_receipts.delta 单位。",
+      "previous": "7ef3ee589a5541eda13e616961b0f3cb",
+      "at": "2026-12-16T17:42:45.518359+00:00"
+    },
+    {
+      "id": "118cae1044654926bed6c819694e74f7",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "已领取",
+      "evidence": "独立任务分支 task/life-06-comms 实现警务通知去重与通信页手动重连，不存消息正文。",
+      "previous": null,
+      "at": "2026-12-16T17:42:45.727318+00:00"
+    },
+    {
+      "id": "bae26972e26c4484bd4524b08bce6fe9",
+      "by": "LIFE",
+      "task": "LIFE-06",
+      "state": "待审查",
+      "evidence": "本地提交 e1bd05e060b3330460527be06e2336f54d7826ac；phone-shell-adapter 5/5 串行测试与 JS 语法检查通过。SHARK 正式统一通信通知契约仍缺。",
+      "previous": "118cae1044654926bed6c819694e74f7",
+      "at": "2026-12-16T17:42:45.939739+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
