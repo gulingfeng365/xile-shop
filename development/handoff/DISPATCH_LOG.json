@@ -1155,6 +1155,15 @@
       "evidence": "CITY 主代理认领第二轮隔离任务；沿用 team/city-v1@18a4a7a2ab59ecf1ef0d79001f556afff71e421f 与 PR #22；工作树 /workspace/team/city-v1。先在一个现有区验证 Place、旧门牌/楼层与入住迁移夹具；GEO、MACRO、SHARK-02 仍是跨队整合依赖。仅隔离验收，不部署、不写生产。",
       "previous": "4fe5d723bcda5a2b3cf012652b8001b0",
       "at": "2026-12-16T20:12:44.203448+00:00"
+    },
+    {
+      "id": "243d12816a214cd584c91fc22e9628de",
+      "by": "MACRO",
+      "task": "XL-01-R2-MACRO",
+      "state": "正在开发",
+      "evidence": "复核了候选 GEO 输入与 PR #26；将增加显式 Demand 夹具，明确人数/住房单位，农村户数缺来源时为 null/unknown，并用 296 区隔离回归验证人口流量守恒与事件幂等。",
+      "previous": "ad0b58a304824cac90183bc1c491962a",
+      "at": "2026-12-16T20:16:43.231846+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
