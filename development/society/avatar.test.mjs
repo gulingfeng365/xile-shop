@@ -71,3 +71,15 @@ test('family members keep the appearance shown before succession',()=>{
  assert.equal(result.life.name,next.name);
  assert.equal(result.life.generation,2)
 });
+test('clothing persists through growth without resetting age or changing stature',()=>{
+ const s=create(0);
+ act(s,'a',{type:'avatar',...first,outfit:2});
+ s.now=year-1;
+ act(s,'a',{type:'avatar',...first,outfit:5});
+ for(const outfit of [-1,6,null,'2',1.5])assert.throws(()=>act(s,'a',{type:'avatar',...first,outfit}));
+ s.now++;
+ const q=view(s,'a').avatar;
+ assert.equal(q.outfit,5);
+ assert.equal(q.height,135);
+ assert.equal(q.age,10)
+});

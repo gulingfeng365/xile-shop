@@ -1,5 +1,5 @@
 import {figure} from './city2d-art.js?v=r71';
-import {residentProfile,heightBand,builds,genders,hairstyles,profileLine} from './city2d-avatar.js';
+import {residentProfile,heightBand,builds,genders,hairstyles,outfits,profileLine} from './city2d-avatar.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel} from './city2d-employment.js';
@@ -51,7 +51,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   art.setAttribute('aria-label','街坊和本人按同一比例站立');
   const context=art.getContext('2d');
   const fields={};
-  for(const [key,label,options] of [['gender','性别',genders],['age','年龄'],['height','身高（厘米）'],['build','体型',builds],['hair','发型',hairstyles]]){
+  for(const [key,label,options] of [['gender','性别',genders],['age','年龄'],['height','身高（厘米）'],['build','体型',builds],['hair','发型',hairstyles],['outfit','服装',outfits]]){
    const row=el(panel,'label',label);
    const field=fields[key]=el(row,options?'select':'input');
    field.name=key;
@@ -60,7 +60,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     field.type='number';field.inputMode='numeric';
     if(key==='age'){field.min=6;field.max=100}
    }
-   field.value=draft[key];
+   field.value=draft[key]??0;
    field.oninput=()=>{
     draft[key]=key==='gender'?field.value:Number(field.value);
     if(key==='age'&&field.validity.valid){

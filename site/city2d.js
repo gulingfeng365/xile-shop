@@ -853,7 +853,7 @@ function draw(t){
   for(const p of players){
    const other=streetScene(p.encounter,society.sceneTime());
    if(p.encounter)seenCases.add(p.encounter.number);
-   if(other)scenes.push(other)
+   if(other)scenes.push({...other,avatar:p.avatar})
   }
   crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
   if(crowd.length&&companyList.length){
@@ -1271,7 +1271,7 @@ function draw(t){
    ctx.save();ctx.translate(-dxLift,-dyLift);
    const team=society?.unit();
    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
-   if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt);return}
+   if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt,data?.avatar);return}
    const gesture=daily.key(),item=armory.held();
    const hobby=activeHobby(data?.me.leisure?.active,{room:place,x,y},now);
    canvas.dataset.hobby=hobbies[hobby]?.name||'';

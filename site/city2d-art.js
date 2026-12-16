@@ -201,6 +201,34 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   if(q?.gender==='女'){
    o(-2,neck+2,2,2,cream);o(2,neck+2,2,2,cream)
   }else if(q){r(-1,neck+1,2,hip-neck-1,'#ffffff45',1)}
+  // Clothes follow the actual shoulder span and waist, even as a child grows.
+  // Uniforms keep their own insignia. All shapes stay within the old silhouette.
+  if(q?.outfit&&!hat&&!style.nurse){
+    const w=8.5*shoulder,h=hip-neck,trim='#ffedc4',denim='#384f60';
+    if(q.outfit===1){
+      for(const v of [.32,.72])r(-w,neck+h*v,2*w,1.8,trim,1);
+    }else if(q.outfit===2){
+      for(const side of [-1,1]){
+        r(side*w*.6-1,neck,2,h,denim,1);
+        o(side*w*.6,neck+h*.51,1.2,1.2,'#ffd171')
+      }
+      r(-w*.71,neck+h*.6,w*1.42,h*.72,denim,1.5);
+      r(-2.7,hip-2,5.4,3,'#7192a2',1)
+    }else if(q.outfit===3){
+      r(-w-1,neck-1,w*2+2,4,'#b6452c',2);
+      r(-w*.7,neck+1,4,h*.92,'#dc6335',1);
+      r(-w*.7,hip-2,4,1.6,'#ffd777')
+    }else if(q.outfit===4){
+      r(-1,neck,2,h,trim,1);
+      r(-w,hip-1,w*2,2,trim,1);
+      o(w*.56,neck+h*.44,2,2,'#f4b240')
+    }else if(q.outfit===5){
+      r(-w,neck+1,w*2,h+1,'#754435',2);
+      for(const side of [-1,1])line(side*w*.5,neck+1,side*w*.5,hip+1,'#c88d63',1.5);
+      line(-w,neck+h*.58,w,neck+h*.58,'#efb973',1.5);
+      line(-3,neck,0,neck+3,trim,2);line(3,neck,0,neck+3,trim,2)
+    }
+  }
   c.save();
   c.translate((model?.lean??0)*(dir||1),-42);
   c.scale(head,head);c.translate(0,42);

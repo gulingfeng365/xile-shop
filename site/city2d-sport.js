@@ -57,7 +57,7 @@ export function sport(panel,figure,post){
   mode=filter;
   opponent=p;panel.hidden=false;document.body.classList.add('competing');ready()
  }
- function paint(c,t,x,y,shirt){
+ function paint(c,t,x,y,shirt,avatar){
   if(!opponent)return;
   const f=match?Math.min(1,Math.max(0,(t-start)/2300)):0;
   const d=match?.won?1:-1,kind=match?.kind;
@@ -72,7 +72,7 @@ export function sport(panel,figure,post){
    c.strokeStyle='#855129';c.lineWidth=4;c.beginPath();c.moveTo(a,-14);c.lineTo(b,-14);c.stroke();
    c.fillStyle='#e2693e';c.fillRect((a+b)/2,-19,6,14)
   }
-  figure(c,a,0,shirt,step,false,-1);
+  figure(c,a,0,shirt,step,false,-1,{avatar});
   figure(c,b,race?22:0,opponent.color,-step,opponent.hat,1,opponent);
   if(grab){
    const u=b-(d>0?f:0)*(b-a)-9;

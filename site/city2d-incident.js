@@ -14,7 +14,7 @@ function rect(c,x,y,w,h,k,r=0){
 function text(c,x,y,s,k=cream,n=18){
  c.fillStyle=k;c.font='bold '+n+'px system-ui';c.textAlign='center';c.fillText(s,x,y)
 }
-function station(c,e,elapsed){
+function station(c,e,elapsed,avatar){
  const ward=e.stage==='hospital',tile=ward?'#afccc2':'#afbc9b';
  rect(c,0,0,720,268,'#e8c397');
  for(let i=0;i<8;i++)for(let j=0;j<12;j++)rect(c,j*61,i*25+107,60,24,ward?'#d8e2ce':'#f7d7a1');
@@ -31,7 +31,7 @@ function station(c,e,elapsed){
  rect(c,513,116,62,38,cream);rect(c,575,116,40,40,'#b36a42');
  for(let j=0;j<4;j++)rect(c,520,124+j*7,43,2,'#8b8c74');
  figure(c,565,124,ward?cream:'#39577b',0,!ward);
- figure(c,280+Math.sin(elapsed/2100)*30,202,'#3067ac',Math.sin(elapsed/220)*1.5);
+ figure(c,280+Math.sin(elapsed/2100)*30,202,'#3067ac',Math.sin(elapsed/220)*1.5,false,0,{avatar});
  for(const x of [32,656]){rect(c,x,205,35,33,'#b37143',6);rect(c,x-8,184,51,32,'#678f4b',14)}
 }
 // Street encounters use the same world coordinates as traffic. Continuous
@@ -52,7 +52,7 @@ export function streetResponse(c,s,t,actors,focus){
    text(c,0,-72,'辖区值勤站',cream,15);rect(c,-18,-59,36,56,'#43847a',3);c.restore()
   }
   if(walking){
-   figure(c,x,y,'#2468b6',Math.sin(t/90)*3);
+   figure(c,x,y,'#2468b6',Math.sin(t/90)*3,false,0,{avatar:s.avatar});
    figure(c,x+25,y,'#374e71',Math.sin(t/90)*3,true)
   }
   return
@@ -83,7 +83,7 @@ export function streetResponse(c,s,t,actors,focus){
  if(tram&&escort>=0&&escort<3.5){
   const [rider,officer]=escortPair(s,escort);
   const step=Math.sin(t/90)*3;
-  add(rider.x,rider.y,()=>figure(c,rider.x,rider.y,'#2468b6',rider.moving?step:0,false,dir));
+  add(rider.x,rider.y,()=>figure(c,rider.x,rider.y,'#2468b6',rider.moving?step:0,false,dir,{avatar:s.avatar}));
   add(officer.x,officer.y,()=>figure(c,officer.x,officer.y,'#374e71',officer.moving?-step:0,true,escort<.8?-dir:dir))
  }else if(escort>=0&&escort<3.5){
   const f=Math.min(1,escort/3.2);
@@ -91,7 +91,7 @@ export function streetResponse(c,s,t,actors,focus){
   const route=[[0,25],[79,25],[83,-10],[119,-14]];
   const n=Math.min(2,Math.floor(f*3)),k=f*3-n;
   const px=x+dir*(route[n][0]*(1-k)+route[n+1][0]*k),py=y+dir*(route[n][1]*(1-k)+route[n+1][1]*k);
-  add(px,py,()=>figure(c,px,py,'#2468b6',Math.sin(t/90)*3,false,dir));
+  add(px,py,()=>figure(c,px,py,'#2468b6',Math.sin(t/90)*3,false,dir,{avatar:s.avatar}));
   add(px+dir*24,py+6,()=>figure(c,px+dir*24,py+6,'#374e71',Math.sin(t/90)*3,true,dir))
  }else if(escort<0&&a>.05){
   const px=tram?car.x-dir*28:policeX-32*dir;
@@ -106,6 +106,7 @@ export function streetResponse(c,s,t,actors,focus){
  }
 }
 export function incidentDialog(post,travel,clear){
+ let avatar;
  const dialog=$('incident'),panel=$('incidentChoices'),note=$('incidentNote'),screen=$('incidentArt');
  const c=screen.getContext('2d');
  let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after;
@@ -175,11 +176,11 @@ export function incidentDialog(post,travel,clear){
    rect(c,0,0,720,268,'#204741');
    text(c,360,116,'第 '+previous.generation+' 代  ·  '+previous.name,cream,29);
    text(c,360,167,'家人接续，城市仍在运转','#f3c573',20)
-  }else station(c,e,elapsed);
+  }else station(c,e,elapsed,avatar);
   frame=requestAnimationFrame(draw)
  }
  return {
-  street:()=>streetScene(current,now()),
+  street:()=>{const s=streetScene(current,now());return s&&{...s,avatar}},
   time:now,
   begin(leg,done){
    after=done;
@@ -187,6 +188,7 @@ export function incidentDialog(post,travel,clear){
    post({type:'challengeRide',city:leg.line.railCity,station,dir:Math.sign(leg.line.path.indexOf(leg.to)-station)})
   },
   observe(data){
+   avatar=data.avatar;
    const life=data.life;if(!life)return;
    const old=current;previous=life;current=life.report;
    stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;
