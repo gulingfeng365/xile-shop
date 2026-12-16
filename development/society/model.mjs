@@ -1,3 +1,4 @@
+import {vend,stalls,streetSales} from './stalls.mjs';
 import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
@@ -280,7 +281,7 @@ export function advance(s,now,observers){
   shopping=runErrands(s,from,end+1,quote)||shopping;
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
-  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);commerceTick(s);employmentTick(s)
+  s.tick++;recoverObjects(s);advanceTrades(s);runPeriod(s);streetSales(s);commerceTick(s);employmentTick(s)
  }
  shopping=runErrands(s,from,now,quote)||shopping;
  progressRides(s,now,log);processSubcontracts(s,now,log);
@@ -385,6 +386,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   const npc=s.npcs[a.resident];npc.energy=Math.min(100,(npc.energy??70)+20);
   message='一起吃了顿饭，交情 '+bond.trust;break
  }
+ case 'stall':[delta,message]=vend(s,id,p,a,spot,check);break;
  case 'shop':{
   check(validFirm(f)&&[6,7,10].includes(f.sector)&&f.stock>0,'库存不足或停业');
   check(a.price===quote(f),'报价已变化，请刷新');
@@ -621,7 +623,7 @@ export function view(s,id,focus){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

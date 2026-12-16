@@ -364,6 +364,25 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const meName=online.alias().slice(0,5);
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近'));
+   const counter=async(op,params)=>{
+    await online.refresh();
+    return sync({type:'stall',op,...params})
+   };
+   if(towns.length>3){
+    const own=me.stall;
+    if(own){
+     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 元 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 元');
+     if(own.last)el(r,'small','上位顾客 · '+own.last);
+     for(const [op,label] of [['restock','补一份'],['collect','收款'],['close','收摊并结算']]){
+      button(r,label,()=>counter(op,{number:own.number}),data.paused)
+     }
+    }
+    for(const q of data.stalls||[])if(!q.mine&&q.city===city){
+     const r=card('街摊 '+q.number+' · '+industries[q.item].product,'走到摊位旁交易 · 余 '+q.left+' 份');
+     button(r,'当面买一份 · '+q.price+' 元',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
+    }
+    if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
+   }
    if(me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
@@ -389,9 +408,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
     if(item==='6')action(box,'吃一份','eat',{},me.energy===100);
-    if(!me.offer){
+    if(!me.offer||towns.length>3&&!me.stall){
      const price=el(box,'input');price.type='number';price.min=1;price.max=100;price.value=20;price.setAttribute('aria-label','单价');
-     button(box,'上架一份',()=>sync({type:'sell',item:Number(item),price:price.valueAsNumber}),data.paused)
+     if(towns.length>3&&!me.stall&&[6,7,10].includes(+item)){
+      const amount=el(box,'input');amount.type='number';amount.min=1;amount.max=count;amount.value=count;amount.setAttribute('aria-label','摆摊数量');
+      button(box,'就地摆摊',()=>counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber}),data.paused)
+     }
+     if(!me.offer)button(box,'上架一份',()=>sync({type:'sell',item:Number(item),price:price.valueAsNumber}),data.paused)
     }
    }
    el(body,'h3','街坊摊位');

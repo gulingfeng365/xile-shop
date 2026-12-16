@@ -1,3 +1,4 @@
+import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
@@ -434,14 +435,21 @@ function walkBridge(dt){
   bridgeRide=null;delete canvas.dataset.height;refresh();tell('已从天桥下到对面人行道。')
  }
 }
-function interact(){
+function marketHere(){
+ if(!national||indoor()||car||cab||passage||bridgeRide)return;
+ return closeStall(society?.tradeSnapshot()?.stalls,x,y)
+}
+function interact(preferStall=false){
   if(passage&&!paused()){
    if(exterior()){passage.view(true);return}
    if(!nearbyPerson){daily.gestures();return}
   }
   if(cab){cab.key('KeyE');return}
   if(bridgeRide){bridgeRide.dir*=-1;return}
-  if(paused()||path.length||$('action').disabled&&!nearbyPerson)return;
+  if(paused()||path.length)return;
+  const stall=marketHere();
+  if(stall&&(preferStall===true||!near())){society.open(stall.city,6,undefined,5);return}
+  if($('action').disabled&&!nearbyPerson)return;
   if(car){setCar(false);return}
   if(helper.deliver())return;
   const k=near();
@@ -1197,6 +1205,10 @@ function draw(t){
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,v-54);ctx.restore()
     }})
   }
+  if(national&&!indoor())for(const q of data?.stalls||[]){
+   if(Math.abs(q.x-x)<1900&&Math.abs(q.y-y)<1500)
+    actors.push({x:q.x,y:q.y,draw:()=>drawStall(ctx,q)})
+  }
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
     actors.push({x:parked.x,y:parked.y,draw:()=>motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4],{livery:liveryFor(garage,garage.selected)})});
@@ -1394,7 +1406,7 @@ quick.onclick=()=>{
   if(['warning','driving','lastCall'].includes(stage))$('incidentChoices').querySelector('button')?.click();
   return
  }
- if(!paused())interact()
+ if(!paused())interact(true)
 };
 function pad(){
  const stage=$('incident').hidden?'':$('incident').dataset.stage;
@@ -1410,9 +1422,10 @@ function pad(){
     !power?'下拉停车':power.disabled?'牵引中 · 下拉停车':'上推牵引 · 下拉停车';
   if(lever.textContent!==hint)lever.textContent=hint
  }
- const label=warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
+ const byStall=marketHere();
+ const label=byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
- quick.disabled=!passage&&!(warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
+ quick.disabled=!passage&&!(byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
 let leverChoice='';
 function leverInput(v){
@@ -1674,7 +1687,7 @@ addEventListener('keydown',e=>{
     e.preventDefault();if(car)down.add(e.code);else if(!e.repeat)jump()
   }
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
-  if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact()}
+  if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
   if(e.code==='Escape')stop()
 });
