@@ -55,3 +55,7 @@ Chromium 156 在相同设备与 `/life → /city2d` 入口下，通过 `PERF_SAM
 真实入口开车后旋转至第10档的画面：[0°](wheel-cache-live-bearing-00.png)、[225°](wheel-cache-live-bearing-10.png)。车身和车站电车均正立，车辆仍可操控；页面错误为零，页面无横向溢出。像素相同的静态画廊：[wheel-cache-gallery.png](wheel-cache-gallery.png)。
 
 改动后的 `tools/city2d-*.test.mjs` 共86项，85项通过、1项既有跳过、0失败；覆盖车辆比例、三轴外形、16档转向和缓存复用。当前桌面热点仍为每帧车辆/电车车身面片以及大量可见行人，旋转密集场景尚未完全达标。
+
+## R2 独立隔离验收
+
+本轮完成三轮基线/PR 对照、16 朝向桌面及触屏模拟采样、车辆驾驶与触屏回归。结果见 [XL-01-R2-VISUAL](R2/README.md)：p95 未改善，保留为待验收；未部署。
