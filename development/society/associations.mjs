@@ -1,4 +1,4 @@
-import {forms,circles,services,nonprofit,duration,assemblyTypes,activeAssembly,nearAssembly,square} from '../../site/city2d-associations.js';
+import {forms,circles,services,nonprofit,responseSize,attendance,duration,assemblyTypes,activeAssembly,nearAssembly,square} from '../../site/city2d-associations.js';
 import {national} from '../../site/city2d-grid.js';
 import {towns} from '../../site/city2d-jobs.js';
 import {inCustody} from '../../site/city2d-law.js';
@@ -20,7 +20,7 @@ export function associationView(s,id){
    })}
  });
  const events=(s.assemblies||[]).map(({owner,participants,...e})=>({...e,hosted:owner===id,
-  joined:participants.includes(id),count:participants.length+e.volunteers.length}));
+  joined:participants.includes(id),registered:participants.length,count:participants.length+(activeAssembly(e,s.now)?attendance(e,s.now):e.peak??e.turnout??e.volunteers.length)}));
  return {groups,events}
 }
 export function associations(s,id,a,spot,check){
@@ -100,16 +100,16 @@ export function associations(s,id,a,spot,check){
   check(!events.some(e=>activeAssembly(e,s.now)&&(e.city===city||e.participants.includes(id))),'本市已有活动或你正在参加另一场活动');
   const slogan=label(a.slogan,18,check);
   const volunteers=[];
-  for(let k=0;k<60&&volunteers.length<10;k++){
+  for(let k=0;k<60;k++){
    const n=city*60+(k*17+city+(s.nextAssociation||0))%60,p=s.npcs[n];
    if(!p||p.tram||p.coverUntil>s.tick||p.knockedOutUntil>s.now||inCustody(p.armory?.case)||(p.energy??75)<20||p.activity==='在岗')continue;
    if((n*41+s.tick*11)%100>p.trust)continue;
    volunteers.push(n)
   }
-  check(volunteers.length,'当前没有街坊响应，稍后再试');
+  const turnout=responseSize(city,slogan,g?.members.length,s.districts[city].support);
   const host=g?.legalName||g?.name||'市民自发';
   const number=next(s);s.people[id].assembly=number;
-  events.unshift({id:number,owner:id,city,host,kind:a.kind,slogan,participants:[id],volunteers,start:s.now,end:s.now+duration});
+  events.unshift({id:number,owner:id,city,host,kind:a.kind,slogan,participants:[id],volunteers,turnout,start:s.now,end:s.now+duration});
   let past=0;
   s.assemblies=events.filter(e=>activeAssembly(e,s.now)||++past<=63);
   return [0,host+'发起'+assemblyTypes[a.kind]+' · '+slogan]
@@ -118,7 +118,7 @@ export function associations(s,id,a,spot,check){
   const e=events.find(q=>q.id===a.event);
   check(activeAssembly(e,s.now),'活动已经结束');
   if(a.op==='end'){
-   check(e.owner===id,'需要发起人操作');e.end=s.now;
+   check(e.owner===id,'需要发起人操作');e.peak=attendance(e,s.now);e.end=s.now;
    for(const key of e.participants)if(s.people[key]?.assembly===e.id)delete s.people[key].assembly;
    return [0,'活动结束']
   }

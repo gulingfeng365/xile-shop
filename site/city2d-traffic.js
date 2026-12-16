@@ -86,9 +86,9 @@ export function drawTraffic(c,vehicles,t){
 // Compute a reservation around the entire response, including a patrol car
 // that is still approaching from ahead and the far lanes of a tram avenue.
 // Hold upstream traffic at the edge. Cars already clear continue normally.
-export function responseTraffic(vehicles,scenes){
- if(!scenes.length)return vehicles;
- const areas=[];
+export function responseTraffic(vehicles,scenes,closures=[]){
+ if(!scenes.length&&!closures.length)return vehicles;
+ const areas=[...closures];
  for(const s of scenes){
   if(s.e?.stage==='warning')continue;
   if(s.tram){

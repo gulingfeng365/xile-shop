@@ -70,7 +70,20 @@ with sync_playwright() as pw:
         open_panel(b)
         select(b,'街头活动')
         joined=command(b,'加入队伍')['associations']['events'][0]
-        assert joined['count']==event['count']+1
+        assert joined['registered']==event['registered']+1
+        assert joined['count']>=event['count']+1 and joined['joined']
+        print('Expected turnout',event['turnout'],'present',joined['count'],flush=True)
+        b.wait_for_function('n=>+game.dataset.turnout===n',arg=event['turnout'])
+        metrics=b.evaluate('''() => new Promise(resolve=>{
+            const start=performance.now(),frames=new Set();
+            function measure(t){
+                frames.add(game.dataset.railPhase);
+                if(t-start<5000)requestAnimationFrame(measure);
+                else resolve({fps:1000*frames.size/(t-start),people:+game.dataset.people,turnout:+game.dataset.turnout});
+            }requestAnimationFrame(measure)
+        })''')
+        assert metrics['people']>40 and metrics['turnout']>1000
+        print('Mobile',metrics,flush=True)
         b.screenshot(path=out/'join.png')
         b.keyboard.press('e')
         command(b,'离开队伍')

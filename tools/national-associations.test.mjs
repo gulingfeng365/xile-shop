@@ -92,3 +92,31 @@ test('frozen account, simultaneous legal registration and receipt replay',async(
  assert.equal(last.account.deposit,created.account.deposit-120);
  assert.equal(last.associations.groups[0].cash,120)
 });
+test('ranks fill, march and disperse without duplicate residents or buildings on their route',async()=>{
+ const {attendance,assemblyBounds,responseSize}=await import('../site/city2d-associations.js');
+ const {responseTraffic}=await import('../site/city2d-traffic.js');
+ const map=expand(region(simulate(0)),0,()=>{});
+ const totals=[];
+ for(let city=0;city<63;city++){
+  const turnout=responseSize(city,'公交',2,50),e={city,turnout,kind:0,id:city+1,start:0,end:duration,volunteers:[]};
+  totals.push(turnout);
+  assert(turnout>50&&attendance(e,0)<turnout&&attendance(e,duration-1000)<turnout);
+  for(const now of [0,200000,1800000,5100000,duration-1000]){
+   const participants=marchers(e,now),box=assemblyBounds(e,now);
+   assert.equal(participants.length,attendance(e,now),city+' '+now);
+   assert.equal(participants.length,new Set(participants.map(p=>p.id)).size);
+   for(const p of participants){
+    assert(p.x>=box.l&&p.x<=box.r&&p.y>=box.t&&p.y<=box.b);
+    assert(!blocker('street',p.x,p.y,map,true),city+' '+p.x+' '+p.y)
+   }
+   const {x,y}=marchPoint(e,now);
+   const vehicles=responseTraffic([{x,y,angle:0},{x,y,angle:Math.PI/2}],[],[box]);
+   assert(vehicles.every(v=>v.brake&&(v.x<box.l||v.y<box.t)));
+   const visible=marchers(e,now,{left:x-200,right:x+200});
+   assert(visible.length<=147);
+   assert.deepEqual(visible.filter(p=>Math.abs(p.x-x)<200),participants.filter(p=>Math.abs(p.x-x)<200))
+  }
+  assert.equal(attendance(e,duration),0)
+ }
+ assert(totals[0]>1500&&totals[0]>Math.min(...totals)*4)
+});

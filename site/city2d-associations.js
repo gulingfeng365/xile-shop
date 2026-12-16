@@ -1,4 +1,5 @@
 import {address,towns,resident} from './city2d-jobs.js';
+import {seats} from './city2d-nation-data.js';
 import {streetTop,streetInset} from './city2d-grid.js';
 import {upright} from './city2d-projection.js';
 
@@ -33,36 +34,95 @@ export function square(city){
  const {i,j}=address(city,0);
  return {x:i*840,y:streetTop(j)+streetInset(j)+206}
 }
-// The public walk runs along the civic quarter's north pavement. Times
-// come from the shared clock. A loop has two legs and two short stops.
-export function marchPoint(e,now,index=0){
- const base=square(e.city);
- const seconds=Math.max(0,(now-e.start)/50000);
- const row=Math.floor(index/2);
- if(e.kind===1)return {x:base.x+83+row*48+index%2*20,y:base.y+index%2*10,dir:1,step:0};
- const time=(Math.max(0,seconds-6)-row*1.32-index%2*.57+40)%40;
- const offset=Math.max(0,Math.min(1,Math.min(time,38-time)/18));
- return {x:base.x+152+offset*582+row*3,y:base.y+index%2*9,
-  dir:time<19?1:-1,step:seconds>6&&(time>0&&time<18||time>20&&time<38)?Math.sin(time*10)*2.8:0}
+// Local demand is estimated from the main urban population, not the whole
+// municipality. A stable sample allows distant spectators to see the same
+// people without transmitting a separate live position for every person.
+export function responseSize(city,slogan,members=0,support=50){
+ const topic=/公交|交通|班车|地铁|医疗|住房|工资|学校|教育|图书馆|环境|公园/.test(slogan)?1.18:1;
+ const reach=1+.15*Math.log2(1+members)/(1+.16*Math.log2(1+members));
+ const participation=.68+.22*(100-support)/100;
+ return Math.round(26+Math.sqrt(seats[city].main)*topic*reach*participation)
 }
 export function activeAssembly(e,now){
  return !!e&&e.start<=now&&now<e.end
 }
-export function nearAssembly(e,now,x,y){
- if(!activeAssembly(e,now))return false;
- return [0,Math.floor(e.volunteers.length/2),e.volunteers.length-1].some(i=>{
-  const q=marchPoint(e,now,i);
-  return Math.hypot(q.x-x,q.y-y)<175
- })
+export function attendance(e,now){
+ if(!activeAssembly(e,now))return 0;
+ const total=e.turnout??e.volunteers.length;
+ const wave=Math.min(1,.12+(now-e.start)/950000,(e.end-now)/750000);
+ return Math.ceil(total*wave)
 }
-export function marchers(e,now){
- return e.volunteers.map((n,i)=>{
-  const p=marchPoint(e,now,i),person=resident(Math.floor(n/5),n%5);
-  return {...p,...person,city:e.city,assembly:e.id,job:assemblyTypes[e.kind]+'参与者',
-   color:['#256757','#c07832','#3d667f','#995350'][n%4],
-   greeting:'我来参加'+e.host+'的'+assemblyTypes[e.kind]+'。'+e.slogan,
-   reply:'还在市政厅门前这条街上，想加入就到队伍旁边来。'}
- })
+const rows=7,spacing=30;
+function anchor(e,now){
+ const base=square(e.city),seconds=Math.max(0,now-e.start)/50000;
+ // Keep the train of participants on the surveyed civic street. The first
+ // city's tram avenue is to the east, so it marches west instead.
+ const dir=e.city===0?-1:1;
+ const walk=e.kind?0:Math.max(0,Math.min(96,seconds-5))*24;
+ return {x:base.x+190+dir*walk,y:base.y+74,dir,seconds}
+}
+function lengths(e,count){
+ const columns=Math.ceil(count/rows);
+ let left=Math.floor(columns/2);
+ if(e.city===0)left=Math.max(left,columns-122);
+ if(e.city===2)left=Math.min(left,122);
+ return {left,right:columns-left-1}
+}
+export function assemblyBounds(e,now){
+ const count=attendance(e,now);
+ if(!count)return;
+ const {left,right}=lengths(e,count),a=anchor(e,now);
+ return {l:a.x-spacing*left-24,r:a.x+spacing*right+24,t:a.y-78,b:a.y+78}
+}
+export function nearAssembly(e,now,x,y){
+ const area=assemblyBounds(e,now);
+ return !!area&&x>=area.l-110&&x<=area.r+110&&y>=area.t-100&&y<=area.b+100
+}
+// Columns are populated from the centre out. An attendee keeps a permanent
+// place and ID even as the camera crosses a tile seam or new ranks arrive.
+function columnIndex(e,column){
+ const {left,right}=lengths(e,e.turnout??e.volunteers.length);
+ const common=Math.min(left,right);
+ return Math.abs(column)>common?common+Math.abs(column):column>=0?2*column:-2*column-1
+}
+function columnOf(e,k){
+ const {left,right}=lengths(e,e.turnout??e.volunteers.length);
+ const common=Math.min(left,right);
+ return k>common*2?(right>left?1:-1)*(k-common):k%2?-(k+1)/2:k/2
+}
+function position(e,a,index,column){
+ const row=index%rows,phase=a.seconds*9+index*.43;
+ const moving=!e.kind&&a.seconds>5&&a.seconds<101;
+ return {x:a.x+spacing*column+(row%2?7:-6)+Math.sin(index*67)*3,
+  y:a.y+(row-3)*21+Math.cos(index*71)*4,
+  dir:moving?a.dir:index%2?1:-1,step:moving?Math.sin(phase)*2.8:0}
+}
+export function marchPoint(e,now,index=0){
+ return position(e,anchor(e,now),index,columnOf(e,Math.floor(index/rows)))
+}
+const palette=['#256757','#c07832','#3d667f','#995350','#996639','#927197','#487e7d','#bb5941','#536249'];
+export function marchers(e,now,cam){
+ const count=attendance(e,now),a=anchor(e,now),people=[];
+ if(!count)return people;
+ const {left,right}=lengths(e,count);
+ const from=cam?Math.max(-left,Math.floor((cam.left-a.x-80)/spacing)):-left;
+ const to=cam?Math.min(right,Math.ceil((cam.right-a.x+80)/spacing)):right;
+ for(let column=from;column<=to;column++){
+  const first=columnIndex(e,column)*rows;
+  for(let i=first;i<Math.min(count,first+rows);i++){
+   const n=e.volunteers[i],sample=(Math.imul(i+1,7919)+e.id*1877)%seats[e.city].main;
+   const p=position(e,a,i,column);
+   const known=n!=null,identity=known?resident(Math.floor(n/5),n%5):resident(Math.floor(sample/5),sample%5);
+   const sign=i===0||i%rows===0&&column%7===0;
+   people.push({...p,...identity,id:known?identity.id:'local-'+e.city+'-'+sample,
+    city:e.city,assembly:e.id,job:assemblyTypes[e.kind]+'参与者',
+    placard:sign?e.slogan:undefined,gesture:!sign&&i%11===0?'cheer':null,wave:Math.sin(a.seconds*4+i),
+    color:palette[sample%palette.length],
+    greeting:'我来参加'+e.host+'的'+assemblyTypes[e.kind]+'。'+e.slogan,
+    reply:'想参加的话，到队伍旁边点集会就可以了。'})
+  }
+ }
+ return people
 }
 export function placard(c,x,y,text,main=false){
  c.save();c.translate(x,y);upright(c);
@@ -160,7 +220,7 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
   assemblyTypes.forEach((name,kind)=>command(row,'发起'+name,'start',()=>({group:+host.value||null,kind,slogan:slogan.value})));
   for(const e of events.filter(e=>e.city===city)){
    const active=activeAssembly(e,data.now);
-   const box=card(assemblyTypes[e.kind]+' · '+e.slogan,e.host+' · '+e.count+' 人 · '+(active?'进行中':'已结束'));
+   const box=card(assemblyTypes[e.kind]+' · '+e.slogan,e.host+' · '+e.count+' 人'+(active?' · 预计响应 '+(e.turnout||e.volunteers.length)+' 位街坊':'')+' · '+(active?'进行中':'已结束'));
    if(!active)continue;
    command(box,e.joined?'离开队伍':'加入队伍',e.joined?'withdraw':'attend',()=>({event:e.id}));
    if(e.joined&&!e.kind)button(box,'随队步行',()=>{dialog.close();follow(e)});

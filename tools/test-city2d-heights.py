@@ -30,14 +30,19 @@ with sync_playwright() as pw:
                 editor.get_by_text('保存人物资料',exact=True).click()
             assert response.value.json()['avatar']['height']==cm
             d.locator('form button').first.click()
-            target='shop' if os.getenv('INDOOR') else 'school'
+            target='shop' if os.getenv('INDOOR') else 'home'
             p.click('#places [data-place='+target+']')
             p.wait_for_function("target=>game.dataset.near===target&&game.dataset.route==='idle'",arg=target)
             if os.getenv('INDOOR'):
                 p.click('#action')
                 p.wait_for_function('game.dataset.x==="420"')
                 p.wait_for_timeout(500)
-            if i!=2:
+            if not os.getenv('INDOOR'):
+                start=int(p.get_attribute('#game','data-x'))
+                p.keyboard.down('ArrowRight')
+                p.wait_for_function('x=>+game.dataset.x>=x',arg=start+[190,309,248][i])
+                p.keyboard.up('ArrowRight')
+            elif i!=2:
                 start=int(p.get_attribute('#game','data-x'))
                 key='ArrowLeft' if i==0 else 'ArrowRight'
                 p.keyboard.down(key)

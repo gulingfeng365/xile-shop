@@ -1,4 +1,4 @@
-import {activeAssembly,nearAssembly,marchers,marchPoint,placard,square} from './city2d-associations.js';
+import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
 import {stacks,libraryPanel} from './city2d-reading.js';
 import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js';
 import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
@@ -619,7 +619,7 @@ function update(dt){
     if(!e?.joined||walkingMarch!==e.id)tell('暂时离开队伍，靠近后可以重新跟随。');
     walkingMarch=0
    }
-   else nextMarchPoint=marchPoint(e,society.sceneTime(),Math.floor(e.volunteers.length/2))
+   else nextMarchPoint=marchPoint(e,society.sceneTime(),0)
   }
   canvas.dataset.marching=String(walkingMarch);
   const before=near(),px=x,py=y,old=local();
@@ -970,7 +970,13 @@ function draw(t){
     if(nearby&&Math.abs(x-nearby.x)<1400&&Math.abs(y-nearby.y)<1100)scenes.push(nearby)
    }
    const traffic=blocks.flatMap(tile=>flows(tile,streetTime,car?{x,y}:garage.parked));
-   const moving=responseTraffic(traffic,scenes);
+   const closures=[];
+   const stamp=society?.sceneTime();
+   for(const e of society?.tradeSnapshot()?.associations?.events||[]){
+    const box=assemblyBounds(e,stamp);
+    if(box&&box.l<cam.right+250&&box.r>cam.left-250&&box.t<cam.bottom+250&&box.b>cam.top-250)closures.push(box)
+   }
+   const moving=responseTraffic(traffic,scenes,closures);
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
    for(const v of moving){
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
@@ -1049,15 +1055,16 @@ function draw(t){
   let assembly;
   if(national&&!indoor())for(const e of data?.associations?.events||[]){
    if(!activeAssembly(e,now))continue;
-   const base=square(e.city);
-   if(Math.abs(base.x+420-x)>1800||Math.abs(base.y-y)>1200)continue;
+   const area=assemblyBounds(e,now);
+   if(area.r<cam.left-90||area.l>cam.right+90||area.b<cam.top-90||area.t>cam.bottom+160)continue;
    assembly=e;
-   const group=marchers(e,now);
-   const ids=new Set(group.map(p=>p.id));
+   const group=marchers(e,now,cam);
+   const ids=new Set(e.volunteers.map(n=>'civic-'+n));
    crowd=crowd.filter(p=>!ids.has(p.id));
    crowd.push(...group);
    break
   }
+  canvas.dataset.turnout=assembly?attendance(assembly,now):0;
   canvas.dataset.assembly=assembly?String(assembly.id):'';
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
   const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
@@ -1218,7 +1225,7 @@ function draw(t){
     if(showHeights&&p===nearbyPerson&&!p.assembly&&p.avatar&&Math.hypot(u-x,v-y)>40){
      ctx.save();ctx.translate(u,v);stand(ctx);heightLabel(p.avatar,-crown(p.avatar,p.hat)-14,'#175745');ctx.restore()
     }
-    if(p.assembly&&assembly&&p.id==='civic-'+assembly.volunteers[0])placard(ctx,u,v,assembly.slogan,true);
+    if(p.placard)placard(ctx,u,v,p.placard,true);
     if(!bounce&&!p.gesture&&p.hobby!=null){
      ctx.save();ctx.translate(u,v);stand(ctx);drawHobby(ctx,p.hobby,t);ctx.restore()
     }
