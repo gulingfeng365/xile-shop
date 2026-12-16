@@ -837,6 +837,26 @@ async function worldNowMs(db) {
   if (!db) throw new Error('World clock unavailable');
   return (await readWorldClock(db)).worldMs;
 }
+
+// Checkout emits one aggregate sale input after the formal order write. The
+// optional table keeps older installations operable until the additive queue
+// migration is applied. No player id, balance, session, or product name is
+// copied into the macro queue.
+async function macroInputQueueAvailable(db) {
+  if (!db) return false;
+  try { await db.prepare('SELECT event_id FROM xile_macro_input_queue LIMIT 1').first(); return true; } catch { return false; }
+}
+async function checkoutWorldMs(db) {
+  try { return db ? await worldNowMs(db) : null; } catch { return null; }
+}
+function checkoutMacroInputStatement(db, { orderId, total, zone, createdAt, worldMs, lineCount, quantity }) {
+  return db.prepare(`INSERT INTO xile_macro_input_queue
+    (event_id,kind,amount,industry,region_id,world_ms,source,payload_json,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(event_id) DO NOTHING`).bind(
+    orderId, 'sale', total, 'services', 'central', Number.isSafeInteger(worldMs) ? worldMs : null,
+    'checkout', JSON.stringify({ source: 'checkout', zone, lineCount, quantity }), createdAt
+  );
+}
 const worldClockEndpoint=async ({request,env})=>{
   const h={'cache-control':'no-store'};
   if(request.method!=='GET')return json({error:'请求方法不支持。'},405,{...h,'allow':'GET'});
@@ -845,6 +865,34 @@ const worldClockEndpoint=async ({request,env})=>{
     const s=await readWorldClock(env.XILE_WORLD_DB);
     return json({ok:true,worldMs:s.worldMs,serverMs:s.serverMs,rate:s.rate,offsetMinutes:s.offsetMinutes,revision:s.revision,scope:'transit-npc'},200,h);
   } catch {return json({error:'世界时钟暂不可用。'},503,h);}
+};
+
+// Aggregate national statistics are read from the macro snapshot written by
+// the scheduled simulator. This endpoint deliberately exposes reports only,
+// never wallets, identities, political ballots or the internal state ledger.
+const worldMacroEndpoint=async ({request,env})=>{
+  const h={'cache-control':'no-store','x-content-type-options':'nosniff'};
+  if(request.method!=='GET')return json({error:'请求方法不支持。'},405,{...h,allow:'GET'});
+  const db=env.XILE_WORLD_DB;
+  if(!db)return json({error:'宏观统计暂不可用。'},503,h);
+  const q=new URL(request.url).searchParams;
+  const frequency=q.get('frequency');
+  const limit=Number(q.get('limit')||24);
+  if((frequency&& !['month','quarter','year'].includes(frequency))||!Number.isSafeInteger(limit)||limit<1||limit>120)
+    return json({error:'统计周期或数量无效。'},400,h);
+  try{
+    const current=await db.prepare(`SELECT last_period_key,last_world_ms,revision,state_hash,state_json,updated_at
+      FROM xile_macro_current WHERE singleton=1`).first();
+    if(!current)return json({error:'尚未取得宏观统计快照。'},503,h);
+    let parsed;
+    try{parsed=JSON.parse(current.state_json);}catch{return json({error:'宏观快照无法核验。'},503,h);}
+    if(parsed?.schema!=='xile-national-macro/1'||parsed?.latest?.schema!=='xile-national-state/1')return json({error:'宏观快照版本不兼容。'},503,h);
+    const history=await db.prepare(`SELECT period_key,frequency,world_ms,state_revision,state_hash,report_json,created_at
+      FROM xile_macro_history ${frequency?'WHERE frequency=?':''} ORDER BY world_ms DESC LIMIT ?`)
+      .bind(...(frequency?[frequency,limit]:[limit])).all();
+    const reports=(history.results||[]).map(row=>({periodKey:row.period_key,frequency:row.frequency,worldMs:row.world_ms,revision:row.state_revision,stateHash:row.state_hash,report:JSON.parse(row.report_json),createdAt:row.created_at}));
+    return json({ok:true,worldRate:50,current:{periodKey:current.last_period_key,worldMs:current.last_world_ms,revision:current.revision,stateHash:current.state_hash,updatedAt:current.updated_at,report:parsed.latest},history:reports});
+  }catch{return json({error:'宏观统计暂时无法读取。'},503,h);}
 };
 
 // Xile M44 • conversation policy 1. Bundle before the route; no I/O. The only
@@ -2014,6 +2062,11 @@ async function onRequestPost5({ request, env }) {
 
   const orderId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
+  const macroQueueEnabled = await macroInputQueueAvailable(db);
+  const macroWorldMs = macroQueueEnabled ? await checkoutWorldMs(env.XILE_WORLD_DB) : null;
+  const macroInput = () => macroQueueEnabled
+    ? checkoutMacroInputStatement(db, { orderId, total, zone, createdAt, worldMs: macroWorldMs, lineCount: lines.length, quantity: lines.reduce((sum, item) => sum + item.quantity, 0) })
+    : null;
   if(body.payment==='debit'){
     const uid=current.user.id;
     const statements=[
@@ -2026,6 +2079,7 @@ async function onRequestPost5({ request, env }) {
       ...lines.map(item=>db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal)
         SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
         .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+      ...(macroQueueEnabled ? [macroInput()] : []),
     ];
     const results=await db.batch(statements);
     if(!results[0]?.meta?.changes){
@@ -2048,6 +2102,7 @@ async function onRequestPost5({ request, env }) {
       ...lines.map(item=>db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal)
         SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
         .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+      ...(macroQueueEnabled ? [macroInput()] : []),
     ];
     const results=await db.batch(statements);
     if(!results[0]?.meta?.changes){
@@ -2069,6 +2124,7 @@ async function onRequestPost5({ request, env }) {
     db.prepare(`INSERT INTO wallet_ledger (id, user_id, amount, kind, reference_id, description, created_at)
       SELECT ?, ?, ?, 'purchase', ?, '喜乐便利店虚拟商品', ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND user_id = ?)`)
       .bind(crypto.randomUUID(), current.user.id, -total, orderId, createdAt, orderId, current.user.id),
+    ...(macroQueueEnabled ? [macroInput()] : []),
   ];
   const results = await db.batch(statements);
   const updated = results[0]?.results?.[0];
@@ -2131,6 +2187,7 @@ async function onRequestGet4({request,env}) {
 // ../.wrangler/tmp/pages-fTdlne/functionsRoutes-0.10257687097351331.mjs
 var routes = [
   { routePath: "/api/world/clock", mountPath: "/api", method: "", middlewares: [], modules: [worldClockEndpoint] },
+  { routePath: "/api/world/macro", mountPath: "/api", method: "GET", middlewares: [], modules: [worldMacroEndpoint] },
   { routePath: "/api/world/transit", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldTransit(request,env)] },
   { routePath: "/api/world/npc", mountPath: "/api", method: "", middlewares: [], modules: [({request,env})=>worldNpc(request,env)] },
 
