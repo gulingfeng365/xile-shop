@@ -66,7 +66,10 @@ export function shapeAvenue(tile,i,j,road,interchange=false,spine=false){
   }
   for(const side of [-1,1]){
    if(interchange)continue;
-   const x=u+side*148,y=v-42;
+   const inner=side*(u-420)<0;
+   // Where the frontage abuts the road, use the verge at the building corner.
+   const x=inner?420+Math.sign(u-420)*(localLane*(spine?2:1)+26):u+side*148;
+   const y=inner?(n<2?96:618):v-42;
    if(x<14||x>826)continue;
    tile.trees.push([x,y,(n+side+1)%3]);tile.boxes.push([x-11,y-12,22,16])
   }
