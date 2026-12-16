@@ -60,6 +60,21 @@ test('loan buckets remain consistent when repayments exceed performing loans', (
   assert.equal(validateCreditMarket(next), true);
 });
 
+test('large loan balances tolerate only floating-point rounding noise', () => {
+  const loanPrincipal = 20_700_000_188.37;
+  const nonPerformingLoans = 476_100_004.33251;
+  const performingLoans = loanPrincipal - nonPerformingLoans;
+  const state = createCreditMarket({
+    regions: [{ id: 'large', population: 25_000_000, deposits: 200_000_000_000,
+      loanPrincipal, performingLoans, nonPerformingLoans, collateralValue: 300_000_000_000 }]
+  });
+  assert.equal(validateCreditMarket(state), true);
+  assert.throws(() => createCreditMarket({
+    regions: [{ id: 'overstated', population: 25_000_000, deposits: 200_000_000_000,
+      loanPrincipal, performingLoans: performingLoans + 0.01, nonPerformingLoans, collateralValue: 300_000_000_000 }]
+  }), /credit loan buckets exceed principal/);
+});
+
 test('same period replay is idempotent and changed input is rejected', () => {
   const first = advanceCreditMonth(market(), '2026-02', { regions: { central: { output: 52000000 } } });
   const replay = advanceCreditMonth(first.state, '2026-02', { regions: { central: { output: 52000000 } } });

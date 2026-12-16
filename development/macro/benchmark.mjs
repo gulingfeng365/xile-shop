@@ -18,6 +18,7 @@ export const RECOVERY_BENCHMARK_SCHEMA = 'xile-macro-recovery-benchmark/1';
 const WORLD_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DEFAULT_SCALE_MONTHS = Object.freeze([12, 60, 120]);
 const SCALE_DISTRICT_COUNT = 296;
+const HOUSEHOLD_POPULATION_CLOSURE_TOLERANCE = 0.01;
 
 function assertInteger(value, name, { minimum = 0, maximum = Number.MAX_SAFE_INTEGER } = {}) {
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
@@ -212,19 +213,30 @@ function scaleRun({ months, startPeriod, seed, inputAssemblyBatchSize, districtB
     && population.regions.reduce((total, row) => total + row.rural, 0) === population.rural;
   const householdDistricts = cursor.latest.households.districts ?? [];
   const housingDistricts = Object.values(cursor.housing.regions);
-  const crossModuleClosed = cursor.territory?.counts?.district === SCALE_DISTRICT_COUNT
-    && population.regions.length === SCALE_DISTRICT_COUNT
-    && parentTerritories.length === 76
-    && parentTerritories.every(row => row.population === row.urban + row.rural)
-    && householdDistricts.length === SCALE_DISTRICT_COUNT
-    && Object.keys(cursor.households.districts ?? {}).length === SCALE_DISTRICT_COUNT
-    && housingDistricts.length === SCALE_DISTRICT_COUNT
-    && sum(population.regions.map(row => row.population)) === population.total
-    && householdDistricts.reduce((total, row) => total + row.population, 0) === population.total
-    && Object.values(cursor.households.districts ?? {}).reduce((total, row) => total + row.totals.population, 0) === population.total
-    && housingDistricts.reduce((total, row) => total + row.population, 0) === population.total
-    && cursor.housing.national.urbanPopulation === population.urban
-    && cursor.housing.national.ruralPopulation === population.rural;
+  const householdStateDistricts = Object.values(cursor.households.districts ?? {});
+  const householdReportPopulation = householdDistricts.reduce((total, row) => total + row.population, 0);
+  const householdStatePopulation = householdStateDistricts.reduce((total, row) => total + row.totals.population, 0);
+  const householdReportPopulationError = Math.abs(householdReportPopulation - population.total);
+  const householdStatePopulationError = Math.abs(householdStatePopulation - population.total);
+  // Household cohorts can carry sub-person floating point fractions while
+  // population and housing totals are integer counts. Permit only numerical
+  // residue far below one person, never a rounded person of drift.
+  const crossModuleChecks = {
+    territoryDistrictCount: cursor.territory?.counts?.district === SCALE_DISTRICT_COUNT,
+    populationDistrictCount: population.regions.length === SCALE_DISTRICT_COUNT,
+    parentTerritoryCount: parentTerritories.length === 76,
+    parentTerritoryPopulation: parentTerritories.every(row => row.population === row.urban + row.rural),
+    householdReportDistrictCount: householdDistricts.length === SCALE_DISTRICT_COUNT,
+    householdStateDistrictCount: householdStateDistricts.length === SCALE_DISTRICT_COUNT,
+    housingDistrictCount: housingDistricts.length === SCALE_DISTRICT_COUNT,
+    populationDistrictTotal: sum(population.regions.map(row => row.population)) === population.total,
+    householdReportTotal: householdReportPopulationError <= HOUSEHOLD_POPULATION_CLOSURE_TOLERANCE,
+    householdStateTotal: householdStatePopulationError <= HOUSEHOLD_POPULATION_CLOSURE_TOLERANCE,
+    housingPopulationTotal: housingDistricts.reduce((total, row) => total + row.population, 0) === population.total,
+    housingUrbanPopulation: cursor.housing.national.urbanPopulation === population.urban,
+    housingRuralPopulation: cursor.housing.national.ruralPopulation === population.rural
+  };
+  const crossModuleClosed = Object.values(crossModuleChecks).every(Boolean);
   const replay = advanceNationalState(cursor, {
     worldMs: monthEndWorldMs(shiftMonth(startPeriod, months - 1)),
     periodKey: shiftMonth(startPeriod, months - 1),
@@ -255,6 +267,19 @@ function scaleRun({ months, startPeriod, seed, inputAssemblyBatchSize, districtB
     summaryHash,
     summary,
     urbanRuralClosed,
+    crossModuleChecks,
+    crossModuleTotals: {
+      population: population.total,
+      householdReport: householdReportPopulation,
+      householdReportAbsoluteError: householdReportPopulationError,
+      householdState: householdStatePopulation,
+      householdStateAbsoluteError: householdStatePopulationError,
+      housing: housingDistricts.reduce((total, row) => total + row.population, 0),
+      urban: population.urban,
+      housingUrban: cursor.housing.national.urbanPopulation,
+      rural: population.rural,
+      housingRural: cursor.housing.national.ruralPopulation
+    },
     crossModuleClosed,
     urbanisation: cursor.latest.development.urbanisation,
     idempotentReplay: replay.replayed === true && replay.periods.length === 0 && stableHash(nationalSummary(replay.state)) === summaryHash

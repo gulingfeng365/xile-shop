@@ -78,6 +78,9 @@ test('advances the isolated 25-million candidate through all 296 district subsys
     assert.equal(path.housingDistrictCount, 296);
     assert.equal(path.parentTerritoryCount, 76);
     assert.equal(path.urbanRuralClosed, true);
+    assert.equal(Object.values(path.crossModuleChecks).every(Boolean), true);
+    assert.equal(path.crossModuleTotals.householdReportAbsoluteError <= 0.01, true);
+    assert.equal(path.crossModuleTotals.householdStateAbsoluteError <= 0.01, true);
     assert.equal(path.crossModuleClosed, true);
   }
   assert.equal(run.summaryEqual, true);

@@ -146,7 +146,11 @@ function validateRegion(row) {
   for (const key of ['population', 'deposits', 'loanPrincipal', 'performingLoans', 'nonPerformingLoans', 'collateralValue', 'income', 'output']) {
     if (!Number.isFinite(row[key]) || row[key] < -EPS) throw new TypeError(`invalid credit ${key} in ${row.id}`);
   }
-  if (row.performingLoans + row.nonPerformingLoans > row.loanPrincipal + 1e-6) throw new Error(`credit loan buckets exceed principal in ${row.id}`);
+  // At national scale, a six-decimal balance can exceed the precision of a
+  // JavaScript Number's ULP. Allow only a handful of representational units;
+  // larger differences remain a real stock-flow violation.
+  const loanTolerance = Math.max(1e-6, Number.EPSILON * Math.max(1, row.loanPrincipal, row.performingLoans, row.nonPerformingLoans) * 4);
+  if (row.performingLoans + row.nonPerformingLoans > row.loanPrincipal + loanTolerance) throw new Error(`credit loan buckets exceed principal in ${row.id}`);
   if (!row.last || typeof row.last !== 'object') throw new TypeError(`invalid credit flow in ${row.id}`);
   for (const key of ['depositsInflow', 'newLoans', 'repayments', 'defaults', 'interestIncome', 'interestExpense', 'creditDemand', 'creditGap', 'loanRate', 'depositRate', 'liquidityRatio', 'debtServiceRatio', 'nplRatio', 'financialStress']) {
     if (!Number.isFinite(row.last[key]) || (key !== 'depositsInflow' && row.last[key] < -EPS)) throw new TypeError(`invalid credit period metric ${key} in ${row.id}`);
