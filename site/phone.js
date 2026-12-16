@@ -6,6 +6,8 @@
   const formatClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const formatDay=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'});
   const contactKey='xile-phone-contacts-v1',noteKey='xile-phone-note-v1';
+  const shellAdapter=window.XilePhoneShellAdapter||{uniqueRows:rows=>Array.isArray(rows)?rows:[],createTracker:()=>({ingest:()=>[]}),reconnectBlocker:()=>''};
+  const policeNoticeTracker=shellAdapter.createTracker();
   const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom','police'].map(key=>[key,by(key+'-view')]));
   const routes={
     map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'},
@@ -24,7 +26,7 @@
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const mainPaths=['home','contacts','notes','telecom','carrier','police'];
   let current={app:'home',entry:'handset'},trail=[],locked=false,frame=null,frameReady=false,frameTimer=0,prefill=null,watch=null,frameArea='';
-  let telecomEntry='handset',contacts=[];
+  let telecomEntry='handset',contacts=[],policeFeedPrimed=false,policeReady=false;
   function parseUID(raw){
     const match=String(raw||'').trim().match(/^npc[\s-]?(\d{1,3})$/i),n=match?Number(match[1]):0;
     return n>=1&&n<=150?'NPC-'+String(n).padStart(3,'0'):null;
@@ -91,17 +93,27 @@
   const reportRequests=new Map();
   async function readPolice(message){
     const serial=++policeRead,status=by('police-status'),list=by('police-events');
-    if(!message)status.textContent='正在查看现场事件…';
+    if(!message&&!policeReady&&status.textContent!=='正在查看现场事件…')status.textContent='正在查看现场事件…';
     try{
       const response=await fetch('/api/world/society?feed=police',{cache:'no-store'});
       if(!response.ok)throw Error('共享世界未开放或尚未登录');
       const data=await response.json();
       if(serial!==policeRead)return;
-      status.textContent=message||(data.paused?'世界时钟已暂停':!data.atScene?'请先在地图里走到事发地点。':
-        data.reports.length?'法典版本 '+data.revision:'附近没有可以提交的事件。');
+      const invitations=shellAdapter.uniqueRows(data.invitations),reports=shellAdapter.uniqueRows(data.reports);
+      const freshInvitations=policeNoticeTracker.ingest('court-invitation',invitations);
+      const freshReports=policeNoticeTracker.ingest('police-report',reports);
+      const firstFeed=!policeFeedPrimed;policeFeedPrimed=true;policeReady=true;
+      let notice='';
+      if(!firstFeed){
+        if(freshInvitations.length&&freshReports.length)notice='收到新的法院邀请和附近事件，请查看下方列表。';
+        else if(freshInvitations.length)notice='收到新的法院作证邀请，请查看下方列表。';
+        else if(freshReports.length)notice='发现新的附近事件，请查看下方列表。';
+      }
+      const nextStatus=message||notice||(data.paused?'世界时钟已暂停':!data.atScene?'请先在地图里走到事发地点。':
+        invitations.length?'法院邀请你核实到案情况':reports.length?'法典版本 '+data.revision:'附近没有可以提交的事件。');
+      if(status.textContent!==nextStatus)status.textContent=nextStatus;
       list.replaceChildren();
-      for(const call of data.invitations||[]){
-        if(!message&&!data.paused)status.textContent='法院邀请你核实到案情况';
+      for(const call of invitations){
         const row=document.createElement('article'),label=document.createElement('p'),actions=document.createElement('div');
         label.textContent='第 '+call.number+' 号案 · 你是否亲眼看到当事人主动停下配合？请在宣判前答复。';
         actions.className='phone-actions';
@@ -123,7 +135,7 @@
         }
         row.append(label,actions);list.append(row);
       }
-      for(const event of data.reports){
+      for(const event of reports){
         const row=document.createElement('article'),name=document.createElement('p'),button=document.createElement('button');
         const rule=data.statutes.find(s=>s.id===event.law);
         name.textContent=event.detail+(event.reported?' · 已受理':!event.enabled||!rule?.enabled?' · 无生效条文':'');
@@ -142,7 +154,7 @@
         };
         row.append(name,button);list.append(row);
       }
-    }catch(error){if(serial===policeRead)status.textContent=error.message}
+    }catch(error){if(serial===policeRead){const message=navigator.onLine===false?'连接中断。恢复网络后可点击刷新重试。':error.message;if(status.textContent!==message)status.textContent=message}}
   }
   by('police-refresh').addEventListener('click',()=>readPolice());
   function stopWatching(){if(watch){watch.disconnect();watch=null;}}
@@ -224,19 +236,38 @@
     next.setAttribute('src',current.app==='carrier'?'/telecom?embed=phone#carrier':'/telecom?embed=phone#handset');
     frame=next;frameReady=false;
     const progress=by('frame-status');
+    by('frame-reconnect').hidden=false;
     progress.textContent='正在打开通信应用…';
     frameTimer=window.setTimeout(()=>{
-      if(frame===next&&!frameReady)progress.textContent='通信还没打开。可继续等待，或用右上角的独立入口。';
+      if(frame===next&&!frameReady)progress.textContent='通信还没打开。可点“重新连接”，或用右上角的独立入口。';
     },5000);
     next.addEventListener('load',()=>{
       if(frame!==next)return;
       window.clearTimeout(frameTimer);frameArea='';
       try{frameReady=!!next.contentDocument?.getElementById('telecom-main');}catch{frameReady=false;}
-      progress.textContent=frameReady?'已打开站内通信。只有主动操作才会发送短信或拨号。':'下面没有载入通信服务，可用右上角的独立入口重试。';
+      progress.textContent=frameReady?'已打开站内通信。断线后可重新连接；只有主动操作才会发送短信或拨号。':'通信没有打开。可点“重新连接”，或用右上角的独立入口。';
       if(frameReady)focusWithinFrame();
     });
     by('frame-host').append(next);
   }
+  function reconnectFrame(){
+    if(!frame||!['telecom','carrier'].includes(current.app))return;
+    let doc;
+    try{doc=frame.contentDocument;}catch{}
+    if(!doc){by('frame-status').textContent='无法检查当前通话和短信草稿，暂不能重新连接。';return;}
+    const blocked=shellAdapter.reconnectBlocker({
+      busy:doc.getElementById('telecom-content')?.getAttribute('aria-busy')==='true',
+      activeCall:doc.getElementById('telecom-active-call')?.hidden===false,
+      draft:!!doc.getElementById('telecom-sms-text')?.value
+    });
+    if(blocked){by('frame-status').textContent=blocked+'，请先处理后再重新连接。';return;}
+    window.clearTimeout(frameTimer);stopWatching();
+    const previous=frame;frame=null;frameReady=false;frameArea='';previous.remove();
+    by('frame-reconnect').hidden=true;
+    by('frame-status').textContent='正在重新连接通信…';
+    makeFrame();
+  }
+  by('frame-reconnect').addEventListener('click',reconnectFrame);
   function restore(focus){
     show(focus);
     if(!locked&&['telecom','carrier'].includes(current.app)){makeFrame();focusWithinFrame();showRunning();}
@@ -269,6 +300,7 @@
     if(!frame)return;
     window.clearTimeout(frameTimer);stopWatching();
     const previous=frame;frame=null;frameReady=false;frameArea='';previous.remove();prefill=null;
+    by('frame-reconnect').hidden=true;
     by('frame-status').textContent='通信应用已关闭；下次打开才会重新读取状态。';
     if(current.app==='telecom'||current.app==='carrier'){
       current={app:'home',entry:'handset'};trail=[];show(true);
