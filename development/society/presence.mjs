@@ -37,7 +37,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
-  json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,
+  json_extract(e.body,'$.assembly') AS assembly,json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,
   json_extract(e.body,'$.social') AS social,p.seen,json_extract(o.detail,'$.onlineSince') AS onlineSince
   FROM (SELECT ? AS actor) u
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
@@ -63,6 +63,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
   brake:!!a.brake,working:a.working===true
  }:{item,playing:!!item&&a.playing===true};
+ if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
  if(!vehicle)detail.avatar=playerProfile(user,JSON.parse(own?.avatar||'null'),own?.generation,worldMs);
  // This server sample starts a new interval after an explicit departure
  // or stale presence. Never trust a client-provided connection timestamp.

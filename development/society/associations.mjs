@@ -1,0 +1,134 @@
+import {forms,circles,services,nonprofit,duration,assemblyTypes,activeAssembly,nearAssembly,square} from '../../site/city2d-associations.js';
+import {national} from '../../site/city2d-grid.js';
+import {towns} from '../../site/city2d-jobs.js';
+import {inCustody} from '../../site/city2d-law.js';
+
+function label(text,max,check){
+ const value=typeof text==='string'&&text.trim();
+ check(value&&value.length<=max&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value),'请填写有效内容，最多 '+max+' 字');
+ return value
+}
+const contains=(g,id)=>g.members.includes(id);
+const next=s=>s.nextAssociation=(s.nextAssociation||0)+1;
+export function associationView(s,id){
+ const groups=(s.associations||[]).map(({members,owner,cash,issues,dividends,...g})=>{
+  const member=members.includes(id);
+  return {...g,member,due:dividends.find(d=>d.id===id)?.amount||0,manager:owner===id,count:members.length,cash:member?cash:undefined,
+   issues:issues.map(({buyers,content,...item})=>{
+    const bought=buyers.includes(id);
+    return {...item,bought,content:bought||member?content:undefined}
+   })}
+ });
+ const events=(s.assemblies||[]).map(({owner,participants,...e})=>({...e,hosted:owner===id,
+  joined:participants.includes(id),count:participants.length+e.volunteers.length}));
+ return {groups,events}
+}
+export function associations(s,id,a,spot,check){
+ check(national,'需要全国城市服务');
+ const groups=s.associations??=[],events=s.assemblies??=[];
+ const g=groups.find(q=>q.id===a.group);
+ const city=g?.city??a.city;
+ const member=g&&contains(g,id),manager=g?.owner===id;
+ const validCity=Number.isInteger(city)&&city>=0&&city<towns.length;
+ const unique=name=>check(!groups.some(q=>q.name===name||q.legalName===name),'名称已登记');
+ switch(a.op){
+ case 'create':{
+  check(validCity&&groups.filter(q=>q.owner===id).length<12,'请核对城市或先管理已有社团');
+  const name=label(a.name,20,check);unique(name);
+  check(Number.isInteger(a.circle)&&circles[a.circle],'请选择社团性质');
+  groups.push({id:next(s),name,circle:a.circle,dividends:[],city,owner:id,members:[id],cash:0,issues:[],since:s.now});
+  return [0,'成立了'+name]
+ }
+ case 'join':
+  check(g&&!member,'已加入或社团不存在');g.members.push(id);return [0,'加入'+g.name];
+ case 'leave':
+  check(member&&!manager,'负责人请先移交管理权');
+  g.members.splice(g.members.indexOf(id),1);return [0,'退出'+g.name];
+ case 'transfer':
+  check(manager&&g.members.length>1,'还没有其他成员');
+  g.owner=g.members.find(q=>q!==id);return [0,'已移交给最早加入的其他成员'];
+ case 'register':{
+  check(manager&&g.form==null&&Number.isInteger(a.form)&&forms[a.form],'无法登记法人');
+  const name=label(a.name,20,check);unique(name);
+  check(Number.isInteger(a.industry)&&services[a.industry],'请选择主营业务');
+  g.industry=a.industry;g.form=a.form;g.legalName=name;g.cash+=120;g.serial='XL-'+String(g.id).padStart(6,'0');
+  return [-120,'登记'+name+'，120 元实缴至独立账户']
+ }
+ case 'fund':
+  check(member&&g.form!=null,'请先加入已登记法人');g.cash+=30;return [-30,'向'+g.legalName+'出资 30 元'];
+ case 'dividend':{
+  check(manager&&g.form!=null&&!nonprofit(g.form)&&g.cash>=120+5*g.members.length,'不可分红或余额不足');
+  for(const key of g.members){
+   let row=g.dividends.find(d=>d.id===key);
+   if(!row)g.dividends.push(row={id:key,amount:0});
+   row.amount+=5;g.cash-=5
+  }
+  return [0,'已向每位成员划拨 5 元分红']
+ }
+ case 'claim':{
+  const row=g?.dividends.find(d=>d.id===id);
+  check(row?.amount>0,'暂无可领取分红');const amount=row.amount;row.amount=0;
+  return [amount,'分红到账 '+amount+' 元']
+ }
+ case 'issue':{
+  check(manager&&g.form!=null&&g.cash>=24,'需要负责人办理，法人余额至少 24 元');
+  const title=label(a.title,22,check),content=label(a.content,180,check);
+  check(!g.issues.some(q=>q.title===title),'项目标题重复');
+  check(Number.isInteger(a.industry)&&services[a.industry],'请核对项目类型');
+  const f=s.firms[city*12+services[a.industry].sector];
+  check(f.open&&!f.sealed&&f.stock>0,'本市供应单位暂时缺货');
+  f.cash+=24;g.cash-=24;f.stock--;
+  g.issues.unshift({id:next(s),title,content,industry:a.industry,stock:6,buyers:[],date:s.now});
+  return [0,g.legalName+' · '+title+' 已推出 6 份']
+ }
+ case 'buy':{
+  const q=g?.issues.find(q=>q.id===a.issue),form=services[q?.industry],p=s.people[id];
+  check(q&&q.stock>0&&!q.buyers.includes(id)&&a.price===form.price,'已领取、售罄或价格有变化');
+  q.stock--;q.buyers.push(id);g.cash+=form.price;
+  if(form.effect==='goods')p.bag[form.sector]=(p.bag[form.sector]||0)+1;
+  if(form.effect==='meal')p.servings=(p.servings||0)+1;
+  if(form.effect==='study'){const daily=p.daily??={},school=daily.school??={credits:0};school.credits=(school.credits||0)+1}
+  if(form.effect==='leisure'||form.effect==='rest')p.energy=Math.min(100,p.energy+(form.effect==='rest'?24:5));
+  if(form.effect==='care')p.health=Math.min(100,(p.health??100)+12);
+  if(form.effect==='fitness')p.energy=Math.min(100,p.energy+10);
+  return [-form.price,'已获得'+form.item+' · '+q.title]
+ }
+ case 'start':{
+  check(validCity&&(a.group==null||manager)&&Number.isInteger(a.kind)&&assemblyTypes[a.kind],'请选择活动和有权代表的组织');
+  const {x,y}=square(city);
+  check(spot?.room==='street'&&Math.hypot(spot.x-x-190,spot.y-y)<140,'请步行至市政厅门前集合');
+  check(!events.some(e=>activeAssembly(e,s.now)&&(e.city===city||e.participants.includes(id))),'本市已有活动或你正在参加另一场活动');
+  const slogan=label(a.slogan,18,check);
+  const volunteers=[];
+  for(let k=0;k<60&&volunteers.length<10;k++){
+   const n=city*60+(k*17+city+(s.nextAssociation||0))%60,p=s.npcs[n];
+   if(!p||p.tram||p.coverUntil>s.tick||p.knockedOutUntil>s.now||inCustody(p.armory?.case)||(p.energy??75)<20||p.activity==='在岗')continue;
+   if((n*41+s.tick*11)%100>p.trust)continue;
+   volunteers.push(n)
+  }
+  check(volunteers.length,'当前没有街坊响应，稍后再试');
+  const host=g?.legalName||g?.name||'市民自发';
+  const number=next(s);s.people[id].assembly=number;
+  events.unshift({id:number,owner:id,city,host,kind:a.kind,slogan,participants:[id],volunteers,start:s.now,end:s.now+duration});
+  let past=0;
+  s.assemblies=events.filter(e=>activeAssembly(e,s.now)||++past<=63);
+  return [0,host+'发起'+assemblyTypes[a.kind]+' · '+slogan]
+ }
+ default:{
+  const e=events.find(q=>q.id===a.event);
+  check(activeAssembly(e,s.now),'活动已经结束');
+  if(a.op==='end'){
+   check(e.owner===id,'需要发起人操作');e.end=s.now;
+   for(const key of e.participants)if(s.people[key]?.assembly===e.id)delete s.people[key].assembly;
+   return [0,'活动结束']
+  }
+  if(a.op==='withdraw'){
+   check(e.participants.includes(id),'未参加该活动');
+   e.participants.splice(e.participants.indexOf(id),1);delete s.people[id].assembly;return [0,'已离开队伍']
+  }
+  check(a.op==='attend'&&!events.some(q=>activeAssembly(q,s.now)&&q.participants.includes(id)),'已参加活动或操作无效');
+  check(spot?.room==='street'&&nearAssembly(e,s.now,spot.x,spot.y),'请先走到队伍旁');
+  e.participants.push(id);s.people[id].assembly=e.id;return [0,'已加入'+assemblyTypes[e.kind]]
+ }
+ }
+}

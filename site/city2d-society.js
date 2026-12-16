@@ -1,5 +1,6 @@
+import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
-import {residentProfile,heightBand,builds,genders,hairstyles,outfits,profileLine} from './city2d-avatar.js';
+import {residentProfile,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel} from './city2d-employment.js';
@@ -19,10 +20,11 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage} from './city2d-jobs.js';
 const endpoint='/api/world/society';
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
+ const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  const el=(root,tag,value='')=>{
@@ -39,6 +41,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const current=data.avatar;
   if(!current)return;
   el(box,'p',profileLine(current));
+  const heights=button(box,'街头显示身高',()=>{
+   toggleHeights();refreshHeights()
+  });
+  function refreshHeights(){
+   heights.setAttribute('aria-pressed',String(showHeights));
+   heights.textContent='街头显示身高 · '+(showHeights?'开':'关')
+  }
+  refreshHeights();
   const panel=el(box,'details');
   panel.className='avatarEditor';
   el(panel,'summary','人物资料与外形');
@@ -121,7 +131,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function render(){
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
-  body.replaceChildren();
+  body.replaceChildren();body.classList.remove("associationPage");
   const title=capitals[city].theme;
   if(tab===0||!data){
    if(towns.length>3&&data){
@@ -166,6 +176,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});
   if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});
   if(tab===1&&me.exam){
    const e=me.exam,q=e.question;
@@ -708,7 +719,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
   if(command?.type==='stride'&&busy)return;
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
-  if(busy&&reading&&command&&command.type!=='pulse'&&!queued){queued=command;return}
+  if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
@@ -746,7 +757,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(command.type==='introduce')tab=7;
     if(command.type==='reportIn')tab=8
    }
-   if(dialog.open&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
+   if(dialog.open&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
   return result
@@ -756,10 +767,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    incident.error(e.message);if(cab.active())cab.error(e.message);
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
    return {error:notice.textContent}
-  }finally{busy=false;if(queued){const next=queued;queued=null;sync(next)}}
+  }finally{busy=false;if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}}
  }
  function open(c,k,index,section=1,stand){
   selectedStand=stand;
+  if(section===12)associationPage.index=2;
   clear();
   if(c==null&&towns.length>3&&localCity){
    const at=localCity();
@@ -770,7 +782,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{selectedStand=undefined;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
- [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业']:[])].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[])].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})

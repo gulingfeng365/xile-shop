@@ -53,3 +53,17 @@ export function proportions(q){
   shoulders:width*(q.gender==='女'?.96:1.04),stride:child?.72:elder?.67:1,
   lean:elder?1.5:0,elder}
 }
+
+// Crown-to-sole height excludes headwear. Keep labels clear of a bun or cap.
+export function crown(q,hat=false){
+ if(!q)return 32;
+ const {size,head}=proportions(q);
+ return (42+head*(hat?4:q.hair===1?7:q.hair===3?2:0))*size
+}
+const heightsKey='ginkgo.showHeights.v1';
+export let showHeights=false;
+try{showHeights=localStorage.getItem(heightsKey)==='on'}catch{}
+export function toggleHeights(){
+ showHeights=!showHeights;
+ try{localStorage.setItem(heightsKey,showHeights?'on':'off')}catch{}
+}

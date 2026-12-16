@@ -1,5 +1,6 @@
+import {activeAssembly,nearAssembly,marchers,marchPoint,placard,square} from './city2d-associations.js';
 import {stacks,libraryPanel} from './city2d-reading.js';
-import {residentProfile,profileLine} from './city2d-avatar.js';
+import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js';
 import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
@@ -456,6 +457,10 @@ function marketHere(){
  if(!national||indoor()||car||cab||passage||bridgeRide)return;
  return closeStall(society?.tradeSnapshot()?.stalls,x,y)
 }
+function nearbyAssembly(){
+ if(indoor()||car||cab)return;
+ return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
+}
 function interact(preferStall=false){
   if(passage&&!paused()){
    if(exterior()){passage.view(true);return}
@@ -464,6 +469,8 @@ function interact(preferStall=false){
   if(cab){cab.key('KeyE');return}
   if(bridgeRide){bridgeRide.dir*=-1;return}
   if(paused()||path.length)return;
+  const event=nearbyAssembly();
+  if(event&&preferStall===true){society.open(event.city,0,undefined,12);return}
   const stall=marketHere();
   if(stall&&(preferStall===true||!near())){society.open(stall.city,6,undefined,5);return}
   if($('action').disabled&&!nearbyPerson)return;
@@ -555,6 +562,12 @@ function steer(a,b){
   if(walkable(nx,y))x=nx;
   if(walkable(x,ny))y=ny
 }
+let walkingMarch=0;
+function joinWalk(e){
+ if(e.id!==nearbyAssembly()?.id){tell('请步行到游行队伍旁。');return}
+ if(watching)stopWatching();
+ stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
+}
 let stride,exerting=false,wasMoving=false;
 function update(dt){
   if(paused())return;
@@ -599,6 +612,16 @@ function update(dt){
     canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
     return
   }
+  let nextMarchPoint;
+  if(walkingMarch){
+   const e=nearbyAssembly();
+   if(!e?.joined||walkingMarch!==e.id||a||b||path.length){
+    if(!e?.joined||walkingMarch!==e.id)tell('暂时离开队伍，靠近后可以重新跟随。');
+    walkingMarch=0
+   }
+   else nextMarchPoint=marchPoint(e,society.sceneTime(),Math.floor(e.volunteers.length/2))
+  }
+  canvas.dataset.marching=String(walkingMarch);
   const before=near(),px=x,py=y,old=local();
   const wants=running||down.has('ShiftLeft')||down.has('ShiftRight');
   exerting=!!(wants&&!car&&!indoor()&&(a||b||path.length));
@@ -654,6 +677,12 @@ function update(dt){
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
     if(below)$('speedometer').textContent='下穿 · '+label;
+  }else if(nextMarchPoint){
+    const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
+    const d=Math.hypot(dx,dy);
+    const step=Math.min(1,dt*walking/Math.max(d,.01));
+    steer(dx*step,dy*step);
+    if(d>2&&x===px&&y===py){walkingMarch=0;tell('前方有障碍，已停止跟随。')}
   }else if(a||b){
     if(watching)autoWalk=false;
     if(path.length)stop();
@@ -1017,6 +1046,19 @@ function draw(t){
    // never switch the entire block into a multi-subject facade cutaway.
    cartActor({...bay,produce:offer.item,price:offer.price,left:1,item:10})
   }
+  let assembly;
+  if(national&&!indoor())for(const e of data?.associations?.events||[]){
+   if(!activeAssembly(e,now))continue;
+   const base=square(e.city);
+   if(Math.abs(base.x+420-x)>1800||Math.abs(base.y-y)>1200)continue;
+   assembly=e;
+   const group=marchers(e,now);
+   const ids=new Set(group.map(p=>p.id));
+   crowd=crowd.filter(p=>!ids.has(p.id));
+   crowd.push(...group);
+   break
+  }
+  canvas.dataset.assembly=assembly?String(assembly.id):'';
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
   const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
   const alias=online?.alias();
@@ -1173,6 +1215,10 @@ function draw(t){
    const drawPerson=()=>{
     figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
      bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
+    if(showHeights&&p===nearbyPerson&&!p.assembly&&p.avatar&&Math.hypot(u-x,v-y)>40){
+     ctx.save();ctx.translate(u,v);stand(ctx);heightLabel(p.avatar,-crown(p.avatar,p.hat)-14,'#175745');ctx.restore()
+    }
+    if(p.assembly&&assembly&&p.id==='civic-'+assembly.volunteers[0])placard(ctx,u,v,assembly.slogan,true);
     if(!bounce&&!p.gesture&&p.hobby!=null){
      ctx.save();ctx.translate(u,v);stand(ctx);drawHobby(ctx,p.hobby,t);ctx.restore()
     }
@@ -1248,7 +1294,16 @@ function draw(t){
        renderItem(ctx,{...p,y:v},u,t);ctx.restore()
       }
      }
+     const sign=assembly&&p.assembly===assembly.id&&!p.vehicle&&nearAssembly(assembly,now,u,v);
+     if(sign)placard(ctx,u,v,assembly.kind?'示威':'游行');
      ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
+     if(sign)ctx.translate(0,-28);
+     else if(!p.vehicle&&p.avatar){
+      ctx.translate(0,32-crown(p.avatar,p.team!=null));
+      if(showHeights){
+       ctx.translate(u,v);heightLabel(p.avatar,-43,'#734766');ctx.translate(-u,-v-6)
+      }
+     }
      if(p.item==='umbrella'||p.vehicle)ctx.translate(0,-23);
      ctx.fillStyle='#6a3756';ctx.beginPath();ctx.roundRect(u-44,v-69,88,21,7);ctx.fill();
      ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7dc';ctx.fillText(p.name,u,v-54);ctx.restore()
@@ -1300,6 +1355,7 @@ function draw(t){
    const pose=bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
    figure(ctx,u,v-(!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
+   if(assembly?.joined&&nearAssembly(assembly,now,x,y))placard(ctx,u,v,assembly.kind?'示威':'游行');
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
    gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();
    ctx.translate(u,v);stand(ctx);
@@ -1444,9 +1500,17 @@ function draw(t){
     ctx.beginPath();ctx.arc(0,-59,11,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle='#fff8dc';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('我',0,-55)
    }
+   const profile=data?.avatar;
+   ctx.translate(0,32-crown(profile,society?.unit()!=null));
+   if(showHeights&&profile&&!occluded&&!assembly?.joined)heightLabel(profile,-58,'#245a92');
    ctx.beginPath();ctx.moveTo(-6,-46);ctx.lineTo(6,-46);ctx.lineTo(0,-39);ctx.closePath();
    ctx.fillStyle='#2366b6';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore()
   }
+}
+function heightLabel(profile,top,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-24,top-8,48,16,7);ctx.fill();
+ ctx.textAlign='center';ctx.fillStyle='#fff8dc';ctx.font='bold 11px system-ui';
+ ctx.fillText(profile.height+' cm',0,top+4)
 }
 const stickEl=$('stick'),quick=$('quick');
 quick.onclick=()=>{
@@ -1471,10 +1535,10 @@ function pad(){
     !power?'下拉停车':power.disabled?'牵引中 · 下拉停车':'上推牵引 · 下拉停车';
   if(lever.textContent!==hint)lever.textContent=hint
  }
- const byStall=marketHere();
- const label=byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
+ const byStall=marketHere(),rally=nearbyAssembly();
+ const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
- quick.disabled=!passage&&!(byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
+ quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
 let leverChoice='';
 function leverInput(v){
@@ -1780,7 +1844,7 @@ function frame(t){
    const hint='离岗 '+Math.floor((work.away||0)/50000)+' / 30 秒 · 交接';
    if(alert.textContent!==hint)alert.textContent=hint;
   }
-  const active=!paused()&&(cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
+  const active=!paused()&&(walkingMarch||cab||bridgeRide||car||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=false;
   // Integrate slow frames in short collision-safe steps. Never replay a
   // background tab's entire idle period when the player returns.
@@ -3126,4 +3190,4 @@ society=connect(({i,j,id,name},navigate)=>{
  if(!indoor())return nearestSeat(x,y);
  const lot=world.venues.get(here());
  return lot?.city??lot?.address?.area?.city??metro?.city??0
-});
+},joinWalk);
