@@ -741,6 +741,62 @@
         "XL-01-R2-MACRO"
       ],
       "before": "XL-01 BUILD 分批隔离验收"
+    },
+    {
+      "task": "FREEDOM-SHARK",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
+    },
+    {
+      "task": "FREEDOM-GEO",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
+    },
+    {
+      "task": "FREEDOM-CITY",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
+    },
+    {
+      "task": "FREEDOM-MACRO",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
+    },
+    {
+      "task": "FREEDOM-LIFE",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
+    },
+    {
+      "task": "FREEDOM-VISUAL",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
+    },
+    {
+      "task": "FREEDOM-BUILD",
+      "startRequires": [
+        "29443bf"
+      ],
+      "integrationRequires": [],
+      "before": "XL-FREEDOM-01 隔离验收"
     }
   ]
 }

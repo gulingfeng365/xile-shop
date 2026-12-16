@@ -66,7 +66,8 @@
         "SHARK-06",
         "XL-01-R2-SHARK-01",
         "XL-01-R2-SHARK-02",
-        "XL-01-R2-SHARK-03"
+        "XL-01-R2-SHARK-03",
+        "FREEDOM-SHARK"
       ],
       "state": "第一轮隔离回归完成，待跨队集成；未部署",
       "lastCommit": "9668cc4c329a16e5cc03f81a17854769d046e0cc",
@@ -141,7 +142,8 @@
         "GEO-04",
         "GEO-05",
         "GEO-06",
-        "XL-01-R2-GEO"
+        "XL-01-R2-GEO",
+        "FREEDOM-GEO"
       ],
       "state": "第二轮已领取；稳定 ID 对照待提交。",
       "lastCommit": "a55711e9f95837103401fc258bec5079867f55d1",
@@ -234,7 +236,8 @@
         "CITY-04",
         "CITY-05",
         "CITY-06",
-        "XL-01-R2-CITY"
+        "XL-01-R2-CITY",
+        "FREEDOM-CITY"
       ],
       "state": "第二轮已领取并提交单区隔离证据；居民迁移等接口待依赖，未验收。",
       "lastCommit": "8c26a95193e398327c51acca2991e62ae5a6af22",
@@ -267,7 +270,8 @@
         "MACRO-04",
         "MACRO-05",
         "MACRO-06",
-        "XL-01-R2-MACRO"
+        "XL-01-R2-MACRO",
+        "FREEDOM-MACRO"
       ],
       "state": "第二轮候选已推送，PR #26 待审查；正式数据接口未接通。",
       "lastCommit": "abb97fa90f8c5513f6568e8b5de38eb47334407c",
@@ -372,7 +376,8 @@
         "LIFE-04",
         "LIFE-05",
         "LIFE-06",
-        "XL-01-R2-LIFE"
+        "XL-01-R2-LIFE",
+        "FREEDOM-LIFE"
       ],
       "state": "第二轮已领取；隐私回归与迁居消费端尚待第二轮交付。",
       "lastCommit": "612d8cbc67720d20cc1033e23012ce67a230537a",
@@ -459,7 +464,8 @@
         "VISUAL-04",
         "VISUAL-05",
         "VISUAL-06",
-        "XL-01-R2-VISUAL"
+        "XL-01-R2-VISUAL",
+        "FREEDOM-VISUAL"
       ],
       "state": "第二轮已领取；车站和触屏复测待第二轮交付。",
       "lastCommit": "e7a8b023f5e2cf8ddf51c0e4603d7bf27c7eda37",
@@ -487,7 +493,8 @@
       "queue": [
         "XL-01-BUILD-01",
         "XL-01-BUILD-02",
-        "XL-01-BUILD-03"
+        "XL-01-BUILD-03",
+        "FREEDOM-BUILD"
       ],
       "state": "首批已领取，隔离开发",
       "lastCommit": null,
