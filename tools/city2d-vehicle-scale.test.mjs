@@ -66,3 +66,27 @@ test('Steered front wheel geometry stays within the swept vehicle footprint',()=
   assert.ok(projectedRadius<bodyRadius,`frame ${frame}: front axle ${front}, half-width ${width}`);
  }
 });
+
+test('Wheel ellipses reuse cached paths while the vehicle moves',()=>{
+ const PreviousPath2D=globalThis.Path2D;
+ let constructed=0,commands=0;
+ class RecordedPath2D{
+  constructor(){constructed++}
+  moveTo(){commands++}
+  bezierCurveTo(){commands++}
+  closePath(){commands++}
+ }
+ globalThis.Path2D=RecordedPath2D;
+ try{
+  const {ctx}=recorder(streetBearing(4));
+  automobile(ctx,0,0,.37,'#b54e3a',false,'sedan');
+  const first=constructed;
+  assert.ok(first>0,'browser-capable path support builds reusable wheel ellipses');
+  assert.ok(commands>=first*5,'each cached wheel ellipse contains its curved outline');
+  automobile(ctx,140,70,.37,'#b54e3a',false,'sedan');
+  assert.equal(constructed,first,'moving the car does not rebuild its local wheel paths');
+ }finally{
+  if(PreviousPath2D===undefined)delete globalThis.Path2D;
+  else globalThis.Path2D=PreviousPath2D;
+ }
+});
