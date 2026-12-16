@@ -181,10 +181,12 @@ export function activityAt(p,k,n,inactive,cover,note,now){
  if(cover)return '代班';
  if(note?.until>now)return note.label;
  if(inactive&&k<2)return k?'求职登记':'去求职';
+ if(k===7&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
+  return n.familyVisit.met?'和家人聊天':'给家人留话';
  if(k>=4&&k<=6){
-  if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
-  if(k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
+  if(n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
    return n.familyVisit.met?'和家人聊天':'给家人留话';
+  if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
   if(n?.plan?.visit==='clinic'&&k<6)return k===4?'前往医院':'复诊';
  }
  return (p.old?oldLegs:legs)[k];
@@ -233,15 +235,18 @@ export function locate(map,p,now,companies,changes={}){
  }
  if(note?.until>now)pos.step=0;
  const end=cover?addressBook.office:to;
- return {...p,...pos,recent:n?.recent,activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
+ const visit=n?.familyVisit;
+ const familyReply=k>=4&&k<=7&&visit&&now>=visit.at&&now-visit.at<120*second?
+  visit.met?'刚和家人聊了会儿，心情好多了。':'我留了张便条，等家人回来再聊。':undefined;
+ return {...p,...pos,recent:n?.recent?'最近和家人聊了会儿。':undefined,activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
   commuting:!cover&&k===0&&p.job!=null,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
-  reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
-   n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+  reply:familyReply||(
+   n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。')};
 }
 export function roomTile(map,room){
  if(room==='shop:1')return map.at(coreX,coreY);

@@ -156,7 +156,17 @@ test('family care belongs to everyone, introductions and reciprocity remain pers
  for(const id of ['lin','wang'])talk(id,'introduce');
  const task=view(s,'lin').contacts[0];
  talk('lin','helpNeighbor',task.kind?{day:0,kind:task.kind}:{});
- assert.ok(view(s,'wang').contacts[0].done);
+ const helper=view(s,'lin'),other=view(s,'wang');
+ const helperContact=helper.contacts.find(q=>q.index===30),otherContact=other.contacts.find(q=>q.index===30);
+ assert.ok(helperContact.done&&otherContact.done);
+ assert.ok(helper.me.letters.includes(helperContact.name+' · '+s.npcs[30].thanks));
+ assert.equal(helperContact.thanks,'今天这件家事已经办妥。');
+ assert.equal(otherContact.thanks,'今天这件家事已经办妥。');
+ assert.equal(helperContact.memory,'今天有件家事办妥了。');
+ assert.equal(otherContact.memory,'今天有件家事办妥了。');
+ assert.ok(!other.me.letters.some(line=>line.includes(s.npcs[30].thanks)));
+ assert.ok(!JSON.stringify(other).includes('社区信心增加了'));
+ assert.equal(s.npcs[30].memory,'今天有件家事办妥了。');
  assert.throws(()=>talk('wang','helpNeighbor',{day:0,kind:task.kind}));
  talk('lin','shop',{firm:6,price:quote(s.firms[6])});
  talk('lin','shareMeal');
