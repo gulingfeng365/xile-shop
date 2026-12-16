@@ -298,3 +298,46 @@ export function tunnelRide(c,route,vehicle){
  const at=route.at||0;
  followTrain(c,{...route,surface:[],bore:[[at-3600,at+3600]]},vehicle)
 }
+
+// Shared passenger room. Seats, aisle and handrails use the same bounds as
+// metroFixtures so navigation and other players agree on the usable space.
+export function cabinScene(c,leg,t){
+ const {line}=leg,air=line.mode==='航空',water=line.mode==='渡轮';
+ const color=line.color||teal;
+ box(c,0,0,840,560,'#455855');
+ box(c,10,30,820,512,'#e7d6ac',28);
+ box(c,24,192,792,334,'#c4b99e',12);
+ for(let j=0;j<11;j++)box(c,26,200+j*29,788,2,'#82765939');
+ box(c,22,353,796,101,'#708d80',7);
+ for(const v of [357,446])box(c,25,v,790,3,cream);
+ for(let i=0;i<7;i++){
+  const x=37+i*112;
+  box(c,x,56,94,90,ink,air?38:11);
+  c.save();c.beginPath();c.roundRect(x+5,61,84,80,air?33:8);c.clip();
+  box(c,x,60,95,84,'#acd9e2');
+  box(c,x,112,95,33,air?'#fcfaf0':water?'#498e9d':'#afc86c');
+  const u=(i*112+t*.125)%154;
+  if(!air&&!water){
+   box(c,x+100-u,88,7,36,'#896941');
+   dot(c,x+103-u,91,19,i%2?'#78a969':'#eca445')
+  }else box(c,x+104-u,94,50,13,cream,6);
+  c.restore()
+ }
+ box(c,30,154,780,9,color);
+ for(const x of [0,469]){
+  box(c,x,300,372,44,'#415854',7);
+  for(let i=0;i<6;i++){
+   const u=x+i*62+2;
+   box(c,u,274,58,57,color,9);box(c,u+4,279,50,15,'#fff2d6',5);
+   box(c,u+4,309,50,22,'#ffffff30',5)
+  }
+ }
+ for(const x of [70,710]){box(c,x,172,42,97,ink,7);box(c,x+4,178,34,79,'#b19e79',5)}
+ for(const x of [150,535]){
+  box(c,x,225,137,40,ink,6);box(c,x+3,218,131,33,color,6);
+  box(c,x+5,221,127,5,'#ffffff69',3)
+ }
+ box(c,265,29,310,35,ink,10);
+ label(c,420,53,line.name+'  ·  '+leg.to,17);
+ for(const x of [68,730]){box(c,x,489,39,12,sun,4);box(c,x+15,476,9,38,cream,3)}
+}

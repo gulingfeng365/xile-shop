@@ -102,7 +102,7 @@ export function itinerary(from,to,network=lines){
  if(!path)return;
  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
 }
-export function transport({track,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0;
@@ -112,13 +112,13 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
  game.parentNode.append(hud);
  let turnRail;
  document.addEventListener('keydown',e=>{
-  if(!turnRail||!['q','c','x','ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(!turnRail||game.dataset.cabin||document.querySelector('dialog:modal')||!['q','c','x','ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();e.stopImmediatePropagation();
   turnRail(e.key==='x'?0:bearing+(['q','ArrowLeft'].includes(e.key)?-1:1))
  },true);
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
  game.addEventListener("pointerdown",e=>{
-  if(turnRail){
+  if(turnRail&&!game.dataset.cabin){
    game.setPointerCapture(e.pointerId);drag={x:e.clientX,a:bearing,id:e.pointerId,rail:true};return
   }
  });
@@ -227,10 +227,24 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   note((line.mode==='高铁'?line.name+' · ':'')+leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
+  // Boarding replaces the modal planner with a non-modal journey card.
+  // Keep the walking map, pocket, phone and normal action sheet interactive.
+  if(dialog.open)dialog.close();
+  const restore=passenger(leg);
+  const dock=game.parentNode;
+  if(line.mode!=='高铁'){
+   dock.append(dialog);dialog.classList.add('aboard');dialog.show();
+  }
+  function leave(){
+   restore();
+   if(dialog.classList.contains('aboard')){
+    dialog.close();dialog.classList.remove('aboard');document.body.append(dialog)
+   }
+  }
   if(line.mode==='高铁'){
    const alignment=railAxes.find(r=>r.name===line.name);
    route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,focus:0};
-   dialog.close();hud.append(panel);hud.hidden=false;panel.scrollTop=0;
+   hud.append(panel);hud.hidden=false;panel.scrollTop=0;
    const left=btn(panel,'↶',()=>turnRail(bearing-1));
    const turn=btn(panel,'',()=>turnRail(0));
    const right=btn(panel,'↷',()=>turnRail(bearing+1));
@@ -247,7 +261,9 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
    }
    const car=btn(panel,'',()=>focusCar((route.focus+1)%consist.cars));
    const tail=btn(panel,'',()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1));
-   focusCar(0)
+   focusCar(0);
+   const view=btn(panel,'进车厢',()=>restore.view(!game.dataset.cabin));
+   restore.onview=inside=>{view.textContent=inside?'跟随列车':'进车厢'}
   }else if(transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
@@ -264,7 +280,7 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
     if(r?.error){
      finishing=true;cancelAnimationFrame(frame);
      hud.hidden=true;dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
-     trip=null;arrive(stops.get(leg.from),line.mode);
+     leave();trip=null;arrive(stops.get(leg.from),line.mode);
      return
     }
     if(!r?.me?.railJourney){
@@ -274,7 +290,6 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
     boarded=true;
     start=r.me.railJourney.until/50-progress.max;
     scene.textContent=r.me.railJourney.scene;
-    const ban=r.law.statutes.find(t=>t.id==='railSmoke')?.enabled;
     const seat=r.me.railJourney;
     if(!seat.spoke){
      const chat=btn(panel,seat.action==='restless'?'陪'+seat.passenger+'说说话':'和'+seat.passenger+'打招呼',async()=>{
@@ -284,22 +299,7 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
       scene.textContent=result?.me?.railJourney?.scene||result?.error||'正在同步，请稍等'
      })
     }
-    if(!r.me.tobacco)note('没有随身烟草');
-    else if(!r.me.lighter&&!r.me.matches)note('缺少点火工具 · 需要打火机或火柴');
-    else{
-     const light=btn(panel,ban?'车内吸烟 · 违法，乘务员会制止':'车内吸烟',async()=>{
-      light.disabled=true;
-      const reply=await railLife({op:'smoke',line:line.name});
-      scene.textContent=reply?.error||reply?.me?.history[0]||'正在同步，请稍后再试';
-      light.disabled=!!reply?.me&&(!reply.me.tobacco||(!reply.me.lighter&&!reply.me.matches))
-     });
-     const wait=btn(panel,'忍到下车',()=>{
-      const waiting=wait.getAttribute('aria-pressed')!=='true';
-      wait.setAttribute('aria-pressed',String(waiting));
-      wait.textContent=waiting?'重新考虑':'忍到下车';light.hidden=waiting;
-      scene.textContent=waiting?'把烟收起来，望着车窗外。':seat.scene
-     })
-    }
+
    })
   }
   let alight=false;
@@ -319,10 +319,10 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
    }
    if(!hud.hidden){
     hud.hidden=true;dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
-    if(trip.length>1&&!alight)dialog.showModal()
+
    }
 
-   trip.shift();from=leg.to;
+   leave();trip.shift();from=leg.to;
    if(!trip.length||alight){
     trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
    }
@@ -333,7 +333,7 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
   if(line.mode==='有轨电车'&&!leg.resumed&&canChallenge()){
    interfere=btn(panel,'争抢驾驶权',()=>{
 
-    cancelAnimationFrame(frame);trip=null;boarding=null;dialog.close();
+    cancelAnimationFrame(frame);trip=null;boarding=null;leave();dialog.close();
     challenge(leg,()=>{
      trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,line.seconds-progress.value/1000)}}];
      dialog.showModal();ride()
@@ -486,6 +486,7 @@ export function transport({track,railLife,clock=()=>performance.now(),position,a
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
  dialog.onclose=()=>{if(hud.hidden&&!dialog.open)cancelAnimationFrame(frame)};
  return (station,mode)=>{
+  if(trip)return;
   if(mode==='shuttle'){dialog.showModal();shuttle(station);return}
   ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position();from=station?.name||nearest(x,y).name;

@@ -151,7 +151,32 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   details.ontoggle=()=>{if(details.open)populate()};
   return details
  }
+ // One live source for ordinary inventory, including during a journey.
+ function supplies(host){
+  let row=host.querySelector('.supplies');
+  if(!row){row=document.createElement('div');row.className='supplies';host===dialog?host.querySelector('p').after(row):host.append(row)}
+  row.replaceChildren();
+  const data=state(),me=data?.me;
+  if(!me||!(me.tobacco||me.lighter||me.matches))return;
+  const text=document.createElement('small');
+  text.textContent=['烟草 '+(me.tobacco||0)+' 份',me.lighter?'打火机 '+me.lighter+' 次':'',
+   me.matches?'火柴 '+me.matches+' 根':'',me.tobacco&&!me.lighter&&!me.matches?'需要打火机或火柴':''].filter(Boolean).join(' · ');
+  row.append(text);
+  if(!me.tobacco||!me.lighter&&!me.matches)return;
+  const journey=me.railJourney,aboard=journey?.until>data.now;
+  const prohibited=aboard&&data.law.statutes.some(t=>t.id==='railSmoke'&&t.enabled);
+  const b=document.createElement('button');
+  b.type='button';b.textContent=prohibited?'车内吸烟 · 违法，乘务员会制止':'吸烟';
+  b.onclick=async()=>{
+   b.disabled=true;
+   const result=await save({type:'railLife',op:'smoke',...(aboard?{line:journey.line}:{})});
+   if(result){supplies(host);notice(result.history[0])}
+   b.disabled=false
+  };
+  row.append(b)
+ }
  function refreshKit(){
+  supplies(byId('kitTools'));
   const data=state(),me=data?.me;
   if(!me)return;
   const q=me.carried,name=q&&counters[q.firm%12][1];
@@ -220,7 +245,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   tell(items.find(([id])=>id===key)[2]);
   canvas.focus({preventScroll:true})
  }
- open.onclick=()=>{clear();dialog.querySelector('p').textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()};
+ open.onclick=()=>{clear();supplies(dialog);dialog.querySelector('p').textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()};
  for(const [item,name,hint] of [...items,['','空手','把物品收回背包。']]){
   const b=document.createElement('button'),small=document.createElement('small');
   b.textContent=name;small.textContent=hint;b.append(small);list.append(b);

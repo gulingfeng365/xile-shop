@@ -3,7 +3,7 @@ import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet} from './city2d-streets.js';
 import {railAxes,stationing,railProfile} from './city2d-hubs.js';
-import {stationSign,terminalHall,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {stationSign,cabinScene,terminalHall,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -23,7 +23,8 @@ import {paintFor,liveryFor} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
-let cab,perspective,trainRide;
+let cab,perspective,trainRide,passage,drawingLandscape=false;
+const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel} from './city2d-towers.js';
 import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {rampPlan,rampPoint} from './city2d-network.js';
@@ -89,7 +90,7 @@ let talkTo=()=>{};
 let locationId='street',bridgeRide,metro;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
-const indoor=()=>locationId!=='street';
+const indoor=()=>!drawingLandscape&&locationId!=='street';
 let years=0,room,roomArt,city,world;
 try{years=Math.max(0,Math.min(200,parseInt(localStorage.getItem('ginkgoYears'),10)||0))}catch{}
 const cache=new Map(),grounds=new Map();
@@ -164,7 +165,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>!!trainRide||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||$("transport").open||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
+const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -426,6 +427,10 @@ function walkBridge(dt){
  }
 }
 function interact(){
+  if(passage&&!paused()){
+   if(exterior()){passage.view(true);return}
+   if(!nearbyPerson){daily.gestures();return}
+  }
   if(cab){cab.key('KeyE');return}
   if(bridgeRide){bridgeRide.dir*=-1;return}
   if(paused()||path.length||$('action').disabled&&!nearbyPerson)return;
@@ -677,21 +682,21 @@ function draw(t){
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
-  const scale=trainRide?Math.min(w/1050,h/760):Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
+  const scale=drawingLandscape?zoom*Math.min(w/1050,h/760):Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x<840&&y>0?Math.min(1,y/190)*Math.min(1,(840-x)/160)*Math.max(0,h/2-200*scale):0;
   const oy=clamp(h/2-lead-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   // The stock north-facing street sprites are pre-projected. A train
   // needs the same ground pitch at north as at every other bearing.
-  const yawAngle=angle()||(trainRide?2*Math.PI:0),actors=[];
+  const yawAngle=angle()||(drawingLandscape?2*Math.PI:0),actors=[];
   $('orbit').hidden=indoor();
   canvas.dataset.yaw=indoor()?0:yaw;
   cam=camera(yawAngle,x,y,w,h,scale,ox,oy);
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   cam.apply(ctx);
-  if(trainRide){trainLandscape(t);return}
+  if(drawingLandscape){trainLandscape(t);return}
   const viewKey=indoor()?'':[x,y,scale,cam.sx,cam.sy,yawAngle,w,h,d].join(',');
   const reuse=viewKey&&viewKey===groundView&&groundSources.every(([tile,img])=>
    world.at(tile.x,tile.y)===tile&&(!tile.key&&!yawAngle?back[0]:(yawAngle?grounds:cache).get(tile.key))===img);
@@ -727,7 +732,8 @@ function draw(t){
    }
   }
   if(inMetro()){
-   if(metro.mode)terminalHall(ctx,metro,streetTime);
+   if(passage)cabinScene(ctx,passage.leg,streetTime);
+   else if(metro.mode)terminalHall(ctx,metro,streetTime);
    else subwayScene(ctx,metro,streetTime);
    visible.push(pois());
    for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2)
@@ -1134,7 +1140,7 @@ function draw(t){
    else if(!canvas.dataset.item&&!bounce)drawHobby(ctx,hobby,t);
    ctx.restore()
   }
-  if(!trainRide&&!scene&&!bridgeRide&&!sports.active())
+  if(!drawingLandscape&&!scene&&!bridgeRide&&!sports.active())
    actors.push({x,y,range:350,long:!!cab,rx:cab?204:8,ry:cab?23:6,draw:drawPlayer,focus:cab?[[x-174,y],[x+174,y]]:null});
   const focus=[];
   if(cab)for(const u of [-175,-80,80,175])focus.push([x+u,y]);
@@ -1289,7 +1295,7 @@ function pad(){
  }
  const label=warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
- quick.disabled=!(warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
+ quick.disabled=!passage&&!(warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
 let leverChoice='';
 function leverInput(v){
@@ -1532,13 +1538,15 @@ addEventListener('keyup',e=>{
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 let lastTrainFrame=0;
 function frame(t){
-  if(trainRide){
+  if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
+  if(exterior()){
+   pad();
    last=t;
    if(t-lastTrainFrame>45){
     // A carriage camera change must never move the rider's online position.
     const px=x,py=y;
-    try{x=trainRide.x;y=trainRide.y;draw(t);lastTrainFrame=t}
-    finally{x=px;y=py}
+    try{drawingLandscape=true;x=trainRide.x;y=trainRide.y;draw(t);lastTrainFrame=t}
+    finally{drawingLandscape=false;x=px;y=py}
    }
    requestAnimationFrame(frame);return
   }
@@ -2077,7 +2085,42 @@ function button(label,action){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b
 }
 function transportTime(){return society?.tradeSnapshot()?society.sceneTime()/50:performance.now()}
+function boardPassenger(leg){
+ if(car)setCar(false,0,true);
+ stop();clearInput();closePerspective();
+ const {line}=leg;
+ // Cabin coordinates stay local even while the exterior camera travels.
+ // Separate services and directions use distinct presence rooms.
+ let hash=2166136261;
+ for(const ch of [line.mode,line.name,leg.from,leg.to].join('/'))hash=Math.imul(hash^ch.codePointAt(0),16777619);
+ locationId='metro-ride-'+(hash>>>0);floor=1;x=420;y=402;
+ room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
+ locNames[locationId]=line.name+' · '+leg.to;
+ locNames.service='车厢过道';guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
+ const leave=()=>{
+  clearInput();path=[];nav='';passage=null;
+  delete canvas.dataset.cabin;delete canvas.dataset.passenger;
+  worldViewport.classList.remove('riding','onTrain');
+  locationId='street';lastPaint=''
+ };
+ passage=leave;leave.leg=leg;
+ canvas.dataset.passenger=line.mode;
+ worldViewport.classList.add('riding');
+ leave.view=inside=>{
+  if(inside)canvas.dataset.cabin=line.mode;
+  else delete canvas.dataset.cabin;
+  worldViewport.classList.toggle('onTrain',!inside);
+  if(inside){delete canvas.dataset.railView;delete canvas.dataset.railGrade}
+  leave.onview?.(inside);
+  lastPaint='';resize()
+ };
+ leave.view(line.mode!=='高铁');
+ destinations();refresh();pad();
+ tell(line.name+' · 开往'+leg.to);
+ return leave
+}
 const openTransit=transport({
+ passenger:boardPassenger,
  track(route){
   if(!route){
    trainRide=null;worldViewport.classList.remove('onTrain');delete canvas.dataset.train;delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.chainage;delete canvas.dataset.heading;
@@ -2085,12 +2128,13 @@ const openTransit=transport({
    yaw=0;$('north').textContent='北 ↑';lastPaint='';resize();return
   }
   if(!trainRide){
-   stop();clearInput();locationId='street';floor=1;delete canvas.dataset.floor;
-   worldViewport.classList.add('onTrain');canvas.dataset.location='street';
+   delete canvas.dataset.floor;
    canvas.dataset.train=route.line;resize()
   }
-  trainRide=route;x=route.playerX;y=route.playerY;yaw=route.bearing;
-  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
+  trainRide=route;yaw=route.bearing;
+  if(exterior()){
+   canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
+  }
  },
  railLife:async a=>{
   if(!society.tradeSnapshot())return;
@@ -2508,6 +2552,15 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
   if(!data)return actions;
+  const journey=data.me.railJourney;
+  if(journey&&journey.until>data.now&&group==='language'&&!journey.spoke)
+   actions.push({label:'和'+journey.passenger+'打招呼',command:{type:'railLife',op:'talk',line:journey.line}});
+  if(data.me.tobacco&&(data.me.lighter||data.me.matches)){
+   const aboard=journey&&journey.until>data.now;
+   const ban=aboard&&data.law.statutes.some(t=>t.id==='railSmoke'&&t.enabled);
+   if(group===(ban?'misconduct':'scene'))actions.push({label:ban?'车内吸烟 · 违法，乘务员会制止':'吸烟 · 余 '+data.me.tobacco+' 份',
+    command:{type:'railLife',op:'smoke',...(aboard?{line:journey.line}:{})}})
+  }
   if(selected?.peer&&group==='language'){
    const alias=selected.alias,link=data.me.social?.[alias];
    const offer=(label,op,index)=>actions.push({label,command:{type:'social',op,index,alias,until:link?.until}});

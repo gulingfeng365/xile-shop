@@ -80,8 +80,21 @@ with sync_playwright() as pw:
                 choose('看车尾')
                 photo('高铁-车尾')
                 choose('看车头')
-                choose('车内吸烟 · 违法，乘务员会制止')
-                hud.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
+                hit(page.locator('#pocket'))
+                bag=page.locator('#inventory')
+                assert '烟草 5 份' in bag.inner_text() and '火柴 5 根' in bag.inner_text()
+                with page.expect_response(lambda r:'"op":"smoke"' in (r.request.post_data or '')) as receipt:
+                    hit(bag.get_by_role('button',name='车内吸烟 · 违法，乘务员会制止'))
+                assert receipt.value.ok,receipt.value.text()[:200]
+                me=receipt.value.json()['me']
+                assert me['tobacco']==4 and me['matches']==4 and me['railWarnings']==1,me['history'][:2]
+                bag.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
+                photo('高铁-随身物品')
+                hit(bag.get_by_label('关闭背包'))
+                choose('进车厢')
+                page.wait_for_selector('#game[data-cabin=高铁]')
+                photo('高铁-车厢')
+                choose('跟随列车')
             photo(mode+'-ride')
             page.wait_for_selector('#trainHud',state='hidden',timeout=90000)
             page.wait_for_selector('#transport:not([open])',state='attached')
