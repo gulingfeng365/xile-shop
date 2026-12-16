@@ -173,12 +173,17 @@ function installSuite(next,portal){
  canvas.dataset.floor=floor;canvas.dataset.revision=next.revision;canvas.dataset.unit=next.unit;
  destinations();refresh();lastPaint='';tell('试建住宅 · '+floor+' 层')
 }
+function leaveSuite(message){
+ const {id}=visitSite;
+ const point=street['door-'+id]||street[id];
+ if(!point)return tell('正在等待街区同步');
+ path=[];nav='';clearInput();
+ [x,y]=point;locationId='street';roomArt=null;floor=1;
+ delete canvas.dataset.floor;destinations();refresh();tell(message)
+}
 function sitePortal(k){
- const {id,plan}=visitSite;
- if(k==='exit'){
-  [x,y]=street['door-'+id];locationId='street';roomArt=null;floor=1;
-  delete canvas.dataset.floor;destinations();refresh();tell('已走出住宅');return
- }
+ const {plan}=visitSite;
+ if(k==='exit')return leaveSuite('已走出住宅');
  $('title').textContent=k==='stairs'?'楼梯':'电梯';$('body').textContent='当前 '+floor+' 层';
  $('visit').hidden=true;$('rides').replaceChildren();
  for(let n=1;n<=plan.floors.length;n++){
@@ -250,8 +255,12 @@ async function refreshInterior(){
  try{
   const next=await before.refresh();
   if(next&&residence===before&&!paused())applyInterior(next)
- }catch{
-  if(residence===before)tell('装修同步中断，已保留当前室内，稍后重试')
+ }catch(error){
+  if(residence!==before||paused())return;
+  if(atSite()&&[404,409].includes(error.status)){
+   society.refreshResidents();
+   leaveSuite('楼层已改变，请从街道重新查看')
+  }else tell('装修同步中断，已保留当前室内，稍后重试')
  }finally{syncingInterior=false}
 }
 if(document.documentElement.dataset.build==='sandbox')setInterval(refreshInterior,3000);
@@ -474,7 +483,7 @@ function refresh(){
 function stop(){path=[];nav='';refresh()}
 function dialogAt(id){
   const bus=id==='bus'||id.startsWith('stop');
-  const [msg,link,label]={
+  let [msg,link,label]={
     service:indoor()&&!inStore()?[services[world.venues.get(here()).use][1]]:null,
     school:['校门外的银杏叶落了一地。公告栏目前没有开放报名的活动。'],
     home:['推开这扇门，回家看看。','/home','前往我的家 ↗'],
@@ -491,7 +500,7 @@ function dialogAt(id){
   if(id==='home'&&document.documentElement.dataset.build==='sandbox'){
    const entry=button('进入住宅',()=>enterHome());entry.id='enterHome';
    const second=button('进入 102 室',()=>enterHome(102));second.id='enterSecond';
-   $('body').textContent='银杏路 · 进入住宅默认到 101 室。两户均为隔离试玩。';$('rides').append(entry,second)
+   msg='银杏路 · 进入住宅默认到 101 室。两户均为隔离试玩。';$('rides').append(entry,second)
   }
   if(bus)$('rides').append(button('公交与换乘',()=>{modal.close();openTransit()}));
   if(bus)for(const k of Object.keys(routes)){

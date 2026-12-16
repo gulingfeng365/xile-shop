@@ -24,7 +24,9 @@ async function fetchRoom(settings,revision){
  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});
  if(response.status===204)return null;
  const data=await response.json();
- if(!response.ok)throw Error(data.error);
+ if(!response.ok)throw Object.assign(Error(data.error),{status:response.status});
+ if(settings.shellRevision!=null&&data.shellRevision!==settings.shellRevision)
+  throw Object.assign(Error('建筑已改建，请重新进楼'),{status:409});
  return prepare(data,settings)
 }
 
@@ -40,6 +42,7 @@ export async function suite(site,n){
  const {suiteError,suiteWalk,suiteRooms}=await import('./city2d-build-suite.js');
  const rooms=plan=>suiteRooms(blueprint,index,plan,lot);
  return fetchRoom({
+  shellRevision:site.revision,
   endpoint:'/api/world/build?unit=site:'+building+':'+n,
   edgeSnap(n,horizontal,snap){
    const offset=horizontal?60:28,span=horizontal?60:42;

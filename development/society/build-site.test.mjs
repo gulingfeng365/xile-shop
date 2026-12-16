@@ -81,6 +81,7 @@ test('suite ownership, floor isolation, conditional reads, remodel CAS and asset
  }
  const shell=plotTemplate('full'),upper=structuredClone(shell.floors[0]);
  upper.fixtures=upper.fixtures.filter(f=>f.kind!=='entry');
+ upper.facade='glass';
  shell.floors.push(upper);
  await change('construct',0,shell);
  const prefix='unit=site:'+state().building+':',up=prefix+'2';
@@ -88,6 +89,8 @@ test('suite ownership, floor isolation, conditional reads, remodel CAS and asset
  await request(owner,'unit=home:1:101&since=0',null,204);
  const initial=await request(owner,up);
  assert.equal(initial.canEdit,true);
+ assert.equal(initial.shellRevision,1);
+ assert.equal(state().exterior.floors[1].facade,'glass');
  assert.equal((await request(visitor,up)).canEdit,false);
  const save=({plan,revision})=>({plan,revision,eventId:crypto.randomUUID()});
  initial.plan.items.push({id:crypto.randomUUID(),kind:'lamp',x:530,y:180,r:0,stored:false});
@@ -114,6 +117,7 @@ test('suite ownership, floor isolation, conditional reads, remodel CAS and asset
  await request(owner,prefix+'1',save(ground),409);
  const edited=await request(owner,up);
  assert.deepEqual(edited.plan,bought.plan);
+ assert.equal(edited.shellRevision,2);
  edited.plan.items[0].stored=true;
  const stored=await request(owner,up,save(edited));
  await change('remove',2,null,409);

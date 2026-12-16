@@ -88,7 +88,7 @@ function transact(db,token,input,digest,now,site,unit,since){
   if(balance==null)throw new Invalid(403,'请先开户');
   const owned=assets().filter(a=>a.actor===actor&&!a.sold).map(row=>row.id);
   db.exec('COMMIT');
-  return reply({unit,plan,revision,balance,owned,canEdit})
+  return reply({unit,plan,revision,balance,owned,canEdit,shellRevision:suite?.revision})
  }catch(e){db.exec('ROLLBACK');throw e}
 }
 
