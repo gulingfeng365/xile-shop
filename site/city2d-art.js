@@ -770,10 +770,10 @@ function landmark({u,v,name},zone){
   door(0,0,teal);r(-60,-82,120,28,teal,5);text(name,0,-68,16,cream);
   planter(-95,0,54);planter(41,0,54);c.restore()
 }
-export function animateBlock(ctx,tile,t,direction,actors){
+export function animateBlock(ctx,tile,t,direction,actors,lights){
   c=ctx;
   if(tile.avenue){c.save();trackScene(c,tile,t,direction,actors);c.restore();return}
-  junctionLights(c,tile,t);
+  junctionLights(c,tile,t,lights);
   if(c.orbit&&tile.lake){
    c.save();c.translate(tile.x,tile.y);
    c.save();c.translate(660,437);stand(c);c.translate(-660,-437);

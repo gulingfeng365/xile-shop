@@ -1,3 +1,4 @@
+import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
@@ -176,6 +177,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
+  if(tab===13||tab===11&&towns.length===3)return trafficDesk({data,card,el,button,sync});
   if(tab===12)return associationPanel({body,card,el,button,city,data,dialog,travel,sync,refresh:()=>show(12),page:associationPage,follow});
   if(tab===11)return schoolPanel({el,body,button,action,card,data,city,travel,dialog,show,person:studentId,setPerson:id=>studentId=id});
   if(tab===1&&me.exam){
@@ -782,7 +784,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
  citySelect.onchange=()=>{selectedStand=undefined;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
- [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[])].forEach((name,i)=>button(tabs,name,()=>show(i)));
+ [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})

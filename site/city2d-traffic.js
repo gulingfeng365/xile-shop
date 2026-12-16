@@ -46,7 +46,7 @@ export function flows(tile,t,vehicle){
     angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
    }
   }
-  out.push({x,y,angle,bus,stopped,...(bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d)),spin:dx/8})
+  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,...(bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d)),spin:dx/8})
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
@@ -63,7 +63,7 @@ export function flows(tile,t,vehicle){
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
    x+=mix*(vehicle.x-x+side*localLane/2)
   }
-  out.push({x,y,angle,...streetCar(id*59+i*13+d),spin:f*88})
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,...streetCar(id*59+i*13+d),spin:f*88})
   }
  }
  return out
@@ -122,4 +122,69 @@ export function responseTraffic(vehicles,scenes,closures=[]){
   results.push(q)
  }
  return results
+}
+
+// Keep the same vehicle when a temporary hold outlasts its normal timetable.
+// Positions here are distances along an approach relative to the crossing.
+// The projection only materialises lanes within the visible street blocks.
+export function junctionTraffic(){
+ const queues=new Map(),diverted=new Map();
+ return function apply(cars,rules,time){
+  for(const [id,until] of diverted)if(time>until)diverted.delete(id);
+  const visible=new Map();
+  for(const {node,lights,mode} of rules.values()){
+   if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})
+  }
+  for(const key of queues.keys())if(!visible.has(key))queues.delete(key);
+  if(!visible.size&&!diverted.size)return cars;
+  const result=[];
+  for(const car of cars){
+   if(!car.route){result.push(car);continue}
+   if(diverted.has(car.route))continue;
+   const {axis,d}=car;
+   const u=axis?'y':'x',v=axis?'x':'y';
+   let queued=false;
+   for(const {node,lights} of visible.values()){
+    const dist=(car[u]-node[u])*d;
+    if(dist> -128||dist< -410||Math.abs(car[v]-node[v])>90)continue;
+    const key=axis+(d<0?2:0);
+    let lanes=queues.get(node.key);
+    if(lights[axis]===2&&!lanes?.[key].length)continue;
+    if(!lanes){lanes=[[],[],[],[]];queues.set(node.key,lanes)}
+    const lane=lanes[key],last=lane.at(-1);
+    const radius=car.bus?115:64;
+    const stop=last?last.pos-last.radius-radius-21:-132-radius;
+    if(dist<stop-32)continue;
+    lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
+    diverted.set(car.route,time+45000);
+    queued=true;
+    break
+   }
+   if(!queued)result.push(car)
+  }
+  for(const [key,lanes] of queues){
+   const {node,lights}=visible.get(key);
+   for(const lane of lanes){
+    let lead;
+    for(const entry of lane){
+     const {car,radius}=entry,{axis,d}=car;
+     const u=axis?'y':'x',v=axis?'x':'y';
+     const dt=Math.max(0,Math.min(.25,(time-entry.at)/1000));
+     entry.at=time;
+     const permitted=entry.pos> -132-radius||lights[axis]===2;
+     let limit=permitted?Infinity:-132-radius;
+     if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
+     const room=Math.max(0,limit-entry.pos);
+     entry.speed=Math.min(118,entry.speed+150*dt,Math.sqrt(280*room));
+     entry.pos+=Math.min(room,dt*entry.speed);
+     result.push({...car,[u]:node[u]+d*entry.pos,[v]:node[v]+(axis?-1:1)*d*localLane/2,
+      brake:room<35,stopped:false,spin:entry.pos/8});
+     lead=entry
+    }
+    while(lane[0]?.pos>450)lane.shift()
+   }
+   if(!lanes.some(l=>l.length))queues.delete(key)
+  }
+  return result
+ }
 }

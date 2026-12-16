@@ -227,10 +227,10 @@ export function signalPhase(t){
  const phase=n=>n<4010?2:n<4750?1:0;
  return [phase(ms),phase((ms+5000)%10000)]
 }
-export function junctionLights(c,tile,t){
+export function junctionLights(c,tile,t,override){
  const {cx,cy,signal}=layout(tile);
  if(!signal||tile.network?.closed)return;
- const phases=signalPhase(t);
+ const phases=override||signalPhase(t);
  c.save();c.translate(tile.x+cx,tile.y+cy);
  for(const [x,y,axis] of [[-85,-86,0],[85,86,0],[-85,86,1],[85,-86,1]]){
   const u=x;

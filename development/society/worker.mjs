@@ -48,7 +48,7 @@ export async function processWorld(env,user=null,command=null,focus){
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }
-    if(['association','produce','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+    if(['traffic','association','produce','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
@@ -119,8 +119,12 @@ export default {
     if(url.pathname.endsWith('/presence')){
      const clock=await sample(env);
      if(clock.paused)return reply({nearby:[],paused:true});
-     return reply(await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now))
+     return reply(await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
+      const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
+      return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
+     }))
     }
+    if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);
     if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
    }
    if(url.pathname.endsWith('/presence'))return reply({},405);

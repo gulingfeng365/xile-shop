@@ -1,3 +1,4 @@
+import {issue,publicOrders,trafficAction} from './traffic.mjs';
 import {associations,associationView} from './associations.mjs';
 import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
 import {marketDay,bazaars,produceTrade} from './market.mjs';
@@ -314,6 +315,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
+ if(a.type==='camera'){issue(s,p,a.event);return 0}
  check(!inCustody(p.armory?.case)||a.type==='armory','请先完成拘留');
  check(!p.incident||['rideDecision','continueLife'].includes(a.type),'请先处理当前事件');
  check(a.type==='armory'&&['release','surrender','police','stow','statement','appeal','escape'].includes(a.op)||!p.suspended||['hearing','rideDecision','continueLife','stride'].includes(a.type),'停职期间请先出席听证');
@@ -464,6 +466,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   if(!own)w.rerouted=true;
   message=f.name+' 已改由本地货运站接货';log(s,message);break
  }
+ case 'traffic':[delta,message]=trafficAction(s,id,p,a,spot,check);break;
  case 'highway':[delta,message]=roadStop(s,p,a,spot,check);break;
  case 'school':message=schooling(s,p,a,spot,check);break;
  case 'exam':message=examination(s,p,f,a,check);break;
@@ -641,7 +644,7 @@ export function view(s,id,focus){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me),now:s.now,tick:s.tick,me,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

@@ -1,3 +1,4 @@
+import {capture} from './traffic.mjs';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {activeHobby} from '../../site/city2d-leisure.js';
 import {confinement,detentionRoom} from '../../site/city2d-law.js';
@@ -27,7 +28,7 @@ export function localRoutines(notes,room,x,y,now){
 }
 const styles=new Set(['tram',...fleet.map(v=>v[4])]);
 // Positions are ephemeral visual hints, never authority for money or roles.
-export async function presence(db,user,a,stamp=Date.now(),worldMs){
+export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
   return {nearby:[]}
@@ -38,7 +39,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
   json_extract(e.body,'$.assembly') AS assembly,json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,
-  json_extract(e.body,'$.social') AS social,p.seen,json_extract(o.detail,'$.onlineSince') AS onlineSince
+  json_extract(e.body,'$.social') AS social,p.seen,json_extract(o.detail,'$.drive') AS drive,json_extract(o.detail,'$.onlineSince') AS onlineSince
   FROM (SELECT ? AS actor) u
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
   LEFT JOIN society_presence p ON p.actor=u.actor
@@ -63,6 +64,10 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
   brake:!!a.brake,working:a.working===true
  }:{item,playing:!!item&&a.playing===true};
+ if(vehicle&&recordCrossing&&a.driving===true&&detail.style!=='tram'){
+  detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle}
+ }
+ const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
  if(!vehicle)detail.avatar=playerProfile(user,JSON.parse(own?.avatar||'null'),own?.generation,worldMs);
  // This server sample starts a new interval after an explicit departure
@@ -77,6 +82,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
  await db.prepare(`INSERT INTO society_outfits VALUES(?,?)
    ON CONFLICT(actor) DO UPDATE SET detail=excluded.detail WHERE detail<>excluded.detail`)
    .bind(user,JSON.stringify(detail)).run();
+ const ticket=crossing?await recordCrossing(crossing):undefined;
  const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
   json_extract(e.body,'$.leisure.active') AS leisure,
   json_extract(e.body,'$.carried') AS carried,
@@ -88,15 +94,16 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs){
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
- const head=await db.prepare("SELECT json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events,json_extract(body,'$.courtCalls') AS calls,json_extract(body,'$.routines') AS routines FROM society_world").first();
+ const head=await db.prepare("SELECT json_extract(body,'$.trafficOrders') AS orders,json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events,json_extract(body,'$.courtCalls') AS calls,json_extract(body,'$.routines') AS routines FROM society_world").first();
  const signals=JSON.parse(head?.signals||'[]').filter(e=>e.room===room&&worldMs-e.at<300000&&Math.hypot(x-e.x,y-e.y)<1200);
  const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
   .map(({actor,...e})=>e);
  const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
  const social=JSON.parse(own?.social||'{}');
  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
- return {alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
-  const {onlineSince,...appearance}=JSON.parse(detail||'{}');
+ const trafficOrders=JSON.parse(head?.orders||'[]').filter(o=>o.until>worldMs).map(({actor,...o})=>o);
+ return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
+  const {onlineSince,drive,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
   if(leisure&&!p.vehicle){
    const session=JSON.parse(leisure);

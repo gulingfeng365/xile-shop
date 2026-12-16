@@ -14,7 +14,8 @@ export function atWork(f,spot){
 // An absent sample or a reconnect must never charge time since the last login.
 export function attendance(w,f,spot,now){
  if(w.done)return false;
- const here=atWork(f,spot);
+ const post=w.post;
+ const here=post&&post.until>now&&spot?.room==='street'&&Math.hypot(spot.x-post.x,spot.y-post.y)<=265||atWork(f,spot);
  const dt=now-Math.max(w.checked??now,spot?.onlineSince??0);
  if(here)w.away=0;
  else if(here===false&&w.offSite&&dt>=0&&dt<=12*second)w.away=(w.away||0)+dt;

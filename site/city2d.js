@@ -1,3 +1,6 @@
+import {crossing,instruction} from './city2d-junction.js';
+import {sampleFrame,saveFrame} from './city2d-traffic-desk.js';
+let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
 import {stacks,libraryPanel} from './city2d-reading.js';
 import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js';
@@ -45,7 +48,8 @@ import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.j
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
-import {flows,drawTraffic,responseTraffic} from './city2d-traffic.js';
+const manageQueues=junctionTraffic();
+import {flows,drawTraffic,responseTraffic,junctionTraffic} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -677,6 +681,16 @@ function update(dt){
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
     if(below)$('speedometer').textContent='下穿 · '+label;
+    const node=!below&&crossing(tile);
+    const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;
+    const delta=axis?node?.y-y:node?.x-x;
+    const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));
+    if(node&&ahead>0&&!reverse){
+     const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);
+     const light=['红灯','黄灯','绿灯'][rule.lights[axis]];
+     $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
+     canvas.dataset.signal=light
+    }else delete canvas.dataset.signal;
   }else if(nextMarchPoint){
     const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
     const d=Math.hypot(dx,dy);
@@ -950,6 +964,7 @@ function draw(t){
   priorView=viewKey;
   const railLayers=blocks.length?streetRails(blocks):[];
   const night=hour()>=19||hour()<6;
+  const rules=new Map(),streetEventsNow=society?.tradeSnapshot()?.associations?.events||[];
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
    if(tile.terminal||tile.subway){
@@ -957,7 +972,10 @@ function draw(t){
     actors.push({x,y:y-8,draw:()=>stationSign(ctx,tile)})
    }
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
-   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors);
+   const node=crossing(tile);
+   const rule=node&&instruction(node,streetTime*50,dutyOrders,streetEventsNow);
+   if(rule)rules.set(tile,{...rule,node});
+   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
@@ -976,7 +994,8 @@ function draw(t){
     const box=assemblyBounds(e,stamp);
     if(box&&box.l<cam.right+250&&box.r>cam.left-250&&box.t<cam.bottom+250&&box.b>cam.top-250)closures.push(box)
    }
-   const moving=responseTraffic(traffic,scenes,closures);
+   const moving=responseTraffic(manageQueues(traffic,rules,streetTime),scenes,closures);
+   canvas.dataset.queued=moving.reduce((n,v)=>n+Number(!!v.brake),0);
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
    for(const v of moving){
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
@@ -1884,6 +1903,7 @@ function frame(t){
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32))}
+  sampleFrame(canvas,car&&!roadTrip&&!parking&&!indoor()?world.at(x,y):null,x,y,transportTime()*50);
   armory.update();
   if(leavingClass&&!path.length){
    leavingClass=false;
@@ -3129,9 +3149,16 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
+},result=>{
+ dutyOrders=result.trafficOrders||[];
+ if(result.ticket){
+  saveFrame(result.ticket);
+  tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
+  society.refreshResidents()
+ }
 });
 society=connect(({i,j,id,name},navigate)=>{
   if(inDetention()){tell('当前在羁押区。');return}

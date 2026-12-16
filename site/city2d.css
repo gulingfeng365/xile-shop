@@ -515,3 +515,10 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
 #society .associationPage :is(input,textarea){box-sizing:border-box;width:98%;display:block;margin:6px 2px;padding:9px;color:#15473e;background:#fffdf6;border:1px solid #d6ceba;border-radius:10px;font:inherit}
 #society .associationPage textarea{min-height:94px}
 #society .associationPage p{white-space:pre-wrap}
+
+/* Keep the view ahead of the driver open on narrow screens. */
+@media(max-width:640px){
+ .world #dashboard:not([hidden]){width:calc(100% - 16px);flex-wrap:nowrap;justify-content:flex-start;max-height:48px;overflow-x:auto}
+ .world #dashboard button{flex-shrink:0;padding-inline:6px}
+ .world #speedometer{font-size:12px;min-width:max-content}
+}
