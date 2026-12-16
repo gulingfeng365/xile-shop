@@ -537,16 +537,16 @@
       "modules": [
         "Blueprint"
       ],
-      "current": "XL-01-BUILD-01",
+      "current": null,
       "queue": [
         "XL-01-BUILD-01",
         "XL-01-BUILD-02",
         "XL-01-BUILD-03",
         "FREEDOM-BUILD"
       ],
-      "state": "首批已领取，隔离开发",
-      "lastCommit": null,
-      "pr": null,
+      "state": "保留隔离成果，建筑、装修和迁居暂停；道路专项复核",
+      "lastCommit": "fa605d992a31ece102c2e8f663bf03b24e341f22",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/27",
       "blockers": "稳定套号、权威写入与渲染对接待中心协调。",
       "base": "dc73b569e202a1ab5934df95b702a7da2d788714",
       "target": "integration/xl-01",

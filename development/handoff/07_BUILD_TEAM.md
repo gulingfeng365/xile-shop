@@ -13,3 +13,13 @@
 ## 最新用户决定 · FREEDOM-BUILD
 
 建筑、装修和迁居暂不开发。现有工作、分支和 PR #27 保留，本轮 FREEDOM-BUILD 不启动、不验收、不合并，待用户明确恢复。
+
+## BUILD 首次接管留档 · 2026-12-16 UTC
+
+保留 [草稿 PR #27](https://github.com/gulingfeng365/xile-shop/pull/27)，目标 integration/xl-01@dc73b56，代码分支 team/build-v1@fa605d992a31ece102c2e8f663bf03b24e341f22。未合并、未上线。中心 2c7c65a 将首次交接岗位 briefTasks 与新批次 queue 分离，7 队、54 项可回放。接管时线上 /city2d 引用 r64，整合树 HTML 引用 r79，不能据此确定线上提交。CITY #22、LIFE #23、VISUAL #24 都有独立的共享文件修改，应以三方差异审查。不要把整合树的旧任务登记覆盖回中心。
+
+- 0af6ce4 接入原家门和试用会话，保留 /home。0c7932f 增加 102 室、按户资产核对与室内人物。site/city2d-build.js 为场景，-editor.js、-art.js 为编辑及共享绘制，-model.js 为冻结的 v1 局部整数几何和差分，-migrate.js 为回读。development/society/build-preview.mjs 仅由隔离 preview.mjs 提供。访客共享样本访问，不代表正式授权。
+- 823c9a9 将图纸、施工与试建楼层接入已有全国地块。site/city2d-build-plot*.js 负责 12×12 格逐层绘制与旋转，-site.js 适配道路地块。development/society/build-site.mjs 核验位置、阶段、试建者与楼内占用，施工使用原世界时钟。设计预算不扣款。楼层格数、时间和预览账户均不是正式经济参数。
+- b8601c7 的 design/building/STORAGE_BENCHMARK.md 与 storage-results.json 保留 24 组合成负载的实测。后来添加的非默认套号映射表和试建图纸表未计入，勿据此外推全国库总量。迁移工具仅在隔离副本校验，不覆盖原库，不能用住宅两表替代银行和审计全库回滚。
+- 原有浏览器证据来自 tools/test-build.py、tools/test-build-site.py，鼠标与 Chromium 横屏触摸事件，未用物理手机。未完成真实产权、授权访客、正式施工结算、全套家具行为、多层室内装修联动、已在场客户端实时推送、防离线占用冲突与跨队整合。现有分支仅保留，不作 FREEDOM-BUILD 验收。
+- fa605d9 为道路专项，修复建筑边树木越过路缘和碰撞残留。独立复核用 CITY_NATIONAL=1 node --test tools/city2d-build-verge.test.mjs。代码可单独挑取，需与 CITY 的 region.js 及 LIFE 的道路几何比对。
