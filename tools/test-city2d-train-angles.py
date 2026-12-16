@@ -27,7 +27,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server, sync_playwright() as
         const reverse=n>=16;
         const c=canvas.getContext('2d'),a=(n%16)*Math.PI/8;
         c.resetTransform();c.fillStyle='#b8cc81';c.fillRect(0,0,900,400);
-        c.translate(450,215);c.scale(1.4,.868);c.rotate(a);c.orbit=a||2*Math.PI;
+        c.translate(450,345);c.scale(.72,.4464);c.rotate(a);c.orbit=a||2*Math.PI;
         followTrain(c,{x:0,y:0,axis:.48+(reverse?Math.PI:0),distance:850,color:'#287574'},transitVehicle);
         frames.add(canvas.toDataURL());
         grid.getContext('2d').drawImage(canvas,n%4*400,Math.floor(n/4)*180,398,178)

@@ -1,3 +1,4 @@
+import {roadCenter} from './city2d-streets.js';
 import {kilometres} from './city2d-grid.js';
 import {width,originY} from './city2d-region.js';
 import {wards} from './city2d-atlas.js';
@@ -104,6 +105,12 @@ export function railProfile(r,blocks,lo,hi,flat=false){
   if(at+reach>=lo&&at-reach<=hi)cuts.push([at-reach,at+reach])
  };
  for(const b of blocks){
+  // Avoid longitudinal running above streets. Transverse crossings use
+  // a separate deck, with foundations outside the full carriageway.
+  if(b.dy!=null){
+   if(Math.abs(r.dx)<.32)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
+   if(Math.abs(r.dy)<.32)span(b.x+420,b.y+b.dy+280,420,b.avenue?220:90)
+  }
   for(const l of b.lots){
    if(!l.use&&!l.site)continue;
    // Include tower podiums, overhangs and the entire rear wall. The
@@ -128,7 +135,20 @@ export function railProfile(r,blocks,lo,hi,flat=false){
   start=Math.max(start,b)
  }
  if(start<end)surface.push([start,end]);
- return {underground,surface}
+ const piers=[];
+ for(const b of blocks){
+  if(b.dy==null||b.avenue||b.network?.tunnel||b.lake||b.place?.canal)continue;
+  const centre=stationing(r,b.x+420,b.y+360);
+  for(let t=Math.ceil((centre-570)/360)*360;t<centre+570;t+=360){
+   const u=r.x+t*r.dx-b.x,v=r.y+t*r.dy-b.y;
+   if(u<48||u>width-48||v<48||v>560+b.dy-48)continue;
+   if(Math.abs(u-roadCenter(b,v))<(b.network?.spine?150:125)||Math.abs(v-b.dy-280)<120)continue;
+   if(!surface.some(([a,end])=>a+30<=t&&t+30<=end))continue;
+   if(b.boxes?.some(([x,y,w,h])=>u>=x-38&&u<=x+w+38&&v>=y-38&&v<=y+h+38))continue;
+   piers.push(t)
+  }
+ }
+ return {underground,surface,piers}
 }
 
 // Keep roots and crowns clear of open track. Do not clear plantings over

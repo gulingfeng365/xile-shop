@@ -1,5 +1,5 @@
 import {pixelsPerKm} from './city2d-grid.js';
-import {upright} from './city2d-projection.js';
+import {upright,screenLift} from './city2d-projection.js';
 
 const ink='#204944',cream='#fff1cb',sun='#e6a344',teal='#287574';
 function box(c,x,y,w,h,fill,r=0){
@@ -129,12 +129,38 @@ export function stationSign(c,tile){
 const metre=pixelsPerKm/1000;
 export const consist={cars:8,pitch:25*metre,gauge:1.435*metre,scale:25*metre/414};
 // The viaduct and train use the same world matrix as the surrounding lots.
-export function railDeck(c,x,y,axis,distance,spans,bore=[]){
+export const deckHeight=7.5*metre,beamDepth=1.5*metre;
+function liftDeck(c){
+ const [dx,dy]=screenLift(c.orbit||0,deckHeight);
+ c.translate(-dx,-dy)
+}
+export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[]){
  const {gauge}=consist;
- c.save();c.translate(x,y);c.rotate(axis);
+ if(spans.length){
+  c.save();c.translate(x,y);c.rotate(axis);
+  for(const [a,b] of spans)box(c,a,-48,b-a,145,'#28302f55');
+  c.restore();
+  for(const t of piers){
+   c.save();c.translate(x+t*Math.cos(axis),y+t*Math.sin(axis));upright(c);
+   const h=deckHeight-beamDepth;
+   c.fillStyle='#353d3d55';c.beginPath();c.ellipse(5,2,38,14,0,0,Math.PI*2);c.fill();
+   box(c,-28,-13,56,20,'#786e62',5);
+   box(c,-20,-h,40,h,'#8a8176',3);box(c,-18,-h,24,h-2,'#e0d5bf',3);
+   poly(c,'#9a907e',-53,-h,53,-h,20,28-h,-20,28-h);
+   box(c,-57,-h-8,114,14,'#e5dbc5',3);
+   c.restore()
+  }
+ }
+ c.save();
+ if(!bore.length)liftDeck(c);
+ c.translate(x,y);c.rotate(axis);
+ const [dx,dy]=screenLift((c.orbit||0)+axis,beamDepth);
  for(const [a,b] of spans){
- const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
- strip(-45,148,'#302c2260');strip(-66,135,'#62584f');strip(-66,122,'#b5ac99');
+  const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
+  const bottom=dy>=0?69:-66;
+  poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);
+  poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);
+  strip(-66,135,'#62584f');strip(-66,122,'#b5ac99');
  strip(-54,108,'#887c70');
  for(let j=Math.ceil((a+distance)/23)*23-distance;j+10<b;j+=23)box(c,j,-39,10,78,'#554c44');
  for(const v of [-gauge/2,gauge/2]){
@@ -156,9 +182,10 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[]){
  }
  c.restore()
 }
-export function followTrain(c,{x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[]},vehicle){
+export function followTrain(c,{x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[],piers=[]},vehicle){
  const {cars,pitch,scale}=consist;
- railDeck(c,x,y,axis,distance,surface,bore);
+ railDeck(c,x,y,axis,distance,surface,bore,piers);
+ c.save();if(!bore.length)liftDeck(c);
  c.save();c.translate(x,y);c.rotate(axis);
  // Clip coaches and couplers at the portal, not just the sleepers.
  c.beginPath();
@@ -175,7 +202,7 @@ export function followTrain(c,{x,y,axis,distance,color,focus=0,surface=[[-3600,3
   vehicle(c,0,0,axis+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1});
   c.restore()
  }
- c.restore()
+ c.restore();c.restore()
 }
 
 export function tunnelRide(c,route,vehicle){

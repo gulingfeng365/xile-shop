@@ -3,7 +3,7 @@ import {kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet} from './city2d-streets.js';
 import {railAxes,stationing,railProfile} from './city2d-hubs.js';
-import {stationSign,terminalHall,followTrain,railDeck,tunnelRide} from './city2d-terminal.js';
+import {stationSign,terminalHall,followTrain,railDeck,tunnelRide,deckHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -597,15 +597,17 @@ function streetRails(blocks){
   if(Math.abs((x-r.x)*r.dy-(y-r.y)*r.dx)>2000)continue;
   const at=stationing(r,x,y);
   if(at< -2000||at>r.length+2000)continue;
-  const {surface}=railProfile(r,blocks,at-2000,at+2000,!cam.a);
-  railDeck(ctx,r.x+r.dx*at,r.y+r.dy*at,r.axis,at,surface.map(([a,b])=>[a-at,b-at]))
+  const {surface,piers}=railProfile(r,blocks,at-2000,at+2000,!cam.a);
+  railDeck(ctx,r.x+r.dx*at,r.y+r.dy*at,r.axis,at,surface.map(([a,b])=>[a-at,b-at]),[],piers.map(t=>t-at))
  }
 }
 let tunnelCamera=false,gradeSince=0,gradeInside=false;
 function trainLandscape(t){
  const blocks=[];
- for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
-  for(let i=column(Math.max(0,cam.left));i<=column(cam.right)&&i<across;i++){
+ const [liftX,liftY]=screenLift(cam.a,deckHeight);
+ ctx.save();ctx.translate(liftX,liftY);
+ for(let j=row(Math.max(world.top,cam.top-liftY));j<=row(cam.bottom-liftY)&&j<deep;j++)
+  for(let i=column(Math.max(0,cam.left-liftX));i<=column(cam.right-liftX)&&i<across;i++){
    const tile=world.at(i*width,originY(j));
    if(!tile)continue;
    ctx.save();ctx.translate(tile.x,tile.y);
@@ -623,7 +625,7 @@ function trainLandscape(t){
    ctx.restore()
   }
  const r=railAxes.find(q=>q.name===trainRide.line),at=stationing(r,x,y);
- const {surface,underground}=railProfile(r,blocks,at-3200,at+3200);
+ const {surface,underground,piers}=railProfile(r,blocks,at-3200,at+3200);
  const forward=r.from===trainRide.origin.name;
  const relative=spans=>spans.map(([a,b])=>forward?[a-at,b-at]:[at-b,at-a]);
  const tunnel=underground.find(([a,b])=>a<=at&&at<=b);
@@ -633,12 +635,14 @@ function trainLandscape(t){
  if(gradeInside!==!!tunnel){gradeInside=!!tunnel;gradeSince=t}
  if(t-gradeSince>=500)tunnelCamera=gradeInside;
  if(tunnelCamera){
-  canvas.dataset.railView='tunnel';
+  ctx.restore();canvas.dataset.railView='tunnel';
   tunnelRide(ctx,trainRide,transitVehicle)
  }else{
   canvas.dataset.railView='street';
-  followTrain(ctx,{...trainRide,surface:relative(surface)},transitVehicle);
-  orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h,[],t)
+  const bridge={x,y,range:3500,draw:()=>followTrain(ctx,{...trainRide,
+   surface:relative(surface),piers:piers.map(p=>forward?p-at:at-p)},transitVehicle)};
+  orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,[bridge],t);
+  ctx.restore()
  }
 }
 function draw(t){
