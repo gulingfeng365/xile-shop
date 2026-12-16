@@ -1,3 +1,4 @@
+import {cartOverlap} from '../site/city2d-stalls.js';
 import {test as run} from 'node:test';
 import assert from 'node:assert/strict';
 import {national} from '../site/city2d-grid.js';
@@ -38,4 +39,9 @@ test('two players and one local customer settle inventory and takings in each of
   assert.equal(p.bag[6],2);
   assert.throws(()=>go(buyer,'buy',order))
  }
+});
+test('only a foreground cart overlapping a pedestrian fades',()=>{
+ assert.equal(cartOverlap(null),false);
+ for(const dx of [-42,0,42])assert(cartOverlap({dx,dy:22}));
+ for(const [dx,dy] of [[0,-3],[0,54],[52,4],[-44,25]])assert(!cartOverlap({dx,dy}))
 });

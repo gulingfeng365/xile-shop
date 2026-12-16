@@ -2,13 +2,20 @@ import {upright} from './city2d-projection.js';
 import {industries} from './city2d-jobs.js';
 
 export const closeStall=(list,x,y)=>list?.find(q=>Math.hypot(q.x-x,q.y-y)<150);
-export function drawStall(c,q){
+// Only the cart that was painted over the player needs to yield. Its sign
+// can move above their head independently of the awning.
+export function cartOverlap(screen){
+ return !!screen&&Math.abs(screen.dx)<43&&screen.dy>=0&&screen.dy<54
+}
+export function drawStall(c,q,screen){
  c.save();c.translate(q.x,q.y);upright(c);
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  const ball=(x,y,r,color)=>{
   c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
  };
  c.fillStyle='#44361940';c.beginPath();c.ellipse(2,1,37,10,0,0,Math.PI*2);c.fill();
+ c.save();
+ if(cartOverlap(screen))c.globalAlpha*=.32;
  const ink='#573d32',warm='#ffe8ad',red=q.item===6?'#c24e35':q.item===7?'#387577':'#678441';
  for(const x of [-24,21]){
   rect(x,-46,4,39,ink);rect(x+1,-44,1,30,warm);
@@ -26,6 +33,8 @@ export function drawStall(c,q){
   rect(-32+i*8,-52,8,12,color);ball(-28+i*8,-40,4,color)
  }
  c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 元':'售罄',0,-7);
+ c.restore();
+ if(screen&&Math.abs(screen.dx)<59&&screen.dy>12&&screen.dy<76)c.translate(0,12-screen.dy);
  rect(-48,-76,96,20,'#163f38ed');c.fillStyle='#fff4cd';c.font='bold 12px system-ui';
  c.fillText('E · '+(q.produce||industries[q.item].product),0,-62);c.restore()
 }

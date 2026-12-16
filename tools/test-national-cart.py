@@ -19,6 +19,15 @@ with sync_playwright() as pw:
   p.wait_for_selector('#game[data-near="cart-0"]',timeout=120000)
   p.wait_for_timeout(1400)
   p.screenshot(path=out/'street.png')
+  if os.getenv('CART_VIEWS'):
+   start=int(p.get_attribute('#game','data-yaw'))
+   for i in range(16):
+    k=(start+i)%16
+    p.wait_for_function('(k)=>+game.dataset.yaw===k',arg=k)
+    assert p.get_attribute('#game','data-near')=='cart-0'
+    p.locator('#game').screenshot(path=out/f'cart-{k}.png')
+    p.tap('#turnRight')
+   p.wait_for_function('(k)=>+game.dataset.yaw===k',arg=start)
   p.tap('#action')
   row=panel.locator('article').filter(has_text='面前 ·').first
   name=row.locator('b').inner_text()

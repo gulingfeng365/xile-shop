@@ -27,7 +27,7 @@ import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
-import {upright as stand,screenLift,coversPerson} from './city2d-projection.js';
+import {upright as stand,screenLift,coversPerson,groundPitch} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {pickup} from './city2d-escort.js';
@@ -988,6 +988,12 @@ function draw(t){
   }
   const place=roomKey();
   const data=society?.tradeSnapshot(),carried=data?.me.carried,now=society?.sceneTime();
+  function cartActor(q){
+   actors.push({x:q.x,y:q.y,draw:()=>{
+    const [dx,dy]=rotate(q.x-x,q.y-y,yawAngle);
+    drawStall(ctx,q,pedestrianPainted?{dx,dy:dy*groundPitch}:null)
+   }})
+  }
   if(national&&!indoor())for(const rows of Object.values(data?.bazaars||{})){
    const offer=rows.find(q=>q.cart);
    if(!offer)continue;
@@ -995,8 +1001,9 @@ function draw(t){
    if(Math.abs(bay.x-x)>1500||Math.abs(bay.y-y)>1400)continue;
    const seller=cartAgent(offer);
    crowd.push(seller);
-   const focus=Math.hypot(x-bay.x,y-bay.y)<160?[[seller.x,seller.y],[bay.x,bay.y]]:undefined;
-   actors.push({...bay,focus,draw:()=>drawStall(ctx,{...bay,produce:offer.item,price:offer.price,left:1,item:10})})
+   // Draw vendors and carts in ordinary street depth. Interaction range must
+   // never switch the entire block into a multi-subject facade cutaway.
+   cartActor({...bay,produce:offer.item,price:offer.price,left:1,item:10})
   }
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
   const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
@@ -1237,7 +1244,7 @@ function draw(t){
   }
   if(national&&!indoor())for(const q of data?.stalls||[]){
    if(Math.abs(q.x-x)<1900&&Math.abs(q.y-y)<1500)
-    actors.push({x:q.x,y:q.y,focus:Math.hypot(q.x-x,q.y-y)<160?[[q.x,q.y]]:undefined,draw:()=>drawStall(ctx,q)})
+    cartActor(q)
   }
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)

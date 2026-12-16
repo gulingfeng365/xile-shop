@@ -302,7 +302,7 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
    // Repainting a source canvas after a draw forces Chromium to flush
    // pending commands. A stationary camera needs the same cutout each frame.
    const mask=cutout??=document.createElement('canvas');
-   const key=[i,j,...holes.flat()].join(',');
+   const key=[i,j,focus.length,...holes.flat()].join(',');
    if(cutoutSource!==q||cutoutKey!==key){
     cutoutSource=q;cutoutKey=key;
     if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
@@ -311,9 +311,11 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     g.save();g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
     for(const [x,y] of holes){
      const u=q.left-i+x,v=q.top-j-16+y;
-     const shade=g.createRadialGradient(u,v,26,u,v,116);
+     // A pedestrian occupies about 32 units. Leave nearby storeys intact.
+     const group=focus.length>1,r=group?116:60;
+     const shade=g.createRadialGradient(u,v,group?26:19,u,v,r);
      shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
-     rect(g,shade,u-118,v-118,236,236)
+     rect(g,shade,u-r,v-r,r*2,r*2)
     }
     g.restore();
    }
