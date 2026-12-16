@@ -7,7 +7,7 @@
 - Required starting commit: `dc73b569e202a1ab5934df95b702a7da2d788714`
 - PR17 engine inherited from `work/macro-national@1998307` through merge `8bb04ae0d6aaf7a254bd24ff7bd2da6f9ca03926`; existing national, population, economy, fiscal, food, housing, and statistics code was extended rather than recreated.
 - National fixture: 12 states, 63 cities, 296 districts; 25,000,000 candidate residents.
-- Initial population split: urban 19,289,129; rural 5,710,871. Urban, rural, and total values remain distinct at district, city, state, and federal levels.
+- The 63 administrative-city populations include their full districts and sum to 25,000,000. Within those administrative totals, urban residents are 19,289,129 and rural residents are 5,710,871; each administrative city satisfies `population = urban + rural`. These settlement counts are kept separate from administrative-city population.
 
 ## Verification
 
