@@ -19,7 +19,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {blocker,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {southFronts,blocker,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -177,7 +177,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
 const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
-const guideLines={home:'回家看看家人，或管理自己的住所。',school:'学校门口有一块公告栏。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
+const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 // A* expands only the visible route corridor, even on the regional grid.
@@ -246,6 +246,7 @@ function rebuild(){
       guideLines[id]=point[3]+'。'
     }
   }
+  world.venues.set('school',southFronts[0]);
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,0,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
@@ -791,7 +792,9 @@ function draw(t){
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
-  const oy=clamp(h/2-lead-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
+  const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
+  const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
+  const oy=clamp(h/2-framing-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   // Reserve zero for flat interiors. Outdoors north is a full turn,
   // using the same projection and zoom on foot and aboard the train.
   const yawAngle=angle(),actors=[];
@@ -1947,6 +1950,10 @@ function desk(){
   }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
+  if(lot.plotId==='school'&&floor===1){
+   add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室。'});
+   if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
+  }
   const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
   if(floor===2){
     const [title,activity,role]=shifts[lot.use];

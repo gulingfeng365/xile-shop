@@ -68,12 +68,18 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       const u=spine?(n%2?714:126):(n%2?640:180)+(id%3-1)*10+(placeInfo?placeInfo.bend/2:0),
         v=(n<2?170:b?.branch!=null?509:490)+dy-(placeInfo&&n<2?(placeInfo.n+n)%3*12:0);
       const use=b?.use,site=b&&b.projectId,tall=dy&&n<2&&['office','residential'].includes(use);
-      const w=use==='residential'?184:224,h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
+      const desired=({residential:228,education:266,healthcare:260,civic:252,office:254,retail:244})[use]??224;
+      const w=spine?Math.min(224,desired):Math.min(desired,2*Math.min(u-10,830-u)),h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
       const variant=plots[n].variant??(id*7+i+j+2*(n>>1))%4;
       const name=site?(b.name||'建设工地'):b?(b.name||landmarks[id]||catalog[use][variant]):'';
       const lot={u,v,w,h,use,name,id,site,terrain:plot.terrain,variant,plotId:plot.plotId};
       if(b&&!site&&!b.height&&b.sector==null&&b.branch==null)
         lot.levels=Math.min(8,Math.max(1,b.floors||1));
+      // Storey count is independent of the depth reserved for a door or a railway.
+      if(b&&!site&&b.height&&!b.officeCode&&b.branch==null){
+        const base=({education:3,healthcare:3,office:3,residential:2,retail:1,civic:2})[use]??1;
+        lot.levels=Math.max(base,Math.round(b.height/68))
+      }
       if(b?.officeCode)lot.officeCode=b.officeCode;
       if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,closed:b.closed});
       if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});

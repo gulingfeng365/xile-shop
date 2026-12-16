@@ -1,3 +1,4 @@
+import {southFronts} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
@@ -44,8 +45,8 @@ export function hitFace(faces,x,y,all=false){
  if(all)return [...ids]
 }
 const homes=[
- ['home',160,170,176,88,0],['shop',640,175,244,107,1],
- ['school',190,491,230,87,2],['bank',640,491,204,87,3],
+ ['home',156,170,200,96,0],['shop',640,175,276,115,1],
+ ...southFronts.map(q=>[q.plotId,q.u,q.v,q.w,q.h,q.variant]),
  ['bus',296,142,86,64,1]
 ].map(([plotId,u,v,w,h,variant])=>({plotId,u,v,w,h,variant,original:true}));
 const colors=[
@@ -60,7 +61,8 @@ function rect(c,k,...args){c.fillStyle=k;c.fillRect(...args)}
 function side(c,w,h,lot,k,back,night){
  const [wall,roof,accent,dark,glass]=k;
  rect(c,wall,0,-h,w,h);rect(c,dark,0,-9,w,9);
- const tower=lot.tower,rows=tower?tower.floors:lot.levels??Math.max(1,Math.floor(h/57)),rh=(h-13)/rows;
+ const tower=lot.tower,originalRows={school:3,bank:2,shop:1,home:1};
+ const rows=tower?tower.floors:lot.levels??originalRows[lot.plotId]??Math.max(1,Math.floor(h/57)),rh=(h-13)/rows;
  const count=Math.max(1,Math.floor(w/(tower?20:35))),gap=w/count;
  for(let j=0;j<rows;j++){
   const y=-h+j*rh;
@@ -70,10 +72,11 @@ function side(c,w,h,lot,k,back,night){
    if(back&&!tower&&!i&&j===rows-1){
     rect(c,roof,left,y+5,span,-y-5);rect(c,'#ffe198',left+3,-12,3,3);continue
    }
-   rect(c,'#3c5653',left,y+5,span,rh-6);
-   rect(c,night&&(i*3+j)%5<3?'#ffe19c':glass||'#86bbba',left+2,y+7,span-4,rh-10);
-   rect(c,'#fef1cd',left+span/2,y+6,1.3,rh-8);
-   rect(c,'#fff0cc',left-1,y+rh-1,span+2,2);
+   const sill=y+Math.min(54,rh-2),top=y+Math.max(6,Math.min(16,rh*.2));
+   rect(c,'#3c5653',left,top,span,sill-top);
+   rect(c,night&&(i*3+j)%5<3?'#ffe19c':glass||'#86bbba',left+2,top+2,span-4,sill-top-4);
+   rect(c,'#fef1cd',left+span/2,top,1.5,sill-top);
+   rect(c,'#fff0cc',left-1,sill,span+2,3);
    if(j%3===1&&i%2){rect(c,dark,left-2,y+rh-5,span+4,6);rect(c,'#70964b',left,y+rh-8,span,4)}
   }
  }
@@ -88,7 +91,7 @@ export function facadeHeight(lot){
 function footprint(lot){
  if(lot.plotId==='bus')return 32;
  if(lot.tower)return lot.depth??lot.footprint??122;
- if(lot.original)return {home:129,shop:136,school:119,bank:117}[lot.plotId];
+ if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
 export function behindTrack({axis,cross},bearing){
@@ -199,8 +202,8 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
      c.drawImage(original,2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);
      c.restore()
     }
-    if(id==='school')detail(148,342,232,407,[[148,379],[190,342],[232,379],[222,379],[222,407],[158,407],[158,379]]);
-    if(id==='bank')detail(519,351,761,409,[[519,408],[640,351],[761,408]]);
+    if(id==='school')detail(132,232,248,280,[[132,280],[190,232],[248,280]]);
+    if(id==='bank')detail(499,291,781,346,[[499,346],[640,291],[781,346]]);
     if(id==='shop')detail(554,53,726,91,[[554,53],[726,53],[726,91],[554,91]]);
     c.restore()
    }

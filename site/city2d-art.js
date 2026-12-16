@@ -1,4 +1,4 @@
-import {furniture,shelves,trees} from './city2d-geometry.js';
+import {furniture,shelves,trees,southFronts} from './city2d-geometry.js';
 export {furniture,shelves,trees};
 import {upright as stand} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
@@ -77,12 +77,54 @@ function ground(){
   }
   for(let i=0;i<2600;i++){let x=rand()*1020-90,y=rand()*720-80;if((x<342||x>497)&&(y<174||y>349))o(x,y,rand()*2.5,1,rand()<.5?'#7aaa4d':'#d2df84')}
 }
+function southWall({plotId,u,v,w,h}){
+ const l=u-w/2,t=v-h,school=plotId==='school';
+ house(l,t,w,h,school?'#f2ac66':'#abc9ba');
+ roof(l-2,t-38,w+4,45,school?'#7a4641':'#285766',school?'#ae5940':'#49868a');
+ const floors=school?3:2;
+ for(let n=0;n<floors;n++){
+  const y=v-n*66;
+  for(const dir of [-1,1]){
+   for(let col=0;col<2;col++){
+    const x=u+dir*(school?69+col*48:60+col*45);
+    pane(x-18,y-54,36,37);
+    r(x-19,y-18,38,4,cream,1);
+    if(n)line(x-16,y-30,x+16,y-30,cream,2)
+   }
+   r(u+dir*(w/2-6)-4,y-66,8,66,cream);
+  }
+  if(n)r(l-2,y,w+4,5,school?'#b66a44':'#437979',1)
+ }
+ if(school){
+  r(u-44,t-3,88,h,'#ffd696',3);
+  for(const side of [-1,1])r(u+side*39-4,t,8,h,cream);
+  pane(u-25,v-134,50,38);
+  poly('#803f31',u-58,t+9,u,t-39,u+58,t+9);
+  poly(cream,u-44,t+4,u,t-29,u+44,t+4);
+  o(u,t+29,24,24,'#825539');o(u,t+29,20,20,cream);
+  for(let j=0;j<12;j++)o(u+17*Math.cos(j*Math.PI/6),t+29+17*Math.sin(j*Math.PI/6),1.3,1.3,ink);
+  line(u,t+29,u,t+15,ink,3);line(u,t+29,u+10,t+34,ink,3)
+ }else{
+  for(const dx of [-114,-37,37,114]){
+   r(u+dx-6,v-130,12,130,cream);r(u+dx+2,v-130,4,130,'#d1c3a0');
+   for(const y of [v-135,v-10])r(u+dx-10,y,20,10,cream)
+  }
+  poly('#264d51',l-9,t+19,u,t-36,l+w+9,t+19);
+  poly('#d1e0c0',l+15,t+13,u,t-29,l+w-15,t+13);
+  o(u,t-3,17,17,'#316365');text('币',u,t-2,18,cream)
+ }
+ const sign=school?'#71463a':'#264d51';
+ r(u-76,v-91,152,32,sign,5);r(u-73,v-88,146,26,cream,4);
+ text(school?'银 杏 中 学':'原 耽 银 行',u,v-74,19,sign);
+ door(u,v,sign);
+ for(const side of [-1,1])planter(u+side*(w/2-53)-37,v,74)
+}
 function outside(flat=false){
   ground();streetSurface(c);
   for(let [x,y,w,h] of [[127,156,66,36],[608,160,64,36],[120,477,100,87],[569,476,142,88],[246,118,90,85]])r(x,y,w,h,'#ead8b1',4);
   for(let i=0;i<88;i++){let x=rand()*840,y=rand()*560;poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
   if(flat)return;
-  house(72,82,176,88,'#ffdf9a');roof(66,38,188,57,'#b95936','#e88044');
+  house(56,74,200,96,'#ffdf9a');roof(50,32,212,56,'#b95936','#e88044');
   r(203,29,22,43,'#ad5739');r(198,24,32,9,'#894936');r(204,28,20,3,'#52342a');
   pane(86,114,40,36);pane(194,114,40,36);door(160,170,'#87513d');
   poly('#793f25',125,122,160,87,195,122);poly('#fff0c6',130,121,160,95,190,121);
@@ -91,22 +133,12 @@ function outside(flat=false){
   r(257,87,82,56,shadow,5);r(263,90,5,52,ink);r(322,90,5,52,ink);r(260,83,72,28,'#ffdd84',4);
   r(253,78,86,8,ink,4);text('银杏路站',296,98,14);
   for(let x of [269,314])r(x,127,4,15,ink);r(265,119,58,13,'#ad663e',2);r(265,119,58,5,'#e59b55',3);
-  house(518,68,244,107,'#ffe6ae');roof(512,29,256,56,'#246256','#427f60');
+  house(502,60,276,115,'#ffe6ae');roof(496,25,288,56,'#246256','#427f60');
   r(554,53,172,38,'#143e37',8);r(558,55,164,32,cream,6);text('喜 乐 超 市',640,72,21);
   for(let x of [529,685]){pane(x,106,65,54);for(let j=0;j<6;j++)r(x+7+j*9,142-j%3*3,6,11+j%3*3,['#fe9c49','#ecda98','#ce623e'][j%3]);planter(x,177,65)}
-  door(640,175,'#236452');r(512,114,256,8,shadow,3);
-  for(let j=0;j<16;j++)r(512+j*16,92,16,24,j%2?cream:'#ea9a39',[0,0,8,8]);
-  house(75,404,230,87,'#f2ac66');roof(74,363,232,56,'#7a4641','#ae5940');
-  for(let x of [89,133,216,259])pane(x,434,32,35);
-  r(158,373,64,109,'#f5d28f');poly('#7f4234',148,379,190,342,232,379);
-  o(190,390,17,17,'#825539');o(190,390,14,14,cream);line(190,389,190,380,ink);line(190,389,197,393,ink);
-  r(132,409,116,28,cream,4);text('银杏中学',190,424,17);door(190,491,'#71463a');
-  planter(79,491,74);planter(232,491,68);
-  house(538,404,204,87,'#abc9ba');
-  for(let x of [553,583,670,701])pane(x,433,20,43);
-  for(let x of [540,576,604,660,690,728]){r(x,421,12,68,'#fff4d7');r(x+8,425,4,60,'#d1c3a0');r(x-3,480,18,9,cream)}
-  door(640,491,'#2d6661');poly('#203e3d',640,351,665,338,786,395,761,408);poly('#264d51',519,408,640,351,761,408);poly('#d1e0c0',536,403,640,361,744,403);
-  o(640,386,15,15,'#316365');text('币',640,387,17,cream);r(528,405,224,24,'#2c5553',3);text('原 耽 银 行',640,417,17,cream);
+  door(640,175,'#236452');r(502,114,276,8,shadow,3);
+  for(let j=0;j<18;j++)r(505+j*15,92,15,24,j%2?cream:'#ea9a39',[0,0,8,8]);
+  for(const lot of southFronts)southWall(lot);
   for(let [x,y,z] of trees)tree(x,y,z);
   for(let x of [33,810]){r(x,199,5,22,'#553f31');r(x-7,191,19,12,'#c34d32',4);r(x-3,195,11,2,cream)}
 }
@@ -338,8 +370,14 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,lev
   const pitch=levels&&rows?(h-(use==='retail'?118:94))/rows:38;
   for(let j=0;j<rows;j++){
     const y=t+17+j*pitch;
-    for(let i=0;i<4;i++)pane(l+13+i*(w-22)/4,y,30,26);
-    r(l-2,y+28,w+4,4,a,2);
+    const bays=Math.max(4,Math.round(w/48)),stride=(w-20)/bays;
+    const bayHeight=Math.min(38,Math.max(22,pitch-21));
+    for(let i=0;i<bays;i++){
+      const left=l+15+i*stride;
+      pane(left,y,stride-10,bayHeight);
+      if(bayHeight>=32)line(left,y+10,left+stride-10,y+10,cream,2)
+    }
+    r(l-2,y+bayHeight+2,w+4,4,a,2);
   }
   const retail=use==='retail',school=use==='education',clinic=use==='healthcare';
   for(let side of [-1,1]){
@@ -380,7 +418,7 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,lev
   if(closed){r(u-36,v-39,72,25,'#9d4437',4);text('停业',u,v-26,15,cream)}
   if(retail){
     r(l-5,v-62,w+10,8,shadow);
-    for(let j=0;j<14;j++)r(l-7+j*17,v-83,17,24,j%2?cream:a,[0,0,8,8]);
+    for(let j=0;j<14;j++)r(l-7+j*(w+14)/14,v-83,(w+14)/14+.5,24,j%2?cream:a,[0,0,8,8]);
   }
   if(use==='residential'&&h<150){
     r(l+20,t-44,19,28,'#ae5333');r(l+16,t-47,27,7,'#75462e');
