@@ -3,6 +3,286 @@
   "created": "2026-12-16T17:08:49+00:00",
   "version": "1.0",
   "status": "接管快照，非发布批准",
-  "events": [],
+  "events": [
+    {
+      "id": "12693628dc0340198236d519d038d8f4",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 01 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.219983+00:00"
+    },
+    {
+      "id": "a7bdd2b1c0284bd384593e170496638a",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 01 已回报领取与基准核验。",
+      "previous": "12693628dc0340198236d519d038d8f4",
+      "at": "2026-12-16T17:18:57.282155+00:00"
+    },
+    {
+      "id": "c0c4652ee22640a0be4f9f957e6f4814",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "a7bdd2b1c0284bd384593e170496638a",
+      "at": "2026-12-16T17:18:57.340198+00:00"
+    },
+    {
+      "id": "9a1eb6cbb5764f62bbb8789d009d35b0",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 02 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.437480+00:00"
+    },
+    {
+      "id": "7c3db2bc88ad488f9d06e411169474af",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 02 已回报领取与基准核验。",
+      "previous": "9a1eb6cbb5764f62bbb8789d009d35b0",
+      "at": "2026-12-16T17:18:57.500884+00:00"
+    },
+    {
+      "id": "2542e95b18fc4e59bf5ba61de527219b",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "7c3db2bc88ad488f9d06e411169474af",
+      "at": "2026-12-16T17:18:57.557962+00:00"
+    },
+    {
+      "id": "1a879bb103624a459b9f992f82f38521",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 03 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.613677+00:00"
+    },
+    {
+      "id": "2b15df74d3674728b22cfb1352c2b168",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 03 已回报领取与基准核验。",
+      "previous": "1a879bb103624a459b9f992f82f38521",
+      "at": "2026-12-16T17:18:57.686515+00:00"
+    },
+    {
+      "id": "c152c0b0fee148118570a1b6af0bd9df",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "2b15df74d3674728b22cfb1352c2b168",
+      "at": "2026-12-16T17:18:57.745890+00:00"
+    },
+    {
+      "id": "26d02d65d93e4f9da7ecaa303545274b",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 04 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.805876+00:00"
+    },
+    {
+      "id": "153c78f74af94f0f876d3cdb6c5a214d",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 04 已回报领取与基准核验。",
+      "previous": "26d02d65d93e4f9da7ecaa303545274b",
+      "at": "2026-12-16T17:18:57.861198+00:00"
+    },
+    {
+      "id": "f66b60f0787a4fa69674e8ac2e4ddf0f",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "153c78f74af94f0f876d3cdb6c5a214d",
+      "at": "2026-12-16T17:18:57.916378+00:00"
+    },
+    {
+      "id": "2f233c22035749919979562f137a429e",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 05 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:57.971883+00:00"
+    },
+    {
+      "id": "416d9d90e0144ef2ba29096f43db8cb7",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 05 已回报领取与基准核验。",
+      "previous": "2f233c22035749919979562f137a429e",
+      "at": "2026-12-16T17:18:58.054002+00:00"
+    },
+    {
+      "id": "3bf64cb522c74ea398ada4b1eeea81b1",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "416d9d90e0144ef2ba29096f43db8cb7",
+      "at": "2026-12-16T17:18:58.140813+00:00"
+    },
+    {
+      "id": "9ce326fa2d4c4551b4b3f103e87a28ae",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "已发送",
+      "evidence": "SHARK 同对话独立子岗 06 启动成功，GPT-6.3 Astra Medium，单独隔离任务。",
+      "previous": null,
+      "at": "2026-12-16T17:18:58.243807+00:00"
+    },
+    {
+      "id": "54226c8067224789a1823615e8e1a160",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "已领取",
+      "evidence": "SHARK 子岗 06 已回报领取与基准核验。",
+      "previous": "9ce326fa2d4c4551b4b3f103e87a28ae",
+      "at": "2026-12-16T17:18:58.307497+00:00"
+    },
+    {
+      "id": "69b5b34d28f34d83b3d7b69c9c3cfebd",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "正在开发",
+      "evidence": "第一轮补丁或回归限 GitHub 已证游戏基准 29443bf 及接管提交 dc73b56，不读写生产。",
+      "previous": "54226c8067224789a1823615e8e1a160",
+      "at": "2026-12-16T17:18:58.359703+00:00"
+    },
+    {
+      "id": "e6a78640edcc41c284fef53a087bc618",
+      "by": "SHARK",
+      "task": "LIFE-02",
+      "state": "等待依赖",
+      "evidence": "待 LIFE 原会话认领：隔离回归发现私人帮忙回执泄露给无关玩家。候选补丁仅供 LIFE 审查，未并入 SHARK、未直发。",
+      "previous": null,
+      "at": "2026-12-16T17:18:58.409009+00:00"
+    },
+    {
+      "id": "db13d5203fb042728a3fbf40e9c6af40",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "c0c4652ee22640a0be4f9f957e6f4814",
+      "at": "2026-12-16T17:21:05.841174+00:00"
+    },
+    {
+      "id": "29fffc9fc97c4cbab486a5b332c5b35e",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "2542e95b18fc4e59bf5ba61de527219b",
+      "at": "2026-12-16T17:21:05.881957+00:00"
+    },
+    {
+      "id": "10b75ac47de84ff8b52cc41a3a69666c",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "c152c0b0fee148118570a1b6af0bd9df",
+      "at": "2026-12-16T17:21:05.924824+00:00"
+    },
+    {
+      "id": "e63ce7b9b87b45cbb18bec142803a238",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "f66b60f0787a4fa69674e8ac2e4ddf0f",
+      "at": "2026-12-16T17:21:05.969422+00:00"
+    },
+    {
+      "id": "b340afed13554a28a2ead363fddb68b1",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "3bf64cb522c74ea398ada4b1eeea81b1",
+      "at": "2026-12-16T17:21:06.013202+00:00"
+    },
+    {
+      "id": "55c0e92dfe704378ae62598dd078ff85",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "待审查",
+      "evidence": "独立分支提交 9668cc4c329a16e5cc03f81a17854769d046e0cc；草稿 https://github.com/gulingfeng365/xile-shop/pull/21，未发布。",
+      "previous": "69b5b34d28f34d83b3d7b69c9c3cfebd",
+      "at": "2026-12-16T17:21:06.068352+00:00"
+    },
+    {
+      "id": "182ca6548e8d46e292c82df0acdb2777",
+      "by": "SHARK",
+      "task": "SHARK-01",
+      "state": "待整合",
+      "evidence": "暂停、畸形时钟、时钟倒退拒写；游戏年成长及离线继承测试通过。正式 Actor 稳定角色映射待联调。",
+      "previous": "db13d5203fb042728a3fbf40e9c6af40",
+      "at": "2026-12-16T17:21:06.120444+00:00"
+    },
+    {
+      "id": "d07a8e7120fe43e4b0bf5795cabd9037",
+      "by": "SHARK",
+      "task": "SHARK-02",
+      "state": "待整合",
+      "evidence": "同一法条判定，离线重大投票等待，地域/任期/版本核验通过。正式法案双证写入仍待联调。",
+      "previous": "29fffc9fc97c4cbab486a5b332c5b35e",
+      "at": "2026-12-16T17:21:06.169559+00:00"
+    },
+    {
+      "id": "80fb4433d0924706a868bc1f726509e4",
+      "by": "SHARK",
+      "task": "SHARK-03",
+      "state": "待整合",
+      "evidence": "同事件去重、跨日回忆、条件追问和跨账户隔离用例通过；真实 LIFE 目击供方待接。",
+      "previous": "10b75ac47de84ff8b52cc41a3a69666c",
+      "at": "2026-12-16T17:21:06.212039+00:00"
+    },
+    {
+      "id": "fe93bb061b9b4f359326206dfb7acb88",
+      "by": "SHARK",
+      "task": "SHARK-04",
+      "state": "待整合",
+      "evidence": "对账、冻结回滚、同号重放和差额检测通过；MACRO 与合作银行记账单位不凭推断接入。",
+      "previous": "e63ce7b9b87b45cbb18bec142803a238",
+      "at": "2026-12-16T17:21:06.256667+00:00"
+    },
+    {
+      "id": "b2aa77681a634b03a2b13f26a31d55ad",
+      "by": "SHARK",
+      "task": "SHARK-05",
+      "state": "待整合",
+      "evidence": "双连接、失败回滚、重开、五次争用后重试均通过。长周期压力和真实吞吐待测。",
+      "previous": "b340afed13554a28a2ead363fddb68b1",
+      "at": "2026-12-16T17:21:06.306241+00:00"
+    },
+    {
+      "id": "ea7c5e9342154e2f8d33f469f9b7bb5e",
+      "by": "SHARK",
+      "task": "SHARK-06",
+      "state": "待整合",
+      "evidence": "指定命令 30/30、全国 51/51、扩展 69/69（与指定项有重叠）；构建通过；银杏路和全国入口桌面/移动模拟 4 组通过。",
+      "previous": "55c0e92dfe704378ae62598dd078ff85",
+      "at": "2026-12-16T17:21:06.350983+00:00"
+    }
+  ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
 }

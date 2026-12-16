@@ -12,12 +12,43 @@
       "session": null,
       "actualModel": null,
       "effort": null,
-      "parallelism": null,
-      "children": [],
+      "parallelism": 6,
+      "children": [
+        {
+          "task": "SHARK-01",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-02",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-03",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-04",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-05",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        },
+        {
+          "task": "SHARK-06",
+          "actualModel": "gpt-6.3-astra",
+          "effort": "medium"
+        }
+      ],
       "branchPlan": "team/shark-v1",
       "worktreePlan": "../xl-SHARK",
       "worktree": null,
-      "branch": null,
+      "branch": "team/shark-v1",
       "modules": [
         "Clock",
         "Actor",
@@ -25,7 +56,7 @@
         "Law",
         "Receipt"
       ],
-      "current": null,
+      "current": "SHARK-01 至 SHARK-06",
       "queue": [
         "SHARK-01",
         "SHARK-02",
@@ -34,10 +65,10 @@
         "SHARK-05",
         "SHARK-06"
       ],
-      "state": "待新对话接管",
-      "lastCommit": null,
-      "pr": null,
-      "blockers": "市长开关法条未见与正式议会生效凭证贯通。沙盒时钟和试用会话无法证明生产绑定、正式身份映射及跨账本一致。已补全历史，禁止整枝覆盖。并发写入重试耗尽会返回城市繁忙。"
+      "state": "第一轮隔离回归完成，待跨队集成；未部署",
+      "lastCommit": "9668cc4c329a16e5cc03f81a17854769d046e0cc",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/21",
+      "blockers": "主代理模型无法从当前工具核实；五队未登记可续发会话。正式身份映射、法案执行、合作账本一致、跨队集成未验。"
     },
     {
       "id": "GEO",
