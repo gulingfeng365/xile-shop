@@ -27,7 +27,7 @@ export async function guest(db,deposit=2000){
 if(import.meta.main){
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
  setInterval(()=>processWorld(env).catch(console.error),30000);
- createServer(async(req,res)=>{
+ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
   if(['api/world/society','api/world/society/presence'].includes(file)){
@@ -53,4 +53,19 @@ if(import.meta.main){
     ?data.replace('<html ','<html data-nation="63" '):data)
   }catch{res.writeHead(404);res.end()}
  }).listen(Number(process.env.PORT||3000),'127.0.0.1')
+ if(process.env.TRIAL_DB===':memory:'){
+  if(process.send && process.env.TRIAL_MANAGED==='1'){
+   // IPC closes even if the test runner itself is killed.
+   process.once('disconnect',()=>process.exit(0));
+   server.once('listening',()=>process.send({port:server.address().port}));
+  }else{
+   const seconds=Number(process.env.TRIAL_IDLE_SECONDS??900);
+   if(!Number.isInteger(seconds)||seconds<1||seconds>2147483)throw Error('Invalid TRIAL_IDLE_SECONDS');
+   const timer=setTimeout(()=>{
+    console.info('Idle in-memory preview stopped',server.address().port);
+    process.exit(0);
+   },seconds*1000);
+   server.on('request',()=>timer.refresh());
+  }
+ }
 }

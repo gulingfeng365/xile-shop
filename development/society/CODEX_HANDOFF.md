@@ -61,7 +61,7 @@ git merge-base --is-ancestor f440269a222be065879a967a7aec2ab7655b09ba origin/tra
 
 ## 5. 常用启动和验收命令
 
-Node.js 24，Python 3，Python Playwright 和 Chromium。当前脚本常用 `/usr/bin/chromium`，新环境先确认安装路径。以下从仓库根目录执行。两个服务分开终端，在空闲端口启动，使用临时内存 SQLite。
+Node.js 24，Python 3，Python Playwright 和 Chromium。当前脚本常用 `/usr/bin/chromium`，新环境先确认安装路径。以下从仓库根目录执行。先读 [预览负载复盘](PREVIEW_LOAD.md)。自动验收使用下方托管命令，逐项运行。手动调试才从以下两条中选一条，结束按 Ctrl+C。内存预览空闲 15 分钟后自动退出。
 
 ```sh
 CITY_NATIONAL=1 TRIAL_DB=:memory: PORT=3090 node development/society/preview.mjs
@@ -79,24 +79,23 @@ CITY_NATIONAL=1 node tools/survey-city2d-blocks.mjs
 git diff --check
 ```
 
-双账号执勤测试需要空缺警员岗位。单测 NPC 发车时，在刚启动的全国版隔离服务运行 `CITY_URL=http://127.0.0.1:3090 CITY=0 python tools/test-traffic-freight.py`，预计现实约五分钟。不能跳时。
+双账号执勤测试需要空缺警员岗位。单测 NPC 发车时，在刚启动的全国版隔离服务运行 `CITY_NATIONAL=1 CITY=0 node tools/with-society-preview.mjs python tools/test-traffic-freight.py`，预计现实约五分钟。不能跳时。
 
 改入口模板后执行 `node tools/build-city2d-nation.mjs` 生成 `site/open-world.html` 等文件，检查差异。新浏览器模块检查 `tools/build-city2d-worker.py` 静态资源清单。不要只改生成产物。示例实机验收如下。
 
 ```sh
-export CITY_URL=http://127.0.0.1:3090
-LIFE_DIR=/tmp/xile-cameras python tools/test-traffic-desk.py
-LIFE_DIR=/tmp/xile-post python tools/test-traffic-officer.py
-CITY_URL=http://127.0.0.1:3091 CITY_PATH=/city2d LIFE_DIR=/tmp/xile-cameras-old python tools/test-traffic-desk.py
-LIFE_DIR=/tmp/xile-clubs ENDURANCE=1 python tools/test-national-associations.py
-LIFE_DIR=/tmp/xile-heights INDOOR=1 python tools/test-city2d-heights.py
-LIFE_DIR=/tmp/xile-outside python tools/test-city2d-heights.py
-LIFE_DIR=/tmp/xile-home python tools/test-national-home.py
-LIFE_DIR=/tmp/xile-fade python tools/test-city2d-fade.py
-LIFE_DIR=/tmp/xile-cart CART_VIEWS=1 python tools/test-national-cart.py
-LIFE_DIR=/tmp/xile-work MOBILE=1 CIVIL=1 ENDURANCE=1 python tools/test-national-work.py
-CITY_URL=http://127.0.0.1:3091 LEGACY=1 LIFE_DIR=/tmp/xile-original python tools/test-city2d-fade.py
-CITY_URL=http://127.0.0.1:3091 LIFE_DIR=/tmp/xile-perf python tools/test-city2d-life-perf.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-cameras node tools/with-society-preview.mjs python tools/test-traffic-desk.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-post node tools/with-society-preview.mjs python tools/test-traffic-officer.py
+CITY_NATIONAL=0 CITY_PATH=/city2d LIFE_DIR=/tmp/xile-cameras-old node tools/with-society-preview.mjs python tools/test-traffic-desk.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-clubs ENDURANCE=1 node tools/with-society-preview.mjs python tools/test-national-associations.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-heights INDOOR=1 node tools/with-society-preview.mjs python tools/test-city2d-heights.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-outside node tools/with-society-preview.mjs python tools/test-city2d-heights.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-home node tools/with-society-preview.mjs python tools/test-national-home.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-fade node tools/with-society-preview.mjs python tools/test-city2d-fade.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-cart CART_VIEWS=1 node tools/with-society-preview.mjs python tools/test-national-cart.py
+CITY_NATIONAL=1 LIFE_DIR=/tmp/xile-work MOBILE=1 CIVIL=1 ENDURANCE=1 node tools/with-society-preview.mjs python tools/test-national-work.py
+CITY_NATIONAL=0 LEGACY=1 LIFE_DIR=/tmp/xile-original node tools/with-society-preview.mjs python tools/test-city2d-fade.py
+CITY_NATIONAL=0 LIFE_DIR=/tmp/xile-perf node tools/with-society-preview.mjs python tools/test-city2d-life-perf.py
 ```
 
 长测还有 `tools/test-national-school-tour.py`、`tools/test-national-graduate.py` 和 `development/society/*-soak.mjs`。先读对应脚本、确认环境和时长。不要把以前跑过的测试当成本次结果。时间不足时明确报告尚未跑完的验收。结束时给我 GitHub 提交、受影响文件清单、可点击的实测截图、通过和失败数量、未完成内容、回滚方式和上线状态。请现在开始实际工作。
