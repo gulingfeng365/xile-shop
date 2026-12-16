@@ -1,3 +1,6 @@
+import {centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
+import {cityNames} from './city2d-cities.js';
+import {localDay} from './city2d-leisure.js';
 import {hobbies,project,activeHobby} from './city2d-leisure.js';
 import {reaction} from './city2d-reactions.js';
 import {counters,emotes,cabinetVisit} from './city2d-jobs.js';
@@ -5,7 +8,7 @@ import {counters,emotes,cabinetVisit} from './city2d-jobs.js';
 const groups=[
  {name:'善意行动',solo:['wave','cheer'],pair:['wave','thanks','cheer','sorry'],tip:'向大家致意，或选一位街坊表达善意。'},
  {name:'语言',solo:['help'],pair:['help','quiet','thanks','sorry'],tip:'可以向周围求助，也可以找人单独说话。'},
- {name:'场景行动',solo:['dance'],pair:['dance'],contest:'friendly',tip:'使用身边的物品，或和街坊一起活动。'},
+ {name:'场景行动',solo:['dance','stretch','point','phone','look'],pair:['dance'],contest:'friendly',tip:'使用身边的物品，或和街坊一起活动。'},
  {name:'越轨行动',pair:['rude'],tip:'催促别人可能惹恼对方，影响交情。'},
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
@@ -104,6 +107,69 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    modal.close();tell(result.me.history[0])
   }))
  }
+ function lifeMenu(section,back,feedback='',data=state()){
+  const {me,now}=data,day=localDay(now),book=me.daily||{},spot=location();
+  const show=(name,info)=>menu(name,(feedback?feedback+'\n':'')+info);
+  const add=(label,op,index)=>{
+   const b=button(label,async()=>{
+    b.disabled=true;
+    const result=await post({type:'daylife',op,index,day});
+    if(!modal.open||!choices.contains(b))return;
+    if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
+    lifeMenu(section,back,result.me.history[0],result)
+   });
+   choices.append(b)
+  };
+  if(section==='family'){
+   show('家人','可以随时打电话。答应后，到银杏路家门口一起活动。改约后再取消会降低亲密度。');
+   data.life.family.forEach(({kin,name},i)=>{
+    const q=book.generation===data.life.generation&&book.family?.[i];
+    const [line,action]=familyPlans[i];
+    const label=kin+' '+name+' · 亲密 '+(q?.closeness||0);
+    if(!q?.pending&&q?.day!==day)add('打给'+label,'call',i);
+    else{
+     const text=document.createElement('div');text.className='actionHint';
+     text.textContent=label+' · '+(q.pending?line:'今天已经联系过');choices.append(text);
+     if(q.pending){
+      add(action,'visit',i);
+      if(q.pending==='asked')add('约个别的时间','later',i);
+      add('这次不去了','decline',i)
+     }
+    }
+   })
+  }else if(section==='school'){
+   const q=course(now),study=book.school||{};
+   show('校园生活','学分 '+(study.credits||0)+' · 课堂信任 '+(me.classTrust||0)+'。累计 3 学分后，亲自处理职业事件少消耗 2 点体力。\n'+
+    (campusAt(spot)?study.day===day?'今天已交卷':q.name+'课 · '+q.title:'请到银杏路校门、三城大学一二楼或新增城市中心的大学一楼。'));
+   if(campusAt(spot)){
+    if(study.day!==day)q.choices.forEach((value,i)=>add('回答 · '+value,'class',i));
+    if(study.clubDay!==day)clubs.forEach(([name,first,show],i)=>add(name+' · '+(study.rehearsal===i?show:first),'club',i))
+   }
+  }else if(section==='job'){
+   const city=centerAt(spot),gig=book.gig;
+   show('城市兼职','每个游戏日可结算一单，消耗 4 体力。报酬 '+((book.reputation||0)>0?10:8)+' 元。\n'+
+    (book.gigDay===day?'今天已交付':gig?.day===day?'回到'+cityNames[gig.city]+'中心交付 '+posting(gig.city,gig.index,day).number+' 号单。':
+    city<0?'在远行菜单选择任一城市中心，抵达后可接单。':cityNames[city]+' · 今日委托'));
+   if(gig?.day===day){
+    if(city===gig.city)posting(city,gig.index,day).labels.forEach((v,i)=>add(v,'deliver',i));
+    add('退回委托','cancelGig',0)
+   }else if(city>=0&&book.gigDay!==day){
+    for(let i=0;i<3;i++){
+     const job=posting(city,i,day);
+     add(job.title+' · '+job.task+' · 已完成 '+(book.jobs?.[city*3+i]||0)+' 单','applyGig',i)
+    }
+   }
+  }else{
+   const firm=data.firms[me.firm],active=me.work&&!me.work.done&&firm;
+   const event=active&&eventAt(firm,me.role),counts=book.career;
+   show('职业事件','职业口碑 '+(book.reputation||0)+' · 处理 '+(counts?.handled||0)+' · 上报 '+(counts?.reported||0)+' · 搁置 '+(counts?.missed||0)+'\n'+
+    (!active?'到单位接班后，完成本职任务前可以处理当班事件。':me.work.event?'已处理当班事件':event.title+' · '+event.news));
+   if(active&&!me.work.event){
+    add(event.solve+' · 口碑 +2','workEvent',0);add('上报负责人 · 口碑 +1','workEvent',1);add('先搁置 · 口碑 −2','workEvent',2)
+   }
+  }
+  choices.append(button('返回场景行动',back));modal.scrollTop=0
+ }
  function leisure(back){
   const data=state(),book=data.me.leisure;
   menu('我的闲暇','可以独自练习，也可开放给附近一位玩家。每天每项爱好记录一次练习和一次结伴。');
@@ -160,7 +226,7 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    return p
   }
   function gesture(key,pair){
-   const label=pair?emotes[key][0]:({wave:'向大家挥手',cheer:'为大家鼓掌',help:'大声求助',dance:'独自跳舞'})[key];
+   const label=pair?emotes[key][0]:({wave:'向大家挥手',cheer:'为大家鼓掌',help:'大声求助',dance:'独自跳舞'})[key]||emotes[key][0];
    const b=button(label,()=>{
     const p=pair?current():null;
     if(pair&&!p)return;
@@ -191,6 +257,17 @@ export function everyday({classNow,leaveClass,walkTo,contest,button,modal,tell,s
    });
    choices.append(b)
   }
+  if(data&&group===groups[1])choices.append(button('街坊通讯录',()=>{
+   const contacts=Object.entries(data.me.streetBonds||{}).filter(([,q])=>q.contact);
+   menu('街坊通讯录',contacts.length?'选择一位街坊，跟随地图指引前往。':'走近街坊，聊聊近况，熟悉后可以交换联系方式。');
+   for(const [id,q] of contacts){
+    const when=q.appointment?' · '+(q.appointment>data.now?'稍后赴约':'可以赴约'):'';
+    choices.append(button(q.name+' · 交情 '+q.trust+when,()=>{modal.close();follow(id)}))
+   }
+   choices.append(button('返回语言',back))
+  }));
+  if(data&&group===groups[2])for(const [key,label] of [['family','家人'],['school','校园生活'],['job','城市兼职'],['work','职业事件']])
+   choices.append(button(label,()=>lifeMenu(key,back)));
   if(data&&group===groups[2])choices.append(button('我的闲暇',()=>leisure(back)));
   if(lesson){
    body.textContent='银杏观察课 · '+(lesson.attending?'正在旁听':lesson.phase==='idle'?'等待入座':'课堂进行中')+

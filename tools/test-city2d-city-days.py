@@ -42,7 +42,9 @@ with sync_playwright() as pw:
     start=time.monotonic()
     initial=snapshot()
     log=[]
-    for n in range(73):
+    extended=os.getenv('TEN_CITY_DAY')=='1'
+    days=4 if extended else 3
+    for n in range(days*24+1):
         # Wait for the scheduled world hour, not a simulated date change.
         target=initial['now']+n*3600000
         while True:
@@ -51,12 +53,18 @@ with sync_playwright() as pw:
             p.wait_for_timeout(min(12000,max(100,(target-current['now'])/50)))
             assert not errors,errors
             assert time.monotonic()-start<72*n+90
-        city=(n+n//24)%3
-        p.click('#civic')
-        s.locator('nav button').first.click()
-        s.locator('form select').select_option(str(city))
-        s.locator('.sectors button').nth(6).click()
-        p.wait_for_selector(f'#game[data-near="district-{city}-6"]')
+        if n>72:
+            city=(n-73)%10
+            p.click('#trip')
+            p.click(f'#lines [data-city="{city}"]')
+            p.wait_for_selector('#game[data-near^=stop]')
+        else:
+            city=(n+n//24)%3
+            p.click('#civic')
+            s.locator('nav button').first.click()
+            s.locator('form select').select_option(str(city))
+            s.locator('.sectors button').nth(6).click()
+            p.wait_for_selector(f'#game[data-near="district-{city}-6"]')
         if n%24==0:practice(n//24+1)
         p.wait_for_timeout(1100)
         row=snapshot()
@@ -70,9 +78,10 @@ with sync_playwright() as pw:
         print(json.dumps(row),flush=True);log.append(row)
     p.reload();p.wait_for_selector('#pocket')
     last=snapshot()
-    assert last['days']==4 and last['now']-initial['now']>=3*86400000
+    assert last['days']==days+1 and last['now']-initial['now']>=days*86400000
     for city in range(3):
-        samples={r['hour']:r['visitors'] for r in log if r['city']==city}
+        samples={r['hour']:r['visitors'] for r in log[:73] if r['city']==city}
         assert len(samples)==24 and samples[9]>samples[2],samples
-    print('Three days, all city hours sampled, four diary dates and reload passed',flush=True)
+    if extended:assert {r['city'] for r in log[73:]}==set(range(10))
+    print(days,'days, hourly core samples and diary reload passed',flush=True)
     b.close()

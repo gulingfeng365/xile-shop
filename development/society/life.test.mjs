@@ -1,0 +1,91 @@
+import {expand} from '../../site/city2d-roam.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {identity,locate} from '../../site/city2d-routine.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {create,advance,act} from './model.mjs';
+import {localDay} from '../../site/city2d-leisure.js';
+import {course,posting} from '../../site/city2d-life.js';
+import {capitals} from '../../site/city2d-cities.js';
+import {originY,width} from '../../site/city2d-region.js';
+import {perform} from './life.mjs';
+const check=(ok,msg)=>assert.ok(ok,msg),home={room:'street',x:160,y:200};
+const school={room:'street',x:190,y:520};
+const command=(s,op,index)=>({type:'daylife',op,index,day:localDay(s.now)});
+const start=3600000;
+test('Both actor kinds use identical costs, cooldowns and rewards in 30 gigs',()=>{
+ for(const [city,q] of capitals.entries())for(let i=0;i<3;i++){
+  const spot={room:'street',x:q.i*width+300,y:originY(q.j)+240};
+  const s=create(start),npc=s.npcs[0],cash=s.treasury;
+  npc.energy=70;
+  const submit=(op,index)=>{
+   const a=command(s,op,index);
+   const amount=act(s,'guest',a,null,spot);
+   const [pay]=perform(s,npc,a,spot,check);
+   assert.equal(amount,pay);
+   assert.equal(npc.energy,s.people.guest.energy);
+   assert.deepEqual(npc.daily,s.people.guest.daily)
+  };
+  submit('applyGig',i);
+  const job=posting(city,i,localDay(start)),n=job.labels.indexOf('交付 '+job.number+' 号');
+  assert.throws(()=>submit('deliver',n));
+  s.now+=300000;
+  assert.throws(()=>submit('deliver',(n+1)%3));
+  submit('deliver',n);
+  assert.throws(()=>submit('applyGig',i));
+  assert.equal(s.treasury,cash-16)
+ }
+});
+test('Family, class and club can be played independently and carry over across days',()=>{
+ const s=create(start),send=(op,i,spot)=>act(s,'guest',command(s,op,i),null,spot);
+ send('call',2,school);send('later',2,school);
+ assert.throws(()=>send('visit',2,school));
+ assert.throws(()=>send('class',0,home));
+ send('class',course(start).answer,school);
+ send('club',1,school);
+ assert.throws(()=>send('class',1,school));
+ advance(s,start+86400000);
+ send('visit',2,home);send('club',1,school);
+ const p=s.people.guest;
+ assert.equal(p.daily.school.credits,3);
+ assert.equal(p.classTrust,1);
+ assert.equal(p.daily.family[2].closeness,1);
+ assert.throws(()=>send('visit',2,home));
+});
+test('All sectors have a single workplace decision per shift and require presence',()=>{
+ for(let i=0;i<12;i++){
+  const s=create(start),spot={room:'district-0-'+i+':1',x:250,y:250};
+  act(s,'guest',{type:'apply',firm:i,role:0},null,spot);
+  act(s,'guest',{type:'start'},null,spot);
+  const send=(pos,k)=>act(s,'guest',command(s,'workEvent',k),null,pos);
+  assert.throws(()=>send(home,0));
+  send(spot,i%3);
+  assert.equal(s.people.guest.daily.reputation,[2,1,-2][i%3]);
+  assert.throws(()=>send(spot,1))
+ }
+});
+test('Roster members initiate their own activities without a connected player',()=>{
+ const s=create(start);
+ advance(s,start+7*86400000);
+ for(const key of ['jobs','family','career','school']){
+  const count=s.npcs.filter(n=>n.daily?.[key]).length;
+  assert.ok(count>0,key);
+  console.log(key,count)
+ }
+ assert.equal(Object.keys(s.people).length,0)
+});
+test('Contact, invitation, early arrival and actual reunion with a resident',()=>{
+ const s=create(start);
+ function talk(index,where=home){
+  act(s,'guest',{type:'outing',op:'topic',resident:'ginkgo-0',index},null,where)
+ }
+ talk(0);advance(s,s.now+250000);talk(3);advance(s,s.now+250000);talk(4);
+ assert.throws(()=>talk(5));
+ advance(s,s.now+1000000);
+ assert.throws(()=>talk(5),/走远/);
+ const {x,y,room}=locate(expand(region(simulate(0)),0,()=>{}),identity('ginkgo-0'),s.now,[],s.routines);
+ talk(5,{x:x+15,y,room});
+ const bond=s.people.guest.streetBonds['ginkgo-0'];
+ assert.equal(bond.appointment,undefined);
+ assert.equal(bond.trust,2);
+});

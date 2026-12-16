@@ -1,3 +1,4 @@
+import {blockKey} from './city2d-grid.js';
 import {territories} from './city2d-territories.js';
 
 // Economic seats 0..2 are unchanged. A geographic city is never a branch
@@ -18,7 +19,7 @@ export const expansion=[
  const official=territories.filter(t=>t.parentId===record.id&&t.tier==='district');
  official.forEach((t,i)=>parts[i]=t.name.slice(0,-1));
  return {left,top,theme,road,bypass,prefix:parts.join(' '),suffix,jobs:jobs.split(' '),shops:shops.split(' '),
-  style,color,city,name,hub:name,official,i:left+32,j:top+28}
+  style,color,city,name,hub:name,official,campus:"road-"+(blockKey(left+32,top+28)*4+1),i:left+32,j:top+28}
 });
 export const capitals=[
  ['喜乐市政厅',60,4,'市政花园与大学街'],['云埠码头',424,174,'港口与铁路'],['松泽湖畔',210,81,'湖岸与茶山']

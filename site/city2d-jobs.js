@@ -47,6 +47,8 @@ export const counters=[
  ['绘图桌','样板册','设计师'],['农具房','浇水壶','农场主'],['器材室','采访录音笔','编辑']
 ];
 export const emotes={
+ stretch:['伸懒腰','活动一下肩膀。','stretch'],look:['举手遮阳','远处是什么？','look'],
+ point:['指路','往这边走。','point'],phone:['接电话','喂，我在听。','call'],
  wave:['挥手招呼','你好呀！','direct'],thanks:['道谢','谢谢你！','cheer'],
  help:['呼叫帮忙','谁能帮我一下？','direct'],cheer:['鼓掌加油','加油！','cheer'],
  rude:['大声催促','快让一让！','back'],sorry:['道歉','刚才对不起。','direct'],

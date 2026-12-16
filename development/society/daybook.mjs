@@ -1,5 +1,6 @@
 // Decisions made before leaving work remain fixed for the walk. Each sale
 // replaces one unit of background demand, including across long offline gaps.
+import {decide} from './life.mjs';
 import {identity,nextOfKin,routinePhase,delayAt,day,second} from '../../site/city2d-routine.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {forecast} from './weather.mjs';
@@ -55,6 +56,7 @@ function knock(s,p,n,at){
  const met=(index===7||index>=5&&relative.plan?.visit==='home')&&
   !inCustody(relative.armory?.case)&&!(relative.knockedOutUntil>at)&&!(relative.coverUntil>s.tick);
  if(met){
+  decide(s,n,p,at,'visit');
   n.energy=Math.min(100,(n.energy??75)+4);
   relative.energy=Math.min(100,(relative.energy??75)+4);
   relative.memory=p.name+'来家里坐了一会儿，一起聊了今天的事。';
@@ -68,6 +70,8 @@ function knock(s,p,n,at){
 }
 // One check per roster household, independent of the procedural population.
 // Each interval is split at shift boundaries by advance().
+const regularSchedule=[[310,'work'],[714,6],[775,'call'],[834,4]];
+const civicSchedule=[...regularSchedule,[350,'pickup'],[360,'delivery']];
 export function runErrands(s,start,end,quote){
  if(end<=start)return false;
  let changed=false;
@@ -79,7 +83,11 @@ export function runErrands(s,start,end,quote){
   const phase=routinePhase(p,start,delayAt(note,start));
   const elapsed=(end-start+delayAt(note,start)-delayAt(note,end))/second;
   const time=phase.time;
-  for(const [offset,sector] of [[714,6],[834,4]]){
+  const cycle=p.firm%12===0?civicSchedule:regularSchedule;
+  for(const [offset,sector] of cycle){
+   if(sector==='pickup'||sector==='delivery'){
+    if(n.energy<30)continue;
+   }else if(typeof sector==='string'&&(p.index+Math.floor(start/shiftMs)+Math.floor(start/day))%6!==0)continue;
    if(sector===4&&n.plan.visit==='home')continue;
    const wait=(offset-time+1728)%1728||1728;
    if(wait>elapsed)continue;
@@ -94,7 +102,7 @@ export function runErrands(s,start,end,quote){
  }
  queue.sort((a,b)=>a.at-b.at||a.p.index-b.p.index);
  for(const {at,p,n,sector} of queue){
-  const settled=sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote);
+  const settled=typeof sector==='string'?decide(s,n,p,at,sector):sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote);
   changed=changed||settled;
  }
  return changed;

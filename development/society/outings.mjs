@@ -1,3 +1,4 @@
+import {topics,contactLine} from '../../site/city2d-life.js';
 import {favorite,hobbies,project} from '../../site/city2d-leisure.js';
 import {recordHobby} from './leisure.mjs';
 import {participantsNear} from './armory-impact.mjs';
@@ -72,6 +73,36 @@ export function outingAction(s,p,a,spot,check,quote){
   return remember('谢谢你陪我到'+join.destination+'。',earned?1:0);
  }
  check(!(bond.next>s.now),'请等对方说完');
+ if(a.op==='topic'){
+  const k=a.index;
+  check(Number.isInteger(k)&&k>=0&&k<topics.length,'请选择话题');
+  if(k===3&&bond.trust<1)return remember('我们还不太熟，先聊聊天吧。',0);
+  if(k===4)check(bond.contact&&!bond.appointment,'请先交换联系方式或完成上次约定');
+  if(k===5)check(bond.appointment&&s.now>=bond.appointment,'还没到约好的时间');
+  pause(s,q,k===5?'赴约叙旧':k===3?'交换联系方式':'驻足交谈',4,check);
+  if(k<3){
+   const known=bond.talked?.[k]!=null;
+   const earned=bond.conversation!==today;
+   (bond.talked??={})[k]=today;bond.conversation=today;
+   const reply=k===0&&n?.daily?.last?n.daily.last:contactLine(q,k,Math.min(2,Math.floor(temper.impulse*3)),known);
+   return remember((known?'上回说到这儿了。':'')+reply,earned?1:0)
+  }
+  if(k===3){
+   bond.contact=true;
+   return remember('记下了，之后可以从街坊通讯录找我。',0)
+  }
+  if(k===4){
+   bond.appointment=s.now+20*second;
+   return remember('二十秒后再来找我吧。到时一起练练'+hobbies[favorite(person.seed)].name+'。',0)
+  }
+  delete bond.appointment;
+  const index=favorite(person.seed);
+  s.routines[id].hobby=index;
+  recordHobby(s,p,index,spot,name,4);
+  const earned=bond.reunion!==today;
+  bond.reunion=today;
+  return remember('你还记得约定！我们一起'+hobbies[index].action+'吧。',earned?1:0)
+ }
  if(a.op==='walk'){
   check(!join,'请先结束上一次同行');
   check(q.room==='street','请在街上约同行');

@@ -1,3 +1,4 @@
+import {availableTopics} from './city2d-life.js';
 import {pixelsPerKm} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {stationSign,terminalHall} from './city2d-terminal.js';
@@ -1282,6 +1283,7 @@ function routineOptions(p){
  }));
  if(!indoor()&&!data.me.outing)add('陪你去'+p.destination,'walk');
  add('停下来聊聊','chat');
+ for(const {label,index} of availableTopics(bond))add(label,'topic',{index});
  const interest=favorite(p.seed);
  info.textContent+='\n爱好 · '+hobbies[interest].name+(bond?.souvenir&&bond.memory!==bond.souvenir?' · '+bond.souvenir:'');
  add((p.hobby===interest?'加入':'约对方一起')+hobbies[interest].action,'hobby',{index:interest});
@@ -2284,12 +2286,16 @@ function leaveClass(){
  leavingClass=true;plan('exit')
 }
 setInterval(()=>{if(!document.hidden&&/^district-[012]-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
-const daily=everyday({meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
+const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
   if(!data)return actions;
   if(selected?.peer&&selected.joinUntil&&group==='scene')
    actions.push({label:'加入旅伴 · '+hobbies[selected.hobby].name,command:{type:'leisure',op:'join',index:selected.hobby,alias:selected.alias,until:selected.joinUntil}});
+  if(selected?.activity&&group==='language'){
+   for(const {label,index} of availableTopics(data.me.streetBonds?.[selected.id]))
+    actions.push({label,command:{type:'outing',op:'topic',resident:selected.id,index}})
+  }
   if(selected?.activity&&group==='misconduct')actions.push({label:'拦住对方耽搁行程',command:{type:'outing',op:'interrupt',resident:selected.id}});
   if(selected?.activity&&group==='kind')actions.push({label:'停下来聊聊',command:{type:'outing',op:'chat',resident:selected.id}});
   if(selected?.activity&&group==='kind'&&data.me.servings)

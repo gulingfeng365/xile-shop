@@ -148,7 +148,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
   for(let i of [-1,1]){
     r(i*5-3,-11+i*phase,7,12,ink,2);r(i*5-4,-4+i*phase,9,5,'#583a2c',2);
-    if(i===style?.heldSide||style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='back'))continue;
+    if(i===style?.heldSide||style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='stretch'||style.gesture==='back'))continue;
     r(i*10-3,-23-i*phase,6,11,shirt,2);o(i*10,-12-i*phase,3,3,'#f3b477')
   }
   r(-9,-26,18,17,shirt,4);r(-7,-23,3,12,'#ffffff36');r(-11,-42,22,19,'#4f3125',7);
@@ -166,10 +166,12 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
     }
     if(style.gesture){
       const call=style.gesture==='call',back=style.gesture==='back',cheer=style.gesture==='cheer';
-      for(const side of back||cheer?[-1,1]:[1]){
-        const u=side*(call?13:cheer?16:back?11:20);
-        const v=call?-29:back?-26:cheer?-36+style.wave*5:-24+style.wave*6;
-        line(8*side,-20,side*14,-18,shirt,6);line(side*14,-18,u,v,shirt,5);
+      const stretch=style.gesture==='stretch',look=style.gesture==='look',point=style.gesture==='point';
+      for(const side of back||cheer||stretch?[-1,1]:[1]){
+        const u=side*(stretch?9+style.wave*4:look?10:point?26:call?13:cheer?16:back?11:20);
+        const v=stretch?-47+style.wave*2:look?-39:point?-21:call?-29:back?-26:cheer?-36+style.wave*5:-24+style.wave*6;
+        const elbow=stretch?-34:look?-26:point?-21:-18;
+        line(8*side,-20,side*14,elbow,shirt,6);line(side*14,elbow,u,v,shirt,5);
         if(call){r(9,-35,7,13,'#253145',2);r(10,-33,5,8,'#9ae2dc',1)}
         o(u,v,3,3,'#ffbc80')
       }
