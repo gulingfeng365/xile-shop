@@ -62,3 +62,7 @@
 ## 06:38 接续 · 背包自由挂单
 
 [候选 `d1b8659`](https://github.com/gulingfeng365/xile-shop/commit/d1b865900a0ba7464cf040b1651f69b954cf8e6f)（`integration/xl-freedom-direct-resale`）：原直挂单在界面和后端都卡在 100 联邦币；统一改为可精确记账的正整数，仍只出售已有库存，保留旧挂单、摊位和银行模式。隔离回归 4/4，实测两账户 125 元成交、转移一件、退款类失败不扣买家余额（卖家冻结）、撤价拒绝、重复请求只结算一次；源文件与 GitHub 一致。网页字段已改并过语法检查，未完成真实桌面和移动端走查；直挂单成交尚未消费到世界事件。未合并、未部署。下一步补可重复的入口浏览器用例，或继续接直挂单确认事件。
+
+## 06:58 接续 · 转售实际成交进入世界事件
+
+[候选 `6e3c002`](https://github.com/gulingfeng365/xile-shop/commit/6e3c0023b55887f5df1cb3b1efc294d746cd2301)：从现有两账户成交事务生成买方私有 `resale.purchased`；冻结失败无事件、重放不重复。旧零售指标只统计商店和实体摊位，处理游标通过转售记录但不计入零售金额。隔离联合 17/17；远端源码逐字核对。另已保存双会话桌面及移动视口测试 `CITY_NATIONAL=1 node tools/with-society-preview.mjs python tools/test-direct-resale.py`，静态解析通过；本轮Chromium包装器找不到可执行程序、Playwright 官方安装返回 HTTP 403，未产生浏览器验收或截图，托管预览已退出。后续等待可用浏览器执行该项，先继续不依赖它的社会玩法。未部署。
