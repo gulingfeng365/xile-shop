@@ -35,6 +35,10 @@ with sync_playwright() as pw:
                 choose(answer)
             choose('应聘')
             choose('我的')
+        elif os.getenv('GROCERY'):
+            dialog.locator('details button:has-text("下一页"):visible').first.click()
+            store=dialog.locator('details article:has-text("便利店")').first
+            store.locator('button:has-text("应聘店员")').click()
         else:
             dialog.locator('details button:has-text("应聘店员"):visible').first.click()
         choose('去单位')
@@ -49,6 +53,8 @@ with sync_playwright() as pw:
         choose('我的')
         choose('接班')
         duty=dialog.locator('button:visible').filter(has_text=re.compile('^(烘烤面包|准备午市套餐|补齐早餐货架|分拣当日鲜蔬|理货补架|走访服务家庭|受理经营申请|登记新办企业)$')).first
+        if os.getenv('GROCERY'):
+            assert duty.inner_text()=='补齐早餐货架'
         print(duty.inner_text(),flush=True)
         duty.click()
         dialog.get_by_text('任务已完成',exact=False).first.wait_for()
