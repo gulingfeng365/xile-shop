@@ -1317,10 +1317,12 @@
       "acceptance": "输出版本化 ID 对照和可复跑的唯一性、层级及重连报告；候选路网缺口保留，不把估算写成实测。",
       "created": "2026-12-16T20:04:43.296Z",
       "state": "已领取",
-      "delivery": "原 GEO 会话领取；继续 team/geo-v1 与 PR #25；隔离验收，不部署。",
+      "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
       "commit": null,
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
-      "evidence": [],
+      "evidence": [
+        "DISPATCH_LOG e560009b7abd4e01998c3aa18a6b2bf9 [已领取] 原 GEO 主代理在当前会话领取；沿用 team/geo-v1@a55711e9f95837103401fc258bec5079867f55d1 与 PR #25，仅隔离验收、不部署；任务基于 TASK_REGISTRY.json@8eb2d9e。"
+      ],
       "issues": "未验收；未授权生产。",
       "next": "核验全国行政区、聚居点及地块 ID 唯一性、层级与重连；对照 CITY-P010 乡村无路候选点；生成版本化对照和可复跑报告并更新 PR #25。"
     },
@@ -1340,11 +1342,15 @@
       "provides": [],
       "acceptance": "296 区汇总守恒、出生死亡与区际迁移可复算，重放不重复；农村住户缺数据保持未知。区分隔离夹具与正式源。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
-      "delivery": "已登记至共享任务中心，待原 Codex 领取；未直送",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
+      "state": "待审查",
+      "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
+      "commit": "abb97fa90f8c5513f6568e8b5de38eb47334407c",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/26",
+      "evidence": [
+        "DISPATCH_LOG ad0b58a304824cac90183bc1c491962a [已领取] MACRO 主代理在本会话确认领取；沿用 team/macro-v1 和 PR #26（当前头 c728345f948fb3f6585a59f004fed37189da4b59），按 XL-01-R2-MACRO 做隔离验收和夹具补足；不部署、不写生产。",
+        "DISPATCH_LOG 243d12816a214cd584c91fc22e9628de [正在开发] 复核了候选 GEO 输入与 PR #26；将增加显式 Demand 夹具，明确人数/住房单位，农村户数缺来源时为 null/unknown，并用 296 区隔离回归验证人口流量守恒与事件幂等。",
+        "DISPATCH_LOG 7313e516f2614b879d044a4e1ac910c0 [待审查] 隔离交付 commit abb97fa90f8c5513f6568e8b5de38eb47334407c 已推送 team/macro-v1 并更新 PR #26；宏观套件184/184通过，python tools/world/verify.py PASS。Demand夹具296区、25,000,000人守恒；ruralHouseholds=null/unknown，单位households，不从人口、住宅单元或选民推算；同seed出生死亡复算一致，区际迁移平衡且检查点重放幂等。ID仍为XL-GEO-1.0-rc1候选，待GEO稳定ID映射和SHARK验收；仅隔离，无生产变更。"
+      ],
       "issues": "未验收；未授权生产。",
       "next": "沿用 PR #26；先用已有对照开发夹具，待 GEO 核定后换成稳定 ID；给出 ruralHouseholds 口径和单位，不用选民数代替人口。关联 MACRO-P001/P009。"
     },
@@ -1366,11 +1372,13 @@
       "provides": [],
       "acceptance": "旧门牌仍可解析，同层交互可用，拆建迁移恰好一次，失败不丢住户和资金；输出复现命令、测试和回滚说明。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
-      "delivery": "已登记至共享任务中心，待原 Codex 领取；未直送",
+      "state": "已领取",
+      "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
       "commit": null,
-      "pr": null,
-      "evidence": [],
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
+      "evidence": [
+        "DISPATCH_LOG 1d3dbfd5ce2b4c76ab7032f151c1a025 [已领取] CITY 主代理认领第二轮隔离任务；沿用 team/city-v1@18a4a7a2ab59ecf1ef0d79001f556afff71e421f 与 PR #22；工作树 /workspace/team/city-v1。先在一个现有区验证 Place、旧门牌/楼层与入住迁移夹具；GEO、MACRO、SHARK-02 仍是跨队整合依赖。仅隔离验收，不部署、不写生产。"
+      ],
       "issues": "未验收；未授权生产。",
       "next": "沿用 PR #22；选现有、可复现的一个区，先以隔离夹具接 Place，联同 LIFE 验证旧档与入住；已建、规划、未知分别记录。关联 CITY-P001/P002/P006。"
     },
@@ -1390,11 +1398,13 @@
       "provides": [],
       "acceptance": "提供隐私正反对照和同一住户断线恢复、重复事件、失败回滚的隔离证据。只把实际达标项标为待审查。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
-      "delivery": "已登记至共享任务中心，待原 Codex 领取；未直送",
+      "state": "已领取",
+      "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
       "commit": null,
-      "pr": null,
-      "evidence": [],
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/23",
+      "evidence": [
+        "DISPATCH_LOG 138f144d0d5b4d4986d2b064ef09e913 [已领取] LIFE 主代理已在当前原对话领取；基线 handoff/six-teams-v1@8eb2d9e；继续 /workspace/xl-LIFE 的 team/life-v1@612d8cb 与 PR #23；仅隔离验收，不部署。先补隐私正反对照，再验证迁居幂等消费、断线恢复和失败回滚。"
+      ],
       "issues": "未验收；未授权生产。",
       "next": "沿用 PR #23。先补与 SHARK 可并行的旧档隐私对照；再为迁出/迁入实现幂等消费和离线恢复。不得先把客户端位置当作处罚依据。 与 CITY 共用夹具，双方不互为开发前置，最后共同验收。"
     },
@@ -1412,11 +1422,13 @@
       "provides": [],
       "acceptance": "交付中位帧时间、p95、最差朝向截图及触控回归；p95 未改善就明确，不减 NPC 或场景规模凑数字。",
       "created": "2026-12-16T20:04:43.296Z",
-      "state": "已分配",
-      "delivery": "已登记至共享任务中心，待原 Codex 领取；未直送",
+      "state": "已领取",
+      "delivery": "原队已在共享派发日志回执；未经过 SHARK 会话直送",
       "commit": null,
-      "pr": null,
-      "evidence": [],
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
+      "evidence": [
+        "DISPATCH_LOG 11fcade8f9f94333a882f5a37f6bffe5 [已领取] 当前对话主代理已领取；沿用 team/visual-v1 @e7a8b023 与 PR #24；开始仅限隔离验收，不部署、不写生产。"
+      ],
       "issues": "未验收；未授权生产。",
       "next": "沿用 PR #24；同一场景、设备、像素比和人车规模重复比较缓存前后，至少三轮 16 朝向；优先真机，有仿真要明示。"
     },
