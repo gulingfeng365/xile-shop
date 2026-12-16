@@ -1,6 +1,7 @@
 import {nextOfKin} from '../../site/city2d-routine.js';
 import {rosterEntry} from './workforce.mjs';
 import {resident,industries,towns} from '../../site/city2d-jobs.js';
+import {publicMemory} from './public-memory.mjs';
 export const conversations=['introduce','helpNeighbor','askFavor','introduceFriend','hireMentor'];
 function task(s,n){
  const npc=s.npcs[n],firm=Math.floor(n/5),f=s.firms[firm];
@@ -30,10 +31,6 @@ function meet(p,n){
 }
 function who(n){
  return resident(Math.floor(n/5),n%5).name
-}
-function publicMemory(npc){
- const result=npc.thanks?.startsWith('谢谢帮忙，')?npc.thanks.slice('谢谢帮忙，'.length,-1):undefined;
- return result&&npc.memory===result?'今天有件家事办妥了。':npc.memory
 }
 function guidance(s,p,n){
  const k=Math.floor(n/5),local=s.firms[k];

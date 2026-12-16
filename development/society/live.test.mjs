@@ -182,6 +182,16 @@ test('family care belongs to everyone, introductions and reciprocity remain pers
  advance(s,6*shiftMs);
  assert.equal(view(s,'lin').contacts[0].done,false)
 });
+test('legacy detailed help receipts stay private in public roster and contact views',()=>{
+ const s=create(0),secret='社区信心增加了';
+ s.npcs[30].thanks='谢谢帮忙，'+secret+'。';
+ s.npcs[30].memory=secret;
+ act(s,'stranger',{type:'introduce',resident:30});
+ const publicView=view(s,'stranger');
+ const contact=publicView.contacts.find(n=>n.index===30);
+ assert.equal(contact.memory,'今天有件家事办妥了。');
+ assert.ok(!JSON.stringify(publicView).includes(secret));
+});
 test('nearby people hear a confirmed dispute in the original room only, never a fabricated or stale report',async()=>{
  const e=setup(),db=e.XILE_DB,a=await guest(e.db),b=await guest(e.db);
  const point={room:'street',x:160,y:200,dispute:{kind:'scuffle'}};
