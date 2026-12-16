@@ -260,6 +260,59 @@
     "interpretation": "reproduced candidate-graph gaps; these do not show real-world roads, built schools, access failure, capacity, or an accepted service threshold",
     "pointAuditFile": "r2-city-p010-no-route-points.csv"
   },
+  "spaceQueryFixtures": {
+    "schemaVersion": "XL-GEO-SPACE-QUERY-FIXTURES-1",
+    "datasetVersion": "XL-GEO-1.0-rc1",
+    "sourceRevision": "29443bf41dfeb875bdc73ddce055bd716cdcbde9",
+    "coordinateFrame": "XL-KM-SE-1",
+    "status": "candidate; isolated query samples only",
+    "clockContext": {
+      "worldMs": 0,
+      "revision": 1,
+      "paused": false,
+      "rate": 50
+    },
+    "samples": [
+      {
+        "caseId": "YD-QL-04-interior-unique",
+        "purpose": "unique in-district match",
+        "pointEastSouthKm": [
+          205.802304,
+          256.11136
+        ],
+        "candidateSettlementId": "YD-QL-04/village/0003",
+        "expectedDistrictId": "YD-QL-04-D01",
+        "expectedCandidates": [
+          "YD-QL-04-D01"
+        ],
+        "expectedAmbiguous": false,
+        "boundaryClearanceKm": 16.425699234119325
+      },
+      {
+        "caseId": "YD-QL-04-shared-boundary-ambiguous",
+        "purpose": "shared district border must remain ambiguous",
+        "pointEastSouthKm": [
+          224.47986472029,
+          257.93255116351
+        ],
+        "candidateSettlementId": null,
+        "expectedDistrictId": null,
+        "expectedCandidates": [
+          "YD-QL-04-D01",
+          "YD-QL-04-D02"
+        ],
+        "expectedAmbiguous": true,
+        "sharedBoundaryDistrictIds": [
+          "YD-QL-04-D01",
+          "YD-QL-04-D02"
+        ]
+      }
+    ],
+    "limitations": [
+      "These coordinates are isolated tests against the candidate Space layer, not authoritative cadastral or production coordinates.",
+      "The event ID and Clock snapshot in the test are synthetic caller-supplied fixture values; Space does not create or advance a clock."
+    ]
+  },
   "checks": {
     "candidateSourceMetadata": "PASS",
     "administrativeIdsUnique": "PASS",
@@ -277,6 +330,7 @@
     "spatialIndexExactTileMembership": "PASS",
     "cityP010RuralNoRouteReproduced": "PASS",
     "cityP010CandidatePointsSpatiallyReconnected": "PASS",
+    "districtQueryFixturesPrepared": "PASS",
     "settlementAuditCounts": "PASS"
   },
   "limitations": [

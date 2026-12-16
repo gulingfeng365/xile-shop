@@ -11,6 +11,7 @@
 - 土地记账格没有源 ID 或地籍多边形；新候选键由坐标系、区 ID、4 km 格网索引确定，明确不是产权/地籍地块 ID。
 - 所有记录保留 `XL-GEO-1.0-rc1` 和基线 SHA。候选转权威需要之后提供明确来源和迁移映射。
 - 与基线身份集合对比：政区、聚居点、土地格新增/删除为 0。
+- GEO → CITY/MACRO 查询样本（XL-KM-SE-1，单位 km）：`YD-QL-04/village/0003` 中心 `(205.802304000000, 256.111360000000)` 唯一命中 `YD-QL-04-D01`；D01/D02 共边中点 `(224.479864720290, 257.932551163510)` 返回 `YD-QL-04-D01` 与 `YD-QL-04-D02` 两个候选区，保持歧义。两点均为候选数据隔离测试坐标，详见 `r2-district-query-fixtures.json`。
 
 ## 层级与空间重连
 
@@ -36,6 +37,7 @@
 
 ```sh
 python3 development/world/audit_geo_r2.py
+node --test development/world/space.test.mjs development/world/space.r2.test.mjs
 ```
 
 脚本只重建本报告目录下的 R2 对照表与报告，不改写 `design/world` 派生源数据。

@@ -48,6 +48,14 @@ def write_csv(path: Path, fields: list[str], rows: list[dict]):
         writer.writerows(rows)
 
 
+def line_components(geometry):
+    if geometry.geom_type in ('LineString', 'LinearRing'):
+        yield geometry
+    elif hasattr(geometry, 'geoms'):
+        for part in geometry.geoms:
+            yield from line_components(part)
+
+
 def source_cell_key(row):
     district_id, x, y, _allocations = row
     if not isinstance(x, (int, float)) or not isinstance(y, (int, float)) or not math.isfinite(x) or not math.isfinite(y):
@@ -213,6 +221,93 @@ def main():
         footprint_by_id[ident] = feature
     if set(settlement_by_id) != set(footprint_by_id):
         raise AssertionError('settlement and footprint IDs do not reconnect one-to-one')
+
+    # Stable isolated Space-query fixtures requested for CITY/MACRO handoff:
+    # one interior settlement center and one shared district boundary point.
+    focus_district_id = 'YD-QL-04-D01'
+    focus_district_geometry = geometry_by_area[focus_district_id]
+    interior_settlements = [row for row in settlements if row['districtId'] == focus_district_id]
+    if not interior_settlements:
+        raise AssertionError(f'no candidate settlement in fixture district {focus_district_id}')
+    interior_settlement = min(
+        interior_settlements,
+        key=lambda row: (-Point(row['center']).distance(focus_district_geometry.boundary), row['id']),
+    )
+    interior_point = Point(interior_settlement['center'])
+    interior_hits = sorted(
+        row['id'] for row in region_rows
+        if row['tier'] == 'district' and geometry_by_area[row['id']].covers(interior_point)
+    )
+    interior_clearance = interior_point.distance(focus_district_geometry.boundary)
+    if interior_hits != [focus_district_id] or interior_clearance <= 1e-6:
+        raise AssertionError('unique district fixture is not safely inside exactly one district')
+
+    focus_city_id = region_by_id[focus_district_id]['parentId']
+    focus_city_districts = sorted(
+        row['id'] for row in region_rows if row['tier'] == 'district' and row.get('parentId') == focus_city_id
+    )
+    shared_boundary_candidates = []
+    for index, left_id in enumerate(focus_city_districts):
+        for right_id in focus_city_districts[index + 1:]:
+            shared = geometry_by_area[left_id].boundary.intersection(geometry_by_area[right_id].boundary)
+            for segment in line_components(shared):
+                if segment.length <= 1e-6:
+                    continue
+                point = segment.interpolate(0.5, normalized=True)
+                touching = sorted(
+                    ident for ident in focus_city_districts
+                    if geometry_by_area[ident].boundary.distance(point) <= 1e-8
+                )
+                if touching == [left_id, right_id]:
+                    shared_boundary_candidates.append((segment.length, left_id, right_id, point))
+    if not shared_boundary_candidates:
+        raise AssertionError(f'no isolated shared district boundary in {focus_city_id}')
+    _length, boundary_left_id, boundary_right_id, boundary_point = max(
+        shared_boundary_candidates, key=lambda row: (row[0], row[1], row[2])
+    )
+    boundary_xy = [round(boundary_point.x, 12), round(boundary_point.y, 12)]
+    boundary_geometry_point = Point(boundary_xy)
+    boundary_candidates = sorted(
+        ident for ident in focus_city_districts
+        if geometry_by_area[ident].boundary.distance(boundary_geometry_point) <= 1e-8
+    )
+    if boundary_candidates != [boundary_left_id, boundary_right_id]:
+        raise AssertionError(f'boundary fixture candidates changed: {boundary_candidates}')
+
+    query_fixtures = {
+        'schemaVersion': 'XL-GEO-SPACE-QUERY-FIXTURES-1',
+        'datasetVersion': version,
+        'sourceRevision': BASELINE,
+        'coordinateFrame': frame,
+        'status': 'candidate; isolated query samples only',
+        'clockContext': {'worldMs': 0, 'revision': 1, 'paused': False, 'rate': 50},
+        'samples': [
+            {
+                'caseId': 'YD-QL-04-interior-unique',
+                'purpose': 'unique in-district match',
+                'pointEastSouthKm': [round(interior_point.x, 12), round(interior_point.y, 12)],
+                'candidateSettlementId': interior_settlement['id'],
+                'expectedDistrictId': focus_district_id,
+                'expectedCandidates': [focus_district_id],
+                'expectedAmbiguous': False,
+                'boundaryClearanceKm': interior_clearance,
+            },
+            {
+                'caseId': 'YD-QL-04-shared-boundary-ambiguous',
+                'purpose': 'shared district border must remain ambiguous',
+                'pointEastSouthKm': boundary_xy,
+                'candidateSettlementId': None,
+                'expectedDistrictId': None,
+                'expectedCandidates': boundary_candidates,
+                'expectedAmbiguous': True,
+                'sharedBoundaryDistrictIds': [boundary_left_id, boundary_right_id],
+            },
+        ],
+        'limitations': [
+            'These coordinates are isolated tests against the candidate Space layer, not authoritative cadastral or production coordinates.',
+            'The event ID and Clock snapshot in the test are synthetic caller-supplied fixture values; Space does not create or advance a clock.',
+        ],
+    }
 
     district_ids = {row['id'] for row in region_rows if row['tier'] == 'district'}
     city_ids = {row['id'] for row in region_rows if row['tier'] == 'city'}
@@ -548,6 +643,9 @@ def main():
     write_csv(OUT / 'r2-parent-closure.csv', closure_fields, closure_rows)
     no_route_fields = list(city_no_route_rows[0])
     write_csv(OUT / 'r2-city-p010-no-route-points.csv', no_route_fields, city_no_route_rows)
+    (OUT / 'r2-district-query-fixtures.json').write_text(
+        json.dumps(query_fixtures, ensure_ascii=False, indent=2) + '\n'
+    )
 
     checks = {
         'candidateSourceMetadata': 'PASS',
@@ -574,6 +672,7 @@ def main():
         'cityP010CandidatePointsSpatiallyReconnected': 'PASS' if not (
             no_route_index_misses or no_route_geometry_mismatches
         ) else 'FAIL',
+        'districtQueryFixturesPrepared': 'PASS' if len(query_fixtures['samples']) == 2 else 'FAIL',
     }
     checks['settlementAuditCounts'] = 'PASS' if not (
         point_outside_district or footprint_owner_mismatch or footprint_outside_district or settlement_city_mismatch
@@ -657,6 +756,7 @@ def main():
             'interpretation': 'reproduced candidate-graph gaps; these do not show real-world roads, built schools, access failure, capacity, or an accepted service threshold',
             'pointAuditFile': 'r2-city-p010-no-route-points.csv',
         },
+        'spaceQueryFixtures': query_fixtures,
         'checks': checks,
         'limitations': [
             'No authoritative land parcel or ownership source is present; candidate 4 km accounting-cell IDs are not parcel IDs in a cadastral sense.',
@@ -681,6 +781,7 @@ def main():
         '- 土地记账格没有源 ID 或地籍多边形；新候选键由坐标系、区 ID、4 km 格网索引确定，明确不是产权/地籍地块 ID。',
         '- 所有记录保留 `XL-GEO-1.0-rc1` 和基线 SHA。候选转权威需要之后提供明确来源和迁移映射。',
         f'- 与基线身份集合对比：政区、聚居点、土地格新增/删除为 {sum(v["addedCount"]+v["removedCount"] for v in continuity.values())}。',
+        '- GEO → CITY/MACRO 查询样本（XL-KM-SE-1，单位 km）：`YD-QL-04/village/0003` 中心 `(205.802304000000, 256.111360000000)` 唯一命中 `YD-QL-04-D01`；D01/D02 共边中点 `(224.479864720290, 257.932551163510)` 返回 `YD-QL-04-D01` 与 `YD-QL-04-D02` 两个候选区，保持歧义。两点均为候选数据隔离测试坐标，详见 `r2-district-query-fixtures.json`。',
         '',
         '## 层级与空间重连',
         '',
@@ -706,6 +807,7 @@ def main():
         '',
         '```sh',
         'python3 development/world/audit_geo_r2.py',
+        'node --test development/world/space.test.mjs development/world/space.r2.test.mjs',
         '```',
         '',
         '脚本只重建本报告目录下的 R2 对照表与报告，不改写 `design/world` 派生源数据。',
@@ -717,6 +819,7 @@ def main():
     print(f'hierarchyGroups={len(closure_rows)} maxClosureKm2={max_closure:.3g} spatialIndexMismatchTileLayers=0')
     print('CITY-P010 no-path=', {key: value['noRoadPathSettlementCount'] for key, value in city_no_route_summary.items()},
           'sourcePopulationWeight=', {key: value['geoCandidatePopulationWeightWithoutPath'] for key, value in city_no_route_summary.items()})
+    print(f'district fixtures={len(query_fixtures["samples"])} unique={interior_settlement["id"]} boundary={boundary_left_id}/{boundary_right_id}')
     print(f'Wrote R2 review artifacts to {OUT.relative_to(ROOT)}')
 
 
