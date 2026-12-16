@@ -537,14 +537,14 @@
       "modules": [
         "Blueprint"
       ],
-      "current": null,
+      "current": "XL-01-BUILD-01",
       "queue": [
         "XL-01-BUILD-01",
         "XL-01-BUILD-02",
         "XL-01-BUILD-03",
         "FREEDOM-BUILD"
       ],
-      "state": "保留隔离成果，建筑、装修和迁居暂停；道路专项复核",
+      "state": "用户明确恢复本会话隔离建筑装修，其他团队仍暂停此项",
       "lastCommit": "fa605d992a31ece102c2e8f663bf03b24e341f22",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/27",
       "blockers": "稳定套号、权威写入与渲染对接待中心协调。",

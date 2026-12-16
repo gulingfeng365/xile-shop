@@ -23,3 +23,7 @@
 - b8601c7 的 design/building/STORAGE_BENCHMARK.md 与 storage-results.json 保留 24 组合成负载的实测。后来添加的非默认套号映射表和试建图纸表未计入，勿据此外推全国库总量。迁移工具仅在隔离副本校验，不覆盖原库，不能用住宅两表替代银行和审计全库回滚。
 - 原有浏览器证据来自 tools/test-build.py、tools/test-build-site.py，鼠标与 Chromium 横屏触摸事件，未用物理手机。未完成真实产权、授权访客、正式施工结算、全套家具行为、多层室内装修联动、已在场客户端实时推送、防离线占用冲突与跨队整合。现有分支仅保留，不作 FREEDOM-BUILD 验收。
 - fa605d9 为道路专项，修复建筑边树木越过路缘和碰撞残留。独立复核用 CITY_NATIONAL=1 node --test tools/city2d-build-verge.test.mjs。代码可单独挑取，需与 CITY 的 region.js 及 LIFE 的道路几何比对。
+
+## 范围修订 · 2026-12-16 21:26 UTC
+
+用户在 BUILD 原会话明确回复「本对话继续建筑与装修开发，其他团队暂停」。因此只恢复本对话 XL-01-BUILD-01 和 XL-01-BUILD-02 的隔离开发。FREEDOM-BUILD 不领取，不要求其他团队启动建筑、装修或迁居，不改变 SHARK 的审核、整合和发布权限。上方暂停记录保留供核对顺序。
