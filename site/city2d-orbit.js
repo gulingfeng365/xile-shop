@@ -44,7 +44,7 @@ export function hitFace(faces,x,y,all=false){
  }
  if(all)return [...ids]
 }
-const homes=[
+export const homes=[
  ['home',156,170,200,96,0],['shop',640,175,276,115,1],
  ...southFronts.map(q=>[q.plotId,q.u,q.v,q.w,q.h,q.variant]),
  ['bus',296,142,86,64,1]
@@ -58,11 +58,13 @@ function face(c,fill,p){
  c.lineWidth=.85;c.strokeStyle='#593f2f66';c.stroke()
 }
 function rect(c,k,...args){c.fillStyle=k;c.fillRect(...args)}
+const originalRows={school:3,bank:2,shop:1,home:1};
+export const floorCount=lot=>lot.tower?.floors??lot.levels??originalRows[lot.plotId]??Math.max(1,Math.floor(lot.h/57));
 function side(c,w,h,lot,k,back,night){
  const [wall,roof,accent,dark,glass]=k;
  rect(c,wall,0,-h,w,h);rect(c,dark,0,-9,w,9);
- const tower=lot.tower,originalRows={school:3,bank:2,shop:1,home:1};
- const rows=tower?tower.floors:lot.levels??originalRows[lot.plotId]??Math.max(1,Math.floor(h/57)),rh=(h-13)/rows;
+ const tower=lot.tower;
+ const rows=floorCount(lot),rh=(h-13)/rows;
  const count=Math.max(1,Math.floor(w/(tower?20:35))),gap=w/count;
  for(let j=0;j<rows;j++){
   const y=-h+j*rh;
@@ -88,7 +90,7 @@ export function facadeHeight(lot){
  if(!lot.levels||lot.tower)return lot.h;
  return Math.round((lot.use==='retail'?118:94)+(lot.levels-1)*storeyHeight(lot))
 }
-function footprint(lot){
+export function footprint(lot){
  if(lot.plotId==='bus')return 32;
  if(lot.tower)return lot.depth??lot.footprint??122;
  if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);

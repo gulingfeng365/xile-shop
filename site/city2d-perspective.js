@@ -1,4 +1,11 @@
-import {coreStops,furniture,shelves,trees} from './city2d-geometry.js';
+import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js';
+import {groundPitch,heightFactor} from './city2d-projection.js';
+import {metre,localLane} from './city2d-grid.js';
+import {storeyMetres} from './city2d-towers.js';
+import {roadCenter} from './city2d-streets.js';
+import {section} from './city2d-corridors.js';
+import {spineHalf} from './city2d-network.js';
+import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 
@@ -7,6 +14,14 @@ const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
 const canvasColor='#dab987';
 const near=5;
 
+// The street artwork already contains vertical projection. Undo it exactly
+// once in eye space. Ground dimensions always remain in national map units.
+const rise=heightFactor(groundPitch);
+export function buildingSolid(tile,lot){
+ const levels=floorCount(lot),depth=footprint(lot);
+ const height=lot.tower?levels*metre*storeyMetres(lot):facadeHeight(lot)/rise;
+ return {x:tile.x+lot.u-lot.w/2,y:tile.y+lot.v-depth,width:lot.w,depth,height,levels}
+}
 function clip(points){
  const result=[];
  for(let i=0;i<points.length;i++){
@@ -59,7 +74,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const travel=Math.hypot(x-(lastActorX??x),y-(lastActorY??y));
   lastActorX=x;lastActorY=y;steps+=travel*.13;
   walking+=(Math.min(1,travel/3)-walking)*.27;
-  const eye=29+walking*Math.sin(steps*2)*1.3;
+  const eye=1.56*metre+walking*Math.sin(steps*2)*1.3;
   const horizon=h*.45;
   const lens=Math.min(w*.91,h*1.28),c=Math.cos(heading),s=Math.sin(heading);
   const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)];
@@ -73,7 +88,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   ctx.fillStyle=indoor?roomGround(room):night?'#777d6f':'#b5bc88';
   ctx.fillRect(0,horizon,w,h-horizon);
   const queue=[];
-  function face(vertices,color,edge=null,ground=false){
+  function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
      camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))return;
@@ -81,12 +96,13 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    const depth=visible.reduce((sum,p)=>sum+p[2],0)/visible.length;
    const points=visible.map(project);
    const draw=()=>polygon(ctx,points,color,edge);
-   if(ground)draw();else queue.push({depth,draw});
+   if(ground)draw();else queue.push({depth:wallDepth??depth,draw});
+   return depth;
   }
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
    if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
@@ -95,26 +111,47 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    for(let i=0;i<4;i++){
     if(i===0&&y>v||i===1&&x<u+wid||i===2&&y<v+dep||i===3&&x>u)continue;
     const [a,b]=points[i],[e,g]=points[(i+1)%4];
-    face([[a,b,floor],[e,g,floor],[e,g,f],[a,b,f]],i%2?color:color,'#614c3a55');
-    if(!roof)continue;
-    const length=Math.hypot(e-a,g-b);
-    const count=Math.max(1,Math.floor(length/47));
-    const storeys=Math.min(9,Math.max(1,Math.floor(tall/24)));
-    for(let column=0;column<count;column++){
-     const q=(column+.3)/count,r=(column+.68)/count;
-     for(let level=0;level<storeys;level++){
-      const sill=9+level*(tall-8)/storeys;
-      const high=sill+Math.min(13,tall/3);
-      if(high>tall-4)continue;
-      const outward=0.3;
-      const nx=(g-b)/length*outward,ny=(a-e)/length*outward;
-      const corner=(k,z)=>[a+(e-a)*k+nx,b+(g-b)*k+ny,z+floor];
-      face([corner(q,sill),corner(r,sill),corner(r,high),corner(q,high)],
-       night?'#f7d59b':'#6d9897','#4c625b');
+    const distance=face([[a,b,floor],[e,g,floor],[e,g,f],[a,b,f]],color,'#614c3a55');
+    if(!roof||distance==null)continue;
+    // Bind facade details to their wall. Independently depth-sorting each
+    // pane can bury half of the window grid at an oblique viewing angle.
+    const length=Math.hypot(e-a,g-b),columns=Math.max(1,Math.floor(length/58));
+    const point=(k,z)=>[a+(e-a)*k,b+(g-b)*k,z+floor];
+    const panel=(l,r,lo,hi,tint,edge)=>face([point(l,lo),point(r,lo),point(r,hi),point(l,hi)],tint,edge,false,distance);
+    panel(0,1,0,6,'#996d53');
+    const step=tall/storeys;
+    const visible=Math.min(storeys,1+Math.ceil((eye+horizon*(q[2]+radius)/lens)/step));
+    for(let level=0;level<visible;level++){
+     const bottom=step*level,lo=bottom+step*.24,hi=bottom+step*.75;
+     panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');
+     for(let j=0;j<columns;j++){
+      const l=(j+.19)/columns,r=(j+.81)/columns;
+      if(!level&&i===2&&l<.5+21/length&&r>.5-21/length)continue;
+      panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
+      panel(l,r,lo-3,lo,'#ffedca');
+      if(distance<420){
+       const mid=(l+r)/2;
+       panel(mid-1/length,mid+1/length,lo,hi,'#f8e9c9');
+       panel(l,r,hi-6,hi-4,'#f8e9c9')
+      }
      }
+    }
+    if(i===2){
+     const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);
+     panel(.5-half,.5+half,0,door,'#4e443b');
+     panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');
+     for(const j of [-1,1]){
+      const mid=.5+j*.42*half;
+      panel(mid-.34*half,mid+.34*half,door*.28,door*.89,'#a5c9bd');
+      panel(mid-.34*half,mid+.34*half,door*.41,door*.45,'#ebd195')
+     }
+     panel(.5-half*1.2,.5+half*1.2,door,door+4,'#ffdb93')
     }
    }
    if(roof){
+    if(storeys>=4){
+     face(points.map(([a,b])=>[a,b,f]),roof);return
+    }
     const ridge=v+dep*.5,peak=f+Math.min(24,dep*.26);
     face([[u,v,f],[u+wid,v,f],[u+wid,ridge,peak],[u,ridge,peak]],roof,'#594c3a66');
     face([[u,ridge,peak],[u+wid,ridge,peak],[u+wid,v+dep,f],[u,v+dep,f]],roof,'#594c3a66');
@@ -125,16 +162,42 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function tree(u,v,style){
    const q=view(u,v,0);
    if(q[2]<near||q[2]>780||Math.abs(q[0])>q[2])return;
-   const base=project(q),groundScale=lens/q[2],ht=31+style*5;
+   const base=project(q),groundScale=lens/q[2],ht=65+style*12;
    queue.push({depth:q[2],draw(){
     ctx.save();ctx.translate(...base);ctx.scale(groundScale,groundScale);
     ctx.fillStyle='#74543d';ctx.fillRect(-1.8,-ht,3.6,ht);
     const amber=style===1;
-    for(const [u,v,r,color] of [[-8,-ht,10,amber?'#d89a3f':'#849758'],[8,-ht-4,11,amber?'#edac55':'#a5aa58'],[0,-ht-12,11,amber?'#f4c46b':'#aeba71']]){
+    for(const [u,v,r,color] of [[-16,-ht,24,amber?'#d89a3f':'#849758'],[16,-ht-4,25,amber?'#edac55':'#a5aa58'],[0,-ht-23,26,amber?'#f4c46b':'#aeba71']]){
      ctx.fillStyle=color;ctx.beginPath();ctx.arc(u,v,r,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
    }});
+  }
+  function streetGround(tile){
+   const end=560+tile.dy;
+   const lane='#6d7773',curb='#f9e1b7',stripe='#f3cd80';
+   function strip(vertical,start,end,sectionAt){
+    const point=(d,n)=>[tile.x+(vertical?n:d),tile.y+(vertical?d:n),.1];
+    for(let a=start;a<end;a+=48){
+     const b=Math.min(end,a+48),[i,r]=sectionAt(a),[j,s]=sectionAt(b);
+     const band=(l,h,u,v,k)=>face([point(a,i+l),point(a,i+h),point(b,j+v),point(b,j+u)],k,null,true);
+     band(-r-4,r+4,-s-4,s+4,curb);
+     band(-r,r,-s,s,lane);
+     if(Math.floor(a/48)%2===0)band(-2,2,-2,2,stripe)
+    }
+   }
+   const cy=tile.dy+280,closed=tile.network?.closed;
+   if(!tile.place?.promenade)strip(true,closed<0?cy:0,closed>0?cy:end,
+    v=>[roadCenter(tile,v),tile.network?.spine?spineHalf(tile,v):localLane]);
+   strip(false,0,840,u=>{
+    if(!tile.avenue)return [cy,localLane];
+    const {mid,half}=section(tile.avenue,u);
+    return [mid,half]
+   });
+   for(const side of [-1,1])for(let k=-3;k<=3;k++){
+    const x=roadCenter(tile,cy)+side*(tile.network?.spine?174:100);
+    rectangle(tile.x+x-15,tile.y+cy+k*18-5,30,10,'#ffefd2',.15)
+   }
   }
   if(indoor){
    const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
@@ -153,25 +216,15 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      if(!tile)continue;
      const u=tile.x,v=tile.y;
      rectangle(u,v,840,560+tile.dy,canvasColor);
-     const road=v+tile.dy+254;
-     rectangle(u,road,840,62,'#657479',.1);
-     rectangle(u+388,v,64,560+tile.dy,'#657479',.2);
-     for(let n=0;n<840;n+=58)rectangle(u+n,road+31,26,2,'#e5cc91',.25);
-     for(let n=0;n<550+tile.dy;n+=54)rectangle(u+419,v+n,2,24,'#e5cc91',.3);
+     streetGround(tile);
      if(tile.water){
       const [a,b,rx,ry]=tile.water;
       face(Array.from({length:24},(_,i)=>[u+a+rx*Math.cos(i*Math.PI/12),v+b+ry*Math.sin(i*Math.PI/12),.35]),'#79b3ad',null,true);
      }
-     if(!tile.key){
-      for(const [id,stop] of Object.entries(coreStops)){
-       if(id==='bus')continue;
-       const [a,b,wid,dep]=stop[4],k=['home','school','shop','bank'].indexOf(id);
-       boxShape(a,b,wid,dep,39+k*8,walls[k],roofs[k]);
-      }
-     }else for(const lot of tile.lots){
-      if(!lot.use)continue;
-      const a=lot.u-lot.w/2,b=lot.v-lot.h,look=lot.id%walls.length;
-      boxShape(u+a,v+b,lot.w,lot.h,lot.tower?Math.min(280,lot.tower.floors*9):34+lot.h*.24,walls[look],roofs[look]);
+     for(const lot of tile.key?tile.lots:homes){
+      if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
+      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
+      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels)
      }
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
@@ -182,7 +235,9 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
    const base=project(q),scale=lens/q[2];
    queue.push({depth:q[2]-.1,draw(){
-    ctx.save();ctx.translate(...base);ctx.scale(scale,scale);
+    ctx.save();ctx.translate(...base);ctx.scale(scale/rise,scale/rise);
+    // Two people can pass closer than a metre at busy doors.
+    ctx.globalAlpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)));
     figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,entity.dir,entity);
     ctx.restore()
    }});
