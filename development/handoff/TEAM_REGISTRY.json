@@ -544,8 +544,8 @@
         "XL-01-BUILD-03",
         "FREEDOM-BUILD"
       ],
-      "state": "原会话继续隔离建筑装修，PR #27 待复验，未向他队派工",
-      "lastCommit": "71e55cf8c5cfc81a991dc4993621551d24658abc",
+      "state": "隔离装修及试建子集待审查，PR #27 未合并未发布",
+      "lastCommit": "62cfb7361dcaa4592f11ca5869d5caaf3b385696",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/27",
       "blockers": "稳定套号、权威写入与渲染对接待中心协调。",
       "base": "dc73b569e202a1ab5934df95b702a7da2d788714",
