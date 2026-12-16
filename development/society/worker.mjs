@@ -1,3 +1,4 @@
+import {recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {presence} from './presence.mjs';
@@ -82,7 +83,11 @@ export async function processWorld(env,user=null,command=null,focus){
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE room=? AND actor<>? AND vehicle=0 AND seen>? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 64',
       room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
     }
+    const captureEvents=env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated';
+    const employee=captureEvents&&command.type==='quit'?s.people[user]:null;
+    const previousJob=employee?{firm:employee.firm,role:employee.role}:null;
     delta=act(s,user,command,(actor,amount)=>{payout={actor,amount}},at,peers);
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){

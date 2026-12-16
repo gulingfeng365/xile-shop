@@ -1,6 +1,7 @@
 // SHARK-03: internal only. LIFE supplies a server-witnessed event, not browser JSON.
 // The caller resolves both Actor bindings and the session on each invocation.
 // No new entity table, raw speech log, public roster mutation or AI call.
+import {projectRelationship} from '../freedom/mind/relationship.mjs';
 import {readState,writeState} from '../society/storage.mjs';
 import {hash} from '../society/worker.mjs';
 import {profile} from '../../site/city2d-reactions.js';
@@ -64,8 +65,12 @@ export async function remember(ctx,e){
   const relation=Math.min(10,trust+Number(!uncertain&&m.intent==='offer'));
   const intent=uncertain?'clarify':m.intent==='refusal'?'respect-boundary':
    m.intent==='request'&&relation<2&&profile(resident).impulse<.32?'consider':'acknowledge';
+  // Existing receipt lookup deduplicates all prior event IDs, not only the
+  // immediately previous event. Unclear speech does not update the profile.
+  const relationship=uncertain?prev?.relationship:projectRelationship(prev?.relationship,{
+   eventId:e.eventId,from:npc.personId,to:ctx.viewer.personId,worldMs:e.worldMs,kind:'conversation'});
   const mind={version:1,sourceRevision:e.sourceRevision,eventId:e.eventId,worldMs:e.worldMs,
-   personId:npc.personId,visibility:'private',relation,intent};
+   personId:npc.personId,visibility:'private',relation,intent,...(relationship?{relationship}:{})};
   const version=row.version+1;
   try{
    await db.batch([db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
