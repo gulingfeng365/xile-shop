@@ -72,7 +72,15 @@
       "state": "第一轮隔离回归完成，待跨队集成；未部署",
       "lastCommit": "9668cc4c329a16e5cc03f81a17854769d046e0cc",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/21",
-      "blockers": "主代理模型无法从当前工具核实；五队未登记可续发会话。正式身份映射、法案执行、合作账本一致、跨队集成未验。"
+      "blockers": "主代理模型无法从当前工具核实；五队未登记可续发会话。正式身份映射、法案执行、合作账本一致、跨队集成未验。",
+      "briefTasks": [
+        "SHARK-01",
+        "SHARK-02",
+        "SHARK-03",
+        "SHARK-04",
+        "SHARK-05",
+        "SHARK-06"
+      ]
     },
     {
       "id": "GEO",
@@ -148,7 +156,15 @@
       "state": "第二轮已领取；稳定 ID 对照待提交。",
       "lastCommit": "a55711e9f95837103401fc258bec5079867f55d1",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/25",
-      "blockers": "候选边界、分区、产业和地质仍待跨队审查；坡度/桥隧需工程复核，保护区边界和海域索引缺失。根代理实际模型/effort不由工具暴露；六名子代理配置 gpt-6-luna/max，实际并发6。"
+      "blockers": "候选边界、分区、产业和地质仍待跨队审查；坡度/桥隧需工程复核，保护区边界和海域索引缺失。根代理实际模型/effort不由工具暴露；六名子代理配置 gpt-6-luna/max，实际并发6。",
+      "briefTasks": [
+        "GEO-01",
+        "GEO-02",
+        "GEO-03",
+        "GEO-04",
+        "GEO-05",
+        "GEO-06"
+      ]
     },
     {
       "id": "CITY",
@@ -243,7 +259,15 @@
       "lastCommit": "8c26a95193e398327c51acca2991e62ae5a6af22",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
       "blockers": "全国实际建筑库存/区级 Place crosswalk 缺失；乡村 Demand 缺 ruralHouseholds；SHARK PR21 无施工授权与结算/退款 Receipt 写口；入住迁移及全量道路连通需 LIFE/GEO 联调。Place capacity 与 occupancy 在来源缺失时显式未知。",
-      "modelVerification": "六名子代理使用已接受的 gpt-6-luna / max spawn overrides，任务期间六并发槽均启动；运行时模型标签不可见。主代理实际模型/session/effort 不能由当前工具核实。"
+      "modelVerification": "六名子代理使用已接受的 gpt-6-luna / max spawn overrides，任务期间六并发槽均启动；运行时模型标签不可见。主代理实际模型/session/effort 不能由当前工具核实。",
+      "briefTasks": [
+        "CITY-01",
+        "CITY-02",
+        "CITY-03",
+        "CITY-04",
+        "CITY-05",
+        "CITY-06"
+      ]
     },
     {
       "id": "MACRO",
@@ -276,7 +300,15 @@
       "state": "第二轮候选已推送，PR #26 待审查；正式数据接口未接通。",
       "lastCommit": "abb97fa90f8c5513f6568e8b5de38eb47334407c",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/26",
-      "blockers": "旧合成人口、选民数和投票站数都不能替代人口。候选经济收据与正式账本的单位和重放边界待核。"
+      "blockers": "旧合成人口、选民数和投票站数都不能替代人口。候选经济收据与正式账本的单位和重放边界待核。",
+      "briefTasks": [
+        "MACRO-01",
+        "MACRO-02",
+        "MACRO-03",
+        "MACRO-04",
+        "MACRO-05",
+        "MACRO-06"
+      ]
     },
     {
       "id": "LIFE",
@@ -382,7 +414,15 @@
       "state": "第二轮已领取；隐私回归与迁居消费端尚待第二轮交付。",
       "lastCommit": "612d8cbc67720d20cc1033e23012ce67a230537a",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/23",
-      "blockers": "LIFE-01：摄像头仍依赖客户端位置，完整驾驶物理与申诉流程待后续；LIFE-04：监护关系与权威 Actor pending 存储缺少正式接口；LIFE-05：bank_events 单位映射未确认；LIFE-06：缺 SHARK 正式统一通知契约。主代理公开会话 ID/实际模型标签不由当前工具暴露；六名子代理按 gpt-6-luna/max 配置并发执行，运行时标签不可核验。"
+      "blockers": "LIFE-01：摄像头仍依赖客户端位置，完整驾驶物理与申诉流程待后续；LIFE-04：监护关系与权威 Actor pending 存储缺少正式接口；LIFE-05：bank_events 单位映射未确认；LIFE-06：缺 SHARK 正式统一通知契约。主代理公开会话 ID/实际模型标签不由当前工具暴露；六名子代理按 gpt-6-luna/max 配置并发执行，运行时标签不可核验。",
+      "briefTasks": [
+        "LIFE-01",
+        "LIFE-02",
+        "LIFE-03",
+        "LIFE-04",
+        "LIFE-05",
+        "LIFE-06"
+      ]
     },
     {
       "id": "VISUAL",
@@ -470,7 +510,15 @@
       "state": "第二轮已领取；车站和触屏复测待第二轮交付。",
       "lastCommit": "e7a8b023f5e2cf8ddf51c0e4603d7bf27c7eda37",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/24",
-      "blockers": "桌面16朝向平均帧间隔没有改善证据（37.94→38.49ms；p95 47.77→48.17ms），第10朝向修改后p95为83ms；VISUAL-03骨骼姿态适配器仍未接入街道Canvas人物，需后续真实角色联调。手机仅Headless触屏仿真；未降低城市规模/NPC/玩法。第一人称继续暂停上线。"
+      "blockers": "桌面16朝向平均帧间隔没有改善证据（37.94→38.49ms；p95 47.77→48.17ms），第10朝向修改后p95为83ms；VISUAL-03骨骼姿态适配器仍未接入街道Canvas人物，需后续真实角色联调。手机仅Headless触屏仿真；未降低城市规模/NPC/玩法。第一人称继续暂停上线。",
+      "briefTasks": [
+        "VISUAL-01",
+        "VISUAL-02",
+        "VISUAL-03",
+        "VISUAL-04",
+        "VISUAL-05",
+        "VISUAL-06"
+      ]
     },
     {
       "id": "BUILD",
@@ -501,7 +549,12 @@
       "pr": null,
       "blockers": "稳定套号、权威写入与渲染对接待中心协调。",
       "base": "dc73b569e202a1ab5934df95b702a7da2d788714",
-      "target": "integration/xl-01"
+      "target": "integration/xl-01",
+      "briefTasks": [
+        "XL-01-BUILD-01",
+        "XL-01-BUILD-02",
+        "XL-01-BUILD-03"
+      ]
     }
   ]
 }

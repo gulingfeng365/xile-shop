@@ -21,7 +21,8 @@ for team,row in teams.items():
     owned={k for k,t in tasks.items() if t['team']==team}
     require(len(queue)==len(owned) and set(queue)==owned,'任务归属异常')
     # 原接管岗位和分批新增任务共享队列，后续派发仅需登记到中心。
-    initial=[k for k in queue if k.startswith(team+'-')] or queue
+    initial=row.get('briefTasks', queue)
+    require(initial and set(initial)<=owned and len(set(initial))==len(initial),'初始岗位异常')
     require(any(all(k in brief for k in initial) for brief in briefs),'岗位缺失')
 events=load('DISPATCH_LOG')['events']
 seen=set()
