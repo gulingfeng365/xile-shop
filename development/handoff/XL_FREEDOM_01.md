@@ -66,3 +66,7 @@
 ## 06:58 接续 · 转售实际成交进入世界事件
 
 [候选 `6e3c002`](https://github.com/gulingfeng365/xile-shop/commit/6e3c0023b55887f5df1cb3b1efc294d746cd2301)：从现有两账户成交事务生成买方私有 `resale.purchased`；冻结失败无事件、重放不重复。旧零售指标只统计商店和实体摊位，处理游标通过转售记录但不计入零售金额。隔离联合 17/17；远端源码逐字核对。另已保存双会话桌面及移动视口测试 `CITY_NATIONAL=1 node tools/with-society-preview.mjs python tools/test-direct-resale.py`，静态解析通过；本轮Chromium包装器找不到可执行程序、Playwright 官方安装返回 HTTP 403，未产生浏览器验收或截图，托管预览已退出。后续等待可用浏览器执行该项，先继续不依赖它的社会玩法。未部署。
+
+## 07:18 接续 · 街坊实际受助后的关系记忆
+
+[候选 `b2abf92`](https://github.com/gulingfeng365/xile-shop/commit/b2abf926501a24ed22c3712cacfe10880f7710ed)（`integration/xl-freedom-neighbor-memory`）：现有帮街坊事务成功后才生成私有事件，以现有街坊编号和账户主体记录 NPC→协助者单向熟悉、好感与信任；不虚增履约或尊敬。行动、事件和关系在同一事务，履历顺序和幂等沿用已有回执；注入保存失败、过期请求都不改变状态。关系内部字段不进入网页响应。关系/事件隔离 9/9，远端文件已核对。未把这些数值合并到独立短信记忆、替代旧交情或改写 NPC 的行为，未部署；下一项可在当前分支用受助记忆影响一个原有寻求帮助的决策，保留体力、工作和预算约束。
