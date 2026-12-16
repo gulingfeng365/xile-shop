@@ -336,6 +336,60 @@
       "evidence": "已领取交通/空间索引审计，由 /root/geo06_transport_index 执行，隔离分支 team/geo-06-transport-index；配置 gpt-6-luna/max。",
       "previous": null,
       "at": "2026-12-16T17:23:32.051082+00:00"
+    },
+    {
+      "id": "2e9eff19a70c49cfb52a65d962203167",
+      "by": "GEO",
+      "task": "GEO-01",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo01_boundary 已启动，按单岗分支进行边界与行政拓扑检查，无派生数据手改。",
+      "previous": "637954b632a24feb8b67a98dd9cdbdda",
+      "at": "2026-12-16T17:24:55.251735+00:00"
+    },
+    {
+      "id": "906692792d9c47c6b48cfe8dd0c2d93d",
+      "by": "GEO",
+      "task": "GEO-02",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo02_settlements 已启动，按单岗分支进行 JSON/点位审计；几何依赖由根代理核验。",
+      "previous": "15b9f2a3b8a4498ba3e6f809c784a9ed",
+      "at": "2026-12-16T17:24:55.291861+00:00"
+    },
+    {
+      "id": "2ed1ae2ec81242afa0ec33568205a4a1",
+      "by": "GEO",
+      "task": "GEO-03",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo03_terrain 已启动，按单岗分支进行地形/地质连续性与特殊地貌检查。",
+      "previous": "906409e47b2f4e7b8e7208d8ace2f567",
+      "at": "2026-12-16T17:24:55.336260+00:00"
+    },
+    {
+      "id": "678d156dd568407b9b4b1ee2c200ffdf",
+      "by": "GEO",
+      "task": "GEO-04",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo04_hydrology 已启动，按单岗分支进行河网逆坡/汇流/海岸检查。",
+      "previous": "6411730c86c341089ec91199c6871786",
+      "at": "2026-12-16T17:24:55.379355+00:00"
+    },
+    {
+      "id": "cfee3b0727db458298e251f2a1fa4d2a",
+      "by": "GEO",
+      "task": "GEO-05",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo05_ecology 已启动，按单岗分支进行七类土地闭合与适宜性检查。",
+      "previous": "e7c9aa466e7d4e319945565cdfaba121",
+      "at": "2026-12-16T17:24:55.415425+00:00"
+    },
+    {
+      "id": "95a6b3ed555f4f01802dfaf098fd0556",
+      "by": "GEO",
+      "task": "GEO-06",
+      "state": "正在开发",
+      "evidence": "子代理 /root/geo06_transport_index 已启动，按单岗分支进行坐标、线路及空间索引检查。",
+      "previous": "aa3908792b4a47ffa5ffe8bd67939752",
+      "at": "2026-12-16T17:24:55.461175+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
