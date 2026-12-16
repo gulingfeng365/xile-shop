@@ -176,7 +176,7 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
    strip(-66,132,'#c7af89');strip(-60,120,'#736950');
   }
   strip(-54,108,'#887c70');
-  for(let j=Math.ceil((a+distance)/spacing)*spacing-distance;j+6<b;j+=spacing)
+  for(let j=Math.ceil((a+distance)/spacing)*spacing-distance;j<b;j+=spacing)
    box(c,j,-sleeper/2,6,sleeper,'#554c44');
   for(const v of [-railCentre,railCentre]){
    strip(v-railHead/2,railHead,'#dad6c7');
@@ -184,7 +184,7 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
   }
   if(bridge){
    strip(-66,6,cream);strip(50,5,cream);
-   for(let j=Math.ceil((a+distance)/210)*210-distance;j+16<b;j+=210)box(c,j,55,16,10,sun);
+   for(let j=Math.ceil((a+distance)/210)*210-distance;j<b;j+=210)box(c,j,55,16,10,sun);
   }else{
    for(const d of [-1,1]){
     strip(d*59-1,2,'#544b39');
@@ -207,7 +207,33 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
 }
 // Use short chords with common absolute sleeper spacing. A train and a
 // pedestrian looking at the same place see identical ties and support piers.
-export function paintAlignment(c,r,surface,piers){
+// A recessed road has two separate mouths. Skew them to the railway
+// bearing so that both shadow and retaining walls follow the carriageway.
+function roadCut(c,{x,y,axis,vertical,half},rise){
+ const a=axis-(vertical?Math.PI/2:0);
+ const k=Math.cos(a)/Math.sin(a),edge=(78+52*rise)/Math.abs(Math.sin(a));
+ c.save();c.translate(x,y);
+ if(vertical)c.rotate(Math.PI/2);
+ c.transform(1,0,k,1,0,0);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);c.translate(edge,0);
+  for(let n=0;n<9;n++)box(c,n*10,-half,10.5,2*half,'rgba(26,38,40,'+(.54-.06*n)+')');
+  for(const d of [-1,1]){
+   c.save();c.scale(1,d);
+   poly(c,'#796e5c',-5,half-9,89,half-3,89,half+4,-5,half+5);
+   box(c,-5,half,99,4,'#f0deb6');
+   box(c,-4,half-12,14,18,'#b1aa98');
+   for(const q of [0,6])box(c,q,half-11,3,12,'#eeb43e');
+   c.restore()
+  }
+  box(c,-4,-half,10,half*2,'#484840');
+  box(c,-3,-half,4,half*2,'#f2dfb4');
+  c.restore()
+ }
+ c.restore()
+}
+export function paintAlignment(c,r,surface,piers,underpasses=[]){
+ for(const q of underpasses)roadCut(c,q,r.grade(q.t).rise);
  for(const [lo,hi] of surface){
   for(let a=lo,b;a<hi;a=b){
    b=Math.min(hi,(Math.floor(a/144)+1)*144);
@@ -222,7 +248,7 @@ export function followTrain(c,route,vehicle){
  const {x,y,axis,distance,color,focus=0,surface=[[-3600,3600]],bore=[],piers=[],
   alignment,at,direction=1}=route;
  const tunnel=bore.length>0;
- if(alignment&&!tunnel)paintAlignment(c,alignment,surface,piers);
+ if(alignment&&!tunnel)paintAlignment(c,alignment,surface,piers,route.underpasses);
  else railDeck(c,x,y,axis,distance,surface,bore,piers);
  const backward=Math.sin(axis+(c.orbit||0))>0;
  for(let k=0;k<cars;k++){

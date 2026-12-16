@@ -139,3 +139,24 @@ test('Chainage, curvature, reverse travel and grades remain consistent along eve
   }
  }
 });
+
+test('Skew crossings follow the street centre and covered roads have no duplicate mouth',()=>{
+ const r=railAxes[0],s=31000;
+ const p=r.at(s);
+ const tile={x:p.x-420,y:p.y-280,dy:0,lots:[]};
+ const sample=()=>railProfile(r,[tile],s-1200,s+1200);
+ const {underpasses}=sample();
+ assert.equal(underpasses.length,2);
+ for(const pass of underpasses){
+  assert.ok(Math.abs(pass.t-s)<1);
+  assert.ok(pass.reach>pass.half)
+ }
+ tile.place={bend:46};
+ const turn=sample().underpasses.find(q=>q.vertical);
+ assert.ok(Math.abs(turn.x-tile.x-roadCenter(tile,turn.y-tile.y))<1);
+ tile.lots.push({u:420,v:330,w:300,use:'civic'});
+ assert.equal(sample().underpasses.length,0);
+ const b=r.at((r.bridges[0].start+r.bridges[0].end)/2);
+ const elevated=railProfile(r,[{...tile,lots:[],x:b.x-420,y:b.y-280}],0,r.length);
+ assert.equal(elevated.underpasses.length,0)
+});

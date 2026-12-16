@@ -593,12 +593,34 @@ new ResizeObserver(resize).observe(canvas);
 // without allocating full-resolution street canvases for fleeting blocks.
 
 function streetRails(blocks){
+ const profiles=[];
  for(const r of railAxes){
   if(!r.near(x,y,2000))continue;
   const at=stationing(r,x,y);
   if(at< -2000||at>r.length+2000)continue;
-  const {surface,piers}=railProfile(r,blocks,at-2000,at+2000,!cam.a);
-  paintAlignment(ctx,r,surface,piers)
+  const {surface,piers,underpasses}=railProfile(r,blocks,at-2000,at+2000,!cam.a);
+  paintAlignment(ctx,r,surface,piers,underpasses);
+  if(surface.length)profiles.push({r,surface})
+ }
+ return profiles
+}
+// Clip passing traffic in world space before either renderer sorts it.
+// A bus entering a subway disappears progressively, including its tail.
+function beneathTracks(actors,profiles){
+ for(const {r,surface} of profiles)for(const actor of actors){
+  const {at,cross,x,y,axis}=r.project(actor.x,actor.y);
+  const range=actor.range||190;
+  if(Math.abs(cross)>range+135||!surface.some(([a,b])=>at+range>=a&&at-range<b))continue;
+  const draw=actor.draw;
+  actor.draw=()=>{
+   ctx.save();ctx.beginPath();ctx.rect(actor.x-4000,actor.y-4000,8000,8000);
+   const matrix=ctx.getTransform();
+   ctx.translate(x,y);ctx.rotate(axis);
+   const edge=67;
+   for(const [a,b] of surface)ctx.rect(a-at,-edge,b-a,edge*2);
+   ctx.clip('evenodd');ctx.setTransform(matrix);
+   draw();ctx.restore()
+  }
  }
 }
 let tunnelCamera=false,gradeSince=0,gradeInside=false;
@@ -626,7 +648,7 @@ function trainLandscape(t){
    ctx.restore()
   }
 
- const {surface,underground,piers}=railProfile(r,blocks,at-3200,at+3200);
+ const {surface,underground,piers,underpasses}=railProfile(r,blocks,at-3200,at+3200);
 
  const tunnel=underground.find(([a,b])=>a<=at&&at<=b);
  canvas.dataset.railGrade=tunnel?'tunnel':grade.type;
@@ -635,13 +657,13 @@ function trainLandscape(t){
  // Do not flash between bright streets and a dark bore for short
  // underpasses. On the street the train disappears behind the portal.
  if(gradeInside!==!!tunnel){gradeInside=!!tunnel;gradeSince=t}
- if(t-gradeSince>=500)tunnelCamera=gradeInside;
+ if(!gradeInside||t-gradeSince>=500)tunnelCamera=gradeInside;
  if(tunnelCamera){
   ctx.restore();canvas.dataset.railView='tunnel';
   tunnelRide(ctx,trainRide,transitVehicle)
  }else{
   canvas.dataset.railView='street';
-  const train={x,y,range:3500,draw:()=>followTrain(ctx,{...trainRide,surface,piers},transitVehicle)};
+  const train={x,y,range:3500,draw:()=>followTrain(ctx,{...trainRide,surface,piers,underpasses},transitVehicle)};
   orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,[train],t);
   ctx.restore()
  }
@@ -744,7 +766,7 @@ function draw(t){
    }
   }
   priorView=viewKey;
-  if(blocks.length)streetRails(blocks);
+  const railLayers=blocks.length?streetRails(blocks):[];
   const night=hour()>=19||hour()<6;
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
@@ -1134,6 +1156,7 @@ function draw(t){
     item.draw=()=>{if(pedestrianPainted)occluded=true;paint()}
    }
   }
+  if(railLayers.length)beneathTracks(actors,railLayers);
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)

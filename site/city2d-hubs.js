@@ -86,7 +86,27 @@ export function stationDoors(tile,i,j){
 
 export const stationing=(r,x,y)=>r.project(x,y).at;
 export function railProfile(r,blocks,lo,hi,flat=false){
- const cuts=[];
+ const cuts=[],crossings=[];
+ // Locate a road centreline on the curve by solving for its transverse
+ // coordinate. Longitudinal overlaps go into the existing covered cut.
+ function crossing(b,vertical,local){
+  let t=local.at,p;
+  const cy=b.y+(b.avenue?399:b.dy+280);
+  for(let i=0;i<5;i++){
+   p=r.at(t);
+   const err=vertical?p.x-b.x-roadCenter(b,p.y-b.y):p.y-cy;
+   if(Math.abs(err)<.5)break;
+   t-=err/(vertical?p.dx:p.dy)
+  }
+  p=r.at(t);
+  const u=p.x-b.x,v=p.y-b.y;
+  if(vertical?v<0||v>=560+b.dy:u<0||u>=width)return;
+  const half=vertical?(b.network?.spine?116:72):b.avenue?207:71;
+  const sin=Math.abs(vertical?p.dx:p.dy);
+  const reach=(half+90)/Math.max(sin,.25);
+  if(t+reach<lo||t-reach>hi||t+reach<0||t-reach>r.length)return;
+  crossings.push({t,x:p.x,y:p.y,axis:p.axis,vertical,half,reach})
+ }
  const span=(x,y,w,h)=>{
   const {at,cross,dx,dy}=r.project(x,y);
   const half=Math.abs(dy)*w+Math.abs(dx)*h;
@@ -100,7 +120,9 @@ export function railProfile(r,blocks,lo,hi,flat=false){
   if(b.dy!=null){
    const local=r.project(b.x+420,b.y+360);
    if(Math.abs(local.dx)<.32)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
-   if(Math.abs(local.dy)<.32)span(b.x+420,b.y+b.dy+280,420,b.avenue?220:90)
+   else if(!b.place?.promenade)crossing(b,true,local);
+   if(Math.abs(local.dy)<.32)span(b.x+420,b.y+(b.avenue?399:b.dy+280),420,b.avenue?220:90);
+   else crossing(b,false,local)
   }
   for(const l of b.lots){
    if(!l.use&&!l.site)continue;
@@ -140,7 +162,9 @@ export function railProfile(r,blocks,lo,hi,flat=false){
    piers.push(t)
   }
  }
- return {underground,surface,piers}
+ const underpasses=crossings.filter(({t})=>surface.some(([a,b])=>a<=t&&t<b)
+  &&r.grade(t).type!=='bridge');
+ return {underground,surface,piers,underpasses}
 }
 
 // Keep roots and crowns clear of open track. Do not clear plantings over

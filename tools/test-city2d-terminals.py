@@ -47,6 +47,19 @@ with sync_playwright() as pw:
             if mode=='高铁':
                 hud=page.locator('#trainHud')
                 page.wait_for_selector('#game[data-train]')
+                # Capture during the ride without blocking any time-sensitive actions.
+                page.evaluate('''()=>{
+                    const game=document.querySelector('#game');
+                    window.railFrame=null;
+                    function capture(){
+                        if(!game.dataset.train)return;
+                        if(game.dataset.railGrade==='ground'&&game.dataset.railView==='street'){
+                            window.railFrame=game.toDataURL().split(',')[1];return
+                        }
+                        requestAnimationFrame(capture)
+                    }
+                    requestAnimationFrame(capture)
+                }''')
                 assert not dialog.is_visible()
                 assert '跳到下一站' not in page.inner_text('body')
                 choose('跟车右转')
@@ -67,16 +80,15 @@ with sync_playwright() as pw:
                 choose('看车尾')
                 photo('高铁-车尾')
                 choose('看车头')
-                # Sample the pixels in the same frame as the grade check.
-                shot=page.wait_for_function('''()=>
-                    game.dataset.railGrade==='ground'&&game.dataset.railView==='street'
-                    &&game.toDataURL().split(',')[1]''').json_value()
-                (out/f'高铁-明线-{width}.png').write_bytes(base64.b64decode(shot))
                 choose('车内吸烟 · 违法，乘务员会制止')
                 hud.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
             photo(mode+'-ride')
             page.wait_for_selector('#trainHud',state='hidden',timeout=90000)
             page.wait_for_selector('#transport:not([open])',state='attached')
+            if mode=='高铁':
+                shot=page.evaluate('window.railFrame')
+                assert shot,'no open ground frame'
+                (out/f'高铁-明线-{width}.png').write_bytes(base64.b64decode(shot))
             assert destination in page.inner_text('#status'),page.inner_text('#status')
             photo(mode+'-arrival')
             walk('exit')
