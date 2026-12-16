@@ -1565,13 +1565,16 @@
       "provides": [],
       "acceptance": "事件可回溯、权限隔离、回执原子提交、重放不重复；对现有购买和岗位流程提供实测。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "正在开发",
+      "state": "待审查",
       "delivery": "小鲨及同对话内部子代理已开工",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
+      "commit": "6774ac9e1362d7f62d8fecf9c5ec81336554ca38",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/28",
+      "evidence": [
+        "team/freedom-shark-v1@6774ac9e1362d7f62d8fecf9c5ec81336554ca38；真实隔离 HTTP、关系、世界事件与既有回归合计43/43；只在显式沙盒开关捕获，暂不归档和公开。"
+      ],
       "issues": "在隔离候选中执行，原 Codex 会话并未直送。",
-      "next": "世界事件和多维人际关系"
+      "next": "世界事件和多维人际关系",
+      "branch": "team/freedom-shark-v1"
     },
     {
       "id": "FREEDOM-GEO",
@@ -1587,13 +1590,16 @@
       "provides": [],
       "acceptance": "区界模糊时返回未知；区级生态不可冒充地块适宜性或保护范围。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "正在开发",
+      "state": "待审查",
       "delivery": "小鲨同对话内部子代理已开工；原 Codex 会话未直送",
-      "commit": null,
+      "commit": "9ba9a7e7946030e41d7529de86411d25fdd80d89",
       "pr": null,
-      "evidence": [],
+      "evidence": [
+        "team/freedom-geo-v1@9ba9a7e7946030e41d7529de86411d25fdd80d89；实际 GEO Space/296 区候选生态回归10/10，不推断地块、保护区与物种。"
+      ],
       "issues": "在隔离候选中执行，原 Codex 会话并未直送。",
-      "next": "农村生态与空间基础"
+      "next": "农村生态与空间基础",
+      "branch": "team/freedom-geo-v1"
     },
     {
       "id": "FREEDOM-CITY",
@@ -1609,13 +1615,16 @@
       "provides": [],
       "acceptance": "需求口径守恒，区内/跨区/无路区分，容量未知不当成 0；不动建筑。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "正在开发",
+      "state": "待审查",
       "delivery": "小鲨同对话内部子代理已开工；原 Codex 会话未直送",
-      "commit": null,
+      "commit": "50fc80993b2c2e2c3d181eb863646fb749df1d50",
       "pr": null,
-      "evidence": [],
+      "evidence": [
+        "team/freedom-city-v1@50fc80993b2c2e2c3d181eb863646fb749df1d50；全国候选道路覆盖5/5，学/医/公交无候选路的聚居点468/1/1，容量仍未知；未改建筑。"
+      ],
       "issues": "在隔离候选中执行，原 Codex 会话并未直送。",
-      "next": "现有公共服务及乡村道路可达性"
+      "next": "现有公共服务及乡村道路可达性",
+      "branch": "team/freedom-city-v1"
     },
     {
       "id": "FREEDOM-MACRO",
@@ -1631,13 +1640,16 @@
       "provides": [],
       "acceptance": "只消费已观测同期间数据；候选和小样本返回未知；不得泄露个人明细。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "正在开发",
+      "state": "待审查",
       "delivery": "小鲨同对话内部子代理已开工；原 Codex 会话未直送",
-      "commit": null,
-      "pr": null,
-      "evidence": [],
+      "commit": "6774ac9e1362d7f62d8fecf9c5ec81336554ca38",
+      "pr": "https://github.com/gulingfeng365/xile-shop/pull/28",
+      "evidence": [
+        "team/freedom-shark-v1@6774ac9e1362d7f62d8fecf9c5ec81336554ca38；粗粒度就业信号3项原机回归已计入SHARK总数，只读同期间观测聚合。"
+      ],
       "issues": "在隔离候选中执行，原 Codex 会话并未直送。",
-      "next": "就业与社会行为信号"
+      "next": "就业与社会行为信号",
+      "branch": "team/freedom-shark-v1"
     },
     {
       "id": "FREEDOM-LIFE",
@@ -1653,13 +1665,16 @@
       "provides": [],
       "acceptance": "市场、库存、实际付款一致，重放、冻结及超出技术数值范围拒绝或回滚；不平白生成商品。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "正在开发",
+      "state": "待审查",
       "delivery": "小鲨同对话内部子代理已开工；原 Codex 会话未直送",
-      "commit": null,
+      "commit": "8f284a6b4724d1aa30271f6276f34b7ccb6c2288",
       "pr": null,
-      "evidence": [],
+      "evidence": [
+        "team/freedom-life-v1@8f284a6b4724d1aa30271f6276f34b7ccb6c2288；独立摆摊回归5/5，125成交、实测库存和余额、重复回执、冻结回滚；旧库存仅有三类，未扩商品。"
+      ],
       "issues": "在隔离候选中执行，原 Codex 会话并未直送。",
-      "next": "摆摊、定价、通用商品与生活操作"
+      "next": "摆摊、定价、通用商品与生活操作",
+      "branch": "team/freedom-life-v1"
     },
     {
       "id": "FREEDOM-VISUAL",
@@ -1675,13 +1690,16 @@
       "provides": [],
       "acceptance": "原始样本与提交、朝向、设备配对；不把手机仿真说成真机、不把更慢标成优化。",
       "created": "2026-12-16T21:20:03.521Z",
-      "state": "正在开发",
+      "state": "待审查",
       "delivery": "小鲨同对话内部子代理已开工；原 Codex 会话未直送",
-      "commit": null,
+      "commit": "be2fa3996f27d31024bcdf3ea0fd44ae8124f698",
       "pr": null,
-      "evidence": [],
+      "evidence": [
+        "team/freedom-visual-v1@be2fa3996f27d31024bcdf3ea0fd44ae8124f698；实际192条原样本与否证3项测试；桌面手机仿真的p95均变差，禁止据此宣称已优化。"
+      ],
       "issues": "在隔离候选中执行，原 Codex 会话并未直送。",
-      "next": "桌面及触屏长帧证据校验"
+      "next": "桌面及触屏长帧证据校验",
+      "branch": "team/freedom-visual-v1"
     },
     {
       "id": "FREEDOM-BUILD",
