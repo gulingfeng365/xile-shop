@@ -96,3 +96,35 @@ test('existing authenticated HTTP purchase endpoint posts a private event withou
  assert.equal(readParticipantEvents((await readState(env.XILE_DB)).state,id).length,1);
  assert.equal((await (await worker.fetch(request(),env)).json()).replay,true);
 });
+
+test('confirmed neighbor help changes their directional trust once and stays private',async t=>{
+ const {env,id}=await open(t);
+ await processWorld(env,id,{type:'introduce',resident:0,request:'test-neighbor-intro'});
+ const initial=await processWorld(env,id);
+ const contact=initial.contacts.find(c=>c.index===0);
+ assert.ok(contact&&!contact.done);
+ const help={type:'helpNeighbor',resident:0,day:contact.day,kind:contact.kind,request:'test-neighbor-help'};
+ await assert.rejects(processWorld(env,id,{...help,day:contact.day+1,request:'test-neighbor-stale'}),/需求发生变化/);
+ assert.equal((await readState(env.XILE_DB)).state.people[id].verifiedNeighborRelationships,undefined);
+ env.db.exec(`CREATE TEMP TRIGGER fail_neighbor_help BEFORE INSERT ON society_world
+   WHEN json_extract(NEW.body,'$.worldEventRelay.events[0].kind')='neighbor.helped'
+   BEGIN SELECT RAISE(ABORT,'neighbor-save-failed'); END`);
+ await assert.rejects(processWorld(env,id,help),/neighbor-save-failed/);
+ assert.equal((await processWorld(env,id)).contacts.find(c=>c.index===0).done,false);
+ env.db.exec('DROP TRIGGER fail_neighbor_help');
+ const result=await processWorld(env,id,help);
+ assert.equal(result.contacts.find(c=>c.index===0).done,true);
+ assert.equal(result.me.verifiedNeighborRelationships,undefined);
+ assert.equal((await processWorld(env,id,help)).replay,true);
+ const {state}=await readState(env.XILE_DB);
+ const [event]=readParticipantEvents(state,id);
+ assert.equal(event.kind,'neighbor.helped');
+ assert.equal(readParticipantEvents(state,id).length,1);
+ const projected=state.people[id].verifiedNeighborRelationships['civic-0'];
+ assert.deepEqual(projected.dimensions,{familiarity:1,affinity:2,trust:2,respect:0,reliability:0});
+ assert.equal(projected.from,'civic-0');
+ assert.equal(projected.to,id);
+ const other=await guest(env.db);
+ assert.equal((await processWorld(env,other.id)).me.verifiedNeighborRelationships,undefined);
+ assert.deepEqual(readParticipantEvents(state,other.id),[]);
+});

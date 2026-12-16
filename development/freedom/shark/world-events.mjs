@@ -1,3 +1,4 @@
+import {projectRelationship} from '../mind/relationship.mjs';
 // Stored inside the existing world snapshot, with its receipt in the same batch.
 // This is a bounded private relay, not the canonical bank or public news archive.
 const MAX_EVENTS=512,MAX_DEPTH=8;
@@ -12,6 +13,9 @@ function payload(kind,data) {
   return {stallNo:data.stallNo,sector:data.sector,amountMinor:data.amountMinor};
  if(kind==='resale.purchased'&&integer(data?.sale)&&integer(data?.item)&&integer(data?.amountMinor)&&data.amountMinor>0)
   return {sale:data.sale,item:data.item,amountMinor:data.amountMinor};
+ if(kind==='neighbor.helped'&&integer(data?.resident)&&
+    ['garden','school','meal','resume','errand','clinic'].includes(data.task))
+  return {resident:data.resident,task:data.task};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -69,6 +73,17 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  }
  if(command.type==='purchase'&&delta<0&&resale)
   return appendWorldEvent(state,{...base,kind:'resale.purchased',data:{...resale,amountMinor:-delta}});
+ if(command.type==='helpNeighbor'){
+  const event=appendWorldEvent(state,{...base,kind:'neighbor.helped',
+   data:{resident:command.resident,task:command.kind}});
+  const person=state.people[actor],contact='civic-'+event.data.resident;
+  // The successful domain action has already resolved the real neighbor and
+  // changed their state. Use the existing world identifiers and canonical receipt.
+  const relationships=person.verifiedNeighborRelationships??={};
+  relationships[contact]=projectRelationship(relationships[contact],{
+   eventId:event.id,from:contact,to:actor,worldMs,kind:'verifiedHelp'});
+  return event;
+ }
  if(command.type==='apply') {
   const p=state.people[actor];
   if(p?.firm===command.firm&&p.role===command.role)
