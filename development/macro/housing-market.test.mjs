@@ -86,3 +86,61 @@ test('replaying a closed month is idempotent and conflicting inputs fail', () =>
   assert.throws(() => advanceHousingMonth(first.state, '2026-01', {}), /move forward/);
 });
 
+test('district fixture reports shortage, vacancy and rent-versus-purchase demand with conserved settlement splits', () => {
+  const market = createHousingMarket({
+    periodKey: '2026-01',
+    regions: [
+      { id: 'D-SHORT', tier: 'district', population: 1_000, urban: 700, rural: 300, households: 400,
+        housingUnits: 0, occupiedUnits: 0, capacity: 10_000, residentialBuildings: 300, renterShare: 0.75,
+        medianRent: 0, medianPrice: 0, averageIncome: 0, constructionCapacity: 20, demolitionRate: 0 },
+      { id: 'D-VACANT', tier: 'district', population: 600, urban: 150, rural: 450, households: 200,
+        housingUnits: 1_000, occupiedUnits: 0, capacity: 5, residentialBuildings: 20, renterShare: 0.25,
+        medianRent: 400, medianPrice: 100_000, averageIncome: 0, constructionCapacity: 10, demolitionRate: 0 },
+    ],
+  });
+  const summary = housingSummary(market);
+  const shortage = summary.districts.find(row => row.districtId === 'D-SHORT');
+  const vacant = summary.districts.find(row => row.districtId === 'D-VACANT');
+  assert.equal(shortage.housingUnits, 0); // CITY capacity and building counts are not housing-unit supply.
+  assert.equal(shortage.shortage, 400);
+  assert.equal(shortage.vacancyRate, 0);
+  assert.equal(shortage.rentalDemand, 300);
+  assert.equal(shortage.purchaseDemand, 100);
+  assert.equal(shortage.urbanHousingDemand + shortage.ruralHousingDemand, shortage.housingDemand);
+  assert.equal(vacant.vacancyRate, 1);
+  assert.equal(vacant.shortage, 0);
+  assert.equal(summary.population, 1_600);
+  assert.equal(summary.urbanPopulation + summary.ruralPopulation, summary.population);
+  assert.equal(summary.rentalDemand + summary.purchaseDemand, summary.housingDemand);
+  for (const row of summary.districts) {
+    for (const key of ['population', 'urban', 'rural', 'households', 'housingUnits', 'occupiedUnits', 'shortage', 'housingDemand', 'rentalDemand', 'purchaseDemand', 'vacancyRate', 'mortgageDebt']) {
+      assert.ok(row[key] >= 0, `${row.districtId}.${key} must be non-negative`);
+    }
+  }
+});
+
+test('construction events are recorded once across replays and later periods', () => {
+  const before = makeMarket({ pipelineUnits: 0, constructionCapacity: 10, demolitionRate: 0 });
+  const input = {
+    regions: { metro: { constructionStarts: 0, completions: 0, demolitions: 0 } },
+    events: [{ version: '1', sourceRevision: 'fictional-city-plan-1', eventId: 'city-plan-construction-1',
+      periodKey: '2026-02', worldMs: 1_767_000_000_000, kind: 'construction-starts', districtId: 'metro',
+      unit: 'housing-units', units: 4 }],
+  };
+  const first = advanceHousingMonth(before, '2026-02', input);
+  assert.equal(first.state.regions.metro.last.constructionStarts, 4);
+  assert.deepEqual(first.receipt.appliedEventIds, ['city-plan-construction-1']);
+  const replay = advanceHousingMonth(first.state, '2026-02', input);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.state, first.state);
+  const later = advanceHousingMonth(first.state, '2026-03', input);
+  assert.equal(later.state.regions.metro.last.constructionStarts, 0);
+  assert.deepEqual(later.receipt.appliedEventIds, []);
+  assert.equal(later.state.regions.metro.pipelineUnits, first.state.regions.metro.pipelineUnits);
+  assert.equal(later.state.history.at(-1).districts[0].housingUnits, later.state.regions.metro.housingUnits);
+});
+
+test('administrative city rows cannot be added alongside district housing rows', () => {
+  assert.throws(() => createHousingMarket({ regions: [{ id: 'CITY-1', tier: 'city', population: 1_000, housingUnits: 500 }] }), /district rows/);
+});
+
