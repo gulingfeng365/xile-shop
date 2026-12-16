@@ -1,5 +1,5 @@
 import {upright as stand} from './city2d-projection.js';
-import {spineHalf} from './city2d-network.js';
+import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,laneOffset} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
 // Horizontal streets use right-hand traffic, 46-unit lanes. Stop bars always
@@ -203,6 +203,7 @@ export function onRoad(tile,x,y){
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
  if(tile.lake)return Math.abs(dy)<=45||Math.abs(u-420)<=49;
+ if(onRamp(tile,u,v))return true;
  if(tile.network?.spine&&Math.abs(u-420)<spineHalf(tile,v))return true;
  if(tile.avenue){
   if(Math.abs(u-420)<=48)return true;

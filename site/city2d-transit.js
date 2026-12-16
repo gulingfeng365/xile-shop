@@ -1,3 +1,4 @@
+import {transitVehicle,transitSize} from './city2d-vehicles.js';
 import {kilometres,kmh} from './city2d-grid.js';
 import {distanceScene} from './city2d-terminal.js';
 import {terminals,connections} from './city2d-hubs.js';
@@ -103,6 +104,7 @@ export function itinerary(from,to,network=lines){
 export function transport({railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
+ let bearing=0;
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
  screen.onpointerdown=e=>{
   if(heading.textContent!=='私家车库')return;
@@ -122,14 +124,23 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
   function tick(t){
    if(!dialog.open)return;
    frame=requestAnimationFrame(tick);
-   if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
+   if(bearing&&transitSize[mode]){
+    const c=screen.getContext('2d'),a=bearing*Math.PI/8;
+    const [l,w,h]=transitSize[mode];
+    const scale=Math.min(1,112/(h+.43*(l*Math.abs(Math.sin(a))+w*Math.abs(Math.cos(a)))));
+    c.save();c.setTransform(2,0,0,2,0,0);
+    c.fillStyle=mode==='航空'?'#c4e1df':'#e5d9bc';c.fillRect(0,0,450,128);
+    c.translate(225,64+.43*h*scale);c.scale(scale,scale);
+    transitVehicle(c,0,0,a,mode,color,t);
+    c.restore()
+   }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
    update?.(t)
   }
   frame=requestAnimationFrame(tick)
  }
  function reset(title){
-  panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip;
+  bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip;
   dialog.querySelector('form').hidden=!!trip
  }
  function plan(preferred){
@@ -194,6 +205,11 @@ export function transport({railLife,clock=()=>performance.now(),position,arrive,
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
+  if(transitSize[line.mode]){
+   const turn=btn(panel,'车辆视角 1/16',()=>{
+    bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
+   })
+  }
   let journey;
   if(line.mode==='高铁'&&railLife){
    journey=railLife({op:'board',line:line.name,from:leg.from,to:leg.to});

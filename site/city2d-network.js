@@ -160,6 +160,7 @@ export function roadDetails(c,tile){
    rect(c,309,399+s*137,222,3,stone);
    for(let x=310;x<526;x+=12)rect(c,x,399+s*137,3,4,'#7e755f')
   }
+  connectors(c,net);
   rect(c,308,391,224,16,'#e6d5a6');rect(c,308,394,224,10,'#769856')
  }
  if(tile.place?.canal&&!tile.avenue){
@@ -167,7 +168,7 @@ export function roadDetails(c,tile){
    rect(c,x,y,9,15,'#774d36');rect(c,x,y,9,5,'#f3cf79')
   }
  }
- sign(c,574,cy+half+66,tunnel?'下穿直行':spine.name,'S'+(spine.number));
+ sign(c,tunnel?700:574,cy+half+(tunnel?21:66),tunnel?'直行下穿 ↗':spine.name,'S'+(spine.number));
  c.restore()
 }
 
@@ -222,4 +223,63 @@ export function tunnelView(c,tile,heading){
   line(c,0,s*2,length,s*2,gold,2)
  }
  c.restore()
+}
+
+// Four outer right-turn connectors at each grade-separated junction.
+// Coordinates are relative to the deck centre. The same circular centreline
+// drives pavement, vehicle position, wheel lock and collision bounds.
+export const rampRadius=net=>136+net.spine.number%4*6;
+export function onRamp(tile,u,v){
+ if(!tile.network?.tunnel)return false;
+ const r=rampRadius(tile.network),x=r+62-Math.abs(u-420),y=r+116-Math.abs(v-399);
+ return x>=0&&y>=0&&Math.abs(Math.hypot(x,y)-r)<=25
+}
+export function rampPlan(tile,x,y,a){
+ if(!tile?.network?.tunnel)return;
+ const u=x-tile.x-420,v=y-tile.y-399;
+ const vertical=Math.abs(Math.sin(a))>.985,horizontal=Math.abs(Math.cos(a))>.985;
+ if(!vertical&&!horizontal)return;
+ const side=vertical?u:v;
+ const d=Math.sign(vertical?Math.sin(a):Math.cos(a));
+ const sx=-d,sy=vertical?-d:d;
+ if(vertical?Math.abs(side)>84:Math.abs(side)>137||side*d<8)return;
+ const radius=rampRadius(tile.network);
+ const lead=-(vertical?v:u)*d-(vertical?116:62)-radius;
+ if(lead<46)return;
+ const target=vertical?sx*62:sy*116;
+ if(Math.abs(target-side)>lead*.8)return;
+ return {vertical,sx,sy,radius,lead,side,target,x:tile.x+420,y:tile.y+399,
+         length:lead+radius*Math.PI/2}
+}
+export function rampPoint(plan,distance){
+ const {vertical,sx,sy,radius:r,lead,side,target,x,y}=plan;
+ if(distance<lead){
+  const f=distance/lead,offset=side+(target-side)*f*f*(3-2*f);
+  return vertical?[x+offset,y+sy*(r+116+lead-distance)]:[x+sx*(r+62+lead-distance),y+offset]
+ }
+ const t=vertical?(distance-lead)/r:Math.PI/2-(distance-lead)/r;
+ return [x+sx*(62+r-r*Math.cos(t)),y+sy*(116+r-r*Math.sin(t))]
+}
+function connectors(c,net){
+ const r=rampRadius(net);
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  c.save();c.translate(420+sx*(62+r),399+sy*(116+r));c.scale(-sx,-sy);
+  const arc=(radius,width,color,start=0,end=Math.PI/2)=>{
+   c.beginPath();c.arc(0,0,radius,start,end);
+   c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  };
+  c.lineCap='butt';
+  arc(r,59,'#4b544c',.25,1.32);
+  arc(r,55,'#e6d5b0',.22,1.35);
+  arc(r,50,road);
+  arc(r-22,2.4,pale,.09,1.48);
+  arc(r+22,2.4,gold,.52,1.05);
+  c.setLineDash([10,8]);
+  arc(r+22,2,pale,0,.52);arc(r+22,2,pale,1.05,Math.PI/2);
+  c.setLineDash([]);
+  c.rotate(Math.PI/4);c.translate(r,0);c.scale(1,sx===sy?-1:1);
+  line(c,0,-12,0,12,pale,3);
+  for(const d of [-1,1])line(c,0,12,d*7,3,pale,3);
+  c.restore()
+ }
 }

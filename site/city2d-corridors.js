@@ -38,7 +38,7 @@ export function corridor(i,j){
  const n=i-route.left;
  return {...route,n,station:route.stops.find(s=>s.i===i),bridge:n>0&&n<71&&(route.tram?n%3===1:n%2===0),edge:n===0?-1:n===71?1:0}
 }
-export function shapeAvenue(tile,i,j,road){
+export function shapeAvenue(tile,i,j,road,interchange=false){
  const {station,tram,bridge}=road;
  tile.avenue=road;tile.area=road.road;
  tile.trees=[];tile.boxes=[];delete tile.water;
@@ -48,6 +48,10 @@ export function shapeAvenue(tile,i,j,road){
  for(const k of Object.keys(tile.stops))delete tile.stops[k];
  for(const [n,lot] of tile.lots.entries()){
   lot.u=n%2?636:174;lot.v=tram?(n<2?154:686):(n<2?182:673);
+  if(interchange){
+   lot.u=n%2?697:143;
+   if(n>=2){lot.v=684;lot.footprint=68}
+  }
   lot.h=Math.min(lot.h,n<2?136:68);
   const {u,v,w,h}=lot;
   if(lot.use){
@@ -60,13 +64,15 @@ export function shapeAvenue(tile,i,j,road){
    add(lot.plotId,u,v+30,lot.name,'进入'+lot.name,box)
   }
   for(const side of [-1,1]){
+   if(interchange)continue;
    const x=u+side*148,y=v-42;
    tile.trees.push([x,y,(n+side+1)%3]);tile.boxes.push([x-11,y-12,22,16])
   }
  }
  const id=tile.key;
  const shift=tram?36:0;
- add('stop'+id,308,240-shift,station?.name||'公交站','选择线路',[270,182-shift,73,45]);
+ const bus=interchange?668:308;
+ add('stop'+id,bus,240-shift,station?.name||'公交站','选择线路',[bus-38,182-shift,73,45]);
  if(bridge){
   add('skyN-'+id,82,tram?201:229,'天桥北梯','过天桥到南侧',[64,tram?127:155,171,89]);
   add('skyS-'+id,82,tram?597:550,'天桥南梯','过天桥到北侧',[64,tram?529:482,171,89])

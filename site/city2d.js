@@ -24,6 +24,7 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective;
 import {drawElevation,floorLabel} from './city2d-towers.js';
 import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+import {rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams} from './city2d-vehicles.js';
 import {flows,drawTraffic,responseTraffic} from './city2d-traffic.js';
@@ -509,12 +510,26 @@ function update(dt){
     if(moving&&operating)operate(false);
     if(parking&&(moving||down.has('Space')))stopParking();
     if(parking){rollIntoBay(dt);return}
+    if(planned&&!ramp&&moving){
+      const ahead=world.at(x+132*Math.cos(heading),y+132*Math.sin(heading));
+      const plan=rampPlan(ahead,x,y,heading);
+      if(plan){ramp={...plan,distance:0};canvas.dataset.ramp='turning'}
+    }
+    if(ramp){
+     throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,Math.min(165,top));
+     takeRamp(dt)
+    }else{
     const desired=moving?Math.atan2(b,a):heading;
     const change=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
     wheelTurn+=(clamp(change,-.48,.48)-wheelTurn)*Math.min(1,dt*11);
     const rate=throttle<30?turn*2:turn;
-    const nextHeading=heading+clamp(change,-rate*dt,rate*dt);
+    const target=clamp(change*11,-rate,rate);
+    yawRate+=(target-yawRate)*(1-Math.exp(-18*dt));
+    const step=change*yawRate>0?Math.sign(change)*Math.min(Math.abs(change),Math.abs(yawRate*dt)):0;
+    const nextHeading=heading+(Math.abs(change)<.006?change:step);
     if(clearRoad(x,y,nextHeading))heading=nextHeading;
+    else yawRate=0;
+    let tangent=heading;
     const limit=reverse?Math.min(156,top):top;
     throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,limit);
     const direction=reverse?-1:1;
@@ -523,13 +538,19 @@ function update(dt){
       const [dx,dy]=followLane(road,x-road.x,y-road.y,direction*len*Math.cos(heading),direction*len*Math.sin(heading));
       const nx=x+dx,ny=y+dy;
       if(!clearRoad(nx,ny,heading)){throttle=0;break}
-      x=nx;y=ny;garage.distance+=len;wheelRoll+=direction*len
+      tangent=Math.atan2(dy*direction,dx*direction);
+      const travelled=Math.hypot(dx,dy);
+      x=nx;y=ny;garage.distance+=travelled;wheelRoll+=direction*travelled
+    }
+    const offset=Math.atan2(Math.sin(tangent-heading),Math.cos(tangent-heading));
+    laneYaw+=(offset-laneYaw)*(1-Math.exp(-22*dt));
+    bodyYaw=heading+laneYaw;
     }
     const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
     const label=(reverse?'R':'D')+'　'+speed+' km/h';
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
-    canvas.dataset.heading=heading.toFixed(3);canvas.dataset.speed=speed;
+    canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
     if(below)$('speedometer').textContent='下穿 · '+label;
@@ -988,8 +1009,8 @@ function draw(t){
     const road=world.at(x,y),below=inTunnel(road,x,y,heading);
     if(below)tunnelView(ctx,road,heading);
     const lit=lamp===1||!lamp&&(below||hour()>=18||hour()<7||weather[road.place?.area?.city??road.place?.city]?.active);
-    if(lit)beams(ctx,x,y,heading);
-    motor(ctx,x,y,heading,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t});
+    if(lit)beams(ctx,x,y,bodyYaw);
+    motor(ctx,x,y,bodyYaw,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -1384,6 +1405,7 @@ addEventListener('keydown',e=>{
    if(e.code==='KeyL')cycleLamp();
    if(e.code==='KeyH')honk();
    if(e.code==='KeyF'&&!$('operate').hidden)operate(!operating);
+   if(e.code==='KeyJ')toggleRamp();
    if(e.code==='KeyP')parkAssist()
   }
   if(!indoor()&&!e.repeat&&e.code==='KeyV')setCar(!car);
@@ -1709,7 +1731,7 @@ function operate(enabled){
 $('operate').onclick=()=>operate(!operating);
 function toggleReverse(){
  if(!car)return;
- throttle=0;reverse=!reverse;
+ resetRamp();throttle=0;reverse=!reverse;
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
  tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
@@ -1744,7 +1766,43 @@ addEventListener('pagehide',()=>{if(car)garage.parked={x,y,heading};saveBook()})
 function saveBook(){
   try{localStorage.setItem('ginkgoTravel',JSON.stringify(book))}catch{}
 }
-let parking=null;
+let parking=null,planned=false,ramp=null,yawRate=0,bodyYaw=0,laneYaw=0;
+function resetRamp(){
+ planned=false;ramp=null;yawRate=0;laneYaw=0;
+ $('rampAssist').setAttribute('aria-pressed','false');
+ canvas.dataset.ramp='off'
+}
+function toggleRamp(){
+ if(!car||reverse||parking)return;
+ if(planned){resetRamp();tell('已接管方向');return}
+ planned=true;
+ $('rampAssist').setAttribute('aria-pressed','true');
+ canvas.dataset.ramp='armed';
+ tell('下个立交右转 · 按住前进，出弯自动停稳。再按匝道可接管。')
+}
+$('rampAssist').onclick=toggleRamp;
+function takeRamp(dt){
+ const plan=ramp;
+ // Small swept steps use the same collision envelope as manual steering.
+ for(let left=throttle*dt;left>0;left-=4){
+  const length=Math.min(4,left,plan.length-plan.distance);
+  const [u,v]=rampPoint(plan,plan.distance+length);
+  const angle=Math.atan2(v-y,u-x);
+  if(!clearRoad(u,v,angle)){
+   throttle=0;resetRamp();tell('前方空间不足，请接管方向。');return
+  }
+  const delta=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));
+  wheelTurn=clamp(delta*48/length,-.46,.46);
+  heading=angle;bodyYaw=angle;
+  garage.distance+=Math.hypot(u-x,v-y);wheelRoll+=length;
+  x=u;y=v;plan.distance+=length;
+  if(plan.distance>=plan.length-1e-7){
+   heading=bodyYaw=plan.vertical?(plan.sx<0?Math.PI:0):plan.sy*Math.PI/2;
+   throttle=0;resetRamp();clearInput();canvas.dataset.ramp='arrived';
+   tell('已并入外侧车道，按新方向继续行驶。');return
+  }
+ }
+}
 function stopParking(){
  parking=null;$('parkAssist').textContent='泊车';throttle=0;wheelTurn=0
 }
@@ -1780,13 +1838,13 @@ function rollIntoBay(dt){
  const v=start+(cy-start)*approach+(ty-cy)*t*t*(3-2*t);
  const a=gap<2?(d>0?0:Math.PI):Math.atan2(v-y,u-x);
  if(!clearRoad(u,v,a,true)){stopParking();tell('车位入口受阻，请换一个位置。');return}
- x=u;y=v;heading=a;wheelTurn=t>.5?-.35:.25;
+ x=u;y=v;bodyYaw=heading=a;wheelTurn=t>.5?-.35:.25;
  throttle=remaining/Math.max(.001,dt);
  garage.distance+=remaining;wheelRoll+=remaining;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  if(gap<=remaining+.001){
-  x=to;y=ty;heading=d>0?0:Math.PI;
+  x=to;y=ty;bodyYaw=heading=d>0?0:Math.PI;
   stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
  }
 }
@@ -1870,7 +1928,7 @@ function setCar(on,direction=0,revoked=false){
     }
   }
   saveBook();destinations();
-  reverse=false;wheelTurn=0;$('dashboard').hidden=!on;
+  resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;
   $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
   $('speedometer').textContent='D　0 km/h';
   const style=cars[garage.selected][4];
@@ -2390,7 +2448,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:heading,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 });

@@ -28,9 +28,22 @@ function tint(hex,f){
  }
  return tones.get(key)
 }
+// Every body uses the same 16 exact camera bases. Apply the residual yaw
+// in local coordinates so motion between key views never snaps to a sprite.
+const stepYaw=tau/16;
+const bearings=Array.from({length:16},(_,slot)=>{
+ const basis=v=>Math.abs(v)<1e-12?0:v;
+ return {slot,ca:basis(Math.cos(slot*stepYaw)),sa:basis(Math.sin(slot*stepYaw))}
+});
+export function vehiclePose(yaw,orbit=0){
+ const angle=yaw+orbit,index=Math.round(angle/stepYaw),offset=angle-index*stepYaw;
+ const basis=bearings[(index%16+16)%16];
+ if(Math.abs(offset)<1e-12)return basis;
+ const c=Math.cos(offset),s=Math.sin(offset);
+ return {slot:basis.slot,ca:basis.ca*c-basis.sa*s,sa:basis.sa*c+basis.ca*s}
+}
 function shell(ctx,x,y,a,pitch=.54){
- a+=ctx.orbit||0;
- const ca=Math.cos(a),sa=Math.sin(a),rise=Math.sqrt(1-(ctx.orbit?groundPitch:pitch)**2);
+ const {ca,sa}=vehiclePose(a,ctx.orbit),rise=Math.sqrt(1-(ctx.orbit?groundPitch:pitch)**2);
 
  ctx.save();ctx.translate(x,y);stand(ctx);ctx.lineJoin='round';ctx.lineCap='round';
  // The street grid is already in ground coordinates. Rotate the long axis
@@ -270,11 +283,13 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
 // A common projection for route previews, street traffic, peers and drivers.
 // Lengths are specified on the horizontal street, heights before projection.
 export const transitSize={
+ '高铁':[406,52,56],'航空':[300,226,97],
  '公交':[204,42,58], '大巴':[224,44,65], '有轨电车':[132,46,61],
  '地铁':[344,54,68], '城际':[398,56,71], '渡轮':[168,54,36]
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
+ if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
  const p=shell(ctx,x,y,angle,.43);
  const {ring,band,face,stroke,box,shade,side,end}=p;
@@ -397,4 +412,78 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
  ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.lineJoin='round';
  ctx.beginPath();ctx.moveTo(-19,-60);ctx.lineTo(-3,-72);ctx.lineTo(-19,-84);ctx.stroke();
  ctx.fillStyle=ink;ctx.fillRect(-34,-85.5,30,3);ctx.restore()
+}
+
+// Fuselage and streamliner use tapered cross-sections rather than flat cards.
+// Paint far to near along the vehicle axis, then the visible details.
+function longDistance(ctx,x,y,angle,mode,color){
+ const aircraft=mode==='航空';
+ const p=shell(ctx,x,y,angle,.43),{face,stroke,side,end}=p;
+ const stations=aircraft?
+  [[-151,2,53,3],[-88,19,43,18],[88,19,43,18],[117,15,42,15],[138,8,39,9],[145,2,39,3]]:
+  [[-202,22,29,24],[-195,26,29,27],[100,26,29,27],[126,25,28,25],[163,22,21,17],[197,12,15,10],[203,4,15,6]];
+ const wing=d=>{
+  face([[-32,0,40],[33,d*6,37],[-77,d*109,40],[-98,d*109,42]],'#dce4db');
+  face([[-77,d*109,40],[-98,d*109,42],[-100,d*113,54],[-91,d*111,51]],color);
+  face([[-139,0,49],[-102,0,48],[-144,d*42,50],[-155,d*42,51]],'#77969c');
+  stroke([[-20,51*d,30],[8,51*d,30]],ink,17);
+  stroke([[-20,51*d,32],[4,51*d,32]],color,13);
+  stroke([[-17,51*d,37],[4,51*d,37]],'#93ced0',3)
+ };
+ if(aircraft)wing(-side);
+ else{
+  p.shade(-198,192,24);
+  p.box(-192,155,21,3,10,ink,'#738385')
+ }
+ const cross=([u,w,z,h],j)=>[u,Math.cos(j*tau/16)*w,z+Math.sin(j*tau/16)*h];
+ const faces=[];
+ for(let i=1;i<stations.length;i++)for(let j=0;j<16;j++){
+  const a=stations[i-1],b=stations[i];
+  const pts=[cross(a,j),cross(b,j),cross(b,j+1),cross(a,j+1)];
+  const paint=j===0||j===7?'#749997':j===1||j===6?'#bcd3d0':j<8?'#fffae5':j===8||j===15?color:'#91b1b4';
+  const depth=pts.reduce((s,[u,v,z])=>s+u*Math.sin(angle)+v*Math.cos(angle)+z*.47,0);
+  faces.push({pts,paint,depth})
+ }
+ faces.sort((a,b)=>a.depth-b.depth);
+ for(const part of faces)face(part.pts,part.paint,part.paint,.55);
+ // Trace only the projected silhouette, keeping cross-section seams invisible.
+ const points=stations.flatMap(s=>Array.from({length:16},(_,i)=>p.P(...cross(s,i))));
+ points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const edge=list=>{
+  const hull=[];
+  for(const q of list){
+   while(hull.length>1){
+    const a=hull[hull.length-2],b=hull[hull.length-1];
+    if((b[0]-a[0])*(q[1]-a[1])>(b[1]-a[1])*(q[0]-a[0]))break;
+    hull.pop()
+   }
+   hull.push(q)
+  }
+  return hull
+ };
+ const hull=[...edge(points),...edge(points.reverse())];
+ ctx.beginPath();for(const pt of hull)ctx.lineTo(...pt);
+ ctx.closePath();ctx.lineWidth=1.9;ctx.strokeStyle=ink;ctx.stroke();
+ const h=aircraft?44:34,w=side*(aircraft?19:26);
+ if(p.visibleSide>.05){
+  if(!aircraft)stroke([[-193,w,h],[106,w,h]],ink,15);
+  for(let i=aircraft?-87:-187;i<88;i+=aircraft?10:21){
+   const width=aircraft?5:15;
+   face([[i,w,h-5],[i+width,w,h-5],[i+width,w,h+5],[i,w,h+5]],aircraft?'#346074':'#7bbabc');
+   stroke([[i+1,w,h+2],[i+width-1,w,h+2]],'#c2ede6',1)
+  }
+ }
+ if(aircraft){
+  face([[-136,0,52],[-153,0,97],[-133,0,97],[-91,0,58]],color);
+  stroke([[-145,0,84],[-122,0,81]],'#ffbd48',5);
+  wing(side)
+ }
+ if(end>0||p.visibleSide>.5){
+  const windshield=aircraft?[[96,-15,52],[96,15,52],[125,12,46],[125,-12,46]]:
+    [[119,-18,51],[119,18,51],[158,18,36],[158,-18,36]];
+  face(windshield,'#265262');
+  stroke([windshield[0],windshield[1]],'#8ac6c8',2);
+  if(!aircraft)for(const d of [-1,1])stroke([[170,20*d,22],[187,14*d,20]],'#ffd673',4)
+ }
+ ctx.restore()
 }

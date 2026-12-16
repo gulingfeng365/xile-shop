@@ -164,7 +164,7 @@ export function expand(world,years,register){
       tile.place=plan;
       for(const [slot,lot] of tile.lots.entries())lot.address={area,i,j,slot}
     }
-    if(arterial)shapeAvenue(tile,i,j,arterial);
+    if(arterial)shapeAvenue(tile,i,j,arterial,network?.tunnel);
     skyline(tile,i,j);
     tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;

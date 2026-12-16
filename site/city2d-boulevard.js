@@ -125,7 +125,7 @@ function amenities(c,tile){
   rect(c,x+6,y-49,16,6,cream,2);rect(c,x+6,y-51,16,3,ink);c.restore()
  }
  c.save();if(tram)c.translate(0,-36);
- c.save();upright(c,310,220);
+ c.save();if(tile.network?.tunnel)c.translate(360,0);upright(c,310,220);
  for(const x of [283,331])rect(c,x,180,5,40,ink);
  rect(c,276,175,68,24,ink,5);label(c,310,187,'公交站');
  rect(c,273,212,70,7,'#985332',3);rect(c,273,209,70,4,'#f5b255',2);
