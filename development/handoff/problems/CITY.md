@@ -4,9 +4,9 @@
 
 ## 本轮核对摘要
 
-- 共享基线：`handoff/six-teams-v1`，核对到 `1ce99c7`；CITY 代码分支 `team/city-v1` 的工作树干净。
-- 本轮 Place 代码提交：`485877354849a59674ae92358dc291e031a22e0a`。PR #22 当前为 open / draft、可合并；尚无 review 或评论，不能视为已验收。
-- 已核对的回归：指定测试 13/13；Place、乡村、门牌、拆建及 national-map 回归 31/31。当前没有已知持续失败的测试。更详细的命令和限制见 PR #22 与 `development/city-reports/CITY-PLACE-INTEGRATION.md`。
+- 共享基线：`handoff/six-teams-v1`，核对到 `fca8136`；CITY 代码分支 `team/city-v1` 的工作树干净。
+- 本轮 CITY 代码提交：Place 生命周期 `485877354849a59674ae92358dc291e031a22e0a`，乡村服务适配器 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`。PR #22 仍 open / draft、mergeable 状态未知、review 为空，均未验收。
+- 已核对的回归：指定测试 13/13；乡村容量/服务适配器 8/8；Place、门牌、拆建与 national-map 之前扩展回归 31/31。当前没有已知持续失败的测试。详细命令和限制见 PR #22 与 `development/city-reports/CITY-PLACE-INTEGRATION.md`。
 - 本轮检查到的未结项如下。条目中的“核实分类”区分已复现、未核实和代码待验收；已提交但未验收的代码不标为已关闭。
 
 ## CITY-P001 · 建筑门牌与入住迁移
@@ -93,11 +93,21 @@
 
 - 状态：待验收；优先级：P1；负责人：CITY 主代理提交与修复，SHARK 按整合流程审查。
 - 对应任务 / 依赖队伍：CITY-01 至 CITY-06；SHARK-06。
-- 问题：Place 投影、楼层/门牌适配和需求报告已提交，但 PR #22 当前仍为草稿且没有 review/comment。已有本地/隔离回归不等于目标集成分支验收，也不证明 SHARK 写接口或真实入住链路。
+- 问题：Place 投影、楼层/门牌适配、需求报告及乡村服务候选道路适配已提交，但 PR #22 仍为草稿。已有本地/隔离回归不等于目标集成分支验收，也不证明 SHARK 写接口或真实入住链路。
 - 核实分类：**代码已改但还没验收**。
-- 证据：PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22) 当前 open / draft / mergeable；GitHub reviews 与 comments 均为空；代码提交 `485877354849a59674ae92358dc291e031a22e0a`；指定测试 13/13、扩展回归 31/31 通过。
+- 证据：PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22) 当前 open / draft，GitHub `mergeable=UNKNOWN` 且 reviews 为空；代码提交 `485877354849a59674ae92358dc291e031a22e0a` 与 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`；指定测试 13/13、乡村适配器 8/8 通过。
 - 下一步：等待 SHARK review；按评审反馈修复并在最新 integration base 重跑指定测试、Place/门牌/拆建测试，再更新共享中心证据。
 - 关闭条件：PR 获明确审查结论并合入预定集成分支；合入头的测试证据更新，兼容与回滚说明仍成立。关闭仅表示代码验收，不表示已发布或生产启用。
+
+## CITY-P010 · 候选乡村学校路网存在未连通点
+
+- 状态：待 GEO / LIFE 复核；优先级：P1；负责人：CITY（服务接入适配）主责，GEO（Space/候选路网）复核，LIFE（Journey/服务范围）确定规则；正式验收边界待 SHARK 协调。
+- 对应任务 / 依赖队伍：CITY-04；GEO-06；LIFE-03；跨区服务政策与服务半径尚未定。
+- 问题：在 296 区 GEO 参考人口夹具上，16,575 个村庄、农庄、散居点经 17,108 条候选乡村道路边到候选学校的最短路计算，有 468 个点、按候选人口权重 119,745 人没有路径；候选诊所和公交站各有 1 个点、165 人没有路径。学校候选最大路距 77.546 km。该结果可重复，但只描述候选图中的连接，不代表现实学校或道路服务失败，也没有可引用的服务半径阈值。
+- 核实分类：**已复现**（GEO 参考 Demand 与候选路网夹具可重跑；不是正式 MACRO Demand，也不表示真实已建服务）。
+- 证据：代码提交 `18a4a7a2ab59ecf1ef0d79001f556afff71e421f`、PR [#22](https://github.com/gulingfeng365/xile-shop/pull/22)；`development/world/rural-services.test.mjs`；`development/city-reports/CITY-04-rural-services.md`；每项输出均 `capacityKnown=false`、`placeCreated=false`。
+- 下一步：GEO 逐项核对无路点与长路距是否为候选源数据缺口；LIFE 提供服务资格、半径和容量接口；使用正式版本化 MACRO Demand 重跑，不把规划设施或道路计为已建 Place。
+- 关闭条件：GEO 对隔离点与路距完成校核或明确记录候选缺口；LIFE/SHARK 确认跨区服务与验收阈值；使用正式 Demand 和稳定设施 Place ID 重算，未建容量仍保持 unknown。
 
 ---
 
