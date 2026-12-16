@@ -139,3 +139,23 @@ test('Country roads change surface without cutting the public through lanes',asy
   }
  }
 });
+
+test('Four-lane collectors reserve the full width without losing doors or stops',async()=>{
+ const {arterialHalf,spineHalf}=await import('../site/city2d-network.js');
+ const {localLane}=await import('../site/city2d-grid.js');
+ assert.equal(arterialHalf,localLane*2);
+ let count=0;
+ for(const {top,i,name} of spines)for(let j=top;j<top+60;j++){
+  const tile=block(i,j);
+  assert.equal(spineHalf(tile,330),arterialHalf);
+  for(const [u,,w] of tile.boxes)
+   assert.ok(u+w<=420-arterialHalf||u>=420+arterialHalf,[name,i,j,u,w]);
+  for(const [id,[x,y]] of Object.entries(tile.stops)){
+   const u=x-tile.x,v=y-tile.y;
+   assert.ok(Math.abs(u-420)>=arterialHalf,[name,i,j,id]);
+   assert.ok(!tile.boxes.some(([a,b,w,h])=>u>=a-8&&u<=a+w+8&&v>=b-8&&v<=b+h+8),id)
+  }
+  count++
+ }
+ console.log('collector blocks',count)
+});

@@ -48,7 +48,7 @@ export function region(city){
 }
 
 // Render geometry, doors and collision shapes come from the same four parcels.
-export function makeBlock(i,j,key,plots,venues,placeInfo){
+export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   const x=i*width,y=originY(j),dy=j?offset:0;
   const block={key,x,y,dy,lots:[],trees:[],boxes:[],stops:{},lake:i===1&&j===1,
     plotIds:plots.map(({plot})=>plot.plotId)};
@@ -64,7 +64,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
   }else{
     for(let n=0;n<4;n++){
       const {id,plot,b}=plots[n];
-      const u=(n%2?640:180)+(id%3-1)*10+(placeInfo?placeInfo.bend/2:0),
+      const u=spine?(n%2?714:126):(n%2?640:180)+(id%3-1)*10+(placeInfo?placeInfo.bend/2:0),
         v=(n<2?170:b?.branch!=null?509:490)+dy-(placeInfo&&n<2?(placeInfo.n+n)%3*12:0);
       const use=b?.use,site=b&&b.projectId,tall=dy&&n<2&&['office','residential'].includes(use);
       const w=use==='residential'?184:224,h=b?.height??(tall?Math.min(266,90+b.floors*30):94);
@@ -87,7 +87,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
     }
   }
   if(!block.lake){
-    block.boxes.push([65,dy+178,60,13],[522,dy+169,9,20]);
+    block.boxes.push([spine?35:65,dy+178,60,13],[spine?583:522,dy+169,9,20]);
     if(dy){
       block.trees.push([36,78,1],[326,85,0],[496,89,0],[793,65,1]);
       for(const lot of block.lots.slice(0,2))if(lot.h<150){
@@ -109,9 +109,9 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
     }
     block.trees=block.trees.filter(([x,y])=>(Math.abs(x-420-bend)>74||placeInfo.promenade&&[156,226,572,647].includes(y))&&
       !(city===1&&x>470&&y>480)&&!(city===2&&x<380&&y>480));
-    if(city===1)block.boxes.push([525,530,315,158]);
+    if(city===1)block.boxes.push([spine?585:525,530,spine?255:315,158]);
     if(city===2){
-      block.water=[168,607,139,81];
+      block.water=spine?[135,607,124,81]:[168,607,139,81];
       place('pond-'+key,176,706,'荷塘','湖边钓鱼',[75,580,200,90]);
       for(const x of [30,87,146,214,263,301])block.trees.push([x,536+x%17,1])
     }
@@ -127,9 +127,10 @@ export function makeBlock(i,j,key,plots,venues,placeInfo){
     }
   }
   const sy=block.lake?628:dy+189;
-  const stopX=300+Math.min(0,placeInfo?.bend||0);
+  const stopX=spine?242:300+Math.min(0,placeInfo?.bend||0);
   block.boxes.push([stopX-18,sy-43,48,43]);
   place('stop'+key,stopX,sy+20,'公交站','选择线路',[stopX-18,sy-43,48,43]);
+  if(spine)block.trees=block.trees.filter(([u])=>u>=12&&u<=828);
   for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
   return block
 }

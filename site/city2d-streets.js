@@ -209,7 +209,7 @@ export function junctionLights(c,tile,t){
  c.save();c.translate(tile.x+cx,tile.y+cy);
  for(const [x,y,axis] of [[-85,-86,0],[85,86,0],[-85,86,1],[85,-86,1]]){
   const u=x;
-  c.save();if(tile.network?.spine)c.translate(Math.sign(u)*35,0);
+  c.save();if(tile.network?.spine)c.translate(Math.sign(u)*76,0);
   if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
   rect(c,x-2,y-25,4,26,'#39473e',1);rect(c,x-5,y-3,10,5,'#495146',2);
   rect(c,x-6,y-49,12,28,'#273b34',4);

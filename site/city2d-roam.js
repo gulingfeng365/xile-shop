@@ -180,7 +180,7 @@ export function expand(world,years,register,survey=false){
         plots[slot]=moved
       }
     }
-    const tile=makeBlock(i,j,key,plots,world.venues,plan);
+    const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
     if(survey&&generic)tile.generic=genericPlots(key,dense,terrain,zone,false,false,12);
     if(reserve){
       tile.wilderness=true;
@@ -191,7 +191,7 @@ export function expand(world,years,register,survey=false){
       tile.place=plan;
       for(const [slot,lot] of tile.lots.entries())lot.address={area,i,j,slot}
     }
-    if(arterial)shapeAvenue(tile,i,j,arterial,network?.tunnel);
+    if(arterial)shapeAvenue(tile,i,j,arterial,network?.tunnel,!!network?.spine);
     skyline(tile,i,j);
     tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
@@ -205,7 +205,7 @@ export function expand(world,years,register,survey=false){
       tile.harbor=true;
       tile.trees=tile.trees.filter(([,v])=>v>190);
       tile.boxes=tile.boxes.filter(([,v,w])=>v>170||w>100);
-      tile.boxes.push([0,0,337,154],[496,0,344,154]);
+      tile.boxes.push([0,0,network?.spine?260:337,154],[network?.spine?580:496,0,network?.spine?260:344,154]);
     }
     for(const lot of tile.lots)lot.zone=zone;
     railPlantings(tile);

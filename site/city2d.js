@@ -26,8 +26,8 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
-import {bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
-import {rampPlan,rampPoint} from './city2d-network.js';
+import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 import {flows,drawTraffic,responseTraffic} from './city2d-traffic.js';
@@ -657,7 +657,9 @@ function trainLandscape(t){
      }
     }
    }
-   if(!tile.lake)railStreet(ctx,tile);
+   if(tile.avenue)boulevard(ctx,tile,true);
+   else if(!tile.lake)railStreet(ctx,tile);
+   if(tile.network)roadDetails(ctx,tile);
    blocks.push(tile);
    ctx.restore()
   }
@@ -2029,7 +2031,7 @@ function inTunnel(tile,u,v,angle){
   const east=Math.abs(Math.cos(angle))>.7;
   return east?u-tile.x>68&&u-tile.x<772:v-tile.y>68&&v-tile.y<652
  }
- return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<86&&Math.abs(v-tile.y-rail.mid)<express.half&&Math.abs(Math.sin(angle))>.7
+ return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<arterialHalf&&Math.abs(v-tile.y-rail.mid)<express.half&&Math.abs(Math.sin(angle))>.7
 }
 function clearRoad(u,v,a,parkingMove=false){
   const localTile=world.at(u,v);
@@ -2042,11 +2044,11 @@ function clearRoad(u,v,a,parkingMove=false){
   }
   if(localTile.network?.tunnel){
    const side=Math.abs(u-localTile.x-420),gap=Math.abs(v-localTile.y-rail.mid);
-   if(side<86&&gap<express.half){
+   if(side<arterialHalf&&gap<express.half){
     const entry=Math.abs(y-localTile.y-rail.mid)>=express.half||inTunnel(localTile,x,y,heading);
     if(entry!==inTunnel(localTile,u,v,a))return false
    }
-   if(inTunnel(localTile,x,y,heading)&&side>=85&&gap<express.half)return false
+   if(inTunnel(localTile,x,y,heading)&&side>=arterialHalf&&gap<express.half)return false
   }
   const r=Math.cos(a),s=Math.sin(a);
   const [length,half]=models[cars[garage.selected][4]];
@@ -2083,7 +2085,7 @@ function setCar(on,direction=0,revoked=false){
       const vertical=direction;
       candidates.length=0;
       if(tile.network?.closed===vertical){tell('前方是步行区，到下一个路口转弯。');return}
-      candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0)-(tile.network?.spine?24*vertical:0),tile.y+(tile.network?.tunnel?rail.mid-vertical*(express.half+48):tile.avenue?rail.mid:tile.dy+280),vertical*Math.PI/2])
+      candidates.push([tile.x+420+(tile.avenue?0:tile.place?.bend||0)-(tile.network?.spine?36*vertical:0),tile.y+(tile.network?.tunnel?rail.mid-vertical*(express.half+48):tile.avenue?rail.mid:tile.dy+280),vertical*Math.PI/2])
     }
     const spot=candidates.find(([u,v,a])=>world.at(u,v)===tile&&clearRoad(u,v,a));
     if(!spot){tell('这里太窄，请到街面开车。');return}

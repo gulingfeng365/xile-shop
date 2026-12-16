@@ -125,13 +125,13 @@ function amenities(c,tile){
   rect(c,x+6,y-49,16,6,cream,2);rect(c,x+6,y-51,16,3,ink);c.restore()
  }
  c.save();c.translate(0,pavement(tram,-1)-232);
- c.save();if(tile.network?.tunnel)c.translate(360,0);upright(c,310,220);
+ c.save();c.translate(tile.stops['stop'+tile.key][0]-tile.x-308,0);upright(c,310,220);
  for(const x of [283,331])rect(c,x,180,5,40,ink);
  rect(c,276,175,68,24,ink,5);label(c,310,187,'公交站');
  rect(c,273,212,70,7,'#985332',3);rect(c,273,209,70,4,'#f5b255',2);
  c.restore();
  if(station){
-  c.save();upright(c,560,223);
+  c.save();if(tile.network?.spine)c.translate(42,0);upright(c,560,223);
   rect(c,556,181,5,42,ink);rect(c,522,169,75,31,'#fff1c7',4);
   rect(c,524,171,71,27,railways[city*2].color,4);
   label(c,560,184,'T · 电车');c.restore();
@@ -193,7 +193,7 @@ export function trackScene(c,tile,t,direction,actors){
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
  if(!tile.network?.tunnel)for(const [x,y,axis] of [[356,pavement(road.tram,-1),0],[486,pavement(road.tram,1),0],[356,pavement(road.tram,1),1],[486,pavement(road.tram,-1),1]]){
-  c.save();if(tile.network?.spine)c.translate(Math.sign(x-420)*36,0);
+  c.save();if(tile.network?.spine)c.translate(Math.sign(x-420)*94,0);
   upright(c,x,y);rect(c,x-2,y-36,4,36,ink);rect(c,x-6,y-56,13,28,'#263d37',4);
   for(let n=0;n<3;n++)oval(c,x,y-50+n*8,3.2,3.2,signalPhase(t)[axis]===n?['#f9603a','#ffd358','#74ed8e'][n]:'#52625a')
   c.restore()

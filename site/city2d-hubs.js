@@ -107,7 +107,7 @@ export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
   p=r.at(t);
   const u=p.x-b.x,v=p.y-b.y;
   if(vertical?v<0||v>=560+b.dy:u<0||u>=width)return;
-  const half=vertical?(b.network?.spine?116:72):b.avenue?(b.avenue.tram?rail.half:express.half):72;
+  const half=vertical?(b.network?.spine?144:72):b.avenue?(b.avenue.tram?rail.half:express.half):72;
   const sin=Math.abs(vertical?p.dx:p.dy);
   const reach=(half+90)/Math.max(sin,.25);
   if(t+reach<lo||t-reach>hi||t+reach<0||t-reach>r.length)return;
@@ -126,7 +126,7 @@ export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
   if(b.dy!=null){
    const local=r.project(b.x+420,b.y+360);
    const minor=!b.place&&!b.avenue&&!b.network;
-   if(Math.abs(local.dx)<.32&&!minor)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
+   if(Math.abs(local.dx)<.32&&!minor)span(b.x+420,b.y+360,(b.network?.spine?164:125)+Math.abs(b.place?.bend||0),360);
    else if(Math.abs(local.dx)>=.18&&!b.place?.promenade)crossing(b,true,local);
    if(Math.abs(local.dy)<.32&&!minor)span(b.x+420,b.y+(b.avenue?rail.mid:b.dy+280),420,b.avenue?rail.half+20:90);
    else if(Math.abs(local.dy)>=.18)crossing(b,false,local)

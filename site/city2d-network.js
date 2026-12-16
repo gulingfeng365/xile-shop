@@ -1,4 +1,5 @@
 import {expansion} from './city2d-cities.js';
+import {localLane} from './city2d-grid.js';
 import {rail,express} from './city2d-corridors.js';
 // Urban north–south collectors run from one edge of each planning area to
 // the other. Their end tapers still meet a two-lane country road at x=420.
@@ -46,10 +47,11 @@ export function planRoads(i,j,place,avenue){
   }
  }
 }
+export const arterialHalf=2*localLane,outerLane=localLane*1.5;
 export function spineHalf(tile,v){
  const {edge}=tile.network;
  const f=edge?Math.min(1,Math.max(0,(edge<0?v:560+tile.dy-v)/180)):1;
- return 72+13*f*f*(3-2*f)
+ return localLane*(1+f*f*(3-2*f))
 }
 export function prepareRoad(tile,net){
  if(!net)return;
@@ -57,12 +59,12 @@ export function prepareRoad(tile,net){
  if(!net.spine)return;
  tile.area=net.spine.name+(tile.avenue?' × '+tile.avenue.road:'');
  // Do not keep collisions for trees removed from a widened median.
- tile.trees=tile.trees.filter(([u])=>Math.abs(u-420)>103);
- tile.boxes=tile.boxes.filter(([u,v,w,h])=>!(w===22&&h===16&&Math.abs(u+11-420)<=103));
+ tile.trees=tile.trees.filter(([u])=>Math.abs(u-420)>arterialHalf+20);
+ tile.boxes=tile.boxes.filter(([u,v,w,h])=>!(w===22&&h===16&&Math.abs(u+11-420)<=arterialHalf+20));
  if(tile.place?.canal&&!tile.avenue){
   for(const box of tile.boxes)if(box[1]===0&&box[3]===91){
-   if(!box[0])box[2]=327;
-   else{box[0]=513;box[2]=327}
+   if(!box[0])box[2]=259;
+   else{box[0]=581;box[2]=259}
   }
  }
 }
@@ -118,14 +120,14 @@ export function roadDetails(c,tile){
    rect(c,-w-3,v,2*w+6,h,stone);rect(c,-w,v,2*w,h,road);
    for(const s of [-1,1]){
     rect(c,s*(w-4)-1,v,2,h,pale);
-    if(v>69&&v%36<17&&w>61)rect(c,s*w*.53-1,v,2,h,'#ecdfbd');
+    if(v>69&&v%36<17&&w>115)rect(c,s*w*.5-1,v,2,h,'#ecdfbd');
     if(v>56)rect(c,s*2-1,v,2,h,gold)
    }
   }
   if(!tunnel){
-   for(let k=-8;k<=8;k++)rect(c,k*9-3,21,6,23,pale);
-   rect(c,4*d+(d<0?-76:0),53,76,3,pale);
-   for(const lane of [23,62]){
+   for(let k=-15;k<=15;k++)rect(c,k*9-3,21,6,23,pale);
+   rect(c,4*d+(d<0?-136:0),53,136,3,pale);
+   for(const lane of [36,outerLane]){
     const x=d*lane;
     line(c,x,104,x,79,pale,3);
     line(c,x,79,x-6,86,pale,3);line(c,x,79,x+6,86,pale,3)
@@ -135,36 +137,36 @@ export function roadDetails(c,tile){
     for(let v=124;v<length-30;v+=24)rect(c,-4,v,8,12,'#93ab55',4)
    }
   }else{
-   for(const x of [-90,85]){
+   for(const x of [-150,144]){
     rect(c,x,0,6,118,'#655841');
     for(let n=0;n<13;n+=2)rect(c,x,n*9,6,10,gold)
    }
-   for(let y=0;y<96;y+=4)rect(c,-85,y,170,4,'rgba(37,46,53,'+(.64*(1-y/96))+')');
-   rect(c,-99,0,198,13,'#615945');rect(c,-99,0,198,5,stone);
-   for(const x of [-68,-25,25,68])rect(c,x-8,9,16,4,'#ffda79',2)
+   for(let y=0;y<96;y+=4)rect(c,-144,y,288,4,'rgba(37,46,53,'+(.64*(1-y/96))+')');
+   rect(c,-155,0,310,13,'#615945');rect(c,-155,0,310,5,stone);
+   for(const x of [-108,-36,36,108])rect(c,x-8,9,16,4,'#ffda79',2)
   }
   c.restore()
  }
  if(!tile.avenue){
-  rect(c,334,cy-45,172,90,road);
+  rect(c,276,cy-half,288,2*half,road);
   for(const s of [-1,1]){
-   const x=420+s*111;
-   for(let k=0;k<9;k++)rect(c,x-10,cy-42+k*9.7,20,6,stone);
-   rect(c,x+s*19,cy+(s>0?-43:3),3,40,stone)
+   const x=420+s*168;
+   for(let k=0;k<14;k++)rect(c,x-10,cy-68+k*10,20,6,stone);
+   rect(c,x+s*19,cy+(s>0?-68:3),3,65,stone)
   }
  }else if(tunnel){
   // The express road spans the sunken north–south carriageway.
-  rect(c,309,rail.mid-half,222,half*2,road);
+  rect(c,250,rail.mid-half,340,half*2,road);
   for(const s of [-1,1]){
-   for(const y of [80,152])for(let x=310;x<528;x+=30)rect(c,x,rail.mid+y*s,16,2,stone);
-   rect(c,309,rail.mid+s*(half-3),222,3,stone);
-   for(let x=310;x<526;x+=12)rect(c,x,rail.mid+s*(half-3),3,4,'#7e755f')
+   for(const y of [80,152])for(let x=252;x<583;x+=30)rect(c,x,rail.mid+y*s,16,2,stone);
+   rect(c,250,rail.mid+s*(half-3),340,3,stone);
+   for(let x=252;x<583;x+=12)rect(c,x,rail.mid+s*(half-3),3,4,'#7e755f')
   }
   connectors(c,net);
-  rect(c,308,rail.mid-8,224,16,'#e6d5a6');rect(c,308,rail.mid-5,224,10,'#769856')
+  rect(c,250,rail.mid-8,340,16,'#e6d5a6');rect(c,250,rail.mid-5,340,10,'#769856')
  }
  if(tile.place?.canal&&!tile.avenue){
-  for(const x of [324,510])for(let y=0;y<98;y+=16){
+  for(const x of [257,574])for(let y=0;y<98;y+=16){
    rect(c,x,y,9,15,'#774d36');rect(c,x,y,9,5,'#f3cf79')
   }
  }
@@ -195,7 +197,7 @@ export function parkEntrances(c){
 // The deck, lake and normal pedestrian routes remain visible from the surface.
 export function tunnelView(c,tile,heading){
  const lake=tile.lake,vertical=!lake||Math.abs(Math.sin(heading))>.7;
- const length=lake?(vertical?584:704):2*express.half,half=lake?47:85;
+ const length=lake?(vertical?584:704):2*express.half,half=lake?localLane:arterialHalf;
  c.save();
  c.translate(tile.x+420,tile.y+(lake?(vertical?360:440):rail.mid));
  if(vertical)c.rotate(Math.PI/2);
@@ -214,9 +216,9 @@ export function tunnelView(c,tile,heading){
    rect(c,u-8,s*(half+4)-3,16,6,'#ffe39f',2);
    rect(c,u-6,s*(half+4)-2,12,4,'#fffbee',2)
   }
-  if(!lake)for(let x=5;x<length-15;x+=33)rect(c,x,s*44-1,16,2,'#fff5cf');
+  if(!lake)for(let x=5;x<length-15;x+=33)rect(c,x,s*localLane-1,16,2,'#fff5cf');
   for(let x=38;x<length-20;x+=120){
-   const y=s*22;
+   const y=s*localLane/2;
    line(c,x-8*s,y,x+9*s,y,pale,2);
    for(const d of [-1,1])line(c,x+9*s,y,x+4*s,y+4*d,pale,2)
   }
@@ -228,10 +230,10 @@ export function tunnelView(c,tile,heading){
 // Four outer right-turn connectors at each grade-separated junction.
 // Coordinates are relative to the deck centre. The same circular centreline
 // drives pavement, vehicle position, wheel lock and collision bounds.
-export const rampRadius=net=>102+net.spine.number%4*4;
+export const rampRadius=net=>126+net.spine.number%4*4;
 export function onRamp(tile,u,v){
  if(!tile.network?.tunnel)return false;
- const r=rampRadius(tile.network),x=r+62-Math.abs(u-420),y=r+express.lanes[2]-Math.abs(v-rail.mid);
+ const r=rampRadius(tile.network),x=r+outerLane-Math.abs(u-420),y=r+express.lanes[2]-Math.abs(v-rail.mid);
  return x>=0&&y>=0&&Math.abs(Math.hypot(x,y)-r)<=25
 }
 export function rampPlan(tile,x,y,a){
@@ -242,11 +244,11 @@ export function rampPlan(tile,x,y,a){
  const side=vertical?u:v;
  const d=Math.sign(vertical?Math.sin(a):Math.cos(a));
  const sx=-d,sy=vertical?-d:d;
- if(vertical?Math.abs(side)>84:Math.abs(side)>express.half||side*d<8)return;
+ if(vertical?Math.abs(side)>arterialHalf:Math.abs(side)>express.half||side*d<8)return;
  const radius=rampRadius(tile.network);
- const lead=-(vertical?v:u)*d-(vertical?express.lanes[2]:62)-radius;
+ const lead=-(vertical?v:u)*d-(vertical?express.lanes[2]:outerLane)-radius;
  if(lead<46)return;
- const target=vertical?sx*62:sy*express.lanes[2];
+ const target=vertical?sx*outerLane:sy*express.lanes[2];
  if(Math.abs(target-side)>lead*.8)return;
  return {vertical,sx,sy,radius,lead,side,target,x:tile.x+420,y:tile.y+rail.mid,
          length:lead+radius*Math.PI/2}
@@ -255,15 +257,15 @@ export function rampPoint(plan,distance){
  const {vertical,sx,sy,radius:r,lead,side,target,x,y}=plan;
  if(distance<lead){
   const f=distance/lead,offset=side+(target-side)*f*f*(3-2*f);
-  return vertical?[x+offset,y+sy*(r+express.lanes[2]+lead-distance)]:[x+sx*(r+62+lead-distance),y+offset]
+  return vertical?[x+offset,y+sy*(r+express.lanes[2]+lead-distance)]:[x+sx*(r+outerLane+lead-distance),y+offset]
  }
  const t=vertical?(distance-lead)/r:Math.PI/2-(distance-lead)/r;
- return [x+sx*(62+r-r*Math.cos(t)),y+sy*(express.lanes[2]+r-r*Math.sin(t))]
+ return [x+sx*(outerLane+r-r*Math.cos(t)),y+sy*(express.lanes[2]+r-r*Math.sin(t))]
 }
 function connectors(c,net){
  const r=rampRadius(net);
  for(const sx of [-1,1])for(const sy of [-1,1]){
-  c.save();c.translate(420+sx*(62+r),rail.mid+sy*(express.lanes[2]+r));c.scale(-sx,-sy);
+  c.save();c.translate(420+sx*(outerLane+r),rail.mid+sy*(express.lanes[2]+r));c.scale(-sx,-sy);
   const arc=(radius,width,color,start=0,end=Math.PI/2)=>{
    c.beginPath();c.arc(0,0,radius,start,end);
    c.strokeStyle=color;c.lineWidth=width;c.stroke()

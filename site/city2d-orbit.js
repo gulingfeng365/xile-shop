@@ -338,6 +338,29 @@ export function streetscape({treeStamp,frontStamp,trees,original}){
     const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
     add(b.x+l.u,b.y+l.v,246,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
+   // Furniture is upright in screen space. Anchor each piece to the
+   // physical kerb instead of baking it into the foreshortened ground.
+   if(b.key&&!b.avenue){
+    const stop=b.stops['stop'+b.key];
+    if(stop)add(stop[0],stop[1]-20,40,75,(i,j)=>{
+     rect(c,'#254840',i-3,j-66,6,66);
+     rect(c,'#24463f',i-26,j-68,52,27);
+     rect(c,'#f8d581',i-24,j-66,48,23);
+     c.font='bold 14px system-ui';c.fillStyle='#234a42';c.textAlign='center';
+     c.fillText(b.wilderness?'歇脚':'公交',i,j-49)
+    });
+    if(!b.lake){
+     const spine=b.network?.spine;
+     add(b.x+(spine?65:95),b.y+b.dy+190,34,25,(i,j)=>{
+      for(const x of [-24,20])rect(c,'#533c28',i+x,j-14,4,14);
+      rect(c,'#9c522c',i-30,j-19,60,11);rect(c,'#efaa50',i-30,j-9,60,5)
+     });
+     add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
+      rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
+      rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
+     })
+    }
+   }
    const plants=b.key?b.trees.slice():trees;
    if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)
     plants.push([l.u-134+k*51,l.v-158-k%2*56,b.area==='红枫谷'?2:k%2]);

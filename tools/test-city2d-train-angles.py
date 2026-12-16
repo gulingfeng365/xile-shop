@@ -20,6 +20,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server, sync_playwright() as
     count,image=page.evaluate("""async ()=>{
       const {followTrain}=await import('/city2d-terminal.js');
       const {transitVehicle}=await import('/city2d-vehicles.js');
+      const {railAxes,railProfile}=await import('/city2d-hubs.js');
+      const {runningPoint}=await import('/city2d-alignment.js');
+      const alignment=railAxes.find(r=>r.name==='G102');
+      const at=3.5*24000,origin=alignment.at(at);
+      const profile=railProfile(alignment,[],at-1700,at+1700);
       const canvas=document.createElement('canvas'),grid=document.createElement('canvas');
       canvas.width=900;canvas.height=400;grid.width=1600;grid.height=1440;
       const frames=new Set();
@@ -28,7 +33,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Assets) as server, sync_playwright() as
         const c=canvas.getContext('2d'),a=(n%16)*Math.PI/8;
         c.resetTransform();c.fillStyle='#b8cc81';c.fillRect(0,0,900,400);
         c.translate(450,345);c.scale(.72,.4464);c.rotate(a);c.orbit=a||2*Math.PI;
-        followTrain(c,{x:0,y:0,axis:.48+(reverse?Math.PI:0),distance:850,color:'#287574'},transitVehicle);
+        // Hold the actual right of way still. Reversing the entire scene
+        // would be equivalent to rotating the camera through eight steps.
+        c.translate(-origin.x,-origin.y);
+        const direction=reverse?-1:1,p=runningPoint(alignment,at,direction);
+        followTrain(c,{...profile,alignment,at,direction,x:p.x,y:p.y,
+          axis:p.axis+(reverse?Math.PI:0),distance:at*direction,color:'#287574'},transitVehicle);
         frames.add(canvas.toDataURL());
         grid.getContext('2d').drawImage(canvas,n%4*400,Math.floor(n/4)*180,398,178)
       }
