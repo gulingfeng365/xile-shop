@@ -128,3 +128,28 @@ test('confirmed neighbor help changes their directional trust once and stays pri
  assert.equal((await processWorld(env,other.id)).me.verifiedNeighborRelationships,undefined);
  assert.deepEqual(readParticipantEvents(state,other.id),[]);
 });
+
+test('a neighbor remembers a real favor but can reciprocate only under normal conditions',async t=>{
+ const {env,id}=await open(t);
+ const post=(type,request,extra)=>processWorld(env,id,{type,resident:0,request,...extra});
+ let status=await post('introduce','reciprocity-intro');
+ let contact=status.contacts.find(c=>c.index===0);
+ assert.equal(contact.mealFavorAvailable,false);
+ await assert.rejects(post('askFavor','reciprocity-before'),/交情不足/);
+ status=await post('helpNeighbor','reciprocity-help',{day:contact.day,kind:contact.kind});
+ contact=status.contacts.find(c=>c.index===0);
+ assert.equal(contact.trust,1);
+ assert.equal(contact.mealFavorAvailable,true);
+ const energy=env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.energy',?) WHERE kind='npcs' AND entity_id='0'");
+ energy.run(0);
+ await assert.rejects(post('askFavor','reciprocity-rest'),/需要休息/);
+ energy.run(75);
+ const before=(await readState(env.XILE_DB)).state.npcs[0].funds;
+ status=await post('askFavor','reciprocity-meal');
+ assert.match(status.me.letters[0],/还记得上次你帮我/);
+ assert.equal(status.contacts.find(c=>c.index===0).mealFavorAvailable,false);
+ assert.equal((await readState(env.XILE_DB)).state.npcs[0].funds,before-18);
+ assert.equal((await post('askFavor','reciprocity-meal')).replay,true);
+ await assert.rejects(post('askFavor','reciprocity-again'),/交情不足/);
+ assert.equal((await readState(env.XILE_DB)).state.npcs[0].funds,before-18);
+});

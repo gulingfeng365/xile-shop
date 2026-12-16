@@ -380,12 +380,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      action(box,trained?q.label.split(' · ')[0]+' · 专长 5 体力':q.label,'helpNeighbor',{...args,day:q.day,kind:q.kind})
     }
     if(me.bag?.[6])action(box,'一起用餐','shareMeal',args,me.friends[q.index].tick===data.tick);
-    if(q.trust>=2){
-     if(q.kin&&!q.met)action(box,'认识家人 '+q.kin,'introduceFriend',args);
+    if(q.trust>=2||q.mealFavorAvailable){
+     if(q.trust>=2&&q.kin&&!q.met)action(box,'认识家人 '+q.kin,'introduceFriend',args);
      if(q.cooldown)el(box,'small',q.cooldown+' 班后可再请托');
      else{
-      action(box,'去蹭饭','askFavor',args,!!work||me.energy>80);
-      if(me.firm===q.firm)action(box,'请教工作','hireMentor',args)
+      if(q.mealFavorAvailable??q.trust>=2)action(box,'请街坊一起吃饭','askFavor',args,!!work||me.energy>80);
+      if(q.trust>=2&&me.firm===q.firm)action(box,'请教工作','hireMentor',args)
      }
      if(q.tip)button(box,q.tip.text,()=>{at(firms[q.tip.target]);show(1)})
     }

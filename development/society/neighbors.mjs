@@ -37,16 +37,26 @@ function guidance(s,p,n){
   .sort((a,b)=>a.f.stock-b.f.stock||a.i-b.i)[0];
  return candidate?{target:candidate.i,text:candidate.f.name+' 只剩 '+candidate.f.stock+' 份库存，正缺人手。'}:null
 }
-export function network(s,p){
+function rememberedHelp(s,p,n,actor){
+ const from='civic-'+n;
+ const memory=p.verifiedNeighborRelationships?.[from];
+ if(memory?.version===1&&memory.reason==='verifiedHelp'&&memory.from===from&&memory.to===actor&&
+    Number.isSafeInteger(memory.worldMs)&&memory.worldMs<=s.now&&
+    Number.isSafeInteger(memory.dimensions?.trust)&&memory.dimensions.trust>=2&&
+    typeof memory.lastEventId==='string'&&!memory.repaid)
+  return memory.lastEventId;
+}
+export function network(s,p,actor){
  return Object.entries(p.friends||{}).map(([key,bond])=>{
   const n=Number(key),npc=s.npcs[n],request=task(s,n);
   const next=request.relative;
   return {...request,index:n,name:who(n),trust:bond.trust,kin:next==null?'':who(next),met:next!=null&&!!p.friends[next],
+    mealFavorAvailable:bond.trust>=2||Boolean(rememberedHelp(s,p,n,actor)),
     cityName:towns[request.city],activity:rosterEntry(s,request.firm,n%5).activity,memory:npc.memory,energyLeft:npc.energy,
     tip:bond.trust>=2?guidance(s,p,n):null,cooldown:Math.max(0,(bond.nextFavor||0)-s.tick)}
  }).sort((a,b)=>b.trust-a.trust||a.index-b.index)
 }
-export function converse(s,p,a,check){
+export function converse(s,p,a,check,actor){
  const n=a.resident,npc=s.npcs[n];
  check(Number.isInteger(n)&&npc,'这位居民已搬走');
  const q=task(s,n),local=s.firms[q.firm],name=who(n);
@@ -93,7 +103,8 @@ export function converse(s,p,a,check){
   history(p,name+' · '+npc.thanks);
   return name+' · '+result+'，交情 '+bond.trust
  }
- check(bond.trust>=2&&!(bond.nextFavor>s.tick),'交情不足，或对方刚帮过忙');
+ const remembered=a.type==='askFavor'&&bond.trust<2&&rememberedHelp(s,p,n,actor);
+ check((bond.trust>=2||remembered)&&!(bond.nextFavor>s.tick),'交情不足，或对方刚帮过忙');
  check(npc.energy>=20,'对方需要休息');
  let message;
  if(a.type==='hireMentor'){
@@ -104,7 +115,12 @@ export function converse(s,p,a,check){
   const shop=s.firms[q.city*12+6];
   check(shop.open&&!shop.sealed&&shop.stock,'面包房暂时没有现货');
   shop.stock--;npc.funds-=18;shop.cash+=18;
-  p.energy=Math.min(100,p.energy+20);message='请你吃了顿饭，体力 +20'
+  p.energy=Math.min(100,p.energy+20);
+  if(remembered){
+   const key='civic-'+n, kept=p.verifiedNeighborRelationships;
+   kept[key]={...kept[key],repaid:true};
+  }
+  message=remembered?'还记得上次你帮我，这顿我请。体力 +20':'请你吃了顿饭，体力 +20'
  }
  npc.energy-=10;bond.nextFavor=s.tick+12;
  history(p,name+' · '+message);
