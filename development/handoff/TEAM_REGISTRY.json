@@ -239,7 +239,7 @@
         "CITY-06"
       ],
       "state": "六岗已并行提交并由主代理整合；PR #22 为草稿待审查，未发布。",
-      "lastCommit": "485877354849a59674ae92358dc291e031a22e0a",
+      "lastCommit": "18a4a7a2ab59ecf1ef0d79001f556afff71e421f",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
       "blockers": "全国实际建筑库存/区级 Place crosswalk 缺失；乡村 Demand 缺 ruralHouseholds；SHARK PR21 无施工授权与结算/退款 Receipt 写口；入住迁移及全量道路连通需 LIFE/GEO 联调。Place capacity 与 occupancy 在来源缺失时显式未知。",
       "modelVerification": "六名子代理使用已接受的 gpt-6-luna / max spawn overrides，任务期间六并发槽均启动；运行时模型标签不可见。主代理实际模型/session/effort 不能由当前工具核实。"

@@ -537,15 +537,16 @@
       "acceptance": "抽查村、散居、农庄的住户与道路接入，提交缺口清单",
       "created": "2026-12-16T17:08:49+00:00",
       "state": "待审查",
-      "delivery": "PR #22；rural-capacity.mjs 仅生成 GEO/MACRO 候选容量，不写成已建 Place；乡村路网样本复核通过。",
-      "commit": "485877354849a59674ae92358dc291e031a22e0a",
+      "delivery": "PR #22；rural-capacity.mjs 和 rural-services.mjs 仅生成候选容量/服务路径，不写成已建 Place；新增农村学校、诊所、公交站候选路距审计。",
+      "commit": "18a4a7a2ab59ecf1ef0d79001f556afff71e421f",
       "pr": "https://github.com/gulingfeng365/xile-shop/pull/22",
       "evidence": [
-        "development/world/rural-capacity.mjs 与 rural-capacity.test.mjs",
-        "村庄、农庄、散居及296区 Demand 适配检查通过；实测 rural-capacity 子项 5/5。"
+        "development/world/rural-capacity.mjs 与 rural-capacity.test.mjs；development/world/rural-services.mjs 与 rural-services.test.mjs",
+        "296区 GEO 参考人口守恒；服务候选道路图：学校468个聚居点、诊所1个、公交站1个无候选路途；所有结果 capacityKnown=false、placeCreated=false。",
+        "乡村容量/服务适配器 8/8；指定 national works/schools/facades 13/13；报告 development/city-reports/CITY-04-rural-services.md。"
       ],
-      "issues": "MACRO ruralHouseholds 尚未提供；候选家庭容量不可作为建成住宅或入住记录。",
-      "next": "等待 SHARK 审查 PR #22 与 MACRO 提供 ruralHouseholds；再做农庄实际入住联调。"
+      "issues": "MACRO ruralHouseholds 与正式 Demand 快照尚未提供；候选家庭/学校/诊所/公交计数不是建成 Place 或服务容量。GEO 参考路网发现468个农村聚居点无候选学校道路路径，仍需核对候选地理数据；最大候选路距77.546 km，不代表真实可达性或超标。",
+      "next": "等待 SHARK 审查 PR #22；请 MACRO 提供版本化 Demand，GEO 核对无路点与长路距，LIFE 给出服务半径/资格/容量契约；再做真实需求与农庄入住联调。"
     },
     {
       "id": "CITY-05",

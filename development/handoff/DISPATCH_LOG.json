@@ -1038,6 +1038,15 @@
       "evidence": "https://github.com/gulingfeng365/xile-shop/pull/22；Place lifecycle 整合提交 485877354849a59674ae92358dc291e031a22e0a；指定测试13/13、Place/乡村/门牌/拆建及 national-map 回归31/31；真实 /life 桌面/触屏入口均无页面错误。容量未知不计实际，SHARK 写接口缺口保留。",
       "previous": "c2563705595242538be37b9c54e58184",
       "at": "2026-12-16T18:28:03.126+00:00"
+    },
+    {
+      "id": "5816478fa3914936b8a0fb131e6959fc",
+      "by": "CITY",
+      "task": "CITY-04",
+      "state": "待审查",
+      "evidence": "PR #22；新增乡村服务道路候选适配器，代码提交 18a4a7a2ab59ecf1ef0d79001f556afff71e421f；乡村容量/服务适配器8/8，指定 national works/schools/facades 测试13/13；GEO 参考值为 468 个农村聚居点无候选学校道路路径，容量/Place仍未知。",
+      "previous": "27af5d33d88947298bfcba6e4126b35c",
+      "at": "2026-12-16T18:58:48.000+00:00"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。"
