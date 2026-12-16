@@ -1,6 +1,7 @@
 // Server-only, read-only composition. Do not expose this object as a public
 // payload. Callers supply the UID resolved by the existing session check.
 import {readClock} from './worker.mjs';
+import {projectSharedClock} from './shared-clock.mjs';
 
 const SQL = `SELECT u.id AS uid, b.deposit, b.frozen, w.version,
   json_extract(w.body,'$.now') AS processed_ms,
@@ -43,4 +44,12 @@ export function checkAuthority(snapshot, {usesBank=false, waitsForPlayer=false, 
  if (usesBank && !snapshot.account) return fail('bank-account-required');
  if (usesBank && snapshot.account.frozen) return fail('bank-account-frozen');
  return Object.freeze({ok:true,expectedVersion:snapshot.world.version,worldMs:snapshot.clock.worldMs});
+}
+
+// Versioned consumers (Space, Place) must not infer a revision from legacy state.
+export async function readSharedClock(env) {
+ let clock;
+ try { clock = await readClock(env); }
+ catch { return fail('clock-unavailable',true); }
+ return projectSharedClock(clock);
 }
