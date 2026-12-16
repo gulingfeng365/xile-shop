@@ -11,7 +11,7 @@ if(national)for(const [city,name] of cityNames.entries()){
   const i=ward.i+1,j=ward.j+1;
   const key=blockKey(i,j);
   const school={index:schools.length,stage,city,grade,i,j,key,id:'road-'+key*4,
-   name:name+'·'+ward.name+['小学','中学','高级中学','大学','研究生院','博士研究院'][stage],
+   name:name+'·'+(ward.name.startsWith(name)?ward.name.slice(name.length):ward.name)+['小学','中学','高级中学','大学','研究生院','博士研究院'][stage],
    rank,label,quality:55+grade*14+(city*7+stage*3)%9,cut:stage?46+grade*14+stage*2:0};
   schools.push(school);schoolSites.set(key,school)
  }

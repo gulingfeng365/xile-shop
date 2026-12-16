@@ -82,24 +82,32 @@ export function motorway(x,y,destination){
   const edge=path[hi].edge;
   return {x:a+dx*offset-dy*side,y:b+dy*offset+dx*side,heading:Math.atan2(dy,dx),edge}
  }
- return {from,destination,steps,length,point,at:0,side:56,cruise:false,speed:0}
+ return {x,y,from,destination,steps,length,point,at:0,side:56,cruise:false,speed:0}
 }
 export function drive(q,dt,gas,steer,brake,reverse,top,accel){
- if(brake||reverse)q.cruise=false;
+ if(brake||reverse){
+  q.cruise=false;delete q.stopAt;delete q.pullOver
+ }
  const moving=q.cruise||gas;
- const max=reverse?Math.min(156,top):top;
+ const remaining=(q.stopAt??q.length)-q.at;
+ const max=reverse?Math.min(156,top):q.pullOver?Math.min(top,Math.max(35,Math.sqrt(1800*remaining))):top;
  q.speed=Math.max(0,Math.min(max,q.speed+dt*(brake?-1450:moving?accel:-630)));
  const distance=q.speed*dt*(reverse?-1:1);
  const last=q.at;
- q.at=Math.max(0,Math.min(q.length,last+distance));
+ q.at=Math.max(0,Math.min(q.stopAt??q.length,last+distance));
  if(!q.at&&reverse)q.speed=0;
  const lanes=laneCount(q.point(q.at).edge.level);
- q.side=Math.max(44,Math.min(lanes*78-8,q.side+Math.abs(distance)*steer*.26));
+ if(!q.pullOver)q.side=Math.max(44,Math.min(lanes*78-8,q.side+Math.abs(distance)*steer*.26));
+ if(q.pullOver){
+  q.side=Math.min(lanes*78+42,q.side+Math.abs(distance)*.35);
+  if(q.at>=q.stopAt){q.speed=0;q.cruise=false}
+ }
  const {x,y,heading,edge}=q.point(q.at,q.side);
  return {position:streetPoint(x/unit,y/unit),heading,edge,delta:q.at-last,arrived:q.at>=q.length}
 }
 function laneCount(level){return level>=3?3:level===2?2:1}
 export function roadLabel(q){
+ if(q.pullOver)return (q.pullOver==='exit'?'距下一出口 ':'应急靠边 ')+Math.ceil((q.stopAt-q.at)/24)+' 米';
  const edge=q.point(q.at).edge;
  return edge.id+' → '+cityNames[edge.to]+' '+(Math.max(0,edge.end-q.at)/unit).toFixed(1)+' km · 全程余 '+((q.length-q.at)/unit).toFixed(1)+' km'
 }
@@ -214,4 +222,33 @@ export function paintRoad(c,q,w,h,zoom,angle,t,vehicle,stamp){
  actors.sort((a,b)=>a.y-b.y);
  for(const {x,y,paint} of actors){c.save();c.translate(x,y);paint();c.restore()}
  c.orbit=orbit;c.restore()
+}
+
+// Short connectors between the surveyed alignment and the adjacent local
+// network recur at kilometre intervals. Travel to them at the actual speed.
+export function approach(q,kind){
+ const next=(Math.floor(q.at/unit)+1)*unit;
+ q.stopAt=Math.min(q.length,kind==='exit'?next:q.at+Math.max(980,q.speed*q.speed/1800));
+ q.pullOver=kind;q.cruise=true
+}
+export function stopPanel(root,choose){
+ const strip=document.createElement('aside');
+ strip.id='roadStop';strip.hidden=true;strip.setAttribute('aria-live','polite');
+ root.append(strip);
+ return function render(mode,speed){
+  strip.hidden=!mode;strip.replaceChildren();
+  if(!mode)return;
+  const title=document.createElement('strong');
+  title.textContent=mode==='board'?'高速路边上车':mode==='exit'?'驶向下一处出口':'请求下车时 · '+speed+' km/h';
+  const info=document.createElement('p');
+  info.textContent=mode==='board'?'返回车道会消耗体力，请注意来车。':mode==='exit'?'车辆会沿当前道路驶出。制动可取消。':'直接下车可能受伤。违规停车按当前法典处理。';
+  strip.append(title,info);
+  const items=mode==='board'?[['board','确认上车'],['stay','留在路边']]:
+   mode==='exit'?[['stay','取消驶出']]:[['exit','驶往出口'],['shoulder','应急靠边'],['lane','仍在车道下车'],['stay','继续行驶']];
+  for(const [op,label] of items){
+   const b=document.createElement('button');
+   b.type='button';b.dataset.stop=op;b.textContent=label;
+   b.onclick=()=>choose(op);strip.append(b)
+  }
+ }
 }

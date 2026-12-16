@@ -51,7 +51,22 @@ with sync_playwright() as pw:
             p.wait_for_timeout(60000)
         p.screenshot(path=out/(name+'-arrival.png'))
         assert '驶入' in p.inner_text('#status')
-    else:hit('#rampAssist')
+    else:
+        mode=os.getenv('STOP','exit')
+        hit('#vehicle' if mode=='lane' else '#rampAssist')
+        if p.locator('#roadStop').is_visible():
+            p.screenshot(path=out/(name+'-choice.png'))
+            hit('[data-stop="'+mode+'"]')
+            try:p.wait_for_function('game.dataset.car==="false"',timeout=75000 if mode=='exit' else 13000)
+            finally:print('Decision',mode,p.inner_text('#status'),flush=True)
+            p.screenshot(path=out/(name+'-'+mode+'.png'))
+            if mode!='exit':
+                assert ('罚款' if mode=='lane' else '应急靠边') in p.inner_text('#status')
+                hit('#vehicle')
+                hit('[data-stop="board"]')
+                p.wait_for_function('game.dataset.car==="true"')
+                print('Board',p.inner_text('#status'),flush=True)
+                hit('#vehicle')
     assert p.get_attribute('#game','data-car')=='false'
     assert not errors,errors[:1]
     print('Returned to street',p.inner_text('#pin'))

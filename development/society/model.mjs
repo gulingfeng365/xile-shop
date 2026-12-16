@@ -1,3 +1,4 @@
+import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
@@ -447,6 +448,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   if(!own)w.rerouted=true;
   message=f.name+' 已改由本地货运站接货';log(s,message);break
  }
+ case 'highway':[delta,message]=roadStop(s,p,a,spot,check);break;
  case 'school':message=schooling(s,p,a,spot,check);break;
  case 'exam':message=examination(s,p,f,a,check);break;
  case 'registry':{

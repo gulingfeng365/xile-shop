@@ -1,5 +1,6 @@
 // Stable identifiers are used by simulation events, receipts and map actions.
 export const statuteCatalog={
+ motorwayStop:{name:'高速车道违规停车',enabled:true,classification:'违法'},
  railSmoke:{name:'高铁车厢禁烟',enabled:true,classification:'违法'},
  theft:{name:'盗窃',enabled:true,classification:'违法'},
  discharge:{name:'公共区域开火',enabled:true,classification:'违法'},

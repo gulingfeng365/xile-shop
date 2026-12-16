@@ -477,3 +477,8 @@ body.errand #routeCard{display:none}
  .world.onHighway #speedometer{min-width:72px;font-size:12px}
  .world.onHighway .pin{top:47px;max-width:calc(100% - 158px);font-size:12px}
 }
+#routeCard:has(#roadStop:not([hidden])) > :not(#roadStop){display:none}#roadStop:not([hidden]){font-size:14px;text-align:center}
+#roadStop p{margin:5px 0;line-height:1.45}
+#roadStop button{padding:8px 9px;min-height:37px;margin:3px;background:#fff1cc;color:#253d39;border-radius:9px;border:none;font:inherit;cursor:pointer}
+#roadStop [data-stop=lane]{background:#9e3a2f;color:#fff}
+@media(max-width:540px){#roadStop:not([hidden]){font-size:12px}#roadStop button{padding:6px;margin:2px}}

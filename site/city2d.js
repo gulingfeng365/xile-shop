@@ -1,5 +1,5 @@
 import {coreX,coreY} from './city2d-grid.js';
-import {motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
+import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {terminals as airTerminals} from './city2d-hubs.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
@@ -222,7 +222,7 @@ function plan(k,tx,ty){
   if(!indoor()&&Math.hypot(tx-x,ty-y)>12000){
     tell('路途较远，请用「远行」选附近车站。');return
   }
-  if(car)setCar(false);
+  if(car){setCar(false);if(car)return}
   if(!walkable(tx,ty)){tell('这里走不通，试试门口的空地。');return}
   nav=k;path=route(tx,ty);
   if(!path.length){nav='';tell('这条路暂时不通。')}
@@ -233,7 +233,7 @@ const buttons=new Map();
 const oldStreet={...street};
 const favorites=['plot-ginkgo-124','plot-ginkgo-003','plot-ginkgo-004','plot-ginkgo-008','plot-ginkgo-006','plot-ginkgo-242','入口','plot-ginkgo-241','plot-ginkgo-246'];
 function rebuild(){
-  if(car)setCar(false);city=simulate(years);world=region(city);cache.clear();grounds.clear();
+  if(car){setCar(false);if(car)return}city=simulate(years);world=region(city);cache.clear();grounds.clear();
   for(const k of Object.keys(street))delete street[k];
   Object.assign(street,oldStreet);world.at(coreX,coreY).stops=oldStreet;
   function register(tile,add){
@@ -528,6 +528,7 @@ function update(dt){
    const [,top,accel]=cars[garage.selected];
    const braking=down.has('Space')||inputY>.26||performance.now()<brakeUntil;
    const trip=roadTrip;
+   if(roadPosting)return;
    const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
@@ -538,6 +539,13 @@ function update(dt){
    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
    const message=roadLabel(trip);
    if($('pin').textContent!==message)$('pin').textContent=message;
+   if(trip.pullOver&&trip.at>=trip.stopAt&&!step.arrived){
+    const kind=trip.pullOver;
+    delete trip.pullOver;delete trip.stopAt;
+    if(kind==='shoulder'&&freeway(trip))postStop(kind);
+    else{setCar(false,0,false,true);tell('已驶出城际道路，在附近街道停靠。')}
+    return
+   }
    if(step.arrived){
     const name=cityNames[trip.destination];
     setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')
@@ -2069,7 +2077,10 @@ function resetRamp(){
  canvas.dataset.ramp='off'
 }
 function toggleRamp(){
- if(roadTrip){setCar(false);return}
+ if(roadTrip){
+  if(freeway(roadTrip)){stopAdvice('lane',Math.round(kmh(roadTrip.speed)));return}
+  setCar(false);return
+ }
  if(!car||reverse||parking)return;
  if(planned){resetRamp();tell('已接管方向');return}
  planned=true;
@@ -2184,7 +2195,38 @@ function clearRoad(u,v,a,parkingMove=false){
     }
   return true
 }
-let roadTrip=null;
+let roadTrip=null,roadPosting=false;
+const stopAdvice=stopPanel($('routeCard'),async op=>{
+ if(roadPosting)return;
+ stopAdvice();
+ if(op==='stay')return;
+ if(op==='board'){await postStop(op);return}
+ const trip=roadTrip;
+ if(!trip)return;
+ if(op==='lane'){await postStop(op);return}
+ reverse=false;brakeUntil=0;
+ approach(trip,op);
+ tell('向后或按刹车可取消。')
+});
+async function postStop(op){
+ if(roadPosting)return;
+ const trip=roadTrip;
+ roadPosting=true;
+ try{
+  await online.refresh();
+  const reply=await society.compete({type:'highway',op,...(trip?{
+   x:trip.x,y:trip.y,at:trip.at,to:trip.destination,speed:trip.speed
+  }:{})});
+  if(!reply?.me){
+   tell(reply?.error||'位置正在同步，请再试一次。');return
+  }
+  if(roadTrip!==trip)return;
+  setCar(op==='board',0,false,true);
+  tell(reply.me.history[0])
+ }finally{roadPosting=false}
+}
+function freeway(q){return q&&q.at<q.length&&q.point(q.at).edge.level===3}
+
 function beginRoad(destination){
  if(!national||indoor()||bridgeRide||cab)return;
  const route=motorway(x,y,destination);
@@ -2196,11 +2238,11 @@ function beginRoad(destination){
  canvas.dataset.highway=cityNames[destination];
  $('run').textContent='巡航';$('rampAssist').textContent='就近驶出';$('parkAssist').textContent='巡航';
  $('places').replaceChildren();$('routeMode').textContent='城际自驾';$('step').textContent=cityNames[destination];
- $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 就近驶出。';
+ $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 选择下车方式。';
  tell(roadLabel(route));closePerspective()
 }
 function leaveRoad(){
- roadTrip=null;
+ stopAdvice();roadTrip=null;
  worldViewport.classList.remove('onHighway');
  delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
  $('rampAssist').textContent='匝道';$('parkAssist').textContent='泊车';
@@ -2210,7 +2252,15 @@ function leaveRoad(){
  if(stop)[x,y]=stop;
  heading=0
 }
-function setCar(on,direction=0,revoked=false){
+function setCar(on,direction=0,revoked=false,confirmed=false){
+  if(!revoked&&!confirmed){
+   if(roadPosting)return;
+   if(freeway(roadTrip)){
+    stopAdvice('lane',Math.round(kmh(roadTrip.speed)));return
+   }
+   const spot=on&&national&&society?.tradeSnapshot()?.me.roadStop;
+   if(spot&&Math.hypot(spot.x-x,spot.y-y)<1800){stopAdvice('board');return}
+  }
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
   if(on&&!society.canDrive(garage.selected)){
    tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
@@ -2356,7 +2406,7 @@ const openTransit=transport({
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
   attempt:(model,city)=>{
-   if(car)setCar(false);
+   if(car){setCar(false);if(car)return}
    const tile=world.at(x,y);
    if(tile.lake||indoor()){tell('请先回到街上。');return}
    const u=clamp(Math.round(x-tile.x),100,548);
@@ -2375,11 +2425,11 @@ const openTransit=transport({
    if(i===garage.selected)garage.paint=paintFor(garage,i);
    saveBook()
   },
-  drive(selected,paint,dir){Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)},
+  drive(selected,paint,dir){if(roadTrip)return;Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)},
   locate(p){setWaypoint({...p,name:'停车处'})},
   arrive({i,j,name,x:homeX,y:homeY,door},mode){
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
-    if(car)setCar(false);
+    if(car){setCar(false);if(car)return}
     const tile=world.at(i*width,originY(j));
     setWaypoint(null);[x,y]=street[tile.key?'stop'+tile.key:'bus'];trail=[];throttle=0;
     if(door&&street[door])[x,y]=street[door];
@@ -2391,13 +2441,13 @@ const openTransit=transport({
 });
 if($('airportLink'))$('airportLink').onclick=()=>{
  if(passage||paused()||cab)return;
- if(car)setCar(false);
+ if(car){setCar(false);if(car)return}
  stop();clearInput();
  const airport=airTerminals.filter(q=>q.mode==='航空').sort((a,b)=>travelKm(x,y,a)-travelKm(x,y,b))[0];
  openTransit(airport,'shuttle')
 };
 $('mobility').onclick=()=>{
-  if(car)setCar(false);
+  if(car){setCar(false);if(car)return}
   stop();clearInput();openTransit()
 };
 function visit(index,city){
@@ -2424,7 +2474,7 @@ if(national){
 }
 $('trip').onclick=()=>{
   if(national)$('motorwayMode').checked=false;
-  if(car)setCar(false);
+  if(car){setCar(false);if(car)return}
   stop();clearInput();$('navigate').checked=false;
   $('tripIntro').textContent=national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
@@ -2536,7 +2586,7 @@ function guideJob(){
   if(indoor()){tell('请先走出室内。');return}
   if(Math.hypot(x-job.x,y-job.y)>12000){tell('距离太远，请搭乘快线返回接单地区。');return}
   world.at(job.x,job.y);
-  if(car)setCar(false);
+  if(car){setCar(false);if(car)return}
   if(!finishJob(near()))plan(job.id)
 }
 $('task').onclick=guideJob;
@@ -2579,7 +2629,7 @@ function report(){
   }
   $('advance').disabled=years>=200;
 }
-$('grow').onclick=()=>{if(car)setCar(false);clearInput();stop();report();growth.showModal()};
+$('grow').onclick=()=>{if(car){setCar(false);if(car)return}clearInput();stop();report();growth.showModal()};
 $('advance').onclick=()=>{
   years++;rebuild();chooseRoute();
   if(!walkable(x,y)){
@@ -2902,7 +2952,7 @@ society=connect(({i,j,id,name},navigate)=>{
     if(indoor()){tell('走到街上再开始导航。');return}
     world.at(i*width,originY(j));const [u,v]=street[id];setWaypoint({name,x:u,y:v});return
   }
-  if(car)setCar(false);
+  if(car){setCar(false);if(car)return}
   stop();clearInput();setWaypoint(null);
   world.syncFronts(companyList);applyMeetings();
   openTransit({name,i,j,door:id},'shuttle')
@@ -2934,7 +2984,7 @@ society=connect(({i,j,id,name},navigate)=>{
  error:msg=>tell(msg),
  observe:q=>cab?.observe(q),
  start(q){
-  if(car)setCar(false);
+  if(car){setCar(false);if(car)return}
   bridgeRide=null;delete canvas.dataset.height;
   locationId='street';floor=1;roomArt=null;delete canvas.dataset.floor;
   stop();clearInput();setWaypoint(null);trail=[];
