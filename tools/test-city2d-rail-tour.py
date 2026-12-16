@@ -1,6 +1,6 @@
 """Travel both ways through ten terminals via the walking map. No clock overrides."""
 from pathlib import Path
-import json,os,time
+import base64,json,os,time
 from playwright.sync_api import sync_playwright
 
 out=Path(os.getenv('LIFE_DIR','/tmp/rail-tour'))
@@ -36,12 +36,15 @@ with sync_playwright() as pw:
     # Observe painted frames on the real main canvas without changing the simulation.
     page.evaluate("""()=>{
       const game=document.querySelector('#game');
-      window.tripStats=[];
+      window.tripStats=[];window.scenes={};
       let previous;
       function sample(t){
         const q=game.dataset;
         if(q.train && q.chainage && (!previous||t-previous>300)){
           previous=t;
+          if(q.railView==='street' && !window.scenes[q.railGrade]){
+            window.scenes[q.railGrade]=game.toDataURL().split(',')[1]
+          }
           tripStats.push([Math.round(t),+q.chainage,+q.heading,q.railGrade,q.railView,+q.yaw])
         }
         requestAnimationFrame(sample)
@@ -94,4 +97,8 @@ with sync_playwright() as pw:
         print(json.dumps(result,ensure_ascii=False),flush=True)
         station=dest
     assert station=='喜乐西站'
+    captures=page.evaluate('window.scenes')
+    assert set(captures)=={'ground','approach','bridge'},captures.keys()
+    for key,content in captures.items():
+        (out/(key+'.png')).write_bytes(base64.b64decode(content))
     browser.close()

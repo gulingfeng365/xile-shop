@@ -72,10 +72,10 @@ test('Every building intersecting a rail corridor has a covered crossing, even a
  assert.ok(covered>0&&tunneled>0&&tunneled<total);
  assert.ok(supports>0);
  console.log({supports,inspected,covered,km:kilometres(total),boreKm:kilometres(tunneled)});
- const r=railAxes[0],tile={...r.at(200),lots:[]};
- assert.deepEqual(railProfile(r,[tile],0,400).surface,[[0,400]]);
+ const r=railAxes[0],tile={...r.at(70000),lots:[]};
+ assert.deepEqual(railProfile(r,[tile],69800,70200).surface,[[69800,70200]]);
  tile.lots.push({u:0,v:0,w:220,h:130,site:'new'});
- assert.deepEqual(railProfile(r,[tile],0,400).surface,[])
+ assert.deepEqual(railProfile(r,[tile],69800,70200).surface,[])
 });
 
 test('Rail head gap, body dimensions and vertical projection share the street scale',()=>{
@@ -84,7 +84,8 @@ test('Rail head gap, body dimensions and vertical projection share the street sc
   closePath(){},fill(){},clip(){},scale(){},rect(){},roundRect(...p){shapes.push(p)}};
  railDeck(c,0,0,0,0,[[0,600]]);
  const rails=shapes.filter(([, ,w,h])=>w===600&&h===consist.railHead);
- assert.equal(rails.length,2);
+ assert.equal(rails.length,4);
+ assert.ok(Math.abs(rails[2][1]-rails[0][1]-5*24)<1e-8);
  assert.ok(Math.abs(rails[1][1]-rails[0][1]-rails[0][3]-1.435*24)<1e-8);
  for(let i=1;i<=16;i++){
   const a=i*Math.PI/8;
@@ -130,7 +131,7 @@ test('Chainage, curvature, reverse travel and grades remain consistent along eve
    const outward=trainPosition(r,r.from,f,0,consist.pitch);
    const home=trainPosition(r,'reverse',1-f,0,consist.pitch);
    const tail=trainPosition(r,r.from,f,7,consist.pitch);
-   assert.ok(Math.hypot(outward.x-home.x,outward.y-home.y)<1e-6);
+   assert.ok(Math.abs(Math.hypot(outward.x-home.x,outward.y-home.y)-120)<1e-6);
    assert.ok(Math.abs(Math.cos(outward.axis-home.axis)+1)<.00001);
    assert.equal(tail.playerX,outward.playerX);
    assert.equal(tail.playerY,outward.playerY);
@@ -141,7 +142,7 @@ test('Chainage, curvature, reverse travel and grades remain consistent along eve
 });
 
 test('Skew crossings follow the street centre and covered roads have no duplicate mouth',()=>{
- const r=railAxes[0],s=31000;
+ const r=railAxes[0],s=56000;
  const p=r.at(s);
  const tile={x:p.x-420,y:p.y-280,dy:0,lots:[]};
  const sample=()=>railProfile(r,[tile],s-1200,s+1200);

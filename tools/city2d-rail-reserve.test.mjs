@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {railAxes,railProfile} from '../site/city2d-hubs.js';
+import {pairs} from '../site/city2d-rail-land.js';
+import {covered} from '../site/city2d-rail-cover.js';
+import {blockCoords,pixelsPerKm as km} from '../site/city2d-grid.js';
+import {region,simulate,width,originY} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+
+test('Both tracks are continuous between planned portals with room for the full consist',()=>{
+ let surface=0,bridge=0,approach=0,total=0;
+ for(const r of railAxes){
+  const cuts=covered[r.name];
+  assert.equal(cuts[0][0],0);
+  assert.equal(cuts.at(-1)[1],r.length);
+  const spans=railProfile(r,[],0,r.length).surface;
+  assert.ok(spans.length>0);
+  for(const [a,b] of spans){
+   assert.ok(b-a>=.5*km);
+   surface+=b-a
+  }
+  total+=r.length;
+  for(const {start,end} of r.bridges){
+   assert.ok(spans.some(([a,b])=>a<=start-.48*km&&b>=end+.48*km),r.name+' bridge '+start/km);
+   bridge+=end-start;approach+=.96*km
+  }
+ }
+ console.log('km',{total:total/km,covered:(total-surface)/km,bridge:bridge/km,approach:approach/km,ground:(surface-bridge-approach)/km})
+});
+test('Right of way exchanges preserve old IDs and uses including future construction',()=>{
+ const mapping=new Map();
+ for(const [a,b] of pairs){
+  assert.ok(!mapping.has(a)&&!mapping.has(b));
+  mapping.set(a,b);mapping.set(b,a)
+ }
+ for(const years of [0,12]){
+  const current=expand(region(simulate(0)),years,()=>{});
+  const original=expand(region(simulate(0)),years,()=>{},true);
+  const find=(world,id)=>{
+   const {i,j}=blockCoords(Math.floor(id/4));
+   return world.at(i*width,originY(j))
+  };
+  let active=0;
+  for(const [a,b] of mapping){
+   const from=find(original,a),to=find(current,b);
+   assert.ok(from.generic);
+   const l=from.lots[a%4],other=to.lots[b%4];
+   assert.equal(l.plotId,other.plotId);
+   assert.equal(l.use,other.use);
+   assert.equal(l.site,other.site);
+   if(l.use){
+    active++;
+    assert.ok(to.stops[l.plotId]);
+    assert.ok(Math.hypot(from.x+l.u-to.x-other.u,from.y+l.v-to.y-other.v)<100*24);
+   }
+  }
+  console.log({years,active})
+ }
+});

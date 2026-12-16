@@ -621,14 +621,14 @@ function beneathTracks(actors,profiles){
    ctx.save();ctx.beginPath();ctx.rect(actor.x-4000,actor.y-4000,8000,8000);
    const matrix=ctx.getTransform();
    ctx.translate(x,y);ctx.rotate(axis);
-   const edge=67;
+   const edge=127;
    for(const [a,b] of surface)ctx.rect(a-at,-edge,b-a,edge*2);
    ctx.clip('evenodd');ctx.setTransform(matrix);
    draw();ctx.restore()
   }
  }
 }
-let tunnelCamera=false,gradeSince=0,gradeInside=false;
+let tunnelCamera=false;
 function trainLandscape(t){
  const blocks=[];
  const {alignment:r,at}=trainRide,grade=r.grade(at);
@@ -659,10 +659,7 @@ function trainLandscape(t){
  canvas.dataset.railGrade=tunnel?'tunnel':grade.type;
  canvas.dataset.chainage=at.toFixed(1);
  canvas.dataset.heading=trainRide.axis.toFixed(5);
- // Do not flash between bright streets and a dark bore for short
- // underpasses. On the street the train disappears behind the portal.
- if(gradeInside!==!!tunnel){gradeInside=!!tunnel;gradeSince=t}
- if(!gradeInside||t-gradeSince>=500)tunnelCamera=gradeInside;
+ tunnelCamera=!!tunnel;
  if(tunnelCamera){
   ctx.restore();canvas.dataset.railView='tunnel';
   tunnelRide(ctx,trainRide,transitVehicle)

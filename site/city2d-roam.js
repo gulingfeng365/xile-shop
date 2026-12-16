@@ -62,7 +62,22 @@ layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
  const bend=[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-46],[-56,42,56,40,-38,-56]][city][n];
  neighborhoods.set(i+','+j,{city,n,bend})
 }));
-export function expand(world,years,register){
+import {pairs} from './city2d-rail-land.js';
+const relocation=new Map();
+for(const [a,b,flags] of pairs){relocation.set(a,[b,flags>>1]);relocation.set(b,[a,flags&1])}
+function genericPlots(key,dense,terrain,zone,reserve,center,years){
+    const plots=Array.from({length:4},(_,n)=>{
+      const id=key*4+n,r=hash(id),plot={plotId:'road-'+id,terrain};
+      const developed=!reserve&&r%100<(dense?84:17)+Math.min(12,years)||center;
+      const use=uses[(r>>>8)%uses.length];
+      return {plot,id,b:developed?{use,floors:2+r%7}:null}
+    });
+    if(!reserve&&!dense&&!plots.some(p=>p.b)&&hash(key)%3===0){
+      plots[1].b={use:'retail',floors:1,name:zone==='field'?'田边小铺':zone==='coast'?'海鲜小铺':'林间驿站'}
+    }
+    return plots
+}
+export function expand(world,years,register,survey=false){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
   const shops=new Map(),cleared=new WeakSet();
   function syncFronts(firms){
@@ -100,15 +115,7 @@ export function expand(world,years,register){
     const center=distance===0;
     const dense=!reserve&&(distance<(zone==='urban'?32:5)||(i%37<5&&((j%23)+23)%23<5));
     const terrain=dense?'urban':zone==='urban'?'forest':zone==='coast'?'waterfront':zone==='forest'?'forest':'farmland';
-    const plots=Array.from({length:4},(_,n)=>{
-      const id=key*4+n,r=hash(id),plot={plotId:'road-'+id,terrain};
-      const developed=!reserve&&r%100<(dense?84:17)+Math.min(12,years)||center;
-      const use=uses[(r>>>8)%uses.length];
-      return {plot,id,b:developed?{use,floors:2+r%7}:null}
-    });
-    if(!reserve&&!dense&&!plots.some(p=>p.b)&&hash(key)%3===0){
-      plots[1].b={use:'retail',floors:1,name:zone==='field'?'田边小铺':zone==='coast'?'海鲜小铺':'林间驿站'}
-    }
+    const plots=genericPlots(key,dense,terrain,zone,reserve,center,years);
     if(center){
       plots[0].b={use:'civic',floors:1,name:title,height:240};
       plots[1].b={use:'retail',floors:2,name:name+'集市'};
@@ -158,7 +165,19 @@ export function expand(world,years,register){
      p.plot.terrain='urban';
      p.b={name:terminal.name,use:'civic',height:terminal.slot<2?168:94}
     }
+    const generic=!(area||arterial||place||center||harbor||terminal||shops.has(key)||network||reserve);
+    // Only ordinary procedural lots are exchanged. The counterpart's
+    // generation recipe is evaluated directly, never through the tile cache.
+    if(!survey&&generic){
+      for(const [slot,plot] of plots.entries()){
+        const pair=relocation.get(plot.id);
+        if(pair==null)continue;
+        const [other,denseOther]=pair;
+        plots[slot]=genericPlots(Math.floor(other/4),denseOther,terrain,zone,false,false,years)[other%4]
+      }
+    }
     const tile=makeBlock(i,j,key,plots,world.venues,plan);
+    if(survey&&generic)tile.generic=genericPlots(key,dense,terrain,zone,false,false,12);
     if(reserve){
       tile.wilderness=true;
       tile.stops['stop'+key][2]='公路休息点';

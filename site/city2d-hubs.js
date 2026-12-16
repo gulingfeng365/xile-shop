@@ -1,3 +1,4 @@
+import {covered} from './city2d-rail-cover.js';
 import {makeAlignment} from './city2d-alignment.js';
 import {roadCenter} from './city2d-streets.js';
 import {kilometres} from './city2d-grid.js';
@@ -85,8 +86,8 @@ export function stationDoors(tile,i,j){
 }
 
 export const stationing=(r,x,y)=>r.project(x,y).at;
-export function railProfile(r,blocks,lo,hi,flat=false){
- const cuts=[],crossings=[];
+export function railProfile(r,blocks,lo,hi,flat=false,survey=false){
+ const cuts=survey?[]:[...(covered[r.name]||[])].map(span=>span.slice()),crossings=[];
  // Locate a road centreline on the curve by solving for its transverse
  // coordinate. Longitudinal overlaps go into the existing covered cut.
  function crossing(b,vertical,local){
@@ -110,7 +111,7 @@ export function railProfile(r,blocks,lo,hi,flat=false){
  const span=(x,y,w,h)=>{
   const {at,cross,dx,dy}=r.project(x,y);
   const half=Math.abs(dy)*w+Math.abs(dx)*h;
-  if(Math.abs(cross)>half+98)return;
+  if(Math.abs(cross)>half+154)return;
   const reach=Math.abs(dx)*w+Math.abs(dy)*h+130;
   if(at+reach>=lo&&at-reach<=hi)cuts.push([at-reach,at+reach])
  };
@@ -119,10 +120,11 @@ export function railProfile(r,blocks,lo,hi,flat=false){
   // a separate deck, with foundations outside the full carriageway.
   if(b.dy!=null){
    const local=r.project(b.x+420,b.y+360);
-   if(Math.abs(local.dx)<.32)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
-   else if(!b.place?.promenade)crossing(b,true,local);
-   if(Math.abs(local.dy)<.32)span(b.x+420,b.y+(b.avenue?399:b.dy+280),420,b.avenue?220:90);
-   else crossing(b,false,local)
+   const minor=!b.place&&!b.avenue&&!b.network;
+   if(Math.abs(local.dx)<.32&&!minor)span(b.x+420,b.y+360,125+Math.abs(b.place?.bend||0),360);
+   else if(Math.abs(local.dx)>=.18&&!b.place?.promenade)crossing(b,true,local);
+   if(Math.abs(local.dy)<.32&&!minor)span(b.x+420,b.y+(b.avenue?399:b.dy+280),420,b.avenue?220:90);
+   else if(Math.abs(local.dy)>=.18)crossing(b,false,local)
   }
   for(const l of b.lots){
    if(!l.use&&!l.site)continue;

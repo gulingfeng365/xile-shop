@@ -1,3 +1,4 @@
+import {runningPoint,trackSpacing} from './city2d-alignment.js';
 import {pixelsPerKm} from './city2d-grid.js';
 import {upright,screenLift,groundPitch,heightFactor} from './city2d-projection.js';
 
@@ -143,7 +144,7 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
  const {railHead,sleeper,spacing}=consist;
  if(spans.length&&bridge){
   c.save();c.translate(x,y);c.rotate(axis);
-  for(const [a,b] of spans)box(c,a,-48,b-a,145,'#28302f55');
+  for(const [a,b] of spans)box(c,a,-121,b-a,284,'#28302f55');
   c.restore();
   for(const t of piers){
    c.save();c.translate(x+t*Math.cos(axis),y+t*Math.sin(axis));upright(c);
@@ -165,30 +166,34 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
  for(const [a,b] of spans){
   const strip=(v,h,fill)=>box(c,a,v,b-a,h,fill);
   if(bridge){
-  const bottom=dy>=0?69:-66;
+  const bottom=dy>=0?139:-139;
   poly(c,'#736654',a,bottom,b,bottom,b+dx,bottom+dy,a+dx,bottom+dy);
   poly(c,'#c9baa2',a,bottom,b,bottom,b+dx*.73,bottom+dy*.73,a+dx*.73,bottom+dy*.73);
-  strip(-66,135,'#62584f');strip(-66,122,'#b5ac99');
+  strip(-139,278,'#62584f');strip(-132,264,'#b5ac99');
   }else{
    // Low formation: sloped shoulders and a pair of drainage channels.
-   const edge=78+rise*52;
+   const edge=146+rise*8;
    strip(-edge,2*edge,'#8c8059');strip(-edge+4,2*edge-8,'#adad6d');
-   strip(-66,132,'#c7af89');strip(-60,120,'#736950');
+   strip(-132,264,'#c7af89');strip(-125,250,'#736950');
   }
-  strip(-54,108,'#887c70');
-  for(let j=Math.ceil((a+distance)/spacing)*spacing-distance;j<b;j+=spacing)
-   box(c,j,-sleeper/2,6,sleeper,'#554c44');
-  for(const v of [-railCentre,railCentre]){
-   strip(v-railHead/2,railHead,'#dad6c7');
-   strip(v-railHead/2,railHead*.35,'#fff9e4')
-  }
-  if(bridge){
-   strip(-66,6,cream);strip(50,5,cream);
-   for(let j=Math.ceil((a+distance)/210)*210-distance;j<b;j+=210)box(c,j,55,16,10,sun);
-  }else{
-   for(const d of [-1,1]){
-    strip(d*59-1,2,'#544b39');
-    for(let j=Math.ceil((a+distance)/84)*84-distance;j<b;j+=84)box(c,j-2,59*d-3,5,6,cream)
+  for(const d of [-1,1]){
+   const centre=d*trackSpacing/2;
+   strip(centre-51,102,'#887c70');
+   strip(centre-43,86,'#988c7d');
+   for(let j=Math.ceil((a+distance)/spacing)*spacing-distance;j<b;j+=spacing){
+    box(c,j,centre-sleeper/2,6,sleeper,'#554c44');
+   }
+   for(const v of [centre-railCentre,centre+railCentre]){
+    strip(v-railHead/2-1,railHead+2,'#413f39');
+    strip(v-railHead/2,railHead,'#eae8dc');
+    strip(v-railHead/2,railHead*.35,'#fff9e4')
+   }
+   if(bridge){
+    strip(d*130-3,6,cream);
+    for(let j=Math.ceil((a+distance)/210)*210-distance;j<b;j+=210)box(c,j,130*d-5,16,10,sun)
+   }else{
+    strip(d*122-1,2,'#544b39');
+    for(let j=Math.ceil((a+distance)/84)*84-distance;j<b;j+=84)box(c,j-2,122*d-3,5,6,cream)
    }
   }
  }
@@ -211,7 +216,7 @@ export function railDeck(c,x,y,axis,distance,spans,bore=[],piers=[],rise=1,bridg
 // bearing so that both shadow and retaining walls follow the carriageway.
 function roadCut(c,{x,y,axis,vertical,half},rise){
  const a=axis-(vertical?Math.PI/2:0);
- const k=Math.cos(a)/Math.sin(a),edge=(78+52*rise)/Math.abs(Math.sin(a));
+ const k=Math.cos(a)/Math.sin(a),edge=(146+8*rise)/Math.abs(Math.sin(a));
  c.save();c.translate(x,y);
  if(vertical)c.rotate(Math.PI/2);
  c.transform(1,0,k,1,0,0);
@@ -249,7 +254,11 @@ export function followTrain(c,route,vehicle){
   alignment,at,direction=1}=route;
  const tunnel=bore.length>0;
  if(alignment&&!tunnel)paintAlignment(c,alignment,surface,piers,route.underpasses);
- else railDeck(c,x,y,axis,distance,surface,bore,piers);
+ else if(tunnel){
+  // One bore per running direction. Cutaway spans are relative to the
+  // camera, whereas clipping the coaches uses absolute chainage.
+  railDeck(c,x,y,axis,distance,[],[[-3600,3600]],piers)
+ }else railDeck(c,x+Math.sin(axis)*trackSpacing/2,y-Math.cos(axis)*trackSpacing/2,axis,distance,surface,bore,piers);
  const backward=Math.sin(axis+(c.orbit||0))>0;
  for(let k=0;k<cars;k++){
   const j=backward?cars-1-k:k,offset=(focus-j)*pitch;
@@ -257,7 +266,7 @@ export function followTrain(c,route,vehicle){
   const s=alignment?at+direction*offset:offset;
   const clips=alignment&&!tunnel?surface:tunnel?bore:surface;
   if(!clips.some(([a,b])=>a<s+pitch/2&&b>s-pitch/2))continue;
-  const p=alignment?alignment.at(s):{x:x+offset*Math.cos(axis),y:y+offset*Math.sin(axis),axis};
+  const p=alignment?runningPoint(alignment,s,direction):{x:x+offset*Math.cos(axis),y:y+offset*Math.sin(axis),axis};
   const angle=p.axis+(direction<0?Math.PI:0);
   c.save();c.translate(p.x,p.y);
   if(!tunnel)liftDeck(c,alignment?alignment.grade(s).rise:1);

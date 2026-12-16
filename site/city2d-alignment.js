@@ -4,17 +4,22 @@
 // These are local route designs, independent of the proposed national atlas.
 import {pixelsPerKm as km} from './city2d-grid.js';
 
+export const trackSpacing=5*km/1000;
+export function runningPoint(line,s,direction){
+ const p=line.at(s),offset=direction*trackSpacing/2;
+ return {...p,x:p.x-offset*p.dy,y:p.y+offset*p.dx}
+}
 const plans={
  // Windmill plain, the orchard belt, and the west bank of Songze Lake.
- G102:[[0,.30,.48,.19,-.07,0],[[3.72,4.55,'松溪河谷']]],
- G121:[[0,-.21,-.54,-.37,.18,.21,0],[[4.82,6.08,'南湾入海口']]],
+ G102:[[0,.30,.48,.19,-.07,0],[[3.08,3.95,'松溪河谷']]],
+ G121:[[0,-.21,-.54,-.37,.18,.21,0],[[3.74,4.87,'南湾入海口']]],
  // The express bypass passes north of the Songze local route.
- G101:[[0,-.55,-1.28,-1.43,-.88,-.32,-.15,0],[[1.15,1.85,'喜乐东环'],[10.32,11.56,'南湾干渠']]],
+ G101:[[0,-.55,-1.28,-1.43,-.88,-.32,-.15,0],[[3.32,4.15,'喜乐东环'],[9.17,10.63,'南湾干渠']]],
  G113:[[0,.78,1.38,.54,-.92,-1.28,-.46,.43,0],[[2.1,4.6,'港区水道'],[36,37.7,'暖泉谷']]],
  G134:[[0,-1.42,-2.03,-1.28,.98,1.92,.63,-1.36,-1.18,.42,0],[[3.8,5.6,'冰镜湾'],[47,47.95,'农渠'],[70.15,72.8,'明渠运河']]],
- G145:[[0,.87,1.46,.5,-.96,-1.43,-.33,1.06,.81,0],[[.9,2.7,'双湾运河'],[28.7,30.1,'盐田水道']]],
+ G145:[[0,.87,1.46,.5,-.96,-1.43,-.33,1.06,.81,0],[[2.32,3.75,'双湾运河'],[28.7,30.1,'盐田水道']]],
  G156:[[0,-.58,-1.35,-.73,1.44,1.84,.73,-.52,-1.3,-.76,0],[[14.7,16.6,'珊瑚湾'],[55,57.7,'海棠河口']]],
- G167:[[0,1.68,2.62,.83,-1.04,-1.86,-.15,1.68,1.31,-.7,-1.58,-.4,0],[[1.4,3.9,'海棠外港'],[38.1,39.5,'滩涂湿地'],[84,87,'锦湾口']]],
+ G167:[[0,1.68,2.62,.83,-1.04,-1.86,-.15,1.68,1.31,-.7,-1.58,-.4,0],[[1.51,3.9,'海棠外港'],[38.1,39.5,'滩涂湿地'],[84,87,'锦湾口']]],
  G178:[[0,-.79,-1.98,-1.42,.62,1.72,.85,-1.18,-1.96,-.75,0],[[8.2,9.7,'海堤河'],[33.6,36.1,'长桥港'],[63.1,64.7,'鹭港支线']]],
  G189:[[0,1.24,1.84,.53,-1.29,-2.45,-1.11,.3,1.98,2.31,.91,-.55,0],[[5.2,6.7,'港桥'],[50,52.5,'潮汐河'],[88,89.4,'东岸水道']]]
 };
@@ -101,7 +106,7 @@ export function makeAlignment(name,from,x,y,endX,endY){
 export function trainPosition(line,from,fraction,focus,pitch){
  const direction=from===line.from?1:-1;
  const head=direction===1?line.length*fraction:line.length*(1-fraction);
- const at=head-direction*focus*pitch,player=line.at(head),camera=line.at(at);
+ const at=head-direction*focus*pitch,player=runningPoint(line,head,direction),camera=runningPoint(line,at,direction);
  return {alignment:line,at,direction,playerX:player.x,playerY:player.y,
   x:camera.x,y:camera.y,axis:camera.axis+(direction<0?Math.PI:0),distance:at*direction}
 }
