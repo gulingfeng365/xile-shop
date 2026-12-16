@@ -56,9 +56,25 @@ with sync_playwright() as pw:
         assert m['me']['servings']==2 and not m['me']['bag']['6']
         assert m['account']['deposit']==v['account']['deposit']
         p.screenshot(path=out/f'plate-{width}.png')
-        open_kit()
-        q=submit('eatServing',lambda:hit(p.locator('#kitLoans button').filter(has_text='吃一份餐点')))
-        assert q['me']['energy']==min(100,m['me']['energy']+17)
+        if width==390:
+            p.tap('#everyday')
+            picker=p.locator('#rides select')
+            who=picker.locator('option[value^="ginkgo-"]').first.get_attribute('value')
+            picker.select_option(who)
+            p.get_by_role('button',name='行程与邀约').tap()
+            share=p.locator('#rides button').filter(has_text='分给对方一份餐点')
+            share.scroll_into_view_if_needed()
+            p.screenshot(path=out/'sharing.png')
+            q=submit('outing',share.tap)
+            assert q['me']['servings']==1 and q['me']['energy']==m['me']['energy']
+            assert q['me']['streetBonds'][who]['trust']==2
+            assert q['account']['deposit']==m['account']['deposit']
+            assert q['firms'][6]['stock']==m['firms'][6]['stock']
+            open_kit()
+        else:
+            open_kit()
+            q=submit('eatServing',lambda:hit(p.locator('#kitLoans button').filter(has_text='吃一份餐点')))
+            assert q['me']['energy']==min(100,m['me']['energy']+17)
         hit(p.locator('#kitCatalogue summary'))
         for city in ['1','2','0']:
             p.select_option('#kitCatalogue select',city)

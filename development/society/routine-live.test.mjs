@@ -84,3 +84,21 @@ test('A short page departure between two pulses excludes the offline seconds fro
  assert.equal(peer.nearby.length,1);
  assert.ok(!('onlineSince' in peer.nearby[0]));
 });
+test('A shared portion has one receipt, one social memory and no second charge',async t=>{
+ const env=fixture(),db=env.XILE_DB;
+ t.after(()=>env.db.close());
+ const a=await guest(env.db),b=await guest(env.db);
+ const initial=await processWorld(env,a.id);
+ const paid=await send(env,a.id,'shop',{firm:6,price:initial.firms[6].price});
+ await send(env,a.id,'divideMeal');
+ await presence(db,a.id,street,Date.now(),env.now);
+ const order={request:crypto.randomUUID(),type:'outing',op:'share',resident:'ginkgo-0'};
+ await processWorld(env,a.id,order);
+ const replay=await processWorld(env,a.id,order);
+ assert.ok(replay.replay);
+ assert.equal(replay.me.servings,1);
+ assert.equal(replay.account.deposit,paid.account.deposit);
+ assert.equal(replay.firms[6].stock,paid.firms[6].stock);
+ assert.equal(replay.me.streetBonds['ginkgo-0'].trust,2);
+ assert.equal((await presence(db,b.id,street,Date.now(),env.now)).routines['ginkgo-0'].label,'一起吃饭');
+});

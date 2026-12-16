@@ -1257,6 +1257,7 @@ function routineOptions(p){
  add('停下来聊聊','chat');
  const shop=data.firms.map((f,vendor)=>({f,vendor})).filter(({f})=>f.city===p.city&&f.sector===6&&f.open&&!f.sealed&&f.stock>0)
   .sort((a,b)=>b.f.stock-a.f.stock||a.vendor-b.vendor)[0];
+ if(data.me.servings)add('分给对方一份餐点 · 还剩 '+data.me.servings+' 份','share');
  if(shop)add('请吃面包 · '+shop.f.price+' 元','meal',{vendor:shop.vendor,price:shop.f.price});
  if(bond?.trust<0)add('向对方道歉','sorry');
 }
@@ -2244,6 +2245,8 @@ const daily=everyday({meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(
   if(!data)return actions;
   if(selected?.activity&&group==='misconduct')actions.push({label:'拦住对方耽搁行程',command:{type:'outing',op:'interrupt',resident:selected.id}});
   if(selected?.activity&&group==='kind')actions.push({label:'停下来聊聊',command:{type:'outing',op:'chat',resident:selected.id}});
+  if(selected?.activity&&group==='kind'&&data.me.servings)
+   actions.push({label:'分享一份餐点',command:{type:'outing',op:'share',resident:selected.id}});
   if(group==='language'&&selected&&!inDetention()){
    actions.push({label:'针对性取向的言语攻击',command:{type:'legal',op:'verbal',target:selected.alias||selected.id}});
   }

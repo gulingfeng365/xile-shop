@@ -58,7 +58,7 @@ export function outingAction(s,p,a,spot,check,quote){
    connection.trust=Math.max(0,Math.min(10,connection.trust+delta));
    n.memory=memory;
   }
-  return [-cost,name+' · '+memory+' 交情 '+bond.trust];
+  return [cost?-cost:0,name+' · '+memory+' 交情 '+bond.trust];
  }
  if(a.op==='arrive'){
   check(join?.id===id&&join.until>s.now,'同行已结束');
@@ -81,16 +81,25 @@ export function outingAction(s,p,a,spot,check,quote){
    after:s.now+3*second,until:s.now+(q.remaining+60)*second};
   return remember('一起去'+q.destination+'吧，到那里再聊。',0);
  }
- if(a.op==='meal'){
-  const shop=mealVendor(s.firms,person.city);
-  check(shop&&shop.index===a.vendor&&quote(shop.f)===a.price,'库存或价格已变化，请重新选择');
+ if(a.op==='meal'||a.op==='share'){
+  const share=a.op==='share',shop=!share&&mealVendor(s.firms,person.city);
+  if(share)check(p.servings>0,'请先在装备里用餐刀分餐');
+  else check(shop&&shop.index===a.vendor&&quote(shop.f)===a.price,'库存或价格已变化，请重新选择');
   check(bond.meal!==today&&(!n||n.treated!==today),'今天已经一起吃过了');
   if(bond.trust<0)return remember('我暂时不想和你一起吃饭。',0);
   pause(s,q,'一起吃饭',12,check);
+  bond.meal=today;
+  if(n){
+   const gain=share?(p.servings%2?18:17):20;
+   n.energy=Math.min(100,(n.energy??70)+gain);
+   n.meal=share?'街坊分享的餐点':shop.f.name;n.treated=today
+  }
+  if(share){
+   p.servings--;
+   return remember('谢谢你把自己的餐点分给我。',2)
+  }
   const price=quote(shop.f);
   shop.f.stock--;shop.f.cash+=price;
-  bond.meal=today;
-  if(n){n.energy=Math.min(100,(n.energy??70)+20);n.meal=shop.f.name;n.treated=today}
   p.energy=Math.min(100,p.energy+10);
   return remember('记得你请我吃过'+shop.f.name+'的面包。',2,price);
  }
