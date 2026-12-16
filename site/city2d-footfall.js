@@ -20,7 +20,7 @@ const jobs=[
  ['画师','去写生','看这片树影，风一吹，画面就变了。']
 ];
 export function visitor(id){
- const m=/^walk-([012])-(\d{1,4})-(-?\d{1,4})-(\d{1,2})$/.exec(id);
+ const m=/^walk-([0-9])-(\d{1,4})-(-?\d{1,4})-(\d{1,2})$/.exec(id);
  if(!m)return;
  const city=+m[1],i=+m[2],j=+m[3],slot=+m[4];
  if(i>=across||j< -north||j>=deep||slot>=64||id!=='walk-'+city+'-'+i+'-'+j+'-'+slot)return;

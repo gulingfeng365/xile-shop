@@ -1,3 +1,4 @@
+import {capitals,cityNames} from './city2d-cities.js';
 import {stationSign,terminalHall} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
@@ -1918,9 +1919,9 @@ $('mobility').onclick=()=>{
   if(car)setCar(false);
   stop();clearInput();openTransit()
 };
-function visit(index){
+function visit(index,city){
   bridgeRide=null;delete canvas.dataset.height;
-  const [name,i,j]=districts[index];
+  const [name,i,j]=city?[cityNames[city.city],city.i,city.j]:districts[index];
   const tile=world.at(i*width,originY(j));
   const id=tile.key?'stop'+tile.key:'bus';
   if($('navigate').checked){
@@ -1942,6 +1943,12 @@ $('trip').onclick=()=>{
     detail.textContent=sight+' · '+(distance/speed*99/3600).toFixed(1)+' km';
     b.append(detail);return b
   }));
+  const cities=document.createElement('h3');cities.textContent='十城中心';
+  const other=document.createElement('h3');other.textContent='远郊与地标';
+  $('lines').prepend(cities,...capitals.map(q=>{
+    const b=button(cityNames[q.city],()=>visit(null,q)),detail=document.createElement('small');
+    b.dataset.city=String(q.city);detail.textContent=q.theme;b.append(detail);return b
+  }),other);
   if(book.home){
     $('lines').append(button('回 '+book.home.name,()=>{
       if($('navigate').checked){$('travel').close();setWaypoint(book.home);return}
@@ -2213,7 +2220,8 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  homeCity:()=>{
   const lot=world.venues.get(here());
   const place=indoor()?null:world.at(x,y)?.place;
-  return lot?.city??lot?.address?.area?.city??place?.area?.city??place?.city??0
+  const local=lot?.city??lot?.address?.area?.city??place?.area?.city??place?.city??0;
+  return local<3?local:0
  },
  travel:(city,sector)=>society.visit(city,sector),
  atCounter:firm=>atCabinet()&&near()==='counter'&&(firm==null||firm===cabinetId()),visitCounter:()=>daily.counter(),

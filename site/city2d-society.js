@@ -1,3 +1,4 @@
+import {capitals,cityNames} from './city2d-cities.js';
 import {residentLocation} from './city2d-crowd.js';
 import {describe} from './city2d-sport.js';
 import {challenges,endurance} from './city2d-body.js';
@@ -53,7 +54,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   body.replaceChildren();
   const title=['市政花园 · 大学街','滨港铁路 · 货运码头','湖岸步道 · 松林农场'][city];
   if(tab===0||!data){
-   const r=card(towns[city],title+'　｜　首批开放 3 / '+cities.length+' 城');
+   const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，三城共享经济');
    button(r,'搭车到市中心',()=>visit(city,[0,9,10][city]));
    button(r,'自驾导航',()=>{dialog.close();travel(address(city,[0,9,10][city]),true)});
    const grid=el(body,'div');grid.className='sectors';
@@ -61,6 +62,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const b=button(grid,s.place,()=>visit(city,k));
     el(b,'small',s.name)
    });
+   const network=card('十城远行','到市中心后步行进楼，或在交通里查找机场和高铁站。');
+   const select=el(network,'select');select.setAttribute('aria-label','远行城市');
+   capitals.forEach(q=>el(select,'option',cityNames[q.city]+' · '+q.theme).value=q.city);
+   select.value=String(city);
+   button(network,'到所选城市',()=>{dialog.close();travel(capitals[Number(select.value)])});
    const guide=card('街区和乡镇','选择站点可直达，交通菜单提供逐站换乘。');
    const region=el(guide,'select');region.setAttribute('aria-label','选择街区');
    const areas=[...wards,...villages].filter(w=>w.city===city);
@@ -331,14 +337,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近'));
    if(me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
-    const lease=card(home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
+    const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
     button(lease,'回公寓',()=>{dialog.close();travel(home)});
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
     const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
+    const region=el(rent,'select');region.setAttribute('aria-label','租房城市');
+    cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
     const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
-    wards.forEach((ward,n)=>{if(ward.city===city&&!data.occupied.includes(n))el(list,'option',ward.name).value=n});
-    button(rent,'租住七天',()=>sync({type:'lease',unit:Number(list.value)}),!list.options.length||data.paused)
+    const note=el(rent,'small');
+    const apply=button(rent,'租住七天',()=>sync({type:'lease',unit:Number(list.value)}));
+    region.onchange=()=>{
+     const target=Number(region.value);list.replaceChildren();
+     wards.forEach((ward,n)=>{if(ward.city===target&&!data.occupied.includes(n))el(list,'option',ward.name).value=n});
+     note.textContent=target<3?'由本市营造社出租':'市属公寓，租金进入公共财政';
+     apply.disabled=!list.options.length||data.paused
+    };
+    region.onchange()
    }
    action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60);
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);

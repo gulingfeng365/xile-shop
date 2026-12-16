@@ -15,7 +15,7 @@ export function localRoutines(notes,room,x,y,now){
   if(note.end<=now)return false;
   if(room!=='street')return true;
   if(id.startsWith('ginkgo-'))return i<=2&&Math.abs(j)<=2;
-  const m=/^(?:local-|walk-[012]-)(\d+)-(-?\d+)-/.exec(id);
+  const m=/^(?:local-|walk-[0-9]-)(\d+)-(-?\d+)-/.exec(id);
   if(m)return Math.abs(i-Number(m[1]))<=4&&Math.abs(j-Number(m[2]))<=3;
   if(id.startsWith('civic-')){
    const sites=layouts[Math.floor(Number(id.slice(6))/60)];

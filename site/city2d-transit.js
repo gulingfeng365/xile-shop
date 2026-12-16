@@ -5,7 +5,7 @@ import {spines} from './city2d-network.js';
 import {railways,stations,avenues,railClock} from './city2d-corridors.js';
 import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
-import {towns} from './city2d-jobs.js';
+import {cityNames as towns,capitals} from './city2d-cities.js';
 import {districts} from './city2d-roam.js?v=r71';
 import {width,originY,column,row} from './city2d-region.js?v=r71';
 import {vehicleScene} from './city2d-art.js?v=r71';
@@ -26,7 +26,7 @@ export const lines=[
  ['渡轮','南海航线','#226f80',7,'云埠码头 南湾港 椰风港 珊瑚湾 东海岸'],
  ['渡轮','北海航线','#226f80',7,'北辰港 冰镜湾 长桥港']
 ].map(([mode,name,color,seconds,path])=>({mode,name,color,seconds,path:path.split(' ')}));
-for(const station of [...stations,...terminals])stops.set(station.name,station);
+for(const station of [...capitals,...stations,...terminals])stops.set(station.name,station);
 lines.push(...railways,...connections);
 const feeds=new Map(),routes=new Map();
 for(const area of [...wards,...villages]){
@@ -175,6 +175,7 @@ export function transport({clock=()=>performance.now(),position,arrive,garage,dr
   }
   add(panel,'h3','干线与当前接驳 · 其余线路可从目的站选择');
   for(const line of lines){
+   if(line.railCity>=3&&!line.path.includes(from)&&!line.path.includes(to))continue;
    if(line.city!=null&&!line.path.includes(to)&&!line.path.includes(from))continue;
    const row=add(panel,'div',line.mode+' · '+line.name);row.style.borderColor=line.color;
    add(row,'br','');

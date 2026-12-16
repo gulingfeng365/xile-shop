@@ -1,3 +1,4 @@
+import {expansion,regionStyle} from './city2d-cities.js';
 import {terminalAt,stationDoors} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
 import {skyline} from './city2d-towers.js';
@@ -131,7 +132,7 @@ export function expand(world,years,register){
     });
     const area=!place&&!center&&!harbor&&!shops.has(key)&&areaAt(i,j);
     const plan=area?districtPlan(i,j,area,plots,hash(key)):place;
-    if(area){
+    if(area&&area.city<3){
       for(const branch of [1,2]){
         const station=post(area.city,branch);
         if(station.i!==i||station.j!==j)continue;
@@ -160,7 +161,7 @@ export function expand(world,years,register){
     skyline(tile,i,j);
     tile.climate=j<=-650?'snow':j>=1850?'tropic':null;
     tile.rural=!dense;tile.zone=zone;tile.center=center;tile.area=name;
-    if(area){tile.area=area.name+' · '+plan.street;tile.rural=false;tile.zone=['urban','coast','forest'][area.city]}
+    if(area){tile.area=area.name+' · '+plan.street;tile.rural=false;tile.zone=['urban','coast','forest'][regionStyle(area.city)]}
     if(arterial)tile.area=arterial.road;
     if(shops.has(key)){tile.area=towns[shops.get(key).find(Boolean).city];tile.rural=false}
     if(place){tile.area=towns[place.city];tile.rural=false;tile.place=place}

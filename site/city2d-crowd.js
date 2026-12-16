@@ -1,3 +1,4 @@
+import {localJob} from './city2d-cities.js';
 import {rail,railClock,railways} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
@@ -65,7 +66,7 @@ function locals({area,i,j},hour,venue){
   const key=(p.home*4019+j)*11;
   const member=person(key,p.slot,'residential',0,0,0,0);
   const familyName=family[Math.abs(key+p.family)%family.length];
-  const job=[['排版员','教师','图书管理员'],['理货员','检验员','调度员'],['茶农','护林员','民宿管家']][area.city][p.slot%3];
+  const job=localJob(area.city,p.slot);
   return Object.assign(member,{id:p.id,name:familyName+member.name.slice(1),job,
     greeting:'我是'+area.name+'的'+job+'，现在正在'+p.phase+'。',
     reply:'我住在'+area.name+' '+(p.home+1)+' 街，工作地点是 '+(p.work+1)+' 街。每天 '+(7+p.slot%3)+' 点出门。'})

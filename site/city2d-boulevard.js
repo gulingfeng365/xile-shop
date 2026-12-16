@@ -37,7 +37,7 @@ export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
  const halfRoad=tram?rail.half:140,extra=halfRoad-140;
  c.save();c.lineJoin='round';c.lineCap='butt';
- rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city]);
+ rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city%3]);
  for(let i=0;i<1200;i++)oval(c,(i*2077)%840,(i*i*13+i*43)%720,2,1,i%2?'#86ac58':'#c5d777');
  for(const [w,k] of [[189,'#a49268'],[184,'#efe0b7'],[178,'#ded2ae'],[143,'#fff4d6'],[140,'#6e7a73']]){
   for(let u=0;u<840;u+=4){
@@ -237,7 +237,7 @@ export function bridgePoint(tile,f){
 }
 export function footbridge(c,tile){
  const {road,city,tram}=tile.avenue;
- const color=['#256858','#3b6982','#9e5941'][city];
+ const color=['#256858','#3b6982','#9e5941'][city%3];
  c.save();c.translate(tile.x,tile.y);
  const north=tram?201:229,south=tram?597:550,span=south-north,mid=(north+south)/2;
  const feet=tram?[211,399,587]:[247,347,452,552];

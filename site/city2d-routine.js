@@ -1,3 +1,4 @@
+import {localJob} from './city2d-cities.js';
 import {visitor,visitorAt,passers} from './city2d-footfall.js';
 import {pastime} from './city2d-leisure.js';
 import {appearance,uniforms} from './city2d-crowd.js';
@@ -146,13 +147,13 @@ const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
  if(typeof id!=='string')return;
  if(id.startsWith('walk-'))return visitor(id);
- const local=/^local-(\d{1,3})-(-?\d{1,3})-(\d{1,2})$/.exec(id);
+ const local=/^local-(\d{1,4})-(-?\d{1,4})-(\d{1,2})$/.exec(id);
  if(local){
   const i=+local[1],j=+local[2],slot=+local[3],area=areaAt(i,j);
   if(slot>=populationPerBlock||!area||id!=='local-'+i+'-'+j+'-'+slot)return;
   const seed=i*4019+j*11+slot;
   return {id,i,j,slot,seed,city:area.city,...appearance(i,j,slot),
-   job:[['排版员','教师','图书管理员'],['理货员','检验员','调度员'],['茶农','护林员','民宿管家']][area.city][slot%3]};
+   job:localJob(area.city,slot)};
  }
  if(/^ginkgo-[0-8]$/.test(id)){
   const slot=+id.slice(-1);

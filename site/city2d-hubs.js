@@ -1,5 +1,5 @@
 import {wards} from './city2d-atlas.js';
-import {towns} from './city2d-jobs.js';
+import {cityNames as towns,expansion,capitals} from './city2d-cities.js';
 
 // Terminals use previously vacant plots. Their entrances, route planner and
 // arrivals resolve through the same coordinates, including negative rows.
@@ -7,16 +7,23 @@ export const terminals=[
  ['喜乐西站',59,-1,1,'高铁',0],['云埠东站',432,173,1,'高铁',1],['松泽湖站',209,83,3,'高铁',2],
  ['喜乐银杏机场',67,-34,1,'航空',0],['云埠海湾机场',367,127,1,'航空',1],['松泽林溪机场',182,49,1,'航空',2]
 ].map(([name,i,j,slot,mode,city])=>({name,i,j,slot,mode,city}));
+for(const city of expansion){
+ const name=city.name.slice(0,-1);
+ terminals.push({name:name+'北站',city:city.city,i:city.left+32,j:city.top-1,slot:1,mode:'高铁'},
+  {name:name+'机场',city:city.city,i:city.left+35,j:city.top+61,slot:1,mode:'航空'})
+}
 const byBlock=new Map(terminals.map(t=>[t.i+','+t.j,t]));
 export const terminalAt=(i,j)=>byBlock.get(i+','+j);
 const metro=new Map(wards.map(w=>[w.i+','+w.j,w]));
-const hubs=['喜乐市政厅','云埠码头','松泽湖畔'];
+const hubs=capitals.map(q=>q.name);
+for(const q of capitals)metro.set(q.i+','+q.j,q);
+export const terminalFor=(city,mode)=>terminals.find(q=>q.city===city&&q.mode===mode);
 const colors=['#447b93','#9d543a','#466d61'];
 export const connections=[];
-for(let city=0;city<3;city++){
+for(let city=0;city<towns.length;city++){
  const local=wards.filter(w=>w.city===city);
- const rail=terminals[city],airport=terminals[city+3];
- const connect=(name,path)=>connections.push({mode:'地铁',name,path,color:colors[city],seconds:3,railCity:city,city});
+ const rail=terminalFor(city,'高铁'),airport=terminalFor(city,'航空');
+ const connect=(name,path)=>connections.push({mode:'地铁',name,path,color:colors[city]??expansion[city-3].color,seconds:3,railCity:city,city});
  // Five east-west and six north-south services. All use actual ward entrances.
  for(let r=0;r<5;r++)connect(towns[city]+'横线 '+(r+1),local.filter(w=>Math.floor(w.n/6)===r).map(w=>w.name));
  for(let col=0;col<6;col++)connect(towns[city]+'纵线 '+(col+1),local.filter(w=>w.n%6===col).map(w=>w.name));
@@ -28,6 +35,14 @@ for(let city=0;city<3;city++){
 for(const [mode,start,color,seconds] of [['高铁',0,'#25658b',9],['航空',3,'#2a8491',12]]){
  for(const [a,b] of [[0,2],[2,1],[0,1]])connections.push({mode,name:(mode==='高铁'?'G':'XL')+(100+a*10+b),
   path:[terminals[start+a].name,terminals[start+b].name],color,seconds})
+}
+for(const {city} of expansion){
+ const rail=terminalFor(city,'高铁'),airport=terminalFor(city,'航空');
+ for(const [mode,source,target] of [['高铁',rail,city===3?1:city-1],['航空',airport,0],['航空',airport,city%2?1:2]]){
+  const air=mode==='航空';
+  connections.push({mode,name:(air?'XL':'G')+(100+target*10+city),color:air?'#2a8491':'#25658b',seconds:air?12:9,city,
+   path:[terminalFor(target,mode).name,source.name]})
+ }
 }
 export function stationDoors(tile,i,j){
  const terminal=terminalAt(i,j);

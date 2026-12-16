@@ -1,3 +1,4 @@
+import {expansion} from './city2d-cities.js';
 import {rail} from './city2d-corridors.js';
 // Urban north–south collectors run from one edge of each planning area to
 // the other. Their end tapers still meet a two-lane country road at x=420.
@@ -5,6 +6,7 @@ export const spines=[
  [[68,92,119],-30,'学林路 中央大道 文昌东路'],
  [[368,393,419],130,'西港路 船坞大道 临港路'],
  [[184,208,236],52,'茶山路 湖心大道 松泉路']
+,...expansion.map(({left,top,prefix})=>[[left+9,left+33,left+58],top,prefix.split(' ').slice(0,3).map(s=>s+'路').join(' ')])
 ].flatMap(([columns,top,names],city)=>columns.map((i,n)=>({i,top,city,name:names.split(' ')[n],index:n})));
 const byColumn=new Map(spines.map(s=>[s.i,s]));
 export function planRoads(i,j,place,avenue){
@@ -21,7 +23,7 @@ export function planRoads(i,j,place,avenue){
  const k=(dy+i*3)%7;
  if(i%5===2&&(k===1||k===2)){
   const start=j-(k-1);
-  if(start>top&&start+1<top+59&&city!==1&&
+  if(start>top&&start+1<top+59&&city!==1&&city<3&&
      ![3,-10,78,94,0].some(y=>y===start||y===start+1)){
    place.bend=0;
    return {closed:k===1?1:-1}

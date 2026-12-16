@@ -1,3 +1,4 @@
+import {expansion,regionStyle} from './city2d-cities.js';
 // The frontage and door are the existing parcel's. Tall elevations are drawn
 // separately so a tower can rise above its block without clipping at a seam.
 
@@ -11,12 +12,13 @@ export const finishes=[
 export function skyline(tile,i,j){
  const area=tile.place?.area;
  if(!area||area.village||tile.place.canal)return;
- const {city}=area;
- const distances=[[[63,4],[81,2],[100,-11],[112,15]],[[422,172],[391,156],[375,141]],[[210,78],[195,68]]][city];
+ const city=regionStyle(area.city),region=expansion[area.city-3];
+ if(region&&region.i===i&&region.j===j)return;
+ const distances=region?[[region.i,region.j],[region.left+18,region.top+18],[region.left+53,region.top+42]]:[[[63,4],[81,2],[100,-11],[112,15]],[[422,172],[391,156],[375,141]],[[210,78],[195,68]]][city];
  const km=Math.min(...distances.map(([x,y])=>Math.hypot((x-i)*.88,j-y)));
- const density=Math.max(0,1-km/13);
+ const density=Math.max(0,1-km/(region?.city===7?19:13))*(region&&city===2?.55:1);
  for(const [slot,lot] of tile.lots.slice(0,2).entries()){
-  if(!lot.use||lot.site||lot.branch!=null)continue;
+  if(!lot.use||lot.site||lot.terminal||lot.branch!=null||lot.plotId.startsWith('metro-'))continue;
   const seed=Math.imul(lot.id^((i+9)*1663),0x9e3779b1)>>>0;
   const chance=tile.avenue?.station?1:tile.avenue?.tram?.74:([.14,.11,.035][city]+density*.81);
   if(seed%1000>=chance*1000)continue;

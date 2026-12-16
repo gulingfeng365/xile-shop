@@ -24,7 +24,7 @@ test('Every north/south route has two continuous through lanes and one underpass
  }
  assert.deepEqual([...faults],[])
 })
-test('All six east/west roads join the country roads and pass through the interchange',()=>{
+test('All twenty east/west roads join the country roads and pass through the interchange',()=>{
  for(const road of avenues){
   for(let i=road.left;i<road.left+72;i++){
    const tile=block(i,road.j);
@@ -40,7 +40,7 @@ test('All six east/west roads join the country roads and pass through the interc
 })
 test('Pedestrian closures are signed at both ends, while the other direction stays open',()=>{
  let count=0;
- const skyline=[0,0,0],towers=new Set();
+ const skyline=Array(10).fill(0),towers=new Set();
  for(const ward of wards){
   for(let i=ward.i-6;i<ward.i+6;i++)for(let j=ward.j-6;j<ward.j+6;j++){
    const tile=block(i,j),dir=tile.network?.closed;

@@ -412,3 +412,6 @@ body.errand #routeCard{display:none}
 #transport nav{flex-wrap:wrap}
 #transport label input[type=search]{display:block;width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border:1px solid #ccb895;background:#fffcf3;color:#254539;font:inherit;border-radius:9px;margin:6px 0}
 @media(max-width:520px){#transport nav:not([hidden]){gap:4px}#transport nav button{flex:auto;padding:6px;margin:0;font-size:13px;min-height:40px}}
+#lines h3{grid-column:1/-1;font-size:16px;color:#215346;margin:7px 0 1px}
+#lines button[data-city]{background:#f3e2b8;border-color:#dcc38d}
+#lines button[data-city]:hover{background:#ffda85}

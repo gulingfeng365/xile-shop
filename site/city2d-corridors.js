@@ -1,3 +1,4 @@
+import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
 export const rail=Object.freeze({mid:399,offset:50,platform:86,inner:117,outer:159,half:180,clear:96});
 export const railY=d=>rail.mid+rail.offset*d;
@@ -9,10 +10,15 @@ const plans=[
  [360,171,162,'海港大道','临海货运路','云埠码头','海港会展中心 海关街 白沙湾 红仓库 铁路公园 灯塔路 客轮码头 云埠总站'],
  [175,78,94,'松溪大道','环湖公路','松泽湖畔','松溪花园 茶市口 林业大学 白鹭洲 水杉公园 牧场路 山麓村 松泽温泉']
 ];
+for(const q of expansion){
+ const base=q.name.slice(0,-1);
+ const stops=['广场','剧院','学院','花园','西街','东门','体育场','东站'].map(n=>base+n).join(' ');
+ plans.push([q.left,q.top+31,q.top+8,q.road,q.bypass,q.name,stops])
+}
 export const railways=[],avenues=[],stations=[];
 for(const [city,[left,j,fast,road,express,hub,locations]] of plans.entries()){
- const old=locations.split(' ');
- const infill=[
+ const old=locations.split(' '),extra=expansion[city-3];
+ const infill=extra?['文苑','北园','桥头','大道','中街','长廊','书店','文化园','小剧院','展馆','小街','集市','步道','东广场'].map(n=>extra.name.slice(0,-1)+n):[
   '杏林书院 梧桐园 朱雀台 文庙南 白塔公园 美术馆 柳堤 清河桥 杏林剧院 文化街 运动公园 东城展馆 站前里 喜乐东广场',
   '海港公园 远洋街 灯船码头 海风里 旧港仓库 红砖厂 滨江剧院 白沙南 铁路新村 信号楼 灯塔公园 轮渡街 临港路 航运大厦',
   '松溪北门 茶岭路 茶市东 森林书屋 植物园 鹿鸣桥 白鹭洲东 湖滨公园 牧场西 松林路 山麓茶园 芦汀渡口 温泉街 汤泉广场'
@@ -23,8 +29,8 @@ for(const [city,[left,j,fast,road,express,hub,locations]] of plans.entries()){
  const avenue={city,left,j,road,stops:line,express:line.filter(s=>s.index%3===0),tram:true};
  const bypass={city,left,j:fast,road:express,stops:[],tram:false};
  avenues.push(avenue,bypass);
- railways.push({mode:'有轨电车',name:['杏林 T1','海港 T2','松溪 T3'][city],path:names,color:['#bd5236','#176f77','#468052'][city],seconds:4,railCity:city},
-   {mode:'地铁',name:['喜乐 3 号线','云埠 1 号线','松泽 1 号线'][city],path:[hub,...names],color:['#447b93','#9d543a','#466d61'][city],seconds:3,railCity:city})
+ railways.push({mode:'有轨电车',name:extra?extra.road+' T'+(city+1):['杏林 T1','海港 T2','松溪 T3'][city],path:names,color:extra?.color??['#bd5236','#176f77','#468052'][city],seconds:4,railCity:city},
+   {mode:'地铁',name:extra?extra.name+' 1 号线':['喜乐 3 号线','云埠 1 号线','松泽 1 号线'][city],path:[hub,...names],color:extra?.color??['#447b93','#9d543a','#466d61'][city],seconds:3,railCity:city})
 }
 export function corridor(i,j){
  const route=avenues.find(q=>j===q.j&&i>=q.left&&i<q.left+72);

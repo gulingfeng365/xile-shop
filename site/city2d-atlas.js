@@ -1,9 +1,11 @@
+import {expansion,cityNames,regionStyle} from './city2d-cities.js';
 // Generate from absolute coordinates. A district occupies a 12 by 12 catchment.
 const regions=[
  [60,-30,'杏花 朱雀 文庙 玉泉 南书 清河','旧坊 学园 商街 新城 北苑','喜乐市政厅'],
  [360,130,'灯船 港西 远洋 海门 白沙 潮生','船埠 铁路 工坊 渔市 滨江','云埠码头'],
  [175,52,'松溪 鹿鸣 茶岭 溪谷 竹泉 芦汀','湖畔 山居 田园 林场 温泉','松泽湖畔']
 ];
+regions.push(...expansion.map(r=>[r.left,r.top,r.prefix,r.suffix,r.hub]));
 export const wards=[],villages=[];
 const rural=new Map();
 for(const [city,[left,top,prefix,suffix,hub]] of regions.entries()){
@@ -14,7 +16,7 @@ for(const [city,[left,top,prefix,suffix,hub]] of regions.entries()){
  }
  for(let n=0;n<40;n++){
   const i=left+(n%10)*7+3,j=top+(n<20?-6:66)+(Math.floor(n/10)%2)*(n<20?-6:6);
-  const name=['杏','湾','松'][city]+'青石柳荷云竹枫鹿梅泉'[n%10]+['桥村','岭镇','湾村','溪镇'][Math.floor(n/10)];
+  const name=(['杏','湾','松'][city]||cityNames[city][0])+'青石柳荷云竹枫鹿梅泉'[n%10]+['桥村','岭镇','湾村','溪镇'][Math.floor(n/10)];
   const v={city,name,hub,i,j,n,village:true};
   villages.push(v);
   for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)rural.set((i+x)+','+(j+y),v)
@@ -37,7 +39,7 @@ const uses=[['retail','education','civic','office','civic','healthcare'],
  ['retail','education','residential','retail','retail','healthcare']];
 const sectors=[[6,5,5,3,11,4],[6,4,8,7,8,10],[6,5,11,10,10,4]];
 export function districtPlan(i,j,area,plots,seed){
- const {city,name,village}=area;
+ const {name,village}=area,city=regionStyle(area.city),extra=expansion[area.city-3];
  const dx=i-area.i,dy=j-area.j;
  const distance=Math.hypot(dx,dy);
  const quay=city===1&&(j%4===0||village);
@@ -47,7 +49,24 @@ export function districtPlan(i,j,area,plots,seed){
  const trade=seed%6,base=name.slice(0,2);
  const promenade=city===0?i%3===1:city===1?i%6===1:i%4!==0;
  const canal=city===1&&!village&&j%4===0;
- const tower=!village&&distance<4&&city!==2;
+ const tower=!village&&distance<(extra?.city===7?5:4)&&city!==2;
+ if(extra){
+  const style=['retail','education','civic','office','office','healthcare'][trade];
+  const district=area.name.replace(/市$/,'');
+  plots[0].b={use:style,name:district+extra.shops[trade],height:104+seed%38};
+  plots[1].b={use:tower?'office':'residential',name:district+['里','园','庭','苑'][seed%4],height:tower?234:113+seed%64};
+  plots[2].b=lake&&!village?null:{use:'residential',name:district+'家园',height:94};
+  plots[3].b=quay||village?null:{use:'retail',name:district+extra.shops[0],height:94};
+  if(city===1&&extra.j%4===0&&i===extra.i&&j===extra.j+1)plots[3].b={use:'healthcare',name:extra.name+'中心医院',height:94};
+  if(i===extra.i&&j===extra.j){
+   plots[0].b={use:'civic',name:extra.name+'政务大厅',height:155};
+   plots[1].b={use:'education',name:extra.name.slice(0,-1)+extra.shops[1],height:132};
+   plots[2].b={use:'residential',name:base+'公寓',height:94};
+   plots[3].b=quay?null:{use:'healthcare',name:extra.name+'中心医院',height:94}
+  }
+  for(const p of plots)p.plot.terrain=village||city===2?'farmland':'urban';
+  return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,street:base+['街','南路','旧巷','大街'][seed%4]}
+ }
  const house=(use,name,height)=>({use,name,height});
  plots[0].b={...house(uses[city][trade],base+shops[city][trade],tower?178+seed%56:104+seed%44),
   sector:sectors[city][trade],city};

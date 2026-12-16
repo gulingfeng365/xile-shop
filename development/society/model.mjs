@@ -318,8 +318,14 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'lease':{
   check(Number.isInteger(a.unit)&&wards[a.unit]&&(!p.lease||p.lease.until<=s.tick),'请先等当前租期结束');
   check(!Object.values(s.people).some(q=>q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
-  const house=apartment(a.unit),landlord=s.firms[house.city*12+9];
-  check(validFirm(landlord));landlord.cash+=60;delta=-60;
+  const house=apartment(a.unit);
+  // Beyond the three staffed offices these are municipal apartments.
+  // 36 and higher are player companies, never implicit public landlords.
+  if(house.city<3){
+   const landlord=s.firms[house.city*12+9];
+   check(validFirm(landlord));landlord.cash+=60
+  }else s.treasury+=60;
+  delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
  case 'rest':
