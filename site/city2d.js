@@ -44,7 +44,7 @@ import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {silverRightStationAt} from './city2d-physical-bus.js';
-import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
+import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
 import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js';
@@ -3695,16 +3695,38 @@ let nextRegisteredRoad=null;
 function beginRoad(destination,finish=null){
  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
  if(!national||indoor()||bridgeRide||cab)return;
- const route=motorway(x,y,destination);
- if(!route){nextRegisteredRoad=null;tell('已在本市，可使用街道导航。');return}
+ const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay});
+ if(!route){nextRegisteredRoad=null;tell(nearestSeat(x,y)===destination?'已在本市，可使用街道导航。':'没有可核对的跨城公路线路；尚未开始自驾。');return}
  if(!car){
   if(world63OwnerPlay){
    if(!registeredTitle()){nextRegisteredRoad=null;tell('尚无可驾驶的正式车辆。请先在车行购买或租借。');return}
    nextRegisteredRoad={destination,finish};
+   if(!markRegisteredPickup())nextRegisteredRoad=null;
+   return; // Choosing a destination never presses the vehicle-door action.
   }
   setCar(true);
  }
  if(!car)return;
+ if(world63OwnerPlay){
+  const mouth=verifiedRoadMouth(route,{x,y,heading:bodyYaw},(from,to)=>{
+   const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/4));
+   for(let i=0;i<=steps;i++){
+    const u=from.x+(to.x-from.x)*i/steps,v=from.y+(to.y-from.y)*i/steps;
+    if(driveSurface(world.at(u,v),u,v)!=='paved'||!clearRoad(u,v,to.heading))return false
+   }
+   return true
+  });
+  if(mouth.state!=='ready'){
+   nextRegisteredRoad=null;
+   if(mouth.state==='before-entry'&&driveSurface(world.at(mouth.target.x,mouth.target.y),mouth.target.x,mouth.target.y)==='paved'){
+    setWaypoint({name:'公路接入参考点',x:mouth.target.x,y:mouth.target.y});
+    tell('还未到可接入的位置。已标记公路参考点；请沿实际道路驶近，再选择城际自驾。');return
+   }
+   tell(mouth.state==='blocked-entry'?'当前位置与公路间没有通过核对的车辆通道。请对齐道路或绕开障碍，未驶入公路。':'已找到跨城路线，但这里没有核实可用的入口；未驶入公路。');
+   return
+  }
+  route.at=mouth.at; // already reached this exact segment on local paved roads
+ }
  nextRegisteredRoad=null;
  setWaypoint(null);roadTrip=route;route.finish=finish;
  worldViewport.classList.add('onHighway');
@@ -3765,7 +3787,7 @@ function markRegisteredPickup(model){
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
  const parked=projectRegisteredParking(record);
  if(!parked){tell('该车型暂无可用的正式提车位。');return}
- guideParkedCar(parked.spot,record.model,record.key)
+ return guideParkedCar(parked.spot,record.model,record.key)
 }
 
 function guideParkedCar(p,index=garage.selected,depotKey){
@@ -3773,14 +3795,14 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  if(indoor()){tell('请先到街上，再导航去取车。');return}
  const model=cars[index][4];
  const point=pickupDoorPoint(p,x,y,{...pickupGuard(index),halfWidth:models[model][1]});
- if(!point){tell('停车点附近没有可步行到达的车门。请从街上绕行后再试。');return}
+ if(!point){tell('这个停车点没有通过检查的步行车门；还不能上车或开始自驾。');return false}
  const tile=world.at(p.x,p.y);
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
  setWaypoint({...point,name,pickup:true,depotKey});
  const vehicleLabel=depotKey?'上车':'开车';
- tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。')
+ tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
  if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
