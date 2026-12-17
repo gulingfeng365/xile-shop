@@ -160,11 +160,11 @@ try{
  await tap(byId('trip'));
  await tap(byId('findMapDestination'));
  await call('Input.insertText',{text:goal.name});
- await tap(`[...document.querySelectorAll('#destinationSearchResults button')].find(b=>b.textContent.includes(${JSON.stringify(goal.name)}))`,12000);
+ await tap("document.querySelector('#destinationSearchResults button[data-destination=\"door:plot-ginkgo-003\"]')",12000);
  const summary=await until(async()=>{
   const t=await evalIn("document.querySelector('#autoTripApproval[open] p')?.textContent");
   return t&&t.includes('银杏')&&t.includes('大学路')&&t.includes('桂香里')&&/不扣费/.test(t)&&t;
- },'Planner did not offer the genuine single bus and post-curb walk',10000);
+ },'Planner did not offer the genuine single bus and post-curb walk',10000).catch(async e=>{console.error(await evalIn(`({travel:!!document.querySelector('#travel[open]'), approval:document.querySelector('#autoTripApproval[open] p')?.textContent, hits:[...document.querySelectorAll('#destinationSearchResults button')].map(b=>[b.dataset.destination,b.textContent]), choices:[...document.querySelectorAll('#destinationModes input')].map(n=>[n.id||n.value,n.checked,n.disabled]),notice:document.querySelector('#status')?.textContent})`));await shot('no-plan');throw e});
  assert.match(summary,/步行到.*桂香里/);
  await tap(byText('#autoTripApproval[open] button','确认并开始'));
  const exact=stop=>JSON.stringify({x:stop.x,y:stop.y,name:stop.name});
