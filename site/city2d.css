@@ -584,3 +584,11 @@ body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-a
 
 #coastFerryHud{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:#153f39ee;color:#fff7d4;padding:8px 12px;border-radius:10px;z-index:4;max-width:90vw}
 #coastFerryHud button{margin-left:8px}
+
+body[data-world63-owner-play] #places[hidden]{display:none}
+#destinationShortcuts{grid-column:1/-1;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+#destinationShortcuts button{text-align:left;min-height:44px}
+#destinationShortcuts small{display:block;color:#52675e;font-weight:500}
+
+#toggleAllTransitModes{min-height:44px;padding:5px 9px}
+#toggleAllTransitModes[aria-pressed=true]{background:#dce8cd;border-color:#6b9569}

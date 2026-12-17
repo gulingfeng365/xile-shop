@@ -33,11 +33,11 @@ test('Effort charges only server time, cannot duplicate, without treating a disc
  assert.equal(p.runSeconds,8);
  assert.ok(!p.effort.running)
 })
-test('Normal fitness starts near 10 km/h at full reserve, without changing the distance budget',()=>{
+test('Normal fitness starts near 12 km/h at full reserve, without changing the distance budget',()=>{
  const normal=physique({fitness:50},0);
  const weak=physique({fitness:10},0),strong=physique({fitness:100},0);
  const kmh=normal.run*outdoorRunScale/24*3.6;
- assert.ok(kmh>=9 && kmh<=10);
+ assert.ok(kmh>=11.5 && kmh<=12.5);
  assert.equal(normal.walk,155);
  assert.equal(weak.sprintUnits/24,1000);
  assert.equal(strong.sprintUnits/24,3000);

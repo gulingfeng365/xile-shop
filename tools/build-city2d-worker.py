@@ -58,7 +58,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
-            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-verified-transfer')
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-one-navigation')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',
                                           'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')
@@ -81,6 +81,10 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
                     if content.count('<button id="npcOpen" ') != 1:
                         raise ValueError('Owner NPC button changed')
                     content = content.replace('<button id="npcOpen" ', '<button id="npcOpen" hidden ', 1)
+                    legacy_walk = '<select id="far" aria-label="跨区步行"></select>'
+                    if content.count(legacy_walk) != 1:
+                        raise ValueError('Owner route shortcuts markup changed')
+                    content = content.replace(legacy_walk, '', 1)
                     if content.count('</header>') != 1:
                         raise ValueError('Owner scene header changed')
                     content = content.replace('</header>',
