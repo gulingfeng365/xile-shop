@@ -374,21 +374,36 @@ async function outdoorFarmDialog(){
  modal.showModal();
 }
 function destinations(){
-  $('routes').hidden=indoor();
-  $('bearing').hidden=indoor()||!waypoint;
-  $('thumb').classList.toggle('inside',indoor());
-  $('tools').hidden=inDetention();$('tools').classList.toggle('inside',indoor());$('task').hidden=indoor()||!job;
-  $('places').replaceChildren();buttons.clear();
-  // Outside map locations are available through Find a Place and direct
-  // map taps. Keep room shortcuts and special nearby activities here.
-  for(const [k,[,,name]] of (world63OwnerPlay&&!indoor()?[]:Object.entries(local()))){
-    let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
-  }
-  if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
+  const inside=!!indoor(),places=$('places'),farm=!inside&&national&&
+   !!(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&
+   Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000;
+  const hidden=(node,value)=>{if(node.hidden!==value)node.hidden=value};
+  const classState=(node,name,value)=>{if(node.classList.contains(name)!==value)node.classList.toggle(name,value)};
+  hidden($('routes'),inside);hidden($('bearing'),inside||!waypoint);
+  classState($('thumb'),'inside',inside);
+  hidden($('tools'),!!inDetention());classState($('tools'),'inside',inside);hidden($('task'),inside||!job);
+  const farmButton=()=>{
    const b=button(outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
-   b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
+   b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);return b
+  };
+  // Walking may cross many tiles, but the official street no longer lists
+  // tile destinations here. Keep its identical shortcuts (and focus) intact.
+  if(world63OwnerPlay&&!inside){
+   const existing=places.firstElementChild;
+   const unchanged=places.children.length===Number(farm)&&(!farm||existing.dataset.place==='farm-trial-outdoor');
+   if(!unchanged){
+    if(farm)places.replaceChildren(farmButton());
+    else places.replaceChildren()
+   }
+   if(buttons.size)buttons.clear();
+   hidden(places,!farm);return
   }
-  $('places').hidden=world63OwnerPlay&&!$('places').children.length;
+  places.replaceChildren();buttons.clear();
+  for(const [k,[,,name]] of Object.entries(local())){
+   let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);places.append(b)
+  }
+  if(farm)places.append(farmButton());
+  hidden(places,world63OwnerPlay&&!places.children.length);
 }
 function refresh(){
   const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);
