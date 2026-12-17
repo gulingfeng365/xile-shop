@@ -126,7 +126,7 @@ export function isolatedTaxiDispatch({db,world,clock,observe,approvedTariff}){
    throw new Error('taxi seat CAS');
   return {ok:true,status:'seated',unit:o.unit,seat:claim.seat,replayed:false};
  }
- function ride(q,a,o,op){
+ function ride(q,a,o,op,includeMotion=false){
   if(!o)return fail('no-assignment');
   const seat=get('SELECT * FROM r58_taxi_seat WHERE quote=? AND unit=?',q.id,o.unit);
   if(!seat)return fail('no-seat');
@@ -139,7 +139,9 @@ export function isolatedTaxiDispatch({db,world,clock,observe,approvedTariff}){
    f.motion<=seat.board_motion||v.id!==o.unit||v.driver!==o.driver||
    f.rideProof?.quote!==q.id||f.rideProof.seat!==seat.seat||f.rideProof.occupiedByCID!==a.cid||
    f.rideProof.fromMotion!==seat.board_motion||f.rideProof.continuous!==true)return fail('current-ride-unverified');
-  if(op==='ride-read')return {ok:true,status:'seated',unit:o.unit,seat:seat.seat,follow:{x:v.x,y:v.y,heading:v.heading}};
+  if(op==='ride-read')return {ok:true,status:'seated',unit:o.unit,seat:seat.seat,follow:{
+   x:v.x,y:v.y,heading:v.heading,...(includeMotion?{motion:f.motion}:{})
+  }};
   const target=destination(q);
   if(!target||f.rideProof.arrivedAt!==q.destination||!street(f.exit)||
    distance(v,{x:seat.board_x,y:seat.board_y})<160||
@@ -153,7 +155,45 @@ export function isolatedTaxiDispatch({db,world,clock,observe,approvedTariff}){
    throw new Error('taxi arrive CAS');
   return {ok:true,status:'arrived',unit:o.unit,exit:{x:f.exit.x,y:f.exit.y},replayed:false};
  }
+ // The map may reload with no local itinerary ID. Resolve only the existing
+ // server order belonging to the authenticated current world and character.
+ // Hydration never drives the taxi, reserves a seat or writes a position.
+ async function resumeMap(request){
+  if(request.method!=='GET')return fail('invalid-operation');
+  const key=await token(request);
+  if(!key)return fail('sign-in-required');
+  const a=context(key,true);
+  if(!a)return fail('identity-or-world-unavailable');
+  const {uid,cid,generation,epoch,epoch_at}=a;
+  const scope=[uid,cid,generation,epoch,epoch_at];
+  const rows=db.prepare(`SELECT * FROM r57_taxi_order
+    WHERE uid=? AND cid=? AND generation=? AND epoch=? AND epoch_at=?
+      AND (status='seated' OR (status='assigned' AND expires>?))
+    LIMIT 2`).all(...scope,a.c.real);
+  if(rows.length>1)return fail('ride-ambiguous');
+  const order=rows[0];
+  const base={ok:true,worldEpoch:epoch,epochAt:epoch_at,worldVersion:a.version,paused:a.c.paused};
+  if(!order){
+   // Informational receipt only; do not return a second point to move the
+   // character or a cached set of vehicle coordinates on replay.
+   const recent=get(`SELECT o.quote FROM r57_taxi_order o JOIN r58_taxi_seat s ON s.quote=o.quote AND s.unit=o.unit
+    WHERE o.uid=? AND o.cid=? AND o.generation=? AND o.epoch=? AND o.epoch_at=? AND o.status='arrived'
+      AND s.arrived_motion BETWEEN ? AND ?
+    ORDER BY s.arrived_motion DESC LIMIT 1`,...scope,Math.max(0,a.c.motion-300000),a.c.motion);
+   return recent?{...base,status:'arrived',quote:recent.quote}:{...base,status:'none'};
+  }
+  if(order.status==='assigned')return {...base,status:'awaiting-pickup',quote:order.quote};
+  const seat=get('SELECT seat FROM r58_taxi_seat WHERE quote=? AND unit=? AND arrived_motion IS NULL',order.quote,order.unit);
+  if(!seat)return fail('ride-seat-mismatch');
+  const state={...base,quote:order.quote,unit:order.unit,seat:seat.seat};
+  if(a.c.paused)return {...state,status:'paused-onboard'};
+  const q=get(`SELECT * FROM r57_taxi_quote WHERE id=? AND uid=? AND cid=? AND generation=? AND epoch=? AND epoch_at=?`,
+   order.quote,...scope);
+  const live=q&&ride(q,a,order,'ride-read',true);
+  return live?.ok&&live.follow?{...state,status:'riding',follow:live.follow}:{...state,status:'awaiting-scene'};
+ }
  async function req(request,op,quoteId){
+  if(op==='map-resume')return resumeMap(request);
   if(!id(quoteId)||!['request','cancel','board-read','board','ride-read','alight'].includes(op)||
     (['board-read','ride-read'].includes(op)?'GET':'POST')!==request.method)
    return fail('invalid-operation');
