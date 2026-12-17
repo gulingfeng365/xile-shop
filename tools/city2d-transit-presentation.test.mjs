@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {officialTransitPresentation,officialFirstGatedRun,canBoardTransitLeg,boardableTransitLegs,itinerary,stops,lines} from '../site/city2d-transit.js';
+import {officialTransitPresentation,reachableOperatingStops,officialFirstGatedRun,canBoardTransitLeg,boardableTransitLegs,itinerary,stops,lines} from '../site/city2d-transit.js';
 import {planSilverTrip} from '../site/city2d-traffic-clock.js';
 const live=l=>l.line?.mode==='公交'&&l.from!==l.to&&[l.from,l.to].every(n=>['银杏路','大学路'].includes(n));
 test('the exact Android screenshot route is entirely planning, while both actual Silver directions are visible',()=>{
@@ -47,4 +47,17 @@ test('registered airport and rail retain the same physical gate, without promisi
    assert.deepEqual(boardableTransitLegs(p.gated,n=>n===first.from),[first]);
   }
  }
+});
+
+test('generic stop fallback uses verified walk distance from current feet and no synthetic route',()=>{
+ const from={x:9,y:12},service=(station,name)=>({from:station,to:'连通另一站',line:{name}});
+ const legs=[service('围墙后','A'),service('校门口','B'),service('校门口','C'),service('遥远','X'),service('未登记站','Y')];
+ const points={'围墙后':{x:10,y:12},'校门口':{x:40,y:12},'遥远':{x:5000,y:12}};
+ const audited=[];
+ const found=reachableOperatingStops(legs,from,n=>points[n],(origin,point)=>{
+  assert.equal(origin,from);audited.push(point);
+  return point.x===40?80:null;
+ });
+ assert.deepEqual(audited,[points['围墙后'],points['校门口']]);
+ assert.deepEqual(found,[{station:'校门口',point:points['校门口'],distance:80,lines:['B','C']}]);
 });

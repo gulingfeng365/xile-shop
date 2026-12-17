@@ -23,10 +23,11 @@ const build=flag=>{
  assert.ok(match,'missing packed browser entry');
  return gunzipSync(Buffer.from(match[1],'base64')).toString()
 };
-test('formal packaged map removes the old standalone dropdown; development fixture retains it',()=>{
+test('formal map has one destination entry; development keeps its standalone controls',()=>{
  const owner=build('--world63-owner-rollout'),dev=build('--world63-play-fixture');
- assert.doesNotMatch(owner,/id="far"/);assert.match(dev,/id="far" aria-label="跨区步行"/);
- for(const necessary of ['trip','mobility','vehicle','places','guide','publicWorks']){
+ assert.doesNotMatch(owner,/id="(?:far|mobility)"/);
+ assert.match(dev,/id="far" aria-label="跨区步行"/);assert.match(dev,/id="mobility"/);
+ for(const necessary of ['trip','travel','transport','vehicle','places','guide','publicWorks']){
   assert.ok(owner.includes('id="'+necessary+'"'),necessary);
  }
 });

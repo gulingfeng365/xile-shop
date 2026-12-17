@@ -592,3 +592,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 
 #toggleAllTransitModes{min-height:44px;padding:5px 9px}
 #toggleAllTransitModes[aria-pressed=true]{background:#dce8cd;border-color:#6b9569}
+
+#findTransitServices{min-height:44px;padding:8px 13px;margin:1px 0 4px;background:#e4eddf;color:#1e5045}
+#transport[data-return-to-finder] h2{margin-right:116px}
+#transport[data-return-to-finder] form button{min-height:44px}

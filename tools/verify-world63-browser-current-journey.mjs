@@ -69,7 +69,7 @@ try{
  const home=await until(async()=>{const p=await getMap();return p&&(p.clock.includes('50 倍')||p.clock.includes('50倍'))&&p},'Running view failed '+JSON.stringify(exceptions));
  assert.equal(home.passenger,undefined);
  const initialFeet=[home.x,home.y];
- await evalIn("document.querySelector('#mobility').click()");
+ await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click()");
  const previewButton="Array.from(document.querySelectorAll('#transport button')).find(b=>b.textContent.includes('大学路 → 银杏路 · 看候车点'))";
  assert.ok(await evalIn('!!('+previewButton+')'));
  await evalIn('('+previewButton+').click()');

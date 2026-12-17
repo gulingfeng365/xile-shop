@@ -67,7 +67,7 @@ try{
  await call('Page.navigate',{url:origin+'/open-world'});
  const home=await until(async()=>{const p=await getMap();return p&&p.clock.includes('世界已暂停')&&p},'Paused view failed '+JSON.stringify(exceptions));
  assert.equal(home.passenger,undefined);
- await evalIn("document.querySelector('#mobility').click()");
+ await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click()");
  await evalIn("(()=>{const q=document.querySelector('#transport select');q.value='大学路';q.dispatchEvent(new Event('change'))})()");
  const buttons=await evalIn("Array.from(document.querySelectorAll('#transport section button'),b=>b.textContent)");
  const go='步行导航到出发站';

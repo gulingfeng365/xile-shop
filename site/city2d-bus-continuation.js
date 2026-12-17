@@ -28,3 +28,13 @@ export function apricotBoardingState(lease,route,phase){
  if(phase>=stamp.arrivalPhase)return {state:'arrived',stop:stamp.to,curb:{...stamp.curb}};
  return {state:'riding',vehicle:apricotBusAt(phase,route)}
 }
+
+// One open-page ride only. The verified server phase must not be earlier
+// than the last seen phase or outrun elapsed real time on the 50× clock.
+// Wall time permits Android sleep; the page still never manufactures motion.
+export function confirmedBusResumePhase({before,wallBefore,sample,wallAfter,slackMs=2000}){
+ if(!valid(before)||!valid(wallBefore)||!valid(wallAfter)||wallAfter<wallBefore||
+    !Number.isSafeInteger(sample?.worldMs)||sample.worldMs<0||typeof sample.paused!=='boolean')return null;
+ const phase=sample.worldMs/50;
+ return phase>=before-slackMs&&phase<=before+(wallAfter-wallBefore)+slackMs?phase:null;
+}

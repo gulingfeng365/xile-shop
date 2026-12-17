@@ -89,6 +89,21 @@ export function officialTransitPresentation(legs,serves,liveLegs){
  // A second leg is never auto-connected merely because a station name matches.
  return {operating,itinerary,first,gated:officialFirstGatedRun(legs),wholeTrip:!!first&&itinerary.length===1};
 }
+// List signed/verified running bus legs only. Check actual pedestrian access
+// from the map character, not the catalogue ID of a generic bus-shaped stop.
+export function reachableOperatingStops(legs,from,findPlatform,walkingDistance,maxDistance=1700){
+ if(!Number.isFinite(from?.x)||!Number.isFinite(from?.y))return [];
+ const byStation=new Map();
+ for(const leg of legs){
+  const station=leg.from,point=byStation.get(station)?.point??findPlatform(station);
+  if(![point?.x,point?.y].every(Number.isFinite)||Math.hypot(point.x-from.x,point.y-from.y)>maxDistance)continue;
+  if(!byStation.has(station))byStation.set(station,{station,point,lines:new Set()});
+  byStation.get(station).lines.add(leg.line.label??leg.line.name);
+ }
+ return [...byStation.values()].sort((a,b)=>Math.hypot(a.point.x-from.x,a.point.y-from.y)-Math.hypot(b.point.x-from.x,b.point.y-from.y))
+  .slice(0,6).map(q=>({...q,distance:walkingDistance(from,q.point),lines:[...q.lines]}))
+  .filter(q=>Number.isFinite(q.distance)&&q.distance<=maxDistance).sort((a,b)=>a.distance-b.distance).slice(0,3);
+}
 export function nearest(x,y){
  const here=occupied.get(column(x)+','+row(y));
  if(here)return here;
@@ -191,9 +206,20 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
+ const closeButton=dialog.querySelector('form button'),findReturn='return-to-destination';
+ let returnToFinder=null;
+ function finderBack(callback){
+  returnToFinder=callback??null;
+  if(!closeButton)return;
+  const returning=!!returnToFinder;
+  dialog.toggleAttribute('data-return-to-finder',returning);
+  closeButton.textContent=returning?'返回找地点':'×';
+  closeButton.setAttribute('aria-label',returning?'返回找地点':'关闭交通');
+  closeButton.value=returning?findReturn:'';
+ }
  let bearing=0,flightHud;
  const world=document.getElementById('game').parentElement;
  const hud=document.createElement('aside');
@@ -520,6 +546,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
   // Boarding replaces the modal planner with a non-modal journey card.
   // Keep the walking map, pocket, phone and normal action sheet interactive.
+  finderBack(null);
   if(dialog.open)dialog.close();
   const restore=passenger(leg);
   dock.classList.add('journey');
@@ -793,7 +820,31 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(national&&(target.mode==='航空'||stops.get(target.name)?.mode==='航空')){
    if(dialog.open)dialog.close();return
   }
-  const [x,y]=position(),origin=enforcePlatforms?nearest(x,y):null;
+  const [x,y]=position();
+  if(streetBus){
+   reset('查车次与路线');
+   note('没有开往「'+target.name+'」的实车接驳。选地图地点不会直接上车。');
+   const operating=officialTransitPresentation([],l=>streetBus.serves(l),streetBus.services?.()).operating;
+   const local=busPlatform&&busWalkingConnection
+    ?reachableOperatingStops(operating,{x,y},busPlatform,busWalkingConnection):[];
+   for(const {station,distance,lines} of local){
+    const metres=kilometres(distance)*1000;
+    const label=metres<1?'已在附近':'步行 '+Math.ceil(metres)+' 米';
+    note(station+' · '+label+' · '+lines.join('、'));
+    if(guideToTransitStop)btn(panel,'步行到 '+station,()=>{
+     dialog.close();guideToTransitStop(stops.get(station),'公交')
+    });
+   }
+   if(!local.length)note('未查到从当前位置短程步行可达的运营站牌。');
+   btn(panel,'查看运营班次',()=>{
+    from=nearest(...position())?.name;
+    to=stops.has(target.name)&&target.name!==from?target.name:undefined;
+    plan();
+   }).className='primary';
+   if(findPlace)btn(panel,'找地点或改为步行',()=>{dialog.close();findPlace()});
+   return;
+  }
+  const origin=enforcePlatforms?nearest(x,y):null;
   const u=origin?origin.i*width+300:x,v=origin?originY(origin.j)+280:y;
   const distance=travelKm(u,v,target)*24000;
   const seconds=Math.max(3,Math.ceil(kilometres(distance)*3600/(60*50)));
@@ -807,10 +858,6 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   };
   if(!enforcePlatforms){board();return}
   reset('接驳车');
-  if(streetBus){
-   note('这段接驳尚无可搭乘的实车班次。请选择已开通的银杏路 ↔ 大学路公交，或步行。');
-   return;
-  }
   note(leg.from+' → '+leg.to+'，到目的区域的站牌下车。');
   if(!departureReady()){
    note(clockReady()?'正式世界暂停或角色尚未启用，车辆暂不发车。':'正式时钟未连接，暂不能上车。');
@@ -858,11 +905,29 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   panel.scrollTop=0
  }
  btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'铁路与航空',intercity);btn(modes,'私家车',carsPage);
- dialog.oncancel=e=>{if(trip||pendingFlight||ordinaryPending)e.preventDefault()};
- dialog.onclose=()=>{if(hud.hidden&&!dialog.open&&!flightHud)cancelAnimationFrame(frame)};
- const open=(station,mode)=>{
-  if(trip)return;
-  if(mode==='shuttle'){dialog.showModal();shuttle(station);return}
+ // Pending authorization retains the existing Escape gate. The finder
+ // back form must respect that same gate while a real booking is in flight.
+ dialog.querySelector('form').addEventListener('submit',e=>{
+  if(!returnToFinder)return;
+  e.preventDefault();
+  if(!trip&&!pendingFlight&&!ordinaryPending)dialog.close(findReturn);
+ });
+ dialog.oncancel=e=>{
+  if(trip||pendingFlight||ordinaryPending){e.preventDefault();return}
+  if(returnToFinder){e.preventDefault();dialog.close(findReturn)}
+ };
+ dialog.onclose=()=>{
+  if(dialog.open)return;
+  const back=dialog.returnValue===findReturn?returnToFinder:null;
+  finderBack(null);
+  if(hud.hidden&&!flightHud)cancelAnimationFrame(frame);
+  back?.();
+ };
+ const open=(station,mode,{onBack}={})=>{
+  if(trip||onBack&&(pendingFlight||ordinaryPending||dialog.open))return false;
+  dialog.returnValue='';
+  finderBack(onBack);
+  if(mode==='shuttle'){dialog.showModal();shuttle(station);return true}
   ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position(),here=nearest(x,y)?.name;
   from=station?.name&&(!enforcePlatforms||atTransitStop(station,mode??station.mode??'公交'))?station.name:here;
@@ -871,7 +936,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const idx=boarding.path.indexOf(from);
    to=enforcePlatforms&&boarding.name===metro2Name?metro2Stops.find(name=>name!==from):boarding.path[idx+1]||boarding.path[idx-1]
   }else to=from==='银杏路'?'湖畔公园':'银杏路';
-  dialog.showModal();plan(boarding)
+  dialog.showModal();plan(boarding);return true
  }
  function enterMetro2(auth,resumed){
   if(trip||pendingFlight||ordinaryPending||!auth||!metro2Link(auth.from,auth.to)||!Number.isFinite(auth.until)||!Number.isFinite(auth.depart)||

@@ -68,7 +68,7 @@ try{
  await call('Page.navigate',{url:origin+'/open-world'});
  const home=await until(async()=>{const p=await getMap();return p&&(p.clock.includes('50 倍')||p.clock.includes('50倍'))&&p},'Running view failed '+JSON.stringify(exceptions));
  assert.equal(home.passenger,undefined);
- await evalIn("document.querySelector('#mobility').click()");
+ await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click()");
  const label=await evalIn("document.querySelector('#transport section').textContent");
  assert.match(label,/从 银杏路 出发/);
  await evalIn("(()=>{const q=document.querySelector('#transport select');q.value='大学路';q.dispatchEvent(new Event('change'))})()");
@@ -80,7 +80,7 @@ try{
  const moved=await until(async()=>{const p=await getMap();return p&&!p.passenger&&(p.x!==home.x||p.y!==home.y)&&p},'The walker never left home before boarding');
  const platform=await until(async()=>{const p=await getMap();return p?.guide?.includes('已到上车点')&&p},'The walk never reached the physical platform');
  assert.equal(platform.passenger,undefined);
- await evalIn("document.querySelector('#mobility').click()");
+ await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click()");
  await evalIn("(()=>{const q=document.querySelector('#transport select');q.value='大学路';q.dispatchEvent(new Event('change'))})()");
  await evalIn("Array.from(document.querySelectorAll('#transport section button')).find(b=>b.textContent==='回到地图候车').click()");
  const atDoor=await until(async()=>{const p=await getMap();return p?.visibleBus&&!p.passenger&&await evalIn("!document.querySelector('#transport').open&&!!document.querySelector('#silverBusHud button:not([hidden])')&& !document.querySelector('#silverBusHud button').hidden")&&p},'No visible stopped vehicle with a matching open door',54000);

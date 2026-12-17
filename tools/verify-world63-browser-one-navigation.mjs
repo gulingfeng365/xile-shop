@@ -75,7 +75,7 @@ try{
   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
  };
  await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
- assert.equal(await evalIn("document.querySelectorAll('#far').length"),0);
+ assert.equal(await evalIn("document.querySelectorAll('#far,#mobility').length"),0);
  assert.equal(await evalIn("document.getElementById('places').hidden"),true);
  await tap('#trip');
  assert.equal(await evalIn("document.querySelector('#travel').open"),true);
@@ -98,6 +98,19 @@ try{
  assert.equal(await evalIn("document.querySelector('#findMapDestination').value"),'总统府');
  const result=await evalIn("document.querySelector('#destinationSearchResults button')?.dataset.destination");
  assert.equal(result,'door:road-965543380');
+ const stage=()=>evalIn("({travel:travel.open,transport:transport.open,query:findMapDestination.value,mode:document.querySelector('#destinationModes input:checked').id})");
+ const previous=await stage();
+ await tap('#findTransitServices');
+ assert.deepEqual(await stage(),{...previous,travel:false,transport:true});
+ assert.ok(await evalIn("transport.querySelector('section').textContent.includes('银杏')"),'official service list did not open');
+ await tap('#transport [aria-label="返回找地点"]');
+ await until(async()=>JSON.stringify(await stage())===JSON.stringify(previous),'Touch back failed to restore finder');
+ await tap('#findTransitServices');
+ await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await until(async()=>JSON.stringify(await stage())===JSON.stringify(previous),'Escape failed to restore finder');
+ const afterTicket=await getMap();
+ assert.deepEqual([afterTicket.x,afterTicket.y],[home.x,home.y]);
  await tap('#destinationSearchResults button');
  const available=await evalIn("({closed:!document.querySelector('#travel').open,confirm:document.querySelector('#autoTripApproval').open,text:document.querySelector('#autoTripApproval p').textContent,fallback:[...document.querySelectorAll('#autoTripApproval button')].some(b=>!b.hidden&&b.textContent==='改为步行')})");
  assert.ok(available.closed&&available.confirm,JSON.stringify({available,exceptions}));

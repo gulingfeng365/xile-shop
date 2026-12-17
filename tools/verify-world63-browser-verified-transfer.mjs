@@ -83,7 +83,7 @@ try{
  await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
  const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&p.clock.includes('50')&&p},'No real west-side bus stop '+JSON.stringify(exceptions));
- await evalIn("document.querySelector('#mobility').click();true");
+ await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click();true");
  const match="(()=>{const b=Array.from(document.querySelectorAll('#transport section button'),p=>p.textContent);return b.some(t=>t.includes('杏花北苑西站 → 杏花北苑 · 看候车点'))&&b.some(t=>t.includes('杏花北苑 → 杏花北苑东站 · 看候车点'))})()";
  try{await until(()=>evalIn(match),'Both physical services did not finish certification',28000)}
  catch(e){console.error(await evalIn("document.querySelector('#transport section').textContent.slice(0,2200)"));throw e}

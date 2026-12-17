@@ -80,7 +80,7 @@ try{
  await evalIn(`localStorage.setItem('xile.world63.visual-return.v1:'+ ${JSON.stringify(visualKey)},${JSON.stringify(JSON.stringify(saved))})`);
  await call('Page.reload',{ignoreCache:true});
  await until(async()=>{const p=await getMap();return p&&p.x===Math.round(start[0])&&p.y===Math.round(start[1])&&p},'Actual saved 杏花北苑西南站 did not restore');
- await evalIn("document.querySelector('#mobility').click()");
+ await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click()");
  await evalIn("(()=>{const q=document.querySelector('#transport select');q.value='银杏路';q.dispatchEvent(new Event('change'))})()");
  const panel=await evalIn(`(()=>{
   const p=document.querySelector('#transport section'), d=document.querySelector('#transport');

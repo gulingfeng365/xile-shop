@@ -49,7 +49,7 @@ export function silverBusAt(t,stops,key){
  const progress=Math.min(1,Math.max(0,(q-9000)/14000));
  const a=stops[from],b=stops[to],x=a.x+(b.x-a.x)*progress;
  const y=a.y+(b.y-a.y)*progress;
- return {route,cycle,x,y,angle:from?Math.PI:0,d:from?-1:1,
+ return {route,cycle,x,y,arrivalPhase:cycle*period+(from?period:23000),angle:from?Math.PI:0,d:from?-1:1,
   axis:0,bus:true,color:'#317865',stopped,atStop:stopped?silverBusStops[from]:null,
   nextStop:silverBusStops[to],doorX:x+(from?35:-35),doorY:stopped?a.doorY:y,spin:progress*100};
 }
