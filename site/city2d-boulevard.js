@@ -3,7 +3,7 @@ import {expressTrafficPace} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
-import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
+import {express,pavement,section,railClock,railways,railY,rail,tramTrackSample} from './city2d-corridors.js';
 import {transitVehicle,tramSet,tramLength,tramGroundBody,models} from './city2d-vehicles.js';
 import {signalPhase,boulevardSideZebraY,roadSignalGround} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
@@ -206,7 +206,7 @@ export function corridorFlow(tile,t,vehicle){
  }
  return rows
 }
-export function trackScene(c,tile,t,direction,actors,lights){
+export function trackScene(c,tile,t,direction,actors,lights,tramMotion=t){
  const road=tile.avenue;
  c.save();c.translate(tile.x,tile.y);
  if(c.orbit)amenities(c,tile);
@@ -221,26 +221,19 @@ export function trackScene(c,tile,t,direction,actors,lights){
   const color=railways[road.city*2].color;
   for(const d of [-1,1]){
    if(direction===d)continue;
-   const clock=railClock(t,d);
-   const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
-   const travel=f*f*(3-2*f)*1260;
-   for(const offset of [0]){
-    const u=((631+(4-road.n)*840+travel*d)%1260+1260)%1260;
-    if(u>=840)continue;
-    const v=railY(d);
-    const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
-    const doors=road.station&&Math.abs(u-631)<1?open:0;
-    if(actors){
-     const x=tile.x+u,y=tile.y+v;
-     const left=tile.x+(road.edge<0?360:0);
-     const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);
-     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{
-      c.save();
-      if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
-      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
-     }})
-    }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
-   }
+   const sample=tramTrackSample(road,tramMotion,d);
+   if(!sample)continue;
+   const {u,v,doors,stopped}=sample,artTime=stopped?0:tramMotion;
+   if(actors){
+    const x=tile.x+u,y=tile.y+v;
+    const left=tile.x+(road.edge<0?360:0);
+    const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);
+    actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,tramSample:sample,draw:()=>{
+     c.save();
+     if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
+     tramSet(c,x,y,d,color,artTime,doors);c.restore()
+    }})
+   }else tramSet(c,u,v,d,color,artTime,doors)
   }
   for(const x of [30,280,534,797]){
    c.save();upright(c,x,rail.mid);rect(c,x-2,rail.mid-93,4,93,'#45534b',1);line(c,x-8,rail.mid-93,x+8,rail.mid-93,ink,3);c.restore()

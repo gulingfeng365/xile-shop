@@ -12,7 +12,7 @@ import {trainPosition} from './city2d-alignment.js';
 import {terminals,connections,railAxes} from './city2d-hubs.js';
 import {catalog,groups,workingKits} from './city2d-catalog.js';
 import {spines} from './city2d-network.js';
-import {railways,stations,avenues,railClock} from './city2d-corridors.js';
+import {railways,stations,avenues,railClock,tramTrackSample} from './city2d-corridors.js';
 import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js';
 import {wards,villages} from './city2d-atlas.js';
 import {cityNames as towns,capitals,expansion} from './city2d-cities.js';
@@ -283,6 +283,15 @@ export function tramPlatformAnchor(station,tile){
  const id='tram-'+tile.key,point=tile.stops?.[id];
  return Number.isFinite(point?.[0])&&Number.isFinite(point?.[1])?{x:point[0],y:point[1],id}:null
 }
+export function tramPassengerDock(leg,t,platform){
+ const line=railways.find(q=>q.mode==='有轨电车'&&leg?.line?.mode===q.mode&&q.name===leg.line.name);
+ const station=platform?.tile?.avenue?.station;
+ if(!line||!station||station.name!==leg.from||station.city!==line.railCity||!tramPlatformAnchor(station,platform.tile))return null;
+ const from=line.path.indexOf(leg.from),to=line.path.indexOf(leg.to);
+ if(from<0||to<0||Math.abs(to-from)!==1)return null;
+ const s=tramTrackSample(platform.tile.avenue,t,Math.sign(to-from));
+ return s?.station===leg.from&&s.doors>=.8?s:null;
+}
 export function tramLegsHavePlatforms(legs,lookup){
  return legs.every(leg=>leg.line.mode!=='有轨电车'||lookup(leg.from)&&lookup(leg.to))
 }
@@ -408,7 +417,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,updateWithoutClock=false){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
@@ -427,7 +436,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   if(clockReady())update?.(clock())
+   if(clockReady()||updateWithoutClock)update?.(clock())
   }
   frame=requestAnimationFrame(tick)
  }
@@ -562,7 +571,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }else if(departureReady()&&flight)airService(origin,stops.get(firstLeg.to));
    return
   }
+  const tramDock=()=>tramPassengerDock(firstLeg,clock(),tramPlatform?.(firstLeg.from));
   const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
+   (!enforcePlatforms||first.mode!=='有轨电车'||!!tramDock())&&
    airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
   const board=()=>{
    const confirmed=boardableTransitLegs(departureLegs,atAirportGate);
@@ -609,6 +620,20 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     btn(panel,'回到地图候车',start).className='primary';
    }
    return;
+  }else if(enforcePlatforms&&first.mode==='有轨电车'&&atBoardingPoint(firstLeg)){
+   const status=add(panel,'p','');
+   const go=btn(panel,'乘上此班电车',()=>{board();updateTramGate()});
+   go.className='primary';
+   const updateTramGate=()=>{
+    if(!dialog.open||!go.isConnected)return;
+    const ready=departureReady()&&atBoardingPoint(firstLeg)&&!!tramDock();
+    if(go.disabled===ready)go.disabled=!ready;
+    const text=!departureReady()?boardingIssue():!atBoardingPoint(firstLeg)?'请回到本站实际候车点。':
+     ready?'往 '+firstLeg.to+' 方向已停稳开门。':'在 '+firstLeg.from+' 等候开往 '+firstLeg.to+' 的电车停稳开门。';
+    if(status.textContent!==text)status.textContent=text;
+   };
+   updateTramGate();
+   draw(first.mode,first.color,undefined,updateTramGate,undefined,undefined,true);
   }else if(enforcePlatforms&&!departureReady()){
    note(boardingIssue());
    if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,board);
@@ -701,7 +726,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
   const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
-  const wait=(line.mode==='有轨电车'&&(boarding===line||enforcePlatforms&&!through&&!resumed)?railClock(clock(),dir).next:0)+(disruption?3:0);
+  const wait=(line.mode==='有轨电车'&&!enforcePlatforms&&boarding===line?railClock(clock(),dir).next:0)+(disruption?3:0);
   boarding=null;
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';

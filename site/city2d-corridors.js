@@ -95,6 +95,19 @@ export function railClock(t,dir=1){
  return {phase,waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
 }
 
+// One directional sample for formal drawing, road-body collision and
+// station eligibility. A missing public motion clock is not phase zero.
+export function tramTrackSample(road,t,dir){
+ if(!road?.tram||!Number.isFinite(road.n)||!Number.isFinite(t)||t<0||(dir!==1&&dir!==-1))return null;
+ const clock=railClock(t,dir),f=Math.min(1,Math.max(0,(clock.phase-4)/12));
+ const travel=f*f*(3-2*f)*1260;
+ const u=((631+(4-road.n)*840+travel*dir)%1260+1260)%1260;
+ if(u>=840)return null;
+ const doors=road.station&&Math.abs(u-631)<1&&clock.waiting?
+  Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
+ return {u,v:railY(dir),doors,stopped:clock.waiting,station:doors>0?road.station.name:null,dir};
+}
+
 // 2号线首开两站。时间源是正式世界；线路没有单独启动时间。
 export const metro2Name='喜乐 2 号线';
 export const metro2Stops=Object.freeze(['银杏路','喜乐市政厅']);

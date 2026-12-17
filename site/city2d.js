@@ -1751,7 +1751,7 @@ function draw(t){
    if(node)drawCameras(ctx,node,actors);
    const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
-   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
+   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights,roadTime);
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
     const p=station.resolved??paintSurveyedCurb(world,station,tile);

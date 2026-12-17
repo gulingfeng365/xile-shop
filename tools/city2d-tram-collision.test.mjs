@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {trackScene} from '../site/city2d-boulevard.js';
-import {rail,railY,stations} from '../site/city2d-corridors.js';
+import {rail,railY,stations,railways} from '../site/city2d-corridors.js';
 import {width,originY,region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {tramGroundBody,tramLength,transitSize} from '../site/city2d-vehicles.js';
 import {pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
-import {tramPlatformAnchor,canBoardTransitLeg} from '../site/city2d-transit.js';
+import {tramPlatformAnchor,canBoardTransitLeg,tramPassengerDock} from '../site/city2d-transit.js';
 const noop=()=>{};
 const context=new Proxy({orbit:0},{get:(self,key)=>Object.hasOwn(self,key)?self[key]:noop});
 function painted(tile,time,direction){
@@ -66,4 +66,28 @@ test('end-of-line edge clipping leaves no collidable phantom outside the rendere
  assert.equal(crosses([v],tile.x+510,v.y),false);
  assert.equal(crosses([v],tile.x+470,v.y),true);
  assert.equal(tramGroundBody(2000,0,1,{left:0,right:480}),null);
+});
+
+test('the map actor and manual station permission share official motion, not calendar art time',()=>{
+ const line=railways.find(q=>q.mode==='有轨电车'&&q.railCity===station.city);
+ const i=line.path.indexOf(station.name),leg=d=>({line,from:station.name,to:line.path[i+d]});
+ const platform={...tramPlatformAnchor(station,tile),tile};
+ for(const [phase,d] of [[1000,1],[10000,-1]]){
+  const actors=[];
+  trackScene(context,tile,d>0?10000:1000,undefined,actors,undefined,phase);
+  const draw=actors.find(q=>q.tramSample?.station===station.name&&q.tramSample?.dir===d);
+  assert.ok(draw);
+  const dock=tramPassengerDock(leg(d),phase,platform);
+  assert.deepEqual(dock,draw.tramSample);
+  assert.equal(draw.tramBody.y,tile.y+dock.v);
+  assert.equal(tramPassengerDock(leg(-d),phase,platform),null);
+  assert.equal(tramPassengerDock(leg(d),phase,{...platform,tile:{...tile,avenue:{...tile.avenue,station:null}}}),null);
+ }
+ const actors=[];
+ trackScene(context,tile,1000,undefined,actors,undefined,null);
+ assert.ok(!actors.some(q=>q.tramBody));
+ assert.equal(tramPassengerDock(leg(1),null,platform),null);
+ assert.equal(tramPassengerDock(leg(1),0,platform),null);
+ assert.equal(tramPassengerDock(leg(1),3900,platform),null);
+ assert.equal(tramPassengerDock({...leg(1),to:line.path[i+2]},1000,platform),null);
 });
