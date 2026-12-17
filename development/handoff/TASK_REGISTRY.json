@@ -2401,6 +2401,35 @@
       ],
       "issues": "只有一块露天田与一个原室内点；现有会话位置仅供隔离试玩，不当生产防作弊凭证；风车原已验证站点到风车、集市门口，不意味着集市库存贯通。未上线。",
       "next": "从户外收成接进现有乡集消费闭环；现有门牌、真实库存和结算可核验才连，不新增建筑。"
+    },
+    {
+      "id": "FREEDOM-LIFE-OUTDOOR-TRADE-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "SHARK 与市场测试子代理",
+      "priority": "P1",
+      "type": "露天收获到街摊双端验收",
+      "userRequirement": "让实际乡村种植、售货和同一市场的其他玩家联动。",
+      "goal": "真实农作物走进现有当面交易",
+      "scope": "喜乐城农场露天田及邻近原 stop659，仅测试，不改业务代码。",
+      "dependencies": [
+        "FREEDOM-LIFE-OUTDOOR-WHEAT-01"
+      ],
+      "provides": [],
+      "created": "2026-12-17T07:46:25.620Z",
+      "state": "已验收",
+      "delivery": "内部市场子代理提交 test-only，SHARK 实际跑完两个端。",
+      "commit": "470bdffc4897a237ac060a04efd092206e82930d",
+      "pr": null,
+      "branch": "integration/xl-freedom-outdoor-wheat-trial",
+      "acceptance": "从原入口接驳再步行到露天田，取收成，步行到原公交 stop659，就地摆摊；第二账户从同一隔离世界实际步行过来，按挂牌价 39 当面购买，买家 −39、卖家实际领款 +39 后收摊无重复收入；剩下一份保留。真实触屏及桌面通过。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/470bdffc4897a237ac060a04efd092206e82930d",
+        "https://chatgpt.com/library?file_id=libfile_7c092d18f5ac8191a148ac2a39eeda86&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_77836bb235648191b30c570d958291a5&account_id=personal"
+      ],
+      "issues": "不是风车原集市，不是生产。",
+      "next": "区分 63 城基础地图和共享经营功能，接新集市须以真实库存和场景权限为据。"
     }
   ],
   "programmes": {
