@@ -62,7 +62,7 @@ import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
-import {upright as stand,screenLift,coversPerson,groundPitch} from './city2d-projection.js';
+import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook,drivingLookTarget} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {pickup} from './city2d-escort.js';
@@ -1248,6 +1248,7 @@ function localFlight(leg,east,south,altitude,t){
  canvas.dataset.flightGround=String(center.key);
  return center.terminal?.name||center.area||'银杏路'
 }
+const drivingLook=createDrivingLook();
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
@@ -1279,12 +1280,15 @@ function draw(t){
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
-  const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+(car?Math.cos(heading)*throttle*.15:0))*scale,w-(indoor()?840:world.w)*scale,0);
+  const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
+   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
+  }):car?drivingLookTarget(heading,throttle):[0,0];
+  const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
   const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
   const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
-  const oy=clamp(h/2-framing-(y+(car?Math.sin(heading)*throttle*.1:0))*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
+  const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   // Reserve zero for flat interiors. Outdoors north is a full turn,
   // using the same projection and zoom on foot and aboard the train.
   const yawAngle=angle(),actors=[];
@@ -3391,7 +3395,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=style;
-  car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
 }
