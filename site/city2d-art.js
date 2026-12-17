@@ -1,5 +1,5 @@
 import {national} from './city2d-grid.js';
-import {stacks} from './city2d-reading.js';
+import {stacks,libraryFloor,libraryTable,paintLibraryReadingBook} from './city2d-reading.js';
 import {proportions} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
 import {furniture,shelves,trees,southFronts,parkLakeSurface,streetBench} from './city2d-geometry.js';
@@ -928,7 +928,7 @@ export function upperRoom(lot,title,floor=2,office=false){
       }
     }
   }
-  if(floor===3&&(lot.plotId==='school'||lot.schoolIndex!=null)){
+  if(libraryFloor(lot,floor)){
     for(const [i,{label}] of stacks.entries()){
      const [x,y,w]=furniture[i];
      const trim=['#366461','#648046','#a85336','#65537b'][i];
@@ -945,11 +945,9 @@ export function upperRoom(lot,title,floor=2,office=false){
      }
      r(x+35,y-48,108,25,trim,6);text(label+'书架',x+w/2,y-36,15,cream)
     }
-    r(365,327,110,62,'#895636',8);r(365,323,110,61,'#edb775',8);
-    for(const x of [383,420]){
-     r(x,332,36,44,cream,2);
-     for(let n=0;n<5;n++)line(x+4,340+6*n,x+29,340+6*n,'#bc9972')
-    }
+    const [tx,ty,tw,th]=libraryTable.box;
+    r(tx,ty,tw,th,'#895636',8);r(tx,ty-4,tw,th-1,'#edb775',8);
+    paintLibraryReadingBook(c);
   }else if(floor===3){
     for(const x of [80,577])for(const y of [122,312]){
       r(x,y,174,75,'#b17243',7);r(x+5,y+4,164,65,'#d59554',6);

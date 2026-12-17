@@ -17,6 +17,59 @@ export const stacks=[
   ['老城的名字','旧地图上这条路叫南巷，十年前的报纸记录了南巷改名银杏路的消息。','要查改名的具体日期，哪份材料更有帮助？','当时的改名公告','现在的路牌','今天的天气预报'],
   ['班级调查','想知道全校学生的阅读兴趣，记者只采访了读书会成员。','怎样让调查更有代表性？','从各年级随机抽取学生','只问会长','只问得奖者']]}
 ];
+// This table and open volume already appear in the third-floor library art.
+export const libraryTable=Object.freeze({x:420,y:413,box:Object.freeze([365,327,110,62]),radius:24});
+export const libraryFloor=(lot,n)=>n===3&&(lot?.plotId==='school'||lot?.schoolIndex!=null);
+
+export function tableReader(){
+ let active=null;
+ const agrees=c=>c&&active&&active.scope===c.scope&&active.room===c.room;
+ return {
+  open(c){
+   if(active||!c?.scope||!c.room)return false;
+   active={scope:c.scope,room:c.room,page:0};return true;
+  },
+  turn(c,direction){
+   if(!agrees(c)||![-1,1].includes(direction))return false;
+   const page=active.page+direction;
+   if(page<0||page>=stacks.length)return false;
+   active.page=page;return true;
+  },
+  current(c){
+   if(!agrees(c))active=null;
+   return active?.page??null;
+  },
+  close(){active=null}
+ };
+}
+export function librarySpread(index){
+ const s=Number.isInteger(index)?stacks[index]:null;
+ if(!s)return null;
+ return {section:s.label,number:index+1,total:stacks.length,
+  extracts:s.books.slice(0,2).map(([title,text])=>({title,text}))};
+}
+
+// The actual in-room pages change markings and spread number when turned.
+export function paintLibraryReadingBook(ctx,index=null){
+ ctx.save();
+ if(index===null){
+  ctx.fillStyle='#43616c';ctx.beginPath();ctx.roundRect(390,333,60,42,3);ctx.fill();
+  ctx.fillStyle='#e4c487';ctx.fillRect(395,338,3,33);
+  ctx.font='8px system-ui';ctx.textAlign='center';ctx.fillText('馆内选读',423,355);
+  ctx.restore();return
+ }
+ const page=Math.max(0,Math.min(stacks.length-1,index));
+ const strip=['#42606d','#638655','#9c6733','#786188'][page];
+ for(const [side,x] of [383,420].entries()){
+  ctx.fillStyle='#fff4d4';ctx.beginPath();ctx.roundRect(x,332,36,44,2);ctx.fill();
+  ctx.fillStyle=strip;ctx.fillRect(x+4,338,26,3);
+  ctx.fillStyle='#bc9972';
+  for(let n=0;n<4;n++)ctx.fillRect(x+4,345+n*6,24-(page+side+n)%4*3,1);
+  ctx.fillStyle=strip;ctx.font='7px system-ui';ctx.textAlign='right';ctx.fillText(String(2*page+side+1),x+31,373);
+ }
+ ctx.restore();
+}
+
 export function volume(index,day,campus){
  const shelf=stacks[index];
  const n=(day+campus+index)%shelf.books.length;

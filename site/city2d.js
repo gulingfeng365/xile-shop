@@ -35,7 +35,7 @@ import {crossing,installation,instruction,vanPosition,departure} from './city2d-
 import {streetDesk} from './city2d-traffic-desk.js';
 let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
-import {stacks,libraryPanel} from './city2d-reading.js';
+import {stacks,libraryPanel,libraryFloor,libraryTable,librarySpread,tableReader,paintLibraryReadingBook} from './city2d-reading.js';
 import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js';
 import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
@@ -729,6 +729,7 @@ function interact(preferStall=false){
    if(!offer){tell('街市暂时休摊，可到同街的菜市场逛逛。');return}
    society.open(city,10,undefined,5,offer.index);return
   }
+  if(k==='library-table'){readPublicLibraryTable();return}
   if(/^shelf[0-3]$/.test(k)){
    libraryPanel({lot:world.venues.get(here()),index:+k.at(-1),modal,button,society,online});return
   }
@@ -1457,6 +1458,7 @@ function draw(t){
   }
   else if(indoor()){
    ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);
+   if(libraryReaderPage!==null)paintLibraryReadingBook(ctx,libraryReaderPage);
    if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
    visible.push(pois())
   }
@@ -2623,10 +2625,12 @@ function frame(t){
    }
   }
   benchPosture.stand();delete canvas.dataset.benchSeated;
+  if(libraryReaderPage!==null)closeLibraryReader();
   last=t;
   queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
+ if(libraryReaderPage!==null&&(manual||libraryReader.current(libraryReaderContext())===null))closeLibraryReader();
  if(world63OwnerPlay){
   const scope=benchScope();
   const seated=benchPosture.active(scope,x,y,!!scope&&benchOnFoot(),
@@ -2831,6 +2835,10 @@ function enterFloor(lot,n){
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
   if(library&&n===3){
+   if(world63OwnerPlay){
+    room['library-table']=[libraryTable.x,libraryTable.y,'阅览桌','翻阅桌上选读册',libraryTable.box];
+    locNames['library-table']='阅览桌';guideLines['library-table']='到桌前翻阅馆内选读。';
+   }
    stacks.forEach(({x,y,label},i)=>{
     const key='shelf'+i;
     room[key]=[x,y,label+'书架','阅读'+label+'书籍',furniture[i]];
@@ -2899,6 +2907,43 @@ function remember(p,n){
   const old=book.contacts[p.id]||{name:p.name,level:0};
   old.level+=n;book.contacts[p.id]=old;saveBook();return old.level
 }
+const libraryReader=tableReader();
+let libraryReaderPage=null;
+function libraryReaderContext(){
+ const scope=society?.visualReturnScope();
+ if(!world63OwnerPlay||!scope||society?.live()!==true||society?.sessionRejected()||!indoor()||inStore()||document.hidden||
+    path.length||!libraryFloor(world.venues.get(here()),floor)||near()!=='library-table'||
+    Math.hypot(x-libraryTable.x,y-libraryTable.y)>libraryTable.radius||!walkable(x,y))return null;
+ return {scope,room:roomKey()};
+}
+function closeLibraryReader(){
+ libraryReader.close();libraryReaderPage=null;delete canvas.dataset.libraryReadingPage;lastPaint='';
+ if(modal.open&&modal.dataset.libraryReader==='1')modal.close();
+}
+function readPublicLibraryTable(){
+ if(!libraryReader.open(libraryReaderContext())){tell('请走到阅览桌前再翻阅。');return}
+ clearInput();
+ const actions=$('rides'),body=$('body');
+ $('visit').hidden=true;modal.dataset.libraryReader='1';
+ modal.addEventListener('close',()=>{
+  delete modal.dataset.libraryReader;closeLibraryReader();
+ },{once:true});
+ const show=()=>{
+  const page=libraryReader.current(libraryReaderContext());
+  if(page===null){closeLibraryReader();return}
+  const spread=librarySpread(page);
+  libraryReaderPage=page;canvas.dataset.libraryReadingPage=String(spread.number);lastPaint='';
+  $('title').textContent='阅览桌 · '+spread.section+' · '+spread.number+'/'+spread.total;
+  body.textContent=spread.extracts.map(q=>'《'+q.title+'》\n'+q.text).join('\n\n');
+  const turn=(label,step)=>button(label,()=>{
+   if(libraryReader.turn(libraryReaderContext(),step))show();else if(!libraryReaderContext())closeLibraryReader();
+  });
+  const back=turn('上一页',-1),next=turn('下一页',1);
+  back.disabled=page===0;next.disabled=page===spread.total-1;
+  actions.replaceChildren(back,next,button('合上选读册',closeLibraryReader));
+ };
+ show();modal.showModal();
+}
 function desk(){
   const lot=world.venues.get(here());
   if(lot.officeCode){
@@ -2913,7 +2958,7 @@ function desk(){
   if(floor===3&&(lot.plotId==='school'||lot.schoolIndex!=null)){
    $('title').textContent=lot.name+' · 图书馆';
    $('visit').hidden=true;
-   $('body').textContent='每天更新四篇选读。走到书架前读书答题，在读学生每天可记一篇笔记。';
+   $('body').textContent='阅览桌上的选读册可以直接翻看。想参加每日选读答题，请走到书架前；在读学生每天可记一篇笔记。';
    $('rides').replaceChildren(...stacks.map(({label},i)=>button('去'+label+'书架',()=>{
     modal.close();document.querySelector('#places [data-place="shelf'+i+'"]').click()
    })));
