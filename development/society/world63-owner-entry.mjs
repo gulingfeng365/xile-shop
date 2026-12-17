@@ -32,7 +32,15 @@ export function world63OwnerEntry(files){
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
    const isApi=url.pathname===api,isPresence=url.pathname===presence;
-   if(!isApi&&!isPresence)return read.fetch(request,env);
+   if(!isApi&&!isPresence){
+    const response=await read.fetch(request,env);
+    // Only document navigation to the actual entry redirects. API/assets keep
+    // normal authorization responses, and Location contains no client input.
+    if(url.pathname==='/open-world'&&request.method==='GET'&&
+       request.headers.get('accept')?.includes('text/html')&&response.status===401)
+     return new Response(null,{status:303,headers:{...headers,Location:'/account#desk'}});
+    return response;
+   }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
    if(isApi&&request.method==='GET')return read.fetch(request,env);
    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});

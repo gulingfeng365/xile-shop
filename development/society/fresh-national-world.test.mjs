@@ -6,7 +6,7 @@ import world from './worker.mjs';
 import test from 'node:test';
 import {guest,sandbox} from './preview.mjs';
 import {readState} from './storage.mjs';
-import {initializeFreshNationalFixture} from './fresh-national-world.mjs';
+import {initializeFreshNationalFixture,initializePausedNationalWorld} from './fresh-national-world.mjs';
 import {national} from '../../site/city2d-grid.js';
 import {newBlankPlayer} from './player-shape.mjs';
 
@@ -165,4 +165,24 @@ test('bootstrap rechecks concurrent entities atomically and never rolls back a p
    assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(id).deposit,19)
   }finally{e.db.close()}
  }
+});
+
+test('formal operator seed pins the paused authority and never creates a player or account',async t=>{
+ const e=env();t.after(()=>e.db.close());
+ const expected={worldMs:1802479753842,revision:1};
+ assert.deepEqual(await initializePausedNationalWorld(e,expected),{ok:false,reason:'operator-config-required'});
+ if(!national)return;
+ const newPlayer=await guest(e.db,0);
+ e.db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(newPlayer.id);
+ enroll(e.db,newPlayer.id);
+ const formal={...e,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1'};
+ for(const clock of [{...expected,revision:2},{...expected,worldMs:expected.worldMs+1}])
+  assert.deepEqual(await initializePausedNationalWorld(formal,clock),{ok:false,reason:'paused-authoritative-clock-required'});
+ assert.equal((await readState(e.XILE_DB)).version,0);
+ assert.equal((await initializePausedNationalWorld(formal,expected)).ok,true);
+ assert.equal((await readState(e.XILE_DB)).state.now,expected.worldMs);
+ assert.deepEqual((await readState(e.XILE_DB)).state.people[newPlayer.id],newBlankPlayer());
+ assert.equal(e.db.prepare('SELECT count(*) n FROM bank_accounts').get().n,0);
+ assert.equal(e.db.prepare('SELECT command FROM society_receipts').get().command,'initial-national-world');
+ assert.deepEqual(await initializePausedNationalWorld(formal,expected),{ok:false,reason:'world-not-empty'});
 });

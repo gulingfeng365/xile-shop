@@ -1,4 +1,4 @@
-// Explicit fixture-only initialization of an empty formal-shaped 63-city store.
+// Shared seed implementation for explicit initialization of an empty 63-city store.
 // The existing map model owns the seed, the shared clock supplies its timestamp,
 // and the existing CAS guard makes the first snapshot atomic. No player migration.
 import {national} from '../../site/city2d-grid.js';
@@ -17,6 +17,23 @@ const occupied=`EXISTS(SELECT 1 FROM society_world) OR EXISTS(SELECT 1 FROM soci
  OR EXISTS(SELECT 1 FROM society_presence) OR EXISTS(SELECT 1 FROM society_outfits)`;
 export async function initializeFreshNationalFixture(env){
  if(env?.SOCIETY!=='sandbox'||env.SOCIETY_FRESH_NATIONAL!=='isolated')return refuse('isolation-required');
+ return initializeEmptyNationalWorld(env,{markerId:'national-initial-world.fixture.v1',command:'fixture-bootstrap',
+  pauseReason:'pause-required-for-initial-fixture'});
+}
+
+// Server-operator entry only. Intentionally never imported by a public Worker.
+// expectedClock is independently sampled from the official clock before the
+// cutover; this tool must not bootstrap a running or different clock revision.
+export async function initializePausedNationalWorld(env,expectedClock){
+ if(env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||
+    !Number.isSafeInteger(expectedClock?.worldMs)||expectedClock.worldMs<0||
+    !Number.isSafeInteger(expectedClock?.revision)||expectedClock.revision<0)
+  return refuse('operator-config-required');
+ return initializeEmptyNationalWorld(env,{markerId:'national-initial-world.formal.v1',command:'initial-national-world',
+  pauseReason:'paused-authoritative-clock-required',expectedClock:{...expectedClock}});
+}
+
+async function initializeEmptyNationalWorld(env,{markerId,command,pauseReason,expectedClock}){
  if(!national)return refuse('national-mode-required');
  try{
   const db=env.XILE_DB;
@@ -25,7 +42,8 @@ export async function initializeFreshNationalFixture(env){
   const first=await db.prepare('SELECT ('+blocked+') AS blocked').bind(canonicalProfile).first();
   if(!first||first.blocked!==0)return refuse('world-not-empty');
   const clock=await readClock(env);
-  if(!clock.paused)return refuse('pause-required-for-initial-fixture');
+  if(!clock.paused||expectedClock&&(clock.rate!==0||clock.worldMs!==expectedClock.worldMs||
+      clock.revision!==expectedClock.revision))return refuse(pauseReason);
   const s=create(clock.worldMs);
   if(s.now!==clock.worldMs||Object.keys(s.people).length||s.firms.length!==63*12||
      s.firms.some((row,i)=>row.city!==Math.floor(i/12)||row.sector!==i%12))
@@ -33,8 +51,8 @@ export async function initializeFreshNationalFixture(env){
   // Repeat the occupancy guard inside the batch. A racing signup may insert
   // a canonical rev0 person. Other inserted rows abort via world_ms NOT NULL.
   const marker=db.prepare(`INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms)
-     VALUES('','national-initial-world.fixture.v1','fixture-bootstrap',0,1,CASE WHEN (`+
-     blocked+') THEN NULL ELSE ? END)').bind(canonicalProfile,clock.worldMs);
+     VALUES('',?,?,0,1,CASE WHEN (`+
+     blocked+') THEN NULL ELSE ? END)').bind(markerId,command,canonicalProfile,clock.worldMs);
   // No people are copied into the seed; writeState must not overwrite the
   // enrolled entity rows, and readState will resolve them as before.
   await db.batch([marker,...writeState(db,s,1)]);
