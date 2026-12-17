@@ -20,7 +20,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'));
  const {db,XILE_DB}=sandbox();
- const owner=await guest(db,2000),fresh=await guest(db,0);
+ const owner=await guest(db,2000),fresh=await guest(db,0),member=await guest(db,100);
  db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(fresh.id);
  const clock={worldMs:start,paused:false,rate:50};
  const env={SOCIETY:'enabled',XILE_DB,WORLD_CLOCK:{fetch:()=>Response.json(clock)}};
@@ -45,6 +45,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
    assert.equal((await req(path+'?WORLD63_OWNER_ROLLOUT=owner-approved-v1')).status,404,path)
   }
   env.WORLD63_OWNER_ROLLOUT='owner-approved-v1';
+  env.XILE_OWNER_UID=owner.id;
   for(const migration of ['nutrition','practice-rounds'])
    db.exec(readFileSync(new URL('../../database/migrations/'+migration+'.sql',import.meta.url),'utf8'));
 
@@ -73,6 +74,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(blank.admission,'world-not-ready');
   assert.equal(blank.account,null);
   assert.ok(!blank.me);
+  assert.equal((await (await req(api)).json()).ownerEquipment,undefined);
   assert.equal(blank.communications,undefined);
   assert.deepEqual(audit(),{worlds:0,receipts:0,positions:0});
   const page=await req('/open-world');
@@ -99,9 +101,10 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
    vitals:{natural:17,protection:{key:'fixture-gear',max:12,durability:4}},
    swimming:{actorCid:'test-swimmer',generation:1,trained:true,certifiedAt:start-50},
    serverDrive:{privatePoseOnly:true}});
+  act(state,member.id,{type:'shop',firm:6,price:18});
   state.people[owner.id].farmTrial={startedAt:start-100,readyAt:start+719900,site:'plot-ginkgo-1440'};
   db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
-  db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(owner.id,JSON.stringify(state.people[owner.id]));
+  for(const actor of [owner.id,member.id])db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(actor,JSON.stringify(state.people[actor]));
   for(const [actor,quantity] of [[owner.id,4],[fresh.id,8]]){
    db.prepare("INSERT INTO orders VALUES(?,?,?,18,'')").run('order-'+actor,actor,'order');
    db.prepare("INSERT INTO order_items VALUES(?,?, 'apple','苹果',18,?,18)").run(actor,'order-'+actor,quantity);
@@ -125,6 +128,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
+  assert.equal(snapshot.ownerEquipment,undefined);
   assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false});
   for(const key of ['vitals','swimming','lakeExposure','serverDrive'])assert.equal(snapshot.me[key],undefined);
   assert.match(html,/id="world63Condition"/);
@@ -180,8 +184,24 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   clock.worldMs=start;
   const ready=await (await req(api)).json();
   assert.equal(ready.communications,true);
+  assert.deepEqual(ready.ownerEquipment,['super-walk']);
+  assert.equal((await (await req(api+'?uid='+owner.id+'&ownerEquipment=super-walk',{token:fresh.token})).json()).ownerEquipment,undefined);
+  assert.equal((await (await req(api,{bindings:{...env,XILE_OWNER_UID:undefined}})).json()).ownerEquipment,undefined);
+  assert.equal((await (await req(api,{bindings:{...env,XILE_OWNER_UID:fresh.id}})).json()).ownerEquipment,undefined);
+  assert.equal(ready.me.sceneCondition.health.value,83);
+  const ordinary=await (await req(api+'?uid='+owner.id+'&ownerEquipment=super-walk',{token:member.token})).json();
+  assert.ok(ordinary.me);
+  assert.equal(ordinary.ownerEquipment,undefined);
+  const asset=await req('/world63-assets/city2d-super-walk.js');
+  assert.equal(asset.status,200);
+  assert.doesNotMatch(await asset.text(),new RegExp(owner.id));
+
   assert.equal(ready.readOnly,true);
   assert.equal((await req(api,{body:{type:'farmTrial',site:'plot-ginkgo-1440',op:'harvest',request:'test-official-farm'}})).status,409);
+  assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
+  // Role alone is insufficient to grant or mutate equipment through a command.
+  const rejected=await req(api,{body:{type:'equip',item:'super-walk',request:'not-a-world-command'}});
+  assert.ok(rejected.status>=400);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const oldSampler=env.WORLD_CLOCK.fetch;
   let samples=0;

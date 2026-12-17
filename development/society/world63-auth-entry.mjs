@@ -50,7 +50,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
@@ -81,7 +81,10 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
- return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
+ const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
+  env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
+  !projected.me.suspended&&!projected.me.incident;
+ return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
   trafficClock:{worldMs:authority.clock.worldMs,paused:authority.clock.paused},
@@ -91,7 +94,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  {headers})
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -100,7 +103,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';

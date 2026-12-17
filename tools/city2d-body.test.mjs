@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {physique,endurance,resolveEffort,contestRating} from '../site/city2d-body.js';
+import {physique,endurance,resolveEffort,contestRating,outdoorRunScale} from '../site/city2d-body.js';
 import {create,advance,act} from '../development/society/model.mjs';
 test('Fitness controls speed, duration and recovery. Wounds and exertion lower contest scores.',()=>{
  const low={fitness:30},high={fitness:90},hurt={...high,health:45};
@@ -32,4 +32,13 @@ test('Effort charges only server time, cannot duplicate, without treating a disc
  act(s,'a',{type:'stride',run:false});
  assert.equal(p.runSeconds,8);
  assert.ok(!p.effort.running)
+})
+test('Normal fitness starts near 10 km/h at full reserve, without changing the distance budget',()=>{
+ const normal=physique({fitness:50},0);
+ const weak=physique({fitness:10},0),strong=physique({fitness:100},0);
+ const kmh=normal.run*outdoorRunScale/24*3.6;
+ assert.ok(kmh>=9 && kmh<=10);
+ assert.equal(normal.walk,155);
+ assert.equal(weak.sprintUnits/24,1000);
+ assert.equal(strong.sprintUnits/24,3000);
 })

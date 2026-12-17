@@ -117,6 +117,7 @@ function refreshMeetings(projects){
  if(!indoor()){destinations();refresh()}
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
+import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
@@ -776,6 +777,32 @@ function steer(a,b,manual=false){
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
+let superWalkEquipped=false,superWalkButton=null;
+function showOwnerSuperWalk(){
+ const allowed=world63OwnerPlay&&society?.ownerSuperWalkAllowed();
+ if(!allowed){superWalkEquipped=false;superWalkButton?.remove();superWalkButton=null;return}
+ if(superWalkButton)return;
+ superWalkButton=button('装备超级跑',async()=>{
+  const control=superWalkButton;
+  if(superWalkEquipped)superWalkEquipped=false;
+  else{
+   control.disabled=true;
+   const verified=await society?.refreshResidents();
+   if(superWalkButton!==control||!control.isConnected)return;
+   control.disabled=false;
+   if(!(verified?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed())){
+    showOwnerSuperWalk();
+    tell('未能确认超级管理员资格，未装备。');return
+   }
+   superWalkEquipped=true;
+  }
+  control.textContent=superWalkEquipped?'卸下超级跑':'装备超级跑';
+  control.setAttribute('aria-pressed',String(superWalkEquipped));
+  tell(superWalkEquipped?'已装备「超级跑」：户外陆地步行／自动步行速度 ×101。冲刺、水中和车辆速度不变。':'已卸下「超级跑」，恢复普通步速。');
+ });
+ superWalkButton.setAttribute('aria-pressed','false');
+ $('tools').append(superWalkButton);
+}
 let walkingMarch=0;
 function joinWalk(e){
  if(e.id!==nearbyAssembly()?.id){tell('请步行到游行队伍旁。');return}
@@ -848,7 +875,11 @@ function update(dt){
   const {exerting:requested,sprint,walking,pace,pathPace}=footGait({
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
   exerting||=requested;
-  const waterPace=pace*lakePace(waterBefore,swimTraining());
+  const fast=superWalkPaces(pace,pathPace,{authorized:world63OwnerPlay&&society?.ownerSuperWalkAllowed(),
+   equipped:superWalkEquipped,focused:!document.hidden,land:!indoor()&&!waterBefore,
+   freeFoot:!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!nextMarchPoint&&!watching,
+   sprint:wants});
+  const waterPace=fast.manual*lakePace(waterBefore,swimTraining());
   const noteStep=()=>{if(x!==px||y!==py){
     wasMoving=true;if(sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt}
     if(!car)footPaceThisFrame=waterPace
@@ -957,15 +988,22 @@ function update(dt){
   }else if(a||b){
     if(watching)autoWalk=false;
     if(path.length)stop();
-    const d=dt*waterPace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);
+    const d=dt*waterPace/Math.max(1,Math.hypot(a,b));
+    if(fast.active)sweepOwnerSteps(a*d,b*d,(dx,dy)=>{
+     const u=x,v=y;
+     // Accelerated walking cannot enter water; an ordinary input can still wade in.
+     steer(dx,dy);
+     return x!==u||y!==v;
+    });
+    else steer(a*d,b*d,true);
   }else if(path.length){
     if(waterBefore){stop();tell('请先手动返回岸上，再继续导航。');return}
     // The navigation route chooses direction, not speed or stamina.
-    let m=dt*pathPace;
+    let m=dt*fast.navigation;
     while(m>0&&path.length){
       const [i,j]=path[0],d=Math.hypot(i-x,j-y);
       if(d<.01){path.shift();continue}
-      const s=Math.min(m,d,4);
+      const s=Math.min(m,d,fast.active?2:4);
       let x0=x,y0=y;steer((i-x)*s/d,(j-y)*s/d);m-=s;
       if(x0===x&&y0===y){
        noteStep();
@@ -2338,6 +2376,7 @@ function frame(t){
  }
  resumeStreetView();
  if(world63OwnerPlay){
+  showOwnerSuperWalk();
   const manual=stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k));
   if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
   let serviceChanged=false;
