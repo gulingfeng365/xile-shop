@@ -24,7 +24,7 @@ import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.j
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -236,7 +236,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>!mapEntryPainted||!!$('cycleMenu')?.open||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
+const paused=(allowPocketFoot=false)=>!mapEntryPainted||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -875,10 +875,9 @@ function joinWalk(e){
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
 function update(dt){
-  if(paused()||silverRide||coastRide)return;
+  if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
-  const inputX=stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
-    inputY=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
+  const [inputX,inputY]=streetMovementInput(stick,down);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
    const braking=down.has('Space')||inputY>.26||performance.now()<brakeUntil;
@@ -2517,9 +2516,9 @@ function frame(t){
   last=t;
   queueMainFrame();return
  }
+ const manual=streetMovementInput(stick,down).some(Boolean);
  if(world63OwnerPlay){
   gear?.syncOwnerEquipment();
-  const manual=stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k));
   if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
   let serviceChanged=false;
   // Only one local service validation budget may run on each frame.
@@ -2542,7 +2541,7 @@ function frame(t){
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.()}
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
- transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
+ transitGuide?.tick({manual});
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
   if(exterior()){
    pad();
@@ -2566,7 +2565,7 @@ function frame(t){
    const hint='离岗 '+Math.floor((work.away||0)/50000)+' / 30 秒 · 交接';
    if(alert.textContent!==hint)alert.textContent=hint;
   }
-  const active=!paused()&&(shoreAssist&&canAssistShore()||walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
+  const active=!footRoutePaused()&&(shoreAssist&&canAssistShore()||walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=sprintedThisFrame=false;frameSprintSeconds=footPaceThisFrame=0;
   // Integrate slow frames in short collision-safe steps. Never replay a
   // background tab's entire idle period when the player returns.
@@ -2600,7 +2599,7 @@ function frame(t){
    canvas.dataset.stamina=level;
    canvas.dataset.pace=Math.round(footPaceThisFrame)
   }
-  if(!indoor()&&!paused()&&!silverRide&&!coastRide){
+  if(!indoor()&&!footRoutePaused()&&!silverRide&&!coastRide){
     if(!trail.length||Math.hypot(x-trail[0].x,y-trail[0].y)>6){trail.unshift({x,y});trail.length=Math.min(32,trail.length)}
     if(!cab&&job)trackJob();
     if(waypoint)compass()
@@ -3623,12 +3622,17 @@ function guideWalkingDestination(name,u,v){
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
+function footRoutePaused(){
+ const route=waypoint?.transit===true&&waypoint.mode==='步行';
+ const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
+ return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));
+}
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
- suspended:walkingSheetOpen,
+ suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
  atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<(station.point.exactBusPoint?.15:16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
- canWalk:()=>!document.hidden&&!!world&&!paused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
+ canWalk:()=>!document.hidden&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
  retryWhen:point=>pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y),
@@ -3877,6 +3881,8 @@ function updateSilverBus(confirmedPhase=null){
   busWait=null;busHud.hidden=true;return;
  }
  const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
+ const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
+ if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
   if(enterSilverBus())return;
  }
@@ -3942,6 +3948,7 @@ function updateAutoTrip(){
  canvas.dataset.autoTrip=autoTrip.state;
  if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
  if(autoTrip.metro&&autoTrip.state.startsWith('metro-')){
+  if(pocketModalOpen($)&&['metro-approach','metro-platform','metro-exit'].includes(autoTrip.state))return;
   updateAutomaticMetro(autoTrip);return
  }
  if(autoTrip.state==='resume-connector'){

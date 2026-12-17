@@ -2,14 +2,17 @@ import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 
 // Temporary sheets don't replace a physical route. The custody/incident
 // and vehicle checks remain in canWalk and continue to stop unsafe motion.
-const walkingOverlayIds=['inventory','armory','photo','placeNote','streetPhoneDialog','npcTalk','transport'];
+const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport'];
+// Pocket sheets allow ordinary movement and route continuation, but cannot
+// trigger a new boarding/door transition until the player sees the map.
+export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog'].some(id=>lookup(id)?.open);
 export const walkingOverlaySuspends=(lookup,hidden)=>
  !!hidden||walkingOverlayIds.some(id=>lookup(id)?.open);
 
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
- startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,now=()=>performance.now()}){
+ startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,now=()=>performance.now()}){
  let job=null;
  function view(state){
   if(job.state===state)return;
@@ -70,7 +73,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   const marker={x:point.x,y:point.y,name:station.name,station,mode,transit:true};
   job={station,mode,marker,walk:null,state:null,
     checkpoint:point.checkpoint,retryObstructions:mode==='步行'&&retryObstructions===true,retries:0,retryAt:Infinity,onArrival:typeof onArrival==='function'?onArrival:null};
-  if(atPlatform(station,mode)){reached();return true}
+  if(atPlatform(station,mode)){if(arrivalHeld(mode))view('walking');else reached();return true}
   setMarker(marker);
   if(!canWalk()){job.onArrival=null;view('directions');return true}
   const [x,y]=currentPosition();
@@ -86,7 +89,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
  function tick({manual=false}={}){
   if(!job||suspended())return;
   if(manual&&['walking','waiting','blocked'].includes(job.state)){dropWalk();job.onArrival=null;view('directions');return}
-  if(atPlatform(job.station,job.mode)){reached();return}
+  if(atPlatform(job.station,job.mode)){if(!arrivalHeld(job.mode))reached();return}
   if(job.state==='arrived'){cancel();return}
   if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
    if(!canWalk()){view('directions');return}
@@ -180,6 +183,13 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
   const result=[];for(let n=end;n!==null;n=prev.get(n))result.push(point(n));
   return result.reverse()
 }
+
+// A touch can be captured while the joystick is still in its dead zone.
+// Take over only when the same axes used by movement are actually nonzero.
+export const streetMovementInput=(stick,down)=>[
+ stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
+ stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'))
+];
 
 // Manual input and route following use the same gait and stamina cap.
 // Legacy maps retain their original 1.29 path multiplier until cutover.
