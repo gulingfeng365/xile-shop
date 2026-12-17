@@ -83,6 +83,7 @@ const manageQueues=junctionTraffic();
 import {flows,drawTraffic,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem} from './city2d-pocket.js';
+import {bindSceneCondition} from './city2d-scene-condition.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages} from './city2d-atlas.js';
@@ -142,6 +143,7 @@ let mapEntryPainted=!world63OwnerPlay;
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+const updateSceneCondition=bindSceneCondition($('world63Condition'));
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
   manager={uid:'NPC-148',name:'周栗',role:'值班店长',key:'manager'},
@@ -2582,15 +2584,7 @@ function frame(t){
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
   stride=society?.exert(sprintedThisFrame);
-  const condition=$('world63Condition'),status=society?.tradeSnapshot()?.me?.sceneCondition;
-  if(condition){
-    condition.hidden=!status?.health;
-    for(const bar of condition.querySelectorAll('meter')){
-      const state=status?.[bar.dataset.vital];
-      bar.parentElement.hidden=!state;
-      if(state){bar.max=state.max;bar.value=state.value}
-    }
-  }
+  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
   const footing=manualLakeFooting(),inWater=!!footing;
   showLakeStatus(footing);
   const meter=$('breath');

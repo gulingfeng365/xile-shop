@@ -147,7 +147,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
   assert.equal(snapshot.ownerEquipment,undefined);
-  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false});
+  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false,protection:{value:4,max:12}});
   for(const key of ['vitals','swimming','lakeExposure','sceneHazard','serverDrive'])assert.equal(snapshot.me[key],undefined);
   assert.match(html,/id="world63Condition"/);
   assert.match(await (await req('/world63-assets/city2d.js')).text(),/function manualLakeFooting/);

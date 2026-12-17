@@ -15,7 +15,7 @@ const water=(sequence,from,at,depth='deep')=>({kind:'water',sequence,from,at,dep
 test('gear absorbs a verified contact, shield absorbs the rest, and severe events produce no death',()=>{
  const original={...person,vitals:{natural:30,protection:{key:'owner-gear-fixture',max:12,durability:12}}};
  const one=apply(original,contact(1,100));
- assert.deepEqual(sceneCondition(one.actor,100),{health:{value:100,max:100},shield:{value:15,max:42},swimTrained:false});
+ assert.deepEqual(sceneCondition(one.actor,100),{health:{value:100,max:100},shield:{value:15,max:42},swimTrained:false,protection:{value:0,max:12}});
  assert.equal(one.actor.vitals.protection.durability,0);
  assert.equal(original.vitals.protection.durability,12);
  const two=apply(one.actor,contact(2,200,'severe'));

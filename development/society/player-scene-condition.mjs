@@ -1,5 +1,6 @@
 // Read projection shared by the official scene and the trusted domain reducer.
 const range=(n,lo,hi)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
+const highestNaturalShield=40; // 20 + floor(100 / 5)
 export function sceneVitals(actor){
  const fitness=range(actor.fitness,0,100)?actor.fitness:50;
  const naturalMax=20+Math.floor(fitness/5),v=actor.vitals;
@@ -8,7 +9,7 @@ export function sceneVitals(actor){
  // An absent value is the original healthy default. A malformed saved value
  // must not refill a meter or silently become a valid damage state.
  const health=actor.health===undefined?100:range(actor.health,0,100)?actor.health:null;
- const natural=v?.natural===undefined?naturalMax:range(v.natural,0,30)?Math.min(v.natural,naturalMax):null;
+ const natural=v?.natural===undefined?naturalMax:range(v.natural,0,highestNaturalShield)?Math.min(v.natural,naturalMax):null;
  return {health,natural,naturalMax,protection};
 }
 export function sceneCondition(actor,worldMs){
@@ -17,5 +18,6 @@ export function sceneCondition(actor,worldMs){
  const training=actor.swimming,currentLife=actor.generation??1;
  const swimTrained=typeof actor.cid==='string'&&actor.cid.length>0&&training?.actorCid===actor.cid&&
   training.generation===currentLife&&training.trained===true&&range(worldMs,0,Number.MAX_SAFE_INTEGER)&&range(training.certifiedAt,0,worldMs);
- return {health:health===null?null:{value:health,max:100},shield,swimTrained}
+ return {health:health===null?null:{value:health,max:100},shield,swimTrained,
+  ...(protection?{protection:{value:protection.durability,max:protection.max}}:{})};
 }
