@@ -1,5 +1,6 @@
 // Direct module smoke only; all data are owned synthetic accounts in memory.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
@@ -9,7 +10,7 @@ import {streetStops} from '../../site/city2d-geometry.js';
 import {national} from '../../site/city2d-grid.js';
 
 const base='https://world63-owner-test.invalid';
-const api='/api/world/world63/society', pos=api+'/presence';
+const api='/api/world/world63/society', pos=api+'/presence',bag=api+'/official-backpack';
 const purchase={type:'shop',firm:6,price:18,request:'first-scope-purchase'};
 const start=1700000000000;
 const build=fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url));
@@ -28,8 +29,9 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   receipts:db.prepare('SELECT count(*) n FROM society_receipts').get().n,
   positions:db.prepare('SELECT count(*) n FROM society_presence').get().n
  });
- function req(path,{token=owner.token,body,mode='national-63',origin=base,cookie,bindings=env}={}){
+ function req(path,{token=owner.token,body,mode='national-63',origin=base,cookie,accept,bindings=env}={}){
   const headers={Origin:origin,'Content-Type':'application/json','X-Xile-Map-Mode':mode};
+  if(accept)headers.Accept=accept;
   if(cookie)headers.Cookie=cookie;
   else if(token)headers.Cookie='__Host-xile_session='+token;
   return app.fetch(new Request(base+path,{method:body?'POST':'GET',headers,...(body?{body:JSON.stringify(body)}:{})}),bindings)
@@ -50,10 +52,16 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
    return
   }
   assert.equal((await req('/open-world',{token:''})).status,401);
+  const signup=await req('/open-world',{token:'',accept:'text/html'});
+  assert.equal(signup.status,303);
+  assert.equal(signup.headers.get('Location'),'/account#desk');
+  assert.equal((await req(bag,{token:'',accept:'text/html'})).status,401);
+  assert.equal((await req(bag,{token:fresh.token})).status,409);
+  assert.equal((await req(bag,{body:{}})).status,405);
   assert.equal((await req(api,{cookie:'trial_id='+owner.token})).status,401);
   assert.equal((await req(api,{mode:'legacy-3'})).status,403);
   for(const path of ['/fixture-login','/api/world/society','/api/world/society/presence','/api/world/transit',
-   '/api/world/clock','/api/world/world63/society/official-backpack','/city2d','/life','/explore'])
+   '/api/world/clock','/city2d','/life','/explore'])
    assert.equal((await req(path)).status,404,path);
   assert.equal((await req(api,{origin:'https://outside.invalid',body:purchase})).status,403);
   assert.equal((await req(api,{body:purchase})).status,409);
@@ -61,24 +69,37 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(blank.admission,'world-not-ready');
   assert.equal(blank.account,null);
   assert.ok(!blank.me);
+  assert.equal(blank.communications,undefined);
   assert.deepEqual(audit(),{worlds:0,receipts:0,positions:0});
   const page=await req('/open-world');
   assert.equal(page.status,200);
-  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence;/);
+  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack;/);
   const html=await page.text();
   assert.match(html,/<body data-world63-owner-play>/);
+  assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" hidden>/);
+  assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" hidden>/);
+  assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors|\/api\/world\/npc/);
   assert.match(html,/\/world63-assets\/city2d.js\?v=w63owner1/);
 
   const state=create(start);
   act(state,owner.id,{type:'shop',firm:6,price:18}); // actor shape prepared by fixture, not by GET
   delete state.people[owner.id].bag['6'];
   db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
+  db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(owner.id,JSON.stringify(state.people[owner.id]));
+  for(const migration of ['nutrition','practice-rounds'])
+   db.exec(readFileSync(new URL('../../database/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+  for(const [actor,quantity] of [[owner.id,4],[fresh.id,8]]){
+   db.prepare("INSERT INTO orders VALUES(?,?,?,18,'')").run('order-'+actor,actor,'order');
+   db.prepare("INSERT INTO order_items VALUES(?,?, 'apple','苹果',18,?,18)").run(actor,'order-'+actor,quantity);
+  }
+  db.prepare("INSERT INTO nutrition_consumption(user_id,request_id,product_id,food_kind,quantity,satiation_delta,thirst_delta,satiation_after,thirst_after,created_at) VALUES(?,?, 'apple','food',1,1,0,1,1,'')").run(owner.id,crypto.randomUUID());
   const [x,y]=streetStops.home;
   const point={room:'street',x,y};
   const before=await (await req(api,{token:fresh.token})).json();
   assert.equal(before.admission,'new-player');
   assert.equal(before.account,null);
   assert.ok(!before.me);
+  assert.equal(before.communications,undefined);
   assert.equal((await req(api,{token:fresh.token,body:purchase})).status,409);
   assert.equal((await req(pos,{token:fresh.token,body:point})).status,409);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
@@ -89,10 +110,19 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
+  assert.equal(snapshot.officialBackpackAvailable,true);
+  const inventory=await (await req(bag+'?uid='+fresh.id)).json();
+  assert.deepEqual(inventory,{source:'official-owned-sku',access:'read-only',items:[{id:'apple',name:'苹果',quantity:3}],truncated:false});
+  assert.equal((await req(bag,{token:fresh.token})).status,409);
+  assert.equal(snapshot.communications,undefined);
   assert.equal(snapshot.account.deposit,2000);
   assert.deepEqual(snapshot.me.bag,{});
 
   clock.paused=false;clock.rate=50;
+  const ready=await (await req(api)).json();
+  assert.equal(ready.communications,true);
+  assert.equal(ready.readOnly,true);
+  assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const oldSampler=env.WORLD_CLOCK.fetch;
   let samples=0;
   env.WORLD_CLOCK.fetch=()=>Response.json(++samples===1?clock:{...clock,paused:true,rate:0});

@@ -4,9 +4,10 @@ import worker from './worker.mjs';
 import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readState} from './storage.mjs';
+import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 
-const api='/api/world/world63/society', presence=api+'/presence';
+const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const missing=()=>reply('未开放。',404);
@@ -25,12 +26,26 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
- const read=world63AuthEntry(files,{api,presence});
+ const read=world63AuthEntry(files,{api,presence,backpack,ownerCommunications:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===backpack){
+    if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
+    try {
+     const user=await authorizeWorld63(request,env);
+     if(typeof user!=='string')return user;
+     const row=await env.XILE_DB.prepare(`SELECT 1 AS eligible FROM society_entities
+        WHERE kind='people' AND entity_id=? AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1)`)
+       .bind(user).first();
+     if(!row)return reply('正式地图存档尚不可用。',409);
+     const inventory=await readOfficialInventory(env.XILE_DB,user);
+     const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
+     return Response.json({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length},{headers})
+    }catch{return reply('官网背包暂不可用。',503)}
+   }
    const isApi=url.pathname===api,isPresence=url.pathname===presence;
    if(!isApi&&!isPresence){
     const response=await read.fetch(request,env);

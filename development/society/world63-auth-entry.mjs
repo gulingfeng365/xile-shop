@@ -38,7 +38,7 @@ async function readAdmission(env,user,reason){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url){
+async function readWorldView(env,user,url,ownerCommunications,backpack){
  const authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):unavailable();
@@ -59,11 +59,11 @@ async function readWorldView(env,user,url){
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
   .bind(user,version).all()).results;
  return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
-  worldVersion:version,paused:authority.clock.paused,...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
+  worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
  {headers})
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -72,7 +72,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null}=
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';
@@ -89,7 +89,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null}=
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
    const same=url.origin;
-   const connect=page?`${same}${api}${presence?' '+same+presence:''}`:`${same}/api/world/clock ${same}/api/world/transit`;
+   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}`:`${same}/api/world/clock ${same}/api/world/transit`;
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src ${page?same+root+frame.slice(1):"'none'"}; frame-ancestors ${path===frame?"'self'":"'none'"}; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    const body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
