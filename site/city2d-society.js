@@ -1,3 +1,4 @@
+import {createJournalReader} from './city2d-personal-journal.js';
 import {renderWorldCalendar} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
@@ -32,6 +33,36 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let officialShelf={state:'idle'},officialFarm=null;
+ const journal=world63OwnerPlay?createJournalReader((path,options)=>fetch(path,options)):null;
+ function renderJournal(){
+  const snapshot=journal.state();
+  const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。只列已经留存的记录。');
+  if(snapshot.status==='error')el(box,'p','暂时无法读取个人记录。');
+  if(snapshot.status==='ready'){
+   const {visits,jobs,lineage}=snapshot.data;
+   if(!visits.length&&!jobs.length&&!lineage.length)el(box,'p','暂无已留存的记录。');
+   if(visits.length)el(box,'h4','街坊约定');
+   for(const row of visits)el(box,'p',row.name+' · '+(row.status==='kept'?'已赴约':'已取消'));
+   if(jobs.length)el(box,'h4','工作履历');
+   for(const row of jobs){
+    const f=data.firms[row.firm];
+    const role=f&&jobAt(f,row.role)?.title;
+    const kind={'job.started':'入职','work.paid':'领薪','job.left':'离职'}[row.kind];
+    el(box,'p',(f?.name??'单位 #'+row.firm)+(role?' · '+role:'')+' · '+kind+
+     (row.amountMinor===undefined?'':' · '+(row.settlement==='early'?'提前结算 ':'工资 ')+row.amountMinor+' 元'));
+   }
+   if(lineage.length)el(box,'h4','角色接续');
+   for(const row of lineage)el(box,'p','第 '+row.fromGeneration+' 代 → 第 '+row.generation+' 代 · '+(row.method==='new'?'新角色':'亲属接续'));
+  }
+  button(box,snapshot.status==='busy'?'正在读取个人记录…':snapshot.status==='ready'?'刷新个人记录':'读取个人记录',
+   ()=>journal.load(()=>{if(dialog.open&&tab===3&&data)render()}),snapshot.status==='busy');
+ }
+ if(journal){
+  dialog.addEventListener('close',()=>journal.reset());
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){journal.reset();if(dialog.open&&tab===3)render()}
+  });
+ }
  function renderOfficialShelf(){
   const shelf=card('官网背包','按当前登录账号读取官网商品。这里不复制成试玩物品，也不从这里扣库存。');
   if(officialShelf.state==='error')el(shelf,'p','官网背包暂不可用，未将它当成空背包。');
@@ -152,6 +183,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
  function show(n=tab){
+  if(n!==tab)journal?.reset();
   offer=null;
   tab=n;body.scrollTop=0;render()
  }
@@ -737,6 +769,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }else if(tab===3){
    if(data.officialBackpackAvailable===true)renderOfficialShelf();
+   if(journal)renderJournal();
    if(data.agenda){
     const schedule=card('我的安排','使用游戏世界时间；显示已有约见、行程和待交付事务，不会自动代办。');
     if(!data.agenda.total)el(schedule,'p','目前没有待办安排。');
@@ -913,11 +946,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
-   if(res.status===401){data=null;officialFarm=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){journal?.reset();data=null;officialFarm=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
-    data=null;officialFarm=null;
+    journal?.reset();data=null;officialFarm=null;
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
@@ -970,6 +1003,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }finally{busy=false;if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}}
  }
  function open(c,k,index,section=1,stand){
+  journal?.reset();
   selectedStand=stand;
   if(section===12)associationPage.index=2;
   clear();
