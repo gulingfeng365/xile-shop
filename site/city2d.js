@@ -606,6 +606,17 @@ if(world63OwnerPlay){
  },true);
 }
 let eyeTicket=0;
+const realEyeFullscreen=()=>document.fullscreenElement===worldViewport||mapPresentation?.native();
+const confirmedEyeHome=()=>world63OwnerPlay&&officialHomeBuild&&officialHomeBuild.room===room&&
+ officialHomeBuild.binding&&indoor()&&floor===1&&sameOfficialHome(officialHomeBuild.binding)
+ ?officialHomeBuild:null;
+function syncOfficialEyeHome(){
+ if(!world63OwnerPlay)return;
+ const allowed=!!(realEyeFullscreen()&&confirmedEyeHome());
+ if(worldViewport.hasAttribute('data-home-eye')!==allowed)
+  worldViewport.toggleAttribute('data-home-eye',allowed);
+ if(!allowed&&perspective)closePerspective();
+}
 function closePerspective(){
  eyeTicket++;
  perspective?.dispose();perspective=null;eye.hidden=true;
@@ -619,14 +630,15 @@ eyeToggle.onclick=async()=>{
   return
  }
  if(car||cab||bridgeRide||paused())return;
- const realFullscreen=()=>document.fullscreenElement===worldViewport||mapPresentation?.native();
- if(!realFullscreen()&&!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
+ const home=confirmedEyeHome();
+ if(world63OwnerPlay&&(!home||!realEyeFullscreen()))return;
+ if(!realEyeFullscreen()&&!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
  const ticket=++eyeTicket;
  try{
-  if(!realFullscreen())await worldViewport.requestFullscreen();
-  if(!realFullscreen()||ticket!==eyeTicket)return;
+  if(!realEyeFullscreen())await worldViewport.requestFullscreen();
+  if(!realEyeFullscreen()||ticket!==eyeTicket)return;
   const {perspectiveView}=await import('./city2d-perspective.js?v=r75');
-  if(ticket!==eyeTicket||!realFullscreen())return;
+  if(ticket!==eyeTicket||!realEyeFullscreen()||world63OwnerPlay&&confirmedEyeHome()!==home)return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
   clearInput();
@@ -643,7 +655,8 @@ eyeToggle.onclick=async()=>{
  }
 };
 document.addEventListener('fullscreenchange',()=>{
- if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
+ if(!realEyeFullscreen()&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
+ syncOfficialEyeHome();
 });
 // Travel and camera are separate: only the presented view can restrict orbit.
 const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
@@ -987,7 +1000,7 @@ function interact(preferStall=false){
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
    [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
-   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
+   delete canvas.dataset.floor;roomArt=null;syncOfficialEyeHome();destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
   }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
@@ -2903,6 +2916,7 @@ function revealStreetView(){
 function frame(t){
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
+ if(world63OwnerPlay&&(officialHomeBuild||worldViewport.hasAttribute('data-home-eye')))syncOfficialEyeHome();
  if(officialHomeRead)void resumeOfficialHomeRead();
  // The authenticated position must be resolved before the same frame paints
  // and reveals the canvas. A clock sample alone is not a usable admission.

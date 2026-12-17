@@ -940,3 +940,9 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   display:none
  }
 }
+
+/* The release generator leaves the global first-person hide in place.
+   Override it only after the confirmed home and true fullscreen gates pass. */
+body[data-world63-owner-play] .world[data-home-eye]:is([data-view-tools-open],.eye-level) #eyeToggle{
+ display:block!important;min-height:44px
+}
