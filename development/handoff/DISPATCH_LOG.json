@@ -1632,6 +1632,15 @@
       "previous": null,
       "evidence": "实际 Worker／SQLite 2/2；三场桌面／触屏隔离会话复验草稿私密、读者明示发评、别人仅在作品公开时可看。 https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24",
       "at": "2026-12-17T06:41:51.394Z"
+    },
+    {
+      "id": "fbc215364d89c809dc445860fbf712",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-COMPANY-FULFILLMENT-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "全国隔离 HTTP/SQLite 1/1：真实供货时企业 +30/−32、财政 +2，库存和双方收据同事务；失败不记，重试不重复。三实际隔离浏览器账号复验两业主只看本方、员工看不到。 https://github.com/gulingfeng365/xile-shop/commit/fbc215364d89c809dc445860fbf712bd2c387505",
+      "at": "2026-12-17T06:46:33.014Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
