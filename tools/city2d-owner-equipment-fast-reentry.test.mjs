@@ -147,8 +147,9 @@ test('logged out, ordinary, unenrolled, suspended, injured or paused cannot inhe
  }
 });
 
-test('the map connector starts the fast GET on visibility and keeps its new proof during older failed sharing',async t=>{
- const s=await fixture(),vis=new EventTarget(),win=new EventTarget(),storage=new Map(),elements=new Map();
+const drain=()=>new Promise(resolve=>setImmediate(resolve));
+async function mountMap(t,localFetch){
+ const vis=new EventTarget(),win=new EventTarget(),storage=new Map(),elements=new Map();
  class Element extends EventTarget{
   constructor(){super();this.children=[];this.open=false;this.hidden=true}
   append(node){this.children.push(node)}
@@ -160,19 +161,6 @@ test('the map connector starts the fast GET on visibility and keeps its new proo
   hidden:false,body:{hasAttribute:key=>key==='data-world63-owner-play'},
   querySelector:element,getElementById:element,createElement:()=>new Element(),
   addEventListener:(...args)=>vis.addEventListener(...args)
- };
- const carriedFetch=deferred(),serial=deferred(),otherResponse=await s.get('member');
- let regular='ready',equippedRequests=0,who='owner';
- const localFetch=(url,options)=>{
-  assert.ok(!options.method||options.method==='GET','map resume did not write anything');
-  assert.ok(url.startsWith('/api/world/society'),'source path is remapped by the official build');
-  if(new URL(url,origin).searchParams.get('feed')==='owner-equipment'){
-   assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');
-   assert.equal(options.headers['X-Xile-Map-Mode'],'national-63');assert.ok(options.signal);
-   equippedRequests++;
-   return equippedRequests===1?carriedFetch.promise:Promise.resolve(otherResponse);
-  }
-  return regular==='ready'?s.get(who,api):serial.promise;
  };
  const bindings={window:win,document:doc,fetch:localFetch,setInterval:()=>0,sessionStorage:{
   getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)
@@ -186,22 +174,98 @@ test('the map connector starts the fast GET on visibility and keeps its new proo
  await applied.promise;
  assert.ok(map.ownerSuperWalkAllowed());assert.ok(map.setOwnerSuperWalkIntent(true));
  assert.ok(map.ownerSuperWalkEquipped());
+ return {map,storage,
+  visibility:hidden=>{doc.hidden=hidden;vis.dispatchEvent(new Event('visibilitychange'))},
+  pagehide(){doc.hidden=true;win.dispatchEvent(new Event('pagehide'))},
+  pageshow(persisted=true){
+   doc.hidden=false;const event=new Event('pageshow');Object.defineProperty(event,'persisted',{value:persisted});win.dispatchEvent(event)
+  }
+ }
+}
+const ownerRenewalKind=(url,options)=>{
+ assert.ok(!options.method||options.method==='GET','map resume did not write anything');
+ assert.ok(url.startsWith('/api/world/society'),'source path is remapped by the official build');
+ if(options.cache!=='no-store')return 'map';
+ assert.equal(options.credentials,'same-origin');
+ assert.equal(options.headers['X-Xile-Map-Mode'],'national-63');assert.ok(options.signal);
+ const search=new URL(url,origin).search;
+ if(search==='?feed=owner-equipment')return 'short';
+ assert.equal(search,'');return 'full';
+};
 
- const visibility=hidden=>{doc.hidden=hidden;vis.dispatchEvent(new Event('visibilitychange'))};
+test('the map connector starts the fast GET on visibility and keeps its new proof during older failed sharing',async t=>{
+ const s=await fixture(),carriedFetch=deferred(),serial=deferred(),otherResponse=await s.get('member');
+ let regular='ready',equippedRequests=0;
+ const {map,storage,visibility}=await mountMap(t,(url,options)=>{
+  const request=ownerRenewalKind(url,options);
+  assert.notEqual(request,'full','no fallback after a fresh receipt or ordinary account rejection');
+  if(request==='short')return ++equippedRequests===1?carriedFetch.promise:Promise.resolve(otherResponse);
+  return regular==='ready'?s.get('owner',api):serial.promise;
+ });
  visibility(true);assert.equal(map.ownerSuperWalkEquipped(),false);
  visibility(false);assert.equal(equippedRequests,1);assert.equal(map.ownerSuperWalkEquipped(),false);
  regular='pending';
  const older=map.refreshResidents();
  carriedFetch.resolve(await s.get('renewed'));
- await new Promise(resolve=>setImmediate(resolve));
- assert.ok(map.ownerSuperWalkEquipped());
+ await drain();assert.ok(map.ownerSuperWalkEquipped());
  serial.reject(Error('temporary connection failure'));await older;
  assert.ok(map.ownerSuperWalkEquipped(),'a stale network error from the social view did not make the avatar slow again');
 
- who='member';visibility(true);visibility(false);
- await new Promise(resolve=>setImmediate(resolve));
+ visibility(true);visibility(false);
+ await drain();
  assert.equal(equippedRequests,2);assert.equal(map.ownerSuperWalkIntended(),false);
  assert.equal(map.ownerSuperWalkEquipped(),false);assert.equal(storage.size,0);
+});
+
+for(const order of ['pageshow only','pageshow first','visibility first']){
+ test('BFCache '+order+' recovers with one formal fallback and no speed while waiting',async t=>{
+  const s=await fixture(),slow=deferred(),returned=await s.get('renewed',api),reads=[];
+  const {map,pagehide,pageshow,visibility}=await mountMap(t,(url,options)=>{
+   const part=ownerRenewalKind(url,options);
+   if(part==='map')return s.get('owner',api);
+   reads.push(part);
+   return part==='short'?Promise.resolve(new Response(null,{status:503})):slow.promise;
+  });
+  pagehide();assert.equal(map.ownerSuperWalkEquipped(),false);
+  if(order==='pageshow only'){pageshow(false);assert.deepEqual(reads,[]);pageshow()}
+  if(order==='pageshow first'){pageshow();visibility(false)}
+  if(order==='visibility first'){visibility(false);pageshow()}
+  await drain();
+  assert.deepEqual(reads,['short','full']);assert.equal(map.ownerSuperWalkEquipped(),false);
+  if(order!=='pageshow only'){pageshow();visibility(false);await drain();assert.deepEqual(reads,['short','full'])}
+  slow.resolve(returned);await drain();assert.ok(map.ownerSuperWalkEquipped());
+  assert.deepEqual(reads,['short','full']);
+ });
+}
+
+test('BFCache discarded identity ignores a delayed fallback and cannot trigger a second full read',async t=>{
+ const s=await fixture(),old=deferred(),ownerSnapshot=await s.get('owner',api),outsider=await s.get('member'),reads=[];
+ let fast=0;
+ const {map,storage,pagehide,pageshow,visibility}=await mountMap(t,(url,options)=>{
+  const part=ownerRenewalKind(url,options);
+  if(part==='map')return s.get('owner',api);
+  reads.push(part);
+  return part==='short'?Promise.resolve(++fast===1?new Response(null,{status:503}):outsider):old.promise;
+ });
+ pagehide();pageshow();await drain();
+ assert.deepEqual(reads,['short','full']);assert.equal(map.ownerSuperWalkEquipped(),false);
+ pagehide();pageshow();visibility(false);await drain();assert.deepEqual(reads,['short','full','short']);
+ assert.equal(map.ownerSuperWalkIntended(),false);assert.equal(storage.size,0);
+ old.resolve(ownerSnapshot);await drain();
+ assert.equal(map.ownerSuperWalkIntended(),false);assert.equal(map.ownerSuperWalkEquipped(),false);
+ assert.deepEqual(reads,['short','full','short']);
+});
+
+test('BFCache renewal never falls back on explicit denial or rate limit',async()=>{
+ const s=await fixture(),data=await full(s);
+ for(const status of [401,403,429]){
+  const t=tab();assert.ok(observe(t,data));assert.ok(t.lease.set(true));t.hide();t.show();
+  const controller=createOwnerEquipmentForeground({lease:t.lease,hidden:t.hidden,
+   read:()=>new Response(null,{status}),readFallback:()=>assert.fail('no fallback after '+status)
+  });
+  assert.equal(await controller.wake(),false);equipped(t,false);
+  assert.equal(t.lease.intended(),status===429);
+ }
 });
 
 test('same-tab rebuilt world cannot adopt gear from the prior world even with the same clock origin and role life',async()=>{

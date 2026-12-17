@@ -1127,9 +1127,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
   return ownerEquipmentRead.request();
  }
+ const readOwnerEquipment=(query='')=>fetch(endpoint+query,{cache:'no-store',credentials:'same-origin',
+   signal:AbortSignal.timeout(4500),headers:{'X-Xile-Map-Mode':'national-63'}});
  const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
-  read:()=>fetch(endpoint+'?feed=owner-equipment',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500),
-   headers:{'X-Xile-Map-Mode':'national-63'}}),
+  read:()=>readOwnerEquipment('?feed=owner-equipment'),readFallback:()=>readOwnerEquipment(),
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
@@ -1137,18 +1138,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }});
  if(world63OwnerPlay){
-  document.addEventListener('visibilitychange',()=>{
-   ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
-   if(document.hidden)return;
-   if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
-    if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
-   });
-   else if(ownerEquipSeen)void refreshOwnerEquipment(true)
-  });
-  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
-  window.addEventListener('pageshow',e=>{
-   if(e.persisted&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
-  })
+  let restored=false;
+  function leaveOwnerEquipment(){
+   restored=false;ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
+  }
+  function resumeOwnerEquipment(){
+   if(document.hidden||restored)return;
+   // BFCache may deliver both events (in either order) for one return, or
+   // only pageshow. Invalidate once and let one renewal handle both.
+   restored=true;ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
+   if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake();
+   else if(ownerEquipSeen)void refreshOwnerEquipment(true);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveOwnerEquipment();else resumeOwnerEquipment()});
+  window.addEventListener('pagehide',leaveOwnerEquipment);
+  window.addEventListener('pageshow',e=>{if(e.persisted)resumeOwnerEquipment()})
  }
  function flushPending(){
   if(busy||strideSync.pump(true))return;
