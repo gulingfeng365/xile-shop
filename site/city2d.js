@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -19,7 +19,7 @@ import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSu
  silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
-import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
+import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
@@ -2923,7 +2923,8 @@ function frame(t){
   // Only one local service validation budget may run on each frame.
   const qingheBefore=qingheBus.state(world,x,y),regionalBefore=regionalBus.state(world,x,y),
    campusBefore=campusFederalValidation.state(world,x,y),civicRef=civicValidation.compiled(world),
-   xuelinBefore=xuelinValidation.state(world,civicRef,x,y,civicValidation.settled(world));
+   xuelinBefore=xuelinValidation.state(world,civicRef,x,y,civicValidation.settled(world)),finderXuelin=activeXuelinFinderStop();
+  const offscreenXuelin=finderXuelin&&xuelinFinderState(finderXuelin)==='validating';
   if(silverRightSurvey.relevant(x,y))getSilverRightRoute();
   if(silverRightSurvey.state(world)==='validating'){
    serviceChanged=silverRightSurvey.pump(world);
@@ -2935,14 +2936,15 @@ function frame(t){
    regionalBus.pump(world,{x,y});serviceChanged=regionalBus.state(world,x,y)!==regionalBefore;
   }else if(campusBefore==='validating'){
    campusFederalValidation.pump(world,{x,y});serviceChanged=campusFederalValidation.state(world,x,y)!==campusBefore;
-  }else if(civicRef&&xuelinBefore==='validating'){
-   serviceChanged=xuelinValidation.pump(world,civicRef,{x,y});
+  }else if(civicRef&&(xuelinBefore==='validating'||offscreenXuelin)){
+   serviceChanged=xuelinValidation.pump(world,civicRef,{x,y,finderStop:finderXuelin});
   }else if(tripApproval.open&&regionalBus.planningPending?.(world)){
    regionalBus.pumpPlanning?.(world)&&refreshTripPlanning?.();
   }else if(tripApproval.open&&campusFederalValidation.planningPending(world)){
    campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
   }else serviceChanged=apricotLocal.pump(world,{x,y,finder:$('travel').open});
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.()}
+  else if(finderXuelin)refreshFinderBusLookup?.();
   updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
@@ -4337,11 +4339,15 @@ const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricot
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
 const campusFederalValidation=regionalCityBuses({specs:[campusFederalBus]});
 const xuelinValidation=xuelinCivicBusRegistry();
-let civicIdle=false;
+let civicIdle=false,xuelinFinderQuery=null;
+const activeXuelinFinderStop=()=>$('travel').open?xuelinFinderQuery:null;
+const xuelinFinderState=name=>xuelinValidation.finderState(world,civicValidation.compiled(world),name,
+ civicValidation.settled(world)||apricotSix.state(world)==='unavailable');
 function maybeValidateCivic(){
  if(!civicFeederPhasePolicy||!world||civicIdle||civicValidation.settled(world))return;
  const {west,east,north,south}=civicFeeder.bounds;
- if((x<west-840||x>east+840||y<north-840||y>south+840)&&xuelinValidation.state(world,null,x,y)==='out-of-area')return;
+ if((x<west-840||x>east+840||y<north-840||y>south+840)&&xuelinValidation.state(world,null,x,y)==='out-of-area'&&
+    !activeXuelinFinderStop())return;
  const surveyedWorld=world,short=getApricotRoute();
  // The short survey has its own frame budget; don't enqueue an idle callback
  // every frame while it is unverified or has been rejected.
@@ -5282,10 +5288,15 @@ function destinationEntries(){
   rows.push({key:'coast:'+s.name,name:s.name,near:[s.x,s.landY],detail:'晓港海岸渡轮试点 · 陆侧入口',
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
- for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
-  const q=transportStops.get(id);if(!q||!transitPlatformPoint(q,'公交'))continue;
-  rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[q.i*width+420,originY(q.j)+360],
-   detail:'运营中的公交站',aliases:[id],point:()=>{
+ const operating=silverService.services();
+ for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
+  const q=transportStops.get(id),p=q&&transitPlatformPoint(q,'公交');
+  if(!p)continue;
+  const city=Number.isInteger(q.city)?q.city:nearestSeat(p.x,p.y);
+  const identity=busFinderIdentity(id,cityNames[city],operating);
+  if(!identity)continue;
+  rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[p.x,p.y],
+   ...identity,point:()=>{
     if(!silverService.services().some(l=>l.from===id||l.to===id))return null;
     const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]
    }});
@@ -5304,9 +5315,10 @@ function installDestinationSearch(){
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
  let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
+ const readBusLookup=()=>xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
  refreshFinderBusLookup=()=>{
   if(!$('travel').open||!busSearchName)return;
-  const next=apricotLocal.requestFinderStop(world,busSearchName);
+  const next=readBusLookup();
   if(next===busLookup)return;
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
@@ -5335,7 +5347,8 @@ function installDestinationSearch(){
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
   busSearchName=normalized.replace(/站牌$/u,'站');
-  busLookup=apricotLocal.requestFinderStop(world,busSearchName);
+  xuelinFinderQuery=isXuelinFinderStop(busSearchName)?busSearchName:null;
+  busLookup=readBusLookup();
   if(busLookup==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];list.replaceChildren();count.textContent='';return}
