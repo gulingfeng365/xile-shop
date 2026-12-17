@@ -1,6 +1,6 @@
 import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -3904,7 +3904,8 @@ const silverService={
 };
 let autoTrip=null;
 function cancelAutoTrip(){
- if(!autoTrip||silverRide)return false;
+ if(!autoTrip||silverRide||['metro-boarding','metro-riding'].includes(autoTrip.state))return false;
+ if(autoTrip.metro)stop();
  autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();
  delete canvas.dataset.autoTrip;
  tell('已取消自动出行，可继续手动操作。');return true;
@@ -3917,7 +3918,10 @@ function startAutoWalk(point,exactBusPoint=false){
 function updateAutoTrip(){
  if(!autoTrip||document.hidden)return;
  canvas.dataset.autoTrip=autoTrip.state;
- if(walkingSheetOpen()&&['approach','last','resume-connector'].includes(autoTrip.state))return;
+ if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
+ if(autoTrip.metro&&autoTrip.state.startsWith('metro-')){
+  updateAutomaticMetro(autoTrip);return
+ }
  if(autoTrip.state==='resume-connector'){
   // Re-evaluate from the real alighting point. Do not run the next
   // segment while hidden or assume a same-named stop is a safe transfer.
@@ -3978,6 +3982,72 @@ const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destin
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
  verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),verifiedLongAccess:true,maxBoardings:3,stopWalkLimit:campusFederalWalkLimit
 }));
+function metroStreetGate(name){
+ if(!metro2Stops.includes(name))return null;
+ const g=transitPlatformPoint(transportStops.get(name),'地铁');
+ return g&&walkable(g.x,g.y,0)?g:null;
+}
+function metroIndoorWalk(point){
+ if(!point||!walkable(point.x,point.y))return false;
+ const points=route(point.x,point.y,{maxNodes:3800});
+ if(!points.length)return near()===point.id;
+ path=points;nav='';refresh();return true;
+}
+function updateAutomaticMetro(trip){
+ if(document.hidden||paused())return;
+ const freshScope=society?.visualReturnScope();
+ if(!freshScope)return;
+ if(trip.scope!==freshScope){
+  if(!['metro-boarding','metro-riding'].includes(trip.state))cancelAutoTrip();
+  return
+ }
+ const ticket=society?.tradeSnapshot()?.me;
+ if(trip.state==='metro-approach'){
+  const entrance=metroStreetGate(trip.from);
+  if(!entrance||indoor())return;
+  if(!journeyHud.hidden&&/暂时没有可走|可接管继续步行/.test(journeyStatus.textContent)){
+   cancelAutoTrip();tell('暂时无法走到进站口。');return;
+  }
+  if(Math.hypot(x-entrance.x,y-entrance.y)>=.15||pedestrianVehicleBlocked(roadBodies,x,y,entrance.x,entrance.y))return;
+  transitGuide.cancel();subway(entrance.tile);trip.state='metro-platform';
+  if(!metroIndoorWalk({...metro2Gate,id:'service'})){cancelAutoTrip();tell('请自行走到站台候车。');return}
+  tell('已进 '+trip.from+' 站，正步行到站台。');return;
+ }
+ if(trip.state==='metro-platform'){
+  const ready=arrivedAtTransitPlatform(transportStops.get(trip.from),'地铁');
+  if(!ready||path.length||metro2Busy||performance.now()<(trip.nextAttempt??0))return;
+  const phase=society?.trafficTime(),unit=metro2Sample(phase==null?null:phase*50);
+  if(!unit?.docked||unit.from!==trip.from||unit.to!==trip.to||unit.doors<.8||society.boardingIssue())return;
+  trip.state='metro-boarding';metro2Busy=true;trip.service=unit.id;
+  openTransit.boardMetro2(trip.from).then(reply=>{
+   if(trip!==autoTrip)return;
+   if(reply?.ok||society.tradeSnapshot()?.me?.metro2Journey?.id===trip.service){
+    trip.state='metro-riding';return
+   }
+   trip.state='metro-platform';trip.nextAttempt=performance.now()+1500;
+   if(reply?.error)tell(reply.error)
+  }).catch(()=>{if(trip===autoTrip){trip.state='metro-platform';trip.nextAttempt=performance.now()+1500}})
+   .finally(()=>{metro2Busy=false});return
+ }
+ if(trip.state==='metro-exit'){
+  if(!inMetro()||metro?.name!==trip.to||path.length||near()!=='exit'||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
+  interact();
+  if(!canPlanAtFeet())return;
+  const next=verifyBusConnector(null,{x,y},trip.destination,{walk:walkingStationDistance,
+   verifiedLongWalking:trip.longEgress?newLongWalkingBudget():null});
+  if(!next||!startAutoWalk(next)){cancelAutoTrip();tell('已出站，但暂时找不到到目的地的步行路线。');return}
+  trip.state='last';
+ }
+}
+function sampleAutomaticTrip(destination,modes){
+ const base=tripPlanner.sample(destination,modes);
+ if(base.plan.kind==='bus')return base;
+ const rail=metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
+  walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
+ return rail?{...base,plan:rail}:base;
+}
+const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route])])===
+ JSON.stringify([b.kind,b.from,b.to,b.line?.route??b.line?.name,b.remaining,b.walkCandidate,b.longEgress,b.legs?.map(l=>[l.from,l.to,l.line.route])]);
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
@@ -3985,11 +4055,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const destination={name,x:px,y:py};
  const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked'),p=>p.value));
  const busRequested=chosen.has('公交');
- let preview=tripPlanner.sample(destination,chosen);
+ let preview=sampleAutomaticTrip(destination,chosen);
  function describe(plan,changed=false){
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
-  if(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||xuelinPending)&&plan.kind!=='bus'){
+  if(plan.kind!=='metro2'&&(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||xuelinPending)&&plan.kind!=='bus')){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对附近已登记公交的车道和停靠点…';
    return;
@@ -4003,6 +4073,10 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(noRoute){
    tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested);
    if(!tripApproval.open)tripApproval.showModal();
+   return
+  }
+  if(plan.kind==='metro2'){
+   tripSummary.textContent='步行到 '+plan.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+metro2Name+' → 在 '+plan.to+' 下车 → 从 A 口走出 → 步行到 '+name+'。此段地铁不扣费。';
    return
   }
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
@@ -4019,19 +4093,25 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  }
  refreshTripPlanning=()=>{
   if(!tripApproval.open||!canPlanAtFeet())return;
-  preview=tripPlanner.sample(destination,chosen);
+  preview=sampleAutomaticTrip(destination,chosen);
   describe(preview.plan);
  };
  describe(preview.plan);
  tripConfirm.onclick=()=>{
   if(!canPlanAtFeet()){tripApproval.close();tell('当前位置不能开始自动出行，请先回到街上。');return}
-  const fresh=tripPlanner.confirm(destination,chosen,preview);
+  const fresh=sampleAutomaticTrip(destination,chosen);
   const {plan}=fresh;
   if(plan.kind==='unavailable'){preview=fresh;describe(plan,true);return}
-  if(fresh.changed){preview=fresh;describe(plan,true);return}
+  if(!sameAutoPlan(plan,preview.plan)){preview=fresh;describe(plan,true);return}
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
   const partial=plan.kind==='bus-partial';
+  if(plan.kind==='metro2'){
+   if(!society.visualReturnScope()||!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘地铁。');return}
+   autoTrip={state:'metro-approach',metro:true,from:plan.from,to:plan.to,destination,longEgress:plan.longEgress,scope:society.visualReturnScope()};
+   if(!startAutoWalk({...plan.gate,name:plan.from},true))cancelAutoTrip();
+   return
+  }
   if(!partial&&plan.kind!=='bus'){
    if(plan.walkingProof)startAutoWalk({...destination,walkingProof:plan.walkingProof});
    else guideWalkingDestination(name,px,py);
@@ -4153,7 +4233,15 @@ const openTransit=transport({
     if(door&&street[door])[x,y]=street[door];
     if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
-    if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){subway(tile);return}
+    if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){
+     subway(tile);
+     if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&
+        society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){
+      autoTrip.state='metro-exit';
+      if(!metroIndoorWalk({x:room.exit[0],y:room.exit[1],id:'exit'})){cancelAutoTrip();tell('已真实到站，请从 A 口出站。')}
+     }
+     return
+    }
     destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });
@@ -4471,7 +4559,7 @@ if(national){
   filters.append(filterTitle,all);
   for(const method of [...publicTripModes,'普通铁路']){
    const choice=document.createElement('input');choice.type='checkbox';choice.value=method;
-   choice.disabled=method!=='公交';choice.checked=!choice.disabled;
+   choice.disabled=!['公交','地铁'].includes(method);choice.checked=!choice.disabled;
    const item=document.createElement('label');item.append(choice,' '+method+(choice.disabled?'（自动导航未接入）':''));
    filters.append(item);
    choice.onchange=refreshAllModes;

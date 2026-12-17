@@ -129,3 +129,25 @@ export function metro2Platform(station,now){
  return {state,direction,doors:origin?state.doors:0,offset:direction*(origin?f*f*2400:-(1-f)*(1-f)*2400)||0,
   next:origin?metro2Cycle+state.due-now:state.until-now};
 }
+
+// Only the existing signed 2-line segment: exterior walking connections
+// on both ends are required; a station name alone is never access proof.
+export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
+ if(!modes?.has('地铁')||![from?.x,from?.y,to?.x,to?.y].every(Number.isFinite)||
+    typeof gate!=='function'||typeof walk!=='function')return null;
+ let best=null;
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(const src of metro2Stops){
+  const dst=metro2Stops.find(other=>other!==src),start=gate(src),end=gate(dst);
+  if(!start||!end)continue;
+  const a=gap(from,start),b=gap(end,to);
+  if(!Number.isFinite(a+b)||a>750||a+b+36>=gap(from,to))continue;
+  const access=walk(from,start);
+  if(!Number.isFinite(access)||access<a-1e-6||access>750)continue;
+  const proof=b>1700?longWalk?.(end,to):null;
+  const exit=proof?.points?.length?proof.distance:walk(end,to);
+  if(!Number.isFinite(exit)||exit<b-1e-6||(b>1700&&!proof?.points?.length)||access+exit+36>=gap(from,to))continue;
+  if(!best||access+exit<best.score)best={kind:'metro2',from:src,to:dst,gate:start,longEgress:!!proof,score:access+exit};
+ }
+ return best
+}
