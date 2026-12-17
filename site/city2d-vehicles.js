@@ -303,6 +303,16 @@ export const transitSize={
  '地铁':[344,54,68], '城际':[398,56,71], '渡轮':[168,54,36]
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
+// The articulated set and its bellows occupy one continuous ground footprint.
+// At the end of a corridor only the part actually painted in the edge clip exists.
+export function tramGroundBody(x,y,d,edge=null){
+ if(![x,y,d].every(Number.isFinite))return null;
+ const l=Math.max(x-tramLength/2,edge?.left??-Infinity);
+ const r=Math.min(x+tramLength/2,edge?.right??Infinity);
+ if(!(l<r))return null;
+ return {x:(l+r)/2,y,c:d<0?-1:1,s:0,halfLength:(r-l)/2,
+  halfWidth:transitSize['有轨电车'][1]/2,kind:'tram',level:'surface'};
+}
 // The shared route supplies its accessible curb and the boarding-door anchor.
 // Project the anchor onto the corresponding real body side without changing
 // its street point: a curb may be set back from the side of the chassis.

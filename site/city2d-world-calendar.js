@@ -27,6 +27,12 @@ export function renderWorldCalendar(parent,value){
 // the HUD. It never starts from wall time, the page's age or a legacy save.
 export function createWorldSceneClock(){
  let sample=null;
+ const preciseHour=frameAt=>{
+  if(!sample||!Number.isFinite(frameAt))return null;
+  const delta=sample.paused?0:Math.max(0,frameAt-sample.receivedAt)*50;
+  const h=(sample.instant+delta+28800000)/3600000;
+  return ((h%24)+24)%24
+ };
  return {
   observe(clock,calendar,receivedAt){
    if(!clock||!Number.isSafeInteger(clock.worldMs)||clock.worldMs<0||
@@ -37,11 +43,16 @@ export function createWorldSceneClock(){
   },
   clear(){sample=null},
   ready(){return sample!==null},
+  preciseHour,
   hour(frameAt){
-   if(!sample||!Number.isFinite(frameAt))return null;
-   const delta=sample.paused?0:Math.max(0,frameAt-sample.receivedAt)*50;
-   const localHour=Math.floor((sample.instant+delta+28800000)/3600000);
-   return ((localHour%24)+24)%24;
+   const h=preciseHour(frameAt);return h===null?null:Math.floor(h)
   }
  };
+}
+
+// Smooth, periodic artist's light curve. It never advances shared time.
+export function nightLighting(hour){
+ if(!Number.isFinite(hour))return 0;
+ const unit=Math.max(0,Math.min(1,hour<12?(6.5-hour)/1.5:(hour-18)/1.5));
+ return unit*unit*(3-2*unit)
 }

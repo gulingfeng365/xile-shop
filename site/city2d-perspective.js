@@ -60,7 +60,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   lastX=e.clientX;
  };
  canvas.onlostpointercapture=()=>{drag=null};
- function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,t}){
+ function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   if(t-frame<24&&w)return;
   frame=t;
   const started=performance.now();
@@ -82,10 +82,11 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const indoor=room!=='street';
   ctx.setTransform(d,0,0,d,0,0);
   const sky=ctx.createLinearGradient(0,0,0,horizon+100);
-  sky.addColorStop(0,indoor?'#ccd0b1':night?'#46627b':'#8dc2b5');
-  sky.addColorStop(1,indoor?'#eee0b9':night?'#c6a78b':'#f4e8b3');
+  const lightColor=(day,dark)=>'rgb('+day.map((v,i)=>Math.round(v+(dark[i]-v)*nightMix)).join(',')+')';
+  sky.addColorStop(0,indoor?'#ccd0b1':lightColor([141,194,181],[70,98,123]));
+  sky.addColorStop(1,indoor?'#eee0b9':lightColor([244,232,179],[198,167,139]));
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  ctx.fillStyle=indoor?roomGround(room):night?'#777d6f':'#b5bc88';
+  ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
   const queue=[];
   function face(vertices,color,edge=null,ground=false,wallDepth){

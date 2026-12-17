@@ -4,7 +4,7 @@ import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
-import {transitVehicle,tramSet,tramLength} from './city2d-vehicles.js';
+import {transitVehicle,tramSet,tramLength,tramGroundBody} from './city2d-vehicles.js';
 import {signalPhase,boulevardSideZebraY} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
 function rect(c,x,y,w,h,color,r=0){
@@ -222,9 +222,11 @@ export function trackScene(c,tile,t,direction,actors,lights){
     const doors=road.station&&Math.abs(u-631)<1?open:0;
     if(actors){
      const x=tile.x+u,y=tile.y+v;
-     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,draw:()=>{
+     const left=tile.x+(road.edge<0?360:0);
+     const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);
+     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{
       c.save();
-      if(road.edge){c.beginPath();c.rect(tile.x+(road.edge<0?360:0),tile.y,480,720);c.clip()}
+      if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
       tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
      }})
     }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)

@@ -78,7 +78,7 @@ import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
-import {models,beams,transitVehicle} from './city2d-vehicles.js';
+import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
 import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion} from './city2d-ambient-motion.js';
@@ -805,7 +805,7 @@ function stopOnVehicleContact(body){
  if(now>=contactUntil){
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
-  tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':'与另一辆车接触')+
+  tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
    '，车辆已停下。请确认周围情况后再继续。');
   // Presentation hook only; never a verified crash, repair, fine or payment.
   canvas.dispatchEvent(new CustomEvent('xile:local-vehicle-contact',{
@@ -1357,7 +1357,7 @@ function draw(t){
   }
   if(!indoor()&&cropStage&&crop?.site===outdoorFarmTrial.id)drawFarmCrop(ctx,cropStage,outdoorFarmTrial);
   const railLayers=blocks.length?streetRails(blocks):[];
-  const sceneHour=hour(),night=sceneHour!==null&&(sceneHour>=19||sceneHour<6);
+  const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;
   if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
   const rules=new Map(),paintSpecial=world63OwnerPlay?operatingSurveyedCurbs():[];
   for(const tile of blocks){
@@ -1771,7 +1771,8 @@ function draw(t){
     if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
     if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
      roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
-    actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
+    actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
+     tramBody:tram?tramGroundBody(u,v,Math.cos(p.angle||0)):null,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
      else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
      else{
@@ -1925,6 +1926,12 @@ function draw(t){
     actors.push({x:boat.x,y:boat.y,draw:()=>transitVehicle(ctx,boat.x,boat.y,boat.angle,'渡轮','#368877',t)});
    }
   }
+  // The same outdoor actors painted here supply next movement's tram hulls.
+  // No rail-wide wall, own cab obstacle, or collision record/health mutation.
+  if(world63OwnerPlay&&!indoor()&&!drawingLandscape)for(const actor of actors){
+   const body=actor.tramBody;
+   if(body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
+  }
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
@@ -1957,9 +1964,9 @@ function draw(t){
   canvas.dataset.streetCases=scenes.length;
   canvas.dataset.occluded=String(occluded);
 
-  if(!indoor()&&night){
-    ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
-    ctx.save();ctx.globalCompositeOperation='screen';
+  if(!indoor()&&nightMix>0){
+    ctx.save();ctx.globalAlpha=nightMix;ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
+    ctx.globalCompositeOperation='screen';
     function light(X,Y,radius,amber='#ffdb75cc'){
       const glow=ctx.createRadialGradient(X,Y,4,X,Y,radius);
       glow.addColorStop(0,amber);glow.addColorStop(1,'#ffd36b00');
@@ -2029,7 +2036,7 @@ function draw(t){
    for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
    for(const o of data?.armoryDrops||[])if(o.room===place&&o.expires>now)
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
-   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,t});
+   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
   }
   armory.finishFrame(canvas);
   armory.drawReticle(ctx,cam,x,y,w,h,d);
@@ -2557,7 +2564,7 @@ function frame(t){
     $('wallet').dataset.hour=hour();ledger()
   }
   if(race)rally(t);
-  const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour(),cycleRide?.heading,cycleRide?.speed].join(':');
+  const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour(),Math.round(lighting()*100),cycleRide?.heading,cycleRide?.speed].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
    draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
@@ -2722,6 +2729,11 @@ function changeCredit(n){
 }
 function ledger(){
   $('wallet').textContent=clockLabel()+' · '+book.credit+' 券'+(friend?' · '+friend.name+'同行':'');
+}
+import {nightLighting} from './city2d-world-calendar.js';
+function lighting(){
+ const h=hour();
+ return world63OwnerPlay||world63ReadOnly?nightLighting(society?.sceneLightHour()):Number(h!==null&&(h>=19||h<6));
 }
 function hour(){return world63OwnerPlay||world63ReadOnly?society?.sceneHour()??null:society?.hour()??Math.floor((Date.now()-book.epoch)/60000+9)%24}
 function clockLabel(){

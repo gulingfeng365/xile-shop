@@ -1,7 +1,7 @@
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {encounterPoint,escortScene,pickup,escortPair} from './city2d-escort.js';
-import {automobile,beams,tramSet,tramLength} from './city2d-vehicles.js';
+import {automobile,beams,tramSet,tramLength,tramGroundBody} from './city2d-vehicles.js';
 import {fleet,colors,stockPaint} from './city2d-fleet.js';
 import {address} from './city2d-jobs.js';
 import {figure} from './city2d-art.js';
@@ -63,7 +63,7 @@ export function streetResponse(c,s,t,actors,focus,lowBeam=false){
  }
  const angle=dir>0?0:Math.PI;
  const items=[];
- const add=(u,w,paint)=>actors?actors.push({x:u,y:w,draw:paint,range:320,...(u===x&&w===y&&tram?{focus,long:true,rx:tramLength/2,ry:23}:{})}):
+ const add=(u,w,paint)=>actors?actors.push({x:u,y:w,draw:paint,range:320,...(u===x&&w===y&&tram?{focus,long:true,rx:tramLength/2,ry:23,tramBody:tramGroundBody(x,y,dir)}:{})}):
    items.push({depth:u*Math.sin(c.orbit||0)+w*Math.cos(c.orbit||0),paint});
  add(x,y,()=>{
   if(tram)tramSet(c,x,y,dir,['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0);
