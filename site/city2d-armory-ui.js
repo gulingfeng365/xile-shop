@@ -1,4 +1,4 @@
-import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
+import {confinement,fieldCaseStatusText,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
 import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
@@ -265,7 +265,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    }
   }else{
    const same=c.room===pos.room, officer=officerAt(c,now), range=Math.hypot(officer.x-pos.x,officer.y-pos.y);
-   label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+c.level+' 级 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员到场');
+   label=fieldCaseStatusText(c,pos.room)||'游戏案件 · 状态待核对';
    surrender.hidden=!same||now<c.arrival||range>64||!available();
    surrender.textContent='停下配合';
    if(!pending&&same&&available()&&now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){

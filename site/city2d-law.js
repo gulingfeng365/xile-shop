@@ -7,6 +7,17 @@ export const detention = {
 export const detentionRoom=city=>'detention-'+city;
 export const confinement=file=>file?.stage==='criminalHold'||file?.stage==='sentence';
 export const inCustody=file=>file?.stage==='custody'||confinement(file);
+// A game case is not an intake receipt, a dispatch attestation, or a verdict.
+export function fieldCaseStatusText(file,currentRoom){
+ if(!['dispatch','pursuit'].includes(file?.stage))return '';
+ const pursuing=file.stage==='pursuit';
+ const category=file.criminal===true?'刑事案件':file.criminal===false||file.criminal===undefined?'违法事件':'游戏案件';
+ const level=Number.isSafeInteger(file.level)&&file.level>=1&&file.level<=3
+  ?' · '+(pursuing?'通缉':'处置等级')+' '+file.level+' 级':'';
+ const separate=typeof file.room==='string'&&typeof currentRoom==='string'&&file.room!==currentRoom;
+ const phase=pursuing?'处置进行中':'已登记，等待现场处置';
+ return category+level+' · '+phase+(separate?'（不在当前场景）':'');
+}
 export const illegalGoods={
  a:{name:'毒品 A',form:'扁匣',color:'#a474a6',buy:90,sell:65,difficulty:35,risk:'一般'},
  b:{name:'毒品 B',form:'封签瓶',color:'#4e9b83',buy:145,sell:100,difficulty:52,risk:'剧毒'},
