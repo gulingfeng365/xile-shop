@@ -1,6 +1,6 @@
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
-import {createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
+import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
 import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
@@ -52,7 +52,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const journal=world63OwnerPlay?createJournalReader((path,options)=>fetch(path,options)):null;
  function renderJournal(){
   const snapshot=journal.state();
-  const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。只列已经留存的记录。');
+  const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。记录查询不会代办。');
+  const guide=visualReturnScope&&data?.visualReturnScope===visualReturnScope&&!document.hidden
+   ?courtReviewGuide(data.ownCourtReview,data.trafficClock,data.calendar,npcWorldTime()):null;
+  if(guide){
+   const review=el(box,'section');review.setAttribute('data-court-review','');
+   el(review,'h4',guide.title);el(review,'p',guide.detail);
+   if(guide.deadline)el(review,'small',guide.deadline);
+   button(review,'刷新办理状态',()=>sync(),busy);
+  }
   if(snapshot.status==='error')el(box,'p','暂时无法读取个人记录。');
   if(snapshot.status==='ready'){
    const {visits,jobs,lineage,legal}=snapshot.data;
@@ -74,6 +82,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(box,'small','只列最近已保存的记录。事件记载不等于最终判决。');
     const cases=el(box,'ul');
     for(const row of legal)el(cases,'li',formatLegalJournalRow(row,data.trafficClock,data.calendar));
+    if(legal.some(row=>row.category==='traffic')){
+     el(box,'p','交通罚单在「城市生活 → 交警」核对或由本人缴纳。目前没有线上罚单申诉入口。');
+     button(box,'去交警页核对罚单',()=>show(13));
+    }
    }
   }
   button(box,snapshot.status==='busy'?'正在读取个人记录…':snapshot.status==='ready'?'刷新个人记录':'读取个人记录',
@@ -1067,6 +1079,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
     visualReturnScope=null;npcAgeOrigin=null;
+    body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
      ownerLease.suspend();ownerEquipmentLastRead=-Infinity

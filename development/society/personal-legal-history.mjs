@@ -49,3 +49,21 @@ export function personalTrafficHistory(person,processedMs){
  }
  return [...rows.values()].filter(Boolean).sort((a,b)=>b.worldMs-a.worldMs).slice(0,6);
 }
+
+// Status only, using the same snapshot and clock as the authorized game view.
+// The actual filing is still at the existing custody desk; no witness or
+// evidence fields are projected here and no decision is modified.
+export function ownCourtReview(state,uid,clock){
+ if(!Object.hasOwn(state?.people??{},uid)||!allowedAt(clock?.worldMs)||
+    typeof clock.paused!=='boolean'||!allowedAt(state.now)||state.now>clock.worldMs)return null;
+ const player=state.people[uid],file=player?.armory?.case,j=file?.judgment;
+ if(file?.stage!=='sentence'||!Number.isSafeInteger(file.docket)||file.docket<1||
+    !Number.isSafeInteger(state.docketSequence)||file.docket>state.docketSequence||
+    !Number.isSafeInteger(file.city)||file.city<0||file.city>=63||file.station?.id!=='district-'+file.city+'-1'||
+    !allowedAt(j?.at)||j.at!==file.hearing||j.at>state.now||!Number.isSafeInteger(j.term)||j.term<1||
+    !allowedAt(file.until)||file.until<j.at||file.appealed!==undefined&&typeof file.appealed!=='boolean'||
+    (file.appealed?(!Number.isFinite(j.reviewSeconds)||j.reviewSeconds<0):j.reviewSeconds!==undefined))return null;
+ const status=file.appealed?'reviewed':clock.worldMs>=file.until?'expired':
+  clock.paused?'paused':player.incident?'blocked':'open';
+ return {docket:file.docket,status,checkedAt:clock.worldMs,until:file.until};
+}
