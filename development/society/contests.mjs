@@ -21,6 +21,15 @@ function save(p,result,now){
  (p.contests??=[]).unshift({...result,time:now});
  p.contests.length=Math.min(p.contests.length,8)
 }
+// One completed friendly effort per shift, shared by every opponent type.
+function trainFriendly(p,tick){
+ if(p.practice===tick)return '';
+ p.practice=tick;
+ const before=p.fitness??50;
+ if(before>=90)return '';
+ p.fitness=Math.min(90,before+1);
+ return '，体魄 +1'
+}
 export function contestView(s,p){
  const challenges=[];
  for(const actor of Object.values(s.people)){
@@ -94,9 +103,11 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
   spendEffort(p,match.kind,s.now);spendEffort(other,match.kind,s.now);
   delete other.entry;delete p.challenge;
   const caption=challenges[q.kind].name+' · '+(match.item===null?'友谊赛':industries[match.item].product+' 1 件');
-  save(p,{...q,summary:caption,other:'参赛街坊'},s.now);
-  save(other,{...q,left:q.right,right:q.left,chance:-q.chance,margin:-q.margin,won:!q.won,summary:caption,other:'参赛街坊'},s.now);
-  return caption+(q.won?' · 胜出':' · 对方胜出')
+  const friendly=match.item===null&&['race','tug'].includes(q.kind);
+  const mine=friendly?trainFriendly(p,s.tick):'',theirs=friendly?trainFriendly(other,s.tick):'';
+  save(p,{...q,summary:caption+mine,other:'参赛街坊'},s.now);
+  save(other,{...q,left:q.right,right:q.left,chance:-q.chance,margin:-q.margin,won:!q.won,summary:caption+theirs,other:'参赛街坊'},s.now);
+  return caption+(q.won?' · 胜出':' · 对方胜出')+mine
  }
  if(a.seat!=null){
   const city=a.city;
@@ -159,10 +170,7 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
   npc.memory=summary;log(s,other+' 与人发生纠纷，街坊已上报');summary+='，社区信心下降'
  }else{
   remember(p,n,1);npc.memory='参加了'+challenges[kind].name;
-  if(p.practice!==s.tick){
-   p.fitness=Math.min(90,(p.fitness??50)+1);
-   p.practice=s.tick;summary+='，体魄 +1'
-  }
+  summary+=trainFriendly(p,s.tick);
  }
  save(p,{...q,summary,other,npc:n,...(kind==='seize'&&q.won&&!unregulated?{parcel:p.disputed.number}:{})},s.now);
  return summary
