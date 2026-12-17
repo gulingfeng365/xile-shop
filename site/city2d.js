@@ -280,7 +280,15 @@ function outdoorFarmNearby(){
   inOutdoorFarmTrial({room:roomKey(),x,y});
 }
 function walkToOutdoorFarm(){
+ if(inDetention()){tell('当前在羁押区。');return}
  if(indoor()){tell('请先走出建筑，室外示范田在原乡村步道旁。');return}
+ if(paused()||passage||bridgeRide||cab)return;
+ if(Math.hypot(x-outdoorFarmTrial.x,y-outdoorFarmTrial.y)>12000){
+  if(car){setCar(false);if(car)return}
+  stop();clearInput();setWaypoint(null);
+  const farm=address(outdoorFarmTrial.city,10);
+  openTransit({name:'喜乐城农场 · 室外小麦示范田接驳',i:farm.i,j:farm.j,door:farm.id},'shuttle');return
+ }
  plan('',outdoorFarmTrial.x,outdoorFarmTrial.y)
 }
 async function outdoorFarmDialog(){

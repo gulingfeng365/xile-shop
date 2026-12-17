@@ -52,7 +52,10 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
  if(data.farmTrial&&city===0){
   const demo=card('农场展示台 · 小麦示范田','只在隔离试玩开放。到一楼展示台旁播种或收获，不涉及土地买卖。');
   const {plot,plotSite,seed,outdoor}=data.farmTrial;
-  if(outdoor)button(demo,'步行去室外小麦示范田',()=>{dialog.close();travel({field:outdoor.id})});
+  if(outdoor){
+   el(demo,'p','远处先乘原有接驳到农场门口；到站后点「室外小麦示范田」，沿路步行到田边。');
+   button(demo,'去室外小麦示范田',()=>{dialog.close();travel({field:outdoor.id})});
+  }
   if(plot&&plotSite&&plotSite!==indoorFarmTrialId){
    el(demo,'p','这一批小麦种在室外，请回室外示范田查看和收获。');
   }else if(plot){

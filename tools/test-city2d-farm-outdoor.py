@@ -39,11 +39,15 @@ def verify(page, touch):
     owned = command(wheat.get_by_role("button", name="购买 ·", exact=False), "shop")
     deposit = owned["account"]["deposit"]
     assert owned["me"]["bag"]["10"] == 1
-    press(panel.get_by_role("button", name="步行去室外小麦示范田", exact=True))
+    press(panel.get_by_role("button", name="去室外小麦示范田", exact=True))
+    page.wait_for_selector('#game[data-near="district-0-10"]', timeout=120000)
+    door_xy = tuple(int(game.get_attribute("data-"+axis)) for axis in ("x","y"))
+    button = page.locator('[data-place="farm-trial-outdoor"]')
+    press(button)
     page.wait_for_function("game.dataset.farmSite==='plot-ginkgo-1440' && game.dataset.route==='idle'", timeout=120000)
     x, y = [int(game.get_attribute("data-"+axis)) for axis in ("x","y")]
     assert 7893185 <= x <= 7893395 and 8350937 <= y <= 8351048, (x, y)
-    button = page.locator('[data-place="farm-trial-outdoor"]')
+    assert (x,y) != door_xy
     press(button)
     modal = page.locator("#placeNote")
     sown = command(modal.get_by_role("button", name="播种一份小麦", exact=True), "farmTrial", "sow")
