@@ -1,4 +1,4 @@
-import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
+import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator} from './city2d-traffic.js';
 
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
@@ -120,10 +120,11 @@ export function createAmbientMotion(){
    const back=dx*entry.body.c+dy*entry.body.s;
    const ratio=Math.min(1,dt*260/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
+   const lane=verticalLaneInterpolator(world,current,wanted);
    const at=f=>{
     if(f===0)return current;
     if(f===1)return wanted;
-    return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,
+    return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f),
      spin:Number.isFinite(current.spin)&&Number.isFinite(wanted.spin)?current.spin+f*(wanted.spin-current.spin):wanted.spin}
    };
    let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;

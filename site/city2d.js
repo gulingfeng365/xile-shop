@@ -1485,7 +1485,7 @@ function draw(t){
    }
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
    canvas.dataset.couriers=onScreenRuns;
-   const scheduled=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime),scenes,closures);
+   const scheduled=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime,world),scenes,closures);
    const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
@@ -1510,7 +1510,7 @@ function draw(t){
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
-   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,roadTime,localRoadBody,forcedStop),
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,roadTime,localRoadBody,forcedStop,world),
     roadTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();

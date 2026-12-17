@@ -232,12 +232,47 @@ export function responseTraffic(vehicles,scenes,closures=[]){
  return results
 }
 
+// Consume the same vertical lane as street paint and nominal traffic at the
+// accepted queue distance. Neither a queue nor its release puts the car on a
+// straight chord through a bend. Horizontal/ramp/transit paths keep their
+// separate surveyed or analytic geometry.
+function curvedQueuePose(world,car,y){
+ if(car.axis!==1||!/^v[0-9]/.test(car.route)||!world?.at)return null;
+ const col=Number(car.route.slice(1).split('/')[0]),anchor=col*840+420;
+ const tile=world.at(anchor,y);
+ const usable=t=>t&&!t.lake&&!t.avenue&&!t.network?.spine&&!t.network?.tunnel&&
+  !t.place?.promenade&&!t.network?.closed;
+ if(!usable(tile))return null;
+ const v=y-tile.y,d=car.d;
+ const x=tile.x+roadCenter(tile,v)-d*localLane/2;
+ const left=world.at(anchor,y-4),right=world.at(anchor,y+4);
+ const sample=(at,t)=>usable(t)?t.x+roadCenter(t,at-t.y):tile.x+roadCenter(tile,at-tile.y);
+ const rise=sample(y+4,right)-sample(y-4,left);
+ return {x,y,angle:Math.atan2(d*8,d*rise),bends:!!(tile.place?.bend||left?.place?.bend||right?.place?.bend)}
+}
+
+// When resuming after a blockage, interpolate progress and small real offsets
+// along the surveyed lane, not a chord to the now-distant timetable target.
+export function verticalLaneInterpolator(world,from,to){
+ if(!from||!to||from.route!==to.route||from.d!==to.d||
+    !Number.isFinite(from.y)||!Number.isFinite(to.y)||Math.abs(to.y-from.y)>840)return null;
+ const a=curvedQueuePose(world,to,from.y),b=curvedQueuePose(world,to,to.y);
+ if(!a||!b||!a.bends&&!b.bends||Math.abs(a.x-from.x)>18||Math.abs(b.x-to.x)>18)return null;
+ const delta=(x,y)=>Math.atan2(Math.sin(x-y),Math.cos(x-y));
+ const aYaw=delta(from.angle,a.angle),bYaw=delta(to.angle,b.angle);
+ return f=>{
+  const y=from.y+(to.y-from.y)*f,pose=curvedQueuePose(world,to,y);
+  if(!pose)return null;
+  return {x:pose.x+(from.x-a.x)*(1-f)+(to.x-b.x)*f,y,angle:pose.angle+aYaw*(1-f)+bYaw*f}
+ }
+}
+
 // Keep the same vehicle when a temporary hold outlasts its normal timetable.
 // Positions here are distances along an approach relative to the crossing.
 // The projection only materialises lanes within the visible street blocks.
 export function junctionTraffic(){
  const queues=new Map(),diverted=new Map();
- return function apply(cars,rules,time){
+ return function apply(cars,rules,time,world){
   for(const [id,until] of diverted)if(time>until)diverted.delete(id);
   const visible=new Map();
   for(const {node,lights,mode} of rules.values()){
@@ -287,8 +322,12 @@ export function junctionTraffic(){
      const room=Math.max(0,limit-entry.pos);
      entry.speed=Math.min(202,entry.speed+300*dt,Math.sqrt(560*room));
      entry.pos+=Math.min(room,dt*entry.speed);
-     result.push({...car,[u]:node[u]+d*entry.pos,[v]:node[v]+(axis?-1:1)*d*(car.offset??localLane/2),
-      brake:room<35,stopped:false,spin:entry.pos/8});
+     const longitudinal=node[u]+d*entry.pos;
+     const curve=curvedQueuePose(world,car,longitudinal);
+     const pose=curve?{x:curve.x,y:curve.y,angle:curve.angle}:{
+      [u]:longitudinal,[v]:node[v]+(axis?-1:1)*d*(car.offset??localLane/2)
+     };
+     result.push({...car,...pose,brake:room<35,stopped:false,spin:entry.pos/8});
      lead=entry
     }
     while(lane[0]?.pos>450)lane.shift()
@@ -443,7 +482,7 @@ function passageDelay(route){
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
- return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null)=>{
+ return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world)=>{
   if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}
   const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
   if(last!=null&&time<last-1){tracked.clear()}
@@ -511,7 +550,10 @@ export function createRoadClearance(){
    // A delayed frame must not tunnel through a player between two clear poses.
    if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt});output.push(prior);continue}
    const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
-   const next=ratio===1?v:{...v,x:prior.x+dx*ratio,y:prior.y+dy*ratio,angle:prior.angle,spin:prior.spin};
+   const lane=verticalLaneInterpolator(world,prior,v);
+   const at=f=>({...prior,...(lane?.(f)??{x:prior.x+dx*f,y:prior.y+dy*f})});
+   const point=ratio===1?v:at(ratio);
+   const next=ratio===1?v:{...v,x:point.x,y:point.y,angle:point.angle,spin:prior.spin};
    const nearSweep=blockers.filter(b=>Math.max(prior.x,next.x)>b.x-530&&Math.min(prior.x,next.x)<b.x+530&&
     Math.max(prior.y,next.y)>b.y-530&&Math.min(prior.y,next.y)<b.y+530);
    const contact=nearSweep.length?roadVehicleContact(nearSweep,footprint(prior),footprint(next)):null;
@@ -521,11 +563,11 @@ export function createRoadClearance(){
     // magic shift sideways. Restrict the angular basis to the same lane.
     for(let n=0;n<9;n++){
      const f=(lo+hi)/2;
-     const point={...prior,x:prior.x+dx*f,y:prior.y+dy*f};
+     const point=at(f);
      const candidate=roadVehicleContact(nearSweep,footprint(prior),footprint(point));
      if(candidate){hi=f;first=candidate}else lo=f
     }
-    const held={...prior,x:prior.x+dx*lo,y:prior.y+dy*lo,brake:true,hazard:false};
+    const held={...at(lo),brake:true,hazard:false};
     hold(held,first,entry,v);continue
    }
    const held=ratio<1;
