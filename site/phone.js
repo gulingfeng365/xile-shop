@@ -1,4 +1,5 @@
 /* 喜乐游戏手机。桌面、通讯录与便笺不发出 API 请求。 */
+import {bindPhoneOwnCallReceipt} from './phone-own-call-receipt.js?v=official-call-r1';
 (() => {
   'use strict';
   const by=id=>document.getElementById('phone-'+id);
@@ -75,7 +76,7 @@
       by('route-open').href=route.href;by('route-open').textContent='前往'+route.title+' ↗';
       if(by('route-arena'))by('route-arena').hidden=current.app!=='shop';
     }
-    if(key==='police')readPolice();
+    if(key==='police')void ownCall.refresh();else ownCall.clear();
     if(key==='telecom'){
       const spec=entryParts[current.entry]||entryParts.handset;
       by('telecom-title').textContent=spec.title;
@@ -87,64 +88,17 @@
       views[key]?.querySelector(selectors[key])?.focus({preventScroll:true});
     }
   }
-  let policeRead=0;
-  const reportRequests=new Map();
-  async function readPolice(message){
-    const serial=++policeRead,status=by('police-status'),list=by('police-events');
-    if(!message)status.textContent='正在查看现场事件…';
-    try{
-      const response=await fetch('/api/world/society?feed=police',{cache:'no-store'});
-      if(!response.ok)throw Error('共享世界未开放或尚未登录');
-      const data=await response.json();
-      if(serial!==policeRead)return;
-      status.textContent=message||(data.paused?'世界时钟已暂停':!data.atScene?'请先在地图里走到事发地点。':
-        data.reports.length?'法典版本 '+data.revision:'附近没有可以提交的事件。');
-      list.replaceChildren();
-      for(const call of data.invitations||[]){
-        if(!message&&!data.paused)status.textContent='法院邀请你核实到案情况';
-        const row=document.createElement('article'),label=document.createElement('p'),actions=document.createElement('div');
-        label.textContent='第 '+call.number+' 号案 · 你是否亲眼看到当事人主动停下配合？请在宣判前答复。';
-        actions.className='phone-actions';
-        for(const confirm of [true,false]){
-          const button=document.createElement('button');
-          button.textContent=confirm?'确认作证':'谢绝作证';
-          if(!confirm)button.className='phone-quiet';
-          button.disabled=data.paused;
-          button.onclick=async()=>{
-            for(const b of actions.children)b.disabled=true;
-            try{
-              const response=await fetch('/api/world/society',{method:'POST',headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({type:'legal',op:'testify',number:call.number,confirm,request:crypto.randomUUID()})});
-              const result=await response.json();
-              await readPolice(response.ok?result.me.history[0]:result.error||'提交失败');
-            }catch{await readPolice('未能确认结果，请刷新查看。')}
-          };
-          actions.append(button);
-        }
-        row.append(label,actions);list.append(row);
-      }
-      for(const event of data.reports){
-        const row=document.createElement('article'),name=document.createElement('p'),button=document.createElement('button');
-        const rule=data.statutes.find(s=>s.id===event.law);
-        name.textContent=event.detail+(event.reported?' · 已受理':!event.enabled||!rule?.enabled?' · 无生效条文':'');
-        button.textContent='报警';button.disabled=!!event.reported||data.paused;
-        button.onclick=async()=>{
-          button.disabled=true;
-          let request=reportRequests.get(event.number);
-          if(!request){request=crypto.randomUUID();reportRequests.set(event.number,request)}
-          try{
-            const response=await fetch('/api/world/society',{method:'POST',headers:{'Content-Type':'application/json'},
-              body:JSON.stringify({type:'legal',op:'report',number:event.number,request})});
-            const result=await response.json();
-            if(response.status<500)reportRequests.delete(event.number);
-            await readPolice(response.ok?'已受理，警员出勤':result.error||'接警服务暂不可用');
-          }catch{status.textContent='请求暂未完成，可以重试。';button.disabled=false}
-        };
-        row.append(name,button);list.append(row);
-      }
-    }catch(error){if(serial===policeRead)status.textContent=error.message}
-  }
-  by('police-refresh').addEventListener('click',()=>readPolice());
+  // A standalone handset has no live map position. It reads the saved
+  // receipt only; any new scene report must be made from the game world.
+  const ownCallActive=()=>!locked&&current.app==='police'&&!document.hidden&&document.hasFocus();
+  const ownCall=bindPhoneOwnCallReceipt({status:by('own-call-status'),result:by('own-call-result'),
+    button:by('own-call-refresh'),active:ownCallActive});
+  const renewOwnCall=()=>{if(ownCallActive())void ownCall.refresh()};
+  document.addEventListener('visibilitychange',()=>{ownCall.clear();renewOwnCall()});
+  window.addEventListener('blur',ownCall.clear);
+  window.addEventListener('focus',renewOwnCall);
+  window.addEventListener('pagehide',ownCall.clear);
+  window.addEventListener('pageshow',e=>{if(e.persisted)renewOwnCall()});
   function stopWatching(){if(watch){watch.disconnect();watch=null;}}
   // Only replace a number we filled ourselves and that has not subsequently been edited.
   // Keep both fields in sync; never redirect a draft, an active call or a manual entry.
