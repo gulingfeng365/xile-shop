@@ -158,6 +158,9 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
   }catch(e){note(e.message,true)}
  });
  function revoke(message){revoked=blocked=true;purgeDrafts();note(message,true)}
+ // Leaving the view is not proof of revocation. A late response can confirm
+ // the server write without updating this screen or deleting another tab's draft.
+ function outside(){blocked=true;if(d.open)d.close()}
  const submit=btn(foot,'确认装修',async()=>{
   if(blocked)return;
   const error=validate(plan);if(error)return note(error,true);
@@ -169,14 +172,19 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
    const result=await response.json();
    if(!response.ok){
     pending=null;
+    if([401,403].includes(response.status))return revoke('租约或登录已失效，已清除旧草稿。');
     if(response.status===409){
      blocked=true;
+     if(result.code==='layout-scope')return revoke('租约已变更，已清除旧草稿。');
+     if(!canUse())return outside();
      let same;
-     try{same=canUse()&&await checkScope()}catch(e){
+     try{same=await checkScope()}catch(e){
       if(e.status===401||e.status===403||e.status===404)return revoke('租约已失效，已清除旧草稿。')
+      if(!canUse())return outside();
       return note('当前租约暂无法核验，请重新进屋查看。未重发本次提交。',true)
      }
-     if(!same||!canUse())return revoke('租约已变更，已清除旧草稿。')
+     if(!same)return revoke('租约已变更，已清除旧草稿。');
+     if(!canUse())return outside();
      try{
       localStorage.setItem(conflictKey,JSON.stringify({base,plan}));
       note('同一租约的版本有冲突 · 退出同步后可合并草稿',true)
@@ -184,8 +192,9 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
     }else note(result.error||'保存失败',true);
     return
    }
+   if(typeof result.layoutScope==='string'&&result.layoutScope!==layoutScope)return revoke('租约已变更，已清除旧草稿。');
+   if(!canUse())return outside();
    const saved=readReply(result);
-   if(!canUse()||typeof result.layoutScope==='string'&&result.layoutScope!==layoutScope)return revoke('租约已变更，已清除旧草稿。');
    if(!saved){blocked=true;return note('无法核对保存回执 · 退出后请重新读取装修。',true)}
    try{
     localStorage.removeItem(conflictKey);

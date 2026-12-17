@@ -5,7 +5,7 @@ import vm from 'node:vm';
 process.env.CITY_NATIONAL='1';
 const {apartment,wards}=await import('../site/city2d-atlas.js');
 const {generate,rect}=await import('../site/city2d-build-model.js');
-const {fetchHomeInterior,homeInterior,homeBuildEndpoint,localHomeLease,readHome,freeHomeChange,openHomeEditor}=await import('../site/city2d-home-interior.js');
+const {fetchHomeInterior,homeInterior,homeBuildEndpoint,localHomeLease,readHome,freeHomeChange,openHomeEditor,homeDraftPrefix}=await import('../site/city2d-home-interior.js');
 const app=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const noPaint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{
  get:(o,k)=>o[k]??(()=>{})
@@ -160,6 +160,43 @@ test('revoked formal layout freezes stale draft while same-lease conflicts remai
     assert.equal(store.size,0);assert.equal(writes,1);
    }
    d.button('退出').onclick();assert.equal(dialog(),undefined);
+  }
+ }finally{globalThis.fetch=original}
+});
+
+test('finishing a request after room switch keeps only the original lease draft unless authority rejects it',async()=>{
+ const original=globalThis.fetch;
+ try{
+  for(const scenario of ['saved','same-scope-conflict','layout-scope','sign-out','forbidden']){
+   const {store,dialog}=editorDom(),prefix=homeDraftPrefix(binding,snapshot.layoutScope);
+   let live=true,writes=0,reads=0;
+   const other=homeDraftPrefix({...binding,scope:'b'.repeat(64)},'d'.repeat(64))+'0.甲.auto';
+   store.set(other,'same browser, unrelated account or lease');
+   store.set(prefix+'2.乙.auto','newer work from another tab of the same lease');
+   globalThis.fetch=async(_,options)=>{
+    if(options.method==='POST'){
+     writes++;
+     if(scenario==='same-scope-conflict')return new Response('{}',{status:409});
+     live=false;
+     const patch={saved:[200,{...snapshot,revision:1,plan:JSON.parse(options.body).plan}],
+      'layout-scope':[409,{code:'layout-scope'}], 'sign-out':[401,{}],forbidden:[403,{code:'lease'}]};
+     const [status,body]=patch[scenario];return new Response(JSON.stringify(body),{status});
+    }
+    reads++;live=false;
+    return new Response(JSON.stringify({...snapshot,revision:2}));
+   };
+   openHomeEditor(snapshot,binding,ordinary,'公寓',()=>live,()=>assert.fail('old response must not project into other room/tab'));
+   const d=dialog();moveAndRotate(d);
+   assert.equal(store.size,3,scenario);
+   await d.button('确认装修').onclick();
+   assert.equal(writes,1,scenario);
+   assert.equal(reads,scenario==='same-scope-conflict'?1:0,scenario);
+   assert.equal(store.get(other),'same browser, unrelated account or lease',scenario);
+   if(scenario==='saved'||scenario==='same-scope-conflict'){
+    assert.equal(store.size,3,scenario);assert.equal(dialog(),undefined,scenario);
+   }else{
+    assert.equal(store.size,1,scenario);assert.equal(d.button('确认装修').disabled,true);
+   }
   }
  }finally{globalThis.fetch=original}
 });
