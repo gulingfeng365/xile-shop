@@ -53,6 +53,7 @@ import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
+import {songzeTeaRoom,nearbySongzeRailLastMile} from './city2d-g102-last-mile.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
@@ -4859,7 +4860,12 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    tripApproval.close();if(autoTrip)cancelAutoTrip();guideWalkingDestination(name,px,py)
   };
   if(noRoute){
-   tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested);
+   const last=nearbySongzeRailLastMile({world,here:{x,y},target:destination,walkable:(u,v)=>walkable(u,v,0)});
+   tripSummary.textContent=last?
+    '当前位置：'+cityNames[last.fromCity]+'；目的地：'+cityNames[last.toCity]+'。'+
+    '没有可自动接续的跨城路线。可自行到'+last.fromStation+'办理 '+last.manualLine+
+    '；从'+last.toStation+'出站后，到'+name+'的末段步行约 '+Math.round(metresFor(last.walkUnits))+' 米。':
+    unboardedTripCaption(name,plan.kind,busRequested);
    if(!tripApproval.open)tripApproval.showModal();
    return
   }
@@ -5239,6 +5245,10 @@ function destinationEntries(){
  if(book.home)rows.push({key:'home:registered',name:book.home.name,near:[book.home.x,book.home.y],
   detail:'我的住所',aliases:['家','回家'],point:()=>[book.home?.x,book.home?.y]});
  else door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
+ const tea=()=>songzeTeaRoom(world,(u,v)=>walkable(u,v,0));
+ const teaRoom=tea();
+ if(teaRoom)rows.push({key:'door:'+teaRoom.id,name:teaRoom.name,near:teaRoom.point,
+  detail:'松泽市 · 茶岭西路公共门口',aliases:teaRoom.aliases,city:teaRoom.city,point:()=>tea()?.point});
  const descriptors=[...landmarks,...schools];
  for(const q of descriptors)rows.push({key:'door:'+q.id,name:q.name,near:[q.i*width+420,originY(q.j)+360],
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
