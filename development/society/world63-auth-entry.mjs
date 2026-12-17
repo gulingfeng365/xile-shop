@@ -40,11 +40,18 @@ async function readAdmission(env,user,reason){
  {headers});
 }
 async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead){
- const authority=await readAuthority(env,user);
+ let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):unavailable();
  }
  const {state,version}=await readState(env.XILE_DB);
+ // The D1 head can advance between authority and the batched state read.
+ // Refresh authority once only when the snapshot was provably newer.
+ // An older snapshot, invalid state or another change still fails closed.
+ if(version>authority.world.version){
+  authority=await readAuthority(env,user);
+  if(!authority.ok)return unavailable();
+ }
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
     !validWorld63(state))
   return unavailable();

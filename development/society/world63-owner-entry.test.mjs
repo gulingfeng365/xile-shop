@@ -121,6 +121,31 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(crop.me.farmTrial,undefined);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   assert.equal(snapshot.officialBackpackAvailable,true);
+  // A different command can advance the head between the authority probe and
+  // the consistent snapshot read. GET may retry authority once, never write.
+  const prepare=XILE_DB.prepare;
+  let probes=0, busyHead=false;
+  XILE_DB.prepare=sql=>{
+   const stmt=prepare(sql);
+   if(!sql.includes('AS processed_ms'))return stmt;
+   return {...stmt,bind(...args){
+    const bound=stmt.bind(...args);
+    return {...bound,first(){
+     probes++;
+     if(probes>1&&busyHead)db.prepare('UPDATE society_world SET version=version+1 WHERE singleton=1').run();
+     const row=bound.first();
+     if(probes===1)db.prepare('UPDATE society_world SET version=version+1 WHERE singleton=1').run();
+     return row;
+    }};
+   }};
+  };
+  const concurrent=await (await req(api)).json();
+  assert.equal(concurrent.worldVersion,8);assert.equal(probes,2);
+  assert.equal(concurrent.account.deposit,2000);
+  probes=0;busyHead=true;
+  assert.equal((await req(api)).status,503);
+  assert.equal(probes,2);
+  XILE_DB.prepare=prepare;
   const inventory=await (await req(bag+'?uid='+fresh.id)).json();
   assert.deepEqual(inventory,{source:'official-owned-sku',access:'read-only',items:[{id:'apple',name:'苹果',quantity:3}],truncated:false});
   assert.equal((await req(bag,{token:fresh.token})).status,409);
