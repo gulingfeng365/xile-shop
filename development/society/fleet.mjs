@@ -1,5 +1,5 @@
 import {catalog} from '../../site/city2d-catalog.js';
-import {permitted,fleet,jobs,badges,quoteCar,usedValue,secondHand} from '../../site/city2d-fleet.js';
+import {permitted,fleet,jobs,fleetPlate,parseFleetPlate,quoteCar,usedValue,secondHand} from '../../site/city2d-fleet.js';
 import {resident,towns} from '../../site/city2d-jobs.js';
 import {access} from './weather.mjs';
 const available=f=>f.open&&!f.sealed;
@@ -85,23 +85,47 @@ export function progressRides(s,now,log){
   p.history.unshift(r.title+' · 对方已签收，运费待领取');p.history.length=Math.min(p.history.length,12)
  }
 }
+function* savedPlateRows(s){
+ for(const actor of Object.values(s.people??{}))if(actor.caravan)yield actor.caravan;
+ for(const area of s.districts??[])for(const item of area.preowned??[])yield item
+}
+function hasPlate(s,plate,except){
+ for(const holder of savedPlateRows(s))if(holder!==except&&holder.plate===plate)return true;
+ return false
+}
+function nextPlate(s,city,d,check){
+ let count=d.licenses===undefined?0:d.licenses;
+ check(Number.isSafeInteger(count)&&count>=0&&!!fleetPlate(city,1),'上牌号段不可用，请联系车行核验');
+ for(const holder of savedPlateRows(s)){
+  const parsed=parseFleetPlate(holder.plate);
+  if(parsed?.city===city)count=Math.max(count,parsed.number)
+ }
+ const plate=fleetPlate(city,count+1);
+ check(plate,'上牌号段已满，暂不能办理');
+ return {plate,number:count+1}
+}
 export function fleetAct(s,p,a,check,log){
  const {caravan:car,ride}=p;
  const authorize=model=>check(permitted(model,p,s.firms[p.firm]),'当前身份无权购买、租借或运营该特种车辆');
  if(a.type==='buyUsed'){
   const d=s.districts[a.city];
   check(!car&&Number.isInteger(a.city)&&d&&available(s.firms[a.city*12+8]));
-  const index=d.preowned?.findIndex(q=>q.listing===a.listing);
-  check(index>=0,'此车已售出或下架');
-  const title=d.preowned[index],q=secondHand(title,s.now);
+  const matches=d.preowned?.filter(q=>q.listing===a.listing)??[];
+  check(matches.length===1,'此车已售出、下架或库存须核验');
+  const title=matches[0],index=d.preowned.indexOf(title),q=secondHand(title,s.now);
   check(q.total===a.price,'二手车报价已变化，请重新确认');
   authorize(title.model);
+  const existing=parseFleetPlate(title.plate);
+  check(!title.plate||existing?.city===a.city&&!hasPlate(s,title.plate,title),'此车原牌须核验，暂不能过户');
+  // Historical used lots did not save plates. The first successful transfer
+  // after the fix issues one new plate only for those unnumbered titles.
+  const replacement=existing?null:nextPlate(s,a.city,d,check);
   d.preowned.splice(index,1);
   d.dealer+=q.asking;s.treasury+=q.transfer+q.insurance;
-  d.licenses++;
-  const {listing,...history}=title;
+  if(replacement)d.licenses=replacement.number;
+  const {listing,plate:original,legacyPlateUnknown,...history}=title;
   p.caravan={...history,city:a.city,deliveries:0,income:0,basis:Math.floor(q.asking*.95),
-   paid:q.total,plate:badges[a.city]+'·'+String(d.licenses).padStart(5,'0'),
+   paid:q.total,plate:replacement?.plate??original,
    insuredUntil:q.insurance?s.now+365*86400000:title.insuredUntil};
   return [-q.total,'二手车已过户 · '+p.caravan.plate]
  }
@@ -113,8 +137,9 @@ export function fleetAct(s,p,a,check,log){
   const f=s.firms[a.city*12+8],invoice=quoteCar(a.model);
   const renting=a.type==='rentCar',charge=renting?invoice.daily:invoice.total;
   check(available(f)&&a.price===charge,'报价已更新或车行暂停营业');
-  d.licenses=(d.licenses||0)+1;
-  p.caravan={city:a.city,plate:badges[a.city]+'·'+String(d.licenses).padStart(5,'0'),model:a.model,
+  const fresh=nextPlate(s,a.city,d,check);
+  d.licenses=fresh.number;
+  p.caravan={city:a.city,plate:fresh.plate,model:a.model,
    deliveries:0,condition:100,income:0,purchased:s.now,invoice,
    ...(renting?{rentedUntil:s.now+86400000}:{insuredUntil:s.now+365*86400000})};
   if(renting)f.cash+=charge;
@@ -137,12 +162,15 @@ export function fleetAct(s,p,a,check,log){
   check(available(f)&&Number.isSafeInteger(a.minimum)&&price>=a.minimum,'估价发生变化，请重新确认');
   if(car.invoice){
    check(d.dealer>=price,'车行资金不足');
+   const parsed=parseFleetPlate(car.plate);
+   check(!parsed||parsed.city===car.city&&!hasPlate(s,car.plate,car),'此车原牌须核验，暂不能转让');
    d.dealer-=price;
    // A local lot retains the last twelve vehicles. No previous actor,
    // account, plate, earnings or order details are published.
    d.nextListing=(d.nextListing||0)+1;
    (d.preowned??=[]).unshift({listing:d.nextListing,model:car.model,condition:car.condition,
     insuredUntil:car.insuredUntil,purchased:car.purchased,invoice:car.invoice,basis:car.basis,
+    ...(parsed?{plate:car.plate}:{legacyPlateUnknown:true}),
     priorTrips:(car.priorTrips||0)+car.deliveries,deliveries:0});
    if(d.preowned.length>12)d.preowned.pop()
   }else{check(f.cash>=price);f.cash-=price}
