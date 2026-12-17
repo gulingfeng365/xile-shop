@@ -11,7 +11,11 @@ parser.add_argument('--integrated', action='store_true',
                     help='emit the combined module beside development/society/entry.mjs')
 parser.add_argument('--national-route-candidate', action='store_true',
                     help='enable the 63-city shell in the integrated candidate only; does not deploy')
+parser.add_argument('--world63-readonly', action='store_true',
+                    help='emit a standalone read-only preflight artifact with a disjoint asset namespace')
 args = parser.parse_args()
+if args.world63_readonly and (args.integrated or args.national_route_candidate):
+    parser.error('--world63-readonly has its own restricted entry')
 integrated = args.integrated
 if args.national_route_candidate and not integrated:
     parser.error('--national-route-candidate requires the shared-world integrated entry')
@@ -24,13 +28,21 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
                      r'\1?v=r78', content)
-    if args.national_route_candidate and name == 'open-world.html':
+    if args.world63_readonly and name == 'city2d.html':
+        continue
+    if (args.national_route_candidate or args.world63_readonly) and name == 'open-world.html':
         if content.count('<html data-module="open-world" ') != 1:
             raise ValueError('national route shell markup changed')
         content = content.replace('<html data-module="open-world" ',
                                   '<html data-module="open-world" data-nation="63" ', 1)
     if name in ('city2d.html','open-world.html') and not integrated:
         content = content.replace('<body>', '<body data-static-map>')
+    if args.world63_readonly:
+        content = re.sub(r'''(["'])/(city2d[.a-z-]+\?v=r78)(?=["'])''',
+                         r'\1/world63-assets/\2', content)
+        if name == 'open-world.html':
+            content = content.replace('</head>', '<link rel="stylesheet" href="/world63-assets/preflight.css"><script type="module" src="/world63-assets/preflight.js"></script></head>', 1)
+            content = content.replace('<a href="/">回首页 ↗</a>', '<output id="world63-authority" role="status">正在核对正式世界快照…</output>', 1)
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():
@@ -38,9 +50,16 @@ for asset, encoded in assets.items():
         continue
     code = gzip.decompress(base64.b64decode(encoded)).decode()
     for specifier in re.findall(r'''(?:from\s*|import\s*\()\s*['"]([./a-z0-9-]+\.m?js)(?:\?[^'"]*)?['"]''', code):
-        needed = '/' + specifier.removeprefix('./').removeprefix('/')
+        needed = '/' + specifier.removeprefix('./').removeprefix('/world63-assets/').removeprefix('/')
         if needed.startswith('/city2d') and needed not in assets:
             raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
+if args.world63_readonly:
+    for filename in ('preflight.js','preflight.css'):
+        body = (site.parent / 'development' / 'society' / 'world63-assets' / filename).read_bytes()
+        assets['/' + filename] = base64.b64encode(gzip.compress(body,mtime=0)).decode()
+    print('const files = '+json.dumps(assets)+';')
+    print("import {world63Entry} from './world63-entry.mjs'; export default world63Entry(files);")
+    raise SystemExit(0)
 print('const files = '+json.dumps(assets)+';')
 print("""
 const assets = {

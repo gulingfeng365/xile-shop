@@ -1,0 +1,2 @@
+#world63-authority {max-width:33rem;color:#effcef;font-size:.875rem;overflow-wrap:anywhere}
+body[data-static-map] :is(#wallet,#streetPhone,#npcOpen,#civic,#publicWorks,#grow,#everyday,#meet,#eyeToggle,#airportLink,#armoryOpen,#vehicle) {display:none!important}
