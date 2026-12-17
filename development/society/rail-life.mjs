@@ -5,7 +5,7 @@ import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
-import {railMotionProtocol} from '../../site/city2d-rail-resume.js';
+import {railMotionProtocol,legacyRailArrival} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
@@ -85,7 +85,7 @@ function railInProgress(journey,worldNow,clock){
  if(!journey)return false;
  return journey.motionProtocol?!validMotion(clock)||clock.motionMs<journey.arriveMotion:journey.until>worldNow;
 }
-export function railAction(s,p,a,check,spot,clock=null){
+export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
  if(a.op==='lighter'||a.op==='matches'){
   const lighter=a.op==='lighter',cost=lighter?5:1;
   check(!p[a.op],'还有可用的点火工具');
@@ -165,6 +165,17 @@ export function railAction(s,p,a,check,spot,clock=null){
   }
   journey.scene=n.last;journey.action=n.action;
   return [0,n.last]
+ }
+ if(a.op==='legacyArrive'){
+  const line=trains.find(q=>q.name===a.line);
+  const saved=legacyRailArrival(journey,line,clock);
+  check(saved?.ready&&saved.from===a.from&&saved.to===a.to&&saved.departedAt===a.departedAt,'未找到已到期限的原铁路行程');
+  check(boardReceipt&&boardReceipt.world_ms===saved.departedAt&&typeof boardReceipt.request_id==='string','未核对到原检票回执');
+  const entry={line:saved.line,from:saved.from,to:saved.to,departedAt:saved.departedAt,arrivedAt:saved.until,
+   legacyBoardReceipt:boardReceipt.request_id,generation:p.generation??0};
+  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
+  delete p.railJourney;
+  return [0,'旧铁路行程已在 '+saved.to+' 确认到站。'];
  }
  if(a.op==='arrive'){
   check(journey?.line===a.line,'车次不匹配');

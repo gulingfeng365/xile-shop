@@ -144,7 +144,21 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const formalEmployee=env[existingWorld63]===true&&command.type==='pay'?s.people[user]:null;
     const formalBefore= formalEmployee?.work?{firm:formalEmployee.firm,role:formalEmployee.role,
      done:formalEmployee.work.done,elapsed:formalEmployee.work.elapsed,escrow:formalEmployee.work.escrow}:null;
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock);
+    let railBoardReceipt=null;
+    if(command.type==='railLife'&&command.op==='legacyArrive'){
+     const saved=s.people[user]?.railJourney;
+     if(env[existingWorld63]===true&&saved&&!saved.motionProtocol&&saved.line===command.line&&
+       saved.from===command.from&&saved.to===command.to&&Number.isSafeInteger(saved.departedAt)&&saved.departedAt===command.departedAt&&now>=saved.until){
+      // Only committed, zero-fee board commands of the same authenticated actor and snapshot.
+      const proofs=(await query(`SELECT request_id,command,world_ms FROM society_receipts
+       WHERE actor=? AND world_ms=? AND delta=0 AND version<=?
+       AND CASE WHEN json_valid(command) THEN json_extract(command,'$.type')='railLife' AND json_extract(command,'$.op')='board' ELSE 0 END
+       AND CASE WHEN json_valid(command) THEN json_extract(command,'$.line')=? AND json_extract(command,'$.from')=? AND json_extract(command,'$.to')=? ELSE 0 END
+       LIMIT 2`,user,saved.departedAt,row.version,saved.line,saved.from,saved.to).all()).results;
+      if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
+     }
+    }
+    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not

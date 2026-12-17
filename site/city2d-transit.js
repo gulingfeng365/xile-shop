@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
-import {railwayPassage,railwayElapsed} from './city2d-rail-resume.js';
+import {railwayPassage,railwayElapsed,legacyRailArrival} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -954,6 +954,27 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(!railwayPassage(auth,line,me?.generation)||railwayElapsed(auth,clock())===null)return false;
   const leg={line,from:auth.from,to:auth.to};
   verifiedRail.set(leg,{me});trip=[leg];ride({resumed:true});return !!trip
+ };
+ open.legacyRailChoice=(me,worldClock)=>legacyRailArrival(me?.railJourney,
+  connections.find(l=>l.name===me?.railJourney?.line),worldClock);
+ open.confirmLegacyRail=async(me,worldClock)=>{
+  const choice=open.legacyRailChoice(me,worldClock);
+  if(!enforcePlatforms||!choice?.ready||trip||pendingFlight||ordinaryPending||!departureReady()||!railLife)return null;
+  const {line,from,to,departedAt,until}=choice,generation=me.generation??0;
+  const destination=stops.get(to),mode=connections.find(q=>q.name===line)?.mode;
+  if(!destination||!['高铁','普通铁路'].includes(mode))return null;
+  ordinaryPending=true;
+  try{
+   const reply=await railLife({op:'legacyArrive',line,from,to,departedAt});
+   const current=railRecord?.();
+   const same=r=>r.generation===generation&&r.line===line&&r.from===from&&r.to===to&&r.departedAt===departedAt&&
+    r.arrivedAt===until&&typeof r.legacyBoardReceipt==='string';
+   if(reply?.me?.railHistory?.some(same)&&current?.railHistory?.some(same)&&
+      (me.cid==null||me.cid===current.cid)){
+    dialog.close();arrive(destination,mode);return {ok:true};
+   }
+   return {error:reply?.error||'未核对到原行程到站回执。'}
+  }finally{ordinaryPending=false}
  };
  function enterMetro2(auth,resumed){
   if(trip||pendingFlight||ordinaryPending||!auth||!metro2Link(auth.from,auth.to)||!Number.isFinite(auth.until)||!Number.isFinite(auth.depart)||
