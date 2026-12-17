@@ -1840,6 +1840,34 @@
       "issues": "不等于任意物品或全国全验。",
       "next": "保留现有限制，按共享交接继续其他独立事项。",
       "branch": "integration/xl-freedom-employment-and-market"
+    },
+    {
+      "id": "FREEDOM-LIFE-TELECOM-01",
+      "team": "LIFE",
+      "goal": "按已登记的本人所选副卡收发站内短信及独立扣费",
+      "branch": "integration/xl-freedom-secondary-sim-sms",
+      "commit": "f30fcdcb48b27bfca13655f2eaf19606c79ebd77",
+      "evidence": [
+        "两合成账号、实际登记和独立预付 SQLite、桌面发触屏收、丢回执重试只扣一次；回读 20 份文件完整。",
+        "https://github.com/gulingfeng365/xile-shop/commit/f30fcdcb48b27bfca13655f2eaf19606c79ebd77"
+      ],
+      "issues": "未接正式路由/收费或副卡语音；主卡路径保持。",
+      "parent": "XL-FREEDOM-01",
+      "priority": "P1",
+      "owner": "内部电话子代理 / SHARK接通",
+      "type": "开放世界升级",
+      "created": "2026-12-17T05:28:06.733Z",
+      "userRequirement": "复用真实运营商及卡号，让副卡也能用于游戏通信；不改生产。",
+      "scope": "隔离站内短信与逐卡预付，复用原身份和账本。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "acceptance": "两合成账号、实际登记和独立预付 SQLite、桌面发触屏收、丢回执重试只扣一次；回读 20 份文件完整。",
+      "state": "已验收",
+      "delivery": "已有内部子代理独立提供卡片候选，主代理已实际合验；原 Codex 未直送。",
+      "pr": null,
+      "next": "后续检查副卡语音的实际鉴权及媒体证明；尚不可公布上线。"
     }
   ],
   "programmes": {
