@@ -2703,6 +2703,24 @@ function boardPassenger(leg){
 const openTransit=transport({
  flight:command=>society.compete(command),
  atAirportGate:name=>inMetro()&&metro?.mode==='航空'&&metro.name===name&&near()==='service',
+ atTransitStop:station=>{
+  if(!station||car||cab||passage||bridgeRide)return false;
+  const stop=near();
+  if(inMetro())return metro?.name===station.name&&stop==='service';
+  if(indoor()||column(x)!==station.i||row(y)!==station.j)return false;
+  const key=world.at(x,y).key;
+  return stop===(key?'stop'+key:'bus')||stop==='tram-'+key||stop==='metro-'+key
+ },
+ guideToTransitStop:station=>{
+  if(indoor()){tell('请先出站，再按地图导航。');return}
+  const tile=world.at(station.i*width,originY(station.j));
+  const stop=station.mode==='航空'&&tile.stops['metro-'+tile.key]?'metro-'+tile.key:tile.key?'stop'+tile.key:'bus';
+  const point=street[stop];
+  if(point){
+   setWaypoint({name:station.name,x:point[0],y:point[1]});
+   tell('已标记 '+station.name+'，请自行前往。')
+  }
+ },
  passenger:boardPassenger,
  track(route){
   if(!route){

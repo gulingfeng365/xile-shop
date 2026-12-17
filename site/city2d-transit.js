@@ -124,7 +124,13 @@ export function boardableTransitLegs(legs,atAirportGate,isNational=national){
  if(air>0)return legs.slice(0,air);
  return atAirportGate(legs[0].from)?legs.slice(0,1):[];
 }
-export function transport({flight,atAirportGate=()=>false,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+// Airport-bound public transport must also be boarded at its real ground origin.
+export function airportGroundBoarding(legs,target,origin,atTransitStop,isNational=national){
+ if(!isNational||!legs.length||legs[0].line.mode==='航空')return true;
+ const airportBound=target?.mode==='航空'||legs.some(leg=>leg.line.mode==='航空');
+ return !airportBound||!!(origin&&atTransitStop(origin));
+}
+export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -226,14 +232,19 @@ export function transport({flight,atAirportGate=()=>false,track,passenger,railLi
    panel.lastChild.append(' → '+end)
   }
   const available=boardableTransitLegs(legList,atAirportGate);
-  if(available.length){
+  const origin=stops.get(legList[0].from);
+  const boardFromHere=()=>airportGroundBoarding(legList,stops.get(to),origin,atTransitStop);
+  if(available.length&&!boardFromHere()){
+   note('请先自行前往 '+legList[0].from+' 站，再乘地面交通去机场。');
+   if(origin&&guideToTransitStop)btn(panel,'导航到出发站',()=>{dialog.close();guideToTransitStop(origin)});
+  }else if(available.length){
    const firstAir=available[0].line.mode==='航空';
    const endsAtAirport=available.length<legList.length&&!firstAir;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
    btn(panel,firstAir&&national?'登机出发':endsAtAirport?'先乘车到机场':'上车出发',()=>{
     const confirmed=boardableTransitLegs(legList,atAirportGate);
-    if(!confirmed.length){plan(preferred);return}
+    if(!confirmed.length||!boardFromHere()){plan(preferred);return}
     trip=confirmed.slice();ride()
    }).className='primary';
   }else note('途经航空线路。请先到 '+legList[0].from+' 航站楼的登机口，再选择航班。');
@@ -591,6 +602,7 @@ export function transport({flight,atAirportGate=()=>false,track,passenger,railLi
     const row=add(panel,'div',q.name+' · '+(q.mode==='航空'?'机场':'高铁站'));
     row.style.borderColor=q.mode==='航空'?'#287574':'#336494';add(row,'br','');
     if(!national||q.mode!=='航空')btn(row,'接驳到'+q.name,()=>{shuttle(q)});
+    else if(guideToTransitStop)btn(row,'导航到机场',()=>{dialog.close();guideToTransitStop(q)});
     if(q.name!==from)btn(row,'规划到站路线',()=>{to=q.name;plan();panel.scrollTop=0})
    }
   }

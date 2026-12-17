@@ -24,6 +24,8 @@ with sync_playwright() as pw:
     assert p.locator("#lines [data-city]").count() == 63
     p.keyboard.press("Escape")
     assert p.locator("#airportLink").count() == 0
+    p.locator('#places [data-place="bus"]').click()
+    p.wait_for_function('game.dataset.near==="bus"&&game.dataset.route==="idle"')
     p.click("#mobility")
     p.locator('[aria-label="查找车站"]').fill("喜乐银杏机场")
     p.select_option("[aria-label=目的站]", label="喜乐银杏机场")
