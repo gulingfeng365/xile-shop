@@ -269,3 +269,7 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 [联合隔离候选 `2c67564`](https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24)（`integration/xl-freedom-lineage-and-book-reviews`）。SHARK 将既有成功「亲属／新角色」接续和世代编号写进同事务私有档案，在「我的」显示可核验时间与世代；原账户、资产、贷款和产权没有转移或复制，未确认、冻结、故障和重放均不新增。真实隔离 SQLite 定向 5/5；[触屏在原入口新建接续](https://chatgpt.com/library?file_id=libfile_4cb6f8e00a788191926d85cba4401223&account_id=personal) 后刷新可见，另账号不可见。冷归档读回一致；不补写死因或历史。
 
 内部文化子代理 `c5e1ac7` 合并；真实已购读者（排除作者）在原书架私存精确版本的书评，单独确认后才用自填笔名公开。未发布的新草稿不覆盖旧评；作者撤版后停公开书评，已购副本和私稿仍在，可撤回已公开评论。Worker／SQLite 定向 2/2，[触屏发评](https://chatgpt.com/library?file_id=libfile_b8dc5c6f68e88191b9f1c80858c5c9d2&account_id=personal)、[桌面读者看到](https://chatgpt.com/library?file_id=libfile_3445f04695ec8191ba8d86cdf37740bc&account_id=personal)；第三会话真实验证发布前、撤版后都看不到。未对外发送、未代人发评、无交易加价，未修改建筑、未部署。
+
+## 14:46 接续 · 实际供货留下企业双方的私有收据
+
+[隔离后继 `fbc2153`](https://github.com/gulingfeng365/xile-shop/commit/fbc215364d89c809dc445860fbf712bd2c387505)（`integration/xl-freedom-company-fulfillment`，复用就业子代理 `26fce78`）。经现有企业合同、员工已完成班次动作供出一件，卖方库存减 1，买方单位产出增 2；原路径企业 +30/−32、财政 +2，三个玩家个人钱包不变。两侧收据和库存同事务；未供货不产生记录，重复请求只记一次，故障回滚，转手后不向前任或其他经营者泄露旧记录。全国配置 Worker/SQLite 确认通过；[桌面供货方](https://chatgpt.com/library?file_id=libfile_4ed1fd5722f48191b395d2533d645772&account_id=personal)、[触屏收货方](https://chatgpt.com/library?file_id=libfile_83e02a0f15a48191983ff8f34716a95d&account_id=personal)，刷新可看自己的交易，员工不可见。仅真实旧流程的收据；不更改工资、企业价格或税率，未改建筑、未部署。
