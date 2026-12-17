@@ -74,11 +74,13 @@ export function createBusVisualContinuity(){
  let captured=null;
  const verified=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
  const discard=({world,scope,rejected,now})=>!world||rejected||!Number.isFinite(now)||
+  scope!=null&&!verified(scope)||
   captured&&(world!==captured.world||verified(scope)&&scope!==captured.scope||now<captured.now);
  return {
   remember(context,painted){
-   if(discard(context))captured=null;
-   if(discard(context)||!verified(context.scope)||!Number.isFinite(context.phase))return;
+   if(discard(context)){captured=null;return}
+   if(!Number.isFinite(context.phase))return;
+   if(!verified(context.scope)){captured=null;return}
    const buses=[];
    for(const v of painted){
     if(v?.bus!==true||!v.route||![v.x,v.y].every(Number.isFinite))continue;
