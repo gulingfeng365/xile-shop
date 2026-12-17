@@ -11,6 +11,7 @@ import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
+import {beforeShop,observeShop,merchantEvidenceStatement} from './merchant-sale-evidence.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function hash(token){
@@ -73,7 +74,7 @@ export async function processWorld(env,user=null,command=null,focus){
    }
   }
   const courtChanged=!paused&&advance(s,now,observers);
-  let delta=0,replay=false,payout;
+  let delta=0,replay=false,payout,merchantEvidence;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
@@ -139,7 +140,9 @@ export async function processWorld(env,user=null,command=null,focus){
        ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
      if(row)archivedAppointment=JSON.parse(row.body);
     }
+    const expectedSale=beforeShop(env,s,user,command);
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
+    merchantEvidence=observeShop(expectedSale,s,user,command,delta,{now,version:row.version+1});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
@@ -156,7 +159,8 @@ export async function processWorld(env,user=null,command=null,focus){
     await db.batch([
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
-     ...writeState(db,s,version,row.previous)
+     ...writeState(db,s,version,row.previous),
+     ...(merchantEvidence?[merchantEvidenceStatement(db,merchantEvidence)]:[])
     ])
    }catch(e){
     if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
