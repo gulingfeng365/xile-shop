@@ -16,13 +16,13 @@ const at=1760000000000,owner='fixture-owner',member='fixture-member',unborn='fix
 const tokens={owner:'fixture-owner-before',renewed:'fixture-owner-new-session',member:'fixture-member-session',unborn:'fixture-unborn-session'};
 const deferred=()=>{let resolve,reject;const promise=new Promise((r,j)=>{resolve=r;reject=j});return {resolve,reject,promise}};
 
-async function fixture(){
+async function fixture({startEpoch=2}={}){
  const baseline=create(at);
  const initial={...newBlankPlayer(),cid:'fixture-owner-person'};delete initial.generation;
  const identities=new Map(await Promise.all(Object.entries(tokens).map(async([key,token])=>[
   await hash(token),key==='member'?member:key==='unborn'?unborn:owner
  ])));
- let player=initial, paused=false,version=6,clockRevision=3,ledgerReads=0;
+ let player=initial, paused=false,version=6,clockRevision=3,ledgerReads=0,epoch=startEpoch;
  const calls=[],reads=[];
  const view=()=>JSON.stringify({...baseline,people:{...baseline.people,[owner]:player,[member]:{...newBlankPlayer(),generation:2}}});
  const single=fn=>({bind(...args){return {first:async()=>fn(...args),all:async()=>({results:fn(...args)})}}});
@@ -46,7 +46,7 @@ async function fixture(){
      assert.ok([owner,member].includes(uid));assert.equal(v,version);ledgerReads++;return []
     });
     if(sql.includes("command,world_ms FROM society_receipts"))return {first:async()=>({
-     request_id:'national-initial-world.formal.v2',command:'initial-national-world',world_ms:at-1000
+     request_id:'national-initial-world.formal.v'+epoch,command:'initial-national-world',world_ms:at-1000
     })};
     assert.fail('Unexpected read-only query: '+sql);
    }
@@ -62,7 +62,8 @@ async function fixture(){
  return {env,reads,calls,ledgerReads:()=>ledgerReads, request,
   get:(who='owner',path=gearApi)=>app.fetch(request(who,path),env),
   player(patch){player={...initial,...patch};version++},
-  pause(on){paused=on;clockRevision++}
+  pause(on){paused=on;clockRevision++},
+  selectRebuiltSnapshot(){epoch=2;version++;clockRevision++}
  };
 }
 
@@ -201,4 +202,47 @@ test('the map connector starts the fast GET on visibility and keeps its new proo
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(equippedRequests,2);assert.equal(map.ownerSuperWalkIntended(),false);
  assert.equal(map.ownerSuperWalkEquipped(),false);assert.equal(storage.size,0);
+});
+
+test('same-tab rebuilt world cannot adopt gear from the prior world even with the same clock origin and role life',async()=>{
+ const s=await fixture({startEpoch:1}),before=await full(s),t=tab();
+ assert.ok(observe(t,before));assert.ok(t.lease.set(true));
+ t.hide();t.show();equipped(t,false);
+ const holdPrevious=deferred(),previousController=createOwnerEquipmentForeground({
+  lease:t.lease,hidden:t.hidden,read:()=>holdPrevious.promise
+ });
+ const previous=previousController.wake();
+ const previouslySigned=await s.get();
+ s.selectRebuiltSnapshot();
+ const newWorld=await full(s,'renewed');
+ assert.equal(newWorld.now,before.now,'v1 and v2 deliberately use the same game timestamp');
+ assert.equal(newWorld.me.generation,before.me.generation);
+ assert.notEqual(newWorld.visualReturnScope,before.visualReturnScope);
+ assert.equal((await (await s.get('renewed')).json()).visualReturnScope,newWorld.visualReturnScope);
+ assert.ok(observe(t,newWorld),'new world has a distinct fresh authorization');
+ assert.equal(t.lease.intended(),false);assert.equal(t.values.size,0);equipped(t,false);
+ holdPrevious.resolve(previouslySigned);assert.equal(await previous,false);
+ assert.equal(t.lease.scope(),newWorld.visualReturnScope);equipped(t,false);
+});
+
+test('equipment 304 without a fresh body cannot renew; ordinary and new-account responses remain private',async()=>{
+ const s=await fixture(),before=await full(s),t=tab();assert.ok(observe(t,before));assert.ok(t.lease.set(true));
+ const ordinaryView=await full(s,'member');assert.equal(ordinaryView.ownerEquipment,undefined);
+ assert.notEqual(ordinaryView.visualReturnScope,before.visualReturnScope);
+ for(const [who,status] of [['member',200],['unborn',200],['unknown',401]]){
+  const response=await s.get(who);
+  assert.equal(response.status,status);
+  assert.equal(response.headers.get('Cache-Control'),'private, no-store');
+  assert.equal(response.headers.get('Vary'),'Cookie');
+  const body=await response.json();
+  assert.equal(body.visualReturnScope,undefined);assert.equal(body.me,undefined);
+  if(status===200)assert.deepEqual(body,{ownerEquipment:[]});else assert.equal(body.ownerEquipment,undefined);
+ }
+ t.hide();t.show();
+ const noBody=new Response(null,{status:304,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
+ const controller=createOwnerEquipmentForeground({lease:t.lease,hidden:t.hidden,read:()=>noBody});
+ assert.equal(await controller.wake(),false);equipped(t,false);
+ assert.equal(t.lease.intended(),true,'the stored choice is not confirmation');
+ const liveRead=createOwnerEquipmentForeground({lease:t.lease,hidden:t.hidden,read:()=>s.get('renewed')});
+ assert.equal(await liveRead.wake(),true);equipped(t,true);
 });
