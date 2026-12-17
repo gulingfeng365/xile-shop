@@ -245,3 +245,9 @@
 ## 14:20 接续 · 借物、归还进入私有因果账本
 
 [SHARK 候选 `e89cbb9`](https://github.com/gulingfeng365/xile-shop/commit/e89cbb9e35eb2b5ecb28d18423a4ad281c3e487e)（`integration/xl-freedom-custody-history`）。只有真实借入的借用人和实际归还可以写入两类参与者事件，和库存同一事务提交，无对方账号、位置、申请键或资产价格暴露。归还从托管记录取对应借入事件，热、冷归档均已验证；后续借同一种东西链接本次事件。写入异常回滚，重试只出现一次；SQLite 隔离 3/3，也复验旧送礼与双方接续。没有公开读侧、未部署，也不涉及建筑。
+
+## 14:27 接续 · 真实就业履历与站内主、副号提示
+
+[联合隔离候选 `efa45a6`](https://github.com/gulingfeng365/xile-shop/commit/efa45a6b9b79af86cfe1225bee353cb47556f287)（`integration/xl-freedom-employment-and-voice-identity`）。内部就业子代理 `bd2fe5e`：从权限绑定的当事人事件提取最近八条入职、实收工资和离职，归档不重不漏，不反推未记录旧工作；后台 HTTP 4/4。实际[触屏离职后刷新](https://chatgpt.com/library?file_id=libfile_f70fa3045e408191b3a9b40d04dffd14&account_id=personal)仍能看原岗位履历，另一个真实隔离雇主账号看不到。初次在全国库重跑借物校验时，重 CPU 下过期位置返回 409；把测试夹具改成每次互动前模拟真实心跳，针对全国与银杏路均复测通过，未放宽实际近距判断。
+
+内部电话子代理 `f038dce`：话筒区域显示真正使用的 G 主号，切换副卡短信不冒充已换通话线路。已知副卡格式在本地明确提示，不发送呼叫、不开麦克风；真实 Chromium 双端回归由子代理与 SHARK 各运行一次，现有主号、文字状态、NPC 及短信行为无回归。当前后端仍按站内用户/主号而非 SIM 处理语音，未新增副卡语音或真实计费。远端十一份逐字一致。未碰建筑、未部署。
