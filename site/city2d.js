@@ -694,6 +694,28 @@ function openStreetInspection(v){
   pausedWorld?'世界时钟暂停，画面中的车保持当前位置。':
   v.waiting?'这辆车正在减速或等候。':'这辆车正在沿当前车道行驶。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
+ if(world63OwnerPlay&&v.bus){
+  const services=silverService.services();
+  const choices=services.map(leg=>{
+   const station=transportStops.get(leg.from),point=transitPlatformPoint(station,'公交');
+   return point&&walkable(point.x,point.y)&&{leg,station,point,range:Math.hypot(x-point.x,y-point.y)};
+  }).filter(Boolean);
+  const route=choices.filter(q=>q.leg.line.route===v.route||q.leg.line.name===v.line);
+  const best=(route.length?route:choices).sort((a,b)=>a.range-b.range)[0];
+  const here=best&&arrivedAtTransitPlatform(best.station,'公交');
+  $('body').textContent=pausedWorld?'世界时钟暂停，暂不能上车。':
+   here?'已到'+best.leg.from+'站。等这条线的实车停稳开门，地图上才会显示上车按钮。':
+    best?'不能在车道上拦车上车。从当前位置走到'+best.leg.from+'站，再等'+best.leg.line.name+'停稳开门。':
+     '这是路上行驶的车辆，不是当前可上车的班次。请从公交与换乘查开通线路。';
+  const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{
+   modal.close();
+   if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}
+   if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}
+   $('mobility').click()
+  });
+  $('rides').replaceChildren(next,button('返回街道',()=>modal.close()));
+  modal.showModal();return
+ }
  const stay=button('在这里等候',()=>{
   stop();clearInput();
   modal.addEventListener('close',()=>tell('已停步等候。'),{once:true});
@@ -759,7 +781,7 @@ function joinWalk(e){
  if(watching)stopWatching();
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
-let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,footPaceThisFrame=0;
+let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
 function update(dt){
   if(paused()||silverRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -823,11 +845,11 @@ function update(dt){
   const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();
   const wants=(!world63OwnerPlay||!document.hidden)&&(running||down.has('ShiftLeft')||down.has('ShiftRight'));
   const {exerting:requested,sprint,walking,pace,pathPace}=footGait({
-   wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride});
+   wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
   exerting||=requested;
   const waterPace=pace*lakePace(waterBefore,swimTraining());
   const noteStep=()=>{if(x!==px||y!==py){
-    wasMoving=true;sprintedThisFrame||=sprint&&!manualLakeFooting();
+    wasMoving=true;if(sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt}
     if(!car)footPaceThisFrame=waterPace
   }};
 
@@ -2345,7 +2367,7 @@ function frame(t){
    if(alert.textContent!==hint)alert.textContent=hint;
   }
   const active=!paused()&&(walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
-  wasMoving=exerting=sprintedThisFrame=false;footPaceThisFrame=0;
+  wasMoving=exerting=sprintedThisFrame=false;frameSprintSeconds=footPaceThisFrame=0;
   // Integrate slow frames in short collision-safe steps. Never replay a
   // background tab's entire idle period when the player returns.
   if(active){
@@ -2370,8 +2392,8 @@ function frame(t){
   const meter=$('breath');
   meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
   if(!meter.hidden){
-   const level=Math.round(stride.ratio*100);
-   const label=(stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level+'%';
+   const level=stride.ratio*100;
+   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';
    if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;
    meter.lastElementChild.value=level;
    canvas.dataset.stamina=level;

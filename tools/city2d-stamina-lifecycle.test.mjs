@@ -8,7 +8,7 @@ test('actual sprint starts depleting without waiting for the first sync, even wi
  const first=display.sample(p,start,0,true);
  for(let i=1;i<=20;i++)display.sample(p,start+sec*i/20,i*50,true);
  const second=display.sample(p,start+sec,1000,true);
- assert.ok(second.ratio<first.ratio-.02&&second.ratio>first.ratio-.045);
+ assert.ok(second.ratio<first.ratio-.001&&second.ratio>first.ratio-.005);
  assert.equal(p.effort,undefined); // preview never writes storage
  resolveEffort(p,start,true);
  assert.ok(Math.abs(endurance(p,start+sec).reserve-second.reserve)<1e-9);
@@ -37,7 +37,7 @@ test('ordinary walking does not debit and long sprint recovery takes longer',()=
  const long=endurance(p,start+28*sec),short=endurance(q,start+2*sec);
  assert.equal(endurance(p,start+33*sec).reserve,long.reserve);
  assert.ok(endurance(q,start+7*sec).reserve>short.reserve);
- assert.ok(endurance(p,start+53*sec).ratio<.6);
+ assert.ok(endurance(p,start+53*sec).ratio>long.ratio);
  assert.ok(endurance(p,start+150*sec).ratio>.97);
 });
 test('a hidden event before the start acknowledgement preserves already displayed depletion',()=>{
@@ -51,13 +51,13 @@ test('a hidden event before the start acknowledgement preserves already displaye
  assert.ok(before.ratio<1);
 });
 
-test('default outdoors sprint spends one-third in ten seconds without a delayed first drop',()=>{
+test('ordinary continuous sprint obeys the new kilometre budget without a delayed first drop',()=>{
  const p=profile();
  resolveEffort(p,start,true);
  for(const t of [2,4,6,8])resolveEffort(p,start+t*sec,true);
  const tenth=endurance(p,start+10*sec);
- assert.ok(tenth.ratio>.64&&tenth.ratio<.72);
+ assert.ok(tenth.ratio>.97&&tenth.ratio<.99);
  assert.ok(tenth.canRun);
  for(const t of [10,14,18,22,26,30])resolveEffort(p,start+t*sec,true);
- assert.ok(endurance(p,start+31*sec).winded);
+ assert.ok(endurance(p,start+31*sec).canRun);
 });

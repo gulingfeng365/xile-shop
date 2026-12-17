@@ -1,3 +1,4 @@
+import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {createJournalReader} from './city2d-personal-journal.js';
 import {createWorldSceneClock,renderWorldCalendar} from './city2d-world-calendar.js';
@@ -953,12 +954,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
-   const requestBody=()=>JSON.stringify({...command,request:crypto.randomUUID()});
+   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
-   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
+   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
    if(res.status===401){boardingIssue=departureIssue(401);admissionReceived=true}
-   if(res.status===401){officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
@@ -975,7 +976,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      typeof result.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope)&&
      (!!result.me||result.admission==='new-player');
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
-    journal?.reset();data=null;officialFarm=null;
+    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;
     visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
@@ -1034,8 +1035,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }finally{
    if(!command)visualReturnPending=false;
    busy=false;
-   if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}
-   if(stopStride)queueMicrotask(pumpStride)
+   if(command?.type!=='stride')flushPending()
   }
  }
  function open(c,k,index,section=1,stand){
@@ -1058,7 +1058,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
  const effortDisplay=createEffortDisplay();
- let nextStride=0,desiredStride=false,stopStride=false,stridePending=false;
+ let effortShown=null,haltedEffort=null,effortAck=0;
+ const strideSync=createStrideSync({now:()=>performance.now(),uuid:()=>crypto.randomUUID(),
+  send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy,
+  hidden:()=>document.hidden,schedule:setTimeout,wake:flushPending});
+ function flushPending(){
+  if(strideSync.pump(true))return;
+  if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}
+ }
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
@@ -1066,39 +1073,31 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&!data?.me?.work&&!data?.me?.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- function pumpStride(){
-  if(!data?.me||data.paused||data.me.incident||data.me.tram||busy||stridePending)return;
-  const now=performance.now();
-  const run=!stopStride&&desiredStride&&!document.hidden;
-  if(now<nextStride||(!run&&!stopStride&&!data.me.effort?.running))return;
-  nextStride=now+(run?2400:800);stridePending=true;
-  sync({type:'stride',run}).then(result=>{
-   if(!run&&result&&!result.error)stopStride=false;
-  }).finally(()=>{
-   stridePending=false;
-   if(stopStride){
-    const delay=Math.max(0,nextStride-performance.now());
-    if(!document.hidden||!delay)setTimeout(pumpStride,delay);
-   }
-  })
- }
- function exert(running){
-  if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();return}
+ function exert(running,immediate=false){
+  if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
   const now=performance.now(),visibleRun=!!running&&!document.hidden;
   const projected=data.now+Math.max(0,now-last)*50;
-  const b=effortDisplay.sample(data.me,projected,now,visibleRun,{hold:desiredStride||stridePending||stopStride});
-  const target=visibleRun&&b.canRun;
-  if(target!==desiredStride){
-   if(!target)stopStride=true;
-   desiredStride=target;nextStride=0;
+  const serverRunning=data.me.effort?.running===true;
+  if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);
+  else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);
+  if(strideSync.stopping()){
+   haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true});
+   strideSync.pump();
+   return {...haltedEffort,stopPending:true}
   }
-  pumpStride();
-  return b
+  if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}
+  else if(haltedEffort)effortDisplay.resetTiming();
+  haltedEffort=null;
+  const b=effortDisplay.sample(data.me,projected,now,visibleRun,{hold:strideSync.holding()});
+  if(visibleRun)strideSync.input(b.canRun,projected,serverRunning);
+  strideSync.pump();effortShown=b;
+  return {...b,stopPending:strideSync.stopping()}
  }
  document.addEventListener('visibilitychange',()=>{
   effortDisplay.resetTiming();
-  if(document.hidden)exert(false);
+  if(document.hidden)exert(false,true);
  });
+ window.addEventListener('pagehide',()=>exert(false,true));
  function openPersonalJournal(){
   if(!journal||!data?.me||document.hidden)return false;
   open();show(3);

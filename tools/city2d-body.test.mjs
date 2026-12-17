@@ -11,12 +11,13 @@ test('Fitness controls speed, duration and recovery. Wounds and exertion lower c
  assert.ok(contestRating(hurt,0)<contestRating(high,0));
  const before=contestRating(low,0);
  resolveEffort(low,0,true);
- for(const t of [4,8,12,16,20])resolveEffort(low,t*50000,true);
- assert.ok(endurance(low,25*50000).winded);
- assert.ok(contestRating(low,25*50000)<before);
- resolveEffort(low,25*50000,false);
- assert.ok(contestRating(low,54*50000)<before); // a prolonged effort does not recover in 29 seconds
- assert.equal(contestRating(low,160*50000),before)
+ const stop=Math.ceil(a.remaining);
+ for(let t=4;t<stop;t+=4)resolveEffort(low,t*50000,true);
+ assert.ok(endurance(low,stop*50000).winded);
+ assert.ok(contestRating(low,stop*50000)<before);
+ resolveEffort(low,stop*50000,false);
+ assert.ok(contestRating(low,(stop+29)*50000)<before); // still recovering after full exertion
+ assert.equal(contestRating(low,(stop+Math.ceil(a.capacity*5/a.recovery)+12)*50000),before)
 });
 test('Effort charges only server time, cannot duplicate, without treating a disconnected runner as resting',()=>{
  const s=create(0),run=()=>act(s,'a',{type:'stride',run:true,reserve:999,seconds:100000});
