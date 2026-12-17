@@ -24,3 +24,11 @@ test('no vehicle is summoned; only a reachable vehicle door and existing clear p
  assert.equal(vehicleDoor(p,220,246,{...conditions,walkable:(u,v)=>v>220}),null);
  assert.deepEqual(vehicleDoor(p,220,210,conditions),p);
 });
+
+test('the full oriented hull catches a narrow post between the old probe points',()=>{
+ const block={...t,boxes:[[225,276,6,8]]};
+ const props={...w,at:(x,y)=>w.at(x,y)?block:null};
+ assert.equal(clearDriveHull(props,[45,20],200,280,0),false);
+ assert.equal(clearDriveHull(props,[45,20],170,280,0),true);
+ assert.equal(clearDriveHull(props,[45,20],200,230,Math.PI/8),true);
+});

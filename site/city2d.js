@@ -1278,9 +1278,14 @@ function draw(t){
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
    canvas.dataset.couriers=onScreenRuns;
    const scheduled=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime),scenes,closures);
-   const obstacle=!world63OwnerPlay?null:car?driverBody():cycleRide?twoWheelProps(cycleRide):garage.parked?localRoadBody({...garage.parked,angle:garage.parked.heading,style:cars[garage.selected][4]}):null;
+   const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
+   const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
+   const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
+   const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!sports.active()
+    ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}:null;
+   const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
-   const moving=world63OwnerPlay?keepRoadClear(scheduled,obstacle,roadTime,localRoadBody,forcedStop):scheduled;
+   const moving=world63OwnerPlay?keepRoadClear(scheduled,obstacles,roadTime,localRoadBody,forcedStop):scheduled;
    const localBus=world63OwnerPlay?silverTraffic():null;
    silverRendered=null;
    delete canvas.dataset.visibleBus;

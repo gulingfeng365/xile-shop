@@ -37,7 +37,7 @@ test('vehicle already intersecting an actual generated lamp foot backs off only 
  for(const [i,j] of lightCases){
   const tile=w.at(i*width,originY(j));
   for(const l of tile.streetLights){
-   const at=pose(tile,l.x+3-(compact[0]-5),l.y),shift=(p,n)=>({...p,x:p.x+n});
+   const at=pose(tile,l.x+3-compact[0],l.y),shift=(p,n)=>({...p,x:p.x+n});
    if(clear(at)||clear(shift(at,-4))||!clear(shift(at,-8)))continue;
    if(!easingDriveHull(w,compact,at,shift(at,-4)))continue;
    assert.equal(easingDriveHull(w,compact,at,shift(at,1)),false);
@@ -67,7 +67,7 @@ test('new lamp contact settles inside the current step only, without moving thro
  for(const [i,j] of lightCases){
   const tile=w.at(i*width,originY(j));
   for(const l of tile.streetLights){
-   const contact=pose(tile,l.base[0]-(compact[0]-5),l.y),shift=(p,n)=>({...p,x:p.x+n});
+   const contact=pose(tile,l.base[0]-compact[0],l.y),shift=(p,n)=>({...p,x:p.x+n});
    const from=shift(contact,-3.5),to=shift(contact,.5);
    if(!clear(from)||clear(to))continue;
    const result=approachDriveFixture(w,compact,from,to,()=>true);

@@ -85,3 +85,31 @@ test('backing away from a smaller already-overlapping body cannot be trapped by 
  assert.equal(roadVehicleContact([person],body,{...body,y:841}),null);
  assert.equal(roadVehicleContact([person],body,{...body,y:839}),person);
 });
+
+
+test('moving NPC brakes for a standing player through a delayed frame, even with a parked car elsewhere',()=>{
+ const clear=createRoadClearance();
+ const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}, parked=body(100,75);
+ assert.equal(clear([row(70)], [foot,parked],0)[0].x,70);
+ const held=clear([row(340)], [foot,parked],300)[0];
+ assert.equal(held.brake,true);
+ assert.equal(held.route,'same-lane-car');
+ assert.equal(held.y,0);
+ assert.ok(held.x>149&&held.x<150.001);
+ assert.equal(foot.x,200);
+ const release=clear([row(360)], [parked],350)[0];
+ assert.ok(release.x>held.x&&release.x<held.x+10);
+});
+
+test('first render overlapping a standing player starts with bumper clearance on its own lane',()=>{
+ const clear=createRoadClearance();
+ const foot={x:200,y:12,c:1,s:0,halfLength:7,halfWidth:7,level:'surface'};
+ const [held]=clear([row(218,12)], [foot],0);
+ assert.equal(held.brake,true);
+ assert.equal(held.route,'same-lane-car');
+ assert.equal(held.y,12);
+ assert.ok(held.x<150&&held.x>149);
+ assert.equal(contact(roadVehicleFootprint(held),body(225,12),foot),foot);
+ const [otherLevel]=createRoadClearance()([row(218,12)], [foot],0,v=>({...roadVehicleFootprint(v),level:'underpass'}));
+ assert.equal(otherLevel.x,218);
+});

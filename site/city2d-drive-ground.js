@@ -1,7 +1,7 @@
 import {inside,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
-import {roadVehicleContact} from './city2d-traffic.js';
+import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
 export const driveSurface=(tile,u,v)=>{
  if(!tile||tile.lake)return null;
@@ -50,15 +50,24 @@ function probeGround(world,x,y){
 }
 function sampleHull(world,model,u,v,a,collect=false){
  const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
- for(const i of [5-length,0,length-5])for(const j of [6-half,0,half-6]){
-  const x=u+i*c-j*s,y=v+i*s+j*c,tile=probeGround(world,x,y);
-  if(!tile)return null;
-  for(const b of streetDriveBoxes(tile)){
-   if(!inside(x-tile.x,y-tile.y,b))continue;
-   if(!collect)return null;
-   const [left,top,width,height]=b,k=[tile.x+left,tile.y+top,width,height].join(':');
-   contacts.set(k,{x:tile.x+left+width/2,y:tile.y+top+height/2,c:1,s:0,halfLength:width/2,halfWidth:height/2});
-  }
+ if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0)return null;
+ // Ground can retain the existing curb clearance. Solid props use the whole
+ // vehicle footprint; a narrow post needn't coincide with a fixed probe.
+ const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);
+ for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])
+  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c))return null;
+ const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;
+ const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();
+ for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+  const tile=world.at(x,y);if(tile)tiles.add(tile)
+ }
+ for(const tile of tiles)for(const [left,top,width,height] of streetDriveBoxes(tile)){
+  const x=tile.x+left,y=tile.y+top;
+  if(x>u+wx||x+width<u-wx||y>v+wy||y+height<v-wy)continue;
+  const fixture={x:x+width/2,y:y+height/2,c:1,s:0,halfLength:width/2,halfWidth:height/2};
+  if(!stationaryRoadOverlap(body,fixture))continue;
+  if(!collect)return null;
+  contacts.set([x,y,width,height].join(':'),fixture);
  }
  return contacts
 }
@@ -79,7 +88,7 @@ export function easingDriveHull(world,model,from,to){
  const old=sampleHull(world,model,x,y,heading,true),next=sampleHull(world,model,u,v,angle,true);
  if(!old?.size||!next)return false;
  const obstacles=[...old.values()],count=Math.max(1,Math.ceil(Math.abs(yaw)*32),Math.ceil(Math.hypot(u-x,v-y)/2));
- const pose=(x,y,a)=>({x,y,c:Math.cos(a),s:Math.sin(a),halfLength:model[0]-5,halfWidth:model[1]-6});
+ const pose=(x,y,a)=>({x,y,c:Math.cos(a),s:Math.sin(a),halfLength:model[0],halfWidth:model[1]});
  let last=pose(x,y,heading);
  for(let n=1;n<=count;n++){
   const f=n/count,a=x+(u-x)*f,b=y+(v-y)*f,turn=heading+yaw*f;

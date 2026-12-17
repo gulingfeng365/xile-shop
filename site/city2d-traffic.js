@@ -351,11 +351,12 @@ export function createRoadClearance(){
   const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
   if(last!=null&&time<last-1){tracked.clear()}
   last=time;
+  const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
   const output=[],visited=new Set();
   for(const v of traffic){
    if(!v.route){output.push(v);continue}
    if(visited.has(v.route))continue;visited.add(v.route);
-   const nearby=obstacle&&Math.abs(v.x-obstacle.x)<530&&Math.abs(v.y-obstacle.y)<530;
+   const nearby=blockers.some(b=>Math.abs(v.x-b.x)<530&&Math.abs(v.y-b.y)<530);
    const entry=tracked.get(v.route);
    if(forcedStop===v.route){
     const held={...(entry?.car??v),brake:true,hazard:true};
@@ -363,23 +364,42 @@ export function createRoadClearance(){
    }
    if(!nearby&&!entry){output.push(v);continue}
    if(!entry){
+    // On scene entry or resync, the nominal vehicle can first be sampled
+    // inside the standing player's feet. Start at BUMPER clearance on the
+    // incoming side, never on top of the player, and keep its identity.
+    const pose=footprint(v);
+    const overlaps=blockers.filter(b=>stationaryRoadOverlap(pose,b));
+    if(overlaps.length&&pose){
+     const {c,s}=pose;
+     let back=0;
+     // Only move the provisional render pose, on its own lane. Other
+     // obstacles may be behind the first one (e.g. a parked vehicle).
+     for(let n=0;n<=blockers.length;n++){
+      const check={...pose,x:v.x-c*back,y:v.y-s*back};
+      const hit=blockers.filter(b=>stationaryRoadOverlap(check,b));
+      if(!hit.length)break;
+      for(const b of hit)back=Math.max(back,(v.x-b.x)*c+(v.y-b.y)*s+
+       pose.halfLength+projectedHalf(b,c,s)+.25);
+     }
+     const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
+     tracked.set(v.route,{car:held,held:true});output.push(held);continue
+    }
     tracked.set(v.route,{car:v,held:false});output.push(v);continue
    }
    const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
-   // Schedule discontinuities at a non-player-controlled stop are not
-   // contacts and should not be swept across half a block.
-   if(!entry.held&&d>160){tracked.set(v.route,{car:v,held:false});output.push(v);continue}
+   // Ignore discontinuities only when not crossing a same-level foot/vehicle.
+   // A delayed frame must not tunnel through a player between two clear poses.
    if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true});output.push(prior);continue}
    const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
    const next=ratio===1?v:{...v,x:prior.x+dx*ratio,y:prior.y+dy*ratio,angle:prior.angle,spin:prior.spin};
-   if(obstacle&&roadVehicleContact([obstacle],footprint(prior),footprint(next))){
+   if(roadVehicleContact(blockers,footprint(prior),footprint(next))){
     let lo=0,hi=ratio;
     // Fixed-count bisection holds just outside the first contact, not a
     // magic shift sideways. Restrict the angular basis to the same lane.
     for(let n=0;n<9;n++){
      const f=(lo+hi)/2;
      const point={...prior,x:prior.x+dx*f,y:prior.y+dy*f};
-     if(roadVehicleContact([obstacle],footprint(prior),footprint(point)))hi=f;else lo=f
+     if(roadVehicleContact(blockers,footprint(prior),footprint(point)))hi=f;else lo=f
     }
     const held={...prior,x:prior.x+dx*lo,y:prior.y+dy*lo,brake:true,hazard:false};
     tracked.set(v.route,{car:held,held:true});output.push(held);continue
@@ -393,9 +413,9 @@ export function createRoadClearance(){
    const before=entry.forced&&forcedStop!==route?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car;
    // A stopped car's analytic timetable may leave the camera while its
    // actual occupied lane position is still visible.
-   if(entry.held&&obstacle&&Math.abs(before.x-obstacle.x)<550&&Math.abs(before.y-obstacle.y)<550){
+   if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
     const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
-    if(forcedStop===route||!step||roadVehicleContact([obstacle],footprint(before),footprint(next)))output.push(before);
+    if(forcedStop===route||!step||roadVehicleContact(blockers,footprint(before),footprint(next)))output.push(before);
     else{tracked.set(route,{car:{...next,brake:false},held:true});output.push({...next,brake:false})}
    }else tracked.delete(route)
   }
