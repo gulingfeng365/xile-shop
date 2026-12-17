@@ -57,3 +57,27 @@ test('procedural text does not turn an event into a judgment and uses only the s
  assert.equal(formatLegalJournalRow({worldMs:1000,category:'judgment',outcome:'upheld'},clock,null),'法院复核维持原判');
  assert.equal(formatLegalJournalRow({worldMs:1000,category:'violation',outcome:'upheld'},clock,null),'');
 });
+
+test('recorded traffic tickets join the existing case chronology without exposing raw evidence',async()=>{
+ const reply={...sample,trafficHistory:[
+  {worldMs:109,outcome:'paid',fine:60,id:220,plate:'private plate',frame:{camera:'private camera'}},
+  {worldMs:89,outcome:'pending',fine:61},
+  {worldMs:74,outcome:'recorded',fine:'unknown'},
+  {worldMs:1,outcome:'wrong'},
+  {worldMs:'88',outcome:'paid',fine:20}
+ ]};
+ const reader=createJournalReader(()=>Response.json(reply));
+ await reader.load();
+ assert.deepEqual(reader.state().data.legal,[
+  {worldMs:109,category:'traffic',outcome:'paid',fine:60},
+  {worldMs:103,category:'judgment',outcome:'upheld'},
+  {worldMs:89,category:'traffic',outcome:'pending',fine:61},
+  {worldMs:74,category:'traffic',outcome:'recorded'}
+ ]);
+ assert.equal(formatLegalJournalRow(reader.state().data.legal[0]),'交通罚单 · 已缴清 · 游戏内 60 元');
+ assert.equal(formatLegalJournalRow(reader.state().data.legal[2]),'交通罚单 · 待缴 · 游戏内 61 元');
+ assert.equal(formatLegalJournalRow(reader.state().data.legal[3]),'交通罚单已记录，缴款状态待核验');
+ const unknown=createJournalReader(()=>Response.json({...sample,trafficHistory:{wrong:true}}));
+ await unknown.load();
+ assert.deepEqual(unknown.state().data.legal,[{worldMs:103,category:'judgment',outcome:'upheld'}])
+});

@@ -1,4 +1,4 @@
-import {personalLegalHistory} from './personal-legal-history.mjs';
+import {personalLegalHistory,personalTrafficHistory} from './personal-legal-history.mjs';
 import {readOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {readRecentLineage,recentAppointmentOutcomes} from '../freedom/shark/world-events.mjs';
@@ -7,7 +7,7 @@ import {readRecentLineage,recentAppointmentOutcomes} from '../freedom/shark/worl
 // hot events and person must come from one snapshot. The cold readers use its
 // watermark, so later archive rotation cannot duplicate a hot row.
 export async function readPersonalJournal(db,actor){
- const row=await db.prepare(`SELECT w.version,
+ const row=await db.prepare(`SELECT w.version,json_extract(w.body,'$.now') AS processed_ms,
    COALESCE(json_extract(w.body,'$.worldEventRelay.archivedThrough'),0) AS cutoff,
    CASE WHEN json_extract(w.body,'$.format')=2 THEN
     (SELECT e.body FROM society_entities e WHERE e.kind='people' AND e.entity_id=?1)
@@ -36,6 +36,8 @@ export async function readPersonalJournal(db,actor){
  const existing=await readEmploymentHistory(db,state,actor);
  const confirmed=await readOfficialPayEvidence(db,actor,state.people[actor],row?.version);
  const employmentHistory=[...confirmed,...existing].sort((a,b)=>b.worldMs-a.worldMs).slice(0,8);
+ const trafficHistory=personalTrafficHistory(state.people[actor],row?.processed_ms);
  return {coverage:'recorded-only',appointmentHistory,employmentHistory,
-  lineageHistory:await readRecentLineage(db,state,actor),legalHistory:personalLegalHistory(state.people[actor])};
+  lineageHistory:await readRecentLineage(db,state,actor),legalHistory:personalLegalHistory(state.people[actor]),
+  ...(trafficHistory.length?{trafficHistory}:{})};
 }
