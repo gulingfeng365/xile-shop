@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS world63_confirmed_bus_rides(
  lease_id TEXT PRIMARY KEY,
  boarding_receipt TEXT NOT NULL UNIQUE,
  uid TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+ cid TEXT,
  generation INTEGER NOT NULL CHECK(generation>=1),
  world_epoch TEXT NOT NULL,
  topology_version TEXT NOT NULL,

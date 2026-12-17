@@ -30,7 +30,7 @@ export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readV
  if(!admissible(actor)||!okName(boardingReceiptId)||typeof readVerifiedBoarding!=='function'||
    route?.key!==resumableLine)return fail('not-admitted');
  const proof=await readVerifiedBoarding(actor.uid,boardingReceiptId);
- if(proof?.uid!==actor.uid||proof.receiptId!==boardingReceiptId||proof.generation!==actor.generation||
+ if(proof?.uid!==actor.uid||(actor.cid!=null&&proof.cid!==actor.cid)||proof.receiptId!==boardingReceiptId||proof.generation!==actor.generation||
     proof.worldEpoch!==actor.worldEpoch||proof.topologyVersion!==apricotResumptionSchema||
     proof.admission!=='seated-at-verified-door'||proof.route!==resumableLine||
     proof.vehicleId!==resumableLine||!seatName(proof.seatId)||
@@ -42,8 +42,8 @@ export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readV
  const digest=await geometryDigest(route);
  if(!digest||proof.geometryDigest!==digest)return fail('boarding-geometry-unproved');
  const prior=()=>db.prepare(`SELECT lease_id FROM world63_confirmed_bus_rides WHERE boarding_receipt=? AND
-   uid=? AND generation=? AND world_epoch=? AND boarded_world_ms=? AND cycle=? AND from_stop=? AND to_stop=? AND geometry_digest=?
-   AND vehicle_id=? AND seat_id=?`).bind(boardingReceiptId,actor.uid,actor.generation,actor.worldEpoch,proof.boardedWorldMs,
+   uid=? AND cid IS ? AND generation=? AND world_epoch=? AND boarded_world_ms=? AND cycle=? AND from_stop=? AND to_stop=? AND geometry_digest=?
+   AND vehicle_id=? AND seat_id=?`).bind(boardingReceiptId,actor.uid,actor.cid??null,actor.generation,actor.worldEpoch,proof.boardedWorldMs,
    stamp.cycle,stamp.from,stamp.to,digest,proof.vehicleId,proof.seatId).first();
  const previous=await prior();
  if(previous)return {ok:true,leaseId:previous.lease_id,replay:true};
@@ -51,12 +51,14 @@ export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readV
  if(actor.clock.paused||at?.stopped!==true||at.atStop!==stamp.from||at.cycle!==stamp.cycle)
   return fail('stale-boarding-window');
  const created=await db.prepare(`INSERT INTO world63_confirmed_bus_rides
-  (lease_id,boarding_receipt,uid,generation,world_epoch,topology_version,geometry_digest,route_key,vehicle_id,seat_id,cycle,from_stop,to_stop,
+  (lease_id,boarding_receipt,uid,cid,generation,world_epoch,topology_version,geometry_digest,route_key,vehicle_id,seat_id,cycle,from_stop,to_stop,
    boarded_world_ms,arrival_phase,curb_x,curb_y)
-  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING lease_id`).bind(
-   crypto.randomUUID(),boardingReceiptId,actor.uid,actor.generation,actor.worldEpoch,apricotResumptionSchema,
+  SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+ WHERE (? IS NULL OR EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?))
+ ON CONFLICT DO NOTHING RETURNING lease_id`).bind(
+   crypto.randomUUID(),boardingReceiptId,actor.uid,actor.cid??null,actor.generation,actor.worldEpoch,apricotResumptionSchema,
    digest,resumableLine,proof.vehicleId,proof.seatId,stamp.cycle,stamp.from,stamp.to,proof.boardedWorldMs,
-   stamp.arrivalPhase,stamp.curb.x,stamp.curb.y).first();
+   stamp.arrivalPhase,stamp.curb.x,stamp.curb.y,actor.expectedVersion??null,actor.expectedVersion??null).first();
  if(created)return {ok:true,leaseId:created.lease_id,replay:false};
  const old=await prior();
  if(old)return {ok:true,leaseId:old.lease_id,replay:true};
@@ -67,8 +69,8 @@ export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readV
 }
 
 async function currentRide(db,actor){
- return db.prepare(`SELECT * FROM world63_confirmed_bus_rides WHERE uid=? AND generation=? AND world_epoch=? AND
-  delivered_world_ms IS NULL AND topology_version=?`).bind(actor.uid,actor.generation,actor.worldEpoch,apricotResumptionSchema).first()
+ return db.prepare(`SELECT * FROM world63_confirmed_bus_rides WHERE uid=? AND cid IS ? AND generation=? AND world_epoch=? AND
+  delivered_world_ms IS NULL AND topology_version=?`).bind(actor.uid,actor.cid??null,actor.generation,actor.worldEpoch,apricotResumptionSchema).first()
 }
 export async function describeConfirmedApricotRide(db,actor,{route,verifiedCurb}={}){
  if(!admissible(actor)||route?.key!==resumableLine||typeof verifiedCurb!=='function')return fail('not-admitted');
@@ -95,9 +97,10 @@ export async function settleConfirmedApricotArrival(db,actor,{route,verifiedCurb
  if(state?.state!=='arrived'||typeof verifiedCurb!=='function'||
     !await verifiedCurb({x:row.curb_x,y:row.curb_y,stop:row.to_stop,actor,route}))
   return fail('arrival-not-verified');
- const stmt=db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=? WHERE lease_id=? AND uid=? AND
-  generation=? AND world_epoch=? AND delivered_world_ms IS NULL RETURNING lease_id`).bind(
-   actor.clock.worldMs,row.lease_id,actor.uid,actor.generation,actor.worldEpoch);
+ const stmt=db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=? WHERE lease_id=? AND uid=? AND cid IS ? AND
+  generation=? AND world_epoch=? AND delivered_world_ms IS NULL
+  AND (? IS NULL OR EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)) RETURNING lease_id`).bind(
+   actor.clock.worldMs,row.lease_id,actor.uid,actor.cid??null,actor.generation,actor.worldEpoch,actor.expectedVersion??null,actor.expectedVersion??null);
  const applied=await fencedArrival({actor,statement:stmt,expectedLease:row.lease_id,
   point:{...state.curb,room:'street'}});
  return applied?{ok:true,...state}:fail('arrival-concurrent-or-stale');
