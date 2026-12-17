@@ -189,3 +189,19 @@ export function footGait({wantsRun=false,moving=false,outside=true,stride=null,f
  const pace=sprint?measured??Math.max(walking,running):walking;
  return {walking,pace,sprint,exerting,pathPace:formal||sprint?pace:walking*1.29}
 }
+
+// Android suspension can discard the queued RAF while retaining its handle.
+// Callbacks from an old generation may not clear or advance the new frame.
+export function navigationFrameSlot({request,cancel,advance,reset}){
+ let handle=null,epoch=0;
+ function queue(){
+  if(handle!==null)return;
+  const issued=epoch;
+  handle=request(t=>{if(issued!==epoch)return;handle=null;advance(t)});
+ }
+ return {queue,resume(){
+  epoch++;
+  if(handle!==null)cancel(handle);
+  handle=null;reset();queue()
+ }};
+}

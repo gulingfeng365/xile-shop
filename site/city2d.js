@@ -2,7 +2,7 @@ import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope} from './city2d-bus-continuation.js';
+import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
@@ -24,7 +24,7 @@ import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journey-guide.js';
+import {navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -2469,13 +2469,13 @@ if(visualReturn){
  addEventListener('pagehide',()=>rememberStreetView(true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberStreetView(true)});
 }
-let mainFrameHandle=null;
-function queueMainFrame(){
- if(mainFrameHandle==null)mainFrameHandle=requestAnimationFrame(t=>{mainFrameHandle=null;frame(t)});
-}
-function resumeMainFrame(){
- if(mainFrameHandle!=null)cancelAnimationFrame(mainFrameHandle);
- mainFrameHandle=null;last=performance.now();queueMainFrame();
+const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),
+ advance:t=>frame(t),reset:()=>{last=performance.now()}});
+function queueMainFrame(){mainFrames.queue()}
+function resumeMainFrame(){mainFrames.resume()}
+if(world63OwnerPlay){
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeMainFrame()});
+ addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)resumeMainFrame()});
 }
 function revealStreetView(){
  if(mapEntryPainted)return;
@@ -3752,12 +3752,8 @@ function enterSilverBus(){
    ride.refreshing=false;ride.nextClockRead=performance.now()+1500;
    // Android can lose the paint callback while networking recovers.
    // Retry independently of rendering; no new proof means no seat motion.
-   if(ride===silverRide&&!ride.scopeChanged&&ride.waitingClock&&!document.hidden){
-    clearTimeout(ride.clockRetry);
-    ride.clockRetry=setTimeout(()=>{
-     if(ride===silverRide&&ride.waitingClock&&!ride.scopeChanged&&!document.hidden)refreshBoardedBusClock()
-    },1550)
-   }
+   armBusClockRetry(ride,{current:()=>silverRide,hidden:()=>document.hidden,retry:refreshBoardedBusClock,
+    schedule:setTimeout,cancel:clearTimeout});
   })
  }
  document.addEventListener('visibilitychange',()=>{
@@ -3897,7 +3893,7 @@ function startAutoWalk(point,exactBusPoint=false){
  return transitGuide.start({name:point.name,point},'步行',point,{retryObstructions:true});
 }
 function updateAutoTrip(){
- if(!autoTrip)return;
+ if(!autoTrip||document.hidden)return;
  canvas.dataset.autoTrip=autoTrip.state;
  if($('inventory').open&&['approach','last','resume-connector'].includes(autoTrip.state))return;
  if(autoTrip.state==='resume-connector'){

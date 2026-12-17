@@ -47,3 +47,19 @@ export function busSeatScope(boarded,current,authRejected=false){
  if(!verified(current))return 'pending';
  return boarded===current?'same':'changed';
 }
+
+// Not a clock, position, or proof source. Only retries reconciliation
+// while the same ride is still waiting in the foreground.
+export function armBusClockRetry(ride,{current,hidden,retry,schedule,cancel}){
+ if(!ride)return false;
+ cancel(ride.clockRetry);ride.clockRetry=null;
+ const eligible=()=>current()===ride&&ride.waitingClock&&!ride.scopeChanged&&!hidden();
+ if(!eligible())return false;
+ const token=schedule(()=>{
+  if(ride.clockRetry!==token)return;
+  ride.clockRetry=null;
+  if(eligible())retry()
+ },1550);
+ ride.clockRetry=token;
+ return true
+}
