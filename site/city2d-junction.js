@@ -1,6 +1,6 @@
 // Street time is wall milliseconds. Evidence and orders use shared world milliseconds.
 import {rail,express} from './city2d-corridors.js';
-import {layout,signalPhase} from './city2d-streets.js';
+import {layout,signalPhase,roadSignalGround} from './city2d-streets.js';
 import {assemblyBounds} from './city2d-associations.js';
 
 export const directions=['向东','向南','向西','向北'];
@@ -8,11 +8,10 @@ export const directions=['向东','向南','向西','向北'];
 // crossings. A grade-separated road has cameras but no red-light offence.
 export function installation(tile){
  if(!tile||tile.lake)return;
- const {cx,cy,signal}=layout(tile);
+ const geometry=layout(tile),{signal}=geometry;
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
- return {key:tile.x+'-'+tile.y,x:tile.x+(avenue||spine?420:cx),y:tile.y+(avenue?rail.mid:cy),
-  bars:[avenue?109:spine?188:128,half+(spine?54:avenue?38:56)],
+ return {key:tile.x+'-'+tile.y,...roadSignalGround(tile,geometry),
   widths:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
   signal:!tile.network?.tunnel&&!tile.network?.closed&&!!(avenue||signal),
   road:{x:tile.x,y:tile.y,roadTier:tile.roadTier,area:tile.area,dy:tile.dy||0,bend:tile.place?.bend||0,city:avenue?.city??tile.place?.city??0,

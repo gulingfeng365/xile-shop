@@ -304,6 +304,14 @@ export function streetSurface(c,block={}){
  }
  c.restore()
 }
+// Shared road reference used by the painted stop bar, the patrol, and traffic.
+export function roadSignalGround(tile,geometry=layout(tile)){
+ const spine=!!tile.network?.spine,avenue=tile.avenue;
+ const half=avenue?(avenue.tram?rail:express).half:72;
+ return {x:tile.x+(avenue||spine?420:geometry.cx),y:tile.y+(avenue?rail.mid:geometry.cy),
+  bars:[avenue?109:spine?188:128,half+(spine?54:avenue?38:56)]}
+}
+
 export function signalPhase(t){
  const ms=((t+2500)%10000+10000)%10000;
  const phase=n=>n<4010?2:n<4750?1:0;

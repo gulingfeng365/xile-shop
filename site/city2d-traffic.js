@@ -3,8 +3,8 @@ import {localLane} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
-import {corridorFlow,laneMotion} from './city2d-boulevard.js';
-import {layout,roadCenter} from './city2d-streets.js';
+import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
+import {layout,roadCenter,roadSignalGround} from './city2d-streets.js';
 import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
@@ -17,6 +17,7 @@ export function flows(tile,t,vehicle){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=streetRow(tile.y);
+ const geometry=layout(tile),signal=geometry.signal&&!tile.network?.tunnel?roadSignalGround(tile,geometry):null;
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
@@ -26,8 +27,9 @@ export function flows(tile,t,vehicle){
   if(n%2===1&&d<0||n%2===0&&d>0)continue;
   const bus=n===0;
   const f=mod(seconds+.5,1)-.5;
-  const signal=layout(tile).signal&&!tile.network?.tunnel;
-  const motion=signal&&!bus?laneMotion(t/1000,0,d):null;
+  const vehicleSpec=bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d);
+  const motion=signal&&!bus?laneMotion(t/1000,0,d,false,
+   bodyStopBeforeBar(vehicleSpec,signal.bars[0],d*(signal.x-tile.x-420))):null;
   let dx=d*(motion?.x??f*840),stopped=false;
   if(bus){
    const stop=layout(tile).stop;
@@ -54,7 +56,7 @@ export function flows(tile,t,vehicle){
     angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
    }
   }
-  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,brake:motion?.braking??false,...(bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d)),spin:dx/8})
+  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
@@ -62,7 +64,10 @@ export function flows(tile,t,vehicle){
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
   if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
-  const motion=layout(tile).signal&&!tile.network?.tunnel?laneMotion(t/1000+5,0,d):null;
+  const vehicleSpec=streetCar(id*59+i*13+d);
+  const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
+  const motion=signal?laneMotion(t/1000+5,0,d,false,
+   bodyStopBeforeBar(vehicleSpec,signal.bars[1],0,inboundSpacing/840)):null;
   const fraction=motion?motion.x/840:f;
   const y=streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
@@ -73,10 +78,36 @@ export function flows(tile,t,vehicle){
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
    x+=mix*(vehicle.x-x+side*localLane/2)
   }
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,brake:motion?.braking??false,...streetCar(id*59+i*13+d),spin:f*88})
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,brake:motion?.braking??false,...vehicleSpec,spin:f*88})
   }
  }
  return out
+}
+// Analytic targets are nominal. A body held up by traffic or pedestrians
+// may reach that same bar later in a new signal phase. Apply the live rule
+// to the final swept local pose as well; a car already across may clear.
+export function ordinaryApproachGuard(rules){
+ const red=[...rules.values()].filter(q=>q.node?.signal&&q.lights?.some(v=>v!==2));
+ return (actor,from,to)=>{
+  if(!actor||actor.bus||!actor.route||!(/^[hva][0-9]/.test(actor.route))||
+     !from||!to||from.level==='underpass'||to.level==='underpass')return true;
+  const {axis,d}=actor;
+  if((d!==1&&d!==-1)||(axis!==0&&axis!==1))return true;
+  const u=axis?'y':'x',v=axis?'x':'y';
+  if((to[u]-from[u])*d<=0)return true;
+  const extent=q=>axis?Math.abs(q.s)*q.halfLength+Math.abs(q.c)*q.halfWidth:
+   Math.abs(q.c)*q.halfLength+Math.abs(q.s)*q.halfWidth;
+  const a=from[u]+d*extent(from),b=to[u]+d*extent(to);
+  if((b-a)*d<=0)return true;
+  for(const {node,lights} of red){
+   if(lights[axis]===2)continue;
+   const stop=node[u]-(node.bars[axis]+1)*d;
+   if((a-stop)*d>1e-7||(b-stop)*d<=0)continue;
+   const f=(stop-a)/(b-a),side=((from[v]+f*(to[v]-from[v]))-node[v])*d*(axis?-1:1);
+   if(side>=Math.max(2,axis?2:node.median||0)&&side<=node.widths[axis]+2)return false;
+  }
+  return true;
+ }
 }
 function busMode(v){
  return v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交'

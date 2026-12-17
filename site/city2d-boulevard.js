@@ -4,8 +4,8 @@ import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
-import {transitVehicle,tramSet,tramLength,tramGroundBody} from './city2d-vehicles.js';
-import {signalPhase,boulevardSideZebraY} from './city2d-streets.js';
+import {transitVehicle,tramSet,tramLength,tramGroundBody,models} from './city2d-vehicles.js';
+import {signalPhase,boulevardSideZebraY,roadSignalGround} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
 function rect(c,x,y,w,h,color,r=0){
  c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
@@ -154,11 +154,18 @@ function amenities(c,tile){
 }
 // Each lane reaches the stop bar on red, waits, and leaves on green.
 // The endpoints and speed at the seam are independent of light timing.
-export function laneMotion(seconds,lane,dir,free=false){
+// Positive result is the nominal-lane distance needed behind its reference
+// centre. Use the full oriented-hull radius for a curved approach and keep
+// two units off the surveyed bar itself.
+export function bodyStopBeforeBar(vehicle,bar,centreOffset=0,scale=1){
+ const [length,width]=models[vehicle.shape??vehicle.style]??models.sedan;
+ return (bar-centreOffset+Math.hypot(length,width)+2)/scale
+}
+export function laneMotion(seconds,lane,dir,free=false,stopBefore=0){
  const cycle=Math.floor((seconds+5)/10),t=seconds-cycle*10;
  const reaction=.12+.19*lane+(dir<0?.14:0);
  const halt=-3.38+.21*lane,go=-2.5+reaction,cross=go+1.25;
- const stop=-159-8*lane;
+ const stop=-Math.max(159+8*lane,stopBefore);
  function segment(a,b,u,v,start,end){
   const f=(t-a)/(b-a),g=1-f;
   return u+(v-u)*f*f*(3-2*f)+(b-a)*f*g*(g*start-f*end)
@@ -172,9 +179,13 @@ export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
  for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:express.lanes).entries()){
   const free=!!tile.network?.tunnel;
-  const motion=laneMotion(t*(free?expressTrafficPace:1)/1000,k,d,free);
-  const slot=q.n-d*motion.cycle;
+  const seconds=t*(free?expressTrafficPace:1)/1000;
+  const slot=q.n-d*Math.floor((seconds+5)/10);
   if((slot+4*k+d)%3===0)continue;
+  const vehicleSpec=streetCar(slot*37+q.j*59+k*11+d,
+    ((q.j*7+Math.floor(slot/4)+k+(d>0?3:0))%6+6)%6);
+  const signal=free?null:roadSignalGround(tile);
+  const motion=laneMotion(seconds,k,d,free,signal?bodyStopBeforeBar(vehicleSpec,signal.bars[0]):0);
   let u=420+motion.x*d;
   const height=x=>{
    const {mid,mix}=section(q,x);
@@ -191,8 +202,7 @@ export function corridorFlow(tile,t,vehicle){
   const slope=(height(u+2)-height(u-2))/4;
   rows.push({route:'a'+q.j+'/'+slot+'/'+k+'/'+d,axis:0,d,lane:k,offset:lane,
    x:tile.x+u,y:tile.y+height(u),angle:(d===1?0:Math.PI)+Math.atan(slope),
-   ...streetCar(slot*37+q.j*59+k*11+d,
-    ((q.j*7+Math.floor(slot/4)+k+(d>0?3:0))%6+6)%6),spin:u/8,brake})
+   ...vehicleSpec,spin:u/8,brake})
  }
  return rows
 }

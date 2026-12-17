@@ -80,7 +80,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
@@ -1493,7 +1493,7 @@ function draw(t){
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,roadTime,localRoadBody,forcedStop),
-    roadTime,{world,footprint:localRoadBody,solid,busPriority,
+    roadTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
@@ -4639,21 +4639,25 @@ function openDestinationFinder(shortcut=null){
   if(world63OwnerPlay){
    const familiar=document.createElement('h3');familiar.textContent='附近地点';
    const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';
-   const cells=destinationSurveyCells({i:column(x),j:row(y)},[],25);
+   // Indoor coordinates are local to the room, not a national map position.
+   const worldPoint=indoor()?street[here()]:[x,y];
+   const localCell=Number.isFinite(worldPoint?.[0])&&Number.isFinite(worldPoint?.[1])
+    ?{i:column(worldPoint[0]),j:row(worldPoint[1])}:null;
+   const cells=destinationSurveyCells(localCell,[],25);
    const closeEntries=[];
    // Add only confirmed operating bus stops; the generic corner marker is
    // not proof that a bus can actually be boarded there.
    for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
     const station=transportStops.get(id);
-    if(!station||Math.abs(station.i-column(x))>3||Math.abs(station.j-row(y))>3)continue;
+    if(!station||!localCell||Math.abs(station.i-localCell.i)>3||Math.abs(station.j-localCell.j)>3)continue;
     const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
     const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
    }
    for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
-   const close=nearbyDestinations(closeEntries,[x,y],{
+   const close=nearbyDestinations(closeEntries,worldPoint,{
     resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
    });
-   for(const {entry,point} of close){
+   for(const {entry,distance} of close){
     const choice=button(entry.name,()=>{
      const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
      if(current)selectFormalDestination(entry.name,current);
@@ -4661,7 +4665,7 @@ function openDestinationFinder(shortcut=null){
     });
     choice.dataset.destination=entry.key;
     if(entry.busSide)choice.dataset.busSide=entry.busSide;
-    const detail=document.createElement('small');detail.textContent='直线 '+mapDistanceTo(point);choice.append(detail);
+    const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);
     shortcuts.append(choice)
    }
    if(!shortcuts.childElementCount){

@@ -79,7 +79,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -132,7 +132,7 @@ export function createAmbientMotion(){
    // it, rather than being frozen in front of the approaching bus.
    const reserving=busPriority.map(group=>group.filter(b=>near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
-   const clear=b=>!roadVehicleContact(obstacles,entry.body,b)&&
+   const clear=b=>canAdvance(wanted,entry.body,b)&&!roadVehicleContact(obstacles,entry.body,b)&&
     !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
     !committed.some(q=>passing(entry.body,b,q.from,q.to));
    // Leave a little bumper gap on contact. Bounded search with no tunneling
