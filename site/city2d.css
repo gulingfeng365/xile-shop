@@ -966,7 +966,14 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   --eye-safe-top:0px;--eye-safe-left:0px;--eye-safe-right:0px;--eye-exit-reserve:0px
  }
  body[data-world63-owner-play] .world.eye-level:fullscreen{
-  --eye-safe-top:env(safe-area-inset-top, 0px);--eye-safe-left:env(safe-area-inset-left, 0px);--eye-safe-right:env(safe-area-inset-right, 0px)
+  --eye-safe-top:env(safe-area-inset-top, 0px);--eye-safe-left:env(safe-area-inset-left, 0px);--eye-safe-right:env(safe-area-inset-right, 0px);
+  --eye-safe-bottom:env(safe-area-inset-bottom, 0px)
+ }
+ body[data-world63-owner-play] .world.eye-level:fullscreen #world63Condition{
+  left:calc(var(--eye-safe-left) + 8px);top:calc(var(--eye-safe-top) + 109px)
+ }
+ body[data-world63-owner-play] .world.eye-level:fullscreen #stick{
+  left:calc(var(--eye-safe-left) + var(--inset));bottom:calc(var(--eye-safe-bottom) + var(--base))
  }
  body[data-world63-owner-play] .world.eye-level #eyeToggle{
   left:calc(var(--eye-safe-left) + 8px);top:calc(var(--eye-safe-top) + 8px);
