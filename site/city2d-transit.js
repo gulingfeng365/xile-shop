@@ -106,6 +106,19 @@ export function reachableOperatingStops(legs,from,findPlatform,walkingDistance,m
   .slice(0,6).map(q=>({...q,distance:walkingDistance(from,q.point),lines:[...q.lines]}))
   .filter(q=>Number.isFinite(q.distance)&&q.distance<=maxDistance).sort((a,b)=>a.distance-b.distance).slice(0,3);
 }
+// Destination-only directory view. A published direction is different
+// from a vehicle presently at the curb; this performs no boarding.
+export function targetBusReachability(target,operating,from,findPlatform,walkingDistance,localState){
+ const direct=operating.filter(leg=>leg.to===target);
+ const nearby=(legs)=>findPlatform&&walkingDistance?
+  reachableOperatingStops(legs,from,findPlatform,walkingDistance):[];
+ const nearDirect=nearby(direct);
+ const byStop=new Map(nearDirect.map(p=>[p.station,p]));
+ const legs=direct.filter(l=>byStop.has(l.from));
+ return {direct:legs,nearby:legs.length?nearDirect:nearby(operating),
+  state:legs.length?'walk-to-running':direct.length?'no-verified-walk':
+   localState==='validating'?'validating':localState==='unavailable'?'not-open':'not-listed'}
+}
 export function nearest(x,y){
  const here=occupied.get(column(x)+','+row(y));
  if(here)return here;
@@ -957,11 +970,20 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const [x,y]=position();
   if(streetBus){
    reset('查车次与路线');
-   note('没有开往「'+target.name+'」的实车接驳。选地图地点不会直接上车。');
    const operating=officialTransitPresentation([],l=>streetBus.serves(l),streetBus.services?.()).operating;
-   const local=busPlatform&&busWalkingConnection
-    ?reachableOperatingStops(operating,{x,y},busPlatform,busWalkingConnection):[];
-   for(const {station,distance,lines} of local){
+   const check=targetBusReachability(target.name,operating,{x,y},busPlatform,busWalkingConnection,streetBus.localState?.());
+   const message={
+    'walk-to-running':'有开往「'+target.name+'」的运营线路。先步行到站；车辆未到时在站牌候车。',
+    'no-verified-walk':'有开往「'+target.name+'」的运营线路，但尚未核对从当前位置步行去发车站的路线。',
+    validating:'附近实车线路仍在核验；当前还不能确认能否到「'+target.name+'」。',
+    'not-open':'本地接驳未通过开放核验，当前没有可确认直达「'+target.name+'」的实车。',
+    'not-listed':'当前运营列表未查到直达「'+target.name+'」的实车，可另查换乘或步行。'
+   };
+   note(message[check.state]);
+   for(const leg of check.direct)btn(panel,leg.line.name+' · '+leg.from+' → '+leg.to+' · 查候车点',()=>{
+    to=leg.to;plan(leg.line,leg);
+   });
+   for(const {station,distance,lines} of check.nearby){
     const metres=kilometres(distance)*1000;
     const label=metres<1?'已在附近':'步行 '+Math.ceil(metres)+' 米';
     note(station+' · '+label+' · '+lines.join('、'));
@@ -969,7 +991,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      dialog.close();guideToTransitStop(stops.get(station),'公交')
     });
    }
-   if(!local.length)note('未查到从当前位置短程步行可达的运营站牌。');
+   if(!check.nearby.length)note('未查到从当前位置短程步行可达的运营站牌。');
    btn(panel,'查看运营班次',()=>{
     from=nearest(...position())?.name;
     to=stops.has(target.name)&&target.name!==from?target.name:undefined;
