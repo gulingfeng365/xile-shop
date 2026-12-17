@@ -1,3 +1,4 @@
+import {appleAvailable,useOfficialApple} from './official-apple.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
@@ -191,6 +192,7 @@ export default {
  },
  async fetch(req,env){
   const url=new URL(req.url);
+  if(url.pathname==='/api/world/society/official-backpack/apple')return useOfficialApple(req,env,readClock);
   const backpack=url.pathname==='/api/world/society/official-backpack';
   if(backpack&&(env.SOCIETY!=='sandbox'||env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))return reply({},404);
   if(backpack&&req.method!=='GET')return reply({},405);
@@ -206,7 +208,7 @@ export default {
     try {
      const inventory=await readOfficialInventory(env.XILE_DB,session.user_id);
      const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
-     return reply({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length});
+     return reply({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length,...(appleAvailable(env)?{appleUseAvailable:true}:{})});
     } catch {
      return reply({error:'官网背包暂不可用',code:'official_inventory_unavailable'},503);
     }

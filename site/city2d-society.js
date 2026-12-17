@@ -29,29 +29,65 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
- let officialShelf={state:'idle'};
+ let officialShelf={state:'idle'},appleBusy=false,appleNotice='',applePending;
+ const appleKey='xile-isolated-official-apple-request';
+ function refreshShelfPanel(){if(dialog.open&&tab===3)render()}
+ async function loadShelf(){
+  officialShelf={state:'busy'};refreshShelfPanel();
+  try{
+   const r=await fetch(endpoint+'/official-backpack',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500)});
+   if(!r.ok)throw Error('official backpack unavailable');
+   const value=await r.json();
+   if(value?.source!=='official-owned-sku'||value?.access!=='read-only'||typeof value.truncated!=='boolean'||
+      !Array.isArray(value.items)||value.items.length>100||
+      value.items.some(p=>typeof p?.id!=='string'||typeof p?.name!=='string'||
+       !Number.isSafeInteger(p?.quantity)||p.quantity<=0))throw Error('official backpack invalid');
+   officialShelf={state:'ready',items:value.items,truncated:value.truncated,appleUseAvailable:value.appleUseAvailable===true};
+  }catch{officialShelf={state:'error'}}
+  refreshShelfPanel()
+ }
+ async function eatOfficialApple(){
+  if(appleBusy||data?.paused||!officialShelf.appleUseAvailable)return;
+  appleBusy=true;
+  try{
+   applePending??=sessionStorage.getItem(appleKey)||crypto.randomUUID();
+   sessionStorage.setItem(appleKey,applePending);
+   refreshShelfPanel();
+   const r=await fetch(endpoint+'/official-backpack/apple',{method:'POST',headers:{'Content-Type':'application/json'},
+    credentials:'same-origin',body:JSON.stringify({requestId:applePending}),signal:AbortSignal.timeout(4500)});
+   const receipt=await r.json();
+   if(r.ok){
+    if(receipt?.consumption?.productId!=='red-fuji-apples'||receipt?.consumption?.quantity!==1||
+       receipt?.consumption?.requestId!==applePending||!Number.isSafeInteger(receipt?.status?.satiation))throw Error('invalid receipt');
+    sessionStorage.removeItem(appleKey);applePending=null;
+    appleNotice='官网背包使用记录已确认 · 饱腹 '+receipt.status.satiation+'。';
+    await loadShelf();
+   }else if(r.status<500){
+    appleNotice=receipt?.error||'没有使用物品。';
+    // These official conflicts definitively did not perform this operation.
+    if(['insufficient_inventory','request_conflict'].includes(receipt?.code)){
+     sessionStorage.removeItem(appleKey);applePending=null;await loadShelf()
+    }
+   }else throw Error('unknown receipt');
+  }catch{appleNotice='暂未确认使用结果。再次点击会核对同一笔记录，不会重复扣除。'}
+  finally{appleBusy=false;refreshShelfPanel()}
+ }
  function renderOfficialShelf(){
-  const shelf=card('官网背包','按当前登录账号读取官网商品。这里不复制成试玩物品，也不从这里扣库存。');
+  const shelf=card('官网背包','按当前登录账号读取官网商品，不会复制成地图物品。');
+  if(appleNotice)el(shelf,'p',appleNotice);
   if(officialShelf.state==='error')el(shelf,'p','官网背包暂不可用，未将它当成空背包。');
   if(officialShelf.state==='ready'){
    if(!officialShelf.items.length)el(shelf,'p','当前没有可用的官网商品。');
    for(const row of officialShelf.items)el(shelf,'p',row.name+' × '+row.quantity);
    if(officialShelf.truncated)el(shelf,'small','仅显示前 100 种，不能视作完整背包。');
+   let pendingApple=false;
+   try{pendingApple=!!sessionStorage.getItem(appleKey)}catch{}
+   if(officialShelf.appleUseAvailable&&(pendingApple||officialShelf.items.some(item=>item.id==='red-fuji-apples'))){
+    button(shelf,appleBusy?'正在核对使用记录…':pendingApple?'核对上一次使用':'吃一个红富士苹果',
+     eatOfficialApple,appleBusy||!!data?.paused)
+   }
   }
-  button(shelf,officialShelf.state==='busy'?'正在读取官网背包…':'读取官网背包', async()=>{
-   officialShelf={state:'busy'}; if(dialog.open&&tab===3)render();
-   try{
-    const r=await fetch(endpoint+'/official-backpack',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500)});
-    if(!r.ok)throw Error('official backpack unavailable');
-    const value=await r.json();
-    if(value?.source!=='official-owned-sku'||value?.access!=='read-only'||typeof value.truncated!=='boolean'||
-       !Array.isArray(value.items)||value.items.length>100||
-       value.items.some(p=>typeof p?.id!=='string'||typeof p?.name!=='string'||
-        !Number.isSafeInteger(p?.quantity)||p.quantity<=0))throw Error('official backpack invalid');
-    officialShelf={state:'ready',items:value.items,truncated:value.truncated};
-   }catch{officialShelf={state:'error'}}
-   if(dialog.open&&tab===3)render()
-  },officialShelf.state==='busy');
+  button(shelf,officialShelf.state==='busy'?'正在读取官网背包…':'读取官网背包',loadShelf,officialShelf.state==='busy'||appleBusy);
  }
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x

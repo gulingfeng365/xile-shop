@@ -26,6 +26,7 @@ export async function guest(db,deposit=2000){
 }
 if(import.meta.main){
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
+ if(process.env.SOCIETY_OFFICIAL_APPLE==='isolated')env.SOCIETY_OFFICIAL_APPLE='isolated';
  if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated'){
   env.SOCIETY_OFFICIAL_BACKPACK='isolated';
   for(const path of ['nutrition','practice-rounds'])env.db.exec(read('database/migrations/'+path+'.sql'));
@@ -43,7 +44,7 @@ if(import.meta.main){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
+  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack','api/world/society/official-backpack/apple'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
@@ -66,7 +67,8 @@ if(import.meta.main){
     env.db.prepare('INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal) VALUES(?,?,?,?,?,?,?)')
      .run(oid+'-sku',oid,'red-fuji-apples','红富士苹果',6,3,18);
    }
-   res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
+   res.setHeader('Set-Cookie',env.SOCIETY_OFFICIAL_APPLE==='isolated'?[`trial_id=${token}; HttpOnly; SameSite=Lax; Path=/`,
+    `__Host-xile_session=${token}; Secure; HttpOnly; SameSite=Lax; Path=/`]:`trial_id=${token}; HttpOnly; SameSite=Lax; Path=/`)
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
