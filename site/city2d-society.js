@@ -1,3 +1,4 @@
+import {parseInjuryLabels} from './city2d-injury-labels.js';
 import {createTrafficClock} from './city2d-traffic-clock.js';
 import {createJournalReader} from './city2d-personal-journal.js';
 import {createWorldSceneClock,renderWorldCalendar} from './city2d-world-calendar.js';
@@ -794,6 +795,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      }
      if(v.injury!=='none')el(box,'p',({light:'轻伤',severe:'重伤',dead:'角色生命已结束'})[v.injury]??'身体不适');
     }else el(box,'p','健康 '+life.health);
+    const visibleInjuries=parseInjuryLabels(life.injuries);
+    if(visibleInjuries.length){
+     const history=el(box,'details');
+     el(history,'summary','伤势与恢复 · '+visibleInjuries.length+' 条');
+     for(const injury of visibleInjuries)el(history,'p',injury.name+' · '+injury.status);
+    }
     showProfile(box);
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));

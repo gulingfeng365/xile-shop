@@ -1,3 +1,4 @@
+import {injurySummary} from './structured-injuries.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
 import {national} from '../../site/city2d-grid.js';
@@ -64,6 +65,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
  const projected=view(state,user,focus?.length?focus:[0]);
+ if(projected.life)projected.life.injuries=injurySummary(state.people[user],authority.clock.worldMs);
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
  }

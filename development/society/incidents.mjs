@@ -1,3 +1,4 @@
+import {injurySummary} from './structured-injuries.mjs';
 import {actorVitals,resetVitalLife} from './vitals.mjs';
 import {extendedFamilyKeys,extraFamilyPlans} from '../../site/city2d-family.js';
 import {playerProfile,residentProfile,heightBand} from '../../site/city2d-avatar.js';
@@ -40,7 +41,7 @@ function additionalFamily(p,id,now){
 export function incidentView(s,p,id){
  const vitals=actorVitals(p);
  const life={...habitView(p),vitals:{health:vitals.health,healthMax:vitals.healthMax,shield:vitals.shield,shieldMax:vitals.shieldMax,injury:vitals.injury},name:p.display||'林青',generation:p.generation||1,health:p.health??100,fitness:p.fitness??50,
-  family:family(p,id,s.now),additionalFamily:additionalFamily(p,id,s.now),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
+  injuries:injurySummary(p,s.now),family:family(p,id,s.now),additionalFamily:additionalFamily(p,id,s.now),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
  const events=[];
  for(const who of Object.values(s.people)){
   const e=who.incident;
@@ -98,7 +99,7 @@ function succeed(s,id,p,e,a,check){
  }
  delete p.lastGameHit;
  delete p.railContacts;delete p.railJourney;delete p.railWarnings;delete p.letter;delete p.console;delete p.arcade;delete p.habits;delete p.habitAt;
- p.fitness=50;p.energy=70;resetVitalLife(p);delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
+ p.fitness=50;p.energy=70;resetVitalLife(p);delete p.structuredInjuries;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
  delete p.incident;
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';
  history(p,entry);return entry
