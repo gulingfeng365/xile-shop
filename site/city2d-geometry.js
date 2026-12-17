@@ -65,7 +65,8 @@ export function streetBenchPosture(){
   }
  };
 }
-const metroFixtures=[[0,300,373,42],[469,300,371,42],[150,225,137,38],[535,225,137,38],[70,185,42,84],[710,185,42,84]];
+export const terminalAccessCounter=Object.freeze({point:Object.freeze([218,275]),box:Object.freeze([150,225,137,38])});
+const metroFixtures=[[0,300,373,42],[469,300,371,42],terminalAccessCounter.box,[535,225,137,38],[70,185,42,84],[710,185,42,84]];
 const shopFixtures=[...shelves,[60,502,62,22],[722,502,62,22]];
 const staffFeet=shopStaff.map(([x,y])=>[x-10,y-9,20,12]);
 export const isClassroom=room=>/^district-(?:[0-9]|[1-5][0-9]|6[0-2])-5:2$/.test(room);

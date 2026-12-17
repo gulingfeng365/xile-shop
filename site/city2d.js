@@ -56,12 +56,12 @@ import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg} from './city2d-g102-cabin.js';
-import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -710,7 +710,10 @@ function subway(tile){
   room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
   if(world63OwnerPlay&&hasTerminalGuide(metro)){
    room.transfer[2]=locNames.transfer='站内导览';room.transfer[3]='查看站内导览';
-   guideLines.transfer='可步行到真正的检票口或出站口，也可查换乘班次。'
+   guideLines.transfer='可步行到真正的检票口或出站口，也可查换乘班次。';
+   room['terminal-access']=[...terminalAccessCounter.point,'通行问询台','询问无障碍通行',terminalAccessCounter.box];
+   locNames['terminal-access']='通行问询台';
+   guideLines['terminal-access']='到现场柜台核对本层通道。'
   }
   locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
   guideLines.service='走到'+gate+'选择目的地。';
@@ -847,6 +850,21 @@ function showTerminalWayfinding(){
  }));
  stop();clearInput();modal.showModal();return true
 }
+function showTerminalAccess(){
+ if(!world63OwnerPlay||document.hidden||passage||!inMetro()||near()!=='terminal-access')return false;
+ const report=terminalAccessStatus(metro,room,floor,point=>{
+  if(!walkable(...point,1))return false;
+  const finish=route(...point,{maxNodes:4000}).at(-1);
+  return !!finish&&Math.hypot(finish[0]-point[0],finish[1]-point[1])<29
+ });
+ if(!report)return false;
+ $('title').textContent=metro.name+' · 通行问询台';
+ $('visit').hidden=true;
+ $('rides').replaceChildren();
+ const access=report.entries.map(q=>q.name+'：'+(q.reachable?'可由本层步行到达，无需上下楼':'当前无法确认本层通道可达'));
+ $('body').textContent=report.headline+'。'+access.join('；')+'。'+report.limit;
+ stop();clearInput();modal.showModal();return true
+}
 function nearbyAssembly(){
  if(indoor()||car||cab)return;
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
@@ -889,6 +907,7 @@ function interact(preferStall=false){
   if(k.startsWith('metro-')){subway(world.at(x,y));return}
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
   if(k==='transfer'&&inMetro()&&showTerminalWayfinding())return;
+  if(k==='terminal-access'&&inMetro()){showTerminalAccess();return}
   if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
