@@ -4,7 +4,7 @@ import {act,create,quote} from '../../society/model.mjs';
 import {streetSales} from '../../society/stalls.mjs';
 import {sandbox,guest} from '../../society/preview.mjs';
 import {presence} from '../../society/presence.mjs';
-import {processWorld} from '../../society/worker.mjs';
+import worker,{processWorld} from '../../society/worker.mjs';
 import {readState} from '../../society/storage.mjs';
 import {capitals} from '../../../site/city2d-cities.js';
 import {readParticipantEvents} from '../shark/world-events.mjs';
@@ -108,4 +108,39 @@ test('direct resale above 100 uses existing stock and posts both bank sides once
  assert.equal(aggregate.purchases,1);
  assert.equal(aggregate.amountMinor,2000-stock.account.deposit);
 
+});
+
+test('direct resale can be repriced in place without creating stock, debits, or stale-price sales',async t=>{
+ const env=sandbox(),seller=await guest(env.db),buyer=await guest(env.db);
+ t.after(()=>env.db.close());
+ env.SOCIETY_WORLD_EVENTS='isolated';
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50});
+ const http=(actor,body)=>worker.fetch(new Request('http://127.0.0.1/api/world/society',{
+  ...(body?{method:'POST',body:JSON.stringify(body)}:{}),
+  headers:{origin:'http://127.0.0.1','content-type':'application/json',cookie:'trial_id='+actor.token}
+ }),env);
+ const read=async(actor,fields)=>{const res=await http(actor,fields);assert.equal(res.status,200);return res.json()};
+ const snapshot=await read(seller);
+ const stocked=await read(seller,{type:'shop',firm,price:snapshot.firms[firm].price,request:'reprice-stock'});
+ const listing=await read(seller,{type:'sell',item:6,price:125,request:'reprice-sell'});
+ const {id:sale}=listing.offers.find(o=>o.mine);
+ const update={type:'repriceOffer',sale,previousPrice:125,price:167,request:'reprice-update'};
+ assert.equal((await http(buyer,update)).status,409);
+ assert.equal((await http(seller,{...update,price:12.5,request:'reprice-invalid'})).status,409);
+ const changed=await read(seller,update);
+ assert.equal(changed.me.bag[6],0);
+ assert.equal(changed.account.deposit,stocked.account.deposit);
+ assert.equal((await read(seller,update)).replay,true);
+ assert.equal((await http(seller,{...update,price:188,request:'reprice-stale-seller'})).status,409);
+ assert.equal((await read(buyer)).offers.find(o=>o.id===sale).price,167);
+ const buy={type:'purchase',sale,price:125,request:'reprice-old-buy'};
+ assert.equal((await http(buyer,buy)).status,409);
+ assert.equal((await read(buyer)).account.deposit,2000);
+ const bought=await read(buyer,{...buy,price:167,request:'reprice-current-buy'});
+ assert.equal(bought.me.bag[6],1);
+ assert.equal(bought.account.deposit,1833);
+ assert.equal((await read(seller)).account.deposit,stocked.account.deposit+167);
+ assert.equal((await http(seller,{...update,previousPrice:167,price:188,request:'reprice-sold'})).status,409);
+ const event=readParticipantEvents((await readState(env.XILE_DB)).state,buyer.id);
+ assert.deepEqual(event.map(e=>e.data),[{sale,item:6,amountMinor:167}]);
 });

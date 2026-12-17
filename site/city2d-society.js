@@ -512,11 +512,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      button(box,'上架一份',()=>{if(price.reportValidity())return sync({type:'sell',item:Number(item),price:price.valueAsNumber})},data.paused)
     }
    }
-   el(body,'h3','街坊摊位');
-   if(!data.offers.length)el(body,'p','暂无挂单。可先向商铺购买，再摆摊。');
+   el(body,'h3','玩家挂单');
+   if(!data.offers.length)el(body,'p','暂无挂单。可从背包选择一件商品上架。');
    for(const o of data.offers){
-    const box=card(industries[o.item].product+' · '+o.price+' 元','摊位 '+o.id+(o.mine?' · 我的':''));
-    action(box,o.mine?'撤单':'买下',''+(o.mine?'withdrawOffer':'purchase'),{sale:o.id,price:o.price})
+    const box=card(industries[o.item].product+' · '+o.price+' 元','挂单 '+o.id+(o.mine?' · 我的':''));
+    if(o.mine){
+     const price=el(box,'input');
+     price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=o.price;
+     price.setAttribute('aria-label','挂单 '+o.id+' 的新单价');
+     button(box,'保存新价格',()=>{if(price.reportValidity()&&price.valueAsNumber!==o.price)
+      return sync({type:'repriceOffer',sale:o.id,previousPrice:o.price,price:price.valueAsNumber})},data.paused);
+    }
+    action(box,o.mine?'撤单':'买下',o.mine?'withdrawOffer':'purchase',{sale:o.id,price:o.price})
    }
    el(body,'h3',towns[city]+'商铺');
    firms.forEach((f,i)=>{

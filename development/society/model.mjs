@@ -441,9 +441,15 @@ export function act(s,id,a,payout,spot,peers=[]){
   p.bag[a.item]--;p.offer={id:s.nextSale++,item:a.item,price:a.price};
   message='挂单出售'+sectors[a.item].product;break
  }
+ case 'repriceOffer':{
+  check(p.offer&&a.sale===p.offer.id&&a.previousPrice===p.offer.price,'挂单或报价已变更，请刷新后再试');
+  check(validMarketPrice(a.price)&&a.price!==p.offer.price,'请输入不同且可精确记账的正整数价格');
+  p.offer.price=a.price;
+  message='挂单已改价 · '+a.price;break
+ }
  case 'withdrawOffer':
   check(p.offer&&a.sale===p.offer.id);
-  p.bag[p.offer.item]++;delete p.offer;message='已撤下商品';break;
+  p.bag[p.offer.item]=(p.bag[p.offer.item]??0)+1;delete p.offer;message='已撤下商品';break;
  case 'purchase':{
   const entry=Object.entries(s.people).find(([,other])=>other.offer&&other.offer.id===a.sale);
   check(entry&&entry[0]!==id&&payout,'商品已售出或已撤单');
