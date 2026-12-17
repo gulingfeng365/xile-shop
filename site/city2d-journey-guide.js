@@ -157,6 +157,43 @@ export function nextFootSegment({from,target,plan,maxSpan=1350}){
  return null
 }
 
+// This is an optional, bounded preference, not a new network/sidewalk.
+// Only an existing, fully swept off-lane verge or painted crossing is used.
+// A narrow road with no valid alternative keeps its normal collision/retry.
+export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSide=false}){
+ const [x,y]=from,[u,v]=target,dx=u-x,dy=v-y,span=Math.hypot(dx,dy);
+ const horizontal=Math.abs(dx)>=Math.abs(dy);
+ if(!Number.isFinite(span)||span<96||span>1600||Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
+ function exposure([a,b],[c,d]){
+  const length=Math.hypot(c-a,d-b),samples=Math.max(1,Math.ceil(length/9));
+  let road=0,zebra=0;
+  for(let j=0;j<samples;j++){
+   const t=(j+.5)/samples,place=roadPlace(a+(c-a)*t,b+(d-b)*t);
+   if(place==='road')road++;
+   else if(place==='zebra')zebra++;
+  }
+  return {road:road*length/samples,zebra:zebra*length/samples}
+ }
+ const prior=exposure(from,target).road;
+ if(prior<Math.min(96,span*.60))return null;
+ let best=null,lowest=span+2.8*prior;
+ // 80u reaches the authored collector shoulder, 96/116u cover the
+ // adjacent paved strip/verge behind existing obstacles without widening it.
+ for(const offset of [80,-80,96,-96,116,-116]){
+  const [sx,sy]=horizontal?[0,offset]:[offset,0],entry=[x+sx,y+sy],exit=[u+sx,v+sy];
+  const beside=exposure(entry,exit);
+  // The unpainted curb edge at a real zebra may still be classified as
+  // road. Permit only that small end margin, not an unmarked lane crossing.
+  if(beside.road>Math.min(24,beside.zebra*.19))continue;
+  const risk=exposure(from,entry).road+beside.road+(keepOnSide?0:exposure(exit,target).road);
+  const cost=span+Math.abs(offset)*(keepOnSide?1:2)+2.8*risk;
+  if(cost>=lowest||!edgePassable(...from,...entry)||!edgePassable(...entry,...exit)||
+      !keepOnSide&&!edgePassable(...exit,...target))continue;
+  lowest=cost;best=keepOnSide?[entry,exit]:[entry,exit,target];
+ }
+ return best
+}
+
 export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null}){
   const stride=Math.ceil(width/cell)+2;
   const point=n=>[((n%stride)+stride)%stride*cell,Math.floor(n/stride)*cell];
