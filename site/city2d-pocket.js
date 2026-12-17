@@ -243,6 +243,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   return !!person&&!document.hidden&&notebookAllowed()&&free()&&(!person.carried||person.carried.packed===true);
  };
  const notebook=official?createOfficialNotebook({identity:officialIdentity,eligible:notebookEligible}):null;
+ let notebookButton=null,notebookSelection=null,notebookRowsScope=null;
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
@@ -253,9 +254,40 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   pad.firstElementChild.style.transform=''
  };
  function clearNotebook(){
-  notebook?.reset();
+  notebookSelection=null;notebook?.reset();
   if(key===notebookKey){
    reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item
+  }
+  syncNotebookControl();
+ }
+ function syncNotebookControl(){
+  const scope=officialIdentity(),readable=!!scope&&scope===notebookRowsScope&&!document.hidden;
+  if(notebookSelection&&(!readable||!notebookEligible())){
+   notebookSelection=null;notebook.reset()
+  }
+  const button=notebookButton;
+  if(!dialog.open||!button?.isConnected)return;
+  const equipped=readable&&key===notebookKey&&notebook.current();
+  const caption=equipped?'收起旅行笔记本':'拿出旅行笔记本';
+  const disabled=!readable||!!notebookSelection||!equipped&&!notebookEligible();
+  if(button.textContent!==caption)button.textContent=caption;
+  if(button.hidden===readable)button.hidden=!readable;
+  if(button.disabled!==disabled)button.disabled=disabled;
+ }
+ async function toggleNotebook(){
+  const scope=officialIdentity();
+  if(!scope||scope!==notebookRowsScope||!dialog.open||document.hidden||notebookSelection)return;
+  if(key===notebookKey&&notebook.current()){clearNotebook();return}
+  if(!notebookEligible())return;
+  const call={scope};notebookSelection=call;syncNotebookControl();
+  try{
+   const ok=await notebook.hold();
+   if(notebookSelection!==call||!dialog.open||officialIdentity()!==call.scope)return;
+   if(ok&&notebook.current())set(notebookKey);
+   else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
+  }finally{
+   if(notebookSelection===call)notebookSelection=null;
+   syncNotebookControl();
   }
  }
  function set(item){
@@ -290,6 +322,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!notebook.current())clearNotebook();
   }
   if(!official||!ownerGear||!dialog.open)return;
+  syncNotebookControl();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
   const allowed=ownerSuperWalkAllowed();
@@ -413,25 +446,17 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function renderOfficialRows(){
   const list=shelf.querySelector('ul');
-  list.replaceChildren();
+  notebookButton=null;list.replaceChildren();
   const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
   for(const row of officialRows){
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
    if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
    else if(row.id==='notes'&&notebook){
-    const equipped=key===notebookKey&&notebook.current();
-    useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
-     if(equipped){clearNotebook();renderOfficialRows();return}
-     const button=event.currentTarget;button.disabled=true;
-     try{
-      const ok=await notebook.hold();
-      if(ok&&dialog.open&&notebook.current())set(notebookKey);
-      else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
-     }finally{if(button.isConnected)button.disabled=false}
-    },!equipped&&!notebookEligible());
+    notebookButton=useButton(item,'拿出旅行笔记本',toggleNotebook);
    }else if(nutrition)make(item,'small',' · 仅查看');
   }
+  syncNotebookControl();
   if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
   const actions=shelf.querySelector('[data-official-actions]');
   actions.replaceChildren();
@@ -476,13 +501,14 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    nutrition=nutritionReply.status==='fulfilled'?nutritionReply.value:null;
    if(itemsReply.status!=='fulfilled')throw itemsReply.reason;
    officialRows=itemsReply.value.items;
+   notebookRowsScope=scope;
    renderOfficialRows();
    message.textContent=[scope===feedbackScope?completedUse:'',officialUse.pending(scope)?'上一次使用待确认。':'',
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
     !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
   }catch(e){
    if(load===pending&&dialog.open){
-    officialRows=[];renderOfficialRows();
+    officialRows=[];notebookRowsScope=null;renderOfficialRows();
     items.replaceChildren();
     message.textContent=[scope===feedbackScope?completedUse:'',e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'].filter(Boolean).join(' ');
    }
@@ -511,13 +537,14 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   intro.after(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
-   load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
+   load?.abort();load=null;notebookButton=null;notebookRowsScope=null;
+   shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
    wornProtection.clear();
   }
   dialog.addEventListener('close',()=>{
-   if(key!==notebookKey)notebook.reset();
+   if(key!==notebookKey)clearNotebook();
    clearOfficial();
   });
   document.addEventListener('visibilitychange',()=>{
