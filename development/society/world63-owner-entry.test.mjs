@@ -119,6 +119,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
+  assert.deepEqual(snapshot.trafficClock,{worldMs:start,paused:true});
   const crop=await (await req(api+'?uid='+fresh.id)).json();
   assert.deepEqual(crop.officialFarm,{source:'official-farm-read',status:'recorded',worldMs:start,paused:true,
    plot:{startedAt:start-100,readyAt:start+719900},site:'plot-ginkgo-1440'});
@@ -159,6 +160,11 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(snapshot.me.bag,{});
 
   clock.paused=false;clock.rate=50;
+  clock.worldMs=start+18000;
+  const road=await (await req(api)).json();
+  assert.equal(road.now,start); // candidate read did not advance the persisted world or deadlines
+  assert.deepEqual(road.trafficClock,{worldMs:start+18000,paused:false});
+  clock.worldMs=start;
   const ready=await (await req(api)).json();
   assert.equal(ready.communications,true);
   assert.equal(ready.readOnly,true);

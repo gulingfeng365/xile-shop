@@ -34,6 +34,7 @@ async function readAdmission(env,user,reason){
  // Existing login is authority; this branch neither creates a game character
  // nor reads a legacy save to populate one. Missing bank is not zero balance.
  return Response.json({admission:reason,readOnly:true,preview:false,now:clock.worldMs,paused:clock.paused,
+  trafficClock:{worldMs:clock.worldMs,paused:clock.paused},
   ...(clock.calendar?{calendar:clock.calendar}:{}),
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
@@ -68,6 +69,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
  return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
+  trafficClock:{worldMs:authority.clock.worldMs,paused:authority.clock.paused},
   worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
  {headers})
 }

@@ -986,6 +986,9 @@ function draw(t){
      if(u<0||u>=world.w||v<world.top||v>=world.h)ctx.fillRect(u+13*Math.sin(v),v,10+8*Math.cos(u),2)
   }
   const streetTime=transportTime();
+  // Ambient road flow shares the official clock in authenticated 63-city views.
+  // The loopback fixture and legacy world keep their separate existing clocks.
+  const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;
   const post=society?.tradeSnapshot()?.me.work?.post;
   const observing=post?.until>streetTime*50&&!indoor()&&Math.hypot(x-post.x,y-post.y)<=265;
   function cameraFocus(p){
@@ -1082,7 +1085,7 @@ function draw(t){
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
    const node=installation(tile);
    if(node)drawCameras(ctx,node,actors);
-   const rule=node?.signal&&instruction(node,streetTime*50,dutyOrders,streetEventsNow);
+   const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
@@ -1096,7 +1099,7 @@ function draw(t){
     const nearby=streetScene(e,society.sceneTime());
     if(nearby&&Math.abs(x-nearby.x)<1400&&Math.abs(y-nearby.y)<1100)scenes.push(nearby)
    }
-   const traffic=blocks.flatMap(tile=>flows(tile,streetTime,car?{x,y}:garage.parked));
+   const traffic=roadTime===null?[]:blocks.flatMap(tile=>flows(tile,roadTime,car?{x,y}:garage.parked));
    const closures=[];
    const stamp=society?.sceneTime();
    for(const e of society?.tradeSnapshot()?.associations?.events||[]){
@@ -1111,7 +1114,7 @@ function draw(t){
    }
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
    canvas.dataset.couriers=onScreenRuns;
-   const moving=responseTraffic(manageQueues(traffic,rules,streetTime),scenes,closures);
+   const moving=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime),scenes,closures);
    canvas.dataset.queued=moving.reduce((n,v)=>n+Number(!!v.brake),0);
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
    for(const v of moving){
