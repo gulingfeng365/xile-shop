@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
-import {layout,localFootwaySpan,pedestrianRoadPlace,streetZebraOffset} from '../../site/city2d-streets.js';
+import {layout,localFootwaySpan,pedestrianRoadPlace,streetSurface,streetZebraOffset} from '../../site/city2d-streets.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {findFootPath} from '../../site/city2d-journey-guide.js';
 import {pickupDoorPoint,clearDriveHull} from '../../site/city2d-drive-ground.js';
@@ -13,7 +13,7 @@ function swept(a,b,p){
  for(let i=0;i<=n;i++)if(!p(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;
  return true
 }
-test('three sunny mall parking markings do not certify pedestrian links',()=>{
+test('three sunny mall parking markings use crossings rather than direct unsafe cuts',()=>{
  assert.equal(process.env.CITY_NATIONAL,'1');
  const map=region(simulate(0));expand(map,0,()=>{});
  const [tx,ty]=map.at(7842040,8347160).stops[sunnyMallId],target=[tx,ty],spec=models.sedan;
@@ -25,8 +25,10 @@ test('three sunny mall parking markings do not certify pedestrian links',()=>{
   assert.ok(door,'there is a locally valid side door');
   const start=[door.x,door.y];
   assert.equal(swept(start,target,foot),false,'straight crossing is not a valid path');
-  assert.deepEqual(findFootPath(start,target,{width:map.w,passable:foot,cell:6,maxNodes:30000,
-   edgePassable:(x,y,u,v)=>swept([x,y],[u,v],foot)}),[],'known bounded search does not certify the walk');
+  const route=findFootPath(start,target,{width:map.w,passable:foot,cell:6,maxNodes:30000,
+   edgePassable:(x,y,u,v)=>swept([x,y],[u,v],foot)});
+  assert.ok(route.length,'actual stripe predicate must connect the walk');
+  assert.ok(swept(start,route[0],foot));assert.ok(swept(route.at(-1),target,foot));
  }
 });
 
@@ -50,22 +52,33 @@ test('existing junctions can reach both footways with longitudinal zebra joins o
   assert.equal(streetZebraOffset,106); // painted stop bars are at 128; stripe half-width 12, gap 10.
   assert.equal(128-(streetZebraOffset+12),10)
  }
- const a=[[7842885,8346559],[7842901,8347361],[7843022.5,8347361]],target=[7842040,8347160];
- const candidate=padding=>(x,y)=>{
-  if(blocker('street',x,y,map,true))return false;
-  const tile=map.at(x,y);
-  if(pedestrianRoadPlace(tile,x,y)!=='road')return true;
-  if(tile!==north&&tile!==south)return false;
-  const {cx,cy}=layout(tile),u=x-tile.x,v=y-tile.y;
-  return [-1,1].some(s=>
-   Math.abs(u-(cx+s*streetZebraOffset))<=12&&v>=cy-68-padding&&v<=cy+67.8+padding||
-   Math.abs(v-(cy+s*streetZebraOffset))<=12&&u>=cx-68-padding&&u<=cx+68.3+padding);
- };
- for(const from of a){
-  const path=padding=>{const passable=candidate(padding);return findFootPath(from,target,
-   {width:map.w,passable,cell:6,maxNodes:30000,edgePassable:(x,y,u,v)=>swept([x,y],[u,v],passable)})};
-  assert.deepEqual(path(2),[]);
-  const connected=path(4);assert.ok(connected.length);
-  assert.ok(swept(connected.at(-1),target,candidate(4)));
+ for(const [tile,dx,dy] of [[north,106,-70],[south,-106,-70],[north,0,0],[south,0,0]]){
+  const {cx,cy}=layout(tile),x=tile.x+cx+dx,y=tile.y+cy+dy;
+  assert.equal(pedestrianRoadPlace(tile,x,y),'road','no new broad pedestrian right or unsurveyed stripe end');
+ }
+});
+
+test('differential painting adds only four end caps per junction, and no stop-line movement',()=>{
+ const map=region(simulate(0));expand(map,0,()=>{});
+ for(const tile of [map.at(7842564,8346608.5),map.at(7842774,8347311.5)]){
+  const {cx,cy}=layout(tile);
+  function trace(tile){
+   const caps=[],bars=[];
+   const ctx=new Proxy({lineWidth:0}, {get(target,key){
+    if(key in target)return target[key];
+    if(key==='beginPath')return ()=>{target.from=null;target.to=null};
+    if(key==='moveTo')return (x,y)=>{target.from=[x,y]};
+    if(key==='lineTo')return (x,y)=>{target.to=[x,y]};
+    if(key==='stroke')return ()=>{if(target.lineWidth===3.5&&target.from&&target.to)bars.push([target.from,target.to])};
+    if(key==='roundRect')return (x,y,w,h)=>{if(w===4&&h===24||w===24&&h===4)caps.push([x,y,w,h])};
+    return ()=>{}
+   }});
+   streetSurface(ctx,tile);return {caps,bars};
+  }
+  const found=trace(tile),baseline=trace({...tile,key:1});
+  assert.deepEqual(found.bars,baseline.bars);
+  for(const stop of [cx-128,cx+128])assert.ok(found.bars.some(([a,b])=>a[0]===stop&&b[0]===stop));
+  for(const stop of [cy-128,cy+128])assert.ok(found.bars.some(([a,b])=>a[1]===stop&&b[1]===stop));
+  assert.equal(found.caps.length-baseline.caps.length,4)
  }
 });

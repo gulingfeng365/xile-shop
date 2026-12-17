@@ -190,6 +190,16 @@ function paintLocalFootways(c,tile){
 }
 // Bounds include the gaps between painted stripes, not the stop lines.
 export const streetZebraOffset=106;
+// Existing Sunny Mall crossing curbs, surveyed in the national 63-city grid.
+// Extend along the crossing axis only (never sideways into an approach lane).
+const sunnyMallCurbJoins=new Map([
+ [241469104,[['horizontal',-1],['vertical',-1]]],
+ [241489933,[['horizontal',1],['vertical',-1]]]
+]);
+function sunnyMallZebraJoin(tile,axis,side){
+ return national&&sunnyMallCurbJoins.get(tile.key)?.some(([a,s])=>a===axis&&s===side)?4:0
+}
+
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
@@ -205,8 +215,8 @@ export function pedestrianRoadPlace(tile,x,y){
  }
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
-  Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
-  Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68&&u<=cx+68.3
+  Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68-sunnyMallZebraJoin(tile,'horizontal',d)&&v<=cy+67.8+sunnyMallZebraJoin(tile,'horizontal',d)||
+  Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68-sunnyMallZebraJoin(tile,'vertical',d)&&u<=cx+68.3+sunnyMallZebraJoin(tile,'vertical',d)
  ))return 'zebra';
  const along=Math.abs(v-cy)<localLane;
  const across=!walk&&!(tile.network?.closed*(v-cy)>0)&&
@@ -289,6 +299,11 @@ export function streetSurface(c,block={}){
      rect(c,a-12,cy-68+k*10,24,5.8,ivory,1);
      rect(c,cx-68+k*10,b-12,6.3,24,ivory,1)
     }
+    // Four short end caps join only the verified curbs. Do not shift the
+    // already surveyed markings, signals or approach stop-line offsets.
+    const h=sunnyMallZebraJoin(block,'horizontal',s),v=sunnyMallZebraJoin(block,'vertical',s);
+    if(h){rect(c,a-12,cy-68-h,24,h,ivory,1);rect(c,a-12,cy+67.8,24,h,ivory,1)}
+    if(v){rect(c,cx-68-v,b-12,v,24,ivory,1);rect(c,cx+68.3,b-12,v,24,ivory,1)}
     studs(c,a,cy-81,false);studs(c,a,cy+73,false);
     studs(c,cx-75,b,true);studs(c,cx+82,b,true);
     arrow(c,cx+s*161,cy-s*36,s===1?Math.PI:0);
