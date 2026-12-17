@@ -29,14 +29,14 @@ test('partial travel gets measurably closer without claiming a guaranteed last-m
  assert.equal(make(2100,['出租车']).kind,'unavailable');
  assert.equal(make(80,['公交']).kind,'walk');
 });
-test('registered airport and rail retain the same physical gate, without promising a subsequent feeder',()=>{
+test('rail retains its physical gate while unauthorised scheduled airport supply remains hidden',()=>{
  for(const mode of ['高铁','航空']){
   const line=lines.find(x=>x.mode===mode&&x.path.length>1&&stops.get(x.path[0])?.mode===mode);
   assert.ok(line,'expected actual registered '+mode+' service');
   const first={line,from:line.path[0],to:line.path[1]};
   const later={line:{mode:'公交',path:[first.to,'未知地']},from:first.to,to:'未知地'};
   const p=officialTransitPresentation([first,later],live);
-  assert.deepEqual(p.gated,[first]);assert.equal(p.first,null);
+  assert.deepEqual(p.gated,mode==='航空'?[]:[first]);assert.equal(p.first,null);
   assert.deepEqual(officialFirstGatedRun([{...first,from:'虚构车站'}]),[]);
   assert.deepEqual(officialFirstGatedRun([{...first,line:{...first.line}}]),[]);
   assert.equal(canBoardTransitLeg(first,stops.get(first.from),()=>false),false);
@@ -44,7 +44,8 @@ test('registered airport and rail retain the same physical gate, without promisi
   assert.equal(canBoardTransitLeg(first,stops.get(first.to),()=>true),false);
   if(mode==='航空'){
    assert.deepEqual(boardableTransitLegs(p.gated,()=>false),[]);
-   assert.deepEqual(boardableTransitLegs(p.gated,n=>n===first.from),[first]);
+   assert.deepEqual(boardableTransitLegs(p.gated,n=>n===first.from),[]);
+   assert.equal(p.airUnavailable,true);
   }
  }
 });
