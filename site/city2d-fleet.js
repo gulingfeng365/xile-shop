@@ -1,4 +1,5 @@
 import {catalog,extended} from './city2d-catalog.js';
+import {territories} from './city2d-territories.js';
 // The free street garage remains available. Business vehicles carry a separate
 // registration, accounting record and service history shared across devices.
 export const fleet=[
@@ -11,7 +12,22 @@ export const fleet=[
 ];
 fleet.push(...extended);
 export const modelGroup=index=>catalog[fleet[index]?.[4]]?.group??0;
-export const badges=['杏','埠','泽'];
+// Order is the same jurisdiction list as city2d-jobs. The three historical
+// prefixes follow immutable city IDs; all others use the full official ID.
+const legacyBadges=new Map([['YD-XL-XLC','杏'],['YD-XL-02','埠'],['YD-XL-03','泽']]);
+export const badges=Object.freeze(territories.filter(t=>t.tier==='city').map(t=>legacyBadges.get(t.id)??t.id));
+const badgeCity=new Map(badges.map((badge,city)=>[badge,city]));
+export function fleetPlate(city,number){
+ const badge=Number.isSafeInteger(city)?badges[city]:null;
+ return badge&&Number.isSafeInteger(number)&&number>0?badge+'·'+String(number).padStart(5,'0'):null;
+}
+export function parseFleetPlate(plate){
+ const m=typeof plate==='string'&&/^([A-Z0-9-]+|[杏埠泽])·([0-9]{5,16})$/.exec(plate);
+ if(!m)return null;
+ const city=badgeCity.get(m[1]),number=Number(m[2]);
+ return fleetPlate(city,number)===plate?{city,number,format:legacyBadgesHas(m[1])?'legacy-format':'city-id'}:null;
+}
+const legacyBadgesHas=badge=>['杏','埠','泽'].includes(badge);
 export const jobs=[
  ['接送夜班职工',8,4,2,0,35,12],
  ['大学社团出游',5,11,5,0,65,21],
