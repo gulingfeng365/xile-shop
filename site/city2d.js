@@ -1,3 +1,4 @@
+import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease} from './city2d-regional-bus.js';
 import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js';
 import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
@@ -3378,7 +3379,7 @@ function maybeValidateCivic(){
  else setTimeout(run,20);
 }
 const {primary:regionalOpening,pending:regionalPending}=regionalFirstRelease(
- [...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs],transportStops);
+ [...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
 const regionalBus=regionalCityBuses({specs:regionalOpening});
 if(world63OwnerPlay)registerRegionalStops(transportStops,regionalOpening);
 let apricotWorld,apricotRoute;
