@@ -214,6 +214,9 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.doesNotMatch(await asset.text(),new RegExp(owner.id));
 
   assert.equal(ready.readOnly,true);
+  const highwayBoard=await req(api,{body:{type:'highway',op:'board',request:'official-door-required'}});
+  assert.equal(highwayBoard.status,409);
+  assert.match((await highwayBoard.json()).error,/车门/);
   assert.equal((await req(api,{body:{type:'farmTrial',site:'plot-ginkgo-1440',op:'harvest',request:'test-official-farm'}})).status,409);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   // Role alone is insufficient to grant or mutate equipment through a command.

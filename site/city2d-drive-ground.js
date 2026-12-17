@@ -1,6 +1,6 @@
 import {inside,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
-import {rail} from './city2d-corridors.js';
+import {rail,section} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
 export const driveSurface=(tile,u,v)=>{
@@ -8,7 +8,11 @@ export const driveSurface=(tile,u,v)=>{
  if(onRoad(tile,u,v))return 'paved';
  const x=u-tile.x,y=v-tile.y,center=(tile.dy||0)+280;
  // A raised rail reservation or divided express median is not a low curb.
- if(tile.avenue&&Math.abs(y-rail.mid)<22)return null;
+ if(tile.avenue){
+  const {mid,mix}=section(tile.avenue,x);
+  const reservation=(tile.avenue.tram?rail.clear:8)*mix;
+  if(reservation>0&&Math.abs(y-mid)<=reservation)return null;
+ }
  if(tile.network?.spine&&Math.abs(x-420)<126&&Math.abs(x-420)>60)return 'sidewalk';
  return Math.abs(y-center)<=123||Math.abs(x-roadCenter(tile,y))<=94?'sidewalk':'green';
 };
@@ -27,6 +31,8 @@ export function streetDriveBoxes(tile){
  if(tile.key){
   const dy=tile.dy||0,oldX=spine?583:522;
   result=boxes.flatMap(b=>{
+   // The stop sign face is overhead. Only its painted post occupies ground.
+   if(b[4]==='bus-sign')return [[b[0]+20,b[1]+40,6,4]];
    if(b[0]!==oldX||b[1]!==dy+169||b[2]!==9||b[3]!==20)return [b];
    // Normal street art anchors the lamp at (526 / 587, dy+188).
    // The collision is its foot, not the invisible rectangle up the post.
@@ -115,23 +121,24 @@ export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}){
  for(const side of [-1,1]){
   for(const offset of [closest,closest+8,closest+16]){
    const p=vehicleSide(parked,side,offset);
-   if(vehicleDoor(parked,p.x,p.y,{walkable,clear})){choices.push(p);break}
+   if(vehicleDoor(parked,p.x,p.y,{halfWidth,walkable,clear})){choices.push(p);break}
   }
  }
  return choices.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]??null
 }
 
-export function vehicleDoor(parked,x,y,{walkable,clear}){
- if(!parked||![parked.x,parked.y,parked.heading,x,y].every(Number.isFinite)||
-    Math.hypot(x-parked.x,y-parked.y)>81||!clear(parked.x,parked.y,parked.heading))return null;
- for(const side of [-1,1]){
-  const {x:u,y:v}=vehicleSide(parked,side,35);
-  if(Math.hypot(x-u,y-v)>56||!walkable(x,y))continue;
-  let reachable=true;
-  for(let f=.25;f<=1;f+=.25)if(!walkable(x+(u-x)*f,y+(v-y)*f)){reachable=false;break}
-  if(reachable)return {x:parked.x,y:parked.y,heading:parked.heading};
- }
- return null;
+export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}){
+ if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite)||
+    halfWidth<=0||!clear(parked.x,parked.y,parked.heading)||!walkable(x,y))return null;
+ const px=x-parked.x,py=y-parked.y,c=Math.cos(parked.heading),s=Math.sin(parked.heading);
+ const longitudinal=px*c+py*s,lateral=py*c-px*s;
+ const physicalSide=halfWidth+8,maxOut=Math.max(35,halfWidth+9)+16;
+ // Only a narrow band along an actual side door, not the bonnet or boot.
+ // Never reach through the hull from the far side.
+ if(Math.abs(longitudinal)>24||Math.abs(lateral)<physicalSide||Math.abs(lateral)>maxOut)return null;
+ const {x:u,y:v}=vehicleSide(parked,Math.sign(lateral),physicalSide);
+ for(let f=.25;f<=1;f+=.25)if(!walkable(x+(u-x)*f,y+(v-y)*f))return null;
+ return {x:parked.x,y:parked.y,heading:parked.heading};
 }
 
 /**

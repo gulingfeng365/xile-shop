@@ -78,7 +78,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -964,7 +964,8 @@ function update(dt){
     }
     const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
-    const label=(reverse?'R':'D')+'　'+speed+' km/h';
+    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
+    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
@@ -1429,7 +1430,7 @@ function draw(t){
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
     if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
     addRoadBody(v,true);
-    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
+    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
    }
 
   }
@@ -1878,7 +1879,7 @@ function draw(t){
   }
   if(!scene&&!car&&!cab&&!bridgeRide&&!sports.active()){
    for(const item of actors){
-    if(!item.long||!coversPerson(item.x-x,item.y-y,yawAngle,item.rx,item.ry,62))continue;
+    if(!item.long||!coversPerson(item.x-x,item.y-y,yawAngle,item.rx,item.ry,item.occlusionHeight??62))continue;
     const paint=item.draw;
     item.draw=()=>{if(pedestrianPainted)occluded=true;paint()}
    }
@@ -3033,7 +3034,10 @@ const stopAdvice=stopPanel($('routeCard'),async op=>{
  if(roadPosting)return;
  stopAdvice();
  if(op==='stay')return;
- if(op==='board'){await postStop(op);return}
+ if(op==='board'){
+  if(world63OwnerPlay){tell('正式车辆请走到实际车门后上车。');return}
+  await postStop(op);return
+ }
  const trip=roadTrip;
  if(!trip)return;
  if(op==='lane'){await postStop(op);return}
@@ -3095,22 +3099,28 @@ function leaveRoad(){
  heading=0
 }
 function pickupGuard(index=garage.selected){
- return {walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>index===garage.selected?clearRoad(u,v,a):
+ return {halfWidth:models[cars[index]?.[4]]?.[1],walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>index===garage.selected?clearRoad(u,v,a):
   !!(world.at(u,v)&&!world.at(u,v).lake&&!world.at(u,v).network?.tunnel&&clearDriveHull(world,models[cars[index]?.[4]],u,v,a))};
 }
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
+function projectRegisteredParking(record){
+ if(!record||!world||drivingRegistered)return null;
+ if(registeredParked?.key!==record.key){
+  const result=chooseRegisteredDepotBay(world,record);
+  if(!result.ok)return null;
+  registeredParked={...record,spot:result.pickup};
+ }
+ return registeredParked
+}
 function markRegisteredPickup(model){
  if(indoor()||car||cab||bridgeRide||passage||cycleRide){tell('请先停稳下车，到街上再查看提车点。');return}
  const record=registeredTitle(model);
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
- if(registeredParked?.key!==record.key){
-  const result=chooseRegisteredDepotBay(world,record);
-  if(!result.ok){tell('该车型暂无可用的正式提车位。');return}
-  registeredParked={...record,spot:result.pickup};
- }
- guideParkedCar(registeredParked.spot,record.model,record.key)
+ const parked=projectRegisteredParking(record);
+ if(!parked){tell('该车型暂无可用的正式提车位。');return}
+ guideParkedCar(parked.spot,record.model,record.key)
 }
 
 function guideParkedCar(p,index=garage.selected,depotKey){
@@ -3134,7 +3144,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    if(freeway(roadTrip)){
     stopAdvice('lane',Math.round(kmh(roadTrip.speed)));return
    }
-   const spot=on&&national&&society?.tradeSnapshot()?.me.roadStop;
+   const spot=on&&!world63OwnerPlay&&national&&society?.tradeSnapshot()?.me.roadStop;
    if(spot&&Math.hypot(spot.x-x,spot.y-y)<1800){stopAdvice('board');return}
   }
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
@@ -4826,6 +4836,9 @@ society=connect(({i,j,id,name,field},navigate)=>{
   if(indoor()&&!passage?.leg.controls)return;
   world.syncWorks(society?.tradeSnapshot()?.works);
   world.syncSites(development);world.syncFronts(firms);
+  // A title-linked car is already at its verified bay, not created merely
+  // because the player presses the navigation/vehicle control.
+  if(world63OwnerPlay&&!registeredParked&&!drivingRegistered)projectRegisteredParking(registeredTitle());
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){

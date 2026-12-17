@@ -241,6 +241,17 @@ export function roadVehicleFootprint(v){
  return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
 }
 
+// Paint and pedestrian reveal must use the same bus body as ground collision,
+// including long coaches and a turning bus facing along a vertical lane.
+export function busOcclusionBounds(vehicle){
+ if(!vehicle?.bus)return null;
+ const box=roadVehicleFootprint(vehicle);
+ if(!box)return null;
+ return {long:true,rx:Math.abs(box.c)*box.halfLength+Math.abs(box.s)*box.halfWidth,
+  ry:Math.abs(box.s)*box.halfLength+Math.abs(box.c)*box.halfWidth,
+  occlusionHeight:transitSize[busMode(vehicle)][2]+3};
+}
+
 const footRadius=7;
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
@@ -354,10 +365,12 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
 // The road phase is seconds-scaled milliseconds; a paused phase never advances
 // a queue, even if the player walks around a frozen street.
 // Stable temperament of an anonymous traffic actor, not an NPC identity.
-function requestsPassage(route){
+// Most drivers stay quiet; the rest do not all react on the same frame.
+function passageDelay(route){
  let seed=2166136261;
  for(const c of String(route))seed=Math.imul(seed^c.charCodeAt(0),16777619);
- return (seed>>>0)%5<2;
+ const value=seed>>>0;
+ return value%5>=2?null:4200+Math.floor(value/5)%3*900;
 }
 export function createRoadClearance(){
  const tracked=new Map();
@@ -372,7 +385,8 @@ export function createRoadClearance(){
   function hold(car,blocker,entry,nominal){
    const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
    const eligible=!nominal?.brake&&!nominal?.stopped;
-   const yielding=place==='zebra'&&eligible,asking=place==='road'&&eligible&&requestsPassage(car.route);
+   const yielding=place==='zebra'&&eligible;
+   const delay=place==='road'&&eligible?passageDelay(car.route):null,asking=delay!==null;
    const episode=yielding?'zebra':asking?'road':null;
    const start=episode?(entry?.episode===episode?entry.yieldSince:time):null;
    const dt=start===null?0:time-start,pose={...car,brake:true};
@@ -380,7 +394,7 @@ export function createRoadClearance(){
    if(yielding&&dt<2200)pose.yieldPrompt='您先过';
    // A single short request per continuous blockage, never at a crossing.
    let askedAt=entry?.askedAt??null;
-   if(asking&&dt>=4200&&askedAt===null)askedAt=time;
+   if(asking&&dt>=delay&&askedAt===null)askedAt=time;
    if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
    tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
    output.push(pose);
@@ -388,13 +402,11 @@ export function createRoadClearance(){
   for(const v of traffic){
    if(!v.route){output.push(v);continue}
    if(visited.has(v.route))continue;visited.add(v.route);
-   const nearby=blockers.some(b=>Math.abs(v.x-b.x)<530&&Math.abs(v.y-b.y)<530);
    const entry=tracked.get(v.route);
    if(forcedStop===v.route){
     const held={...(entry?.car??v),brake:true,hazard:true,yieldPrompt:false};
     tracked.set(v.route,{car:held,held:true,forced:true,priorBrake:entry?.forced?entry.priorBrake:(entry?.car??v).brake});output.push(held);continue
    }
-   if(!nearby&&!entry){output.push(v);continue}
    if(!entry){
     // On scene entry or resync, the nominal vehicle can first be sampled
     // inside the standing player's feet. Start at BUMPER clearance on the
@@ -419,12 +431,22 @@ export function createRoadClearance(){
     tracked.set(v.route,{car:v,held:false});output.push(v);continue
    }
    const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
+   // A queue crossing/temporary closure may project its newly stopped
+   // nominal sample behind a car already seen in the same lane. Keep its
+   // last actual pose and brake. It may only rejoin at a forward sample.
+   const sameHeading=Math.cos(v.angle-prior.angle)>.995;
+   if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
+    const held={...prior,brake:true};
+    tracked.set(v.route,{car:held,held:true,queueClamp:true});output.push(held);continue
+   }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
    if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt});output.push(prior);continue}
    const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
    const next=ratio===1?v:{...v,x:prior.x+dx*ratio,y:prior.y+dy*ratio,angle:prior.angle,spin:prior.spin};
-   const contact=roadVehicleContact(blockers,footprint(prior),footprint(next));
+   const nearSweep=blockers.filter(b=>Math.max(prior.x,next.x)>b.x-530&&Math.min(prior.x,next.x)<b.x+530&&
+    Math.max(prior.y,next.y)>b.y-530&&Math.min(prior.y,next.y)<b.y+530);
+   const contact=nearSweep.length?roadVehicleContact(nearSweep,footprint(prior),footprint(next)):null;
    if(contact){
     let lo=0,hi=ratio,first=contact;
     // Fixed-count bisection holds just outside the first contact, not a
@@ -432,14 +454,16 @@ export function createRoadClearance(){
     for(let n=0;n<9;n++){
      const f=(lo+hi)/2;
      const point={...prior,x:prior.x+dx*f,y:prior.y+dy*f};
-     const candidate=roadVehicleContact(blockers,footprint(prior),footprint(point));
+     const candidate=roadVehicleContact(nearSweep,footprint(prior),footprint(point));
      if(candidate){hi=f;first=candidate}else lo=f
     }
     const held={...prior,x:prior.x+dx*lo,y:prior.y+dy*lo,brake:true,hazard:false};
     hold(held,first,entry,v);continue
    }
    const held=ratio<1;
-   if(nearby||held)tracked.set(v.route,{car:next,held});else tracked.delete(v.route);
+   // Retain the last in-view pose even when the nearest blocker is still
+   // outside braking range; the first overlap isn't a new actor.
+   tracked.set(v.route,{car:next,held});
    output.push(next)
   }
   for(const [route,entry] of tracked){

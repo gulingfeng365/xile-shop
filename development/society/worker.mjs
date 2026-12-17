@@ -58,6 +58,8 @@ export async function processWorld(env,user=null,command=null,focus){
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
   if(env[existingWorld63]&&command?.type==='attemptSpecial')throw new RuleError('正式街区须先核实实际车辆；此车型演练只在隔离试玩版开放。');
+ if(env[existingWorld63]&&command?.type==='highway'&&command.op==='board')
+  throw new RuleError('正式车辆须从实际车门上车。');
   if(lifeRule&&command?.type==='continueLife')throw new RuleError('开发阶段暂停角色死亡与接续，现有历史记录不变。');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
