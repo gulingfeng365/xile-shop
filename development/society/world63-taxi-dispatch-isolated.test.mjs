@@ -7,7 +7,7 @@ import {isolatedTaxiDispatch,taxiFixtureSchema} from './world63-taxi-dispatch-is
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 const world=expand(region(simulate(0)),0,()=>{});
-const spot={x:7843462,y:8347309,heading:0};
+const spot={x:7843467,y:8347109,heading:0};
 const walk=(s=1)=>({x:spot.x,y:spot.y+35*s,room:'street',floor:0});
 async function setup(t){
  assert.equal(process.env.CITY_NATIONAL,'1');
@@ -95,7 +95,7 @@ test('the exact assigned cab must be stopped with a clear right-body door in bot
 });
 
 test('one same-vehicle seat signs in, follows real identity, and leaves only at the verified right-side destination',async t=>{
- const f=await setup(t),before=f.ledger(),dest={x:7843862,y:8347277,heading:0};
+ const f=await setup(t),before=f.ledger(),dest={x:7843947,y:8347174,heading:0};
  f.tariff();f.setupFleet();f.source(f.dispatch());assert.equal((await f.req('a','request')).ok,true);
  f.now.motion+=300;
  const arrival=f.arrival(0,1);
@@ -148,7 +148,7 @@ test('dashboard re-enters without a browser quote and never invents the missing 
  assert.equal(assigned.status,'awaiting-pickup');assert.equal(assigned.quote,'qa');
  assert.equal(Object.hasOwn(assigned,'follow'),false);
  assert.equal((await f.req('b','map-resume','qa')).status,'none');
- const dest={x:7843862,y:8347277,heading:0};
+ const dest={x:7843947,y:8347174,heading:0};
  f.db.prepare("INSERT INTO r58_taxi_destination VALUES('qa','test-dest',?,?)").run(dest.x,dest.y);
  f.now.motion+=300;
  f.source(c=>({...f.arrival(0,1)(c),seat:1,alreadySeated:false,seatEmpty:true}));
