@@ -426,8 +426,8 @@ function g102CabinScene(c,leg,t){
   box(c,385,y,58,7,'#526c79',2);
   box(c,404,y+2,20,3,'#ecbe68',1);
  }
- box(c,318,9,194,26,'#142b37',6);
- label(c,415,22,'G102 · 二等座 · '+leg.to,12,'#f2f6f8');
+ // The journey HUD already identifies the train and destination. Do not
+ // paint a second screen-top banner over its touch controls.
  if(leg.cabinRestAvailable===true){
   const [x,y]=g102RestMarker;
   box(c,x-22,y-1,44,13,'#ddebdc',4);

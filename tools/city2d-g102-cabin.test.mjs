@@ -70,7 +70,7 @@ test('both rendered cabins draw the exact fixture collision rectangles and prese
   const c={beginPath(){},roundRect(...rect){rects.push(rect.slice(0,4));},fill(){},fillText(value){labels.push(value);}};
   cabinScene(c,{...leg,cabinRestAvailable:true,cabinJourneyNeighbor:'同车乘客'},3);
   for(const fixture of g102CabinFixtures)assert.ok(rects.some(rect=>rect.every((v,i)=>v===fixture[i])),fixture.join());
-  assert.ok(labels.includes('G102 · 二等座 · '+leg.to));
+  assert.ok(!labels.some(label=>label.includes('G102')||label.includes(leg.to)));
   assert.ok(labels.includes('小憩位'));
   assert.ok(labels.includes('同车乘客'));
  }
