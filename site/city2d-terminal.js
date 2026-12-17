@@ -1,3 +1,4 @@
+import {hasOrdinaryRail} from './city2d-hubs.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
 import {covered as nationalCuts} from './city2d-national-cover.js';
@@ -98,7 +99,8 @@ export function terminalHall(c,station,t){
  c.restore();
  for(let i=0;i<9;i++){box(c,i*105,46,7,137,ink);box(c,i*105,46,2,137,'#86a597')}
  box(c,0,0,840,52,ink);box(c,0,47,840,5,sun);
- label(c,420,24,station.name+'  ·  '+(air?'国内出发':'高速铁路'),23);
+ label(c,420,24,station.name+'  ·  '+(air?'国内出发':hasOrdinaryRail(station.name)?'铁路客运':'高速铁路'),23);
+ if(hasOrdinaryRail(station.name)){box(c,367,273,106,21,'#38674b',4);label(c,420,283,'02 普铁',14)}
  for(const x of [70,469]){
   box(c,x+5,317,301,30,'#795a3844',8);
   for(let n=0;n<7;n++){
@@ -348,7 +350,7 @@ export function followTrain(c,route,vehicle,actors=null){
     box(c,d*direction*pitch/2-14,-29,28,58,ink,5)
    }
    c.rotate(-p.axis);c.scale(scale,scale);
-   vehicle(c,0,0,angle+(j===cars-1?Math.PI:0),'高铁',color,0,{coach:j>0&&j<cars-1,section});
+   vehicle(c,0,0,angle+(j===cars-1?Math.PI:0),route.ordinary?'城际':'高铁',color,0,{coach:j>0&&j<cars-1,section});
    c.restore()
   };
   if(actors){

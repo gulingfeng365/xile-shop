@@ -41,7 +41,7 @@ import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
-import {railAxes,stationing,railProfile,coveredAt} from './city2d-hubs.js';
+import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {flyover,stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
@@ -515,6 +515,11 @@ function subway(tile){
  if(metro.mode){
   const air=metro.mode==='航空',gate=air?'登机口':'检票口';
   if(air){room.service[0]=flightGate.x;room.service[1]=flightGate.y}
+  if(!air&&hasOrdinaryRail(metro.name)){
+   const {x,y}=ordinaryRailGate;
+   room.ordinaryRail=[x,y,'02 普铁检票口','选择普通铁路',[x-18,y-12,36,24]];
+   locNames.ordinaryRail=room.ordinaryRail[2];guideLines.ordinaryRail='检票乘坐 K102 普通旅客列车。';
+  }
   room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
   locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
   guideLines.service='走到'+gate+'选择目的地。';
@@ -573,7 +578,7 @@ function interact(preferStall=false){
   }
   if(k.startsWith('metro-')){subway(world.at(x,y));return}
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
-  if(inMetro()&&k!=='exit'){openTransit(metro,k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
+  if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
     if(event)society.open(event.city,event.sector,undefined,6);
@@ -3261,7 +3266,7 @@ function boardPassenger(leg){
   leave.onview?.(inside);
   lastPaint='';resize()
  };
- leave.view(line.mode!=='高铁');
+ leave.view(!['高铁','普通铁路'].includes(line.mode));
  destinations();refresh();pad();
  tell(line.name+' · 开往'+leg.to);
  return leave
@@ -3277,13 +3282,13 @@ function transitPlatformPoint(station,mode){
   const anchor=tramPlatformAnchor(station,tile);
   return anchor&&walkable(anchor.x,anchor.y,0)?{...anchor,tile,checkpoint:null}:null
  }
- const inside=['metro','rail','air'].includes(kind);
+ const inside=['metro','rail','ordinaryRail','air'].includes(kind);
  const id=inside?'metro-'+tile.key:kind==='tram'?'tram-'+tile.key:tile.key?'stop'+tile.key:'bus';
- if(kind==='rail'&&(tile.terminal?.mode!=='高铁'||tile.terminal.name!==station.name)||
+ if(['rail','ordinaryRail'].includes(kind)&&(tile.terminal?.mode!=='高铁'||tile.terminal.name!==station.name||kind==='ordinaryRail'&&!hasOrdinaryRail(station.name))||
     kind==='air'&&(tile.terminal?.mode!=='航空'||tile.terminal.name!==station.name))return null;
  const point=tile.key?tile.stops[id]:street[id];
  if(!point)return null;
- const checkpoint=inside?(kind==='metro'&&tile.terminal?'transfer':'service'):null;
+ const checkpoint=inside?(kind==='ordinaryRail'?'ordinaryRail':kind==='metro'&&tile.terminal?'transfer':'service'):null;
  return {x:point[0],y:point[1],id,tile,checkpoint};
 }
 function arrivedAtTransitPlatform(station,mode='公交'){
@@ -3679,7 +3684,7 @@ const openTransit=transport({
     if(door&&street[door])[x,y]=street[door];
     if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
-    if((mode==='地铁'||mode==='航空'||mode==='高铁')&&tile.stops['metro-'+tile.key]){subway(tile);return}
+    if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){subway(tile);return}
     destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });

@@ -1,12 +1,13 @@
 import {habits} from '../../site/city2d-habits.js';
-import {connections,terminals} from '../../site/city2d-hubs.js';
+import {connections,terminals,ordinaryRailGate} from '../../site/city2d-hubs.js';
+import {blockKey} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
-const trains=connections.filter(q=>q.mode==='高铁');
+const trains=connections.filter(q=>q.mode==='高铁'||q.mode==='普通铁路');
 
 const limit=habits.tobacco.limit;
 function onBoard(s,p,line){
@@ -24,7 +25,7 @@ function onBoard(s,p,line){
 // A resident's base, departure slot and travel days are independent of line.
 const hour=3600000;
 const hubs=terminals.filter(t=>t.mode==='高铁');
-const byHome=new Map(hubs.map(t=>[t.name,trains.filter(q=>q.path.includes(t.name))]));
+const byHome=new Map(hubs.map(t=>[t.name,trains.filter(q=>q.mode==='高铁'&&q.path.includes(t.name))]));
 const purposes=['探亲','去复诊','出差','去看展','上夜班','赶集','参加培训','去探望朋友'];
 export function passengerPlan(now,line,from){
  const day=Math.floor(now/(24*hour)),slot=Math.floor(now/(9*second))%192;
@@ -36,8 +37,9 @@ export function passengerPlan(now,line,from){
  const options=byHome.get(home),homeIndex=hubs.findIndex(t=>t.name===home);
  // Two groups alternate travel days. On the next travel day people based
  // at a hub may be headed to another city. No actor can occupy two lines.
- const seat=(options.indexOf(line)+Math.floor(day/2))%options.length;
- const id='traveler-'+[homeIndex,day%2,depart,seat].join('-');
+ const ordinary=line.mode==='普通铁路';
+ const seat=ordinary?0:(options.indexOf(line)+Math.floor(day/2))%options.length;
+ const id=(ordinary?'ordinary-'+line.name+'-':'traveler-')+[homeIndex,day%2,depart,seat].join('-');
  const seed=((homeIndex*2+day%2)*192+depart)*10+seat;
  const name='林沈周秦叶夏方黎何宋程郑杨顾许黄'[seed%16]+
   '子书文安乐雅景清雨嘉远庭楚沐之知'[Math.floor(seed/16)%16]+
@@ -75,7 +77,7 @@ function completeJourney(p){
  delete p.railJourney
 }
 
-export function railAction(s,p,a,check){
+export function railAction(s,p,a,check,spot){
  if(a.op==='lighter'||a.op==='matches'){
   const lighter=a.op==='lighter',cost=lighter?5:1;
   check(!p[a.op],'还有可用的点火工具');
@@ -91,6 +93,11 @@ export function railAction(s,p,a,check){
   check(!(p.railJourney?.until>s.now),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
   check(line,'车次不匹配');
+  if(line.mode==='普通铁路'){
+   const origin=hubs.find(t=>t.name===a.from),g=ordinaryRailGate;
+   check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
+    Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius,'请走到本站 02 普铁检票口');
+  }
   // A reconnect can miss the arrival callback. Preserve the old leg only
   // once its canonical duration has elapsed and the next route is valid.
   if(p.railJourney)completeJourney(p);

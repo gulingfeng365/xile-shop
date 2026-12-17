@@ -95,13 +95,22 @@ export const railAxes=connections.filter(t=>t.mode==='高铁').map(line=>{
  line.seconds=24+Math.ceil(line.km*3600/(240*50));
  return route
 });
+// One pilot ordinary service over existing shared tracks, not a duplicate physical alignment.
+export const ordinaryRailGate=Object.freeze({x:420,y:305,radius:29});
+const sharedLine=connections.find(line=>line.name==='G102'&&line.mode==='高铁');
+export const ordinaryRail=national&&sharedLine?Object.freeze({
+ mode:'普通铁路',name:'K102',path:Object.freeze(sharedLine.path.slice()),color:'#38674b',alignment:sharedLine.name,
+ km:sharedLine.km,seconds:24+Math.ceil(sharedLine.km*3600/(100*50))
+}):null;
+if(ordinaryRail)connections.push(ordinaryRail);
+export const hasOrdinaryRail=name=>ordinaryRail?.path.includes(name)===true;
 export function stationDoors(tile,i,j){
  const terminal=terminalAt(i,j);
  if(terminal){
   tile.terminal=terminal;
   tile.lots[terminal.slot].terminal=terminal.mode;
   const entrance=tile.stops['metro-'+tile.key];
-  entrance[3]=terminal.mode==='航空'?'进入航站楼':'进入高铁候车厅';
+  entrance[3]=terminal.mode==='航空'?'进入航站楼':hasOrdinaryRail(terminal.name)?'进入铁路候车厅':'进入高铁候车厅';
   return
  }
  const district=metro.get(i+','+j);
