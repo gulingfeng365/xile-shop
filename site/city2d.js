@@ -3,7 +3,7 @@ import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry} from './city2d-bus-continuation.js';
+import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
@@ -1709,16 +1709,18 @@ function draw(t){
     ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;
    const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
-   const localBuses=[];
-   if(world63OwnerPlay){
-    const silver=silverTraffic();if(silver)localBuses.push(silver);
-    localBuses.push(...qingheBus.nearby(world,society?.trafficTime(),x,y),
-     ...regionalBus.nearby(world,society?.trafficTime(),x,y),...apricotLocal.nearby(world,society?.trafficTime(),x,y),
-     ...campusFederalValidation.nearby(world,society?.trafficTime(),x,y),...xuelinValidation.nearby(world,society?.trafficTime(),x,y));
+   const localBuses=[],busPhase=world63OwnerPlay?society?.trafficTime():null;
+   const busFrame=world63OwnerPlay?{world,scope:society?.visualReturnScope(),rejected:society?.sessionRejected(),
+    now:t,phase:busPhase}:null;
+   if(Number.isFinite(busPhase)){
+    const silver=silverTraffic(undefined,busPhase);if(silver)localBuses.push(silver);
+    localBuses.push(...qingheBus.nearby(world,busPhase,x,y),
+     ...regionalBus.nearby(world,busPhase,x,y),...apricotLocal.nearby(world,busPhase,x,y),
+     ...campusFederalValidation.nearby(world,busPhase,x,y),...xuelinValidation.nearby(world,busPhase,x,y));
     for(const route of [apricotBus,civicFeeder]){
      const bounds=route.bounds;
      if(cam.right>=bounds.west&&cam.left<=bounds.east&&cam.bottom>=bounds.north&&cam.top<=bounds.south){
-      const service=silverTraffic(route.key);if(service)localBuses.push(service);
+      const service=silverTraffic(route.key,busPhase);if(service)localBuses.push(service);
      }
     }
    }
@@ -1734,15 +1736,20 @@ function draw(t){
    moving.push(...localBuses);
    canvas.dataset.queued=moving.reduce((n,v)=>n+Number(!!v.brake),0);
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
-   for(const v of moving){
+   const held=busFrame?busVisualContinuity.visualOnly(busFrame):[];
+   const paintVehicles=held.length?moving.concat(held):moving;
+   for(let i=0;i<paintVehicles.length;i++){
+    const v=paintVehicles[i],visualOnly=i>=moving.length;
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
-    if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
-    addRoadBody(v,true);
+    if(!visualOnly){
+     if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
+     addRoadBody(v,true);
+    }
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
    }
-
+   if(busFrame)busVisualContinuity.remember(busFrame,renderedBuses.values());
   }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
@@ -4121,6 +4128,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
 }):null;
 let silverRide=null,busWait=null,silverPlatforms=null;
 const silverCurbWait=silverRightApproachWait();
+const busVisualContinuity=createBusVisualContinuity();
 const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus(),apricotSix=apricotSixSurvey(),
  silverRightSurvey=silverRightBusSurvey();
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
