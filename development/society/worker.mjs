@@ -88,8 +88,10 @@ export async function processWorld(env,user=null,command=null,focus){
     const previousJob=employee?{firm:employee.firm,role:employee.role}:null;
     const acceptedGift=captureEvents&&command.type==='social'&&command.op==='giftAccept'?
       s.people[user]?.incomingGift?.item:undefined;
+    const previousDiplomas=captureEvents&&command.type==='school'&&command.op==='answer'&&command.person==='self'?
+      (s.people[user]?.students?.self?.diplomas?.length??0):undefined;
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,resale:payout?.offer,acceptedGift});
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,resale:payout?.offer,acceptedGift,previousDiplomas});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){

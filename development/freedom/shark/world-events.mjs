@@ -18,6 +18,7 @@ function payload(kind,data) {
   return {resident:data.resident,task:data.task};
  if(kind==='neighbor.mealShared'&&integer(data?.resident)) return {resident:data.resident};
  if(kind==='gift.received'&&integer(data?.item)) return {item:data.item};
+ if(kind==='school.graduated'&&integer(data?.school)) return {school:data.school};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -61,7 +62,7 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale,acceptedGift}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale,acceptedGift,previousDiplomas}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -94,6 +95,14 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  // from their persisted offer before settlement, never from the posted body.
  if(command.type==='social'&&command.op==='giftAccept')
   return appendWorldEvent(state,{...base,kind:'gift.received',data:{item:acceptedGift}});
+ // Only publish the new diploma's school ID to the participant's private
+ // relay. An unsuccessful exam or promotion after a diploma earned earlier
+ // must not generate a new graduation; grades and children's records stay put.
+ if(command.type==='school'&&command.op==='answer'&&command.person==='self'&&integer(previousDiplomas)){
+  const diplomas=state.people[actor]?.students?.self?.diplomas;
+  if(diplomas?.length===previousDiplomas+1)
+   return appendWorldEvent(state,{...base,kind:'school.graduated',data:{school:diplomas[previousDiplomas].school}});
+ }
  if(command.type==='apply') {
   const p=state.people[actor];
   if(p?.firm===command.firm&&p.role===command.role)
