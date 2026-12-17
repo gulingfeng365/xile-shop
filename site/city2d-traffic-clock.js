@@ -257,6 +257,26 @@ export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,
  return proof&&Array.isArray(proof.points)&&proof.points.length&&Number.isFinite(proof.distance)&&proof.distance>=gap-1e-6
   ?{...point,walkingProof:proof}:null
 }
+// Revalidate from the curb where the same page actually let the player off.
+// A planned stop, a future ticket, or a stale client point cannot launch this.
+export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,serves,maxTransfer=750,
+ maxWalk=1700,verifiedLongWalking=null,maxLongWalk=48000}={}){
+ const stop=trip?.actualAlight,legs=trip?.legs,i=trip?.index;
+ if(!stop||typeof currentScope!=='string'||!currentScope||currentScope!==trip.scope||
+    !Array.isArray(legs)||!Number.isInteger(i)||i<1||i>legs.length||legs[i-1]?.to!==stop.name||
+    ![stop.x,stop.y,from?.x,from?.y].every(Number.isFinite)||Math.hypot(from.x-stop.x,from.y-stop.y)>=29)
+  return {kind:'invalid'};
+ const next=legs[i]??null,dest=trip.destination;
+ if(!Number.isFinite(dest?.x)||!Number.isFinite(dest.y)||!dest.name)return {kind:'invalid'};
+ const canSearchFar=!next&&(trip.longEgress||trip.partial)&&typeof verifiedLongWalking==='function'&&
+  Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk;
+ const verifiedFar=canSearchFar?(a,b)=>{
+  const proof=verifiedLongWalking(a,b),end=proof?.points?.at?.(-1);
+  return Array.isArray(end)&&end.length===2&&end[0]===b.x&&end[1]===b.y?proof:null;
+ }:null;
+ const point=verifyBusConnector(next,from,dest,{floorPoint,walk,serves,maxTransfer,maxWalk,verifiedLongWalking:verifiedFar});
+ return point?{kind:next?'transfer':'last',point,next}:{kind:'hold',next};
+}
 export function currentTripPlanner(position,options){
  const sample=(destination,modes)=>{
   const raw=position(),from={x:raw?.[0],y:raw?.[1]};
