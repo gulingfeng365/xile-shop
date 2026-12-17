@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {isolatedJunctionSlot} from '../site/city2d-junction-slot.js';
+const p=(route,x)=>({route,x,y:0,c:1,s:0,halfLength:2,halfWidth:2,level:'surface'});
+test('green reservation is not green entry; cars already inside leave, then owner requests again at the actual green',()=>{
+ const epoch='isolated-epoch',vehicle='verified-game-bus';
+ const slot=isolatedJunctionSlot({node:{key:'surveyed-signal',signal:true},entry:100,exit:200,protectedBodies:[p(vehicle,0),p(vehicle,3)]});
+ assert.equal(slot.reserve({vehicle,epoch,seq:1,stationaryOutside:p(vehicle,-12)}),true);
+ assert.equal(slot.reserve({vehicle:'other-player',epoch,seq:2,stationaryOutside:p('other-player',-8)}),false);
+ assert.equal(slot.ordinaryMaySpawn(p('vehicle-physically-inside',0)),false);
+ assert.equal(slot.ordinaryMayMove(p('actually-inside',0),p('actually-inside',-8)),true);
+ assert.equal(slot.ordinaryMayMove(p('not-admitted',-8),p('not-admitted',0)),false);
+ assert.equal(slot.admits({vehicle,epoch,seq:2,vehicles:[p('actually-inside',0)],ingressGreen:true}),false);
+ assert.equal(slot.admits({vehicle,epoch,seq:3,vehicles:[],ingressGreen:true}),true);
+ assert.equal(slot.confirmEntry({vehicle,epoch,seq:4,beforeLine:true,afterLine:false,ingressGreen:false}),false);
+ assert.equal(slot.snapshot().entered,false);
+ assert.equal(slot.release({vehicle,epoch,seq:5,pathCursor:230,actual:p(vehicle,30)}),false,'red entry cannot produce a release receipt');
+ assert.equal(slot.confirmEntry({vehicle,epoch,seq:6,beforeLine:true,afterLine:false,ingressGreen:true}),true);
+ assert.equal(slot.release({vehicle,epoch:'old-epoch',seq:7,pathCursor:230,actual:p(vehicle,30)}),false);
+ assert.equal(slot.release({vehicle,epoch,seq:8,pathCursor:230,actual:p(vehicle,3)}),false,'real tail not clear');
+ assert.equal(slot.release({vehicle,epoch,seq:9,pathCursor:230,actual:p(vehicle,30)}),true);
+ assert.equal(slot.snapshot().phase,'idle');assert.equal(slot.ordinaryMaySpawn(p('ordinary-following',0)),true);
+});

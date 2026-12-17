@@ -79,7 +79,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,canSpawn=()=>true,isVisible=()=>false}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -108,7 +108,7 @@ export function createAmbientMotion(){
    if(!entry){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(solid.some(b=>overlap(wantedBody,b))||
+    if(!canSpawn(wanted,wantedBody)||solid.some(b=>overlap(wantedBody,b))||
        busPriority.some(group=>group.some(b=>crossing(wantedBody,b)&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>stationaryRoadOverlap(wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,q.to)))continue;
