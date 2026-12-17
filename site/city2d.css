@@ -893,16 +893,44 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
 body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]) .railJourneyBar{
  max-width:100%
 }
-/* A short horizontal phone still keeps a usable game area. Status and the
-   actual onboard panel sit beside the map instead of two full-width rows. */
+/* Keep short horizontal fullscreen controls beside, not over or below,
+   the map. The very same controls keep their handlers and keyboard order. */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
- body[data-world63-owner-play] .frame[data-map-presentation] > main{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,23vw);
-  grid-template-areas:"map task" "map play"!important;grid-template-rows:auto minmax(0,1fr)!important;gap:2px
+ body[data-world63-owner-play] .frame[data-map-presentation]{
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(126px,23vw,184px);
+  grid-template-areas:"map exit" "map task" "map play" "map transit";
+  grid-template-rows:44px auto minmax(0,1fr) auto;gap:2px
  }
- body[data-world63-owner-play] .frame[data-map-presentation] > main > #routeCard{max-height:50dvh}
+ body[data-world63-owner-play] .frame[data-map-presentation] > main{display:contents}
+ body[data-world63-owner-play] .frame[data-map-presentation] > main > .world{
+  grid-area:map;min-height:0;min-width:0
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > #mapPresentationExit:not([hidden]){
+  grid-area:exit;position:static;min-width:44px;margin:0 3px;min-height:44px
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > main > #routeCard{
+  grid-area:task;max-height:28dvh;margin:0 3px
+ }
  body[data-world63-owner-play] .frame[data-map-presentation] > main > #play{
-  overflow:auto;overscroll-behavior:contain
+  grid-area:play;min-height:0;align-self:stretch;overflow:auto;overscroll-behavior:contain
  }
- body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock{max-height:24dvh}
+ body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock{
+  grid-area:transit;max-height:min(40dvh,calc(100dvh - 106px));margin:0 3px 3px
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock #silverBusHud{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:4px 6px
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock button{
+  min-height:44px;width:100%;overflow-wrap:anywhere
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) #viewToolsToggle{right:8px}
+ body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) :is(.pin,#bearing[data-walking]:not([hidden])),
+ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]){
+  max-width:calc(100% - 86px)
+ }
+ /* The dashboard remains readable in the sidebar; don't repeat its speed
+    in the playfield while it is actually available there. */
+ body[data-world63-owner-play] .frame[data-map-presentation]:has(> main > #play > #dashboard:not([hidden])) .world #mapDrivingReadout{
+  display:none
+ }
 }
