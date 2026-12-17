@@ -76,6 +76,18 @@ export function outingAction(s,p,a,spot,check,quote){
  check(spot&&!p.tram,'请先步行到附近');
  const q=participantsNear(s,spot).find(n=>n.id===id);
  check(q&&Math.hypot(spot.x-q.x,spot.y-q.y)<=155,'对方已经走远，请再靠近一些');
+ if(a.op==='observe'){
+  check(typeof q.activity==='string'&&q.activity.length>0,'暂未看到对方在做什么');
+  // Only the NPC already in this server-resolved, unobstructed room counts.
+  // This is a private log of past sightings, not a live tracker.
+  const sightings=p.routineSightings??[],last=sightings.find(e=>e.resident===id);
+  const job=typeof q.job==='string'?q.job:null;
+  if(last?.activity===q.activity&&last.job===job&&last.day===Math.floor((s.now+28800000)/day))
+   return [0,q.name+'的近况没有变化'];
+  p.routineSightings=[{resident:id,name:q.name,job,activity:q.activity,at:s.now,day:Math.floor((s.now+28800000)/day)},...sightings].slice(0,12);
+  return [0,'已记下 '+q.name+' · '+q.activity];
+ }
+
  const all=p.streetBonds??={},bond=all[id]??={trust:0};
  const n=s.npcs[person.index],temper=profile(person),today=Math.floor((s.now+28800000)/day);
  const name=q.name,join=p.outing;

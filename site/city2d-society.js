@@ -368,6 +368,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const q of me.letterJournal)
      el(delivered,'p',q.by+' → '+q.name+' · '+format.format(q.at)+' · '+(q.status==='delivered'?'已转告':'已告知无法代转'));
    }
+   if(me.routineSightings?.length){
+    const sightings=card('街坊见闻','仅自己可见 · 这是见面时的记录，不代表对方现在在哪里。');
+    for(const q of me.routineSightings)
+     el(sightings,'p',q.name+' · '+format.format(q.at)+' · '+q.activity+(q.job?' · 职业档案：'+q.job:''));
+   }
    const memories=Object.entries(me.streetBonds||{}).filter(([,q])=>q.memory&&q.name)
     .sort((a,b)=>b[1].at-a[1].at).slice(0,6);
    if(memories.length){
