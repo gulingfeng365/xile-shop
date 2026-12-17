@@ -20,6 +20,13 @@ export function activeDepotTitle(snapshot, mayDrive, requested) {
 export function publishedVehiclePlate(value){
  return typeof value==='string'&&/^[\p{Script=Han}A-Z0-9-]{1,12}·[0-9]{5,10}$/u.test(value)?value:null;
 }
+// A page-local parking pose is neither an asset title nor an authoritative
+// location. Never render it or contribute its hull for a different role.
+export function currentDepotProjection(record,scope,current){
+ if(!record||!current||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
+    record.scope!==scope||current.key!==record.key||current.model!==record.model)return null;
+ return record
+}
 export function ownerVehiclePlate(record,scope,current,key){
  if(!record||!current||typeof scope!=='string'||!scope||record.scope!==scope||
     record.key!==key||current.key!==key||record.model!==current.model)return null;
