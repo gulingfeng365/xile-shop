@@ -174,6 +174,12 @@ export function background(indoor){
   let b=document.createElement('canvas');b.width=1680;b.height=1120;c=b.getContext('2d');c.scale(2,2);seed=734;
   if(indoor)inside();else outside();return b
 }
+// One immutable atlas per scene, created synchronously only if that scene
+// is actually painted. A saved position in another city need not bake either.
+export function cityBackdrops(){
+ let street,store;
+ return {street:()=>street??=background(false),store:()=>store??=background(true)};
+}
 export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   c=ctx;c.save();c.translate(Math.round(x),Math.round(y));
   // Keep the Ginkgo character silhouettes. A standing adult is 32 map pixels
