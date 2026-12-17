@@ -133,24 +133,35 @@ test('drivers visibly yield only to a pedestrian actually stopping their movemen
  assert.equal(parkedClear([row(200)],[parked],50)[0].yieldPrompt,undefined);
 });
 
-test('only some blocked lane actors request passage, at most once, and no actor presses through',()=>{
- let asked=0,waited=0;
- for(let i=0;i<25;i++){
+test('blocked drivers have varied patience, only request once, and never press through',()=>{
+ const started=50,thresholds=new Set();
+ let waited=0;
+ for(let i=0;i<60;i++){
   const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'road'};
   const clear=createRoadClearance(),car=(x,brake=false)=>row(x,0,{route:'driver:'+i,brake});
   clear([car(135)],[foot],0);
-  assert.equal(clear([car(200)],[foot],50)[0].yieldPrompt,undefined);
-  assert.equal(clear([car(210)],[foot],4150)[0].yieldPrompt,undefined);
-  const held=clear([car(230)],[foot],4400)[0];
-  if(held.yieldPrompt==='请让一下')asked++;
-  else {assert.equal(held.yieldPrompt,undefined);waited++}
-  assert.ok(held.brake&&held.x<150.001);
-  assert.equal(clear([car(240,true)],[foot],4600)[0].yieldPrompt,undefined);
+  assert.equal(clear([car(200)],[foot],started)[0].yieldPrompt,undefined);
+  // A paused clock does not age a waiting driver, regardless of redraws.
+  for(let j=0;j<20;j++)assert.equal(clear([car(205)],[foot],started)[0].yieldPrompt,undefined);
+  assert.equal(clear([car(210)],[foot],started+4199)[0].yieldPrompt,undefined);
+  let firstCue=null;
+  for(let dt=4200;dt<=8200;dt+=100){
+   const held=clear([car(230)],[foot],started+dt)[0];
+   assert.ok(held.brake&&held.x<150.001);
+   if(held.yieldPrompt==='请让一下'&&firstCue===null)firstCue=dt;
+   else if(firstCue===null||dt>=firstCue+2000)assert.equal(held.yieldPrompt,undefined);
+  }
+  if(firstCue===null)waited++;
+  else thresholds.add(firstCue);
+  // A red/brake phase must never request or restart the single cue already spent.
+  assert.equal(clear([car(240,true)],[foot],9000)[0].yieldPrompt,undefined);
   assert.equal(clear([car(245)],[foot],10000)[0].yieldPrompt,undefined);
-  assert.equal(clear([car(250)],[foot],17000)[0].yieldPrompt,undefined);
+  const held=clear([car(250)],[foot],17000)[0];
+  assert.equal(held.yieldPrompt,undefined);
   const resumed=clear([car(270)],[],17050)[0];
   assert.ok(resumed.x>held.x&&resumed.x<held.x+10);
   assert.equal(resumed.yieldPrompt,undefined);
  }
- assert.ok(asked>0&&waited>0);
+ assert.deepEqual([...thresholds].sort((a,b)=>a-b),[4200,5100,6000]);
+ assert.ok(waited>30&&waited<60);
 });

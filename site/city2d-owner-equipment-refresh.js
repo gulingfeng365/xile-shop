@@ -21,3 +21,36 @@ export function createOwnerEquipmentRead({ready,read}){
  }
  return {request,pump};
 }
+
+// Volatile only. Losing a lease temporarily disables effects without unsetting
+// the owner's intent. An authoritative denial clears it permanently for the page.
+export function createOwnerEquipmentLease({now,hidden,leaseMs=45000}){
+ let epoch=0,scope=null,generation=null,wanted=false,until=0;
+ const suspend=()=>{epoch++;until=0};
+ const revoke=()=>{suspend();scope=null;generation=null;wanted=false};
+ const valid=()=>!hidden()&&scope!==null&&now()<until;
+ return {
+  epoch:()=>epoch,suspend,revoke,valid,
+  intended:()=>wanted,
+  equipped:()=>wanted&&valid(),
+  set(value,expected=scope){
+   if(value===false){wanted=false;return true}
+   if(!valid()||expected!==scope)return false;
+   wanted=true;return true
+  },
+  scope:()=>scope,
+  identity(me,paused){
+   if(paused===true||!me||me.incident||me.suspended||(scope&&me.generation!==generation))revoke()
+  },
+  observe(result,issued){
+   if(issued!==epoch||hidden())return false;
+   const next=result?.visualReturnScope,me=result?.me;
+   if(!me||!Number.isSafeInteger(me.generation)||typeof next!=='string'||!/^[a-f0-9]{64}$/.test(next)||
+      result.paused!==false||me.incident||me.suspended||!result.ownerEquipment?.includes('super-walk')){
+    revoke();return false
+   }
+   if(next!==scope||me.generation!==generation)wanted=false;
+   scope=next;generation=me.generation;until=now()+leaseMs;return true
+  }
+ };
+}

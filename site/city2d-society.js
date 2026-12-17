@@ -24,7 +24,7 @@ import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
-import {createOwnerEquipmentRead} from './city2d-owner-equipment-refresh.js';
+import {createOwnerEquipmentRead,createOwnerEquipmentLease} from './city2d-owner-equipment-refresh.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
@@ -35,7 +35,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
- let ownerSuperWalkUntil=0,ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
+ let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
+ const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
@@ -952,6 +953,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   let admissionReceived=false;
+  const issuedGearEpoch=ownerLease.epoch();
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -960,7 +962,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
-   if(res.status===401){ownerSuperWalkUntil=0;ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
+   if(res.status===401){ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
@@ -977,11 +979,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(!command){
      const now=performance.now();
      ownerEquipmentLastRead=now;
-     const listed=!!result.me&&result.paused===false&&result.ownerEquipment?.includes('super-walk')===true;
-     if(listed)ownerEquipSeen=true;
-     else if(!result.me||result.paused===false&&!result.me.suspended&&!result.me.incident)ownerEquipSeen=false;
-     ownerSuperWalkUntil=listed?now+45_000:0;
-    }else if(result.paused===true||result.me?.suspended||result.me?.incident)ownerSuperWalkUntil=0;
+     if(issuedGearEpoch===ownerLease.epoch()&&!document.hidden)ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch);
+    }else ownerLease.identity(result.me,result.paused);
    }
    if(world63OwnerPlay&&!command)
     officialNutritionAllowed=result?.paused===false&&result.trafficClock?.paused===false&&
@@ -1035,7 +1034,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    visualReturnScope=null;npcAgeOrigin=null;ownerSuperWalkUntil=0;ownerEquipmentLastRead=-Infinity;
+    visualReturnScope=null;npcAgeOrigin=null;ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
     if(!admissionReceived||!boardingIssue)boardingIssue=departureIssue(503);
     ambientRoadClock.observe(null,0);
    }
@@ -1080,6 +1079,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
   return ownerEquipmentRead.request();
  }
+ if(world63OwnerPlay)document.addEventListener('visibilitychange',()=>{
+  ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
+  if(document.hidden||!ownerLease.intended()&&!ownerEquipSeen)return;
+  const old=ownerLease.epoch();
+  refreshOwnerEquipment(true).then(()=>{
+   // A request started before visibility changed may have been coalesced.
+   if(!document.hidden&&ownerLease.intended()&&!ownerLease.valid()&&old<=ownerLease.epoch())
+    void refreshOwnerEquipment(true)
+  })
+ });
  function flushPending(){
   if(busy||strideSync.pump(true))return;
   if(queued){const next=queued;queued=null;next.resolve(sync(next.command));return}
@@ -1122,8 +1131,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,ownerSuperWalkAllowed:()=>world63OwnerPlay&&data?.paused===false&&
-  !data?.me?.suspended&&!data?.me?.incident&&performance.now()<ownerSuperWalkUntil,officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
+ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+  ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
+  ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

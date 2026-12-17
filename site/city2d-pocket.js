@@ -81,7 +81,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -263,7 +263,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let superWalkOn=false,ownerGearBusy=false;
+ let ownerGearBusy=false;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -273,7 +273,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
  function syncOwnerEquipment(){
-  if(!ownerSuperWalkAllowed())superWalkOn=false;
+  const superWalkOn=ownerSuperWalkIntended();
   if(!official||!ownerGear||!dialog.open)return;
   const allowed=ownerSuperWalkAllowed();
   if(!allowed){if(!ownerGear.hidden){ownerGear.replaceChildren();ownerGear.hidden=true}return}
@@ -293,15 +293,15 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   description.className='ownerGearHelp';
   const action=useButton(row,superWalkOn?'卸下':'装备',async()=>{
    if(!ownerSuperWalkAllowed()||ownerGearBusy)return;
-   if(superWalkOn){superWalkOn=false;notice('已卸下「超级跑」，恢复普通步速。');syncOwnerEquipment();return}
+   if(ownerSuperWalkIntended()){setOwnerSuperWalkIntent(false);notice('已卸下「超级跑」，恢复普通步速。');syncOwnerEquipment();return}
+   const gearScope=ownerSuperWalkScope();
    ownerGearBusy=true;syncOwnerEquipment();
    try{
     const confirmed=await confirmOwnerSuperWalk();
     if(!dialog.open||!action.isConnected)return;
-    if(!confirmed||!ownerSuperWalkAllowed()){
+    if(!confirmed||!setOwnerSuperWalkIntent(true,gearScope)){
      notice('未能确认超级管理员资格，未装备。');return
     }
-    superWalkOn=true;
     notice('已装备「超级跑」。关闭背包后，户外陆地步行提速。');
    }catch{
     if(dialog.open&&action.isConnected)notice('未能确认超级管理员资格，未装备。');
@@ -666,7 +666,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,syncOwnerEquipment,superWalkEquipped:()=>ownerSuperWalkAllowed()&&superWalkOn,reconcile:q=>{
+ return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){

@@ -241,6 +241,17 @@ export function roadVehicleFootprint(v){
  return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
 }
 
+// Paint and pedestrian reveal must use the same bus body as ground collision,
+// including long coaches and a turning bus facing along a vertical lane.
+export function busOcclusionBounds(vehicle){
+ if(!vehicle?.bus)return null;
+ const box=roadVehicleFootprint(vehicle);
+ if(!box)return null;
+ return {long:true,rx:Math.abs(box.c)*box.halfLength+Math.abs(box.s)*box.halfWidth,
+  ry:Math.abs(box.s)*box.halfLength+Math.abs(box.c)*box.halfWidth,
+  occlusionHeight:transitSize[busMode(vehicle)][2]+3};
+}
+
 const footRadius=7;
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
@@ -354,10 +365,12 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
 // The road phase is seconds-scaled milliseconds; a paused phase never advances
 // a queue, even if the player walks around a frozen street.
 // Stable temperament of an anonymous traffic actor, not an NPC identity.
-function requestsPassage(route){
+// Most drivers stay quiet; the rest do not all react on the same frame.
+function passageDelay(route){
  let seed=2166136261;
  for(const c of String(route))seed=Math.imul(seed^c.charCodeAt(0),16777619);
- return (seed>>>0)%5<2;
+ const value=seed>>>0;
+ return value%5>=2?null:4200+Math.floor(value/5)%3*900;
 }
 export function createRoadClearance(){
  const tracked=new Map();
@@ -372,7 +385,8 @@ export function createRoadClearance(){
   function hold(car,blocker,entry,nominal){
    const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
    const eligible=!nominal?.brake&&!nominal?.stopped;
-   const yielding=place==='zebra'&&eligible,asking=place==='road'&&eligible&&requestsPassage(car.route);
+   const yielding=place==='zebra'&&eligible;
+   const delay=place==='road'&&eligible?passageDelay(car.route):null,asking=delay!==null;
    const episode=yielding?'zebra':asking?'road':null;
    const start=episode?(entry?.episode===episode?entry.yieldSince:time):null;
    const dt=start===null?0:time-start,pose={...car,brake:true};
@@ -380,7 +394,7 @@ export function createRoadClearance(){
    if(yielding&&dt<2200)pose.yieldPrompt='您先过';
    // A single short request per continuous blockage, never at a crossing.
    let askedAt=entry?.askedAt??null;
-   if(asking&&dt>=4200&&askedAt===null)askedAt=time;
+   if(asking&&dt>=delay&&askedAt===null)askedAt=time;
    if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
    tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
    output.push(pose);

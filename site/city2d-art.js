@@ -545,9 +545,38 @@ function parkFeatures(){
     r(a-33,b+13,66,22,cream,6);text(s,a,b+24,14)
   }
 }
-function townGround({place:{city,bend,n,promenade,canal,cover},water:pond}){
-  r(0,0,840,720,'#afcc77');
-  for(let i=0;i<2100;i++)o(rand()*840,rand()*720,rand()*2.6,1,i%2?'#91b761':'#ccdd85');
+// These are flat ground tones from the GEO land-cover grid, not colliders
+// or water. Existing roads and authored waterways are painted afterwards.
+const landInk={
+ coastal:['#dcc888','#a89d64','#eadd9b'],wetland:['#a4c285','#778c60','#bfca91'],
+ alluvial:['#a6c57a','#77994c','#c6d883'],woodland:['#abc879','#8ea55b','#c8d788'],
+ conifer:['#90ab80','#607f66','#adc18e'],highland:['#b3bb81','#8b9470','#cacc9c'],
+ alpine:['#c6d9d4','#98b1ad','#e8eee4'],arid:['#d6ba83','#a38d67','#e3ca96']
+};
+function projectedGround(block,fallback,marks){
+ const kind=block.landscape?.kind,[fill,dark,light]=landInk[kind]??fallback;
+ const h=560+block.dy;
+ r(0,0,840,h,fill);
+ for(let i=0;i<marks;i++)o(rand()*840,rand()*h,rand()*2.6,1,i%2?dark:light);
+ if(!kind)return;
+ // Subtle, low-profile surface strata; do not depict jumpable obstacles
+ // or tell a player that an unbuilt lot contains a pond.
+ for(let i=0;i<24;i++){
+  const x=(i%6)*160+rand()*70-10,y=Math.floor(i/6)*h/4+rand()*h/5;
+  if(kind==='arid'||kind==='coastal'){
+   for(let a=0;a<3;a++)line(x,y+a*3,x+20+a*6,y-4+a*4,i%2?dark:light,1.1);
+  }else if(kind==='highland'||kind==='alpine'){
+   poly(i%2?dark:light,x,y+3,x+11,y-6,x+26,y+3,x+18,y+7);
+  }else if(kind==='conifer'||kind==='wetland'){
+   for(let a=0;a<3;a++)line(x+a*4,y+5,x+a*5-2,y-2-i%4,i%2?dark:light,1);
+  }else if(kind==='alluvial'){
+   for(let a=0;a<2;a++)o(x+a*8,y+a*3,5,1.6,i%2?dark:light);
+  }
+ }
+}
+function townGround(block){
+  const {place:{city,bend,n,promenade,canal,cover},water:pond}=block;
+  projectedGround(block,['#afcc77','#91b761','#ccdd85'],block.landscape?650:2100);
   // The side street bends around each parcel and meets its neighbours at x=420.
   const mid=420+bend;
   for(const [color,w] of [['#b49c76',198],['#f9e8c0',192],['#e8d5aa',180],['#fff2ce',106],['#737e76',98]]){
@@ -682,7 +711,7 @@ export function blockArt(block,flat=false,resolution=2){
       }
       else if(['waterfront','wetland'].includes(terrain))water(u,v-60,117,64);
       else if(terrain==='farmland'){
-        for(let i=0;i<6;i++){r(u-105,v-113+i*19,210,16,'#af7746',6);for(let j=0;j<15;j++)o(u-97+j*14,v-110+i*19,6,5,i%2?'#f1bf49':'#79a544')}
+        geographicField(u,v,block.landscape?.crop);
       }else if(terrain!=='forest')for(let j=0;j<3;j++)planter(u-76,v-85+j*32,152);
     }
     for(let i=0;i<86;i++){const x=rand()*840,y=rand()*(560+dy);if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
@@ -948,10 +977,13 @@ export function upperRoom(lot,title,floor=2,office=false){
 function countryside(block){
   const y=block.dy+280,coast=block.zone==='coast',field=block.zone==='field';
   const grass=block.climate==='snow'?'#cbdeda':coast?'#efd095':field?'#c9d26f':'#9bbd6a';
-  r(0,0,840,720,grass);
-  for(let j=0;j<1300;j++){
-    const a=rand()*840,b=rand()*720;
-    o(a,b,1+rand()*3,1,rand()>.5?'#edee9288':'#70543233')
+  if(block.landscape)projectedGround(block,[grass,'#70543233','#edee9288'],520);
+  else{
+    r(0,0,840,720,grass);
+    for(let j=0;j<1300;j++){
+      const a=rand()*840,b=rand()*720;
+      o(a,b,1+rand()*3,1,rand()>.5?'#edee9288':'#70543233')
+    }
   }
   if(coast)for(const lot of block.lots)if(!lot.use){
     for(let i=0;i<9;i++){
@@ -959,6 +991,24 @@ function countryside(block){
       o(x,Y,5,3,'#cf8d5c');o(x-1,Y-2,4,2,'#fff2c7')
     }
   }
+}
+// Landscape art for existing generic farmland, not a crop growing in the
+// player's owned plot. Managed crops still use the authoritative farm state.
+const fieldInk={
+ '牧场':['#9cba64','#bbd779','#82a359'], '小麦':['#b07e49','#e2c46c','#ecd783'],
+ '玉米':['#a8794d','#91b258','#719850'], '油菜':['#a9804e','#e3bd56','#eed575'],
+ '茶园梯田':['#966f4d','#89ad5f','#64904c'], '果园':['#a9b97c','#a4bd66','#698e4e'],
+ '葡萄园':['#aa8860','#879d61','#9c817e'], '水田':['#a49162','#9cc05e','#769f51']
+};
+function geographicField(u,v,crop){
+ const [soil,a,b]=fieldInk[crop]??['#af7746','#f1bf49','#79a544'];
+ for(let i=0;i<6;i++){
+  const y=v-113+i*19;
+  const offset=crop==='茶园梯田'?(i<3?i:5-i)*7:0;
+  r(u-105+offset,y,210-offset*2,16,soil,6);
+  for(let j=0;j<(crop==='果园'?9:15);j++)
+   o(u-97+j*(crop==='果园'?23:14),y+4,6,crop==='果园'?7:5,(i+j)%2?a:b);
+ }
 }
 function scenicGround(block){
   for(const lot of block.lots){

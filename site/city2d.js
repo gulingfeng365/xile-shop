@@ -78,7 +78,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -1429,7 +1429,7 @@ function draw(t){
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
     if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
     addRoadBody(v,true);
-    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
+    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
    }
 
   }
@@ -1878,7 +1878,7 @@ function draw(t){
   }
   if(!scene&&!car&&!cab&&!bridgeRide&&!sports.active()){
    for(const item of actors){
-    if(!item.long||!coversPerson(item.x-x,item.y-y,yawAngle,item.rx,item.ry,62))continue;
+    if(!item.long||!coversPerson(item.x-x,item.y-y,yawAngle,item.rx,item.ry,item.occlusionHeight??62))continue;
     const paint=item.draw;
     item.draw=()=>{if(pedestrianPainted)occluded=true;paint()}
    }
@@ -4632,6 +4632,10 @@ if(talk&&!world63ReadOnly&&(!world63ScopedPlay||world63OwnerPlay))setupNpcDialog
 gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
  official:world63OwnerPlay,
  ownerSuperWalkAllowed:()=>society?.ownerSuperWalkAllowed()===true,
+ ownerSuperWalkIntended:()=>society?.ownerSuperWalkIntended()===true,
+ ownerSuperWalkEquipped:()=>society?.ownerSuperWalkEquipped()===true,
+ ownerSuperWalkScope:()=>society?.ownerSuperWalkScope(),
+ setOwnerSuperWalkIntent:(value,scope)=>society?.setOwnerSuperWalkIntent(value,scope)===true,
  refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),

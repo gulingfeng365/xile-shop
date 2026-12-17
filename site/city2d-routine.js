@@ -1,4 +1,4 @@
-import {coreX,coreY} from './city2d-grid.js';
+import {coreX,coreY,national} from './city2d-grid.js';
 import {localJob} from './city2d-cities.js';
 import {visitor,visitorAt,passers} from './city2d-footfall.js';
 import {pastime} from './city2d-leisure.js';
@@ -143,6 +143,20 @@ function district(map,firm){
 const oldDoor=(key,room='street')=>({room,at:coreStops[key].slice(0,2),name:coreStops[key][2]});
 const old={home:{...oldDoor('home'),name:'银杏路小院'},office:{...oldDoor('bank'),name:'银行街口'},
  shop:{...oldDoor('shop','shop:1'),name:'喜乐超市'},visit:{...oldDoor('school'),name:'中学门前'},city:0};
+// Each permanent resident uses the same safe pavement position when coming
+// to a street stop and when starting from it. The legacy camera demo placed
+// idle figures beside the moving endpoint, making them jump at every phase.
+function oldHomeRoute(map,p){
+ if(!national)return old;
+ const routes=memo(map).blocks,key='ginkgo-route:'+p.slot;
+ if(routes.has(key))return routes.get(key);
+ const spread=stop=>{
+  if(stop.room!=='street')return stop;
+  const point=[stop.at[0]+(p.slot%3-1)*18,stop.at[1]+6+Math.floor(p.slot/3)*8];
+  return clear(map,stop.at,point)?{...stop,at:point}:stop;
+ };
+ return bounded(routes,key,{...old,home:spread(old.home),office:spread(old.office),visit:spread(old.visit)},192);
+}
 const names=['小禾','柏川','云青','夏桐','阿岚','何安','余佳','小满','周悦'];
 const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
@@ -167,16 +181,24 @@ export function identity(id){
 }
 // Seconds here are real seconds at 50x. A day lasts 1728 seconds.
 export function routinePhase(p,now,delay=0){
- const start=p.old?0:p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
- const period=p.old?216:1728;
- const time=mod((now-delay)/second+576-start+(p.old?p.slot*24:-(p.seed%13)),period);
- const times=p.old?[28,54,82,110,138,161,190]:[63,648,714,766,834,915,990];
+ // Nine named residents used an eight-loop animation demo, in which they
+ // bought dinner and returned home every three in-game hours. Country-wide
+ // play follows the same authoritative day as all other residents instead.
+ const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
+ const start=dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
+  p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
+ const period=legacyOld?216:1728;
+ const time=mod((now-delay)/second+576-start+(legacyOld?p.slot*24:-(p.seed%13)),period);
+ const shiftEnd=620+(p.slot%4)*20;
+ const times=dailyOld?[28,shiftEnd,shiftEnd+30,shiftEnd+76,shiftEnd+110,shiftEnd+222,shiftEnd+250]:
+  legacyOld?[28,54,82,110,138,161,190]:[63,648,714,766,834,915,990];
  const k=times.findIndex(t=>time<t),index=k<0?7:k;
  const a=times[index-1]||0,b=times[index]||period;
  return {index,time,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
 }
 export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
 const oldLegs=['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'];
+const oldDailyLegs=['出门通勤','在工作地点','下班买饭','选购晚餐','前往亲友家','在校门等家人','回家','在家门口'];
 export function activityAt(p,k,n,inactive,cover,note,now){
  if(cover)return '代班';
  if(note?.until>now)return note.label;
@@ -187,7 +209,7 @@ export function activityAt(p,k,n,inactive,cover,note,now){
    return n.familyVisit.met?'和家人聊天':'给家人留话';
   if(n?.plan?.visit==='clinic'&&k<6)return k===4?'前往医院':'复诊';
  }
- return (p.old?oldLegs:legs)[k];
+ return (p.old?(national?oldDailyLegs:oldLegs):legs)[k];
 }
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
 export function delayAt(note,now){
@@ -198,7 +220,7 @@ export function locate(map,p,now,companies,changes={}){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
- const addressBook=p.old?old:p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
+ const addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
  const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
@@ -215,7 +237,10 @@ export function locate(map,p,now,companies,changes={}){
  const activity=activityAt(p,k,n,inactive,cover,note,now);
  let pos;
  if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f,p.seed)};
- else if(to.room==='street')pos={room:'street',x:to.at[0]+(p.slot%3-1)*18,y:to.at[1]+12,dir:1,step:0};
+ else if(to.room==='street'){
+  const spread=p.old&&national?0:1;
+  pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
+ }
  else{
   const place=mod(p.seed,to.room==='shop:1'?12:21);
   pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:108+place%7*99,y:to.room==='shop:1'?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1};

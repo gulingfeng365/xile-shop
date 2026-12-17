@@ -4,7 +4,8 @@ import {coreStops} from './city2d-geometry.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
-import {countryside,urbanFootprint} from './city2d-nation.js';
+import {assignedLandscape} from './city2d-landscape.js';
+import {countryside,urbanFootprint,project} from './city2d-nation.js';
 import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
 import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
 import {schoolSites} from './city2d-schools.js';
@@ -253,6 +254,11 @@ export function expand(world,years,register,survey=false){
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     if(record)replacePlots(plots,record);
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
+    if(national){
+      // Exactly the tile centre in the shared coordinate frame; no coordinate-
+      // hash biography or interpolation from the nearest city.
+      tile.landscape=assignedLandscape(...project(tile.x+width/2,tile.y+(560+tile.dy)/2));
+    }
     if(record){
       tile.roadWorks=record.pending;
       for(const slot of Object.keys(record.lots))tile.lots[slot].rebuilt=true

@@ -5,7 +5,7 @@ import {expand} from '../site/city2d-roam.js';
 import {coreX,coreY} from '../site/city2d-grid.js';
 import {outsideCrowd} from '../site/city2d-crowd.js';
 import {passers,visitorAt} from '../site/city2d-footfall.js';
-import {fillScene,identity,locate,delayAt} from '../site/city2d-routine.js';
+import {fillScene,identity,locate,delayAt,routinePhase,day,second} from '../site/city2d-routine.js';
 import {blocker} from '../site/city2d-geometry.js';
 assert.equal(process.env.CITY_NATIONAL,'1');
 function build(){
@@ -15,18 +15,13 @@ function build(){
 const [map,tile]=build(),[other,loaded]=build();
 const ambient=(t,s)=>outsideCrowd(t,s*1000,Math.floor(s/72+8)%24,false,true);
 const visitors=(t,s)=>{const out=[];passers(t,s*50000,{},delayAt,out);return out};
-test('银杏路: no ambient 10-second crosswalk reversals; residents still commute on real paths',()=>{
- const tracks=new Map(),scheduled=new Map();
+test('银杏路: no ambient 10-second crosswalk reversals',()=>{
+ const tracks=new Map();
  for(let t=0;t<=120;t++){
   const a=ambient(tile,t);
   for(const p of a){
    const xs=tracks.get(p.id)||[];
    xs.push([p.x,p.y]);tracks.set(p.id,xs);
-  }
-  for(const p of fillScene(map,[tile],'street',[],t*50000,{},a)){
-   if(!p.id.startsWith('ginkgo-'))continue;
-   const legs=scheduled.get(p.id)||new Set();
-   legs.add(p.destination);scheduled.set(p.id,legs);
   }
  }
  assert.ok(tracks.size>=10);
@@ -34,7 +29,37 @@ test('银杏路: no ambient 10-second crosswalk reversals; residents still commu
   const directions=new Set(path.slice(1).map((pt,k)=>Math.sign(pt[i]-path[k][i])).filter(Boolean));
   assert.ok(directions.size<=1,id);
  }
- assert.ok([...scheduled.values()].some(d=>d.size>=3));
+});
+test('every named Silver Ginkgo resident completes one real home/work/shop/family circuit per world day',()=>{
+ const companies=[],snapshot=JSON.stringify(companies);
+ for(let i=0;i<9;i++){
+  const id='ginkgo-'+i,p=identity(id),morning=(1728-routinePhase(p,0).time)%1728*second;
+  const stages=[],destinations=new Set();
+  let last,roadTravel=0;
+  for(let at=morning;at<morning+day;at+=second){
+   const phase=routinePhase(p,at),q=locate(map,p,at,companies);
+   assert.equal(q.id,id);
+   assert.ok(!blocker(q.room,q.x,q.y,map,true),id+' '+phase.index);
+   if(!last||phase.index!==last.stage)stages.push(phase.index);
+   destinations.add(q.destination);
+   if(last&&q.room==='street'&&last.q.room==='street'){
+    const step=Math.hypot(q.x-last.q.x,q.y-last.q.y);
+    assert.ok(step<80,id+' phase '+phase.index+' jumped '+step);
+    roadTravel+=step
+   }
+   if((at-morning)%(120*second)===0){
+    assert.deepEqual(q,locate(other,p,at,companies),id+' across reload');
+    assert.deepEqual(q,locate(map,p,at+day,companies),id+' next day');
+    if(q.room==='street')assert.equal(fillScene(map,[tile],'street',companies,at,{},ambient(tile,at/second))
+     .filter(v=>v.id===id).length,1);
+   }
+   last={stage:phase.index,q};
+  }
+  assert.deepEqual(stages,[0,1,2,3,4,5,6,7],id);
+  assert.deepEqual([...destinations],['银行街口','喜乐超市','中学门前','银杏路小院']);
+  assert.ok(roadTravel>200,id+' must actually walk');
+ }
+ assert.equal(JSON.stringify(companies),snapshot);
 });
 test('visitor at real frontage walks, dwells, returns, keeps position across reload and the hour',()=>{
  const group=visitors(tile,0);

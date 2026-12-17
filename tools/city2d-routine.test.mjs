@@ -39,6 +39,8 @@ test('Same address, shift and location across clients, room transitions and tile
 test('Old street routines respect protected roles and the fixed local contact',()=>{
  const map=city(),tiles=[map.at(0,0)];
  assert.equal(identity('civic-32'),undefined);
+ const old=identity('ginkgo-0');
+ assert.deepEqual(routinePhase(old,0),routinePhase(old,216*second),'preview keeps the legacy demo cadence');
  for(const bad of ['local-0-0-0','local-70-4-19','civic-180','civic-01','__proto__'])assert.equal(identity(bad),undefined);
  const crowd=routineScene(map,tiles,'street',[],3600000);
  assert.ok(crowd.length>=5);
