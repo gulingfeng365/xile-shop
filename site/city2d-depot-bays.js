@@ -210,9 +210,23 @@ export function privateParkingMarker(world,title,scope,projection){
  if(projection===undefined)return {kind:'unmounted'};
  // Once the authority is present its negative status must not respawn the
  // car at the depot. A legal title is not proof of where it is parked.
- if(projection?.mode!=='private-depot-parking-v1'||typeof scope!=='string'||!scope||
+ if(projection?.mode!=='private-depot-parking-v1'||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
     projection.scope!==scope||!title||projection.title!==title.key||projection.city!==title.city||
     projection.model!==title.model||projection.state!=='parked')return {kind:'awaiting-scene'};
  const point=verifiedDepotParkingPose(world,title,projection.bay,projection.pose);
  return point?{kind:'parked',pose:point}:{kind:'awaiting-scene'};
+}
+
+ // Latch the authority for the same map account; a successful unrelated
+ // refresh that omits the extension must not spawn a depot fallback.
+export function createPrivateParkingProjector(){
+ let activeScope=null;
+ return (world,title,scope,projection)=>{
+  if(typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)){
+   if(activeScope!==scope)activeScope=null;
+   if(projection?.mode==='private-depot-parking-v1'&&projection.scope===scope)activeScope=scope
+  }
+  if(activeScope&&projection===undefined)return {kind:'awaiting-scene'};
+  return privateParkingMarker(world,title,scope,projection);
+ }
 }
