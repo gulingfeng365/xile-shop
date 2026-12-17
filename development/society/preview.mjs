@@ -27,6 +27,7 @@ export async function guest(db,deposit=2000){
 if(import.meta.main){
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
  if(process.env.SOCIETY_CULTURE==='isolated')env.SOCIETY_CULTURE='isolated';
+ if(process.env.SOCIETY_FARM==='isolated')env.SOCIETY_FARM='isolated';
  if(process.env.SOCIETY_WORLD_EVENTS==='isolated'){
   env.SOCIETY_WORLD_EVENTS='isolated';
   if(process.env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated')env.SOCIETY_WORLD_EVENT_ARCHIVE='auto-isolated';

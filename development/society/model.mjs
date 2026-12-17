@@ -5,6 +5,7 @@ import {cultureAction} from './culture.mjs';
 import {issue,localRegister,publicOrders,trafficAction,sendDriver,progressDrivers,settleDrivers} from './traffic.mjs';
 import {associations,associationView} from './associations.mjs';
 import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
+import {fieldTrial} from './farm-trial.mjs';
 import {marketDay,bazaars,produceTrade} from './market.mjs';
 import {snapshot,archives} from './archive.mjs';
 import {settleWorks,worksOrder} from './works.mjs';
@@ -428,6 +429,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  }
  case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
  case 'produce':[delta,message]=produceTrade(s,p,a,spot,check);break;
+ case 'farmTrial':[delta,message]=fieldTrial(s,p,a,spot,check);break;
  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
  case 'avatar':message=saveProfile(p,a,s.now,check);break;
  case 'stall':[delta,message]=vend(s,id,p,a,spot,check);break;
@@ -690,7 +692,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  return delta
 }
 function playerView(person){
- const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,offer,...visible}=person;
+ const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,offer,...visible}=person;
  if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
  // The invitation renderer receives only a decision input about this player,
  // not relationship scores, event IDs or the counterpart's private record.
