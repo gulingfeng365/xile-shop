@@ -787,3 +787,34 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] #npcOpen{padding:4px 5px}
  body[data-world63-owner-play] #npcOpen svg{display:none}
 }
+
+/* On a narrow screen use the scene's existing controls, but give the
+   dashboard its own row outside the playable canvas. */
+#mapDrivingReadout:not([hidden]){
+ position:absolute;right:calc(var(--inset) + 98px);
+ bottom:calc(var(--base) + 74px);z-index:3;
+ padding:3px 6px;border-radius:7px;background:#123f39e6;color:#fff1cb;
+ font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none
+}
+body[data-world63-owner-play] #play:has(> #dashboard:not([hidden])){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px
+}
+body[data-world63-owner-play] #play > #dashboard:not([hidden]){
+ position:static;transform:none;width:100%;max-width:100%;overflow:visible;
+ flex-wrap:wrap;justify-content:flex-start;padding:4px;gap:4px;border-radius:10px
+}
+body[data-world63-owner-play] #dashboard[data-compact-dashboard] #speedometer{
+ min-width:0;max-width:100%;margin:0 4px;font-size:12px;white-space:normal
+}
+body[data-world63-owner-play] #dashboard[data-compact-dashboard] button:not([hidden]){
+ min-width:44px;min-height:44px;padding:4px 6px;flex-shrink:0;white-space:nowrap
+}
+body[data-world63-owner-play] #dashboard[data-compact-dashboard]:not([data-controls-open]) button:not(:is(#reverse,#dashboardExpand)){
+ display:none
+}
+body[data-world63-owner-play] main:has(> .world.onHighway) #play > #dashboard #operate{display:none!important}
+body[data-world63-owner-play] .world:fullscreen #dashboard[data-compact-dashboard]:not([hidden]){
+ top:auto;bottom:calc(var(--base) + 106px);width:max-content;z-index:4;
+ max-width:calc(100% - 16px);max-height:none;flex-wrap:wrap;overflow:visible;
+ gap:4px;padding:4px
+}

@@ -474,6 +474,49 @@ let yaw=0,railYawOffset=0,faces=[];
 const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
 if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'));
+function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
+ if(!world||!play||!dashboard||!reverse)return null;
+ const toggle=doc.createElement('button'),readout=doc.createElement('output');
+ const anchor=doc.createComment('street dashboard');dashboard.before(anchor);
+ dashboard.setAttribute('role','group');dashboard.setAttribute('aria-label','驾驶仪表与车控');
+ toggle.id='dashboardExpand';toggle.type='button';toggle.hidden=true;
+ toggle.setAttribute('aria-label','展开或收起车控');
+ toggle.setAttribute('aria-controls','headlamp rampAssist parkAssist operate horn');
+ toggle.textContent='车控';
+ readout.id='mapDrivingReadout';readout.hidden=true;
+ readout.setAttribute('aria-hidden','true');
+ reverse.after(toggle);world.append(readout);
+ let compact=false,expanded=false,running=false,inFlow=false;
+ function draw(){
+  toggle.hidden=!compact;
+  toggle.setAttribute('aria-expanded',String(expanded));
+  dashboard.toggleAttribute('data-compact-dashboard',compact);
+  dashboard.toggleAttribute('data-controls-open',compact&&expanded);
+  readout.hidden=!(running&&inFlow);
+ }
+ function place(){
+  const previous=compact;
+  compact=media.matches;
+  inFlow=compact&&doc.fullscreenElement!==world;
+  if(compact!==previous)expanded=false;
+  const host=inFlow?play:world,focus=doc.activeElement;
+  const moved=dashboard.parentElement!==host;
+  if(moved){if(inFlow)play.prepend(dashboard);else anchor.after(dashboard)}
+  draw();
+  if(focus===toggle&&!compact)reverse.focus({preventScroll:true});
+  else if(moved&&dashboard.contains(focus))focus.focus({preventScroll:true});
+ }
+ toggle.onclick=()=>{expanded=!expanded;draw()};
+ media.addEventListener('change',place);
+ doc.addEventListener('fullscreenchange',place);
+ place();
+ const speed=label=>{if(readout.textContent!==label)readout.textContent=label};
+ return {speed,driving(on){
+  running=on;expanded=false;if(on)speed('D · 0 km/h');draw()
+ }};
+}
+const drivingDashboard=world63OwnerPlay?compactDrivingDashboard({world:worldViewport,play:$('play'),dashboard:$('dashboard'),
+ reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')}):null;
 let closeViewTools=()=>{};
 if(world63OwnerPlay){
  const viewToggle=document.createElement('button');viewToggle.id='viewToolsToggle';viewToggle.type='button';
@@ -1047,6 +1090,7 @@ function update(dt){
    canvas.dataset.speed=Math.round(kmh(throttle));canvas.dataset.heading=heading.toFixed(3);
    const label=(reverse?'R':trip.cruise?'巡航':'D')+' '+canvas.dataset.speed+' km/h';
    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+   drivingDashboard?.speed((reverse?'R':trip.cruise?'巡航':'D')+' · '+canvas.dataset.speed+' km/h');
    const message=roadLabel(trip);
    if($('pin').textContent!==message)$('pin').textContent=message;
    if(trip.pullOver&&trip.at>=trip.stopAt&&!step.arrived){
@@ -1184,6 +1228,7 @@ function update(dt){
     const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
     const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
@@ -3437,6 +3482,7 @@ function rollIntoBay(dt){
  garage.distance+=remaining;wheelRoll+=remaining;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
+ drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
  if(final){
   stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
  }
@@ -3698,7 +3744,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     }
   }
   saveBook();destinations();
-  resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;
+  resetRamp();bodyYaw=heading;reverse=false;wheelTurn=0;$('dashboard').hidden=!on;drivingDashboard?.driving(on);
   $('reverse').textContent='倒挡';$('reverse').setAttribute('aria-pressed','false');
   $('speedometer').textContent='D　0 km/h';
   const style=cars[garage.selected][4];
