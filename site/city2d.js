@@ -81,7 +81,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,visibleStreetBusBoarding,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,visibleStreetBusBoarding,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
@@ -732,7 +732,7 @@ $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63Owne
   interact()
 }else plan(target())};
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
-const keepRoadClear=createRoadClearance();
+const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
 function streetInspection(){
@@ -820,6 +820,8 @@ function driverBody(a=x,b=y,angle=bodyYaw){
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
+ roadContactEpisodes.observe(from,roadBodies);
+ roadContactEpisodes.observe(from,roadWalkers);
  return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
@@ -827,7 +829,8 @@ function stopOnVehicleContact(body){
  const speed=throttle;
  throttle=0;yawRate=0;
  brakeUntil=Math.max(brakeUntil,now+420);
- if(now>=contactUntil){
+ const fresh=roadContactEpisodes.enter(body);
+ if(fresh===true||fresh===null&&now>=contactUntil){
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
   tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
@@ -3396,7 +3399,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=style;
-  drivingLook.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
 }
