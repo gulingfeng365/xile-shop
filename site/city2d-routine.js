@@ -200,6 +200,13 @@ const westernCorridor=new Map([
  [5,{home:'road-966293242:1',office:'district-0-1:1',shop:'district-0-6:1'}]
 ]);
 function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
+// Two existing Yunbu roles at two different operating premises. Homes
+// are the already used map routine entry points; no ownership is assigned.
+const yunbuEarlyShifts=new Map([
+ [61,{on:27720,from:'road-890897202:1',work:'district-1-0:1'}],
+ [78,{on:30120,from:'road-890813890:1',work:'district-1-3:1'}]
+]);
+const yunbuEarly=p=>national&&p.city===1?yunbuEarlyShifts.get(p.index):null;
 const commutePace=32; // existing national units: 32/24 metres per game second
 function protectedCommute(map,a,b,western=false){
  const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
@@ -236,7 +243,8 @@ export function routinePhase(p,now,delay=0){
  // bought dinner and returned home every three in-game hours. Country-wide
  // play follows the same authoritative day as all other residents instead.
  const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
- const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
+ const shiftArrival=cityCrew(p)?morningArrivals.get(p.index):yunbuEarly(p)?.on;
+ const start=shiftArrival!=null?shiftArrival/50-63-p.seed%13:
   dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
   p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
  const period=legacyOld?216:1728;
@@ -298,8 +306,13 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
  const dinnerWalk=!!west||p.index===28;
  const homeWalk=p.index!==51;
- const verified=rostered&&moving&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk);
- const trip=verified?protectedCommute(map,from.at,to.at,!!west):null;
+ const legacySurvey=rostered&&moving&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk);
+ const early=yunbuEarly(p);
+ const earlySurvey=early&&k===0&&moving&&!cover&&f?.open===true&&!f.sealed&&!f.sites?.length&&
+  n?.id===p.id&&n?.index===p.index&&from.room===early.from&&to.room===early.work?
+  protectedCommute(map,from.at,to.at):null;
+ const verified=legacySurvey||!!earlySurvey;
+ const trip=earlySurvey??(legacySurvey?protectedCommute(map,from.at,to.at,!!west):null);
  // This route is explicitly surveyed. If current topology blocks it, don't
  // show the resident in the destination room for work / arrival anyway.
  if(rostered){
