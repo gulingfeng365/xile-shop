@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {sandbox,guest} from '../development/society/preview.mjs';
+import {initializePausedNationalWorld} from '../development/society/fresh-national-world.mjs';
+import {newBlankPlayer} from '../development/society/player-shape.mjs';
+import {streetStops} from '../site/city2d-geometry.js';
+import {region,simulate} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {compilePhysicalBus,silverRightBus} from '../site/city2d-physical-bus.js';
+
+assert.equal(process.env.CITY_NATIONAL,'1');
+const [, ,bundle,chrome,report]=process.argv;
+assert.ok(bundle&&chrome,'Pass the built Worker and local Chromium/headless-shell executable');
+const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
+const env=sandbox(),raw=1802479753842;
+const scene=region(simulate(0));scene.at(...streetStops.home.slice(0,2)).stops={...streetStops};expand(scene,0,()=>{});
+const circuit=compilePhysicalBus(scene,silverRightBus);
+assert.ok(circuit,'Need the candidate right-door topology, not legacy');
+const stops=circuit.stations.map(s=>({name:s.name,x:s.footX,y:s.footY}));
+const rightDates=[0,9000+circuit.legs[0].travel];
+let anchor=Date.now();
+let pause=true;
+const phaseOrigin=Number(process.env.SILVER_QA_START_MS??0), protocol='world63-dual-phase-v1';
+Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',
+ WORLD_CLOCK:{fetch:()=>{
+  if(pause)return Response.json({worldMs:raw,paused:true,rate:0,revision:1});
+  const delta=pause?0:Math.max(0,Date.now()-anchor);
+  return Response.json({worldMs:raw+Math.floor(delta*1.5),motionMs:phaseOrigin+delta,
+   protocol,paused:pause,rate:pause?0:1.5,revision:1})
+ }}});
+const a=await guest(env.db,123);
+env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(a.id,JSON.stringify(newBlankPlayer()));
+assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
+let origin;
+const api='/api/world/world63/society';
+const ownerHeaders={'X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+a.token};
+const view=await(await edge.fetch(new Request('http://127.0.0.1'+api,{headers:ownerHeaders}),env)).json();
+assert.match(view.visualReturnScope,/^[a-f0-9]{64}$/);
+const [oldX,oldY]=streetStops.bus,spot={x:oldX,y:oldY};
+anchor=Date.now();pause=false;
+const observed=[],network=[];
+const server=createServer(async(req,res)=>{
+ try{
+  const url=new URL(req.url,origin);
+  const tx=Date.now();let body;
+  if(req.method==='POST'){const parts=[];for await(const q of req)parts.push(q);body=Buffer.concat(parts).toString()}
+  if(req.method!=='GET'&&req.method!=='POST'){res.writeHead(405);res.end();return}
+
+  // Never resolve a fixture request off-loopback.
+  assert.equal(url.origin,origin);
+  const h=new Headers(req.headers);
+  const out=await edge.fetch(new Request(url,{headers:h,method:req.method,body}),env);
+  if(url.pathname.startsWith('/api/world/world63/society'))network.push({s:tx,e:Date.now(),path:url.pathname,method:req.method,status:out.status,kind:body?JSON.parse(body).type:null});
+  const probes={
+   '/world63-assets/city2d.js':[
+    'updateSilverBus();updateMetro2();',
+    'globalThis.__silverObserveFeet?.({x,y,walking:path.length>0,passenger:!!silverRide,place:pedestrianRoadPlace(world.at(x,y),x,y)});'],
+   '/world63-assets/city2d-traffic.js':[
+    'const door=streetBusAccess(a,mode);',
+    'if(a.route==="silver-bus:01")globalThis.__silverObserveBus?.({x:a.x,y:a.y,angle:a.angle,at:a.atStop,to:a.nextStop,cycle:a.cycle,door});']
+  };
+  if(Object.hasOwn(probes,url.pathname)&&out.ok){
+   const [hook,probe]=probes[url.pathname],source=await out.text();
+   assert.equal(source.split(hook).length,2,'Expected unique actual simulation probe '+url.pathname);
+   const h=new Headers(out.headers);h.delete('content-length');h.delete('etag');
+   res.writeHead(out.status,Object.fromEntries(h));res.end(source.replace(hook,hook+'\n'+probe));return
+  }
+  if(url.pathname===api&&req.method==='GET'&&out.ok){
+   const clock=(await out.clone().json()).trafficClock;
+   assert.equal(clock.protocol,protocol);assert.equal(clock.rate,1.5);
+   assert.equal(clock.worldMs,raw+Math.floor((clock.motionMs-phaseOrigin)*1.5));
+   observed.push(clock);
+
+
+  }
+  res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()))
+ }catch(e){console.error(e);res.writeHead(500);res.end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
+const dir=await mkdtemp(join(tmpdir(),'xile-silver-right-bus-browser.'));
+const child=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
+ '--disable-gpu','--single-process','--no-proxy-server','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
+let stderr='';
+child.stderr.on('data',x=>stderr=(stderr+x).slice(-5000));
+const until=async(fn,msg,ms=26000)=>{const stop=Date.now()+ms;while(Date.now()<stop){const v=await fn();if(v)return v;await sleep(75)}throw Error(msg)};
+let sock;
+try{
+ const port=Number(await until(()=>readFile(join(dir,'DevToolsActivePort'),'utf8').then(s=>s.split('\n')[0]).catch(()=>null),'Browser did not start: '+stderr));
+ const pages=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());
+ sock=new WebSocket(pages.find(x=>x.type==='page').webSocketDebuggerUrl);
+ await new Promise((r,j)=>{sock.addEventListener('open',r,{once:true});sock.addEventListener('error',j,{once:true})});
+ let id=0;const pending=new Map(),exceptions=[];
+ sock.addEventListener('message',e=>{
+  const o=JSON.parse(e.data);
+  if(o.id){const p=pending.get(o.id);pending.delete(o.id);o.error?p.reject(Error(JSON.stringify(o.error))):p.resolve(o.result)}
+  if(o.method==='Runtime.exceptionThrown')exceptions.push(o.params.exceptionDetails.exception?.description??o.params.exceptionDetails.text)
+ });
+ const call=(method,params={})=>new Promise((resolve,reject)=>{
+  const n=++id;pending.set(n,{resolve,reject});sock.send(JSON.stringify({id:n,method,params}))
+ });
+ await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ const evalIn=async expression=>{try{
+  const x=await call('Runtime.evaluate',{expression,returnByValue:true});
+  if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description??x.exceptionDetails.text);
+  return x.result.value
+ }catch(e){if(/Cannot find context|Inspected target navigated or closed/.test(e.message))return null;throw e}};
+ const getMap=()=>evalIn(`(()=>{const d=document.getElementById('game')?.dataset,h=document.getElementById('silverBusHud');
+  return d?.x?{x:+d.x,y:+d.y,location:d.location,near:d.near,route:d.route,vehicle:d.busVehicle??null,passenger:d.passenger??null,
+   hud:h&&!h.hidden?h.firstElementChild.textContent:null,notice:document.getElementById('status')?.textContent}:null
+ })()`);
+ const initial=await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'});
+ assert.ok(initial.success);
+ const key='xile.world63.visual-return.v1:'+view.visualReturnScope;
+ const data={version:1,mode:'national-63',scene:'street',x:spot.x,y:spot.y};
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify(data))+')'});
+ await call('Page.navigate',{url:origin+'/open-world'});
+ const home=await until(async()=>{const p=await getMap();return p&&p.x===data.x&&p.y===data.y&&p},'Pose failed '+JSON.stringify(exceptions));
+
+ await evalIn(`(()=>{globalThis.__qaSilverFeet=[];globalThis.__qaSilverBus=[];
+  globalThis.__silverObserveFeet=f=>{f.t=performance.now();const p=__qaSilverFeet.at(-1);if(!p||f.t-p.t>=20)__qaSilverFeet.push(f)};
+  globalThis.__silverObserveBus=f=>{f.t=performance.now();__qaSilverBus.push(f);if(__qaSilverBus.length>480)__qaSilverBus.shift()};
+  return true})()`);
+ const wallet=()=>({
+  cash:env.db.prepare('SELECT balance FROM users WHERE id=?').get(a.id).balance,
+  deposit:env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,
+  receipts:env.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=?').get(a.id).n,
+ });
+ const before=wallet(),trips=[];
+ const element=probe=>evalIn(`(()=>{const e=${probe};
+  if(!e||e.disabled||e.hidden)return null;e.scrollIntoView({block:'nearest',inline:'nearest'});
+  const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+  return r.width&&r.height&&e.contains(document.elementFromPoint(x,y))?{x,y}:null
+ })()`);
+ const touch=(type,point)=>call('Input.dispatchTouchEvent',{type,touchPoints:point?[{...point,id:1}]:[]});
+ async function tap(probe,ms=5000){
+  const p=await until(()=>element(probe),'Untappable '+probe,ms);await touch('touchStart',p);await touch('touchEnd');
+ }
+ const byId=id=>`document.getElementById(${JSON.stringify(id)})`;
+ const byText=(scope,text)=>`[...document.querySelectorAll(${JSON.stringify(scope)})].find(e=>e.textContent.trim()===${JSON.stringify(text)})`;
+ const near=(p,s,d=1.5)=>Math.hypot(p.x-s.x,p.y-s.y)<d;
+ async function shot(suffix){
+  if(!report)return;
+  const png=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+  await writeFile(report+'.'+suffix+'.png',Buffer.from(png.data,'base64'));
+ }
+ assert.equal(home.near,'bus','Initial location is the old sign, not actual berth');
+ await tap(byId('action'));
+ await tap(byText('#placeNote[open] #rides button','步行到银杏 1 路新站位'),9000);
+ const approached=await until(async()=>{const p=await getMap();return p?.location==='street'&&p.route==='idle'&&near(p,stops[0])&&p},
+  'No physical walk from old sign to eastbound platform',45000);
+ const crossing=await evalIn(`__qaSilverFeet.find(q=>q.walking&&!q.passenger&&q.place==='zebra'&&Math.abs(q.y-${oldY+4})<12)||null`);
+ assert.ok(crossing,'The actual walking frames must cross the existing Ginkgo zebra');
+ await shot('east-curb');
+ for(let i=0;i<2;i++){
+  const expected=stops[i],dest=stops[1-i],suffix=i?'west':'east';
+  const beforeOpening=await getMap();assert.ok(near(beforeOpening,expected)&&!beforeOpening.passenger);
+  await tap(byId('trip'));await tap(byId('findTransitServices'));
+  await tap(byText('#transport[open] section button',expected.name+' → '+dest.name+' · 看候车点'),18000);
+  await tap(byText('#transport[open] section button','回到地图候车'));
+  const board='document.querySelector("#silverBusHud:not([hidden]) button:first-of-type")';
+  const door=await until(async()=>{
+   const p=await getMap(),active=await element(board);
+   if(!active||!p||p.passenger||!near(p,expected))return null;
+   return evalIn(`(()=>{const f=__qaSilverBus.at(-1);return f?.door&&f.at===${JSON.stringify(expected.name)}&&
+    f.to===${JSON.stringify(dest.name)}&&performance.now()-f.t<400?f:null})()`);
+  },'Actual rendered '+suffix+' vehicle did not stop and open at its usable curb',72000);
+  assert.equal(door.door.side,1,'Actual vehicle-local right door');
+  assert.ok(Math.abs(door.angle-(i?Math.PI:0))<.015,'Correct physical heading');
+  assert.ok(near({x:door.door.curbX,y:door.door.curbY},expected,.1));
+  assert.ok((door.door.curbY-door.y)*(i?-1:1)>0,'Same right side in world coordinates');
+  await shot(suffix+'-right-door');
+  await tap(board,3500);
+  const aboard=await until(async()=>{const p=await getMap();return p?.passenger==='公交'&&p.vehicle==='silver-bus:01'&&p},
+   'Tap did not put real player on expected visible bus',4500);
+  const moving=await until(async()=>{const p=await getMap();return p?.vehicle==='silver-bus:01'&&p.passenger==='公交'&&!near(p,aboard,85)&&p},
+   'Vehicle did not carry character continuously away from platform',22000);
+  const arrival=await until(async()=>{const p=await getMap();return p?.location==='street'&&!p.passenger&&!p.vehicle&&near(p,dest)&&p},
+   'Did not alight at actual '+dest.name+' right-hand curb',34000);
+  trips.push({from:expected.name,to:dest.name,door,aboard,moving,arrival});
+  await shot(suffix+'-arrival');
+ }
+ assert.deepEqual(wallet(),before,'This in-page route has no formal ticket, charge or ledger receipt');
+ assert.equal(network.filter(q=>q.method==='POST'&&q.path===api).length,0,'Do not fabricate a formal board/ticket write');
+ assert.deepEqual(exceptions,[]);
+ const result={viewport:'390x844 touch',basis:'owner Worker + local circle clock, no production data',
+  firstDwellMotion:rightDates,oldSign:home,approached,crossing,trips,wallet:before,
+  formalTicketOrSeat:false,verifiedClockReads:observed.length,exceptions};
+ if(report)await writeFile(report+'.json',JSON.stringify(result,null,2));
+ console.log(JSON.stringify(result));
+}finally{
+ sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
+ server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})
+}
