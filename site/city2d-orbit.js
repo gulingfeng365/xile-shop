@@ -11,8 +11,8 @@ export function rotate(x,y,a){
  const c=Math.cos(a),s=Math.sin(a);
  return [x*c-y*s,x*s+y*c].map(n=>Math.abs(n)<1e-9?0:n)
 }
-export function camera(a,x,y,w,h,scale,ox,oy,frameNorth=false,leadX=0){
- const pitch=a?groundPitch:1;
+export function camera(a,x,y,w,h,scale,ox,oy,frameNorth=false,leadX=0,flat=false){
+ const pitch=a&&!flat?groundPitch:1;
  const centre=a&&!frameNorth;
  const sx=centre?w/2-leadX:ox+x*scale,sy=centre?h/2:oy+y*scale;
  const point=(i,j)=>{
@@ -26,7 +26,7 @@ export function camera(a,x,y,w,h,scale,ox,oy,frameNorth=false,leadX=0){
  const fx=fringe.map(p=>p[0]),fy=fringe.map(p=>p[1]);
  const skyline={left:Math.min(...fx)-210,right:Math.max(...fx)+210,top:Math.min(...fy)-210,bottom:Math.max(...fy)+210};
  return {skyline,point,scale,pitch,a,sx,sy,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys),
-  apply(c){c.orbit=a;c.translate(sx,sy);c.scale(scale,scale*pitch);c.rotate(a);c.translate(-x,-y)}}
+  apply(c){c.orbit=a;c.flatOrbit=flat;c.translate(sx,sy);c.scale(scale,scale*pitch);c.rotate(a);c.translate(-x,-y)}}
 }
 export function hitFace(faces,x,y,all=false){
  const ids=all?new Set():null;

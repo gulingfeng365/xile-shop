@@ -55,7 +55,7 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -471,7 +471,8 @@ fadeControl.onclick=()=>{
 };
 const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back.street,trees,treeStamp,frontStamp});
 let yaw=0,railYawOffset=0,faces=[];
-const angle=()=>indoor()?0:streetBearing(yaw);
+const flatTrainCabin=()=>indoor()&&!!canvas.dataset.cabin&&!!passage?.cabinYaw;
+const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
 if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'));
 function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
@@ -1210,7 +1211,7 @@ function update(dt){
    return
   }
   // Unproject the screen direction, preserving the analogue stick magnitude.
-  const pitch=angle()?cam.pitch:1;
+  const pitch=angle()&&!flatTrainCabin()?cam.pitch:1;
   const strength=Math.hypot(inputX,inputY)/(Math.hypot(inputX,inputY/pitch)||1);
   const [a,b]=perspective?rotate(inputX,inputY,perspective.heading()+Math.PI/2):
    rotate(inputX*strength,inputY*strength/pitch,-angle());
@@ -1597,13 +1598,12 @@ function draw(t){
   const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
   const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
   const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
-  // Reserve zero for flat interiors. Outdoors north is a full turn,
-  // using the same projection and zoom on foot and aboard the train.
-  const yawAngle=angle(),actors=[];
+  const flatCabin=flatTrainCabin(),yawAngle=angle(),actors=[];
   $('orbit').hidden=indoor();
   canvas.dataset.yaw=indoor()?0:yaw;
+  if(flatCabin)canvas.dataset.cabinYaw=passage.cabinYaw();else delete canvas.dataset.cabinYaw;
   const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
-  cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!drawingLandscape&&!yaw,cabLead);
+  cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!flatCabin&&!drawingLandscape&&!yaw,cabLead,flatCabin);
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   if(roadTrip&&car&&!scene){
@@ -1626,7 +1626,7 @@ function draw(t){
   if(reuse){
    ctx.save();ctx.resetTransform();ctx.drawImage(groundFrame,0,0);ctx.restore();
   }else groundSources=[];
-  if(yawAngle&&!reuse){
+  if(yawAngle&&!reuse&&!indoor()){
    ctx.fillStyle='#8fc7bf';ctx.fillRect(cam.left-1,cam.top-1,cam.right-cam.left+2,cam.bottom-cam.top+2);
    ctx.fillStyle='#f8f7cf94';
    for(let u=Math.floor(cam.left/77)*77;u<cam.right;u+=77)
@@ -2728,7 +2728,8 @@ canvas.addEventListener('pointerup',e=>{
  modal.showModal()
 });
 canvas.onclick=e=>{
-  if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1)return;
+  if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1||
+     flatTrainCabin()&&cam.a!==angle())return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   if(pickingDestination){
@@ -4019,7 +4020,7 @@ function boardPassenger(leg){
  const {line}=leg;
  const tramDeparture=world63OwnerPlay&&line.mode==='有轨电车'?[x,y]:null;
  const hasWindow=isG102CabinLeg(leg);
- let windowSide=0,windowBack;
+ let windowSide=0,windowBack,cabinYaw=0;
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
  locationId=transitCabinLocation(line.mode,line.name,leg.from,leg.to);floor=1;x=420;y=402;
@@ -4028,7 +4029,7 @@ function boardPassenger(leg){
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
   clearInput();path=[];nav='';passage=null;
-  delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;
+  delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;delete canvas.dataset.cabinYaw;
   windowSide=0;windowBack?.remove();
   worldViewport.classList.remove('riding','onTrain');
   locationId='street';lastPaint='';
@@ -4037,6 +4038,14 @@ function boardPassenger(leg){
  passage=leave;leave.leg=leg;
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
+ if(hasWindow&&world63OwnerPlay){
+  leave.cabinYaw=()=>cabinYaw;
+  leave.turnCabin=step=>{
+   if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;
+   cabinYaw=nextG102CabinYaw(cabinYaw,step);lastPaint='';
+   return true
+  };
+ }
  if(hasWindow){
   windowBack=button('离开车窗',()=>leave.window(0));
   windowBack.hidden=true;windowBack.className='g102WindowBack';
@@ -4061,7 +4070,7 @@ function boardPassenger(leg){
   if(leave.windowSide?.())leave.window(0);
   if(!inside&&canvas.dataset.cabin&&['高铁','普通铁路'].includes(line.mode))clearInput();
   if(inside)canvas.dataset.cabin=line.mode;
-  else delete canvas.dataset.cabin;
+  else{delete canvas.dataset.cabin;delete canvas.dataset.cabinYaw}
   worldViewport.classList.toggle('onTrain',!inside);
   if(inside){
    delete canvas.dataset.railView;delete canvas.dataset.railGrade;

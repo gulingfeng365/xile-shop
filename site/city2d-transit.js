@@ -330,9 +330,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  const dock=document.getElementById('routeCard');
  let turnRail;
  document.addEventListener('keydown',e=>{
-  if(!turnRail||game.dataset.cabin||document.querySelector('dialog:modal')||!['q','c','x','ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(!turnRail||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog:modal'))return;
+  const cabin=!!game.dataset.cabin,key=e.key.toLowerCase();
+  // Cabin arrows still move feet; only Q/C/X are camera shortcuts there.
+  const left=key==='q'||!cabin&&key==='arrowleft',right=key==='c'||!cabin&&key==='arrowright',reset=key==='x';
+  if(!left&&!right&&!reset||cabin&&!turnRail.cabin)return;
   e.preventDefault();e.stopImmediatePropagation();
-  turnRail(e.key==='x'?0:bearing+(['q','ArrowLeft'].includes(e.key)?-1:1))
+  if(!cabin||!e.repeat)turnRail(left?-1:1,{relative:true,reset})
  },true);
  let frame,trip,from,to,boarding,selected=0,paint=0,drag;
  game.addEventListener("pointerdown",e=>{
@@ -704,14 +708,27 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    railHud.show(panel,{name:line.name,to:leg.to,remaining:trip.length});
    const cameraControl=railCameraControls({inside:()=>!!game.dataset.cabin,
     setInside:inside=>restore.view(inside),repaint:paintRailPosition});
-   const left=btn(panel,'↶',()=>turnRail(bearing-1));
-   const turn=btn(panel,'',()=>turnRail(0));
-   const right=btn(panel,'↷',()=>turnRail(bearing+1));
-   left.setAttribute('aria-label','跟车左转');right.setAttribute('aria-label','跟车右转');
-   turnRail=i=>cameraControl.follow(()=>{
-    bearing=((i%16)+16)%16;game.dataset.follow=bearing;route.bearing=bearing;
-    turn.textContent='跟车 '+(bearing+1)+'/16 · 复位'
-   });
+   const left=btn(panel,'↶',()=>turnRail(-1,{relative:true}));
+   const turn=btn(panel,'',()=>turnRail(0,{reset:true}));
+   const right=btn(panel,'↷',()=>turnRail(1,{relative:true}));
+   const refreshTurnLabels=inside=>{
+    const cabin=inside&&!!restore.turnCabin;
+    left.setAttribute('aria-label',cabin?'车厢左转':'跟车左转');
+    right.setAttribute('aria-label',cabin?'车厢右转':'跟车右转');
+    turn.textContent=cabin?'车厢 '+restore.cabinYaw()+'° · 回正':'跟车 '+(bearing+1)+'/16 · 复位'
+   };
+   turnRail=(value,{relative=false,reset=false}={})=>{
+    if(game.dataset.cabin&&restore.turnCabin){
+     if(restore.turnCabin(reset?0:value))refreshTurnLabels(true);
+     return
+    }
+    cameraControl.follow(()=>{
+     const i=reset?0:relative?bearing+value:value;
+     bearing=((i%16)+16)%16;game.dataset.follow=bearing;route.bearing=bearing;
+     refreshTurnLabels(false)
+    })
+   };
+   turnRail.cabin=!!restore.turnCabin;
    turnRail(0);
    function focusCar(index){
     route.focus=index;
@@ -723,7 +740,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    focusCar(0);
    const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
    view.dataset.railCameraToggle='';
-   restore.onview=()=>{view.textContent=cameraControl.label()}
+   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'

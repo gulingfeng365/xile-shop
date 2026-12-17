@@ -22,6 +22,12 @@ function poly(c,color,...pts){
 function label(c,x,y,value,size=14,color=cream){
  c.font='bold '+size+'px sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(value,x,y)
 }
+// The seated figures use the same upright helper; keep seat and rack text
+// readable when their real fixture footprint turns with the flat room.
+function cabinLabel(c,x,y,value,size,color){
+ if(!c.flatOrbit||!c.orbit){label(c,x,y,value,size,color);return}
+ c.save();c.translate(x,y);upright(c);label(c,0,0,value,size,color);c.restore()
+}
 function dot(c,x,y,r,fill){c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
 function sky(c,t){
  const g=c.createLinearGradient(0,0,0,128);
@@ -463,7 +469,7 @@ function g102CabinScene(c,leg,t){
    box(c,u,y+7,23,14,['#ac775b','#7c94a5','#876d82'][i],3);
    box(c,u+8,y+5,7,2,'#c5ced3',1);
   }
-  label(c,x+w/2,y+h+8,'大件行李',8,'#304e58');
+  cabinLabel(c,x+w/2,y+h+8,'大件行李',8,'#304e58');
  }
  for(const {number,seats} of g102Rows){
   for(const {letter,box:footprint} of seats){
@@ -473,7 +479,7 @@ function g102CabinScene(c,leg,t){
    box(c,x+4,y+11,w-8,8,'#527895',3);
    box(c,x,y+4,3,h-8,'#8196a3',2);
    box(c,x+w-3,y+4,3,h-8,'#8196a3',2);
-   label(c,x+w/2,y+7,number+letter,7,'#2e4959');
+   cabinLabel(c,x+w/2,y+7,number+letter,7,'#2e4959');
   }
  }
  for(const y of [48,519]){
@@ -485,12 +491,12 @@ function g102CabinScene(c,leg,t){
  if(leg.cabinRestAvailable===true){
   const [x,y]=g102RestMarker;
   box(c,x-22,y-1,44,13,'#ddebdc',4);
-  label(c,x,y+6,'小憩位',8,'#315947');
+  cabinLabel(c,x,y+6,'小憩位',8,'#315947');
  }
  if(leg.cabinJourneyNeighbor){
   const {x,y}=g102JourneyNeighbor;
   box(c,x-28,y-50,56,14,'#273f50',4);
-  label(c,x,y-43,leg.cabinJourneyNeighbor,9);
+  cabinLabel(c,x,y-43,leg.cabinJourneyNeighbor,9);
  }
 }
 
