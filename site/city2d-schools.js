@@ -79,6 +79,18 @@ export function schoolPanel({el,body,button,action,card,data,city,travel,dialog,
   }
   if(student.retry>data.now)el(r,'p','距离补考还有 '+Math.ceil((student.retry-data.now)/60000)+' 游戏分钟');
   if(student.comment)el(r,'p',student.comment);
+  const coursework=Object.values(student.coursework||{});
+  if(coursework.length){
+   const details=el(r,'details');
+   el(details,'summary','学业活动记录');
+   el(details,'small','只显示功能启用后的活动，不补算历史。');
+   for(const entry of coursework){
+    const record=schools[entry.school];
+    if(!record)continue;
+    const counts=[['上课',entry.attend],['复习',entry.review],['图书馆笔记',entry.read],['通过实训',entry.practice]];
+    el(details,'p',record.name+' · '+counts.filter(([,n])=>n>0).map(([label,n])=>label+' '+n+' 次').join('、'));
+   }
+  }
   if(student.diplomas.length)el(r,'small','毕业记录 · '+student.diplomas.map(d=>schools[d.school].name+'（'+schools[d.school].rank+'）'+(d.practice?' · '+subjects[d.major]+'实训':'')+' '+d.score+' 分').join(' / '));
   if(student.question||school.stage===5)return
  }

@@ -43,6 +43,14 @@ function mark(q,a,row,check){
  check(q&&q.ticket===a.ticket&&Number.isInteger(a.answer)&&a.answer>=0&&a.answer<3,'题目已变化，请重新查看');
  return q.choices[a.answer]===row[1]
 }
+// Record successful, server-validated activity per stage. No reconstruction
+// from mastery: old records don't tell us how many lessons were attended.
+function creditCoursework(student,school,kind,day){
+ const progress=student.coursework??={};
+ const entry=progress[school.stage]??={school:school.index,attend:0,review:0,read:0,practice:0,lastDay:day};
+ entry[kind]=Math.min(entry[kind]+1,65535);
+ entry.lastDay=day;
+}
 export function schooling(s,p,a,spot,check){
  check(national&&['self','child'].includes(a.person),'请选择学生');
  const family=p.students??={},person=a.person,student=family[person],day=localDay(s.now);
@@ -58,6 +66,7 @@ export function schooling(s,p,a,spot,check){
   const q=student.question;
   if(q?.practice){
    student.practice=mark(q,a,workshops[student.major],check);
+   if(student.practice)creditCoursework(student,school,'practice',day);
    delete student.question;
    return student.comment=student.practice?subjects[student.major]+'实训通过':'实训未通过，可重新练习'
   }
@@ -89,6 +98,7 @@ export function schooling(s,p,a,spot,check){
   check(a.answer===book.correct&&p.energy>=2,'请重读原文，记笔记需要 2 点体力');
   const gain=6+(school.index===a.campus?2:0);
   student.reading={day,title:book.title,campus:a.campus};p.energy-=2;
+  creditCoursework(student,school,'read',day);
   student.mastery=Math.min(100,student.mastery+gain);
   return student.comment='读完《'+book.title+'》 · 掌握度 '+student.mastery
  }
@@ -120,6 +130,7 @@ export function schooling(s,p,a,spot,check){
  check(student[a.op]!==day,'今天已经完成，明天继续');
  check(p.energy>=3,'体力不足');
  student[a.op]=day;p.energy-=3;
+ creditCoursework(student,school,a.op,day);
  const gain=attend?Math.round(school.quality*.52)+(s.schoolProjects?.[school.city]?.level?3:0):12;
  student.mastery=Math.min(100,student.mastery+gain);
  return student.comment=(attend?'上课':'复习')+'完成 · 掌握度 '+student.mastery
