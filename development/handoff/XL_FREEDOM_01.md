@@ -263,3 +263,9 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 14:36 接续 · NPC 会在同街区比价，并实际支付
 
 [隔离后继候选 `6b990e2`](https://github.com/gulingfeng365/xile-shop/commit/6b990e288231a281e58adb0cfb25892e083ba044)（`team/freedom-neighborhood-npc-demand-v1`，继承守约候选）。库存、余额、既有客流上限及价格接受门槛仍有效。有限需求先到同格便宜摊，售罄再考虑同格次优摊位；营养餐根据已有能量条件，不让已经吃饱的居民反复买饭。全国配置 SHARK 独立运行 SQLite 6/6，三件库存、27 元 NPC 余额下降与摊款全额对应，重读快照及重复收款一次入账。市级候选 NPC 仍为抽象客群，不声称已经实际走到摊前、改变官方贸易价格或上线；行为未涉及建筑。
+
+## 14:41 接续 · 私有角色接续档案和已购版本书评
+
+[联合隔离候选 `2c67564`](https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24)（`integration/xl-freedom-lineage-and-book-reviews`）。SHARK 将既有成功「亲属／新角色」接续和世代编号写进同事务私有档案，在「我的」显示可核验时间与世代；原账户、资产、贷款和产权没有转移或复制，未确认、冻结、故障和重放均不新增。真实隔离 SQLite 定向 5/5；[触屏在原入口新建接续](https://chatgpt.com/library?file_id=libfile_4cb6f8e00a788191926d85cba4401223&account_id=personal) 后刷新可见，另账号不可见。冷归档读回一致；不补写死因或历史。
+
+内部文化子代理 `c5e1ac7` 合并；真实已购读者（排除作者）在原书架私存精确版本的书评，单独确认后才用自填笔名公开。未发布的新草稿不覆盖旧评；作者撤版后停公开书评，已购副本和私稿仍在，可撤回已公开评论。Worker／SQLite 定向 2/2，[触屏发评](https://chatgpt.com/library?file_id=libfile_b8dc5c6f68e88191b9f1c80858c5c9d2&account_id=personal)、[桌面读者看到](https://chatgpt.com/library?file_id=libfile_3445f04695ec8191ba8d86cdf37740bc&account_id=personal)；第三会话真实验证发布前、撤版后都看不到。未对外发送、未代人发评、无交易加价，未修改建筑、未部署。
