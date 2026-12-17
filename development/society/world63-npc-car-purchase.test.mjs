@@ -124,3 +124,38 @@ test('concurrent SQLite owners cannot get shared stock; replay after rollback su
  assert.equal(winner.stock[1].available,1);
  assert.equal(winner.cash[1].balance,90000);
 });
+
+test('family guard: siblings cannot reuse one household revision or one travel need; two funded distinct needs may settle',async t=>{
+ const {db,api}=fixture(t,{cash:180000});
+ db.exec(readFileSync(new URL('./world63-household-car-guard.candidate.sql',import.meta.url),'utf8'));
+ db.exec(`
+ INSERT INTO npc_household_car_budget VALUES('fictional','family-test',3,'settled-month-1',170000,2600);
+ INSERT INTO npc_household_car_member VALUES
+ ('fictional','family-test','civic-19-sandbox',1),('fictional','family-test','other-npc',1);
+ `);
+ approval(db);approval(db,'order-other',{npc:'other-npc',bay:'bay-b',car:'car-b'});
+ const stage=db.prepare(`INSERT INTO npc_household_car_plan VALUES
+ ('fictional',?,'family-test',?,?,'settled-month-1',?,67422,650)`);
+ const budget=()=>({...db.prepare('SELECT revision,upfront_room,monthly_room FROM npc_household_car_budget').get()});
+ await assert.rejects(settle(api,ctx()),/missing approved spending plan/);
+ assert.equal(effects(db).receipts.length,0);
+ stage.run('order-a','civic-19-sandbox',3,'commute-shared');
+ stage.run('order-other','other-npc',3,'commute-shared');
+ await settle(api,ctx());
+ const bought=effects(db),limit=budget();
+ assert.deepEqual(limit,{revision:4,upfront_room:102578,monthly_room:1950});
+ await assert.rejects(settle(api,ctx('order-other','other-npc')),/budget changed/);
+ // Same need even with fresh planning copy cannot buy a second car.
+ assert.throws(()=>db.exec("UPDATE npc_household_car_plan SET budget_rev=4 WHERE order_id='order-other'"),/fresh plan/);
+ approval(db,'order-same-need',{npc:'other-npc',bay:'bay-b',car:'car-b'});
+ stage.run('order-same-need','other-npc',4,'commute-shared');
+ await assert.rejects(settle(api,ctx('order-same-need','other-npc')),/UNIQUE/);
+ assert.deepEqual(effects(db),bought);assert.deepEqual(budget(),limit);
+ // New authorized use, enough cash, separate car and bay: ownership of >1 is possible.
+ approval(db,'order-distinct',{npc:'other-npc',bay:'bay-b',car:'car-b'});
+ stage.run('order-distinct','other-npc',4,'evening-shift');
+ await settle(api,ctx('order-distinct','other-npc'));
+ assert.deepEqual(budget(),{revision:5,upfront_room:35156,monthly_room:1300});
+ assert.equal(effects(db).titles.length,2);
+ assert.equal(effects(db).receipts.length,2);
+});
