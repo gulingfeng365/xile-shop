@@ -38,7 +38,13 @@ export function createWorldSceneClock(){
    if(!clock||!Number.isSafeInteger(clock.worldMs)||clock.worldMs<0||
       typeof clock.paused!=='boolean'||!Number.isFinite(receivedAt)||receivedAt<0)return false;
    const display=readWorldCalendar(calendar);
-   sample={instant:display?.displayInstantMs??clock.worldMs,paused:clock.paused,receivedAt};
+   // A clock-only reply still has an authoritative instant and pause state.
+   // Keep the last verified calendar offset instead of switching time bases.
+   const candidateOffset=display?display.displayInstantMs-clock.worldMs:null;
+   const offset=Number.isSafeInteger(candidateOffset)?candidateOffset:sample?.offset??0;
+   const instant=clock.worldMs+offset;
+   if(!Number.isSafeInteger(instant))return false;
+   sample={instant,offset,paused:clock.paused,receivedAt};
    return true;
   },
   clear(){sample=null},
