@@ -1,4 +1,4 @@
-import {fixedWorkers} from '../../site/city2d-jobs.js';
+import {address,fixedWorkers} from '../../site/city2d-jobs.js';
 import {indulge,recover,dependent,round} from './habits.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -33,13 +33,43 @@ function eligible(s,n,p,f,at){
  return open(f)&&f.stock>0&&f.lastCustomer!==s.tick&&f.city===p.city&&
   !inCustody(n.armory?.case)&&!(n.knockedOutUntil>at)&&!(n.coverUntil>s.tick);
 }
+// Dinner uses the location that the shared roster actually reached, not a
+// citywide price search. A new retailer can be visited once its place is in
+// the resident's itinerary; it must not receive this store's sales remotely.
+function dinnerStore(s,p,n,at){
+ const seller=s.firms[p.city*12+6];
+ if(!seller||seller.sector!==6||!eligible(s,n,p,seller,at))return null;
+ dailyMap??=expand(region(simulate(0)),0,()=>{});
+ const venue=address(p.city,6).id,room=venue+':1';
+ const firms=[],employer=s.firms[p.firm];
+ if(!employer)return null;
+ const crew=[];crew[p.slot]={...n,id:p.id,index:p.index};
+ firms[p.firm]={...employer,crew};
+ const changes=s.routines||{};
+ const visit=locate(dailyMap,p,at,firms,changes,true);
+ const shop=dailyMap.venues.get(venue);
+ if(visit?.room!==room||visit.entrance!==room||!visit.speech?.publicShop||
+    shop?.use!=='retail'||shop.sector!==6)return null;
+ // Sampling an indoor phase alone could hide an obstructed walk that
+ // never reached its door. Accept the earlier on-site worker as well.
+ const came=locate(dailyMap,p,at-1,firms,changes,true);
+ const atDoor=came?.room==='street'&&came.speech?.actuallyWalking&&!came.speech.delayed&&
+  Math.hypot(came.x-visit.door[0],came.y-visit.door[1])<=8;
+ return came?.room===room||atDoor?seller:null;
+}
 function shop(s,p,n,at,sector,quote){
  const date=Math.floor((at+28800000)/day);
- const candidates=s.firms.filter(f=>f.sector===sector&&eligible(s,n,p,f,at));
- if(!candidates.length)return false;
- candidates.sort((a,b)=>quote(a)-quote(b)||b.stock-a.stock);
- const f=candidates[0],price=sector===4?12:quote(f);
- if(n.funds<price||sector===6&&n.treated===date)return false;
+ if(sector===6&&n.treated===date)return false;
+ let f;
+ if(sector===6)f=dinnerStore(s,p,n,at);
+ else{
+  const candidates=s.firms.filter(f=>f.sector===sector&&eligible(s,n,p,f,at));
+  candidates.sort((a,b)=>quote(a)-quote(b)||b.stock-a.stock);
+  f=candidates[0]
+ }
+ if(!f)return false;
+ const price=sector===4?12:quote(f);
+ if(n.funds<price)return false;
  n.funds-=price;f.cash+=price;f.stock--;
  f.lastCustomer=s.tick;
  f.lastReceipt={at,price,name:p.name};
