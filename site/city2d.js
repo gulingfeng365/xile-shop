@@ -1508,7 +1508,7 @@ function trainLandscape(t,ride=trainRide,fromWindow=false){
  canvas.dataset.railView=fromWindow?'window':'street';
  const coaches=[];
  if(!fromWindow)followTrain(ctx,{...ride,surface,piers,underpasses},transitVehicle,coaches);
- orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,coaches,t,{
+ orbitDraw(ctx,blocks,cam,x,y,lighting(),size.w,size.h+2*deckHeight,coaches,t,{
   alignment:r,draw:()=>paintAlignment(ctx,r,surface,piers,underpasses)
  });
  ctx.restore();return true
@@ -2348,7 +2348,7 @@ function draw(t){
     for(let i=column(Math.max(0,edge.left));i<=column(edge.right)&&i<across;i++){
      const b=world.at(i*width,originY(j));if(b)extra.add(b)
     }
-   faces=orbitDraw(ctx,extra,cam,x,y,night,w,h,actors,t)
+   faces=orbitDraw(ctx,extra,cam,x,y,nightMix,w,h,actors,t)
   }else if(blocks.length){
    const fringe=blocks.filter(tile=>tile.y+560+tile.dy>=(h-oy)/scale-1)
     .flatMap(tile=>{

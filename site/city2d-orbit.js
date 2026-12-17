@@ -241,7 +241,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  // tower's ground parcel can be outside the viewport while its roof is in it.
  // Test the full painted rectangle (including shadows) in camera space.
  let screen;
- let cutout,cutoutSource,cutoutKey;
+ let cutout,cutoutSource,cutoutNight,cutoutKey;
  let pixels=0;
  function bake(lot,a,night,i,j){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
@@ -299,33 +299,41 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   bounds.set(key,{left:entry.left,top:entry.top,width:entry.width,height:entry.height});
   projections.set(key,entry);return entry
  }
- function stamp(c,l,i,j,a,night,hits,focus){
-  const q=bake(l,a,night,i,j);
+ function stamp(c,l,i,j,a,light,hits,focus){
+  const q=bake(l,a,light===1,i,j);
   if(!q)return;
+  const evening=light>0&&light<1?bake(l,a,true,i,j):null;
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
   const holes=focus.filter(([x,y])=>x-i>=-q.left-40&&x-i<=q.width-q.left+40&&y-j>=-q.top-60&&y-j<=q.height-q.top+60&&
    (hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41)||
    focus.length>1&&(hitFace(shapes,x-35,y-26)||hitFace(shapes,x+35,y-26))));
-  if(holes.length){
-   // Repainting a source canvas after a draw forces Chromium to flush
-   // pending commands. A stationary camera needs the same cutout each frame.
+  if(holes.length||evening){
+   // Tween two cached endpoint images using premultiplied weights. Never
+   // re-bake the atlas at each instant, or overpaint translucent shadows.
    const mask=cutout??=document.createElement('canvas');
-   const key=[i,j,focus.length,...holes.flat()].join(',');
-   if(cutoutSource!==q||cutoutKey!==key){
-    cutoutSource=q;cutoutKey=key;
+   const key=[i,j,light,focus.length,...holes.flat()].join(',');
+   if(cutoutSource!==q||cutoutNight!==evening||cutoutKey!==key){
+    cutoutSource=q;cutoutNight=evening;cutoutKey=key;
     if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
     const g=mask.getContext('2d');
-    g.clearRect(0,0,q.b.width,q.b.height);g.drawImage(q.b,0,0);
-    g.save();g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
-    for(const [x,y] of holes){
-     const u=q.left-i+x,v=q.top-j-16+y;
-     // A pedestrian occupies about 32 units. Leave nearby storeys intact.
-     const group=focus.length>1,r=group?116:60;
-     const shade=g.createRadialGradient(u,v,group?26:19,u,v,r);
-     shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
-     rect(g,shade,u-r,v-r,r*2,r*2)
+    g.clearRect(0,0,q.b.width,q.b.height);g.save();
+    if(evening){
+     g.globalAlpha=1-light;g.drawImage(q.b,0,0);
+     g.globalAlpha=light;g.globalCompositeOperation='lighter';g.drawImage(evening.b,0,0);
+     g.globalAlpha=1
+    }else g.drawImage(q.b,0,0);
+    if(holes.length){
+     g.scale(q.scale,q.scale);g.globalCompositeOperation='destination-out';
+     for(const [x,y] of holes){
+      const u=q.left-i+x,v=q.top-j-16+y;
+      // A pedestrian occupies about 32 units. Leave nearby storeys intact.
+      const group=focus.length>1,r=group?116:60;
+      const shade=g.createRadialGradient(u,v,group?26:19,u,v,r);
+      shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
+      rect(g,shade,u-r,v-r,r*2,r*2)
+     }
     }
     g.restore();
    }
@@ -333,7 +341,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   }
   c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
  }
- return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
+ return function draw(c,blocks,cam,x,y,nightMix,w,h,actors,t,railLayer=null){
+  const light=Math.max(0,Math.min(1,Number(nightMix)||0));
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
   screen={left:-cam.sx/scale-2,right:(w-cam.sx)/scale+2,top:-cam.sy/scale-2,bottom:(h-cam.sy)/scale+2};
   const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
@@ -367,7 +376,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
     const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
-    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,light,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
    // physical kerb instead of baking it into the foreshortened ground.
@@ -388,7 +397,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
      });
      if(!b.streetLights&&!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
       rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
-      rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
+      rect(c,'#28433f',i-10,j-75,21,20);rect(c,'rgb(255,'+Math.round(231-13*light)+','+Math.round(169-53*light)+')',i-7,j-72,15,14)
      })
     }
    }
