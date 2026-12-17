@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readOfficialInventory} from '../../../site/xile-owned-inventory.mjs';
 import game,{hash} from '../../society/worker.mjs';
-import integrated from '../../society/entry.mjs';
+import {officialEntry} from '../../society/entry.mjs';
+
+const unexpected=()=>assert.fail('official backpack should not hit assets or fallback');
+const integrated=officialEntry({fetch:unexpected},unexpected);
 
 const path='https://isolated.example/api/world/society/official-backpack';
 async function fixture(t){
