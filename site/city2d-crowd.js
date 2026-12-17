@@ -119,7 +119,7 @@ function pavement(tile,a,b,u,v){
  }
  cache.set(key,best);return best;
 }
-export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
+export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,platformMs=ms){
   if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
   let reserved=0;
@@ -158,7 +158,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
    }
    if(road.station&&!interrupted)for(const d of [-1,1]){
     const line=railways[road.city*2],end=line.path.at(d===1?-1:0);
-    for(let n=0;n<3;n++)for(const r of platformTrip(ms,d,n)){
+    for(let n=0;n<3;n++)for(const r of platformTrip(platformMs,d,n)){
      const slot=110+((r.slot%8+8)%8)*6+n*2+(d===1?1:0);
      const p=person(key,slot,'wait',x+r.x,y+r.y,r.dir,r.step);
      const leaving=r.verb==='下车';
@@ -258,18 +258,13 @@ const lobbyErrands={
 };
 const foyerDoor=[420,490],foyerDesk=[420,250],foyerWalkSeconds=10;
 const renderedDaySeconds=1728,renderedHourSeconds=72;
-function lobbyVisit(lot,ms,hour,worldHour){
+function lobbyVisit(lot,ms,hour){
   if(lot.closed||!Number.isFinite(ms)||!Number.isFinite(hour))return;
   // Street time is the already divided shared world clock. The +8h matches
   // the existing civilian day partition; never read or change a local clock.
   const absolute=ms/1000+8*renderedHourSeconds;
-  const sampledDay=Math.floor(absolute/renderedDaySeconds);
-  const clockHour=Number.isFinite(worldHour)&&worldHour>=0&&worldHour<24?worldHour:null;
-  const time=clockHour===null?absolute-sampledDay*renderedDaySeconds:clockHour*renderedHourSeconds;
-  // A calendar rebasing may shift the displayed hour without changing the
-  // underlying world time. Use its sampled hour, so a visit remains within
-  // customer hours and keeps a stable seed across a page reload.
-  const day=clockHour===null?sampledDay:Math.round((absolute-time)/renderedDaySeconds);
+  const day=Math.floor(absolute/renderedDaySeconds);
+  const time=absolute-day*renderedDaySeconds;
   const seed=(Math.imul(lot.id+1,2654435761)^Math.imul(day,3137))>>>0;
   const opens=8*renderedHourSeconds,closes=18*renderedHourSeconds;
   if(hour<8||hour>=18)return;
@@ -285,7 +280,7 @@ function lobbyVisit(lot,ms,hour,worldHour){
   return {x:foyerDoor[0],y,dir:0,step:walking?Math.sin(elapsed*10)*2.4:0,job,activity,
     destination:leaving?'大厅出口':desk,greeting:'我来'+lot.name+task+'。',reply:leaving?'我问完了，这就出门。':'前面就是'+desk+'。'};
 }
-export function indoorCrowd(lot,ms,hour=9,floor=1,worldHour){
+export function indoorCrowd(lot,ms,hour=9,floor=1){
   const people=[],role=lot.use;
   const add=(job,x,y,d=0,s=0)=>people.push(person(20000+lot.id,people.length,job,x,y,d,s));
   const night=hour<8||hour>=18;
@@ -299,7 +294,7 @@ export function indoorCrowd(lot,ms,hour=9,floor=1,worldHour){
   const grounded=national&&floor===1&&lot.city>0&&!lot.address&&
    lot.plotId==='district-'+lot.city+'-'+lot.sector&&Object.hasOwn(lobbyErrands,lot.sector);
   if(grounded){
-    const visit=lobbyVisit(lot,ms,hour,worldHour);
+    const visit=lobbyVisit(lot,ms,hour);
     if(visit){
       add(role,visit.x,visit.y,visit.dir,visit.step);
       Object.assign(people.at(-1),visit);

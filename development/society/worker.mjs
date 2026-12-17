@@ -1,7 +1,7 @@
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
-import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
+import {admittedWorldClock,trafficClockProjection} from './world-clock-contract.mjs';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
@@ -29,14 +29,8 @@ export async function readClock(env){
   // Keep upstream transport and JSON errors distinct from bad client commands.
   throw new Error('clock',{cause})
  }
- // The preview and older running clocks omit paused. An explicit flag must be boolean.
- if(!Number.isSafeInteger(t?.worldMs)||t.worldMs<0||
-    (Object.hasOwn(t,'paused')&&typeof t.paused!=='boolean')||
-    (![0,50].includes(t.rate)||(!t.paused&&t.rate!==50))||
-    (Object.hasOwn(t,'revision')&&(!Number.isSafeInteger(t.revision)||t.revision<0)))
-  throw new Error('clock');
- const calendar=readWorldCalendar(t.calendar);
- return {worldMs:t.worldMs,paused:t.paused===true,rate:t.rate,revision:t.revision??null,...(calendar?{calendar}:{})}
+ return admittedWorldClock(t,{dual:env.SOCIETY==='sandbox'&&env.WORLD63_DUAL_PHASE==='isolated-v1'||
+   env.SOCIETY==='enabled'&&env.WORLD63_DUAL_PHASE==='cutover-v1'});
 }
 export async function sample(env){
  const {worldMs,paused,calendar}=await readClock(env);
@@ -54,7 +48,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
-  const {now,paused,calendar}=await sample(env);
+  const clock=await readClock(env),{worldMs:now,paused,calendar}=clock;
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
@@ -146,7 +140,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
      if(row)archivedAppointment=JSON.parse(row.body);
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule);
+    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock);
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
@@ -195,7 +189,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:{worldMs:now,paused}}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...projected,account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:trafficClockProjection(clock)}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

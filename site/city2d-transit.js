@@ -1,4 +1,4 @@
-import {metro2Name,metro2Stops,metro2Link,metro2Sample,metro2Run} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -948,7 +948,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  }
  open.resumeMetro2=(auth,generation)=>auth?.generation===(generation??0)&&enterMetro2(auth,true);
  open.boardMetro2=async station=>{
-  const service=metro2Sample(clock()*50);
+  const service=metro2SampleAtMotion(clock());
   if(trip||pendingFlight||ordinaryPending||!metro2||!departureReady()||!service||service.from!==station||!service.docked||service.doors<.8||
      !atTransitStop(stops.get(station),'地铁'))return {error:'请等列车停稳开门，并在真实站台上车。'};
   const reply=await metro2({op:'board',from:service.from,to:service.to,service:service.id});

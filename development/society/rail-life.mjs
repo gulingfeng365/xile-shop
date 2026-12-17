@@ -161,23 +161,32 @@ export function railAction(s,p,a,check,spot){
 
 // Reuse society persistence/receipt log and the shared world clock. Location
 // is the latest accepted room report; neither it nor the client sets time.
-export function metro2Action(s,p,a,spot,check){
+export function metro2Action(s,p,a,spot,check,clock=null){
+ // Metro's persisted depart/until numbers use historical 50-ms timetable
+ // ticks per physical ms, never the new calendar progression. The legacy
+ // phase is identical; active legacy journeys need no deadline rescaling.
+ const dual=clock?.protocol==='world63-dual-phase-v1';
+ const motion=dual&&Number.isSafeInteger(clock.motionMs)&&clock.motionMs>=0?clock.motionMs*50:null;
+ check(!dual||Number.isSafeInteger(motion)&&clock.paused===false,'地铁运行时钟尚未确认');
+ check(clock?.rate!==1.5||dual,'地铁运行时钟尚未确认');
+ const scheduledNow=dual?motion:s.now;
  const generation=p.generation??0,journey=p.metro2Journey;
  if(a.op==='arrive'){
   check(journey&&journey.generation===generation&&journey.id===a.service,'未找到此行程');
-  check(s.now>=journey.until,'列车尚未到站');
-  p.metro2History={id:journey.id,to:journey.to,at:journey.until};
+  check(!journey.motionProtocol||dual,'地铁运行时钟尚未确认');
+  check(scheduledNow>=journey.until,'列车尚未到站');
+  p.metro2History={id:journey.id,to:journey.to,at:dual?s.now:journey.until};
   delete p.metro2Journey;
   return [0,'已到 '+journey.to+'，可从站厅出站。'];
  }
  check(a.op==='board'&&metro2Link(a.from,a.to),'这段地铁尚未通车');
  check(!p.ride&&!p.tram&&!(p.railJourney?.until>s.now)&&!(p.flight?.until>s.now),'已有其他行程');
  check(!journey||journey.generation!==generation,'请先结束上次地铁行程');
- const service=metro2Sample(s.now);
+ const service=metro2Sample(scheduledNow);
  check(service&&service.id===a.service&&service.from===a.from&&service.docked&&service.doors>=0.8,'下一班尚未停稳开门');
  const [i,j]=a.from===metro2Stops[0]?placeBlock(0,0,0):placeBlock(0,60,4);
  const gate=metro2Gate,room='metro-'+(a.from===metro2Stops[0]?0:blockKey(i,j))+':1';
  check(spot?.room===room&&Math.hypot(spot.x-gate.x,spot.y-gate.y)<gate.radius,'请先走到实际站台上车点');
- p.metro2Journey={id:service.id,from:service.from,to:service.to,depart:service.depart,until:service.until,generation};
+ p.metro2Journey={id:service.id,from:service.from,to:service.to,depart:service.depart,until:service.until,generation,...(dual?{motionProtocol:clock.protocol}:{})};
  return [0,'已上车 · 喜乐 2 号线'];
 }

@@ -14,6 +14,13 @@ import {blockCoords} from './city2d-grid.js';
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
 const mod=(x,m)=>((x%m)+m)%m;
+// NPC schedules are projected from an authoritative world instant, not
+// from the cosmetic transport phase or the date label. These scene units
+// are fixed conversion units from the original artwork, not a clock rate.
+export function npcSceneSample(worldMs){
+ if(!Number.isFinite(worldMs)||worldMs<0)return null;
+ return {worldMs,artMs:worldMs/50,hour:Math.floor(mod(worldMs+28800000,day)/3600000)};
+}
 const tileAt=(map,i,j)=>map.at(i*width,originY(j));
 const cache=new WeakMap();
 export function invalidateRoutines(map){

@@ -1,3 +1,4 @@
+import {readPublicClock} from './city2d-world-calendar.js';
 // Shared physical route timeline only. This module cannot grant a seat.
 // A board stamp must originate after the owner's physical boarding gate
 // (in-page view), or from an already-accepted authoritative boarding record.
@@ -35,7 +36,8 @@ export function apricotBoardingState(lease,route,phase){
 export function confirmedBusResumePhase({before,wallBefore,sample,wallAfter,slackMs=2000}){
  if(!valid(before)||!valid(wallBefore)||!valid(wallAfter)||wallAfter<wallBefore||
     !Number.isSafeInteger(sample?.worldMs)||sample.worldMs<0||typeof sample.paused!=='boolean')return null;
- const phase=sample.worldMs/50;
+ const phase=readPublicClock(sample)?.phase;
+ if(!Number.isFinite(phase))return null;
  return phase>=before-slackMs&&phase<=before+(wallAfter-wallBefore)+slackMs?phase:null;
 }
 

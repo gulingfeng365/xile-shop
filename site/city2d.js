@@ -1,6 +1,6 @@
 import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Name,metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -54,7 +54,7 @@ import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {flyover,stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
-import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
+import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
@@ -1310,6 +1310,8 @@ function draw(t){
   // Ambient road flow shares the official clock in authenticated 63-city views.
   // The loopback fixture and legacy world keep their separate existing clocks.
   const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;
+  const npcFrame=world63OwnerPlay||world63ReadOnly?npcSceneSample(society?.npcWorldTime()):null;
+  const npcArtTime=npcFrame?.artMs??streetTime,npcHour=npcFrame?.hour??hour();
   const post=society?.tradeSnapshot()?.me.work?.post;
   const observing=post?.until>streetTime*50&&!indoor()&&Math.hypot(x-post.x,y-post.y)<=265;
   function cameraFocus(p){
@@ -1336,11 +1338,11 @@ function draw(t){
    if(p.encounter)seenCases.add(p.encounter.number);
    if(other)scenes.push({...other,avatar:p.avatar})
   }
-  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor,society?.sceneLightHour()):[];
+  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),npcArtTime,npcHour,floor):[];
   if(crowd.length&&companyList.length){
    const lot=world.venues.get(here());
    if(lot.sector!=null&&!lot.tower){
-    const team=rosterPeople(null,lot,companyList,society.sceneTime()/50,floor);
+    const team=rosterPeople(null,lot,companyList,npcArtTime,floor);
     if(floor!==2){
      crowd=crowd.filter(v=>!v.id.startsWith('civic-'));
      crowd.unshift(...team)
@@ -1375,11 +1377,11 @@ function draw(t){
        groundSources.push([tile,img]);
       }
       visible.push(tile.stops);blocks.push(tile);
-      const residents=outsideCrowd(tile,streetTime,hour(),!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0);
+      const residents=outsideCrowd(tile,npcArtTime,npcHour,!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0,roadTime??streetTime);
       if(!companyList.length)crowd.push(...residents);
       else{
        crowd.push(...residents.filter(v=>!v.id.startsWith('civic-')||(!tile.key&&v.id==='civic-32'&&companyList[6]?.open&&!companyList[6].sealed)));
-       crowd.push(...rosterPeople(tile,null,companyList,society.sceneTime()/50))
+       crowd.push(...rosterPeople(tile,null,companyList,npcArtTime))
       }
     }
   if(!reuse){
@@ -1532,7 +1534,7 @@ function draw(t){
   }
   if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
    const place=roomKey();
-   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,society.sceneTime(),changes(),crowd);
+   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd);
   }
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
@@ -2204,7 +2206,9 @@ function updateWalk(t){
  if(!watching||t<nextWalk)return;
  nextWalk=t+280;
  if(!society?.live()||inDetention()||car||cab){stopWatching();return}
- const now=society.sceneTime(),data=society.tradeSnapshot(),q=locate(world,watching,now,companyList,changes());
+ const now=society.npcWorldTime(),data=society.tradeSnapshot();
+ if(!Number.isFinite(now))return;
+ const q=locate(world,watching,now,companyList,changes());
  if(!q){stopWatching();tell('对方现在不方便见面。');return}
  // Fetch the settled receipt or family response once when a watched
  // employee arrives, without waiting for the general 30-second refresh.
@@ -2808,7 +2812,7 @@ function desk(){
   if(lot.schoolIndex!=null&&society.live()){society.open(lot.city,5,undefined,11);return}
   if(lot.branch!=null&&society.live()){society.open(lot.city,0,undefined,8);return}
   if(lot.tower&&floor>2){
-   const host=indoorCrowd(lot,0,hour(),floor)[0];
+   const host=indoorCrowd(lot,0,npcSceneSample(society?.npcWorldTime())?.hour??hour(),floor)[0];
    $('title').textContent=floorLabel(lot,floor)+' · '+floor+'F';
    $('body').textContent=host.name+' · '+host.greeting;$('visit').hidden=true;
    $('rides').replaceChildren(button('打听楼里的事',()=>{$('body').textContent=host.reply}));
@@ -2845,7 +2849,7 @@ function desk(){
   if(floor===2){
     const [title,activity,role]=shifts[lot.use];
     $('title').textContent=title+' · '+activity;
-    const colleague=indoorCrowd(lot,0,hour(),floor)[0];
+    const colleague=indoorCrowd(lot,0,npcSceneSample(society?.npcWorldTime())?.hour??hour(),floor)[0];
     const sequence=Array.from({length:4},()=>Math.floor(Math.random()*4));
     const signs=['◆','●','★','▲'];let progress=0;
     const prompt=()=>{$('body').textContent=role+colleague.name+' 请你按顺序操作。正确完成获得 12 券。\n'+sequence.map((s,i)=>i<progress?'✓':signs[s]).join('　')};
@@ -4044,7 +4048,7 @@ function updateAutomaticMetro(trip){
  if(trip.state==='metro-platform'){
   const ready=arrivedAtTransitPlatform(transportStops.get(trip.from),'地铁');
   if(!ready||path.length||metro2Busy||performance.now()<(trip.nextAttempt??0))return;
-  const phase=society?.trafficTime(),unit=metro2Sample(phase==null?null:phase*50);
+  const phase=society?.trafficTime(),unit=metro2SampleAtMotion(phase);
   if(!unit?.docked||unit.from!==trip.from||unit.to!==trip.to||unit.doors<.8||society.boardingIssue())return;
   trip.state='metro-boarding';metro2Busy=true;trip.service=unit.id;
   openTransit.boardMetro2(trip.from).then(reply=>{
@@ -4288,7 +4292,7 @@ function updateMetro2(){
  const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;
  if(!platform)return;
- const service=metro2Sample(time==null?null:time*50);
+ const service=metro2SampleAtMotion(time);
  const ready=service?.from===metro.name&&service.doors>=.8&&society.live()&&!society.boardingIssue();
  metro2Board.disabled=!ready||metro2Busy;
  const title=ready?'乘上此班地铁 → '+service.to:'喜乐 2 号线 · 等待列车到站';

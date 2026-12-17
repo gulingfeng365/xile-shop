@@ -1,20 +1,25 @@
+import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
 import {findFootPath} from './city2d-journey-guide.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
 export function createTrafficClock(){
- let sample=null;
+ let sample=null,lastAccepted=null;
  return {
   observe(value,receivedAt){
-   sample=value&&Number.isSafeInteger(value.worldMs)&&value.worldMs>=0&&
-    typeof value.paused==='boolean'&&Number.isFinite(receivedAt)&&receivedAt>=0
-    ?{worldMs:value.worldMs,paused:value.paused,receivedAt}:null;
+   const next=readPublicClock(value);
+   if(!next){sample=null;if(value===null)lastAccepted=null;return false}
+   if(!clockAnchorAccepted(lastAccepted,next,receivedAt))return false;
+   const floorPhase=next.epoch!==null&&sample
+    ?Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,receivedAt-sample.receivedAt)))
+    :next.phase;
+   sample={...next,floorPhase,receivedAt};lastAccepted=sample;return true;
   },
   paused(){return sample?.paused??null},
   phase(frameAt){
    if(!sample||!Number.isFinite(frameAt))return null;
    // A signed pause is a fixed phase; only running snapshots interpolate.
    const elapsed=sample.paused?0:Math.max(0,frameAt-sample.receivedAt);
-   return sample.worldMs/50+elapsed;
+   return Math.max(sample.floorPhase,sample.phase+elapsed);
   }
  };
 }
@@ -30,8 +35,7 @@ export function departureIssue(status,result){
  if(result?.admission==='new-player')return '官网已登录，开放世界角色尚未建档，请前往账户查看。';
  if(!result?.me)return '尚未读取到当前角色，暂不能上车。';
  const sample=result.trafficClock;
- if(!Number.isSafeInteger(sample?.worldMs)||sample.worldMs<0||
-    typeof result.paused!=='boolean'||sample.paused!==result.paused)
+ if(!readPublicClock(sample)||typeof result.paused!=='boolean'||sample.paused!==result.paused)
   return '正式世界时钟异常，恢复同步后才能上车。';
  return result.paused?'正式世界已暂停，可步行到站，恢复运行后才能上车。':'';
 }

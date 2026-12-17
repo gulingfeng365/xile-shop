@@ -104,6 +104,11 @@ export const metro2Cycle=2*(metro2Dwell+metro2Run);
 export function metro2Link(from,to){
  return metro2Stops.includes(from)&&metro2Stops.includes(to)&&from!==to
 }
+// Confirmed timetable arguments are legacy-normalized physical ticks;
+// do not feed display calendar or the current world rate to this adapter.
+export function metro2SampleAtMotion(phaseMs){
+ return Number.isFinite(phaseMs)&&phaseMs>=0?metro2Sample(phaseMs*50):null;
+}
 export function metro2Sample(now){
  if(!Number.isFinite(now)||now<0)return null;
  const start=Math.floor(now/metro2Cycle)*metro2Cycle;
