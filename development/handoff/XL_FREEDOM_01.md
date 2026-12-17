@@ -235,3 +235,9 @@
 [隔离联合候选 `b09e972`](https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b)（`integration/xl-freedom-coursework-and-publishing`）。在原「学籍与升学」增加成功的到校、复习、图书馆笔记、专业实训记录。本人和孩子分开，升学保留前一学段，不用掌握度猜旧课次，不更改毕业或就业门槛。隔离真实学籍 2/2，原学籍→应聘 1/1；[触屏证据](https://chatgpt.com/library?file_id=libfile_5e0dbf2b85cc819187efa1cc76c347cf&account_id=personal)，刷新仍有一条，另一个桌面账号看不到。
 
 内部文化子代理 [f57b230](https://github.com/gulingfeng365/xile-shop/commit/f57b2306260cedfd473f94d01f9b8db105c684db) 的实质改动合入，SHARK 真实 Worker/SQLite 复验通过。作者兼已登记出版社负责人明示授权，沿用现有 24 元法人费用与一件供应库存出 6 份既有公开版。玩家明确购买 12 元，复验失败回滚、重试一次扣费。作者撤下后停止继续销售但已购买副本仍可阅读；原免费公开阅览入口和手稿隐私保持。[桌面授权](https://chatgpt.com/library?file_id=libfile_57e90e754a0c8191a607d062df775353&account_id=personal)、[触屏购买后撤下再刷新](https://chatgpt.com/library?file_id=libfile_5dc65e2f0ab08191ac32e8753ed0eab2&account_id=personal)。不涉及第三方授权合同、分账稿酬或模拟销量。源码远端回读一致，未修改建筑、未部署。
+
+## 14:09 接续 · 当面借物、保管及归还
+
+[隔离候选 `7f9550f`](https://github.com/gulingfeng365/xile-shop/commit/7f9550f3713234b0c29a2e2a21e4c936b1348c1a)（`integration/xl-freedom-item-custody`），内部物品子代理原始提交 `806be50`、双方接续回归 `e705a29`。提出时只是一份邀请，受邀人当面同意后才从原背包托管 1 件；若已挂单、已无库存或非可转让物品就不成交。借用者只可查看具名物品，不获得可出售或可消耗的同名库存；当面归还恢复出借者原库存。SHARK 修复真实商品误显示为装备名称、银杏路本地市集看不到保管卡；已通过 [触屏查看实物](https://chatgpt.com/library?file_id=libfile_965f1dba33108191807a9fac186b78ad&account_id=personal) 及 [桌面刷新后见归还库存](https://chatgpt.com/library?file_id=libfile_961cbd0bdf348191b315e2c1ac92b51d&account_id=personal)。
+
+隔离 6/6：真实库存、授权、重放、回滚、时钟暂停、换角色和重登；银杏路实际桌面借出、触屏查看归还。 世界时钟暂停拒绝借还写入，展示卡可读；银行冻结不因操作改变且不发生账务。双方各自确认既有角色接续并换会话后可继续归还；本人尚未接续、离线、异地时不代还，也不设自动抢回。未动建筑、未部署。
