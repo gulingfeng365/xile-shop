@@ -1,3 +1,4 @@
+import {actorVitals,recoverVitals} from './vitals.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
 import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
@@ -230,7 +231,7 @@ function runPeriod(s){
  for(const f of s.firms)freight(s,f);
  for(const [n,npc] of s.npcs.entries()){
   passTime(npc,period);
-  if(npc.health<100)npc.health=Math.min(100,npc.health+8);
+  if(npc.health!=null||npc.vitals)recoverVitals(npc,{health:8,shield:6});
   npc.household=Math.floor(n/5)*2+Number(n%5>=2);
   const shift=(s.tick+2+n%5)%6;
   npc.activity=shift===0?'在家休息':shift===1?'出门通勤':shift===4?'购买晚餐':shift===5?'回家探亲':'在岗';
@@ -413,8 +414,8 @@ export function act(s,id,a,payout,spot,peers=[]){
    p.studied=s.tick;p.training??={};p.training[p.firm]=1;
    message='完成在职进修，任命考核可抵一班'
   }else{
-   check(p.energy<=60||p.health<100||Object.keys(p.habits||{}).length,'体力低于或等于 60 或受伤时可接受护理');
-   recover(p,45);p.health=Math.min(100,(p.health??100)+35);
+   check(p.energy<=60||actorVitals(p).health<100||actorVitals(p).shield<actorVitals(p).shieldMax||Object.keys(p.habits||{}).length,'体力低于或等于 60 或受伤时可接受护理');
+   recover(p,45);recoverVitals(p,{health:35,shield:25});
    p.energy=Math.min(100,p.energy+40);message='护理后体力 '+p.energy
   }
   f.stock--;delta=studying&&!(s.districts[f.city].schoolUntil>s.tick)?-24:-12;f.cash-=delta;break

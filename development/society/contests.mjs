@@ -1,5 +1,7 @@
+import {applyVitalEvent} from './vitals.mjs';
+import {participantsNear} from './armory-impact.mjs';
 import {observeCase,statute} from './statutes.mjs';
-import {profile} from '../../site/city2d-reactions.js';
+import {profile,reaction} from '../../site/city2d-reactions.js';
 import {classmates,lessonState,reactInClass} from '../../site/city2d-lesson.js';
 import {challenges,duel,spendEffort,endurance} from '../../site/city2d-body.js';
 import {industries,resident} from '../../site/city2d-jobs.js';
@@ -10,6 +12,14 @@ export function competitor(npc,index){
  return {...npc,fitness:npc.fitness??(32+(index*23+17)%44),health:npc.health??100,energy:npc.energy??70}
 }
 const nameOf=n=>resident(Math.floor(n/5),n%5).name;
+const protectedRole=p=>p.child||p.nurse||p.attendant||/医生|医师|护士|药师/.test(p.job||'');
+function contact(target,foe,n){
+ return applyVitalEvent(target,{kind:'contact',points:n,strength:foe.fitness??50,healthFloor:10}).after
+}
+function scuffleLine(target,vitals,actor,key){
+ const response=reaction({...target,health:vitals.health},{key,role:'target',actor,severity:.63});
+ return ({confront:'要求停手',scold:'斥责并与对方拉开距离',recover:'先退开休息'})[response]??'避开了冲突'
+}
 function ready(p,kind,s,check){
  check(!p.suspended&&!p.incident&&!p.tram&&!p.assignment&&!p.work,'请先结束当前任务');
  check(!(p.nextContest>s.now),'还没缓过劲来');
@@ -115,25 +125,32 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
    spot?.room==='district-'+city+'-5:2'&&Number.isInteger(a.seat));
   const target=classmates(city)[a.seat];
   if(target?.seat===1)reactInClass(lessonState(city,s.lessons?.[city],p,s.now,spot.x,spot.y),target,0);
-  check(target&&Math.hypot(spot.x-target.x,spot.y-target.y)<125,'对方已经走远');
+  check(target&&!protectedRole(target)&&Math.hypot(spot.x-target.x,spot.y-target.y)<125,'没有可互动的对象在附近');
   ready(p,a.kind,s,check);
   const other=(s.classmates??={})[target.id]??={fitness:profile(target).fitness,energy:80,health:100};
   check(!(other.nextContest>s.now),'对方已离开冲突现场');
   const q=duel(p,other,a.kind,s.now,roll);
   spendEffort(p,a.kind,s.now);
   other.nextContest=s.now+15*second;
-  p.health=Math.max(10,(p.health??100)-(q.won?5:18));
+  const mine=contact(p,other,q.won?6:20), theirs=contact(other,p,q.won?20:6);
+  other.memory=scuffleLine(target,theirs,p,s.now);
   p.disturbances=(p.disturbances||0)+1;
   p.classTrust=(p.classTrust||0)-4;
   const d=s.districts[city];d.support=Math.max(0,d.support-1);
-  const summary='课堂冲突 · '+(q.won?'你占上风':'对方制止了你')+'，健康降至 '+p.health+'，课堂信任 −4';
+  const summary='课堂冲突 · '+(q.won?'你占上风':'对方制止了你')+'，护盾 '+mine.shield+' · 生命 '+mine.health+'。'+target.name+other.memory+'，课堂信任 −4';
   save(p,{...q,summary,other:target.name,target:target.id},s.now);
   log(s,'大学课堂发生冲突，目击者已报告校方');
   return summary
  }
  const {kind,npc:n}=a;
  const unregulated=kind==='seize'&&!statute(s,'theft').enabled;
- check(['race','tug','seize','scuffle'].includes(kind)&&Number.isInteger(n)&&n>=0&&n<180);
+ check(['race','tug','seize','scuffle'].includes(kind)&&Number.isInteger(n)&&n>=0&&
+  n<(kind==='scuffle'?s.npcs.length:180)&&s.npcs[n]);
+ if(kind==='scuffle'){
+  check(spot&&typeof spot.room==='string'&&Number.isFinite(spot.x)&&Number.isFinite(spot.y),'请在街坊附近等待位置同步');
+  const target=participantsNear(s,spot).find(q=>q.id==='civic-'+n);
+  check(target&&!protectedRole(target)&&Math.hypot(target.x-spot.x,target.y-spot.y)<125,'没有可互动的对象在附近');
+ }
  ready(p,kind,s,check);
  const npc=s.npcs[n],opponent=competitor(npc,n),firm=Math.floor(n/5),f=s.firms[firm],d=s.districts[f.city];
  check(npc.nextContest==null||npc.nextContest<=s.now,'街坊正在休息');
@@ -163,9 +180,9 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
    summary+='，拿走了'+industries[f.sector].product+'，可归还'
   }
   if(kind==='scuffle'){
-   p.health=Math.max(10,(p.health??100)-(q.won?5:18));
-   npc.health=Math.max(10,opponent.health-(q.won?18:5));
-   summary+='，健康降至 '+p.health
+   const mine=contact(p,opponent,q.won?6:20),theirs=contact(npc,p,q.won?20:6);
+   const response=scuffleLine({id:'civic-'+n,name:other,...npc},theirs,p,s.now);
+   summary+='，护盾 '+mine.shield+' · 生命 '+mine.health+'。'+other+response
   }
   npc.memory=summary;log(s,other+' 与人发生纠纷，街坊已上报');summary+='，社区信心下降'
  }else{

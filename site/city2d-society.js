@@ -784,7 +784,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    if(data.life){
-    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 体力 '+me.energy);
+    const v=life.vitals;
+    if(v){
+     for(const [label,value,max] of [['护盾',v.shield,v.shieldMax],['生命',v.health,v.healthMax]]){
+      if(!Number.isFinite(value)||!Number.isFinite(max)||max<=0)continue;
+      el(box,'p',label+' '+value+' / '+max);
+      const bar=el(box,'meter');bar.max=max;bar.value=value;bar.setAttribute('aria-label',label);
+     }
+     if(v.injury!=='none')el(box,'p',({light:'轻伤',severe:'重伤',dead:'角色生命已结束'})[v.injury]??'身体不适');
+    }else el(box,'p','健康 '+life.health);
     showProfile(box);
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));

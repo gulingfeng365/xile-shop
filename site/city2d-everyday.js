@@ -388,16 +388,19 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   const pair=lesson&&group===groups[1]?['wave','thanks','help','sorry','quiet','cheer']:group.pair;
   for(const key of pair||[])gesture(key,true);
   if(group.contest&&!(lesson&&group.contest==='friendly')){
-   const eligible=p=>p&&!p.peer&&(p.seat!=null||/^civic-\d+$/.test(p.id)&&Number(p.id.slice(6))<180)&&
-    Math.hypot(p.x-x,p.y-y)<125&&data&&!data.paused;
-   if(eligible(selected)){
-    choices.append(button(lesson?'动手打人':group.contest==='friendly'?'友好比试':'冲突与争抢',()=>{
+   const fighting=group.contest==='conflict';
+   const eligible=p=>p&&!p.peer&&(p.seat!=null||/^civic-\d+$/.test(p.id)&&
+    (fighting||Number(p.id.slice(6))<180))&&Math.hypot(p.x-x,p.y-y)<125;
+   if(fighting||eligible(selected)){
+    const action=button(fighting?'动手（徒手）':'友好比试',()=>{
      const p=current();
-     if(!p)return;
-     if(!eligible(p)){body.textContent='请再靠近一点。';return}
+     if(!data||data.paused||!eligible(p)){body.textContent='请先在开放时靠近并选中附近角色。';return}
      modal.close();contest(p,group.contest)
-    }))
-   }else row(lesson?'请先选一位在身边的课堂人物。':'靠近在岗或出行的单位职工，可查看'+(group.contest==='friendly'?'友好比试。':'冲突与争抢选项。'))
+    });
+    action.disabled=!data||data.paused||!eligible(selected);
+    choices.append(action);
+    if(action.disabled&&fighting)row(!data||data.paused?'世界暂停或尚未加入，不能结算冲突。':'选中附近可互动的 NPC 才能使用。');
+   }else row('选中附近的街坊，可查看友好比试。');
   }
   modal.scrollTop=0
  }
