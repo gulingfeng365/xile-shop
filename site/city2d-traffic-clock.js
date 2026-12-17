@@ -53,6 +53,26 @@ export function silverBusAt(t,stops,key){
   nextStop:silverBusStops[to],doorX:x+(from?35:-35),doorY:stopped?a.doorY:y,spin:progress*100};
 }
 
+// A boarding or alighting interaction may only use the actually drawn
+// canonical vehicle at the same stop and service cycle. Client-side
+// occupancy may reject the interaction; it must not retime the service.
+export function sameSilverDoor(current,rendered,stop){
+ return !!current&&!!rendered&&current.stopped===true&&rendered.stopped===true&&
+  current.route===rendered.route&&Number.isSafeInteger(current.cycle)&&current.cycle===rendered.cycle&&
+  current.atStop===stop&&rendered.atStop===stop&&current.nextStop===rendered.nextStop&&
+  Number.isFinite(current.doorX)&&Number.isFinite(current.doorY)&&
+  current.doorX===rendered.doorX&&current.doorY===rendered.doorY;
+}
+
+export function silverCurbLanding(platform,bus,clear){
+ if(!Number.isFinite(platform?.x)||!Number.isFinite(platform?.y)||!bus||!bus.stopped)return null;
+ for(const [u,v] of [[0,0],[8,0],[-8,0],[16,0],[-16,0],[0,-8],[0,8]]){
+  const p={x:platform.x+u,y:platform.y+v};
+  if(Math.hypot(p.x-bus.doorX,p.y-bus.doorY)<44&&clear(p))return p;
+ }
+ return null;
+}
+
 // The destination planner only advertises services with a physical boarding
 // adapter. Private vehicles are deliberately outside the public-mode list.
 export const publicTripModes=Object.freeze(['公交','出租车','大巴','有轨电车','地铁','高铁','渡轮','航空']);

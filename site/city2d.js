@@ -1,4 +1,4 @@
-import {silverBusAt,silverBusStops,planSilverTrip,publicTripModes} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,planSilverTrip,publicTripModes,sameSilverDoor,silverCurbLanding} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -3279,13 +3279,28 @@ function silverPoints(){
 function silverTraffic(key){
  return silverBusAt(society?.trafficTime(),silverPoints(),key);
 }
+// Presentation/interaction safety only. A local obstacle must not shift
+// the timetable, move this bus for other players, or apply injury.
+function silverCurbClear(p,bus,approach=null){
+ const footprint={...p,c:1,s:0,halfLength:7,halfWidth:7,level:'surface'};
+ const canonical=localRoadBody(bus);
+ const occupants=roadBodies.filter(v=>v.route!==bus.route).concat(roadWalkers);
+ if(!walkable(p.x,p.y,0)||!canonical||stationaryRoadOverlap(footprint,canonical)||
+    occupants.some(v=>stationaryRoadOverlap(footprint,v)))return false;
+ if(!approach)return true;
+ const from={...footprint,...approach};
+ if(roadVehicleContact(occupants,from,footprint)||pedestrianVehicleBlocked([canonical],from.x,from.y,p.x,p.y))return false;
+ const count=Math.max(1,Math.ceil(Math.hypot(p.x-from.x,p.y-from.y)/2));
+ for(let i=1;i<count;i++)if(!walkable(from.x+(p.x-from.x)*i/count,from.y+(p.y-from.y)*i/count,0))return false;
+ return true
+}
 function canEnterSilver(bus){
  return !silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
-  bus?.atStop===busWait.from&&bus.nextStop===busWait.to&&silverRendered?.route===bus.route&&
-  silverRendered.atStop===bus.atStop&&
+  sameSilverDoor(bus,silverRendered,busWait.from)&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
-  Math.hypot(x-bus.doorX,y-bus.doorY)<44;
+  Math.hypot(x-bus.doorX,y-bus.doorY)<44&&
+  !!silverCurbLanding(transitPlatformPoint(transportStops.get(busWait.from),'公交'),bus,p=>silverCurbClear(p,bus,{x,y}));
 }
 function enterSilverBus(){
  const bus=silverTraffic();
@@ -3302,10 +3317,10 @@ function updateSilverBus(){
  if(silverRide){
   const bus=silverTraffic(silverRide.key);
   busCancel.hidden=true;busBoard.hidden=true;
-  const alight=bus?.atStop===silverRide.to;
-  if(alight){
-   const p=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
-   if(!p)return;
+  const alight=sameSilverDoor(bus,silverRendered,silverRide.to);
+  const p=alight?silverCurbLanding(transitPlatformPoint(transportStops.get(silverRide.to),'公交'),bus,q=>silverCurbClear(q,bus)):null;
+  if(alight&&!p)silverRide.deferredAlight=true;
+  if(p){
    [x,y]=[p.x,p.y];
    tell('已到 '+silverRide.to+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
@@ -3316,7 +3331,8 @@ function updateSilverBus(){
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
   if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)}
-  label('银杏路公交 · 前往 '+silverRide.to+(bus?'':' · 正在恢复时钟'));
+  label('银杏路公交 · 前往 '+silverRide.to+(bus?
+   silverRide.deferredAlight?' · 站边拥堵时不会下车，留在车内等候安全停靠':'':' · 正在恢复时钟'));
   return;
  }
  const leg=busWait;
