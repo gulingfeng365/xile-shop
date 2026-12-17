@@ -112,6 +112,18 @@ export function ordinaryApproachGuard(rules){
 function busMode(v){
  return v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交'
 }
+// A certified standing point must be outside the pedestrian-expanded body,
+// not just outside the drawn metal. The last doorway segment still excludes
+// only the actual target bus. Legacy sketches retain their published mark.
+export function streetBusStandingPoint(bus,door=streetBusAccess(bus,busMode(bus))){
+ if(!door)return null;
+ const {curbX,curbY,thresholdX,thresholdY,side}=door;
+ if(![bus.footX,bus.footY].every(Number.isFinite))return {x:curbX,y:curbY};
+ const s=Math.sin(bus.angle)*side,c=Math.cos(bus.angle)*side;
+ const margin=(thresholdX-curbX)*s+(curbY-thresholdY)*c;
+ const shift=Math.max(0,footRadius+2-margin);
+ return {x:curbX-shift*s,y:curbY+shift*c};
+}
 // Keep the boarding gate anchored to exactly the same aperture/ground
 // projection used by drawTraffic. The curb marker alone is not proof that
 // the two physical metres from curb to vehicle have remained passable.
@@ -132,7 +144,8 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
   for(let i=0;i<=steps;i++)if(!walkable(a+(u-a)*i/steps,b+(v-b)*i/steps))return false;
   return true
  };
- const {curbX:a,curbY:b,thresholdX:u,thresholdY:v}=door;
+ const {thresholdX:u,thresholdY:v}=door;
+ const {x:a,y:b}=streetBusStandingPoint(bus,door);
  const surface=bodies.filter(q=>q&&q.level!=='underpass');
  // On the street side walkers still respect every body. Only the last leg
  // through this bus's own door may approach its target chassis.
@@ -147,14 +160,15 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    if(lowBeam)beams(c,a.x,a.y,a.angle,[length/2,width/2],'low');
    c.save();c.translate(a.x,a.y);
    const door=streetBusAccess(a,mode);
+   const standing=streetBusStandingPoint(a,door);
    if(door){
     // Ground paint uses map coordinates, not the side facing the camera.
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
-    c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(door.curbX-a.x,door.curbY-a.y);c.stroke();
+    c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(standing.x-a.x,standing.y-a.y);c.stroke();
    }
    transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake});
    if(door){
-    c.translate(door.curbX-a.x,door.curbY-a.y);stand(c);
+    c.translate(standing.x-a.x,standing.y-a.y);stand(c);
     c.fillStyle='#fbcd76';c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.fill();
     c.strokeStyle='#254635';c.lineWidth=1.4;c.stroke();
     c.beginPath();c.moveTo(0,-4);c.lineTo(0,-35);c.stroke();

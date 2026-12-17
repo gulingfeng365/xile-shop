@@ -85,7 +85,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,visibleStreetBusBoarding,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
@@ -4042,11 +4042,26 @@ function boardPassenger(leg){
  return leave
 }
 // A station name or the nearest city is not evidence of physical arrival.
+function apricotSixPlatform(name){
+ const route=getApricotRoute(),i=route?.stations.findIndex(q=>q.name===name);
+ if(i!==0&&i!==1)return null;
+ const bus=apricotBusAt(i?9000+route.legs[0].travel+.01:1,route);
+ const p=streetBusStandingPoint(bus);
+ if(!p||!walkable(p.x,p.y,0))return null;
+ return {...p,id:'apricot-six:'+name,tile:world.at(p.x,p.y),checkpoint:null};
+}
 function transitPlatformPoint(station,mode){
  if(!station||!Number.isInteger(station.i)||!Number.isInteger(station.j))return null;
  const kind=transitPlatformKind(mode);
  if(!kind)return null;
- if(kind==='bus'&&world63OwnerPlay&&silverBusStops.includes(station.name))return silverRightPlatform(station.name);
+ if(kind==='bus'&&world63OwnerPlay){
+  if(silverBusStops.includes(station.name))return silverRightPlatform(station.name);
+  if(apricotBus.stops.some(q=>q.name===station.name)){
+   const p=apricotSixPlatform(station.name);
+   if(p)return p;
+   if(getApricotRoute())return null; // no fallback into a certified bus body
+  }
+ }
  const tile=world.at(station.i*width,originY(station.j));
  if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
  if(kind==='tram'){
@@ -4290,9 +4305,12 @@ function updateSilverApproachWait(){
 function getApricotRoute(){return apricotSix.request(world)}
 function getSilverRightRoute(){return silverRightSurvey.request(world)}
 function silverRightPlatform(name){
- const stop=getSilverRightRoute()?.stations.find(q=>q.name===name);
- if(!stop||!walkable(stop.footX,stop.footY,0))return null;
- return {x:stop.footX,y:stop.footY,id:'silver-right:'+name,tile:world.at(stop.footX,stop.footY),checkpoint:null}
+ const route=getSilverRightRoute(),i=route?.stations.findIndex(q=>q.name===name);
+ if(i!==0&&i!==1)return null;
+ const bus=silverRightRunAt(i?9000+route.legs[0].travel+.01:1,route);
+ const p=streetBusStandingPoint(bus);
+ if(!p||!walkable(p.x,p.y,0))return null;
+ return {...p,id:'silver-right:'+name,tile:world.at(p.x,p.y),checkpoint:null}
 }
 const silverLine={...transportLines.find(l=>l.name==='银杏 1 路'),name:'银杏 1 路',label:'银杏路公交',mode:'公交',route:'silver-bus:01',path:[...silverBusStops]};
 const civicLine={name:civicFeeder.name,label:civicFeeder.name,mode:'公交',route:civicFeeder.key,path:civicFeeder.stops.map(p=>p.name)};
@@ -4465,7 +4483,8 @@ function updateSilverBus(confirmedPhase=null){
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
   const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
   if(alight){
-   const p=proof??transitPlatformPoint(transportStops.get(silverRide.to),'公交');
+   const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
+   const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
    const stopName=silverRide.to;
