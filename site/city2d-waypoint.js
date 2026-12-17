@@ -13,3 +13,16 @@ export function screenBearing(dx,dy,{yaw=0,heading=null}={}){
  const sector=(8+Math.round(Math.atan2(py,sx)*4/Math.PI))%8;
  return {arrow:arrows[sector],direction:labels[sector]}
 }
+
+// The direction cue follows the point the walking integrator will actually
+// approach next. The final marker still owns the straight-line distance.
+export function walkingSegmentBearing(x,y,path,view){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||!Array.isArray(path))return null;
+ for(let i=0;i<Math.min(32,path.length);i++){
+  const point=path[i];
+  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1]))continue;
+  const dx=point[0]-x,dy=point[1]-y;
+  if(Math.hypot(dx,dy)>.25)return screenBearing(dx,dy,view);
+ }
+ return null
+}
