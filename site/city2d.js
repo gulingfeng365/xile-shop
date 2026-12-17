@@ -5290,7 +5290,9 @@ function destinationEntries(){
   rows.push({key:'coast:'+s.name,name:s.name,near:[s.x,s.landY],detail:'晓港海岸渡轮试点 · 陆侧入口',
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
- const operating=[...silverService.services(),...regionalBus.finderServices(world)];
+ const locallyListed=silverService.services();
+ const localStopIds=new Set(locallyListed.flatMap(s=>[s.from,s.to]));
+ const operating=[...locallyListed,...regionalBus.finderServices(world)];
  for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
   const q=transportStops.get(id),p=q&&transitPlatformPoint(q,'公交');
   if(!p)continue;
@@ -5298,7 +5300,7 @@ function destinationEntries(){
   const identity=busFinderIdentity(id,cityNames[city],operating);
   if(!identity)continue;
   rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[p.x,p.y],
-   ...identity,point:()=>{
+   ...identity,detail:localStopIds.has(id)?identity.detail:identity.detail+' · 可查站，不代表可跨城乘坐',point:()=>{
     if(![...silverService.services(),...regionalBus.finderServices(world)].some(l=>l.from===id||l.to===id))return null;
     const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]
    }});
