@@ -23,6 +23,7 @@ import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
+import {mountFareAdmin} from './city2d-fare-admin.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
@@ -31,6 +32,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
  const associationPage={index:0};
+ let fareHost=null;
+ function clearFareHost(){fareHost?.remove();fareHost=null}
+ dialog.addEventListener('close',clearFareHost);
+ document.addEventListener('visibilitychange',()=>{
+  clearFareHost();
+  if(world63OwnerPlay&&!document.hidden&&dialog.open&&tab===2&&data?.me)render();
+ });
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
@@ -202,6 +210,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   body.replaceChildren();body.classList.remove("associationPage");
+  if(world63OwnerPlay&&tab===2&&data?.me&&dialog.open&&!document.hidden){
+   if(fareHost)body.append(fareHost);
+   else{
+    const host=fareHost=document.createElement('div');body.append(host);
+    mountFareAdmin(host,{active:()=>fareHost===host&&dialog.open&&tab===2&&!!data?.me});
+   }
+  }else clearFareHost();
   const title=capitals[city].theme;
   if(tab===0||!data){
    if(towns.length>3&&data){

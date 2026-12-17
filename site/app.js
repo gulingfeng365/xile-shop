@@ -547,6 +547,16 @@ async function loadAccountTools(){
     if(!mailboxView&&!accountView)return;
     const canSend=result.canSend!==false;
     if(mailboxView&&!canSend){dest.append(el('h3','写信'),el('p','你的账号目前被限制发送站内信。'+(result.restrictionReason?' 备注：'+result.restrictionReason:''),'account-help'));return;}
+    if(accountView&&role==='owner'){
+      const fareHost=el('div');dest.append(fareHost);
+      // The account role is the initial affordance only: every read and write
+      // still goes through the tariff endpoint's own owner/operator checks.
+      import('/world63-assets/city2d-fare-admin.js').then(({mountFareAdmin})=>{
+        if(account?.id===uid&&fareHost.isConnected)mountFareAdmin(fareHost,{ownerOverlay:true,active:()=>account?.id===uid});
+      }).catch(()=>{
+        if(account?.id===uid&&fareHost.isConnected)fareHost.textContent='公交票价管理暂时无法加载。';
+      });
+    }
     if(accountView&&role==='member')return;
     const actions=[];
     if(canSend)actions.push(['mail','发送站内信']);
