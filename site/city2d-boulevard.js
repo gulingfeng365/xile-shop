@@ -1,4 +1,4 @@
-import {metro2Name,metro2Stops,metro2Platform} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Platform,tramBridgeBranch} from './city2d-corridors.js';
 import {expressTrafficPace} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
@@ -261,6 +261,24 @@ export function footbridge(c,tile){
  c.save();c.translate(tile.x,tile.y);
  const north=pavement(tram,-1),south=pavement(tram,1),span=south-north,mid=(north+south)/2;
  const feet=[north,rail.mid,south];
+ const branch=tramBridgeBranch(tile);
+ if(branch){
+  // The north stair and first cross-deck are already painted below.
+  // Draw only the extension and its descent to the island ground.
+  const pts=branch.points.slice(2).map(({x,y,lift})=>{
+   const [u,v]=screenLift(c.orbit||0,-lift);return {x:x-tile.x+u,y:y-tile.y+v,lift}
+  });
+  for(let k=1;k<pts.length;k++){
+   const a=pts[k-1],b=pts[k];
+   line(c,a.x,a.y,b.x,b.y,'#655443',32);
+   line(c,a.x,a.y,b.x,b.y,k===1?'#f2dcaf':'#d1af7c',26);
+   for(const d of [-1,1])line(c,a.x,a.y+13*d,b.x,b.y+13*d,color,4);
+   if(k===2)for(let f=.07;f<1;f+=.065){
+    const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;line(c,x,y-10,x,y+10,cream,1.4)
+   }
+  }
+  const pad=pts.at(-1);label(c,pad.x,pad.y-18,'西向站台',ink,11);
+ }
  if(c.orbit){
   const a=c.orbit;
   const raise=z=>{const [x,y]=screenLift(a,-z);c.translate(x,y)};

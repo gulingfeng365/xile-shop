@@ -1,5 +1,5 @@
 import {placeBlock,coreX,coreY} from './city2d-grid.js';
-import {localLane} from './city2d-grid.js';
+import {localLane,national} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
 export const express=Object.freeze({half:8+3*localLane,lanes:[.5,1.5,2.5].map(k=>8+k*localLane)});
@@ -81,8 +81,24 @@ export function shapeAvenue(tile,i,j,road,interchange=false,spine=false){
  }
  if(station){
   add('tram-'+id,spine?604:562,north,'有轨电车','在'+station.name+'乘电车',[spine?572:530,north-60,62,59]);
-  add('metro-'+id,747,north,'地铁入口','进入'+station.name+'地铁站',[696,north-67,107,59])
+  add('metro-'+id,747,north,'地铁入口','进入'+station.name+'地铁站',[696,north-67,107,59]);
+  const branch=tramBridgeBranch(tile);
+  if(branch){
+   const {x,y}=branch.points.at(-1),u=x-tile.x,v=y-tile.y;
+   add(branch.key,u,v,'杏林书院西向站台','走天桥返回北侧人行道',[u-15,v-12,30,24])
+  }
  }
+}
+// One physical branch adds a ground landing on the westbound platform.
+// Reuse the bridge's north stair and deck; the new section is on the island
+// side of the north roadway, never across either track.
+export function tramBridgeBranch(tile){
+ const road=tile?.avenue,s=road?.station;
+ if(!national||!road?.tram||!road.bridge||road.edge||tile.network?.tunnel||
+    s?.name!=='杏林书院'||s.city!==0||s.i!==9404||s.j!==11596)return null;
+ const pts=[[82,pavement(true,-1),0],[242,pavement(true,-1),64],[242,rail.mid-rail.platform,64],
+  [510,rail.mid-rail.platform,64],[607,rail.mid-rail.platform,0],[632,rail.mid-rail.platform,0]];
+ return {key:'tram-bridge-'+tile.key,points:pts.map(([u,v,lift])=>({x:tile.x+u,y:tile.y+v,lift}))};
 }
 // Progressive tapers make the arterial join its two-lane continuation.
 export function section(road,u){
