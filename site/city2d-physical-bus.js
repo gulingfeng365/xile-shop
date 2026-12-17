@@ -24,6 +24,39 @@ export const apricotBus={
 };
 // A custom curb is a surveyed approach to a real existing public door.
 // Refuse the whole service on stale, obstructed or carriageway-only access.
+/** A local, cancellable intention to walk, never an issued ride. */
+export function silverRightApproachWait({timeoutMs=15000}={}){
+ let job=null;
+ const valid=c=>!!(c?.world&&c?.scope&&c?.control&&c?.valid)&&[c.x,c.y,c.now].every(Number.isFinite);
+ return {
+  arm(context){
+   if(job||!valid(context))return false;
+   job={world:context.world,scope:context.scope,control:context.control,x:context.x,y:context.y,until:context.now+timeoutMs};
+   return true
+  },
+  current:()=>job,
+  cancel(){
+   if(!job)return false;
+   job=null;return true
+  },
+  tick(context){
+   if(!job)return null;
+   const previous=job;
+   const finish=(kind)=>{job=null;return {kind,control:previous.control}};
+   if(!valid(context)||context.world!==job.world||context.scope!==job.scope||context.control!==job.control||
+      Math.hypot(context.x-job.x,context.y-job.y)>.15)return finish('invalid');
+   if(context.now>=job.until)return finish('timeout');
+   if(context.state==='unavailable'||context.state==='operating'&&!context.berth)return finish('unavailable');
+   if(context.state==='operating'){
+    const p=context.berth;
+    if(p.id!=='silver-right:银杏路'||![p.x,p.y].every(Number.isFinite))return finish('unavailable');
+    return {...finish('walk'),berth:{x:p.x,y:p.y}}
+   }
+   return null
+  }
+ }
+}
+
 // Silver has two opposite-direction berths on the existing block loop.
 // The eastbound boarding point is the south verge of the parallel north street,
 // not the old north curb on the main street. The terminal beside the university
@@ -305,3 +338,4 @@ export function compiledPhysicalBusAt(t,route){
 }
 
 export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+

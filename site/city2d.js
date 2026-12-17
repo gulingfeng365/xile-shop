@@ -16,7 +16,7 @@ import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,
- silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
+ silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
@@ -432,11 +432,10 @@ function dialogAt(id){
     const [u,v]=street[project.plotId];
     routes['stop'+world.at(u,v).key]=project.plotId.split('-').pop()+' 号地附近';
   }
-  if(world63OwnerPlay&&id==='bus')$('rides').append(button('步行到银杏 1 路新站位',()=>{
-   const berth=silverRightPlatform('银杏路');
-   if(!berth){tell('银杏 1 路右门站位还在核验，请稍候。');return}
-   modal.close();startAutoWalk({...berth,name:'银杏 1 路 · 北街南侧'},true)
-  }));
+  if(world63OwnerPlay&&id==='bus'){
+   const entry=button('步行到银杏 1 路新站位',()=>requestSilverApproach(entry));
+   $('rides').append(entry)
+  }
   if(bus)$('rides').append(button(world63OwnerPlay?'公交班次与票务':'公交与换乘',()=>{modal.close();openTransit()}));
   if(bus&&!world63OwnerPlay)for(const k of Object.keys(routes)){
     if(k===id)continue;
@@ -452,7 +451,9 @@ function dialogAt(id){
   const v=$('visit');v.hidden=!link;if(link){v.href=link;v.textContent=label}else{v.removeAttribute('href');v.textContent=''}
   clearInput();modal.showModal()
 }
-modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refresh()});
+modal.addEventListener('close',()=>{
+ silverCurbWait.cancel();tell('回到'+locNames[here()]+'。');refresh()
+});
 // The camera follows the player at every magnification. No fit-world mode.
 const fadeControl=$('facadeFade'),fadeKey='ginkgo.facadeFade.v1';
 let fadeBuildings=true;
@@ -2694,6 +2695,7 @@ function frame(t){
    campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
   }else serviceChanged=apricotLocal.pump(world,{x,y});
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.()}
+  updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
  updateBridgeApproach(manual);
@@ -3930,6 +3932,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  }
 }):null;
 let silverRide=null,busWait=null,silverPlatforms=null;
+const silverCurbWait=silverRightApproachWait();
 const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus(),apricotSix=apricotSixSurvey(),
  silverRightSurvey=silverRightBusSurvey();
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
@@ -3957,6 +3960,40 @@ const regionalInitial=regionalFirstRelease(
 const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
 const regionalBus=regionalCityBuses({specs:regionalOpening});
 if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,campusFederalBus,xuelinBus]);
+function silverApproachContext(control){
+ return {world,scope:society?.visualReturnScope(),control,x,y,now:performance.now(),
+  valid:!!(world63OwnerPlay&&modal.open&&control?.isConnected&&$('rides').contains(control)&&
+   near()==='bus'&&society?.live()&&!document.hidden&&!paused()&&!path.length&&!indoor()&&!car&&!cab&&!cycleRide&&
+   !passage&&!bridgeRide&&!silverRide&&!coastRide&&!busWait&&!autoTrip&&!inDetention())}
+}
+function silverApproachNotice(text,control,label='步行到银杏 1 路新站位'){
+ if(modal.open&&control?.isConnected&&$('rides').contains(control)){
+  $('body').textContent=text;control.textContent=label
+ }
+}
+function requestSilverApproach(control){
+ if(silverCurbWait.current()?.control===control){
+  silverCurbWait.cancel();silverApproachNotice('已取消等待，人物留在原地。',control);return
+ }
+ if(!silverCurbWait.arm(silverApproachContext(control)))return;
+ getSilverRightRoute();
+ silverApproachNotice('正在核验北街南侧站位。核验通过后自动开始步行，尚未上车。',control,'取消等候站位核验');
+ updateSilverApproachWait()
+}
+function updateSilverApproachWait(){
+ const control=silverCurbWait.current()?.control;
+ if(!control)return;
+ const context=silverApproachContext(control),state=silverRightSurvey.state(world);
+ const berth=context.valid&&state==='operating'?silverRightPlatform('银杏路'):null;
+ const outcome=silverCurbWait.tick({...context,state,berth});
+ if(!outcome)return;
+ if(outcome.kind==='walk'){
+  modal.close();return startAutoWalk({...outcome.berth,name:'银杏 1 路 · 北街南侧'},true)
+ }
+ const message={invalid:'当前场景或角色已变更，已取消自动步行。',unavailable:'北街南侧暂没有可用站位。未开始步行，请使用其他出行选项。',
+  timeout:'暂未完成北街南侧站位核验。人物留在原地，可重试。'}[outcome.kind];
+ silverApproachNotice(message,control)
+}
 function getApricotRoute(){return apricotSix.request(world)}
 function getSilverRightRoute(){return silverRightSurvey.request(world)}
 function silverRightPlatform(name){
