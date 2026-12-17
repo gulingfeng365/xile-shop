@@ -878,19 +878,32 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
 }
 
-// Only disclosure. Never cancel a walk, board, pause or refocus the map.
-export function installCompactMapTools(view,tools,toggle){
+// Only disclosure and UI focus. Never cancel a walk, board, pause or refocus the map.
+export function installCompactMapTools(view,tools,toggle,inventory){
  if(!view||!tools||!toggle)return;
- const expanded=()=>view.hasAttribute('data-map-tools-open');
+ const doc=view.ownerDocument,expanded=()=>view.hasAttribute('data-map-tools-open');
+ let hiddenOpener=null;
  const set=open=>{
   view.toggleAttribute('data-map-tools-open',open);
   toggle.setAttribute('aria-expanded',String(open));
  };
  toggle.addEventListener('click',()=>set(!expanded()));
  tools.addEventListener('click',e=>{
-  if(expanded()&&e.target.closest?.('button')!==toggle&&e.target.closest?.('button'))set(false)
+  const tapped=e.target.closest?.('button');
+  if(!expanded()||!tapped||tapped===toggle)return;
+  // The target click opens inventory before this bubble listener collapses
+  // the tray. The native dialog cannot return focus to a hidden pocket button.
+  if(tapped.id==='pocket'&&inventory?.open)hiddenOpener=tapped;
+  set(false)
  });
- view.ownerDocument.addEventListener('pointerdown',e=>{
+ inventory?.addEventListener('close',()=>{
+  const opener=hiddenOpener;
+  hiddenOpener=null;
+  if(!opener||expanded()||doc.hidden||doc.querySelector('dialog:modal')||!toggle.getClientRects().length)return;
+  const at=doc.activeElement;
+  if(!at||at===doc.body||at===opener||inventory.contains(at))toggle.focus({preventScroll:true})
+ });
+ doc.addEventListener('pointerdown',e=>{
   if(expanded()&&!tools.contains(e.target))set(false)
  },true);
  tools.addEventListener('keydown',e=>{
