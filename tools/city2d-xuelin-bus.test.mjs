@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {region,simulate} from '../site/city2d-region.js';
 import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {expand} from '../site/city2d-roam.js';
-import {compileApricotBus,compilePhysicalBus} from '../site/city2d-physical-bus.js';
-import {civicFeeder,civicFeederAt,clockedCivicFeeder} from '../site/city2d-apricot-civic-bus.js';
+import {compileApricotBus,compilePhysicalBus,apricotSixSurvey} from '../site/city2d-physical-bus.js';
+import {civicFeeder,civicFeederAt,clockedCivicFeeder,civicFeederRegistry} from '../site/city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from '../site/city2d-apricot-civic-geometry.js';
 import {longWalkingConnection,planVerifiedPublicTrip,walkingConnectionDistance} from '../site/city2d-traffic-clock.js';
 import {certifyXuelinSchedule,xuelinBus,xuelinBusAt,xuelinCivicBusRegistry} from '../site/city2d-xuelin-bus.js';
@@ -80,4 +80,32 @@ test('measured municipal corner restores the previous same-line return without b
  const home=xuelinBusAt(atCity.arrivalPhase-20,cert);
  assert.ok(home&&Math.hypot(home.x-start.x,home.y-start.y)<12);
  assert.ok(xuelinBusAt(atCity.arrivalPhase+20,cert));
+});
+
+test('exact offscreen 学林路站 or 市政厅东站 searches validate the existing physical line and never spawn it on that street',()=>{
+ const a=xuelinCivicBusRegistry(),far={x:7894118,y:8351468,ms:5,maxSteps:160};
+ assert.equal(a.state(world,c,far.x,far.y),'out-of-area');
+ assert.equal(a.finderState(world,undefined,'学林路站',false),'validating');
+ assert.equal(a.finderState(world,null,'市政厅东站',true),'unavailable');
+ assert.equal(a.finderState(world,c,'学林路假站'),null);
+ assert.equal(a.pump(world,c,{...far,finderStop:'学林路假站'}),false);
+ assert.deepEqual(a.services(world),[]);
+ const survey=apricotSixSurvey(),feeder=civicFeederRegistry(civicFeederPhasePolicy);
+ survey.request(world);
+ for(let i=0;i<1400&&survey.state(world)==='validating';i++)survey.pump(world);
+ const route=survey.request(world);
+ assert.ok(route);
+ for(let i=0;i<1400&&!feeder.settled(world);i++)feeder.pump(world,route,3);
+ const actualFeeder=feeder.compiled(world);
+ assert.ok(actualFeeder);
+ for(let i=0;i<1800&&a.finderState(world,actualFeeder,'市政厅东站')==='validating';i++)
+  a.pump(world,actualFeeder,{...far,finderStop:'市政厅东站'});
+ assert.equal(a.finderState(world,actualFeeder,'学林路站'),'ready');
+ assert.equal(a.finderState(world,actualFeeder,'市政厅东站'),'ready');
+ assert.deepEqual(a.services(world).map(s=>[s.from,s.to]),[['学林路站','市政厅东站'],['市政厅东站','学林路站']]);
+ assert.deepEqual(a.nearby(world,100,far.x,far.y),[]);
+ const bus=a.at(world,100,xuelinBus.key);
+ assert.equal(bus.atStop,'学林路站');assert.equal(bus.nextStop,'市政厅东站');
+ assert.equal(a.finderState(world,null,'市政厅东站',true),'unavailable','losing underlying operating proof invalidates both hits');
+ assert.deepEqual(a.services(world),[]);
 });

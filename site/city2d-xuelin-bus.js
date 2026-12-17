@@ -20,6 +20,7 @@ export const xuelinBus=Object.freeze({
  // surveyed radii 75–90. Use 80, away from the former 92 hull collision.
  turns:[[[9405,11602,W,N],[9405,11598,N,W]],[[9403,11598,W,N,80],[9403,11597,N,E],[9406,11597,E,S],[9406,11602,S,W]]]
 });
+export const isXuelinFinderStop=name=>xuelinBus.stops.some(s=>s.name===name);
 const unitAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 function motionBound(route){
  let bound=0;
@@ -93,9 +94,9 @@ export function xuelinCivicBusRegistry(){
   const s=xuelinBus.bounds;return x>s.west-pad&&x<s.east+pad&&y>s.north-pad&&y<s.south+pad
  };
  return {
-  pump(world,civic,{x,y,ms=3,maxSteps=128}){
+  pump(world,civic,{x,y,ms=3,maxSteps=128,finderStop}){
    sync(world,civic);
-   if(!world||!near(x,y)||!civic||certificate!==undefined)return false;
+   if(!world||(!near(x,y)&&!isXuelinFinderStop(finderStop))||!civic||certificate!==undefined)return false;
    work??=validate(world,civic);
    const limit=performance.now()+ms;
    for(let i=0;i<maxSteps&&(i===0||performance.now()<limit);i++){
@@ -107,6 +108,12 @@ export function xuelinCivicBusRegistry(){
   state(world,civic,x,y,feederChecked=false){
    sync(world,civic);
    return !near(x,y)?'out-of-area':certificate===null||!civic&&feederChecked?'unavailable':certificate?'operating':'validating';
+  },
+  finderState(world,civic,name,feederChecked=false){
+   if(!isXuelinFinderStop(name))return null;
+   sync(world,civic);
+   if(!world||certificate===null||!civic&&feederChecked)return 'unavailable';
+   return certificate?'ready':'validating';
   },
   services(world){
    const route=active(world)?.local;if(!route)return [];
