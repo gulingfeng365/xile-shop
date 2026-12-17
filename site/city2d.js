@@ -1,7 +1,7 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney,metro2StreetHandoff} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -26,7 +26,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketModalOpen,streetTripWalkStage,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -972,7 +972,11 @@ function interact(preferStall=false){
   else if(k==='counter')daily.counter();
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
+  else if(k==='exit'){
+   const metroName=world63OwnerPlay&&inMetro()&&metro2Stops.includes(metro?.name)?metro.name:null;
+   [x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();
+   tell(metroName?'已从 '+metroName+' A 口到街面。':'回到银杏路。')
+  }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -2918,7 +2922,7 @@ function frame(t){
   if(seated&&canvas.dataset.benchSeated!==seated)canvas.dataset.benchSeated=seated;
   else if(!seated&&canvas.dataset.benchSeated)delete canvas.dataset.benchSeated;
   gear?.syncOwnerEquipment();
-  if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
+  if(autoTrip&&manual&&!silverRide&&!(indoor()&&streetTripWalkStage(autoTrip.state)))cancelAutoTrip();
   let serviceChanged=false;
   // Only one local service validation budget may run on each frame.
   const qingheBefore=qingheBus.state(world,x,y),regionalBefore=regionalBus.state(world,x,y),
@@ -4305,7 +4309,7 @@ function footRoutePaused(){
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
- suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
+ suspended:walkingSheetOpen,offStreet:indoor,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
  atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
@@ -4683,6 +4687,7 @@ function startAutoWalk(point,exactBusPoint=false){
 function updateAutoTrip(){
  if(!autoTrip||document.hidden)return;
  canvas.dataset.autoTrip=autoTrip.state;
+ if(indoor()&&streetTripWalkStage(autoTrip.state))return;
  if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
  if(autoTrip.coast&&autoTrip.state.startsWith('coast-')){updateAutomaticCoast(autoTrip);return}
  if(autoTrip.metro&&autoTrip.state.startsWith('metro-')){
@@ -4814,9 +4819,12 @@ function updateAutomaticMetro(trip){
    .finally(()=>{metro2Busy=false});return
  }
  if(trip.state==='metro-exit'){
-  if(!inMetro()||metro?.name!==trip.to||path.length||near()!=='exit'||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
-  interact();
-  if(!canPlanAtFeet())return;
+  const location=inMetro()?metro?.name:canPlanAtFeet()?'street':null;
+  const handoff=metro2StreetHandoff({trip,history:ticket?.metro2History,location,
+   atExit:!path.length&&near()==='exit',position:{x,y},gate:location==='street'?metroStreetGate(trip.to):null});
+  if(handoff==='wait')return;
+  if(handoff==='exit'){interact();return} // recheck the resulting real street position next tick
+  if(handoff==='cancel'){cancelAutoTrip();tell('当前位置未核对为本次到站的 A 口，已停止后续导航。');return}
   const next=verifyBusConnector(null,{x,y},trip.destination,{walk:walkingStationDistance,
    verifiedLongWalking:trip.longEgress?newLongWalkingBudget():null});
   if(!next||!startAutoWalk(next)){cancelAutoTrip();tell('已出站，但暂时找不到到目的地的步行路线。');return}

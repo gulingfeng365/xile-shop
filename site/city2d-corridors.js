@@ -135,6 +135,18 @@ export function metro2Platform(station,now){
   next:origin?metro2Cycle+state.due-now:state.until-now};
 }
 
+// A confirmed ride can continue walking after either a manual or automatic
+// use of the actual street exit. Being at a same-named stop is not a transfer.
+export function metro2StreetHandoff({trip,history,location,atExit,position,gate}){
+ if(!metro2Link(trip?.from,trip?.to)||trip.state!=='metro-exit'||!trip.service)return 'cancel';
+ if(!history)return 'wait';
+ if(history.id!==trip.service||history.to!==trip.to)return 'cancel';
+ if(location===trip.to)return atExit?'exit':'wait';
+ if(location!=='street'||![position?.x,position?.y,gate?.x,gate?.y].every(Number.isFinite)||
+    Math.hypot(position.x-gate.x,position.y-gate.y)>=.15)return 'cancel';
+ return 'walk';
+}
+
 // Only the existing signed 2-line segment: exterior walking connections
 // on both ends are required; a station name alone is never access proof.
 export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
