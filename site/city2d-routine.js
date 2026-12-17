@@ -284,7 +284,13 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const phase=routinePhase(p,now,delay),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
+ // Surveyed Mingqu campus worker: a cached route does not make a blocked
+ // official threshold enterable. While it is blocked, keep the last
+ // deterministically known origin rather than jumping to an interior.
+ const campusDoorBlocked=national&&p.index===269&&n?.index===p.index&&!inactive&&!cover&&
+  !!blocker('street',...addressBook.office.at,map,true);
  const stop=stage=>{
+  if(campusDoorBlocked)return addressBook.home;
   const key=routeKeys[stage];
   if(key==='office'&&inactive)return addressBook.school;
   if(key==='visit'&&n?.plan)return addressBook[n.plan.visit]||addressBook.visit;
@@ -292,7 +298,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  };
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const activity=activityAt(p,k,n,inactive,cover,note,now);
+ const activity=campusDoorBlocked?(k<2?'校门受阻，留在家中':'在家休息'):activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
@@ -344,7 +350,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
-  commuting:!cover&&!waiting&&k===0&&p.job!=null,
+  commuting:!cover&&!waiting&&!campusDoorBlocked&&k===0&&p.job!=null,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
