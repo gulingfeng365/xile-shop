@@ -28,7 +28,7 @@ async function fixture(){
  const far=observeCase(state,other,{...nearby,x:5000},'theft','不可读的远处场景');
  const unsupported=observeCase(state,other,nearby,'redLight','非本轮类别的现场');
  const disabled=observeCase(state,other,nearby,'discrimination','未有生效规则的言语事件');
- const positions=new Map([[viewer,place],[other,{...nearby,x:5000}]]);
+ const positions=new Map([[viewer,place],[other,{...nearby,x:5000}]]),receipts=new Map();
  let saved=state,version=10;
  const single=fn=>({bind(...args){return {first:async()=>fn(...args),all:async()=>({results:fn(...args)})}}});
  const app=world63CutoverRouter(world63OwnerEntry({}));
@@ -37,7 +37,7 @@ async function fixture(){
   XILE_DB:{
    batch(){assert.fail('the read path cannot create a call, case, presence or balance write')},
    prepare(sql){
-    assert.match(sql,/^\s*SELECT\b/);
+    assert.match(sql,/^\s*(?:SELECT|WITH)\b/);
     if(sql.includes('FROM sessions s JOIN users'))return single(digest=>{
      const user_id=keys.get(digest);return user_id?{user_id}:null
     });
@@ -48,6 +48,12 @@ async function fixture(){
      results:[{version,body:JSON.stringify(saved)}]
     })};
     if(sql.includes('SELECT room,x,y,alias FROM society_presence'))return single(who=>positions.get(who)??null);
+    if(sql.includes('WITH player(body) AS'))return single(who=>state.people[who]?{
+     kind:'object',generation_type:'integer',generation:state.people[who].generation
+    }:null);
+    if(sql.includes('SELECT r.command FROM society_receipts r'))return single((who,id)=>{
+     const command=receipts.get(who+id);return command?{command:JSON.stringify(command)}:null
+    });
     if(sql.includes('SELECT delta,world_ms FROM society_receipts'))return single(()=>[]);
     if(sql.includes('command,world_ms FROM society_receipts'))return {first:async()=>({
      request_id:'national-initial-world.formal.v2',command:'initial-national-world',world_ms:at-1000
@@ -66,9 +72,12 @@ async function fixture(){
   return result.ok?await result.json():null
  },async scope(who){const r=await get(who);return r.ok?(await r.json()).visualReturnScope??null:null},
   actionable,own,far,unsupported,disabled,exhibit,
-  preparedReceipt(){
+  preparedReceipt(who,command){
    saved={...state,legalEvents:state.legalEvents.map(e=>e.number===actionable?{...e,reported:'fixture-saved'}:e)};version++;
+   if(who&&command)receipts.set(who+command.request,command);
   },
+  async receipt(who,id){const result=await get(who,'?feed=own-scene-report-receipt&request='+encodeURIComponent(id));
+   return result.ok?await result.json():null},
   leaveScene(who){positions.delete(who)}
  };
 }
@@ -89,7 +98,8 @@ function handset(t,fixture,{actor,scope,check,submit}){
  t.after(()=>{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document});
  const dialog=new Node(),link=new Node();
  const button=(text,onclick)=>Object.assign(new Node(),{textContent:text,onclick});
- const reconcile=installWorld63Phone({dialog,link,button,scope,refreshPosition:check,submit,fetchDesk:()=>fixture.desk(actor())});
+ const reconcile=installWorld63Phone({dialog,link,button,scope,refreshPosition:check,submit,
+  fetchDesk:()=>fixture.desk(actor()),fetchReportReceipt:key=>fixture.receipt(actor(),key)});
  const text=node=>node?[node.textContent??'',...node.children.map(text)].join(' '):'';
  const buttons=(node,acc=[])=>{if(node?.onclick)acc.push(node);for(const item of node?.children??[])buttons(item,acc);return acc};
  return {dialog,reconcile,open(){link.listeners.click({preventDefault(){}})},scene:()=>ids.get('world63PoliceReports'),
@@ -126,7 +136,9 @@ test('the official ordinary role can open and submit a nearby existing non-viole
  assert.doesNotMatch(phone.text(),/虚构目击叙述|不可读的远处场景|本人的游戏事件/);
  await phone.reportButtons()[0].onclick();
  assert.equal(checks,1);
- assert.deepEqual(commands,[{type:'legal',op:'report',number:f.actionable}]);
+ assert.equal(commands.length,1);
+ assert.deepEqual(commands.map(({type,op,number})=>({type,op,number})),[{type:'legal',op:'report',number:f.actionable}]);
+ assert.match(commands[0].request,/^[0-9a-f-]{36}$/);
  assert.match(phone.text(),/财物事件 .*已受理/);
  assert.equal(phone.reportButtons().length,0);
 });
@@ -178,6 +190,75 @@ test('an acknowledged old position after the same role moves never submits; the 
  local={...place,vehicle:false};moveDuringRead=false;
  await ui.refresh().onclick();assert.equal(ui.reportButtons().length,1);
  await ui.reportButtons()[0].onclick();
- assert.deepEqual(commands,[{type:'legal',op:'report',number:f.actionable}]);
+ assert.equal(commands.length,1);
+ assert.deepEqual(commands.map(({type,op,number})=>({type,op,number})),[{type:'legal',op:'report',number:f.actionable}]);
+ assert.match(commands[0].request,/^[0-9a-f-]{36}$/);
  assert.equal(ui.reportButtons().length,0);assert.match(ui.text(),/已受理/);
+});
+
+const priorHiddenRequest='d3a67004-31e0-4097-a429-39d84fb47ed2';
+
+test('lost map-phone response recovers the privately committed report without sending it twice or disclosing the reporter',async t=>{
+ const f=await fixture(),scope=await f.scope(viewer),commands=[];
+ const ui=handset(t,f,{actor:()=>viewer,scope:()=>scope,check:async()=>true,submit:async command=>{
+  commands.push(command);f.preparedReceipt(viewer,{...command,request:command.request??priorHiddenRequest});
+  throw Error('response was lost after the fixture recorded the receipt')
+ }});
+ ui.open();await waitFor(()=>ui.reportButtons().length===1);
+ await ui.reportButtons()[0].onclick();
+ assert.match(ui.status(),/本人报案 #1 已受理/);assert.equal(commands.length,1);
+ assert.equal(ui.reportButtons().length,0);
+ await ui.refresh().onclick();assert.equal(commands.length,1);assert.match(ui.status(),/本人报案 #1 已受理/);
+ const request=commands[0].request;
+ const a=await f.receipt(viewer,request);assert.equal(a.status,'recorded');assert.equal(a.actorScope,scope);
+ assert.equal(a.number,f.actionable);assert.deepEqual(Object.keys(a).sort(),['access','actorScope','number','request','source','status']);
+ const b=await f.receipt(other,request);assert.equal(b.status,'not-recorded');assert.equal(b.number,undefined);
+ assert.equal(await f.receipt(null,request),null);
+});
+
+test('public acceptance by another game character is not presented as the viewer’s own receipt',async t=>{
+ const f=await fixture(),scope=await f.scope(viewer),commands=[];
+ const ui=handset(t,f,{actor:()=>viewer,scope:()=>scope,check:async()=>true,submit:async command=>{
+  commands.push(command);f.preparedReceipt(other,{...command,request:command.request??priorHiddenRequest});
+  throw Error('another report was committed while the connection was lost')
+ }});
+ ui.open();await waitFor(()=>ui.reportButtons().length===1);
+ await ui.reportButtons()[0].onclick();
+ assert.match(ui.status(),/该事件已受理；尚未查到本人提交回执/);
+ assert.doesNotMatch(ui.status(),/本人报案|fixture-other/);
+ assert.equal(ui.reportButtons().length,0);
+ await ui.refresh().onclick();assert.equal(commands.length,1);
+});
+
+test('the real map connector sends the handset’s exact report request ID across an explicit retry',async t=>{
+ const f=await fixture(),posts=[],nodes=new Map();
+ class Element extends EventTarget {
+  constructor(){super();this.children=[];this.open=false;this.hidden=true}
+  append(el){this.children.push(el)}
+  querySelector(key){return key.startsWith('[')||key.startsWith('.')?null:(this[key]??=new Element())}
+  getContext(){return {}}
+ }
+ const element=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id)};
+ const documentFake={hidden:false,body:{hasAttribute:k=>k==='data-world63-owner-play'},
+  querySelector:element,getElementById:element,createElement:()=>new Element(),addEventListener(){}};
+ const binding={document:documentFake,window:new EventTarget(),setInterval:()=>1,sessionStorage:{getItem:()=>null},
+  fetch:async(url,options)=>{
+   assert.ok(url.startsWith('/api/world/society'));
+   if(options.method==='POST'){
+    posts.push(JSON.parse(options.body));
+    if(posts.length===1)throw Error('response unavailable');
+   }
+   return f.get(viewer)
+  }};
+ const old=Object.fromEntries(Object.keys(binding).map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ t.after(()=>{for(const [key,property] of Object.entries(old)){if(property)Object.defineProperty(globalThis,key,property);else delete globalThis[key]}});
+ for(const [key,value] of Object.entries(binding))Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
+ let observed;const ready=new Promise(resolve=>{observed=resolve});
+ const {connect}=await import('../site/city2d-society.js');
+ const nothing=()=>{},map=connect(nothing,nothing,observed,nothing,nothing,{observe:nothing,active:()=>false},nothing,()=>0,nothing);
+ await ready;
+ const report={type:'legal',op:'report',number:f.actionable,request:priorHiddenRequest};
+ const failed=await map.compete(report);assert.match(failed.error,/response unavailable/);
+ await map.compete(report);
+ assert.deepEqual(posts,[report,report],'the exact game request ID reaches the worker on both attempts');
 });

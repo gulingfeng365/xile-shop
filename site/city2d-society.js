@@ -1000,7 +1000,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
-   const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID()});
+   const sceneReport=command?.type==='legal'&&command.op==='report'&&typeof command.request==='string'&&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(command.request)?command.request:null;
+   const requestBody=()=>JSON.stringify({...command,request:sceneReport??(command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID())});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});

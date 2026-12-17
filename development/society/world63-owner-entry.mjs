@@ -15,6 +15,33 @@ const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Ty
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const missing=()=>reply('未开放。',404);
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
+const sceneReportFeed='own-scene-report-receipt';
+const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+async function readSceneReportReceipt(request,env,url){
+ if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
+ const key=url.searchParams.get('request');
+ if(!uuid(key)||url.searchParams.getAll('request').length!==1||url.searchParams.getAll('feed').length!==1||
+    [...url.searchParams.keys()].some(k=>k!=='request'&&k!=='feed'))return reply('请选择本人原报案请求。',400);
+ const user=await authorizeWorld63(request,env);
+ if(typeof user!=='string')return user;
+ const actorScope=await readWorld63EquipmentScope(env.XILE_DB,user);
+ if(!actorScope)return reply('当前没有可核验的正式角色。',409);
+ // Only the authenticated account's own committed receipt, in the current
+ // world epoch. Do not project participants, evidence, positions or another case.
+ const saved=await env.XILE_DB.prepare(`SELECT r.command FROM society_receipts r JOIN society_world w
+  ON w.singleton=1 AND r.version<=w.version
+  WHERE r.actor=? AND r.request_id=? AND r.delta=0 AND r.version>(
+   SELECT MAX(m.version) FROM society_receipts m
+   WHERE m.actor='' AND m.command='initial-national-world' AND m.delta=0 AND (
+    (m.version=1 AND m.request_id='national-initial-world.formal.v1') OR
+    (m.version=2 AND m.request_id='national-initial-world.formal.v2')))
+  LIMIT 1`).bind(user,key).first();
+ const command=saved?JSON.parse(saved.command):null;
+ const matched=command?.type==='legal'&&command.op==='report'&&command.request===key&&
+  Number.isSafeInteger(command.number)&&command.number>0;
+ return Response.json({source:'world63-own-scene-report',access:'read-only',actorScope,request:key,
+  status:matched?'recorded':'not-recorded',...(matched?{number:command.number}:{})},{headers});
+}
 
 async function requireInitialized(env,user){
  const authority=await readAuthority(env,user);
@@ -78,6 +105,9 @@ export function world63OwnerEntry(files){
      if(typeof user!=='string')return user;
      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
     }catch{return reply('个人记录暂不可用。',503)}
+   }
+   if(isApi&&url.searchParams.get('feed')===sceneReportFeed){
+    try{return await readSceneReportReceipt(request,env,url)}catch{return unavailable()}
    }
    if(isApi&&request.method==='GET')return read.fetch(request,env);
    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});

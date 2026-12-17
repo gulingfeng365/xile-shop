@@ -806,7 +806,13 @@ export function normalizeMapPoliceDesk(data){
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
 
-export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button}){
+async function readOwnReportReceipt(request){
+ const response=await fetch('/api/world/world63/society?feed=own-scene-report-receipt&request='+encodeURIComponent(request),
+  {credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4500),
+   headers:{'X-Xile-Map-Mode':'national-63'}});
+ return response.ok?await response.json():null
+}
+export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,fetchReportReceipt=readOwnReportReceipt}){
  if(!link||!dialog)return;
  link.textContent='手机';link.setAttribute('aria-label','打开随身手机');
  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls',dialog.id);
@@ -827,7 +833,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
  panel.append(telecom,title,about,status,receipt,choices,scene,desk,refresh);dialog.append(panel);
- let openedScope=null,sequence=0,posting=null,data=null;
+ let openedScope=null,sequence=0,posting=null,data=null,reportAttempt=null;
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
  function render(){
@@ -875,16 +881,26 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   const n=++sequence;clear();render();
   if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
   status.textContent='正在读取正式接警记录…';
+  const attempt=reportAttempt?.scope===openedScope?reportAttempt:null;
+  const proofRead=attempt&&!attempt.recorded?Promise.resolve().then(()=>fetchReportReceipt(attempt.request)).catch(()=>null):null;
   let projected;
   try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
+  const proof=proofRead?await proofRead:null;
   if(!same(n)){
    if(dialog.open&&n===sequence){status.textContent='角色或会话已变化，请重新打开手机。';clear();render()}
    return false
   }
-  if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
-  data=hideReports?{...projected,reports:[]}:projected;
-  status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+  if(attempt&&proof?.source==='world63-own-scene-report'&&proof.access==='read-only'&&proof.status==='recorded'&&
+     proof.actorScope===attempt.scope&&proof.number===attempt.number&&proof.request===attempt.request)attempt.recorded=true;
+  const mine=attempt?.recorded?'本人报案 #'+attempt.number+' 已受理。':'';
+  if(!projected){status.textContent=mine||fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+  const observed=attempt&&!mine&&projected.reports.some(row=>row.number===attempt.number&&row.reported)
+   ?'该事件已受理；尚未查到本人提交回执。':'';
+  data=hideReports?{...projected,reports:[]}:mine?
+   {...projected,reports:projected.reports.map(row=>row.number===attempt.number?{...row,reported:true,canReport:false}:row)}:projected;
+  status.textContent=(mine||observed)?(mine||observed)+(projected.paused?' 正式世界已暂停。':''):
+   projected.paused?'正式世界已暂停，不能提交新请求。':
+    fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
  }
  async function send(command){
@@ -899,10 +915,19 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
     await read('未核对到你当前的步行现场，这次没有提交报案。到场后请刷新重试。',true);
     return
    }
-   const result=await submit(command);
+   let attempt;
+   if(command.op==='report'){
+    const prior=reportAttempt;
+    // An explicit retry of the same unresolved scene report uses its original
+    // request ID. A lost response never causes an automatic second POST.
+    attempt=prior?.scope===openedScope&&prior.number===command.number?prior:
+     {scope:openedScope,number:command.number,request:crypto.randomUUID(),recorded:false};
+    reportAttempt=attempt;
+   }
+   const result=await submit(attempt?{...command,request:attempt.request}:command);
    if(!same(n))return;
-   await read(result?.error||(result?.me?(command.op==='report'?'已提交现场报案，请以事件状态为准。':'请求已提交，回执以接警台记录为准。'):
-    '未确认提交结果，请查看正式记录。'));
+   if(attempt&&result?.me)attempt.recorded=true;
+   await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请刷新正式回执。'));
   }catch{
    if(same(n))await read('未确认提交结果，请查看正式记录。');
   }finally{
@@ -917,7 +942,8 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  link.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
   e.preventDefault();if(dialog.open)return;
-  openedScope=scope();posting=null;dialog.showModal();void read();
+  openedScope=scope();if(reportAttempt?.scope!==openedScope)reportAttempt=null;
+  posting=null;dialog.showModal();void read();
  });
  return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
 }
