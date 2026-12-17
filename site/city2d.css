@@ -473,7 +473,7 @@ body.errand #routeCard{display:none}
 .officeTree span,.officeTree small{display:inline-block;margin:3px;border-radius:5px;padding:4px 8px;background:#edf0e0}
 .onHighway :is(#eyeToggle,#operate){display:none!important}
 .world.onHighway .pin{max-width:calc(100% - 22px);white-space:normal;line-height:1.35;background:#174943;color:#fff2ca}
-#mode+label:has(#motorwayMode){display:block;padding:9px 0;color:#15564b;font-weight:700}
+#travel>#mode+label:has(#motorwayMode){display:block;padding:9px 0;color:#15564b;font-weight:700}
 @media(max-width:760px){
  .world.onHighway #dashboard:not([hidden]){top:94px;width:calc(100% - 16px);flex-wrap:nowrap;justify-content:flex-start;max-height:48px}
  .world.onHighway #dashboard button{padding:3px 7px;flex-shrink:0}
@@ -546,3 +546,12 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
 #inventory #officialMapBackpack button{min-height:44px}
 #tools #pocket{min-height:44px}
+
+#silverBusHud:not([hidden]){position:absolute;z-index:12;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;background:#15473e;color:#fff9e8;border-radius:9px;font-size:13px}
+#silverBusHud button{flex:none;min-height:44px;padding:4px 9px;white-space:nowrap}
+/* One compact mode selector instead of three independent checkboxes. */
+#destinationModes{display:flex;flex-wrap:wrap;gap:5px 8px;margin:0 0 14px;padding:0;border:0;min-width:0}
+#destinationModes legend{font-size:13px;font-weight:700;padding:0;margin-bottom:3px}
+#destinationModes>label{display:flex;align-items:center;gap:4px;min-height:40px;padding:4px 8px;margin:0;border:1px solid #d8dccb;border-radius:10px;font-size:13px;font-weight:650;white-space:nowrap}
+#destinationModes>label:has(:checked){background:#dce8cd;border-color:#6b9569}
+#destinationModes>label:has(:disabled){opacity:.6}

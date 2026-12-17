@@ -1,4 +1,4 @@
-import {createTrafficClock} from './city2d-traffic-clock.js';
+import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {createJournalReader} from './city2d-personal-journal.js';
 import {createWorldSceneClock,renderWorldCalendar} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
@@ -34,6 +34,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
+ let boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -947,6 +948,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
+  let admissionReceived=false;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -955,8 +957,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
+   if(res.status===401){boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
+   if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if((world63ReadOnly||world63OwnerPlay)&&!command){
     npcAgeOrigin=Number.isSafeInteger(result.npcAgeOriginMs)&&result.npcAgeOriginMs>=0?result.npcAgeOriginMs:null;
@@ -1017,7 +1021,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return result
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
-   if(!command){visualReturnScope=null;npcAgeOrigin=null}
+   if(!command){
+    visualReturnScope=null;npcAgeOrigin=null;
+    if(!admissionReceived||!boardingIssue)boardingIssue=departureIssue(503);
+    ambientRoadClock.observe(null,0);
+   }
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
    incident.error(e.message);if(cab.active())cab.error(e.message);
@@ -1074,5 +1082,5 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
   if(!data.me.friends?.[index])sync({type:'introduce',resident:index})
- },live:()=>!world63ReadOnly&&!!data&&!data.paused,day:()=>data?Math.floor(clock()/24):null,hour:()=>data?Math.floor(clock())%24:null}
+ },boardingIssue:()=>boardingIssue,live:()=>!world63ReadOnly&&!!data&&!data.paused,day:()=>data?Math.floor(clock()/24):null,hour:()=>data?Math.floor(clock())%24:null}
 }

@@ -16,9 +16,13 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
 
+const authorityError=code=>['clock-unavailable','clock-behind-state'].includes(code)
+ ?Response.json({code,error:'正式世界时钟异常。'},{status:503,headers}):unavailable();
+
 export async function authorizeWorld63(request,env){
- if(!national||env?.SOCIETY!=='enabled'||!env.XILE_DB?.prepare||!env.WORLD_CLOCK?.fetch)
+ if(!national||env?.SOCIETY!=='enabled'||!env.XILE_DB?.prepare)
   return unavailable();
+ if(!env.WORLD_CLOCK?.fetch)return authorityError('clock-unavailable');
  const token=request.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(sessionCookie))?.slice(sessionCookie.length);
  if(!token)return reply('请先登录官网账号。',401);
  const row=await env.XILE_DB.prepare(`SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id
@@ -26,7 +30,8 @@ export async function authorizeWorld63(request,env){
  return row?.user_id??reply('请先登录官网账号。',401)
 }
 async function readAdmission(env,user,reason,ownerVisualReturn=false){
- const clock=await readClock(env);
+ let clock;
+ try{clock=await readClock(env)}catch{return authorityError('clock-unavailable')}
  const row=await env.XILE_DB.prepare(`SELECT u.id AS uid,b.deposit,b.frozen
   FROM users u LEFT JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`).bind(user).first();
  if(!row||row.uid!==user||
@@ -47,7 +52,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
 async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
-  return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):unavailable();
+  return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
  }
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
@@ -55,7 +60,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  // An older snapshot, invalid state or another change still fails closed.
  if(version>authority.world.version){
   authority=await readAuthority(env,user);
-  if(!authority.ok)return unavailable();
+  if(!authority.ok)return authorityError(authority.code);
  }
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
     !validWorld63(state))

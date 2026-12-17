@@ -148,7 +148,7 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,canDepart=()=>true,atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -273,8 +273,28 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,ca
    if(trip||!confirmed.length||!boardFromHere())return false;
    trip=confirmed.slice();ride();return !!trip;
   };
-  if(enforcePlatforms&&!departureReady()){
-   note(clockReady()?'正式世界暂停或角色尚未启用，可以走到站点，车辆暂不发车。':'正在同步正式世界时钟。只能规划路线，暂不能上车。');
+  const groundBus=['公交','大巴'].includes(first.mode);
+  if(enforcePlatforms&&(groundBus||first.mode==='城际')&&streetBus&&!streetBus.serves(firstLeg)){
+   note('这段线路还没有可搭乘的实车班次；可以导航到站，但不会直接送达。');
+   if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,()=>false);
+   return;
+  }else if(enforcePlatforms&&groundBus&&streetBus){
+   const start=()=>{
+    if(!departureReady()||!atBoardingPoint(firstLeg))return false;
+    dialog.close();return streetBus.wait(firstLeg);
+   };
+   if(!departureReady()){
+    note(boardingIssue());if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,()=>false);
+   }else if(!atBoardingPoint(firstLeg)){
+    note('请先前往 '+firstLeg.from+' 站牌；车辆停稳开门后再上车。');
+    offerWalk(firstLeg,()=>false);
+   }else{
+    note('步行到站后请在地图候车。班车停稳开门时才会显示上车按钮。');
+    btn(panel,'回到地图候车',start).className='primary';
+   }
+   return;
+  }else if(enforcePlatforms&&!departureReady()){
+   note(boardingIssue());
    if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,board);
   }else if(!available.length||!boardFromHere()){
    const mode=first.mode;
@@ -636,6 +656,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,ca
   };
   if(!enforcePlatforms){board();return}
   reset('接驳车');
+  if(streetBus){
+   note('这段接驳尚无可搭乘的实车班次。请选择已开通的银杏路 ↔ 大学路公交，或步行。');
+   return;
+  }
   note(leg.from+' → '+leg.to+'，到目的区域的站牌下车。');
   if(!departureReady()){
    note(clockReady()?'正式世界暂停或角色尚未启用，车辆暂不发车。':'正式时钟未连接，暂不能上车。');
