@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createRegisteredParkingScene} from './world63-registered-parking-scene.mjs';
 import {hash} from './worker.mjs';
 import {isolatedRegisteredParking,registeredParkingFixtureSchema} from './world63-registered-parking-isolated.mjs';
 import {activeDepotTitle} from '../../site/city2d-depot-title.js';
@@ -21,10 +24,10 @@ function mockRequest(token,method='GET',body){
   ...(body?{body:JSON.stringify(body)}:{})
  });
 }
-async function setup(t){
+async function setup(t,path=':memory:'){
  assert.equal(process.env.CITY_NATIONAL,'1');
  const world=region(simulate(0));world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
- const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec('PRAGMA foreign_keys=ON');
+ const db=new DatabaseSync(path);t.after(()=>db.close());db.exec('PRAGMA foreign_keys=ON');
  for(const path of ['database/schema.sql','database/migrations/youdan-bank.sql','database/migrations/city2d-society.sql'])
   db.exec(readFileSync(new URL('../../'+path,import.meta.url),'utf8'));
  db.exec(registeredParkingFixtureSchema);
@@ -46,9 +49,9 @@ async function setup(t){
  }
  const bays=Object.fromEntries(Object.keys(title).map(k=>[k,chooseRegisteredDepotBay(world,title[k]).pickup]));
  let source=null,observed=0;
- const controller=()=>isolatedRegisteredParking({db,world,clock:()=>({...now}),observe:context=>{observed++;return source?.(context)}});
+ const controller=(connection=db)=>isolatedRegisteredParking({db:connection,world,clock:()=>({...now}),observe:context=>{observed++;return source?.(context)}});
  const live=controller();
- const write=(who,op,event,payload={})=>live.apply(mockRequest(token[who],'POST',payload),op,event);
+ const write=(who,op,event,payload={},service=live)=>service.apply(mockRequest(token[who],'POST',payload),op,event);
  const read=(who,svc=live)=>svc.read(mockRequest(token[who]));
  const state=()=>db.prepare('SELECT uid,cid,title,bay,x,y,heading,occupied,motion,rev FROM r74_depot_parking').all().map(r=>({...r}));
  function park(who,alter={}){
@@ -112,4 +115,76 @@ test('only physical departure releases the bay; reload does not recreate an old 
  assert.equal((await f.read('a')).state,'unrecorded');
  f.save('a',{...people.a,caravan:titleFor(1,'埠·00501')});
  assert.equal((await f.read('a')).state,'unrecorded');
+});
+
+test('owner sessions on separate SQLite connections commit the same server-driven depot out-and-back only once',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'registered-parking-scene-'));const path=join(directory,'scene.db');
+ const f=await setup(t,path),second=new DatabaseSync(path),other=f.controller(second);
+ t.after(()=>{second.close();rmSync(directory,{recursive:true,force:true})});
+ // Fixture for an independently persisted, authorized original parking row.
+ // The actual runtime below will not bootstrap the first parking row by itself.
+ const bay=f.bays.a,scope={uid:'a',cid:'cid-a',generation:2,epoch:'national-initial-world.formal.v1',
+  epochAt:when-10000,title:f.title.a.key,city:0,model:0};
+ f.db.prepare('INSERT INTO r74_depot_parking VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+  ...Object.values(scope),bay.key,bay.x,bay.y,bay.heading,1,f.now.motion-40,1);
+ let actor=null,cells=[],dropSpan=false;
+ const scene=createRegisteredParkingScene({db:f.db,world:f.world,clock:()=>f.now,readActor:()=>actor,
+  readOccupancySpan:q=>dropSpan?null:{...q,complete:true,cells}});
+ assert.equal(scene.start({...scope,title:'made-up'}).code,'no-parked-anchor');
+ assert.equal(scene.start({...scope,city:1}).code,'no-parked-anchor');
+ assert.equal(scene.start(scope).code,'no-authoritative-driver-at-door');
+ actor={...scope,...bay.door,motion:f.now.motion,revision:f.now.revision,room:'street',floor:0};
+ assert.equal(scene.start(scope).ok,true);
+ assert.equal(scene.start(scope).code,'scene-in-use');
+ f.set(scene.observe);
+ const tick=(gear=0,exit=false)=>{f.now.motion+=50;return scene.step(scope,{gear,exit})};
+ // The apron access indicates which end has the certified exit to the road.
+ const going=Math.sign((bay.access.x-bay.x)*Math.cos(bay.heading)+(bay.access.y-bay.y)*Math.sin(bay.heading));
+ assert.notEqual(going,0);
+ // A physical footprint blocks the authoritative drive step, including when the endpoint alone looks close.
+ cells=[{x:bay.x+going*53*Math.cos(bay.heading),y:bay.y+going*53*Math.sin(bay.heading),
+  heading:bay.heading,level:'surface',halfLength:3,halfWidth:6}];
+ assert.equal(tick(going).speed,0);
+ assert.equal((await f.read('a2',other)).state,'parked');
+ assert.equal(scene.forget(scope),true);
+ cells=[];actor={...actor,motion:f.now.motion};
+ assert.equal(scene.start(scope).ok,true);
+ assert.equal((await f.write('a','depart','too-soon')).code,'no-trusted-scene');
+ let steps=0,departed=false;
+ while(steps<10){
+  const r=tick(going);assert.equal(r.ok,true,JSON.stringify(r));steps++;
+  if(steps<2)continue;
+  const both=await Promise.all([f.write('a','depart','left-one'),f.write('a2','depart','left-two',{},other)]);
+  if(both.some(x=>x.ok)){
+   assert.equal(both.filter(x=>x.ok).length,1);
+   assert.equal(both.find(x=>!x.ok).code,'wrong-parking-state');
+   departed=true;break;
+  }else for(const x of both)assert.equal(x.code,'vehicle-still-in-bay');
+ }
+ assert.ok(departed,JSON.stringify({bay,going,steps,state:f.state()}));
+ assert.equal((await f.read('a2',other)).state,'departed');
+ for(let i=0;i<steps;i++){const r=tick(-going);assert.equal(r.ok,true,JSON.stringify(r))}
+ for(let i=0;i<3;i++){const r=tick();assert.equal(r.ok,true,JSON.stringify(r))}
+ {const r=tick(0,true);assert.equal(r.ok,true,JSON.stringify(r))}
+ const forged=await f.write('b','park','outside-owner',{...scope,x:bay.x,y:bay.y});
+ assert.equal(forged.code,'no-trusted-scene');
+ const stored=await Promise.all([f.write('a','park','returned-one'),f.write('a2','park','returned-two',{},other)]);
+ assert.equal(stored.filter(x=>x.ok).length,1,JSON.stringify(stored));
+ assert.equal(stored.find(x=>!x.ok).code,'wrong-parking-state');
+ assert.equal((await f.read('a2',other)).state,'parked');
+ assert.equal(f.state()[0].rev,3);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM r74_depot_frames').get().n,2);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM wallet_ledger').get().n,0);
+ assert.equal(f.db.prepare('SELECT SUM(balance) AS sum FROM users').get().sum,3000);
+
+ // After real server ticks to a new terminal park, a fresh scene can claim
+ // its correct pose, but a missing interval invalidates rather than catches up.
+ f.now.motion+=20;actor={...actor,motion:f.now.motion};
+ assert.equal(scene.start(scope).ok,true);
+ dropSpan=true;
+ assert.equal(tick(going).code,'missing-authoritative-span');
+ dropSpan=false;
+ assert.equal(tick(going).ok,false);
+ assert.equal((await f.write('a','depart','fake-catch-up')).code,'no-trusted-scene');
+ assert.equal(f.state()[0].rev,3);
 });
