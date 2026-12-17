@@ -62,25 +62,28 @@ export function isolatedTaxiFixture({env,world,driver,plate,routeId='north-campu
   }catch{return deny('vehicle-not-available')}
   return {ok:true,request,plate,routeId,settlement:'tariff-unconfigured'};
  }
- function pose(d,clock){
+ function pose(d,clock,taxi){
+  const render=(p,phase)=>({...p,phase,plate,shape:taxi.model,bus:false,kind:'taxi',
+   vehicleId:plate,service:routeId});
+
   if(clock.revision!==d.revision||clock.worldMs<d.start)return null;
   const approach=r.legs[1].travel;
   let phase,state;
   if(d.board==null){
    const elapsed=(clock.worldMs-d.start)/50;
    if(elapsed<approach){state='approaching';phase=stop+r.legs[0].travel+stop+elapsed}
-   else return {...compiledPhysicalBusAt(0,r),phase:'at-pickup',plate,modelId:routeId};
+   else return render(compiledPhysicalBusAt(0,r),'at-pickup');
   }else{
    const elapsed=(clock.worldMs-d.board)/50;
-   if(elapsed>=r.legs[0].travel)return {...compiledPhysicalBusAt(stop+r.legs[0].travel,r),phase:'at-destination',plate,modelId:routeId};
+   if(elapsed>=r.legs[0].travel)return render(compiledPhysicalBusAt(stop+r.legs[0].travel,r),'at-destination');
    state='riding';phase=stop+elapsed;
   }
-  return {...compiledPhysicalBusAt(phase,r),phase:state,plate,modelId:routeId};
+  return render(compiledPhysicalBusAt(phase,r),state);
  }
  async function frame(uid,request){
   const a=await authority();if(!a.ok)return null;
   const d=db.prepare('SELECT * FROM dispatch WHERE req=? AND rider=?').get(request,uid);
-  return d&&a.taxi?pose(d,a.clock):null;
+  return d&&a.taxi?pose(d,a.clock,a.taxi):null;
  }
  async function board(uid,request){
   const a=await authority();
@@ -90,7 +93,7 @@ export function isolatedTaxiFixture({env,world,driver,plate,routeId='north-campu
   const d=db.prepare('SELECT * FROM dispatch WHERE req=? AND rider=?').get(request,uid);
   if(!d)return deny('wrong-rider');
   if(d.board!=null)return {ok:true,replay:true,charged:false};
-  const spot=db.prepare('SELECT * FROM location WHERE uid=?').get(uid),v=pose(d,a.clock);
+  const spot=db.prepare('SELECT * FROM location WHERE uid=?').get(uid),v=pose(d,a.clock,a.taxi);
   if(v?.phase!=='at-pickup'||v.atStop!==spot?.station||Math.hypot(v.doorX-spot.x,v.doorY-spot.y)>64)
    return deny('not-at-verified-door');
   if(db.prepare('UPDATE dispatch SET board=? WHERE req=? AND rider=? AND board IS NULL').run(a.clock.worldMs,request,uid).changes!==1)
@@ -103,7 +106,7 @@ export function isolatedTaxiFixture({env,world,driver,plate,routeId='north-campu
   const a=await authority();if(!a.ok)return a;
   if(a.clock.paused)return deny('paused');
   if(!a.taxi)return deny('registered-taxi-unavailable');
-  const d=db.prepare('SELECT * FROM dispatch WHERE req=? AND rider=?').get(request,uid),v=d&&pose(d,a.clock);
+  const d=db.prepare('SELECT * FROM dispatch WHERE req=? AND rider=?').get(request,uid),v=d&&pose(d,a.clock,a.taxi);
   if(v?.phase!=='at-destination')return deny('not-arrived');
   const to=r.stations[1],from=r.stations[0],arrival=d.board+Math.ceil(r.legs[0].travel*50);
   try{
