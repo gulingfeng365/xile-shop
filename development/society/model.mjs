@@ -347,7 +347,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
  else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
  else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person,id);
- else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check);
+ else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check,s.now,p,id);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log);
  else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id);

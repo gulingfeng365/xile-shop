@@ -1,3 +1,4 @@
+import {extraFamilyPlans} from './city2d-family.js';
 import {openCulture} from './city2d-culture.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {national} from './city2d-grid.js';
@@ -115,10 +116,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   const show=(name,info)=>{
    menu(name,(feedback?feedback+'\n':'')+info)
   };
-  const add=(label,op,index)=>{
+  const add=(label,op,index,kinKey)=>{
    const b=button(label,async()=>{
     b.disabled=true;
-    const result=await post({type:'daylife',op,index,day});
+    const result=await post({type:'daylife',op,index,day,kinKey});
     if(!modal.open||!choices.contains(b))return;
     if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
     lifeMenu(section,back,result.me.history[0],result)
@@ -131,17 +132,17 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    if(pos.room==='street'&&Math.hypot(pos.x-coreX-160,pos.y-coreY-200)>78&&Math.hypot(pos.x-coreX-160,pos.y-coreY-200)<2400){
     choices.append(button('走到银杏路家门口',()=>{modal.close();walkTo(coreX+160,coreY+200)}))
    }
-   data.life.family.forEach(({kin,name},i)=>{
-    const q=book.generation===data.life.generation&&book.family?.[i];
-    const [line,action]=familyPlans[i];
+   [...data.life.family,...(data.life.additionalFamily??[])].forEach(({kin,name,key},i)=>{
+    const q=book.generation===data.life.generation&&(key?book.kinContacts?.[key]:book.family?.[i]);
+    const [line,action]=key?extraFamilyPlans[key].plan:familyPlans[i];
     const label=kin+' '+name+' · 亲密 '+(q?.closeness||0);
-    if(!q?.pending&&q?.day!==day)add('打给'+label,'call',i);
+    if(!q?.pending&&q?.day!==day)add('打给'+label,'call',i,key);
     else{
      const text=document.createElement('div');text.className='actionHint';
      text.textContent=label+(q.pending?feedback.endsWith(line)?'':' · '+line:' · 今天已经联系过');choices.append(text);
      if(q.pending){
-      add(action,'visit',i);
-      if(q.pending==='asked')add('约个别的时间','later',i);
+      add(action,'visit',i,key);
+      if(q.pending==='asked')add('约个别的时间','later',i,key);
       add('这次不去了','decline',i)
      }
     }

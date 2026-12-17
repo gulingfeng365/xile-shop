@@ -1,3 +1,4 @@
+import {extendedFamilyKeys,extraFamilyPlans} from '../../site/city2d-family.js';
 import {playerProfile,residentProfile,heightBand} from '../../site/city2d-avatar.js';
 import {habitView} from './habits.mjs';
 import {across,deep,north} from '../../site/city2d-grid.js';
@@ -24,9 +25,20 @@ function family(p,id,now){
   return {kin,name:surname+names[(gen*3+i)%names.length],avatar}
  })
 }
+function additionalFamily(p,id,now){
+ const gen=p.generation||1,owner=playerProfile(id,p.avatar,gen,now);
+ const surname=[...(p.display||'林')][0];
+ return extendedFamilyKeys(id,gen).map(key=>{
+  const {kin,given,ageOffset,gender}=extraFamilyPlans[key];
+  const trait=residentProfile('kin-'+id+'-'+gen+'-'+key,0);
+  const age=Math.max(6,owner.age+ageOffset),[min,max]=heightBand(age);
+  const height=Math.min(max,Math.max(min,Math.round((owner.height*2+trait.height)/3)));
+  return {key,kin,name:surname+given,avatar:{...trait,age,height,gender:gender??trait.gender}}
+ });
+}
 export function incidentView(s,p,id){
  const life={...habitView(p),name:p.display||'林青',generation:p.generation||1,health:p.health??100,fitness:p.fitness??50,
-  family:family(p,id,s.now),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
+  family:family(p,id,s.now),additionalFamily:additionalFamily(p,id,s.now),record:p.recordLife||[],report:p.incident,estatePay:p.estatePay||0};
  const events=[];
  for(const who of Object.values(s.people)){
   const e=who.incident;

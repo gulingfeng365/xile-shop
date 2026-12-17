@@ -6,12 +6,13 @@ import {campusCity,campusAt,centerAt,course,clubs,familyPlans,eventAt,posting} f
 import {localDay} from '../../site/city2d-leisure.js';
 import {atWork} from './attendance.mjs';
 import {recordHobby} from './leisure.mjs';
+import {extendedFamilyKeys,extraFamilyPlans} from '../../site/city2d-family.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {address,resident} from '../../site/city2d-jobs.js';
 
 const valid=(i,n)=>Number.isInteger(i)&&i>=0&&i<n;
 const second=50000;
-export function perform(s,p,a,spot,check,now=s.now,shift=p){
+export function perform(s,p,a,spot,check,now=s.now,shift=p,actorId){
  const day=localDay(now),{op,index}=a;
  check(spot&&!p.tram&&!inCustody(p.armory?.case)&&!(p.knockedOutUntil>now),'请先步行到现场');
  check(a.day===day,'已经过了午夜，请重新查看今天的安排');
@@ -26,12 +27,16 @@ export function perform(s,p,a,spot,check,now=s.now,shift=p){
   return [pay,message]
  };
  if(op==='call'||op==='later'||op==='decline'||op==='visit'){
-  check(valid(index,3),'没有这位亲人');
-  if(book.generation!==(p.generation||1)){
-   book.family=[];book.generation=p.generation||1
+  const generation=p.generation||1,extended=a.kinKey!==undefined;
+  if(extended)check(typeof a.kinKey==='string'&&extendedFamilyKeys(actorId,generation).includes(a.kinKey),'没有这位家庭联系人');
+  else check(valid(index,familyPlans.length),'没有这位亲人');
+  if(book.generation!==generation){
+   book.family=[];book.kinContacts={};book.generation=generation
   }
-  const kin=book.family[index]??={closeness:0};
-  const [question,task,reply,hobby]=familyPlans[index];
+  const legacy=book.family??=[];
+  const contacts=book.kinContacts??={};
+  const kin=extended?(contacts[a.kinKey]??={closeness:0}):(legacy[index]??={closeness:0});
+  const [question,task,reply,hobby]=extended?extraFamilyPlans[a.kinKey].plan:familyPlans[index];
   if(op==='call'){
    check(kin.day!==day&&!kin.pending,'今天已联系过了');
    kin.day=day;kin.pending='asked';
