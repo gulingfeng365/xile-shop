@@ -1,6 +1,6 @@
 import {capture} from './traffic.mjs';
 import {playerProfile} from '../../site/city2d-avatar.js';
-import {activeHobby} from '../../site/city2d-leisure.js';
+import {activeHobby,hobbies} from '../../site/city2d-leisure.js';
 import {confinement,detentionRoom} from '../../site/city2d-law.js';
 import {emotes} from '../../site/city2d-jobs.js';
 import {specialPermit,permitted,fleet,colors,liveries} from '../../site/city2d-fleet.js';
@@ -121,7 +121,10 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
    const index=activeHobby(session,{...p,room},worldMs);
    if(index!=null){
     item.hobby=index;
-    if(session.open)item.joinUntil=session.until
+    if(session.open){
+     item.joinUntil=session.until;
+     if(hobbies[index]?.projects.includes(session.theme))item.hobbyTheme=session.theme
+    }
    }
   }
   if(armory&&!p.vehicle){

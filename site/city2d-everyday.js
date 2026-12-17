@@ -197,9 +197,9 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
  function leisure(back){
   const data=state(),book=data.me.leisure;
   menu('我的闲暇','可以独自练习，也可开放给附近一位玩家。每天每项爱好记录一次练习和一次结伴。');
-  const notify=async(e,op,index)=>{
+  const notify=async(e,op,index,theme)=>{
    const b=e.currentTarget;b.disabled=true;
-   const response=await post({type:'leisure',op,index});
+   const response=await post({type:'leisure',op,index,theme});
    if(!modal.open||!choices.contains(b))return;
    if(!response?.me){body.textContent=response?.error||'稍后再试';b.disabled=false;return}
    modal.close();tell(response.me.history[0])
@@ -209,9 +209,16 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   hobbies.forEach(({name},i)=>{
    const skill=book?.skills[i];
    choices.append(button(name+' · '+(skill?.days||0)+' 天',()=>{
-    menu(name,'今天的主题是《'+project(i,data.now)+'》。已练习 '+(skill?.days||0)+' 天，其中 '+(skill?.together||0)+' 天有旅伴。');
-    choices.append(button('独自练习',e=>notify(e,'solo',i)),
-     button('邀请附近玩家 · 40 秒',e=>notify(e,'host',i)),
+    menu(name,'已练习 '+(skill?.days||0)+' 天，其中 '+(skill?.together||0)+' 天有旅伴。');
+    const label=document.createElement('label'),select=document.createElement('select');
+    label.textContent='练习主题 ';
+    for(const theme of hobbies[i].projects){
+     select.add(new Option(theme,theme));
+    }
+    select.value=project(i,data.now);
+    label.append(select);
+    choices.append(label,button('独自练习',e=>notify(e,'solo',i,select.value)),
+     button('邀请附近玩家 · 40 秒',e=>notify(e,'host',i,select.value)),
      button('换个爱好',()=>leisure(back)))
    }))
   });

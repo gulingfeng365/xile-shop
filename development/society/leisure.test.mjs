@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandbox,guest} from './preview.mjs';
 import {presence} from './presence.mjs';
-import {processWorld} from './worker.mjs';
+import worker,{processWorld} from './worker.mjs';
 import {act,advance,create} from './model.mjs';
 import {hobbies,favorite} from '../../site/city2d-leisure.js';
 import {identity,second,day} from '../../site/city2d-routine.js';
@@ -65,4 +65,46 @@ test('Eight interests, a bounded diary and daily progression without currency in
  }
  assert.equal(s.people.a.leisure.album.length,12);
  for(const q of Object.values(s.people.a.leisure.skills))assert.equal(q.days,3);
+});
+
+test('the host chooses an actual project, and joining after local midnight records the same project',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ let now=10*day-28800000-10000;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50,paused:false});
+ const host=await guest(env.db),visitor=await guest(env.db);
+ const origin='http://127.0.0.1';
+ const url=origin+'/api/world/society';
+ const http=(actor,body)=>worker.fetch(new Request(url,{
+  ...(body?{method:'POST',body:JSON.stringify({type:'leisure',index:0,...body})}:{}),
+  headers:{origin,'content-type':'application/json',cookie:'trial_id='+actor.token}
+ }),env);
+ const ok=async(actor,body)=>{const r=await http(actor,body);assert.equal(r.status,200,await r.clone().text());return r.json()};
+ const {alias}=await presence(env.XILE_DB,host.id,spot,Date.now(),now);
+ const theme=hobbies[0].projects[1],other=hobbies[0].projects[2];
+ assert.equal((await http(host,{op:'host',theme:'并无此主题',request:'hobby-invalid'})).status,409);
+ await ok(host,{op:'host',theme:other,request:'hobby-earlier'});
+ const seen=(await presence(env.XILE_DB,visitor.id,spot,Date.now(),now)).nearby.find(p=>p.alias===alias);
+ assert.equal(seen.hobbyTheme,other);
+ await ok(host,{op:'host',theme,request:'hobby-chosen'});
+ const until=now+40*second;
+ assert.equal(seen.joinUntil,until);
+ now+=20000; // Midnight in the game, not a clock jump for one player.
+ await presence(env.XILE_DB,host.id,spot,Date.now(),now);
+ const before=(await presence(env.XILE_DB,visitor.id,spot,Date.now(),now)).nearby.find(p=>p.alias===alias);
+ assert.equal(before.hobbyTheme,theme);
+ assert.equal(before.skills,undefined);
+ assert.equal(before.album,undefined);
+ const join={op:'join',alias,until,request:'hobby-joining'};
+ assert.equal((await http(visitor,{...join,theme:other})).status,409);
+ const joined=await ok(visitor,{...join,theme});
+ assert.equal(joined.me.leisure.active.theme,theme);
+ assert.match(joined.me.leisure.album[0].line,new RegExp(theme));
+ assert.equal((await ok(visitor,{...join,theme})).replay,true);
+ const act=(await ok(host)).me.leisure;
+ assert.equal(act.active.theme,theme);
+ assert.match(act.album[0].line,new RegExp(theme));
+ assert.equal(act.active.open,false);
+ const after=(await presence(env.XILE_DB,visitor.id,spot,Date.now(),now)).nearby.find(p=>p.alias===alias);
+ assert.equal(after.hobbyTheme,undefined);
+ assert.equal(after.joinUntil,undefined);
 });

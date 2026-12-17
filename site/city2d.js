@@ -3130,7 +3130,7 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
    }else for(const [index,h] of hobbies.entries())offer('单独邀请 · '+h.name,'invite',index)
   }
   if(selected?.peer&&selected.joinUntil&&group==='scene')
-   actions.push({label:'加入旅伴 · '+hobbies[selected.hobby].name,command:{type:'leisure',op:'join',index:selected.hobby,alias:selected.alias,until:selected.joinUntil}});
+   actions.push({label:'加入旅伴 · '+hobbies[selected.hobby].name+(selected.hobbyTheme?'《'+selected.hobbyTheme+'》':''),command:{type:'leisure',op:'join',index:selected.hobby,alias:selected.alias,until:selected.joinUntil,theme:selected.hobbyTheme}});
   if(selected?.worker&&group==='language'){
    const id=selected.id,offer=data.me.social?.[id];
    if(offer?.incoming&&offer.until>data.now){
