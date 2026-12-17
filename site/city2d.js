@@ -26,7 +26,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -3946,16 +3946,25 @@ function startFootSegment(target){
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
- const passable=(i,j)=>walkable(i,j)&&!roadBodies.some(b=>{
+ const occupied=(i,j)=>roadBodies.some(b=>{
   const dx=i-b.x,dy=j-b.y;
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
+ const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
   if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
+ // A bus can sweep over someone standing on a narrow verge. Leave its
+ // expanded envelope by the first swept opening, then retry the same trip
+ // from the real feet. Never loosen either collision map or the door radius.
+ if(occupied(...from)){
+  const lead=outwardFootSegment(from,{walkable,occupied,edgePassable});
+  if(!lead)return null;
+  nav='';path=lead;refresh();return path;
+ }
  const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);
  const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});
  // A continuous short finish avoids snapping to a cell outside the real
