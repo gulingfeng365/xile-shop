@@ -27,7 +27,7 @@ export function createOwnerEquipmentRead({ready,read}){
 // re-enable the preference. An authoritative denial deletes the preference.
 const ownerWalkPreference='xile.world63.super-walk.intent.v1';
 export function createOwnerEquipmentLease({now,hidden,leaseMs=45000,storage=()=>null}){
- let epoch=0,scope=null,generation=null,wanted=false,until=0;
+ let epoch=0,confirmation=0,scope=null,generation=null,wanted=false,until=0;
  const record=()=>{try{return storage()?.getItem(ownerWalkPreference)??null}catch{return null}};
  const save=value=>{try{
   const store=storage();
@@ -39,6 +39,14 @@ export function createOwnerEquipmentLease({now,hidden,leaseMs=45000,storage=()=>
  const valid=()=>!hidden()&&scope!==null&&now()<until;
  return {
   epoch:()=>epoch,suspend,revoke,valid,
+  beginRead:()=>({epoch,confirmation}),
+  // A network/parse failure from an older shared read cannot erase a more
+  // recent positive receipt in the same visible epoch. Explicit denials
+  // still revoke rather than going through this transport-only guard.
+  suspendFailedRead(stamp){
+   if(stamp.epoch!==epoch||stamp.confirmation!==confirmation)return false;
+   suspend();return true;
+  },
   intended:()=>wanted,
   equipped:()=>wanted&&valid(),
   set(value,expected=scope){
@@ -62,7 +70,7 @@ export function createOwnerEquipmentLease({now,hidden,leaseMs=45000,storage=()=>
     wanted=scope===null&&record()===next;
     if(!wanted)save(null)
    }
-   scope=next;generation=life;until=now()+leaseMs;return true
+   scope=next;generation=life;until=now()+leaseMs;confirmation++;return true
   }
  };
 }

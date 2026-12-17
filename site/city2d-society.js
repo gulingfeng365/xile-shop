@@ -995,7 +995,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   let admissionReceived=false;
-  const issuedGearEpoch=ownerLease.epoch();
+  const issuedGearRead=ownerLease.beginRead();
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -1004,6 +1004,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+   if(world63OwnerPlay&&!command&&res.status===403){ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity}
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
@@ -1021,8 +1022,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay){
     if(!command){
      const now=performance.now();
-     if(issuedGearEpoch===ownerLease.epoch()&&!document.hidden){
-      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch)
+     if(issuedGearRead.epoch===ownerLease.epoch()&&!document.hidden){
+      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearRead.epoch)
      }
     }else ownerLease.identity(result.me,result.paused);
    }
@@ -1081,9 +1082,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     visualReturnScope=null;npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
-    if(issuedGearEpoch===ownerLease.epoch()){
-     ownerLease.suspend();ownerEquipmentLastRead=-Infinity
-    }
+    if(ownerLease.suspendFailedRead(issuedGearRead))ownerEquipmentLastRead=-Infinity;
     if(!admissionReceived||!boardingIssue)boardingIssue=departureIssue(503);
     ambientRoadClock.observe(null,0);
    }
@@ -1129,7 +1128,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return ownerEquipmentRead.request();
  }
  const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
-  read:()=>fetch(endpoint,{cache:'no-store',credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}}),
+  read:()=>fetch(endpoint+'?feed=owner-equipment',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500),
+   headers:{'X-Xile-Map-Mode':'national-63'}}),
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){

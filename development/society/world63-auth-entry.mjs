@@ -54,10 +54,16 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
+// Both response shapes consult the same saved player and the same server clock.
+const canEquipOwnerSuperWalk=(env,user,clock,player,enabled)=>enabled===true&&
+ typeof env.XILE_OWNER_UID==='string'&&env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&
+ !clock.paused&&Boolean(player)&&typeof player==='object'&&!Array.isArray(player)&&!player.suspended&&!player.incident;
 async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
+ const equipmentRead=url.searchParams.get('feed')==='owner-equipment';
+ if(equipmentRead&&!ownerSuperWalk)return reply('未开放。',404);
  let authority=await readAuthority(env,user);
  if(!authority.ok){
-  return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
+  return !equipmentRead&&authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
  }
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
@@ -70,7 +76,18 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
     !validWorld63(state))
   return unavailable();
- if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
+ const hasPlayer=Object.hasOwn(state.people??{},user),player=hasPlayer?state.people[user]:null;
+ const superWalk=canEquipOwnerSuperWalk(env,user,authority.clock,player,ownerSuperWalk);
+ if(equipmentRead){
+  // Keep the same signed national snapshot gate, but do not materialize the
+  // city, personal cases, bank ledger, or any inventory for a lease renewal.
+  if(!superWalk)return Response.json({ownerEquipment:[]},{headers});
+  const visualReturnScope=await world63VisualReturnScope(env.XILE_DB,user,player);
+  if(!visualReturnScope)return unavailable();
+  return Response.json({paused:false,visualReturnScope,me:{generation:player.generation??1},
+   ownerEquipment:['super-walk']},{headers});
+ }
+ if(!hasPlayer)return readAdmission(env,user,'new-player',ownerVisualReturn);
  if(url.searchParams.get('feed')==='police')
   return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock,ownerCommunications===true),{headers});
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
@@ -79,7 +96,6 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const projected=view(state,user,focus?.length?focus:[0]);
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.
- const player=state.people[user];
  projected.avatar=playerProfile(user,player.avatar,player.generation,authority.clock.worldMs);
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
@@ -92,9 +108,6 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
- const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
-  env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
-  !projected.me.suspended&&!projected.me.incident;
  return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
   ...(court?{ownCourtReview:court}:{}),
