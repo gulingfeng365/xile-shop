@@ -1,4 +1,5 @@
 /* 喜乐游戏手机。桌面、通讯录与便笺不发出 API 请求。 */
+import {bindPhoneOwnCallReceipt} from './phone-own-call-receipt.js?v=official-call-r1';
 (() => {
   'use strict';
   const by=id=>document.getElementById('phone-'+id);
@@ -6,7 +7,7 @@
   const formatClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const formatDay=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'});
   const contactKey='xile-phone-contacts-v1',noteKey='xile-phone-note-v1';
-  const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom'].map(key=>[key,by(key+'-view')]));
+  const views=Object.fromEntries(['home','lock','contacts','notes','route','telecom','police'].map(key=>[key,by(key+'-view')]));
   const routes={
     map:{title:'街区地图',href:'/',copy:'看看便利店、阅读室、原耽银行和各处公共设施在哪里。'},
     neighbors:{title:'街坊名册',href:'/neighbors',copy:'查看 150 位 NPC 玩家的日程和联系方式。'},
@@ -22,7 +23,7 @@
     carrier:{title:'游戏手机卡',anchor:'carrier'}
   };
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
-  const mainPaths=['home','contacts','notes','telecom','carrier'];
+  const mainPaths=['home','contacts','notes','telecom','carrier','police'];
   let current={app:'home',entry:'handset'},trail=[],locked=false,frame=null,frameReady=false,frameTimer=0,prefill=null,watch=null,frameArea='';
   let telecomEntry='handset',contacts=[];
   function parseUID(raw){
@@ -75,6 +76,7 @@
       by('route-open').href=route.href;by('route-open').textContent='前往'+route.title+' ↗';
       if(by('route-arena'))by('route-arena').hidden=current.app!=='shop';
     }
+    if(key==='police')void ownCall.refresh();else ownCall.clear();
     if(key==='telecom'){
       const spec=entryParts[current.entry]||entryParts.handset;
       by('telecom-title').textContent=spec.title;
@@ -82,10 +84,21 @@
     }
     showRunning();
     if(focus){
-      const selectors={home:'.phone-apps a',lock:'#phone-unlock',contacts:'#phone-contacts-title',notes:'#phone-note-title',route:'#phone-route-title',telecom:'#phone-telecom-title'};
+      const selectors={home:'.phone-apps a',lock:'#phone-unlock',contacts:'#phone-contacts-title',notes:'#phone-note-title',route:'#phone-route-title',telecom:'#phone-telecom-title',police:'#phone-police-title'};
       views[key]?.querySelector(selectors[key])?.focus({preventScroll:true});
     }
   }
+  // A standalone handset has no live map position. It reads the saved
+  // receipt only; any new scene report must be made from the game world.
+  const ownCallActive=()=>!locked&&current.app==='police'&&!document.hidden&&document.hasFocus();
+  const ownCall=bindPhoneOwnCallReceipt({status:by('own-call-status'),result:by('own-call-result'),
+    button:by('own-call-refresh'),active:ownCallActive});
+  const renewOwnCall=()=>{if(ownCallActive())void ownCall.refresh()};
+  document.addEventListener('visibilitychange',()=>{ownCall.clear();renewOwnCall()});
+  window.addEventListener('blur',ownCall.clear);
+  window.addEventListener('focus',renewOwnCall);
+  window.addEventListener('pagehide',ownCall.clear);
+  window.addEventListener('pageshow',e=>{if(e.persisted)renewOwnCall()});
   function stopWatching(){if(watch){watch.disconnect();watch=null;}}
   // Only replace a number we filled ourselves and that has not subsequently been edited.
   // Keep both fields in sync; never redirect a draft, an active call or a manual entry.
@@ -305,6 +318,7 @@
   drawContacts();
   const launch=new URLSearchParams(location.search),selected=launch.get('app'),guestNpc=parseUID(launch.get('npc'));
   if(guestNpc&&['sms','calls'].includes(selected))configure('telecom',selected,guestNpc);
+  else if(selected==='police')configure('police');
   else show(false);
   window.addEventListener('pagehide',event=>{if(!event.persisted)window.clearInterval(clockTimer);});
   window.addEventListener('pageshow',event=>{if(event.persisted){clock();online();}});

@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#1b342d">
   <meta name="description" content="喜乐街区的游戏手机：电话、短信、NPC 通讯录、便笺和街区应用。">
   <title>随身手机｜喜乐街区</title>
-  <link rel="stylesheet" href="/phone.css?v=m39"><script defer src="/neighbors.js?v=47"></script><script defer src="/phone.js?v=47"></script>
+  <link rel="stylesheet" href="/phone.css?v=m39"><script defer src="/neighbors.js?v=47"></script><script type="module" src="/phone.js?v=official-call-r1"></script>
 <link rel="stylesheet" href="/immersion-overlay.css?v=1"><script defer src="/phone-embed.js?v=1"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="phone-page">
@@ -99,6 +99,7 @@
               <a href="/bank" data-app="bank"><span class="phone-app-icon icon-bank" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5zM4 20h16m-13-9v6m5-6v6m5-6v6"/></svg></span>原耽银行</a>
               <a href="/shop#shop" data-app="shop"><span class="phone-app-icon icon-shop" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 10h14v10H5zM3 9l2-5h14l2 5m-9 3v8m-9-11c1.4 2 3 2 4.5 0 1.5 2 3 2 4.5 0 1.5 2 3 2 4.5 0 1.5 2 3 2 4.5 0"/></svg></span>喜乐超市</a>
               <a href="/account#bag" data-app="bag"><span class="phone-app-icon icon-bag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM9 10V6a3 3 0 0 1 6 0v4"/></svg></span>我的背包</a>
+              <a href="?app=police" data-app="police"><span class="phone-app-icon icon-call" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 7 3v5c0 4.4-2.7 7.5-7 10-4.3-2.5-7-5.6-7-10V6zM8 12l3 3 5-5"/></svg></span>警务</a>
             </div>
             <div class="phone-dock" aria-label="常用应用">
               <a href="/telecom?embed=phone#handset" data-app="telecom" data-entry="calls">电话</a>
@@ -140,6 +141,16 @@
             <p id="phone-route-description"></p>
             <a class="phone-button" id="phone-route-open" href="/">进入</a>
             <a id="phone-route-arena" class="phone-primary" href="/shop?zone=arena#shop" hidden>对练区分店 · 居民线上购 ↗</a>
+          </section>
+
+          <section class="phone-view phone-native" id="phone-police-view" aria-labelledby="phone-police-title" hidden>
+            <p class="phone-label">喜乐 · 游戏内接警</p><h2 id="phone-police-title" tabindex="-1">警务</h2>
+            <h3>我的正式接警回执</h3>
+            <p id="phone-own-call-status" role="status"></p>
+            <p id="phone-own-call-result" hidden></p>
+            <div class="phone-actions"><button id="phone-own-call-refresh" type="button">刷新本人回执</button></div>
+            <p>要报案，请回到开放世界，用地图中的随身手机。独立手机不会把上次地图上的位置当作你现在的现场。</p>
+            <a href="/open-world" target="_top">回到开放世界</a>
           </section>
 
           <section class="phone-view phone-telecom" id="phone-telecom-view" aria-labelledby="phone-telecom-title" hidden>
