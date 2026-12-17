@@ -29,3 +29,19 @@ export async function world63VisualReturnScope(db,uid,player,epoch){
   return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
  }catch{return null}
 }
+
+// Exact-SKU gear checks need the same account, reset epoch and life as the
+// map. Read only the verified actor's generation; never create a profile.
+export async function readWorld63EquipmentScope(db,uid){
+ if(typeof uid!=='string'||!uid)return null;
+ const row=await db.prepare(`WITH player(body) AS (
+   SELECT CASE WHEN json_extract(w.body,'$.format')=2 THEN
+    (SELECT e.body FROM society_entities e WHERE e.kind='people' AND e.entity_id=?1)
+   ELSE (SELECT value FROM json_each(w.body,'$.people') WHERE key=?1) END
+   FROM society_world w WHERE w.singleton=1 AND w.version>0
+  )
+  SELECT json_type(body) AS kind,json_type(body,'$.generation') AS generation_type,
+   json_extract(body,'$.generation') AS generation FROM player`).bind(uid).first();
+ if(row?.kind!=='object'||![null,'null','integer'].includes(row.generation_type))return null;
+ return world63VisualReturnScope(db,uid,{generation:row.generation});
+}

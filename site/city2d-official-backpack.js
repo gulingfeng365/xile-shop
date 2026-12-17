@@ -18,7 +18,8 @@ export async function fetchOfficialBackpack({fetcher=fetch,signal,sku=null}={}){
      !Number.isSafeInteger(quantity)||quantity<1)throw new Error('官网背包返回的数据不完整，请重试。');
   ids.add(id);return {id,name,quantity}
  });
- return {items,truncated:d.truncated}
+ if(sku!==null&&(d.truncated||items.some(row=>row.id!==sku)))throw new Error('单件归属记录不完整。');
+ return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{})}
 }
 export function mapBackpackRows(snapshot,products){
  const bag=snapshot?.me?.bag;
@@ -97,27 +98,42 @@ export function createOfficialBackpackUse({fetcher=fetch,makeId=()=>crypto.rando
 
 // A website notebook is a non-consumable, read-only ownership projection.
 // No second map item, grant, game balance write or local privilege is created.
-export function createOfficialNotebook({load=()=>fetchOfficialBackpack({sku:'notes'}),identity,eligible}){
- let holding=null,pending=false,version=0;
- const current=()=>identity();
- function validScope(scope){
-  return typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&scope===current()&&eligible();
+export function createOfficialNotebook({load=signal=>fetchOfficialBackpack({sku:'notes',signal}),
+ identity,eligible,now=()=>performance.now()}){
+ // Security freshness uses elapsed browser time, not the accelerated game clock.
+ let holding=null,pending=null;
+ const validScope=scope=>accountScope(scope)&&scope===identity()&&eligible();
+ const current=()=>holding!==null&&validScope(holding.scope)&&now()<holding.expires;
+ function reset(){
+  holding=null;
+  const old=pending;pending=null;old?.abort.abort();
  }
- function reset(){holding=null;version++}
- async function verify(use=false){
-  if(pending)return false;
-  const id=current();
-  if(!validScope(id)||(use&&holding!==id)){reset();return false}
-  const turn=++version;pending=true;
-  try{
-   const response=await load();
-   if(turn!==version||!validScope(id))return false;
-   const owned=response?.items?.some(row=>row.id==='notes'&&Number.isSafeInteger(row.quantity)&&row.quantity>0);
-   holding=owned?id:null;return owned===true
-  }catch{
-   if(turn===version)holding=null;
-   return false
-  }finally{pending=false}
+ function verify(needsHeld=false){
+  const scope=identity();
+  if(!validScope(scope)||needsHeld&&!current()){reset();return Promise.resolve(false)}
+  if(pending?.scope===scope)return pending.result;
+  if(pending)reset();
+  const run={scope,abort:new AbortController()};pending=run;
+  run.result=(async()=>{
+   try{
+    const response=await load(AbortSignal.any([run.abort.signal,AbortSignal.timeout(4500)]));
+    if(run!==pending)return false;
+    const owned=validScope(scope)&&(!needsHeld||current())&&response?.actorScope===scope&&
+     Array.isArray(response.items)&&response.items.some(row=>row?.id==='notes'&&Number.isSafeInteger(row.quantity)&&row.quantity>0);
+    const acceptedAt=now();
+    holding=owned?{scope,check:acceptedAt+12000,expires:acceptedAt+17000}:null;
+    return owned===true
+   }catch{
+    if(run===pending)holding=null;
+    return false
+   }finally{if(run===pending)pending=null}
+  })();
+  return run.result;
  }
- return {hold:()=>verify(),use:()=>verify(true),current:()=>holding!==null&&validScope(holding),reset}
+ function refreshIfDue(){
+  if(!holding)return null;
+  if(!current()){reset();return null}
+  return now()>=holding.check?verify(true):null
+ }
+ return {hold:()=>verify(),use:()=>verify(true),refreshIfDue,current,reset}
 }
