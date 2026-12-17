@@ -524,7 +524,19 @@ export function installStreetLights(tile,coreBoxes=[]){
  if(tile.key)tile.boxes=boxes.filter(([x,y,w,h])=>!(x===oldX&&y===tile.dy+169&&w===9&&h===20));
  const opaque=[...(tile.boxes??[]),...coreBoxes];
  const overlaps=(x,y,r)=>opaque.some(([a,b,w,h])=>x+r>=a&&x-r<=a+w&&y+r>=b&&y-r<=b+h);
- function admit(x,y,reach,height=54){
+ // The south curb lamp can land on a registered construction-office threshold.
+ // Keep that real door and its walking collision clearance, not a fake waypoint.
+ const constructionDoors=(tile.lots??[]).filter(lot=>lot.sector===9&&tile.stops?.[lot.plotId])
+  .map(lot=>tile.stops[lot.plotId].slice(0,2).map((v,k)=>v-(k?tile.y:tile.x)));
+ const conflictsDoor=(x,y)=>constructionDoors.some(([a,b])=>Math.abs(x-a)<=11&&Math.abs(y-b)<=12);
+ const conflictsOtherEntry=(x,y)=>Object.values(tile.stops??{}).some(([a,b])=>Math.abs(tile.x+x-a)<=11&&Math.abs(tile.y+y-b)<=12);
+ function admit(x,y,reach,height=54,relocated=false){
+  if(conflictsDoor(x,y)){
+   if(!relocated)for(const dx of [26,-26,40,-40]){
+    if(!conflictsOtherEntry(x+dx,y)&&admit(x+dx,y,reach,height,true))return true;
+   }
+   return;
+  }
   if(x<14||x>826||y<14||y>end-12||overlaps(x,y,9)||
      onRoad(tile,tile.x+x,tile.y+y)||tile.footwayRail?.some(clear=>!clear(x,y,13)))return;
   if(tile.water){
@@ -533,7 +545,7 @@ export function installStreetLights(tile,coreBoxes=[]){
   }
   if(tile.place?.canal&&y<108||tile.place?.city===1&&y>679&& !tile.avenue)return;
   if(fixtures.some(p=>Math.hypot(p.x-x,p.y-y)<85))return;
-  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});
+  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});return true;
  }
  if(tile.avenue){
   for(const side of [-1,1])for(const x of side<0?[63,253,592,788]:[97,293,639,804]){

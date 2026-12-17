@@ -290,9 +290,18 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   if(key==='visit'&&n?.plan)return addressBook[n.plan.visit]||addressBook.visit;
   return addressBook[key];
  };
- const from=stop(k),to=stop(k+1);
+ let from=stop(k),to=stop(k+1);
+ // A fixed construction shift cannot imply that the worker reached the
+ // registered building. If the inbound path is physically blocked, keep
+ // their visible day at home; the underlying shift timetable is unchanged.
+ const construction=p.index!=null&&p.firm%12===9&&!inactive&&!cover&&n?.index===p.index;
+ const home=addressBook.home,office=addressBook.office;
+ const inbound=construction&&home.room!==office.room?sidewalk(map,home.at,office.at):null;
+ const noInbound=!!inbound&&!inbound.total;
+ if(noInbound)from=to=home;
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const activity=activityAt(p,k,n,inactive,cover,note,now);
+ const missedWork=noInbound&&k<2;
+ const activity=noInbound?(missedWork?'通勤受阻，留在家中':'在家休息'):activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
@@ -311,7 +320,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip||(k===0?inbound:null))};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
@@ -344,7 +353,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
-  commuting:!cover&&!waiting&&k===0&&p.job!=null,
+  commuting:!cover&&!waiting&&!noInbound&&k===0&&p.job!=null,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
