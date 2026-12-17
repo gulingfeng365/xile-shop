@@ -2222,6 +2222,35 @@
       ],
       "issues": "没有扩展体育联赛、攻击动作或生产参数；这轮是小范围成长链路。",
       "next": "后续接更多真实训练动作时先辨明可重复和共享身体上限。"
+    },
+    {
+      "id": "FREEDOM-SHARK-RESALE-SIGNAL-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "SHARK",
+      "owner": "SHARK",
+      "priority": "P0",
+      "type": "市场与宏观事件分流",
+      "userRequirement": "自由商品交易对社会信号有真实意义，而不让交易重放、重复统计或虚构数字影响经济。",
+      "goal": "用已成交转卖给宏观提供独立、可核验的第二手交易汇总",
+      "scope": "内部游戏事件消费，沿用原统计器和冷归档，不合并成最终消费，不输出私人账号。",
+      "dependencies": [
+        "FREEDOM-SHARK",
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "created": "2026-12-17T06:59:40.878Z",
+      "state": "已验收",
+      "delivery": "SHARK 已提交、隔离核验；未向原外部 Codex 直送。",
+      "commit": "8b9723ac4455bff8a78ada859ae2b7c998b2f227",
+      "pr": null,
+      "branch": "integration/xl-freedom-resale-signals",
+      "acceptance": "隔离 9/9，真实一冷一热两单 125+82=207 独立于两笔原购物。并发不串账、失败可重试、冻结拒写，只读取完整前缀，不动银行。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/8b9723ac4455bff8a78ada859ae2b7c998b2f227",
+        "隔离 9/9，真实一冷一热两单 125+82=207 独立于两笔原购物。并发不串账、失败可重试、冻结拒写，只读取完整前缀，不动银行。"
+      ],
+      "issues": "只有已捕获的隔离凭据；没有生产客流、GDP、物价、公有 API 或自动结算。",
+      "next": "需要消费该信号时用覆盖范围标注，不并入原零售支出口径。"
     }
   ],
   "programmes": {
