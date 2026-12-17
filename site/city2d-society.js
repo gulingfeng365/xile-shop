@@ -695,7 +695,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
       action(box,'提前交接','handover');
      }
-     action(box,work.done?'提前结算 '+Math.floor(work.elapsed*(work.escrow||0)/shiftMs)+' 元':'放弃本班','cancel');
+     const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
+     action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
+     if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{

@@ -306,12 +306,21 @@ export function advance(s,now,observers){
  if(changedWorks||built)snapshot(s);
  return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers;
 }
+function checkDeparture(s,id,p,settling=false){
+ check((settling||!p.work)&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件')
+}
 function leave(s,id,p){
- check(!p.work&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件');
+ checkDeparture(s,id,p);
  if(p.firm!==null){
   const f=s.firms[p.firm];f.staff=f.staff.filter(k=>k!==id)
  }
  p.firm=p.role=null
+}
+function collectFullShift(p,w,job,period,xp){
+ check(w?.done&&w.elapsed===period&&w.escrow===job.pay,'工时、任务或薪资资金不足');
+ const earned=w.escrow;
+ p.xp[p.firm]=xp+1;p.work=null;
+ return earned
 }
 export function act(s,id,a,payout,spot,peers=[]){
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
@@ -510,7 +519,20 @@ export function act(s,id,a,payout,spot,peers=[]){
   if(j.requires)log(s,f.name+' · '+j.title+' 已获任命');
   break
  }
- case 'quit':leave(s,id,p);break;
+ case 'quit':{
+  if(a.settle===true){
+   check(w?.done,'请先完成当前班次任务，或在交接后离职');
+   checkDeparture(s,id,p,true);
+   // Full work keeps its normal experience credit. An early departure uses
+   // the same wage and unused-escrow calculation as ending a shift early.
+   if(w.elapsed===period){
+    delta=collectFullShift(p,w,job,period,xp);
+    message='工资入账 +'+delta;
+   }else [delta,message]=finishShift(s,p,current,job,'cancel',check);
+   message+=' · 已离职';
+  }else message='已离职';
+  leave(s,id,p);break;
+ }
  case 'start':
   check(validFirm(current)&&job&&!w&&!p.assignment,'无法接班');
   check(p.energy>=10,'需要先用餐、休息或接受护理');
@@ -548,8 +570,7 @@ export function act(s,id,a,payout,spot,peers=[]){
   [delta,message]=finishShift(s,p,current,job,a.type,check);
   if(!current.open)leave(s,id,p);break;
  case 'pay':
-  check(w?.done&&w.elapsed===period&&w.escrow===job.pay,'工时、任务或薪资资金不足');
-  delta=w.escrow;p.xp[p.firm]=xp+1;p.work=null;
+  delta=collectFullShift(p,w,job,period,xp);
   message='工资入账 +'+delta;if(!current.open)leave(s,id,p);break;
  case 'takeover':case 'rescue':{
   check(f);const plan=succession(s,a.firm),collective=a.type==='rescue';
