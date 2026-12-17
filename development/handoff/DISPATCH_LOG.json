@@ -1614,6 +1614,24 @@
       "previous": null,
       "evidence": "全国配置下独立 6/6：街区内比价、售罄回退、余额与能量不足不买；三件库存对应 27 元真实 NPC 扣款与摊款，存档读取和收款重放一致。 https://github.com/gulingfeng365/xile-shop/commit/6b990e288231a281e58adb0cfb25892e083ba044",
       "at": "2026-12-17T06:36:35.604Z"
+    },
+    {
+      "id": "2c67564d3bc000e03315239aef4ea0",
+      "by": "SHARK",
+      "task": "FREEDOM-SHARK-LINEAGE-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "隔离 5/5，触屏提交原入口、回到我的，并查到接续日期；重放失败不写，冷归档可读，另一账号看不到。 https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24",
+      "at": "2026-12-17T06:41:51.394Z"
+    },
+    {
+      "id": "2c67564d3bc000e03315239aef4ea1",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-BOOK-REVIEWS-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "实际 Worker／SQLite 2/2；三场桌面／触屏隔离会话复验草稿私密、读者明示发评、别人仅在作品公开时可看。 https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24",
+      "at": "2026-12-17T06:41:51.394Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
