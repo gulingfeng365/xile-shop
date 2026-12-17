@@ -1,0 +1,68 @@
+// Isolated in-world literary shelf; no account identity or financial data leaves it.
+import {genres} from '../../site/city2d-culture.js';
+const DRAFT_LIMIT=6, EDITION_LIMIT=64;
+const text=(value,max,multiline=false)=>{
+ if(typeof value!=='string')return null;
+ const clean=value.replace(/\r\n?/g,'\n').trim();
+ const controls=multiline?/[\x00-\x08\x0b-\x1f\x7f]/:/[\x00-\x1f\x7f]/;
+ return clean&&clean.length<=max&&!controls.test(clean)?clean:null;
+};
+const project=({id,number,genre,title,pen,body,createdAt,publishedAt,revision,rights})=>
+ ({id,number,genre,title,pen,body,createdAt,publishedAt,revision,rights});
+
+export function cultureView(s,actor){
+ const drafts=s.people[actor]?.cultureDrafts??[];
+ const shelf=s.cultureEditions??[];
+ return {
+  drafts:drafts.map(({id,genre,title,pen,body,createdAt,updatedAt,revision})=>{
+   const current=shelf.findLast(e=>e.owner===actor&&e.id===id);
+   return {id,genre,title,pen,body,createdAt,updatedAt,revision,
+    edition:current?{number:current.number,revision:current.revision,active:current.active}:null};
+  }),
+  shelf:shelf.filter(e=>e.active).map(e=>{
+   const {id,...published}=project(e);
+   return published;
+  }).reverse()
+ };
+}
+
+export function cultureAction(s,actor,p,a,check){
+ if(a.op==='save'){
+  const title=text(a.title,48),pen=text(a.pen,20),body=text(a.body,480,true);
+  check(title&&pen&&body&&genres.includes(a.genre),'请填写有效的笔名、标题、体裁和正文');
+  const drafts=p.cultureDrafts??[];
+  if(a.id===undefined){
+   check(drafts.length<DRAFT_LIMIT,'个人手稿册已满');
+   const id=(p.cultureDraftSequence??0)+1;
+   check(Number.isSafeInteger(id),'手稿编号已达上限');
+   p.cultureDraftSequence=id;
+   p.cultureDrafts=[...drafts,{id,title,pen,body,genre:a.genre,createdAt:s.now,updatedAt:s.now,revision:1}];
+   return '手稿已私下保存';
+  }
+  const draft=drafts.find(d=>d.id===a.id);
+  check(draft&&a.revision===draft.revision,'手稿不存在或版本已变化');
+  check(Number.isSafeInteger(draft.revision+1),'手稿版本已达上限');
+  Object.assign(draft,{title,pen,body,genre:a.genre,updatedAt:s.now,revision:draft.revision+1});
+  return '新版手稿已私下保存';
+ }
+ const draft=p.cultureDrafts?.find(d=>d.id===a.id);
+ check(draft,'未找到自己的手稿');
+ const shelf=s.cultureEditions??[];
+ const edition=shelf.findLast(e=>e.owner===actor&&e.id===draft.id);
+ if(a.op==='withdraw'){
+  check(edition?.active&&a.number===edition.number,'上架版本已变化');
+  edition.active=false;edition.withdrawnAt=s.now;
+  return '作品已从阅览架撤下，手稿仍在';
+ }
+ check(a.op==='publish'&&a.confirm==='in-world-original','须确认有权发布，并同意在游戏内公开');
+ check(a.revision===draft.revision,'公开前请查看当前手稿版本');
+ check(!edition||draft.revision>edition.revision,'此版已上架过，请保存新版后再发布');
+ check(shelf.length<EDITION_LIMIT,'隔离阅览架已达到版本容量');
+ const number=(s.cultureEditionSequence??0)+1;
+ check(Number.isSafeInteger(number),'作品编号已达上限');
+ if(edition?.active){edition.active=false;edition.supersededAt=s.now}
+ s.cultureEditionSequence=number;
+ s.cultureEditions=[...shelf,{...project({...draft,number,publishedAt:s.now,rights:'作者声明具有发布权，仅供游戏内阅读'}),
+  owner:actor,active:true}];
+ return '已在游戏内阅览架发布';
+}

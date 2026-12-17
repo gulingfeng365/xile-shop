@@ -1,0 +1,62 @@
+export const genres=['短篇小说','诗歌','随笔','剧本','地方纪事'];
+
+// Only text nodes and native control values ever contain player-authored text.
+export function openCulture({menu,choices,body,modal,state,post,button,back}){
+ const node=(tag,txt)=>Object.assign(document.createElement(tag),{textContent:txt??''});
+ function home(){
+  const data=state()?.culture;
+  if(!data)return back();
+  menu('创作与阅读','私下写作，或用笔名把作品放到游戏内阅览架。');
+  choices.append(button('写新作品',()=>editor()),button('返回场景行动',back));
+  if(data.drafts.length)choices.append(node('h3','我的手稿'));
+  for(const q of data.drafts)choices.append(button(q.title+' · 第 '+q.revision+' 版',()=>editor(q)));
+  choices.append(node('h3','游戏内阅览架'));
+  if(!data.shelf.length)choices.append(node('p','暂时没有作品'));
+  for(const q of data.shelf)choices.append(button(q.title+' · '+q.pen,()=>read(q)));
+ }
+ function read(q){
+  menu(q.title,q.genre+' · '+q.pen+' · 第 '+q.revision+' 版');
+  const excerpt=node('p',q.body);
+  excerpt.style.whiteSpace='pre-wrap';excerpt.style.overflowWrap='anywhere';
+  choices.append(excerpt,node('small',q.rights),button('回到阅览架',home));
+ }
+ function editor(q){
+  menu(q?'编辑手稿':'写新作品','修改只保存到手稿。更新阅览架需要另行确认。');
+  const wrap=(title,input)=>{const label=node('label',title+' ');label.append(input);choices.append(label);return input};
+  const title=wrap('标题',node('input')),pen=wrap('笔名',node('input'));
+  const genre=wrap('体裁',node('select')),excerpt=wrap('正文',node('textarea'));
+  title.value=q?.title??'';title.maxLength=48;pen.value=q?.pen??'';pen.maxLength=20;
+  excerpt.value=q?.body??'';excerpt.maxLength=480;excerpt.rows=5;
+  for(const name of genres){const option=node('option',name);option.value=name;genre.append(option)}
+  genre.value=q?.genre??genres[0];
+  let busy=false;
+  const send=async(button,op,args)=>{
+   if(busy)return;
+   busy=true;button.disabled=true;
+   const res=await post({type:'culture',op,...args});
+   if(!modal.open||!choices.contains(button))return;
+   if(!res?.culture){body.textContent=res?.error??'没有保存，请稍后重试';busy=false;button.disabled=false;return}
+   home();
+  };
+  choices.append(button('保存为私密手稿',e=>send(e.currentTarget,'save',{
+   id:q?.id,revision:q?.revision,title:title.value,pen:pen.value,genre:genre.value,body:excerpt.value
+  })));
+  if(q){
+   if(!q.edition||q.revision>q.edition.revision){
+    const confirmation=wrap('我有权发布已保存的版本，并同意用笔名在游戏内公开',node('input'));confirmation.type='checkbox';
+    const publish=button('发布已保存的版本',e=>{
+     if(title.value!==q.title||pen.value!==q.pen||genre.value!==q.genre||excerpt.value!==q.body){
+      body.textContent='有未保存修改，请先保存手稿再发布。';return
+     }
+     if(confirmation.checked)send(e.currentTarget,'publish',{id:q.id,revision:q.revision,confirm:'in-world-original'});
+    });
+    publish.disabled=true;confirmation.onchange=()=>{publish.disabled=!confirmation.checked};
+    choices.append(publish)
+   }
+   if(q.edition?.active)choices.append(button('从阅览架撤下已发布版本',e=>
+    send(e.currentTarget,'withdraw',{id:q.id,number:q.edition.number})));
+  }
+  choices.append(button('返回创作与阅读',home));
+ }
+ home();
+}
