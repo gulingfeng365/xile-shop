@@ -20,3 +20,10 @@
 - CITY_NATIONAL=1 node --test tools/city2d-depot-bays.test.mjs：旧实现实际 63 城原图车位与外廓 5 项回归。地图几何验收不代表任何 NPC 获得车位使用权。
 - 正式接线至少需要：可信 NPC 身份源（世界纪元内稳定 NPC CID）、不把租车/试用算成私产的既有发行产权 ID、NPC 的真实车位权利与地图重叠登记、可信的世界调度/物理到位证明，另需在隔离 D1 验证触发器和外键。地图修订、产权转移/资格撤销、主动释放或故障归还需有正式原子协调，不能借助删绑定或猜坐标处理。正式状态保存须以服务端为准，浏览器仅看到允许公开的车体和动作。
 - 当前回滚只需放弃/回退候选 commit，无生产记录需要补偿。
+
+## 最先可接一名实际通勤角色，不从临时行人造人
+
+- 宋子涵是确定性正式场景 civic-19（site/city2d-routine.js 的 identity/locate），银行岗位 firm=3, slot=4。工资由 development/society/model.mjs 扣雇主现金、加 s.npcs[19].funds；development/society/storage.mjs 把该记录按 kind='npcs',entity_id='19' 写入 XILE_DB.society_entities，与世界修订在同一事务。该编号是现行场景存续期角色键，不能证明跨重建或代际的永久 CID。
+- site/_worker.js 的 Pages /api/world/npc 名录是独立的 NPC-148 周栗、NPC-150 乔粒、NPC-001 岚见；会话记忆在 XILE_WORLD_DB.xile_npc_turns。未找到将任一 Pages UID 与全国 NPC 的资金记录、登记号或产权可信相连的生产路径，不得按相近名字或编号认作同一人。不得动用真人余额。
+- CITY_NATIONAL=1 node tools/audit-world63-npc-private-car-purchase.mjs 可只读复现：此角色正式模型的初始夹具资金 720，云雀小车和海蓝轿车按现有车行含税、登记和首年保险分别 67,422 与 122,897；两款在本城通过地图几何校验，但没有证据证明该 NPC 有该车位权利，且夹具预算均不够。此数字不是正式存档的实时余额。
+- **下一条可实际验收的开发切片**：在隔离环境为明确选定的持久 NPC 由服务器建立「世界纪元 + 场景记录 + 永续 CID」可信映射，绑定独占且经实图验证的私人/租用车位权利；随后只读评估通勤需求、余额及保留生活预算，使用 fleet.mjs 同城货运站营业/车型资格检查和 quoteCar 正式实时全价。接受订单时，用 worker.mjs 的 society_guard 版本检查和同一个 XILE_DB 批次，将 NPC funds -= quote.total、经销商 += retail、财政 += tax+registration+insurance、真实车行可售库存/发行流水、不可变产权 ID、绑定及一次性请求回执一并提交；不能分数据库补账。测试资金不足、资金版本变化、停业、取消/重试、并发争用位置、付款失败、关闭功能时零写入，以及合法支付、存档重进后同一车辆随 NPC 通勤。现有匿名批次守卫不授权没有真人主体的正式命令，不应由 HTTP 门口假装真人；需要单独受信任调度入口。生产仍缺永续身份映射、正式可售车辆/签发渠道、私有车位权利/几何重叠调度和真实到位路径，暂不提交生产写入。
