@@ -1724,6 +1724,122 @@
       ],
       "issues": "旧暂停范围已更正；非全队暂停，不改变隔离验收或发布授权。",
       "next": "BUILD 走原分支和 PR 继续，无须等小鲨恢复开发。"
+    },
+    {
+      "id": "FREEDOM-LIFE-CULTURE-01",
+      "parent": "XL-FREEDOM-01",
+      "userRequirement": "12月17日12:57续期十小时；沿用开放世界需求，隔离开发，不动建筑或生产。",
+      "goal": "私人手稿、笔名、明确同意后游戏内发布",
+      "team": "LIFE",
+      "owner": "内部：文化子代理 / SHARK验收",
+      "priority": "P1",
+      "type": "开放世界升级",
+      "scope": "场景行动与隔离后端；关闭开关不出现；不接外部平台或资金。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "acceptance": "实际认证持久化及桌面创作、触屏读者，已独立验收。",
+      "created": "2026-12-17T05:04:38.826Z",
+      "state": "已验收",
+      "delivery": "内部子代理实际接收并交结果；未直送原团队 Codex 会话。",
+      "commit": "332bc6cb554599cf43ca225e36357aaacb003229",
+      "pr": null,
+      "evidence": [
+        "实际认证持久化及桌面创作、触屏读者，已独立验收。",
+        "https://github.com/gulingfeng365/xile-shop/commit/332bc6cb554599cf43ca225e36357aaacb003229",
+        "仅合入专项隔离候选。"
+      ],
+      "issues": "出版合同、稿酬、NPC 阅读尚未接通。",
+      "next": "保留现有限制，按共享交接继续其他独立事项。",
+      "branch": "integration/xl-freedom-cultural-shelf"
+    },
+    {
+      "id": "FREEDOM-GEO-RURAL-01",
+      "parent": "XL-FREEDOM-01",
+      "userRequirement": "12月17日12:57续期十小时；沿用开放世界需求，隔离开发，不动建筑或生产。",
+      "goal": "识别乡村实际所属区、作物与首段交通",
+      "team": "GEO",
+      "owner": "内部：乡村生态子代理 / SHARK复验",
+      "priority": "P1",
+      "type": "开放世界升级",
+      "scope": "仅用现有候选空间、生态、年度气候、交通馈线。",
+      "dependencies": [
+        "FREEDOM-GEO"
+      ],
+      "provides": [],
+      "acceptance": "独立复测 6/6；不以候选估算正式供货运力。",
+      "created": "2026-12-17T05:04:38.826Z",
+      "state": "已验收",
+      "delivery": "内部子代理实际接收并交结果；未直送原团队 Codex 会话。",
+      "commit": "127c73303c0ac423836dd61b3ca6d2f916c483c0",
+      "pr": null,
+      "evidence": [
+        "独立复测 6/6；不以候选估算正式供货运力。",
+        "https://github.com/gulingfeng365/xile-shop/commit/127c73303c0ac423836dd61b3ca6d2f916c483c0",
+        "按独立候选验收，不宣称整合。"
+      ],
+      "issues": "生活分支缺 GEO 依赖，保留为独立候选。",
+      "next": "保留现有限制，按共享交接继续其他独立事项。",
+      "branch": "team/freedom-rural-produce-survey-v1"
+    },
+    {
+      "id": "FREEDOM-LIFE-EMPLOYMENT-01",
+      "parent": "XL-FREEDOM-01",
+      "userRequirement": "12月17日12:57续期十小时；沿用开放世界需求，隔离开发，不动建筑或生产。",
+      "goal": "同一次事务结清工资并释放岗位",
+      "team": "LIFE",
+      "owner": "内部：就业子代理 / SHARK验收",
+      "priority": "P1",
+      "type": "开放世界升级",
+      "scope": "完成班次才提供操作；沿用薪资、身份、暂停和银行规则。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "acceptance": "实际会话验证全额、提前、冻结、回滚、重试、新人可获岗位。",
+      "created": "2026-12-17T05:04:38.826Z",
+      "state": "已验收",
+      "delivery": "内部子代理实际接收并交结果；未直送原团队 Codex 会话。",
+      "commit": "ba522531cd30f28cf6e846268df86d4a936de232",
+      "pr": null,
+      "evidence": [
+        "实际会话验证全额、提前、冻结、回滚、重试、新人可获岗位。",
+        "https://github.com/gulingfeng365/xile-shop/commit/ba522531cd30f28cf6e846268df86d4a936de232",
+        "仅合入专项隔离候选。"
+      ],
+      "issues": "就业浏览器尚未做，不改工资公式。",
+      "next": "保留现有限制，按共享交接继续其他独立事项。",
+      "branch": "integration/xl-freedom-employment-and-market"
+    },
+    {
+      "id": "FREEDOM-LIFE-MARKET-01",
+      "parent": "XL-FREEDOM-01",
+      "userRequirement": "12月17日12:57续期十小时；沿用开放世界需求，隔离开发，不动建筑或生产。",
+      "goal": "扩展实物摆摊能力并共用分类",
+      "team": "LIFE",
+      "owner": "内部：商品子代理 / SHARK验收",
+      "priority": "P1",
+      "type": "开放世界升级",
+      "scope": "库存、商铺、摊位与界面同一实物规则；不出售凭证或放宽正式产权。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "acceptance": "全国开关下桌面搭摊、触屏买麦粮，已核余额与库存。",
+      "created": "2026-12-17T05:04:38.826Z",
+      "state": "已验收",
+      "delivery": "内部子代理实际接收并交结果；未直送原团队 Codex 会话。",
+      "commit": "fc4e7e407a52703c245f558f1cab766f4f628f0d",
+      "pr": null,
+      "evidence": [
+        "全国开关下桌面搭摊、触屏买麦粮，已核余额与库存。",
+        "https://github.com/gulingfeng365/xile-shop/commit/fc4e7e407a52703c245f558f1cab766f4f628f0d",
+        "仅合入专项隔离候选。"
+      ],
+      "issues": "不等于任意物品或全国全验。",
+      "next": "保留现有限制，按共享交接继续其他独立事项。",
+      "branch": "integration/xl-freedom-employment-and-market"
     }
   ],
   "programmes": {
