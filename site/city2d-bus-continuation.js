@@ -65,3 +65,35 @@ export function armBusClockRetry(ride,{current,hidden,retry,schedule,cancel}){
  ride.clockRetry=token;
  return true
 }
+
+// Visual continuity only for a brief world-clock outage. A held frame is
+// neither a timetable prediction, a collider, nor proof of a door or seat.
+// Take only buses that really passed the preceding viewport paint filter.
+export const busVisualHoldMs=8000;
+export function createBusVisualContinuity(){
+ let captured=null;
+ const verified=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+ const discard=({world,city,scope,rejected,now})=>!world||!Number.isSafeInteger(city)||city<0||city>=63||rejected||!Number.isFinite(now)||
+  scope!=null&&!verified(scope)||
+  captured&&(world!==captured.world||city!==captured.city||verified(scope)&&scope!==captured.scope||now<captured.now);
+ return {
+  remember(context,painted){
+   if(discard(context)){captured=null;return}
+   if(!Number.isFinite(context.phase))return;
+   if(!verified(context.scope)){captured=null;return}
+   const buses=[];
+   for(const v of painted){
+    if(v?.bus!==true||!v.route||![v.x,v.y].every(Number.isFinite))continue;
+    buses.push(Object.freeze({...v}));
+    if(buses.length>=24)break;
+   }
+   captured={world:context.world,city:context.city,scope:context.scope,now:context.now,buses};
+  },
+  visualOnly(context){
+   if(discard(context)||captured&&context.now-captured.now>=busVisualHoldMs)captured=null;
+   if(!captured||Number.isFinite(context.phase))return [];
+   const opacity=1-(context.now-captured.now)/busVisualHoldMs;
+   return captured.buses.map(bus=>({...bus,opacity}));
+  }
+ }
+}

@@ -4,7 +4,7 @@ import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
-import {layout,roadCenter,roadSignalGround} from './city2d-streets.js';
+import {layout,onRoad,roadCenter,roadSignalGround} from './city2d-streets.js';
 import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
@@ -271,19 +271,27 @@ export function verticalLaneInterpolator(world,from,to){
 // Positions here are distances along an approach relative to the crossing.
 // The projection only materialises lanes within the visible street blocks.
 export function junctionTraffic(){
- const queues=new Map(),diverted=new Map();
- return function apply(cars,rules,time,world){
+ const queues=new Map(),diverted=new Map(),priorRules=new Map();
+ let scope;
+ return function apply(cars,rules,time,world,track=()=>false){
+  if(world!==scope){queues.clear();diverted.clear();priorRules.clear();scope=world}
   for(const [id,until] of diverted)if(time>until)diverted.delete(id);
   const visible=new Map();
   for(const {node,lights,mode} of rules.values()){
    if(mode!=='自动'||queues.has(node.key))visible.set(node.key,{node,lights})
   }
-  for(const key of queues.keys())if(!visible.has(key))queues.delete(key);
+  for(const [key,lanes] of queues)if(!visible.has(key)){
+   const prior=priorRules.get(key);
+   if(prior&&lanes.some(lane=>lane.some(e=>!e.car.bus&&e.pose&&track(e.pose))))visible.set(key,prior);
+   else{queues.delete(key);priorRules.delete(key)}
+  }
   if(!visible.size&&!diverted.size)return cars;
+  const queuedRoutes=new Set();
+  for(const lanes of queues.values())for(const lane of lanes)for(const e of lane)queuedRoutes.add(e.car.route);
   const result=[];
   for(const car of cars){
    if(!car.route){result.push(car);continue}
-   if(diverted.has(car.route))continue;
+   if(diverted.has(car.route)||queuedRoutes.has(car.route))continue;
    const {axis,d}=car;
    const u=axis?'y':'x',v=axis?'x':'y';
    let queued=false;
@@ -308,6 +316,7 @@ export function junctionTraffic(){
   }
   for(const [key,lanes] of queues){
    const {node,lights}=visible.get(key);
+   priorRules.set(key,{node,lights});
    for(const lane of lanes){
     let lead;
     for(const entry of lane){
@@ -321,18 +330,27 @@ export function junctionTraffic(){
      if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
      const room=Math.max(0,limit-entry.pos);
      entry.speed=Math.min(202,entry.speed+300*dt,Math.sqrt(560*room));
-     entry.pos+=Math.min(room,dt*entry.speed);
-     const longitudinal=node[u]+d*entry.pos;
+     const next=entry.pos+Math.min(room,dt*entry.speed);
+     const longitudinal=node[u]+d*next;
      const curve=curvedQueuePose(world,car,longitudinal);
      const pose=curve?{x:curve.x,y:curve.y,angle:curve.angle}:{
       [u]:longitudinal,[v]:node[v]+(axis?-1:1)*d*(car.offset??localLane/2)
      };
-     result.push({...car,...pose,brake:room<35,stopped:false,spin:entry.pos/8});
+     // A queued car's old timetable target is suppressed. Do not erase the
+     // released body at an arbitrary +450 units while it is still in view.
+     // Beyond the old range it may only progress on the physical road.
+     const continued=next<=450||car.bus||!entry.pose||!track(entry.pose)||
+      (axis===0||curve)&&onRoad(world?.at?.(pose.x,pose.y),pose.x,pose.y);
+     if(continued)entry.pos=next;
+     else entry.speed=0;
+     entry.pose={...car,...(continued?pose:entry.pose),brake:!continued||room<35,
+      stopped:false,spin:entry.pos/8};
+     result.push(entry.pose);
      lead=entry
     }
-    while(lane[0]?.pos>450)lane.shift()
+    while(lane[0]?.pos>450&&(lane[0].car.bus||!track(lane[0].pose)))lane.shift()
    }
-   if(!lanes.some(l=>l.length))queues.delete(key)
+   if(!lanes.some(l=>l.length)){queues.delete(key);priorRules.delete(key)}
   }
   return result
  }
