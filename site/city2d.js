@@ -1,7 +1,7 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney,metro2StreetHandoff} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -972,7 +972,11 @@ function interact(preferStall=false){
   else if(k==='counter')daily.counter();
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
+  else if(k==='exit'){
+   const metroName=world63OwnerPlay&&inMetro()&&metro2Stops.includes(metro?.name)?metro.name:null;
+   [x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();
+   tell(metroName?'已从 '+metroName+' A 口到街面。':'回到银杏路。')
+  }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -4804,9 +4808,12 @@ function updateAutomaticMetro(trip){
    .finally(()=>{metro2Busy=false});return
  }
  if(trip.state==='metro-exit'){
-  if(!inMetro()||metro?.name!==trip.to||path.length||near()!=='exit'||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
-  interact();
-  if(!canPlanAtFeet())return;
+  const location=inMetro()?metro?.name:canPlanAtFeet()?'street':null;
+  const handoff=metro2StreetHandoff({trip,history:ticket?.metro2History,location,
+   atExit:!path.length&&near()==='exit',position:{x,y},gate:location==='street'?metroStreetGate(trip.to):null});
+  if(handoff==='wait')return;
+  if(handoff==='exit'){interact();return} // recheck the resulting real street position next tick
+  if(handoff==='cancel'){cancelAutoTrip();tell('当前位置未核对为本次到站的 A 口，已停止后续导航。');return}
   const next=verifyBusConnector(null,{x,y},trip.destination,{walk:walkingStationDistance,
    verifiedLongWalking:trip.longEgress?newLongWalkingBudget():null});
   if(!next||!startAutoWalk(next)){cancelAutoTrip();tell('已出站，但暂时找不到到目的地的步行路线。');return}
