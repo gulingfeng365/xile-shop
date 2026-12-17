@@ -76,6 +76,7 @@ let cab,perspective,trainRide,passage,drawingLandscape=false;
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
@@ -150,7 +151,7 @@ const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
   customer={uid:'NPC-001',name:'岚见',role:'常客',key:'customer'};
 const residents={desk:clerk,manager,customer};
 let talkTo=()=>{};
-let locationId='street',bridgeRide,metro;
+let locationId='street',bridgeRide,metro,bridgeApproach;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
@@ -598,13 +599,27 @@ function subway(tile){
 }
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
- bridgeRide.f=clamp(bridgeRide.f+dir*dt*(running?.53:.31),0,1);
- const pt=bridgePoint(tile,bridgeRide.f);
+ const before=bridgeRide.f;
+ // Retain existing manual bridge operation; a formal route crosses on
+ // the same real-time walking/sprint pace as the adjoining footpaths.
+ const gait=bridgeRide.automatic?footGait({wantsRun:running||down.has('ShiftLeft')||down.has('ShiftRight'),
+  moving:true,outside:true,formal:true,stride,seconds:dt,alreadyRan:frameSprintSeconds}):null;
+ const pt=advanceFootbridge(tile,before,dir,dt,running,gait?.pace);
+ if(gait&&pt.f!==before){
+  wasMoving=true;exerting||=gait.exerting;footPaceThisFrame=gait.pace;
+  if(gait.sprint){sprintedThisFrame=true;frameSprintSeconds+=dt}
+ }
+ bridgeRide.f=pt.f;
  x=pt.x;y=pt.y;phase+=dt*14;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  canvas.dataset.height=Math.round(pt.lift);
- if(bridgeRide.f===0||bridgeRide.f===1){
-  bridgeRide=null;delete canvas.dataset.height;refresh();tell('已从天桥下到对面人行道。')
+ if(pt.done){
+  const continuation=bridgeRide.continuation,marker=bridgeRide.marker;
+  bridgeRide=null;delete canvas.dataset.height;refresh();
+  if(continuation&&marker===waypoint&&pt.f===continuation.end){
+   guideWalkingDestination(continuation.name,continuation.x,continuation.y,{allowBridge:false});return
+  }
+  tell('已从天桥下到人行道。')
  }
 }
 function marketHere(){
@@ -623,7 +638,7 @@ function interact(preferStall=false){
    if(!nearbyPerson){daily.gestures();return}
   }
   if(cab){cab.key('KeyE');return}
-  if(bridgeRide){bridgeRide.dir*=-1;return}
+  if(bridgeRide){bridgeRide.dir*=-1;bridgeRide.continuation=null;if(bridgeRide.marker===waypoint)setWaypoint(null);return}
   if(paused()||path.length)return;
   const event=nearbyAssembly();
   if(event&&preferStall===true){society.open(event.city,0,undefined,12);return}
@@ -2551,6 +2566,7 @@ function frame(t){
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.()}
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
+ updateBridgeApproach(manual);
  transitGuide?.tick({manual});
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
   if(exterior()){
@@ -3576,7 +3592,7 @@ $('routeCard').append(journeyHud);
 // exist, prefer leaving the roadway; intersections remain crossable.
 function startFootSegment(target){
  if(watching)stopWatching();
- const from=[x,y],exactBusPoint=target.exactBusPoint??target.station?.point?.exactBusPoint;
+ const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
  const passable=(i,j)=>walkable(i,j)&&!roadBodies.some(b=>{
@@ -3620,10 +3636,36 @@ function startFootSegment(target){
  if(!next)return null;
  nav='';path=next;refresh();return next
 }
-function guideWalkingDestination(name,u,v){
+function updateBridgeApproach(manual){
+ const queued=bridgeApproach;
+ if(!queued)return;
+ if(manual||queued.marker&&queued.marker!==waypoint){bridgeApproach=null;return}
+ const route=queued.route;
+ if(world.at(x,y)!==route.tile||paused()||document.hidden||!canPlanAtFeet())return;
+ if(!footbridgeEntryReady(route,{x,y},walkable,(a,b,u,v)=>pedestrianVehicleBlocked(roadBodies,a,b,u,v)))return;
+ bridgeApproach=null;transitGuide.cancel();stop();clearInput();
+ const {name,x:u,y:v}=queued.destination;
+ setWaypoint({name,x:u,y:v,walking:true});
+ bridgeRide={tile:route.tile,f:route.begin,dir:route.dir,marker:waypoint,automatic:true,
+  continuation:{name,x:u,y:v,end:1-route.begin}};
+ $('action').textContent='原路返回';tell('正在步行过天桥，下桥后继续前往 '+name+'。')
+}
+function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
- stop();clearInput();
+ stop();clearInput();bridgeApproach=null;
+ const tile=world.at(x,y),destination={name,x:u,y:v};
+ const crossing=allowBridge&&canPlanAtFeet()&&tile===world.at(u,v)?footbridgeRoute(tile,{x,y},destination,{
+  walkable,connection:(from,to)=>walkingConnectionDistance(from,to,{width:world.w,walkable})
+ }):null;
+ if(crossing){
+  transitGuide.cancel();
+  bridgeApproach={route:crossing,destination,marker:null};
+  updateBridgeApproach(false);if(!bridgeApproach)return;
+  const point={x:crossing.entry.x,y:crossing.entry.y,exactFootPoint:true};
+  transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
+  bridgeApproach.marker=waypoint;return;
+ }
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
@@ -3636,7 +3678,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
  suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
- atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<(station.point.exactBusPoint?.15:16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
+ atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
