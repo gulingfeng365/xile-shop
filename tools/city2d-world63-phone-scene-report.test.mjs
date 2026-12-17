@@ -8,6 +8,7 @@ import {world63CutoverRouter} from '../development/society/world63-cutover-route
 import {hash} from '../development/society/worker.mjs';
 import {dualPhaseV1} from '../development/society/world-clock-contract.mjs';
 import {installWorld63Phone,normalizeMapPoliceDesk} from '../site/city2d-pocket.js';
+import {neighborhood} from '../site/city2d-online.js';
 
 const origin='https://map-handle-fixture.invalid',path='/api/world/world63/society',at=1762000000000;
 const viewer='fixture-ordinary',other='fixture-other';
@@ -84,7 +85,7 @@ function handset(t,fixture,{actor,scope,check,submit}){
   close(){this.open=false;this.listeners.close?.()}
  }
  const old=Object.getOwnPropertyDescriptor(globalThis,'document');
- Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:()=>new Node()}});
+ Object.defineProperty(globalThis,'document',{configurable:true,writable:true,value:{createElement:()=>new Node(),getElementById:id=>ids.get(id)??null,hidden:false,addEventListener(){}}});
  t.after(()=>{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document});
  const dialog=new Node(),link=new Node();
  const button=(text,onclick)=>Object.assign(new Node(),{textContent:text,onclick});
@@ -93,7 +94,8 @@ function handset(t,fixture,{actor,scope,check,submit}){
  const buttons=(node,acc=[])=>{if(node?.onclick)acc.push(node);for(const item of node?.children??[])buttons(item,acc);return acc};
  return {dialog,reconcile,open(){link.listeners.click({preventDefault(){}})},scene:()=>ids.get('world63PoliceReports'),
   text:()=>text(ids.get('world63PoliceReports')),reportButtons:()=>buttons(ids.get('world63PoliceReports')),
-  status:()=>ids.get('world63PoliceStatus').textContent};
+  status:()=>ids.get('world63PoliceStatus').textContent,
+  refresh:()=>buttons(dialog).find(el=>el.textContent==='刷新接警记录')};
 }
 async function waitFor(f){
  for(let i=0;i<60;i++){if(f())return;await tick()}
@@ -115,7 +117,7 @@ test('the official ordinary role can open and submit a nearby existing non-viole
  ]);
  assert.doesNotMatch(JSON.stringify(read.reports),/fixture-private|1100|1200|虚构目击叙述/);
  const commands=[];let checks=0;
- const phone=handset(t,f,{actor:()=>viewer,scope:()=>scope,check:async()=>{checks++},submit:async command=>{
+ const phone=handset(t,f,{actor:()=>viewer,scope:()=>scope,check:async()=>{checks++;return true},submit:async command=>{
   commands.push(command);f.preparedReceipt();return {me:{history:[]}}
  }});
  phone.open();await waitFor(()=>phone.reportButtons().length===1);
@@ -144,4 +146,38 @@ test('unregistered/absent views never show report actions and old controls canno
  ui.reconcile();assert.ok(ui.scene().hidden);assert.equal(ui.reportButtons().length,0);
  actor=viewer;f.leaveScene(viewer);ui.open();await waitFor(()=>ui.status().includes('暂无你的接警'));
  assert.ok(ui.scene().hidden);assert.equal(ui.reportButtons().length,0);
+});
+
+test('an acknowledged old position after the same role moves never submits; the report can be refreshed and restored',async t=>{
+ const f=await fixture(),scope=await f.scope(viewer),commands=[];
+ let local={...place,vehicle:false},moveDuringRead=true,ack;
+ const bindings={fetch:(url,options)=>{
+  assert.equal(url,'/api/world/society/presence');assert.equal(options.method,'POST');
+  assert.deepEqual(JSON.parse(options.body),local);
+  const response=()=>Response.json({alias:'fixture-game-presence',nearby:[]});
+  if(!moveDuringRead)return Promise.resolve(response());
+  return new Promise(resolve=>{ack=()=>resolve(response())})
+ },addEventListener(){},setInterval(){return 1}};
+ const old=Object.fromEntries(Object.keys(bindings).map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ t.after(()=>{for(const [key,property] of Object.entries(old)){if(property)Object.defineProperty(globalThis,key,property);else delete globalThis[key]}});
+ for(const [key,value] of Object.entries(bindings))Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
+ let hub;
+ const ui=handset(t,f,{actor:()=>viewer,scope:()=>scope,check:()=>hub.refresh(),
+  submit:async command=>{commands.push(command);f.preparedReceipt();return {me:{history:[]}}}});
+ hub=neighborhood(()=>({...local}),()=>true);
+ ui.open();await waitFor(()=>ui.reportButtons().length===1);
+ const original=ui.reportButtons()[0],pending=original.onclick();
+ assert.equal(typeof ack,'function');
+ local={...local,x:local.x+1000}; // Same identity and street, but no longer at the acknowledged point.
+ ack();await pending;
+ assert.deepEqual(commands,[],'no report can use the previously synchronized point');
+ assert.ok(ui.scene().hidden);assert.equal(ui.reportButtons().length,0);
+ assert.match(ui.status(),/没有提交报案/);
+ assert.equal(ui.refresh().disabled,false);
+ // Return to the verified scene and use the surviving refresh control.
+ local={...place,vehicle:false};moveDuringRead=false;
+ await ui.refresh().onclick();assert.equal(ui.reportButtons().length,1);
+ await ui.reportButtons()[0].onclick();
+ assert.deepEqual(commands,[{type:'legal',op:'report',number:f.actionable}]);
+ assert.equal(ui.reportButtons().length,0);assert.match(ui.text(),/已受理/);
 });

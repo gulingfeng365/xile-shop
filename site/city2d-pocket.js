@@ -871,7 +871,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
    }
   }
  }
- async function read(fallback=''){
+ async function read(fallback='',hideReports=false){
   const n=++sequence;clear();render();
   if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
   status.textContent='正在读取正式接警记录…';
@@ -882,7 +882,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
    return false
   }
   if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
-  data=projected;
+  data=hideReports?{...projected,reports:[]}:projected;
   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
    fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
@@ -892,8 +892,13 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   const token=Symbol();posting=token;render();
   const n=sequence;
   try{
-   await refreshPosition();
+   let confirmed;
+   try{confirmed=await refreshPosition()}catch(error){if(command.op!=='report')throw error}
    if(!same(n))return;
+   if(command.op==='report'&&confirmed!==true){
+    await read('未核对到你当前的步行现场，这次没有提交报案。到场后请刷新重试。',true);
+    return
+   }
    const result=await submit(command);
    if(!same(n))return;
    await read(result?.error||(result?.me?(command.op==='report'?'已提交现场报案，请以事件状态为准。':'请求已提交，回执以接警台记录为准。'):

@@ -21,18 +21,18 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
   request({leave:true},true).catch(()=>{})
  }
  async function refresh(){
-  if(document.hidden){cropFrame=null;leave();return}
+  if(document.hidden){cropFrame=null;leave();return false}
   const sample=position();
   const observingCrop=!!observeCrop?.(sample);
-  if(!enabled()&&!observingCrop){cropFrame=null;leave();return}
-  if(pending)return;
+  if(!enabled()&&!observingCrop){cropFrame=null;leave();return false}
+  if(pending)return false;
   pending=true;
   const ticket=sequence;
   try{
    const response=await request(sample);
-   if(!response.ok){notifyCourt(false);peers.clear();return}
+   if(!response.ok){notifyCourt(false);peers.clear();return false}
    const result=await response.json();
-   if(ticket!==sequence)return;
+   if(ticket!==sequence)return false;
    if(position().room===sample.room){
     if(observingCrop&&result.farmCrop){
      if(!cropFrame||result.farmCrop.worldMs>=cropFrame.worldMs){cropFrame=result.farmCrop;cropRoom=sample.room}
@@ -56,8 +56,14 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
     }
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }
-   for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
-  }catch{notifyCourt(false);peers.clear()}finally{pending=false}
+   for(const key of peers.keys())if(!seen.has(key))peers.delete(key);
+   // For scene-bound commands only: this request must have refreshed the
+   // current position, not an earlier room/position or a skipped heartbeat.
+   const current=position();
+   return !document.hidden&&active&&typeof result.alias==='string'&&result.alias.length>0&&
+    !sample.vehicle&&!current.vehicle&&sample.room===current.room&&
+    Number.isSafeInteger(sample.x)&&Number.isSafeInteger(sample.y)&&sample.x===current.x&&sample.y===current.y
+  }catch{notifyCourt(false);peers.clear();return false}finally{pending=false}
  }
  addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
