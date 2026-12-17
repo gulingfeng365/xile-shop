@@ -33,7 +33,7 @@ export function cartAgent(offer){
   greeting:'我和'+name+'一家，轮流到街上来卖'+item+'。一份 '+price+' 元。',
   reply:offer.story||'菜市场在这条街的西头。今天我在外面看摊。'}
 }
-export function marketCard({city,data,button,card,action,el,dialog,travel,counter,selected}){
+export function marketCard({city,data,button,card,el,dialog,travel,counter,selected}){
  const q=address(city,10);
  const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');
  button(r,'去菜市场',()=>{dialog.close();travel({...q,name:towns[city]+'菜市场'})});
@@ -47,7 +47,18 @@ export function marketCard({city,data,button,card,action,el,dialog,travel,counte
  const stock=Object.entries(data.me.basket||{}).filter(([,n])=>n);
  if(stock.length){
   el(r,'p','菜篮 · '+stock.map(([item,n])=>item+' × '+n).join('、'));
-  action(r,'做一份营养餐','produce',{op:'cook'})
+  const makePicker=label=>{
+   const holder=el(r,'label',label+' '),select=el(holder,'select');
+   for(const [item,n] of stock)el(select,'option',item+' × '+n).value=item;
+   return select
+  };
+  const first=makePicker('食材一'),second=makePicker('食材二');
+  if(stock.length>1&&stock[0][1]<2)second.selectedIndex=1;
+  const cook=button(r,'做一份营养餐',()=>{
+   counter('cook',{ingredients:[first.value,second.value]},'produce')
+  });
+  const update=()=>{cook.disabled=data.paused||(first.value===second.value&&data.me.basket[first.value]<2)};
+  first.onchange=second.onchange=update;update()
  }
  const rel=data.me.marketBonds||{};
  const offers=data.bazaars?.[city]||[];

@@ -480,7 +480,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
-   marketCard({city,data,button,card,action,el,dialog,travel,counter,selected:selectedStand});
+   marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
    if(me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');

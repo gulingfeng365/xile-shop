@@ -28,11 +28,19 @@ function stock(s,row){
 }
 export function produceTrade(s,p,a,spot,check){
  if(a.op==='cook'){
-  const pantry=Object.keys(p.basket||{}).filter(k=>p.basket[k]>0);
-  check(pantry.reduce((sum,k)=>sum+p.basket[k],0)>=2,'需要两份食材');
-  for(let i=0;i<2;i++)p.basket[pantry.find(k=>p.basket[k]>0)]--;
-  p.bag[6]=(p.bag[6]||0)+1;
-  return [0,'做好了一份营养餐，已放入背包']
+  const basket=p.basket??{},chosen=a.ingredients;
+  const stock=Object.keys(basket).filter(k=>Number.isSafeInteger(basket[k])&&basket[k]>0);
+  const first=stock[0],second=basket[first]>1?first:stock[1];
+  const ingredients=chosen===undefined?[first,second]:chosen;
+  check(Array.isArray(ingredients)&&ingredients.length===2&&ingredients.every(k=>typeof k==='string'&&stock.includes(k)),
+   '请选择菜篮中已有的两份食材');
+  const [left,right]=ingredients;
+  check(left!==right||basket[left]>=2,'同一种食材需要两份');
+  const meals=p.bag[6]??0;
+  check(Number.isSafeInteger(meals)&&meals>=0&&meals<Number.MAX_SAFE_INTEGER,'背包无法装入更多营养餐');
+  basket[left]--;basket[right]--;
+  p.bag[6]=meals+1;
+  return [0,'用'+left+'和'+right+'做好了一份营养餐，已放入背包']
  }
  const {city,index}=a;
  check(Number.isInteger(city)&&towns[city]&&Number.isInteger(index)&&counters[index],'摊位不存在');
