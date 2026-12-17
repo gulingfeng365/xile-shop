@@ -311,3 +311,64 @@ export function followLane(tile,u,v,dx,dy){
  }
  return [dx,dy]
 }
+
+// Tree ground clearance uses the final road plan, not the unbent block grid.
+// Allow crowns to shade the road from a real verge; keep roots and their
+// collision footprints out of lanes, curb ramps and marked paths.
+export function roadTreeClear(tile,u,v){
+ const {cy,walk}=layout(tile);
+ if(tile.lake){
+  const loop=[[174,493],[174,213],[532,178],[660,437]];
+  const segments=loop.map(([x,y],i)=>[x,y,...loop[(i+1)%loop.length],27]).concat([
+   [0,440,174,440,25],[840,440,660,437,25],[420,0,420,190,25],
+   [420,720,420,462,25],[420,600,300,637,18]
+  ]);
+  return segments.every(([x,y,a,b,w])=>{
+   const dx=a-x,dy=b-y,f=Math.max(0,Math.min(1,((u-x)*dx+(v-y)*dy)/(dx*dx+dy*dy)));
+   return Math.hypot(u-x-f*dx,v-y-f*dy)>w+18
+  })
+ }
+ // Sample the actual trunk box, including a short safety verge for walkers.
+ for(const a of [u-12,u,u+12])for(const b of [v-13,v,v+5]){
+  if(onRamp(tile,a,b))return false;
+  if(tile.avenue){
+   const {mid,half}=section(tile.avenue,a),spine=tile.network?.spine;
+   if(Math.abs(b-mid)<=half+20||Math.abs(a-420)<=(spine?spineHalf(tile,b)+15:79))return false;
+  }else{
+   const band=tile.place?93:tile.rural?83:91;
+   if(Math.abs(b-cy)<=band)return false;
+   const closed=tile.network?.closed&&tile.network.closed*(b-cy)>0;
+   const edge=tile.network?.spine?spineHalf(tile,b)+15:walk?39:closed?65:tile.place?99:79;
+   const middle=tile.network?.spine||closed?420:roadCenter(tile,b);
+   if(Math.abs(a-middle)<=edge)return false;
+   // Curb-return arcs and striped approach crossings extend past the lanes.
+   if(!walk&&!closed&&!tile.rural&&Math.abs(a-roadCenter(tile,cy))<=98&&Math.abs(b-cy)<=131)return false;
+  }
+ }
+ return true
+}
+
+export function prepareRoadPlantings(tile){
+ const removed=new Set();
+ tile.trees=tile.trees.filter(([u,v])=>{
+  if(roadTreeClear(tile,u,v))return true;
+  removed.add((u-11)+'/'+(v-12));
+  return false
+ });
+ if(removed.size)tile.boxes=tile.boxes.filter(([u,v,w,h])=>
+  !(w===22&&h===16&&removed.has(u+'/'+v)));
+ // The scenic grove was previously drawn separately without regard to the
+ // road or any matching root collider. Admit only valid, distinct roots.
+ if(tile.center&&tile.zone==='forest'){
+  tile.roadPlantedScenery=true;
+  const roots=new Set(tile.trees.map(([u,v])=>u+'/'+v));
+  for(const l of tile.lots)for(let k=0;k<6;k++){
+   const u=l.u-134+k*51,v=l.v-158-k%2*56,key=u+'/'+v;
+   if(roots.has(key)||!roadTreeClear(tile,u,v))continue;
+   roots.add(key);
+   tile.trees.push([u,v,tile.area==='红枫谷'?2:k%2]);
+   tile.boxes.push([u-11,v-12,22,16])
+  }
+ }
+ return tile
+}

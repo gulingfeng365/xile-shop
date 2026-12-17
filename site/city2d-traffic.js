@@ -5,7 +5,7 @@ import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow} from './city2d-boulevard.js';
 import {layout,roadCenter} from './city2d-streets.js';
-import {automobile,transitVehicle} from './city2d-vehicles.js';
+import {automobile,models,transitSize,transitVehicle} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
 const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
@@ -189,4 +189,46 @@ export function junctionTraffic(){
   }
   return result
  }
+}
+
+// Horizontal ground footprint, not the painted roof, shadow or side-view
+// sprite. Share the renderer's dimensions and its exact post-queue pose.
+export function roadVehicleFootprint(v){
+ const angle=v?.angle??0;
+ if(!v||![v.x,v.y,angle].every(Number.isFinite))return null;
+ const [length,width]=v.bus?transitSize['公交']:models[v.shape??v.style]||models.sedan;
+ const halfLength=v.bus?length/2:length,halfWidth=v.bus?width/2:width;
+ return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
+}
+
+const footRadius=7;
+export function pedestrianVehicleBlocked(bodies,x,y,u,v){
+ if(x===u&&y===v)return false;
+ for(const body of bodies){
+  const {x:cx,y:cy,c,s,halfLength,halfWidth}=body;
+  const a=halfLength+footRadius,b=halfWidth+footRadius;
+  const radius=a+b;
+  if(Math.min(x,u)>cx+radius||Math.max(x,u)<cx-radius||
+     Math.min(y,v)>cy+radius||Math.max(y,v)<cy-radius)continue;
+  const px=x-cx,py=y-cy,dx=u-x,dy=v-y;
+  const p=px*c+py*s,q=py*c-px*s,dp=dx*c+dy*s,dq=dy*c-dx*s;
+  const l=a-Math.abs(p),w=b-Math.abs(q);
+  if(l>=0&&w>=0){
+   // A moving vehicle may arrive over a stationary pedestrian, and a
+   // save/entrance can also start inside. Allow an outward step toward a
+   // nearest edge, never toward the engine or out through the far side.
+   if((l<=w+1e-7&&Math.abs(p+dp)>Math.abs(p)+1e-7&&(Math.abs(p)<1e-7||p*dp>=0))||
+      (w<=l+1e-7&&Math.abs(q+dq)>Math.abs(q)+1e-7&&(Math.abs(q)<1e-7||q*dq>=0)))continue;
+   return true;
+  }
+  let first=0,last=1;
+  for(const [z,d,r] of [[p,dp,a],[q,dq,b]]){
+   if(Math.abs(d)<1e-9){if(Math.abs(z)>r){first=2;break}continue}
+   const low=(-r-z)/d,high=(r-z)/d;
+   first=Math.max(first,Math.min(low,high));last=Math.min(last,Math.max(low,high));
+   if(first>last)break
+  }
+  if(first<=last)return true;
+ }
+ return false;
 }

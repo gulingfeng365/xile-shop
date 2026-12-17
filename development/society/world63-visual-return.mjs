@@ -3,9 +3,11 @@ const valid=n=>Number.isSafeInteger(n)&&n>=0;
 // Public local-storage scope, not a credential or a position grant. Bind to
 // the latest formal initialization epoch, authenticated UID and player life.
 export async function world63VisualReturnScope(db,uid,player){
- if(typeof uid!=='string'||!uid||!player||typeof player!=='object')return null;
- const generation=player.generation??1;
- if(!valid(generation)||generation===0)return null;
+ if(typeof uid!=='string'||!uid||player!==null&&(!player||typeof player!=='object'))return null;
+ // Null is the authorized account's pre-character view. Its separate key
+ // must not follow the account into a newly created or inherited character.
+ const generation=player===null?0:player.generation??1;
+ if(!valid(generation)||player!==null&&generation===0)return null;
  try{
   const epoch=await db.prepare(`SELECT request_id,command,world_ms FROM society_receipts
     WHERE actor='' AND delta=0 AND (

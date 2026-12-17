@@ -393,7 +393,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     }
    }
    const plants=b.key?b.trees.slice():trees;
-   if(b.center&&b.zone==='forest')for(const l of b.lots)for(let k=0;k<6;k++)
+   if(b.center&&b.zone==='forest'&&!b.roadPlantedScenery)for(const l of b.lots)for(let k=0;k<6;k++)
     plants.push([l.u-134+k*51,l.v-158-k%2*56,b.area==='红枫谷'?2:k%2]);
    for(const [u,v,p] of plants){
     add(b.x+u,b.y+v,45,102,(i,j)=>{

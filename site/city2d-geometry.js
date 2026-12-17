@@ -1,4 +1,5 @@
-import {coreX,coreY} from './city2d-grid.js';
+import {coreX,coreY,national} from './city2d-grid.js';
+import {roadTreeClear} from './city2d-streets.js';
 import {detention} from './city2d-law.js';
 // Shared geometry for the street artwork, walking and game impacts.
 // The campus gate and bank have separate wall elevations and ground footprints.
@@ -13,7 +14,8 @@ export const coreStops={
  bus:[290,170,'车站','看站牌',[251,73,92,70]],
  bank:[640,520,'银行','查看银行入口',[508,359,264,138]]
 };
-export const trees=[[35,65,1],[46,145,0],[294,52,1],[504,94,0],[788,72,1],[800,148,0],[32,415,1],[26,484,0],[22,357,1],[808,357,0],[775,410,0],[806,453,1],[780,500,2]];
+const coreTrees=[[35,65,1],[46,145,0],[294,52,1],[504,94,0],[788,72,1],[800,148,0],[32,415,1],[26,484,0],[22,357,1],[808,357,0],[775,410,0],[806,453,1],[780,500,2]];
+export const trees=national?coreTrees.filter(([u,v])=>roadTreeClear({},u,v)):coreTrees;
 export const shelves=[[85,103,189,57],[365,106,158,42],[580,106,157,42],[114,282,190,43],[369,246,126,43],[369,382,126,43],[566,332,166,42]];
 export const furniture=[[78,137,178,66],[575,137,178,66],[78,326,178,66],[575,326,178,66],[325,164,190,60]];
 export const shopStaff=[[642,310],[300,420],[500,199]];

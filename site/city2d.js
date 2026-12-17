@@ -52,7 +52,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,responseTraffic,junctionTraffic} from './city2d-traffic.js';
+import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -104,6 +104,7 @@ import {region,simulate,services,width,column,row,originY} from './city2d-region
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
+const visualAdmissionDeadline=world63OwnerPlay?performance.now()+5500:0;
 const world63ScopedPlay=document.body.matches('[data-world63-fixture-play],[data-world63-owner-play]');
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -194,7 +195,8 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
+const paused=()=>world63OwnerPlay&&performance.now()<visualAdmissionDeadline&&
+  (!society||society.visualReturnPending())||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -634,13 +636,20 @@ $('action').onclick=interact;
 $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
   interact()
 }else plan(target())};
+let roadBodies=[];
 function steer(a,b){
   if(!a&&!b)return;
   const [lateral]=rotate(a,b,angle());
   if(lateral)dir=Math.sign(lateral);
   let nx=x+a,ny=y+b;
-  if(walkable(nx,y))x=nx;
-  if(walkable(x,ny))y=ny
+  // One swept test per axis also permits walking along the edge of a bus
+  // instead of getting stuck when moving diagonally.
+  const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
+  const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
+  if(a&&!hitX&&walkable(nx,y))x=nx;
+  const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
+  if(b&&!hitY&&walkable(x,ny))y=ny;
+  if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
 let walkingMarch=0;
 function joinWalk(e){
@@ -925,6 +934,14 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 function draw(t){
+  // Snapshot the actual rendered road actors, not a second clock/queue
+  // simulation. The next movement step tests the same poses as the screen.
+  roadBodies=[];
+  const addRoadBody=v=>{
+   if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
+   const body=roadVehicleFootprint(v);
+   if(body)roadBodies.push(body)
+  };
   const room=roomKey(),observed=society?.officialFarm();
   // Client position chooses only where to draw a private server snapshot.
   const officialCrop=observed?.status==='recorded'&&farmPresenceSite({room,x,y})===observed.site
@@ -1121,6 +1138,7 @@ function draw(t){
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
+    addRoadBody(v);
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
    }
 
@@ -1419,6 +1437,7 @@ function draw(t){
     const shot=combat.shots.get(p.alias);
     const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
     if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
+    if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
      else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
@@ -1460,8 +1479,10 @@ function draw(t){
     cartActor(q)
   }
   const parked=garage.parked;
-  if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500)
+  if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500){
+    addRoadBody({...parked,style:cars[garage.selected][4],angle:parked.heading});
     actors.push({x:parked.x,y:parked.y,draw:()=>motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4],{livery:liveryFor(garage,garage.selected)})});
+  }
 
   let pedestrianPainted=false,occluded=false;
   function drawPlayer(){
@@ -1980,22 +2001,34 @@ let lastTrainFrame=0;
 // payload, game transaction, interior entrance or transport state is restored.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
-let visualChanged=false;
+let visualChanged=false,visualScope=null,lastSafeStreet=null;
 function pausedMapResume(flush=false){
  if(!visualReturn||!world)return;
+ const scope=society?.visualReturnScope()??null;
  const data=society?.tradeSnapshot();
  const pristine=x===coreX+160&&y===coreY+200;
  const stable=!indoor()&&!car&&!cab&&!passage&&!bridgeRide&&!data?.me?.incident&&
   !data?.me?.tram&&!inCustody(data?.me?.armory?.case);
  if(!pristine||!stable||path.length||down.size)visualChanged=true;
- const candidate=visualReturn.observe(data?.paused===true?society.visualReturnScope():null);
+ // Hiding a newly loaded page must not consume its one restore before paint.
+ if(flush&&scope!==visualScope)return;
+ const candidate=visualReturn.observe(scope);
+ if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
  if(candidate&&stable&&!visualChanged&&!flush){
   x=candidate.x;y=candidate.y;lastPaint='';
   visualChanged=true;destinations();refresh();
  }
- if(data?.paused===true&&stable&&visualChanged)visualReturn.remember(Math.round(x),Math.round(y),flush)
+ if(!scope||inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
+ if(stable&&visualChanged){
+  const a=Math.round(x),b=Math.round(y);
+  if(walkable(a,b,0))lastSafeStreet={x:a,y:b};
+ }
+ if(lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,flush)
 }
-if(visualReturn)addEventListener('pagehide',()=>pausedMapResume(true));
+if(visualReturn){
+ addEventListener('pagehide',()=>pausedMapResume(true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pausedMapResume(true)});
+}
 function frame(t){
  pausedMapResume();
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);

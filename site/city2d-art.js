@@ -945,7 +945,7 @@ function scenicGround(block){
           const x=u-145+i*11;line(x,y+15,x-3,y,'#827e37');o(x-3,y,4,8,i%3?'#ffc445':'#ffe578')
         }
       }
-    }else if(block.zone==='forest'){
+    }else if(block.zone==='forest'&&!block.roadPlantedScenery){
       for(let i=0;i<6;i++)tree(u-134+i*51,v-158-i%2*56,block.area==='红枫谷'?2:i%2)
     }
   }

@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+process.env.CITY_NATIONAL='1';
+const [{roadTreeClear,prepareRoadPlantings},{trees,blocker},{simulate,region},{expand},{coreI,coreJ,coreX,coreY,anchors,streetTop}]=await Promise.all([
+ import('../site/city2d-streets.js'),import('../site/city2d-geometry.js'),import('../site/city2d-region.js'),
+ import('../site/city2d-roam.js'),import('../site/city2d-grid.js')
+]);
+const fixtures=[
+ [{dy:0},[100,280],[100,154]],
+ [{dy:160,place:{bend:50}},[500,440],[628,302]],
+ [{dy:160,place:{bend:0,promenade:true}},[420,573],[482,574]],
+ [{dy:160,network:{closed:1}},[420,650],[540,650]],
+ [{dy:160,avenue:{tram:true,edge:0}},[200,360],[200,40]],
+ [{dy:160,avenue:{tram:false,edge:0}},[185,550],[185,70]],
+ [{dy:160,network:{spine:{number:1},edge:1}},[520,390],[660,317]],
+ [{dy:160,rural:true},[90,440],[90,300]],
+ [{dy:160,lake:true},[95,437],[112,510]]
+];
+for(const [options,bad,good] of fixtures){
+ const b={x:0,y:0,trees:[bad,good],boxes:[...([bad,good].map(([u,v])=>[u-11,v-12,22,16])),[70,20,180,54]],...options};
+ assert.equal(roadTreeClear(b,...bad),false,JSON.stringify([options,bad]));
+ assert.equal(roadTreeClear(b,...good),true,JSON.stringify([options,good]));
+ prepareRoadPlantings(b);
+ assert.deepEqual(b.trees,[good]);assert.deepEqual(b.boxes,[[good[0]-11,good[1]-12,22,16],[70,20,180,54]])
+}
+const grove={dy:160,center:true,zone:'forest',area:'红枫谷',lots:[{u:260,v:714}],trees:[],boxes:[]};
+prepareRoadPlantings(grove);
+assert.equal(grove.roadPlantedScenery,true);
+assert.ok(grove.trees.length>0&&grove.trees.length<6);
+assert.equal(grove.trees.length,grove.boxes.length);
+assert.ok(grove.trees.every(([u,v])=>roadTreeClear(grove,u,v)));
+const world=expand(region(simulate(12)),12,()=>{}),marks=new Set();
+let roots=0;
+for(const [i,j] of [[coreI,coreJ],...anchors.flatMap(([i,j])=>[[i,j],[i+1,j],[i-1,j],[i,j+1],[i,j-1],[i+19,j+4],[i-17,j-12]])]){
+ const t=world.at(i*840+1,streetTop(j)+3);
+ if(!t||marks.has(t.key))continue;
+ marks.add(t.key);
+ for(const [u,v] of t.key?t.trees:trees)assert.ok(roadTreeClear(t,u,v),JSON.stringify([i,j,u,v]));
+ roots+=(t.key?t.trees:trees).length
+}
+assert.equal(blocker('street',coreX+22,coreY+357,world,true),undefined);
+assert.equal(blocker('street',coreX+35,coreY+65,world,true),'wood');
+assert.ok(marks.size>=430&&roots>=2300);
+console.log(JSON.stringify({fixtures:fixtures.length,tiles:marks.size,retainedTrees:roots,coreTrees:trees.length}))

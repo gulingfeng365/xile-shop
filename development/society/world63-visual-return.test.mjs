@@ -14,10 +14,16 @@ test('formal map reset and character generation invalidate the actor-scoped visu
  insert(2,'wrong-owner');insert(1);
  const one=await world63VisualReturnScope(D1,'A',{});
  assert.match(one,/^[a-f0-9]{64}$/);
+ const uncreated=await world63VisualReturnScope(D1,'A',null);
+ assert.match(uncreated,/^[a-f0-9]{64}$/);
+ assert.notEqual(uncreated,one);
+ assert.notEqual(await world63VisualReturnScope(D1,'B',null),uncreated);
+ assert.equal(await world63VisualReturnScope(D1,'A',{generation:0}),null);
  assert.notEqual(await world63VisualReturnScope(D1,'B',{}),one);
  assert.notEqual(await world63VisualReturnScope(D1,'A',{generation:2}),one);
  insert(2);
  assert.notEqual(await world63VisualReturnScope(D1,'A',{}),one);
+ assert.notEqual(await world63VisualReturnScope(D1,'A',null),uncreated);
  db.exec("UPDATE society_receipts SET command='wrong' WHERE actor='' AND version=2");
  assert.equal(await world63VisualReturnScope(D1,'A',{}),null)
 });

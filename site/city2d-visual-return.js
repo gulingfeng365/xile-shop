@@ -25,7 +25,7 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
   remember(x,y,force=false){
    if(!active||changed)return false;
    const key=x+'/'+y,at=now();
-   if(key===lastPoint||!force&&at-lastAt<750)return false;
+   if(key===lastPoint||!force&&at-lastAt<250)return false;
    const p={version:1,mode:'national-63',scene:'street',x,y};
    if(!validPoint(p))return false;
    try{

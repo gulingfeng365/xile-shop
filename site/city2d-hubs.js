@@ -215,7 +215,14 @@ export function railPlantings(tile){
    const p=r.project(tile.x+u,tile.y+v);
    return Math.abs(p.cross)>154+margin||!surface.some(([a,b])=>p.at>=a-margin&&p.at<=b+margin)
   };
-  tile.trees=tile.trees.filter(([u,v])=>clear(u,v,42));
+  const removed=wide?new Set():null;
+  tile.trees=tile.trees.filter(([u,v])=>{
+   if(clear(u,v,42))return true;
+   if(removed)removed.add((u-11)+'/'+(v-12));
+   return false
+  });
+  if(removed?.size&&tile.key)tile.boxes=tile.boxes.filter(([u,v,w,h])=>
+   !(w===22&&h===16&&removed.has(u+'/'+v)));
   if(!tile.key||tile.avenue||tile.lake)continue;
   // A bench or lamp must not survive as an invisible collision on the track.
   tile.boxes=tile.boxes.filter(([u,v,w,h])=>{

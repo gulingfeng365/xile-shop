@@ -25,7 +25,7 @@ export async function authorizeWorld63(request,env){
     WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(token),new Date().toISOString()).first();
  return row?.user_id??reply('请先登录官网账号。',401)
 }
-async function readAdmission(env,user,reason){
+async function readAdmission(env,user,reason,ownerVisualReturn=false){
  const clock=await readClock(env);
  const row=await env.XILE_DB.prepare(`SELECT u.id AS uid,b.deposit,b.frozen
   FROM users u LEFT JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`).bind(user).first();
@@ -34,7 +34,10 @@ async function readAdmission(env,user,reason){
   return unavailable();
  // Existing login is authority; this branch neither creates a game character
  // nor reads a legacy save to populate one. Missing bank is not zero balance.
+ const visualReturnScope=ownerVisualReturn&&reason==='new-player'&&clock.paused
+  ?await world63VisualReturnScope(env.XILE_DB,user,null):null;
  return Response.json({admission:reason,readOnly:true,preview:false,now:clock.worldMs,paused:clock.paused,
+  ...(visualReturnScope?{visualReturnScope}:{}),
   trafficClock:{worldMs:clock.worldMs,paused:clock.paused},
   ...(clock.calendar?{calendar:clock.calendar}:{}),
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
@@ -56,7 +59,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
     !validWorld63(state))
   return unavailable();
- if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player');
+ if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.

@@ -33,7 +33,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
- let officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null;
+ let officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay;
  const ambientRoadClock=createTrafficClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const journal=world63OwnerPlay?createJournalReader((path,options)=>fetch(path,options)):null;
@@ -954,7 +954,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock))ambientRoadClock.observe(result.trafficClock,performance.now());
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
-    journal?.reset();data=null;officialFarm=null;visualReturnScope=null;
+    journal?.reset();data=null;officialFarm=null;
+    visualReturnScope=world63OwnerPlay&&result.paused===true?result.visualReturnScope??null:null;
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
@@ -967,7 +968,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
+   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.paused===true?result.visualReturnScope??null:null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -1005,7 +1006,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    incident.error(e.message);if(cab.active())cab.error(e.message);
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
    return {error:notice.textContent}
-  }finally{busy=false;if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}}
+  }finally{if(!command)visualReturnPending=false;busy=false;if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}}
  }
  function open(c,k,index,section=1,stand){
   journal?.reset();
@@ -1031,7 +1032,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(data?.me.incident&&!document.hidden){sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
- setInterval(()=>{if(data&&!document.hidden&&!dialog.open&&!data.me.work&&!data.me.assignment)sync()},30000);
+ setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&!data?.me?.work&&!data?.me?.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  let nextStride=0,desired=false;
  function exert(running){
@@ -1046,7 +1047,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,
+ return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,visualReturnPending:()=>visualReturnPending,communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})
