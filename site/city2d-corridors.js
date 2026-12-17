@@ -74,7 +74,7 @@ export function shapeAvenue(tile,i,j,road,interchange=false,spine=false){
  const id=tile.key;
  const north=pavement(tram,-1),south=pavement(tram,1);
  const bus=interchange?668:spine?234:308;
- add('stop'+id,bus,north,station?.name||'公交站','选择线路',[bus-38,north-58,73,45]);
+ add('stop'+id,bus,north,station?.name||'公交站','查看公交站牌',[bus-38,north-58,73,45]);
  if(bridge){
   add('skyN-'+id,82,north,'天桥北梯','过天桥到南侧',[64,north-74,171,89]);
   add('skyS-'+id,82,south,'天桥南梯','过天桥到北侧',[64,south-68,171,89])

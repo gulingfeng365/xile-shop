@@ -48,6 +48,19 @@ export function lakePace(footing,trained){
  return footing?.kind==='shore'?.62:footing?.kind==='deep'?(trained===true?.74:trained===false?.40:.50):1
 }
 
+export const suppressPassByPrompt=(stop,{official,outside,manual})=>
+ official&&outside&&manual&&(stop==='bus'||typeof stop==='string'&&stop.startsWith('stop'));
+
+// Empty physical path segments (e.g. while avoiding a passing vehicle) do
+// not end the still-owned walking destination in the HUD.
+export const hasWalkingGuide=(official,marker)=>
+ !!(official&&marker?.transit&&marker.mode==='步行');
+export function walkingRouteHint({official,marker,pathLength,namedPath,localHint}){
+ return hasWalkingGuide(official,marker)||pathLength&&!namedPath
+  ?official?'可切换跑步或慢走，也可手动接管。':'点击停下或手动转向。'
+  :localHint
+}
+
 export function blocker(room,x,y,world,walking=false,manualLake=false){
  if(room==='street'){
   if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return 'stone';
@@ -60,8 +73,14 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
    const [cx,cy,rx,ry]=national&&tile.lake?parkLakeSurface:tile.water;
    if(((u-cx)/rx)**2+((v-cy)/ry)**2<1&&!(manualLake&&national&&tile.lake))return 'water';
   }
-  const box=tile.boxes.find(b=>inside(u,v,b,walking?8:0));
-  if(box)return box[2]>100?'stone':box[2]<=24&&box[3]<=16?'wood':'metal';
+  const box=tile.boxes.find(b=>{
+   // The rectangular route board is overhead: a pedestrian shares ground
+   // only with the painted pole base. Keep the original survey rectangle
+   // for relocation, pointer picking and all non-foot collision consumers.
+   const footprint=walking&&b[4]==='bus-sign'?[b[0]+20,b[1]+40,6,4]:b;
+   return inside(u,v,footprint,walking?8:0)
+  });
+  if(box)return box[4]==='bus-sign'?'metal':box[2]>100?'stone':box[2]<=24&&box[3]<=16?'wood':'metal';
   return;
  }
  if(room.startsWith('detention-'))return inside(x,y,detention.hall)?undefined:'metal';

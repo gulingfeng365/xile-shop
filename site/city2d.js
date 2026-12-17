@@ -50,7 +50,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {southFronts,blocker,lakeFooting,lakePace,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -353,15 +353,15 @@ function destinations(){
   }
 }
 function refresh(){
-  const k=near(),point=nav||target();
-  $('step').textContent=path.length&&!nav?'地图标记':locNames[point];
+  const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);
+  $('step').textContent=guiding?waypoint.name:(path.length&&!nav?'地图标记':locNames[point]);
   const tile=world.at(x,y);
   $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
-  if(world63OwnerPlay)$('routeCard').toggleAttribute('data-active-guide',!!(path.length||car));
-  $('routeMode').textContent=path.length?'正在步行':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
-  $('routeIntro').textContent=path.length&&!nav?(world63OwnerPlay?'可切换跑步或慢走，也可手动接管。':'点击停下或手动转向。'):guideLines[point];
+  if(world63OwnerPlay)$('routeCard').toggleAttribute('data-active-guide',!!(path.length||guiding||car));
+  $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
+  $('routeIntro').textContent=walkingRouteHint({official:world63OwnerPlay,marker:waypoint,pathLength:path.length,namedPath:nav,localHint:guideLines[point]});
   $('guide').disabled=false;
-  $('guide').textContent=path.length?'停下':point===k?'互动':'带路';
+  $('guide').textContent=path.length||guiding?'停下':point===k?'互动':'带路';
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
   const action=$('action');delete action.dataset.roadInspection;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
@@ -647,7 +647,9 @@ function interact(preferStall=false){
 }
 
 $('action').onclick=interact;
-$('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){transitGuide?.cancel();stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
+$('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||hasWalkingGuide(world63OwnerPlay,waypoint)){
+  if(!cancelAutoTrip())transitGuide?.cancel();stop();tell('已停止步行导航。')
+}else if(near()===target()){
   interact()
 }else plan(target())};
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
@@ -1017,7 +1019,9 @@ function update(dt){
   const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;noteStep();
   if(old!==local())destinations();
   if(old!==local()||before!==k||canvas.dataset.location!==here()) {
-    refresh();if(!path.length&&!car)tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
+    refresh();
+    if(!path.length&&!car&&!suppressPassByPrompt(k,{official:world63OwnerPlay,outside:!indoor(),manual:!!(a||b)}))
+     tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
   }
   const waterHere=manualLakeFooting();
   if(waterHere)canvas.dataset.water=waterHere.kind;else delete canvas.dataset.water;
@@ -3427,7 +3431,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  walkActive:next=>path===next&&next.length>0,
  stopWalk:next=>{if(path===next)stop()},
  setMarker:setWaypoint,
- clearMarker:marker=>{if(waypoint===marker)setWaypoint(null)},
+ clearMarker:marker=>{if(waypoint===marker){setWaypoint(null);refresh()}},
  publish:update=>{
   journeyHud.hidden=!update;
   if(!update)return;

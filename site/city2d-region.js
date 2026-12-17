@@ -154,8 +154,8 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   }
   const sy=block.lake?628:dy+189;
   const stopX=spine?242:300+Math.min(0,placeInfo?.bend||0);
-  block.boxes.push([stopX-18,sy-43,48,43]);
-  place('stop'+key,stopX,sy+20,'公交站','选择线路',[stopX-18,sy-43,48,43]);
+  block.boxes.push([stopX-18,sy-43,48,43,'bus-sign']);
+  place('stop'+key,stopX,sy+20,'公交站','查看公交站牌',[stopX-18,sy-43,48,43]);
   if(spine)block.trees=block.trees.filter(([u])=>u>=12&&u<=828);
   for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
   return block
