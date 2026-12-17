@@ -33,7 +33,7 @@ export function routeEdges(a,b){
  return list
 }
 
-export function motorway(x,y,destination){
+export function motorway(x,y,destination,{surveyOnly=false}={}){
  const from=nearestSeat(x,y),steps=routeEdges(from,destination);
  if(!steps.length)return;
  const line=[];
@@ -42,7 +42,7 @@ export function motorway(x,y,destination){
   if(last&&Math.hypot(a-last.a,b-last.b)<3)return;
   line.push({a,b,edge})
  }
- add(project(x,y),steps[0]);
+ if(!surveyOnly)add(project(x,y),steps[0]);
  for(const step of steps){
   const {level,path}=alignments.get(step.id);
   step.level=level;
@@ -252,4 +252,20 @@ export function stopPanel(root,choose){
    b.onclick=()=>choose(op);strip.append(b)
   }
  }
+}
+
+// Only the short connection to the nearest surveyed entry may enter the
+// ribbon. The national graph alone does not prove a drivable local ramp.
+export function verifiedRoadMouth(route,position,sweptClear,{maxDistance=64}={}){
+ if(!route?.steps?.length||typeof route.point!=='function')return {state:'no-road'};
+ // Surveyed on the formal Joy City → Yunbu eastbound lane (T0087).
+ // If the permanent road geometry changes, fall back to the real first point.
+ const surveyed=route.from===0&&route.destination===1&&route.steps[0].id==='T0087'&&route.length>704?route.point(680,route.side):null;
+ const at=surveyed&&Math.hypot(surveyed.x-7894119.913,surveyed.y-8349506.093)<.5?680:0;
+ const target=route.point(at,route.side);
+ if(![target?.x,target?.y,target?.heading,position?.x,position?.y,position?.heading].every(Number.isFinite))return {state:'no-entry'};
+ if(Math.hypot(target.x-position.x,target.y-position.y)>maxDistance)return {state:'before-entry',target,at};
+ const lead=route.point(Math.min(route.length,at+24),route.side);
+ if(Math.cos(target.heading-position.heading)<.5||!sweptClear(position,target)||!sweptClear(target,lead))return {state:'blocked-entry',target,at};
+ return {state:'ready',target,at};
 }
