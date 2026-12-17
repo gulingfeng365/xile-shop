@@ -222,3 +222,52 @@ test('no 63-city bundle ships the retired local station feature',async()=>{
   }
  }
 });
+
+test('read the same legacy moving ticket without a new seat and never identify it as a shown world63 bus',
+ {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
+ const h=fixture(t),actor='legacy-account-with-saved-ticket';
+ const listed=await h.opened(actor);
+ const quote=listed.choices.sq[0];
+ const placed=await h.old(h.ask(actor,reserve([quote])));
+ assert.equal(placed.status,201);
+ const movingAt=quote.departure+1;
+ h.db.prepare('UPDATE xile_world_now SET world_ms=?').run(movingAt);
+ const snapshot=()=>{
+  const tickets=h.db.prepare('SELECT * FROM xile_transit_ticket').all();
+  const seats=h.db.prepare('SELECT * FROM xile_transit_seat').all();
+  return {tickets,seats}
+ };
+ const before=snapshot(),one=await h.opened(actor),reloaded=await h.opened(actor);
+ assert.deepEqual(reloaded.active,one.active);
+ assert.equal(one.active.id,placed.ticket);
+ assert.equal(one.active.state,'moving');
+ assert.equal(one.active.legs[0].id,quote.id);
+ assert.equal(one.stops[one.active.legs[0].from],'银杏路');
+ assert.equal((await h.opened('different-account')).active,null);
+ for(const key of ['roleId','generation','vehicleId','boardingProof','motionProtocol'])
+  assert.equal(Object.hasOwn(one.active,key),false,key+' must not be inferred');
+ assert.deepEqual(snapshot(),before,'continuing to read cannot buy a new ticket or seats');
+
+ const [{region,simulate},{expand},{streetStops},{compilePhysicalBus,silverRightBus,silverRightRunAt}]=await Promise.all([
+  import('../../../site/city2d-region.js'),import('../../../site/city2d-roam.js'),import('../../../site/city2d-geometry.js'),
+  import('../../../site/city2d-physical-bus.js')
+ ]);
+ const world=region(simulate(0));world.at(...streetStops.home.slice(0,2)).stops={...streetStops};expand(world,0,()=>{});
+ const run=compilePhysicalBus(world,silverRightBus);
+ assert.ok(run);
+ const official=silverRightRunAt(movingAt/50,run);assert.ok(official?.groundRevision&&official?.vehicleId);
+ assert.notEqual(quote.id,official.vehicleId);
+ assert.notEqual(quote.line,official.route);
+ assert.notEqual(one.active.id,official.vehicleId);
+ // The first place is now exactly the same label; matching it still cannot
+ // be an authorization to use a seat in this quite different actual run.
+ const sameName=silverRightRunAt(1,run);
+ assert.equal(sameName.atStop,'银杏路');
+ assert.notEqual(one.active.legs[0].departure,sameName.arrivalPhase);
+ h.db.prepare('UPDATE xile_world_now SET world_ms=?').run(quote.arrival);
+ const timeOnly=await h.opened(actor);
+ assert.equal(timeOnly.active,null);
+ assert.equal(timeOnly.history[0].id,placed.ticket);
+ assert.equal(timeOnly.history[0].state,'arrived');
+ assert.deepEqual(snapshot(),before,'old time-only arrival adds no physical arrival or fare record');
+});
