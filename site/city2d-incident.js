@@ -1,7 +1,7 @@
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {encounterPoint,escortScene,pickup,escortPair} from './city2d-escort.js';
-import {automobile,tramSet,tramLength} from './city2d-vehicles.js';
+import {automobile,beams,tramSet,tramLength} from './city2d-vehicles.js';
 import {fleet,colors,stockPaint} from './city2d-fleet.js';
 import {address} from './city2d-jobs.js';
 import {figure} from './city2d-art.js';
@@ -41,11 +41,15 @@ export function streetScene(e,now){
  if(e.escortAt!=null)return escortScene(e,now);
  if(['intercept','warning','driving','lastCall'].includes(e.stage))return {...encounterPoint(e,now),escort:-1,e}
 }
-export function streetResponse(c,s,t,actors,focus){
+export function streetResponse(c,s,t,actors,focus,lowBeam=false){
+ const vehicle=(u,v,angle,color,brake,shape,movement)=>{
+  if(lowBeam)beams(c,u,v,angle,shape,'low');
+  automobile(c,u,v,angle,color,brake,shape,{...movement,...(lowBeam?{beam:'low'}:{})})
+ };
  const {x,y,dir,progress,tram,policeX,escort,e}=s;
  if(s.route){
   const walking=s.phase==='walk',r=s.route;
-  automobile(c,walking?r.end:x,walking?r.curb:y,walking?Math.PI:s.angle,'#f6f4e8',walking,'v-patrol',{time:t,spin:walking?0:t*.014});
+  vehicle(walking?r.end:x,walking?r.curb:y,walking?Math.PI:s.angle,'#f6f4e8',walking,'v-patrol',{time:t,spin:walking?0:t*.014});
   if(r.remote&&Math.abs(x-r.end)<580){
    c.save();c.translate(r.end,r.door);stand(c);
    rect(c,-61,-91,122,86,'#f2dfb2',4);rect(c,-66,-91,132,26,ink,4);
@@ -63,15 +67,15 @@ export function streetResponse(c,s,t,actors,focus){
    items.push({depth:u*Math.sin(c.orbit||0)+w*Math.cos(c.orbit||0),paint});
  add(x,y,()=>{
   if(tram)tramSet(c,x,y,dir,['#b8523e','#2c767d','#588452'][e.city],progress<1?t:0);
-  else automobile(c,x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18})
+  else vehicle(x,y,angle,colors[stockPaint(e.model)],progress>.6,fleet[e.model][4],{time:t,spin:progress*18})
  });
  if(e.stage==='warning'){items[0]?.paint();return}
  const v=y-(tram?rail.inner+rail.offset:39)*dir;
  const a=Math.max(0,Math.min(1,(progress-.77)/.23));
- add(policeX,v,()=>automobile(c,policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
+ add(policeX,v,()=>vehicle(policeX,v,Math.PI-angle-dir*.38*a,'#f6f4e8',a>0,'v-patrol',{time:t,spin:t*.012}));
  const car=pickup(s);
- if(tram)add(car.x,car.y,()=>automobile(c,car.x,car.y,angle+dir*.15*a,'#f6f4e8',true,'v-patrol',{time:t}));
- if(e.aid)add(x-dir*128,y+dir*(rail.outer-rail.offset),()=>automobile(c,x-dir*128,y+dir*(rail.outer-rail.offset),angle,'#f6f4e8',true,'v-med',{time:t}));
+ if(tram)add(car.x,car.y,()=>vehicle(car.x,car.y,angle+dir*.15*a,'#f6f4e8',true,'v-patrol',{time:t}));
+ if(e.aid)add(x-dir*128,y+dir*(rail.outer-rail.offset),()=>vehicle(x-dir*128,y+dir*(rail.outer-rail.offset),angle,'#f6f4e8',true,'v-med',{time:t}));
  if(tram&&e.team){
   const px=x-dir*80,py=y+dir*148;
   add(px,py,()=>figure(c,px,py,'#1c7666',0,true,dir,{hair:1,gesture:'direct',wave:Math.sin(t/160)}))

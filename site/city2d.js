@@ -3,8 +3,8 @@ import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {journeyGuide,nextFootSegment} from './city2d-journey-guide.js';
-import {clearDriveHull,easingDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
+import {journeyGuide,nextFootSegment,findFootPath} from './city2d-journey-guide.js';
+import {clearDriveHull,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory} from './city2d-visual-return.js';
@@ -211,45 +211,8 @@ const guideLines={home:'回家看看家人，或管理自己的住所。',school
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 // A* expands only the visible route corridor, even on the regional grid.
-function route(tx,ty,{maxNodes=Infinity,costAt=null,passable=walkable,cell=10}={}){
-  const stride=Math.ceil(world.w/cell)+2;
-  const point=n=>[((n%stride)+stride)%stride*cell,Math.floor(n/stride)*cell];
-  function snap(a,b){
-    let best=Infinity,key;
-    for(let j=Math.round(b/cell)-2;j<=Math.round(b/cell)+2;j++)
-      for(let i=Math.round(a/cell)-2;i<=Math.round(a/cell)+2;i++){
-        const d=(a-i*cell)**2+(b-j*cell)**2;
-        if(d<best&&passable(i*cell,j*cell)){best=d;key=j*stride+i}
-      }
-    return key
-  }
-  const start=snap(x,y),end=snap(tx,ty);
-  if(start==null||end==null)return [];
-  const queue=[[start,0]],prev=new Map([[start,null]]),best=new Map([[start,0]]),closed=new Set();
-  while(queue.length){
-    if(prev.size+closed.size>maxNodes)return [];
-    const [n,cost]=queue.pop();
-    if(n===end)break;
-    if(cost!==best.get(n))continue;
-    const [a,b]=point(n);
-    for(const d of [stride,-stride,1,-1]){
-      const p=n+d;
-      if((!costAt&&prev.has(p))||closed.has(p))continue;
-      const [i,j]=point(p);
-      if(!passable(i,j)){closed.add(p);continue}
-      if(!passable((a+i)/2,(b+j)/2))continue;
-      const next=cost+cell+(costAt?costAt(i,j):0);
-      if(next>=(best.get(p)??Infinity))continue;
-      prev.set(p,n);best.set(p,next);
-      const score=next+1.15*(Math.abs(i-tx)+Math.abs(j-ty));
-      let l=0,r=queue.length;
-      while(l<r){const m=(l+r)>>1;if(queue[m][2]>score)l=m+1;else r=m}
-      queue.splice(l,0,[p,next,score]);
-    }
-  }
-  if(!prev.has(end))return [];
-  const result=[];for(let n=end;n!==null;n=prev.get(n))result.push(point(n));
-  return result.reverse()
+function route(tx,ty,{maxNodes=Infinity,costAt=null,passable=walkable,cell=10,edgePassable=null}={}){
+ return findFootPath([x,y],[tx,ty],{width:world.w,maxNodes,costAt,passable,cell,edgePassable});
 }
 function plan(k,tx,ty){
   if(paused()||bridgeRide)return;
@@ -257,8 +220,11 @@ function plan(k,tx,ty){
   if(watching)autoWalk=false;
   if(k)[tx,ty]=pois()[k];
   const mapWalk=world63OwnerPlay&&!indoor()&&Number.isFinite(tx)&&Number.isFinite(ty);
-  if(mapWalk){transitGuide?.cancel();setWaypoint({name:k?(pois()[k][2]||'目的地'):'选定地点',x:tx,y:ty,walking:true})}
-  if(mapWalk&&Math.hypot(tx-x,ty-y)>1350){guideWalkingDestination(k?pois()[k][2]:'选定地点',tx,ty);return}
+  if(mapWalk&&!car&&!cab&&!passage){
+   transitGuide?.cancel();
+   if(!walkable(tx,ty)){stop();tell('这里走不通，试试门口的空地。');return}
+   guideWalkingDestination(k?(pois()[k][2]||'目的地'):'选定地点',tx,ty);return
+  }
   if(!indoor()&&Math.hypot(tx-x,ty-y)>12000){
     tell(mapWalk?'目的地较远，已保留方向和距离，可沿指引步行或在交通里规划。':'路途较远，请用「远行」选附近车站。');return
   }
@@ -657,10 +623,10 @@ function interact(preferStall=false){
 }
 
 $('action').onclick=interact;
-$('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
+$('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){transitGuide?.cancel();stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
   interact()
 }else plan(target())};
-let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,trafficContact=null,contactSequence=0;
+let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
 function streetInspection(){
@@ -870,7 +836,28 @@ function update(dt){
        ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
       const nx=x+dx,ny=y+dy;
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
-      if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){throttle=0;break}
+      if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){
+       let movingContact=null;
+       const settled=world63OwnerPlay&&approachDriveFixture(world,models[cars[garage.selected][4]],
+        {x,y,heading:hullAngle},{x:nx,y:ny,heading:hullAngle},q=>{
+         if(!clearRoad(q.x,q.y,hullAngle,false,false,hullAngle))return false;
+         movingContact=carContactAt(q.x,q.y,hullAngle,hullAngle);
+         return !movingContact
+        });
+       if(settled){
+        const travelled=Math.hypot(settled.x-x,settled.y-y);
+        x=settled.x;y=settled.y;garage.distance+=travelled;wheelRoll+=direction*travelled;
+        if(movingContact)stopOnVehicleContact(movingContact);
+        else{
+         const now=performance.now();
+         if(now>=staticContactUntil){
+          brakeUntil=Math.max(brakeUntil,now+180);staticContactUntil=now+550;
+          tell('碰到固定障碍，车辆已停稳。可倒车或转向。')
+         }
+        }
+       }
+       throttle=0;break
+      }
       const contact=carContactAt(nx,ny,heading+laneYaw,heading+laneYaw);
       if(contact){stopOnVehicleContact(contact);break}
       tangent=Math.atan2(dy*direction,dx*direction);
@@ -902,6 +889,7 @@ function update(dt){
      canvas.dataset.signal=light
     }else delete canvas.dataset.signal;
     if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';
+    else if(performance.now()<staticContactUntil)$('speedometer').textContent+=' · 固定障碍';
   }else if(nextMarchPoint){
     const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
     const d=Math.hypot(dx,dy);
@@ -919,9 +907,12 @@ function update(dt){
       if(d<.01){path.shift();continue}
       const s=Math.min(m,d,4);
       let x0=x,y0=y;steer((i-x)*s/d,(j-y)*s/d);m-=s;
-      if(x0===x&&y0===y){stop();tell('这里走不通，请换个方向。');return}
+      if(x0===x&&y0===y){
+       if(waypoint?.mode==='步行'&&canvas.dataset.blockedByVehicle==='true'&&transitGuide?.obstruct(path))return;
+       stop();tell('这里走不通，请换个方向。');return
+      }
     }
-    if(!path.length){nav='';refresh();tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}
+    if(!path.length){nav='';refresh();if(!waypoint?.transit)tell(near()?'到了。'+$('action').textContent+'。':'已到达。')}
   }else{phase=0;return}
   const k=near();
   const dist=Math.hypot(px-x,py-y);phase=dist?phase+dist*.15:0;wasMoving=dist>0;
@@ -1291,7 +1282,7 @@ function draw(t){
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
     addRoadBody(v,true);
-    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
+    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
    }
 
   }
@@ -1722,8 +1713,8 @@ function draw(t){
      focus.push([s.policeX,s.y-167*s.dir],[unit.x-28*s.dir,unit.y-34*s.dir],[unit.x,unit.y])
     }
    }
-   if(s.route)actors.push({x:s.x,y:s.y,range:560,draw:()=>streetResponse(ctx,s,t)});
-   else streetResponse(ctx,s,t,actors,s===scene?focus:null)
+   if(s.route)actors.push({x:s.x,y:s.y,range:560,draw:()=>streetResponse(ctx,s,t,null,null,night&&(world63OwnerPlay||world63ReadOnly))});
+   else streetResponse(ctx,s,t,actors,s===scene?focus:null,night&&(world63OwnerPlay||world63ReadOnly))
   }
   if(!scene&&!car&&!cab&&!bridgeRide&&!sports.active()){
    for(const item of actors){
@@ -2168,7 +2159,7 @@ addEventListener('keydown',e=>{
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
-  if(e.code==='Escape')stop()
+  if(e.code==='Escape'){transitGuide?.cancel();stop()}
 });
 addEventListener('keyup',e=>{
  if(down.delete(e.code)&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))rememberStreetView(true);
@@ -3201,9 +3192,11 @@ function startFootSegment(target){
   const dx=i-b.x,dy=j-b.y;
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
+ const edgePassable=(a,b,u,v)=>walkable((a+u)/2,(b+v)/2)&&
+  !pedestrianVehicleBlocked(roadBodies,a,b,u,v);
  const planner=(cell,maxNodes)=>(u,v)=>{
   if(!walkable(u,v))return null;
-  return route(u,v,{maxNodes,cell,passable,costAt:(i,j)=>{const tile=world.at(i,j);return tile&&onRoad(tile,i,j)?0.7*cell:0}});
+  return route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{const tile=world.at(i,j);return tile&&onRoad(tile,i,j)?0.7*cell:0}});
  };
  const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});
  // Use finer coordinates only to get through the immediate bottleneck,
@@ -3215,13 +3208,14 @@ function startFootSegment(target){
 function guideWalkingDestination(name,u,v){
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
  stop();clearInput();
- transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v})
+ transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
 const transitGuide=world63OwnerPlay?journeyGuide({
- atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<28:arrivedAtTransitPlatform(station,mode),
+ atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<16&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!paused()&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
+ retryWhen:point=>pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y),
  startWalk:point=>{stop();clearInput();return startFootSegment(point)},
  continueWalk:startFootSegment,
  segmentEnded:next=>path===next&&next?.length===0,
@@ -3233,7 +3227,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
   journeyHud.hidden=!update;
   if(!update)return;
   const {station,state,mode}=update;
-  const caption={walking:'步行导航中，可用方向键或摇杆接管。',directions:mode==='步行'?'保留目的地方向，可接管继续步行。':'已标记方向，仍需到真实站点。',entrance:'已到站口，请进站前往对应站台。',blocked:'下一段没有可走的路线，请沿指引绕行。',arrived:mode==='步行'?'已到目的地。':'已到上车点，请打开交通查看班次。'}[state];
+  const caption={waiting:'前方有车挡路，正在重新找路。',walking:'步行导航中，可用方向键或摇杆接管。',directions:mode==='步行'?'保留目的地方向，可接管继续步行。':'已标记方向，仍需到真实站点。',entrance:'已到站口，请进站前往对应站台。',blocked:'下一段没有可走的路线，请沿指引绕行。',arrived:mode==='步行'?'已到目的地。':'已到上车点，请打开交通查看班次。'}[state];
   journeyStatus.textContent=station+' · '+caption;
   tell(journeyStatus.textContent)
  }

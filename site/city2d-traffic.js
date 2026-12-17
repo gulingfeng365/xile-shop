@@ -5,7 +5,7 @@ import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow} from './city2d-boulevard.js';
 import {layout,roadCenter} from './city2d-streets.js';
-import {automobile,models,transitSize,transitVehicle} from './city2d-vehicles.js';
+import {automobile,beams,models,transitSize,transitVehicle} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
 const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
@@ -68,18 +68,22 @@ export function flows(tile,t,vehicle){
  }
  return out
 }
-export function drawTraffic(c,vehicles,t){
+export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
+   if(lowBeam)beams(c,a.x,a.y,a.angle,[transitSize['公交'][0]/2,14],'low');
    c.save();c.translate(a.x,a.y);
-   transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t,{doors:a.stopped?1:0});
+   transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t,{doors:a.stopped?1:0,lowBeam,brake:a.brake});
    if(a.stopped){
     stand(c);
     c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-88,42,19,7);c.fill();
     c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-74)
    }
    c.restore()
-  }else automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery});
+  }else{
+   if(lowBeam)beams(c,a.x,a.y,a.angle,a.shape,'low');
+   automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,...(lowBeam?{beam:'low'}:{})})
+  }
   if(a.hazard&&Math.floor(t/210)%2===0){
    const body=roadVehicleFootprint(a);
    c.save();c.translate(a.x,a.y);c.rotate(a.angle);

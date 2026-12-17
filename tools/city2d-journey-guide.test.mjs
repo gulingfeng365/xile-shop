@@ -91,3 +91,58 @@ test('a long local walk continues one bounded segment at a time; stop/arrival ne
  assert.deepEqual(outputs,['walking','arrived']);
  assert.equal(boarded,0);
 });
+
+test('short tap routes around a rotated truck in a street between buildings',async()=>{
+ const {findFootPath}=await import('../site/city2d-journey-guide.js');
+ const {pedestrianVehicleBlocked,roadVehicleFootprint}=await import('../site/city2d-traffic.js');
+ const start=[75,100],dest=[339,100]; // 11 m at the actual world scale
+ const body=roadVehicleFootprint({x:199,y:100,angle:Math.PI/2+0.1,style:'truck'});
+ const staticRoad=(x,y)=>x>=40&&x<=390&&y>=34&&y<=184;
+ const swept=(a,b,x,y)=>!pedestrianVehicleBlocked([body],a,b,x,y);
+ const includesTruck=path=>path.some(([x,y],i)=>i>0&&!swept(...path[i-1],x,y));
+ const original=findFootPath(start,dest,{width:840,passable:staticRoad,cell:10,maxNodes:3500});
+ assert.ok(includesTruck(original),'Old map tap route passed through the vehicle');
+ const clear=(x,y)=>staticRoad(x,y)&&
+  (Math.abs((x-body.x)*body.c+(y-body.y)*body.s)>body.halfLength+7||
+   Math.abs((y-body.y)*body.c-(x-body.x)*body.s)>body.halfWidth+7);
+ const corrected=findFootPath(start,dest,{width:840,passable:clear,edgePassable:swept,cell:10,maxNodes:3500});
+ assert.ok(corrected.length);
+ assert.equal(includesTruck(corrected),false);
+ assert.ok(corrected.some(([,y])=>Math.abs(y-100)>55),'Walker detours beyond a real truck end');
+ assert.ok(Math.hypot(corrected.at(-1)[0]-dest[0],corrected.at(-1)[1]-dest[1])<12);
+ assert.equal(swept(...start,...dest),false,'The direct physical walk is still blocked');
+});
+test('temporary blockage recalculates from actual feet but manual control cancels all retries',()=>{
+ let now=0,pos=[0,0],path,plans=0,clear=false,states=[];
+ const goal={x:260,y:0},set=()=>path=[[...pos],[goal.x,goal.y]];
+ const guide=journeyGuide({
+  atPlatform:()=>false,canWalk:()=>true,currentPosition:()=>pos,
+  startWalk:set,continueWalk:()=>{plans++;return clear?set():null},
+  walkActive:t=>t===path&&!!path,stopWalk:t=>{if(t===path)path=null},
+  setMarker:()=>{},clearMarker:()=>{},publish:s=>states.push(s?.state),now:()=>now
+ });
+ guide.start({name:'巷子对面'},'步行',goal,{retryObstructions:true});
+ pos=[70,0]; assert.equal(guide.obstruct(path),true);
+ assert.equal(path,null);assert.equal(states.at(-1),'waiting');
+ guide.tick();assert.equal(plans,0);
+ now=250;guide.tick();assert.equal(plans,1);assert.equal(path,null);
+ clear=true;now=500;guide.tick();assert.equal(plans,2);
+ assert.deepEqual(path[0],[70,0]);assert.equal(states.at(-1),'walking');
+ assert.equal(guide.obstruct(path),true);
+ guide.tick({manual:true});assert.equal(states.at(-1),'directions');
+ now=2000;guide.tick();assert.equal(plans,2);assert.equal(path,null);
+});
+test('vehicle-closed corridor gets bounded retries; transport routes never opt into this mechanism',()=>{
+ let now=0, plans=0,states=[];
+ const guide=journeyGuide({
+  atPlatform:()=>false,canWalk:()=>true,currentPosition:()=>[0,0],now:()=>now,
+  startWalk:()=>null,continueWalk:()=>{plans++;return null},walkActive:()=>false,stopWalk:()=>{},
+  setMarker:()=>{},clearMarker:()=>{},publish:s=>states.push(s?.state),retryWhen:()=>true
+ });
+ guide.start({name:'阻塞巷口'},'步行',{x:260,y:0},{retryObstructions:true});
+ assert.equal(states.at(-1),'waiting');
+ for(let i=0;i<8;i++){now+=250;guide.tick()}
+ assert.equal(plans,4);assert.equal(states.at(-1),'blocked');
+ guide.start({name:'站台'},'公交',{x:260,y:0},{retryObstructions:true});
+ assert.equal(states.at(-1),'blocked');assert.equal(plans,4);
+});

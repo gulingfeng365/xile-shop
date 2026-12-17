@@ -153,8 +153,8 @@ function lights(ctx,p,x,w,h,front,brake,movement){
  rect(-4,4,6,9,ivory);
  for(const d of [-1,1]){
   const powered=movement.beam==='low'||movement.beam==='high';
-  rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':'#b94033');
-  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':'#fd8451',null);
+  rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':powered?'#ff4e39':'#b94033');
+  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
   if(!front&&movement.reversing){
    const [u,v]=p.P(x,d*Math.min(6,w-4),h-5);
    const glow=ctx.createRadialGradient(u,v,0,u,v,8);
@@ -162,11 +162,11 @@ function lights(ctx,p,x,w,h,front,brake,movement){
    ctx.fillStyle=glow;ctx.fillRect(u-8,v-8,16,16);
    rect(d*4,d*Math.min(7,w-3),h-7,h-3,'#fff',null);
   }
-  if(brake&&!front){
+  if((brake||powered)&&!front){
    const [u,v]=p.P(x,d*(w-7),h-5);
-   const glow=ctx.createRadialGradient(u,v,0,u,v,10);
-   glow.addColorStop(0,'#ff661cb0');glow.addColorStop(1,'#fe503000');
-   ctx.fillStyle=glow;ctx.fillRect(u-10,v-10,20,20)
+   const reach=brake?10:7,glow=ctx.createRadialGradient(u,v,0,u,v,reach);
+   glow.addColorStop(0,brake?'#ff661cb0':'#ff573c90');glow.addColorStop(1,'#fe503000');
+   ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2)
   }
  }
 }
@@ -344,7 +344,10 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
    const u=end*l;
    face([[u,-15,22],[u,15,22],[u-4*end,14,h-3],[u-4*end,-14,h-3]],'#396367',ink);
    stroke([[u-3*end,-13,h-7],[u-3*end,13,h-7]],'#b4dbca',3);
-   for(const s of [-1,1])stroke([[u,s*9,15],[u,s*14,15]],end>0?'#fff8cc':'#f95a39',4)
+   for(const s of [-1,1]){
+   const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
+   stroke([[u,s*9,15],[u,s*14,15]],k,detail.lowBeam||detail.brake?5:4)
+  }
   }
  }
  const count=boat?6:tram?5:rail?14:8;
@@ -380,7 +383,7 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
 
 // Warm twin cones share local ground coordinates with the lamps.
 export function beams(c,x,y,angle,style='sedan',mode='low',pitch=1){
- const [length,width]=models[style]||models.sedan;
+ const [length,width]=Array.isArray(style)?style:models[style]||models.sedan;
  const beam=beamFootprint(mode,length,width);
  if(!beam)return;
  const {start,end,spread,near,far,opacity}=beam;

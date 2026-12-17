@@ -124,3 +124,25 @@ export function vehicleDoor(parked,x,y,{walkable,clear}){
  }
  return null;
 }
+
+/**
+ * A free car approaching a fixed fixture may use the clear portion of its
+ * current physical microstep, never turning, bouncing or crossing the fixture.
+ * Call only after the usual drive guard rejected the full step. Unknown ground,
+ * shorelines and a pre-existing overlap are not fixed-fixture contacts.
+ */
+export function approachDriveFixture(world,model,from,to,permitted){
+ const {x,y,heading}=from,{x:u,y:v,heading:angle}=to;
+ const d=Math.hypot(u-x,v-y);
+ if(![x,y,heading,u,v,angle].every(Number.isFinite)||angle!==heading||d<=0||d>4.1)return null;
+ if(!sampleHull(world,model,x,y,heading))return null;
+ const fixture=sampleHull(world,model,u,v,heading,true);
+ if(!fixture?.size)return null;
+ let point=from;
+ for(const f of [.25,.5,.75]){
+  const q={x:x+(u-x)*f,y:y+(v-y)*f,heading};
+  if(!sampleHull(world,model,q.x,q.y,heading)||!permitted(q))break;
+  point=q
+ }
+ return point
+}
