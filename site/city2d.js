@@ -88,7 +88,8 @@ const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
-import {bindSceneCondition} from './city2d-scene-condition.js';
+import {bindSceneCondition,bindLakeReadout,bindLakeNotice,lakeBoundaryNotice,sceneReadoutAllowed} from './city2d-scene-condition.js';
+import {bindFootStatus} from './city2d-foot-status.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages} from './city2d-atlas.js';
@@ -149,6 +150,11 @@ const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play')
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const updateSceneCondition=bindSceneCondition($('world63Condition'));
+const lakePanel=$('world63Lake'),footStatus=bindFootStatus($('breath'),canvas.dataset);
+const lakeReadout=bindLakeReadout(lakePanel,$('world63LakeStatus'),$('world63LakeAssist'),canvas.dataset);
+const lakeNotice=bindLakeNotice($('status'));
+function clearMotionReadouts(){lakeReadout.clear();lakeNotice.clear();footStatus.clear()}
+function clearSceneReadouts(){updateSceneCondition(null);clearMotionReadouts()}
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
   manager={uid:'NPC-148',name:'周栗',role:'值班店长',key:'manager'},
@@ -171,7 +177,7 @@ const updateDesk=streetDesk(canvas.parentElement,async op=>{
  if(response?.trafficOrders)dutyOrders=response.trafficOrders;
  tell(response?.error||response?.me?.history[0]||'勤务正在同步，请稍后再试')
 });
-const tell=s=>{$('status').textContent=s};
+const tell=s=>{lakeNotice.forget();$('status').textContent=s};
 const street={...coreStops};
 const store={
   shelf:[180,190,'货架','看商品',shelves[0]],
@@ -1128,34 +1134,48 @@ function stopOnVehicleContact(body){
   }));
  }
 }
-function manualLakeFooting(){
+function lakeFootingContext(){
  return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
-  ?lakeFooting(world?.at(x,y),x,y):null
+}
+function manualLakeFooting(){
+ return lakeFootingContext()?lakeFooting(world?.at(x,y),x,y):null
 }
 function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}
 let shoreAssist=null;
 const canAssistShore=()=>!document.hidden&&!paused()&&(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)!==true;
 $('world63LakeAssist')?.addEventListener('click',()=>{
  if(!manualLakeFooting()||!canAssistShore())return;
- if(shoreAssist){shoreAssist=null;tell('已取消辅助，请用方向键或摇杆返回岸上。');return}
+ if(shoreAssist){shoreAssist=null;tellLake('已取消回岸辅助。');return}
  const tile=world.at(x,y);
  shoreAssist=lakeReturnPoint(tile,x,y,(a,b,final)=>world.at(a,b)?.key===tile.key&&
   (final?walkable(a,b):!blocker('street',a,b,world,true,true)));
- if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}
- stop();clearInput();tell('正在沿可通行方向返回岸上。');
+ if(!shoreAssist){tellLake('附近未找到可通行的岸边。');return}
+ stop();clearInput();tellLake('正在辅助回岸。');
 });
-function showLakeStatus(footing){
- const panel=$('world63Lake');
- if(!panel)return;
- if(!footing)shoreAssist=null;
- panel.hidden=!footing;
- if(!footing)return;
- const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
- const message=$('world63LakeStatus'),control=$('world63LakeAssist');
- if(message.textContent!==label)message.textContent=label;
- const action=shoreAssist?'取消辅助':'辅助回岸';
- if(control.textContent!==action)control.textContent=action;
- control.disabled=!canAssistShore();
+function showLakeStatus(footing,visible){
+ if(lakePanel&&!footing)shoreAssist=null;
+ if(!visible){lakeReadout.clear();return}
+ lakeReadout.update(footing,{trained:swimTraining(),returning:!!shoreAssist,interactive:canAssistShore()});
+}
+function visibleSceneReadouts(){
+ return sceneReadoutAllowed({hidden:document.hidden,formal:world63OwnerPlay,
+  scope:society?.visualReturnScope(),rejected:society?.sessionRejected()})
+}
+function tellLake(message,footing=manualLakeFooting()){
+ if(visibleSceneReadouts()&&lakeFootingContext()&&(!world63OwnerPlay||visualReturn?.matches(society?.visualReturnScope())))
+  lakeNotice.show(message,footing?.kind??'land');
+}
+// Camera-only frames retain authorized vitals, but do not sample street HUD.
+// Ordinary frames use the same visibility and current footing for both panels.
+function updateWorld63Readouts(cameraOnly=false){
+ const visible=visibleSceneReadouts();
+ updateSceneCondition(visible?society?.tradeSnapshot()?.me?.sceneCondition:null);
+ if(cameraOnly){clearMotionReadouts();return}
+ const footing=manualLakeFooting();
+ showLakeStatus(footing,visible);
+ lakeNotice.sync(footing?.kind??'land',visible&&lakeFootingContext());
+ footStatus.update(stride,{pace:footPaceThisFrame,exerting,sprinting:sprintedThisFrame,
+  active:visible&&!footing&&!car&&!cab&&!cycleRide&&!silverRide&&!coastRide&&!paused()});
 }
 function steer(a,b,manual=false){
   if(!a&&!b)return;
@@ -1363,7 +1383,7 @@ function update(dt){
     const scale=Math.min(1,dt*waterPace/Math.max(.01,dist));
     steer(dx*scale,dy*scale,true);
     if(x===px&&y===py){
-     shoreAssist=null;tell('回岸方向被挡住了，请手动绕开障碍。');return
+     shoreAssist=null;tellLake('回岸辅助受阻，已停下。');return
     }
   }else if(a||b){
     shoreAssist=null;
@@ -1378,7 +1398,7 @@ function update(dt){
     });
     else steer(a*d,b*d,true);
   }else if(path.length){
-    if(waterBefore){stop();tell('请先手动返回岸上，再继续导航。');return}
+    if(waterBefore){stop();tellLake('请先回到岸上，再继续导航。',waterBefore);return}
     // The navigation route chooses direction, not speed or stamina.
     let m=dt*fast.navigation;
     while(m>0&&path.length){
@@ -1406,11 +1426,9 @@ function update(dt){
      tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
   }
   const waterHere=manualLakeFooting();
-  if(waterHere)canvas.dataset.water=waterHere.kind;else delete canvas.dataset.water;
   if(waterHere?.kind!==waterBefore?.kind){
-   if(!waterHere)tell('已回到岸上。');
-   else if(waterHere.kind==='shore')tell('湖边浅水 · 用方向键或摇杆可返回岸上。');
-   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');
+   const message=lakeBoundaryNotice(waterBefore,waterHere,{trained:swimTraining(),returning:!!shoreAssist});
+   if(message)tellLake(message,waterHere)
   }
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
@@ -2869,9 +2887,15 @@ const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),canc
  advance:t=>frame(t),reset:()=>{last=performance.now()}});
 function queueMainFrame(){mainFrames.queue()}
 function resumeMainFrame(){mainFrames.resume()}
-if(world63OwnerPlay){
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeMainFrame()});
- addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)resumeMainFrame()});
+if(world63ScopedPlay){
+ document.addEventListener('visibilitychange',()=>{
+  clearSceneReadouts();
+  if(world63OwnerPlay&&!document.hidden)resumeMainFrame();
+ });
+ addEventListener('pagehide',clearSceneReadouts);
+ if(world63OwnerPlay)addEventListener('pageshow',e=>{
+  if(e.persisted&&!document.hidden){clearSceneReadouts();resumeMainFrame()}
+ });
 }
 function revealStreetView(){
  if(mapEntryPainted)return;
@@ -2888,6 +2912,7 @@ function frame(t){
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
+  clearSceneReadouts();
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -2955,6 +2980,7 @@ function frame(t){
   if(exterior()&&manual)passage.view(true);
   if(passage?.windowSide?.()&&manual)passage.window(0);
   if(passage?.windowSide?.()&&trainRide?.windowPose){
+   updateWorld63Readouts(true);
    pad();last=t;
    if(t-lastTrainFrame>45){
     paintRailCabinWindow(t,trainRide.windowPose,passage.windowSide());lastTrainFrame=t
@@ -2962,6 +2988,7 @@ function frame(t){
    queueMainFrame();return
   }
   if(exterior()){
+   updateWorld63Readouts(true);
    pad();
    last=t;
    if(t-lastTrainFrame>45){
@@ -2996,19 +3023,7 @@ function frame(t){
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
   stride=society?.exert(sprintedThisFrame);
-  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
-  const footing=manualLakeFooting(),inWater=!!footing;
-  showLakeStatus(footing);
-  const meter=$('breath');
-  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
-  if(!meter.hidden){
-   const level=stride.ratio*100;
-   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';
-   if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;
-   meter.lastElementChild.value=level;
-   canvas.dataset.stamina=level;
-   canvas.dataset.pace=Math.round(footPaceThisFrame)
-  }
+  updateWorld63Readouts();
   if(!indoor()&&!footRoutePaused()&&!silverRide&&!coastRide){
     if(!trail.length||Math.hypot(x-trail[0].x,y-trail[0].y)>6){trail.unshift({x,y});trail.length=Math.min(32,trail.length)}
     if(!cab&&job)trackJob();
@@ -4281,7 +4296,7 @@ function updateBridgeApproach(manual){
  $('action').textContent='原路返回';tell('正在步行过天桥，下桥后继续前往 '+name+'。')
 }
 function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
- if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
+ if(manualLakeFooting()){tellLake(shoreAssist?'正在辅助回岸，上岸后可继续导航。':'请先回到岸上，再继续导航。');return}
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
  stop();clearInput();bridgeApproach=null;
  const tile=world.at(x,y),destination={name,x:u,y:v};
@@ -6213,4 +6228,4 @@ society=connect((target,navigate,source)=>{
  if(!indoor())return nearestSeat(x,y);
  const lot=world.venues.get(here());
  return lot?.city??lot?.address?.area?.city??metro?.city??0
-},joinWalk);
+},joinWalk,scope=>visualReturn?.matches(scope)===true);

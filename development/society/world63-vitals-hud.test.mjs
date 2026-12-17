@@ -126,7 +126,7 @@ test('packed map HUD renders old and changed saved states from the actual author
   const beforeScript=await get('/world63-assets/city2d.js',old);
   assert.equal(beforeScript.status,200);
   const client=await beforeScript.text();
-  const imported=client.match(/import \{bindSceneCondition\} from ['"]([^'"]+)['"]/);
+  const imported=client.match(/import \{[^}]*\bbindSceneCondition\b[^}]*\} from ['"]([^'"]+)['"]/);
   assert.ok(imported);
   const hudURL=new URL(imported[1],origin+'/world63-assets/city2d.js');
   assert.equal(hudURL.pathname,'/world63-assets/city2d-scene-condition.js');
