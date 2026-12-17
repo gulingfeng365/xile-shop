@@ -1,3 +1,4 @@
+import {parseFleetPlate} from "./city2d-fleet.js";
 // Presentation scope: a single authenticated server projection in this map
 // instance. This composite binds a local marker to its projected vehicle;
 // it does not identify a global car, grant ownership or reserve a bay.
@@ -50,4 +51,16 @@ export function registeredParkedLocations({limit=32}={}){
 export function activeCounterTitle(counter,snapshot,mayDrive){
  const title=activeDepotTitle(snapshot,mayDrive);
  return counter&&title?.city===counter.city?title:null
+}
+
+// A pre-navigation hint for the compare-and-verify path, not an unlock,
+// asset transfer or proof that a parking bay is available. Never return
+// the plate, car key, scope, location or source snapshot in this view.
+export function registeredVehicleReadiness(snapshot,mayDrive,{snapshotScope,currentScope,model}={}){
+ if(typeof currentScope!=='string'||!/^[a-f0-9]{64}$/.test(currentScope)||currentScope!==snapshotScope)
+  return {state:'pending',text:'正在核对当前角色车辆'};
+ const title=activeDepotTitle(snapshot,mayDrive,model);
+ if(!title)return {state:'unavailable',text:'暂无可提取的登记车辆'};
+ if(parseFleetPlate(title.plate)?.city!==title.city)return {state:'pending',text:'车辆登记待核验'};
+ return {state:'ready',text:'可导航到登记提车点'}
 }
