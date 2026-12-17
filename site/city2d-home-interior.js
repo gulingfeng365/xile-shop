@@ -1,6 +1,6 @@
 import {catalog,validate,walk,rect} from './city2d-build-model.js';
 import {homeFootPoints,homeStops} from './city2d-build-access.js';
-import {paintHome} from './city2d-build-art.js';
+import {homeEyeLayout,paintHome} from './city2d-build-art.js';
 import {editHome} from './city2d-build-editor.js';
 export {prepareHomeEditorStyle} from './city2d-build-editor.js';
 
@@ -84,7 +84,7 @@ export function homeInterior(snapshot,ordinary){
  }
  paintHome(ctx,plan);
  let active=null,stationary=null;
- return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),use(key,x,y){
+ return {art,stops,snapshot,eyeLayout:homeEyeLayout(plan),lightsOut:off,canWalk:(x,y)=>walk(plan,x,y),use(key,x,y){
   const item=items.get(key);if(!item)return;
   if(item.kind==='lamp'){
    if(off.has(item.id))off.delete(item.id);else off.add(item.id);

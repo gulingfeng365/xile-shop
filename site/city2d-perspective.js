@@ -45,6 +45,21 @@ function roomGround(room){
  return room.startsWith('metro-')?'#bbb6a2':'#e4c38e';
 }
 
+export function drawHomeEyeLayout(layout,lightsOut,rectangle,prism){
+ rectangle(30,90,780,435,layout.floor);
+ for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,layout.floorEdge,.05);
+ for(const box of layout.walls)prism(box,62,layout.paper,0,layout.trim);
+ for(const object of layout.objects)for(const part of object.parts){
+  const color=object.kind==='lamp'&&part.base===33&&lightsOut?.has(object.id)?'#b8894c':part.color;
+  prism(part.box,part.top-part.base,color,part.base,color)
+ }
+}
+export function homeEyeLineVisible(walkable,x,y,u,v){
+ const count=Math.ceil(Math.hypot(u-x,v-y)/3);
+ for(let n=1;n<count;n++)if(!walkable(x+(u-x)*n/count,y+(v-y)*n/count))return false;
+ return true
+}
+
 export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
@@ -60,7 +75,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   lastX=e.clientX;
  };
  canvas.onlostpointercapture=()=>{drag=null};
- function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,homeEye,item,aiming,shot,hit,night,nightMix=Number(night),t}){
   if(t-frame<24&&w)return;
   frame=t;
   const started=performance.now();
@@ -80,13 +95,15 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)];
   const project=([side,up,depth])=>[w*.5+side*lens/depth,horizon-up*lens/depth];
   const indoor=room!=='street';
+  const home=indoor&&homeEye?.layout?homeEye:null;
+  const visibleAt=home?(u,v)=>homeEyeLineVisible(home.canWalk,x,y,u,v):canSee;
   ctx.setTransform(d,0,0,d,0,0);
   const sky=ctx.createLinearGradient(0,0,0,horizon+100);
   const lightColor=(day,dark)=>'rgb('+day.map((v,i)=>Math.round(v+(dark[i]-v)*nightMix)).join(',')+')';
   sky.addColorStop(0,indoor?'#ccd0b1':lightColor([141,194,181],[70,98,123]));
   sky.addColorStop(1,indoor?'#eee0b9':lightColor([244,232,179],[198,167,139]));
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  ctx.fillStyle=indoor?roomGround(room):lightColor([181,188,136],[119,125,111]);
+  ctx.fillStyle=indoor?home?.layout.floor??roomGround(room):lightColor([181,188,136],[119,125,111]);
   ctx.fillRect(0,horizon,w,h-horizon);
   const queue=[];
   function face(vertices,color,edge=null,ground=false,wallDepth){
@@ -103,7 +120,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,cap='#b79c78'){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
    if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
@@ -158,7 +175,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     face([[u,ridge,peak],[u+wid,ridge,peak],[u+wid,v+dep,f],[u,v+dep,f]],roof,'#594c3a66');
     face([[u,v,f],[u,ridge,peak],[u,v+dep,f]],color);
     face([[u+wid,v,f],[u+wid,v+dep,f],[u+wid,ridge,peak]],color);
-   }else face(points.map(([a,b])=>[a,b,f]),'#b79c78');
+   }else face(points.map(([a,b])=>[a,b,f]),cap);
   }
   function tree(u,v,style){
    const q=view(u,v,0);
@@ -201,15 +218,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }
   }
   if(indoor){
-   const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
-   for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
-   if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
-   rectangle(30,90,780,435,'#dcc398');
-   for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
-   boxShape(26,85,788,5,55,'#8ca286');
-   boxShape(26,525,788,5,55,'#8ca286');
-   boxShape(25,90,5,435,55,'#7e9682');
-   boxShape(810,90,5,435,55,'#7e9682');
+   if(home)drawHomeEyeLayout(home.layout,home.lightsOut,rectangle,
+    (box,tall,color,base,cap)=>boxShape(...box,tall,color,null,base,1,cap));
+   else{
+    const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
+    for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
+    if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
+    rectangle(30,90,780,435,'#dcc398');
+    for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
+   }
+   const upper=home?.layout.paper??'#8ca286',side=home?.layout.paper??'#7e9682';
+   boxShape(26,85,788,5,55,upper);
+   boxShape(26,525,788,5,55,upper);
+   boxShape(25,90,5,435,55,side);
+   boxShape(810,90,5,435,55,side);
   }else{
    for(let j=row(y-820);j<=row(y+820);j++){
     for(let i=column(x-820);i<=column(x+820);i++){
@@ -233,7 +255,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
-   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
+   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!visibleAt(entity.x,entity.y))continue;
    const base=project(q),scale=lens/q[2];
    queue.push({depth:q[2]-.1,draw(){
     ctx.save();ctx.translate(...base);ctx.scale(scale/rise,scale/rise);
@@ -245,7 +267,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   for(const prop of props){
    const q=view(prop.x,prop.y,4);
-   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]||!canSee(prop.x,prop.y))continue;
+   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]||!visibleAt(prop.x,prop.y))continue;
    const p=project(q),scale=lens/q[2];
    queue.push({depth:q[2],draw:()=>{
     ctx.save();ctx.translate(...p);ctx.scale(scale,scale);prop.draw(ctx);ctx.restore()

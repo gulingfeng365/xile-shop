@@ -2,6 +2,7 @@
 import {catalog,rect,wallRects,rooms} from './city2d-build-model.js';
 
 const cream='#fff5d6', walnut='#764532', honey='#e9a85e', ink='#2e4847', shade='#673c2933';
+const floorUnder=['#cf925f','#945740','#d3af8f','#7ba49b'],floorTiles=['#efb97f','#b77751','#f6dfb8','#add3bc'];
 
 function brushes(c){
   function box(x,y,w,h,color,r=0){
@@ -108,11 +109,11 @@ function windowBay({box,poly,oval},x){
 
 function floorPattern({box,oval,poly},plan,left,top,w,h){
   const wood=plan.floor<2, dy=wood?22:40, dx=wood?130:40;
-  box(left,top,w,h,['#cf925f','#945740','#d3af8f','#7ba49b'][plan.floor]);
+  box(left,top,w,h,floorUnder[plan.floor]);
   for(let i=0;i*dy<h;i++){
     const y=top+i*dy;
     for(let x=left-6-(wood?i*53%dx:0);x<left+w;x+=dx){
-      box(x,y,dx-1,dy-1,['#efb97f','#b77751','#f6dfb8','#add3bc'][plan.floor],wood?1:3);
+      box(x,y,dx-1,dy-1,floorTiles[plan.floor],wood?1:3);
       box(x,y,dx-1,2,'#ffefc639');
       if(wood){
         const n=(x*13+i*27+2000)%47;
@@ -159,6 +160,40 @@ function materials(plan){
   const trim=['#ac6a44','#f8e7bf','#417761','#405676'][plan.ceiling];
   const paper=['#ffda93','#a7dac2','#ffc2ac','#accce3'][plan.paper];
   return {trim,paper};
+}
+
+// Lightweight eye-view profiles sit inside the exact collision footprints.
+// Dimensions and physical doors are always from the confirmed room layout.
+const eyeProfiles={
+ sofa:[[0,0,1,1,0,15,'#458477'],[0,0,1,.24,15,28,'#326e62']],
+ bed:[[0,0,1,1,0,12,'#764532'],[0,.30,1,.70,12,17,'#e47957'],[0,0,1,.30,12,18,cream]],
+ table:[[.08,.08,.84,.84,0,17,'#9c5935'],[0,0,1,1,17,22,honey]],
+ chair:[[.12,.12,.76,.76,0,11,'#764532'],[0,0,1,1,11,15,'#ef835a'],[0,0,1,.24,15,27,'#f8bf73']],
+ lamp:[[0,0,1,1,0,5,'#764532'],[.38,.38,.24,.24,5,33,'#a75e33'],[.07,.07,.86,.86,33,44,'#ffdb66']],
+ plant:[[0,0,1,1,0,11,'#ac5639'],[.06,.06,.88,.88,11,28,'#4d9957']],
+ tv:[[0,0,1,1,0,13,'#764532'],[.06,.22,.88,.56,13,33,'#385569']]
+};
+function turnedBox([x,y,w,h],width,height,turn){
+ switch(turn){
+  case 1:return [height-y-h,x,h,w];
+  case 2:return [width-x-w,height-y-h,w,h];
+  case 3:return [y,width-x-w,h,w];
+  default:return [x,y,w,h]
+ }
+}
+export function homeEyeLayout(plan){
+ const {trim,paper}=materials(plan);
+ return {floor:floorTiles[plan.floor],floorEdge:floorUnder[plan.floor],paper,trim,
+  walls:plan.walls.flatMap(wallRects),
+  objects:plan.items.filter(o=>!o.stored).map(o=>{
+   const {w,h}=catalog[o.kind];
+   const parts=eyeProfiles[o.kind].map(([x,y,width,height,base,top,color])=>{
+    const [u,v,d,e]=turnedBox([w*x,h*y,w*width,h*height],w,h,o.r);
+    return {box:[o.x+u,o.y+v,d,e],base,top,color}
+   });
+   return {id:o.id,kind:o.kind,box:rect(o),parts}
+  })
+ }
 }
 
 export function paintHome(ctx,plan,off=new Set()){

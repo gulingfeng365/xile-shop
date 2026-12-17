@@ -2458,7 +2458,10 @@ function draw(t){
    for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
    for(const o of data?.armoryDrops||[])if(o.room===place&&o.expires>now)
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
-   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   const home=world63OwnerPlay&&indoor()&&floor===1&&officialHomeBuild&&officialHomeBuild.room===room&&
+    sameOfficialHome(officialHomeBuild.binding)?officialHomeBuild.view:null;
+   const homeEye=home?{layout:home.eyeLayout,canWalk:home.canWalk,lightsOut:home.lightsOut}:null;
+   perspective.frame({x,y,room:place,world,people,props,homeEye,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
   }
   armory.finishFrame(canvas);
   armory.drawReticle(ctx,cam,x,y,w,h,d);
