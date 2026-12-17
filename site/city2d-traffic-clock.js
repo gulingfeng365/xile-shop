@@ -2,25 +2,48 @@ import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
 import {findFootPath} from './city2d-journey-guide.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
+// The ordinary HUD refresh interval is 30s. Beyond this small allowance
+// a missing refresh is not permission to paint unobserved further motion.
+export const roadVisualStaleMs=36000;
+export const roadVisualMaxDriftMs=1600;
 export function createTrafficClock(){
  let sample=null,lastAccepted=null;
+ const strictPhase=frameAt=>{
+  if(!sample||!Number.isFinite(frameAt))return null;
+  return Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,frameAt-sample.receivedAt)))
+ };
+ const visualPhase=frameAt=>{
+  if(!sample||!Number.isFinite(frameAt))return null;
+  if(sample.epoch===null)return strictPhase(frameAt); // retain legacy scene behavior
+  const elapsed=sample.paused?0:Math.min(roadVisualStaleMs,Math.max(0,frameAt-sample.receivedAt));
+  if(sample.slewing){
+   // A response was sampled before it reached the browser. Reconcile only
+   // the already existing display estimate; never freeze it while a raw
+   // sample catches up, or teleport it on faster network round-trips.
+   const remaining=Math.max(0,1-elapsed/sample.correctionWindow);
+   return sample.phase+elapsed+sample.correctionMs*remaining;
+  }
+  return Math.max(sample.visualFloorPhase,sample.phase+elapsed)
+ };
  return {
   observe(value,receivedAt){
    const next=readPublicClock(value);
    if(!next){sample=null;if(value===null)lastAccepted=null;return false}
    if(!clockAnchorAccepted(lastAccepted,next,receivedAt))return false;
-   const floorPhase=next.epoch!==null&&sample
-    ?Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,receivedAt-sample.receivedAt)))
-    :next.phase;
-   sample={...next,floorPhase,receivedAt};lastAccepted=sample;return true;
+   const oldPhase=visualPhase(receivedAt),lastStrict=strictPhase(receivedAt);
+   const floorPhase=next.epoch!==null&&lastStrict!==null?lastStrict:next.phase;
+   const visualFloorPhase=next.epoch!==null&&oldPhase!==null?oldPhase:floorPhase;
+   const drift=oldPhase===null?0:oldPhase-next.phase;
+   // New/pause/resume/revision/large-skew samples retain their existing
+   // signed-anchor semantics. Do not blend between different clock eras.
+   const slewing=next.epoch!==null&&sample?.epoch===next.epoch&&sample.revision===next.revision&&
+    !sample.paused&&!next.paused&&receivedAt-sample.receivedAt<=roadVisualStaleMs&&Math.abs(drift)<=roadVisualMaxDriftMs;
+   const correctionMs=slewing?drift:0;
+   const correctionWindow=Math.max(1000,Math.abs(correctionMs)/.15);
+   sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
   },
   paused(){return sample?.paused??null},
-  phase(frameAt){
-   if(!sample||!Number.isFinite(frameAt))return null;
-   // A signed pause is a fixed phase; only running snapshots interpolate.
-   const elapsed=sample.paused?0:Math.max(0,frameAt-sample.receivedAt);
-   return Math.max(sample.floorPhase,sample.phase+elapsed);
-  }
+  phase:strictPhase,visualPhase
  };
 }
 

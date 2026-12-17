@@ -1325,6 +1325,9 @@ function draw(t){
   // Ambient road flow shares the official clock in authenticated 63-city views.
   // The loopback fixture and legacy world keep their separate existing clocks.
   const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;
+  // Only ordinary ambient targets/step cadence use the display estimate.
+  // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
+  const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
   const npcFrame=world63OwnerPlay||world63ReadOnly?npcSceneSample(society?.npcWorldTime()):null;
   const npcArtTime=npcFrame?.artMs??streetTime,npcHour=npcFrame?.hour??hour();
   const post=society?.tradeSnapshot()?.me.work?.post;
@@ -1469,7 +1472,7 @@ function draw(t){
    }
    // The official scene never asks the renderer to shove or despawn cars.
    // Local legacy scenes retain their prior traffic presentation untouched.
-   const traffic=roadTime===null?[]:blocks.flatMap(tile=>flows(tile,roadTime,
+   const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,
     world63OwnerPlay?undefined:car?{x,y}:garage.parked));
    const closures=[];
    const stamp=society?.sceneTime();
@@ -1485,7 +1488,7 @@ function draw(t){
    }
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
    canvas.dataset.couriers=onScreenRuns;
-   const scheduled=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime),scenes,closures);
+   const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime),scenes,closures);
    const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
@@ -1510,8 +1513,8 @@ function draw(t){
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
-   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,roadTime,localRoadBody,forcedStop),
-    roadTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop),
+    ambientTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
