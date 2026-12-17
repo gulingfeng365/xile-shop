@@ -15,7 +15,7 @@ import {flightGate} from './city2d-aviation.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
+import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
  silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
@@ -4593,9 +4593,11 @@ function updateSilverBus(confirmedPhase=null){
  busBoard.hidden=!canBoard;busCancel.hidden=false;
  const t=society?.trafficTime();
  const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
+  (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
+  (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??
   apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
- const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒'):'';
+ const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒')+'（现实时间）':'';
  label(canBoard?leg.line.label+'已停稳开门 · 开往 '+leg.to:
   society?.boardingIssue()||'在 '+leg.from+' 等候开往 '+leg.to+' 的'+leg.line.label+'实车'+wait);
 }

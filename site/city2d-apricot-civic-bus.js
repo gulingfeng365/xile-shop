@@ -1,5 +1,5 @@
 import {civicFeeder} from './city2d-apricot-civic-geometry.js';
-import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
+import {compiledPhysicalBusAt,nextPhysicalBusWindow,physicalBusWork} from './city2d-physical-bus.js';
 export {civicFeeder};
 const stopMs=9000;
 
@@ -30,6 +30,16 @@ export function civicFeederAt(phase,compiled){
  return pose;
 }
 
+// At City Hall, unloading or the closed layover do not count as the
+// next boarding opportunity. Use the same hold as the rendered bus.
+export function civicFeederNextArrival(phase,compiled,name){
+ if(!compiled)return null;
+ const {period,hold,offset,route}=compiled;
+ const stop=route.stations.findIndex(p=>p.name===name);
+ if(stop<0)return null;
+ return nextPhysicalBusWindow(phase,period,hold-offset+(stop?stopMs+route.legs[0].travel:0),stopMs);
+}
+
 // Lease only a few ms of the renderer schedule per pump. Until its exact
 // current map passes geometry, no vehicle or line is declared available.
 export function civicFeederRegistry(policy){
@@ -48,6 +58,7 @@ export function civicFeederRegistry(policy){
   },
   settled(world){return worldRef===world&&finish},
   compiled(world){return worldRef===world?compiled:null},
-  at(world,t){return civicFeederAt(t,this.compiled(world))}
+  at(world,t){return civicFeederAt(t,this.compiled(world))},
+  nextArrival(world,t,name){return civicFeederNextArrival(t,this.compiled(world),name)}
  }
 }

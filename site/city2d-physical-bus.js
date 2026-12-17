@@ -368,6 +368,20 @@ export function compiledPhysicalBusAt(t,route){
 
 export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
 
+// The next boarding opportunity is computed from the same phase as the
+// vehicle. End-of-dwell is exclusive; being visible is not being boardable.
+export function nextPhysicalBusWindow(t,period,opens,duration){
+ if(![t,period,opens,duration].every(Number.isFinite)||t<0||period<=0||duration<=0||duration>period)return null;
+ const start=Math.floor((t-opens)/period)*period+opens;
+ return t<start+duration?t:start+period;
+}
+export function apricotBusNextArrival(t,route,name){
+ if(route?.key!==apricotBus.key)return null;
+ const stop=route.stations?.findIndex(s=>s.name===name);
+ if(stop!==0&&stop!==1)return null;
+ return nextPhysicalBusWindow(t,route.cycleMs,stop?dwell+route.legs[0].travel:0,dwell);
+}
+
 // Physical platform selection for the existing on-foot interaction. A name,
 // a nearby stop icon, and a visible passing bus are not sufficient.
 export function silverRightStationAt(world,route,x,y){
