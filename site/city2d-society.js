@@ -59,7 +59,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const review=el(box,'section');review.setAttribute('data-court-review','');
    el(review,'h4',guide.title);el(review,'p',guide.detail);
    if(guide.deadline)el(review,'small',guide.deadline);
-   button(review,'刷新办理状态',()=>sync(),busy);
+   button(review,'刷新办理状态',()=>sync());
   }
   if(snapshot.status==='error')el(box,'p','暂时无法读取个人记录。');
   if(snapshot.status==='ready'){
