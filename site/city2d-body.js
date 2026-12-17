@@ -1,36 +1,66 @@
+import {profileAt} from './city2d-avatar.js';
 // One real second advances the shared clock by 50,000 ms. The server
 // and the renderer sample the same curve, including a lost heartbeat.
 const second=50000;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-export function physique(p){
- const fitness=clamp(p.fitness??50,10,100),health=clamp(p.health??100,0,100);
+// One canonical scale for gait and exertion; the resulting fresh sprint
+// distance is 1 km at fitness 10 and 3 km at peak fitness 100.
+export const outdoorRunScale=112/315;
+const unitsPerMetre=24,speedMinimum=.77,speedDecline=1-speedMinimum;
+const ageCurve=[[6,.48],[12,.66],[18,.88],[26,1],[35,1],[50,.91],[65,.78],[80,.62],[100,.46]];
+export function effectiveFitness(p,now){
+ const base=clamp(Number.isFinite(p.fitness)?p.fitness:50,10,100),a=p.avatar;
+ if(!Number.isSafeInteger(a?.age)||a.age<6||a.age>100||!Number.isSafeInteger(a.since)||
+    !Number.isFinite(now)||a.since>now)return base;
+ const age=profileAt(a,now).age;
+ const i=ageCurve.findIndex(q=>q[0]>age);
+ if(i<0)return clamp(base*ageCurve.at(-1)[1],10,100);
+ const [old,m]=ageCurve[i-1], [next,n]=ageCurve[i];
+ return clamp(base*(m+(n-m)*(age-old)/(next-old)),10,100)
+}
+export function physique(p,now){
+ const fitness=effectiveFitness(p,now),health=clamp(p.health??100,0,100);
  const energy=clamp(p.energy??70,0,100);
  const condition=(.45+.55*health/100)*(.7+.3*energy/100);
  const capacity=Math.round((55+fitness*.9)*condition);
  const run=Math.round((249+fitness*1.95)*condition);
  const walk=Math.round(160*(.62+.38*condition));
- return {fitness,capacity,run,walk,recovery:4+fitness*.065,health,energy}
+ const rangeCondition=(.2+.8*health/100)*(.55+.45*Math.min(1,energy/70));
+ const sprintUnits=(1000+2000*(fitness-10)/90)*unitsPerMetre*rangeCondition;
+ return {fitness,capacity,run,walk,recovery:(4+fitness*.065)*.16,health,energy,sprintUnits}
+}
+const speedAt=(b,r)=>Math.max(b.walk,b.run*(speedMinimum+speedDecline*r/b.capacity));
+const runSecondsLeft=(b,r)=>b.sprintUnits/(b.run*outdoorRunScale*speedDecline)*
+ Math.log1p(speedDecline*r/(speedMinimum*b.capacity));
+// Integrate dr/dt=-current game sprint speed / full-distance budget.
+// The same calculation is used for a render step, local prediction and
+// server heartbeats. Reserve stays in the existing saved effort units.
+export function advanceSprint(b,reserve,seconds){
+ const left=runSecondsLeft(b,reserve),active=Math.max(0,Math.min(seconds,left));
+ if(active>=left-1e-10)return {active,reserve:0,distance:b.sprintUnits*reserve/b.capacity};
+ const k=b.run*outdoorRunScale*speedDecline/b.sprintUnits;
+ const delta=Math.min(reserve,-(reserve+b.capacity*speedMinimum/speedDecline)*Math.expm1(-active*k));
+ return {active,reserve:reserve-delta,distance:b.sprintUnits*delta/b.capacity}
 }
 export function endurance(p,now){
- const body=physique(p),{capacity,recovery}=body;
+ const body=physique(p,now),{capacity,recovery}=body;
  const r=p.effort;
  const elapsed=r?Math.max(0,(now-r.at)/second):0;
  const initial=Math.min(r?.reserve??capacity,capacity);
- // Normal street sprint spends about one-third of a fresh default meter in ten real seconds.
- const burn=(8.5-body.fitness*.045)*.48;
- const active=r?.running?Math.min(elapsed,6,initial/burn):0;
- const tired=!!r?.tired||r?.running&&initial<=active*burn+.00001;
+ const sprint=r?.running?advanceSprint(body,initial,Math.min(elapsed,6)):{active:0,reserve:initial};
+ const {active}=sprint;
+ const tired=!!r?.tired||r?.running&&sprint.reserve<=1e-8;
  const sprinting=!!r?.running&&elapsed<6&&!tired;
  // A missed heartbeat bounds the amount debited, not a grant of rest.
  // Rest begins only when the server accepts a stop (including winded).
  const strain=clamp((r?.strain??0)+active,0,24);
  const recoveryDelay=2+strain*.25;
- const resting=r&&!r.running?Math.min(120,Math.max(0,elapsed-recoveryDelay)):0;
- const reserve=clamp(initial-active*burn+resting*recovery/(1.4+strain*.15),0,capacity);
+ const resting=r&&!r.running?Math.max(0,elapsed-recoveryDelay):0;
+ const reserve=clamp(sprint.reserve+resting*recovery/(1.4+strain*.15),0,capacity);
  const ratio=reserve/capacity,winded=!!tired&&ratio<.42;
- const speed=Math.max(body.walk,Math.round(body.run*(.77+.23*ratio)));
- return {...body,active,reserve,ratio,winded,sprinting,speed,burn,strain,
-  remaining:reserve/burn,canRun:!winded&&body.health>30&&body.energy>=5}
+ const speed=speedAt(body,reserve);
+ return {...body,active,reserve,ratio,winded,sprinting,speed,strain,
+  remaining:runSecondsLeft(body,reserve),canRun:!winded&&body.health>30&&body.energy>=5}
 }
 export function resolveEffort(p,now,run){
  const b=endurance(p,now);
@@ -89,10 +119,10 @@ export function createEffortDisplay(){
    const b=endurance(p,worldMs);
    if(running||(hold||p.effort?.running)&&localReserve!==undefined){
     const dt=running&&wasRunning?clamp((now-previousAt)/1000,0,.16):0;
-    localReserve=Math.min(b.reserve,localReserve===undefined?b.reserve:Math.max(0,localReserve-dt*b.burn));
+    localReserve=Math.min(b.reserve,localReserve===undefined?b.reserve:advanceSprint(b,Math.min(localReserve,b.capacity),dt).reserve);
     if(localReserve<b.reserve){
-     b.reserve=localReserve;b.ratio=localReserve/b.capacity;b.remaining=localReserve/b.burn;
-     b.speed=Math.max(b.walk,Math.round(b.run*(.77+.23*b.ratio)));
+     b.reserve=localReserve;b.ratio=localReserve/b.capacity;b.remaining=runSecondsLeft(b,localReserve);
+     b.speed=speedAt(b,localReserve);
      if(localReserve===0){b.winded=true;b.canRun=false}
     }
    }else localReserve=undefined;

@@ -22,7 +22,7 @@ test('real Worker strobes persist early sprint, no background gain, and bounded 
   now=sec*60;assert.equal(endurance(await get(),now).reserve,capped);
   await set(false);const stopped=await get();
   assert.equal(stopped.effort.reserve,capped);
-  now+=sec*10;assert.ok(endurance(stopped,now).reserve>capped);
+  now+=sec*5;assert.ok(endurance(stopped,now).reserve>capped);
   assert.ok(endurance(stopped,now).reserve<initial);
  }finally{env.db.close()}
 });

@@ -1,3 +1,4 @@
+import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
@@ -175,14 +176,16 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
 
 // Manual input and route following use the same gait and stamina cap.
 // Legacy maps retain their original 1.29 path multiplier until cutover.
-export function footGait({wantsRun=false,moving=false,outside=true,stride=null,formal=true}={}){
+export function footGait({wantsRun=false,moving=false,outside=true,stride=null,formal=true,seconds=0,alreadyRan=0}={}){
  // The body model keeps its original fitness and injury values; translate
  // its pace into outdoor world units (24 units per metre) only here.
  const outdoorFormal=formal&&outside;
  const walking=(stride?.walk??160)*(outdoorFormal?36/155:1);
- const running=(stride?.speed??325)*(outdoorFormal?112/315:1);
+ const running=(stride?.speed??325)*(outdoorFormal?outdoorRunScale:1);
  const exerting=wantsRun&&moving&&outside;
  const sprint=exerting&&(!stride||stride.canRun);
- const pace=sprint?Math.max(walking,running):walking;
+ const measured=sprint&&outdoorFormal&&seconds>0&&Number.isFinite(stride?.sprintUnits)
+  ?advanceSprint(stride,alreadyRan>0?advanceSprint(stride,stride.reserve,alreadyRan).reserve:stride.reserve,seconds).distance/seconds:null;
+ const pace=sprint?measured??Math.max(walking,running):walking;
  return {walking,pace,sprint,exerting,pathPace:formal||sprint?pace:walking*1.29}
 }
