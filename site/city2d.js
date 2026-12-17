@@ -1731,6 +1731,7 @@ function routineOptions(p){
   if(result?.me){modal.close();return}
   $('body').textContent=result?.error||'正在同步，请稍等';b.disabled=false;
  }));
+ add('记下这次见闻','observe');
  const offer=streetInvite(p,data.me,society.sceneTime());
  if(offer){
   info.textContent+='\n'+p.name+'问「'+offer.line+'」';
