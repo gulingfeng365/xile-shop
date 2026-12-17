@@ -95,16 +95,20 @@ export function* destinationSurveyCells(home,areas,maximum=48){
 // A rented home is a real door interaction, not an approximate map pin.
 // Use the same 10-unit points as the foot path. Do not widen near() for all
 // interactions or put a player on a road just to get close to a door.
-function rentalDoorAccess(tile,id,walkable,streetPlace){
- const door=tile.stops[id];
+export function rentalDoorAccess(tile,id,walkable,streetPlace,preferred){
+ const door=tile?.stops?.[id];
  if(!finite(door)||typeof streetPlace!=='function')return null;
  const [x,y]=door;
  const stops=Object.entries(tile.stops);
+ const canStand=(u,v)=>Math.hypot(u-x,v-y)<29&&walkable(u,v)&&!streetPlace(u,v)&&
+  stops.find(([,p])=>Math.hypot(p[0]-u,p[1]-v)<29)?.[0]===id;
+ // Leaving a home should use the actual previously walked approach when
+ // it still belongs to this door. Refresh and changed obstacles use the grid.
+ if(finite(preferred)&&canStand(preferred[0],preferred[1]))return {point:preferred.slice(0,2),approximate:false};
  let best=null,bestGap=Infinity;
  for(let v=Math.ceil((y-28)/10)*10;v<=y+28;v+=10)for(let u=Math.ceil((x-28)/10)*10;u<=x+28;u+=10){
   const gap=Math.hypot(u-x,v-y);
-  if(gap>=29||gap>=bestGap||!walkable(u,v)||streetPlace(u,v))continue;
-  if(stops.find(([,p])=>Math.hypot(p[0]-u,p[1]-v)<29)?.[0]!==id)continue;
+  if(gap>=bestGap||!canStand(u,v))continue;
   best=[u,v];bestGap=gap
  }
  return best?{point:best,approximate:false}:null

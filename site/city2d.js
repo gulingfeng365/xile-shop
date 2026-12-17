@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {busFinderIdentity,civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -159,7 +159,7 @@ let locationId='street',bridgeRide,metro,bridgeApproach;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
-let room,roomArt,city,world,officialHomeBuild;
+let room,roomArt,city,world,officialHomeBuild,rentalEntryFoot;
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -982,7 +982,13 @@ function interact(preferStall=false){
   else if(k==='counter')daily.counter();
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){officialHomeBuild=null;[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
+  else if(k==='exit'){
+   const origin=officialRentalExit();
+   if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
+   officialHomeBuild=rentalEntryFoot=null;
+   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
+   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
+  }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -3143,6 +3149,23 @@ function officialHomeBinding(){
  const address=apartment(lease.unit),key=address.id+':1';
  return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
 }
+function officialRentalExit(){
+ if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
+    society?.sessionRejected()!==false)return undefined;
+ const id=here(),data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
+ // Movement may still be allowed during a world pause. An unverified or
+ // unsuitable lease does not change the entrance behavior of other rooms.
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until)||lease.until<=data.tick)return undefined;
+ const address=apartment(lease.unit);
+ if(address.id!==id||roomKey()!==id+':1'||address.city!==lease.city)return undefined;
+ const door=street[id];
+ if(!door)return null;
+ const tile=world.at(door[0],door[1]);
+ const prior=rentalEntryFoot?.id===id&&rentalEntryFoot.scope===scope?rentalEntryFoot.point:null;
+ return rentalDoorAccess(tile,id,(u,v)=>walkable(u,v,0),
+  (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),prior)?.point??null
+}
 function sameOfficialHome(binding){
  const live=officialHomeBinding();
  return !!live&&binding.unit===live.unit&&binding.city===live.city&&binding.scope===live.scope&&binding.until===live.until
@@ -3198,6 +3221,8 @@ function editOfficialHome(){
  });
 }
 function enterFloor(lot,n){
+  if(world63OwnerPlay&&!indoor())rentalEntryFoot=lot.use==='residential'&&near()===lot.plotId
+   ?{id:lot.plotId,point:[x,y],scope:society?.visualReturnScope()}:null;
   officialHomeBuild=null;floor=n;
   const library=lot.plotId==='school'||lot.schoolIndex!=null;
   const up=n>1,office=library||lot.sector!=null&&lot.h>=140;
