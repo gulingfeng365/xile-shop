@@ -769,6 +769,25 @@ export function renderItem(c,p,x,t){
 // Unlike the legacy /life iframe, this uses the same scoped world and actor
 // as the map. No phone number, target or asserted coordinates are submitted.
 export const mapPoliceReasons=Object.freeze({hazard:'现场险情',property:'财物纠纷',help:'请求协助'});
+// These scene reports already exist in the game. Keep the phone cue
+// neutral: no actor, witness, coordinates or raw scene description.
+const phoneReportLabels=Object.freeze({theft:'财物事件',discrimination:'言语事件'});
+function mapPhoneReports({atScene,reports,statutes,revision}){
+ if(!atScene||!Array.isArray(reports)||!Array.isArray(statutes))return [];
+ const known=new Map(statutes.filter(s=>s&&Object.hasOwn(phoneReportLabels,s.id)).map(s=>[s.id,s]));
+ const rows=new Map();
+ for(const event of reports){
+  if(!event||!Object.hasOwn(phoneReportLabels,event.law)||!Number.isSafeInteger(event.number)||event.number<1||
+     !Number.isSafeInteger(event.revision)||event.revision<0||event.revision>revision||
+     typeof event.reported!=='boolean'||typeof event.enabled!=='boolean')continue;
+  const rule=known.get(event.law),ruleRevision=rule?.revision??0;
+  const canReport=!event.reported&&event.enabled&&rule?.enabled===true&&
+   Number.isSafeInteger(ruleRevision)&&ruleRevision>=0&&ruleRevision<=event.revision;
+  rows.set(event.number,{number:event.number,label:phoneReportLabels[event.law],canReport,reported:event.reported,
+   returned:event.propertyReturned===true});
+ }
+ return [...rows.values()].sort((a,b)=>Number(b.canReport)-Number(a.canReport)||b.number-a.number).slice(0,8)
+}
 export function normalizeMapPoliceDesk(data){
  if(typeof data?.paused!=='boolean'||typeof data?.atScene!=='boolean'||
     !Number.isSafeInteger(data?.revision))return null;
@@ -782,7 +801,7 @@ export function normalizeMapPoliceDesk(data){
  const queue=data.reviewQueue;
  if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
   q.number<1||!Object.values(mapPoliceReasons).includes(q.reason)||!Number.isSafeInteger(q.at)||q.at<0||q.mine!==undefined&&q.mine!==true)))return null;
- return {paused:data.paused,call:call??null,queue:queue??null};
+ return {paused:data.paused,call:call??null,queue:queue??null,reports:mapPhoneReports(data)};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
@@ -804,9 +823,10 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
  const receipt=node('p','',{id:'world63PoliceReceipt'});
  const choices=node('div','',{id:'world63PoliceReasons'});
+ const scene=node('section','',{id:'world63PoliceReports',hidden:'','aria-labelledby':'world63PoliceReportsTitle'});scene.hidden=true;
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
- panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
+ panel.append(telecom,title,about,status,receipt,choices,scene,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
@@ -818,6 +838,24 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   const stage=call?.status==='review-completed'?'已完成来电初核，未派警':
    call?.status==='review-assigned'?'已分派核实，未派警':'已记录，待核实';
   receipt.textContent=call?call.reason+' · '+stage+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  scene.hidden=!same()||!data?.reports.length;
+  scene.replaceChildren();
+  if(!scene.hidden){
+   scene.append(node('h3','附近现场事件',{id:'world63PoliceReportsTitle'}));
+   for(const event of data.reports){
+    const row=node('article','');
+    row.append(node('p',event.label+' #'+event.number+(event.returned?' · 原物已归还':'')+
+     (event.reported?' · 已受理':event.canReport?'':' · 暂无适用条文')));
+    if(event.canReport){
+     const report=button('报案 #'+event.number,()=>{
+      if(data?.reports.some(r=>r.number===event.number&&r.canReport))
+       return send({type:'legal',op:'report',number:event.number})
+     });
+     report.disabled=!!posting||data.paused||!same();row.append(report)
+    }
+    scene.append(row)
+   }
+  }
   desk.hidden=!data?.queue||!same();
   desk.replaceChildren();
   if(!desk.hidden){
@@ -858,7 +896,8 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
    if(!same(n))return;
    const result=await submit(command);
    if(!same(n))return;
-   await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
+   await read(result?.error||(result?.me?(command.op==='report'?'已提交现场报案，请以事件状态为准。':'请求已提交，回执以接警台记录为准。'):
+    '未确认提交结果，请查看正式记录。'));
   }catch{
    if(same(n))await read('未确认提交结果，请查看正式记录。');
   }finally{
