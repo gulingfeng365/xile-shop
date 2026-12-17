@@ -89,6 +89,8 @@ function genericPlots(key,dense,terrain,zone,reserve,center,years){
 export function expand(world,years,register,survey=false){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
   const shops=new Map(),cleared=new WeakSet();
+  let busGroundRevision=0;
+  world.busGroundRevision=()=>busGroundRevision;
   function syncFronts(firms){
     const next=new Map();
     for(const [firm,f] of firms.entries())for(const index of f.sites||[]){
@@ -99,7 +101,7 @@ export function expand(world,years,register,survey=false){
     }
     for(const [key,entries] of next){
       if(JSON.stringify(shops.get(key))===JSON.stringify(entries))continue;
-      shops.set(key,entries);
+      busGroundRevision++;shops.set(key,entries);
       const old=cache.get(key);
       if(!old)continue;
       cache.delete(key);register(old,false);
@@ -114,7 +116,8 @@ export function expand(world,years,register,survey=false){
     const next=workLayer(records),prev=works;works=next;
     for(const key of new Set([...prev.keys(),...next.keys()])){
       const old=cache.get(key);
-      if(!old||JSON.stringify(prev.get(key))===JSON.stringify(next.get(key)))continue;
+      if(JSON.stringify(prev.get(key))===JSON.stringify(next.get(key)))continue;
+      busGroundRevision++;if(!old)continue;
       cache.delete(key);register(old,false);
       for(const lot of old.lots)world.venues.delete(lot.plotId);
       at(old.x,old.y).changed=true
@@ -125,9 +128,10 @@ export function expand(world,years,register,survey=false){
     if(!sites.size)return;
     const changed=new Set();
     for(const id of new Set([...Object.keys(records),...Object.keys(development)])){
-      if(records[id]?.phase!==development[id]?.phase)changed.add(byDoor.get(id)?.key)
+      if(records[id]?.phase!==development[id]?.phase&&byDoor.has(id))changed.add(byDoor.get(id).key)
     }
     development=Object.fromEntries(Object.entries(records).map(([id,q])=>[id,{...q}]));
+    if(changed.size)busGroundRevision++;
     for(const key of changed){
       const old=cache.get(key);
       if(!old)continue;

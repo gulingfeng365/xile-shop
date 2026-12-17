@@ -269,6 +269,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    for(const l of presented.operating)btn(panel,l.from+' → '+l.to+' · 看候车点',()=>{
     from=l.from;to=l.to;plan(l.line);panel.scrollTop=0
    });
+   if(streetBus.localState?.()==='validating')note('正在核验清河北苑实际路面和上下车点，完成后显示实车班次。');
+   if(streetBus.localState?.()==='operating')note('清河北苑各线由同一辆车按班次轮流运营，以站边候车时间为准。');
+   if(streetBus.localState?.()==='unavailable')note('清河北苑当前实车路线未通过核验，暂不开放乘车。');
    add(panel,'h3','线路规划');
   }
   const label=add(panel,'label','从 '+from+' 出发　');
@@ -769,7 +772,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'高铁与航空',intercity);btn(modes,'私家车',carsPage);
  dialog.oncancel=e=>{if(trip)e.preventDefault()};
  dialog.onclose=()=>{if(hud.hidden&&!dialog.open&&!flightHud)cancelAnimationFrame(frame)};
- return (station,mode)=>{
+ const open=(station,mode)=>{
   if(trip)return;
   if(mode==='shuttle'){dialog.showModal();shuttle(station);return}
   ({selected,paint}=garage());screen.dataset.working='false';
@@ -781,4 +784,12 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }else to=from==='银杏路'?'湖畔公园':'银杏路';
   dialog.showModal();plan(boarding)
  }
+ open.refreshPhysicalServices=()=>{
+  if(!dialog.open||trip||heading.textContent!=='公共交通')return;
+  const top=panel.scrollTop,search=panel.querySelector('input[type=search]')?.value;
+  plan();
+  if(search){const input=panel.querySelector('input[type=search]');input.value=search;input.oninput?.()}
+  panel.scrollTop=top
+ };
+ return open
 }
