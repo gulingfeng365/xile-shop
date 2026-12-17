@@ -62,7 +62,13 @@ with sync_playwright() as pw:
         expect(right.get_by_text("夜班食堂 · 完成", exact=True)).to_be_visible()
         expect(right.get_by_text("我的社区参与", exact=True)).to_have_count(0)
         observer.screenshot(path=shots/"desktop-public-kitchen.png")
+        right.get_by_role("button", name="三城", exact=True).click()
+        notice=right.locator("article").filter(has_text="喜乐城社区公告")
+        expect(notice.get_by_text("来源：街坊议事登记", exact=False)).to_be_visible()
+        expect(notice.get_by_text("夜班食堂 · 已完成", exact=False)).to_be_visible()
+        expect(notice.get_by_text("我的贡献", exact=False)).to_have_count(0)
+        observer.screenshot(path=shots/"desktop-local-bulletin.png")
         assert not errors, errors
-        print("touch donations and volunteer receipt survive reload; separate desktop sees only public result", flush=True)
+        print("touch volunteer receipt survives reload; separate desktop sees sourced local bulletin only", flush=True)
     finally:
         browser.close()

@@ -72,6 +72,11 @@ function finish(s,x,ok,log,at=s.tick*shiftMs){
    success:ok,at};
   p.communityHistory=[proof,...(p.communityHistory??[])].slice(0,12)
  }
+ const register=s.communityBulletins??={};
+ const prior=register[x.city]??[];
+ // Use the verified end state, not the organizer's announcement or a
+ // list of contributors. Keep a bounded directory for each affected city.
+ register[x.city]=[{project:x.id,name:d.title,success:ok,publishedAt:at,summary:x.outcome},...prior].slice(0,8);
  beneficiary.memory=x.outcome;log(s,label+' · '+x.outcome)
 }
 export function initializeCommunity(s){
@@ -160,9 +165,10 @@ export function communityAction(s,id,p,a,tools){
  if(area.support<50&&kind==='kitchen')area.support++;
  return message+' · 进度 '+x.progress+'/'+x.goal
 }
-export function communityView(s,id){
+export function communityView(s,id,focus){
  const recent=(s.projects||[]).filter(x=>!x.finished||s.tick-x.end<18);
- return {districts:s.districts?.map(({call,subcontracts,...area})=>area)||towns.map(()=>({support:50})),projects:recent.map(({volunteers,donors,target,...x})=>({
+ const bulletins=Object.fromEntries(Object.entries(s.communityBulletins??{}).filter(([k])=>!focus||focus.includes(Number(k))));
+ return {communityBulletins:bulletins,districts:s.districts?.map(({call,subcontracts,...area})=>area)||towns.map(()=>({support:50})),projects:recent.map(({volunteers,donors,target,...x})=>({
   ...x,...definitions[x.kind],contact:nameOf(target),volunteered:!!volunteers[id],contributed:donors[id]||0
  })).reverse()}
 }

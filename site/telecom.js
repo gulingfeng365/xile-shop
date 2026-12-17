@@ -5,7 +5,7 @@
   const e = Object.fromEntries([
     'status','signed-out','content','refresh','id-card','number','apply-id','apply-sim','communication',
     'sms-form','sms-to','sms-text','sms-submit','sms-list','sms-empty','npc-sms','npc-sms-reply','npc-relation',
-    'dial-form','dial-to','dial-voice','dial-text','calls-empty','calls-list','active-call','call-peer','call-status',
+    'dial-form','dial-to','dial-voice','dial-text','voice-availability','calls-empty','calls-list','active-call','call-peer','call-status',
     'answer','answer-text','decline','hangup','stop-voice','audio-play','audio'
   ].map(name=>[name,id(name)]));
   if(!e.content)return;
@@ -72,6 +72,9 @@
   const here=()=>!!snapshot?.sim;
   const stateOnly=()=>snapshot?.stateOnlyCalls===true;
   const audioSupported=()=>!!(navigator.mediaDevices?.getUserMedia&&typeof window.RTCPeerConnection==='function'&&window.isSecureContext!==false);
+  const unavailableVoice=()=>stateOnly()
+    ?'当前浏览器无法拨打真人语音。可以发起只传呼叫状态的电话，或发站内短信。'
+    :'当前浏览器无法拨打真人语音。可以发站内短信。';
   const note=(text,tone='')=>{
     if(e.status.textContent!==text)e.status.textContent=text;
     if(tone)e.status.dataset.tone=tone;else delete e.status.dataset.tone;
@@ -148,10 +151,17 @@
     e['apply-id'].textContent=snapshot?.idCard?'已申领联邦身份证':'申领联邦身份证';
     e['apply-sim'].textContent=here()?'站内 SIM 已开通':'办理站内 SIM';
     e['sms-submit'].disabled=!ready;
-    e['dial-voice'].disabled=!ready||!!current||!!npcCall;
-    e['dial-text'].disabled=!ready||!!current||!!npcCall;
     const isNpc=npcAddress(normalize(e['dial-to'].value));
+    const noVoice=!isNpc&&!audioSupported();
+    e['dial-voice'].disabled=!ready||!!current||!!npcCall||noVoice;
+    e['dial-text'].disabled=!ready||!!current||!!npcCall||!stateOnly()||isNpc;
     e['dial-text'].hidden=!stateOnly()||isNpc;
+    const hint=e['voice-availability'];
+    if(hint){
+      const message=here()&&noVoice?unavailableVoice():'';
+      hint.hidden=!message;
+      if(hint.textContent!==message)hint.textContent=message;
+    }
     e['dial-voice'].textContent=isNpc?'打电话给 NPC 玩家':'拨打站内语音';
     renderRelation(relationAddress||e['sms-to'].value||e['dial-to'].value);
     for(const key of ['answer','answer-text','decline','hangup'])e[key].disabled=busy;
@@ -372,6 +382,7 @@
       note('已接通 NPC 玩家，使用文字应答。','success');renderCall();controls();return;
     }
     const voice=event.submitter?.value!=='text';
+    if(voice&&!audioSupported()){note(unavailableVoice(),'error');return;}
     if(!voice&&!stateOnly()){note('站内呼叫需要语音连接。也可发送站内短信。','error');return;}
     run(async()=>{
       const base={action:'dial',to};

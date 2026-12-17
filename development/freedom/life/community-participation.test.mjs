@@ -37,7 +37,9 @@ test('Actual meal stock and volunteer action create a lasting private community 
   if(n===3)break;
   await ok(donor,pledge(n));
  }
- assert.equal((await ok(donor)).me.communityHistory,undefined);
+ const pending=await ok(donor);
+ assert.equal(pending.me.communityHistory,undefined);
+ assert.equal(pending.communityBulletins[0],undefined);
  env.db.exec(`CREATE TEMP TRIGGER fail_project BEFORE INSERT ON society_receipts
   WHEN NEW.request_id='community-donation-3' BEGIN SELECT RAISE(ABORT,'project-failed'); END`);
  assert.equal((await request(donor,pledge(3))).status,503);
@@ -54,6 +56,11 @@ test('Actual meal stock and volunteer action create a lasting private community 
  assert.equal(Object.hasOwn(view,'donors'),false);
  const results=(await readState(env.XILE_DB)).state;
  assert.equal(results.npcs.filter(n=>n.meal==='街坊夜班食堂').length,5);
+ const [notice]=completed.communityBulletins[0];
+ assert.deepEqual(notice,{project,name:'夜班食堂',success:true,publishedAt:worldMs,summary:view.outcome});
+ assert.deepEqual((await ok(observer)).communityBulletins[0],[notice]);
+ assert(!JSON.stringify(notice).includes(donor.id));
+ assert.equal((await ok(observer)).communityBulletins[1],undefined);
  const [mine]=completed.me.communityHistory;
  assert.deepEqual(mine,{project,city:0,title:'夜班食堂',points:6,volunteered:false,success:true,at:worldMs});
  assert.equal((await ok(volunteer)).me.communityHistory[0].points,1);
@@ -65,4 +72,5 @@ test('Actual meal stock and volunteer action create a lasting private community 
  const later=await ok(donor);
  assert(!later.projects.some(x=>x.id===project),'public feed should rotate');
  assert.deepEqual(later.me.communityHistory,[mine]);
+ assert.deepEqual(later.communityBulletins[0].find(x=>x.project===project),notice);
 });

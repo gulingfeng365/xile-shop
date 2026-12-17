@@ -10,7 +10,7 @@
   <script src="/telecom-embed.js?v=1" defer></script>
   <script src="/neighbors.js?v=47" defer></script>
   <script src="/npc-social.js?v=1" defer></script>
-  <script src="/telecom.js?v=20261213d" defer></script>
+  <script src="/telecom.js?v=voice-availability1" defer></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="telecom-page">
 <header class="xile-nav">
@@ -106,12 +106,13 @@
         <div class="telecom-panel-heading"><div><p class="telecom-kicker">03 · 呼叫与接听</p><h2 id="telecom-calls-title">站内电话</h2></div></div>
         <form id="telecom-dial-form">
           <label for="telecom-dial-to">呼叫号码或玩家 UID</label>
-          <input id="telecom-dial-to" type="text" required maxlength="18" spellcheck="false" autocomplete="off" placeholder="如 G-100001 或 NPC-001" aria-describedby="telecom-voice-note">
+          <input id="telecom-dial-to" type="text" required maxlength="18" spellcheck="false" autocomplete="off" placeholder="如 G-100001 或 NPC-001" aria-describedby="telecom-voice-note telecom-voice-availability">
           <div class="telecom-actions">
             <button id="telecom-dial-voice" class="telecom-button telecom-button-primary" type="submit" value="voice">拨打语音</button>
             <button id="telecom-dial-text" class="telecom-button" type="submit" hidden value="text">发起无语音呼叫</button>
           </div>
           <p class="telecom-note" id="telecom-voice-note">真人语音需要双方接听并授权麦克风，某些网络无法直连。如果语音失败，可以改用站内短信。NPC 玩家电话使用文字应答。请留在本页接听来电。</p>
+          <p class="telecom-note" id="telecom-voice-availability" role="status" hidden></p>
         </form>
         <div class="telecom-inline" id="telecom-active-call" hidden aria-labelledby="telecom-call-peer">
           <h3 id="telecom-call-peer"></h3>

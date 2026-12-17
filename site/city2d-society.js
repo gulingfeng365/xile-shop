@@ -171,6 +171,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(district.shuttleRiders)el(r,'p','接驳车累计接送 '+district.shuttleRiders+' 人次');
    const active=data.projects.filter(x=>x.city===city&&!x.finished);
    button(body,active.length?'街坊求助 · '+active.map(p=>p.title).join('、'):'发起街坊活动',()=>show(6));
+   const localNotices=data.communityBulletins?.[city]??[];
+   if(localNotices.length){
+    const notes=card(towns[city]+'社区公告','来源：街坊议事登记 · 不公布参与者身份');
+    const timestamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    for(const item of localNotices)
+     el(notes,'p',timestamp.format(item.publishedAt)+' · '+item.name+' · '+(item.success?'已完成':'未达标')+'：'+item.summary);
+   }
    el(body,'h3','城市消息');
    for(const item of data.news.slice(0,8))el(body,'p',item);
    if(!data.news.length)el(body,'p','各行各业正在营业，可以到招聘栏挑选工作。');
