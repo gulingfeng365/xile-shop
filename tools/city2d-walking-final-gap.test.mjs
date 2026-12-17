@@ -9,7 +9,7 @@ function scenario({remaining=17,precise=false,blocks=false}={}){
  const target={name:'同一目的地',x:100,y:0,exactBusPoint:precise};
  let token,pos=[0,0],states=[],markers=[],onArrival=0;
  const ctx=vm.createContext({watching:null,roadBodies:[],walkingProof:null,target,x:0,y:0,
-  path:[],nav:'',refresh(){},walkable:()=>true,
+  path:[],nav:'',refresh(){},walkable:()=>true,world63OwnerPlay:false,
   pedestrianVehicleBlocked:()=>blocks,route:()=>[],nextFootSegment:()=>null});
  vm.runInContext(real,ctx);
  const final=p=>{ctx.x=pos[0];ctx.y=pos[1];ctx.aim=p;return token=vm.runInContext('startFootSegment(aim)',ctx)};
@@ -46,6 +46,7 @@ test('actual national freight apron, exact planner and exact steer: only real gr
  const {region,simulate}=await import('../site/city2d-region.js');
  const {expand}=await import('../site/city2d-roam.js');
  const {blocker}=await import('../site/city2d-geometry.js');
+ const {surveyedCurbExit}=await import('../site/city2d-streets.js');
  const {pedestrianVehicleBlocked}=await import('../site/city2d-traffic.js');
  const world=region(simulate(0));expand(world,0,()=>{});
  const start=[7895301,8349728], target={x:start[0]+17,y:start[1]};
@@ -54,7 +55,8 @@ test('actual national freight apron, exact planner and exact steer: only real gr
  const moveSrc=src.slice(src.indexOf('function steer('),src.indexOf('let walkingMarch='));
  const context=vm.createContext({
   x:start[0],y:start[1],target,world,walkable,pedestrianVehicleBlocked,blocker,watching:null,
-  path:[],nav:'',refresh(){},roadBodies:[],coastService:false,world63OwnerPlay:true,
+  path:[],nav:'',refresh(){},roadBodies:[],roadWalkers:[],coastService:false,world63OwnerPlay:true,
+  silverRightSurvey:{relevant:()=>false},surveyedCurbExit,
   angle:()=>0,rotate:(a,b)=>[a,b],dir:1,indoor:()=>false,canvas:{dataset:{}},world63ScopedPlay:true,
   route:()=>{throw Error('Near continuation should not snap to the grid')},nextFootSegment:()=>{throw Error('No grid replan expected')}
  });

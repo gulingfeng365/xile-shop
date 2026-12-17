@@ -129,6 +129,42 @@ export function localFootwaySpan(tile,axis,a,side,bays=null){
  }
  return null;
 }
+// If a bounded route sampled only buildings, get off the actual street
+// first. Each candidate is an orthogonal, swept step to a painted footway
+// on this same road. This is not an alternate walk across a field.
+export function surveyedCurbExit(tile,[x,y],target,clearEdge){
+ if(!national||!tile?.key||tile.avenue||tile.harbor||tile.lake||tile.water||tile.place?.canal||
+    tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
+    ![x,y,target?.x,target?.y].every(Number.isFinite)||pedestrianRoadPlace(tile,x,y)!=='road')return null;
+ const u=x-tile.x,v=y-tile.y,{cy,end,rural}=layout(tile);
+ const gaps=tile.footwayRail;
+ if(rural)return null;
+ const bays=parkingBays(tile),candidates=[];
+ const distance=(a,b)=>Math.hypot(target.x-a,target.y-b),prior=distance(x,y);
+ for(const {axis,along,across,mid} of [
+  {axis:'horizontal',along:u,across:v,mid:cy},
+  {axis:'vertical',along:v,across:u,mid:roadCenter(tile,v)}
+ ]){
+  if(Math.abs(across-mid)>localLane)continue; // use the road we're already in
+  for(const side of [-1,1]){
+   const span=localFootwaySpan(tile,axis,along,side,bays);
+   if(!span)continue;
+   const cross=(span[0]+span[1])/2;
+   const steps=Math.ceil(Math.abs(cross-across)/3);
+   if(steps<7||steps>55)continue;
+   const point=axis==='horizontal'?[u,cross]:[cross,v],a=tile.x+point[0],b=tile.y+point[1];
+   if(point[0]<14||point[0]>826||point[1]<14||point[1]>end-14||prior-distance(a,b)<18)continue;
+   let dry=true;
+   for(let i=0;i<=steps&&dry;i++){
+    const f=i/steps,px=u+(point[0]-u)*f,py=v+(point[1]-v)*f;
+    dry=!gaps?.some(clear=>!clear(px,py,8));
+   }
+   if(!dry||!clearEdge(x,y,a,b))continue;
+   candidates.push({point:[a,b],score:Math.hypot(x-a,y-b)+.8*distance(a,b)});
+  }
+ }
+ return candidates.sort((a,b)=>a.score-b.score)[0]?.point??null;
+}
 function dryFootway(tile,axis,i,a,b){
  if(tile.water){
   const [cx,cy,rx,ry]=tile.water;
