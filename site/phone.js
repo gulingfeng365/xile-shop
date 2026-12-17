@@ -1,4 +1,5 @@
 /* 喜乐游戏手机。桌面、通讯录与便笺不发出 API 请求。 */
+import {bindPhoneOwnCallReceipt} from './phone-own-call-receipt.js?v=own-call-r1';
 (() => {
   'use strict';
   const by=id=>document.getElementById('phone-'+id);
@@ -75,7 +76,7 @@
       by('route-open').href=route.href;by('route-open').textContent='前往'+route.title+' ↗';
       if(by('route-arena'))by('route-arena').hidden=current.app!=='shop';
     }
-    if(key==='police')readPolice();
+    if(key==='police'){readPolice();void ownCall.refresh()}else ownCall.clear();
     if(key==='telecom'){
       const spec=entryParts[current.entry]||entryParts.handset;
       by('telecom-title').textContent=spec.title;
@@ -145,6 +146,15 @@
     }catch(error){if(serial===policeRead)status.textContent=error.message}
   }
   by('police-refresh').addEventListener('click',()=>readPolice());
+  const ownCallActive=()=>!locked&&current.app==='police'&&!document.hidden&&document.hasFocus();
+  const ownCall=bindPhoneOwnCallReceipt({status:by('own-call-status'),result:by('own-call-result'),
+    button:by('own-call-refresh'),active:ownCallActive});
+  const renewOwnCall=()=>{if(ownCallActive())void ownCall.refresh()};
+  document.addEventListener('visibilitychange',()=>{ownCall.clear();renewOwnCall()});
+  window.addEventListener('blur',ownCall.clear);
+  window.addEventListener('focus',renewOwnCall);
+  window.addEventListener('pagehide',ownCall.clear);
+  window.addEventListener('pageshow',e=>{if(e.persisted)renewOwnCall()});
   function stopWatching(){if(watch){watch.disconnect();watch=null;}}
   // Only replace a number we filled ourselves and that has not subsequently been edited.
   // Keep both fields in sync; never redirect a draft, an active call or a manual entry.

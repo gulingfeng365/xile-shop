@@ -8,18 +8,20 @@ import {trafficClockProjection} from './world-clock-contract.mjs';
 import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
-import {caseDesk} from './legal.mjs';
+import {caseDesk,ownPoliceCallReceipt} from './legal.mjs';
 import {ownCourtReview} from './personal-legal-history.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
-import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
+import {readWorld63Epoch,world63VisualReturnScope,readWorld63EquipmentScope} from './world63-visual-return.mjs';
 
+export const world63OwnCallFeed='own-call-receipt';
 const root='/world63-assets/';
 const sessionCookie='__Host-xile_session=';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
  'Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
+const phoneReply=fields=>Response.json({source:'world63-own-call-receipt',access:'read-only',...fields},{headers});
 
 const authorityError=code=>['clock-unavailable','clock-behind-state'].includes(code)
  ?Response.json({code,error:'正式世界时钟异常。'},{status:503,headers}):unavailable();
@@ -55,9 +57,11 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
  {headers});
 }
 async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
+ const phoneReceipt=url.searchParams.get('feed')===world63OwnCallFeed;
  let authority=await readAuthority(env,user);
  if(!authority.ok){
-  return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
+  if(authority.code!=='world-not-initialized')return authorityError(authority.code);
+  return phoneReceipt?phoneReply({status:'world-not-ready'}):readAdmission(env,user,'world-not-ready');
  }
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
@@ -70,7 +74,14 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
     !validWorld63(state))
   return unavailable();
- if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
+ if(!Object.hasOwn(state.people??{},user))
+  return phoneReceipt?phoneReply({status:'new-player'}):readAdmission(env,user,'new-player',ownerVisualReturn);
+ if(phoneReceipt){
+  const actorScope=await world63VisualReturnScope(env.XILE_DB,user,state.people[user]);
+  if(!actorScope)return unavailable();
+  const call=await ownPoliceCallReceipt(env.XILE_DB,state,user,authority.clock,true);
+  return phoneReply({status:'ready',actorScope,paused:authority.clock.paused,call});
+ }
  if(url.searchParams.get('feed')==='police')
   return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock,ownerCommunications===true),{headers});
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
@@ -130,7 +141,19 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
+     if(typeof user!=='string')return user;
+     if(url.searchParams.get('feed')===world63OwnCallFeed){
+      if(!ownerCommunications||!ownerVisualReturn)return reply('个人接警回执未开放。',404);
+      const view=url.searchParams.get('view');
+      if(view==='scope'){
+       // Recheck only the currently authenticated character's identity, not
+       // the case stream or inventory. Never accept a client-supplied actor.
+       const actorScope=await readWorld63EquipmentScope(env.XILE_DB,user);
+       return phoneReply({status:'scope',actorScope});
+      }
+      if(view!==null)return reply('不支持该回执视图。',400);
+     }
+     return await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk)
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';

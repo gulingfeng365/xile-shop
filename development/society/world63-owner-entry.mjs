@@ -1,7 +1,7 @@
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
 import worker from './worker.mjs';
-import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
+import {authorizeWorld63,world63AuthEntry,world63OwnCallFeed} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
@@ -62,6 +62,8 @@ export function world63OwnerEntry(files){
     return response;
    }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
+   if(isApi&&url.searchParams.get('feed')===world63OwnCallFeed&&request.method!=='GET')
+    return reply('仅允许读取。',405,{Allow:'GET'});
    if(isApi&&url.searchParams.get('feed')==='personal-journal'){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{

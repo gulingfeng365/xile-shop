@@ -82,17 +82,30 @@ function callReceiptScene(recorded,presence){
  return recorded.room===presence.room&&Math.hypot(recorded.x-presence.x,recorded.y-presence.y)<=195
   ?'near-submission':'away-from-submission';
 }
-// Presence scopes visible scene notices; it is not proof of any new offense.
-export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
- const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
-  .bind(actor,Date.now()-5000).first();
- const at=await presence(id);
- const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
+const policePresence=(db,actor)=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
+ .bind(actor,Date.now()-5000).first();
+
+// The standalone phone uses the exact same projection as the map phone, but
+// does not enumerate public events, witness invitations, or the duty queue.
+export async function ownPoliceCallReceipt(db,s,id,{worldMs},formal=false,at=undefined){
  const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;
+ if(!own||!helpKinds.has(own.kind))return null;
  const incomingCity=formal?reviewLocation(own,worldMs):null;
  const finished=incomingCity!=null&&finishedReview(own,worldMs);
  const assigned=!finished&&activeReview(s,own,incomingCity,worldMs)&&
-  reviewOfficer(s,own.review.actor,worldMs,(await presence(own.review.actor))??null)===incomingCity;
+  reviewOfficer(s,own.review.actor,worldMs,(await policePresence(db,own.review.actor))??null)===incomingCity;
+ const scene=formal&&own.location
+  ?callReceiptScene(own.location,at===undefined?await policePresence(db,id):at):null;
+ return {at:own.at,reason:helpKinds.get(own.kind),
+  status:finished?'review-completed':assigned?'review-assigned':'awaiting-review',
+  locationAttached:!!own.location,...(scene?{scene}:{}),
+  ...(finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})};
+}
+// Presence scopes visible scene notices; it is not proof of any new offense.
+export async function caseDesk(db,s,id,clock,formal=false){
+ const {worldMs,paused}=clock,at=(await policePresence(db,id))??null;
+ const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
+ const call=await ownPoliceCallReceipt(db,s,id,clock,formal,at);
  const city=formal?reviewOfficer(s,id,worldMs,at??null):null;
  const queue=city==null?null:Object.entries(s.people).flatMap(([caller,p])=>{
   const q=p.policeCall;
@@ -102,10 +115,7 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
    ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),...(active?{mine:true}:{})}]:[];
  }).sort((a,b)=>Number(!!b.mine)-Number(!!a.mine)||a.at-b.at||a.number-b.number).slice(0,12);
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
-  ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
-   status:finished?'review-completed':assigned?'review-assigned':'awaiting-review',locationAttached:!!own.location,
-   ...(formal&&own.location?{scene:callReceiptScene(own.location,at)}:{}),
-   ...(finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
+  ...(call?{call}:{}),
   ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
 }
 const helpKinds=new Map([['hazard','现场险情'],['property','财物纠纷'],['help','请求协助']]);
