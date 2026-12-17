@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandbox,guest} from '../../society/preview.mjs';
 import worker from '../../society/worker.mjs';
+import {readState} from '../../society/storage.mjs';
+import {readParticipantEvents} from '../shark/world-events.mjs';
+import {applyIsolatedMarketSignals} from '../shark/market-signal-consumer.mjs';
 
 test('nearby gift requires real recipient consent and atomically moves one actual item',async t=>{
  const env=sandbox();t.after(()=>env.db.close());
+ env.SOCIETY_WORLD_EVENTS='isolated';
  let now=3600000,paused=false;
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:paused?0:50,paused});
  const giver=await guest(env.db),receiver=await guest(env.db),third=await guest(env.db);
@@ -38,18 +42,44 @@ test('nearby gift requires real recipient consent and atomically moves one actua
  paused=true;
  assert.equal((await http(receiver,accept)).status,409);
  paused=false;
- const completed=await ok(receiver,accept);
+ env.db.exec(`CREATE TEMP TRIGGER fail_gift_event BEFORE INSERT ON society_world
+  WHEN json_extract(NEW.body,'$.worldEventRelay.events[1].kind')='gift.received'
+  BEGIN SELECT RAISE(ABORT,'gift-save-failed'); END`);
+ assert.equal((await http(receiver,accept)).status,503);
+ assert.equal((await ok(giver)).me.bag[6],1);
+ assert.equal((await ok(receiver)).me.bag[6],undefined);
+ assert.equal((await ok(receiver)).gifts.incoming.offer,offer.request);
+ assert.deepEqual(readParticipantEvents((await readState(env.XILE_DB)).state,receiver.id),[]);
+ env.db.exec('DROP TRIGGER fail_gift_event');
+ const received={...accept,item:2}; // Extra client item must not describe the actual parcel.
+ const completed=await ok(receiver,received);
  assert.equal(completed.me.bag[6],1);
  assert.equal(completed.account.deposit,2000);
  assert.deepEqual(completed.gifts,{incoming:null,outgoing:null});
- assert.equal((await ok(receiver,accept)).replay,true);
+ assert.equal((await ok(receiver,received)).replay,true);
  assert.equal((await http(receiver,{...accept,request:'gift-accept-repeat'})).status,409);
  const sender=await ok(giver);
  assert.equal(sender.me.bag[6],0);
  assert.equal(sender.account.deposit,bought.account.deposit);
  assert.deepEqual(sender.gifts,{incoming:null,outgoing:null});
+ const {state}=await readState(env.XILE_DB);
+ assert.deepEqual(readParticipantEvents(state,receiver.id).map(({kind,data})=>({kind,data})),
+  [{kind:'gift.received',data:{item:6}}]);
+ assert.deepEqual(readParticipantEvents(state,third.id),[]);
+ assert.deepEqual(readParticipantEvents(state,giver.id).map(e=>e.kind),['item.purchased']);
+ assert.equal((await applyIsolatedMarketSignals(env)).processed,2);
+ assert.equal((await readState(env.XILE_DB)).state.marketEventSignalV1.purchases,1);
 
  await ok(giver,{type:'shop',firm:6,price:sender.firms[6].price,request:'gift-buy-again'});
+ const decline={...offer,request:'gift-offer-decline'};
+ await ok(giver,decline);
+ await ok(receiver,{...accept,op:'giftDecline',offer:decline.request,request:'gift-decline'});
+ assert.equal((await ok(giver)).me.bag[6],1);
+ const withdraw={...offer,request:'gift-offer-withdraw'};
+ await ok(giver,withdraw);
+ await ok(giver,{type:'social',op:'giftWithdraw',alias:'recipient',offer:withdraw.request,request:'gift-withdraw'});
+ assert.equal((await ok(receiver)).gifts.incoming,null);
+ assert.equal(readParticipantEvents((await readState(env.XILE_DB)).state,receiver.id).length,1);
  const second={...offer,request:'gift-offer-again'};
  await ok(giver,second);
  await ok(giver,{type:'sell',item:6,price:50,request:'gift-list-instead'});

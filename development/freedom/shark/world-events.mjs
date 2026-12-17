@@ -17,6 +17,7 @@ function payload(kind,data) {
     ['garden','school','meal','resume','errand','clinic'].includes(data.task))
   return {resident:data.resident,task:data.task};
  if(kind==='neighbor.mealShared'&&integer(data?.resident)) return {resident:data.resident};
+ if(kind==='gift.received'&&integer(data?.item)) return {item:data.item};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -60,7 +61,7 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale,acceptedGift}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -89,6 +90,10 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  // inventory-backed act without fabricating a debt or replacing earlier help.
  if(command.type==='shareMeal')
   return appendWorldEvent(state,{...base,kind:'neighbor.mealShared',data:{resident:command.resident}});
+ // Only the authenticated recipient can close a gift. The item is read
+ // from their persisted offer before settlement, never from the posted body.
+ if(command.type==='social'&&command.op==='giftAccept')
+  return appendWorldEvent(state,{...base,kind:'gift.received',data:{item:acceptedGift}});
  if(command.type==='apply') {
   const p=state.people[actor];
   if(p?.firm===command.firm&&p.role===command.role)
