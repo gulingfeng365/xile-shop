@@ -466,6 +466,47 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
  return null
 }
 
+// Only the longitudinal approach of a genuine same-level ordinary street
+// vehicle gets a comfort gap. Never inflate sidewalk/adjacent-lane bodies
+// or replace the true hull used to render a car and block other movement.
+export const footFollowingGap=30;
+function followingFootEnvelope(car,body,foot){
+ if(!body||body.level!=='surface'||foot?.level!=='surface'||foot.kind!=='pedestrian'||
+    !['road','zebra'].includes(foot.roadPlace)||car.bus||car.axis!==0||!/^h[0-9]/.test(car.route)||
+    Math.abs(body.c)<.95)return foot;
+ const dx=foot.x-body.x,dy=foot.y-body.y;
+ const lng=dx*body.c+dy*body.s,lat=dy*body.c-dx*body.s;
+ if(lng<body.halfLength-2||
+    Math.abs(lat)>body.halfWidth+projectedHalf(foot,-body.s,body.c))return foot;
+ return {...foot,x:foot.x-body.c*footFollowingGap/2,y:foot.y-body.s*footFollowingGap/2,
+  c:body.c,s:body.s,halfLength:projectedHalf(foot,body.c,body.s)+footFollowingGap/2,
+  halfWidth:projectedHalf(foot,-body.s,body.c),footHeadway:true}
+}
+
+// A genuine separation, not a UI timer or one missing sample, re-arms the
+// same local contact cue. Anonymous bodies retain the old bounded UI notice.
+export function createRoadContactEpisodes(){
+ const touching=new Set();
+ const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
+ return {
+  reset:()=>touching.clear(),
+  observe(mover,bodies){
+   if(!touching.size||!mover)return;
+   const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
+   for(const body of bodies){
+    const k=key(body);
+    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+   }
+  },
+  enter(body){
+   const k=key(body);
+   if(!k)return null;
+   if(touching.has(k)||touching.size>=64)return false;
+   touching.add(k);return true
+  }
+ }
+}
+
 // Nearby traffic keeps its lane and identity. When its next continuous
 // movement would overlap the player, hold brake lights at the last safe
 // position; ease forward along the same motion after clearance.
@@ -556,7 +597,15 @@ export function createRoadClearance(){
    const next=ratio===1?v:{...v,x:point.x,y:point.y,angle:point.angle,spin:prior.spin};
    const nearSweep=blockers.filter(b=>Math.max(prior.x,next.x)>b.x-530&&Math.min(prior.x,next.x)<b.x+530&&
     Math.max(prior.y,next.y)>b.y-530&&Math.min(prior.y,next.y)<b.y+530);
-   const contact=nearSweep.length?roadVehicleContact(nearSweep,footprint(prior),footprint(next)):null;
+   const before=nearSweep.length?footprint(prior):null;
+   // Keep the exact pedestrian as a separate hard body. The preventive
+   // upstream extension affects this car's approach only, never foot/route
+   // collision shapes or paths. Existing overlap still permits separation.
+   const guarded=nearSweep.flatMap(foot=>{
+    const safe=followingFootEnvelope(prior,before,foot);
+    return safe===foot?[foot]:[foot,safe]
+   });
+   const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
    if(contact){
     let lo=0,hi=ratio,first=contact;
     // Fixed-count bisection holds just outside the first contact, not a
@@ -564,7 +613,7 @@ export function createRoadClearance(){
     for(let n=0;n<9;n++){
      const f=(lo+hi)/2;
      const point=at(f);
-     const candidate=roadVehicleContact(nearSweep,footprint(prior),footprint(point));
+     const candidate=roadVehicleContact(guarded,before,footprint(point));
      if(candidate){hi=f;first=candidate}else lo=f
     }
     const held={...at(lo),brake:true,hazard:false};
@@ -573,7 +622,11 @@ export function createRoadClearance(){
    const held=ratio<1;
    // Retain the last in-view pose even when the nearest blocker is still
    // outside braking range; the first overlap isn't a new actor.
-   tracked.set(v.route,{car:next,held});
+   const following=entry.held&&guarded.some(b=>b.footHeadway&&
+    stationaryRoadOverlap({...b,halfLength:b.halfLength+12},footprint(next)));
+   tracked.set(v.route,{car:next,held:held||following,...(following?{
+    yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt
+   }:{})});
    output.push(next)
   }
   for(const [route,entry] of tracked){
@@ -584,7 +637,11 @@ export function createRoadClearance(){
    if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
     const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
     if(forcedStop===route||!step){output.push(before);continue}
-    const contact=roadVehicleContact(blockers,footprint(before),footprint(next));
+    const prior=footprint(before),guarded=blockers.flatMap(foot=>{
+     const safe=followingFootEnvelope(before,prior,foot);
+     return safe===foot?[foot]:[foot,safe]
+    });
+    const contact=roadVehicleContact(guarded,prior,footprint(next));
     if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);
     else{
      const resumed={...next,brake:false,yieldPrompt:false};
