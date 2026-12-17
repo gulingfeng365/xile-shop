@@ -940,3 +940,33 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   display:none
  }
 }
+
+/* Keep an active walk compact when the phone enters the eye-level camera.
+   Fullscreen on the canvas itself has no enclosing frame safe-area padding. */
+@media(pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .world.eye-level{
+  --eye-safe-top:0px;--eye-safe-left:0px;--eye-safe-right:0px;--eye-exit-reserve:0px
+ }
+ body[data-world63-owner-play] .world.eye-level:fullscreen{
+  --eye-safe-top:env(safe-area-inset-top, 0px);--eye-safe-left:env(safe-area-inset-left, 0px);--eye-safe-right:env(safe-area-inset-right, 0px)
+ }
+ body[data-world63-owner-play] .world.eye-level #eyeToggle{
+  left:calc(var(--eye-safe-left) + 8px);top:calc(var(--eye-safe-top) + 8px);
+  width:90px;min-height:44px;box-sizing:border-box;font-size:12px
+ }
+ body[data-world63-owner-play] .world.eye-level #bearing[data-walking]:not([hidden]){
+  left:calc(var(--eye-safe-left) + 106px);right:calc(var(--eye-safe-right) + var(--eye-exit-reserve) + 8px);
+  top:calc(var(--eye-safe-top) + 8px);height:44px;min-width:0;max-width:none;z-index:4
+ }
+ body[data-world63-owner-play] .world.eye-level #bearing[data-walking] #bearingCopy{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ }
+ body[data-world63-owner-play] .world.eye-level #breath{
+  left:calc(var(--eye-safe-left) + 8px);top:calc(var(--eye-safe-top) + 60px)
+ }
+}
+@media(pointer:coarse) and (max-width:680px) and (orientation:portrait){
+ body[data-world63-owner-play] .frame[data-map-presentation] .world.eye-level{
+  --eye-exit-reserve:84px
+ }
+}
