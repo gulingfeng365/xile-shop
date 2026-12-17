@@ -92,9 +92,9 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                     if content.count('</header>') != 1:
                         raise ValueError('Owner scene header changed')
                     content = content.replace('<button id="npcOpen" ',
-                        '<a id="world63PhoneLink" href="/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）">手机 ↗</a><button id="npcOpen" ', 1)
+                        '<a id="world63PhoneLink" href="/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）"><span class="mapHeaderWide">手机 ↗</span><span class="mapHeaderShort" aria-hidden="true">手机</span></a><button id="npcOpen" ', 1)
                     content = content.replace('</header>',
-                        '<a id="world63NpcLink" href="/neighbors" target="_blank" rel="noopener noreferrer" hidden>官方街坊名册 ↗</a></header>', 1)
+                        '<a id="world63NpcLink" href="/neighbors" target="_blank" rel="noopener noreferrer" aria-label="官方街坊名册（新标签页）" hidden><span class="mapHeaderWide">官方街坊名册 ↗</span><span class="mapHeaderShort" aria-hidden="true">街坊</span></a></header>', 1)
             elif name == 'city2d-society.js':
                 content = content.replace("const endpoint='/api/world/society';",
                                           "const endpoint='/api/world/world63/society';",1)
