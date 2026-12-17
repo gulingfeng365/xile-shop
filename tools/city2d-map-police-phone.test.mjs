@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setImmediate as advance} from 'node:timers/promises';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {create,act} from '../development/society/model.mjs';
 import {guest,sandbox} from '../development/society/preview.mjs';
 import {readState,writeState} from '../development/society/storage.mjs';
@@ -23,6 +23,7 @@ test('true scoped 1.5x Worker and map phone UI: read does not submit, explicit c
   constructor(){this.children=[];this.handlers={};this.open=false}
   setAttribute(name,value){this[name]=value;if(name==='id')nodes.set(value,this)}
   append(...children){this.children.push(...children)}
+  replaceChildren(...children){this.children=children}
   addEventListener(name,fn){this.handlers[name]=fn}
   showModal(){this.open=true}
   close(){this.open=false;this.handlers.close?.()}
@@ -54,7 +55,8 @@ test('true scoped 1.5x Worker and map phone UI: read does not submit, explicit c
    refreshPosition:async()=>{positionChecks++;if(unstable)actor=b;},submit:fetcher,fetchDesk:()=>fetcher()});
   const opts=nodes.get('world63PoliceReasons').children,status=nodes.get('world63PoliceStatus'),receipt=nodes.get('world63PoliceReceipt');
   async function until(predicate){
-   for(let i=0;i<80;i++){if(predicate())return;await advance()}
+   const deadline=Date.now()+3000;
+   while(Date.now()<deadline){if(predicate())return;await sleep(4)}
    assert.fail('timed out: '+status.textContent);
   }
   assert.ok(frame.removed);assert.equal(link.textContent,'手机');

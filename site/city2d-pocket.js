@@ -747,9 +747,13 @@ export function normalizeMapPoliceDesk(data){
     !Number.isSafeInteger(data?.revision))return null;
  const call=data.call;
  if(call!=null&&(!Number.isSafeInteger(call.at)||call.at<0||
-    !Object.values(mapPoliceReasons).includes(call.reason)||call.status!=='awaiting-review'||
-    typeof call.locationAttached!=='boolean'))return null;
- return {paused:data.paused,call:call??null};
+    !Object.values(mapPoliceReasons).includes(call.reason)||!['awaiting-review','review-assigned'].includes(call.status)||
+    typeof call.locationAttached!=='boolean'||call.status==='review-assigned'&&
+    (!call.locationAttached||!Number.isSafeInteger(call.assignedAt)||call.assignedAt<call.at)))return null;
+ const queue=data.reviewQueue;
+ if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
+  q.number<1||!Object.values(mapPoliceReasons).includes(q.reason)||!Number.isSafeInteger(q.at)||q.at<0)))return null;
+ return {paused:data.paused,call:call??null,queue:queue??null};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
@@ -771,8 +775,9 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
  const receipt=node('p','',{id:'world63PoliceReceipt'});
  const choices=node('div','',{id:'world63PoliceReasons'});
+ const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
- panel.append(telecom,title,about,status,receipt,choices,refresh);dialog.append(panel);
+ panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
@@ -781,7 +786,22 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   refresh.disabled=!!posting||!same();
   const call=data?.call;
   receipt.hidden=!call;
-  receipt.textContent=call?call.reason+' · 已记录，待核实 · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  const stage=call?.status==='review-assigned'?'已分派核实，未派警':'已记录，待核实';
+  receipt.textContent=call?call.reason+' · '+stage+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  desk.hidden=!data?.queue||!same();
+  desk.replaceChildren();
+  if(!desk.hidden){
+   desk.append(node('h3','在岗核实台'));
+   if(!data.queue.length)desk.append(node('p','本市暂无可接手的来电。'));
+   for(const entry of data.queue){
+    const take=button('接手核实 #'+entry.number+' · '+entry.reason,()=>{
+     const command=data?.queue?.some(q=>q.number===entry.number)?
+      {type:'legal',op:'reviewCall',number:entry.number}:null;
+     return send(command)
+    });
+    take.disabled=!!posting||data.paused||!same();desk.append(take)
+   }
+  }
  }
  async function read(fallback=''){
   const n=++sequence;clear();render();
@@ -799,8 +819,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
    fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
  }
- async function send(kind){
-  const command=mapPoliceRequest(kind);
+ async function send(command){
   if(!command||posting||data?.paused!==false||!same())return;
   const token=Symbol();posting=token;render();
   const n=sequence;
@@ -817,7 +836,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   }
  }
  for(const [kind,caption] of Object.entries(mapPoliceReasons))
-  choices.append(button(caption,()=>send(kind)));
+  choices.append(button(caption,()=>send(mapPoliceRequest(kind))));
  dialog.addEventListener('close',()=>{
   sequence++;openedScope=null;posting=null;clear();render();
  });
