@@ -56,7 +56,7 @@ import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg} from './city2d-g102-cabin.js';
-import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -694,7 +694,7 @@ function subway(tile){
  stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;
  x=420;y=470;
  room={service:[metro2Gate.x,metro2Gate.y,'候车区','乘地铁',[280,83,276,122]],
-  transfer:[181,409,'换乘大厅','查询换乘',[105,414,150,62]],
+  transfer:[terminalGuideSign.x,terminalGuideSign.y,'换乘大厅','查询换乘',terminalGuideSign.box],
   exit:[420,499,'A 口','回到街道',store.exit[4]]};
  locNames[locationId]=metro.name+' · 地铁';locNames.service='候车区';
  locNames.transfer='换乘大厅';guideLines.transfer='查找其他线路。';
@@ -708,6 +708,10 @@ function subway(tile){
    locNames.ordinaryRail=room.ordinaryRail[2];guideLines.ordinaryRail='检票乘坐 K102 普通旅客列车。';
   }
   room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
+  if(world63OwnerPlay&&hasTerminalGuide(metro)){
+   room.transfer[2]=locNames.transfer='站内导览';room.transfer[3]='查看站内导览';
+   guideLines.transfer='可步行到真正的检票口或出站口，也可查换乘班次。'
+  }
   locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
   guideLines.service='走到'+gate+'选择目的地。';
   room.exit[2]='出站'
@@ -821,6 +825,28 @@ function showFreightPickupCounter(id){
  }));
  stop();clearInput();modal.showModal();return true
 }
+function showTerminalWayfinding(){
+ const station=metro,layout=room,key=roomKey();
+ const current=()=>world63OwnerPlay&&!document.hidden&&!passage&&inMetro()&&metro===station&&room===layout&&roomKey()===key&&near()==='transfer';
+ const entries=()=>current()?terminalWayfinding(station,layout).filter(q=>walkable(...q.point,1)):[];
+ const rows=entries();
+ if(!rows.length)return false;
+ const body=$('body'),choices=$('rides');
+ $('title').textContent=station.name+' · 站内导览';
+ $('visit').hidden=true;choices.replaceChildren();
+ body.textContent='选择地点后会在站内步行。到达检票口仍需自行查票，不自动购票、检票或上车。';
+ for(const row of rows)choices.append(button('步行到'+row.name,()=>{
+  if(!entries().some(q=>q.id===row.id)){
+   body.textContent='请回到站内导览牌旁，或选择仍可到达的地点。';return
+  }
+  modal.close();plan(row.id)
+ }));
+ choices.append(button('查询换乘班次',()=>{
+  if(!current())return;
+  modal.close();openTransit(station,'地铁')
+ }));
+ stop();clearInput();modal.showModal();return true
+}
 function nearbyAssembly(){
  if(indoor()||car||cab)return;
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
@@ -862,6 +888,7 @@ function interact(preferStall=false){
   }
   if(k.startsWith('metro-')){subway(world.at(x,y));return}
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
+  if(k==='transfer'&&inMetro()&&showTerminalWayfinding())return;
   if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
@@ -1640,7 +1667,7 @@ function draw(t){
   if(indoor()&&vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
   if(inMetro()){
    if(passage)cabinScene(ctx,passage.leg,streetTime);
-   else if(metro.mode)terminalHall(ctx,metro,streetTime);
+   else if(metro.mode)terminalHall(ctx,metro,streetTime,world63OwnerPlay);
    else subwayScene(ctx,metro,streetTime,world63OwnerPlay&&metro2Stops.includes(metro.name)?society?.trafficTime()??null:undefined);
    visible.push(pois());
    for(const [n,[u,v]] of metroRidersAt(roomKey()).entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.residentAgeTime())})

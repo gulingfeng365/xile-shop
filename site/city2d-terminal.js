@@ -86,7 +86,21 @@ export function distanceScene(canvas,t,mode,model,bearing=0,altitude=300){
  else if(mode==='航空')plane(c,221,60+Math.sin(t*.0015)*4);
  else{box(c,0,96,450,32,'#887864');train(c,t)}
 }
-export function terminalHall(c,station,t){
+// The board lives at the terminal's existing interchange point. Its
+// destinations are the same room entries used when the player walks there.
+export const terminalGuideSign=Object.freeze({x:181,y:409,box:Object.freeze([105,414,150,62])});
+export const hasTerminalGuide=station=>['高铁','航空'].includes(station?.mode);
+export function terminalWayfinding(station,room){
+ if(!hasTerminalGuide(station)||!room)return [];
+ const flight=station.mode==='航空',targets=[['service',flight?'登机口':'01 高铁检票口']];
+ if(!flight&&hasOrdinaryRail(station.name))targets.push(['ordinaryRail','02 普铁检票口']);
+ targets.push(['exit','出站口']);
+ return targets.flatMap(([id,name])=>{
+  const place=room[id];
+  return Array.isArray(place)&&Number.isFinite(place[0])&&Number.isFinite(place[1])?[{id,name,point:[place[0],place[1]]}]:[]
+ });
+}
+export function terminalHall(c,station,t,ownerWayfinding=false){
  const air=station.mode==='航空',accent=air?'#277884':'#336494';
  c.save();box(c,0,0,840,560,'#e8d5b3');
  for(let j=180;j<560;j+=32)for(let i=0;i<840;i+=42)box(c,i,j,41,31,(j+i)%4?'#f7e7c8':'#f0dfbe');
@@ -122,7 +136,9 @@ export function terminalHall(c,station,t){
  }
  box(c,302,124,236,50,ink,8);box(c,304,124,232,4,sun);
  label(c,420,150,air?'A  登机口  ↑':'01  检票口  ↑',20);
- box(c,105,421,146,48,accent,8);label(c,178,445,'换乘查询  →',17);
+ const [guideX,guideY,guideW,guideH]=terminalGuideSign.box;
+ box(c,guideX,guideY+7,guideW-4,guideH-14,accent,8);
+ label(c,guideX+(guideW-4)/2,guideY+31,ownerWayfinding&&hasTerminalGuide(station)?'站内导览  →':'换乘查询  →',17);
  for(const y of [258,300,344,388])poly(c,'#c59659',407,y+9,420,y,433,y+9,420,y+5);
  box(c,338,505,164,41,ink,9);label(c,420,526,'出口  ↓',17);c.restore()
 }
