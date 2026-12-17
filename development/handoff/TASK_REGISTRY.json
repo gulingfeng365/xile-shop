@@ -1958,6 +1958,34 @@
       ],
       "issues": "背包目前按件计数，所以首版只允许托管、查看和归还，不能出售、消耗、离线归还或代还；未改持久化继承权。",
       "next": "待正式物品单件标识并存在耐用品动作后，再接使用与归还点。"
+    },
+    {
+      "id": "FREEDOM-SHARK-CUSTODY-EVENT-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "SHARK",
+      "owner": "SHARK",
+      "priority": "P0",
+      "type": "跨系统世界事件",
+      "userRequirement": "让真实物品行动留下可追溯因果，并确保一次一件、失败不留痕。",
+      "scope": "由现有借用者认证状态向私有世界事件写入，上行命令不指定物品或归档父事件。",
+      "dependencies": [
+        "FREEDOM-LIFE-ITEM-CUSTODY-01"
+      ],
+      "provides": [],
+      "goal": "真实借物、归还可追溯且保持私密",
+      "created": "2026-12-17T06:20:37.598Z",
+      "state": "已验收",
+      "delivery": "主代理实现、测试、保存；无外部队通知。",
+      "commit": "e89cbb9e35eb2b5ecb28d18423a4ad281c3e487e",
+      "pr": null,
+      "branch": "integration/xl-freedom-custody-history",
+      "acceptance": "借还操作与真实库存、私有因果事件共同提交；日志归档后与第二件借物仍能分别追回原因，重放和写失败无重复或串号。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/e89cbb9e35eb2b5ecb28d18423a4ad281c3e487e",
+        "SQLite 3/3，覆盖冷归档父事件、第二轮热父事件、写失败/回滚、重放、第三人为空。"
+      ],
+      "issues": "仅事件开关的隔离候选；无前端公开历史，无生产数据。",
+      "next": "在其他系统读取事件前审查权限；继续下一个小闭环。"
     }
   ],
   "programmes": {
