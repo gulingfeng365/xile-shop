@@ -25,7 +25,7 @@ import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccess
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
-import {screenBearing} from './city2d-waypoint.js';
+import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
@@ -3379,6 +3379,7 @@ function desk(){
 let race=null,waypoint=null;
 function setWaypoint(next){
   waypoint=next;
+  $('bearing').title='';
   $('bearing').hidden=!next||!!indoor();
   $('bearing').toggleAttribute('data-walking',!!(next?.walking||next?.transit||next?.pickup));
   if(next&&!indoor())compass()
@@ -3405,15 +3406,20 @@ function compass(){
     if(!book.visited.includes(waypoint.name)){book.visited.push(waypoint.name);saveBook()}
     setWaypoint(null);return
   }
-  const projected=screenBearing(dx,dy,{yaw:angle(),heading:perspective?.heading()});
+  const view={yaw:angle(),heading:perspective?.heading()};
+  const segment=world63OwnerPlay&&waypoint.transit&&waypoint.mode==='步行'
+   ?walkingSegmentBearing(x,y,path,view):null;
+  const projected=segment??screenBearing(dx,dy,view);
   const distance=metres>1000?(metres/1000).toFixed(1)+' km':metres<1?'不足 1 m':Math.round(metres)+' m';
   const distanceLabel=world63OwnerPlay?'直线 '+distance:distance;
   const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distanceLabel;
   const bearing=$('bearing'),copy=$('bearingCopy');
-  if(copy.textContent!==display){
-   copy.textContent=display;
-   bearing.setAttribute('aria-label',waypoint.name+'，'+(projected?'画面'+projected.direction+'方，':'')+distanceLabel+'。点击取消导航。')
-  }
+  const direction=projected?(segment?'按当前路线向':'画面')+projected.direction+'方，':'';
+  const label=waypoint.name+'，'+direction+distanceLabel+'。点击取消导航。';
+  if(copy.textContent!==display)copy.textContent=display;
+  if(bearing.getAttribute('aria-label')!==label)bearing.setAttribute('aria-label',label);
+  const hint=segment?'箭头跟随当前步行路段，距离为到目的地的直线距离。':'';
+  if(bearing.title!==hint)bearing.title=hint;
 }
 function toggleRace(){
   if(race){race=null;tell('已结束试跑。');$('run').textContent='计时赛';return}
