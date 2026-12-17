@@ -44,6 +44,7 @@ import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {silverRightStationAt} from './city2d-physical-bus.js';
+import {tramTransferWalk} from './city2d-tram-transfer-walk.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
@@ -905,7 +906,11 @@ function interact(preferStall=false){
    clearInput();$('action').textContent='原路返回';tell('正在步行过街，按 E 可折返。');return
   }
   if(k.startsWith('metro-')){subway(world.at(x,y));return}
-  if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
+  if(k.startsWith('tram-')){
+   const station=world.at(x,y).avenue.station;
+   if(!world63OwnerPlay||!showTramTransfer(station))openTransit(station,'有轨电车');
+   return
+  }
   if(k==='transfer'&&inMetro()&&showTerminalWayfinding())return;
   if(k==='terminal-access'&&inMetro()){showTerminalAccess();return}
   if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
@@ -4825,6 +4830,36 @@ function sampleAutomaticTrip(destination,modes){
 }
 const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route])])===
  JSON.stringify([b.kind,b.from,b.to,b.id,b.line?.route??b.line?.name,b.remaining,b.walkCandidate,b.longEgress,b.legs?.map(l=>[l.from,l.to,l.line.route])]);
+function showTramTransfer(station){
+ const read=()=>canPlanAtFeet()&&tramTransferWalk(station?.name,{x,y},{
+  tramAt:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
+  destinationAt:l=>{
+   if(l.mode!=='公交')return transitPlatformPoint(transportStops.get(l.from),l.mode);
+   const phase=civicValidation.nextArrival(world,0,l.from);
+   if(!Number.isFinite(phase))return null;
+   const pose=civicValidation.at(world,phase+100),point=pose?.atStop===l.from&&streetBusStandingPoint(pose);
+   return point?{...point,id:'civic-feeder:hall'}:null;
+  },
+  operating:l=>society?.live()===true&&!society.boardingIssue()&&
+   (l.mode==='公交'?silverService.services().some(s=>s.from===l.from&&s.to===l.to&&s.line.route===l.route):
+    l.route===metro2Name&&metro2Link(l.from,l.to)&&!!metro2SampleAtMotion(society.trafficTime())),
+  prove:newLongWalkingBudget()
+ });
+ const plan=read();if(!plan)return false;
+ const body=$('body'),actions=$('rides');
+ $('title').textContent=station.name+' · 电车站牌';
+ $('visit').hidden=true;actions.replaceChildren();
+ body.textContent='步行换乘约 '+Math.round(metresFor(plan.distance))+' 米，到站后仍需按该站流程候车。';
+ actions.append(button('在本站候车',()=>{modal.close();openTransit(station,'有轨电车')}),
+  button('步行换乘 · '+plan.link.label,()=>{
+   const live=read();
+   if(!live){body.textContent='未能重新确认这段步行换乘；你仍在原站。';return}
+   modal.close();
+   if(autoTrip)cancelAutoTrip();
+   startAutoWalk(live.point);
+  }));
+ stop();clearInput();modal.showModal();return true
+}
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
