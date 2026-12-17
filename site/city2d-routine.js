@@ -10,6 +10,8 @@ import {streetStops as coreStops,blocker} from './city2d-geometry.js';
 import {address,industries,resident,layouts,fixedWorkers} from './city2d-jobs.js';
 import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
+import {findFootPath} from './city2d-journey-guide.js';
+import {pedestrianRoadPlace} from './city2d-streets.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -27,7 +29,7 @@ export function invalidateRoutines(map){
  cache.delete(map);
 }
 function memo(map){
- if(!cache.has(map))cache.set(map,{paths:new Map(),blocks:new Map(),scenes:new Map()});
+ if(!cache.has(map))cache.set(map,{paths:new Map(),blocks:new Map(),scenes:new Map(),commutes:new Map()});
  return cache.get(map);
 }
 function bounded(m,k,v,limit){
@@ -82,18 +84,18 @@ export function sidewalk(map,a,b){
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
  return bounded(paths,key,{pts,lengths,total:lengths.at(-1)},512);
 }
-function walk(map,a,b,f,seed){
- const {pts,lengths,total}=sidewalk(map,a,b);
+function walk(map,a,b,f,seed,verified=null){
+ const {pts,lengths,total}=verified??sidewalk(map,a,b);
  if(!total)return {x:a[0],y:a[1],step:0,dir:1};
  // Keep appointment and door times identical, but vary pace along a
  // shared route. Neighbors leaving a shift no longer march in lockstep.
- const d=total*(f+Math.sin(Math.PI*f)*((seed%11)-5)*.011);
+ const d=total*(verified?f:f+Math.sin(Math.PI*f)*((seed%11)-5)*.011);
  let lo=1,hi=pts.length-1;
  while(lo<hi){const m=(lo+hi)>>1;if(lengths[m]<=d)lo=m+1;else hi=m}
  const [x,y]=pts[lo-1],dx=pts[lo][0]-x,dy=pts[lo][1]-y;
  const k=(d-lengths[lo-1])/(lengths[lo]-lengths[lo-1]||1);
  let u=x+dx*k,v=y+dy*k;
- if(Math.abs(dy)>65&&Math.abs(dx)<2){
+ if(!verified&&Math.abs(dy)>65&&Math.abs(dx)<2){
   const side=(seed%5-2)*6;
   const offset=side*Math.sin(Math.PI*k);
   if(offset&&!blocker('street',u+offset,v,map,true)&&!blocker('street',u+offset*.5,v,map,true))u+=offset;
@@ -188,13 +190,38 @@ export function identity(id){
  const index=+m[1],firm=Math.floor(index/5),slot=index%5;
  return {...resident(firm,slot),firm,index,slot,seed:41000+index,city:Math.floor(firm/12),job:industries[firm%12].jobs[slot].title};
 }
-// Seconds here are real seconds at 50x. A day lasts 1728 seconds.
+// Existing city-0 formal crew and the already-authored district home map.
+// Targets are arrival times at school, bakery and produce-market jobs,
+// in game-local seconds. Do not create households, staff or a new clock.
+const morningArrivals=new Map([[28,28500],[31,28515],[51,28530]]);
+function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
+const commutePace=32; // existing national units: 32/24 metres per game second
+function protectedCommute(map,a,b){
+ const key=a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
+ if(paths.has(key))return paths.get(key);
+ const foot=(x,y)=>!blocker('street',x,y,map,true)&&pedestrianRoadPlace(map.at(x,y),x,y)!=='road';
+ const link=(x,y,u,v)=>{
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/2));
+  for(let k=0;k<=n;k++)if(!foot(x+(u-x)*k/n,y+(v-y)*k/n))return false;
+  return true
+ };
+ // No road detour or doorway snap when the mapped route is unavailable.
+ let raw=foot(...a)&&foot(...b)?findFootPath(a,b,{width:map.w,passable:foot,edgePassable:link,cell:6,maxNodes:5000}):[];
+ if(!raw.length||!link(...raw.at(-1),...b))return bounded(paths,key,null,16);
+ const pts=[a,...raw,b].filter((q,k,list)=>!k||distance(q,list[k-1])>0),lengths=[0];
+ for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
+ const total=lengths.at(-1);
+ return bounded(paths,key,total>0?{pts,lengths,total}:null,16)
+}
+// The original scene convention has 1728 fixed sampling units per day;
+// worldMs already reflects the configured authority rate, including 1.5×.
 export function routinePhase(p,now,delay=0){
  // Nine named residents used an eight-loop animation demo, in which they
  // bought dinner and returned home every three in-game hours. Country-wide
  // play follows the same authoritative day as all other residents instead.
  const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
- const start=dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
+ const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
+  dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
   p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
  const period=legacyOld?216:1728;
  const time=mod((now-delay)/second+576-start+(legacyOld?p.slot*24:-(p.seed%13)),period);
@@ -203,7 +230,7 @@ export function routinePhase(p,now,delay=0){
   legacyOld?[28,54,82,110,138,161,190]:[63,648,714,766,834,915,990];
  const k=times.findIndex(t=>time<t),index=k<0?7:k;
  const a=times[index-1]||0,b=times[index]||period;
- return {index,time,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
+ return {index,time,f:(time-a)/(b-a),remaining:Math.ceil(b-time),remainingMs:(b-time)*second};
 }
 export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
 const householdLegs=['出门通勤','在岗','下班买饭','选购晚餐','买好饭回家','在家吃晚饭','在家休息','在家休息'];
@@ -226,6 +253,11 @@ export function delayAt(note,now){
  if(!note||now>=note.end)return 0;
  return now<note.until?note.delay-(note.until-now):(note.end-now)/4;
 }
+function insideStop(p,stop){
+ if(stop.room==='street')return {x:stop.at[0],y:stop.at[1],step:0,dir:1};
+ const market=stop.room==='shop:1',place=mod(p.seed,market?12:21);
+ return {x:market?104+place%5*110:108+place%7*99,y:market?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1}
+}
 export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  const f=companies[p.firm],n=f?.crew?.[p.slot];
@@ -245,16 +277,26 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
  const activity=activityAt(p,k,n,inactive,cover,note,now);
+ const verified=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index&&moving&&
+  (k===0||k===2&&p.index===28||k===4&&to===addressBook.home&&p.index!==51);
+ const trip=verified?protectedCommute(map,from.at,to.at):null;
+ // This route is explicitly surveyed. If current topology blocks it, don't
+ // show the resident in the destination room for work / arrival anyway.
+ if(cityCrew(p)&&!inactive&&!cover&&n?.index===p.index){
+  const ends=k<=1?[addressBook.home,addressBook.office]:
+   k===2||k===3?[addressBook.office,addressBook.shop]:
+   k>=4&&p.index!==51&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
+  if(ends&&ends[0].room!==ends[1].room&&(k<=1||p.index===28||k>=4)&&!protectedCommute(map,ends[0].at,ends[1].at))return;
+ }
+ const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
- if(moving)pos={room:'street',...walk(map,from.at,to.at,phase.f,p.seed)};
+ if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
  }
- else{
-  const place=mod(p.seed,to.room==='shop:1'?12:21);
-  pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:108+place%7*99,y:to.room==='shop:1'?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1};
- }
+ else pos={room:to.room,...insideStop(p,to)};
  let coverRoute=null;
  if(cover){
   // Start the detour at the last point on the normal schedule.
@@ -269,20 +311,21 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   else pos={room:addressBook.office.room,x:157+p.slot*117,y:297,step:0,dir:1};
  }
  if(note?.until>now)pos.step=0;
- const end=cover?addressBook.office:to;
+ const waiting=verified&&pos.room===from.room&&pos.step===0&&(!trip||commuteRatio<0);
+ const end=cover?addressBook.office:waiting?from:to;
  const speech=forDialogue?{
   delayed:note?.until>now,
-  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:moving&&sidewalk(map,from.at,to.at).total>0),
+  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
   publicShop:end===addressBook.shop,
   workplace:end===addressBook.office
  }:null;
- return {...p,...pos,...(speech&&{speech}),recent:n?.recent,activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
+ return {...p,...pos,...(speech&&{speech}),recent:n?.recent,activity:waiting&&(!note||note.until<=now)?'准备出门':activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
-  commuting:!cover&&k===0&&p.job!=null,
-  greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+activity,
+  commuting:!cover&&!waiting&&k===0&&p.job!=null,
+  greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
