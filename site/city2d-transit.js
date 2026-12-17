@@ -74,8 +74,10 @@ export function officialFirstGatedRun(legs){
  }
  return retained;
 }
-export function officialTransitPresentation(legs,serves){
- const operating=silverBusStops.flatMap((from,i)=>{
+export function officialTransitPresentation(legs,serves,liveLegs){
+ const operating=Array.isArray(liveLegs)?liveLegs.filter(leg=>leg?.line?.mode==='公交'&&leg.from!==leg.to&&
+  stops.has(leg.from)&&stops.has(leg.to)&&leg.line.path?.[0]!==undefined&&leg.line.path.includes(leg.from)&&
+  leg.line.path.includes(leg.to)&&serves(leg)):silverBusStops.flatMap((from,i)=>{
   const to=silverBusStops[1-i],line=lines.find(l=>l.name==='银杏 1 路'),leg={line,from,to};
   return line&&serves(leg)?[leg]:[];
  });
@@ -260,10 +262,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   reset('公共交通');
   const legList=preferred&&itinerary(from,to,[preferred])||itinerary(from,to);
   const official=!!(enforcePlatforms&&streetBus);
-  const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l)):null;
+  const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l),streetBus.services?.()):null;
   if(official){
    add(panel,'h3','已运行的实车公交');
-   note('到对应站牌候车。实车停稳开门后上车；不支持提前售票。');
+   note('到对应站牌候车，实车停稳开门后上车。正式票务尚未接通，当前这些班线乘车不扣费。');
    for(const l of presented.operating)btn(panel,l.from+' → '+l.to+' · 看候车点',()=>{
     from=l.from;to=l.to;plan(l.line);panel.scrollTop=0
    });

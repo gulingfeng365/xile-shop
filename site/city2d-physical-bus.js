@@ -1,0 +1,129 @@
+import {localLane} from './city2d-grid.js';
+import {originY,width,column,row} from './city2d-region.js';
+import {roadCenter,onRoad} from './city2d-streets.js';
+import {blocker} from './city2d-geometry.js';
+import {clearDriveHull} from './city2d-drive-ground.js';
+import {transitSize} from './city2d-vehicles.js';
+
+// Reviewed itinerary rides the actual right-hand street lanes. This is not a
+// generated map connection or the abstract transit catalogue's 3-second leg.
+const E=[1,0],W=[-1,0],N=[0,-1],S=[0,1],lane=localLane/2;
+const turnRadius=75, maxPace=.18, dwell=9000;
+const model=transitSize['公交'].slice(0,2).map(v=>v/2);
+const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const last=a=>a.at(-1);
+export const apricotBus={
+ key:'apricot-north-bus:06',name:'杏花北苑 6 路',mode:'公交',color:'#25836c',
+ stops:[{name:'杏花北苑',i:9403,j:11617},{name:'杏花北苑西南站',i:9399,j:11621}],
+ bounds:{west:9397*840,east:9406*840,north:originY(11615),south:originY(11623)},
+ turns:[
+  [[9402,11617,W,N],[9402,11616,N,E],[9404,11616,E,S],[9404,11621,S,W]],
+  [[9398,11621,W,N],[9398,11616,N,E],[9404,11616,E,S],[9404,11617,S,W]]
+ ]
+};
+function compiler(world,spec){
+ const tile=(i,j)=>world.at(i*width,originY(j));
+ const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
+ const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
+ const stop=({name,i,j})=>{
+  const t=tile(i,j);
+  if(!t||column(t.x)!==i||row(t.y)!==j)return null;
+  const foot=t.stops['stop'+t.key];
+  if(!foot||foot[2]!=='公交站'||blocker('street',foot[0],foot[1],world,true))return null;
+  const x=foot[0]+36,y=roadY(j)-lane;
+  const door=[x-36,y-model[1]];
+  const n=Math.max(1,Math.ceil(distance(door,foot)/2));
+  for(let k=0;k<=n;k++)if(blocker('street',door[0]+(foot[0]-door[0])*k/n,door[1]+(foot[1]-door[1])*k/n,world,true))return null;
+  return {x,y,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name}
+ };
+ function line(a,b,i){
+  const n=Math.max(1,Math.ceil(distance(a,b)/8)),off=-Math.sign(b[1]-a[1])*lane;
+  return Array.from({length:n+1},(_,k)=>{
+   const f=k/n,y=a[1]+f*(b[1]-a[1]);let x=a[0]+f*(b[0]-a[0]);
+   if(i!==undefined){
+    const through=roadX(i,y)+off,linear=(1-f)*(roadX(i,a[1])+off)+f*(roadX(i,b[1])+off);
+    const weight=Math.min(1,distance(a,[x,y])/48,distance(b,[x,y])/48);
+    x=through+(x-linear)*(1-weight)
+   }
+   return [x,y]
+  })
+ }
+ function turn(i,j,enter,exit){
+  const [dx,dy]=enter,[u,v]=exit,y=roadY(j),x=roadX(i,y),r=turnRadius;
+  const center=[x-(dy||v)*lane,y+(dx||u)*lane];
+  const a=[center[0]-r*dx,center[1]-r*dy],b=[center[0]+r*u,center[1]+r*v];
+  const n=Math.ceil(r*1.6/5),h=r*.55228475;
+  return Array.from({length:n+1},(_,k)=>{
+   const f=k/n,g=1-f;
+   return [0,1].map(p=>g**3*a[p]+3*f*g*g*(a[p]+h*enter[p])+3*f*f*g*(b[p]-h*exit[p])+f**3*b[p])
+  })
+ }
+ function compile(from,to,turns){
+  let p=[from.x,from.y],points=[];
+  for(const [i,j,enter,exit] of turns){
+   const curve=turn(i,j,enter,exit);
+   const [dx,dy]=enter,[x,y]=curve[0];
+   if(dx*(x-p[0])+dy*(y-p[1])<100)return null; // direction cannot reverse at a seam
+   points.push(...line(p,[x,y],dy?i:undefined).slice(0,-1),...curve.slice(0,-1));
+   p=last(curve)
+  }
+  if(to.x>p[0]-100)return null;
+  points.push(...line(p,[to.x,to.y]));
+  let length=0,travel=0;
+  const poses=points.map(([x,y],k)=>{
+   const p=points[k-1]??points[k],q=points[k+1]??points[k];
+   const angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
+   const delta=k?distance(p,[x,y]):0;
+   length+=delta;
+   // Reduce speed in turns (continuous interpolation, not time warp).
+   const d=Math.abs(angleDelta(Math.atan2(y-p[1],x-p[0]),Math.atan2(q[1]-y,q[0]-x)));
+   const pace=k>0&&k+1<points.length&&d>.015?maxPace*.59:maxPace;
+   travel+=delta/pace;
+   return {x,y,angle,length,travel}
+  });
+  const clear=p=>[p.x,p.y,p.angle].every(Number.isFinite)&&onRoad(world.at(p.x,p.y),p.x,p.y)&&
+   clearDriveHull(world,model,p.x,p.y,p.angle);
+  for(let k=0;k<poses.length;k++){
+   const p=poses[k],q=poses[k+1];
+   if(!clear(p))return null;
+   if(!q)continue;
+   if(Math.abs(angleDelta(p.angle,q.angle))>.2||
+      !clear({x:(p.x+q.x)/2,y:(p.y+q.y)/2,angle:p.angle+angleDelta(p.angle,q.angle)/2}))return null;
+  }
+  return {poses,length,travel}
+ }
+ const stations=spec.stops.map(stop);
+ if(stations.some(s=>!s))return null;
+ const legs=spec.turns.map((steps,k)=>compile(stations[k],stations[1-k],steps));
+ if(legs.some(q=>!q))return null;
+ return {key:spec.key,stations,legs,cycleMs:dwell*2+legs[0].travel+legs[1].travel}
+}
+export const compileApricotBus=world=>compiler(world,apricotBus);
+
+function runPose(leg,t){
+ const poses=leg.poses;
+ if(t<=0)return poses[0];
+ if(t>=leg.travel)return last(poses);
+ let lo=0,hi=poses.length-1;
+ while(lo+1<hi){
+  const mid=(lo+hi)>>1;
+  if(poses[mid].travel<t)lo=mid;else hi=mid
+ }
+ const a=poses[lo],b=poses[hi],f=(t-a.travel)/(b.travel-a.travel);
+ return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,
+  angle:a.angle+angleDelta(a.angle,b.angle)*f,length:a.length+(b.length-a.length)*f}
+}
+
+export function apricotBusAt(t,route){
+ if(!Number.isFinite(t)||t<0||route?.key!==apricotBus.key)return null;
+ const cycle=Math.floor(t/route.cycleMs);
+ const phase=t-cycle*route.cycleMs;
+ const from=phase<dwell+route.legs[0].travel?0:1,to=1-from;
+ const q=phase-(from?dwell+route.legs[0].travel:0),stopped=q<dwell;
+ const station=route.stations[from],pose=stopped?route.legs[from].poses[0]:runPose(route.legs[from],q-dwell);
+ return {route:route.key,name:apricotBus.name,cycle,x:pose.x,y:pose.y,angle:pose.angle,bus:true,
+  color:apricotBus.color,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
+  doorX:stopped?station.doorX:undefined,doorY:stopped?station.doorY:undefined,
+  footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8}
+}

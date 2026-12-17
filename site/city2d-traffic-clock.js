@@ -74,3 +74,26 @@ export function planSilverTrip({from,destination,stops,modes,maxAccess=750,maxWa
  }
  return direct<=maxWalk?{kind:'walk'}:{kind:'unavailable'};
 }
+
+// Route selection may see several surveyed physical services, but still
+// authorizes exactly one driven leg. Remaining walking is a separate plan.
+export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,maxAccess=750,maxWalk=1700}){
+ const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+ if(!valid(from)||!valid(destination))return {kind:'unavailable'};
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),direct=distance(from,destination);
+ let best=null;
+ if(modes?.has('公交'))for(const leg of services??[]){
+  if(leg.line?.mode!=='公交'||leg.from===leg.to)continue;
+  const a=floorPoint(leg.from),b=floorPoint(leg.to);
+  if(!valid(a)||!valid(b))continue;
+  const access=distance(a,from),exit=distance(b,destination),partial=exit>maxAccess;
+  const score=access+exit+(partial?Math.max(36,direct*.1):36);
+  if(access>maxAccess||score>=direct)continue;
+  if(!best||(best.partial&&!partial)||(best.partial===partial&&score<best.score))
+   best={leg,partial,score,exit}
+ }
+ if(!best)return direct<=maxWalk?{kind:'walk'}:{kind:'unavailable'};
+ const {leg:{from:begin,to,line},partial,exit}=best;
+ return partial?{kind:'bus-partial',from:begin,to,line,remaining:exit,walkCandidate:exit<=maxWalk}:
+  {kind:'bus',from:begin,to,line}
+}
