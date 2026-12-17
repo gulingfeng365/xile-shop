@@ -42,8 +42,10 @@ export function screenLift(a,h){
 // by its last door is in front. Compare disjoint footprint intervals
 // along the camera ray, retaining centre depth when no separation exists.
 export function relativeDepth(a,b,angle){
+ return relativeDepthOnAxis(a,b,Math.sin(angle),Math.cos(angle))
+}
+function relativeDepthOnAxis(a,b,sx,sy){
  const dx=a.u-b.u,dy=a.v-b.v;
- const sx=Math.sin(angle),sy=Math.cos(angle);
  const gapX=Math.abs(dx)>a.rx+b.rx,gapY=Math.abs(dy)>a.ry+b.ry;
  if(gapY&&!gapX&&Math.abs(sy)>1e-6)return dy*sy;
  if(gapX&&!gapY&&Math.abs(sx)>1e-6)return dx*sx;
@@ -53,18 +55,18 @@ export function relativeDepth(a,b,angle){
 // farther than its centre. Only constrain objects sharing screen columns.
 // Keep the existing painter order for unrelated pairs and break cycles
 // (overlapping decorative footprints) in stable input order.
-function orderBlock(group,angle){
+function orderBlock(group,sin,cos){
  const walls=group.filter(o=>o.facade);
  if(!walls.length)return group;
- const sin=Math.sin(angle),cos=Math.cos(angle);
+ const absSin=Math.abs(sin),absCos=Math.abs(cos);
  const before=new Map();
  for(const wall of walls){
   for(const other of group){
    if(other===wall)continue;
    const dx=wall.u-other.u,dy=wall.v-other.v;
-   const span=(wall.rx+other.rx)*Math.abs(cos)+(wall.ry+other.ry)*Math.abs(sin);
+   const span=(wall.rx+other.rx)*absCos+(wall.ry+other.ry)*absSin;
    if(Math.abs(dx*cos-dy*sin)>span)continue;
-   const delta=relativeDepth(wall,other,angle);
+   const delta=relativeDepthOnAxis(wall,other,sin,cos);
    if(!delta)continue;
    const near=delta>0?wall:other,far=delta>0?other:wall;
    if(!before.has(near))before.set(near,new Set());
@@ -84,21 +86,24 @@ function orderBlock(group,angle){
 export function orderScene(items,angle){
  items.sort((a,b)=>a.depth-b.depth);
  const wide=items.filter(q=>q.long);
- if(!wide.length)return orderBlock(items,angle);
+ // Every pair in this painter pass shares the same camera basis. Keep the
+ // original depth products and comparisons; do not approximate the angle.
+ const sin=Math.sin(angle),cos=Math.cos(angle);
+ if(!wide.length)return orderBlock(items,sin,cos);
  // Preserve ordinary painter order within each strip. Adjacent strips
  // are delimited by trains, sorted along their common track normal.
- wide.sort((a,b)=>relativeDepth(a,b,angle));
+ wide.sort((a,b)=>relativeDepthOnAxis(a,b,sin,cos));
  const strips=Array.from({length:wide.length+1},()=>[]);
  for(const item of items){
   if(item.long)continue;
   let slot=0;
   for(const rail of wide){
-   if(relativeDepth(item,rail,angle)<0)break;
+   if(relativeDepthOnAxis(item,rail,sin,cos)<0)break;
    slot++
   }
   strips[slot].push(item)
  }
- return strips.flatMap((group,i)=>orderBlock(group,angle).concat(wide[i]||[]))
+ return strips.flatMap((group,i)=>orderBlock(group,sin,cos).concat(wide[i]||[]))
 }
 
 // Trace the screen ray passing through the player's chest against the
