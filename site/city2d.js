@@ -70,7 +70,7 @@ let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {address,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
-import {cars,colors,lines as transportLines,stops as transportStops,transitPlatformKind,transport} from './city2d-transit.js?v=r71';
+import {cars,colors,lines as transportLines,stops as transportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -3220,6 +3220,7 @@ function boardPassenger(leg){
  if(car)setCar(false,0,true);
  stop();clearInput();closePerspective();
  const {line}=leg;
+ const tramDeparture=world63OwnerPlay&&line.mode==='有轨电车'?[x,y]:null;
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
  let hash=2166136261;
@@ -3232,7 +3233,8 @@ function boardPassenger(leg){
   clearInput();path=[];nav='';passage=null;
   delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;
   worldViewport.classList.remove('riding','onTrain');
-  locationId='street';lastPaint=''
+  locationId='street';lastPaint='';
+  if(tramDeparture)[x,y]=tramDeparture
  };
  passage=leave;leave.leg=leg;
  canvas.dataset.passenger=line.mode;
@@ -3257,6 +3259,10 @@ function transitPlatformPoint(station,mode){
  if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
  const kind=transitPlatformKind(mode);
  if(!kind)return null;
+ if(kind==='tram'){
+  const anchor=tramPlatformAnchor(station,tile);
+  return anchor&&walkable(anchor.x,anchor.y,0)?{...anchor,tile,checkpoint:null}:null
+ }
  const inside=['metro','rail','air'].includes(kind);
  const id=inside?'metro-'+tile.key:kind==='tram'?'tram-'+tile.key:tile.key?'stop'+tile.key:'bus';
  if(kind==='rail'&&(tile.terminal?.mode!=='高铁'||tile.terminal.name!==station.name)||
@@ -3577,6 +3583,7 @@ const openTransit=transport({
   if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}
   transitGuide?.start(station,mode,point,opts);
  },
+ tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
  passenger:boardPassenger,
  track(route){
   if(!route){
@@ -3638,7 +3645,12 @@ const openTransit=transport({
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
     if(car){setCar(false);if(car)return}
     const tile=world.at(i*width,originY(j));
-    setWaypoint(null);[x,y]=street[tile.key?'stop'+tile.key:'bus'];trail=[];throttle=0;
+    setWaypoint(null);trail=[];throttle=0;
+    if(world63OwnerPlay&&mode==='有轨电车'){
+     const platform=transitPlatformPoint(transportStops.get(name),mode);
+     if(!platform){destinations();refresh();tell('电车到站点暂不可用，已返回原上车站台。');return}
+     x=platform.x;y=platform.y;
+    }else [x,y]=street[tile.key?'stop'+tile.key:'bus'];
     if(door&&street[door])[x,y]=street[door];
     if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}

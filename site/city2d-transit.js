@@ -171,6 +171,16 @@ export function transitPlatformKind(mode){
   default:return null;
  }
 }
+// Use the mapped tram frontage for both directions of the passenger handoff.
+export function tramPlatformAnchor(station,tile){
+ const actual=tile?.avenue?.station;
+ if(!actual||!station||actual.name!==station.name||actual.i!==station.i||actual.j!==station.j)return null;
+ const id='tram-'+tile.key,point=tile.stops?.[id];
+ return Number.isFinite(point?.[0])&&Number.isFinite(point?.[1])?{x:point[0],y:point[1],id}:null
+}
+export function tramLegsHavePlatforms(legs,lookup){
+ return legs.every(leg=>leg.line.mode!=='有轨电车'||lookup(leg.from)&&lookup(leg.to))
+}
 export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
  if(!enforced)return true;
  return !!(leg&&origin&&origin.name===leg.from&&transitPlatformKind(leg.line?.mode)&&atPlatform(origin,leg.line.mode));
@@ -178,7 +188,7 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -326,6 +336,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }
   }
   const departureLegs=presented?.gated.length?presented.gated:legList;
+  if(enforcePlatforms&&departureLegs[0]?.line.mode==='有轨电车'&&!tramLegsHavePlatforms(departureLegs,tramPlatform??(()=>false))){
+   note('这段电车线路尚未接通实际站台，不能乘车。');return
+  }
   const available=boardableTransitLegs(departureLegs,atAirportGate);
   const firstLeg=legList[0],origin=originOf(firstLeg);
   const destination=stops.get(to);
