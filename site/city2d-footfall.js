@@ -5,7 +5,7 @@ import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
 import {across,north,deep} from './city2d-roam.js';
 import {appearance} from './city2d-crowd.js';
-import {column,row} from './city2d-region.js';
+import {column,row,width,originY} from './city2d-region.js';
 
 // Short trips between street frontages, distinct from the residents who
 // follow a complete home/work circuit. Only visible blocks have lane plans.
@@ -299,4 +299,25 @@ export function passers(tile,now,notes,delayAt,out){
 export function visitorAt(tile,p,now,note,delay){
  const lane=tile&&plan(tile)[p.slot];
  if(lane?.p.id===p.id)return sample(lane,now,note,delay)
+}
+
+// Only answer for a currently visible sketching visitor. The caller's
+// previously drawn person can be stale; resolve its stable ID and time again.
+export function nearbySketchReply(map,id,now,notes,delayAt,observer,blocked=()=>false){
+ if(!map||!observer||observer.room!=='street'||![now,observer.x,observer.y].every(Number.isFinite))return null;
+ const person=visitor(id);
+ if(!person||person.job!=='画师')return null;
+ const tile=map.at(person.i*width,originY(person.j)),lane=tile&&plan(tile)[person.slot];
+ const sketch=lane?.p.id===person.id?lane.sketch:null,bench=tile&&streetBench(tile);
+ if(!sketch||!bench||sketch.bench!==bench.id)return null;
+ const note=notes?.[person.id],q=sample(lane,now,note,delayAt(note,now));
+ if(q?.room!=='street'||q.sketchOuting!==bench.id||q.hobby!==0||q.activity!=='在长椅旁画街景')return null;
+ const d=Math.hypot(observer.x-q.x,observer.y-q.y);
+ if(d>78||blocked(observer.x,observer.y,q.x,q.y))return null;
+ const n=Math.max(1,Math.ceil(d/4));
+ for(let i=0;i<=n;i++){
+  const f=i/n;
+  if(blocker('street',observer.x+(q.x-observer.x)*f,observer.y+(q.y-observer.y)*f,map))return null;
+ }
+ return '在画'+sketch.hall.name+'门口这一段街景，旁边这张长椅也画进去了。';
 }

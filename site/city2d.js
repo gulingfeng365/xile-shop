@@ -58,7 +58,8 @@ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGa
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
-import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
+import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample,delayAt} from './city2d-routine.js';
+import {nearbySketchReply} from './city2d-footfall.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
@@ -2645,6 +2646,27 @@ function routineOptions(p){
  if(bond?.trust<0)add('向对方道歉','sorry');
 }
 
+function offerSketchQuestion(reply,choices,body){
+ if(!reply())return;
+ let last='',timer;
+ const clear=()=>{
+  clearInterval(timer);modal.removeEventListener('close',clear);
+  if(!choices.contains(ask))return;
+  ask.remove();
+  if(last&&body.textContent===last)body.textContent='这会儿聊不到这幅画了。'
+ };
+ const ask=button('你在画什么？',()=>{
+  if(!modal.open||!choices.contains(ask))return;
+  const line=reply();
+  if(!line){clear();return}
+  body.textContent=last=line;
+ });
+ choices.append(ask);
+ timer=setInterval(()=>{
+  if(!modal.open||!choices.contains(ask)||!reply())clear();
+ },250);
+ modal.addEventListener('close',clear,{once:true});
+}
 function greet(p){
   stop();clearInput();
   const avatar=p.avatar||residentProfile(p.id,society.residentAgeTime(),p.child,p.schoolStage);
@@ -2658,7 +2680,7 @@ function greet(p){
   const info=document.createElement('small');
   info.textContent=profileLine(avatar).replace(' 岁 · ',' 岁\n');
   title.prepend(portrait);title.append(info);
-  let greeting=p.greeting;
+  let greeting=p.sketchOuting?'你好，有什么事吗？':p.greeting;
   $('body').textContent=greeting;
   $('visit').hidden=true;$('visit').removeAttribute('href');
   const ask=document.createElement('button');
@@ -2667,9 +2689,11 @@ function greet(p){
   $('rides').replaceChildren(ask);
   if(world63OwnerPlay&&p.activity&&!p.witness){
    const scope=society?.visualReturnScope();
-   const reply=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&
-    !society.sessionRejected()&&!car&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&!cycleRide&&!inDetention()
-    ?nearbyRoutineReply(world,p,society.npcWorldTime(),companyList,changes(),{room:roomKey(),x,y}):null;
+   const present=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&
+    !society.sessionRejected()&&!car&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&!cycleRide&&!inDetention();
+   if(p.sketchOuting)offerSketchQuestion(()=>present()?nearbySketchReply(world,p.id,society.npcWorldTime(),changes(),delayAt,
+    {room:roomKey(),x,y},(...points)=>pedestrianVehicleBlocked(roadBodies,...points)):null,$('rides'),$('body'));
+   const reply=()=>present()?nearbyRoutineReply(world,p,society.npcWorldTime(),companyList,changes(),{room:roomKey(),x,y}):null;
    if(reply()){
     greeting='你好，有什么事吗？';$('body').textContent=greeting;
     const routeAsk=button('你正要去哪儿？',()=>{
