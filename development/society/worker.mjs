@@ -35,7 +35,7 @@ export async function sample(env){
 }
 export async function processWorld(env,user=null,command=null,focus){
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
- if(command?.type==='culture'&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+ if((command?.type==='culture'||command?.type==='association'&&command.op==='reprint')&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
@@ -44,6 +44,9 @@ export async function processWorld(env,user=null,command=null,focus){
   const {now,paused}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
+  if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
+     s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
+   throw new RuleError('当前没有隔离发行服务');
   if(!paused&&row.version&&now<s.now)throw new Error('clock behind persisted world');
   const observers=new Map();
   if(!paused){

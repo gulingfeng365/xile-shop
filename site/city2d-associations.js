@@ -204,11 +204,12 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
    if(g.due)command(box,'领取分红 '+g.due+' 元','claim',()=>({group}));
    for(const item of g.issues){
     const f=services[item.industry],section=el(box,'div');
-    el(section,'p',f.name+' · 《'+item.title+'》 · 余 '+item.stock+' 份');
+    el(section,'p',f.name+' · 《'+item.title+'》 · '+(item.outOfPrint?'作者已撤下，停止销售':'余 '+item.stock+' 份'));
+    if(item.sourceEdition!=null)el(section,'small',item.pen+' · 第 '+item.revision+' 版');
     if(item.content){
      const details=el(section,'details');el(details,'summary',f.effect==='read'?'阅读正文':'查看内容');el(details,'p',item.content)
     }
-    if(item.stock&&!item.bought)
+    if(item.stock&&!item.bought&&!item.outOfPrint)
      command(section,(f.price?'购买':'领取')+f.item+(f.price?' · '+f.price+' 元':''),'buy',()=>({group,issue:item.id,price:f.price}))
    }
   }
@@ -230,7 +231,9 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
   let n=0;
   for(const g of groups)for(const item of g.issues)if(item.bought){
    const row=card('《'+item.title+'》',towns[g.city]+' · '+g.legalName+' · '+services[item.industry].item);
-   el(row,'p',item.content);n++
+   const copy=el(row,'p',item.content);
+   if(item.sourceEdition!=null){el(row,'small',item.pen+' · 第 '+item.revision+' 版');copy.style.whiteSpace='pre-wrap'}
+   n++
   }
   if(!n)el(body,'p','在法人业务中购买的图书和领取的项目会保存在这里。')
  }

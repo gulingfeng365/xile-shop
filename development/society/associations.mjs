@@ -11,12 +11,14 @@ function label(text,max,check){
 const contains=(g,id)=>g.members.includes(id);
 const next=s=>s.nextAssociation=(s.nextAssociation||0)+1;
 export function associationView(s,id){
+ const inPrint=new Set((s.cultureEditions??[]).filter(e=>e.active).map(e=>e.number));
  const groups=(s.associations||[]).map(({members,owner,cash,issues,dividends,...g})=>{
   const member=members.includes(id);
   return {...g,member,due:dividends.find(d=>d.id===id)?.amount||0,manager:owner===id,count:members.length,cash:member?cash:undefined,
    issues:issues.map(({buyers,content,...item})=>{
     const bought=buyers.includes(id);
-    return {...item,bought,content:bought||member?content:undefined}
+    return {...item,bought,...(item.sourceEdition!=null?{outOfPrint:!inPrint.has(item.sourceEdition)}:{}),
+     content:bought||member&&item.sourceEdition==null?content:undefined}
    })}
  });
  const events=(s.assemblies||[]).map(({owner,participants,...e})=>({...e,hosted:owner===id,
@@ -70,6 +72,20 @@ export function associations(s,id,a,spot,check){
   check(row?.amount>0,'暂无可领取分红');const amount=row.amount;row.amount=0;
   return [amount,'分红到账 '+amount+' 元']
  }
+ case 'reprint':{
+  const edition=s.cultureEditions?.find(e=>e.number===a.number&&e.active);
+  check(manager&&g.form!=null&&g.industry===0&&g.cash>=24,'需有权管理的出版社和至少 24 元法人余额');
+  check(edition?.owner===id&&a.confirm==='license-book-run','仅作者可授权重印自己的当前公开版');
+  check(!g.issues.some(q=>q.sourceEdition===edition.number),'此出版社已为这个版本发行一批');
+  const f=s.firms[city*12+services[0].sector];
+  check(f.open&&!f.sealed&&f.stock>0,'本市供应单位暂时缺货');
+  f.cash+=24;g.cash-=24;f.stock--;
+  // Paid readers retain this immutable licensed copy if the author later
+  // removes the edition from the shelf. An unsold copy cannot then be sold.
+  g.issues.unshift({id:next(s),title:edition.title,content:edition.body,industry:0,stock:6,buyers:[],date:s.now,
+   sourceEdition:edition.number,pen:edition.pen,revision:edition.revision});
+  return [0,g.legalName+' · '+edition.title+' 已推出 6 份'];
+ }
  case 'issue':{
   check(manager&&g.form!=null&&g.cash>=24,'需要负责人办理，法人余额至少 24 元');
   const title=label(a.title,22,check),content=label(a.content,180,check);
@@ -84,6 +100,7 @@ export function associations(s,id,a,spot,check){
  case 'buy':{
   const q=g?.issues.find(q=>q.id===a.issue),form=services[q?.industry],p=s.people[id];
   check(q&&q.stock>0&&!q.buyers.includes(id)&&a.price===form.price,'已领取、售罄或价格有变化');
+  check(q.sourceEdition==null||s.cultureEditions?.some(e=>e.number===q.sourceEdition&&e.active),'作者已撤下此版，停止销售');
   q.stock--;q.buyers.push(id);g.cash+=form.price;
   if(form.effect==='goods')p.bag[form.sector]=(p.bag[form.sector]||0)+1;
   if(form.effect==='meal')p.servings=(p.servings||0)+1;
