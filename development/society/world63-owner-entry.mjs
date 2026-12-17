@@ -5,6 +5,7 @@ import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
+import {world63HomeBuild} from './world63-home-build.mjs';
 import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
@@ -34,6 +35,14 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname==='/api/world/world63/home-build'){
+    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
+    if(!['GET','POST'].includes(request.method))return reply('请求方法不支持。',405,{Allow:'GET, POST'});
+    if(url.search)return reply('装修请求不接受查询参数。',400);
+    if(request.method==='POST'&&(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json'))
+     return reply('请在本站的全国地图操作。',403);
+    try{return await world63HomeBuild(request,env)}catch{return unavailable()}
+   }
    if(url.pathname===backpack){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try {

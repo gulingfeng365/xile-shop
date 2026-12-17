@@ -22,6 +22,7 @@ export function world63CutoverRouter(owner){
      'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"}});
    }
    if(pathname===canonical||pathname.startsWith('/world63-assets/')||
+      pathname==='/api/world/world63/home-build'||
       pathname==='/api/world/world63/society'||pathname.startsWith('/api/world/world63/society/'))
     return owner.fetch(request,env);
    return new Response(null,{status:404,headers:head});

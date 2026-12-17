@@ -91,7 +91,7 @@ import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './ci
 import {bindSceneCondition} from './city2d-scene-condition.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
-import {wards,villages} from './city2d-atlas.js';
+import {wards,villages,apartment} from './city2d-atlas.js';
 import {address,frontage,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as transportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71';
@@ -159,7 +159,7 @@ let locationId='street',bridgeRide,metro,bridgeApproach;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
-let room,roomArt,city,world;
+let room,roomArt,city,world,officialHomeBuild;
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -182,6 +182,7 @@ const store={
 };
 const npc=shopStaff.map(([x,y],i)=>[x,y,[clerk,manager,customer][i],['#347554','#436790','#ab5949'][i]]);
 function walkable(x,y,i=+indoor()){
+ if(i&&officialHomeBuild&&officialHomeBuild.room===room)return officialHomeBuild.view.canWalk(x,y);
  if(!i&&coastService&&nearCoastFerry(x,y)){
   if(coastFerryWater(x,y))return false;
   if(coastSea(x,y))return coastDeck(x,y);
@@ -244,7 +245,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -928,6 +929,15 @@ function interact(preferStall=false){
    if(!offer){tell('街市暂时休摊，可到同街的菜市场逛逛。');return}
    society.open(city,10,undefined,5,offer.index);return
   }
+  if(officialHomeBuild&&officialHomeBuild.room===room){
+   if(k==='home-build-edit'){editOfficialHome();return}
+   if(k.startsWith('home-furn-')){
+    if(!sameOfficialHome(officialHomeBuild.binding))return;
+    const hint=officialHomeBuild.view.use(k,x,y);
+    if(hint){tell(hint);lastPaint=''}
+    return
+   }
+  }
   if(k==='mall-showcase'){openSunnyShowcase();return}
   if(k==='library-table'){readPublicLibraryTable();return}
   if(/^shelf[0-3]$/.test(k)){
@@ -972,7 +982,7 @@ function interact(preferStall=false){
   else if(k==='counter')daily.counter();
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
+  else if(k==='exit'){officialHomeBuild=null;[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -1698,6 +1708,7 @@ function draw(t){
    if(libraryReaderPage!==null)paintLibraryReadingBook(ctx,libraryReaderPage);
    if(sunnyShowcaseLit)paintSunnyShowcaseLight(ctx,furniture[sunnyShowcase.fixture]);
    if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
+   if(officialHomeBuild&&officialHomeBuild.room===room)officialHomeBuild.view.drawUse(ctx,x,y);
    visible.push(pois())
   }
   else for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
@@ -2882,6 +2893,7 @@ function revealStreetView(){
 }
 function frame(t){
  world63Phone?.();
+ if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  // The authenticated position must be resolved before the same frame paints
  // and reveals the canvas. A clock sample alone is not a usable admission.
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
@@ -3120,8 +3132,73 @@ function elevator(lot){
  }
  modal.showModal()
 }
+// Only the actual first-floor address of the current official lease can load
+// the home editor. The server independently resolves the same identity.
+function officialHomeBinding(){
+ if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
+    society?.live()!==true||society.sessionRejected())return null;
+ const data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until)||lease.until<=data.tick)return null;
+ const address=apartment(lease.unit),key=address.id+':1';
+ return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
+}
+function sameOfficialHome(binding){
+ const live=officialHomeBinding();
+ return !!live&&binding.unit===live.unit&&binding.city===live.city&&binding.scope===live.scope&&binding.until===live.until
+}
+function clearOfficialHomeBuild(){
+ const gone=officialHomeBuild;officialHomeBuild=null;
+ if(!gone)return;
+ gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
+ if(gone.room!==room)return;
+ const dialog=$('atelier');if(dialog?.open)dialog.close();
+ path=[];nav='';room=gone.ordinary;roomArt=gone.ordinaryArt;
+ if(!walkable(x,y,1)){[x,y]=room.exit}
+ for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+ destinations();refresh();lastPaint=''
+}
+function applyOfficialHome(data,ctx){
+ if(!sameOfficialHome(ctx.binding)||ctx.room!==room)return false;
+ const view=ctx.module.homeInterior(data,ctx.ordinary);
+ path=[];nav='';room=view.stops;roomArt=view.art;
+ officialHomeBuild={...ctx,room,view};
+ if(!view.canWalk(x,y))[x,y]=room.exit;
+ for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+ destinations();refresh();lastPaint='';
+ return true
+}
+async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt){
+ if(n!==1||lot.use!=='residential')return false;
+ const binding=officialHomeBinding();
+ if(!binding)return false;
+ const current=()=>room===ordinary&&!document.hidden&&!path.length&&!paused()&&sameOfficialHome(binding);
+ try{
+  const adapter=await import('./city2d-home-interior.js');
+  for(const delay of [0,600,1400]){
+   if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+   if(!current())return false;
+   try{
+    const data=await adapter.fetchHomeInterior(binding,ordinary);
+    if(current())return applyOfficialHome(data,{module:adapter,binding,room:ordinary,ordinary,ordinaryArt,title:lot.name});
+    return false
+   }catch(e){if(![403,409].includes(e.status))return false}
+  }
+ }catch{}
+ return false
+}
+function editOfficialHome(){
+ const current=officialHomeBuild;
+ if(!current||current.room!==room||near()!=='home-build-edit'||path.length||document.hidden||
+    !sameOfficialHome(current.binding))return;
+ const active=()=>officialHomeBuild===current&&current.room===room&&sameOfficialHome(current.binding);
+ clearInput();
+ current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
+  if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
+ });
+}
 function enterFloor(lot,n){
-  floor=n;
+  officialHomeBuild=null;floor=n;
   const library=lot.plotId==='school'||lot.schoolIndex!=null;
   const up=n>1,office=library||lot.sector!=null&&lot.h>=140;
   const area=library?'图书馆':['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处','经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'][lot.sector];
@@ -3186,6 +3263,7 @@ function enterFloor(lot,n){
   roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
   locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
+  void loadOfficialHomeBuild(lot,n,room,roomArt);
   lastPaint=''
 }
 function changeCredit(n){
@@ -3329,6 +3407,14 @@ function desk(){
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
+  if(!officialHomeBuild&&officialHomeBinding()){
+   add('读取公寓装修',()=>{
+    const seed=room,art=roomArt,n=floor;modal.close();
+    void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
+     if(!ok&&room===seed&&officialHomeBinding())tell('正式公寓布局暂未同步，请稍后在值班台重试。')
+    })
+   })
+  }
   if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
    add('营业执照与柜台',async()=>{
     await online.refresh();
