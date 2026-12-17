@@ -5,7 +5,8 @@ import {schools} from './city2d-schools.js';
 import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
 import {pavement as sidewalk,rail,railClock,railways} from './city2d-corridors.js';
-import {roadCenter} from './city2d-streets.js';
+import {pedestrianRoadPlace,roadCenter} from './city2d-streets.js';
+import {blocker} from './city2d-geometry.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
 import {resident,industries} from './city2d-jobs.js';
@@ -119,6 +120,25 @@ function pavement(tile,a,b,u,v){
  }
  cache.set(key,best);return best;
 }
+// Only a moving background pedestrian may visually make room. Do not pull
+// someone out of a queue, out of a scheduled stop, or off the sidewalk.
+export function ambientStreetYield(p,x,y,map){
+ if(!p.ambientWalking||p.activity||p.worker||p.platform||p.visitor)return p.x;
+ const dx=p.x-x,dist=Math.hypot(dx,p.y-y);
+ if(!Number.isFinite(dist)||dist>=30)return p.x;
+ const ground=map.at(p.x,p.y);
+ if(!ground||pedestrianRoadPlace(ground,p.x,p.y)||blocker('street',p.x,p.y,map,true))return p.x;
+ const offset=(dx<0?-1:1)*Math.min(12,30-dist);
+ const steps=Math.ceil(Math.abs(offset)/3);
+ let result=p.x;
+ for(let n=1;n<=steps;n++){
+  const u=p.x+offset*n/steps;
+  // Probe the entire small visual step, not just the endpoint.
+  if(map.at(u,p.y)!==ground||pedestrianRoadPlace(ground,u,p.y)||blocker('street',u,p.y,map,true))break;
+  result=u
+ }
+ return result
+}
 export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,platformMs=ms){
   if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
@@ -134,6 +154,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
     const [dist,d,step]=leg(ms/1000,length,23+(people.length*7)%15,key*31+Math.round(phase*10)+people.length);
     const f=d>0?dist/length:1-dist/length;
     add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
+    if(dist<length)people.at(-1).ambientWalking=true;
   };
   if(!key||tile.place?.area){
    const firm=(tile.place?.area?.city||0)*12+6;

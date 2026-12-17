@@ -135,7 +135,7 @@ import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
-import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
+import {ambientStreetYield,outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=r71';
 
@@ -1892,6 +1892,7 @@ function draw(t){
   }
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
+    if(world63OwnerPlay&&!indoor()){p.x=ambientStreetYield(p,x,y,world);continue}
     const dx=p.x-x,dy=p.y-y,dist=Math.hypot(dx,dy);
     if(dist<30&&!p.activity){
       const turn=dx<0?-1:1;
