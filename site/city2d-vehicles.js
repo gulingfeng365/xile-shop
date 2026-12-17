@@ -303,6 +303,24 @@ export const transitSize={
  '地铁':[344,54,68], '城际':[398,56,71], '渡轮':[168,54,36]
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
+// The shared route supplies its accessible curb and the boarding-door anchor.
+// Project the anchor onto the corresponding real body side without changing
+// its street point: a curb may be set back from the side of the chassis.
+export function streetBusAccess(v,mode='公交'){
+ if(!v?.bus||!v.stopped||!v.atStop||![v.x,v.y,v.angle,v.doorX,v.doorY].every(Number.isFinite))return null;
+ const [length,width]=transitSize[mode]??transitSize['公交'],l=length/2,w=width/2;
+ const c=Math.cos(v.angle),s=Math.sin(v.angle),dx=v.doorX-v.x,dy=v.doorY-v.y;
+ const sideOffset=-dx*s+dy*c;
+ if(Math.abs(sideOffset)<w-.5)return null;
+ const u=dx*c+dy*s;
+ if(Math.abs(u)>l-15)return null;
+ const side=Math.sign(sideOffset);
+ const curb=Number.isFinite(v.footX)&&Number.isFinite(v.footY)?[v.footX,v.footY]:
+  Number.isFinite(v.curbX)&&Number.isFinite(v.curbY)?[v.curbX,v.curbY]:[v.doorX,v.doorY];
+ const [curbX,curbY]=curb;
+ if((-(curbX-v.x)*s+(curbY-v.y)*c)*side<w-.5)return null;
+ return {u,side,curbX,curbY,thresholdX:v.x+u*c-side*w*s,thresholdY:v.y+u*s+side*w*c}
+}
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach,detail.section);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
@@ -350,11 +368,16 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
   }
   }
  }
+ const streetDoor=detail.streetDoor;
+ const aperture=streetDoor?.side===side?{lo:streetDoor.u-12,hi:streetDoor.u+12}:null;
+ const physicalStreetCoach=Object.hasOwn(detail,'streetDoor');
  const count=boat?6:tram?5:rail?14:8;
  const width=boat?17:(length-21)/count;
  for(let i=0;i<count;i++){
   const a=(i-count/2)*width,v=side*(boat?18:w-.4),b=a+width-2;
-  const door=!boat&&(tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway);
+  const door=!boat&&(tram?i===2:rail?i%4===0:!physicalStreetCoach&&(i===count-1||i===2&&!highway));
+  // No decorative window/passenger may cover the real aperture.
+  if(aperture&&b>aperture.lo&&a<aperture.hi)continue;
   if(door){
    const mid=(a+b)/2,open=(detail.doors||0)*(b-a)*.43;
    panel(a,b,v,8,h-6,ink);
@@ -377,6 +400,12 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
    disc(eye,boat?4:6,'#5c4030');disc(eye-2,boat?3:4.6,'#f7bd88')
   }
   stroke([[a+3,v,h-11],[a+7,v,h-6]],'#fffdea99',1.6)
+ }
+ if(aperture){
+  const {lo,hi}=aperture,v=side*(w-.25);
+  panel(lo,hi,v,8,h-6,'#1b322c');
+  panel(lo+1,hi-1,v,9,14,'#fbcd76',null);
+  stroke([[lo+1,v,18],[lo+1,v,h-8],[hi-1,v,h-8],[hi-1,v,18]],'#f9dfab',1.5);
  }
  ctx.restore()
 }

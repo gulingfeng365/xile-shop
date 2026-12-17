@@ -37,3 +37,12 @@ test('transient read errors/timeout are inert, and independent pages never inher
  gear.identity(active.me,true);h.refresh();assert.equal(gear.equipped(),false);
  assert.equal(harness().gear.intended(),false);
 });
+test('signed legacy character omits generation and matches canonical life 1 only',()=>{
+ const h=harness(),{gear}=h;
+ assert.equal(h.refresh({...active,me:{}}),true);
+ assert.equal(gear.set(true),true);gear.identity({},false);
+ assert.equal(gear.equipped(),true);
+ assert.equal(h.refresh(active),true);assert.equal(gear.equipped(),true);
+ gear.identity({generation:2},false);assert.equal(gear.equipped(),false);
+ for(const generation of [0,-1,'1',1.1])assert.equal(h.refresh({...active,me:{generation}}),false);
+});

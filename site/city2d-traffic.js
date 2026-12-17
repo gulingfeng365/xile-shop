@@ -5,7 +5,7 @@ import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow,laneMotion} from './city2d-boulevard.js';
 import {layout,roadCenter} from './city2d-streets.js';
-import {automobile,beams,models,transitSize,transitVehicle} from './city2d-vehicles.js';
+import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
 const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
@@ -87,11 +87,20 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    const mode=busMode(a),[length,width]=transitSize[mode];
    if(lowBeam)beams(c,a.x,a.y,a.angle,[length/2,width/2],'low');
    c.save();c.translate(a.x,a.y);
-   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{doors:a.stopped?1:0,lowBeam,brake:a.brake});
-   if(a.stopped){
-    stand(c);
-    c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-88,42,19,7);c.fill();
-    c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-74)
+   const door=streetBusAccess(a,mode);
+   if(door){
+    // Ground paint uses map coordinates, not the side facing the camera.
+    c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
+    c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(door.curbX-a.x,door.curbY-a.y);c.stroke();
+   }
+   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake});
+   if(door){
+    c.translate(door.curbX-a.x,door.curbY-a.y);stand(c);
+    c.fillStyle='#fbcd76';c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.fill();
+    c.strokeStyle='#254635';c.lineWidth=1.4;c.stroke();
+    c.beginPath();c.moveTo(0,-4);c.lineTo(0,-35);c.stroke();
+    c.fillStyle='#254635';c.beginPath();c.roundRect(-24,-53,48,18,6);c.fill();
+    c.font='bold 11px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText(a.alightOnly?'下车侧':'车门侧',0,-40)
    }
    c.restore()
   }else{

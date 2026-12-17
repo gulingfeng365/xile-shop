@@ -51,7 +51,8 @@ export function silverBusAt(t,stops,key){
  const y=a.y+(b.y-a.y)*progress;
  return {route,cycle,x,y,arrivalPhase:cycle*period+(from?period:23000),angle:from?Math.PI:0,d:from?-1:1,
   axis:0,bus:true,color:'#317865',stopped,atStop:stopped?silverBusStops[from]:null,
-  nextStop:silverBusStops[to],doorX:x+(from?35:-35),doorY:stopped?a.doorY:y,spin:progress*100};
+  nextStop:silverBusStops[to],doorX:x+(from?35:-35),doorY:stopped?a.doorY:y,
+  curbX:stopped?a.x:undefined,curbY:stopped?a.doorY:undefined,spin:progress*100};
 }
 
 // The destination planner only advertises services with a physical boarding

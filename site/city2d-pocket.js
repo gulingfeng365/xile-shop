@@ -276,7 +276,23 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const superWalkOn=ownerSuperWalkIntended();
   if(!official||!ownerGear||!dialog.open)return;
   const allowed=ownerSuperWalkAllowed();
-  if(!allowed){if(!ownerGear.hidden){ownerGear.replaceChildren();ownerGear.hidden=true}return}
+  if(!allowed){
+   // Only a previously confirmed private owner gets the renewal notice.
+   // Unknown accounts and authoritative revocations still see no row.
+   const checking=!!ownerSuperWalkScope()&&!document.hidden;
+   if(checking){
+    if(ownerGear.dataset.renewal!=='true'){
+     ownerGear.replaceChildren();
+     make(ownerGear,'li','正在核对「超级跑」权限；核验前不可用。');
+     ownerGear.dataset.renewal='true';
+    }
+    ownerGear.hidden=false;
+   }else if(!ownerGear.hidden||ownerGear.dataset.renewal){
+    ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
+   }
+   return
+  }
+  if(ownerGear.dataset.renewal){ownerGear.replaceChildren();delete ownerGear.dataset.renewal}
   if(ownerGear.hidden)ownerGear.hidden=false;
   const prior=ownerGear.querySelector('button');
   if(prior){
@@ -477,7 +493,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   function clearOfficial(){
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
-   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true
+   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal
   }
   dialog.addEventListener('close',clearOfficial);
   document.addEventListener('visibilitychange',()=>{

@@ -40,17 +40,17 @@ export function createOwnerEquipmentLease({now,hidden,leaseMs=45000}){
   },
   scope:()=>scope,
   identity(me,paused){
-   if(paused===true||!me||me.incident||me.suspended||(scope&&me.generation!==generation))revoke()
+   if(paused===true||!me||me.incident||me.suspended||(scope&&(me.generation??1)!==generation))revoke()
   },
   observe(result,issued){
    if(issued!==epoch||hidden())return false;
-   const next=result?.visualReturnScope,me=result?.me;
-   if(!me||!Number.isSafeInteger(me.generation)||typeof next!=='string'||!/^[a-f0-9]{64}$/.test(next)||
+   const next=result?.visualReturnScope,me=result?.me,life=me?.generation??1;
+   if(!me||!Number.isSafeInteger(life)||life<1||typeof next!=='string'||!/^[a-f0-9]{64}$/.test(next)||
       result.paused!==false||me.incident||me.suspended||!result.ownerEquipment?.includes('super-walk')){
     revoke();return false
    }
-   if(next!==scope||me.generation!==generation)wanted=false;
-   scope=next;generation=me.generation;until=now()+leaseMs;return true
+   if(next!==scope||(me.generation??1)!==generation)wanted=false;
+   scope=next;generation=life;until=now()+leaseMs;return true
   }
  };
 }

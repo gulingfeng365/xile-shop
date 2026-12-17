@@ -1,6 +1,7 @@
 // Bounded, local search over registered map features. This is not a street
 // geocoder, and a text match never creates an address or a transit station.
 const fold=s=>typeof s==='string'?s.normalize('NFKC').toLocaleLowerCase().replace(/[\s·・]/gu,''):'';
+export const destinationSearchTerm=fold;
 const finite=p=>Number.isFinite(p?.[0])&&Number.isFinite(p?.[1]);
 export function searchDestinations(entries,query,from,{limit=12}={}){
  const term=fold(String(query??'').slice(0,80));
@@ -44,7 +45,39 @@ export function bulkTransitModes(operable){
 
 // Civic and work shortcuts resolve the very same real map entrance used by
 // Find a Place. Do not replace an explicit but missing door with a station.
-export function civicDestination(target,{lookup,walkable}){
+
+// A blocked surveyed entrance can use a clearly labelled nearby ground
+// point. A missing anchor is different: never invent an area or station.
+export function destinationAccess(point,walkable,{approximate=false,maxRadius=432}={}){
+ const exact=usableDestination(point,walkable);
+ if(exact)return {point:exact,approximate:false};
+ if(!approximate||!finite(point))return null;
+ const step=48; // two metres in the formal world
+ for(let radius=step;radius<=Math.min(maxRadius,432);radius+=step){
+  const count=radius<144?8:16;
+  for(let n=0;n<count;n++){
+   const angle=n/count*Math.PI*2,p=[point[0]+Math.cos(angle)*radius,point[1]+Math.sin(angle)*radius];
+   if(walkable(...p))return {point:p,approximate:true};
+  }
+ }
+ return null;
+}
+export function* destinationSurveyCells(home,areas,maximum=48){
+ const seen=new Set();
+ function* around(point,span){
+  if(!point||!Number.isInteger(point.i)||!Number.isInteger(point.j))return;
+  for(let radius=0;radius<=span;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+   if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+   const cell=[point.i+dx,point.j+dy],key=cell.join(',');
+   if(seen.size>=maximum)return;
+   if(!seen.has(key)){seen.add(key);yield cell}
+  }
+ }
+ for(const area of areas.slice(0,3))yield* around(area,1);
+ yield* around(home,2);
+}
+
+export function civicDestination(target,{lookup,walkable,approximate=false}){
  if(!target?.name||!Number.isInteger(target.i)||!Number.isInteger(target.j))return null;
  const tile=lookup(target.i,target.j);
  if(!tile?.stops)return null;
@@ -56,6 +89,6 @@ export function civicDestination(target,{lookup,walkable}){
   id=civic?.plotId;
  }
  id??=tile.key?'stop'+tile.key:'bus';
- const point=usableDestination(tile.stops[id],walkable);
- return point?{id,name:target.name,city:target.city,point}:null;
+ const result=destinationAccess(tile.stops[id],walkable,{approximate});
+ return result?{id,name:target.name,city:target.city,point:result.point,...(result.approximate?{approximate:true}:{})}:null;
 }

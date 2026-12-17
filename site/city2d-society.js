@@ -984,8 +984,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay){
     if(!command){
      const now=performance.now();
-     ownerEquipmentLastRead=now;
-     if(issuedGearEpoch===ownerLease.epoch()&&!document.hidden)ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch);
+     if(issuedGearEpoch===ownerLease.epoch()&&!document.hidden){
+      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch)
+     }
     }else ownerLease.identity(result.me,result.paused);
    }
    if(world63OwnerPlay&&!command)
@@ -1091,7 +1092,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const old=ownerLease.epoch();
   refreshOwnerEquipment(true).then(()=>{
    // A request started before visibility changed may have been coalesced.
-   if(!document.hidden&&ownerLease.intended()&&!ownerLease.valid()&&old<=ownerLease.epoch())
+   if(!document.hidden&&(ownerLease.intended()||ownerEquipSeen)&&!ownerLease.valid()&&old<=ownerLease.epoch())
     void refreshOwnerEquipment(true)
   })
  });

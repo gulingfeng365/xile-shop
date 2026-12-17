@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {civicDestination,searchDestinations,usableDestination} from '../site/city2d-destination-search.js';
+import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,usableDestination} from '../site/city2d-destination-search.js';
 import {blocker,southFronts,streetStops} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -62,4 +62,24 @@ test('capital city life and recruitment select the mapped city hall rather than 
  assert.equal(out.length,63);
  assert.ok(out.filter(Boolean).length>=61,'city centers should resolve real destinations');
  assert.equal(new Set(out.filter(Boolean).map(r=>r.point.join(','))).size,out.filter(Boolean).length);
+});
+
+test('map picks may approach within eighteen metres, but missing anchors never create new locations',()=>{
+ assert.deepEqual(destinationAccess([10,20],()=>true,{approximate:true}),{point:[10,20],approximate:false});
+ const admissible=(x,y)=>x===106&&y===20;
+ assert.equal(destinationAccess([10,20],admissible),null);
+ assert.equal(destinationAccess([10,20],admissible,{approximate:true,maxRadius:48}),null);
+ assert.deepEqual(destinationAccess([10,20],admissible,{approximate:true}),{point:[106,20],approximate:true});
+ assert.equal(destinationAccess(null,()=>true,{approximate:true}),null);
+ assert.equal(destinationAccess([10,20],()=>false,{approximate:true}),null);
+});
+test('local name search gives matched district priority but bounds generated geometry visits',()=>{
+ const known=[{i:563,j:920},{i:563,j:920},{i:564,j:920},{i:1200,j:4400}];
+ const local={i:8,j:2};
+ const cells=[...destinationSurveyCells(local,known,30)];
+ assert.deepEqual(cells[0],[563,920]);
+ assert.equal(cells.length,30);
+ assert.ok(cells.some(([i,j])=>i===local.i&&j===local.j));
+ assert.equal(new Set(cells.map(s=>s.join(','))).size,cells.length);
+ assert.ok(cells.every(([i,j])=>i<1000&&j<1000));
 });
