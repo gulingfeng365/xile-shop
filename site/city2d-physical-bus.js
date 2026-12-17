@@ -282,3 +282,12 @@ export function compiledPhysicalBusAt(t,route){
 }
 
 export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+
+// Physical platform selection for the existing on-foot interaction. A name,
+// a nearby stop icon, and a visible passing bus are not sufficient.
+export function silverRightStationAt(world,route,x,y){
+ if(!world||route?.key!==silverRightBus.key||route.stations?.length!==2||![x,y].every(Number.isFinite))return null;
+ const i=route.stations.findIndex(s=>column(x)===column(s.footX)&&row(y)===row(s.footY)&&
+  Math.hypot(x-s.footX,y-s.footY)<29&&!blocker('street',s.footX,s.footY,world,true));
+ return i<0?null:{from:route.stations[i].name,to:route.stations[1-i].name}
+}

@@ -43,6 +43,7 @@ import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
+import {silverRightStationAt} from './city2d-physical-bus.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
@@ -399,7 +400,7 @@ function refresh(){
   $('guide').disabled=false;
   $('guide').textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
-  const action=$('action');delete action.dataset.roadInspection;action.disabled=!k||!!path.length;
+  const action=$('action');delete action.dataset.roadInspection;delete action.dataset.silverPlatform;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
   if(job&&k===job.id&&!indoor())action.textContent='交付委托';
   else if(k&&world63OwnerPlay&&!indoor()&&world.venues.get(k)?.closed&&
@@ -702,7 +703,12 @@ function interact(preferStall=false){
   if($('action').disabled&&!nearbyPerson)return;
   if(car){setCar(false);return}
   if(helper.deliver())return;
-  const k=near();
+  const k=near(),localService=silverPlatformInteraction(k);
+  if(localService&&(preferStall===true||preferStall?.currentTarget===$('action')||!nearbyPerson)){
+   if(!society?.live()||society.boardingIssue())return tell(society?.boardingIssue()||'暂未同步公交时钟。');
+   if(busWait?.route===silverRightBus.key&&busWait.from===localService.from)return tell('仍在本站候车，车辆停稳开门后请点上车。');
+   return silverService.wait(localService)
+  }
   if(!k){
    const scene=streetInspection();
    if(scene&&nearbyPerson&&preferStall===true)return chooseStreetInteraction();
@@ -827,6 +833,18 @@ function streetInspection(){
  })?.vehicle??null
 }
 function streetInspectionAction(action,k){
+ const leg=silverPlatformInteraction(k);
+ if(leg){
+  delete action.dataset.roadInspection;
+  if(action.dataset.silverPlatform!==leg.from)action.dataset.silverPlatform=leg.from;
+  if(action.textContent!=='银杏 1 路候车')action.textContent='银杏 1 路候车';
+  action.disabled=false;return
+ }
+ if(action.dataset.silverPlatform){
+  delete action.dataset.silverPlatform;
+  action.disabled=!k||!!path.length;
+  action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动'
+ }
  if(k||path.length||car||indoor())return;
  const v=streetInspection();
  if(!v&&action.dataset.roadInspection!=='1')return;
@@ -2265,7 +2283,7 @@ function pad(){
  }
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
+ const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
@@ -4016,6 +4034,14 @@ function operatingSurveyedCurbs(){
 function federalHere(){
  if(!world63OwnerPlay||busWait||silverRide||!society?.live()||paused())return null;
  return federalServices().find(q=>arrivedAtTransitPlatform(transportStops.get(q.from),'公交'))??null
+}
+function silverPlatformInteraction(k){
+ if(!world63OwnerPlay||!world||!silverRightSurvey.relevant(x,y)||path.length||indoor()||car||cab||cycleRide||
+    passage||bridgeRide||silverRide||coastRide||inDetention()||paused())return null;
+ const tile=world.at(x,y);
+ if(k&&k!=='stop'+tile?.key)return null; // preserve other existing doorstep actions
+ const names=silverRightStationAt(world,getSilverRightRoute(),x,y);
+ return names&&{...names,line:silverLine}
 }
 function silverPoints(){
  if(silverPlatforms)return silverPlatforms;
