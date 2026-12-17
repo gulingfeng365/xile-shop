@@ -275,7 +275,12 @@ export function railJourneyHud(world){
   tray.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
   toggle.textContent=open?'收起':'选项'
  }
- toggle.onclick=()=>expanded(tray.hidden);
+ toggle.onclick=()=>{
+  const open=tray.hidden;
+  expanded(open);
+  if(open)world.dispatchEvent(new Event('rail-options-open'))
+ };
+ world.addEventListener('map-view-tools-open',()=>expanded(false));
  hud.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!tray.hidden){
    e.preventDefault();e.stopPropagation();expanded(false);toggle.focus({preventScroll:true})
@@ -708,6 +713,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    focusCar(0);
    const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
    view.dataset.railCameraToggle='';
+   // The primary switch must not sit below three rows in a short phone tray.
+   // Move the same button so its focus order matches the on-screen order.
+   if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
    restore.onview=()=>{view.textContent=cameraControl.label()}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{

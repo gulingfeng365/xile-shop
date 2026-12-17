@@ -578,9 +578,11 @@ if(world63OwnerPlay){
  const set=(open,focus=false)=>{
   worldViewport.toggleAttribute('data-view-tools-open',open);
   viewToggle.setAttribute('aria-expanded',String(open));
+  if(open)worldViewport.dispatchEvent(new Event('map-view-tools-open'));
   if(focus&&viewToggle.getClientRects().length)viewToggle.focus({preventScroll:true});
  };
  closeViewTools=()=>set(false);
+ worldViewport.addEventListener('rail-options-open',closeViewTools);
  viewToggle.onclick=()=>set(!expanded());
  if(worldFrame){
   const enter=document.createElement('button'),leave=document.createElement('button');
