@@ -646,7 +646,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 #civicDestinationChoice button{justify-self:start;min-height:44px;padding-inline:13px}
 
 #findDestinationActions{display:flex;flex-wrap:wrap;gap:7px}
-#findMapMarker{min-height:44px;padding:8px 13px;background:#edf0df;color:#28483b}
+:is(#findMapMarker,#findMapGround){min-height:44px;padding:8px 13px;background:#edf0df;color:#28483b}
 
 /* Official compact map HUD. On wide desktop the original controls remain inline. */
 #viewToolsToggle{display:none}

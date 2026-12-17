@@ -2360,13 +2360,17 @@ canvas.onclick=e=>{
    if(!canPlanAtFeet())return;
    const tile=world.at(a,b);
    if(!tile){tell('这个点不在可导航地图上，请换一个地点。');return}
-   const hit=hitFace(faces,(i-cam.sx)/cam.scale,(j-cam.sy)/cam.scale);
+   const groundOnly=pickingDestination==='ground';
+   const hit=groundOnly?null:hitFace(faces,(i-cam.sx)/cam.scale,(j-cam.sy)/cam.scale);
    const exact=hit&&street[hit],point=exact??[a,b];
-   const name=exact?.[2]??('地图标记 '+(column(a)+1)+' · '+(row(b)+1));
-   const resolve=()=>resolveMapAccess(name,exact&&hit?[street[hit]?.[0],street[hit]?.[1]]:point);
+   const name=exact?.[2]??((groundOnly?'地面标记 ':'地图标记 ')+(column(a)+1)+' · '+(row(b)+1));
+   const resolve=()=>resolveMapAccess(name,exact&&hit?[street[hit]?.[0],street[hit]?.[1]]:point,{approximate:!groundOnly});
    const selected=resolve();
-   if(!selected){tell('这附近暂时找不到可步行的落点，请选择岸边或街道。');return}
-   pickingDestination=false;openDestinationFinder({selected:{...selected,id:hit||'map-marker'},resolve});return
+   if(!selected){
+    tell(groundOnly?'这个地面点不能步行到达。请另点街道、广场或岸边；不会自动移到附近。':'这附近暂时找不到可步行的落点，请选择岸边或街道。');return
+   }
+   pickingDestination=false;
+   openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve});return
   }
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
   let person,closest=Infinity;
@@ -3587,6 +3591,12 @@ function startFootSegment(target){
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
+ // A continuous short finish avoids snapping to a cell outside the real
+ // arrival radius. Use the same collision predicate, never a teleport.
+ const remaining=Math.hypot(target.x-x,target.y-y);
+ if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){
+  nav='';path=[[target.x,target.y]];refresh();return path
+ }
  // Follow the verified contour in bounded chunks, using normal movement.
  const proof=target.walkingProof??target.station?.point?.walkingProof;
  if(proof){
@@ -3605,9 +3615,6 @@ function startFootSegment(target){
   const end=points.at(-1);
   return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null
  };
- if(exactBusPoint&&Math.hypot(target.x-x,target.y-y)<12&&edgePassable(x,y,target.x,target.y)){
-  nav='';path=[[target.x,target.y]];refresh();return path
- }
  const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});
  // Use finer coordinates only to get through the immediate bottleneck,
  // never to expand an entire distant leg. Motion still uses normal steer().
@@ -4346,8 +4353,8 @@ function selectFormalDestination(name,point){
  if($('walkTrip')?.checked){guideWalkingDestination(name,u,v);return}
  setWaypoint({name,x:u,y:v});tell('已标记目的地，可按箭头前往。')
 }
-function resolveMapAccess(name,point){
- const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate:true});
+function resolveMapAccess(name,point,{approximate=true}={}){
+ const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate});
  return p?{...p,name:p.approximate?name+'（附近）':name}:null;
 }
 function openCivicRoute(target,driving=false){
@@ -4527,14 +4534,18 @@ if(world63OwnerPlay){
  });
  services.id='findTransitServices';services.setAttribute('aria-haspopup','dialog');
  services.setAttribute('aria-controls','transport');
- const mark=button('地图选点',()=>{
+ const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
-  finder.close();pickingDestination=true;
-  tell('请点地图上的建筑或路面选作目的地。再点「找地点」或按 Esc 可取消。');
+  finder.close();pickingDestination=mode;
+  tell((mode==='ground'?'请点可走的地面，屋顶不会拦截点选。':'请点地图上的建筑或路面选作目的地。')+'再点「找地点」或按 Esc 可取消。');
   canvas.focus({preventScroll:true});
- });
+ };
+ const mark=button('地图选点',()=>startMapPick('places'));
  mark.id='findMapMarker';
- const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(services,mark);
+ const ground=button('只选地面',()=>startMapPick('ground'));
+ ground.id='findMapGround';
+ ground.title='忽略建筑屋顶，只选实际可走的地面';
+ const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(services,mark,ground);
  $('tripIntro').before(controls);
  $('vehicle').textContent='车辆';
  $('vehicle').title='查看正式车辆的车门位置，走到车门后上车';

@@ -104,7 +104,11 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
    const remaining=Math.hypot(x-job.marker.x,y-job.marker.y);
    // Do not restart after the user stopped the plan or a frame was blocked.
    // A completed near-terminal leg waits at the real entrance.
-   if(mayContinue&&remaining>(job.checkpoint?32:18)){
+   // A grid segment can end between the real arrival radius and the old
+   // 18u cutoff (or less than 18u from a strict physical bus curb).
+   // The supplied pedestrian planner still verifies the swept last step.
+   if(mayContinue&&(remaining>(job.checkpoint?32:18)||
+      job.mode==='步行'&&!job.checkpoint&&remaining>.01)){
     job.walk=continueWalk(job.marker)??null;
     if(job.walk!==null)return;
    }
