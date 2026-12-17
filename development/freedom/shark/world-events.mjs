@@ -36,7 +36,7 @@ function payload(kind,data) {
  throw new Error('world event payload invalid');
 }
 
-export function appendWorldEvent(state,{kind,actor,receipt,worldMs,data,parentId=null}) {
+export function appendWorldEvent(state,{kind,actor,receipt,worldMs,data,parentId=null,archivedParent=null}) {
  if(!id(actor)||!id(receipt)||!integer(worldMs)) throw new Error('world event identity invalid');
  const body=payload(kind,data),source=sourceFor(actor,receipt);
  const stream=state.worldEventRelay??{schema:1,events:[]};
@@ -53,7 +53,9 @@ export function appendWorldEvent(state,{kind,actor,receipt,worldMs,data,parentId
  if(!integer(archivedThrough)||!integer(archiveWorldMs)||
     (tail&&(!integer(tail.sequence)||tail.sequence<archivedThrough+1))||
     worldMs<Math.max(tail?.worldMs??0,archiveWorldMs)) throw new Error('world event clock rollback');
- const parent=parentId===null?null:stream.events.find(e=>e.id===parentId&&e.actor===actor);
+ const parent=parentId===null?null:stream.events.find(e=>e.id===parentId&&e.actor===actor)??
+  (archivedParent?.id===parentId&&archivedParent.actor===actor&&integer(archivedParent.sequence)&&
+   archivedParent.sequence<=archivedThrough&&archivedParent.worldMs<=worldMs?archivedParent:null);
  if(parentId!==null&&(!parent||!integer(parent.depth)||parent.depth>=MAX_DEPTH))
   throw new Error('world event parent missing or depth exceeded');
  const sequence=(tail?.sequence??archivedThrough)+1;
@@ -72,11 +74,11 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-// Compact read model for the existing contacts panel. The relay (not the
-// official diary) only provides recent outcomes, not the complete archive.
-export function recentAppointmentOutcomes(state,authenticatedActor) {
+// Compact read model for the existing contacts panel. Cold entries have
+// already been actor-filtered and bounded to the same world's archive cursor.
+export function recentAppointmentOutcomes(state,authenticatedActor,archived=[]) {
  if(!id(authenticatedActor))return [];
- const result=[],events=state.worldEventRelay?.events??[];
+ const result=[],events=[...archived,...(state.worldEventRelay?.events??[])];
  for(let i=events.length-1;i>=0&&result.length<5;i--){
   const e=events[i];
   if(e.actor!==authenticatedActor||!['appointment.kept','appointment.cancelled'].includes(e.kind))continue;
@@ -88,7 +90,7 @@ export function recentAppointmentOutcomes(state,authenticatedActor) {
  return result;
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,archivedAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -122,18 +124,18 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  if(command.type==='social'&&command.op==='giftAccept')
   return appendWorldEvent(state,{...base,kind:'gift.received',data:{item:acceptedGift}});
  // Reuse the real appointment on the player's social bond and world clock.
- // A private follow-up links to its scheduling event only while that event
- // remains on the hot relay; the official calendar is never reconstructed.
+ // A private follow-up can link to either store. A cold parent must be
+ // resolved from an actual archived scheduling event by the Worker first.
  if(command.type==='outing'&&(command.op==='cancelReunion'||command.op==='topic'&&[4,5].includes(command.index))){
   const resident=command.resident,nowAt=state.people[actor]?.streetBonds?.[resident]?.appointment;
   if(command.op==='topic'&&command.index===4&&previousAppointment===undefined&&integer(nowAt)&&nowAt>worldMs)
    return appendWorldEvent(state,{...base,kind:'appointment.scheduled',data:{resident,at:nowAt}});
   if(integer(previousAppointment)&&previousAppointment>0&&nowAt===undefined){
    const parent=state.worldEventRelay?.events?.findLast(e=>e.actor===actor&&e.kind==='appointment.scheduled'&&
-    e.data.resident===resident&&e.data.at===previousAppointment);
+    e.data.resident===resident&&e.data.at===previousAppointment)??archivedAppointment;
    return appendWorldEvent(state,{...base,
     kind:command.op==='cancelReunion'?'appointment.cancelled':'appointment.kept',
-    data:{resident,at:previousAppointment},parentId:parent?.id??null});
+    data:{resident,at:previousAppointment},parentId:parent?.id??null,archivedParent:archivedAppointment});
   }
  }
  // Only publish the new diploma's school ID to the participant's private

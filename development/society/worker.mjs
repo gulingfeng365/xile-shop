@@ -94,8 +94,18 @@ export async function processWorld(env,user=null,command=null,focus){
     const previousAppointment=captureEvents&&command.type==='outing'?
       s.people[user]?.streetBonds?.[command.resident]?.appointment:undefined;
     const previousFirmCount=captureEvents&&command.type==='found'?s.firms.length:undefined;
+    const archiveCutoff=s.worldEventRelay?.archivedThrough??0;
+    let archivedAppointment;
+    if(archiveCutoff>0&&typeof command.resident==='string'&&Number.isSafeInteger(previousAppointment)&&
+       (command.op==='cancelReunion'||command.op==='topic'&&command.index===5)){
+     const row=await query(`SELECT body FROM freedom_event_archive
+       WHERE actor=? AND sequence<=? AND json_extract(body,'$.kind')='appointment.scheduled'
+         AND json_extract(body,'$.data.resident')=? AND json_extract(body,'$.data.at')=?
+       ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
+     if(row)archivedAppointment=JSON.parse(row.body);
+    }
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){
@@ -122,8 +132,18 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!user)return;
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
   const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
-  const appointmentHistory=env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'?
-   recentAppointmentOutcomes(s,user):undefined;
+  let appointmentHistory;
+  if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'){
+   appointmentHistory=recentAppointmentOutcomes(s,user);
+   const cutoff=s.worldEventRelay?.archivedThrough??0;
+   // Bound reads to this world snapshot; concurrent rotation cannot duplicate a hot event.
+   if(cutoff>0&&appointmentHistory.length<5){
+    const archived=await query(`SELECT body FROM freedom_event_archive
+      WHERE actor=? AND sequence<=? AND json_extract(body,'$.kind') IN ('appointment.kept','appointment.cancelled')
+      ORDER BY sequence DESC LIMIT 5`,user,cutoff).all();
+    appointmentHistory=recentAppointmentOutcomes(s,user,archived.results.map(q=>JSON.parse(q.body)).reverse());
+   }
+  }
   return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory}
  }
  throw new RuleError('城市繁忙，请重试')
