@@ -64,19 +64,20 @@ export function departureIssue(status,result){
 }
 // One real two-stop service over the existing Silver Ginkgo campus street.
 // A departure is shared by every viewer with the same world-clock phase.
-export const silverBusStops=['银杏路','大学路'];
+export const silverBusStops=Object.freeze(['银杏路','大学路']);
+export const silverBusSchedule=Object.freeze({route:'silver-bus:01',cycleMs:46000,legMs:23000,dwellMs:9000});
 export function silverBusAt(t,stops,key){
  if(!Number.isFinite(t)||!stops?.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)))return null;
- const period=46000,cycle=Math.floor(t/period),route='silver-bus:01';
+ const {cycleMs:period,legMs,dwellMs,route}=silverBusSchedule,cycle=Math.floor(t/period);
  if(!Number.isSafeInteger(cycle)||key!=null&&key!==route)return null;
  const phase=t-cycle*period;
  if(phase<0||phase>=period)return null;
- const from=phase<23000?0:1,to=1-from,q=phase%23000;
- const stopped=q<9000;
- const progress=Math.min(1,Math.max(0,(q-9000)/14000));
+ const from=phase<legMs?0:1,to=1-from,q=phase%legMs;
+ const stopped=q<dwellMs;
+ const progress=Math.min(1,Math.max(0,(q-dwellMs)/(legMs-dwellMs)));
  const a=stops[from],b=stops[to],x=a.x+(b.x-a.x)*progress;
  const y=a.y+(b.y-a.y)*progress;
- return {route,cycle,x,y,arrivalPhase:cycle*period+(from?period:23000),angle:from?Math.PI:0,d:from?-1:1,
+ return {route,cycle,x,y,arrivalPhase:cycle*period+(from?period:legMs),angle:from?Math.PI:0,d:from?-1:1,
   axis:0,bus:true,color:'#317865',stopped,atStop:stopped?silverBusStops[from]:null,
   nextStop:silverBusStops[to],doorX:x+(from?35:-35),doorY:stopped?a.doorY:y,
   curbX:stopped?a.x:undefined,curbY:stopped?a.doorY:undefined,spin:progress*100};
