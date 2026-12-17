@@ -1,3 +1,4 @@
+import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
 import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
 import {personalAgenda} from './agenda.mjs';
@@ -67,7 +68,6 @@ export function create(now){
 function log(s,text){
  s.news.unshift(text);s.news.length=Math.min(24,s.news.length)
 }
-const person=()=>({bag:{},energy:70,firm:null,role:null,xp:{},work:null,suspended:false,review:[],history:[]});
 const validFirm=f=>f&&f.open&&!f.sealed;
 function transfer(a,b,amount){
  check(Number.isSafeInteger(amount)&&amount>=0&&a.cash>=amount,'企业资金不足');

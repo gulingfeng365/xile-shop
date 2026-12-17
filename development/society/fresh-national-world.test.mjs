@@ -8,6 +8,7 @@ import {guest,sandbox} from './preview.mjs';
 import {readState} from './storage.mjs';
 import {initializeFreshNationalFixture} from './fresh-national-world.mjs';
 import {national} from '../../site/city2d-grid.js';
+import {newBlankPlayer} from './player-shape.mjs';
 
 function env(){
  const fixture=sandbox();
@@ -96,4 +97,72 @@ test('one new-player purchase survives a real SQLite reopen and cannot charge tw
  assert.equal(data.account.deposit,1982);
  assert.equal(data.me.bag['6'],1);
  assert.equal(second.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=? AND delta!=0').get(id).n,1);
+});
+
+function enroll(db,id,{revision=0,body=JSON.stringify(newBlankPlayer())}={}){
+ db.prepare("INSERT INTO society_entities(kind,entity_id,revision,body) VALUES('people',?,?,?)").run(id,revision,body)
+}
+
+test('canonical signup profiles are preserved byte-for-byte by empty-world initialization',async t=>{
+ const e=env();t.after(()=>e.db.close());
+ if(!national)return;
+ const enrolled=await guest(e.db,0),unrelated=await guest(e.db,321);
+ e.db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(enrolled.id);
+ enroll(e.db,enrolled.id);
+ const baseline=e.db.prepare('SELECT * FROM society_entities WHERE entity_id=?').get(enrolled.id);
+ assert.equal((await readState(e.XILE_DB)).version,0);
+ const outcome=await initializeFreshNationalFixture(e);
+ assert.equal(outcome.ok,true,JSON.stringify(outcome));
+ assert.equal(outcome.players,1);
+ const {state,version}=await readState(e.XILE_DB);
+ assert.equal(version,1);
+ assert.deepEqual(Object.keys(state.people),[enrolled.id]);
+ assert.deepEqual(state.people[enrolled.id],newBlankPlayer());
+ assert.deepEqual(e.db.prepare('SELECT * FROM society_entities WHERE entity_id=?').get(enrolled.id),baseline);
+ assert.equal(e.db.prepare('SELECT count(*) n FROM bank_accounts WHERE user_id=?').get(enrolled.id).n,0);
+ assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(unrelated.id).deposit,321);
+ assert.equal(e.db.prepare('SELECT count(*) n FROM society_presence').get().n,0)
+});
+
+test('unlinked, progressed or noncanonical entities are not admitted into a fresh fixture',async()=>{
+ if(!national)return;
+ for(const invalid of ['orphan','nonzero','nonempty','different-kind']){
+  const e=env();
+  try{
+   const {id}=await guest(e.db,59);
+   if(invalid==='orphan')enroll(e.db,'no-account');
+   if(invalid==='nonzero')enroll(e.db,id,{revision:1});
+   if(invalid==='nonempty')enroll(e.db,id,{body:JSON.stringify({...newBlankPlayer(),bag:{6:1}})});
+   if(invalid==='different-kind')e.db.prepare("INSERT INTO society_entities VALUES('npcs',?,0,'{}')").run(id);
+   const before=e.db.prepare('SELECT * FROM society_entities').all();
+   assert.deepEqual(await initializeFreshNationalFixture(e),{ok:false,reason:'world-not-empty'},invalid);
+   assert.deepEqual(e.db.prepare('SELECT * FROM society_entities').all(),before,invalid);
+   assert.equal(e.db.prepare('SELECT count(*) n FROM society_receipts').get().n,0,invalid);
+   assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(id).deposit,59,invalid)
+  }finally{e.db.close()}
+ }
+});
+
+test('bootstrap rechecks concurrent entities atomically and never rolls back a prior signup',async()=>{
+ if(!national)return;
+ for(const concurrent of ['valid','invalid','batch-failure']){
+  const e=env();
+  try{
+   const {id}=await guest(e.db,19);
+   const batch=e.XILE_DB.batch;
+   e.XILE_DB.batch=commands=>{
+    enroll(e.db,id,concurrent==='invalid'?{revision:5}:{});
+    if(concurrent==='batch-failure')return batch([...commands,e.XILE_DB.prepare('INSERT INTO society_world VALUES(2,0,NULL)').bind()]);
+    return batch(commands)
+   };
+   const result=await initializeFreshNationalFixture(e);
+   assert.equal(result.ok,concurrent==='valid',JSON.stringify(result));
+   const retained=e.db.prepare("SELECT revision,body FROM society_entities WHERE kind='people' AND entity_id=?").get(id);
+   assert.equal(retained.revision,concurrent==='invalid'?5:0);
+   assert.equal(retained.body,JSON.stringify(newBlankPlayer()));
+   assert.equal(e.db.prepare('SELECT count(*) n FROM society_world').get().n,concurrent==='valid'?1:0);
+   assert.equal(e.db.prepare('SELECT count(*) n FROM society_receipts').get().n,concurrent==='valid'?1:0);
+   assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(id).deposit,19)
+  }finally{e.db.close()}
+ }
 });
