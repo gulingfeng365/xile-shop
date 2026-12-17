@@ -14,3 +14,23 @@ export function activeDepotTitle(snapshot, mayDrive, requested) {
  if(!Number.isSafeInteger(expires)||expires<=now)return null;
  return {city:title.city,model:title.model,key:JSON.stringify([title.city,title.model,title.purchased,title.plate,rental?expires:null])};
 }
+
+// Only presentation for the current open page. Never creates a title or
+// activates a car; keeps surveyed or actually parked coordinates by title.
+export function registeredParkedLocations({limit=32}={}){
+ let scope=null;const parked=new Map();
+ function current(key){
+  if(typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))return false;
+  if(key!==scope){scope=key;parked.clear()}
+  return true
+ }
+ return {
+  get:(scope,key)=>current(scope)?parked.get(key)??null:null,
+  put(scope,key,position){
+   if(!current(scope)||typeof key!=='string'||![position?.x,position?.y,position?.heading].every(Number.isFinite))return;
+   if(!parked.has(key)&&parked.size>=limit)return; // no eviction to a fallback depot pose
+   parked.set(key,{x:position.x,y:position.y,heading:position.heading})
+  },
+  drop:(scope,key)=>{if(current(scope))parked.delete(key)}
+ };
+}

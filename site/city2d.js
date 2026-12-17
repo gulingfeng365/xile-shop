@@ -20,7 +20,7 @@ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-b
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeDepotTitle} from './city2d-depot-title.js';
+import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
@@ -3016,6 +3016,7 @@ garage.paints??={[cars[garage.selected][4]]:garage.paint};
 // Formal pickup uses only the same-account owned/rental title. A fixture
 // vehicle must never be issued or displayed on the official map.
 let registeredParked=null,drivingRegistered=null;
+const parkedLocations=registeredParkedLocations();
 addEventListener('pagehide',()=>{if(car&&!world63OwnerPlay)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
  if(world63ReadOnly||world63ScopedPlay)return;
@@ -3245,11 +3246,13 @@ function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
 function projectRegisteredParking(record){
- if(!record||!world||drivingRegistered)return null;
- if(registeredParked?.key!==record.key){
-  const result=chooseRegisteredDepotBay(world,record);
+ const scope=society?.visualReturnScope();
+ if(!record||!world||drivingRegistered||!scope)return null;
+ if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
+  const parked=parkedLocations.get(scope,record.key);
+  const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
   if(!result.ok)return null;
-  registeredParked={...record,spot:result.pickup};
+  registeredParked={...record,scope,spot:result.pickup};
  }
  return registeredParked
 }
@@ -3276,7 +3279,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。')
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
- if((silverRide||coastRide)&&on)return;
+ if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
   if(cycleRide){tell('请停稳下车，再使用汽车。');return}
   if(!revoked&&!confirmed){
    if(roadPosting)return;
@@ -3291,7 +3294,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const depot=depotKey?registeredParked:null;
   if(on&&world63OwnerPlay&&!depotKey){markRegisteredPickup();return}
   if(depotKey&&(cab||passage)){tell('请先离开其他交通工具。');return}
-  if(depotKey&&(!depot||depot.key!==depotKey||registeredTitle(depot.model)?.key!==depotKey)){
+  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||registeredTitle(depot.model)?.key!==depotKey)){
    registeredParked=null;setWaypoint(null);tell('营运车辆状态已变更，请重新查看提车点。');return
   }
   if(on&&!society.canDrive(depot?.model??garage.selected)){
@@ -3348,7 +3351,10 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   }
   if(drivingRegistered){
    if(!on){
-    if(registeredParked?.key===drivingRegistered)registeredParked.spot={x,y,heading};
+    if(registeredParked?.key===drivingRegistered){
+     registeredParked.spot={x,y,heading};
+     parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
+    }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
    }
   }else if(!world63OwnerPlay)garage.parked=on?null:{x,y,heading};
@@ -5233,6 +5239,7 @@ society=connect((target,navigate,source)=>{
   development=records||{};
   if(registeredParked&&registeredTitle(registeredParked.model)?.key!==registeredParked.key){
    if(car&&drivingRegistered)setCar(false,0,true,true);
+   parkedLocations.drop(registeredParked.scope,registeredParked.key);
    registeredParked=null;
    if(waypoint?.depotKey)setWaypoint(null);
   }
