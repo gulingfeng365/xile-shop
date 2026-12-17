@@ -66,6 +66,15 @@ export function commuter(s,line,from,roll=Math.random){
   tempted?n.name+'攥紧衣角：“有点难熬，等下车再说吧。”':n.name+'放好行李，坐在窗边看风景。';
  return n.last
 }
+function completeJourney(p){
+ const journey=p.railJourney;
+ const {line,from,to,until,departedAt}=journey;
+ const entry={line,from,to,arrivedAt:until};
+ if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
+ p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
+ delete p.railJourney
+}
+
 export function railAction(s,p,a,check){
  if(a.op==='lighter'||a.op==='matches'){
   const lighter=a.op==='lighter',cost=lighter?5:1;
@@ -82,12 +91,15 @@ export function railAction(s,p,a,check){
   check(!(p.railJourney?.until>s.now),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
   check(line,'车次不匹配');
+  // A reconnect can miss the arrival callback. Preserve the old leg only
+  // once its canonical duration has elapsed and the next route is valid.
+  if(p.railJourney)completeJourney(p);
   const plan=passengerPlan(s.now,line,a.from),route=plan.id;
   const scene=commuter(s,line,a.from);
   const n=s.railPassengers[route];
   const seen=p.railContacts?.[route];
   const greeting=seen&&seen.trip!==n.until?n.name+'朝你点头：“上回多谢了。”':'';
-  p.railJourney={line:line.name,route,until:s.now+line.seconds*second,from:a.from,to:a.to,
+  p.railJourney={line:line.name,route,departedAt:s.now,until:s.now+line.seconds*second,from:a.from,to:a.to,
    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
    home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt};
   return [0,p.railJourney.scene]
@@ -129,7 +141,7 @@ export function railAction(s,p,a,check){
  if(a.op==='arrive'){
   check(journey?.line===a.line,'车次不匹配');
   check(journey.until<=s.now,'列车尚未到站');
-  delete p.railJourney;return [0,'已下车']
+  completeJourney(p);return [0,'已下车']
  }
  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
  check(p.lighter>0||p.matches>0,'需要打火机或火柴');

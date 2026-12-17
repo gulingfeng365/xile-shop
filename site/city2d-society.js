@@ -367,6 +367,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const notes=card('街坊近况','最近来往的街坊 · 见面时可以接着聊');
     for(const [,q] of memories)el(notes,'p',q.name+' · 交情 '+q.trust+'　'+q.memory);
    }
+   if(me.railHistory?.length){
+    const itinerary=card('已完成的高铁行程','仅自己可见 · 世界时间');
+    for(const q of me.railHistory)
+     el(itinerary,'p',q.line+' · '+q.from+' → '+q.to+' · '+format.format(q.arrivedAt)+' 到站');
+   }
    const passengers=Object.entries(me.railContacts||{}).sort((a,b)=>b[1].at-a[1].at);
    if(passengers.length){
     const cabin=card('旅途相识','每位乘客都有自己的安排，去程或返程都有可能重逢。');
