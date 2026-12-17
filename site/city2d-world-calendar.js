@@ -49,7 +49,13 @@ export function createWorldSceneClock(){
    const offset=Number.isSafeInteger(candidateOffset)?candidateOffset:sample?.offset??0;
    const instant=clock.worldMs+offset;
    if(!Number.isSafeInteger(instant))return false;
-   const floorWorldMs=next.epoch!==null?clockWorldMs(receivedAt)??next.worldMs:next.worldMs;
+   // Only uninterrupted samples of the same running revision may inherit
+   // a local extrapolation. A dormant tab may have guessed past a server
+   // pause or rate change it did not see; the new signed anchor wins then.
+   // Monotonicity of signed samples is still checked by clockAnchorAccepted.
+   const uninterrupted=next.epoch!==null&&sample?.epoch===next.epoch&&
+    sample.revision===next.revision&&sample.rate===next.rate&&!sample.paused&&!next.paused;
+   const floorWorldMs=uninterrupted?clockWorldMs(receivedAt)??next.worldMs:next.worldMs;
    sample={...next,offset,floorWorldMs,receivedAt};
    return true;
   },
