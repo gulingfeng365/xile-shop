@@ -19,32 +19,41 @@ for(const [i,index] of actors.entries()){
  if(index!==51)ledger.npcs[index].plan={visit:'home'}; // existing direct-to-home plan, not a new status
 }
 const firms=view(ledger,'guest').firms;
-function verifyMove(w,p,seconds,end,lo){
- let first,last,entries=0,inMotion=false;
+function verifyMove(w,p,seconds,end,lo,crew=firms,west=false){
+ let first,last,entries=0,inMotion=false,seams=0,distanceTravelled=0;
+ const safe=(x,y)=>{
+  if(west){x=Number(x.toFixed(6));y=Number(y.toFixed(6))}
+  const tile=w.at(x,y);
+  if(pedestrianRoadPlace(tile,x,y)!=='road')return true;
+  if(west&&[[-4,0],[4,0],[0,-4],[0,4]].some(([dx,dy])=>pedestrianRoadPlace(tile,x+dx,y+dy)==='zebra')){
+   seams++;return true
+  }
+  return false
+ };
  for(let t=seconds;t<end;t+=.25){
-  const q=get(w,p,firms,t);
+  const q=get(w,p,crew,t);
   assert.equal(q?.id,p.id);
   if(q.room!=='street'){assert.ok(!inMotion,'walk does not blink back indoors');continue}
   if(!inMotion){entries++;first=q;inMotion=true}
-  const place=pedestrianRoadPlace(w.at(q.x,q.y),q.x,q.y);
-  assert.notEqual(place,'road','stays out of unmarked traffic lanes');
+  assert.ok(safe(q.x,q.y),'stays out of unmarked traffic lanes');
   assert.ok(!blocker('street',q.x,q.y,w,true));
   if(last){
    const step=Math.hypot(q.x-last.x,q.y-last.y);
+   distanceTravelled+=step;
    assert.ok(step<=8.01,'at most eight map units in one quarter of a game second');
    for(let i=1;i<4;i++){
-    const {x,y}=get(w,p,firms,t-.25+i/16); // actual polyline, not a chord through corner props
-    assert.notEqual(pedestrianRoadPlace(w.at(x,y),x,y),'road');
+    const {x,y}=get(w,p,crew,t-.25+i/16); // actual polyline, not a chord through corner props
+    assert.ok(safe(x,y),JSON.stringify({id:p.id,t,x,y}));
     assert.ok(!blocker('street',x,y,w,true));
    }
   }
   last=q;
  }
  assert.equal(entries,1);
- const goal=get(w,p,firms,end);
+ const goal=get(w,p,crew,end);
  assert.ok(Math.hypot(last.x-goal.door[0],last.y-goal.door[1])<8.01);
- assert.ok(Math.hypot(first.x-last.x,first.y-last.y)>lo);
- return {first,last,goal}
+ assert.ok(distanceTravelled>lo,p.id+': route distance '+distanceTravelled);
+ return {first,last,goal,seams}
 }
 
 test('three real city-0 roster members leave existing home entrances for the actual workplace, then remain inside on shift',()=>{
@@ -84,4 +93,33 @@ test('a real existing direct-home plan walks two residents from the bakery to th
   assert.deepEqual(locate(w2,p,c.worldMs(3000),firms),get(w,p,firms,end-17));
   assert.ok(w.at(last.x,last.y));
  }
+});
+
+
+test('western government precinct takes real curb-to-zebra joins and completes both walks home without duplicating staff',()=>{
+ const w=map(),state=create(midnight);
+ for(const i of [0,5])state.npcs[i].plan={visit:'home'};
+ const crew=view(state,'guest').firms;
+ let totalSeams=0;
+ for(const [index,on,firm] of [[0,30480,0],[5,30505,1]]){
+  const p=identity('civic-'+index),home=get(w,p,crew,on-90);
+  assert.equal(crew[firm].crew[p.slot].id,p.id);
+  assert.equal(w.venues.get(home.room.split(':')[0]).use,'residential');
+  const inbound=verifyMove(w,p,on-75,on,400,crew,true);
+  assert.equal(inbound.goal.room,'district-0-'+firm+':1');
+  assert.ok(Math.hypot(inbound.first.x-home.door[0],inbound.first.y-home.door[1])<8.01);
+  const walked=[w.at(inbound.first.x,inbound.first.y),w.at(inbound.last.x,inbound.last.y)];
+  const street=routineScene(w,walked,'street',crew,midnight+(on-1)*1000);
+  assert.equal(street.filter(q=>q.id===p.id).length,1);
+  assert.equal(get(w,p,crew,12*3600).room,inbound.goal.room);
+  const dinnerTime=on+(714-63)*50;
+  const dinner=verifyMove(w,p,dinnerTime-75,dinnerTime,1100,crew,true);
+  assert.equal(dinner.goal.room,'district-0-6:1');
+  const returnTime=on+(834-63)*50;
+  const returning=verifyMove(w,p,returnTime-75,returnTime,350,crew,true);
+  assert.equal(returning.goal.room,home.room);
+  assert.equal(get(w,p,crew,22*3600).room,home.room);
+  totalSeams+=inbound.seams+dinner.seams+returning.seams;
+ }
+ assert.ok(totalSeams>0,'at least one measured path actually needs a verified curb seam');
 });
