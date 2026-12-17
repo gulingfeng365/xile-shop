@@ -396,10 +396,14 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
    const u=end*l,glass=rail?15:w-6;
    face([[u,-glass,22],[u,glass,22],[u-4*end,glass-1,h-3],[u-4*end,1-glass,h-3]],'#396367',ink);
    stroke([[u-3*end,2-glass,h-7],[u-3*end,glass-2,h-7]],'#b4dbca',3);
-   for(const s of [-1,1]){
-   const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
-   stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.lowBeam||detail.brake?5:4)
-  }
+   const light=detail.autoLight??Number(!!detail.lowBeam);
+   // Shared scene brightness changes the running lamp, not the brake signal.
+   const partial=(r,g,b,R,G,B)=>'rgb('+[r+(R-r)*light,g+(G-g)*light,b+(B-b)*light].map(Math.round).join(',')+')';
+   const day=end>0?'#fff8cc':'#f95a39',night=end>0?'#fffff2':'#ff563f';
+   const k=end<0&&detail.brake?'#ff7652':light<=0?day:light>=1?night:
+    end>0?partial(255,248,204,255,255,242):partial(249,90,57,255,86,63);
+   for(const s of [-1,1])
+    stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.brake?5:4+light);
   }
  }
  const streetDoor=detail.streetDoor;

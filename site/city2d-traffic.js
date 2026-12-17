@@ -153,12 +153,18 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
    !pedestrianVehicleBlocked(surface.filter(q=>q.kind!=='bus'||q.route!==bus.route||
     Math.hypot(q.x-bus.x,q.y-bus.y)>.01),a,b,u,v)
 }
+function automaticRoadBeam(c,v,shape,light){
+ if(light<=0)return;
+ if(light<1){c.save();c.globalAlpha*=light}
+ beams(c,v.x,v.y,v.angle,shape,'low');
+ if(light<1)c.restore()
+}
 export function drawTraffic(c,vehicles,t,{lowBeam=false,roadLight=Number(lowBeam)}={}){
  const light=Math.min(1,Math.max(0,Number(roadLight)||0));
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
    const mode=busMode(a),[length,width]=transitSize[mode];
-   if(lowBeam)beams(c,a.x,a.y,a.angle,[length/2,width/2],'low');
+   automaticRoadBeam(c,a,[length/2,width/2],light);
    c.save();c.translate(a.x,a.y);
    const door=streetBusAccess(a,mode);
    const standing=streetBusStandingPoint(a,door);
@@ -167,7 +173,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false,roadLight=Number(lowBeam
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
     c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(standing.x-a.x,standing.y-a.y);c.stroke();
    }
-   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake});
+   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,autoLight:light,brake:a.brake});
    if(door){
     c.translate(standing.x-a.x,standing.y-a.y);stand(c);
     c.fillStyle='#fbcd76';c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.fill();
@@ -180,11 +186,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false,roadLight=Number(lowBeam
   }else{
    // Only automatic lamp brightness uses the scene curve. Brake lights,
    // hazards, bus stop/door states and manually operated lights stay discrete.
-   if(light>0){
-    if(light<1){c.save();c.globalAlpha*=light}
-    beams(c,a.x,a.y,a.angle,a.shape,'low');
-    if(light<1)c.restore()
-   }
+   automaticRoadBeam(c,a,a.shape,light);
    automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,autoLight:light})
   }
   if(a.yieldPrompt){
