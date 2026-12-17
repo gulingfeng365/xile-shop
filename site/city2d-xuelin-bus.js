@@ -16,7 +16,9 @@ export const xuelinBus=Object.freeze({
   {name:'市政厅东站',i:9404,j:11598,city:0,busCurb:{id:'stop-xuelin-civic',u:600,v:364,entrance:'road-966376585',entranceName:'杏花商街雅苑32号楼'}}
  ],
  bounds:{west:9402*width,east:9408*width,north:originY(11596),south:originY(11604)},
- turns:[[[9405,11602,W,N],[9405,11598,N,W]],[[9403,11598,W,N,92],[9403,11597,N,E],[9406,11597,E,S],[9406,11602,S,W]]]
+ // The current paved northwest corner only clears the full bus at
+ // surveyed radii 75–90. Use 80, away from the former 92 hull collision.
+ turns:[[[9405,11602,W,N],[9405,11598,N,W]],[[9403,11598,W,N,80],[9403,11597,N,E],[9406,11597,E,S],[9406,11602,S,W]]]
 });
 const unitAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 function motionBound(route){
