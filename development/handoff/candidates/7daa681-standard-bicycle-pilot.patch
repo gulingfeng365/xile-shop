@@ -1,0 +1,481 @@
+From 7daa681d09528df2d28ffb2f2b37cbf35523cb7f Mon Sep 17 00:00:00 2001
+From: SHARK Development <shark@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 01:24:02 +0800
+Subject: [PATCH] Test an owned bicycle through real checkout and physical map
+ pickup
+
+---
+ .../migrations/standard-bicycle-pilot.sql     |  17 +++
+ .../society/WORLD63_STANDARD_BICYCLE_PILOT.md |  15 +++
+ development/society/world63-auth-entry.mjs    |   4 +-
+ .../society/world63-bicycle-pilot.test.mjs    | 123 ++++++++++++++++++
+ site/_worker.js                               |  25 +++-
+ site/city2d-society.js                        |   9 +-
+ site/city2d-two-wheel.js                      |   9 ++
+ site/city2d.js                                |  46 +++++--
+ site/xile-bicycle-pilot.mjs                   |  20 +++
+ 9 files changed, 248 insertions(+), 20 deletions(-)
+ create mode 100644 database/migrations/standard-bicycle-pilot.sql
+ create mode 100644 development/society/WORLD63_STANDARD_BICYCLE_PILOT.md
+ create mode 100644 development/society/world63-bicycle-pilot.test.mjs
+ create mode 100644 site/xile-bicycle-pilot.mjs
+
+diff --git a/database/migrations/standard-bicycle-pilot.sql b/database/migrations/standard-bicycle-pilot.sql
+new file mode 100644
+index 0000000..8367798
+--- /dev/null
++++ b/database/migrations/standard-bicycle-pilot.sql
+@@ -0,0 +1,17 @@
++-- Review-only; preserve old orders and vehicle catalog. One title is an
++-- atomic derivative of a paid order item, on the same official UID.
++CREATE TABLE IF NOT EXISTS owned_standard_bicycle (
++ user_id TEXT PRIMARY KEY REFERENCES users(id),
++ order_item_id TEXT NOT NULL UNIQUE REFERENCES order_items(id)
++);
++
++CREATE TRIGGER IF NOT EXISTS record_owned_standard_bicycle
++AFTER INSERT ON order_items
++WHEN NEW.product_id='world-standard-bicycle-v1'
++BEGIN
++ SELECT CASE WHEN NEW.quantity<>1 OR EXISTS(
++  SELECT 1 FROM owned_standard_bicycle b JOIN orders o ON o.user_id=b.user_id WHERE o.id=NEW.order_id
++ ) THEN RAISE(ABORT,'standard bicycle title already owned') END;
++ INSERT INTO owned_standard_bicycle(user_id,order_item_id)
++ SELECT user_id,NEW.id FROM orders WHERE id=NEW.order_id;
++END;
+diff --git a/development/society/WORLD63_STANDARD_BICYCLE_PILOT.md b/development/society/WORLD63_STANDARD_BICYCLE_PILOT.md
+new file mode 100644
+index 0000000..fb23f8b
+--- /dev/null
++++ b/development/society/WORLD63_STANDARD_BICYCLE_PILOT.md
+@@ -0,0 +1,15 @@
++# 标准自行车 · 鉴权与实体骑行隔离候选
++
++以正式 fc91904 为基准。查过原官网 `CATALOG`、现有营运车辆目录和两轮试用入口：没有可以买到的正式自行车，目录中名为 `cycle` 的条目是分类回收卡车。本候选不使用旧试骑车、旧角色、旧试玩券、赠币或测试预植订单。
++
++- 在隔离 DB 应用 `database/migrations/standard-bicycle-pilot.sql`。只有程序注入 `Symbol.for('xile.isolated-standard-bicycle-v1')`、明确传入测试价格且确有原子订单触发器时可列出 SKU；普通部署变量无法打开。测试价 240 只在 fixture；正式价格没有擅定。后续发布须审核目录、价格和绑定，不接受 HTTP 参数授权。
++- 保留官网 `/api/store`、`/api/checkout`、钱包、借记和信用的原路径。新增订单明细交易内生成一份稳定车证，按原官网 UID 唯一。一份订单限 1；重复请求仅返回原回执；同人另买的订单/账本全部回滚。别人不能读车证。关停候选不会删所有权。
++- 正式地图只按真实已付车证显示「我的自行车」。取车位在银杏路学校一侧 `[7843350,8347489]`（正式地图实际地表），车侧可达点 `[7843350,8347470]`。模型位需验实际地表、底盘和侧身空间；人必须用真实当前位置走到车旁。骑行复用步速积分与基础碰撞，刹车后可安全下车，禁止远程召车。在已完成的 Node 模拟中沿真实地图移动后平稳下车。
++- 隔离限制：当前只有**订单与车证**具备正式权威；骑行、车辆碰撞、停车是地图客户端实现。刷新后仍识别同一已付车证，但车会投影回批准取车位；没有跨账号可见、多浏览器独占车证租约、正式耐久或共享持久停车。普通运营车库、试玩三种两轮、手机、真实交通、服务器时钟未更改。电动车和摩托不在候选目录。不得据此声称正式两轮已上线。
++
++```sh
++CITY_NATIONAL=1 node --test development/society/world63-bicycle-pilot.test.mjs
++ESBUILD_BIN=/trusted/esbuild sh tools/build-world63-owner-edge.sh /tmp/world63-bike-pilot.mjs
++```
++
++下一道验收：一位真买车的隔离账号在移动端走到真实车侧、骑、刹车、下车；同环境没有买的账号不能领取车证或显示车。正式共享持久停车与双端独占须另接权威状态后再发布。回滚普通代码时保留旧订单、车证与原钱包流水。
+diff --git a/development/society/world63-auth-entry.mjs b/development/society/world63-auth-entry.mjs
+index ea38572..0e3d594 100644
+--- a/development/society/world63-auth-entry.mjs
++++ b/development/society/world63-auth-entry.mjs
+@@ -1,3 +1,4 @@
++import {ownedBicycle} from '../../site/xile-bicycle-pilot.mjs';
+ import {world63LifePolicy} from './world63-life-policy.mjs';
+ // Independent namespaced release candidate. No origin proxy, mutable command,
+ // player presence, account bootstrap, Cron, or new world state.
+@@ -93,7 +94,8 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
+  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
+   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
+   !projected.me.suspended&&!projected.me.incident;
+- return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
++ const officialBicycle=ownerVisualReturn?await ownedBicycle(env.XILE_DB,user,env):null;
++ return Response.json({...projected,...(officialBicycle?{officialBicycle}:{}),...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
+   ...(crop?{officialFarm:crop}:{}),
+   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
+   trafficClock:trafficClockProjection(authority.clock),
+diff --git a/development/society/world63-bicycle-pilot.test.mjs b/development/society/world63-bicycle-pilot.test.mjs
+new file mode 100644
+index 0000000..f1a9e59
+--- /dev/null
++++ b/development/society/world63-bicycle-pilot.test.mjs
+@@ -0,0 +1,123 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {DatabaseSync} from 'node:sqlite';
++import {readFileSync} from 'node:fs';
++import store from '../../site/_worker.js';
++import {bicycleSku,isolatedBicyclePilot} from '../../site/xile-bicycle-pilot.mjs';
++import {world63OwnerEntry} from './world63-owner-entry.mjs';
++import {initializePausedNationalWorld} from './fresh-national-world.mjs';
++import {guest} from './preview.mjs';
++import {newBlankPlayer} from './player-shape.mjs';
++import {region,simulate} from '../../site/city2d-region.js';
++import {expand} from '../../site/city2d-roam.js';
++import {blocker} from '../../site/city2d-geometry.js';
++import {clearDriveHull,driveSurface} from '../../site/city2d-drive-ground.js';
++import {cycleAccessPoint,cycleCanMount,advanceCycle,cycleCanDismount,ownedBicycleAtBay} from '../../site/city2d-two-wheel.js';
++const origin='https://xn--fjqs1p.shop',api='/api/world/world63/society',price=240;
++const read=name=>readFileSync(new URL('../../database/'+name+'.sql',import.meta.url),'utf8');
++test('Default-off bicycle uses the primary official UID and real payments without double titles or debit',async t=>{
++ assert.equal(process.env.CITY_NATIONAL,'1');
++ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
++ db.exec('PRAGMA foreign_keys=ON');
++ for(const name of ['schema','migrations/public-uid','migrations/youdan-bank','migrations/youdan-debit-checkout','migrations/youdan-credit','migrations/federal-assembly','migrations/city2d-society','migrations/nutrition','migrations/practice-rounds'])
++  db.exec(read(name));
++ const XILE_DB={
++  prepare(sql){
++   const stmt=db.prepare(sql);
++   const bound=(...args)=>({first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)}),run:()=>stmt.run(...args),
++    batch:()=>{
++     if(/^\s*SELECT\b/i.test(sql))return {results:stmt.all(...args)};
++     if(/\bRETURNING\b/i.test(sql)){const results=stmt.all(...args);return {results,meta:{changes:results.length}};}
++     return {results:[],meta:stmt.run(...args)}
++    }});
++   return {...bound(),bind:bound};
++  },
++  async batch(stmts){
++   db.exec('BEGIN IMMEDIATE');
++   try{const out=stmts.map(s=>s.batch());db.exec('COMMIT');return out}
++   catch(e){db.exec('ROLLBACK');throw e}
++  }
++ };
++ const clock={worldMs:1802479753842,paused:true,rate:0,revision:1};
++ const world=world63OwnerEntry({});
++ const env={SOCIETY:'enabled',XILE_DB,WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
++  WORLD_CLOCK:{fetch:()=>Response.json(clock)},ASSETS:{fetch:()=>assert.fail('no network/fallback')}};
++ const [a,b,c,d]=await Promise.all([guest(db,1500),guest(db,1500),guest(db,2500),guest(db,10)]);
++ for(const p of [a,b,c,d]){
++  db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(p.id,JSON.stringify(newBlankPlayer()));
++  db.prepare("UPDATE users SET balance=? WHERE id=?").run(p===d?10:850,p.id);
++ }
++ await initializePausedNationalWorld(env,clock);
++ clock.paused=false;clock.rate=50;
++ const ask=(actor,path,body)=> (path.startsWith(api)?world:store).fetch(new Request(origin+path,{
++   method:body?'POST':'GET',headers:{Origin:origin,Host:new URL(origin).host,'Content-Type':'application/json',
++    ...(actor?{cookie:'__Host-xile_session='+actor.token}:{}),'X-Xile-Map-Mode':'national-63'},
++   ...(body?{body:JSON.stringify(body)}:{})
++ }),env,{waitUntil(){}});
++ const expect=async(r,status)=>{assert.equal(r.status,status,await r.clone().text());return r.json()};
++ const purchase=(a,payment,quantity=1,requestId=crypto.randomUUID())=>ask(a,'/api/checkout',{items:[{id:bicycleSku,quantity}],shownTotal:price*quantity,payment,requestId});
++ const offer=async()=> (await expect(await ask(null,'/api/store'),200)).products.find(q=>q.id===bicycleSku);
++ assert.equal(await offer(),undefined);
++ assert.equal((await purchase(a,'wallet')).status,400);
++ env[isolatedBicyclePilot]={price};
++ assert.equal(await offer(),undefined,'disabled until the atomic title migration exists');
++ assert.equal((await purchase(a,'wallet')).status,400);
++ db.exec(read('migrations/standard-bicycle-pilot'));
++ assert.equal((await offer()).price,price);
++ assert.equal((await purchase(null,'wallet')).status,401);
++ assert.equal((await purchase(a,'wallet',2)).status,400);
++ const bad=await ask(a,'/api/checkout',{items:[{id:bicycleSku,quantity:1}],shownTotal:price-1,payment:'wallet',requestId:crypto.randomUUID()});
++ assert.equal(bad.status,409);
++ await expect(await ask(c,'/api/credit',{action:'apply',requestId:crypto.randomUUID()}),200);
++ for(const [p,method] of [[a,'wallet'],[b,'debit'],[c,'credit']]){
++  const id=crypto.randomUUID(),out=await expect(await purchase(p,method,1,id),201);
++  const duplicate=await expect(await purchase(p,method,1,id),200);
++  assert.equal(duplicate.duplicate,true);assert.equal(out.order.id,duplicate.order.id);
++  assert.equal((await purchase(p,method)).status,409);
++  const bound=db.prepare('SELECT user_id,order_item_id FROM owned_standard_bicycle WHERE user_id=?').get(p.id);
++  assert.equal(bound.user_id,p.id);
++  const lookup=await expect(await ask(p,api),200);
++  assert.deepEqual(lookup.officialBicycle,{kind:'standard-bicycle-v1',id:bound.order_item_id});
++  assert.ok(lookup.me?.id===p.id||lookup.me?.id===undefined);
++  const existing=await expect(await ask(p,api+'/official-backpack'),200);
++  assert.equal(existing.items.find(i=>i.id===bicycleSku).quantity,1);
++ }
++ assert.equal((await purchase(d,'wallet')).status,409);
++ assert.equal((await purchase(d,'debit')).status,409);
++ assert.equal((await expect(await ask(d,api),200)).officialBicycle,undefined);
++ assert.equal((await ask(null,api)).status,401);
++ assert.equal(db.prepare('SELECT balance FROM users WHERE id=?').get(a.id).balance,610);
++ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(b.id).deposit,1260);
++ assert.equal(db.prepare('SELECT debt FROM bank_credit_cards WHERE user_id=?').get(c.id).debt,price);
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM owned_standard_bicycle').get().n,3);
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n,3);
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM order_items').get().n,3);
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM wallet_ledger WHERE kind=\'purchase\'').get().n,1);
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM bank_debit_purchases').get().n,1);
++ assert.equal(db.prepare("SELECT COUNT(*) n FROM bank_credit_events WHERE kind='purchase'").get().n,1);
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM society_presence').get().n,0);
++ delete env[isolatedBicyclePilot];
++ assert.equal(await offer(),undefined);
++ assert.equal((await expect(await ask(a,api),200)).officialBicycle,undefined,'feature hidden, order and title remain intact');
++ assert.equal(db.prepare('SELECT COUNT(*) n FROM owned_standard_bicycle').get().n,3);
++});
++
++test('Actual Silver Ginkgo ground supports an owned bicycle pickup, ride and safe dismount',()=>{
++ const world=expand(region(simulate(0)),0,()=>{});
++ const walkable=(x,y)=>!blocker('street',x,y,world,true);
++ const surface=(x,y)=>driveSurface(world.at(x,y),x,y);
++ const clear=(from,to)=>clearDriveHull(world,[13,4],to.x,to.y,to.heading);
++ const at=ownedBicycleAtBay({kind:'standard-bicycle-v1',id:crypto.randomUUID()},{walkable,surface,clear});
++ assert.ok(at&&surface(at.x,at.y));
++ assert.equal(ownedBicycleAtBay(null,{walkable,surface,clear}),null);
++ const gate=cycleAccessPoint(at,{x:at.x,y:at.y},{walkable});
++ assert.ok(cycleCanMount(at,{x:gate[0],y:gate[1]},{walkable,clear}));
++ assert.ok(!cycleCanMount(at,{x:at.x+90,y:at.y+90},{walkable,clear}));
++ let bike=at;
++ for(let n=0;n<12;n++)bike=advanceCycle(bike,{x:1,y:0},.04,{surface,clear});
++ assert.ok(bike.x>at.x+10&&bike.speed>14);
++ assert.equal(cycleCanDismount(bike,{walkable}),null);
++ for(let n=0;n<12;n++)bike=advanceCycle(bike,{x:0,y:0,brake:true},.04,{surface,clear});
++ const endpoint=cycleCanDismount(bike,{walkable});assert.ok(endpoint&&walkable(...endpoint));
++ console.log(JSON.stringify({pickup:[at.x,at.y],gate,end:[bike.x,bike.y],dismount:endpoint}));
++});
+diff --git a/site/_worker.js b/site/_worker.js
+index 02da903..1628737 100644
+--- a/site/_worker.js
++++ b/site/_worker.js
+@@ -1,3 +1,4 @@
++import {availableBicycleOffer,bicycleSku} from './xile-bicycle-pilot.mjs';
+ var __defProp = Object.defineProperty;
+ var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+ 
+@@ -2002,10 +2003,18 @@ async function onRequestPost5({ request, env }) {
+     combined.set(item.id, (combined.get(item.id) || 0) + item.quantity);
+   }
+   const db=env.XILE_DB, discounted=await assemblyPriceActive(db),zone=body.zone==='arena'?'arena':'residential';
++  const extra=zone==='residential'?await availableBicycleOffer(env):null;
++  const catalog=extra?[...CATALOG,extra]:CATALOG;
++  // Reuse the original atomic checkout. The title trigger shares this
++  // transaction, so a second order cannot debit any payment method.
++  const purchaseBatch=async statements=>{
++    try{return await db.batch(statements)}
++    catch(error){if(extra&&combined.has(bicycleSku)&&String(error).includes('standard bicycle title already owned'))return null;throw error}
++  };
+   const lines = [];
+   for (const [id, quantity] of combined) {
+-    const product = CATALOG.find((entry) => entry.id === id);
+-    if (!product || quantity > 20) return json({ error: '购物车中有无法识别的商品或数量过多。' }, 400);
++    const product = catalog.find((entry) => entry.id === id);
++    if (!product || quantity > 20 || id===bicycleSku&&quantity!==1) return json({ error: '购物车中有无法识别的商品或数量过多。' }, 400);
+     const price=zonePrice(product,discounted,zone);
+     lines.push({ ...product, price, quantity, subtotal: price * quantity });
+   }
+@@ -2038,7 +2047,8 @@ async function onRequestPost5({ request, env }) {
+         SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
+         .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+     ];
+-    const results=await db.batch(statements);
++    const results=await purchaseBatch(statements);
++    if(!results)return json({error:'已经拥有一辆标准自行车，未扣款。'},409);
+     if(!results[0]?.meta?.changes){
+       const dup=await db.prepare(orderReceipt).bind(uid,requestId).first();
+       if(dup)return json({order:{id:dup.id,total:dup.total,createdAt:dup.created_at,payment:dup.payment},user:current.user,duplicate:true});
+@@ -2060,7 +2070,8 @@ async function onRequestPost5({ request, env }) {
+         SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND user_id=?)`)
+         .bind(crypto.randomUUID(),orderId,item.id,item.name,item.price,item.quantity,item.subtotal,orderId,uid)),
+     ];
+-    const results=await db.batch(statements);
++    const results=await purchaseBatch(statements);
++    if(!results)return json({error:'已经拥有一辆标准自行车，未扣款。'},409);
+     if(!results[0]?.meta?.changes){
+       const dup=await db.prepare(orderReceipt).bind(uid,requestId).first();
+       if(dup)return json({order:{id:dup.id,total:dup.total,createdAt:dup.created_at,payment:dup.payment},user:current.user,duplicate:true});
+@@ -2081,7 +2092,8 @@ async function onRequestPost5({ request, env }) {
+       SELECT ?, ?, ?, 'purchase', ?, '喜乐便利店虚拟商品', ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND user_id = ?)`)
+       .bind(crypto.randomUUID(), current.user.id, -total, orderId, createdAt, orderId, current.user.id),
+   ];
+-  const results = await db.batch(statements);
++  const results = await purchaseBatch(statements);
++  if(!results)return json({error:'已经拥有一辆标准自行车，未扣款。'},409);
+   const updated = results[0]?.results?.[0];
+   if (results[0]?.meta?.changes === 0 || !updated) {
+     const duplicate = await db.prepare(orderReceipt).bind(current.user.id, requestId).first();
+@@ -2135,7 +2147,8 @@ __name(onRequestGet3, "onRequestGet");
+ async function onRequestGet4({request,env}) {
+  const q=new URL(request.url).searchParams,section=q.get('section'),zone=q.get('zone')==='arena'?'arena':'residential';
+  const discounted=await assemblyPriceActive(env?.XILE_DB);
+- const products=CATALOG.filter(p=>section==='all'||(section==='range'?p.section==='range':p.section!=='range'));
++ const extra=zone==='residential'?await availableBicycleOffer(env):null;
++ const products=(extra?[...CATALOG,extra]:CATALOG).filter(p=>section==='all'||(section==='range'?p.section==='range':p.section!=='range'));
+  return json({currency:'联邦币',startingBalance:STARTING_BALANCE,activePolicy:discounted?'essentials-relief':null,zone,products:products.map(item=>({id:item.id,name:item.name,price:zonePrice(item,discounted,zone),description:item.description,originalPrice:item.price}))});
+ }
+ 
+diff --git a/site/city2d-society.js b/site/city2d-society.js
+index cf55a0a..e9ab96b 100644
+--- a/site/city2d-society.js
++++ b/site/city2d-society.js
+@@ -38,6 +38,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
+  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
+  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
+  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
++ let officialBicycle=null;
+  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+  const ambientRoadClock=createTrafficClock();
+  const sceneClock=createWorldSceneClock();
+@@ -982,7 +983,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
+    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
+    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
+-   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
++   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialBicycle=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+    const result=await res.json();
+    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
+    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+@@ -1008,7 +1009,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
+      typeof result.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope)&&
+      (!!result.me||result.admission==='new-player');
+    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
+-    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;
++    strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;officialBicycle=null;
+     visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
+     officialShelf={state:'idle'};
+     if(world63OwnerPlay)showCommunications(false);
+@@ -1022,7 +1023,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
+    }
+    if(command&&!heartbeat){pending=null;offer=null}
+    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
+-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
++   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;officialBicycle=result.officialBicycle??null;visualReturnScope=result.visualReturnScope??null}
+    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
+    clearTimeout(endTimer);
+    cab.observe(data.me.tram);incident.observe(data);
+@@ -1152,7 +1153,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
+   open();show(3);
+   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
+  }
+- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
++ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialBicycle:()=>officialBicycle,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
+   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
+   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
+diff --git a/site/city2d-two-wheel.js b/site/city2d-two-wheel.js
+index 3bf49bb..b195ac2 100644
+--- a/site/city2d-two-wheel.js
++++ b/site/city2d-two-wheel.js
+@@ -1,3 +1,4 @@
++import {coreX,coreY,national} from './city2d-grid.js';
+ import {upright,groundPitch,heightFactor} from './city2d-projection.js';
+ 
+ export const twoWheelTypes=Object.freeze({
+@@ -16,6 +17,14 @@ export const twoWheelProps=({id,x,y,heading})=>{
+ export function createTwoWheelRack(x,y){
+  return Object.keys(twoWheelTypes).map((id,i)=>({id,x:x+[200,268,322][i],y:y+(i===0?195:199),heading:0,speed:0,roll:0}));
+ }
++// Real map ground is checked when the asset is first placed and before
++// every mount. This is not any of the free fixture's three display bikes.
++export function ownedBicycleAtBay(title,{walkable,clear,surface}){
++ if(!national||title?.kind!=='standard-bicycle-v1'||typeof title.id!=='string'||
++    !/^[a-f0-9-]{36}$/i.test(title.id))return null;
++ const v={id:'bike',titleId:title.id,x:coreX+270,y:coreY+529,heading:0,speed:0,roll:0};
++ return surface(v.x,v.y)&&clear(v,v)&&cycleAccessPoint(v,v,{walkable})?v:null
++}
+ const sides=({x,y,heading})=>[-1,1].map(s=>[x-s*19*Math.sin(heading),y+s*19*Math.cos(heading)]);
+ export function cycleAccessPoint(vehicle,walker,{walkable,passage=()=>true}){
+  return sides(vehicle).filter(([x,y])=>walkable(x,y)&&passage(x,y))
+diff --git a/site/city2d.js b/site/city2d.js
+index 9354598..242721e 100644
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -19,7 +19,7 @@ import {federalAvenueBus} from './city2d-federal-bus.js';
+ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
+ import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
+ import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
+-import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
++import {twoWheelTypes,twoWheelProps,createTwoWheelRack,ownedBicycleAtBay,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
+ import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
+ import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
+ import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
+@@ -1859,6 +1859,7 @@ function draw(t){
+    if(Math.abs(q.x-x)<1900&&Math.abs(q.y-y)<1500)
+     cartActor(q)
+   }
++  if(world63OwnerPlay)syncOwnedBike();
+   if(!indoor())for(const v of cycleRack){
+    if(v.id===cycleRide?.id||Math.abs(v.x-x)>630||Math.abs(v.y-y)>440)continue;
+    const hull=twoWheelProps(v);
+@@ -3417,9 +3418,25 @@ function cycleParkingPassage(v,u,w){
+  const bodies=roadBodies.filter(o=>o.id!==v.id);
+  return !pedestrianVehicleBlocked(bodies,v.x,v.y,u,w);
+ }
++function syncOwnedBike(){
++ if(!world63OwnerPlay||!world)return;
++ const title=society?.officialBicycle(),control=$('cycleButton');
++ if(!title||cycleRack[0]?.titleId!==title.id){
++  // Never leave the old account's parked asset in the next account's map.
++  if(cycleRide?.titleId){
++   cycleRide=null;stop();clearInput();syncCycleHud();
++  }
++  cycleRack.length=0;
++  const vehicle=ownedBicycleAtBay(title,{walkable:(u,v)=>walkable(u,v,0),
++   surface:cycleSurface,clear:clearCycle});
++  if(vehicle)cycleRack.push(vehicle);
++ }
++ if(control)control.hidden=!cycleRack.length;
++}
+ function syncCycleHud(){
+- if(!world63FixturePlay)return;
+- $('cycleButton').textContent=cycleRide?'两轮车下车':'两轮车';
++ if(!world63FixturePlay&&!world63OwnerPlay)return;
++ if(!$('cycleButton'))return;
++ $('cycleButton').textContent=cycleRide?'两轮车下车':world63OwnerPlay?'我的自行车':'两轮车';
+  $('cycleSpeed').hidden=!cycleRide;
+  $('jump').textContent=cycleRide?'刹车':'跳跃';
+  $('run').hidden=!!cycleRide;
+@@ -3434,7 +3451,11 @@ function syncCycleHud(){
+ }
+ function mountCycle(vehicle){
+  if(silverRide||coastRide)return;
+- if(!world63FixturePlay||paused()||indoor()||car||cab||passage||bridgeRide||inDetention()||cycleRide)return;
++ if(world63OwnerPlay){
++  syncOwnedBike();
++  if(!vehicle.titleId||society?.officialBicycle()?.id!==vehicle.titleId||!cycleRack.includes(vehicle))return;
++ }else if(!world63FixturePlay)return;
++ if(paused()||indoor()||car||cab||passage||bridgeRide||inDetention()||cycleRide)return;
+  const options={walkable:(u,v)=>walkable(u,v,0),passage:(u,v)=>cycleParkingPassage(vehicle,u,v),clear:clearCycle};
+  if(!cycleCanMount(vehicle,{x,y},options)){
+   const at=cycleAccessPoint(vehicle,{x,y},options);
+@@ -3455,7 +3476,7 @@ function mountCycle(vehicle){
+  }
+  stop();clearInput();closePerspective();stopWatching();transitGuide?.cancel();setWaypoint(null);
+  cycleRide={...vehicle,speed:0,blocked:false};x=cycleRide.x;y=cycleRide.y;
+- syncCycleHud();tell('已上'+twoWheelTypes[vehicle.id].label+'。方向键或摇杆试骑，停车后可下车。');
++ syncCycleHud();tell('已上'+twoWheelTypes[vehicle.id].label+'。用方向键或摇杆骑行，停车后可下车。');
+ }
+ function cyclesStep(a,b,dt){
+  const past=cycleRide;
+@@ -3475,13 +3496,20 @@ function dismountCycle(){
+  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+  tell('已在当前地点停好车。')
+ }
+-if(world63FixturePlay){
+- const controls=$('tools'),entry=button('两轮车',()=>{
++if(world63FixturePlay||world63OwnerPlay){
++ const controls=$('tools'),entry=button(world63OwnerPlay?'我的自行车':'两轮车',()=>{
+   if(cycleRide){dismountCycle();return}
+   if(indoor()||paused()||car||cab||passage||bridgeRide||inDetention()){tell('请先回到街上。');return}
+-  clearInput();stop();$('cycleMenu').showModal()
++  clearInput();stop();
++  if(world63OwnerPlay){
++   syncOwnedBike();
++   const vehicle=cycleRack[0];
++   if(vehicle)mountCycle(vehicle);else tell('还没有可用的本人登记自行车。');
++   return
++  }
++  $('cycleMenu').showModal()
+  });
+- entry.id='cycleButton';controls.append(entry);
++ entry.id='cycleButton';entry.hidden=world63OwnerPlay;controls.append(entry);
+  const speed=document.createElement('output');speed.id='cycleSpeed';speed.hidden=true;
+  $('orderHud').append(speed);
+  const bed=document.createElement('dialog');bed.id='cycleMenu';bed.setAttribute('aria-label','银杏路两轮车停放处');
+diff --git a/site/xile-bicycle-pilot.mjs b/site/xile-bicycle-pilot.mjs
+new file mode 100644
+index 0000000..8bb70c0
+--- /dev/null
++++ b/site/xile-bicycle-pilot.mjs
+@@ -0,0 +1,20 @@
++// A capabilities-only local QA switch. Ordinary string/Worker settings cannot
++// open a sale; a separately approved price and rollout wiring are required.
++export const isolatedBicyclePilot=Symbol.for('xile.isolated-standard-bicycle-v1');
++export const bicycleSku='world-standard-bicycle-v1';
++export function bicycleOffer(env){
++ const price=env?.[isolatedBicyclePilot]?.price;
++ if(!Number.isSafeInteger(price)||price<1||price>100000)return null;
++ return {id:bicycleSku,name:'标准自行车',price,description:'虚构游戏资产。本人凭正式订单到银杏路指定位置提车。'};
++}
++export async function availableBicycleOffer(env){
++ const offer=bicycleOffer(env);
++ if(!offer)return null;
++ const installed=await env.XILE_DB.prepare("SELECT 1 AS ready FROM sqlite_master WHERE type='trigger' AND name='record_owned_standard_bicycle'").first();
++ return installed?.ready===1?offer:null;
++}
++export async function ownedBicycle(db,userId,env){
++ if(!await availableBicycleOffer(env))return null;
++ const row=await db.prepare('SELECT order_item_id AS id FROM owned_standard_bicycle WHERE user_id=?').bind(userId).first();
++ return typeof row?.id==='string'&&/^[a-f0-9-]{36}$/i.test(row.id)?{kind:'standard-bicycle-v1',id:row.id}:null
++}
+-- 
+2.56.1
+
