@@ -105,6 +105,64 @@ def scenario(browser, server, has_media, state_only, touch):
         ctx.close()
 
 
+def owned_cards(browser, server, touch):
+    server.snapshot = {**BASE}
+    server.posts = []
+    origin = f"http://127.0.0.1:{server.server_port}"
+    primary = "SIM-" + "0" * 32
+    secondary = "SIM-" + "1" * 32
+    cards = [
+        dict(simId=primary, number="G-100001", carrierId="federal",
+             state="issued", routable=True, legacy=True),
+        dict(simId=secondary, number="G-H-100001", carrierId="huacheng",
+             state="issued", routable=False, legacy=False),
+        dict(simId="SIM-" + "2"*32, number="G-X-100001", carrierId="xielian",
+             state="revoked", routable=False, legacy=False),
+        dict(simId=None, number="G-100001", carrierId="federal",
+             state="issued", routable=True, legacy=True),
+    ]
+    ctx = browser.new_context(has_touch=touch, is_mobile=touch,
+                              viewport={"width": 390 if touch else 1200, "height": 850})
+    try:
+        ctx.route("**/*", lambda route:
+                  route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
+        page = ctx.new_page()
+        page.goto(origin + "/telecom.html?to=G-100002")
+        number = page.locator("#telecom-number")
+        panel = page.locator("#telecom-sim-inventory")
+        picker = page.locator("#telecom-sim-card")
+        detail = page.locator("#telecom-sim-detail")
+        refresh = page.locator("#telecom-refresh")
+        expect(number).to_have_text("G-100001")
+        expect(panel).to_be_hidden()
+        expect(page.locator("#telecom-sms-submit")).to_be_enabled()
+
+        server.snapshot = {**BASE, "simCards": cards}
+        refresh.click()
+        expect(panel).to_be_visible()
+        expect(picker.locator("option")).to_have_text(["联邦通信 · G-100001", "花城电信 · G-H-100001"])
+        picker.select_option(secondary)
+        expect(detail).to_contain_text("这张卡与主号码独立")
+        page.get_by_role("button",name="查询所选副卡短信服务").click()
+        expect(page.locator("#telecom-secondary-status")).to_contain_text("副卡短信暂不可用")
+        expect(page.locator("#telecom-secondary-sms")).to_be_hidden()
+        expect(number).to_have_text("G-100001")
+        refresh.click()
+        expect(picker).to_have_value(secondary)
+        server.snapshot = {**BASE, "simCards": [cards[0], {**cards[1], "state": "revoked"}]}
+        refresh.click()
+        expect(picker.locator("option")).to_have_count(1)
+        expect(picker).to_have_value(primary)
+        expect(detail).to_contain_text("当前站内通信号码")
+        server.snapshot = {**BASE, "simCards": [cards[3]]}
+        refresh.click()
+        expect(panel).to_be_hidden()
+        expect(page.locator("#telecom-sms-submit")).to_be_enabled()
+        assert not server.posts, server.posts
+    finally:
+        ctx.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--chromium", required=True)
@@ -118,9 +176,11 @@ if __name__ == "__main__":
                 try:
                     for args in [(False, True, True), (False, False, False), (True, True, False)]:
                         scenario(browser, server, *args)
+                    for touch in (False, True):
+                        owned_cards(browser, server, touch)
                 finally:
                     browser.close()
         finally:
             server.shutdown()
             thread.join()
-    print("PASS: mobile disabled-media state-only call, desktop SMS-only fallback, desktop media controls; NPC remains local")
+    print("PASS: mobile disabled-media state-only call, desktop SMS-only fallback, desktop media controls; NPC remains local; verified SIM inventory, revoked/fallback rows excluded, legacy SMS unaffected")

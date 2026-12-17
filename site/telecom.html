@@ -10,7 +10,7 @@
   <script src="/telecom-embed.js?v=1" defer></script>
   <script src="/neighbors.js?v=47" defer></script>
   <script src="/npc-social.js?v=1" defer></script>
-  <script src="/telecom.js?v=voice-availability1" defer></script>
+  <script src="/telecom.js?v=secondary-sim-sms1" defer></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="telecom-page">
 <header class="xile-nav">
@@ -75,7 +75,23 @@
         <article id="carrier" class="telecom-doc">
           <h3>联邦通信站内 SIM</h3>
           <p>先申领联邦身份证。站内号码使用 <strong>G-玩家 UID</strong>。</p>
-          <dl><dt>站内号码</dt><dd id="telecom-number">未办理</dd></dl>
+          <dl><dt>当前通信号码</dt><dd id="telecom-number">未办理</dd></dl>
+          <div id="telecom-sim-inventory" hidden>
+            <label for="telecom-sim-card">查看已登记 SIM</label>
+            <select id="telecom-sim-card" aria-describedby="telecom-sim-detail"></select>
+            <p id="telecom-sim-detail" role="status"></p>
+            <button id="telecom-secondary-check" type="button" class="telecom-button" hidden>查询所选副卡短信服务</button>
+            <p id="telecom-secondary-status" role="status"></p>
+            <form id="telecom-secondary-sms" hidden>
+              <label for="telecom-secondary-to">副卡短信收件号码</label>
+              <input id="telecom-secondary-to" required maxlength="20" type="text" autocomplete="off" placeholder="如 G-H-100002">
+              <label for="telecom-secondary-body">副卡短信正文</label>
+              <textarea id="telecom-secondary-body" required maxlength="1200" rows="3"></textarea>
+              <label><input id="telecom-secondary-consent" type="checkbox"> <span id="telecom-secondary-price"></span></label>
+              <button id="telecom-secondary-send" type="submit" class="telecom-button" disabled>使用这张副卡发送</button>
+            </form>
+            <ul id="telecom-secondary-history" class="telecom-list" aria-label="所选副卡的站内短信"></ul>
+          </div>
           <button id="telecom-apply-sim" class="telecom-button telecom-button-primary" type="button">办理站内 SIM</button>
         </article>
       </div>

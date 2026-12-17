@@ -3,9 +3,9 @@
   'use strict';
   const id = suffix => document.getElementById('telecom-'+suffix);
   const e = Object.fromEntries([
-    'status','signed-out','content','refresh','id-card','number','apply-id','apply-sim','communication',
+    'status','signed-out','content','refresh','id-card','number','sim-inventory','sim-card','sim-detail','apply-id','apply-sim','communication',
     'sms-form','sms-to','sms-text','sms-submit','sms-list','sms-empty','npc-sms','npc-sms-reply','npc-relation',
-    'dial-form','dial-to','dial-voice','dial-text','voice-availability','calls-empty','calls-list','active-call','call-peer','call-status',
+    'dial-form','dial-to','dial-voice','dial-text','voice-availability','secondary-check','secondary-status','secondary-sms','secondary-to','secondary-body','secondary-consent','secondary-price','secondary-send','secondary-history','calls-empty','calls-list','active-call','call-peer','call-status',
     'answer','answer-text','decline','hangup','stop-voice','audio-play','audio'
   ].map(name=>[name,id(name)]));
   if(!e.content)return;
@@ -193,12 +193,146 @@
     }
     controls();
   }
+  const simCarriers=new Map([['federal','联邦通信'],['huacheng','花城电信'],['xielian','谢怜电信']]);
+  let ownerSimCards=new Map(), ownerSimUid=null;
+  let verifiedSecondary=null,secondaryBusy=false,secondaryRetry=null,secondaryContext='';
+  const selectedSecondary=()=>{
+    const card=ownerSimCards.get(e['sim-card'].value);
+    return card?.legacy===false?card:null;
+  };
+  const secondaryKey=card=>card?JSON.stringify([snapshot?.uid,card.simId]):'';
+  function drawSecondary(){
+    const card=selectedSecondary(),key=secondaryKey(card);
+    if(key!==secondaryContext){
+      secondaryContext=key;verifiedSecondary=null;
+      e['secondary-status'].textContent='';e['secondary-history'].replaceChildren();
+      e['secondary-consent'].checked=false;
+    }
+    const show=!!(key&&verifiedSecondary?.key===key);
+    e['secondary-check'].hidden=!card;
+    e['secondary-check'].disabled=secondaryBusy;
+    e['secondary-sms'].hidden=!show;
+    e['secondary-send'].disabled=!show||secondaryBusy||!e['secondary-consent'].checked;
+  }
+  async function simRequest(path,body){
+    const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+    let data;
+    try{data=await response.json()}catch{throw Object.assign(new Error('副卡短信暂不可用。'),{http:response.status})}
+    if(!response.ok)throw Object.assign(new Error(data.error||'副卡短信暂不可用。'),{http:response.status,data});
+    return data;
+  }
+  async function querySecondary(){
+    const card=selectedSecondary(),key=secondaryKey(card);
+    if(!card||secondaryBusy)return;
+    secondaryBusy=true;drawSecondary();
+    try{
+      const [state,billing]=await Promise.all([simRequest('/api/telecom/sim-sms'),simRequest('/api/telecom/sim-billing')]);
+      if(secondaryKey(selectedSecondary())!==key)return;
+      const account=billing.accounts?.find(q=>q.simId===card.simId&&q.carrierId===card.carrierId&&q.phoneNumber===card.number&&q.active===true&&q.legacy===false);
+      if(!account)throw Error('没有查到所选卡片的有效话费账户。');
+      const rows=Array.isArray(state.messages)?state.messages.filter(q=>q.mySimId===card.simId):[];
+      e['secondary-history'].replaceChildren(...rows.map(r=>{
+        const li=document.createElement('li');
+        li.textContent=(r.direction==='sent'?'发送给 ':'收到自 ')+r.peerNumber+'：'+r.text;
+        return li;
+      }));
+      if(state.enabled!==true||account.funding!=='secondary'||!Number.isSafeInteger(state.smsCenti)||state.smsCenti<=0)
+        throw Error('这张副卡的短信服务尚未开放。');
+      const rate=state.smsCenti;
+      verifiedSecondary={key,rate};
+      e['secondary-price'].textContent='我确认从 '+card.number+' 扣 '+rate+' 分联邦币发送这条站内短信';
+      e['secondary-consent'].checked=false;
+      e['secondary-status'].textContent='可发站内短信；余额 '+account.balanceCenti+' 分联邦币。不支持副卡通话。';
+    }catch(err){
+      if(secondaryKey(selectedSecondary())===key){
+        verifiedSecondary=null;
+        e['secondary-status'].textContent=err.http?'副卡短信暂不可用；原站内号码不受影响。':err.message;
+      }
+    }finally{secondaryBusy=false;drawSecondary();}
+  }
+  async function sendSecondary(event){
+    event.preventDefault();
+    const card=selectedSecondary(),key=secondaryKey(card),rate=verifiedSecondary?.rate;
+    if(!card||secondaryBusy||verifiedSecondary?.key!==key||!e['secondary-consent'].checked)return;
+    const to=e['secondary-to'].value.trim().toUpperCase(),text=e['secondary-body'].value.trim();
+    if(!/^G-(?:[FHX]-)?[0-9]{6,16}$/.test(to)||[...text].length<1||[...text].length>600){
+      e['secondary-status'].textContent='请输入有效站内号码和 1 至 600 字短信。';return;
+    }
+    const fingerprint=JSON.stringify([key,to,text]);
+    if(secondaryRetry&&secondaryRetry.fingerprint!==fingerprint){
+      e['secondary-status'].textContent='上一条回执未确认，请切回原卡并保持原收件人和内容重试。';return;
+    }
+    const requestId=secondaryRetry?.requestId??uid();
+    secondaryBusy=true;drawSecondary();
+    try{
+      const r=await simRequest('/api/telecom/sim-sms',{simId:card.simId,to,text,requestId,expectedSmsCenti:rate});
+      if(r?.ok!==true||!r.receiptId)throw Error('站内短信回执不完整。');
+      secondaryRetry=null;
+      if(secondaryKey(selectedSecondary())===key){
+        e['secondary-body'].value='';e['secondary-consent'].checked=false;
+        e['secondary-status'].textContent='已从 '+card.number+' 发送站内短信。';
+      }
+    }catch(err){
+      if(!err.http||err.http===408||err.http===429||err.http>=500){
+        secondaryRetry={fingerprint,requestId};
+        if(secondaryKey(selectedSecondary())===key)e['secondary-status'].textContent='回执暂未确认，可按原内容重试同一请求。';
+      }else{
+        secondaryRetry=null;
+        if(secondaryKey(selectedSecondary())===key){
+          verifiedSecondary=null;e['secondary-consent'].checked=false;
+          e['secondary-status'].textContent=err.data?.error==='SMS_RATE_CONFIRMATION_REQUIRED'?'费率已变，请重新查询并确认。':'未发送，未确认扣费。请重新查询副卡短信服务。';
+        }
+      }
+    }finally{secondaryBusy=false;drawSecondary();}
+  }
+  function showSimDetail(){
+    const card=ownerSimCards.get(e['sim-card'].value);
+    e['sim-detail'].textContent=!card?'所选卡片已不可用。':(card.legacy&&card.routable===true&&card.number===snapshot?.sim
+      ?'这是当前站内通信号码。选择其他卡片不会切换下方的主号码短信或电话。'
+      :'这张卡与主号码独立，可以查询它是否开放站内短信。');
+    drawSecondary();
+  }
+  function showOwnedSims(data){
+    const selector=e['sim-card'];
+    const selected=data?.uid===ownerSimUid?selector.value:'';
+    const cards=new Map();
+    if(Array.isArray(data?.simCards)) for(const card of data.simCards){
+      if(!card||card.state!=='issued'||typeof card.simId!=='string'||!/^SIM-[0-9a-f]{32}$/.test(card.simId)
+        ||typeof card.number!=='string'||!/^G-(?:[FHX]-)?[0-9]{6,16}$/.test(card.number)
+        ||!simCarriers.has(card.carrierId))continue;
+      cards.set(card.simId,card);
+    }
+    if(ownerSimUid!==null&&data?.uid!==ownerSimUid)secondaryRetry=null;
+    ownerSimUid=data?.uid??null;
+    const unchanged=cards.size===ownerSimCards.size&&[...cards].every(([key,c])=>{
+      const old=ownerSimCards.get(key);
+      return old?.number===c.number&&old.carrierId===c.carrierId&&old.legacy===c.legacy&&old.routable===c.routable;
+    });
+    ownerSimCards=cards;
+    if(!unchanged){
+      selector.replaceChildren(...[...cards.values()].map(card=>{
+        const option=document.createElement('option');
+        option.value=card.simId;
+        option.textContent=simCarriers.get(card.carrierId)+' · '+card.number;
+        return option;
+      }));
+    }
+    selector.value=cards.has(selected)?selected:(cards.keys().next().value??'');
+    e['sim-inventory'].hidden=cards.size===0;
+    if(cards.size)showSimDetail();
+    else {e['sim-detail'].textContent='';drawSecondary();}
+  }
+  e['sim-card'].addEventListener('change',showSimDetail);
+  e['secondary-check'].addEventListener('click',querySecondary);
+  e['secondary-consent'].addEventListener('change',drawSecondary);
+  e['secondary-sms'].addEventListener('submit',sendSecondary);
   function show(data){
     if(!data||!normalize(data.uid)||!Array.isArray(data.messages)||!Array.isArray(data.calls))throw new Error('通信服务返回的账户数据不完整。');
     snapshot=data;recentRead=Date.now();
     e['signed-out'].hidden=true;e.content.hidden=false;e.communication.hidden=!here();document.body.classList.toggle('telecom-is-ready',here());
     e['id-card'].textContent=typeof data.idCard==='string'&&data.idCard?data.idCard:'未申领';
     e.number.textContent=normalize(data.sim)||'未办理';
+    showOwnedSims(data);
     renderHistory(data);controls();
     const call=shownState();
     if(call&&npcCall)npcCall=null;
@@ -220,7 +354,7 @@
     renderCall();
   }
   function signedOut(){
-    snapshot=null;retries.clear();npcCall=null;historySignature='';cleanRtc();
+    snapshot=null;showOwnedSims(null);retries.clear();npcCall=null;historySignature='';cleanRtc();
     e['signed-out'].hidden=false;e.content.hidden=true;e.communication.hidden=true;document.body.classList.remove('telecom-is-ready');
     e['id-card'].textContent='未申领';e.number.textContent='未办理';
     e['sms-list'].replaceChildren();e['calls-list'].replaceChildren();e['sms-text'].value='';

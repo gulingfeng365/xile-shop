@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFixture} from './secondary-sim-fixture.mjs';
+
+test('Existing identity, prepaid and SMS contracts compose for an actual selected secondary game SIM',async t=>{
+ const {db,now,sessions,call,success,activate}=await createFixture();
+ t.after(()=>db.close());
+ const west=await activate('west','huacheng'),east=await activate('east','xielian');
+ const from=west.simCards.find(c=>c.carrierId==='huacheng'),to=east.simCards.find(c=>c.carrierId==='xielian');
+ assert.equal(from.legacy,false);assert.equal(to.legacy,false);
+ assert.equal(west.simCards.filter(c=>c.state==='issued').length,2);
+ assert.equal(east.simCards.filter(c=>c.state==='issued').length,2);
+ assert.notEqual(from.simId,to.simId);
+ const sender='west',sendPath='/api/telecom/sim-sms',billingPath='/api/telecom/sim-billing';
+ const topup={simId:from.simId,coins:2,requestId:crypto.randomUUID()};
+ const message={simId:from.simId,to:to.number,text:'从花城卡发给谢怜卡的游戏内测试信息',expectedSmsCenti:10,requestId:crypto.randomUUID()};
+ assert.equal((await call(sender,billingPath,topup)).data.error,'SIM_FUNDING_UNAVAILABLE');
+ assert.equal((await call(sender,sendPath,message)).data.error,'SIM_SMS_UNAVAILABLE');
+ // Test controls are in-memory ONLY. Preserve all default migration flags.
+ db.exec("UPDATE xile_telecom_sim_funding_policy SET enabled=1 WHERE carrier_id='huacheng'; UPDATE xile_telecom_sim_sms_policy SET enabled=1 WHERE singleton=1");
+ db.prepare('INSERT INTO xile_telecom_prepaid(user_id,balance_centi,updated_at) VALUES(?,?,?)').run(sessions.west.user,300,now);
+ await success(sender,billingPath,topup);
+ await success(sender,billingPath,topup);
+ const price=(await success(sender,sendPath)).smsCenti;
+ assert.equal(price,10);
+ assert.equal((await call(sender,sendPath,{...message,expectedSmsCenti:price-1})).data.error,'SMS_RATE_CONFIRMATION_REQUIRED');
+ assert.equal((await success('east',sendPath)).messages.length,0);
+ const sent=await success(sender,sendPath,message);
+ const replay=await success(sender,sendPath,message);
+ assert.equal(sent.receiptId,replay.receiptId);
+ const inbox=await success('east',sendPath),outbox=await success(sender,sendPath);
+ assert.deepEqual(inbox.messages.map(r=>[r.mySimId,r.peerNumber,r.direction,r.chargeCenti]),[[to.simId,from.number,'received',0]]);
+ assert.deepEqual(outbox.messages.map(r=>[r.mySimId,r.peerNumber,r.direction,r.chargeCenti]),[[from.simId,to.number,'sent',10]]);
+ const balances=(await success(sender,billingPath)).accounts;
+ assert.equal(balances.find(q=>q.simId===from.simId).balanceCenti,190);
+ assert.equal(balances.find(q=>q.legacy).balanceCenti,300);
+ assert.equal(db.prepare('SELECT balance FROM users WHERE id=?').get(sessions.west.user).balance,8);
+ assert.equal(db.prepare('SELECT count(*) n FROM xile_telecom_sim_usage').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM telecom_sms').get().n,0);
+ assert.equal((await success('east','/api/telecom')).messages.length,0);
+});

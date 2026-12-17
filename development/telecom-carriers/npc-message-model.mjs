@@ -1,0 +1,292 @@
+// Repository-native fictional street catalogue, no browser account state.
+// Source: site/neighbors.js and site/npc-social.js, DOM excluded.
+const window={};
+/* 喜乐街坊：固定虚构人物和 UTC+8 作息。此模块不连接任何账户或 API。 */
+(() => {
+  'use strict';
+  const places = {
+    shop: {name:'喜乐便利店',short:'便利店',href:'/shop#shop'},
+    bank: {name:'原耽银行',short:'银行',href:'/bank'},
+    reading: {name:'阅读室',short:'阅读室',href:'/reading#reading'},
+    archive: {name:'文学档案馆',short:'档案馆',href:'/archive#archive'}
+  };
+  const known = key => Object.prototype.hasOwnProperty.call(places,key);
+  // Start/end in minutes since local midnight. Alternative places vary with the calendar date.
+  const cast = [
+    {
+      id:'lanjian', name:'岚见', sign:'岚', tint:'harbor', hobby:'专门收集旧车票和盖歪了的邮戳',
+      bio:'岚见会为了一扇旧站台的窗户提前一站下车。随身带两支铅笔，一支真的用来做笔记。',
+      weekday:[[465,530,'shop'],[720,806,'archive','bank'],[870,999,'archive'],[1110,1260,'reading','archive']],
+      weekend:[[537,619,'shop'],[669,806,'archive'],[856,1001,'reading'],[1140,1255,'archive','reading']],
+      doing:{shop:'挑一瓶路上喝的茶',bank:'把这一周省下的联邦币分进车票收藏预算',reading:'读一篇用票价找故事原型的笔记',archive:'查旧站名第一次出现在时刻表里的年份'},
+      greeting:'你好，坐吧。我刚把铅笔削好了。',
+      keeps:'我收藏了一套城市漫游明信片。最喜欢的一张，其实没画那座最高的楼。',
+      favorite:'我喜欢画面里没什么人的车站明信片。连站钟都慢了一拍，就像还没有决定去哪儿。',
+      tip:{shop:'去纸品那一排看看明信片吧。正面是风景，背面却是给写信的人留的。',bank:'我只把暂时不打算买收藏品的那部分存起来。口袋里总得有零钱。',reading:'不妨挑一本从中间一页翻起。刚好碰上一段想读完的话，就不算选错。',archive:'我会先对站名、年份和车的方向，再对时间。丢了其中一个，车票就很容易认错。'}
+    },
+    {
+      id:'maipao',name:'麦穗气泡',sign:'麦',tint:'sand',hobby:'把零食口味记成一页街区地图',
+      bio:'麦穗气泡本来只想给柑橘汽水打个分，结果在手账里给每个口味都画了一座小岛。',
+      weekday:[[476,611,'shop'],[676,766,'reading','bank'],[917,1043,'shop'],[1180,1320,'reading']],
+      weekend:[[562,689,'shop'],[722,811,'bank','shop'],[843,1033,'shop'],[1150,1327,'reading']],
+      doing:{shop:'给没尝过的虚拟零食画包装小像',bank:'核对这周留给零食和纸品的预算',reading:'把书里提过的点心抄进小手账',archive:'寻找有没有写过深夜小卖部的档案'},
+      greeting:'嗨！我前两天把汽水画成了日落。过来看？',
+      keeps:'刚才逛货架，我给自己买过一罐柑橘气泡饮当虚拟收藏。现在怀疑我是被那颗橘子骗进去的。',
+      favorite:'我喜欢打开一包松松脆脆的东西，再坐到窗边读书。内容可以沉重，嘴巴先别太辛苦。',
+      tip:{shop:'先看柑橘气泡饮的拉环，再把罐子转到有配料标签的一面。小地方最耐看。',bank:'我给必买和想买的纸品分了两列。列完才发现，我最想买的居然是一张空白明信片。',reading:'读不下去就换一篇，不用跟书较劲。给故事一个试吃的机会就好。',archive:'我先找原文哪一页提到那间店。光凭一张招牌照片，我怕自己全认成小时候那家。'}
+    },
+    {
+      id:'yaochuan',name:'遥川',sign:'川',tint:'leaf',hobby:'一边散步一边记录城市路口',
+      bio:'遥川看地图总会多看一眼桥的尽头。走错过几次路之后，他开始给好看的岔路也做标记。',
+      weekday:[[452,544,'archive'],[660,758,'shop','reading'],[821,980,'archive'],[1062,1175,'bank','reading']],
+      weekend:[[483,594,'reading'],[691,829,'archive'],[888,1060,'archive','shop'],[1080,1192,'bank']],
+      doing:{shop:'挑一道散步路上能带走的虚拟小食',bank:'整理走街串巷的收藏预算',reading:'找一本适合沿河走完后读的故事',archive:'把两张不同年代的河道图对在一起'},
+      greeting:'你也走这条路啊？我老是以为拐过去会是条河。',
+      keeps:'我收了一本纸上旅行笔记本，画不准的河就先画个箭头。',
+      favorite:'我喜欢下雨后一条平常没人留意的路。地上有水光，人就会发现两边房子其实不一样。',
+      tip:{shop:'我会先看包装上的图案。不知道买什么时，让眼睛先挑一次。',bank:'我平常把想慢慢攒的留给银行，临时起意的那份还放在钱包里。',reading:'找一个你走过的地方来读。书里的河和现实的河不必一样，但差异比相像更好看。',archive:'同一段河旧名和新名可能都对。我先确认两岸的道路，再决定它们是不是同一条。'}
+    },
+    {
+      id:'zhiyue',name:'纸月',sign:'月',tint:'cloud',hobby:'习惯在故事中间夹一张空白书签',
+      bio:'纸月的读书清单从不按打分排。他专门给读到一半想出门走走的书留了一栏。',
+      weekday:[[571,641,'reading'],[733,809,'shop'],[872,987,'reading'],[1158,1361,'reading','archive']],
+      weekend:[[579,727,'reading'],[772,837,'bank'],[880,1098,'reading'],[1154,1375,'archive','reading']],
+      doing:{shop:'看哪一张书签最适合夹在还没看完的书里',bank:'存起要留给章节纪念封的联邦币',reading:'给今天读到一半的书写两句印象',archive:'找一组描写旧街的原文锚点'},
+      greeting:'你好。你不会介意我先把这页的角标记一下吧？',
+      keeps:'我收的是并肩同行书签。两张还没挑好各自要夹哪一本。',
+      favorite:'好故事有时候看起来很安静。等你走到街上，某一句突然追了过来。',
+      tip:{shop:'那对书签可以一张留给现在，一张留给读完的时候。',bank:'想给一个喜欢的东西慢慢攒钱时，我会把它写到书签背后。',reading:'要是只有十分钟，就挑很短的一段读。下次再遇见它，像老朋友一样。',archive:'先找一段能画成路线草图的原文，再看现实候选。资料多的时候不容易走丢。'}
+    },
+    {
+      id:'sutang',name:'苏棠',sign:'棠',tint:'rust',hobby:'用小信封分配愿望清单的预算',
+      bio:'苏棠常在愿望旁边画一只喜欢的小动物。喜欢到下周还记得，她就加一颗星。',
+      weekday:[[488,582,'bank'],[710,798,'shop'],[851,1010,'bank','shop'],[1115,1233,'reading']],
+      weekend:[[530,649,'bank','shop'],[735,836,'shop'],[889,1034,'bank'],[1165,1295,'reading','archive']],
+      doing:{shop:'看心愿单上那张晚风来信收藏卡',bank:'给两个虚拟收藏计划重新分预算',reading:'挑一段适合写进礼物卡片的话',archive:'看旧地图上的邮局和商店是不是在同一条街'},
+      greeting:'你来得刚好。我正想找个人看看，这两张卡片到底差在哪儿。',
+      keeps:'我在街坊故事里用自己的联邦币买了一张晚风来信收藏卡。左边还留着一大片空白，舍不得写。',
+      favorite:'我喜欢别人还记得我提过很小的一件事。比如一张画着黄树叶的卡片。',
+      tip:{shop:'看一眼晚风来信收藏卡的背面。图案是一回事，留出来能写字的空白是另一回事。',bank:'我记账只写两件事：还剩多少，留着做什么。写太多我就不想记了。',reading:'找一句能写在卡片背面的，不一定要深刻，但要听起来像你。',archive:'我会想象自己站在图里的街口：邮局和店铺哪个在眼前，哪个要绕过去。'}
+    },
+    {
+      id:'beichuang',name:'北窗',sign:'窗',tint:'stone',hobby:'喜欢建筑平面图、模型和夜宵',
+      bio:'北窗爱在模型边上留一扇开着的门。要是怎么找也找不到一张平面图，他会先在纸上画一个问号。',
+      weekday:[[508,574,'shop'],[708,833,'archive'],[916,1100,'archive','bank'],[1215,1404,'shop','reading']],
+      weekend:[[573,663,'shop'],[739,874,'archive'],[921,1102,'archive'],[1230,1402,'shop','reading']],
+      doing:{shop:'研究夜读热汤面的虚拟杯盖和印花',bank:'留出一份给立体藏品的联邦币预算',reading:'找本适合配一碗虚拟热汤的书',archive:'核对旧校园建筑的玄关和侧门开在哪边'},
+      greeting:'你好。要是聊到夜宵，我可以马上精神起来。',
+      keeps:'我收藏了一份夜读热汤面。很想知道做模型的人先画的是蛋黄还是杯盖。',
+      favorite:'别人拆开包装先看里面，我习惯先看怎么封口。做小模型时，最难的往往就是这个。',
+      tip:{shop:'夜读热汤面值得从上面看，盖子上的蛋可不是画在杯身正面的。',bank:'我会把压岁钱式的长期收藏预算和深夜点心预算分开，不然两项总变成第二项。',reading:'我对有详细建筑描写的篇章没抵抗力，尤其是有个用途不明的侧门。',archive:'先确定平面图画的是哪一层、哪个时期。一张后来翻修的图，不能说明人物当年怎么进门。'}
+    }
+  ];
+  const nickRoots=['朝雾','桥湾','栀野','枝白','浅湾','松汀','方屿','鹭枝','云缝','江雁','青檐','柳晴','野杉','澄溪','湖灯','槐影','觅舟','余澈','秋舟','星埠','风帘','池霁','榆墨','石岑'];
+  const nickTails=['拾签','听潮','沏茶','折页','数灯','捡句'];
+  const traits=[
+    {habit:'在地图上标小吃摊',bio:'走到岔路总想挑有树影的那边。最近的小目标是给街区的每张纸品都找一个放得下的盒子。',s:['给散步前找一点虚拟零食','理顺这周的收藏预算','找旅行手记里的一条小路','查地图上走不通的旧街'],p:['看看零食袋背面的小字。','我给想留到下周的东西另放一笔虚拟预算。','找个窗边的位置，读段跟街坊有关的故事。','先比同一年代的图，再看路是不是改名了。']},
+    {habit:'爱写没有寄出的明信片',bio:'办完事也不急着回去，经常在台阶上坐一会儿。最舍不得用的是写到一半的明信片。',s:['挑可以夹进手账的虚拟纸品','给想收藏的纸品留一笔预算','抄两句适合写在卡片上的话','找纸本档案中的旧街名'],p:['试着把收藏卡翻到背面，看看上面给文字留多少地方。','我会在决定想买什么之前先不动存款。','挑一句你真的愿意念出来的话。','先找原文写的是哪一条街，再看现实的招牌。']},
+    {habit:'喜欢给饮料做口味手账',bio:'每翻过一页，就想用新颜色画个小杯子。最近最喜欢刚打开的汽水在气泡里透光的样子。',s:['给一瓶虚拟饮料挑颜色','算算这周还有几份饮料预算','抄书里提到的茶饮别名','看看老商店的货架有几层'],p:['转一转汽水罐模型，说不定能找到熟悉的图案。','我买小东西也先给自己留一份下周的预算。','读两段就够，不妨喝口水再回来。','老商店图片值得比拍摄年代，不只比门头。']},
+    {habit:'从小说里拆地理线索',bio:'习惯把“像”和“就是”分开写。每逢不知道结论的时候，会附上一张挤满问题的草图。',s:['补一枚适合夹证据卡的活动书签','把长线收藏预算记进小账','记一段小说写的地理方向词','对照场所的老地图和新地图'],p:['可以找块颜色浅一点的书签，记着下次要查哪一页。','我记清楚存进去的是预算，不是已经买到的东西。','找一段能画成路线的句子，再试试据此画地图。','把地点、年代和证据强弱分开记。相似是一条线索。']},
+    {habit:'喜欢折腾货架和小模型',bio:'总好奇封口是先压还是后折。遇到模型会转两圈再决定喜欢正面还是背面。',s:['转动一件收藏品的模型看边角','分出一份虚拟模型收藏预算','找描述建筑窗框的故事','比较建筑平面图上两扇门的关系'],p:['试试转动泡面碗和狗头冰箱贴。看背面能品出两种不同的厚度。','我的长期收藏预算和夜宵预算从来不放一块。','读到空间细节时可以顺手画一张小图。','比较平面图时先确定画的是哪一个时期。']},
+    {habit:'在阅读室收集配色灵感',bio:'喜欢街区天暗下来那一刻的颜色。读书时经常在蓝色和灰紫色的书签之间犹豫。',s:['给今天的心情挑一件虚拟收藏','把暂时用不到的联邦币划进虚拟存款预算','按封面配色给下周排阅读顺序','翻旧图册找几张印刷边缘未裁齐的插页'],p:['挑一张和今天窗外颜色最像的纸品。','我常在购物前先留下一份想长期攒的预算。','给一本原本没打算读的书十分钟。','比较旧图时也留意纸边和题签，那里常有年份。']}
+  ];
+  const tints=['harbor','sand','leaf','cloud','rust','stone'];
+  const placeOrder=['bank','reading','archive'];
+  for(let i=0;i<144;i++){
+    const root=nickRoots[Math.floor(i/6)],type=i%6,tail=nickTails[type],t=traits[type],name=root+tail;
+    const weekShop=[470,546,667,817,1014,1174][type]+(i*41)%68;
+    const weekendShop=Math.max(503,weekShop+((i*13)%74)-24);
+    const schedule=(shop,isWeekend)=>{
+      const width=24+(i*7)%31, anchor=isWeekend?31:0, drift=(i*17)%60;
+      const visits=[[shop,shop+width,'shop']];
+      const alternatives=[ [473+drift+anchor,513+drift+anchor], [721+drift,772+drift], [906+drift+anchor,979+drift+anchor], [1135+drift,1197+drift] ];
+      for(let j=0;j<alternatives.length;j++){
+        if(j===(i+(isWeekend?1:0))%4)continue;
+        const [start,end]=alternatives[j];
+        if(start<shop+width+12&&end>shop-12)continue;
+        visits.push([start,end,placeOrder[(i+j)%3],j===2?placeOrder[(i+j+1)%3]:undefined]);
+      }
+      return visits.sort((a,b)=>a[0]-b[0]);
+    };
+    const themes=['桥边','旧街口','窗台旁','纸品架','小灯下','临时书桌'];
+    cast.push({
+      id:'npc-'+String(i+7).padStart(3,'0'),name,sign:root[0],tint:tints[type],hobby:t.habit,
+      bio:t.bio+' 认识他的人常在'+themes[(Math.floor(i/6)+type)%themes.length]+'碰见他。',
+      weekday:schedule(weekShop,false),weekend:schedule(weekendShop,true),
+      doing:Object.fromEntries(['shop','bank','reading','archive'].map((place,j)=>[place,t.s[j]])),
+      tip:Object.fromEntries(['shop','bank','reading','archive'].map((place,j)=>[place,t.p[j]])),
+      greeting:['你来啦。今天想在街区哪儿多待一会儿？','你好。等我把手上的小本子收好。','下午好。刚才路过的货架换了一批东西。','你好！有没有东西想随便聊聊？','你也来转一圈？有空一起逛逛。','你好。我刚刚决定今天不赶时间。'][type],
+      favorite:['旧票根和薄薄的书页。','背面留白的纸品。','有水果香味的虚拟汽水。','能回到原文里的线索。','转到背面还能看见细节的模型。','颜色像傍晚的封面。'][type],
+      keeps:'我的虚拟收藏还在慢慢攒。等凑齐一套，就能挑出最喜欢的那件了。'
+    });
+  }
+  // These are the same four characters seen at the help desk, not four additional NPCs.
+  const staffRows=[
+    {uid:'NPC-147',desk:'archivist',name:'林葭',role:'档案志愿者',workplace:'archive',hobby:'给旧地图和手写资料编索引',
+      bio:'林葭轮值文学档案馆。下班后会绕去买一瓶茶，再把漏掉的索引写在家门边的小黑板上。',
+      greeting:'我在给资料卡补索引。你记得一段描写，也可以拿它来找。',
+      weekday:[[516,667,'archive'],[687,716,'shop'],[811,1002,'archive'],[1120,1212,'reading']],
+      weekend:[[577,623,'shop'],[637,765,'archive'],[875,1015,'reading'],[1060,1120,'bank']],
+      doing:{shop:'下班路上挑一瓶自己喝的茶',bank:'整理周末的书签和纸品预算',reading:'翻一本还没登记的旧地图册',archive:'在文学档案馆补资料索引'}},
+    {uid:'NPC-148',desk:'manager',name:'周栗',role:'值班店长',workplace:'shop',hobby:'收藏各家小店的纸袋',
+      bio:'周栗在便利店值班，也会以玩家身份买东西。回家后常把当天见过的包装画在一页空白手账上。',
+      greeting:'货架我来理。你是想看看已经买到的东西，还是找信箱？',
+      weekday:[[490,701,'shop'],[730,774,'reading'],[831,991,'shop'],[1055,1120,'bank']],
+      weekend:[[550,664,'shop'],[727,822,'reading'],[879,980,'archive'],[1080,1140,'shop']],
+      doing:{shop:'在便利店理货，也给自己挑一件虚拟收藏',bank:'把自己的纸品预算记到账本里',reading:'翻找适合摆在货架边的小书',archive:'看看旧时的社区小店怎么布置'}},
+    {uid:'NPC-149',desk:'teller',name:'方澄',role:'原耽银行柜员',workplace:'bank',hobby:'把老账本排成一列四季色',
+      bio:'方澄在原耽银行轮班。自用的小账记得很简单，家人说，只有收藏书签的时候他最不讲计划。',
+      greeting:'想核账的话，先看余额，再对最近一条记录。',
+      weekday:[[515,700,'bank'],[723,756,'shop'],[818,1004,'bank'],[1090,1170,'reading']],
+      weekend:[[566,641,'shop'],[728,841,'reading'],[930,1020,'bank'],[1130,1200,'archive']],
+      doing:{shop:'休息时间挑一件自己喜欢的纸品',bank:'在柜台整理虚拟余额查询说明',reading:'看一篇讲旧信封和手账的短文',archive:'找找历史上街区商店的账本样式'}},
+    {uid:'NPC-150',desk:'clerk',name:'乔粒',role:'集市理货员',workplace:'shop',hobby:'按颜色排列零食包装',
+      bio:'乔粒是集市理货员，也是热爱逛货架的街坊玩家。家里的小桌上常排着他挑回来的彩色夹子。',
+      greeting:'这一排有纸品，那一排有零食。记得名字的话，直接搜更快。',
+      weekday:[[496,687,'shop'],[730,801,'reading'],[840,1020,'shop'],[1140,1235,'archive']],
+      weekend:[[558,685,'shop'],[727,828,'archive'],[900,1003,'shop'],[1110,1205,'reading']],
+      doing:{shop:'整好零食排面，再给家里挑一袋',bank:'核对自己留给收藏品的零钱',reading:'找有小卖部场景的几篇故事',archive:'看集市在旧地图上原来叫什么'}}
+  ];
+  for(const staff of staffRows){
+    const index=Number(staff.uid.slice(4))-1;
+    cast[index]={...cast[index],...staff,sign:staff.name[0]};
+  }
+  const publicUid=index=>'NPC-'+String(index+1).padStart(3,'0');
+  function npcIndex(uid){
+    const normalized=typeof uid==='string'?uid.trim().toUpperCase():'';
+    if(!/^NPC-\d{3}$/.test(normalized))return -1;
+    const idx=Number(normalized.slice(4))-1;
+    return idx>=0&&idx<cast.length?idx:-1;
+  }
+  // A separately labeled, client-only purchase history for opted-in fictional arcade participants.
+  // These SKU strings describe released fictional collectibles, not mechanics or real equipment.
+  const gearItems=[
+    Object.freeze({itemId:'range-glow-launcher',itemName:'流光靶场发射器'}),
+    Object.freeze({itemId:'range-starbridge-c1',itemName:'星桥 C1 靶场手枪'}),
+    Object.freeze({itemId:'range-windwatch-s2',itemName:'巡风 S2 靶场手枪'})
+  ];
+  const participants=Object.freeze(['NPC-001','NPC-003','NPC-006','NPC-029',...staffRows.map(p=>p.uid)]);
+  const gearBook=Object.freeze(Object.fromEntries(participants.map((uid,n)=>{
+    const p=cast[npcIndex(uid)],item=gearItems[n%gearItems.length];
+    const availableFrom=Date.UTC(2026,11,10+(n%2),3+n,7+(n*7)%43);
+    return [uid,Object.freeze({id:'npc-gear-'+uid.slice(4),uid,name:p.name,...item,
+      quantity:1,availableFrom,shopHref:'/props'})];
+  })));
+  function gearFor(uid,at=Date.now()){
+    const index=npcIndex(uid),row=index<0?null:gearBook[publicUid(index)];
+    return row&&Number.isFinite(Number(at))&&row.availableFrom<=Number(at)?row:null;
+  }
+  window.XileNpcGear=Object.freeze({
+    participants,
+    get:gearFor,
+    list(at=Date.now()){return participants.map(uid=>gearFor(uid,at)).filter(Boolean);}
+  });
+  const hashText=text=>{let h=2166136261;for(const c of text){h=Math.imul(h^c.charCodeAt(0),16777619);}return h>>>0;};
+  const seed=(day,i,j=0)=>hashText([day,i,j].join(':'));
+  const DAY = 86400000, OFFSET = 8 * 3600000;
+  const hour = minutes => String(Math.floor(minutes / 60)).padStart(2,'0') + ':' + String(minutes % 60).padStart(2,'0');
+  function ticks(time) {
+    const shifted = time + OFFSET, day = Math.floor(shifted / DAY);
+    return {day,minute:Math.floor((shifted - day * DAY) / 60000),date:new Date(shifted),dow:((day+4)%7+7)%7};
+  }
+  function routine(index,day) {
+    const p=cast[index], dow=((day+4)%7+7)%7;
+    const hash = Math.imul(day,2654435761) ^ Math.imul(index+1,374761393);
+    const offset = (hash>>>0)%21-10;
+    const out=(dow===0||dow===6?p.weekend:p.weekday).map(([start,end,first,second],i)=>({
+      start:start+offset,end:end+offset,place:second&&(hash>>>(i+4)&1)?second:first
+    }));
+    if(!out.some(x=>x.place==='shop')){
+      for(let at=480+seed(day,index,32)%31;at<=1320;at+=15){
+        if(out.every(x=>at>=x.end+5||at+18<=x.start-5)){out.push({start:at,end:at+18,place:'shop'});break;}
+      }
+      out.sort((a,b)=>a.start-b.start);
+    }
+    return out;
+  }
+
+  function locate(index,time) {
+    const {day,minute}=ticks(time), today=routine(index,day);
+    const current=today.find(x=>minute>=x.start&&minute<x.end);
+    const later=today.find(x=>x.start>minute);
+    return {current, next:later||routine(index,day+1)[0], tomorrow:!later};
+  }
+
+  function directoryGet(uid,when=Date.now()){
+    const index=npcIndex(uid);
+    if(index<0)return null;
+    const npc=cast[index],npcUid=publicUid(index),visit=locate(index,when).current?.place||null;
+    const contact=encodeURIComponent(npcUid);
+    return {
+      uid:npcUid,name:npc.name,homeDistrict:(index+1)%3===0?'arena':'residential',place:visit,placeName:places[visit]?.name||null,
+      role:npc.role||null,workplace:npc.workplace||null,onDuty:!!npc.workplace&&visit===npc.workplace,
+      greeting:npc.greeting,hint:npc.tip?.[visit]||npc.favorite,bio:npc.bio,
+      profileHref:'/neighbors?player='+contact,homeHref:'/home?npc='+contact,
+      deskHref:npc.desk?'/npc?staff='+contact:null,
+      smsHref:'/phone?app=sms&npc='+contact,callHref:'/phone?app=calls&npc='+contact,
+      gear:gearFor(npcUid,when)
+    };
+  }
+  window.XileNpcDirectory=Object.freeze({
+    get:directoryGet,
+    listStaff(when=Date.now()){return staffRows.map(p=>directoryGet(p.uid,when));}
+  });
+})();
+(() => {
+ 'use strict';
+ const DAY=86400000, OFFSET=28800000, MIN=60000;
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ const defaultBond=()=>({familiarity:0,affinity:50,pressure:0,last:0,contact:0,day:-1,gain:0,calls:[]});
+ const integer=(v,f)=>Number.isSafeInteger(v)?v:f;
+ function step(uid,input,kind,text,now,profile){
+  const n=Number(uid.slice(4))||1, old={...defaultBond(),...input}, day=Math.floor((now+OFFSET)/DAY);
+  const elapsed=Math.max(0,now-integer(old.last,0));
+  let pressure=Math.max(0,(Number(old.pressure)||0)-elapsed/(6*MIN));
+  const calls=(Array.isArray(old.calls)?old.calls:[]).filter(x=>Number.isFinite(x)&&x<=now&&now-x<=12*MIN).slice(-8);
+  let familiarity=clamp(integer(old.familiarity,0),0,100),affinity=clamp(integer(old.affinity,50),0,100);
+  let gain=old.day===day?clamp(integer(old.gain,0),0,8):0;
+  const contact=integer(old.contact,0);
+  const calmRegards=/先忙|不打扰|方便时|有空再|抱歉|不好意思|晚点再|改天|谢谢/.test(text||'');
+  const place=profile?.place??null, busy=place==='archive'||place==='bank';
+  const minute=Math.floor((now+OFFSET)%DAY/MIN),rest=minute<425||minute>1380;
+  const tolerant=3.8+(n%4)*.42+familiarity/145;
+  const hint=profile?.hint||'我一般会按自己的作息在街区走走，方便时再聊。';
+  let reply,answered=true,delta=0,increase=0,reason='ready';
+  if(kind==='call'){
+   pressure+=1.85;calls.push(now);
+   if(calls.length>=3&&pressure>tolerant){
+    answered=false;delta=-(calls.length>=5?7:4);reason='annoyed';
+    reply=calls.length>=5?'现在不方便，我先不接了。请别再连着拨。':'你刚才连续拨了几次，我有点烦。晚点再联系，好吗？';
+   }else if(rest&&calls.length>=2){
+    answered=false;reason='resting';reply='这时候我在休息，明天方便的话再聊。';
+   }else if(calls.length>=2){
+    delta=-1;reason='warning';reply='我刚接过你的电话。还有急事吗？不急的话发条短信就好。';
+   }else if(busy||rest){
+    reason='busy';reply='我现在只能说两句。'+hint;
+   }else{
+    increase=3;delta=2;reply=(profile?.greeting||'你好，有空聊两句。')+' '+hint;
+   }
+  }else{
+   pressure+=calmRegards?.2:.55;
+   if(calmRegards){pressure=Math.max(0,pressure-.85);reply='好，谢谢你留时间给我。等我方便了再聊。';increase=1;delta=2;}
+   else if(pressure>tolerant+1){reason='warning';reply='我看到消息了。先别连着发，等我忙完再聊。';}
+   else if(/超市|商品|苹果|购物|货架|银行|存款|借款|读书|档案|线索/.test(text||'')){reply=hint;increase=2;delta=1;}
+   else{reply=busy||rest?'消息收到了。我这会儿不方便通电话，短信留给我就好。':(profile?.greeting||'收到啦。')+' '+hint;increase=2;delta=1;}
+  }
+  const acceptsGrowth=now-contact>=3*MIN&&answered&&gain<8;
+  if(acceptsGrowth&&increase){increase=Math.min(increase,8-gain);familiarity=clamp(familiarity+increase,0,100);gain+=increase;}
+  else increase=0;
+  if(delta>0&&!acceptsGrowth)delta=0;
+  affinity=clamp(affinity+delta,0,100);
+  return {bond:{familiarity,affinity,pressure:clamp(pressure,0,20),last:now,contact:increase?now:contact,day,gain,calls:calls.slice(-8)},reply,reason,answered};
+ }
+ window.XileNpcSocial={step,defaultBond};
+})();
+
+export function evaluateNpcSms(npcUid,bond,text,observedMs){
+ if(typeof npcUid!=='string'||!/^NPC-[0-9]{3,6}$/.test(npcUid)||!Number.isSafeInteger(observedMs)||typeof text!=='string')return null;
+ const profile=window.XileNpcDirectory.get(npcUid,observedMs);
+ if(!profile)return null;
+ const result=window.XileNpcSocial.step(npcUid,bond??undefined,'sms',text,observedMs,profile);
+ return Object.freeze({name:profile.name, reply:result.reply, bond:result.bond});
+}
