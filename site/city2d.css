@@ -716,6 +716,12 @@ body[data-world63-owner-play] #places[hidden]{display:none}
   font-size:13px;background:#fffdf3ef;color:#244737;box-shadow:0 2px 7px #1d352233
  }
  body[data-world63-owner-play] #viewToolsToggle[aria-expanded=true]{background:#2a5848;color:#fff7da}
+ /* In the short scroll tray, keep the existing train/cabin switch in reach.
+    These rules do not enlarge or reopen the collapsed journey bar. */
+ body[data-world63-owner-play] .railJourneyTray:has([data-rail-camera-toggle]:first-child){scroll-padding-top:48px}
+ body[data-world63-owner-play] #trainHud [data-rail-camera-toggle]:first-child{
+  grid-column:1/-1;position:sticky;top:0;z-index:1;overflow-wrap:anywhere;background:#e5eedf
+ }
  body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit,#eyeToggle){display:none}
  /* Two rows of four 44px targets within one tray, without taking over the map. */
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying)::after{

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 
 function element(tag){
  return {tag,attributes:{},children:[],events:{},ownerDocument:{createElement:element},
-  setAttribute(k,v){this.attributes[k]=v},addEventListener(k,fn){this.events[k]=fn},
+  setAttribute(k,v){this.attributes[k]=v},addEventListener(k,fn){this.events[k]=fn},dispatchEvent(event){this.events[event.type]?.(event)},
   append(...nodes){
    for(const n of nodes){
     if(n.parent)n.parent.children=n.parent.children.filter(old=>old!==n);
@@ -55,4 +55,30 @@ test('touch layout remains out of the map grid and every expanded control is rea
  assert.match(css,/#trainHud button\{[^}]*min-width:44px;min-height:44px/);
  assert.match(css,/\.railJourneyTray:not\(\[hidden\]\)\{[^}]*overflow:auto;overscroll-behavior:contain/);
  assert.doesNotMatch(css,/#routeCard\.journey[^\n]*#trainHud/);
+});
+
+test('narrow train and map option trays cannot overlap or change the underlying controls',()=>{
+ const world=element('section'),hud=railJourneyHud(world),panel=element('section');
+ let mapTools=false;
+ world.addEventListener('rail-options-open',()=>{mapTools=false});
+ const openMap=()=>{mapTools=true;world.dispatchEvent(new Event('map-view-tools-open'))};
+ hud.show(panel,{name:'G102',to:'松泽湖站',remaining:1});
+ const [bar,tray]=hud.element.children,toggle=bar.children.at(-1);
+ toggle.onclick();assert.equal(tray.hidden,false);
+ openMap();assert.equal(mapTools,true);assert.equal(tray.hidden,true);
+ assert.equal(toggle.attributes['aria-expanded'],'false');
+ toggle.onclick();assert.equal(mapTools,false);assert.equal(tray.hidden,false);
+ assert.deepEqual(tray.children,[panel]);assert.equal(hud.element.hidden,false);
+});
+
+test('the actual G102 view switch is first in visual and keyboard order and remains a full touch target',()=>{
+ const transit=readFileSync(new URL('../site/city2d-transit.js',import.meta.url),'utf8');
+ const map=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../site/city2d.css',import.meta.url),'utf8');
+ assert.match(transit,/if\(formalVehicles&&isG102CabinLeg\(leg\)\)panel.prepend\(view\)/);
+ assert.equal([...transit.matchAll(/view.dataset.railCameraToggle/g)].length,1);
+ assert.match(css,/#trainHud \[data-rail-camera-toggle\]:first-child\{[^}]*position:sticky;top:0/);
+ assert.match(css,/\.railJourneyTray:has\(\[data-rail-camera-toggle\]:first-child\)\{scroll-padding-top:48px\}/);
+ assert.match(map,/if\(open\)worldViewport.dispatchEvent\(new Event\('map-view-tools-open'\)\)/);
+ assert.match(map,/worldViewport.addEventListener\('rail-options-open',closeViewTools\)/);
 });

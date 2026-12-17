@@ -31,7 +31,7 @@ export const heightFactor=pitch=>Math.sqrt(1-pitch*pitch);
 export function upright(c){
  if(!c.orbit)return;
  c.rotate(-c.orbit);
- c.scale(1,1/groundPitch)
+ if(!c.flatOrbit)c.scale(1,1/groundPitch)
 }
 export function screenLift(a,h){
  const z=a?h/groundPitch:h;

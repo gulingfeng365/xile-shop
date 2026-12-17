@@ -7,6 +7,10 @@ const rooms=new Set(endpoints.map(([from,to])=>transitCabinLocation('高铁','G1
 export const isG102CabinRoom=room=>rooms.has(room);
 export const isG102CabinLeg=leg=>leg?.line?.mode==='高铁'&&leg.line.name==='G102'&&endpoints.some(([from,to])=>leg.from===from&&leg.to===to);
 
+// Flat, cardinal viewing directions keep seats, aisle and door geometry legible.
+export function nextG102CabinYaw(current,step){
+ return step?(current+90*Math.sign(step)+360)%360:0
+}
 export const g102CabinFloor=[231,48,403,478];
 export const g102CabinAisle=[375,48,78,478];
 export const g102Rows=[105,156,208,276,320,370,430,477].map((y,ix)=>({
