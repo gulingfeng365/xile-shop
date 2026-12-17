@@ -1,6 +1,6 @@
 import {depotAprons} from './city2d-depot-aprons.js';
 import {address,towns} from './city2d-jobs.js';
-import {fleet} from './city2d-fleet.js';
+import {fleet,quoteCar} from './city2d-fleet.js';
 import {models} from './city2d-vehicles.js';
 import {originY,width} from './city2d-region.js';
 import {layout,localFootwaySpan,parkingBays} from './city2d-streets.js';
@@ -189,4 +189,20 @@ export function freightPickupCounter(world,id){
  const entry=tile?.stops?.[id],apron=entry&&freightApron(world,city);
  if(!apron||![entry[0],entry[1]].every(Number.isFinite)||blocker('street',entry[0],entry[1],world,true))return null;
  return {id,city,name:name+' · 提车办事点',point:[entry[0],entry[1]],apron};
+}
+
+// Consumer quote board for the existing freight apron counter. This is the
+// same local sector-8 seller and quote as the market, not an inventory or order.
+export function freightCounterQuotes(counter,snapshot,mayDrive){
+ if(!validCity(counter?.city)||counter.id!==`district-${counter.city}-8`||
+    !snapshot?.me||typeof mayDrive!=='function')return null;
+ const firm=snapshot.firms?.[counter.city*12+8];
+ if(firm?.city!==counter.city||firm.sector!==8||typeof firm.name!=='string')return null;
+ if(!firm.open||firm.sealed)return {name:firm.name,open:false,models:[]};
+ const models=fleet.slice(0,6).flatMap(([name],index)=>{
+  if(!mayDrive(index))return [];
+  const {total,daily}=quoteCar(index);
+  return [{name,index,total,daily}]
+ });
+ return {name:firm.name,open:true,models}
 }

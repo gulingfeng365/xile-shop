@@ -23,7 +23,7 @@ import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
-import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
+import {chooseRegisteredDepotBay,freightApron,freightPickupCounter,freightCounterQuotes} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
@@ -72,7 +72,7 @@ import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orb
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
 import {avenues,rail,express,pavement} from './city2d-corridors.js';
-import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
+import {paintFor,liveryFor,paintNames,yuan} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
@@ -822,8 +822,18 @@ function showFreightPickupCounter(id){
   }))
  }else body.append(' 当前没有能在本城提取的本人车辆。');
  choices.append(button('查看本城车行报价',()=>{
-  if(!current()){body.textContent='请先回到办事点。';return}
-  modal.close();society.open(counter.city,8,undefined,9)
+  const live=current(),board=live&&freightCounterQuotes(live,society?.tradeSnapshot(),i=>society.canDrive(i));
+  if(!board){body.textContent='未核对到本城车行，请回到办事点后重试。';choices.replaceChildren();return}
+  $('title').textContent=board.name+' · 常用车型报价';
+  body.textContent=board.open?'这里只查价，不代表有现车，也不会预订或扣款。':'这家车行暂停交易，暂不提供可成交的报价。';
+  choices.replaceChildren();
+  for(const car of board.models){
+   const row=document.createElement('p');
+   row.textContent=car.name+'：落地 '+yuan(car.total)+' · 日租 '+yuan(car.daily);
+   choices.append(row)
+  }
+  if(board.open&&!board.models.length)body.append(' 目前暂无符合你资格的常用车型。');
+  choices.append(button('返回提车办事点',()=>{modal.close();if(current())showFreightPickupCounter(id)}))
  }));
  choices.append(button('进入货运站',()=>{
   const lot=current()&&world.venues.get(id);
