@@ -6,8 +6,14 @@ set -eu
 case $1 in /*.mjs) ;; *) echo 'Expected absolute .mjs output path' >&2; exit 2;; esac
 cd "$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 source=$(mktemp .world63-cutover-entry.XXXXXX.mjs)
-trap 'rm -f "$source"' EXIT HUP INT TERM
-python tools/build-city2d-worker.py --world63-owner-rollout |
- sed "s|'./world63-owner-entry.mjs'|'./development/society/world63-owner-entry.mjs'|; s|export default world63OwnerEntry(files);|import {world63CutoverRouter} from './development/society/world63-cutover-router.mjs'; export default world63CutoverRouter(world63OwnerEntry(files));|" >"$source"
+raw="$source.raw"
+trap 'rm -f "$source" "$raw"' EXIT HUP INT TERM
+# A POSIX pipeline exits with sed's status even when Python fails. Keep
+# generator failure fatal so a zero-byte Worker cannot be called a build.
+python tools/build-city2d-worker.py --world63-owner-rollout >"$raw"
+test -s "$raw"
+sed "s|'./world63-owner-entry.mjs'|'./development/society/world63-owner-entry.mjs'|; s|export default world63OwnerEntry(files);|import {world63CutoverRouter} from './development/society/world63-cutover-router.mjs'; export default world63CutoverRouter(world63OwnerEntry(files));|" "$raw" >"$source"
+grep -q -F 'export default world63CutoverRouter(world63OwnerEntry(files));' "$source"
 "$ESBUILD_BIN" "$source" --bundle --platform=browser --format=esm --target=es2022 --minify '--define:globalThis.process={"env":{"CITY_NATIONAL":"1"}}' --outfile="$1"
+test -s "$1"
 node --check "$1"

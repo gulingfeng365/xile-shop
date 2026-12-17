@@ -181,6 +181,59 @@ export function drawMuzzleFlash(ctx,size){
  ctx.restore();
 }
 
+
+// Local presentation cues only. Durations are artwork timings in frame
+// milliseconds; no projectile, world collision or game state is produced here.
+export const displayResidueMs=1150;
+const displayCueBudget=96;
+export function createDisplayCueAges(){
+ const seen=new Map();
+ return (key,frame)=>{
+  if(typeof key!=='string'||!key||key.length>80||!Number.isFinite(frame)||frame<0)return Infinity;
+  if(!seen.has(key)){
+   seen.set(key,frame);
+   if(seen.size>displayCueBudget)seen.delete(seen.keys().next().value)
+  }
+  return Math.max(0,frame-seen.get(key))
+ }
+}
+let motionPreference;
+export function displayFxReducedMotion(){
+ motionPreference??=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ return motionPreference?.matches===true
+}
+export function displayPigment(seed,index){
+ let hash=index+17;
+ for(let i=0;i<Math.min(40,seed.length);i++)hash=Math.imul(hash^seed.charCodeAt(i),0x45d9f3b);
+ return (hash>>>0)/0x100000000
+}
+export function drawDisplayHaze(ctx,x,y,radius,alpha,pigment){
+ ctx.globalAlpha=alpha;ctx.fillStyle=pigment;
+ ctx.beginPath();ctx.ellipse(x,y,radius,radius*.65,-.23,0,Math.PI*2);ctx.fill()
+}
+export function drawDisplayResidue(ctx,cue,{scale=1,reduced=displayFxReducedMotion()}={}){
+ const {age,key}=cue??{};
+ if(typeof key!=='string'||!Number.isFinite(age)||age<0||age>=displayResidueMs||
+    !Number.isFinite(scale)||scale<=0)return false;
+ const p=age/displayResidueMs;
+ ctx.save();ctx.scale(Math.min(3,scale),Math.min(3,scale));
+ const opacity=1-p,drift=reduced?0:p;
+ for(let i=0;i<(reduced?2:4);i++){
+  const variation=displayPigment(key,i)-.5,lift=10+drift*(18+i*4);
+  drawDisplayHaze(ctx,7+i*3+drift*(4+i*2+variation*9),-3-i*1.5-drift*lift,
+   3.2+i*.6+drift*5,Math.min(1,age/78)*opacity*(.23-i*.022),
+   i%2?'#c4c2b6':'#e2ddd0')
+ }
+ if(!reduced&&age>=40&&age<610){
+  // One brass-colored cartoon fleck. Its placement is illustration, not a
+  // simulation of any equipment component or of physical motion.
+  const q=(age-40)/570;
+  ctx.save();ctx.translate(-13-q*19,-6+q*15);ctx.rotate(.5+q*3);
+  ctx.globalAlpha=(1-q)*.85;ctx.fillStyle='#c9964e';ctx.fillRect(-2.8,-1.1,5.6,2.2);
+  ctx.fillStyle='#fff6bd';ctx.fillRect(-2.8,-1.1,1.2,2.2);ctx.restore()
+ }
+ ctx.restore();return true
+}
 const impactStyles={
  player:['#fff9da','#ffd679'],
  npc:['#fff9da','#ffd679'],

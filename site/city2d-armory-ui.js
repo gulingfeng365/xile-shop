@@ -1,5 +1,5 @@
 import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
-import {drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
+import {createDisplayCueAges,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
 export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true}){
@@ -10,7 +10,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const controls=document.getElementById('armoryControls');
  const cases=document.getElementById('armoryCases');
  let aim=null, cursor=null, aimRoom='', tossing=false, pending=false, lastResult='', lastPursuit=0, audio;
- const shotTimes=new Map();
+ const cueAge=createDisplayCueAges();
  const hitNotice=document.getElementById('hitNotice');
  const filters=document.getElementById('armoryFilters');
  let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;
@@ -278,8 +278,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const hits=new Map(), shots=new Map(), drawing=[];
   for(const ev of events){
    if(ev.kind!=='shot'||now-ev.at>seconds*3)continue;
-   if(!shotTimes.has(ev.key))shotTimes.set(ev.key,t);
-   const since=shotTimes.get(ev.key),age=t-since;
+   const age=cueAge(ev.key,t),since=t-age;
+   if(!Number.isFinite(age))continue;
    const shot={...ev,age};
    if(ev.source)shots.set(ev.source,shot);
    if(ev.impact?.id){
@@ -295,7 +295,17 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    }
    if(age<=680)drawing.push(shot);
   }
-  for(const [key,timestamp] of shotTimes)if(t-timestamp>8000)shotTimes.delete(key);
+  // The added cues have a per-frame mobile budget. The viewer's own cue
+  // takes the first slot when present, then the newest distinct people.
+  let remaining=5;
+  const ownCue=shots.get(alias);
+  if(ownCue?.age<displayResidueMs){ownCue.displayResidue=true;remaining--}
+  const ordered=[...shots.values()];
+  for(let i=ordered.length-1;i>=0&&remaining>0;i--){
+   const cue=ordered[i];
+   if(cue===ownCue||cue.age>=displayResidueMs)continue;
+   cue.displayResidue=true;remaining--
+  }
   const show=receivedHit&&t-receivedHit.t<1900;
   hitNotice.hidden=!show;
   if(show){
@@ -310,12 +320,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const age=shot?.age??1000;
   ctx.save();ctx.scale(dir<0?-1:1,1);ctx.translate(7.5,-17);
   drawSidearm(ctx,item,{age});
-  if(age>=0&&age<230){
-   const [u,v]=sidearmMuzzle(item,age);
+  if(shot&&age>=0&&(age<230||shot.displayResidue&&age<displayResidueMs)){
+   const [u,v]=sidearmMuzzle(item,age),reduced=displayFxReducedMotion();
    ctx.translate(u,v);
-   ctx.globalAlpha=age<75?1:1-(age-75)/155;
-   drawMuzzleFlash(ctx,14*(.65+.35*(1-age/230)));
-   activeMuzzle=true;
+   if(shot.displayResidue)drawDisplayResidue(ctx,shot,{reduced});
+   if(age<230){
+    ctx.globalAlpha=(age<75?1:1-(age-75)/155)*(reduced?.24:1);
+    drawMuzzleFlash(ctx,(reduced?8:14)*(.65+.35*(1-age/230)));
+    activeMuzzle=true;
+   }
   }
   ctx.restore();
  }

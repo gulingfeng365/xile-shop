@@ -7,7 +7,7 @@ import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
-import {drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
+import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -301,10 +301,14 @@ function heldModel(ctx,item,shot,walking,steps,w,h){
  ctx.lineWidth=1.05;
  pieces.sort((a,b)=>b.depth-a.depth);
  for(const face of pieces)polygon(ctx,face.points,face.color,'#302835bf');
- if(age<225){
-  const p=plan(camera(volume.nose));
+ if(shot&&age>=0&&(age<225||shot.displayResidue&&age<displayResidueMs)){
+  const p=plan(camera(volume.nose)),reduced=displayFxReducedMotion();
   ctx.save();ctx.translate(...p);ctx.rotate(-.78);
-  ctx.globalAlpha=1-age/230;
-  drawMuzzleFlash(ctx,size*.17);ctx.restore();
+  if(shot.displayResidue)drawDisplayResidue(ctx,shot,{scale:size/95,reduced});
+  if(age<225){
+   ctx.globalAlpha=(1-age/230)*(reduced?.24:1);
+   drawMuzzleFlash(ctx,size*(reduced?.10:.17));
+  }
+  ctx.restore();
  }
 }
