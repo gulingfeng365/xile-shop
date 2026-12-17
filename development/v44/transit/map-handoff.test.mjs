@@ -1,0 +1,178 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {runInNewContext} from 'node:vm';
+
+const read=(relative)=>readFileSync(new URL(relative,import.meta.url),'utf8');
+const worker=read('../../../site/_worker.js');
+const slice=worker.slice(worker.indexOf('const transitStops='),worker.indexOf('// api/assembly.js'));
+const original=read('./transit.sql');
+const origin='https://isolated-map.invalid';
+const api=origin+'/api/world/transit';
+const start=1797177600000+(7*60+50)*60000;
+const replay=(ticket,requestId=randomUUID())=>({op:'cancel',ticket,requestId});
+const reserve=(route,requestId=randomUUID())=>({op:'reserve',services:route.map(leg=>leg.id),requestId});
+function fixture(t){
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec('CREATE TABLE xile_world_now(world_ms INTEGER,rate INTEGER CHECK(rate BETWEEN 1 AND 1000),paused INTEGER CHECK(paused IN(0,1)));'+original);
+ db.prepare('INSERT INTO xile_world_now VALUES(?,?,?)').run(start,50,0);
+ const pause=value=>db.prepare('UPDATE xile_world_now SET paused=?').run(value?1:0);
+ let onNextWrite=null;
+ const binding={
+  prepare(sql){
+   const stmt=db.prepare(sql);
+   const stmtKeys=[...new Set(sql.match(/\?\d+/g)||[])];
+   const wrap=(values=[])=>{
+    const args=stmtKeys.length?[Object.fromEntries(stmtKeys.map(key=>[key,values[Number(key.slice(1))-1]]))]:values;
+    return {
+     run:()=>({meta:{changes:stmt.run(...args).changes}}),
+     first:()=>stmt.get(...args),
+     all:()=>({results:stmt.all(...args)}),
+     bind:(...bound)=>wrap(bound)
+    };
+   };
+   return wrap();
+  },
+  async batch(stmts){
+   if(onNextWrite&&stmts.some(stmt=>stmt.write)){const f=onNextWrite;onNextWrite=null;f()}
+   db.exec('BEGIN');
+   try{
+    const result=stmts.map(stmt=>stmt.runOrRead());
+    db.exec('COMMIT');return result;
+   }catch(e){db.exec('ROLLBACK');throw e}
+  }
+ };
+ // Share the real transit block and migrations. HTTP authentication is a
+ // fixture adapter; no cookie/account service or live network is used.
+ const prepare=binding.prepare;
+ binding.prepare=sql=>{
+  const write=/^\s*(INSERT|UPDATE)/.test(sql);
+  const type=stmt=>({...stmt,write,runOrRead:write?stmt.run:stmt.all,bind:(...values)=>type(stmt.bind(...values))});
+  return type(prepare(sql));
+ };
+ const handle=runInNewContext(slice+'\nworldTransit',{
+  crypto:{randomUUID},
+  json:(value,status=200)=>Response.json(value,{status}),
+  currentUser:async req=>({user:req.headers.get('fixture-user')?{id:req.headers.get('fixture-user')}:null}),
+  sameOrigin:req=>req.headers.get('origin')===origin,
+  worldNowMs:async d=>(await d.prepare('SELECT world_ms FROM xile_world_now').first()).world_ms,
+  URL,Object,Set,Map,Number,JSON,TextDecoder
+ });
+ const ask=async (actor,body)=>handle(new Request(api,{
+  method:body?'POST':'GET',
+  headers:{origin,'content-type':'application/json',...(actor?{'fixture-user':actor}:{})},
+  body:body?JSON.stringify(body):undefined
+ }),{XILE_WORLD_DB:binding});
+ const opened=async actor=>(await ask(actor)).json();
+ const old=awaitResponse=>awaitResponse.then(async response=>({status:response.status,...await response.json()}));
+ const legs=()=>db.prepare('SELECT COUNT(*) AS n FROM xile_transit_seat WHERE released=0').get().n;
+ return {db,pause,ask,opened,old,legs,pauseNextBatch:()=>{onNextWrite=()=>pause(true)}};
+}
+test('same four-station ledger: previously reserved ticket stays readable during pause and can be cancelled after resume',async t=>{
+ const h=fixture(t);
+ const first=await h.opened('old-ticket-owner');
+ assert.deepEqual(Object.values(first.stops),['银杏路','石桥邮局','南湾港','东湖花市']);
+ const ordering=reserve(first.choices.dh);
+ const ticket=await h.old(h.ask('old-ticket-owner',ordering));
+ assert.equal(ticket.status,201);
+ const before=h.db.prepare('SELECT * FROM xile_transit_ticket').get();
+ h.pause(true);
+ assert.equal((await h.opened('old-ticket-owner')).rate,0);
+ assert.equal((await h.opened('old-ticket-owner')).active.id,ticket.ticket);
+ assert.equal((await h.old(h.ask('old-ticket-owner',ordering))).replayed,true);
+ assert.equal((await h.opened('separate-player')).active,null);
+ assert.equal((await h.opened()).signedIn,false);
+ assert.equal((await h.ask('old-ticket-owner',replay(ticket.ticket))).status,423);
+ assert.deepEqual(h.db.prepare('SELECT * FROM xile_transit_ticket').get(),before);
+ assert.equal(h.legs(),first.choices.dh.length);
+ h.pause(false);
+ const undo=replay(ticket.ticket);
+ assert.equal((await h.ask('old-ticket-owner',undo)).status,200);
+ assert.equal((await h.old(h.ask('old-ticket-owner',undo))).replayed,true);
+ assert.equal((await h.opened('old-ticket-owner')).history[0].state,'cancelled');
+ assert.equal(h.legs(),0);
+});
+test('old clock shape can show read-only data but never admit unverifiable writes',async t=>{
+ const h=fixture(t);h.db.exec('ALTER TABLE xile_world_now DROP COLUMN paused');
+ const d=await h.opened('legacy-reader');assert.equal(d.clockVerified,false);assert.equal(d.rate,0);
+ assert.equal((await h.ask('legacy-reader',reserve(d.choices.sq))).status,503);assert.equal(h.legs(),0);
+});
+test('authoritative pause racing with reserve or cancel gives no ticket or seat changes',async t=>{
+ const h=fixture(t);
+ const first=(await h.opened('rider')).choices.sq;
+ h.pauseNextBatch();
+ const result=await h.old(h.ask('rider',reserve(first)));
+ assert.equal(result.status,423);
+ assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM xile_transit_ticket').get().n,0);
+ assert.equal(h.legs(),0);
+ h.pause(false);
+ const placed=await h.old(h.ask('rider',reserve(first)));
+ assert.equal(placed.status,201);
+ const before=h.db.prepare('SELECT * FROM xile_transit_ticket').get();
+ h.pauseNextBatch();
+ assert.equal((await h.ask('rider',replay(placed.ticket))).status,423);
+ assert.deepEqual(h.db.prepare('SELECT * FROM xile_transit_ticket').get(),before);
+ assert.equal(h.legs(),first.length);
+});
+
+class Element {
+ constructor(tag){this.tag=tag;this.children=[];this.textContent='';}
+ append(...children){this.children.push(...children);}
+ add(child){this.append(child);if(child.selected)this.value=child.value;}
+ setAttribute(){}
+ replaceChildren(...children){this.children=children;}
+ querySelectorAll(){
+  return this.children.flatMap(ch=>['button','select'].includes(ch.tag)?[ch]:ch.querySelectorAll?.()||[]);
+ }
+}
+async function panel(snapshot,{confirmed=false,top=false,elsewhere=false}={}){
+ const nodes=new Map(['panel','refresh','connection','notice','date','hour'].map(id=>[id,new Element(id)]));
+ const document={hidden:false,body:{hasAttribute:()=>true},getElementById:id=>nodes.get(id),createElement:tag=>new Element(tag),addEventListener(){}};
+ let confirmations=0;
+ const window={location:{origin},parent:{location:{origin:elsewhere?'https://elsewhere.invalid':origin}},addEventListener(){},confirm(){confirmations++;return confirmed}};
+ if(top)window.parent=window;
+ const requests=[];
+ const ctx={window,document,clearTimeout(){},setTimeout(){},crypto:{randomUUID},Option:class{constructor(text,value,unused,selected){Object.assign(this,{text,value,selected});}},
+  fetch:async (url,options)=>{requests.push({url,options});return options.method==='POST'?Response.json({ok:true}):Response.json(snapshot);}};
+ runInNewContext(read('../../../site/transit.js'),ctx);
+ await new Promise(resolve=>setImmediate(resolve));
+ const buttons=()=>nodes.get('panel').querySelectorAll().filter(n=>n.tag==='button');
+ return {requests,buttons,confirmations:()=>confirmations,nodes};
+}
+test('embedded reads exactly the shared route; reserve and cancel each require an explicit confirmation',async t=>{
+ const h=fixture(t);
+ const initial=await h.opened('client-owner');
+ const refused=await panel(initial);
+ assert.match(refused.requests[0].url,/^\/api\/world\/transit\?from=bus$/);
+ assert.equal(refused.requests[0].options.credentials,'same-origin');
+ await refused.buttons().find(b=>b.textContent==='预留并自动乘车').onclick();
+ assert.equal(refused.confirmations(),1);assert.equal(refused.requests.length,1);
+
+ const approved=await panel(initial,{confirmed:true});
+ await approved.buttons().find(b=>b.textContent==='预留并自动乘车').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ const post=approved.requests.find(r=>r.options.method==='POST');
+ assert.equal(post.url,'/api/world/transit');
+ assert.deepEqual(JSON.parse(post.options.body).services,initial.choices.dh.map(l=>l.id));
+
+ const placed=await h.old(h.ask('client-owner',reserve(initial.choices.sq)));
+ const oldTicket=await h.opened('client-owner');
+ const declinedCancel=await panel(oldTicket);
+ await declinedCancel.buttons().find(b=>b.textContent==='取消全程预留').onclick();
+ assert.equal(declinedCancel.requests.length,1);
+ const acceptedCancel=await panel(oldTicket,{confirmed:true});
+ await acceptedCancel.buttons().find(b=>b.textContent==='取消全程预留').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(JSON.parse(acceptedCancel.requests.find(r=>r.options.method==='POST').options.body).ticket,placed.ticket);
+
+ const paused=await panel({...oldTicket,rate:0},{confirmed:true});
+ assert.equal(paused.buttons().length,0);
+ assert.equal(paused.requests.length,1);
+ const direct=await panel(oldTicket,{confirmed:true,top:true});
+ assert.equal(direct.requests.length,0);
+ assert.match(direct.nodes.get('connection').textContent,/地图内打开/);
+ const elsewhere=await panel(oldTicket,{confirmed:true,elsewhere:true});
+ assert.equal(elsewhere.requests.length,0);
+});
