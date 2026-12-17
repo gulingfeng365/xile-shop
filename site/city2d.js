@@ -1,3 +1,4 @@
+import {preferOldWestShopDetour} from './city2d-building-frontage.js';
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
@@ -4325,6 +4326,8 @@ function startFootSegment(target){
   if(!next)return null;
   nav='';path=next;refresh();return next
  }
+ const frontageDetour=world63OwnerPlay?preferOldWestShopDetour(world,from,target,{passable,edgePassable}):null;
+ if(frontageDetour?.path){nav='';path=frontageDetour.path;refresh();return path}
  const planner=(cell,maxNodes)=>(u,v)=>{
   if(!walkable(u,v))return null;
   const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;
@@ -4344,7 +4347,11 @@ function startFootSegment(target){
  // Use finer coordinates only to get through the immediate bottleneck,
  // never to expand an entire distant leg. Motion still uses normal steer().
  const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});
- if(next){nav='';path=next;refresh();return next}
+ if(next){
+  nav='';path=next;refresh();
+  if(frontageDetour)tell('避开车道的绕行暂不可用，当前使用普通步行路线，请留意车辆。');
+  return next
+ }
  if(!world63OwnerPlay||exactBusPoint)return null;
  // Both radial bands can land entirely inside buildings even when the
  // player can reach the footway directly. Exit this road, then replan the

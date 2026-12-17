@@ -1,4 +1,5 @@
 import {blocker} from './city2d-geometry.js';
+import {findFootPath} from './city2d-journey-guide.js';
 import {localFootwaySpan,layout,parkingBays,pedestrianRoadPlace,roadCenter} from './city2d-streets.js';
 
 // Orientation is a choice of outer wall, NOT a rotation of the parcel. A
@@ -116,4 +117,32 @@ export function installOrdinaryFrontage(tile,world) {
  // Preserve the exact same lot and interior keys, pick box, and label.
  tile.stops[entry.id]=[x,y,...stop.slice(2)];
  return true
+}
+
+// Opt-in automatically only at this retired approach to this exact door.
+// The other two approaches, arbitrary starting points, and every other
+// destination retain the normal planner. The guide's ordinary cancel/manual
+// controls own the returned path, not a background or persistent job.
+export function preferOldWestShopDetour(world,from,target,{passable,edgePassable}){
+ const id='road-277338719',old=[4844915,2396840],door=[4844759,2396748];
+ if(Math.hypot(from[0]-old[0],from[1]-old[1])>.1||target.x!==door[0]||target.y!==door[1])return null;
+ const tile=world.at(...old),lot=tile?.lots?.find(l=>l.plotId===id);
+ if(lot?.frontage?.side!=='west'||tile.stops[id]?.[0]!==door[0]||tile.stops[id]?.[1]!==door[1])return null;
+ const bays=parkingBays(tile);
+ function onFoot(x,y){
+  const u=x-tile.x,v=y-tile.y;
+  return u>=0&&u<840&&v>=0&&v<560+tile.dy&&world.at(x,y)===tile&&passable(x,y)&&
+   pedestrianRoadPlace(tile,x,y)!=='road'&&
+   !bays.some(b=>Math.abs(u-b.x)<b.length/2+24&&Math.abs(v-b.y)<22)
+ }
+ function swept(x,y,u,v){
+  if(!edgePassable(x,y,u,v))return false;
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)));
+  for(let a=0;a<=n;a++)if(!onFoot(x+(u-x)*a/n,y+(v-y)*a/n))return false;
+  return true
+ }
+ if(!onFoot(...from)||!onFoot(...door))return {path:null};
+ const path=findFootPath(from,door,{width:world.w,cell:6,maxNodes:6000,passable:onFoot,edgePassable:swept});
+ if(!path.length||!swept(...path.at(-1),...door))return {path:null};
+ return {path:[...path,door]}
 }

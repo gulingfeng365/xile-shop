@@ -10,6 +10,7 @@ const {pedestrianRoadPlace,surveyedCurbExit}=await import('../site/city2d-street
 const {silverRightBusSurvey}=await import('../site/city2d-physical-bus.js');
 const {pedestrianVehicleBlocked}=await import('../site/city2d-traffic.js');
 const {metresFor}=await import('../site/city2d-grid.js');
+const {preferOldWestShopDetour}=await import('../site/city2d-building-frontage.js');
 
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const fromSource=source.indexOf('function startFootSegment('),toSource=source.indexOf('\nfunction ',fromSource+1);
@@ -22,8 +23,9 @@ const roadPlace=(x,y)=>pedestrianRoadPlace(world.at(x,y),x,y);
 const silverRightSurvey=silverRightBusSurvey();
 // Use the shipped startFootSegment function with only its DOM callbacks and
 // moving-traffic scene bound to a deterministic no-vehicle test fixture.
-const router=Function('world','walkable','pedestrianVehicleBlocked','roadsideWalkingPath','outwardFootSegment',
+const createRoutingHarness=(preferDetour,tell)=>Function('world','walkable','pedestrianVehicleBlocked','roadsideWalkingPath','outwardFootSegment',
  'nextFootSegment','nextProvenWalkingChunk','surveyedCurbExit','pedestrianRoadPlace','silverRightSurvey','findFootPath',
+ 'preferOldWestShopDetour','tell',
  `let x,y,path,nav,curbEgressPath;
  const watching=false,world63OwnerPlay=true,roadBodies=[],roadWalkers=[];
  const refresh=()=>{};
@@ -31,7 +33,8 @@ const router=Function('world','walkable','pedestrianVehicleBlocked','roadsideWal
  ${routeBody}
  return (from,target)=>{[x,y]=from;return startFootSegment(target)};`
 )(world,walkable,pedestrianVehicleBlocked,roadsideWalkingPath,outwardFootSegment,nextFootSegment,
- nextProvenWalkingChunk,surveyedCurbExit,pedestrianRoadPlace,silverRightSurvey,findFootPath);
+ nextProvenWalkingChunk,surveyedCurbExit,pedestrianRoadPlace,silverRightSurvey,findFootPath,preferDetour,tell);
+const router=createRoutingHarness(preferOldWestShopDetour,()=>{});
 
 const cases=[
  ['road-1096601895',[8403990,9476440],[8404141,9476348]],
@@ -71,13 +74,25 @@ test('normal official walking route reaches the new interaction from each unmove
   assert.equal(nearAt(world.at(...at),at),id);
   assert.equal(world.venues.get(id).plotId+':1',id+':1');
   const roadMetres=+metresFor(roadDistance).toFixed(2);
-  if(id==='road-277338719'){
-   // The ordinary planner already has a soft road cost, not an absolute
-   // curb barrier. Keep this measurable so a screenshot cannot be reported
-   // as fully sidewalk-only when the migrated start is on another side.
-   assert.ok(roadMetres<=1.8);
-  }else assert.equal(roadMetres,0);
+  assert.equal(roadMetres,0,id);
+  if(id==='road-277338719')assert.ok(pathDistance>600,'actual preference uses the verified long detour');
   result.push({id,routeMetres:+metresFor(pathDistance).toFixed(2),roadMetres,chunks})
  }
  console.log(JSON.stringify(result))
+});
+
+
+test('old west approach preference is coordinate-scoped and an unavailable detour is disclosed',()=>{
+ const [id,old,door]=cases[1],target={x:door[0],y:door[1]};
+ world.at(...old);
+ const free={passable:walkable,edgePassable:()=>true};
+ assert.equal(preferOldWestShopDetour(world,[old[0]+1,old[1]],target,free),null);
+ assert.equal(preferOldWestShopDetour(world,old,{...target,x:door[0]+1},free),null);
+ assert.deepEqual(preferOldWestShopDetour(world,old,target,{...free,edgePassable:()=>false}),{path:null});
+ const warnings=[],route=createRoutingHarness(()=>({path:null}),value=>warnings.push(value));
+ const result=route(old,target);
+ assert.ok(result?.length);
+ assert.ok(metresFor(result.reduce(([p,len],q)=>[q,len+Math.hypot(q[0]-p[0],q[1]-p[1])],[old,0])[1])<12);
+ assert.deepEqual(warnings,['避开车道的绕行暂不可用，当前使用普通步行路线，请留意车辆。']);
+ assert.deepEqual(world.at(...old).stops[id].slice(0,2),door)
 });
