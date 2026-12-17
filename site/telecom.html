@@ -10,7 +10,7 @@
   <script src="/telecom-embed.js?v=1" defer></script>
   <script src="/neighbors.js?v=47" defer></script>
   <script src="/npc-social.js?v=1" defer></script>
-  <script src="/telecom.js?v=voice-availability1" defer></script>
+  <script src="/telecom.js?v=owned-sim-inventory1" defer></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="telecom-page">
 <header class="xile-nav">
@@ -75,7 +75,12 @@
         <article id="carrier" class="telecom-doc">
           <h3>联邦通信站内 SIM</h3>
           <p>先申领联邦身份证。站内号码使用 <strong>G-玩家 UID</strong>。</p>
-          <dl><dt>站内号码</dt><dd id="telecom-number">未办理</dd></dl>
+          <dl><dt>当前通信号码</dt><dd id="telecom-number">未办理</dd></dl>
+          <div id="telecom-sim-inventory" hidden>
+            <label for="telecom-sim-card">查看已登记 SIM</label>
+            <select id="telecom-sim-card" aria-describedby="telecom-sim-detail"></select>
+            <p id="telecom-sim-detail" role="status"></p>
+          </div>
           <button id="telecom-apply-sim" class="telecom-button telecom-button-primary" type="button">办理站内 SIM</button>
         </article>
       </div>

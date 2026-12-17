@@ -3,7 +3,7 @@
   'use strict';
   const id = suffix => document.getElementById('telecom-'+suffix);
   const e = Object.fromEntries([
-    'status','signed-out','content','refresh','id-card','number','apply-id','apply-sim','communication',
+    'status','signed-out','content','refresh','id-card','number','sim-inventory','sim-card','sim-detail','apply-id','apply-sim','communication',
     'sms-form','sms-to','sms-text','sms-submit','sms-list','sms-empty','npc-sms','npc-sms-reply','npc-relation',
     'dial-form','dial-to','dial-voice','dial-text','voice-availability','calls-empty','calls-list','active-call','call-peer','call-status',
     'answer','answer-text','decline','hangup','stop-voice','audio-play','audio'
@@ -193,12 +193,51 @@
     }
     controls();
   }
+  const simCarriers=new Map([['federal','联邦通信'],['huacheng','花城电信'],['xielian','谢怜电信']]);
+  let ownerSimCards=new Map(), ownerSimUid=null;
+  function showSimDetail(){
+    const card=ownerSimCards.get(e['sim-card'].value);
+    e['sim-detail'].textContent=!card?'所选卡片已不可用。':(card.legacy&&card.routable===true&&card.number===snapshot?.sim
+      ?'这是当前站内通信号码。选择其他卡片仅查看详情，不会切换发信或呼叫号码。'
+      :'仅可查看此卡资料；当前页面没有接入此卡的短信或通话。');
+  }
+  function showOwnedSims(data){
+    const selector=e['sim-card'];
+    const selected=data?.uid===ownerSimUid?selector.value:'';
+    const cards=new Map();
+    if(Array.isArray(data?.simCards)) for(const card of data.simCards){
+      if(!card||card.state!=='issued'||typeof card.simId!=='string'||!/^SIM-[0-9a-f]{32}$/.test(card.simId)
+        ||typeof card.number!=='string'||!/^G-(?:[FHX]-)?[0-9]{6,16}$/.test(card.number)
+        ||!simCarriers.has(card.carrierId))continue;
+      cards.set(card.simId,card);
+    }
+    ownerSimUid=data?.uid??null;
+    const unchanged=cards.size===ownerSimCards.size&&[...cards].every(([key,c])=>{
+      const old=ownerSimCards.get(key);
+      return old?.number===c.number&&old.carrierId===c.carrierId&&old.legacy===c.legacy&&old.routable===c.routable;
+    });
+    ownerSimCards=cards;
+    if(!unchanged){
+      selector.replaceChildren(...[...cards.values()].map(card=>{
+        const option=document.createElement('option');
+        option.value=card.simId;
+        option.textContent=simCarriers.get(card.carrierId)+' · '+card.number;
+        return option;
+      }));
+    }
+    selector.value=cards.has(selected)?selected:(cards.keys().next().value??'');
+    e['sim-inventory'].hidden=cards.size===0;
+    if(cards.size)showSimDetail();
+    else e['sim-detail'].textContent='';
+  }
+  e['sim-card'].addEventListener('change',showSimDetail);
   function show(data){
     if(!data||!normalize(data.uid)||!Array.isArray(data.messages)||!Array.isArray(data.calls))throw new Error('通信服务返回的账户数据不完整。');
     snapshot=data;recentRead=Date.now();
     e['signed-out'].hidden=true;e.content.hidden=false;e.communication.hidden=!here();document.body.classList.toggle('telecom-is-ready',here());
     e['id-card'].textContent=typeof data.idCard==='string'&&data.idCard?data.idCard:'未申领';
     e.number.textContent=normalize(data.sim)||'未办理';
+    showOwnedSims(data);
     renderHistory(data);controls();
     const call=shownState();
     if(call&&npcCall)npcCall=null;
@@ -220,7 +259,7 @@
     renderCall();
   }
   function signedOut(){
-    snapshot=null;retries.clear();npcCall=null;historySignature='';cleanRtc();
+    snapshot=null;showOwnedSims(null);retries.clear();npcCall=null;historySignature='';cleanRtc();
     e['signed-out'].hidden=false;e.content.hidden=true;e.communication.hidden=true;document.body.classList.remove('telecom-is-ready');
     e['id-card'].textContent='未申领';e.number.textContent='未办理';
     e['sms-list'].replaceChildren();e['calls-list'].replaceChildren();e['sms-text'].value='';
