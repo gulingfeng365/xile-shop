@@ -2192,6 +2192,36 @@
       ],
       "issues": "没有创建新税率、商业协议或自动物流；本轮收据不是公开历史或替代个人薪资。",
       "next": "继续以真实持久化证据接合生产、销售和城市需求；未获生产授权不部署。"
+    },
+    {
+      "id": "FREEDOM-LIFE-FRIENDLY-TRAINING-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "内部关系与成长子代理 / SHARK复验",
+      "priority": "P1",
+      "type": "休闲与真实成长",
+      "userRequirement": "实际休闲活动应改变体魄，而非按钮叠加，保留既有约赛和世界时钟。",
+      "goal": "让双方真实完成友谊跑或拔河后触发既有体魄训练",
+      "scope": "原来双方明确接受的友谊赛；同班统一训练限制，原非友谊赛与其他冲突逻辑不动。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "created": "2026-12-17T06:48:44.213Z",
+      "state": "已验收",
+      "delivery": "内部子代理已提交并由主代理复验；未向原外部 Codex 直送。",
+      "commit": "202bfc408e411234007ee5bfcd6744565c5d0d5d",
+      "pr": null,
+      "branch": "integration/xl-freedom-friendly-training",
+      "acceptance": "定向 4/4，认证、回滚重放、共享班次上限和实际速度/耐力计算；两隔离浏览器会话真实约赛，确认后各升一次，刷新保留。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/202bfc408e411234007ee5bfcd6744565c5d0d5d",
+        "https://chatgpt.com/library?file_id=libfile_f10517ab9d608191aec870cf8a7f79f2&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_29a00a4d1bbc819187b6a2ec3b0291d2&account_id=personal",
+        "定向 4/4，认证、回滚重放、共享班次上限和实际速度/耐力计算；两隔离浏览器会话真实约赛，确认后各升一次，刷新保留。"
+      ],
+      "issues": "没有扩展体育联赛、攻击动作或生产参数；这轮是小范围成长链路。",
+      "next": "后续接更多真实训练动作时先辨明可重复和共享身体上限。"
     }
   ],
   "programmes": {
