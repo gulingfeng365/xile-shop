@@ -1,6 +1,7 @@
 import {beamFootprint} from './city2d-vehicle-lights.js';
 import {upright as stand,groundPitch,heightFactor} from './city2d-projection.js';
 import {catalog,busBodies} from './city2d-catalog.js';
+import {publishedVehiclePlate} from './city2d-depot-title.js';
 import {equipment} from './city2d-coachwork.js';
 // Orthographic coachwork. Length, track and height live in separate axes.
 // Only the ground plane yaws. Z remains vertical at every heading.
@@ -177,6 +178,21 @@ function roofRails(p,lo,hi,w,z){
   p.stroke([[lo+3,v,z+3],[hi-3,v,z+3]],'#e9ddb9',1.5)
  }
 }
+// An authenticated private car may present its assigned plate on the
+// visible end cap. Legacy/local/ambient callers supply no plate at all.
+export function paintVehiclePlate(ctx,p,end,l,w,h,value){
+ const plate=publishedVehiclePlate(value);
+ if(!plate||p.visibleEnd<.25)return false;
+ const u=end*(l+.4),v=Math.min(12,w-5),z=h-7;
+ p.face([[u,-v,z-3.3],[u,v,z-3.3],[u,v,z+3.3],[u,-v,z+3.3]],'#235998',null);
+ const [x,y]=p.P(u,0,z),[a]=p.P(u,-v,z),[b]=p.P(u,v,z);
+ const width=Math.abs(b-a)-1;
+ if(width>=5){
+  ctx.save();ctx.fillStyle='#fffdf5';ctx.font='bold 6px system-ui';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(plate,x,y,width);ctx.restore()
+ }
+ return true
+}
 export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movement={}){
  const [l,w,h,z,rear,front,a,b,lo,hi,r]=models[style]||models.sedan;
  const spec=catalog[style],axles=spec?.axles===3?[rear,rear+2*r+2,front]:[rear,front];
@@ -208,6 +224,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
  stripes(b+1,l-3,w,h);
  if(!spec?.platform&&style!=='truck')stripes(-l+3,a-1,w,h);
  if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake,movement);
+ if(movement.plate)paintVehiclePlate(ctx,p,end,l,w,h,movement.plate);
  if(visibleSide>.06){
   const v=side*w,mid=(lo+hi)/2;
   stroke([[-l+4,v,7],[l-4,v,7]],dark,2.2);

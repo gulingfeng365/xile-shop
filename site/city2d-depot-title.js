@@ -12,7 +12,18 @@ export function activeDepotTitle(snapshot, mayDrive, requested) {
  const rental=title.rentedUntil!==undefined;
  const expires=rental?title.rentedUntil:title.insuredUntil;
  if(!Number.isSafeInteger(expires)||expires<=now)return null;
- return {city:title.city,model:title.model,key:JSON.stringify([title.city,title.model,title.purchased,title.plate,rental?expires:null])};
+ return {city:title.city,model:title.model,plate:publishedVehiclePlate(title.plate),key:JSON.stringify([title.city,title.model,title.purchased,title.plate,rental?expires:null])};
+}
+
+// Never invent a plate, normalize it to a different string, or paint the
+// older nationwide 'undefined·...' placeholders as official registrations.
+export function publishedVehiclePlate(value){
+ return typeof value==='string'&&/^[\p{Script=Han}A-Z0-9-]{1,12}·[0-9]{5,10}$/u.test(value)?value:null;
+}
+export function ownerVehiclePlate(record,scope,current,key){
+ if(!record||!current||typeof scope!=='string'||!scope||record.scope!==scope||
+    record.key!==key||current.key!==key||record.model!==current.model)return null;
+ return publishedVehiclePlate(current.plate)
 }
 
 // Only presentation for the current open page. Never creates a title or

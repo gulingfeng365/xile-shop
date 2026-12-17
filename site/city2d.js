@@ -22,7 +22,7 @@ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-b
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeCounterTitle,activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
+import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
@@ -696,7 +696,7 @@ function showFreightPickupCounter(id){
  $('visit').hidden=true;choices.replaceChildren();
  body.textContent='这是已登记营运车辆的提车办事点，不提供试驾车辆，也不是公共收费停车场。';
  if(vehicle){
-  body.append(' 你的可提车型：'+cars[vehicle.model][0]+'。须步行到实际车门才能上车。');
+  body.append(' 你的可提车型：'+cars[vehicle.model][0]+(vehicle.plate?' · 车牌 '+vehicle.plate:'')+'。须步行到实际车门才能上车。');
   choices.append(button('定位我的车辆',()=>{
    const live=current(),verified=live&&title();
    if(!verified||verified.key!==vehicle.key){
@@ -1460,7 +1460,7 @@ function draw(t){
   if(roadTrip&&car&&!scene){
    paintRoad(ctx,roadTrip,w,h,zoom,yawAngle,transportTime(),{
     style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
-    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t
+    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered)
    },treeStamp);
    return
   }
@@ -2056,7 +2056,8 @@ function draw(t){
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
-   actors.push({x:spot.x,y:spot.y,draw:()=>motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model)})});
+   const plate=localRegisteredPlate(key);
+   actors.push({x:spot.x,y:spot.y,draw:()=>motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model),plate})});
   }
 
   let pedestrianPainted=false,occluded=false;
@@ -2072,7 +2073,7 @@ function draw(t){
     if(below)tunnelView(ctx,road,heading);
     const lights=currentVehicleLights(t,below,road);
     beams(ctx,x,y,bodyYaw,style,lights.beam);
-    motor(ctx,x,y,bodyYaw,colors[garage.paint],lights.brake,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t,...lights});
+    motor(ctx,x,y,bodyYaw,colors[garage.paint],lights.brake,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t,...lights,plate:localRegisteredPlate(drivingRegistered)});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -3564,6 +3565,17 @@ function pickupGuard(index=garage.selected){
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
+function localRegisteredPlate(key){
+ if(!world63OwnerPlay||!key||!registeredParked)return null;
+ return ownerVehiclePlate(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model),key)
+}
+function syncVehiclePlate(){
+ const output=$('vehiclePlate');
+ if(!output)return;
+ const plate=car?localRegisteredPlate(drivingRegistered):null;
+ output.hidden=!plate;
+ if(output.textContent!==(plate??''))output.textContent=plate??''
+}
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
@@ -3592,7 +3604,8 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  if(!point){tell('停车点附近没有可步行到达的车门。请从街上绕行后再试。');return}
  const tile=world.at(p.x,p.y);
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
- const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门';
+ const plate=localRegisteredPlate(depotKey);
+ const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
  setWaypoint({...point,name,pickup:true,depotKey});
  const vehicleLabel=depotKey?'车辆':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。')
@@ -3692,7 +3705,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   operate(false);canvas.dataset.model=style;
   drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
+  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
 }
 function jumpHeight(t){
   const u=(t-air)/560;
@@ -5785,6 +5798,7 @@ society=connect((target,navigate,source)=>{
   // A title-linked car is already at its verified bay, not created merely
   // because the player presses the navigation/vehicle control.
   if(world63OwnerPlay&&!registeredParked&&!drivingRegistered)projectRegisteredParking(registeredTitle());
+  syncVehiclePlate();
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){

@@ -162,6 +162,7 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 #dashboard button{background:#f4ecda;color:#20483e;min-height:34px;padding:3px 10px;border-radius:12px;font-size:13px}
 #dashboard #rampAssist[aria-pressed=true],#dashboard #reverse[aria-pressed=true]{background:#ffc56b}
 #speedometer{font-variant-numeric:tabular-nums;min-width:82px;margin-inline:5px}
+#vehiclePlate:not([hidden]){padding:2px 6px;border-radius:4px;background:#235998;color:#fffdf5;font:650 11px system-ui;white-space:nowrap}
 @media(max-width:640px){#dashboard:not([hidden]){bottom:86px;left:8px;gap:3px}#dashboard button{padding:3px 8px}}
 
 #tramPanel:not([hidden]){position:absolute;z-index:4;display:grid;gap:5px;left:50%;transform:translateX(-50%);bottom:12px;max-width:97%;width:344px;padding:10px 12px;border:2px solid #e5cf98;border-radius:17px;background:#123e37f0;color:#ffefc5;text-align:center;font-size:14px}
