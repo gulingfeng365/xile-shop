@@ -10,7 +10,9 @@ import {clearDriveHull} from '../site/city2d-drive-ground.js';
 import {visibleStreetBusBoarding} from '../site/city2d-traffic.js';
 import {streetBusAccess} from '../site/city2d-vehicles.js';
 import {compilePhysicalBus,silverRightBus,silverRightBusSurvey,silverRightPedestrianApproach,
- silverRightRunAt,silverRightNextArrival,silverRightArrival} from '../site/city2d-physical-bus.js';
+ silverRightRunAt,silverRightNextArrival,silverRightArrival,silverRightWalkFor} from '../site/city2d-physical-bus.js';
+import {journeyGuide} from '../site/city2d-journey-guide.js';
+import {nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
 const newWorld=()=>{
  const world=region(simulate(0));
  world.at(coreX,coreY).stops={...streetStops};expand(world,0,()=>{});return world
@@ -73,4 +75,55 @@ test('blocked actual route rejects service; survey runs separately in bounded fr
  assert.match(uiSource,/kind==='bus'&&world63OwnerPlay&&silverBusStops.includes\(station.name\)\)return silverRightPlatform/);
  assert.match(uiSource,/silverRightArrival\(silverRide,getSilverRightRoute\(\),phase\)/);
  assert.match(uiSource,/column\(x\)===column\(u\)&&row\(y\)===row\(v\)/);
+});
+
+test('an actual surveyed zebra path survives the marker wrapper and waits behind a moving vehicle',{skip:!national},()=>{
+ const world=newWorld(),scope='a'.repeat(64),s=compilePhysicalBus(world,silverRightBus).stations[0];
+ const berth={x:s.footX,y:s.footY},point={...berth,exactBusPoint:true},station={name:s.name,point};
+ let pos=streetStops.bus.slice(0,2),now=0,vehicle=false,path,old,tries=0,detours=0;
+ const expected=silverRightPedestrianApproach(world).points.slice(1);
+ const call=target=>{
+  tries++;
+  const proof=silverRightWalkFor(target,{world,scope,from:pos,berth});
+  assert.ok(proof);
+  if(old)assert.equal(proof,old,'retry marker owns the same progress');
+  old=proof;
+  return path=nextProvenWalkingChunk(proof,pos,{passable:()=>true,preserveWaypoints:true,
+   edgePassable:(x,y,u,v)=>!vehicle||u!==expected[1][0]||v!==expected[1][1],
+   detour:q=>{detours++;return [q]}});
+ };
+ const states=[];
+ const guide=journeyGuide({atPlatform:()=>false,canWalk:()=>true,currentPosition:()=>pos,
+  startWalk:call,continueWalk:call,walkActive:p=>p?.length>0,segmentEnded:p=>p?.length===0,
+  stopWalk:()=>{path=null},setMarker(){},clearMarker(){},publish:p=>states.push(p?.state),
+  retryWhen:()=>vehicle,blockedRetryDelay:6000,blockedRetryLimit:Infinity,now:()=>now});
+ assert.equal(guide.start(station,'步行',point,{retryObstructions:true}),true);
+ assert.deepEqual(path,expected);
+ // Walk up to the marked crossing and then encounter an actual blocked
+ // swept edge. A different unmarked direct route would fit the stub but is
+ // never taken. The pending original path remains available to the retry.
+ pos=path.shift();vehicle=true;
+ assert.equal(guide.obstruct(path,{x:expected[1][0],y:expected[1][1]}),true);assert.equal(path,null);
+ now=300;guide.tick();assert.equal(path,null);assert.equal(tries,2);assert.equal(detours,0);
+ vehicle=false;now=600;guide.tick();
+ assert.deepEqual(path,expected.slice(1));assert.equal(tries,3);assert.equal(detours,0);
+ assert.deepEqual(path.at(-1),[berth.x,berth.y]);
+ assert.deepEqual(states,['walking','waiting','walking']);
+});
+test('old zebra coordinates cannot be reused after a replaced destination, character or world',{skip:!national},()=>{
+ const world=newWorld(),scope='a'.repeat(64),berth={x:7843625,y:8346762};
+ const start=streetStops.bus.slice(0,2),later=[7843573,8347134];
+ const point={...berth},marker={...berth,station:{point}};
+ const req={world,scope,from:start,berth};
+ const valid=silverRightWalkFor(point,req);
+ assert.ok(valid);
+ assert.equal(silverRightWalkFor(marker,{...req,from:later}),valid);
+ assert.equal(silverRightWalkFor({...marker,x:berth.x+200},{...req,from:later}),null);
+ assert.equal(silverRightWalkFor(marker,{...req,from:later}),null);
+ assert.ok(silverRightWalkFor(point,req));
+ assert.equal(silverRightWalkFor(marker,{...req,scope:'b'.repeat(64),from:later}),null);
+ assert.ok(silverRightWalkFor(point,req));
+ assert.equal(silverRightWalkFor(marker,{...req,world:newWorld(),from:later}),null);
+ assert.equal(silverRightWalkFor({...berth},{...req,from:later}),null,'new guide cannot inherit the object owned by a canceled guide');
+ assert.equal(silverRightWalkFor(point,{...req,from:'broken'}),null);
 });

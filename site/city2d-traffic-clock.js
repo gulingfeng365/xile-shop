@@ -390,7 +390,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
 // Preserve a detour's forward rejoin point if a second live obstruction
 // interrupts it. Without the sticky target, the player can repeatedly walk
 // back toward an older bend instead of getting around the road body.
-export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,maxChunk=800}){
+export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,maxChunk=800,preserveWaypoints=false}){
  if(proof.pending){
   const {start,count,remaining,rejoin}=proof.pending;
   if(rejoin!=null){
@@ -440,6 +440,7 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
   path.push([a,b]);distance+=d;u=a;v=b
  }
  if(path.length){proof.pending={start:cursor,count:path.length,remaining:path};return path}
+ if(preserveWaypoints)return null; // Do not bypass an authored crossing's next waypoint.
  const candidates=[];
  for(let i=Math.min(points.length-1,cursor+8);i>=cursor;i--){
   if(gap(points[i])>560||!passable(...points[i]))continue;

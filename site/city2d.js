@@ -16,7 +16,7 @@ import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,
- silverRightBus,silverRightBusSurvey,silverRightPedestrianApproach,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
+ silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
@@ -3830,16 +3830,14 @@ function startFootSegment(target){
  if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){
   nav='';path=[[target.x,target.y]];refresh();return path
  }
- // Silver's relocated berth has an actual painted crossing from the old
- // marker. An in-progress proof is still swept against current traffic.
- let surveyed=target.silverRightWalkingProof;
- if(!surveyed&&world63OwnerPlay&&Math.hypot(x-coreStops.bus[0],y-coreStops.bus[1])<25){
-  const berth=silverRightPlatform(silverRightBus.stops[0].name);
-  if(berth&&berth.x===target.x&&berth.y===target.y)target.silverRightWalkingProof=surveyed=silverRightPedestrianApproach(world);
- }
+ // Start and retry use the same surveyed path owner. A blocked zebra
+ // waits for clearance instead of skipping to another unmarked crossing.
+ const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)
+  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})
+  :null;
  const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;
  if(proof){
-  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour:point=>
+  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>
    avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
   if(!next)return null;
   nav='';path=next;refresh();return next

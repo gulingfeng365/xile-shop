@@ -62,6 +62,29 @@ export function silverRightPedestrianApproach(world){
  }
  return usedZebra?{points,distance}:null;
 }
+// A guide's first callback gets its point; after an obstruction it gets
+// the marker that wraps the same point. Keep progress with that point, not
+// the temporary marker. Never use it for another berth, character or world.
+const silverWalkJobs=new WeakMap();
+export function silverRightWalkFor(target,{world,scope,from,berth}={}){
+ const point=target?.station?.point??target;
+ if(!point||typeof point!=='object'||!world||typeof scope!=='string'||!scope||
+    !Array.isArray(from)||from.length!==2||
+    ![target?.x,target?.y,point.x,point.y,berth?.x,berth?.y,...from].every(Number.isFinite))return null;
+ const old=silverWalkJobs.get(point);
+ const sameGoal=target.x===point.x&&target.y===point.y&&point.x===berth.x&&point.y===berth.y;
+ if(old&&(!sameGoal||old.world!==world||old.scope!==scope||old.x!==point.x||old.y!==point.y))
+  silverWalkJobs.delete(point);
+ if(!sameGoal)return null;
+ const saved=silverWalkJobs.get(point);
+ if(saved)return saved.proof;
+ if(Math.hypot(from[0]-streetStops.bus[0],from[1]-streetStops.bus[1])>=25)return null;
+ const proof=silverRightPedestrianApproach(world);
+ const end=proof?.points.at(-1);
+ if(!end||end[0]!==berth.x||end[1]!==berth.y)return null;
+ silverWalkJobs.set(point,{world,scope,x:point.x,y:point.y,proof});
+ return proof
+}
 export function silverRightRunAt(phase,compiled,key){
  if(compiled?.key!==silverRightBus.key||key!=null&&key!==silverRightBus.key)return null;
  const bus=compiledPhysicalBusAt(phase,compiled);
