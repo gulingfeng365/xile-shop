@@ -47,7 +47,7 @@ import {silverRightStationAt} from './city2d-physical-bus.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
-import {shopCounter,shopDoorNotice,similarShopDestinations} from './city2d-enterprise.js';
+import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js';
 import {byDoor,districtSites,builds} from './city2d-development.js';
 import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
@@ -743,6 +743,7 @@ function interact(preferStall=false){
    if(!offer){tell('街市暂时休摊，可到同街的菜市场逛逛。');return}
    society.open(city,10,undefined,5,offer.index);return
   }
+  if(k==='mall-showcase'){openSunnyShowcase();return}
   if(k==='library-table'){readPublicLibraryTable();return}
   if(/^shelf[0-3]$/.test(k)){
    libraryPanel({lot:world.venues.get(here()),index:+k.at(-1),modal,button,society,online});return
@@ -1506,6 +1507,7 @@ function draw(t){
   else if(indoor()){
    ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);
    if(libraryReaderPage!==null)paintLibraryReadingBook(ctx,libraryReaderPage);
+   if(sunnyShowcaseLit)paintSunnyShowcaseLight(ctx,furniture[sunnyShowcase.fixture]);
    if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
    visible.push(pois())
   }
@@ -2697,6 +2699,7 @@ function frame(t){
   queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
+ if(sunnyShowcaseLit&&!sunnyLight.current(sunnyContext(80),t))setSunnyShowcaseLit(false);
  if(libraryReaderPage!==null&&(manual||libraryReader.current(libraryReaderContext())===null))closeLibraryReader();
  if(world63OwnerPlay){
   const scope=benchScope();
@@ -2913,6 +2916,10 @@ function enterFloor(lot,n){
   const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
+  if(world63OwnerPlay&&sunnyMallFloor(lot,n)){
+   room['mall-showcase']=[sunnyShowcase.x,sunnyShowcase.y,'橱窗展柜','查看橱窗展柜',furniture[sunnyShowcase.fixture]];
+   locNames['mall-showcase']='橱窗展柜';guideLines['mall-showcase']='走到展柜旁，可点亮实际陈列。'
+  }
   if(library&&n===3){
    if(world63OwnerPlay){
     room['library-table']=[libraryTable.x,libraryTable.y,'阅览桌','翻阅桌上选读册',libraryTable.box];
@@ -3023,8 +3030,51 @@ function readPublicLibraryTable(){
  };
  show();modal.showModal();
 }
+const sunnyLight=showcaseLight();
+let sunnyShowcaseLit=false;
+function setSunnyShowcaseLit(on){
+ sunnyShowcaseLit=on;lastPaint='';
+ if(on)canvas.dataset.sunnyShowcase='lit';else delete canvas.dataset.sunnyShowcase;
+}
+function sunnyContext(radius){
+ const scope=society?.visualReturnScope();
+ return world63OwnerPlay&&scope&&!society.sessionRejected()&&society.live()&&indoor()&&
+  sunnyMallFloor(world.venues.get(here()),floor)&&!document.hidden&&walkable(x,y)&&
+  Math.hypot(x-sunnyShowcase.x,y-sunnyShowcase.y)<=radius?{room:roomKey(),scope}:null;
+}
+function openSunnyShowcase(){
+ const context=sunnyContext(sunnyShowcase.front);
+ if(!context||near()!=='mall-showcase'){tell('请走近展柜再查看。');return}
+ const on=sunnyLight.current(context,performance.now());
+ $('title').textContent='晴日商场 · 橱窗展柜';
+ $('body').textContent='这是展示柜，不是收银柜台。可点亮灯光观察现有陈列，不买卖展品。';
+ $('visit').hidden=true;
+ $('rides').replaceChildren(button(on?'关闭展柜灯':'点亮展柜灯',()=>{
+  const current=sunnyContext(sunnyShowcase.front);
+  if(!current||current.scope!==context.scope||near()!=='mall-showcase'){
+   $('body').textContent='请留在展柜旁再操作。';return
+  }
+  const next=sunnyLight.toggle(current,performance.now());
+  if(next===null)return;
+  setSunnyShowcaseLit(next);modal.close();
+  tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');
+ }));
+ clearInput();modal.showModal();
+}
 function desk(){
   const lot=world.venues.get(here());
+  if(world63OwnerPlay&&sunnyMallFloor(lot,floor)&&room['mall-showcase']&&near()==='service'){
+   $('title').textContent='晴日商场 · 一楼导览';
+   $('body').textContent='一楼的展柜可参观。右侧有楼梯，出口在身后；本馆没有登记的商户柜台。';
+   $('visit').hidden=true;
+   $('rides').replaceChildren(button('步行去橱窗展柜',()=>{
+    if(!sunnyMallFloor(world.venues.get(here()),floor)||near()!=='service'){
+     $('body').textContent='离开导览台后，请回来再查看。';return
+    }
+    modal.close();plan('mall-showcase');
+   }));
+   modal.showModal();return
+  }
   if(lot.officeCode){
    const office=landmarks.find(q=>q.code===lot.officeCode);
    $('title').textContent=office.name+' · '+(floor===1?office.desk:office.hall);

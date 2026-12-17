@@ -90,3 +90,39 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  }
  show(society.tradeSnapshot())
 }
+
+// Public exhibit lighting for one existing ground-floor mall, never a shop,
+// bank transaction, or in-stock SKU. Other generated buildings keep their own uses.
+export const sunnyMallId='road-965959729';
+export const sunnyShowcase=Object.freeze({x:166,y:234,front:24,fixture:0});
+export function sunnyMallFloor(lot,floor){
+ return floor===1&&lot?.plotId===sunnyMallId&&lot.name==='晴日商场'&&lot.use==='retail'&&
+  !lot.site&&!lot.closed&&lot.firm==null&&lot.sector==null;
+}
+export function showcaseLight(){
+ let lit=null;
+ function same(ctx,t){
+  return lit&&ctx?.scope===lit.scope&&ctx.room===lit.room&&Number.isFinite(t)&&t<lit.until;
+ }
+ return {
+  current(ctx,t){
+   if(!same(ctx,t))lit=null;
+   return !!lit
+  },
+  toggle(ctx,t){
+   if(!ctx?.scope||ctx.room!==sunnyMallId+':1'||!Number.isFinite(t))return null;
+   if(same(ctx,t)){lit=null;return false}
+   lit={scope:ctx.scope,room:ctx.room,until:t+15000};return true
+  }
+ };
+}
+export function paintSunnyShowcaseLight(ctx,box){
+ const [x,y,w,h]=box;
+ ctx.save();ctx.globalCompositeOperation='screen';
+ const beam=ctx.createRadialGradient(x+w/2,y+h/2,5,x+w/2,y+h/2,w*.64);
+ beam.addColorStop(0,'#fff2bbbd');beam.addColorStop(.48,'#ffe1a84f');beam.addColorStop(1,'#ffe1a800');
+ ctx.fillStyle=beam;ctx.fillRect(x-10,y-13,w+20,h+29);
+ ctx.globalCompositeOperation='source-over';
+ ctx.fillStyle='#fff0b5';ctx.fillRect(x+8,y-12,w-16,3);
+ ctx.restore()
+}
