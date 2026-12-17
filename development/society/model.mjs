@@ -402,7 +402,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  }
  case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
  case 'railLife':
-  [delta,message]=railAction(s,p,a,check,spot);p.habitAt??=s.now;break;
+  [delta,message]=railAction(s,p,a,check,spot,authorityClock);p.habitAt??=s.now;break;
  case 'habit':
   check(!p.tram,'请先结束值乘');
   message=habitAction(p,a,check,s.now);p.habitAt??=s.now;break;

@@ -5,6 +5,7 @@ import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
+import {railMotionProtocol} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
@@ -69,16 +70,22 @@ export function commuter(s,line,from,roll=Math.random){
   tempted?n.name+'攥紧衣角：“有点难熬，等下车再说吧。”':n.name+'放好行李，坐在窗边看风景。';
  return n.last
 }
-function completeJourney(p){
+function completeJourney(p,worldNow){
  const journey=p.railJourney;
  const {line,from,to,until,departedAt}=journey;
- const entry={line,from,to,arrivedAt:until};
+ const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
+ if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
  delete p.railJourney
 }
 
-export function railAction(s,p,a,check,spot){
+const validMotion=clock=>clock?.protocol===railMotionProtocol&&Number.isSafeInteger(clock.motionMs)&&clock.motionMs>=0&&clock.paused===false;
+function railInProgress(journey,worldNow,clock){
+ if(!journey)return false;
+ return journey.motionProtocol?!validMotion(clock)||clock.motionMs<journey.arriveMotion:journey.until>worldNow;
+}
+export function railAction(s,p,a,check,spot,clock=null){
  if(a.op==='lighter'||a.op==='matches'){
   const lighter=a.op==='lighter',cost=lighter?5:1;
   check(!p[a.op],'还有可用的点火工具');
@@ -92,7 +99,7 @@ export function railAction(s,p,a,check,spot){
  }
  if(a.op==='board'){
   check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
-  check(!(p.railJourney?.until>s.now),'列车尚未到站');
+  check(!railInProgress(p.railJourney,s.now,clock),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
   check(line,'车次不匹配');
   if(line.mode==='普通铁路'){
@@ -102,20 +109,32 @@ export function railAction(s,p,a,check,spot){
   }
   // A reconnect can miss the arrival callback. Preserve the old leg only
   // once its canonical duration has elapsed and the next route is valid.
-  if(p.railJourney)completeJourney(p);
+  const dual=clock?.protocol===railMotionProtocol;
+  check(!dual||validMotion(clock)&&Number.isSafeInteger(clock.motionMs+line.seconds*1000)&&typeof a.request==='string','铁路运行时钟尚未确认');
+  if(dual&&line.mode==='高铁'){
+   const origin=hubs.find(t=>t.name===a.from),g=metro2Gate;
+   // Existing accepted presence is a station gate guard, not occupancy or ticket proof.
+   check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
+    Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius,'请走到本站高铁检票口');
+  }
+  // A clock-domain passage is never settled implicitly at the next boarding.
+  check(!p.railJourney?.motionProtocol,'请先完成上次铁路行程');
+  if(p.railJourney)completeJourney(p,s.now);
   const plan=passengerPlan(s.now,line,a.from),route=plan.id;
   const scene=commuter(s,line,a.from);
   const n=s.railPassengers[route];
   const seen=p.railContacts?.[route];
   const greeting=seen&&seen.trip!==n.until?n.name+'朝你点头：“上回多谢了。”':'';
-  p.railJourney={line:line.name,route,departedAt:s.now,until:s.now+line.seconds*second,from:a.from,to:a.to,
+  p.railJourney={line:line.name,route,departedAt:s.now,until:s.now+line.seconds*(dual?clock.rate*1000:second),from:a.from,to:a.to,
+   ...(dual?{id:a.request,generation:p.generation??0,motionProtocol:railMotionProtocol,
+    departMotion:clock.motionMs,arriveMotion:clock.motionMs+line.seconds*1000}:{}),
    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
    home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt};
   return [0,p.railJourney.scene]
  }
  const journey=p.railJourney;
  if(a.op==='talk'){
-  check(journey?.until>s.now&&journey.line===a.line&&!journey.spoke,'已经交谈过或列车已到站');
+  check(journey&&railInProgress(journey,s.now,clock)&&journey.line===a.line&&!journey.spoke,'已经交谈过或列车已到站');
   const n=s.railPassengers[journey.route];
   check(n&&n.until===journey.trip,'对方已经下车');
   const contacts=p.railContacts??={};
@@ -149,8 +168,9 @@ export function railAction(s,p,a,check,spot){
  }
  if(a.op==='arrive'){
   check(journey?.line===a.line,'车次不匹配');
-  check(journey.until<=s.now,'列车尚未到站');
-  completeJourney(p);return [0,'已下车']
+  if(journey.motionProtocol)check(validMotion(clock)&&journey.id===a.journey&&journey.generation===(p.generation??0),'未找到此行程');
+  check(!railInProgress(journey,s.now,clock),'列车尚未到站');
+  completeJourney(p,s.now);return [0,'已下车']
  }
  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
  check(p.lighter>0||p.matches>0,'需要打火机或火柴');
@@ -180,7 +200,7 @@ export function metro2Action(s,p,a,spot,check,clock=null){
   return [0,'已到 '+journey.to+'，可从站厅出站。'];
  }
  check(a.op==='board'&&metro2Link(a.from,a.to),'这段地铁尚未通车');
- check(!p.ride&&!p.tram&&!(p.railJourney?.until>s.now)&&!(p.flight?.until>s.now),'已有其他行程');
+ check(!p.ride&&!p.tram&&!railInProgress(p.railJourney,s.now,clock)&&!(p.flight?.until>s.now),'已有其他行程');
  check(!journey||journey.generation!==generation,'请先结束上次地铁行程');
  const service=metro2Sample(scheduledNow);
  check(service&&service.id===a.service&&service.from===a.from&&service.docked&&service.doors>=0.8,'下一班尚未停稳开门');
