@@ -90,6 +90,7 @@ try{
  const key=async (type)=>call('Input.dispatchKeyEvent',{type,key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
  const walk=async ()=>{await key('rawKeyDown');await sleep(680);await key('keyUp');await sleep(120)};
  const position=p=>[p.x,p.y];
+ const savedPositions=()=>evalIn("Object.keys(localStorage).filter(k=>k.startsWith('xile.world63.visual-return.v1:')).map(k=>JSON.parse(localStorage.getItem(k))).map(p=>[Math.round(p.x),Math.round(p.y)])");
  const first=()=>until(()=>evalIn('window.fixtureFirstVisible'),'First visible map frame not observed');
  const waitLoading=()=>until(()=>evalIn("document.querySelector('#world63Loading')&&document.querySelector('#game')&&getComputedStyle(document.querySelector('#game')).visibility==='hidden'&&document.body.hasAttribute('data-world63-map-loading')"),'Loading card did not hide the map');
  const firstAt=async (p,hour)=>{const f=await first();assert.deepEqual(position(f),position(p));assert.equal(f.hour,hour);assert.equal(f.alpha,255);};
@@ -122,6 +123,7 @@ try{
  await sleep(150);
  const moved=await getMap();
  assert.notDeepEqual(position(moved),position(newHome),'mobile joystick must move pre-character account');
+ assert.ok((await savedPositions()).some(p=>p[0]===moved.x&&p[1]===moved.y),'touch release must persist exact position before any page lifecycle event');
  getDelay=2200;await call('Page.reload',{ignoreCache:true});await waitLoading();
  const mobile=await waitAdmission();await firstAt(mobile,23);getDelay=0;
  assert.deepEqual(position(mobile),position(moved),'mobile account without character must resume its own street point');
@@ -153,6 +155,7 @@ try{
  await session(a);await call('Page.reload',{ignoreCache:true});await firstAt(restored,0);
  await walk();const runningMoved=await getMap();
  assert.notDeepEqual(position(runningMoved),position(restored),'registered player must move during the running fixture');
+ assert.ok((await savedPositions()).some(p=>p[0]===runningMoved.x&&p[1]===runningMoved.y),'key release must persist exact position before any page lifecycle event');
  await call('Page.reload',{ignoreCache:true});await firstAt(runningMoved,0);
  const savedClock=env.WORLD_CLOCK.fetch().json();
  const t=await savedClock;

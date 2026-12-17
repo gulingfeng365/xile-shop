@@ -1914,7 +1914,7 @@ function joystick(e){
 }
 stickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
 stickEl.onpointermove=joystick;
-stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer)release()};
+stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};
 // Follow the resident's route, without moving the resident to the player.
 let watching=null,nextWalk=0,autoWalk=false,watchedRoom;
 function watchResident(p){
@@ -2171,7 +2171,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape')stop()
 });
 addEventListener('keyup',e=>{
- down.delete(e.code);
+ if(down.delete(e.code)&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))rememberStreetView(true);
  if(stickPointer===null&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code))leverChoice=''
 });
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
@@ -2185,8 +2185,8 @@ let lastTrainFrame=0;
 // payload, game transaction, interior entrance or transport state is restored.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
-let visualChanged=false,visualScope=null,lastSafeStreet=null;
-function resumeStreetView(flush=false){
+let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
+function resumeStreetView(){
  if(!visualReturn||!world)return;
  const scope=society?.visualReturnScope()??null;
  const data=society?.tradeSnapshot();
@@ -2194,24 +2194,30 @@ function resumeStreetView(flush=false){
  const stable=!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!data?.me?.incident&&
   !data?.me?.tram&&!inCustody(data?.me?.armory?.case);
  if(!pristine||!stable||path.length||down.size)visualChanged=true;
- // Hiding a newly loaded page must not consume its one restore before paint.
- if(flush&&scope!==visualScope)return;
  const candidate=visualReturn.observe(scope);
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
- if(candidate&&stable&&!visualChanged&&!flush){
+ if(candidate&&stable&&!visualChanged){
   x=candidate.x;y=candidate.y;lastPaint='';
   visualChanged=true;destinations();refresh();
  }
- if(!scope||inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
- if(stable&&visualChanged){
-  const a=Math.round(x),b=Math.round(y);
-  if(walkable(a,b,0))lastSafeStreet={x:a,y:b};
+}
+// Capture the latest physics position, not the preceding frame. Force the
+// final checkpoint at movement end so a reload need not deliver pagehide.
+function rememberStreetView(force=false){
+ if(!visualReturn||!world||!visualScope||society?.visualReturnScope()!==visualScope)return;
+ const data=society.tradeSnapshot();
+ if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
+ const stable=!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!data?.me?.tram;
+ if(!stable){if(force&&lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,true);return}
+ if(visualChanged){
+  // Rounded HUD coordinates may cross the wall inset even though physics did not.
+  if(walkable(x,y,0))lastSafeStreet={x,y};
  }
- if(lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,flush)
+ if(lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,force)
 }
 if(visualReturn){
- addEventListener('pagehide',()=>resumeStreetView(true));
- document.addEventListener('visibilitychange',()=>{if(document.hidden)resumeStreetView(true)});
+ addEventListener('pagehide',()=>rememberStreetView(true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberStreetView(true)});
 }
 function frame(t){
  // Paint the owner map only after its authoritative clock/admission is known.
@@ -2262,6 +2268,8 @@ function frame(t){
    for(let n=0;n<count;n++)update(elapsed/count)
   }
   last=t;
+  rememberStreetView(previousStreetMovement&&!wasMoving);
+  previousStreetMovement=wasMoving;
   stride=society?.exert(exerting&&wasMoving);
   const meter=$('breath');
   meter.hidden=!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);

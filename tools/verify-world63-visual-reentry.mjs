@@ -32,6 +32,14 @@ const first=browser();assert.equal(first.observe(a1.visualReturnScope),null);ass
 const reload=await (await own(a)).json();
 assert.deepEqual(browser().observe(reload.visualReturnScope),{x:10,y:11});
 assert.equal(browser().observe(b1.visualReturnScope),null);
+// A valid final physics point can round into the boundary of a building.
+const byWall=visualReturnMemory({storage:()=>({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}),walkable:(x,y)=>x===12&&y<11});
+assert.equal(byWall.observe(b1.visualReturnScope),null);
+assert.equal(byWall.remember(12,10.75,true),true);
+assert.equal(byWall.remember(12,11,true),false);
+const reopened=visualReturnMemory({storage:()=>({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}),walkable:(x,y)=>x===12&&y<11});
+assert.deepEqual(reopened.observe(b1.visualReturnScope),{x:12,y:10.75});
+store.delete('xile.world63.visual-return.v1:'+b1.visualReturnScope);
 const noProfile=browser();
 assert.equal(noProfile.observe(c1.visualReturnScope),null);
 assert.equal(noProfile.remember(12,13,true),true);

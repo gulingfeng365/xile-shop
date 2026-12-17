@@ -1,6 +1,6 @@
 const validScope=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const prefix='xile.world63.visual-return.v1:';
-const coord=n=>Number.isSafeInteger(n)&&n>=0;
+const coord=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
 
 // Scope must come from the authenticated national view. The browser stores
 // only its own last walkable street camera position, not authority or identity.
