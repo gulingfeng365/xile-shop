@@ -58,7 +58,7 @@ const mapText=await map.text();assert.match(mapText,/data-nation="63"/);
 assert.doesNotMatch(mapText,/推荐目的地/);
 assert.match(mapText,/id="trip"/);assert.match(mapText,/id="game"/);
 const css=await request('/world63-assets/city2d.css');assert.equal(css.status,200);
-assert.match(await css.text(),/#routeCard:not\(:has\(> :is\(#trainHud:not\(\[hidden\]\),#transport\.aboard\[open\],#roadStop:not\(\[hidden\]\)\)\)\)\{display:none\}/);
+assert.match(await css.text(),/#routeCard:not\(:has\(> :is\(#transport\.aboard\[open\],#roadStop:not\(\[hidden\]\)\)\)\)\{display:none\}/);
 const check=await request(path);assert.equal(check.status,200);
 const me=await check.json();assert.equal(me.account,null);assert.deepEqual(me.me.bag,{});
 assert.equal(me.calendar.localIso,calendar.localIso);

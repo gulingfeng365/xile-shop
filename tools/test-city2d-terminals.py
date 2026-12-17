@@ -61,6 +61,12 @@ with sync_playwright() as pw:
             if mode=='高铁':
                 hud=page.locator('#trainHud')
                 page.wait_for_selector('#game[data-train]')
+                hud=page.locator('#trainHud')
+                details=hud.locator('#railJourneyOptions')
+                assert not details.is_visible()
+                bounds=page.locator('#game').bounding_box()
+                hit(hud.get_by_role('button',name='选项',exact=True))
+                assert details.is_visible() and page.locator('#game').bounding_box()==bounds
                 # Capture during the ride without blocking any time-sensitive actions.
                 page.evaluate('''()=>{
                     const game=document.querySelector('#game');

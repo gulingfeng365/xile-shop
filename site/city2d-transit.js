@@ -207,6 +207,39 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
+// Railway overlays are non-modal. Collapsing a tray is not a new camera,
+// ride or movement state; it only hides the existing controls.
+export function railJourneyHud(world){
+ const make=(tag,cls,text='')=>{
+  const node=world.ownerDocument.createElement(tag);node.className=cls;node.textContent=text;return node
+ };
+ const hud=make('aside','');hud.id='trainHud';hud.hidden=true;hud.setAttribute('aria-label','当前列车行程');
+ const bar=make('div','railJourneyBar'),number=make('span','railJourneyNumber');
+ bar.setAttribute('role','group');
+ const next=make('span','railJourneyNext'),left=make('span','railJourneyRemaining');
+ const toggle=make('button','railJourneyToggle','选项');toggle.type='button';
+ const tray=make('div','railJourneyTray');tray.id='railJourneyOptions';
+ toggle.setAttribute('aria-controls',tray.id);
+ function expanded(open){
+  tray.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  toggle.textContent=open?'收起':'选项'
+ }
+ toggle.onclick=()=>expanded(tray.hidden);
+ hud.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!tray.hidden){
+   e.preventDefault();e.stopPropagation();expanded(false);toggle.focus({preventScroll:true})
+  }
+ });
+ bar.append(number,next,left,toggle);hud.append(bar,tray);world.append(hud);expanded(false);
+ return {element:hud,show(panel,{name,to,remaining}){
+  number.textContent=name;next.textContent=to;next.title='下一站：'+to;
+  left.textContent='剩 '+remaining+' 站';
+  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent);
+  tray.replaceChildren(panel);tray.scrollTop=0;expanded(false);hud.hidden=false
+ },hide(){
+  expanded(false);hud.hidden=true
+ }};
+}
 export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -223,11 +256,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  }
  let bearing=0,flightHud;
  const world=document.getElementById('game').parentElement;
- const hud=document.createElement('aside');
- hud.id='trainHud';hud.hidden=true;
+ const railHud=railJourneyHud(world),hud=railHud.element;
  const game=document.getElementById('game');
  const dock=document.getElementById('routeCard');
- dock.append(hud);
  let turnRail;
  document.addEventListener('keydown',e=>{
   if(!turnRail||game.dataset.cabin||document.querySelector('dialog:modal')||!['q','c','x','ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -546,14 +577,15 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   let start=metroRide?metroRide.depart/50:clock()+wait*1000,route;
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
-  note((line.mode==='高铁'?line.name+' · ':'')+leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
+  if(!railRide)note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
+  if(railRide)progress.setAttribute('aria-label','到下一站的行程进度');
   // Boarding replaces the modal planner with a non-modal journey card.
   // Keep the walking map, pocket, phone and normal action sheet interactive.
   finderBack(null);
   if(dialog.open)dialog.close();
   const restore=passenger(leg);
-  dock.classList.add('journey');
+  if(!railRide)dock.classList.add('journey');
   if(national&&line.mode==='航空'){
    flightHud=add(world,'div','');flightHud.id='flightHud';
    world.classList.add('flying');
@@ -573,7 +605,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(railRide){
    const alignment=railAxes.find(r=>r.name===(line.alignment??line.name));
    route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,ordinary,focus:0};
-   hud.append(panel);hud.hidden=false;panel.scrollTop=0;
+   railHud.show(panel,{name:line.name,to:leg.to,remaining:trip.length});
    const left=btn(panel,'↶',()=>turnRail(bearing-1));
    const turn=btn(panel,'',()=>turnRail(0));
    const right=btn(panel,'↷',()=>turnRail(bearing+1));
@@ -608,7 +640,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     if(!scene.isConnected)return;
     if(r?.error){
      finishing=true;cancelAnimationFrame(frame);
-     hud.hidden=true;dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
+     railHud.hide();dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
      leave();trip=null;arrive(stops.get(leg.from),line.mode);
      return
     }
@@ -678,7 +710,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     }
    }
    if(!hud.hidden){
-    hud.hidden=true;dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
+    railHud.hide();dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
 
    }
 
