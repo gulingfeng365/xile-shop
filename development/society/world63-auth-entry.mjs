@@ -9,7 +9,6 @@ import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 
 const root='/world63-assets/';
-const frame='/city2d-world-transit-panel.html';
 const sessionCookie='__Host-xile_session=';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
  'Vary':'Cookie','Referrer-Policy':'no-referrer'};
@@ -88,9 +87,9 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const page=url.pathname==='/open-world';
    const path=page?'/open-world.html':url.pathname.startsWith(root)?'/'+url.pathname.slice(root.length):'';
    const packed=path&&assets.get(path);
-   if(!packed||(!page&&path.endsWith('.html')&&path!==frame))return new Response(null,{status:404,headers});
+   if(!packed||(!page&&path.endsWith('.html')))return new Response(null,{status:404,headers});
    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
-   if(page||path===frame){
+   if(page){
     try{
      const user=await authorizeWorld63(request,env);
      if(typeof user!=='string')return user;
@@ -99,8 +98,8 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
    const same=url.origin;
-   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${ownerCommunications?' '+same+'/api/world/npc':''}`:`${same}/api/world/clock ${same}/api/world/transit`;
-   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src ${page?same+root+frame.slice(1):"'none'"}; frame-ancestors ${path===frame?"'self'":"'none'"}; base-uri 'none'; form-action 'none'`;
+   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${ownerCommunications?' '+same+'/api/world/npc':''}`:"'none'";
+   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    const body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
    return new Response(body,{headers:{...headers,'Content-Security-Policy':csp,

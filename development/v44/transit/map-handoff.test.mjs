@@ -204,24 +204,21 @@ test('only the owner panel offers writes against the verified existing transit s
  assert.equal(admitted.confirmations(),1);
 });
 
-test('the compiled frame is mutable only in the owner rollout, not in auth-readonly or fixture builds',async()=>{
+test('no 63-city bundle ships the retired local station feature',async()=>{
  const {execFileSync}=await import('node:child_process');
  const {fileURLToPath}=await import('node:url');
  const {gunzipSync}=await import('node:zlib');
  const build=fileURLToPath(new URL('../../../tools/build-city2d-worker.py',import.meta.url));
  for(const flag of ['--world63-owner-rollout','--world63-auth-readonly','--world63-play-fixture']){
-  const output=execFileSync('python',[build,flag],{encoding:'utf8',maxBuffer:1200000});
+  const output=execFileSync('python',[build,flag],{encoding:'utf8',maxBuffer:4000000});
   const files=JSON.parse(output.split('\n',1)[0].slice('const files = '.length,-1));
-  const frame=gunzipSync(Buffer.from(files['/city2d-world-transit-panel.html'],'base64')).toString();
-  const client=gunzipSync(Buffer.from(files['/city2d-world-transit-client.js'],'base64')).toString();
-  if(flag==='--world63-owner-rollout'){
-   assert.match(frame,/<body data-city2d-transit data-world63-owner-transit>/);
-   assert.doesNotMatch(frame,/data-world63-auth-readonly/);
-  }else{
-   assert.match(frame,/<body data-city2d-transit data-world63-auth-readonly>/);
-   assert.doesNotMatch(frame,/data-world63-owner-transit/);
+  assert.ok(files['/city2d-transit.js'],flag);
+  assert.ok(files['/city2d.js'],flag);
+  for(const [name,bytes] of Object.entries(files)){
+   assert.doesNotMatch(name,/world-transit|^\/transit\./,flag);
+   const code=gunzipSync(Buffer.from(bytes,'base64')).toString();
+   assert.doesNotMatch(code,/\/api\/world\/transit|['"]\/transit['"]|fourStationPilot|worldTransit|四站班表/,
+    flag+' '+name);
   }
-  assert.match(client,/const api='\/api\/world\/transit'/);
-  assert.doesNotMatch(frame,/href="\/transit"|src="\/transit/);
  }
 });

@@ -957,7 +957,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
      (result.paused?' · 世界已暂停':'');
     renderWorldCalendar(status,result.calendar);
-    notice.textContent=world63OwnerPlay?'注册与建档都在官网账户完成。此处只显示正式状态，不会创建第二个账号。':'可查看地图和四站班表。本页没有为你创建存档，也没有搬入试玩资产。';
+    notice.textContent=world63OwnerPlay?'注册与建档都在官网账户完成。此处只显示正式状态，不会创建第二个账号。':'可浏览地图和出行线路。本页没有为你创建存档，也没有搬入试玩资产。';
     if(dialog.open)render();
     return result;
    }

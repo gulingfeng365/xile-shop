@@ -81,7 +81,7 @@ test('fixture only accepts loopback, nationally compiled routes and the official
   const other=await (await request(f,api,{issued:second})).json();
   assert.equal(other.account.deposit,2000);
   assert.deepEqual(other.me.bag,{});
-  assert.equal((await request(f,'/api/world/transit',{issued})).status,503);
+  assert.equal((await request(f,'/api/world/transit',{issued})).status,404);
   assert.equal((await request(f,'/api/world/transit',{issued,body:{op:'reserve'}})).status,404);
 
   const frozen=await login(paused);

@@ -11,7 +11,7 @@ const source=()=>execFileSync('python',[
  fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url)),'--world63-auth-readonly'
 ],{encoding:'utf8'});
 
-test('authenticated 63-city package resolves isolated map/frame assets and rejects mutations',async()=>{
+test('authenticated 63-city package resolves isolated map assets and rejects legacy routes and mutations',async()=>{
  const generated=source();
  assert.equal(generated,source());
  const files=JSON.parse(generated.split('\n')[0].slice(14,-1));
@@ -59,18 +59,17 @@ test('authenticated 63-city package resolves isolated map/frame assets and rejec
   assert.doesNotMatch(html,/data-static-map/);
   assert.match(html,/src="\/world63-assets\/city2d\.js\?v=w63r1"/);
 
+  assert.match(page.headers.get('content-security-policy'),/frame-src 'none'; frame-ancestors 'none'/);
+  assert.doesNotMatch(html,/worldTransit|四站班表/);
   const map=await get('/world63-assets/city2d.js?v=w63r1','');
-  assert.match(await map.text(),/frame.src='\/world63-assets\/city2d-world-transit-panel\.html\?v=w63r1'/);
-  const frame='/world63-assets/city2d-world-transit-panel.html?v=w63r1';
-  assert.equal((await get(frame,'')).status,401);
-  const panel=await get(frame);
-  assert.equal(panel.status,200);
-  assert.match(panel.headers.get('content-security-policy'),/connect-src https:\/\/isolated-world63.invalid\/api\/world\/clock https:\/\/isolated-world63.invalid\/api\/world\/transit;/);
-  assert.match(panel.headers.get('content-security-policy'),/frame-ancestors 'self'/);
-  const markup=await panel.text();
-  assert.match(markup,/src="\/world63-assets\/city2d-world-transit-client\.js\?v=w63r1"/);
-  assert.match(markup,/href="\/world63-assets\/city2d-world-transit-style\.css\?v=w63r1"/);
-  assert.match(markup,/data-city2d-transit data-world63-auth-readonly/);
+  const runtime=await map.text();
+  assert.doesNotMatch(runtime,/\/api\/world\/transit|['"]\/transit['"]|fourStationPilot|worldTransit/);
+  assert.match(runtime,/openTransit/);
+  for(const path of ['/world63-assets/city2d-world-transit-panel.html',
+   '/world63-assets/city2d-world-transit-client.js','/world63-assets/city2d-world-transit-style.css']){
+   assert.equal((await get(path,'')).status,404,path);
+   assert.equal((await get(path)).status,404,path);
+  }
   for(const asset of Object.keys(files).filter(n=>!n.endsWith('.html'))){
    const response=await get('/world63-assets'+asset+'?v=w63r1','');
    assert.equal(response.status,200,asset);

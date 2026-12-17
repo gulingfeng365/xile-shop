@@ -82,6 +82,11 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.match(html,/<button id="npcOpen" hidden [^>]* disabled>/);
   assert.equal((await req('/api/world/npc?uid=NPC-150')).status,404); // official Pages route is not proxied by the map package
   assert.match(html,/\/world63-assets\/city2d.js\?v=w63owner1/);
+  assert.match(page.headers.get('content-security-policy'),/frame-src 'none'; frame-ancestors 'none'/);
+  assert.doesNotMatch(html,/worldTransit|四站班表/);
+  for(const p of ['/world63-assets/city2d-world-transit-panel.html','/world63-assets/city2d-world-transit-client.js',
+   '/world63-assets/city2d-world-transit-style.css','/transit','/api/world/transit?from=nw'])
+   assert.equal((await req(p)).status,404,p);
 
   const state=create(start);
   act(state,owner.id,{type:'shop',firm:6,price:18}); // actor shape prepared by fixture, not by GET

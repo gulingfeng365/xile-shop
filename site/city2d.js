@@ -194,7 +194,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>$('worldTransitDialog').open||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
+const paused=()=>$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -382,7 +382,7 @@ function dialogAt(id){
     school:['校门外的银杏叶落了一地。公告栏目前没有开放报名的活动。'],
     home:['推开这扇门，回家看看。','/home','前往我的家 ↗'],
     bank:['开户、存取款和信用卡业务请到原耽银行办理。','/bank','进入原耽银行 ↗'],
-    bus:['选择本地图的免费巴士站点，或查看正式交通信息。','/transit','查看交通信息 ↗'],
+    bus:['在地图内选择公交站点和换乘路线。'],
     shelf:['挑选商品或查看最新价格。','/shop#shop','逛超市 ↗']
   }[bus?'bus':id]||[world.venues.get(id)?.site?'工地已经围起，竣工后可进入。':'沿着木桥与风铃亭之间的湖岸散步。'];
   $('rides').replaceChildren();
@@ -2778,25 +2778,6 @@ $('mobility').onclick=()=>{
   if(car){setCar(false);if(car)return}
   stop();clearInput();openTransit()
 };
-// Explicit pilot switch; the 63-city route planner does not sell these four-station tickets.
-if(world63ReadOnly||world63ScopedPlay||new URLSearchParams(location.search).get('fourStationPilot')==='1'){
- const entry=$('worldTransitOpen'),dialog=$('worldTransitDialog'),frame=$('worldTransitFrame');
- function openFourStations(){
-  if(dialog.open||passage||cab||bridgeRide)return;
-  if(car){setCar(false);if(car)return}
-  stop();clearInput();
-  if($('transport').open)$('transport').close();
-  frame.src='/city2d-world-transit-panel.html?v=r78';
-  dialog.showModal();
- }
- entry.hidden=false;
- entry.onclick=openFourStations;
- dialog.addEventListener('close',()=>frame.removeAttribute('src'));
- $('visit').addEventListener('click',event=>{
-  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||$('visit').getAttribute('href')!=='/transit')return;
-  event.preventDefault();modal.close();openFourStations();
- });
-}
 function visit(index,city){
   bridgeRide=null;delete canvas.dataset.height;
   const [name,i,j]=city?[cityNames[city.city]??city.name,city.i,city.j]:districts[index];

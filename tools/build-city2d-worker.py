@@ -12,7 +12,7 @@ parser.add_argument('--integrated', action='store_true',
 parser.add_argument('--national-route-candidate', action='store_true',
                     help='enable the 63-city shell in the integrated candidate only; does not deploy')
 parser.add_argument('--world63-auth-readonly', action='store_true',
-                    help='package an isolated, authenticated 63-city surface and its ticket frame')
+                    help='package an isolated, authenticated 63-city surface')
 parser.add_argument('--world63-play-fixture', action='store_true',
                     help='emit a localhost-only in-memory playable 63-city fixture')
 parser.add_argument('--world63-owner-rollout', action='store_true',
@@ -31,13 +31,9 @@ if args.national_route_candidate and not integrated:
     parser.error('--national-route-candidate requires the shared-world integrated entry')
 
 site = Path(__file__).resolve().parents[1] / 'site'
-# Aliases keep the in-map frame and its UI dependencies inside the versioned
-# City2D worker, independent of the retired standalone /transit page.
-MAP_ALIASES = {'transit.js':'city2d-world-transit-client.js',
-               'transit.css':'city2d-world-transit-style.css'}
 assets = {}
 for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
-             'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-vehicles.js','city2d-pocket.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-society.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs','city2d-world-transit-panel.html','transit.js','transit.css'):
+             'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-vehicles.js','city2d-pocket.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-society.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
@@ -61,13 +57,6 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
             content = content.replace('喜乐.shop</span>', '全国地图 · 只读，不保存地图内操作</span>', 1)
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
-        elif name == 'city2d-world-transit-panel.html':
-            # Only the authorised owner package can request official booking.
-            # The original transit API still admits writes and owns all data.
-            marker = 'data-world63-owner-transit' if args.world63_owner_rollout else 'data-world63-auth-readonly'
-            if content.count('data-city2d-transit>') != 1:
-                raise ValueError('Four-station panel body marker changed')
-            content = content.replace('data-city2d-transit>', f'data-city2d-transit {marker}>',1)
         if scoped_play:
             content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner1')
             if name == 'open-world.html':
@@ -104,7 +93,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
                 if args.world63_owner_rollout:
                     content += '\nbody[data-world63-owner-play] :is(#world63PhoneLink,#world63NpcLink,#npcOpen)[hidden]{display:none!important}\n'
     encoded = gzip.compress(content.encode(), mtime=0)
-    assets['/' + MAP_ALIASES.get(name, name.replace('city-lab-', 'city2d-'))] = base64.b64encode(encoded).decode()
+    assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():
     if not asset.endswith(('.js', '.mjs')):
         continue

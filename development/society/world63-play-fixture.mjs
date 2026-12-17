@@ -6,7 +6,6 @@ import {guest,sandbox} from './preview.mjs';
 
 const root='/world63-assets/', api='/api/world/world63/society';
 const cookie='__Host-xile_session=';
-const frame='/city2d-world-transit-panel.html';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie'};
 const reply=(error,status)=>Response.json({error},{status,headers});
 const loopback=/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/;
@@ -44,21 +43,20 @@ export function world63PlayFixture(files,{origin,paused=false}={}){
     return result
    }
    if(url.pathname==='/api/world/clock'&&request.method==='GET')return Response.json(clock(),{headers});
-   if(url.pathname==='/api/world/transit'&&request.method==='GET')return reply('本地试玩不连接正式四站余位。',503);
    const page=url.pathname==='/open-world';
    const path=page?'/open-world.html':url.pathname.startsWith(root)?'/'+url.pathname.slice(root.length):'';
    const asset=path&&assets.get(path);
-   if(!asset||(!page&&path.endsWith('.html')&&path!==frame))return reply('未找到本地试玩路径。',404);
+   if(!asset||(!page&&path.endsWith('.html')))return reply('未找到本地试玩路径。',404);
    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
-   if(page||path===frame){
+   if(page){
     const token=request.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(cookie))?.slice(cookie.length);
     const session=token&&await XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
      .bind(await hash(token),new Date().toISOString()).first();
     if(!session)return reply('请先登录本地试玩。',401)
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
-   const connect=page?`${origin}${api} ${origin}${api}/presence`:`${origin}/api/world/clock ${origin}/api/world/transit`;
-   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src ${page?origin+root+frame.slice(1):"'none'"}; frame-ancestors ${path===frame?"'self'":"'none'"}; base-uri 'none'; form-action 'none'`;
+   const connect=page?`${origin}${api} ${origin}${api}/presence`:"'none'";
+   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(asset),c=>c.charCodeAt(0));
    return new Response(request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip')),
     {headers:{...headers,'Content-Type':mime+'; charset=utf-8','Content-Security-Policy':csp,

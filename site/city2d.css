@@ -526,7 +526,3 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
 #dutySignal button{background:#fff5ce;color:#15473e;min-height:34px;min-width:40px;font-size:13px;padding:4px}
 @media(max-width:375px){#dutySignal output{white-space:normal;font-size:11px}}
 
-#worldTransitOpen:not([hidden]){margin:0 0 8px}
-#worldTransitDialog{width:min(700px,calc(100vw - 24px));padding:0;max-height:92dvh;border:1px solid #ae9677;border-radius:16px;background:#163e36}
-#worldTransitDialog form{display:flex;justify-content:flex-end;padding:4px 8px}
-#worldTransitFrame{display:block;width:100%;height:min(80dvh,740px);border:0}
