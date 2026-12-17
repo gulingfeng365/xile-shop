@@ -24,7 +24,7 @@ import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
-import {createOwnerEquipmentRead,createOwnerEquipmentLease} from './city2d-owner-equipment-refresh.js';
+import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
@@ -1056,7 +1056,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    visualReturnScope=null;npcAgeOrigin=null;ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
+    visualReturnScope=null;npcAgeOrigin=null;
+    // A stale shared GET cannot cancel a newer foreground authorization.
+    if(issuedGearEpoch===ownerLease.epoch()){
+     ownerLease.suspend();ownerEquipmentLastRead=-Infinity
+    }
     if(!admissionReceived||!boardingIssue)boardingIssue=departureIssue(503);
     ambientRoadClock.observe(null,0);
    }
@@ -1101,16 +1105,28 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
   return ownerEquipmentRead.request();
  }
- if(world63OwnerPlay)document.addEventListener('visibilitychange',()=>{
-  ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
-  if(document.hidden||!ownerLease.intended()&&!ownerEquipSeen)return;
-  const old=ownerLease.epoch();
-  refreshOwnerEquipment(true).then(()=>{
-   // A request started before visibility changed may have been coalesced.
-   if(!document.hidden&&(ownerLease.intended()||ownerEquipSeen)&&!ownerLease.valid()&&old<=ownerLease.epoch())
-    void refreshOwnerEquipment(true)
+ const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
+  read:()=>fetch(endpoint,{cache:'no-store',credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}}),
+  observed:(valid,code)=>{
+   ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
+   if(code===401||code===403){
+    sessionRejected=true;visualReturnScope=null;showCommunications(false)
+   }
+  }});
+ if(world63OwnerPlay){
+  document.addEventListener('visibilitychange',()=>{
+   ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
+   if(document.hidden)return;
+   if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
+    if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
+   });
+   else if(ownerEquipSeen)void refreshOwnerEquipment(true)
+  });
+  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
+  window.addEventListener('pageshow',e=>{
+   if(e.persisted&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
- });
+ }
  function flushPending(){
   if(busy||strideSync.pump(true))return;
   if(queued){const next=queued;queued=null;next.resolve(sync(next.command));return}
