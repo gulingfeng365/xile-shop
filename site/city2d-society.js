@@ -19,7 +19,7 @@ import {challenges,createEffortDisplay} from './city2d-body.js';
 import {incidentDialog} from './city2d-incident.js';
 import {groups} from './city2d-catalog.js';
 import {automobile} from './city2d-vehicles.js';
-import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan} from './city2d-fleet.js';
+import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan,parseFleetPlate} from './city2d-fleet.js';
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
@@ -338,7 +338,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    const [name,,,,,seats,boxes]=fleet[car.model];
    const rental=!!car.rentedUntil,expired=car.rentedUntil<=data.now,insurance=car.insuredUntil<=data.now;
-   const intro=card(car.plate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
+   const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
+   const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
    displayCar(intro,car.model);
    if(rental)el(intro,'p',expired?'租期结束，结清订单后请还车':'日租 · 剩余约 '+Math.ceil((car.rentedUntil-data.now)/50000)+' 秒，不自动续租');
    else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
