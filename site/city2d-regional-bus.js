@@ -61,22 +61,69 @@ function* regionalWork(world,spec){
  return route?.stations?.every(p=>Math.hypot(p.footX-p.doorX,p.footY-p.doorY)<44)?route:null;
 }
 
-// One cached physical circuit and one bounded compiler per map viewer.
+// One visible circuit and three off-camera planning candidates per map viewer.
 // Its selected vehicle is still driven by the shared canonical time phase;
 // selection and local geometry validation never advance the timetable.
 export function regionalCityBuses({specs,make=interlinedCityBus}){
- let candidate=null,service=null,scene=null;
+ let candidate=null,service=null,scene=null,revision,shortlist=[];
+ const cache=new Map();
+ const scope=world=>{
+  const stamp=world?.busGroundRevision?.()??0;
+  if(scene!==world||stamp!==revision){
+   scene=world;revision=stamp;candidate=null;service=null;shortlist=[];cache.clear()
+  }
+ };
+ const adapter=spec=>{
+  if(!cache.has(spec.key)){
+   const keep=new Set([candidate?.key,...shortlist.map(s=>s.key)]);
+   while(cache.size>=4){
+    const oldest=[...cache.keys()].find(key=>!keep.has(key));
+    if(!oldest)break;
+    cache.delete(oldest)
+   }
+   cache.set(spec.key,make({specs:[spec],vehicleId:spec.key+':vehicle',work:regionalWork}))
+  }
+  return cache.get(spec.key)
+ };
+ const center=s=>({x:(s.bounds.west+s.bounds.east)/2,y:(s.bounds.north+s.bounds.south)/2});
+ const boxDistance=(s,p)=>Math.hypot(Math.max(0,s.bounds.west-p.x,p.x-s.bounds.east),
+                                      Math.max(0,s.bounds.north-p.y,p.y-s.bounds.south));
  function select(world,x,y){
+  scope(world);
   if(scene===world&&candidate&&near(candidate,x,y,1900))return;
   const chosen=world&&Number.isFinite(x)&&Number.isFinite(y)?specs.filter(s=>near(s,x,y,1200))
    .sort((a,b)=>distance(a,x,y)-distance(b,x,y)||(a.key<b.key?-1:a.key>b.key?1:0))[0]:null;
   if(scene===world&&chosen===candidate)return;
-  scene=world;candidate=chosen;service=chosen?make({specs:[chosen],vehicleId:chosen.key+':vehicle',work:regionalWork}):null;
+  scene=world;candidate=chosen;service=chosen?adapter(chosen):null;
  }
- const valid=world=>scene===world&&service;
+ const valid=world=>{scope(world);return service};
  return {
   pump(world,p){select(world,p.x,p.y);return service?.pump(world,p)??0},
   state(world,x,y){select(world,x,y);return service?.state(world,x,y)??'out-of-area'},
+  planningServices(world,{from,to,accessUnits}={}){
+   scope(world);
+   if(!world||![from?.x,from?.y,to?.x,to?.y,accessUnits].every(Number.isFinite)||accessUnits<=0){
+    shortlist=[];return []
+   }
+   shortlist=specs.filter(s=>boxDistance(s,from)<=Math.min(accessUnits,12000))
+    .sort((a,b)=>boxDistance(a,from)+boxDistance(a,to)-boxDistance(b,from)-boxDistance(b,to)||
+      distance(a,from.x,from.y)-distance(b,from.x,from.y)||a.key.localeCompare(b.key)).slice(0,3);
+   return shortlist.flatMap(s=>cache.get(s.key)?.services(world)??[])
+  },
+  planningPending(world){
+   scope(world);
+   return shortlist.some(s=>{const {x,y}=center(s);return !cache.has(s.key)||cache.get(s.key).state(world,x,y)==='validating'})
+  },
+  pumpPlanning(world){
+   scope(world);
+   for(const s of shortlist){
+    const at=center(s),a=adapter(s);
+    if(a.state(world,at.x,at.y)!=='validating')continue;
+    a.pump(world,{...at,budgetMs:3,maxSteps:128});
+    return a.state(world,at.x,at.y)!=='validating'
+   }
+   return false
+  },
   services(world){return valid(world)?service.services(world):[]},
   nearby(world,t,x,y){return valid(world)?service.nearby(world,t,x,y):[]},
   at(world,t,key){return valid(world)&&candidate.key===key?service.at(world,t,key):null},

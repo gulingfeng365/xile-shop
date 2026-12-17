@@ -65,3 +65,31 @@ test('Regional release policy validates the first circuit per distinct city; ext
   }
  }
 });
+
+test('off-camera planner certifies physical service once and uses the same real vehicle at the curb',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const s=northeastCivicBusSpecs[0];
+ const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
+ let constructed=0;
+ const registry=regionalCityBuses({specs:northeastCivicBusSpecs,make:cfg=>{
+  constructed++;return interlinedCityBus({...cfg,now:()=>0});
+ }});
+ const from={x:s.bounds.west-1300,y:(s.bounds.north+s.bounds.south)/2},to={x:s.bounds.east,y:s.bounds.south};
+ const query={from,to,accessUnits:3600};
+ assert.equal(registry.state(w,from.x,from.y),'out-of-area');
+ assert.deepEqual(registry.services(w),[]);
+ assert.deepEqual(registry.planningServices(w,query),[]);
+ assert.equal(registry.planningPending(w),true);
+ for(let n=0;n<600&&registry.planningPending(w);n++)registry.pumpPlanning(w);
+ const legs=registry.planningServices(w,query);
+ assert.equal(legs.length,2);assert.equal(legs[0].line.route,s.key);
+ assert.equal(registry.at(w,0,s.key),null,'never render/call a vehicle that is off camera');
+ const actual=compilePhysicalBus(w,s),curb=actual.stations[0];
+ assert.equal(registry.state(w,curb.footX,curb.footY),'operating');
+ assert.equal(constructed,1,'local renderer reuses the certified timetable');
+ const t=registry.nextArrival(w,100,s.key,legs[0].from);
+ const vehicle=registry.at(w,t,s.key);
+ assert.equal(vehicle.vehicleId,s.key+':vehicle');
+ assert.equal(vehicle.atStop,legs[0].from);
+ assert.ok(vehicle.stopped&&Math.hypot(vehicle.footX-vehicle.doorX,vehicle.footY-vehicle.doorY)<44);
+ assert.ok(registry.nearby(w,t,curb.footX,curb.footY).some(v=>v.vehicleId===vehicle.vehicleId));
+});

@@ -2413,8 +2413,10 @@ function frame(t){
    qingheBus.pump(world,{x,y});serviceChanged=qingheBus.state(world,x,y)!==qingheBefore;
   }else if(regionalBefore==='validating'){
    regionalBus.pump(world,{x,y});serviceChanged=regionalBus.state(world,x,y)!==regionalBefore;
+  }else if(tripApproval.open&&regionalBus.planningPending(world)){
+   regionalBus.pumpPlanning(world)&&refreshTripPlanning?.();
   }else serviceChanged=apricotLocal.pump(world,{x,y});
-  if(serviceChanged)openTransit.refreshPhysicalServices?.();
+  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.()}
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
  transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
@@ -3818,10 +3820,13 @@ const newLongWalkingBudget=()=>{
  return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,spend:()=>remaining-->0})
 };
 const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
-const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,()=>({
- services:silverService.services(),
+let refreshTripPlanning=null;
+const regionalPlanningAccess=12000;
+const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
+ services:[...new Map([...silverService.services(),...regionalBus.planningServices(world,modes?.has('公交')?
+  {from,to:destination,accessUnits:regionalPlanningAccess}:undefined)].map(l=>[JSON.stringify([l.from,l.to,l.line.route]),l])).values()],
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
- verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),maxBoardings:3
+ verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),verifiedLongAccess:true,maxBoardings:3
 }));
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
@@ -3831,6 +3836,12 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked'),p=>p.value));
  let preview=tripPlanner.sample(destination,chosen);
  function describe(plan,changed=false){
+  const pending=regionalBus.planningPending(world);
+  if(pending&&!['bus','bus-partial'].includes(plan.kind)){
+   tripConfirm.hidden=true;tripWalkInstead.hidden=true;
+   tripSummary.textContent='正在核对附近已登记公交的车道和停靠点…';
+   return;
+  }
   const noRoute=plan.kind==='unavailable';
   tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
   tripWalkInstead.onclick=()=>{
@@ -3854,6 +3865,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
   (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。')
  }
+ refreshTripPlanning=()=>{
+  if(!tripApproval.open||!canPlanAtFeet())return;
+  preview=tripPlanner.sample(destination,chosen);
+  describe(preview.plan);
+ };
  describe(preview.plan);
  tripConfirm.onclick=()=>{
   if(!canPlanAtFeet()){tripApproval.close();tell('当前位置不能开始自动出行，请先回到街上。');return}
@@ -3875,10 +3891,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(!platform)return;
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
   autoTrip={state:'approach',origin:fresh.from,destination,partial,longEgress:plan.longEgress,walkCandidate:plan.walkCandidate,index:0,legs,leg:legs[0]};
-  startAutoWalk({name:plan.from,...platform},true);
+  startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
  };
  if(!tripApproval.open)tripApproval.showModal();
 }
+tripApproval.addEventListener('close',()=>{refreshTripPlanning=null;regionalBus.planningServices(world)});
 const openTransit=transport({
  streetBus:world63OwnerPlay?silverService:null,
  navigateBusDestination:station=>{

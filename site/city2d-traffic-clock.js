@@ -106,7 +106,7 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
 // boarding, transfer, and final walk must have its own actual foot path.
 // Limits bound the local search and never turn a disconnected trip into a ride.
 export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
- maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3,verifiedLongWalking=null}){
+ maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3,verifiedLongWalking=null,verifiedLongAccess=false}){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!point(from)||!point(destination))return {kind:'unavailable'};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -152,9 +152,26 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   if(score>=(keep.get(key)??Infinity)||score>=bestScore())return;
   keep.set(key,score);queue.push({path:[...path,segment],walk,score,key});
  }
- for(const segment of routes){
+ const accessResolved=[];
+ const accessLowerBound=seg=>gap(from,seg.start)+gap(seg.end,destination);
+ const walkingLimit=Number.isFinite(direct)?direct:straight;
+ for(const segment of routes.sort((a,b)=>accessLowerBound(a)-accessLowerBound(b))){
   const walk=connection(from,segment.start,maxAccess);
-  if(Number.isFinite(walk))push(segment,[],walk,walk+segment.cost)
+  if(Number.isFinite(walk)){push(segment,[],walk,walk+segment.cost);continue}
+  // Expand beyond the old 31 m access cutoff only where a real running
+  // service could lower walking on this trip. No proof means no bus given.
+  const rawAccess=gap(from,segment.start);
+  if(verifiedLongAccess&&rawAccess>maxAccess&&accessLowerBound(segment)<walkingLimit)
+   accessResolved.push(segment);
+ }
+ const longApproaches=new Set();
+ for(const segment of accessResolved){
+  const key=segment.start.x+','+segment.start.y;
+  if(!longApproaches.has(key)&&longApproaches.size>=4)continue;
+  longApproaches.add(key);
+  const approach=longConnection(from,segment.start);
+  if(approach&&approach.distance+gap(segment.end,destination)<walkingLimit)
+   push({...segment,approach},[],approach.distance,approach.distance+segment.cost);
  }
  let budget=160;
  while(queue.length&&budget-->0){
@@ -188,16 +205,16 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  if(longBus&&(!best||best.kind==='walk')){
   const legs=longBus.path.map(p=>p.leg);
-  return {kind:'bus',...legs[0],legs,longEgress:true,lastWalkDistance:longBus.finalWalk};
+  return {kind:'bus',...legs[0],legs,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk};
  }
  if(best?.kind==='walk')return walkPlan;
  if(!best){
   if(!partial)return {kind:'unavailable'};
   const legs=partial.path.map(p=>p.leg);
-  return {kind:'bus-partial',...legs[0],legs,remaining:partial.remaining,walkCandidate:false}
+  return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,walkCandidate:false}
  }
  const legs=best.path.map(p=>p.leg);
- return {kind:'bus',...legs[0],legs};
+ return {kind:'bus',...legs[0],legs,accessProof:best.path[0].approach};
 }
 export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=750,maxWalk=1700,verifiedLongWalking=null}){
  const point=leg?serves(leg)?floorPoint(leg.from):null:destination;
@@ -215,7 +232,7 @@ export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,
 export function currentTripPlanner(position,options){
  const sample=(destination,modes)=>{
   const raw=position(),from={x:raw?.[0],y:raw?.[1]};
-  const settings=options(),plan=settings.verifiedWalking?planVerifiedPublicTrip:planPhysicalBusTrip;
+  const settings=options(from,destination,modes),plan=settings.verifiedWalking?planVerifiedPublicTrip:planPhysicalBusTrip;
   return {from,plan:plan({...settings,from,destination,modes})}
  };
  const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate,p.longEgress,p.legs?.map(l=>[l.from,l.to,l.line.route])]);
