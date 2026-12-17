@@ -26,6 +26,7 @@ export async function guest(db,deposit=2000){
 }
 if(import.meta.main){
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
+ if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated')env.SOCIETY_OFFICIAL_BACKPACK='isolated';
  if(process.env.SOCIETY_CULTURE==='isolated')env.SOCIETY_CULTURE='isolated';
  if(process.env.SOCIETY_FARM==='isolated')env.SOCIETY_FARM='isolated';
  if(process.env.SOCIETY_WORLD_EVENTS==='isolated'){
@@ -36,7 +37,7 @@ if(import.meta.main){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence'].includes(file)){
+  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;

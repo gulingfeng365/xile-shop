@@ -1,3 +1,4 @@
+import {readOfficialInventory} from './xile-owned-inventory.mjs';
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -1704,18 +1705,7 @@ const NUTRITION_REPLAY_SQL = `SELECT n.request_id, n.product_id, n.quantity, n.f
   WHERE n.user_id = ? AND n.request_id = ? AND s.token_hash = ? AND s.expires_at > ?`;
 
 const NUTRITION_ACTIVE_SESSION_SQL = 'SELECT 1 AS active FROM sessions WHERE user_id = ? AND token_hash = ? AND expires_at > ?';
-const NUTRITION_INVENTORY_SQL = `WITH purchased AS (
-  SELECT i.product_id AS id, MIN(i.product_name) AS name, SUM(i.quantity) AS ordered
-  FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.user_id = ?
-  GROUP BY i.product_id
-), consumed AS (
-  SELECT n.product_id AS id, SUM(n.quantity) AS used FROM nutrition_consumption n
-  WHERE n.user_id = ? GROUP BY n.product_id
-)
-SELECT p.id, p.name, p.ordered AS purchasedQuantity, COALESCE(c.used, 0) AS consumedQuantity,
-  p.ordered - COALESCE(c.used, 0) AS quantity
-FROM purchased p LEFT JOIN consumed c ON p.id = c.id
-WHERE p.ordered > COALESCE(c.used, 0) ORDER BY p.name`;
+
 
 
 function nutritionSnapshot(row) {
@@ -2100,15 +2090,9 @@ async function onRequestGet2({ request, env }) {
     UNION ALL SELECT amount, 'issuance', '最高管理员发行联邦币', created_at FROM currency_issuance WHERE recipient = ?
     UNION ALL SELECT -amount, 'admin_deduction', '管理员没收联邦币：' || reason, created_at FROM wallet_deductions WHERE target_uid = ?
     ORDER BY created_at DESC LIMIT 25`).bind(current.user.id, current.user.id, current.user.id).all();
-  const inventory = await env.XILE_DB.prepare(NUTRITION_INVENTORY_SQL).bind(current.user.id, current.user.id).all();
-  const availableItems = (inventory.results || []).map(item => ({ ...item, nutrition: nutritionRuleFor(item.id) }));
-  const practiceStock = availableItems.find(i=>i.id==='game-practice-round');
-  if(practiceStock){
-    const row=await env.XILE_DB.prepare('SELECT COUNT(*) AS used FROM practice_round_spend WHERE user_id=?').bind(current.user.id).first();
-    practiceStock.consumedQuantity=Number(row?.used)||0;
-    practiceStock.quantity=Math.max(0,practiceStock.purchasedQuantity-practiceStock.consumedQuantity);
-  }
-  return json({ user: current.user, orders: [...map.values()], ledger: ledger.results, inventory: availableItems.filter(i=>i.quantity>0) });
+  const inventory = await readOfficialInventory(env.XILE_DB,current.user.id);
+  const availableItems = inventory.map(item => ({ ...item, nutrition: nutritionRuleFor(item.id) }));
+  return json({ user: current.user, orders: [...map.values()], ledger: ledger.results, inventory: availableItems });
 }
 
 // api/session.js
