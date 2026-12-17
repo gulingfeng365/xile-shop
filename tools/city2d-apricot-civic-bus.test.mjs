@@ -14,7 +14,8 @@ test('approved common period has no shared-curb or body conflict and retains con
  assert.ok(merged);
  assert.ok(Math.abs(merged.period-421285.34788163553)<.02);
  assert.ok(Math.abs(merged.hold-77923.21494599967)<.02);
- const g=civicFeederAt(0,merged);assert.equal(g.atStop,null);
+ const g=civicFeederAt(0,merged);assert.equal(g.atStop,null);assert.equal(g.stopped,true);
+ assert.equal(civicFeederAt(10000,merged).stopped,false);
  const from=civicFeederAt(merged.hold+100,merged);assert.equal(from.atStop,'喜乐市政厅');
  const to=civicFeederAt(from.arrivalPhase+10,merged);assert.equal(to.atStop,'杏花北苑');
  const after=civicFeederAt(merged.period+100,merged);assert.equal(after.atStop,null);

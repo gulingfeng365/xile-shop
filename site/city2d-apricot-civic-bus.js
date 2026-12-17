@@ -21,8 +21,8 @@ export function civicFeederAt(phase,compiled){
  if(!pose)return null;
  pose.cycle=cycle;
  if(q<hold){
-  // Intermediate layover, not a departure event; do not present open doors.
-  pose.stopped=false;pose.atStop=null;pose.doorX=undefined;pose.doorY=undefined;
+  // Unload on arrival, then close for the layover. Neither is a departure.
+  pose.stopped=q<stopMs;pose.atStop=null;pose.doorX=undefined;pose.doorY=undefined;
  }
  const opens=cycle*period-offset+hold;
  pose.arrivalPhase=pose.nextStop===route.stations[1].name?
