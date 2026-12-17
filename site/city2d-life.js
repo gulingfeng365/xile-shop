@@ -88,7 +88,9 @@ export function streetInvite(p,me,now){
  const seed=Math.abs(p.seed),cycle=120*50000;
  const shifted=now+((seed*37)%120)*50000;
  const offset=shifted%cycle;
- const duration=(p.hobby!=null?48:bond?.contact?38:24)*50000;
+ const reliable=bond?.contact&&(me?.reliableStreetContacts?.[p.id]===true||
+   me?.verifiedNeighborRelationships?.[p.id]?.dimensions?.reliability>=6);
+ const duration=((p.hobby!=null?48:bond?.contact?38:24)+(reliable?8:0))*50000;
  if(offset>=duration)return;
  const index=p.hobby??favorite(seed);
  return {index,until:now+duration-offset,line:'一起'+hobbies[index].action+'吗？'}

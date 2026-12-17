@@ -156,9 +156,15 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
   if(integer(previousAppointment)&&previousAppointment>0&&nowAt===undefined){
    const parent=state.worldEventRelay?.events?.findLast(e=>e.actor===actor&&e.kind==='appointment.scheduled'&&
     e.data.resident===resident&&e.data.at===previousAppointment)??archivedAppointment;
-   return appendWorldEvent(state,{...base,
+   const event=appendWorldEvent(state,{...base,
     kind:command.op==='cancelReunion'?'appointment.cancelled':'appointment.kept',
     data:{resident,at:previousAppointment},parentId:parent?.id??null,archivedParent:archivedAppointment});
+   if(event.kind==='appointment.kept'){
+    const directed=state.people[actor].verifiedNeighborRelationships??={};
+    directed[resident]=projectRelationship(directed[resident],{
+     eventId:event.id,from:resident,to:actor,worldMs,kind:'keptCommitment'});
+   }
+   return event;
   }
  }
  // Only publish the new diploma's school ID to the participant's private

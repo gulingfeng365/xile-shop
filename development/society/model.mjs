@@ -671,7 +671,11 @@ export function act(s,id,a,payout,spot,peers=[]){
 function playerView(person){
  const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,offer,...visible}=person;
  if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
- return visible;
+ // The invitation renderer receives only a decision input about this player,
+ // not relationship scores, event IDs or the counterpart's private record.
+ const reliable=Object.fromEntries(Object.entries(privateRelationships??{})
+  .filter(([,r])=>r?.dimensions?.reliability>=6).map(([resident])=>[resident,true]));
+ return Object.keys(reliable).length?{...visible,reliableStreetContacts:reliable}:visible;
 }
 export function view(s,id,focus){
  const me=s.people[id]||person(),workplace=s.firms[me.firm];
