@@ -229,3 +229,9 @@
 顺接内部子代理 [`d18d136`](https://github.com/gulingfeng365/xile-shop/commit/d18d13673b0f8ffce176a35294d22b5b9ba4c649) 并独立跑常规 Node/SQLite 3/3。沿用原出票、占座与票价门槛 SQL，以合成同库测试九折只扣一次、两个座位和票据同时提交，满座/余额不足/过期/中断全部回滚，旧免费票不补扣。正式代码仍把票座与钱包绑定到不同数据库，没有跨库原子结算证据；本轮**未开放实际收费、未批准正式基价、未部署**。八份远端一致，不碰建筑或正式分支。
 
 - `FREEDOM-GEO/RURAL` 后续独立候选 [4ea1276](https://github.com/gulingfeng365/xile-shop/commit/4ea127658b9125209e6ad63d38ad05c4f1152e07)：独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。 只读共享时间；播种窗口、产量、即时天气、地块用途未知。仍保留 GEO 分支，不合入缺少地理底座的生活候选。
+
+## 14:09 接续 · 学习有分学段记录；原创作品可经现有出版社经授权发行
+
+[隔离联合候选 `b09e972`](https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b)（`integration/xl-freedom-coursework-and-publishing`）。在原「学籍与升学」增加成功的到校、复习、图书馆笔记、专业实训记录。本人和孩子分开，升学保留前一学段，不用掌握度猜旧课次，不更改毕业或就业门槛。隔离真实学籍 2/2，原学籍→应聘 1/1；[触屏证据](https://chatgpt.com/library?file_id=libfile_5e0dbf2b85cc819187efa1cc76c347cf&account_id=personal)，刷新仍有一条，另一个桌面账号看不到。
+
+内部文化子代理 [f57b230](https://github.com/gulingfeng365/xile-shop/commit/f57b2306260cedfd473f94d01f9b8db105c684db) 的实质改动合入，SHARK 真实 Worker/SQLite 复验通过。作者兼已登记出版社负责人明示授权，沿用现有 24 元法人费用与一件供应库存出 6 份既有公开版。玩家明确购买 12 元，复验失败回滚、重试一次扣费。作者撤下后停止继续销售但已购买副本仍可阅读；原免费公开阅览入口和手稿隐私保持。[桌面授权](https://chatgpt.com/library?file_id=libfile_57e90e754a0c8191a607d062df775353&account_id=personal)、[触屏购买后撤下再刷新](https://chatgpt.com/library?file_id=libfile_5dc65e2f0ab08191ac32e8753ed0eab2&account_id=personal)。不涉及第三方授权合同、分账稿酬或模拟销量。源码远端回读一致，未修改建筑、未部署。
