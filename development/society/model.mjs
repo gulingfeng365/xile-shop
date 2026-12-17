@@ -20,6 +20,7 @@ import {markets,establishment,employmentTick} from '../../site/city2d-employment
 import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
 import {railAction,metro2Action} from './rail-life.mjs';
+import {busRideView,officialBusRide} from './world63-bus-ride.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
 import {peerExchange,giftView} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
@@ -400,8 +401,12 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
- case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
+ case 'busRide':[delta,message]=officialBusRide(s,p,a,spot,check,authorityClock);break;
+ case 'metro2':
+  if(a.op==='board')check(!busRideView(p).busJourney,'请先确认公交到站');
+  [delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
  case 'railLife':
+  if(a.op==='board')check(!busRideView(p).busJourney,'请先确认公交到站');
   [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
  case 'habit':
   check(!p.tram,'请先结束值乘');
@@ -697,7 +702,8 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {privatePaidShifts,serverDrive,vitals,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,offer,...visible}=person;
+ const {privatePaidShifts,serverDrive,vitals,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,offer,busJourney,busLastArrival,...visible}=person;
+ Object.assign(visible,busRideView(person));
  visible.sceneCondition=sceneCondition(person,worldMs);
  if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
  // The invitation renderer receives only a decision input about this player,

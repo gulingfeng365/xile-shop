@@ -41,6 +41,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
+ if(command?.type==='busRide'&&env[existingWorld63]!==true)throw new RuleError('这里只开放正式公交乘程');
  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
 
  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
@@ -87,6 +88,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
+    if(command.type==='busRide'&&command.op==='board')at=await query(`SELECT p.room,p.x,p.y,
+     json_extract(o.detail,'$.presenceProof.generation') AS generation
+     FROM society_presence p JOIN society_outfits o ON o.actor=p.actor
+     WHERE p.actor=? AND p.vehicle=0 AND p.seen>?
+     AND json_extract(o.detail,'$.presenceProof.room')=p.room
+     AND json_extract(o.detail,'$.presenceProof.x')=p.x AND json_extract(o.detail,'$.presenceProof.y')=p.y
+     AND json_extract(o.detail,'$.presenceProof.seen')=p.seen`,user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
      at=await query(`SELECT p.room,p.x,p.y,json_extract(o.detail,'$.onlineSince') AS onlineSince
