@@ -73,12 +73,14 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:0,receipts:0,positions:0});
   const page=await req('/open-world');
   assert.equal(page.status,200);
-  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack;/);
+  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack https:\/\/world63-owner-test.invalid\/api\/world\/npc;/);
   const html=await page.text();
   assert.match(html,/<body data-world63-owner-play>/);
   assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" hidden>/);
   assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" hidden>/);
-  assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors|\/api\/world\/npc/);
+  assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors/);
+  assert.match(html,/<button id="npcOpen" hidden [^>]* disabled>/);
+  assert.equal((await req('/api/world/npc?uid=NPC-150')).status,404); // official Pages route is not proxied by the map package
   assert.match(html,/\/world63-assets\/city2d.js\?v=w63owner1/);
 
   const state=create(start);

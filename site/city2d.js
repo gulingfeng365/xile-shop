@@ -103,6 +103,7 @@ import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,fi
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
+const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
 const world63ScopedPlay=document.body.matches('[data-world63-fixture-play],[data-world63-owner-play]');
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -3006,6 +3007,7 @@ function setupNpcDialog(){
   const form=$('npcForm'),message=$('npcMessage'),send=$('npcSend'),count=$('npcCount');
   const login=$('npcLogin'),reload=$('npcReload'),endpoint='/api/world/npc';
   const choices=[...$('npcWho').querySelectorAll('button')];
+  const admitted=()=>!world63OwnerPlay||society?.communicationsAllowed()===true;
   let controller,session=0,ready=false,busy=false,recipient=clerk;
   const pending=new Map();
   const text=()=>message.value.normalize('NFC').replace(/\s+/gu,' ').trim();
@@ -3017,7 +3019,7 @@ function setupNpcDialog(){
     message.readOnly=busy;
     message.setAttribute('aria-invalid',String(n>240));
     count.style.color=n>240?'#a1371b':'';
-    send.disabled=!ready||busy||!n||n>240;
+    send.disabled=!admitted()||!ready||busy||!n||n>240;
     send.textContent=busy?'正在发送…':n>240?'请缩短至 240 字以内':'发送给'+recipient.name
   }
   function show(s){reply.textContent=s;reply.hidden=!s}
@@ -3044,6 +3046,7 @@ function setupNpcDialog(){
     status.textContent=problem[code]||(posting?'暂时无法确认是否送达。可用原文重试。':'暂时连不上对话服务，仍可继续逛街。')
   }
   async function call(id,payload){
+    if(!admitted()){fail(403,!!payload);return}
     const ctrl=new AbortController();controller=ctrl;
     const timer=setTimeout(()=>ctrl.abort(),12000);
     try{
@@ -3107,7 +3110,7 @@ function setupNpcDialog(){
     select(el.dataset.actor)
   };
   talkTo=key=>{
-    if(talk.open||modal.open)return;
+    if(!admitted()||talk.open||modal.open||!Object.hasOwn(residents,key))return;
     clearInput();talk.showModal();select(key)
   };
   open.onclick=()=>talkTo('desk');
@@ -3133,9 +3136,9 @@ function setupNpcDialog(){
       if(current(id)){busy=false;status.textContent='无法准备消息，未发送。';state()}
     }
   };
-  open.disabled=false
+  if(!world63OwnerPlay)open.disabled=false
 }
-if(talk&&!world63ReadOnly&&!world63ScopedPlay)setupNpcDialog();
+if(talk&&!world63ReadOnly&&(!world63ScopedPlay||world63OwnerPlay))setupNpcDialog();
 
 
 gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
