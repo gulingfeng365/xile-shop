@@ -649,6 +649,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     });
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
+    if(f.mine&&f.dispatchReceipts?.length){
+     const deliveries=card('供货收据','仅现任经营者可见本人经营期内的最近记录，不计为个人工资。');
+     const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+     for(const q of f.dispatchReceipts){
+      const sent=q.direction==='sent',product=industries[q.product]?.product??'物资';
+      el(deliveries,'p',stamp.format(q.at)+' · '+(sent?'发往 ':'收自 ')+q.partner+' · '+product+' × '+q.units+
+       ' · 公司'+(sent?'收款 +':'支出 −')+q.amount+' 元'+(!sent&&q.output>0?' · 形成产出 '+q.output+' 份':''));
+     }
+    }
     if(f.collective)el(r,'p','员工合作社 · 经营结余按日分给员工');
     if(f.succession){
      const {round,price,relief,waiting,votes,eligible}=f.succession;

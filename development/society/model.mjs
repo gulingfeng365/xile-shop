@@ -84,6 +84,17 @@ function produce(s,f,source){
  f.stock+=f.tuned?3:2;f.tuned=false;
  f.cash-=2;s.treasury+=2
 }
+// Capture only this confirmed staff delivery. The receipt contains measured
+// changes, not a forecast or a backfill of earlier NPC commerce.
+function keepDispatch(f,entry){
+ if(typeof f.owner!=='string'||!f.owner)return;
+ f.dispatchReceipts=[{owner:f.owner,...entry},...(f.dispatchReceipts??[])].slice(0,8)
+}
+function ownerDispatches(history,owner,viewer){
+ if(typeof viewer!=='string'||!viewer||owner!==viewer||!Array.isArray(history))return;
+ const current=history.filter(x=>x.owner===viewer);
+ if(current.length)return current.map(({owner,...entry})=>({...entry}));
+}
 function close(s,f){
  f.open=false;f.hiring=false;f.closedAt=s.tick;
  for(const id of f.staff){
@@ -568,7 +579,17 @@ export function act(s,id,a,payout,spot,peers=[]){
    f.city===current.city&&sectors[f.sector].input===current.sector&&
    (f.contract==null||f.contract===p.firm),'客户未下单或库存不足');
   check(f.stock<20*f.branches,'下游暂时不需要补货');
+  const before={sourceCash:current.cash,sourceStock:current.stock,buyerCash:f.cash,buyerStock:f.stock};
   produce(s,f,current);w.delivered=true;
+  const moved=before.sourceStock-current.stock,received=current.cash-before.sourceCash,
+   spent=before.buyerCash-f.cash,output=f.stock-before.buyerStock;
+  // Produce normally posts +30/-32 in this path. Use the observed changes
+  // so the receipt cannot create, mint or deduct anything of its own.
+  if(moved>0&&received>0&&spent>0){
+   const shared={at:s.now,product:current.sector,units:moved};
+   keepDispatch(current,{...shared,direction:'sent',partner:f.name,amount:received});
+   keepDispatch(f,{...shared,direction:'received',partner:current.name,amount:spent,output});
+  }
   current.reputation=Math.min(100,current.reputation+1);
   message=f.name+' 签收了'+industry.product+'，单位收到 30';break
  }
@@ -693,7 +714,7 @@ export function view(s,id,focus){
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
  const reunions=reunionAgenda(s,me);
  return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
+  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,...f},i)=>({...f,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
 }
