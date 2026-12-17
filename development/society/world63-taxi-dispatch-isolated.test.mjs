@@ -35,8 +35,8 @@ async function setup(t){
  const api=isolatedTaxiDispatch({db,world,clock:()=>({...now}),observe:c=>source?.(c),approvedTariff:()=>quote});
  const setupFleet=()=>run("INSERT INTO r57_taxi_unit VALUES('taxi41','demo-operator','v-sun',1)");
  const req=(who,op,q='q'+who)=>api(new Request('https://isolated.invalid/taxi?x=2&y=2&uid=a',{
-  method:['board-read','ride-read'].includes(op)?'GET':'POST',headers:tokens[who]?{Cookie:'test=x; __Host-xile_session='+tokens[who]}:{},
-  ...(['board-read','ride-read'].includes(op)?{}:{body:JSON.stringify({quote:q,position:spot,available:[unit]})})
+  method:['board-read','ride-read','map-resume'].includes(op)?'GET':'POST',headers:tokens[who]?{Cookie:'test=x; __Host-xile_session='+tokens[who]}:{},
+  ...(['board-read','ride-read','map-resume'].includes(op)?{}:{body:JSON.stringify({quote:q,position:spot,available:[unit]})})
  }),op,q);
  const dispatch=(overrides={})=>bound=>({...bound,complete:true,motion:now.motion,passenger:walk(),available:[unit],...overrides});
  const arrival=(heading,side,overrides={})=>bound=>({...bound,complete:true,motion:now.motion,passenger:walk(side),
@@ -135,5 +135,56 @@ test('one same-vehicle seat signs in, follows real identity, and leaves only at 
  assert.equal(f.db.prepare('SELECT status FROM r57_taxi_order').get().status,'arrived');
  assert.ok(f.db.prepare('SELECT arrived_motion FROM r58_taxi_seat').get().arrived_motion);
  f.source(f.dispatch());assert.equal((await f.req('b','request')).unit,'taxi41');
+ assert.deepEqual(f.ledger(),before);
+});
+
+test('dashboard re-enters without a browser quote and never invents the missing same-car scene',async t=>{
+ const f=await setup(t);const before=f.ledger();
+ assert.equal((await f.req('none','map-resume','client-cid')).code,'sign-in-required');
+ assert.equal((await f.req('a','map-resume','client-guess')).status,'none');
+ f.tariff();f.setupFleet();f.source(f.dispatch());
+ assert.equal((await f.req('a','request')).ok,true);
+ const assigned=await f.req('a','map-resume','not-qa');
+ assert.equal(assigned.status,'awaiting-pickup');assert.equal(assigned.quote,'qa');
+ assert.equal(Object.hasOwn(assigned,'follow'),false);
+ assert.equal((await f.req('b','map-resume','qa')).status,'none');
+ const dest={x:7843862,y:8347277,heading:0};
+ f.db.prepare("INSERT INTO r58_taxi_destination VALUES('qa','test-dest',?,?)").run(dest.x,dest.y);
+ f.now.motion+=300;
+ f.source(c=>({...f.arrival(0,1)(c),seat:1,alreadySeated:false,seatEmpty:true}));
+ assert.equal((await f.req('a','board')).status,'seated');
+ const boarded=f.now.motion;
+ f.now.real+=61000; // quote expired while the already seated passenger continues
+ f.now.motion+=2500;
+ const claim=()=>f.db.prepare("SELECT status,(SELECT COUNT(*) FROM r58_taxi_seat WHERE arrived_motion IS NULL) AS active FROM r57_taxi_order WHERE quote='qa'").get();
+ f.source(null);
+ const stalled=await f.req('a','map-resume','');
+ assert.equal(stalled.status,'awaiting-scene');assert.equal(stalled.unit,'taxi41');
+ assert.equal(stalled.seat,1);assert.equal(Object.hasOwn(stalled,'follow'),false);
+ Object.assign(f.now,{paused:true,rate:0});
+ assert.equal((await f.req('a','map-resume')).status,'paused-onboard');
+ assert.deepEqual({...claim()},{status:'seated',active:1});
+ Object.assign(f.now,{paused:false,rate:1.5});
+ const onRoad=(v,point=spot)=>c=>{
+  const frame=f.arrival(0,1)(c),vehicle={...frame.vehicle,...point,id:v};
+  return {...frame,vehicle:{...vehicle,before:{...vehicle,motion:f.now.motion-200}},
+   exit:{...point,y:point.y+35,room:'street',floor:0},rideProof:{
+    quote:'qa',seat:1,occupiedByCID:'cid-a',fromMotion:boarded,continuous:true,arrivedAt:'test-dest'
+   }};
+ };
+ f.source(onRoad('wrong-taxi'));assert.equal((await f.req('a','map-resume')).status,'awaiting-scene');
+ f.source(onRoad('taxi41'));
+ const resumed=await f.req('a','map-resume','untrusted');
+ assert.equal(resumed.status,'riding');assert.equal(resumed.quote,'qa');
+ assert.deepEqual(resumed.follow,{...spot,motion:f.now.motion});
+ assert.equal((await f.req('b','map-resume','qa')).status,'none');
+ f.db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id='a'").run(JSON.stringify({cid:'new-cid',generation:3}));
+ assert.equal((await f.req('a','map-resume')).status,'none');
+ f.db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id='a'").run(JSON.stringify({cid:'cid-a',generation:2}));
+ f.source(onRoad('taxi41',dest));
+ assert.equal((await f.req('a','alight')).status,'arrived');
+ const arrived=await f.req('a','map-resume','another-guess');
+ assert.equal(arrived.status,'arrived');assert.equal(Object.hasOwn(arrived,'follow'),false);
+ assert.deepEqual({...claim()},{status:'arrived',active:0});
  assert.deepEqual(f.ledger(),before);
 });
