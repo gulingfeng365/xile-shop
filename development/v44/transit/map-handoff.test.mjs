@@ -127,9 +127,9 @@ class Element {
   return this.children.flatMap(ch=>['button','select'].includes(ch.tag)?[ch]:ch.querySelectorAll?.()||[]);
  }
 }
-async function panel(snapshot,{confirmed=false,top=false,elsewhere=false}={}){
+async function panel(snapshot,{confirmed=false,top=false,elsewhere=false,mode='embedded'}={}){
  const nodes=new Map(['panel','refresh','connection','notice','date','hour'].map(id=>[id,new Element(id)]));
- const document={hidden:false,body:{hasAttribute:()=>true},getElementById:id=>nodes.get(id),createElement:tag=>new Element(tag),addEventListener(){}};
+ const document={hidden:false,body:{hasAttribute:key=>key==='data-city2d-transit'||mode==='owner'&&key==='data-world63-owner-transit'||mode==='read-only'&&key==='data-world63-auth-readonly'},getElementById:id=>nodes.get(id),createElement:tag=>new Element(tag),addEventListener(){}};
  let confirmations=0;
  const window={location:{origin},parent:{location:{origin:elsewhere?'https://elsewhere.invalid':origin}},addEventListener(){},confirm(){confirmations++;return confirmed}};
  if(top)window.parent=window;
@@ -182,4 +182,46 @@ test('embedded reads exactly the shared route; reserve and cancel each require a
  assert.match(direct.nodes.get('connection').textContent,/地图内打开/);
  const elsewhere=await panel(oldTicket,{confirmed:true,elsewhere:true});
  assert.equal(elsewhere.requests.length,0);
+});
+
+test('only the owner panel offers writes against the verified existing transit snapshot',async t=>{
+ const h=fixture(t);
+ const initial=await h.opened('client-owner');
+ const options={mode:'owner',confirmed:true};
+ assert.equal(initial.clockVerified,true);
+ for(const snapshot of [{...initial,clockVerified:undefined},{...initial,clockVerified:false},{...initial,rate:0},{...initial,rate:-1}]){
+  const denied=await panel(snapshot,options);
+  assert.equal(denied.buttons().length,0);
+  assert.equal(denied.requests.filter(r=>r.options.method==='POST').length,0);
+ }
+ const readOnly=await panel(initial,{mode:'read-only',confirmed:true});
+ assert.equal(readOnly.buttons().length,0);
+ const admitted=await panel(initial,options);
+ await admitted.buttons().find(b=>b.textContent==='预留并自动乘车').onclick();
+ const submitted=admitted.requests.find(r=>r.options.method==='POST');
+ assert.equal(submitted.url,'/api/world/transit');
+ assert.equal(submitted.options.credentials,'same-origin');
+ assert.equal(admitted.confirmations(),1);
+});
+
+test('the compiled frame is mutable only in the owner rollout, not in auth-readonly or fixture builds',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ const {gunzipSync}=await import('node:zlib');
+ const build=fileURLToPath(new URL('../../../tools/build-city2d-worker.py',import.meta.url));
+ for(const flag of ['--world63-owner-rollout','--world63-auth-readonly','--world63-play-fixture']){
+  const output=execFileSync('python',[build,flag],{encoding:'utf8',maxBuffer:1200000});
+  const files=JSON.parse(output.split('\n',1)[0].slice('const files = '.length,-1));
+  const frame=gunzipSync(Buffer.from(files['/city2d-world-transit-panel.html'],'base64')).toString();
+  const client=gunzipSync(Buffer.from(files['/city2d-world-transit-client.js'],'base64')).toString();
+  if(flag==='--world63-owner-rollout'){
+   assert.match(frame,/<body data-city2d-transit data-world63-owner-transit>/);
+   assert.doesNotMatch(frame,/data-world63-auth-readonly/);
+  }else{
+   assert.match(frame,/<body data-city2d-transit data-world63-auth-readonly>/);
+   assert.doesNotMatch(frame,/data-world63-owner-transit/);
+  }
+  assert.match(client,/const api='\/api\/world\/transit'/);
+  assert.doesNotMatch(frame,/href="\/transit"|src="\/transit/);
+ }
 });
