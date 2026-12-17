@@ -211,7 +211,7 @@ test('Second-hand title goes to one buyer, retaining age and wear without publis
  const owner=res.find(r=>r.status==='fulfilled').value;
  assert.equal(owner.account.deposit,500000-quote.total);
  assert.equal(owner.me.caravan.condition,99);
- assert.notEqual(owner.me.caravan.plate,plate);
+ assert.equal(owner.me.caravan.plate,plate,'passing title preserves the assigned plate');
  assert.equal(owner.districts[0].preowned.length,0);
  assert.ok(usedValue(owner.me.caravan,now)<quote.asking)
 });
