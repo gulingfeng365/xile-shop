@@ -1928,6 +1928,36 @@
       "owner": "内部文化子代理提交 / SHARK整合复验",
       "acceptance": "真实 Worker/SQLite 隔离通过授权、回滚、重试只扣一次、撤下停售；桌面发布、触屏购买、撤下后刷新仍能在原书架读。",
       "issues": "不开放第三方签约、稿酬与 NPC 自动购书，不改生产。"
+    },
+    {
+      "id": "FREEDOM-LIFE-ITEM-CUSTODY-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "priority": "P0",
+      "type": "开放世界升级",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "owner": "内部物品子代理 / SHARK界面修复及复验",
+      "created": "2026-12-17T06:09:58.917Z",
+      "state": "已验收",
+      "userRequirement": "持续扩展自由物品交互并保护资产；隔离开发，不改建筑。",
+      "goal": "在真实库存上完成同意借物、私有保管和归还",
+      "scope": "原银杏路自由行动与市集；按真实商品，不改账务、继承或正式库存结构。",
+      "delivery": "内部物品子代理已收实际指令、提交和追加接续测试，主代理独立核验；原外部 Codex 未直送。",
+      "commit": "7f9550f3713234b0c29a2e2a21e4c936b1348c1a",
+      "pr": null,
+      "branch": "integration/xl-freedom-item-custody",
+      "acceptance": "隔离 6/6：真实库存、授权、重放、回滚、时钟暂停、换角色和重登；银杏路实际桌面借出、触屏查看归还。",
+      "evidence": [
+        "隔离 6/6：真实库存、授权、重放、回滚、时钟暂停、换角色和重登；银杏路实际桌面借出、触屏查看归还。",
+        "https://github.com/gulingfeng365/xile-shop/commit/7f9550f3713234b0c29a2e2a21e4c936b1348c1a",
+        "https://chatgpt.com/library?file_id=libfile_965f1dba33108191807a9fac186b78ad&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_961cbd0bdf348191b315e2c1ac92b51d&account_id=personal"
+      ],
+      "issues": "背包目前按件计数，所以首版只允许托管、查看和归还，不能出售、消耗、离线归还或代还；未改持久化继承权。",
+      "next": "待正式物品单件标识并存在耐用品动作后，再接使用与归还点。"
     }
   ],
   "programmes": {
