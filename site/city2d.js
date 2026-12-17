@@ -45,7 +45,7 @@ import {coreX,coreY} from './city2d-grid.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
-import {shopCounter} from './city2d-enterprise.js';
+import {shopCounter,shopDoorNotice,similarShopDestinations} from './city2d-enterprise.js';
 import {byDoor,districtSites,builds} from './city2d-development.js';
 import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
@@ -134,7 +134,7 @@ import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
-import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
+import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=r71';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
@@ -400,6 +400,8 @@ function refresh(){
   const action=$('action');delete action.dataset.roadInspection;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
   if(job&&k===job.id&&!indoor())action.textContent='交付委托';
+  else if(k&&world63OwnerPlay&&!indoor()&&world.venues.get(k)?.closed&&
+   shopDoorNotice(world.venues.get(k),k,companyList))action.textContent='查看店门告示';
   streetInspectionAction(action,k);
   if(car){
     action.disabled=false;action.textContent='停车下车';
@@ -626,6 +628,52 @@ function marketHere(){
  if(!national||indoor()||car||cab||passage||bridgeRide)return;
  return closeStall(society?.tradeSnapshot()?.stalls,x,y)
 }
+// This panel belongs to the actual shopfront, not an online mall. Neither
+// reading the notice nor walking to another door buys or reserves stock.
+function showClosedShopNotice(id){
+ const scope=society?.visualReturnScope();
+ const current=()=>!document.hidden&&!!scope&&scope===society?.visualReturnScope()&&
+  society?.live()===true&&!society.sessionRejected()&&canPlanAtFeet()&&!coastRide&&!trainRide&&near()===id;
+ const latest=()=>society?.tradeSnapshot()?.firms;
+ const doorFor=({i,j,id})=>{
+  const left=i*width,top=originY(j);
+  if(Math.abs(left-x)>4800+width||Math.abs(top-y)>4800+height)return null;
+  const tile=world.at(left,top);
+  const point=tile?.stops[id];
+  return point?{lot:world.venues.get(id),point}:null;
+ };
+ const source=()=>current()?shopDoorNotice(world.venues.get(id),id,latest()):null;
+ const notice=source();
+ if(!notice||notice.open)return false;
+ const choices=$('rides'),body=$('body'),read=notice.sealed?'暂停对外营业':'店铺停业';
+ $('title').textContent=notice.name+' · 店门告示';
+ $('visit').hidden=true;choices.replaceChildren();
+ body.textContent=read+'。平时供应'+notice.product+'。';
+ const alternatives=similarShopDestinations(notice,latest(),{x,y,locate:doorFor})
+  .filter(p=>p.distance<=4800&&walkable(p.x,p.y,0)).slice(0,3);
+ if(!alternatives.length)body.append('附近暂未找到仍在营业、有库存且设有可用入口的同类店。');
+ for(const other of alternatives){
+  const action=button('步行去 '+other.name,()=>{
+   const active=source();
+   if(!active){body.textContent='你已不在这家店门口，请回到店门再看告示。';choices.replaceChildren();return}
+   if(active.open){modal.close();tell('这家店已恢复营业，可直接进店。');return}
+   const fresh=similarShopDestinations(active,latest(),{x,y,locate:doorFor}).find(p=>p.id===other.id&&p.index===other.index);
+   if(!fresh||fresh.distance>4800||!walkable(fresh.x,fresh.y,0)){
+    body.textContent='对方已停业、缺货或入口不可达，请重新看门口告示。';action.remove();return
+   }
+   if(!walkingConnectionDistance({x,y},fresh,{width:world.w,walkable:(u,v)=>walkable(u,v,0)})){
+    body.textContent='没找到通往这家店门口的可走路线。';action.remove();return
+   }
+   if(autoTrip&&!cancelAutoTrip()){body.textContent='请先结束当前行程。';return}
+   modal.close();guideWalkingDestination(fresh.name,fresh.x,fresh.y);
+  });
+  const meta=document.createElement('small');
+  meta.textContent='直线 '+destinationDistanceLabel(metresFor(other.distance))+
+   (other.price!=null?' · '+other.product+' '+other.price+' 元':'')+' · 余 '+other.stock+' 份';
+  action.append(meta);choices.append(action);
+ }
+ modal.showModal();return true;
+}
 function nearbyAssembly(){
  if(indoor()||car||cab)return;
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
@@ -712,7 +760,10 @@ function interact(preferStall=false){
     modal.showModal();return
   }
   if(lot?.rebuilt&&lot.site){tell('工程施工中，可在公共工程里查看进度。');return}
-  if(lot?.closed){tell('目前停业，查看企业页了解情况。');return}
+  if(lot?.closed){
+   if(world63OwnerPlay&&showClosedShopNotice(k))return;
+   tell('目前停业，查看企业页了解情况。');return
+  }
   if(lot&&!lot.site)enterFloor(lot,1);
   else if(k==='stairs'&&world.venues.get(here())?.tower)elevator(world.venues.get(here()));
   else if(k==='stairs')enterFloor(world.venues.get(here()),floor+1);
