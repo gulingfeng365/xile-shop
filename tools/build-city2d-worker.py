@@ -58,7 +58,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
-            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-coverage1')
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-metro2')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',
                                           'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')

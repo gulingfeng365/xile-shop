@@ -1,3 +1,4 @@
+import {metro2Name,metro2Stops,metro2Platform} from './city2d-corridors.js';
 import {expressTrafficPace} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
@@ -303,8 +304,9 @@ export function footbridge(c,tile){
  c.translate(218,mid-57);c.rotate(-Math.PI/2);label(c,0,0,road,cream,12);c.restore()
 }
 
-export function subwayScene(c,station,t){
- const {city,name}=station,route=station.rail?railways[2*city+1]:connections.find(q=>q.mode==='地铁'&&q.path.includes(name))||railways[2*city+1];
+export function subwayScene(c,station,t,ownerMetroTime){
+ const {city,name}=station,pilot=ownerMetroTime!==undefined&&metro2Stops.includes(name)?(ownerMetroTime==null?{offset:2400,doors:0}:metro2Platform(name,ownerMetroTime*50)):null;
+ const route=pilot?{name:metro2Name,color:'#ba5341'}:station.rail?railways[2*city+1]:connections.find(q=>q.mode==='地铁'&&q.path.includes(name))||railways[2*city+1];
  const clock=railClock(t);
  c.save();
  rect(c,0,0,840,560,'#243e3b');
@@ -321,9 +323,10 @@ export function subwayScene(c,station,t){
  }
  const f=clock.phase<4?0:clock.phase<10?1:-1;
  const delta=clock.phase<4?0:clock.phase<10?(clock.phase-4)/6:(16-clock.phase)/6;
- const offset=delta*delta*1710*f;
- for(let i=-2;i<=2;i++)transitVehicle(c,offset+420+i*352,155,0,'地铁',route.color,clock.waiting?0:t,
-  {doors:clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0});
+ const offset=pilot?pilot.offset:delta*delta*1710*f;
+ for(let i=-2;i<=2;i++)transitVehicle(c,offset+420+i*352,155,0,'地铁',route.color,(pilot?pilot.doors:clock.waiting)?0:t,
+  {doors:pilot?pilot.doors:clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0});
+ if(pilot)label(c,420,197,pilot.doors>=.8?'列车已停稳 · 车门开放':'请在黄线内候车',cream,13);
  for(let x=0;x<840;x+=14)rect(c,x,181,11,8,gold,1);
  rect(c,0,191,840,3,'#f9eece');
  for(const x of [70,710]){

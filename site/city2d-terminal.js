@@ -403,7 +403,9 @@ export function cabinScene(c,leg,t){
   box(c,x,60,95,84,'#acd9e2');
   box(c,x,112,95,33,air?'#fcfaf0':water?'#498e9d':'#afc86c');
   const u=(i*112+t*.125)%154;
-  if(!air&&!water){
+  if(line.name==='喜乐 2 号线'){
+   box(c,x,61,95,85,'#455b5d');box(c,x+104-u,95,38,8,'#fff4bb');
+  }else if(!air&&!water){
    box(c,x+100-u,88,7,36,'#896941');
    dot(c,x+103-u,91,19,i%2?'#78a969':'#eca445')
   }else box(c,x+104-u,94,50,13,cream,6);
