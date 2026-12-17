@@ -38,3 +38,12 @@ export function confirmedBusResumePhase({before,wallBefore,sample,wallAfter,slac
  const phase=sample.worldMs/50;
  return phase>=before-slackMs&&phase<=before+(wallAfter-wallBefore)+slackMs?phase:null;
 }
+
+// Missing scope is not proof of a different world or character. Never
+// infer either identity or arrival when an authenticated read was lost.
+export function busSeatScope(boarded,current,authRejected=false){
+ const verified=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+ if(authRejected||!verified(boarded))return 'changed';
+ if(!verified(current))return 'pending';
+ return boarded===current?'same':'changed';
+}

@@ -2,7 +2,7 @@ import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase} from './city2d-bus-continuation.js';
+import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
@@ -3677,7 +3677,8 @@ function canEnterSilver(bus){
 }
 function enterSilverBus(){
  const bus=silverTraffic(busWait?.route);
- if(!canEnterSilver(bus))return false;
+ const scope=society?.visualReturnScope();
+ if(!canEnterSilver(bus)||busSeatScope(scope,scope,society?.sessionRejected())!=='same')return false;
  rememberStreetView(true);
  const apricotStamp=bus.route===apricotBus.key?stampApricotBoarding({
   phase:society?.trafficTime(),route:getApricotRoute(),from:busWait.from,to:busWait.to,
@@ -3686,8 +3687,8 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line,
   arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
-  scope:society?.visualReturnScope(),lastPhase:society?.trafficTime(),wallAt:Date.now()};
- if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;
+  scope,lastPhase:society?.trafficTime(),wallAt:Date.now()};
+ if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.vehicleId??bus.route;canvas.dataset.busRoute=bus.route;
  stop();clearInput();setWaypoint(null);closePerspective();return true;
 }
@@ -3695,10 +3696,13 @@ function enterSilverBus(){
  // Re-read the signed world clock before resuming this locally accepted seat.
  function refreshBoardedBusClock(){
   const ride=silverRide;
-  if(!ride||document.hidden||ride.refreshing||performance.now()<(ride.nextClockRead??0))return;
+  if(!ride||ride.scopeChanged||document.hidden||ride.refreshing||performance.now()<(ride.nextClockRead??0))return;
   ride.refreshing=true;
   society?.refreshResidents().then(sample=>{
-   if(ride!==silverRide||document.hidden||ride.scope!==society?.visualReturnScope())return;
+   if(ride!==silverRide||document.hidden)return;
+   const identity=busSeatScope(ride.scope,sample?.visualReturnScope,society?.sessionRejected());
+   if(identity==='changed')ride.scopeChanged=true;
+   if(identity!=='same'||sample.visualReturnScope!==society?.visualReturnScope())return;
    const phase=confirmedBusResumePhase({before:ride.lastPhase,wallBefore:ride.wallAt,
     sample:sample?.trafficClock,wallAfter:Date.now()});
    if(sample?.me&&sample.paused===sample.trafficClock?.paused&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){
@@ -3708,16 +3712,27 @@ function enterSilverBus(){
     updateSilverBus(phase);
     resumeMainFrame()
    }
-  }).finally(()=>{ride.refreshing=false;ride.nextClockRead=performance.now()+1500})
+  }).finally(()=>{
+   ride.refreshing=false;ride.nextClockRead=performance.now()+1500;
+   // Android can lose the paint callback while networking recovers.
+   // Retry independently of rendering; no new proof means no seat motion.
+   if(ride===silverRide&&!ride.scopeChanged&&ride.waitingClock&&!document.hidden){
+    clearTimeout(ride.clockRetry);
+    ride.clockRetry=setTimeout(()=>{
+     if(ride===silverRide&&ride.waitingClock&&!ride.scopeChanged&&!document.hidden)refreshBoardedBusClock()
+    },1550)
+   }
+  })
  }
  document.addEventListener('visibilitychange',()=>{
   if(!silverRide)return;
   silverRide.waitingClock=true;
-  if(!document.hidden){silverRide.nextClockRead=0;refreshBoardedBusClock()}
+  clearTimeout(silverRide.clockRetry);
+  if(!document.hidden){silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock()}
  });
  addEventListener('pageshow',e=>{
   if(e.persisted&&silverRide){
-   silverRide.waitingClock=true;silverRide.nextClockRead=0;refreshBoardedBusClock()
+   silverRide.waitingClock=true;silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock()
   }
  });
 function updateSilverBus(confirmedPhase=null){
@@ -3733,11 +3748,13 @@ function updateSilverBus(confirmedPhase=null){
   const phase=confirmedPhase??society?.trafficTime();
   const bus=silverTraffic(silverRide.key,phase);
   busCancel.hidden=true;busBoard.hidden=true;
-  if(silverRide.scope!==society?.visualReturnScope()){
-   silverRide.waitingClock=true;
+  const identity=busSeatScope(silverRide.scope,society?.visualReturnScope(),society?.sessionRejected());
+  if(silverRide.scopeChanged||identity==='changed'){
+   silverRide.scopeChanged=silverRide.waitingClock=true;
    label('当前角色或世界已变更，暂不恢复旧乘车状态。');return
   }
-  if(silverRide.waitingClock||document.hidden){
+  if(silverRide.waitingClock||identity==='pending'||document.hidden){
+   silverRide.waitingClock=true;
    refreshBoardedBusClock();label('正在核对正式时钟与下车站。');return
   }
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
