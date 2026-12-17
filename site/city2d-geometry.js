@@ -1,6 +1,7 @@
 import {coreX,coreY,national} from './city2d-grid.js';
 import {roadTreeClear} from './city2d-streets.js';
 import {detention} from './city2d-law.js';
+import {g102CabinFixtures,g102CabinFloor,g102CabinRiders,isG102CabinRoom} from './city2d-g102-cabin.js';
 // Shared geometry for the street artwork, walking and game impacts.
 // The campus gate and bank have separate wall elevations and ground footprints.
 export const southFronts=[
@@ -20,6 +21,7 @@ export const shelves=[[85,103,189,57],[365,106,158,42],[580,106,157,42],[114,282
 export const furniture=[[78,137,178,66],[575,137,178,66],[78,326,178,66],[575,326,178,66],[325,164,190,60]];
 export const shopStaff=[[642,310],[300,420],[500,199]];
 export const metroRiders=[[118,216],[300,225],[561,216],[656,225],[755,216]];
+export const metroRidersAt=room=>isG102CabinRoom(room)?g102CabinRiders:metroRiders;
 
 export const streetStops=Object.fromEntries(Object.entries(coreStops).map(([id,[x,y,name,action,[a,b,w,h]]])=>
  [id,[x+coreX,y+coreY,name,action,[a+coreX,b+coreY,w,h]]]));
@@ -108,6 +110,10 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
   return;
  }
  if(room.startsWith('detention-'))return inside(x,y,detention.hall)?undefined:'metal';
+ if(isG102CabinRoom(room)){
+  if(!inside(x,y,g102CabinFloor,walking?-9:0))return 'stone';
+  return g102CabinFixtures.some(box=>inside(x,y,box,walking?7:0))?'metal':undefined;
+ }
  if(room.startsWith('metro-')){
   if(!inside(x,y,[26,199,788,325]))return 'stone';
   return metroFixtures.some(box=>inside(x,y,box,walking?7:0))?'metal':undefined;

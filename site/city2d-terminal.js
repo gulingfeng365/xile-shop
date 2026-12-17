@@ -1,4 +1,5 @@
-import {g102JourneyNeighbor,g102RestSeat} from './city2d-rail-resume.js';
+import {g102JourneyNeighbor} from './city2d-rail-resume.js';
+import {g102CabinAisle,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {hasOrdinaryRail} from './city2d-hubs.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
@@ -386,9 +387,63 @@ export function tunnelRide(c,route,vehicle){
  followTrain(c,{...route,surface:[],bore:[[at-3600,at+3600]]},vehicle)
 }
 
+function g102CabinScene(c,leg,t){
+ box(c,0,0,840,560,'#263844');
+ box(c,209,25,448,525,'#5b7382',29);
+ box(c,217,33,432,508,'#f0f3f4',23);
+ box(c,...g102CabinFloor,'#becbd0',12);
+ box(c,...g102CabinAisle,'#9dafbb',5);
+ for(const x of [375,450])box(c,x,59,2,455,'#d7e1e7',2);
+ for(const y of [89,257,414,512])box(c,243,y,375,1,'#d6dfe3');
+ for(const [i,[x,y,w,h]] of g102CabinWindows.entries()){
+  box(c,x,y,w,h,'#39535f',4);
+  box(c,x+2,y+3,w-4,h-6,'#b7e0e9',3);
+  const lead=((Number.isFinite(t)?t:0)*60+i*17)%18;
+  box(c,x+2,y+12+lead,w-4,4,'#7aabb1',2);
+ }
+ for(const [x,y,w,h] of g102Racks){
+  box(c,x,y,w,h,'#536878',5);
+  box(c,x+3,y+4,w-6,h-8,'#273c4a',3);
+  for(let i=0;i<3;i++){
+   const u=x+8+i*29;
+   box(c,u,y+7,23,14,['#ac775b','#7c94a5','#876d82'][i],3);
+   box(c,u+8,y+5,7,2,'#c5ced3',1);
+  }
+  label(c,x+w/2,y+h+8,'大件行李',8,'#304e58');
+ }
+ for(const {number,seats} of g102Rows){
+  for(const {letter,box:footprint} of seats){
+   const [x,y,w,h]=footprint;
+   box(c,...footprint,'#24465e',4);
+   box(c,x+4,y+2,w-8,8,'#ccd9df',3);
+   box(c,x+4,y+11,w-8,8,'#527895',3);
+   box(c,x,y+4,3,h-8,'#8196a3',2);
+   box(c,x+w-3,y+4,3,h-8,'#8196a3',2);
+   label(c,x+w/2,y+7,number+letter,7,'#2e4959');
+  }
+ }
+ for(const y of [48,519]){
+  box(c,385,y,58,7,'#526c79',2);
+  box(c,404,y+2,20,3,'#ecbe68',1);
+ }
+ box(c,318,9,194,26,'#142b37',6);
+ label(c,415,22,'G102 · 二等座 · '+leg.to,12,'#f2f6f8');
+ if(leg.cabinRestAvailable===true){
+  const [x,y]=g102RestMarker;
+  box(c,x-22,y-1,44,13,'#ddebdc',4);
+  label(c,x,y+6,'小憩位',8,'#315947');
+ }
+ if(leg.cabinJourneyNeighbor){
+  const {x,y}=g102JourneyNeighbor;
+  box(c,x-28,y-50,56,14,'#273f50',4);
+  label(c,x,y-43,leg.cabinJourneyNeighbor,9);
+ }
+}
+
 // Shared passenger room. Seats, aisle and handrails use the same bounds as
 // metroFixtures so navigation and other players agree on the usable space.
 export function cabinScene(c,leg,t){
+ if(isG102CabinLeg(leg))return g102CabinScene(c,leg,t);
  const {line}=leg,air=line.mode==='航空',water=line.mode==='渡轮';
  const color=line.color||teal;
  box(c,0,0,840,560,'#455855');
@@ -397,11 +452,6 @@ export function cabinScene(c,leg,t){
  for(let j=0;j<11;j++)box(c,26,200+j*29,788,2,'#82765939');
  box(c,22,353,796,101,'#708d80',7);
  for(const v of [357,446])box(c,25,v,790,3,cream);
- if(leg.cabinRestAvailable===true&&line.name==='G102'&&line.mode==='高铁'){
-  const {x,y}=g102RestSeat;
-  box(c,x-27,y-9,54,17,'#fff2d6',4);
-  label(c,x,y+2,'小憩位',10,ink);
- }
  for(let i=0;i<7;i++){
   const x=37+i*112;
   box(c,x,56,94,90,ink,air?38:11);
@@ -430,11 +480,6 @@ export function cabinScene(c,leg,t){
  for(const x of [150,535]){
   box(c,x,225,137,40,ink,6);box(c,x+3,218,131,33,color,6);
   box(c,x+5,221,127,5,'#ffffff69',3)
- }
- if(leg.cabinJourneyNeighbor&&line.name==='G102'&&line.mode==='高铁'){
-  const {x,y}=g102JourneyNeighbor;
-  box(c,x-31,y-34,62,16,ink,5);
-  label(c,x,y-23,leg.cabinJourneyNeighbor,10);
  }
  box(c,265,29,310,35,ink,10);
  label(c,420,53,line.name+'  ·  '+leg.to,17);

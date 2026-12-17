@@ -58,7 +58,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -1380,7 +1380,7 @@ function draw(t){
    else if(metro.mode)terminalHall(ctx,metro,streetTime);
    else subwayScene(ctx,metro,streetTime,world63OwnerPlay&&metro2Stops.includes(metro.name)?society?.trafficTime()??null:undefined);
    visible.push(pois());
-   for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.residentAgeTime())})
+   for(const [n,[u,v]] of metroRidersAt(roomKey()).entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.residentAgeTime())})
   }
   else if(indoor()){
    ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);
@@ -1757,7 +1757,7 @@ function draw(t){
    if(meet.textContent!==label)meet.textContent=label
   }
   if(inStore())for(const [u,v,p] of npc)aimSubjects.push({x:u,y:v,height:33});
-  if(inMetro())for(const [u,v] of metroRiders)aimSubjects.push({x:u,y:v,height:31});
+  if(inMetro())for(const [u,v] of metroRidersAt(roomKey()))aimSubjects.push({x:u,y:v,height:31});
   crowd.sort((a,b)=>a.y-b.y);
   let visiblePeople=0,visibleVisitors=0;
   for(const p of crowd){
@@ -2102,7 +2102,7 @@ function draw(t){
   if(perspective){
    const policePeople=patrols.map(c=>({...officerAt(c,now),color:'#365781',hat:true}));
    const people=[...crowd,...players.filter(p=>!p.vehicle),...policePeople];
-   for(const [i,[u,v]] of (inStore()?shopStaff:inMetro()?metroRiders:[]).entries())
+   for(const [i,[u,v]] of (inStore()?shopStaff:inMetro()?metroRidersAt(roomKey()):[]).entries())
     people.push({x:u,y:v,color:['#3e7561','#88664c','#5d6694'][i%3]});
    const props=[];
    for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
@@ -5167,7 +5167,7 @@ function cabinetId(){
 function neighbors(){
  const list=crowd.slice();
  if(inStore())for(const [u,v,p] of npc)list.push({id:p.uid,x:u,y:v,name:p.name,job:p.role});
- if(inMetro())for(const [i,[u,v]] of metroRiders.entries())
+ if(inMetro())for(const [i,[u,v]] of metroRidersAt(roomKey()).entries())
   list.push({id:'rider-'+i,x:u,y:v,name:'乘客'+(i+1),job:'乘客'});
  for(const p of online.nearby())if(!p.vehicle)list.push({...p,id:p.alias,peer:true});
  const dist=p=>Math.hypot(x-p.x,y-p.y);
