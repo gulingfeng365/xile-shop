@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {land} from '../site/city2d-nation-data.js';
+import {stops,lines} from '../site/city2d-transit.js';
+import {nearestMappedShore} from '../site/city2d-ferry-pilot.js';
+import {project,inland} from '../site/city2d-nation.js';
+import {region,simulate,originY,width} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {streetStops} from '../site/city2d-geometry.js';
+assert.equal(process.env.CITY_NATIONAL,'1');
+const linesBySea=lines.filter(l=>l.mode==='渡轮');
+const names=[...new Set(linesBySea.flatMap(l=>l.path))];
+const world=region(simulate(0));world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+const ports=names.map(name=>{
+ const s=stops.get(name);assert.ok(s,name);
+ const tile=world.at(s.i*width,originY(s.j));
+ const stop=tile?.stops['stop'+tile.key];assert.ok(stop,name);
+ const km=project(stop[0],stop[1]);
+ return {name,i:s.i,j:s.j,worldStop:stop.slice(0,3),land:inland(...km),nearestShoreKm:nearestMappedShore(km,land)};
+});
+const farFromPier=ports.filter(s=>s.land&&s.nearestShoreKm>1536/24000);
+console.log(JSON.stringify({planningRoutes:linesBySea.map(x=>x.name),ports,tooFarForExistingPier:farFromPier.length},null,2));

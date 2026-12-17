@@ -1,6 +1,7 @@
 import {schools} from './city2d-schools.js';
 import {searchDestinations,usableDestination} from './city2d-destination-search.js';
 import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
+import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
@@ -129,6 +130,8 @@ import {region,simulate,services,width,column,row,originY} from './city2d-region
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
+const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world63-coast-pilot');
+let coastService=null,coastRide=null,coastRendered=null;
 const mapEntryStarted=world63OwnerPlay?performance.now():0;
 let mapEntryPainted=!world63OwnerPlay;
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
@@ -167,6 +170,10 @@ const store={
 };
 const npc=shopStaff.map(([x,y],i)=>[x,y,[clerk,manager,customer][i],['#347554','#436790','#ab5949'][i]]);
 function walkable(x,y,i=+indoor()){
+ if(!i&&coastService&&nearCoastFerry(x,y)){
+  if(coastFerryWater(x,y))return false;
+  if(coastSea(x,y))return coastDeck(x,y);
+ }
  return !blocker(i?roomKey():'street',x,y,world,true);
 }
 const pois=()=>inStore()?store:indoor()?room:street;
@@ -271,7 +278,7 @@ function rebuild(){
   }
   world.venues.set('school',southFronts[0]);
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
-  expand(world,0,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
+  expand(world,0,register);if(coastPilotEnabled)coastService=createCoastFerry(world);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
   if(world63OwnerPlay){
    const entry=installSilverMetro2Entrance(world,transportStops.get('银杏路'),(u,v)=>walkable(u,v,0));
    if(entry){
@@ -561,7 +568,7 @@ function nearbyAssembly(){
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
 }
 function interact(preferStall=false){
- if(silverRide)return;
+ if(silverRide||coastRide)return;
   if(cycleRide){dismountCycle();return}
   if(passage&&!paused()){
    if(exterior()){passage.view(true);return}
@@ -782,7 +789,7 @@ function steer(a,b,manual=false){
   // instead of getting stuck when moving diagonally.
   const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
   const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
-  const fits=(u,v)=>manual&&world63ScopedPlay&&!indoor()
+  const fits=(u,v)=>coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
    ?!blocker('street',u,v,world,true,true):walkable(u,v);
   if(a&&!hitX&&fits(nx,y))x=nx;
   const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
@@ -797,7 +804,7 @@ function joinWalk(e){
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
 function update(dt){
-  if(paused()||silverRide)return;
+  if(paused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
   const inputX=stick[0]+Number(down.has('ArrowRight')||down.has('KeyD'))-Number(down.has('ArrowLeft')||down.has('KeyA')),
     inputY=stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'));
@@ -862,7 +869,8 @@ function update(dt){
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
   exerting||=requested;
   const fast=superWalkPaces(pace,pathPace,{authorized:world63OwnerPlay&&society?.ownerSuperWalkAllowed(),
-   equipped:gear?.superWalkEquipped(),focused:!document.hidden,land:!indoor()&&!waterBefore,
+   equipped:gear?.superWalkEquipped(),focused:!document.hidden,land:!indoor()&&!waterBefore&&
+    (!coastService||!nearCoastFerry(x,y)),
    freeFoot:!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!nextMarchPoint&&!watching,
    sprint:wants});
   const waterPace=fast.manual*lakePace(waterBefore,swimTraining());
@@ -1304,6 +1312,10 @@ function draw(t){
    }
   }
   priorView=viewKey;
+  if(coastService&&!indoor()){
+   paintCoastFerry(ctx,cam);
+   coastRendered=null;
+  }
   if(!indoor()&&cropStage&&crop?.site===outdoorFarmTrial.id)drawFarmCrop(ctx,cropStage,outdoorFarmTrial);
   const railLayers=blocks.length?streetRails(blocks):[];
   const sceneHour=hour(),night=sceneHour!==null&&(sceneHour>=19||sceneHour<6);
@@ -1764,7 +1776,7 @@ function draw(t){
 
   let pedestrianPainted=false,occluded=false;
   function drawPlayer(){
-   if(silverRide)return;
+   if(silverRide||coastRide)return;
    if(cab){cab.paint(ctx,x,y,t,figure);return}
    if(cycleRide){drawTwoWheel(ctx,cycleRide,true);return}
    ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
@@ -1853,6 +1865,14 @@ function draw(t){
    }
   }
   if(railLayers.length)beneathTracks(actors,railLayers);
+  if(coastService&&!indoor()){
+   for(let k=actors.length-1;k>=0;k--)if(coastSea(actors[k].x,actors[k].y))actors.splice(k,1);
+   const boat=coastService.at(society?.trafficTime());
+   if(boat&&boat.x>cam.left-100&&boat.x<cam.right+100&&boat.y>cam.top-100&&boat.y<cam.bottom+100){
+    coastRendered=boat;
+    actors.push({x:boat.x,y:boat.y,draw:()=>transitVehicle(ctx,boat.x,boat.y,boat.angle,'渡轮','#368877',t)});
+   }
+  }
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
@@ -2202,7 +2222,7 @@ function greet(p){
 // A long press disambiguates overlapping roofs without flattening the skyline.
 let parcelPress;
 canvas.addEventListener('pointerdown',e=>{
- if(silverRide)return;
+ if(silverRide||coastRide)return;
  parcelPress=e.isPrimary&&e.button===0&&!indoor()&&!car&&!cab&&!paused()?
   {x:e.clientX,y:e.clientY,id:e.pointerId,start:e.timeStamp}:null
 });
@@ -2328,7 +2348,7 @@ function rememberStreetView(force=false){
  if(!visualReturn||!world||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
- const stable=!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!silverRide&&!bridgeRide&&!data?.me?.tram;
+ const stable=!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!silverRide&&!bridgeRide&&!data?.me?.tram&&!coastRide&&(!coastService||!coastSea(x,y));
  if(!stable){if(force&&lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,true);return}
  if(visualChanged){
   // Rounded HUD coordinates may cross the wall inset even though physics did not.
@@ -2391,7 +2411,7 @@ function frame(t){
    }
    queueMainFrame();return
   }
-  updateDetention();updateWalk(t);
+  updateDetention();updateWalk(t);if(coastService)updateCoastRide();
   const work=society?.tradeSnapshot()?.me.work;
   const post=work?.post,stamp=society?.sceneTime();
   const onPost=post?.until>stamp&&!indoor()&&!car&&!cab&&!bridgeRide&&Math.hypot(x-post.x,y-post.y)<=265;
@@ -2435,7 +2455,7 @@ function frame(t){
    canvas.dataset.stamina=level;
    canvas.dataset.pace=Math.round(footPaceThisFrame)
   }
-  if(!indoor()&&!paused()&&!silverRide){
+  if(!indoor()&&!paused()&&!silverRide&&!coastRide){
     if(!trail.length||Math.hypot(x-trail[0].x,y-trail[0].y)>6){trail.unshift({x,y});trail.length=Math.min(32,trail.length)}
     if(!cab&&job)trackJob();
     if(waypoint)compass()
@@ -2972,6 +2992,11 @@ function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
   }
   if(world63OwnerPlay){
    const model=models[cars[garage.selected][4]];
+   if(coastService&&nearCoastFerry(u,v)){
+    const c=Math.cos(a),s=Math.sin(a);
+    for(const i of [-model[0],0,model[0]])for(const j of [-model[1],0,model[1]])
+     if(coastSea(u+i*c-j*s,v+i*s+j*c))return false;
+   }
    return clearDriveHull(world,model,u,v,a)||drivingStep&&easingDriveHull(world,model,
     {x,y,heading:prior},{x:u,y:v,heading:a})
   }
@@ -3083,7 +3108,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。')
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
- if(silverRide&&on)return;
+ if((silverRide||coastRide)&&on)return;
   if(cycleRide){tell('请停稳下车，再使用汽车。');return}
   if(!revoked&&!confirmed){
    if(roadPosting)return;
@@ -3191,7 +3216,7 @@ function jump(){
 $('jump').onclick=jump;
 if(world63OwnerPlay)$('run').title='切换跑步／慢走，导航时也有效；按住 Shift 临时跑步';
 $('run').onclick=()=>{
-  if(silverRide)return;
+  if(silverRide||coastRide)return;
   if(roadTrip){parkAssist();return}
   if(car){toggleRace();return}
   running=!running;$('run').textContent=running?'慢走':'跑步';
@@ -3202,7 +3227,7 @@ $('vehicle').onclick=()=>{
  setCar(mounting);
  if(mounting&&car&&world63OwnerPlay&&nextRegisteredRoad!==null)beginRoad(nextRegisteredRoad)
 };
-function cycleSurface(u,v){return driveSurface(world.at(u,v),u,v)}
+function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
 function clearCycle(from,to){
  const a=twoWheelProps(from),b=twoWheelProps(to);
  if(!a||!b)return false;
@@ -3232,7 +3257,7 @@ function syncCycleHud(){
  lastPaint='';canvas.focus({preventScroll:true});
 }
 function mountCycle(vehicle){
- if(silverRide)return;
+ if(silverRide||coastRide)return;
  if(!world63FixturePlay||paused()||indoor()||car||cab||passage||bridgeRide||inDetention()||cycleRide)return;
  const options={walkable:(u,v)=>walkable(u,v,0),passage:(u,v)=>cycleParkingPassage(vehicle,u,v),clear:clearCycle};
  if(!cycleCanMount(vehicle,{x,y},options)){
@@ -3829,9 +3854,9 @@ metro2Board.id='metro2Board';metro2Board.hidden=true;$('orderHud').append(metro2
 let metro2Busy=false;
 function updateMetro2(){
  const time=society?.trafficTime(),me=society?.tradeSnapshot()?.me;
- if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!inDetention()&&!document.hidden&&!metro2Busy&&me?.metro2Journey)
+ if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy&&me?.metro2Journey)
   openTransit.resumeMetro2(me.metro2Journey,me.generation);
- const platform=!passage&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
+ const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;
  if(!platform)return;
  const service=metro2Sample(time==null?null:time*50);
@@ -3846,6 +3871,40 @@ $('mobility').onclick=()=>{
 };
 // Official destination finder only navigates; the transport panel alone
 // lists public services and checks the physical boarding point.
+const coastHud=document.createElement('aside');coastHud.id='coastFerryHud';coastHud.hidden=true;
+const coastCaption=document.createElement('span');
+const coastBoard=button('上渡轮',()=>{
+ const boat=coastService?.at(society?.trafficTime());
+ if(!coastCanBoard(boat))return;
+ coastRide={to:boat.to};canvas.dataset.coastFerry='aboard';
+ [x,y]=[boat.x,boat.y];stop();clearInput();setWaypoint(null);
+});
+coastHud.append(coastCaption,coastBoard);if(coastPilotEnabled)worldViewport.append(coastHud);
+function coastCanBoard(boat){
+ const me=society?.tradeSnapshot()?.me,metro2Journey=me?.metro2Journey;
+ const activeMetro=metro2Journey&&metro2Journey.generation===(me.generation??0);
+ return !activeMetro&&!metro2Busy&&!trainRide&&!coastRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!inDetention()&&!indoor()&&
+  !document.hidden&&!paused()&&coastService?.canBoard(boat,[x,y],society?.live()===true,
+   coastRendered?.id===boat?.id&&coastRendered?.cycle===boat?.cycle&&coastRendered?.atPort===boat?.atPort)
+}
+function updateCoastRide(){
+ const boat=coastService.at(society?.trafficTime());
+ const stop=coastFerryStops.find(s=>Math.hypot(x-s.x,y-s.landY)<650);
+ coastHud.hidden=(!coastRide&&!stop)||indoor();
+ coastBoard.hidden=!coastCanBoard(boat);
+ if(coastRide){
+  if(!boat)return;
+  [x,y]=[boat.x,boat.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+  if(boat.atPort===coastRide.to&&boat.pier&&walkable(...boat.pier,0)){
+   [x,y]=boat.pier;coastRide=null;canvas.dataset.coastFerry='arrived';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+   tell('已在'+boat.atPort+'停船靠岸，请沿栈桥步行。');destinations();refresh()
+  }else if(coastCaption.textContent!=='海岸渡轮 · 前往 '+coastRide.to)coastCaption.textContent='海岸渡轮 · 前往 '+coastRide.to;
+ }else if(stop){
+  const message=society?.live()!==true?'共享世界暂停或未同步，当前不可登船。':boat?.atPort===stop.name?'已靠港，请步行至栈桥尽头上船（免费）。':'沿栈桥到泊位等候实船。';
+  if(coastCaption.textContent!==message)coastCaption.textContent=message
+ }
+}
+
 function selectFormalDestination(name,point){
  $('travel').close();if(autoTrip&&!silverRide)cancelAutoTrip();transitGuide?.cancel();
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
@@ -4016,6 +4075,12 @@ $('trip').onclick=()=>{
   }
   const [home,park]=$('lines').children;
   $('lines').prepend(home,park,cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
+  if(coastService&&society?.live()===true){
+   const head=document.createElement('h3');head.textContent='晓港海岸渡轮试点 · 免费';
+   $('lines').prepend(head,...coastFerryStops.map(s=>button(s.name,()=>{
+    $('travel').close();setWaypoint({name:s.name,x:s.x,y:s.landY});tell('已标记码头陆侧入口，请步行到栈桥。')
+   })));
+  }
   if(world63OwnerPlay){
    const title=document.createElement('h3');title.textContent='银杏路公交沿线';
    const choices=[];
@@ -4528,7 +4593,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{

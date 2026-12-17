@@ -581,3 +581,6 @@ body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-a
 .destinationMatches button{text-align:left;min-height:50px}
 .destinationMatches small{display:block;font-weight:500;color:#52675e}
 #travel #lines[hidden]{display:none}
+
+#coastFerryHud{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:#153f39ee;color:#fff7d4;padding:8px 12px;border-radius:10px;z-index:4;max-width:90vw}
+#coastFerryHud button{margin-left:8px}

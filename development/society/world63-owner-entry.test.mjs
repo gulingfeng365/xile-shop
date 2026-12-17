@@ -81,6 +81,13 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(page.status,200);
   assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack https:\/\/world63-owner-test.invalid\/api\/world\/npc https:\/\/world63-owner-test.invalid\/api\/nutrition;/);
   const html=await page.text();
+  assert.doesNotMatch(html,/data-world63-coast-pilot/);
+  const marker={...env,WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:owner.id};
+  const publicPilot={...env,WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_AUDIENCE:'public-free-pilot-v1'};
+  assert.equal((await req('/open-world',{token:'',bindings:publicPilot})).status,401);
+  assert.doesNotMatch(await(await req('/open-world',{bindings:publicPilot})).text(),/data-world63-coast-pilot/);
+  assert.doesNotMatch(await(await req('/open-world?coastPilot=1',{token:fresh.token,bindings:marker})).text(),/data-world63-coast-pilot/);
+
   assert.match(html,/<body data-world63-owner-play data-world63-map-loading>/);
   assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" hidden>/);
   assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" hidden>/);
@@ -105,6 +112,16 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   state.people[owner.id].farmTrial={startedAt:start-100,readyAt:start+719900,site:'plot-ginkgo-1440'};
   db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
   for(const actor of [owner.id,member.id])db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(actor,JSON.stringify(state.people[actor]));
+  const balancesBefore=db.prepare('SELECT user_id,deposit,frozen FROM bank_accounts ORDER BY user_id').all();
+  assert.match(await(await req('/open-world',{bindings:publicPilot})).text(),/data-world63-coast-pilot/);
+  assert.match(await(await req('/open-world',{token:member.token,bindings:publicPilot})).text(),/data-world63-coast-pilot/);
+  assert.equal((await (await req(api,{token:member.token,bindings:publicPilot})).json()).ownerEquipment,undefined);
+  assert.match(await(await req('/open-world',{bindings:marker})).text(),/data-world63-coast-pilot/);
+  assert.doesNotMatch(await(await req('/open-world',{token:member.token,bindings:marker})).text(),/data-world63-coast-pilot/);
+  assert.doesNotMatch(await(await req('/open-world',{bindings:{...publicPilot,WORLD63_COAST_PILOT:undefined}})).text(),/data-world63-coast-pilot/);
+  assert.doesNotMatch(await(await req('/open-world',{token:fresh.token,bindings:publicPilot})).text(),/data-world63-coast-pilot/);
+  assert.deepEqual(db.prepare('SELECT user_id,deposit,frozen FROM bank_accounts ORDER BY user_id').all(),balancesBefore);
+  assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   for(const [actor,quantity] of [[owner.id,4],[fresh.id,8]]){
    db.prepare("INSERT INTO orders VALUES(?,?,?,18,'')").run('order-'+actor,actor,'order');
    db.prepare("INSERT INTO order_items VALUES(?,?, 'apple','苹果',18,?,18)").run(actor,'order-'+actor,quantity);

@@ -94,7 +94,22 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  {headers})
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false}={}){
+// This authorizes only a free, local-view ferry pilot. It grants no new
+// action permissions and never provisions an actor or a bank account.
+async function hasCoastPilot(env,user,clock){
+ if(env.WORLD63_COAST_PILOT!=='authorized-north-coast-v1')return false;
+ const publicFree=env.WORLD63_COAST_PILOT_AUDIENCE==='public-free-pilot-v1';
+ if(!publicFree&&!(typeof env.WORLD63_COAST_PILOT_UID==='string'&&env.WORLD63_COAST_PILOT_UID===user))return false;
+ try{
+  const actor=await env.XILE_DB.prepare(`SELECT 1 AS enrolled FROM society_entities e
+    JOIN society_world w ON w.singleton=1 AND w.version>0
+    WHERE e.kind='people' AND e.entity_id=? AND json_extract(w.body,'$.now')<=?`)
+   .bind(user,clock.worldMs).first();
+  return actor?.enrolled===1
+ }catch{return false}
+}
+
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -111,11 +126,13 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const packed=path&&assets.get(path);
    if(!packed||(!page&&path.endsWith('.html')))return new Response(null,{status:404,headers});
    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
+   let coastPilot=false;
    if(page){
     try{
      const user=await authorizeWorld63(request,env);
      if(typeof user!=='string')return user;
-     await readClock(env)
+     const clock=await readClock(env);
+     coastPilot=ownerCoastPilot&&await hasCoastPilot(env,user,clock);
     }catch{return unavailable()}
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
@@ -123,7 +140,9 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}`:"'none'";
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
-   const body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+   let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+   if(body&&coastPilot&&page)body=(await new Response(body).text()).replace(
+    /<body(?=\s)/,'<body data-world63-coast-pilot');
    return new Response(body,{headers:{...headers,'Content-Security-Policy':csp,
     'Content-Type':mime+'; charset=utf-8','X-City2D-Version':'world63-auth-r1'}})
   }
