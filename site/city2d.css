@@ -780,12 +780,24 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 /* Standalone, same-site service: no dialog, iframe or map command. */
 #world63PhoneLink{display:inline-flex;align-items:center;justify-self:end;min-height:44px;margin:0;padding:0 10px;border:1px solid #c8d7be;border-radius:9px;background:#fffdf5;white-space:nowrap}
 #world63PhoneLink:focus-visible{outline:2px solid #895722;outline-offset:2px}
-@media(max-width:540px){
- body[data-world63-owner-play] header{height:auto;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"logo phone back" "local talk roster";row-gap:2px}
- body[data-world63-owner-play] #world63PhoneLink{grid-area:phone}
- body[data-world63-owner-play] #world63NpcLink{grid-area:roster;white-space:nowrap;padding:5px 0}
- body[data-world63-owner-play] #npcOpen{padding:4px 5px}
- body[data-world63-owner-play] #npcOpen svg{display:none}
+/* Keep the full names in wide layouts and for assistive technology. In
+   the official mobile map, secondary services fit beside the game title. */
+.mapHeaderShort{display:none}
+@media(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .frame>header{
+  display:flex;align-items:center;flex-wrap:nowrap;height:44px;min-height:44px;
+  gap:4px;margin-bottom:5px
+ }
+ body[data-world63-owner-play] header .brand{flex:1 1 auto;min-width:0;gap:5px;height:auto}
+ body[data-world63-owner-play] header .brand svg{width:22px;height:22px;flex:none}
+ body[data-world63-owner-play] header h1{font-size:clamp(14px,4.2vw,17px);line-height:1.15;letter-spacing:0;white-space:nowrap}
+ body[data-world63-owner-play] header :is(.local,.mapHeaderWide,#npcOpen svg){display:none}
+ body[data-world63-owner-play] header .mapHeaderShort{display:inline}
+ body[data-world63-owner-play] header :is(#world63PhoneLink,#npcOpen,#world63HomeLink,#world63NpcLink):not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;
+  min-width:44px;min-height:44px;margin:0;padding:0 3px;border-radius:9px;
+  font-size:13px;line-height:1.2;white-space:nowrap
+ }
 }
 
 /* On a narrow screen use the scene's existing controls, but give the
