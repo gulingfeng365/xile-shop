@@ -53,7 +53,7 @@ import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
-import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
+import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
@@ -192,6 +192,7 @@ const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 const down=new Set();
+let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
 let cycleRide=null;
 const near=()=>Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
@@ -1384,7 +1385,10 @@ function update(dt){
       const [i,j]=path[0],d=Math.hypot(i-x,j-y);
       if(d<.01){path.shift();continue}
       const s=Math.min(m,d,fast.active?2:4);
-      let x0=x,y0=y;steer((i-x)*s/d,(j-y)*s/d);m-=s;
+      const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
+      const x0=x,y0=y;
+      if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v))steer(u-x,v-y);
+      m-=s;
       if(x0===x&&y0===y){
        noteStep();
        if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
@@ -4240,8 +4244,15 @@ function startFootSegment(target){
  // Use finer coordinates only to get through the immediate bottleneck,
  // never to expand an entire distant leg. Motion still uses normal steer().
  const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});
- if(!next)return null;
- nav='';path=next;refresh();return next
+ if(next){nav='';path=next;refresh();return next}
+ if(!world63OwnerPlay||exactBusPoint)return null;
+ // Both radial bands can land entirely inside buildings even when the
+ // player can reach the footway directly. Exit this road, then replan the
+ // original destination on foot from that verified, exact curb.
+ const exit=surveyedCurbExit(world.at(x,y),from,target,(a,b,u,v)=>
+  edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v));
+ if(!exit)return null;
+ nav='';curbEgressPath=path=[exit];refresh();return path
 }
 function updateBridgeApproach(manual){
  const queued=bridgeApproach;
