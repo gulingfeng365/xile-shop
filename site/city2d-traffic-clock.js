@@ -102,12 +102,79 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
   {kind:'bus',from:begin,to,line}
 }
 
+// Only include active, certified directed services supplied by the map. Every
+// boarding, transfer, and final walk must have its own actual foot path.
+// Limits bound the local search and never turn a disconnected trip into a ride.
+export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
+ maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3}){
+ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+ if(!point(from)||!point(destination))return {kind:'unavailable'};
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const cache=new Map();let walksRemaining=96;
+ function connection(a,b,limit){
+  if(!point(a)||!point(b)||gap(a,b)>limit)return Infinity;
+  const key=[a.x,a.y,b.x,b.y].join(',');
+  if(!cache.has(key)){if(walksRemaining--<=0)return Infinity;cache.set(key,verifiedWalking(a,b))}
+  const d=cache.get(key);
+  return Number.isFinite(d)&&d>=gap(a,b)-1e-6&&d<=limit?d:Infinity
+ }
+ const direct=connection(from,destination,maxWalk);
+ let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null;
+ if(!modes?.has('公交'))return best?{kind:'walk'}:{kind:'unavailable'};
+ const routes=[];
+ for(const leg of services??[]){
+  if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+  const start=floorPoint(leg.from),end=floorPoint(leg.to);
+  if(point(start)&&point(end))routes.push({leg,start,end,route:leg.line.route,
+    cost:90+gap(start,end)*.08})
+ }
+ const queue=[],keep=new Map();
+ function push(segment,path,walk,score){
+  const used=[...path.map(r=>r.route),segment.route].sort().join('/');
+  const key=segment.end.x+','+segment.end.y+';'+used;
+  if(score>=(keep.get(key)??Infinity)||score>=(best?.score??Infinity))return;
+  keep.set(key,score);queue.push({path:[...path,segment],walk,score,key});
+ }
+ for(const segment of routes){
+  const walk=connection(from,segment.start,maxAccess);
+  if(Number.isFinite(walk))push(segment,[],walk,walk+segment.cost)
+ }
+ let budget=160;
+ while(queue.length&&budget-->0){
+  queue.sort((a,b)=>b.score-a.score);
+  const f=queue.pop();
+  if(f.score!==keep.get(f.key)||f.score>=(best?.score??Infinity))continue;
+  const here=f.path.at(-1),exit=connection(here.end,destination,maxWalk),score=f.score+exit;
+  if(Number.isFinite(exit)&&score<(best?.score??Infinity))best={kind:'bus',path:f.path,score};
+  if(f.path.length>=maxBoardings)continue;
+  for(const next of routes){
+   if(f.path.some(q=>q.route===next.route))continue;
+   const transfer=connection(here.end,next.start,maxTransfer);
+   if(Number.isFinite(transfer))push(next,f.path,f.walk+transfer,f.score+transfer+next.cost)
+  }
+ }
+ if(best?.kind==='walk')return {kind:'walk'};
+ if(!best)return {kind:'unavailable'};
+ const legs=best.path.map(p=>p.leg);
+ return {kind:'bus',...legs[0],legs};
+}
+export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=750,maxWalk=1700}){
+ const point=leg?serves(leg)?floorPoint(leg.from):null:destination;
+ const limit=leg?maxTransfer:maxWalk;
+ if(!point||!Number.isFinite(from?.x)||!Number.isFinite(from.y)||
+    !Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
+ const gap=Math.hypot(point.x-from.x,point.y-from.y);
+ if(gap>limit)return null;
+ const measured=walk(from,point);
+ return Number.isFinite(measured)&&measured>=gap-1e-6&&measured<=limit?{...point,name:leg?.from??destination.name}:null
+}
 export function currentTripPlanner(position,options){
  const sample=(destination,modes)=>{
   const raw=position(),from={x:raw?.[0],y:raw?.[1]};
-  return {from,plan:planPhysicalBusTrip({...options(),from,destination,modes})}
+  const settings=options(),plan=settings.verifiedWalking?planVerifiedPublicTrip:planPhysicalBusTrip;
+  return {from,plan:plan({...settings,from,destination,modes})}
  };
- const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate]);
+ const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate,p.legs?.map(l=>[l.from,l.to,l.line.route])]);
  return {sample,confirm(destination,modes,previous){
   const fresh=sample(destination,modes);
   return {...fresh,changed:signature(fresh.plan)!==signature(previous.plan)};

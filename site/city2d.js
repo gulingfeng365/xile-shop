@@ -14,7 +14,7 @@ import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,compileApricotBus} from './city2d-physical-bus.js';
-import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,publicTripModes} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -3569,7 +3569,10 @@ function updateSilverBus(confirmedPhase=null){
      busLastWalk.hidden=!autoTrip.walkCandidate;
      const text='公共交通已到最后一站 · 离 '+autoTrip.destination.name+' 约 '+remaining+' 米（直线）';
      label(autoTrip.walkCandidate?text+'，可查步行路线。':text+'，未确认可走的步行路线。');
-    }else{autoTrip.state='last';startAutoWalk(autoTrip.destination)}
+    }else{
+     autoTrip.index++;
+     autoTrip.state='resume-connector';
+    }
    }
    rememberStreetView(true);return;
   }
@@ -3644,6 +3647,18 @@ function startAutoWalk(point){
 function updateAutoTrip(){
  if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
+ if(autoTrip.state==='resume-connector'){
+  // Re-evaluate from the real alighting point. Do not run the next
+  // segment while hidden or assume a same-named stop is a safe transfer.
+  if(document.hidden||!canPlanAtFeet())return;
+  const next=autoTrip.legs[autoTrip.index];
+  const connector=verifyBusConnector(next,{x,y},autoTrip.destination,{
+   floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),walk:walkingStationDistance,serves:silverService.serves
+  });
+  if(!connector){cancelAutoTrip();tell('已在真实站点下车，此处暂没有可走的换乘或末段路径。');return}
+  autoTrip.leg=next;autoTrip.state=next?'approach':'last';
+  startAutoWalk(connector);return
+ }
  if(autoTrip.state==='approach'){
   const station=transportStops.get(autoTrip.leg.from);
   if(arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
@@ -3675,7 +3690,7 @@ const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,()=>({
  services:silverService.services(),
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
- walkingAccess:walkingStationDistance
+ verifiedWalking:walkingStationDistance
 }));
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
@@ -3689,6 +3704,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  }
  function describe(plan,changed=false){
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
+  if(plan.legs?.length>1){
+   const steps=plan.legs.map(l=>'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
+   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+steps.join(' → ')+' → 步行到 '+name+'。已核对换乘和末段步行；本次这些班线不扣费。';
+   return
+  }
   const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
   (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。')
@@ -3708,7 +3728,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
-  autoTrip={state:'approach',origin:fresh.from,destination,partial,walkCandidate:plan.walkCandidate,leg:{from:plan.from,to:plan.to,line:plan.line}};
+  const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
+  autoTrip={state:'approach',origin:fresh.from,destination,partial,walkCandidate:plan.walkCandidate,index:0,legs,leg:legs[0]};
   startAutoWalk({name:plan.from,...platform});
  };
  tripApproval.showModal();
