@@ -2800,7 +2800,9 @@ addEventListener('keydown',e=>{
    if(e.code==='KeyJ')toggleRamp();
    if(e.code==='KeyP')parkAssist()
   }
-  if(!indoor()&&!e.repeat&&e.code==='KeyV')setCar(!car);
+  if(!indoor()&&!e.repeat&&e.code==='KeyV'){
+   if(world63OwnerPlay)useOfficialMapVehicleAction();else setCar(!car)
+  }
   if(e.code==='Space'&&!indoor()&&e.target.tagName!=='BUTTON'){
     e.preventDefault();if(car)down.add(e.code);else if(!e.repeat)jump()
   }
@@ -2903,6 +2905,7 @@ function frame(t){
   queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
+ if(world63OwnerPlay)syncOfficialVehicleAction();
  if(sunnyShowcaseLit&&!sunnyLight.current(sunnyContext(80),t))setSunnyShowcaseLit(false);
  if(libraryReaderPage!==null&&(manual||libraryReader.current(libraryReaderContext())===null))closeLibraryReader();
  if(world63OwnerPlay){
@@ -3392,10 +3395,10 @@ function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
   const metres=metresFor(Math.hypot(dx,dy));
   if(waypoint.pickup&&Math.hypot(dx,dy)<=16&&vehicleDoor(waypoint.depotKey?registeredParked?.spot:garage.parked,x,y,pickupGuard(waypoint.depotKey?registeredParked?.model:garage.selected))){
-    if(!waypoint.depotKey||$('bearingCopy').textContent!=='已到营运车辆车门 · 点车辆')
-     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'车辆':'开车')+'」上车。');
+    if(!waypoint.depotKey||$('bearingCopy').textContent!=='已到营运车辆车门 · 点上车')
+     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
     if(!waypoint.depotKey)setWaypoint(null);
-    else $('bearingCopy').textContent='已到营运车辆车门 · 点车辆';
+    else $('bearingCopy').textContent='已到营运车辆车门 · 点上车';
     return
   }
   if(Math.hypot(dx,dy)<=22&&!waypoint.transit&&!waypoint.pickup){
@@ -3777,7 +3780,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
  setWaypoint({...point,name,pickup:true,depotKey});
- const vehicleLabel=depotKey?'车辆':'开车';
+ const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。')
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
@@ -3898,11 +3901,28 @@ $('run').onclick=()=>{
   running=!running;$('run').textContent=running?'慢走':'跑步';
   $('run').setAttribute('aria-pressed',running);canvas.focus({preventScroll:true})
 };
-$('vehicle').onclick=()=>{
- const mounting=!car;
- setCar(mounting);
- if(mounting&&car&&world63OwnerPlay&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
-};
+// Navigation to a car belongs to Find a Place. The map button is only
+// the existing in-world interaction at a real door or while driving.
+function readyOfficialVehicleDoor(){
+ const parked=registeredParked;
+ if(!parked?.spot||!waypoint?.depotKey||waypoint.depotKey!==parked.key||
+    indoor()||cab||bridgeRide||passage||cycleRide||silverRide||coastRide||
+    Math.hypot(parked.spot.x-x,parked.spot.y-y)>180)return false;
+ return parked.scope===society?.visualReturnScope()&&registeredTitle(parked.model)?.key===parked.key&&
+   !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
+}
+function syncOfficialVehicleAction(){
+ const control=$('vehicle'),label=car?'下车':'上车';
+ control.hidden=!car&&!readyOfficialVehicleDoor();
+ if(control.textContent!==label)control.textContent=label;
+}
+function useOfficialMapVehicleAction(){
+ if(car){setCar(false);return}
+ if(!readyOfficialVehicleDoor())return openDestinationFinder();
+ setCar(true);
+ if(car&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
+}
+$('vehicle').onclick=()=>world63OwnerPlay?useOfficialMapVehicleAction():setCar(!car);
 function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
 function clearCycle(from,to){
  const a=twoWheelProps(from),b=twoWheelProps(to);
@@ -4997,10 +5017,14 @@ function updateMetro2(){
  if(metro2Board.textContent!==title)metro2Board.textContent=title
 }
 function openTransportDesk(){
+ if(world63OwnerPlay)return openDestinationFinder();
  if(car){setCar(false);if(car)return}
  stop();clearInput();openTransit()
 }
-if($('mobility'))$('mobility').onclick=openTransportDesk;
+if($('mobility')){
+ $('mobility').hidden=world63OwnerPlay;
+ $('mobility').onclick=openTransportDesk;
+}
 // Official destination finder only navigates; the transport panel alone
 // lists public services and checks the physical boarding point.
 const coastHud=document.createElement('aside');coastHud.id='coastFerryHud';coastHud.hidden=true;
@@ -5220,18 +5244,10 @@ const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
  $('trip').textContent='找地点';
  const finder=$('travel');
- const services=button('公交班次与票务',()=>{
-  const top=finder.scrollTop;
-  const returnToSearch=()=>{
-   if(!finder.open)finder.showModal();
-   services.focus({preventScroll:true});
-   finder.scrollTop=top;
-  };
-  finder.close();
-  if(!openTransit(undefined,undefined,{onBack:returnToSearch}))returnToSearch();
+ const locateVehicle=button('定位我的车辆',()=>{
+  finder.close();markRegisteredPickup()
  });
- services.id='findTransitServices';services.setAttribute('aria-haspopup','dialog');
- services.setAttribute('aria-controls','transport');
+ locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
   finder.close();pickingDestination=mode;
@@ -5243,10 +5259,10 @@ if(world63OwnerPlay){
  const ground=button('只选地面',()=>startMapPick('ground'));
  ground.id='findMapGround';
  ground.title='忽略建筑屋顶，只选实际可走的地面';
- const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(services,mark,ground);
+ const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(locateVehicle,mark,ground);
  $('tripIntro').before(controls);
- $('vehicle').textContent='车辆';
- $('vehicle').title='查看正式车辆的车门位置，走到车门后上车';
+ $('vehicle').hidden=true;
+ $('vehicle').title='在正式车门旁上车，或停车后下车';
  $('travel').querySelector('h2').textContent='找地点';
 }
 function visit(index,city){
