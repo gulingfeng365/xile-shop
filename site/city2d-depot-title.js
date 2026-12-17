@@ -1,3 +1,5 @@
+import {readPublicClock} from './city2d-world-calendar.js';
+
 // Presentation scope: a single authenticated server projection in this map
 // instance. This composite binds a local marker to its projected vehicle;
 // it does not identify a global car, grant ownership or reserve a bay.
@@ -11,7 +13,11 @@ export function activeDepotTitle(snapshot, mayDrive, requested) {
      requested!==undefined&&title.model!==requested)return null;
  const rental=title.rentedUntil!==undefined;
  const expires=rental?title.rentedUntil:title.insuredUntil;
- if(!Number.isSafeInteger(expires)||expires<=now)return null;
+ // Read-only replies can carry an authoritative clock sample newer than
+ // the persisted snapshot's processed time. Compare to that game-world
+ // anchor, never motion phase, the display calendar, or local elapsed time.
+ const clockWorldMs=readPublicClock(snapshot.trafficClock)?.worldMs??now;
+ if(!Number.isSafeInteger(expires)||expires<=Math.max(now,clockWorldMs))return null;
  return {city:title.city,model:title.model,plate:publishedVehiclePlate(title.plate),key:JSON.stringify([title.city,title.model,title.purchased,title.plate,rental?expires:null])};
 }
 
