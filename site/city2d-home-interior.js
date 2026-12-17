@@ -2,6 +2,7 @@ import {catalog,validate,walk,rect} from './city2d-build-model.js';
 import {homeFootPoints,homeStops} from './city2d-build-access.js';
 import {paintHome} from './city2d-build-art.js';
 import {editHome} from './city2d-build-editor.js';
+export {prepareHomeEditorStyle} from './city2d-build-editor.js';
 
 export const homeBuildHeaders=Object.freeze({'X-Xile-Map-Mode':'national-63'});
 export const homeBuildEndpoint='/api/world/world63/home-build';

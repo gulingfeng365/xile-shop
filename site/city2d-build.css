@@ -1,7 +1,15 @@
 #atelier {
   --ink:#204941; --paper:#fff9e8;
-  box-sizing:border-box; width:min(1160px,98vw); max-width:98vw; height:min(800px,97dvh);
-  max-height:97dvh; padding:12px; background:var(--paper); color:var(--ink);
+  /* A dialog in the browser top layer does not inherit the game frame's
+     safe-area padding. Center it within the usable viewport itself. */
+  --safe-top:env(safe-area-inset-top,0px); --safe-right:env(safe-area-inset-right,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px); --safe-left:env(safe-area-inset-left,0px);
+  --available-width:calc(100vw - var(--safe-left) - var(--safe-right) - 4px);
+  --available-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 4px);
+  position:fixed; inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); margin:auto;
+  box-sizing:border-box; width:min(1160px,98vw,var(--available-width)); max-width:var(--available-width);
+  height:min(800px,97dvh,var(--available-height)); max-height:var(--available-height);
+  padding:12px; background:var(--paper); color:var(--ink);
   border:2px solid #f3dbad; border-radius:20px; box-shadow:0 20px 60px #182e2880;
 }
 #atelier::backdrop {background:#0c302bc9}

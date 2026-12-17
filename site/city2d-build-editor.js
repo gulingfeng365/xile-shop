@@ -2,11 +2,30 @@ import {combine} from './city2d-build-draft.js';
 import {catalog,rect} from './city2d-build-model.js';
 
 
-function style(){
- if(document.querySelector('#world63HomeBuildStyle'))return;
- const css=document.createElement('link');css.id='world63HomeBuildStyle';
- css.rel='stylesheet';css.href=new URL('./city2d-build.css',import.meta.url);
- document.head.append(css)
+// Start warming these bytes with the map shell, but don't block the map.
+// Load the stylesheet into the CSSOM before exposing an editor dialog.
+let stylePending=null;
+export function prepareHomeEditorStyle(timeout=1800){
+ let css=document.getElementById('world63HomeBuildStyle');
+ if(css?.sheet)return Promise.resolve(true);
+ if(stylePending)return stylePending;
+ const fresh=!css;
+ if(fresh){
+  css=document.createElement('link');css.id='world63HomeBuildStyle';
+  css.rel='stylesheet';css.href=new URL('./city2d-build.css',import.meta.url);
+ }
+ stylePending=new Promise(resolve=>{
+  const finish=ok=>{
+   clearTimeout(timer);css.removeEventListener('load',loaded);css.removeEventListener('error',failed);
+   if(!ok)css.remove();
+   resolve(ok)
+  };
+  const loaded=()=>finish(true),failed=()=>finish(false);
+  const timer=setTimeout(failed,timeout);
+  css.addEventListener('load',loaded,{once:true});css.addEventListener('error',failed,{once:true});
+  if(fresh)document.head.append(css);
+ }).finally(()=>{stylePending=null});
+ return stylePending
 }
 const copy=structuredClone;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -20,7 +39,6 @@ const finishes={
 // formally leased apartment's inventory and free surfaces.
 export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPrefix,headers,canUse,readReply,checkScope,purgeDrafts}){
  if(!canUse()||document.getElementById('atelier'))return false;
- style();
  const {revision,layoutScope,plan:base}=snapshot;
  const d=document.createElement('dialog');
  d.id='atelier';d.setAttribute('aria-label','住宅装修');
