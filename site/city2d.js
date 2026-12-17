@@ -2364,7 +2364,9 @@ $('reverse').onclick=toggleReverse;$('headlamp').onclick=cycleLamp;$('horn').onc
 let car=false,throttle=0,heading=0,wheelTurn=0,running=false,air=-1000,trail=[],friend=null,job=null;
 const book={epoch:Date.now(),credit:0,contacts:{},flowers:0,fish:0,jobs:0,best:0,visited:[]};
 try{
-  const saved=JSON.parse((national&&localStorage.getItem('openWorldTravel-v1'))||localStorage.getItem('ginkgoTravel'));
+  // The 63-city grid cannot reuse raw legacy home/parking coordinates.
+  // Shared identity, wallet and inventory are loaded through the same server.
+  const saved=JSON.parse(localStorage.getItem(national?'openWorldTravel-v1':'ginkgoTravel'));
   if(saved&&Array.isArray(saved.visited))Object.assign(book,saved)
 }catch{}
 const garage=book.garage??={selected:0,paint:0,distance:0,parked:null};
