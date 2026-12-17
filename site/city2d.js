@@ -85,7 +85,7 @@ import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-ve
 const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
-import {pocket,renderItem} from './city2d-pocket.js';
+import {pocket,renderItem,installWorld63Phone} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -2624,6 +2624,7 @@ function revealStreetView(){
  document.body.removeAttribute('data-world63-map-loading');
 }
 function frame(t){
+ world63Phone?.();
  // The authenticated position must be resolved before the same frame paints
  // and reveals the canvas. A clock sample alone is not a usable admission.
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
@@ -5461,6 +5462,18 @@ const armory=armoryUI({
  aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
 });
 $('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
+const world63Phone=world63OwnerPlay?installWorld63Phone({
+ link:$('world63PhoneLink'),dialog:$('streetPhoneDialog'),frame:$('streetPhoneFrame'),button,
+ scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,
+ refreshPosition:()=>online.refresh(),
+ submit:command=>society?.live()===true?society.compete(command):null,
+ fetchDesk:async()=>{
+  const response=await fetch('/api/world/world63/society?feed=police',{
+   cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});
+  return response.ok?await response.json():null;
+ }
+}):null;
+
 $('streetPhone').onclick=async()=>{
  if(world63ReadOnly||world63ScopedPlay)return;
  clearInput();stop();
