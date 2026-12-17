@@ -1,4 +1,5 @@
 import {localLane,national} from './city2d-grid.js';
+import {blendSceneLight} from './city2d-world-calendar.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,express,laneOffset} from './city2d-corridors.js';
@@ -574,12 +575,12 @@ export function streetLightPoints(p,x,y,angle=0){
  const [dx,dy]=screenLift(angle,p.height-4.5);
  return {ground:[x,y],bulb:[x-dx+12*Math.cos(angle),y-dy-12*Math.sin(angle)]};
 }
-export function drawStreetLight(c,p,x,y,night){
+export function drawStreetLight(c,p,x,y,nightMix){
  c.save();c.translate(x,y);stand(c);
  c.fillStyle='#283a37';c.fillRect(-3,-8,6,8);c.fillRect(-1.7,-p.height,3.4,p.height);
  c.beginPath();c.moveTo(-1,-p.height+8);c.quadraticCurveTo(1,-p.height,8,-p.height);
  c.lineTo(11,-p.height);c.lineWidth=3.4;c.strokeStyle='#283a37';c.stroke();
  c.fillStyle='#32443b';c.fillRect(4,-p.height-2,16,5);
- c.fillStyle=night?'#ffd984':'#e8d7aa';c.fillRect(5,-p.height+3,14,3);
+ c.fillStyle=blendSceneLight([232,215,170],[255,217,132],nightMix);c.fillRect(5,-p.height+3,14,3);
  c.restore();
 }

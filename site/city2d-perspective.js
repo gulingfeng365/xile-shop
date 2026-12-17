@@ -3,6 +3,7 @@ import {groundPitch,heightFactor} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
 import {roadCenter} from './city2d-streets.js';
+import {blendSceneLight} from './city2d-world-calendar.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
@@ -82,7 +83,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   const indoor=room!=='street';
   ctx.setTransform(d,0,0,d,0,0);
   const sky=ctx.createLinearGradient(0,0,0,horizon+100);
-  const lightColor=(day,dark)=>'rgb('+day.map((v,i)=>Math.round(v+(dark[i]-v)*nightMix)).join(',')+')';
+  const lightColor=(day,dark)=>blendSceneLight(day,dark,nightMix);
+  const windowGlass=lightColor([118,164,164],[247,213,155]);
   sky.addColorStop(0,indoor?'#ccd0b1':lightColor([141,194,181],[70,98,123]));
   sky.addColorStop(1,indoor?'#eee0b9':lightColor([244,232,179],[198,167,139]));
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
@@ -128,7 +130,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(let j=0;j<columns;j++){
       const l=(j+.19)/columns,r=(j+.81)/columns;
       if(!level&&i===2&&l<.5+21/length&&r>.5-21/length)continue;
-      panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
+      panel(l,r,lo,hi,windowGlass,'#435d57');
       panel(l,r,lo-3,lo,'#ffedca');
       if(distance<420){
        const mid=(l+r)/2;

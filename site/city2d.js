@@ -1768,7 +1768,7 @@ function draw(t){
    }
    for(const p of tile.streetLights??[]){
     const u=tile.x+p.x,v=tile.y+p.y;
-    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night)})
+    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,nightMix)})
    }
    if(world63OwnerPlay&&!indoor()){
     const freight=tile.lots.find(lot=>lot.sector===8&&tile.stops?.['district-'+lot.city+'-8']);

@@ -69,6 +69,13 @@ export function nightLighting(hour){
  return unit*unit*(3-2*unit)
 }
 
+// Visual color only. A shared twilight amount colors lamps and glass without
+// jumping at the binary threshold used for vehicle lamp operating rules.
+export function blendSceneLight(day,dark,nightMix){
+ const mix=Math.max(0,Math.min(1,Number(nightMix)||0));
+ return 'rgb('+day.map((v,i)=>Math.round(v+(dark[i]-v)*mix)).join(',')+')';
+}
+
 // The signed response from the official same-origin endpoint may advertise a
 // versioned service phase, independent of the game-world rate. Legacy 50×
 // responses have no such field and use their original projection only.
