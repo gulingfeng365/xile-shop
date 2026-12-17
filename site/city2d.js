@@ -15,7 +15,7 @@ import {flightGate} from './city2d-aviation.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,
+import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
  silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
@@ -1560,7 +1560,7 @@ function localFlight(leg,east,south,altitude,t){
  canvas.dataset.flightGround=String(center.key);
  return center.terminal?.name||center.area||'银杏路'
 }
-const drivingLook=createDrivingLook();
+const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
@@ -1756,7 +1756,7 @@ function draw(t){
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
-    const p=station.resolved??resolveSurveyedBusCurb(world,station,tile);
+    const p=station.resolved??paintSurveyedCurb(world,station,tile);
     if(p)actors.push({x:p.x+16,y:p.y-16,range:85,draw:()=>{
      ctx.save();const u=p.x+16,v=p.y-16;stand(ctx,u,v);
      ctx.fillStyle='#274f42';ctx.fillRect(u-1,v-28,2,28);ctx.fillRect(u-37,v-41,74,15);

@@ -158,6 +158,35 @@ export function resolveSurveyedBusCurb(world,station,tile){
  }
  return {id:c.id,x,y,entrance:[entry[0],entry[1]]};
 }
+// Paint only: keep a validated static label while the viewpoint moves. Never
+// use this memo for walking/boarding admission or vehicle/pedestrian collision.
+export function surveyedBusCurbPaint(){
+ const worlds=new WeakMap();
+ return (world,station,tile)=>{
+  const rev=world?.busGroundRevision?.(),c=station?.busCurb;
+  if(!Number.isSafeInteger(rev)||rev<0||!c||!tile)return resolveSurveyedBusCurb(world,station,tile);
+  const entry=c.entrance==='rail-terminal'?tile.stops['metro-'+tile.key]:tile.stops[c.entrance];
+  // This optimization caches only a proved, wholly within-tile segment.
+  // Other path shapes and unknown door geometry still do a fresh survey.
+  if(!entry||column(entry[0])!==column(tile.x)||row(entry[1])!==row(tile.y))
+   return resolveSurveyedBusCurb(world,station,tile);
+  let cache=worlds.get(world);
+  if(cache?.rev!==rev){cache={rev,tiles:new WeakMap()};worlds.set(world,cache)}
+  let stops=cache.tiles.get(tile);
+  if(!stops){stops=new WeakMap();cache.tiles.set(tile,stops)}
+  const old=stops.get(station);
+  if(old&&old.x===entry[0]&&old.y===entry[1]&&old.name===entry[2]&&
+     old.c===c&&old.u===c.u&&old.v===c.v&&old.id===c.id&&old.entrance===c.entrance&&old.entranceName===c.entranceName&&
+     old.i===station.i&&old.j===station.j&&old.boxes===tile.boxes&&old.lights===tile.streetLights&&
+     old.water===tile.water&&old.network===tile.network&&old.terminal===tile.terminal?.name)return old.point;
+  const point=resolveSurveyedBusCurb(world,station,tile);
+  if(point)stops.set(station,{point,c,x:entry[0],y:entry[1],name:entry[2],
+   u:c.u,v:c.v,id:c.id,entrance:c.entrance,entranceName:c.entranceName,i:station.i,j:station.j,
+   boxes:tile.boxes,lights:tile.streetLights,water:tile.water,network:tile.network,terminal:tile.terminal?.name});
+  else stops.delete(station);
+  return point
+ }
+}
 export function* physicalBusWork(world,spec){
  if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
  const tile=(i,j)=>world.at(i*width,originY(j));
