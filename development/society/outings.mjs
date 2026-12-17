@@ -22,6 +22,12 @@ export function reunionAgenda(s,player){
  entries.sort((a,b)=>a.at-b.at||a.resident.localeCompare(b.resident));
  return {total:entries.length,entries:entries.slice(0,12)};
 }
+// Households keep a small participant-only delivery log. Never copy message
+// text into long-lived receipts or the world-wide event stream.
+function receipt(p,letter,status,at){
+ const row={from:letter.from,to:letter.to,by:letter.by,name:letter.name,status,at};
+ p.letterJournal=[row,...(p.letterJournal??[])].slice(0,8)
+}
 export function advanceOutings(s){
  let changed=false;
  for(const [id,q] of Object.entries(s.routines||{}))if(q.end<=s.now){
@@ -104,6 +110,7 @@ export function outingAction(s,p,a,spot,check,quote){
   }
   const letter=p.letter;
   if(a.op==='withdraw'){
+   receipt(p,letter,'withdrawn',s.now);
    delete p.letter;
    return remember('谢谢你回来告诉我，我自己联系吧。',0)
   }
@@ -114,6 +121,7 @@ export function outingAction(s,p,a,spot,check,quote){
   sender.trust=Math.min(10,sender.trust+1);
   sender.at=s.now;sender.memory=name+'收到口信了，谢谢你。';
   sender.souvenir=letter.answer;
+  receipt(p,letter,'delivered',s.now);
   delete p.letter;
   return remember(letter.answer,1)
  }
@@ -162,6 +170,12 @@ export function outingAction(s,p,a,spot,check,quote){
    const known=bond.talked?.[k]!=null;
    const earned=bond.conversation!==today;
    (bond.talked??={})[k]=today;bond.conversation=today;
+   const fulfilled=k===2&&p.letterJournal?.find(e=>e.status==='delivered'&&(e.from===id||e.to===id));
+   if(fulfilled&&bond.letterRecallAt!==fulfilled.at){
+    bond.letterRecallAt=fulfilled.at;
+    const detail=fulfilled.from===id?'上次多亏你把话带给'+fulfilled.name+'。':'我还记得你替'+fulfilled.by+'捎过口信。';
+    return remember(detail,earned?1:0)
+   }
    const note=k===2&&householdNote(q,s.now);
    const reply=note?(person.old?'我和邻居':'我和家里人')+note.name+'很熟。'+(p.letter?.from===id?'别忘了上次的口信。':note.line):k===0&&n?.daily?.last?n.daily.last:contactLine(q,k,Math.min(2,Math.floor(temper.impulse*3)),known);
    return remember((known?'上回说到这儿了。':'')+reply,earned?1:0)

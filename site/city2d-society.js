@@ -356,6 +356,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(box,'去找'+q.name,()=>{dialog.close();resumeOuting(q.to)});
     button(box,'去找委托人',()=>{dialog.close();resumeOuting(q.from)})
    }
+   if(me.letterJournal?.length){
+    const delivered=card('带话记录','仅自己可见 · 不保存原口信正文');
+    for(const q of me.letterJournal)
+     el(delivered,'p',q.by+' → '+q.name+' · '+format.format(q.at)+' · '+(q.status==='delivered'?'已转告':'已告知无法代转'));
+   }
    const memories=Object.entries(me.streetBonds||{}).filter(([,q])=>q.memory&&q.name)
     .sort((a,b)=>b[1].at-a[1].at).slice(0,6);
    if(memories.length){
