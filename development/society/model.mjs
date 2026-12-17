@@ -9,7 +9,7 @@ import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
-import {jobAt,towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
+import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
 import {railAction} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
@@ -407,7 +407,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'avatar':message=saveProfile(p,a,s.now,check);break;
  case 'stall':[delta,message]=vend(s,id,p,a,spot,check);break;
  case 'shop':{
-  check(validFirm(f)&&[6,7,10].includes(f.sector)&&f.stock>0,'库存不足或停业');
+  check(validFirm(f)&&isMarketStock(f.sector)&&f.stock>0,'库存不足或停业');
   check(a.price===quote(f),'报价已变化，请刷新');
   delta=-quote(f);f.cash-=delta;f.stock--;
   p.bag[f.sector]=(p.bag[f.sector]||0)+1;

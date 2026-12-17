@@ -10,14 +10,16 @@ export const industries=[
  ['金融保险','商业银行','office','建设信贷',5,'银行柜员 信贷员 会计师 保险员 行长','办理开户 审查贷款 核对凭证 评估风险 审批额度',4],
  ['医疗卫生','中心医院','healthcare','健康证明',6,'医生 护士 药师 急救员 院长','门诊体检 记录体征 核对处方 转运病人 审核病历',4],
  ['教育科研','大学','education','人才档案',4,'教师 大学教授 研究员 教务员 校长','讲授基础课 指导实习 整理实验数据 登记成绩 签发证书',4],
- ['商业零售','面包房','retail','营养餐',7,'店员 收银员 采购员 店长 企业经理','烘烤面包 核对货款 验收面粉 安排上架 核算销量',3],
- ['工业制造','加工厂','office','面粉',8,'操作工 工程师 质检员 维修员 厂长','启动磨机 校准转速 抽检面粉 保养设备 安排生产',4],
- ['交通物流','货运站','civic','到站麦粮',10,'公交司机 货车司机 快递员 调度员 仓管员','接送工人 运输麦粮 送交运单 调配车辆 清点入库',5],
+ ['商业零售','面包房','retail','营养餐',7,'店员 收银员 采购员 店长 企业经理','烘烤面包 核对货款 验收面粉 安排上架 核算销量',3,'commodity'],
+ ['工业制造','加工厂','office','面粉',8,'操作工 工程师 质检员 维修员 厂长','启动磨机 校准转速 抽检面粉 保养设备 安排生产',4,'commodity'],
+ ['交通物流','货运站','civic','到站麦粮',10,'公交司机 货车司机 快递员 调度员 仓管员','接送工人 运输麦粮 送交运单 调配车辆 清点入库',5,'commodity'],
  ['建筑地产','营造社','office','场地租约',3,'建筑工 设计师 测绘员 房产经纪 项目经理','铺设地砖 绘制平面图 测定边界 签订租约 验收工程',4],
- ['农林渔业','农场','retail','小麦',2,'农户 渔民 牧场工 林业员 农场主','收割小麦 清理灌渠 堆制肥料 维护防护林 核算收成',4],
+ ['农林渔业','农场','retail','小麦',2,'农户 渔民 牧场工 林业员 农场主','收割小麦 清理灌渠 堆制肥料 维护防护林 核算收成',4,'commodity'],
  ['传媒文旅','报社','office','民情简报',9,'记者 编辑 摄影师 导游 酒店经理','采访居民 校对稿件 拍摄街景 收集游客反馈 汇总客流',4]
-].map(([name,place,use,product,input,jobs,duties,leader])=>({name,place,use,product,input,leader,
+].map(([name,place,use,product,input,jobs,duties,leader,stockType])=>({name,place,use,product,input,leader,stockType,
  jobs:jobs.split(' ').map((title,i)=>({title,duty:duties.split(' ')[i],pay:12+i*2,requires:i>=leader?(i-leader+1)*3:0}))}));
+// Products must be marked as ordinary transferable stock. Administrative outputs are not stock for public shops/stalls.
+export const isMarketStock=item=>Number.isSafeInteger(item)&&industries[item]?.stockType==='commodity';
 export const standby=['核对申请档案','整理值班记录','整理裁判文书','复核存款回单','消毒候诊室','修订下学期课表','检修烤箱','校准计量设备','规划替代线路','复测工地边界','疏通田间水渠','核对采访底稿'];
 export const layouts=[
  [[60,4],[61,4],[60,5],[61,5],[62,4],[62,5]],

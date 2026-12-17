@@ -2,7 +2,7 @@ import {vendorEvent} from './market.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {national} from '../../site/city2d-grid.js';
 import {nearestSeat} from '../../site/city2d-nation.js';
-import {industries,shiftMs} from '../../site/city2d-jobs.js';
+import {industries,shiftMs,isMarketStock} from '../../site/city2d-jobs.js';
 
 // Store currency in whole game units: the limit is integer precision, not a
 // product-independent policy ceiling. NPC willingness is still demand-based.
@@ -26,7 +26,7 @@ export function vend(s,id,p,a,spot,check){
  const {y}=spot,x=a.op==='open'?Math.max(32,spot.x-54):spot.x;
  if(a.op==='open'){
   const {item,price,amount}=a;
-  check(!p.stall&&[6,7,10].includes(item),'已有摊位或商品不适合摆摊');
+  check(!p.stall&&isMarketStock(item),'已有摊位或商品不适合摆摊');
   check(validMarketPrice(price),'单价必须是可精确记账的正整数');
   check(Number.isInteger(amount)&&amount>0&&amount<=p.bag[item],'请核对背包数量');
   check(!stalls(s,id).some(q=>Math.hypot(q.x-x,q.y-y)<110),'请与其他摊位保持距离');
