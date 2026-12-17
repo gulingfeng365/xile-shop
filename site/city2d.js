@@ -1,4 +1,5 @@
 import {flightGate} from './city2d-aviation.js';
+import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
@@ -1315,7 +1316,7 @@ function draw(t){
    const localBuses=[];
    if(world63OwnerPlay){
     const silver=silverTraffic();if(silver)localBuses.push(silver);
-    localBuses.push(...qingheBus.nearby(world,society?.trafficTime(),x,y));
+    localBuses.push(...qingheBus.nearby(world,society?.trafficTime(),x,y),...apricotLocal.nearby(world,society?.trafficTime(),x,y));
     for(const route of [apricotBus,civicFeeder]){
      const bounds=route.bounds;
      if(cam.right>=bounds.west&&cam.left<=bounds.east&&cam.bottom>=bounds.north&&cam.top<=bounds.south){
@@ -2299,6 +2300,7 @@ function frame(t){
   const before=qingheBus.state(world,x,y);
   qingheBus.pump(world,{x,y});
   if(before==='validating'&&qingheBus.state(world,x,y)!==before)openTransit.refreshPhysicalServices?.();
+  if(apricotLocal.pump(world,{x,y}))openTransit.refreshPhysicalServices?.();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();
  }
  transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
@@ -3350,7 +3352,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  }
 }):null;
 let silverRide=null,busWait=null,silverPlatforms=null;
-const renderedBuses=new Map(),qingheBus=interlinedCityBus();
+const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus();
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
 let civicIdle=false;
 function maybeValidateCivic(){
@@ -3395,6 +3397,7 @@ function silverTraffic(key){
  const phase=society?.trafficTime();
  if(key===apricotBus.key)return apricotBusAt(phase,getApricotRoute());
  if(key===civicFeeder.key)return civicValidation.at(world,phase);
+ if(apricotLocal.owns(key))return apricotLocal.at(world,phase,key);
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key);
  return silverBusAt(phase,silverPoints(),key);
 }
@@ -3402,7 +3405,7 @@ function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
  return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
-  bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&rendered?.route===bus.route&&
+  bus?.route===busWait.route&&!bus.alightOnly&&!rendered?.alightOnly&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&rendered?.route===bus.route&&
   rendered.cycle===bus.cycle&&rendered.atStop===bus.atStop&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
   Math.hypot(x-bus.doorX,y-bus.doorY)<44&&walkable(x,y)&&
@@ -3424,7 +3427,7 @@ function updateSilverBus(){
  if(silverRide){
   const bus=silverTraffic(silverRide.key);
   busCancel.hidden=true;busBoard.hidden=true;
-  const proof=qingheBus.arrived(world,society?.trafficTime(),silverRide);
+  const proof=apricotLocal.owns(silverRide.key)?apricotLocal.arrived(world,society?.trafficTime(),silverRide):qingheBus.arrived(world,society?.trafficTime(),silverRide);
   const now=society?.trafficTime();
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const alight=bus?.atStop===silverRide.to||!!proof||civicArrived;
@@ -3434,7 +3437,7 @@ function updateSilverBus(){
    [x,y]=[p.x,p.y];
    tell('已到 '+silverRide.to+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
-   delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;
+   delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
    if(autoTrip?.state==='ride'){
     if(autoTrip.partial){
@@ -3449,7 +3452,9 @@ function updateSilverBus(){
    rememberStreetView(true);return;
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
-  if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)}
+  if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+   if(apricotLocal.owns(bus.route)&&Number.isFinite(now))canvas.dataset.busPhase=now;
+  }
   label(silverRide.line.label+' · 前往 '+silverRide.to+(bus?'':' · 正在恢复时钟'));
   return;
  }
@@ -3463,7 +3468,7 @@ function updateSilverBus(){
   if(enterSilverBus())return;
  }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
- const t=society?.trafficTime(),next=qingheBus.nextArrival(world,t,leg.route,leg.from);
+ const t=society?.trafficTime(),next=apricotLocal.owns(leg.route)?apricotLocal.nextArrival(world,t,leg.route,leg.from):qingheBus.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
  const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒'):'';
  label(canBoard?leg.line.label+'已停稳开门 · 开往 '+leg.to:
@@ -3477,18 +3482,18 @@ function matchingBusLine(leg){
     has(apricotBus.stops.map(p=>p.name))&&getApricotRoute())return apricotLine;
  if(leg.line.name===civicLine.name&&(!leg.line.route||leg.line.route===civicLine.route)&&
     has(civicFeeder.stops.map(p=>p.name))&&civicValidation.compiled(world))return civicLine;
- return qingheBus.services(world).find(q=>q.from===leg.from&&q.to===leg.to&&q.line.name===leg.line.name&&
+ return [...qingheBus.services(world),...apricotLocal.services(world)].find(q=>q.from===leg.from&&q.to===leg.to&&q.line.name===leg.line.name&&
   (!leg.line.route||q.line.route===leg.line.route))?.line??null
 }
 const silverService={
  serves:leg=>!!matchingBusLine(leg),
- localState:()=>qingheBus.state(world,x,y),
+ localState:()=>{const s=apricotLocal.state(world,x,y);return s==='out-of-area'?qingheBus.state(world,x,y):s},
  services(){
   const pair=(stops,line)=>[{from:stops[0],to:stops[1],line},{from:stops[1],to:stops[0],line}];
   const lines=pair(silverBusStops,silverLine);
   if(getApricotRoute())lines.push(...pair(apricotBus.stops.map(s=>s.name),apricotLine));
   if(civicValidation.compiled(world))lines.push(...pair(civicFeeder.stops.map(s=>s.name),civicLine));
-  return lines.concat(qingheBus.services(world))
+  return lines.concat(qingheBus.services(world),apricotLocal.services(world))
  },
  wait(leg){
   const line=matchingBusLine(leg);
