@@ -39,3 +39,27 @@ test('official original UID boarding distinguishes login, world, character, paus
   assert.match(departureIssue(503,{}),/无法核实/);
  }finally{env.db.close()}
 });
+
+test('national public entry does not grant a restored bus seat from a saved curb or client trip declaration',async()=>{
+ const env=sandbox(),clock={worldMs:1802480205842,paused:true,rate:0,revision:1};
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ const app=world63OwnerEntry([]);
+ try{
+  const owner=await guest(env.db);
+  env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(owner.id,JSON.stringify(newBlankPlayer()));
+  assert.equal((await initializePausedNationalWorld(env,{worldMs:clock.worldMs,revision:1})).ok,true);
+  Object.assign(clock,{paused:false,rate:50,revision:2});
+  const hdr={'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+owner.token};
+  const base='https://example.invalid/api/world/world63/society';
+  const snapshot=await app.fetch(new Request(base,{headers:hdr}),env);
+  assert.equal(snapshot.status,200);
+  assert.equal(snapshot.headers.get('Cache-Control'),'private, no-store');
+  const state=await snapshot.json();
+  assert.ok(state.me&&state.visualReturnScope);
+  assert.equal(state.me.confirmedBusRide,undefined);
+  const restore=await app.fetch(new Request(base+'/confirmed-ride',{headers:hdr}),env);
+  assert.equal(restore.status,404);
+  const after=env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(owner.id).deposit;
+  assert.equal(after,2000);
+ }finally{env.db.close()}
+});
