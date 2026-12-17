@@ -5,7 +5,7 @@ import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,near
 import {apricotBoardingState,stampApricotBoarding} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
-import {regionalCityBuses,registerRegionalStops,regionalFirstRelease} from './city2d-regional-bus.js';
+import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
 import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js';
 import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
 import {southCityBusSpecs} from './city2d-city-bus-south.js';
@@ -3484,8 +3484,9 @@ function maybeValidateCivic(){
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:130});
  else setTimeout(run,20);
 }
-const {primary:regionalOpening,pending:regionalPending}=regionalFirstRelease(
+const regionalInitial=regionalFirstRelease(
  [...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
+const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
 const regionalBus=regionalCityBuses({specs:regionalOpening});
 if(world63OwnerPlay)registerRegionalStops(transportStops,regionalOpening);
 let apricotWorld,apricotRoute;

@@ -35,6 +35,27 @@ export function regionalFirstRelease(specs,stops=new Map()){
  return {primary,pending}
 }
 
+// Two adapters may share a municipality, but not their geometry, viewed
+// vicinity, names, or local cache. Keep a gap beyond the 1,900u cache
+// retention and the 500u visible approach. Both keep the shared clock.
+export function regionalSeparatedRelease(initial,stops=new Map()){
+ const primary=initial.primary.slice(),pending=[];
+ const keys=new Set(primary.map(s=>s.key)),known=new Map(stops);
+ for(const spec of primary)for(const stop of spec.stops)known.set(stop.name,stop);
+ const finite=b=>b&&[b.west,b.east,b.north,b.south].every(Number.isFinite)&&b.east>b.west&&b.south>b.north;
+ const separated=(a,b)=>finite(a)&&finite(b)&&Math.max(0,b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=2400;
+ for(const spec of initial.pending){
+  const city=spec.stops?.[0]?.city;
+  if(keys.has(spec.key)||!Number.isSafeInteger(city)||spec.stops.length!==2||spec.stops[0].name===spec.stops[1].name||
+    spec.stops.some(p=>{const prior=known.get(p.name);return p.city!==city||typeof p.name!=='string'||
+      !Number.isSafeInteger(p.i)||!Number.isSafeInteger(p.j)||prior&&(prior.i!==p.i||prior.j!==p.j)})||
+    !primary.every(q=>separated(q.bounds,spec.bounds))){pending.push(spec);continue}
+  primary.push(spec);keys.add(spec.key);
+  for(const stop of spec.stops)known.set(stop.name,stop)
+ }
+ return {primary,pending}
+}
+
 function* regionalWork(world,spec){
  const route=yield* physicalBusWork(world,spec);
  return route?.stations?.every(p=>Math.hypot(p.footX-p.doorX,p.footY-p.doorY)<44)?route:null;
