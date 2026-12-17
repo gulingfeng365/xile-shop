@@ -12,7 +12,7 @@ const project=({id,number,genre,title,pen,body,createdAt,publishedAt,revision,ri
 
 export function cultureView(s,actor){
  const drafts=s.people[actor]?.cultureDrafts??[];
- const shelf=s.cultureEditions??[];
+ const shelf=s.cultureEditions??[],saved=s.people[actor]?.cultureSaved??[];
  return {
   drafts:drafts.map(({id,genre,title,pen,body,createdAt,updatedAt,revision})=>{
    const current=shelf.findLast(e=>e.owner===actor&&e.id===id);
@@ -21,12 +21,29 @@ export function cultureView(s,actor){
   }),
   shelf:shelf.filter(e=>e.active).map(e=>{
    const {id,...published}=project(e);
-   return published;
+   return {...published,saved:saved.includes(e.number),readers:e.savedReaders??0};
   }).reverse()
  };
 }
 
 export function cultureAction(s,actor,p,a,check){
+ if(a.op==='bookmark'){
+  check(typeof a.saved==='boolean','请明确是否收藏');
+  const edition=s.cultureEditions?.find(e=>e.number===a.number&&e.active);
+  check(edition&&edition.owner!==actor,'只能收藏其他作者当前上架的版本');
+  const mine=p.cultureSaved??[],had=mine.includes(edition.number);
+  if(had===a.saved)return had?'已在收藏中':'这个版本未收藏';
+  const readers=edition.savedReaders??0;
+  check(Number.isSafeInteger(readers)&&readers>=0&&readers<Number.MAX_SAFE_INTEGER&&(!had||readers>0),'收藏记录暂不可用');
+  // Retired editions no longer appear in the shelf or the reader's list.
+  // Drop old references when this reader chooses another edition.
+  const active=new Set(s.cultureEditions.filter(e=>e.active).map(e=>e.number));
+  const keep=mine.filter(n=>n!==edition.number&&active.has(n));
+  p.cultureSaved=a.saved?[...keep,edition.number]:keep;
+  edition.savedReaders=readers+(a.saved?1:-1);
+  return a.saved?'已收藏这个版本':'已取消收藏';
+ }
+
  if(a.op==='save'){
   const title=text(a.title,48),pen=text(a.pen,20),body=text(a.body,480,true);
   check(title&&pen&&body&&genres.includes(a.genre),'请填写有效的笔名、标题、体裁和正文');

@@ -10,6 +10,11 @@ export function openCulture({menu,choices,body,modal,state,post,button,back}){
   choices.append(button('写新作品',()=>editor()),button('返回场景行动',back));
   if(data.drafts.length)choices.append(node('h3','我的手稿'));
   for(const q of data.drafts)choices.append(button(q.title+' · 第 '+q.revision+' 版',()=>editor(q)));
+  const saved=data.shelf.filter(q=>q.saved);
+  if(saved.length){
+   choices.append(node('h3','我的收藏'));
+   for(const q of saved)choices.append(button('已收藏 · '+q.title,()=>read(q)));
+  }
   choices.append(node('h3','游戏内阅览架'));
   if(!data.shelf.length)choices.append(node('p','暂时没有作品'));
   for(const q of data.shelf)choices.append(button(q.title+' · '+q.pen,()=>read(q)));
@@ -18,7 +23,17 @@ export function openCulture({menu,choices,body,modal,state,post,button,back}){
   menu(q.title,q.genre+' · '+q.pen+' · 第 '+q.revision+' 版');
   const excerpt=node('p',q.body);
   excerpt.style.whiteSpace='pre-wrap';excerpt.style.overflowWrap='anywhere';
-  choices.append(excerpt,node('small',q.rights),button('回到阅览架',home));
+  choices.append(excerpt,node('small',q.rights),node('p','收藏 · '+q.readers+' 位读者'));
+  const mine=state()?.culture?.drafts.some(d=>d.edition?.number===q.number);
+  if(!mine)choices.append(button(q.saved?'取消收藏':'收藏此版本',async e=>{
+   const control=e.currentTarget;control.disabled=true;
+   const result=await post({type:'culture',op:'bookmark',number:q.number,saved:!q.saved});
+   if(!modal.open||!choices.contains(control))return;
+   if(!result?.culture){body.textContent=result?.error??'收藏未保存';control.disabled=false;return}
+   const latest=result.culture.shelf.find(x=>x.number===q.number);
+   if(latest)read(latest);else home();
+  }));
+  choices.append(button('回到阅览架',home));
  }
  function editor(q){
   menu(q?'编辑手稿':'写新作品','修改只保存到手稿。更新阅览架需要另行确认。');

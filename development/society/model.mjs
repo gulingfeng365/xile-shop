@@ -664,7 +664,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  return delta
 }
 function playerView(person){
- const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,cultureDrafts,cultureDraftSequence,...visible}=person;
+ const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,cultureDrafts,cultureDraftSequence,cultureSaved,...visible}=person;
  return visible;
 }
 export function view(s,id,focus){
