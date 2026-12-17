@@ -9,6 +9,19 @@ import {profile} from '../../site/city2d-reactions.js';
 export function activeRoutines(s){
  return Object.fromEntries(Object.entries(s.routines||{}).filter(([,v])=>v.end>s.now));
 }
+// Existing reunion promises remain the source of truth; no second calendar
+// clock, extra copy of the appointment, or automatic attendance is created.
+export function reunionAgenda(s,player){
+ const entries=[];
+ for(const [resident,bond] of Object.entries(player.streetBonds||{})){
+  const at=bond?.appointment;
+  if(!Number.isSafeInteger(at)||at<=0||at>8640000000000000||!identity(resident))continue;
+  entries.push({resident,name:bond.name||identity(resident).name,at,
+   state:at<=s.now?'ready':'upcoming'});
+ }
+ entries.sort((a,b)=>a.at-b.at||a.resident.localeCompare(b.resident));
+ return {total:entries.length,entries:entries.slice(0,12)};
+}
 export function advanceOutings(s){
  let changed=false;
  for(const [id,q] of Object.entries(s.routines||{}))if(q.end<=s.now){

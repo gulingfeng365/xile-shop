@@ -3,7 +3,7 @@ import {region,simulate} from '../../site/city2d-region.js';
 import {identity,locate} from '../../site/city2d-routine.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {create,advance,act} from './model.mjs';
+import {create,advance,act,view} from './model.mjs';
 import {localDay} from '../../site/city2d-leisure.js';
 import {course,posting} from '../../site/city2d-life.js';
 import {capitals} from '../../site/city2d-cities.js';
@@ -80,13 +80,25 @@ test('Contact, invitation, early arrival and actual reunion with a resident',()=
   act(s,'guest',{type:'outing',op:'topic',resident:'ginkgo-0',index},null,where)
  }
  talk(0);advance(s,s.now+250000);talk(3);advance(s,s.now+250000);talk(4);
+ const agenda=()=>view(s,'guest',[0]).reunions;
+ const initial=agenda();
+ assert.equal(initial.total,1);
+ assert.equal(initial.entries[0].resident,'ginkgo-0');
+ assert.equal(initial.entries[0].state,'upcoming');
+ assert.equal(initial.entries[0].at,s.now+1000000);
+ assert.equal(view(s,'other-guest',[0]).reunions.total,0);
  assert.throws(()=>talk(5));
- advance(s,s.now+1000000);
+ assert.deepEqual(agenda(),initial);
+ advance(s,s.now+999999);
+ assert.equal(agenda().entries[0].state,'upcoming');
+ advance(s,s.now+1);
+ assert.equal(agenda().entries[0].state,'ready');
  assert.throws(()=>talk(5),/走远/);
  const {x,y,room}=locate(expand(region(simulate(0)),0,()=>{}),identity('ginkgo-0'),s.now,[],s.routines);
  talk(5,{x:x+15,y,room});
  const bond=s.people.guest.streetBonds['ginkgo-0'];
  assert.equal(bond.appointment,undefined);
+ assert.deepEqual(agenda(),{total:0,entries:[]});
  assert.equal(bond.trust,2);
 });
 test('Scheduled relatives play together only when they meet, with matching albums',()=>{
