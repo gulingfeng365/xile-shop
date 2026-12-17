@@ -2,6 +2,7 @@ import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
+import {readPersonalJournal} from './personal-journal.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
 import {farmPresenceSite,indoorFarmTrialId} from '../../site/city2d-farm-sites.js';
@@ -213,6 +214,11 @@ export default {
     } catch {
      return reply({error:'官网背包暂不可用',code:'official_inventory_unavailable'},503);
     }
+   }
+   if(url.pathname==='/api/world/society'&&url.searchParams.get('feed')==='personal-journal'){
+    if(req.method!=='GET')return reply({},405);
+    try{return reply(await readPersonalJournal(env.XILE_DB,session.user_id))}
+    catch{return reply({error:'个人记录暂不可用',code:'personal_journal_unavailable'},503)}
    }
    let a=null;
    if(req.method==='POST'){
