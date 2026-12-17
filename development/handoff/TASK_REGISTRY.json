@@ -1768,20 +1768,22 @@
         "FREEDOM-GEO"
       ],
       "provides": [],
-      "acceptance": "独立复测 6/6；不以候选估算正式供货运力。",
+      "acceptance": "独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。",
       "created": "2026-12-17T05:04:38.826Z",
       "state": "已验收",
       "delivery": "内部子代理实际接收并交结果；未直送原团队 Codex 会话。",
-      "commit": "127c73303c0ac423836dd61b3ca6d2f916c483c0",
+      "commit": "4ea127658b9125209e6ad63d38ad05c4f1152e07",
       "pr": null,
       "evidence": [
         "独立复测 6/6；不以候选估算正式供货运力。",
         "https://github.com/gulingfeng365/xile-shop/commit/127c73303c0ac423836dd61b3ca6d2f916c483c0",
-        "按独立候选验收，不宣称整合。"
+        "按独立候选验收，不宣称整合。",
+        "独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。",
+        "https://github.com/gulingfeng365/xile-shop/commit/4ea127658b9125209e6ad63d38ad05c4f1152e07"
       ],
-      "issues": "生活分支缺 GEO 依赖，保留为独立候选。",
-      "next": "保留现有限制，按共享交接继续其他独立事项。",
-      "branch": "team/freedom-rural-produce-survey-v1"
+      "issues": "生活分支缺 GEO 依赖，保留独立候选；无权威季节历或产量数据。",
+      "next": "等 GEO 与生活共用地理底座；没有可靠季节来源前不填播种窗口和产量。",
+      "branch": "team/freedom-rural-field-review-v1"
     },
     {
       "id": "FREEDOM-LIFE-EMPLOYMENT-01",
