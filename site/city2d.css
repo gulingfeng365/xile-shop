@@ -837,3 +837,72 @@ body[data-world63-owner-play] .world:fullscreen #dashboard[data-compact-dashboar
  max-width:calc(100% - 16px);max-height:none;flex-wrap:wrap;overflow:visible;
  gap:4px;padding:4px
 }
+
+/* The phone presentation owns the whole game frame, so the existing canvas,
+   dialogs, outside-map vehicle controls and transit dock all remain live. */
+#mapPresentationEnter,#mapPresentationExit{display:none}
+@media (pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .world[data-view-tools-open]:has(> #mapPresentationEnter:not([hidden]))::after{height:138px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #mapPresentationEnter:not([hidden]){
+  display:block;position:absolute;top:150px;right:12px;z-index:6;min-width:132px;min-height:44px;
+  padding:4px 9px;background:#15473e;color:#fff9e8;font-size:13px
+ }
+}
+body:has(> .frame[data-map-presentation]){overflow:hidden;overscroll-behavior:none}
+body[data-world63-owner-play] .frame[data-map-presentation]{
+ position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
+ width:100%;height:100dvh;max-width:none;max-height:none;margin:0;overflow:hidden;box-sizing:border-box;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:#f7f5ea
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > header,
+body[data-world63-owner-play] .frame[data-map-presentation] > main > :is(#keys,.directions){display:none}
+body[data-world63-owner-play] .frame[data-map-presentation] > main{
+ order:0;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;gap:2px
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > main > .world{
+ order:0;flex:1 1 auto;min-width:0;min-height:0;max-height:none;border:0;border-radius:0
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > main > #routeCard{
+ order:1;align-self:stretch;max-height:36dvh;overflow:auto;overscroll-behavior:contain
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > main > #play{
+ order:2;align-self:stretch;flex:none;min-width:0;padding:2px 6px;gap:3px
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > main > #play .act{gap:2px}
+body[data-world63-owner-play] .frame[data-map-presentation] > main > #play #status{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:1.35em;font-size:12px
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > main > #play #action{min-height:44px;padding:4px 8px}
+body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock{
+ order:1;margin:0;max-height:36dvh;overflow:auto
+}
+body[data-world63-owner-play] .frame[data-map-presentation] > #mapPresentationExit:not([hidden]){
+ display:block;position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);
+ z-index:12;min-height:44px;min-width:76px;padding:4px 8px;background:#fffdf3;color:#244737;font-size:13px
+}
+body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) #viewToolsToggle{
+ right:90px
+}
+body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) :is(.pin,#bearing[data-walking]:not([hidden])){
+ max-width:calc(100% - 156px)
+}
+body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]){
+ max-width:calc(100% - 166px)
+}
+body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]) .railJourneyBar{
+ max-width:100%
+}
+/* A short horizontal phone still keeps a usable game area. Status and the
+   actual onboard panel sit beside the map instead of two full-width rows. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .frame[data-map-presentation] > main{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,23vw);
+  grid-template-areas:"map task" "map play"!important;grid-template-rows:auto minmax(0,1fr)!important;gap:2px
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > main > #routeCard{max-height:50dvh}
+ body[data-world63-owner-play] .frame[data-map-presentation] > main > #play{
+  overflow:auto;overscroll-behavior:contain
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock{max-height:24dvh}
+}

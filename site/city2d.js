@@ -517,11 +517,62 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
 }
 const drivingDashboard=world63OwnerPlay?compactDrivingDashboard({world:worldViewport,play:$('play'),dashboard:$('dashboard'),
  reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')}):null;
-let closeViewTools=()=>{};
+function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}){
+ let mode=null,pending=false;
+ function show(next){
+  mode=next;
+  if(mode)frame.setAttribute('data-map-presentation',mode);
+  else frame.removeAttribute('data-map-presentation');
+  leave.hidden=!mode;
+  leave.textContent=mode==='immersive'?'退出沉浸':'退出全屏';
+  enter.hidden=!media.matches||!!mode;
+  enter.disabled=pending;
+ }
+ const sync=()=>show(mode);
+ const restoredFocus=()=>returnFocus.focus({preventScroll:true});
+ async function open(){
+  if(pending||mode||!media.matches||doc.fullscreenElement||doc.querySelector('dialog:modal'))return false;
+  pending=true;sync();
+  try{
+   if(doc.fullscreenEnabled!==false&&frame.requestFullscreen){
+    try{await frame.requestFullscreen()}catch{}
+   }
+   if(doc.fullscreenElement&&doc.fullscreenElement!==frame)return false;
+   if(doc.fullscreenElement===frame)show('native');
+   else{
+    show('immersive');
+    notice('浏览器未进入全屏，已切到页内沉浸。');
+   }
+   leave.focus({preventScroll:true});return true;
+  }finally{pending=false;sync()}
+ }
+ async function exit(){
+  if(pending||!mode)return false;
+  if(mode==='native'&&doc.fullscreenElement===frame){
+   try{await doc.exitFullscreen()}catch{notice('暂未退出浏览器全屏，请使用系统返回。');return false}
+   if(doc.fullscreenElement===frame)return false;
+  }
+  // Browser exit may already have cleared the mode through its own event.
+  if(mode){show(null);restoredFocus()}
+  return true
+ }
+ media.addEventListener('change',sync);
+ doc.addEventListener('fullscreenchange',()=>{
+   if(mode==='native'&&doc.fullscreenElement!==frame){show(null);restoredFocus()}
+  });
+ doc.addEventListener('keydown',e=>{
+   if(e.key!=='Escape'||e.defaultPrevented||mode!=='immersive'||doc.fullscreenElement||doc.querySelector('dialog:modal'))return;
+   e.preventDefault();exit()
+  });
+ enter.onclick=open;leave.onclick=exit;sync();
+ return {native:()=>mode==='native'&&doc.fullscreenElement===frame};
+}
+let closeViewTools=()=>{},mapPresentation=null;
+const worldFrame=worldViewport.closest('.frame');
 if(world63OwnerPlay){
  const viewToggle=document.createElement('button');viewToggle.id='viewToolsToggle';viewToggle.type='button';
  viewToggle.textContent='视角';viewToggle.setAttribute('aria-label','地图视角设置');
- viewToggle.setAttribute('aria-controls','zoom orbit eyeToggle');viewToggle.setAttribute('aria-expanded','false');
+ viewToggle.setAttribute('aria-controls','zoom orbit eyeToggle mapPresentationEnter');viewToggle.setAttribute('aria-expanded','false');
  $('zoom').before(viewToggle);
  const expanded=()=>worldViewport.hasAttribute('data-view-tools-open');
  const set=(open,focus=false)=>{
@@ -531,8 +582,17 @@ if(world63OwnerPlay){
  };
  closeViewTools=()=>set(false);
  viewToggle.onclick=()=>set(!expanded());
+ if(worldFrame){
+  const enter=document.createElement('button'),leave=document.createElement('button');
+  enter.id='mapPresentationEnter';enter.type='button';enter.textContent='全屏游戏';enter.hidden=true;
+  leave.id='mapPresentationExit';leave.type='button';leave.hidden=true;
+  worldViewport.append(enter);worldFrame.append(leave);
+  mapPresentation=phoneWorldPresentation({frame:worldFrame,enter,leave,returnFocus:viewToggle,doc:document,notice:tell,
+   media:matchMedia('(pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')});
+  enter.addEventListener('click',closeViewTools);
+ }
  document.addEventListener('pointerdown',e=>{
-  if(expanded()&&!e.target.closest?.('#viewToolsToggle,#zoom,#orbit,#eyeToggle'))closeViewTools()
+  if(expanded()&&!e.target.closest?.('#viewToolsToggle,#zoom,#orbit,#eyeToggle,#mapPresentationEnter'))closeViewTools()
  },true);
  addEventListener('keydown',e=>{
   if(e.key==='Escape'&&expanded()&&viewToggle.getClientRects().length&&!document.querySelector('dialog:modal')){
@@ -554,13 +614,14 @@ eyeToggle.onclick=async()=>{
   return
  }
  if(car||cab||bridgeRide||paused())return;
- if(!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
+ const realFullscreen=()=>document.fullscreenElement===worldViewport||mapPresentation?.native();
+ if(!realFullscreen()&&!worldViewport.requestFullscreen){tell('当前浏览器不支持全屏第一人称。');return}
  const ticket=++eyeTicket;
  try{
-  await worldViewport.requestFullscreen();
-  if(document.fullscreenElement!==worldViewport||ticket!==eyeTicket)return;
+  if(!realFullscreen())await worldViewport.requestFullscreen();
+  if(!realFullscreen()||ticket!==eyeTicket)return;
   const {perspectiveView}=await import('./city2d-perspective.js?v=r75');
-  if(ticket!==eyeTicket||document.fullscreenElement!==worldViewport)return;
+  if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
   clearInput();
@@ -577,7 +638,7 @@ eyeToggle.onclick=async()=>{
  }
 };
 document.addEventListener('fullscreenchange',()=>{
- if(document.fullscreenElement!==worldViewport&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
+ if(document.fullscreenElement!==worldViewport&&!mapPresentation?.native()&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
 });
 // Travel and camera are separate: only the presented view can restrict orbit.
 const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
@@ -3867,7 +3928,7 @@ if(world63FixturePlay){
  const note=document.createElement('p');note.textContent='仅本页试骑。先走到实车旁边，不占用钱包或正式车库。';
  bed.append(title,note,...cycleRack.map(vehicle=>button(twoWheelTypes[vehicle.id].label,()=>{bed.close();mountCycle(vehicle)})),
   button('关闭',()=>bed.close()));
- document.body.append(bed)
+ (world63OwnerPlay&&worldFrame||document.body).append(bed)
 }
 
 function button(label,action){
@@ -4524,7 +4585,7 @@ const tripSummary=document.createElement('p');
 const tripConfirm=button('确认并开始',()=>{});
 const tripWalkInstead=button('改为步行',()=>{});tripWalkInstead.hidden=true;
 tripApproval.append(tripTitle,tripSummary,tripConfirm,tripWalkInstead,button('取消',()=>tripApproval.close()));
-document.body.append(tripApproval);
+(world63OwnerPlay&&worldFrame||document.body).append(tripApproval);
 // Verify a full static pedestrian connection to the boarding curb before
 // suggesting that service. Temporary vehicles are handled by live walking.
 const walkingStationDistance=(from,to)=>walkingConnectionDistance(from,to,{width:world?.w,walkable});
