@@ -812,8 +812,9 @@ function showFreightPickupCounter(id){
  $('visit').hidden=true;choices.replaceChildren();
  body.textContent='这是已登记营运车辆的提车办事点，不提供试驾车辆，也不是公共收费停车场。';
  if(vehicle){
-  body.append(' 你的可提车型：'+cars[vehicle.model][0]+(vehicle.plate?' · 车牌 '+vehicle.plate:'')+'。须步行到实际车门才能上车。');
-  choices.append(button('定位我的车辆',()=>{
+  const tenure=vehicle.tenure==='rental'?'租赁车辆':'自有车辆';
+  body.append(' 你可提取的'+tenure+'：'+cars[vehicle.model][0]+(vehicle.plate?' · 车牌 '+vehicle.plate:'')+'。须步行到实际车门才能上车。');
+  choices.append(button('定位'+tenure,()=>{
    const live=current(),verified=live&&title();
    if(!verified||verified.key!==vehicle.key){
     body.textContent='车辆资格、现场位置或角色已变更，请重新到办事点核对。';choices.replaceChildren();return
@@ -3811,7 +3812,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const tile=world.at(p.x,p.y);
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
- const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
+ const name=(depotKey?cityNames[registeredParked.city]+' · '+(registeredParked.tenure==='rental'?'租赁车辆':'自有车辆')+' · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
  setWaypoint({...point,name,pickup:true,depotKey});
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
