@@ -2,6 +2,7 @@ import {world63LifePolicy} from './world63-life-policy.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
 import {national} from '../../site/city2d-grid.js';
+import {playerProfile} from '../../site/city2d-avatar.js';
 import {readAuthority} from './authority-read.mjs';
 import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
@@ -74,6 +75,10 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
  const projected=view(state,user,focus?.length?focus:[0]);
+ // Stored character birthdays are absolute. Aging the read projection does
+ // not require a purchase/action to advance the persisted world snapshot.
+ const player=state.people[user];
+ projected.avatar=playerProfile(user,player.avatar,player.generation,authority.clock.worldMs);
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
  }
