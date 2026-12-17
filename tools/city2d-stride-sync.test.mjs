@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createStrideSync} from '../site/city2d-stride-sync.js';
 import {createEffortDisplay,endurance} from '../site/city2d-body.js';
 const tick=50000,base=1802479753842;
-const profile={fitness:50,energy:70,health:100,effort:{reserve:10,running:true,tired:false,at:base,strain:0}};
+const profile={fitness:50,energy:70,health:100,effort:{reserve:0.5,running:true,tired:false,at:base,strain:0}};
 const settle=()=>new Promise(r=>queueMicrotask(()=>queueMicrotask(r)));
 function game(){
  let t=0,busy=false,hidden=false,seq=0,alerts=0,queue=[],timers=[];
