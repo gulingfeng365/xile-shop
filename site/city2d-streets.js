@@ -200,6 +200,25 @@ export function civicNorthCrossing(tile,geometry=layout(tile)){
  const gate=tile.stops?.['metro-'+tile.key];
  return gate?.[0]===tile.x+640&&gate[1]===tile.y+388&&gate[2]==='喜乐市政厅地铁站'?civicNorthSurvey:null;
 }
+// The recorded doorway remains on the building. The street navigation
+// target is in its actual interaction circle, but not in the carriageway.
+export function civicMetroStreetLanding(tile,walkable){
+ if(!civicNorthCrossing(tile)||typeof walkable!=='function')return null;
+ const x=tile.x+655,y=tile.y+365;
+ if(!walkable(x,y)||pedestrianRoadPlace(tile,x,y))return null;
+ const key=Object.keys(tile.stops).find(k=>Math.hypot(tile.stops[k][0]-x,tile.stops[k][1]-y)<29);
+ return key==='metro-'+tile.key?{x,y,id:key}:null;
+}
+// Check physical road poses that the caller actually has. Empty data does
+// not certify an outdoor scene; the independently surveyed landing must
+// already be off the road before this can be used.
+export function civicMetroLandingClear(point,bodies){
+ return !!point&&!(bodies??[]).some(b=>{
+  const dx=point.x-b.x,dy=point.y-b.y;
+  return b.level!=='underpass'&&Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&
+   Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7;
+ });
+}
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
