@@ -1,7 +1,7 @@
-import {localLane} from './city2d-grid.js';
+import {localLane,coreI,coreJ,coreX,coreY,national} from './city2d-grid.js';
 import {originY,width,column,row} from './city2d-region.js';
 import {roadCenter,onRoad,pedestrianRoadPlace} from './city2d-streets.js';
-import {blocker} from './city2d-geometry.js';
+import {blocker,streetStops} from './city2d-geometry.js';
 import {clearDriveHull} from './city2d-drive-ground.js';
 import {transitSize} from './city2d-vehicles.js';
 
@@ -24,6 +24,70 @@ export const apricotBus={
 };
 // A custom curb is a surveyed approach to a real existing public door.
 // Refuse the whole service on stale, obstructed or carriageway-only access.
+// Silver has two opposite-direction berths on the existing block loop.
+// The eastbound boarding point is the south verge of the parallel north street,
+// not the old north curb on the main street. The terminal beside the university
+// remains its original north curb, reached by westbound right-hand traffic.
+export const silverRightBus={
+ key:'silver-bus:01',name:'银杏 1 路',mode:'公交',color:'#317865',
+ stops:[{name:'银杏路',i:coreI,j:coreJ-1,heading:1,surveyedFoot:[545,522]},
+        {name:'大学路',i:coreI+1,j:coreJ}],
+ bounds:{west:(coreI-1)*width,east:(coreI+3)*width,north:originY(coreJ-1),south:originY(coreJ+1)},
+ turns:[[[coreI+2,coreJ-1,E,S],[coreI+2,coreJ,S,W]],[[coreI-1,coreJ,W,N],[coreI-1,coreJ-1,N,E]]],
+ // Gradually ease away from the two old solid camera bases along the main
+ // westbound lane. Do not move the fixtures or suppress vehicle collisions.
+ roadOffset:(x,y,a,b)=>y===coreY+280-lane&&a[0]>b[0]?
+  10*Math.max(0,Math.min(1,(x-coreX+180)/90,(coreX+1020-x)/90)):0
+};
+
+export function silverRightPedestrianApproach(world){
+ if(!national||!world)return null;
+ const [fromX,fromY]=streetStops.bus,station=silverRightBus.stops[0],tile=world.at(station.i*width,originY(station.j));
+ if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
+ const [u,v]=station.surveyedFoot,x=tile.x+u,y=tile.y+v;
+ // Actual zebra north of the main Ginkgo intersection; its painted edge is
+ // four units short of the curb line. The surveyed path follows the east
+ // verge north after the crossing, then turns along the south footway.
+ const points=[[fromX,fromY],[coreX+344,coreY+174],[coreX+493,coreY+174],[coreX+493,y],[x,y]];
+ const road=(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v);
+ let usedZebra=false,distance=0;
+ for(let i=1;i<points.length;i++){
+  const [a,b]=points[i-1],[c,d]=points[i],length=Math.hypot(c-a,d-b),n=Math.ceil(length/2);
+  for(let k=0;k<=n;k++){
+   const u=a+(c-a)*k/n,v=b+(d-b)*k/n,place=road(u,v);
+   if(blocker('street',u,v,world,true)||place==='road'&&![[-6,0],[6,0],[0,6],[0,-6]].some(([dx,dy])=>road(u+dx,v+dy)==='zebra'))return null;
+   if(place==='zebra')usedZebra=true;
+  }
+  distance+=length;
+ }
+ return usedZebra?{points,distance}:null;
+}
+export function silverRightRunAt(phase,compiled,key){
+ if(compiled?.key!==silverRightBus.key||key!=null&&key!==silverRightBus.key)return null;
+ const bus=compiledPhysicalBusAt(phase,compiled);
+ if(!bus)return null;
+ const origin=bus.nextStop===compiled.stations[1].name?0:1;
+ return {...bus,vehicleId:bus.route,arrivalPhase:bus.cycle*compiled.cycleMs+
+  (origin?compiled.cycleMs:dwell+compiled.legs[0].travel),groundRevision:'silver-right-berths-v1'}
+}
+export function silverRightNextArrival(phase,compiled,name){
+ const bus=silverRightRunAt(phase,compiled);
+ if(!bus)return null;
+ if(bus.stopped&&bus.atStop===name)return phase;
+ if(bus.nextStop===name)return bus.arrivalPhase;
+ if(compiled.stations.every(s=>s.name!==name))return null;
+ return bus.arrivalPhase+dwell+compiled.legs[bus.nextStop===compiled.stations[0].name?0:1].travel
+}
+// This is an in-page ride stamp only. It must never certify paid occupancy.
+export function silverRightArrival(ride,compiled,phase){
+ if(!ride?.silverStop||!compiled||ride.silverGeometry!==compiled||
+    !Number.isFinite(phase)||phase<ride.arrivalPhase)return null;
+ const bus=silverRightRunAt(ride.boardedPhase,compiled);
+ const stop=compiled.stations.find(s=>s.name===ride.to);
+ if(!stop||!bus?.stopped||bus.atStop!==ride.from||bus.nextStop!==ride.to||
+    bus.arrivalPhase!==ride.arrivalPhase||bus.groundRevision!==ride.serviceRevision)return null;
+ return {x:stop.footX,y:stop.footY}
+}
 export function resolveSurveyedBusCurb(world,station,tile){
  const c=station?.busCurb;
  if(!c||!tile||column(tile.x)!==station.i||row(tile.y)!==station.j||
@@ -39,6 +103,7 @@ export function resolveSurveyedBusCurb(world,station,tile){
  return {id:c.id,x,y,entrance:[entry[0],entry[1]]};
 }
 export function* physicalBusWork(world,spec){
+ if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
  const tile=(i,j)=>world.at(i*width,originY(j));
  const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
  const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
@@ -47,13 +112,21 @@ export function* physicalBusWork(world,spec){
   const t=tile(i,j);
   if(!t||column(t.x)!==i||row(t.y)!==j)return null;
   const curb=busCurb&&resolveSurveyedBusCurb(world,station,t);
-  const foot=busCurb?(curb&&[curb.x,curb.y,'公交站']):t.stops['stop'+t.key];
+  const d=station.heading??-1;
+  if(![1,-1].includes(d))return null;
+  let foot=busCurb?(curb&&[curb.x,curb.y,'公交站']):t.stops['stop'+t.key];
+  if(station.surveyedFoot){
+   const [u,v]=station.surveyedFoot;
+   if(![u,v].every(Number.isFinite)||u<10||u>width-10||v<10||v>560+t.dy-10)return null;
+   foot=[t.x+u,t.y+v,'公交站'];
+   if(pedestrianRoadPlace(t,foot[0],foot[1]))return null;
+  }
   if(!foot||foot[2]!=='公交站'||blocker('street',foot[0],foot[1],world,true))return null;
-  const x=foot[0]+36,y=roadY(j)-lane;
-  const door=[x-36,y-model[1]];
+  const x=foot[0]-d*36,y=roadY(j)+d*lane;
+  const door=[x+d*36,y+d*model[1]];
   const n=Math.max(1,Math.ceil(distance(door,foot)/2));
   for(let k=0;k<=n;k++)if(blocker('street',door[0]+(foot[0]-door[0])*k/n,door[1]+(foot[1]-door[1])*k/n,world,true))return null;
-  return {x,y,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name}
+  return {x,y,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name,d}
  };
  function* line(a,b,i){
   const n=Math.max(1,Math.ceil(distance(a,b)/8)),off=-Math.sign(b[1]-a[1])*lane;
@@ -65,7 +138,10 @@ export function* physicalBusWork(world,spec){
     const weight=Math.min(1,distance(a,[x,y])/48,distance(b,[x,y])/48);
     x=through+(x-linear)*(1-weight)
    }
-   points.push([x,y]);
+   const offset=i===undefined&&a[1]===b[1]&&spec.roadOffset?spec.roadOffset(x,y,a,b):0;
+   if(!Number.isFinite(offset)||Math.abs(offset)>10)return [];
+   const adjusted=y+offset;
+   points.push([x,adjusted]);
    if(k%16===15)yield;
   }
   return points
@@ -82,16 +158,22 @@ export function* physicalBusWork(world,spec){
  }
  function* compile(from,to,turns){
   let p=[from.x,from.y],points=[];
+  let tangent=[from.d,0];
   for(const [i,j,enter,exit,radius=turnRadius] of turns){
+   if(tangent[0]!==enter[0]||tangent[1]!==enter[1])return null;
+   tangent=exit;
    if(!Number.isFinite(radius)||radius<turnRadius||radius>180)return null;
    const curve=turn(i,j,enter,exit,radius);
    const [dx,dy]=enter,[x,y]=curve[0];
    if(dx*(x-p[0])+dy*(y-p[1])<100)return null; // direction cannot reverse at a seam
-   points.push(...(yield* line(p,[x,y],dy?i:undefined)).slice(0,-1),...curve.slice(0,-1));
+   const straight=yield* line(p,[x,y],dy?i:undefined);
+   if(!straight.length)return null;
+   points.push(...straight.slice(0,-1),...curve.slice(0,-1));
    p=last(curve)
   }
-  if(to.x>p[0]-100)return null;
-  points.push(...(yield* line(p,[to.x,to.y])));
+  if(tangent[0]!==to.d||tangent[1]!==0||to.d*(to.x-p[0])<100)return null;
+  const straight=yield* line(p,[to.x,to.y]);if(!straight.length)return null;
+  points.push(...straight);
   let length=0,travel=0;
   const poses=points.map(([x,y],k)=>{
    const p=points[k-1]??points[k],q=points[k+1]??points[k];
@@ -135,7 +217,7 @@ export const compileApricotBus=world=>compilePhysicalBus(world,apricotBus);
 // Requests from the viewport, the transit directory and the journey planner
 // must not compile a full circuit synchronously. Keep the previously used
 // world-instance lifetime so a completed route survives camera/area changes.
-export function apricotSixSurvey({timer=()=>performance.now()}={}){
+function physicalBusSurvey(spec,{timer=()=>performance.now()}={}){
  let scope,work,state='idle',route=null;
  function use(world){
   if(world===scope)return;
@@ -144,12 +226,12 @@ export function apricotSixSurvey({timer=()=>performance.now()}={}){
  return {
   request(world){
    use(world);
-   if(world&&state==='idle'){work=physicalBusWork(world,apricotBus);state='validating'}
+   if(world&&state==='idle'){work=physicalBusWork(world,spec);state='validating'}
    return route
   },
   state(world){use(world);return state},
   relevant(x,y,pad=1200){
-   const {west,east,north,south}=apricotBus.bounds;
+   const {west,east,north,south}=spec.bounds;
    return x>=west-pad&&x<=east+pad&&y>=north-pad&&y<=south+pad
   },
   pump(world,{budgetMs=3,maxSteps=128}={}){
@@ -168,6 +250,9 @@ export function apricotSixSurvey({timer=()=>performance.now()}={}){
  }
 }
 
+
+export const apricotSixSurvey=opts=>physicalBusSurvey(apricotBus,opts);
+export const silverRightBusSurvey=opts=>physicalBusSurvey(silverRightBus,opts);
 
 function runPose(leg,t){
  const poses=leg.poses;
