@@ -28,12 +28,34 @@ export function formatLegalJournalRow(row,trafficClock,calendar){
  const traffic=row?.category==='traffic';
  const baseLabel=traffic?trafficLabels.get(row.outcome):legalLabel(row);
  const label=baseLabel&&traffic&&positiveFine(row.fine)?baseLabel+' · 游戏内 '+row.fine+' 元':baseLabel;
- const clock=readPublicClock(trafficClock),date=readWorldCalendar(calendar);
+ const clock=readPublicClock(trafficClock);
  if(!label)return '';
- if(!clock||!date||!number(row.worldMs)||row.worldMs>clock.worldMs)return label;
- const ms=row.worldMs+(date.displayInstantMs-clock.worldMs)+28800000;
- if(!Number.isSafeInteger(ms)||Math.abs(ms)>8.64e15)return label;
- return new Date(ms).toISOString().slice(0,16).replace('T',' ')+' · '+label;
+ const stamp=clock&&number(row.worldMs)&&row.worldMs<=clock.worldMs?gameStamp(row.worldMs,clock,calendar):'';
+ return stamp?stamp+' · '+label:label;
+}
+function gameStamp(worldMs,clock,calendar,precision=16){
+ const date=readWorldCalendar(calendar);
+ if(!date)return '';
+ const ms=worldMs+(date.displayInstantMs-clock.worldMs)+28800000;
+ if(!Number.isSafeInteger(ms)||Math.abs(ms)>8.64e15)return '';
+ return new Date(ms).toISOString().slice(0,precision).replace('T',' ');
+}
+const reviewText=new Map([
+ ['open','截至最近同步仍在复核期限内。关闭此页，到羁押区一楼值班台查看本人法院判决，再由你本人选择「申请复核」。'],
+ ['reviewed','本案已经办理复核，不能重复申请。原有判决和复核结果可在记录中查看。'],
+ ['expired','复核期限已过。此处不能补交申请。'],
+ ['paused','正式世界已暂停，暂不能办理复核。'],
+ ['blocked','请先处理当前游戏事件，再核对复核状态。']
+]);
+export function courtReviewGuide(row,trafficClock,calendar,sceneWorldMs){
+ const clock=readPublicClock(trafficClock);
+ if(!clock||!number(row?.docket)||row.docket===0||row.checkedAt!==clock.worldMs||!number(row.until)||
+    !reviewText.has(row.status)||(row.status==='open'&&(clock.paused||row.until<=row.checkedAt))||
+    (row.status==='paused'&&!clock.paused)||(row.status==='expired'&&row.until>row.checkedAt))return null;
+ const status=row.status==='open'&&Number.isFinite(sceneWorldMs)&&sceneWorldMs>=row.until?'expired':row.status;
+ const cutoff=status==='open'?gameStamp(row.until,clock,calendar,19):'';
+ return {title:'本人法院复核 · 第 '+row.docket+' 号',detail:reviewText.get(status),
+  ...(cutoff?{deadline:'游戏内办理截止：'+cutoff+'。'}:{})};
 }
 
 function decode(value){

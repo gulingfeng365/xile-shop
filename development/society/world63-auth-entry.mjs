@@ -9,6 +9,7 @@ import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
 import {caseDesk} from './legal.mjs';
+import {ownCourtReview} from './personal-legal-history.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
@@ -87,6 +88,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
   .bind(user,version).all()).results;
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
+ const court=ownerCommunications?ownCourtReview(state,user,authority.clock):null;
  const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
@@ -95,6 +97,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   !projected.me.suspended&&!projected.me.incident;
  return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
+  ...(court?{ownCourtReview:court}:{}),
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
   trafficClock:trafficClockProjection(authority.clock),
   ...(visualReturnScope?{visualReturnScope}:{}),
