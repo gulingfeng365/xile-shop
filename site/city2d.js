@@ -22,7 +22,7 @@ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-b
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeCounterTitle,activeDepotTitle,currentDepotProjection,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
+import {activeCounterTitle,activeDepotTitle,currentDepotProjection,parkingActorCid,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
@@ -3769,12 +3769,15 @@ function pickupGuard(index=garage.selected){
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
+function currentRegisteredParkingCid(){
+ return parkingActorCid(society?.tradeSnapshot())
+}
 function visibleRegisteredParking(){
  if(!world63OwnerPlay||!registeredParked||society?.sessionRejected())return null;
- return currentDepotProjection(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model))
+ return currentDepotProjection(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model),currentRegisteredParkingCid())
 }
 function localRegisteredPlate(key){
- if(!world63OwnerPlay||!key||!registeredParked)return null;
+ if(!key||!visibleRegisteredParking())return null;
  return ownerVehiclePlate(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model),key)
 }
 function syncVehiclePlate(){
@@ -3785,13 +3788,16 @@ function syncVehiclePlate(){
  if(output.textContent!==(plate??''))output.textContent=plate??''
 }
 function projectRegisteredParking(record){
- const scope=society?.visualReturnScope();
+ const scope=society?.visualReturnScope(),cid=currentRegisteredParkingCid();
  if(!record||!world||drivingRegistered||!scope)return null;
- if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
-  const parked=parkedLocations.get(scope,record.key);
+ if(!currentDepotProjection(registeredParked,scope,record,cid)){
+  const saved=parkedLocations.get(scope,record.key,cid);
+  // Old characters without an exact CID may use the verified depot, but
+  // never carry over a curb pose as if actor identity had been proven.
+  const parked=cid?saved:null;
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
   if(!result.ok)return null;
-  registeredParked={...record,scope,spot:result.pickup};
+  registeredParked={...record,scope,cid,spot:result.pickup};
  }
  return registeredParked
 }
@@ -3834,7 +3840,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const depot=depotKey?registeredParked:null;
   if(on&&world63OwnerPlay&&!depotKey){markRegisteredPickup();return}
   if(depotKey&&(cab||passage)){tell('请先离开其他交通工具。');return}
-  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||registeredTitle(depot.model)?.key!==depotKey)){
+  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||registeredTitle(depot.model)?.key!==depotKey||depot.cid!==currentRegisteredParkingCid())){
    registeredParked=null;setWaypoint(null);tell('营运车辆状态已变更，请重新查看提车点。');return
   }
   if(on&&!society.canDrive(depot?.model??garage.selected)){
@@ -3891,9 +3897,9 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   }
   if(drivingRegistered){
    if(!on){
-    if(registeredParked?.key===drivingRegistered){
+    if(registeredParked?.cid&&registeredParked.key===drivingRegistered&&visibleRegisteredParking()){
      registeredParked.spot={x,y,heading};
-     parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
+     parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot,registeredParked.cid);
     }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
    }
@@ -3943,7 +3949,7 @@ function readyOfficialVehicleDoor(){
  if(!parked?.spot||!waypoint?.depotKey||waypoint.depotKey!==parked.key||
     indoor()||cab||bridgeRide||passage||cycleRide||silverRide||coastRide||
     Math.hypot(parked.spot.x-x,parked.spot.y-y)>180)return false;
- return parked.scope===society?.visualReturnScope()&&registeredTitle(parked.model)?.key===parked.key&&
+ return !!visibleRegisteredParking()&&
    !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
 }
 function syncOfficialVehicleAction(){
@@ -6144,7 +6150,7 @@ society=connect((target,navigate,source)=>{
   development=records||{};
   if(registeredParked&&!visibleRegisteredParking()){
    if(car&&drivingRegistered)setCar(false,0,true,true);
-   parkedLocations.drop(registeredParked.scope,registeredParked.key);
+   parkedLocations.drop(registeredParked.scope,registeredParked.key,registeredParked.cid);
    registeredParked=null;
    if(waypoint?.depotKey)setWaypoint(null);
   }

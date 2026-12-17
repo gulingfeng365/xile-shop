@@ -28,9 +28,13 @@ export function publishedVehiclePlate(value){
 }
 // A page-local parking pose is neither an asset title nor an authoritative
 // location. Never render it or contribute its hull for a different role.
-export function currentDepotProjection(record,scope,current){
+export function parkingActorCid(snapshot){
+ const cid=snapshot?.me?.cid;
+ return typeof cid==='string'&&cid.length>0&&cid.length<=128&&cid.trim()===cid?cid:null
+}
+export function currentDepotProjection(record,scope,current,cid=null){
  if(!record||!current||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
-    record.scope!==scope||current.key!==record.key||current.model!==record.model)return null;
+    record.scope!==scope||(record.cid??null)!==cid||current.key!==record.key||current.model!==record.model)return null;
  return record
 }
 export function ownerVehiclePlate(record,scope,current,key){
@@ -42,20 +46,20 @@ export function ownerVehiclePlate(record,scope,current,key){
 // Only presentation for the current open page. Never creates a title or
 // activates a car; keeps surveyed or actually parked coordinates by title.
 export function registeredParkedLocations({limit=32}={}){
- let scope=null;const parked=new Map();
- function current(key){
+ let scope=null,actorCid=null;const parked=new Map();
+ function current(key,cid){
   if(typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))return false;
-  if(key!==scope){scope=key;parked.clear()}
+  if(key!==scope||cid!==actorCid){scope=key;actorCid=cid;parked.clear()}
   return true
  }
  return {
-  get:(scope,key)=>current(scope)?parked.get(key)??null:null,
-  put(scope,key,position){
-   if(!current(scope)||typeof key!=='string'||![position?.x,position?.y,position?.heading].every(Number.isFinite))return;
+  get:(scope,key,cid=null)=>current(scope,cid)?parked.get(key)??null:null,
+  put(scope,key,position,cid=null){
+   if(!current(scope,cid)||typeof key!=='string'||![position?.x,position?.y,position?.heading].every(Number.isFinite))return;
    if(!parked.has(key)&&parked.size>=limit)return; // no eviction to a fallback depot pose
    parked.set(key,{x:position.x,y:position.y,heading:position.heading})
   },
-  drop:(scope,key)=>{if(current(scope))parked.delete(key)}
+  drop:(scope,key,cid=null)=>{if(current(scope,cid))parked.delete(key)}
  };
 }
 
