@@ -12,6 +12,7 @@ import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
+import {campusPilot,campusPilotPose,campusPilotWindow,campusProximity} from './city2d-campus-pilot.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -284,6 +285,10 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const phase=routinePhase(p,now,delay),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
+ if(k===7&&n?.campusSchool===campusPilot.school&&n?.index===p.index&&!(note?.end>now)&&!cover){
+  const trip=campusPilotPose(map,p,addressBook.home,now);
+  if(trip)return {...trip,worker:true,color:uniforms[p.firm%12],hair:p.seed%5,hat:false,remaining:0}
+ }
  const stop=stage=>{
   const key=routeKeys[stage];
   if(key==='office'&&inactive)return addressBook.school;
@@ -393,6 +398,7 @@ function neighborhood(map,tiles,size){
   if(!tile)continue;
   visible.add(tile.key);
   if(!tile.key)for(let k=0;k<9;k++)ids.add('ginkgo-'+k);
+  if(campusProximity(tile))ids.add('civic-'+campusPilot.index);
   const i=column(tile.x),j=row(tile.y);
   for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<size;k++)ids.add('local-'+u+'-'+j+'-'+k);
   for(const [city,sites] of layouts.entries())if(sites.some(([a,b])=>Math.abs(i-a)<=2&&Math.abs(j-b)<=1))cities.add(city);
@@ -404,7 +410,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  const {visible,people}=neighborhood(map,tiles,size);
  const out=[];
  for(const p of people){
-  if(room==='street'&&!p.old){
+  if(room==='street'&&!p.old&&!(p.index===campusPilot.index&&campusPilotWindow(now))){
    const phase=routinePhase(p,now,delayAt(changes[p.id],now));
    if(phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
   }
