@@ -14,8 +14,9 @@ test('running past a station does not announce arrival or give up the destinatio
 });
 
 test('the top card keeps the active navigation cue across a blank retry frame at a bus stop',()=>{
- const marker={transit:true,mode:'步行',name:'目的地'},official=true,localHint='选择线路。';
- for(const pathLength of [12,0,2]){
+ const official=true,localHint='选择线路。';
+ for(const mode of ['步行','公交','地铁','有轨电车','高铁','航空'])for(const pathLength of [12,0,2]){
+  const marker={transit:true,mode,name:'正式目的地'};
   assert.equal(hasWalkingGuide(official,marker),true);
   assert.equal(walkingRouteHint({official,marker,pathLength,localHint}),'可切换跑步或慢走，也可手动接管。');
  }

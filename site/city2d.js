@@ -24,7 +24,7 @@ import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -3601,9 +3601,11 @@ function guideWalkingDestination(name,u,v){
  stop();clearInput();
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
+const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
 const transitGuide=world63OwnerPlay?journeyGuide({
- // An inventory modal pauses local foot inputs, not the owned journey.
- suspended:()=>document.hidden||$('inventory').open,
+ // A temporary photo/context/equipment sheet pauses walking without
+ // cancelling the still-owned route or performing an arrival action.
+ suspended:walkingSheetOpen,
  atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<(station.point.exactBusPoint?.15:16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!paused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
@@ -3675,7 +3677,27 @@ const federalBoardPrompt=button('查看本站实车',()=>{
  if(leg&&silverService.wait(leg))federalBoardPrompt.hidden=true;
 });
 federalBoardPrompt.id='federalBusPrompt';federalBoardPrompt.hidden=true;
-if(world63OwnerPlay)$('orderHud').append(federalBoardPrompt);
+if(world63OwnerPlay){
+ const transitDock=document.createElement('aside'),main=worldViewport.closest('main');
+ if(main){
+  transitDock.id='world63TransitDock';transitDock.setAttribute('aria-label','当前公交');
+  main.before(transitDock);
+ }
+ const compactTransit=matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)');
+ const placeTransitHud=()=>{
+  const mobile=!!main&&compactTransit.matches&&document.fullscreenElement!==worldViewport;
+  const focus=document.activeElement;
+  const busParent=mobile?transitDock:worldViewport,promptParent=mobile?transitDock:$('orderHud');
+  const restore=(busHud.parentElement!==busParent&&busHud.contains(focus))||
+   (federalBoardPrompt.parentElement!==promptParent&&focus===federalBoardPrompt);
+  if(busHud.parentElement!==busParent)busParent.append(busHud);
+  if(federalBoardPrompt.parentElement!==promptParent)promptParent.append(federalBoardPrompt);
+  if(restore)focus.focus({preventScroll:true});
+ };
+ placeTransitHud();
+ compactTransit.addEventListener('change',placeTransitHud);
+ document.addEventListener('fullscreenchange',placeTransitHud);
+}
 function federalServices(){
  return [...regionalBus.services(world).filter(q=>q.line.route===federalAvenueBus.key),...campusFederalValidation.services(world),...xuelinValidation.services(world)]
 }
@@ -3895,7 +3917,7 @@ function startAutoWalk(point,exactBusPoint=false){
 function updateAutoTrip(){
  if(!autoTrip||document.hidden)return;
  canvas.dataset.autoTrip=autoTrip.state;
- if($('inventory').open&&['approach','last','resume-connector'].includes(autoTrip.state))return;
+ if(walkingSheetOpen()&&['approach','last','resume-connector'].includes(autoTrip.state))return;
  if(autoTrip.state==='resume-connector'){
   // Re-evaluate from the real alighting point. Do not run the next
   // segment while hidden or assume a same-named stop is a safe transfer.

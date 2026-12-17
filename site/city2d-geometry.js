@@ -75,8 +75,10 @@ export const suppressPassByPrompt=(stop,{official,outside,manual})=>
 
 // Empty physical path segments (e.g. while avoiding a passing vehicle) do
 // not end the still-owned walking destination in the HUD.
+// The marker identifies a walk-to-place or walk-to-platform leg.
+// Mode describes the eventual destination, not the actor's current travel.
 export const hasWalkingGuide=(official,marker)=>
- !!(official&&marker?.transit&&marker.mode==='步行');
+ !!(official&&marker?.transit);
 export function walkingRouteHint({official,marker,pathLength,namedPath,localHint}){
  return hasWalkingGuide(official,marker)||pathLength&&!namedPath
   ?official?'可切换跑步或慢走，也可手动接管。':'点击停下或手动转向。'

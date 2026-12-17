@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {footGait,journeyGuide,findFootPath} from '../site/city2d-journey-guide.js';
+import {walkingOverlaySuspends,footGait,journeyGuide,findFootPath} from '../site/city2d-journey-guide.js';
 
 test('automatic and direct walking use the same gait and fatigue limits',()=>{
  for(const stride of [null,{walk:83,speed:219,canRun:true},{walk:70,speed:170,canRun:false}]){
@@ -78,4 +78,28 @@ test('opening inventory preserves an in-flight route and its arrival callback',(
  assert.equal(active,plan);assert.equal(cancels,0);assert.equal(views.at(-1),'walking');
  inventoryOpen=false;guide.tick();assert.equal(active,plan);
  feet=[60,20];guide.tick();assert.equal(reached,1)
+});
+
+test('photo and street-context sheets pause the actual approach token until browser returns, not a boarded action',()=>{
+ let active,arrivals=0,plans=0;
+ const point={x:50,y:80};
+ const dialogs=new Set(),lookup=id=>({open:dialogs.has(id)});
+ const suspended=()=>walkingOverlaySuspends(lookup,false);
+ const canWalk=()=>!dialogs.size;
+ const seen=[];
+ let atPlatform=false;
+ const trip=journeyGuide({atPlatform:()=>atPlatform,canWalk,suspended,currentPosition:()=>[10,20],
+  startWalk:()=>{plans++;return active=[[20,35],[50,80]]},
+  walkActive:token=>token===active,stopWalk:()=>active=null,
+  setMarker:()=>{},clearMarker:()=>{},publish:v=>seen.push(v?.state)});
+ trip.start({name:'真实车站'},'公交',point,{onArrival:()=>arrivals++});
+ const routeToken=active;
+ for(const dialog of ['photo','placeNote','armory']){
+  dialogs.add(dialog);trip.tick();
+  assert.equal(active,routeToken);assert.equal(plans,1);assert.deepEqual(seen,['walking']);
+  atPlatform=true;trip.tick();assert.equal(arrivals,0);
+  atPlatform=false;dialogs.delete(dialog);trip.tick();
+ }
+ atPlatform=true;trip.tick();
+ assert.equal(arrivals,1);assert.equal(seen.at(-1),'arrived');
 });

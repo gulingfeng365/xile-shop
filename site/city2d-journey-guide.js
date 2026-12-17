@@ -1,4 +1,11 @@
 import {advanceSprint,outdoorRunScale} from './city2d-body.js';
+
+// Temporary sheets don't replace a physical route. The custody/incident
+// and vehicle checks remain in canWalk and continue to stop unsafe motion.
+const walkingOverlayIds=['inventory','armory','photo','placeNote','streetPhoneDialog','npcTalk','transport'];
+export const walkingOverlaySuspends=(lookup,hidden)=>
+ !!hidden||walkingOverlayIds.some(id=>lookup(id)?.open);
+
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,

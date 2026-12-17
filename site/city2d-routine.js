@@ -108,8 +108,10 @@ function block(map,i,j){
  if(!home||!office)return;
  const shop=door(tile,tile.lots.find(l=>l.use==='retail'))||door(work,work.lots.find(l=>l.use==='retail'))||
   {name:'巷口餐车',room:'street',at:tile.stops['stop'+tile.key].slice(0,2)};
- const visit=door(work,work.lots.find(l=>l.use==='residential')||work.lots[1])||home;
- return bounded(m,key,{home,office,shop,visit,city:tile.place.area.city},192);
+ // The existing local household contact is another member of this same
+ // home address. The next block is the workplace, not a relative's house.
+ // Dinner ends at home instead of creating a second artificial crossing.
+ return bounded(m,key,{home,office,shop,visit:home,city:tile.place.area.city},192);
 }
 // Use the same relative as the contact book, including when that relative
 // is at work. A visit can end with a note at an empty apartment.
@@ -197,6 +199,7 @@ export function routinePhase(p,now,delay=0){
  return {index,time,f:(time-a)/(b-a),remaining:Math.ceil(b-time)};
 }
 export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
+const householdLegs=['出门通勤','在岗','下班买饭','选购晚餐','买好饭回家','在家吃晚饭','在家休息','在家休息'];
 const oldLegs=['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'];
 const oldDailyLegs=['出门通勤','在工作地点','下班买饭','选购晚餐','前往亲友家','在校门等家人','回家','在家门口'];
 export function activityAt(p,k,n,inactive,cover,note,now){
@@ -209,7 +212,7 @@ export function activityAt(p,k,n,inactive,cover,note,now){
    return n.familyVisit.met?'和家人聊天':'给家人留话';
   if(n?.plan?.visit==='clinic'&&k<6)return k===4?'前往医院':'复诊';
  }
- return (p.old?(national?oldDailyLegs:oldLegs):legs)[k];
+ return (p.old?(national?oldDailyLegs:oldLegs):p.i!=null&&p.index==null?householdLegs:legs)[k];
 }
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
 export function delayAt(note,now){

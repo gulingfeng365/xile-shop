@@ -570,6 +570,18 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 
 #silverBusHud:not([hidden]){position:absolute;z-index:12;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;background:#15473e;color:#fff9e8;border-radius:9px;font-size:13px}
 #silverBusHud button{flex:none;min-height:44px;padding:4px 9px;white-space:nowrap}
+/* Narrow-screen transit lives in flow outside the playfield. No overlap
+   with pinned health, stamina, look controls, or the touch movement pads. */
+#world63TransitDock:not(:has(> :not([hidden]))),body[data-world63-map-loading] #world63TransitDock{display:none}
+#world63TransitDock{min-width:0;margin:0 0 6px;align-self:start}
+#world63TransitDock>#silverBusHud:not([hidden]){
+ position:static;transform:none;max-width:100%;width:100%;justify-content:flex-start;
+ gap:4px 8px;padding:4px 8px;border-radius:10px
+}
+#world63TransitDock #silverBusHud span{flex:1 1 9rem;min-width:0;overflow-wrap:anywhere}
+#world63TransitDock #silverBusHud button{white-space:normal;text-align:center}
+#world63TransitDock>#federalBusPrompt:not([hidden]){display:block;padding:5px 10px;max-width:100%;font-size:13px;min-height:44px}
+
 /* One compact mode selector instead of three independent checkboxes. */
 #destinationModes{display:flex;flex-wrap:wrap;gap:5px 8px;margin:0 0 14px;padding:0;border:0;min-width:0}
 #destinationModes legend{font-size:13px;font-weight:700;padding:0;margin-bottom:3px}
