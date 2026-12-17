@@ -44,6 +44,7 @@ test('private taxi bought through original Worker drives to the actual curb, boa
   assert.equal((await taxi.order({uid:a.id,request,destination:to.name})).replay,true);
   const approaching=await taxi.frame(a.id,request);
   assert.equal(approaching.phase,'approaching');assert.equal(approaching.plate,plate);
+  assert.equal(approaching.shape,'v-sun');assert.equal(approaching.bus,false);
   assert.equal((await taxi.board(a.id,request)).code,'not-at-verified-door');
   c.worldMs+=Math.ceil(taxi.duration.approach*50);
   const at=await taxi.frame(a.id,request);
