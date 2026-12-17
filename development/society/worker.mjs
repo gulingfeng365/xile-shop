@@ -84,16 +84,16 @@ export async function processWorld(env,user=null,command=null,focus){
       room,user,Date.now()-3000,x-252,x+252,y-252,y+252).all()).results;
     }
     const captureEvents=env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated';
-    const employee=captureEvents&&['quit','pay'].includes(command.type)?s.people[user]:null;
+    const employee=captureEvents&&['quit','pay','cancel'].includes(command.type)?s.people[user]:null;
     const previousJob=employee?{firm:employee.firm,role:employee.role}:null;
-    const previousEscrow=command.type==='pay'?employee?.work?.escrow:undefined;
+    const previousWork=employee?.work?{done:employee.work.done,escrow:employee.work.escrow,elapsed:employee.work.elapsed}:null;
     const acceptedGift=captureEvents&&command.type==='social'&&command.op==='giftAccept'?
       s.people[user]?.incomingGift?.item:undefined;
     const previousDiplomas=captureEvents&&command.type==='school'&&command.op==='answer'&&command.person==='self'?
       (s.people[user]?.students?.self?.diplomas?.length??0):undefined;
     const previousFirmCount=captureEvents&&command.type==='found'?s.firms.length:undefined;
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousEscrow,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){

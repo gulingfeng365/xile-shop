@@ -1,3 +1,4 @@
+import {shiftMs} from '../../../site/city2d-jobs.js';
 import {projectRelationship} from '../mind/relationship.mjs';
 // Stored inside the existing world snapshot, with its receipt in the same batch.
 // This is a bounded private relay, not the canonical bank or public news archive.
@@ -24,8 +25,9 @@ function payload(kind,data) {
   return {firm:data.firm,city:data.city,sector:data.sector,capitalMinor:data.capitalMinor};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
- if(kind==='work.paid'&&integer(data?.firm)&&integer(data?.role)&&integer(data?.amountMinor)&&data.amountMinor>0)
-  return {firm:data.firm,role:data.role,amountMinor:data.amountMinor};
+ if(kind==='work.paid'&&integer(data?.firm)&&integer(data?.role)&&integer(data?.amountMinor)&&data.amountMinor>0&&
+    (data.settlement===undefined||data.settlement==='early'))
+  return {firm:data.firm,role:data.role,amountMinor:data.amountMinor,...(data.settlement?{settlement:data.settlement}:{})};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  throw new Error('world event payload invalid');
@@ -67,7 +69,7 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousEscrow,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -124,10 +126,13 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  }
  // 'duty' only reserves wages. The completed shift becomes income
  // on the existing bank settlement, in the same transaction as its receipt.
- if(command.type==='pay'&&delta>0){
-  if(previousEscrow!==delta||state.people[actor]?.work!==null)
+ if(['pay','cancel'].includes(command.type)&&delta>0){
+  const early=command.type==='cancel', {done,escrow,elapsed}=previousWork??{};
+  const settled=early?Math.floor(escrow*elapsed/shiftMs):escrow;
+  if(!done||!integer(escrow)||!integer(elapsed)||elapsed>shiftMs||settled!==delta||state.people[actor]?.work!==null)
    throw new Error('wage settlement receipt mismatch');
-  return appendWorldEvent(state,{...base,kind:'work.paid',data:{...previousJob,amountMinor:delta}});
+  return appendWorldEvent(state,{...base,kind:'work.paid',
+   data:{...previousJob,amountMinor:delta,...(early?{settlement:'early'}:{})}});
  }
  if(command.type==='quit'&&integer(previousJob?.firm)&&integer(previousJob?.role)) {
   const p=state.people[actor];
