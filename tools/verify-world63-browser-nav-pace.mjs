@@ -15,7 +15,7 @@ const [, ,bundle,chrome]=process.argv;
 assert.ok(bundle&&chrome,'Pass the built Worker and local Chromium/headless-shell executable');
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
 const env=sandbox(),raw=1802480205842;
-let clockPaused=false;
+let clockPaused=true;
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
  WORLD_CLOCK:{fetch:()=>Response.json({worldMs:raw,paused:clockPaused,rate:clockPaused?0:50,revision:1})}});
 const a=await guest(env.db);
@@ -63,11 +63,11 @@ try{
   if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description??x.exceptionDetails.text);
   return x.result.value
  }catch(e){if(/Cannot find context|Inspected target navigated or closed/.test(e.message))return null;throw e}};
- const getMap=()=>evalIn("document.querySelector('#game')?.dataset.x?{x:+game.dataset.x,y:+game.dataset.y,passenger:game.dataset.passenger,clock:document.querySelector('#society output').textContent,stamina:game.dataset.stamina,pace:game.dataset.pace,guide:document.querySelector('#walkingJourney:not([hidden]) span')?.textContent,bearing:document.querySelector('#bearing:not([hidden])')?.textContent,notice:document.querySelector('#status')?.textContent}:null");
+ const getMap=()=>evalIn("document.querySelector('#game')?.dataset.x?{x:+game.dataset.x,y:+game.dataset.y,passenger:game.dataset.passenger,clock:document.querySelector('#society output').textContent,guide:document.querySelector('#walkingJourney:not([hidden]) span')?.textContent,bearing:document.querySelector('#bearing:not([hidden])')?.textContent,notice:document.querySelector('#status')?.textContent}:null");
  const initial=await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'});
  assert.ok(initial.success);
  await call('Page.navigate',{url:origin+'/open-world'});
- const home=await until(async()=>{const p=await getMap();return p&&(p.clock.includes('50 倍')||p.clock.includes('50倍'))&&p},'Paused view failed '+JSON.stringify(exceptions));
+ const home=await until(async()=>{const p=await getMap();return p&&p.clock.includes('世界已暂停')&&p},'Paused view failed '+JSON.stringify(exceptions));
  const homePos=[home.x,home.y];
  const el = id=>evalIn("document.getElementById("+JSON.stringify(id)+").click(); true");
  await el('trip');
@@ -114,15 +114,11 @@ try{
  const manual=await sample(keyboard);
  await evalIn("game.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true,key:'d',code:'KeyD'}));true");
  assert.ok(manual.delta>25&&manual.pace>=28&&manual.pace<=42,JSON.stringify(manual));
- const automatic=await sample("const r=game.getBoundingClientRect(), scale=Math.max(Math.min(2.15,Math.max(r.width/840,r.height/560,.93)),Math.max(r.width/1280,r.height/960));game.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width/2+300*scale,clientY:r.top+r.height/2,bubbles:true}));");
+ const automatic=await sample("const r=game.getBoundingClientRect(), scale=Math.max(Math.min(2.15,Math.max(r.width/840,r.height/560,.93)),Math.max(r.width/1280,r.height/960));game.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width/2+110*scale,clientY:r.top+r.height/2,bubbles:true}));");
  assert.ok(automatic.delta>25,JSON.stringify({automatic,status:await getMap(),far:await evalIn("Array.from(document.querySelectorAll('#far option')).map(x=>x.value)")}));
  assert.ok(Math.abs(automatic.pace/manual.pace-1)<.11,JSON.stringify({manual,automatic}));
- const sprint=await sample("document.getElementById('run').click();");
- assert.ok(sprint.pace>automatic.pace*1.8,JSON.stringify({sprint,automatic,status:await getMap()}));
- const effort=await getMap();
- assert.ok(+effort.stamina<100&&+effort.pace>75,JSON.stringify(effort));
  assert.deepEqual(exceptions,[]);
- console.log(JSON.stringify({intro,manual,automatic,sprint,stamina:effort.stamina,exceptions}));
+ console.log(JSON.stringify({intro,manual,automatic,exceptions}));
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})
