@@ -130,7 +130,25 @@ export function airportGroundBoarding(legs,target,origin,atTransitStop,isNationa
  const airportBound=target?.mode==='航空'||legs.some(leg=>leg.line.mode==='航空');
  return !airportBound||!!(origin&&atTransitStop(origin));
 }
-export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transitPlatformKind(mode){
+ switch(mode){
+  case '公交':case '大巴':case '城际':return 'bus';
+  case '有轨电车':return 'tram';
+  case '地铁':return 'metro';
+  case '高铁':return 'rail';
+  case '航空':return 'air';
+  case '渡轮':return 'ferry';
+  default:return null;
+ }
+}
+export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
+ if(!enforced)return true;
+ return !!(leg&&origin&&origin.name===leg.from&&transitPlatformKind(leg.line?.mode)&&atPlatform(origin,leg.line.mode));
+}
+export function transfersAtArrival(current,next){
+ return !!next&&(next.from!==current.to||next.line!==current.line);
+}
+export function transport({flight,enforcePlatforms=false,canDepart=()=>true,atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -170,12 +188,26 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
  };
  const btn=(parent,label,fn)=>add(parent,'button',label,fn);
  const note=t=>add(panel,'p',t);
+ const originOf=leg=>leg.origin??stops.get(leg.from);
+ const atBoardingPoint=leg=>canBoardTransitLeg(leg,originOf(leg),atTransitStop,enforcePlatforms);
+ const clockReady=()=>!enforcePlatforms||Number.isFinite(clock());
+ const departureReady=()=>clockReady()&&(!enforcePlatforms||canDepart());
+ function offerWalk(leg,go,{automatic=false}={}){
+  const origin=originOf(leg);
+  if(!origin||!guideToTransitStop)return;
+  const mode=leg.line.mode;
+  btn(panel,'步行导航到出发站',()=>{dialog.close();guideToTransitStop(origin,mode)});
+  if(automatic)
+   btn(panel,'步行到站并上车',()=>{
+    dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
+   });
+ }
  function draw(mode,color,style,update,model,controls){
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud)return update(clock());
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -188,7 +220,7 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   update?.(clock())
+   if(clockReady())update?.(clock())
   }
   frame=requestAnimationFrame(tick)
  }
@@ -232,25 +264,36 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
    panel.lastChild.append(' → '+end)
   }
   const available=boardableTransitLegs(legList,atAirportGate);
-  const origin=stops.get(legList[0].from);
-  const boardFromHere=()=>airportGroundBoarding(legList,stops.get(to),origin,atTransitStop);
-  if(available.length&&!boardFromHere()){
-   note('请先自行前往 '+legList[0].from+' 站，再乘地面交通去机场。');
-   if(origin&&guideToTransitStop)btn(panel,'导航到出发站',()=>{dialog.close();guideToTransitStop(origin)});
-  }else if(available.length){
-   const firstAir=available[0].line.mode==='航空';
-   const endsAtAirport=available.length<legList.length&&!firstAir;
+  const firstLeg=legList[0],origin=originOf(firstLeg);
+  const destination=stops.get(to);
+  const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
+   airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
+  const board=()=>{
+   const confirmed=boardableTransitLegs(legList,atAirportGate);
+   if(trip||!confirmed.length||!boardFromHere())return false;
+   trip=confirmed.slice();ride();return !!trip;
+  };
+  if(enforcePlatforms&&!departureReady()){
+   note(clockReady()?'正式世界暂停或角色尚未启用，可以走到站点，车辆暂不发车。':'正在同步正式世界时钟。只能规划路线，暂不能上车。');
+   if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,board);
+  }else if(!available.length||!boardFromHere()){
+   const mode=first.mode;
+   const place=mode==='航空'?'航站楼登机口':mode==='高铁'?'候车厅检票口':mode==='地铁'?'地铁站台':mode==='有轨电车'?'电车站台':'指定站点';
+   note('请先前往 '+firstLeg.from+' 的'+place+'，在站内或站牌旁上车。');
+   if(enforcePlatforms)offerWalk(firstLeg,board,{automatic:['公交','大巴'].includes(mode)&&
+    destination?.mode!=='航空'&&!legList.some(l=>l.line.mode==='航空')});
+   else if(available.length&&origin&&guideToTransitStop)btn(panel,'导航到出发站',()=>{dialog.close();guideToTransitStop(origin,mode)});
+  }else{
+   const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
    btn(panel,firstAir&&national?'登机出发':endsAtAirport?'先乘车到机场':'上车出发',()=>{
-    const confirmed=boardableTransitLegs(legList,atAirportGate);
-    if(!confirmed.length||!boardFromHere()){plan(preferred);return}
-    trip=confirmed.slice();ride()
+    if(!board())plan(preferred);
    }).className='primary';
-  }else note('途经航空线路。请先到 '+legList[0].from+' 航站楼的登机口，再选择航班。');
+  }
   if(stops.get(from)?.mode){
    const mode=stops.get(from).mode;
-   if(national&&mode==='航空'&&flight&&atAirportGate(from))airService(stops.get(from));
+   if(national&&mode==='航空'&&flight&&atAirportGate(from)&&departureReady())airService(stops.get(from));
    const row=add(panel,'div',mode==='航空'?'直飞航班':'本站高铁');add(row,'br','');
    for(const line of connections.filter(r=>r.mode===mode&&r.path.includes(from))){
     const dest=line.path.find(n=>n!==from);
@@ -281,7 +324,10 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
   };
   dest.onchange=model.onchange=preview;preview();
   const go=btn(box,'申请起飞',async()=>{
-   if(!atAirportGate(origin.name)){status.textContent='请先走到本航站楼登机口。';return}
+   if(!departureReady()||!atAirportGate(origin.name)||
+      !canBoardTransitLeg({from:origin.name,line:{mode:'航空'}},origin,atTransitStop,enforcePlatforms)){
+    status.textContent='请先走到本航站楼登机口，并等待正式时钟连接。';return
+   }
    const command={type:'flight',origin:origin.city,destination:+dest.value,model:+model.value};
    go.disabled=true;
    const reply=await flight(command);
@@ -291,14 +337,15 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
    ride()
   })
  }
- function ride(){
+ function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg;
-  if(national&&line.mode==='航空'&&!atAirportGate(leg.from)){
+  if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
+     (national&&line.mode==='航空'&&!atAirportGate(leg.from))){
    trip=null;boarding=null;if(dialog.open)plan();return
   }
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
   const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
-  const wait=(line.mode==='有轨电车'&&boarding===line?railClock(clock(),dir).next:0)+(disruption?3:0);
+  const wait=(line.mode==='有轨电车'&&(boarding===line||enforcePlatforms&&!through&&!resumed)?railClock(clock(),dir).next:0)+(disruption?3:0);
   boarding=null;
   let start=clock()+wait*1000,route;
   reset(line.mode+' · '+line.name);
@@ -435,7 +482,14 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
    if(!trip.length||alight){
     trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
    }
-   ride()
+   if(enforcePlatforms&&transfersAtArrival(leg,trip[0])){
+    const final=trip.at(-1).to,nextLeg=trip[0];
+    trip=null;dialog.close();arrive(stops.get(from),line.mode);
+    // Never jump from an arriving cabin to a different service. The next
+    // planner starts at the actual alighting point and offers its own walk.
+    to=final;boarding=null;dialog.showModal();plan(nextLeg.line);return
+   }
+   ride({through:true})
   }
 
   let interfere;
@@ -445,7 +499,7 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
     cancelAnimationFrame(frame);trip=null;boarding=null;leave();dialog.close();
     challenge(leg,()=>{
      trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,line.seconds-progress.value/1000)}}];
-     dialog.showModal();ride()
+     dialog.showModal();ride({resumed:true})
     })
    });
    interfere.disabled=!!wait
@@ -563,15 +617,30 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
   if(national&&(target.mode==='航空'||stops.get(target.name)?.mode==='航空')){
    if(dialog.open)dialog.close();return
   }
-  const [x,y]=position();
-  const distance=travelKm(x,y,target)*24000;
+  const [x,y]=position(),origin=enforcePlatforms?nearest(x,y):null;
+  const u=origin?origin.i*width+300:x,v=origin?originY(origin.j)+280:y;
+  const distance=travelKm(u,v,target)*24000;
   const seconds=Math.max(3,Math.ceil(kilometres(distance)*3600/(60*50)));
-  trip=[{from:'当前位置',to:target.name,target,line:{name:'接驳车',mode:'公交',color:'#287574',seconds}}];
-  ride()
+  // The charter alights at the destination curb, not inside an arbitrary
+  // building or at a saved coordinate selected from the menu.
+  const destination=enforcePlatforms?{name:target.name,i:target.i,j:target.j}:target;
+  const leg={from:origin?.name??'当前位置',origin,to:target.name,target:destination,line:{name:'接驳车',mode:'公交',color:'#287574',seconds}};
+  const board=()=>{
+   if(trip||!departureReady()||!atBoardingPoint(leg))return false;
+   trip=[leg];ride();return !!trip;
+  };
+  if(!enforcePlatforms){board();return}
+  reset('接驳车');
+  note(leg.from+' → '+leg.to+'，到目的区域的站牌下车。');
+  if(!departureReady()){
+   note(clockReady()?'正式世界暂停或角色尚未启用，车辆暂不发车。':'正式时钟未连接，暂不能上车。');
+   if(!atBoardingPoint(leg))offerWalk(leg,board);
+  }else if(atBoardingPoint(leg))btn(panel,'上车出发',board).className='primary';
+  else offerWalk(leg,board,{automatic:true});
  }
  function rapid(){
   reset('轨道交通与城市干道');
-  note('选站可以乘坐接驳车，沿街上天桥或从 M 入口进地铁。');
+  note(enforcePlatforms?'先步行到站牌或进入站厅；选站只规划路线。':'选站可以乘坐接驳车，沿街上天桥或从 M 入口进地铁。');
   towns.forEach((name,i)=>{
    const road=avenues[i*2],express=avenues[i*2+1];
    add(panel,'h3',name+' · '+road.road);
@@ -594,7 +663,7 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
  function intercity(){
   reset('高铁与航空');
   draw('高铁','#25658b');
-  note('机场可规划地面到站路线；抵达后步行进大厅，到登机口选航班。高铁站仍可搭接驳车。');
+  note('到机场后步行进大厅，到登机口选航班。高铁请进站到检票口。');
   for(const [i,town] of towns.entries()){
    if(!terminals.some(t=>t.city===i))continue;
    add(panel,'h3',town);
@@ -602,7 +671,7 @@ export function transport({flight,atAirportGate=()=>false,atTransitStop=()=>fals
     const row=add(panel,'div',q.name+' · '+(q.mode==='航空'?'机场':'高铁站'));
     row.style.borderColor=q.mode==='航空'?'#287574':'#336494';add(row,'br','');
     if(!national||q.mode!=='航空')btn(row,'接驳到'+q.name,()=>{shuttle(q)});
-    else if(guideToTransitStop)btn(row,'导航到机场',()=>{dialog.close();guideToTransitStop(q)});
+    else if(guideToTransitStop)btn(row,'导航到机场',()=>{dialog.close();guideToTransitStop(q,'航空')});
     if(q.name!==from)btn(row,'规划到站路线',()=>{to=q.name;plan();panel.scrollTop=0})
    }
   }

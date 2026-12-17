@@ -535,3 +535,6 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #world63Loading h2{font-size:clamp(20px,4vw,32px);line-height:1.2}
 #world63Loading p{margin:.65rem 0 .45rem;color:#425943}
 #world63Loading a{min-height:44px;display:inline-flex;align-items:center;padding:0 .6rem;text-decoration:underline;text-underline-offset:3px}
+/* The walking guide leaves the map and all movement controls available. */
+#walkingJourney:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #fff6d950;font-size:13px}
+#walkingJourney button{flex:none;min-height:44px;padding:4px 9px;white-space:nowrap}

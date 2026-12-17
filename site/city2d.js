@@ -1,3 +1,4 @@
+import {journeyGuide} from './city2d-journey-guide.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory} from './city2d-visual-return.js';
@@ -58,7 +59,7 @@ let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {address,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
-import {cars,colors,transport} from './city2d-transit.js?v=r71';
+import {cars,colors,transitPlatformKind,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -202,7 +203,7 @@ const guideLines={home:'回家看看家人，或管理自己的住所。',school
 // Every route and every manual step use the same obstacle test. Grid edges are
 // axis-aligned and validated at their midpoint. No teleport to the destination.
 // A* expands only the visible route corridor, even on the regional grid.
-function route(tx,ty){
+function route(tx,ty,{maxNodes=Infinity}={}){
   const stride=Math.ceil(world.w/10)+2;
   const point=n=>[((n%stride)+stride)%stride*10,Math.floor(n/stride)*10];
   function snap(a,b){
@@ -218,6 +219,7 @@ function route(tx,ty){
   if(start==null||end==null)return [];
   const queue=[[start,0]],prev=new Map([[start,null]]),closed=new Set();
   while(queue.length){
+    if(prev.size+closed.size>maxNodes)return [];
     const [n,cost]=queue.pop();
     if(n===end)break;
     const [a,b]=point(n);
@@ -568,7 +570,7 @@ function interact(preferStall=false){
   }
   if(k.startsWith('metro-')){subway(world.at(x,y));return}
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
-  if(inMetro()&&k!=='exit'){openTransit(metro,k==='service'?metro.mode||'地铁':null);return}
+  if(inMetro()&&k!=='exit'){openTransit(metro,k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
     if(event)society.open(event.city,event.sector,undefined,6);
@@ -2045,6 +2047,7 @@ function frame(t){
   requestAnimationFrame(frame);return
  }
  pausedMapResume();
+ transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
   if(exterior()){
    pad();
@@ -2379,11 +2382,11 @@ function setWaypoint(next){
   $('bearing').hidden=!next;
   if(next)compass()
 }
-$('bearing').onclick=()=>setWaypoint(null);
+$('bearing').onclick=()=>{if(waypoint?.transit)transitGuide?.cancel();else setWaypoint(null)};
 function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
   const metres=metresFor(Math.hypot(dx,dy));
-  if(metres<5){
+  if(metres<5&&!waypoint.transit){
     tell('抵达 '+waypoint.name+'，下车探索吧。');
     if(!book.visited.includes(waypoint.name)){book.visited.push(waypoint.name);saveBook()}
     setWaypoint(null);return
@@ -2780,10 +2783,67 @@ function boardPassenger(leg){
  tell(line.name+' · 开往'+leg.to);
  return leave
 }
+// A station name or the nearest city is not evidence of physical arrival.
+function transitPlatformPoint(station,mode){
+ if(!station||!Number.isInteger(station.i)||!Number.isInteger(station.j))return null;
+ const tile=world.at(station.i*width,originY(station.j));
+ if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
+ const kind=transitPlatformKind(mode);
+ if(!kind)return null;
+ const inside=['metro','rail','air'].includes(kind);
+ const id=inside?'metro-'+tile.key:kind==='tram'?'tram-'+tile.key:tile.key?'stop'+tile.key:'bus';
+ if(kind==='rail'&&(tile.terminal?.mode!=='高铁'||tile.terminal.name!==station.name)||
+    kind==='air'&&(tile.terminal?.mode!=='航空'||tile.terminal.name!==station.name))return null;
+ const point=tile.key?tile.stops[id]:street[id];
+ if(!point)return null;
+ const checkpoint=inside?(kind==='metro'&&tile.terminal?'transfer':'service'):null;
+ return {x:point[0],y:point[1],id,tile,checkpoint};
+}
+function arrivedAtTransitPlatform(station,mode='公交'){
+ if(!station||car||cab||passage||bridgeRide||inDetention())return false;
+ const platform=transitPlatformPoint(station,mode);
+ if(!platform)return false;
+ const {id,checkpoint,x:u,y:v}=platform;
+ if(checkpoint)return inMetro()&&here()===id&&near()===checkpoint;
+ return !indoor()&&column(x)===station.i&&row(y)===station.j&&Math.hypot(x-u,y-v)<29;
+}
+const journeyHud=document.createElement('aside');
+journeyHud.id='walkingJourney';journeyHud.hidden=true;
+const journeyStatus=document.createElement('span');
+journeyStatus.setAttribute('aria-live','polite');
+journeyHud.append(journeyStatus,button('取消导航',()=>transitGuide?.cancel()));
+$('routeCard').append(journeyHud);
+const transitGuide=world63OwnerPlay?journeyGuide({
+ atPlatform:arrivedAtTransitPlatform,
+ canWalk:()=>!document.hidden&&society?.live()&&!paused()&&!indoor()&&!car&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
+ currentPosition:()=>[x,y],
+ startWalk:({x:tx,y:ty})=>{
+  if(watching)stopWatching();
+  stop();clearInput();
+  if(!walkable(tx,ty))return null;
+  const next=route(tx,ty,{maxNodes:9000});
+  if(!next.length)return null;
+  nav='';path=next;refresh();return next
+ },
+ walkActive:next=>path===next&&next.length>0,
+ stopWalk:next=>{if(path===next)stop()},
+ setMarker:setWaypoint,
+ clearMarker:marker=>{if(waypoint===marker)setWaypoint(null)},
+ publish:update=>{
+  journeyHud.hidden=!update;
+  if(!update)return;
+  const {station,state}=update;
+  const caption={walking:'步行导航中，可用方向键或摇杆接管。',directions:'已标记方向，仍需到真实站点。',entrance:'已到站口，请进站前往对应站台。',blocked:'前方不通，请沿指引绕行。',arrived:'已到上车点，请打开交通查看班次。'}[state];
+  journeyStatus.textContent=station+' · '+caption;
+  tell(journeyStatus.textContent)
+ }
+}):null;
 const openTransit=transport({
+ enforcePlatforms:world63OwnerPlay,
+ canDepart:()=>society?.live()===true,
  flight:command=>society.compete(command),
  atAirportGate:name=>inMetro()&&metro?.mode==='航空'&&metro.name===name&&near()==='service',
- atTransitStop:station=>{
+ atTransitStop:world63OwnerPlay?arrivedAtTransitPlatform:station=>{
   if(!station||car||cab||passage||bridgeRide)return false;
   const stop=near();
   if(inMetro())return metro?.name===station.name&&stop==='service';
@@ -2791,15 +2851,11 @@ const openTransit=transport({
   const key=world.at(x,y).key;
   return stop===(key?'stop'+key:'bus')||stop==='tram-'+key||stop==='metro-'+key
  },
- guideToTransitStop:station=>{
-  if(indoor()){tell('请先出站，再按地图导航。');return}
-  const tile=world.at(station.i*width,originY(station.j));
-  const stop=station.mode==='航空'&&tile.stops['metro-'+tile.key]?'metro-'+tile.key:tile.key?'stop'+tile.key:'bus';
-  const point=street[stop];
-  if(point){
-   setWaypoint({name:station.name,x:point[0],y:point[1]});
-   tell('已标记 '+station.name+'，请自行前往。')
-  }
+ guideToTransitStop:(station,mode=station?.mode??'公交',opts)=>{
+  if(indoor()){tell('请先出站，再从街上导航到出发站。');return}
+  const point=transitPlatformPoint(station,mode);
+  if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}
+  transitGuide?.start(station,mode,point,opts);
  },
  passenger:boardPassenger,
  track(route){
@@ -2828,7 +2884,7 @@ const openTransit=transport({
   }
   return {error:'同步繁忙，请稍后重试'}
  },
- clock:transportTime,
+ clock:()=>world63OwnerPlay?society?.trafficTime()??null:transportTime(),
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
   attempt:(model,city)=>{
