@@ -4341,9 +4341,25 @@ const metro2Board=button('候车',async()=>{
  finally{metro2Busy=false}
 });
 metro2Board.id='metro2Board';metro2Board.hidden=true;$('orderHud').append(metro2Board);
-let metro2Busy=false;
+let metro2Busy=false,legacyRailBusy=false;
+const legacyRailClose=button('旧铁路行程待核对',async()=>{
+ if(legacyRailBusy||legacyRailClose.disabled)return;
+ legacyRailBusy=true;legacyRailClose.disabled=true;
+ try{
+  const packet=society?.tradeSnapshot(),reply=await openTransit.confirmLegacyRail(packet?.me,packet?.trafficClock);
+  if(!reply?.ok)tell(reply?.error||'旧行程暂不能确认，请稍后再试。')
+ }finally{legacyRailBusy=false}
+});
+legacyRailClose.hidden=true;legacyRailClose.id='legacyRailClose';$('orderHud').append(legacyRailClose);
 function updateMetro2(){
- const time=society?.trafficTime(),me=society?.tradeSnapshot()?.me;
+ const time=society?.trafficTime(),data=society?.tradeSnapshot(),me=data?.me;
+ const legacy=world63OwnerPlay&&openTransit.legacyRailChoice(me,data?.trafficClock);
+ legacyRailClose.hidden=!legacy||!!(passage||cab||car||cycleRide||silverRide||coastRide||roadTrip||bridgeRide||inDetention());
+ if(legacy&&!legacyRailClose.hidden){
+  legacyRailClose.disabled=legacyRailBusy||!legacy.ready||society?.live()!==true;
+  const title=legacy.ready?'确认旧行程到达 '+legacy.to:'旧行程无法恢复在途位置 · 到原期限后可核对';
+  if(legacyRailClose.textContent!==title)legacyRailClose.textContent=title
+ }
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
   if(me?.railJourney)openTransit.resumeRail(me);
   if(!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);

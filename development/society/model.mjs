@@ -341,7 +341,7 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null){
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -402,7 +402,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  }
  case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
  case 'railLife':
-  [delta,message]=railAction(s,p,a,check,spot,authorityClock);p.habitAt??=s.now;break;
+  [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
  case 'habit':
   check(!p.tram,'请先结束值乘');
   message=habitAction(p,a,check,s.now);p.habitAt??=s.now;break;
