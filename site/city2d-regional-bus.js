@@ -1,6 +1,7 @@
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
 import {blocker} from './city2d-geometry.js';
+import {transitSize} from './city2d-vehicles.js';
 import {roadVehicleFootprint,streetBusStandingPoint,visibleStreetBusBoarding} from './city2d-traffic.js';
 
 const near=(spec,x,y,pad)=>x>=spec.bounds.west-pad&&x<=spec.bounds.east+pad&&
@@ -66,9 +67,21 @@ function boardableRegionalPoint(world,bus){
   walkable:(x,y)=>!blocker('street',x,y,world,true),bodies:[body]
  })?p:null;
 }
+// For a tighter release envelope use the entire body, not its center.
+const envelopePad=Math.hypot(...transitSize['公交'].slice(0,2).map(n=>n/2))+8;
 function* regionalWork(world,spec){
  const route=yield* physicalBusWork(world,spec);
  if(!route)return null;
+ if(spec.surveyedEnvelope){
+  // Center positions interpolate between poses. The bounding square also
+  // contains every possible chassis rotation between these samples.
+  const {west,east,north,south}=spec.bounds;
+  let checked=0;
+  for(const leg of route.legs)for(const p of leg.poses){
+   if(p.x-envelopePad<west||p.x+envelopePad>east||p.y-envelopePad<north||p.y+envelopePad>south)return null;
+   if(++checked%128===0)yield;
+  }
+ }
  // A turn/road certificate alone does not prove the last step to the door.
  for(const phase of [1,9001+route.legs[0].travel]){
   if(!boardableRegionalPoint(world,compiledPhysicalBusAt(phase,route)))return null;
@@ -109,7 +122,9 @@ export function regionalCityBuses({specs,make=interlinedCityBus}){
                                       Math.max(0,s.bounds.north-p.y,p.y-s.bounds.south));
  function select(world,x,y){
   scope(world);
-  if(scene===world&&candidate&&near(candidate,x,y,1900))return;
+  // For the two tight lakeside envelopes the threshold plus the 1,300u
+  // vehicle view radius stays below the surveyed >3,000u separation.
+  if(scene===world&&candidate&&near(candidate,x,y,candidate.surveyedEnvelope?1500:1900))return;
   const chosen=world&&Number.isFinite(x)&&Number.isFinite(y)?specs.filter(s=>near(s,x,y,1200))
    .sort((a,b)=>distance(a,x,y)-distance(b,x,y)||(a.key<b.key?-1:a.key>b.key?1:0))[0]:null;
   if(scene===world&&chosen===candidate)return;

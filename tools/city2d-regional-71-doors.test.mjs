@@ -8,7 +8,7 @@ import {roadVehicleFootprint,visibleStreetBusBoarding,pedestrianVehicleBlocked} 
 import {readFileSync} from 'node:fs';
 import {regionalFirstRelease,regionalSeparatedRelease,regionalCityBuses,registerRegionalStops} from '../site/city2d-regional-bus.js';
 assert.equal(process.env.CITY_NATIONAL,'1');
-test('all 71 regional release entries preserve both real boarding points through planning/active/invalidated cache states',()=>{
+test('all regional release entries preserve both real boarding points through planning/active/invalidated cache states',()=>{
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const a=source.indexOf('const regionalInitial=regionalFirstRelease('),z=source.indexOf('const regionalBus=',a);
 assert.ok(a>=0&&z>a);
@@ -18,9 +18,8 @@ const result=vm.runInNewContext(source.slice(a,z)+'\n;[regionalOpening,regionalP
  westCityBusSpecs,regionalGapCityBusSpecs,transportStops
 });
 const [primary,pending]=result;
-assert.equal(primary.length,71);
-assert.equal(pending.length,1);
-assert.equal(pending[0].name,'松溪湖畔 5 路');
+assert.equal(primary.length,72);
+assert.equal(pending.length,0);
 registerRegionalStops(transportStops,primary);
 let ok=0,points=0,cross=0,off=0,probes=0,failed=[];
 for(let n=0;n<primary.length;n+=8){
@@ -81,6 +80,6 @@ for(let n=0;n<primary.length;n+=8){
  assert.equal(reg.platform(w,verified),null,'geometry edit invalidates the previously ready entry');
 }
 assert.deepEqual(failed,[]);
-assert.deepEqual({ok,points,cross,off,probes},{ok:71,points:142,cross:71,off:71,probes:71});
+assert.deepEqual({ok,points,cross,off,probes},{ok:72,points:144,cross:72,off:72,probes:72});
 });
 
