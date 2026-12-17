@@ -565,19 +565,6 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #bearing:not([hidden]){display:flex;align-items:center;gap:6px;min-height:44px}
 #bearingCopy{min-width:0}
 #bearing span[aria-hidden]{flex:none}
-/* Routine walking already has a destination/cancel control in the map.
-   Keep exceptional progress, blocked/retry, ticket and station views. */
-body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden]))
- > #routeCard[data-mirrored-walk]:not(.journey):not(:has(#roadStop:not([hidden]))){display:none}
-body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden])):has(> #routeCard[data-mirrored-walk]:not(.journey)):not(:has(#roadStop:not([hidden]))){
- grid-template-areas:"map places" "map play" "map ." "keys .";grid-template-rows:auto auto 1fr auto
-}
-@media(max-width:820px) and (orientation:portrait),(max-width:640px){
- body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden])):has(> #routeCard[data-mirrored-walk]:not(.journey)):not(:has(#roadStop:not([hidden]))){
-  grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto
- }
-}
-
 #inventory section[hidden]{display:none}
 #officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
 #inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
@@ -605,14 +592,28 @@ body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden
 #destinationModes>label:has(:checked){background:#dce8cd;border-color:#6b9569}
 #destinationModes>label:has(:disabled){opacity:.6}
 
-/* The official map opens directly into the playfield. Use this panel only
-   for an active task or journey; the old recommendation belongs to the demo. */
-body[data-world63-owner-play] #routeCard:not(.journey):not([data-active-guide]):not(:has(#walkingJourney:not([hidden]),#roadStop:not([hidden]))){display:none}
-body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-active-guide],#routeCard #walkingJourney:not([hidden]),#routeCard #roadStop:not([hidden]))){
+/* The former recommendation card is never a navigation/driver-status
+   surface in the official map. Only an actual onboard panel or an explicit
+   road safety prompt may use this docking position. */
+body[data-world63-owner-play] #routeCard > :is(#routeMode,.instruction,#routeIntro){display:none}
+body[data-world63-owner-play] #routeCard:not(:has(> :is(#trainHud:not([hidden]),#transport.aboard[open],#roadStop:not([hidden])))){display:none}
+body[data-world63-owner-play] #play #walkingJourney:not(:has(#retryJourney:not([hidden]))){display:none}
+body[data-world63-owner-play] #play .act:has(> #walkingJourney:not([hidden])){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(50px,auto)
+}
+body[data-world63-owner-play] #play .act:has(> #walkingJourney:not([hidden])) > #status{
+ grid-area:1/1/2/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ height:2.7em;min-height:2.7em;overflow:hidden
+}
+body[data-world63-owner-play] #play .act > #action{grid-area:2/1}
+body[data-world63-owner-play] #play #walkingJourney:not([hidden]):has(#retryJourney:not([hidden])){
+ grid-area:2/2;border:0;padding:0;justify-content:center
+}
+body[data-world63-owner-play] main:not(:has(> #routeCard > :is(#trainHud:not([hidden]),#transport.aboard[open],#roadStop:not([hidden])))){
  grid-template-areas:"map places" "map play" "map ." "keys .";grid-template-rows:auto auto 1fr auto
 }
 @media(max-width:820px) and (orientation:portrait),(max-width:640px){
- body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-active-guide],#routeCard #walkingJourney:not([hidden]),#routeCard #roadStop:not([hidden]))){
+ body[data-world63-owner-play] main:not(:has(> #routeCard > :is(#trainHud:not([hidden]),#transport.aboard[open],#roadStop:not([hidden])))){
   grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto
  }
 }
