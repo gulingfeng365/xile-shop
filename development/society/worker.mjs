@@ -91,9 +91,11 @@ export async function processWorld(env,user=null,command=null,focus){
       s.people[user]?.incomingGift?.item:undefined;
     const previousDiplomas=captureEvents&&command.type==='school'&&command.op==='answer'&&command.person==='self'?
       (s.people[user]?.students?.self?.diplomas?.length??0):undefined;
+    const previousAppointment=captureEvents&&command.type==='outing'?
+      s.people[user]?.streetBonds?.[command.resident]?.appointment:undefined;
     const previousFirmCount=captureEvents&&command.type==='found'?s.firms.length:undefined;
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){

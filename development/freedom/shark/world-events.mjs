@@ -5,6 +5,7 @@ import {projectRelationship} from '../mind/relationship.mjs';
 const MAX_EVENTS=512,MAX_DEPTH=8;
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const id=s=>typeof s==='string'&&s.length>0&&s.length<=160&&!/[\u0000-\u001f]/.test(s);
+const reunionKinds=['appointment.scheduled','appointment.kept','appointment.cancelled'];
 const sourceFor=(actor,receipt)=>JSON.stringify([actor,receipt]);
 
 function payload(kind,data) {
@@ -19,6 +20,8 @@ function payload(kind,data) {
   return {resident:data.resident,task:data.task};
  if(kind==='neighbor.mealShared'&&integer(data?.resident)) return {resident:data.resident};
  if(kind==='gift.received'&&integer(data?.item)) return {item:data.item};
+ if(reunionKinds.includes(kind)&&id(data?.resident)&&integer(data?.at)&&data.at>0)
+  return {resident:data.resident,at:data.at};
  if(kind==='school.graduated'&&integer(data?.school)) return {school:data.school};
  if(kind==='organization.founded'&&integer(data?.firm)&&integer(data?.city)&&integer(data?.sector)&&
     integer(data?.capitalMinor)&&data.capitalMinor>0)
@@ -69,7 +72,7 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -102,6 +105,21 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  // from their persisted offer before settlement, never from the posted body.
  if(command.type==='social'&&command.op==='giftAccept')
   return appendWorldEvent(state,{...base,kind:'gift.received',data:{item:acceptedGift}});
+ // Reuse the real appointment on the player's social bond and world clock.
+ // A private follow-up links to its scheduling event only while that event
+ // remains on the hot relay; the official calendar is never reconstructed.
+ if(command.type==='outing'&&(command.op==='cancelReunion'||command.op==='topic'&&[4,5].includes(command.index))){
+  const resident=command.resident,nowAt=state.people[actor]?.streetBonds?.[resident]?.appointment;
+  if(command.op==='topic'&&command.index===4&&previousAppointment===undefined&&integer(nowAt)&&nowAt>worldMs)
+   return appendWorldEvent(state,{...base,kind:'appointment.scheduled',data:{resident,at:nowAt}});
+  if(integer(previousAppointment)&&previousAppointment>0&&nowAt===undefined){
+   const parent=state.worldEventRelay?.events?.findLast(e=>e.actor===actor&&e.kind==='appointment.scheduled'&&
+    e.data.resident===resident&&e.data.at===previousAppointment);
+   return appendWorldEvent(state,{...base,
+    kind:command.op==='cancelReunion'?'appointment.cancelled':'appointment.kept',
+    data:{resident,at:previousAppointment},parentId:parent?.id??null});
+  }
+ }
  // Only publish the new diploma's school ID to the participant's private
  // relay. An unsuccessful exam or promotion after a diploma earned earlier
  // must not generate a new graduation; grades and children's records stay put.

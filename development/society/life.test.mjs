@@ -11,6 +11,8 @@ import {originY,width} from '../../site/city2d-region.js';
 import {perform} from './life.mjs';
 import {sandbox,guest} from './preview.mjs';
 import worker from './worker.mjs';
+import {readState} from './storage.mjs';
+import {readParticipantEvents} from '../freedom/shark/world-events.mjs';
 const check=(ok,msg)=>assert.ok(ok,msg),home={room:'street',x:160,y:200};
 const school={room:'street',x:190,y:520};
 const command=(s,op,index)=>({type:'daylife',op,index,day:localDay(s.now)});
@@ -124,6 +126,7 @@ test('Remote reunion cancellation affects only the selected private promise',()=
 });
 test('Reunion cancellation persists through the authenticated Society API and obeys pause',async t=>{
  const env=sandbox();t.after(()=>env.db.close());
+ env.SOCIETY_WORLD_EVENTS='isolated';
  let worldMs=start,paused=false;
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs,paused,rate:paused?0:50});
  const player=await guest(env.db),other=await guest(env.db);
@@ -154,6 +157,50 @@ test('Reunion cancellation persists through the authenticated Society API and ob
  assert.equal((await response.json()).reunions.total,0);
  assert.equal((await (await request(player,cancel)).json()).replay,true);
  assert.equal((await (await request(player)).json()).reunions.total,0);
+ const state=(await readState(env.XILE_DB)).state;
+ const events=readParticipantEvents(state,player.id);
+ assert.deepEqual(events.map(e=>[e.kind,e.data]),[
+  ['appointment.scheduled',{resident,at}],['appointment.cancelled',{resident,at}]
+ ]);
+ assert.equal(events[1].parentId,events[0].id);
+ assert.deepEqual(readParticipantEvents(state,other.id),[]);
+});
+test('A reunion is recorded only when independently present at the agreed world time',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());env.SOCIETY_WORLD_EVENTS='isolated';
+ let worldMs=start;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs,rate:50});
+ const actor=await guest(env.db),resident='ginkgo-0';
+ const post=(body,path='')=>worker.fetch(new Request('http://127.0.0.1/api/world/society'+path,{
+  method:'POST',body:JSON.stringify(body),
+  headers:{origin:'http://127.0.0.1','content-type':'application/json',cookie:'trial_id='+actor.token}
+ }),env);
+ const place=async({x,y,room})=>assert.equal((await post({room,x:Math.round(x),y:Math.round(y)},'/presence')).status,200);
+ const talk=(index,request)=>post({type:'outing',op:'topic',resident,index,request});
+ await place(home);
+ for(const index of [0,3]){
+  const response=await talk(index,'new-agenda-topic-'+index);
+  assert.equal(response.status,200,await response.text());worldMs+=250000;
+ }
+ const scheduled=await talk(4,'new-agenda-book');
+ assert.equal(scheduled.status,200);
+ const {at}=(await scheduled.json()).reunions.entries[0];
+ const read=async()=>(await readState(env.XILE_DB)).state;
+ const early=await talk(5,'new-agenda-early');
+ assert.equal(early.status,409);
+ assert.equal(readParticipantEvents(await read(),actor.id).length,1);
+ worldMs=at;
+ const state=await read(),location=locate(expand(region(simulate(0)),0,()=>{}),identity(resident),worldMs,[],state.routines);
+ await place({room:location.room,x:location.x+15,y:location.y});
+ const result=await talk(5,'new-agenda-kept');
+ assert.equal(result.status,200,await result.clone().text());
+ assert.equal((await result.json()).reunions.total,0);
+ assert.equal((await (await talk(5,'new-agenda-kept')).json()).replay,true);
+ const events=readParticipantEvents(await read(),actor.id);
+ assert.deepEqual(events.map(e=>[e.kind,e.data]),[
+  ['appointment.scheduled',{resident,at}],['appointment.kept',{resident,at}]
+ ]);
+ assert.equal(events[1].parentId,events[0].id);
+ assert.equal(events[1].worldMs,at);
 });
 test('Scheduled relatives play together only when they meet, with matching albums',()=>{
  const s=create(start);
