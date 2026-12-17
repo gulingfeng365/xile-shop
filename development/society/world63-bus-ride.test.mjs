@@ -55,6 +55,8 @@ test('official Worker commits one free trip, returns it to a refreshed same-owne
  const spot=point=>send(rider.token,{room:'street',x:point.x,y:point.y,vehicle:false},'/presence');
  assert.equal((await send(null,board)).status,401);
  await reject(board,/候车点/);
+ assert.equal((await spot({x:7860000,y:8360000})).status,200);
+ assert.equal(JSON.parse(db.prepare('SELECT detail FROM society_outfits WHERE actor=?').get(rider.id).detail).presenceProof,undefined);
  assert.equal((await spot(b)).status,200);
  await reject(board,/候车点/);
  assert.equal((await spot(a)).status,200);

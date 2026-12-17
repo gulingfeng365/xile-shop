@@ -1,4 +1,5 @@
 import {capture} from './traffic.mjs';
+import {busRouteCertificate} from './world63-bus-ride.mjs';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {activeHobby,hobbies} from '../../site/city2d-leisure.js';
 import {confinement,detentionRoom} from '../../site/city2d-law.js';
@@ -67,7 +68,8 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  }:{item,playing:!!item&&a.playing===true};
  // Pair this private server snapshot with the presence row before using
  // its generation at an official boarding gate. The server stamps it.
- if(street&&!vehicle)detail.presenceProof={generation:own?.generation??0,room,x,y,seen:stamp};
+ // Do not turn ordinary citywide position updates into outfit writes.
+ if(street&&!vehicle&&busRouteCertificate.stops.some(q=>Math.hypot(x-q.x,y-q.y)<29))detail.presenceProof={generation:own?.generation??0,room,x,y,seen:stamp};
  if(vehicle&&recordCrossing&&a.driving===true&&detail.style!=='tram'){
   detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle,brake:detail.brake,working:detail.working,livery:detail.livery}
  }
