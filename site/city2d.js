@@ -6205,4 +6205,4 @@ society=connect((target,navigate,source)=>{
  if(!indoor())return nearestSeat(x,y);
  const lot=world.venues.get(here());
  return lot?.city??lot?.address?.area?.city??metro?.city??0
-},joinWalk);
+},joinWalk,scope=>visualReturn?.matches(scope)===true);

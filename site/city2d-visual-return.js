@@ -29,6 +29,9 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
    }catch{/* Storage unavailable or invalid. Do not guess. */}
    return null
   },
+  // Read-only consumers use the same admitted identity, without moving or
+  // rereading storage. A changed world/role remains locked until reload.
+  matches:scope=>first!==null&&!changed&&scope===first,
   locked:()=>changed,
   remember(x,y,force=false){
    if(!active||changed)return false;

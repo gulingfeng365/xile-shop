@@ -8,6 +8,23 @@ function reading(snapshot,key){
   bar.max>0&&bar.max<=allowed[key]&&bar.value>=0&&bar.value<=bar.max?bar:null;
 }
 
+function injuryLabel(snapshot,health){
+ return health?.max===100&&health.value>0&&health.value<100
+  ?injuryLabels.get(snapshot?.injury)??'':'';
+}
+
+// Share the scene HUD's validated values, not the legacy life.health
+// fallback or a locally predicted effect of a rest or care action.
+export function privateRecoveryReadout(person){
+ const condition=person?.sceneCondition,health=reading(condition,'health'),shield=reading(condition,'shield');
+ const injury=injuryLabel(condition,health),energy=person?.energy;
+ return [
+  health?'生命 '+health.value+'/'+health.max+(injury?'（'+injury+'）':''):'生命未核对',
+  shield?'护盾 '+shield.value+'/'+shield.max:'护盾未核对',
+  Number.isFinite(energy)&&energy>=0&&energy<=100?'体力 '+Math.floor(energy*10)/10+'/100':'体力未核对'
+ ].join(' · ');
+}
+
 export function bindSceneCondition(panel){
  if(!panel)return ()=>{};
  const rows=Array.from(panel.querySelectorAll('meter[data-vital]')).map(meter=>({
@@ -32,8 +49,7 @@ export function bindSceneCondition(panel){
   }
   if(injury){
    const health=reading(snapshot,'health');
-   const label=health?.max===100&&health.value>0&&health.value<100
-    ?injuryLabels.get(snapshot?.injury)??'':'';
+   const label=injuryLabel(snapshot,health);
    if(injury.textContent!==label)injury.textContent=label;
    if(injury.hidden===!!label)injury.hidden=!label;
   }

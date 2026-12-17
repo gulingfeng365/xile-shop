@@ -25,10 +25,11 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
+import {privateRecoveryReadout,sceneReadoutAllowed} from './city2d-scene-condition.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,admittedReadoutScope=()=>false){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -39,6 +40,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+ const recoveryUnknown='角色状态尚未核对。';
+ function privateRecoveryDetail(){
+  const visible=sceneReadoutAllowed({hidden:document.hidden,formal:true,scope:visualReturnScope,rejected:sessionRejected});
+  return visible&&admittedReadoutScope(visualReturnScope)&&data?.me&&data?.life
+   ?'体魄 '+data.life.fitness+' · '+privateRecoveryReadout(data.me):recoveryUnknown;
+ }
+ function clearPrivateRecovery(){
+  const line=body.querySelector('[data-private-recovery]');
+  if(line)line.textContent=recoveryUnknown;
+ }
+ function refreshPrivateRecovery(){
+  const line=body.querySelector('[data-private-recovery]');
+  if(line)line.textContent=privateRecoveryDetail();
+ }
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -92,9 +107,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    ()=>journal.load(()=>{if(dialog.open&&tab===3&&data)render()}),snapshot.status==='busy');
  }
  if(journal){
-  dialog.addEventListener('close',()=>journal.reset());
+  dialog.addEventListener('close',()=>{journal.reset();clearPrivateRecovery()});
+  window.addEventListener('pagehide',clearPrivateRecovery);
+  window.addEventListener('pageshow',e=>{if(e.persisted)refreshPrivateRecovery()});
   document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){journal.reset();if(dialog.open&&tab===3)render()}
+   if(document.hidden){journal.reset();clearPrivateRecovery();if(dialog.open&&tab===3)render()}
+   else refreshPrivateRecovery()
   });
  }
  function renderOfficialShelf(){
@@ -552,7 +570,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(post,'申请财政改造 300 · 两周通行','buildBypass',{city});
    for(const [until,title] of [['fairUntil','周末街市营业中'],['schoolUntil','夜校学费减半'],['mealsUntil','夜班食堂供餐中'],['housingUntil','临时床位开放']])
     if(d[until]>data.tick)el(intro,'small',title+' · 剩余 '+(d[until]-data.tick)+' 班');
-   if(d.housingUntil>data.tick)action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
+   if(d.housingUntil>data.tick)action(intro,'去安置点休息 · 补体力','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
    const nightSchoolTexts=(box,x)=>{
     if(x.kind!=='library')return;
     for(const r of data.culture?.nightReadings?.filter(q=>q.project===x.id)??[]){
@@ -647,7 +665,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
     button(lease,'回公寓',()=>{dialog.close();travel(home)});
-    action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+    action(lease,'休息 · 补体力','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
     const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
     const region=el(rent,'select');region.setAttribute('aria-label','租房城市');
@@ -663,7 +681,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     };
     region.onchange()
    }
-   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
+   if(world63OwnerPlay)el(row,'small','休息补体力，不直接补生命或护盾。医院护理可恢复生命和体力，不补护盾。');
+   action(row,'医院护理 · 12 元','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
@@ -824,7 +843,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    if(data.life){
-    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    const life=data.life;
+    const recovery=world63OwnerPlay?privateRecoveryDetail():'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy;
+    const box=card('第 '+life.generation+' 代 · '+life.name,recovery);
+    if(world63OwnerPlay)box.lastElementChild.setAttribute('data-private-recovery','');
     showProfile(box);
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));
@@ -1078,7 +1100,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    visualReturnScope=null;npcAgeOrigin=null;
+    visualReturnScope=null;npcAgeOrigin=null;clearPrivateRecovery();
     body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
@@ -1133,7 +1155,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;visualReturnScope=null;showCommunications(false)
+    sessionRejected=true;visualReturnScope=null;clearPrivateRecovery();showCommunications(false)
    }
   }});
  if(world63OwnerPlay){
