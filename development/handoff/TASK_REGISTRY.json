@@ -2279,6 +2279,36 @@
       ],
       "issues": "候选的地标没有可验证道路入口／保护与开放字段，不接官网导航，无 UI 进度冒充；独立分支待共同地理底座。",
       "next": "只有确认为开放并拥有真实接驳端点后，才计算路线；不要从直线推游览里程。"
+    },
+    {
+      "id": "FREEDOM-LIFE-PANTRY-FRUIT-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "内部物品与市场子代理 / SHARK复验",
+      "priority": "P1",
+      "type": "食物与持久化",
+      "userRequirement": "让普通食物具备真实可组合用途，不能靠动画或按钮假装食用。",
+      "goal": "用原菜篮的果品直接恢复现有体力，而不替代烹饪",
+      "scope": "真实果品名单及既有恢复量，只处理角色已持有的库存。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "created": "2026-12-17T07:03:56.713Z",
+      "state": "已验收",
+      "delivery": "内部子代理实际领取和提交，主代理接入同一隔离候选并复验；未给原外部 Codex 直送。",
+      "commit": "0194c57b2797d225238d76acbd2c134f38de3ed9",
+      "pr": null,
+      "branch": "integration/xl-freedom-market-fruit",
+      "acceptance": "全国隔离定向 4/4，真实果品买入、写失败回滚、重开、重放守恒；真触屏进市场购买并从菜篮吃掉一份，刷新仍保留。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/0194c57b2797d225238d76acbd2c134f38de3ed9",
+        "https://chatgpt.com/library?file_id=libfile_213276e441408191a2405218de31e9f7&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_4d17a2f9090c819183e321a5cda95e7a&account_id=personal",
+        "全国隔离定向 4/4，真实果品买入、写失败回滚、重开、重放守恒；真触屏进市场购买并从菜篮吃掉一份，刷新仍保留。"
+      ],
+      "issues": "未新增保质期、配方、资产、普通商品或现实付款，未部署。",
+      "next": "若要加保存菜谱，应从真实已完成记录取原配方。"
     }
   ],
   "programmes": {
