@@ -1479,6 +1479,42 @@
       "evidence": "PR #27 · 62cfb73 隔离试建子集。桌面与横屏验证 road-962793970 施工、两层装修、跨层、拆除及原址重建请求。图纸和街景 16 档。非正式产权或建设结算验收。",
       "previous": "ecd770b3d4394791a112dddf8f1fcafe",
       "at": "2026-12-16T23:03:56.358760+00:00"
+    },
+    {
+      "id": "332bc6cb554599cf43ca225e3635fre",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-CULTURE-01",
+      "state": "已验收",
+      "evidence": "会话内派发→子代理实际提交→主代理独立重跑；原 Codex 未直送。汇入独立候选，不属于正式集成。 332bc6cb554599cf43ca225e36357aaacb003229 · 实际认证持久化及桌面创作、触屏读者，已独立验收。",
+      "previous": null,
+      "at": "2026-12-17T05:04:46.366Z"
+    },
+    {
+      "id": "127c73303c0ac423836dd61b3ca6fre",
+      "by": "SHARK",
+      "task": "FREEDOM-GEO-RURAL-01",
+      "state": "已验收",
+      "evidence": "会话内派发→子代理实际提交→主代理独立重跑；原 Codex 未直送。独立候选未合并。 127c73303c0ac423836dd61b3ca6d2f916c483c0 · 独立复测 6/6；不以候选估算正式供货运力。",
+      "previous": null,
+      "at": "2026-12-17T05:04:46.366Z"
+    },
+    {
+      "id": "ba522531cd30f28cf6e846268df8fre",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-EMPLOYMENT-01",
+      "state": "已验收",
+      "evidence": "会话内派发→子代理实际提交→主代理独立重跑；原 Codex 未直送。汇入独立候选，不属于正式集成。 ba522531cd30f28cf6e846268df86d4a936de232 · 实际会话验证全额、提前、冻结、回滚、重试、新人可获岗位。",
+      "previous": null,
+      "at": "2026-12-17T05:04:46.366Z"
+    },
+    {
+      "id": "fc4e7e407a52703c245f558f1cabfre",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-MARKET-01",
+      "state": "已验收",
+      "evidence": "会话内派发→子代理实际提交→主代理独立重跑；原 Codex 未直送。汇入独立候选，不属于正式集成。 fc4e7e407a52703c245f558f1cab766f4f628f0d · 全国开关下桌面搭摊、触屏买麦粮，已核余额与库存。",
+      "previous": null,
+      "at": "2026-12-17T05:04:46.366Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
