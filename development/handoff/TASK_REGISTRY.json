@@ -2251,6 +2251,34 @@
       ],
       "issues": "只有已捕获的隔离凭据；没有生产客流、GDP、物价、公有 API 或自动结算。",
       "next": "需要消费该信号时用覆盖范围标注，不并入原零售支出口径。"
+    },
+    {
+      "id": "FREEDOM-GEO-NATURE-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "GEO",
+      "owner": "内部 GEO 子代理 / SHARK复验",
+      "priority": "P2",
+      "type": "自然生态图层",
+      "userRequirement": "农村与自然区域应有真实地理内涵，以现有地图为准；现阶段不做建筑。",
+      "goal": "让自然地图由已有村庄查到候选湖泊、森林与地貌锚点",
+      "scope": "版本化候选表、既有县区、统一坐标和距离；不杜撰游览可达性。",
+      "dependencies": [
+        "FREEDOM-GEO-RURAL-01"
+      ],
+      "provides": [],
+      "created": "2026-12-17T07:01:30.523Z",
+      "state": "已验收",
+      "delivery": "内部分派已领取提交，主代理按精确提交复验。原外部 Codex 未直送。",
+      "commit": "e506a0cb92d9d4741e8648cc58937cbb5ce4ec13",
+      "pr": null,
+      "branch": "team/freedom-rural-nature-survey-v1",
+      "acceptance": "独立 6/6，候选自然地图最多八个已验证地标；距离仅到锚点。跨水域和未获开放的地带不输出道路、开放或保护结论。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/e506a0cb92d9d4741e8648cc58937cbb5ce4ec13",
+        "独立 6/6，候选自然地图最多八个已验证地标；距离仅到锚点。跨水域和未获开放的地带不输出道路、开放或保护结论。"
+      ],
+      "issues": "候选的地标没有可验证道路入口／保护与开放字段，不接官网导航，无 UI 进度冒充；独立分支待共同地理底座。",
+      "next": "只有确认为开放并拥有真实接驳端点后，才计算路线；不要从直线推游览里程。"
     }
   ],
   "programmes": {
