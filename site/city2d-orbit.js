@@ -139,8 +139,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    shape(wall,[base[i],base[j],cap[j],cap[i]]);
    c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
    if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
-   else if(!i&&!tower){
-    c.drawImage(frontStamp(lot),0,-h,w,h)
+   else if(i===(lot.frontage?.orbitFace??0)&&!tower){
+    c.drawImage(frontStamp(span===w?lot:{...lot,w:span}),0,-h,span,h)
    }else{
     side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2,night);
     if(!i&&tower&&!lot.upper){
@@ -244,7 +244,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
  function bake(lot,a,night,i,j){
-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
+  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors,lot.frontage?.side].join('|');
   const box=bounds.get(key);
   if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||
            j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;
