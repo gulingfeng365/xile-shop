@@ -80,7 +80,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,visibleStreetBusBoarding,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
@@ -3754,11 +3754,9 @@ function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
  return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
-  bus?.route===busWait.route&&!bus.alightOnly&&!rendered?.alightOnly&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&rendered?.route===bus.route&&
-  rendered.cycle===bus.cycle&&rendered.atStop===bus.atStop&&
+  bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
-  Math.hypot(x-bus.doorX,y-bus.doorY)<44&&walkable(x,y)&&
-  (!Number.isFinite(bus.footX)||!pedestrianVehicleBlocked(roadBodies,x,y,bus.footX,bus.footY));
+  visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
 }
 function enterSilverBus(){
  const bus=silverTraffic(busWait?.route);

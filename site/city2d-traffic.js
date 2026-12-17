@@ -112,6 +112,34 @@ export function ordinaryApproachGuard(rules){
 function busMode(v){
  return v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交'
 }
+// Keep the boarding gate anchored to exactly the same aperture/ground
+// projection used by drawTraffic. The curb marker alone is not proof that
+// the two physical metres from curb to vehicle have remained passable.
+export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={}){
+ if(!bus?.route||!rendered||![x,y].every(Number.isFinite)||typeof walkable!=='function'||
+    rendered.route!==bus.route||rendered.vehicleId!==bus.vehicleId||rendered.cycle!==bus.cycle||
+    rendered.atStop!==bus.atStop||rendered.nextStop!==bus.nextStop||
+    rendered.groundRevision!==bus.groundRevision||bus.alightOnly||rendered.alightOnly)return false;
+ const mode=busMode(bus),door=streetBusAccess(bus,mode),shown=streetBusAccess(rendered,busMode(rendered));
+ if(!door||!shown||door.side!==shown.side||
+    Math.hypot(door.thresholdX-shown.thresholdX,door.thresholdY-shown.thresholdY)>.01||
+    Math.hypot(door.curbX-shown.curbX,door.curbY-shown.curbY)>.01||
+    Math.hypot(x-bus.doorX,y-bus.doorY)>=44||!walkable(x,y))return false;
+ const s=Math.sin(bus.angle),c=Math.cos(bus.angle),halfWidth=transitSize[mode][1]/2;
+ if((-(x-bus.x)*s+(y-bus.y)*c)*door.side<halfWidth-.5)return false;
+ const clear=(a,b,u,v)=>{
+  const steps=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
+  for(let i=0;i<=steps;i++)if(!walkable(a+(u-a)*i/steps,b+(v-b)*i/steps))return false;
+  return true
+ };
+ const {curbX:a,curbY:b,thresholdX:u,thresholdY:v}=door;
+ const surface=bodies.filter(q=>q&&q.level!=='underpass');
+ // On the street side walkers still respect every body. Only the last leg
+ // through this bus's own door may approach its target chassis.
+ return clear(x,y,a,b)&&clear(a,b,u,v)&&!pedestrianVehicleBlocked(surface,x,y,a,b)&&
+   !pedestrianVehicleBlocked(surface.filter(q=>q.kind!=='bus'||q.route!==bus.route||
+    Math.hypot(q.x-bus.x,q.y-bus.y)>.01),a,b,u,v)
+}
 export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
