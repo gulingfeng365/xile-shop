@@ -570,3 +570,14 @@ body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-a
   grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto
  }
 }
+
+#destinationSearch{display:grid;gap:4px;margin:10px 0 14px}
+#destinationSearch label{font-size:13px;font-weight:700}
+#destinationSearch input{width:100%;min-height:44px;border:1px solid #98aa94;border-radius:9px;
+ padding:6px 10px;background:#fffdf6;color:#153f36;font:inherit}
+#destinationSearchResults:not([hidden]){display:grid;gap:7px}
+#destinationSearchResults p{color:#52675e;font-size:13px}
+.destinationMatches{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.destinationMatches button{text-align:left;min-height:50px}
+.destinationMatches small{display:block;font-weight:500;color:#52675e}
+#travel #lines[hidden]{display:none}

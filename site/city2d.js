@@ -1,3 +1,5 @@
+import {schools} from './city2d-schools.js';
+import {searchDestinations,usableDestination} from './city2d-destination-search.js';
 import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
 import {apricotBoardingState,stampApricotBoarding} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -3854,6 +3856,76 @@ function selectFormalDestination(name,point){
  if($('walkTrip')?.checked){guideWalkingDestination(name,u,v);return}
  setWaypoint({name,x:u,y:v});tell('已标记目的地，可按箭头前往。')
 }
+// Use the same doors and physical stop projections used by the map.
+function destinationEntries(){
+ const rows=[];
+ const door=(id,name,near,detail,aliases=[])=>{
+  const actual=()=>street[id];
+  rows.push({key:'door:'+id,name,near,detail,aliases,point:actual});
+ };
+ // Core door metadata has short HUD labels, but the frontage is the
+ // canonical place name. This includes the original in-world bank.
+ for(const s of southFronts)door(s.plotId,s.name,street[s.plotId],cityNames[s.city]+' · 银杏路',[street[s.plotId]?.[2]]);
+ door('shop','喜乐超市',street.shop,'喜乐城 · 银杏路',['超市']);
+ if(book.home)rows.push({key:'home:registered',name:book.home.name,near:[book.home.x,book.home.y],
+  detail:'我的住所',aliases:['家','回家'],point:()=>[book.home?.x,book.home?.y]});
+ else door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
+ const descriptors=[...landmarks,...schools];
+ for(const q of descriptors)rows.push({key:'door:'+q.id,name:q.name,near:[q.i*width+420,originY(q.j)+360],
+  detail:cityNames[q.city]||'喜乐城 · 联邦大道',
+  point:()=>world.at(q.i*width,originY(q.j))?.stops[q.id]});
+ const known=new Set([...southFronts.map(s=>s.plotId),'shop','home',...descriptors.map(q=>q.id)]);
+ for(const [id,p] of Object.entries(street)){
+  if(known.has(id)||id==='bus'||/^(stop|tram|metro|event|cart|sky)/.test(id)||!p?.[2])continue;
+  door(id,p[2],p,'地图地点');
+ }
+ for(const q of [...capitals,...wilds])rows.push({key:'center:'+q.i+':'+q.j,name:cityNames[q.city]??q.name,
+  near:[q.i*width+420,originY(q.j)+360],detail:q.theme||'城市中心',city:q.city,
+  point:()=>{const tile=world.at(q.i*width,originY(q.j));return tile?.stops[tile.key?'stop'+tile.key:'bus']}});
+ for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
+  const q=transportStops.get(id);if(!q)continue;
+  rows.push({key:'bus:'+id,name:id+'站牌',near:[q.i*width+420,originY(q.j)+360],
+   detail:'运营中的公交站',aliases:[id],point:()=>{const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]}});
+ }
+ return rows
+}
+function installDestinationSearch(){
+ const group=document.createElement('div');group.id='destinationSearch';
+ const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
+ const input=document.createElement('input');
+ input.id='findMapDestination';input.type='search';input.maxLength=80;
+ input.placeholder='例如：原耽银行、喜乐大学';input.autocomplete='off';
+ const results=document.createElement('div');results.id='destinationSearchResults';results.hidden=true;
+ const count=document.createElement('p');count.setAttribute('aria-live','polite');
+ const list=document.createElement('div');list.className='destinationMatches';
+ results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
+ let catalogue=[],matched=[];
+ const select=entry=>{
+  const point=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
+  if(!point){count.textContent='这个地点的入口目前不可导航，请另选目的地。';return}
+  if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
+   $('travel').close();beginRoad(entry.city);return
+  }
+  selectFormalDestination(entry.name,point)
+ };
+ function update(){
+  const term=input.value.trim();
+  $('lines').hidden=!!term;results.hidden=!term;list.replaceChildren();
+  if(!term){matched=[];count.textContent='';return}
+  matched=searchDestinations(catalogue,term,[x,y]);
+  count.textContent=matched.length?'选择地点查看路线':'地图上没有这个名字的可导航地点。试试完整名称或换个关键词。';
+  for(const entry of matched){
+   const item=button(entry.name,()=>select(entry)),about=document.createElement('small');
+   item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item)
+  }
+ }
+ input.addEventListener('input',update);
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
+ });
+ return ()=>{catalogue=destinationEntries();input.value='';update()}
+}
+const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
  $('trip').textContent='找地点';
  $('mobility').textContent='公交与换乘';
@@ -3895,7 +3967,7 @@ if(national){
   const all=document.createElement('input');all.type='checkbox';all.checked=true;
   const allLabel=document.createElement('label');allLabel.append(all,' 全选可运行方式');
   filters.append(filterTitle,allLabel);
-  for(const method of publicTripModes){
+  for(const method of [...publicTripModes,'普通铁路']){
    const choice=document.createElement('input');choice.type='checkbox';choice.value=method;
    choice.disabled=method!=='公交';choice.checked=!choice.disabled;
    const item=document.createElement('label');item.append(choice,' '+method+(choice.disabled?'（自动导航未接入）':''));
@@ -3996,7 +4068,7 @@ $('trip').onclick=()=>{
   $('record').textContent='已到 '+book.visited.length+' 站 · 委托 '+book.jobs+' 单 · 渔获 '+book.fish+' 条'+(book.best?' · 最快 '+book.best+' 秒':'');
   if(friend)$('lines').append(button('与'+friend.name+'道别',()=>{friend=null;trail=[];ledger();$('travel').close()}));
   if(book.race)$('record').textContent+=' · 车赛 '+book.race+' 秒';
-  $('travel').showModal()
+  resetDestinationSearch?.();$('travel').showModal()
 };
 function trackJob(){
   const d=Math.hypot(x-job.x,y-job.y),arrow='→↘↓↙←↖↑↗'[(8+Math.round(Math.atan2(job.y-y,job.x-x)*4/Math.PI))%8];
