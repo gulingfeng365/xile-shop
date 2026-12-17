@@ -61,6 +61,7 @@ import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocke
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
+import {firstPaintPreparation} from './city2d-first-paint.js';
 import {errands} from './city2d-trades.js';
 import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook,drivingLookTarget} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
@@ -1248,6 +1249,56 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 const drivingLook=createDrivingLook();
+function drawCamera(scene){
+  const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
+  const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
+  const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
+   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
+  }):car?drivingLookTarget(heading,throttle):[0,0];
+  const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
+  // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
+  const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
+  const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
+  const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
+  const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
+  // Reserve zero for flat interiors. Outdoors north is a full turn,
+  // using the same projection and zoom on foot and aboard the train.
+  const yawAngle=angle();
+  const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
+  const view=camera(yawAngle,x,y,w,h,scale,ox,oy,!drawingLandscape&&!yaw,cabLead);
+  return {w,h,d,scale,oy,yawAngle,view}
+}
+function streetTileArt(tile,flat){
+ const store=flat?grounds:cache;
+ let img=tile.key||flat?store.get(tile.key):back[0];
+ if(!img){
+  img=blockArt(tile,flat);store.set(tile.key,img);
+  if(store.size>16)store.delete(store.keys().next().value);
+ }
+ return img
+}
+function* tilesInView({top,bottom,left,right}){
+ for(let j=row(Math.max(world.top,top));j<=row(bottom)&&j<deep;j++)
+  for(let i=column(Math.max(0,left));i<=column(right)&&i<across;i++){
+   const tile=world.at(i*width,originY(j));if(tile)yield tile
+  }
+}
+const firstStreetPaint=firstPaintPreparation();
+function streetPaintPrepared(){
+ if(!world63OwnerPlay||mapEntryPainted||!world||!size||!stableStreetView(society?.tradeSnapshot())||
+    society?.street()||document.hidden){firstStreetPaint.reset();return true}
+ const {w,h,d,yawAngle,view}=drawCamera(null),night=lighting()>=.5,px=x,py=y;
+ const key=[px,py,w,h,d,yawAngle,view.scale,view.sx,view.sy,night,world.busGroundRevision?.()].join('|');
+ return firstStreetPaint.ready(world,key,function*(){
+  const extra=new Set();
+  for(const tile of tilesInView(view)){
+   streetTileArt(tile,!!yawAngle);extra.add(tile);yield;
+  }
+  if(!yawAngle)return;
+  for(const tile of tilesInView(view.skyline))if(!extra.has(tile)){extra.add(tile);yield}
+  yield* orbitDraw.prepare(extra,view,px,py,night,w,h)
+ })
+}
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
@@ -1277,24 +1328,10 @@ function draw(t){
    canvas.dataset.encounter=scene.escort>=0?'escort':scene.e.stage;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
-  const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
-  const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
-  const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
-   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
-  }):car?drivingLookTarget(heading,throttle):[0,0];
-  const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
-  // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
-  const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
-  const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
-  const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
-  const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
-  // Reserve zero for flat interiors. Outdoors north is a full turn,
-  // using the same projection and zoom on foot and aboard the train.
-  const yawAngle=angle(),actors=[];
+  const {w,h,d,scale,oy,yawAngle,view}=drawCamera(scene),actors=[];
   $('orbit').hidden=indoor();
   canvas.dataset.yaw=indoor()?0:yaw;
-  const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
-  cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!drawingLandscape&&!yaw,cabLead);
+  cam=view;
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   if(roadTrip&&car&&!scene){
@@ -1383,16 +1420,8 @@ function draw(t){
    if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
    visible.push(pois())
   }
-  else for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
-    for(let i=column(Math.max(0,cam.left));i<=column(cam.right)&&i<across;i++){
-      const tile=world.at(i*width,originY(j));
-      if(!tile)continue;
-      const store=yawAngle?grounds:cache;
-      let img=tile.key||yawAngle?store.get(tile.key):back[0];
-      if(!img){
-        img=blockArt(tile,!!yawAngle);store.set(tile.key,img);
-        if(store.size>16)store.delete(store.keys().next().value);
-      }
+  else for(const tile of tilesInView(cam)){
+      const img=streetTileArt(tile,!!yawAngle);
       if(!reuse){
        ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);
        groundSources.push([tile,img]);
@@ -2006,11 +2035,7 @@ function draw(t){
     actors.push({x:tile.x+242,y:tile.y+390,range:360,draw:()=>footbridge(ctx,tile)});
    const extra=new Set(blocks);
    // Include the bases of tall buildings below the screen in camera space.
-   const edge=cam.skyline;
-   for(let j=row(Math.max(world.top,edge.top));j<=row(edge.bottom)&&j<deep;j++)
-    for(let i=column(Math.max(0,edge.left));i<=column(edge.right)&&i<across;i++){
-     const b=world.at(i*width,originY(j));if(b)extra.add(b)
-    }
+   for(const b of tilesInView(cam.skyline))extra.add(b)
    faces=orbitDraw(ctx,extra,cam,x,y,night,w,h,actors,t)
   }else if(blocks.length){
    const fringe=blocks.filter(tile=>tile.y+560+tile.dy>=(h-oy)/scale-1)
@@ -2530,6 +2555,7 @@ function frame(t){
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
+  firstStreetPaint.reset();
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -2546,6 +2572,12 @@ function frame(t){
   }
   last=t;
   queueMainFrame();return
+ }
+ // Admission above and the complete real draw below are unchanged. This
+ // gap prepares only that admitted view's static art, with no motion or hit
+ // state under the overlay and no interaction before the actual reveal.
+ if(!mapEntryPainted&&!streetPaintPrepared()){
+  last=t;queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
  if(world63OwnerPlay){
