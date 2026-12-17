@@ -1,3 +1,4 @@
+import {recordMarketFoundation,withMarketFoundationTrial} from './market-npc-provenance-prototype.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
@@ -187,7 +188,8 @@ function localBusiness(s){
   if(owner.funds<500||s.firms.some(f=>f.name===name))continue;
   const f=newBusiness(s,city,sector,name,'npc:'+n);
   f.founder=n;owner.funds-=500;owner.memory='创办'+name;
-  f.contract=city*12+sectors[sector].input
+  f.contract=city*12+sectors[sector].input;
+  recordMarketFoundation(s,s.firms.length-1,n);
  }
 }
 // Goods in transit have already left the supplier and been paid for.
@@ -289,6 +291,12 @@ function runPeriod(s){
   }
  }
  return residents
+}
+// Explicit local validation only; the formal Worker continues using advance().
+export function advanceWithMarketProvenanceTrial(s,now,observers){
+ const trial=structuredClone(s);
+ const records=withMarketFoundationTrial(trial,()=>advance(trial,now,observers));
+ return {state:trial,records};
 }
 export function advance(s,now,observers){
  recruit(s);
