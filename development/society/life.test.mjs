@@ -143,9 +143,12 @@ test('Reunion cancellation persists through the authenticated Society API and ob
   assert.equal(response.status,200,JSON.stringify(latest.error));
   if(index!==4)worldMs+=250000;
  }
- const {at}=latest.reunions.entries[0];
+ const {at,name}=latest.reunions.entries[0];
+ assert.deepEqual(latest.appointmentHistory,[]);
  const cancel={type:'outing',op:'cancelReunion',resident,at,request:'agenda-cancel'};
- assert.equal((await (await request(other)).json()).reunions.total,0);
+ const otherBefore=await (await request(other)).json();
+ assert.equal(otherBefore.reunions.total,0);
+ assert.deepEqual(otherBefore.appointmentHistory,[]);
  assert.equal((await request(other,cancel)).status,409);
  env.db.prepare('DELETE FROM society_presence WHERE actor=?').run(player.id);
  paused=true;
@@ -154,7 +157,9 @@ test('Reunion cancellation persists through the authenticated Society API and ob
  paused=false;
  const response=await request(player,cancel);
  assert.equal(response.status,200);
- assert.equal((await response.json()).reunions.total,0);
+ const cancelled=await response.json();
+ assert.equal(cancelled.reunions.total,0);
+ assert.deepEqual(cancelled.appointmentHistory,[{name,at,status:'cancelled'}]);
  assert.equal((await (await request(player,cancel)).json()).replay,true);
  assert.equal((await (await request(player)).json()).reunions.total,0);
  const state=(await readState(env.XILE_DB)).state;
@@ -164,6 +169,9 @@ test('Reunion cancellation persists through the authenticated Society API and ob
  ]);
  assert.equal(events[1].parentId,events[0].id);
  assert.deepEqual(readParticipantEvents(state,other.id),[]);
+ assert.deepEqual((await (await request(other)).json()).appointmentHistory,[]);
+ env.SOCIETY_WORLD_EVENTS=undefined;
+ assert.equal(Object.hasOwn(await (await request(player)).json(),'appointmentHistory'),false);
 });
 test('A reunion is recorded only when independently present at the agreed world time',async t=>{
  const env=sandbox();t.after(()=>env.db.close());env.SOCIETY_WORLD_EVENTS='isolated';
@@ -183,7 +191,7 @@ test('A reunion is recorded only when independently present at the agreed world 
  }
  const scheduled=await talk(4,'new-agenda-book');
  assert.equal(scheduled.status,200);
- const {at}=(await scheduled.json()).reunions.entries[0];
+ const {at,name}=(await scheduled.json()).reunions.entries[0];
  const read=async()=>(await readState(env.XILE_DB)).state;
  const early=await talk(5,'new-agenda-early');
  assert.equal(early.status,409);
@@ -193,7 +201,9 @@ test('A reunion is recorded only when independently present at the agreed world 
  await place({room:location.room,x:location.x+15,y:location.y});
  const result=await talk(5,'new-agenda-kept');
  assert.equal(result.status,200,await result.clone().text());
- assert.equal((await result.json()).reunions.total,0);
+ const fulfilled=await result.json();
+ assert.equal(fulfilled.reunions.total,0);
+ assert.deepEqual(fulfilled.appointmentHistory,[{name,at,status:'kept'}]);
  assert.equal((await (await talk(5,'new-agenda-kept')).json()).replay,true);
  const events=readParticipantEvents(await read(),actor.id);
  assert.deepEqual(events.map(e=>[e.kind,e.data]),[

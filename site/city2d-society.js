@@ -334,9 +334,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    action(walk,'提前道别','outing',{op:'leave',resident:q.id})
   }
   if(tab===7){
+   const format=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
    if(data.reunions?.total){
     const schedule=card('街坊约定','使用世界时间；到了约定时间仍需当面赴约。');
-    const format=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     for(const q of data.reunions.entries){
      const row=el(schedule,'div');
      el(row,'p',q.name+' · '+format.format(q.at)+' · '+(q.state==='ready'?'可以赴约':'还未到时间'));
@@ -345,6 +345,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(data.reunions.total>data.reunions.entries.length)
      el(schedule,'small','先显示最早的 '+data.reunions.entries.length+' 项，共 '+data.reunions.total+' 项。');
+   }
+   if(data.appointmentHistory?.length){
+    const recent=card('近期街坊约定','仅自己可见 · 按处理时间从近到远');
+    for(const q of data.appointmentHistory)
+     el(recent,'p',q.name+' · 原约 '+format.format(q.at)+' · '+(q.status==='kept'?'已赴约':'已取消'));
    }
    if(me.letter){
     const q=me.letter,box=card(q.by+'托你给'+q.name+'带话',q.line);

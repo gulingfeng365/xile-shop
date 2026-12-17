@@ -72,6 +72,22 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
+// Compact read model for the existing contacts panel. The relay (not the
+// official diary) only provides recent outcomes, not the complete archive.
+export function recentAppointmentOutcomes(state,authenticatedActor) {
+ if(!id(authenticatedActor))return [];
+ const result=[],events=state.worldEventRelay?.events??[];
+ for(let i=events.length-1;i>=0&&result.length<5;i--){
+  const e=events[i];
+  if(e.actor!==authenticatedActor||!['appointment.kept','appointment.cancelled'].includes(e.kind))continue;
+  const {resident,at}=e.data;
+  const name=state.people[authenticatedActor]?.streetBonds?.[resident]?.name;
+  if(typeof name!=='string'||!name||!integer(at)||at>8640000000000000)continue;
+  result.push({name,at,status:e.kind==='appointment.kept'?'kept':'cancelled'});
+ }
+ return result;
+}
+
 export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {

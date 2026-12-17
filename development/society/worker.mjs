@@ -1,4 +1,4 @@
-import {recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
+import {recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {presence} from './presence.mjs';
@@ -122,7 +122,9 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!user)return;
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
   const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
-  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox'}
+  const appointmentHistory=env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'?
+   recentAppointmentOutcomes(s,user):undefined;
+  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory}
  }
  throw new RuleError('城市繁忙，请重试')
 }

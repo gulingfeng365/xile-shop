@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {appendWorldEvent,readParticipantEvents} from './world-events.mjs';
+import {appendWorldEvent,readParticipantEvents,recentAppointmentOutcomes} from './world-events.mjs';
 import {sandbox,guest} from '../../society/preview.mjs';
 import {processWorld} from '../../society/worker.mjs';
 import {readState} from '../../society/storage.mjs';
@@ -180,4 +180,18 @@ test('a shared meal consumes one meal and records a private act, not a favor deb
  assert.deepEqual(events.map(e=>e.kind),['item.purchased','neighbor.mealShared']);
  assert.deepEqual(events[1].data,{resident:0});
  assert.deepEqual(readParticipantEvents(state,'someone-else'),[]);
+});
+
+test('recent appointment outcomes are capped, newest first and only for the authenticated participant',()=>{
+ const a='synthetic-a',b='synthetic-b';
+ const state={people:{[a]:{streetBonds:{'ginkgo-0':{name:'街坊甲'}}},[b]:{streetBonds:{'ginkgo-0':{name:'街坊甲'}}}}};
+ for(let i=1;i<=8;i++)appendWorldEvent(state,{
+  kind:i===7?'appointment.scheduled':i%2?'appointment.kept':'appointment.cancelled',
+  actor:i===8?b:a,receipt:'reunion-'+i,worldMs:i,data:{resident:'ginkgo-0',at:10+i},
+ });
+ const got=recentAppointmentOutcomes(state,a);
+ assert.deepEqual(got.map(e=>e.at),[16,15,14,13,12]);
+ assert.deepEqual(got[0],{name:'街坊甲',at:16,status:'cancelled'});
+ assert.deepEqual(recentAppointmentOutcomes(state,b),[{name:'街坊甲',at:18,status:'cancelled'}]);
+ assert.deepEqual(recentAppointmentOutcomes(state,'other'),[]);
 });
