@@ -1,6 +1,6 @@
 import {vendorEvent} from './market.mjs';
 import {inCustody} from '../../site/city2d-law.js';
-import {national} from '../../site/city2d-grid.js';
+import {national,streetRow} from '../../site/city2d-grid.js';
 import {nearestSeat} from '../../site/city2d-nation.js';
 import {industries,shiftMs,isMarketStock} from '../../site/city2d-jobs.js';
 
@@ -66,23 +66,38 @@ function take(q,buyer){
 }
 export function streetSales(s){
  if(!national)return;
+ const eligible=[],groups=new Map();
  for(const p of Object.values(s.people)){
   const q=p.stall;
-  if(!q?.left||!canCreditTill(q))continue;
+  if(!q?.left||!canCreditTill(q)||q.npcSaleTick===s.tick)continue;
   if(s.tick>0&&q.lastDeal!==s.tick-1&&q.mediated!==s.tick-1)vendorEvent(s,p,q);
   if(q.event==='conflict')continue;
-  let visits=q.event==='partner'?2:1;
   const store=s.firms[q.city*12+q.item];
   const maxPrice=(store.open&&store.stock?22:32)+(s.tick+q.number)%6;
   if(q.price>maxPrice)continue;
+  const key=[q.city,q.item,Math.floor(q.x/840),streetRow(q.y)].join('/');
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(q);
+  eligible.push(key);
+ }
+ // Compare racks in the same existing street block without changing
+ // cross-product order or claiming that a city-cohort shopper walked there.
+ for(const group of groups.values())group.sort((a,b)=>b.price-a.price||b.number-a.number);
+ for(const key of eligible){
+  const q=groups.get(key).pop();
+  let visits=q.event==='partner'?2:1;
   const base=q.city*60;
   for(let k=0;k<60&&canCreditTill(q);k++){
    const customer=s.npcs[base+(q.number+s.tick*11+k)%60];
    if(customer.funds<q.price||customer.stallVisit===s.tick||inCustody(customer.armory?.case)||customer.knockedOutUntil>s.tick*shiftMs)continue;
+   // Ready-to-eat meals meet an immediate need; other stocked product
+   // classes keep their existing buying rule.
+   if(q.item===6&&(customer.energy??75)>85)continue;
    customer.funds-=q.price;customer.stallVisit=s.tick;
    customer.memory='逛街买了'+industries[q.item].product;
-   if(q.item===6)customer.energy=Math.min(100,customer.energy+20);
+   if(q.item===6)customer.energy=Math.min(100,(customer.energy??75)+20);
    else (customer.purchases??={})[q.item]=(customer.purchases[q.item]||0)+1;
+   q.npcSaleTick=s.tick;
    take(q,'本地街坊');if(!--visits||!q.left)break
   }
  }
