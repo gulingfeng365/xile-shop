@@ -1758,7 +1758,7 @@
       "id": "FREEDOM-GEO-RURAL-01",
       "parent": "XL-FREEDOM-01",
       "userRequirement": "12月17日12:57续期十小时；沿用开放世界需求，隔离开发，不动建筑或生产。",
-      "goal": "识别乡村实际所属区、作物与首段交通",
+      "goal": "核实真实种子村庄、地形作物及到城市中心的连续道路",
       "team": "GEO",
       "owner": "内部：乡村生态子代理 / SHARK复验",
       "priority": "P1",
@@ -1768,22 +1768,24 @@
         "FREEDOM-GEO"
       ],
       "provides": [],
-      "acceptance": "独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。",
+      "acceptance": "全国候选种子 12,000 村（63 市）逐一复验：11,999 有连续陆路到所属市主城区，1 必须渡轮；GEO 13/13。",
       "created": "2026-12-17T05:04:38.826Z",
       "state": "已验收",
       "delivery": "内部子代理实际接收并交结果；未直送原团队 Codex 会话。",
-      "commit": "4ea127658b9125209e6ad63d38ad05c4f1152e07",
+      "commit": "e3ed6be4cb03b04fbd7e95ff453805c7b2d41cf0",
       "pr": null,
       "evidence": [
         "独立复测 6/6；不以候选估算正式供货运力。",
         "https://github.com/gulingfeng365/xile-shop/commit/127c73303c0ac423836dd61b3ca6d2f916c483c0",
         "按独立候选验收，不宣称整合。",
         "独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。",
-        "https://github.com/gulingfeng365/xile-shop/commit/4ea127658b9125209e6ad63d38ad05c4f1152e07"
+        "https://github.com/gulingfeng365/xile-shop/commit/4ea127658b9125209e6ad63d38ad05c4f1152e07",
+        "https://github.com/gulingfeng365/xile-shop/commit/e3ed6be4cb03b04fbd7e95ff453805c7b2d41cf0",
+        "全国候选种子 12,000 村（63 市）逐一复验：11,999 有连续陆路到所属市主城区，1 必须渡轮；GEO 13/13。"
       ],
-      "issues": "生活分支缺 GEO 依赖，保留独立候选；无权威季节历或产量数据。",
-      "next": "等 GEO 与生活共用地理底座；没有可靠季节来源前不填播种窗口和产量。",
-      "branch": "team/freedom-rural-field-review-v1"
+      "issues": "地形与道路几何仅为种子候选，缺农贸市场端点、承运权、通行和交易规则；保留独立分支。",
+      "next": "若需要真实供货，先取得现有市场及合法物流端点的对照，不从道路几何推产量和运价。",
+      "branch": "team/freedom-rural-road-coverage-v1"
     },
     {
       "id": "FREEDOM-LIFE-EMPLOYMENT-01",
