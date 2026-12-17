@@ -1,7 +1,7 @@
-import {transitCabinLocation} from './city2d-rail-resume.js';
+import {transitCabinLocation,metroFollowthroughMemory} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Gate,metro2Sample,metro2Run,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -4804,9 +4804,18 @@ const silverService={
  }
 };
 let autoTrip=null;
+const metroFollowthrough=world63OwnerPlay?metroFollowthroughMemory({
+ storage:()=>sessionStorage,
+ validRide:a=>{
+  if(!Number.isSafeInteger(a.depart)||a.depart<0||a.until-a.depart!==metro2Run)return false;
+  const service=metro2Sample(a.depart);
+  return service?.id===a.id&&service.from===a.from&&service.to===a.to&&
+   service.depart===a.depart&&service.until===a.until;
+ }
+}):null;
 function cancelAutoTrip(){
  if(!autoTrip||silverRide||coastRide||['metro-boarding','metro-riding'].includes(autoTrip.state))return false;
- if(autoTrip.metro)stop();
+ if(autoTrip.metro){stop();metroFollowthrough?.clear()}
  autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();
  delete canvas.dataset.autoTrip;
  tell('已取消自动出行，可继续手动操作。');return true;
@@ -4952,8 +4961,11 @@ function updateAutomaticMetro(trip){
   trip.state='metro-boarding';metro2Busy=true;trip.service=unit.id;
   openTransit.boardMetro2(trip.from).then(reply=>{
    if(trip!==autoTrip)return;
-   if(reply?.ok||society.tradeSnapshot()?.me?.metro2Journey?.id===trip.service){
-    trip.state='metro-riding';return
+   const me=society.tradeSnapshot()?.me;
+   if(reply?.ok||me?.metro2Journey?.id===trip.service){
+    trip.state='metro-riding';
+    metroFollowthrough?.remember(trip,{scope:society.visualReturnScope(),me});
+    return
    }
    trip.state='metro-platform';trip.nextAttempt=performance.now()+1500;
    if(reply?.error)tell(reply.error)
@@ -5195,7 +5207,9 @@ const openTransit=transport({
     if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){
      subway(tile);
      if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&
+        !society.sessionRejected?.()&&society.visualReturnScope()===autoTrip.scope&&
         society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){
+      metroFollowthrough?.clear();
       autoTrip.state='metro-exit';
       if(!metroIndoorWalk({x:room.exit[0],y:room.exit[1],id:'exit'})){cancelAutoTrip();tell('已真实到站，请从 A 口出站。')}
      }
@@ -5225,6 +5239,11 @@ dockLegacyRailConfirmation(legacyRailClose,$('orderHud'),world63OwnerPlay?$('leg
  world63OwnerPlay?globalThis.matchMedia?.('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)'):null);
 function updateMetro2(){
  const time=society?.trafficTime(),data=society?.tradeSnapshot(),me=data?.me;
+ const scope=society?.visualReturnScope();
+ const rejected=society?.sessionRejected();
+ const saved=metroFollowthrough?.restore({scope,me,
+  rejected,ready:society?.visualReturnPending()===false&&data?.visualReturnScope===scope&&!!me});
+ if(autoTrip?.metro&&(rejected||scope&&scope!==autoTrip.scope))autoTrip=null;
  const legacy=world63OwnerPlay&&openTransit.legacyRailChoice(me,data?.trafficClock);
  legacyRailClose.hidden=!legacy||!!(passage||cab||car||cycleRide||silverRide||coastRide||roadTrip||bridgeRide||inDetention());
  if(legacy&&!legacyRailClose.hidden){
@@ -5234,7 +5253,9 @@ function updateMetro2(){
  }
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
   if(me?.railJourney)openTransit.resumeRail(me);
-  if(!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);
+  if(!passage&&me?.metro2Journey&&openTransit.resumeMetro2(me.metro2Journey,me.generation)&&saved&&!autoTrip){
+   autoTrip={...saved,exitGate:metroStreetGate(saved.to)};
+  }
  }
  const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;

@@ -59,3 +59,54 @@ export const g102JourneyNeighbor=Object.freeze({x:300,y:225,radius:55});
 export function atG102JourneyNeighbor(x,y){
  return Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-g102JourneyNeighbor.x,y-g102JourneyNeighbor.y)<=g102JourneyNeighbor.radius
 }
+
+// Only the user's selected post-arrival walk is browser-local. The signed
+// active ride (never an entry in history) is checked again on every reload.
+export const metroFollowthroughKey='xile.world63.metro2.followthrough.v1';
+export function metroFollowthroughMemory({storage,validRide}){
+ const scopeOk=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+ const point=p=>p&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=160&&
+  [p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=30000000)?{name:p.name,x:p.x,y:p.y}:null;
+ const ticket=(me)=>{
+  const a=me?.metro2Journey,g=me?.generation??0;
+  if(!a||!natural(g)||a.generation!==g||!validRide(a))return null;
+  const {id,from,to,depart,until,generation}=a;
+  return {id,from,to,depart,until,generation};
+ };
+ let cache;
+ function clear(){
+  cache=null;
+  try{storage()?.removeItem(metroFollowthroughKey)}catch{}
+ }
+ function read(){
+  if(cache!==undefined)return cache;
+  try{
+   const raw=storage()?.getItem(metroFollowthroughKey);
+   cache=typeof raw==='string'&&raw.length<=1024?JSON.parse(raw):null;
+  }catch{cache=null}
+  if(cache&&(!scopeOk(cache.scope)||!cache.ticket||!point(cache.destination)))clear();
+  return cache;
+ }
+ function remember(plan,{scope,me}){
+  const a=ticket(me),p=point(plan?.destination);
+  if(!scopeOk(scope)||!p||!a||!plan?.metro||plan.state!=='metro-riding'||plan.scope!==scope||
+     a.id!==plan.service||a.from!==plan.from||a.to!==plan.to)return false;
+  cache={scope,ticket:a,destination:p,longEgress:plan.longEgress===true};
+  try{storage()?.setItem(metroFollowthroughKey,JSON.stringify(cache))}catch{}
+  return true;
+ }
+ function restore({scope,me,rejected=false,ready=false}){
+  if(rejected){if(cache!==null)clear();return null}
+  const saved=read();
+  // No identity yet during authenticating/loading. A confirmed different
+  // role, or a current authoritative view without this active ride, wins.
+  if(!saved||!scopeOk(scope))return null;
+  if(scope!==saved.scope){clear();return null}
+  if(!ready)return null;
+  const a=ticket(me);
+  if(!a||Object.keys(a).some(k=>a[k]!==saved.ticket[k])){clear();return null}
+  return {state:'metro-riding',metro:true,from:a.from,to:a.to,service:a.id,scope,
+   destination:point(saved.destination),longEgress:saved.longEgress===true};
+ }
+ return {remember,restore,clear};
+}
