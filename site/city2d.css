@@ -216,6 +216,7 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #world63Condition{position:absolute;left:14px;top:109px;background:#153f39ee;color:#fff7d4;padding:5px 10px;border-radius:9px;font-size:12px;line-height:14px;pointer-events:none}
 #world63Condition label:not([hidden]){display:flex;align-items:center;gap:4px;white-space:nowrap}
 #world63Condition [data-vital-value]{margin-left:auto;min-width:6ch;text-align:right;font-variant-numeric:tabular-nums}
+#world63Condition [data-scene-injury]{color:#ffe29a;font-weight:650}
 #world63Condition meter{width:58px;height:10px;accent-color:#92da7f}
 #breath{position:absolute;left:14px;top:66px;background:#153f39ee;color:#fff7d4;padding:6px 12px;border-radius:12px;font-weight:bold;font-size:13px;pointer-events:none}
 #breath meter{display:block;width:100%;height:12px;accent-color:#92da7f}
