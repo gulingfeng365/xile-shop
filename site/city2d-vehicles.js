@@ -331,6 +331,14 @@ export function streetBusAccess(v,mode='公交'){
  if((-(curbX-v.x)*s+(curbY-v.y)*c)*side<w-.5)return null;
  return {u,side,curbX,curbY,thresholdX:v.x+u*c-side*w*s,thresholdY:v.y+u*s+side*w*c}
 }
+// Validate the real aperture on a right-running road service. A mirrored
+// camera, a passenger preference and an opposite curb cannot create a door.
+// Keep this opt-in until every route using it has verified right-side berths.
+export function rightStreetBusAccess(v,mode='公交'){
+ if(!['公交','大巴'].includes(mode))return null;
+ const aperture=streetBusAccess(v,mode);
+ return aperture?.side===1?aperture:null
+}
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach,detail.section);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
