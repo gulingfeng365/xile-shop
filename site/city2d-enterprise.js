@@ -1,3 +1,44 @@
+import {address,frontage,industries,isMarketStock,towns} from './city2d-jobs.js';
+
+export function shopDoorNotice(lot,id,firms){
+ if(!lot||lot.plotId!==id||lot.site||lot.use!=='retail'||!isMarketStock(lot.sector)||
+    !Number.isSafeInteger(lot.city)||!towns[lot.city])return null;
+ const standard=address(lot.city,lot.sector).id===id;
+ const index=standard?lot.city*industries.length+lot.sector:lot.firm;
+ if(!Number.isSafeInteger(index)||index<0)return null;
+ const firm=firms?.[index];
+ if(!firm||firm.city!==lot.city||firm.sector!==lot.sector)return null;
+ if(!standard&&!(firm.sites||[]).some(n=>Number.isSafeInteger(n)&&n>=0&&frontage(lot.city,n).id===id))return null;
+ return {id,index,city:lot.city,sector:lot.sector,name:lot.name,open:firm.open===true&&!firm.sealed,
+  sealed:!!firm.sealed,product:industries[lot.sector].product,
+  stock:Number.isSafeInteger(firm.stock)&&firm.stock>=0?firm.stock:null,
+  price:Number.isSafeInteger(firm.price)&&firm.price>=0?firm.price:null};
+}
+
+// Only registered, open and supplied peers of the same retail trade are
+// considered. A generated slot is not enough: resolve the actual door and
+// compare it with the same firm's current licence snapshot again.
+export function similarShopDestinations(source,firms,{x,y,locate}){
+ if(!source||typeof locate!=='function'||![x,y].every(Number.isFinite))return [];
+ const locations=[];
+ const primary=address(source.city,source.sector);
+ if(towns[source.city])locations.push(primary);
+ for(const firm of firms||[]){
+  if(!firm||firm.city!==source.city||firm.sector!==source.sector||firm.open!==true||firm.sealed||!(firm.stock>0))continue;
+  for(const i of firm.sites||[])if(Number.isSafeInteger(i)&&i>=0)locations.push(frontage(source.city,i));
+ }
+ const seen=new Set([source.id]);
+ return locations.flatMap(entry=>{
+  if(seen.has(entry.id))return [];
+  seen.add(entry.id);
+  const destination=locate(entry);
+  const shop=shopDoorNotice(destination?.lot,entry.id,firms);
+  if(!shop?.open||!(shop.stock>0)||!destination?.point?.slice(0,2).every(Number.isFinite))return [];
+  const [u,v]=destination.point,distance=Math.hypot(x-u,y-v);
+  return [{...shop,x:u,y:v,distance}];
+ }).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+}
+
 // National service licences. Sector indexes point into the existing suppliers.
 export const licences=[
  {office:'housing',desk:'住房登记',service:'短租一晚',item:'住宿',input:9,price:32,benefit:'恢复 24 体力'},
