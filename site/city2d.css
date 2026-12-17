@@ -596,3 +596,6 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 #findTransitServices{min-height:44px;padding:8px 13px;margin:1px 0 4px;background:#e4eddf;color:#1e5045}
 #transport[data-return-to-finder] h2{margin-right:116px}
 #transport[data-return-to-finder] form button{min-height:44px}
+
+#civicDestinationChoice{display:grid;gap:6px;margin:10px 0 14px;padding:10px 12px;background:#ecf0df;border-left:3px solid #567c56}
+#civicDestinationChoice button{justify-self:start;min-height:44px;padding-inline:13px}

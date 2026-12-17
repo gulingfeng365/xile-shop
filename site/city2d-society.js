@@ -188,7 +188,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   row.prepend(canvas)
  }
  const action=(root,label,type,args={},disabled=false)=>button(root,label,()=>sync({type,...args}),disabled||data.paused);
- const incident=incidentDialog(sync,travel,clear);
+ const incident=incidentDialog(sync,q=>travel(q,false,'incident'),clear);
  const canDrive=i=>permitted(i,data?.me,data?.firms[data?.me.firm]);
  function restricted(row,model){
   if(canDrive(model))return false;
@@ -216,23 +216,29 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(box,'查看本市招聘',()=>show(1))
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
-   button(r,'搭车到市中心',()=>visit(city,([0,9,10][city]??0)));
-   button(r,'自驾导航',()=>{dialog.close();travel(address(city,([0,9,10][city]??0)),true)});
+   const center=q=>({...q,landmark:q.name,name:cityNames[q.city]+'市中心',kind:'city-center'});
+   if(world63OwnerPlay){
+    button(r,'规划到市中心',()=>{dialog.close();travel(center(capitals[city]))});
+    button(r,'自驾导航',()=>{dialog.close();travel(center(capitals[city]),true)});
+   }else{
+    button(r,'搭车到市中心',()=>visit(city,([0,9,10][city]??0)));
+    button(r,'自驾导航',()=>{dialog.close();travel(address(city,([0,9,10][city]??0)),true)});
+   }
    const grid=el(body,'div');grid.className='sectors';
    industries.forEach((s,k)=>{
     const b=button(grid,s.place,()=>visit(city,k));
     el(b,'small',s.name)
    });
-   const network=card(capitals.length===63?'全国远行':'十城远行','到市中心后步行进楼，或在交通里查找机场和高铁站。');
+   const network=card(capitals.length===63?'全国远行':'十城远行',world63OwnerPlay?'按实际位置规划；有车次才安排乘车。机场和车站可在「找地点」查看。':'到市中心后步行进楼，或在交通里查找机场和高铁站。');
    const select=el(network,'select');select.setAttribute('aria-label','远行城市');
    capitals.forEach(q=>el(select,'option',cityNames[q.city]+' · '+q.theme).value=q.city);
    select.value=String(city);
-   button(network,'到所选城市',()=>{dialog.close();travel(capitals[Number(select.value)])});
-   const guide=card('街区和乡镇','选择站点可直达，交通菜单提供逐站换乘。');
+   button(network,'到所选城市',()=>{dialog.close();travel(world63OwnerPlay?center(capitals[Number(select.value)]):capitals[Number(select.value)])});
+   const guide=card('街区和乡镇',world63OwnerPlay?'选择街区或乡镇后，从实际位置规划路线。':'选择站点可直达，交通菜单提供逐站换乘。');
    const region=el(guide,'select');region.setAttribute('aria-label','选择街区');
    const areas=[...wards,...villages].filter(w=>w.city===city);
    areas.forEach((w,i)=>el(region,'option',w.name).value=i);
-   button(guide,'到站下车',()=>{dialog.close();travel(areas[region.value])});
+   button(guide,world63OwnerPlay?'规划到所选街区':'到站下车',()=>{dialog.close();travel(areas[region.value])});
    if(!data)return;
    const weather=data.weather[city];
    button(r,weather.sky+' · '+weather.consequence,()=>show(6));

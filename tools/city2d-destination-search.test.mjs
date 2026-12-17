@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchDestinations,usableDestination} from '../site/city2d-destination-search.js';
+import {civicDestination,searchDestinations,usableDestination} from '../site/city2d-destination-search.js';
 import {blocker,southFronts,streetStops} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -31,4 +31,35 @@ test('bank search resolves the original physical doorway; nearby live stops have
   return [name,walkingConnectionDistance({x,y},{x:bank[0],y:bank[1]},{width:w.w,walkable:open})];
  });
  assert.deepEqual(egress,[['银杏路',700],['大学路',811]]);
+});
+
+test('civic shortcuts keep the exact physical door, never generic station aliases',()=>{
+ const tile={key:17,lots:[{plotId:'district-2-0',name:'本市市政厅',use:'civic'}],
+  stops:{stop17:[14,2],'district-2-0':[10,20],'school-7':[25,25]}};
+ const opts={lookup:(i,j)=>i===3&&j===5?tile:null,walkable:(x,y)=>x>0&&y>0};
+ const target={name:'本市中心',kind:'city-center',city:2,i:3,j:5};
+ assert.deepEqual(civicDestination(target,opts),{id:'district-2-0',name:'本市中心',city:2,point:[10,20]});
+ assert.deepEqual(civicDestination({...target,name:'学校',id:'school-7'},opts).point,[25,25]);
+ assert.equal(civicDestination({...target,id:'missing-vacant'},opts),null);
+ assert.equal(civicDestination({...target,j:4},opts),null);
+ assert.equal(civicDestination(target,{...opts,walkable:(x)=>x!==10}),null);
+ assert.deepEqual(civicDestination({...target,kind:'ward'},opts).point,[14,2]);
+});
+test('capital city life and recruitment select the mapped city hall rather than a generic bus stop',async()=>{
+ process.env.CITY_NATIONAL='1';
+ const [{simulate,region},{expand},{capitals},{address},{streetTop},{blocker}]=await Promise.all([
+  import('../site/city2d-region.js'),import('../site/city2d-roam.js'),import('../site/city2d-cities.js'),
+  import('../site/city2d-jobs.js'),import('../site/city2d-grid.js'),import('../site/city2d-geometry.js')]);
+ const world=expand(region(simulate(12)),12,()=>{});
+ const context={lookup:(i,j)=>world.at(i*840,streetTop(j)),walkable:(x,y)=>!blocker('street',x,y,world,true)};
+ const city=capitals[0],recruit=address(0,0);
+ assert.equal(city.name,'喜乐市政厅');
+ const civic=civicDestination({...city,kind:'city-center',landmark:city.name},context);
+ assert.equal(civic?.id,recruit.id);
+ assert.deepEqual(civic.point,civicDestination(recruit,context).point);
+ assert.notDeepEqual(civic.point,context.lookup(city.i,city.j).stops['stop'+context.lookup(city.i,city.j).key].slice(0,2));
+ const out=capitals.map(c=>civicDestination({...c,kind:'city-center',landmark:c.name},context));
+ assert.equal(out.length,63);
+ assert.ok(out.filter(Boolean).length>=61,'city centers should resolve real destinations');
+ assert.equal(new Set(out.filter(Boolean).map(r=>r.point.join(','))).size,out.filter(Boolean).length);
 });

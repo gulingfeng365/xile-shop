@@ -1,5 +1,5 @@
 import {schools} from './city2d-schools.js';
-import {searchDestinations,usableDestination,destinationDistanceLabel,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {civicDestination,searchDestinations,usableDestination,destinationDistanceLabel,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase} from './city2d-bus-continuation.js';
@@ -311,6 +311,7 @@ function walkToOutdoorFarm(){
  if(indoor()){tell('请先走出建筑，室外示范田在原乡村步道旁。');return}
  if(paused()||passage||bridgeRide||cab)return;
  if(Math.hypot(x-outdoorFarmTrial.x,y-outdoorFarmTrial.y)>12000){
+  if(world63OwnerPlay){guideWalkingDestination(outdoorFarmTrial.name,outdoorFarmTrial.x,outdoorFarmTrial.y);return}
   if(car){setCar(false);if(car)return}
   stop();clearInput();setWaypoint(null);
   const farm=address(outdoorFarmTrial.city,10);
@@ -3083,7 +3084,7 @@ async function postStop(op){
 function freeway(q){return q&&q.at<q.length&&q.point(q.at).edge.level===3}
 
 let nextRegisteredRoad=null;
-function beginRoad(destination){
+function beginRoad(destination,finish=null){
  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
  if(!national||indoor()||bridgeRide||cab)return;
  const route=motorway(x,y,destination);
@@ -3091,13 +3092,13 @@ function beginRoad(destination){
  if(!car){
   if(world63OwnerPlay){
    if(!registeredTitle()){nextRegisteredRoad=null;tell('尚无可驾驶的正式车辆。请先在车行购买或租借。');return}
-   nextRegisteredRoad=destination;
+   nextRegisteredRoad={destination,finish};
   }
   setCar(true);
  }
  if(!car)return;
  nextRegisteredRoad=null;
- setWaypoint(null);roadTrip=route;
+ setWaypoint(null);roadTrip=route;route.finish=finish;
  worldViewport.classList.add('onHighway');
  canvas.dataset.highway=cityNames[destination];
  $('run').textContent='巡航';$('rampAssist').textContent='就近驶出';$('parkAssist').textContent='巡航';
@@ -3106,6 +3107,7 @@ function beginRoad(destination){
  tell(roadLabel(route));closePerspective()
 }
 function leaveRoad(){
+ const finish=roadTrip?.finish;
  stopAdvice();roadTrip=null;
  worldViewport.classList.remove('onHighway');
  delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
@@ -3114,6 +3116,10 @@ function leaveRoad(){
  // may sit off the alignment, but never relocate to a different city.
  const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
  if(stop)[x,y]=stop;
+ if(finish){
+  const exact=finish();
+  if(exact)setWaypoint({name:exact.name,x:exact.point[0],y:exact.point[1]});
+ }
  heading=0
 }
 function pickupGuard(index=garage.selected){
@@ -3266,7 +3272,7 @@ $('run').onclick=()=>{
 $('vehicle').onclick=()=>{
  const mounting=!car;
  setCar(mounting);
- if(mounting&&car&&world63OwnerPlay&&nextRegisteredRoad!==null)beginRoad(nextRegisteredRoad)
+ if(mounting&&car&&world63OwnerPlay&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
 };
 function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
 function clearCycle(from,to){
@@ -4107,6 +4113,14 @@ function selectFormalDestination(name,point){
  if($('walkTrip')?.checked){guideWalkingDestination(name,u,v);return}
  setWaypoint({name,x:u,y:v});tell('已标记目的地，可按箭头前往。')
 }
+function openCivicRoute(target,driving=false){
+ // Seed the regular Finder without moving, boarding, ejecting, or selecting
+ // a generic shuttle origin. Resolve the exact endpoint again at selection.
+ const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0)});
+ const selected=resolve();
+ if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}
+ openDestinationFinder({selected,resolve,driving});
+}
 const mapDistanceTo=point=>destinationDistanceLabel(point?metresFor(Math.hypot(x-point[0],y-point[1])):NaN);
 const destinationShortcutIds=()=>walkShortcuts(indoor()?[]:Object.keys(local())).filter(id=>!!street[id]);
 function destinationShortcut(id){
@@ -4276,7 +4290,8 @@ if(national){
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
-$('trip').onclick=()=>{
+function openDestinationFinder(shortcut=null){
+  const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national)$('motorwayMode').checked=false;
   const walkingOption=$('walkTrip');
   nextRegisteredRoad=null;
@@ -4285,8 +4300,10 @@ $('trip').onclick=()=>{
   if(walkingOption){
    walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide);
    $('autoPublicTrip').disabled=walkingOption.disabled;
-   (walkingOption.disabled?$('navigate'):$('autoPublicTrip')).checked=true;
-   $('publicModeFilters').hidden=walkingOption.disabled
+   const restored=shortcut?.driving?$('motorwayMode'):previous?$(previous):null;
+   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('navigate'):$('autoPublicTrip');
+   mode.checked=true;
+   $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'
   }
   $('tripIntro').textContent=world63OwnerPlay?'搜索或选择地点，再选步行、公共交通、指方向或自驾。路线从当前位置开始。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
@@ -4388,8 +4405,24 @@ $('trip').onclick=()=>{
   $('record').textContent='已到 '+book.visited.length+' 站 · 委托 '+book.jobs+' 单 · 渔获 '+book.fish+' 条'+(book.best?' · 最快 '+book.best+' 秒':'');
   if(friend)$('lines').append(button('与'+friend.name+'道别',()=>{friend=null;trail=[];ledger();$('travel').close()}));
   if(book.race)$('record').textContent+=' · 车赛 '+book.race+' 秒';
-  resetDestinationSearch?.();$('travel').showModal()
-};
+  resetDestinationSearch?.();
+  $('civicDestinationChoice')?.remove();
+  if(shortcut){
+   const panel=document.createElement('section');panel.id='civicDestinationChoice';
+   const title=document.createElement('strong');title.textContent='目的地：'+shortcut.selected.name;
+   const planRoute=button('查看到这里的路线',()=>{
+    const live=shortcut.resolve();
+    if(!live){planRoute.textContent='入口已变化，请重新选择地点';planRoute.disabled=true;return}
+    const town=live.city??nearestSeat(...live.point);
+    if($('motorwayMode')?.checked&&nearestSeat(x,y)!==town){$('travel').close();beginRoad(town,shortcut.resolve);return}
+    selectFormalDestination(live.name,live.point);
+   });
+   planRoute.dataset.civicDestination=shortcut.selected.id;
+   panel.append(title,planRoute);$('destinationModes').after(panel);
+  }
+  $('travel').showModal()
+}
+$('trip').onclick=()=>openDestinationFinder();
 function trackJob(){
   const d=Math.hypot(x-job.x,y-job.y),arrow='→↘↓↙←↖↑↗'[(8+Math.round(Math.atan2(job.y-y,job.x-x)*4/Math.PI))%8];
   const label=d<29?'到达 · 按 E 交付':arrow+' '+job.title+' · '+Math.ceil(d/160)+' 秒步程';
@@ -4492,7 +4525,7 @@ async function worksReport(){
    if(reply?.me)$('stats').textContent=reply.me.history[0]+' · 余额 '+reply.account.deposit+' 元';
    return reply
   },
-  travel:q=>{worksDialog.close();openTransit(q,'shuttle')}
+  travel:q=>{worksDialog.close();if(world63OwnerPlay)openCivicRoute(q);else openTransit(q,'shuttle')}
  })
 }
 $('grow').onclick=()=>{
@@ -4863,9 +4896,11 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   society.refreshResidents()
  }
 },sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
-society=connect(({i,j,id,name,field},navigate)=>{
+society=connect((target,navigate,source)=>{
+  const {i,j,id,name,field}=target??{};
   if(field===outdoorFarmTrial.id){walkToOutdoorFarm();return}
   if(inDetention()){tell('当前在羁押区。');return}
+  if(world63OwnerPlay&&source!=='incident'){openCivicRoute(target,navigate);return}
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){
     if(indoor()){tell('走到街上再开始导航。');return}

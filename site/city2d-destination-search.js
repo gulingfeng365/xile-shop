@@ -41,3 +41,21 @@ export function bulkTransitModes(operable){
  const count=operable.length,all=count>0&&operable.every(Boolean);
  return {enabled:count>0,all,next:count>0&&!all}
 }
+
+// Civic and work shortcuts resolve the very same real map entrance used by
+// Find a Place. Do not replace an explicit but missing door with a station.
+export function civicDestination(target,{lookup,walkable}){
+ if(!target?.name||!Number.isInteger(target.i)||!Number.isInteger(target.j))return null;
+ const tile=lookup(target.i,target.j);
+ if(!tile?.stops)return null;
+ const explicit=target.door??target.id;
+ let id=explicit;
+ if(!id&&target.kind==='city-center'){
+  const civic=tile.lots?.find(lot=>lot.use==='civic'&&!lot.site&&(
+    lot.name===target.landmark||/^district-\d+-0$/.test(lot.plotId)||/市政厅|政务大厅/.test(lot.name)));
+  id=civic?.plotId;
+ }
+ id??=tile.key?'stop'+tile.key:'bus';
+ const point=usableDestination(tile.stops[id],walkable);
+ return point?{id,name:target.name,city:target.city,point}:null;
+}
