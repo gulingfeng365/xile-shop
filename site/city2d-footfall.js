@@ -1,4 +1,4 @@
-import {blocker,streetFixtureBoxes} from './city2d-geometry.js';
+import {blocker,streetBench,streetFixtureBoxes} from './city2d-geometry.js';
 import {national} from './city2d-grid.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {capitals} from './city2d-cities.js';
@@ -44,6 +44,16 @@ export function visitor(id){
 const daySeconds=1728,gameMinute=1.2,scheduleUnit=50000;
 const lunchOffsets=[-6,-3,0,3,6];
 const clockAt=(hour,minute=0)=>hour*72+minute*gameMinute;
+function frontageSegments(tile){
+ const world={at:()=>tile,w:tile.x+860,top:tile.y-20,h:tile.y+580+tile.dy};
+ const clear=([x,y])=>x>=tile.x+20&&x<=tile.x+820&&y>=tile.y+20&&y<=tile.y+540+tile.dy&&
+  !blocker('street',x,y,world,true)&&pedestrianRoadPlace(tile,x,y)===null;
+ return (a,b)=>{
+  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));
+  for(let i=0;i<=n;i++)if(!clear([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]))return false;
+  return true
+ };
+}
 // Use one existing public visitor for the noon bakery errand. Its origin is
 // the actual same-side footway by a mapped stop, not a notional house
 // or an allocated bus ticket. Both endpoints are the published interactions'
@@ -53,14 +63,7 @@ function lunchVisit(tile,person,people){
  const shop=tile.lots.find(lot=>lot.plotId==='district-'+person.city+'-6'&&lot.use==='retail'&&lot.sector===6);
  const door=shop&&tile.stops[shop.plotId],stop=tile.stops['stop'+tile.key];
  if(!door||!stop||!shop.name||shop.site)return;
- const world={at:()=>tile,w:tile.x+860,top:tile.y-20,h:tile.y+580+tile.dy};
- const clear=([x,y])=>x>=tile.x+20&&x<=tile.x+820&&y>=tile.y+20&&y<=tile.y+540+tile.dy&&
-  !blocker('street',x,y,world,true)&&pedestrianRoadPlace(tile,x,y)===null;
- const proof=(a,b)=>{
-  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));
-  for(let i=0;i<=n;i++)if(!clear([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]))return false;
-  return true
- };
+ const proof=frontageSegments(tile);
  const goal=door.slice(0,2);
  for(const [dx,dy] of [[-12,-9],[0,-9],[12,-9]]){
   const origin=[stop[0]+dx,stop[1]+dy],corner=[origin[0],goal[1]];
@@ -114,6 +117,81 @@ function walkLunch(lunch,clock,note,now,p){
   door:coming?goal:origin,entrance:'street',step:paused||waiting||dwell||elapsed>=duration?0:Math.sin(elapsed*10)*2.4,
   remaining:Math.ceil(Math.max(0,duration-elapsed)),destination:dest,activity,greeting,
   hobby:paused?note.hobby:undefined,lunchVisit:shop.plotId};
+}
+// A scheduled, one-way public arts outing, not a restaurant stop or a
+// second walk loop. The actual bench, municipal frontage and stop own the
+// route; a missing or blocked fixture makes this optional outing disappear.
+function sketchPlan(tile,people){
+ if(!national||!tile.key||tile.lake||tile.avenue||people[0]?.lunch)return;
+ const city=people.find(Boolean)?.p.city;
+ const hall=tile.lots.find(q=>q.plotId==='district-'+city+'-0'&&q.use==='civic'&&q.sector===0);
+ const stop=tile.stops['stop'+tile.key],door=hall&&tile.stops[hall.plotId],bench=streetBench(tile);
+ if(!door||!stop||!bench||!hall.name||hall.site)return;
+ const proof=frontageSegments(tile),artists=people.filter(q=>q?.p.job==='画师');
+ if(!artists.length)return;
+ const start=door.slice(0,2),y=start[1];
+ for(const dx of [0,-13,13]){
+  const spot=[tile.x+bench.u+dx,tile.y+bench.front+12],near=[spot[0],y];
+  const end=[stop[0]-12,stop[1]-9],exit=[end[0],y];
+  const routeIn=makeWalk([start,near,spot],proof),routeOut=makeWalk([spot,near,exit,end],proof);
+  if(!routeIn||!routeOut)continue;
+  const [left,right]=[Math.min(start[0],spot[0],end[0]),Math.max(start[0],spot[0],end[0])];
+  const [top,bottom]=[Math.min(y,spot[1],end[1]),Math.max(y,spot[1],end[1])];
+  const crowd=people.filter(q=>q&&q.y<=bottom+11&&q.y+q.gap>=top-11&&q.x<=right+11&&q.x+q.length>=left-11);
+  for(const lane of artists){
+   const speed=23+lane.p.seed%7;
+   for(const [h,m] of [[14,12],[14,32],[14,51],[15,12],[15,31]]){
+    const depart=clockAt(h,m)+(lane.p.seed%8)*gameMinute,arrive=depart+routeIn.total/speed;
+    const onward=arrive+(19+lane.p.seed%13)*gameMinute,done=onward+routeOut.total/speed;
+    const sketch={hall,bench:bench.id,start,spot,end,routeIn,routeOut,speed,depart,arrive,onward,done};
+    // Preserve the walking lane at its scheduled times, including a brief
+    // conversation offset. Fall back to the old schedule if none fits.
+    let spare=true;
+    for(let t=depart;t<=done&&spare;t+=.25){
+     const [u,v]=sketchFoot(sketch,t);
+     if(crowd.some(other=>other!==lane&&lunchOffsets.some(offset=>{
+      const q=lanePose(other,t+offset);
+      return Math.hypot(u-q.u,v-q.v)<10.5
+     })))spare=false
+    }
+    if(spare){lane.sketch=sketch;return}
+   }
+  }
+ }
+}
+function makeWalk(points,proof){
+ const legs=[];let total=0;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(length===0)continue;
+  if(!proof(a,b))return;
+  legs.push({a,b,start:total,length});total+=length
+ }
+ if(total<25)return;
+ return {legs,total}
+}
+function pointOnWalk({legs,total},d){
+ const distance=Math.max(0,Math.min(total,d));
+ const leg=legs.find(q=>distance<=q.start+q.length)??legs.at(-1);
+ const f=(distance-leg.start)/leg.length,[x,y]=leg.a,[u,v]=leg.b;
+ return [x+f*(u-x),y+f*(v-y),Math.sign(u-x)||1]
+}
+function sketchFoot({routeIn,routeOut,spot,speed,depart,arrive,onward},t){
+ return t<arrive?pointOnWalk(routeIn,(t-depart)*speed):
+  t<onward?[...spot,1]:pointOnWalk(routeOut,(t-onward)*speed)
+}
+function walkSketch(sketch,clock,note,now,p){
+ const t=((clock+576)%daySeconds+daySeconds)%daySeconds;
+ if(t<sketch.depart||t>=sketch.done)return;
+ const paused=note?.until>now,atBench=t>=sketch.arrive&&t<sketch.onward,leaving=t>=sketch.onward;
+ const [x,y,dir]=sketchFoot(sketch,t),label=leaving?'公交站牌':'市政厅外的长椅旁';
+ const activity=paused?note.label:atBench?'在长椅旁画街景':leaving?'收好画夹走向站牌':'带画夹去街角';
+ const greeting=paused?'我等会儿再走。':atBench?'我想把市政厅外的这段街景画下来。':
+  leaving?'这张画完了，我沿人行道去站牌旁。':'我带了画夹，想去长椅旁画一会儿。';
+ const phaseEnd=leaving?sketch.done:atBench?sketch.onward:sketch.arrive;
+ return {...p,x,y,dir,room:'street',entrance:'street',activity,greeting,door:leaving?sketch.end:sketch.spot,
+  step:paused||atBench?0:Math.sin(t*10)*2.4,hobby:paused?note.hobby:atBench?0:undefined,
+  remaining:Math.ceil(phaseEnd-t),destination:label,sketchOuting:sketch.bench};
 }
 function plan(tile){
  if(lanes.has(tile))return lanes.get(tile);
@@ -174,6 +252,7 @@ function plan(tile){
   }
  }
  if(people[0])people[0].lunch=lunchVisit(tile,people[0].p,people);
+ sketchPlan(tile,people);
  lanes.set(tile,people);return people
 }
 function lanePose(lane,local){
@@ -194,6 +273,7 @@ function sample(lane,now,note,delay){
  const {p,n,count,names,speed,back}=lane;
  const clock=(now-delay)/scheduleUnit;
  if(lane.lunch)return lane.lunch.shop.closed?undefined:walkLunch(lane.lunch,clock,note,now,p);
+ if(lane.sketch)return lane.sketch.hall.closed?undefined:walkSketch(lane.sketch,clock,note,now,p);
  const hour=((clock/72+8+(p.seed%53-26)/60)%24+24)%24;
  const peak=hour>=7&&hour<10||hour>=16&&hour<20||hour>=11.5&&hour<13.5;
  const density=peak?1:hour<5?.13:hour<7||hour>=22?.36:.72;

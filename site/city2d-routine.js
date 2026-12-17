@@ -191,22 +191,38 @@ export function identity(id){
  return {...resident(firm,slot),firm,index,slot,seed:41000+index,city:Math.floor(firm/12),job:industries[firm%12].jobs[slot].title};
 }
 // Existing city-0 formal crew and the already-authored district home map.
-// Targets are arrival times at school, bakery and produce-market jobs,
-// in game-local seconds. Do not create households, staff or a new clock.
-const morningArrivals=new Map([[28,28500],[31,28515],[51,28530]]);
+// Targets are arrival times in game-local seconds. Do not create
+// households, staff or a new clock. The west route ends at the existing
+// municipal and public-service entrances, not the school/market cluster.
+const morningArrivals=new Map([[0,30480],[5,30505],[28,28500],[31,28515],[51,28530]]);
+const westernCorridor=new Map([
+ [0,{home:'road-966293242:1',office:'district-0-0:1',shop:'district-0-6:1'}],
+ [5,{home:'road-966293242:1',office:'district-0-1:1',shop:'district-0-6:1'}]
+]);
 function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
 const commutePace=32; // existing national units: 32/24 metres per game second
-function protectedCommute(map,a,b){
- const key=a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
+function protectedCommute(map,a,b,western=false){
+ const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
  if(paths.has(key))return paths.get(key);
- const foot=(x,y)=>!blocker('street',x,y,map,true)&&pedestrianRoadPlace(map.at(x,y),x,y)!=='road';
+ const foot=(x,y)=>{
+  if(blocker('street',x,y,map,true))return false;
+  // Normalize floating-point noise at exact surveyed stripe edges only.
+  if(western){x=Math.round(x*1e6)/1e6;y=Math.round(y*1e6)/1e6}
+  const tile=map.at(x,y);
+  if(pedestrianRoadPlace(tile,x,y)!=='road')return true;
+  // The stripes stop a few units before the curb's numeric lane edge. On
+  // the two surveyed west routes only, allow this join to the actual zebra;
+  // ordinary lane surface and unmarked crossings are still forbidden.
+  return western&&(pedestrianRoadPlace(tile,x-4,y)==='zebra'||pedestrianRoadPlace(tile,x+4,y)==='zebra'||
+   pedestrianRoadPlace(tile,x,y-4)==='zebra'||pedestrianRoadPlace(tile,x,y+4)==='zebra');
+ };
  const link=(x,y,u,v)=>{
-  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/2));
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/(western?.5:2)));
   for(let k=0;k<=n;k++)if(!foot(x+(u-x)*k/n,y+(v-y)*k/n))return false;
   return true
  };
  // No road detour or doorway snap when the mapped route is unavailable.
- let raw=foot(...a)&&foot(...b)?findFootPath(a,b,{width:map.w,passable:foot,edgePassable:link,cell:6,maxNodes:5000}):[];
+ let raw=foot(...a)&&foot(...b)?findFootPath(a,b,{width:map.w,passable:foot,edgePassable:link,cell:6,maxNodes:western?8000:5000}):[];
  if(!raw.length||!link(...raw.at(-1),...b))return bounded(paths,key,null,16);
  const pts=[a,...raw,b].filter((q,k,list)=>!k||distance(q,list[k-1])>0),lengths=[0];
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
@@ -277,16 +293,20 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
  const activity=activityAt(p,k,n,inactive,cover,note,now);
- const verified=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index&&moving&&
-  (k===0||k===2&&p.index===28||k===4&&to===addressBook.home&&p.index!==51);
- const trip=verified?protectedCommute(map,from.at,to.at):null;
+ const west=cityCrew(p)?westernCorridor.get(p.index):null;
+ const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
+ if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
+ const dinnerWalk=!!west||p.index===28;
+ const homeWalk=p.index!==51;
+ const verified=rostered&&moving&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk);
+ const trip=verified?protectedCommute(map,from.at,to.at,!!west):null;
  // This route is explicitly surveyed. If current topology blocks it, don't
  // show the resident in the destination room for work / arrival anyway.
- if(cityCrew(p)&&!inactive&&!cover&&n?.index===p.index){
+ if(rostered){
   const ends=k<=1?[addressBook.home,addressBook.office]:
-   k===2||k===3?[addressBook.office,addressBook.shop]:
-   k>=4&&p.index!==51&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
-  if(ends&&ends[0].room!==ends[1].room&&(k<=1||p.index===28||k>=4)&&!protectedCommute(map,ends[0].at,ends[1].at))return;
+   k<=3&&dinnerWalk?[addressBook.office,addressBook.shop]:
+   k>=4&&homeWalk&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
+  if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
  }
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
