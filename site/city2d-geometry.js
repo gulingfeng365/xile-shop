@@ -34,7 +34,19 @@ export const isClassroom=room=>/^district-(?:[0-9]|[1-5][0-9]|6[0-2])-5:2$/.test
 export function inside(x,y,[l,t,w,h],margin=0){
  return x>=l-margin&&x<=l+w+margin&&y>=t-margin&&y<=t+h+margin;
 }
-export function blocker(room,x,y,world,walking=false){
+// Shared with the painted lake. Other city ponds remain ordinary scenery.
+export const parkLakeSurface=Object.freeze([420,343,212,119]);
+export function lakeFooting(tile,x,y){
+ if(!tile?.lake)return null;
+ const [u,v,rx,ry]=parkLakeSurface,px=x-tile.x,py=y-tile.y;
+ const depth=((px-u)/rx)**2+((py-v)/ry)**2;
+ return depth<1?{kind:depth<.46?'deep':'shore',lake:tile.key,x:px,y:py}:null
+}
+export function lakePace(footing,trained){
+ return footing?.kind==='shore'?.62:footing?.kind==='deep'?(trained===true?.74:trained===false?.40:.50):1
+}
+
+export function blocker(room,x,y,world,walking=false,manualLake=false){
  if(room==='street'){
   if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return 'stone';
   const tile=world.at(x,y);
@@ -42,8 +54,8 @@ export function blocker(room,x,y,world,walking=false){
   if(!tile.key)return coreFixtures.find(([box])=>inside(x-tile.x,y-tile.y,box,walking?8:0))?.[1];
   const u=x-tile.x,v=y-tile.y;
   if(tile.water){
-   const [cx,cy,rx,ry]=tile.water;
-   if(((u-cx)/rx)**2+((v-cy)/ry)**2<1)return 'water';
+   const [cx,cy,rx,ry]=national&&tile.lake?parkLakeSurface:tile.water;
+   if(((u-cx)/rx)**2+((v-cy)/ry)**2<1&&!(manualLake&&national&&tile.lake))return 'water';
   }
   const box=tile.boxes.find(b=>inside(u,v,b,walking?8:0));
   if(box)return box[2]>100?'stone':box[2]<=24&&box[3]<=16?'wood':'metal';

@@ -1,4 +1,5 @@
-import {localLane,metre,coreI,coreJ,streetRow,streetTop,streetInset} from './city2d-grid.js';
+import {parkLakeSurface} from './city2d-geometry.js';
+import {localLane,metre,coreI,coreJ,streetRow,streetTop,streetInset,national} from './city2d-grid.js';
 import {roadCenter} from './city2d-streets.js';
 // Project the dynamic-city-engine region onto the original four-corner blocks.
 // Each plot keeps its ID through planning, construction and occupancy.
@@ -74,7 +75,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
     block.stops[id]=[u+x,v+y,name,action,box.map((a,n)=>a+(n===0?x:n===1?y:0))];
   }
   if(block.lake){
-    block.water=[420,343,218,124];
+    block.water=national?parkLakeSurface:[420,343,218,124];
     for(const [u,v,title] of [[174,493,'入口'],[174,213,'银杏坡'],[532,178,'湖心桥'],[660,437,'风铃亭']])
       place(title,u,v,title,'欣赏湖景',[u-32,v-28,64,42]);
     block.trees=[[58,625,0],[218,598,1],[626,618,1],[753,658,0],[81,82,1],[738,98,2],[95,182,0],[256,143,1],[376,119,0],[671,196,1],[741,337,0],[720,510,2],[112,426,1],[345,560,2],[540,548,0],[610,124,1],[92,303,1]];
@@ -121,6 +122,7 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
   }
   if(placeInfo){
     const {city,bend}=placeInfo;
+    const pond=national?placeInfo.pond===true:city===2;
     if(placeInfo.canal){
       block.boxes.push([0,0,339,91],[501,0,339,91]);
       block.trees=block.trees.filter(([,y])=>y>126)
@@ -132,9 +134,9 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
       }
     }
     block.trees=block.trees.filter(([x,y])=>(Math.abs(x-420-bend)>74||placeInfo.promenade&&[156,226,572,647].includes(y))&&
-      !(city===1&&x>470&&y>480)&&!(city===2&&x<380&&y>480));
+      !(city===1&&x>470&&y>480)&&!(pond&&x<380&&y>480));
     if(city===1)block.boxes.push([spine?585:525,530,spine?255:315,158]);
-    if(city===2){
+    if(pond){
       block.water=spine?[135,607,124,81]:[168,607,139,81];
       place('pond-'+key,176,706,'荷塘','湖边钓鱼',[75,580,200,90]);
       for(const x of [30,87,146,214,263,301])block.trees.push([x,536+x%17,1])

@@ -1,4 +1,4 @@
-import {placeBlock} from './city2d-grid.js';
+import {placeBlock,national} from './city2d-grid.js';
 import {blockKey} from './city2d-grid.js';
 import {expansion,cityNames,regionStyle} from './city2d-cities.js';
 // Generate from absolute coordinates. A district occupies a 12 by 12 catchment.
@@ -47,6 +47,11 @@ export function districtPlan(i,j,area,plots,seed){
  const waterfront=extra?(j-extra.top)%extra.water===0:j%4===0;
  const quay=city===1&&(waterfront||village);
  const lake=city===2&&Math.sin(i/3)+Math.cos(j/4)>.42;
+ // A humid/hill scene is not a body of water. The national map reserves
+ // the old 松泽 lake-side reference at named ward centres instead of
+ // repeating its artificial pond across every city with the same style.
+ const pond=national&&area.city===2&&!village&&dx===0&&dy===0&&[0,1,6].includes(area.n);
+ const cover=national?((seed>>>9)^(area.city*13))&3:undefined;
  const bend=extra?Math.round(extra.curve*Math.sin((j-extra.top)*Math.PI/extra.wavelength+(i-extra.left)*.45)):Math.round((city===0?15:city===1?28:54)*Math.sin(i*.8+j*.43));
  const kind=village?3:quay?1:lake?2:city===0?0:4;
  const trade=seed%6,base=name.slice(0,2);
@@ -68,7 +73,7 @@ export function districtPlan(i,j,area,plots,seed){
    plots[3].b=quay?null:{use:'healthcare',name:extra.name+'中心医院',height:94}
   }
   for(const p of plots)p.plot.terrain=village||city===2?'farmland':'urban';
-  return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,street:base+['街','南路','旧巷','大街'][seed%4]}
+  return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,pond,cover,street:base+['街','南路','旧巷','大街'][seed%4]}
  }
  const house=(use,name,height)=>({use,name,height});
  plots[0].b={...house(uses[city][trade],base+shops[city][trade],tower?178+seed%56:104+seed%44),
@@ -78,7 +83,7 @@ export function districtPlan(i,j,area,plots,seed){
  plots[3].b=quay||village||city===2&&seed%3===0?null:house('retail',base+['书屋','商行','茶室'][city],94);
  for(const p of plots)p.plot.terrain=village||city===2?'farmland':'urban';
  if(canal)for(const p of plots.slice(0,2))p.b.height=Math.min(p.b.height,140);
- return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,street:base+['东街','南街','西路','北路'][seed%4]}
+ return {walkSide:promenade,promenade:false,canal,city:kind,bend,n:seed%6,area,kind,pond,cover,street:base+['东街','南街','西路','北路'][seed%4]}
 }
 // A household has an immutable address. Workers commute within the same
 // catchment. Inverse mapping permits direct lookup without scanning a city.

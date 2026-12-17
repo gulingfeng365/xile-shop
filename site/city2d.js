@@ -30,7 +30,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {southFronts,blocker,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {southFronts,blocker,lakeFooting,lakePace,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -639,7 +639,10 @@ $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){stop();tell
   interact()
 }else plan(target())};
 let roadBodies=[];
-function steer(a,b){
+const manualLakeFooting=()=>world63ScopedPlay&&!indoor()&&!car&&!cab&&!passage&&!bridgeRide
+ ?lakeFooting(world?.at(x,y),x,y):null;
+const swimTraining=()=>society?.tradeSnapshot()?.me?.swimming?.trained;
+function steer(a,b,manual=false){
   if(!a&&!b)return;
   const [lateral]=rotate(a,b,angle());
   if(lateral)dir=Math.sign(lateral);
@@ -648,9 +651,11 @@ function steer(a,b){
   // instead of getting stuck when moving diagonally.
   const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
   const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
-  if(a&&!hitX&&walkable(nx,y))x=nx;
+  const fits=(u,v)=>manual&&world63ScopedPlay&&!indoor()
+   ?!blocker('street',u,v,world,true,true):walkable(u,v);
+  if(a&&!hitX&&fits(nx,y))x=nx;
   const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
-  if(b&&!hitY&&walkable(x,ny))y=ny;
+  if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
 let walkingMarch=0;
@@ -714,8 +719,9 @@ function update(dt){
   }
   canvas.dataset.marching=String(walkingMarch);
   const before=near(),px=x,py=y,old=local();
+  const waterBefore=manualLakeFooting();
   const wants=running||down.has('ShiftLeft')||down.has('ShiftRight');
-  exerting=!!(wants&&!car&&!indoor()&&(a||b||path.length));
+  exerting=!!(wants&&!waterBefore&&!car&&!indoor()&&(a||b||path.length));
   const sprint=exerting&&(!stride||stride.canRun);
   const walking=stride?.walk??160,pace=sprint?(stride?.speed??325):walking;
   if(car){
@@ -787,7 +793,7 @@ function update(dt){
   }else if(a||b){
     if(watching)autoWalk=false;
     if(path.length)stop();
-    const d=dt*pace/Math.max(1,Math.hypot(a,b));steer(a*d,b*d);
+    const d=dt*pace*lakePace(waterBefore,swimTraining())/Math.max(1,Math.hypot(a,b));steer(a*d,b*d,true);
   }else if(path.length){
     let m=dt*(sprint?pace:walking*1.29);
     while(m>0&&path.length){
@@ -804,6 +810,14 @@ function update(dt){
   if(old!==local())destinations();
   if(old!==local()||before!==k||canvas.dataset.location!==here()) {
     refresh();if(!path.length&&!car)tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
+  }
+  const waterHere=manualLakeFooting();
+  if(waterHere)canvas.dataset.water=waterHere.kind;else delete canvas.dataset.water;
+  if(waterHere?.kind!==waterBefore?.kind){
+   if(!waterHere)tell('已回到岸上。');
+   else if(waterHere.kind==='shore')tell('湖边浅水 · 用方向键或摇杆可返回岸上。');
+   else if(society?.tradeSnapshot()?.paused!==false)tell('湖中深水 · 世界暂停，当前不结算人物状态。');
+   else tell(swimTraining()===true?'湖中深水 · 正在游泳。':'湖中深水 · 游泳能力不足有危险。');
   }
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
@@ -1510,6 +1524,18 @@ function draw(t){
     return
    }
    pedestrianPainted=true;
+   const afloat=manualLakeFooting();
+   if(afloat){
+    const deep=afloat.kind==='deep';
+    ctx.save();ctx.strokeStyle='#e4fff0bb';ctx.lineWidth=2;
+    for(const r of [13,21]){const w=(phase*.51+r)%8;ctx.beginPath();ctx.ellipse(x,y,r+w,(r+w)*.35,0,0,Math.PI*2);ctx.stroke()}
+    // Deep-water pose shows only the upper body, with the waterline drawn
+    // at the feet's world position instead of leaving a walking sprite on top.
+    ctx.beginPath();ctx.rect(x-55,y-115,110,119);ctx.clip();
+    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
+    figure(ctx,x,y+(deep?26:12),shirt,Math.sin(phase)*(deep?4:2),false,dir||1,{avatar:data?.avatar});
+    ctx.restore();return
+   }
    const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
    const [dxLift,dyLift]=screenLift(yawAngle,lift);
    ctx.save();ctx.translate(-dxLift,-dyLift);
@@ -1668,6 +1694,18 @@ function draw(t){
   armory.drawReticle(ctx,cam,x,y,w,h,d);
   // A location cue remains visible when the body is behind a passing vehicle.
   if(!cab&&!car&&!sports.active()){
+   const afloat=manualLakeFooting();
+   if(afloat){
+    const deep=afloat.kind==='deep';
+    ctx.save();ctx.strokeStyle='#e4fff0bb';ctx.lineWidth=2;
+    for(const r of [13,21]){const w=(phase*.51+r)%8;ctx.beginPath();ctx.ellipse(x,y,r+w,(r+w)*.35,0,0,Math.PI*2);ctx.stroke()}
+    // Deep-water pose shows only the upper body, with the waterline drawn
+    // at the feet's world position instead of leaving a walking sprite on top.
+    ctx.beginPath();ctx.rect(x-55,y-115,110,119);ctx.clip();
+    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
+    figure(ctx,x,y+(deep?26:12),shirt,Math.sin(phase)*(deep?4:2),false,dir||1,{avatar:data?.avatar});
+    ctx.restore();return
+   }
    const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);
    ctx.save();ctx.translate(x,y);stand(ctx);ctx.translate(0,-lift);
    if(occluded){
@@ -2732,6 +2770,7 @@ function jumpHeight(t){
   return u>0&&u<1?148*u*(1-u):0
 }
 function jump(){
+  if(manualLakeFooting())return;
   if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
   if(car){stopParking();throttle=0;brakeUntil=performance.now()+450;return}
   if(performance.now()-air>570)air=performance.now();
