@@ -787,6 +787,24 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body.handling #viewToolsToggle,body.competing #viewToolsToggle,body.driving-tram #viewToolsToggle{visibility:hidden;pointer-events:none}
 }
 
+/* On short horizontal displays the expanded camera tray would sit over the
+   two-row right thumb controls. Move only its open contents into the gap;
+   leave the view entry, the existing control IDs and the map HUD in place. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:340px){
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level){
+  --short-view-shift:clamp(0px,calc(100% - 282px),108px)
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying)::after{
+  right:calc(8px + var(--short-view-shift))
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #zoom{
+  right:calc(56px + var(--short-view-shift))
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) :is(#orbit:not([hidden]),#eyeToggle:not([hidden]),#mapPresentationEnter:not([hidden])){
+  right:calc(12px + var(--short-view-shift))
+ }
+}
+
 #world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}
 #world63LakeAssist{font:inherit;white-space:nowrap}
 
