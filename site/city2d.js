@@ -3726,7 +3726,7 @@ const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,()=>({
  services:silverService.services(),
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
- verifiedWalking:walkingStationDistance,maxBoardings:1
+ verifiedWalking:walkingStationDistance
 }));
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
