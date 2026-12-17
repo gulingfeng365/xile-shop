@@ -153,3 +153,35 @@ for(const dual of [false,true])test('authenticated World63 with SQLite scopes ca
   assert.equal(shown.reports[0].reported,true);
  }finally{env.db.close()}
 });
+
+test('the game desk accepts an authenticated call without a pre-existing incident but cannot accuse or dispatch by caller claim',async()=>{
+ const env=sandbox(),clock={worldMs:base,motionMs:base/50,paused:false,rate:1.5,
+  protocol:'world63-dual-phase-v1',revision:3};
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
+  WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ const owner=world63OwnerEntry({}),url='https://world63-call.invalid',path='/api/world/world63/society';
+ try{
+  const a=await guest(env.db),b=await guest(env.db);
+  const s=create(base);for(const u of [a,b])register(s,u.id);
+  await env.XILE_DB.batch(writeState(env.XILE_DB,s,1));
+  const send=(actor,body,route=path)=>owner.fetch(new Request(url+route,{
+   method:body?'POST':'GET',headers:{Origin:url,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',
+    ...(actor?{Cookie:'__Host-xile_session='+actor.token}:{})},
+   ...(body?{body:JSON.stringify(body)}:{})}),env);
+  const desk=path+'?feed=police',cmd={type:'legal',op:'call',kind:'help',request:'in-game-help-1',
+   target:b.id,location:{x:8,y:8,room:'street'}};
+  assert.equal((await send(null,cmd)).status,401);
+  assert.equal((await send(a,cmd)).status,200);
+  const aDesk=await(await send(a,null,desk)).json();
+  assert.deepEqual(aDesk.call,{at:base,reason:'请求协助',status:'awaiting-review',locationAttached:false});
+  assert.equal((await(await send(b,null,desk)).json()).call,undefined);
+  const replay=await (await send(a,cmd)).json();
+  assert.equal(replay.replay,true);
+  assert.equal((await send(a,{...cmd,request:'in-game-help-2'})).status,409);
+  const current=await readState(env.XILE_DB);
+  assert.equal(current.state.people[a.id].policeCall.location,null);
+  assert.equal(current.state.people[b.id].armory?.case??null,null);
+  assert.equal((current.state.legalEvents??[]).length,0);
+  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=? AND delta=0').get(a.id).n,1);
+ }finally{env.db.close()}
+});

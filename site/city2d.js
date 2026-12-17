@@ -5179,6 +5179,9 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
    actions.push({label:'尝试越狱',command:{type:'armory',op:'escape'}});
   }
   if(group==='scene'&&!inDetention()){
+   if(world63OwnerPlay&&society?.live())for(const [kind,label] of [
+    ['hazard','游戏报警 · 现场险情'],['property','游戏报警 · 财物纠纷'],['help','游戏报警 · 请求协助']
+   ])actions.push({label,command:{type:'legal',op:'call',kind}});
    const seen=[...(data.legalEvents||[]),...(online?.legalEvents()||[])];
    for(const event of new Map(seen.map(e=>[e.number,e])).values()){
     if(event.room!==roomKey()||event.alias===online.alias()||event.until<=society.sceneTime()||

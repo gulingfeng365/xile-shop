@@ -27,10 +27,25 @@ export async function caseDesk(db,s,id,{worldMs,paused}){
  const at=await db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
   .bind(id,Date.now()-5000).first();
  const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
+ const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
+  ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),status:own.status,locationAttached:!!own.location}}:{}),
   revision:law.revision,statutes:law.statutes};
 }
+const helpKinds=new Map([['hazard','现场险情'],['property','财物纠纷'],['help','请求协助']]);
+function recordPoliceCall(s,p,a,spot,check){
+ check(helpKinds.has(a.kind),'请选择报警事由');
+ check(!p.policeCall||s.now>=p.policeCall.at+180000,'接警台已收到你的请求，请稍后再拨');
+ // The caller can reach the in-game desk without a known offence. Location,
+ // when present, is only a visual lead, not evidence or authority to dispatch.
+ const location=typeof spot?.room==='string'&&[spot.x,spot.y].every(Number.isFinite)
+  ?{room:spot.room,x:Math.round(spot.x),y:Math.round(spot.y)}:null;
+ p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location};
+ return location?'游戏接警台已记录，待核实现场。':'游戏接警台已记录；未同步到位置，暂未派警。';
+}
+
 export function legalAction(s,id,p,a,spot,peers,check,log){
+ if(a.op==='call')return recordPoliceCall(s,p,a,spot,check);
  if(a.op==='testify')return testify(s,id,a,check);
  if(a.op==='enact')return enact(s,p,a,check,log);
  check(spot&&!p.tram,'请在步行位置同步后再操作');
