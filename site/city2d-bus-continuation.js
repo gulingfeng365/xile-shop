@@ -73,9 +73,9 @@ export const busVisualHoldMs=8000;
 export function createBusVisualContinuity(){
  let captured=null;
  const verified=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
- const discard=({world,scope,rejected,now})=>!world||rejected||!Number.isFinite(now)||
+ const discard=({world,city,scope,rejected,now})=>!world||!Number.isSafeInteger(city)||city<0||city>=63||rejected||!Number.isFinite(now)||
   scope!=null&&!verified(scope)||
-  captured&&(world!==captured.world||verified(scope)&&scope!==captured.scope||now<captured.now);
+  captured&&(world!==captured.world||city!==captured.city||verified(scope)&&scope!==captured.scope||now<captured.now);
  return {
   remember(context,painted){
    if(discard(context)){captured=null;return}
@@ -87,11 +87,13 @@ export function createBusVisualContinuity(){
     buses.push(Object.freeze({...v}));
     if(buses.length>=24)break;
    }
-   captured={world:context.world,scope:context.scope,now:context.now,buses};
+   captured={world:context.world,city:context.city,scope:context.scope,now:context.now,buses};
   },
   visualOnly(context){
-   if(discard(context)||captured&&context.now-captured.now>busVisualHoldMs)captured=null;
-   return captured&&!Number.isFinite(context.phase)?captured.buses:[];
+   if(discard(context)||captured&&context.now-captured.now>=busVisualHoldMs)captured=null;
+   if(!captured||Number.isFinite(context.phase))return [];
+   const opacity=1-(context.now-captured.now)/busVisualHoldMs;
+   return captured.buses.map(bus=>({...bus,opacity}));
   }
  }
 }
