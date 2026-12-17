@@ -15,7 +15,8 @@ import {flightGate} from './city2d-aviation.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb} from './city2d-physical-bus.js';
+import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,
+ silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
@@ -42,6 +43,7 @@ import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
+import {silverRightStationAt} from './city2d-physical-bus.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
@@ -398,7 +400,7 @@ function refresh(){
   $('guide').disabled=false;
   $('guide').textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
-  const action=$('action');delete action.dataset.roadInspection;action.disabled=!k||!!path.length;
+  const action=$('action');delete action.dataset.roadInspection;delete action.dataset.silverPlatform;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
   if(job&&k===job.id&&!indoor())action.textContent='交付委托';
   else if(k&&world63OwnerPlay&&!indoor()&&world.venues.get(k)?.closed&&
@@ -422,7 +424,7 @@ function dialogAt(id){
     school:['校门外的银杏叶落了一地。公告栏目前没有开放报名的活动。'],
     home:['推开这扇门，回家看看。','/home','前往我的家 ↗'],
     bank:['开户、存取款和信用卡业务请到原耽银行办理。','/bank','进入原耽银行 ↗'],
-    bus:[world63OwnerPlay?'你在公交站。可查看本站班次与票务。':'在地图内选择公交站点和换乘路线。'],
+    bus:[world63OwnerPlay?(id==='bus'?'这里是旧站牌。银杏 1 路东向改在北街南侧的右门站位上车。':'你在公交站。可查看本站班次与票务。'):'在地图内选择公交站点和换乘路线。'],
     shelf:['挑选商品或查看最新价格。','/shop#shop','逛超市 ↗']
   }[bus?'bus':id]||[world.venues.get(id)?.site?'工地已经围起，竣工后可进入。':'沿着木桥与风铃亭之间的湖岸散步。'];
   $('rides').replaceChildren();
@@ -430,6 +432,10 @@ function dialogAt(id){
   for(const project of city.projects.slice(-2)){
     const [u,v]=street[project.plotId];
     routes['stop'+world.at(u,v).key]=project.plotId.split('-').pop()+' 号地附近';
+  }
+  if(world63OwnerPlay&&id==='bus'){
+   const entry=button('步行到银杏 1 路新站位',()=>requestSilverApproach(entry));
+   $('rides').append(entry)
   }
   if(bus)$('rides').append(button(world63OwnerPlay?'公交班次与票务':'公交与换乘',()=>{modal.close();openTransit()}));
   if(bus&&!world63OwnerPlay)for(const k of Object.keys(routes)){
@@ -446,7 +452,9 @@ function dialogAt(id){
   const v=$('visit');v.hidden=!link;if(link){v.href=link;v.textContent=label}else{v.removeAttribute('href');v.textContent=''}
   clearInput();modal.showModal()
 }
-modal.addEventListener('close',()=>{tell('回到'+locNames[here()]+'。');refresh()});
+modal.addEventListener('close',()=>{
+ silverCurbWait.cancel();tell('回到'+locNames[here()]+'。');refresh()
+});
 // The camera follows the player at every magnification. No fit-world mode.
 const fadeControl=$('facadeFade'),fadeKey='ginkgo.facadeFade.v1';
 let fadeBuildings=true;
@@ -696,7 +704,12 @@ function interact(preferStall=false){
   if($('action').disabled&&!nearbyPerson)return;
   if(car){setCar(false);return}
   if(helper.deliver())return;
-  const k=near();
+  const k=near(),localService=silverPlatformInteraction(k);
+  if(localService&&(preferStall===true||preferStall?.currentTarget===$('action')||!nearbyPerson)){
+   if(!society?.live()||society.boardingIssue())return tell(society?.boardingIssue()||'暂未同步公交时钟。');
+   if(busWait?.route===silverRightBus.key&&busWait.from===localService.from)return tell('仍在本站候车，车辆停稳开门后请点上车。');
+   return silverService.wait(localService)
+  }
   if(!k){
    const scene=streetInspection();
    if(scene&&nearbyPerson&&preferStall===true)return chooseStreetInteraction();
@@ -821,6 +834,18 @@ function streetInspection(){
  })?.vehicle??null
 }
 function streetInspectionAction(action,k){
+ const leg=silverPlatformInteraction(k);
+ if(leg){
+  delete action.dataset.roadInspection;
+  if(action.dataset.silverPlatform!==leg.from)action.dataset.silverPlatform=leg.from;
+  if(action.textContent!=='银杏 1 路候车')action.textContent='银杏 1 路候车';
+  action.disabled=false;return
+ }
+ if(action.dataset.silverPlatform){
+  delete action.dataset.silverPlatform;
+  action.disabled=!k||!!path.length;
+  action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动'
+ }
  if(k||path.length||car||indoor())return;
  const v=streetInspection();
  if(!v&&action.dataset.roadInspection!=='1')return;
@@ -1526,6 +1551,8 @@ function draw(t){
   const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;
   if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
   const rules=new Map(),paintSpecial=world63OwnerPlay?operatingSurveyedCurbs():[];
+  const silverCurb=world63OwnerPlay&&silverRightSurvey.relevant(x,y)?silverRightPlatform(silverRightBus.stops[0].name):null;
+  if(silverCurb)paintSpecial.push({i:column(silverCurb.x),j:row(silverCurb.y),name:'银杏1路 · 东向',resolved:silverCurb});
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
    if(tile.terminal||tile.subway){
@@ -1540,7 +1567,7 @@ function draw(t){
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
-    const p=resolveSurveyedBusCurb(world,station,tile);
+    const p=station.resolved??resolveSurveyedBusCurb(world,station,tile);
     if(p)actors.push({x:p.x+16,y:p.y-16,range:85,draw:()=>{
      ctx.save();const u=p.x+16,v=p.y-16;stand(ctx,u,v);
      ctx.fillStyle='#274f42';ctx.fillRect(u-1,v-28,2,28);ctx.fillRect(u-37,v-41,74,15);
@@ -2257,7 +2284,7 @@ function pad(){
  }
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
+ const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
@@ -2667,7 +2694,10 @@ function frame(t){
   const qingheBefore=qingheBus.state(world,x,y),regionalBefore=regionalBus.state(world,x,y),
    campusBefore=campusFederalValidation.state(world,x,y),civicRef=civicValidation.compiled(world),
    xuelinBefore=xuelinValidation.state(world,civicRef,x,y,civicValidation.settled(world));
-  if(apricotSix.state(world)==='validating'){
+  if(silverRightSurvey.relevant(x,y))getSilverRightRoute();
+  if(silverRightSurvey.state(world)==='validating'){
+   serviceChanged=silverRightSurvey.pump(world);
+  }else if(apricotSix.state(world)==='validating'){
    serviceChanged=apricotSix.pump(world);
   }else if(qingheBefore==='validating'){
    qingheBus.pump(world,{x,y});serviceChanged=qingheBus.state(world,x,y)!==qingheBefore;
@@ -2683,6 +2713,7 @@ function frame(t){
    campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
   }else serviceChanged=apricotLocal.pump(world,{x,y});
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.()}
+  updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
  updateBridgeApproach(manual);
@@ -3750,10 +3781,11 @@ function boardPassenger(leg){
 // A station name or the nearest city is not evidence of physical arrival.
 function transitPlatformPoint(station,mode){
  if(!station||!Number.isInteger(station.i)||!Number.isInteger(station.j))return null;
- const tile=world.at(station.i*width,originY(station.j));
- if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
  const kind=transitPlatformKind(mode);
  if(!kind)return null;
+ if(kind==='bus'&&world63OwnerPlay&&silverBusStops.includes(station.name))return silverRightPlatform(station.name);
+ const tile=world.at(station.i*width,originY(station.j));
+ if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
  if(kind==='tram'){
   const anchor=tramPlatformAnchor(station,tile);
   return anchor&&walkable(anchor.x,anchor.y,0)?{...anchor,tile,checkpoint:null}:null
@@ -3778,7 +3810,7 @@ function arrivedAtTransitPlatform(station,mode='公交'){
  if(!platform)return false;
  const {id,checkpoint,x:u,y:v}=platform;
  if(checkpoint)return inMetro()&&here()===id&&near()===checkpoint;
- return !indoor()&&column(x)===station.i&&row(y)===station.j&&Math.hypot(x-u,y-v)<29;
+ return !indoor()&&column(x)===column(u)&&row(y)===row(v)&&Math.hypot(x-u,y-v)<29;
 }
 const journeyHud=document.createElement('aside');
 journeyHud.id='walkingJourney';journeyHud.hidden=true;
@@ -3818,10 +3850,14 @@ function startFootSegment(target){
  if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){
   nav='';path=[[target.x,target.y]];refresh();return path
  }
- // Follow the verified contour in bounded chunks, using normal movement.
- const proof=target.walkingProof??target.station?.point?.walkingProof;
+ // Start and retry use the same surveyed path owner. A blocked zebra
+ // waits for clearance instead of skipping to another unmarked crossing.
+ const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)
+  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})
+  :null;
+ const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;
  if(proof){
-  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour:point=>
+  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>
    avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
   if(!next)return null;
   nav='';path=next;refresh();return next
@@ -3914,7 +3950,9 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  }
 }):null;
 let silverRide=null,busWait=null,silverPlatforms=null;
-const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus(),apricotSix=apricotSixSurvey();
+const silverCurbWait=silverRightApproachWait();
+const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus(),apricotSix=apricotSixSurvey(),
+ silverRightSurvey=silverRightBusSurvey();
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
 const campusFederalValidation=regionalCityBuses({specs:[campusFederalBus]});
 const xuelinValidation=xuelinCivicBusRegistry();
@@ -3940,7 +3978,47 @@ const regionalInitial=regionalFirstRelease(
 const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
 const regionalBus=regionalCityBuses({specs:regionalOpening});
 if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,campusFederalBus,xuelinBus]);
+function silverApproachContext(control){
+ return {world,scope:society?.visualReturnScope(),control,x,y,now:performance.now(),
+  valid:!!(world63OwnerPlay&&modal.open&&control?.isConnected&&$('rides').contains(control)&&
+   near()==='bus'&&society?.live()&&!document.hidden&&!paused()&&!path.length&&!indoor()&&!car&&!cab&&!cycleRide&&
+   !passage&&!bridgeRide&&!silverRide&&!coastRide&&!busWait&&!autoTrip&&!inDetention())}
+}
+function silverApproachNotice(text,control,label='步行到银杏 1 路新站位'){
+ if(modal.open&&control?.isConnected&&$('rides').contains(control)){
+  $('body').textContent=text;control.textContent=label
+ }
+}
+function requestSilverApproach(control){
+ if(silverCurbWait.current()?.control===control){
+  silverCurbWait.cancel();silverApproachNotice('已取消等待，人物留在原地。',control);return
+ }
+ if(!silverCurbWait.arm(silverApproachContext(control)))return;
+ getSilverRightRoute();
+ silverApproachNotice('正在核验北街南侧站位。核验通过后自动开始步行，尚未上车。',control,'取消等候站位核验');
+ updateSilverApproachWait()
+}
+function updateSilverApproachWait(){
+ const control=silverCurbWait.current()?.control;
+ if(!control)return;
+ const context=silverApproachContext(control),state=silverRightSurvey.state(world);
+ const berth=context.valid&&state==='operating'?silverRightPlatform('银杏路'):null;
+ const outcome=silverCurbWait.tick({...context,state,berth});
+ if(!outcome)return;
+ if(outcome.kind==='walk'){
+  modal.close();return startAutoWalk({...outcome.berth,name:'银杏 1 路 · 北街南侧'},true)
+ }
+ const message={invalid:'当前场景或角色已变更，已取消自动步行。',unavailable:'北街南侧暂没有可用站位。未开始步行，请使用其他出行选项。',
+  timeout:'暂未完成北街南侧站位核验。人物留在原地，可重试。'}[outcome.kind];
+ silverApproachNotice(message,control)
+}
 function getApricotRoute(){return apricotSix.request(world)}
+function getSilverRightRoute(){return silverRightSurvey.request(world)}
+function silverRightPlatform(name){
+ const stop=getSilverRightRoute()?.stations.find(q=>q.name===name);
+ if(!stop||!walkable(stop.footX,stop.footY,0))return null;
+ return {x:stop.footX,y:stop.footY,id:'silver-right:'+name,tile:world.at(stop.footX,stop.footY),checkpoint:null}
+}
 const silverLine={...transportLines.find(l=>l.name==='银杏 1 路'),name:'银杏 1 路',label:'银杏路公交',mode:'公交',route:'silver-bus:01',path:[...silverBusStops]};
 const civicLine={name:civicFeeder.name,label:civicFeeder.name,mode:'公交',route:civicFeeder.key,path:civicFeeder.stops.map(p=>p.name)};
 const apricotLine={...transportLines.find(l=>l.name===apricotBus.name),name:apricotBus.name,label:apricotBus.name,mode:'公交',route:apricotBus.key,path:apricotBus.stops.map(q=>q.name)};
@@ -3992,6 +4070,14 @@ function federalHere(){
  if(!world63OwnerPlay||busWait||silverRide||!society?.live()||paused())return null;
  return federalServices().find(q=>arrivedAtTransitPlatform(transportStops.get(q.from),'公交'))??null
 }
+function silverPlatformInteraction(k){
+ if(!world63OwnerPlay||!world||!silverRightSurvey.relevant(x,y)||path.length||indoor()||car||cab||cycleRide||
+    passage||bridgeRide||silverRide||coastRide||inDetention()||paused())return null;
+ const tile=world.at(x,y);
+ if(k&&k!=='stop'+tile?.key)return null; // preserve other existing doorstep actions
+ const names=silverRightStationAt(world,getSilverRightRoute(),x,y);
+ return names&&{...names,line:silverLine}
+}
 function silverPoints(){
  if(silverPlatforms)return silverPlatforms;
  const platforms=silverBusStops.map(n=>transitPlatformPoint(transportStops.get(n),'公交'));
@@ -4005,7 +4091,7 @@ function silverTraffic(key,phase=society?.trafficTime()){
  if(key===xuelinBus.key)return xuelinValidation.at(world,phase,key);
  if(apricotLocal.owns(key))return apricotLocal.at(world,phase,key);
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
- return silverBusAt(phase,silverPoints(),key);
+ return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);
 }
 function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
@@ -4016,18 +4102,19 @@ function canEnterSilver(bus){
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
 }
 function enterSilverBus(){
- const bus=silverTraffic(busWait?.route);
+ const phase=society?.trafficTime(),bus=silverTraffic(busWait?.route,phase);
  const scope=society?.visualReturnScope();
  if(!canEnterSilver(bus)||busSeatScope(scope,scope,society?.sessionRejected())!=='same')return false;
  rememberStreetView(true);
  const apricotStamp=bus.route===apricotBus.key?stampApricotBoarding({
-  phase:society?.trafficTime(),route:getApricotRoute(),from:busWait.from,to:busWait.to,
+  phase,route:getApricotRoute(),from:busWait.from,to:busWait.to,
   observed:renderedBuses.get(bus.route)
  }):null;
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line,
   arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
-  scope,lastPhase:society?.trafficTime(),wallAt:Date.now()};
+  ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
+  scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.vehicleId??bus.route;canvas.dataset.busRoute=bus.route;
  stop();clearInput();setWaypoint(null);closePerspective();return true;
@@ -4096,11 +4183,12 @@ function updateSilverBus(confirmedPhase=null){
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=(continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
+  const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+   (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
-  const alight=!!proof||reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
+  const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
   if(alight){
    const p=proof??transitPlatformPoint(transportStops.get(silverRide.to),'公交');
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
@@ -4143,7 +4231,9 @@ function updateSilverBus(confirmedPhase=null){
   if(enterSilverBus())return;
  }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
- const t=society?.trafficTime(),next=apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
+ const t=society?.trafficTime();
+ const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
+  apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
  const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒'):'';
  label(canBoard?leg.line.label+'已停稳开门 · 开往 '+leg.to:
@@ -4152,7 +4242,7 @@ function updateSilverBus(confirmedPhase=null){
 function matchingBusLine(leg){
  if(!leg||leg.from===leg.to||leg.line?.mode!=='公交')return null;
  const has=names=>names.includes(leg.from)&&names.includes(leg.to);
- if(has(silverBusStops)&&(!leg.line.route||leg.line.route===silverLine.route))return silverLine;
+ if(has(silverBusStops)&&(!leg.line.route||leg.line.route===silverLine.route))return !world63OwnerPlay||getSilverRightRoute()?silverLine:null;
  if(leg.line.name===apricotLine.name&&(!leg.line.route||leg.line.route===apricotLine.route)&&
     has(apricotBus.stops.map(p=>p.name))&&getApricotRoute())return apricotLine;
  if(leg.line.name===civicLine.name&&(!leg.line.route||leg.line.route===civicLine.route)&&
@@ -4163,6 +4253,10 @@ function matchingBusLine(leg){
 const silverService={
  serves:leg=>!!matchingBusLine(leg),
  localState:()=>{
+  if(world63OwnerPlay&&silverRightSurvey.relevant(x,y)){
+   getSilverRightRoute();
+   if(silverRightSurvey.state(world)==='validating')return 'validating';
+  }
   if(apricotSix.relevant(x,y)){
    getApricotRoute();
    if(apricotSix.state(world)==='validating')return 'validating'
@@ -4179,7 +4273,7 @@ const silverService={
  },
  services(){
   const pair=(stops,line)=>[{from:stops[0],to:stops[1],line},{from:stops[1],to:stops[0],line}];
-  const lines=pair(silverBusStops,silverLine);
+  const lines=!world63OwnerPlay||getSilverRightRoute()?pair(silverBusStops,silverLine):[];
   if(getApricotRoute())lines.push(...pair(apricotBus.stops.map(s=>s.name),apricotLine));
   if(civicValidation.compiled(world))lines.push(...pair(civicFeeder.stops.map(s=>s.name),civicLine));
   return lines.concat(qingheBus.services(world),regionalBus.services(world),apricotLocal.services(world),campusFederalValidation.services(world),xuelinValidation.services(world))
@@ -4347,7 +4441,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  let preview=sampleAutomaticTrip(destination,chosen);
  function describe(plan,changed=false){
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
-   shortPending=busRequested&&apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating',
+   shortPending=busRequested&&(silverRightSurvey.relevant(x,y,regionalPlanningAccess)&&silverRightSurvey.state(world)==='validating'||apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating'),
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
   if(plan.kind!=='metro2'&&(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||shortPending||xuelinPending)&&plan.kind!=='bus')){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
