@@ -8,7 +8,7 @@ test('automatic and direct walking use the same gait and fatigue limits',()=>{
    const g=footGait({wantsRun,moving:true,stride});
    assert.equal(g.pathPace,g.pace);
    assert.equal(g.sprint,wantsRun&&(stride?.canRun??true));
-   const want=g.sprint?(stride?.speed??325)*112/315:(stride?.walk??160)*36/155;
+   const want=g.sprint?(stride?.speed??325)*120/315:(stride?.walk??160)*36/155;
    assert.ok(Math.abs(g.pace-want)<1e-8);
   }
  }
@@ -17,7 +17,7 @@ test('automatic and direct walking use the same gait and fatigue limits',()=>{
  assert.equal(footGait({moving:true,formal:false}).pathPace,160*1.29);
  const typical={walk:155,speed:315,canRun:true};
  assert.equal(footGait({moving:true,stride:typical}).pace,36);
- assert.equal(footGait({moving:true,stride:typical,wantsRun:true}).pace,112);
+ assert.equal(footGait({moving:true,stride:typical,wantsRun:true}).pace,120);
  assert.equal(footGait({moving:true,stride:typical,outside:false}).pace,155);
 });
 
