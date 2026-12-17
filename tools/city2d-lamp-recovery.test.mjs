@@ -6,7 +6,7 @@ import {coreI,coreJ} from '../site/city2d-grid.js';
 import {address} from '../site/city2d-jobs.js';
 import {models} from '../site/city2d-vehicles.js';
 import {installation,cameraAt} from '../site/city2d-junction.js';
-import {clearDriveHull,easingDriveHull,streetDriveBoxes} from '../site/city2d-drive-ground.js';
+import {clearDriveHull,easingDriveHull,streetDriveBoxes,approachDriveFixture} from '../site/city2d-drive-ground.js';
 import {roadVehicleContact,roadVehicleFootprint} from '../site/city2d-traffic.js';
 const w=region(simulate(0));expand(w,0,()=>{});
 const compact=models.compact;
@@ -61,4 +61,31 @@ test('only the driver ignores its own stale parked body, never another vehicle o
  assert.equal(roadVehicleContact([parked],p(90),p(220)),parked);
  assert.equal(roadVehicleContact([parked],p(90),p(220),{ignoreSelfParked:true}),null);
  assert.equal(roadVehicleContact([parked,other],p(90),p(220),{ignoreSelfParked:true}),other);
+});
+test('new lamp contact settles inside the current step only, without moving through a second blocker',()=>{
+ let demo;
+ for(const [i,j] of lightCases){
+  const tile=w.at(i*width,originY(j));
+  for(const l of tile.streetLights){
+   const contact=pose(tile,l.base[0]-(compact[0]-5),l.y),shift=(p,n)=>({...p,x:p.x+n});
+   const from=shift(contact,-3.5),to=shift(contact,.5);
+   if(!clear(from)||clear(to))continue;
+   const result=approachDriveFixture(w,compact,from,to,()=>true);
+   if(!result||result.x===from.x)continue;
+   demo={from,to,result};
+   assert.equal(result.heading,from.heading);assert.equal(result.y,from.y);
+   assert.ok(result.x>from.x&&result.x<contact.x);
+   assert.equal(clear(result),true);
+   assert.deepEqual(approachDriveFixture(w,compact,from,to,()=>false),from);
+   assert.equal(approachDriveFixture(w,compact,from,shift(to,50),()=>true),null);
+   assert.equal(approachDriveFixture(w,compact,to,from,()=>true),null);
+   break
+  }
+  if(demo)break
+ }
+ assert.ok(demo,'found actual generated lamp for short-approach contact');
+ const {from,to}=demo;
+ const outside={...from,x:w.w+50};
+ assert.equal(approachDriveFixture(w,compact,outside,{...outside,x:outside.x+1},()=>true),null);
+ assert.equal(approachDriveFixture(w,compact,from,{...to,heading:.5},()=>true),null);
 });

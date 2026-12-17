@@ -93,7 +93,13 @@ try{
   return until(async()=>{const p=await getMap();return p&&!p.bearingHidden&&p},'Pickup bearing did not render')
  };
  const attempt=()=>evalIn("document.getElementById('vehicle').click(); true");
- const home=await enter(),marker=await mark();
+ const home=await enter();
+assert.equal(await evalIn("document.getElementById('cycleButton')===null"),true);
+await attempt();
+const first=await until(async()=>{const p=await getMap();return p&&!p.bearingHidden&&p},'Open Drive did not locate registered pickup');
+assert.match(first.bearing,/营运车辆/);
+assert.deepEqual([first.x,first.y,first.car],[home.x,home.y,false]);
+const marker=await mark();
  assert.match(marker.bearing,/营运车辆/);
  await attempt();await sleep(250);
  const refused=await getMap();
@@ -112,7 +118,7 @@ try{
  assert.deepEqual([boarded.x,boarded.y,boarded.model],[spot.x,spot.y,'compact']);
  await attempt();
  const parked=await until(async()=>{const p=await getMap();return p&&!p.car&&p},'Could not park');
- assert.equal(parked.model,'sedan','Local practice vehicle selection not restored');
+ assert.equal(await evalIn("document.getElementById('cycleButton')===null"),true,'Official entry must not expose trial two-wheel stock');
  assert.ok(Math.hypot(parked.x-spot.x,parked.y-spot.y)<81);
  assert.deepEqual(exceptions,[]);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);

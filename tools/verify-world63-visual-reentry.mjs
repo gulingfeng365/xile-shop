@@ -19,6 +19,8 @@ const path='https://xn--fjqs1p.shop/api/world/world63/society';
 async function own({token}={}){return edge.fetch(new Request(path,{headers:{'X-Xile-Map-Mode':'national-63',...(token?{Cookie:'__Host-xile_session='+token}:{})}}),env);}
 const a1=await (await own(a)).json(),b1=await (await own(b)).json(),c1=await (await own(c)).json();
 assert.equal(c1.admission,'new-player');
+assert.equal(c1.npcAgeOriginMs,raw);
+assert.equal(a1.npcAgeOriginMs,raw);
 assert.equal(c1.me,undefined);
 assert.match(c1.visualReturnScope,/^[a-f0-9]{64}$/);
 assert.notEqual(c1.visualReturnScope,a1.visualReturnScope);
@@ -47,6 +49,7 @@ assert.deepEqual(browser().observe((await (await own(c)).json()).visualReturnSco
 Object.assign(clock,{paused:false,rate:50,worldMs:raw+15_000});
 const running=await (await own(a)).json(),runningNew=await (await own(c)).json();
 assert.equal(running.paused,false);assert.equal(runningNew.paused,false);
+assert.equal(running.npcAgeOriginMs,raw);assert.equal(runningNew.npcAgeOriginMs,raw);
 assert.equal(running.visualReturnScope,a1.visualReturnScope);
 assert.equal(runningNew.visualReturnScope,c1.visualReturnScope);
 assert.deepEqual(browser().observe(running.visualReturnScope),{x:10,y:11});

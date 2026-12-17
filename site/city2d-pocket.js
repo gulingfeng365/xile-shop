@@ -1,4 +1,4 @@
-import {fetchOfficialBackpack,mapBackpackRows} from './city2d-official-backpack.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse} from './city2d-official-backpack.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
@@ -81,7 +81,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -287,17 +287,78 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   dialog.querySelector('.supplies')?.remove();
   if(localEnabled)supplies(dialog)
  }
+ const officialUse=createOfficialBackpackUse();
+ let completedUse='',feedbackScope=null,nutrition=null,officialRows=[];
+ const activeScope=()=>officialIdentity();
+ const canConsume=()=>officialCanConsume()&&!!activeScope();
+ function useButton(host,text,fn,disabled=false){
+  const button=make(host,'button',text);
+  button.type='button';button.disabled=disabled;button.onclick=fn;return button
+ }
+ function renderOfficialRows(){
+  const list=shelf.querySelector('ul');
+  list.replaceChildren();
+  const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
+  for(const row of officialRows){
+   const item=make(list,'li',row.name+' × '+row.quantity);
+   const kind=nutrition?.kinds[row.id];
+   if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
+   else if(nutrition)make(item,'small',' · 仅查看');
+  }
+  if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
+  const actions=shelf.querySelector('[data-official-actions]');
+  actions.replaceChildren();
+  if(pending)useButton(actions,busy?'正在确认…':'确认上一次使用（不重复扣除）',
+   ()=>useOfficial(undefined,undefined,true),busy||!canConsume());
+  const status=shelf.querySelector('[data-nutrition-status]');
+  const body=nutrition?.status;
+  status.textContent=body?'官网饮食状态 · 饱腹 '+body.satiation+'/100 · 口渴 '+body.thirst+'/100':
+   '当前无法确认官网饮食状态；不会变更地图体力。';
+ }
+ async function useOfficial(productId,kind,retry=false){
+  const scope=activeScope(),message=shelf.querySelector('[role=status]');
+  if(!canConsume()){message.textContent='当前只可查看商品；正式世界暂停或账号尚未同步。';return}
+  const pending=officialUse.pending(scope);
+  const name=officialRows.find(q=>q.id===(retry?pending?.productId:productId))?.name;
+  const request=officialUse.use({scope,productId,kind,retry,allowed:true});
+  renderOfficialRows();
+  const result=await request;
+  if(activeScope()!==scope||!dialog.open)return;
+  if(result.state==='used'){
+   feedbackScope=scope;completedUse=(result.kind==='drink'?'已喝':'已吃')+'一份'+(name?'「'+name+'」':'官网商品')+'，从官网购买库存扣除。';
+   if(nutrition)nutrition={...nutrition,status:result.status};
+   await refreshShelf();return
+  }
+  if(result.state==='rejected'){
+   feedbackScope=scope;completedUse=result.code==='insufficient_inventory'?'该商品已无可用库存。':
+    result.code==='not_authenticated'?'登录已失效，请重新登录。':'本次未使用物品，请刷新后再试。';
+   await refreshShelf();return
+  }
+  if(result.state==='ambiguous')message.textContent='上一次使用结果未确认。请点击「确认上一次使用」，不会多扣。';
+  renderOfficialRows()
+ }
  async function refreshShelf(){
   load?.abort();const pending=new AbortController();load=pending;
-  const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('button');
+  const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
+  const scope=activeScope();
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
+  const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
-   const {items:rows,truncated}=await fetchOfficialBackpack({signal:AbortSignal.any([pending.signal,AbortSignal.timeout(4500)])});
-   if(load!==pending||!dialog.open)return;
-   counts(items,rows,'当前没有未使用的官网商品。');
-   message.textContent=truncated?'仅显示前 100 种商品。':'';
+   const [itemsReply,nutritionReply]=await Promise.allSettled([fetchOfficialBackpack({signal}),readOfficialNutrition({signal})]);
+   if(load!==pending||!dialog.open||activeScope()!==scope)return;
+   nutrition=nutritionReply.status==='fulfilled'?nutritionReply.value:null;
+   if(itemsReply.status!=='fulfilled')throw itemsReply.reason;
+   officialRows=itemsReply.value.items;
+   renderOfficialRows();
+   message.textContent=[scope===feedbackScope?completedUse:'',officialUse.pending(scope)?'上一次使用待确认。':'',
+    itemsReply.value.truncated?'仅显示前 100 种商品。':'',
+    !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
   }catch(e){
-   if(load===pending&&dialog.open)message.textContent=e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'
+   if(load===pending&&dialog.open){
+    officialRows=[];renderOfficialRows();
+    items.replaceChildren();
+    message.textContent=[scope===feedbackScope?completedUse:'',e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'].filter(Boolean).join(' ');
+   }
   }finally{if(load===pending){load=null;retry.disabled=false}}
  }
  if(official){
@@ -306,8 +367,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   shelf=document.createElement('div');shelf.id='officialMapBackpack';
   make(shelf,'h3','官网商品');
   const message=make(shelf,'p','');message.setAttribute('role','status');
+  const nutritionStatus=make(shelf,'p','');nutritionStatus.setAttribute('data-nutrition-status','');
   make(shelf,'ul','');
-  const retry=make(shelf,'button','刷新官网商品');retry.type='button';retry.onclick=refreshShelf;
+  make(shelf,'div','').setAttribute('data-official-actions','');
+  const retry=make(shelf,'button','刷新官网商品');retry.type='button';
+  retry.setAttribute('data-shelf-refresh','');retry.onclick=refreshShelf;
   const profile=document.createElement('div');profile.id='personalMapBackpack';
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
   make(profile,'h3','已领用／拾获装备');equipment=make(profile,'div','');

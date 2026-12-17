@@ -21,17 +21,25 @@ export function profileAt(record,now=0){
  const height=Math.min(215,record.height+Math.min(growth*5,Math.max(0,177-record.height)));
  return {age,height,gender,build,hair,...(record.outfit?{outfit:record.outfit}:{})}
 }
-export function residentProfile(id,now=0,child=false,stage){
+// Procedural profiles take elapsed world time, not the authoritative absolute
+// clock used by persisted avatar dates. A missing origin means baseline age.
+export function npcAgeElapsed(worldMs,originMs){
+ return Number.isFinite(worldMs)&&Number.isSafeInteger(originMs)&&originMs>=0&&worldMs>=originMs
+  ?Math.round(worldMs)-originMs:0
+}
+export function residentProfile(id,elapsedMs=0,child=false,stage){
  const n=hash(String(id)),m=hash('shape-'+id);
  const gender=genders[n%2],worker=/^(staff|civic|ginkgo)-/.test(id);
  const range=[[6,6],[12,3],[15,3],[18,5],[22,6],[24,12]][stage];
  const age=range?range[0]+m%range[1]:child?6+(m%12):18+m%(worker?45:66);
  const height=age<18?Math.round(84+age*5+(n>>>3)%13):145+((n>>>6)%24)+((m>>>8)%22);
- return profileAt({age,height,gender,build:(n>>>16)%4,outfit:(m>>>19)%outfits.length,hair:(m>>>12)%hairstyles.length,since:-(m%365)*day},now)
+ return profileAt({age,height,gender,build:(n>>>16)%4,outfit:(m>>>19)%outfits.length,hair:(m>>>12)%hairstyles.length,since:-(m%365)*day},elapsedMs)
 }
 export function playerProfile(id,record,generation,now=0){
  if(record)return profileAt(record,now);
- return residentProfile('civic-player-'+(generation||1)+'-'+id,now)
+ // A placeholder has no recorded birth date. It stays at baseline until
+ // the actual avatar is created, then uses its own authoritative timestamp.
+ return residentProfile('civic-player-'+(generation||1)+'-'+id)
 }
 export function saveProfile(p,a,now,check){
  const {age,height,gender,build,hair,outfit=0}=a;

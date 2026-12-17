@@ -55,6 +55,7 @@ export async function processWorld(env,user=null,command=null,focus){
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
+  if(env[existingWorld63]&&command?.type==='attemptSpecial')throw new RuleError('正式街区须先核实实际车辆；此车型演练只在隔离试玩版开放。');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))

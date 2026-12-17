@@ -4,7 +4,7 @@ import {createWorldSceneClock,renderWorldCalendar} from './city2d-world-calendar
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
-import {residentProfile,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
+import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel} from './city2d-employment.js';
@@ -33,10 +33,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
- let officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay;
+ let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
+ const residentAgeTime=()=>{
+  if(!world63OwnerPlay&&!world63ReadOnly)return incident.time();
+  const phase=trafficTime();
+  return phase===null?0:npcAgeElapsed(phase*50,npcAgeOrigin)
+ };
  const journal=world63OwnerPlay?createJournalReader((path,options)=>fetch(path,options)):null;
  function renderJournal(){
   const snapshot=journal.state();
@@ -68,7 +73,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   });
  }
  function renderOfficialShelf(){
-  const shelf=card('官网背包','按当前登录账号读取官网商品。这里不复制成试玩物品，也不从这里扣库存。');
+  const shelf=card('官网背包','这里仅查看。要吃喝，请打开地图上的「背包与装备」，会直接使用官网库存；其他物品不复制到地图背包。');
   if(officialShelf.state==='error')el(shelf,'p','官网背包暂不可用，未将它当成空背包。');
   if(officialShelf.state==='ready'){
    if(!officialShelf.items.length)el(shelf,'p','当前没有可用的官网商品。');
@@ -474,7 +479,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const q of data.contacts){
     const box=card(q.name+' · '+q.mentor+'　交情 '+q.trust,q.cityName+' · '+firms[q.firm].name+' · '+(q.activity||'休息中'));
     box.className='contact';
-    el(box,'small',profileLine(residentProfile('civic-'+q.index,data.now)));
+    el(box,'small',profileLine(residentProfile('civic-'+q.index,residentAgeTime())));
     const args={resident:q.index};
     el(box,'blockquote',q.done?q.thanks:q.story);
     if(!q.done){
@@ -716,7 +721,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
      el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
-     el(row,'small',profileLine(residentProfile('civic-'+npc.index,data.now)));
+     el(row,'small',profileLine(residentProfile('civic-'+npc.index,residentAgeTime())));
      if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
      const place=residentLocation(f,npc);
@@ -950,14 +955,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
-   if(res.status===401){ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   if((world63ReadOnly||world63OwnerPlay)&&!command){
+    npcAgeOrigin=Number.isSafeInteger(result.npcAgeOriginMs)&&result.npcAgeOriginMs>=0?result.npcAgeOriginMs:null;
+   }
    if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock)){
     const receiptTime=performance.now();
     ambientRoadClock.observe(result.trafficClock,receiptTime);
     sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
    }
+   if(world63OwnerPlay&&!command)
+    officialNutritionAllowed=result?.paused===false&&result.trafficClock?.paused===false&&
+     typeof result.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope)&&
+     (!!result.me||result.admission==='new-player');
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
     journal?.reset();data=null;officialFarm=null;
     visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
@@ -1005,7 +1017,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return result
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
-   if(!command)visualReturnScope=null;
+   if(!command){visualReturnScope=null;npcAgeOrigin=null}
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
    incident.error(e.message);if(cab.active())cab.error(e.message);
@@ -1052,7 +1064,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
+ return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

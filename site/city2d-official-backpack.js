@@ -27,3 +27,69 @@ export function mapBackpackRows(snapshot,products){
   return product&&Number.isSafeInteger(qty)&&qty>0?[{name:product,quantity:qty}]:[]
  })
 }
+
+export const officialNutritionURL='/api/nutrition';
+const sku=/^[a-z0-9][a-z0-9-]{0,79}$/;
+const kindOK=kind=>kind==='food'||kind==='drink';
+const valueOK=n=>Number.isSafeInteger(n)&&n>=0&&n<=100;
+const authenticStatus=s=>s&&valueOK(s.satiation)&&valueOK(s.thirst)&&
+ (s.updatedAt===null||typeof s.updatedAt==='string');
+const accountScope=scope=>typeof scope==='string'&&/^[0-9a-f]{64}$/.test(scope);
+
+export async function readOfficialNutrition({fetcher=fetch,signal}={}){
+ const response=await fetcher(officialNutritionURL,{cache:'no-store',credentials:'same-origin',signal});
+ if(!response.ok)throw new Error('官网饮食状态暂不可读。');
+ const value=await response.json();
+ if(!authenticStatus(value?.status)||!value.rules||Array.isArray(value.rules)||typeof value.rules!=='object'||
+    Object.keys(value.rules).length>150)throw new Error('官网饮食状态暂不可读。');
+ const kinds=Object.create(null);
+ for(const [product,rule] of Object.entries(value.rules)){
+  if(sku.test(product)&&kindOK(rule?.kind))kinds[product]=rule.kind;
+ }
+ return {status:value.status,kinds};
+}
+
+// One explicit use at a time. Network/5xx/unknown responses leave a single
+// retryable operation with exactly the same requestId in this page instance.
+// Neither reopening the bag nor retrying makes another incidence of use.
+export function createOfficialBackpackUse({fetcher=fetch,makeId=()=>crypto.randomUUID()}={}){
+ let pending=null,busy=false;
+ return {
+  pending(scope){return pending?.scope===scope?{productId:pending.productId,kind:pending.kind}:null},
+  busy:()=>busy,
+  async use({scope,productId,kind,retry=false,allowed=false}){
+   if(busy)return {state:'busy'};
+   if(!allowed||!accountScope(scope))return {state:'unavailable'};
+   if(pending&&pending.scope!==scope){
+    pending=null;
+    if(retry)return {state:'unavailable'}
+   }
+   if(pending&&!retry)return {state:'ambiguous'};
+   if(retry&&!pending)return {state:'unavailable'};
+   if(!pending){
+    if(typeof productId!=='string'||!sku.test(productId)||!kindOK(kind))return {state:'unavailable'};
+    pending={scope,productId,kind,requestId:makeId()};
+   }
+   const {requestId,productId:id,kind:expectedKind}=pending;
+   busy=true;
+   try{
+    const response=await fetcher(officialNutritionURL,{method:'POST',credentials:'same-origin',cache:'no-store',
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:id,quantity:1,requestId}),
+     signal:AbortSignal.timeout(8000)});
+    const data=await response.json();
+    const known={not_authenticated:401,invalid_origin:403,invalid_consumption:400,
+     invalid_body:response.status,insufficient_inventory:409,request_conflict:409,not_consumable:422};
+    if(!response.ok&&response.status>=400&&response.status<500&&Object.hasOwn(known,data?.code)&&
+       known[data.code]===response.status){
+     pending=null;return {state:'rejected',code:data.code};
+    }
+    const c=data?.consumption;
+    if(!response.ok||![200,201].includes(response.status)||!authenticStatus(data?.status)||
+       !c||c.requestId!==requestId||c.productId!==id||c.kind!==expectedKind||c.quantity!==1||
+       typeof data.replayed!=='boolean')return {state:'ambiguous'};
+    pending=null;return {state:'used',productId:id,kind:c.kind,status:data.status,replayed:data.replayed};
+   }catch{return {state:'ambiguous'}}
+   finally{busy=false}
+  }
+ }
+}

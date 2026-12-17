@@ -148,7 +148,7 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
-export function transport({flight,enforcePlatforms=false,canDepart=()=>true,atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,canDepart=()=>true,atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -589,8 +589,13 @@ export function transport({flight,enforcePlatforms=false,canDepart=()=>true,atAi
   note('裸车 '+yuan(price.retail)+' · 落地约 '+yuan(price.total));
   const blocked=!canDrive(selected);
   if(blocked)note('特种车辆 · 限'+specialPermit(selected).label+'使用。当前身份不可驾驶、购买或租借。');
-  else note('免费试驾不取得车辆产权，不能接营运订单。');
+  else if(!formalVehicles)note('免费试驾不取得车辆产权，不能接营运订单。');
   if(canChallenge())btn(panel,'去车行看报价',()=>{dialog.close();dealership(selected)});
+  if(formalVehicles){
+   note('正式世界只允许驾驶已购或租借且有合规提车位的车辆。');
+   if(!blocked)btn(panel,'查找本人车辆',()=>{dialog.close();drive(selected,paint)});
+   return
+  }
   note('本机车库 · 累计行驶 '+kilometres(info.distance).toFixed(2)+' km');
   if(blocked){
    if(canChallenge()){

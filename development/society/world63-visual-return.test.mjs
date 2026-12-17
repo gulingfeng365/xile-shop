@@ -40,7 +40,8 @@ test('reload reads only this actor/world and restores only safe street coordinat
  assert.equal(first.remember(200,300,true),false);
  assert.ok(reads.every(x=>x.startsWith('xile.world63.visual-return.v1:')));
  const key=reads[0],p=JSON.parse(rows.get(key));
- for(const mutation of [{scene:'shop:1'},{mode:'ginkgo-legacy'},{x:9999},{x:12.5}]){
+ rows.set(key,JSON.stringify({...p,x:12.5}));assert.deepEqual(make().observe(a),{x:12.5,y:321});
+ for(const mutation of [{scene:'shop:1'},{mode:'ginkgo-legacy'},{x:9999},{x:'12.5'}]){
   rows.set(key,JSON.stringify({...p,...mutation}));assert.equal(make().observe(a),null)
  }
 });
