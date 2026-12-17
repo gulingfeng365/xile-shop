@@ -157,6 +157,26 @@ export function nextFootSegment({from,target,plan,maxSpan=1350}){
  return null
 }
 
+// An actor whose expanded avoidance hull is already overlapped may still
+// take the existing collision engine's outward-only step. Inspect short
+// axis sweeps so the actual walking integrator follows the evaluated edge.
+export function outwardFootSegment([x,y],{walkable,occupied,edgePassable}){
+ if(!walkable(x,y)||!occupied(x,y))return null;
+ let best=null,limit=64;
+ for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
+  let u=x,v=y;
+  for(let d=2;d<=limit;d+=2){
+   const a=x+dx*d,b=y+dy*d;
+   if(!walkable(a,b)||!edgePassable(u,v,a,b))break;
+   if(!occupied(a,b)){
+    best=[[a,b]];limit=d-2;break
+   }
+   u=a;v=b
+  }
+ }
+ return best;
+}
+
 // This is an optional, bounded preference, not a new network/sidewalk.
 // Only an existing, fully swept off-lane verge or painted crossing is used.
 // A narrow road with no valid alternative keeps its normal collision/retry.
@@ -240,7 +260,12 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
   }
   if(!prev.has(end))return [];
   const result=[];for(let n=end;n!==null;n=prev.get(n))result.push(point(n));
-  return result.reverse()
+  result.reverse();
+  // Snap checked an x-then-y elbow, not a diagonal through the corner.
+  // Return the proven elbow if direct access to the first cell is blocked.
+  const [u,v]=result[0];
+  if(edgePassable&&u!==x&&v!==y&&!edgePassable(x,y,u,v))result.unshift([u,y]);
+  return result
 }
 
 // A touch can be captured while the joystick is still in its dead zone.
