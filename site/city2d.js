@@ -2938,13 +2938,15 @@ function frame(t){
    campusFederalValidation.pump(world,{x,y});serviceChanged=campusFederalValidation.state(world,x,y)!==campusBefore;
   }else if(civicRef&&(xuelinBefore==='validating'||offscreenXuelin)){
    serviceChanged=xuelinValidation.pump(world,civicRef,{x,y,finderStop:finderXuelin});
+  }else if($('travel').open&&regionalBus.finderStatus(world)==='validating'){
+   serviceChanged=regionalBus.pumpFinder(world);
   }else if(tripApproval.open&&regionalBus.planningPending?.(world)){
    regionalBus.pumpPlanning?.(world)&&refreshTripPlanning?.();
   }else if(tripApproval.open&&campusFederalValidation.planningPending(world)){
    campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
   }else serviceChanged=apricotLocal.pump(world,{x,y,finder:$('travel').open});
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.()}
-  else if(finderXuelin)refreshFinderBusLookup?.();
+  else if(finderXuelin||$('travel').open&&regionalBus.finderStatus(world))refreshFinderBusLookup?.();
   updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
@@ -4363,7 +4365,7 @@ function maybeValidateCivic(){
 const regionalInitial=regionalFirstRelease(
  [federalAvenueBus,...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
 const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
-const regionalBus=regionalCityBuses({specs:regionalOpening});
+const regionalBus=regionalCityBuses({specs:regionalOpening,cityName:city=>cityNames[city]});
 if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,campusFederalBus,xuelinBus]);
 function silverApproachContext(control){
  return {world,scope:society?.visualReturnScope(),control,x,y,now:performance.now(),
@@ -5288,7 +5290,7 @@ function destinationEntries(){
   rows.push({key:'coast:'+s.name,name:s.name,near:[s.x,s.landY],detail:'晓港海岸渡轮试点 · 陆侧入口',
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
- const operating=silverService.services();
+ const operating=[...silverService.services(),...regionalBus.finderServices(world)];
  for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
   const q=transportStops.get(id),p=q&&transitPlatformPoint(q,'公交');
   if(!p)continue;
@@ -5297,7 +5299,7 @@ function destinationEntries(){
   if(!identity)continue;
   rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[p.x,p.y],
    ...identity,point:()=>{
-    if(!silverService.services().some(l=>l.from===id||l.to===id))return null;
+    if(![...silverService.services(),...regionalBus.finderServices(world)].some(l=>l.from===id||l.to===id))return null;
     const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]
    }});
  }
@@ -5315,7 +5317,8 @@ function installDestinationSearch(){
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
  let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
- const readBusLookup=()=>xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
+ const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
+ $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
  refreshFinderBusLookup=()=>{
   if(!$('travel').open||!busSearchName)return;
   const next=readBusLookup();
@@ -5346,10 +5349,12 @@ function installDestinationSearch(){
  }
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
+  const priorRegional=regionalBus.finderStatus(world);
+  regionalBus.requestFinder(world,normalized);
   busSearchName=normalized.replace(/站牌$/u,'站');
   xuelinFinderQuery=isXuelinFinderStop(busSearchName)?busSearchName:null;
   busLookup=readBusLookup();
-  if(busLookup==='ready')catalogue=destinationEntries();
+  if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];list.replaceChildren();count.textContent='';return}
   renderMatches(term,true);

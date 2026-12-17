@@ -1,3 +1,4 @@
+import {destinationSearchTerm} from './city2d-destination-search.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
 import {blocker} from './city2d-geometry.js';
@@ -92,9 +93,19 @@ function* regionalWork(world,spec){
 // One visible circuit and three off-camera planning candidates per map viewer.
 // Its selected vehicle is still driven by the shared canonical time phase;
 // selection and local geometry validation never advance the timetable.
-export function regionalCityBuses({specs,make=interlinedCityBus}){
- let candidate=null,service=null,scene=null,revision,shortlist=[];
- const cache=new Map(),byStop=new Map();
+export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>null}){
+ let candidate=null,service=null,scene=null,revision,shortlist=[],finder=null;
+ const cache=new Map(),byStop=new Map(),byExactFinder=new Map();
+ for(const spec of specs){
+  const city=cityName(spec.stops[0]?.city);
+  if(!city)continue;
+  for(const label of [spec.name,...spec.stops.map(p=>p.name)]){
+   const query=destinationSearchTerm(city+label);
+   if(!query)continue;
+   if(!byExactFinder.has(query))byExactFinder.set(query,spec);
+   else if(byExactFinder.get(query)!==spec)byExactFinder.set(query,null);
+  }
+ }
  for(const spec of specs)for(const stop of spec.stops){
   if(!byStop.has(stop.name))byStop.set(stop.name,[]);
   byStop.get(stop.name).push(spec);
@@ -107,8 +118,8 @@ export function regionalCityBuses({specs,make=interlinedCityBus}){
  };
  const adapter=spec=>{
   if(!cache.has(spec.key)){
-   const keep=new Set([candidate?.key,...shortlist.map(s=>s.key)]);
-   while(cache.size>=4){
+   const keep=new Set([candidate?.key,finder?.key,...shortlist.map(s=>s.key)]);
+   while(cache.size>=5){
     const oldest=[...cache.keys()].find(key=>!keep.has(key));
     if(!oldest)break;
     cache.delete(oldest)
@@ -131,6 +142,13 @@ export function regionalCityBuses({specs,make=interlinedCityBus}){
   scene=world;candidate=chosen;service=chosen?adapter(chosen):null;
  }
  const valid=world=>{scope(world);return service};
+ function finderStatus(world){
+  scope(world);
+  if(!world||!finder)return null;
+  const {x,y}=center(finder),a=cache.get(finder.key);
+  const state=a?.state(world,x,y)??'validating';
+  return state==='operating'?'ready':state;
+ }
  function platform(world,stop,key){
   scope(world);
   const choices=byStop.get(stop);
@@ -149,6 +167,21 @@ export function regionalCityBuses({specs,make=interlinedCityBus}){
  return {
   pump(world,p){select(world,p.x,p.y);return service?.pump(world,p)??0},
   state(world,x,y){select(world,x,y);return service?.state(world,x,y)??'out-of-area'},
+  requestFinder(world,query){
+   scope(world);
+   finder=byExactFinder.get(destinationSearchTerm(query))??null;
+   return finderStatus(world)
+  },
+  finderStatus,
+  pumpFinder(world){
+   if(finderStatus(world)!=='validating')return false;
+   const at=center(finder),a=adapter(finder);
+   a.pump(world,{...at,budgetMs:3,maxSteps:128});
+   return finderStatus(world)!=='validating'
+  },
+  finderServices(world){
+   return finderStatus(world)==='ready'?cache.get(finder.key).services(world):[]
+  },
   planningServices(world,{from,to,accessUnits}={}){
    scope(world);
    if(!world||![from?.x,from?.y,to?.x,to?.y,accessUnits].every(Number.isFinite)||accessUnits<=0){
