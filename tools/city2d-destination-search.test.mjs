@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,usableDestination,unboardedTripCaption} from '../site/city2d-destination-search.js';
+import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,nearbyDestinations,usableDestination,unboardedTripCaption} from '../site/city2d-destination-search.js';
 import {blocker,southFronts,streetStops} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
+import {capitals} from '../site/city2d-cities.js';
 import {stops, lines} from '../site/city2d-transit.js';
 import {silverBusStops,walkingConnectionDistance} from '../site/city2d-traffic-clock.js';
 
@@ -90,4 +91,30 @@ test('walking copy does not report a public transit outage when the bus mode is 
  assert.match(unboardedTripCaption('总统府','unavailable',false),/未选择公交，也暂未核验/);
  assert.match(unboardedTripCaption('总统府','unavailable',true),/没找到能接到「总统府」的公交路线/);
  assert.doesNotMatch(unboardedTripCaption('总统府','walk',false),/没有.*公交|公共交通路线/);
+});
+
+
+test('empty Finder in real second city shows current area entrances, while explicit capital search still works',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const map=region(simulate(0));map.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(map,0,()=>{});
+ const {i,j}=capitals[1],here=map.at(i*width,originY(j));
+ const from=[here.x+420,here.y+360];
+ const open=(x,y)=>!blocker('street',x,y,map,true),check=q=>usableDestination(q.point(),open);
+ const survey=Array.from(destinationSurveyCells({i,j},[],25)).flatMap(([u,v])=>{
+  const tile=map.at(u*width,originY(v));
+  return tile.lots.filter(l=>!l.site&&tile.stops[l.plotId]).map(l=>({
+   key:'door:'+l.plotId,name:l.name,near:tile.stops[l.plotId],point:()=>tile.stops[l.plotId]
+  }));
+ });
+ const capital=['home','school','shop','bus','bank'].map(id=>({key:id,name:id==='bank'?'原耽银行':streetStops[id][2],near:streetStops[id],point:()=>streetStops[id]}));
+ const choices=nearbyDestinations([...capital,...survey],from,{resolve:check});
+ assert.ok(choices.length>=6&&choices.length<=12);
+ assert.ok(choices.every(({entry,point,distance})=>!capital.includes(entry)&&open(...point)&&distance<=2880));
+ assert.equal(searchDestinations([...capital,...survey],'原耽银行',from)[0].key,'bank');
+ assert.ok(Math.hypot(streetStops.home[0]-from[0],streetStops.home[1]-from[1])>960000);
+});
+test('nearby requires live door, caps actual distance, deduplicates and ranks independently of saved entries',()=>{
+ const item=(key,near,point=near)=>({key,name:key,near,point:()=>point});
+ const rows=[item('far saved',[999999,0]),item('wrong anchor',[30,0],[3000,0]),item('unusable',[70,0],null),
+  item('Shop',[22,3]),item('Same door',[22,3]),item('Clinic',[130,0])];
+ assert.deepEqual(nearbyDestinations(rows,[0,0],{resolve:q=>q.point()}).map(q=>q.entry.key),['Shop','Clinic']);
 });

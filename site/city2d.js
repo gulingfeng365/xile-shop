@@ -1,5 +1,5 @@
 import {schools} from './city2d-schools.js';
-import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry} from './city2d-bus-continuation.js';
@@ -4630,38 +4630,52 @@ function openDestinationFinder(shortcut=null){
    })));
   }
   if(world63OwnerPlay){
-   const familiar=document.createElement('h3');familiar.textContent='附近与常用地点';
+   const familiar=document.createElement('h3');familiar.textContent='附近地点';
    const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';
-   const included=new Set();
-   for(const id of destinationShortcutIds()){
-    const choice=destinationShortcut(id);if(!choice)continue;
-    shortcuts.append(choice);included.add(id)
+   const cells=destinationSurveyCells({i:column(x),j:row(y)},[],25);
+   const closeEntries=[];
+   // Add only confirmed operating bus stops; the generic corner marker is
+   // not proof that a bus can actually be boarded there.
+   for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
+    const station=transportStops.get(id);
+    if(!station||Math.abs(station.i-column(x))>3||Math.abs(station.j-row(y))>3)continue;
+    const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
+    const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
    }
-   const title=document.createElement('h3');title.textContent='银杏路公交沿线';
-   const choices=[];
-   for(const name of silverBusStops){
-    const stop=transitPlatformPoint(transportStops.get(name),'公交');
-    if(!stop)continue;
-    const id=stop.tile.key?'stop'+stop.tile.key:'bus';
-    if(!included.has(id)){
-     const choice=button(name+'站牌',()=>selectFormalDestination(name+'站牌',[stop.x,stop.y]));
-     const distance=document.createElement('small');distance.textContent='直线 '+mapDistanceTo([stop.x,stop.y]);
-     choice.append(distance);choices.push(choice);
-    }
-    for(const place of stop.tile.lots.filter(q=>q.name&&!q.site&&['education','healthcare','civic','retail'].includes(q.use))){
-     const point=street[place.plotId];
-     if(!point||Math.hypot(point[0]-stop.x,point[1]-stop.y)>700)continue;
-     if(included.has(place.plotId)){
-      const existing=shortcuts.querySelector('[data-shortcut="'+place.plotId+'"]');
-      if(existing)existing.dataset.busSide=name;
-      continue
-     }
-     const choice=button(place.name,()=>selectFormalDestination(place.name,point));
-     choice.dataset.busSide=name;
-     choices.push(choice);
-    }
+   for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
+   const close=nearbyDestinations(closeEntries,[x,y],{
+    resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
+   });
+   for(const {entry,point} of close){
+    const choice=button(entry.name,()=>{
+     const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
+     if(current)selectFormalDestination(entry.name,current);
+     else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
+    });
+    choice.dataset.destination=entry.key;
+    if(entry.busSide)choice.dataset.busSide=entry.busSide;
+    const detail=document.createElement('small');detail.textContent='直线 '+mapDistanceTo(point);choice.append(detail);
+    shortcuts.append(choice)
    }
-   park.after(...(shortcuts.childElementCount?[familiar,shortcuts]:[]),...(choices.length?[title,...choices]:[]));
+   if(!shortcuts.childElementCount){
+    const hint=document.createElement('p');hint.textContent='附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)
+   }
+   const saved=document.createElement('details'),savedLabel=document.createElement('summary');
+   saved.id='destinationSaved';
+   savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);
+   if(book.home){
+    const choice=button('我的住所 · '+book.home.name,()=>{
+     const current=resolveMapAccess(book.home.name,[book.home.x,book.home.y]);
+     if(current)selectFormalDestination(current.name,current.point);
+     else $('tripIntro').textContent='暂未核对到住所入口，请改用地图选点。'
+    });
+    saved.append(choice)
+   }
+   for(const id of new Set([...Object.keys(oldStreet),...favorites])){
+    if(book.home&&id==='home')continue;
+    const choice=destinationShortcut(id);if(choice)saved.append(choice)
+   }
+   $('lines').prepend(familiar,shortcuts,saved);
   }
   if(national){
     const city=nearestSeat(x,y),title=document.createElement('h3');
@@ -4688,7 +4702,8 @@ function openDestinationFinder(shortcut=null){
      }else openTransit({...q,door:q.id},'shuttle')
     })),title,...choices)
   }
-  if(book.home){
+  if(world63OwnerPlay)$('destinationSaved').append(home,park);
+  if(book.home&&!world63OwnerPlay){
     $('lines').append(button('回 '+book.home.name,()=>{
       if(world63OwnerPlay){selectFormalDestination(book.home.name,[book.home.x,book.home.y]);return}
       if($('navigate').checked){$('travel').close();setWaypoint(book.home);return}
