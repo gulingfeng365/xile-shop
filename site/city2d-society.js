@@ -1129,7 +1129,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return ownerEquipmentRead.request();
  }
  const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
-  read:()=>fetch(endpoint,{cache:'no-store',credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}}),
+  read:signal=>fetch(endpoint,{signal,cache:'no-store',credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}}),
+  fallback:()=>{void refreshOwnerEquipment(true)},
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
@@ -1137,15 +1138,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }});
  if(world63OwnerPlay){
+  const suspendOwnerEquipment=()=>{
+   ownerLease.suspend();ownerForeground.cancel();ownerEquipmentLastRead=-Infinity;
+  };
   document.addEventListener('visibilitychange',()=>{
-   ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
+   suspendOwnerEquipment();
    if(document.hidden)return;
-   if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
-    if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
-   });
+   if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake();
    else if(ownerEquipSeen)void refreshOwnerEquipment(true)
   });
-  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
+  window.addEventListener('pagehide',suspendOwnerEquipment);
   window.addEventListener('pageshow',e=>{
    if(e.persisted&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })

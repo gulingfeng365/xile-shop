@@ -67,36 +67,65 @@ export function createOwnerEquipmentLease({now,hidden,leaseMs=45000,storage=()=>
  };
 }
 
-// A visibility renewal for the same in-memory equipped character only. The
-// fresh private HTTPS read does not wait for an unrelated social/ledger reply.
-// It still grants nothing until the authenticated server positively confirms.
-export function createOwnerEquipmentForeground({lease,hidden,read,observed=()=>{}}){
+// Foreground budgets use real elapsed browser time; game time never
+// stretches a spinner or authorizes the old (suspended) equipment lease.
+export const ownerEquipmentHandoffMs=1200;
+export const ownerEquipmentReadLimitMs=4500;
+
+// A visibility renewal for the same in-memory equipped character only. A
+// slow fast-lane read yields to the existing coalesced full read without
+// throwing away a reply that could still finish first.
+export function createOwnerEquipmentForeground({lease,hidden,read,observed=()=>{},fallback=()=>{},
+ schedule=setTimeout,unschedule=clearTimeout}){
  let pending=null;
+ function cancel(){
+  if(!pending)return;
+  const call=pending;pending=null;call.cancelled=true;
+  call.abort.abort();call.finish(false);
+ }
  function wake(){
   if(hidden()||!lease.intended()||!lease.scope())return Promise.resolve(false);
+  if(lease.valid())return Promise.resolve(true);
   const epoch=lease.epoch(),expected=lease.scope();
-  if(pending?.epoch===epoch)return pending.promise;
-  const call={epoch};
-  call.promise=(async()=>{
+  if(pending?.epoch===epoch&&pending.expected===expected)return pending.promise;
+  cancel();
+  const call={epoch,expected,abort:new AbortController(),cancelled:false,fallbackStarted:false};
+  const stopped=new Promise(resolve=>{call.finish=resolve});
+  const current=()=>!hidden()&&epoch===lease.epoch()&&expected===lease.scope()&&lease.intended();
+  const active=()=>pending===call&&!call.abort.signal.aborted&&current();
+  const fallbackOnce=()=>{
+   if(call.cancelled||call.fallbackStarted||!current()||lease.valid())return;
+   call.fallbackStarted=true;fallback()
+  };
+  async function confirm(){
    let response;
-   try{response=await read()}catch{return false}
-   if(hidden()||epoch!==lease.epoch()||expected!==lease.scope())return false;
+   try{response=await read(call.abort.signal)}catch{return false}
+   if(!active())return false;
    if(response?.status===401||response?.status===403){
     lease.revoke();observed(false,response.status);return false
    }
    if(response?.status!==200)return false;
    let result;
    try{result=await response.json()}catch{return false}
-   if(hidden()||epoch!==lease.epoch()||expected!==lease.scope())return false;
+   if(!active())return false;
    if(result?.visualReturnScope!==expected){
     lease.revoke();observed(false,response.status);return false
    }
    const ok=lease.observe(result,epoch);
    observed(ok,response.status);
    return ok
-  })().finally(()=>{if(pending===call)pending=null});
+  }
   pending=call;
+  const handoff=schedule(fallbackOnce,ownerEquipmentHandoffMs);
+  const stop=schedule(()=>{call.abort.abort();call.finish(false)},ownerEquipmentReadLimitMs);
+  call.promise=Promise.race([confirm(),stopped]).then(ok=>{
+   if(!ok)fallbackOnce();
+   return ok
+  }).finally(()=>{
+   unschedule(handoff);unschedule(stop);
+   if(pending===call)pending=null
+  });
   return call.promise
  }
- return {wake};
+ return {wake,cancel};
 }
