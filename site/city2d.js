@@ -243,7 +243,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false)=>!mapEntryPainted||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -3981,7 +3981,7 @@ if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,cam
 function silverApproachContext(control){
  return {world,scope:society?.visualReturnScope(),control,x,y,now:performance.now(),
   valid:!!(world63OwnerPlay&&modal.open&&control?.isConnected&&$('rides').contains(control)&&
-   near()==='bus'&&society?.live()&&!document.hidden&&!paused()&&!path.length&&!indoor()&&!car&&!cab&&!cycleRide&&
+   near()==='bus'&&society?.live()&&society.roadClockPaused()===false&&!document.hidden&&!paused(false,modal)&&!path.length&&!indoor()&&!car&&!cab&&!cycleRide&&
    !passage&&!bridgeRide&&!silverRide&&!coastRide&&!busWait&&!autoTrip&&!inDetention())}
 }
 function silverApproachNotice(text,control,label='步行到银杏 1 路新站位'){
@@ -3993,7 +3993,9 @@ function requestSilverApproach(control){
  if(silverCurbWait.current()?.control===control){
   silverCurbWait.cancel();silverApproachNotice('已取消等待，人物留在原地。',control);return
  }
- if(!silverCurbWait.arm(silverApproachContext(control)))return;
+ if(!silverCurbWait.arm(silverApproachContext(control))){
+  silverApproachNotice('正式世界或旧站位置尚未确认，人物留在原地。',control);return
+ }
  getSilverRightRoute();
  silverApproachNotice('正在核验北街南侧站位。核验通过后自动开始步行，尚未上车。',control,'取消等候站位核验');
  updateSilverApproachWait()
