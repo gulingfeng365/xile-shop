@@ -76,13 +76,46 @@ export function bindLakeReadout(panel,status,control,dataset){
   if(kind!=='shore'&&kind!=='deep'){clear();return}
   if(dataset&&dataset.water!==kind)dataset.water=kind;
   if(panel?.hidden)panel.hidden=false;
-  const label=kind==='shore'?'湖边浅水':trained?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+  const depth=kind==='shore'?'湖边浅水':'湖中深水';
+  const label=returning?depth+' · 辅助回岸中':kind==='shore'?depth:depth+(trained?' · 已具备游泳能力':' · 未确认游泳能力，建议回岸');
   if(status&&status.textContent!==label)status.textContent=label;
   const action=returning?'取消辅助':'辅助回岸';
   if(control&&control.textContent!==action)control.textContent=action;
   if(control&&control.disabled===interactive)control.disabled=!interactive;
  }
  return {clear,update};
+}
+
+// The ordinary map message area is reused without retaining a lake hint
+// across a different surface, camera, background session or normal message.
+export function bindLakeNotice(output,{now=()=>performance.now()}={}){
+ let note=null;
+ function forget(){note=null}
+ function clear(){
+  if(note&&output?.textContent===note.text)output.textContent='';
+  forget()
+ }
+ function show(text,kind){
+  if(!output||!text||!['land','shore','deep'].includes(kind))return;
+  if(output.textContent!==text)output.textContent=text;
+  note={text,kind,until:now()+4200};
+ }
+ function sync(kind,visible){
+  if(!note)return;
+  if(output?.textContent!==note.text){forget();return}
+  if(!visible||kind!==note.kind||now()>=note.until)clear()
+ }
+ return {show,sync,clear,forget}
+}
+
+export function lakeBoundaryNotice(before,after,{trained=false,returning=false}={}){
+ const prior=before?.kind??'land',next=after?.kind??'land';
+ if(prior===next||!['land','shore','deep'].includes(prior))return null;
+ if(next==='land')return '已回到岸上。';
+ if(next==='shore')return returning?'已到浅水区，正在辅助回岸。':'湖边浅水 · 可以直接回岸。';
+ if(next==='deep')return returning?'湖中深水 · 正在辅助回岸。':
+  trained?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力。';
+ return null;
 }
 
 // The backpack reads the same authorized condition as the HUD; worn gear is

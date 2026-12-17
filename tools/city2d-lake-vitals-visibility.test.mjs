@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {bindFootStatus} from '../site/city2d-foot-status.js';
-import {bindLakeReadout,bindSceneCondition,sceneReadoutAllowed} from '../site/city2d-scene-condition.js';
+import {bindLakeReadout,bindLakeNotice,lakeBoundaryNotice,bindSceneCondition,sceneReadoutAllowed} from '../site/city2d-scene-condition.js';
 
 test('lake status clears immediately without touching the sampled footing or a saved return route',()=>{
  const panel={hidden:true},label={textContent:''},control={textContent:'辅助回岸',disabled:true},data={};
@@ -10,7 +10,7 @@ test('lake status clears immediately without touching the sampled footing or a s
  const footing=Object.freeze({kind:'deep'}),route=Object.freeze({trained:false,returning:true,interactive:true});
  lake.update(footing,route);
  assert.equal(data.water,'deep');assert.equal(panel.hidden,false);
- assert.match(label.textContent,/未确认游泳能力/);
+ assert.equal(label.textContent,'湖中深水 · 辅助回岸中');
  assert.equal(control.disabled,false);assert.equal(control.textContent,'取消辅助');
  lake.clear();
  assert.deepEqual(data,{});assert.equal(panel.hidden,true);assert.equal(label.textContent,'');assert.equal(control.disabled,true);
@@ -57,7 +57,7 @@ function assembledHud(){
   return main.slice(a,b)
  }
  const state={scope:'a'.repeat(64),rejected:false,footing:null,stride:{ratio:.7,canRun:true},pace:36,
-  condition:{health:{value:79,max:100},shield:{value:19,max:42},injury:'minor'},resume:0,footingReads:0};
+  condition:{health:{value:79,max:100},shield:{value:19,max:42},injury:'minor'},resume:0,footingReads:0,street:true};
  const hooks=new Map(),page=new Map(),doc={hidden:false,addEventListener:(k,fn)=>hooks.set(k,fn)};
  const amt={textContent:''},healthLabel={hidden:true,querySelector:()=>amt};
  const health={dataset:{vital:'health'},value:0,max:100,parentElement:healthLabel};
@@ -65,22 +65,22 @@ function assembledHud(){
  const lake={hidden:true},lakeText={textContent:''},assist={disabled:true,textContent:''},caption={textContent:''};
  const meter={stored:null,get value(){return this.stored??0},set value(v){this.stored=v},
   hasAttribute:key=>key==='value'&&meter.stored!==null,removeAttribute(){this.stored=null}};
- const foot={hidden:true,firstElementChild:caption,lastElementChild:meter},dataset={};
- const elements={world63Condition:vitals,world63Lake:lake,world63LakeStatus:lakeText,world63LakeAssist:assist,breath:foot};
+ const foot={hidden:true,firstElementChild:caption,lastElementChild:meter},dataset={},status={textContent:''};
+ const elements={world63Condition:vitals,world63Lake:lake,world63LakeStatus:lakeText,world63LakeAssist:assist,breath:foot,status};
  const setup=block('const updateSceneCondition=','// The map tracks walking coordinates only.');
- const status=block('function showLakeStatus(','function steer(');
+ const statusSource=block('function showLakeStatus(','function steer(');
  const lifecycle=block("if(world63ScopedPlay){\n document.addEventListener('visibilitychange'","function revealStreetView");
- const run=new Function('bindSceneCondition','bindLakeReadout','sceneReadoutAllowed','bindFootStatus',
+ const run=new Function('bindSceneCondition','bindLakeReadout','bindLakeNotice','sceneReadoutAllowed','bindFootStatus',
   'E','document','addEventListener','$','canvas',
   'const world63OwnerPlay=true,world63ScopedPlay=true,car=false,cab=null,cycleRide=null,silverRide=null,coastRide=null;\n'+
   'let stride,footPaceThisFrame,sprintedThisFrame,exerting,shoreAssist={point:true};\n'+
   'const society={visualReturnScope:()=>E.scope,sessionRejected:()=>E.rejected,tradeSnapshot:()=>({me:{sceneCondition:E.condition}})};\n'+
-  'const resumeMainFrame=()=>E.resume++,manualLakeFooting=()=>{E.footingReads++;return E.footing},canAssistShore=()=>true,swimTraining=()=>false,paused=()=>false;\n'+
-  setup+status+lifecycle+
+  'const resumeMainFrame=()=>E.resume++,manualLakeFooting=()=>{E.footingReads++;return E.footing},lakeFootingContext=()=>E.street,visualReturn={matches:()=>true},canAssistShore=()=>true,swimTraining=()=>false,paused=()=>false;\n'+
+  setup+statusSource+lifecycle+
   'return {show(camera){stride=E.stride;footPaceThisFrame=E.pace;sprintedThisFrame=exerting=E.sprint;updateWorld63Readouts(camera)},'+
-  'clear:clearSceneReadouts,hasAssist:()=>!!shoreAssist}');
- const hud=run(bindSceneCondition,bindLakeReadout,sceneReadoutAllowed,bindFootStatus,state,doc,(k,fn)=>page.set(k,fn),k=>elements[k],{dataset});
- return {main,state,doc,hooks,page,hud,amt,injury,vitals,foot,lake,lakeText,assist,caption,dataset}
+  'clear:clearSceneReadouts,hasAssist:()=>!!shoreAssist,notify:tellLake}');
+ const hud=run(bindSceneCondition,bindLakeReadout,bindLakeNotice,sceneReadoutAllowed,bindFootStatus,state,doc,(k,fn)=>page.set(k,fn),k=>elements[k],{dataset});
+ return {main,state,doc,hooks,page,hud,amt,injury,vitals,foot,lake,lakeText,assist,caption,dataset,status}
 }
 
 test('assembled receive, water and foot status share visibility and correct foreground values',()=>{
@@ -127,4 +127,52 @@ test('assembled rail camera returns drop both locomotion outputs without samplin
  assert.match(f,/if\(exterior\(\)\)\{\s*updateWorld63Readouts\(true\)/);
  assert.match(f,/stride=society\?\.exert\(sprintedThisFrame\);\s*updateWorld63Readouts\(\)/);
  assert.ok(!a.main.includes('if(waterHere)canvas.dataset.water'),'movement no longer exports a second competing water value');
+});
+
+test('shoreline feedback describes continued assistance and expires instead of resurfacing after a scene change',()=>{
+ let t=100;
+ const node={textContent:'正常地图提示'},note=bindLakeNotice(node,{now:()=>t});
+ const deep={kind:'deep'},shore={kind:'shore'};
+ assert.equal(lakeBoundaryNotice(null,null),null,'resuming on dry land is not an arrival event');
+ assert.equal(lakeBoundaryNotice(shore,shore,{returning:true}),null);
+ const message=lakeBoundaryNotice(deep,shore,{returning:true});
+ assert.equal(message,'已到浅水区，正在辅助回岸。');
+ note.show(message,'shore');
+ note.sync('shore',true);assert.equal(node.textContent,message);
+ note.sync('land',true);assert.equal(node.textContent,'','a shallow-water hint cannot survive an exit');
+ const landed=lakeBoundaryNotice(shore,null,{returning:true});
+ assert.equal(landed,'已回到岸上。');
+ note.show(landed,'land');t+=4100;note.sync('land',true);
+ assert.equal(node.textContent,landed);
+ t+=101;note.sync('land',true);assert.equal(node.textContent,'');
+ note.show('正在辅助回岸。','deep');
+ note.forget();node.textContent='接下来的普通地图状态';
+ note.clear();assert.equal(node.textContent,'接下来的普通地图状态');
+});
+
+test('shoreline feedback clears on background or camera change without clearing an unrelated message',()=>{
+ const a=assembledHud();
+ a.state.footing=Object.freeze({kind:'deep'});
+ a.hud.show();
+ const progress=lakeBoundaryNotice(null,a.state.footing,{returning:true});
+ a.hud.notify(progress);assert.equal(a.status.textContent,progress);
+ a.state.footing=Object.freeze({kind:'shore'});
+ const shallow=lakeBoundaryNotice({kind:'deep'},a.state.footing,{returning:true});
+ a.hud.notify(shallow);a.hud.show();
+ assert.equal(a.lakeText.textContent,'湖边浅水 · 辅助回岸中');
+ assert.equal(a.status.textContent,shallow);
+ a.doc.hidden=true;a.hooks.get('visibilitychange')();
+ assert.equal(a.status.textContent,'');assert.equal(a.lake.hidden,true);
+ assert.equal(a.hud.hasAssist(),true);
+ a.state.footing=null;a.doc.hidden=false;
+ a.hooks.get('visibilitychange')();a.hud.show();
+ assert.equal(a.status.textContent,'','an old hint must not be replayed after foreground resumes on dry land');
+ assert.equal(a.lake.hidden,true);
+ a.state.footing={kind:'shore'};a.hud.notify('湖边浅水。');
+ a.state.street=false;a.hud.show(true);
+ assert.equal(a.status.textContent,'','an exterior camera clears pending lake feedback');
+ a.state.street=true;a.hud.notify('湖边浅水。');
+ a.status.textContent='下一站到了。';
+ a.hud.show(true);assert.equal(a.status.textContent,'下一站到了。');
+ assert.match(a.main,/const message=lakeBoundaryNotice\(waterBefore,waterHere,\{trained:swimTraining\(\),returning:!!shoreAssist\}\);\s*if\(message\)tellLake\(message,waterHere\)/);
 });
