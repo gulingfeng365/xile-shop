@@ -5,8 +5,9 @@ import {readAuthority} from './authority-read.mjs';
 import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
+import {validWorld63} from './world63-boundary.mjs';
 
-const root='/world63-assets/', api='/api/world/society';
+const root='/world63-assets/';
 const frame='/city2d-world-transit-panel.html';
 const sessionCookie='__Host-xile_session=';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
@@ -14,7 +15,7 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
 
-async function authorize(request,env){
+export async function authorizeWorld63(request,env){
  if(!national||env?.SOCIETY!=='enabled'||!env.XILE_DB?.prepare||!env.WORLD_CLOCK?.fetch)
   return unavailable();
  const token=request.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(sessionCookie))?.slice(sessionCookie.length);
@@ -44,8 +45,7 @@ async function readWorldView(env,user,url){
  }
  const {state,version}=await readState(env.XILE_DB);
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
-    state.firms?.length<63*12||
-    !Array.from({length:63*12},(_,i)=>state.firms?.[i]).every((firm,i)=>firm?.city===Math.floor(i/12)&&firm.sector===i%12))
+    !validWorld63(state))
   return unavailable();
  if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player');
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
@@ -63,7 +63,7 @@ async function readWorldView(env,user,url){
  {headers})
 }
 
-export function world63AuthEntry(files){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -71,7 +71,7 @@ export function world63AuthEntry(files){
    if(url.pathname===api){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
-     const user=await authorize(request,env);
+     const user=await authorizeWorld63(request,env);
      return typeof user==='string'?await readWorldView(env,user,url):user
     }catch{return unavailable()}
    }
@@ -82,14 +82,14 @@ export function world63AuthEntry(files){
    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
    if(page||path===frame){
     try{
-     const user=await authorize(request,env);
+     const user=await authorizeWorld63(request,env);
      if(typeof user!=='string')return user;
      await readClock(env)
     }catch{return unavailable()}
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
    const same=url.origin;
-   const connect=page?`${same}${api}`:`${same}/api/world/clock ${same}/api/world/transit`;
+   const connect=page?`${same}${api}${presence?' '+same+presence:''}`:`${same}/api/world/clock ${same}/api/world/transit`;
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src ${page?same+root+frame.slice(1):"'none'"}; frame-ancestors ${path===frame?"'self'":"'none'"}; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    const body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));

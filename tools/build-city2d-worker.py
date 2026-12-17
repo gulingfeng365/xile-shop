@@ -15,10 +15,15 @@ parser.add_argument('--world63-auth-readonly', action='store_true',
                     help='package an isolated, authenticated 63-city surface and its ticket frame')
 parser.add_argument('--world63-play-fixture', action='store_true',
                     help='emit a localhost-only in-memory playable 63-city fixture')
+parser.add_argument('--world63-owner-rollout', action='store_true',
+                    help='emit the namespaced owner-gated 63-city play route; does not deploy')
 args = parser.parse_args()
+if args.world63_owner_rollout and (args.integrated or args.national_route_candidate or args.world63_auth_readonly or args.world63_play_fixture):
+    parser.error('--world63-owner-rollout has its own isolated entry')
+scoped_play = args.world63_play_fixture or args.world63_owner_rollout
 if args.world63_play_fixture and (args.integrated or args.national_route_candidate or args.world63_auth_readonly):
     parser.error('--world63-play-fixture has its own isolated entry')
-namespaced = args.world63_auth_readonly or args.world63_play_fixture
+namespaced = args.world63_auth_readonly or scoped_play
 if args.world63_auth_readonly and (args.integrated or args.national_route_candidate):
     parser.error('--world63-auth-readonly has its own scoped entry')
 integrated = args.integrated
@@ -58,11 +63,13 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         elif name == 'city2d-world-transit-panel.html':
             content = content.replace('data-city2d-transit>', 'data-city2d-transit data-world63-auth-readonly>',1)
-        if args.world63_play_fixture:
-            content = content.replace('?v=w63r1','?v=w63play1')
+        if scoped_play:
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner1')
             if name == 'open-world.html':
-                content = content.replace('data-world63-auth-readonly','data-world63-fixture-play')
-                content = content.replace('全国地图 · 只读，不保存地图内操作','63 城本地试玩 · 数据仅在内存')
+                content = content.replace('data-world63-auth-readonly',
+                                          'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')
+                content = content.replace('全国地图 · 只读，不保存地图内操作',
+                                          '63 城本地试玩 · 数据仅在内存' if args.world63_play_fixture else '63 城 · 受限候选')
             elif name == 'city2d-society.js':
                 content = content.replace("const endpoint='/api/world/society';",
                                           "const endpoint='/api/world/world63/society';",1)
@@ -79,7 +86,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
                     raise ValueError('Presence fixture fetch shape changed')
                 content = content.replace(before,"headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}",1)
             elif name == 'city2d.css':
-                content += '\nbody[data-world63-fixture-play] :is(#streetPhone,#npcOpen,#eyeToggle){display:none!important}\n'
+                content += '\nbody:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#npcOpen,#eyeToggle){display:none!important}\n'
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + MAP_ALIASES.get(name, name.replace('city-lab-', 'city2d-'))] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():
@@ -90,6 +97,10 @@ for asset, encoded in assets.items():
         needed = '/' + specifier.removeprefix('./').removeprefix('/world63-assets/').removeprefix('/')
         if needed.startswith('/city2d') and needed not in assets:
             raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
+if args.world63_owner_rollout:
+    print('const files = '+json.dumps(assets)+';')
+    print("import {world63OwnerEntry} from './world63-owner-entry.mjs'; export default world63OwnerEntry(files);")
+    raise SystemExit(0)
 if args.world63_play_fixture:
     print('const files = '+json.dumps(assets)+';')
     print("import {world63PlayFixture} from './world63-play-fixture.mjs'; export default config => world63PlayFixture(files,config);")

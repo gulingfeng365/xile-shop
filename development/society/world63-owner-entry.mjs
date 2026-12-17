@@ -1,0 +1,54 @@
+// Owner-gated release candidate only. No fixture login, bootstrap, migration,
+// legacy API alias, remote fallback, Cron, or new-player write path.
+import worker from './worker.mjs';
+import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
+import {readAuthority} from './authority-read.mjs';
+import {readState} from './storage.mjs';
+import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+
+const api='/api/world/world63/society', presence=api+'/presence';
+const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
+const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
+const missing=()=>reply('未开放。',404);
+const unavailable=()=>reply('正式共享世界暂不可用。',503);
+
+async function requireInitialized(env,user){
+ const authority=await readAuthority(env,user);
+ if(!authority.ok){
+  if(authority.code==='world-not-initialized')return reply('全国世界尚未建立，未写入数据。',409);
+  return unavailable()
+ }
+ if(authority.clock.paused)return reply('世界时钟已暂停。',409);
+ const {state,version}=await readState(env.XILE_DB);
+ if(version!==authority.world.version||state?.now!==authority.world.processedMs||!validWorld63(state))return unavailable();
+ if(!Object.hasOwn(state.people??{},user))return reply('新角色尚未建立，未写入数据。',409);
+}
+
+export function world63OwnerEntry(files){
+ const read=world63AuthEntry(files,{api,presence});
+ return {
+  async fetch(request,env){
+   // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
+   if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
+   const url=new URL(request.url);
+   const isApi=url.pathname===api,isPresence=url.pathname===presence;
+   if(!isApi&&!isPresence)return read.fetch(request,env);
+   if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
+   if(isApi&&request.method==='GET')return read.fetch(request,env);
+   if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
+   if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
+    return reply('请在本站的全国地图操作。',403);
+   try{
+    const user=await authorizeWorld63(request,env);
+    if(typeof user!=='string')return user;
+    const unavailableWrite=await requireInitialized(env,user);
+    if(unavailableWrite)return unavailableWrite;
+    // Transform path only, retain original Origin, Cookie, body and method.
+    url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
+    return worker.fetch(new Request(url,request),{
+     SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,[existingWorld63]:true
+    })
+   }catch{return unavailable()}
+  }
+ }
+}

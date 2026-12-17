@@ -1,3 +1,4 @@
+import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
@@ -52,6 +53,8 @@ export async function processWorld(env,user=null,command=null,focus){
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
   const {now,paused,calendar}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
+  if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
+   throw new RuleError('全国世界或角色尚未建立，未写入数据');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
@@ -236,6 +239,7 @@ export default {
      try{
       head=await env.XILE_DB.prepare("SELECT json_extract(body,'$.now') AS world_ms FROM society_world WHERE singleton=1").first();
      }catch(cause){throw new Error('state',{cause})}
+     if(env[existingWorld63]&&!head)throw new RuleError('全国世界尚未建立，未写入位置');
      if(head&&(!Number.isSafeInteger(head.world_ms)||head.world_ms>clock.now))throw new Error('clock behind persisted world');
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
