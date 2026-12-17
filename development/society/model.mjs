@@ -341,7 +341,7 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,flightDispatchReceipt=null){
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -386,7 +386,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else switch(a.type){
  case "enterprise":[delta,message]=enterprise(s,id,p,a,spot,check);break
  case 'develop':[delta,message]=develop(s,a,spot,check);break
- case 'flight':[delta,message]=dispatchFlight(s,p,a,spot,check);break
+ case 'flight':[delta,message]=dispatchFlight(s,p,a,spot,check,{clock:authorityClock,formal:formalWorld63,proof:flightDispatchReceipt});break
  case 'reportIn':case 'dutyPay':case 'cancelDuty':
   [delta,message]=publicShift(s,p,id,a,check,period);break
  case 'lease':{

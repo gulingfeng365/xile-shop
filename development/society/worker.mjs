@@ -144,7 +144,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const formalEmployee=env[existingWorld63]===true&&command.type==='pay'?s.people[user]:null;
     const formalBefore= formalEmployee?.work?{firm:formalEmployee.firm,role:formalEmployee.role,
      done:formalEmployee.work.done,elapsed:formalEmployee.work.elapsed,escrow:formalEmployee.work.escrow}:null;
-    let railBoardReceipt=null;
+    let railBoardReceipt=null,flightDispatchReceipt=null;
     if(command.type==='railLife'&&command.op==='legacyArrive'){
      const saved=s.people[user]?.railJourney;
      if(env[existingWorld63]===true&&saved&&!saved.motionProtocol&&saved.line===command.line&&
@@ -158,7 +158,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    if(env[existingWorld63]===true&&command.type==='flight'&&command.op==='arrive'&&
+       s.people[user]?.flight?.id===command.journey&&typeof command.journey==='string'){
+     flightDispatchReceipt=await query(`SELECT request_id,command,world_ms,delta FROM society_receipts
+       WHERE actor=? AND request_id=? AND version<=?`,user,command.journey,row.version).first();
+    }
+    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,
+      env[existingWorld63]===true,flightDispatchReceipt);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not

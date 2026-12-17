@@ -7,6 +7,7 @@ import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
 import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
+import {flightPending} from '../../site/city2d-aviation.js';
 
 const second=50000;
 const trains=connections.filter(q=>q.mode==='高铁'||q.mode==='普通铁路');
@@ -99,6 +100,7 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   return [-10,'随身烟草 +5']
  }
  if(a.op==='board'){
+  check(!p.flight?.motionProtocol,'请先完成民用航行到站确认');
   check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
   check(!railInProgress(p.railJourney,s.now,clock),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
@@ -247,7 +249,7 @@ export function metro2Action(s,p,a,spot,check,clock=null){
   return [0,'已到 '+journey.to+'，可从站厅出站。'];
  }
  check(a.op==='board'&&metro2Link(a.from,a.to),'这段地铁尚未通车');
- check(!p.ride&&!p.tram&&!railInProgress(p.railJourney,s.now,clock)&&!(p.flight?.until>s.now),'已有其他行程');
+ check(!p.ride&&!p.tram&&!railInProgress(p.railJourney,s.now,clock)&&!flightPending(p.flight,s.now),'已有其他行程');
  check(!journey||journey.generation!==generation,'请先结束上次地铁行程');
  const service=metro2Sample(scheduledNow);
  check(service&&service.id===a.service&&service.from===a.from&&service.docked&&service.doors>=0.8,'下一班尚未停稳开门');

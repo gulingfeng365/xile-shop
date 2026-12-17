@@ -4,7 +4,7 @@ import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legac
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
-import {aircraft,confirmedFlight,flightPlan,pilot} from './city2d-aviation.js';
+import {aircraft,civilAirPassage,confirmedFlight,flightPlan,pilot} from './city2d-aviation.js';
 import {travelKm} from './city2d-nation.js';
 import {national,kilometres,kmh} from './city2d-grid.js';
 import {distanceScene,consist} from './city2d-terminal.js';
@@ -629,12 +629,26 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   aircraft.forEach((spec,i)=>add(model,'option',spec.name).value=i);
   const info=add(box,'p',''),status=add(box,'small','');
   const preview=()=>{
-   const spec=aircraft[+model.value],q=flightPlan(origin.city,+dest.value,+model.value);
-   info.textContent=q.line.km.toFixed(1)+' 公里 · 约 '+q.line.seconds+' 秒 · '+
+   const spec=aircraft[+model.value],q=flightPlan(origin.city,+dest.value,+model.value,{civilDualPhase:formalVehicles});
+   if(!spec||!q){info.textContent='暂无可用航线。';return}
+   const seconds=Math.ceil(q.line.seconds);
+   const eta=seconds>=3600?Math.floor(seconds/3600)+' 小时 '+Math.ceil(seconds%3600/60)+' 分':seconds>=60?Math.ceil(seconds/60)+' 分':seconds+' 秒';
+   info.textContent=q.line.km.toFixed(1)+' 公里 · 约 '+eta+' · '+
     (spec.fee?spec.fee+' 元':spec.branch===1?'驻军值勤 · 5 体力':'消防值勤 · 5 体力');
    draw('航空',spec.color,null,null,+model.value)
   };
   dest.onchange=model.onchange=preview;preview();
+  const known=railRecord?.(),saved=known?.flight;
+  if(formalVehicles&&civilAirPassage(saved,known?.generation)?.from===origin.name){
+   btn(box,'继续已确认的民用航行',()=>{
+    if(trip||pendingFlight||!atAirportGate(origin.name)||!departureReady())return;
+    const me=railRecord?.(),f=me?.flight,plan=civilAirPassage(f,me?.generation),t=clock();
+    if(!plan||f.id!==saved.id||plan.from!==origin.name||!Number.isFinite(t)||t<f.departMotion)return;
+    const leg={...plan,civilAuthorization:{id:f.id,generation:f.generation,
+     departMotion:f.departMotion,arriveMotion:f.arriveMotion}};
+    approvedFlights.add(leg);trip=[leg];ride();
+   });
+  }
   const go=btn(box,'申请起飞',async()=>{
    if(pendingFlight||ordinaryPending||trip)return;
    if(!departureReady()||!atAirportGate(origin.name)||
@@ -658,7 +672,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  }
  function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
-  const railTrip=verified?.me?.railJourney;
+  const railTrip=verified?.me?.railJourney,civilTrip=leg.civilAuthorization;
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
      (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))||
      (line.mode==='普通铁路'&&!confirmedOrdinary.has(leg)&&!railTrip)||
@@ -672,7 +686,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   boarding=null;
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';
-  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
+  let start=civilTrip?civilTrip.departMotion:metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
   const paintRailPosition=()=>{
    if(!route||railRatio===null)return;
    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
@@ -894,6 +908,17 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
     if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
    }
+   if(civilTrip){
+    const arrived=r=>r?.id===civilTrip.id&&r.generation===civilTrip.generation&&r.destination===leg.toCity&&
+     r.arriveMotion===civilTrip.arriveMotion;
+    const record=railRecord?.();
+    const reply=arrived(record?.civilAirArrival)?{me:record}:await flight({type:'flight',op:'arrive',
+     journey:civilTrip.id,destination:leg.toCity}).catch(()=>null);
+    if(!arrived(reply?.me?.civilAirArrival)){
+     if(phase)phase.textContent=reply?.error||'仍在核对民用到站，请稍候。';
+     setTimeout(()=>{finishing=false},1000);return
+    }
+   }
    if(journey){
     await journey;
     if(boarded){
@@ -956,7 +981,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     lastFlight=t;
     progress.value=progress.max*Math.max(0,1-s.remaining/line.km);
     phase.textContent=(s.auto?'自动':'手动')+' · '+s.phase+' · 航向 '+s.course+'° / 目标 '+s.bearing+'° · '+s.remaining.toFixed(1)+' km · '+s.speed+' km/h · '+s.altitude+' m'+(s.remaining<2&&s.altitude>400?' · 请下降':'');
-    if(landed&&t-start>=progress.max)next();
+    if(landed&&(civilTrip?t>=civilTrip.arriveMotion&&departureReady():t-start>=progress.max))next();
     return
    }
    if(progress.value>=progress.max){if(!railTrip||departureReady())next();return}

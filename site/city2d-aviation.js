@@ -19,27 +19,77 @@ export function airPoint(city,model){
  const {i,j}=terminalFor(city,'航空');
  return project(i*840+640,originY(j)+streetInset(j)+105)
 }
-export function flightPlan(origin,destination,model){
+export function flightPlan(origin,destination,model,{civilDualPhase=false}={}){
  if(!national||![origin,destination,model].every(Number.isInteger)||origin===destination)return;
  const a=terminalFor(origin,'航空'),b=terminalFor(destination,'航空'),spec=aircraft[model];
  if(!a||!b||!spec)return;
  const [x,y]=airPoint(origin,model),[u,v]=airPoint(destination,model);
- const km=Math.hypot(x-u,y-v),seconds=Math.ceil((300+3600*km/spec.speed)/50);
+ const km=Math.hypot(x-u,y-v),worldSeconds=300+3600*km/spec.speed;
+ const civil=civilDualPhase===true&&model===0,denominator=civil?1.5:50;
+ const durationMs=civil?Math.ceil(worldSeconds*1000/denominator):null;
+ const seconds=civil?durationMs/1000:Math.ceil(worldSeconds/denominator);
  return {fromCity:origin,toCity:destination,from:a.name,to:b.name,gate:'metro-'+blockKey(a.i,a.j)+':1',
-  line:{mode:'航空',name:spec.name,color:spec.color,model,km,seconds}}
+  line:{mode:'航空',name:spec.name,color:spec.color,model,km,seconds,...(civil?{motionRate:denominator,durationMs}:{})}}
 }
+export const civilAirMotionProtocol='world63-dual-phase-v1';
+const ms=n=>Number.isSafeInteger(n)&&n>=0;
+const requestId=id=>typeof id==='string'&&/^[-a-zA-Z0-9]{8,64}$/.test(id);
+const civilClock=c=>c?.protocol===civilAirMotionProtocol&&ms(c.motionMs)&&ms(c.worldMs)&&
+ c.paused===false&&c.rate===1.5&&ms(c.revision);
+export function civilAirPassage(issued,generation){
+ if(issued?.motionProtocol!==civilAirMotionProtocol||issued.model!==0||!requestId(issued.id)||
+  !ms(generation)||generation===0||issued.generation!==generation||
+  ![issued.dispatchedAt,issued.until,issued.departMotion,issued.arriveMotion].every(ms))return null;
+ const plan=flightPlan(issued.origin,issued.destination,issued.model,{civilDualPhase:true});
+ return plan&&issued.arriveMotion-issued.departMotion===plan.line.durationMs&&
+  issued.until-issued.dispatchedAt===Math.ceil(plan.line.durationMs*1.5)?plan:null;
+}
+// Existing legacy or special-duty flights retain their exact saved deadline.
+// A new civil dispatch stays reserved until its verified arrival is recorded.
+export const flightPending=(f,now)=>!!f&&(Object.hasOwn(f,'motionProtocol')||f.until>now);
+
 // Only the current player's confirmed server dispatch may open a national flight scene.
-export function confirmedFlight(reply,command){
+export function confirmedFlight(reply,command,{allowElapsed=false}={}){
  const issued=reply?.me?.flight;
- if(!issued||reply.error||!Number.isFinite(reply.now)||!Number.isFinite(issued.until)||issued.until<=reply.now||
-    issued.origin!==command.origin||issued.destination!==command.destination||issued.model!==command.model)return null;
+ if(!issued||reply.error||!ms(reply.now)||issued.origin!==command.origin||
+    issued.destination!==command.destination||issued.model!==command.model)return null;
+ if(Object.hasOwn(issued,'motionProtocol')){
+  const plan=civilAirPassage(issued,reply.me.generation),clock=reply.trafficClock;
+  if(!plan||!civilClock(clock)||clock.worldMs!==reply.now||
+   clock.motionMs<issued.departMotion||!allowElapsed&&clock.motionMs>=issued.arriveMotion||
+   command.request&&command.request!==issued.id)return null;
+  return {...plan,civilAuthorization:{id:issued.id,generation:issued.generation,
+   departMotion:issued.departMotion,arriveMotion:issued.arriveMotion}};
+ }
+ if(!ms(issued.until)||issued.until<=reply.now)return null;
  return flightPlan(issued.origin,issued.destination,issued.model)||null
 }
-export function dispatchFlight(s,p,a,spot,check){
+function acceptedCivilDispatch(f,proof){
+ if(proof?.request_id!==f.id||proof.world_ms!==f.dispatchedAt||proof.delta!==-aircraft[0].fee)return false;
+ let stored;
+ try{stored=JSON.parse(proof.command)}catch{return false}
+ return stored?.type==='flight'&&(stored.op===undefined||stored.op==='dispatch')&&stored.request===f.id&&
+  stored.model===0&&stored.origin===f.origin&&stored.destination===f.destination;
+}
+export function dispatchFlight(s,p,a,spot,check,{clock,formal,proof}={}){
+ if(a.op==='arrive'){
+  const f=p.flight;
+  check(formal&&civilClock(clock)&&clock.worldMs===s.now&&civilAirPassage(f,p.generation)&&
+    a.journey===f.id&&a.destination===f.destination,'未找到本人已确认的民用航行');
+  check(acceptedCivilDispatch(f,proof),'未核对到原民用起飞付款记录');
+  check(clock.motionMs>=f.arriveMotion,'民用航行尚未到达最早落地时间');
+  p.civilAirArrival={id:f.id,generation:f.generation,origin:f.origin,destination:f.destination,at:s.now,arriveMotion:f.arriveMotion};
+  delete p.flight;
+  return [0,'民用航行已完成到站确认']
+ }
+ check(a.op===undefined||a.op==='dispatch','未知飞行操作');
  const plan=flightPlan(a.origin,a.destination,a.model);
  check(plan&&spot?.room===plan.gate&&Math.hypot(spot.x-flightGate.x,spot.y-flightGate.y)<flightGate.radius,'请走到出发机场登机口');
  check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
- check(!p.tram&&!p.ride&&!(p.flight?.until>s.now),'已有行程');
+ check(!p.tram&&!p.ride&&!flightPending(p.flight,s.now),'已有行程');
+ const civil=formal===true&&a.model===0&&clock?.protocol===civilAirMotionProtocol;
+ if(civil)check(civilClock(clock)&&clock.worldMs===s.now&&requestId(a.request)&&
+  ms(p.generation)&&p.generation>0&&!p.railJourney,'尚未核对民用航行时钟或其他行程');
  const spec=aircraft[a.model];
  if(spec.branch!=null){
   check(p.unit?.branch===spec.branch&&p.assignment,'请先在所属部门报到值勤');
@@ -48,7 +98,13 @@ export function dispatchFlight(s,p,a,spot,check){
  }
  const cost=spec.fee||0;
  s.treasury+=cost;
- p.flight={origin:a.origin,destination:a.destination,model:a.model,until:s.now+plan.line.seconds*50000};
+ if(civil){
+  const {durationMs}=flightPlan(a.origin,a.destination,0,{civilDualPhase:true}).line;
+  const arriveMotion=clock.motionMs+durationMs,until=s.now+Math.ceil(durationMs*1.5);
+  check(ms(arriveMotion)&&ms(until),'航行时间超出范围');
+  p.flight={origin:a.origin,destination:a.destination,model:0,until,motionProtocol:civilAirMotionProtocol,
+   id:a.request,generation:p.generation,dispatchedAt:s.now,departMotion:clock.motionMs,arriveMotion};
+ }else p.flight={origin:a.origin,destination:a.destination,model:a.model,until:s.now+plan.line.seconds*50000};
  return [-cost,spec.name+' · '+plan.from+' → '+plan.to]
 }
 
@@ -56,6 +112,7 @@ export function dispatchFlight(s,p,a,spot,check){
 // Manual detours consume extra world time. Autopilot rejoins from here.
 export function pilot(leg){
  const {model,km,seconds}=leg.line,spec=aircraft[model]??{speed:720};
+ const rate=leg.line.motionRate??50;
  const rotor=model<3,coords=name=>airPoint(leg[name+'City'],model);
  const [x,y]=coords('from'),[u,v]=coords('to');
  let departure=rotor?3:0,approach=rotor?3:0;
@@ -77,10 +134,10 @@ export function pilot(leg){
   state.bank*=Math.exp(-dt*1.4);
   if(state.auto)state.altitude=Math.max(300,state.altitude-300*dt);
   if(state.auto&&state.remaining)state.heading=Math.atan2(-state.dy,-state.dx);
-  // All speeds use the same 50x world clock, even during hover.
+  // Only new civil dispatches use the formal 1.5x physical-time plan.
   const hold=Math.min(dt,departure);
   dt-=hold;departure-=hold;
-  const velocity=state.hover?state.creep*50/3600:Math.hypot(x-u,y-v)/Math.max(1,seconds-(rotor?6:0))*state.throttle;
+  const velocity=state.hover?state.creep*rate/3600:Math.hypot(x-u,y-v)/Math.max(1,seconds-(rotor?6:0))*state.throttle;
   const length=dt*velocity;
   // A manual approach must cross the landing radius. Large frame deltas
   // cannot hop across it or capture a craft that is flying away.
@@ -99,7 +156,7 @@ export function pilot(leg){
   }
   state.remaining=Math.hypot(state.dx,state.dy);
   state.local=rotor&&(departure>0||state.hover||!state.remaining);
-  state.speed=departure>0||!state.remaining?0:state.hover?+state.creep.toFixed(1):Math.round(velocity*3600/50);
+  state.speed=departure>0||!state.remaining?0:state.hover?+state.creep.toFixed(1):Math.round(velocity*3600/rate);
   state.phase=departure>0?'垂直起飞':state.hover?state.creep?'低速巡视':'悬停':rotor&&!state.remaining?'降落':'巡航';
   state.bearing=Math.round((Math.atan2(-state.dy,-state.dx)*180/Math.PI+450)%360);
   state.course=Math.round((state.heading*180/Math.PI+450)%360);
