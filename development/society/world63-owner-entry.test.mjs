@@ -84,6 +84,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const state=create(start);
   act(state,owner.id,{type:'shop',firm:6,price:18}); // actor shape prepared by fixture, not by GET
   delete state.people[owner.id].bag['6'];
+  state.people[owner.id].farmTrial={startedAt:start-100,readyAt:start+719900,site:'plot-ginkgo-1440'};
   db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
   db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(owner.id,JSON.stringify(state.people[owner.id]));
   for(const migration of ['nutrition','practice-rounds'])
@@ -100,6 +101,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(before.account,null);
   assert.ok(!before.me);
   assert.equal(before.communications,undefined);
+  assert.equal(before.officialFarm,undefined);
   assert.equal((await req(api,{token:fresh.token,body:purchase})).status,409);
   assert.equal((await req(pos,{token:fresh.token,body:point})).status,409);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
@@ -110,6 +112,12 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
+  const crop=await (await req(api+'?uid='+fresh.id)).json();
+  assert.deepEqual(crop.officialFarm,{source:'official-farm-read',status:'recorded',worldMs:start,paused:true,
+   plot:{startedAt:start-100,readyAt:start+719900},site:'plot-ginkgo-1440'});
+  assert.equal(crop.farmTrial,undefined);
+  assert.equal(crop.me.farmTrial,undefined);
+  assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   assert.equal(snapshot.officialBackpackAvailable,true);
   const inventory=await (await req(bag+'?uid='+fresh.id)).json();
   assert.deepEqual(inventory,{source:'official-owned-sku',access:'read-only',items:[{id:'apple',name:'苹果',quantity:3}],truncated:false});
@@ -122,6 +130,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const ready=await (await req(api)).json();
   assert.equal(ready.communications,true);
   assert.equal(ready.readOnly,true);
+  assert.equal((await req(api,{body:{type:'farmTrial',site:'plot-ginkgo-1440',op:'harvest',request:'test-official-farm'}})).status,409);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const oldSampler=env.WORLD_CLOCK.fetch;
   let samples=0;

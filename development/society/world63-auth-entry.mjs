@@ -6,6 +6,7 @@ import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
 import {validWorld63} from './world63-boundary.mjs';
+import {readOfficialFarm} from './world63-farm-read.mjs';
 
 const root='/world63-assets/';
 const frame='/city2d-world-transit-panel.html';
@@ -38,7 +39,7 @@ async function readAdmission(env,user,reason){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead){
  const authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):unavailable();
@@ -58,12 +59,14 @@ async function readWorldView(env,user,url,ownerCommunications,backpack){
  const ledger=(await env.XILE_DB.prepare(`SELECT delta,world_ms FROM society_receipts
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
   .bind(user,version).all()).results;
+ const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
  return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
+  ...(crop?{officialFarm:crop}:{}),
   worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
  {headers})
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -72,7 +75,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';
