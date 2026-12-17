@@ -1,3 +1,5 @@
+import {permissionReviewOps,permissionReview} from './permission-review.mjs';
+
 // Each source is counted once. A copied order is not separate corroboration.
 const sources={
  '签发文件':'命令','原始指令':'命令','补发文件':'命令',
@@ -17,9 +19,11 @@ export function findings(c){
 export function addProof(c,note){
  if(!c.proof.includes(note))c.proof.push(note)
 }
-export const actions=['withdrawOrder','insist','supplyFile','recuse','correction','standDown'];
+export const actions=['withdrawOrder','insist','supplyFile','recuse','correction','standDown',...permissionReviewOps];
 export function intervene(s,id,a,check,log){
  const c=s.cases.find(k=>k.id===a.caseId&&!k.result);check(c);
+ if(permissionReviewOps.includes(a.type))
+  return permissionReview(s,c,id,a,check,type=>intervene(s,id,{type,caseId:c.id},check,log));
  const f=s.firms[c.target],p=s.people[id],job=s.firms[p.firm];
  if(a.type==='correction'){
   check(c.published&&!c.corrected&&job?.city===f.city&&job.sector===11&&c.press);

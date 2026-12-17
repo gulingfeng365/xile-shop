@@ -907,8 +907,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!cases.length)el(body,'p','暂无可查看的案件。可在企业页投诉，获任命的本城主管可下令调查。');
    for(const c of cases){
     const box=card('第 '+c.id+' 号 · '+c.target,c.result||((c.formal?'书面':'口头')+'指令 · '+c.units+' 人 · '+(c.reply||'等待回应')));
+    const info={caseId:c.id},request=c.permissionReview;
+    if(request){
+     const state={pending:'已申请核对权属，待核卷或证言',
+      witnessed:request.confirmedBy==='scene-witness'?'已提交现场证言，等候原签发人':'经办人已核卷，等候原签发人',
+      withdrawn:'已撤回原指令，保留案卷',lifted:'已提前解封，案件复核继续',
+      declined:'原指令不变，仍可按原程序申诉',closed:'已转入原案件程序，未作单独调解决定'}[request.status];
+     if(state)el(box,'p',state);
+     if(request.canRequest)action(box,'申请先核对权属和执行范围','permissionReviewRequest',info);
+     if(request.canAttest)action(box,'核对在案权属与原指令','permissionReviewAttest',{...info,reviewAt:request.at});
+     if(request.canResolve){
+      const decision={...info,reviewAt:request.at,motion:request.motion};
+      action(box,request.motion==='standDown'?'同意提前解封，保留复核':'撤回指令，保留记录','permissionReviewResolve',{...decision,choice:'accept'});
+      action(box,'维持现有程序','permissionReviewResolve',{...decision,choice:'decline'});
+     }
+    }
     if(c.result)continue;
-    const info={caseId:c.id};
     for(const n of c.witnesses)action(box,'请'+resident(Math.floor(n/5),n%5).name+'作证','witness',{...info,resident:n});
     if(c.proof.length)el(box,'p',c.proof.join('、'));
     el(box,'small','公务车 '+c.vehicles+' 辆'+(c.due?' · '+(c.due-data.tick)+' 班后复核':'')+(c.lifted?' · 已提前复工':''));

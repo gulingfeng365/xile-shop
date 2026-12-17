@@ -46,6 +46,7 @@ import {serviceActions,advanceServices,unitsView,perform,publicShift} from './se
 import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from './weather.mjs';
 import {conversations,converse,network} from './neighbors.mjs';
 import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
+import {permissionReviewView,recordPermissionWitness} from './permission-review.mjs';
 import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce.mjs';
 import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
@@ -661,7 +662,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null){
    check(c.executed&&(target.owner===id||local&&current.sector===2||c.press&&local&&current.sector===11));
    const n=a.resident;
    check(Number.isInteger(n)&&Math.floor(n/5)===c.target&&p.friends?.[n]?.trust>=2&&c.witnesses?.includes(n),'需现场目击且与你熟悉的员工');
-   evidence(c,'目击证言');message='已提交现场员工证言'
+   evidence(c,'目击证言');recordPermissionWitness(s,c,id,n);message='已提交现场员工证言'
   }else if(a.type==='reply'){
    check(c.agent===id&&!c.reply&&['执行','要求补件','拒绝','举报','通知老板','联系记者'].includes(a.choice));
    respond(c,a.choice)
@@ -713,7 +714,9 @@ export function view(s,id,focus){
   const agent=c.agent===id,boss=c.boss===id,owner=target.owner===id&&(c.warned||c.executed),
    media=local&&workplace.sector===11&&c.press,audit=local&&workplace.sector===2&&me.role===3;
   if(!(agent||boss||owner||media||audit||c.published||c.result||c.complainant===id))continue;
+  const permissionReview=permissionReviewView(s,c,id);
   cases.push({...redacted(c,agent,boss,audit,media),id:c.id,target:target.name,
+   ...(permissionReview?{permissionReview}:{}),
    witnesses:!c.result&&(owner||audit||media)?(c.witnesses||[]).filter(n=>me.friends?.[n]?.trust>=2):[],agent,boss,owner,media,audit,units:c.units,formal:c.formal,
    proof:agent||boss||audit?c.proof:[],reply:agent||audit?(c.reply||''):c.reply?'已处理':'',appeal:c.appeal,published:c.published,result:c.result})
  }
