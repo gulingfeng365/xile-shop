@@ -1335,7 +1335,7 @@ function draw(t){
    if(p.encounter)seenCases.add(p.encounter.number);
    if(other)scenes.push({...other,avatar:p.avatar})
   }
-  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor):[];
+  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),streetTime,hour(),floor,society?.sceneLightHour()):[];
   if(crowd.length&&companyList.length){
    const lot=world.venues.get(here());
    if(lot.sector!=null&&!lot.tower){

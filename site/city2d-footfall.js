@@ -80,47 +80,49 @@ function plan(tile){
    const lot=tile.lots[right+(bottom?2:0)];
    const front=lot?.name||(core?['小院','超市','学校','银行'][s]:'街角小店');
    const stop=station?.name||tile.stops['stop'+tile.key]?.[2]||'街口';
+   const length=hi-lo,speed=23+(i+j+10000+s*5)%13,reserved=[0];
+   // Reserve enough time for the maximum approved social delay (45s)
+   // before the next resident uses this narrow common walking lane.
+   for(let n=0;n<count;n++)
+    reserved.push(reserved[n]+Math.ceil((length-2*(5+n*11)+2*gap)/speed)+47);
+   const group=reserved[count],stagger=((i*7+j*13+s*17)%29+29)%29;
+   // Most quiet strips have conventional morning/evening errands. Dense
+   // strips start early enough that their last guest returns before midnight.
+   const morning=Math.max(0,Math.min(420+stagger,1700-2*group-18-stagger));
+   const evening=morning+group+18;
    for(let n=0;n<count;n++){
     const slot=s*16+n,p=visitor('walk-'+city+'-'+i+'-'+j+'-'+slot);
-    people[slot]={p,x:tile.x+lo,y:tile.y+y,length:hi-lo,n,count,gap,
-     names:right?[stop,front]:[front,stop],speed:23+(i+j+10000+s*5)%13,
-     offset:((i*7+j*13+s*17)%29)/29+(n+((p.seed>>>3)%61-30)/100)/count}
+    people[slot]={p,x:tile.x+lo,y:tile.y+y,length,n,count,gap,
+     names:right?[stop,front]:[front,stop],speed,out:morning+reserved[n],back:evening+reserved[n]}
    }
   }
  }
  lanes.set(tile,people);return people
 }
 function sample(lane,now,note,delay){
- const {p,x,y,length,n,count,names,speed,offset,gap}=lane;
+ const {p,x,y,length,n,count,names,speed,out,back,gap}=lane;
  const clock=(now-delay)/50000;
- // Stagger shift boundaries and footsteps. Keep a shared base speed so
- // faster walkers cannot continuously pass through slower ones.
  const hour=((clock/72+8+(p.seed%53-26)/60)%24+24)%24;
  const peak=hour>=7&&hour<10||hour>=16&&hour<20||hour>=11.5&&hour<13.5;
  const density=peak?1:hour<5?.13:hour<7||hour>=22?.36:.72;
  if(n>=Math.ceil(count*density)&&!(note?.end>now))return;
- // The lane is a frontage, not the resident's home or actual workplace.
- // Each visitor handles a specific errand, then returns to the other end.
- // Couriers make more rounds than a visit for writing or sketching.
- const rounds=p.job==='快递员'||p.job==='外卖员'?6:p.seed%3+1;
- const period=1728/rounds;
- const local=((clock+576)%period+period)%period;
- const stagger=offset-Math.floor(offset);
- const out=rounds===1?432+stagger*650:stagger*period*.38;
- const back=out+(rounds===1?95+p.seed%204:period*(.24+p.seed%21/100));
+ // Distinct stops within the obstacle-free strip: the reserved walk lane
+ // stays clear of people waiting at the two terminal sides.
+ const inset=5+n*11,start=x+inset,end=x+length-inset;
+ const period=1728,local=((clock+576)%period+period)%period;
  const visiting=local>=out&&local<back;
  const elapsed=visiting?local-out:local>=back?local-back:local+period-back;
  const east=visiting===!!(p.seed&1),dir=east?1:-1;
- // Stagger terminal positions across two rows, staying inside the same
- // obstacle-checked strip. Return travel starts exactly where arrival ended.
- const inset=7+Math.floor(n/2)*Math.min(17,(length*.41-7)/Math.max(1,Math.floor(count/2)));
- const start=x+inset,end=x+length-inset,span=end-start;
- const u=Math.min(1,elapsed*speed/span),atEnd=u===1,paused=note?.until>now;
- const feet=y+gap*(n%2),dest=names[+east],door=[east?end:start,feet];
+ const finish=east?end:start,begin=east?start:end,span=end-start;
+ const total=2*gap+span,d=Math.min(total,elapsed*speed);
+ const atEnd=d===total,paused=note?.until>now,feet=y+gap;
+ const u=begin+dir*Math.max(0,Math.min(span,d-gap));
+ const v=y+(d<gap?gap-d:Math.max(0,d-gap-span));
+ const dest=names[+east],door=[finish,feet];
  const task=frontage[p.seed%jobs.length][+(local>=back)];
  const activity=paused?note.label:visiting?(atEnd?p.errand:'前往'+dest):atEnd?task:'返程';
- return {...p,x:east?start+span*u:end-span*u,y:feet,dir,room:'street',door,entrance:'street',
-  step:atEnd||paused?0:Math.sin(elapsed*10)*2.4,remaining:Math.ceil((1-u)*span/speed),destination:dest,
+ return {...p,x:u,y:v,dir,room:'street',door,entrance:'street',
+  step:atEnd||paused?0:Math.sin(elapsed*10)*2.4,remaining:Math.ceil((total-d)/speed),destination:dest,
   hobby:paused?note.hobby:undefined,activity,greeting:atEnd||paused?'我在'+dest+'附近'+activity+'。':visiting?'我去'+dest+'附近'+p.errand+'。':'事情办完了，我正往'+dest+'走。'}
 }
 export function passers(tile,now,notes,delayAt,out){
