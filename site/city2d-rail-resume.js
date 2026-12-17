@@ -15,6 +15,22 @@ export function railwayElapsed(journey,motion){
  return Math.min(journey.arriveMotion-journey.departMotion,motion-journey.departMotion)
 }
 
+// Camera commands do not board, alter the ride clock, or move the passenger.
+export function railCameraControls({inside,setInside,repaint}){
+ return {
+  follow(change){
+   if(inside())setInside(false);
+   change?.();
+   repaint();
+  },
+  toggle(){
+   setInside(!inside());
+   repaint();
+  },
+  label:()=>inside()?'车外跟车':'回车厢'
+ };
+}
+
 // Legacy actions have a calendar deadline only. This gate says whether the
 // existing receipt may be checked; it never projects an in-flight position.
 export function legacyRailArrival(journey,line,clock){

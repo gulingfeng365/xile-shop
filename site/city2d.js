@@ -2579,7 +2579,9 @@ function frame(t){
  }
  updateBridgeApproach(manual);
  transitGuide?.tick({manual});
-  if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
+  // Only deliberate movement returns to the aisle. A held object or an old
+  // navigation path must not continually force the interior camera.
+  if(exterior()&&manual)passage.view(true);
   if(exterior()){
    pad();
    last=t;
@@ -3547,10 +3549,17 @@ function boardPassenger(leg){
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
  leave.view=inside=>{
+  if(!inside&&canvas.dataset.cabin&&['高铁','普通铁路'].includes(line.mode))clearInput();
   if(inside)canvas.dataset.cabin=line.mode;
   else delete canvas.dataset.cabin;
   worldViewport.classList.toggle('onTrain',!inside);
-  if(inside){delete canvas.dataset.railView;delete canvas.dataset.railGrade}
+  if(inside){
+   delete canvas.dataset.railView;delete canvas.dataset.railGrade;
+   if(['高铁','普通铁路'].includes(line.mode)){
+    delete canvas.dataset.chainage;
+    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+   }
+  }
   leave.onview?.(inside);
   lastPaint='';resize()
  };
