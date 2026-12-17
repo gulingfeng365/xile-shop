@@ -2,6 +2,54 @@ import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
+const near=(a,b,pad=0)=>Math.abs(a.x-b.x)<radius(a)+radius(b)+pad&&Math.abs(a.y-b.y)<radius(a)+radius(b)+pad;
+const overlap=(a,b)=>near(a,b)&&stationaryRoadOverlap(a,b);
+const crossing=(a,b)=>Math.abs(a.c*b.c+a.s*b.s)<.59;
+
+// Read the *published* moving bus poses, never amend their clock or dwell.
+// Cache coarse future samples across render frames, retaining an exact current body.
+export function createTransitPriority(horizon=3600,stepMs=180){
+ let scope=null,memo=new Map();
+ return (buses,phase,{world,sample,footprint,view}={})=>{
+  if(world!==scope){scope=world;memo=new Map()}
+  if(!Number.isFinite(phase)||typeof sample!=='function'||typeof footprint!=='function')return [];
+  const groups=[],live=new Set();
+  for(const bus of buses){
+   if(!bus?.bus||!bus.route||live.has(bus.route)||view&&!view(bus))continue;
+   live.add(bus.route);
+   const first=footprint(bus);
+   if(!first)continue;
+   const key=Math.ceil(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
+   const prior=memo.get(bus.route),prev=prior?.revision===revision&&prior.vehicleId===bus.vehicleId?prior:null,samples=[];
+   let last=first,lastTime=phase;
+   for(let t=key+stepMs;t<=phase+horizon;t+=stepMs){
+    let b=prev?.samples.get(t);
+    if(!b){
+     const q=sample(bus.route,t);
+     if(!q?.bus||q.route!==bus.route||q.vehicleId!==bus.vehicleId)break;
+     b=footprint(q)
+    }
+    if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.26+2||
+       Math.abs(Math.atan2(last.c*b.s-last.s*b.c,last.c*b.c+last.s*b.s))>.55)break;
+    samples.push([t,b]);last=b;lastTime=t;
+   }
+   memo.set(bus.route,{vehicleId:bus.vehicleId,revision,samples:new Map(samples)});
+   if(!samples.some(([,b])=>Math.hypot(b.x-first.x,b.y-first.y)>1))continue;
+   const bodies=samples.map(([,b],i)=>{
+    const prev=i?samples[i-1][1]:first;
+    const dx=b.x-prev.x,dy=b.y-prev.y,dyaw=Math.abs(Math.atan2(prev.c*b.s-prev.s*b.c,prev.c*b.c+prev.s*b.s));
+    // A padded envelope bridges each sampled interval without just testing pixel
+    // endpoints or trusting a straight guessed route down another road.
+    const along=Math.abs(dx*b.c+dy*b.s),across=Math.abs(dy*b.c-dx*b.s),turn=radius(b)*dyaw+2;
+    return {...b,x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
+     halfLength:b.halfLength+along/2+turn,halfWidth:b.halfWidth+across/2+turn}
+   });
+   if(bodies.length)groups.push(bodies);
+  }
+  for(const key of memo.keys())if(!live.has(key))memo.delete(key);
+  return groups;
+ };
+}
 
 function passing(moverFrom,moverTo,otherFrom,otherTo){
  if(!moverFrom||!moverTo||!otherFrom||!otherTo||
@@ -31,7 +79,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],isVisible=()=>false}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -60,7 +108,8 @@ export function createAmbientMotion(){
    if(!entry){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(solid.some(b=>stationaryRoadOverlap(wantedBody,b))||
+    if(solid.some(b=>overlap(wantedBody,b))||
+       busPriority.some(group=>group.some(b=>crossing(wantedBody,b)&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>stationaryRoadOverlap(wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,q.to)))continue;
     output.push(wanted);committed.push({from:wantedBody,to:wantedBody});
@@ -79,7 +128,12 @@ export function createAmbientMotion(){
    };
    let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
    const obstacles=[...solid,...unmoved.values()];
+   // A driver already occupying the certified path must be able to clear
+   // it, rather than being frozen in front of the approaching bus.
+   const reserving=busPriority.map(group=>group.filter(b=>near(entry.body,b,55)&&crossing(entry.body,b)))
+    .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const clear=b=>!roadVehicleContact(obstacles,entry.body,b)&&
+    !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
     !committed.some(q=>passing(entry.body,b,q.from,q.to));
    // Leave a little bumper gap on contact. Bounded search with no tunneling
    // and collision consumers use precisely this accepted pose this frame.

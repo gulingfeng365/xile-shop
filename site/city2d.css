@@ -651,3 +651,6 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] #tools button{min-height:44px;padding:4px 7px;font-size:12px}
  body.handling #viewToolsToggle,body.competing #viewToolsToggle,body.driving-tram #viewToolsToggle{visibility:hidden;pointer-events:none}
 }
+
+#world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}
+#world63LakeAssist{font:inherit;white-space:nowrap}

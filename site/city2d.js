@@ -57,7 +57,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -81,7 +81,7 @@ import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoi
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
 import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
-import {createAmbientMotion} from './city2d-ambient-motion.js';
+import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -708,7 +708,7 @@ $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63Owne
 }else plan(target())};
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance();
-const moveAmbientTraffic=createAmbientMotion();
+const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
 function streetInspection(){
  if(!world63OwnerPlay||!world||indoor()||car||cab||passage||bridgeRide||trainRide||path.length||paused()||blocker('street',x,y,world,true)==='water')return null;
@@ -814,10 +814,34 @@ function stopOnVehicleContact(body){
  }
 }
 function manualLakeFooting(){
- return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide
+ return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
   ?lakeFooting(world?.at(x,y),x,y):null
 }
 function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}
+let shoreAssist=null;
+const canAssistShore=()=>!document.hidden&&!paused()&&(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)!==true;
+$('world63LakeAssist')?.addEventListener('click',()=>{
+ if(!manualLakeFooting()||!canAssistShore())return;
+ if(shoreAssist){shoreAssist=null;tell('已取消辅助，请用方向键或摇杆返回岸上。');return}
+ const tile=world.at(x,y);
+ shoreAssist=lakeReturnPoint(tile,x,y,(a,b,final)=>world.at(a,b)?.key===tile.key&&
+  (final?walkable(a,b):!blocker('street',a,b,world,true,true)));
+ if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}
+ stop();clearInput();tell('正在沿可通行方向返回岸上。');
+});
+function showLakeStatus(footing){
+ const panel=$('world63Lake');
+ if(!panel)return;
+ if(!footing)shoreAssist=null;
+ panel.hidden=!footing;
+ if(!footing)return;
+ const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+ const message=$('world63LakeStatus'),control=$('world63LakeAssist');
+ if(message.textContent!==label)message.textContent=label;
+ const action=shoreAssist?'取消辅助':'辅助回岸';
+ if(control.textContent!==action)control.textContent=action;
+ control.disabled=!canAssistShore();
+}
 function steer(a,b,manual=false){
   if(!a&&!b)return;
   const [lateral]=rotate(a,b,angle());
@@ -1018,7 +1042,15 @@ function update(dt){
     const step=Math.min(1,dt*walking/Math.max(d,.01));
     steer(dx*step,dy*step);
     if(d>2&&x===px&&y===py){walkingMarch=0;tell('前方有障碍，已停止跟随。')}
+  }else if(shoreAssist&&waterBefore&&canAssistShore()&&!a&&!b){
+    const dx=shoreAssist.x-x,dy=shoreAssist.y-y,dist=Math.hypot(dx,dy);
+    const scale=Math.min(1,dt*waterPace/Math.max(.01,dist));
+    steer(dx*scale,dy*scale,true);
+    if(x===px&&y===py){
+     shoreAssist=null;tell('回岸方向被挡住了，请手动绕开障碍。');return
+    }
   }else if(a||b){
+    shoreAssist=null;
     if(watching)autoWalk=false;
     if(path.length)stop();
     const d=dt*waterPace/Math.max(1,Math.hypot(a,b));
@@ -1448,8 +1480,11 @@ function draw(t){
     }
    }
    const solid=[...obstacles,...localBuses.map(localRoadBody).filter(Boolean)];
+   const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
+    world,sample:silverTraffic,footprint:localRoadBody,
+    view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,roadTime,localRoadBody,forcedStop),
-    roadTime,{world,footprint:localRoadBody,solid,
+    roadTime,{world,footprint:localRoadBody,solid,busPriority,
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
@@ -2522,7 +2557,7 @@ function frame(t){
    const hint='离岗 '+Math.floor((work.away||0)/50000)+' / 30 秒 · 交接';
    if(alert.textContent!==hint)alert.textContent=hint;
   }
-  const active=!paused()&&(walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
+  const active=!paused()&&(shoreAssist&&canAssistShore()||walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=sprintedThisFrame=false;frameSprintSeconds=footPaceThisFrame=0;
   // Integrate slow frames in short collision-safe steps. Never replay a
   // background tab's entire idle period when the player returns.
@@ -2544,7 +2579,8 @@ function frame(t){
       if(state){bar.max=state.max;bar.value=state.value}
     }
   }
-  const inWater=!!manualLakeFooting();
+  const footing=manualLakeFooting(),inWater=!!footing;
+  showLakeStatus(footing);
   const meter=$('breath');
   meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
   if(!meter.hidden){

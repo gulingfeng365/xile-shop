@@ -48,6 +48,28 @@ export function lakePace(footing,trained){
  return footing?.kind==='shore'?.62:footing?.kind==='deep'?(trained===true?.74:trained===false?.40:.50):1
 }
 
+// A deliberately local shore assist: try physically reachable points around
+// the same painted lake. This is neither a rescue transaction nor evidence
+// of a verified event. No dry point may be reached by moving through walls.
+export function lakeReturnPoint(tile,x,y,canStep){
+ if(!lakeFooting(tile,x,y)||typeof canStep!=='function')return null;
+ const [u,v,rx,ry]=parkLakeSurface;
+ const candidates=Array.from({length:32},(_,i)=>{
+  const t=i*Math.PI/16;
+  const a=tile.x+u+(rx+12)*Math.cos(t),b=tile.y+v+(ry+12)*Math.sin(t);
+  return {x:a,y:b,d:Math.hypot(a-x,b-y)}
+ }).sort((a,b)=>a.d-b.d);
+ for(const {x:a,y:b,d} of candidates){
+  const steps=Math.ceil(d/3);
+  let safe=true;
+  for(let i=1;i<=steps;i++){
+   if(!canStep(x+(a-x)*i/steps,y+(b-y)*i/steps,i===steps)){safe=false;break}
+  }
+  if(safe)return {x:a,y:b};
+ }
+ return null
+}
+
 export const suppressPassByPrompt=(stop,{official,outside,manual})=>
  official&&outside&&manual&&(stop==='bus'||typeof stop==='string'&&stop.startsWith('stop'));
 

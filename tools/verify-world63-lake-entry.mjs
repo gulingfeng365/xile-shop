@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 process.env.CITY_NATIONAL='1';
-const [{lakeFooting,blocker,lakePace,parkLakeSurface},{simulate,region},{expand},{coreI,coreJ,streetTop}]=await Promise.all([
+const [{lakeFooting,blocker,lakePace,lakeReturnPoint,parkLakeSurface},{simulate,region},{expand},{coreI,coreJ,streetTop}]=await Promise.all([
  import('../site/city2d-geometry.js'),import('../site/city2d-region.js'),
  import('../site/city2d-roam.js'),import('../site/city2d-grid.js')
 ]);
@@ -19,3 +19,21 @@ assert.equal(lakePace(null,false),1);
 assert.equal(lakePace({kind:'shore'},false),.62);
 assert.ok(lakePace({kind:'deep'},true)>lakePace({kind:'deep'},false));
 console.log('World63 lake: rendered shoreline matches ground; manual can enter and exit; dry auto routes/resume, other ponds and obstacles unchanged.');
+
+// Official lake geometry: same-tile, physically traceable route, no teleport.
+const from={x:x+420,y:y+343};
+const clear=(u,v,final)=>world.at(u,v)?.key===lake.key&&
+ !blocker('street',u,v,world,true,!final);
+const bank=lakeReturnPoint(lake,from.x,from.y,clear);
+assert.ok(bank);
+assert.equal(lakeFooting(lake,bank.x,bank.y),null);
+assert.ok(Math.hypot(bank.x-from.x,bank.y-from.y)<135);
+assert.equal(lakeReturnPoint(lake,from.x,from.y,()=>false),null);
+assert.equal(lakeReturnPoint({...lake,lake:false},from.x,from.y,clear),null);
+assert.equal(lakeReturnPoint(lake,bank.x,bank.y,clear),null);
+const onlySouth=(u,v,final)=>v>=from.y&&clear(u,v,final);
+const south=lakeReturnPoint(lake,from.x,from.y,onlySouth);
+assert.ok(south?.y>from.y,'find another bank when approaching dry land to the north is blocked');
+const avoidBank=(u,v,final)=>clear(u,v,final)&&Math.hypot(u-bank.x,v-bank.y)>20;
+assert.notDeepEqual(lakeReturnPoint(lake,from.x,from.y,avoidBank),bank);
+console.log('World63 shore assist: actual exit is dry and reachable, respects obstacles, finds another bank or fails closed.');
