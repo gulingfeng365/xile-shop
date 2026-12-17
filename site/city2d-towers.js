@@ -96,7 +96,10 @@ function elevation(lot,night){
  const c=b.getContext('2d');c.translate(157,H-14);
  let state=lot.id;
  const rand=()=>((state=Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
- const windowColor=()=>night&&rand()<.55?['#ffd178','#ffefb0','#ea9e55'][Math.floor(rand()*3)]:night?'#34525c':glaze;
+ // Window occupancy must not consume the shape/rooftop/planter stream.
+ let lightingSeed=lot.id^0x145dfe03;
+ const windowRoll=()=>((lightingSeed=Math.imul(lightingSeed,1664525)+1013904223)>>>0)/4294967296;
+ const windowColor=()=>night&&windowRoll()<.55?['#ffd178','#ffefb0','#ea9e55'][Math.floor(windowRoll()*3)]:night?'#34525c':glaze;
  function mass(x,y,w,h,depth,k,side,cap){
   const u=x+w,d=depth*.57;
   rect(c,x,y-h,w,h,k);
@@ -155,7 +158,7 @@ function elevation(lot,night){
   mass(x,y,w,h,d,style===2?ink:base,shade,stone);
   for(let j=0;j<3;j++){
    const X=x+w+3+9*j,Y=y-(3+9*j)*.57;
-   face(c,night&&rand()<.45?'#dbab62':'#345661',X,Y-3,X+6,Y-6,X+6,Y-h-1,X,Y-h+2);
+   face(c,night&&windowRoll()<.45?'#dbab62':'#345661',X,Y-3,X+6,Y-6,X+6,Y-h-1,X,Y-h+2);
    line(c,X,Y-4,X+6,Y-7,'#c3d5af55')
   }
   const count=Math.max(4,Math.floor(w/(style===0?34:29))),span=(w-10)/count;
@@ -234,37 +237,46 @@ function elevation(lot,night){
  }else topGarden(y-5,w);
  return {b,W,H}
 }
-export function drawElevation(c,tile,lot,x,y,night,target,focus=[],fadeBuildings=true){
+function facadeRaster(lot,night){
  const key=lot.plotId+'-'+night;
  const art=cache.get(key)||elevation(lot,night);
  cache.delete(key);
  if(cache.size>=20)cache.delete(cache.keys().next().value);
  cache.set(key,art);
- const {b,W,H}=art;
+ return art
+}
+let facadeMask;
+export function drawElevation(c,tile,lot,x,y,nightMix,target,focus=[],fadeBuildings=true){
+ const mix=Math.max(0,Math.min(1,Number(nightMix)||0));
+ const {b,W,H}=facadeRaster(lot,mix===1);
+ const evening=mix>0&&mix<1?facadeRaster(lot,true).b:null;
  const u=tile.x+lot.u,v=tile.y+lot.v,left=u-157,top=v-H+14;
- if(!fadeBuildings){c.drawImage(b,left,top,W,H);return}
  const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*.61;
- const player=hides(x,y),goal=target&&hides(target[0],target[1]);
- const holes=focus.filter(([u,v])=>hides(u,v));
- if(!player&&!goal&&!holes.length){c.drawImage(b,left,top,W,H);return}
- // Only punch a feathered window through the painted elevation near the
- // obscured actor or door. Other floors keep their full occlusion and colour.
- // Only composite the strip which contains people. Copying a 36-storey
- // elevation on every step was more expensive than painting the street.
- const points=holes.map(([a,b])=>[a,b,130]);
- if(player)points.push([x,y,146]);
- if(goal)points.push([target[0],target[1],92]);
- const start=Math.max(0,Math.floor(Math.min(...points.map(([,b,r])=>b-top-21-r))));
- const end=Math.min(H,Math.ceil(Math.max(...points.map(([,b,r])=>b-top-21+r))));
- const height=end-start;
- if(start)c.drawImage(b,0,0,W,start,left,top,W,start);
- if(end<H)c.drawImage(b,0,end,W,H-end,left,top+end,W,H-end);
- const mask=cutout??=document.createElement('canvas');
+ const points=fadeBuildings?focus.filter(([a,b])=>hides(a,b)).map(([a,b])=>[a,b,130]):[];
+ if(fadeBuildings&&hides(x,y))points.push([x,y,146]);
+ if(fadeBuildings&&target&&hides(target[0],target[1]))points.push([target[0],target[1],92]);
+ if(!evening&&!points.length){c.drawImage(b,left,top,W,H);return}
+ // Twilight reuses the two fixed rasters, rather than baking a new atlas for
+ // each world minute. Blend premultiplied alpha once so translucent shadows
+ // don't gain opacity. The same view obstruction mask is applied afterwards.
+ let start=0,end=H;
+ if(!evening){
+  start=Math.max(0,Math.floor(Math.min(...points.map(([,b,r])=>b-top-21-r))));
+  end=Math.min(H,Math.ceil(Math.max(...points.map(([,b,r])=>b-top-21+r))));
+  if(start)c.drawImage(b,0,0,W,start,left,top,W,start);
+  if(end<H)c.drawImage(b,0,end,W,H-end,left,top+end,W,H-end)
+ }
+ const height=end-start,mask=facadeMask??=document.createElement('canvas');
  if(mask.width<W||mask.height<height){
   mask.width=W;mask.height=Math.max(384,height)
  }
  const g=mask.getContext('2d');
- g.save();g.clearRect(0,0,W,height);g.drawImage(b,0,-start);
+ g.save();g.clearRect(0,0,W,height);
+ if(evening){
+  g.globalAlpha=1-mix;g.drawImage(b,0,0);
+  g.globalCompositeOperation='lighter';g.globalAlpha=mix;g.drawImage(evening,0,0);
+  g.globalAlpha=1
+ }else g.drawImage(b,0,-start);
  g.globalCompositeOperation='destination-out';
  for(const [a,v,r] of points){
   const X=a-left,Y=v-top-start-21;
@@ -275,7 +287,6 @@ export function drawElevation(c,tile,lot,x,y,night,target,focus=[],fadeBuildings
  g.restore();
  c.drawImage(mask,0,0,W,height,left,top+start,W,height)
 }
-let cutout;
 export function floorLabel(lot,n){
  if(n===1)return '门厅';
  if(n===lot.tower.floors)return '屋顶花园';

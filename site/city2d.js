@@ -1540,7 +1540,7 @@ function localFlight(leg,east,south,altitude,t){
  const scale=Math.max(w/2900,h/1850,.72/(1+altitude/420));
  const left=cx-w/2/scale,right=cx+w/2/scale,top=cy-h/2/scale,bottom=cy+h/2/scale;
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-cx,-cy);
- const towers=[],actors=[];
+ const towers=[],actors=[],light=lighting();
  for(let j=row(top);j<=row(bottom+skylineReach);j++)for(let i=column(left);i<=column(right);i++){
   const tile=world.at(i*width,originY(j));
   if(!tile)continue;
@@ -1557,7 +1557,7 @@ function localFlight(leg,east,south,altitude,t){
  }
  for(const actor of actors)actor.draw();
  for(const tile of towers)for(const lot of tile.towers){
-  if(tile.y+lot.v-towerExtent(lot)<=bottom)drawElevation(ctx,tile,lot,Infinity,Infinity,hour()>=19||hour()<6)
+  if(tile.y+lot.v-towerExtent(lot)<=bottom)drawElevation(ctx,tile,lot,Infinity,Infinity,light)
  }
  ctx.restore();
  canvas.dataset.flightGround=String(center.key);
@@ -2362,7 +2362,7 @@ function draw(t){
    for(const tile of [...new Set([...blocks,...fringe])])for(const lot of tile.towers||[]){
     const u=tile.x+lot.u,v=tile.y+lot.v;
     if(u+205<cam.left||u-157>cam.right||v+14<cam.top||v-towerExtent(lot)>cam.bottom)continue;
-    drawElevation(ctx,tile,lot,x,y,night,nav&&street[nav],focus,fadeBuildings)
+    drawElevation(ctx,tile,lot,x,y,nightMix,nav&&street[nav],focus,fadeBuildings)
    }
   }
 
