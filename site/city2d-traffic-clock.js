@@ -1,5 +1,5 @@
 import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
-import {findFootPath} from './city2d-journey-guide.js';
+import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
 // The ordinary HUD refresh interval is 30s. Beyond this small allowance
@@ -360,7 +360,19 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   baseline=search(cell);
   if(baseline)break
  }
- if(!exposure||!baseline||span<1600)return baseline;
+ if(!exposure||!baseline)return baseline;
+ if(span<=1600){
+  // A formerly exempt short connector can run entirely along a live lane.
+  // Prove and keep its actual shoulder path before executing the connection.
+  const roadside=roadsideWalkingPath(a,b,{
+    roadPlace:(x,y)=>{const value=roadway(x,y);return value>=1?'road':value>0?'zebra':null},edgePassable:edge
+  });
+  if(!roadside)return baseline;
+  const preferred=proof(roadside),originalRisk=exposure(baseline.points);
+  if(preferred.distance+2.8*exposure(preferred.points)>=baseline.distance+2.8*originalRisk)return baseline;
+  preferred.comparisonDistance=Math.min(baseline.distance,preferred.distance);
+  return preferred
+ }
  const priorRisk=exposure(baseline.points);
  if(priorRisk<=Math.max(140,baseline.distance*.13))return baseline;
  // A crossing remains legal. Discourage walking along live vehicle lanes
