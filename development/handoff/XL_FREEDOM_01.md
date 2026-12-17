@@ -277,3 +277,7 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 14:48 接续 · 双方完成友谊赛会练到体魄
 
 [统一隔离候选 `202bfc4`](https://github.com/gulingfeng365/xile-shop/commit/202bfc408e411234007ee5bfcd6744565c5d0d5d)（`integration/xl-freedom-friendly-training`）继承企业供货，合入成长子代理 `b641d6f`。双方真完成折返跑或拔河才各依旧规则 +1；NPC 赛与玩家赛共享每班一次、90 上限，不降低已有较高体魄。已有速度和耐力恢复计算随体魄实际改变，同时本次比赛照扣体力。拒绝、未开始、写失败、重试均不得多算，不改其他竞技。独立隔离测试 4/4，[桌面发起确认](https://chatgpt.com/library?file_id=libfile_f10517ab9d608191aec870cf8a7f79f2&account_id=personal)、[触屏应约并刷新](https://chatgpt.com/library?file_id=libfile_29a00a4d1bbc819187b6a2ec3b0291d2&account_id=personal)，双方各提升一次。未动建筑、未部署。
+
+## 14:59 接续 · 二手成交单独统计，避免把同一物品再次算作新增零售
+
+[SHARK 隔离候选 `8b9723a`](https://github.com/gulingfeng365/xile-shop/commit/8b9723ac4455bff8a78ada859ae2b7c998b2f227)。同一真实事件链从热/冷归档回读，二手成交有独立累计与进度；挂单、错价拒绝、重放、他人收款不计作新增成交，不覆写原商店／摊位消费口径。真实两笔转卖 125 与 82，内部转卖总额 207；两次原购买保留原值。旧统计与新统计并发、归档过程中可以各自继续，无重复扣款或对外展示；失败回滚、时钟暂停及正式模式拒绝执行。Node/SQLite 9/9，只有已捕获隔离事件的范围，不是全国消费普查、GDP 或价格机制。未部署，未动建筑。
