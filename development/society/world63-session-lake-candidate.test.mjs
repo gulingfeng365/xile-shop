@@ -44,7 +44,7 @@ async function fixture(){
  const send=(...params)=>app.fetch(req(...params),env);
  const receipts=()=>db.prepare('SELECT * FROM society_receipts ORDER BY version').all();
  const persist=(proposal,prior)=>XILE_DB.batch([
-  receipt('fixture-verified-session-lake',proposal.receipt.requestId,proposal.expectedVersion+1,proposal.at),
+  receipt(proposal.receipt.command,proposal.receipt.requestId,proposal.expectedVersion+1,proposal.at),
   ...writeState(XILE_DB,proposal.state,proposal.expectedVersion+1,prior.previous)]);
  return {db,env,current,neighbor,legacy,clock,stage,send,receipts,persist,head:()=>readState(XILE_DB)};
 }
@@ -52,23 +52,26 @@ async function fixture(){
 // Test engine supplies independent fixed-time segments produced from its own
 // scene. In particular, it does not synthesize them from UI presence, account
 // identity lookup or fields the candidate provides to the lookup.
-function testEngine(principal,head,{hook,overrides={}}={}){
+function testEngine(principal,head,{hook,overrides={},motionOverrides={}}={}){
  const record=Object.freeze({
-  exposureId:id,worldVersion:head.version,clockRevision:revision,epochId,epochAt:base,
-  kind:'continuous-foot-immersion',room:'street',actor:principal.uid,cid:principal.cid,
-  generation:principal.generation,from:base,at:head.state.now,sequence:1,
-  segments:Object.freeze([
-   {from:base,to:base+60_000,start:west,end:middle,motion:'linear'},
-   {from:base+60_000,to:head.state.now,start:middle,end:middle,motion:'held'}
-  ]),...overrides
+  eventId:id,op:'lake-exposure',expectedVersion:head.version,clockRevision:revision,
+  epoch:Object.freeze({id:epochId,at:base}),actor:Object.freeze({...principal}),...overrides,
+  motion:Object.freeze({
+   kind:'continuous-foot-immersion',room:'street',from:base,at:head.state.now,sequence:1,
+   segments:Object.freeze([
+    {from:base,to:base+60_000,start:west,end:middle,motion:'linear'},
+    {from:base+60_000,to:head.state.now,start:middle,end:middle,motion:'held'}
+   ]),
+   ...motionOverrides
+  })
  });
  let lookups=0;
  return {officialWorld:world,get lookups(){return lookups},async lookup(ref){
   lookups++;
-  assert.ok(Object.isFrozen(ref));
-  assert.deepEqual(Object.keys(ref).sort(),['actor','clockRevision','epochAt','epochId','exposureId','worldVersion']);
+  assert.ok(Object.isFrozen(ref)&&Object.isFrozen(ref.actor)&&Object.isFrozen(ref.epoch));
+  assert.deepEqual(Object.keys(ref).sort(),['actor','clockRevision','epoch','eventId','expectedVersion','op']);
   if(hook)await hook();
-  return ref.exposureId===record.exposureId?structuredClone(record):null
+  return ref.eventId===id?structuredClone(record):null
  }};
 }
 const principal=(h,u)=>({uid:u.id,cid:h.state.people[u.id].cid,generation:h.state.people[u.id].generation});
@@ -84,6 +87,9 @@ test('existing formal session + independent continuous proof stages once; actual
   assert.deepEqual(result.fence,{actor:subject,epoch:{id:epochId,at:base},clockRevision:revision});
   assert.equal(result.expectedVersion,before.version);
   assert.equal(result.receipt.delta,0);
+  const audit={eventId:id,op:'lake-exposure',actor:subject,epoch:{id:epochId,at:base},
+   clockRevision:revision,expectedVersion:before.version};
+  assert.deepEqual(JSON.parse(result.receipt.command),audit);
   assert.ok(world63LifeUnchanged(world63LifeSnapshot(before.state),result.state));
   assert.deepEqual(await f.head(),before,'staging itself has no writes');
   assert.equal(f.receipts().length,1);
@@ -103,6 +109,10 @@ test('existing formal session + independent continuous proof stages once; actual
   const already=testEngine(subject,after);
   assert.equal((await f.stage(f.current,already)).reason,'stale-or-replayed');
   assert.equal(f.receipts().length,2);
+  const logged=f.receipts().find(r=>r.request_id===result.receipt.requestId);
+  assert.deepEqual(JSON.parse(logged.command),audit,'stored compact proof metadata is independently comparable');
+  assert.equal(logged.version,audit.expectedVersion+1);
+  assert.equal(logged.actor,'','internal event is not a participant-facing transaction');
  }finally{f.db.close()}
 });
 
@@ -115,18 +125,35 @@ test('proof for an earlier generation, earlier CID, another own-session characte
    [f.current,{...a,cid:'prior-persisted-cid'}],
    [f.neighbor,a], // session in request intentionally claims another identity
    [f.current,b],
-   [f.current,a,{epochAt:base-1}],
-   [f.current,a,{epochId:'national-initial-world.formal.v1'}]
+   [f.current,a,{epoch:{id:epochId,at:base-1}}],
+   [f.current,a,{epoch:{id:'national-initial-world.formal.v1',at:base}}]
   ];
   for(const [requestActor,recordActor,overrides] of cases){
    const result=await f.stage(requestActor,testEngine(recordActor,snap,{overrides}));
    assert.deepEqual(result,{applied:false,reason:'proof-not-for-current-life'});
   }
-  const extendsPastEpoch=testEngine(a,snap,{overrides:{
+  const extendsPastEpoch=testEngine(a,snap,{motionOverrides:{
    from:base-1,segments:[{from:base-1,to:at,start:middle,end:middle,motion:'held'}]
   }});
   assert.equal((await f.stage(f.current,extendsPastEpoch)).reason,'proof-precedes-world-epoch');
   assert.deepEqual(await f.head(),snap);
+  assert.equal(f.receipts().length,1);
+ }finally{f.db.close()}
+});
+
+test('boarding and parking receipts cannot enter the water pipeline even if their identity and trace happen to match',async()=>{
+ const f=await fixture();
+ try{
+  const initial=await f.head(),a=principal(initial,f.current);
+  for(const overrides of [
+   {op:'park'},{op:'depart'},{op:'board'},{eventId:'a-second-private-event'},
+   {expectedVersion:initial.version-1},{clockRevision:revision+1}
+  ]){
+   const engine=testEngine(a,initial,{overrides});
+   assert.equal((await f.stage(f.current,engine)).reason,'mismatched-scene-receipt');
+   assert.equal(engine.lookups,1);
+  }
+  assert.deepEqual(await f.head(),initial);
   assert.equal(f.receipts().length,1);
  }finally{f.db.close()}
 });
@@ -141,7 +168,7 @@ test('presence, exact identity, or a land pose never substitutes for the indepen
   assert.equal((await f.stage(f.current,engine,'unknown-test-exposure')).reason,'unverified-or-stale-path');
   assert.equal((await f.stage(f.legacy,engine)).reason,'character-unbound');
   assert.equal((await f.stage(null,engine)).reason,'sign-in-required');
-  const crossesLand=testEngine(subject,initial,{overrides:{
+  const crossesLand=testEngine(subject,initial,{motionOverrides:{
    segments:[{from:base,to:at,start:onLand,end:middle,motion:'linear'}]
   }});
   assert.equal((await f.stage(f.current,crossesLand)).reason,'not-continuously-in-real-deep-water');

@@ -7,8 +7,8 @@ import {stageWorld63LakeExposure} from './world63-lake-exposure-candidate.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
 
 const no=reason=>({applied:false,reason});
-const sameActor=(a,b)=>a.uid===b.uid&&a.cid===b.cid&&a.generation===b.generation;
-const sameEpoch=(a,b)=>a.id===b.id&&a.at===b.at;
+const sameActor=(a,b)=>a?.uid===b.uid&&a.cid===b.cid&&a.generation===b.generation;
+const sameEpoch=(a,b)=>a?.id===b.id&&a.at===b.at;
 
 // No I/O writes and no HTTP registration. exposureId is selected by the
 // internal owning operation. Never build an authority or derive an exposure
@@ -26,28 +26,37 @@ export async function stageWorld63SessionLakeExposure(request,env,exposureId,mot
  if(!persisted||persisted.cid!==actor.cid||(persisted.generation??1)!==actor.generation)
   return no('scene-authority-changed');
 
+ // Same private evidence envelope as the parking scene seam. A stable
+ // operation label prevents a receipt from another scene being reused here.
+ const evidence=Object.freeze({
+  eventId:exposureId,op:'lake-exposure',actor,epoch,clockRevision:clock.revision,expectedVersion
+ });
  let proofRefusal;
  const proposal=await stageWorld63LakeExposure(snapshot,{exposureId,clock,policy:world63LifePolicy},{
   officialWorld:motionAuthority.officialWorld,
-  async lookup(ref){
-   // Routing hints to the private evidence provider. They must independently
-   // match the record already in its store; do not fill missing proof fields.
-   const record=await motionAuthority.lookup(Object.freeze({
-    ...ref,actor:actor.uid,epochId:epoch.id,epochAt:epoch.at
-   }));
-   if(!record)return null;
-   if(record.actor!==actor.uid||record.cid!==actor.cid||record.generation!==actor.generation||
-      record.epochId!==epoch.id||record.epochAt!==epoch.at){
+  async lookup(){
+   // Routing hints to the private provider are not the returned evidence.
+   // The provider must already have a witness for each matching field.
+   const observed=await motionAuthority.lookup(evidence);
+   if(!observed)return null;
+   if(observed.eventId!==evidence.eventId||observed.op!==evidence.op||
+      observed.clockRevision!==evidence.clockRevision||observed.expectedVersion!==evidence.expectedVersion){
+    proofRefusal='mismatched-scene-receipt';
+    return null
+   }
+   if(!sameActor(observed.actor,actor)||!sameEpoch(observed.epoch,epoch)){
     proofRefusal='proof-not-for-current-life';
     return null
    }
+   const {kind,room,from,at,sequence,segments}=observed.motion??{};
    // A trace from the previous world cannot be relabeled with the newest
    // initialization ID. Its whole interval must belong to this epoch.
-   if(!Number.isSafeInteger(record.from)||record.from<epoch.at){
+   if(!Number.isSafeInteger(from)||from<epoch.at){
     proofRefusal='proof-precedes-world-epoch';
     return null
    }
-   return record
+   return {kind,room,from,at,sequence,segments,exposureId:evidence.eventId,
+    actor:actor.uid,cid:actor.cid,generation:actor.generation,worldVersion:expectedVersion,clockRevision:clock.revision}
   }
  });
  if(!proposal.applied)return proofRefusal?no(proofRefusal):proposal;
@@ -61,5 +70,9 @@ export async function stageWorld63SessionLakeExposure(request,env,exposureId,mot
  if(!sameActor(actor,current.actor)||!sameEpoch(epoch,current.epoch)||
     current.expectedVersion!==expectedVersion||current.clock.revision!==clock.revision||
     current.clock.worldMs<clock.worldMs)return no('scene-authority-changed');
- return {...proposal,fence:Object.freeze({actor,epoch,clockRevision:clock.revision})};
+ // A receipt may retain this compact identity/operation/version envelope
+ // but never the path or coordinates. It is for private transaction owners,
+ // not a bearer token or a proof that a write ran.
+ return {...proposal,receipt:Object.freeze({...proposal.receipt,command:JSON.stringify(evidence)}),
+  fence:Object.freeze({actor,epoch,clockRevision:clock.revision})};
 }
