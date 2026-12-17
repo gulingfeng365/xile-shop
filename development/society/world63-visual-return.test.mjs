@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {test} from 'node:test';
-import {visualReturnMemory} from '../../site/city2d-visual-return.js';
+import {visualReturnMemory,streetReentryStatus} from '../../site/city2d-visual-return.js';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 
 test('formal map reset and character generation invalidate the actor-scoped visual cache',async t=>{
@@ -44,4 +44,24 @@ test('reload reads only this actor/world and restores only safe street coordinat
  for(const mutation of [{scene:'shop:1'},{mode:'ginkgo-legacy'},{x:9999},{x:'12.5'}]){
   rows.set(key,JSON.stringify({...p,...mutation}));assert.equal(make().observe(a),null)
  }
+});
+
+test('initial draw requires fresh completed identity and clock, then loads only that life',()=>{
+ const a='a'.repeat(64),b='b'.repeat(64),previous=new Map();
+ const mem=()=>visualReturnMemory({storage:()=>({getItem:k=>previous.get(k),setItem:(k,v)=>previous.set(k,v)}),
+  walkable:(x,y)=>Number.isFinite(x)&&Number.isFinite(y),now:()=>0});
+ const capture=mem();capture.observe(a);capture.remember(41.25,80.75,true);
+ const reload=mem();
+ const status=(fields={})=>streetReentryStatus({painted:false,clockReady:true,pending:false,scope:a,locked:reload.locked(),...fields});
+ assert.equal(status({scope:null}),'waiting');
+ assert.equal(status({scope:'stale'}),'waiting');
+ assert.equal(status({pending:true}),'waiting');
+ assert.equal(status({clockReady:false}),'waiting');
+ assert.equal(status(),'ready');
+ assert.deepEqual(reload.observe(a),{x:41.25,y:80.75});
+ assert.equal(status({painted:true,scope:null}),'ready'); // no jump after a transient miss
+ assert.equal(reload.observe(null),null);assert.equal(reload.locked(),false);
+ assert.equal(reload.observe(b),null);assert.equal(reload.locked(),true);
+ assert.equal(status({painted:true,scope:b}),'identity-changed');
+ assert.equal(reload.remember(80,90,true),false);
 });

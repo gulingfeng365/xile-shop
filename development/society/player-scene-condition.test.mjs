@@ -5,10 +5,19 @@ import {sceneCondition} from './player-scene-condition.mjs';
 test('ability belongs to the current character and time; stats remain read-only',()=>{
  const actor={cid:'life-2',generation:2,health:100};
  const swim={actorCid:'life-2',generation:2,trained:true,certifiedAt:50};
- assert.deepEqual(sceneCondition(actor,0),{health:{value:100,max:100},shield:null,swimTrained:false});
+ assert.deepEqual(sceneCondition(actor,0),{health:{value:100,max:100},shield:{value:30,max:30},swimTrained:false});
  assert.equal(sceneCondition({...actor,swimming:swim},30).swimTrained,false);
  assert.equal(sceneCondition({...actor,swimming:swim},50).swimTrained,true);
  assert.equal(sceneCondition({...actor,cid:'life-3',swimming:swim},50).swimTrained,false);
  assert.equal(sceneCondition({...actor,generation:3,swimming:swim},50).swimTrained,false);
  assert.deepEqual(actor,{cid:'life-2',generation:2,health:100});
+});
+
+test('missing meters read as healthy; malformed meters do not self-repair; ageing clamps valid shield',()=>{
+ assert.deepEqual(sceneCondition({},0),{health:{value:100,max:100},shield:{value:30,max:30},swimTrained:false});
+ assert.equal(sceneCondition({health:-20,vitals:{natural:99}},0).health,null);
+ assert.equal(sceneCondition({health:-20,vitals:{natural:99}},0).shield,null);
+ assert.deepEqual(sceneCondition({fitness:10,vitals:{natural:30}},0).shield,{value:22,max:22});
+ assert.deepEqual(sceneCondition({vitals:{natural:15,protection:{key:'vest',max:12,durability:0}}},0).shield,{value:15,max:42});
+ assert.deepEqual(sceneCondition({vitals:{natural:15,protection:{max:12,durability:8}}},0).shield,{value:15,max:30});
 });

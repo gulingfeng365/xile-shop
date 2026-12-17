@@ -106,6 +106,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   delete state.people[owner.id].bag['6'];
   Object.assign(state.people[owner.id],{health:83,cid:'test-swimmer',generation:2,
    vitals:{natural:17,protection:{key:'fixture-gear',max:12,durability:4}},
+   sceneHazard:{cid:'proof-private-fixture',generation:1,processedAt:start},
    swimming:{actorCid:'test-swimmer',generation:1,trained:true,certifiedAt:start-50},
    serverDrive:{privatePoseOnly:true}});
   act(state,member.id,{type:'shop',firm:6,price:18});
@@ -147,7 +148,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(snapshot.paused,true);
   assert.equal(snapshot.ownerEquipment,undefined);
   assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false});
-  for(const key of ['vitals','swimming','lakeExposure','serverDrive'])assert.equal(snapshot.me[key],undefined);
+  for(const key of ['vitals','swimming','lakeExposure','sceneHazard','serverDrive'])assert.equal(snapshot.me[key],undefined);
   assert.match(html,/id="world63Condition"/);
   assert.match(await (await req('/world63-assets/city2d.js')).text(),/function manualLakeFooting/);
   assert.equal((await req(api,{body:{type:'swim',trained:true}})).status,409);
@@ -209,6 +210,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const ordinary=await (await req(api+'?uid='+owner.id+'&ownerEquipment=super-walk',{token:member.token})).json();
   assert.ok(ordinary.me);
   assert.equal(ordinary.ownerEquipment,undefined);
+  assert.deepEqual(ordinary.me.sceneCondition,{health:{value:100,max:100},shield:{value:30,max:30},swimTrained:false});
   const asset=await req('/world63-assets/city2d-super-walk.js');
   assert.equal(asset.status,200);
   assert.doesNotMatch(await asset.text(),new RegExp(owner.id));
@@ -219,6 +221,9 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   // Role alone is insufficient to grant or mutate equipment through a command.
   const rejected=await req(api,{body:{type:'equip',item:'super-walk',request:'not-a-world-command'}});
   assert.ok(rejected.status>=400);
+  for(const type of ['swim','sceneContact','sceneCare']){
+   assert.ok((await req(api,{body:{type,proof:{cid:'proof-private-fixture',health:1,trained:true},request:'forged-vitals-'+type}})).status>=400);
+  }
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const oldSampler=env.WORLD_CLOCK.fetch;
   let samples=0;

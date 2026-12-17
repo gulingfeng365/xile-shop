@@ -27,7 +27,7 @@ import {journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journ
 import {clearDriveHull,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {visualReturnMemory} from './city2d-visual-return.js';
+import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -2348,33 +2348,35 @@ let lastTrainFrame=0;
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
+function stableStreetView(data){
+ return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
+  !data?.me?.incident&&!data?.me?.tram&&!data?.me?.metro2Journey&&!inCustody(data?.me?.armory?.case);
+}
 function resumeStreetView(){
- if(!visualReturn||!world)return;
+ if(!visualReturn||!world)return true;
  const scope=society?.visualReturnScope()??null;
- const data=society?.tradeSnapshot();
- const pristine=x===coreX+160&&y===coreY+200;
- const stable=!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!data?.me?.incident&&
-  !data?.me?.tram&&!inCustody(data?.me?.armory?.case);
- if(!pristine||!stable||path.length||down.size)visualChanged=true;
+ const data=society?.tradeSnapshot(),stable=stableStreetView(data);
  const candidate=visualReturn.observe(scope);
+ if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
- if(candidate&&stable&&!visualChanged){
+ if(!mapEntryPainted&&candidate&&stable){
   x=candidate.x;y=candidate.y;lastPaint='';
   visualChanged=true;destinations();refresh();
  }
+ return true;
 }
 // Capture the latest physics position, not the preceding frame. Force the
 // final checkpoint at movement end so a reload need not deliver pagehide.
 function rememberStreetView(force=false){
- if(!visualReturn||!world||!visualScope||society?.visualReturnScope()!==visualScope)return;
+ if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
- const stable=!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!silverRide&&!bridgeRide&&!data?.me?.tram&&!coastRide&&(!coastService||!coastSea(x,y));
+ const stable=stableStreetView(data)&&(!coastService||!coastSea(x,y));
  if(!stable){if(force&&lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,true);return}
- if(visualChanged){
-  // Rounded HUD coordinates may cross the wall inset even though physics did not.
-  if(walkable(x,y,0))lastSafeStreet={x,y};
- }
+ // Test real coordinates after movement, even if this is the first frame.
+ // Merely displaying a default position must never overwrite an old point.
+ if(x!==coreX+160||y!==coreY+200)visualChanged=true;
+ if(visualChanged&&walkable(x,y,0))lastSafeStreet={x,y};
  if(lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,force)
 }
 if(visualReturn){
@@ -2389,21 +2391,37 @@ function resumeMainFrame(){
  if(mainFrameHandle!=null)cancelAnimationFrame(mainFrameHandle);
  mainFrameHandle=null;last=performance.now();queueMainFrame();
 }
+function revealStreetView(){
+ if(mapEntryPainted)return;
+ mapEntryPainted=true;
+ $('world63Loading')?.setAttribute('hidden','');
+ canvas.parentElement.removeAttribute('aria-busy');
+ document.body.removeAttribute('data-world63-map-loading');
+}
 function frame(t){
- // Paint the owner map only after its authoritative clock/admission is known.
- // The same frame restores the saved street point before revealing the canvas.
- if(!mapEntryPainted&&!(society?.sceneClockReady?.()&&!society.visualReturnPending())){
-  if(society&&!society.visualReturnPending()||t-mapEntryStarted>7500){
-   const note=$('world63LoadingText');
-   if(note&&note.dataset.waiting!=='retry'){
-    note.dataset.waiting='retry';
-    note.textContent='还没连上正式世界，未读取上次的位置。';
+ // The authenticated position must be resolved before the same frame paints
+ // and reveals the canvas. A clock sample alone is not a usable admission.
+ const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
+  pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
+ const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
+ if(state!=='ready'||changed){
+  const note=$('world63LoadingText');
+  if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
+   clearInput();path=[];nav='';
+   document.body.setAttribute('data-world63-map-loading','');
+   canvas.parentElement.setAttribute('aria-busy','true');
+   $('world63Loading')?.removeAttribute('hidden');
+  }
+  if(note&&(changed||society&&!society.visualReturnPending()||t-mapEntryStarted>7500)){
+   const phase=changed?'identity-change':'retry';
+   if(note.dataset.waiting!==phase){
+    note.dataset.waiting=phase;
+    note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
    }
   }
   last=t;
   queueMainFrame();return
  }
- resumeStreetView();
  if(world63OwnerPlay){
   gear?.syncOwnerEquipment();
   const manual=stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k));
@@ -2434,7 +2452,7 @@ function frame(t){
    if(t-lastTrainFrame>45){
     // A carriage camera change must never move the rider's online position.
     const px=x,py=y;
-    try{drawingLandscape=true;x=trainRide.x;y=trainRide.y;draw(t);lastTrainFrame=t}
+    try{drawingLandscape=true;x=trainRide.x;y=trainRide.y;draw(t);revealStreetView();lastTrainFrame=t}
     finally{drawingLandscape=false;x=px;y=py}
    }
    queueMainFrame();return
@@ -2496,12 +2514,7 @@ function frame(t){
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
    draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
-   if(!mapEntryPainted){
-    mapEntryPainted=true;
-    $('world63Loading')?.setAttribute('hidden','');
-    canvas.parentElement.removeAttribute('aria-busy');
-    document.body.removeAttribute('data-world63-map-loading')
-   }
+   revealStreetView();
   }
   armory.update();
   if(leavingClass&&!path.length){

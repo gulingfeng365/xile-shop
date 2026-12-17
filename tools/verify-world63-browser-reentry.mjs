@@ -20,7 +20,7 @@ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
 const a=await guest(env.db),b=await guest(env.db);
 env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(a.id,JSON.stringify(newBlankPlayer()));
 assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
-let getDelay=0,getFailure=false,origin;
+let getDelay=0,getFailure=false,getClockOnly=false,origin;
 let pause=true,clockSamplingAt=Date.now();
 // Start at local 23:58:30. A real two-second delay crosses midnight
 // only in the running 50× case, never during the paused reloads.
@@ -43,6 +43,10 @@ const server=createServer(async(req,res)=>{
   // Never resolve a fixture request off-loopback.
   assert.equal(url.origin,origin);
   const out=await edge.fetch(new Request(url,{headers:req.headers}),env);
+  if(url.pathname===api&&req.method==='GET'&&getClockOnly){
+   const body=await out.json();delete body.visualReturnScope;
+   res.writeHead(out.status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));return;
+  }
   res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()))
  }catch(e){console.error(e);res.writeHead(500);res.end()}
 });
@@ -133,7 +137,12 @@ try{
  await until(()=>evalIn("document.querySelector('#world63LoadingText')?.dataset.waiting==='retry'"),'No retry indicator after authority failure');
  await waitLoading();
  assert.equal(await evalIn('window.fixtureFirstVisible ?? null'),null);
- getFailure=false;
+ getFailure=false;getClockOnly=true;
+ await evalIn("document.querySelector('#world63Loading a').click()");
+ await until(()=>evalIn("document.querySelector('#world63LoadingText')?.dataset.waiting==='retry'"),'Clock-only admission should stay hidden');
+ await waitLoading();
+ assert.equal(await evalIn('window.fixtureFirstVisible ?? null'),null);
+ getClockOnly=false;
  await evalIn("document.querySelector('#world63Loading a').click()");
  await sleep(400);
  const retried=await waitAdmission();await firstAt(mobile,23);
