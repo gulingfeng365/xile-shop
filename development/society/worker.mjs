@@ -1,3 +1,4 @@
+import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {cultureView} from './culture.mjs';
 import {recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
@@ -144,9 +145,10 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!user)return;
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
   const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
-  let appointmentHistory;
+  let appointmentHistory,employmentHistory;
   if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'){
    appointmentHistory=recentAppointmentOutcomes(s,user);
+   employmentHistory=await readEmploymentHistory(db,s,user);
    const cutoff=s.worldEventRelay?.archivedThrough??0;
    // Bound reads to this world snapshot; concurrent rotation cannot duplicate a hot event.
    if(cutoff>0&&appointmentHistory.length<5){
@@ -156,7 +158,7 @@ export async function processWorld(env,user=null,command=null,focus){
     appointmentHistory=recentAppointmentOutcomes(s,user,archived.results.map(q=>JSON.parse(q.body)).reverse());
    }
   }
-  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

@@ -5,6 +5,7 @@ import {guest,sandbox} from '../../society/preview.mjs';
 import worker from '../../society/worker.mjs';
 import {readState} from '../../society/storage.mjs';
 import {readParticipantEvents} from '../shark/world-events.mjs';
+import {archiveWorldRelay,initializeIsolatedArchive} from '../shark/event-archive.mjs';
 
 for(const [settlement,target] of [['early',2400000],['full',shiftMs]])test('settled '+settlement+' departure moves wages and vacancy together, or neither', async t=>{
  const env=sandbox();t.after(()=>env.db.close());
@@ -84,4 +85,20 @@ for(const [settlement,target] of [['early',2400000],['full',shiftMs]])test('sett
  assert.deepEqual(readParticipantEvents(current,owner.id).map(e=>e.kind),['organization.founded']);
  assert.equal((await ok(worker2,replacement)).me.firm,firm);
  assert.deepEqual((await saved()).firms[firm].staff,[worker2.id]);
+ // The former worker can verify the real last settlement after rehire by
+ // another player and event rotation, without affecting either account.
+ const left={kind:'job.left',worldMs,firm,role:0,amountMinor:earned,settlement};
+ const start={kind:'job.started',worldMs:3600000,firm,role:0};
+ assert.deepEqual((await ok(worker1)).employmentHistory,[left,start]);
+ assert.deepEqual((await ok(owner)).employmentHistory,[]);
+ assert.deepEqual((await ok(worker2)).employmentHistory,[{...start,worldMs}]);
+ const cutoff=(await saved()).worldEventRelay.events.find(e=>e.kind==='job.left').sequence;
+ assert.equal((await initializeIsolatedArchive(env)).ok,true);
+ assert.equal((await archiveWorldRelay(env,cutoff)).ok,true);
+ assert.deepEqual((await ok(worker1)).employmentHistory,[left,start]);
+ assert.deepEqual((await ok(owner)).employmentHistory,[]);
+ assert.deepEqual((await ok(worker2)).employmentHistory,[{...start,worldMs}]);
+ assert.equal((await ok(worker1)).account.deposit,baseline+earned);
+ env.SOCIETY_WORLD_EVENTS=undefined;
+ assert.equal(Object.hasOwn(await ok(worker1),'employmentHistory'),false);
 });
