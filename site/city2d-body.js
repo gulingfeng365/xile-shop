@@ -16,7 +16,8 @@ export function endurance(p,now){
  const r=p.effort;
  const elapsed=r?Math.max(0,(now-r.at)/second):0;
  const initial=Math.min(r?.reserve??capacity,capacity);
- const burn=8.5-body.fitness*.045;
+ // Normal street sprint spends about one-third of a fresh default meter in ten real seconds.
+ const burn=(8.5-body.fitness*.045)*.48;
  const active=r?.running?Math.min(elapsed,6,initial/burn):0;
  const tired=!!r?.tired||r?.running&&initial<=active*burn+.00001;
  const sprinting=!!r?.running&&elapsed<6&&!tired;
