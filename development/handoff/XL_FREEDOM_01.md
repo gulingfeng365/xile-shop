@@ -169,3 +169,7 @@
 
 - `FREEDOM-LIFE/CULTURE`：内部子代理候选 [440af07](https://github.com/gulingfeng365/xile-shop/commit/440af07315bcc7b0a01971d225736e96f548aa43) 已审，合入**隔离候选** [332bc6c](https://github.com/gulingfeng365/xile-shop/commit/332bc6cb554599cf43ca225e36357aaacb003229)，保留两个父提交。桌面创作、私存后另一账号看不到，只有勾选自己有发布权才公开；另一触屏会话刷新能读，标记作为纯文字，不执行。修改形成私稿版本，已发布版不被覆盖，可撤下。真实 Worker 隔离中分别测试同角色、第三人、失败回滚、重启、重放、关闭开关；与带话合验 2/2。浏览器桌面+触屏仿真通过，两张截图私存（ZIP SHA256 `d49bb23f74462bd143d37ce6580222c011e0d5b46cbbe24abff905d483e92b8c`）。未接出版合同、稿酬、NPC 阅读或外部传播，默认入口未开启，未部署。
 - `FREEDOM-GEO/RURAL`：独立候选 [127c733](https://github.com/gulingfeng365/xile-shop/commit/127c73303c0ac423836dd61b3ca6d2f916c483c0) 从 GEO `9ba9a7e` 衍生。独立重跑 6/6，可把真实候选村庄和所属区的作物、年度气候、首段交通联系起来；实测 `YD-QL-04/village/0003` 是油菜、11.25°C / 831 mm、乡道首段 5.95 km；渡轮不当陆路，缺项不推断。候选分叉无共享生活地图所缺的地理依赖，未合并；不代表实时天气、产量、供货、报价或全面路线验收。
+
+## 13:04 接续 · 结清工资才离职，仓库麦粮能进入玩家摆摊
+
+[隔离候选 `ba52253`](https://github.com/gulingfeng365/xile-shop/commit/ba522531cd30f28cf6e846268df86d4a936de232)（`integration/xl-freedom-employment-and-market`），保留就业 `53965bb` 与市场 `e86b9d9` 内部子代理贡献父提交，两项真实合到生活链候选。就业沿用已存在的早退/全额公式，同事务写工资、退余款、释放空缺及私人记录；未完成班次不开放结清离职，岗位可由另一位实际应聘。市场以共享条目属性定义实物，原三类保留，增加真实仓库商品「到站麦粮」，不开放证件/信贷/租约。触屏及桌面实际从全国 /open-world 开始，两真实会话同场完成买进、实体摊位挂 125、当面成交、收款；一份实货、对账守恒。两套认证隔离套件合计 10/10；[浏览器脚本 `fc4e7e4`](https://github.com/gulingfeng365/xile-shop/commit/fc4e7e407a52703c245f558f1cab766f4f628f0d)通过，截图两张私存，ZIP SHA256 `9360e4ecc2b6d55b3ada5a8c0b76c74845abec6c93f6565310089e957da1427a`。就业流程未做浏览器，商品不是通用任意实物/产权接口。未部署、不碰正式分支或建筑。
