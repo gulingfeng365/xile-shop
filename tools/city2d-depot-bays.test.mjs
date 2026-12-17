@@ -51,7 +51,11 @@ test('large coach fits verified authored bay geometry but is unavailable without
  assert.deepEqual(pick(world,{city:0,model:coach}),{ok:false,reason:'no-verified-bay'});
  const tile=depot(0);
  // Test-only authored bay. This fixture does not add a bay to gameplay.
- const authored=[{city:0,id:'test-coach',x:tile.x+465,y:tile.y+375,heading:0,length:280,width:68}];
+ const authored=[{city:0,id:'test-coach',x:tile.x+465,y:tile.y+390,heading:0,length:280,width:68}];
+ // The former fixture at 375 clips an existing CCTV base. Retain the
+ // same coach and candidate checks with the clear adjacent world pose.
+ const overlapsCamera=authored.map(p=>({...p,y:tile.y+375}));
+ assert.deepEqual(pick(world,{city:0,model:coach},{authored:overlapsCamera}),{ok:false,reason:'no-verified-bay'});
  const found=pick(world,{city:0,model:coach},{authored});
  assert.ok(found.ok,JSON.stringify(found));
  assert.equal(found.pickup.source,'authored-depot');

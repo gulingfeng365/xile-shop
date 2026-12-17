@@ -1,3 +1,5 @@
+import {national} from './city2d-grid.js';
+import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
@@ -37,6 +39,7 @@ export function streetDriveBoxes(tile){
   });
  }
  if(lamps.length)result=[...result,...lamps.map(q=>q.base)];
+ if(national&&!tile.lake)result=[...result,...cameraGroundFixtures(tile)];
  driveBoxesByTile.set(tile,{source:boxes,stamp,count:boxes.length,boxes:result});
  return result
 }

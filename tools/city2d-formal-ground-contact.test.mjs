@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {driveSurface,clearDriveHull,vehicleDoor,pickupDoorPoint,streetDriveBoxes} from '../site/city2d-drive-ground.js';
+import {national} from '../site/city2d-grid.js';
+import {cameraGroundFixtures} from '../site/city2d-junction.js';
 import {createRoadClearance,stationaryRoadOverlap,roadVehicleFootprint} from '../site/city2d-traffic.js';
 
 const tile={x:0,y:0,dy:0,key:1,boxes:[[100,150,48,43,'bus-sign'],[280,140,11,8]]};
 const world={w:840,h:720,top:0,at:(x,y)=>x>=0&&x<=840&&y>=0&&y<=720?tile:null};
 test('an overhead sign is not a vehicle wall; its physical support and the lamp foot still collide',()=>{
- assert.deepEqual(streetDriveBoxes(tile),[[120,190,6,4],[280,140,11,8]]);
+ assert.deepEqual(streetDriveBoxes(tile),[[120,190,6,4],[280,140,11,8],...(national?cameraGroundFixtures(tile):[])]);
  assert.equal(clearDriveHull(world,[42,18],105,159,0),true);
  assert.equal(clearDriveHull(world,[42,18],105,187,0),false);
  assert.equal(clearDriveHull(world,[42,18],256,144,0),false);

@@ -1,4 +1,4 @@
-import {cameraAt,directions} from './city2d-junction.js';
+import {cameraAt,cameraFoot,directions} from './city2d-junction.js';
 import {streetSurface} from './city2d-streets.js';
 import {roadDetails} from './city2d-network.js';
 import {boulevard} from './city2d-boulevard.js';
@@ -17,7 +17,7 @@ export function drawCameras(c,node,actors){
    const angle=dir*Math.PI/2+(c.orbit||0);
    const d=Math.cos(angle)>=0?1:-1;
    c.scale(d,1);
-   box(c,-5,-4,10,6,'#54635e',2);
+   box(c,...cameraFoot,'#54635e',2);
    box(c,-2,-71,4,68,'#42595a',1);
    box(c,-14,-70,16,4,'#465959',1);
    box(c,-20,-80,22,12,'#284044',3);
