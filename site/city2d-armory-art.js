@@ -197,6 +197,15 @@ export function createDisplayCueAges(){
   return Math.max(0,frame-seen.get(key))
  }
 }
+// Formal maps age decorative cues against the accepted game clock, not the
+// network arrival or tab-resume time. This never affects hit feedback/state.
+export function displayCueAge(localAge,eventAt,clock){
+ if(clock===undefined)return localAge; // preserve the original trial surface
+ if(clock?.paused!==false||![1.5,50].includes(clock.rate)||
+    !Number.isSafeInteger(eventAt)||eventAt<0||
+    !Number.isFinite(clock.worldMs)||clock.worldMs<eventAt||clock.worldMs>Number.MAX_SAFE_INTEGER)return Infinity;
+ return Math.max(localAge,(clock.worldMs-eventAt)/clock.rate);
+}
 let motionPreference;
 export function displayFxReducedMotion(){
  motionPreference??=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
