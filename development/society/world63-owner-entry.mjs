@@ -40,7 +40,10 @@ export function world63OwnerEntry(files){
      if(typeof user!=='string')return user;
      // Website purchases belong to the account, even before it has a map profile.
      // This read does not require the world clock to run or create a character.
-     const inventory=await readOfficialInventory(env.XILE_DB,user);
+     const sku=url.searchParams.get('sku');
+     if(sku!==null&&sku!=='notes')return reply('不支持单件查询。',400);
+     const owned=await readOfficialInventory(env.XILE_DB,user);
+     const inventory=sku===null?owned:owned.filter(item=>item.id===sku);
      const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
      return Response.json({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length},{headers})
     }catch{return reply('官网背包暂不可用。',503)}

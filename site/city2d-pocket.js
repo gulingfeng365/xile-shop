@@ -1,4 +1,4 @@
-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse} from './city2d-official-backpack.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook} from './city2d-official-backpack.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
@@ -81,7 +81,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -228,6 +228,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
 
  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
  const list=dialog.querySelector('section'),snap=byId('photo');
+ const notebookKey='owned-notebook';
+ const notebook=official?createOfficialNotebook({identity:officialIdentity,
+  eligible:()=>notebookAllowed()&&allowed()&&free()&&!(state()?.me?.carried&&!state().me.carried.packed)}):null;
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
@@ -237,11 +240,23 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   held=false;aim=null;pointer=null;points=0;origin=null;elapsed=0;stage=1;celebrate=0;
   pad.firstElementChild.style.transform=''
  };
+ function clearNotebook(){
+  notebook?.reset();
+  if(key===notebookKey){
+   reset();key='';pad.hidden=true;delete canvas.dataset.item
+  }
+ }
  function set(item){
+  if(key===notebookKey&&item!==notebookKey)notebook?.reset();
   reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
   open.textContent=official?'背包与装备':key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
+  if(key===notebookKey){
+   pad.firstElementChild.textContent='翻看';
+   tell('已拿出自己的笔记本。点「翻看」，可打开正式个人记录。');
+   canvas.focus({preventScroll:true});return
+  }
   pad.firstElementChild.textContent=({bubble:'发射',umbrella:'收伞',flute:'吹奏',camera:'拍照',rod:'抛竿',bouquet:'送花',tableKnife:'分餐',kite:'收线',lantern:'萤火'})[key];
   tell(items.find(([id])=>id===key)[2]);
   canvas.focus({preventScroll:true})
@@ -303,7 +318,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
    if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
-   else if(nutrition)make(item,'small',' · 仅查看');
+   else if(row.id==='notes'&&notebook){
+    const equipped=key===notebookKey&&notebook.current();
+    useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
+     if(equipped){clearNotebook();renderOfficialRows();return}
+     const button=event.currentTarget;button.disabled=true;
+     try{
+      const ok=await notebook.hold();
+      if(ok&&dialog.open&&notebook.current())set(notebookKey);
+      else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
+     }finally{if(button.isConnected)button.disabled=false}
+    },!equipped&&(!notebookAllowed()||!allowed()));
+   }else if(nutrition)make(item,'small',' · 仅查看');
   }
   if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
   const actions=shelf.querySelector('[data-official-actions]');
@@ -386,6 +412,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   dialog.addEventListener('close',clearOfficial);
   document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)clearNotebook();
    if(!dialog.open)return;
    if(document.hidden)clearOfficial();else {renderMapBag();refreshShelf()}
   });
@@ -421,6 +448,14 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function use(){
   if(!key||!allowed())return;
+  if(key===notebookKey){
+   if(!notebook.current()){clearNotebook();tell('请在背包重新确认笔记本。');return}
+   notebook.use().then(ok=>{
+    if(key!==notebookKey)return;
+    if(ok&&notebook.current())openOwnedJournal();
+    else if(!notebook.current()){clearNotebook();tell('笔记本状态已变化，请重新打开背包。')}
+   });return
+  }
   if(key==='rod'){fish();return}
   if(key==='bouquet'){
    const message=give();
@@ -515,7 +550,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function paint(c,t,x,y,active){
   const current=official?state()?.me?.carried:null;
-  const ok=!!key&&active&&free()&&(!official||current?.tool===key&&!current.packed);
+  if(key===notebookKey&&!notebook.current())clearNotebook();
+  const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
   if(!ok){release();last=t;return}
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
@@ -527,6 +563,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   if(key==='tableKnife'){c.save();c.translate(x,y);c.scale(.76,.76);tableSetting(c,t<cutUntil?t:0);c.restore()}
   if(key==='camera'){c.save();c.translate(x,y);c.scale(.76,.76);paper(c,6,-21,18,13,'#293934');oval(c,15,-15,5,5,'#7accc1');c.restore()}
+  if(key===notebookKey){c.save();c.translate(x,y);c.rotate(-.23);paper(c,6,-25,15,21,'#4c7262');paper(c,9,-23,11,18,'#f9ecc8');paper(c,11,-21,7,2,'#ca8e49');c.restore()}
   if(key==='bubble')play(c,x,y,dt,t);
   if(key==='umbrella'){c.save();c.translate(x,y);c.scale(.76,.76);canopy(c);c.restore()}
   if(key==='lantern'){
@@ -563,6 +600,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  return {paint,release,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
+   if(key===notebookKey){
+    if(!next&&notebook.current())return;
+    clearNotebook()
+   }
    if(key!==next){
     // An authoritative update may occur while viewing the equipment panel.
     // Update the hands without dismissing the dialog or moving focus.
@@ -572,7 +613,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')
- },pose:()=>({item:key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
+ },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
