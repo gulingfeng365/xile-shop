@@ -1,22 +1,45 @@
 // A short-lived display of this logged-in player's recorded events.
 // No polling, local storage, credentials beyond the existing same-site cookie,
 // or client-provided player ID.
+import {readPublicClock,readWorldCalendar} from './city2d-world-calendar.js';
+
 const endpoint='/api/world/world63/society?feed=personal-journal';
 const number=n=>Number.isSafeInteger(n)&&n>=0;
 const entries=(v,check)=>Array.isArray(v)&&v.length<=20&&v.every(check);
 const smallText=s=>typeof s==='string'&&s.length>0&&s.length<=100;
+const legalLabels=new Map([
+ ['violation',new Map([['recorded','违法事件已记录'],['rail-smoking','列车禁烟违规已记录']])],
+ ['criminal',new Map([['recorded','犯罪类事件已记录，非判决']])],
+ ['administrative',new Map([['recorded','行政处置已记录'],['detained','行政拘留'],['completed','行政拘留期满']])],
+ ['procedure',new Map([['recorded','刑事程序已记录'],['detained','刑事拘留已记录']])],
+ ['judgment',new Map([['recorded','判决环节已有记录'],['decided','法院已宣判'],['upheld','法院复核维持原判'],
+  ['adjusted','法院复核调整判决'],['completed','刑期届满']])]
+]);
+const legalLabel=row=>legalLabels.get(row?.category)?.get(row?.outcome);
+export function formatLegalJournalRow(row,trafficClock,calendar){
+ const label=legalLabel(row),clock=readPublicClock(trafficClock),date=readWorldCalendar(calendar);
+ if(!label)return '';
+ if(!clock||!date||!number(row.worldMs)||row.worldMs>clock.worldMs)return label;
+ const ms=row.worldMs+(date.displayInstantMs-clock.worldMs)+28800000;
+ if(!Number.isSafeInteger(ms)||Math.abs(ms)>8.64e15)return label;
+ return new Date(ms).toISOString().slice(0,16).replace('T',' ')+' · '+label;
+}
+
 function decode(value){
  if(value?.coverage!=='recorded-only'||
     !entries(value.appointmentHistory,x=>smallText(x?.name)&&number(x.at)&&['kept','cancelled'].includes(x.status))||
     !entries(value.employmentHistory,x=>['job.started','work.paid','job.left'].includes(x?.kind)&&
       number(x.worldMs)&&number(x.firm)&&number(x.role)&&(x.amountMinor===undefined||number(x.amountMinor)))||
     !entries(value.lineageHistory,x=>number(x?.worldMs)&&number(x.fromGeneration)&&number(x.generation)&&
-      ['new','relative'].includes(x.method)))
+      ['new','relative'].includes(x.method))||
+    value.legalHistory!==undefined&&(!Array.isArray(value.legalHistory)||value.legalHistory.length>12||
+     !value.legalHistory.every(x=>number(x?.worldMs)&&legalLabel(x))))
   throw new Error('Invalid private journal response');
  return {
   visits:value.appointmentHistory.map(({name,status})=>({name,status})),
   jobs:value.employmentHistory.map(({firm,role,kind,amountMinor,settlement})=>({firm,role,kind,amountMinor,settlement})),
-  lineage:value.lineageHistory.map(({fromGeneration,generation,method})=>({fromGeneration,generation,method}))
+  lineage:value.lineageHistory.map(({fromGeneration,generation,method})=>({fromGeneration,generation,method})),
+  legal:(value.legalHistory??[]).map(({worldMs,category,outcome})=>({worldMs,category,outcome}))
  };
 }
 
