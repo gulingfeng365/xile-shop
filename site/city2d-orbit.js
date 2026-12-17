@@ -243,21 +243,30 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  let screen;
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
+ function setScreen(cam,w,h){
+  const {sx,sy,scale}=cam;
+  screen={left:-sx/scale-2,right:(w-sx)/scale+2,top:-sy/scale-2,bottom:(h-sy)/scale+2}
+ }
+ const beyond=(box,i,j)=>i-box.left>screen.right||i-box.left+box.width<screen.left||
+                         j-box.top>screen.bottom||j-box.top+box.height<screen.top;
  function bake(lot,a,night,i,j){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
   const box=bounds.get(key);
-  if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||
-           j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;
+  if(box&&beyond(box,i,j))return;
   let entry=projections.get(key);
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
   const {tower}=lot;
   if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
-  const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
   const reach=Math.hypot(lot.w/2,footprint(lot));
   const left=Math.ceil(reach+52),margin=Math.ceil(reach*groundPitch+50);
   const top=(tower?towerExtent(lot):lot.h)+margin;
   const scale=tower?1.08:1.32;
-  b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+margin)*scale);
+  const width=Math.ceil(2*left*scale),height=Math.ceil((top+margin)*scale);
+  // The cropped image and its cast shadow cannot extend outside this exact
+  // allocation. Never use the door point alone to cull a low tower base.
+  if(!box&&beyond({left,top,width:width/scale,height:height/scale},i,j))return;
+  const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
+  b.width=width;b.height=height;
   g.scale(scale,scale);g.translate(left,top);
   if(!tower)building(g,lot,0,0,a,night,out);
   else{
@@ -301,7 +310,9 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  }
  function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night,i,j);
-  if(!q)return;
+  // Apply the exact crop to a cold bake too. Otherwise the first and
+  // subsequent frames disagree about entirely offscreen raster faces.
+  if(!q||beyond(q,i,j))return;
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
@@ -333,9 +344,9 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   }
   c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
  }
- return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
+ function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
-  screen={left:-cam.sx/scale-2,right:(w-cam.sx)/scale+2,top:-cam.sy/scale-2,bottom:(h-cam.sy)/scale+2};
+  setScreen(cam,w,h);
   const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
   if(enabled)for(const actor of actors)if(actor.focus){
    for(const [u,v] of actor.focus){
@@ -415,6 +426,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   for(const obj of orderScene(items,a))obj.draw(obj.i,obj.j);
   c.restore();return hits
  }
+ return draw
 }
 
 // Rotationally symmetric landmarks keep their silhouette. Windows,
