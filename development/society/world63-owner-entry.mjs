@@ -26,8 +26,8 @@ async function requireInitialized(env,user){
  if(!Object.hasOwn(state.people??{},user))return reply('新角色尚未建立，未写入数据。',409);
 }
 
-export function world63OwnerEntry(files){
- const read=world63AuthEntry(files,{api,presence,backpack,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true});
+export function world63OwnerEntry(files,{isolatedParkingRead=false}={}){
+ const read=world63AuthEntry(files,{api,presence,backpack,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,isolatedParkingRead});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.

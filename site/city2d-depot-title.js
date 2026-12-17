@@ -34,3 +34,17 @@ export function registeredParkedLocations({limit=32}={}){
   drop:(scope,key)=>{if(current(scope))parked.delete(key)}
  };
 }
+
+// A persisted read can place the actual vehicle in the scene, but does not
+// allow a driver to enter it. Invalid/missing verified geometry must never
+// create an alternative copy at the default depot.
+export function recordedParkingEntity(snapshot,title,scope,clear){
+ const read=snapshot?.recordedParking;
+ if(read===undefined)return undefined; // normal official map, no fixture
+ if(read?.mode!=='read-only-fixture-v1'||read.scope!==scope||
+    read.titleKey!==title?.key||typeof clear!=='function')return null;
+ const q=read.pose;
+ if(!Number.isSafeInteger(q?.x)||q.x<0||!Number.isSafeInteger(q.y)||q.y<0||
+    !Number.isFinite(q.heading)||Math.abs(q.heading)>2*Math.PI||!clear(q.x,q.y,q.heading))return null;
+ return {...title,scope,recordedReadOnly:true,spot:{x:q.x,y:q.y,heading:q.heading}}
+}

@@ -20,7 +20,7 @@ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-b
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
+import {activeDepotTitle,registeredParkedLocations,recordedParkingEntity} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
@@ -3248,6 +3248,15 @@ function registeredTitle(model){
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
+ const snapshot=society.tradeSnapshot();
+ if(snapshot?.recordedParking!==undefined){
+  registeredParked=recordedParkingEntity(snapshot,record,scope,(u,v,angle)=>{
+   const tile=world.at(u,v),body=models[cars[record.model]?.[4]];
+   return !!(body&&tile&&!tile.lake&&!tile.network?.tunnel&&clearDriveHull(world,body,u,v,angle));
+  });
+  return registeredParked;
+ }
+ if(registeredParked?.recordedReadOnly)registeredParked=null;
  if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
   const parked=parkedLocations.get(scope,record.key);
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
@@ -3262,6 +3271,7 @@ function markRegisteredPickup(model){
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
  const parked=projectRegisteredParking(record);
  if(!parked){tell('该车型暂无可用的正式提车位。');return}
+ if(parked.recordedReadOnly){tell('停车位置已核实，仅供查看，不能凭此记录上车。');return}
  guideParkedCar(parked.spot,record.model,record.key)
 }
 
@@ -3297,6 +3307,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||registeredTitle(depot.model)?.key!==depotKey)){
    registeredParked=null;setWaypoint(null);tell('营运车辆状态已变更，请重新查看提车点。');return
   }
+  if(depot?.recordedReadOnly){tell('不能凭只读停车记录上车。');return}
   if(on&&!society.canDrive(depot?.model??garage.selected)){
    tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
   }
@@ -5257,7 +5268,8 @@ society=connect((target,navigate,source)=>{
   world.syncSites(development);world.syncFronts(firms);
   // A title-linked car is already at its verified bay, not created merely
   // because the player presses the navigation/vehicle control.
-  if(world63OwnerPlay&&!registeredParked&&!drivingRegistered)projectRegisteredParking(registeredTitle());
+  if(world63OwnerPlay&&!drivingRegistered&&(!registeredParked||registeredParked.recordedReadOnly||
+     society.tradeSnapshot()?.recordedParking!==undefined))projectRegisteredParking(registeredTitle());
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){
