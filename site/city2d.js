@@ -2892,15 +2892,21 @@ function setWaypoint(next){
   $('bearing').toggleAttribute('data-walking',!!(next?.walking||next?.transit||next?.pickup));
   if(next&&!indoor())compass()
 }
-$('bearing').onclick=()=>{if(waypoint?.transit)transitGuide?.cancel();else setWaypoint(null)};
+$('bearing').onclick=()=>{
+ const focused=document.activeElement===$('bearing');
+ if(waypoint?.transit){
+  if(!cancelAutoTrip())transitGuide?.cancel();
+ }else setWaypoint(null);
+ if(focused&&$('bearing').hidden)canvas.focus({preventScroll:true});
+};
 function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
   const metres=metresFor(Math.hypot(dx,dy));
   if(waypoint.pickup&&Math.hypot(dx,dy)<=16&&vehicleDoor(waypoint.depotKey?registeredParked?.spot:garage.parked,x,y,pickupGuard(waypoint.depotKey?registeredParked?.model:garage.selected))){
-    if(!waypoint.depotKey||$('bearing').textContent!=='已到营运车辆车门 · 点车辆')
+    if(!waypoint.depotKey||$('bearingCopy').textContent!=='已到营运车辆车门 · 点车辆')
      tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'车辆':'开车')+'」上车。');
     if(!waypoint.depotKey)setWaypoint(null);
-    else $('bearing').textContent='已到营运车辆车门 · 点车辆';
+    else $('bearingCopy').textContent='已到营运车辆车门 · 点车辆';
     return
   }
   if(Math.hypot(dx,dy)<=22&&!waypoint.transit&&!waypoint.pickup){
@@ -2911,10 +2917,10 @@ function compass(){
   const projected=screenBearing(dx,dy,{yaw:angle(),heading:perspective?.heading()});
   const distance=metres>1000?(metres/1000).toFixed(1)+' km':metres<1?'不足 1 m':Math.round(metres)+' m';
   const distanceLabel=world63OwnerPlay?'直线 '+distance:distance;
-  const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distanceLabel+' ×';
-  const bearing=$('bearing');
-  if(bearing.textContent!==display){
-   bearing.textContent=display;
+  const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distanceLabel;
+  const bearing=$('bearing'),copy=$('bearingCopy');
+  if(copy.textContent!==display){
+   copy.textContent=display;
    bearing.setAttribute('aria-label',waypoint.name+'，'+(projected?'画面'+projected.direction+'方，':'')+distanceLabel+'。点击取消导航。')
   }
 }
@@ -3630,6 +3636,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  clearMarker:marker=>{if(waypoint===marker){setWaypoint(null);refresh()}},
  publish:update=>{
   journeyHud.hidden=!update;
+  $('routeCard').toggleAttribute('data-mirrored-walk',update?.state==='walking');
   if(!update)return;
   const {station,state,mode}=update;
   retryJourney.hidden=mode!=='步行'||!['blocked','waiting'].includes(state);

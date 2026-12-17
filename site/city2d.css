@@ -561,6 +561,21 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #walkingJourney button{flex:none;min-height:44px;padding:4px 9px;white-space:nowrap}
 
 #bearing[data-walking]{max-width:min(56%,330px);overflow-wrap:anywhere;text-align:left}
+#bearing:not([hidden]){display:flex;align-items:center;gap:6px;min-height:44px}
+#bearingCopy{min-width:0}
+#bearing span[aria-hidden]{flex:none}
+/* Routine walking already has a destination/cancel control in the map.
+   Keep exceptional progress, blocked/retry, ticket and station views. */
+body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden]))
+ > #routeCard[data-mirrored-walk]:not(.journey):not(:has(#roadStop:not([hidden]))){display:none}
+body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden])):has(> #routeCard[data-mirrored-walk]:not(.journey)):not(:has(#roadStop:not([hidden]))){
+ grid-template-areas:"map places" "map play" "map ." "keys .";grid-template-rows:auto auto 1fr auto
+}
+@media(max-width:820px) and (orientation:portrait),(max-width:640px){
+ body[data-world63-owner-play] main:has(.world #bearing[data-walking]:not([hidden])):has(> #routeCard[data-mirrored-walk]:not(.journey)):not(:has(#roadStop:not([hidden]))){
+  grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto
+ }
+}
 
 #inventory section[hidden]{display:none}
 #officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
@@ -642,26 +657,57 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  }
  body[data-world63-owner-play] #viewToolsToggle[aria-expanded=true]{background:#2a5848;color:#fff7da}
  body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit,#eyeToggle){display:none}
- body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #zoom{
-  top:56px;right:8px;z-index:6;padding:2px
+ /* Two rows of four 44px targets within one tray, without taking over the map. */
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying)::after{
+  content:'';position:absolute;top:56px;right:8px;width:184px;height:94px;
+  z-index:5;pointer-events:none;background:#f8f3e6f5;border:1px solid #cbd3bf;
+  border-radius:12px;box-shadow:0 2px 7px #1d352233;
  }
- body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit:not([hidden]){
-  top:104px;right:8px;z-index:6;padding:2px
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) :is(#zoom,#orbit){
+  right:12px;z-index:6;padding:0;background:none;border-radius:0;box-shadow:none
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #zoom{top:58px;right:56px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit:not([hidden]){top:104px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) :is(#zoom,#orbit) button{
+  width:44px;min-height:44px;height:44px;padding:0;color:#254d40;border-radius:8px;touch-action:manipulation
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #zoom #zoomReset{width:44px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #north{font-size:12px}
+ body[data-world63-owner-play] .world[data-view-tools-open] #orbit :is(#turnLeft,#turnRight){min-width:44px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade{
+  width:44px;padding:0;flex-direction:column;justify-content:center;gap:2px;font-size:10px
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade span{padding:1px 5px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit button:hover{
+  color:#254d40;background:#dae9d9
  }
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:not([hidden]){
-  top:152px;right:8px;left:auto;z-index:6;min-height:44px
+  top:58px;right:12px;left:auto;z-index:6;width:44px;height:44px;min-height:44px;
+  padding:0;font-size:11px;border:0;background:none;border-radius:8px
  }
- body[data-world63-owner-play] .world[data-view-tools-open] :is(#zoom,#orbit) button{min-height:44px;touch-action:manipulation}
- body[data-world63-owner-play] .world[data-view-tools-open] #orbit :is(#turnLeft,#turnRight){min-width:44px}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:hover{background:#dae9d9}
+ body[data-world63-owner-play] .world:not(.eye-level){--pad:72px}
+ body[data-world63-owner-play] .world:not(.eye-level) #thumb :is(#run,#jump,#everyday,#quick){
+  width:44px;height:44px;min-width:44px;min-height:44px;padding:4px;border:0;
+  background-clip:content-box;box-shadow:none;
+ }
  body[data-world63-owner-play] .world:not(.eye-level) .pin{
   top:9px;left:8px;max-width:calc(100% - 92px);min-height:32px;padding:4px 8px;font-size:12px
  }
  body[data-world63-owner-play] .world:not(.eye-level) #bearing:not([hidden]){
   top:53px;left:8px;right:auto;max-width:min(57%,310px);min-height:44px;padding:5px 8px;font-size:12px
  }
+ /* Reuse the location plaque's space instead of covering stamina below it. */
+ body[data-world63-owner-play] .world:not(.eye-level):has(#bearing[data-walking]:not([hidden])) .pin{display:none}
+ body[data-world63-owner-play] .world:not(.eye-level) #bearing[data-walking]:not([hidden]){
+  top:8px;max-width:calc(100% - 88px);height:44px;z-index:4
+ }
+ body[data-world63-owner-play] .world:not(.eye-level) #bearing[data-walking] #bearingCopy{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ }
  body[data-world63-owner-play] .world #wallet{bottom:55px;padding:3px 7px;font-size:12px}
  body[data-world63-owner-play] #tools:not([hidden]){bottom:5px;gap:2px;padding:3px}
- body[data-world63-owner-play] #tools button{min-height:44px;padding:4px 7px;font-size:12px}
+ body[data-world63-owner-play] #tools button{min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
  body.handling #viewToolsToggle,body.competing #viewToolsToggle,body.driving-tram #viewToolsToggle{visibility:hidden;pointer-events:none}
 }
 
