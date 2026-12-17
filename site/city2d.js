@@ -1,5 +1,5 @@
 import {schools} from './city2d-schools.js';
-import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,usableDestination,destinationDistanceLabel,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase} from './city2d-bus-continuation.js';
@@ -18,7 +18,7 @@ import {apricotBus,apricotBusAt,compileApricotBus,resolveSurveyedBusCurb} from '
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
-import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -3534,46 +3534,9 @@ function startFootSegment(target){
  // Follow the verified contour in bounded chunks, using normal movement.
  const proof=target.walkingProof??target.station?.point?.walkingProof;
  if(proof){
-  if(proof.pending){
-   const {start,count,remaining,rejoin}=proof.pending;
-   proof.cursor=rejoin!=null?(remaining.length?start:rejoin):start+count-remaining.length;
-   proof.pending=null
-  }
-  let cursor=proof.cursor??0;
-  while(cursor<proof.points.length&&Math.hypot(x-proof.points[cursor][0],y-proof.points[cursor][1])<.15)cursor++;
-  proof.cursor=cursor;
-  if(cursor>=proof.points.length)return null;
-  const next=[];let [u,v]=from,distance=0;
-  while(cursor<proof.points.length){
-   const [a,b]=proof.points[cursor],d=Math.hypot(a-u,b-v);
-   if((next.length&&distance+d>800)||!edgePassable(u,v,a,b))break;
-   next.push([a,b]);distance+=d;u=a;v=b;cursor++
-  }
-  if(!next.length){
-   // A vehicle can block the next proven bend even when the whole local
-   // block remains passable. Rejoin later only over a real swept footpath.
-   const last=Math.min(proof.points.length-1,cursor+8);
-   const detours=[];
-   for(let i=last;i>=cursor;i--){
-    const p=proof.points[i];
-    if(Math.hypot(p[0]-x,p[1]-y)>560||!passable(...p))continue;
-    if(edgePassable(x,y,...p)){
-     const walk=[p];proof.pending={start:proof.cursor,rejoin:i+1,remaining:walk};
-     nav='';path=walk;refresh();return walk
-    }
-    detours.push(i);
-   }
-   for(const i of detours.slice(0,3)){
-    const p=proof.points[i];
-    const walk=route(...p,{cell:10,maxNodes:1300,passable,edgePassable});
-    if(!walk.length||!edgePassable(...walk.at(-1),...p))continue;
-    walk.push(p);
-    proof.pending={start:proof.cursor,rejoin:i+1,remaining:walk};
-    nav='';path=walk;refresh();return walk
-   }
-   return null
-  }
-  proof.pending={start:proof.cursor,count:next.length,remaining:next};
+  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour:point=>
+   route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
+  if(!next)return null;
   nav='';path=next;refresh();return next
  }
  const planner=(cell,maxNodes)=>(u,v)=>{
@@ -3927,8 +3890,12 @@ document.body.append(tripApproval);
 // suggesting that service. Temporary vehicles are handled by live walking.
 const walkingStationDistance=(from,to)=>walkingConnectionDistance(from,to,{width:world?.w,walkable});
 const newLongWalkingBudget=()=>{
- let remaining=260000;
- return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,spend:()=>remaining-->0})
+ let remaining=260000,roadside=200000;
+ const roadway=(x,y)=>{
+  const place=pedestrianRoadPlace(world?.at(x,y),x,y);
+  return place==='road'?1:place==='zebra'?.18:0
+ };
+ return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
 };
 const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 let refreshTripPlanning=null;
@@ -3946,10 +3913,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  }
  const destination={name,x:px,y:py};
  const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked'),p=>p.value));
+ const busRequested=chosen.has('公交');
  let preview=tripPlanner.sample(destination,chosen);
  function describe(plan,changed=false){
-  const pending=regionalBus.planningPending?.(world),campusPending=campusFederalValidation.planningPending(world),
-   xuelinPending=chosen.has('公交')&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
+  const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
+   xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
   if(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||xuelinPending)&&plan.kind!=='bus'){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对附近已登记公交的车道和停靠点…';
@@ -3962,7 +3930,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    tripApproval.close();if(autoTrip)cancelAutoTrip();guideWalkingDestination(name,px,py)
   };
   if(noRoute){
-   tripSummary.textContent='当前没有能接到「'+name+'」的公共交通路线。你可以改为步行，人物会按可通行路段前进。';
+   tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested);
    if(!tripApproval.open)tripApproval.showModal();
    return
   }
@@ -3976,7 +3944,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   }
   const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
-  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。')
+  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
  }
  refreshTripPlanning=()=>{
   if(!tripApproval.open||!canPlanAtFeet())return;

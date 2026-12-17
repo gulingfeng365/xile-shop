@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,usableDestination} from '../site/city2d-destination-search.js';
+import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,usableDestination,unboardedTripCaption} from '../site/city2d-destination-search.js';
 import {blocker,southFronts,streetStops} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -82,4 +82,12 @@ test('local name search gives matched district priority but bounds generated geo
  assert.ok(cells.some(([i,j])=>i===local.i&&j===local.j));
  assert.equal(new Set(cells.map(s=>s.join(','))).size,cells.length);
  assert.ok(cells.every(([i,j])=>i<1000&&j<1000));
+});
+
+
+test('walking copy does not report a public transit outage when the bus mode is unchecked',()=>{
+ assert.match(unboardedTripCaption('总统府','walk',false),/未选择公交，按已核验的步行路线/);
+ assert.match(unboardedTripCaption('总统府','unavailable',false),/未选择公交，也暂未核验/);
+ assert.match(unboardedTripCaption('总统府','unavailable',true),/没找到能接到「总统府」的公交路线/);
+ assert.doesNotMatch(unboardedTripCaption('总统府','walk',false),/没有.*公交|公共交通路线/);
 });

@@ -92,3 +92,12 @@ export function civicDestination(target,{lookup,walkable,approximate=false}){
  const result=destinationAccess(tile.stops[id],walkable,{approximate});
  return result?{id,name:target.name,city:target.city,point:result.point,...(result.approximate?{approximate:true}:{})}:null;
 }
+
+
+// Distinguish a disabled option from a completed search with no suitable bus.
+export function unboardedTripCaption(name,kind,busRequested){
+ if(kind==='unavailable')return busRequested
+  ?'没找到能接到「'+name+'」的公交路线。你可以改为步行，人物会按可通行路段前进。'
+  :'未选择公交，也暂未核验从当前位置到「'+name+'」的全程步行路线。你仍可尝试沿可通行路段步行。';
+ return '步行到 '+name+'。'+(busRequested?'没有更合适且已运行的公交线路。':'未选择公交，按已核验的步行路线前往。')
+}

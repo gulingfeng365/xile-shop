@@ -155,7 +155,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  const accessResolved=[];
  const accessLowerBound=seg=>gap(from,seg.start)+gap(seg.end,destination);
- const walkingLimit=Number.isFinite(direct)?direct:straight;
+ const walkingLimit=directProof?.comparisonDistance??(Number.isFinite(direct)?direct:straight);
  for(const segment of routes.sort((a,b)=>accessLowerBound(a)-accessLowerBound(b))){
   const walk=connection(from,segment.start,stopWalkLimit(segment.leg.from,maxAccess));
   if(Number.isFinite(walk)){push(segment,[],walk,walk+segment.cost);continue}
@@ -184,7 +184,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   const remaining=gap(here.end,destination);
   // A full walked route decides whether a distant alighting point works.
   // If the direct search ran out of budget, use only its honest lower bound.
-  const threshold=Number.isFinite(direct)?direct:straight;
+  const threshold=walkingLimit;
   if(!Number.isFinite(exit)&&f.walk+remaining<threshold&&(!longBus||f.walk+remaining<longBus.walking)){
    const proof=longConnection(here.end,destination);
    const walking=f.walk+(proof?.distance??Infinity);
@@ -267,18 +267,24 @@ export function walkingConnectionDistance(from,point,{width,walkable}){
 
 // Approximate longer routes on a coarser grid, but verify the resulting
 // path on actual pedestrian ground. Budget exhaustion never proves access.
-export function longWalkingConnection(from,to,{width,walkable,spend=()=>true}){
+export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend=()=>true}){
  const a=[from.x,from.y],b=[to.x,to.y],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  if(!Number.isFinite(width)||!Number.isFinite(span))return null;
- let probes=95000;
+ let probes=192000,baselineLeft=95000,weightedLeft=97000,weighted=false;
  const cached=new Map();
  const passable=(x,y)=>{
-  if(probes<=0)return false;
-  const key=x+','+y;
-  if(cached.has(key))return cached.get(key);
-  if(probes--<=0||!spend()){probes=0;return false}
+  if(probes<=0||(weighted?weightedLeft:baselineLeft)<=0)return false;
+  const integer=Number.isSafeInteger(x)&&Number.isSafeInteger(y);
+  const key=integer?x*16777216+y:null;
+  if(integer&&cached.has(key))return cached.get(key);
+  if(probes--<=0)return false;
+  if(!spend(weighted?'roadside':'baseline')){
+   if(weighted)weightedLeft=0;else baselineLeft=0;
+   return false
+  }
+  if(weighted)weightedLeft--;else baselineLeft--;
   const result=walkable(x,y);
-  if(Number.isInteger(x)&&Number.isInteger(y))cached.set(key,result);
+  if(integer)cached.set(key,result);
   return result
  };
  const edge=(x,y,u,v)=>{
@@ -301,14 +307,108 @@ export function longWalkingConnection(from,to,{width,walkable,spend=()=>true}){
   return {distance,points:compact}
  };
  if(!passable(...a)||!passable(...b))return null;
- if(edge(...a,...b))return proof([b]);
- for(const cell of [48,24]){
-  if(probes<=0)break;
-  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(7200,1200+Math.ceil(span/cell)*4),passable,edgePassable:edge});
-  if(!path.length||!edge(...path.at(-1),...b))continue;
+ const direct=edge(...a,...b)?proof([b]):null;
+ const exposure=roadway?(points=>{
+  let risk=0,start=a;
+  for(const end of points){
+   const dx=end[0]-start[0],dy=end[1]-start[1],d=Math.hypot(dx,dy);
+   const n=Math.max(1,Math.ceil(d/40));
+   for(let i=0;i<n;i++)risk+=roadway(start[0]+dx*(i+.5)/n,start[1]+dy*(i+.5)/n)*d/n;
+   start=end
+  }
+  return risk
+ }):null;
+ const search=(cell,costAt=null)=>{
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt});
+  if(!path.length||!edge(...path.at(-1),...b))return null;
   const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
-  if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))continue;
+  if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))return null;
   return proof([...entry,...path,b])
+ };
+ // Keep a proven baseline even if the optional safer-ground search
+ // exhausts its remaining work budget or no quieter route is found.
+ let baseline=direct;
+ if(!baseline)for(const cell of [48,24]){
+  if(probes<=0||baselineLeft<=0)break;
+  baseline=search(cell);
+  if(baseline)break
+ }
+ if(!exposure||!baseline||span<1600)return baseline;
+ const priorRisk=exposure(baseline.points);
+ if(priorRisk<=Math.max(140,baseline.distance*.13))return baseline;
+ // A crossing remains legal. Discourage walking along live vehicle lanes
+ // without treating a missing sidewalk as a wall.
+ weighted=true;
+ const roadAware=search(span>9000?96:48,(x,y)=>roadway(x,y)*(span>9000?72:36));
+ if(!roadAware||roadAware.distance+.75*exposure(roadAware.points)>=baseline.distance+.75*priorRisk)
+  return baseline;
+ // Never call a weighted cost metres or exaggerate savings against a route
+ // whose actual baseline geometry already has a shorter walk.
+ roadAware.comparisonDistance=Math.min(baseline.distance,roadAware.distance);
+ return roadAware
+}
+
+// Preserve a detour's forward rejoin point if a second live obstruction
+// interrupts it. Without the sticky target, the player can repeatedly walk
+// back toward an older bend instead of getting around the road body.
+export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,maxChunk=800}){
+ if(proof.pending){
+  const {start,count,remaining,rejoin}=proof.pending;
+  if(rejoin!=null){
+   if(remaining.length)proof.rejoinGoal=rejoin-1;
+   else{proof.cursor=rejoin;delete proof.rejoinGoal}
+  }else proof.cursor=start+count-remaining.length;
+  proof.pending=null
+ }
+ const points=proof.points,[x,y]=from;
+ const gap=([a,b])=>Math.hypot(a-x,b-y);
+ let cursor=proof.cursor??0;
+ if(proof.rejoinGoal!=null&&gap(points[proof.rejoinGoal])<.15){
+  cursor=proof.rejoinGoal+1;delete proof.rejoinGoal
+ }
+ while(cursor<points.length&&gap(points[cursor])<.15)cursor++;
+ proof.cursor=cursor;
+ if(cursor>=points.length)return null;
+ function rejoin(i,walk){
+  proof.rejoinGoal=i;
+  proof.pending={start:cursor,rejoin:i+1,remaining:walk};
+  return walk
+ }
+ function swept(i){
+  const p=points[i];
+  return passable(...p)&&edgePassable(x,y,...p)?rejoin(i,[p]):null
+ }
+ function around(i){
+  const p=points[i];
+  if(!passable(...p))return null;
+  const path=detour(p);
+  return path?.length&&edgePassable(...path.at(-1),...p)?rejoin(i,[...path,p]):null
+ }
+ if(proof.rejoinGoal!=null){
+  const i=proof.rejoinGoal,preferred=swept(i)??around(i);
+  if(preferred)return preferred;
+  // Do not turn back toward the blocked bend. Rejoin farther ahead if the
+  // geometry permits it, or keep waiting at the actual position.
+  for(let j=Math.min(points.length-1,i+4);j>i;j--){
+   if(gap(points[j])<=560){const forward=swept(j);if(forward)return forward}
+  }
+  return null
+ }
+ const path=[];let [u,v]=from,distance=0;
+ for(let i=cursor;i<points.length;i++){
+  const [a,b]=points[i],d=Math.hypot(a-u,b-v);
+  if((path.length&&distance+d>maxChunk)||!edgePassable(u,v,a,b))break;
+  path.push([a,b]);distance+=d;u=a;v=b
+ }
+ if(path.length){proof.pending={start:cursor,count:path.length,remaining:path};return path}
+ const candidates=[];
+ for(let i=Math.min(points.length-1,cursor+8);i>=cursor;i--){
+  if(gap(points[i])>560||!passable(...points[i]))continue;
+  const direct=swept(i);if(direct)return direct;
+  candidates.push(i)
+ }
+ for(const i of candidates.slice(0,3)){
+  const walk=around(i);if(walk)return walk
  }
  return null
 }
