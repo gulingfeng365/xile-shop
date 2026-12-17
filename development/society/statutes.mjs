@@ -36,12 +36,37 @@ export function enact(s,p,a,check,log){
 }
 export function observeCase(s,actor,spot,id,detail){
  if(!spot)return;
+ const rule=statute(s,id);
+ if(!rule)return;
  const events=s.legalEvents=(s.legalEvents||[]).filter(e=>e.until>s.now).slice(-95);
  const number=s.legalNumber=(s.legalNumber||0)+1;
- events.push({number,actor,law:id,enabled:statute(s,id)?.enabled===true,revision:s.lawRevision||0,
-  room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,detail,until:s.now+4500000});
+ events.push({number,actor,law:id,enabled:rule.enabled===true,revision:s.lawRevision||0,ruleRevision:rule.revision??0,
+  at:s.now,room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,detail,until:s.now+4500000});
  return number;
 }
-export function publicCases(s){
- return (s.legalEvents||[]).filter(e=>e.until>s.now).map(({actor,...e})=>e);
+
+// A pending observation is eligible only under the same continuously active
+// provision. A change to another statute does not invalidate this evidence.
+export function openCaseRule(s,event){
+ const rule=statute(s,event?.law),revision=event?.revision,ruleRevision=rule?.revision??0;
+ if(!rule?.enabled||event.enabled!==true||!Number.isSafeInteger(revision)||revision<0||
+    revision>(s.lawRevision||0)||ruleRevision>revision||
+    (event.ruleRevision!==undefined&&event.ruleRevision!==ruleRevision))return null;
+ return rule;
+}
+
+// Only scene-local gameplay cues, never the target, original witness,
+// participant IDs or the evidentiary fields used in the case.
+export function publicCases(s,spot,range=650){
+ if(typeof spot?.room!=='string'||!Number.isFinite(spot.x)||!Number.isFinite(spot.y)||
+    !Number.isSafeInteger(s.now)||!Number.isFinite(range)||range<=0||range>650)return [];
+ return (s.legalEvents||[]).filter(e=>e.room===spot.room&&e.until>s.now&&
+  Math.hypot(e.x-spot.x,e.y-spot.y)<=range&&
+  // Self-events still enter case history; they are not report controls.
+  !(spot.alias&&e.alias===spot.alias))
+ .map(({number,law,enabled,revision,room,x,y,alias,detail,until,reported,propertyReturnedAt})=>{
+  const propertyReturned=Number.isSafeInteger(propertyReturnedAt)&&propertyReturnedAt>=0&&propertyReturnedAt<=s.now;
+  return {number,law,enabled,revision,room,x,y,alias,detail:propertyReturned?detail+'（原物已归还）':detail,
+   until,reported:!!reported,...(propertyReturned?{propertyReturned:true}:{})}
+ });
 }

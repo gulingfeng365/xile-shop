@@ -34,7 +34,11 @@ export function reportHealthIncident(s,p,spot,charge){
  const c=a.case;
  c.city??=citySeat({room:c.room,...c.target});
  c.offences??=[];
- c.offences.push({law:charge.law,classification:category,label:charge.label,at:s.now,evidence:charge.evidence,revision:s.lawRevision||0});
+ c.offences.push({law:charge.law,classification:category,label:charge.label,at:s.now,evidence:charge.evidence,
+  revision:charge.observedRevision??(s.lawRevision||0),
+  ...(Number.isSafeInteger(charge.occurredAt)&&charge.occurredAt>=0&&charge.occurredAt<=s.now?{occurredAt:charge.occurredAt}:{}),
+  ...(Number.isSafeInteger(charge.propertyReturnedAt)&&charge.propertyReturnedAt>=0&&charge.propertyReturnedAt<=s.now?
+   {propertyReturnedAt:charge.propertyReturnedAt}:{})});
  if(c.offences.length>16)c.offences.shift();
  if(charge.criminal){
   c.criminal=true;

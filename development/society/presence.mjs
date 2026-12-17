@@ -8,6 +8,7 @@ import {across,deep,north} from '../../site/city2d-roam.js';
 import {layouts} from '../../site/city2d-jobs.js';
 import {column,row,height,width,offset} from '../../site/city2d-region.js';
 import {RuleError} from './model.mjs';
+import {publicCases} from './statutes.mjs';
 
 // Street updates are frequent. Keep the full journal for a room transition,
 // but do not resend paused walkers from another city on every heartbeat.
@@ -107,8 +108,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
  const head=await db.prepare("SELECT json_extract(body,'$.trafficOrders') AS orders,json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events,json_extract(body,'$.courtCalls') AS calls,json_extract(body,'$.routines') AS routines FROM society_world").first();
  const signals=JSON.parse(head?.signals||'[]').filter(e=>e.room===room&&worldMs-e.at<300000&&Math.hypot(x-e.x,y-e.y)<1200);
- const legalEvents=JSON.parse(head?.events||'[]').filter(e=>e.room===room&&e.until>worldMs&&Math.hypot(x-e.x,y-e.y)<650)
-  .map(({actor,...e})=>e);
+ const legalEvents=publicCases({now:worldMs,legalEvents:JSON.parse(head?.events||'[]')},{room,x,y,alias:row.alias});
  const courtNotice=JSON.parse(head?.calls||'[]').some(q=>q.witness===user&&q.until>worldMs);
  const social=JSON.parse(own?.social||'{}');
  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];

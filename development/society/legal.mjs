@@ -1,18 +1,34 @@
-import {testify} from './testimony.mjs';
+import {invitations,testify} from './testimony.mjs';
 import {freshArmory,reportHealthIncident} from './armory-law.mjs';
-import {enact,observeCase,statute} from './statutes.mjs';
+import {codeView,enact,observeCase,openCaseRule,publicCases} from './statutes.mjs';
+import {inCustody} from '../../site/city2d-law.js';
 import {participantsNear,selectNpcReporter} from './armory-impact.mjs';
 import {seconds} from '../../site/city2d-armory.js';
 
 function report(s,event,reporter){
- const accused=s.people[event.actor]||s.npcs[event.npc];
- if(!accused)return false;
+ const c=openCaseRule(s,event);
+ if(!c)return 'law';
+ const accused=typeof event.actor==='string'&&Object.hasOwn(s.people,event.actor)?s.people[event.actor]:
+  event.actor==null&&Number.isSafeInteger(event.npc)&&event.npc>=0?s.npcs[event.npc]:null;
+ if(!accused)return 'missing';
+ // While another case is in custody, leave this observation open. Do not
+ // silently drop the charge, dock reputation or claim it has been received.
+ if(inCustody(accused.armory?.case))return 'in-custody';
  accused.armory??=freshArmory();
- const c=statute(s,event.law);
- reportHealthIncident(s,accused,event,{law:event.law,label:event.detail,loss:6,
-  level:c.classification==='犯罪'?3:1,severity:1,evidence:event.number});
+ if(reportHealthIncident(s,accused,event,{law:event.law,label:event.detail,loss:6,
+  level:c.classification==='犯罪'?3:1,severity:1,evidence:event.number,
+  observedRevision:event.revision,occurredAt:event.at,propertyReturnedAt:event.propertyReturnedAt})!==true)return 'pending';
  event.reported=reporter;
- return true;
+ return 'accepted';
+}
+
+// Presence scopes visible scene notices; it is not proof of any new offense.
+export async function caseDesk(db,s,id,{worldMs,paused}){
+ const at=await db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
+  .bind(id,Date.now()-5000).first();
+ const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
+ return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
+  revision:law.revision,statutes:law.statutes};
 }
 export function legalAction(s,id,p,a,spot,peers,check,log){
  if(a.op==='testify')return testify(s,id,a,check);
@@ -21,10 +37,12 @@ export function legalAction(s,id,p,a,spot,peers,check,log){
  if(a.op==='report'){
   const e=(s.legalEvents||[]).find(q=>q.number===a.number);
   check(e&&e.until>s.now&&e.room===spot.room&&Math.hypot(spot.x-e.x,spot.y-e.y)<=195,'请在事发现场报警');
-  check(e.speaker!==spot.alias&&e.actor!==id,'不能对自己的行为报警');
-  check(e.enabled&&statute(s,e.law)?.enabled,'该行为没有生效条文，警方不予受理');
+  check(!(spot.alias&&e.alias===spot.alias)&&e.actor!==id,'不能对自己的行为报警');
   check(!e.reported,'事件已受理');
-  check(report(s,e,'player'),'当事人记录不存在');
+  const status=report(s,e,'player');
+  check(status!=='law',e.enabled?'对应条文已经变更，警方不予受理':'该行为没有生效条文，警方不予受理');
+  check(status!=='in-custody'&&status!=='pending','当事人已有在办案件，本案尚未受理');
+  check(status==='accepted','当事人记录不存在');
   return '已受理，警员出勤';
  }
  check(a.op==='verbal'&&typeof a.target==='string','请选择明确的互动对象');
@@ -48,9 +66,8 @@ export function legalAction(s,id,p,a,spot,peers,check,log){
 export function progressReports(s){
  let changed=false;
  for(const e of s.legalEvents||[]){
-  if(e.reported||!e.witness||e.until<=s.now||e.after>s.now)continue;
-  if(!e.enabled||!statute(s,e.law)?.enabled)continue;
-  changed=report(s,e,'npc')||changed;
+  if(e.reported||!e.witness||e.until<=s.now||!Number.isSafeInteger(e.after)||e.after>s.now)continue;
+  changed=report(s,e,'npc')==='accepted'||changed;
  }
  return changed;
 }

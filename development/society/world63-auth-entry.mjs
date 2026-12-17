@@ -6,6 +6,7 @@ import {readAuthority} from './authority-read.mjs';
 import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
+import {caseDesk} from './legal.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
@@ -67,6 +68,8 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
     !validWorld63(state))
   return unavailable();
  if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
+ if(url.searchParams.get('feed')==='police')
+  return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock),{headers});
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.

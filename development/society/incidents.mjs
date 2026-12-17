@@ -1,3 +1,4 @@
+import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {extendedFamilyKeys,extraFamilyPlans} from '../../site/city2d-family.js';
 import {playerProfile,residentProfile,heightBand} from '../../site/city2d-avatar.js';
 import {habitView} from './habits.mjs';
@@ -102,6 +103,7 @@ function succeed(s,id,p,e,a,check){
  history(p,entry);return entry
 }
 export function handleIncident(s,id,p,a,check,log,random=roll,lifeRule=null){
+ if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const e=p.incident;
  if(a.type==='estatePay'){
   check(!e&&p.estatePay>0);
@@ -192,7 +194,7 @@ export function handleIncident(s,id,p,a,check,log,random=roll,lifeRule=null){
    return [0,'拒停后风险升高，请立即停车']
   }
   const outcome=random()+.09*(e.aid||0)+.05*(e.team||0);
-  if(outcome<.18&&lifeRule?.mortality!=='disabled'){
+  if(outcome<.18&&!continuationBlocked(lifeRule)){
    p.health=0;e.stage='dead';
    e.detail='拒停后现场发生冲突，警察开枪。角色经抢救无效去世。';
    history(p,road(e)+' · 角色死亡');
@@ -200,7 +202,7 @@ export function handleIncident(s,id,p,a,check,log,random=roll,lifeRule=null){
    return [0,'本代角色去世，等待本人选择接续角色']
   }
   if(outcome<.7){
-   p.health=lifeRule?.mortality==='disabled'?Math.max(1,Math.min(p.health??100,35)):35;e.stage='hospital';e.due=s.now+24*realSecond;
+   p.health=continuationBlocked(lifeRule)?Math.max(1,Math.min(p.health??100,35)):35;e.stage='hospital';e.due=s.now+24*realSecond;
    e.detail='冲突升级，角色受伤。急救人员已送你入院。';
    return [0,e.detail]
   }

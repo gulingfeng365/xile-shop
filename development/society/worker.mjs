@@ -1,4 +1,4 @@
-import {world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
+import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
@@ -10,6 +10,7 @@ import {cultureView} from './culture.mjs';
 import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
+import {caseDesk} from './legal.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
@@ -41,7 +42,7 @@ export async function sample(env){
  const {worldMs,paused,calendar}=await readClock(env);
  return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
-export async function processWorld(env,user=null,command=null,focus){
+export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
@@ -60,7 +61,7 @@ export async function processWorld(env,user=null,command=null,focus){
   if(env[existingWorld63]&&command?.type==='attemptSpecial')throw new RuleError('正式街区须先核实实际车辆；此车型演练只在隔离试玩版开放。');
  if(env[existingWorld63]&&command?.type==='highway'&&command.op==='board')
   throw new RuleError('正式车辆须从实际车门上车。');
-  if(lifeRule&&command?.type==='continueLife')throw new RuleError('开发阶段暂停角色死亡与接续，现有历史记录不变。');
+  if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
@@ -173,6 +174,7 @@ export async function processWorld(env,user=null,command=null,focus){
    }
   }
   if(!user)return;
+  if(policeFeed)return caseDesk(db,s,user,{worldMs:now,paused});
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
   const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
   let appointmentHistory,employmentHistory,lineageHistory;
@@ -260,13 +262,8 @@ export default {
     if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
    }
    if(url.pathname.endsWith('/presence'))return reply({},405);
-   if(req.method==='GET'&&url.searchParams.get('feed')==='police'){
-    const data=await processWorld(env,session.user_id);
-    const at=await env.XILE_DB.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
-     .bind(session.user_id,Date.now()-5000).first();
-    const reports=at?data.legalEvents.filter(e=>e.room===at.room&&e.alias!==at.alias&&Math.hypot(at.x-e.x,at.y-e.y)<=195):[];
-    return reply({paused:data.paused,atScene:!!at,invitations:data.invitations,reports,revision:data.law.revision,statutes:data.law.statutes});
-   }
+   if(req.method==='GET'&&url.searchParams.get('feed')==='police')
+    return reply(await processWorld(env,session.user_id,null,undefined,true));
    const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number);
    return reply(await processWorld(env,session.user_id,a,focus))
   }catch(e){

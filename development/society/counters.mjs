@@ -1,4 +1,5 @@
-import {baseFirms} from '../../site/city2d-jobs.js';
+import {baseFirms,shiftMs} from '../../site/city2d-jobs.js';
+import {linkCabinetEvidence,returnCabinetEvidence} from './cabinet-evidence.mjs';
 import {observeCase,statute} from './statutes.mjs';
 import {throwRange,seconds} from '../../site/city2d-armory.js';
 import {inCustody} from '../../site/city2d-law.js';
@@ -40,6 +41,7 @@ export function counterAction(s,p,a,check,log,actor,spot){
    return host+'核实了物品，已补登记。请记得归还'+item
   }
   f.onShelf=n+1;delete p.carried;
+  returnCabinetEvidence(s,i,held.ticket);
   if(held.missing||held.corrected)p.counterTrust=Math.min(0,(p.counterTrust||0)+(held.corrected?1:2));
   return host+'收回了'+item+(held.missing?'，已撤销寻物，保留缺失记录。':'，谢谢及时归还！')
  }
@@ -82,7 +84,10 @@ export function counterAction(s,p,a,check,log,actor,spot){
  check(missing||staff||(p.counterTrust||0)>-3,'请先协助整理，恢复信任');
  f.onShelf=n-1;f.checkouts=(f.checkouts||0)+1;
  p.carried={firm:i,missing,ticket:f.checkouts,at:s.now};
- if(taken)observeCase(s,actor,spot,'theft','未经登记取走'+item);
+ if(taken){
+  const evidence=observeCase(s,actor,spot,'theft','未经登记取走'+item);
+  if(missing)linkCabinetEvidence(s,evidence,i,f.checkouts);
+ }
  if(taken&&!missing)return '已取走'+item;
  if(!missing)return host+(staff?'已记入值班领用单。':'已登记，记得带回来。');
  p.counterTrust=Math.max(-10,(p.counterTrust||0)-3);
@@ -127,7 +132,9 @@ export function recoverObjects(s){
  if(!s.lostObjects?.length)return;
  s.lostObjects=s.lostObjects.filter(q=>{
   if(s.tick<q.until)return true;
-  s.firms[q.firm].onShelf++;
+  const f=s.firms[q.firm];
+  f.onShelf=(f.onShelf??4)+1;
+  returnCabinetEvidence(s,q.firm,q.ticket,Math.max(s.now,s.tick*shiftMs));
   return false
  })
 }

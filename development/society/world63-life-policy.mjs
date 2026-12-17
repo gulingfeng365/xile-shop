@@ -1,13 +1,15 @@
 // Bound to the authenticated owner-mode World63 Worker dispatch; never read
 // from a browser-supplied command, query, UI toggle or world clock sample.
 export const world63LifePolicy=Object.freeze({mortality:'disabled',revision:'development-nonlethal-v1'});
+export const continuationBlocked=policy=>policy?.mortality==='disabled';
+export const continuationBlockedMessage='开发阶段暂停角色死亡与接续，现有历史记录不变。';
 const terminal=p=>p?.incident?.stage==='dead'||p?.lifeStatus==='deceased'||p?.deceased===true;
 // An NPC momentarily at zero health is knocked out, not removed from society.
 export function world63LifeSnapshot(state){
  const people=new Map(Object.entries(state.people??{}).map(([id,p])=>[
   id,{terminal:terminal(p),zeroHealth:Number.isFinite(p?.health)&&p.health<=0,cid:p?.cid,generation:p?.generation??1}
  ]));
- const npc=(state.npcs??[]).map(n=>n?{id:n.cid??n.id??null,terminal:terminal(n)}:null);
+ const npc=(state.npcs??[]).map(n=>n?{id:n.cid??n.id??null,generation:n.generation??1,terminal:terminal(n)}:null);
  return {people,npc};
 }
 export function world63LifeUnchanged(before,state){
@@ -21,6 +23,6 @@ export function world63LifeUnchanged(before,state){
  }
  return before.npc.every((a,i)=>{
   const b=after.npc[i];
-  return a===null?b===null:!!b&&a.id===b.id&&a.terminal===b.terminal
+  return a===null?b===null:!!b&&a.id===b.id&&a.generation===b.generation&&a.terminal===b.terminal
  })
 }

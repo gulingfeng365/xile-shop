@@ -19,6 +19,7 @@ test('future terminal changes/removals and historical reversal fail closed, but 
   s=>{delete s.people.a},
   s=>{delete s.people.b.incident;s.people.b.health=50},
   s=>{s.npcs[0].lifeStatus='deceased'},
+  s=>{s.npcs[0].generation=2},
   s=>{s.npcs.pop()}
  ]){
   const wrong=structuredClone(next);change(wrong);

@@ -1,4 +1,5 @@
 import {recordCooperation} from './testimony.mjs';
+import {linkCabinetEvidence,returnCabinetEvidence} from './cabinet-evidence.mjs';
 import {participantsNear,selectNpcReporter} from './armory-impact.mjs';
 import {freshArmory,takeIntoCustody} from './armory-law.mjs';
 import {observeCase,statute} from './statutes.mjs';
@@ -32,10 +33,11 @@ export function npcProperty(s,observers){
    npc.memory=opportunist?'我拿走了地上的'+propertyName(open.firm)+'。':'我捡到了地上的'+propertyName(open.firm)+'，正准备送回去。';
    if(opportunist){
     const point={room:open.room,x:resident.x,y:resident.y,alias:resident.id};
-    observeCase(s,null,point,'theft','占有他人遗落的'+propertyName(open.firm));
+    const evidence=observeCase(s,null,point,'theft','占有他人遗落的'+propertyName(open.firm));
     const event=s.legalEvents.at(-1);
     event.npc=index;
     if(event.enabled){
+     linkCabinetEvidence(s,evidence,open.firm,open.ticket);
      event.witness=selectNpcReporter(s,point,resident.id);
      event.after=s.now+5*seconds;
     }
@@ -67,6 +69,7 @@ export function npcProperty(s,observers){
   }
   if(found&&(s.now>=found.until||inCustody(file))){
    s.firms[found.firm].onShelf=(s.firms[found.firm].onShelf??4)+1;
+   returnCabinetEvidence(s,found.firm,found.ticket);
    delete npc.foundProperty;
    if(!file)npc.memory='我已将捡到的'+propertyName(found.firm)+'送回物品柜。';
    changed=true;
