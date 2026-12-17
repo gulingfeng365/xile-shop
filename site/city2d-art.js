@@ -665,8 +665,10 @@ export function blockArt(block,flat=false,resolution=2){
     const sy=dy+188;
     for(const x of [70,116])r(x,sy-18,5,19,ink);
     r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
-    r(524,sy-60,5,61,ink);r(519,sy-6,15,9,ink,3);
-    r(516,sy-70,21,22,ink,5);r(519,sy-66,15,14,'#ffdc79',4);
+    if(!block.streetLights){
+     r(524,sy-60,5,61,ink);r(519,sy-6,15,9,ink,3);
+     r(516,sy-70,21,22,ink,5);r(519,sy-66,15,14,'#ffdc79',4);
+    }
     r(514,sy-72,25,6,ink,3);
     }
     for(const lot of block.lots){

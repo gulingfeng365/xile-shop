@@ -119,7 +119,7 @@ function upright(c,x,y){
 }
 function amenities(c,tile){
  const {city,station,tram}=tile.avenue;
- for(const x of [28,345,487,810])for(const y of [pavement(tram,-1),pavement(tram,1)]){
+ if(!tile.streetLights)for(const x of [28,345,487,810])for(const y of [pavement(tram,-1),pavement(tram,1)]){
   c.save();upright(c,x,y);
   line(c,x,y,x,y-49,ink,3);line(c,x,y-49,x+10,y-49,ink,3);
   rect(c,x+6,y-49,16,6,cream,2);rect(c,x+6,y-51,16,3,ink);c.restore()

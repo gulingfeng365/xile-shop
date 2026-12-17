@@ -19,7 +19,8 @@ const driveBoxesByTile=new WeakMap();
 export function streetDriveBoxes(tile){
  const boxes=streetFixtureBoxes(tile)??[];
  const spine=!!tile.network?.spine;
- const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp);
+ const lamps=tile.streetLights??[];
+ const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp)+':'+lamps.length;
  const cached=driveBoxesByTile.get(tile);
  if(cached?.source===boxes&&cached.stamp===stamp&&cached.count===boxes.length)return cached.boxes;
  let result=boxes;
@@ -32,6 +33,7 @@ export function streetDriveBoxes(tile){
    return tile.avenue||tile.omitted?.lamp?[]:[[spine?580:519,dy+182,15,9]];
   });
  }
+ if(lamps.length)result=[...result,...lamps.map(q=>q.base)];
  driveBoxesByTile.set(tile,{source:boxes,stamp,count:boxes.length,boxes:result});
  return result
 }

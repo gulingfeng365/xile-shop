@@ -1,5 +1,5 @@
 import {localLane,national} from './city2d-grid.js';
-import {upright as stand} from './city2d-projection.js';
+import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,laneOffset} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
@@ -435,4 +435,75 @@ export function prepareRoadPlantings(tile){
   }
  }
  return tile
+}
+
+// The same instance positions drive the post sprite, ground illumination
+// and exact post base. Power and visual state come from the official day.
+export function installStreetLights(tile,coreBoxes=[]){
+ if(tile.streetLights)return tile.streetLights;
+ const fixtures=tile.streetLights=[];
+ if(tile.lake||tile.harbor)return fixtures;
+ const {cx,cy,end,rural}=layout(tile),boxes=tile.boxes??[];
+ const oldX=tile.network?.spine?583:522;
+ if(tile.key)tile.boxes=boxes.filter(([x,y,w,h])=>!(x===oldX&&y===tile.dy+169&&w===9&&h===20));
+ const opaque=[...(tile.boxes??[]),...coreBoxes];
+ const overlaps=(x,y,r)=>opaque.some(([a,b,w,h])=>x+r>=a&&x-r<=a+w&&y+r>=b&&y-r<=b+h);
+ function admit(x,y,reach,height=54){
+  if(x<14||x>826||y<14||y>end-12||overlaps(x,y,9)||
+     onRoad(tile,tile.x+x,tile.y+y)||tile.footwayRail?.some(clear=>!clear(x,y,13)))return;
+  if(tile.water){
+   const [a,b,rx,ry]=tile.water;
+   if(((x-a)/(rx+11))**2+((y-b)/(ry+11))**2<=1)return
+  }
+  if(tile.place?.canal&&y<108||tile.place?.city===1&&y>679&& !tile.avenue)return;
+  if(fixtures.some(p=>Math.hypot(p.x-x,p.y-y)<85))return;
+  fixtures.push({x,y,height,reach,base:[x-3,y-4,6,8]});
+ }
+ if(tile.avenue){
+  for(const side of [-1,1])for(const x of side<0?[63,253,592,788]:[97,293,639,804]){
+   const {mid,half}=section(tile.avenue,x);
+   // Outside asphalt and on the street verge, away from station doors and rail.
+   admit(x,mid+side*(half+43),125,64)
+  }
+ }else if(rural){
+  // Quiet country tracks leave the sky dark. Sparse civic or paved sites only.
+  if(tile.center||tile.roadTier>=2){
+   admit(cx-132,cy-84,83,42);admit(cx+132,cy+84,83,42)
+  }
+ }else if(!tile.key){
+  for(const x of [55,221,350,493,607,779])admit(x,cy-(localLane+9),113,56);
+  for(const x of [20,346,493,803])admit(x,cy+(localLane+(x===20?28:9)),113,56)
+ }else{
+  const bays=parkingBays(tile);
+  for(const side of [-1,1]){
+   for(const x of side<0?[56,216,cx-109,cx+124,654,803]:[78,250,cx-125,cx+110,677,807]){
+    const h=localFootwaySpan(tile,'horizontal',x,side,bays);
+    // Outside edge leaves the clear band usable with full walking collision.
+    if(h)admit(x,(side<0?h[0]:h[1])+side*7,110)
+   }
+   for(const y of [97,cy-140,cy+143,end-31]){
+    if(tile.network?.spine){
+     const w=spineHalf(tile,y);
+     if(Math.abs(y-cy)>localLane+35)admit(420+side*(w+20),y,116)
+    }else{
+     const v=localFootwaySpan(tile,'vertical',y,side);
+     if(v)admit((side<0?v[0]:v[1])+side*7,y,102)
+    }
+   }
+  }
+ }
+ return fixtures
+}
+export function streetLightPoints(p,x,y,angle=0){
+ const [dx,dy]=screenLift(angle,p.height-4.5);
+ return {ground:[x,y],bulb:[x-dx+12*Math.cos(angle),y-dy-12*Math.sin(angle)]};
+}
+export function drawStreetLight(c,p,x,y,night){
+ c.save();c.translate(x,y);stand(c);
+ c.fillStyle='#283a37';c.fillRect(-3,-8,6,8);c.fillRect(-1.7,-p.height,3.4,p.height);
+ c.beginPath();c.moveTo(-1,-p.height+8);c.quadraticCurveTo(1,-p.height,8,-p.height);
+ c.lineTo(11,-p.height);c.lineWidth=3.4;c.strokeStyle='#283a37';c.stroke();
+ c.fillStyle='#32443b';c.fillRect(4,-p.height-2,16,5);
+ c.fillStyle=night?'#ffd984':'#e8d7aa';c.fillRect(5,-p.height+3,14,3);
+ c.restore();
 }

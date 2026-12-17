@@ -386,7 +386,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
       for(const x of [-24,20])rect(c,'#533c28',i+x,j-14,4,14);
       rect(c,'#9c522c',i-30,j-19,60,11);rect(c,'#efaa50',i-30,j-9,60,5)
      });
-     if(!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
+     if(!b.streetLights&&!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
       rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
       rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
      })

@@ -41,6 +41,7 @@ export function blocker(room,x,y,world,walking=false){
   if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return 'stone';
   const tile=world.at(x,y);
   if(!tile)return 'stone';
+  if(tile.streetLights?.some(q=>inside(x-tile.x,y-tile.y,q.base,walking?8:0)))return 'metal';
   if(!tile.key)return coreFixtures.find(([box])=>inside(x-tile.x,y-tile.y,box,walking?8:0))?.[1];
   const u=x-tile.x,v=y-tile.y;
   if(tile.water){

@@ -1,5 +1,6 @@
-import {prepareRoadPlantings} from './city2d-streets.js';
+import {installStreetLights,prepareRoadPlantings} from './city2d-streets.js';
 import {cartBay} from './city2d-market.js';
+import {coreStops} from './city2d-geometry.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
@@ -139,7 +140,8 @@ export function expand(world,years,register,survey=false){
     if(x<0||y<world.top||x>=world.w||y>=world.h)return;
     if(x>=coreX&&x<coreX+coreW&&y>=coreY&&y<coreY+coreH){
       const tile=core(x,y);
-      if(tile&&!cleared.has(tile)){if(national&&tile.key)prepareRoadPlantings(tile);railPlantings(tile);cleared.add(tile)}
+      if(tile&&!cleared.has(tile)){if(national&&tile.key)prepareRoadPlantings(tile);railPlantings(tile);
+        if(national)installStreetLights(tile,tile.key?[]:Object.values(coreStops).map(s=>s[4]));cleared.add(tile)}
       return tile
     }
     const i=column(x),j=row(y),key=blockKey(i,j);
@@ -299,6 +301,7 @@ export function expand(world,years,register,survey=false){
     }
     if(national)prepareRoadPlantings(tile);
     railPlantings(tile);
+    if(national)installStreetLights(tile);
     if(cache.size>=256){
       const oldest=cache.keys().next().value,block=cache.get(oldest);
       cache.delete(oldest);

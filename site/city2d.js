@@ -1,3 +1,4 @@
+import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
 import {journeyGuide} from './city2d-journey-guide.js';
 import {clearDriveHull,easingDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
@@ -43,7 +44,7 @@ import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orb
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
 import {avenues,rail,express,pavement} from './city2d-corridors.js';
-import {paintFor,liveryFor} from './city2d-fleet.js';
+import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
@@ -52,10 +53,10 @@ const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
-import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
+import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked,roadVehicleContact,createRoadClearance} from './city2d-traffic.js';
+import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked,roadVehicleContact,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -369,9 +370,10 @@ function refresh(){
   $('guide').disabled=false;
   $('guide').textContent=path.length?'停下':point===k?'互动':'带路';
   for(let [id,b] of buttons)b.classList.toggle('selected',id===(nav||k));
-  const action=$('action');action.disabled=!k||!!path.length;
+  const action=$('action');delete action.dataset.roadInspection;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
   if(job&&k===job.id&&!indoor())action.textContent='交付委托';
+  streetInspectionAction(action,k);
   if(car){
     action.disabled=false;action.textContent='停车下车';
     $('guide').textContent='下车';$('routeMode').textContent='自由驾驶';
@@ -565,8 +567,13 @@ function interact(preferStall=false){
   if(car){setCar(false);return}
   if(helper.deliver())return;
   const k=near();
-  if(nearbyPerson&&!k)return greet(nearbyPerson);
-  if(!k)return;
+  if(!k){
+   const scene=streetInspection();
+   if(scene&&nearbyPerson&&preferStall===true)return chooseStreetInteraction();
+   if(scene&&(!nearbyPerson||preferStall?.currentTarget===$('action')))return openStreetInspection(scene);
+   if(nearbyPerson)return greet(nearbyPerson);
+   return
+  }
   if(k.startsWith('sky')){
    const tile=world.at(x,y),north=k.startsWith('skyN-');
    bridgeRide={tile,dir:north?1:-1,f:north?0:1};
@@ -642,8 +649,61 @@ $('action').onclick=interact;
 $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
   interact()
 }else plan(target())};
-let roadBodies=[],roadWalkers=[],contactUntil=0,trafficContact=null,contactSequence=0;
+let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance();
+const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
+function streetInspection(){
+ if(!world63OwnerPlay||!world||indoor()||car||cab||passage||bridgeRide||trainRide||path.length||paused()||blocker('street',x,y,world,true)==='water')return null;
+ return inspectableRoadVehicle(visibleRoadScenes,x,y,(u,v,body)=>{
+  const dx=u-x,dy=v-y,d=Math.hypot(dx,dy);
+  // The last few units touch the body itself. Test the approach on foot.
+  for(let t=8;t<d-6;t+=8)if(!walkable(x+dx*t/d,y+dy*t/d,0))return false;
+  return !roadVehicleContact(visibleRoadScenes.filter(b=>b!==body),{x,y,c:1,s:0,halfLength:4,halfWidth:4,level:'surface'},{x:u,y:v,c:1,s:0,halfLength:4,halfWidth:4,level:'surface'})
+ })?.vehicle??null
+}
+function streetInspectionAction(action,k){
+ if(k||path.length||car||indoor())return;
+ const v=streetInspection();
+ if(!v&&action.dataset.roadInspection!=='1')return;
+ if(!v){delete action.dataset.roadInspection;action.disabled=true;action.textContent='靠近入口互动';return}
+ action.dataset.roadInspection='1';action.disabled=false;action.textContent='查看车辆'
+}
+function chooseStreetInteraction(){
+ const person=nearbyPerson;
+ stop();clearInput();
+ $('title').textContent='街边互动';
+ $('body').textContent='旁边有人，也有可以查看的车辆。';
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ const talk=button('与'+person.name+'交谈',()=>{
+  modal.close();if(nearbyPerson?.id===person.id)greet(nearbyPerson);
+  else tell('对方已经走远。')
+ });
+ const view=button('查看车辆',()=>{
+  modal.close();const v=streetInspection();
+  if(v)openStreetInspection(v);else tell('车辆已经离开。')
+ });
+ $('rides').replaceChildren(talk,view);
+ modal.showModal()
+}
+function openStreetInspection(v){
+ const pausedWorld=society?.tradeSnapshot()?.paused===true||Boolean(society?.visualReturnScope());
+ const model=v.bus?'公交车':catalog[v.shape]?.name||roadModels[v.shape]||'道路车辆';
+ const swi=colors.indexOf(v.color),paint=swi>=0?paintNames[swi]:null;
+ stop();clearInput();
+ $('title').textContent=model+(paint?' · '+paint:'');
+ $('body').textContent=v.bus&&v.atStop?'这辆公交正在站边停靠。乘车请走到站牌。':
+  pausedWorld?'世界时钟暂停，画面中的车保持当前位置。':
+  v.waiting?'这辆车正在减速或等候。':'这辆车正在沿当前车道行驶。';
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ const stay=button('在这里等候',()=>{
+  stop();clearInput();
+  modal.addEventListener('close',()=>tell('已停步等候。'),{once:true});
+  modal.close()
+ });
+ $('rides').replaceChildren(stay,button('返回街道',()=>modal.close()));
+ modal.showModal()
+}
+
 function localRoadBody(v){
  const body=roadVehicleFootprint(v);
  if(!body)return null;
@@ -984,11 +1044,15 @@ function localFlight(leg,east,south,altitude,t){
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
-  roadBodies=[];roadWalkers=[];
-  const addRoadBody=v=>{
+  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];
+  const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
    const body=localRoadBody(v);
-   if(body)roadBodies.push(body)
+   if(body){
+    roadBodies.push(body);
+    if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
+     atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})
+   }
   };
   const room=roomKey(),observed=society?.officialFarm();
   // Client position chooses only where to draw a private server snapshot.
@@ -1026,7 +1090,7 @@ function draw(t){
   if(roadTrip&&car&&!scene){
    paintRoad(ctx,roadTrip,w,h,zoom,yawAngle,transportTime(),{
     style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
-    spin:wheelRoll/models[cars[garage.selected][4]][10],brake:down.has('Space')||t<brakeUntil,time:t
+    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t
    },treeStamp);
    return
   }
@@ -1154,6 +1218,10 @@ function draw(t){
    const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
+   for(const p of tile.streetLights??[]){
+    const u=tile.x+p.x,v=tile.y+p.y;
+    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night)})
+   }
    for(const lot of tile.lots)if(lot.sector===8&&weather[lot.city]){
     ctx.save();ctx.translate(tile.x,tile.y);reliefPost(ctx,lot,t,weather[lot.city]);ctx.restore()
    }
@@ -1193,7 +1261,7 @@ function draw(t){
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
-    addRoadBody(v);
+    addRoadBody(v,true);
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?{long:true,rx:102,ry:21}:{}),draw:()=>drawTraffic(ctx,[v],t)});
    }
 
@@ -1557,9 +1625,9 @@ function draw(t){
     const style=cars[garage.selected][4];
     const road=world.at(x,y),below=inTunnel(road,x,y,heading);
     if(below)tunnelView(ctx,road,heading);
-    const lit=lamp===1||!lamp&&(below||hour()>=18||hour()<7||weather[road.place?.area?.city??road.place?.city]?.active);
-    if(lit)beams(ctx,x,y,bodyYaw);
-    motor(ctx,x,y,bodyYaw,colors[garage.paint],down.has('Space')||t<brakeUntil,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t});
+    const lights=currentVehicleLights(t,below,road);
+    beams(ctx,x,y,bodyYaw,style,lights.beam);
+    motor(ctx,x,y,bodyYaw,colors[garage.paint],lights.brake,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t,...lights});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -1660,13 +1728,19 @@ function draw(t){
   if(!indoor()&&night){
     ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
     ctx.save();ctx.globalCompositeOperation='screen';
-    function light(X,Y,radius){
+    function light(X,Y,radius,amber='#ffdb75cc'){
       const glow=ctx.createRadialGradient(X,Y,4,X,Y,radius);
-      glow.addColorStop(0,'#ffdb75cc');glow.addColorStop(1,'#ffd36b00');
+      glow.addColorStop(0,amber);glow.addColorStop(1,'#ffd36b00');
       ctx.fillStyle=glow;ctx.fillRect(X-radius,Y-radius,radius*2,radius*2)
     }
     const atHeight=(u,v,z,r)=>{const [i,j]=screenLift(yawAngle,z);light(u-i,v-j,r)};
     for(const tile of blocks){
+      for(const p of tile.streetLights??[]){
+       const u=tile.x+p.x,v=tile.y+p.y;
+       const {ground,bulb}=streetLightPoints(p,u,v,yawAngle);
+       light(...ground,p.reach,'#ffdb7594');
+       light(...bulb,33)
+      }
       if(yawAngle){
        if(!tile.key){
         for(const [u,v,z] of [[106,170,40],[214,170,40],[302,142,35],[561,175,36],[717,175,36],[191,491,101],[641,491,103]])
@@ -1681,7 +1755,7 @@ function draw(t){
           atHeight(u,v-depth,37,45)
          }
         }
-        if(tile.avenue)for(const u of [28,345,487,810])for(const v of [253,548])atHeight(tile.x+u,tile.y+v,49,61)
+        if(tile.avenue&&!tile.streetLights)for(const u of [28,345,487,810])for(const v of [253,548])atHeight(tile.x+u,tile.y+v,49,61)
        }
        continue
       }
@@ -1690,7 +1764,7 @@ function draw(t){
       }else if(tile.lake){
         for(const [u,v] of Object.values(tile.stops))light(u,v-26,78)
       }else{
-        light(tile.x+526,tile.y+tile.dy+155,112);
+        if(!tile.streetLights)light(tile.x+526,tile.y+tile.dy+155,112);
         for(const lot of tile.lots)if(lot.use){
           const X=tile.x+lot.u,Y=tile.y+lot.v;
           if(lot.tower&&[...blocks].some(z=>z.y>tile.y&&z.towers?.some(l=>Math.abs(z.x+l.u-X)<l.w/2&&(towerExtent(l)-150)>z.y+l.v-Y)))continue;
@@ -1773,7 +1847,8 @@ function pad(){
   if(lever.textContent!==hint)lever.textContent=hint
  }
  const byStall=marketHere(),rally=nearbyAssembly();
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':nearbyPerson?'交谈':'互动';
+ streetInspectionAction($('action'),near());
+ const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
@@ -2516,8 +2591,18 @@ function toggleReverse(){
  $('reverse').textContent=reverse?'前进挡':'倒挡';
  tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
 }
+function currentVehicleLights(t,below=false,road=world.at(x,y)){
+ const h=hour();
+ const roadBrake=roadTrip&&(stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'))>.26);
+ return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||down.has('Space')||t<brakeUntil,
+  dark:below||(h!==null&&(h>=18||h<7))||Boolean(weather[road.place?.area?.city??road.place?.city]?.active)});
+}
 function cycleLamp(){
- lamp=(lamp+1)%3;$('headlamp').textContent=['自动灯','开灯中','已关灯'][lamp]
+ if(!car)return;
+ lamp=(lamp+1)%lightModes.length;
+ $('headlamp').textContent=lightModes[lamp];
+ $('headlamp').setAttribute('aria-label','车灯：'+lightModes[lamp]+'，按下切换');
+ tell('车灯：'+lightModes[lamp]);
 }
 function honk(){
  if(!car||performance.now()<honkUntil)return;

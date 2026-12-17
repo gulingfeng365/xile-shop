@@ -379,3 +379,23 @@ export function createRoadClearance(){
   return output
  }
 }
+
+// Query only ambient actors actually drawn on this frame. The reachable point
+// is on the oriented body edge, not the projected roof or sprite centre.
+export function inspectableRoadVehicle(list,x,y,clear=()=>true,reach=72){
+ if(![x,y,reach].every(Number.isFinite)||reach<0)return null;
+ let best=null;
+ for(const v of list){
+  if(v.level!=='surface')continue;
+  const px=x-v.x,py=y-v.y;
+  const u=px*v.c+py*v.s,w=py*v.c-px*v.s;
+  const a=Math.max(-v.halfLength,Math.min(v.halfLength,u));
+  const b=Math.max(-v.halfWidth,Math.min(v.halfWidth,w));
+  const d=Math.hypot(u-a,w-b);
+  if(d>reach||best&&d>=best.distance)continue;
+  const edgeX=v.x+a*v.c-b*v.s,edgeY=v.y+a*v.s+b*v.c;
+  if(!clear(edgeX,edgeY,v))continue;
+  best={vehicle:v,distance:d};
+ }
+ return best
+}

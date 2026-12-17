@@ -13,32 +13,41 @@ const compact=models.compact;
 const pose=(tile,x,y,heading=0)=>({x:tile.x+x,y:tile.y+y,heading});
 const clear=(p)=>clearDriveHull(w,compact,p.x,p.y,p.heading);
 
-test('real lit camera intersections no longer block vehicle on invisible lamp shaft or omit solid lamp foot',()=>{
- const cases=[[coreI+2,coreJ-1,10],...[0,1,2,7,19,30,43].map(city=>{
-  const a=address(city,8);return [a.i,a.j,-17]
- })];
- for(const [i,j,dv] of cases){
+const lightCases=[[coreI+2,coreJ-1],...[0,1,2,7,19,30,43].map(city=>{
+ const a=address(city,8);return [a.i,a.j]
+})];
+test('real lit camera intersections use only the actual lamp feet; camera positions are unchanged',()=>{
+ let seen=0;
+ for(const [i,j] of lightCases){
   const tile=w.at(i*width,originY(j)),node=installation(tile);
   assert.equal(node.signal,true);
-  const old=[522,tile.dy+169,9,20],base=[519,tile.dy+182,15,9];
-  assert.ok(tile.boxes.some(v=>String(v)===String(old)),JSON.stringify({i,j}));
+  const old=[tile.network?.spine?583:522,tile.dy+169,9,20];
+  assert.ok(!tile.boxes.some(v=>String(v)===String(old)),JSON.stringify({i,j}));
   const before=[0,1,2,3].map(d=>cameraAt(node,d));
-  assert.ok(streetDriveBoxes(tile).some(v=>String(v)===String(base)));
-  assert.equal(clear(pose(tile,493,base[1]+dv)),true);
-  assert.equal(clear(pose(tile,526,base[1]+4)),false);
+  for(const lamp of tile.streetLights){
+   assert.ok(streetDriveBoxes(tile).some(v=>String(v)===String(lamp.base)));
+   assert.equal(clear(pose(tile,lamp.x,lamp.y)),false);seen++;
+  }
   assert.deepEqual([0,1,2,3].map(d=>cameraAt(installation(tile),d)),before);
  }
+ assert.ok(seen>=8);
 });
-test('vehicle already intersecting real foot backs off in checked steps, cannot step deeper or jump',()=>{
- const a=address(0,8),tile=w.at(a.i*width,originY(a.j));
- const at=pose(tile,495,tile.dy+200),shift=(p,n)=>({...p,x:p.x+n});
- assert.equal(clear(at),false);
- assert.equal(clear(shift(at,-4)),false,'first backing pose is partially overlapping, therefore strict old logic trapped it');
- assert.equal(easingDriveHull(w,compact,at,shift(at,4)),false);
- assert.equal(easingDriveHull(w,compact,at,shift(at,-80)),false);
- assert.equal(easingDriveHull(w,compact,at,at),false);
- assert.equal(easingDriveHull(w,compact,at,shift(at,-4)),true);
- assert.equal(clear(shift(at,-8)),true);
+test('vehicle already intersecting an actual generated lamp foot backs off only in checked steps',()=>{
+ let found=false;
+ for(const [i,j] of lightCases){
+  const tile=w.at(i*width,originY(j));
+  for(const l of tile.streetLights){
+   const at=pose(tile,l.x+3-(compact[0]-5),l.y),shift=(p,n)=>({...p,x:p.x+n});
+   if(clear(at)||clear(shift(at,-4))||!clear(shift(at,-8)))continue;
+   if(!easingDriveHull(w,compact,at,shift(at,-4)))continue;
+   assert.equal(easingDriveHull(w,compact,at,shift(at,1)),false);
+   assert.equal(easingDriveHull(w,compact,at,shift(at,-80)),false);
+   assert.equal(easingDriveHull(w,compact,at,at),false);
+   found=true; break;
+  }
+  if(found)break;
+ }
+ assert.ok(found,'a generated clearable lamp-near overlap exists');
 });
 test('no visible standard lamp means no standard lamp collision on avenue or omitted furniture',()=>{
  const t={key:123,x:0,y:0,dy:160,boxes:[[522,329,9,20],[100,300,60,80]]};

@@ -1,3 +1,4 @@
+import {beamFootprint} from './city2d-vehicle-lights.js';
 import {upright as stand,groundPitch,heightFactor} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
 import {equipment} from './city2d-coachwork.js';
@@ -143,7 +144,7 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
  return {P,depth,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
   visibleSide:Math.abs(ca),visibleEnd:Math.abs(sa)}
 }
-function lights(ctx,p,x,w,h,front,brake){
+function lights(ctx,p,x,w,h,front,brake,movement){
  const {face,stroke}=p;
  const rect=(l,r,b,t,k,e=ink)=>face([[x,l,b],[x,r,b],[x,r,t],[x,l,t]],k,e,.65);
  rect(-w+3,w-3,5,8,'#5c6864');
@@ -151,8 +152,16 @@ function lights(ctx,p,x,w,h,front,brake){
  for(let y=9;y<h-1;y+=2)stroke([[x,-6,y],[x,6,y]],'#98a49a',.7);
  rect(-4,4,6,9,ivory);
  for(const d of [-1,1]){
-  rect(d*8,d*(w-3),h-8,h-2,front?'#ffefab':brake?'#ff432b':'#b94033');
-  rect(d*9,d*(w-6),h-6,h-3,front?'#ffffeb':brake?'#ffbb5b':'#fd8451',null);
+  const powered=movement.beam==='low'||movement.beam==='high';
+  rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':'#b94033');
+  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':'#fd8451',null);
+  if(!front&&movement.reversing){
+   const [u,v]=p.P(x,d*Math.min(6,w-4),h-5);
+   const glow=ctx.createRadialGradient(u,v,0,u,v,8);
+   glow.addColorStop(0,'#ffffffe0');glow.addColorStop(1,'#eff8ff00');
+   ctx.fillStyle=glow;ctx.fillRect(u-8,v-8,16,16);
+   rect(d*4,d*Math.min(7,w-3),h-7,h-3,'#fff',null);
+  }
   if(brake&&!front){
    const [u,v]=p.P(x,d*(w-7),h-5);
    const glow=ctx.createRadialGradient(u,v,0,u,v,10);
@@ -198,7 +207,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
  }
  stripes(b+1,l-3,w,h);
  if(!spec?.platform&&style!=='truck')stripes(-l+3,a-1,w,h);
- if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake);
+ if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake,movement);
  if(visibleSide>.06){
   const v=side*w,mid=(lo+hi)/2;
   stroke([[-l+4,v,7],[l-4,v,7]],dark,2.2);
@@ -370,13 +379,17 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
 }
 
 // Warm twin cones share local ground coordinates with the lamps.
-export function beams(c,x,y,angle){
- c.save();c.translate(x,y);c.rotate(angle);c.globalCompositeOperation='screen';
- const glow=c.createLinearGradient(27,0,182,0);
- glow.addColorStop(0,'#fff192c4');glow.addColorStop(.32,'#ffe69166');glow.addColorStop(1,'#fce59800');
+export function beams(c,x,y,angle,style='sedan',mode='low',pitch=1){
+ const [length,width]=models[style]||models.sedan;
+ const beam=beamFootprint(mode,length,width);
+ if(!beam)return;
+ const {start,end,spread,near,far,opacity}=beam;
+ c.save();c.translate(x,y);c.scale(1,pitch);c.rotate(angle);c.globalCompositeOperation='screen';
+ const glow=c.createLinearGradient(start,0,end,0);
+ glow.addColorStop(0,opacity);glow.addColorStop(.4,'#ffe8a073');glow.addColorStop(1,'#fce59800');
  c.fillStyle=glow;
  for(const d of [-1,1]){
-  c.beginPath();c.moveTo(29,d*12-3);c.lineTo(181,d*27-40);c.lineTo(181,d*27+40);c.lineTo(29,d*12+3);c.fill()
+  c.beginPath();c.moveTo(start,d*near-3);c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(start,d*near+3);c.fill()
  }
  c.restore()
 }

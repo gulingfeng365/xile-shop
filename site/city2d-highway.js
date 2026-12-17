@@ -4,7 +4,7 @@ import {roads,routes,seats} from './city2d-nation-data.js';
 import {national,pixelsPerKm as unit} from './city2d-grid.js';
 import {nearestSeat,project,streetPoint} from './city2d-nation.js';
 import {cityNames} from './city2d-cities.js';
-import {automobile} from './city2d-vehicles.js';
+import {automobile,beams} from './city2d-vehicles.js';
 import {groundPitch} from './city2d-projection.js';
 
 const graph=seats.map(()=>[]),alignments=new Map();
@@ -218,6 +218,7 @@ export function paintRoad(c,q,w,h,zoom,angle,t,vehicle,stamp){
   }
  }
  const {heading}=center;
+ beams(c,0,0,heading+angle,vehicle.style,vehicle.beam,groundPitch);
  actors.push({x:0,y:0,paint:()=>automobile(c,0,0,heading+angle,vehicle.color,vehicle.brake,vehicle.style,{...vehicle,pitch:groundPitch})});
  actors.sort((a,b)=>a.y-b.y);
  for(const {x,y,paint} of actors){c.save();c.translate(x,y);paint();c.restore()}
