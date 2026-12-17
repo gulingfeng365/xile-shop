@@ -1,3 +1,4 @@
+import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -14,10 +15,10 @@ const {id,city}=apartment(0),lot={name:'杏花苑',use:'residential'};
 function fixture(){
  let scope='a'.repeat(64),door=id,pause=false;
  const requests=[],applied=[],ordinary={exit:[420,490],service:[420,250],stairs:[630,450]},art={};
- const state={tick:19,me:{lease:{unit:0,city,until:300}}};
+ const state={tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{lease:{unit:0,city,until:300}}};
  const env={officialHomeRead:null,world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
   society:{live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>state,visualReturnScope:()=>scope},
-  apartment,wards,here:()=>door,roomKey:()=>door+':'+env.floor,room:ordinary,document:{hidden:false},path:[],paused:()=>pause,
+  apartment,wards,homeLeaseTiming,here:()=>door,roomKey:()=>door+':'+env.floor,room:ordinary,document:{hidden:false},path:[],paused:()=>pause,
   loadAsset:async()=>({fetchHomeInterior:binding=>new Promise((resolve,reject)=>{
    requests.push({binding,reply:revision=>resolve({revision}),fail:status=>reject(Object.assign(Error('not loaded'),{status}))})
   })}),

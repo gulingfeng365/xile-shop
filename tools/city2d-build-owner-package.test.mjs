@@ -1,3 +1,4 @@
+import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -48,11 +49,11 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  const roomId='door-acceptance',unit=7,city=2;
  const apartment=u=>{assert.equal(u,unit);return {id:roomId,city}};
  let requestCount=0,imports=0,changes=0;
- const state={tick:19,me:{}};
+ const state={tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{}};
  const society={live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>state,visualReturnScope:()=>'b'.repeat(64)};
  const ctx={
   world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
-  society,wards:{[unit]:true},apartment,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
+  society,wards:{[unit]:true},apartment,homeLeaseTiming,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
   path:[],paused:()=>false,officialHomeRead:null,
   sameOfficialHome:()=>true,applyOfficialHome:()=>{changes++;return true},
   loadAsset:async spec=>{imports++;assert.match(spec,/^\.\/city2d-home-interior\.js\?v=/);

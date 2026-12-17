@@ -1,7 +1,7 @@
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
-import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText} from './city2d-world-calendar.js';
+import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -643,12 +643,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
-   if(me.lease?.until>data.tick){
+   const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
+   if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
-    const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
+    const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
     button(lease,'回公寓',()=>{dialog.close();travel(world63OwnerPlay?{...home,kind:'rented-apartment'}:home)});
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
+    if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
     const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
     const region=el(rent,'select');region.setAttribute('aria-label','租房城市');
     cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
@@ -659,7 +661,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const target=Number(region.value);list.replaceChildren();
      wards.forEach((ward,n)=>{if(ward.city===target&&!data.occupied.includes(n))el(list,'option',ward.name).value=n});
      note.textContent=target<towns.length?'由本市营造社出租':'市属公寓，租金进入公共财政';
-     apply.disabled=!list.options.length||data.paused
+     apply.disabled=!list.options.length||data.paused||world63OwnerPlay&&!!me.lease&&!homeTiming
     };
     region.onchange()
    }
@@ -1140,14 +1142,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
    if(document.hidden)return;
+   if(data?.me?.lease)void refreshOwnerEquipment(true); // coalesced read; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
-   else if(ownerEquipSeen)void refreshOwnerEquipment(true)
+   else if(ownerEquipSeen&&!data?.me?.lease)void refreshOwnerEquipment(true)
   });
   window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
-   if(e.persisted&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
+   if(!e.persisted||document.hidden)return;
+   if(data?.me?.lease)void refreshOwnerEquipment(true);
+   if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
  }
  function flushPending(){

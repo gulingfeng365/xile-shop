@@ -1,3 +1,4 @@
+import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -24,8 +25,8 @@ function scene(){
  };
  const ctx={x:420,y:490,room:ordinary,roomArt:ordinaryArt,lastPaint:'',officialHomeBuild:null,officialHomeRead:null,
   world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
-  society:{live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>({tick:19,me:{lease:{unit:0,city,until:300}}}),visualReturnScope:()=>scope},
-  apartment,wards,here:()=>id,roomKey:()=>id+':1',document:{hidden:false},path:[],nav:'',
+  society:{live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>({tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{lease:{unit:0,city,until:300}}}),visualReturnScope:()=>scope},
+  apartment,wards,homeLeaseTiming,here:()=>id,roomKey:()=>id+':1',document:{hidden:false},path:[],nav:'',
   paused:()=>false,loadAsset:async()=>adapter,near:()=>'home-build-edit',clearInput(){},locNames:{},guideLines:{},
   destinations(){},refresh(){},tell:text=>messages.push(text)
  };

@@ -3146,7 +3146,7 @@ function officialHomeBinding(){
     society?.live()!==true||society.sessionRejected())return null;
  const data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until)||lease.until<=data.tick)return null;
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||homeLeaseTiming(data)?.active!==true)return null;
  const address=apartment(lease.unit),key=address.id+':1';
  return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
 }
@@ -3154,10 +3154,11 @@ function officialRentalExit(){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.sessionRejected()!==false)return undefined;
  const id=here(),data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
- // Movement may still be allowed during a world pause. An unverified or
- // unsuitable lease does not change the entrance behavior of other rooms.
+ // A signed-in occupant must keep a safe way out even when the rent
+ // expires or the world pauses. This grants no permission to re-enter or
+ // edit the apartment, and still requires its recorded unit to match.
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until)||lease.until<=data.tick)return undefined;
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until))return undefined;
  const address=apartment(lease.unit);
  if(address.id!==id||roomKey()!==id+':1'||address.city!==lease.city)return undefined;
  const door=street[id];
@@ -3323,7 +3324,7 @@ function changeCredit(n){
 function ledger(){
   $('wallet').textContent=clockLabel()+' · '+book.credit+' 券'+(friend?' · '+friend.name+'同行':'');
 }
-import {nightLighting} from './city2d-world-calendar.js';
+import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js';
 function lighting(){
  const h=hour();
  return world63OwnerPlay||world63ReadOnly?nightLighting(society?.sceneLightHour()):Number(h!==null&&(h>=19||h<6));

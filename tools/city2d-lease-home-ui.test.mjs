@@ -1,3 +1,4 @@
+import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -43,8 +44,8 @@ test('only the actual formal lease door and matching first-floor official reply 
  const source=app.slice(app.indexOf('function officialHomeBinding(){'),app.indexOf('function sameOfficialHome('));
  const env=vm.createContext({world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,
   inDetention:()=>false,society:{live:()=>true,sessionRejected:()=>false,
-   tradeSnapshot:()=>({me:{lease},tick:23}),visualReturnScope:()=>binding.scope},
-  apartment,wards,here:()=>plot,roomKey:()=>binding.unit});
+   tradeSnapshot:()=>({me:{lease},tick:23,paused:false,trafficClock:{worldMs:23*14400000,paused:false}}),visualReturnScope:()=>binding.scope},
+  apartment,wards,homeLeaseTiming,here:()=>plot,roomKey:()=>binding.unit});
  assert.equal(vm.runInContext(source+'\nofficialHomeBinding()?.unit',env),binding.unit);
  env.here=()=>apartment(1).id;
  assert.equal(vm.runInContext('officialHomeBinding()',env),null);

@@ -22,11 +22,11 @@ const apartmentAt=n=>{
  return {home,tile,door,plan}
 };
 const scope='a'.repeat(64);
-const runExit=({id,tile},{prior=null,bound=true,open=walkable,floor=1}={})=>
+const runExit=({id,tile},{prior=null,bound=true,open=walkable,floor=1,tick=5}={})=>
  runInNewContext(exitCode+'\nofficialRentalExit()',{world63OwnerPlay:true,indoor:()=>true,floor,
   inStore:()=>false,inMetro:()=>false,inDetention:()=>false,here:()=>id,roomKey:()=>id+':'+floor,
   society:{live:()=>false,sessionRejected:()=>false,visualReturnScope:()=>bound?scope:null,
-   tradeSnapshot:()=>({tick:5,me:{lease:{city:0,unit:0,until:30}}})},apartment,wards,
+   tradeSnapshot:()=>({tick,me:{lease:{city:0,unit:0,until:30}}})},apartment,wards,
   street:tile.stops,world,rentalEntryFoot:prior,walkable:open,pedestrianRoadPlace,rentalDoorAccess});
 test('unit zero preserves the actual physical door approach or a valid equivalent, never the lamp-pole center',()=>{
  const {home,tile,door,plan}=apartmentAt(0),{id}=home,prior={id,scope,point:[7903393,8332908]};
@@ -52,4 +52,10 @@ test('closed real leased-home exit never writes a bad point; other doors still t
  assert.equal(runExit({id,tile},{floor:2}),undefined);
  assert.match(source,/if\(origin===null\)\{tell\('公寓出口暂时受阻，请稍后再试。'\);return\}[\s\S]{0,250}\[x,y\]=origin\?\?street\[locationId\]/);
  assert.match(source,/k==='exit'&&floor>1\)enterFloor/);
+});
+
+test('an expired but still occupied known unit retains its exact safe outward exit',()=>{
+ const {home,tile,plan}=apartmentAt(0),{id}=home;
+ assert.deepEqual(runExit({id,tile},{tick:30}),plan().point);
+ assert.equal(runExit({id,tile},{tick:30,open:()=>false}),null);
 });

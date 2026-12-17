@@ -1,3 +1,4 @@
+import {shiftMs} from './city2d-jobs.js';
 // Optional read metadata from the already-sampled official world clock only.
 const localDate=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+08:00$/;
 const revisionId=/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
@@ -105,4 +106,25 @@ export function rentalTimeText(end,snapshot,{official=false,offline=false}={}){
  const duration=hours?hours+' 小时'+(minutes%60?' '+minutes%60+' 分钟':''):
   minutes?minutes+' 分钟':'不足 1 分钟';
  return prefix+(sample?.paused||snapshot?.paused?'世界已暂停，':'截至上次同步，')+'剩余 '+duration+'（游戏时间），不自动续租';
+}
+
+
+// Home rent follows the authoritative game clock and uses the same cutoff
+// as the lease service. This is a read-only projection of a received sample,
+// NOT a live local countdown. A paused server sample remains frozen.
+export function homeLeaseTiming(snapshot){
+ const clock=readPublicClock(snapshot?.trafficClock),tick=snapshot?.tick,until=snapshot?.me?.lease?.until;
+ if(!clock||snapshot.paused!==clock.paused||!Number.isSafeInteger(tick)||tick<0||
+    !Number.isSafeInteger(until)||until<0||!Number.isSafeInteger(tick*shiftMs)||
+    !Number.isSafeInteger(until*shiftMs))return null;
+ const remainingMs=Math.max(0,until*shiftMs-Math.max(clock.worldMs,tick*shiftMs));
+ return {active:remainingMs>0,remainingMs,paused:clock.paused}
+}
+export function homeLeaseTimingText(timing){
+ if(!timing)return '租期暂未核实，请等待与正式世界同步。';
+ if(!timing.active)return '原租约已到期。';
+ const minutes=Math.floor(timing.remainingMs/60000),hours=Math.floor(minutes/60);
+ const remaining=hours?hours+' 小时'+(minutes%60?' '+minutes%60+' 分钟':''):
+  minutes?minutes+' 分钟':'不足 1 分钟';
+ return (timing.paused?'世界已暂停 · ':'截至同步 · ')+'租期剩余 '+remaining+'（游戏时间）';
 }
