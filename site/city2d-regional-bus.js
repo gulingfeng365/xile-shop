@@ -99,7 +99,7 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
  for(const spec of specs){
   const city=cityName(spec.stops[0]?.city);
   if(!city)continue;
-  for(const label of [spec.name,...spec.stops.map(p=>p.name)]){
+  for(const label of [spec.name,...spec.stops.flatMap(p=>[p.name,spec.name+p.name])]){
    const query=destinationSearchTerm(city+label);
    if(!query)continue;
    if(!byExactFinder.has(query))byExactFinder.set(query,spec);
