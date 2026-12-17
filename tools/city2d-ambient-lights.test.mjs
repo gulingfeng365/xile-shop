@@ -43,7 +43,7 @@ test('actual canvas renderer shows the courtesy line only while the driver yield
  const clear=createRoadClearance(),text=[],{c}=canvas();
  c.fillText=message=>text.push(message);
  const row=x=>({x,y:125,angle:0,shape:'sedan',color:'#317865',route:'eastbound'});
- const foot={x:200,y:125,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'};
+ const foot={x:200,y:125,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'zebra'};
  drawTraffic(c,clear([{...row(145),brake:true}],[foot],0),0);
  assert.ok(!text.includes('您先过'));
  drawTraffic(c,clear([row(180)],[foot],50),50);
@@ -51,4 +51,10 @@ test('actual canvas renderer shows the courtesy line only while the driver yield
  drawTraffic(c,clear([row(195)],[foot],2300),2300);
  drawTraffic(c,clear([row(205)],[],2350),2350);
  assert.equal(text.filter(s=>s==='您先过').length,1);
+});
+
+test('canvas distinguishes an impatient request from crossing courtesy without showing a passenger',()=>{
+ const messages=[],{c}=canvas();c.fillText=message=>messages.push(message);
+ drawTraffic(c,[{x:130,y:285,angle:0,color:'#317865',shape:'sedan',brake:true,yieldPrompt:'请让一下'}],0);
+ assert.deepEqual(messages,['请让一下']);
 });

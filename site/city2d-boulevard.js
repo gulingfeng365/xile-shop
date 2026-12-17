@@ -4,7 +4,7 @@ import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
 import {transitVehicle,tramSet,tramLength} from './city2d-vehicles.js';
-import {signalPhase} from './city2d-streets.js';
+import {signalPhase,boulevardSideZebraY} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
 function rect(c,x,y,w,h,color,r=0){
  c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
@@ -75,7 +75,7 @@ export function boulevard(c,tile,flat=false){
  for(const d of [-1,1]){
   // Cross the full 144-unit side street, not just its centre 86 units.
   // Leave four units at each curb and keep the band outside the main lanes.
-  const crossingY=rail.mid+d*(halfRoad+32);
+  const crossingY=boulevardSideZebraY(road,d);
   for(let n=0;n<14;n++)rect(c,352+n*10,crossingY-24,6,48,cream);
   rect(c,420+(d<0?-66:2),crossingY+d*30,64,3,cream);
   const x=420+d*86;

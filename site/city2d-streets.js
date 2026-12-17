@@ -1,7 +1,7 @@
 import {localLane,national} from './city2d-grid.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
-import {section,rail,laneOffset} from './city2d-corridors.js';
+import {section,rail,express,laneOffset} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
 // Horizontal streets use right-hand traffic, 3 m lanes. Stop bars always
 // precede the zebra crossing on the approaching lane.
@@ -152,6 +152,31 @@ function paintLocalFootways(c,tile){
   else rect(c,a,i,b-a,w,fill)
  }
 }
+// Bounds include the gaps between painted stripes, not the stop lines.
+export const streetZebraOffset=106;
+export function boulevardSideZebraY(road,side){
+ return rail.mid+side*((road.tram?rail.half:express.half)+32)
+}
+export function pedestrianRoadPlace(tile,x,y){
+ if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
+ const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
+ if(tile.avenue){
+  const road=tile.avenue,half=road.tram?rail.half:express.half;
+  if([-1,1].some(d=>u>=352&&u<=488&&Math.abs(v-boulevardSideZebraY(road,d))<=24))return 'zebra';
+  if(!road.bridge&&[-1,1].some(d=>Math.abs(u-(420+d*86))<=10&&
+       v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
+  return onRoad(tile,x,y)?'road':null;
+ }
+ if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
+ if(!rural&&!walk&&[-1,1].some(d=>
+  Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
+  Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68&&u<=cx+68.3
+ ))return 'zebra';
+ const along=Math.abs(v-cy)<localLane;
+ const across=!walk&&!(tile.network?.closed*(v-cy)>0)&&
+  (tile.network?.spine?Math.abs(u-420)<spineHalf(tile,v):Math.abs(u-roadCenter(tile,v))<=localLane);
+ return along||across?'road':null;
+}
 export function streetSurface(c,block={}){
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
@@ -222,7 +247,7 @@ export function streetSurface(c,block={}){
   for(const s of [-1,1])for(const t of [-1,1])turning(c,cx,cy,s,t);
   for(const s of [-1,1]){
    // Approach-only stop lines. Southbound vehicles use the west half.
-   const a=cx+s*106,b=cy+s*106;
+   const a=cx+s*streetZebraOffset,b=cy+s*streetZebraOffset;
    if(!rural){
     for(let k=0;k<14;k++){
      rect(c,a-12,cy-68+k*10,24,5.8,ivory,1);

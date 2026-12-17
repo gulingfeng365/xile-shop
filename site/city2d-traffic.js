@@ -105,7 +105,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    c.fillStyle='#f9fff5';c.strokeStyle='#355544';c.lineWidth=1.2;
    c.beginPath();c.roundRect(-34,y-20,68,20,6);c.fill();c.stroke();
    c.fillStyle='#234d37';c.font='bold 12px system-ui';c.textAlign='center';
-   c.fillText('您先过',0,y-5);
+   c.fillText(a.yieldPrompt,0,y-5);
    c.restore();
   }
   if(a.hazard&&Math.floor(t/210)%2===0){
@@ -353,6 +353,12 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
 // position; ease forward along the same motion after clearance.
 // The road phase is seconds-scaled milliseconds; a paused phase never advances
 // a queue, even if the player walks around a frozen street.
+// Stable temperament of an anonymous traffic actor, not an NPC identity.
+function requestsPassage(route){
+ let seed=2166136261;
+ for(const c of String(route))seed=Math.imul(seed^c.charCodeAt(0),16777619);
+ return (seed>>>0)%5<2;
+}
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
@@ -363,11 +369,20 @@ export function createRoadClearance(){
   last=time;
   const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
   const output=[],visited=new Set();
-  function hold(car,blocker,entry){
-   const start=blocker?.kind==='pedestrian'?(entry?.yieldSince??time):null;
-   const pose={...car,brake:true};
-   if(start!==null&&time-start<2200)pose.yieldPrompt=true;else delete pose.yieldPrompt;
-   tracked.set(car.route,{car:pose,held:true,yieldSince:start});
+  function hold(car,blocker,entry,nominal){
+   const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
+   const eligible=!nominal?.brake&&!nominal?.stopped;
+   const yielding=place==='zebra'&&eligible,asking=place==='road'&&eligible&&requestsPassage(car.route);
+   const episode=yielding?'zebra':asking?'road':null;
+   const start=episode?(entry?.episode===episode?entry.yieldSince:time):null;
+   const dt=start===null?0:time-start,pose={...car,brake:true};
+   delete pose.yieldPrompt;
+   if(yielding&&dt<2200)pose.yieldPrompt='您先过';
+   // A single short request per continuous blockage, never at a crossing.
+   let askedAt=entry?.askedAt??null;
+   if(asking&&dt>=4200&&askedAt===null)askedAt=time;
+   if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
+   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
    output.push(pose);
   }
   for(const v of traffic){
@@ -399,14 +414,14 @@ export function createRoadClearance(){
        pose.halfLength+projectedHalf(b,c,s)+.25);
      }
      const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
-     hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry);continue
+     hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry,v);continue
     }
     tracked.set(v.route,{car:v,held:false});output.push(v);continue
    }
    const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
-   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince});output.push(prior);continue}
+   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt});output.push(prior);continue}
    const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
    const next=ratio===1?v:{...v,x:prior.x+dx*ratio,y:prior.y+dy*ratio,angle:prior.angle,spin:prior.spin};
    const contact=roadVehicleContact(blockers,footprint(prior),footprint(next));
@@ -421,7 +436,7 @@ export function createRoadClearance(){
      if(candidate){hi=f;first=candidate}else lo=f
     }
     const held={...prior,x:prior.x+dx*lo,y:prior.y+dy*lo,brake:true,hazard:false};
-    hold(held,first,entry);continue
+    hold(held,first,entry,v);continue
    }
    const held=ratio<1;
    if(nearby||held)tracked.set(v.route,{car:next,held});else tracked.delete(v.route);
@@ -436,7 +451,7 @@ export function createRoadClearance(){
     const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
     if(forcedStop===route||!step){output.push(before);continue}
     const contact=roadVehicleContact(blockers,footprint(before),footprint(next));
-    if(contact)hold(before,contact,entry);
+    if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);
     else{
      const resumed={...next,brake:false,yieldPrompt:false};
      tracked.set(route,{car:resumed,held:true});output.push(resumed);

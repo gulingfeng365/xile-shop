@@ -116,12 +116,12 @@ test('first render overlapping a standing player starts with bumper clearance on
 
 test('drivers visibly yield only to a pedestrian actually stopping their movement; the cue expires and driving resumes',()=>{
  const clear=createRoadClearance();
- const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,level:'surface',kind:'pedestrian'};
+ const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,level:'surface',kind:'pedestrian',roadPlace:'zebra'};
  assert.equal(clear([row(135,0,{brake:true})],[foot],0)[0].yieldPrompt,undefined);
  const held=clear([row(200)],[foot],50)[0];
- assert.equal(held.yieldPrompt,true);
+ assert.equal(held.yieldPrompt,'您先过');
  assert.equal(held.brake,true);
- assert.equal(clear([row(200)],[foot],50)[0].yieldPrompt,true);
+ assert.equal(clear([row(200)],[foot],50)[0].yieldPrompt,'您先过');
  const waiting=clear([row(230)],[foot],2350)[0];
  assert.equal(waiting.brake,true);
  assert.equal(waiting.yieldPrompt,undefined);
@@ -131,4 +131,26 @@ test('drivers visibly yield only to a pedestrian actually stopping their movemen
  const parked=body(200),parkedClear=createRoadClearance();
  parkedClear([row(100)],[parked],0);
  assert.equal(parkedClear([row(200)],[parked],50)[0].yieldPrompt,undefined);
+});
+
+test('only some blocked lane actors request passage, at most once, and no actor presses through',()=>{
+ let asked=0,waited=0;
+ for(let i=0;i<25;i++){
+  const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'road'};
+  const clear=createRoadClearance(),car=(x,brake=false)=>row(x,0,{route:'driver:'+i,brake});
+  clear([car(135)],[foot],0);
+  assert.equal(clear([car(200)],[foot],50)[0].yieldPrompt,undefined);
+  assert.equal(clear([car(210)],[foot],4150)[0].yieldPrompt,undefined);
+  const held=clear([car(230)],[foot],4400)[0];
+  if(held.yieldPrompt==='请让一下')asked++;
+  else {assert.equal(held.yieldPrompt,undefined);waited++}
+  assert.ok(held.brake&&held.x<150.001);
+  assert.equal(clear([car(240,true)],[foot],4600)[0].yieldPrompt,undefined);
+  assert.equal(clear([car(245)],[foot],10000)[0].yieldPrompt,undefined);
+  assert.equal(clear([car(250)],[foot],17000)[0].yieldPrompt,undefined);
+  const resumed=clear([car(270)],[],17050)[0];
+  assert.ok(resumed.x>held.x&&resumed.x<held.x+10);
+  assert.equal(resumed.yieldPrompt,undefined);
+ }
+ assert.ok(asked>0&&waited>0);
 });

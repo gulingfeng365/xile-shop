@@ -30,7 +30,7 @@ import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
-import {streetSurface as railStreet} from './city2d-streets.js';
+import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt} from './city2d-hubs.js';
 import {flyover,stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
@@ -1284,7 +1284,7 @@ function draw(t){
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
    const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!sports.active()
-    ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}:null;
+    ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;
    const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
    const moving=world63OwnerPlay?keepRoadClear(scheduled,obstacles,roadTime,localRoadBody,forcedStop):scheduled;
