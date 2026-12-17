@@ -273,3 +273,7 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 14:46 接续 · 实际供货留下企业双方的私有收据
 
 [隔离后继 `fbc2153`](https://github.com/gulingfeng365/xile-shop/commit/fbc215364d89c809dc445860fbf712bd2c387505)（`integration/xl-freedom-company-fulfillment`，复用就业子代理 `26fce78`）。经现有企业合同、员工已完成班次动作供出一件，卖方库存减 1，买方单位产出增 2；原路径企业 +30/−32、财政 +2，三个玩家个人钱包不变。两侧收据和库存同事务；未供货不产生记录，重复请求只记一次，故障回滚，转手后不向前任或其他经营者泄露旧记录。全国配置 Worker/SQLite 确认通过；[桌面供货方](https://chatgpt.com/library?file_id=libfile_4ed1fd5722f48191b395d2533d645772&account_id=personal)、[触屏收货方](https://chatgpt.com/library?file_id=libfile_83e02a0f15a48191983ff8f34716a95d&account_id=personal)，刷新可看自己的交易，员工不可见。仅真实旧流程的收据；不更改工资、企业价格或税率，未改建筑、未部署。
+
+## 14:48 接续 · 双方完成友谊赛会练到体魄
+
+[统一隔离候选 `202bfc4`](https://github.com/gulingfeng365/xile-shop/commit/202bfc408e411234007ee5bfcd6744565c5d0d5d)（`integration/xl-freedom-friendly-training`）继承企业供货，合入成长子代理 `b641d6f`。双方真完成折返跑或拔河才各依旧规则 +1；NPC 赛与玩家赛共享每班一次、90 上限，不降低已有较高体魄。已有速度和耐力恢复计算随体魄实际改变，同时本次比赛照扣体力。拒绝、未开始、写失败、重试均不得多算，不改其他竞技。独立隔离测试 4/4，[桌面发起确认](https://chatgpt.com/library?file_id=libfile_f10517ab9d608191aec870cf8a7f79f2&account_id=personal)、[触屏应约并刷新](https://chatgpt.com/library?file_id=libfile_29a00a4d1bbc819187b6a2ec3b0291d2&account_id=personal)，双方各提升一次。未动建筑、未部署。
