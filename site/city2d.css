@@ -355,6 +355,12 @@ body.errand #routeCard{display:none}
 #streetPhoneDialog{width:min(440px,calc(100vw - 24px));padding:0;max-height:88dvh;border:1px solid #ae9677;border-radius:16px;background:#163e36}
 #streetPhoneDialog form{display:flex;justify-content:flex-end;padding:4px 8px}
 #streetPhoneFrame{display:block;width:100%;height:min(72dvh,680px);border:0}
+#world63PolicePanel{background:#fff9eb;color:#203b34;padding:12px 16px 18px;display:grid;gap:8px}
+#world63PolicePanel h2,#world63PolicePanel p{margin:0}
+#world63PoliceReasons{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+#world63PolicePanel :is(button,a){min-height:44px}
+#world63PolicePanel a{display:inline-flex;align-items:center}
+
 #placeNote:has(.courtSheet){width:min(94vw,400px);max-width:94vw;max-height:92dvh;padding:20px}
 .courtSheet{grid-column:1/-1;background:#f4efdd;border-radius:14px;padding:8px 14px;margin-bottom:6px}
 .courtSheet div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0}

@@ -738,3 +738,93 @@ export function renderItem(c,p,x,t){
  }
  c.restore()
 }
+
+// Unlike the legacy /life iframe, this uses the same scoped world and actor
+// as the map. No phone number, target or asserted coordinates are submitted.
+export const mapPoliceReasons=Object.freeze({hazard:'现场险情',property:'财物纠纷',help:'请求协助'});
+export function normalizeMapPoliceDesk(data){
+ if(typeof data?.paused!=='boolean'||typeof data?.atScene!=='boolean'||
+    !Number.isSafeInteger(data?.revision))return null;
+ const call=data.call;
+ if(call!=null&&(!Number.isSafeInteger(call.at)||call.at<0||
+    !Object.values(mapPoliceReasons).includes(call.reason)||call.status!=='awaiting-review'||
+    typeof call.locationAttached!=='boolean'))return null;
+ return {paused:data.paused,call:call??null};
+}
+export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
+ ?{type:'legal',op:'call',kind}:null;
+
+export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button}){
+ if(!link||!dialog)return;
+ link.textContent='手机';link.setAttribute('aria-label','打开随身手机');
+ link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls',dialog.id);
+ frame?.remove();
+ const node=(name,text,attrs={})=>{
+  const el=document.createElement(name);el.textContent=text;
+  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+  return el;
+ };
+ const panel=node('section','',{id:'world63PolicePanel','aria-labelledby':'world63PoliceTitle'});
+ const telecom=node('a','打开站内电话与短信 ↗',{href:'/phone?app=calls',target:'_blank',rel:'noopener noreferrer'});
+ const title=node('h2','游戏接警台',{id:'world63PoliceTitle'});
+ const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警。');
+ const status=node('p','',{id:'world63PoliceStatus',role:'status'});
+ const receipt=node('p','',{id:'world63PoliceReceipt'});
+ const choices=node('div','',{id:'world63PoliceReasons'});
+ const refresh=button('刷新接警记录',()=>read());
+ panel.append(telecom,title,about,status,receipt,choices,refresh);dialog.append(panel);
+ let openedScope=null,sequence=0,posting=null,data=null;
+ const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
+ const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
+ function render(){
+  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
+  refresh.disabled=!!posting||!same();
+  const call=data?.call;
+  receipt.hidden=!call;
+  receipt.textContent=call?call.reason+' · 已记录，待核实 · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+ }
+ async function read(fallback=''){
+  const n=++sequence;clear();render();
+  if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
+  status.textContent='正在读取正式接警记录…';
+  let projected;
+  try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
+  if(!same(n)){
+   if(dialog.open&&n===sequence){status.textContent='角色或会话已变化，请重新打开手机。';clear();render()}
+   return false
+  }
+  if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+  data=projected;
+  status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
+   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+  render();return true
+ }
+ async function send(kind){
+  const command=mapPoliceRequest(kind);
+  if(!command||posting||data?.paused!==false||!same())return;
+  const token=Symbol();posting=token;render();
+  const n=sequence;
+  try{
+   await refreshPosition();
+   if(!same(n))return;
+   const result=await submit(command);
+   if(!same(n))return;
+   await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
+  }catch{
+   if(same(n))await read('未确认提交结果，请查看正式记录。');
+  }finally{
+   if(posting===token){posting=null;render()}
+  }
+ }
+ for(const [kind,caption] of Object.entries(mapPoliceReasons))
+  choices.append(button(caption,()=>send(kind)));
+ dialog.addEventListener('close',()=>{
+  sequence++;openedScope=null;posting=null;clear();render();
+ });
+ link.addEventListener('click',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  e.preventDefault();if(dialog.open)return;
+  openedScope=scope();posting=null;dialog.showModal();void read();
+ });
+ return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
+}
