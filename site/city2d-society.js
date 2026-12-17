@@ -1,7 +1,7 @@
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {createJournalReader} from './city2d-personal-journal.js';
-import {createWorldSceneClock,readPublicClock,renderWorldCalendar} from './city2d-world-calendar.js';
+import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -297,7 +297,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const car=me.caravan,ride=me.ride;
    if(!car){
     const funds=data.account?.deposit||0;
-    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为元。购车含首年保险和上牌。日租含保险，按游戏日计费，现实约 28 分 48 秒，期满不自动续租。');
+    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为元。购车含首年保险和上牌。'+rentalTerms);
     const used=data.districts[city].preowned||[];
     if(used.length){
      el(body,'h3','本城二手车 · '+used.length+' 辆');
@@ -342,7 +342,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
    displayCar(intro,car.model);
-   if(rental)el(intro,'p',expired?'租期结束，结清订单后请还车':'日租 · 剩余约 '+Math.ceil((car.rentedUntil-data.now)/50000)+' 秒，不自动续租');
+   if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
+    official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
+   }));
    else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
    if(!ride){
     if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
