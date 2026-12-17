@@ -229,6 +229,47 @@ function protectedCommute(map,a,b,western=false){
  const total=lengths.at(-1);
  return bounded(paths,key,total>0?{pts,lengths,total}:null,16)
 }
+// Surveyed along existing Yunbu footways and zebra crossings, relative to
+// the original residential entrance. Ends on the original campus door.
+// The old route crossed the same north-south road three times.
+const yunbuCampusPoints=[[0,0],[162,-16],[180,-64],[180,-356],[160,-600],[150,-600],[152,-704],
+ [202,-864],[374,-864],[394,-1032],[620,-1032],[620,-1368],[398,-1590],[394,-1590],[394,-1752],[480,-1760]];
+function yunbuCampusWalk(map,p,from,to){
+ if(!national||p.id!=='civic-88'||from.room!=='road-890980518:1'||to.room!=='district-1-5:1')return null;
+ const [x,y]=from.at,end=yunbuCampusPoints.at(-1);
+ if(to.at[0]!==x+end[0]||to.at[1]!==y+end[1])return null;
+ const state=memo(map),col=column(x),last=state.yunbuCampus;
+ const top=row(to.at[1]),bottom=row(y);
+ if(bottom-top!==2||col!==column(to.at[0]))return null;
+ const revision=map.busGroundRevision?.();
+ if(last?.x===x&&last.y===y&&Number.isSafeInteger(revision)&&last.revision===revision)return last.route;
+ const tiles=[tileAt(map,col,top),tileAt(map,col,top+1),tileAt(map,col,bottom)];
+ if(tiles.some(t=>!t||t.lake||t.avenue))return null;
+ if(last?.x===x&&last.y===y&&tiles.every((q,i)=>q===last.tiles[i]))return last.route;
+ const local={top:map.top,h:map.h,w:map.w,at:(u,v)=>column(u)===col?tiles[row(v)-top]:null};
+ const foot=(u,v)=>{
+  const t=local.at(u,v);
+  if(!t||blocker('street',u,v,local,true))return false;
+  if(pedestrianRoadPlace(t,u,v)!=='road')return true;
+  // This is solely the tiny join to a real painted crossing, not a new
+  // unmarked crossing or permission to walk down a traffic lane.
+  const a=Math.round(u*1e6)/1e6,b=Math.round(v*1e6)/1e6;
+  for(let d=.5;d<=4.5;d+=.5)if(pedestrianRoadPlace(t,a+d,b)==='zebra'||pedestrianRoadPlace(t,a-d,b)==='zebra'||
+   pedestrianRoadPlace(t,a,b+d)==='zebra'||pedestrianRoadPlace(t,a,b-d)==='zebra')return true;
+  return false
+ };
+ const pts=yunbuCampusPoints.map(([u,v])=>[x+u,y+v]),lengths=[0];
+ let result=null;
+ const valid=pts.every((b,i)=>{
+  if(!i)return foot(...b);
+  const a=pts[i-1],d=distance(a,b),n=Math.max(1,Math.ceil(d*2));
+  for(let k=1;k<=n;k++)if(!foot(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n))return false;
+  lengths.push(lengths[i-1]+d);return true
+ });
+ if(valid)result={pts,lengths,total:lengths.at(-1)};
+ state.yunbuCampus={x,y,tiles,revision,route:result};
+ return result
+}
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
 export function routinePhase(p,now,delay=0){
@@ -309,9 +350,11 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
  }
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
+ const campus=k===0&&moving&&!cover&&!inactive&&n?.id===p.id&&n?.index===p.index?
+  yunbuCampusWalk(map,p,from,to):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip??campus)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
@@ -335,7 +378,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const end=cover?addressBook.office:waiting?from:to;
  const speech=forDialogue?{
   delayed:note?.until>now,
-  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
+  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:!!campus||moving&&sidewalk(map,from.at,to.at).total>0),
   publicShop:end===addressBook.shop,
   workplace:end===addressBook.office
  }:null;
