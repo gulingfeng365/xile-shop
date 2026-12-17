@@ -19,3 +19,20 @@ export const g102CabinWindows=g102Rows.flatMap(({seats})=>[231,622].map(x=>[x,se
 export const g102CabinFixtures=g102Racks.concat(g102Rows.flatMap(row=>row.seats.map(seat=>seat.box)));
 export const g102CabinRiders=[[272,115],[g102JourneyNeighbor.x,g102JourneyNeighbor.y],[539,286],[487,440],[591,487]];
 export const g102RestMarker=[g102RestSeat.x,401];
+
+// Stand in a row's open footwell, not on a seat or through the outer wall.
+// Each approach derives from the same window as the cabin painter.
+export const g102WindowApproaches=g102CabinWindows.map(([x,y,w],i)=>({
+ side:i%2===0?-1:1,x:i%2===0?x+w+13:x-17,y:y+2
+}));
+export function g102NearbyWindow(leg,x,y){
+ if(!isG102CabinLeg(leg)||!Number.isFinite(x)||!Number.isFinite(y))return null;
+ return g102WindowApproaches.find(p=>Math.hypot(p.x-x,p.y-y)<=12)??null
+}
+
+// The selected side follows the actual direction of travel in both ways.
+export function g102WindowCamera(pose,side,look=480){
+ if(!pose||!Number.isFinite(pose.axis)||!Number.isFinite(pose.x)||!Number.isFinite(pose.y)||![-1,1].includes(side))return null;
+ return {x:pose.x-Math.sin(pose.axis)*side*look,y:pose.y+Math.cos(pose.axis)*side*look,
+  angle:(side<0?-pose.axis:Math.PI-pose.axis)||2*Math.PI};
+}

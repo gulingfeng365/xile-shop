@@ -53,7 +53,8 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {flyover,stationSign,cabinScene,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -1243,12 +1244,15 @@ function drawBore(){
  canvas.dataset.railView='tunnel';
  tunnelRide(ctx,trainRide,transitVehicle)
 }
-function trainLandscape(t){
+function trainLandscape(t,ride=trainRide,fromWindow=false){
  const blocks=[];
- const {alignment:r,at}=trainRide;
+ const {alignment:r,at}=ride;
  canvas.dataset.chainage=at.toFixed(1);
- canvas.dataset.heading=trainRide.axis.toFixed(5);
- if(coveredAt(r,at))return drawBore();
+ canvas.dataset.heading=ride.axis.toFixed(5);
+ if(coveredAt(r,at)){
+  if(!fromWindow)drawBore();
+  return false
+ }
  const grade=r.grade(at);
  const [liftX,liftY]=screenLift(cam.a,projectedHeight(cam.a,deckHeight*grade.rise));
  ctx.save();ctx.translate(liftX,liftY);
@@ -1280,16 +1284,34 @@ function trainLandscape(t){
 
  if(underground.some(([a,b])=>a<=at&&at<=b)){
   ctx.restore();
-  return drawBore()
+  if(!fromWindow)drawBore();
+  return false
  }
  canvas.dataset.railGrade=grade.type;
- canvas.dataset.railView='street';
+ canvas.dataset.railView=fromWindow?'window':'street';
  const coaches=[];
- followTrain(ctx,{...trainRide,surface,piers,underpasses},transitVehicle,coaches);
+ if(!fromWindow)followTrain(ctx,{...ride,surface,piers,underpasses},transitVehicle,coaches);
  orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,coaches,t,{
   alignment:r,draw:()=>paintAlignment(ctx,r,surface,piers,underpasses)
  });
- ctx.restore()
+ ctx.restore();return true
+}
+function paintRailCabinWindow(t,ride,side){
+ const eye=g102WindowCamera(ride,side),{w,h,d}=size,old=cam;
+ if(!eye)return;
+ const magnification=Math.min(1.35,Math.max(.56,w/1270,h/980));
+ ctx.setTransform(d,0,0,d,0,0);
+ g102WindowFrame(ctx,w,h,()=>{
+  cam=camera(eye.angle,eye.x,eye.y,w,h,magnification,0,0);
+  ctx.save();
+  let scenery;
+  try{cam.apply(ctx);scenery=trainLandscape(t,ride,true)}
+  finally{ctx.restore();cam=old}
+  if(!scenery){
+   canvas.dataset.railGrade='tunnel';canvas.dataset.railView='window';
+   g102WindowDark(ctx,w,h,ride.distance*side)
+  }
+ });
 }
 // Render low passes from live address tiles. Flight thumbnails have their
 // own bounded cache and never displace the full-resolution pedestrian art.
@@ -2458,7 +2480,7 @@ canvas.addEventListener('pointerup',e=>{
  modal.showModal()
 });
 canvas.onclick=e=>{
-  if(paused()||cab||performance.now()<blockTap||pointers.size>1)return;
+  if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1)return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   if(pickingDestination){
@@ -2533,7 +2555,7 @@ addEventListener('keydown',e=>{
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
-  if(e.code==='Escape'){transitGuide?.cancel();stop()}
+  if(e.code==='Escape'){if(passage?.windowSide?.())passage.window(0);else{transitGuide?.cancel();stop()}}
 });
 addEventListener('keyup',e=>{
  if(down.delete(e.code)&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))rememberStreetView(true);
@@ -2663,6 +2685,14 @@ function frame(t){
   // Only deliberate movement returns to the aisle. A held object or an old
   // navigation path must not continually force the interior camera.
   if(exterior()&&manual)passage.view(true);
+  if(passage?.windowSide?.()&&manual)passage.window(0);
+  if(passage?.windowSide?.()&&trainRide?.windowPose){
+   pad();last=t;
+   if(t-lastTrainFrame>45){
+    paintRailCabinWindow(t,trainRide.windowPose,passage.windowSide());lastTrainFrame=t
+   }
+   queueMainFrame();return
+  }
   if(exterior()){
    pad();
    last=t;
@@ -3611,6 +3641,8 @@ function boardPassenger(leg){
  stop();clearInput();closePerspective();
  const {line}=leg;
  const tramDeparture=world63OwnerPlay&&line.mode==='有轨电车'?[x,y]:null;
+ const hasWindow=isG102CabinLeg(leg);
+ let windowSide=0,windowBack;
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
  locationId=transitCabinLocation(line.mode,line.name,leg.from,leg.to);floor=1;x=420;y=402;
@@ -3619,7 +3651,8 @@ function boardPassenger(leg){
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
   clearInput();path=[];nav='';passage=null;
-  delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;
+  delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;
+  windowSide=0;windowBack?.remove();
   worldViewport.classList.remove('riding','onTrain');
   locationId='street';lastPaint='';
   if(tramDeparture)[x,y]=tramDeparture
@@ -3627,7 +3660,28 @@ function boardPassenger(leg){
  passage=leave;leave.leg=leg;
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
+ if(hasWindow){
+  windowBack=button('离开车窗',()=>leave.window(0));
+  windowBack.hidden=true;windowBack.className='g102WindowBack';
+  worldViewport.append(windowBack);
+  leave.windowSide=()=>windowSide;
+  leave.window=side=>{
+   if(side){
+    const at=g102NearbyWindow(leg,x,y);
+    if(passage!==leave||!trainRide||!canvas.dataset.cabin||at?.side!==side||!walkable(x,y,true))return false;
+    stop();clearInput();closePerspective();windowSide=side;
+    canvas.dataset.g102Window=side<0?'left':'right';
+    canvas.focus({preventScroll:true})
+   }else{
+    windowSide=0;delete canvas.dataset.g102Window;delete canvas.dataset.chainage;
+    delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.heading
+   }
+   windowBack.hidden=!windowSide;lastTrainFrame=-Infinity;lastPaint='';
+   return true
+  };
+ }
  leave.view=inside=>{
+  if(leave.windowSide?.())leave.window(0);
   if(!inside&&canvas.dataset.cabin&&['高铁','普通铁路'].includes(line.mode))clearInput();
   if(inside)canvas.dataset.cabin=line.mode;
   else delete canvas.dataset.cabin;

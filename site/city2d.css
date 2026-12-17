@@ -499,6 +499,11 @@ body.errand #routeCard{display:none}
  grid-column:1/-1;display:grid;gap:5px;padding:4px 0;
 }
 .railCabinInteraction output{font-size:12px;color:#425c50;white-space:normal}
+.g102WindowBack:not([hidden]){
+ position:absolute;z-index:5;left:50%;bottom:15%;transform:translateX(-50%);
+ min-height:44px;padding:5px 12px;border:1px solid #99aeb8;border-radius:9px;
+ color:#1c3d4c;background:#eef4f5;font-weight:650
+}
 .world:not(:has(> #game[data-cabin])) .railCabinInteraction{display:none}
 .railJourneyTray p{margin:0;overflow-wrap:anywhere}
 .railJourneyTray progress{width:100%;display:block;height:6px;accent-color:#277361;margin:3px 0}

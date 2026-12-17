@@ -1,3 +1,4 @@
+import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -236,7 +237,7 @@ export function railJourneyHud(world){
   left.textContent='剩 '+remaining+' 站';
   bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent);
   tray.replaceChildren(panel);tray.scrollTop=0;expanded(false);hud.hidden=false
- },hide(){
+ },collapse(){expanded(false)},hide(){
   expanded(false);hud.hidden=true
  }};
 }
@@ -578,7 +579,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const paintRailPosition=()=>{
    if(!route||railRatio===null)return;
    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
-   track({...route,...pose});
+   // The selected outside car may change; the cabin's own window may not.
+   const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;
+   track({...route,...pose,windowPose});
   };
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
@@ -638,7 +641,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -689,6 +692,23 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
       rest.disabled=busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
      };
      paintCabinRest(clock());
+     if(isG102CabinLeg(leg)){
+      const windowButton=btn(details,'到车窗旁看窗外',()=>{
+       const current=resting(),t=clock(),[x,y]=position(),near=g102NearbyWindow(leg,x,y);
+       if(!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion)return;
+       if(restore.window?.(near.side)){
+        railHud.collapse();paintRailPosition()
+       }
+      });
+      windowButton.dataset.g102WindowAction='';
+      paintCabinWindow=t=>{
+       const current=resting(),[x,y]=position(),near=g102NearbyWindow(leg,x,y);
+       const label=near?'看窗外':'到车窗旁看窗外';
+       if(windowButton.textContent!==label)windowButton.textContent=label;
+       windowButton.disabled=!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion||!!restore.windowSide?.();
+      };
+      paintCabinWindow(clock());
+     }
      if(line.path.length===2&&seat.passenger){
       leg.cabinJourneyNeighbor=seat.passenger;
       const replyLine=add(details,'output','走到同车旅客旁，可以问下一站。');
@@ -810,7 +830,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
-   paintCabinRest?.(t);paintCabinInquiry?.(t);
+   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;

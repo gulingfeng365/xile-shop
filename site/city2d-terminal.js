@@ -387,6 +387,28 @@ export function tunnelRide(c,route,vehicle){
  followTrain(c,{...route,surface:[],bore:[[at-3600,at+3600]]},vehicle)
 }
 
+// Draw the real scenery only inside the glass. Framing stays in cabin space.
+export function g102WindowFrame(c,w,h,scenery){
+ const mw=Math.max(1,w*.08),top=h*.18,glassW=Math.max(1,w-2*mw),glassH=Math.max(1,h*.58);
+ const edge=Math.min(12,mw*.75,top*.45),r=Math.min(28,glassW*.15,glassH*.16);
+ box(c,0,0,w,h,'#d2d8dc');
+ box(c,0,h*.83,w,h*.17,'#8796a0');
+ box(c,mw-edge,top-edge,glassW+edge*2,glassH+edge*2,'#435665',r+edge);
+ c.save();c.beginPath();c.roundRect(mw,top,glassW,glassH,r);c.clip();
+ scenery();
+ c.restore();
+ box(c,mw+3,top+4,glassW-6,3,'#f2f8f569',2);
+ box(c,mw-edge,top+glassH+edge,glassW+edge*2,7,'#a7b1b6',3);
+}
+export function g102WindowDark(c,w,h,chainage){
+ box(c,0,0,w,h,'#1d2a31');
+ // A tunnel has no visible terrain; reflected lights advance with chainage.
+ for(let k=-1;k<8;k++){
+  const u=(k-((chainage%180+180)%180)/180)*w/6;
+  box(c,u,h*.35,w*.045,5,'#c8b587',2);
+ }
+}
+
 function g102CabinScene(c,leg,t){
  box(c,0,0,840,560,'#263844');
  box(c,209,25,448,525,'#5b7382',29);
