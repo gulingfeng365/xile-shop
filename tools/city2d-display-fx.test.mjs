@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDisplayCueAges,drawDisplayResidue} from '../site/city2d-armory-art.js';
+import {createDisplayCueAges,displayCueAge,drawDisplayResidue} from '../site/city2d-armory-art.js';
 import {armoryUI} from '../site/city2d-armory-ui.js';
 import {perspectiveView} from '../site/city2d-perspective.js';
 import {drawHeavyDisplayCue} from './city2d-heavy-display-fixture.mjs';
@@ -71,6 +71,19 @@ test('bounded local cue identity preserves age when the same confirmed event is 
  assert.equal(age('already-seen',10500),0,'very old entries may be evicted in new/high-volume scenes');
 });
 
+test('a late formal cosmetic cue does not restart light, smoke, or the cartoon fleck',()=>{
+ const clock={worldMs:100_000,rate:1.5,paused:false};
+ assert.equal(displayCueAge(0,99_400,clock),400);
+ assert.equal(displayCueAge(700,99_400,clock),700);
+ assert.equal(displayCueAge(0,97_000,clock),2000);
+ assert.equal(displayCueAge(200,100_001,clock),Infinity);
+ assert.equal(displayCueAge(0,100_000,{...clock,paused:true}),Infinity);
+ assert.equal(displayCueAge(0,100_000,{...clock,rate:33}),Infinity);
+ assert.equal(displayCueAge(0,100_000,null),Infinity);
+ assert.equal(displayCueAge(400,NaN,clock),Infinity);
+ assert.equal(displayCueAge(400,NaN,undefined),400);
+});
+
 test('the existing main view consumes a read-only scene cue and never triggers a gameplay write',t=>{
  const nodes=new Map(),original={document:globalThis.document,Path2D:globalThis.Path2D,addEventListener:globalThis.addEventListener};
  for(const id of ['armory','armoryOpen','useItem','orderStatus','armoryControls','armoryCases','hitNotice',
@@ -107,6 +120,25 @@ test('the existing main view consumes a read-only scene cue and never triggers a
  const total=brush();
  for(const cue of frame.shots.values())armory.weapon(total,prop,1,cue);
  assert.equal(names(total,'haze').length,20,'budget applies to actual draw calls, not only data');
+
+ // First observation after reconnect: a fresh event lights briefly, an already
+ // fading event only paints its remaining haze, and an old one does not draw.
+ const clock={worldMs:100_000,rate:1.5,paused:false};
+ const old={...synth,key:'already-expired',source:'old-source',at:95_000};
+ const fading={...synth,key:'remaining-haze',source:'fading-source',at:99_400};
+ const fresh={...synth,key:'fresh-visual',source:'fresh-source',at:99_970};
+ frame=armory.frameEffects([old,fading,fresh],12000,100_000,'viewer-synth',clock);
+ assert.equal(frame.shots.has(old.source),false);
+ assert.equal(frame.drawing.some(cue=>cue.key===old.key),false);
+ const soft=brush();armory.weapon(soft,prop,1,frame.shots.get(fading.source));armory.finishFrame(canvas);
+ assert.equal(canvas.dataset.muzzleFlash,'false');
+ assert.equal(names(soft,'haze').length,4);
+ const softAge=frame.shots.get(fading.source).age;
+ assert.equal(softAge,400);
+ const brief=brush();armory.weapon(brief,prop,1,frame.shots.get(fresh.source));armory.finishFrame(canvas);
+ assert.equal(canvas.dataset.muzzleFlash,'true');
+ assert.equal(names(brief,'arc').length,3);
+ assert.equal(armory.frameEffects([fresh],12020,100_000,'viewer-synth',{...clock,paused:true}).shots.size,0);
 
 });
 

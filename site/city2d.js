@@ -1902,7 +1902,9 @@ function draw(t){
   const signals=[...(data?.armorySignals||[]),...(online?.signals()||[])];
   const events=[...new Map(signals.filter(e=>e.room===place&&now-e.at<300000).map(e=>[e.key,e])).values()];
   const alias=online?.alias();
-  const combat=armory.frameEffects(events,t,now,alias);
+  const visualClock=world63OwnerPlay?{worldMs:society?.npcWorldTime(),rate:data?.trafficClock?.rate,
+   paused:data?.trafficClock?.paused}:undefined;
+  const combat=armory.frameEffects(events,t,now,alias,visualClock);
   const ownHit=combat.hits.get(alias);
   if(ownHit?.damage&&ownHit.age<650)staggerUntil=t+(650-ownHit.age);
   const hit=events.findLast(e=>e.impact)?.impact;

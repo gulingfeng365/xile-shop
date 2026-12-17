@@ -1,5 +1,5 @@
 import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
-import {createDisplayCueAges,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
+import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
 export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true}){
@@ -274,14 +274,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   if(status.textContent!==label)status.textContent=label;
  }
- function frameEffects(events,t,now,alias){
+ function frameEffects(events,t,now,alias,visualClock){
   const hits=new Map(), shots=new Map(), drawing=[];
   for(const ev of events){
    if(ev.kind!=='shot'||now-ev.at>seconds*3)continue;
    const age=cueAge(ev.key,t),since=t-age;
    if(!Number.isFinite(age))continue;
-   const shot={...ev,age};
-   if(ev.source)shots.set(ev.source,shot);
+   const visualAge=displayCueAge(age,ev.at,visualClock);
+   const shot={...ev,age:visualAge};
+   if(ev.source&&(visualClock===undefined||visualAge<displayResidueMs))shots.set(ev.source,shot);
    if(ev.impact?.id){
     const hit={...ev.impact,age,dx:ev.dx,dy:ev.dy};
     const isMe=alias===hit.id;
@@ -293,7 +294,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
     }
     hits.set(hit.id,hit);
    }
-   if(age<=680)drawing.push(shot);
+   if(visualAge<=680)drawing.push(shot);
   }
   // The added cues have a per-frame mobile budget. The viewer's own cue
   // takes the first slot when present, then the newest distinct people.
