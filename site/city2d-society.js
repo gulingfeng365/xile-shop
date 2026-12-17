@@ -655,6 +655,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
+   if(data.agenda){
+    const schedule=card('我的安排','使用游戏世界时间；显示已有约见、行程和待交付事务，不会自动代办。');
+    if(!data.agenda.total)el(schedule,'p','目前没有待办安排。');
+    else{
+     const clock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+     for(const q of data.agenda.entries)el(schedule,'p',q.label+' · '+clock.format(q.at)+' · '+q.state);
+     if(data.agenda.total>data.agenda.entries.length)el(schedule,'small','只显示最早的 '+data.agenda.entries.length+' 项。');
+    }
+   }
    if(data.life){
     const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
     showProfile(box);
