@@ -3,6 +3,7 @@
 import {localDay,hobbies} from '../../site/city2d-leisure.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {recordHobby} from './leisure.mjs';
+import {industries} from '../../site/city2d-jobs.js';
 
 const lifeSecond=50000;
 const available=(p,now)=>!inCustody(p.armory?.case)&&!p.incident&&!p.tram&&!(p.knockedOutUntil>now);
@@ -51,9 +52,49 @@ export function exchange(now,a,b,cmd,check){
  }
  return left.message
 }
-export function peerExchange(s,p,a,spot,peers,check,person){
+// Match two participant-only references; the item stays in the sender's
+// ordinary inventory until the recipient explicitly accepts in person.
+const activeGift=(q,now)=>q&&q.until>now;
+export function giftView(p,now){
+ const project=q=>({offer:q.offer,alias:q.alias,item:q.item,until:q.until});
+ return {outgoing:activeGift(p.outgoingGift,now)?project(p.outgoingGift):null,
+  incoming:activeGift(p.incomingGift,now)?project(p.incomingGift):null};
+}
+function gift(s,p,target,source,a,spot,other,check){
+ const now=s.now,op=a.op;
+ check(available(p,now)&&available(target,now)&&Math.hypot(spot.x-other.x,spot.y-other.y)<=155,'双方需要在场并靠近');
+ if(op==='giftOffer'){
+  check(typeof a.request==='string'&&/^[-a-zA-Z0-9]{8,64}$/.test(a.request),'请求编号无效');
+  check(Number.isSafeInteger(a.item)&&a.item>=0&&industries[a.item]&&Number.isSafeInteger(p.bag[a.item])&&p.bag[a.item]>0,'背包里没有这件物品');
+  check(!activeGift(p.outgoingGift,now)&&!activeGift(target.incomingGift,now),'有一份礼物正在等待答复');
+  const shared={offer:a.request,item:a.item,until:now+45*lifeSecond};
+  p.outgoingGift={...shared,peer:other.actor,alias:other.alias};
+  target.incomingGift={...shared,peer:source,alias:spot.alias};
+  return '已提出赠送'+industries[a.item].product+'，等待对方确认';
+ }
+ const withdraw=op==='giftWithdraw',giver=withdraw?p:target,receiver=withdraw?target:p;
+ const from=withdraw?source:other.actor,to=withdraw?other.actor:source;
+ const q=giver.outgoingGift,back=receiver.incomingGift;
+ check(activeGift(q,now)&&back&&q.offer===a.offer&&back.offer===q.offer&&q.peer===to&&back.peer===from&&
+       q.item===back.item&&q.until===back.until,'礼物已处理或邀请已过期');
+ const name=industries[q.item].product;
+ if(op==='giftAccept'){
+  const left=giver.bag[q.item],held=receiver.bag[q.item]??0;
+  check(Number.isSafeInteger(left)&&left>0,'对方已不再持有这件物品');
+  check(Number.isSafeInteger(held)&&held>=0&&held<Number.MAX_SAFE_INTEGER,'背包无法接收');
+  giver.bag[q.item]=left-1;receiver.bag[q.item]=held+1;
+  giver.history.unshift('对方收下了你赠送的'+name);giver.history.length=Math.min(12,giver.history.length);
+ }
+ delete giver.outgoingGift;delete receiver.incomingGift;
+ return op==='giftAccept'?'收到'+name:withdraw?'已撤回礼物邀请':'已婉拒礼物';
+}
+export function peerExchange(s,p,a,spot,peers,check,person,source){
  const other=spot&&peers.find(q=>q.alias===a.alias);
  check(other&&spot.alias,'请在对方身旁步行发出邀约');
+ if(['giftOffer','giftAccept','giftDecline','giftWithdraw'].includes(a.op)){
+  const target=s.people[other.actor]??=person();
+  return gift(s,p,target,source,a,spot,other,check)
+ }
  const from={id:spot.alias,name:'附近的旅伴',actor:p,spot};
  const to={id:other.alias,name:'附近的旅伴',actor:s.people[other.actor]??=person(),spot:{...other,room:spot.room}};
  const result=exchange(s.now,from,to,a,check);

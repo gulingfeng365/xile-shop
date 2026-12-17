@@ -13,7 +13,7 @@ import {jobAt,towns,baseFirms,fixedWorkers} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
 import {railAction} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
-import {peerExchange} from './social.mjs';
+import {peerExchange,giftView} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
 import {planDay,runErrands} from './daybook.mjs';
@@ -335,7 +335,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
- else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person);
+ else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person,id);
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log);
@@ -641,7 +641,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  return delta
 }
 function playerView(person){
- const {verifiedNeighborRelationships:privateRelationships,...visible}=person;
+ const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,...visible}=person;
  return visible;
 }
 export function view(s,id,focus){
@@ -658,7 +658,7 @@ export function view(s,id,focus){
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
- return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions:reunionAgenda(s,me),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me),offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions:reunionAgenda(s,me),gifts:giftView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me),offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

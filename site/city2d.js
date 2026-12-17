@@ -3105,6 +3105,19 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
    if(group===(ban?'misconduct':'scene'))actions.push({label:ban?'车内吸烟 · 违法，乘务员会制止':'吸烟 · 余 '+data.me.tobacco+' 份',
     command:{type:'railLife',op:'smoke',...(aboard?{line:journey.line}:{})}})
   }
+  if(selected?.peer&&group==='kind'&&data.gifts){
+   const alias=selected.alias,{incoming,outgoing}=data.gifts;
+   const offer=(label,op,args={})=>actions.push({label,command:{type:'social',op,alias,...args}});
+   if(incoming?.alias===alias){
+    offer('收下'+counters[incoming.item][1],'giftAccept',{offer:incoming.offer});
+    offer('婉拒这份礼物','giftDecline',{offer:incoming.offer});
+   }
+   if(outgoing?.alias===alias)offer('撤回赠送邀请','giftWithdraw',{offer:outgoing.offer});
+   if(!outgoing)for(const [key,count] of Object.entries(data.me.bag||{})){
+    const item=Number(key);
+    if(count>0&&counters[item])offer('赠送一份'+counters[item][1],'giftOffer',{item});
+   }
+  }
   if(selected?.peer&&group==='language'){
    const alias=selected.alias,link=data.me.social?.[alias];
    const offer=(label,op,index)=>actions.push({label,command:{type:'social',op,index,alias,until:link?.until}});
