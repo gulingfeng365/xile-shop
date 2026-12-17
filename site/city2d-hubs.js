@@ -4,7 +4,7 @@ import {covered as nationalCuts} from './city2d-national-cover.js';
 import {national as wide} from './city2d-grid.js';
 const covered=wide?nationalCuts:localCuts;
 import {makeAlignment} from './city2d-alignment.js';
-import {rail,express} from './city2d-corridors.js';
+import {rail,express,metro2Stops} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {roads,flights,seats} from './city2d-nation-data.js';
 import {national,kilometres} from './city2d-grid.js';
@@ -115,7 +115,8 @@ export function stationDoors(tile,i,j){
  }
  const district=metro.get(i+','+j);
  if(!district)return;
- const v=tile.avenue?228:tile.dy+228;
+ const civicMetro2=wide&&district.name===metro2Stops[1]&&district.city===0&&!tile.avenue;
+ const v=tile.avenue?228:tile.dy+(civicMetro2?206:228);
  const u=[640,680,562,741,106,156,204].find(x=>!tile.boxes.some(([a,b,w,h])=>x>=a-10&&x<=a+w+10&&v>=b-10&&v<=b+h+10));
  if(u==null)throw new Error('Missing station forecourt '+district.name);
  const x=tile.x+u,y=tile.y+v;

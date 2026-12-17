@@ -12,7 +12,7 @@ import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
 import {southCityBusSpecs} from './city2d-city-bus-south.js';
 import {westCityBusSpecs} from './city2d-city-bus-west.js';
 import {flightGate} from './city2d-aviation.js';
-import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
+import {civicFeeder,civicFeederRegistry,civicFeederStandingPoint,civicMetro2FootTransfer} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
@@ -4126,6 +4126,11 @@ function transitPlatformPoint(station,mode){
  if(!kind)return null;
  if(kind==='bus'&&world63OwnerPlay){
   if(silverBusStops.includes(station.name))return silverRightPlatform(station.name);
+  const civic=station.name===metro2Stops[1]&&civicValidation.compiled(world);
+  if(civic){
+   const p=civicFeederStandingPoint(civic,station.name);
+   return p&&walkable(p.x,p.y,0)?{...p,id:'civic-feeder:'+station.name,tile:world.at(p.x,p.y),checkpoint:null}:null;
+  }
   const apricotLeaf=apricotLocal.finderPlatform(world,station.name);
   if(apricotLeaf)return walkable(apricotLeaf.x,apricotLeaf.y,0)?{...apricotLeaf,id:'apricot-short:'+station.name,tile:world.at(apricotLeaf.x,apricotLeaf.y),checkpoint:null}:null;
   if(apricotBus.stops.some(q=>q.name===station.name)){
@@ -4216,7 +4221,7 @@ function startFootSegment(target){
   :null;
  const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;
  if(proof){
-  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>
+  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed||target.preserveWaypoints===true||target.station?.point?.preserveWaypoints===true,detour:point=>
    avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
   if(!next)return null;
   nav='';path=next;refresh();return next
@@ -4704,7 +4709,7 @@ function updateAutoTrip(){
   }
  }else if(autoTrip.state==='last'){
   const p=autoTrip.destination;
-  if(!indoor()&&Math.hypot(x-p.x,y-p.y)<16&&!pedestrianVehicleBlocked(roadBodies,x,y,p.x,p.y)){
+  if(!indoor()&&Math.hypot(x-p.x,y-p.y)<(autoTrip.exactLast ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,p.x,p.y)){
    autoTrip=null;transitGuide.cancel();canvas.dataset.autoTrip='arrived';
    tell('已到目的地：'+p.name);return;
   }
@@ -4794,6 +4799,14 @@ function updateAutomaticMetro(trip){
   if(!inMetro()||metro?.name!==trip.to||path.length||near()!=='exit'||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
   interact();
   if(!canPlanAtFeet())return;
+  const civic=civicValidation.compiled(world),berth=trip.to===metro2Stops[1]&&civicFeederStandingPoint(civic,trip.to);
+  if(berth&&Math.hypot(berth.x-trip.destination.x,berth.y-trip.destination.y)<.15){
+   const proof=civicMetro2FootTransfer(world,civic,{x,y},berth);
+   if(!proof||!startAutoWalk({...trip.destination,...berth,walkingProof:proof,preserveWaypoints:true},true)){
+    cancelAutoTrip();tell('已从 A 口出站；当前无法核对通往公交右门的斑马线。');return
+   }
+   trip.exactLast=true;trip.state='last';return;
+  }
   const next=verifyBusConnector(null,{x,y},trip.destination,{walk:walkingStationDistance,
    verifiedLongWalking:trip.longEgress?newLongWalkingBudget():null});
   if(!next||!startAutoWalk(next)){cancelAutoTrip();tell('已出站，但暂时找不到到目的地的步行路线。');return}
