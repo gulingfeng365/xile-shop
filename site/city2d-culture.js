@@ -80,6 +80,24 @@ export function openCulture({menu,choices,body,modal,state,post,button,back}){
     licenseButton.disabled=true;license.onchange=()=>{licenseButton.disabled=!license.checked};
     choices.append(licenseButton);
    }
+   if(q.edition?.active){
+    const already=(state()?.culture?.nightReadings??[]).filter(r=>r.number===q.edition.number&&r.mayWithdraw);
+    const candidates=(state()?.projects??[]).filter(p=>p.kind==='library'&&(!p.finished||p.success)&&
+      (p.finished?p.end+12:p.due)>state()?.tick&&!already.some(r=>r.project===p.id));
+    if(candidates.length){
+     const target=wrap('指定夜校公开阅读活动',node('select'));
+     for(const p of candidates){
+      const option=node('option',p.title+' · '+p.contact+' · 第 '+p.id+' 期');
+      option.value=p.id;target.append(option)
+     }
+     choices.append(node('small','只授权这份已公开版；夜校志愿教师决定是否选入。不收费、不计课时。'),
+      button('授权这期夜校阅读此版',e=>send(e.currentTarget,'offerReading',{
+       project:Number(target.value),number:q.edition.number,confirm:'in-world-night-reading'
+      })));
+    }
+    for(const r of already)choices.append(button('撤回第 '+r.project+' 期夜校阅读授权',e=>
+     send(e.currentTarget,'withdrawReading',{project:r.project,number:r.number})));
+   }
    if(q.edition?.active)choices.append(button('从阅览架撤下已发布版本',e=>
     send(e.currentTarget,'withdraw',{id:q.id,number:q.edition.number})));
   }

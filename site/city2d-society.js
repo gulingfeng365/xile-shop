@@ -450,6 +450,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    for(const [until,title] of [['fairUntil','周末街市营业中'],['schoolUntil','夜校学费减半'],['mealsUntil','夜班食堂供餐中'],['housingUntil','临时床位开放']])
     if(d[until]>data.tick)el(intro,'small',title+' · 剩余 '+(d[until]-data.tick)+' 班');
    if(d.housingUntil>data.tick)action(intro,'去安置点休息','rest',{city},!!work||me.rested===data.tick||me.energy>=100);
+   const nightSchoolTexts=(box,x)=>{
+    if(x.kind!=='library')return;
+    for(const r of data.culture?.nightReadings?.filter(q=>q.project===x.id)??[]){
+     if(r.adopted){
+      const section=el(box,'details');
+      el(section,'summary','自选读物 · 《'+r.title+'》 · '+r.pen);
+      const copy=el(section,'p',r.body);copy.style.whiteSpace='pre-wrap';copy.style.overflowWrap='anywhere';
+      el(section,'small','第 '+r.revision+' 版 · '+r.rights+'。自选阅读，不计课程学分。');
+     }else if(r.mayAdopt)
+      action(box,'选入自选读物 · 《'+r.title+'》','culture',{op:'adoptReading',project:x.id,number:r.number,confirm:'night-school-choice'});
+    }
+   };
    for(const x of projects.filter(p=>!p.finished)){
     const box=card(x.title+' · '+x.contact+' 联络',x.why+'。剩余 '+(x.due-data.tick)+' 班。');
     const bar=el(box,'progress');bar.max=x.goal;bar.value=x.progress;
@@ -469,13 +481,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       action(box,'拨付公款 60','grant',args);
     firms.forEach((f,i)=>{if(f.mine&&f.open&&!f.sealed&&!x.sponsors.includes(i))
      action(box,f.name+' 赞助 40','sponsor',{...args,firm:i})});
-    for(const msg of x.messages)el(box,'small',msg)
+    for(const msg of x.messages)el(box,'small',msg);
+    nightSchoolTexts(box,x)
    }
    const org=card('我想发起活动','每天一次。报名志愿服务消耗 10 体力，捐赠会从随身物品扣除，不达标也不会返还。');
    for(const [kind,name] of Object.entries({kitchen:'夜班食堂',shelter:'临时安置点',festival:'周末街市',library:'街坊夜校'})){
     if(!projects.some(p=>p.kind===kind&&!p.finished))action(org,name,'organize',{kind,city},me.nextProject>data.tick)
    }
-   for(const x of projects.filter(p=>p.finished))card(x.title+' · '+(x.success?'完成':'未达标'),x.outcome);
+   for(const x of projects.filter(p=>p.finished)){
+    const box=card(x.title+' · '+(x.success?'完成':'未达标'),x.outcome);nightSchoolTexts(box,x)
+   }
    if(me.communityHistory?.length){
     const records=card('我的社区参与','已结束活动 · 仅自己可见');
     const when=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
