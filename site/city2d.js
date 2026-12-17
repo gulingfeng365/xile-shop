@@ -88,7 +88,8 @@ const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
-import {bindSceneCondition} from './city2d-scene-condition.js';
+import {bindSceneCondition,bindLakeReadout,sceneReadoutAllowed} from './city2d-scene-condition.js';
+import {bindFootStatus} from './city2d-foot-status.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages} from './city2d-atlas.js';
@@ -149,6 +150,10 @@ const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play')
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const updateSceneCondition=bindSceneCondition($('world63Condition'));
+const lakePanel=$('world63Lake'),footStatus=bindFootStatus($('breath'),canvas.dataset);
+const lakeReadout=bindLakeReadout(lakePanel,$('world63LakeStatus'),$('world63LakeAssist'),canvas.dataset);
+function clearMotionReadouts(){lakeReadout.clear();footStatus.clear()}
+function clearSceneReadouts(){updateSceneCondition(null);clearMotionReadouts()}
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
   manager={uid:'NPC-148',name:'周栗',role:'值班店长',key:'manager'},
@@ -1144,18 +1149,22 @@ $('world63LakeAssist')?.addEventListener('click',()=>{
  if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}
  stop();clearInput();tell('正在沿可通行方向返回岸上。');
 });
-function showLakeStatus(footing){
- const panel=$('world63Lake');
- if(!panel)return;
- if(!footing)shoreAssist=null;
- panel.hidden=!footing;
- if(!footing)return;
- const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
- const message=$('world63LakeStatus'),control=$('world63LakeAssist');
- if(message.textContent!==label)message.textContent=label;
- const action=shoreAssist?'取消辅助':'辅助回岸';
- if(control.textContent!==action)control.textContent=action;
- control.disabled=!canAssistShore();
+function showLakeStatus(footing,visible){
+ if(lakePanel&&!footing)shoreAssist=null;
+ if(!visible){lakeReadout.clear();return}
+ lakeReadout.update(footing,{trained:swimTraining(),returning:!!shoreAssist,interactive:canAssistShore()});
+}
+// Camera-only frames retain authorized vitals, but do not sample street HUD.
+// Ordinary frames use the same visibility and current footing for both panels.
+function updateWorld63Readouts(cameraOnly=false){
+ const visible=sceneReadoutAllowed({hidden:document.hidden,formal:world63OwnerPlay,
+  scope:society?.visualReturnScope(),rejected:society?.sessionRejected()});
+ updateSceneCondition(visible?society?.tradeSnapshot()?.me?.sceneCondition:null);
+ if(cameraOnly){clearMotionReadouts();return}
+ const footing=manualLakeFooting();
+ showLakeStatus(footing,visible);
+ footStatus.update(stride,{pace:footPaceThisFrame,exerting,sprinting:sprintedThisFrame,
+  active:visible&&!footing&&!car&&!cab&&!cycleRide&&!silverRide&&!coastRide&&!paused()});
 }
 function steer(a,b,manual=false){
   if(!a&&!b)return;
@@ -1406,7 +1415,6 @@ function update(dt){
      tell(k?'到了。'+$('action').textContent+'。':'请走近入口，或点「带路」。')
   }
   const waterHere=manualLakeFooting();
-  if(waterHere)canvas.dataset.water=waterHere.kind;else delete canvas.dataset.water;
   if(waterHere?.kind!==waterBefore?.kind){
    if(!waterHere)tell('已回到岸上。');
    else if(waterHere.kind==='shore')tell('湖边浅水 · 用方向键或摇杆可返回岸上。');
@@ -2869,9 +2877,15 @@ const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),canc
  advance:t=>frame(t),reset:()=>{last=performance.now()}});
 function queueMainFrame(){mainFrames.queue()}
 function resumeMainFrame(){mainFrames.resume()}
-if(world63OwnerPlay){
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeMainFrame()});
- addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)resumeMainFrame()});
+if(world63ScopedPlay){
+ document.addEventListener('visibilitychange',()=>{
+  clearSceneReadouts();
+  if(world63OwnerPlay&&!document.hidden)resumeMainFrame();
+ });
+ addEventListener('pagehide',clearSceneReadouts);
+ if(world63OwnerPlay)addEventListener('pageshow',e=>{
+  if(e.persisted&&!document.hidden){clearSceneReadouts();resumeMainFrame()}
+ });
 }
 function revealStreetView(){
  if(mapEntryPainted)return;
@@ -2888,6 +2902,7 @@ function frame(t){
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
+  clearSceneReadouts();
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -2953,6 +2968,7 @@ function frame(t){
   if(exterior()&&manual)passage.view(true);
   if(passage?.windowSide?.()&&manual)passage.window(0);
   if(passage?.windowSide?.()&&trainRide?.windowPose){
+   updateWorld63Readouts(true);
    pad();last=t;
    if(t-lastTrainFrame>45){
     paintRailCabinWindow(t,trainRide.windowPose,passage.windowSide());lastTrainFrame=t
@@ -2960,6 +2976,7 @@ function frame(t){
    queueMainFrame();return
   }
   if(exterior()){
+   updateWorld63Readouts(true);
    pad();
    last=t;
    if(t-lastTrainFrame>45){
@@ -2994,19 +3011,7 @@ function frame(t){
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
   stride=society?.exert(sprintedThisFrame);
-  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
-  const footing=manualLakeFooting(),inWater=!!footing;
-  showLakeStatus(footing);
-  const meter=$('breath');
-  meter.hidden=inWater||!stride||car||!!cab||paused()||(!exerting&&stride.ratio>.995);
-  if(!meter.hidden){
-   const level=stride.ratio*100;
-   const label=(stride.stopPending?'停止同步中':stride.winded?'放慢脚步':!stride.canRun?'需要休养':sprintedThisFrame?'跑步':'恢复')+' · 耐力 '+level.toFixed(1)+'%';
-   if(meter.firstElementChild.textContent!==label)meter.firstElementChild.textContent=label;
-   meter.lastElementChild.value=level;
-   canvas.dataset.stamina=level;
-   canvas.dataset.pace=Math.round(footPaceThisFrame)
-  }
+  updateWorld63Readouts();
   if(!indoor()&&!footRoutePaused()&&!silverRide&&!coastRide){
     if(!trail.length||Math.hypot(x-trail[0].x,y-trail[0].y)>6){trail.unshift({x,y});trail.length=Math.min(32,trail.length)}
     if(!cab&&job)trackJob();

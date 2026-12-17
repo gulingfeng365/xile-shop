@@ -41,6 +41,34 @@ export function bindSceneCondition(panel){
  };
 }
 
+// Readouts must not survive an unavailable identity or a suspended view.
+export function sceneReadoutAllowed({hidden=false,formal=false,scope=null,rejected=false}={}){
+ return !hidden&&!rejected&&(!formal||typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope));
+}
+
+// Only renders sampled map footing. Clearing a view never cancels a walking
+// route, changes the character's location or deducts health, shield or gear.
+export function bindLakeReadout(panel,status,control,dataset){
+ function clear(){
+  if(dataset?.water!==undefined)delete dataset.water;
+  if(panel&&!panel.hidden)panel.hidden=true;
+  if(status?.textContent)status.textContent='';
+  if(control&&!control.disabled)control.disabled=true;
+ }
+ function update(footing,{trained=false,returning=false,interactive=false}={}){
+  const kind=footing?.kind;
+  if(kind!=='shore'&&kind!=='deep'){clear();return}
+  if(dataset&&dataset.water!==kind)dataset.water=kind;
+  if(panel?.hidden)panel.hidden=false;
+  const label=kind==='shore'?'湖边浅水':trained?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+  if(status&&status.textContent!==label)status.textContent=label;
+  const action=returning?'取消辅助':'辅助回岸';
+  if(control&&control.textContent!==action)control.textContent=action;
+  if(control&&control.disabled===interactive)control.disabled=!interactive;
+ }
+ return {clear,update};
+}
+
 // The backpack reads the same authorized condition as the HUD; worn gear is
 // not a shop or cabinet item. No local comparison invents a wear event.
 export function bindWornProtection(row){
