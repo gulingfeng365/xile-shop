@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -5282,10 +5282,15 @@ function destinationEntries(){
   rows.push({key:'coast:'+s.name,name:s.name,near:[s.x,s.landY],detail:'晓港海岸渡轮试点 · 陆侧入口',
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
- for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
-  const q=transportStops.get(id);if(!q||!transitPlatformPoint(q,'公交'))continue;
-  rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[q.i*width+420,originY(q.j)+360],
-   detail:'运营中的公交站',aliases:[id],point:()=>{
+ const operating=silverService.services();
+ for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
+  const q=transportStops.get(id),p=q&&transitPlatformPoint(q,'公交');
+  if(!p)continue;
+  const city=Number.isInteger(q.city)?q.city:nearestSeat(p.x,p.y);
+  const identity=busFinderIdentity(id,cityNames[city],operating);
+  if(!identity)continue;
+  rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[p.x,p.y],
+   ...identity,point:()=>{
     if(!silverService.services().some(l=>l.from===id||l.to===id))return null;
     const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]
    }});
