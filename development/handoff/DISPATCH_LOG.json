@@ -1533,6 +1533,24 @@
       "evidence": "内部 GEO 子代理已交付，主代理核对原始 blob 并独立运行全部 GEO 测试。独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。 4ea127658b9125209e6ad63d38ad05c4f1152e07",
       "previous": "127c73303c0ac423836dd61b3ca6d2",
       "at": "2026-12-17T05:52:27.586Z"
+    },
+    {
+      "id": "e910fc2f226c1da02d77c946242101",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-COURSEWORK-01",
+      "state": "已验收",
+      "previous": null,
+      "at": "2026-12-17T06:05:39.093Z",
+      "evidence": "全国隔离实际学籍活动 2/2、原学籍→应聘回归 1/1；触屏辅导后刷新保留，另一个桌面账号看不到。 https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b"
+    },
+    {
+      "id": "b09e97293b6810ba1609d913f9fd02",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-REPRINT-01",
+      "state": "已验收",
+      "previous": null,
+      "at": "2026-12-17T06:05:39.093Z",
+      "evidence": "真实 Worker/SQLite 隔离通过授权、回滚、重试只扣一次、撤下停售；桌面发布、触屏购买、撤下后刷新仍能在原书架读。 https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
