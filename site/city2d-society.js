@@ -646,7 +646,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,'租期还剩 '+(me.lease.until-data.tick)+' 班');
-    button(lease,'回公寓',()=>{dialog.close();travel(home)});
+    button(lease,'回公寓',()=>{dialog.close();travel(world63OwnerPlay?{...home,kind:'rented-apartment'}:home)});
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
     const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');

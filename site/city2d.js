@@ -5279,7 +5279,8 @@ function resolveMapAccess(name,point,{approximate=true}={}){
 function openCivicRoute(target,driving=false){
  // Seed the regular Finder without moving, boarding, ejecting, or selecting
  // a generic shuttle origin. Resolve the exact endpoint again at selection.
- const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),approximate:true});
+ const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
+  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true});
  const selected=resolve();
  if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}
  openDestinationFinder({selected,resolve,driving});
