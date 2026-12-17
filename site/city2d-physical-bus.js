@@ -132,6 +132,43 @@ export function compilePhysicalBus(world,spec){
 }
 export const compileApricotBus=world=>compilePhysicalBus(world,apricotBus);
 
+// Requests from the viewport, the transit directory and the journey planner
+// must not compile a full circuit synchronously. Keep the previously used
+// world-instance lifetime so a completed route survives camera/area changes.
+export function apricotSixSurvey({timer=()=>performance.now()}={}){
+ let scope,work,state='idle',route=null;
+ function use(world){
+  if(world===scope)return;
+  scope=world;work=null;state='idle';route=null
+ }
+ return {
+  request(world){
+   use(world);
+   if(world&&state==='idle'){work=physicalBusWork(world,apricotBus);state='validating'}
+   return route
+  },
+  state(world){use(world);return state},
+  relevant(x,y,pad=1200){
+   const {west,east,north,south}=apricotBus.bounds;
+   return x>=west-pad&&x<=east+pad&&y>=north-pad&&y<=south+pad
+  },
+  pump(world,{budgetMs=3,maxSteps=128}={}){
+   use(world);
+   if(state!=='validating')return false;
+   const end=timer()+budgetMs;
+   for(let i=0;i<maxSteps&&(i===0||timer()<end);i++){
+    const part=work.next();
+    if(part.done){
+     route=part.value??null;state=route?'operating':'unavailable';work=null;
+     return true
+    }
+   }
+   return false
+  }
+ }
+}
+
+
 function runPose(leg,t){
  const poses=leg.poses;
  if(t<=0)return poses[0];

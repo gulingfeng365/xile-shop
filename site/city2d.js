@@ -14,7 +14,7 @@ import {flightGate} from './city2d-aviation.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {apricotBus,apricotBusAt,compileApricotBus,resolveSurveyedBusCurb} from './city2d-physical-bus.js';
+import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
@@ -2557,7 +2557,9 @@ function frame(t){
   const qingheBefore=qingheBus.state(world,x,y),regionalBefore=regionalBus.state(world,x,y),
    campusBefore=campusFederalValidation.state(world,x,y),civicRef=civicValidation.compiled(world),
    xuelinBefore=xuelinValidation.state(world,civicRef,x,y,civicValidation.settled(world));
-  if(qingheBefore==='validating'){
+  if(apricotSix.state(world)==='validating'){
+   serviceChanged=apricotSix.pump(world);
+  }else if(qingheBefore==='validating'){
    qingheBus.pump(world,{x,y});serviceChanged=qingheBus.state(world,x,y)!==qingheBefore;
   }else if(regionalBefore==='validating'){
    regionalBus.pump(world,{x,y});serviceChanged=regionalBus.state(world,x,y)!==regionalBefore;
@@ -3710,7 +3712,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  }
 }):null;
 let silverRide=null,busWait=null,silverPlatforms=null;
-const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus();
+const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus(),apricotSix=apricotSixSurvey();
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
 const campusFederalValidation=regionalCityBuses({specs:[campusFederalBus]});
 const xuelinValidation=xuelinCivicBusRegistry();
@@ -3719,10 +3721,14 @@ function maybeValidateCivic(){
  if(!civicFeederPhasePolicy||!world||civicIdle||civicValidation.settled(world))return;
  const {west,east,north,south}=civicFeeder.bounds;
  if((x<west-840||x>east+840||y<north-840||y>south+840)&&xuelinValidation.state(world,null,x,y)==='out-of-area')return;
+ const surveyedWorld=world,short=getApricotRoute();
+ // The short survey has its own frame budget; don't enqueue an idle callback
+ // every frame while it is unverified or has been rejected.
+ if(!short)return;
  civicIdle=true;
  const run=()=>{
   civicIdle=false;
-  civicValidation.pump(world,getApricotRoute(),2);
+  if(world===surveyedWorld)civicValidation.pump(world,short,2);
  };
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:130});
  else setTimeout(run,20);
@@ -3732,11 +3738,7 @@ const regionalInitial=regionalFirstRelease(
 const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
 const regionalBus=regionalCityBuses({specs:regionalOpening});
 if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,campusFederalBus,xuelinBus]);
-let apricotWorld,apricotRoute;
-function getApricotRoute(){
- if(world!==apricotWorld){apricotWorld=world;apricotRoute=compileApricotBus(world)}
- return apricotRoute
-}
+function getApricotRoute(){return apricotSix.request(world)}
 const silverLine={...transportLines.find(l=>l.name==='银杏 1 路'),name:'银杏 1 路',label:'银杏路公交',mode:'公交',route:'silver-bus:01',path:[...silverBusStops]};
 const civicLine={name:civicFeeder.name,label:civicFeeder.name,mode:'公交',route:civicFeeder.key,path:civicFeeder.stops.map(p=>p.name)};
 const apricotLine={...transportLines.find(l=>l.name===apricotBus.name),name:apricotBus.name,label:apricotBus.name,mode:'公交',route:apricotBus.key,path:apricotBus.stops.map(q=>q.name)};
@@ -3959,6 +3961,10 @@ function matchingBusLine(leg){
 const silverService={
  serves:leg=>!!matchingBusLine(leg),
  localState:()=>{
+  if(apricotSix.relevant(x,y)){
+   getApricotRoute();
+   if(apricotSix.state(world)==='validating')return 'validating'
+  }
   const a=apricotLocal.state(world,x,y);if(a!=='out-of-area')return a;
   const q=qingheBus.state(world,x,y);if(q!=='out-of-area')return q;
   const r=regionalBus.state(world,x,y);if(r!=='out-of-area')return r;
@@ -4139,8 +4145,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  let preview=sampleAutomaticTrip(destination,chosen);
  function describe(plan,changed=false){
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
+   shortPending=busRequested&&apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating',
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
-  if(plan.kind!=='metro2'&&(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||xuelinPending)&&plan.kind!=='bus')){
+  if(plan.kind!=='metro2'&&(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||shortPending||xuelinPending)&&plan.kind!=='bus')){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对附近已登记公交的车道和停靠点…';
    return;
