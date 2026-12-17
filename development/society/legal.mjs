@@ -74,6 +74,14 @@ function handleReview(s,id,a,spot,check,formal){
  call.review={actor:id,at:s.now,until:s.now+reviewLease};
  return '已接手核实这条游戏接警记录，未派警。';
 }
+// Only a comparison for the caller's own receipt. Coordinates and the room
+// key stay on the server; a recent game location does not certify an incident.
+function callReceiptScene(recorded,presence){
+ const valid=spot=>typeof spot?.room==='string'&&!!spot.room&&[spot.x,spot.y].every(Number.isFinite);
+ if(!valid(recorded)||!valid(presence))return 'unconfirmed';
+ return recorded.room===presence.room&&Math.hypot(recorded.x-presence.x,recorded.y-presence.y)<=195
+  ?'near-submission':'away-from-submission';
+}
 // Presence scopes visible scene notices; it is not proof of any new offense.
 export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
@@ -96,6 +104,7 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
   ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
    status:finished?'review-completed':assigned?'review-assigned':'awaiting-review',locationAttached:!!own.location,
+   ...(formal&&own.location?{scene:callReceiptScene(own.location,at)}:{}),
    ...(finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
   ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
 }

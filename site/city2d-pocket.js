@@ -769,6 +769,11 @@ export function renderItem(c,p,x,t){
 // Unlike the legacy /life iframe, this uses the same scoped world and actor
 // as the map. No phone number, target or asserted coordinates are submitted.
 export const mapPoliceReasons=Object.freeze({hazard:'现场险情',property:'财物纠纷',help:'请求协助'});
+const callReceiptSceneLabels=Object.freeze({
+ 'near-submission':'最近同步的游戏位置仍在提交点附近',
+ 'away-from-submission':'最近同步的游戏位置不在提交点附近',
+ unconfirmed:'当前游戏位置尚未核对'
+});
 export function normalizeMapPoliceDesk(data){
  if(typeof data?.paused!=='boolean'||typeof data?.atScene!=='boolean'||
     !Number.isSafeInteger(data?.revision))return null;
@@ -782,7 +787,14 @@ export function normalizeMapPoliceDesk(data){
  const queue=data.reviewQueue;
  if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
   q.number<1||!Object.values(mapPoliceReasons).includes(q.reason)||!Number.isSafeInteger(q.at)||q.at<0||q.mine!==undefined&&q.mine!==true)))return null;
- return {paused:data.paused,call:call??null,queue:queue??null};
+ const scene=call?.locationAttached&&Object.hasOwn(callReceiptSceneLabels,call.scene)
+  ?(data.atScene?call.scene:'unconfirmed'):null;
+ return {paused:data.paused,call:call?{
+  reason:call.reason,at:call.at,status:call.status,locationAttached:call.locationAttached,
+  ...(call.status==='review-assigned'?{assignedAt:call.assignedAt}:{}),
+  ...(call.status==='review-completed'?{completedAt:call.completedAt}:{}),
+  ...(scene?{scene}:{})
+ }:null,queue:queue??null};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
@@ -817,7 +829,9 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   receipt.hidden=!call;
   const stage=call?.status==='review-completed'?'已完成来电初核，未派警':
    call?.status==='review-assigned'?'已分派核实，未派警':'已记录，待核实';
-  receipt.textContent=call?call.reason+' · '+stage+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  const location=call?.locationAttached?'已附游戏内位置（提交时）':'未附游戏内位置';
+  const place=call?.scene?callReceiptSceneLabels[call.scene]:null;
+  receipt.textContent=call?[call.reason,stage,location,place].filter(Boolean).join(' · '):'';
   desk.hidden=!data?.queue||!same();
   desk.replaceChildren();
   if(!desk.hidden){
