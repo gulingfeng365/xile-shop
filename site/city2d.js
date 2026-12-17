@@ -1249,7 +1249,7 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 const drivingLook=createDrivingLook();
-function drawCamera(scene){
+function drawCamera(t,scene){
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
@@ -1284,10 +1284,10 @@ function* tilesInView({top,bottom,left,right}){
   }
 }
 const firstStreetPaint=firstPaintPreparation();
-function streetPaintPrepared(){
+function streetPaintPrepared(t){
  if(!world63OwnerPlay||mapEntryPainted||!world||!size||!stableStreetView(society?.tradeSnapshot())||
     society?.street()||document.hidden){firstStreetPaint.reset();return true}
- const {w,h,d,yawAngle,view}=drawCamera(null),night=lighting()>=.5,px=x,py=y;
+ const {w,h,d,yawAngle,view}=drawCamera(t,null),night=lighting()>=.5,px=x,py=y;
  const key=[px,py,w,h,d,yawAngle,view.scale,view.sx,view.sy,night,world.busGroundRevision?.()].join('|');
  return firstStreetPaint.ready(world,key,function*(){
   const extra=new Set();
@@ -1328,7 +1328,7 @@ function draw(t){
    canvas.dataset.encounter=scene.escort>=0?'escort':scene.e.stage;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
-  const {w,h,d,scale,oy,yawAngle,view}=drawCamera(scene),actors=[];
+  const {w,h,d,scale,oy,yawAngle,view}=drawCamera(t,scene),actors=[];
   $('orbit').hidden=indoor();
   canvas.dataset.yaw=indoor()?0:yaw;
   cam=view;
@@ -2576,7 +2576,7 @@ function frame(t){
  // Admission above and the complete real draw below are unchanged. This
  // gap prepares only that admitted view's static art, with no motion or hit
  // state under the overlay and no interaction before the actual reveal.
- if(!mapEntryPainted&&!streetPaintPrepared()){
+ if(!mapEntryPainted&&!streetPaintPrepared(t)){
   last=t;queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);

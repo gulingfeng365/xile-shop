@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {createHash} from 'node:crypto';
 import {firstPaintPreparation} from '../site/city2d-first-paint.js';
 import {camera,streetscape} from '../site/city2d-orbit.js';
@@ -34,6 +36,33 @@ function canvasProbe(){
  }
  return {canvas,counter:()=>made}
 }
+
+test('the production first-frame and draw helpers use their owning animation timestamp with no global t',()=>{
+ const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const cameraSource=src.slice(src.indexOf('function drawCamera('),src.indexOf('function streetTileArt('));
+ const prepSource=src.slice(src.indexOf('function streetPaintPrepared('),src.indexOf('function draw(t){'));
+ const sampleTimes=[],fullView=camera(2*Math.PI,7898820,8364449,412,800,1.5,-11848024,-12546273,true);
+ let shouldFinish=false;
+ // Execute the production functions, not just the scheduling helper.
+ // No top-level binding named t exists in the document.
+ const state={
+  size:{w:412,h:800,d:1},world63OwnerPlay:true,indoor:()=>false,zoom:1,drivingLook:{sample(t){sampleTimes.push(t);return [0,0]}},
+  car:false,roadTrip:false,drawingLandscape:false,yaw:0,perspective:false,heading:0,throttle:0,
+  x:7898820,y:8364449,coreX:7842240,coreY:8346960,clamp:(a,b,c)=>Math.min(c,Math.max(a,b)),angle:()=>2*Math.PI,
+  world:{w:16500000,h:16600000,top:0,busGroundRevision:()=>0},camera:()=>fullView,mapEntryPainted:false,
+  stableStreetView:()=>true,society:{street:()=>null,tradeSnapshot:()=>({me:{}})},document:{hidden:false},lighting:()=>0,
+  firstStreetPaint:{reset(){throw Error('verified fixture must prepare')},ready(w,key,work){
+   assert.ok(w&&key&&typeof work==='function');return shouldFinish
+  }}
+ };
+ const actual=runInNewContext(cameraSource+prepSource+';({drawCamera,streetPaintPrepared})',state);
+ assert.equal(actual.streetPaintPrepared(1687),false);
+ shouldFinish=true;assert.equal(actual.streetPaintPrepared(1710),true);
+ assert.equal(actual.drawCamera(1730,null).view,fullView);
+ assert.deepEqual(sampleTimes,[1687,1710,1730]);
+ assert.match(src,/if\(!mapEntryPainted&&!streetPaintPrepared\(t\)\)/);
+ assert.match(src,/view\}=drawCamera\(t,scene\)/)
+});
 
 test('sliced renderer work never marks ready early and discards obsolete work on a changed view or scene',()=>{
  const works=[],clock=(()=>{let t=0;return ()=>t+=10})();
