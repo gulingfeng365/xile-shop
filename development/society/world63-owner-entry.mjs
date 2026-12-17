@@ -67,6 +67,8 @@ export function world63OwnerEntry(files){
      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
     }catch{return reply('个人记录暂不可用。',503)}
    }
+   if(isApi&&url.searchParams.get('feed')==='rail-boarding-record'&&request.method!=='GET')
+    return reply('仅允许读取。',405,{Allow:'GET'});
    if(isApi&&request.method==='GET')return read.fetch(request,env);
    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')

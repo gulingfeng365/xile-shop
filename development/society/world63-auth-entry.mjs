@@ -12,6 +12,7 @@ import {caseDesk} from './legal.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
+import {railBoardingRoute,readRailBoardingEvidence} from './world63-rail-boarding-evidence.mjs';
 
 const root='/world63-assets/';
 const sessionCookie='__Host-xile_session=';
@@ -70,6 +71,12 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
     !validWorld63(state))
   return unavailable();
  if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
+ if(ownerVisualReturn&&url.searchParams.get('feed')==='rail-boarding-record'){
+  const route=railBoardingRoute(...['line','from','to'].map(k=>url.searchParams.get(k)));
+  if(!route)return reply('该铁路车次或站点不匹配。',400);
+  return Response.json(await readRailBoardingEvidence(env.XILE_DB,{uid:user,player:state.people[user],
+   version,worldMs:authority.clock.worldMs,route}),{headers});
+ }
  if(url.searchParams.get('feed')==='police')
   return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock,ownerCommunications===true),{headers});
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)

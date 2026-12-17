@@ -508,6 +508,29 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const available=boardableTransitLegs(departureLegs,atAirportGate);
   const firstLeg=legList[0],origin=originOf(firstLeg);
   if(first.mode==='普通铁路')note('K102 普通旅客列车试运行 · 本试运行不收费，请到 02 普铁检票口。');
+  if(official&&['高铁','普通铁路'].includes(first.mode)){
+   note('本站尚未开放正式售票。现有站内登乘不扣票款，登乘记录不是车票。');
+   if(atBoardingPoint(firstLeg)){
+    const status=note('');
+    const route={line:first.name,from:firstLeg.from,to:firstLeg.to};
+    btn(panel,'查我的登乘记录',async()=>{
+     if(!dialog.open||!status.isConnected||!atBoardingPoint(firstLeg))return;
+     status.textContent='正在核对登乘记录…';
+     try{
+      const query=new URLSearchParams({feed:'rail-boarding-record',...route});
+      const response=await fetch('/api/world/world63/society?'+query,{cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});
+      const result=response.ok&&await response.json(),record=result?.boarding;
+      if(!dialog.open||!status.isConnected||!atBoardingPoint(firstLeg))return;
+      if(result?.sales!=='unavailable'||result.ticket!==null||result.fare!==null){
+       status.textContent='暂未核实到本次查询结果。';return
+      }
+      status.textContent=record?.evidence==='committed-zero-fare-boarding'&&record.line===route.line&&
+       record.from===route.from&&record.to===route.to?
+        (record.status==='arrival-recorded'?'找到已到站的登乘记录':'找到该次登乘记录')+'。未扣票款，不是车票。':'没有核实到该线路的登乘记录。';
+     }catch{if(status.isConnected)status.textContent='登乘记录暂不可用。'}
+    });
+   }
+  }
   const destination=stops.get(to);
   if(enforcePlatforms&&first.name===metro2Name){
    if(!metro2Link(firstLeg.from,firstLeg.to)){
