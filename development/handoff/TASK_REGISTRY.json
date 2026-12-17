@@ -2338,6 +2338,38 @@
       ],
       "issues": "可选阅读不代表课程正式教材、不收费和不发学分；未部署。",
       "next": "后续文化影响应由真实读者决策或另行明确授权形成。"
+    },
+    {
+      "id": "FREEDOM-LIFE-PLAYABLE-FARM-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "SHARK 实现与双端验收；内部地理与市场子代理查入口、提交回归",
+      "priority": "P0",
+      "type": "首条可玩农业验证",
+      "userRequirement": "用户在 15:11 问乡村生活，优先打通实际种植、收获可售，不把候选村庄假装接入。",
+      "goal": "在现有农场到展示台亲自做出一批可正常出售的小麦",
+      "scope": "既有喜乐城农场，隔离示范点、背包和挂单；不改正式产量、产权、建筑或继续盖地图。",
+      "dependencies": [
+        "FREEDOM-LIFE",
+        "FREEDOM-GEO-RURAL-01"
+      ],
+      "provides": [],
+      "created": "2026-12-17T07:25:13.552Z",
+      "state": "已验收",
+      "delivery": "内部真实并行查到源码，市场子代理提交单份回归，SHARK 亲自实现并合验；未直送原外部 Codex。",
+      "commit": "04a4f8f2eefe3ef9258531e7e51b257d14252b00",
+      "pr": null,
+      "branch": "integration/xl-freedom-playable-farm-trial",
+      "acceptance": "两套隔离配置的真实 HTTP/SQLite 均通过；实际触屏走到原农场一楼，播种1份小麦，等权威钟12游戏分钟，收2份；另一桌面买1份、双方各±37。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/04a4f8f2eefe3ef9258531e7e51b257d14252b00",
+        "https://chatgpt.com/library?file_id=libfile_db107f2ce95081919fa81789d6e9dde4&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_38a76ef2973081919323e85f96598eea&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_20c31e6cd5f08191aa99e51c8135b19d&account_id=personal",
+        "两套隔离配置的真实 HTTP/SQLite 均通过；实际触屏走到原农场一楼，播种1份小麦，等权威钟12游戏分钟，收2份；另一桌面买1份、双方各±37。"
+      ],
+      "issues": "喜乐城现有农场，是示范作物周期；12,000 候选村仍未接入可玩地图，未改正式农产模型和官网。",
+      "next": "继续核实可游村庄身份、真实村路及乡集端点，再扩展可玩乡村；只有隔离、不推定发布权。"
     }
   ],
   "programmes": {
