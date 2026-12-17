@@ -73,8 +73,11 @@ export function boulevard(c,tile,flat=false){
  rect(c,348,rail.mid-halfRoad,144,2*halfRoad,'#707b74');
  for(let y=0;y<720;y+=39)if(y<rail.mid-206-extra||y>rail.mid+192+extra)rect(c,418,y,4,20,'#efd58c');
  for(const d of [-1,1]){
-  for(let n=0;n<9;n++)rect(c,377+n*10,rail.mid-10+d*(159+extra),6,19,cream);
-  rect(c,420+(d<0?-49:2),rail.mid-1+d*(178+extra),47,3,cream);
+  // Cross the full 144-unit side street, not just its centre 86 units.
+  // Leave four units at each curb and keep the band outside the main lanes.
+  const crossingY=rail.mid+d*(halfRoad+32);
+  for(let n=0;n<14;n++)rect(c,352+n*10,crossingY-24,6,48,cream);
+  rect(c,420+(d<0?-66:2),crossingY+d*30,64,3,cream);
   const x=420+d*86;
   if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,rail.mid-137-extra+k*10,20,5.5,'#f4edd2');
   rect(c,x+d*22,d<0?rail.mid+3:rail.mid-138-extra,3,135+extra,cream)

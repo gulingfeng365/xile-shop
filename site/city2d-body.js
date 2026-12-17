@@ -20,10 +20,15 @@ export function endurance(p,now){
  const active=r?.running?Math.min(elapsed,6,initial/burn):0;
  const tired=!!r?.tired||r?.running&&initial<=active*burn+.00001;
  const sprinting=!!r?.running&&elapsed<6&&!tired;
- const reserve=clamp(initial-active*burn+Math.max(0,elapsed-active-1.5)*recovery,0,capacity);
+ // A missed heartbeat bounds the amount debited, not a grant of rest.
+ // Rest begins only when the server accepts a stop (including winded).
+ const strain=clamp((r?.strain??0)+active,0,24);
+ const recoveryDelay=2+strain*.25;
+ const resting=r&&!r.running?Math.min(120,Math.max(0,elapsed-recoveryDelay)):0;
+ const reserve=clamp(initial-active*burn+resting*recovery/(1.4+strain*.15),0,capacity);
  const ratio=reserve/capacity,winded=!!tired&&ratio<.42;
  const speed=Math.max(body.walk,Math.round(body.run*(.77+.23*ratio)));
- return {...body,active,reserve,ratio,winded,sprinting,speed,
+ return {...body,active,reserve,ratio,winded,sprinting,speed,burn,strain,
   remaining:reserve/burn,canRun:!winded&&body.health>30&&body.energy>=5}
 }
 export function resolveEffort(p,now,run){
@@ -33,7 +38,7 @@ export function resolveEffort(p,now,run){
  // cannot restart the recovery delay or award the same distance twice.
  if(run||prev?.running){
   const running=!!run&&b.canRun;
-  p.effort={at:now,reserve:b.reserve,running,tired:b.winded};
+  p.effort={at:now,reserve:b.reserve,running,tired:b.winded,strain:b.reserve>=b.capacity?0:b.strain};
   p.runSeconds=(p.runSeconds||0)+b.active
  }
  return b
@@ -70,5 +75,30 @@ export function spendEffort(p,kind,now){
  const b=endurance(p,now),q=challenges[kind];
  p.energy=Math.max(0,b.energy-q.cost);
  const reserve=Math.max(0,b.reserve-q.drain);
- p.effort={at:now,reserve,running:false,tired:reserve<1}
+ p.effort={at:now,reserve,running:false,tired:reserve<1,strain:b.strain}
+}
+
+
+// A renderer may predict effort of actual displayed sprint frames while a
+// stride request is in flight. This estimate never becomes saved state.
+export function createEffortDisplay(){
+ let previousAt,localReserve,wasRunning=false;
+ return {
+  sample(p,worldMs,now,running,{hold=false}={}){
+   const b=endurance(p,worldMs);
+   if(running||(hold||p.effort?.running)&&localReserve!==undefined){
+    const dt=running&&wasRunning?clamp((now-previousAt)/1000,0,.16):0;
+    localReserve=Math.min(b.reserve,localReserve===undefined?b.reserve:Math.max(0,localReserve-dt*b.burn));
+    if(localReserve<b.reserve){
+     b.reserve=localReserve;b.ratio=localReserve/b.capacity;b.remaining=localReserve/b.burn;
+     b.speed=Math.max(b.walk,Math.round(b.run*(.77+.23*b.ratio)));
+     if(localReserve===0){b.winded=true;b.canRun=false}
+    }
+   }else localReserve=undefined;
+   wasRunning=running;previousAt=now;
+   return b
+  },
+  resetTiming(){previousAt=undefined;wasRunning=false},
+  reset(){previousAt=localReserve=undefined;wasRunning=false}
+ }
 }

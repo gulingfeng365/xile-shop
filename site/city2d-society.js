@@ -14,7 +14,7 @@ import {eventAt} from './city2d-life.js';
 import {capitals,cityNames} from './city2d-cities.js';
 import {residentLocation} from './city2d-crowd.js';
 import {describe} from './city2d-sport.js';
-import {challenges,endurance} from './city2d-body.js';
+import {challenges,createEffortDisplay} from './city2d-body.js';
 import {incidentDialog} from './city2d-incident.js';
 import {groups} from './city2d-catalog.js';
 import {automobile} from './city2d-vehicles.js';
@@ -1031,7 +1031,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    incident.error(e.message);if(cab.active())cab.error(e.message);
    notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
    return {error:notice.textContent}
-  }finally{if(!command)visualReturnPending=false;busy=false;if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}}
+  }finally{
+   if(!command)visualReturnPending=false;
+   busy=false;
+   if(queued){const next=queued;queued=null;next.resolve(sync(next.command))}
+   if(stopStride)queueMicrotask(pumpStride)
+  }
  }
  function open(c,k,index,section=1,stand){
   journal?.reset();
@@ -1052,6 +1057,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
+ const effortDisplay=createEffortDisplay();
+ let nextStride=0,desiredStride=false,stopStride=false,stridePending=false;
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
@@ -1059,19 +1066,39 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&!data?.me?.work&&!data?.me?.assignment)sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
- let nextStride=0,desired=false;
+ function pumpStride(){
+  if(!data?.me||data.paused||data.me.incident||data.me.tram||busy||stridePending)return;
+  const now=performance.now();
+  const run=!stopStride&&desiredStride&&!document.hidden;
+  if(now<nextStride||(!run&&!stopStride&&!data.me.effort?.running))return;
+  nextStride=now+(run?2400:800);stridePending=true;
+  sync({type:'stride',run}).then(result=>{
+   if(!run&&result&&!result.error)stopStride=false;
+  }).finally(()=>{
+   stridePending=false;
+   if(stopStride){
+    const delay=Math.max(0,nextStride-performance.now());
+    if(!document.hidden||!delay)setTimeout(pumpStride,delay);
+   }
+  })
+ }
  function exert(running){
-  if(!data||data.paused||data.me.incident||data.me.tram)return;
-  const now=performance.now(),b=endurance(data.me,data.now+(now-last)*50);
-  const target=running&&b.canRun&&!document.hidden;
-  if(target!==desired){desired=target;nextStride=0}
-  if(!busy&&now>=nextStride&&(target||data.me.effort?.running)){
-   nextStride=now+(target?3000:800);
-   sync({type:'stride',run:target})
+  if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();return}
+  const now=performance.now(),visibleRun=!!running&&!document.hidden;
+  const projected=data.now+Math.max(0,now-last)*50;
+  const b=effortDisplay.sample(data.me,projected,now,visibleRun,{hold:desiredStride||stridePending||stopStride});
+  const target=visibleRun&&b.canRun;
+  if(target!==desiredStride){
+   if(!target)stopStride=true;
+   desiredStride=target;nextStride=0;
   }
+  pumpStride();
   return b
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
+ document.addEventListener('visibilitychange',()=>{
+  effortDisplay.resetTiming();
+  if(document.hidden)exert(false);
+ });
  return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);

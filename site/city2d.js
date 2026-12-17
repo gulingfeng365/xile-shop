@@ -2605,11 +2605,12 @@ function compass(){
   }
   const projected=screenBearing(dx,dy,{yaw:angle(),heading:perspective?.heading()});
   const distance=metres>1000?(metres/1000).toFixed(1)+' km':metres<1?'不足 1 m':Math.round(metres)+' m';
-  const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distance+' ×';
+  const distanceLabel=world63OwnerPlay?'直线 '+distance:distance;
+  const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distanceLabel+' ×';
   const bearing=$('bearing');
   if(bearing.textContent!==display){
    bearing.textContent=display;
-   bearing.setAttribute('aria-label',waypoint.name+'，'+(projected?'画面'+projected.direction+'方，':'')+distance+'。点击取消导航。')
+   bearing.setAttribute('aria-label',waypoint.name+'，'+(projected?'画面'+projected.direction+'方，':'')+distanceLabel+'。点击取消导航。')
   }
 }
 function toggleRace(){

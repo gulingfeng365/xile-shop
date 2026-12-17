@@ -113,3 +113,22 @@ test('first render overlapping a standing player starts with bumper clearance on
  const [otherLevel]=createRoadClearance()([row(218,12)], [foot],0,v=>({...roadVehicleFootprint(v),level:'underpass'}));
  assert.equal(otherLevel.x,218);
 });
+
+test('drivers visibly yield only to a pedestrian actually stopping their movement; the cue expires and driving resumes',()=>{
+ const clear=createRoadClearance();
+ const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,level:'surface',kind:'pedestrian'};
+ assert.equal(clear([row(135,0,{brake:true})],[foot],0)[0].yieldPrompt,undefined);
+ const held=clear([row(200)],[foot],50)[0];
+ assert.equal(held.yieldPrompt,true);
+ assert.equal(held.brake,true);
+ assert.equal(clear([row(200)],[foot],50)[0].yieldPrompt,true);
+ const waiting=clear([row(230)],[foot],2350)[0];
+ assert.equal(waiting.brake,true);
+ assert.equal(waiting.yieldPrompt,undefined);
+ const gone=clear([row(240)],[],2400)[0];
+ assert.ok(gone.x>waiting.x&&gone.x<waiting.x+10);
+ assert.equal(gone.yieldPrompt,undefined);
+ const parked=body(200),parkedClear=createRoadClearance();
+ parkedClear([row(100)],[parked],0);
+ assert.equal(parkedClear([row(200)],[parked],50)[0].yieldPrompt,undefined);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {drawTraffic} from '../site/city2d-traffic.js';
+import {drawTraffic,createRoadClearance} from '../site/city2d-traffic.js';
 import {streetResponse} from '../site/city2d-incident.js';
 import {streetCar} from '../site/city2d-fleet.js';
 import {models,transitSize} from '../site/city2d-vehicles.js';
@@ -37,4 +37,18 @@ test('actual response car render gets ordinary lights without requiring pursuit 
  const {c,linear}=canvas();
  streetResponse(c,{route:{},phase:'drive',x:150,y:245,angle:0},17000,null,null,true);
  assert.ok(matchingBeam(linear,models['v-patrol'][0]));
+});
+
+test('actual canvas renderer shows the courtesy line only while the driver yields',()=>{
+ const clear=createRoadClearance(),text=[],{c}=canvas();
+ c.fillText=message=>text.push(message);
+ const row=x=>({x,y:125,angle:0,shape:'sedan',color:'#317865',route:'eastbound'});
+ const foot={x:200,y:125,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'};
+ drawTraffic(c,clear([{...row(145),brake:true}],[foot],0),0);
+ assert.ok(!text.includes('您先过'));
+ drawTraffic(c,clear([row(180)],[foot],50),50);
+ assert.equal(text.filter(s=>s==='您先过').length,1);
+ drawTraffic(c,clear([row(195)],[foot],2300),2300);
+ drawTraffic(c,clear([row(205)],[],2350),2350);
+ assert.equal(text.filter(s=>s==='您先过').length,1);
 });
