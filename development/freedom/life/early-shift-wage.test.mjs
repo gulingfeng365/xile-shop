@@ -57,4 +57,9 @@ test('ending a completed shift early posts the earned share and returns the rest
   ['job.started',{firm,role:0}],['work.paid',{firm,role:0,amountMinor:earned,settlement:'early'}]
  ]);
  assert.deepEqual(readParticipantEvents(after,owner.id).map(e=>e.kind),['organization.founded']);
+ assert.deepEqual(result.employmentHistory,[
+  {kind:'work.paid',worldMs,firm,role:0,amountMinor:earned,settlement:'early'},
+  {kind:'job.started',worldMs:3600000,firm,role:0}
+ ]);
+ assert.deepEqual((await ok(owner)).employmentHistory,[]);
 });

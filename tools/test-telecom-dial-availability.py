@@ -69,6 +69,14 @@ def scenario(browser, server, has_media, state_only, touch):
         expect(page.locator("#telecom-number")).to_have_text("G-100001")
         expect(page.locator("#telecom-sms-submit")).to_be_enabled()
 
+        expect(page.locator("#telecom-voice-route")).to_contain_text("真人通话使用 G-100001")
+        number.fill("G-H-100002")
+        if has_media or state_only:
+            press(voice if has_media else text)
+            expect(page.locator("#telecom-status")).to_contain_text("尚不支持拨打副卡号码")
+        assert not server.posts, server.posts
+        number.fill("G-100002")
+
         if has_media:
             expect(voice).to_be_enabled()
             expect(hint).to_be_hidden()
@@ -142,6 +150,7 @@ def owned_cards(browser, server, touch):
         expect(panel).to_be_visible()
         expect(picker.locator("option")).to_have_text(["联邦通信 · G-100001", "花城电信 · G-H-100001"])
         picker.select_option(secondary)
+        expect(page.locator("#telecom-voice-route")).to_contain_text("真人通话使用 G-100001")
         expect(detail).to_contain_text("这张卡与主号码独立")
         page.get_by_role("button",name="查询所选副卡短信服务").click()
         expect(page.locator("#telecom-secondary-status")).to_contain_text("副卡短信暂不可用")

@@ -772,6 +772,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }else button(body,'去应聘',()=>show(1));
    for(const f of firms.filter(f=>f.mine))button(body,f.name,()=>{at(f);show(2)});
+   if(data.employmentHistory?.length){
+    const history=card('工作履历','仅自己可见 · 最近八条已确认的入职、领薪和离职记录');
+    const format=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    for(const q of data.employmentHistory){
+     const f=firms[q.firm],title=f&&jobAt(f,q.role)?.title;
+     const action=q.kind==='job.started'?'入职':q.kind==='work.paid'?'领薪':'离职';
+     const pay=q.amountMinor===undefined?'':' · '+(q.settlement==='early'?'提前结算 ':'实收工资 ')+'+'+q.amountMinor+' 元';
+     el(history,'p',format.format(q.worldMs)+' · '+(f?.name??'单位 #'+q.firm)+(title?' · '+title:'')+' · '+action+pay);
+    }
+   }
    el(body,'h3','个人记录');for(const item of me.history)el(body,'p',item);
    el(body,'h3','银行往来');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
   }else{

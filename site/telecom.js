@@ -5,7 +5,7 @@
   const e = Object.fromEntries([
     'status','signed-out','content','refresh','id-card','number','sim-inventory','sim-card','sim-detail','apply-id','apply-sim','communication',
     'sms-form','sms-to','sms-text','sms-submit','sms-list','sms-empty','npc-sms','npc-sms-reply','npc-relation',
-    'dial-form','dial-to','dial-voice','dial-text','voice-availability','secondary-check','secondary-status','secondary-sms','secondary-to','secondary-body','secondary-consent','secondary-price','secondary-send','secondary-history','calls-empty','calls-list','active-call','call-peer','call-status',
+    'dial-form','voice-route','dial-to','dial-voice','dial-text','voice-availability','secondary-check','secondary-status','secondary-sms','secondary-to','secondary-body','secondary-consent','secondary-price','secondary-send','secondary-history','calls-empty','calls-list','active-call','call-peer','call-status',
     'answer','answer-text','decline','hangup','stop-voice','audio-play','audio'
   ].map(name=>[name,id(name)]));
   if(!e.content)return;
@@ -151,6 +151,8 @@
     e['apply-id'].textContent=snapshot?.idCard?'已申领联邦身份证':'申领联邦身份证';
     e['apply-sim'].textContent=here()?'站内 SIM 已开通':'办理站内 SIM';
     e['sms-submit'].disabled=!ready;
+    const voiceNumber=normalize(snapshot?.sim);
+    e['voice-route'].textContent=voiceNumber?'真人通话使用 '+voiceNumber+'。切换副卡短信不会改变通话号码。':'尚无可用于真人通话的站内号码。';
     const isNpc=npcAddress(normalize(e['dial-to'].value));
     const noVoice=!isNpc&&!audioSupported();
     e['dial-voice'].disabled=!ready||!!current||!!npcCall||noVoice;
@@ -505,6 +507,10 @@
   }
   function dial(event){
     event.preventDefault();
+    if(/^G-[FHX]-[0-9]{6,16}$/i.test(e['dial-to'].value.trim())){
+      note('此页面尚不支持拨打副卡号码。请使用对方的通话号码；如果对方仅有副卡，可使用已开通的副卡短信。','error');
+      return;
+    }
     const to=valid(e['dial-to'].value);
     if(!to||!here()||shownState()||npcCall)return;
     if(npcAddress(to)){

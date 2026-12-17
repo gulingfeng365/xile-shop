@@ -13,14 +13,19 @@ test('real nearby loan holds a single owned unit in custody and returns only tha
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs,rate:paused?0:50,paused});
  const lender=await guest(env.db),borrower=await guest(env.db),observer=await guest(env.db);
  const o='http://127.0.0.1';
- const http=(who,cmd)=>worker.fetch(new Request(o+'/api/world/society',{
+ let borrowerRoom='street';
+ const http=(who,cmd)=>{
+  if(cmd?.type==='social') spot(borrowerRoom);
+  return worker.fetch(new Request(o+'/api/world/society',{
   ...(cmd?{method:'POST',body:JSON.stringify(cmd)}:{}),
   headers:{origin:o,'content-type':'application/json',cookie:'trial_id='+who.token}
- }),env);
+  }),env);
+ };
  const ok=async(...args)=>{const r=await http(...args);assert.equal(r.status,200,await r.clone().text());return r.json()};
  const history=async who=>readParticipantEvents((await readState(env.XILE_DB)).state,who.id);
  const put=env.db.prepare('INSERT OR REPLACE INTO society_presence VALUES(?,?,?,?,?,?,?)');
  const spot=(r='street')=>{
+  borrowerRoom=r;
   put.run(lender.id,'lender','street',160,200,0,Date.now());
   put.run(borrower.id,'borrower',r,170,200,0,Date.now());
   put.run(observer.id,'observer','street',163,204,0,Date.now());
