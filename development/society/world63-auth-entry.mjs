@@ -4,6 +4,7 @@ import {world63LifePolicy} from './world63-life-policy.mjs';
 import {national} from '../../site/city2d-grid.js';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {readAuthority} from './authority-read.mjs';
+import {trafficClockProjection} from './world-clock-contract.mjs';
 import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
@@ -47,7 +48,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
  return Response.json({admission:reason,readOnly:true,preview:false,now:clock.worldMs,paused:clock.paused,
   ...(visualReturnScope?{visualReturnScope}:{}),
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),
-  trafficClock:{worldMs:clock.worldMs,paused:clock.paused},
+  trafficClock:trafficClockProjection(clock),
   ...(clock.calendar?{calendar:clock.calendar}:{}),
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
@@ -95,7 +96,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
-  trafficClock:{worldMs:authority.clock.worldMs,paused:authority.clock.paused},
+  trafficClock:trafficClockProjection(authority.clock),
   ...(visualReturnScope?{visualReturnScope}:{}),
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),
   worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
