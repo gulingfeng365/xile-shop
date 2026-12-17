@@ -11,7 +11,7 @@ CREATE TABLE transit_fare_revisions (
  fare_coins INTEGER NOT NULL CHECK(fare_coins>=0),
  effective_world_ms INTEGER NOT NULL CHECK(effective_world_ms>0),
  changed_by TEXT NOT NULL,
- changed_as TEXT NOT NULL CHECK(changed_as IN ('superadmin','company')),
+ changed_as TEXT NOT NULL CHECK(changed_as IN ('superadmin','company','company-approved')),
  recorded_at TEXT NOT NULL,
  PRIMARY KEY (line_id,revision)
 ) STRICT;

@@ -20,7 +20,7 @@ const selectLine=`SELECT l.id,l.name,l.mode,
 const append=`INSERT INTO transit_fare_revisions
  (line_id,revision,fare_coins,effective_world_ms,changed_by,changed_as,recorded_at)
  SELECT l.id,?3+1,?4,?5,?1,l.permission,?6 FROM (${selectLine}) l
- WHERE l.id=?7 AND l.permission IS NOT NULL
+ WHERE l.id=?7 AND l.permission='superadmin'
  AND EXISTS(SELECT 1 FROM sessions WHERE user_id=?1 AND token_hash=?8 AND expires_at>?6)
  AND ?3=COALESCE((SELECT MAX(r.revision) FROM transit_fare_revisions r WHERE r.line_id=l.id),0)
  ON CONFLICT(line_id,revision) DO NOTHING RETURNING line_id,revision,fare_coins,effective_world_ms`;
@@ -52,7 +52,7 @@ export async function editLineTariff(db,{actor,ownerUid,world,serverNow,lineId,f
  if(typeof lineId!=='string'||!lineIdRE.test(lineId)||!natural(fareCoins)||!natural(expectedRevision)||
     !positive(when)||when<world.worldMs)return output(400,'bad-line-fare');
  const line=await db.prepare(`${selectLine} WHERE l.id=?3`).bind(actor.uid,ownerUid??'',lineId).first();
- if(!line?.permission)return output(403,'fare-permission-required');
+ if(line?.permission!=='superadmin')return output(403,'direct-fare-admin-only');
  const row=await db.prepare(append).bind(actor.uid,ownerUid??'',expectedRevision,fareCoins,when,serverNow,lineId,actor.sessionHash).first();
  if(!row)return output(409,'stale-or-permission-changed');
  return output(200,'ok',{lineId:row.line_id,revision:row.revision,fareCoins:row.fare_coins,effectiveWorldMs:row.effective_world_ms});

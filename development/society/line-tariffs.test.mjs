@@ -29,23 +29,24 @@ test('a registered operator only manages its own real lines; only the administra
  assert.equal((await readLineTariffs(x,input('company'))).lines.length,1);
  assert.equal((await readLineTariffs(x,input('owner'))).lines.length,2);
  assert.equal((await editLineTariff(x,input('company',{lineId:coach}))).status,403);
+ assert.equal((await editLineTariff(x,input('company'))).status,403);
  assert.equal((await editLineTariff(x,input('employee'))).status,403);
  assert.equal((await editLineTariff(x,input('other',{actor:{uid:'other',sessionHash:'owner-token'}}))).status,401);
- const set=await editLineTariff(x,input('company'));
+ const set=await editLineTariff(x,input('owner'));
  assert.deepEqual(set,{status:200,code:'ok',lineId:route,revision:1,fareCoins:1,effectiveWorldMs:epoch});
  assert.equal((await editLineTariff(x,input('owner',{lineId:coach,fareCoins:15}))).status,200);
- assert.equal((await editLineTariff(x,input('company'))).status,409);
+ assert.equal((await editLineTariff(x,input('owner'))).status,409);
  x.d.close();
 });
 test('new tariffs take effect only at the approved world time; edits don’t rewrite price history',async()=>{
  const x=db();
  await editLineTariff(x,input('owner'));
  const future=epoch+1000;
- assert.equal((await editLineTariff(x,input('company',{fareCoins:2,expectedRevision:1,effectiveWorldMs:future}))).status,200);
+ assert.equal((await editLineTariff(x,input('owner',{fareCoins:2,expectedRevision:1,effectiveWorldMs:future}))).status,200);
  const [nowLine]=(await readLineTariffs(x,input('company'))).lines;
  assert.equal(nowLine.revision,2);assert.equal(nowLine.fareCoins,1);assert.equal(nowLine.scheduled[0].fareCoins,2);
  const [then]=(await readLineTariffs(x,input('company',{world:{worldMs:future,revision:2,paused:false}}))).lines;
- assert.equal(then.fareCoins,2);assert.equal(then.history[0].changedBy,'company');assert.equal(then.history[1].fareCoins,1);
+ assert.equal(then.fareCoins,2);assert.equal(then.history[0].changedBy,'owner');assert.equal(then.history[1].fareCoins,1);
  assert.throws(()=>x.d.exec('UPDATE transit_fare_revisions SET fare_coins=99'),/immutable/);
  assert.throws(()=>x.d.exec('DELETE FROM transit_fare_revisions'),/immutable/);
  x.d.close();
