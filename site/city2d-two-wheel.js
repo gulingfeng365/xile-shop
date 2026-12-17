@@ -1,3 +1,4 @@
+import {national,coreX,coreY} from './city2d-grid.js';
 import {upright,groundPitch,heightFactor} from './city2d-projection.js';
 
 export const twoWheelTypes=Object.freeze({
@@ -15,6 +16,14 @@ export const twoWheelProps=({id,x,y,heading})=>{
 };
 export function createTwoWheelRack(x,y){
  return Object.keys(twoWheelTypes).map((id,i)=>({id,x:x+[200,268,322][i],y:y+(i===0?195:199),heading:0,speed:0,roll:0}));
+}
+// Real map ground is checked when the asset is first placed and before
+// every mount. This is not any of the free fixture's three display bikes.
+export function ownedBicycleAtBay(title,{walkable,clear,surface}){
+ if(!national||title?.kind!=='standard-bicycle-v1'||typeof title.id!=='string'||
+    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(title.id))return null;
+ const v={id:'bike',titleId:title.id,x:coreX+270,y:coreY+529,heading:0,speed:0,roll:0};
+ return surface(v.x,v.y)&&clear(v,v)&&cycleAccessPoint(v,v,{walkable})?v:null
 }
 const sides=({x,y,heading})=>[-1,1].map(s=>[x-s*19*Math.sin(heading),y+s*19*Math.cos(heading)]);
 export function cycleAccessPoint(vehicle,walker,{walkable,passage=()=>true}){
