@@ -70,8 +70,8 @@ export function* physicalBusWork(world,spec){
   }
   return points
  }
- function turn(i,j,enter,exit){
-  const [dx,dy]=enter,[u,v]=exit,y=roadY(j),x=roadX(i,y),r=turnRadius;
+ function turn(i,j,enter,exit,radius){
+  const [dx,dy]=enter,[u,v]=exit,y=roadY(j),x=roadX(i,y),r=radius;
   const center=[x-(dy||v)*lane,y+(dx||u)*lane];
   const a=[center[0]-r*dx,center[1]-r*dy],b=[center[0]+r*u,center[1]+r*v];
   const n=Math.ceil(r*1.6/5),h=r*.55228475;
@@ -82,8 +82,9 @@ export function* physicalBusWork(world,spec){
  }
  function* compile(from,to,turns){
   let p=[from.x,from.y],points=[];
-  for(const [i,j,enter,exit] of turns){
-   const curve=turn(i,j,enter,exit);
+  for(const [i,j,enter,exit,radius=turnRadius] of turns){
+   if(!Number.isFinite(radius)||radius<turnRadius||radius>180)return null;
+   const curve=turn(i,j,enter,exit,radius);
    const [dx,dy]=enter,[x,y]=curve[0];
    if(dx*(x-p[0])+dy*(y-p[1])<100)return null; // direction cannot reverse at a seam
    points.push(...(yield* line(p,[x,y],dy?i:undefined)).slice(0,-1),...curve.slice(0,-1));
