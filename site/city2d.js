@@ -1,5 +1,6 @@
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
+import {visualReturnMemory} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -1973,7 +1974,28 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',clearInput);
 let lastTrainFrame=0;
+// Visual-only national resume, while official time is paused. No presence
+// payload, game transaction, interior entrance or transport state is restored.
+const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
+ walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
+let visualChanged=false;
+function pausedMapResume(flush=false){
+ if(!visualReturn||!world)return;
+ const data=society?.tradeSnapshot();
+ const pristine=x===coreX+160&&y===coreY+200;
+ const stable=!indoor()&&!car&&!cab&&!passage&&!bridgeRide&&!data?.me?.incident&&
+  !data?.me?.tram&&!inCustody(data?.me?.armory?.case);
+ if(!pristine||!stable||path.length||down.size)visualChanged=true;
+ const candidate=visualReturn.observe(data?.paused===true?society.visualReturnScope():null);
+ if(candidate&&stable&&!visualChanged&&!flush){
+  x=candidate.x;y=candidate.y;lastPaint='';
+  visualChanged=true;destinations();refresh();
+ }
+ if(data?.paused===true&&stable&&visualChanged)visualReturn.remember(Math.round(x),Math.round(y),flush)
+}
+if(visualReturn)addEventListener('pagehide',()=>pausedMapResume(true));
 function frame(t){
+ pausedMapResume();
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
   if(exterior()){
    pad();
