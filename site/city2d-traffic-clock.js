@@ -37,15 +37,27 @@ export function departureIssue(status,result){
 // One real two-stop service over the existing Silver Ginkgo campus street.
 // A departure is shared by every viewer with the same world-clock phase.
 export const silverBusStops=['银杏路','大学路'];
-export function silverBusAt(t,stops,key){
- if(!Number.isFinite(t)||!stops?.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)))return null;
+export function silverBusSchedule(t,key){
+ if(!Number.isFinite(t)||t<0)return null;
  const period=46000,cycle=Math.floor(t/period),route='silver-bus:01';
  if(!Number.isSafeInteger(cycle)||key!=null&&key!==route)return null;
  const phase=t-cycle*period;
- if(phase<0||phase>=period)return null;
  const from=phase<23000?0:1,to=1-from,q=phase%23000;
- const stopped=q<9000;
- const progress=Math.min(1,Math.max(0,(q-9000)/14000));
+ return {route,cycle,from,to,stopped:q<9000,progress:Math.min(1,Math.max(0,(q-9000)/14000))};
+}
+// Once boarded, retain the selected run's first destination stop even
+// if the browser is suspended through several subsequent loops.
+export function silverBusArrivalAt(t,key,from,to){
+ const bus=silverBusSchedule(t,key);
+ if(!bus?.stopped||silverBusStops[bus.from]!==from||silverBusStops[bus.to]!==to)return null;
+ const at=bus.cycle*46000+(bus.from+1)*23000;
+ return Number.isSafeInteger(at)?at:null;
+}
+export function silverBusAt(t,stops,key){
+ if(stops?.length!==2||!stops.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)))return null;
+ const schedule=silverBusSchedule(t,key);
+ if(!schedule)return null;
+ const {route,cycle,from,to,stopped,progress}=schedule;
  const a=stops[from],b=stops[to],x=a.x+(b.x-a.x)*progress;
  const y=a.y+(b.y-a.y)*progress;
  return {route,cycle,x,y,angle:from?Math.PI:0,d:from?-1:1,

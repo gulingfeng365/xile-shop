@@ -1,3 +1,4 @@
+import {silverQuote} from './world63-silver-quote.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
 import worker from './worker.mjs';
@@ -33,6 +34,7 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===api+'/silver-quote')return silverQuote(request,env,authorizeWorld63);
    if(url.pathname===backpack){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try {

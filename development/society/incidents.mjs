@@ -95,6 +95,8 @@ function succeed(s,id,p,e,a,check){
   p.armory.selected=null;
  }
  delete p.lastGameHit;
+ // Life-local status is not property. Keep the durable item inventory, not its old active equipment state.
+ delete p.vitals;delete p.structuredInjuries;delete p.swimming;delete p.lakeExposure;delete p.serverDrive;
  delete p.railContacts;delete p.railJourney;delete p.railWarnings;delete p.letter;delete p.console;delete p.arcade;delete p.habits;delete p.habitAt;
  p.fitness=50;p.energy=70;p.health=100;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
  delete p.incident;

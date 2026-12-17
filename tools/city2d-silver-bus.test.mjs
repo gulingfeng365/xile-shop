@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {silverBusAt} from '../site/city2d-traffic-clock.js';
+import {silverBusAt,silverBusArrivalAt} from '../site/city2d-traffic-clock.js';
 const stops=[{x:100,y:200,doorY:150},{x:940,y:200,doorY:150}];
 test('continuous real bus has a persistent vehicle identity, physical doors and bidirectional stopped service',()=>{
  assert.equal(silverBusAt(null,stops),null);
@@ -16,4 +16,17 @@ test('continuous real bus has a persistent vehicle identity, physical doors and 
  assert.equal(silverBusAt(45999,stops,pickup.route).atStop,null);
  assert.equal(silverBusAt(46000,stops).route,pickup.route);
  assert.notEqual(silverBusAt(46000,stops).cycle,pickup.cycle);
+});
+
+test('actual aboard run alights at the first booked destination even after missed stops; no late or invisible stop qualifies',()=>{
+ const v='silver-bus:01';
+ const east=silverBusArrivalAt(4000,v,'银杏路','大学路');
+ const west=silverBusArrivalAt(28000,v,'大学路','银杏路');
+ assert.equal(east,23000);
+ assert.equal(west,46000);
+ assert.equal(silverBusArrivalAt(12000,v,'银杏路','大学路'),null);
+ assert.equal(silverBusArrivalAt(28000,v,'银杏路','大学路'),null);
+ assert.equal(silverBusArrivalAt(4000,'passerby','银杏路','大学路'),null);
+ assert.ok(160000>=east&&silverBusAt(160000,stops,v).atStop!=='大学路');
+ assert.equal(silverBusArrivalAt(null,v,'银杏路','大学路'),null);
 });

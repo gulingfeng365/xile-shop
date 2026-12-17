@@ -34,6 +34,8 @@ for(const heir of [0,'new']){
   const versioned=await readState(e.XILE_DB),s=versioned.state,p=s.people[a.id];
   p.incident={number:111,stage:'dead'};
   p.health=0;p.bag[6]=3;p.caravan={plate:'杏·00028'};
+  p.vitals={natural:12};p.swimming={trained:true};p.lakeExposure={exposure:55};
+  p.durableGear={'gear:1':{durability:8,maxDurability:20}};
   s.firms[6].owner=a.id;s.firms[6].debt=550;
   const version=versioned.version+1;
   e.XILE_DB.batch([
@@ -81,6 +83,10 @@ for(const heir of [0,'new']){
   assert.equal(storedAfter.firms[6].owner,a.id);
   assert.equal(storedAfter.firms[6].debt,550);
   assert.equal(storedAfter.people[a.id].bag[6],3);
+  assert.equal(storedAfter.people[a.id].health,100);
+  assert.deepEqual(storedAfter.people[a.id].durableGear,{'gear:1':{durability:8,maxDurability:20}});
+  for(const key of ['vitals','structuredInjuries','swimming','lakeExposure','serverDrive'])
+   assert.equal(storedAfter.people[a.id][key],undefined);
   assert.equal(storedAfter.people[a.id].caravan.plate,'杏·00028');
   assert.equal(e.db.prepare('SELECT COUNT(*) AS n FROM users').get().n,2);
   assert.equal(e.db.prepare('SELECT user_id FROM sessions WHERE token_hash=?').get(await hash(a.token)).user_id,a.id);

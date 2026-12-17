@@ -155,3 +155,12 @@ export function approachDriveFixture(world,model,from,to,permitted){
  }
  return point
 }
+
+/**
+ * Read-only fixed-surface classifier for trusted simulated poses. A missing
+ * tile, lake, rail reservation or out-of-bounds point is not a solid impact.
+ */
+export function nativeFixedDriveOccupancy(world,model,x,y,heading){
+ const hit=sampleHull(world,model,x,y,heading,true);
+ return hit===null?'unknown':hit.size?'solid':'clear';
+}

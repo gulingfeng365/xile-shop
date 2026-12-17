@@ -95,6 +95,10 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const state=create(start);
   act(state,owner.id,{type:'shop',firm:6,price:18}); // actor shape prepared by fixture, not by GET
   delete state.people[owner.id].bag['6'];
+  Object.assign(state.people[owner.id],{health:83,cid:'test-swimmer',generation:2,
+   vitals:{natural:17,protection:{key:'fixture-gear',max:12,durability:4}},
+   swimming:{actorCid:'test-swimmer',generation:1,trained:true,certifiedAt:start-50},
+   serverDrive:{privatePoseOnly:true}});
   state.people[owner.id].farmTrial={startedAt:start-100,readyAt:start+719900,site:'plot-ginkgo-1440'};
   db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
   db.prepare("INSERT INTO society_entities VALUES('people',?,7,?)").run(owner.id,JSON.stringify(state.people[owner.id]));
@@ -121,6 +125,12 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
+  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false});
+  for(const key of ['vitals','swimming','lakeExposure','serverDrive'])assert.equal(snapshot.me[key],undefined);
+  assert.match(html,/id="world63Condition"/);
+  assert.match(await (await req('/world63-assets/city2d.js')).text(),/function manualLakeFooting/);
+  assert.equal((await req(api,{body:{type:'swim',trained:true}})).status,409);
+
   assert.deepEqual(snapshot.trafficClock,{worldMs:start,paused:true});
   const crop=await (await req(api+'?uid='+fresh.id)).json();
   assert.deepEqual(crop.officialFarm,{source:'official-farm-read',status:'recorded',worldMs:start,paused:true,
@@ -171,6 +181,13 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const ready=await (await req(api)).json();
   assert.equal(ready.communications,true);
   assert.equal(ready.readOnly,true);
+  const collision=await req(api,{body:{type:'reportCollision',request:'local-animation-only',x:200,y:200,speed:650}});
+  assert.equal(collision.status,409);
+  assert.match((await collision.json()).error,/未知操作/);
+  const unchanged=await (await req(api)).json();
+  assert.equal(unchanged.worldVersion,ready.worldVersion);
+  assert.equal(unchanged.me.caravan,ready.me.caravan);
+  assert.equal(unchanged.me.health,ready.me.health);
   assert.equal((await req(api,{body:{type:'farmTrial',site:'plot-ginkgo-1440',op:'harvest',request:'test-official-farm'}})).status,409);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const oldSampler=env.WORLD_CLOCK.fetch;
