@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
-import {railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
+import {atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -638,7 +638,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -660,6 +660,36 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     start=railTrip?railTrip.departMotion:r.me.railJourney.until/50-progress.max;
     scene.textContent=r.me.railJourney.scene;
     const seat=r.me.railJourney;
+    if(railTrip&&line.name==='G102'){
+     leg.cabinRestAvailable=true;
+     const details=add(panel,'div','');details.className='railCabinInteraction';
+     const status=add(details,'output','小憩可恢复少量体力。本程一次。');
+     status.setAttribute('role','status');
+     let busy=false;
+     const resting=()=>{const current=railRecord?.()?.railJourney;return current?.id===seat.id?current:null};
+     const rest=btn(details,'在座位旁小憩',async()=>{
+      const current=resting(),before=current?.cabinRest,now=clock(),[u,v]=position();
+      if(busy||!current||!game.dataset.cabin||!Number.isFinite(now)||!atG102RestSeat(u,v)||
+         before&&now<before.readyMotion||before?.completedAt!=null)return;
+      busy=true;rest.disabled=true;
+      try{
+       const result=await railLife({op:before?'cabinRestFinish':'cabinRest',line:'G102',journey:seat.id});
+       if(status.isConnected)status.textContent=result?.error||result?.me?.history?.[0]||'暂未确认，请再试。'
+      }catch{
+       if(status.isConnected)status.textContent='暂未确认，请再试。'
+      }finally{busy=false;paintCabinRest?.(clock())}
+     });
+     paintCabinRest=t=>{
+      const current=resting(),data=current?.cabinRest,[u,v]=position();
+      const nearby=atG102RestSeat(u,v);
+      const wait=data&&Number.isFinite(t)?Math.max(0,Math.ceil((data.readyMotion-t)/1000)):0;
+      const label=data?.completedAt!=null?'本程已小憩':wait?'小憩中 · '+wait+' 秒':
+       !nearby?'请走到小憩位':data?'结束小憩':'在座位旁小憩';
+      if(rest.textContent!==label)rest.textContent=label;
+      rest.disabled=busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
+     };
+     paintCabinRest(clock())
+    }
     if(!seat.spoke){
      const chat=btn(panel,seat.action==='restless'?'陪'+seat.passenger+'说说话':'和'+seat.passenger+'打招呼',async()=>{
       chat.disabled=true;
@@ -753,6 +783,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
+   paintCabinRest?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;

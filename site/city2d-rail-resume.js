@@ -42,3 +42,14 @@ export function legacyRailArrival(journey,line,clock){
  return {line:line.name,from,to,departedAt,until,ready:clock?.protocol===railMotionProtocol&&
   clock.paused===false&&natural(clock.worldMs)&&clock.worldMs>=until};
 }
+
+// Existing cabin identity, shared with the same-room server check.
+export function transitCabinLocation(mode,name,from,to){
+ let hash=2166136261;
+ for(const ch of [mode,name,from,to].join('/'))hash=Math.imul(hash^ch.codePointAt(0),16777619);
+ return 'metro-ride-'+(hash>>>0)
+}
+export const g102RestSeat=Object.freeze({x:504,y:369,radius:56,duration:6500});
+export function atG102RestSeat(x,y){
+ return Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-g102RestSeat.x,y-g102RestSeat.y)<=g102RestSeat.radius
+}

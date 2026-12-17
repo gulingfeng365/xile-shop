@@ -495,6 +495,11 @@ body.errand #routeCard{display:none}
 }
 .railJourneyTray section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .railJourneyTray :is(p,progress){grid-column:1/-1}
+.railCabinInteraction{
+ grid-column:1/-1;display:grid;gap:5px;padding:4px 0;
+}
+.railCabinInteraction output{font-size:12px;color:#425c50;white-space:normal}
+.world:not(:has(> #game[data-cabin])) .railCabinInteraction{display:none}
 .railJourneyTray p{margin:0;overflow-wrap:anywhere}
 .railJourneyTray progress{width:100%;display:block;height:6px;accent-color:#277361;margin:3px 0}
 .world:has(> #trainHud:not([hidden])) #pin,
