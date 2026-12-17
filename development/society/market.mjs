@@ -1,5 +1,5 @@
 import {towns,address,shiftMs} from '../../site/city2d-jobs.js';
-import {booth,counters,cartBay,cartIndex} from '../../site/city2d-market.js';
+import {booth,counters,cartBay,cartIndex,isMarketFruit,fruitRecovery} from '../../site/city2d-market.js';
 import {inCustody} from '../../site/city2d-law.js';
 const trader=(s,city,i)=>s.npcs[city*60+50+i];
 function ready(n,s){return !inCustody(n.armory?.case)&&!(n.knockedOutUntil>s.tick*shiftMs)}
@@ -27,6 +27,16 @@ function stock(s,row){
  return n
 }
 export function produceTrade(s,p,a,spot,check){
+ if(a.op==='eatFruit'){
+  const item=a.item;
+  check(isMarketFruit(item),'只有果品可在这里直接食用');
+  const n=p.basket?.[item];
+  check(Number.isSafeInteger(n)&&n>0,'菜篮里没有可直接吃的这份水果');
+  check(Number.isFinite(p.energy)&&p.energy>=0&&p.energy<100,'体力已满，先把水果留着');
+  const gain=Math.min(fruitRecovery,100-p.energy);
+  p.basket[item]=n-1;p.energy+=gain;
+  return [0,'吃了一份'+item+'，体力 +'+gain+'，还剩 '+(n-1)+' 份。']
+ }
  if(a.op==='cook'){
   const basket=p.basket??{},chosen=a.ingredients;
   const stock=Object.keys(basket).filter(k=>Number.isSafeInteger(basket[k])&&basket[k]>0);
@@ -92,7 +102,7 @@ export function marketDay(s){
   const customer=s.npcs[city*60+(s.tick*7)%50];
   if(!ready(customer,s)||customer.funds<a.price)continue;
   stock(s,a);seller.crate.left--;seller.funds+=a.price;customer.funds-=a.price;
-  customer.meal=a.item;customer.energy=Math.min(100,customer.energy+5);
+  customer.meal=a.item;customer.energy=Math.min(100,customer.energy+fruitRecovery);
   seller.marketStory='今天的'+a.item+'已经开张了。';
   if(roll>=62&&customer.funds>=b.price){
    const next=offer(s,city,j);

@@ -7,6 +7,10 @@ export const counters=[
  {x:167,y:416,label:'田货',goods:['土豆','芋头','南瓜','玉米']},
  {x:664,y:416,label:'粮豆',goods:['黄豆','红豆','小米','糯米']}
 ];
+// Share the existing produce shelf and recovery amount between the market UI and simulation.
+const fruit=counters.find(q=>q.label==='果品').goods;
+export const isMarketFruit=item=>typeof item==='string'&&fruit.includes(item);
+export const fruitRecovery=5;
 export const stallName=(city,index)=>resident(city*12+10,index).name;
 export const booth=(city,index,tick)=>{
  const counter=counters[index],season=(Math.floor(tick/6)+city+index)%4;
@@ -47,6 +51,8 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
  const stock=Object.entries(data.me.basket||{}).filter(([,n])=>n);
  if(stock.length){
   el(r,'p','菜篮 · '+stock.map(([item,n])=>item+' × '+n).join('、'));
+  for(const [item] of stock)if(isMarketFruit(item))
+   button(r,'吃一份'+item,()=>counter('eatFruit',{item},'produce'),data.paused||data.me.energy>=100);
   const makePicker=label=>{
    const holder=el(r,'label',label+' '),select=el(holder,'select');
    for(const [item,n] of stock)el(select,'option',item+' × '+n).value=item;
