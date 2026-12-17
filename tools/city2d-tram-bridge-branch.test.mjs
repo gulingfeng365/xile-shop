@@ -15,8 +15,8 @@ const tile=tileFor('杏林书院'),route=tramBridgeBranch(tile);
 const walkable=(x,y)=>!blocker('street',x,y,world,true);
 const p=route.points,totalDistance=()=>p.slice(1).reduce((n,b,i)=>n+Math.hypot(b.x-p[i].x,b.y-p[i].y),0);
 const fake=()=>new Proxy({orbit:0},{get:(q,k)=>k in q?q[k]:()=>{}});
-const trams=at=>{
- const actors=[];trackScene(fake(),tile,at,null,actors);
+const trams=(at,where=tile)=>{
+ const actors=[];trackScene(fake(),where,at,null,actors);
  return actors.map(q=>q.tramBody).filter(Boolean)
 };
 
@@ -27,7 +27,7 @@ test('a genuine north bridge branches to mapped island platforms, instead of a s
  assert.ok(trams(1000).some(q=>q.y===tile.y+railY(-1)));
  assert.ok(p.every(q=>q.y<tile.y+railY(-1)-23),'never crosses either rail lane');
  const e=tile.stops[route.key];assert.deepEqual(e.slice(0,3),[p.at(-1).x,p.at(-1).y,'杏林书院西向站台']);
- assert.equal(tramBridgeBranch(tileFor('杏林广场')),null);
+ assert.equal(tramBridgeBranch(tileFor('梧桐园')),null);
  assert.equal(tramBridgeBranch({...tile,network:{tunnel:'yes'}}),null);
  for(const orbit of [0,Math.PI/2,Math.PI,Math.PI*1.5]){const c=fake();c.orbit=orbit;assert.doesNotThrow(()=>footbridge(c,tile))}
 });
@@ -82,4 +82,44 @@ test('no starting from across the roadway; station-side crowd makes the walker w
  assert.equal(c.done,true);assert.equal(c.x,p.at(-1).x);
  const reverse=advanceTramBridge(r,a.f,-1,.04,false,145,walkable,no);
  assert.ok(reverse.f<a.f);
+});
+
+test('the terminal at 杏林广场 has its own westbound arrival pad and genuine elevated exit to the street',()=>{
+ const target=tileFor('杏林广场'),branch=tramBridgeBranch(target);
+ assert.ok(branch);assert.notEqual(branch.key,route.key);
+ const [north]=branch.points,pad=branch.points.at(-1);
+ assert.deepEqual(pad,{x:7897472,y:8349234,lift:0});
+ assert.deepEqual(north,{x:7896922,y:8349061,lift:0});
+ assert.deepEqual(target.stops[branch.key].slice(0,3),[pad.x,pad.y,'杏林广场西向站台']);
+ assert.notEqual(target.stops['tram-'+target.key][0],pad.x);
+ const onPlatform=trams(10500,target).find(q=>q.c===-1&&q.x===target.x+631);
+ assert.ok(onPlatform);assert.equal(onPlatform.y-onPlatform.halfWidth-pad.y,13);
+ assert.equal(pedestrianVehicleBlocked([onPlatform],pad.x,pad.y,pad.x+1,pad.y),false);
+ assert.equal(pedestrianVehicleBlocked([onPlatform],pad.x,pad.y,pad.x,onPlatform.y),true);
+ const validPath=(x,y)=>walkable(x,y);
+ const no=()=>false;
+ assert.equal(tramBridgeRun(target,{x:pad.x,y:pad.y+172},-1,validPath,no),null,'opposite platform does not board this staircase');
+ assert.equal(tramBridgeRun({...target,x:target.x+840},pad,-1,validPath,no),null,'no cloned station geometry');
+ let groundConflicts=0;
+ for(const t0 of [0,1000,2500,4000,5500,7000,8500]){
+  let t=t0;
+  const blocked=(a,b,c,d)=>pedestrianVehicleBlocked([
+   ...corridorFlow(target,t).map(roadVehicleFootprint).filter(Boolean),...trams(t,target)
+  ],a,b,c,d);
+  const track=tramBridgeRun(target,pad,-1,validPath,blocked);
+  assert.ok(track);
+  let f=1,previous=pad,result,realMovement=0;
+  for(let i=0;i<240;i++){
+   result=advanceTramBridge(track,f,-1,.04,false,145,validPath,blocked);
+   if(result.lift>=64-1e-6&&blocked(previous.x,previous.y,result.x,result.y))groundConflicts++;
+   const travel=Math.hypot(previous.x-result.x,previous.y-result.y);
+   assert.ok(travel<=5.81);
+   realMovement+=travel;t+=40;f=result.f;previous=result;
+   if(result.done)break
+  }
+  assert.ok(result.done&&realMovement>710);
+  assert.deepEqual({x:result.x,y:result.y,lift:result.lift},north);
+  assert.ok(walkable(result.x,result.y)&&!pedestrianRoadPlace(target,result.x,result.y))
+ }
+ assert.ok(groundConflicts>0);
 });

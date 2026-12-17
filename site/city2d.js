@@ -735,7 +735,7 @@ function beginTramBridge(tile,dir){
 const tramBridgeGroundBlocked=(a,b,u,v)=>pedestrianVehicleBlocked(
  [...roadBodies,...roadWalkers].filter(q=>q.level!=='underpass'),a,b,u,v);
 function tramBridgeChoices(tile){
- const title=$('title');title.textContent='杏林书院天桥';
+ const title=$('title');title.textContent=tile.avenue.station.name+'天桥';
  $('body').textContent='直走过街，或从西向站台支梯下到北侧岛台。';
  $('visit').hidden=true;
  $('rides').replaceChildren(button('步行去西向站台',()=>{
@@ -771,7 +771,7 @@ function walkBridge(dt){
   if(continuation&&marker===waypoint&&pt.f===continuation.end){
    guideWalkingDestination(continuation.name,continuation.x,continuation.y,{allowBridge:false});return
   }
-  tell(branch&&pt.f===1?'已步行到杏林书院西向站台。':'已从天桥下到人行道。')
+  tell(branch&&pt.f===1?'已步行到'+tile.avenue.station.name+'西向站台。':'已从天桥下到人行道。')
  }
 }
 function marketHere(){

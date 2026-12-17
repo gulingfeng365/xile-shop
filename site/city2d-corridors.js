@@ -85,17 +85,20 @@ export function shapeAvenue(tile,i,j,road,interchange=false,spine=false){
   const branch=tramBridgeBranch(tile);
   if(branch){
    const {x,y}=branch.points.at(-1),u=x-tile.x,v=y-tile.y;
-   add(branch.key,u,v,'杏林书院西向站台','走天桥返回北侧人行道',[u-15,v-12,30,24])
+   add(branch.key,u,v,station.name+'西向站台','走天桥返回北侧人行道',[u-15,v-12,30,24])
   }
  }
 }
-// One physical branch adds a ground landing on the westbound platform.
+// Two independently surveyed branches reach the westbound island platforms.
+const tramBridgeSurvey=new Map([['杏林广场',[9401,11596]],['杏林书院',[9404,11596]]]);
 // Reuse the bridge's north stair and deck; the new section is on the island
 // side of the north roadway, never across either track.
 export function tramBridgeBranch(tile){
  const road=tile?.avenue,s=road?.station;
  if(!national||!road?.tram||!road.bridge||road.edge||tile.network?.tunnel||
-    s?.name!=='杏林书院'||s.city!==0||s.i!==9404||s.j!==11596)return null;
+    s?.city!==0)return null;
+ const survey=tramBridgeSurvey.get(s.name);
+ if(!survey||s.i!==survey[0]||s.j!==survey[1]||tile.x!==s.i*840)return null;
  const pts=[[82,pavement(true,-1),0],[242,pavement(true,-1),64],[242,rail.mid-rail.platform,64],
   [510,rail.mid-rail.platform,64],[607,rail.mid-rail.platform,0],[632,rail.mid-rail.platform,0]];
  return {key:'tram-bridge-'+tile.key,points:pts.map(([u,v,lift])=>({x:tile.x+u,y:tile.y+v,lift}))};
