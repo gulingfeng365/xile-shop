@@ -58,7 +58,7 @@ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGa
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
-import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
+import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees} from './city2d-geometry.js';
@@ -2454,17 +2454,34 @@ function greet(p){
   const info=document.createElement('small');
   info.textContent=profileLine(avatar).replace(' 岁 · ',' 岁\n');
   title.prepend(portrait);title.append(info);
-  $('body').textContent=p.greeting;
+  let greeting=p.greeting;
+  $('body').textContent=greeting;
   $('visit').hidden=true;$('visit').removeAttribute('href');
   const ask=document.createElement('button');
   ask.textContent=p.witness?'你还好吗？':'附近有什么好去处？';
   ask.onclick=()=>{$('body').textContent=p.witness?'谢谢关心。我先缓一缓，等会儿再忙自己的事。':p.reply;ask.hidden=true};
   $('rides').replaceChildren(ask);
+  if(world63OwnerPlay&&p.activity&&!p.witness){
+   const scope=society?.visualReturnScope();
+   const reply=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&
+    !society.sessionRejected()&&!car&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&!cycleRide&&!inDetention()
+    ?nearbyRoutineReply(world,p,society.npcWorldTime(),companyList,changes(),{room:roomKey(),x,y}):null;
+   if(reply()){
+    greeting='你好，有什么事吗？';$('body').textContent=greeting;
+    const routeAsk=button('你正要去哪儿？',()=>{
+     if(!modal.open||!$('rides').contains(routeAsk))return;
+     const line=reply();
+     $('body').textContent=line||'对方已不在能交谈的距离。';
+     if(!line)routeAsk.remove();
+    });
+    $('rides').append(routeAsk);
+   }
+  }
   if(p.vendor!=null)$('rides').prepend(button('看看摊上的菜',()=>{
    modal.close();society.open(p.city,10,undefined,5,p.vendor)
   }));
   const level=(book.contacts[p.id]?.level||0)+(society?.tradeSnapshot()?.me.armory?.witnesses?.[p.id]?.trust||0);
-  if(level)$('body').textContent='又见面了！'+p.greeting+' · 交情 '+level;
+  if(level)$('body').textContent='又见面了！'+greeting+' · 交情 '+level;
   $('rides').append(button('自由动作',()=>daily.gestures(p)));
   if(p.activity&&society.live()){
    if(society.tradeSnapshot().me.streetBonds?.[p.id]?.trust>0&&!indoor())$('body').textContent='又见面了。要一起去'+p.destination+'吗？';

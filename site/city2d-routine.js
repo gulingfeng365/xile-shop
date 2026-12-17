@@ -226,7 +226,7 @@ export function delayAt(note,now){
  if(!note||now>=note.end)return 0;
  return now<note.until?note.delay-(note.until-now):(note.end-now)/4;
 }
-export function locate(map,p,now,companies,changes={}){
+export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
@@ -255,6 +255,7 @@ export function locate(map,p,now,companies,changes={}){
   const place=mod(p.seed,to.room==='shop:1'?12:21);
   pos={room:to.room,x:to.room==='shop:1'?104+place%5*110:108+place%7*99,y:to.room==='shop:1'?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1};
  }
+ let coverRoute=null;
  if(cover){
   // Start the detour at the last point on the normal schedule.
   const basis={...n,coverStart:null},list=companies.slice();
@@ -263,12 +264,19 @@ export function locate(map,p,now,companies,changes={}){
   const a=last.room==='street'?[last.x,last.y]:last.door,b=addressBook.office.at;
   const trip=sidewalk(map,a,b);
   const ratio=trip.total?Math.min(1,(now-n.coverStart)/second*72/trip.total):1;
-  if(ratio<1)pos={room:'street',...walk(map,a,b,ratio,p.seed)};
+  if(ratio<1){pos={room:'street',...walk(map,a,b,ratio,p.seed)};if(forDialogue)coverRoute=trip.total}
+
   else pos={room:addressBook.office.room,x:157+p.slot*117,y:297,step:0,dir:1};
  }
  if(note?.until>now)pos.step=0;
  const end=cover?addressBook.office:to;
- return {...p,...pos,recent:n?.recent,activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
+ const speech=forDialogue?{
+  delayed:note?.until>now,
+  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:moving&&sidewalk(map,from.at,to.at).total>0),
+  publicShop:end===addressBook.shop,
+  workplace:end===addressBook.office
+ }:null;
+ return {...p,...pos,...(speech&&{speech}),recent:n?.recent,activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
@@ -278,6 +286,34 @@ export function locate(map,p,now,companies,changes={}){
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
+// Answer only the person currently close enough to hear the question. Use
+// the same fresh route sample as their visible daily movement. Do not turn
+// private household/clinic destinations into public names or map pointers.
+export function nearbyRoutineReply(map,p,now,companies,changes,observer){
+ if(!p?.id||p.visitor||p.peer||!Number.isFinite(now)||!observer||
+    ![observer.x,observer.y].every(Number.isFinite)||typeof observer.room!=='string')return null;
+ const resident=identity(p.id);
+ if(!resident)return null;
+ const q=locate(map,resident,now,companies,changes,true);
+ if(!q?.speech||q.room!==observer.room||![q.x,q.y].every(Number.isFinite))return null;
+ const d=Math.hypot(q.x-observer.x,q.y-observer.y);
+ if(d>95)return null;
+ const steps=Math.max(1,Math.ceil(d/5));
+ for(let i=0;i<=steps;i++)
+  if(blocker(q.room,observer.x+(q.x-observer.x)*i/steps,observer.y+(q.y-observer.y)*i/steps,map))return null;
+ const {publicShop,workplace,actuallyWalking,delayed}=q.speech;
+ if(delayed)return '我现在先在这儿待一会儿。';
+ const doorId=q.entrance.split(':')[0],lot=map.venues?.get(doorId);
+ // The core supermarket is a permanent legacy storefront. Everything else
+ // needs its actual lot. No generic curb or NPC name is a public destination.
+ const name=publicShop&&q.entrance==='shop:1'?'喜乐超市':
+  lot?.name&&(publicShop&&lot.use==='retail'||workplace&&['office','retail','civic','education'].includes(lot.use))?lot.name:null;
+ if(actuallyWalking)return name?'我正要去'+name+'。':publicShop?'我出去买些吃的。':workplace?'我正要去上班。':'我正要去办点私事。';
+ if(publicShop&&q.room===q.entrance&&name&&q.room!=='street')return '我正在'+name+'买东西。';
+ if(workplace&&q.room===q.entrance&&name&&q.room!=='street')return '我正在'+name+'忙。';
+ return '我现在不赶路，先在这儿待一会儿。';
+}
+
 export function roomTile(map,room){
  if(room==='shop:1')return map.at(coreX,coreY);
  const key=room.split(':')[0],lot=map.venues.get(key);
