@@ -23,6 +23,7 @@ import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
+const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -895,13 +896,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(res.status===401){data=null;if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
-   if(world63ReadOnly&&['world-not-ready','new-player'].includes(result.admission)){
+   if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
     data=null;
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
      (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
      (result.paused?' · 世界已暂停':'');
     renderWorldCalendar(status,result.calendar);
-    notice.textContent='可查看地图和四站班表。本页没有为你创建存档，也没有搬入试玩资产。';
+    notice.textContent=world63OwnerPlay?'注册与建档都在官网账户完成。此处只显示正式状态，不会创建第二个账号。':'可查看地图和四站班表。本页没有为你创建存档，也没有搬入试玩资产。';
     if(dialog.open)render();
     return result;
    }
