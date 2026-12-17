@@ -1,7 +1,7 @@
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
-import {aircraft,flightPlan,pilot} from './city2d-aviation.js';
+import {aircraft,confirmedFlight,flightPlan,pilot} from './city2d-aviation.js';
 import {travelKm} from './city2d-nation.js';
 import {national,kilometres,kmh} from './city2d-grid.js';
 import {distanceScene,consist} from './city2d-terminal.js';
@@ -228,6 +228,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  };
  const btn=(parent,label,fn)=>add(parent,'button',label,fn);
  const note=t=>add(panel,'p',t);
+ const approvedFlights=new WeakSet();
+ let pendingFlight=false;
  const originOf=leg=>leg.origin??stops.get(leg.from);
  const atBoardingPoint=leg=>canBoardTransitLeg(leg,originOf(leg),atTransitStop,enforcePlatforms);
  const clockReady=()=>!enforcePlatforms||Number.isFinite(clock());
@@ -342,6 +344,14 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const available=boardableTransitLegs(departureLegs,atAirportGate);
   const firstLeg=legList[0],origin=originOf(firstLeg);
   const destination=stops.get(to);
+  if(national&&first.mode==='航空'){
+   if(!departureReady())note(boardingIssue());
+   if(!origin||!atAirportGate(firstLeg.from)||!atBoardingPoint(firstLeg)){
+    note('请先进入 '+firstLeg.from+'，走到登机口办理航班。看线路不会发车或扣费。');
+    if(enforcePlatforms)offerWalk(firstLeg,()=>false);
+   }else if(departureReady()&&flight)airService(origin,stops.get(firstLeg.to));
+   return
+  }
   const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
    airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
   const board=()=>{
@@ -405,11 +415,12 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    for(const name of line.path)btn(row,name,()=>{to=name;plan(line);panel.scrollTop=0}).disabled=name===from
   }
  }
- function airService(origin){
+ function airService(origin,preferred){
   const box=add(panel,'div','通航调度 · 从航站楼出发');
   const dest=add(box,'select',''),model=add(box,'select','');
   dest.setAttribute('aria-label','通航目的机场');model.setAttribute('aria-label','飞行器');
   for(const t of terminals.filter(q=>q.mode==='航空'&&q!==origin))add(dest,'option',t.name).value=t.city;
+  if(preferred?.mode==='航空'&&preferred!==origin)dest.value=preferred.city;
   aircraft.forEach((spec,i)=>add(model,'option',spec.name).value=i);
   const info=add(box,'p',''),status=add(box,'small','');
   const preview=()=>{
@@ -420,23 +431,30 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   };
   dest.onchange=model.onchange=preview;preview();
   const go=btn(box,'申请起飞',async()=>{
+   if(pendingFlight||trip)return;
    if(!departureReady()||!atAirportGate(origin.name)||
       !canBoardTransitLeg({from:origin.name,line:{mode:'航空'}},origin,atTransitStop,enforcePlatforms)){
     status.textContent='请先走到本航站楼登机口，并等待正式时钟连接。';return
    }
    const command={type:'flight',origin:origin.city,destination:+dest.value,model:+model.value};
-   go.disabled=true;
-   const reply=await flight(command);
-   go.disabled=false;
-   if(!reply?.me){status.textContent=reply?.error||'等待同步后重试';return}
-   trip=[flightPlan(command.origin,command.destination,command.model)];
-   ride()
+   pendingFlight=true;go.disabled=true;
+   try{
+    const reply=await flight(command),leg=confirmedFlight(reply,command);
+    if(!leg){
+     status.textContent=reply?.error||'尚未收到起飞确认，请先核对行程，不要重复申请。';
+     return
+    }
+    approvedFlights.add(leg);
+    trip=[leg];ride();
+   }catch{
+    status.textContent='未能确认航班状态，请先核对行程，不要重复申请。';
+   }finally{pendingFlight=false;go.disabled=false}
   })
  }
  function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg;
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
-     (national&&line.mode==='航空'&&!atAirportGate(leg.from))){
+     (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))){
    trip=null;boarding=null;if(dialog.open)plan();return
   }
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
@@ -783,7 +801,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   panel.scrollTop=0
  }
  btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'高铁与航空',intercity);btn(modes,'私家车',carsPage);
- dialog.oncancel=e=>{if(trip)e.preventDefault()};
+ dialog.oncancel=e=>{if(trip||pendingFlight)e.preventDefault()};
  dialog.onclose=()=>{if(hud.hidden&&!dialog.open&&!flightHud)cancelAnimationFrame(frame)};
  const open=(station,mode)=>{
   if(trip)return;

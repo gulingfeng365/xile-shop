@@ -45,7 +45,7 @@ test('owner and readonly packages retain terminal interaction and do not package
   assert.match(transit,/导航到出发站/);
   assert.match(map,/column\(x\)!==station\.i\|\|row\(y\)!==station\.j/);
   assert.match(transit,/if\(!national\|\|q\.mode!=='航空'\)btn\(row,'接驳到'/);
-  assert.match(transit,/line\.mode==='航空'&&!atAirportGate\(leg\.from\)/);
+  assert.match(transit,/line\.mode==='航空'&&\(!approvedFlights\.has\(leg\)\|\|!atAirportGate\(leg\.from\)\)/);
   assert.match(get('/city2d-aviation.js'),/spot\?\.room===plan\.gate/);
  }
 });

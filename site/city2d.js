@@ -1,3 +1,4 @@
+import {flightGate} from './city2d-aviation.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
@@ -508,6 +509,7 @@ function subway(tile){
  guideLines.service='沿站台黄线内侧候车。';locNames.exit='A 口';guideLines.exit='出站回到大道。';
  if(metro.mode){
   const air=metro.mode==='航空',gate=air?'登机口':'检票口';
+  if(air){room.service[0]=flightGate.x;room.service[1]=flightGate.y}
   room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
   locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
   guideLines.service='走到'+gate+'选择目的地。';

@@ -5,6 +5,7 @@ import {national,blockKey} from './city2d-grid.js';
 import {seats} from './city2d-nation-data.js';
 import {terminalFor} from './city2d-hubs.js';
 
+export const flightGate=Object.freeze({x:420,y:220,radius:29});
 export const aircraft=[
  {name:'晴空 · 民用直升机',speed:235,fee:45,color:'#dc882e'},
  {name:'云梯 · 救援直升机',speed:260,branch:2,color:'#ce4838'},
@@ -27,9 +28,16 @@ export function flightPlan(origin,destination,model){
  return {fromCity:origin,toCity:destination,from:a.name,to:b.name,gate:'metro-'+blockKey(a.i,a.j)+':1',
   line:{mode:'航空',name:spec.name,color:spec.color,model,km,seconds}}
 }
+// Only the current player's confirmed server dispatch may open a national flight scene.
+export function confirmedFlight(reply,command){
+ const issued=reply?.me?.flight;
+ if(!issued||reply.error||!Number.isFinite(reply.now)||!Number.isFinite(issued.until)||issued.until<=reply.now||
+    issued.origin!==command.origin||issued.destination!==command.destination||issued.model!==command.model)return null;
+ return flightPlan(issued.origin,issued.destination,issued.model)||null
+}
 export function dispatchFlight(s,p,a,spot,check){
  const plan=flightPlan(a.origin,a.destination,a.model);
- check(plan&&spot?.room===plan.gate,'请进入出发机场航站楼');
+ check(plan&&spot?.room===plan.gate&&Math.hypot(spot.x-flightGate.x,spot.y-flightGate.y)<flightGate.radius,'请走到出发机场登机口');
  check(!p.tram&&!p.ride&&!(p.flight?.until>s.now),'已有行程');
  const spec=aircraft[a.model];
  if(spec.branch!=null){
