@@ -5,7 +5,7 @@ import {journeyGuide} from '../site/city2d-journey-guide.js';
 const source=name=>readFileSync(new URL('../site/'+name,import.meta.url),'utf8');
 const css=source('city2d.css'),map=source('city2d.js'),html=source('open-world.html');
 const official='body[data-world63-owner-play] ';
-const active=':is(#trainHud:not([hidden]),#transport.aboard[open],#roadStop:not([hidden]))';
+const active=':is(#transport.aboard[open],#roadStop:not([hidden]))';
 const portal='#routeCard:not(:has(> '+active+'))';
 
 test('unblocks walking from the actual feet after temporary obstruction without touching the retired top card',()=>{
@@ -47,7 +47,8 @@ test('real boarding and emergency controls keep their own visibility; the legacy
  assert.match(css,/#walkingJourney:not\(\[hidden\]\):has\(#retryJourney:not\(\[hidden\]\)\)\{\s*grid-area:2\/2/);
  const transit=source('city2d-transit.js');
  assert.match(transit,/dock\.append\(dialog\);dialog\.classList\.add\('aboard'\);dialog\.show\(\)/);
- assert.match(transit,/hud\.append\(panel\);hud\.hidden=false/);
+ assert.match(transit,/railHud\.show\(panel,\{name:line\.name,to:leg\.to,remaining:trip\.length\}\)/);
+ assert.match(css,/main:has\(> \.world > #trainHud:not\(\[hidden\]\)\) > #routeCard\{display:none\}/);
  assert.match(source('city2d-highway.js'),/strip\.hidden=!mode;strip\.replaceChildren\(\)/);
  assert.match(map,/transitDock\.id='world63TransitDock'/);
  assert.match(html,/id="bearing"/);

@@ -61,6 +61,12 @@ with sync_playwright() as pw:
             if mode=='高铁':
                 hud=page.locator('#trainHud')
                 page.wait_for_selector('#game[data-train]')
+                hud=page.locator('#trainHud')
+                details=hud.locator('#railJourneyOptions')
+                assert not details.is_visible()
+                bounds=page.locator('#game').bounding_box()
+                hit(hud.get_by_role('button',name='选项',exact=True))
+                assert details.is_visible() and page.locator('#game').bounding_box()==bounds
                 # Capture during the ride without blocking any time-sensitive actions.
                 page.evaluate('''()=>{
                     const game=document.querySelector('#game');
@@ -106,10 +112,10 @@ with sync_playwright() as pw:
                 bag.get_by_text('信誉 −4',exact=False).first.wait_for(timeout=6800)
                 photo('高铁-随身物品')
                 hit(bag.get_by_label('关闭背包'))
-                choose('进车厢')
+                hit(hud.locator('[data-rail-camera-toggle]'))
                 page.wait_for_selector('#game[data-cabin=高铁]')
                 photo('高铁-车厢')
-                choose('跟随列车')
+                hit(hud.locator('[data-rail-camera-toggle]'))
             else:
                 verify_controls(mode)
                 hit(page.locator('#everyday'))
