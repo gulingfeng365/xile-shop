@@ -44,8 +44,8 @@ export function tramPilotPlatforms(world){
   origin.centre.x>destination.centre.x?{origin,destination}:null;
 }
 
-export function tramPassengerHandoff({world,clock,run,previous,frame,account,presence,receipt}={}){
- const denied={kind:'unverified'};
+export function readTramPassengerService({world,clock,run,previous,frame,account}={}){
+ const denied=null;
  let t;
  try{t=admittedWorldClock(clock,{dual:true})}catch{return denied}
  if(t.protocol!==dualPhaseV1||t.paused||
@@ -66,6 +66,14 @@ export function tramPassengerHandoff({world,clock,run,previous,frame,account,pre
  const at=(p,f)=>f.stop===p.name&&f.doors==='north-open'&&f.platformClear===true&&f.speed===0&&f.x===p.centre.x&&f.y===p.centre.y;
  const platform=at(origin,previous)&&at(origin,frame)?origin:
   at(destination,previous)&&at(destination,frame)?destination:null;
+ return {t,geometry,platform};
+}
+
+export function tramPassengerHandoff(input={}){
+ const {run,frame,account,presence,receipt}=input,denied={kind:'unverified'};
+ const read=readTramPassengerService(input);
+ if(!read)return denied;
+ const {t,geometry:{origin,destination},platform}=read;
  const publicView={runId:run.runId,vehicleId:run.vehicleId,x:frame.x,y:frame.y,direction,motionMs:frame.motionMs};
  if(receipt){
   // A persisted server boarding receipt from this exact run and role;
