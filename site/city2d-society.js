@@ -459,6 +459,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(!projects.some(p=>p.kind===kind&&!p.finished))action(org,name,'organize',{kind,city},me.nextProject>data.tick)
    }
    for(const x of projects.filter(p=>p.finished))card(x.title+' · '+(x.success?'完成':'未达标'),x.outcome);
+   if(me.communityHistory?.length){
+    const records=card('我的社区参与','已结束活动 · 仅自己可见');
+    const when=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    for(const q of me.communityHistory){
+     const place=towns[q.city]??'街坊';
+     el(records,'p',place+' · '+q.title+' · '+when.format(q.at)+' · '+(q.success?'已完成':'未达标')+
+      ' · 我的贡献 '+q.points+' 点'+(q.volunteered?'（含志愿服务）':''));
+    }
+   }
    return
   }
   if(tab===5){

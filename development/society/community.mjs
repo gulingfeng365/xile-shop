@@ -1,6 +1,6 @@
 // Public needs emerge from actual workplaces. Private identity and the origin
 // of each person's contribution are kept out of the public feed.
-import {towns,resident} from '../../site/city2d-jobs.js';
+import {towns,resident,shiftMs} from '../../site/city2d-jobs.js';
 const definitions={
  kitchen:{title:'夜班食堂',goal:6,sector:6,days:1},
  shelter:{title:'临时安置点',goal:5,sector:9,days:1},
@@ -23,11 +23,11 @@ function nameOf(n){return resident(Math.floor(n/5),n%5).name}
 function addLine(x,line){
  x.messages.unshift(line);x.messages.length=Math.min(6,x.messages.length)
 }
-function contribute(s,x,points,line,log){
+function contribute(s,x,points,line,log,at=s.tick*shiftMs){
  addLine(x,line);x.progress=Math.min(x.goal,x.progress+points);
- if(x.progress===x.goal)finish(s,x,true,log)
+ if(x.progress===x.goal)finish(s,x,true,log,at)
 }
-function finish(s,x,ok,log){
+function finish(s,x,ok,log,at=s.tick*shiftMs){
  if(x.finished)return;
  const d=definitions[x.kind],label=towns[x.city]+d.title;
  x.finished=true;x.success=ok;x.end=s.tick;
@@ -62,6 +62,15 @@ function finish(s,x,ok,log){
    clinic.cash-=meals*20;bakery.cash+=meals*20;bakery.stock-=meals;
    x.outcome=meals?'医院花 20 元紧急补餐':'医院未能补餐，夜班职员体力下降'
   }else x.outcome='未达到目标，活动暂停，街坊信心下降'
+ }
+ // The public result eventually leaves the local feed; participants keep a
+ // bounded record of their actual contribution without a public donor list.
+ for(const [id,points] of Object.entries(x.donors)){
+  const p=s.people[id];
+  if(!p)continue;
+  const proof={project:x.id,city:x.city,title:d.title,points,volunteered:!!x.volunteers[id],
+   success:ok,at};
+  p.communityHistory=[proof,...(p.communityHistory??[])].slice(0,12)
  }
  beneficiary.memory=x.outcome;log(s,label+' · '+x.outcome)
 }
@@ -147,7 +156,7 @@ export function communityAction(s,id,p,a,tools){
   x.volunteers[id]=a.type;p.energy-=10
  }
  x.donors[id]=(x.donors[id]||0)+score;
- contribute(s,x,score,message,log);
+ contribute(s,x,score,message,log,s.now);
  if(area.support<50&&kind==='kitchen')area.support++;
  return message+' · 进度 '+x.progress+'/'+x.goal
 }
