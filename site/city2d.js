@@ -1,6 +1,6 @@
 import {screenBearing} from './city2d-waypoint.js';
 import {journeyGuide} from './city2d-journey-guide.js';
-import {clearDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
+import {clearDriveHull,easingDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory} from './city2d-visual-return.js';
@@ -647,7 +647,7 @@ const keepRoadClear=createRoadClearance();
 function localRoadBody(v){
  const body=roadVehicleFootprint(v);
  if(!body)return null;
- return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route}
+ return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route,selfParked:!!v.selfParked}
 }
 function driverBody(a=x,b=y,angle=bodyYaw){
  return localRoadBody({x:a,y:b,angle,style:cars[garage.selected][4]})
@@ -655,7 +655,7 @@ function driverBody(a=x,b=y,angle=bodyYaw){
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
- return roadVehicleContact(roadBodies,from,to)||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();
@@ -775,7 +775,8 @@ function update(dt){
     yawRate+=(target-yawRate)*(1-Math.exp(-18*dt));
     const step=change*yawRate>0?Math.sign(change)*Math.min(Math.abs(change),Math.abs(yawRate*dt)):0;
     const nextHeading=heading+(Math.abs(change)<.006?change:step);
-    if(clearRoad(x,y,nextHeading)&&!carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
+    if(clearRoad(x,y,world63OwnerPlay?nextHeading+laneYaw:nextHeading,false,world63OwnerPlay)&&
+       !carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
     else yawRate=0;
     let tangent=heading;
     const rawLimit=reverse?Math.min(156,top):top;
@@ -790,7 +791,8 @@ function update(dt){
       const [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
        ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
       const nx=x+dx,ny=y+dy;
-      if(!clearRoad(nx,ny,heading)){throttle=0;break}
+      const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
+      if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){throttle=0;break}
       const contact=carContactAt(nx,ny,heading+laneYaw,heading+laneYaw);
       if(contact){stopOnVehicleContact(contact);break}
       tangent=Math.atan2(dy*direction,dx*direction);
@@ -799,7 +801,8 @@ function update(dt){
     }
     const offset=Math.atan2(Math.sin(tangent-heading),Math.cos(tangent-heading));
     const nextLaneYaw=laneYaw+(offset-laneYaw)*(1-Math.exp(-22*dt));
-    if(!carContactAt(x,y,heading+nextLaneYaw,heading+laneYaw))laneYaw=nextLaneYaw;
+    if((!world63OwnerPlay||clearRoad(x,y,heading+nextLaneYaw,false,true,heading+laneYaw))&&
+       !carContactAt(x,y,heading+nextLaneYaw,heading+laneYaw))laneYaw=nextLaneYaw;
     bodyYaw=heading+laneYaw;
     }
     const speed=Math.round(kmh(throttle));
@@ -1541,7 +1544,7 @@ function draw(t){
   }
   const parked=garage.parked;
   if(!car&&!indoor()&&parked&&Math.abs(x-parked.x)<1900&&Math.abs(y-parked.y)<1500){
-    addRoadBody({...parked,style:cars[garage.selected][4],angle:parked.heading});
+    addRoadBody({...parked,style:cars[garage.selected][4],angle:parked.heading,selfParked:true});
     actors.push({x:parked.x,y:parked.y,draw:()=>motor(ctx,parked.x,parked.y,parked.heading,colors[garage.paint],false,cars[garage.selected][4],{livery:liveryFor(garage,garage.selected)})});
   }
 
@@ -2652,7 +2655,7 @@ function inTunnel(tile,u,v,angle){
  }
  return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<arterialHalf&&Math.abs(v-tile.y-rail.mid)<express.half&&Math.abs(Math.sin(angle))>.7
 }
-function clearRoad(u,v,a,parkingMove=false){
+function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
   const localTile=world.at(u,v);
   if(!world63OwnerPlay&&!onRoad(localTile,u,v)&&!parkingMove)return false;
   if(!localTile)return false;
@@ -2669,7 +2672,11 @@ function clearRoad(u,v,a,parkingMove=false){
    }
    if(inTunnel(localTile,x,y,heading)&&side>=arterialHalf&&gap<express.half)return false
   }
-  if(world63OwnerPlay)return clearDriveHull(world,models[cars[garage.selected][4]],u,v,a);
+  if(world63OwnerPlay){
+   const model=models[cars[garage.selected][4]];
+   return clearDriveHull(world,model,u,v,a)||drivingStep&&easingDriveHull(world,model,
+    {x,y,heading:prior},{x:u,y:v,heading:a})
+  }
   const r=Math.cos(a),s=Math.sin(a);
   const [length,half]=models[cars[garage.selected][4]];
   for(const i of [5-length,0,length-5])for(const j of [6-half,half-6])
@@ -3376,6 +3383,7 @@ if(talk&&!world63ReadOnly&&(!world63ScopedPlay||world63OwnerPlay))setupNpcDialog
 
 
 gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
+ official:world63OwnerPlay,
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());
@@ -3598,7 +3606,7 @@ society=connect(({i,j,id,name,field},navigate)=>{
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){
-    if(!walkable(x,y))[x,y]=street['stop'+current.key];
+    if(!car&&!walkable(x,y))[x,y]=street['stop'+current.key];
     destinations();refresh();current.changed=false
   }
   lastPaint=''

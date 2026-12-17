@@ -1,6 +1,7 @@
-import {blocker} from './city2d-geometry.js';
+import {inside,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
+import {roadVehicleContact} from './city2d-traffic.js';
 
 export const driveSurface=(tile,u,v)=>{
  if(!tile||tile.lake)return null;
@@ -13,17 +14,83 @@ export const driveSurface=(tile,u,v)=>{
 };
 export const driveSurfaceSpeed=(surface)=>({paved:1,sidewalk:.42,green:.28}[surface]??0);
 
-export function clearDriveHull(world,model,u,v,heading){
- // Test the front, centre and rear across the full car footprint. Ground
- // material and physical obstruction are independent decisions.
- const [length,half]=model,c=Math.cos(heading),s=Math.sin(heading);
- for(const i of [5-length,0,length-5])for(const j of [6-half,0,half-6]){
-  const px=u+i*c-j*s,py=v+i*s+j*c;
-  if(!driveSurface(world.at(px,py),px,py)||blocker('street',px,py,world))return false;
+const driveBoxesByTile=new WeakMap();
+/** Vehicle ground fixtures, distinct from screen-space lamp and camera artwork. */
+export function streetDriveBoxes(tile){
+ const boxes=streetFixtureBoxes(tile)??[];
+ const spine=!!tile.network?.spine;
+ const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp);
+ const cached=driveBoxesByTile.get(tile);
+ if(cached?.source===boxes&&cached.stamp===stamp&&cached.count===boxes.length)return cached.boxes;
+ let result=boxes;
+ if(tile.key){
+  const dy=tile.dy||0,oldX=spine?583:522;
+  result=boxes.flatMap(b=>{
+   if(b[0]!==oldX||b[1]!==dy+169||b[2]!==9||b[3]!==20)return [b];
+   // Normal street art anchors the lamp at (526 / 587, dy+188).
+   // The collision is its foot, not the invisible rectangle up the post.
+   return tile.avenue||tile.omitted?.lamp?[]:[[spine?580:519,dy+182,15,9]];
+  });
  }
- return true;
+ driveBoxesByTile.set(tile,{source:boxes,stamp,count:boxes.length,boxes:result});
+ return result
+}
+function probeGround(world,x,y){
+ if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return null;
+ const tile=world.at(x,y);
+ if(!driveSurface(tile,x,y))return null;
+ const u=x-tile.x,v=y-tile.y;
+ if(tile.water){
+  const [cx,cy,rx,ry]=tile.water;
+  if(((u-cx)/rx)**2+((v-cy)/ry)**2<1)return null
+ }
+ return tile
+}
+function sampleHull(world,model,u,v,a,collect=false){
+ const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
+ for(const i of [5-length,0,length-5])for(const j of [6-half,0,half-6]){
+  const x=u+i*c-j*s,y=v+i*s+j*c,tile=probeGround(world,x,y);
+  if(!tile)return null;
+  for(const b of streetDriveBoxes(tile)){
+   if(!inside(x-tile.x,y-tile.y,b))continue;
+   if(!collect)return null;
+   const [left,top,width,height]=b,k=[tile.x+left,tile.y+top,width,height].join(':');
+   contacts.set(k,{x:tile.x+left+width/2,y:tile.y+top+height/2,c:1,s:0,halfLength:width/2,halfWidth:height/2});
+  }
+ }
+ return contacts
+}
+export function clearDriveHull(world,model,u,v,heading){
+ return sampleHull(world,model,u,v,heading)!==null
 }
 
+/**
+ * Compatibility escape for a car already overlapping a street prop after a
+ * nearby scene revision. This is one ordinary movement/turn step, never
+ * parking, spawning, teleporting or permission to enter a fresh obstacle.
+ */
+export function easingDriveHull(world,model,from,to){
+ const {x,y,heading}=from,{x:u,y:v,heading:angle}=to;
+ const yaw=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));
+ if(![x,y,heading,u,v,angle].every(Number.isFinite)||(x===u&&y===v&&Math.abs(yaw)<1e-7)||
+    Math.hypot(u-x,v-y)>4.1||Math.abs(yaw)>.33)return false;
+ const old=sampleHull(world,model,x,y,heading,true),next=sampleHull(world,model,u,v,angle,true);
+ if(!old?.size||!next)return false;
+ const obstacles=[...old.values()],count=Math.max(1,Math.ceil(Math.abs(yaw)*32),Math.ceil(Math.hypot(u-x,v-y)/2));
+ const pose=(x,y,a)=>({x,y,c:Math.cos(a),s:Math.sin(a),halfLength:model[0]-5,halfWidth:model[1]-6});
+ let last=pose(x,y,heading);
+ for(let n=1;n<=count;n++){
+  const f=n/count,a=x+(u-x)*f,b=y+(v-y)*f,turn=heading+yaw*f;
+  const boxes=n===count?next:sampleHull(world,model,a,b,turn,true);
+  if(!boxes||[...boxes.keys()].some(id=>!old.has(id)))return false;
+  const p=pose(a,b,turn);
+  // Every intermediate pose must improve or maintain separation; no
+  // transient deeper clipping and no turn through the opposite side.
+  if(roadVehicleContact(obstacles,last,p,{allowSeparatingTurn:true}))return false;
+  last=p
+ }
+ return true
+}
 function vehicleSide(parked,side,distance){
  return {x:parked.x-side*distance*Math.sin(parked.heading),
   y:parked.y+side*distance*Math.cos(parked.heading),side};

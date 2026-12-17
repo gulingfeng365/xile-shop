@@ -215,6 +215,7 @@ export function railPlantings(tile){
    const p=r.project(tile.x+u,tile.y+v);
    return Math.abs(p.cross)>154+margin||!surface.some(([a,b])=>p.at>=a-margin&&p.at<=b+margin)
   };
+  if(wide&&!tile.avenue&&!tile.lake)(tile.footwayRail??=[]).push(clear);
   const removed=wide?new Set():null;
   tile.trees=tile.trees.filter(([u,v])=>{
    if(clear(u,v,42))return true;

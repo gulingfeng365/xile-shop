@@ -26,6 +26,8 @@ export const streetStops=Object.fromEntries(Object.entries(coreStops).map(([id,[
 const buildings=Object.entries(coreStops).map(([name,stop])=>[stop[4],name==='bus'?'metal':'stone']);
 const coreFixtures=buildings.concat(trees.map(([x,y])=>[[x-11,y-12,22,16],'wood']),
  [[[26,189,19,32],'metal'],[[803,189,19,32],'metal']]);
+const coreStreetBoxes=coreFixtures.map(([box])=>box);
+export const streetFixtureBoxes=tile=>!tile.key?coreStreetBoxes:tile.boxes;
 const metroFixtures=[[0,300,373,42],[469,300,371,42],[150,225,137,38],[535,225,137,38],[70,185,42,84],[710,185,42,84]];
 const shopFixtures=[...shelves,[60,502,62,22],[722,502,62,22]];
 const staffFeet=shopStaff.map(([x,y])=>[x-10,y-9,20,12]);

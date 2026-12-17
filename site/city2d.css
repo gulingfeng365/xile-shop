@@ -540,3 +540,9 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #walkingJourney button{flex:none;min-height:44px;padding:4px 9px;white-space:nowrap}
 
 #bearing[data-walking]{max-width:min(56%,330px);overflow-wrap:anywhere;text-align:left}
+
+#inventory section[hidden]{display:none}
+#officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
+#inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
+#inventory #officialMapBackpack button{min-height:44px}
+#tools #pocket{min-height:44px}

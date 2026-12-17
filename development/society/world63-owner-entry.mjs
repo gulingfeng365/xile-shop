@@ -38,10 +38,8 @@ export function world63OwnerEntry(files){
     try {
      const user=await authorizeWorld63(request,env);
      if(typeof user!=='string')return user;
-     const row=await env.XILE_DB.prepare(`SELECT 1 AS eligible FROM society_entities
-        WHERE kind='people' AND entity_id=? AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1)`)
-       .bind(user).first();
-     if(!row)return reply('正式地图存档尚不可用。',409);
+     // Website purchases belong to the account, even before it has a map profile.
+     // This read does not require the world clock to run or create a character.
      const inventory=await readOfficialInventory(env.XILE_DB,user);
      const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
      return Response.json({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length},{headers})

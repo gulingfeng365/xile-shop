@@ -1,4 +1,4 @@
-import {localLane} from './city2d-grid.js';
+import {localLane,national} from './city2d-grid.js';
 import {upright as stand} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,laneOffset} from './city2d-corridors.js';
@@ -73,7 +73,12 @@ function farmJunction(c,block,cy,end){
   const strip=(mid,w,color)=>{c.fillStyle=color;c.fillRect(0,mid-w/2,length,w)};
   if(type==='collector'){
    strip(0,164,'#b8aa75');strip(0,154,'#f4dfac');strip(0,144,asphalt);
-   for(const d of [-1,1])strip(d*65,2,'#eee2bc');
+   for(const d of [-1,1]){
+    strip(d*65,2,'#eee2bc');
+    // Paved country collectors retain a flush walking shoulder, not a curb.
+    if(national)for(const [a,b] of [[0,centre-86],[centre+86,length]])
+     if(b>a)rect(c,a,d*77-4,b-a,8,'#ceb98b')
+   }
    for(let n=9;n<length-20;n+=42)if(Math.abs(n-centre)>92)rect(c,n,-1.5,22,3,yellow)
   }else{
    const gravel=type==='gravel',snow=block.climate==='snow';
@@ -96,6 +101,57 @@ function farmJunction(c,block,cy,end){
   c.restore()
  }
 }
+// The walking apron is flush with real road geometry. Do not reuse it
+// for park lake, coastal bridge, tram/rail avenue, or ordinary farm roads;
+// those have their own dedicated approaches and waterways.
+export function localFootwaySpan(tile,axis,a,side,bays=null){
+ const {cx,cy,end,rural,walk}=layout(tile);
+ if(!tile.key||![-1,1].includes(side)||tile?.lake||tile?.harbor||tile?.avenue||rural)return null;
+ if(axis==='vertical'){
+  // A canal's crossing and railway flange retain their own surfaces;
+  // a widened collector's existing roadDetails draws its vertical curb.
+  if(walk||tile.network?.spine||tile.network?.closed*(a-cy)>0||
+     a<0||a>end||Math.abs(a-cy)<localLane||tile.place?.canal&&a<101||
+     tile.place?.city===1&&a>=692)return null;
+  const mid=roadCenter(tile,a);
+  const u=mid+side*(localLane+3),v=mid+side*(localLane+24);
+  return [Math.min(u,v),Math.max(u,v)];
+ }
+ if(axis==='horizontal'){
+  // Keep a clear strip behind the curbside stalls/bays. At zebra ends
+  // the normal kerb/apron connects the crossing to this bypass.
+  const w=tile.network?.spine?spineHalf(tile,cy)+2:walk?35:localLane+2;
+  if(a<0||a>840||Math.abs(a-cx)<w)return null;
+  const bypass=(bays??parkingBays(tile)).reduce((f,q)=>q.dir!==side?f:
+   Math.max(f,Math.min(1,Math.max(0,(q.length/2+33-Math.abs(a-q.x))/18))),0);
+  const u=cy+side*(localLane+4+bypass*35),v=cy+side*(localLane+24+bypass*35);
+  return [Math.min(u,v),Math.max(u,v)];
+ }
+ return null;
+}
+function dryFootway(tile,axis,i,a,b){
+ if(tile.water){
+  const [cx,cy,rx,ry]=tile.water;
+  const [u,v,r,t]=axis==='horizontal'?[cx,cy,rx,ry]:[cy,cx,ry,rx];
+  const j=Math.max(a,Math.min(b,v));
+  if(r>0&&t>0&&((i-u)/r)**2+((j-v)/t)**2<1)return false
+ }
+ return !tile.footwayRail?.some(clear=>[a,(a+b)/2,b].some(j=>
+   !clear(axis==='horizontal'?i:j,axis==='horizontal'?j:i,3)));
+}
+function paintLocalFootways(c,tile){
+ const bays=parkingBays(tile);
+ for(const [axis,max] of [['horizontal',840],['vertical',560+(tile.dy||0)]])
+ for(const side of [-1,1])for(let i=0;i<max;i+=4){
+  const span=localFootwaySpan(tile,axis,i,side,bays);
+  if(!span)continue;
+  const [a,b]=span,w=Math.min(4,max-i);
+  if(!dryFootway(tile,axis,i+2,a,b))continue;
+  const fill=i%24===0?'#c4ad83':'#ebd9b1';
+  if(axis==='horizontal')rect(c,i,a,w,b-a,fill);
+  else rect(c,a,i,b-a,w,fill)
+ }
+}
 export function streetSurface(c,block={}){
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
@@ -103,6 +159,7 @@ export function streetSurface(c,block={}){
  }
  const bend=cx-420;
  c.save();c.lineCap='butt';c.lineJoin='round';
+ if(national&&block.key)paintLocalFootways(c,block);
  function avenue(color,width){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(420,0);
   if(bend){for(let v=8;v<=end;v+=8)c.lineTo(roadCenter(block,v),v)}else c.lineTo(420,end);
@@ -265,6 +322,8 @@ export function parkingBays(block){
   if(u+length>836)continue;
   // Keep front doors and kiosks usable. A dedicated bay must not overlap trees.
   if((block.boxes||[]).some(([a,b,w,h])=>u<a+w&&u+length>a&&v-10<b+h&&v+10>b))continue;
+  if(national&&block.key&&(block.boxes||[]).some(([a,b,w,h])=>w>100&&u-10<a+w&&u+length+10>a
+     &&b<Math.max(v+16*dir,v+49*dir)&&b+h>Math.min(v+16*dir,v+49*dir)))continue;
   slots.push({x:u+length/2,y:v,length,dir})
  }
  return slots
@@ -329,8 +388,13 @@ export function roadTreeClear(tile,u,v){
   })
  }
  // Sample the actual trunk box, including a short safety verge for walkers.
+ const bays=national&&tile.key?parkingBays(tile):[];
  for(const a of [u-12,u,u+12])for(const b of [v-13,v,v+5]){
   if(onRamp(tile,a,b))return false;
+  if(national)for(const side of [-1,1]){
+   const h=localFootwaySpan(tile,'horizontal',a,side,bays),k=localFootwaySpan(tile,'vertical',b,side);
+   if(h&&b>=h[0]&&b<=h[1]||k&&a>=k[0]&&a<=k[1])return false
+  }
   if(tile.avenue){
    const {mid,half}=section(tile.avenue,a),spine=tile.network?.spine;
    if(Math.abs(b-mid)<=half+20||Math.abs(a-420)<=(spine?spineHalf(tile,b)+15:79))return false;

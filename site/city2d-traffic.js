@@ -273,12 +273,12 @@ function rotatingPose(from,to,f,rotation){
  const angle=Math.atan2(from.s,from.c)+rotation*f;
  return {...to,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,c:Math.cos(angle),s:Math.sin(angle)}
 }
-export function roadVehicleContact(bodies,from,to){
+export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false}={}){
  if(!from||!to)return null;
  if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;
  const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);
  for(const other of bodies){
-  if(!other||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;
+  if(!other||(ignoreSelfParked&&other.selfParked)||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;
   const reach=from.halfLength+from.halfWidth+other.halfLength+other.halfWidth;
   if(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||
      Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)continue;
@@ -287,6 +287,7 @@ export function roadVehicleContact(bodies,from,to){
    // If a scene update already overlapped two bodies, the player may make a
    // strictly separating move. This never permits crossing through a body.
    const newDepth=depth(to,other);
+   if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;
    if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;
    if(Math.abs(rotation)<eps){
     // A narrow other body can keep the shortest overlap unchanged for

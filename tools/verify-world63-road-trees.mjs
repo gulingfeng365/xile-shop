@@ -5,24 +5,24 @@ const [{roadTreeClear,prepareRoadPlantings},{trees,blocker},{simulate,region},{e
  import('../site/city2d-roam.js'),import('../site/city2d-grid.js')
 ]);
 const fixtures=[
- [{dy:0},[100,280],[100,154]],
- [{dy:160,place:{bend:50}},[500,440],[628,302]],
- [{dy:160,place:{bend:0,promenade:true}},[420,573],[482,574]],
- [{dy:160,network:{closed:1}},[420,650],[540,650]],
+ [{dy:0},[100,280],[100,130]],
+ [{dy:160,place:{bend:50}},[500,440],[628,288]],
+ [{dy:160,place:{bend:0,promenade:true}},[420,573],[482,603]],
+ [{dy:160,network:{closed:1}},[420,650],[565,650]],
  [{dy:160,avenue:{tram:true,edge:0}},[200,360],[200,40]],
  [{dy:160,avenue:{tram:false,edge:0}},[185,550],[185,70]],
- [{dy:160,network:{spine:{number:1},edge:1}},[520,390],[660,317]],
+ [{dy:160,network:{spine:{number:1},edge:1}},[520,390],[660,281]],
  [{dy:160,rural:true},[90,440],[90,300]],
  [{dy:160,lake:true},[95,437],[112,510]]
 ];
 for(const [options,bad,good] of fixtures){
- const b={x:0,y:0,trees:[bad,good],boxes:[...([bad,good].map(([u,v])=>[u-11,v-12,22,16])),[70,20,180,54]],...options};
+ const b={x:0,y:0,key:17,trees:[bad,good],boxes:[...([bad,good].map(([u,v])=>[u-11,v-12,22,16])),[70,20,180,54]],...options};
  assert.equal(roadTreeClear(b,...bad),false,JSON.stringify([options,bad]));
  assert.equal(roadTreeClear(b,...good),true,JSON.stringify([options,good]));
  prepareRoadPlantings(b);
  assert.deepEqual(b.trees,[good]);assert.deepEqual(b.boxes,[[good[0]-11,good[1]-12,22,16],[70,20,180,54]])
 }
-const grove={dy:160,center:true,zone:'forest',area:'红枫谷',lots:[{u:260,v:714}],trees:[],boxes:[]};
+const grove={key:17,dy:160,center:true,zone:'forest',area:'红枫谷',lots:[{u:260,v:765}],trees:[],boxes:[]};
 prepareRoadPlantings(grove);
 assert.equal(grove.roadPlantedScenery,true);
 assert.ok(grove.trees.length>0&&grove.trees.length<6);

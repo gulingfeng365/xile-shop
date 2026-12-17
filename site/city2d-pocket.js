@@ -1,3 +1,4 @@
+import {fetchOfficialBackpack,mapBackpackRows} from './city2d-official-backpack.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
@@ -80,9 +81,9 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
- let saving=false,cutUntil=0;
+ let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
   if(sheet.open){
    byId('kitNow').textContent=message;
@@ -101,7 +102,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }finally{saving=false}
  }
  async function select(item){
-  if(saving)return;
+  if(saving||official&&!localEnabled)return;
   const q=state()?.me.carried;
   if(item==='bouquet'&&!flowers()){
    const message='还没有鲜花，可到花店购买或照料屋顶花园。';
@@ -239,13 +240,74 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function set(item){
   reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
-  open.textContent=key?'换物':'背包';
+  open.textContent=official?'背包':key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
   pad.firstElementChild.textContent=({bubble:'发射',umbrella:'收伞',flute:'吹奏',camera:'拍照',rod:'抛竿',bouquet:'送花',tableKnife:'分餐',kite:'收线',lantern:'萤火'})[key];
   tell(items.find(([id])=>id===key)[2]);
   canvas.focus({preventScroll:true})
  }
- open.onclick=()=>{clear();supplies(dialog);dialog.querySelector('p').textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()};
+ const intro=dialog.querySelector(':scope > p');
+ let load=null,shelf=null,mapItems=null,toolsTitle=null;
+ const make=(parent,tag,label)=>{
+  const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
+ };
+ const counts=(host,rows,fallback)=>{
+  host.replaceChildren();
+  if(!rows.length){const empty=make(host,'li',fallback);empty.className='backpackEmpty';return}
+  for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
+ };
+ function renderMapBag(){
+  const data=state();
+  counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
+  toolsTitle.textContent=localEnabled?'地图道具 · 可装备':'地图道具 · 世界暂停或角色尚未启用，暂不可装备';
+  list.hidden=!localEnabled;
+  dialog.querySelector('.supplies')?.remove();
+  if(localEnabled)supplies(dialog)
+ }
+ async function refreshShelf(){
+  load?.abort();const pending=new AbortController();load=pending;
+  const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('button');
+  items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
+  try{
+   const {items:rows,truncated}=await fetchOfficialBackpack({signal:AbortSignal.any([pending.signal,AbortSignal.timeout(4500)])});
+   if(load!==pending||!dialog.open)return;
+   counts(items,rows,'当前没有未使用的官网商品。');
+   message.textContent=truncated?'仅显示前 100 种商品。':'';
+  }catch(e){
+   if(load===pending&&dialog.open)message.textContent=e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'
+  }finally{if(load===pending){load=null;retry.disabled=false}}
+ }
+ if(official){
+  open.hidden=false;open.setAttribute('aria-label','打开人物背包');
+  intro.textContent='官网商品和地图物品分别列出；打开背包不会领取、移动或扣除物品。';
+  shelf=document.createElement('div');shelf.id='officialMapBackpack';
+  make(shelf,'h3','官网商品');
+  const message=make(shelf,'p','');message.setAttribute('role','status');
+  make(shelf,'ul','');
+  const retry=make(shelf,'button','刷新官网商品');retry.type='button';retry.onclick=refreshShelf;
+  const profile=document.createElement('div');profile.id='personalMapBackpack';
+  make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
+  toolsTitle=make(profile,'h3','地图道具');intro.after(shelf,profile);
+  list.hidden=true;
+  function clearOfficial(){
+   load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
+   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
+   mapItems.replaceChildren()
+  }
+  dialog.addEventListener('close',clearOfficial);
+  document.addEventListener('visibilitychange',()=>{
+   if(!dialog.open)return;
+   if(document.hidden)clearOfficial();else {renderMapBag();refreshShelf()}
+  });
+ }
+ open.onclick=()=>{
+  clear();
+  if(official){
+   if(!dialog.open)dialog.showModal();
+   renderMapBag();refreshShelf();return
+  }
+  supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
+ };
  for(const [item,name,hint] of [...items,['','空手','把物品收回背包。']]){
   const b=document.createElement('button'),small=document.createElement('small');
   b.textContent=name;small.textContent=hint;b.append(small);list.append(b);
@@ -407,7 +469,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,reconcile:q=>{if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')},pose:()=>({item:key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{open.hidden=!on;if(!on&&key)set('')},dancing:()=>key==='flute'&&celebrate>elapsed}
+ return {paint,release,reconcile:q=>{if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')},pose:()=>({item:key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
