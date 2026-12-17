@@ -26,7 +26,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketModalOpen,streetTripWalkStage,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -2918,7 +2918,7 @@ function frame(t){
   if(seated&&canvas.dataset.benchSeated!==seated)canvas.dataset.benchSeated=seated;
   else if(!seated&&canvas.dataset.benchSeated)delete canvas.dataset.benchSeated;
   gear?.syncOwnerEquipment();
-  if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
+  if(autoTrip&&manual&&!silverRide&&!(indoor()&&streetTripWalkStage(autoTrip.state)))cancelAutoTrip();
   let serviceChanged=false;
   // Only one local service validation budget may run on each frame.
   const qingheBefore=qingheBus.state(world,x,y),regionalBefore=regionalBus.state(world,x,y),
@@ -4295,7 +4295,7 @@ function footRoutePaused(){
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
- suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
+ suspended:walkingSheetOpen,offStreet:indoor,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
  atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
@@ -4673,6 +4673,7 @@ function startAutoWalk(point,exactBusPoint=false){
 function updateAutoTrip(){
  if(!autoTrip||document.hidden)return;
  canvas.dataset.autoTrip=autoTrip.state;
+ if(indoor()&&streetTripWalkStage(autoTrip.state))return;
  if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
  if(autoTrip.coast&&autoTrip.state.startsWith('coast-')){updateAutomaticCoast(autoTrip);return}
  if(autoTrip.metro&&autoTrip.state.startsWith('metro-')){

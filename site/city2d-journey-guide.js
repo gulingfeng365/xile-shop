@@ -6,13 +6,14 @@ const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport'];
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
 export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog'].some(id=>lookup(id)?.open);
+export const streetTripWalkStage=state=>['approach','last','resume-connector','paused-at-stop'].includes(state);
 export const walkingOverlaySuspends=(lookup,hidden)=>
  !!hidden||walkingOverlayIds.some(id=>lookup(id)?.open);
 
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
- startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,now=()=>performance.now()}){
+ startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,offStreet=()=>false,arrivalHeld=()=>false,now=()=>performance.now()}){
  let job=null;
  function view(state){
   if(job.state===state)return;
@@ -92,9 +93,20 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   return true
  }
  function tick({manual=false}={}){
-  if(!job||suspended())return;
-  if(manual&&['walking','waiting','blocked'].includes(job.state)){dropWalk();job.onArrival=null;view('directions');return}
-  if(atPlatform(job.station,job.mode)){if(!arrivalHeld(job.mode))reached();return}
+  if(!job)return;
+  if(offStreet()&&job.retryObstructions&&['walking','waiting','blocked'].includes(job.state)){
+   // A street route must not consume or clear an indoor walk. Drop only
+   // this guide's old step token and never use the room coordinates to replan.
+   if(!job.leftStreet){dropWalk();job.onArrival=null;job.leftStreet=true}
+   return
+  }
+  if(suspended())return;
+  if(manual&&['walking','waiting','blocked'].includes(job.state)){dropWalk();job.leftStreet=false;job.onArrival=null;view('directions');return}
+  if(atPlatform(job.station,job.mode)){job.leftStreet=false;if(!arrivalHeld(job.mode))reached();return}
+  if(job.leftStreet){
+   if(!canWalk())return;
+   job.leftStreet=false;job.retryAnchor=null;job.retries=0;replan();return
+  }
   if(job.state==='arrived'){cancel();return}
   if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
    if(!canWalk()){view('directions');return}
