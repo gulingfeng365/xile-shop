@@ -5,7 +5,7 @@ import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
-import {atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
+import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
@@ -134,6 +134,21 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   return [0,p.railJourney.scene]
  }
  const journey=p.railJourney;
+ if(a.op==='askNextStop'){
+  const active=railwayPassage(journey,g102,p.generation);
+  check(active&&g102.path.length===2&&a.line===g102.name&&a.journey===active.id&&validMotion(clock)&&
+   clock.motionMs>=active.departMotion&&clock.motionMs<active.arriveMotion,'当前没有可问询的 G102 在途行程');
+  check(spot?.room===transitCabinLocation('高铁',active.line,active.from,active.to)+':1'&&
+   atG102JourneyNeighbor(spot.x,spot.y),'请在车厢内走到同车旅客旁，等位置同步。');
+  const neighbor=s.railPassengers?.[active.route];
+  check(neighbor?.id===active.route&&neighbor.name===active.passenger&&neighbor.until===active.trip,'暂未查到同车旅客');
+  check(!active.nextStopInquiry,'本程已经问过下一站');
+  const station=g102.path.find(name=>name!==active.from);
+  check(station===active.to,'暂未确认实际下一站');
+  const answer=neighbor.name+'：“下一站是'+station+'。”';
+  active.nextStopInquiry={station,passenger:neighbor.name,at:s.now,answer};
+  return [0,answer];
+ }
  if(a.op==='cabinRest'||a.op==='cabinRestFinish'){
   const active=railwayPassage(journey,g102,p.generation);
   check(active&&a.line===g102.name&&a.journey===active.id&&validMotion(clock)&&

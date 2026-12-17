@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
-import {atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
+import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -638,7 +638,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -688,7 +688,34 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
       if(rest.textContent!==label)rest.textContent=label;
       rest.disabled=busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
      };
-     paintCabinRest(clock())
+     paintCabinRest(clock());
+     if(line.path.length===2&&seat.passenger){
+      leg.cabinJourneyNeighbor=seat.passenger;
+      const replyLine=add(details,'output','走到同车旅客旁，可以问下一站。');
+      replyLine.setAttribute('role','status');
+      let asking=false;
+      const ask=btn(details,'向'+seat.passenger+'问下一站',async()=>{
+       const current=resting(),now=clock(),[u,v]=position();
+       if(asking||!game.dataset.cabin||!current||current.nextStopInquiry||
+          !Number.isFinite(now)||now>=current.arriveMotion||!atG102JourneyNeighbor(u,v))return;
+       asking=true;ask.disabled=true;
+       try{
+        const result=await railLife({op:'askNextStop',line:'G102',journey:seat.id});
+        if(replyLine.isConnected)replyLine.textContent=result?.error||result?.me?.railJourney?.nextStopInquiry?.answer||'暂未确认，请再试。'
+       }catch{
+        if(replyLine.isConnected)replyLine.textContent='暂未确认，请再试。'
+       }finally{asking=false;paintCabinInquiry?.(clock())}
+      });
+      paintCabinInquiry=t=>{
+       const inside=!!game.dataset.cabin,current=resting(),[u,v]=position();
+       ask.hidden=replyLine.hidden=!inside;
+       ask.disabled=asking||!inside||!current||!!current.nextStopInquiry||
+        !Number.isFinite(t)||t>=current.arriveMotion||!atG102JourneyNeighbor(u,v);
+       const recorded=current?.nextStopInquiry?.answer;
+       if(recorded&&replyLine.textContent!==recorded)replyLine.textContent=recorded
+      };
+      paintCabinInquiry(clock());
+     }
     }
     if(!seat.spoke){
      const chat=btn(panel,seat.action==='restless'?'陪'+seat.passenger+'说说话':'和'+seat.passenger+'打招呼',async()=>{
@@ -783,7 +810,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
-   paintCabinRest?.(t);
+   paintCabinRest?.(t);paintCabinInquiry?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;

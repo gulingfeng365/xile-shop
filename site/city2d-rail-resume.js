@@ -53,3 +53,9 @@ export const g102RestSeat=Object.freeze({x:504,y:369,radius:56,duration:6500});
 export function atG102RestSeat(x,y){
  return Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-g102RestSeat.x,y-g102RestSeat.y)<=g102RestSeat.radius
 }
+
+/* G102 reuses a visible cabin rider at metroRiders[1], not a fabricated stop. */
+export const g102JourneyNeighbor=Object.freeze({x:300,y:225,radius:55});
+export function atG102JourneyNeighbor(x,y){
+ return Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-g102JourneyNeighbor.x,y-g102JourneyNeighbor.y)<=g102JourneyNeighbor.radius
+}

@@ -1,4 +1,4 @@
-import {g102RestSeat} from './city2d-rail-resume.js';
+import {g102JourneyNeighbor,g102RestSeat} from './city2d-rail-resume.js';
 import {hasOrdinaryRail} from './city2d-hubs.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
@@ -430,6 +430,11 @@ export function cabinScene(c,leg,t){
  for(const x of [150,535]){
   box(c,x,225,137,40,ink,6);box(c,x+3,218,131,33,color,6);
   box(c,x+5,221,127,5,'#ffffff69',3)
+ }
+ if(leg.cabinJourneyNeighbor&&line.name==='G102'&&line.mode==='高铁'){
+  const {x,y}=g102JourneyNeighbor;
+  box(c,x-31,y-34,62,16,ink,5);
+  label(c,x,y-23,leg.cabinJourneyNeighbor,10);
  }
  box(c,265,29,310,35,ink,10);
  label(c,420,53,line.name+'  ·  '+leg.to,17);
