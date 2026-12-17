@@ -12,6 +12,7 @@ import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
+import {stations} from './city2d-corridors.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -84,8 +85,53 @@ export function sidewalk(map,a,b){
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
  return bounded(paths,key,{pts,lengths,total:lengths.at(-1)},512);
 }
-function walk(map,a,b,f,seed,verified=null){
- const {pts,lengths,total}=verified??sidewalk(map,a,b);
+// Pilot only the existing Songxi Garden station frontage. A resident's
+// horizontal band depends on their stable slot, never who's in the viewport.
+const gardenStation=stations.find(q=>q.city===2&&q.name==='松溪花园');
+const lanePaths=new WeakMap();
+function gardenLane(map,path,index,x,end,y,nowX,p){
+ if(!gardenStation||!p||p.city!==2||p.index!=null||p.old||p.j!==gardenStation.j||
+    Math.abs(p.i-gardenStation.i)>1||Math.abs(end-x)<36)return y;
+ const delta=(p.slot%5)*7;
+ if(!delta)return y;
+ let cache=lanePaths.get(path);
+ if(!cache){cache=new Map();lanePaths.set(path,cache)}
+ const rev=map.busGroundRevision?.()??0,key=index+':'+delta+':'+rev;
+ let runs=cache.get(key);
+ if(!runs){
+  const tile=tileAt(map,gardenStation.i,gardenStation.j);
+  const bounds=tile.stops['metro-'+tile.key];
+  const walkable=(u,v)=>map.at(u,v)===tile&&!blocker('street',u,v,map,true)&&
+   pedestrianRoadPlace(tile,u,v)===null;
+  runs=[];
+  if(bounds&&tile.avenue?.station?.name===gardenStation.name){
+   const side=y<tile.y+360?-1:1;
+   const west=Math.max(Math.min(x,end),tile.x+22),east=Math.min(Math.max(x,end),tile.x+818);
+   let start=null;
+   // Prove the full strip between the old and shifted track. Every band
+   // fades in and out, so no jump at doors, obstructions or a route corner.
+   for(let u=west;u<=east;u+=2){
+    let clear=true;
+    for(let d=0;d<=delta&&clear;d+=1)clear=walkable(u,y+side*d);
+    if(clear&&start===null)start=u;
+    if((!clear||u+2>east)&&start!==null){
+     const stop=clear?u:u-2;
+     if(stop-start>=34)runs.push({start,stop,side});
+     start=null
+    }
+   }
+  }
+  bounded(cache,key,runs,64)
+ }
+ for(const {start,stop,side} of runs)if(nowX>start&&nowX<stop){
+  const q=Math.min(1,(nowX-start)/18,(stop-nowX)/18);
+  return y+side*delta*q*q*(3-2*q)
+ }
+ return y
+}
+function walk(map,a,b,f,seed,verified=null,person=null){
+ const path=verified??sidewalk(map,a,b);
+ const {pts,lengths,total}=path;
  if(!total)return {x:a[0],y:a[1],step:0,dir:1};
  // Keep appointment and door times identical, but vary pace along a
  // shared route. Neighbors leaving a shift no longer march in lockstep.
@@ -95,6 +141,7 @@ function walk(map,a,b,f,seed,verified=null){
  const [x,y]=pts[lo-1],dx=pts[lo][0]-x,dy=pts[lo][1]-y;
  const k=(d-lengths[lo-1])/(lengths[lo]-lengths[lo-1]||1);
  let u=x+dx*k,v=y+dy*k;
+ if(!verified&&dy===0)v=gardenLane(map,path,lo,x,pts[lo][0],y,u,person);
  if(!verified&&Math.abs(dy)>65&&Math.abs(dx)<2){
   const side=(seed%5-2)*6;
   const offset=side*Math.sin(Math.PI*k);
@@ -200,6 +247,28 @@ const westernCorridor=new Map([
  [5,{home:'road-966293242:1',office:'district-0-1:1',shop:'district-0-6:1'}]
 ]);
 function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
+// Two already-authored Songze routes had U-turns across the same road.
+// Carry the original room identities, not a new home allocation. The
+// times are distinct existing shifts, independent of browser time.
+const songzeProofs=new Map([
+ [154,{on:23340,stage:6,from:'road-907051385:1',to:'road-907051381:1',zebraJoin:true}],
+ [159,{on:25500,stage:6,from:'road-907051385:1',to:'road-907051381:1',zebraJoin:true}],
+ [170,{on:27600,stage:0,from:'road-907134681:1',to:'district-2-10:1',zebraJoin:false}],
+ [173,{on:30120,stage:0,from:'road-907134681:1',to:'district-2-10:1',zebraJoin:false}]
+]);
+const songzeProof=p=>national&&p.city===2?songzeProofs.get(p.index):null;
+// Two existing Yunbu roles at two different operating premises. Homes
+// are the already used map routine entry points; no ownership is assigned.
+const yunbuEarlyShifts=new Map([
+ [61,{on:27720,from:'road-890897202:1',work:'district-1-0:1'}],
+ [78,{on:30120,from:'road-890813890:1',work:'district-1-3:1'}]
+]);
+const yunbuEarly=p=>national&&p.city===1?yunbuEarlyShifts.get(p.index):null;
+// This bank's counter and insurance desks operate during the day. Two
+// existing staff on the surveyed Tea Ridge walk start at different times.
+// Keep the existing eight-hour work phase and all employment terms.
+const songzeBankArrival=new Map([[135,30900],[138,32700]]); // 08:35 counter; 09:05 appointments
+function bankArrival(p){return national&&p?.city===2&&p.firm===27?songzeBankArrival.get(p.index):undefined}
 const commutePace=32; // existing national units: 32/24 metres per game second
 function protectedCommute(map,a,b,western=false){
  const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
@@ -211,7 +280,7 @@ function protectedCommute(map,a,b,western=false){
   const tile=map.at(x,y);
   if(pedestrianRoadPlace(tile,x,y)!=='road')return true;
   // The stripes stop a few units before the curb's numeric lane edge. On
-  // the two surveyed west routes only, allow this join to the actual zebra;
+  // explicitly surveyed routes only, allow this join to the actual zebra;
   // ordinary lane surface and unmarked crossings are still forbidden.
   return western&&(pedestrianRoadPlace(tile,x-4,y)==='zebra'||pedestrianRoadPlace(tile,x+4,y)==='zebra'||
    pedestrianRoadPlace(tile,x,y-4)==='zebra'||pedestrianRoadPlace(tile,x,y+4)==='zebra');
@@ -229,6 +298,47 @@ function protectedCommute(map,a,b,western=false){
  const total=lengths.at(-1);
  return bounded(paths,key,total>0?{pts,lengths,total}:null,16)
 }
+// Surveyed along existing Yunbu footways and zebra crossings, relative to
+// the original residential entrance. Ends on the original campus door.
+// The old route crossed the same north-south road three times.
+const yunbuCampusPoints=[[0,0],[162,-16],[180,-64],[180,-356],[160,-600],[150,-600],[152,-704],
+ [202,-864],[374,-864],[394,-1032],[620,-1032],[620,-1368],[398,-1590],[394,-1590],[394,-1752],[480,-1760]];
+function yunbuCampusWalk(map,p,from,to){
+ if(!national||p.id!=='civic-88'||from.room!=='road-890980518:1'||to.room!=='district-1-5:1')return null;
+ const [x,y]=from.at,end=yunbuCampusPoints.at(-1);
+ if(to.at[0]!==x+end[0]||to.at[1]!==y+end[1])return null;
+ const state=memo(map),col=column(x),last=state.yunbuCampus;
+ const top=row(to.at[1]),bottom=row(y);
+ if(bottom-top!==2||col!==column(to.at[0]))return null;
+ const revision=map.busGroundRevision?.();
+ if(last?.x===x&&last.y===y&&Number.isSafeInteger(revision)&&last.revision===revision)return last.route;
+ const tiles=[tileAt(map,col,top),tileAt(map,col,top+1),tileAt(map,col,bottom)];
+ if(tiles.some(t=>!t||t.lake||t.avenue))return null;
+ if(last?.x===x&&last.y===y&&tiles.every((q,i)=>q===last.tiles[i]))return last.route;
+ const local={top:map.top,h:map.h,w:map.w,at:(u,v)=>column(u)===col?tiles[row(v)-top]:null};
+ const foot=(u,v)=>{
+  const t=local.at(u,v);
+  if(!t||blocker('street',u,v,local,true))return false;
+  if(pedestrianRoadPlace(t,u,v)!=='road')return true;
+  // This is solely the tiny join to a real painted crossing, not a new
+  // unmarked crossing or permission to walk down a traffic lane.
+  const a=Math.round(u*1e6)/1e6,b=Math.round(v*1e6)/1e6;
+  for(let d=.5;d<=4.5;d+=.5)if(pedestrianRoadPlace(t,a+d,b)==='zebra'||pedestrianRoadPlace(t,a-d,b)==='zebra'||
+   pedestrianRoadPlace(t,a,b+d)==='zebra'||pedestrianRoadPlace(t,a,b-d)==='zebra')return true;
+  return false
+ };
+ const pts=yunbuCampusPoints.map(([u,v])=>[x+u,y+v]),lengths=[0];
+ let result=null;
+ const valid=pts.every((b,i)=>{
+  if(!i)return foot(...b);
+  const a=pts[i-1],d=distance(a,b),n=Math.max(1,Math.ceil(d*2));
+  for(let k=1;k<=n;k++)if(!foot(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n))return false;
+  lengths.push(lengths[i-1]+d);return true
+ });
+ if(valid)result={pts,lengths,total:lengths.at(-1)};
+ state.yunbuCampus={x,y,tiles,revision,route:result};
+ return result
+}
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
 export function routinePhase(p,now,delay=0){
@@ -236,7 +346,8 @@ export function routinePhase(p,now,delay=0){
  // bought dinner and returned home every three in-game hours. Country-wide
  // play follows the same authoritative day as all other residents instead.
  const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
- const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
+ const arrival=cityCrew(p)?morningArrivals.get(p.index):bankArrival(p)??songzeProof(p)?.on??yunbuEarly(p)?.on;
+ const start=arrival!=null?arrival/50-63-p.seed%13:
   dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
   p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
  const period=legacyOld?216:1728;
@@ -295,23 +406,40 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const activity=activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
+ const bank=bankArrival(p)!=null&&f?.open===true&&!inactive&&!cover&&n?.index===p.index&&
+  addressBook.home.room==='road-906968048:1'&&addressBook.office.room==='district-2-3:1';
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
  const dinnerWalk=!!west||p.index===28;
  const homeWalk=p.index!==51;
- const verified=rostered&&moving&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk);
- const trip=verified?protectedCommute(map,from.at,to.at,!!west):null;
+ const corridor=rostered&&moving&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk);
+ const alternate=songzeProof(p);
+ const songze=alternate?.stage===k&&moving&&!inactive&&!cover&&n?.index===p.index&&n?.id===p.id&&
+  from.room===alternate.from&&to.room===alternate.to;
+ const repaired=songze?protectedCommute(map,from.at,to.at,alternate.zebraJoin):null;
+ // Never substitute an invented address when the existing resident's plan
+ // changes (for example a real clinic visit). Only a valid surveyed leg
+ // takes precedence over that resident's previous, unverified projection.
+ const early=yunbuEarly(p);
+ const earlySurvey=early&&k===0&&moving&&!cover&&f?.open===true&&!f.sealed&&!f.sites?.length&&
+  n?.id===p.id&&n?.index===p.index&&from.room===early.from&&to.room===early.work?
+  protectedCommute(map,from.at,to.at):null;
+ const bankWalk=bank&&k===0&&moving;
+ const verified=corridor||bankWalk||!!repaired||!!earlySurvey;
+ const trip=earlySurvey??repaired??(corridor||bankWalk?protectedCommute(map,from.at,to.at,!!west||bank):null);
  // This route is explicitly surveyed. If current topology blocks it, don't
  // show the resident in the destination room for work / arrival anyway.
- if(rostered){
+ if(rostered||bank&&k<=1){
   const ends=k<=1?[addressBook.home,addressBook.office]:
    k<=3&&dinnerWalk?[addressBook.office,addressBook.shop]:
    k>=4&&homeWalk&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
-  if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
+  if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west||bank))return;
  }
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
+ const campus=k===0&&moving&&!cover&&!inactive&&n?.id===p.id&&n?.index===p.index?
+  yunbuCampusWalk(map,p,from,to):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip??campus,p)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
@@ -335,7 +463,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const end=cover?addressBook.office:waiting?from:to;
  const speech=forDialogue?{
   delayed:note?.until>now,
-  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
+  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:!!campus||moving&&sidewalk(map,from.at,to.at).total>0),
   publicShop:end===addressBook.shop,
   workplace:end===addressBook.office
  }:null;
