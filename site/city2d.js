@@ -30,7 +30,7 @@ import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
+import {visualReturnMemory,streetReentryStatus,publicTerminalThreshold} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -886,7 +886,10 @@ function interact(preferStall=false){
    bridgeRide={tile,dir:north?1:-1,f:north?0:1};
    clearInput();$('action').textContent='原路返回';tell('正在步行过街，按 E 可折返。');return
   }
-  if(k.startsWith('metro-')){subway(world.at(x,y));return}
+  if(k.startsWith('metro-')){
+   recordTerminalThreshold(k);
+   subway(world.at(x,y));return
+  }
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
   if(k==='transfer'&&inMetro()&&showTerminalWayfinding())return;
   if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
@@ -953,7 +956,12 @@ function interact(preferStall=false){
   else if(k==='counter')daily.counter();
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
-  else if(k==='exit'){[x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;destinations();tell('回到银杏路。')}
+  else if(k==='exit'){
+   const terminal=lastSafeStreet?.terminal===locationId; 
+   [x,y]=street[locationId];locationId='street';world.syncFronts(companyList);delete canvas.dataset.floor;roomArt=null;
+   if(terminal)rememberStreetView(true);
+   destinations();tell('回到银杏路。')
+  }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
   refresh()
@@ -2802,8 +2810,20 @@ let lastTrainFrame=0;
 // Visual-only national resume with either official clock state. No presence
 // payload, game transaction, interior entrance or transport state is restored.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
- walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
+ walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0),
+ terminalAt:(id,a,b)=>publicTerminalThreshold(world,id,a,b,(u,v)=>walkable(u,v,0),1)}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
+function recordTerminalThreshold(id){
+ const scope=society?.visualReturnScope();
+ if(!visualReturn||!mapEntryPainted||!scope||scope!==visualScope||society?.sessionRejected()||
+   society?.live()!==true||!stableStreetView(society.tradeSnapshot()))return;
+ const entrance=publicTerminalThreshold(world,id,x,y,(u,v)=>walkable(u,v,0));
+ if(!entrance||!walkable(x,y,0))return;
+ // This is called before the normal physical entry, never by reloading,
+ // interchange arrival, the automatic metro action or a panel/waypoint.
+ visualReturn.rememberTerminal(entrance);
+ lastSafeStreet=entrance;
+}
 function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
   !data?.me?.incident&&!data?.me?.tram&&!data?.me?.metro2Journey&&!inCustody(data?.me?.armory?.case);
@@ -2818,6 +2838,7 @@ function resumeStreetView(){
  if(!mapEntryPainted&&candidate&&stable){
   x=candidate.x;y=candidate.y;lastPaint='';
   visualChanged=true;destinations();refresh();
+  if(candidate.terminal)tell('已回到'+candidate.name+'入口。上次站内位置未恢复，请从入口重新进站。');
  }
  return true;
 }
@@ -2828,7 +2849,12 @@ function rememberStreetView(force=false){
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
  const stable=stableStreetView(data)&&(!coastService||!coastSea(x,y));
- if(!stable){if(force&&lastSafeStreet)visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,true);return}
+ if(!stable){
+  if(force&&lastSafeStreet&&!(lastSafeStreet.terminal&&locationId===lastSafeStreet.terminal&&floor===1&&
+   !passage&&!trainRide&&!cab&&!silverRide&&!coastRide))
+   visualReturn.remember(lastSafeStreet.x,lastSafeStreet.y,true);
+  return
+ }
  // Test real coordinates after movement, even if this is the first frame.
  // Merely displaying a default position must never overwrite an old point.
  if(x!==coreX+160||y!==coreY+200)visualChanged=true;
