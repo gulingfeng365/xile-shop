@@ -28,6 +28,17 @@ export function cameraAt(node,dir){
  const dx=axis?-side:-ahead,dy=axis?-ahead:side;
  return {id:node.key+'-'+dir,x:node.x+d*dx,y:node.y+d*dy,dir}
 }
+// Ground plate only. The high camera, bracket and pole silhouette don't
+// enlarge a road-level obstacle; paint and collision share these dimensions.
+export const cameraFoot=[-5,-4,10,6];
+export function cameraGroundFixtures(tile){
+ const node=installation(tile);
+ if(!node)return [];
+ return directions.map((_,dir)=>{
+  const {x,y}=cameraAt(node,dir),[a,b,w,h]=cameraFoot;
+  return [x-tile.x+a,y-tile.y+b,w,h]
+ });
+}
 export function instruction(node,now,orders=[],events=[]){
  for(const e of events){
   const b=assemblyBounds(e,now);
