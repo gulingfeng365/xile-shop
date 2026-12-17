@@ -1677,6 +1677,15 @@
       "previous": null,
       "evidence": "全国隔离定向 4/4，真实果品买入、写失败回滚、重开、重放守恒；真触屏进市场购买并从菜篮吃掉一份，刷新仍保留。 https://github.com/gulingfeng365/xile-shop/commit/0194c57b2797d225238d76acbd2c134f38de3ed9",
       "at": "2026-12-17T07:03:56.713Z"
+    },
+    {
+      "id": "9d6c2685c69deebf2414ee134de346",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-NIGHT-SCHOOL-READING-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "真实隔离 HTTP／SQLite＋三浏览器会话，作者授权和夜校教师选入分开，跨期和非当事人拒绝，读者能阅，撤回授权只撤夜校用途。 https://github.com/gulingfeng365/xile-shop/commit/9d6c2685c69deebf2414ee134de3462cc6920886",
+      "at": "2026-12-17T07:06:57.119Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
