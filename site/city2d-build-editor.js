@@ -25,7 +25,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
  const d=document.createElement('dialog');
  d.id='atelier';d.setAttribute('aria-label','住宅装修');
  d.innerHTML=`<div class="row"><strong></strong><span class="cost">调整现有家具和饰面 · 不扣费</span></div>
- <div class="stage"><canvas id="buildCanvas" width="840" height="560" aria-label="拖动家具或画隔墙"></canvas></div>
+ <div class="stage"><canvas id="buildCanvas" width="840" height="560" aria-label="拖动现有家具"></canvas></div>
  <aside></aside><div class="row foot"><output aria-live="polite"></output></div>`;
  d.querySelector('strong').textContent=title;
  (document.fullscreenElement||document.body).append(d);
@@ -33,13 +33,13 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
  const top=d.querySelector('.row'),foot=d.querySelector('.foot'),msg=d.querySelector('output');
  const undo=[],redo=[],modes=new Map();
  let plan=copy(base),selected='',tool='移动',drag,busy=false,step=6,pending,slot='甲';
- let zoom=1,offsetX=0,offsetY=0,blocked=false;
+ let zoom=1,offsetX=0,offsetY=0,blocked=false,revoked=false;
  const objects=()=>plan.items.slice();
  const chosen=()=>objects().find(o=>o.id===selected);
  const note=(text,error=false)=>{msg.textContent=text;msg.classList.toggle('error',error)};
  function btn(parent,label,action){
   const b=document.createElement('button');b.type='button';b.textContent=label;
-  b.onclick=()=>{if(!busy&&!drag){if(!canUse())return d.close();action()}};parent.append(b);return b
+  b.onclick=()=>{if(!busy&&!drag){if(label==='退出')return action();if(revoked||!canUse())return;return action()}};parent.append(b);return b
  }
  function section(name){
   const h=document.createElement('h3'),s=document.createElement('div');
@@ -48,7 +48,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
  function mode(name,hint){
   tool=name;
   for(const [key,b] of modes)b.setAttribute('aria-pressed',String(key===name));
-  note(hint||'点选或拖动家具和隔墙')
+  note(hint||'点选或拖动现有家具')
  }
  function draw(){
   ctx.save();ctx.setTransform(zoom,0,0,zoom,offsetX,offsetY);
@@ -109,7 +109,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
   change(()=>{o.stored=true},'已收纳原件')
  });
  btn(tools,'缩放 1×',()=>{}).onclick=e=>{
-  if(busy||drag)return;
+  if(busy||drag||revoked||!canUse())return;
   zoom=zoom===1?1.5:zoom===1.5?2:1;
   const o=chosen(),[x,y,w,h]=o&&!o.stored?box(o):[420,280,0,0];
   offsetX=clamp(420-(x+w/2)*zoom,840*(1-zoom),0);
@@ -139,6 +139,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
    change(()=>{plan=merged},'已合并，请核对布局再确认')
   }catch(e){note(e.message,true)}
  });
+ function revoke(message){revoked=blocked=true;purgeDrafts();note(message,true)}
  const submit=btn(foot,'确认装修',async()=>{
   if(blocked)return;
   const error=validate(plan);if(error)return note(error,true);
@@ -154,10 +155,10 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
      blocked=true;
      let same;
      try{same=canUse()&&await checkScope()}catch(e){
-      if(e.status===401||e.status===403||e.status===404){purgeDrafts();return note('租约已失效，已清除旧草稿。',true)}
+      if(e.status===401||e.status===403||e.status===404)return revoke('租约已失效，已清除旧草稿。')
       return note('当前租约暂无法核验，请重新进屋查看。未重发本次提交。',true)
      }
-     if(!same||!canUse()){purgeDrafts();return note('租约已变更，已清除旧草稿。',true)}
+     if(!same||!canUse())return revoke('租约已变更，已清除旧草稿。')
      try{
       localStorage.setItem(conflictKey,JSON.stringify({base,plan}));
       note('同一租约的版本有冲突 · 退出同步后可合并草稿',true)
@@ -166,14 +167,15 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
     return
    }
    const saved=readReply(result);
-   if(!saved||!canUse()){if(result.layoutScope!==layoutScope||!canUse())purgeDrafts();d.close();return}
+   if(!canUse()||typeof result.layoutScope==='string'&&result.layoutScope!==layoutScope)return revoke('租约已变更，已清除旧草稿。');
+   if(!saved){blocked=true;return note('无法核对保存回执 · 退出后请重新读取装修。',true)}
    try{
     localStorage.removeItem(conflictKey);
     localStorage.removeItem(key()+'.auto')
    }catch{}
    d.close();onSave(saved)
   }catch{note('保存回执中断，可重试同一笔或重新进屋核对',true)}
-  finally{busy=false;rail.inert=canvas.inert=top.inert=false;submit.disabled=blocked}
+  finally{busy=false;rail.inert=canvas.inert=revoked;top.inert=false;submit.disabled=blocked}
  });
  submit.className='primary';
  d.oncancel=e=>{if(busy)e.preventDefault()};
@@ -192,7 +194,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
   return [Math.round((x-offsetX)/zoom),Math.round((y-offsetY)/zoom)]
  }
  canvas.onpointerdown=e=>{
-  if(busy||drag||e.button!==0||!canUse())return;
+  if(busy||drag||revoked||e.button!==0||!canUse())return;
   const [x,y]=point(e);
   const hit=objects().reverse().find(o=>{
    if(o.stored)return false;

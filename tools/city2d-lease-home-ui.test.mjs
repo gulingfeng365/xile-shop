@@ -72,3 +72,94 @@ test('new assets, wall edits or blocked fixed portals cannot be submitted by the
  assert.doesNotMatch(readFileSync(new URL('../site/city2d-build-editor.js',import.meta.url),'utf8'),/trial_id|隔离账户|添置|出售|扣款|复制/);
  assert.doesNotMatch(readFileSync(new URL('../site/city2d-build-art.js',import.meta.url),'utf8'),/^import .*plot|paintSuite/m);
 });
+function editorDom(){
+ class El{
+  constructor(tag){this.tag=tag;this.children=[];this.classList={toggle(){}}}
+  append(...children){for(const n of children){n.parent=this;this.children.push(n)}}
+  replaceChildren(){this.children=[]}
+  get childElementCount(){return this.children.length}
+  get lastChild(){return this.children.at(-1)}
+  set innerHTML(_){
+   const make=(tag,cls='',parent=this)=>{const node=new El(tag);node.className=cls;parent.append(node);return node};
+   make('strong','',make('div','row'));make('canvas','',make('div','stage'));make('aside');make('output','',make('div','row foot'))
+  }
+  querySelector(s){
+   for(const node of this.children){
+    if(s[0]==='#'?node.id===s.slice(1):s[0]==='.'?(node.className||'').split(' ').includes(s.slice(1)):node.tag===s)return node;
+    const found=node.querySelector(s);if(found)return found
+   }
+  }
+  button(label){
+   for(const node of this.children){
+    if(node.tag==='button'&&node.textContent===label)return node;
+    const found=node.button(label);if(found)return found
+   }
+  }
+  setAttribute(){}
+  add(){}
+  getContext(){return noPaint}
+  getBoundingClientRect(){return {left:0,top:0,width:840,height:560}}
+  setPointerCapture(){}
+  showModal(){this.open=true}
+  close(){this.open=false;this.onclose()}
+  remove(){this.parent.children=this.parent.children.filter(q=>q!==this)}
+ }
+ const dom=new El('html');dom.append(new El('head'),new El('body'));
+ globalThis.document={head:dom.children[0],body:dom.children[1],hidden:false,createElement:s=>new El(s),
+  getElementById:id=>dom.querySelector('#'+id),querySelector:s=>dom.querySelector(s)};
+ globalThis.Option=class{};
+ const store=new Map();
+ globalThis.localStorage={get length(){return store.size},key:i=>[...store.keys()][i],getItem:k=>store.get(k)??null,
+  setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ return {store,dialog:()=>document.getElementById('atelier')};
+}
+function moveAndRotate(d){
+ const canvas=d.querySelector('canvas');
+ const pointer=(clientX,clientY)=>({clientX,clientY,button:0,pointerId:1});
+ canvas.onpointerdown(pointer(396,186));canvas.onpointermove(pointer(486,316));canvas.onpointerup(pointer(486,316));
+ d.button('旋转').onclick();
+}
+test('pointer edit calls the formal save contract and keeps same-room receipt when browser backgrounds',async()=>{
+ const {store,dialog}=editorDom();
+ const original=globalThis.fetch;
+ let receipt,calls=0;
+ try{
+  globalThis.fetch=async(url,options)=>{
+   calls++;assert.equal(url,homeBuildEndpoint);assert.equal(options.method,'POST');assert.equal(options.headers['X-Xile-Map-Mode'],'national-63');
+   const {plan,revision,eventId,layoutScope}=JSON.parse(options.body);
+   assert.equal(revision,0);assert.match(eventId,/^[a-f0-9-]{36}$/);assert.equal(layoutScope,snapshot.layoutScope);
+   assert.deepEqual(rect(sofa(plan)),rect(sofa(rotated)));
+   document.hidden=true;
+   return new Response(JSON.stringify({...snapshot,revision:1,plan}));
+  };
+  assert.equal(openHomeEditor(snapshot,binding,ordinary,'公寓',()=>true,data=>{receipt=data}),true);
+  const d=dialog();moveAndRotate(d);assert.equal(store.size,1);
+  await d.button('确认装修').onclick();
+  assert.equal(calls,1);assert.equal(receipt.revision,1);assert.equal(store.size,0);assert.equal(dialog(),undefined);
+ }finally{globalThis.fetch=original}
+});
+test('revoked formal layout freezes stale draft while same-lease conflicts remain recoverable',async()=>{
+ const original=globalThis.fetch;
+ try{
+  for(const same of [true,false]){
+   const {store,dialog}=editorDom();
+   let writes=0,reads=0;
+   globalThis.fetch=async(_,options)=>{
+    if(options.method==='POST'){writes++;return new Response('{}',{status:409})}
+    reads++;
+    return new Response(JSON.stringify({...snapshot,revision:2,layoutScope:same?snapshot.layoutScope:'c'.repeat(64)}));
+   };
+   openHomeEditor(snapshot,binding,ordinary,'公寓',()=>true,()=>assert.fail('no rejected save as success'));
+   const d=dialog();moveAndRotate(d);assert.equal(store.size,1);
+   await d.button('确认装修').onclick();
+   assert.equal(writes,1);assert.equal(reads,1);assert.equal(d.button('确认装修').disabled,true);
+   if(same)assert.equal([...store.keys()].filter(k=>k.endsWith('conflict')).length,1);
+   else{
+    assert.equal(store.size,0);assert.equal(d.querySelector('canvas').inert,true);
+    d.button('存草稿').onclick();d.button('旋转').onclick();await d.button('确认装修').onclick();
+    assert.equal(store.size,0);assert.equal(writes,1);
+   }
+   d.button('退出').onclick();assert.equal(dialog(),undefined);
+  }
+ }finally{globalThis.fetch=original}
+});

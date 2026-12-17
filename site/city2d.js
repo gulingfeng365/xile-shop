@@ -3191,7 +3191,7 @@ function editOfficialHome(){
  const current=officialHomeBuild;
  if(!current||current.room!==room||near()!=='home-build-edit'||path.length||document.hidden||
     !sameOfficialHome(current.binding))return;
- const active=()=>officialHomeBuild===current&&current.room===room&&sameOfficialHome(current.binding)&&!document.hidden;
+ const active=()=>officialHomeBuild===current&&current.room===room&&sameOfficialHome(current.binding);
  clearInput();
  current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
   if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
