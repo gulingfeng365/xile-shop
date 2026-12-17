@@ -4489,6 +4489,7 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line,
   arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
+  ...(bus.route===civicFeeder.key?{civicGeometry:civicValidation.compiled(world),boardedPhase:phase}:{}),
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
@@ -4563,12 +4564,14 @@ function updateSilverBus(confirmedPhase=null){
   const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
    (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
-  const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
+  const civic=silverRide.key===civicFeeder.key;
+  const civicLanding=civic?civicValidation.arrived(world,phase,silverRide):null;
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
-  const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
+  const alight=civic?!!civicLanding:!!proof||!silverRide.silverStop&&reachesPhase&&bus?.atStop===silverRide.to;
+  if(civic&&reachesPhase&&!civicLanding){label('暂未核对本次车辆的下车门。');return}
   if(alight){
    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
-   const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
+   const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:civicLanding??proof??standing;
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
    const stopName=silverRide.to;
