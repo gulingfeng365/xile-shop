@@ -189,7 +189,7 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -272,16 +272,28 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip;
   dialog.querySelector('form').hidden=!!trip
  }
- function plan(preferred){
+ function plan(preferred,browsed){
   reset('公共交通');
-  const legList=preferred&&itinerary(from,to,[preferred])||itinerary(from,to);
   const official=!!(enforcePlatforms&&streetBus);
+  // Viewing a specific line does not move the passenger or replace the
+  // computed origin for the next search. A true platform remains usable.
+  if(official&&!browsed){
+   const actual=nearest(...position()),anchored=stops.get(from);
+   if(!anchored||!atTransitStop(anchored,preferred?.mode??anchored.mode??'公交'))from=actual?.name??from;
+  }
+  const shownFrom=browsed?.from??from;
+  const legList=browsed?[browsed]:preferred&&itinerary(shownFrom,to,[preferred])||itinerary(shownFrom,to);
+  const navigateHere=()=>{
+   const destination=stops.get(to);
+   if(!destination||!navigateBusDestination)return;
+   dialog.close();navigateBusDestination(destination);
+  };
   const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l),streetBus.services?.()):null;
   if(official){
    add(panel,'h3','已运行的实车公交');
    note('到对应站牌候车，实车停稳开门后上车。正式票务尚未接通，当前这些班线乘车不扣费。');
    for(const l of presented.operating)btn(panel,l.from+' → '+l.to+' · 看候车点',()=>{
-    from=l.from;to=l.to;plan(l.line);panel.scrollTop=0
+    to=l.to;plan(l.line,l);panel.scrollTop=0
    });
    if(streetBus.localState?.()==='validating')note('正在核验本地公交的实际路面和上下车点，完成后显示实车班次。');
    if(streetBus.localState?.()==='operating')note('本地线路显示的是已通过道路核验的实车班次，以站边候车时间为准。');
@@ -290,7 +302,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(pending)note('本市另有 '+pending+' 条待安排的线路，暂无班车，不接受登车。');
    add(panel,'h3','线路规划');
   }
-  const label=add(panel,'label','从 '+from+' 出发　');
+  const label=add(panel,'label',official?(browsed?'查看线路 · '+browsed.from+' → '+browsed.to+'　':'从当前位置规划　'):'从 '+from+' 出发　');
   const select=add(label,'select','');
   select.setAttribute('aria-label','目的站');
   const search=add(label,'input','');
@@ -300,8 +312,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   function list(){
    for(const g of groups)g.replaceChildren();
    const term=search.value.trim();
-   const local=stops.get(from)?.city??0;
-   for(const [name,stop] of stops)if(name!==from&&(!term||name.includes(term))&&
+   const local=stops.get(shownFrom)?.city??0;
+   for(const [name,stop] of stops)if(name!==shownFrom&&(!term||name.includes(term))&&
     (!national||term||name===to||stop.city==null||stop.city===local||stop.mode||capitals[stop.city]===stop))
     add(groups[(stop.city??-1)+1],'option',name).value=name;
    select.value=to;
@@ -324,7 +336,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     row.dataset.service=operating?'active':throughGate?'station-gate':'planned';row.style.borderColor=line.color;
    }
    if(!presented.first&&!presented.gated.length){
-    note('当前出发站没有已运行的首段；下列是规划，不能购票或乘车。也可从上方查看已运行的站点。');
+    note('这份线路图没有可乘的首段，不能直接购票或乘车。');
+    if(navigateBusDestination&&stops.get(to)?.mode!=='航空')btn(panel,'从当前位置规划到目的站',navigateHere);
     return;
    }
    if(presented.gated.length&&presented.gated.length<legList.length)
@@ -395,8 +408,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(!departureReady()){
     note(boardingIssue());if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,()=>false);
    }else if(!atBoardingPoint(firstLeg)){
-    note('请先前往 '+firstLeg.from+' 站牌；车辆停稳开门后再上车。');
-    offerWalk(firstLeg,()=>false);
+    note('这是线路预览；导航按当前位置重新选择可步行到达的上车点。');
+    if(navigateBusDestination)btn(panel,'从当前位置规划到目的站',navigateHere);
+    else offerWalk(firstLeg,()=>false);
    }else{
     note('步行到站后请在地图候车。班车停稳开门时才会显示上车按钮。');
     btn(panel,'回到地图候车',start).className='primary';
@@ -833,7 +847,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(trip)return;
   if(mode==='shuttle'){dialog.showModal();shuttle(station);return}
   ({selected,paint}=garage());screen.dataset.working='false';
-  const [x,y]=position();from=station?.name||nearest(x,y).name;
+  const [x,y]=position(),here=nearest(x,y)?.name;
+  from=station?.name&&(!enforcePlatforms||atTransitStop(station,mode??station.mode??'公交'))?station.name:here;
   boarding=lines.find(r=>r.mode===mode&&r.path.includes(from))||null;
   if(boarding){
    const idx=boarding.path.indexOf(from);

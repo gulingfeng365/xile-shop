@@ -1,3 +1,4 @@
+import {findFootPath} from './city2d-journey-guide.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
 export function createTrafficClock(){
@@ -77,23 +78,60 @@ export function planSilverTrip({from,destination,stops,modes,maxAccess=750,maxWa
 
 // Route selection may see several surveyed physical services, but still
 // authorizes exactly one driven leg. Remaining walking is a separate plan.
-export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,maxAccess=750,maxWalk=1700}){
+export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,walkingAccess,maxAccess=750,maxWalk=1700}){
  const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!valid(from)||!valid(destination))return {kind:'unavailable'};
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),direct=distance(from,destination);
- let best=null;
+ let best=null;const checked=new Map();
  if(modes?.has('公交'))for(const leg of services??[]){
   if(leg.line?.mode!=='公交'||leg.from===leg.to)continue;
   const a=floorPoint(leg.from),b=floorPoint(leg.to);
   if(!valid(a)||!valid(b))continue;
-  const access=distance(a,from),exit=distance(b,destination),partial=exit>maxAccess;
-  const score=access+exit+(partial?Math.max(36,direct*.1):36);
-  if(access>maxAccess||score>=direct)continue;
-  if(!best||(best.partial&&!partial)||(best.partial===partial&&score<best.score))
-   best={leg,partial,score,exit}
+  const straight=distance(a,from),exit=distance(b,destination),partial=exit>maxAccess;
+  const penalty=exit+(partial?Math.max(36,direct*.1):36);
+  if(straight>maxAccess||straight+penalty>=direct)continue;
+  if(!checked.has(leg.from))checked.set(leg.from,walkingAccess?walkingAccess(from,a,leg.from):straight);
+  const access=checked.get(leg.from),score=access+penalty;
+  if(!Number.isFinite(access)||access<straight-1e-6||access>maxAccess||score>=direct)continue;
+  if(!best||(best.partial&&!partial)||(best.partial===partial&&(access<best.access||access===best.access&&score<best.score)))
+   best={leg,partial,score,exit,access}
  }
  if(!best)return direct<=maxWalk?{kind:'walk'}:{kind:'unavailable'};
  const {leg:{from:begin,to,line},partial,exit}=best;
  return partial?{kind:'bus-partial',from:begin,to,line,remaining:exit,walkCandidate:exit<=maxWalk}:
   {kind:'bus',from:begin,to,line}
+}
+
+export function currentTripPlanner(position,options){
+ const sample=(destination,modes)=>{
+  const raw=position(),from={x:raw?.[0],y:raw?.[1]};
+  return {from,plan:planPhysicalBusTrip({...options(),from,destination,modes})}
+ };
+ const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate]);
+ return {sample,confirm(destination,modes,previous){
+  const fresh=sample(destination,modes);
+  return {...fresh,changed:signature(fresh.plan)!==signature(previous.plan)};
+ }}
+}
+
+// The origin and both terminal connectors must be on real pedestrian
+// ground. Route scoring never considers a claimed position or a street
+// vehicle's x/y to be a station.
+export function walkingConnectionDistance(from,point,{width,walkable}){
+ if(!Number.isFinite(width)||!walkable(from.x,from.y)||!walkable(point.x,point.y))return null;
+ const edge=(a,b,u,v)=>{
+  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));
+  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
+  return true
+ };
+ if(edge(from.x,from.y,point.x,point.y))return Math.hypot(point.x-from.x,point.y-from.y);
+ for(const [cell,maxNodes] of [[10,3800],[4,4400]]){
+  if(cell===4&&Math.hypot(point.x-from.x,point.y-from.y)>420)break;
+  const path=findFootPath([from.x,from.y],[point.x,point.y],{width,cell,maxNodes,passable:walkable,edgePassable:edge});
+  if(!path.length||!edge(...path.at(-1),point.x,point.y))continue;
+  let fromPoint=[from.x,from.y],length=0;
+  for(const p of [...path,[point.x,point.y]]){length+=Math.hypot(fromPoint[0]-p[0],fromPoint[1]-p[1]);fromPoint=p}
+  return length
+ }
+ return null
 }
