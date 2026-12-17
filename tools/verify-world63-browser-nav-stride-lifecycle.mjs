@@ -81,7 +81,11 @@ try{
 
  const el=id=>evalIn('document.getElementById('+JSON.stringify(id)+').click(); true');
  const sample=()=>getMap();
- const choose=await evalIn("(()=>{const q=document.querySelector('#far');if(!Array.from(q.options).some(o=>o.value==='plot-ginkgo-124'))return false;q.value='plot-ginkgo-124';q.dispatchEvent(new Event('change'));return true})()");
+ const choose=await evalIn(`(()=>{
+   document.getElementById('trip').click();document.getElementById('walkTrip').click();
+   const entry=document.querySelector('#destinationShortcuts [data-shortcut="plot-ginkgo-124"]');
+   if(!entry)return false;entry.click();return true
+ })()`);
  assert.equal(choose,true);
  const walk=await until(async()=>{const p=await sample();return p?.guide?.includes('导航中')&&p.bearing&&Math.hypot(p.x-home.x,p.y-home.y)>8&&p},'walk did not start',5000);
  const visibility=hidden=>evalIn(`(()=>{Object.defineProperties(document,{hidden:{configurable:true,value:${hidden}},visibilityState:{configurable:true,value:${JSON.stringify(hidden?'hidden':'visible')}}}); document.dispatchEvent(new Event('visibilitychange'));return true})()`);

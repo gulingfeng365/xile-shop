@@ -26,3 +26,18 @@ export function searchDestinations(entries,query,from,{limit=12}={}){
 export function usableDestination(point,walkable){
  return finite(point)&&walkable(point[0],point[1])?[point[0],point[1]]:null
 }
+
+// Match the national map scale. Small distances stay in metres rather
+// than rounding distinctly placed entrances and stops to 0.0 km.
+export function destinationDistanceLabel(metres){
+ if(!Number.isFinite(metres)||metres<0)return '';
+ if(metres<1)return metres===0?'当前位置':'不足 1 米';
+ return metres<1000?Math.floor(metres)+' 米':(metres/1000).toFixed(metres<10000?2:1)+' 公里'
+}
+export function walkShortcutIds(core,favorites,projects,nearby=[]){
+ return [...new Set([...core,...favorites,...projects,...nearby])].filter(id=>typeof id==='string'&&id.length)
+}
+export function bulkTransitModes(operable){
+ const count=operable.length,all=count>0&&operable.every(Boolean);
+ return {enabled:count>0,all,next:count>0&&!all}
+}
