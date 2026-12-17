@@ -1099,7 +1099,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   effortDisplay.resetTiming();
   if(document.hidden)exert(false);
  });
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
+ function openPersonalJournal(){
+  if(!journal||!data?.me||document.hidden)return false;
+  open();show(3);
+  journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
+ }
+ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,residentAgeTime,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

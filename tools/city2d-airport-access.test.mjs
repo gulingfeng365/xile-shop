@@ -41,7 +41,7 @@ test('owner and readonly packages retain terminal interaction and do not package
   assert.match(map,/atAirportGate:name=>inMetro\(\)&&metro\?\.mode==='航空'&&metro\.name===name&&near\(\)==='service'/);
   assert.match(map,/if\(k\.startsWith\('metro-'\)\)\{subway/);
   assert.match(transit,/规划到站路线/);
-  assert.match(transit,/if\(!confirmed\.length\|\|!boardFromHere\(\)\)/);
+  assert.match(transit,/if\(trip\|\|!confirmed\.length\|\|!boardFromHere\(\)\)/);
   assert.match(transit,/导航到出发站/);
   assert.match(map,/column\(x\)!==station\.i\|\|row\(y\)!==station\.j/);
   assert.match(transit,/if\(!national\|\|q\.mode!=='航空'\)btn\(row,'接驳到'/);

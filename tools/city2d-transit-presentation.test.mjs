@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {officialTransitPresentation,officialFirstGatedRun,canBoardTransitLeg,boardableTransitLegs,itinerary,stops,lines} from '../site/city2d-transit.js';
+import {planSilverTrip} from '../site/city2d-traffic-clock.js';
+const live=l=>l.line?.mode==='公交'&&l.from!==l.to&&[l.from,l.to].every(n=>['银杏路','大学路'].includes(n));
+test('the exact Android screenshot route is entirely planning, while both actual Silver directions are visible',()=>{
+ const l=lines.find(q=>q.name==='杏花北苑 6 路');assert.deepEqual(l.path,['杏花北苑','杏花北苑西南站']);
+ assert.deepEqual(l.path.map(n=>[stops.get(n).i,stops.get(n).j]),[[9403,11617],[9399,11621]]);
+ const p=officialTransitPresentation(itinerary('杏花北苑西南站','银杏路'),live);
+ assert.equal(p.first,null);
+ assert.deepEqual(p.itinerary.map(({leg,operating})=>[leg.line.name,operating]),
+  [['杏花北苑 6 路',false],['杏花北苑社区接驳',false],['喜乐 2 号线',false]]);
+ assert.deepEqual(p.operating.map(l=>[l.from,l.to]),[['银杏路','大学路'],['大学路','银杏路']]);
+ const available=officialTransitPresentation(itinerary('大学路','银杏路'),live);
+ assert.equal(available.wholeTrip,true);assert.equal(available.first.to,'银杏路');
+});
+test('an operating first leg is preserved without inventing or auto-boarding the graph continuation',()=>{
+ const leg=itinerary('银杏路','大学路')[0];
+ const pretend={from:'大学路',to:'湖畔公园',line:{mode:'公交',name:'待接入线路'}};
+ const p=officialTransitPresentation([leg,pretend],live);
+ assert.equal(p.first,leg);assert.equal(p.wholeTrip,false);assert.equal(p.itinerary[1].operating,false);
+});
+test('partial travel gets measurably closer without claiming a guaranteed last-mile path',()=>{
+ const stops=[{x:100,y:0},{x:950,y:0}],from={x:20,y:0};
+ const make=(x,modes)=>planSilverTrip({from,destination:{x,y:0},stops,modes:new Set(modes)});
+ const partial=make(2100,['公交']);
+ assert.deepEqual(partial,{kind:'bus-partial',from:'银杏路',to:'大学路',remaining:1150,walkCandidate:true});
+ assert.equal(make(2700,['公交']).walkCandidate,false);
+ assert.equal(make(2100,['出租车']).kind,'unavailable');
+ assert.equal(make(80,['公交']).kind,'walk');
+});
+test('registered airport and rail retain the same physical gate, without promising a subsequent feeder',()=>{
+ for(const mode of ['高铁','航空']){
+  const line=lines.find(x=>x.mode===mode&&x.path.length>1&&stops.get(x.path[0])?.mode===mode);
+  assert.ok(line,'expected actual registered '+mode+' service');
+  const first={line,from:line.path[0],to:line.path[1]};
+  const later={line:{mode:'公交',path:[first.to,'未知地']},from:first.to,to:'未知地'};
+  const p=officialTransitPresentation([first,later],live);
+  assert.deepEqual(p.gated,[first]);assert.equal(p.first,null);
+  assert.deepEqual(officialFirstGatedRun([{...first,from:'虚构车站'}]),[]);
+  assert.deepEqual(officialFirstGatedRun([{...first,line:{...first.line}}]),[]);
+  assert.equal(canBoardTransitLeg(first,stops.get(first.from),()=>false),false);
+  assert.equal(canBoardTransitLeg(first,stops.get(first.from),(station,requested)=>station.name===first.from&&requested===mode),true);
+  assert.equal(canBoardTransitLeg(first,stops.get(first.to),()=>true),false);
+  if(mode==='航空'){
+   assert.deepEqual(boardableTransitLegs(p.gated,()=>false),[]);
+   assert.deepEqual(boardableTransitLegs(p.gated,n=>n===first.from),[first]);
+  }
+ }
+});

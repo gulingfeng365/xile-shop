@@ -1,8 +1,9 @@
 // The authenticated route derives the owner from the current website session.
 // The game equipment panel and these shop items use different inventories.
 export const officialBackpackURL='/api/world/world63/society/official-backpack';
-export async function fetchOfficialBackpack({fetcher=fetch,signal}={}){
- const r=await fetcher(officialBackpackURL,{cache:'no-store',credentials:'same-origin',signal});
+export async function fetchOfficialBackpack({fetcher=fetch,signal,sku=null}={}){
+ if(sku!==null&&sku!=='notes')throw Error('不支持单件查询。');
+ const r=await fetcher(sku===null?officialBackpackURL:officialBackpackURL+'?sku='+sku,{cache:'no-store',credentials:'same-origin',signal});
  if(!r.ok){
   const e=new Error(r.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。');
   e.status=r.status;throw e
@@ -92,4 +93,31 @@ export function createOfficialBackpackUse({fetcher=fetch,makeId=()=>crypto.rando
    finally{busy=false}
   }
  }
+}
+
+// A website notebook is a non-consumable, read-only ownership projection.
+// No second map item, grant, game balance write or local privilege is created.
+export function createOfficialNotebook({load=()=>fetchOfficialBackpack({sku:'notes'}),identity,eligible}){
+ let holding=null,pending=false,version=0;
+ const current=()=>identity();
+ function validScope(scope){
+  return typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&scope===current()&&eligible();
+ }
+ function reset(){holding=null;version++}
+ async function verify(use=false){
+  if(pending)return false;
+  const id=current();
+  if(!validScope(id)||(use&&holding!==id)){reset();return false}
+  const turn=++version;pending=true;
+  try{
+   const response=await load();
+   if(turn!==version||!validScope(id))return false;
+   const owned=response?.items?.some(row=>row.id==='notes'&&Number.isSafeInteger(row.quantity)&&row.quantity>0);
+   holding=owned?id:null;return owned===true
+  }catch{
+   if(turn===version)holding=null;
+   return false
+  }finally{pending=false}
+ }
+ return {hold:()=>verify(),use:()=>verify(true),current:()=>holding!==null&&validScope(holding),reset}
 }

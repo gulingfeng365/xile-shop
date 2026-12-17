@@ -1,3 +1,4 @@
+import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
 import {aircraft,flightPlan,pilot} from './city2d-aviation.js';
@@ -56,6 +57,33 @@ for(const {name,i,j,city} of wards){
   const bus={mode:'公交',name:name+' '+k+' 路',city,seconds:3,color:'#25836c',path:[name,label]};
   stops.set(label,stop);lines.push(bus);occupied.set(key,stop);feeds.set(label,bus)
  }
+}
+// A graph edge is no evidence that a vehicle and its doors are connected.
+// Dedicated station modes retain their existing hall/platform/boarding gate.
+// This says nothing about a connection onto a second service.
+export function officialFirstGatedRun(legs){
+ const lead=legs?.[0],mode=lead?.line?.mode;
+ if(!['高铁','航空','地铁','有轨电车'].includes(mode)||!stops.has(lead.from)||!stops.has(lead.to)||
+    !lines.includes(lead.line)||!lead.line.path.includes(lead.from)||!lead.line.path.includes(lead.to))return [];
+ if(['高铁','航空'].includes(mode)&&stops.get(lead.from).mode!==mode)return [];
+ const retained=[lead];
+ for(const next of legs.slice(1)){
+  const previous=retained.at(-1);
+  if(mode==='航空'||transfersAtArrival(previous,next))break;
+  retained.push(next);
+ }
+ return retained;
+}
+export function officialTransitPresentation(legs,serves){
+ const operating=silverBusStops.flatMap((from,i)=>{
+  const to=silverBusStops[1-i],line=lines.find(l=>l.name==='银杏 1 路'),leg={line,from,to};
+  return line&&serves(leg)?[leg]:[];
+ });
+ const itinerary=(legs??[]).map(leg=>({leg,operating:serves(leg)}));
+ const first=itinerary[0]?.operating?itinerary[0].leg:null;
+ // The only current adapter can start an individual physical bus leg.
+ // A second leg is never auto-connected merely because a station name matches.
+ return {operating,itinerary,first,gated:officialFirstGatedRun(legs),wholeTrip:!!first&&itinerary.length===1};
 }
 export function nearest(x,y){
  const here=occupied.get(column(x)+','+row(y));
@@ -231,6 +259,16 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  function plan(preferred){
   reset('公共交通');
   const legList=preferred&&itinerary(from,to,[preferred])||itinerary(from,to);
+  const official=!!(enforcePlatforms&&streetBus);
+  const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l)):null;
+  if(official){
+   add(panel,'h3','已运行的实车公交');
+   note('到对应站牌候车。实车停稳开门后上车；不支持提前售票。');
+   for(const l of presented.operating)btn(panel,l.from+' → '+l.to+' · 看候车点',()=>{
+    from=l.from;to=l.to;plan(l.line);panel.scrollTop=0
+   });
+   add(panel,'h3','线路规划');
+  }
   const label=add(panel,'label','从 '+from+' 出发　');
   const select=add(label,'select','');
   select.setAttribute('aria-label','目的站');
@@ -255,21 +293,41 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(!legList?.length){note('暂无可用路线，请选择其他目的站。');return}
   const first=legList[0].line;
   draw(first.mode,first.color);
-  let prev;
-  for(const {line,from:start,to:end} of legList){
-   if(prev!==line){
-    const row=add(panel,'div',(prev?'换乘 ':'')+line.mode+' · '+line.name+'　'+start);
-    row.style.borderColor=line.color;prev=line
+  if(official){
+   for(const {leg,operating} of presented.itinerary){
+    const {line,from:start,to:end}=leg;
+    const throughGate=presented.gated.includes(leg);
+    const label=operating?'实车运行 · 到站候车':throughGate?'按原站内流程核对上车条件':
+     ['公交','大巴','城际'].includes(line.mode)?'规划中 · 无可搭乘实车':'规划中 · 本方案未接通换乘';
+    const row=add(panel,'div',line.mode+' · '+line.name+'　'+start+' → '+end+'　'+label);
+    row.dataset.service=operating?'active':throughGate?'station-gate':'planned';row.style.borderColor=line.color;
    }
-   panel.lastChild.append(' → '+end)
+   if(!presented.first&&!presented.gated.length){
+    note('当前出发站没有已运行的首段；下列是规划，不能购票或乘车。也可从上方查看已运行的站点。');
+    return;
+   }
+   if(presented.gated.length&&presented.gated.length<legList.length)
+    note('本次只按原站内流程办理至 '+presented.gated.at(-1).to+'；后续换乘未接通。');
+   else if(presented.first&&!presented.wholeTrip)
+    note('实车只到 '+presented.first.to+'；剩余路段没有可乘实车，到站后可另查步行。');
+  }else{
+   let prev;
+   for(const {line,from:start,to:end} of legList){
+    if(prev!==line){
+     const row=add(panel,'div',(prev?'换乘 ':'')+line.mode+' · '+line.name+'　'+start);
+     row.style.borderColor=line.color;prev=line
+    }
+    panel.lastChild.append(' → '+end)
+   }
   }
-  const available=boardableTransitLegs(legList,atAirportGate);
+  const departureLegs=presented?.gated.length?presented.gated:legList;
+  const available=boardableTransitLegs(departureLegs,atAirportGate);
   const firstLeg=legList[0],origin=originOf(firstLeg);
   const destination=stops.get(to);
   const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
    airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
   const board=()=>{
-   const confirmed=boardableTransitLegs(legList,atAirportGate);
+   const confirmed=boardableTransitLegs(departureLegs,atAirportGate);
    if(trip||!confirmed.length||!boardFromHere())return false;
    trip=confirmed.slice();ride();return !!trip;
   };
@@ -304,10 +362,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     destination?.mode!=='航空'&&!legList.some(l=>l.line.mode==='航空')});
    else if(available.length&&origin&&guideToTransitStop)btn(panel,'导航到出发站',()=>{dialog.close();guideToTransitStop(origin,mode)});
   }else{
-   const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir;
+   const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport?'先乘车到机场':'上车出发',()=>{
+   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
    }).className='primary';
   }

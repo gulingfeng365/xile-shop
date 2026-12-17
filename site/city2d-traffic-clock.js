@@ -65,8 +65,12 @@ export function planSilverTrip({from,destination,stops,modes,maxAccess=750,maxWa
   const b=stops[1-i];
   if(!valid(a)||!valid(b))return null;
   return {i,access:distance(a,from),exit:distance(b,destination)};
- }).filter(a=>a&&a.access<=maxAccess&&a.exit<=maxAccess&&a.access+a.exit+36<direct)
+ }).filter(a=>a&&a.access<=maxAccess&&a.access+a.exit+(a.exit>maxAccess?Math.max(36,direct*.1):36)<direct)
  .sort((a,b)=>a.access+a.exit-b.access-b.exit)[0];
- if(modes?.has('公交')&&departure)return {kind:'bus',from:silverBusStops[departure.i],to:silverBusStops[1-departure.i]};
+ if(modes?.has('公交')&&departure){
+  const endpoints={from:silverBusStops[departure.i],to:silverBusStops[1-departure.i]};
+  if(departure.exit<=maxAccess)return {kind:'bus',...endpoints};
+  return {kind:'bus-partial',...endpoints,remaining:departure.exit,walkCandidate:departure.exit<=maxWalk};
+ }
  return direct<=maxWalk?{kind:'walk'}:{kind:'unavailable'};
 }

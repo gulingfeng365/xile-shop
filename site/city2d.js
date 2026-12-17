@@ -3286,7 +3286,12 @@ busHud.id='silverBusHud';busHud.hidden=true;
 const busCaption=document.createElement('span');busCaption.setAttribute('aria-live','polite');
 const busBoard=button('上车',()=>enterSilverBus());
 const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
-busHud.append(busCaption,busBoard,busCancel);
+const busLastWalk=button('查找剩余步行路线',()=>{
+ if(autoTrip?.state!=='paused-at-stop')return;
+ autoTrip.state='last';busHud.hidden=true;busLastWalk.hidden=true;
+ startAutoWalk(autoTrip.destination);
+});busLastWalk.hidden=true;
+busHud.append(busCaption,busBoard,busLastWalk,busCancel);
 worldViewport.append(busHud);
 function silverPoints(){
  if(silverPlatforms)return silverPlatforms;
@@ -3329,7 +3334,16 @@ function updateSilverBus(){
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;
    stop();destinations();refresh();
-   if(autoTrip?.state==='ride'){autoTrip.state='last';startAutoWalk(autoTrip.destination)}
+   if(autoTrip?.state==='ride'){
+    if(autoTrip.partial){
+     autoTrip.state='paused-at-stop';
+     const remaining=Math.max(1,Math.round(kilometres(Math.hypot(x-autoTrip.destination.x,y-autoTrip.destination.y))*1000));
+     busHud.hidden=false;busCancel.hidden=false;
+     busLastWalk.hidden=!autoTrip.walkCandidate;
+     const text='公共交通已到最后一站 · 离 '+autoTrip.destination.name+' 约 '+remaining+' 米（直线）';
+     label(autoTrip.walkCandidate?text+'，可查步行路线。':text+'，未确认可走的步行路线。');
+    }else{autoTrip.state='last';startAutoWalk(autoTrip.destination)}
+   }
    rememberStreetView(true);return;
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
@@ -3354,7 +3368,7 @@ const silverService={
  serves:leg=>leg.from!==leg.to&&silverBusStops.includes(leg.from)&&silverBusStops.includes(leg.to),
  wait(leg){
   if(!this.serves(leg)||silverRide||!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交'))return false;
-  busWait=leg;busHud.hidden=false;updateSilverBus();return true;
+  busWait=leg;busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
  }
 };
 let autoTrip=null;
@@ -3406,8 +3420,10 @@ function offerAutomaticTrip(name,px,py){
  if(plan.kind==='unavailable'){
   tell('所选交通方式暂无可走的正式路线。可另选步行、指方向或自驾。');return;
  }
- const bus=plan.kind==='bus';
- tripSummary.textContent=bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上银杏路公交 → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。';
+ const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
+ const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
+ tripSummary.textContent=partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
+  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上银杏路公交 → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。';
  tripConfirm.onclick=()=>{
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
@@ -3416,7 +3432,7 @@ function offerAutomaticTrip(name,px,py){
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
-  autoTrip={state:'approach',destination,leg:{from:plan.from,to:plan.to,line:{name:'银杏路公交',mode:'公交'}}};
+  autoTrip={state:'approach',destination,partial,walkCandidate:plan.walkCandidate,leg:{from:plan.from,to:plan.to,line:{name:'银杏路公交',mode:'公交'}}};
   startAutoWalk({name:plan.from,...platform});
  };
  tripApproval.showModal();
@@ -3941,6 +3957,8 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  official:world63OwnerPlay,
  officialIdentity:()=>society?.visualReturnScope(),
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
+ notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
+ openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());
