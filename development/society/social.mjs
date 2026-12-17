@@ -1,3 +1,4 @@
+import {loanOps,exchangeItemLoan} from './item-loans.mjs';
 // Explicit invitations, independent of who makes a decision. Pass only
 // server-resolved participants. Neither side can choose the other's reply.
 import {localDay,hobbies} from '../../site/city2d-leisure.js';
@@ -89,8 +90,17 @@ function gift(s,p,target,source,a,spot,other,check){
  return op==='giftAccept'?'收到'+name:withdraw?'已撤回礼物邀请':'已婉拒礼物';
 }
 export function peerExchange(s,p,a,spot,peers,check,person,source){
+ if(a.op==='loanInspect'){
+  check(p.loanCustody&&p.loanCustody.key===a.key&&industries[p.loanCustody.item],'没有这件借物');
+  return '暂借保管：'+industries[p.loanCustody.item].product+'。未转为背包资产，可当面归还。';
+ }
  const other=spot&&peers.find(q=>q.alias===a.alias);
  check(other&&spot.alias,'请在对方身旁步行发出邀约');
+ if(loanOps.includes(a.op)){
+  const target=s.people[other.actor]??=person();
+  check(available(p,s.now)&&available(target,s.now)&&Math.hypot(spot.x-other.x,spot.y-other.y)<=155,'双方需要在场并靠近');
+  return exchangeItemLoan(s,p,target,source,other,spot.alias,a,check);
+ }
  if(['giftOffer','giftAccept','giftDecline','giftWithdraw'].includes(a.op)){
   const target=s.people[other.actor]??=person();
   return gift(s,p,target,source,a,spot,other,check)

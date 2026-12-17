@@ -3119,6 +3119,18 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
     if(count>0&&counters[item])offer('赠送一份'+counters[item][1],'giftOffer',{item});
    }
   }
+  if(selected?.peer&&group==='kind'&&data.itemLoans){
+   const alias=selected.alias,{incoming,outgoing,borrowed,lent,available}=data.itemLoans;
+   const add=(label,op,args={})=>actions.push({label,command:{type:'social',op,alias,...args}});
+   if(incoming?.alias===alias){
+    add('同意暂借保管'+counters[incoming.item][1],'loanAccept',{key:incoming.key});
+    add('婉拒借物','loanDecline',{key:incoming.key});
+   }
+   if(outgoing?.alias===alias)add('撤回借物邀请','loanWithdraw',{key:outgoing.key});
+   if(borrowed?.alias===alias)add('归还'+counters[borrowed.item][1],'loanReturn',{key:borrowed.key});
+   if(!outgoing&&!lent)for(const item of available)if(counters[item])
+    add('暂借一份'+counters[item][1]+'给对方','loanOffer',{item});
+  }
   if(selected?.peer&&group==='language'){
    const alias=selected.alias,link=data.me.social?.[alias];
    const offer=(label,op,index)=>actions.push({label,command:{type:'social',op,index,alias,until:link?.until}});

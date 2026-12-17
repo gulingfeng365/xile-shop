@@ -509,7 +509,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const r=card('街摊 '+q.number+' · '+industries[q.item].product,'走到摊位旁交易 · 余 '+q.left+' 份');
      button(r,'当面买一份 · '+q.price+' 元',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
     }
-    if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
+    if(data.itemLoans?.borrowed){
+    const q=data.itemLoans.borrowed,box=card('临时借用 · '+industries[q.item].product,'这件物品不属于你的可出售库存，结束后请当面归还。');
+    action(box,'查看借物','social',{op:'loanInspect',key:q.key});
+   }
+   if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
+   if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
    if(me.lease?.until>data.tick){
