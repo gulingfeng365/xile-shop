@@ -2045,6 +2045,34 @@
       ],
       "issues": "后端通话尚未支持逐 SIM 入线和计费，未开启副卡语音或线上话务。",
       "next": "仅候选；保留现有正式状态。"
+    },
+    {
+      "id": "FREEDOM-SHARK-KEPT-APPOINTMENT-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "SHARK",
+      "owner": "内部关系子代理 / SHARK 隔离复验",
+      "priority": "P0",
+      "type": "多维关系与长期记忆",
+      "userRequirement": "行为产生真实长期社会反馈，保留 NPC 自主决定和存档；不碰建筑、生产。",
+      "goal": "真实守约改善同一 NPC 对玩家的可靠性，并影响下次真实活动邀约",
+      "scope": "既有世界事件和私有关系，原活动邀请；没有新增强制剧情或公开评分。",
+      "dependencies": [
+        "FREEDOM-SHARK"
+      ],
+      "provides": [],
+      "created": "2026-12-17T06:29:41.768Z",
+      "state": "已验收",
+      "delivery": "内部子代理实际接收并提交，主代理按提交独立运行；未直送其他 Codex。",
+      "commit": "57f3e44bb8581a4ef7aa36dc219c7f65b0aa0e29",
+      "pr": null,
+      "branch": "team/freedom-kept-appointment-v1",
+      "acceptance": "独立认证回归 14/14：真实赴约与信任同事务，定向影响原邀请可选窗口；取消、提前到场、不在场、重放或忙碌不当作新履约。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/57f3e44bb8581a4ef7aa36dc219c7f65b0aa0e29",
+        "独立认证回归 14/14：真实赴约与信任同事务，定向影响原邀请可选窗口；取消、提前到场、不在场、重放或忙碌不当作新履约。"
+      ],
+      "issues": "认证业务和数据库已验，未独立做浏览器截图；候选状态，未部署。",
+      "next": "保留继承链供下一个隔离工作使用。"
     }
   ],
   "programmes": {
