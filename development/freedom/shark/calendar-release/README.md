@@ -1,0 +1,5 @@
+# Calendar display release • 1995 edition
+
+`patched.mjs` matches deployed transit Worker version `884cea37-85af-40d4-8fef-ce251c60bca7`; the old version remains the rollback point `824480bf-52f4-4c5c-ae07-c27cea690545`. Product: live `/transit` and `/api/world/clock`; no 63-city or 3D release is implied. The clock and transport statements are unchanged; the server reads configurable `GAME_CALENDAR_ERA` binding. Do not treat `calendar.json` as an authoritative clock or reset a production timer. It is the fixture for the approved paused anchor at this release.
+
+Run `node verify.mjs` with a local, verbatim pre-release `prior.mjs` (original rollback content SHA256 `a10b524c37edb7b8a429f9b6e62e8b14db16804ac9b6210cd8aa0d24e3c0c9db`). For browser proof run the fixture with `BROWSER_PORT` and point `CITY_URL` to loopback; never use a live account. Both fixture browser sizes passed. Public HTTP later confirmed 1995, original worldMs, paused and rate 0. A direct Playwright connection in the sandbox could not reach the live Cloudflare endpoint; no claim of live browser QA.
