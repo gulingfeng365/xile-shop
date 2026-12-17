@@ -142,3 +142,7 @@
 ## 12:46 接续 · 预约归档后仍在联系人面板可见
 
 [候选 `c76ba5c`](https://github.com/gulingfeng365/xile-shop/commit/c76ba5c3b98105480fb0974c1f5a620adcec12b6)（`integration/xl-freedom-appointment-archive`）。原联系人最近五条优先取热流，必要时补同一账号、同一存档进度内的冷记录，只查询已赴约/取消；归档前预约仍可作为后续结果的显式父事件。隔离端到端验证真实认证约见→先归档→到点在场赴约→二次归档→关闭并重开文件库→本人看到一条、另一会话看不到、重放不重复，并验证源事件关联。定向回归 9/9，三份远端文件一致。不自动模拟赴约、不扩成完整履历，未做全国路线/浏览器/生产或正式集成，不动建筑。
+
+## 12:52 接续 · 挂单真实桌面浏览器与触屏仿真通过
+
+[候选 `963f09e`](https://github.com/gulingfeng365/xile-shop/commit/963f09e3732416ca53a66ec174de91a24d4b25ab)（`integration/xl-freedom-resale-ui`）。用 Playwright 登记的相同版本 [Chrome Headless Shell 151.0.7922.34](https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip) 补齐原机器缺失的可执行文件；压缩包通过 CRC。原脚本在地图模块装好点击处理前按入口，还找旧标题；现在等实际面板接好并定位现有「玩家挂单」。隔离 SQLite 与托管预览中，桌面 1240×820 和触屏仿真 390×844 各两独立会话：从 /life 进入银杏路，购买营养餐、挂 125、另一会话购买，刷新仍只有一件、挂单已消失、买家扣 125、卖家收 125，未见页面 JS 异常。四张截图保存在用户私有文件库，压缩包 SHA256 `914edc9b857aad5e574d603e359438d0d97c691b1380ddd6c5223668566a639b`。本项是浏览器仿真，不是手机真机或全国场景；不改变游戏业务代码，不等于官网上线。测试进程均已退出。
