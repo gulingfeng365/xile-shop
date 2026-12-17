@@ -34,3 +34,9 @@ export function registeredParkedLocations({limit=32}={}){
   drop:(scope,key)=>{if(current(scope))parked.delete(key)}
  };
 }
+
+// Never present an active title as available at the wrong city's counter.
+export function activeCounterTitle(counter,snapshot,mayDrive){
+ const title=activeDepotTitle(snapshot,mayDrive);
+ return counter&&title?.city===counter.city?title:null
+}

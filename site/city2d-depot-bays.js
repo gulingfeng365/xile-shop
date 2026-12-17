@@ -178,3 +178,15 @@ export function chooseRegisteredDepotBay(world,vehicle,{authored=[],reserved=[]}
  }
  return {ok:false,reason:'no-verified-bay'}
 }
+
+// Resolve the existing freight station's pedestrian threshold and its
+// verified apron. A menu cannot create either point.
+export function freightPickupCounter(world,id){
+ if(typeof id!=='string'||!/^district-(0|[1-9][0-9]?)-8$/.test(id)||!world?.at)return null;
+ const city=Number(id.split('-')[1]);
+ if(!validCity(city))return null;
+ const {i,j,name}=address(city,8),tile=world.at(i*width,originY(j));
+ const entry=tile?.stops?.[id],apron=entry&&freightApron(world,city);
+ if(!apron||![entry[0],entry[1]].every(Number.isFinite)||blocker('street',entry[0],entry[1],world,true))return null;
+ return {id,city,name:name+' · 提车办事点',point:[entry[0],entry[1]],apron};
+}

@@ -22,8 +22,8 @@ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-b
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
-import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
+import {activeCounterTitle,activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
+import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
@@ -405,6 +405,7 @@ function refresh(){
   if(job&&k===job.id&&!indoor())action.textContent='交付委托';
   else if(k&&world63OwnerPlay&&!indoor()&&world.venues.get(k)?.closed&&
    shopDoorNotice(world.venues.get(k),k,companyList))action.textContent='查看店门告示';
+  else if(k&&world63OwnerPlay&&!indoor()&&freightPickupCounter(world,k))action.textContent='查看提车办事点';
   streetInspectionAction(action,k);
   if(car){
     action.disabled=false;action.textContent='停车下车';
@@ -683,6 +684,38 @@ function showClosedShopNotice(id){
  }
  modal.showModal();return true;
 }
+function showFreightPickupCounter(id){
+ const scope=society?.visualReturnScope();
+ const current=()=>!document.hidden&&scope&&scope===society?.visualReturnScope()&&society?.live()===true&&
+  !society.sessionRejected()&&canPlanAtFeet()&&!coastRide&&!trainRide&&near()===id?freightPickupCounter(world,id):null;
+ const counter=current();
+ if(!counter)return false;
+ const title=()=>activeCounterTitle(counter,society?.tradeSnapshot(),i=>society.canDrive(i));
+ const body=$('body'),choices=$('rides'),vehicle=title();
+ $('title').textContent=counter.name;
+ $('visit').hidden=true;choices.replaceChildren();
+ body.textContent='这是已登记营运车辆的提车办事点，不提供试驾车辆，也不是公共收费停车场。';
+ if(vehicle){
+  body.append(' 你的可提车型：'+cars[vehicle.model][0]+'。须步行到实际车门才能上车。');
+  choices.append(button('定位我的车辆',()=>{
+   const live=current(),verified=live&&title();
+   if(!verified||verified.key!==vehicle.key){
+    body.textContent='车辆资格、现场位置或角色已变更，请重新到办事点核对。';choices.replaceChildren();return
+   }
+   modal.close();markRegisteredPickup(verified.model)
+  }))
+ }else body.append(' 当前没有能在本城提取的本人车辆。');
+ choices.append(button('查看本城车行报价',()=>{
+  if(!current()){body.textContent='请先回到办事点。';return}
+  modal.close();society.open(counter.city,8,undefined,9)
+ }));
+ choices.append(button('进入货运站',()=>{
+  const lot=current()&&world.venues.get(id);
+  if(!lot||lot.site||lot.closed){body.textContent='货运站现在不可进入。';return}
+  modal.close();enterFloor(lot,1);refresh()
+ }));
+ stop();clearInput();modal.showModal();return true
+}
 function nearbyAssembly(){
  if(indoor()||car||cab)return;
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
@@ -731,6 +764,7 @@ function interact(preferStall=false){
     return
   }
   if(!indoor()&&finishJob(k))return;
+  if(!indoor()&&world63OwnerPlay&&!world.venues.get(k)?.closed&&showFreightPickupCounter(k))return;
   if(inDetention()){
    const law=society.tradeSnapshot().me.armory.case;
    if(k==='service'){
@@ -4809,6 +4843,10 @@ function destinationEntries(){
   for(const [sector,product] of products.entries()){
    const q={...address(city,sector),city};
    place(q,name+' · 地图中的'+product.place,sector===10?[name+'菜市场']:[]);
+   if(sector===8)rows.push({key:'pickup:'+q.id,name:q.name+' · 提车办事点',
+    near:[q.i*width+420,originY(q.j)+360],detail:'货运站 · 营运车辆交付',city,
+    aliases:[name+'提车点','营运车辆提车','提车点','提车办事点'],
+    point:()=>freightPickupCounter(world,q.id)?.point});
   }
  }
  for(const firm of society?.tradeSnapshot()?.firms??[]){
