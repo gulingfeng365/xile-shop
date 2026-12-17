@@ -457,6 +457,29 @@ const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back[0],trees,treeS
 let yaw=0,faces=[];
 const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
+let closeViewTools=()=>{};
+if(world63OwnerPlay){
+ const viewToggle=document.createElement('button');viewToggle.id='viewToolsToggle';viewToggle.type='button';
+ viewToggle.textContent='视角';viewToggle.setAttribute('aria-label','地图视角设置');
+ viewToggle.setAttribute('aria-controls','zoom orbit eyeToggle');viewToggle.setAttribute('aria-expanded','false');
+ $('zoom').before(viewToggle);
+ const expanded=()=>worldViewport.hasAttribute('data-view-tools-open');
+ const set=(open,focus=false)=>{
+  worldViewport.toggleAttribute('data-view-tools-open',open);
+  viewToggle.setAttribute('aria-expanded',String(open));
+  if(focus&&viewToggle.getClientRects().length)viewToggle.focus({preventScroll:true});
+ };
+ closeViewTools=()=>set(false);
+ viewToggle.onclick=()=>set(!expanded());
+ document.addEventListener('pointerdown',e=>{
+  if(expanded()&&!e.target.closest?.('#viewToolsToggle,#zoom,#orbit,#eyeToggle'))closeViewTools()
+ },true);
+ addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&expanded()&&viewToggle.getClientRects().length&&!document.querySelector('dialog:modal')){
+   e.preventDefault();e.stopImmediatePropagation();set(false,true);
+  }
+ },true);
+}
 let eyeTicket=0;
 function closePerspective(){
  eyeTicket++;
@@ -486,7 +509,7 @@ eyeToggle.onclick=async()=>{
   }});
   eye.hidden=false;
   eyeToggle.textContent='俯视地图';eyeToggle.setAttribute('aria-pressed','true');
-  worldViewport.classList.add('eye-level');lastPaint='';
+  closeViewTools();worldViewport.classList.add('eye-level');lastPaint='';
  }catch{
   closePerspective();tell('当前浏览器无法开启全屏。');
  }

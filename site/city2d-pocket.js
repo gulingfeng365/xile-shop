@@ -120,31 +120,34 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function loanArt(index){
   const art=document.createElement('canvas');
-  art.width=112;art.height=96;art.setAttribute('aria-hidden','true');
+  art.className='cabinetThumbnail';art.width=112;art.height=96;art.setAttribute('aria-hidden','true');
   const c=art.getContext('2d');c.translate(5,101);c.scale(3.8,3.8);
   parcel(c,index);return art
  }
- function catalogue(data,close=()=>sheet.close()){
+ function catalogue(data,close=()=>sheet.close(),variant='kit'){
   const details=document.createElement('details'),summary=document.createElement('summary');
   const city=document.createElement('select'),shelf=document.createElement('section');
-  details.id='kitCatalogue';
+  details.id=variant==='map'?'mapKitCatalogue':'kitCatalogue';
+  details.className='kitCatalogue';
   summary.textContent='查看各地物品柜 · 12 类物品';
   city.setAttribute('aria-label','领用城市');
   towns.forEach((name,i)=>city.add(new Option(name,String(i))));
   city.value=String(data.me.carried?Math.floor(data.me.carried.firm/12):homeCity());
   const note=document.createElement('small');
-  note.textContent='选择物品直达单位门口，进楼后到柜台领用或归还。';
+  note.textContent=official?'选物品可规划到对应单位，到柜台后再领用或归还。':'选择物品直达单位门口，进楼后到柜台领用或归还。';
   details.append(summary,city,note,shelf);
   function populate(){
    shelf.replaceChildren();
    const index=Number(city.value);
+   if(city.selectedIndex<0){const empty=document.createElement('p');empty.textContent='暂无可查看的物品柜。';shelf.append(empty);return}
    counters.forEach(([,name],i)=>{
-    const f=data.firms[index*12+i],b=document.createElement('button');
+    const f=data.firms?.[index*12+i],b=document.createElement('button');
     const title=document.createElement('span'),stock=document.createElement('small');
     b.type='button';title.textContent=name;
-    stock.textContent=industries[i].place+' · '+(!f.open||f.sealed?'停业':'余 '+(f.onShelf??4));
+    stock.textContent=industries[i].place+' · '+(!f?'暂未登记':!f.open||f.sealed?'停业':'余 '+(f.onShelf??4));
+    b.disabled=!f;
     title.append(stock);b.append(loanArt(i),title);
-    b.onclick=()=>{close();travel(index,i)};
+    b.onclick=()=>{if(!f)return;close();travel(index,i)};
     shelf.append(b)
    })
   }
@@ -227,6 +230,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  for(const b of byId('kitNav').querySelectorAll('[data-jump]'))b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
 
  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
+ const closeForm=dialog.querySelector(':scope > form'),heading=dialog.querySelector(':scope > h2');
+ if(closeForm&&heading){
+  const header=document.createElement('header');header.className='inventoryHeading';
+  closeForm.before(header);header.append(heading,closeForm);
+ }
  const list=dialog.querySelector('section'),snap=byId('photo');
  const notebookKey='owned-notebook';
  const notebook=official?createOfficialNotebook({identity:officialIdentity,
@@ -381,7 +389,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
   if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
   if(canManage){
-   if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close()))
+   if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close(),'map'))
   }else publicKit.replaceChildren();
   dialog.querySelector('.supplies')?.remove();
   if(localEnabled)supplies(dialog)
