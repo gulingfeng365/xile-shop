@@ -366,7 +366,12 @@ export function compiledPhysicalBusAt(t,route){
   footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8}
 }
 
-export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+export function apricotBusAt(t,route){
+ const bus=route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+ // The existing single route actor has a stable body. Cycle and origin
+ // distinguish its separate departures. Neither is a server seat receipt.
+ return bus?{...bus,vehicleId:bus.route,groundRevision:'apricot-six-right-berths-v1'}:null
+}
 
 // The next boarding opportunity is computed from the same phase as the
 // vehicle. End-of-dwell is exclusive; being visible is not being boardable.

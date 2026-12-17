@@ -4546,7 +4546,6 @@ function updateSilverBus(confirmedPhase=null){
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
   const phase=confirmedPhase??society?.trafficTime();
-  const bus=silverTraffic(silverRide.key,phase);
   busCancel.hidden=true;busBoard.hidden=true;
   const identity=busSeatScope(silverRide.scope,society?.visualReturnScope(),society?.sessionRejected());
   if(silverRide.scopeChanged||identity==='changed'){
@@ -4559,13 +4558,17 @@ function updateSilverBus(confirmedPhase=null){
   }
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
-  const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
-   (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
+  const apricot=silverRide.key===apricotBus.key;
+  const continued=apricot?apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase):null;
+  if(apricot&&!continued){label('暂时无法核对原乘车辆，保留当前乘车位置。');return}
+  const bus=apricot?continued.vehicle:silverTraffic(silverRide.key,phase);
+  const proof=apricot?continued.curb:(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+   apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
-  const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
+  const alight=apricot?continued.state==='arrived':
+   !!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
   if(alight){
    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
    const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
