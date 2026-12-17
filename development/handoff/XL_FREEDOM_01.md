@@ -146,3 +146,7 @@
 ## 12:52 接续 · 挂单真实桌面浏览器与触屏仿真通过
 
 [候选 `963f09e`](https://github.com/gulingfeng365/xile-shop/commit/963f09e3732416ca53a66ec174de91a24d4b25ab)（`integration/xl-freedom-resale-ui`）。用 Playwright 登记的相同版本 [Chrome Headless Shell 151.0.7922.34](https://storage.googleapis.com/chrome-for-testing-public/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip) 补齐原机器缺失的可执行文件；压缩包通过 CRC。原脚本在地图模块装好点击处理前按入口，还找旧标题；现在等实际面板接好并定位现有「玩家挂单」。隔离 SQLite 与托管预览中，桌面 1240×820 和触屏仿真 390×844 各两独立会话：从 /life 进入银杏路，购买营养餐、挂 125、另一会话购买，刷新仍只有一件、挂单已消失、买家扣 125、卖家收 125，未见页面 JS 异常。四张截图保存在用户私有文件库，压缩包 SHA256 `914edc9b857aad5e574d603e359438d0d97c691b1380ddd6c5223668566a639b`。本项是浏览器仿真，不是手机真机或全国场景；不改变游戏业务代码，不等于官网上线。测试进程均已退出。
+
+## 12:53 接续 · 活动主题由桌面发出、触屏加入并保留在相册
+
+[候选 `320ac6f`](https://github.com/gulingfeng365/xile-shop/commit/320ac6fc5c3d18aa0212d0e3dc931cd599edb987)（`integration/xl-freedom-leisure-ui`）沿用上轮同一 Chrome Headless Shell 及独立预览：桌面在写生主题中选「屋檐下的猫」，触屏玩家看到同一邀请标题并加入；两套会话收到的实际项目一致；桌面刷新后相册仍有同一主题，触屏随后可与街坊活动并重开日记。没有 JS 异常。三张截图保存至用户私有文件库，ZIP SHA256 `07c9f05bb019dc0010ef494951fd18b760071c43cdeed1e67f3e0f49a8ea5dbd`。复用现有浏览器脚本，通过后远端校验一致；这轮是银杏路桌面与触屏仿真，不是手机真机或生产；未改建筑、未部署，托管预览已退出。
