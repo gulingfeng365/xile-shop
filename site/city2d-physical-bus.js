@@ -22,7 +22,7 @@ export const apricotBus={
   [[9398,11621,W,N],[9398,11616,N,E],[9404,11616,E,S],[9404,11617,S,W]]
  ]
 };
-function compiler(world,spec){
+export function compilePhysicalBus(world,spec){
  const tile=(i,j)=>world.at(i*width,originY(j));
  const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
  const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
@@ -97,9 +97,9 @@ function compiler(world,spec){
  if(stations.some(s=>!s))return null;
  const legs=spec.turns.map((steps,k)=>compile(stations[k],stations[1-k],steps));
  if(legs.some(q=>!q))return null;
- return {key:spec.key,stations,legs,cycleMs:dwell*2+legs[0].travel+legs[1].travel}
+ return {key:spec.key,name:spec.name,color:spec.color,stations,legs,cycleMs:dwell*2+legs[0].travel+legs[1].travel}
 }
-export const compileApricotBus=world=>compiler(world,apricotBus);
+export const compileApricotBus=world=>compilePhysicalBus(world,apricotBus);
 
 function runPose(leg,t){
  const poses=leg.poses;
@@ -115,15 +115,17 @@ function runPose(leg,t){
   angle:a.angle+angleDelta(a.angle,b.angle)*f,length:a.length+(b.length-a.length)*f}
 }
 
-export function apricotBusAt(t,route){
- if(!Number.isFinite(t)||t<0||route?.key!==apricotBus.key)return null;
+export function compiledPhysicalBusAt(t,route){
+ if(!Number.isFinite(t)||t<0||!route?.key||!Array.isArray(route.stations)||route.legs?.length!==2||!Number.isFinite(route.cycleMs)||route.cycleMs<=0)return null;
  const cycle=Math.floor(t/route.cycleMs);
  const phase=t-cycle*route.cycleMs;
  const from=phase<dwell+route.legs[0].travel?0:1,to=1-from;
  const q=phase-(from?dwell+route.legs[0].travel:0),stopped=q<dwell;
  const station=route.stations[from],pose=stopped?route.legs[from].poses[0]:runPose(route.legs[from],q-dwell);
- return {route:route.key,name:apricotBus.name,cycle,x:pose.x,y:pose.y,angle:pose.angle,bus:true,
-  color:apricotBus.color,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
+ return {route:route.key,name:route.name,cycle,x:pose.x,y:pose.y,angle:pose.angle,bus:true,
+  color:route.color,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
   doorX:stopped?station.doorX:undefined,doorY:stopped?station.doorY:undefined,
   footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8}
 }
+
+export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
