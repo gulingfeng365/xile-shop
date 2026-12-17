@@ -22,7 +22,7 @@ import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-b
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
+import {activeCounterTitle,activeDepotTitle,currentDepotProjection,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
@@ -1813,7 +1813,7 @@ function draw(t){
    const watchedRoadCar=v=>v.x>cam.left-180&&v.x<cam.right+180&&v.y>cam.top-180&&v.y<cam.bottom+180;
    const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,
     world63OwnerPlay?watchedRoadCar:undefined),scenes,closures);
-   const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
+   const parkedVehicle=!drivingRegistered?visibleRegisteredParking():null;
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
    const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!sports.active()
@@ -2221,9 +2221,9 @@ function draw(t){
    if(hull)roadBodies.push(hull);
    actors.push({x:v.x,y:v.y,draw:()=>drawTwoWheel(ctx,v)});
   }
-  const parkMocks=world63OwnerPlay?[
-   ...(registeredParked&&!drivingRegistered?[{spot:registeredParked.spot,model:registeredParked.model,key:registeredParked.key}]:[])
-  ]:!car&&garage.parked?[{spot:garage.parked,model:garage.selected}]:[];
+  const displayedParking=!drivingRegistered?visibleRegisteredParking():null;
+  const parkMocks=world63OwnerPlay?(displayedParking?[displayedParking]:[])
+   :!car&&garage.parked?[{spot:garage.parked,model:garage.selected}]:[];
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
@@ -3768,6 +3768,10 @@ function pickupGuard(index=garage.selected){
 }
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
+}
+function visibleRegisteredParking(){
+ if(!world63OwnerPlay||!registeredParked||society?.sessionRejected())return null;
+ return currentDepotProjection(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model))
 }
 function localRegisteredPlate(key){
  if(!world63OwnerPlay||!key||!registeredParked)return null;
@@ -6138,7 +6142,7 @@ society=connect((target,navigate,source)=>{
   openTransit({name,i,j,door:id},'shuttle')
 },()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
   development=records||{};
-  if(registeredParked&&registeredTitle(registeredParked.model)?.key!==registeredParked.key){
+  if(registeredParked&&!visibleRegisteredParking()){
    if(car&&drivingRegistered)setCar(false,0,true,true);
    parkedLocations.drop(registeredParked.scope,registeredParked.key);
    registeredParked=null;
