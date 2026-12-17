@@ -210,6 +210,12 @@ export function transfersAtArrival(current,next){
 }
 // Railway overlays are non-modal. Collapsing a tray is not a new camera,
 // ride or movement state; it only hides the existing controls.
+// An existing control keeps its callback and disabled state on resize.
+export function dockLegacyRailConfirmation(control,desktop,handheld,layout){
+ if(!handheld||!layout){desktop.append(control);return}
+ const place=()=>{const next=layout.matches?handheld:desktop;if(control.parentNode!==next)next.append(control)};
+ place();layout.addEventListener('change',place)
+}
 export function railJourneyHud(world){
  const make=(tag,cls,text='')=>{
   const node=world.ownerDocument.createElement(tag);node.className=cls;node.textContent=text;return node

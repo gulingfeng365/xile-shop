@@ -332,6 +332,13 @@ body.errand #routeCard{display:none}
 #armoryControls .armory-card-actions :is(button,select){margin:0;min-height:38px;padding:5px 8px;font-size:13px}
 #hitNotice{background:#523d34;color:#fff3cc;padding:6px 8px;border-radius:8px}
 #orderHud{flex-wrap:wrap;max-width:calc(100% - 20px)}
+/* Legacy confirmation lives below the map on handhelds. No empty space
+   or toolbar is added for ordinary play or current railway journeys. */
+#legacyRailMobile:not(:has(> #legacyRailClose:not([hidden]))){display:none}
+#legacyRailMobile{grid-column:1/-1;text-align:left}
+#legacyRailMobile #legacyRailClose:not([hidden]){
+ min-height:44px;max-width:100%;padding:5px 12px;font-size:13px;white-space:normal
+}
 @media(max-width:480px){
  #armory{padding:12px}
  #armoryControls{gap:6px}
