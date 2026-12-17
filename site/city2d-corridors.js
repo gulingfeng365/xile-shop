@@ -1,4 +1,4 @@
-import {placeBlock} from './city2d-grid.js';
+import {placeBlock,coreX,coreY} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
@@ -93,4 +93,39 @@ export function section(road,u){
 export function railClock(t,dir=1){
  const phase=((t/1000+(dir<0?7:0))%16+16)%16;
  return {phase,waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
+}
+
+// 2号线首开两站。时间源是正式世界；线路没有单独启动时间。
+export const metro2Name='喜乐 2 号线';
+export const metro2Stops=Object.freeze(['银杏路','喜乐市政厅']);
+export const metro2Gate=Object.freeze({x:420,y:220,radius:29});
+export const metro2Dwell=200000,metro2Run=250000;
+export const metro2Cycle=2*(metro2Dwell+metro2Run);
+export function metro2Link(from,to){
+ return metro2Stops.includes(from)&&metro2Stops.includes(to)&&from!==to
+}
+export function metro2Sample(now){
+ if(!Number.isFinite(now)||now<0)return null;
+ const start=Math.floor(now/metro2Cycle)*metro2Cycle;
+ const local=now-start,leg=metro2Dwell+metro2Run,n=local<leg?0:1;
+ const due=start+n*leg,elapsed=now-due,from=metro2Stops[n],to=metro2Stops[1-n];
+ const depart=due+metro2Dwell,until=depart+metro2Run;
+ const doors=Math.max(0,Math.min(1,elapsed/25000,(metro2Dwell-elapsed)/25000));
+ return {id:metro2Name+':'+due,from,to,due,depart,until,docked:elapsed<metro2Dwell,doors,
+   fraction:Math.max(0,Math.min(1,(now-depart)/metro2Run))};
+}
+// Call only after world.expand has installed the national collision bounds.
+export function installSilverMetro2Entrance(world,station,crossable){
+ const tile=world?.at(coreX,coreY),x=coreX+565,y=coreY+204;
+ if(tile?.key!==0||station?.name!==metro2Stops[0]||!crossable(x,y))return null;
+ tile.subway={...station,city:0};
+ return tile.stops['metro-0']=[x,y,'银杏路地铁站','进站乘地铁',[x-19,y-12,38,24]]
+}
+export function metro2Platform(station,now){
+ const state=metro2Sample(now);
+ if(!state||!metro2Stops.includes(station))return null;
+ const f=state.fraction,origin=station===state.from;
+ const direction=state.from===metro2Stops[0]?1:-1;
+ return {state,direction,doors:origin?state.doors:0,offset:direction*(origin?f*f*2400:-(1-f)*(1-f)*2400)||0,
+  next:origin?metro2Cycle+state.due-now:state.until-now};
 }

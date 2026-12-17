@@ -1,6 +1,7 @@
+import {metro2Stops,metro2Gate,metro2Link,metro2Sample} from '../../site/city2d-corridors.js';
 import {habits} from '../../site/city2d-habits.js';
 import {connections,terminals,ordinaryRailGate} from '../../site/city2d-hubs.js';
-import {blockKey} from '../../site/city2d-grid.js';
+import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
@@ -90,6 +91,7 @@ export function railAction(s,p,a,check,spot){
   return [-10,'随身烟草 +5']
  }
  if(a.op==='board'){
+  check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
   check(!(p.railJourney?.until>s.now),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
   check(line,'车次不匹配');
@@ -155,4 +157,27 @@ export function railAction(s,p,a,check,spot){
  const aboard=journey?.until>s.now;
  check(!a.line||aboard&&a.line===journey.line,'列车已经到站');
  return [0,aboard?onBoard(s,p,journey.line):smoke(p)]
+}
+
+// Reuse society persistence/receipt log and the shared world clock. Location
+// is the latest accepted room report; neither it nor the client sets time.
+export function metro2Action(s,p,a,spot,check){
+ const generation=p.generation??0,journey=p.metro2Journey;
+ if(a.op==='arrive'){
+  check(journey&&journey.generation===generation&&journey.id===a.service,'未找到此行程');
+  check(s.now>=journey.until,'列车尚未到站');
+  p.metro2History={id:journey.id,to:journey.to,at:journey.until};
+  delete p.metro2Journey;
+  return [0,'已到 '+journey.to+'，可从站厅出站。'];
+ }
+ check(a.op==='board'&&metro2Link(a.from,a.to),'这段地铁尚未通车');
+ check(!p.ride&&!p.tram&&!(p.railJourney?.until>s.now)&&!(p.flight?.until>s.now),'已有其他行程');
+ check(!journey||journey.generation!==generation,'请先结束上次地铁行程');
+ const service=metro2Sample(s.now);
+ check(service&&service.id===a.service&&service.from===a.from&&service.docked&&service.doors>=0.8,'下一班尚未停稳开门');
+ const [i,j]=a.from===metro2Stops[0]?placeBlock(0,0,0):placeBlock(0,60,4);
+ const gate=metro2Gate,room='metro-'+(a.from===metro2Stops[0]?0:blockKey(i,j))+':1';
+ check(spot?.room===room&&Math.hypot(spot.x-gate.x,spot.y-gate.y)<gate.radius,'请先走到实际站台上车点');
+ p.metro2Journey={id:service.id,from:service.from,to:service.to,depart:service.depart,until:service.until,generation};
+ return [0,'已上车 · 喜乐 2 号线'];
 }

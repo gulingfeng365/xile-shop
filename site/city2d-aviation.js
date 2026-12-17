@@ -38,6 +38,7 @@ export function confirmedFlight(reply,command){
 export function dispatchFlight(s,p,a,spot,check){
  const plan=flightPlan(a.origin,a.destination,a.model);
  check(plan&&spot?.room===plan.gate&&Math.hypot(spot.x-flightGate.x,spot.y-flightGate.y)<flightGate.radius,'请走到出发机场登机口');
+ check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
  check(!p.tram&&!p.ride&&!(p.flight?.until>s.now),'已有行程');
  const spec=aircraft[a.model];
  if(spec.branch!=null){

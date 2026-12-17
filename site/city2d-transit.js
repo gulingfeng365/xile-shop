@@ -1,3 +1,4 @@
+import {metro2Name,metro2Stops,metro2Link,metro2Sample,metro2Run} from './city2d-corridors.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -66,6 +67,7 @@ export function officialFirstGatedRun(legs){
  if(!['高铁','普通铁路','航空','地铁','有轨电车'].includes(mode)||!stops.has(lead.from)||!stops.has(lead.to)||
     !lines.includes(lead.line)||!lead.line.path.includes(lead.from)||!lead.line.path.includes(lead.to))return [];
  if(['高铁','普通铁路','航空'].includes(mode)&&stops.get(lead.from).mode!==(mode==='普通铁路'?'高铁':mode))return [];
+ if(lead.line.name===metro2Name)return metro2Link(lead.from,lead.to)?[lead]:[];
  const retained=[lead];
  for(const next of legs.slice(1)){
   const previous=retained.at(-1);
@@ -189,7 +191,7 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -230,7 +232,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  const btn=(parent,label,fn)=>add(parent,'button',label,fn);
  const note=t=>add(panel,'p',t);
  const approvedFlights=new WeakSet();
- const confirmedOrdinary=new WeakMap();
+ const confirmedOrdinary=new WeakMap(),verifiedMetro2=new WeakMap();
  let pendingFlight=false,ordinaryPending=false;
  const originOf=leg=>leg.origin??stops.get(leg.from);
  const atBoardingPoint=leg=>canBoardTransitLeg(leg,originOf(leg),atTransitStop,enforcePlatforms);
@@ -362,6 +364,15 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const firstLeg=legList[0],origin=originOf(firstLeg);
   if(first.mode==='普通铁路')note('K102 普通旅客列车试运行 · 本试运行不收费，请到 02 普铁检票口。');
   const destination=stops.get(to);
+  if(enforcePlatforms&&first.name===metro2Name){
+   if(!metro2Link(firstLeg.from,firstLeg.to)){
+    note('喜乐 2 号线试运行仅开通喜乐市政厅 ↔ 银杏路，其他站点尚未开放。');return
+   }
+   note('两站试运行不收费。到实际站台等列车停稳开门，再点「乘上此班地铁」。');
+   if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,()=>false);
+   else btn(panel,'返回站台候车',()=>dialog.close()).className='primary';
+   return
+  }
   if(national&&first.mode==='航空'){
    if(!departureReady())note(boardingIssue());
    if(!origin||!atAirportGate(firstLeg.from)||!atBoardingPoint(firstLeg)){
@@ -489,10 +500,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   })
  }
  function ride({through=false,resumed=false}={}){
-  const leg=trip[0],{line}=leg;
+  const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg);
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
      (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))||
-     (line.mode==='普通铁路'&&!confirmedOrdinary.has(leg))){
+     (line.mode==='普通铁路'&&!confirmedOrdinary.has(leg))||
+     (enforcePlatforms&&line.name===metro2Name&&!metroRide)){
    trip=null;boarding=null;if(dialog.open)plan();return
   }
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
@@ -501,7 +513,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   boarding=null;
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';
-  let start=clock()+wait*1000,route;
+  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route;
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   note((line.mode==='高铁'?line.name+' · ':'')+leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
@@ -617,6 +629,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   async function next(){
    if(finishing)return;
    finishing=true;
+   if(metroRide){
+    const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
+    if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
+   }
    if(journey){
     await journey;
     if(boarded){
@@ -661,6 +677,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   draw(line.mode,line.color,null,t=>{
    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
+   if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    progress.value=Math.max(0,t-start);
    if(phase){
@@ -849,13 +866,33 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position(),here=nearest(x,y)?.name;
   from=station?.name&&(!enforcePlatforms||atTransitStop(station,mode??station.mode??'公交'))?station.name:here;
-  boarding=lines.find(r=>r.mode===mode&&r.path.includes(from))||null;
+  boarding=enforcePlatforms&&mode==='地铁'&&metro2Stops.includes(from)?lines.find(r=>r.name===metro2Name):lines.find(r=>r.mode===mode&&r.path.includes(from))||null;
   if(boarding){
    const idx=boarding.path.indexOf(from);
-   to=boarding.path[idx+1]||boarding.path[idx-1]
+   to=enforcePlatforms&&boarding.name===metro2Name?metro2Stops.find(name=>name!==from):boarding.path[idx+1]||boarding.path[idx-1]
   }else to=from==='银杏路'?'湖畔公园':'银杏路';
   dialog.showModal();plan(boarding)
  }
+ function enterMetro2(auth,resumed){
+  if(trip||pendingFlight||ordinaryPending||!auth||!metro2Link(auth.from,auth.to)||!Number.isFinite(auth.until)||!Number.isFinite(auth.depart)||
+     auth.until-auth.depart!==metro2Run||!departureReady())return false;
+  const line={...lines.find(l=>l.name===metro2Name),seconds:metro2Run/50000};
+  const leg={line,from:auth.from,to:auth.to};
+  verifiedMetro2.set(leg,auth);
+  trip=[leg];ride({resumed});return !!trip
+ }
+ open.resumeMetro2=(auth,generation)=>auth?.generation===(generation??0)&&enterMetro2(auth,true);
+ open.boardMetro2=async station=>{
+  const service=metro2Sample(clock()*50);
+  if(trip||pendingFlight||ordinaryPending||!metro2||!departureReady()||!service||service.from!==station||!service.docked||service.doors<.8||
+     !atTransitStop(stops.get(station),'地铁'))return {error:'请等列车停稳开门，并在真实站台上车。'};
+  const reply=await metro2({op:'board',from:service.from,to:service.to,service:service.id});
+  const auth=reply?.me?.metro2Journey;
+  if(!auth||auth.id!==service.id||auth.from!==service.from||auth.to!==service.to)
+   return {error:reply?.error||'尚未收到正式乘车确认。'};
+  if(!enterMetro2(auth,false))return {error:'行程已登记，等同步后恢复。'};
+  return {ok:true}
+ };
  open.refreshPhysicalServices=()=>{
   if(!dialog.open||trip||heading.textContent!=='公共交通')return;
   const top=panel.scrollTop,search=panel.querySelector('input[type=search]')?.value;

@@ -18,7 +18,7 @@ import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
 import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
-import {railAction} from './rail-life.mjs';
+import {railAction,metro2Action} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
 import {peerExchange,giftView} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
@@ -397,6 +397,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null){
   delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
+ case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check);break;
  case 'railLife':
   [delta,message]=railAction(s,p,a,check,spot);p.habitAt??=s.now;break;
  case 'habit':

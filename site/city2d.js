@@ -1,3 +1,4 @@
+import {metro2Stops,metro2Gate,metro2Sample,installSilverMetro2Entrance} from './city2d-corridors.js';
 import {apricotBoardingState,stampApricotBoarding} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
@@ -257,7 +258,7 @@ const favorites=['plot-ginkgo-124','plot-ginkgo-003','plot-ginkgo-004','plot-gin
 function rebuild(){
   if(car){setCar(false);if(car)return}city=simulate(0);world=region(city);cache.clear();grounds.clear();
   for(const k of Object.keys(street))delete street[k];
-  Object.assign(street,oldStreet);world.at(coreX,coreY).stops=oldStreet;
+  Object.assign(street,oldStreet);world.at(coreX,coreY).stops=world63OwnerPlay?{...oldStreet}:oldStreet;
   function register(tile,add){
     for(const [id,point] of Object.entries(tile.stops)){
       if(!add){cache.delete(tile.key);grounds.delete(tile.key);delete street[id];delete locNames[id];delete guideLines[id];continue}
@@ -269,6 +270,13 @@ function rebuild(){
   world.venues.set('school',southFronts[0]);
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,0,register);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
+  if(world63OwnerPlay){
+   const entry=installSilverMetro2Entrance(world,transportStops.get('银杏路'),(u,v)=>walkable(u,v,0));
+   if(entry){
+    street['metro-0']=entry;locNames['metro-0']='银杏路地铁站';
+    guideLines['metro-0']='喜乐 2 号线，试运行至喜乐市政厅。';
+   }
+  }
   world.syncFronts(companyList);applyMeetings();world.at(x,y);
   lastPaint='';
 }
@@ -510,7 +518,7 @@ for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lost
 function subway(tile){
  stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;
  x=420;y=470;
- room={service:[420,220,'候车区','乘地铁',[280,83,276,122]],
+ room={service:[metro2Gate.x,metro2Gate.y,'候车区','乘地铁',[280,83,276,122]],
   transfer:[181,409,'换乘大厅','查询换乘',[105,414,150,62]],
   exit:[420,499,'A 口','回到街道',store.exit[4]]};
  locNames[locationId]=metro.name+' · 地铁';locNames.service='候车区';
@@ -1252,7 +1260,7 @@ function draw(t){
   if(inMetro()){
    if(passage)cabinScene(ctx,passage.leg,streetTime);
    else if(metro.mode)terminalHall(ctx,metro,streetTime);
-   else subwayScene(ctx,metro,streetTime);
+   else subwayScene(ctx,metro,streetTime,world63OwnerPlay&&metro2Stops.includes(metro.name)?society?.trafficTime()??null:undefined);
    visible.push(pois());
    for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.residentAgeTime())})
   }
@@ -2366,7 +2374,7 @@ function frame(t){
    regionalBus.pump(world,{x,y});serviceChanged=regionalBus.state(world,x,y)!==regionalBefore;
   }else serviceChanged=apricotLocal.pump(world,{x,y});
   if(serviceChanged)openTransit.refreshPhysicalServices?.();
-  maybeValidateCivic();updateAutoTrip();updateSilverBus();
+  maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
  transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
@@ -3731,6 +3739,10 @@ const openTransit=transport({
   transitGuide?.start(station,mode,point,opts);
  },
  tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
+ metro2:async action=>{
+  for(let n=0;n<30;n++){const pending=society.compete({type:'metro2',...action});if(pending)return pending;await new Promise(r=>setTimeout(r,50))}
+  return {error:'同步繁忙，请稍后重试'}
+ },
  passenger:boardPassenger,
  track(route){
   if(!route){
@@ -3805,6 +3817,27 @@ const openTransit=transport({
     destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });
+const metro2Board=button('候车',async()=>{
+ if(metro2Board.disabled||metro2Busy)return;
+ metro2Busy=true;metro2Board.disabled=true;
+ try{const result=await openTransit.boardMetro2(metro?.name);if(result?.error)tell(result.error)}
+ finally{metro2Busy=false}
+});
+metro2Board.id='metro2Board';metro2Board.hidden=true;$('orderHud').append(metro2Board);
+let metro2Busy=false;
+function updateMetro2(){
+ const time=society?.trafficTime(),me=society?.tradeSnapshot()?.me;
+ if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!inDetention()&&!document.hidden&&!metro2Busy&&me?.metro2Journey)
+  openTransit.resumeMetro2(me.metro2Journey,me.generation);
+ const platform=!passage&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
+ metro2Board.hidden=!platform;
+ if(!platform)return;
+ const service=metro2Sample(time==null?null:time*50);
+ const ready=service?.from===metro.name&&service.doors>=.8&&society.live()&&!society.boardingIssue();
+ metro2Board.disabled=!ready||metro2Busy;
+ const title=ready?'乘上此班地铁 → '+service.to:'喜乐 2 号线 · 等待列车到站';
+ if(metro2Board.textContent!==title)metro2Board.textContent=title
+}
 $('mobility').onclick=()=>{
   if(car){setCar(false);if(car)return}
   stop();clearInput();openTransit()
