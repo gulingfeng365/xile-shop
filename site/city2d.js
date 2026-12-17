@@ -2937,8 +2937,8 @@ function frame(t){
    regionalBus.pumpPlanning?.(world)&&refreshTripPlanning?.();
   }else if(tripApproval.open&&campusFederalValidation.planningPending(world)){
    campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
-  }else serviceChanged=apricotLocal.pump(world,{x,y});
-  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.()}
+  }else serviceChanged=apricotLocal.pump(world,{x,y,finder:$('travel').open});
+  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.()}
   updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
  }
@@ -4104,6 +4104,8 @@ function transitPlatformPoint(station,mode){
  if(!kind)return null;
  if(kind==='bus'&&world63OwnerPlay){
   if(silverBusStops.includes(station.name))return silverRightPlatform(station.name);
+  const apricotLeaf=apricotLocal.finderPlatform(world,station.name);
+  if(apricotLeaf)return walkable(apricotLeaf.x,apricotLeaf.y,0)?{...apricotLeaf,id:'apricot-short:'+station.name,tile:world.at(apricotLeaf.x,apricotLeaf.y),checkpoint:null}:null;
   if(apricotBus.stops.some(q=>q.name===station.name)){
    const p=apricotSixPlatform(station.name);
    if(p)return p;
@@ -5184,11 +5186,15 @@ function destinationEntries(){
  }
  for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
   const q=transportStops.get(id);if(!q)continue;
-  rows.push({key:'bus:'+id,name:id+'站牌',near:[q.i*width+420,originY(q.j)+360],
-   detail:'运营中的公交站',aliases:[id],point:()=>{const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]}});
+  rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[q.i*width+420,originY(q.j)+360],
+   detail:'运营中的公交站',aliases:[id],point:()=>{
+    if(!silverService.services().some(l=>l.from===id||l.to===id))return null;
+    const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]
+   }});
  }
  return rows
 }
+let refreshFinderBusLookup=null;
 function installDestinationSearch(){
  const group=document.createElement('div');group.id='destinationSearch';
  const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
@@ -5199,9 +5205,15 @@ function installDestinationSearch(){
  const count=document.createElement('p');count.setAttribute('aria-live','polite');
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
- let catalogue=[],generated=new Map(),matched=[],serial=0;
+ let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
+ refreshFinderBusLookup=()=>{
+  if(!$('travel').open||!busSearchName)return;
+  const next=apricotLocal.requestFinderStop(world,busSearchName);
+  if(next===busLookup)return;
+  busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
+ };
  const select=entry=>{
-  const live=resolveMapAccess(entry.name,entry.point());
+  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
    $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
@@ -5211,6 +5223,8 @@ function installDestinationSearch(){
  function renderMatches(term,searching){
   const matches=searchDestinations([...catalogue,...generated.values()],term,[x,y]);
   count.textContent=matches.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
+   busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
+   busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
    searching?'正在核对附近街区已有地点…':'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。';
   // Do not replace focused/tapped results when the next chunk is identical.
   if(matches.length===matched.length&&matches.every((v,i)=>v===matched[i]))return;
@@ -5222,6 +5236,9 @@ function installDestinationSearch(){
  }
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
+  busSearchName=normalized.replace(/站牌$/u,'站');
+  busLookup=apricotLocal.requestFinderStop(world,busSearchName);
+  if(busLookup==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];list.replaceChildren();count.textContent='';return}
   renderMatches(term,true);

@@ -17,12 +17,15 @@ function arrivals(service){
   other+(service.layoverAt===1?service.extra:0)]};
 }
 export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,timer=()=>performance.now()}={}){
- let scope=null,revision,index=0,task=null,tables=new Map();
+ let scope=null,revision,task=null,taskSpec=null,tables=new Map(),requested=null;
+ const checked=new Set();
+ const leafKey=spec=>spec.stops[1]?.name;
+ function finderCandidate(name){return specs.find(s=>leafKey(s)===name)}
  const routeKeys=new Set(specs.map(q=>q.key));
  function reset(world){
   const stamp=world?.busGroundRevision?.()??0;
   if(world===scope&&stamp===revision)return;
-  scope=world;revision=stamp;index=0;task=null;tables.clear();
+  scope=world;revision=stamp;task=taskSpec=requested=null;tables.clear();checked.clear();
  }
  function busAt(world,t,key){
   reset(world);
@@ -37,19 +40,37 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
  }
  return {
   owns:key=>routeKeys.has(key),
-  pump(world,{x,y,radius=1400,budgetMs=2,maxSteps=160}={}){
+  requestFinderStop(world,name){
    reset(world);
-   if(!world||index>=specs.length||!specs.some(s=>near(s,x,y,radius)))return false;
+   requested=finderCandidate(name)??null;
+   if(!requested)return null;
+   return tables.has(requested.key)?'ready':checked.has(requested.key)?'unavailable':'validating';
+  },
+  finderPlatform(world,name){
+   reset(world);
+   const spec=finderCandidate(name),service=spec&&tables.get(spec.key);
+   const stop=service?.route.stations.find(s=>s.name===name);
+   return stop&&[stop.footX,stop.footY].every(Number.isFinite)?{x:stop.footX,y:stop.footY}:null
+  },
+  pump(world,{x,y,radius=1400,budgetMs=2,maxSteps=160,finder=false}={}){
+   reset(world);
+   const nearArea=specs.some(s=>near(s,x,y,radius));
+   const wanted=finder&&requested&&!checked.has(requested.key)?requested:null;
+   if(!world||!nearArea&&!wanted)return false;
    const deadline=timer()+budgetMs;
    let changed=false;
-   for(let n=0;n<maxSteps&&(n===0||timer()<deadline)&&index<specs.length;n++){
-    const spec=specs[index];
-    task??=work(world,spec);
+   for(let n=0;n<maxSteps&&(n===0||timer()<deadline);n++){
+    if(!task){
+     taskSpec=wanted&&!checked.has(wanted.key)?wanted:nearArea?specs.find(s=>!checked.has(s.key)):null;
+     if(!taskSpec)break;
+     task=work(world,taskSpec);
+    }
     const part=task.next();
     if(part.done){
-     const schedule=bindCertifiedBusSchedule(part.value);
-     if(schedule){tables.set(spec.key,schedule);changed=true}
-     index++;task=null;
+     const key=taskSpec.key,schedule=bindCertifiedBusSchedule(part.value);
+     if(schedule){tables.set(key,schedule);changed=true}
+     checked.add(key);task=taskSpec=null;
+     if(key===wanted?.key)return true; // Picker must also hear a failed survey.
     }
    }
    return changed;
@@ -57,7 +78,7 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
   state(world,x,y){
    reset(world);
    if(!specs.some(s=>near(s,x,y,1400)))return 'out-of-area';
-   return tables.size?'operating':index>=specs.length?'unavailable':'validating';
+   return tables.size?'operating':checked.size>=specs.length?'unavailable':'validating';
   },
   services(world){
    reset(world);
