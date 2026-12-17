@@ -559,6 +559,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      button(box,'保存新价格',()=>{if(price.reportValidity()&&price.valueAsNumber!==o.price)
       return sync({type:'repriceOffer',sale:o.id,previousPrice:o.price,price:price.valueAsNumber})},data.paused);
     }
+    if(o.mine){
+     for(const q of o.bids??[]){
+      el(box,'p','有人还价 '+q.price+' 元'+(q.accepted?' · 等买家确认':''));
+      if(!q.accepted)action(box,'同意 '+q.price+' 元还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
+     }
+    }else if(data.bargaining){
+     const mine=o.myBid;
+     if(mine?.accepted)action(box,'按议价 '+mine.price+' 元买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
+     else if(mine)el(box,'p','我的还价 '+mine.price+' 元 · 等卖家答复');
+     if(o.price>1){
+      const price=el(box,'input');price.type='number';price.min=1;price.max=o.price-1;price.step=1;
+      price.setAttribute('aria-label','挂单 '+o.id+' 的还价单价');
+      button(box,'提交还价',()=>{if(price.reportValidity()&&price.value)return sync({
+       type:'offerBargain',sale:o.id,previousPrice:o.price,price:price.valueAsNumber
+      });},data.paused);
+     }
+    }
     action(box,o.mine?'撤单':'买下',o.mine?'withdrawOffer':'purchase',{sale:o.id,price:o.price})
    }
    el(body,'h3',towns[city]+'商铺');

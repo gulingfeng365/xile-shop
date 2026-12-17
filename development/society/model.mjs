@@ -1,3 +1,4 @@
+import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
 import {personalAgenda} from './agenda.mjs';
 import {cultureAction} from './culture.mjs';
 import {issue,localRegister,publicOrders,trafficAction,sendDriver,progressDrivers,settleDrivers} from './traffic.mjs';
@@ -456,17 +457,19 @@ export function act(s,id,a,payout,spot,peers=[]){
  case 'repriceOffer':{
   check(p.offer&&a.sale===p.offer.id&&a.previousPrice===p.offer.price,'挂单或报价已变更，请刷新后再试');
   check(validMarketPrice(a.price)&&a.price!==p.offer.price,'请输入不同且可精确记账的正整数价格');
-  p.offer.price=a.price;
+  p.offer.price=a.price;delete p.offer.bids;delete p.offer.acceptedBid;
   message='挂单已改价 · '+a.price;break
  }
  case 'withdrawOffer':
   check(p.offer&&a.sale===p.offer.id);
   p.bag[p.offer.item]=(p.bag[p.offer.item]??0)+1;delete p.offer;message='已撤下商品';break;
+ case 'offerBargain':message=offerBargain(s,id,a,check);break;
+ case 'acceptBargain':message=acceptBargain(s,p,a,check);break;
  case 'purchase':{
-  const entry=Object.entries(s.people).find(([,other])=>other.offer&&other.offer.id===a.sale);
+  const entry=findListing(s,a.sale);
   check(entry&&entry[0]!==id&&payout,'商品已售出或已撤单');
-  const [seller,other]=entry,{price,item}=other.offer;
-  check(validMarketPrice(price)&&price===a.price,'报价不匹配');
+  const [seller,other]=entry,{item}=other.offer;
+  const price=resolveListingPrice(other.offer,id,a,s.now,check);
   payout(seller,price,{sale:a.sale,item});delta=-price;
   p.bag[item]=(p.bag[item]||0)+1;
   delete other.offer;
@@ -665,7 +668,8 @@ export function act(s,id,a,payout,spot,peers=[]){
  return delta
 }
 function playerView(person){
- const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,cultureDrafts,cultureDraftSequence,cultureSaved,...visible}=person;
+ const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,cultureDrafts,cultureDraftSequence,cultureSaved,offer,...visible}=person;
+ if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
  return visible;
 }
 export function view(s,id,focus){
@@ -680,10 +684,10 @@ export function view(s,id,focus){
    witnesses:!c.result&&(owner||audit||media)?(c.witnesses||[]).filter(n=>me.friends?.[n]?.trust>=2):[],agent,boss,owner,media,audit,units:c.units,formal:c.formal,
    proof:agent||boss||audit?c.proof:[],reply:agent||audit?(c.reply||''):c.reply?'已处理':'',appeal:c.appeal,published:c.published,result:c.result})
  }
- const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>({...p.offer,mine:k===id}));
+ const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>privateListingView(p.offer,k===id,id,s.now));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
  const reunions=reunionAgenda(s,me);
- return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me),offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,...f},i)=>({...f,supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
