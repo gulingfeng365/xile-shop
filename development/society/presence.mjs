@@ -135,8 +135,8 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
 
   }
   if(carried){
-   const {firm,missing,at,ticket,packed}=JSON.parse(carried);
-   if(!packed)item.bundle=firm%12;
+   const {firm,missing,at,ticket,packed,tool}=JSON.parse(carried);
+   if(!packed&&!tool)item.bundle=firm%12;
    if(missing&&room==='district-'+Math.floor(firm/12)+'-'+firm%12+':1'&&worldMs-at<350000)
     item.dispute={kind:'missing',x:166,y:236,key:'counter-'+firm+'-'+ticket}
   }

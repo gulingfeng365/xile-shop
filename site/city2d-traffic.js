@@ -273,6 +273,8 @@ function rotatingPose(from,to,f,rotation){
  const angle=Math.atan2(from.s,from.c)+rotation*f;
  return {...to,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,c:Math.cos(angle),s:Math.sin(angle)}
 }
+export const stationaryRoadOverlap=(a,b)=>!!a&&!!b&&
+ (a.level===undefined||b.level===undefined||a.level===b.level)&&depth(a,b)>=-eps;
 export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false}={}){
  if(!from||!to)return null;
  if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;

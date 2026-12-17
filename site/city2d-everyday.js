@@ -7,7 +7,7 @@ import {cityNames} from './city2d-cities.js';
 import {localDay} from './city2d-leisure.js';
 import {hobbies,project,activeHobby} from './city2d-leisure.js';
 import {reaction} from './city2d-reactions.js';
-import {counters,emotes,cabinetVisit} from './city2d-jobs.js';
+import {counters,emotes,cabinetVisit,cabinetTools,loanItemName} from './city2d-jobs.js';
 
 const groups=[
  {name:'善意行动',solo:['wave','cheer'],pair:['wave','thanks','cheer','sorry'],tip:'向大家致意，或选一位街坊表达善意。'},
@@ -17,7 +17,7 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
-export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident}){
+export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false}){
  const el=id=>document.getElementById(id);
  let act=null,watch;
  function update(){
@@ -36,9 +36,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   const {firm}=location(),data=state(),f=data?.firms[firm];
   if(!f)return tell('共享服务暂未连接');
   const [name,item,host]=counters[f.sector],held=data.me.carried;
+  const tool=publicCabinetTools&&cabinetTools.find(row=>row.sector===f.sector);
   const theft=data.law?.statutes.find(rule=>rule.id==='theft')?.enabled??true;
   menu(f.name+' · '+name,host+'在岗 · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
-   (held?' · 随身携带'+counters[held.firm%12][1]+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
+   (held?' · 随身携带'+loanItemName(held)+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
   function add(label,choice,fields={}){
    const b=button(label,async()=>{
     if(choice==='take'&&theft&&!b.dataset.confirm){
@@ -64,7 +65,12 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    if(!held)add('未经允许拿走','take');
    choices.append(button('回到自由行动',back));return
   }
-  const task=held&&cabinetVisit(held,data.tick);
+  if(tool){
+   body.textContent+=' · '+tool.name+(f.loanTool?'已借出':'可领用');
+   if(held?.firm===firm&&held?.tool===tool.id)add('归还'+tool.name,'returnTool',{tool:tool.id});
+   else if(!held&&!f.loanTool)add('登记领用'+tool.name,'borrowTool',{tool:tool.id});
+  }
+  const task=held&&!held.tool&&cabinetVisit(held,data.tick);
   const fieldsPrompt=task&&task.title+' · '+task.prompt;
   if(task?.firm===firm&&!held.missing&&!held.found){
    if(held.packed)body.textContent+=' · 先从装备取出物品，再来协作。';
@@ -77,7 +83,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   }
   if(held?.firm===firm){
    if(held.missing)add('补登记','register');
-   add('归还'+item,'return')
+   if(!held.tool)add('归还'+item,'return')
   }else if(!held){
    add('登记领用','borrow');add('未经允许拿走','take')
   }else body.textContent+=' · 请先回'+data.firms[held.firm].name+'归还';

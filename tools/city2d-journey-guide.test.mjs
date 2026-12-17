@@ -62,3 +62,32 @@ test('paused shared world permits local walking, but never triggers the departur
  position=[120,60];at=true;nav.tick();
  assert.equal(travel,false);assert.equal(arrivals,0);assert.equal(marker,null);
 });
+
+test('a long local walk continues one bounded segment at a time; stop/arrival never invents positions',async()=>{
+ const {nextFootSegment}=await import('../site/city2d-journey-guide.js');
+ let from=[0,0], token, boarded=0, computed=0, outputs=[];
+ const target={x:5900,y:0};
+ const segment=point=>token=nextFootSegment({from,target:point,plan:(x,y)=>{
+  assert.ok(Math.hypot(x-from[0],y-from[1])<=1350.0001);
+  computed++;
+  return [[...from],[x,y]]
+ }});
+ const guide=journeyGuide({
+  atPlatform:()=>Math.hypot(from[0]-target.x,from[1]-target.y)<26,
+  canWalk:()=>true,canDepart:()=>false,currentPosition:()=>from,
+  startWalk:segment,continueWalk:segment,
+  walkActive:t=>t===token&&!!t?.length,
+  segmentEnded:t=>t===token&&!t.length,
+  stopWalk:()=>{},setMarker:()=>{},clearMarker:()=>{},publish:v=>outputs.push(v?.state),
+ });
+ guide.start({name:'目的地'},'步行',target,{onArrival:()=>boarded++});
+ assert.deepEqual(from,[0,0]);
+ for(let n=0;n<5;n++){
+  assert.ok(token?.length);
+  from=token.at(-1);token.length=0;guide.tick()
+ }
+ assert.deepEqual(from,[5900,0]);
+ assert.equal(computed,5);
+ assert.deepEqual(outputs,['walking','arrived']);
+ assert.equal(boarded,0);
+});

@@ -1,12 +1,12 @@
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
-export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,
+export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
  startWalk,walkActive,stopWalk,setMarker,clearMarker,publish}){
  let job=null;
  function view(state){
   if(job.state===state)return;
   job.state=state;
-  publish({state,station:job.station.name});
+  publish({state,station:job.station.name,mode:job.mode});
  }
  function dropWalk(){
   if(job?.walk!==null&&job?.walk!==undefined){stopWalk(job.walk);job.walk=null}
@@ -32,7 +32,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   setMarker(marker);
   if(!canWalk()){job.onArrival=null;view('directions');return true}
   const [x,y]=currentPosition();
-  if(Math.hypot(x-point.x,y-point.y)>routeLimit){view('directions');return true}
+  if(!continueWalk&&Math.hypot(x-point.x,y-point.y)>routeLimit){view('directions');return true}
   job.walk=startWalk(point)??null;
   view(job.walk===null?'blocked':'walking');
   return true
@@ -45,11 +45,41 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   if(job.state!=='walking')return;
   if(!canWalk()){dropWalk();job.onArrival=null;view('directions');return}
   if(!walkActive(job.walk)){
+   const mayContinue=continueWalk&&segmentEnded(job.walk);
    dropWalk();const [x,y]=currentPosition();
+   const remaining=Math.hypot(x-job.marker.x,y-job.marker.y);
+   // Do not restart after the user stopped the plan or a frame was blocked.
+   // A completed near-terminal leg waits at the real entrance.
+   if(mayContinue&&remaining>(job.checkpoint?32:18)){
+    job.walk=continueWalk(job.marker)??null;
+    if(job.walk!==null)return;
+   }
    const entrance=job.checkpoint&&Math.hypot(x-job.marker.x,y-job.marker.y)<=32;
    if(!entrance)job.onArrival=null;
    view(entrance?'entrance':'blocked')
   }
  }
  return {start,tick,cancel}
+}
+
+// Long travel never reserves/eagerly expands 63 cities. Plan one bounded
+// segment from the actor's real current location, continuing only on foot.
+export function nextFootSegment({from,target,plan,maxSpan=1350}){
+ const [x,y]=from,dx=target.x-x,dy=target.y-y,d=Math.hypot(dx,dy);
+ if(!Number.isFinite(d)||d<1)return null;
+ const direction=Math.atan2(dy,dx);
+ let choices=d<=maxSpan?[target]:[];
+ const span=Math.min(maxSpan,Math.max(0,d-24));
+ if(span>80){
+  choices=choices.concat([0,.33,-.33,.73,-.73].map(a=>({
+   x:x+span*Math.cos(direction+a),y:y+span*Math.sin(direction+a)
+  })));
+ }
+ for(const {x:u,y:v} of choices){
+  const path=plan(u,v);
+  const end=path?.at(-1);
+  if(!end||path.length<2||d-Math.hypot(end[0]-target.x,end[1]-target.y)<Math.min(16,d*.55))continue;
+  return path
+ }
+ return null
 }

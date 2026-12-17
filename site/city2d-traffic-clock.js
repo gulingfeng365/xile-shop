@@ -8,6 +8,7 @@ export function createTrafficClock(){
     typeof value.paused==='boolean'&&Number.isFinite(receivedAt)&&receivedAt>=0
     ?{worldMs:value.worldMs,paused:value.paused,receivedAt}:null;
   },
+  paused(){return sample?.paused??null},
   phase(frameAt){
    if(!sample||!Number.isFinite(frameAt))return null;
    // A signed pause is a fixed phase; only running snapshots interpolate.

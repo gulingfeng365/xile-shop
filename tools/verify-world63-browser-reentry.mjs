@@ -141,15 +141,28 @@ try{
  pause=false;clockSamplingAt=Date.now();await call('Page.reload',{ignoreCache:true});
  const runningFirst=await first();
  assert.ok(runningFirst.hour===23||runningFirst.hour===0);
+ assert.deepEqual(position(runningFirst),position(mobile),'pause to running preserves account without map profile');
  await until(async()=>{const p=await getMap();return p?.visible&&p.hour===0&&p},'Running daylight did not cross midnight');
  await call('Page.reload',{ignoreCache:true});await sleep(500);
  const runningReload=await first();
  assert.equal(runningReload.hour,0);
+ assert.deepEqual(position(runningReload),position(mobile));
+ // A registered player walks while running, then refreshes twice across clock states.
+ await call('Emulation.clearDeviceMetricsOverride');
+ await call('Emulation.setTouchEmulationEnabled',{enabled:false});
+ await session(a);await call('Page.reload',{ignoreCache:true});await firstAt(restored,0);
+ await walk();const runningMoved=await getMap();
+ assert.notDeepEqual(position(runningMoved),position(restored),'registered player must move during the running fixture');
+ await call('Page.reload',{ignoreCache:true});await firstAt(runningMoved,0);
+ const savedClock=env.WORLD_CLOCK.fetch().json();
+ const t=await savedClock;
+ pause=true;env.WORLD_CLOCK.fetch=()=>Response.json({...t,paused:true,rate:0});
+ await call('Page.reload',{ignoreCache:true});await firstAt(runningMoved,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_entities WHERE kind='people' AND entity_id=?").get(b.id).n,0);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor<>''").get().n,0);
  assert.deepEqual(exceptions,[]);
- console.log(JSON.stringify({home:position(home),desktop:position(restored),mobile:position(mobile),pausedHour:mobile.hour,runningHourAfterReload:runningReload.hour,keyCount:mobile.keyCount,profileWrites:0,presenceWrites:0,exceptions}));
+ console.log(JSON.stringify({home:position(home),desktop:position(restored),mobile:position(mobile),pausedHour:mobile.hour,runningHourAfterReload:runningReload.hour,runningMoved:position(runningMoved),keyCount:mobile.keyCount,profileWrites:0,presenceWrites:0,exceptions}));
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})

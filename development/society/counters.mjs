@@ -2,13 +2,35 @@ import {baseFirms} from '../../site/city2d-jobs.js';
 import {observeCase,statute} from './statutes.mjs';
 import {throwRange,seconds} from '../../site/city2d-armory.js';
 import {inCustody} from '../../site/city2d-law.js';
-import {counters,cabinetVisit,resident} from '../../site/city2d-jobs.js';
+import {counters,cabinetVisit,resident,cabinetTool} from '../../site/city2d-jobs.js';
 
 export function counterAction(s,p,a,check,log,actor,spot){
  const i=a.firm,f=s.firms[i],held=p.carried;
  check(Number.isInteger(i)&&i>=0&&i<baseFirms&&f,'找不到物品柜');
  const [,item,host]=counters[f.sector],n=f.onShelf??4;
  const staff=p.firm===i&&p.work!=null;
+ if(a.choice==='borrowTool'||a.choice==='returnTool'){
+  const tool=cabinetTool(a.tool,f.sector);
+  check(tool&&f.sector===i%12&&spot?.room==='district-'+Math.floor(i/12)+'-'+f.sector+':1'&&Math.hypot(spot.x-166,spot.y-236)<=65,'请到指定的一楼器材柜');
+  const inUse=f.loanTool;
+  if(a.choice==='returnTool'){
+   check(held?.firm===i&&held.tool===tool.id&&held.ticket===a.ticket&&inUse?.ticket===held.ticket&&inUse.actor===actor,'请在领用柜台归还这件器材');
+   delete p.carried;delete f.loanTool;
+   log(s,f.name+' · 已归还'+tool.name+' · 器材单号 '+held.ticket);
+   return host+'收回了'+tool.name
+  }
+  check(f.open&&!f.sealed,'柜台暂时关闭');
+  check(!held&&!inUse,'请先归还随身的领用物品，或等待此器材归还');
+  check(staff||(p.counterTrust||0)>-3,'请先协助整理，恢复信任');
+  f.checkouts=(f.checkouts||0)+1;
+  f.loanTool={ticket:f.checkouts,actor};
+  p.carried={firm:i,tool:tool.id,ticket:f.checkouts,at:s.now};
+  log(s,f.name+' · 已领用'+tool.name+' · 器材单号 '+f.checkouts);
+  return host+'已登记领用'+tool.name+'，请使用后归还。'
+ }
+ if(held?.tool&&['return','register','visit'].includes(a.choice))
+  check(false,'这件器材须归还到原发放柜台');
+
  if(a.choice==='return'||a.choice==='register'){
   check(held?.firm===i&&held.ticket===a.ticket,'请带着原物回到原来的柜台');
   if(a.choice==='register'){
@@ -77,6 +99,7 @@ export function moveObject(s,p,a,spot,check){
  if(a.type==='setDown'||a.type==='throwObject'){
   const held=p.carried;
   check(held&&held.firm===a.firm&&held.ticket===a.ticket,'手里没有这件物品');
+  check(!held.tool,'公共器材请收纳或归还，不可丢弃。');
   const object={firm:held.firm,ticket:held.ticket,room:spot.room,x:spot.x,y:spot.y,until:s.tick+6,droppedAt:s.now};
   if(a.type==='throwObject'){
    check(!held.packed,'请先从装备中取出物品');

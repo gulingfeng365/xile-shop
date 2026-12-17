@@ -325,7 +325,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(rental)el(intro,'p',expired?'租期结束，结清订单后请还车':'日租 · 剩余约 '+Math.ceil((car.rentedUntil-data.now)/50000)+' 秒，不自动续租');
    else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
    if(!ride){
-    if(!restricted(intro,car.model))button(intro,'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
+    if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
     if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate});
     else{
      const {service}=quoteCar(car.model),minimum=usedValue(car,data.now);
@@ -960,7 +960,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
     journal?.reset();data=null;officialFarm=null;
-    visualReturnScope=world63OwnerPlay&&result.paused===true?result.visualReturnScope??null:null;
+    visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
@@ -973,7 +973,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.paused===true?result.visualReturnScope??null:null}
+   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -1052,7 +1052,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,visualReturnPending:()=>visualReturnPending,communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
+ return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

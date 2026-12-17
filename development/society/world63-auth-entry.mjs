@@ -34,7 +34,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   return unavailable();
  // Existing login is authority; this branch neither creates a game character
  // nor reads a legacy save to populate one. Missing bank is not zero balance.
- const visualReturnScope=ownerVisualReturn&&reason==='new-player'&&clock.paused
+ const visualReturnScope=ownerVisualReturn&&reason==='new-player'
   ?await world63VisualReturnScope(env.XILE_DB,user,null):null;
  return Response.json({admission:reason,readOnly:true,preview:false,now:clock.worldMs,paused:clock.paused,
   ...(visualReturnScope?{visualReturnScope}:{}),
@@ -71,7 +71,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
   .bind(user,version).all()).results;
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
- const visualReturnScope=ownerVisualReturn&&authority.clock.paused
+ const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user]):null;
  return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),

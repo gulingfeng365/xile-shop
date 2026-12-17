@@ -57,6 +57,14 @@ export const counters=[
  ['烘焙台','烤盘','店员'],['工具柜','量尺','工长'],['寄存处','手推车','调度员'],
  ['绘图桌','样板册','设计师'],['农具房','浇水壶','农场主'],['器材室','采访录音笔','编辑']
 ];
+// Separate, returnable public equipment; no commodity or wallet effect.
+export const cabinetTools=Object.freeze([
+ Object.freeze({id:'lantern',name:'纸灯笼',sector:0}),
+ Object.freeze({id:'flute',name:'陶笛',sector:5}),
+ Object.freeze({id:'camera',name:'拍立得',sector:11})
+]);
+export const cabinetTool=(id,sector)=>cabinetTools.find(tool=>tool.id===id&&tool.sector===sector);
+export const loanItemName=q=>cabinetTool(q?.tool,q?.firm%12)?.name||counters[q?.firm%12]?.[1]||'未知物品';
 export const emotes={
  stretch:['伸懒腰','活动一下肩膀。','stretch'],look:['举手遮阳','远处是什么？','look'],
  point:['指路','往这边走。','point'],phone:['接电话','喂，我在听。','call'],
