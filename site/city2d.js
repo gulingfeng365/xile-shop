@@ -343,7 +343,8 @@ function refresh(){
   $('step').textContent=path.length&&!nav?'地图标记':locNames[point];
   const tile=world.at(x,y);
   $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
-  $('routeMode').textContent=path.length?'正在步行':point===k?'已到达':'推荐目的地';
+  if(world63OwnerPlay)$('routeCard').toggleAttribute('data-active-guide',!!(path.length||car));
+  $('routeMode').textContent=path.length?'正在步行':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
   $('routeIntro').textContent=path.length&&!nav?'点击停下或手动转向。':guideLines[point];
   $('guide').disabled=false;
   $('guide').textContent=path.length?'停下':point===k?'互动':'带路';

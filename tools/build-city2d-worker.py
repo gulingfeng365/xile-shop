@@ -58,13 +58,16 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
-            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2r17')
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2r18')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',
                                           'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')
                 content = content.replace('全国地图 · 只读，不保存地图内操作',
                                           '63 城本地试玩 · 数据仅在内存' if args.world63_play_fixture else '63 城 · 正式世界')
                 if args.world63_owner_rollout:
+                    content = content.replace('<div class="small" id="routeMode">推荐目的地</div>', '<div class="small" id="routeMode"></div>', 1)
+                    content = content.replace('<strong id="step">喜乐超市</strong>', '<strong id="step"></strong>', 1)
+                    content = content.replace('<div id="routeIntro">进店逛货架，或去服务台找乔粒。</div>', '<div id="routeIntro"></div>', 1)
                     content = content.replace('<body data-world63-owner-play>',
                         '<body data-world63-owner-play data-world63-map-loading>', 1)
                     viewport = '<section class="world" aria-label="可步行地图">'

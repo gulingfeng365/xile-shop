@@ -555,3 +555,15 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #destinationModes>label{display:flex;align-items:center;gap:4px;min-height:40px;padding:4px 8px;margin:0;border:1px solid #d8dccb;border-radius:10px;font-size:13px;font-weight:650;white-space:nowrap}
 #destinationModes>label:has(:checked){background:#dce8cd;border-color:#6b9569}
 #destinationModes>label:has(:disabled){opacity:.6}
+
+/* The official map opens directly into the playfield. Use this panel only
+   for an active task or journey; the old recommendation belongs to the demo. */
+body[data-world63-owner-play] #routeCard:not(.journey):not([data-active-guide]):not(:has(#walkingJourney:not([hidden]),#roadStop:not([hidden]))){display:none}
+body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-active-guide],#routeCard #walkingJourney:not([hidden]),#routeCard #roadStop:not([hidden]))){
+ grid-template-areas:"map places" "map play" "map ." "keys .";grid-template-rows:auto auto 1fr auto
+}
+@media(max-width:820px) and (orientation:portrait),(max-width:640px){
+ body[data-world63-owner-play] main:not(:has(#routeCard.journey,#routeCard[data-active-guide],#routeCard #walkingJourney:not([hidden]),#routeCard #roadStop:not([hidden]))){
+  grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto
+ }
+}
