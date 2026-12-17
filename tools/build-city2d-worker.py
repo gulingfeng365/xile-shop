@@ -13,7 +13,12 @@ parser.add_argument('--national-route-candidate', action='store_true',
                     help='enable the 63-city shell in the integrated candidate only; does not deploy')
 parser.add_argument('--world63-auth-readonly', action='store_true',
                     help='package an isolated, authenticated 63-city surface and its ticket frame')
+parser.add_argument('--world63-play-fixture', action='store_true',
+                    help='emit a localhost-only in-memory playable 63-city fixture')
 args = parser.parse_args()
+if args.world63_play_fixture and (args.integrated or args.national_route_candidate or args.world63_auth_readonly):
+    parser.error('--world63-play-fixture has its own isolated entry')
+namespaced = args.world63_auth_readonly or args.world63_play_fixture
 if args.world63_auth_readonly and (args.integrated or args.national_route_candidate):
     parser.error('--world63-auth-readonly has its own scoped entry')
 integrated = args.integrated
@@ -32,16 +37,16 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
                      r'\1?v=r78', content)
-    if args.world63_auth_readonly and name == 'city2d.html':
+    if namespaced and name == 'city2d.html':
         continue
-    if (args.national_route_candidate or args.world63_auth_readonly) and name == 'open-world.html':
+    if (args.national_route_candidate or namespaced) and name == 'open-world.html':
         if content.count('<html data-module="open-world" ') != 1:
             raise ValueError('national route shell markup changed')
         content = content.replace('<html data-module="open-world" ',
                                   '<html data-module="open-world" data-nation="63" ', 1)
-    if name in ('city2d.html','open-world.html') and not integrated and not args.world63_auth_readonly:
+    if name in ('city2d.html','open-world.html') and not integrated and not namespaced:
         content = content.replace('<body>', '<body data-static-map>')
-    if args.world63_auth_readonly:
+    if namespaced:
         content = re.sub(r'''(["'])/(city2d(?:-[a-z]+)*\.(?:html|css|js|mjs))\?v=r78(?=["'])''',
                          r'\1/world63-assets/\2?v=w63r1', content)
         content = re.sub(r'''(\./city2d(?:-[a-z]+)*\.(?:css|js|mjs))\?v=r78(?=["'])''',
@@ -53,6 +58,28 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         elif name == 'city2d-world-transit-panel.html':
             content = content.replace('data-city2d-transit>', 'data-city2d-transit data-world63-auth-readonly>',1)
+        if args.world63_play_fixture:
+            content = content.replace('?v=w63r1','?v=w63play1')
+            if name == 'open-world.html':
+                content = content.replace('data-world63-auth-readonly','data-world63-fixture-play')
+                content = content.replace('全国地图 · 只读，不保存地图内操作','63 城本地试玩 · 数据仅在内存')
+            elif name == 'city2d-society.js':
+                content = content.replace("const endpoint='/api/world/society';",
+                                          "const endpoint='/api/world/world63/society';",1)
+                before="fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{})"
+                after="fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body}:{headers:{'X-Xile-Map-Mode':'national-63'}})"
+                if content.count(before)!=1:
+                    raise ValueError('Society fixture fetch shape changed')
+                content = content.replace(before,after,1)
+            elif name == 'city2d-online.js':
+                content = content.replace("'/api/world/society/presence'",
+                                          "'/api/world/world63/society/presence'",1)
+                before="headers:{'Content-Type':'application/json'}"
+                if content.count(before)!=1:
+                    raise ValueError('Presence fixture fetch shape changed')
+                content = content.replace(before,"headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}",1)
+            elif name == 'city2d.css':
+                content += '\nbody[data-world63-fixture-play] :is(#streetPhone,#npcOpen,#eyeToggle){display:none!important}\n'
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + MAP_ALIASES.get(name, name.replace('city-lab-', 'city2d-'))] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():
@@ -63,6 +90,10 @@ for asset, encoded in assets.items():
         needed = '/' + specifier.removeprefix('./').removeprefix('/world63-assets/').removeprefix('/')
         if needed.startswith('/city2d') and needed not in assets:
             raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
+if args.world63_play_fixture:
+    print('const files = '+json.dumps(assets)+';')
+    print("import {world63PlayFixture} from './world63-play-fixture.mjs'; export default config => world63PlayFixture(files,config);")
+    raise SystemExit(0)
 if args.world63_auth_readonly:
     print('const files = '+json.dumps(assets)+';')
     print("import {world63AuthEntry} from './world63-auth-entry.mjs'; export default world63AuthEntry(files);")
