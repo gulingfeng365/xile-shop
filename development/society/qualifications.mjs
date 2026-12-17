@@ -1,3 +1,7 @@
+import {campusPilot,campusRosterEnrollment} from '../../site/city2d-campus-pilot.js';
+import {identity,locate} from '../../site/city2d-routine.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
 import {stacks,volume} from '../../site/city2d-reading.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {schools,stages,requirements,tracks,subjects} from '../../site/city2d-schools.js';
@@ -170,8 +174,25 @@ export function examination(s,p,f,a,check){
 
 // One household per company follows a school path. Model the lesson at
 // shift resolution, keeping the public clock independent of online presence.
+let attendanceMap;
+function verifyPilotAttendance(s,firm,check){
+ // 16:00 local game time. The projected 15:45 class arrival and onward
+ // departure use the very same real-world sample as the map scene.
+ if(s.tick%6!==2)return;
+ const i=campusPilot.index,n=s.npcs[i],p=identity('civic-'+i),now=s.tick*shiftMs,day=localDay(now),book=n?.students?.self;
+ const campusSchool=campusRosterEnrollment(i,book);
+ if(campusSchool==null||book.attend===day||book.question||book.retry>now||
+    n.energy==null||n.energy<3||n.knockedOutUntil>now||inCustody(n.armory?.case)||n.coverUntil>s.tick)return;
+ attendanceMap??=expand(region(simulate(0)),0,()=>{});
+ const companies=[],crew=[];crew[p.slot]={...n,index:i,campusSchool};companies[p.firm]={...firm,crew};
+ const spot=locate(attendanceMap,p,now,companies,s.routines||{});
+ if(spot?.campusPilotOnsite!==campusSchool||spot.room!==schools[campusSchool].id+':1')return;
+ schooling({now,schoolProjects:s.schoolProjects},n,{op:'attend',person:'self'},spot,check)
+}
 export function campusDay(s,firm,index,check){
- if(!national||index%6!==s.tick%6)return;
+ if(!national)return;
+ if(index===campusPilot.firm){verifyPilotAttendance(s,firm,check);return}
+ if(index%6!==s.tick%6)return;
  const actor=s.npcs[index*5+index%5];
  if(actor.energy<6||actor.knockedOutUntil>s.tick*shiftMs||inCustody(actor.armory?.case))return;
  const person=index%3?'child':'self';
