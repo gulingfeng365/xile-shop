@@ -24,7 +24,7 @@ import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.j
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -3631,6 +3631,8 @@ function startFootSegment(target){
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
+ const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);
+ const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});
  // A continuous short finish avoids snapping to a cell outside the real
  // arrival radius. Use the same collision predicate, never a teleport.
  const remaining=Math.hypot(target.x-x,target.y-y);
@@ -3641,14 +3643,19 @@ function startFootSegment(target){
  const proof=target.walkingProof??target.station?.point?.walkingProof;
  if(proof){
   const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour:point=>
-   route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
+   avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
   if(!next)return null;
   nav='';path=next;refresh();return next
  }
  const planner=(cell,maxNodes)=>(u,v)=>{
   if(!walkable(u,v))return null;
-  const exact=exactBusPoint&&u===target.x&&v===target.y;
-  const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{const tile=world.at(i,j);return tile&&onRoad(tile,i,j)?0.7*cell:0}});
+  const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;
+  const verge=avoidLane([u,v],!final);
+  if(verge)return verge;
+  const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{
+   const surface=roadPlace(i,j);
+   return surface==='road'?.7*cell:0
+  }});
   if(!exact||!points.length)return points;
   // Grid path endpoints can be several units short of the selected curb.
   // Keep the final metres on foot; do not widen the actual bus door check.
