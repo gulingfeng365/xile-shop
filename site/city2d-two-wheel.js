@@ -7,8 +7,19 @@ export const twoWheelTypes=Object.freeze({
 });
 const curb=[.83,.64,.46],green=[.74,.66,.53];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-export const twoWheelProps=({id,x,y,heading})=>{
- const spec=twoWheelTypes[id];
+// In the trial rack the model doubles as the local display ID. An owned
+// projection instead needs an individual instance ID and an explicit model.
+// This only chooses a visual/physical model; it does not authorize an asset.
+export function twoWheelModel(vehicle){
+ const id=vehicle?.id,model=vehicle?.model;
+ if(typeof id!=='string'||!id)return null;
+ if(model===undefined)return Object.hasOwn(twoWheelTypes,id)?id:null;
+ return typeof model==='string'&&Object.hasOwn(twoWheelTypes,model)&&
+   !Object.hasOwn(twoWheelTypes,id)?model:null;
+}
+export const twoWheelProps=vehicle=>{
+ const {id,x,y,heading}=vehicle??{};
+ const spec=twoWheelTypes[twoWheelModel(vehicle)];
  if(!spec||![x,y,heading].every(Number.isFinite))return null;
  return {id,x,y,c:Math.cos(heading),s:Math.sin(heading),halfLength:spec.length,halfWidth:spec.width,
   level:'surface',kind:'cycle'}
@@ -22,7 +33,7 @@ export function cycleAccessPoint(vehicle,walker,{walkable,passage=()=>true}){
   .sort(([x,y],[a,b])=>Math.hypot(x-walker.x,y-walker.y)-Math.hypot(a-walker.x,b-walker.y))[0]??null;
 }
 export function cycleCanMount(vehicle,walker,{walkable,passage,clear}){
- if(!vehicle||!twoWheelTypes[vehicle.id]||!walker||!walkable(walker.x,walker.y)||
+ if(!vehicle||!twoWheelModel(vehicle)||!walker||!walkable(walker.x,walker.y)||
     Math.hypot(vehicle.x-walker.x,vehicle.y-walker.y)>35||!clear(vehicle,vehicle))return false;
  const access=cycleAccessPoint(vehicle,walker,{walkable,passage});
  if(!access||Math.hypot(access[0]-walker.x,access[1]-walker.y)>29)return false;
@@ -31,13 +42,13 @@ export function cycleCanMount(vehicle,walker,{walkable,passage,clear}){
  return true
 }
 export function advanceCycle(vehicle,controls,time,{surface,clear}){
- const spec=twoWheelTypes[vehicle.id];if(!spec)throw new Error('unknown cycle');
+ const model=twoWheelModel(vehicle),spec=twoWheelTypes[model];if(!spec)throw new Error('unknown cycle');
  const dt=Number.isFinite(time)?clamp(time,0,.045):0;
  const moving=Number.isFinite(controls.x)&&Number.isFinite(controls.y)&&Math.hypot(controls.x,controls.y)>.12;
  const power=moving?clamp(Math.hypot(controls.x,controls.y),0,1):0;
  const material=surface(vehicle.x,vehicle.y);
  if(!material)return {...vehicle,speed:0,blocked:true};
- const index=Object.keys(twoWheelTypes).indexOf(vehicle.id);
+ const index=Object.keys(twoWheelTypes).indexOf(model);
  const factor=material==='paved'?1:material==='sidewalk'?curb[index]:green[index];
  const preferred=moving?Math.atan2(controls.y,controls.x):vehicle.heading;
  const diff=Math.atan2(Math.sin(preferred-vehicle.heading),Math.cos(preferred-vehicle.heading));
@@ -61,7 +72,7 @@ export function cycleCanDismount(vehicle,options){
  return cycleAccessPoint(vehicle,vehicle,options)
 }
 export function drawTwoWheel(ctx,vehicle,rider=false){
- const spec=twoWheelTypes[vehicle.id];if(!spec)return;
+ const model=twoWheelModel(vehicle),spec=twoWheelTypes[model];if(!spec)return;
  const a=vehicle.heading+(ctx.orbit||0),c=Math.cos(a),s=Math.sin(a),pitch=ctx.orbit?groundPitch:.53, rise=heightFactor(pitch);
  ctx.save();ctx.translate(vehicle.x,vehicle.y);upright(ctx);
  ctx.lineCap='round';ctx.lineJoin='round';
@@ -74,7 +85,7 @@ export function drawTwoWheel(ctx,vehicle,rider=false){
   const [x,y]=project(u,z);
   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
  };
- const wheel=vehicle.id==='moto'?6.1:5.3,axle=spec.length-1;
+ const wheel=model==='moto'?6.1:5.3,axle=spec.length-1;
  ctx.fillStyle='#4b423247';ctx.beginPath();ctx.ellipse(0,1,spec.length+4,3.2,a,0,Math.PI*2);ctx.fill();
  for(const p of [-axle,axle]){
   ctx.beginPath();
@@ -82,16 +93,16 @@ export function drawTwoWheel(ctx,vehicle,rider=false){
    const t=i*Math.PI/8;const z=project(p+wheel*Math.cos(t),wheel+wheel*Math.sin(t));
    i?ctx.lineTo(...z):ctx.moveTo(...z)
   }
-  ctx.lineWidth=vehicle.id==='moto'?3:2;ctx.strokeStyle='#30333b';ctx.stroke();
+  ctx.lineWidth=model==='moto'?3:2;ctx.strokeStyle='#30333b';ctx.stroke();
   spot(p,wheel,1.2,'#d6d0b6');
  }
- line([[-axle,wheel],[-5,17],[6,15],[axle,wheel],[1,7],[-5,17]],spec.paint,vehicle.id==='bike'?2.3:4.1);
+ line([[-axle,wheel],[-5,17],[6,15],[axle,wheel],[1,7],[-5,17]],spec.paint,model==='bike'?2.3:4.1);
  line([[axle,wheel],[7,18],[8,23],[11,24]],'#394449',2);
  line([[-10,18],[-4,18]],'#394449',3);
- if(vehicle.id!=='bike')line([[-5,11],[5,12]],vehicle.id==='moto'?'#e4b283':'#80e0ad',vehicle.id==='moto'?6:4);
- if(vehicle.id==='moto')spot(10,17,2.7,'#fff1b5');
+ if(model!=='bike')line([[-5,11],[5,12]],model==='moto'?'#e4b283':'#80e0ad',model==='moto'?6:4);
+ if(model==='moto')spot(10,17,2.7,'#fff1b5');
  if(rider){
-  const pedal=vehicle.id==='bike'?Math.sin((vehicle.roll??0)*.33)*3:0;
+  const pedal=model==='bike'?Math.sin((vehicle.roll??0)*.33)*3:0;
   line([[-5,20],[1,13],[1+pedal,7]],'#4a5264',3.8);
   line([[-5,20],[-1,31],[9,23]],'#3b6674',4.5);
   spot(0,37,4.6,'#edb783');

@@ -21,7 +21,7 @@ import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
-import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
+import {twoWheelTypes,twoWheelModel,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
@@ -1227,7 +1227,7 @@ function update(dt){
    const active=cyclesStep(a,b,dt);
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    canvas.dataset.cycleSpeed=Math.round(kmh(active.speed));
-   $('cycleSpeed').textContent=twoWheelTypes[active.id].label+' · '+canvas.dataset.cycleSpeed+' km/h';
+   $('cycleSpeed').textContent=twoWheelTypes[twoWheelModel(active)].label+' · '+canvas.dataset.cycleSpeed+' km/h';
    return
   }
   let nextMarchPoint;
@@ -3975,7 +3975,7 @@ function syncCycleHud(){
  $('trip').disabled=!!cycleRide;
  if($('mobility'))$('mobility').disabled=!!cycleRide;
  if(!cycleRide){delete canvas.dataset.ridingCycle;delete canvas.dataset.cycleSpeed;delete canvas.dataset.cycleBlocked;}
- else{canvas.dataset.ridingCycle=cycleRide.id;canvas.dataset.cycleSpeed='0';$('cycleSpeed').textContent=twoWheelTypes[cycleRide.id].label+' · 0 km/h';}
+ else{canvas.dataset.ridingCycle=cycleRide.id;canvas.dataset.cycleSpeed='0';$('cycleSpeed').textContent=twoWheelTypes[twoWheelModel(cycleRide)].label+' · 0 km/h';}
  lastPaint='';canvas.focus({preventScroll:true});
 }
 function mountCycle(vehicle){
@@ -3985,7 +3985,7 @@ function mountCycle(vehicle){
  if(!cycleCanMount(vehicle,{x,y},options)){
   const at=cycleAccessPoint(vehicle,{x,y},options);
   if(at){
-   setWaypoint({x:at[0],y:at[1],name:twoWheelTypes[vehicle.id].label+'停放处'});
+   setWaypoint({x:at[0],y:at[1],name:twoWheelTypes[twoWheelModel(vehicle)].label+'停放处'});
    if(Math.hypot(at[0]-x,at[1]-y)<620){
     const clearWay=(u,w)=>walkable(u,w,0)&&!roadBodies.some(h=>{
      const dx=u-h.x,dy=w-h.y;
@@ -4001,7 +4001,7 @@ function mountCycle(vehicle){
  }
  stop();clearInput();closePerspective();stopWatching();transitGuide?.cancel();setWaypoint(null);
  cycleRide={...vehicle,speed:0,blocked:false};x=cycleRide.x;y=cycleRide.y;
- syncCycleHud();tell('已上'+twoWheelTypes[vehicle.id].label+'。方向键或摇杆试骑，停车后可下车。');
+ syncCycleHud();tell('已上'+twoWheelTypes[twoWheelModel(vehicle)].label+'。方向键或摇杆试骑，停车后可下车。');
 }
 function cyclesStep(a,b,dt){
  const past=cycleRide;
@@ -4033,7 +4033,7 @@ if(world63FixturePlay){
  const bed=document.createElement('dialog');bed.id='cycleMenu';bed.setAttribute('aria-label','银杏路两轮车停放处');
  const title=document.createElement('h2');title.textContent='银杏路两轮车停放处';
  const note=document.createElement('p');note.textContent='仅本页试骑。先走到实车旁边，不占用钱包或正式车库。';
- bed.append(title,note,...cycleRack.map(vehicle=>button(twoWheelTypes[vehicle.id].label,()=>{bed.close();mountCycle(vehicle)})),
+ bed.append(title,note,...cycleRack.map(vehicle=>button(twoWheelTypes[twoWheelModel(vehicle)].label,()=>{bed.close();mountCycle(vehicle)})),
   button('关闭',()=>bed.close()));
  (world63OwnerPlay&&worldFrame||document.body).append(bed)
 }
