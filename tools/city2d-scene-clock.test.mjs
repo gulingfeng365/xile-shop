@@ -21,3 +21,24 @@ test('running dawn advances from the official sample at 50x across separate relo
  assert.equal(reloaded.observe({worldMs:0,paused:null},null,44),false);assert.equal(reloaded.hour(44),6);
  reloaded.clear();assert.equal(reloaded.hour(44),null);
 });
+test('a clock-only action or foreground reply cannot switch from the game calendar to the raw epoch',()=>{
+ const scene=createWorldSceneClock(),minute=60000;
+ const raw=Date.parse('2027-02-12T12:14:00.000+08:00');
+ scene.observe({worldMs:raw,paused:false},local('1995-01-01T18:14:00.000+08:00'),1000);
+ const expected=(18*60+15)/60;
+ assert.equal(scene.preciseHour(2200),expected);
+ // The new sample may be paused even if the optional calendar is missing.
+ assert.equal(scene.observe({worldMs:raw+minute,paused:true},null,2200),true);
+ assert.equal(scene.preciseHour(2200),expected);
+ assert.equal(scene.preciseHour(99999),expected);
+ // Bad optional data cannot change the light. A later valid revision can.
+ assert.equal(scene.observe({worldMs:raw+2*minute,paused:false},{...local('1995-01-01T09:16:00.000+08:00'),displayInstantMs:0},102000),true);
+ assert.ok(Math.abs(scene.preciseHour(102000)-(18*60+16)/60)<1e-8);
+ scene.observe({worldMs:raw+2*minute,paused:true},{...local('2001-01-01T10:16:00.000+08:00'),revision:'approved-v2'},102050);
+ assert.ok(Math.abs(scene.preciseHour(102050)-(10*60+16)/60)<1e-8);
+ // A fresh page or signed-out state does not inherit a previous session's offset.
+ scene.clear();
+ assert.equal(scene.preciseHour(102051),null);
+ scene.observe({worldMs:raw,paused:true},null,102100);
+ assert.ok(Math.abs(scene.preciseHour(102100)-(12*60+14)/60)<1e-8);
+});
