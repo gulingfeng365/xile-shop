@@ -19,7 +19,7 @@ function payload(kind,data) {
     ['garden','school','meal','resume','errand','clinic'].includes(data.task))
   return {resident:data.resident,task:data.task};
  if(kind==='neighbor.mealShared'&&integer(data?.resident)) return {resident:data.resident};
- if(kind==='gift.received'&&integer(data?.item)) return {item:data.item};
+ if(['gift.received','item.borrowed','item.returned'].includes(kind)&&integer(data?.item)) return {item:data.item};
  if(reunionKinds.includes(kind)&&id(data?.resident)&&integer(data?.at)&&data.at>0)
   return {resident:data.resident,at:data.at};
  if(kind==='school.graduated'&&integer(data?.school)) return {school:data.school};
@@ -94,7 +94,7 @@ export function recentAppointmentOutcomes(state,authenticatedActor,archived=[]) 
  return result;
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,archivedAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,archivedAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -127,6 +127,25 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  // from their persisted offer before settlement, never from the posted body.
  if(command.type==='social'&&command.op==='giftAccept')
   return appendWorldEvent(state,{...base,kind:'gift.received',data:{item:acceptedGift}});
+ // Only the authenticated borrower gets a private history. The physical
+ // escrow is authoritative; the client cannot choose an item or parent event.
+ if(command.type==='social'&&command.op==='loanAccept'){
+  const held=state.people[actor]?.loanCustody;
+  if(held?.key!==command.key||!integer(held?.item))throw new Error('loan acceptance receipt mismatch');
+  const event=appendWorldEvent(state,{...base,kind:'item.borrowed',data:{item:held.item}});
+  held.eventSequence=event.sequence;
+  return event;
+ }
+ if(command.type==='social'&&command.op==='loanReturn'){
+  if(previousLoan?.key!==command.key||!integer(previousLoan?.item)||state.people[actor]?.loanCustody)
+   throw new Error('loan return receipt mismatch');
+  const seq=previousLoan.eventSequence;
+  const matches=e=>e?.actor===actor&&e.sequence===seq&&e.kind==='item.borrowed'&&e.data?.item===previousLoan.item;
+  const parent=integer(seq)?state.worldEventRelay?.events?.find(matches)??(matches(archivedLoan)?archivedLoan:null):null;
+  if(integer(seq)&&!parent)throw new Error('loan event parent missing');
+  return appendWorldEvent(state,{...base,kind:'item.returned',data:{item:previousLoan.item},
+   parentId:parent?.id??null,archivedParent:archivedLoan});
+ }
  // Reuse the real appointment on the player's social bond and world clock.
  // A private follow-up can link to either store. A cold parent must be
  // resolved from an actual archived scheduling event by the Worker first.

@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandbox,guest} from '../../society/preview.mjs';
 import worker from '../../society/worker.mjs';
+import {readState} from '../../society/storage.mjs';
+import {readParticipantEvents} from '../shark/world-events.mjs';
+import {initializeIsolatedArchive,archiveWorldRelay} from '../shark/event-archive.mjs';
 
 test('real nearby loan holds a single owned unit in custody and returns only that unit',async t=>{
  const env=sandbox();t.after(()=>env.db.close());
+ env.SOCIETY_WORLD_EVENTS='isolated';
  let paused=false,worldMs=3600000;
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs,rate:paused?0:50,paused});
  const lender=await guest(env.db),borrower=await guest(env.db),observer=await guest(env.db);
@@ -14,6 +18,7 @@ test('real nearby loan holds a single owned unit in custody and returns only tha
   headers:{origin:o,'content-type':'application/json',cookie:'trial_id='+who.token}
  }),env);
  const ok=async(...args)=>{const r=await http(...args);assert.equal(r.status,200,await r.clone().text());return r.json()};
+ const history=async who=>readParticipantEvents((await readState(env.XILE_DB)).state,who.id);
  const put=env.db.prepare('INSERT OR REPLACE INTO society_presence VALUES(?,?,?,?,?,?,?)');
  const spot=(r='street')=>{
   put.run(lender.id,'lender','street',160,200,0,Date.now());
@@ -52,6 +57,7 @@ test('real nearby loan holds a single owned unit in custody and returns only tha
  assert.equal((await http(borrower,accept)).status,503);
  assert.equal((await ok(lender)).me.bag[8],1);
  assert.equal((await ok(borrower)).itemLoans.borrowed,null);
+ assert.deepEqual(await history(borrower),[]);
  env.db.exec('DROP TRIGGER fail_loan');
  env.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(borrower.id);
  spot();
@@ -67,6 +73,14 @@ test('real nearby loan holds a single owned unit in custody and returns only tha
  assert.equal((await ok(lender)).me.bag[8],0);
  assert.equal((await ok(lender)).itemLoans.lent.item,8);
  assert.equal((await ok(observer)).itemLoans.borrowed,null);
+ const [loan]=await history(borrower);
+ assert.deepEqual({kind:loan.kind,parentId:loan.parentId,data:loan.data},{kind:'item.borrowed',parentId:null,data:{item:8}});
+ assert.equal((await history(lender)).filter(e=>e.kind==='item.borrowed').length,0);
+ assert.deepEqual(await history(observer),[]);
+ await initializeIsolatedArchive(env);
+ const moved=await archiveWorldRelay(env,loan.sequence);
+ assert.equal(moved.ok,true,moved.reason);
+ assert.deepEqual(await history(borrower),[]);
  const inspected=await ok(borrower,{type:'social',op:'loanInspect',key:offer.request,request:'loan-item-inspect'});
  assert.match(inspected.me.history[0],/到站麦粮/);
  paused=true;
@@ -74,13 +88,33 @@ test('real nearby loan holds a single owned unit in custody and returns only tha
  assert.equal((await http(borrower,returnItem)).status,409);
  paused=false;
  spot();
+ env.db.exec("CREATE TEMP TRIGGER fail_return BEFORE INSERT ON society_receipts WHEN NEW.request_id='loan-pantry-return' BEGIN SELECT RAISE(ABORT,'loan-return-failed'); END");
+ assert.equal((await http(borrower,returnItem)).status,503);
+ assert.deepEqual(await history(borrower),[]);
+ assert.equal((await ok(borrower)).itemLoans.borrowed.item,8);
+ assert.equal((await ok(lender)).me.bag[8],0);
+ env.db.exec('DROP TRIGGER fail_return');
  const returned=await ok(borrower,returnItem);
  assert.equal(returned.itemLoans.borrowed,null);
  assert.equal(returned.account.frozen,1);
  assert.equal(returned.account.deposit,2000);
  assert.equal((await ok(borrower,returnItem)).replay,true);
+ const [back]=await history(borrower);
+ assert.deepEqual({kind:back.kind,parentId:back.parentId,data:back.data},{kind:'item.returned',parentId:loan.id,data:{item:8}});
+ assert.equal((await history(borrower)).length,1);
+ assert.deepEqual(await history(observer),[]);
  const final=await ok(lender);
  assert.equal(final.me.bag[8],1);
  assert.equal(final.account.deposit,2000-price);
  assert.equal(final.itemLoans.lent,null);
+ spot();
+ const next=op('loanOffer','borrower','loan-next-offer',{item:8});
+ await ok(lender,next);
+ await ok(borrower,op('loanAccept','lender','loan-next-accept',{key:next.request}));
+ await ok(borrower,op('loanReturn','lender','loan-next-return',{key:next.request}));
+ const [,again,againReturned]=await history(borrower);
+ assert.equal(again.kind,'item.borrowed');
+ assert.equal(againReturned.kind,'item.returned');
+ assert.equal(againReturned.parentId,again.id);
+ assert.notEqual(againReturned.parentId,loan.id);
 });

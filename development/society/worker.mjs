@@ -107,7 +107,14 @@ export async function processWorld(env,user=null,command=null,focus){
       s.people[user]?.streetBonds?.[command.resident]?.appointment:undefined;
     const previousFirmCount=captureEvents&&command.type==='found'?s.firms.length:undefined;
     const archiveCutoff=s.worldEventRelay?.archivedThrough??0;
-    let archivedAppointment;
+    const previousLoan=captureEvents&&command.type==='social'&&command.op==='loanReturn'?
+      s.people[user]?.loanCustody:undefined;
+    let archivedAppointment,archivedLoan;
+    const loanSeq=previousLoan?.eventSequence;
+    if(Number.isSafeInteger(loanSeq)&&loanSeq>0&&loanSeq<=archiveCutoff){
+     const entry=await query('SELECT body FROM freedom_event_archive WHERE sequence=? AND actor=?',loanSeq,user).first();
+     if(entry)archivedLoan=JSON.parse(entry.body);
+    }
     if(archiveCutoff>0&&typeof command.resident==='string'&&Number.isSafeInteger(previousAppointment)&&
        (command.op==='cancelReunion'||command.op==='topic'&&command.index===5)){
      const row=await query(`SELECT body FROM freedom_event_archive
@@ -117,7 +124,7 @@ export async function processWorld(env,user=null,command=null,focus){
      if(row)archivedAppointment=JSON.parse(row.body);
     }
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount});
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){
