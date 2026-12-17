@@ -2,7 +2,8 @@
 import {readClock} from '../../society/worker.mjs';
 import {readState,writeState} from '../../society/storage.mjs';
 
-const key='marketEventSignalV1';
+const retail=Object.freeze({key:'marketEventSignalV1',receipt:'freedom-market-signal',match:k=>k==='item.purchased'||k==='stall.purchased',sector:d=>d?.sector});
+const resale=Object.freeze({key:'marketResaleSignalV1',receipt:'freedom-market-resale-signal',match:k=>k==='resale.purchased',sector:d=>d?.item});
 const amount=n=>Number.isSafeInteger(n)&&n>=0;
 const permitted=env=>env?.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated';
 const no=code=>({ok:false,code});
@@ -27,7 +28,12 @@ function validSummary(p){
  return purchases===p.purchases&&amountMinor===p.amountMinor;
 }
 
-export async function applyIsolatedMarketSignals(env,{limit=32}={}){
+export function applyIsolatedMarketSignals(env,options){return consumeIsolatedMarket(env,retail,options)}
+// Secondary sales retain a separate backlog and total: never add resale
+// proceeds to past retail consumption or count a listing/offering as a sale.
+export function applyIsolatedResaleSignals(env,options){return consumeIsolatedMarket(env,resale,options)}
+async function consumeIsolatedMarket(env,channel,{limit=32}={}){
+ const {key,receipt}=channel;
  if(!permitted(env))return no('isolation-required');
  if(!amount(limit)||limit<1||limit>64)return no('invalid-limit');
  const db=env.XILE_DB,sql=(q,...args)=>db.prepare(q).bind(...args);
@@ -57,8 +63,8 @@ export async function applyIsolatedMarketSignals(env,{limit=32}={}){
    for(const event of series){
     if(event?.sequence!==next.cursor+1||event.confidence!=='confirmed')return no('event-gap');
     if(!amount(event.worldMs)||event.worldMs>clock.worldMs)return no('event-time-invalid');
-    if(event.kind==='item.purchased'||event.kind==='stall.purchased'){
-     const {sector,amountMinor}=event.data??{};
+    if(channel.match(event.kind)){
+     const sector=channel.sector(event.data),amountMinor=event.data?.amountMinor;
      if(!amount(sector)||!amount(amountMinor)||amountMinor===0)return no('purchase-event-invalid');
      const n=next.bySector[sector]??{purchases:0,amountMinor:0};
      next.bySector[sector]={purchases:add(n.purchases,1),amountMinor:add(n.amountMinor,amountMinor)};
@@ -75,8 +81,8 @@ export async function applyIsolatedMarketSignals(env,{limit=32}={}){
   const version=row.version+1;
   try{
    await db.batch([
-    sql('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)','','freedom-market-signal:'+next.cursor,
-     'freedom-market-signal',0,version,latest.worldMs),
+    sql('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)','',receipt+':'+next.cursor,
+     receipt,0,version,latest.worldMs),
     ...writeState(db,row.state,version,row.previous)
    ]);
    return {ok:true,processed:series.length,cursor:next.cursor};
@@ -90,7 +96,9 @@ export async function applyIsolatedMarketSignals(env,{limit=32}={}){
 
 // Read-only operational diagnostic for MACRO. The relay excludes world activity
 // not captured through these commands; even its complete prefix is not a census.
-export async function inspectIsolatedMarketCoverage(env,nationalSummary){
+export function inspectIsolatedMarketCoverage(env,nationalSummary){return inspectCoverage(env,nationalSummary,retail.key)}
+export function inspectIsolatedResaleCoverage(env,nationalSummary){return inspectCoverage(env,nationalSummary,resale.key)}
+async function inspectCoverage(env,nationalSummary,key){
  const base={schema:'xile-market-coverage/1',scope:'isolated-relay-prefix'};
  const result=(status,reason=null)=>Object.freeze({...base,status,reason});
  const unknown=reason=>result('unknown',reason);
