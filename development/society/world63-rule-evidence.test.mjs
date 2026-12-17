@@ -96,9 +96,11 @@ test('bulk views have no incident map; scene read only gets nearby current cues,
  assert.equal(list.some(includesPrivate),false);
  assert.equal(list[0].reported,false);
 });
-test('authenticated World63 with SQLite scopes case reads and settles a report exactly once',async()=>{
- const env=sandbox(),clock={worldMs:base,paused:false,rate:50};
- Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+for(const dual of [false,true])test('authenticated World63 with SQLite scopes case reads and settles a report exactly once ('+(dual?'1.5x':'50x')+')',async()=>{
+ const env=sandbox(),clock={worldMs:base,paused:false,rate:dual?1.5:50,
+  ...(dual?{protocol:'world63-dual-phase-v1',motionMs:base/50,revision:3}:{})};
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
+  ...(dual?{WORLD63_DUAL_PHASE:'cutover-v1'}:{}),WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
  const owner=world63OwnerEntry({}),url='https://world63-rule-test.invalid',path='/api/world/world63/society';
  try{
   const suspect=await guest(env.db),witness=await guest(env.db),away=await guest(env.db),unenrolled=await guest(env.db);
@@ -136,7 +138,7 @@ test('authenticated World63 with SQLite scopes case reads and settles a report e
   clock.paused=true;clock.rate=0;
   assert.equal((await send(witness,path,command)).status,409);
   assert.equal((await readState(env.XILE_DB)).version,1);
-  clock.paused=false;clock.rate=50;
+  clock.paused=false;clock.rate=dual?1.5:50;
   assert.equal((await send(witness,path,command)).status,200);
   const retry=await send(witness,path,command);
   assert.equal(retry.status,200);

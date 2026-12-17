@@ -79,7 +79,8 @@ export function world63OwnerEntry(files){
     // Transform path only, retain original Origin, Cookie, body and method.
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
     return worker.fetch(new Request(url,request),{
-     SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,[existingWorld63]:true
+     SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
+     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,[existingWorld63]:true
     })
    }catch{return unavailable()}
   }
