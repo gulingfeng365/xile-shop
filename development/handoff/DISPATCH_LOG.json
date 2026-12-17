@@ -1569,6 +1569,24 @@
       "previous": null,
       "evidence": "借还操作与真实库存、私有因果事件共同提交；日志归档后与第二件借物仍能分别追回原因，重放和写失败无重复或串号。 https://github.com/gulingfeng365/xile-shop/commit/e89cbb9e35eb2b5ecb28d18423a4ad281c3e487e",
       "at": "2026-12-17T06:20:37.598Z"
+    },
+    {
+      "id": "bd2fe5efd77a07d31cc36b92d9918e",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-EMPLOYMENT-HISTORY-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "全国隔离 Worker／SQLite 4/4、触屏离职后刷新保留两条，另一雇主桌面没有该履历。 https://github.com/gulingfeng365/xile-shop/commit/efa45a6b9b79af86cfe1225bee353cb47556f287",
+      "at": "2026-12-17T06:27:05.263Z"
+    },
+    {
+      "id": "f038dce48a2060b84761f80d4fe4fe",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-VOICE-ROUTE-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "真实 Chromium 模拟器：桌面／触屏拨副卡不会发请求，原主号及 NPC 路径照常。 https://github.com/gulingfeng365/xile-shop/commit/efa45a6b9b79af86cfe1225bee353cb47556f287",
+      "at": "2026-12-17T06:27:05.263Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
