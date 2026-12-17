@@ -779,32 +779,6 @@ function steer(a,b,manual=false){
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
-let superWalkEquipped=false,superWalkButton=null;
-function showOwnerSuperWalk(){
- const allowed=world63OwnerPlay&&society?.ownerSuperWalkAllowed();
- if(!allowed){superWalkEquipped=false;superWalkButton?.remove();superWalkButton=null;return}
- if(superWalkButton)return;
- superWalkButton=button('装备超级跑',async()=>{
-  const control=superWalkButton;
-  if(superWalkEquipped)superWalkEquipped=false;
-  else{
-   control.disabled=true;
-   const verified=await society?.refreshResidents();
-   if(superWalkButton!==control||!control.isConnected)return;
-   control.disabled=false;
-   if(!(verified?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed())){
-    showOwnerSuperWalk();
-    tell('未能确认超级管理员资格，未装备。');return
-   }
-   superWalkEquipped=true;
-  }
-  control.textContent=superWalkEquipped?'卸下超级跑':'装备超级跑';
-  control.setAttribute('aria-pressed',String(superWalkEquipped));
-  tell(superWalkEquipped?'已装备「超级跑」：户外陆地步行／自动步行速度 ×101。冲刺、水中和车辆速度不变。':'已卸下「超级跑」，恢复普通步速。');
- });
- superWalkButton.setAttribute('aria-pressed','false');
- $('tools').append(superWalkButton);
-}
 let walkingMarch=0;
 function joinWalk(e){
  if(e.id!==nearbyAssembly()?.id){tell('请步行到游行队伍旁。');return}
@@ -878,7 +852,7 @@ function update(dt){
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
   exerting||=requested;
   const fast=superWalkPaces(pace,pathPace,{authorized:world63OwnerPlay&&society?.ownerSuperWalkAllowed(),
-   equipped:superWalkEquipped,focused:!document.hidden,land:!indoor()&&!waterBefore,
+   equipped:gear?.superWalkEquipped(),focused:!document.hidden,land:!indoor()&&!waterBefore,
    freeFoot:!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!nextMarchPoint&&!watching,
    sprint:wants});
   const waterPace=fast.manual*lakePace(waterBefore,swimTraining());
@@ -2380,7 +2354,7 @@ function frame(t){
  }
  resumeStreetView();
  if(world63OwnerPlay){
-  showOwnerSuperWalk();
+  gear?.syncOwnerEquipment();
   const manual=stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k));
   if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
   let serviceChanged=false;
@@ -4258,6 +4232,8 @@ if(talk&&!world63ReadOnly&&(!world63ScopedPlay||world63OwnerPlay))setupNpcDialog
 
 gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
  official:world63OwnerPlay,
+ ownerSuperWalkAllowed:()=>society?.ownerSuperWalkAllowed()===true,
+ confirmOwnerSuperWalk:async()=>{const r=await society?.refreshResidents();return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
@@ -4415,6 +4391,7 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
  state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({
+ standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
  submit:async command=>{await online.refresh();return society.compete(command)},

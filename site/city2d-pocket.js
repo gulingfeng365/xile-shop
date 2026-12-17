@@ -81,7 +81,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,confirmOwnerSuperWalk=async()=>false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -124,7 +124,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const c=art.getContext('2d');c.translate(5,101);c.scale(3.8,3.8);
   parcel(c,index);return art
  }
- function catalogue(data){
+ function catalogue(data,close=()=>sheet.close()){
   const details=document.createElement('details'),summary=document.createElement('summary');
   const city=document.createElement('select'),shelf=document.createElement('section');
   details.id='kitCatalogue';
@@ -144,7 +144,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     b.type='button';title.textContent=name;
     stock.textContent=industries[i].place+' · '+(!f.open||f.sealed?'停业':'余 '+(f.onShelf??4));
     title.append(stock);b.append(loanArt(i),title);
-    b.onclick=()=>{sheet.close();travel(index,i)};
+    b.onclick=()=>{close();travel(index,i)};
     shelf.append(b)
    })
   }
@@ -250,7 +250,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(key===notebookKey&&item!==notebookKey)notebook?.reset();
   reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
-  open.textContent=official?'背包与装备':key?'换物':'背包';
+  open.textContent=official?'背包':key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
   if(key===notebookKey){
    pad.firstElementChild.textContent='翻看';
@@ -262,7 +262,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   canvas.focus({preventScroll:true})
  }
  const intro=dialog.querySelector(':scope > p');
- let load=null,shelf=null,mapItems=null,toolsTitle=null,equipment=null;
+ let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
+ let superWalkOn=false,ownerGearBusy=false;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -271,7 +272,46 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(!rows.length){const empty=make(host,'li',fallback);empty.className='backpackEmpty';return}
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
+ function syncOwnerEquipment(){
+  if(!ownerSuperWalkAllowed())superWalkOn=false;
+  if(!official||!ownerGear||!dialog.open)return;
+  const allowed=ownerSuperWalkAllowed();
+  if(!allowed){if(!ownerGear.hidden){ownerGear.replaceChildren();ownerGear.hidden=true}return}
+  if(ownerGear.hidden)ownerGear.hidden=false;
+  const prior=ownerGear.querySelector('button');
+  if(prior){
+   const value=superWalkOn?'卸下':'装备';
+   if(prior.textContent!==value)prior.textContent=value;
+   if(prior.getAttribute('aria-label')!==value+'超级跑')prior.setAttribute('aria-label',value+'超级跑');
+   if(prior.getAttribute('aria-pressed')!==String(superWalkOn))prior.setAttribute('aria-pressed',String(superWalkOn));
+   if(prior.disabled!==ownerGearBusy)prior.disabled=ownerGearBusy;
+   return;
+  }
+  const row=make(ownerGear,'li','超级跑 × 1');
+  row.setAttribute('data-backpack-equipment','super-walk');
+  const description=make(row,'small','户外陆地步行与自动步行 ×101；冲刺、水中和车辆速度不变。');
+  description.className='ownerGearHelp';
+  const action=useButton(row,superWalkOn?'卸下':'装备',async()=>{
+   if(!ownerSuperWalkAllowed()||ownerGearBusy)return;
+   if(superWalkOn){superWalkOn=false;notice('已卸下「超级跑」，恢复普通步速。');syncOwnerEquipment();return}
+   ownerGearBusy=true;syncOwnerEquipment();
+   try{
+    const confirmed=await confirmOwnerSuperWalk();
+    if(!dialog.open||!action.isConnected)return;
+    if(!confirmed||!ownerSuperWalkAllowed()){
+     notice('未能确认超级管理员资格，未装备。');return
+    }
+    superWalkOn=true;
+    notice('已装备「超级跑」。关闭背包后，户外陆地步行提速。');
+   }catch{
+    if(dialog.open&&action.isConnected)notice('未能确认超级管理员资格，未装备。');
+   }finally{ownerGearBusy=false;syncOwnerEquipment()}
+  },ownerGearBusy);
+  action.setAttribute('aria-label',(superWalkOn?'卸下':'装备')+'超级跑');
+  action.setAttribute('aria-pressed',String(superWalkOn))
+ }
  function renderMapBag(){
+  syncOwnerEquipment();
   const data=state();
   counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
@@ -279,6 +319,20 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   equipment.replaceChildren();
   const canManage=localEnabled&&data?.paused===false;
   const q=data?.me?.carried;
+  const mapAction=(host,label,action)=>useButton(host,label,action,!canManage);
+  const runMapAction=async command=>{
+   if(!localEnabled||state()?.paused!==false)return;
+   if(await save(command)&&dialog.open)renderMapBag()
+  };
+  const me=data?.me;
+  if(me?.servings>0){
+   const row=make(mapItems,'li','分餐 × '+me.servings+' ');
+   mapAction(row,'吃一份',()=>runMapAction({type:'eatServing'}));
+  }
+  if(me?.bag?.[6]>0){
+   const text=industries[6].product+' × '+me.bag[6],row=Array.from(mapItems.children).find(li=>li.textContent===text);
+   if(row)mapAction(row,'吃一整份',()=>runMapAction({type:'eat'}));
+  }
   if(q&&Number.isSafeInteger(q.firm)&&q.firm>=0&&counters[q.firm%12]){
    const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));
    if(!q.tool)row.prepend(loanArt(q.firm%12));
@@ -297,8 +351,22 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
      }
     }finally{if(action.isConnected) action.disabled=!localEnabled||state()?.paused!==false}
    };
+   if(canManage&&!q.tool&&!q.missing&&!q.found){
+    const task=cabinetVisit(q,data.tick),dest=data.firms[task.firm];
+    const done=me.visitTick===data.tick||dest.visitTick===data.tick;
+    const step=make(equipment,'p','协作单 · '+task.title+' · '+dest.name+' · '+
+     (done?'本班已完成协作':q.packed?'取出后可协作':!dest.open||dest.sealed?'暂时停业':'到一楼物品柜帮忙，体力 −4'));
+    if(!done&&!q.packed&&dest.open&&!dest.sealed&&!atCounter(task.firm))
+     mapAction(step,'前往协作',()=>{dialog.close();travel(task.city,task.to)});
+   }
+   if(canManage&&!atCounter(q.firm))
+    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
   }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
+  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
+  if(canManage){
+   if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close()))
+  }else publicKit.replaceChildren();
   dialog.querySelector('.supplies')?.remove();
   if(localEnabled)supplies(dialog)
  }
@@ -388,7 +456,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }finally{if(load===pending){load=null;retry.disabled=false}}
  }
  if(official){
-  open.hidden=false;open.textContent='背包与装备';open.setAttribute('aria-label','打开人物背包与装备');
+  open.hidden=false;open.textContent='背包';open.setAttribute('aria-label','打开人物背包');
   intro.textContent='官网商品和地图物品分别列出；打开背包不会领取、移动或扣除物品。';
   shelf=document.createElement('div');shelf.id='officialMapBackpack';
   make(shelf,'h3','官网商品');
@@ -400,15 +468,16 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   retry.setAttribute('data-shelf-refresh','');retry.onclick=refreshShelf;
   const profile=document.createElement('div');profile.id='personalMapBackpack';
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
+  ownerGear=make(profile,'ul','');ownerGear.hidden=true;
   make(profile,'h3','已领用／拾获装备');equipment=make(profile,'div','');
-  toolsTitle=make(profile,'h3','公共器材');
+  toolsTitle=make(profile,'h3','公共器材');publicKit=make(profile,'div','');
   make(profile,'p','拍立得可到报社器材室借用，陶笛可到大学图书角借用，纸灯笼可到市政厅便民柜借用。使用后请归还原柜台。');
   intro.after(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
-   mapItems.replaceChildren();equipment.replaceChildren()
+   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true
   }
   dialog.addEventListener('close',clearOfficial);
   document.addEventListener('visibilitychange',()=>{
@@ -597,7 +666,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,reconcile:q=>{
+ return {paint,release,syncOwnerEquipment,superWalkEquipped:()=>ownerSuperWalkAllowed()&&superWalkOn,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){

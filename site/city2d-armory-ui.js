@@ -2,7 +2,7 @@ import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-
 import {drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
-export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson}){
+export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -185,7 +185,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    }
   }
  }
- open.onclick=()=>{clear();render();panel.showModal()};
+ open.onclick=standalone?()=>{clear();render();panel.showModal()}:null;
  function choose(point){aim=point;aimRoom=position().room}
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()?raw:lockPoint(raw);
@@ -231,7 +231,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  surrender.onclick=()=>post(inCustody(inventory()?.case)?'release':'surrender');
  function update(){
   const a=inventory(), now=clock(), c=a?.case, pos=position();
-  open.hidden=!snapshot()||!available();
+  open.hidden=!standalone||!snapshot()||!available();
   if(!carried()||held())tossing=false;
   throwMode.hidden=!available()||!carried()||!!held();
   throwMode.setAttribute('aria-pressed',String(tossing));
