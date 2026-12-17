@@ -1870,6 +1870,64 @@
       "delivery": "已有内部子代理独立提供卡片候选，主代理已实际合验；原 Codex 未直送。",
       "pr": null,
       "next": "后续检查副卡语音的实际鉴权及媒体证明；尚不可公布上线。"
+    },
+    {
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "priority": "P1",
+      "type": "开放世界升级",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "userRequirement": "12月17日开放世界继续开发；不改建筑、不写生产。",
+      "created": "2026-12-17T06:05:39.093Z",
+      "state": "已验收",
+      "delivery": "SHARK 实现并复验。",
+      "evidence": [
+        "全国隔离实际学籍活动 2/2、原学籍→应聘回归 1/1；触屏辅导后刷新保留，另一个桌面账号看不到。",
+        "https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b",
+        "https://chatgpt.com/library?file_id=libfile_5e0dbf2b85cc819187efa1cc76c347cf&account_id=personal"
+      ],
+      "pr": null,
+      "branch": "integration/xl-freedom-coursework-and-publishing",
+      "next": "保留隔离候选，等正式整合及发布授权。",
+      "id": "FREEDOM-LIFE-COURSEWORK-01",
+      "goal": "让已完成的上课、复习、图书馆和实训留下分学段记录",
+      "commit": "e910fc2f226c1da02d77c94624219b8cd6d50931",
+      "scope": "原学籍与升学和现有活动资格；不补造历史，不改考核或录用规则。",
+      "owner": "SHARK",
+      "acceptance": "全国隔离实际学籍活动 2/2、原学籍→应聘回归 1/1；触屏辅导后刷新保留，另一个桌面账号看不到。",
+      "issues": "不补录旧写入前的学习记录，不等于全国 NPC 逐一核验。"
+    },
+    {
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "priority": "P1",
+      "type": "开放世界升级",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "userRequirement": "12月17日开放世界继续开发；不改建筑、不写生产。",
+      "created": "2026-12-17T06:05:39.093Z",
+      "state": "已验收",
+      "delivery": "内部子代理确已领取并提交；原外部 Codex 未直送。",
+      "evidence": [
+        "真实 Worker/SQLite 隔离通过授权、回滚、重试只扣一次、撤下停售；桌面发布、触屏购买、撤下后刷新仍能在原书架读。",
+        "https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b",
+        "https://chatgpt.com/library?file_id=libfile_5dc65e2f0ab08191ac32e8753ed0eab2&account_id=personal"
+      ],
+      "pr": null,
+      "branch": "integration/xl-freedom-coursework-and-publishing",
+      "next": "保留隔离候选，等正式整合及发布授权。",
+      "id": "FREEDOM-LIFE-REPRINT-01",
+      "goal": "让已公开原创作品可由作者经营的出版社授权重印和交易",
+      "commit": "b09e97293b6810ba1609d913f9fd2817f661a96b",
+      "scope": "已有法人、库存和书架；只从已公开版本取内容，不发外部平台。",
+      "owner": "内部文化子代理提交 / SHARK整合复验",
+      "acceptance": "真实 Worker/SQLite 隔离通过授权、回滚、重试只扣一次、撤下停售；桌面发布、触屏购买、撤下后刷新仍能在原书架读。",
+      "issues": "不开放第三方签约、稿酬与 NPC 自动购书，不改生产。"
     }
   ],
   "programmes": {
