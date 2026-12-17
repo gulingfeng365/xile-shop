@@ -75,3 +75,11 @@ test('two real certified 杏花北苑 branches connect via the actual interchang
  assert.equal(verifyBusConnector(result.legs[1],points.get('杏花北苑'),destination,
   {floorPoint,walk,serves:q=>physical.includes(q)}).name,'杏花北苑');
 });
+test('far destination may use a real, closer terminal without claiming a walk through a barrier',()=>{
+ const points={a:{x:100,y:200},b:{x:900,y:200},away:{x:40,y:200}};
+ const common={modes,from:points.a,destination:{name:'总统府',x:5000,y:200},floorPoint:n=>points[n],
+  verifiedWalking:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),maxBoardings:1};
+ const near=planVerifiedPublicTrip({...common,services:[leg('a','b','real')]});
+ assert.equal(near.kind,'bus-partial');assert.equal(near.to,'b');assert.equal(near.remaining,4100);assert.equal(near.walkCandidate,false);
+ assert.deepEqual(planVerifiedPublicTrip({...common,services:[leg('a','away','outbound')]}),{kind:'unavailable'});
+});

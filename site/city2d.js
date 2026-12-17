@@ -3596,7 +3596,7 @@ function updateSilverBus(confirmedPhase=null){
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
    if(autoTrip?.state==='ride'){
-    if(autoTrip.partial){
+    if(autoTrip.partial&&autoTrip.index+1>=autoTrip.legs.length){
      autoTrip.state='paused-at-stop';
      const remaining=Math.max(1,Math.round(kilometres(Math.hypot(x-autoTrip.destination.x,y-autoTrip.destination.y))*1000));
      busHud.hidden=false;busCancel.hidden=false;
@@ -3717,7 +3717,8 @@ tripApproval.id='autoTripApproval';tripApproval.setAttribute('aria-labelledby','
 const tripTitle=document.createElement('h2');tripTitle.id='autoTripHeading';tripTitle.textContent='确认出行路线';
 const tripSummary=document.createElement('p');
 const tripConfirm=button('确认并开始',()=>{});
-tripApproval.append(tripTitle,tripSummary,tripConfirm,button('取消',()=>tripApproval.close()));
+const tripWalkInstead=button('改为步行',()=>{});tripWalkInstead.hidden=true;
+tripApproval.append(tripTitle,tripSummary,tripConfirm,tripWalkInstead,button('取消',()=>tripApproval.close()));
 document.body.append(tripApproval);
 // Verify a full static pedestrian connection to the boarding curb before
 // suggesting that service. Temporary vehicles are handled by live walking.
@@ -3735,14 +3736,23 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const destination={name,x:px,y:py};
  const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked'),p=>p.value));
  let preview=tripPlanner.sample(destination,chosen);
- if(preview.plan.kind==='unavailable'){
-  tell('所选交通方式暂无可走的正式路线。可另选步行、指方向或自驾。');return;
- }
  function describe(plan,changed=false){
+  const noRoute=plan.kind==='unavailable';
+  tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
+  tripWalkInstead.onclick=()=>{
+   if(!canPlanAtFeet()){tripSummary.textContent='请先到街上，再从当前位置开始步行。';return}
+   tripApproval.close();if(autoTrip)cancelAutoTrip();guideWalkingDestination(name,px,py)
+  };
+  if(noRoute){
+   tripSummary.textContent='当前没有能接到「'+name+'」的公共交通路线。你可以改为步行，人物会按可通行路段前进。';
+   if(!tripApproval.open)tripApproval.showModal();
+   return
+  }
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
   if(plan.legs?.length>1){
    const steps=plan.legs.map(l=>'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
-   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+steps.join(' → ')+' → 步行到 '+name+'。已核对换乘和末段步行；本次这些班线不扣费。';
+   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），剩余路段不自动通行。':' → 步行到 '+name+'。已核对换乘和末段步行。';
+   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
   }
   const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
@@ -3754,7 +3764,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(!canPlanAtFeet()){tripApproval.close();tell('当前位置不能开始自动出行，请先回到街上。');return}
   const fresh=tripPlanner.confirm(destination,chosen,preview);
   const {plan}=fresh;
-  if(plan.kind==='unavailable'){tripApproval.close();tell('已按当前位置重算，暂时没有可用路线。');return}
+  if(plan.kind==='unavailable'){preview=fresh;describe(plan,true);return}
   if(fresh.changed){preview=fresh;describe(plan,true);return}
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
@@ -3768,7 +3778,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   autoTrip={state:'approach',origin:fresh.from,destination,partial,walkCandidate:plan.walkCandidate,index:0,legs,leg:legs[0]};
   startAutoWalk({name:plan.from,...platform},true);
  };
- tripApproval.showModal();
+ if(!tripApproval.open)tripApproval.showModal();
 }
 const openTransit=transport({
  streetBus:world63OwnerPlay?silverService:null,

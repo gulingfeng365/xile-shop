@@ -119,7 +119,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   return Number.isFinite(d)&&d>=gap(a,b)-1e-6&&d<=limit?d:Infinity
  }
  const direct=connection(from,destination,maxWalk);
- let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null;
+ let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null;
  if(!modes?.has('公交'))return best?{kind:'walk'}:{kind:'unavailable'};
  const routes=[];
  for(const leg of services??[]){
@@ -146,6 +146,12 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   if(f.score!==keep.get(f.key)||f.score>=(best?.score??Infinity))continue;
   const here=f.path.at(-1),exit=connection(here.end,destination,maxWalk),score=f.score+exit;
   if(Number.isFinite(exit)&&score<(best?.score??Infinity))best={kind:'bus',path:f.path,score};
+  const remaining=gap(here.end,destination);
+  // A partial trip is worth offering only when a genuinely reachable
+  // service advances the journey by more than the actual access walk.
+  if(!Number.isFinite(exit)&&remaining>maxWalk&&remaining+f.walk+36<gap(from,destination)&&
+     (!partial||remaining<partial.remaining||remaining===partial.remaining&&f.score<partial.score))
+   partial={path:f.path,remaining,score:f.score};
   if(f.path.length>=maxBoardings)continue;
   for(const next of routes){
    if(f.path.some(q=>q.route===next.route))continue;
@@ -154,7 +160,11 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   }
  }
  if(best?.kind==='walk')return {kind:'walk'};
- if(!best)return {kind:'unavailable'};
+ if(!best){
+  if(!partial)return {kind:'unavailable'};
+  const legs=partial.path.map(p=>p.leg);
+  return {kind:'bus-partial',...legs[0],legs,remaining:partial.remaining,walkCandidate:false}
+ }
  const legs=best.path.map(p=>p.leg);
  return {kind:'bus',...legs[0],legs};
 }
