@@ -1097,7 +1097,7 @@ function update(dt){
       let x0=x,y0=y;steer((i-x)*s/d,(j-y)*s/d);m-=s;
       if(x0===x&&y0===y){
        noteStep();
-       if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path))return;
+       if(waypoint?.mode==='步行'&&transitGuide?.obstruct(path,{x:x0+(i-x0)*s/d,y:y0+(j-y0)*s/d}))return;
        stop();tell('这里走不通，请换个方向。');return
       }
     }

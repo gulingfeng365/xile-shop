@@ -48,17 +48,22 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
    view('waiting');return true
   }
   job.retryAt=blockedRetryDelay&&job.retries<4+blockedRetryLimit?now()+blockedRetryDelay:Infinity;
+  job.nextEdgeProbe=now()+250;
   view('blocked');return true
  }
- function obstruct(token){
-  return !!(job&&job.state==='walking'&&token===job.walk&&waitForRoad());
+ function obstruct(token,step){
+  if(!job?.retryObstructions||job.state!=='walking'||token!==job.walk)return false;
+  // Only the actually blocked step may shorten the normal backoff. A fixed
+  // prop, unrelated traffic by a remote destination, or no evidence cannot.
+  job.blockedEdge=Number.isFinite(step?.x)&&Number.isFinite(step?.y)&&retryWhen(step)?{x:step.x,y:step.y}:null;
+  return waitForRoad()
  }
  function replan(){
   if(!canWalk())return false;
   job.retries++;
   const start=continueWalk||startWalk;
   job.walk=start(job.marker)??null;
-  if(job.walk!==null){view('walking');return true}
+  if(job.walk!==null){job.blockedEdge=null;view('walking');return true}
   if(!waitForRoad())view('blocked');
   return false
  }
@@ -93,7 +98,13 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   if(job.state==='arrived'){cancel();return}
   if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
    if(!canWalk()){view('directions');return}
-   if(now()<job.retryAt)return;
+   const tickAt=now();
+   if(tickAt<job.retryAt){
+    if(job.state!=='blocked'||!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;
+    job.nextEdgeProbe=tickAt+250;
+    if(retryWhen(job.blockedEdge))return;
+    job.blockedEdge=null; // one early search; static failure keeps the ordinary cooldown
+   }
    replan();return
   }
   if(job.state!=='walking')return;
