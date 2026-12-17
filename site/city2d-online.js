@@ -1,7 +1,7 @@
 // Presence is separate from the economic clock and transactions. Hide stale
 // peers after loss of connectivity and never render a different room/floor.
-export function neighborhood(position,enabled,onSocial,onTraffic){
- let socialAt;
+export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
+ let socialAt,cropFrame=null,cropRoom='';
  const endpoint='/api/world/society/presence',peers=new Map();
  function notifyCourt(active){
   const phone=document.getElementById('streetPhone');
@@ -21,15 +21,23 @@ export function neighborhood(position,enabled,onSocial,onTraffic){
   request({leave:true},true).catch(()=>{})
  }
  async function refresh(){
-  if(document.hidden||!enabled()){leave();return}
+  if(document.hidden){cropFrame=null;leave();return}
+  const sample=position();
+  const observingCrop=!!observeCrop?.(sample);
+  if(!enabled()&&!observingCrop){cropFrame=null;leave();return}
   if(pending)return;
   pending=true;
-  const sample=position(),ticket=sequence;
+  const ticket=sequence;
   try{
    const response=await request(sample);
    if(!response.ok){notifyCourt(false);peers.clear();return}
    const result=await response.json();
    if(ticket!==sequence)return;
+   if(position().room===sample.room){
+    if(observingCrop&&result.farmCrop){
+     if(!cropFrame||result.farmCrop.worldMs>=cropFrame.worldMs){cropFrame=result.farmCrop;cropRoom=sample.room}
+    }else cropFrame=null;
+   }
    onTraffic?.(result);
    if(result.socialAt!=null&&result.socialAt!==socialAt){
     socialAt=result.socialAt;
@@ -56,7 +64,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic){
  setInterval(refresh,1200);
  setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
-  refresh,routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{

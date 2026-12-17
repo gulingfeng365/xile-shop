@@ -1,3 +1,4 @@
+import {farmVisualRoom,farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -855,6 +856,11 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 function draw(t){
+  const cropStage=farmCropStage(online?.farmCrop(roomKey()));
+  if(canvas.dataset.cropStage!==cropStage){
+   if(cropStage)canvas.dataset.cropStage=cropStage;
+   else if(canvas.dataset.cropStage)delete canvas.dataset.cropStage;
+  }
   const scene=society?.street();
   if(scene){
    x=scene.x;y=scene.y;locationId='street';
@@ -952,7 +958,11 @@ function draw(t){
    visible.push(pois());
    for(const [n,[u,v]] of metroRiders.entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.sceneTime())})
   }
-  else if(indoor()){ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);visible.push(pois())}
+  else if(indoor()){
+   ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);
+   if(cropStage)drawFarmCrop(ctx,cropStage);
+   visible.push(pois())
+  }
   else for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
     for(let i=column(Math.max(0,cam.left));i<=column(cam.right)&&i<across;i++){
       const tile=world.at(i*width,originY(j));
@@ -3225,7 +3235,7 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }
-});
+},sample=>sample.room===farmVisualRoom&&!sample.vehicle&&!!society?.tradeSnapshot()?.farmTrial);
 society=connect(({i,j,id,name},navigate)=>{
   if(inDetention()){tell('当前在羁押区。');return}
   bridgeRide=null;delete canvas.dataset.height;

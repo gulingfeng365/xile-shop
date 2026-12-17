@@ -1,6 +1,6 @@
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
-import {projectFarmTrial} from './farm-trial.mjs';
+import {projectFarmTrial,farmTrialConfig} from './farm-trial.mjs';
 import {cultureView} from './culture.mjs';
 import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
@@ -203,16 +203,29 @@ export default {
     a=JSON.parse(raw);
     if(url.pathname.endsWith('/presence')){
      const clock=await sample(env);
-     if(clock.paused)return reply({nearby:[],paused:true});
+     // Piggyback the already-authoritative clock sample on this room's normal
+     // presence response. The crop read is indexed by the authenticated actor.
+     let farmCrop;
+     if(env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated'&&
+        a?.room===farmTrialConfig.room&&!a.vehicle&&!a.leave){
+      const row=await env.XILE_DB.prepare("SELECT json_extract(body,'$.farmTrial') AS field FROM society_entities WHERE kind='people' AND entity_id=?").bind(session.user_id).first();
+      const raw=row?.field?JSON.parse(row.field):null;
+      const plot=raw&&Number.isSafeInteger(raw.startedAt)&&raw.startedAt>=0&&Number.isSafeInteger(raw.readyAt)&&
+        raw.readyAt-raw.startedAt===farmTrialConfig.cropMs?{startedAt:raw.startedAt,readyAt:raw.readyAt}:null;
+      farmCrop={worldMs:clock.now,paused:clock.paused,plot};
+     }
+     const crop=farmCrop?{farmCrop}:{};
+     if(clock.paused)return reply({nearby:[],paused:true,...crop});
      let head;
      try{
       head=await env.XILE_DB.prepare("SELECT json_extract(body,'$.now') AS world_ms FROM society_world WHERE singleton=1").first();
      }catch(cause){throw new Error('state',{cause})}
      if(head&&(!Number.isSafeInteger(head.world_ms)||head.world_ms>clock.now))throw new Error('clock behind persisted world');
-     return reply(await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
+     const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
-     }))
+     });
+     return reply({...view,...crop});
     }
     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);
     if(typeof a?.request!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(a.request))return reply({},400)
