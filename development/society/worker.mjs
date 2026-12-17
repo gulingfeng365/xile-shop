@@ -1,6 +1,7 @@
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
-import {projectFarmTrial,farmTrialConfig} from './farm-trial.mjs';
+import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
+import {farmPresenceSite,indoorFarmTrialId} from '../../site/city2d-farm-sites.js';
 import {cultureView} from './culture.mjs';
 import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
@@ -206,13 +207,13 @@ export default {
      // Piggyback the already-authoritative clock sample on this room's normal
      // presence response. The crop read is indexed by the authenticated actor.
      let farmCrop;
-     if(env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated'&&
-        a?.room===farmTrialConfig.room&&!a.vehicle&&!a.leave){
+     const farmSite=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated'&&!a?.leave?farmPresenceSite(a):null;
+     if(farmSite){
       const row=await env.XILE_DB.prepare("SELECT json_extract(body,'$.farmTrial') AS field FROM society_entities WHERE kind='people' AND entity_id=?").bind(session.user_id).first();
       const raw=row?.field?JSON.parse(row.field):null;
-      const plot=raw&&Number.isSafeInteger(raw.startedAt)&&raw.startedAt>=0&&Number.isSafeInteger(raw.readyAt)&&
+      const plot=raw&&farmPlotSite(raw)===farmSite&&Number.isSafeInteger(raw.startedAt)&&raw.startedAt>=0&&Number.isSafeInteger(raw.readyAt)&&
         raw.readyAt-raw.startedAt===farmTrialConfig.cropMs?{startedAt:raw.startedAt,readyAt:raw.readyAt}:null;
-      farmCrop={worldMs:clock.now,paused:clock.paused,plot};
+      farmCrop={worldMs:clock.now,paused:clock.paused,plot,...(farmSite===indoorFarmTrialId?{}:{site:farmSite})};
      }
      const crop=farmCrop?{farmCrop}:{};
      if(clock.paused)return reply({nearby:[],paused:true,...crop});

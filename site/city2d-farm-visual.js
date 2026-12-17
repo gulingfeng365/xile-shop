@@ -12,13 +12,19 @@ const palettes={
  green:{color:'#36662d',tip:'#92b44a',label:'生长中'},
  ripe:{color:'#94612c',tip:'#f0cb57',label:'小麦已熟'}
 };
-export function drawFarmCrop(ctx,stage){
+export function drawFarmCrop(ctx,stage,bed){
  const look=palettes[stage];
  if(!look)return;
  ctx.save();
  // Projected tabletop bed at the existing demo point. No new collision,
  // doorway or site: this is the same harvest destination and asset.
- const x=452,y=275,w=118,h=69;
+ let x=452,y=275;
+ const w=118,h=69;
+ if(bed){
+  ctx.translate(bed.minX+4,bed.minY+15);
+  ctx.scale((bed.maxX-bed.minX-8)/w,(bed.maxY-bed.minY-19)/h);
+  x=0;y=0;
+ }
  ctx.fillStyle='#69463733';ctx.fillRect(x+3,y+4,w,h);
  ctx.fillStyle='#89603e';ctx.fillRect(x,y,w,h);
  ctx.fillStyle='#bd9364';ctx.fillRect(x+4,y+4,w-8,h-8);

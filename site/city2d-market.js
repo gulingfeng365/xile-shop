@@ -1,3 +1,4 @@
+import {indoorFarmTrialId} from './city2d-farm-sites.js';
 import {national,streetTop,streetInset} from './city2d-grid.js';
 import {address,resident,towns} from './city2d-jobs.js';
 
@@ -50,8 +51,11 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
  }
  if(data.farmTrial&&city===0){
   const demo=card('农场展示台 · 小麦示范田','只在隔离试玩开放。到一楼展示台旁播种或收获，不涉及土地买卖。');
-  const {plot,seed}=data.farmTrial;
-  if(plot){
+  const {plot,plotSite,seed,outdoor}=data.farmTrial;
+  if(outdoor)button(demo,'步行去室外小麦示范田',()=>{dialog.close();travel({field:outdoor.id})});
+  if(plot&&plotSite&&plotSite!==indoorFarmTrialId){
+   el(demo,'p','这一批小麦种在室外，请回室外示范田查看和收获。');
+  }else if(plot){
    const minutes=Math.max(0,Math.ceil((plot.readyAt-data.now)/60000));
    el(demo,'p',minutes?'正在生长，约 '+minutes+' 游戏分钟后成熟。':'这批小麦已成熟，请回展示台旁收获。');
    button(demo,'收获示范田小麦',()=>counter('harvest',{},'farmTrial'),data.paused||minutes>0);

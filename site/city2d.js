@@ -1,4 +1,5 @@
-import {farmVisualRoom,farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
+import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
+import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -274,6 +275,43 @@ function chooseRoute(){
 }
 $('far').onchange=e=>{if(e.target.value)plan(e.target.value);e.target.value='';canvas.focus({preventScroll:true})};
 
+function outdoorFarmNearby(){
+ return national&&!indoor()&&!car&&!cab&&!passage&&!!society?.tradeSnapshot()?.farmTrial?.outdoor&&
+  inOutdoorFarmTrial({room:roomKey(),x,y});
+}
+function walkToOutdoorFarm(){
+ if(indoor()){tell('请先走出建筑，室外示范田在原乡村步道旁。');return}
+ plan('',outdoorFarmTrial.x,outdoorFarmTrial.y)
+}
+async function outdoorFarmDialog(){
+ if(!outdoorFarmNearby()||paused()||path.length)return;
+ stop();clearInput();
+ const pending=await society.refreshResidents(),data=pending?.farmTrial?pending:society?.tradeSnapshot();
+ if(!outdoorFarmNearby()||!data?.farmTrial)return;
+ const trial=data.farmTrial,site=outdoorFarmTrial.id,crop=trial.plot;
+ $('title').textContent=outdoorFarmTrial.name;
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ $('rides').replaceChildren();
+ const here=crop&&trial.plotSite===site,ready=here&&crop.readyAt<=data.now;
+ $('body').textContent=crop&&!here?'这一批种在农场一楼的展示台旁，需回原处收获。':
+  here?(ready?'金黄色的麦穗已经成熟。':'小麦尚未成熟，可以关掉窗口看生长。'):
+  '一份真实库存中的小麦可在这里播种，12 游戏分钟后回到同一地点收获。';
+ if(!crop||here){
+  const op=here?'harvest':'sow';
+  const action=button(here?'收获室外小麦':'播种一份小麦',async()=>{
+   action.disabled=true;
+   await online.refresh();
+   const result=await society.compete({type:'farmTrial',op,site});
+   if(result?.me){modal.close();tell(result.me.history[0]);return}
+   $('body').textContent=result?.error||'共享状态稍后再试。';
+   action.disabled=false;
+  });
+  action.disabled=data.paused||(here?!ready:!trial.seed);
+  $('rides').append(action);
+ }
+ $('rides').append(button('返回田边',()=>modal.close()));
+ modal.showModal();
+}
 function destinations(){
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
@@ -282,6 +320,10 @@ function destinations(){
   $('places').replaceChildren();buttons.clear();
   for(const [k,[,,name]] of Object.entries(local())){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
+  }
+  if(!indoor()&&national&&society?.tradeSnapshot()?.farmTrial?.outdoor&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
+   const b=button(outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
+   b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
   }
 }
 function refresh(){
@@ -302,6 +344,8 @@ function refresh(){
     $('guide').textContent='下车';$('routeMode').textContent='自由驾驶';
     $('routeIntro').textContent='方向键或摇杆驾驶，松开减速，空格刹车。'
   }
+  if(outdoorFarmNearby())canvas.dataset.farmSite=outdoorFarmTrial.id;
+  else if(canvas.dataset.farmSite)delete canvas.dataset.farmSite;
   canvas.dataset.location=here();canvas.dataset.near=k||'';canvas.dataset.route=path.length?'walking':'idle';
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
@@ -856,7 +900,7 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 function draw(t){
-  const cropStage=farmCropStage(online?.farmCrop(roomKey()));
+  const crop=online?.farmCrop(roomKey()),cropStage=farmCropStage(crop);
   if(canvas.dataset.cropStage!==cropStage){
    if(cropStage)canvas.dataset.cropStage=cropStage;
    else if(canvas.dataset.cropStage)delete canvas.dataset.cropStage;
@@ -960,7 +1004,7 @@ function draw(t){
   }
   else if(indoor()){
    ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);
-   if(cropStage)drawFarmCrop(ctx,cropStage);
+   if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
    visible.push(pois())
   }
   else for(let j=row(Math.max(world.top,cam.top));j<=row(cam.bottom)&&j<deep;j++)
@@ -996,6 +1040,7 @@ function draw(t){
    }
   }
   priorView=viewKey;
+  if(!indoor()&&cropStage&&crop?.site===outdoorFarmTrial.id)drawFarmCrop(ctx,cropStage,outdoorFarmTrial);
   const railLayers=blocks.length?streetRails(blocks):[];
   const night=hour()>=19||hour()<6;
   const rules=new Map();
@@ -3235,8 +3280,9 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }
-},sample=>sample.room===farmVisualRoom&&!sample.vehicle&&!!society?.tradeSnapshot()?.farmTrial);
-society=connect(({i,j,id,name},navigate)=>{
+},sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
+society=connect(({i,j,id,name,field},navigate)=>{
+  if(field===outdoorFarmTrial.id){walkToOutdoorFarm();return}
   if(inDetention()){tell('当前在羁押区。');return}
   bridgeRide=null;delete canvas.dataset.height;
   if(navigate){
