@@ -71,7 +71,7 @@ import {sport} from './city2d-sport.js';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
-import {avenues,rail,express,pavement} from './city2d-corridors.js';
+import {avenues,rail,express,pavement,tramBridgeBranch} from './city2d-corridors.js';
 import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
@@ -80,7 +80,7 @@ let cab,perspective,trainRide,passage,drawingLandscape=false;
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
-import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
+import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady,tramBridgeRun,advanceTramBridge} from './city2d-footbridge-nav.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
@@ -724,6 +724,29 @@ function subway(tile){
  }
  destinations();refresh();tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
 }
+function beginTramBridge(tile,dir){
+ if(indoor()||world.at(x,y)!==tile||paused()||car||cab||cycleRide||passage||bridgeRide)return;
+ const run=tramBridgeRun(tile,{x,y},dir,walkable,tramBridgeGroundBlocked);
+ if(!run){tell('梯口暂不可通行，请靠近入口等让。');return}
+ rememberStreetView(true);clearInput();stop();
+ bridgeRide={tile,dir,f:dir===1?0:1,automatic:true,tramBranch:run};
+ $('action').textContent='原路返回';tell('沿天桥支梯步行，按互动键可折返。');
+}
+const tramBridgeGroundBlocked=(a,b,u,v)=>pedestrianVehicleBlocked(
+ [...roadBodies,...roadWalkers].filter(q=>q.level!=='underpass'),a,b,u,v);
+function tramBridgeChoices(tile){
+ const title=$('title');title.textContent=tile.avenue.station.name+'天桥';
+ $('body').textContent='直走过街，或从西向站台支梯下到北侧岛台。';
+ $('visit').hidden=true;
+ $('rides').replaceChildren(button('步行去西向站台',()=>{
+  modal.close();beginTramBridge(tile,1)
+ }),button('照常过桥去南侧',()=>{
+  modal.close();
+  if(world.at(x,y)!==tile||paused())return;
+  bridgeRide={tile,dir:1,f:0};clearInput();tell('正在步行过街，按互动键可折返。')
+ }),button('取消',()=>modal.close()));
+ modal.showModal();
+}
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
  const before=bridgeRide.f;
@@ -731,13 +754,15 @@ function walkBridge(dt){
  // the same real-time walking/sprint pace as the adjoining footpaths.
  const gait=bridgeRide.automatic?footGait({wantsRun:running||down.has('ShiftLeft')||down.has('ShiftRight'),
   moving:true,outside:true,formal:true,stride,seconds:dt,alreadyRan:frameSprintSeconds}):null;
- const pt=advanceFootbridge(tile,before,dir,dt,running,gait?.pace);
+ const branch=bridgeRide.tramBranch;
+ const pt=branch?advanceTramBridge(branch,before,dir,dt,running,gait?.pace,walkable,tramBridgeGroundBlocked):
+  advanceFootbridge(tile,before,dir,dt,running,gait?.pace);
  if(gait&&pt.f!==before){
   wasMoving=true;exerting||=gait.exerting;footPaceThisFrame=gait.pace;
   if(gait.sprint){sprintedThisFrame=true;frameSprintSeconds+=dt}
  }
  bridgeRide.f=pt.f;
- x=pt.x;y=pt.y;phase+=dt*14;
+ x=pt.x;y=pt.y;if(!branch||pt.f!==before)phase+=dt*14;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  canvas.dataset.height=Math.round(pt.lift);
  if(pt.done){
@@ -746,7 +771,7 @@ function walkBridge(dt){
   if(continuation&&marker===waypoint&&pt.f===continuation.end){
    guideWalkingDestination(continuation.name,continuation.x,continuation.y,{allowBridge:false});return
   }
-  tell('已从天桥下到人行道。')
+  tell(branch&&pt.f===1?'已步行到'+tile.avenue.station.name+'西向站台。':'已从天桥下到人行道。')
  }
 }
 function marketHere(){
@@ -898,8 +923,10 @@ function interact(preferStall=false){
    if(nearbyPerson)return greet(nearbyPerson);
    return
   }
+  if(k.startsWith('tram-bridge-'))return beginTramBridge(world.at(x,y),-1);
   if(k.startsWith('sky')){
    const tile=world.at(x,y),north=k.startsWith('skyN-');
+   if(north&&tramBridgeBranch(tile))return tramBridgeChoices(tile);
    bridgeRide={tile,dir:north?1:-1,f:north?0:1};
    clearInput();$('action').textContent='原路返回';tell('正在步行过街，按 E 可折返。');return
   }
@@ -5190,7 +5217,7 @@ function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
   label=tile.area||cityNames[city]||'地图地点';
- return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
+ return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&!key.startsWith('tram-bridge-')&&(!key.startsWith('stop')||p[2]!=='公交站'))
   .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>destinationTile(i,j)?.stops[key]}));
@@ -6089,7 +6116,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&!bridgeRide?.tramBranch&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{
