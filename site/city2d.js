@@ -3236,10 +3236,15 @@ function editOfficialHome(){
  if(!current||current.room!==room||near()!=='home-build-edit'||path.length||document.hidden||
     !sameOfficialHome(current.binding))return;
  const active=()=>officialHomeBuild===current&&current.room===room&&sameOfficialHome(current.binding);
- clearInput();
- current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
-  if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
- });
+ const finish=ready=>{
+  if(!active()||document.hidden||near()!=='home-build-edit'||path.length||paused())return;
+  if(!ready){tell('装修界面暂未载入，请再试一次。');return}
+  clearInput();
+  current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
+   if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
+  })
+ };
+ void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
 }
 function enterFloor(lot,n){
   if(world63OwnerPlay&&!indoor())rentalEntryFoot=lot.use==='residential'&&near()===lot.plotId
