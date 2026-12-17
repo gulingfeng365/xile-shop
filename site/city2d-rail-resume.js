@@ -1,6 +1,15 @@
 // Shared official railway passage projection; no client-supplied times or trips.
 export const railMotionProtocol='world63-dual-phase-v1';
 const natural=v=>Number.isSafeInteger(v)&&v>=0;
+// The existing G-series command authorizes only a free manual passage.
+// Do not infer an order, fare, seat reservation, or real-time departure
+// from the gate check or the opaque ID of the accepted passage.
+export const highSpeedManualPassageBasis=Object.freeze({
+ id:'manual-gate-free-no-ticket-v1',
+ heading:'高铁现场试乘 · 暂无正式购票',
+ description:'到出发站候车厅检票口登记试乘。本流程不出票、不扣费，也不出售座位。',
+ action:'登记并试乘'
+});
 export function railwayPassage(journey,line,generation){
  if(!line||!['高铁','普通铁路'].includes(line.mode)||journey?.line!==line.name||
     typeof journey.id!=='string'||journey.id.length===0||journey.motionProtocol!==railMotionProtocol||

@@ -9,7 +9,7 @@ import {connections,terminals,railAxes} from '../../site/city2d-hubs.js';
 import {metro2Gate} from '../../site/city2d-corridors.js';
 import {consist} from '../../site/city2d-terminal.js';
 import {trainPosition} from '../../site/city2d-alignment.js';
-import {railwayPassage,railwayElapsed,railMotionProtocol} from '../../site/city2d-rail-resume.js';
+import {railwayPassage,railwayElapsed,railMotionProtocol,highSpeedManualPassageBasis} from '../../site/city2d-rail-resume.js';
 
 test('official G102 continued across two authenticated sessions, after pause and beyond arrival',{skip:!national},async()=>{
  const {db,XILE_DB}=sandbox();
@@ -33,6 +33,7 @@ test('official G102 continued across two authenticated sessions, after pause and
  const line=connections.find(it=>it.name==='G102'&&it.mode==='高铁');
  const [from,to]=line.path,gate=terminals.find(q=>q.name===from);
  const board={type:'railLife',op:'board',line:line.name,from,to,request:'fixture-g102-depart'};
+ const before=await get(rider.token);
  assert.equal((await req(rider.token,board)).status,409,'a journey is not issued away from the current gate');
  // Fixture of existing accepted gate-position input; not ticket or physical train proof.
  db.prepare('INSERT INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
@@ -42,6 +43,12 @@ test('official G102 continued across two authenticated sessions, after pause and
  const created=await commit.json();
  const raw=created.me.railJourney,auth=railwayPassage(raw,line,created.me.generation);
  assert.ok(auth);
+ assert.equal(auth.admissionBasis,highSpeedManualPassageBasis.id);
+ assert.equal(before.account.deposit,123);
+ assert.equal(created.account.deposit,before.account.deposit);
+ assert.equal(db.prepare("SELECT delta FROM society_receipts WHERE actor=? AND request_id=?").get(rider.id,auth.id).delta,0,'manual free passage is no debit');
+ assert.equal(Object.hasOwn(auth,'fare'),false);
+ assert.equal(Object.hasOwn(auth,'ticket'),false);
  assert.equal(auth.departMotion,motionMs);
  assert.equal(auth.arriveMotion,motionMs+line.seconds*1000);
  assert.notEqual(auth.departMotion,Math.floor(auth.departedAt/50));

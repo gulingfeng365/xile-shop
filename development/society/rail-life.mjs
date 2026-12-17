@@ -5,7 +5,7 @@ import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
-import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
+import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,highSpeedManualPassageBasis,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
@@ -128,7 +128,8 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   const greeting=seen&&seen.trip!==n.until?n.name+'朝你点头：“上回多谢了。”':'';
   p.railJourney={line:line.name,route,departedAt:s.now,until:s.now+line.seconds*(dual?clock.rate*1000:second),from:a.from,to:a.to,
    ...(dual?{id:a.request,generation:p.generation??0,motionProtocol:railMotionProtocol,
-    departMotion:clock.motionMs,arriveMotion:clock.motionMs+line.seconds*1000}:{}),
+    departMotion:clock.motionMs,arriveMotion:clock.motionMs+line.seconds*1000,
+    ...(line.mode==='高铁'?{admissionBasis:highSpeedManualPassageBasis.id}:{})}:{}),
    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
    home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt};
   return [0,p.railJourney.scene]

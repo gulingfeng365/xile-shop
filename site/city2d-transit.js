@@ -1,6 +1,6 @@
 import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
-import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
+import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls,highSpeedManualPassageBasis} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -543,6 +543,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   const available=boardableTransitLegs(departureLegs,atAirportGate);
   const firstLeg=legList[0],origin=originOf(firstLeg);
+  const highSpeedPilot=enforcePlatforms&&first.mode==='高铁'?highSpeedManualPassageBasis:null;
+  if(highSpeedPilot){
+   note(highSpeedPilot.heading);
+   note(highSpeedPilot.description)
+  }
   if(first.mode==='普通铁路')note('K102 普通旅客列车试运行 · 本试运行不收费，请到 02 普铁检票口。');
   const destination=stops.get(to);
   if(enforcePlatforms&&first.name===metro2Name){
@@ -623,7 +628,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+   btn(panel,highSpeedPilot?highSpeedPilot.action:firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
    }).className='primary';
   }
