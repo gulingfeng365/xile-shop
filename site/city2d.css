@@ -538,3 +538,5 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 /* The walking guide leaves the map and all movement controls available. */
 #walkingJourney:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #fff6d950;font-size:13px}
 #walkingJourney button{flex:none;min-height:44px;padding:4px 9px;white-space:nowrap}
+
+#bearing[data-walking]{max-width:min(56%,330px);overflow-wrap:anywhere;text-align:left}

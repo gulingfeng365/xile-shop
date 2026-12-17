@@ -1,6 +1,6 @@
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
-export function journeyGuide({routeLimit=2800,atPlatform,canWalk,currentPosition,
+export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,
  startWalk,walkActive,stopWalk,setMarker,clearMarker,publish}){
  let job=null;
  function view(state){
@@ -20,7 +20,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,currentPosition
   // The planner may explicitly authorize a single existing free ride. The
   // caller's guarded callback, not this controller, decides if it can start.
   const action=job.onArrival;job.onArrival=null;
-  if(action&&canWalk()&&atPlatform(job.station,job.mode))action()
+  if(action&&canWalk()&&canDepart()&&atPlatform(job.station,job.mode))action()
  }
  function start(station,mode,point,{onArrival}={}){
   if(!station?.name||!Number.isFinite(point?.x)||!Number.isFinite(point?.y))return false;

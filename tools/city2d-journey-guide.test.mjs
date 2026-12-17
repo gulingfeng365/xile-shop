@@ -48,3 +48,17 @@ test('an exterior terminal door is not proof of reaching its interior checkpoint
  c.pos=[300,0];c.walking=null;engine.tick();assert.equal(c.views.at(-1),'entrance');
  c.ready=true;engine.tick();assert.equal(c.views.at(-1),'arrived');
 });
+
+test('paused shared world permits local walking, but never triggers the departure callback',()=>{
+ const station={name:'银杏路站'};
+ let at=false,travel=false,position=[0,0],marker,arrivals=0;
+ const nav=journeyGuide({
+  atPlatform:()=>at,canWalk:()=>true,canDepart:()=>false,currentPosition:()=>position,
+  startWalk:point=>(travel=point),walkActive:point=>travel===point,stopWalk:()=>{travel=false},
+  setMarker:p=>marker=p,clearMarker:()=>{marker=null},publish:()=>{}
+ });
+ nav.start(station,'公交',{x:120,y:60},{onArrival:()=>arrivals++});
+ assert.equal(marker.x,120);assert.ok(travel);assert.equal(arrivals,0);
+ position=[120,60];at=true;nav.tick();
+ assert.equal(travel,false);assert.equal(arrivals,0);assert.equal(marker,null);
+});

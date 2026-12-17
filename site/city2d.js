@@ -1,5 +1,6 @@
+import {screenBearing} from './city2d-waypoint.js';
 import {journeyGuide} from './city2d-journey-guide.js';
-import {clearDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor} from './city2d-drive-ground.js';
+import {clearDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory} from './city2d-visual-return.js';
@@ -245,8 +246,10 @@ function plan(k,tx,ty){
   if(paused()||bridgeRide)return;
   if(watching)autoWalk=false;
   if(k)[tx,ty]=pois()[k];
+  const mapWalk=world63OwnerPlay&&!indoor()&&Number.isFinite(tx)&&Number.isFinite(ty);
+  if(mapWalk)setWaypoint({name:k?(pois()[k][2]||'目的地'):'选定地点',x:tx,y:ty,walking:true});
   if(!indoor()&&Math.hypot(tx-x,ty-y)>12000){
-    tell('路途较远，请用「远行」选附近车站。');return
+    tell(mapWalk?'目的地较远，已保留方向和距离，可沿指引步行或在交通里规划。':'路途较远，请用「远行」选附近车站。');return
   }
   if(car){setCar(false);if(car)return}
   if(!walkable(tx,ty)){tell('这里走不通，试试门口的空地。');return}
@@ -2434,22 +2437,30 @@ function desk(){
 let race=null,waypoint=null;
 function setWaypoint(next){
   waypoint=next;
-  $('bearing').hidden=!next;
-  if(next)compass()
+  $('bearing').hidden=!next||!!indoor();
+  $('bearing').toggleAttribute('data-walking',!!(next?.walking||next?.transit||next?.pickup));
+  if(next&&!indoor())compass()
 }
 $('bearing').onclick=()=>{if(waypoint?.transit)transitGuide?.cancel();else setWaypoint(null)};
 function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
   const metres=metresFor(Math.hypot(dx,dy));
-  if(metres<5&&!waypoint.transit){
-    tell('抵达 '+waypoint.name+'，下车探索吧。');
+  if(waypoint.pickup&&Math.hypot(dx,dy)<=16&&vehicleDoor(garage.parked,x,y,pickupGuard())){
+    tell('已到'+waypoint.name+'。点「开车」上车。');setWaypoint(null);return
+  }
+  if(Math.hypot(dx,dy)<=22&&!waypoint.transit&&!waypoint.pickup){
+    tell('已到 '+waypoint.name+'。');
     if(!book.visited.includes(waypoint.name)){book.visited.push(waypoint.name);saveBook()}
     setWaypoint(null);return
   }
-  const dir='→↘↓↙←↖↑↗'[(8+Math.round((Math.atan2(dy,dx)+angle())*4/Math.PI))%8];
-  const distance=metres>1000?(metres/1000).toFixed(1)+' km':Math.round(metres)+' m';
-  const display=dir+' '+waypoint.name+' · '+distance+' ×';
-  if($('bearing').textContent!==display)$('bearing').textContent=display
+  const projected=screenBearing(dx,dy,{yaw:angle(),heading:perspective?.heading()});
+  const distance=metres>1000?(metres/1000).toFixed(1)+' km':metres<1?'不足 1 m':Math.round(metres)+' m';
+  const display=(projected?.arrow??'●')+' '+waypoint.name+' · '+distance+' ×';
+  const bearing=$('bearing');
+  if(bearing.textContent!==display){
+   bearing.textContent=display;
+   bearing.setAttribute('aria-label',waypoint.name+'，'+(projected?'画面'+projected.direction+'方，':'')+distance+'。点击取消导航。')
+  }
 }
 function toggleRace(){
   if(race){race=null;tell('已结束试跑。');$('run').textContent='计时赛';return}
@@ -2725,6 +2736,21 @@ function leaveRoad(){
  if(stop)[x,y]=stop;
  heading=0
 }
+function pickupGuard(){
+ return {walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>clearRoad(u,v,a)}
+}
+function guideParkedCar(p){
+ if(!p){tell('附近没有你可驾驶的车辆。');return}
+ if(indoor()){tell('请先到街上，再导航去取车。');return}
+ const model=cars[garage.selected][4];
+ const point=pickupDoorPoint(p,x,y,{...pickupGuard(),halfWidth:models[model][1]});
+ if(!point){tell('停车点附近没有可步行到达的车门。请从街上绕行后再试。');return}
+ const tile=world.at(p.x,p.y);
+ const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
+ const name=location+' · '+(point.side<0?'左':'右')+'侧车门';
+ setWaypoint({...point,name,pickup:true});
+ tell(waypoint?name+'。按箭头步行到车门，再点「开车」。':'已在'+name+'旁。点「开车」上车。')
+}
 function setCar(on,direction=0,revoked=false,confirmed=false){
   if(!revoked&&!confirmed){
    if(roadPosting)return;
@@ -2742,13 +2768,13 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   stopParking();
   if(on&&world63OwnerPlay){
    const p=garage.parked;
-   const door=vehicleDoor(p,x,y,{walkable:(u,v)=>walkable(u,v),clear:(u,v,a)=>clearRoad(u,v,a)});
+   const door=vehicleDoor(p,x,y,pickupGuard());
    if(!door){
-    if(p){setWaypoint({...p,name:'试驾车停放处'});tell('去实际停车处，走到车门旁再上车。')}
-    else tell('附近没有你可驾驶的车辆。');
+    guideParkedCar(p);
     return
    }
    ({x,y,heading}=door);
+   if(waypoint?.pickup)setWaypoint(null);
   }else if(on){
     const tile=world.at(x,y);
     if(tile.lake){tell('公园内请步行，到附近街道再开车。');return}
@@ -2887,7 +2913,8 @@ journeyHud.append(journeyStatus,button('取消导航',()=>transitGuide?.cancel()
 $('routeCard').append(journeyHud);
 const transitGuide=world63OwnerPlay?journeyGuide({
  atPlatform:arrivedAtTransitPlatform,
- canWalk:()=>!document.hidden&&society?.live()&&!paused()&&!indoor()&&!car&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
+ canWalk:()=>!document.hidden&&!!world&&!paused()&&!indoor()&&!car&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
+ canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
  startWalk:({x:tx,y:ty})=>{
   if(watching)stopWatching();
@@ -2987,7 +3014,7 @@ const openTransit=transport({
    }
    Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)
   },
-  locate(p){setWaypoint({...p,name:'停车处'})},
+  locate(p){if(world63OwnerPlay)guideParkedCar(p);else setWaypoint({...p,name:'停车处'})},
   arrive({i,j,name,x:homeX,y:homeY,door},mode){
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
     if(car){setCar(false);if(car)return}

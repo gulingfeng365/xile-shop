@@ -24,11 +24,30 @@ export function clearDriveHull(world,model,u,v,heading){
  return true;
 }
 
+function vehicleSide(parked,side,distance){
+ return {x:parked.x-side*distance*Math.sin(parked.heading),
+  y:parked.y+side*distance*Math.cos(parked.heading),side};
+}
+
+// Offer only a point on the exterior of the hull that the existing door
+// rule itself accepts. Reject blocked shoulders or the backing solid wall.
+export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}){
+ if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite))return null;
+ const closest=Math.max(35,halfWidth+9), choices=[];
+ for(const side of [-1,1]){
+  for(const offset of [closest,closest+8,closest+16]){
+   const p=vehicleSide(parked,side,offset);
+   if(vehicleDoor(parked,p.x,p.y,{walkable,clear})){choices.push(p);break}
+  }
+ }
+ return choices.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]??null
+}
+
 export function vehicleDoor(parked,x,y,{walkable,clear}){
  if(!parked||![parked.x,parked.y,parked.heading,x,y].every(Number.isFinite)||
     Math.hypot(x-parked.x,y-parked.y)>81||!clear(parked.x,parked.y,parked.heading))return null;
  for(const side of [-1,1]){
-  const u=parked.x-side*35*Math.sin(parked.heading),v=parked.y+side*35*Math.cos(parked.heading);
+  const {x:u,y:v}=vehicleSide(parked,side,35);
   if(Math.hypot(x-u,y-v)>56||!walkable(x,y))continue;
   let reachable=true;
   for(let f=.25;f<=1;f+=.25)if(!walkable(x+(u-x)*f,y+(v-y)*f)){reachable=false;break}
