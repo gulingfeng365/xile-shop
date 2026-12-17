@@ -19,6 +19,13 @@ export const g102CabinWindows=g102Rows.flatMap(({seats})=>[231,622].map(x=>[x,se
 export const g102CabinFixtures=g102Racks.concat(g102Rows.flatMap(row=>row.seats.map(seat=>seat.box)));
 export const g102CabinRiders=[[272,115],[g102JourneyNeighbor.x,g102JourneyNeighbor.y],[539,286],[487,440],[591,487]];
 export const g102RestMarker=[g102RestSeat.x,401];
+// Entry sides of the existing racks, on the same side of each fixture as the aisle.
+export const g102LuggageRacks=g102Racks.map((box,i)=>Object.freeze({
+ id:i?'g102-rack-right':'g102-rack-left',name:i?'右侧大件行李架':'左侧大件行李架',
+ point:Object.freeze([i?box[0]-14:box[0]+box[2]+14,90]),box
+}));
+export const isG102LuggagePoint=id=>g102LuggageRacks.some(rack=>rack.id===id);
+export const g102RestApproach=Object.freeze([g102CabinAisle[0]+g102CabinAisle[2]+13,g102RestMarker[1]+1]);
 
 // Stand in a row's open footwell, not on a seat or through the outer wall.
 // Each approach derives from the same window as the cabin painter.

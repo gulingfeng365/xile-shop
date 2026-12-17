@@ -55,7 +55,7 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,g102LuggageRacks,isG102LuggagePoint,g102RestApproach} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -380,7 +380,7 @@ function destinations(){
   $('places').replaceChildren();buttons.clear();
   // Outside map locations are available through Find a Place and direct
   // map taps. Keep room shortcuts and special nearby activities here.
-  for(const [k,[,,name]] of (world63OwnerPlay&&!indoor()?[]:Object.entries(local()))){
+  for(const [k,[,,name]] of (world63OwnerPlay&&!indoor()?[]:Object.entries(local()).filter(([id])=>!isG102LuggagePoint(id)))){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
   }
   if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
@@ -869,11 +869,37 @@ function nearbyAssembly(){
  if(indoor()||car||cab)return;
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
 }
+function cabinLuggageHere(){
+ if(!world63OwnerPlay||!passage||!trainRide||exterior()||!canvas.dataset.cabin||
+    passage.windowSide?.()||!isG102CabinLeg(passage.leg)||path.length||
+    document.hidden||paused(false,modal)||!walkable(x,y,1))return null;
+ const id=near();
+ return g102LuggageRacks.find(rack=>rack.id===id)??null
+}
+function showCabinLuggage(rack){
+ const ride=passage;
+ if(!ride||cabinLuggageHere()!==rack||modal.open)return false;
+ $('title').textContent=rack.name;
+ $('visit').hidden=true;
+ $('body').textContent='大件行李架在车厢端部。请让出中央过道；这里不能领取画面中的行李。';
+ $('rides').replaceChildren();
+ if(ride.leg.cabinRestAvailable===true)$('rides').append(button('沿过道步行回小憩位',()=>{
+  if(passage!==ride||cabinLuggageHere()!==rack||!ride.leg.cabinRestAvailable)return;
+  modal.close();plan('',...g102RestApproach);
+  if(path.length)tell('正沿车厢过道步行回小憩位。')
+ }));
+ stop();clearInput();
+ ride.luggageDialog=true;
+ modal.addEventListener('close',()=>{ride.luggageDialog=false},{once:true});
+ modal.showModal();return true
+}
 function interact(preferStall=false){
  if(silverRide||coastRide)return;
   if(cycleRide){dismountCycle();return}
   if(passage&&!paused()){
    if(exterior()){passage.view(true);return}
+   const rack=cabinLuggageHere();
+   if(rack){showCabinLuggage(rack);return}
    if(!nearbyPerson){daily.gestures();return}
   }
   if(cab){cab.key('KeyE');return}
@@ -2488,7 +2514,7 @@ function pad(){
  }
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
+ const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':cabinLuggageHere()?'行李架':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
@@ -4008,7 +4034,12 @@ function boardPassenger(leg){
  room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
  locNames[locationId]=line.name+' · '+leg.to;
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
+ if(world63OwnerPlay&&hasWindow)for(const rack of g102LuggageRacks){
+  room[rack.id]=[...rack.point,rack.name,'查看大件行李架',rack.box];
+  locNames[rack.id]=rack.name;guideLines[rack.id]='请站到架侧查看，不要挡住过道。'
+ }
  const leave=()=>{
+  if(leave.luggageDialog&&modal.open)modal.close();
   clearInput();path=[];nav='';passage=null;
   delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;
   windowSide=0;windowBack?.remove();
@@ -4040,6 +4071,7 @@ function boardPassenger(leg){
   };
  }
  leave.view=inside=>{
+  if(!inside&&leave.luggageDialog&&modal.open)modal.close();
   if(leave.windowSide?.())leave.window(0);
   if(!inside&&canvas.dataset.cabin&&['高铁','普通铁路'].includes(line.mode))clearInput();
   if(inside)canvas.dataset.cabin=line.mode;
