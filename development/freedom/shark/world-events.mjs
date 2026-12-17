@@ -31,8 +31,12 @@ function payload(kind,data) {
  if(kind==='work.paid'&&integer(data?.firm)&&integer(data?.role)&&integer(data?.amountMinor)&&data.amountMinor>0&&
     (data.settlement===undefined||data.settlement==='early'))
   return {firm:data.firm,role:data.role,amountMinor:data.amountMinor,...(data.settlement?{settlement:data.settlement}:{})};
- if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
-  return {firm:data.firm,role:data.role};
+ if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role)){
+  const {firm,role,finalWageMinor,settlement}=data;
+  if(finalWageMinor===undefined&&settlement===undefined)return {firm,role};
+  if(integer(finalWageMinor)&&finalWageMinor>0&&['early','full'].includes(settlement))
+   return {firm,role,finalWageMinor,settlement};
+ }
  throw new Error('world event payload invalid');
 }
 
@@ -172,7 +176,15 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
  }
  if(command.type==='quit'&&integer(previousJob?.firm)&&integer(previousJob?.role)) {
   const p=state.people[actor];
-  if(!integer(p?.firm)) return appendWorldEvent(state,{...base,kind:'job.left',data:previousJob});
+  if(p?.firm!==null||p.role!==null||p.work!==null||state.firms[previousJob.firm]?.staff?.includes(actor))
+   throw new Error('job separation receipt mismatch');
+  if(command.settle!==true) return appendWorldEvent(state,{...base,kind:'job.left',data:previousJob});
+  const {done,escrow,elapsed}=previousWork??{};
+  if(!done||!integer(escrow)||!integer(elapsed)||elapsed>shiftMs||delta!==Math.floor(escrow*elapsed/shiftMs))
+   throw new Error('job separation wage mismatch');
+  return appendWorldEvent(state,{...base,kind:'job.left',data:delta>0?{
+   ...previousJob,finalWageMinor:delta,settlement:elapsed===shiftMs?'full':'early'
+  }:previousJob});
  }
  return null;
 }

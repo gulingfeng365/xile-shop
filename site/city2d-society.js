@@ -19,7 +19,7 @@ import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,used
 import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
-import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage} from './city2d-jobs.js';
+import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 const endpoint='/api/world/society';
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
@@ -512,7 +512,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
     if(item==='6')action(box,'吃一份','eat',{},me.energy===100);
     const priceField=(label,max)=>{const input=el(box,'input');input.type='number';input.min=1;input.max=max;input.step=1;input.value=20;input.setAttribute('aria-label',label);return input};
-    if(towns.length>3&&!me.stall&&[6,7,10].includes(+item)){
+    if(towns.length>3&&!me.stall&&isMarketStock(+item)){
      const price=priceField('摆摊单价',Number.MAX_SAFE_INTEGER);
      const amount=el(box,'input');amount.type='number';amount.min=1;amount.max=count;amount.value=count;amount.setAttribute('aria-label','摆摊数量');
      button(box,'就地摆摊',()=>{if(price.reportValidity()&&amount.reportValidity())return counter('open',{item:+item,amount:amount.valueAsNumber,price:price.valueAsNumber})},data.paused)
@@ -537,7 +537,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    el(body,'h3',towns[city]+'商铺');
    firms.forEach((f,i)=>{
-    if(f.city!==city||![6,7,10].includes(f.sector)||!f.open||f.sealed)return;
+    if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
     const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
     action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
    });
@@ -700,7 +700,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
       action(box,'提前交接','handover');
      }
-     action(box,work.done?'提前结算 '+Math.floor(work.elapsed*(work.escrow||0)/shiftMs)+' 元':'放弃本班','cancel');
+     const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
+     action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
+     if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
