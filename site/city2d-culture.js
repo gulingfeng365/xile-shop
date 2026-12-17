@@ -45,10 +45,10 @@ export function openCulture({menu,choices,body,modal,state,post,button,back}){
   for(const name of genres){const option=node('option',name);option.value=name;genre.append(option)}
   genre.value=q?.genre??genres[0];
   let busy=false;
-  const send=async(button,op,args)=>{
+  const send=async(button,op,args,type='culture')=>{
    if(busy)return;
    busy=true;button.disabled=true;
-   const res=await post({type:'culture',op,...args});
+   const res=await post({type,op,...args});
    if(!modal.open||!choices.contains(button))return;
    if(!res?.culture){body.textContent=res?.error??'没有保存，请稍后重试';busy=false;button.disabled=false;return}
    home();
@@ -67,6 +67,18 @@ export function openCulture({menu,choices,body,modal,state,post,button,back}){
     });
     publish.disabled=true;confirmation.onchange=()=>{publish.disabled=!confirmation.checked};
     choices.append(publish)
+   }
+   const publishers=(state()?.associations?.groups??[]).filter(g=>g.manager&&g.form!=null&&g.industry===0&&
+    !g.issues.some(i=>i.sourceEdition===q.edition?.number));
+   if(q.edition?.active&&publishers.length){
+    const publisher=wrap('重印这份公开版的出版社',node('select'));
+    for(const g of publishers){const option=node('option',g.legalName);option.value=g.id;publisher.append(option)}
+    const license=wrap('我同意发行这一版；已购读者在我撤下后仍能阅读',node('input'));license.type='checkbox';
+    const licenseButton=button('授权印 6 份 · 法人支付 24 元',e=>{
+     if(license.checked)send(e.currentTarget,'reprint',{number:q.edition.number,group:Number(publisher.value),confirm:'license-book-run'},'association');
+    });
+    licenseButton.disabled=true;license.onchange=()=>{licenseButton.disabled=!license.checked};
+    choices.append(licenseButton);
    }
    if(q.edition?.active)choices.append(button('从阅览架撤下已发布版本',e=>
     send(e.currentTarget,'withdraw',{id:q.id,number:q.edition.number})));
