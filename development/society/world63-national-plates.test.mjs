@@ -4,6 +4,8 @@ import {territories} from '../../site/city2d-territories.js';
 import {badges,fleetPlate,parseFleetPlate,quoteCar,secondHand,usedValue} from '../../site/city2d-fleet.js';
 import {fleetAct} from './fleet.mjs';
 import {communityView} from './community.mjs';
+import {guest,sandbox} from './preview.mjs';
+import {processWorld} from './worker.mjs';
 
 const now=1810000000000;
 const report=(ok,message)=>{if(!ok)throw Error(message||'rejected')};
@@ -102,6 +104,10 @@ test('recovered saved counters skip active titles; duplicate or invalid transfer
  assert.equal(s.people.a.caravan.plate,'杏·00001');
  assert.equal(s.people.b.caravan.plate,'杏·00002');
  sell(s,'a');const title=area.preowned[0];
+ area.preowned.push({...title});
+ const dup=JSON.stringify(s);
+ assert.throws(()=>used(s,'c',0,title),/库存须核验/);assert.equal(JSON.stringify(s),dup);
+ area.preowned.pop();
  title.plate=s.people.b.caravan.plate;
  const clean=JSON.stringify(s);
  assert.throws(()=>used(s,'c',0,title),/原牌须核验/);assert.equal(JSON.stringify(s),clean);
@@ -111,4 +117,34 @@ test('recovered saved counters skip active titles; duplicate or invalid transfer
  assert.equal(s.people.c.caravan,undefined);
  slot.licenses=-5;
  assert.throws(()=>buy(s,'c',0),/号段不可用/);
+});
+
+test('actual SQLite world CAS commits two in-city issues and exactly one used-title transfer with one debit',async t=>{
+ assert.equal(process.env.CITY_NATIONAL,'1');
+ const env=sandbox();t.after(()=>env.db.close());
+ const city=62,accounts=await Promise.all([0,1,2,3].map(()=>guest(env.db,500000)));
+ env.WORLD63_DUAL_PHASE='isolated-v1';
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,paused:false,rate:1.5,revision:1,motionMs:now,protocol:'world63-dual-phase-v1'});
+ const send=(i,command)=>processWorld(env,accounts[i].id,{request:crypto.randomUUID(),...command});
+ const registration={type:'registerCar',model:0,city,price:quoteCar(0).total};
+ const first=await Promise.all([send(0,registration),send(1,registration)]);
+ const plate=first[0].me.caravan.plate,other=first[1].me.caravan.plate;
+ assert.notEqual(plate,other);assert.equal(parseFleetPlate(plate).city,city);
+ assert.deepEqual(new Set([parseFleetPlate(plate).number,parseFleetPlate(other).number]),new Set([1,2]));
+ const sold=await send(0,{type:'sellCar',plate,minimum:0});
+ const item=sold.districts[city].preowned[0],price=secondHand(item,now).total;
+ assert.equal(Object.hasOwn(item,'plate'),false);
+ const request='national-plate-purchase-once';
+ const sale={type:'buyUsed',city,listing:item.listing,price,request};
+ const buyers=await Promise.allSettled([send(2,sale),send(3,sale)]);
+ assert.equal(buyers.filter(q=>q.status==='fulfilled').length,1);
+ const winner=buyers.findIndex(q=>q.status==='fulfilled')+2, loser=winner===2?3:2;
+ const replay=await send(winner,sale);
+ assert.equal(replay.me.caravan.plate,plate);
+ assert.equal(replay.districts[city].licenses,2);
+ assert.equal(replay.districts[city].preowned.length,0);
+ assert.equal(replay.account.deposit,500000-price);
+ const balance=env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?');
+ assert.equal(balance.get(accounts[loser].id).deposit,500000);
+ assert.equal(env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE request_id=?").get(request).n,1);
 });
