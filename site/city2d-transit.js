@@ -115,7 +115,16 @@ export function itinerary(from,to,network=lines){
  if(!path)return;
  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
 }
-export function transport({flight,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+// Only ground legs can run unattended up to an airport. Air connections
+// always start again from the actual gate at their named terminal.
+export function boardableTransitLegs(legs,atAirportGate,isNational=national){
+ if(!isNational)return legs;
+ const air=legs.findIndex(leg=>leg.line.mode==='航空');
+ if(air===-1)return legs;
+ if(air>0)return legs.slice(0,air);
+ return atAirportGate(legs[0].from)?legs.slice(0,1):[];
+}
+export function transport({flight,atAirportGate=()=>false,track,passenger,railLife,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  let bearing=0,flightHud;
@@ -205,6 +214,7 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
    select.querySelector(':scope > option')?.remove();list()
   };
   select.onchange=()=>{if(select.value){to=select.value;plan()}};
+  if(!legList?.length){note('暂无可用路线，请选择其他目的站。');return}
   const first=legList[0].line;
   draw(first.mode,first.color);
   let prev;
@@ -215,11 +225,21 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
    }
    panel.lastChild.append(' → '+end)
   }
-  note('免费接驳至起点 · '+legList.length+' 站 · 预计用时约 '+legList.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-  btn(panel,national&&first.mode==='航空'?'登机出发':'上车出发',()=>{trip=legList.slice();ride()}).className='primary';
+  const available=boardableTransitLegs(legList,atAirportGate);
+  if(available.length){
+   const firstAir=available[0].line.mode==='航空';
+   const endsAtAirport=available.length<legList.length&&!firstAir;
+   note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
+    '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
+   btn(panel,firstAir&&national?'登机出发':endsAtAirport?'先乘车到机场':'上车出发',()=>{
+    const confirmed=boardableTransitLegs(legList,atAirportGate);
+    if(!confirmed.length){plan(preferred);return}
+    trip=confirmed.slice();ride()
+   }).className='primary';
+  }else note('途经航空线路。请先到 '+legList[0].from+' 航站楼的登机口，再选择航班。');
   if(stops.get(from)?.mode){
    const mode=stops.get(from).mode;
-   if(national&&mode==='航空'&&flight)airService(stops.get(from));
+   if(national&&mode==='航空'&&flight&&atAirportGate(from))airService(stops.get(from));
    const row=add(panel,'div',mode==='航空'?'直飞航班':'本站高铁');add(row,'br','');
    for(const line of connections.filter(r=>r.mode===mode&&r.path.includes(from))){
     const dest=line.path.find(n=>n!==from);
@@ -250,6 +270,7 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
   };
   dest.onchange=model.onchange=preview;preview();
   const go=btn(box,'申请起飞',async()=>{
+   if(!atAirportGate(origin.name)){status.textContent='请先走到本航站楼登机口。';return}
    const command={type:'flight',origin:origin.city,destination:+dest.value,model:+model.value};
    go.disabled=true;
    const reply=await flight(command);
@@ -261,6 +282,9 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
  }
  function ride(){
   const leg=trip[0],{line}=leg;
+  if(national&&line.mode==='航空'&&!atAirportGate(leg.from)){
+   trip=null;boarding=null;if(dialog.open)plan();return
+  }
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
   const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
   const wait=(line.mode==='有轨电车'&&boarding===line?railClock(clock(),dir).next:0)+(disruption?3:0);
@@ -525,6 +549,9 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
   if(info.parked)btn(panel,'导航到停车处',()=>{dialog.close();locate(info.parked)})
  }
  function shuttle(target){
+  if(national&&(target.mode==='航空'||stops.get(target.name)?.mode==='航空')){
+   if(dialog.open)dialog.close();return
+  }
   const [x,y]=position();
   const distance=travelKm(x,y,target)*24000;
   const seconds=Math.max(3,Math.ceil(kilometres(distance)*3600/(60*50)));
@@ -556,14 +583,14 @@ export function transport({flight,track,passenger,railLife,clock=()=>performance
  function intercity(){
   reset('高铁与航空');
   draw('高铁','#25658b');
-  note('搭接驳车到站外，步行进大厅，走到检票口或登机口乘车。也可以直接规划换乘。');
+  note('机场可规划地面到站路线；抵达后步行进大厅，到登机口选航班。高铁站仍可搭接驳车。');
   for(const [i,town] of towns.entries()){
    if(!terminals.some(t=>t.city===i))continue;
    add(panel,'h3',town);
    for(const q of terminals.filter(station=>station.city===i)){
     const row=add(panel,'div',q.name+' · '+(q.mode==='航空'?'机场':'高铁站'));
     row.style.borderColor=q.mode==='航空'?'#287574':'#336494';add(row,'br','');
-    btn(row,'接驳到'+q.name,()=>{shuttle(q)});
+    if(!national||q.mode!=='航空')btn(row,'接驳到'+q.name,()=>{shuttle(q)});
     if(q.name!==from)btn(row,'规划到站路线',()=>{to=q.name;plan();panel.scrollTop=0})
    }
   }

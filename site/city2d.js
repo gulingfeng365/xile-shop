@@ -14,7 +14,6 @@ import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
-import {terminals as airTerminals} from './city2d-hubs.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
 import {shopCounter} from './city2d-enterprise.js';
 import {byDoor,districtSites,builds} from './city2d-development.js';
@@ -2703,6 +2702,7 @@ function boardPassenger(leg){
 }
 const openTransit=transport({
  flight:command=>society.compete(command),
+ atAirportGate:name=>inMetro()&&metro?.mode==='航空'&&metro.name===name&&near()==='service',
  passenger:boardPassenger,
  track(route){
   if(!route){
@@ -2767,13 +2767,6 @@ const openTransit=transport({
     destinations();refresh();tell('已到 '+name+'，可继续换乘。');canvas.focus({preventScroll:true})
   }
 });
-if($('airportLink'))$('airportLink').onclick=()=>{
- if(passage||paused()||cab)return;
- if(car){setCar(false);if(car)return}
- stop();clearInput();
- const airport=airTerminals.filter(q=>q.mode==='航空').sort((a,b)=>travelKm(x,y,a)-travelKm(x,y,b))[0];
- openTransit(airport,'shuttle')
-};
 $('mobility').onclick=()=>{
   if(car){setCar(false);if(car)return}
   stop();clearInput();openTransit()
