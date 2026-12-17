@@ -120,7 +120,9 @@ function block(map,i,j){
  // The existing local household contact is another member of this same
  // home address. The next block is the workplace, not a relative's house.
  // Dinner ends at home instead of creating a second artificial crossing.
- return bounded(m,key,{home,office,shop,visit:home,city:tile.place.area.city},192);
+ return bounded(m,key,{home,office,shop,visit:home,city:tile.place.area.city,
+  housingProven:tile.lots.some(l=>l.use==='residential'&&l.plotId+':1'===home.room),
+  workProven:['office','retail','civic','education','healthcare'].includes(work.lots[0]?.use)},192);
 }
 // Use the same relative as the contact book, including when that relative
 // is at work. A visit can end with a note at an empty apartment.
@@ -265,6 +267,21 @@ export function activityAt(p,k,n,inactive,cover,note,now){
  return (p.old?(national?oldDailyLegs:oldLegs):p.i!=null&&p.index==null?householdLegs:legs)[k];
 }
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
+const quietResident=p=>national&&p.i!=null&&p.index==null&&!p.visitor&&!p.old;
+// These background households have no purchase, appointment or family
+// visit records. A repeatable detour would only animate an invented errand.
+function householdDuty(map,book,k){
+ const {home,office}=book;
+ if(!book.housingProven)return null; // no office/tower impersonating a home
+ if(k>=3)return {from:home,to:home};
+ if(book.workProven&&home.room!==office.room){
+  const route=sidewalk(map,home.at,office.at),back=sidewalk(map,office.at,home.at);
+  if(route.total>0&&back.total>0)
+   return k===0?{from:home,to:office,walking:route}:k===2?{from:office,to:home,walking:back}:{from:office,to:office};
+ }
+ // A blocked approach cannot later "arrive" at the target for the same shift.
+ return {from:home,to:home};
+}
 export function delayAt(note,now){
  if(!note||now>=note.end)return 0;
  return now<note.until?note.delay-(note.until-now):(note.end-now)/4;
@@ -290,9 +307,12 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   if(key==='visit'&&n?.plan)return addressBook[n.plan.visit]||addressBook.visit;
   return addressBook[key];
  };
- const from=stop(k),to=stop(k+1);
+ const local=quietResident(p),duty=local?householdDuty(map,addressBook,k):null;
+ if(local&&!duty)return;
+ const from=duty?.from??stop(k),to=duty?.to??stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const activity=activityAt(p,k,n,inactive,cover,note,now);
+ const activity=local&&!(note?.until>now)?moving?(k===0?'出门通勤':'下班回家'):
+  to===addressBook.office?'在工作地点':'在家休息':activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
@@ -311,7 +331,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip??duty?.walking)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
@@ -335,7 +355,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const end=cover?addressBook.office:waiting?from:to;
  const speech=forDialogue?{
   delayed:note?.until>now,
-  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
+  actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:local?!!duty?.walking:moving&&sidewalk(map,from.at,to.at).total>0),
   publicShop:end===addressBook.shop,
   workplace:end===addressBook.office
  }:null;
@@ -406,7 +426,8 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  for(const p of people){
   if(room==='street'&&!p.old){
    const phase=routinePhase(p,now,delayAt(changes[p.id],now));
-   if(phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
+   if(quietResident(p)?phase.index!==0&&phase.index!==2:
+    phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
   }
   const q=locate(map,p,now,companies,changes);
   if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
