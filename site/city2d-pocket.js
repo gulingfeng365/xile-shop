@@ -1,4 +1,5 @@
 import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook} from './city2d-official-backpack.js';
+import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
@@ -271,7 +272,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let ownerGearBusy=false;
+ let ownerGearBusy=false,wornProtection;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -281,8 +282,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
  function syncOwnerEquipment(){
-  const superWalkOn=ownerSuperWalkIntended();
   if(!official||!ownerGear||!dialog.open)return;
+  wornProtection.update(state(),document.hidden?null:officialIdentity());
+  const superWalkOn=ownerSuperWalkIntended();
   const allowed=ownerSuperWalkAllowed();
   if(!allowed){
    // Only a previously confirmed private owner gets the renewal notice.
@@ -493,6 +495,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const profile=document.createElement('div');profile.id='personalMapBackpack';
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
   ownerGear=make(profile,'ul','');ownerGear.hidden=true;
+  const protection=make(profile,'p','');protection.hidden=true;
+  protection.setAttribute('data-worn-protection','');
+  wornProtection=bindWornProtection(protection);
   make(profile,'h3','已领用／拾获装备');equipment=make(profile,'div','');
   toolsTitle=make(profile,'h3','公共器材');publicKit=make(profile,'div','');
   make(profile,'p','拍立得可到报社器材室借用，陶笛可到大学图书角借用，纸灯笼可到市政厅便民柜借用。使用后请归还原柜台。');
@@ -501,13 +506,25 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   function clearOfficial(){
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
-   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal
+   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
+   wornProtection.clear();
   }
   dialog.addEventListener('close',clearOfficial);
   document.addEventListener('visibilitychange',()=>{
-   if(document.hidden)clearNotebook();
+   if(document.hidden){clearNotebook();wornProtection.suspend(state())}
    if(!dialog.open)return;
-   if(document.hidden)clearOfficial();else {renderMapBag();refreshShelf();void refreshOwnerEquipment()}
+   if(document.hidden)clearOfficial();
+   else {
+    wornProtection.suspend(state());
+    renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
+   }
+  });
+  window.addEventListener('pagehide',()=>wornProtection.suspend(state()));
+  window.addEventListener('pageshow',event=>{
+   if(event.persisted&&dialog.open&&!document.hidden){
+    wornProtection.suspend(state());
+    void refreshOwnerEquipment(true)
+   }
   });
  }
  open.onclick=()=>{
