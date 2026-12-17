@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {chooseRegisteredDepotBay as pick} from '../site/city2d-depot-bays.js';
+import {region,simulate,width,originY} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {address} from '../site/city2d-jobs.js';
+import {fleet} from '../site/city2d-fleet.js';
+import {models} from '../site/city2d-vehicles.js';
+import {clearDriveHull} from '../site/city2d-drive-ground.js';
+
+assert.equal(process.env.CITY_NATIONAL,'1');
+const world=region(simulate(0));expand(world,0,()=>{});
+const depot=city=>{const a=address(city,8);return world.at(a.i*width,originY(a.j))};
+const ordinary=fleet.findIndex(x=>x[4]==='sedan');
+const coach=fleet.findIndex(x=>x[4]==='v-coach');
+assert.ok(coach>=0);
+
+test('actual 63-city ordinary-car pickup is deterministic and fits one verified road bay',()=>{
+ for(let city=0;city<63;city++){
+  const vehicle={city,model:ordinary},o=pick(world,vehicle);
+  assert.ok(o.ok,JSON.stringify({city,o}));
+  assert.deepEqual(o,pick(world,vehicle));
+  assert.equal(o.pickup.source,'marked-street');
+  assert.ok(clearDriveHull(world,models.sedan,o.pickup.x,o.pickup.y,o.pickup.heading));
+ }
+});
+test('existing reservation excludes its physical bay even with another identifier',()=>{
+ const first=pick(world,{city:0,model:ordinary});
+ assert.ok(first.ok);
+ const reserved=[{...first.reservedFootprint,key:'external-authored-alias'}];
+ const second=pick(world,{city:0,model:ordinary},{reserved});
+ assert.ok(second.ok);
+ assert.notDeepEqual([second.pickup.x,second.pickup.y],[first.pickup.x,first.pickup.y]);
+ assert.equal(pick(world,{city:0,model:ordinary},{reserved:[{key:'lost-unknown-location'}]}).reason,'invalid-reservations');
+});
+test('large coach fits verified authored bay geometry but is unavailable without that bay',()=>{
+ assert.deepEqual(pick(world,{city:0,model:coach}),{ok:false,reason:'no-verified-bay'});
+ const tile=depot(0);
+ // Test-only authored bay. This fixture does not add a bay to gameplay.
+ const authored=[{city:0,id:'test-coach',x:tile.x+270,y:tile.y+355,heading:0,length:268,width:56}];
+ const found=pick(world,{city:0,model:coach},{authored});
+ assert.ok(found.ok,JSON.stringify(found));
+ assert.equal(found.pickup.source,'authored-depot');
+ assert.equal(found.pickup.key,'depot:0:test-coach');
+ assert.ok(clearDriveHull(world,models['v-coach'],found.pickup.x,found.pickup.y,found.pickup.heading));
+ const bad=authored.map(p=>({...p,length:160}));
+ assert.deepEqual(pick(world,{city:0,model:coach},{authored:bad}),{ok:false,reason:'no-verified-bay'});
+});
+test('invalid owner projection or missing freight depot never invents a location',()=>{
+ assert.equal(pick(world,{city:63,model:ordinary}).reason,'invalid-input');
+ assert.equal(pick(world,{city:0,model:-1}).reason,'invalid-input');
+ assert.equal(pick({at:()=>undefined},{city:0,model:ordinary}).reason,'depot-unavailable');
+});
