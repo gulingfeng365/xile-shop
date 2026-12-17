@@ -2103,6 +2103,65 @@
       ],
       "issues": "候选 NPC 池仍按城市抽象运行，无真实跨街区寻路证据；本次未独立浏览器测试，无生产变更。",
       "next": "可将真实需求和既有出行目的进一步衔接，但不从这次测试推全国人均消费。"
+    },
+    {
+      "id": "FREEDOM-SHARK-LINEAGE-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "SHARK",
+      "priority": "P0",
+      "owner": "SHARK",
+      "type": "开放世界联动",
+      "userRequirement": "接续不代确认，长期状态可追踪；促进正版文化互动；无建筑和生产修改。",
+      "scope": "沿用继承和单一账户规则，亲属或新角色确认时写事件；档案不含姓名、死因、账户、资产细目。",
+      "dependencies": [
+        "FREEDOM-SHARK"
+      ],
+      "provides": [],
+      "goal": "本人选择后保留私有接续档案",
+      "created": "2026-12-17T06:41:51.394Z",
+      "state": "已验收",
+      "delivery": "主代理已执行",
+      "commit": "2c67564d3bc000e03315239aef4ed134ff2a3f24",
+      "pr": null,
+      "branch": "integration/xl-freedom-lineage-and-book-reviews",
+      "acceptance": "隔离 5/5，触屏提交原入口、回到我的，并查到接续日期；重放失败不写，冷归档可读，另一账号看不到。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24",
+        "隔离 5/5，触屏提交原入口、回到我的，并查到接续日期；重放失败不写，冷归档可读，另一账号看不到。",
+        "https://chatgpt.com/library?file_id=libfile_4cb6f8e00a788191926d85cba4401223&account_id=personal"
+      ],
+      "issues": "不补造过去的生死，不代玩家执行选择。",
+      "next": "仅候选、未正式部署。"
+    },
+    {
+      "id": "FREEDOM-LIFE-BOOK-REVIEWS-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "priority": "P1",
+      "owner": "内部文化子代理 / SHARK 整合复验",
+      "type": "开放世界联动",
+      "userRequirement": "接续不代确认，长期状态可追踪；促进正版文化互动；无建筑和生产修改。",
+      "scope": "原法人业务和书架；作品、时点与已购版本绑定，作者撤版隐藏公开评论，不影响已购副本。",
+      "dependencies": [
+        "FREEDOM-LIFE-REPRINT-01"
+      ],
+      "provides": [],
+      "goal": "已购原版读者可私存、确认再公开签名书评",
+      "created": "2026-12-17T06:41:51.394Z",
+      "state": "已验收",
+      "delivery": "内部子代理已收实际指令、交候选，主代理合验；无外部 Codex 直送。",
+      "commit": "2c67564d3bc000e03315239aef4ed134ff2a3f24",
+      "pr": null,
+      "branch": "integration/xl-freedom-lineage-and-book-reviews",
+      "acceptance": "实际 Worker／SQLite 2/2；三场桌面／触屏隔离会话复验草稿私密、读者明示发评、别人仅在作品公开时可看。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/2c67564d3bc000e03315239aef4ed134ff2a3f24",
+        "实际 Worker／SQLite 2/2；三场桌面／触屏隔离会话复验草稿私密、读者明示发评、别人仅在作品公开时可看。",
+        "https://chatgpt.com/library?file_id=libfile_b8dc5c6f68e88191b9f1c80858c5c9d2&account_id=personal",
+        "https://chatgpt.com/library?file_id=libfile_3445f04695ec8191ba8d86cdf37740bc&account_id=personal"
+      ],
+      "issues": "不向现实服务发送；不生成虚拟好评、稿酬或流量。",
+      "next": "仅候选、未正式部署。"
     }
   ],
   "programmes": {
