@@ -2,7 +2,7 @@ import {national} from './city2d-grid.js';
 import {stacks} from './city2d-reading.js';
 import {proportions} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
-import {furniture,shelves,trees,southFronts,parkLakeSurface} from './city2d-geometry.js';
+import {furniture,shelves,trees,southFronts,parkLakeSurface,streetBench} from './city2d-geometry.js';
 export {furniture,shelves,trees};
 import {upright as stand} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
@@ -187,13 +187,19 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   c.scale(size,size);o(1,0,14*width,5,shadow);
   if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
   phase*=model?.stride??1;
-  const hip=-11*legs,neck=-42+19*head;
+  const seated=style?.seated,drop=seated?6:0;
+  const hip=(seated?-15:-11)*legs,neck=-42+19*head+drop;
   for(const i of [-1,1]){
-    const foot=i*5*width,step=i*phase;
-    r(foot-3,hip+step,7,-hip+1,ink,2);r(foot-4,-4+step,9,5,'#583a2c',2);
+    const foot=i*5*width,step=seated?0:i*phase;
+    if(seated){
+      r(foot-3,hip-1,8,7,ink,2);r(foot+i-3,hip+3,6,Math.max(3,-hip-2),ink,2);
+      r(foot+i-4,-4,9,5,'#583a2c',2);
+    }else{
+      r(foot-3,hip+step,7,-hip+1,ink,2);r(foot-4,-4+step,9,5,'#583a2c',2);
+    }
     if(i===style?.heldSide||style?.gesture&&(i===1||style.gesture==='cheer'||style.gesture==='stretch'||style.gesture==='back'))continue;
     const wrist=i*10*shoulder;
-    r(wrist-3,neck-i*phase,6,11,shirt,2);o(wrist,neck+11-i*phase,3,3,'#f3b477')
+    r(wrist-3,neck-step,6,11,shirt,2);o(wrist,neck+11-step,3,3,'#f3b477')
   }
   if(cut===6)r(-11,-35,22,19,hair,6);
   r(-9*shoulder,neck-3,18*shoulder,hip-neck+5,shirt,4);
@@ -231,7 +237,7 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
     }
   }
   c.save();
-  c.translate((model?.lean??0)*(dir||1),-42);
+  c.translate((model?.lean??0)*(dir||1),-42+drop);
   c.scale(head,head);c.translate(0,42);
   r(-11,-42,22,19,hair,7);
   r(-9,-39,18,17,'#ffca91',6);r(-10,-42,20,7,hair,4);
@@ -691,9 +697,11 @@ export function blockArt(block,flat=false,resolution=2){
     }
     roadDetails(c,block);
     if(!flat){
-    const sy=dy+188;
-    for(const x of [70,116])r(x,sy-18,5,19,ink);
-    r(65,sy-19,60,11,'#ae6339',3);r(65,sy-9,60,6,'#ea9f50',3);
+    const sy=dy+188,bench=streetBench(block);
+    if(bench){
+     for(const x of [bench.u-25,bench.u+21])r(x,sy-18,5,19,ink);
+     r(bench.u-30,sy-19,60,11,'#ae6339',3);r(bench.u-30,sy-9,60,6,'#ea9f50',3);
+    }
     if(!block.streetLights){
      r(524,sy-60,5,61,ink);r(519,sy-6,15,9,ink,3);
      r(516,sy-70,21,22,ink,5);r(519,sy-66,15,14,'#ffdc79',4);
