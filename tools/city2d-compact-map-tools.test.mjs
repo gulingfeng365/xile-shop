@@ -31,13 +31,13 @@ test('real entry keeps Find and Equipment separate and compact chrome below the 
  const [html,css,js]=await Promise.all([read('open-world.html'),read('city2d.css'),read('city2d.js')]);
  const controls=html.split('id="tools">')[1].split('</div>')[0];
  for(const id of ['trip','vehicle','pocket','armoryOpen','mapToolsToggle'])assert.match(controls,new RegExp('id="'+id+'"'));
- assert.match(controls,/aria-controls="vehicle pocket" aria-expanded="false"/);
+ assert.match(controls,/aria-controls="pocket" aria-expanded="false"/);
  assert.match(css,/#viewToolsToggle,#mapToolsToggle\{display:none\}/);
  const touch=css.slice(css.indexOf('/* Official compact map HUD'),css.indexOf('#world63Lake:not([hidden])'));
  assert.match(touch,/\(pointer:coarse\) and \(orientation:landscape\) and \(max-height:500px\)/);
  assert.match(touch,/bottom:5px;gap:2px;padding:3px;max-width:calc\(100% - 16px\)/);
  assert.match(touch,/min-width:44px;min-height:44px/);
- assert.match(touch,/:not\(:has\(> #game\[data-car="true"\]\)\) #tools #vehicle/);
+ assert.doesNotMatch(touch,/#tools #vehicle\{\s*display:none/);
  assert.match(css,/\.world\{--pad:90px;--inset:10px;--base:63px\}/);
  // Two short labels and full touch targets fit; toolbar top is 55px from
  // the bottom (44px buttons + 6px shell + 5px inset), below the 63px pad.

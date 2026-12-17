@@ -50,7 +50,7 @@ test('map choice rechecks actual room and reach, and invokes walking rather than
  assert.match(handler,/near\(\)===\x27transfer\x27/);
  assert.match(handler,/walkable\(\.\.\.q.point,1\)/);
  assert.match(handler,/modal.close\(\);plan\(row.id\)/);
- assert.match(handler,/查询换乘班次/);
+ assert.doesNotMatch(handler,/查询换乘班次|openTransit/);
  assert.doesNotMatch(handler,/railLife|compete\(|boardMetro|setWaypoint|\[x,y\]\s*=/);
 });
 

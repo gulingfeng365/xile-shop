@@ -698,7 +698,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 #toggleAllTransitModes{min-height:44px;padding:5px 9px}
 #toggleAllTransitModes[aria-pressed=true]{background:#dce8cd;border-color:#6b9569}
 
-#findTransitServices{min-height:44px;padding:8px 13px;margin:1px 0 4px;background:#e4eddf;color:#1e5045}
+#findOwnedVehicle{min-height:44px;padding:8px 13px;margin:1px 0 4px;background:#e4eddf;color:#1e5045}
 #transport[data-return-to-finder] h2{margin-right:116px}
 #transport[data-return-to-finder] form button{min-height:44px}
 
@@ -773,8 +773,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] #tools button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
  body[data-world63-owner-play] #tools #mapToolsToggle{display:block}
  body[data-world63-owner-play] #tools #mapToolsToggle[aria-expanded=true]{background:#e8efdc;color:#244737}
- body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket,
- body[data-world63-owner-play] .world:not([data-map-tools-open]):not(:has(> #game[data-car="true"])) #tools #vehicle{
+ body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket{
   display:none
  }
  /* Avoid an empty tool toggle indoors if the pocket is not available. */

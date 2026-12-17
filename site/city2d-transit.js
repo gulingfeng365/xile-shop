@@ -398,7 +398,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   frame=requestAnimationFrame(tick)
  }
  function reset(title){
-  bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip;
+  bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip||formalVehicles;
   dialog.querySelector('form').hidden=!!trip
  }
  function plan(preferred,browsed,view={}){
@@ -418,88 +418,73 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    dialog.close();navigateBusDestination(destination);
   };
   const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l),streetBus.services?.()):null;
+  // The official game has one destination planner (Find Place). This
+  // panel is retained only for real station interactions or an active trip.
   if(official){
-   const directory=transitServiceDirectory(presented.operating,lines);
-   add(panel,'h3','实车公交 · '+directory.operating.length+' 个可查询方向');
-   note('到对应站牌候车，实车停稳开门后上车。正式票务尚未接通，当前这些班线乘车不扣费。');
-   for(const l of directory.operating)btn(panel,l.line.name+' · '+l.from+' → '+l.to+' · 看候车点',()=>{
-    to=l.to;plan(l.line,l);panel.scrollTop=0
-   });
-   if(streetBus.localState?.()==='validating')note('正在核验本地公交的实际路面和上下车点，完成后显示实车班次。');
-   if(streetBus.localState?.()==='operating')note('本地线路显示的是已通过道路核验的实车班次，以站边候车时间为准。');
-   if(streetBus.localState?.()==='unavailable')note('本地实车路线当前未通过核验，暂不开放乘车。');
-   const pending=streetBus.pendingLocal?.()??0;
-   if(pending)note('本市另有 '+pending+' 条待安排的线路，暂无班车，不接受登车。');
-   const plans=add(panel,'details','');
-   add(plans,'summary','未运营路段 · '+directory.planned.length+' 条规划线路');
-   note('仅列出当前已核验的实车方向；规划路段不支持候车和购票。铁路、航空等仍按原站内流程办理。');
-   plans.addEventListener('toggle',()=>{
-    if(!plans.open||plans.children.length>1)return;
-    const list=add(plans,'div',''),limit=24;
-    const term=add(list,'input','');term.type='search';term.placeholder='输入线路或站名';
-    term.setAttribute('aria-label','搜索未运营线路');
-    const results=add(list,'div','');
-    const render=()=>{
-     results.replaceChildren();
-     const search=term.value.trim(),entries=directory.planned.filter(({line})=>search?line.name.includes(search)||line.path.some(n=>n.includes(search)):
-      line.path.includes(shownFrom)||line.path.includes(to));
-     if(!entries.length){add(results,'p',search?'没有匹配的规划线路。':'输入线路或站名查看全国规划。');return}
-     for(const {line,remaining} of entries.slice(0,limit))
-      add(results,'p',line.mode+' · '+line.name+' · 尚未运营：'+remaining.map(({from,to})=>from+' → '+to).join('；'));
-     if(entries.length>limit)add(results,'p','显示 '+limit+' / '+entries.length+' 条，输入更具体的站名可继续筛选。');
+   heading.textContent='本站乘车';
+   note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
+   const stationMode=stops.get(shownFrom)?.mode;
+   const choices=connections.filter(line=>(line.mode===stationMode||stationMode==='高铁'&&line.mode==='普通铁路')&&line.path.includes(shownFrom));
+   if(choices.length){
+    const local=add(panel,'div','');
+    for(const line of choices){
+     const destination=line.path.find(name=>name!==shownFrom);
+     if(officialFirstGatedRun([{line,from:shownFrom,to:destination}]).length)
+      btn(local,line.name+' → '+destination,()=>{to=destination;plan(line);panel.scrollTop=0});
+    }
+   }
+  }else{
+   const label=add(panel,'label','从 '+from+' 出发　');
+   const select=add(label,'select','');
+   select.setAttribute('aria-label','目的站');
+   const search=add(label,'input','');
+   search.type='search';search.placeholder='搜索站名、机场或街区';search.setAttribute('aria-label','查找车站');
+   label.insertBefore(search,select);
+   search.value=view.search??'';
+   let page=view.page??0;
+   const hint=add(panel,'small','');
+   hint.setAttribute('aria-live','polite');
+   const pager=add(panel,'div','');
+   const previous=btn(pager,'上一页',()=>{page--;list()});
+   const next=btn(pager,'下一页',()=>{page++;list()});
+   function list(){
+    const result=transitStopPage(stops,{origin:shownFrom,destination:to,query:search.value,page});
+    page=result.page;select.dataset.page=String(page);
+    select.replaceChildren(new Option(result.total?'选择站点':'没有匹配站点','',true,false));
+    const groups=new Map();
+    const group=city=>{
+     if(!groups.has(city)){const element=add(select,'optgroup','');element.label=towns[city]??'干线';groups.set(city,element)}
+     return groups.get(city)
     };
-    term.addEventListener('input',render);render();
-   });
-   add(panel,'h3','线路规划');
+    if(result.rows.some(([,stop])=>stop.city===result.city))group(result.city);
+    for(const [name,stop] of result.rows)add(group(stop.city),'option',name).value=name;
+    if(result.rows.some(([name])=>name===to))select.value=to;
+    else select.value='';
+    const first=page*transitStopPageSize;
+    hint.textContent=result.total?'显示 '+(first+1)+'–'+(first+result.rows.length)+' / '+result.total+' 站':'无匹配站点';
+    previous.disabled=page===0;next.disabled=first+result.rows.length>=result.total;
+    pager.hidden=previous.disabled&&next.disabled;
+   }
+   list();search.oninput=()=>{page=0;list()};
+   select.onchange=()=>{if(select.value){to=select.value;plan()}};
   }
-  const label=add(panel,'label',official?(browsed?'查看线路 · '+browsed.from+' → '+browsed.to+'　':'从当前位置规划　'):'从 '+from+' 出发　');
-  const select=add(label,'select','');
-  select.setAttribute('aria-label','目的站');
-  const search=add(label,'input','');
-  search.type='search';search.placeholder='搜索站名、机场或街区';search.setAttribute('aria-label','查找车站');
-  label.insertBefore(search,select);
-  search.value=view.search??'';
-  let page=view.page??0;
-  const hint=add(panel,'small','');
-  hint.setAttribute('aria-live','polite');
-  const pager=add(panel,'div','');
-  const previous=btn(pager,'上一页',()=>{page--;list()});
-  const next=btn(pager,'下一页',()=>{page++;list()});
-  function list(){
-   const result=transitStopPage(stops,{origin:shownFrom,destination:to,query:search.value,page});
-   page=result.page;select.dataset.page=String(page);
-   select.replaceChildren(new Option(result.total?'选择站点':'没有匹配站点','',true,false));
-   const groups=new Map();
-   const group=city=>{
-    if(!groups.has(city)){const element=add(select,'optgroup','');element.label=towns[city]??'干线';groups.set(city,element)}
-    return groups.get(city)
-   };
-   if(result.rows.some(([,stop])=>stop.city===result.city))group(result.city);
-   for(const [name,stop] of result.rows)add(group(stop.city),'option',name).value=name;
-   if(result.rows.some(([name])=>name===to))select.value=to;
-   else select.value='';
-   const first=page*transitStopPageSize;
-   hint.textContent=result.total?'显示 '+(first+1)+'–'+(first+result.rows.length)+' / '+result.total+' 站':'无匹配站点';
-   previous.disabled=page===0;next.disabled=first+result.rows.length>=result.total;
-   pager.hidden=previous.disabled&&next.disabled;
+  if(!legList?.length){
+   note(official?'本站暂未核实可乘班次，请用「找地点」启动自动导航。':'暂无可用路线，请选择其他目的站。');
+   return;
   }
-  list();search.oninput=()=>{page=0;list()};
-  select.onchange=()=>{if(select.value){to=select.value;plan()}};
-  if(!legList?.length){note('暂无可用路线，请选择其他目的站。');return}
   const first=legList[0].line;
   draw(first.mode,first.color);
   if(official){
    for(const {leg,operating} of presented.itinerary){
     const {line,from:start,to:end}=leg;
     const throughGate=presented.gated.includes(leg);
-    const label=operating?'实车运行 · 到站候车':throughGate?'按原站内流程核对上车条件':
-     ['公交','大巴','城际'].includes(line.mode)?'规划中 · 无可搭乘实车':'规划中 · 本方案未接通换乘';
-    const row=add(panel,'div',line.mode+' · '+line.name+'　'+start+' → '+end+'　'+label);
-    row.dataset.service=operating?'active':throughGate?'station-gate':'planned';row.style.borderColor=line.color;
+    if(!operating&&!throughGate)continue;
+    const text=operating?'实车运行 · 到站候车':'按本站流程核对乘车条件';
+    const row=add(panel,'div',line.mode+' · '+line.name+'　'+start+' → '+end+'　'+text);
+    row.dataset.service=operating?'active':'station-gate';row.style.borderColor=line.color;
    }
    if(!presented.first&&!presented.gated.length){
-    note('这份线路图没有可乘的首段，不能直接购票或乘车。');
-    if(navigateBusDestination&&stops.get(to)?.mode!=='航空')btn(panel,'从当前位置规划到目的站',navigateHere);
+    note('本站未核实到这段可乘实车。');
     return;
    }
    if(presented.gated.length&&presented.gated.length<legList.length)
@@ -606,6 +591,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     if(!board())plan(preferred);
    }).className='primary';
   }
+  if(official)return;
   if(stops.get(from)?.mode){
    const mode=stops.get(from).mode;
    if(national&&mode==='航空'&&flight&&atAirportGate(from)&&departureReady())airService(stops.get(from));
@@ -1142,7 +1128,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   panel.scrollTop=0
  }
- btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'铁路与航空',intercity);btn(modes,'私家车',carsPage);
+ if(!formalVehicles){btn(modes,'乘车',()=>plan());btn(modes,'轨道交通',rapid);btn(modes,'铁路与航空',intercity);btn(modes,'私家车',carsPage)}
  // Pending authorization retains the existing Escape gate. The finder
  // back form must respect that same gate while a real booking is in flight.
  dialog.querySelector('form').addEventListener('submit',e=>{
@@ -1163,6 +1149,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  };
  const open=(station,mode,{onBack}={})=>{
   if(trip||onBack&&(pendingFlight||ordinaryPending||dialog.open))return false;
+  if(formalVehicles&&(!station?.name||!mode||mode==='shuttle')){findPlace?.();return false}
   dialog.returnValue='';
   finderBack(onBack);
   if(mode==='shuttle'){dialog.showModal();shuttle(station);return true}
@@ -1173,7 +1160,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(boarding){
    const idx=boarding.path.indexOf(from);
    to=enforcePlatforms&&boarding.name===metro2Name?metro2Stops.find(name=>name!==from):boarding.path[idx+1]||boarding.path[idx-1]
-  }else to=from==='银杏路'?'湖畔公园':'银杏路';
+  }else if(formalVehicles)to=from;
+  else to=from==='银杏路'?'湖畔公园':'银杏路';
   dialog.showModal();plan(boarding);return true
  }
  open.resumeRail=me=>{

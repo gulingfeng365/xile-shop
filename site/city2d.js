@@ -438,7 +438,7 @@ function dialogAt(id){
    const entry=button('步行到银杏 1 路新站位',()=>requestSilverApproach(entry));
    $('rides').append(entry)
   }
-  if(bus)$('rides').append(button(world63OwnerPlay?'公交班次与票务':'公交与换乘',()=>{modal.close();openTransit()}));
+  if(bus)$('rides').append(button(world63OwnerPlay?'找地点':'公交与换乘',()=>{modal.close();if(world63OwnerPlay)openDestinationFinder();else openTransit()}));
   if(bus&&!world63OwnerPlay)for(const k of Object.keys(routes)){
     if(k===id)continue;
     const button=document.createElement('button');
@@ -843,10 +843,6 @@ function showTerminalWayfinding(){
    body.textContent='请回到站内导览牌旁，或选择仍可到达的地点。';return
   }
   modal.close();plan(row.id)
- }));
- choices.append(button('查询换乘班次',()=>{
-  if(!current())return;
-  modal.close();openTransit(station,'地铁')
  }));
  stop();clearInput();modal.showModal();return true
 }
@@ -2800,7 +2796,9 @@ addEventListener('keydown',e=>{
    if(e.code==='KeyJ')toggleRamp();
    if(e.code==='KeyP')parkAssist()
   }
-  if(!indoor()&&!e.repeat&&e.code==='KeyV')setCar(!car);
+  if(!indoor()&&!e.repeat&&e.code==='KeyV'){
+   if(world63OwnerPlay)useOfficialMapVehicleAction();else setCar(!car)
+  }
   if(e.code==='Space'&&!indoor()&&e.target.tagName!=='BUTTON'){
     e.preventDefault();if(car)down.add(e.code);else if(!e.repeat)jump()
   }
@@ -2903,6 +2901,7 @@ function frame(t){
   queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
+ if(world63OwnerPlay)syncOfficialVehicleAction();
  if(sunnyShowcaseLit&&!sunnyLight.current(sunnyContext(80),t))setSunnyShowcaseLit(false);
  if(libraryReaderPage!==null&&(manual||libraryReader.current(libraryReaderContext())===null))closeLibraryReader();
  if(world63OwnerPlay){
@@ -3392,10 +3391,10 @@ function compass(){
   const dx=waypoint.x-x,dy=waypoint.y-y;
   const metres=metresFor(Math.hypot(dx,dy));
   if(waypoint.pickup&&Math.hypot(dx,dy)<=16&&vehicleDoor(waypoint.depotKey?registeredParked?.spot:garage.parked,x,y,pickupGuard(waypoint.depotKey?registeredParked?.model:garage.selected))){
-    if(!waypoint.depotKey||$('bearingCopy').textContent!=='已到营运车辆车门 · 点车辆')
-     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'车辆':'开车')+'」上车。');
+    if(!waypoint.depotKey||$('bearingCopy').textContent!=='已到营运车辆车门 · 点上车')
+     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
     if(!waypoint.depotKey)setWaypoint(null);
-    else $('bearingCopy').textContent='已到营运车辆车门 · 点车辆';
+    else $('bearingCopy').textContent='已到营运车辆车门 · 点上车';
     return
   }
   if(Math.hypot(dx,dy)<=22&&!waypoint.transit&&!waypoint.pickup){
@@ -3777,7 +3776,7 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
  setWaypoint({...point,name,pickup:true,depotKey});
- const vehicleLabel=depotKey?'车辆':'开车';
+ const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。')
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
@@ -3898,11 +3897,28 @@ $('run').onclick=()=>{
   running=!running;$('run').textContent=running?'慢走':'跑步';
   $('run').setAttribute('aria-pressed',running);canvas.focus({preventScroll:true})
 };
-$('vehicle').onclick=()=>{
- const mounting=!car;
- setCar(mounting);
- if(mounting&&car&&world63OwnerPlay&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
-};
+// Navigation to a car belongs to Find a Place. The map button is only
+// the existing in-world interaction at a real door or while driving.
+function readyOfficialVehicleDoor(){
+ const parked=registeredParked;
+ if(!parked?.spot||!waypoint?.depotKey||waypoint.depotKey!==parked.key||
+    indoor()||cab||bridgeRide||passage||cycleRide||silverRide||coastRide||
+    Math.hypot(parked.spot.x-x,parked.spot.y-y)>180)return false;
+ return parked.scope===society?.visualReturnScope()&&registeredTitle(parked.model)?.key===parked.key&&
+   !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
+}
+function syncOfficialVehicleAction(){
+ const control=$('vehicle'),label=car?'下车':'上车';
+ control.hidden=!car&&!readyOfficialVehicleDoor();
+ if(control.textContent!==label)control.textContent=label;
+}
+function useOfficialMapVehicleAction(){
+ if(car){setCar(false);return}
+ if(!readyOfficialVehicleDoor())return openDestinationFinder();
+ setCar(true);
+ if(car&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
+}
+$('vehicle').onclick=()=>world63OwnerPlay?useOfficialMapVehicleAction():setCar(!car);
 function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
 function clearCycle(from,to){
  const a=twoWheelProps(from),b=twoWheelProps(to);
@@ -4997,10 +5013,14 @@ function updateMetro2(){
  if(metro2Board.textContent!==title)metro2Board.textContent=title
 }
 function openTransportDesk(){
+ if(world63OwnerPlay)return openDestinationFinder();
  if(car){setCar(false);if(car)return}
  stop();clearInput();openTransit()
 }
-if($('mobility'))$('mobility').onclick=openTransportDesk;
+if($('mobility')){
+ $('mobility').hidden=world63OwnerPlay;
+ $('mobility').onclick=openTransportDesk;
+}
 // Official destination finder only navigates; the transport panel alone
 // lists public services and checks the physical boarding point.
 const coastHud=document.createElement('aside');coastHud.id='coastFerryHud';coastHud.hidden=true;
@@ -5038,14 +5058,16 @@ function updateCoastRide(){
 }
 
 function selectFormalDestination(name,point){
- $('travel').close();if(autoTrip&&!silverRide)cancelAutoTrip();transitGuide?.cancel();
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
-  tell('没有可导航的入口。');return
+  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
  }
+ if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
+  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return
+ }
+ $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
  const [u,v]=point;
  if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
- if($('walkTrip')?.checked){guideWalkingDestination(name,u,v);return}
- setWaypoint({name,x:u,y:v});tell('已标记目的地，可按箭头前往。')
+ guideWalkingDestination(name,u,v)
 }
 function resolveMapAccess(name,point,{approximate=true}={}){
  const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate});
@@ -5220,18 +5242,10 @@ const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
  $('trip').textContent='找地点';
  const finder=$('travel');
- const services=button('公交班次与票务',()=>{
-  const top=finder.scrollTop;
-  const returnToSearch=()=>{
-   if(!finder.open)finder.showModal();
-   services.focus({preventScroll:true});
-   finder.scrollTop=top;
-  };
-  finder.close();
-  if(!openTransit(undefined,undefined,{onBack:returnToSearch}))returnToSearch();
+ const locateVehicle=button('定位我的车辆',()=>{
+  finder.close();markRegisteredPickup()
  });
- services.id='findTransitServices';services.setAttribute('aria-haspopup','dialog');
- services.setAttribute('aria-controls','transport');
+ locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
   finder.close();pickingDestination=mode;
@@ -5243,10 +5257,10 @@ if(world63OwnerPlay){
  const ground=button('只选地面',()=>startMapPick('ground'));
  ground.id='findMapGround';
  ground.title='忽略建筑屋顶，只选实际可走的地面';
- const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(services,mark,ground);
+ const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(locateVehicle,mark,ground);
  $('tripIntro').before(controls);
- $('vehicle').textContent='车辆';
- $('vehicle').title='查看正式车辆的车门位置，走到车门后上车';
+ $('vehicle').hidden=true;
+ $('vehicle').title='在正式车门旁上车，或停车后下车';
  $('travel').querySelector('h2').textContent='找地点';
 }
 function visit(index,city){
@@ -5271,7 +5285,7 @@ if(national){
  $('mode').after(label);
  if(world63OwnerPlay){
   const row=document.createElement('label'),walk=document.createElement('input');walk.id='walkTrip';
-  const arrow=$('navigate');arrow.parentNode.replaceChildren(arrow,' 只标方向');
+  const arrow=$('navigate');arrow.checked=false;$('mode').hidden=true;
   const auto=document.createElement('input');auto.id='autoPublicTrip';
   for(const option of [auto,walk,arrow,input]){option.type='radio';option.name='destinationMode'}
   row.append(walk,' 只步行');label.replaceChildren(input,' 城际自驾');
@@ -5306,7 +5320,7 @@ if(national){
   auto.onchange=()=>{filters.hidden=!auto.checked};
   filters.hidden=true;
   modes.onchange=()=>{filters.hidden=!auto.checked};
-  $('mode').before(modes);modes.append(heading,autoRow,filters,row,$('mode'),label);
+  $('mode').before(modes);modes.append(heading,autoRow,filters,row,label);
  }
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
@@ -5316,18 +5330,19 @@ function openDestinationFinder(shortcut=null){
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national)$('motorwayMode').checked=false;
   const walkingOption=$('walkTrip');
-  nextRegisteredRoad=null;
+  if(!world63OwnerPlay)nextRegisteredRoad=null;
   if(car&&!world63OwnerPlay){setCar(false);if(car)return}
-  stop();clearInput();$('navigate').checked=false;
+  if(!world63OwnerPlay)stop();
+  clearInput();$('navigate').checked=false;
   if(walkingOption){
    walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide);
    $('autoPublicTrip').disabled=walkingOption.disabled;
    const restored=shortcut?.driving?$('motorwayMode'):previous?$(previous):null;
-   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('navigate'):$('autoPublicTrip');
+   const mode=restored&&!restored.disabled?restored:walkingOption.disabled?$('motorwayMode'):$('autoPublicTrip');
    mode.checked=true;
    $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'
   }
-  $('tripIntro').textContent=world63OwnerPlay?'搜索或选择地点，再选步行、公共交通、指方向或自驾。路线从当前位置开始。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=world63OwnerPlay?'搜索或选择地点，选步行、公共交通或城际自驾。自动导航从当前位置开始。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
@@ -5355,7 +5370,7 @@ function openDestinationFinder(shortcut=null){
   if(coastService&&society?.live()===true){
    const head=document.createElement('h3');head.textContent='晓港海岸渡轮试点 · 免费';
    $('lines').prepend(head,...coastFerryStops.map(s=>button(s.name,()=>{
-    $('travel').close();setWaypoint({name:s.name,x:s.x,y:s.landY});tell('已标记码头陆侧入口，请步行到栈桥。')
+    selectFormalDestination(s.name,[s.x,s.landY]);
    })));
   }
   if(world63OwnerPlay){
