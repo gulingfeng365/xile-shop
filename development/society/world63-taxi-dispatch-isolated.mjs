@@ -3,7 +3,7 @@ import {hash} from './worker.mjs';
 import {blocker} from '../../site/city2d-geometry.js';
 import {clearDriveHull,driveSurface,vehicleDoor} from '../../site/city2d-drive-ground.js';
 import {models} from '../../site/city2d-vehicles.js';
-import {catalog} from '../../site/city2d-catalog.js';
+import {fleet} from '../../site/city2d-fleet.js';
 import {roadVehicleFootprint,stationaryRoadOverlap} from '../../site/city2d-traffic.js';
 
 export const taxiFixtureSchema=`
@@ -117,7 +117,7 @@ export function isolatedTaxiDispatch({db,world,clock,observe,approvedTariff}){
   const door=ready(q,a,o,'board',q,f);
   if(!door.ok)return door;
   const model=registered(q,o.unit)?.model;
-  const maxSeat=(catalog[model]?.seats??0)-1; // Passenger seat numbers, driver seat excluded.
+  const maxSeat=(fleet.find(row=>row[4]===model)?.[5]??0)-1; // Passenger seat numbers, driver seat excluded.
   if(f.alreadySeated!==false||!ms(f.seat)||f.seat<1||f.seat>maxSeat||f.seatEmpty!==true)return fail('seat-unavailable');
   const claim=get(`INSERT INTO r58_taxi_seat (quote,unit,seat,board_motion,board_x,board_y)
     VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING seat`,q.id,o.unit,f.seat,f.motion,f.vehicle.x,f.vehicle.y);
