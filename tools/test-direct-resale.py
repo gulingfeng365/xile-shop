@@ -26,10 +26,13 @@ def trade(seller, buyer, mobile):
             page.goto(BASE + "/life", wait_until="domcontentloaded")
             press(page.get_by_role("link", name="走进银杏路"))
             expect(page).to_have_url(BASE + "/city2d")
-        press(page.locator("#civic"))
         panel = page.locator("#society")
+        # The shell shows its button before the module registers the handler.
+        expect(panel.get_by_role("button", name="市集", exact=True, include_hidden=True)).to_be_attached()
+        press(page.locator("#civic"))
+        expect(panel).to_be_visible()
         press(panel.get_by_role("button", name="市集", exact=True))
-        expect(panel.get_by_text("街坊摊位", exact=True)).to_be_visible()
+        expect(panel.get_by_role("heading", name="玩家挂单", exact=True)).to_be_visible()
         return panel
 
     def post(page, button, kind):
