@@ -66,3 +66,18 @@ test('actual 学林路 stop can be offered by the general public planner with a 
  assert.equal(p.to,b.name);
  assert.ok(p.lastWalkDistance>1700);
 });
+
+test('measured municipal corner restores the previous same-line return without bypassing the road survey',()=>{
+ const old=[...xuelinBus.turns[1][0]];old[4]=92;
+ assert.equal(compilePhysicalBus(world,{...xuelinBus,turns:[xuelinBus.turns[0],[old,...xuelinBus.turns[1].slice(1)]]}),null);
+ assert.ok(local);
+ const cert=finish(certifyXuelinSchedule(local,c));
+ assert.deepEqual(cert.departures,[0,110000,220000,330000]);
+ const start=xuelinBusAt(0,cert);
+ const atCity=xuelinBusAt(start.arrivalPhase+20,cert);
+ assert.equal(atCity.atStop,'市政厅东站');
+ assert.equal(atCity.nextStop,'学林路站');
+ const home=xuelinBusAt(atCity.arrivalPhase-20,cert);
+ assert.ok(home&&Math.hypot(home.x-start.x,home.y-start.y)<12);
+ assert.ok(xuelinBusAt(atCity.arrivalPhase+20,cert));
+});
