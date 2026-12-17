@@ -358,6 +358,11 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    group===groups[4]?'crime':group===groups[2]?'scene':'kind',selected)||[]){
    const choice=button(action.label,async e=>{
     const b=e.currentTarget;b.disabled=true;
+    if(typeof action.local==='function'){
+     const result=action.local();
+     if(!result?.message){body.textContent=result?.error||'这里现在不能这样做。';b.disabled=false;return}
+     act=null;modal.close();tell(result.message);return;
+    }
     const response=await post(action.command);
     if(!modal.open||!choices.contains(b))return;
     if(response?.error||!response?.me){
@@ -365,7 +370,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     }
     modal.close();tell(response.me.history[0]);
    });
-   if(action.command.alias||action.command.resident!=null)pairActions.push(choice);
+   if(action.command?.alias||action.command?.resident!=null)pairActions.push(choice);
    else choices.append(choice)
   }
   if(group.contest==='conflict'){

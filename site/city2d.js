@@ -58,7 +58,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRiders,shopStaff,trees} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -732,6 +732,28 @@ $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63Owne
 }else if(near()===target()){
   interact()
 }else plan(target())};
+const benchPosture=streetBenchPosture();
+function benchScope(){
+ return world63OwnerPlay&&mapEntryPainted&&!society?.sessionRejected()&&society?.live()===true
+  ?society.visualReturnScope():null;
+}
+function benchOnFoot(){
+ return !!world&&!indoor()&&!drawingLandscape&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&
+  !silverRide&&!coastRide&&!sports.active()&&!inDetention()&&!society?.street();
+}
+function localBench(){
+ if(!benchOnFoot()||!benchScope()||path.length||autoTrip||waypoint?.transit||busWait||jumpHeight(performance.now())||armory.held())return null;
+ return reachableStreetBench(world,x,y,(a,b,u,v)=>{
+  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
+  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));
+  return Array.from({length:n+1},(_,i)=>i/n).every(p=>walkable(a+(u-a)*p,b+(v-b)*p,0));
+ });
+}
+function useLocalBench(expected){
+ const bench=localBench(),scope=benchScope();
+ if(bench?.id!==expected||!benchPosture.sit(bench,scope,x,y))return {error:'请先停下，走到这张长椅正面，再坐下。'};
+ return {message:'已坐在长椅上。推动摇杆或开始导航会起身。'};
+}
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
@@ -1948,8 +1970,9 @@ function draw(t){
    const shot=combat.shots.get(alias);
    const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1;
    const [u,v,bounce]=paintOffset({x,y},ownHit);
-   const pose=bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
-   figure(ctx,u,v-(!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
+   const seated=!bounce&&!item&&!!benchPosture.active(benchScope(),x,y,benchOnFoot());
+   const pose=seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
+   figure(ctx,u,v-(!seated&&!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
    if(assembly?.joined&&nearAssembly(assembly,now,x,y))placard(ctx,u,v,assembly.kind?'示威':'游行');
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
@@ -2548,11 +2571,17 @@ function frame(t){
     note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
    }
   }
+  benchPosture.stand();delete canvas.dataset.benchSeated;
   last=t;
   queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
  if(world63OwnerPlay){
+  const scope=benchScope();
+  const seated=benchPosture.active(scope,x,y,!!scope&&benchOnFoot(),
+   manual||path.length>0||!!autoTrip||!!waypoint?.transit||!!busWait||!!jumpHeight(t)||!!armory.held());
+  if(seated&&canvas.dataset.benchSeated!==seated)canvas.dataset.benchSeated=seated;
+  else if(!seated&&canvas.dataset.benchSeated)delete canvas.dataset.benchSeated;
   gear?.syncOwnerEquipment();
   if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
   let serviceChanged=false;
@@ -5199,6 +5228,16 @@ setInterval(()=>{if(!document.hidden&&/^district-(?:[0-9]|[1-5][0-9]|6[0-2])-5:[
 const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
+  if(group==='scene'){
+   const scope=benchScope();
+   if(benchPosture.active(scope,x,y,!!scope&&benchOnFoot())){
+    actions.push({label:'从长椅起身',local:()=>benchPosture.stand()
+     ?{message:'已从长椅起身。'}:{error:'当前没有坐在长椅上。'}});
+   }else{
+    const bench=localBench();
+    if(bench)actions.push({label:'坐在长椅上',local:()=>useLocalBench(bench.id)});
+   }
+  }
   if(!data)return actions;
   const journey=data.me.railJourney;
   if(journey&&journey.until>data.now&&group==='language'&&!journey.spoke)

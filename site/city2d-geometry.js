@@ -28,6 +28,40 @@ const coreFixtures=buildings.concat(trees.map(([x,y])=>[[x-11,y-12,22,16],'wood'
  [[[26,189,19,32],'metal'],[[803,189,19,32],'metal']]);
 const coreStreetBoxes=coreFixtures.map(([box])=>box);
 export const streetFixtureBoxes=tile=>!tile.key?coreStreetBoxes:tile.boxes;
+// Same static object for the painted park bench and its contact/action geometry.
+export function streetBench(tile){
+ if(!tile?.key||tile.avenue||tile.lake||tile.omitted?.bench)return null;
+ const u=tile.network?.spine?35:65,v=tile.dy+178;
+ const box=tile.boxes?.find(([x,y,w,h])=>x===u&&y===v&&w===60&&h===13);
+ if(!box)return null;
+ return {id:'street-bench:'+tile.key,u:u+30,v:v+12,front:v+13,box};
+}
+
+// Sit from the visible bench front. Require a clear real step to the edge of
+// the pedestrian margin; this never moves the authoritative or visual feet.
+export function reachableStreetBench(world,x,y,clear){
+ const tile=world?.at(x,y),bench=streetBench(tile);
+ if(!bench||typeof clear!=='function'||!clear(x,y,x,y))return null;
+ const front=tile.y+bench.front;
+ if(Math.abs(x-(tile.x+bench.u))>20||y<front+9||y>front+19||
+    !clear(x,y,x,front+9))return null;
+ return bench;
+}
+export function streetBenchPosture(){
+ let seat=null;
+ return {
+  sit(bench,scope,x,y){
+   if(seat||!bench||!scope||![x,y].every(Number.isFinite))return false;
+   seat={id:bench.id,scope,x,y};
+   return true;
+  },
+  stand(){const wasSeated=!!seat;seat=null;return wasSeated;},
+  active(scope,x,y,available,moving=false){
+   if(!available||moving||seat?.scope!==scope||seat?.x!==x||seat?.y!==y)seat=null;
+   return seat?.id??null;
+  }
+ };
+}
 const metroFixtures=[[0,300,373,42],[469,300,371,42],[150,225,137,38],[535,225,137,38],[70,185,42,84],[710,185,42,84]];
 const shopFixtures=[...shelves,[60,502,62,22],[722,502,62,22]];
 const staffFeet=shopStaff.map(([x,y])=>[x-10,y-9,20,12]);
@@ -97,7 +131,7 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
    const [cx,cy,rx,ry]=national&&tile.lake?parkLakeSurface:tile.water;
    if(((u-cx)/rx)**2+((v-cy)/ry)**2<1&&!(manualLake&&national&&tile.lake))return 'water';
   }
-  const box=tile.boxes.find(b=>{
+  const box=tile.boxes?.find(b=>{
    // The rectangular route board is overhead: a pedestrian shares ground
    // only with the painted pole base. Keep the original survey rectangle
    // for relocation, pointer picking and all non-foot collision consumers.

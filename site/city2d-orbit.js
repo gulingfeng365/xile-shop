@@ -1,4 +1,4 @@
-import {southFronts} from './city2d-geometry.js';
+import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 // A yaw changes the ground basis. Screen height stays vertical.
@@ -381,8 +381,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
      c.fillText(b.wilderness?'歇脚':'公交',i,j-49)
     });
     if(!b.lake){
-     const spine=b.network?.spine;
-     if(!b.omitted?.bench)add(b.x+(spine?65:95),b.y+b.dy+190,34,25,(i,j)=>{
+     const spine=b.network?.spine,bench=streetBench(b);
+     if(bench)add(b.x+bench.u,b.y+bench.v,34,25,(i,j)=>{
       for(const x of [-24,20])rect(c,'#533c28',i+x,j-14,4,14);
       rect(c,'#9c522c',i-30,j-19,60,11);rect(c,'#efaa50',i-30,j-9,60,5)
      });
