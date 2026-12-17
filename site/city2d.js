@@ -3928,7 +3928,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  official:world63OwnerPlay,
  officialIdentity:()=>society?.visualReturnScope(),
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
- notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&society?.officialNutritionAllowed()===true,
+ notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{

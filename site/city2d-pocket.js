@@ -230,7 +230,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  const list=dialog.querySelector('section'),snap=byId('photo');
  const notebookKey='owned-notebook';
  const notebook=official?createOfficialNotebook({identity:officialIdentity,
-  eligible:()=>notebookAllowed()&&allowed()&&free()&&!(state()?.me?.carried&&!state().me.carried.packed)}):null;
+  eligible:()=>notebookAllowed()&&free()&&!(state()?.me?.carried&&!state().me.carried.packed)}):null;
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
@@ -328,7 +328,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
       if(ok&&dialog.open&&notebook.current())set(notebookKey);
       else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
      }finally{if(button.isConnected)button.disabled=false}
-    },!equipped&&(!notebookAllowed()||!allowed()));
+    },!equipped&&!notebookAllowed());
    }else if(nutrition)make(item,'small',' · 仅查看');
   }
   if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
