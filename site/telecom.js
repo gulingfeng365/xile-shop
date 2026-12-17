@@ -184,7 +184,9 @@
       e['stop-voice'].hidden=!(rtc?.id===call.id);
       const label=awaits?'站内来电。'+(withMic?(stateOnly()?'对方请求语音，你也可以只接听呼叫状态。':'接听需要你授权麦克风。'):stateOnly()?'这通来电可以不启用麦克风。':'此浏览器无法接听这通语音。可以拒接后发站内短信。')
         :call.state==='ringing'?'等待对方接听。麦克风不会在接听前传声音。'
-        :rtc&&rtc.id===call.id?rtc.voiceNote||'已接听，正在建立语音连接。':'已接听。当前没有传输语音，可另外发站内短信。';
+        :rtc&&rtc.id===call.id?rtc.voiceNote||'已接听，正在建立语音连接。':!call.offer?'这是无语音呼叫，只传递接听状态。'
+        :!call.answer?(incoming(call)?'你选择了无语音接听。':'对方只接听了呼叫状态，没有启用语音。')
+        :'接听记录还在，但本机没有语音连接。可挂断重拨或发送站内短信。';
       callNote(label);
     }else{
       e['call-peer'].textContent=npcName(npcCall.peer)+' · '+npcCall.peer+' · NPC 玩家（文字）';

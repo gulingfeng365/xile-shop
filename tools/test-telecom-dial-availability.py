@@ -163,6 +163,35 @@ def owned_cards(browser, server, touch):
         ctx.close()
 
 
+def answered_without_local_audio(browser, server):
+    """An answered record is not evidence of a connection on this browser."""
+    origin = f"http://127.0.0.1:{server.server_port}"
+    server.posts = []
+    ctx = browser.new_context()
+    try:
+        ctx.route("**/*", lambda route:
+                  route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
+        page = ctx.new_page()
+        sdp = "v=0\\nm=audio 9 UDP/TLS/RTP/SAVPF 111"
+        for direction, offer, answer, expected in (
+            ("outgoing", None, None, "这是无语音呼叫"),
+            ("outgoing", sdp, None, "对方只接听了呼叫状态"),
+            ("incoming", sdp, None, "你选择了无语音接听"),
+            ("outgoing", sdp, sdp, "本机没有语音连接"),
+        ):
+            server.snapshot = {**BASE, "calls": [
+                dict(id="fixture-call", state="answered", peer="G-100002",
+                     direction=direction, offer=offer, answer=answer)
+            ]}
+            page.goto(origin + "/telecom.html")
+            expect(page.locator("#telecom-call-status")).to_contain_text(expected)
+            expect(page.locator("#telecom-audio-play")).to_be_hidden()
+            expect(page.locator("#telecom-stop-voice")).to_be_hidden()
+        assert not server.posts, server.posts
+    finally:
+        ctx.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--chromium", required=True)
@@ -176,6 +205,7 @@ if __name__ == "__main__":
                 try:
                     for args in [(False, True, True), (False, False, False), (True, True, False)]:
                         scenario(browser, server, *args)
+                    answered_without_local_audio(browser, server)
                     for touch in (False, True):
                         owned_cards(browser, server, touch)
                 finally:
