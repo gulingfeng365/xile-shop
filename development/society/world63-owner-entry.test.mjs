@@ -16,7 +16,7 @@ const start=1700000000000;
 const build=fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url));
 
 test('owner rollout cannot create a world or new actor and only forwards canonical same-origin writes',async()=>{
- const module=execFileSync('python',[build,'--world63-owner-rollout'],{encoding:'utf8'})
+ const module=execFileSync('python',[build,'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:12_000_000})
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'));
  const {db,XILE_DB}=sandbox();

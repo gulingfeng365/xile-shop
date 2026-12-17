@@ -40,3 +40,22 @@ export function bindSceneCondition(panel){
   if(panel.hidden===any)panel.hidden=!any;
  };
 }
+
+// The backpack reads the same authorized condition as the HUD; worn gear is
+// not a shop or cabinet item. No local comparison invents a wear event.
+export function bindWornProtection(row){
+ let withheld,previous,previousScope;
+ function update(snapshot,scope){
+  if(snapshot===previous&&scope===previousScope)return;
+  previous=snapshot;previousScope=scope;
+  const readable=snapshot&&snapshot!==withheld&&typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope);
+  const bar=readable?reading(snapshot.me?.sceneCondition,'protection'):null;
+  if(readable)withheld=undefined;
+  const value=bar?'已穿戴防具 · 耐久 '+bar.value+'/'+bar.max+
+   (bar.value===0?' · 已耗尽，不再提供额外护盾':''):'';
+  if(row.textContent!==value)row.textContent=value;
+  if(row.hidden!==!value)row.hidden=!value;
+ }
+ const clear=()=>update(null,null);
+ return {update,clear,suspend(snapshot){withheld=snapshot;clear()}};
+}

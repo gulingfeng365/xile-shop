@@ -10,7 +10,7 @@ import {readState,writeState} from './storage.mjs';
 import {guest,sandbox} from './preview.mjs';
 import {hash} from './worker.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
-import {bindSceneCondition} from '../../site/city2d-scene-condition.js';
+import {bindSceneCondition,bindWornProtection} from '../../site/city2d-scene-condition.js';
 
 function panelFor(keys){
  const rows=Object.fromEntries(keys.map(key=>{
@@ -55,6 +55,28 @@ test('HUD displays recorded zero, hides unsupported fields and clears closed-ses
  assert.doesNotThrow(()=>bindSceneCondition(null)(undefined));
 });
 
+test('worn protection is an authenticated, read-only backpack row and a hidden tab does not reuse its stale snapshot',()=>{
+ const row={hidden:true,textContent:''},bag=bindWornProtection(row),make=(value,max=12)=>({me:{sceneCondition:{protection:{value,max}}}});
+ const first=make(4),scope='b'.repeat(64);
+ bag.update(first,'invalid');
+ assert.deepEqual(row,{hidden:true,textContent:''});
+ bag.update(first,scope);
+ assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 4/12'});
+ bag.suspend(first);
+ bag.update(first,scope);
+ assert.deepEqual(row,{hidden:true,textContent:''});
+ bag.update(make(0),scope);
+ assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 0/12 · 已耗尽，不再提供额外护盾'});
+ bag.update(make(12),'c'.repeat(64));
+ assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 12/12'});
+ for(const invalid of [make(-1),make(21),make(1,101),make(1,0),make('0'),{me:{sceneCondition:{}}},null]){
+  bag.update(invalid,scope);
+  assert.deepEqual(row,{hidden:true,textContent:''});
+ }
+ bag.update(first,scope);bag.clear();
+ assert.deepEqual(row,{hidden:true,textContent:''});
+});
+
 test('a verified meter above 30 is readable at higher fitness, and ageing only clamps it down',()=>{
  const armor={key:'test-private-equipment',max:12,durability:4},p={vitals:{natural:35,protection:armor},fitness:100};
  assert.deepEqual(sceneCondition(p,100),{health:{value:100,max:100},shield:{value:39,max:52},swimTrained:false,
@@ -86,7 +108,9 @@ test('packed map HUD renders old and changed saved states from the actual author
   Object.assign(initial.people[tracked.id],{cid:'fixture-actual-role',generation:2,fitness:100,health:83,vitals:{
    natural:35,protection:{key:'private-equipment-fixture',max:12,durability:12}
   }});
-  await env.XILE_DB.batch(writeState(env.XILE_DB,initial,1));
+  const epoch=env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+   .bind('','national-initial-world.formal.v1','initial-national-world',0,1,worldMs);
+  await env.XILE_DB.batch([epoch,...writeState(env.XILE_DB,initial,1)]);
   const get=(path,p)=>app.fetch(new Request(origin+path,{headers:{Cookie:'__Host-xile_session='+p.token,'X-Xile-Map-Mode':'national-63'}}),env);
   const read=async p=>{
    const response=await get(api,p);assert.equal(response.status,200);
@@ -101,24 +125,43 @@ test('packed map HUD renders old and changed saved states from the actual author
   assert.deepEqual(labels,['health','shield','protection']);
   const beforeScript=await get('/world63-assets/city2d.js',old);
   assert.equal(beforeScript.status,200);
-  const imported=(await beforeScript.text()).match(/import \{bindSceneCondition\} from ['"]([^'"]+)['"]/);
+  const client=await beforeScript.text();
+  const imported=client.match(/import \{bindSceneCondition\} from ['"]([^'"]+)['"]/);
   assert.ok(imported);
   const hudURL=new URL(imported[1],origin+'/world63-assets/city2d.js');
   assert.equal(hudURL.pathname,'/world63-assets/city2d-scene-condition.js');
   const hudAsset=await get(hudURL.pathname+hudURL.search,old);
   assert.equal(hudAsset.status,200);
-  const {bindSceneCondition:packagedBind}=await import('data:text/javascript;base64,'+Buffer.from(await hudAsset.text()).toString('base64'));
+  const {bindSceneCondition:packagedBind,bindWornProtection:packagedBackpack}=await import('data:text/javascript;base64,'+Buffer.from(await hudAsset.text()).toString('base64'));
+  const pocketPath=client.match(/import \{[^}]*\bpocket\b[^}]*\} from ['"]([^'"]+city2d-pocket\.js[^'"]*)['"]/)?.[1];
+  assert.ok(pocketPath);
+  const pocketURL=new URL(pocketPath,origin+'/world63-assets/city2d.js');
+  assert.equal(pocketURL.pathname,'/world63-assets/city2d-pocket.js');
+  const pocketAsset=await get(pocketURL.pathname+pocketURL.search,old);
+  assert.equal(pocketAsset.status,200);
+  const pocketSource=await pocketAsset.text();
+  assert.match(pocketSource,/import \{bindWornProtection\} from '.\/city2d-scene-condition\.js/);
+  assert.match(pocketSource,/data-worn-protection/);
+  assert.match(pocketSource,/wornProtection.update\(state\(\),document.hidden\?null:officialIdentity\(\)\)/);
+  assert.match(pocketSource,/wornProtection.suspend\(state\(\)\)/);
   const {panel,rows,injury}=panelFor(labels);
-  const draw=packagedBind(panel);
+  const draw=packagedBind(panel),bagRow={hidden:true,textContent:''},bag=packagedBackpack(bagRow);
+  const bagDraw=view=>bag.update(view,view?.visualReturnScope);
   const legacy=await read(old);
   assert.equal(legacy.me.cid,undefined);
   draw(legacy.me.sceneCondition);
   assert.deepEqual(values(rows),{health:'100/100',shield:'30/30',protection:null});
   assert.equal((await readState(env.XILE_DB)).version,1);
-  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,0);
+  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,1);
+  assert.match(legacy.visualReturnScope,/^[a-f0-9]{64}$/);
+  bagDraw(legacy);
+  assert.deepEqual(bagRow,{hidden:true,textContent:''});
 
   const view=await read(tracked);
+  assert.notEqual(view.visualReturnScope,legacy.visualReturnScope);
   draw(view.me.sceneCondition);
+  bagDraw(view);
+  assert.deepEqual(bagRow,{hidden:false,textContent:'已穿戴防具 · 耐久 12/12'});
   assert.deepEqual(values(rows),{health:'83/100',shield:'47/52',protection:'12/12'});
   assert.deepEqual(injury,{hidden:false,textContent:'轻伤'});
   assert.equal(view.me.vitals,undefined);
@@ -138,10 +181,21 @@ test('packed map HUD renders old and changed saved states from the actual author
    await env.XILE_DB.batch([receipt,...writeState(env.XILE_DB,state,version,before.previous)]);
   };
   await effect(1,'light');
-  draw((await read(tracked)).me.sceneCondition);
+  const scuffed=await read(tracked);
+  draw(scuffed.me.sceneCondition);
   assert.deepEqual(values(rows),{health:'83/100',shield:'39/52',protection:'4/12'});
+  bagDraw(scuffed);
+  assert.deepEqual(bagRow,{hidden:false,textContent:'已穿戴防具 · 耐久 4/12'});
+  bag.suspend(scuffed);bagDraw(scuffed);
+  assert.deepEqual(bagRow,{hidden:true,textContent:''});
   await effect(2,'severe');
   const after=await read(refresh);
+  assert.equal(after.visualReturnScope,view.visualReturnScope);
+  bagDraw(after);
+  assert.deepEqual(bagRow,{hidden:false,textContent:'已穿戴防具 · 耐久 0/12 · 已耗尽，不再提供额外护盾'});
+  const reopenedBag={hidden:true,textContent:''};
+  packagedBackpack(reopenedBag).update(after,after.visualReturnScope);
+  assert.deepEqual(reopenedBag,bagRow);
   // A fresh page using a new session gets the same character and exact state.
   const reopened=panelFor(labels);
   packagedBind(reopened.panel)(after.me.sceneCondition);
@@ -167,8 +221,16 @@ test('packed map HUD renders old and changed saved states from the actual author
   assert.deepEqual(legacy.me.sceneCondition,(await read(old)).me.sceneCondition);
   assert.equal((await read(old)).account.deposit,1200);
   assert.equal((await readState(env.XILE_DB)).version,6);
-  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,5);
-  draw((await read(old)).me.sceneCondition);
+  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,6);
+  const other=await read(old);
+  bagDraw(other);
+  assert.deepEqual(bagRow,{hidden:true,textContent:''});
+  bagDraw(after);
+  const expired=await get(api,{token:'expired-worn-protection-fixture'});
+  assert.equal(expired.status,401);
+  bagDraw(await expired.json());
+  assert.deepEqual(bagRow,{hidden:true,textContent:''});
+  draw(other.me.sceneCondition);
   assert.deepEqual(values(rows),{health:'100/100',shield:'30/30',protection:null});
   assert.equal(rows.protection.meter.value,0);
   assert.deepEqual(injury,{hidden:true,textContent:''});
