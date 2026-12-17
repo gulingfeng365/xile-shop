@@ -4447,7 +4447,8 @@ function enterSilverBus(){
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.vehicleId??bus.route;canvas.dataset.busRoute=bus.route;
- stop();clearInput();setWaypoint(null);closePerspective();return true;
+ stop();clearInput();setWaypoint(null);closePerspective();
+ tell('已上 '+silverRide.line.label+'，正随实车前往 '+silverRide.to+'。');return true;
 }
 // Android can suspend this document longer than a stop's dwell window.
  // Re-read the signed world clock before resuming this locally accepted seat.
@@ -4663,6 +4664,7 @@ function updateAutoTrip(){
   const curb=transitPlatformPoint(station,'公交');
   if(curb&&Math.hypot(x-curb.x,y-curb.y)<.15&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
    transitGuide.cancel();autoTrip.state='wait';
+   tell('已到 '+autoTrip.leg.from+'，正在候车。');
   }
  }else if(autoTrip.state==='last'){
   const p=autoTrip.destination;
@@ -5309,13 +5311,18 @@ if(national){
    refreshAllModes();
   };
   filters.append(filterTitle,all);
-  for(const method of [...publicTripModes,'普通铁路']){
-   const choice=document.createElement('input');choice.type='checkbox';choice.value=method;
-   choice.disabled=!['公交','地铁'].includes(method);choice.checked=!choice.disabled;
-   const item=document.createElement('label');item.append(choice,' '+method+(choice.disabled?'（自动导航未接入）':''));
+  // Only actually integrated services appear here. Railway remains an
+  // explicitly manual station interaction even when other modes are added.
+  const connected=new Set(['公交','地铁']);
+  for(const method of publicTripModes){
+   if(!connected.has(method)||method==='高铁'||method==='普通铁路')continue;
+   const choice=document.createElement('input');choice.type='checkbox';choice.value=method;choice.checked=true;
+   const item=document.createElement('label');item.append(choice,' '+method);
    filters.append(item);
    choice.onchange=refreshAllModes;
   }
+  const stationsOnly=document.createElement('small');stationsOnly.textContent='高铁和普通火车只导航到车站，须在站内自行检票乘车。';
+  modes.append(stationsOnly);
   refreshAllModes();
   auto.onchange=()=>{filters.hidden=!auto.checked};
   filters.hidden=true;

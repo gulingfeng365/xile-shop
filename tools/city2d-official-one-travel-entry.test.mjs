@@ -5,6 +5,9 @@ const read=p=>readFileSync(new URL('../site/'+p,import.meta.url),'utf8');
 test('official navigation starts in Find Place; the real station dialogue keeps booking, not a nationwide map',()=>{
  const map=read('city2d.js'),transit=read('city2d-transit.js'),sheet=read('city2d.css');
  assert.match(map,/const locateVehicle=button\('定位我的车辆'/);
+ assert.match(map,/if\(!connected\.has\(method\)\|\|method==='高铁'\|\|method==='普通铁路'\)continue/);
+ assert.match(map,/高铁和普通火车只导航到车站/);
+ assert.match(map,/正随实车前往/);
  assert.doesNotMatch(map,/services\.id='findTransitServices'/);
  assert.match(transit,/if\(formalVehicles&&\(!station\?\.name\|\|!mode\|\|mode==='shuttle'\)\)\{findPlace\?\.\(\);return false\}/);
  assert.match(transit,/if\(!formalVehicles\)\{btn\(modes,.*私家车/);
