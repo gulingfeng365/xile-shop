@@ -1861,7 +1861,7 @@ function draw(t){
     }
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
      if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
-     drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});
+     drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly),roadLight:world63OwnerPlay||world63ReadOnly?nightMix:0});
      if(visualOnly)ctx.restore()
     }});
    }

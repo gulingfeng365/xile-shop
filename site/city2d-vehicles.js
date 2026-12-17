@@ -152,10 +152,15 @@ function lights(ctx,p,x,w,h,front,brake,movement){
  rect(-7,7,8,h-2,front?'#243739':'#866653');
  for(let y=9;y<h-1;y+=2)stroke([[x,-6,y],[x,6,y]],'#98a49a',.7);
  rect(-4,4,6,9,ivory);
+ const automatic=movement.autoLight??0;
+ const powered=movement.beam==='low'||movement.beam==='high'||automatic===1;
+ const partial=automatic>0&&automatic<1&&!powered;
+ const mixedTail=(r,g,b,R,G,B)=>'rgb('+[r+(R-r)*automatic,g+(G-g)*automatic,b+(B-b)*automatic].map(Math.round).join(',')+')';
+ const tail=front?null:brake?'#ff432b':powered?'#ff4e39':partial?mixedTail(185,64,51,255,78,57):'#b94033';
+ const tailInner=front?null:brake?'#ffbb5b':powered?'#ff987c':partial?mixedTail(253,132,81,255,152,124):'#fd8451';
  for(const d of [-1,1]){
-  const powered=movement.beam==='low'||movement.beam==='high';
-  rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':powered?'#ff4e39':'#b94033');
-  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
+  rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):tail);
+  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):tailInner,null);
   if(!front&&movement.reversing){
    const [u,v]=p.P(x,d*Math.min(6,w-4),h-5);
    const glow=ctx.createRadialGradient(u,v,0,u,v,8);
@@ -163,11 +168,13 @@ function lights(ctx,p,x,w,h,front,brake,movement){
    ctx.fillStyle=glow;ctx.fillRect(u-8,v-8,16,16);
    rect(d*4,d*Math.min(7,w-3),h-7,h-3,'#fff',null);
   }
-  if((brake||powered)&&!front){
+  if((brake||powered||partial)&&!front){
    const [u,v]=p.P(x,d*(w-7),h-5);
    const reach=brake?10:7,glow=ctx.createRadialGradient(u,v,0,u,v,reach);
    glow.addColorStop(0,brake?'#ff661cb0':'#ff573c90');glow.addColorStop(1,'#fe503000');
-   ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2)
+   if(partial&&!brake){ctx.save();ctx.globalAlpha*=automatic}
+   ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2);
+   if(partial&&!brake)ctx.restore()
   }
  }
 }

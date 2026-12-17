@@ -153,7 +153,8 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
    !pedestrianVehicleBlocked(surface.filter(q=>q.kind!=='bus'||q.route!==bus.route||
     Math.hypot(q.x-bus.x,q.y-bus.y)>.01),a,b,u,v)
 }
-export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
+export function drawTraffic(c,vehicles,t,{lowBeam=false,roadLight=Number(lowBeam)}={}){
+ const light=Math.min(1,Math.max(0,Number(roadLight)||0));
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
    const mode=busMode(a),[length,width]=transitSize[mode];
@@ -177,8 +178,14 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    }
    c.restore()
   }else{
-   if(lowBeam)beams(c,a.x,a.y,a.angle,a.shape,'low');
-   automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,...(lowBeam?{beam:'low'}:{})})
+   // Only automatic lamp brightness uses the scene curve. Brake lights,
+   // hazards, bus stop/door states and manually operated lights stay discrete.
+   if(light>0){
+    if(light<1){c.save();c.globalAlpha*=light}
+    beams(c,a.x,a.y,a.angle,a.shape,'low');
+    if(light<1)c.restore()
+   }
+   automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,autoLight:light})
   }
   if(a.yieldPrompt){
    const height=a.bus?transitSize[busMode(a)][2]:(models[a.shape??a.style]??models.sedan)[3];
