@@ -2,6 +2,13 @@
   'use strict';
   const api='/api/world/transit', byId=id=>document.getElementById(id);
   const box=byId('panel'),refresh=byId('refresh');
+  const embedded=document.body.hasAttribute('data-city2d-transit');
+  if(embedded){
+    let sameOriginMap=false;
+    try{sameOriginMap=window.parent!==window&&window.parent.location.origin===window.location.origin}
+    catch{ /* Cross-origin embedding is not the map handoff. */ }
+    if(!sameOriginMap){refresh.hidden=true;byId('connection').textContent='请从街区地图内打开四站班表。';return}
+  }
   const status={reserved:'已预留',moving:'行驶中',transfer:'换乘中',arrived:'已到达',cancelled:'已取消'};
   const el=(name,text='',cls='')=>{
     const n=document.createElement(name);
@@ -14,7 +21,20 @@
   };
   // Only the server snapshot supplies world dates. Timers ask for a fresh
   // snapshot, never assigning a station or calculating a local world time.
-  const calendar=ms=>new Date(ms+28800000).toISOString();
+  let officialCalendar=null;
+  const calendar=ms=>new Date(ms+(officialCalendar?.shift??0)+28800000).toISOString();
+  async function loadDisplayCalendar(){
+    try{
+      const r=await fetch('/api/world/clock',{cache:'no-store',credentials:'same-origin'});
+      const k=await r.json(),v=k?.calendar;
+      const shift=v?.displayInstantMs-k?.worldMs;
+      if(r.ok&&Number.isSafeInteger(k?.worldMs)&&Number.isSafeInteger(shift)&&
+        Number.isSafeInteger(v?.displayInstantMs)&&typeof v?.localIso==='string'&&v.localIso.endsWith('+08:00')&&
+        Date.parse(v.localIso)===v.displayInstantMs&&typeof v.revision==='string')
+       return {shift};
+    }catch{/* Keep original clock display if no valid calendar accompanies it. */}
+    return null;
+  }
   const hh=ms=>calendar(ms).slice(11,16);
   const md=ms=>calendar(ms).slice(5,10).replace('-','/');
   function notice(text=''){
@@ -33,10 +53,12 @@
   }
   function draw(){
     const {signedIn,active,choices,worldMs,history}=data;
+    const paused=embedded&&!(data.rate>0);
     byId('hour').textContent=hh(worldMs);
-    byId('date').textContent=md(worldMs)+' · 世界时间';
+    byId('date').textContent=officialCalendar?calendar(worldMs).slice(0,10).replaceAll('-','/')+' · 游戏历 UTC+8':md(worldMs)+' · 世界时间';
     byId('connection').textContent=signedIn?'我的交通站 · 已同步':'游客查班 · 登录后可预留';
     const card=el('section','','box');
+    if(paused)card.append(el('p',data.clockVerified===false?'无法确认世界时钟状态，仍可查看行程。':'世界时间已暂停，可查看行程，暂不能预留或取消。','note'));
     if(active){
       const top=el('div','','top');
       top.append(el('h2','我的行程'),el('span',status[active.state],'badge'));card.append(top);
@@ -68,13 +90,13 @@
       card.append(ol);
       const actions=el('div','','actions');
       if(!signedIn){
-        const login=el('a','登录后从银杏路出发 ↗','join');login.href='/account#desk';actions.append(login);
+        const login=el('a','登录后从银杏路出发 ↗','join');login.href='/account#desk';if(embedded)login.target='_top';actions.append(login);
       }else if(!active){
         card.append(el('p','免费预留。确认后会按班次自动乘车和换乘，离线也能抵达。首班发车前可取消。','note'));
-        actions.append(button('预留并自动乘车',()=>submit({op:'reserve',services:legs.map(l=>l.id)}),'primary'));
+        if(!paused)actions.append(button('预留并自动乘车',()=>submit({op:'reserve',services:legs.map(l=>l.id)}),'primary'));
       }else{
         card.append(el('p',active.state==='reserved'?'已留座。发车后自动乘车，离线也会按班次抵达。':'自动乘车中。抵达后可从终点继续出发。','note'));
-        if(active.state==='reserved')actions.append(button('取消全程预留',()=>submit({op:'cancel',ticket:active.id})));
+        if(active.state==='reserved'&&!paused)actions.append(button('取消全程预留',()=>submit({op:'cancel',ticket:active.id})));
       }
       if(actions.children.length)card.append(actions);
     }else card.append(el('p','未来 24 小时暂无可预留的班次。请稍后刷新或改选目的站。','note'));
@@ -107,6 +129,7 @@
       const r=await fetch(api+'?from='+encodeURIComponent(start),{cache:'no-store',credentials:'same-origin'});
       const d=await r.json();
       if(!r.ok||!d.ok)throw Error(d.error||'读取失败。');
+      if(embedded)officialCalendar=await loadDisplayCalendar();
       data=d;draw();schedule();notice(message);
     }catch{
       data=null;box.replaceChildren();
@@ -117,6 +140,13 @@
   }
   async function submit(action){
     if(locked)return;
+    if(embedded){
+      if(!data?.signedIn||!(data.rate>0))return;
+      const prompt=action.op==='reserve'
+        ?'确认免费预留该行程，并在发车后自动乘车和换乘？'
+        :'确认取消这张行程的全程预留？';
+      if(!window.confirm(prompt))return;
+    }
     clearTimeout(timer);lock(true);
     const requestId=crypto.randomUUID(),body=JSON.stringify({...action,requestId});
     notice('正在核对行程…');

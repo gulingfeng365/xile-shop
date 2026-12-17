@@ -1206,7 +1206,7 @@ function transitTicket(t,now){
 }
 async function transitView(db,owner,now,query){
   const capacity=db.prepare('SELECT service,COUNT(*) AS n FROM xile_transit_seat WHERE released=0 AND departure_ms>? AND departure_ms<=? GROUP BY service').bind(now,now+transitDay);
-  const requests=[capacity,db.prepare('SELECT rate FROM xile_world_now')];
+  const requests=[capacity,db.prepare('SELECT * FROM xile_world_now')];
   if(owner){
     requests.push(db.prepare('SELECT id,route_json,dest,departure_ms,arrival_ms,cancelled_ms FROM xile_transit_ticket WHERE owner=? AND cancelled_ms IS NULL ORDER BY arrival_ms DESC LIMIT 1').bind(owner));
     requests.push(db.prepare('SELECT id,route_json,departure_ms,arrival_ms,cancelled_ms FROM xile_transit_ticket WHERE owner=? ORDER BY created_ms DESC,rowid DESC LIMIT 5').bind(owner));
@@ -1217,7 +1217,10 @@ async function transitView(db,owner,now,query){
   const station=active?null:(last?.dest||(!owner&&Object.hasOwn(transitStops,query)?query:'bus'));
   const choices=active?{}:transitSearch(now,station,new Map(seats.results.map(x=>[x.service,x.n])),last?last.arrival_ms+transitChange:0);
   const history=(past?.results||[]).filter(t=>t.id!==active?.id).map(t=>transitTicket(t,now));
-  return {ok:true,worldMs:now,rate:clock.results[0].rate,signedIn:Boolean(owner),station,active,choices,history,stops:transitStops};
+  const worldClock=clock.results[0];
+  const clockVerified=worldClock?.paused===0||worldClock?.paused===1;
+  return {ok:true,worldMs:now,rate:worldClock?.paused===0?worldClock.rate:0,clockVerified,
+    signedIn:Boolean(owner),station,active,choices,history,stops:transitStops};
 }
 async function transitPayload(request){
   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'||!request.body)return null;
@@ -1259,7 +1262,7 @@ async function transitReserve(db,owner,c,now){
   // No observer can interleave between validation, ticket and all seat inserts.
   const admit=db.prepare(`INSERT INTO xile_transit_ticket(id,owner,request_id,route_json,origin,dest,created_ms,departure_ms,arrival_ms)
     SELECT ?1,?2,?3,?4,?5,?6,w.world_ms,?7,?8 FROM xile_world_now w
-    WHERE w.world_ms>=?9 AND w.world_ms<?7
+    WHERE w.paused=0 AND w.rate>0 AND w.world_ms>=?9 AND w.world_ms<?7
       AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket WHERE owner=?2 AND (request_id=?3 OR cancel_id=?3))
       AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket WHERE owner=?2 AND cancelled_ms IS NULL
                      AND (arrival_ms>w.world_ms OR arrival_ms+240000>=?7))
@@ -1277,11 +1280,12 @@ async function transitReserve(db,owner,c,now){
     FROM xile_transit_ticket t,json_each(t.route_json) l WHERE t.id=?`).bind(id);
   const [result]=await db.batch([admit,seats]);
   if(result.meta.changes)return json({ok:true,replayed:false,ticket:id},201);
-  return await transitReplay(db,owner,c)||json({error:'预留未成功。请刷新核对在途行程、车站、余位和发车时间；每游戏小时最多预留 8 次。'},409);
+  return await transitReplay(db,owner,c)||await transitClockPause(db)||json({error:'预留未成功。请刷新核对在途行程、车站、余位和发车时间；每游戏小时最多预留 8 次。'},409);
 }
 async function transitCancel(db,owner,c,now){
   const release=db.prepare(`UPDATE xile_transit_ticket SET cancel_id=?1,cancelled_ms=(SELECT world_ms FROM xile_world_now)
     WHERE id=?2 AND owner=?3 AND cancelled_ms IS NULL
+      AND EXISTS(SELECT 1 FROM xile_world_now WHERE paused=0 AND rate>0)
       AND (SELECT world_ms FROM xile_world_now)>=MAX(created_ms,?4)
       AND departure_ms>(SELECT world_ms FROM xile_world_now)
       AND NOT EXISTS(SELECT 1 FROM xile_transit_ticket WHERE owner=?3 AND (request_id=?1 OR cancel_id=?1))`).bind(c.requestId,c.ticket,owner,now);
@@ -1289,7 +1293,12 @@ async function transitCancel(db,owner,c,now){
     AND EXISTS(SELECT 1 FROM xile_transit_ticket WHERE id=? AND owner=? AND cancel_id=?)`).bind(c.ticket,c.ticket,owner,c.requestId);
   const [changed]=await db.batch([release,clear]);
   if(changed.meta.changes)return json({ok:true,replayed:false,ticket:c.ticket});
-  return await transitReplay(db,owner,c)||json({error:'未找到可取消的预留，或首班已经发出。'},409);
+  return await transitReplay(db,owner,c)||await transitClockPause(db)||json({error:'未找到可取消的预留，或首班已经发出。'},409);
+}
+async function transitClockPause(db){
+  const clock=await db.prepare('SELECT * FROM xile_world_now').first();
+  if(clock?.paused===1)return json({error:'世界时间已暂停，仍可查看班表和行程，暂不能预留或取消。'},423);
+  return clock?.paused===0&&clock.rate>0?null:json({error:'无法确认世界时钟状态，暂不能预留或取消。'},503);
 }
 async function worldTransit(request,env){
   const db=env.XILE_WORLD_DB;
@@ -1311,6 +1320,8 @@ async function worldTransit(request,env){
     const now=await worldNowMs(db);
     if(!Number.isSafeInteger(now)||now<0||now>253402271999999)throw Error('transit clock');
     if(!write)return json(await transitView(db,owner,now,new URL(request.url).searchParams.get('from')));
+    const paused=await transitClockPause(db);
+    if(paused)return paused;
     return await (c.op==='cancel'?transitCancel(db,owner,c,now):transitReserve(db,owner,c,now));
   }catch{return json({error:'暂时无法确认行程，请稍后刷新或重试同一操作。'},503)}
 }

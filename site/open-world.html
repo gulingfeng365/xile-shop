@@ -56,9 +56,10 @@
 <p id="incidentBody"></p><output id="incidentClock"></output><div id="incidentChoices"></div><p id="incidentNote" role="status"></p></section>
 <dialog id="transport"  aria-label="交通与车库">
 <form method="dialog"><button aria-label="关闭交通">×</button></form>
-<h2>公共交通</h2><nav></nav>
+<h2>公共交通</h2><button id="worldTransitOpen" type="button" aria-haspopup="dialog" aria-controls="worldTransitDialog" hidden>四站班表</button><nav></nav>
 <canvas width="900" height="256" aria-hidden="true"></canvas><section></section>
 </dialog>
+<dialog id="worldTransitDialog" aria-label="喜乐城四站班表与行程"><form method="dialog"><button aria-label="关闭班表">×</button></form><iframe id="worldTransitFrame" title="四站班表与行程"></iframe></dialog>
 <dialog id="travel"><form method="dialog"><button aria-label="关闭">×</button></form>
 <h2>城际远行</h2><p id="tripIntro"></p><label id="mode"><input type="checkbox" id="navigate"> 自驾指路，保留当前位置</label><div id="lines"></div><p id="record"></p></dialog>
 <dialog id="fish"><h2>湖心桥 · 垂钓</h2><p id="hint">当浮标进入绿色区间时收线。</p><div id="pond"><i></i><b></b></div><button id="reel">收线</button><form method="dialog"><button>收竿离开</button></form></dialog>
