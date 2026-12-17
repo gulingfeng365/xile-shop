@@ -10,6 +10,8 @@ const code=execFileSync('python',['tools/build-city2d-worker.py','--world63-auth
 const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const {db,XILE_DB}=sandbox();
 const {id,token}=await guest(db,1982);
+const fresh=await guest(db,0);
+db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(fresh.id);
 const time=1802479753842;
 const sample={ok:true,worldMs:time,rate:0,paused:true,revision:1,offsetMinutes:480,
   calendar:{revision:'fixture-1995',displayInstantMs:788889600000,localIso:'1995-01-01T00:00:00.000+08:00'}};
@@ -28,9 +30,10 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,base);
   if(req.method!=='GET'&&req.method!=='HEAD')protocolWrites++;
   let r;
-  if(url.pathname==='/fixture-login'&&req.method==='GET'){
+  if(['/fixture-login','/fixture-login-new'].includes(url.pathname)&&req.method==='GET'){
+   const cookieValue=url.pathname==='/fixture-login-new'?fresh.token:token;
    r=new Response(null,{status:302,headers:{Location:'/open-world','Set-Cookie':
-    '__Host-xile_session='+token+'; Secure; HttpOnly; SameSite=Lax; Path=/'}});
+    '__Host-xile_session='+cookieValue+'; Secure; HttpOnly; SameSite=Lax; Path=/'}});
   } else if(url.pathname==='/api/world/clock'&&req.method==='GET'){
    r=Response.json(sample);
   } else if(url.pathname==='/api/world/transit'&&req.method==='GET'){

@@ -53,4 +53,19 @@ with sync_playwright() as p:
             assert not errors,errors
             page.screenshot(path=out/(("touch" if touch else "desktop")+".png"))
             print("touch" if touch else "desktop","namespaced compiled map and same-host read panel; no writes",flush=True)
+    with browser.new_context(viewport={"width":390,"height":844},has_touch=True,is_mobile=True) as context:
+        context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(base+"/") else route.abort())
+        page=context.new_page()
+        page.goto(base+"/fixture-login-new",wait_until="domcontentloaded")
+        page.wait_for_selector("#game[data-near=home]",timeout=30000)
+        page.locator("#civic").tap()
+        expect(page.locator("#society output")).to_contain_text("正式登录 · 暂无地图存档 · 未开银行账户")
+        info=page.evaluate("fetch('/api/world/society').then(r=>r.json())")
+        assert info["admission"]=="new-player" and info["account"] is None and "me" not in info,info
+        assert info["calendar"]["localIso"]=="1995-01-01T00:00:00.000+08:00"
+        evidence=context.request.get(base+"/fixture-evidence").json()
+        assert evidence["version"]==7 and evidence["balance"]==1982
+        assert evidence["protocolWrites"]==evidence["places"]==evidence["receipts"]==0,evidence
+        page.screenshot(path=out/"new-blank-account.png")
+        print("new user authenticates, no legacy or preview identity, no bank or map save invented",flush=True)
     browser.close()

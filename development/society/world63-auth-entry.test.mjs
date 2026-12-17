@@ -42,7 +42,13 @@ test('authenticated 63-city package resolves isolated map/frame assets and rejec
   assert.equal((await get('/open-world','')).status,401);
   assert.equal((await get('/open-world','trial_id='+token)).status,401);
   assert.equal((await get('/open-world',undefined,'GET',{})).status,503);
-  assert.equal((await get('/api/world/society')).status,503);
+  const fresh=await get('/api/world/society');
+  assert.equal(fresh.status,200);
+  const notReady=await fresh.json();
+  assert.equal(notReady.admission,'world-not-ready');
+  assert.equal(notReady.account.deposit,2000);
+  assert.equal(notReady.paused,true);
+  assert.equal(notReady.me,undefined);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM society_world').get().n,0);
   const page=await get('/open-world');
   assert.equal(page.status,200);
@@ -91,6 +97,15 @@ test('authenticated 63-city package resolves isolated map/frame assets and rejec
   assert.equal(snapshot.me.bag['6'],1);
   assert.equal(snapshot.firms.length,756);
   assert.equal(snapshot.officialBackpackAvailable,undefined);
+  const newcomer=await guest(db,300);
+  db.prepare('DELETE FROM bank_accounts WHERE user_id=?').run(newcomer.id);
+  const justJoined=await get('/api/world/society','__Host-xile_session='+newcomer.token);
+  const admission=await justJoined.json();
+  assert.equal(justJoined.status,200);
+  assert.equal(admission.admission,'new-player');
+  assert.equal(admission.account,null);
+  assert.equal(admission.me,undefined);
+  assert.equal(admission.calendar.localIso,sample.calendar.localIso);
   for(const path of ['/life','/city2d','/city2d.js','/city2d-world-transit-panel.html','/city-lab',
    '/city-lab-engine.mjs','/explore','/transit','/api/world/clock','/api/world/transit','/api/world/society/presence',
    '/api/world/society/official-backpack','/world63-assets/_worker.js'])

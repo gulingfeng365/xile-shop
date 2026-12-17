@@ -23,14 +23,31 @@ async function authorize(request,env){
     WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(token),new Date().toISOString()).first();
  return row?.user_id??reply('请先登录官网账号。',401)
 }
+async function readAdmission(env,user,reason){
+ const clock=await readClock(env);
+ const row=await env.XILE_DB.prepare(`SELECT u.id AS uid,b.deposit,b.frozen
+  FROM users u LEFT JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`).bind(user).first();
+ if(!row||row.uid!==user||
+    row.deposit!=null&&(!Number.isSafeInteger(row.deposit)||row.deposit<0||![0,1].includes(row.frozen)))
+  return unavailable();
+ // Existing login is authority; this branch neither creates a game character
+ // nor reads a legacy save to populate one. Missing bank is not zero balance.
+ return Response.json({admission:reason,readOnly:true,preview:false,now:clock.worldMs,paused:clock.paused,
+  ...(clock.calendar?{calendar:clock.calendar}:{}),
+  account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
+ {headers});
+}
 async function readWorldView(env,user,url){
  const authority=await readAuthority(env,user);
- if(!authority.ok)return unavailable();
+ if(!authority.ok){
+  return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):unavailable();
+ }
  const {state,version}=await readState(env.XILE_DB);
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||
-    !Object.hasOwn(state?.people??{},user)||state.firms?.length<63*12||
+    state.firms?.length<63*12||
     !Array.from({length:63*12},(_,i)=>state.firms?.[i]).every((firm,i)=>firm?.city===Math.floor(i/12)&&firm.sector===i%12))
   return unavailable();
+ if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player');
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.

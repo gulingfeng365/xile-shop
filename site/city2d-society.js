@@ -895,6 +895,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(res.status===401){data=null;if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   if(world63ReadOnly&&['world-not-ready','new-player'].includes(result.admission)){
+    data=null;
+    status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
+     (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
+     (result.paused?' · 世界已暂停':'');
+    renderWorldCalendar(status,result.calendar);
+    notice.textContent='可查看地图和四站班表。本页没有为你创建存档，也没有搬入试玩资产。';
+    if(dialog.open)render();
+    return result;
+   }
    if(command&&!heartbeat){pending=null;offer=null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
