@@ -278,7 +278,7 @@ function chooseRoute(){
 $('far').onchange=e=>{if(e.target.value)plan(e.target.value);e.target.value='';canvas.focus({preventScroll:true})};
 
 function outdoorFarmNearby(){
- return national&&!indoor()&&!car&&!cab&&!passage&&!!society?.tradeSnapshot()?.farmTrial?.outdoor&&
+ return national&&!indoor()&&!car&&!cab&&!passage&&!!(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&
   inOutdoorFarmTrial({room:roomKey(),x,y});
 }
 function walkToOutdoorFarm(){
@@ -297,7 +297,21 @@ async function outdoorFarmDialog(){
  if(!outdoorFarmNearby()||paused()||path.length)return;
  stop();clearInput();
  const pending=await society.refreshResidents(),data=pending?.farmTrial?pending:society?.tradeSnapshot();
- if(!outdoorFarmNearby()||!data?.farmTrial)return;
+ if(!outdoorFarmNearby())return;
+ if(!data?.farmTrial){
+  const observed=society.officialFarm();
+  if(!observed)return;
+  const stage=observed.site===outdoorFarmTrial.id?farmCropStage(observed):null;
+  $('title').textContent=outdoorFarmTrial.name+' · 只读';
+  $('visit').hidden=true;$('visit').removeAttribute('href');
+  $('rides').replaceChildren(button('返回田边',()=>modal.close()));
+  const growth=stage==='ripe'?'本账号的记录显示小麦已成熟。':
+   stage==='sprout'?'本账号记录的小麦刚出苗。':stage==='green'?'本账号记录的小麦正在生长。':
+   observed.status==='unavailable'?'无法确认本账号的作物记录。':
+   observed.status==='recorded'?'本账号的作物记录在农场一楼。':'本账号暂无室外作物记录。';
+  $('body').textContent=growth+(observed.paused?' 世界时钟已暂停。':'')+' 正式地图暂不开放播种或收获。';
+  modal.showModal();return
+ }
  const trial=data.farmTrial,site=outdoorFarmTrial.id,crop=trial.plot;
  $('title').textContent=outdoorFarmTrial.name;
  $('visit').hidden=true;$('visit').removeAttribute('href');
@@ -331,7 +345,7 @@ function destinations(){
   for(const [k,[,,name]] of Object.entries(local())){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
   }
-  if(!indoor()&&national&&society?.tradeSnapshot()?.farmTrial?.outdoor&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
+  if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
    const b=button(outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
    b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
   }
@@ -910,7 +924,11 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 function draw(t){
-  const crop=online?.farmCrop(roomKey()),cropStage=farmCropStage(crop);
+  const room=roomKey(),observed=society?.officialFarm();
+  // Client position chooses only where to draw a private server snapshot.
+  const officialCrop=observed?.status==='recorded'&&farmPresenceSite({room,x,y})===observed.site
+   ?{...observed,site:room==='street'?observed.site:undefined}:null;
+  const crop=online?.farmCrop(room)||officialCrop,cropStage=farmCropStage(crop);
   if(canvas.dataset.cropStage!==cropStage){
    if(cropStage)canvas.dataset.cropStage=cropStage;
    else if(canvas.dataset.cropStage)delete canvas.dataset.cropStage;

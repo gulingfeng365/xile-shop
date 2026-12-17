@@ -31,7 +31,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
- let officialShelf={state:'idle'};
+ let officialShelf={state:'idle'},officialFarm=null;
  function renderOfficialShelf(){
   const shelf=card('官网背包','按当前登录账号读取官网商品。这里不复制成试玩物品，也不从这里扣库存。');
   if(officialShelf.state==='error')el(shelf,'p','官网背包暂不可用，未将它当成空背包。');
@@ -903,11 +903,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
-   if(res.status===401){data=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){data=null;officialFarm=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
-    data=null;
+    data=null;officialFarm=null;
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
@@ -920,6 +920,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
+   if(world63OwnerPlay&&!command)officialFarm=result.officialFarm??null;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -996,7 +997,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
+ return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})
