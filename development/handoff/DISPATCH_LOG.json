@@ -1587,6 +1587,15 @@
       "previous": null,
       "evidence": "真实 Chromium 模拟器：桌面／触屏拨副卡不会发请求，原主号及 NPC 路径照常。 https://github.com/gulingfeng365/xile-shop/commit/efa45a6b9b79af86cfe1225bee353cb47556f287",
       "at": "2026-12-17T06:27:05.263Z"
+    },
+    {
+      "id": "57f3e44bb8581a4ef7aa36dc219c7f",
+      "by": "SHARK",
+      "task": "FREEDOM-SHARK-KEPT-APPOINTMENT-01",
+      "state": "已验收",
+      "previous": null,
+      "evidence": "独立认证回归 14/14：真实赴约与信任同事务，定向影响原邀请可选窗口；取消、提前到场、不在场、重放或忙碌不当作新履约。 https://github.com/gulingfeng365/xile-shop/commit/57f3e44bb8581a4ef7aa36dc219c7f65b0aa0e29",
+      "at": "2026-12-17T06:29:41.768Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"
