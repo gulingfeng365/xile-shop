@@ -10,10 +10,55 @@ const text=(value,max,multiline=false)=>{
 const project=({id,number,genre,title,pen,body,createdAt,publishedAt,revision,rights})=>
  ({id,number,genre,title,pen,body,createdAt,publishedAt,revision,rights});
 
+// Readings exist only for a real night-school project during its enrolment or
+// its successful run. Association readers' paid copies are not republished.
+function nightSchool(s,p){
+ return p?.kind==='library'&&(!p.finished?p.due>s.tick:p.success===true&&p.end+12>s.tick);
+}
+function readingProjection(s,actor){
+ const editions=new Map((s.cultureEditions??[]).filter(e=>e.active).map(e=>[e.number,e]));
+ const schools=new Map((s.projects??[]).filter(p=>nightSchool(s,p)).map(p=>[p.id,p]));
+ return (s.cultureNightReadings??[]).flatMap(row=>{
+  const project=schools.get(row.project),edition=editions.get(row.number);
+  if(!project||!edition)return [];
+  const author=edition.owner===actor,tutor=project.volunteers?.[actor]==='tutor';
+  if(!row.adopted&&!author&&!tutor)return [];
+  const {number,title,pen,revision,rights}=edition;
+  return [{project:row.project,number,title,pen,revision,rights,adopted:row.adopted===true,
+   mayAdopt:tutor&&!row.adopted,mayWithdraw:author,...(row.adopted?{body:edition.body}:{})}];
+ });
+}
+function readingAction(s,actor,a,check){
+ const project=(s.projects??[]).find(p=>p.id===a.project),edition=(s.cultureEditions??[]).find(e=>e.number===a.number);
+ check(nightSchool(s,project)&&edition?.active,'这所夜校或这份公开版已经不可用');
+ const live=new Set((s.projects??[]).filter(p=>nightSchool(s,p)).map(p=>p.id));
+ const inPrint=new Set((s.cultureEditions??[]).filter(e=>e.active).map(e=>e.number));
+ const rows=(s.cultureNightReadings??[]).filter(q=>live.has(q.project)&&inPrint.has(q.number));
+ const matches=q=>q.project===project.id&&q.number===edition.number;
+ const row=rows.find(matches);
+ if(a.op==='offerReading'){
+  check(edition.owner===actor&&a.confirm==='in-world-night-reading','需要公开版作者亲自授权此夜校阅读');
+  check(!row&&rows.filter(q=>q.project===project.id).length<4,'该版已推荐，或本期夜校书架已满');
+  s.cultureNightReadings=[...rows,{project:project.id,number:edition.number}];
+  return '已授权这期夜校阅览，等待志愿教师自行选择';
+ }
+ check(row,'没有待用阅读授权');
+ if(a.op==='withdrawReading'){
+  check(edition.owner===actor,'只有作者可收回本站阅读授权');
+  s.cultureNightReadings=rows.filter(q=>!matches(q));
+  return '已从这期夜校撤回，不影响其他阅览架';
+ }
+ check(project.volunteers?.[actor]==='tutor'&&!row.adopted&&a.confirm==='night-school-choice','需要本期志愿教师明确选择，或该作品已入选');
+ row.adopted=true;
+ s.cultureNightReadings=rows;
+ return '已选入本期夜校自选读物';
+}
+
 export function cultureView(s,actor){
  const drafts=s.people[actor]?.cultureDrafts??[];
  const shelf=s.cultureEditions??[],saved=s.people[actor]?.cultureSaved??[];
  return {
+  ...((s.cultureNightReadings?.length??0)>0?{nightReadings:readingProjection(s,actor)}:{}),
   drafts:drafts.map(({id,genre,title,pen,body,createdAt,updatedAt,revision})=>{
    const current=shelf.findLast(e=>e.owner===actor&&e.id===id);
    return {id,genre,title,pen,body,createdAt,updatedAt,revision,
@@ -27,6 +72,7 @@ export function cultureView(s,actor){
 }
 
 export function cultureAction(s,actor,p,a,check){
+ if(['offerReading','adoptReading','withdrawReading'].includes(a.op))return readingAction(s,actor,a,check);
  if(a.op==='bookmark'){
   check(typeof a.saved==='boolean','请明确是否收藏');
   const edition=s.cultureEditions?.find(e=>e.number===a.number&&e.active);
