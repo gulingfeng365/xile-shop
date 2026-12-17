@@ -94,7 +94,7 @@ import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages} from './city2d-atlas.js';
 import {address,frontage,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood} from './city2d-online.js';
-import {cars,colors,lines as transportLines,stops as transportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as transportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -4782,7 +4782,9 @@ const legacyRailClose=button('旧铁路行程待核对',async()=>{
   if(!reply?.ok)tell(reply?.error||'旧行程暂不能确认，请稍后再试。')
  }finally{legacyRailBusy=false}
 });
-legacyRailClose.hidden=true;legacyRailClose.id='legacyRailClose';$('orderHud').append(legacyRailClose);
+legacyRailClose.hidden=true;legacyRailClose.id='legacyRailClose';
+dockLegacyRailConfirmation(legacyRailClose,$('orderHud'),world63OwnerPlay?$('legacyRailMobile'):null,
+ world63OwnerPlay?globalThis.matchMedia?.('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)'):null);
 function updateMetro2(){
  const time=society?.trafficTime(),data=society?.tradeSnapshot(),me=data?.me;
  const legacy=world63OwnerPlay&&openTransit.legacyRailChoice(me,data?.trafficClock);
