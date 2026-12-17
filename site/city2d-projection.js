@@ -1,6 +1,31 @@
 // Orthographic street camera. The horizontal plane is foreshortened;
 // vertical brushwork is measured in the same pixels as the Ginkgo facades.
 export const groundPitch=.62;
+export const drivingLookTarget=(heading,speed)=>[Math.cos(heading)*speed*.15,Math.sin(heading)*speed*.1];
+
+// Only the cosmetic street camera look-ahead eases. The caller still draws
+// the real stopped vehicle at its real position and speed on the same frame.
+export function createDrivingLook(){
+ let x=0,y=0,last=null;
+ function reset(){x=y=0;last=null;return [0,0]}
+ return {reset,sample(t,{active,heading,speed,scale}){
+  if(!active||!Number.isFinite(t)||!Number.isFinite(heading)||!Number.isFinite(speed)||!(scale>0)||!Number.isFinite(scale))return reset();
+  if(last===null){last=t;return [x,y]}
+  if(t<=last)return [x,y];
+  // A late render/background return cannot consume the whole camera offset.
+  // Bound both elapsed smoothing time and CSS-pixel motion of each paint.
+  const elapsed=Math.min(34,t-last);last=t;
+  const [u,v]=drivingLookTarget(heading,speed),dx=u-x,dy=v-y;
+  const distance=Math.hypot(dx,dy)*scale;
+  const budget=Math.min(12,.52*elapsed);
+  if(distance&&distance<=Math.min(.2,budget)){x=u;y=v}
+  else if(distance){
+   const blend=Math.min(-Math.expm1(-elapsed/140),budget/distance);
+   x+=dx*blend;y+=dy*blend;
+  }
+  return [x,y];
+ }};
+}
 // For world dimensions only. Upright sprites have their pitch baked in.
 export const heightFactor=pitch=>Math.sqrt(1-pitch*pitch);
 export function upright(c){
