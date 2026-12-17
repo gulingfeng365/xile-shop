@@ -1,3 +1,4 @@
+import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
@@ -3532,9 +3533,7 @@ function boardPassenger(leg){
  const tramDeparture=world63OwnerPlay&&line.mode==='有轨电车'?[x,y]:null;
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
- let hash=2166136261;
- for(const ch of [line.mode,line.name,leg.from,leg.to].join('/'))hash=Math.imul(hash^ch.codePointAt(0),16777619);
- locationId='metro-ride-'+(hash>>>0);floor=1;x=420;y=402;
+ locationId=transitCabinLocation(line.mode,line.name,leg.from,leg.to);floor=1;x=420;y=402;
  room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
  locNames[locationId]=line.name+' · '+leg.to;
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';

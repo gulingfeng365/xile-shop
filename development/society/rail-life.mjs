@@ -5,11 +5,12 @@ import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
-import {railMotionProtocol,legacyRailArrival} from '../../site/city2d-rail-resume.js';
+import {atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
 const trains=connections.filter(q=>q.mode==='高铁'||q.mode==='普通铁路');
+const g102=trains.find(q=>q.name==='G102'&&q.mode==='高铁');
 
 const limit=habits.tobacco.limit;
 function onBoard(s,p,line){
@@ -133,6 +134,26 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   return [0,p.railJourney.scene]
  }
  const journey=p.railJourney;
+ if(a.op==='cabinRest'||a.op==='cabinRestFinish'){
+  const active=railwayPassage(journey,g102,p.generation);
+  check(active&&a.line===g102.name&&a.journey===active.id&&validMotion(clock)&&
+   clock.motionMs>=active.departMotion&&clock.motionMs<active.arriveMotion,'当前没有可小憩的 G102 在途行程');
+  check(spot?.room===transitCabinLocation('高铁',active.line,active.from,active.to)+':1'&&
+   atG102RestSeat(spot.x,spot.y),'请先走到车厢内标有「小憩位」的座椅旁，等位置同步。');
+  const existing=active.cabinRest;
+  if(a.op==='cabinRest'){
+   check(!existing,'本程已登记小憩');
+   check(Number.isFinite(p.energy)&&p.energy>=0&&p.energy<100,'体力已满，无需小憩');
+   check(clock.motionMs+g102RestSeat.duration<active.arriveMotion,'即将到站，本程不再开始小憩');
+   active.cabinRest={beganAt:s.now,readyMotion:clock.motionMs+g102RestSeat.duration};
+   return [0,'已在座位旁小憩，稍后可结束并恢复体力'];
+  }
+  check(existing&&existing.completedAt==null&&clock.motionMs>=existing.readyMotion,'小憩还没结束，或本程已领取体力');
+  check(Number.isFinite(p.energy)&&p.energy>=0&&p.energy<=100,'体力状态暂不可用');
+  const gain=Math.min(6,100-p.energy);
+  p.energy+=gain;existing.completedAt=s.now;existing.recovered=gain;
+  return [0,gain?'小憩结束 · 体力 +'+gain:'小憩结束 · 体力已满'];
+ }
  if(a.op==='talk'){
   check(journey&&railInProgress(journey,s.now,clock)&&journey.line===a.line&&!journey.spoke,'已经交谈过或列车已到站');
   const n=s.railPassengers[journey.route];
