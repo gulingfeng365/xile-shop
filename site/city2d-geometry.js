@@ -1,6 +1,7 @@
 import {coreX,coreY,national} from './city2d-grid.js';
 import {roadTreeClear} from './city2d-streets.js';
 import {detention} from './city2d-law.js';
+import {libraryFloor,libraryTable} from './city2d-reading.js';
 import {g102CabinFixtures,g102CabinFloor,g102CabinRiders,isG102CabinRoom} from './city2d-g102-cabin.js';
 // Shared geometry for the street artwork, walking and game impacts.
 // The campus gate and bank have separate wall elevations and ground footprints.
@@ -157,6 +158,8 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
   return shopFixtures.some(box=>inside(x,y,box,walking?8:0))||
    walking&&staffFeet.some(box=>inside(x,y,box,8))?'metal':undefined;
  }
+ if(room.endsWith(':3')&&libraryFloor(world?.venues?.get(room.slice(0,-2)),3)&&
+    inside(x,y,libraryTable.box,walking?10:0))return 'wood';
  if(isClassroom(room)&&y>=418&&y<=461&&(x<330||x>455))return 'stone';
  return furniture.some(box=>inside(x,y,box,walking?10:0))?'wood':undefined;
 }
