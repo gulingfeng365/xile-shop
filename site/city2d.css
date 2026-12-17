@@ -725,3 +725,6 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] #npcOpen{padding:4px 5px}
  body[data-world63-owner-play] #npcOpen svg{display:none}
 }
+
+/* Explanatory read-only street notice, never an added driving mode. */
+#roadDutyScene:not([hidden]){display:flex;align-items:center;gap:.45em;max-width:min(90vw,26em);flex-wrap:wrap}

@@ -30,6 +30,7 @@ import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-far
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
+import {roadDutyApproach,roadDutyAcknowledgement,recordedRoadPenalty} from './city2d-road-duty.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
 let dutyOrders=[];
@@ -818,6 +819,38 @@ function localRoadBody(v){
 function driverBody(a=x,b=y,angle=bodyYaw){
  return localRoadBody({x:a,y:b,angle,style:cars[garage.selected][4]})
 }
+const driverDutyHud=document.createElement('aside'),driverDutyText=document.createElement('span');
+driverDutyHud.hidden=true;driverDutyHud.id='roadDutyScene';driverDutyText.setAttribute('role','status');
+let seenDriverDuty=null,nextDriverDutyPaint=0;
+const driverDutyOpen=button('查看勤务',()=>{
+ const checked=roadDutyAcknowledgement(seenDriverDuty,currentDriverDuty(society?.sceneTime()));
+ if(!checked){tell('请在当前有效的路口停止线前停稳。');return}
+ stop();clearInput();
+ $('title').textContent=checked.title;$('body').textContent=checked.detail;
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ $('rides').replaceChildren(button('打开交警记录',()=>{modal.close();society.openRoadRecords()}));
+ if(!modal.open)modal.showModal()
+});
+driverDutyHud.append(driverDutyText,driverDutyOpen);$('dashboard').append(driverDutyHud);
+function currentDriverDuty(stamp){
+ if(!world63OwnerPlay||!car||!world||!drivingRegistered||!registeredParked||indoor()||roadTrip||
+    paused()||society?.live()!==true||document.hidden)return null;
+ const scope=society.visualReturnScope();
+ if(!scope||registeredParked.scope!==scope||registeredParked.key!==drivingRegistered)return null;
+ return roadDutyApproach({world,scope,orders:dutyOrders,events:society.tradeSnapshot()?.associations?.events,worldMs:stamp,
+   title:registeredTitle(),mounted:drivingRegistered,body:driverBody(),speed:throttle})
+}
+function refreshDriverDuty(now,stamp){
+ if(now<nextDriverDutyPaint&&car)return;
+ nextDriverDutyPaint=now+125;
+ const hint=currentDriverDuty(stamp);
+ seenDriverDuty=hint;driverDutyHud.hidden=!hint;
+ if(!hint)return;
+ const text=hint.state==='stopped'?'路口勤务 · 已停稳':'前方路口受控 · 请在停止线前停稳';
+ if(driverDutyText.textContent!==text)driverDutyText.textContent=text;
+ driverDutyOpen.hidden=hint.state!=='stopped'
+}
+
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
@@ -2601,6 +2634,7 @@ function frame(t){
    for(let n=0;n<count;n++)update(elapsed/count)
   }
   last=t;
+  refreshDriverDuty(t,stamp);
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
   stride=society?.exert(sprintedThisFrame);
@@ -5276,7 +5310,9 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
 },result=>{
  dutyOrders=result.trafficOrders||[];
  if(result.ticket){
-  tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
+  const notice=recordedRoadPenalty(result.ticket);
+  if(notice)tell(notice);
+  else if(!world63OwnerPlay)tell('交警抓拍 · 城市生活 → 交警查看记录');
   society.refreshResidents()
  }
 },sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
