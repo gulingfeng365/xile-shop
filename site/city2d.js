@@ -455,7 +455,7 @@ fadeControl.onclick=()=>{
  try{localStorage.setItem(fadeKey,fadeBuildings?'on':'off')}catch{}
 };
 const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back[0],trees,treeStamp,frontStamp});
-let yaw=0,faces=[];
+let yaw=0,railYawOffset=0,faces=[];
 const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
 let closeViewTools=()=>{};
@@ -502,7 +502,9 @@ eyeToggle.onclick=async()=>{
   if(document.fullscreenElement!==worldViewport||ticket!==eyeTicket)return;
   const {perspectiveView}=await import('./city2d-perspective.js?v=r75');
   if(ticket!==eyeTicket||document.fullscreenElement!==worldViewport)return;
-  stop();clearInput();
+  // This changes only the camera. The official guide still owns its path.
+  if(!world63OwnerPlay)stop();
+  clearInput();
   perspective=perspectiveView(eye,{initial:-angle()+(dir<0?Math.PI:0),figure,canSee:(u,v)=>{
    const count=Math.ceil(Math.hypot(u-x,v-y)/9);
    for(let k=1;k<count;k++)if(blocker(roomKey(),x+(u-x)*k/count,y+(v-y)*k/count,world))return false;
@@ -518,10 +520,17 @@ eyeToggle.onclick=async()=>{
 document.addEventListener('fullscreenchange',()=>{
  if(document.fullscreenElement!==worldViewport&&(perspective||worldViewport.classList.contains('eye-level')))closePerspective();
 });
-function turn(n){
- if(indoor()||paused()&&$('incident').hidden)return;
- yaw=wrap(n);
+// Travel and camera are separate: only the presented view can restrict orbit.
+const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
+ !worldViewport.classList.contains('flying')&&!document.querySelector('dialog:modal');
+function labelOrbit(){
  $('north').textContent=yaw?yaw*22.5+'°':'北 ↑';
+}
+function turn(n){
+ if(!canOrbit())return;
+ yaw=wrap(n);
+ if(exterior())railYawOffset=wrap(yaw-trainRide.bearing);
+ labelOrbit();
  $('north').title='回正视角（X）';
  if(waypoint)compass()
 }
@@ -2384,7 +2393,7 @@ addEventListener('keydown',e=>{
   if(perspective&&['KeyQ','KeyC'].includes(e.code)){
    e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;
   }
-  if(!indoor()&&['KeyQ','KeyC','KeyX'].includes(e.code)){
+  if(canOrbit()&&['KeyQ','KeyC','KeyX'].includes(e.code)){
    e.preventDefault();if(!e.repeat)turn(e.code==='KeyX'?0:yaw+(e.code==='KeyQ'?-1:1));return
   }
   if(!e.repeat&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code)&&
@@ -4168,13 +4177,13 @@ const openTransit=transport({
   if(!route){
    trainRide=null;worldViewport.classList.remove('onTrain');delete canvas.dataset.train;delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.chainage;delete canvas.dataset.heading;
 
-   yaw=0;$('north').textContent='北 ↑';lastPaint='';resize();return
+   yaw=railYawOffset=0;labelOrbit();lastPaint='';resize();return
   }
   if(!trainRide){
    delete canvas.dataset.floor;
-   canvas.dataset.train=route.line;resize()
+   canvas.dataset.train=route.line;railYawOffset=0;resize()
   }
-  trainRide=route;yaw=route.bearing;
+  trainRide=route;yaw=wrap(route.bearing+railYawOffset);labelOrbit();
   if(exterior()){
    canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
   }

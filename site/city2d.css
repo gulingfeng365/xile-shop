@@ -651,7 +651,8 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:not([hidden]){
   top:152px;right:8px;left:auto;z-index:6;min-height:44px
  }
- body[data-world63-owner-play] .world[data-view-tools-open] :is(#zoom,#orbit) button{min-height:44px}
+ body[data-world63-owner-play] .world[data-view-tools-open] :is(#zoom,#orbit) button{min-height:44px;touch-action:manipulation}
+ body[data-world63-owner-play] .world[data-view-tools-open] #orbit :is(#turnLeft,#turnRight){min-width:44px}
  body[data-world63-owner-play] .world:not(.eye-level) .pin{
   top:9px;left:8px;max-width:calc(100% - 92px);min-height:32px;padding:4px 8px;font-size:12px
  }
