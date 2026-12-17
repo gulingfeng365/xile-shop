@@ -81,7 +81,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,confirmOwnerSuperWalk=async()=>false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -483,14 +483,14 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   document.addEventListener('visibilitychange',()=>{
    if(document.hidden)clearNotebook();
    if(!dialog.open)return;
-   if(document.hidden)clearOfficial();else {renderMapBag();refreshShelf()}
+   if(document.hidden)clearOfficial();else {renderMapBag();refreshShelf();void refreshOwnerEquipment()}
   });
  }
  open.onclick=()=>{
   clear();
   if(official){
    if(!dialog.open)dialog.showModal();
-   renderMapBag();refreshShelf();return
+   renderMapBag();refreshShelf();void refreshOwnerEquipment();return
   }
   supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
  };

@@ -5,7 +5,7 @@ const second=50000;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 // One canonical scale for gait and exertion; the resulting fresh sprint
 // distance is 1 km at fitness 10 and 3 km at peak fitness 100.
-export const outdoorRunScale=64/315;
+export const outdoorRunScale=80/315;
 const unitsPerMetre=24,speedMinimum=.77,speedDecline=1-speedMinimum;
 const ageCurve=[[6,.48],[12,.66],[18,.88],[26,1],[35,1],[50,.91],[65,.78],[80,.62],[100,.46]];
 export function effectiveFitness(p,now){

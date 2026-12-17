@@ -67,7 +67,11 @@ try{
  await call('Page.navigate',{url:origin+'/open-world'});
  const home=await until(async()=>{const p=await getMap();return p&&p.clock.includes('世界已暂停')&&p},'Paused view failed '+JSON.stringify(exceptions));
  const from=[home.x,home.y], target=[7846230,8347160];
- const choose=await evalIn("(()=>{const q=document.querySelector('#far');if(!Array.from(q.options).some(o=>o.value==='plot-ginkgo-124'))return false;q.value='plot-ginkgo-124';q.dispatchEvent(new Event('change'));return true})()");
+ const choose=await evalIn(`(()=>{
+   document.getElementById('trip').click();document.getElementById('walkTrip').click();
+   const entry=document.querySelector('#destinationShortcuts [data-shortcut="plot-ginkgo-124"]');
+   if(!entry)return false;entry.click();return true
+ })()`);
  assert.equal(choose,true);
  const guided=await until(async()=>{const p=await getMap();return p?.bearing?.includes('银杏小学')&&p},'No visible final target arrow or distance');
  assert.match(guided.bearing,/^[→↘↓↙←↖↑↗] 银杏小学 · [0-9]+ m/);
