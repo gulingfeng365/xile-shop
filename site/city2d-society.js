@@ -1,7 +1,7 @@
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
-import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText} from './city2d-world-calendar.js';
+import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText,vehicleCounterTime} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -355,17 +355,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     });return
    }
    const [name,,,,,seats,boxes]=fleet[car.model];
-   const rental=!!car.rentedUntil,expired=car.rentedUntil<=data.now,insurance=car.insuredUntil<=data.now;
+   const options={official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false};
+   const timing=vehicleCounterTime(car,data,options),rental=timing.rental,insurance=!rental&&timing.expired;
    // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
    displayCar(intro,car.model);
-   if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
-    official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
-   }));
-   else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
+   if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,options));
+   else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+
+    (!timing.known?'保险时间待同步':insurance?'保险到期':'保险剩余 '+timing.insuranceDays+' 天'));
    if(!ride){
-    if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
+    if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{
+     const current=data?.me.caravan;
+     if(!current||current.plate!==car.plate||current.purchased!==car.purchased||current.model!==car.model||
+        !vehicleCounterTime(current,data,{...options,offline:navigator.onLine===false}).mayLocate){render();return}
+     dialog.close();dispatchCar(car.model)
+    },!timing.mayLocate);
     if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate});
     else{
      const {service}=quoteCar(car.model),minimum=usedValue(car,data.now);

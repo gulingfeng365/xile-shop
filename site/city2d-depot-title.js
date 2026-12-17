@@ -1,3 +1,5 @@
+import {readPublicClock} from './city2d-world-calendar.js';
+
 // Presentation scope: a single authenticated server projection in this map
 // instance. This composite binds a local marker to its projected vehicle;
 // it does not identify a global car, grant ownership or reserve a bay.
@@ -11,7 +13,11 @@ export function activeDepotTitle(snapshot, mayDrive, requested) {
      requested!==undefined&&title.model!==requested)return null;
  const rental=title.rentedUntil!==undefined;
  const expires=rental?title.rentedUntil:title.insuredUntil;
- if(!Number.isSafeInteger(expires)||expires<=now)return null;
+ // Read-only replies can carry an authoritative clock sample newer than
+ // the persisted snapshot's processed time. Compare to that game-world
+ // anchor, never motion phase, the display calendar, or local elapsed time.
+ const clockWorldMs=readPublicClock(snapshot.trafficClock)?.worldMs??now;
+ if(!Number.isSafeInteger(expires)||expires<=Math.max(now,clockWorldMs))return null;
  return {city:title.city,model:title.model,plate:publishedVehiclePlate(title.plate),key:JSON.stringify([title.city,title.model,title.purchased,title.plate,rental?expires:null])};
 }
 
@@ -19,6 +25,17 @@ export function activeDepotTitle(snapshot, mayDrive, requested) {
 // older nationwide 'undefined·...' placeholders as official registrations.
 export function publishedVehiclePlate(value){
  return typeof value==='string'&&/^[\p{Script=Han}A-Z0-9-]{1,12}·[0-9]{5,10}$/u.test(value)?value:null;
+}
+// A page-local parking pose is neither an asset title nor an authoritative
+// location. Never render it or contribute its hull for a different role.
+export function parkingActorCid(snapshot){
+ const cid=snapshot?.me?.cid;
+ return typeof cid==='string'&&cid.length>0&&cid.length<=128&&cid.trim()===cid?cid:null
+}
+export function currentDepotProjection(record,scope,current,cid=null){
+ if(!record||!current||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
+    record.scope!==scope||(record.cid??null)!==cid||current.key!==record.key||current.model!==record.model)return null;
+ return record
 }
 export function ownerVehiclePlate(record,scope,current,key){
  if(!record||!current||typeof scope!=='string'||!scope||record.scope!==scope||
@@ -29,20 +46,20 @@ export function ownerVehiclePlate(record,scope,current,key){
 // Only presentation for the current open page. Never creates a title or
 // activates a car; keeps surveyed or actually parked coordinates by title.
 export function registeredParkedLocations({limit=32}={}){
- let scope=null;const parked=new Map();
- function current(key){
+ let scope=null,actorCid=null;const parked=new Map();
+ function current(key,cid){
   if(typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))return false;
-  if(key!==scope){scope=key;parked.clear()}
+  if(key!==scope||cid!==actorCid){scope=key;actorCid=cid;parked.clear()}
   return true
  }
  return {
-  get:(scope,key)=>current(scope)?parked.get(key)??null:null,
-  put(scope,key,position){
-   if(!current(scope)||typeof key!=='string'||![position?.x,position?.y,position?.heading].every(Number.isFinite))return;
+  get:(scope,key,cid=null)=>current(scope,cid)?parked.get(key)??null:null,
+  put(scope,key,position,cid=null){
+   if(!current(scope,cid)||typeof key!=='string'||![position?.x,position?.y,position?.heading].every(Number.isFinite))return;
    if(!parked.has(key)&&parked.size>=limit)return; // no eviction to a fallback depot pose
    parked.set(key,{x:position.x,y:position.y,heading:position.heading})
   },
-  drop:(scope,key)=>{if(current(scope))parked.delete(key)}
+  drop:(scope,key,cid=null)=>{if(current(scope,cid))parked.delete(key)}
  };
 }
 
