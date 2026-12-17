@@ -293,3 +293,7 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 15:06 接续 · 游戏里真实原创进入街坊夜校自选阅读
 
 [联合候选 `9d6c268`](https://github.com/gulingfeng365/xile-shop/commit/9d6c2685c69deebf2414ee134de3462cc6920886) 合入文化子代理 `4122d27`。已公开的原创作者亲自授权该版给指定已存在夜校；该期实际做过志愿教师的人亲自选入，直接在原活动卡看正文。不同学校的教师、无关用户或不明示操作均不通过。真实隔离认证用两个项目试跨期；[触屏第三读者](https://chatgpt.com/library?file_id=libfile_5531203802908191915fc5044c51640c&account_id=personal) 在作者授权、桌面教师选入前看不到，之后在原活动页正常读。作者撤授权只撤夜校用途，撤原版也停止展示；未影响已存在一般阅览、余额、学分和活动评分。不生成自动公告或公开账号。未改建筑、未部署。
+
+## 15:25 接续 · 第一条真可玩的农业生产与销售
+
+[隔离候选 `04a4f8f`](https://github.com/gulingfeng365/xile-shop/commit/04a4f8f2eefe3ef9258531e7e51b257d14252b00)。优先回应 15:11 的乡村生活问题：源码核实 GEO 候选村没有绑定可走到的游戏门牌，不靠改建筑冒充接入。选已能步行抵达的喜乐城农场一楼展示台 `district-0-10:1`，在原菜市场面板用一份真实背包小麦试种，等 12 游戏分钟成熟，收两份入原库存，再拿一份在已存在的市集挂单出售。仅示范参数，不代表全国农业产量，不额外扣费。市场子代理 `c4177fa` 提供直接回归；认证验证跟现有室内位置、暂停、重开、故障、已成熟仅收一次和双账户结算兼容。实际[触屏走到场地播种](https://chatgpt.com/library?file_id=libfile_db107f2ce95081919fa81789d6e9dde4&account_id=personal)、[出现已收的小麦](https://chatgpt.com/library?file_id=libfile_38a76ef2973081919323e85f96598eea&account_id=personal)；另一个[桌面真实购买一份](https://chatgpt.com/library?file_id=libfile_20c31e6cd5f08191aa99e51c8135b19d&account_id=personal)，买家 −37，种植者 +37。保留原农场企业产线、土地和地图；没有部署网站。
