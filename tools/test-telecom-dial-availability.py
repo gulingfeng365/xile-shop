@@ -1,0 +1,126 @@
+"""Browser acceptance with a loopback-only fake game account/API; sends no real calls."""
+import argparse
+import json
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+SITE = Path(__file__).resolve().parents[1] / "site"
+BASE = {"uid": "100001", "idCard": "ID-100001", "sim": "G-100001",
+        "messages": [], "calls": [], "stateOnlyCalls": True, "iceServers": []}
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(SITE), **kwargs)
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        if self.path == "/api/telecom":
+            return self.reply(self.server.snapshot)
+        return super().do_GET()
+
+    def do_POST(self):
+        if self.path != "/api/telecom":
+            return self.send_error(404)
+        form = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.posts.append(form)
+        self.reply({"ok": True, **self.server.snapshot})
+
+    def reply(self, data):
+        raw = json.dumps(data).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+def scenario(browser, server, has_media, state_only, touch):
+    server.snapshot = {**BASE, "stateOnlyCalls": state_only}
+    server.posts = []
+    origin = f"http://127.0.0.1:{server.server_port}"
+    ctx = browser.new_context(has_touch=touch, is_mobile=touch,
+                              viewport={"width": 390 if touch else 1200, "height": 850})
+    try:
+        ctx.route("**/*", lambda route:
+                  route.continue_() if route.request.url.startswith(origin + "/") else route.abort())
+        media = """
+          if (navigator.mediaDevices) {
+            Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+              configurable:true, value: undefined
+            });
+          }
+          Object.defineProperty(window, 'RTCPeerConnection', {configurable:true, value: undefined});
+        """
+        if not has_media:
+            ctx.add_init_script(media)
+        page = ctx.new_page()
+        page.goto(origin + "/telecom.html?to=G-100002")
+        press = lambda item: item.tap() if touch else item.click()
+        number = page.locator("#telecom-dial-to")
+        voice = page.locator("#telecom-dial-voice")
+        text = page.locator("#telecom-dial-text")
+        hint = page.locator("#telecom-voice-availability")
+        expect(page.locator("#telecom-number")).to_have_text("G-100001")
+        expect(page.locator("#telecom-sms-submit")).to_be_enabled()
+
+        if has_media:
+            expect(voice).to_be_enabled()
+            expect(hint).to_be_hidden()
+        else:
+            expect(voice).to_be_disabled()
+            expect(hint).to_contain_text("当前浏览器无法拨打真人语音")
+            number.press("Enter")
+            assert not server.posts, server.posts
+        if state_only:
+            expect(text).to_be_enabled()
+            if not has_media:
+                expect(hint).to_contain_text("只传呼叫状态")
+                with page.expect_response(lambda r:r.url.endswith("/api/telecom") and r.request.method=="POST") as got:
+                    press(text)
+                assert got.value.ok
+                assert len(server.posts) == 1
+                assert server.posts[0]["action"] == "dial" and server.posts[0]["to"] == "G-100002"
+                assert "offer" not in server.posts[0]
+        else:
+            expect(text).to_be_hidden()
+            if not has_media:
+                expect(hint).not_to_contain_text("只传呼叫状态")
+                expect(hint).to_contain_text("站内短信")
+        before = len(server.posts)
+        number.fill("NPC-001")
+        expect(voice).to_be_enabled()
+        expect(voice).to_contain_text("打电话给 NPC")
+        expect(text).to_be_hidden()
+        expect(hint).to_be_hidden()
+        press(voice)
+        expect(page.locator("#telecom-calls-list")).to_contain_text("NPC-001")
+        assert len(server.posts) == before, server.posts
+    finally:
+        ctx.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--chromium", required=True)
+    options = parser.parse_args()
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=options.chromium)
+                try:
+                    for args in [(False, True, True), (False, False, False), (True, True, False)]:
+                        scenario(browser, server, *args)
+                finally:
+                    browser.close()
+        finally:
+            server.shutdown()
+            thread.join()
+    print("PASS: mobile disabled-media state-only call, desktop SMS-only fallback, desktop media controls; NPC remains local")
