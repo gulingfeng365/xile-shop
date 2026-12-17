@@ -4143,6 +4143,10 @@ function transitPlatformPoint(station,mode){
    if(p)return p;
    if(getApricotRoute())return null; // no fallback into a certified bus body
   }
+  const regional=regionalBus.platform(world,station.name);
+  if(regional!==undefined){
+   return regional&&walkable(regional.x,regional.y,0)?{...regional,tile:world.at(regional.x,regional.y),checkpoint:null}:null;
+  }
  }
  const tile=world.at(station.i*width,originY(station.j));
  if(!tile||column(tile.x)!==station.i||row(tile.y)!==station.j)return null;
@@ -5279,7 +5283,7 @@ function destinationEntries(){
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
  for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
-  const q=transportStops.get(id);if(!q)continue;
+  const q=transportStops.get(id);if(!q||!transitPlatformPoint(q,'公交'))continue;
   rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[q.i*width+420,originY(q.j)+360],
    detail:'运营中的公交站',aliases:[id],point:()=>{
     if(!silverService.services().some(l=>l.from===id||l.to===id))return null;

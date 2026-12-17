@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
-import {streetStops} from '../site/city2d-geometry.js';
+import {streetStops,blocker} from '../site/city2d-geometry.js';
+import {roadVehicleFootprint,pedestrianVehicleBlocked,visibleStreetBusBoarding} from '../site/city2d-traffic.js';
 import {southwestCityBusSpecs} from '../site/city2d-city-bus-southwest.js';
 import {southCityBusSpecs} from '../site/city2d-city-bus-south.js';
 import {westCityBusSpecs} from '../site/city2d-city-bus-west.js';
@@ -44,7 +45,8 @@ test('one locally certified physical circuit, shared phase, six total boarding p
   assert.equal(registry.at(w,arriving+9001,s.key).doorX,undefined);
   const ride={key:s.key,to:legs[1].from,arrivalPhase:arriving,serviceRevision:bus.groundRevision};
   assert.equal(registry.arrived(w,arriving-1,ride),null);
-  assert.deepEqual(registry.arrived(w,arriving,ride),{x:stopped.footX,y:stopped.footY});
+  const safe=registry.platform(w,legs[1].from,s.key);
+  assert.deepEqual(registry.arrived(w,arriving,ride),{x:safe.x,y:safe.y});
   boarded.push(bus.vehicleId);
  }
  assert.equal(new Set(boarded).size,3);
@@ -92,4 +94,33 @@ test('off-camera planner certifies physical service once and uses the same real 
  assert.equal(vehicle.atStop,legs[0].from);
  assert.ok(vehicle.stopped&&Math.hypot(vehicle.footX-vehicle.doorX,vehicle.footY-vehicle.doorY)<44);
  assert.ok(registry.nearby(w,t,curb.footX,curb.footY).some(v=>v.vehicleId===vehicle.vehicleId));
+});
+
+test('石阶市市政厅站 resolves the actual sidewalk side even before the player walks into view',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const s=northeastCivicBusSpecs.find(q=>q.stops.some(p=>p.name==='石阶市市政厅站'));
+ assert.ok(s);
+ const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
+ const reg=regionalCityBuses({specs:[s],make:op=>interlinedCityBus({...op,now:()=>0})});
+ const stop='石阶市市政厅站',foot={x:9449460,y:5951889};
+ assert.equal(reg.platform(w,stop),null,'a published name alone cannot prove a curb');
+ assert.equal(reg.platform(w,'not-a-regional-stop'),undefined);
+ const request={from:{x:foot.x+1800,y:foot.y},to:foot,accessUnits:6000};
+ reg.planningServices(w,request);
+ for(let i=0;i<600&&reg.planningPending(w);i++)reg.pumpPlanning(w);
+ const safe=reg.platform(w,stop,s.key);
+ assert.deepEqual([safe.x,safe.y],[9449460,5951885]);
+ assert.equal(reg.at(w,100,s.key),null,'off-camera certification must not spawn an actor');
+ assert.equal(reg.state(w,foot.x,foot.y),'operating');
+ const phase=reg.nextArrival(w,100,s.key,stop),bus=reg.at(w,phase+1,s.key);
+ const body={...roadVehicleFootprint(bus),kind:'bus',route:bus.route};
+ const walkable=(x,y)=>!blocker('street',x,y,w,true);
+ assert.equal(pedestrianVehicleBlocked([body],safe.x,safe.y,foot.x,foot.y),true,'old exact sign target cannot be reached after the bus arrives');
+ assert.equal(pedestrianVehicleBlocked([body],safe.x,safe.y-8,safe.x,safe.y),false);
+ assert.equal(visibleStreetBusBoarding(bus,bus,safe.x,safe.y,{walkable,bodies:[body]}),true);
+ const next=reg.at(w,bus.arrivalPhase+1,s.key);
+ const drop=reg.platform(w,next.atStop,s.key);
+ assert.deepEqual(reg.arrived(w,bus.arrivalPhase,{key:s.key,to:next.atStop,arrivalPhase:bus.arrivalPhase,
+  serviceRevision:bus.groundRevision}),{x:drop.x,y:drop.y});
+ w.busGroundRevision=()=>1;
+ assert.equal(reg.platform(w,stop),null);
 });

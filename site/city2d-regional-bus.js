@@ -1,5 +1,7 @@
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {physicalBusWork} from './city2d-physical-bus.js';
+import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
+import {blocker} from './city2d-geometry.js';
+import {roadVehicleFootprint,streetBusStandingPoint,visibleStreetBusBoarding} from './city2d-traffic.js';
 
 const near=(spec,x,y,pad)=>x>=spec.bounds.west-pad&&x<=spec.bounds.east+pad&&
  y>=spec.bounds.north-pad&&y<=spec.bounds.south+pad;
@@ -56,9 +58,22 @@ export function regionalSeparatedRelease(initial,stops=new Map()){
  return {primary,pending}
 }
 
+function boardableRegionalPoint(world,bus){
+ const p=streetBusStandingPoint(bus);
+ if(!p||!bus.stopped||!bus.atStop)return null;
+ const body={...roadVehicleFootprint(bus),kind:'bus',route:bus.route};
+ return visibleStreetBusBoarding(bus,bus,p.x,p.y,{
+  walkable:(x,y)=>!blocker('street',x,y,world,true),bodies:[body]
+ })?p:null;
+}
 function* regionalWork(world,spec){
  const route=yield* physicalBusWork(world,spec);
- return route?.stations?.every(p=>Math.hypot(p.footX-p.doorX,p.footY-p.doorY)<44)?route:null;
+ if(!route)return null;
+ // A turn/road certificate alone does not prove the last step to the door.
+ for(const phase of [1,9001+route.legs[0].travel]){
+  if(!boardableRegionalPoint(world,compiledPhysicalBusAt(phase,route)))return null;
+ }
+ return route;
 }
 
 // One visible circuit and three off-camera planning candidates per map viewer.
@@ -66,7 +81,11 @@ function* regionalWork(world,spec){
 // selection and local geometry validation never advance the timetable.
 export function regionalCityBuses({specs,make=interlinedCityBus}){
  let candidate=null,service=null,scene=null,revision,shortlist=[];
- const cache=new Map();
+ const cache=new Map(),byStop=new Map();
+ for(const spec of specs)for(const stop of spec.stops){
+  if(!byStop.has(stop.name))byStop.set(stop.name,[]);
+  byStop.get(stop.name).push(spec);
+ }
  const scope=world=>{
   const stamp=world?.busGroundRevision?.()??0;
   if(scene!==world||stamp!==revision){
@@ -97,6 +116,21 @@ export function regionalCityBuses({specs,make=interlinedCityBus}){
   scene=world;candidate=chosen;service=chosen?adapter(chosen):null;
  }
  const valid=world=>{scope(world);return service};
+ function platform(world,stop,key){
+  scope(world);
+  const choices=byStop.get(stop);
+  if(!choices)return undefined;
+  for(const spec of choices){
+   if(key&&key!==spec.key)continue;
+   const a=cache.get(spec.key),phase=a?.nextArrival(world,0,spec.key,stop);
+   if(!Number.isFinite(phase))continue;
+   const bus=a.at(world,phase+1,spec.key);
+   if(bus?.atStop!==stop)continue;
+   const p=boardableRegionalPoint(world,bus);
+   if(p)return {...p,id:'regional:'+spec.key+':'+stop};
+  }
+  return null
+ }
  return {
   pump(world,p){select(world,p.x,p.y);return service?.pump(world,p)??0},
   state(world,x,y){select(world,x,y);return service?.state(world,x,y)??'out-of-area'},
@@ -127,7 +161,12 @@ export function regionalCityBuses({specs,make=interlinedCityBus}){
   services(world){return valid(world)?service.services(world):[]},
   nearby(world,t,x,y){return valid(world)?service.nearby(world,t,x,y):[]},
   at(world,t,key){return valid(world)&&candidate.key===key?service.at(world,t,key):null},
-  arrived(world,t,ride){return valid(world)&&candidate.key===ride?.key?service.arrived(world,t,ride):null},
+  platform,
+  arrived(world,t,ride){
+   if(!valid(world)||candidate.key!==ride?.key||!service.arrived(world,t,ride))return null;
+   const p=platform(world,ride.to,ride.key);
+   return p?{x:p.x,y:p.y}:null
+  },
   nextArrival(world,t,key,stop){return valid(world)&&candidate.key===key?service.nextArrival(world,t,key,stop):null},
  };
 }
