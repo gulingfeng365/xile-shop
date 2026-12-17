@@ -1,7 +1,7 @@
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {cultureView} from './culture.mjs';
-import {recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
+import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {presence} from './presence.mjs';
@@ -36,7 +36,7 @@ export async function sample(env){
 }
 export async function processWorld(env,user=null,command=null,focus){
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
- if((command?.type==='culture'||command?.type==='association'&&command.op==='reprint')&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+ if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
@@ -107,6 +107,9 @@ export async function processWorld(env,user=null,command=null,focus){
     const previousAppointment=captureEvents&&command.type==='outing'?
       s.people[user]?.streetBonds?.[command.resident]?.appointment:undefined;
     const previousFirmCount=captureEvents&&command.type==='found'?s.firms.length:undefined;
+    const oldPerson=captureEvents&&command.type==='continueLife'?s.people[user]:undefined;
+    const previousLife=oldPerson&&{stage:oldPerson.incident?.stage,number:oldPerson.incident?.number,
+      generation:oldPerson.generation||1};
     const archiveCutoff=s.worldEventRelay?.archivedThrough??0;
     const previousLoan=captureEvents&&command.type==='social'&&command.op==='loanReturn'?
       s.people[user]?.loanCustody:undefined;
@@ -125,7 +128,7 @@ export async function processWorld(env,user=null,command=null,focus){
      if(row)archivedAppointment=JSON.parse(row.body);
     }
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
-    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan});
+    if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
     if(command.type==='compete'&&(command.kind==='scuffle'||command.kind==='seize'&&statute(s,'theft').enabled)){
@@ -152,9 +155,10 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!user)return;
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
   const ledger=(await query('SELECT delta,world_ms FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version DESC LIMIT 8',user).all()).results;
-  let appointmentHistory,employmentHistory;
+  let appointmentHistory,employmentHistory,lineageHistory;
   if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'){
    employmentHistory=await readEmploymentHistory(db,s,user);
+   lineageHistory=await readRecentLineage(db,s,user);
    appointmentHistory=recentAppointmentOutcomes(s,user);
    const cutoff=s.worldEventRelay?.archivedThrough??0;
    // Bound reads to this world snapshot; concurrent rotation cannot duplicate a hot event.
@@ -165,7 +169,11 @@ export async function processWorld(env,user=null,command=null,focus){
     appointmentHistory=recentAppointmentOutcomes(s,user,archived.results.map(q=>JSON.parse(q.body)).reverse());
    }
   }
-  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  const projected=view(s,user,focus);
+  if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
+   delete i.reviews;delete i.ownReview;delete i.mayReview;
+  }
+  return {...projected,account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

@@ -23,6 +23,9 @@ function payload(kind,data) {
  if(reunionKinds.includes(kind)&&id(data?.resident)&&integer(data?.at)&&data.at>0)
   return {resident:data.resident,at:data.at};
  if(kind==='school.graduated'&&integer(data?.school)) return {school:data.school};
+ if(kind==='life.succeeded'&&integer(data?.fromGeneration)&&data.fromGeneration>0&&
+    integer(data?.generation)&&data.generation===data.fromGeneration+1&&['new','relative'].includes(data.method))
+  return {fromGeneration:data.fromGeneration,generation:data.generation,method:data.method};
  if(kind==='organization.founded'&&integer(data?.firm)&&integer(data?.city)&&integer(data?.sector)&&
     integer(data?.capitalMinor)&&data.capitalMinor>0)
   return {firm:data.firm,city:data.city,sector:data.sector,capitalMinor:data.capitalMinor};
@@ -94,7 +97,27 @@ export function recentAppointmentOutcomes(state,authenticatedActor,archived=[]) 
  return result;
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,archivedAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan}) {
+// Privacy is account-scoped through the caller's authenticated session and
+// contains only confirmed transitions, not names, cause or estate details.
+export async function readRecentLineage(db,state,actor){
+ if(!id(actor))return [];
+ const cap=6,relay=state.worldEventRelay,out=[];
+ const push=e=>{
+  if(e?.actor!==actor||e.kind!=='life.succeeded'||!integer(e.worldMs)||e.worldMs>8640000000000000)return;
+  const {fromGeneration,generation,method}=payload(e.kind,e.data);
+  out.push({fromGeneration,generation,method,worldMs:e.worldMs});
+ };
+ for(let i=(relay?.events?.length??0)-1;i>=0&&out.length<cap;i--)push(relay.events[i]);
+ const last=relay?.archivedThrough??0;
+ if(integer(last)&&last>0&&out.length<cap){
+  const rows=await db.prepare(`SELECT body FROM freedom_event_archive
+    WHERE actor=? AND sequence<=? AND json_extract(body,'$.kind')='life.succeeded'
+    ORDER BY sequence DESC LIMIT ?`).bind(actor,last,cap-out.length).all();
+  for(const {body} of rows.results)push(JSON.parse(body));
+ }
+ return out;
+}
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,previousWork,previousAppointment,archivedAppointment,resale,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -174,6 +197,14 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
   const diplomas=state.people[actor]?.students?.self?.diplomas;
   if(diplomas?.length===previousDiplomas+1)
    return appendWorldEvent(state,{...base,kind:'school.graduated',data:{school:diplomas[previousDiplomas].school}});
+ }
+ if(command.type==='continueLife'){
+  const p=state.people[actor],generation=p?.generation;
+  if(previousLife?.stage!=='dead'||previousLife.number!==command.number||
+     !integer(previousLife.generation)||generation!==previousLife.generation+1||p.incident||delta!==0)
+   throw new Error('character succession receipt mismatch');
+  return appendWorldEvent(state,{...base,kind:'life.succeeded',
+   data:{fromGeneration:previousLife.generation,generation,method:command.heir==='new'?'new':'relative'}});
  }
  // The existing owner transaction appends one authoritative company. Do not
  // treat the capital transfer from the owner's account as a purchase.

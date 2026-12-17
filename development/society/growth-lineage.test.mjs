@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {sandbox,guest} from './preview.mjs';
 import {processWorld,hash} from './worker.mjs';
 import {readState,writeState} from './storage.mjs';
+import {initializeIsolatedArchive,archiveWorldRelay} from '../freedom/shark/event-archive.mjs';
 import {profileAt,saveProfile} from '../../site/city2d-avatar.js';
 
 const year=365*86400000;
@@ -25,9 +26,10 @@ test('A young character grows on world years and a cosmetic save preserves the b
 for(const heir of [0,'new']){
  test('Stored succession '+heir+' awaits the player and preserves account ownership across replay',async t=>{
   const e=sandbox();t.after(()=>e.db.close());
+  e.SOCIETY_WORLD_EVENTS='isolated';
   const a=await guest(e.db,1250), b=await guest(e.db,888);
-  let now=0;
-  e.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50});
+  let now=0,paused=false;
+  e.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:paused?0:50,paused});
   await processWorld(e,a.id,{type:'avatar',request:'setup-avatar',...profile});
   const versioned=await readState(e.XILE_DB),s=versioned.state,p=s.people[a.id];
   p.incident={number:111,stage:'dead'};
@@ -44,6 +46,16 @@ for(const heir of [0,'new']){
   assert.equal(storedBefore.people[a.id].incident.stage,'dead');
   assert.equal(storedBefore.people[a.id].generation??1,1);
   const pick={type:'continueLife',stage:'dead',number:111,heir,name:'青叶',request:'test-lineage-succession'};
+  assert.deepEqual((await processWorld(e,a.id)).lineageHistory,[]);
+  assert.deepEqual((await processWorld(e,b.id)).lineageHistory,[]);
+  paused=true;
+  await assert.rejects(processWorld(e,a.id,pick),/暂停/);
+  paused=false;
+  e.db.exec("CREATE TEMP TRIGGER fail_successor BEFORE INSERT ON society_receipts WHEN NEW.request_id='test-lineage-succession' BEGIN SELECT RAISE(ABORT,'save-failed'); END");
+  await assert.rejects(processWorld(e,a.id,pick),/save-failed/);
+  assert.equal((await processWorld(e,a.id)).life.generation,1);
+  assert.deepEqual((await processWorld(e,a.id)).lineageHistory,[]);
+  e.db.exec('DROP TRIGGER fail_successor');
   const receipt=await processWorld(e,a.id,pick);
   assert.equal(receipt.life.generation,2);
   assert.equal(receipt.life.report,undefined);
@@ -52,6 +64,18 @@ for(const heir of [0,'new']){
   assert.equal(replay.replay,true);
   assert.equal(replay.life.generation,2);
   assert.equal(replay.life.record.length,1);
+  const expected=[{fromGeneration:1,generation:2,worldMs:now,method:heir==='new'?'new':'relative'}];
+  assert.deepEqual(replay.lineageHistory,expected);
+  assert.deepEqual((await processWorld(e,b.id)).lineageHistory,[]);
+  const first=(await readState(e.XILE_DB)).state.worldEventRelay.events[0];
+  assert.equal(first.kind,'life.succeeded');
+  assert.deepEqual(first.data,{fromGeneration:1,generation:2,method:expected[0].method});
+  assert.equal((await initializeIsolatedArchive(e)).ok,true);
+  assert.equal((await archiveWorldRelay(e,first.sequence)).ok,true);
+  assert.deepEqual((await processWorld(e,a.id)).lineageHistory,expected);
+  assert.deepEqual((await processWorld(e,b.id)).lineageHistory,[]);
+  e.SOCIETY_WORLD_EVENTS=undefined;
+  assert.equal((await processWorld(e,a.id)).lineageHistory,undefined);
   await assert.rejects(processWorld(e,a.id,{...pick,request:'test-lineage-succession-again'}));
   const storedAfter=(await readState(e.XILE_DB)).state;
   assert.equal(storedAfter.firms[6].owner,a.id);

@@ -733,6 +733,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(me.disputed)action(box,'归还'+industries[me.disputed.item].product,'returnParcel',{number:me.disputed.number});
     for(const q of (me.contests||[]).slice(0,3))el(box,'p',describe(q));
+    if(data.lineageHistory?.length){
+     const line=el(box,'details');
+     el(line,'summary','已确认的角色接续');
+     const time=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
+     for(const q of data.lineageHistory)el(line,'p',
+      time.format(q.worldMs)+' · 第 '+q.fromGeneration+' 代 → 第 '+q.generation+' 代 · '+(q.method==='new'?'新角色':'亲属接续'));
+    }
     for(const entry of life.record.slice(0,4))el(box,'p',entry)
    }
    if(employer){
