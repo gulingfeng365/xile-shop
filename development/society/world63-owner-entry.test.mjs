@@ -89,8 +89,8 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.doesNotMatch(await(await req('/open-world?coastPilot=1',{token:fresh.token,bindings:marker})).text(),/data-world63-coast-pilot/);
 
   assert.match(html,/<body data-world63-owner-play data-world63-map-loading>/);
-  assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）">手机 ↗<\/a>/);
-  assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" hidden>/);
+  assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）"><span class="mapHeaderWide">手机 ↗<\/span><span class="mapHeaderShort" aria-hidden="true">手机<\/span><\/a>/);
+  assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" aria-label="官方街坊名册（新标签页）" hidden>/);
   assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors/);
   assert.match(html,/<button id="npcOpen" hidden [^>]* disabled>/);
   assert.equal((await req('/api/world/npc?uid=NPC-150')).status,404); // official Pages route is not proxied by the map package
@@ -147,7 +147,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
   assert.equal(snapshot.ownerEquipment,undefined);
-  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false,protection:{value:4,max:12}});
+  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false,injury:'minor',protection:{value:4,max:12}});
   for(const key of ['vitals','swimming','lakeExposure','sceneHazard','serverDrive'])assert.equal(snapshot.me[key],undefined);
   assert.match(html,/id="world63Condition"/);
   assert.match(await (await req('/world63-assets/city2d.js')).text(),/function manualLakeFooting/);

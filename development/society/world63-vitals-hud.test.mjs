@@ -8,6 +8,8 @@ import {applyWorld63SceneVitals} from './world63-scene-vitals.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
 import {readState,writeState} from './storage.mjs';
 import {guest,sandbox} from './preview.mjs';
+import {hash} from './worker.mjs';
+import {dualPhaseV1} from './world-clock-contract.mjs';
 import {bindSceneCondition} from '../../site/city2d-scene-condition.js';
 
 function panelFor(keys){
@@ -15,22 +17,35 @@ function panelFor(keys){
   const count={textContent:''},label={hidden:true,querySelector:()=>count};
   return [key,{meter:{dataset:{vital:key},max:100,value:0,parentElement:label},label,count}];
  }));
- const panel={hidden:true,querySelectorAll:()=>Object.values(rows).map(q=>q.meter)};
- return {panel,rows};
+ const injury={hidden:true,textContent:''};
+ const panel={hidden:true,querySelectorAll:()=>Object.values(rows).map(q=>q.meter),
+  querySelector:key=>key==='[data-scene-injury]'?injury:null};
+ return {panel,rows,injury};
 }
 const values=rows=>Object.fromEntries(Object.entries(rows).map(([key,row])=>
  [key,row.label.hidden?null:row.count.textContent]));
 
 test('HUD displays recorded zero, hides unsupported fields and clears closed-session readings',()=>{
- const {panel,rows}=panelFor(['health','shield','protection']);
+ const {panel,rows,injury}=panelFor(['health','shield','protection']);
  const update=bindSceneCondition(panel);
  update({health:{value:0,max:100},shield:{value:-2,max:30},protection:{value:0,max:12}});
  assert.equal(panel.hidden,false);
  assert.deepEqual(values(rows),{health:'0/100',shield:null,protection:'0/12'});
- update({health:{value:28,max:100},shield:{value:116,max:140},protection:{value:101,max:100}});
+ assert.equal(injury.hidden,true);
+ update({health:{value:28,max:100},shield:{value:116,max:140},protection:{value:101,max:100},injury:'major'});
  assert.deepEqual(values(rows),{health:'28/100',shield:'116/140',protection:null});
  assert.equal(rows.shield.meter.max,140);
+ assert.deepEqual(injury,{hidden:false,textContent:'重伤'});
+ // Ignore unknown values and never manufacture an injury from a bad meter.
+ for(const snapshot of [
+  {health:{value:1,max:100},injury:'unsupported'},
+  {health:{value:1,max:5},injury:'requires-care'},
+  {health:{value:100,max:100},injury:'requires-care'}
+ ]){update(snapshot);assert.deepEqual(injury,{hidden:true,textContent:''})}
+ update({health:{value:1,max:100},injury:'requires-care'});
+ assert.deepEqual(injury,{hidden:false,textContent:'需要救助'});
  update(undefined);
+ assert.deepEqual(injury,{hidden:true,textContent:''});
  assert.equal(panel.hidden,true);
  assert.deepEqual(values(rows),{health:null,shield:null,protection:null});
  for(const row of Object.values(rows)){
@@ -55,11 +70,16 @@ test('packed map HUD renders old and changed saved states from the actual author
  const packed=execFileSync('python',[build,'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:12_000_000})
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(packed).toString('base64'));
- const env=sandbox(),worldMs=1700000000000,clock={worldMs,paused:false,rate:50,revision:19};
- Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ const env=sandbox(),worldMs=1700000000000;
+ const proofClock={worldMs,paused:false,rate:50,revision:19};
+ const clock={...proofClock,rate:1.5,protocol:dualPhaseV1,motionMs:13500};
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_DUAL_PHASE:'cutover-v1',
+  WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
  const origin='https://world63-hud-fixture.invalid',api='/api/world/world63/society';
  try{
   const [old,tracked]=await Promise.all([guest(env.db,1200),guest(env.db,1300)]);
+  const refresh={...tracked,token:'scene-vitals-second-session'};
+  env.db.prepare("INSERT INTO sessions VALUES(?,?,'2099-01-01','')").run(await hash(refresh.token),tracked.id);
   const initial=create(worldMs);
   for(const p of [old,tracked])act(initial,p.id,{type:'stride',run:false});
   delete initial.people[old.id].effort;
@@ -76,6 +96,7 @@ test('packed map HUD renders old and changed saved states from the actual author
   const html=await response.text(),section=html.match(/<section[^>]+id="world63Condition"[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
   assert.match(section,/防具耐久/);
+  assert.match(section,/<span hidden data-scene-injury role="status"><\/span>/);
   const labels=[...section.matchAll(/<meter data-vital="([a-z]+)"[^>]+><\/meter><span aria-hidden="true" data-vital-value>/g)].map(m=>m[1]);
   assert.deepEqual(labels,['health','shield','protection']);
   const beforeScript=await get('/world63-assets/city2d.js',old);
@@ -87,7 +108,7 @@ test('packed map HUD renders old and changed saved states from the actual author
   const hudAsset=await get(hudURL.pathname+hudURL.search,old);
   assert.equal(hudAsset.status,200);
   const {bindSceneCondition:packagedBind}=await import('data:text/javascript;base64,'+Buffer.from(await hudAsset.text()).toString('base64'));
-  const {panel,rows}=panelFor(labels);
+  const {panel,rows,injury}=panelFor(labels);
   const draw=packagedBind(panel);
   const legacy=await read(old);
   assert.equal(legacy.me.cid,undefined);
@@ -99,6 +120,7 @@ test('packed map HUD renders old and changed saved states from the actual author
   const view=await read(tracked);
   draw(view.me.sceneCondition);
   assert.deepEqual(values(rows),{health:'83/100',shield:'47/52',protection:'12/12'});
+  assert.deepEqual(injury,{hidden:false,textContent:'轻伤'});
   assert.equal(view.me.vitals,undefined);
   assert.equal(view.me.sceneHazard,undefined);
   assert.equal(JSON.stringify(view.me).includes('private-equipment-fixture'),false);
@@ -108,7 +130,7 @@ test('packed map HUD renders old and changed saved states from the actual author
   const effect=async (sequence,load)=>{
    const before=await readState(env.XILE_DB),p=before.state.people[tracked.id];
    const result=applyWorld63SceneVitals(p,{kind:'contact',cid:p.cid,generation:p.generation,
-    sequence,at:worldMs,load},clock,world63LifePolicy);
+    sequence,at:worldMs,load},proofClock,world63LifePolicy);
    assert.equal(result.applied,true,result.reason);
    const version=before.version+1,state={...before.state,people:{...before.state.people,[tracked.id]:result.actor}};
    const receipt=env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').bind(
@@ -119,18 +141,36 @@ test('packed map HUD renders old and changed saved states from the actual author
   draw((await read(tracked)).me.sceneCondition);
   assert.deepEqual(values(rows),{health:'83/100',shield:'39/52',protection:'4/12'});
   await effect(2,'severe');
-  const after=await read(tracked);
+  const after=await read(refresh);
+  // A fresh page using a new session gets the same character and exact state.
+  const reopened=panelFor(labels);
+  packagedBind(reopened.panel)(after.me.sceneCondition);
+  assert.deepEqual(reopened.injury,{hidden:false,textContent:'轻伤'});
+  assert.equal(after.trafficClock.rate,1.5);
   draw(after.me.sceneCondition);
   assert.deepEqual(values(rows),{health:'56/100',shield:'0/52',protection:'0/12'});
+  await effect(3,'heavy');
+  draw((await read(tracked)).me.sceneCondition);
+  assert.deepEqual(injury,{hidden:false,textContent:'重伤'});
+  await effect(4,'heavy');
+  assert.equal((await read(refresh)).me.sceneCondition?.health.value,2);
+  await effect(5,'light');
+  const guarded=await read(refresh);
+  draw(guarded.me.sceneCondition);
+  assert.deepEqual(injury,{hidden:false,textContent:'需要救助'});
+  assert.equal(guarded.me.sceneCondition.health.value,1);
+  assert.equal(guarded.me.cid,'fixture-actual-role');
+  assert.equal(guarded.me.generation,2);
   assert.equal(after.me.generation,2);
   assert.equal(after.me.incident,undefined);
   assert.equal(after.account.deposit,1300);
   assert.deepEqual(legacy.me.sceneCondition,(await read(old)).me.sceneCondition);
   assert.equal((await read(old)).account.deposit,1200);
-  assert.equal((await readState(env.XILE_DB)).version,3);
-  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,2);
+  assert.equal((await readState(env.XILE_DB)).version,6);
+  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts').get().n,5);
   draw((await read(old)).me.sceneCondition);
   assert.deepEqual(values(rows),{health:'100/100',shield:'30/30',protection:null});
   assert.equal(rows.protection.meter.value,0);
+  assert.deepEqual(injury,{hidden:true,textContent:''});
  }finally{env.db.close()}
 });

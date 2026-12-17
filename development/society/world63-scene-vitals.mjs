@@ -1,4 +1,4 @@
-import {sceneCondition,sceneVitals} from './player-scene-condition.mjs';
+import {sceneCondition,sceneInjury,sceneVitals} from './player-scene-condition.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
 
 const contacts=Object.freeze({light:8,heavy:27,severe:66});
@@ -60,8 +60,7 @@ export function applyWorld63SceneVitals(actor,proof,clock,policy){
   hp=Math.min(100,hp+35);
   shield=Math.min(naturalMax,shield+10);
  }
- const h=hp===1?'requires-care':hp<=40?'major':hp<100?'minor':'none';
- return {applied:true,injury:h,actor:{...actor,health:hp,
+ return {applied:true,injury:sceneInjury(hp),actor:{...actor,health:hp,
   vitals:{...actor.vitals,natural:shield,...(protection?{protection:{...protection,durability}}:{})},
   sceneHazard:{...current,cid:actor.cid,generation,processedAt:proof.at,[source]:mark}}};
 }

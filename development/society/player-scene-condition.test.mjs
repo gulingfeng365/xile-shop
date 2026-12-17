@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sceneCondition} from './player-scene-condition.mjs';
+import {sceneCondition,sceneInjury} from './player-scene-condition.mjs';
 
 test('ability belongs to the current character and time; stats remain read-only',()=>{
  const actor={cid:'life-2',generation:2,health:100};
@@ -20,4 +20,14 @@ test('missing meters read as healthy; malformed meters do not self-repair; agein
  assert.deepEqual(sceneCondition({fitness:10,vitals:{natural:30}},0).shield,{value:22,max:22});
  assert.deepEqual(sceneCondition({vitals:{natural:15,protection:{key:'vest',max:12,durability:0}}},0).shield,{value:15,max:42});
  assert.deepEqual(sceneCondition({vitals:{natural:15,protection:{max:12,durability:8}}},0).shield,{value:15,max:30});
+});
+
+test('only a current, valid reduced health projects the ordinary injury band',()=>{
+ for(const [health,band] of [[1,'requires-care'],[2,'major'],[40,'major'],[41,'minor'],[99,'minor'],[100,'none']]){
+  assert.equal(sceneInjury(health),band);
+  assert.equal(sceneCondition({health},0).injury,band==='none'?undefined:band);
+ }
+ for(const health of [undefined,0,-1,101,1.5,NaN,"1",null])assert.equal(sceneCondition({health},0).injury,undefined);
+ for(const terminal of [{incident:{stage:'dead'}},{deceased:true},{lifeStatus:'deceased'}])
+  assert.equal(sceneCondition({health:1,...terminal},0).injury,undefined);
 });

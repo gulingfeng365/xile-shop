@@ -7,3 +7,7 @@
 重跑：CITY_NATIONAL=1 node --test development/society/world63-vitals-hud.test.mjs development/society/world63-owner-entry.test.mjs development/society/player-scene-condition.test.mjs development/society/world63-scene-vitals.test.mjs
 
 回滚：代码与打包资源一起还原即可，无迁移或资产更改。已存在的护盾、生命和防具耐久不因回滚而改变。
+
+## 非血腥的当前伤势
+
+正式地图的生命读数同一行显示已记录伤情：轻伤、重伤或需要救助。伤情采用与服务器结算相同的分级，由本人已保存的有效生命值决定，不根据客户端位置、动作、碰撞特效或网络时间推断。存量无记录、健康、数据无效和历史已终止角色不显示新伤情；换会话可重新读回同一角色的状态，换账号不会沿用其他人的伤情。只显示简短文字，不发送求助、不开放伤害或治疗写入口，也不触发死亡。随应用代码回滚，无数据库迁移。
