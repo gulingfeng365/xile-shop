@@ -56,3 +56,37 @@ test('A conversation freezes a visitor for everyone and catches up without perma
  assert.equal(paused.step,0);
  assert.deepEqual(visitors(t,now+31*second,notes),visitors(t,now+31*second));
 });
+
+test('Same-strip visitors walk an errand, dwell and return once without overlapping over a full day',()=>{
+ const cities=[layouts[1][0],layouts[2][0]];
+ const tiles=[...cities,...stations.slice(1,3).map(({i,j})=>[i,j])].map(([i,j])=>at(i,j));
+ let running=0,min=Infinity;
+ for(const tile of tiles){
+  const active=new Set(),phases=new Map();
+  let pause;
+  for(let t=0;t<1728;t+=.25){
+   const time=t*second;
+   // At a real walking frame, inject the normal social pause maximum.
+   // Arrival reservations must not let another guest run into that guest.
+   let crowd=visitors(tile,time,pause??{});
+   if(!pause&&crowd.some(p=>p.remaining>0&&p.step)){
+    const p=crowd.find(p=>p.remaining>0&&p.step);
+    pause={[p.id]:{delay:45*second,until:time+45*second,end:time+225*second,label:'驻足聊天'}};
+    crowd=visitors(tile,time,pause);
+   }
+   for(let i=0;i<crowd.length;i++){
+    const p=crowd[i],prior=phases.get(p.id)??[];
+    if(prior.at(-1)!==p.destination)prior.push(p.destination);
+    phases.set(p.id,prior);
+    if(p.step) {running++;active.add(p.id);}
+    assert.ok(!blocker('street',p.x,p.y,map,true),p.id);
+    for(let j=0;j<i;j++)min=Math.min(min,Math.hypot(p.x-crowd[j].x,p.y-crowd[j].y));
+   }
+  }
+  assert.ok(active.size>10,'street crowd really moves, not a static overlay');
+  assert.ok([...phases.values()].some(p=>p.length===3&&p[0]===p[2]&&p[0]!==p[1]),'completed a round trip');
+  assert.ok([...phases.values()].every(p=>p.length<=3),'at most one normal round trip a day');
+ }
+ console.log('Full-day walking frames',running,'minimum spacing',min.toFixed(2));
+ assert.ok(min>10);
+});

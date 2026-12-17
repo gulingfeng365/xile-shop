@@ -1,4 +1,6 @@
 import {jobAt} from './city2d-jobs.js';
+import {national} from './city2d-grid.js';
+import {services} from './city2d-region.js';
 import {schools} from './city2d-schools.js';
 import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
@@ -244,7 +246,46 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
   }
   return hour>=21||hour<6?people.slice(0,5):people
 }
-export function indoorCrowd(lot,ms,hour=9,floor=1){
+// These registered first-floor venues have the public foyer and service
+// desk painted at the same points (enterFloor). This visiting guest is
+// scenery only: it cannot submit a form, buy stock or change a staff shift.
+const lobbyErrands={
+  0:['市政访客','查看办事须知'],
+  3:['银行客户','咨询银行业务'],
+  4:['就诊市民','询问就诊流程'],
+  6:['面包房顾客','查看今日面包'],
+  8:['货运访客','询问货运流程'],
+};
+const foyerDoor=[420,490],foyerDesk=[420,250],foyerWalkSeconds=10;
+const renderedDaySeconds=1728,renderedHourSeconds=72;
+function lobbyVisit(lot,ms,hour,worldHour){
+  if(lot.closed||!Number.isFinite(ms)||!Number.isFinite(hour))return;
+  // Street time is the already divided shared world clock. The +8h matches
+  // the existing civilian day partition; never read or change a local clock.
+  const absolute=ms/1000+8*renderedHourSeconds;
+  const sampledDay=Math.floor(absolute/renderedDaySeconds);
+  const clockHour=Number.isFinite(worldHour)&&worldHour>=0&&worldHour<24?worldHour:null;
+  const time=clockHour===null?absolute-sampledDay*renderedDaySeconds:clockHour*renderedHourSeconds;
+  // A calendar rebasing may shift the displayed hour without changing the
+  // underlying world time. Use its sampled hour, so a visit remains within
+  // customer hours and keeps a stable seed across a page reload.
+  const day=clockHour===null?sampledDay:Math.round((absolute-time)/renderedDaySeconds);
+  const seed=(Math.imul(lot.id+1,2654435761)^Math.imul(day,3137))>>>0;
+  const opens=8*renderedHourSeconds,closes=18*renderedHourSeconds;
+  if(hour<8||hour>=18)return;
+  const dwell=18+(seed>>>9)%23,total=2*foyerWalkSeconds+dwell;
+  const start=opens+seed%(closes-opens-total),elapsed=time-start;
+  if(elapsed<0||elapsed>=total)return;
+  const leaving=elapsed>=foyerWalkSeconds+dwell;
+  const fraction=leaving?(total-elapsed)/foyerWalkSeconds:Math.min(1,elapsed/foyerWalkSeconds);
+  const walking=leaving||fraction<1;
+  const y=foyerDoor[1]+(foyerDesk[1]-foyerDoor[1])*fraction;
+  const [job,task]=lobbyErrands[lot.sector],desk=services[lot.use][0];
+  const activity=leaving?'走向大厅出口':walking?'前往'+desk:task;
+  return {x:foyerDoor[0],y,dir:0,step:walking?Math.sin(elapsed*10)*2.4:0,job,activity,
+    destination:leaving?'大厅出口':desk,greeting:'我来'+lot.name+task+'。',reply:leaving?'我问完了，这就出门。':'前面就是'+desk+'。'};
+}
+export function indoorCrowd(lot,ms,hour=9,floor=1,worldHour){
   const people=[],role=lot.use;
   const add=(job,x,y,d=0,s=0)=>people.push(person(20000+lot.id,people.length,job,x,y,d,s));
   const night=hour<8||hour>=18;
@@ -255,8 +296,18 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
     if(role==='education')add(role,x+(x<160||x===618?77:-77),y);
     if(role==='residential')break;
   }
-  const [dist,d,step]=leg(ms/1000,288,30,lot.id*7+floor);
-  add(role,520,d>0?140+dist:428-dist,0,step);
+  const grounded=national&&floor===1&&lot.city>0&&!lot.address&&
+   lot.plotId==='district-'+lot.city+'-'+lot.sector&&Object.hasOwn(lobbyErrands,lot.sector);
+  if(grounded){
+    const visit=lobbyVisit(lot,ms,hour,worldHour);
+    if(visit){
+      add(role,visit.x,visit.y,visit.dir,visit.step);
+      Object.assign(people.at(-1),visit);
+    }
+  }else{
+    const [dist,d,step]=leg(ms/1000,288,30,lot.id*7+floor);
+    add(role,520,d>0?140+dist:428-dist,0,step);
+  }
   for(const p of people.slice(1)){p.id='guest-'+floor+'-'+p.id;schoolYear(p,lot)}
   if(floor===3&&lot.sector!=null&&!lot.tower){
     const job=jobAt(lot,4);
