@@ -72,7 +72,7 @@ test('blocked actual route rejects service; survey runs separately in bounded fr
  assert.equal(runner.state(blockedWorld),'unavailable');assert.equal(runner.request(blockedWorld),null);
  const uiSource=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  assert.match(uiSource,/world63OwnerPlay\?silverRightRunAt\(phase,getSilverRightRoute\(\),key\):silverBusAt/);
- assert.match(uiSource,/kind==='bus'&&world63OwnerPlay&&silverBusStops.includes\(station.name\)\)return silverRightPlatform/);
+ assert.match(uiSource,/if\(silverBusStops.includes\(station.name\)\)return silverRightPlatform\(station.name\)/);
  assert.match(uiSource,/silverRightArrival\(silverRide,getSilverRightRoute\(\),phase\)/);
  assert.match(uiSource,/column\(x\)===column\(u\)&&row\(y\)===row\(v\)/);
 });
