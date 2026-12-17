@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandbox,guest} from './preview.mjs';
+import {personalLegalHistory} from './personal-legal-history.mjs';
 import {world63OwnerEntry} from './world63-owner-entry.mjs';
 const owner=world63OwnerEntry({});
 import {appendWorldEvent} from '../freedom/shark/world-events.mjs';
@@ -26,7 +27,13 @@ function snapshot(e,state){
 test('own journal only; no global data, no tick and no balances written',async()=>{
  const e=setup(),a=await guest(e.db),b=await guest(e.db),s={format:2};
  e.db.prepare("INSERT INTO society_entities(kind,entity_id,revision,body) VALUES('people',?,8,?)")
-  .run(a.id,JSON.stringify({streetBonds:{first:{name:'邻居甲'}},privateNote:'do not expose'}));
+  .run(a.id,JSON.stringify({streetBonds:{first:{name:'邻居甲'}},privateNote:'do not expose',armory:{records:[
+   {at:69,label:'G102 次列车内吸烟',classification:'违法',witness:'private witness',equipmentKey:'private item'},
+   {at:95,label:'法院复核后维持判决',classification:'刑事判决',judgment:{factors:[['private reason',1]]}},
+   {at:110,label:'private unfinished case',classification:'犯罪'},
+   {at:'88',label:'刑期届满，办理出所',classification:'刑事判决'}]}}));
+ e.db.prepare("INSERT INTO society_entities(kind,entity_id,revision,body) VALUES('people',?,8,?)")
+  .run(b.id,JSON.stringify({armory:{records:[{at:119,label:'别人的判决',classification:'刑事判决'}]}}));
  seed(s,a.id,'appt-a','appointment.kept',{resident:'first',at:60});
  seed(s,b.id,'appt-b','appointment.cancelled',{resident:'other',at:99});
  seed(s,a.id,'work-a','work.paid',{firm:6,role:1,amountMinor:24});
@@ -46,8 +53,12 @@ test('own journal only; no global data, no tick and no balances written',async()
  assert.deepEqual(await response.json(),{
   coverage:'recorded-only',appointmentHistory:[{name:'邻居甲',at:60,status:'kept'}],
   employmentHistory:[{kind:'work.paid',worldMs:100,firm:6,role:1,amountMinor:24,settlement:'full'}],
-  lineageHistory:[{fromGeneration:1,generation:2,method:'relative',worldMs:100}]
+  lineageHistory:[{fromGeneration:1,generation:2,method:'relative',worldMs:100}],
+  legalHistory:[{worldMs:110,category:'criminal',outcome:'recorded'},
+   {worldMs:95,category:'judgment',outcome:'upheld'},{worldMs:69,category:'violation',outcome:'rail-smoking'}]
  });
+ const other=await (await get(e,b,'&actor='+a.id)).json();
+ assert.deepEqual(other.legalHistory,[{worldMs:119,category:'judgment',outcome:'recorded'}]);
  assert.equal((await get(e,a,'','POST')).status,405);
  e.db.prepare("UPDATE sessions SET expires_at='2000-01-01' WHERE user_id=?").run(a.id);
  assert.equal((await get(e,a)).status,401);
@@ -58,7 +69,8 @@ test('own journal only; no global data, no tick and no balances written',async()
 
 test('legacy people and archived/cutoff history stay distinct',async()=>{
  const e=setup(),a=await guest(e.db),b=await guest(e.db);
- const s={people:{[a.id]:{streetBonds:{first:{name:'旧邻居'}}},[b.id]:{streetBonds:{first:{name:'其他账号'}}}}};
+ const s={people:{[a.id]:{streetBonds:{first:{name:'旧邻居'}},
+  armory:{records:[{at:80,label:'行政拘留期满',classification:'行政处置'}]}},[b.id]:{streetBonds:{first:{name:'其他账号'}}}}};
  const old=seed(s,a.id,'archive-first','appointment.cancelled',{resident:'first',at:50});
  const paid=seed(s,a.id,'archive-second','job.left',{firm:9,role:2,finalWageMinor:66,settlement:'early'});
  const coldLine=seed(s,a.id,'archive-third','life.succeeded',{fromGeneration:1,generation:2,method:'new'});
@@ -76,12 +88,26 @@ test('legacy people and archived/cutoff history stay distinct',async()=>{
  assert.deepEqual(data.appointmentHistory,[{name:'旧邻居',at:90,status:'kept'},{name:'旧邻居',at:50,status:'cancelled'}]);
  assert.equal(data.employmentHistory[0].amountMinor,66);
  assert.equal(data.lineageHistory[0].generation,2);
+ assert.deepEqual(data.legalHistory,[{worldMs:80,category:'administrative',outcome:'completed'}]);
 });
 
 test('same session without a world returns empty known history without creating anything',async()=>{
  const e=setup(),a=await guest(e.db);
  const resp=await get(e,a);
  assert.equal(resp.status,200);
- assert.deepEqual(await resp.json(),{coverage:'recorded-only',appointmentHistory:[],employmentHistory:[],lineageHistory:[]});
+ assert.deepEqual(await resp.json(),{coverage:'recorded-only',appointmentHistory:[],employmentHistory:[],lineageHistory:[],legalHistory:[]});
  assert.equal(e.db.prepare('SELECT COUNT(*) n FROM society_world').get().n,0);
+});
+
+
+test('legal journal bounds persisted rows and never supplies raw labels or unknown classes',()=>{
+ const records=Array.from({length:32},(_,at)=>({at,label:'legacy raw label',classification:at<4?'fake':'违法'}));
+ records[10]={at:10,label:'刑事拘留',classification:'刑事程序'};
+ const projected=personalLegalHistory({armory:{records}});
+ assert.equal(projected.length,12);
+ assert.deepEqual(projected.map(q=>q.worldMs),Array.from({length:12},(_,n)=>23-n));
+ assert.equal(JSON.stringify(projected).includes('legacy'),false);
+ assert.deepEqual(personalLegalHistory({armory:{records:[records[10],records[0]]}}),
+  [{worldMs:10,category:'procedure',outcome:'detained'}]);
+ assert.deepEqual(personalLegalHistory({armory:{records:'bad save'}}),[]);
 });

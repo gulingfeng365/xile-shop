@@ -1,3 +1,4 @@
+import {personalLegalHistory} from './personal-legal-history.mjs';
 import {readOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {readRecentLineage,recentAppointmentOutcomes} from '../freedom/shark/world-events.mjs';
@@ -36,5 +37,5 @@ export async function readPersonalJournal(db,actor){
  const confirmed=await readOfficialPayEvidence(db,actor,state.people[actor],row?.version);
  const employmentHistory=[...confirmed,...existing].sort((a,b)=>b.worldMs-a.worldMs).slice(0,8);
  return {coverage:'recorded-only',appointmentHistory,employmentHistory,
-  lineageHistory:await readRecentLineage(db,state,actor)};
+  lineageHistory:await readRecentLineage(db,state,actor),legalHistory:personalLegalHistory(state.people[actor])};
 }

@@ -1,6 +1,6 @@
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
-import {createJournalReader} from './city2d-personal-journal.js';
+import {createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
 import {createWorldSceneClock,readPublicClock,renderWorldCalendar,rentalTerms,rentalTimeText} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
@@ -55,8 +55,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。只列已经留存的记录。');
   if(snapshot.status==='error')el(box,'p','暂时无法读取个人记录。');
   if(snapshot.status==='ready'){
-   const {visits,jobs,lineage}=snapshot.data;
-   if(!visits.length&&!jobs.length&&!lineage.length)el(box,'p','暂无已留存的记录。');
+   const {visits,jobs,lineage,legal}=snapshot.data;
+   if(!visits.length&&!jobs.length&&!lineage.length&&!legal.length)el(box,'p','暂无已留存的记录。');
    if(visits.length)el(box,'h4','街坊约定');
    for(const row of visits)el(box,'p',row.name+' · '+(row.status==='kept'?'已赴约':'已取消'));
    if(jobs.length)el(box,'h4','工作履历');
@@ -69,6 +69,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(lineage.length)el(box,'h4','角色接续');
    for(const row of lineage)el(box,'p','第 '+row.fromGeneration+' 代 → 第 '+row.generation+' 代 · '+(row.method==='new'?'新角色':'亲属接续'));
+   if(legal.length){
+    el(box,'h4','本人游戏案件与违规记录');
+    el(box,'small','只列最近已保存的记录。事件记载不等于最终判决。');
+    const cases=el(box,'ul');
+    for(const row of legal)el(cases,'li',formatLegalJournalRow(row,data.trafficClock,data.calendar));
+   }
   }
   button(box,snapshot.status==='busy'?'正在读取个人记录…':snapshot.status==='ready'?'刷新个人记录':'读取个人记录',
    ()=>journal.load(()=>{if(dialog.open&&tab===3&&data)render()}),snapshot.status==='busy');
