@@ -1,3 +1,4 @@
+import {apricotBoardingState,stampApricotBoarding} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease} from './city2d-regional-bus.js';
@@ -10,7 +11,7 @@ import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,compileApricotBus} from './city2d-physical-bus.js';
-import {silverBusAt,silverBusStops,planPhysicalBusTrip,publicTripModes} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -2313,6 +2314,14 @@ if(visualReturn){
  addEventListener('pagehide',()=>rememberStreetView(true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberStreetView(true)});
 }
+let mainFrameHandle=null;
+function queueMainFrame(){
+ if(mainFrameHandle==null)mainFrameHandle=requestAnimationFrame(t=>{mainFrameHandle=null;frame(t)});
+}
+function resumeMainFrame(){
+ if(mainFrameHandle!=null)cancelAnimationFrame(mainFrameHandle);
+ mainFrameHandle=null;last=performance.now();queueMainFrame();
+}
 function frame(t){
  // Paint the owner map only after its authoritative clock/admission is known.
  // The same frame restores the saved street point before revealing the canvas.
@@ -2325,7 +2334,7 @@ function frame(t){
    }
   }
   last=t;
-  requestAnimationFrame(frame);return
+  queueMainFrame();return
  }
  resumeStreetView();
  if(world63OwnerPlay){
@@ -2353,7 +2362,7 @@ function frame(t){
     try{drawingLandscape=true;x=trainRide.x;y=trainRide.y;draw(t);lastTrainFrame=t}
     finally{drawingLandscape=false;x=px;y=py}
    }
-   requestAnimationFrame(frame);return
+   queueMainFrame();return
   }
   updateDetention();updateWalk(t);
   const work=society?.tradeSnapshot()?.me.work;
@@ -2425,7 +2434,7 @@ function frame(t){
    if(room?.seat&&indoor()&&near()==='exit')enterFloor(world.venues.get(here()),1)
   }
   daily.update();
-  pad();requestAnimationFrame(frame)
+  pad();queueMainFrame()
 }
 function showCourt(file){
  const pending=file.stage==='criminalHold',t=file.testimony,j=file.judgment;
@@ -3458,26 +3467,68 @@ function enterSilverBus(){
  const bus=silverTraffic(busWait?.route);
  if(!canEnterSilver(bus))return false;
  rememberStreetView(true);
+ const apricotStamp=bus.route===apricotBus.key?stampApricotBoarding({
+  phase:society?.trafficTime(),route:getApricotRoute(),from:busWait.from,to:busWait.to,
+  observed:renderedBuses.get(bus.route)
+ }):null;
+ if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line,
-  arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision};
+  arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
+  scope:society?.visualReturnScope()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.vehicleId??bus.route;canvas.dataset.busRoute=bus.route;
  stop();clearInput();setWaypoint(null);closePerspective();return true;
 }
-function updateSilverBus(){
+// Android can suspend this document longer than a stop's dwell window.
+ // Re-read the signed world clock before resuming this locally accepted seat.
+ function refreshApricotRideClock(){
+  const ride=silverRide;
+  if(!ride?.apricotStamp||document.hidden||ride.refreshing||performance.now()<(ride.nextClockRead??0))return;
+  ride.refreshing=true;
+  society?.refreshResidents().then(sample=>{
+   if(ride!==silverRide||document.hidden||ride.scope!==society?.visualReturnScope())return;
+   if(sample?.me&&sample.trafficClock&&typeof sample.trafficClock.paused==='boolean'&&
+      Number.isSafeInteger(sample.trafficClock.worldMs)&&sample.trafficClock.worldMs/50>=ride.apricotStamp.boardedPhase){
+    ride.waitingClock=false;
+    // Chromium can drop a queued RAF during a Page freeze. Complete the
+    // same existing ride from this verified sample before scheduling paint.
+    updateSilverBus(sample.trafficClock.worldMs/50);
+    resumeMainFrame()
+   }
+  }).finally(()=>{ride.refreshing=false;ride.nextClockRead=performance.now()+1500})
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!silverRide?.apricotStamp)return;
+  silverRide.waitingClock=true;
+  if(!document.hidden){silverRide.nextClockRead=0;refreshApricotRideClock()}
+ });
+ addEventListener('pageshow',e=>{
+  if(e.persisted&&silverRide?.apricotStamp){
+   silverRide.waitingClock=true;silverRide.nextClockRead=0;refreshApricotRideClock()
+  }
+ });
+function updateSilverBus(confirmedPhase=null){
  if(!silverRide&&!busWait)return;
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
   const bus=silverTraffic(silverRide.key);
   busCancel.hidden=true;busBoard.hidden=true;
-  const phase=society?.trafficTime();
-  const proof=apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide);
+  const phase=confirmedPhase??society?.trafficTime();
+  if(silverRide.apricotStamp&&silverRide.scope!==society?.visualReturnScope()){
+   silverRide.waitingClock=true;
+   label('当前角色或世界已变更，暂不恢复旧乘车状态。');return
+  }
+  if(silverRide.apricotStamp&&silverRide.waitingClock){
+   refreshApricotRideClock();label('正在核对正式时钟与下车站。');return
+  }
+  const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
+  const proof=(continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide);
   const now=society?.trafficTime();
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const alight=bus?.atStop===silverRide.to||!!proof||civicArrived;
   if(alight){
    const p=proof??transitPlatformPoint(transportStops.get(silverRide.to),'公交');
-   if(!p||!walkable(p.x,p.y))return;
+   if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
    tell('已到 '+silverRide.to+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
@@ -3590,37 +3641,58 @@ const tripSummary=document.createElement('p');
 const tripConfirm=button('确认并开始',()=>{});
 tripApproval.append(tripTitle,tripSummary,tripConfirm,button('取消',()=>tripApproval.close()));
 document.body.append(tripApproval);
-function offerAutomaticTrip(name,px,py){
- if(indoor()||silverRide||car||cycleRide||cab||passage||bridgeRide||inDetention()){
+// Verify a full static pedestrian connection to the boarding curb before
+// suggesting that service. Temporary vehicles are handled by live walking.
+const walkingStationDistance=(from,to)=>walkingConnectionDistance(from,to,{width:world?.w,walkable});
+const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,()=>({
+ services:silverService.services(),
+ floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
+ walkingAccess:walkingStationDistance
+}));
+function offerAutomaticTrip(name,px,py,allowedModes){
+ if(!canPlanAtFeet()){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
  }
  const destination={name,x:px,y:py};
- const plan=planPhysicalBusTrip({from:{x,y},destination,
-  services:silverService.services(),
-  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
-  modes:new Set(Array.from(document.querySelectorAll('#publicModeFilters input:checked'),p=>p.value))});
- if(plan.kind==='unavailable'){
+ const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked'),p=>p.value));
+ let preview=tripPlanner.sample(destination,chosen);
+ if(preview.plan.kind==='unavailable'){
   tell('所选交通方式暂无可走的正式路线。可另选步行、指方向或自驾。');return;
  }
- const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
- const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
- tripSummary.textContent=partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
-  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。';
+ function describe(plan,changed=false){
+  const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
+  const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
+  tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
+  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。')
+ }
+ describe(preview.plan);
  tripConfirm.onclick=()=>{
+  if(!canPlanAtFeet()){tripApproval.close();tell('当前位置不能开始自动出行，请先回到街上。');return}
+  const fresh=tripPlanner.confirm(destination,chosen,preview);
+  const {plan}=fresh;
+  if(plan.kind==='unavailable'){tripApproval.close();tell('已按当前位置重算，暂时没有可用路线。');return}
+  if(fresh.changed){preview=fresh;describe(plan,true);return}
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
-  if(!bus){guideWalkingDestination(name,px,py);return}
+  const partial=plan.kind==='bus-partial';
+  if(!partial&&plan.kind!=='bus'){guideWalkingDestination(name,px,py);return}
   if(!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
-  autoTrip={state:'approach',destination,partial,walkCandidate:plan.walkCandidate,leg:{from:plan.from,to:plan.to,line:plan.line}};
+  autoTrip={state:'approach',origin:fresh.from,destination,partial,walkCandidate:plan.walkCandidate,leg:{from:plan.from,to:plan.to,line:plan.line}};
   startAutoWalk({name:plan.from,...platform});
  };
  tripApproval.showModal();
 }
 const openTransit=transport({
  streetBus:world63OwnerPlay?silverService:null,
+ navigateBusDestination:station=>{
+  const point=transitPlatformPoint(station,'公交')??transitPlatformPoint(station,station?.mode);
+  if(!point){tell('这个站没有可导航的入口。');return}
+  offerAutomaticTrip(station.name,point.x,point.y,new Set(['公交']));
+ },
  formalVehicles:world63OwnerPlay,
  enforcePlatforms:world63OwnerPlay,
  canDepart:()=>society?.live()===true&&!society.boardingIssue(),
@@ -3801,7 +3873,7 @@ $('trip').onclick=()=>{
    (walkingOption.disabled?$('navigate'):$('autoPublicTrip')).checked=true;
    $('publicModeFilters').hidden=walkingOption.disabled
   }
-  $('tripIntro').textContent=world63OwnerPlay?'选目的地并确认路线；可排除指定交通方式，自驾单独选择。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=world63OwnerPlay?'从当前位置出发。只选目的地与出行方式，到站后按实际班次候车。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
@@ -3996,7 +4068,7 @@ if(worksDialog){
  };
  $('reloadWorks').onclick=worksReport
 }
-destinations();resize();refresh();tell('点地点步行，走近门口互动。');requestAnimationFrame(frame);
+destinations();resize();refresh();tell('点地点步行，走近门口互动。');queueMainFrame();
 
 
 // Map movements never write to an account. Only this
