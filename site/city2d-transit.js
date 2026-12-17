@@ -243,6 +243,7 @@ export function railJourneyHud(world){
 }
 export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
+ const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
  const closeButton=dialog.querySelector('form button'),findReturn='return-to-destination';
  let returnToFinder=null;
@@ -607,7 +608,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    dock.classList.remove('journey');
    restore();
    if(dialog.classList.contains('aboard')){
-    dialog.close();dialog.classList.remove('aboard');document.body.append(dialog)
+    dialog.close();dialog.classList.remove('aboard');dialogHome.append(dialog)
    }
   }
   if(railRide){
