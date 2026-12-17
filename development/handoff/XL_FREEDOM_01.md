@@ -241,3 +241,7 @@
 [隔离候选 `7f9550f`](https://github.com/gulingfeng365/xile-shop/commit/7f9550f3713234b0c29a2e2a21e4c936b1348c1a)（`integration/xl-freedom-item-custody`），内部物品子代理原始提交 `806be50`、双方接续回归 `e705a29`。提出时只是一份邀请，受邀人当面同意后才从原背包托管 1 件；若已挂单、已无库存或非可转让物品就不成交。借用者只可查看具名物品，不获得可出售或可消耗的同名库存；当面归还恢复出借者原库存。SHARK 修复真实商品误显示为装备名称、银杏路本地市集看不到保管卡；已通过 [触屏查看实物](https://chatgpt.com/library?file_id=libfile_965f1dba33108191807a9fac186b78ad&account_id=personal) 及 [桌面刷新后见归还库存](https://chatgpt.com/library?file_id=libfile_961cbd0bdf348191b315e2c1ac92b51d&account_id=personal)。
 
 隔离 6/6：真实库存、授权、重放、回滚、时钟暂停、换角色和重登；银杏路实际桌面借出、触屏查看归还。 世界时钟暂停拒绝借还写入，展示卡可读；银行冻结不因操作改变且不发生账务。双方各自确认既有角色接续并换会话后可继续归还；本人尚未接续、离线、异地时不代还，也不设自动抢回。未动建筑、未部署。
+
+## 14:20 接续 · 借物、归还进入私有因果账本
+
+[SHARK 候选 `e89cbb9`](https://github.com/gulingfeng365/xile-shop/commit/e89cbb9e35eb2b5ecb28d18423a4ad281c3e487e)（`integration/xl-freedom-custody-history`）。只有真实借入的借用人和实际归还可以写入两类参与者事件，和库存同一事务提交，无对方账号、位置、申请键或资产价格暴露。归还从托管记录取对应借入事件，热、冷归档均已验证；后续借同一种东西链接本次事件。写入异常回滚，重试只出现一次；SQLite 隔离 3/3，也复验旧送礼与双方接续。没有公开读侧、未部署，也不涉及建筑。
