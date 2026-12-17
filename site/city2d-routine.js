@@ -200,6 +200,11 @@ const westernCorridor=new Map([
  [5,{home:'road-966293242:1',office:'district-0-1:1',shop:'district-0-6:1'}]
 ]);
 function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
+// This bank's counter and insurance desks operate during the day. Two
+// existing staff on the surveyed Tea Ridge walk start at different times.
+// Keep the existing eight-hour work phase and all employment terms.
+const songzeBankArrival=new Map([[135,30900],[138,32700]]); // 08:35 counter; 09:05 appointments
+function bankArrival(p){return national&&p?.city===2&&p.firm===27?songzeBankArrival.get(p.index):undefined}
 const commutePace=32; // existing national units: 32/24 metres per game second
 function protectedCommute(map,a,b,western=false){
  const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
@@ -211,7 +216,7 @@ function protectedCommute(map,a,b,western=false){
   const tile=map.at(x,y);
   if(pedestrianRoadPlace(tile,x,y)!=='road')return true;
   // The stripes stop a few units before the curb's numeric lane edge. On
-  // the two surveyed west routes only, allow this join to the actual zebra;
+  // surveyed corridors only, allow this join to the actual zebra;
   // ordinary lane surface and unmarked crossings are still forbidden.
   return western&&(pedestrianRoadPlace(tile,x-4,y)==='zebra'||pedestrianRoadPlace(tile,x+4,y)==='zebra'||
    pedestrianRoadPlace(tile,x,y-4)==='zebra'||pedestrianRoadPlace(tile,x,y+4)==='zebra');
@@ -236,7 +241,8 @@ export function routinePhase(p,now,delay=0){
  // bought dinner and returned home every three in-game hours. Country-wide
  // play follows the same authoritative day as all other residents instead.
  const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
- const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
+ const scheduled=cityCrew(p)?morningArrivals.get(p.index):bankArrival(p);
+ const start=scheduled!=null?scheduled/50-63-p.seed%13:
   dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
   p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
  const period=legacyOld?216:1728;
@@ -295,18 +301,20 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const activity=activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
+ const bank=bankArrival(p)!=null&&f?.open===true&&!inactive&&!cover&&n?.index===p.index&&
+  addressBook.home.room==='road-906968048:1'&&addressBook.office.room==='district-2-3:1';
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
  const dinnerWalk=!!west||p.index===28;
  const homeWalk=p.index!==51;
- const verified=rostered&&moving&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk);
- const trip=verified?protectedCommute(map,from.at,to.at,!!west):null;
+ const verified=moving&&(rostered&&(k===0||k===2&&dinnerWalk||k===4&&to===addressBook.home&&homeWalk)||bank&&k===0);
+ const trip=verified?protectedCommute(map,from.at,to.at,!!west||bank):null;
  // This route is explicitly surveyed. If current topology blocks it, don't
  // show the resident in the destination room for work / arrival anyway.
- if(rostered){
+ if(rostered||bank&&k<=1){
   const ends=k<=1?[addressBook.home,addressBook.office]:
    k<=3&&dinnerWalk?[addressBook.office,addressBook.shop]:
    k>=4&&homeWalk&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
-  if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
+  if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west||bank))return;
  }
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
