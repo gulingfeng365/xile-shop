@@ -97,3 +97,31 @@ export function createBusVisualContinuity(){
   }
  }
 }
+
+const issuedApricotRevision='apricot6-certificate-v1';
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+// Use only the latest authenticated read projection passed from the route
+// for this character. This is a presentation decision, never seat issuance.
+export function issuedApricotRead(snapshot,route,scope){
+ const p=snapshot?.me?.busJourney;
+ if(!p)return {state:'none'};
+ const clock=readPublicClock(snapshot.trafficClock);
+ if(snapshot.readOnly!==true||snapshot.preview!==false||busSeatScope(scope,snapshot.visualReturnScope)!=='same'||
+    !clock||clock.epoch!=='world63-dual-phase-v1'||clock.paused!==snapshot.paused||
+    p.route!==resumableLine||p.vehicle!==resumableLine||p.revision!==issuedApricotRevision||p.fare!==0||
+    !natural(p.generation)||p.generation!==(snapshot.me.generation??0)||!natural(p.cycle)||
+    (p.origin!==0&&p.origin!==1)||typeof p.id!=='string'||!/^[-a-zA-Z0-9]{8,64}$/.test(p.id)||
+    p.run!==p.route+':'+p.cycle+':'+p.origin||
+    !natural(p.boardedMotion)||!natural(p.arrivalMotion)||p.arrivalMotion<=p.boardedMotion||
+    clock.phase<p.boardedMotion||p.from===p.to||!Array.isArray(p.stops)||p.stops.length!==2||
+    p.from!==p.stops[0]||p.to!==p.stops[1])return {state:'invalid'};
+ if(!route)return {state:'awaiting-route'};
+ if(route.stations?.[p.origin]?.name!==p.from||route.stations?.[1-p.origin]?.name!==p.to)return {state:'invalid'};
+ const stamp=stampApricotBoarding({phase:p.boardedMotion,route,from:p.from,to:p.to,observed:apricotBusAt(p.boardedMotion,route)});
+ if(!stamp||stamp.cycle!==p.cycle||Math.ceil(stamp.arrivalPhase)!==p.arrivalMotion)return {state:'invalid'};
+ const current=apricotBoardingState(stamp,route,clock.phase);
+ if(current?.state==='arrived')return {state:'due',id:p.id,to:p.to};
+ const bus=current?.vehicle;
+ if(current?.state!=='riding'||bus?.cycle!==stamp.cycle||bus.nextStop!==stamp.to)return {state:'invalid'};
+ return {state:'riding',id:p.id,stamp,vehicle:bus,phase:clock.phase};
+}
