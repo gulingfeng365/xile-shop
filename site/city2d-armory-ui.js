@@ -2,6 +2,8 @@ import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-
 import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
 
+const ownConditionNoticeMs=1900;
+
 export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
@@ -14,6 +16,19 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const hitNotice=document.getElementById('hitNotice');
  const filters=document.getElementById('armoryFilters');
  let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;
+ let noticeAfter=null, noticeAlias='', noticeRoom='', noticeTimer;
+ function hideConditionNotice(){
+  if(noticeTimer!==undefined){clearTimeout(noticeTimer);noticeTimer=undefined}
+  receivedHit=undefined;
+  if(!hitNotice.hidden)hitNotice.hidden=true;
+  if(hitNotice.textContent)hitNotice.textContent='';
+ }
+ function resetConditionNotice(){
+  noticeAfter=null;
+  hideConditionNotice();
+ }
+ document.addEventListener('visibilitychange',resetConditionNotice);
+ addEventListener('pagehide',resetConditionNotice);
  for(const button of filters.querySelectorAll('button')){
   button.onclick=()=>{family=button.textContent;render();controls.scrollIntoView({block:'nearest'})};
  }
@@ -276,6 +291,16 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function frameEffects(events,t,now,alias,visualClock){
   const hits=new Map(), shots=new Map(), drawing=[];
+  const formal=visualClock!==undefined, room=formal?position?.()?.room:null;
+  const mayDisplay=!document.hidden&&(!formal||
+   typeof alias==='string'&&!!alias&&typeof room==='string'&&!!room&&
+   Number.isFinite(displayCueAge(0,Math.floor(visualClock?.worldMs),visualClock)));
+  if(!mayDisplay)resetConditionNotice();
+  else if(formal&&(noticeAfter===null||alias!==noticeAlias||room!==noticeRoom)){
+   // Do not announce a cached event from before this foreground/scene scope.
+   resetConditionNotice();
+   noticeAlias=alias;noticeRoom=room;noticeAfter=visualClock.worldMs;
+  }
   for(const ev of events){
    if(ev.kind!=='shot'||now-ev.at>seconds*3)continue;
    const age=cueAge(ev.key,t),since=t-age;
@@ -286,8 +311,18 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    if(ev.impact?.id){
     const hit={...ev.impact,age,dx:ev.dx,dy:ev.dy};
     const isMe=alias===hit.id;
-    if(isMe&&hit.damage&&age<80&&receivedHit?.key!==ev.key){
-     receivedHit={key:ev.key,t:since,damage:hit.damage};
+    if(mayDisplay&&isMe&&Number.isFinite(hit.damage)&&hit.damage>0){
+     if(!formal&&age<80&&receivedHit?.key!==ev.key){
+      receivedHit={key:ev.key,t:since,damage:hit.damage};
+     }else if(formal&&ev.room===room&&ev.at>noticeAfter&&visualAge<ownConditionNoticeMs){
+      // A timeline watermark deduplicates even after the short drawing cache
+      // evicts an event, and an older packet cannot replace a newer notice.
+      noticeAfter=ev.at;
+      receivedHit={key:ev.key,t:t-visualAge,at:ev.at,damage:hit.damage};
+      if(noticeTimer!==undefined)clearTimeout(noticeTimer);
+      // Compact rail/load screens do not always redraw the scene HUD.
+      noticeTimer=setTimeout(hideConditionNotice,ownConditionNoticeMs-visualAge);
+     }
     }
     if((isMe&&hit.damage||hit.to)&&age<500&&t-lastSync>550){
      lastSync=t;refreshWorld()
@@ -307,12 +342,12 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    if(cue===ownCue||cue.age>=displayResidueMs)continue;
    cue.displayResidue=true;remaining--
   }
-  const show=receivedHit&&t-receivedHit.t<1900;
-  hitNotice.hidden=!show;
+  const show=receivedHit&&displayCueAge(t-receivedHit.t,receivedHit.at,visualClock)<ownConditionNoticeMs;
   if(show){
+   if(hitNotice.hidden)hitNotice.hidden=false;
    const feedback='受到击中 · 生命 −'+receivedHit.damage;
    if(hitNotice.textContent!==feedback)hitNotice.textContent=feedback;
-  }
+  }else if(receivedHit)hideConditionNotice();
   activeMuzzle=false;
   return {hits,shots,drawing};
  }
