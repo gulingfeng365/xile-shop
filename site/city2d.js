@@ -1,4 +1,4 @@
-import {silverBusAt,silverBusStops} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,planSilverTrip,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -2237,7 +2237,11 @@ function frame(t){
   requestAnimationFrame(frame);return
  }
  resumeStreetView();
- if(world63OwnerPlay)updateSilverBus();
+ if(world63OwnerPlay){
+  const manual=stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k));
+  if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
+  updateAutoTrip();updateSilverBus();
+ }
  transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
   if(exterior()){
@@ -3204,7 +3208,7 @@ const journeyHud=document.createElement('aside');
 journeyHud.id='walkingJourney';journeyHud.hidden=true;
 const journeyStatus=document.createElement('span');
 journeyStatus.setAttribute('aria-live','polite');
-journeyHud.append(journeyStatus,button('取消导航',()=>transitGuide?.cancel()));
+journeyHud.append(journeyStatus,button('取消导航',()=>{if(!cancelAutoTrip())transitGuide?.cancel()}));
 $('routeCard').append(journeyHud);
 // Route only through existing walkable geometry. When equal alternatives
 // exist, prefer leaving the roadway; intersections remain crossable.
@@ -3262,7 +3266,7 @@ const busHud=document.createElement('aside');
 busHud.id='silverBusHud';busHud.hidden=true;
 const busCaption=document.createElement('span');busCaption.setAttribute('aria-live','polite');
 const busBoard=button('上车',()=>enterSilverBus());
-const busCancel=button('取消候车',()=>{busWait=null;busHud.hidden=true});
+const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
 busHud.append(busCaption,busBoard,busCancel);
 worldViewport.append(busHud);
 function silverPoints(){
@@ -3286,7 +3290,8 @@ function enterSilverBus(){
  const bus=silverTraffic();
  if(!canEnterSilver(bus))return false;
  rememberStreetView(true);
- silverRide={key:bus.route,to:busWait.to,from:busWait.from};busWait=null;
+ silverRide={key:bus.route,to:busWait.to,from:busWait.from};
+ if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.route;
  stop();clearInput();setWaypoint(null);closePerspective();return true;
 }
@@ -3304,7 +3309,9 @@ function updateSilverBus(){
    tell('已到 '+silverRide.to+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;
-   stop();destinations();refresh();return;
+   stop();destinations();refresh();
+   if(autoTrip?.state==='ride'){autoTrip.state='last';startAutoWalk(autoTrip.destination)}
+   rememberStreetView(true);return;
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
   if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)}
@@ -3313,9 +3320,13 @@ function updateSilverBus(){
  }
  const leg=busWait;
  if(!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交')){
+  if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
  const bus=silverTraffic(),canBoard=canEnterSilver(bus);
+ if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg){
+  if(enterSilverBus())return;
+ }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
  label(canBoard?'银杏路公交已停稳开门 · 开往 '+leg.to:
   society?.boardingIssue()||'在 '+leg.from+' 等候开往 '+leg.to+' 的实车');
@@ -3327,6 +3338,70 @@ const silverService={
   busWait=leg;busHud.hidden=false;updateSilverBus();return true;
  }
 };
+let autoTrip=null;
+function cancelAutoTrip(){
+ if(!autoTrip||silverRide)return false;
+ autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();
+ delete canvas.dataset.autoTrip;
+ tell('已取消自动出行，可继续手动操作。');return true;
+}
+function startAutoWalk(point){
+ stop();clearInput();
+ return transitGuide.start({name:point.name,point},'步行',point,{retryObstructions:true});
+}
+function updateAutoTrip(){
+ if(!autoTrip)return;
+ canvas.dataset.autoTrip=autoTrip.state;
+ if(autoTrip.state==='approach'){
+  const station=transportStops.get(autoTrip.leg.from);
+  if(arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
+   transitGuide.cancel();autoTrip.state='wait';
+  }
+ }else if(autoTrip.state==='last'){
+  const p=autoTrip.destination;
+  if(!indoor()&&Math.hypot(x-p.x,y-p.y)<16&&!pedestrianVehicleBlocked(roadBodies,x,y,p.x,p.y)){
+   autoTrip=null;transitGuide.cancel();canvas.dataset.autoTrip='arrived';
+   tell('已到目的地：'+p.name);return;
+  }
+ }
+ if(['approach','last'].includes(autoTrip?.state)&&!journeyHud.hidden&&
+    /下一段没有可走|仍需到真实站点|可接管继续步行/.test(journeyStatus.textContent)){
+  cancelAutoTrip();tell('自动出行已停止：当前没有可走的路径。')
+ }
+}
+const tripApproval=document.createElement('dialog');
+tripApproval.id='autoTripApproval';tripApproval.setAttribute('aria-labelledby','autoTripHeading');
+const tripTitle=document.createElement('h2');tripTitle.id='autoTripHeading';tripTitle.textContent='确认出行路线';
+const tripSummary=document.createElement('p');
+const tripConfirm=button('确认并开始',()=>{});
+tripApproval.append(tripTitle,tripSummary,tripConfirm,button('取消',()=>tripApproval.close()));
+document.body.append(tripApproval);
+function offerAutomaticTrip(name,px,py){
+ if(indoor()||silverRide||car||cycleRide||cab||passage||bridgeRide||inDetention()){
+  tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
+ }
+ const destination={name,x:px,y:py};
+ const plan=planSilverTrip({from:{x,y},destination,
+  stops:silverBusStops.map(n=>transitPlatformPoint(transportStops.get(n),'公交')),
+  modes:new Set(Array.from(document.querySelectorAll('#publicModeFilters input:checked'),p=>p.value))});
+ if(plan.kind==='unavailable'){
+  tell('所选交通方式暂无可走的正式路线。可另选步行、指方向或自驾。');return;
+ }
+ const bus=plan.kind==='bus';
+ tripSummary.textContent=bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上银杏路公交 → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。';
+ tripConfirm.onclick=()=>{
+  tripApproval.close();
+  if(autoTrip)cancelAutoTrip();
+  if(!bus){guideWalkingDestination(name,px,py);return}
+  if(!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
+  const station=transportStops.get(plan.from);
+  const platform=transitPlatformPoint(station,'公交');
+  if(!platform)return;
+  autoTrip={state:'approach',destination,leg:{from:plan.from,to:plan.to,line:{name:'银杏路公交',mode:'公交'}}};
+  startAutoWalk({name:plan.from,...platform});
+ };
+ tripApproval.showModal();
+}
 const openTransit=transport({
  streetBus:world63OwnerPlay?silverService:null,
  formalVehicles:world63OwnerPlay,
@@ -3425,11 +3500,12 @@ $('mobility').onclick=()=>{
 // Official destination finder only navigates; the transport panel alone
 // lists public services and checks the physical boarding point.
 function selectFormalDestination(name,point){
- $('travel').close();transitGuide?.cancel();
+ $('travel').close();if(autoTrip&&!silverRide)cancelAutoTrip();transitGuide?.cancel();
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   tell('没有可导航的入口。');return
  }
  const [u,v]=point;
+ if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
  if($('walkTrip')?.checked){guideWalkingDestination(name,u,v);return}
  setWaypoint({name,x:u,y:v});tell('已标记目的地，可按箭头前往。')
 }
@@ -3463,11 +3539,29 @@ if(national){
  if(world63OwnerPlay){
   const row=document.createElement('label'),walk=document.createElement('input');walk.id='walkTrip';
   const arrow=$('navigate');arrow.parentNode.replaceChildren(arrow,' 只标方向');
-  for(const option of [walk,arrow,input]){option.type='radio';option.name='destinationMode'}
+  const auto=document.createElement('input');auto.id='autoPublicTrip';
+  for(const option of [auto,walk,arrow,input]){option.type='radio';option.name='destinationMode'}
   row.append(walk,' 自动步行');label.replaceChildren(input,' 城际自驾');
   const modes=document.createElement('fieldset');modes.id='destinationModes';
   const heading=document.createElement('legend');heading.textContent='出行方式';
-  $('mode').before(modes);modes.append(heading,row,$('mode'),label);
+  const autoRow=document.createElement('label');autoRow.append(auto,' 自动出行');
+  const filters=document.createElement('fieldset');filters.id='publicModeFilters';
+  const filterTitle=document.createElement('legend');filterTitle.textContent='允许乘坐';
+  const all=document.createElement('input');all.type='checkbox';all.checked=true;
+  const allLabel=document.createElement('label');allLabel.append(all,' 全选可运行方式');
+  filters.append(filterTitle,allLabel);
+  for(const method of publicTripModes){
+   const choice=document.createElement('input');choice.type='checkbox';choice.value=method;
+   choice.disabled=method!=='公交';choice.checked=!choice.disabled;
+   const item=document.createElement('label');item.append(choice,' '+method+(choice.disabled?'（自动导航未接入）':''));
+   filters.append(item);
+   choice.onchange=()=>{all.checked=Array.from(filters.querySelectorAll('input[value]:enabled')).every(p=>p.checked)}
+  }
+  all.onchange=()=>{for(const p of filters.querySelectorAll('input[value]:enabled'))p.checked=all.checked};
+  auto.onchange=()=>{filters.hidden=!auto.checked};
+  filters.hidden=true;
+  modes.onchange=()=>{filters.hidden=!auto.checked};
+  $('mode').before(modes);modes.append(heading,autoRow,filters,row,$('mode'),label);
  }
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
@@ -3479,10 +3573,12 @@ $('trip').onclick=()=>{
   if(car&&!world63OwnerPlay){setCar(false);if(car)return}
   stop();clearInput();$('navigate').checked=false;
   if(walkingOption){
-   walkingOption.disabled=!!(car||cab||cycleRide||passage||bridgeRide);
-   (walkingOption.disabled?$('navigate'):walkingOption).checked=true
+   walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide);
+   $('autoPublicTrip').disabled=walkingOption.disabled;
+   (walkingOption.disabled?$('navigate'):$('autoPublicTrip')).checked=true;
+   $('publicModeFilters').hidden=walkingOption.disabled
   }
-  $('tripIntro').textContent=world63OwnerPlay?'选地点后开始导航。查公交线路和班次，请用「公交与换乘」。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=world63OwnerPlay?'选目的地并确认路线；可排除指定交通方式，自驾单独选择。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
@@ -3503,6 +3599,23 @@ $('trip').onclick=()=>{
   }
   const [home,park]=$('lines').children;
   $('lines').prepend(home,park,cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
+  if(world63OwnerPlay){
+   const title=document.createElement('h3');title.textContent='银杏路公交沿线';
+   const choices=[];
+   for(const name of silverBusStops){
+    const stop=transitPlatformPoint(transportStops.get(name),'公交');
+    if(!stop)continue;
+    choices.push(button(name+'站牌',()=>selectFormalDestination(name+'站牌',[stop.x,stop.y])));
+    for(const place of stop.tile.lots.filter(q=>q.name&&!q.site&&['education','healthcare','civic','retail'].includes(q.use))){
+     const point=street[place.plotId];
+     if(!point||Math.hypot(point[0]-stop.x,point[1]-stop.y)>700)continue;
+     const choice=button(place.name,()=>selectFormalDestination(place.name,point));
+     choice.dataset.busSide=name;
+     choices.push(choice);
+    }
+   }
+   park.after(title,...choices);
+  }
   if(national){
     const city=nearestSeat(x,y),title=document.createElement('h3');
     title.textContent=cityNames[city]+' · 建设地块';

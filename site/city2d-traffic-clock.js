@@ -52,3 +52,21 @@ export function silverBusAt(t,stops,key){
   axis:0,bus:true,color:'#317865',stopped,atStop:stopped?silverBusStops[from]:null,
   nextStop:silverBusStops[to],doorX:x+(from?35:-35),doorY:stopped?a.doorY:y,spin:progress*100};
 }
+
+// The destination planner only advertises services with a physical boarding
+// adapter. Private vehicles are deliberately outside the public-mode list.
+export const publicTripModes=Object.freeze(['公交','出租车','大巴','有轨电车','地铁','高铁','渡轮','航空']);
+export function planSilverTrip({from,destination,stops,modes,maxAccess=750,maxWalk=1700}){
+ const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+ if(!valid(from)||!valid(destination))return {kind:'unavailable'};
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const direct=distance(from,destination);
+ const departure=stops?.map((a,i)=>{
+  const b=stops[1-i];
+  if(!valid(a)||!valid(b))return null;
+  return {i,access:distance(a,from),exit:distance(b,destination)};
+ }).filter(a=>a&&a.access<=maxAccess&&a.exit<=maxAccess&&a.access+a.exit+36<direct)
+ .sort((a,b)=>a.access+a.exit-b.access-b.exit)[0];
+ if(modes?.has('公交')&&departure)return {kind:'bus',from:silverBusStops[departure.i],to:silverBusStops[1-departure.i]};
+ return direct<=maxWalk?{kind:'walk'}:{kind:'unavailable'};
+}
