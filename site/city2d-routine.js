@@ -12,6 +12,7 @@ import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
+import {stations} from './city2d-corridors.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -84,8 +85,53 @@ export function sidewalk(map,a,b){
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
  return bounded(paths,key,{pts,lengths,total:lengths.at(-1)},512);
 }
-function walk(map,a,b,f,seed,verified=null){
- const {pts,lengths,total}=verified??sidewalk(map,a,b);
+// Pilot only the existing Songxi Garden station frontage. A resident's
+// horizontal band depends on their stable slot, never who's in the viewport.
+const gardenStation=stations.find(q=>q.city===2&&q.name==='松溪花园');
+const lanePaths=new WeakMap();
+function gardenLane(map,path,index,x,end,y,nowX,p){
+ if(!gardenStation||!p||p.city!==2||p.index!=null||p.old||p.j!==gardenStation.j||
+    Math.abs(p.i-gardenStation.i)>1||Math.abs(end-x)<36)return y;
+ const delta=(p.slot%5)*7;
+ if(!delta)return y;
+ let cache=lanePaths.get(path);
+ if(!cache){cache=new Map();lanePaths.set(path,cache)}
+ const rev=map.busGroundRevision?.()??0,key=index+':'+delta+':'+rev;
+ let runs=cache.get(key);
+ if(!runs){
+  const tile=tileAt(map,gardenStation.i,gardenStation.j);
+  const bounds=tile.stops['metro-'+tile.key];
+  const walkable=(u,v)=>map.at(u,v)===tile&&!blocker('street',u,v,map,true)&&
+   pedestrianRoadPlace(tile,u,v)===null;
+  runs=[];
+  if(bounds&&tile.avenue?.station?.name===gardenStation.name){
+   const side=y<tile.y+360?-1:1;
+   const west=Math.max(Math.min(x,end),tile.x+22),east=Math.min(Math.max(x,end),tile.x+818);
+   let start=null;
+   // Prove the full strip between the old and shifted track. Every band
+   // fades in and out, so no jump at doors, obstructions or a route corner.
+   for(let u=west;u<=east;u+=2){
+    let clear=true;
+    for(let d=0;d<=delta&&clear;d+=1)clear=walkable(u,y+side*d);
+    if(clear&&start===null)start=u;
+    if((!clear||u+2>east)&&start!==null){
+     const stop=clear?u:u-2;
+     if(stop-start>=34)runs.push({start,stop,side});
+     start=null
+    }
+   }
+  }
+  bounded(cache,key,runs,64)
+ }
+ for(const {start,stop,side} of runs)if(nowX>start&&nowX<stop){
+  const q=Math.min(1,(nowX-start)/18,(stop-nowX)/18);
+  return y+side*delta*q*q*(3-2*q)
+ }
+ return y
+}
+function walk(map,a,b,f,seed,verified=null,person=null){
+ const path=verified??sidewalk(map,a,b);
+ const {pts,lengths,total}=path;
  if(!total)return {x:a[0],y:a[1],step:0,dir:1};
  // Keep appointment and door times identical, but vary pace along a
  // shared route. Neighbors leaving a shift no longer march in lockstep.
@@ -95,6 +141,7 @@ function walk(map,a,b,f,seed,verified=null){
  const [x,y]=pts[lo-1],dx=pts[lo][0]-x,dy=pts[lo][1]-y;
  const k=(d-lengths[lo-1])/(lengths[lo]-lengths[lo-1]||1);
  let u=x+dx*k,v=y+dy*k;
+ if(!verified&&dy===0)v=gardenLane(map,path,lo,x,pts[lo][0],y,u,person);
  if(!verified&&Math.abs(dy)>65&&Math.abs(dx)<2){
   const side=(seed%5-2)*6;
   const offset=side*Math.sin(Math.PI*k);
@@ -311,7 +358,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip,p)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
