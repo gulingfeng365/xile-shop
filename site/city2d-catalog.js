@@ -156,12 +156,20 @@ const shapes={
  coach:[-.92,.94,-.87,.79,6],tour:[-.94,.91,-.88,.83,5],panel:[-.92,.79,-.85,.54,3],
  freight:[.24,.88,.28,.74,1],heavy:[.32,.91,.35,.78,1],tractor:[-.42,.27,-.35,.2,1]
 };
+// Full-scale dimensions, at 24 map units/metre. Route and owned vehicles
+// share one set of bodies; the renderer and parking checks use half-extents.
+export const busBodies={'公交':[240,60,72],'大巴':[264,60,84]};
+const roadBodies={city:busBodies['公交'],coach:busBodies['大巴'],
+ container:[216,60,89],timber:[204,60,78],crane:[210,60,80]};
+const familyWidths={bus:60,coach:60,school:56,tour:52,minibus:48,heavy:58,freight:48};
 export const catalog=Object.create(null),extended=[];
 for(const [g,[group,list]] of series.entries())for(const row of list.trim().split('\n')){
  const [id,name,body,L,W,Z,S,C,K,kit,retail]=row.split(' ');
  const [length,height]=({bus:[204,59],coach:[226,67],school:[182,61],tour:[196,56],
   minibus:[144,51],heavy:[164,58],freight:[140,51],panel:[109,46]})[body]||[0,0];
- const [l,w,z,seats,boxes,top]=[(length?length+(+L-120)*.7:+L)/2,+W/2,height?height+(+Z-48)*.5:+Z,+S,+C,+K];
+ const [fullLength,fullWidth,z]=roadBodies[id]??[
+  length?length+(+L-120)*.7:+L,familyWidths[body]??+W,height?height+(+Z-48)*.5:+Z];
+ const [l,w,seats,boxes,top]=[fullLength/2,fullWidth/2,+S,+C,+K];
  const [a,b,lo,hi,panels]=shapes[body],platform=['heavy','freight','pickup','crew'].includes(body);
  const r=body==='tractor'?10:body==='heavy'||g===3?9:l>49?8:6+Math.floor(l/21);
  const h=platform?21:Math.round(z*.53);

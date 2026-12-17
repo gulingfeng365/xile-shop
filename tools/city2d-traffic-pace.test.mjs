@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {flows,junctionTraffic} from '../site/city2d-traffic.js';
+import {kmh,expressTrafficPace} from '../site/city2d-grid.js';
+import {laneMotion} from '../site/city2d-boulevard.js';
+import {signalPhase} from '../site/city2d-streets.js';
+import {instruction} from '../site/city2d-junction.js';
+import {createTrafficClock} from '../site/city2d-traffic-clock.js';
+
+const tile={x:840,y:0,dy:160,lake:false};
+const dt=50;
+const speeds=(get,start=0,end=10000)=>{
+ const out=[];
+ let prev=[];
+ for(let t=start;t<=end;t+=dt){
+  const cars=get(t);
+  for(const v of cars){
+   const p=prev.find(p=>p.route===v.route);
+   if(p)out.push({v,t,km:kmh(Math.hypot(v.x-p.x,v.y-p.y)*1000/dt)});
+  }
+  prev=cars;
+ }
+ return out;
+};
+test('NPC road travel progresses at neighbourhood speeds on one shared running clock',()=>{
+ const clock=createTrafficClock();
+ clock.observe({worldMs:0,paused:false},0);
+ const local=speeds(t=>flows(tile,clock.phase(t)));
+ const ordinary=local.filter(p=>!p.v.axis&&!p.v.bus);
+ assert.ok(ordinary.length>100);
+ assert.ok(ordinary.some(p=>p.km>26));
+ assert.ok(ordinary.some(p=>p.km===0&&p.v.brake));
+ const bus=speeds(t=>flows({...tile,x:0},clock.phase(t))).filter(p=>p.v.bus);
+ assert.ok(bus.some(p=>p.km===0&&p.v.stopped));
+ assert.ok(Math.max(...bus.map(p=>p.km))<55);
+ clock.observe({worldMs:50000,paused:true},200);
+ assert.deepEqual(flows(tile,clock.phase(5000)),flows(tile,clock.phase(9000)));
+});
+test('the arterial has both red stops and flowing traffic; screen and traffic law use same authority',()=>{
+ const road={...tile,avenue:{j:1,n:2,city:0,edge:0,tram:false}};
+ const samples=speeds(t=>flows(road,t));
+ assert.ok(samples.some(({v,km,t})=>km<.001&&v.brake&&signalPhase(t)[0]===0));
+ assert.ok(samples.some(({v,km,t})=>!v.brake&&km>26&&signalPhase(t)[0]===2));
+ for(let t=0;t<=10000;t+=dt){
+  const actual=instruction({key:'site'},t*50);
+  assert.deepEqual(actual.lights,signalPhase(t));
+ }
+ assert.equal(expressTrafficPace,2.4);
+});
+test('manual red holds the queued car before the crossing, green releases without crawling',()=>{
+ const car={shape:'sedan',route:'car',x:-188,y:36,angle:0,axis:0,d:1};
+ const q=junctionTraffic(),node={key:'road',x:0,y:0,bars:[100,100],widths:[50,50]};
+ const run=(ms,green)=>q([car],new Map([[node,{node,mode:'手动',lights:[green?2:0,0]}]]),ms)[0];
+ for(let t=0;t<=1200;t+=dt)assert.ok(run(t,false).x<=-164);
+ let previous=run(1250,true).x,top=0;
+ for(let t=1300;t<=2350;t+=dt){
+  const now=run(t,true).x;
+  top=Math.max(top,kmh((now-previous)*1000/dt));previous=now;
+ }
+ assert.ok(top>26);
+});
+
+test('right-of-way timing is unchanged; the moving car crosses the tile seam continuously',()=>{
+ for(let lane=0;lane<3;lane++)for(const d of [-1,1]){
+  const centre=-2.5+.12+.19*lane+(d<0?.14:0)+1.25;
+  assert.ok(Math.abs(laneMotion(centre,lane,d).x)<1e-6);
+  assert.equal(signalPhase(centre*1000)[0],2);
+  assert.equal(signalPhase((centre+5)*1000)[1],2);
+  const a=laneMotion(4.999,lane,d),b=laneMotion(5.001,lane,d);
+  assert.equal(b.cycle-a.cycle,1);
+  assert.ok(Math.abs(b.x+840-a.x)<.2);
+ }
+ for(let t=0;t<10000;t+=dt)assert.deepEqual(signalPhase(t),signalPhase(t+10000));
+ const tunnel={...tile,network:{tunnel:true},avenue:{j:1,n:2,city:0,edge:0,tram:false}};
+ const free=speeds(t=>flows(tunnel,t));
+ assert.ok(free.length>100);
+ assert.ok(free.every(p=>Math.abs(p.km-30.24)<1e-7&&!p.v.brake));
+});

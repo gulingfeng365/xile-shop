@@ -1,3 +1,4 @@
+import {expressTrafficPace} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -152,20 +153,22 @@ function amenities(c,tile){
 export function laneMotion(seconds,lane,dir,free=false){
  const cycle=Math.floor((seconds+5)/10),t=seconds-cycle*10;
  const reaction=.12+.19*lane+(dir<0?.14:0);
- const halt=-3.38+.21*lane,go=-2.5+reaction,cross=go+1.93;
+ const halt=-3.38+.21*lane,go=-2.5+reaction,cross=go+1.25;
  const stop=-159-8*lane;
  function segment(a,b,u,v,start,end){
   const f=(t-a)/(b-a),g=1-f;
   return u+(v-u)*f*f*(3-2*f)+(b-a)*f*g*(g*start-f*end)
  }
  const x=free?84*t:t<halt?segment(-5,halt,-420,stop,84,0):t<go?stop:
-  t<cross?segment(go,cross,stop,0,0,113):segment(cross,5,0,420,113,84);
+  t<cross?segment(go,cross,stop,0,0,190):
+  t<cross+1?segment(cross,cross+1,0,158,190,102):segment(cross+1,5,158,420,102,84);
  return {cycle,x,braking:!free&&t>=halt-.48&&t<go,stopped:!free&&t>=halt&&t<go}
 }
 export function corridorFlow(tile,t,vehicle){
  const q=tile.avenue,rows=[];
  for(const d of [-1,1])for(const [k,lane] of (q.tram?[rail.inner,rail.outer]:express.lanes).entries()){
-  const motion=laneMotion(t/1000,k,d,tile.network?.tunnel);
+  const free=!!tile.network?.tunnel;
+  const motion=laneMotion(t*(free?expressTrafficPace:1)/1000,k,d,free);
   const slot=q.n-d*motion.cycle;
   if((slot+4*k+d)%3===0)continue;
   let u=420+motion.x*d;

@@ -9,8 +9,8 @@ test('city bus ground hull stops swept walking even with both endpoints outside'
  assert.deepEqual([box.halfLength,box.halfWidth],transitSize['公交'].slice(0,2).map(n=>n/2));
  assert.equal(hit(bus,380,230,380,310),true);
  assert.equal(hit(bus,380,239,380,250),true);
- assert.equal(hit(bus,380,239,533,239),false);
- assert.equal(hit(bus,493,230,493,310),false);
+ assert.equal(hit(bus,380,229,533,229),false);
+ assert.equal(hit(bus,513,230,513,310),false);
 });
 test('same model dimensions and orientation as the painted car',()=>{
  const car={x:100,y:100,shape:'sedan',angle:Math.PI/2},box=roadVehicleFootprint(car);
@@ -36,4 +36,30 @@ test('traffic response changes the blocker to the rendered queue position',()=>{
  assert.ok((queued.x-vehicle.x)*d< -70);
  assert.equal(hit(queued,queued.x,vehicle.y-60,queued.x,vehicle.y+60),true);
  assert.equal(hit(queued,vehicle.x,vehicle.y-60,vehicle.x,vehicle.y+60),false);
+});
+
+test('route buses and their registered equivalents use the same full-size body, including a coach stop',()=>{
+ for(const [mode,shape,metres] of [['公交','v-city',[10,2.5,3]],['大巴','v-coach',[11,2.5,3.5]]]){
+  const [l,w,,h]=models[shape];
+  assert.deepEqual(transitSize[mode],metres.map(m=>m*24));
+  assert.deepEqual([2*l,2*w,h],transitSize[mode]);
+  const v={x:0,y:0,angle:0};
+  for(const bus of [{...v,bus:true,mode},{...v,bus:true,shape}]){
+   assert.deepEqual(roadVehicleFootprint(bus),roadVehicleFootprint({...v,shape}));
+   assert.equal(hit(bus,l-1,-50,l-1,50),true);
+   assert.equal(hit(bus,l+10,-50,l+10,50),false);
+   const [held]=responseTraffic([bus],[],[{l:0,r:50,t:26,b:40}]);
+   assert.ok(held.brake&&held.x+l<=-14);
+  }
+ }
+});
+test('heavy freight and service vehicles no longer share an SUV-width collision hull',()=>{
+ for(const shape of ['v-container','v-crane','v-timber']){
+  const v={shape,x:0,y:0,angle:0};
+  const box=roadVehicleFootprint(v);
+  assert.ok(box.halfWidth>models.suv[1]&&box.halfWidth*2<72);
+  assert.deepEqual([box.halfLength,box.halfWidth],models[shape].slice(0,2));
+  assert.ok(hit(v,0,45,0,31));
+  assert.equal(hit({...v,shape:'suv'},0,45,0,31),false);
+ }
 });

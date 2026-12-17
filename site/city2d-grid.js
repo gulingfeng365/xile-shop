@@ -7,6 +7,8 @@ export const west=10080,north=national?0:3930,across=national?20829:west,deep=na
 
 export const speed=660,cruiseKmh=99,pixelsPerKm=speed*3600/cruiseKmh;
 export const metre=pixelsPerKm/1000;
+// Free-flow tunnels use the same sampled clock, with a faster road cadence.
+export const expressTrafficPace=2.4;
 export const localLane=3*metre;
 export const kilometres=units=>units/pixelsPerKm;
 export const metresFor=units=>kilometres(units)*1000;

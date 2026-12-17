@@ -1,3 +1,4 @@
+import {streetFixtureBoxes} from './city2d-geometry.js';
 import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
 import {across,north,deep} from './city2d-roam.js';
@@ -20,6 +21,14 @@ const jobs=[
  ['咖啡师','买鲜奶','附近上早班的人爱来我们店里吃早饭。'],
  ['编辑','约稿','我约了作者碰面，要谈街区的故事。'],
  ['画师','去写生','看这片树影，风一吹，画面就变了。']
+];
+// Local tasks describe NPC animation only. They cannot settle a contract,
+// grant an item or complete a player's appointment.
+const frontage=[
+ ['扎花束','给花枝换水'],['核对取餐号','确认送餐地址'],['核对借阅清单','整理还书单'],
+ ['核对人数','给团友指路'],['调试镜头','挑照片'],['清点食材','记采购账'],
+ ['按街区分拣包裹','核对签收单'],['查看叶片','记录树木长势'],['调音','整理乐谱'],
+ ['核对供货单','记下到货时间'],['读来稿','写审稿意见'],['打草稿','整理画稿']
 ];
 export function visitor(id){
  const m=/^walk-(\d{1,2})-(\d{1,5})-(-?\d{1,5})-(\d{1,2})$/.exec(id);
@@ -58,7 +67,7 @@ function plan(tile){
      spans.push([cx-reach,cx+reach])
     }
    }
-   for(const [u,v,w,h] of tile.boxes){
+   for(const [u,v,w,h] of [...streetFixtureBoxes(tile),...(tile.streetLights||[]).map(q=>q.base)]){
     if(y>=v+h+10||y+gap<=v-10)continue;
     spans.push([u-10,u+w+10])
    }
@@ -90,20 +99,29 @@ function sample(lane,now,note,delay){
  const peak=hour>=7&&hour<10||hour>=16&&hour<20||hour>=11.5&&hour<13.5;
  const density=peak?1:hour<5?.13:hour<7||hour>=22?.36:.72;
  if(n>=Math.ceil(count*density)&&!(note?.end>now))return;
- const leg=length/speed+.65;
- const phase=((clock/leg+offset*2)%2+2)%2;
- const east=phase<1,dir=east?1:-1,elapsed=(phase%1)*leg;
- const u=Math.min(1,elapsed*speed/length);
- const distance=length*u+Math.sin(u*Math.PI)*Math.sin(clock*.75+p.seed)*5;
- const atEnd=u===1,paused=note?.until>now;
- const turn=Math.max(0,1-(leg-elapsed)/.65);
- const cross=east?turn:1-turn;
- const feet=y+gap*cross+Math.sin(u*Math.PI)*(p.seed%3-1);
- const dest=names[+east],door=[east?x+length:x,east?y:y+gap];
- const activity=paused?note.label:atEnd?'等人':p.errand;
- return {...p,x:east?x+distance:x+length-distance,y:feet,dir,room:'street',door,entrance:'street',
-  step:atEnd||paused?0:Math.sin(elapsed*10)*2.4,remaining:Math.ceil(leg-elapsed),destination:dest,
-  hobby:paused?note.hobby:undefined,activity,greeting:'我在'+dest+'附近'+activity+'。'}
+ // The lane is a frontage, not the resident's home or actual workplace.
+ // Each visitor handles a specific errand, then returns to the other end.
+ // Couriers make more rounds than a visit for writing or sketching.
+ const rounds=p.job==='快递员'||p.job==='外卖员'?6:p.seed%3+1;
+ const period=1728/rounds;
+ const local=((clock+576)%period+period)%period;
+ const stagger=offset-Math.floor(offset);
+ const out=rounds===1?432+stagger*650:stagger*period*.38;
+ const back=out+(rounds===1?95+p.seed%204:period*(.24+p.seed%21/100));
+ const visiting=local>=out&&local<back;
+ const elapsed=visiting?local-out:local>=back?local-back:local+period-back;
+ const east=visiting===!!(p.seed&1),dir=east?1:-1;
+ // Stagger terminal positions across two rows, staying inside the same
+ // obstacle-checked strip. Return travel starts exactly where arrival ended.
+ const inset=7+Math.floor(n/2)*Math.min(17,(length*.41-7)/Math.max(1,Math.floor(count/2)));
+ const start=x+inset,end=x+length-inset,span=end-start;
+ const u=Math.min(1,elapsed*speed/span),atEnd=u===1,paused=note?.until>now;
+ const feet=y+gap*(n%2),dest=names[+east],door=[east?end:start,feet];
+ const task=frontage[p.seed%jobs.length][+(local>=back)];
+ const activity=paused?note.label:visiting?(atEnd?p.errand:'前往'+dest):atEnd?task:'返程';
+ return {...p,x:east?start+span*u:end-span*u,y:feet,dir,room:'street',door,entrance:'street',
+  step:atEnd||paused?0:Math.sin(elapsed*10)*2.4,remaining:Math.ceil((1-u)*span/speed),destination:dest,
+  hobby:paused?note.hobby:undefined,activity,greeting:atEnd||paused?'我在'+dest+'附近'+activity+'。':visiting?'我去'+dest+'附近'+p.errand+'。':'事情办完了，我正往'+dest+'走。'}
 }
 export function passers(tile,now,notes,delayAt,out){
  for(const lane of plan(tile)){

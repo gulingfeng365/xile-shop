@@ -51,12 +51,13 @@ test('large coach fits verified authored bay geometry but is unavailable without
  assert.deepEqual(pick(world,{city:0,model:coach}),{ok:false,reason:'no-verified-bay'});
  const tile=depot(0);
  // Test-only authored bay. This fixture does not add a bay to gameplay.
- const authored=[{city:0,id:'test-coach',x:tile.x+270,y:tile.y+355,heading:0,length:268,width:56}];
+ const authored=[{city:0,id:'test-coach',x:tile.x+270,y:tile.y+355,heading:0,length:280,width:68}];
  const found=pick(world,{city:0,model:coach},{authored});
  assert.ok(found.ok,JSON.stringify(found));
  assert.equal(found.pickup.source,'authored-depot');
  assert.equal(found.pickup.key,'depot:0:test-coach');
  assert.ok(clearDriveHull(world,models['v-coach'],found.pickup.x,found.pickup.y,found.pickup.heading));
+ assert.equal(pick(world,{city:0,model:coach},{authored:authored.map(p=>({...p,width:56}))}).ok,false);
  const bad=authored.map(p=>({...p,length:160}));
  assert.deepEqual(pick(world,{city:0,model:coach},{authored:bad}),{ok:false,reason:'no-verified-bay'});
 });

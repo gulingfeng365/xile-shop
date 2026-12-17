@@ -146,3 +146,61 @@ test('vehicle-closed corridor gets bounded retries; transport routes never opt i
  guide.start({name:'站台'},'公交',{x:260,y:0},{retryObstructions:true});
  assert.equal(states.at(-1),'blocked');assert.equal(plans,4);
 });
+
+test('national street: an approaching car interrupts a walking route; retry as its rear passes the destination',{skip:process.env.CITY_NATIONAL!=='1'},async()=>{
+ const {region,simulate}=await import('../site/city2d-region.js');
+ const {expand}=await import('../site/city2d-roam.js');
+ const {blocker}=await import('../site/city2d-geometry.js');
+ const {flows,roadVehicleFootprint,pedestrianVehicleBlocked}=await import('../site/city2d-traffic.js');
+ const {findFootPath,nextFootSegment}=await import('../site/city2d-journey-guide.js');
+ const world=region(simulate(0)); expand(world,0,()=>{});
+ const target={x:7843740,y:8347280}, tile=world.at(target.x,target.y);
+ let pos=[target.x,target.y-70],now=0,path;
+ const views=[],attempts=[];
+ const blocked=(a,b,x,y)=>pedestrianVehicleBlocked(flows(tile,now).map(roadVehicleFootprint),a,b,x,y);
+ const plan=()=>{
+  attempts.push(now);
+  const bodies=flows(tile,now).map(roadVehicleFootprint);
+  return path=nextFootSegment({from:pos,target,plan:(x,y)=>findFootPath(pos,[x,y],{
+    width:world.w,maxNodes:3500,cell:10,
+    passable:(u,v)=>!blocker('street',u,v,world,true)&&!bodies.some(b=>{
+      const dx=u-b.x,dy=v-b.y;
+      return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
+    }),
+    edgePassable:(a,b,u,v)=>!blocker('street',(a+u)/2,(b+v)/2,world,true)&&!pedestrianVehicleBlocked(bodies,a,b,u,v)
+  })});
+ };
+ const guide=journeyGuide({
+  atPlatform:()=>Math.hypot(pos[0]-target.x,pos[1]-target.y)<16&&!blocked(...pos,target.x,target.y),
+  canWalk:()=>true,currentPosition:()=>pos,now:()=>now,startWalk:plan,continueWalk:plan,
+  retryWhen:point=>blocked(...pos,point.x,point.y),
+  walkActive:t=>t===path&&!!t?.length,segmentEnded:t=>t===path&&!t?.length,stopWalk:()=>{path=null},setMarker:()=>{},clearMarker:()=>{},publish:s=>views.push(s?.state)
+ });
+ guide.start({name:'银杏路'},'步行',target,{retryObstructions:true});
+ assert.equal(views.at(-1),'walking');assert.deepEqual(path[3],[target.x,target.y-40]);pos=path[3];
+ // Locate the close/open transition in the real signal-paced traffic
+ // phase. Do not encode the old constant-speed pose at 1250 ms.
+ const stemIsBlocked=()=>blocked(...pos,target.x,target.y);
+ while(now<5000&&!stemIsBlocked())now+=25;
+ assert.ok(now<5000,'The approaching lane car never entered the pedestrian crossing');
+ while(now<5000&&stemIsBlocked())now+=25;
+ assert.ok(now<5000,'The same traffic phase never cleared the pedestrian crossing');
+ const intercept=now-1200;
+ now=intercept;
+ assert.ok(now>0&&stemIsBlocked(),'The pedestrian route was not intercepted before retrying');
+ assert.equal(guide.obstruct(path),true);assert.equal(views.at(-1),'waiting');
+ now+=250;guide.tick();assert.equal(path,null);
+ now+=250;guide.tick();assert.equal(views.at(-1),'waiting');
+ now+=250;guide.tick();assert.equal(views.at(-1),'walking');
+ assert.deepEqual(attempts,[0,intercept+250,intercept+500,intercept+750]);assert.deepEqual(path[0],pos);
+ for(let frame=0;frame<24&&views.at(-1)!=='arrived';frame++){
+  if(path?.length){
+   const next=path.shift();
+   assert.ok(Math.hypot(next[0]-pos[0],next[1]-pos[1])<=10);
+   assert.equal(blocked(...pos,...next),false);pos=next;
+  }
+  now+=50;guide.tick();
+ }
+ assert.equal(views.at(-1),'arrived');
+ assert.ok(Math.hypot(pos[0]-target.x,pos[1]-target.y)<16);
+});

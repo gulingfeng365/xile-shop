@@ -1,3 +1,4 @@
+import {pedestrianVehicleBlocked,roadVehicleFootprint} from '../site/city2d-traffic.js';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
@@ -9,20 +10,37 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {sandbox,guest} from '../development/society/preview.mjs';
 import {initializePausedNationalWorld} from '../development/society/fresh-national-world.mjs';
 import {newBlankPlayer} from '../development/society/player-shape.mjs';
+import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
+import {fleet,quoteCar} from '../site/city2d-fleet.js';
+import {region,simulate} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
 
 assert.equal(process.env.CITY_NATIONAL,'1');
 const [, ,bundle,chrome]=process.argv;
 assert.ok(bundle&&chrome,'Pass the built Worker and local Chromium/headless-shell executable');
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
-const env=sandbox(),raw=1802480205842;
-let clockPaused=true;
+const env=sandbox(),raw=1802479753842;
+let pause=true;
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
- WORLD_CLOCK:{fetch:()=>Response.json({worldMs:raw,paused:clockPaused,rate:clockPaused?0:50,revision:1})}});
-const a=await guest(env.db);
+ WORLD_CLOCK:{fetch:()=>Response.json({worldMs:raw,paused:pause,rate:pause?0:50,revision:1})}});
+const a=await guest(env.db,100000);
 env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(a.id,JSON.stringify(newBlankPlayer()));
 assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
-
 let origin;
+const api='/api/world/world63/society';
+const ownerHeaders={'X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+a.token};
+const model=fleet.findIndex(q=>q[4]==='compact'),price=quoteCar(model).daily;
+pause=false;
+const leased=await edge.fetch(new Request('http://127.0.0.1'+api,{method:'POST',headers:{...ownerHeaders,Origin:'http://127.0.0.1'},body:JSON.stringify({type:'rentCar',city:0,model,price,request:'browser-registered-vehicle'})}),env);
+assert.equal(leased.status,200,await leased.clone().text());
+pause=true;
+const view=await(await edge.fetch(new Request('http://127.0.0.1'+api,{headers:ownerHeaders}),env)).json();
+assert.equal(view.me.caravan.model,model);
+assert.match(view.visualReturnScope,/^[a-f0-9]{64}$/);
+const world=region(simulate(0));expand(world,0,()=>{});
+const found=chooseRegisteredDepotBay(world,{city:0,model});
+assert.equal(found?.pickup?.source,'freight-apron');
+const spot=found.pickup;
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,origin);
@@ -66,8 +84,14 @@ try{
  const getMap=()=>evalIn("document.querySelector('#game')?.dataset.x?{x:+game.dataset.x,y:+game.dataset.y,passenger:game.dataset.passenger,clock:document.querySelector('#society output').textContent,guide:document.querySelector('#walkingJourney:not([hidden]) span')?.textContent,bearing:document.querySelector('#bearing:not([hidden])')?.textContent,notice:document.querySelector('#status')?.textContent}:null");
  const initial=await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'});
  assert.ok(initial.success);
+ // Seed a saved pose west of a legitimately leased car in the isolated database.
+ const key='xile.world63.visual-return.v1:'+view.visualReturnScope;
+ const data={version:1,mode:'national-63',scene:'street',x:spot.x-132,y:spot.y};
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify(data))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
- const home=await until(async()=>{const p=await getMap();return p&&p.clock.includes('世界已暂停')&&p},'Paused view failed '+JSON.stringify(exceptions));
+ const home=await until(async()=>{const p=await getMap();return p&&p.x===data.x&&p.y===data.y&&p.clock.includes('世界已暂停')&&p},'Paused view failed '+JSON.stringify(exceptions));
+ await evalIn("document.querySelector('#vehicle').click();true");
+ await until(async()=> (await getMap())?.bearing?.includes('营运车辆'),'Missing leased compact on foot');
  const target=[home.x+264,home.y];
  const rotate=await evalIn("(()=>{for(let i=0;i<8;i++)document.querySelector('#turnRight').click();for(let i=0;i<10;i++)document.querySelector('#zoomOut').click();return [game.dataset.yaw,game.dataset.zoom]})()");
  assert.equal(rotate[1],'0.68');
@@ -80,15 +104,16 @@ try{
  const guided=await until(async()=>{const p=await getMap();return p?.bearing?.includes('选定地点')&&p},'No short target arrow '+JSON.stringify(await getMap())+JSON.stringify(exceptions));
  assert.match(guided.bearing,/^[→↘↓↙←↖↑↗] 选定地点 · (?:[6-9]|1[01]) m/);
  const points=[];let last=[home.x,home.y];
- const parked={x:7843380,y:8347178,halfWidth:18,halfLength:43};
+ const parked=roadVehicleFootprint({...spot,style:fleet[model][4],angle:spot.heading});
+ assert.ok(pedestrianVehicleBlocked([parked],home.x,home.y,...target),'Direct walk should be obstructed');
  const end=await until(async()=>{
   const p=await getMap();if(!p||p.passenger)return null;
   assert.ok(Math.hypot(p.x-last[0],p.y-last[1])<115,'Unexpected jump along actual short walking route');
   last=[p.x,p.y];points.push(last);
-  assert.ok(Math.abs(p.x-parked.x)>parked.halfWidth+5||Math.abs(p.y-parked.y)>parked.halfLength+5,'Went through parked vehicle');
+  assert.ok(Math.abs(p.x-parked.x)>parked.halfLength+5||Math.abs(p.y-parked.y)>parked.halfWidth+5,'Went through parked vehicle');
   return p.guide?.includes('已到目的地')&&p;
  },'Short map tap did not actually arrive; last '+JSON.stringify(await getMap()),16000);
- assert.ok(points.some(([x,y])=>Math.abs(x-parked.x)<parked.halfWidth+15&&Math.abs(y-home.y)>35),'No around-vehicle detour was observed');
+ assert.ok(points.some(([x,y])=>Math.abs(x-parked.x)<parked.halfLength&&Math.abs(y-home.y)>parked.halfWidth+5),'No around-vehicle detour was observed');
  assert.ok(Math.hypot(end.x-target[0],end.y-target[1])<16);
  assert.deepEqual(exceptions,[]);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);

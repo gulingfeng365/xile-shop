@@ -1,6 +1,6 @@
 import {beamFootprint} from './city2d-vehicle-lights.js';
 import {upright as stand,groundPitch,heightFactor} from './city2d-projection.js';
-import {catalog} from './city2d-catalog.js';
+import {catalog,busBodies} from './city2d-catalog.js';
 import {equipment} from './city2d-coachwork.js';
 // Orthographic coachwork. Length, track and height live in separate axes.
 // Only the ground plane yaws. Z remains vertical at every heading.
@@ -299,7 +299,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
 // Lengths are specified on the horizontal street, heights before projection.
 export const transitSize={
  '高铁':[406,52,56],'航空':[300,226,97],
- '公交':[204,42,58], '大巴':[224,44,65], '有轨电车':[132,46,61],
+ ...busBodies, '有轨电车':[132,46,61],
  '地铁':[344,54,68], '城际':[398,56,71], '渡轮':[168,54,36]
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
@@ -341,12 +341,12 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
   panel(-l+4,l-5,side*w,13,19,rail?color:'#ffdb8d',null);
   for(const a of rail?[16-l,32-l,l-32,l-16]:[27-l,l-31])p.wheel(a,side*(w-1),rail?7:9,0,time/100,true);
   if(p.visibleEnd>.08){
-   const u=end*l;
-   face([[u,-15,22],[u,15,22],[u-4*end,14,h-3],[u-4*end,-14,h-3]],'#396367',ink);
-   stroke([[u-3*end,-13,h-7],[u-3*end,13,h-7]],'#b4dbca',3);
+   const u=end*l,glass=rail?15:w-6;
+   face([[u,-glass,22],[u,glass,22],[u-4*end,glass-1,h-3],[u-4*end,1-glass,h-3]],'#396367',ink);
+   stroke([[u-3*end,2-glass,h-7],[u-3*end,glass-2,h-7]],'#b4dbca',3);
    for(const s of [-1,1]){
    const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
-   stroke([[u,s*9,15],[u,s*14,15]],k,detail.lowBeam||detail.brake?5:4)
+   stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.lowBeam||detail.brake?5:4)
   }
   }
  }

@@ -3,7 +3,7 @@ import {localLane} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
-import {corridorFlow} from './city2d-boulevard.js';
+import {corridorFlow,laneMotion} from './city2d-boulevard.js';
 import {layout,roadCenter} from './city2d-streets.js';
 import {automobile,beams,models,transitSize,transitVehicle} from './city2d-vehicles.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
@@ -26,12 +26,20 @@ export function flows(tile,t,vehicle){
   if(n%2===1&&d<0||n%2===0&&d>0)continue;
   const bus=n===0;
   const f=mod(seconds+.5,1)-.5;
-  let dx=d*f*840,stopped=false;
+  const signal=layout(tile).signal&&!tile.network?.tunnel;
+  const motion=signal&&!bus?laneMotion(t/1000,0,d):null;
+  let dx=d*(motion?.x??f*840),stopped=false;
   if(bus){
    const stop=layout(tile).stop;
-   if(f>0&&f<=.22)dx=(stop-420)*smooth(f/.22);
-   if(f>.22&&f<=.36){dx=stop-420;stopped=true}
-   if(f>.36)dx=stop-420-stop*smooth((f-.36)/.14)
+   // Ease throughout the whole approach/departure. Compressing the old
+   // catch-up sprint after the stop into .14 of a cycle oversped the bus.
+   const eased=(a,b,u,v,start,end)=>{
+    const f1=(f-a)/(b-a),g=1-f1;
+    return u+(v-u)*f1*f1*(3-2*f1)+(b-a)*f1*g*(g*start-f1*end)
+   };
+   if(f<.11)dx=eased(-.5,.11,420,stop-420,-840,0);
+   else if(f<.22){dx=stop-420;stopped=true}
+   else dx=eased(.22,.5,stop-420,-420,0,-840)
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
@@ -46,7 +54,7 @@ export function flows(tile,t,vehicle){
     angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
    }
   }
-  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,...(bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d)),spin:dx/8})
+  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,brake:motion?.braking??false,...(bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d)),spin:dx/8})
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
@@ -54,7 +62,9 @@ export function flows(tile,t,vehicle){
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
   if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
-  const y=streetY(center)+Math.abs(f)*(streetY(center+(f*d>0?1:-1))-streetY(center)),v=y-tile.y;
+  const motion=layout(tile).signal&&!tile.network?.tunnel?laneMotion(t/1000+5,0,d):null;
+  const fraction=motion?motion.x/840:f;
+  const y=streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
   let x=tile.x+420+bendAt(tile,v)-d*localLane/2;
   const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
@@ -63,17 +73,21 @@ export function flows(tile,t,vehicle){
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
    x+=mix*(vehicle.x-x+side*localLane/2)
   }
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,...streetCar(id*59+i*13+d),spin:f*88})
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,brake:motion?.braking??false,...streetCar(id*59+i*13+d),spin:f*88})
   }
  }
  return out
 }
+function busMode(v){
+ return v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交'
+}
 export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
-   if(lowBeam)beams(c,a.x,a.y,a.angle,[transitSize['公交'][0]/2,14],'low');
+   const mode=busMode(a),[length,width]=transitSize[mode];
+   if(lowBeam)beams(c,a.x,a.y,a.angle,[length/2,width/2],'low');
    c.save();c.translate(a.x,a.y);
-   transitVehicle(c,0,0,a.angle,'公交',a.color,a.stopped?0:t,{doors:a.stopped?1:0,lowBeam,brake:a.brake});
+   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{doors:a.stopped?1:0,lowBeam,brake:a.brake});
    if(a.stopped){
     stand(c);
     c.fillStyle='#254635';c.beginPath();c.roundRect(-21,-88,42,19,7);c.fill();
@@ -118,12 +132,12 @@ export function responseTraffic(vehicles,scenes,closures=[]){
  for(const v of vehicles){
   const horizontal=Math.abs(Math.cos(v.angle))>.7;
   const dir=Math.sign(horizontal?Math.cos(v.angle):Math.sin(v.angle));
-  const reach=v.bus?116:78;
+  const hull=roadVehicleFootprint(v),reach=Math.max(78,hull.halfLength+14);
   const x=horizontal?'x':'y',y=horizontal?'y':'x';
   let held;
   for(const box of areas){
    const [left,right,low,high]=horizontal?[box.l,box.r,box.t,box.b]:[box.t,box.b,box.l,box.r];
-   if(v[y]<low-19||v[y]>high+19)continue;
+   if(v[y]<low-hull.halfWidth||v[y]>high+hull.halfWidth)continue;
    const start=dir===1?left:right,end=dir===1?right:left;
    const gap=(start-v[x])*dir;
    if(gap>=reach||(v[x]-end)*dir>=reach)continue;
@@ -131,7 +145,10 @@ export function responseTraffic(vehicles,scenes,closures=[]){
    if(!held||(held[x]-goal)*dir>0)held={...v,[x]:goal,brake:true,stopped:false}
   }
   const q=held||v;
-  if(held&&results.some(p=>Math.abs(p[y]-q[y])<30&&Math.abs(p[x]-q[x])<165))continue;
+  if(held){
+   const clearance={...hull,[x]:q[x],halfLength:hull.halfLength+21};
+   if(results.some(p=>stationaryRoadOverlap(clearance,roadVehicleFootprint(p))))continue
+  }
   results.push(q)
  }
  return results
@@ -166,7 +183,7 @@ export function junctionTraffic(){
     if(lights[axis]===2&&!lanes?.[key].length)continue;
     if(!lanes){lanes=Array.from({length:12},()=>[]);queues.set(node.key,lanes)}
     const lane=lanes[key],last=lane.at(-1);
-    const radius=car.bus?115:64;
+    const radius=Math.max(64,roadVehicleFootprint(car).halfLength+13);
     const stop=last?last.pos-last.radius-radius-21:-bar-4-radius;
     if(dist<stop-32)continue;
     lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
@@ -190,7 +207,7 @@ export function junctionTraffic(){
      let limit=permitted?Infinity:stop;
      if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
      const room=Math.max(0,limit-entry.pos);
-     entry.speed=Math.min(118,entry.speed+150*dt,Math.sqrt(280*room));
+     entry.speed=Math.min(202,entry.speed+300*dt,Math.sqrt(560*room));
      entry.pos+=Math.min(room,dt*entry.speed);
      result.push({...car,[u]:node[u]+d*entry.pos,[v]:node[v]+(axis?-1:1)*d*(car.offset??localLane/2),
       brake:room<35,stopped:false,spin:entry.pos/8});
@@ -209,7 +226,7 @@ export function junctionTraffic(){
 export function roadVehicleFootprint(v){
  const angle=v?.angle??0;
  if(!v||![v.x,v.y,angle].every(Number.isFinite))return null;
- const [length,width]=v.bus?transitSize['公交']:models[v.shape??v.style]||models.sedan;
+ const [length,width]=v.bus?transitSize[busMode(v)]:models[v.shape??v.style]||models.sedan;
  const halfLength=v.bus?length/2:length,halfWidth=v.bus?width/2:width;
  return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
 }

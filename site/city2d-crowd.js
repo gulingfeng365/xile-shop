@@ -38,11 +38,17 @@ function person(key,i,role,x,y,dir,step){
   return {id:key+'-'+i,name:family[n%family.length]+given[Math.floor(n/37)%given.length],
     job,greeting,reply,x,y,dir,step,color:colors[(n>>>5)%colors.length],hat:n%6===0&&role!=='healthcare',hair:(n>>>9)%5,child:role==='education'||role==='classmate',bag:role==='education'||role==='classmate'||n%4===0,nurse:role==='healthcare'};
 }
-// A walk includes a pause at both ends. Use the same clock after a block leaves the viewport.
-function leg(seconds,length,speed){
-  const duration=length/speed,half=duration+2,t=seconds%(2*half);
-  const dir=t<half?1:-1,elapsed=t%half;
-  return [Math.min(duration,elapsed)*speed,dir,elapsed<duration?Math.sin(elapsed*10)*2.4:0]
+// ms on the street clock already has world speed divided out. An outing
+// is a morning departure and an evening return, not a metronome tied to
+// the width of the pavement. Sampling also works on a cold scene load.
+function leg(seconds,length,speed,seed){
+  const day=1728,local=((seconds+576)%day+day)%day;
+  const hash=Math.imul(seed+17,2654435761)>>>0;
+  const out=72*6+hash%356,back=72*15+(hash>>>9)%395;
+  const dir=local>=out&&local<back?1:-1;
+  const elapsed=dir===1?local-out:local>=back?local-back:local+day-back;
+  const distance=Math.min(length,elapsed*speed);
+  return [distance,dir,distance<length?Math.sin(elapsed*10)*2.4:0]
 }
 function staff(lot,night,x,y){
   const p=person(20000+lot.id,night?90:0,lot.use==='education'?'teacher':lot.use,x,y,0,0);
@@ -114,7 +120,8 @@ function pavement(tile,a,b,u,v){
 export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
   if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
-  const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
+  let reserved=0;
+  const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length+reserved,role,x+u,y+v,d,s));
   const walk=(role,a,b,u,v,phase)=>{
     if(tile.place&&!tile.avenue&&(a===u||b===v)){
      const segment=pavement(tile,a,b,u,v);
@@ -122,7 +129,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
      [a,b,u,v]=segment
     }
     const length=Math.hypot(u-a,v-b);
-    const [dist,d,step]=leg(ms/1000+phase+key*3,length,23+(people.length*7)%15);
+    const [dist,d,step]=leg(ms/1000,length,23+(people.length*7)%15,key*31+Math.round(phase*10)+people.length);
     const f=d>0?dist/length:1-dist/length;
     add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
   };
@@ -137,7 +144,8 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
    const road=tile.avenue;
    for(let k=0;k<(road.station?10:5);k++){
     const v=sidewalk(road.tram,k%2?-1:1),u=k%4<2?42:512;
-    walk(k%3?'office':'errand',u,v,u+260,v,k*4)
+    const inset=Math.floor(k/4)*27;
+    walk(k%3?'office':'errand',u+inset,v,u+260-inset,v,k*4)
    }
    add('wait',323,sidewalk(road.tram,-1),1);
    if(road.station)for(const u of [557,680,709])for(const d of [-1,1]){
@@ -172,25 +180,14 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false){
     add('wait',333,638,1);add('stroll',598,270,-1);
     return hour>=21||hour<6?people.slice(0,3):people
   }
-  if(!tile.rural&&!tile.place?.promenade&&hour>=6&&hour<22){
-    const cx=420+(tile.place?.bend||0),cy=dy+280;
-    // Wait on the footway until the perpendicular flow has cleared.
-    const cycle=ms%20000;
-    const cross=(n,offset)=>{
-     const u=(cycle+offset)%20000;
-     const f=Math.min(1,Math.max(0,(u%10000-2700)/3400));
-     const a=(u<10000?f:1-f)*2-1;
-     const coords=n?[cx-62,cy+80,cx+62,cy+80]:[cx-83,cy-57,cx-83,cy+57];
-     const [x0,y0,x1,y1]=tile.place?pavement(tile,...coords)||coords:coords;
-     add(n?'stroll':'errand',x0+(x1-x0)*(a+1)/2,y0+(y1-y0)*(a+1)/2,
-      !n||u<10000?1:-1,Math.abs(a)<1?Math.sin(ms/89)*2.1:0)
-    };
-    cross(0,0);cross(1,5000)
-  }
+  // Crossings are made by actual residents following their itineraries
+  // (fillScene). Do not add two actors reversing at each signal. Keep
+  // the reserved slots so later pedestrians retain their daytime IDs.
+  if(!tile.rural&&!tile.place?.promenade)reserved=2;
   if(tile.place?.area){
     const home=tile.lots[0].address;
     if(!scheduled)for(const [k,p] of locals(home,hour,-1).entries()){
-      const [dist,d,step]=leg(ms/1000+k*4,270,27);
+      const [dist,d,step]=leg(ms/1000,270,27,key*31+k);
       const v=k%4<2?373:522,mid=roadCenter(tile,v);
       const u=k%2?mid+87+(736-mid-87)*(d>0?dist:270-dist)/270:38+(mid-130)*(d>0?dist:270-dist)/270;
       people.push({...p,x:x+u,y:y+v,dir:d,step})
@@ -258,7 +255,7 @@ export function indoorCrowd(lot,ms,hour=9,floor=1){
     if(role==='education')add(role,x+(x<160||x===618?77:-77),y);
     if(role==='residential')break;
   }
-  const [dist,d,step]=leg(ms/1000,288,30);
+  const [dist,d,step]=leg(ms/1000,288,30,lot.id*7+floor);
   add(role,520,d>0?140+dist:428-dist,0,step);
   for(const p of people.slice(1)){p.id='guest-'+floor+'-'+p.id;schoolYear(p,lot)}
   if(floor===3&&lot.sector!=null&&!lot.tower){
@@ -309,7 +306,7 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
    if(q.detained||q.resting||residentLocation(f,q)!==phase)continue;
    const role=q.index%5,job=jobAt(f,role);
    const p=person(41000+q.index,role,'office',0,0,0,0);
-   const [dist,d,step]=leg(clock/1000+role*5.6,80,17+role*2);
+   const [dist,d,step]=leg(clock/1000,80,17+role*2,q.index);
    const delta=d>0?dist:80-dist;
    if(room){
     p.x=phase==='office'?420:[107,266,559,704][role];
