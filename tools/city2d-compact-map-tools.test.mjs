@@ -48,3 +48,43 @@ test('real entry keeps Find and Equipment separate and compact chrome below the 
  }
  assert.match(js,/if\(world63OwnerPlay\)installCompactMapTools/);
 });
+
+test('after closing the real compact pocket entry, recover lost focus without moving map focus',()=>{
+ const view=node(),tools=node(),toggle=node(),inventory=node(),doc=node();
+ const pocket={id:'pocket'},map={id:'game'},search={id:'trip'};
+ doc.body={id:'body'};view.ownerDocument=doc;
+ let visible=true,anotherModal=false,focuses=0;
+ toggle.getClientRects=()=>visible?[{width:44}]:[];
+ toggle.focus=options=>{assert.deepEqual(options,{preventScroll:true});focuses++;doc.activeElement=toggle};
+ doc.querySelector=q=>{assert.equal(q,'dialog:modal');return anotherModal?inventory:null};
+ installCompactMapTools(view,tools,toggle,inventory);
+ const engage=()=>{
+  toggle.fire('click');inventory.open=true;
+  tools.fire('click',{target:{closest:()=>pocket}});
+  assert.equal(toggle.attrs.get('aria-expanded'),'false');
+ };
+ const leave=focus=>{
+  inventory.open=false;doc.activeElement=focus;inventory.fire('close')
+ };
+ engage();leave(doc.body);
+ assert.equal(doc.activeElement,toggle,'native focus cannot fall back to hidden pocket');
+ assert.equal(focuses,1);
+ engage();leave(pocket);
+ assert.equal(doc.activeElement,toggle);
+ engage();leave(search);assert.equal(doc.activeElement,search,'other user focus wins');
+ engage();leave(map);assert.equal(doc.activeElement,map,'do not move map focus');
+ engage();anotherModal=true;leave(doc.body);assert.equal(doc.activeElement,doc.body);
+ anotherModal=false;engage();doc.hidden=true;leave(doc.body);assert.equal(doc.activeElement,doc.body);
+ doc.hidden=false;engage();visible=false;leave(doc.body);assert.equal(doc.activeElement,doc.body);
+ assert.equal(focuses,2);
+ visible=true;leave(doc.body);assert.equal(doc.activeElement,doc.body,'no deferred stale refocus');
+});
+
+test('the official toolbar wires the existing inventory without introducing a second Find entry',async()=>{
+ const read=path=>readFile(new URL('../site/'+path,import.meta.url),'utf8');
+ const [html,app]=await Promise.all([read('open-world.html'),read('city2d.js')]);
+ assert.equal((html.match(/id="trip"/g)??[]).length,1);
+ assert.equal((html.match(/<dialog id="inventory"/g)??[]).length,1);
+ assert.match(app,/installCompactMapTools\(worldViewport,\$\('tools'\),\$\('mapToolsToggle'\),\$\('inventory'\)\)/);
+ assert.match(app,/\$\('mobility'\)\.hidden=world63OwnerPlay/);
+});
