@@ -7,7 +7,7 @@ import {sites,structure,byDoor} from './city2d-development.js';
 import {assignedLandscape} from './city2d-landscape.js';
 import {countryside,urbanFootprint,project} from './city2d-nation.js';
 import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
-import {expansion,regionStyle,reserveAt} from './city2d-cities.js';
+import {capitals,expansion,regionStyle,reserveAt} from './city2d-cities.js';
 import {schoolSites} from './city2d-schools.js';
 import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
 import {planRoads,prepareRoad} from './city2d-network.js';
@@ -70,7 +70,10 @@ const uses=['residential','retail','civic','office','education','residential','h
 const neighborhoods=new Map();
 layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
  const bend=city>=3?Math.round(18*Math.sin(city+n)):[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-46],[-56,42,56,40,-38,-56]][city][n];
- neighborhoods.set(i+','+j,{city,n,bend,pond:national&&city===2&&n===5,cover:national?(n+city)%4:undefined})
+ // Keep the original named Cloud Port basin. A regional dockyard
+ // theme elsewhere is not a verified water feature or navigation stop.
+ const portBasin=national&&city===1&&i===capitals[1].i&&j===capitals[1].j;
+ neighborhoods.set(i+','+j,{city,n,bend,pond:national&&city===2&&n===5,portBasin,cover:national?(n+city)%4:undefined})
 }));
 import {pairs} from './city2d-rail-land.js';
 const relocation=new Map();

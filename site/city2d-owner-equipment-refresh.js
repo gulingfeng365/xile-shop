@@ -22,21 +22,29 @@ export function createOwnerEquipmentRead({ready,read}){
  return {request,pump};
 }
 
-// Volatile only. Losing a lease temporarily disables effects without unsetting
-// the owner's intent. An authoritative denial clears it permanently for the page.
-export function createOwnerEquipmentLease({now,hidden,leaseMs=45000}){
+// Store only a per-tab preference bound to an opaque character scope.
+// Losing a lease disables effects; only a new authorized response can
+// re-enable the preference. An authoritative denial deletes the preference.
+const ownerWalkPreference='xile.world63.super-walk.intent.v1';
+export function createOwnerEquipmentLease({now,hidden,leaseMs=45000,storage=()=>null}){
  let epoch=0,scope=null,generation=null,wanted=false,until=0;
+ const record=()=>{try{return storage()?.getItem(ownerWalkPreference)??null}catch{return null}};
+ const save=value=>{try{
+  const store=storage();
+  if(value)store?.setItem(ownerWalkPreference,value);
+  else store?.removeItem(ownerWalkPreference)
+ }catch{/* Storage blocked: equipment still works for this page. */}};
  const suspend=()=>{epoch++;until=0};
- const revoke=()=>{suspend();scope=null;generation=null;wanted=false};
+ const revoke=()=>{suspend();scope=null;generation=null;wanted=false;save(null)};
  const valid=()=>!hidden()&&scope!==null&&now()<until;
  return {
   epoch:()=>epoch,suspend,revoke,valid,
   intended:()=>wanted,
   equipped:()=>wanted&&valid(),
   set(value,expected=scope){
-   if(value===false){wanted=false;return true}
+   if(value===false){wanted=false;save(null);return true}
    if(!valid()||expected!==scope)return false;
-   wanted=true;return true
+   wanted=true;save(scope);return true
   },
   scope:()=>scope,
   identity(me,paused){
@@ -49,7 +57,11 @@ export function createOwnerEquipmentLease({now,hidden,leaseMs=45000}){
       result.paused!==false||me.incident||me.suspended||!result.ownerEquipment?.includes('super-walk')){
     revoke();return false
    }
-   if(next!==scope||(me.generation??1)!==generation)wanted=false;
+   if(next!==scope||life!==generation){
+    // The old scope cannot be carried to a different authenticated life.
+    wanted=scope===null&&record()===next;
+    if(!wanted)save(null)
+   }
    scope=next;generation=life;until=now()+leaseMs;return true
   }
  };

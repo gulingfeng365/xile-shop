@@ -612,7 +612,7 @@ function townGround(block){
     for(const x of [44,771])for(const y of [319,596]){
       o(x,y,24,12,shadow);o(x,y-5,24,12,cream);o(x,y-7,20,9,'#68aeaa');o(x,y-14,5,10,'#b4e1d9')
     }
-  }else if(city===1){
+  }else if(city===1&&block.portBasin){
     r(525,531,316,158,'#a67d53',12);r(531,537,312,146,'#65a9ad',8);
     for(let i=0;i<45;i++)r(539+rand()*278,544+rand()*130,14,2,'#a3d7cd');
     for(const x of [548,758])for(let y=535;y<611;y+=11)r(x,y,53,10,'#dcac69',2);

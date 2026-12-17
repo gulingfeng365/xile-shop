@@ -46,3 +46,25 @@ test('signed legacy character omits generation and matches canonical life 1 only
  gear.identity({generation:2},false);assert.equal(gear.equipped(),false);
  for(const generation of [0,-1,'1',1.1])assert.equal(h.refresh({...active,me:{generation}}),false);
 });
+test('same-tab refresh keeps only intent, never authorization; old responses and user changes cannot restore it',()=>{
+ const m=new Map(),storage=()=>({getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
+ let hidden=false,now=1;
+ const boot=()=>createOwnerEquipmentLease({now:()=>now,hidden:()=>hidden,storage});
+ let gear=boot(),observe=(result=active)=>gear.observe(result,gear.epoch());
+ observe();gear.set(true);assert.equal(m.size,1);
+ assert.deepEqual([...m.values()],[active.visualReturnScope]);
+ gear=boot();assert.equal(gear.valid(),false);assert.equal(gear.equipped(),false);
+ hidden=true;assert.equal(observe(),false);
+ assert.equal(m.size,1);hidden=false;
+ const stale=gear.epoch();gear.suspend();assert.equal(gear.observe(active,stale),false);
+ observe();assert.equal(gear.equipped(),true);
+ now+=60000;gear.suspend();assert.equal(gear.equipped(),false);assert.equal(m.size,1);
+ observe();assert.equal(gear.equipped(),true);
+ gear=boot();observe({...active,visualReturnScope:'b'.repeat(64),me:{generation:2}});
+ assert.equal(gear.equipped(),false);assert.equal(m.size,0);
+ observe();gear.set(true);gear=boot();gear.revoke();assert.equal(m.size,0);
+ observe();assert.equal(gear.equipped(),false);
+ gear.set(true);observe({...active,paused:true,ownerEquipment:undefined});assert.equal(m.size,0);
+ observe();assert.equal(gear.equipped(),false);
+ gear.set(true);gear.set(false);gear=boot();observe();assert.equal(gear.equipped(),false);
+});

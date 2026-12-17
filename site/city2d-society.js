@@ -36,7 +36,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
- const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden});
+ const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();

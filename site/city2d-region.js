@@ -135,7 +135,10 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
     }
     block.trees=block.trees.filter(([x,y])=>(Math.abs(x-420-bend)>74||placeInfo.promenade&&[156,226,572,647].includes(y))&&
       !(city===1&&x>470&&y>480)&&!(pond&&x<380&&y>480));
-    if(city===1)block.boxes.push([spine?585:525,530,spine?255:315,158]);
+    if(national?placeInfo.portBasin===true:city===1){
+      block.portBasin=true;
+      block.boxes.push([spine?585:525,530,spine?255:315,158]);
+    }
     if(pond){
       block.water=spine?[135,607,124,81]:[168,607,139,81];
       place('pond-'+key,176,706,'荷塘','湖边钓鱼',[75,580,200,90]);
