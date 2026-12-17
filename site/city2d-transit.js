@@ -1,7 +1,8 @@
 import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
-import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run,metro2BoundPassenger,metro2PassengerView} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
+import {readPublicClock} from './city2d-world-calendar.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
 import {aircraft,confirmedFlight,flightPlan,pilot} from './city2d-aviation.js';
@@ -337,7 +338,7 @@ export function railJourneyHud(world){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,metroRead,metroState,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -429,7 +430,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    else vehicleScene(screen,t,mode,color,style);
    if(clockReady())update?.(clock())
   }
-  frame=requestAnimationFrame(tick)
+  frame=requestAnimationFrame(tick);
+  return ()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(tick)}
  }
  function reset(title){
   bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip||formalVehicles;
@@ -690,7 +692,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   })
  }
  function ride({through=false,resumed=false}={}){
-  const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
+  const leg=trip[0],{line}=leg,metroBooking=verifiedMetro2.get(leg),metroRide=metroBooking?.auth,verified=verifiedRail.get(leg);
   const railTrip=verified?.me?.railJourney;
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
      (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))||
@@ -706,6 +708,31 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';
   let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
+  const metroView=packet=>metro2PassengerView(metroRide,metroBooking?.scope,packet,readPublicClock);
+  let metroHeld=false,metroReadBusy=false,metroNextRead=0,metroRetry=null,wakeMetro;
+  const metroLifecycle=()=>{
+   metroHeld=true;metroNextRead=0;
+   if(!document.hidden)recoverMetro();
+  };
+  const metroPageShow=e=>{if(e.persisted)metroLifecycle()};
+  if(metroRide){
+   document.addEventListener('visibilitychange',metroLifecycle);
+   window.addEventListener('pageshow',metroPageShow)
+  }
+  async function recoverMetro(){
+   if(trip?.[0]!==leg||metroReadBusy||document.hidden||performance.now()<metroNextRead||!metroRead)return;
+   metroReadBusy=true;metroNextRead=performance.now()+900;
+   try{
+    const fresh=await metroRead();
+    if(trip?.[0]===leg&&!document.hidden&&metroView(fresh)){
+     metroHeld=false;clearTimeout(metroRetry);wakeMetro?.();
+    }
+   }catch{/* Keep last verified view until a genuine read works. */}
+   finally{
+    metroReadBusy=false;
+    if(trip?.[0]===leg&&metroHeld&&!document.hidden){clearTimeout(metroRetry);metroRetry=setTimeout(recoverMetro,1100)}
+   }
+  }
   const paintRailPosition=()=>{
    if(!route||railRatio===null)return;
    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
@@ -723,6 +750,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   finderBack(null);
   if(dialog.open)dialog.close();
   const restore=passenger(leg);
+  if(metroRide)game.dataset.metroService=metroRide.id;
   if(!railRide)dock.classList.add('journey');
   if(national&&line.mode==='航空'){
    flightHud=add(world,'div','');flightHud.id='flightHud';
@@ -734,6 +762,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    dock.append(dialog);dialog.classList.add('aboard');dialog.show();
   }
   function leave(){
+   if(metroRide){
+    document.removeEventListener('visibilitychange',metroLifecycle);
+    window.removeEventListener('pageshow',metroPageShow);
+    clearTimeout(metroRetry);delete game.dataset.metroService;delete game.dataset.metroStage;
+   }
    flightHud?.remove();flightHud=null;world.classList.remove('flying');
    dock.classList.remove('journey');
    restore();
@@ -925,8 +958,19 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(finishing)return;
    finishing=true;
    if(metroRide){
-    const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
-    if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
+    // Synchronize before a mutation; a lost arrival reply may already
+    // have settled to history, so a read can finish without another POST.
+    const fresh=await Promise.resolve().then(()=>metroRead?.()).catch(()=>null);
+    const view=metroView(fresh);
+    let arrived=view?.state==='arrived';
+    if(!arrived&&view?.state==='aboard'&&!view.physical.paused&&view.physical.phase>=view.until&&
+       trip?.[0]===leg&&!document.hidden&&!metroHeld&&departureReady()){
+     const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
+     arrived=metroView(result)?.state==='arrived'||metroView(metroState?.())?.state==='arrived';
+    }
+    if(!arrived||document.hidden||metroHeld||metroState?.()?.visualReturnScope!==metroBooking.scope){
+     progress.title='等待同一班次的正式到站确认';setTimeout(()=>{finishing=false},1000);return
+    }
    }
    if(journey){
     await journey;
@@ -972,10 +1016,24 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    });
    interfere.disabled=!!wait
   }
-  draw(line.mode,line.color,null,t=>{
+  wakeMetro=draw(line.mode,line.color,null,t=>{
    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
-   if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
+   if(metroRide){
+    const view=metroView(metroState?.());
+    if(document.hidden||metroHeld||!view){
+     heading.textContent='正在核对原地铁班次';game.dataset.metroStage='reconciling';
+     if(!document.hidden)recoverMetro();
+     return
+    }
+    t=view.physical.paused?view.physical.phase:t;
+    heading.textContent=view.physical.paused?'世界暂停 · '+line.name:
+     t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
+    // When a prior write's reply was lost, leave only on exact history.
+    if(view.state==='arrived'){next();return}
+    game.dataset.metroStage=view.physical.paused?'paused':t<start?'docked':'moving';
+    if(view.physical.paused){progress.value=Math.min(progress.max,Math.max(0,t-start));return}
+   }
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
@@ -1263,15 +1321,16 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    return {error:reply?.error||'未核对到原行程到站回执。'}
   }finally{ordinaryPending=false}
  };
- function enterMetro2(auth,resumed){
-  if(trip||pendingFlight||ordinaryPending||!auth||!metro2Link(auth.from,auth.to)||!Number.isFinite(auth.until)||!Number.isFinite(auth.depart)||
-     auth.until-auth.depart!==metro2Run||!departureReady())return false;
+ function enterMetro2(auth,resumed,packet){
+  const scope=packet?.visualReturnScope,journey=metro2BoundPassenger(auth,packet?.me?.generation);
+  if(trip||pendingFlight||ordinaryPending||!journey||!clockReady()||!resumed&&!departureReady()||
+     metro2PassengerView(journey,scope,packet,readPublicClock)?.state!=='aboard')return false;
   const line={...lines.find(l=>l.name===metro2Name),seconds:metro2Run/50000};
   const leg={line,from:auth.from,to:auth.to};
-  verifiedMetro2.set(leg,auth);
+  verifiedMetro2.set(leg,{auth,scope});
   trip=[leg];ride({resumed});return !!trip
  }
- open.resumeMetro2=(auth,generation)=>auth?.generation===(generation??0)&&enterMetro2(auth,true);
+ open.resumeMetro2=()=>{const packet=metroState?.();return enterMetro2(packet?.me?.metro2Journey,true,packet)};
  open.boardMetro2=async station=>{
   const service=metro2SampleAtMotion(clock());
   if(trip||pendingFlight||ordinaryPending||!metro2||!departureReady()||!service||service.from!==station||!service.docked||service.doors<.8||
@@ -1280,7 +1339,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const auth=reply?.me?.metro2Journey;
   if(!auth||auth.id!==service.id||auth.from!==service.from||auth.to!==service.to)
    return {error:reply?.error||'尚未收到正式乘车确认。'};
-  if(!enterMetro2(auth,false))return {error:'行程已登记，等同步后恢复。'};
+  if(!enterMetro2(auth,false,metroState?.()))return {error:'行程已登记，等同步后恢复。'};
   return {ok:true}
  };
  open.refreshPhysicalServices=()=>{

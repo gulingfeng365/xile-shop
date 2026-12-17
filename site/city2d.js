@@ -4937,6 +4937,11 @@ const openTransit=transport({
   transitGuide?.start(station,mode,point,opts);
  },
  tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
+ metroRead:()=>society?.refreshResidents(),
+ metroState:()=>{
+  const q=society?.tradeSnapshot(),visualReturnScope=society?.visualReturnScope();
+  return q&&{me:q.me,trafficClock:q.trafficClock,paused:q.paused,visualReturnScope};
+ },
  metro2:async action=>{
   for(let n=0;n<30;n++){const pending=society.compete({type:'metro2',...action});if(pending)return pending;await new Promise(r=>setTimeout(r,50))}
   return {error:'同步繁忙，请稍后重试'}
@@ -5054,7 +5059,7 @@ function updateMetro2(){
  }
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
   if(me?.railJourney)openTransit.resumeRail(me);
-  if(!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);
+  if(!passage&&me?.metro2Journey)openTransit.resumeMetro2();
  }
  const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;

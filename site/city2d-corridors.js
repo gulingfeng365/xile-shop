@@ -135,6 +135,35 @@ export function metro2Platform(station,now){
   next:origin?metro2Cycle+state.due-now:state.until-now};
 }
 
+
+// Passenger projection consumes the signed case/read for the same person and
+// service. A browser clock shows progress; it can never settle the arrival.
+export function metro2BoundPassenger(journey,generation){
+ if(!metro2Link(journey?.from,journey?.to)||!Number.isSafeInteger(journey.depart)||
+    !Number.isSafeInteger(journey.until)||journey.until-journey.depart!==metro2Run||
+    !Number.isSafeInteger(journey.generation)||journey.generation<0||journey.generation!==(generation??0)||
+    journey.motionProtocol!=null&&journey.motionProtocol!=='world63-dual-phase-v1')return null;
+ const due=journey.depart-metro2Dwell,s=metro2Sample(due);
+ return s?.due===due&&s.id===journey.id&&s.from===journey.from&&s.to===journey.to&&s.until===journey.until?journey:null;
+}
+export function metro2PassengerView(booking,scope,snapshot,readClock){
+ if(typeof scope!=='string'||!scope||scope!==snapshot?.visualReturnScope||!snapshot?.me)return null;
+ const {me}=snapshot,journey=metro2BoundPassenger(booking,me.generation);
+ const physical=readClock(snapshot.trafficClock);
+ if(!journey||!physical||physical.paused!==snapshot.paused||physical.phase<(journey.depart-metro2Dwell)/50||
+    journey.motionProtocol&&physical.epoch!==journey.motionProtocol)return null;
+ const current=metro2BoundPassenger(me.metro2Journey,me.generation);
+ const until=journey.until/50,depart=journey.depart/50;
+ if(current){
+  if(current.id!==journey.id||current.from!==journey.from||current.to!==journey.to||
+     current.depart!==journey.depart||current.until!==journey.until)return null;
+  return {state:'aboard',physical,depart,until};
+ }
+ if(!me.metro2Journey&&physical.phase>=until&&me.metro2History?.id===journey.id&&me.metro2History.to===journey.to)
+  return {state:'arrived',physical,depart,until};
+ return null;
+}
+
 // Only the existing signed 2-line segment: exterior walking connections
 // on both ends are required; a station name alone is never access proof.
 export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
