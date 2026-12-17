@@ -25,7 +25,7 @@ import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing} from './city2d-waypoint.js';
 import {journeyGuide,nextFootSegment,findFootPath,footGait} from './city2d-journey-guide.js';
-import {clearDriveHull,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
+import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
@@ -81,6 +81,7 @@ import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoi
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
 import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,inspectableRoadVehicle} from './city2d-traffic.js';
+import {createAmbientMotion} from './city2d-ambient-motion.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -707,6 +708,7 @@ $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63Owne
 }else plan(target())};
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance();
+const moveAmbientTraffic=createAmbientMotion();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
 function streetInspection(){
  if(!world63OwnerPlay||!world||indoor()||car||cab||passage||bridgeRide||trainRide||path.length||paused()||blocker('street',x,y,world,true)==='water')return null;
@@ -991,7 +993,8 @@ function update(dt){
     }
     const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
-    const label=(reverse?'R':'D')+'　'+speed+' km/h';
+    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
+    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
@@ -1444,8 +1447,10 @@ function draw(t){
      }
     }
    }
-   const moving=world63OwnerPlay?keepRoadClear(scheduled,
-    [...obstacles,...localBuses.map(localRoadBody).filter(Boolean)],roadTime,localRoadBody,forcedStop):scheduled;
+   const solid=[...obstacles,...localBuses.map(localRoadBody).filter(Boolean)];
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,roadTime,localRoadBody,forcedStop),
+    roadTime,{world,footprint:localRoadBody,solid,
+     isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
    moving.push(...localBuses);
@@ -2978,8 +2983,10 @@ function takeRamp(dt){
  for(let left=throttle*dt;left>0;left-=4){
   const length=Math.min(4,left,plan.length-plan.distance);
   const [u,v]=rampPoint(plan,plan.distance+length);
-  const angle=Math.atan2(v-y,u-x);
-  if(!clearRoad(u,v,angle)){
+  const final=plan.distance+length>=plan.length-1e-7;
+  const angle=final?(plan.vertical?(plan.sx<0?Math.PI:0):plan.sy*Math.PI/2):Math.atan2(v-y,u-x);
+  const clear=world63OwnerPlay?sweptDriveGround({x,y,heading:bodyYaw},{x:u,y:v,heading:angle},clearRoad):clearRoad(u,v,angle);
+  if(!clear){
    throttle=0;resetRamp();tell('前方空间不足，请接管方向。');return
   }
   const contact=carContactAt(u,v,angle);
@@ -2989,8 +2996,7 @@ function takeRamp(dt){
   heading=angle;bodyYaw=angle;
   garage.distance+=Math.hypot(u-x,v-y);wheelRoll+=length;
   x=u;y=v;plan.distance+=length;
-  if(plan.distance>=plan.length-1e-7){
-   heading=bodyYaw=plan.vertical?(plan.sx<0?Math.PI:0):plan.sy*Math.PI/2;
+  if(final){
    throttle=0;resetRamp();clearInput();canvas.dataset.ramp='arrived';
    tell('已并入外侧车道，按新方向继续行驶。');return
   }
@@ -3029,13 +3035,16 @@ function parkAssist(){
 function rollIntoBay(dt){
  const {d,x:to,y:ty,start,distance}=parking;
  const gap=Math.max(0,d*(to-x)),remaining=Math.min(gap,Math.min(240,Math.max(18,Math.sqrt(gap)*13))*dt);
- const u=x+remaining*d;
+ const final=gap<=remaining+.001;
+ const u=final?to:x+remaining*d;
  const t=Math.max(0,1-(gap-remaining)/188);
  const cy=ty-d*32;
  const approach=Math.min(1,(distance-gap+remaining)/84);
- const v=start+(cy-start)*approach+(ty-cy)*t*t*(3-2*t);
- const a=gap<2?(d>0?0:Math.PI):Math.atan2(v-y,u-x);
- if(!clearRoad(u,v,a,true)){stopParking();tell('车位入口受阻，请换一个位置。');return}
+ const v=final?ty:start+(cy-start)*approach+(ty-cy)*t*t*(3-2*t);
+ const a=final?(d>0?0:Math.PI):Math.atan2(v-y,u-x);
+ const clear=world63OwnerPlay?sweptDriveGround({x,y,heading:bodyYaw},{x:u,y:v,heading:a},
+  (px,py,angle)=>clearRoad(px,py,angle,true)):clearRoad(u,v,a,true);
+ if(!clear){stopParking();tell('车位入口受阻，请换一个位置。');return}
  const contact=carContactAt(u,v,a);
  if(contact){stopOnVehicleContact(contact);stopParking();return}
  x=u;y=v;bodyYaw=heading=a;wheelTurn=t>.5?-.35:.25;
@@ -3043,8 +3052,7 @@ function rollIntoBay(dt){
  garage.distance+=remaining;wheelRoll+=remaining;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
- if(gap<=remaining+.001){
-  x=to;y=ty;bodyYaw=heading=d>0?0:Math.PI;
+ if(final){
   stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
  }
 }
@@ -3097,7 +3105,10 @@ const stopAdvice=stopPanel($('routeCard'),async op=>{
  if(roadPosting)return;
  stopAdvice();
  if(op==='stay')return;
- if(op==='board'){await postStop(op);return}
+ if(op==='board'){
+  if(world63OwnerPlay){tell('正式车辆请走到实际车门后上车。');return}
+  await postStop(op);return
+ }
  const trip=roadTrip;
  if(!trip)return;
  if(op==='lane'){await postStop(op);return}
@@ -3164,22 +3175,28 @@ function leaveRoad(){
  heading=0
 }
 function pickupGuard(index=garage.selected){
- return {walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>index===garage.selected?clearRoad(u,v,a):
+ return {halfWidth:models[cars[index]?.[4]]?.[1],walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>index===garage.selected?clearRoad(u,v,a):
   !!(world.at(u,v)&&!world.at(u,v).lake&&!world.at(u,v).network?.tunnel&&clearDriveHull(world,models[cars[index]?.[4]],u,v,a))};
 }
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
+function projectRegisteredParking(record){
+ if(!record||!world||drivingRegistered)return null;
+ if(registeredParked?.key!==record.key){
+  const result=chooseRegisteredDepotBay(world,record);
+  if(!result.ok)return null;
+  registeredParked={...record,spot:result.pickup};
+ }
+ return registeredParked
+}
 function markRegisteredPickup(model){
  if(indoor()||car||cab||bridgeRide||passage||cycleRide){tell('请先停稳下车，到街上再查看提车点。');return}
  const record=registeredTitle(model);
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
- if(registeredParked?.key!==record.key){
-  const result=chooseRegisteredDepotBay(world,record);
-  if(!result.ok){tell('该车型暂无可用的正式提车位。');return}
-  registeredParked={...record,spot:result.pickup};
- }
- guideParkedCar(registeredParked.spot,record.model,record.key)
+ const parked=projectRegisteredParking(record);
+ if(!parked){tell('该车型暂无可用的正式提车位。');return}
+ guideParkedCar(parked.spot,record.model,record.key)
 }
 
 function guideParkedCar(p,index=garage.selected,depotKey){
@@ -3203,7 +3220,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    if(freeway(roadTrip)){
     stopAdvice('lane',Math.round(kmh(roadTrip.speed)));return
    }
-   const spot=on&&national&&society?.tradeSnapshot()?.me.roadStop;
+   const spot=on&&!world63OwnerPlay&&national&&society?.tradeSnapshot()?.me.roadStop;
    if(spot&&Math.hypot(spot.x-x,spot.y-y)<1800){stopAdvice('board');return}
   }
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
@@ -3574,7 +3591,8 @@ function guideWalkingDestination(name,u,v){
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
 const transitGuide=world63OwnerPlay?journeyGuide({
- suspended:()=>document.hidden,
+ // An inventory modal pauses local foot inputs, not the owned journey.
+ suspended:()=>document.hidden||$('inventory').open,
  atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<(station.point.exactBusPoint?.15:16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!paused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
@@ -3853,6 +3871,7 @@ function startAutoWalk(point,exactBusPoint=false){
 function updateAutoTrip(){
  if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
+ if($('inventory').open&&['approach','last','resume-connector'].includes(autoTrip.state))return;
  if(autoTrip.state==='resume-connector'){
   // Re-evaluate from the real alighting point. Do not run the next
   // segment while hidden or assume a same-named stop is a safe transfer.
@@ -5055,6 +5074,9 @@ society=connect((target,navigate,source)=>{
   if(indoor()&&!passage?.leg.controls)return;
   world.syncWorks(society?.tradeSnapshot()?.works);
   world.syncSites(development);world.syncFronts(firms);
+  // A title-linked car is already at its verified bay, not created merely
+  // because the player presses the navigation/vehicle control.
+  if(world63OwnerPlay&&!registeredParked&&!drivingRegistered)projectRegisteredParking(registeredTitle());
   if(indoor())return;
   const current=world.at(x,y);
   if(current.changed){

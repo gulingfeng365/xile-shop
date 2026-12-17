@@ -65,3 +65,17 @@ test('persistent wall automatically reroutes when an alternate exists; otherwise
  assert.equal(views.at(-1),'walking');
  assert.ok(token.some(([x,y])=>x>=35&&x<=50&&y>=50));
 });
+
+test('opening inventory preserves an in-flight route and its arrival callback',()=>{
+ let inventoryOpen=false,feet=[10,20],active=null,reached=0,cancels=0;const views=[];
+ const guide=journeyGuide({
+  canWalk:()=>!inventoryOpen,suspended:()=>inventoryOpen,currentPosition:()=>feet,
+  atPlatform:()=>feet[0]===60,startWalk:()=>active=[[10,20],[60,20]],walkActive:p=>p===active,
+  stopWalk:()=>{active=null;cancels++},setMarker:()=>{},clearMarker:()=>{},publish:v=>views.push(v?.state)
+ });
+ guide.start({name:'保留出行'},'步行',{x:60,y:20},{onArrival:()=>reached++});
+ const plan=active;inventoryOpen=true;guide.tick();guide.tick({manual:true});
+ assert.equal(active,plan);assert.equal(cancels,0);assert.equal(views.at(-1),'walking');
+ inventoryOpen=false;guide.tick();assert.equal(active,plan);
+ feet=[60,20];guide.tick();assert.equal(reached,1)
+});

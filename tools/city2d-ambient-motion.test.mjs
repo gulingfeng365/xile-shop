@@ -1,0 +1,81 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
+import {roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
+const shape='compact',footprint=roadVehicleFootprint;
+const make=(route,x,y,angle=0)=>({shape,route,x,y,angle,spin:0});
+const noOverlap=actors=>{
+ for(let a=0;a<actors.length;a++)for(let b=a+1;b<actors.length;b++)
+  assert.equal(stationaryRoadOverlap(footprint(actors[a]),footprint(actors[b])),false,JSON.stringify(actors));
+};
+test('ambient crossing is continuous, reciprocal and no two accepted vehicle poses overlap',()=>{
+ const world={},advance=createAmbientMotion();
+ let a=-180,b=-180,prev=null,stops=0,clear=0;
+ for(let now=0;now<=6000;now+=50){
+  const wanted=[make('east',a,0),make('south',0,b,Math.PI/2)];
+  const actors=advance(wanted,now,{world,footprint,isVisible:()=>true});
+  assert.equal(actors.length,2);
+  noOverlap(actors);
+  if(prev)for(const actor of actors){
+   const p=prev.find(q=>q.route===actor.route);
+   assert.ok(Math.hypot(actor.x-p.x,actor.y-p.y)<=13+1e-7);
+   assert.ok(actor.x>=p.x&&actor.y>=p.y);
+  }
+  if(actors.some(q=>q.brake))stops++;
+  if(actors.every(q=>q.x>130||q.y>130))clear++;
+  prev=actors;a+=6.5;b+=6.5;
+ }
+ assert.ok(stops>0);
+ assert.ok(clear>0,'both cars eventually clear after the crossing');
+});
+test('same-lane following waits at bumper distance and a new overlapping nominal actor is not published',()=>{
+ const world={},advance=createAmbientMotion();
+ const front=make('front',175,0),rear=make('rear',0,0),solid=make('parked',270,0);
+ const frame=(t,rearX)=>{
+  const next=advance([front,make('rear',rearX,0),make('not-seen',175,1)],t,{world,footprint,solid:[footprint(solid)]});
+  assert.equal(next.length,2);
+  noOverlap(next.concat(solid));
+  return next.find(q=>q.route==='rear')
+ };
+ frame(0,0);
+ let previous=rear;
+ for(let t=50;t<=1000;t+=50){
+  const p=frame(t,t*.25);
+  assert.ok(p.x>=previous.x);
+  previous=p;
+ }
+ assert.ok(previous.brake);
+ assert.ok(previous.x<175-2*footprint(front).halfLength);
+});
+test('cropped queue targets never pull an already visible actor back or change position during pause',()=>{
+ const world={},run=createAmbientMotion();
+ const args={world,footprint,isVisible:()=>true};
+ const start=run([make('a',180,0)],100,args)[0];
+ assert.equal(start.x,180);
+ const takenBack=run([make('a',120,0)],150,args)[0];
+ assert.equal(takenBack.x,180);
+ assert.equal(takenBack.brake,true);
+ assert.equal(run([make('a',260,0)],150,args)[0].x,180);
+ assert.ok(run([make('a',260,0)],200,args)[0].x<=193);
+});
+test('underpass projections pass independently of surface vehicles and safe motion is not clamped to a fictitious road edge',()=>{
+ const world={},advance=createAmbientMotion();
+ const body=v=>({...footprint(v),level:v.route==='underground'?'underpass':'surface'});
+ const args={world,footprint:body};
+ advance([make('surface',-30,0),make('underground',40,0,Math.PI)],100,args);
+ const both=advance([make('surface',-19,0),make('underground',30,0,Math.PI)],150,args);
+ assert.equal(both.length,2);assert.equal(both.find(v=>v.route==='surface').x,-19);
+ assert.equal(both.find(v=>v.route==='underground').x,30);
+});
+
+import {sweptDriveGround} from '../site/city2d-drive-ground.js';
+test('drive assists check interior swept samples and the real final orientation with no untested settling move',()=>{
+ const p={x:15,y:30,heading:0},q={x:35,y:30,heading:.38};
+ const seen=[];
+ assert.equal(sweptDriveGround(p,q,(x,y,a)=>{seen.push({x,y,a});return true}),true);
+ assert.deepEqual(seen.at(-1),{x:q.x,y:q.y,a:q.heading});
+ assert.equal(sweptDriveGround(p,q,x=>!(x>24&&x<26)),false,'endpoint-clear path hits a narrow mid-sweep prop');
+ assert.equal(sweptDriveGround(p,q,(x,y,a)=>a<.37),false,'target pose itself must be clear');
+ assert.equal(sweptDriveGround(p,{x:180,y:30,heading:0},()=>true),false,'no jump to a distant bay');
+ assert.equal(sweptDriveGround({...p,heading:Math.PI-.02},{...p,heading:-Math.PI+.02},()=>true),true,'yaw wraps by shortest movement');
+});
