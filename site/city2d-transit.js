@@ -66,14 +66,16 @@ for(const {name,i,j,city} of wards){
 // This says nothing about a connection onto a second service.
 export function officialFirstGatedRun(legs){
  const lead=legs?.[0],mode=lead?.line?.mode;
- if(!['高铁','普通铁路','航空','地铁','有轨电车'].includes(mode)||!stops.has(lead.from)||!stops.has(lead.to)||
+ // A mapped XL route has no approved scheduled civilian passenger supply.
+ // The paid charter opens separately at the real airport gate.
+ if(!['高铁','普通铁路','地铁','有轨电车'].includes(mode)||!stops.has(lead.from)||!stops.has(lead.to)||
     !lines.includes(lead.line)||!lead.line.path.includes(lead.from)||!lead.line.path.includes(lead.to))return [];
- if(['高铁','普通铁路','航空'].includes(mode)&&stops.get(lead.from).mode!==(mode==='普通铁路'?'高铁':mode))return [];
+ if(['高铁','普通铁路'].includes(mode)&&stops.get(lead.from).mode!=='高铁')return [];
  if(lead.line.name===metro2Name)return metro2Link(lead.from,lead.to)?[lead]:[];
  const retained=[lead];
  for(const next of legs.slice(1)){
   const previous=retained.at(-1);
-  if(mode==='航空'||transfersAtArrival(previous,next))break;
+  if(transfersAtArrival(previous,next))break;
   retained.push(next);
  }
  return retained;
@@ -116,11 +118,14 @@ export function officialTransitPresentation(legs,serves,liveLegs){
   const to=silverBusStops[1-i],line=lines.find(l=>l.name==='银杏 1 路'),leg={line,from,to};
   return line&&serves(leg)?[leg]:[];
  });
- const itinerary=(legs??[]).map(leg=>({leg,operating:serves(leg)}));
+ const unsupportedAir=(legs??[]).findIndex(l=>l.line?.mode==='航空');
+ const visible=unsupportedAir<0?(legs??[]):legs.slice(0,unsupportedAir);
+ const itinerary=visible.map(leg=>({leg,operating:serves(leg)}));
  const first=itinerary[0]?.operating?itinerary[0].leg:null;
  // The only current adapter can start an individual physical bus leg.
  // A second leg is never auto-connected merely because a station name matches.
- return {operating,itinerary,first,gated:officialFirstGatedRun(legs),wholeTrip:!!first&&itinerary.length===1};
+ return {operating,itinerary,first,gated:officialFirstGatedRun(visible),
+  airUnavailable:unsupportedAir>=0,wholeTrip:!!first&&itinerary.length===1&&unsupportedAir<0};
 }
 // List signed/verified running bus legs only. Check actual pedestrian access
 // from the map character, not the catalogue ID of a generic bus-shaped stop.
@@ -224,6 +229,25 @@ export function itinerary(from,to,network=lines){
  const path=routes.get(u).get(v);
  if(!path)return;
  return [...(a?[{from,to:u,line:a}]:[]),...path,...(b?[{from:v,to,line:b}]:[])]
+}
+// Resolve the existing airport, not a painted aviation connection or a
+// suggested route's origin. The platform and the physical gate must agree.
+export function charterAirportOrigin(station,atGate,atPlatform){
+ if(station?.mode!=='航空'||typeof atGate!=='function'||typeof atPlatform!=='function')return null;
+ const mapped=terminals.find(t=>t.mode==='航空'&&t.name===station.name&&t.city===station.city&&t.i===station.i&&t.j===station.j);
+ return mapped&&atGate(mapped.name)&&atPlatform(mapped,'航空')?mapped:null;
+}
+export function officialCivilCharter(reply,command){
+ const leg=command.model===0&&confirmedFlight(reply,command);
+ if(!leg)return null;
+ const f=reply.me.flight;
+ const at=Number.isSafeInteger(f.dispatchedAt)?f.dispatchedAt:f.until-leg.line.seconds*50000;
+ // The official dispatch and bank debit are committed together. A map edge,
+ // a quote, or a flight object unaccompanied by the matching debit is not
+ // fare evidence for the public gate panel.
+ if(!Number.isSafeInteger(at)||at<0||at>reply.now||!Array.isArray(reply.ledger)||
+   !reply.ledger.some(r=>r.delta===-aircraft[0].fee&&r.world_ms===at))return null;
+ return {...leg,paidCivilCharter:true};
 }
 // Only ground legs can run unattended up to an airport. Air connections
 // always start again from the actual gate at their named terminal.
@@ -385,6 +409,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    });
  }
  function draw(mode,color,style,update,model,controls){
+  screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
@@ -482,7 +507,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    return;
   }
   const first=legList[0].line;
-  draw(first.mode,first.color);
+  if(official&&first.mode==='航空'){cancelAnimationFrame(frame);screen.hidden=true}
+  else draw(first.mode,first.color);
   if(official){
    for(const {leg,operating} of presented.itinerary){
     const {line,from:start,to:end}=leg;
@@ -492,8 +518,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     const row=add(panel,'div',line.mode+' · '+line.name+'　'+start+' → '+end+'　'+text);
     row.dataset.service=operating?'active':'station-gate';row.style.borderColor=line.color;
    }
+   if(presented.airUnavailable)note('普通民航客运尚未开放。只显示可核对的地面接驳；如要申请民用直升机，请本人走到实际机场登机口。');
    if(!presented.first&&!presented.gated.length){
-    note('本站未核实到这段可乘实车。');
+    if(!presented.airUnavailable)note('本站未核实到这段可乘实车。');
     return;
    }
    if(presented.gated.length&&presented.gated.length<legList.length)
@@ -621,12 +648,16 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
  }
  function airService(origin,preferred){
-  const box=add(panel,'div','通航调度 · 从航站楼出发');
+  const box=add(panel,'div',formalVehicles?'民用直升机 · 现场通航调度':'通航调度 · 从航站楼出发');
   const dest=add(box,'select',''),model=add(box,'select','');
   dest.setAttribute('aria-label','通航目的机场');model.setAttribute('aria-label','飞行器');
-  for(const t of terminals.filter(q=>q.mode==='航空'&&q!==origin))add(dest,'option',t.name).value=t.city;
-  if(preferred?.mode==='航空'&&preferred!==origin)dest.value=preferred.city;
-  aircraft.forEach((spec,i)=>add(model,'option',spec.name).value=i);
+  const mapped=terminals.filter(q=>q.mode==='航空'&&q.city!==origin.city&&flightPlan(origin.city,q.city,0));
+  if(!mapped.length){add(box,'p','本站没有已接通的民用直升机目的机场。');return}
+  for(const t of mapped)add(dest,'option',t.name).value=t.city;
+  if(mapped.some(t=>t===preferred))dest.value=preferred.city;
+  const crew=railRecord?.();
+  const showModel=i=>!!aircraft[i]&&(i===0||!formalVehicles||!!crew?.assignment&&crew?.unit?.branch===aircraft[i].branch);
+  aircraft.forEach((spec,i)=>{if(showModel(i))add(model,'option',spec.name).value=i});
   const info=add(box,'p',''),status=add(box,'small','');
   const preview=()=>{
    const spec=aircraft[+model.value],q=flightPlan(origin.city,+dest.value,+model.value);
@@ -642,9 +673,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     status.textContent='请先走到本航站楼登机口，并等待正式时钟连接。';return
    }
    const command={type:'flight',origin:origin.city,destination:+dest.value,model:+model.value};
+   if(!mapped.some(t=>t.city===command.destination)||!showModel(command.model))return;
    pendingFlight=true;go.disabled=true;
    try{
-    const reply=await flight(command),leg=confirmedFlight(reply,command);
+    const reply=await flight(command),leg=formalVehicles&&command.model===0?
+     officialCivilCharter(reply,command):confirmedFlight(reply,command);
     if(!leg){
      status.textContent=reply?.error||'尚未收到起飞确认，请先核对行程，不要重复申请。';
      return
@@ -693,6 +726,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(!railRide)dock.classList.add('journey');
   if(national&&line.mode==='航空'){
    flightHud=add(world,'div','');flightHud.id='flightHud';
+   if(leg.paidCivilCharter)add(flightHud,'p','民用直升机 · 已核对原派发扣款');
    world.classList.add('flying');
    leg.fromCity=stops.get(leg.from).city;leg.toCity=stops.get(leg.to).city;
    game.focus({preventScroll:true})
@@ -1178,6 +1212,17 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   dialog.returnValue='';
   finderBack(onBack);
   if(mode==='shuttle'){dialog.showModal();shuttle(station);return true}
+  if(formalVehicles&&mode==='航空'){
+   const origin=charterAirportOrigin(station,atAirportGate,atTransitStop);
+   boarding=null;cancelAnimationFrame(frame);screen.hidden=true;reset('机场现场服务');
+   if(!dialog.open)dialog.showModal();
+   note('普通民航客运尚未开放。这里不提供航班售票或自动登机。');
+   if(!origin){note('请本人进入实际机场，并走到该机场的登机口。');return true}
+   if(!flight||!departureReady()){note(boardingIssue()||'现场通航调度暂不可用。');return true}
+   draw('航空',aircraft[0].color);
+   airService(origin);
+   return true
+  }
   ({selected,paint}=garage());screen.dataset.working='false';
   const [x,y]=position(),here=nearest(x,y)?.name;
   from=station?.name&&(!enforcePlatforms||atTransitStop(station,mode??station.mode??'公交'))?station.name:here;
