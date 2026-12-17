@@ -269,6 +269,53 @@ export function delayAt(note,now){
  if(!note||now>=note.end)return 0;
  return now<note.until?note.delay-(note.until-now):(note.end-now)/4;
 }
+// A few existing staff can step out to inspect their own public frontage.
+// This is the same person and position source as the on-duty room view,
+// not a visitor lane, exchange, salary event or independent clock.
+const publicFrontageJobs=new Map([[1,0],[3,1],[4,2],[5,3],[7,4],[8,5],[9,6],[10,7],[11,8]]);
+const frontagePlans=new WeakMap(),frontageMs=8*60000,frontagePace=32;
+function frontageWindow(p,f,n,now,delay,phase){
+ if(!national||p.city!==0||phase.index!==1||(p.slot!==0&&p.slot!==4)||
+    n?.index!==p.index||n?.id!==p.id||n.resting||n.detained||n.plan?.rain||
+    (n.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000)||
+    f?.open!==true||f.sealed||f.sites?.length||!publicFrontageJobs.has(f.sector)||p.firm!==f.sector)return null;
+ // Real-duty windows overlap only partly; no noon bakery or city-hall
+ // sketch corridors. Afternoon roles stay on their original shift.
+ const start=((p.slot===0?553:880)+publicFrontageJobs.get(f.sector)*3+(p.seed%2))*60000;
+ const elapsed=mod(now-delay+28800000,day)-start;
+ return elapsed>=0&&elapsed<frontageMs?{elapsed}:null
+}
+function frontagePose(map,p,office,spot){
+ const {i,j,id}=address(p.city,p.firm%12),tile=tileAt(map,i,j);
+ if(!tile||tile.lake||tile.avenue||office.room!==id+':1')return;
+ const lot=tile.lots.find(q=>q.plotId===id);
+ if(!lot||lot.closed||lot.site||lot.sector!==p.firm%12)return;
+ const [x,y]=office.at,doorKey=office.at.join(',');
+ let cache=frontagePlans.get(tile);
+ if(!cache)frontagePlans.set(tile,cache=new Map());
+ if(!cache.has(doorKey)){
+  const mapAtFrontage={top:map.top,w:map.w,h:map.h,at:()=>tile};
+  const legal=(u,v)=>column(u)===i&&row(v)===j&&u>=tile.x+24&&u<=tile.x+816&&v>=tile.y+24&&v<=tile.y+536+(tile.dy||0)&&
+   pedestrianRoadPlace(tile,u,v)===null&&!blocker('street',u,v,mapAtFrontage,true);
+  let route=null;
+  for(const [du,dv] of [[54,0],[-54,0],[0,54],[0,-54],[42,0],[-42,0],[0,42],[0,-42]]){
+   if(!Array.from({length:28},(_,k)=>k/27).every(f=>legal(x+du*f,y+dv*f)))continue;
+   route={du,dv,length:Math.hypot(du,dv),mapAtFrontage};break
+  }
+  cache.set(doorKey,route)
+ }
+ const route=cache.get(doorKey);
+ if(!route)return;
+ const {du,dv,length}=route,oneWay=length/frontagePace*1000,t=spot.elapsed;
+ const standing=t>=oneWay&&t<frontageMs-oneWay;
+ const f=Math.min(1,t/oneWay,(frontageMs-t)/oneWay);
+ const u=x+du*f,v=y+dv*f;
+ // Recheck current feet against a temporary obstacle; a cached sidewalk
+ // never licenses a body through a closed storefront.
+ if(blocker('street',u,v,route.mapAtFrontage,true))return;
+ return {room:'street',x:u,y:v,dir:(Math.sign(du)||1)*(t<frontageMs-oneWay?1:-1),
+  step:standing?0:Math.sin(f*length/4)*2.2,standing}
+}
 function insideStop(p,stop){
  if(stop.room==='street')return {x:stop.at[0],y:stop.at[1],step:0,dir:1};
  const market=stop.room==='shop:1',place=mod(p.seed,market?12:21);
@@ -292,7 +339,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  };
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
- const activity=activityAt(p,k,n,inactive,cover,note,now);
+ let activity=activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
  const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
@@ -330,6 +377,14 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
 
   else pos={room:addressBook.office.room,x:157+p.slot*117,y:297,step:0,dir:1};
  }
+ const inspection=frontageWindow(p,f,n,now,delay,phase);
+ if(inspection){
+  const local=frontagePose(map,p,addressBook.office,inspection);
+  if(local){
+   pos=local;
+   if(!note||note.until<=now)activity=local.standing?'在单位门前巡看':'沿单位门前步行';
+  }
+ }
  if(note?.until>now)pos.step=0;
  const waiting=verified&&pos.room===from.room&&pos.step===0&&(!trip||commuteRatio<0);
  const end=cover?addressBook.office:waiting?from:to;
@@ -337,7 +392,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   delayed:note?.until>now,
   actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
   publicShop:end===addressBook.shop,
-  workplace:end===addressBook.office
+  workplace:end===addressBook.office,frontage:!!inspection&&pos.room==='street'
  }:null;
  return {...p,...pos,...(speech&&{speech}),recent:n?.recent,activity:waiting&&(!note||note.until<=now)?'准备出门':activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
@@ -364,8 +419,9 @@ export function nearbyRoutineReply(map,p,now,companies,changes,observer){
  const steps=Math.max(1,Math.ceil(d/5));
  for(let i=0;i<=steps;i++)
   if(blocker(q.room,observer.x+(q.x-observer.x)*i/steps,observer.y+(q.y-observer.y)*i/steps,map))return null;
- const {publicShop,workplace,actuallyWalking,delayed}=q.speech;
+ const {publicShop,workplace,actuallyWalking,delayed,frontage}=q.speech;
  if(delayed)return '我现在先在这儿待一会儿。';
+ if(frontage)return '我出来看一下单位门口，一会儿就回去。';
  const doorId=q.entrance.split(':')[0],lot=map.venues?.get(doorId);
  // The core supermarket is a permanent legacy storefront. Everything else
  // needs its actual lot. No generic curb or NPC name is a public destination.
@@ -405,8 +461,9 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  const out=[];
  for(const p of people){
   if(room==='street'&&!p.old){
-   const phase=routinePhase(p,now,delayAt(changes[p.id],now));
-   if(phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
+   const f=companies[p.firm],n=f?.crew?.[p.slot],delay=delayAt(changes[p.id],now);
+   const phase=routinePhase(p,now,delay);
+   if(phase.index%2&&phase.index!==3&&n?.coverStart==null&&!frontageWindow(p,f,n,now,delay,phase))continue;
   }
   const q=locate(map,p,now,companies,changes);
   if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
