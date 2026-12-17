@@ -62,7 +62,12 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         elif name == 'city2d-world-transit-panel.html':
-            content = content.replace('data-city2d-transit>', 'data-city2d-transit data-world63-auth-readonly>',1)
+            # Only the authorised owner package can request official booking.
+            # The original transit API still admits writes and owns all data.
+            marker = 'data-world63-owner-transit' if args.world63_owner_rollout else 'data-world63-auth-readonly'
+            if content.count('data-city2d-transit>') != 1:
+                raise ValueError('Four-station panel body marker changed')
+            content = content.replace('data-city2d-transit>', f'data-city2d-transit {marker}>',1)
         if scoped_play:
             content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner1')
             if name == 'open-world.html':

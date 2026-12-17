@@ -530,6 +530,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   if(tab===5){
+   if(world63OwnerPlay&&(!data.account||data.account.deposit===0)){
+    const bank=card(data.account?'原耽银行未存款':'还未开立原耽银行账户',
+     '市集购物使用银行存款。注册奖励在官网钱包，存入银行后可在这里使用。');
+    const bankLink=el(bank,'a','前往原耽银行');
+    bankLink.href='/bank';bankLink.target='_blank';bankLink.rel='noopener noreferrer';
+   }
    const meName=online.alias().slice(0,5);
    const row=card('街坊市集'+(meName?' · 我是 '+meName:''),'附近 '+online.nearby().length+' 人 · 体力 '+(me.energy??70)+' / 100');
    for(const n of online.nearby())el(row,'small',n.name+(n.vehicle?' 正在开车':' 在附近 · '+profileLine(n.avatar)));
