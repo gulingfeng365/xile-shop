@@ -289,3 +289,7 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 15:03 接续 · 买来的水果可以直接吃，也可留做菜
 
 [隔离后继 `0194c57`](https://github.com/gulingfeng365/xile-shop/commit/0194c57b2797d225238d76acbd2c134f38de3ed9) 合入物品子代理 `bf51db3`。实际购买的青梨、苹果、蜜橘或桃子可从原菜篮吃一份，按已有效果至多恢复 5 点、体力 98 只加 2；无货、满体力或非果品时不消耗。吃没有额外账款，不复制物品，不生成营养餐，原烹饪可以继续。全国 SQLite 4/4，写失败不误扣菜篮，关闭重开及重放保持；[触屏真实到摊购买](https://chatgpt.com/library?file_id=libfile_213276e441408191a2405218de31e9f7&account_id=personal)、[消费成功并刷新](https://chatgpt.com/library?file_id=libfile_4d17a2f9090c819183e321a5cda95e7a&account_id=personal)。没改建筑、没部署。
+
+## 15:06 接续 · 游戏里真实原创进入街坊夜校自选阅读
+
+[联合候选 `9d6c268`](https://github.com/gulingfeng365/xile-shop/commit/9d6c2685c69deebf2414ee134de3462cc6920886) 合入文化子代理 `4122d27`。已公开的原创作者亲自授权该版给指定已存在夜校；该期实际做过志愿教师的人亲自选入，直接在原活动卡看正文。不同学校的教师、无关用户或不明示操作均不通过。真实隔离认证用两个项目试跨期；[触屏第三读者](https://chatgpt.com/library?file_id=libfile_5531203802908191915fc5044c51640c&account_id=personal) 在作者授权、桌面教师选入前看不到，之后在原活动页正常读。作者撤授权只撤夜校用途，撤原版也停止展示；未影响已存在一般阅览、余额、学分和活动评分。不生成自动公告或公开账号。未改建筑、未部署。
