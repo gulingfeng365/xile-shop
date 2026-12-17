@@ -20,7 +20,7 @@ import {apricotBus,apricotBusAt,apricotSixSurvey,resolveSurveyedBusCurb,
 import {federalAvenueBus} from './city2d-federal-bus.js';
 import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry} from './city2d-xuelin-bus.js';
-import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle,registeredParkedLocations} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -4098,8 +4098,8 @@ const busBoard=button('上车',()=>enterSilverBus());
 const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
 const busLastWalk=button('查找剩余步行路线',()=>{
  if(autoTrip?.state!=='paused-at-stop')return;
- autoTrip.state='last';busHud.hidden=true;busLastWalk.hidden=true;
- startAutoWalk(autoTrip.destination);
+ autoTrip.state='resume-connector';busLastWalk.hidden=true;
+ busCaption.textContent='正在重新核对本站实际步行路线。';
 });busLastWalk.hidden=true;
 busHud.append(busCaption,busBoard,busLastWalk,busCancel);
 worldViewport.append(busHud);
@@ -4262,22 +4262,15 @@ function updateSilverBus(confirmedPhase=null){
    const p=proof??transitPlatformPoint(transportStops.get(silverRide.to),'公交');
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
-   tell('已到 '+silverRide.to+'，已从站边下车。');
+   const stopName=silverRide.to;
+   tell('已到 '+stopName+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
    if(autoTrip?.state==='ride'){
-    if(autoTrip.partial&&autoTrip.index+1>=autoTrip.legs.length){
-     autoTrip.state='paused-at-stop';
-     const remaining=Math.max(1,Math.round(kilometres(Math.hypot(x-autoTrip.destination.x,y-autoTrip.destination.y))*1000));
-     busHud.hidden=false;busCancel.hidden=false;
-     busLastWalk.hidden=!autoTrip.walkCandidate;
-     const text='公共交通已到最后一站 · 离 '+autoTrip.destination.name+' 约 '+remaining+' 米（直线）';
-     label(autoTrip.walkCandidate?text+'，可查步行路线。':text+'，未确认可走的步行路线。');
-    }else{
-     autoTrip.index++;
-     autoTrip.state='resume-connector';
-    }
+    autoTrip.actualAlight={name:stopName,x,y};
+    autoTrip.index++;
+    autoTrip.state='resume-connector';
    }
    rememberStreetView(true);return;
   }
@@ -4377,15 +4370,31 @@ function updateAutoTrip(){
  if(autoTrip.state==='resume-connector'){
   // Re-evaluate from the real alighting point. Do not run the next
   // segment while hidden or assume a same-named stop is a safe transfer.
-  if(document.hidden||!canPlanAtFeet())return;
+  const currentScope=society?.visualReturnScope();
+  const identity=busSeatScope(autoTrip.scope,currentScope,society?.sessionRejected());
+  if(identity==='changed'){cancelAutoTrip();tell('当前角色已变化，未恢复旧换乘。');return}
+  if(identity!=='same'||society?.roadClockPaused()!==false||!canPlanAtFeet())return;
   const next=autoTrip.legs[autoTrip.index];
-  const connector=verifyBusConnector(next,{x,y},autoTrip.destination,{
-   floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),walk:walkingStationDistance,serves:silverService.serves,
-   maxTransfer:campusFederalWalkLimit(next?.from,750),verifiedLongWalking:!next&&autoTrip.longEgress?newLongWalkingBudget():null
+  const continuation=verifyBusContinuation(autoTrip,{x,y},{
+   currentScope,floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),walk:walkingStationDistance,
+   serves:silverService.serves,maxTransfer:campusFederalWalkLimit(next?.from,750),
+   verifiedLongWalking:!next&&(autoTrip.longEgress||autoTrip.partial)?newLongWalkingBudget():null
   });
-  if(!connector){cancelAutoTrip();tell('已在真实站点下车，此处暂没有可走的换乘或末段路径。');return}
-  autoTrip.leg=next;autoTrip.state=next?'approach':'last';
-  startAutoWalk(connector,!!next);return
+  if(continuation.kind==='invalid'){cancelAutoTrip();tell('未找到本次真实下车点，未继续导航。');return}
+  if(continuation.kind==='hold'){
+   autoTrip.state='paused-at-stop';busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=false;
+   busLastWalk.textContent=next?'重新核对换乘路线':'查找剩余步行路线';
+   const remaining=Math.max(1,Math.round(metresFor(Math.hypot(x-autoTrip.destination.x,y-autoTrip.destination.y))));
+   busCaption.textContent=next?'已在 '+autoTrip.actualAlight.name+' 下车，未确认可走的换乘路线。':
+    '公共交通已到最后一站 · 离 '+autoTrip.destination.name+' 约 '+remaining+' 米（直线），未确认可走的步行路线。';
+   return
+  }
+  busHud.hidden=true;busLastWalk.hidden=true;
+  autoTrip.leg=continuation.next;autoTrip.state=continuation.kind==='transfer'?'approach':'last';
+  if(!startAutoWalk(continuation.point,continuation.kind==='transfer')){
+   cancelAutoTrip();tell('仍在真实站点，未能开始下一段步行。')
+  }
+  return
  }
  if(autoTrip.state==='approach'){
   const station=transportStops.get(autoTrip.leg.from);
@@ -4536,13 +4545,13 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
   if(plan.legs?.length>1){
    const steps=plan.legs.map(l=>'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
-   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），剩余路段不自动通行。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
+   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
   }
   const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
-  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
+  '；到站后重新核对，能走才继续。'+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
  }
  refreshTripPlanning=()=>{
   if(!tripApproval.open||!canPlanAtFeet())return;
@@ -4570,12 +4579,13 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    else guideWalkingDestination(name,px,py);
    return
   }
-  if(!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
+  const scope=society.visualReturnScope();
+  if(!scope||!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
-  autoTrip={state:'approach',origin:fresh.from,destination,partial,longEgress:plan.longEgress,walkCandidate:plan.walkCandidate,index:0,legs,leg:legs[0]};
+  autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0]};
   startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
  };
  if(!tripApproval.open)tripApproval.showModal();
