@@ -1,10 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {FARE_PROPOSALS_ENDPOINT,fareProposalView,mountFareProposal,proposeFare,decideFare} from '../../site/city2d-fare-proposals.js';
 import {FARE_ADMIN_ENDPOINT,editableFareLines,lineFareChange,mountFareAdmin} from '../../site/city2d-fare-admin.js';
 
 const record=(id,extra={})=>({id,name:'公交 '+id,mode:'公交',editable:true,revision:1,fareCoins:1,...extra});
 class Element{
  constructor(tag){this.tag=tag;this.nodes=[];this.value=''}
+ querySelectorAll(){return []}
  get isConnected(){return Boolean(this.parent?.isConnected??this.root)}
  append(...nodes){for(const v of nodes){v.parent=this;this.nodes.push(v)}}
  replaceChildren(...nodes){
@@ -58,4 +60,23 @@ test('an old async reply cannot reveal fares after account/view invalidation',as
  const edit=mountFareAdmin(root(),{active:()=>active,fetcher:()=>waiting});
  active=false;resolve(reply(200,{lines:[record('A')]}));await flush();
  assert.equal(edit.hidden,true);assert.equal(edit.nodes[3].hidden,true);
+});
+
+test('operator proposals are separate, scoped and cannot directly change a live fare',async()=>{
+ const A=record('A',{canPropose:true}), B=record('B',{canApprove:true,revision:2});
+ const pending={id:'p',lineId:'B',fareCoins:4,baseRevision:2,status:'pending',canDecide:true};
+ const view=fareProposalView({lines:[A,B,record('other')],proposals:[pending,{...pending,id:'other',lineId:'other'}]});
+ assert.deepEqual([...view.lines.keys()],['A','B']);assert.deepEqual(view.proposals,[pending]);
+ assert.deepEqual(proposeFare(A,'0','节日公交'),{action:'propose',lineId:'A',fareCoins:0,expectedRevision:1,reason:'节日公交'});
+ assert.equal(proposeFare(B,'4','不可提案'),null);
+ assert.equal(decideFare({...pending,canDecide:false},B,'approve','不可自批'),null);
+ assert.equal(decideFare(pending,{...B,revision:3},'approve','不可对旧版本审批'),null);
+ assert.deepEqual(decideFare(pending,B,'reject','依据不足'),{action:'reject',proposalId:'p',expectedRevision:2,reason:'依据不足'});
+ globalThis.document={createElement:tag=>new Element(tag)};
+ const urls=[];
+ const box=mountFareProposal(root(),{fetcher:async url=>{
+  urls.push(url);return reply(200,{lines:[B],proposals:[pending]})
+ }});
+ await flush();assert.equal(box.hidden,false);assert.deepEqual(urls,[FARE_PROPOSALS_ENDPOINT]);
+ assert.ok(!urls.includes(FARE_ADMIN_ENDPOINT));
 });

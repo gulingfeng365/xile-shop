@@ -23,7 +23,7 @@ import {branches,calls,post} from './city2d-service.js';
 import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
-import {mountFareAdmin} from './city2d-fare-admin.js';
+import {mountFareProposal} from './city2d-fare-proposals.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
@@ -214,7 +214,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(fareHost)body.append(fareHost);
    else{
     const host=fareHost=document.createElement('div');body.append(host);
-    mountFareAdmin(host,{active:()=>fareHost===host&&dialog.open&&tab===2&&!!data?.me});
+    mountFareProposal(host,{active:()=>fareHost===host&&dialog.open&&tab===2&&!!data?.me});
    }
   }else clearFareHost();
   const title=capitals[city].theme;
