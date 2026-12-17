@@ -1,6 +1,7 @@
 import {g102JourneyNeighbor} from './city2d-rail-resume.js';
 import {g102CabinAisle,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {hasOrdinaryRail} from './city2d-hubs.js';
+import {terminalAccessCounter} from './city2d-geometry.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
 import {covered as nationalCuts} from './city2d-national-cover.js';
@@ -100,6 +101,16 @@ export function terminalWayfinding(station,room){
   return Array.isArray(place)&&Number.isFinite(place[0])&&Number.isFinite(place[1])?[{id,name,point:[place[0],place[1]]}]:[]
  });
 }
+export function terminalAccessStatus(station,room,floor,canReach){
+ if(floor!==1||!room?.['terminal-access']||typeof canReach!=='function')return null;
+ const entries=terminalWayfinding(station,room).map(q=>({...q,reachable:canReach(q.point)}));
+ if(!entries.length)return null;
+ return {
+  headline:(station.mode==='航空'?'航站楼 · 国内出发层':'铁路站 · 地面候车层')+'（1F）',
+  entries,
+  limit:'以上只核对本层站厅通道。电梯、无障碍卫生间、检票口以外的站台及车门通行条件未核实。'
+ };
+}
 export function terminalHall(c,station,t,ownerWayfinding=false){
  const air=station.mode==='航空',accent=air?'#277884':'#336494';
  c.save();box(c,0,0,840,560,'#e8d5b3');
@@ -126,7 +137,12 @@ export function terminalHall(c,station,t,ownerWayfinding=false){
    box(c,u,290,39,15,'#c48048',4);box(c,u,290,39,3,'#f5c892',2)
   }
  }
- for(const x of [145,535]){
+ if(ownerWayfinding&&hasTerminalGuide(station)){
+  const [x,y,w,h]=terminalAccessCounter.box;
+  box(c,x,y,w,h,ink,5);box(c,x+2,y+2,w-4,h-11,accent,5);
+  label(c,x+w/2,y+15,'通行问询',15);
+ }
+ for(const x of ownerWayfinding&&hasTerminalGuide(station)?[535]:[145,535]){
   c.save();c.translate(0,-47);
   box(c,x,222,142,21,'#613e2e33',9);box(c,x,198,142,34,ink,4);box(c,x,190,142,32,accent,6);
   label(c,x+71,206,air?'值机服务':'问询服务',15);c.restore()
