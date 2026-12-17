@@ -1,3 +1,4 @@
+import {sceneCondition} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
 import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
@@ -338,7 +339,7 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
-export function act(s,id,a,payout,spot,peers=[]){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null){
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
  const xp=p.xp[p.firm]||0;
@@ -371,7 +372,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  else if(a.type==='counter')message=counterAction(s,p,a,check,log,id,spot);
  else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id);
- else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log);
+ else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
@@ -691,8 +692,9 @@ export function act(s,id,a,payout,spot,peers=[]){
  if(['works','registry','apply','quit','found','enterprise','contract','duty'].includes(a.type))snapshot(s);
  return delta
 }
-function playerView(person){
- const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,offer,...visible}=person;
+function playerView(person,worldMs){
+ const {serverDrive,vitals,swimming,lakeExposure,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,offer,...visible}=person;
+ visible.sceneCondition=sceneCondition(person,worldMs);
  if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
  // The invitation renderer receives only a decision input about this player,
  // not relationship scores, event IDs or the counterpart's private record.
@@ -715,7 +717,7 @@ export function view(s,id,focus){
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>privateListingView(p.offer,k===id,id,s.now));
  const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
  const reunions=reunionAgenda(s,me);
- return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:publicCases(s),...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,...f},i)=>({...f,loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(f),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}

@@ -110,7 +110,7 @@ export function streetResponse(c,s,t,actors,focus,lowBeam=false){
  }
 }
 export function incidentDialog(post,travel,clear){
- let avatar;
+ let avatar,nonlethal=false;
  const dialog=$('incident'),panel=$('incidentChoices'),note=$('incidentNote'),screen=$('incidentArt');
  const c=screen.getContext('2d');
  let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after;
@@ -136,12 +136,12 @@ export function incidentDialog(post,travel,clear){
    set('警车拦停',e.detail+'。车辆已被收回，等待民警处理。');
    if(ready)option(e.detain?'随民警前往警察局':'接受警告，离开现场','finish')
   }else if(e.stage==='warning'){
-   set('乘务员劝阻','干扰公共交通驾驶属于游戏内违法行为。继续争抢可能被拘留，拒绝停车还可能受伤或死亡。');
+   set('乘务员劝阻','干扰公共交通驾驶属于游戏内违法行为。继续争抢可能被拘留，拒绝停车还可能'+(nonlethal?'受伤。':'受伤或死亡。'));
    option('收手，继续乘车','withdraw');option('仍要争抢驾驶权','continue')
   }else if(e.stage==='driving'||e.stage==='lastCall'){
    const final=e.stage==='lastCall';
    set(final?'最后一次停车警告':ready?'警车已到场':'电车控制权已转移',
-     result+(final?'继续拒停可能导致警方开枪、受伤或角色死亡。':'你可以随时停车，配合民警处理。')+(e.aid?' 急救支援已到。':'')+(e.team?' 乘客已得到协助。':''));
+     result+(final?(nonlethal?'继续拒停可能导致受伤或拘留。':'继续拒停可能导致警方开枪、受伤或角色死亡。'):'你可以随时停车，配合民警处理。')+(e.aid?' 急救支援已到。':'')+(e.team?' 乘客已得到协助。':''));
    option('停车配合','stop');
    if(!ready&&!final){
     const power=option(e.powerAt!=null?'牵引中':'牵引加速','power');
@@ -149,6 +149,7 @@ export function incidentDialog(post,travel,clear){
    }
    if(ready)option(final?'确认拒停，承担风险':'拒绝停车','refuse')
   }else if(e.stage==='dead'){
+   if(nonlethal){set(life.name+' · 历史档案','此为之前保留的记录。开发期暂停角色接续，原有身份和财产不变。');return}
    set(life.name+' · 生命结束',e.detail+' 请选择游戏亲属或创建新角色。存款、物品、车辆、住房租约、企业和债务全部保留，个人职位不会继承。');
    for(const [i,h] of life.family.entries())option('由'+h.kin+' '+h.name+' 继承','inherit',()=>({heir:i}));
    const name=document.createElement('input');
@@ -179,7 +180,7 @@ export function incidentDialog(post,travel,clear){
   if(e.stage==='dead'){
    rect(c,0,0,720,268,'#204741');
    text(c,360,116,'第 '+previous.generation+' 代  ·  '+previous.name,cream,29);
-   text(c,360,167,'家人接续，城市仍在运转','#f3c573',20)
+   text(c,360,167,nonlethal?'历史已保留，暂不接续':'家人接续，城市仍在运转','#f3c573',20)
   }else station(c,e,elapsed,avatar);
   frame=requestAnimationFrame(draw)
  }
@@ -192,7 +193,7 @@ export function incidentDialog(post,travel,clear){
    post({type:'challengeRide',city:leg.line.railCity,station,dir:Math.sign(leg.line.path.indexOf(leg.to)-station)})
   },
   observe(data){
-   avatar=data.avatar;
+   avatar=data.avatar;nonlethal=data.worldLifePolicy?.mortality==='disabled';
    const life=data.life;if(!life)return;
    const old=current;previous=life;current=life.report;
    stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;

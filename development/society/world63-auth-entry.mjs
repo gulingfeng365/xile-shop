@@ -1,3 +1,4 @@
+import {world63LifePolicy} from './world63-life-policy.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
 import {national} from '../../site/city2d-grid.js';
@@ -82,6 +83,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
  return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
+  ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
   trafficClock:{worldMs:authority.clock.worldMs,paused:authority.clock.paused},
   ...(visualReturnScope?{visualReturnScope}:{}),
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),

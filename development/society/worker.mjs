@@ -1,3 +1,4 @@
+import {world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
@@ -41,6 +42,7 @@ export async function sample(env){
  return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
 export async function processWorld(env,user=null,command=null,focus){
+ const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
@@ -56,7 +58,9 @@ export async function processWorld(env,user=null,command=null,focus){
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
   if(env[existingWorld63]&&command?.type==='attemptSpecial')throw new RuleError('正式街区须先核实实际车辆；此车型演练只在隔离试玩版开放。');
+  if(lifeRule&&command?.type==='continueLife')throw new RuleError('开发阶段暂停角色死亡与接续，现有历史记录不变。');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
+  const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
    throw new RuleError('当前没有隔离发行服务');
@@ -139,7 +143,7 @@ export async function processWorld(env,user=null,command=null,focus){
        ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
      if(row)archivedAppointment=JSON.parse(row.body);
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers);
+    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule);
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
@@ -149,6 +153,8 @@ export async function processWorld(env,user=null,command=null,focus){
     }
    }
   }
+  if(lifeBefore&&!world63LifeUnchanged(lifeBefore,s))
+   throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
@@ -185,7 +191,7 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,...(env[existingWorld63]?{trafficClock:{worldMs:now,paused}}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...projected,account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:{worldMs:now,paused}}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

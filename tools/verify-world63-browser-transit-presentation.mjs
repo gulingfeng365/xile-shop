@@ -89,11 +89,14 @@ try{
    buttons:Array.from(p.querySelectorAll('button'),e=>e.textContent),width:Math.round(d.getBoundingClientRect().width),viewport:innerWidth}
  })()`);
  assert.match(panel.text,/从 杏花北苑西南站 出发/);
- assert.equal(panel.legs.length,3);assert.deepEqual(panel.status,['planned','planned','planned']);
- assert.match(panel.legs[0],/杏花北苑 6 路.*规划中/);
+ assert.equal(panel.legs.length,3);assert.deepEqual(panel.status,['active','planned','planned']);
+ assert.match(panel.legs[0],/杏花北苑 6 路.*实车运行/);
  assert.match(panel.legs[1],/社区接驳.*规划中/);
  assert.match(panel.legs[2],/喜乐 2 号线.*规划中/);
- assert.ok(!panel.buttons.some(s=>/上车|买票|候车$/.test(s)));
+ assert.ok(!panel.buttons.some(s=>/上车|买票/.test(s)));
+ assert.ok(panel.buttons.includes('回到地图候车'));
+ assert.ok(panel.buttons.some(s=>s.includes('杏花北苑 → 杏花北苑西南站')));
+ assert.ok(panel.buttons.some(s=>s.includes('杏花北苑西南站 → 杏花北苑')));
  assert.ok(panel.buttons.some(s=>s.includes('银杏路 → 大学路')));
  assert.ok(panel.width<=panel.viewport);
  await evalIn("Array.from(document.querySelectorAll('#transport section button')).find(b=>b.textContent.includes('银杏路 → 大学路')).click()");

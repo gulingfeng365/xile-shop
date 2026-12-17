@@ -2,7 +2,7 @@ import {national} from './city2d-grid.js';
 import {stacks} from './city2d-reading.js';
 import {proportions} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
-import {furniture,shelves,trees,southFronts} from './city2d-geometry.js';
+import {furniture,shelves,trees,southFronts,parkLakeSurface} from './city2d-geometry.js';
 export {furniture,shelves,trees};
 import {upright as stand} from './city2d-projection.js';
 import {catalog} from './city2d-catalog.js';
@@ -522,7 +522,7 @@ function park(flat=false){
     }
   }
   line(420,600,300,637,'#f4dbac',36);
-  water(420,343,212,119);
+  water(...parkLakeSurface);
   for(let i=0;i<3;i++){
     const x=362+i*36,y=312+i%2*25;
     o(x+2,y+4,14,4,'#548d8a');o(x,y,10,5,cream);o(x+7,y-6,5,5,cream);
