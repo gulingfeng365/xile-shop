@@ -285,3 +285,7 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 15:01 接续 · 村庄周边湖泊、森林和地貌锚点
 
 [GEO 独立候选 `e506a0c`](https://github.com/gulingfeng365/xile-shop/commit/e506a0cb92d9d4741e8648cc58937cbb5ce4ec13) 延续 12,000 村道路试验。只读已有水文/自然地标和行政区坐标，按版本化地图比例标注真实候选锚点；松泽聚居点离松泽湖标注 13.348715 公里（直线到锚点，非岸线与路线）。必须坐渡轮的村虽然离廊道锚点约 5.53 公里，现有数据没有正式入口、保护许可或开放证明，因此不会猜测可入。独立定向 6/6，无建筑与生产操作。
+
+## 15:03 接续 · 买来的水果可以直接吃，也可留做菜
+
+[隔离后继 `0194c57`](https://github.com/gulingfeng365/xile-shop/commit/0194c57b2797d225238d76acbd2c134f38de3ed9) 合入物品子代理 `bf51db3`。实际购买的青梨、苹果、蜜橘或桃子可从原菜篮吃一份，按已有效果至多恢复 5 点、体力 98 只加 2；无货、满体力或非果品时不消耗。吃没有额外账款，不复制物品，不生成营养餐，原烹饪可以继续。全国 SQLite 4/4，写失败不误扣菜篮，关闭重开及重放保持；[触屏真实到摊购买](https://chatgpt.com/library?file_id=libfile_213276e441408191a2405218de31e9f7&account_id=personal)、[消费成功并刷新](https://chatgpt.com/library?file_id=libfile_4d17a2f9090c819183e321a5cda95e7a&account_id=personal)。没改建筑、没部署。
