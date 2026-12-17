@@ -1,0 +1,422 @@
+From 354ec164daa8d7ba89ac27b5e43c435cb57f6baf Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Fri, 18 Dec 2026 01:30:53 +0800
+Subject: [PATCH] Connect isolated lake fishing to persistent verified backpack
+ catches
+
+---
+ database/migrations/fishing-pilot.sql         |  16 +++
+ development/society/WORLD63_FISHING_PILOT.md  |   9 ++
+ development/society/world63-fishing-pilot.mjs |  63 +++++++++++
+ .../society/world63-fishing-pilot.test.mjs    | 107 ++++++++++++++++++
+ development/society/world63-owner-entry.mjs   |  20 ++++
+ site/city2d-fishing-pilot.js                  |  27 +++++
+ site/city2d.js                                |  48 +++++++-
+ tools/build-city2d-worker.py                  |   2 +-
+ 8 files changed, 286 insertions(+), 6 deletions(-)
+ create mode 100644 database/migrations/fishing-pilot.sql
+ create mode 100644 development/society/WORLD63_FISHING_PILOT.md
+ create mode 100644 development/society/world63-fishing-pilot.mjs
+ create mode 100644 development/society/world63-fishing-pilot.test.mjs
+ create mode 100644 site/city2d-fishing-pilot.js
+
+diff --git a/database/migrations/fishing-pilot.sql b/database/migrations/fishing-pilot.sql
+new file mode 100644
+index 0000000..2de966b
+--- /dev/null
++++ b/database/migrations/fishing-pilot.sql
+@@ -0,0 +1,16 @@
++-- Isolated play-check only. No checkout, currency, transfer, or production grant.
++CREATE TABLE world63_fishing_rods (
++  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
++  granted_at_ms INTEGER NOT NULL
++);
++CREATE TABLE world63_fishing_cast (
++  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
++  request_id TEXT NOT NULL,
++  opened_at_ms INTEGER NOT NULL
++);
++CREATE TABLE world63_fishing_catch (
++  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
++  request_id TEXT NOT NULL,
++  landed_at_ms INTEGER NOT NULL,
++  PRIMARY KEY (user_id, request_id)
++);
+diff --git a/development/society/WORLD63_FISHING_PILOT.md b/development/society/WORLD63_FISHING_PILOT.md
+new file mode 100644
+index 0000000..1c45890
+--- /dev/null
++++ b/development/society/WORLD63_FISHING_PILOT.md
+@@ -0,0 +1,9 @@
++# 银杏湖垂钓入包：隔离候选
++
++基线 `53e5ebf`。只在源代码注入 `isolatedFishing` 的进程内可信适配器并安装隔离表后开放；常规 Cloudflare 字符串绑定、请求参数、浏览器位置上报和旧旅行券都不能启用、赠予或定价。默认正式关闭，未部署。
++
++- 地点只认证现有全国实际几何银杏湖湖心桥 [7844452,8347698] 的 12 地图单位范围，所用位置必须是该角色独立可信近况、无乘车且不超过 2 秒；旧风铃亭、荷塘仍可做本机练习。正式世界当前没有此可信位置授权接线，测试以隔离进程注入的位置见证器替代，不把普通 presence 当独立证明。
++- 无既有真钓竿 SKU 或柜台物权。只由隔离夹具把原官网 UID 对应的领取权写入 `world63_fishing_rods`；没有可被玩家调用的自助领取，也无账户创建。正式柜台发放规则另案。地图正式入口只认同一 UID，暂停拒写。
++- 地图在湖心桥抛竿后以收线窗口显示浮标。进程可信实时计量窗口，不能用游戏日历或前端报告伪造结算。收线满足时写入一条同 UID 的捕获记录；该记录就是背包资产，无第二份库存副本。失误、离点、没竿、未登录、错源或暂停不生成物品，不扣钱。重试用同一 requestId。
++- 钓鱼尚未开放正式售出：没有定价、市场供货、鱼货转让或买方结算。既有本机渔获/旅行券保持练习属性，不可入账或转换。
++- 验收：`CITY_NATIONAL=1 node --test development/society/world63-{fishing-pilot,owner-entry}.test.mjs`。真实全国地形、正式形状 Worker 处理、内存 SQLite、独立用户、失误和同一请求并发一次入账、重开同账号背包可见。没有启动 Chromium、没有生产数据。正式接入前还需可信移动/场所签收、真实柜台器具来源、隔离移动浏览器和实际市场条款。回滚只移除绑定/候选，不向正式库执行迁移，不删除任何正常资产。
+diff --git a/development/society/world63-fishing-pilot.mjs b/development/society/world63-fishing-pilot.mjs
+new file mode 100644
+index 0000000..a9eb704
+--- /dev/null
++++ b/development/society/world63-fishing-pilot.mjs
+@@ -0,0 +1,63 @@
++// Development pilot. An HTTP header/string flag, stored game presence, a
++// client position, and the ordinary owner rollout cannot activate fishing.
++export const isolatedFishing=Symbol.for('xile.isolated-official-fishing-v1');
++export const fishingSpot=Object.freeze({name:'湖心桥',room:'street',x:7844452,y:8347698,radius:12});
++const gear=Object.freeze({id:'pilot-fishing-rod',name:'钓竿（垂钓试验）',quantity:1});
++const catchItem=Object.freeze({id:'pilot-silver-crucian',name:'银鲫（垂钓试验）'});
++const startWindow=1200,endWindow=1850,maxLifetime=2600,castDelay=3200;
++const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
++const first=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
++export const fishingAdapter=env=> {
++ const adapter=env?.[isolatedFishing];
++ return typeof adapter?.sample==='function'&&typeof adapter?.now==='function'?adapter:null
++};
++
++export async function fishingItems(db,user){
++ const [rod,take]=await Promise.all([
++  first(db,'SELECT 1 AS owned FROM world63_fishing_rods WHERE user_id=?',user),
++  first(db,'SELECT COUNT(*) AS quantity FROM world63_fishing_catch WHERE user_id=?',user)
++ ]);
++ return [...(rod?[gear]:[]),...(take?.quantity>0?[{...catchItem,quantity:take.quantity}]:[])];
++}
++
++export async function fishingAction(db,user,cmd,adapter){
++ const reject=(status,code)=>({status,body:{code}});
++ if(!cmd||!['cast','reel'].includes(cmd.op)||!validId(cmd.requestId)||
++    Object.keys(cmd).some(k=>!['op','requestId'].includes(k)))return reject(400,'invalid-fishing-action');
++ const id=cmd.requestId,now=adapter.now();
++ if(!Number.isSafeInteger(now)||now<maxLifetime)return reject(503,'fishing-time-unavailable');
++ const previous=await first(db,'SELECT landed_at_ms FROM world63_fishing_catch WHERE user_id=? AND request_id=?',user,id);
++ const caught=(row,replayed)=>({status:replayed?200:201,body:{state:'caught',item:catchItem,requestId:id,landedAt:row.landed_at_ms,replayed}});
++ if(previous)return caught(previous,true);
++ const scene=await adapter.sample(user);
++ if(!scene||!Number.isSafeInteger(scene.observedAtMs)||now-scene.observedAtMs<0||now-scene.observedAtMs>2000||
++    scene.room!==fishingSpot.room||scene.vehicle!==false||!Number.isFinite(scene.x)||!Number.isFinite(scene.y)||
++    Math.hypot(scene.x-fishingSpot.x,scene.y-fishingSpot.y)>fishingSpot.radius)return reject(409,'not-at-fishing-spot');
++ const rod=await first(db,'SELECT 1 AS owned FROM world63_fishing_rods WHERE user_id=?',user);
++ if(!rod)return reject(409,'no-fishing-rod');
++ if(cmd.op==='cast'){
++  const opened=await first(db,`INSERT INTO world63_fishing_cast(user_id,request_id,opened_at_ms)
++   SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM world63_fishing_rods WHERE user_id=?)
++    AND NOT EXISTS(SELECT 1 FROM world63_fishing_catch WHERE user_id=? AND request_id=?)
++   ON CONFLICT(user_id) DO UPDATE SET request_id=excluded.request_id, opened_at_ms=excluded.opened_at_ms
++   WHERE world63_fishing_cast.request_id<>excluded.request_id AND world63_fishing_cast.opened_at_ms<=?
++   RETURNING request_id,opened_at_ms`,user,id,now,user,user,id,now-castDelay);
++  const record=opened??await first(db,'SELECT request_id,opened_at_ms FROM world63_fishing_cast WHERE user_id=?',user);
++  if(record?.request_id!==id)return reject(409,'already-fishing');
++  const elapsed=now-record.opened_at_ms;
++  if(elapsed<0||elapsed>maxLifetime)return reject(409,'cast-expired');
++  return {status:opened?201:200,body:{state:'cast',requestId:id,windowStart:startWindow-elapsed,windowEnd:endWindow-elapsed}};
++ }
++ // This insertion is both the receipt and the inventory asset. No second
++ // item credit exists, and the signed UID, rod and timed active cast are
++ // all checked inside the same single statement.
++ const landed=await first(db,`INSERT INTO world63_fishing_catch(user_id,request_id,landed_at_ms)
++  SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM world63_fishing_rods WHERE user_id=?)
++  AND EXISTS(SELECT 1 FROM world63_fishing_cast WHERE user_id=? AND request_id=? AND opened_at_ms BETWEEN ? AND ?)
++  ON CONFLICT(user_id,request_id) DO NOTHING RETURNING landed_at_ms`,
++  user,id,now,user,user,id,now-endWindow,now-startWindow);
++ if(landed)return caught(landed,false);
++ const replay=await first(db,'SELECT landed_at_ms FROM world63_fishing_catch WHERE user_id=? AND request_id=?',user,id);
++ if(replay)return caught(replay,true);
++ return reject(409,'missed-fishing-window');
++}
+diff --git a/development/society/world63-fishing-pilot.test.mjs b/development/society/world63-fishing-pilot.test.mjs
+new file mode 100644
+index 0000000..5ca2ae3
+--- /dev/null
++++ b/development/society/world63-fishing-pilot.test.mjs
+@@ -0,0 +1,107 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {guest,sandbox} from './preview.mjs';
++import {create,act} from './model.mjs';
++import {world63OwnerEntry} from './world63-owner-entry.mjs';
++import {fishingSpot,isolatedFishing} from './world63-fishing-pilot.mjs';
++import {simulate,region} from '../../site/city2d-region.js';
++import {expand} from '../../site/city2d-roam.js';
++import {blocker} from '../../site/city2d-geometry.js';
++import {requestFishing} from '../../site/city2d-fishing-pilot.js';
++
++const site='https://world63-fishing-test.invalid';
++const api='/api/world/world63/society', backpack=api+'/official-backpack';
++const path=api+'?activity=fishing', start=1700000000000;
++const id=n=>'00000000-0000-4000-8000-'+n.toString(16).padStart(12,'0');
++
++test('registered bridge matches the exact national source and is walkable, not a water grant or new plot',()=>{
++ const world=expand(region(simulate(12)),12,()=>{});
++ const {x,y,room,name}=fishingSpot,b=world.at(x,y);
++ assert.equal(b.lake,true);
++ assert.deepEqual(b.stops[name].slice(0,3),[x,y,name]);
++ assert.equal(blocker(room,x,y,world,true),undefined);
++ assert.equal(blocker(room,b.x+b.water[0]+50,b.y+b.water[1]+50,world,true),'water');
++});
++
++test('signed session, actual bridge contract and owned rod -> one fish in official bag; no money written',async()=>{
++ const {db,XILE_DB}=sandbox();
++ try{
++  for(const m of ['nutrition','practice-rounds','fishing-pilot'])
++   db.exec(readFileSync(new URL('../../database/migrations/'+m+'.sql',import.meta.url),'utf8'));
++  const alice=await guest(db,200),bob=await guest(db,135);
++  const state=create(start);
++  for(const party of [alice,bob]){
++   act(state,party.id,{type:'shop',firm:6,price:18});
++   db.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('people',party.id,7,JSON.stringify(state.people[party.id]));
++  }
++  db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
++  let time=start, paused=false,calls=0;
++  const physical=new Map();
++  const sync=(party,fields={})=>physical.set(party.id,{...fishingSpot,vehicle:false,observedAtMs:time,...fields});
++  sync(alice);sync(bob);
++  const isolated={
++   SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_DB,
++   WORLD_CLOCK:{fetch:()=>Response.json({worldMs:start,paused,rate:50})},
++   [isolatedFishing]:{now:()=>time,sample:uid=>{calls++;return physical.get(uid)}}
++  };
++  const app=world63OwnerEntry({});
++  const send=(op,requestId=undefined,{actor=alice,env=isolated,route=path,origin=site,method=op?'POST':'GET',fields={}}={})=>app.fetch(new Request(site+route,{
++   method,headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',Origin:origin,...(actor?{Cookie:'__Host-xile_session='+actor.token}:{})},
++   ...(op?{body:JSON.stringify({op,requestId,...fields})}:{})}),env);
++  const rawCount=t=>db.prepare('SELECT COUNT(*) n FROM '+t).get().n;
++  const sqlSnapshot=()=>({bank:db.prepare('SELECT user_id,deposit,frozen FROM bank_accounts ORDER BY user_id').all(),wallet:db.prepare('SELECT id,balance FROM users ORDER BY id').all(),
++   order:rawCount('orders'),walletLedger:rawCount('wallet_ledger'),bankEvents:rawCount('bank_events'),society:rawCount('society_receipts'),casts:rawCount('world63_fishing_cast'),fish:rawCount('world63_fishing_catch')});
++  const initial=sqlSnapshot();
++  assert.equal((await send('cast',id(1),{env:{...isolated,[isolatedFishing]:null,SOCIETY_FISHING:'isolated'}})).status,404);
++  assert.equal((await send('cast',id(1),{actor:null})).status,401);
++  assert.equal((await send('cast',id(1),{origin:'https://elsewhere.invalid'})).status,403);
++  assert.equal((await send('cast',id(1),{fields:{uid:bob.id}})).status,400);
++  assert.equal((await(await send('cast',id(1))).json()).code,'no-fishing-rod');
++  assert.deepEqual(sqlSnapshot(),initial);
++  db.prepare('INSERT INTO world63_fishing_rods VALUES(?,?)').run(alice.id,time);
++  assert.equal((await (await send(null,undefined,{route:backpack})).json()).items[0].id,'pilot-fishing-rod');
++  assert.deepEqual((await(await send(null,undefined,{route:backpack,actor:bob})).json()).items,[]);
++  sync(alice,{x:fishingSpot.x+90});
++  assert.equal((await(await send('cast',id(1))).json()).code,'not-at-fishing-spot');
++  sync(alice,{vehicle:true});
++  assert.equal((await(await send('cast',id(1))).json()).code,'not-at-fishing-spot');
++  sync(alice,{observedAtMs:time-2100});
++  assert.equal((await(await send('cast',id(1))).json()).code,'not-at-fishing-spot');
++  sync(alice);paused=true;
++  assert.equal((await send('cast',id(1))).status,409);
++  assert.deepEqual(sqlSnapshot(),initial);
++  paused=false;
++  const client=(op,requestId)=>requestFishing(op,requestId,{now:()=>time,
++   fetcher:(_url,init)=>send(op,requestId,{fields:JSON.parse(init.body)})});
++  const attempt=await client('cast',id(1));
++  assert.deepEqual(attempt,{state:'cast',startAfter:1200,endAfter:1850});
++  assert.equal((await send('cast',id(1))).status,200);
++  assert.equal((await send('cast',id(2))).status,409);
++  assert.equal((await(await send('reel',id(1))).json()).code,'missed-fishing-window');
++  assert.deepEqual(sqlSnapshot(),{...initial,casts:1});
++  time+=1500;sync(alice);sync(bob);
++  assert.equal((await send('reel',id(1),{actor:bob})).status,409);
++  paused=true;
++  assert.equal((await send('reel',id(1))).status,409);
++  assert.equal(sqlSnapshot().fish,0);
++  paused=false;
++  const results=await Promise.all([send('reel',id(1)),send('reel',id(1)),send('reel',id(1))]);
++  assert.deepEqual(results.map(r=>r.status).sort(),[200,200,201]);
++  assert.deepEqual(await client('reel',id(1)),{state:'caught',name:'银鲫（垂钓试验）'});
++  assert.deepEqual((await(await send(null,undefined,{route:backpack})).json()).items.map(({id,quantity})=>[id,quantity]),
++   [['pilot-fishing-rod',1],['pilot-silver-crucian',1]]);
++  const reload=world63OwnerEntry({});
++  const fresh=new Request(site+backpack,{headers:{Cookie:'__Host-xile_session='+alice.token}});
++  assert.equal((await(await reload.fetch(fresh,isolated)).json()).items.find(x=>x.id==='pilot-silver-crucian').quantity,1);
++  assert.deepEqual((await(await send(null,undefined,{route:backpack,actor:bob})).json()).items,[]);
++  assert.equal((await(await send(null,undefined,{route:backpack,env:{...isolated,[isolatedFishing]:false}})).json()).items.length,0);
++  assert.equal((await send('sell',id(1))).status,400);
++  time+=5000;sync(alice);
++  assert.equal((await send('cast',id(2))).status,201);
++  time+=2700;sync(alice);
++  assert.equal((await send('reel',id(2))).status,409);
++  assert.deepEqual(sqlSnapshot(),{...initial,casts:1,fish:1});
++  assert.ok(calls>0);
++ }finally{db.close()}
++});
+diff --git a/development/society/world63-owner-entry.mjs b/development/society/world63-owner-entry.mjs
+index 39f18d3..1df50a8 100644
+--- a/development/society/world63-owner-entry.mjs
++++ b/development/society/world63-owner-entry.mjs
+@@ -5,6 +5,7 @@ import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
+ import {readAuthority} from './authority-read.mjs';
+ import {readPersonalJournal} from './personal-journal.mjs';
+ import {readState} from './storage.mjs';
++import {fishingAdapter,fishingItems,fishingAction} from './world63-fishing-pilot.mjs';
+ import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
+ import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+ 
+@@ -43,6 +44,7 @@ export function world63OwnerEntry(files){
+      const sku=url.searchParams.get('sku');
+      if(sku!==null&&sku!=='notes')return reply('不支持单件查询。',400);
+      const owned=await readOfficialInventory(env.XILE_DB,user);
++     if(sku===null&&fishingAdapter(env))owned.unshift(...await fishingItems(env.XILE_DB,user));
+      const inventory=sku===null?owned:owned.filter(item=>item.id===sku);
+      const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
+      return Response.json({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length},{headers})
+@@ -67,6 +69,24 @@ export function world63OwnerEntry(files){
+      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
+     }catch{return reply('个人记录暂不可用。',503)}
+    }
++   if(isApi&&url.searchParams.get('activity')==='fishing'){
++    const adapter=fishingAdapter(env);
++    if(!adapter)return missing();
++    if(request.method!=='POST')return reply('仅允许操作。',405,{Allow:'POST'});
++    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
++     return reply('请在本站的全国地图操作。',403);
++    try{
++     const user=await authorizeWorld63(request,env);
++     if(typeof user!=='string')return user;
++     const gate=await requireInitialized(env,user);
++     if(gate)return gate;
++     const raw=await request.text();
++     if(raw.length>200)return reply('垂钓数据过长。',413);
++     let command;try{command=JSON.parse(raw)}catch{return reply('垂钓数据有误。',400)}
++     const result=await fishingAction(env.XILE_DB,user,command,adapter);
++     return Response.json(result.body,{status:result.status,headers})
++    }catch{return unavailable()}
++   }
+    if(isApi&&request.method==='GET')return read.fetch(request,env);
+    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
+    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
+diff --git a/site/city2d-fishing-pilot.js b/site/city2d-fishing-pilot.js
+new file mode 100644
+index 0000000..8bd4e76
+--- /dev/null
++++ b/site/city2d-fishing-pilot.js
+@@ -0,0 +1,27 @@
++export const endpoint='/api/world/world63/society?activity=fishing';
++const messages={
++ 'not-at-fishing-spot':'请到银杏湖湖心桥的钓点，等场景确认位置。',
++ 'no-fishing-rod':'背包没有已领用的钓竿。',
++ 'already-fishing':'前一次抛竿还在处理，稍等再试。',
++ 'cast-expired':'这次抛竿已经过期，请再抛一次。',
++ 'missed-fishing-window':'鱼跑了。等浮标进入绿色区再收线。'
++};
++export async function requestFishing(op,requestId,{fetcher=fetch,now=()=>performance.now()}={}){
++ const origin=now();
++ try{
++  const response=await fetcher(endpoint,{method:'POST',credentials:'same-origin',cache:'no-store',
++   headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:JSON.stringify({op,requestId}),
++   signal:AbortSignal.timeout(2500)});
++  if(response.status===404)return {state:'practice-only'};
++  const data=await response.json();
++  const delay=Math.max(0,(now()-origin)/2);
++  if(response.ok&&data.requestId===requestId){
++   if(data.state==='cast'&&Number.isFinite(data.windowStart)&&Number.isFinite(data.windowEnd)&&data.windowEnd>data.windowStart)
++    return {state:'cast',startAfter:data.windowStart-delay,endAfter:data.windowEnd-delay};
++   if(data.state==='caught'&&typeof data.item?.name==='string'&&data.item.id==='pilot-silver-crucian')
++    return {state:'caught',name:data.item.name};
++  }
++  if(response.status>=500)return {state:'uncertain',note:'渔获尚未确认，点重试仍会使用同一次抛竿。'};
++  return {state:'rejected',note:messages[data?.code]??data?.error??'暂不可垂钓。'};
++ }catch{return {state:'uncertain',note:'连接中断，点重试仍会使用同一次抛竿。'}}
++}
+diff --git a/site/city2d.js b/site/city2d.js
+index c2e5517..7843f29 100644
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -1,3 +1,4 @@
++import {requestFishing} from './city2d-fishing-pilot.js';
+ import {schools} from './city2d-schools.js';
+ import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+ import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+@@ -691,7 +692,9 @@ function interact(preferStall=false){
+   if((k==='exit'||k==='stairs')&&room?.seat&&indoor()&&!inStore()&&classNow()?.attending){
+    daily.depart();return
+   }
+-  if(k==='湖心桥'||k==='风铃亭'||k.startsWith('pond-')){castLine();return}
++  if(k==='湖心桥'||k==='风铃亭'||k.startsWith('pond-')){
++   if(k==='湖心桥')void castLine();else practiceFishing();return
++  }
+   clearInput();
+   const lot=world.venues.get(k);
+   if(lot?.site&&byDoor.has(k)){
+@@ -4866,11 +4869,45 @@ function guideJob(){
+ }
+ $('task').onclick=guideJob;
+ let fishing=false,lineStart=0,hook=0;
+-function castLine(){
++async function castLine(){
++  if(!world63OwnerPlay)return practiceFishing();
++  if($('fish').open)return;
+   clearInput();$('fish').showModal();
++  const pond=$('pond'),hint=$('hint'),reel=$('reel'),dialog=$('fish');
++  let closed=false,start=0,end=0,requestId=crypto.randomUUID();
++  dialog.addEventListener('close',()=>{closed=true},{once:true});
++  const fresh=()=>{requestId=crypto.randomUUID();attempt('cast')};
++  async function attempt(op){
++    reel.onclick=null;reel.disabled=true;hint.textContent=op==='cast'?'正在确认湖心桥和钓竿…':'正在确认渔获…';
++    const result=await requestFishing(op,requestId);
++    if(closed)return;
++    reel.disabled=false;
++    if(result.state==='practice-only'){practiceFishing();return}
++    if(result.state==='cast'){
++      start=performance.now()+result.startAfter;end=performance.now()+result.endAfter;
++      hint.textContent='浮标进入绿色区时收线。';reel.textContent='收线';
++      reel.onclick=()=>attempt('reel');
++      requestAnimationFrame(function draw(now){
++        if(closed||!reel.onclick||reel.textContent!=='收线')return;
++        const d=Math.max(1,end-start);
++        const hook=now<start ? .57*Math.max(0,1-(start-now)/1200):Math.min(.99,.57+(now-start)/d*.23);
++        pond.lastElementChild.style.left=hook*100+'%';
++        if(now<end+400)requestAnimationFrame(draw);
++      });return
++    }
++    if(result.state==='uncertain'){
++      hint.textContent=result.note;reel.textContent='重试确认';reel.onclick=()=>attempt(op);return
++    }
++    hint.textContent=result.state==='caught'?'钓到了'+result.name+'。已放进同一账号的背包。':result.note;
++    reel.textContent='再抛一次';reel.onclick=fresh
++  }
++  await attempt('cast')
++}
++function practiceFishing(){
++  clearInput();if(!$('fish').open)$('fish').showModal();
+   function cast(){
+     fishing=true;lineStart=performance.now();
+-    $('hint').textContent='当浮标进入绿色区间时收线。';$('reel').textContent='收线';
++    $('hint').textContent='本机垂钓练习：当浮标进入绿色区间时收线。渔获不进入正式背包。';$('reel').textContent='收线';
+     function tick(t){
+       if(!fishing||!$('fish').open)return;
+       hook=.5-.49*Math.cos((t-lineStart)/510);
+@@ -4883,7 +4920,7 @@ function castLine(){
+     fishing=false;
+     if(hook>=.57&&hook<=.8){
+       book.fish++;saveBook();
+-      $('hint').textContent='钓到了'+['一条银鲫','一尾锦鲤','一条青鱼'][book.fish%3]+'！共 '+book.fish+' 条。'
++      $('hint').textContent='练习钓到了'+['一条银鲫','一尾锦鲤','一条青鱼'][book.fish%3]+'！共 '+book.fish+' 条。'
+     }else $('hint').textContent='鱼跑了，等浮标进入绿色区再试试。';
+     $('reel').textContent='再抛一次'
+   };
+@@ -5093,7 +5130,8 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
+  atCounter:firm=>atCabinet()&&near()==='counter'&&(firm==null||firm===cabinetId()),visitCounter:()=>daily.counter(),
+  fish:()=>{
+   const k=near();
+-  if(k==='湖心桥'||k==='风铃亭'||k?.startsWith('pond-'))castLine();
++  if(k==='湖心桥')void castLine();
++  else if(k==='风铃亭'||k?.startsWith('pond-'))practiceFishing();
+   else tell('请先走到湖心桥、风铃亭或池塘钓点。')
+  },
+  flowers:()=>book.flowers||0,
+diff --git a/tools/build-city2d-worker.py b/tools/build-city2d-worker.py
+index 5bda7fd..34daef8 100644
+--- a/tools/build-city2d-worker.py
++++ b/tools/build-city2d-worker.py
+@@ -33,7 +33,7 @@ if args.national_route_candidate and not integrated:
+ site = Path(__file__).resolve().parents[1] / 'site'
+ assets = {}
+ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
+-             'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-landscape.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-footbridge-nav.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-ambient-motion.js','city2d-drive-ground.js','city2d-depot-bays.js','city2d-depot-aprons.js','city2d-depot-title.js','city2d-two-wheel.js','city2d-traffic-clock.js','city2d-physical-bus.js','city2d-federal-bus.js','city2d-campus-federal-bus.js','city2d-xuelin-bus.js','city2d-bus-continuation.js','city2d-apricot-civic-geometry.js','city2d-apricot-civic-bus.js','city2d-city-bus-certified.js','city2d-bus-schedule.js','city2d-bus-shared-timetable.js','city2d-apricot-short-bus.js','city2d-interlined-bus.js','city2d-regional-bus.js','city2d-northeast-civic-bus-specs.js','city2d-city-bus-southwest.js','city2d-city-bus-south.js','city2d-city-bus-west.js','city2d-city-bus-regional-gap.js','city2d-vehicles.js','city2d-vehicle-lights.js','city2d-pocket.js','city2d-official-backpack.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-journey-guide.js','city2d-destination-search.js','city2d-waypoint.js','city2d-society.js','city2d-stride-sync.js','city2d-super-walk.js','city2d-owner-equipment-refresh.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
++             'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-landscape.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-footbridge-nav.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-ambient-motion.js','city2d-drive-ground.js','city2d-depot-bays.js','city2d-depot-aprons.js','city2d-depot-title.js','city2d-two-wheel.js','city2d-traffic-clock.js','city2d-physical-bus.js','city2d-federal-bus.js','city2d-campus-federal-bus.js','city2d-xuelin-bus.js','city2d-bus-continuation.js','city2d-apricot-civic-geometry.js','city2d-apricot-civic-bus.js','city2d-city-bus-certified.js','city2d-bus-schedule.js','city2d-bus-shared-timetable.js','city2d-apricot-short-bus.js','city2d-interlined-bus.js','city2d-regional-bus.js','city2d-northeast-civic-bus-specs.js','city2d-city-bus-southwest.js','city2d-city-bus-south.js','city2d-city-bus-west.js','city2d-city-bus-regional-gap.js','city2d-vehicles.js','city2d-vehicle-lights.js','city2d-pocket.js','city2d-official-backpack.js','city2d-fishing-pilot.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-transit.js','city2d-journey-guide.js','city2d-destination-search.js','city2d-waypoint.js','city2d-society.js','city2d-stride-sync.js','city2d-super-walk.js','city2d-owner-equipment-refresh.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
+     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
+     # Keep the previous release's dependencies separate when falling back.
+     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
+-- 
+2.56.1
+
