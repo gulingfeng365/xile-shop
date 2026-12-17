@@ -543,7 +543,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   const available=boardableTransitLegs(departureLegs,atAirportGate);
   const firstLeg=legList[0],origin=originOf(firstLeg);
+  const manualRail=enforcePlatforms&&['高铁','普通铁路'].includes(first.mode);
   if(first.mode==='普通铁路')note('K102 普通旅客列车试运行 · 本试运行不收费，请到 02 普铁检票口。');
+  if(manualRail)note('目前是站内手动登乘，不收票款，也不出票。正式售票尚未开放。');
   const destination=stops.get(to);
   if(enforcePlatforms&&first.name===metro2Name){
    if(!metro2Link(firstLeg.from,firstLeg.to)){
@@ -572,6 +574,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     const [leg]=confirmed;
     if(!railLife)return false;
     ordinaryPending=true;
+    if(manualRail)note('正在同步当前位置。请停留在对应检票口。');
     const explain=message=>{if(dialog.open){plan(preferred);note(message)}};
     Promise.resolve().then(()=>railLife({op:'board',line:leg.line.name,from:leg.from,to:leg.to})).then(reply=>{
      const auth=reply?.me?.railJourney;
@@ -623,7 +626,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+   btn(panel,manualRail?'手动检票上车':firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
    }).className='primary';
   }

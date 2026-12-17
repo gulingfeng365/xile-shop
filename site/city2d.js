@@ -4959,9 +4959,25 @@ const openTransit=transport({
  },
  railLife:async a=>{
   if(!society.tradeSnapshot())return;
+  let atManualGate=null;
+  if(world63OwnerPlay&&a.op==='board'){
+   const scope=society.visualReturnScope(),station=transportStops.get(a.from),actor=society.tradeSnapshot()?.me;
+   const line=transportLines.find(l=>l.name===a.line&&['高铁','普通铁路'].includes(l.mode)&&
+    a.from!==a.to&&l.path.includes(a.from)&&l.path.includes(a.to));
+   const cid=actor?.cid,generation=actor?.generation;
+   atManualGate=()=>{
+    const current=society.tradeSnapshot()?.me;
+    return !!scope&&typeof cid==='string'&&cid.length>0&&Number.isSafeInteger(generation)&&generation>0&&
+     current?.cid===cid&&current.generation===generation&&!document.hidden&&scope===society.visualReturnScope()&&
+     !society.sessionRejected()&&society.live()&&!!line&&arrivedAtTransitPlatform(station,line.mode);
+   };
+   if(!atManualGate())return {error:'请留在该车次对应的站内检票口。'};
+   if(!await online.confirmCurrent(atManualGate))return {error:'未同步到当前检票口，未发送登乘请求。请停在检票口再试。'};
+  }
   // A heartbeat may already be in flight. Only retry commands that have
   // not been submitted, never a purchase with an ambiguous response.
   for(let n=0;n<40;n++){
+   if(atManualGate&&!atManualGate())return {error:'已离开检票口或角色变更，未发送登乘请求。'};
    const pending=society.compete({type:'railLife',...a});
    if(pending)return pending;
    await new Promise(resolve=>setTimeout(resolve,50))

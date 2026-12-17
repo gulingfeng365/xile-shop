@@ -10,7 +10,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
    phone.textContent=active?'手机 · 作证邀请':'手机';
   }
  }
- let active=false,alias='',pending=false,sequence=0,routines={},signals=[],legal=[],legalStage;
+ let active=false,alias='',pending=false,pendingDone=null,sequence=0,routines={},signals=[],legal=[],legalStage;
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
@@ -27,6 +27,8 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
   if(!enabled()&&!observingCrop){cropFrame=null;leave();return}
   if(pending)return;
   pending=true;
+  let settle;
+  pendingDone=new Promise(resolve=>{settle=resolve});
   const ticket=sequence;
   try{
    const response=await request(sample);
@@ -56,15 +58,29 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
     }
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }
-   for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
-  }catch{notifyCourt(false);peers.clear()}finally{pending=false}
+   for(const key of peers.keys())if(!seen.has(key))peers.delete(key);
+   // Acknowledgement of a location report, not independent proof of entry.
+   return !result.paused&&typeof result.alias==='string'&&result.alias?sample:null;
+  }catch{notifyCourt(false);peers.clear()}finally{pending=false;pendingDone=null;settle()}
+ }
+ async function confirmCurrent(where){
+  if(typeof where!=='function'||document.hidden||!enabled()||!where())return false;
+  // Drain the old sample rather than mistaking its response for this door.
+  const previous=pendingDone;
+  if(previous)await previous;
+  if(document.hidden||!enabled()||!where())return false;
+  const acknowledged=await refresh();
+  if(!acknowledged||document.hidden||!enabled()||!where())return false;
+  const actual=position();
+  return acknowledged.room===actual.room&&acknowledged.x===actual.x&&acknowledged.y===actual.y&&
+   acknowledged.vehicle!==true&&actual.vehicle!==true;
  }
  addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
  setInterval(refresh,1200);
  setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
-  refresh,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,confirmCurrent,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{
