@@ -19,6 +19,9 @@ function payload(kind,data) {
  if(kind==='neighbor.mealShared'&&integer(data?.resident)) return {resident:data.resident};
  if(kind==='gift.received'&&integer(data?.item)) return {item:data.item};
  if(kind==='school.graduated'&&integer(data?.school)) return {school:data.school};
+ if(kind==='organization.founded'&&integer(data?.firm)&&integer(data?.city)&&integer(data?.sector)&&
+    integer(data?.capitalMinor)&&data.capitalMinor>0)
+  return {firm:data.firm,city:data.city,sector:data.sector,capitalMinor:data.capitalMinor};
  if(kind==='job.started'&&integer(data?.firm)&&integer(data?.role))
   return {firm:data.firm,role:data.role};
  if(kind==='job.left'&&integer(data?.firm)&&integer(data?.role))
@@ -62,7 +65,7 @@ export function readParticipantEvents(state,authenticatedActor,{after=0,limit=32
     ({id,sequence,kind,worldMs,parentId,confidence,data:{...data}}));
 }
 
-export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale,acceptedGift,previousDiplomas}) {
+export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previousJob,resale,acceptedGift,previousDiplomas,previousFirmCount}) {
  const base={actor,receipt:command.request,worldMs};
  if(command.type==='shop'&&delta<0) {
   const f=state.firms[command.firm];
@@ -102,6 +105,15 @@ export function recordSocietyReceipt(state,{actor,command,delta,worldMs,previous
   const diplomas=state.people[actor]?.students?.self?.diplomas;
   if(diplomas?.length===previousDiplomas+1)
    return appendWorldEvent(state,{...base,kind:'school.graduated',data:{school:diplomas[previousDiplomas].school}});
+ }
+ // The existing owner transaction appends one authoritative company. Do not
+ // treat the capital transfer from the owner's account as a purchase.
+ if(command.type==='found'&&delta<0&&integer(previousFirmCount)){
+  const f=state.firms[previousFirmCount];
+  if(state.firms.length!==previousFirmCount+1||f?.owner!==actor||f.cash!==-delta)
+   throw new Error('organization funding receipt mismatch');
+  return appendWorldEvent(state,{...base,kind:'organization.founded',
+   data:{firm:previousFirmCount,city:f.city,sector:f.sector,capitalMinor:-delta}});
  }
  if(command.type==='apply') {
   const p=state.people[actor];
