@@ -9,6 +9,8 @@ import {course,posting} from '../../site/city2d-life.js';
 import {capitals} from '../../site/city2d-cities.js';
 import {originY,width} from '../../site/city2d-region.js';
 import {perform} from './life.mjs';
+import {sandbox,guest} from './preview.mjs';
+import worker from './worker.mjs';
 const check=(ok,msg)=>assert.ok(ok,msg),home={room:'street',x:160,y:200};
 const school={room:'street',x:190,y:520};
 const command=(s,op,index)=>({type:'daylife',op,index,day:localDay(s.now)});
@@ -100,6 +102,58 @@ test('Contact, invitation, early arrival and actual reunion with a resident',()=
  assert.equal(bond.appointment,undefined);
  assert.deepEqual(agenda(),{total:0,entries:[]});
  assert.equal(bond.trust,2);
+});
+test('Remote reunion cancellation affects only the selected private promise',()=>{
+ const s=create(start),resident='ginkgo-0';
+ const talk=index=>act(s,'guest',{type:'outing',op:'topic',resident,index},null,home);
+ talk(0);advance(s,s.now+250000);talk(3);advance(s,s.now+250000);talk(4);
+ const before=view(s,'guest',[0]).reunions.entries[0];
+ const cancel=(id,at)=>act(s,id,{type:'outing',op:'cancelReunion',resident,at},null);
+ assert.throws(()=>cancel('other-guest',before.at),/约定已变更/);
+ assert.throws(()=>cancel('guest',before.at+1),/约定已变更/);
+ assert.equal(view(s,'guest',[0]).reunions.total,1);
+ assert.equal(cancel('guest',before.at),0);
+ assert.equal(view(s,'guest',[0]).reunions.total,0);
+ assert.throws(()=>cancel('guest',before.at),/约定已变更/);
+ advance(s,s.now+250000);
+ talk(4);
+ const replacement=view(s,'guest',[0]).reunions.entries[0];
+ assert.notEqual(before.at,replacement.at);
+ assert.throws(()=>cancel('guest',before.at),/约定已变更/);
+ assert.deepEqual(view(s,'guest',[0]).reunions.entries,[replacement]);
+});
+test('Reunion cancellation persists through the authenticated Society API and obeys pause',async t=>{
+ const env=sandbox();t.after(()=>env.db.close());
+ let worldMs=start,paused=false;
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs,paused,rate:paused?0:50});
+ const player=await guest(env.db),other=await guest(env.db);
+ const request=(actor,command)=>worker.fetch(new Request('http://127.0.0.1/api/world/society',{
+  ...(command?{method:'POST',body:JSON.stringify(command)}:{}),
+  headers:{origin:'http://127.0.0.1','content-type':'application/json',cookie:'trial_id='+actor.token}
+ }),env);
+ const resident='ginkgo-0';
+ env.db.prepare('INSERT INTO society_presence VALUES(?,?,?,?,?,?,?)').run(player.id,'agenda-guest','street',home.x,home.y,0,Date.now());
+ let latest;
+ for(const index of [0,3,4]){
+  const response=await request(player,{type:'outing',op:'topic',resident,index,request:'agenda-talk-'+index});
+  latest=await response.json();
+  assert.equal(response.status,200,JSON.stringify(latest.error));
+  if(index!==4)worldMs+=250000;
+ }
+ const {at}=latest.reunions.entries[0];
+ const cancel={type:'outing',op:'cancelReunion',resident,at,request:'agenda-cancel'};
+ assert.equal((await (await request(other)).json()).reunions.total,0);
+ assert.equal((await request(other,cancel)).status,409);
+ env.db.prepare('DELETE FROM society_presence WHERE actor=?').run(player.id);
+ paused=true;
+ assert.equal((await request(player,cancel)).status,409);
+ assert.equal((await (await request(player)).json()).reunions.total,1);
+ paused=false;
+ const response=await request(player,cancel);
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).reunions.total,0);
+ assert.equal((await (await request(player,cancel)).json()).replay,true);
+ assert.equal((await (await request(player)).json()).reunions.total,0);
 });
 test('Scheduled relatives play together only when they meet, with matching albums',()=>{
  const s=create(start);

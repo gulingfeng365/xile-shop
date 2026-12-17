@@ -54,6 +54,12 @@ function pause(s,q,label,duration,check){
 export function outingAction(s,p,a,spot,check,quote){
  const id=a.resident,person=identity(id);
  check(person,'请选一位正在生活的街坊');
+ if(a.op==='cancelReunion'){
+  const bond=p.streetBonds?.[id];
+  check(Number.isSafeInteger(a.at)&&a.at>0&&bond?.appointment===a.at,'约定已变更，请刷新后再试');
+  delete bond.appointment;
+  return [0,'已取消与'+person.name+'的约定'];
+ }
  if(a.op==='leave'){
   check(p.outing?.id===id,'没有这次同行');
   const bond=p.streetBonds[id];

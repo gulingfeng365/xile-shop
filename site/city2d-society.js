@@ -341,6 +341,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const row=el(schedule,'div');
      el(row,'p',q.name+' · '+format.format(q.at)+' · '+(q.state==='ready'?'可以赴约':'还未到时间'));
      if(q.state==='ready')button(row,'去找'+q.name,()=>{dialog.close();resumeOuting(q.resident)});
+     action(row,'取消约定','outing',{op:'cancelReunion',resident:q.resident,at:q.at});
     }
     if(data.reunions.total>data.reunions.entries.length)
      el(schedule,'small','先显示最早的 '+data.reunions.entries.length+' 项，共 '+data.reunions.total+' 项。');
