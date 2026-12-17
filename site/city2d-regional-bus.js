@@ -1,0 +1,65 @@
+import {interlinedCityBus} from './city2d-interlined-bus.js';
+import {physicalBusWork} from './city2d-physical-bus.js';
+
+const near=(spec,x,y,pad)=>x>=spec.bounds.west-pad&&x<=spec.bounds.east+pad&&
+ y>=spec.bounds.north-pad&&y<=spec.bounds.south+pad;
+const distance=(spec,x,y)=>Math.hypot(x-(spec.bounds.west+spec.bounds.east)/2,y-(spec.bounds.north+spec.bounds.south)/2);
+
+// A station descriptor is a name for an existing physical curb, not a line
+// or boarding entitlement. Never overwrite another registered stop.
+export function registerRegionalStops(stops,specs){
+ const inserted=[];
+ for(const s of specs)for(const stop of s.stops){
+  if(!stops.has(stop.name)){stops.set(stop.name,{...stop});inserted.push(stop.name)}
+ }
+ return inserted
+}
+
+// Prefer the first reviewed circuit per municipality. A second survey
+// does not create a second bus or a second independent timetable.
+export function regionalFirstRelease(specs,stops=new Map()){
+ const usedCities=new Set(),usedKeys=new Set(),known=new Map(),primary=[],pending=[];
+ for(const spec of specs){
+  const city=spec.stops?.[0]?.city;
+  if(!Number.isSafeInteger(city)||spec.stops.length!==2||spec.stops.some(p=>p.city!==city)||
+    spec.stops[0].name===spec.stops[1].name||spec.stops.some(p=>typeof p.name!=='string'||
+      !Number.isSafeInteger(p.i)||!Number.isSafeInteger(p.j)))continue;
+  const conflicts=spec.stops.some(p=>{
+   const prior=known.get(p.name)??stops.get(p.name);
+   return prior&&(prior.i!==p.i||prior.j!==p.j);
+  });
+  if(conflicts||usedKeys.has(spec.key)||usedCities.has(city)){pending.push(spec);continue}
+  primary.push(spec);usedCities.add(city);usedKeys.add(spec.key);
+  for(const p of spec.stops)known.set(p.name,p);
+ }
+ return {primary,pending}
+}
+
+function* regionalWork(world,spec){
+ const route=yield* physicalBusWork(world,spec);
+ return route?.stations?.every(p=>Math.hypot(p.footX-p.doorX,p.footY-p.doorY)<44)?route:null;
+}
+
+// One cached physical circuit and one bounded compiler per map viewer.
+// Its selected vehicle is still driven by the shared canonical time phase;
+// selection and local geometry validation never advance the timetable.
+export function regionalCityBuses({specs,make=interlinedCityBus}){
+ let candidate=null,service=null,scene=null;
+ function select(world,x,y){
+  if(scene===world&&candidate&&near(candidate,x,y,1900))return;
+  const chosen=world&&Number.isFinite(x)&&Number.isFinite(y)?specs.filter(s=>near(s,x,y,1200))
+   .sort((a,b)=>distance(a,x,y)-distance(b,x,y)||(a.key<b.key?-1:a.key>b.key?1:0))[0]:null;
+  if(scene===world&&chosen===candidate)return;
+  scene=world;candidate=chosen;service=chosen?make({specs:[chosen],vehicleId:chosen.key+':vehicle',work:regionalWork}):null;
+ }
+ const valid=world=>scene===world&&service;
+ return {
+  pump(world,p){select(world,p.x,p.y);return service?.pump(world,p)??0},
+  state(world,x,y){select(world,x,y);return service?.state(world,x,y)??'out-of-area'},
+  services(world){return valid(world)?service.services(world):[]},
+  nearby(world,t,x,y){return valid(world)?service.nearby(world,t,x,y):[]},
+  at(world,t,key){return valid(world)&&candidate.key===key?service.at(world,t,key):null},
+  arrived(world,t,ride){return valid(world)&&candidate.key===ride?.key?service.arrived(world,t,ride):null},
+  nextArrival(world,t,key,stop){return valid(world)&&candidate.key===key?service.nextArrival(world,t,key,stop):null},
+ };
+}

@@ -21,7 +21,7 @@ function schedule(routes){
 // One actual bus serves the surveyed curbs one line at a time. No independent
 // hashes that send multiple buses into an identical physical stop, and no
 // render-dependent spawn phase. Both endpoint directions remain selectable.
-export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()=>performance.now()}={}){
+export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()=>performance.now(),vehicleId=sharedVehicle}={}){
  let scope=null,revision=null,next=0,pending=null,routes=[],ready=null,rejected=false;
  function ensure(world){
   const stamp=world?.busGroundRevision?.()??0;
@@ -44,7 +44,7 @@ export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()
   if(!bus)return null;
   const first=segment<hubDwell+entry.route.legs[0].travel;
   const arrivalPhase=base+entry.offset+(first?hubDwell+entry.route.legs[0].travel:entry.route.cycleMs);
-  return {...bus,vehicleId:sharedVehicle,cycle:n,arrivalPhase,groundRevision:revision}
+  return {...bus,vehicleId,cycle:n,arrivalPhase,groundRevision:revision}
  }
  return {
   pump(world,{x,y,radius=1200,budgetMs=3,maxSteps=256}={}){

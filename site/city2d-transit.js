@@ -269,9 +269,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    for(const l of presented.operating)btn(panel,l.from+' → '+l.to+' · 看候车点',()=>{
     from=l.from;to=l.to;plan(l.line);panel.scrollTop=0
    });
-   if(streetBus.localState?.()==='validating')note('正在核验清河北苑实际路面和上下车点，完成后显示实车班次。');
-   if(streetBus.localState?.()==='operating')note('清河北苑各线由同一辆车按班次轮流运营，以站边候车时间为准。');
-   if(streetBus.localState?.()==='unavailable')note('清河北苑当前实车路线未通过核验，暂不开放乘车。');
+   if(streetBus.localState?.()==='validating')note('正在核验本地公交的实际路面和上下车点，完成后显示实车班次。');
+   if(streetBus.localState?.()==='operating')note('本地线路显示的是已通过道路核验的实车班次，以站边候车时间为准。');
+   if(streetBus.localState?.()==='unavailable')note('本地实车路线当前未通过核验，暂不开放乘车。');
+   const pending=streetBus.pendingLocal?.()??0;
+   if(pending)note('本市另有 '+pending+' 条待安排的线路，暂无班车，不接受登车。');
    add(panel,'h3','线路规划');
   }
   const label=add(panel,'label','从 '+from+' 出发　');

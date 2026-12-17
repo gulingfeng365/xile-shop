@@ -1,3 +1,8 @@
+import {regionalCityBuses,registerRegionalStops,regionalFirstRelease} from './city2d-regional-bus.js';
+import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js';
+import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
+import {southCityBusSpecs} from './city2d-city-bus-south.js';
+import {westCityBusSpecs} from './city2d-city-bus-west.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
@@ -1313,7 +1318,8 @@ function draw(t){
    const localBuses=[];
    if(world63OwnerPlay){
     const silver=silverTraffic();if(silver)localBuses.push(silver);
-    localBuses.push(...qingheBus.nearby(world,society?.trafficTime(),x,y));
+    localBuses.push(...qingheBus.nearby(world,society?.trafficTime(),x,y),
+     ...regionalBus.nearby(world,society?.trafficTime(),x,y));
     for(const route of [apricotBus,civicFeeder]){
      const bounds=route.bounds;
      if(cam.right>=bounds.west&&cam.left<=bounds.east&&cam.bottom>=bounds.north&&cam.top<=bounds.south){
@@ -2294,9 +2300,15 @@ function frame(t){
  if(world63OwnerPlay){
   const manual=stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k));
   if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
-  const before=qingheBus.state(world,x,y);
-  qingheBus.pump(world,{x,y});
-  if(before==='validating'&&qingheBus.state(world,x,y)!==before)openTransit.refreshPhysicalServices?.();
+  let serviceChanged=false;
+  // Only one local service validation budget may run on each frame.
+  const qingheBefore=qingheBus.state(world,x,y),regionalBefore=regionalBus.state(world,x,y);
+  if(qingheBefore==='validating'){
+   qingheBus.pump(world,{x,y});serviceChanged=qingheBus.state(world,x,y)!==qingheBefore;
+  }else if(regionalBefore==='validating'){
+   regionalBus.pump(world,{x,y});serviceChanged=regionalBus.state(world,x,y)!==regionalBefore;
+  }
+  if(serviceChanged)openTransit.refreshPhysicalServices?.();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();
  }
  transitGuide?.tick({manual:stickPointer!==null||['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].some(k=>down.has(k))});
@@ -3357,6 +3369,10 @@ function maybeValidateCivic(){
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:130});
  else setTimeout(run,20);
 }
+const {primary:regionalOpening,pending:regionalPending}=regionalFirstRelease(
+ [...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs],transportStops);
+const regionalBus=regionalCityBuses({specs:regionalOpening});
+if(world63OwnerPlay)registerRegionalStops(transportStops,regionalOpening);
 let apricotWorld,apricotRoute;
 function getApricotRoute(){
  if(world!==apricotWorld){apricotWorld=world;apricotRoute=compileApricotBus(world)}
@@ -3387,7 +3403,7 @@ function silverTraffic(key){
  const phase=society?.trafficTime();
  if(key===apricotBus.key)return apricotBusAt(phase,getApricotRoute());
  if(key===civicFeeder.key)return civicValidation.at(world,phase);
- if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key);
+ if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
  return silverBusAt(phase,silverPoints(),key);
 }
 function canEnterSilver(bus){
@@ -3416,7 +3432,8 @@ function updateSilverBus(){
  if(silverRide){
   const bus=silverTraffic(silverRide.key);
   busCancel.hidden=true;busBoard.hidden=true;
-  const proof=qingheBus.arrived(world,society?.trafficTime(),silverRide);
+  const phase=society?.trafficTime();
+  const proof=qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide);
   const now=society?.trafficTime();
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const alight=bus?.atStop===silverRide.to||!!proof||civicArrived;
@@ -3455,7 +3472,7 @@ function updateSilverBus(){
   if(enterSilverBus())return;
  }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
- const t=society?.trafficTime(),next=qingheBus.nextArrival(world,t,leg.route,leg.from);
+ const t=society?.trafficTime(),next=qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
  const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒'):'';
  label(canBoard?leg.line.label+'已停稳开门 · 开往 '+leg.to:
@@ -3469,18 +3486,24 @@ function matchingBusLine(leg){
     has(apricotBus.stops.map(p=>p.name))&&getApricotRoute())return apricotLine;
  if(leg.line.name===civicLine.name&&(!leg.line.route||leg.line.route===civicLine.route)&&
     has(civicFeeder.stops.map(p=>p.name))&&civicValidation.compiled(world))return civicLine;
- return qingheBus.services(world).find(q=>q.from===leg.from&&q.to===leg.to&&q.line.name===leg.line.name&&
+ return [...qingheBus.services(world),...regionalBus.services(world)].find(q=>q.from===leg.from&&q.to===leg.to&&q.line.name===leg.line.name&&
   (!leg.line.route||q.line.route===leg.line.route))?.line??null
 }
 const silverService={
  serves:leg=>!!matchingBusLine(leg),
- localState:()=>qingheBus.state(world,x,y),
+ localState:()=>{
+  const q=qingheBus.state(world,x,y);return q==='out-of-area'?regionalBus.state(world,x,y):q
+ },
+ pendingLocal:()=>{
+  const s=regionalOpening.find(q=>x>=q.bounds.west-1200&&x<=q.bounds.east+1200&&y>=q.bounds.north-1200&&y<=q.bounds.south+1200);
+  return s?regionalPending.filter(q=>q.stops[0].city===s.stops[0].city).length:0
+ },
  services(){
   const pair=(stops,line)=>[{from:stops[0],to:stops[1],line},{from:stops[1],to:stops[0],line}];
   const lines=pair(silverBusStops,silverLine);
   if(getApricotRoute())lines.push(...pair(apricotBus.stops.map(s=>s.name),apricotLine));
   if(civicValidation.compiled(world))lines.push(...pair(civicFeeder.stops.map(s=>s.name),civicLine));
-  return lines.concat(qingheBus.services(world))
+  return lines.concat(qingheBus.services(world),regionalBus.services(world))
  },
  wait(leg){
   const line=matchingBusLine(leg);
