@@ -71,7 +71,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   return unavailable();
  if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
  if(url.searchParams.get('feed')==='police')
-  return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock),{headers});
+  return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock,ownerCommunications===true),{headers});
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.

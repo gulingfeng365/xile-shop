@@ -4,6 +4,10 @@ import {codeView,enact,observeCase,openCaseRule,publicCases} from './statutes.mj
 import {inCustody} from '../../site/city2d-law.js';
 import {participantsNear,selectNpcReporter} from './armory-impact.mjs';
 import {seconds} from '../../site/city2d-armory.js';
+import {address,shiftMs} from '../../site/city2d-jobs.js';
+import {column,row} from '../../site/city2d-region.js';
+import {areaAt} from '../../site/city2d-atlas.js';
+import {coreI,coreJ,national} from '../../site/city2d-grid.js';
 
 function report(s,event,reporter){
  const c=openCaseRule(s,event);
@@ -22,30 +26,95 @@ function report(s,event,reporter){
  return 'accepted';
 }
 
+// No automatic deployment: the existing public-service missions and
+// road-control orders do not certify response to an individual player call.
+const reviewLease=180000,shiftFreshness=600000;
+function deskCity(location){
+ if(!national||location?.room!=='street'||![location.x,location.y].every(Number.isSafeInteger))return null;
+ const i=column(location.x),j=row(location.y);
+ if(i===coreI&&j===coreJ)return 0;
+ const city=areaAt(i,j)?.city;
+ return Number.isSafeInteger(city)&&city>=0&&city<63?city:null;
+}
+function reviewOfficer(s,id,now,spot){
+ const p=Object.hasOwn(s.people,id)?s.people[id]:null,unit=s.firms[p?.firm],work=p?.work;
+ if(!p||p.suspended||p.incident||inCustody(p.armory?.case)||!unit||unit.sector!==1||
+  unit.owner!=null||unit.publicOffice||unit.privateOwner||unit.open!==true||unit.sealed||
+  !Number.isSafeInteger(unit.city)||unit.city<0||unit.city>=63||p.firm!==unit.city*12+1||!unit.staff?.includes(id)||
+  !Number.isSafeInteger(p.role)||p.role<0||p.role>4||!work||work.done||work.offSite!==false||
+  !(work.elapsed>=0&&work.elapsed<shiftMs)||!Number.isSafeInteger(work.last)||work.last>now||now-work.last>shiftFreshness)
+  return null;
+ if(spot!==undefined&&spot?.room!==address(unit.city,1).id+':1')return null;
+ return unit.city;
+}
+const reviewLocation=(call,now)=>Number.isSafeInteger(call?.number)&&call.number>0&&
+ Number.isSafeInteger(call.at)&&call.at<=now&&helpKinds.has(call.kind)?deskCity(call.location):null;
+function activeReview(s,call,city,now){
+ const r=call?.review;
+ return city!=null&&r&&typeof r.actor==='string'&&Number.isSafeInteger(r.at)&&r.at>=call.at&&r.at<=now&&
+  Number.isSafeInteger(r.until)&&r.until-r.at===reviewLease&&r.until>now&&reviewOfficer(s,r.actor,now)===city;
+}
+const finishedReview=(call,now)=>!!(call?.review&&Number.isSafeInteger(call.review.finishedAt)&&
+ call.review.finishedAt>=call.review.at&&call.review.finishedAt<call.review.until&&call.review.finishedAt<=now);
+function handleReview(s,id,a,spot,check,formal){
+ check(formal,'仅正式游戏接警台可接手核实');
+ const city=reviewOfficer(s,id,s.now,spot??null);
+ check(city!=null,'须由已到本市警察局的一楼正式在岗人员操作');
+ check(Number.isSafeInteger(a.number)&&a.number>0,'请选择待核实来电');
+ const target=Object.entries(s.people).find(([caller,q])=>caller!==id&&q.policeCall?.number===a.number);
+ const call=target?.[1]?.policeCall;
+ check(reviewLocation(call,s.now)===city,'这条接警记录不存在或未归属本市');
+ check(!finishedReview(call,s.now),'这条接警记录已完成初核');
+ if(a.op==='finishCallReview'){
+  check(activeReview(s,call,city,s.now)&&call.review.actor===id,'只有仍在本市值班台的接手人员可以完成初核');
+  call.review.finishedAt=s.now;
+  return '已完成来电初核，未派警。';
+ }
+ check(!activeReview(s,call,city,s.now),'这条记录已经有人接手核实');
+ call.review={actor:id,at:s.now,until:s.now+reviewLease};
+ return '已接手核实这条游戏接警记录，未派警。';
+}
 // Presence scopes visible scene notices; it is not proof of any new offense.
-export async function caseDesk(db,s,id,{worldMs,paused}){
- const at=await db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
-  .bind(id,Date.now()-5000).first();
+export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
+ const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
+  .bind(actor,Date.now()-5000).first();
+ const at=await presence(id);
  const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
  const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;
+ const incomingCity=formal?reviewLocation(own,worldMs):null;
+ const finished=incomingCity!=null&&finishedReview(own,worldMs);
+ const assigned=!finished&&activeReview(s,own,incomingCity,worldMs)&&
+  reviewOfficer(s,own.review.actor,worldMs,(await presence(own.review.actor))??null)===incomingCity;
+ const city=formal?reviewOfficer(s,id,worldMs,at??null):null;
+ const queue=city==null?null:Object.entries(s.people).flatMap(([caller,p])=>{
+  const q=p.policeCall;
+  if(caller===id||reviewLocation(q,worldMs)!==city||finishedReview(q,worldMs))return [];
+  const active=activeReview(s,q,city,worldMs);
+  return !active||q.review.actor===id
+   ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),...(active?{mine:true}:{})}]:[];
+ }).sort((a,b)=>Number(!!b.mine)-Number(!!a.mine)||a.at-b.at||a.number-b.number).slice(0,12);
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
-  ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),status:own.status,locationAttached:!!own.location}}:{}),
-  revision:law.revision,statutes:law.statutes};
+  ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
+   status:finished?'review-completed':assigned?'review-assigned':'awaiting-review',locationAttached:!!own.location,
+   ...(finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
+  ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
 }
 const helpKinds=new Map([['hazard','现场险情'],['property','财物纠纷'],['help','请求协助']]);
-function recordPoliceCall(s,p,a,spot,check){
+function recordPoliceCall(s,p,a,spot,check,formal){
  check(helpKinds.has(a.kind),'请选择报警事由');
  check(!p.policeCall||s.now>=p.policeCall.at+180000,'接警台已收到你的请求，请稍后再拨');
  // The caller can reach the in-game desk without a known offence. Location,
  // when present, is only a visual lead, not evidence or authority to dispatch.
  const location=typeof spot?.room==='string'&&[spot.x,spot.y].every(Number.isFinite)
   ?{room:spot.room,x:Math.round(spot.x),y:Math.round(spot.y)}:null;
- p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location};
+ const number=formal&&deskCity(location)!=null?(s.policeDeskSeq=(s.policeDeskSeq??0)+1):null;
+ p.policeCall={at:s.now,kind:a.kind,status:'awaiting-review',location,...(number!=null?{number}:{})};
  return location?'游戏接警台已记录，待核实现场。':'游戏接警台已记录；未同步到位置，暂未派警。';
 }
 
-export function legalAction(s,id,p,a,spot,peers,check,log){
- if(a.op==='call')return recordPoliceCall(s,p,a,spot,check);
+export function legalAction(s,id,p,a,spot,peers,check,log,formal=false){
+ if(a.op==='call')return recordPoliceCall(s,p,a,spot,check,formal);
+ if(a.op==='reviewCall'||a.op==='finishCallReview')return handleReview(s,id,a,spot,check,formal);
  if(a.op==='testify')return testify(s,id,a,check);
  if(a.op==='enact')return enact(s,p,a,check,log);
  check(spot&&!p.tram,'请在步行位置同步后再操作');
