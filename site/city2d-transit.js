@@ -150,6 +150,23 @@ export function targetBusReachability(target,operating,from,findPlatform,walking
   state:legs.length?'walk-to-running':direct.length?'no-verified-walk':
    localState==='validating'?'validating':localState==='unavailable'?'not-open':'not-listed'}
 }
+export const transitStopPageSize=72;
+// Search the full registry, but materialize only one bounded page. Keep the
+// selected exact station reachable even when it lives outside the local list.
+export function transitStopPage(registry,{origin,destination,query='',page=0,nationalMode=national,isCapital=s=>capitals[s.city]===s}={}){
+ const term=query.trim(),city=registry.get(origin)?.city??0;
+ const buckets=[[],[],[],[]];
+ for(const [name,stop] of registry){
+  if(name===origin||term&&!name.includes(term))continue;
+  if(nationalMode&&!term&&name!==destination&&stop.city!=null&&stop.city!==city&&!stop.mode&&!isCapital(stop))continue;
+  const rank=name===destination?0:term&&name===term?1:stop.city===city?2:3;
+  buckets[rank].push([name,stop]);
+ }
+ const matches=buckets.flat(),total=matches.length;
+ const selectedPage=Math.min(Math.max(0,Number.isSafeInteger(page)?page:0),Math.max(0,Math.ceil(total/transitStopPageSize)-1));
+ const from=selectedPage*transitStopPageSize;
+ return {rows:matches.slice(from,from+transitStopPageSize),page:selectedPage,total,city}
+}
 export function nearest(x,y){
  const here=occupied.get(column(x)+','+row(y));
  if(here)return here;
@@ -384,7 +401,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip;
   dialog.querySelector('form').hidden=!!trip
  }
- function plan(preferred,browsed){
+ function plan(preferred,browsed,view={}){
   reset('公共交通');
   const official=!!(enforcePlatforms&&streetBus);
   // Viewing a specific line does not move the passenger or replace the
@@ -441,20 +458,32 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const search=add(label,'input','');
   search.type='search';search.placeholder='搜索站名、机场或街区';search.setAttribute('aria-label','查找车站');
   label.insertBefore(search,select);
-  const groups=['干线',...towns].map(t=>{const g=add(select,'optgroup','');g.label=t;return g});
+  search.value=view.search??'';
+  let page=view.page??0;
+  const hint=add(panel,'small','');
+  hint.setAttribute('aria-live','polite');
+  const pager=add(panel,'div','');
+  const previous=btn(pager,'上一页',()=>{page--;list()});
+  const next=btn(pager,'下一页',()=>{page++;list()});
   function list(){
-   for(const g of groups)g.replaceChildren();
-   const term=search.value.trim();
-   const local=stops.get(shownFrom)?.city??0;
-   for(const [name,stop] of stops)if(name!==shownFrom&&(!term||name.includes(term))&&
-    (!national||term||name===to||stop.city==null||stop.city===local||stop.mode||capitals[stop.city]===stop))
-    add(groups[(stop.city??-1)+1],'option',name).value=name;
-   select.value=to;
-   if(term&&select.selectedIndex<0)select.insertBefore(new Option(select.options.length?'选择匹配的站点':'没有匹配站点','',true,true),select.firstChild)
+   const result=transitStopPage(stops,{origin:shownFrom,destination:to,query:search.value,page});
+   page=result.page;select.dataset.page=String(page);
+   select.replaceChildren(new Option(result.total?'选择站点':'没有匹配站点','',true,false));
+   const groups=new Map();
+   const group=city=>{
+    if(!groups.has(city)){const element=add(select,'optgroup','');element.label=towns[city]??'干线';groups.set(city,element)}
+    return groups.get(city)
+   };
+   if(result.rows.some(([,stop])=>stop.city===result.city))group(result.city);
+   for(const [name,stop] of result.rows)add(group(stop.city),'option',name).value=name;
+   if(result.rows.some(([name])=>name===to))select.value=to;
+   else select.value='';
+   const first=page*transitStopPageSize;
+   hint.textContent=result.total?'显示 '+(first+1)+'–'+(first+result.rows.length)+' / '+result.total+' 站':'无匹配站点';
+   previous.disabled=page===0;next.disabled=first+result.rows.length>=result.total;
+   pager.hidden=previous.disabled&&next.disabled;
   }
-  list();search.oninput=()=>{
-   select.querySelector(':scope > option')?.remove();list()
-  };
+  list();search.oninput=()=>{page=0;list()};
   select.onchange=()=>{if(select.value){to=select.value;plan()}};
   if(!legList?.length){note('暂无可用路线，请选择其他目的站。');return}
   const first=legList[0].line;
@@ -1198,9 +1227,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  };
  open.refreshPhysicalServices=()=>{
   if(!dialog.open||trip||heading.textContent!=='公共交通')return;
-  const top=panel.scrollTop,search=panel.querySelector('input[type=search]')?.value;
-  plan();
-  if(search){const input=panel.querySelector('input[type=search]');input.value=search;input.oninput?.()}
+  const top=panel.scrollTop,search=panel.querySelector('[aria-label="查找车站"]')?.value;
+  const page=Number(panel.querySelector('[aria-label="目的站"]')?.dataset.page??0);
+  plan(undefined,undefined,{search,page});
   panel.scrollTop=top
  };
  return open
