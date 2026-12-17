@@ -92,11 +92,28 @@ export const rentalTerms='日租含保险，租期为 24 个游戏小时，期�
 
 // The lease is stored against server worldMs, not the calendar's display
 // offset, traffic motionMs, or the browser clock. Never promise a real ETA.
+function vehicleWorldSample(snapshot,official){
+ const sample=official?readPublicClock(snapshot?.trafficClock):null;
+ const saved=snapshot?.now;
+ const savedOK=Number.isSafeInteger(saved)&&saved>=0;
+ const worldMs=official?(sample?Math.max(sample.worldMs,savedOK?saved:0):null):savedOK?saved:null;
+ return {sample,worldMs}
+}
+
+export function vehicleCounterTime(car,snapshot,{official=false,offline=false}={}){
+ const rental=car?.rentedUntil!==undefined;
+ const {worldMs}=vehicleWorldSample(snapshot,official);
+ const ends=rental?car?.rentedUntil:car?.insuredUntil;
+ const known=(worldMs!==null&&(!official||!offline)&&Number.isSafeInteger(ends)&&ends>=0);
+ const expired=known&&ends<=worldMs;
+ return {rental,known,expired,mayLocate:known&&!expired,
+  insuranceDays:!rental&&known?Math.max(0,Math.ceil((ends-worldMs)/86400000)):null}
+}
+
 export function rentalTimeText(end,snapshot,{official=false,offline=false}={}){
  const prefix='日租 · ';
  if(offline)return prefix+'当前离线，联网后查看剩余租期';
- const sample=official?readPublicClock(snapshot?.trafficClock):null;
- const worldMs=official?sample?.worldMs:snapshot?.now;
+ const {sample,worldMs}=vehicleWorldSample(snapshot,official);
  if(!Number.isSafeInteger(worldMs)||worldMs<0||!Number.isSafeInteger(end)||end<0)
   return prefix+'世界时间暂未同步，无法核对剩余租期';
  const left=end-worldMs;
