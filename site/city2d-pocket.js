@@ -238,8 +238,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const list=dialog.querySelector('section'),snap=byId('photo');
  const notebookKey='owned-notebook';
- const notebook=official?createOfficialNotebook({identity:officialIdentity,
-  eligible:()=>notebookAllowed()&&free()&&!(state()?.me?.carried&&!state().me.carried.packed)}):null;
+ const notebookEligible=()=>{
+  const person=state()?.me;
+  return !!person&&!document.hidden&&notebookAllowed()&&free()&&(!person.carried||person.carried.packed===true);
+ };
+ const notebook=official?createOfficialNotebook({identity:officialIdentity,eligible:notebookEligible}):null;
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
@@ -252,7 +255,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function clearNotebook(){
   notebook?.reset();
   if(key===notebookKey){
-   reset();key='';pad.hidden=true;delete canvas.dataset.item
+   reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item
   }
  }
  function set(item){
@@ -282,6 +285,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
  function syncOwnerEquipment(){
+  if(key===notebookKey){
+   void notebook.refreshIfDue();
+   if(!notebook.current())clearNotebook();
+  }
   if(!official||!ownerGear||!dialog.open)return;
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -422,7 +429,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
       if(ok&&dialog.open&&notebook.current())set(notebookKey);
       else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
      }finally{if(button.isConnected)button.disabled=false}
-    },!equipped&&!notebookAllowed());
+    },!equipped&&!notebookEligible());
    }else if(nutrition)make(item,'small',' · 仅查看');
   }
   if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
@@ -509,7 +516,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
    wornProtection.clear();
   }
-  dialog.addEventListener('close',clearOfficial);
+  dialog.addEventListener('close',()=>{
+   if(key!==notebookKey)notebook.reset();
+   clearOfficial();
+  });
   document.addEventListener('visibilitychange',()=>{
    if(document.hidden){clearNotebook();wornProtection.suspend(state())}
    if(!dialog.open)return;
@@ -519,7 +529,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
    }
   });
-  window.addEventListener('pagehide',()=>wornProtection.suspend(state()));
+  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state())});
   window.addEventListener('pageshow',event=>{
    if(event.persisted&&dialog.open&&!document.hidden){
     wornProtection.suspend(state());
