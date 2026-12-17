@@ -190,12 +190,22 @@ function paintLocalFootways(c,tile){
 }
 // Bounds include the gaps between painted stripes, not the stop lines.
 export const streetZebraOffset=106;
+// Surveyed north-side crossing between the Civic Hall bus curb and existing
+// metro entrance. Paint, foot planning and approaches share this plate.
+const civicNorthSurvey=Object.freeze({west:342,east:498,north:347,south:366,stopSetback:35});
+export function civicNorthCrossing(tile,geometry=layout(tile)){
+ if(!national||tile?.x!==7893480||tile.y!==8349680||geometry.cx!==420||geometry.cy!==440||
+    !geometry.signal||tile.lake||tile.harbor||tile.water||tile.avenue||tile.network?.spine||
+    tile.network?.tunnel||tile.network?.closed||tile.place?.canal)return null;
+ const gate=tile.stops?.['metro-'+tile.key];
+ return gate?.[0]===tile.x+640&&gate[1]===tile.y+388&&gate[2]==='喜乐市政厅地铁站'?civicNorthSurvey:null;
+}
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
 export function pedestrianRoadPlace(tile,x,y){
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
- const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
+ const geometry=layout(tile),{cx,cy,rural,walk}=geometry,u=x-tile.x,v=y-tile.y;
  if(tile.avenue){
   const road=tile.avenue,half=road.tram?rail.half:express.half;
   if([-1,1].some(d=>u>=352&&u<=488&&Math.abs(v-boulevardSideZebraY(road,d))<=24))return 'zebra';
@@ -203,10 +213,12 @@ export function pedestrianRoadPlace(tile,x,y){
        v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
+ const north=civicNorthCrossing(tile,geometry);
+ if(north&&u>=north.west&&u<=north.east&&v>=north.north&&v<=north.south)return 'zebra';
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
   Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
-  Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68&&u<=cx+68.3
+  !(north&&d<0)&&Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68&&u<=cx+68.3
  ))return 'zebra';
  const along=Math.abs(v-cy)<localLane;
  const across=!walk&&!(tile.network?.closed*(v-cy)>0)&&
@@ -214,7 +226,9 @@ export function pedestrianRoadPlace(tile,x,y){
  return along||across?'road':null;
 }
 export function streetSurface(c,block={}){
- const {city,cx,cy,rural,walk,stop,end}=layout(block);
+ const geometry=layout(block),{city,cx,cy,rural,walk,stop,end}=geometry;
+ const surveyedNorth=civicNorthCrossing(block,geometry);
+ const verticalBar=surveyedNorth?roadSignalGround(block,geometry).bars[1]:128;
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
   farmJunction(c,block,cy,end);return
  }
@@ -283,19 +297,25 @@ export function streetSurface(c,block={}){
   for(const s of [-1,1])for(const t of [-1,1])turning(c,cx,cy,s,t);
   for(const s of [-1,1]){
    // Approach-only stop lines. Southbound vehicles use the west half.
-   const a=cx+s*streetZebraOffset,b=cy+s*streetZebraOffset;
+   const a=cx+s*streetZebraOffset,north=s<0?surveyedNorth:null;
+   const b=north?(north.north+north.south)/2:cy+s*streetZebraOffset;
    if(!rural){
     for(let k=0;k<14;k++){
      rect(c,a-12,cy-68+k*10,24,5.8,ivory,1);
-     rect(c,cx-68+k*10,b-12,6.3,24,ivory,1)
+     if(!north)rect(c,cx-68+k*10,b-12,6.3,24,ivory,1);
+    }
+    if(north){
+     for(let u=north.west+1;u+6.3<=north.east;u+=9.75)
+      rect(c,u,north.north,6.3,north.south-north.north,ivory,1);
     }
     studs(c,a,cy-81,false);studs(c,a,cy+73,false);
-    studs(c,cx-75,b,true);studs(c,cx+82,b,true);
+    studs(c,north?north.west-5:cx-75,b,true);studs(c,north?north.east+4:cx+82,b,true);
     arrow(c,cx+s*161,cy-s*36,s===1?Math.PI:0);
     if(!bend)arrow(c,cx+s*36,cy+s*154,-s*Math.PI/2);
-    rect(c,cx-1.95,b-15,3.9,30,asphalt);
+    if(!north)rect(c,cx-1.95,b-15,3.9,30,asphalt);
     line(c,cx+s*128,cy-s*2,cx+s*128,cy-s*69,ivory,3.5);
-    line(c,cx+s*3,cy+s*128,cx+s*69,cy+s*128,ivory,3.5);
+    const barY=cy+s*(north?verticalBar:128);
+    line(c,cx+s*3,barY,cx+s*69,barY,ivory,3.5);
     drain(c,cx+s*119,cy-71);drain(c,cx+s*119,cy+66)
    }else{
     for(let n=0;n<5;n++){
@@ -344,8 +364,10 @@ export function streetSurface(c,block={}){
 export function roadSignalGround(tile,geometry=layout(tile)){
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
+ const north=civicNorthCrossing(tile,geometry);
+ const vertical=north?geometry.cy-(north.north-north.stopSetback):half+(spine?54:avenue?38:56);
  return {x:tile.x+(avenue||spine?420:geometry.cx),y:tile.y+(avenue?rail.mid:geometry.cy),
-  bars:[avenue?109:spine?188:128,half+(spine?54:avenue?38:56)]}
+  bars:[avenue?109:spine?188:128,vertical]}
 }
 
 export function signalPhase(t){
