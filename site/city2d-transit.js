@@ -78,6 +78,37 @@ export function officialFirstGatedRun(legs){
  }
  return retained;
 }
+// Keep directory deduplication separate from the trip graph and boarding checks.
+const groundDirectoryModes=new Set(['公交','大巴','城际']);
+const directionIdentity=(line,from,to)=>JSON.stringify([line.mode,line.name,from,to]);
+export function transitServiceDirectory(live,catalogue){
+ const directions=new Map(),byDirection=new Set();
+ for(const leg of live){
+  const {line,from,to}=leg,base=directionIdentity(line,from,to);
+  const route=line.route??'';
+  if(!directions.has(base))directions.set(base,new Map());
+  const entries=directions.get(base);
+  if(route)entries.delete('');
+  if(route||entries.size===0)if(!entries.has(route))entries.set(route,leg);
+  byDirection.add(base);
+ }
+ const operating=[...directions.values()].flatMap(g=>[...g.values()]);
+ const rows=new Set(),planned=[];
+ for(const line of catalogue){
+  if(!groundDirectoryModes.has(line.mode)||line.path.length<2)continue;
+  const reversed=line.path.slice().reverse();
+  const key=JSON.stringify([line.mode,line.name,line.route??'',JSON.stringify(line.path)<JSON.stringify(reversed)?line.path:reversed]);
+  if(rows.has(key))continue;
+  rows.add(key);
+  const remaining=[];
+  for(let i=1;i<line.path.length;i++)for(const [from,to] of [[line.path[i-1],line.path[i]],[line.path[i],line.path[i-1]]]){
+   const base=directionIdentity(line,from,to);
+   if(!byDirection.has(base)||line.route&&!directions.get(base)?.has(line.route))remaining.push({from,to});
+  }
+  if(remaining.length)planned.push({line,remaining});
+ }
+ return {operating,planned}
+}
 export function officialTransitPresentation(legs,serves,liveLegs){
  const operating=Array.isArray(liveLegs)?liveLegs.filter(leg=>leg?.line?.mode==='公交'&&leg.from!==leg.to&&
   stops.has(leg.from)&&stops.has(leg.to)&&leg.line.path?.[0]!==undefined&&leg.line.path.includes(leg.from)&&
@@ -105,6 +136,19 @@ export function reachableOperatingStops(legs,from,findPlatform,walkingDistance,m
  return [...byStation.values()].sort((a,b)=>Math.hypot(a.point.x-from.x,a.point.y-from.y)-Math.hypot(b.point.x-from.x,b.point.y-from.y))
   .slice(0,6).map(q=>({...q,distance:walkingDistance(from,q.point),lines:[...q.lines]}))
   .filter(q=>Number.isFinite(q.distance)&&q.distance<=maxDistance).sort((a,b)=>a.distance-b.distance).slice(0,3);
+}
+// Destination-only directory view. A published direction is different
+// from a vehicle presently at the curb; this performs no boarding.
+export function targetBusReachability(target,operating,from,findPlatform,walkingDistance,localState){
+ const direct=operating.filter(leg=>leg.to===target);
+ const nearby=(legs)=>findPlatform&&walkingDistance?
+  reachableOperatingStops(legs,from,findPlatform,walkingDistance):[];
+ const nearDirect=nearby(direct);
+ const byStop=new Map(nearDirect.map(p=>[p.station,p]));
+ const legs=direct.filter(l=>byStop.has(l.from));
+ return {direct:legs,nearby:legs.length?nearDirect:nearby(operating),
+  state:legs.length?'walk-to-running':direct.length?'no-verified-walk':
+   localState==='validating'?'validating':localState==='unavailable'?'not-open':'not-listed'}
 }
 export function nearest(x,y){
  const here=occupied.get(column(x)+','+row(y));
@@ -358,9 +402,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   };
   const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l),streetBus.services?.()):null;
   if(official){
-   add(panel,'h3','已运行的实车公交');
+   const directory=transitServiceDirectory(presented.operating,lines);
+   add(panel,'h3','实车公交 · '+directory.operating.length+' 个可查询方向');
    note('到对应站牌候车，实车停稳开门后上车。正式票务尚未接通，当前这些班线乘车不扣费。');
-   for(const l of presented.operating)btn(panel,l.from+' → '+l.to+' · 看候车点',()=>{
+   for(const l of directory.operating)btn(panel,l.line.name+' · '+l.from+' → '+l.to+' · 看候车点',()=>{
     to=l.to;plan(l.line,l);panel.scrollTop=0
    });
    if(streetBus.localState?.()==='validating')note('正在核验本地公交的实际路面和上下车点，完成后显示实车班次。');
@@ -368,6 +413,26 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(streetBus.localState?.()==='unavailable')note('本地实车路线当前未通过核验，暂不开放乘车。');
    const pending=streetBus.pendingLocal?.()??0;
    if(pending)note('本市另有 '+pending+' 条待安排的线路，暂无班车，不接受登车。');
+   const plans=add(panel,'details','');
+   add(plans,'summary','未运营路段 · '+directory.planned.length+' 条规划线路');
+   note('仅列出当前已核验的实车方向；规划路段不支持候车和购票。铁路、航空等仍按原站内流程办理。');
+   plans.addEventListener('toggle',()=>{
+    if(!plans.open||plans.children.length>1)return;
+    const list=add(plans,'div',''),limit=24;
+    const term=add(list,'input','');term.type='search';term.placeholder='输入线路或站名';
+    term.setAttribute('aria-label','搜索未运营线路');
+    const results=add(list,'div','');
+    const render=()=>{
+     results.replaceChildren();
+     const search=term.value.trim(),entries=directory.planned.filter(({line})=>search?line.name.includes(search)||line.path.some(n=>n.includes(search)):
+      line.path.includes(shownFrom)||line.path.includes(to));
+     if(!entries.length){add(results,'p',search?'没有匹配的规划线路。':'输入线路或站名查看全国规划。');return}
+     for(const {line,remaining} of entries.slice(0,limit))
+      add(results,'p',line.mode+' · '+line.name+' · 尚未运营：'+remaining.map(({from,to})=>from+' → '+to).join('；'));
+     if(entries.length>limit)add(results,'p','显示 '+limit+' / '+entries.length+' 条，输入更具体的站名可继续筛选。');
+    };
+    term.addEventListener('input',render);render();
+   });
    add(panel,'h3','线路规划');
   }
   const label=add(panel,'label',official?(browsed?'查看线路 · '+browsed.from+' → '+browsed.to+'　':'从当前位置规划　'):'从 '+from+' 出发　');
@@ -523,6 +588,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   add(panel,'h3','干线与当前接驳 · 其余线路可从目的站选择');
   for(const line of lines){
+   if(official&&groundDirectoryModes.has(line.mode))continue; // classified above; do not repeat routes with ambiguous service
    if(line.railCity>=3&&!line.path.includes(from)&&!line.path.includes(to))continue;
    if(line.city!=null&&!line.path.includes(to)&&!line.path.includes(from))continue;
    const row=add(panel,'div',line.mode+' · '+line.name);row.style.borderColor=line.color;
@@ -957,11 +1023,20 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const [x,y]=position();
   if(streetBus){
    reset('查车次与路线');
-   note('没有开往「'+target.name+'」的实车接驳。选地图地点不会直接上车。');
    const operating=officialTransitPresentation([],l=>streetBus.serves(l),streetBus.services?.()).operating;
-   const local=busPlatform&&busWalkingConnection
-    ?reachableOperatingStops(operating,{x,y},busPlatform,busWalkingConnection):[];
-   for(const {station,distance,lines} of local){
+   const check=targetBusReachability(target.name,operating,{x,y},busPlatform,busWalkingConnection,streetBus.localState?.());
+   const message={
+    'walk-to-running':'有开往「'+target.name+'」的运营线路。先步行到站；车辆未到时在站牌候车。',
+    'no-verified-walk':'有开往「'+target.name+'」的运营线路，但尚未核对从当前位置步行去发车站的路线。',
+    validating:'附近实车线路仍在核验；当前还不能确认能否到「'+target.name+'」。',
+    'not-open':'本地接驳未通过开放核验，当前没有可确认直达「'+target.name+'」的实车。',
+    'not-listed':'当前运营列表未查到直达「'+target.name+'」的实车，可另查换乘或步行。'
+   };
+   note(message[check.state]);
+   for(const leg of check.direct)btn(panel,leg.line.name+' · '+leg.from+' → '+leg.to+' · 查候车点',()=>{
+    to=leg.to;plan(leg.line,leg);
+   });
+   for(const {station,distance,lines} of check.nearby){
     const metres=kilometres(distance)*1000;
     const label=metres<1?'已在附近':'步行 '+Math.ceil(metres)+' 米';
     note(station+' · '+label+' · '+lines.join('、'));
@@ -969,7 +1044,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      dialog.close();guideToTransitStop(stops.get(station),'公交')
     });
    }
-   if(!local.length)note('未查到从当前位置短程步行可达的运营站牌。');
+   if(!check.nearby.length)note('未查到从当前位置短程步行可达的运营站牌。');
    btn(panel,'查看运营班次',()=>{
     from=nearest(...position())?.name;
     to=stops.has(target.name)&&target.name!==from?target.name:undefined;
