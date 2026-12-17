@@ -1,4 +1,4 @@
-import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,isG102CabinLeg,rotatableRailCabin} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -781,7 +781,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    view.dataset.railCameraToggle='';
    // The primary switch must not sit below three rows in a short phone tray.
    // Move the same button so its focus order matches the on-screen order.
-   if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
+   if(formalVehicles&&rotatableRailCabin(leg))panel.prepend(view);
    restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{

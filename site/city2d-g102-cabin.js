@@ -7,6 +7,12 @@ const rooms=new Set(endpoints.map(([from,to])=>transitCabinLocation('高铁','G1
 export const isG102CabinRoom=room=>rooms.has(room);
 export const isG102CabinLeg=leg=>leg?.line?.mode==='高铁'&&leg.line.name==='G102'&&endpoints.some(([from,to])=>leg.from===from&&leg.to===to);
 
+// Both manually boarded services share a surveyed route, but K102 does
+// not inherit the G102 second-class seats, rest, or window interactions.
+export const isK102CabinLeg=leg=>leg?.line?.mode==='普通铁路'&&leg.line.name==='K102'&&
+ endpoints.some(([from,to])=>leg.from===from&&leg.to===to);
+export const rotatableRailCabin=leg=>isG102CabinLeg(leg)||isK102CabinLeg(leg);
+
 // Flat, cardinal viewing directions keep seats, aisle and door geometry legible.
 export function nextG102CabinYaw(current,step){
  return step?(current+90*Math.sign(step)+360)%360:0

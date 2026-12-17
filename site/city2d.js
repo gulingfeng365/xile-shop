@@ -55,7 +55,7 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw,rotatableRailCabin} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -4066,7 +4066,7 @@ function boardPassenger(leg){
  passage=leave;leave.leg=leg;
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
- if(hasWindow&&world63OwnerPlay){
+ if(world63OwnerPlay&&rotatableRailCabin(leg)){
   leave.cabinYaw=()=>cabinYaw;
   leave.turnCabin=step=>{
    if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;

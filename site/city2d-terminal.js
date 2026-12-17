@@ -1,5 +1,5 @@
 import {g102JourneyNeighbor} from './city2d-rail-resume.js';
-import {g102CabinAisle,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102CabinAisle,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg,isK102CabinLeg} from './city2d-g102-cabin.js';
 import {hasOrdinaryRail} from './city2d-hubs.js';
 import {terminalAccessCounter} from './city2d-geometry.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
@@ -542,7 +542,10 @@ export function cabinScene(c,leg,t){
   box(c,x+5,221,127,5,'#ffffff69',3)
  }
  box(c,265,29,310,35,ink,10);
- label(c,420,53,line.name+'  ·  '+leg.to,17);
+ if(isK102CabinLeg(leg)&&c.flatOrbit){
+  c.save();c.translate(420,53);upright(c);
+  label(c,0,0,line.name+'  ·  '+leg.to,17);c.restore()
+ }else label(c,420,53,line.name+'  ·  '+leg.to,17);
  for(const x of [68,730]){box(c,x,489,39,12,sun,4);box(c,x+15,476,9,38,cream,3)}
 }
 
