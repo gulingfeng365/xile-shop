@@ -5,7 +5,8 @@ import worker,{processWorld} from './worker.mjs';
 import {create,act,advance,quote,view} from './model.mjs';
 import {presence} from './presence.mjs';
 import {readState} from './storage.mjs';
-import {shiftMs} from '../../site/city2d-jobs.js';
+import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
+import {national} from '../../site/city2d-grid.js';
 
 function setup(){
  const e=sandbox();
@@ -14,6 +15,21 @@ function setup(){
  return e
 }
 const send=(env,id,a)=>processWorld(env,id,{request:crypto.randomUUID(),...a});
+function hireForFixture(s,id,firm,role,answers){
+ const apply={type:'apply',firm,role};
+ if(national){
+  // National applications must obtain the real certificate; the fixture
+  // does not write one directly or bypass the public-service requirement.
+  assert.throws(()=>act(s,id,apply),/岗位考核/);
+  act(s,id,{type:'exam',op:'begin',firm,role});
+  for(const choice of answers){
+   const q=s.people[id].exam.question,answer=q.choices.indexOf(choice);
+   assert.ok(answer>=0,q.title);
+   act(s,id,{type:'exam',op:'answer',firm,role,ticket:q.ticket,answer});
+  }
+ }
+ act(s,id,apply);
+}
 test('standalone presence, same floor, hidden identities, timeout and explicit departure',async()=>{
  const e=setup(),db=e.XILE_DB,a=await guest(e.db),b=await guest(e.db);
  const room={room:'district-0-3:1',x:420,y:100};
@@ -73,8 +89,8 @@ test('legacy state promoted without changing receipts or rewriting unchanged ent
 });
 test('road project delays flour without duplicate charges, cross-role diversion',()=>{
  const s=create(0);
- act(s,'builder',{type:'apply',firm:21,role:0});
- act(s,'driver',{type:'apply',firm:8,role:1});
+ hireForFixture(s,'builder',21,0,[jobAt(s.firms[21],0).duty,'25%']);
+ hireForFixture(s,'driver',8,1,[jobAt(s.firms[8],1).duty,'25%']);
  advance(s,shiftMs);
  assert.equal(s.firms[6].freight.source,19);
  for(const id of ['builder','driver']){
@@ -109,44 +125,45 @@ test('a signed one-week lease stays independent of offline decisions and rent is
 });
 test('a witness must have been present and know the requester',()=>{
  const s=create(0),go=(id,type,rest={})=>act(s,id,{type,...rest});
+ const firm=s.firms.length,crew=5*firm;
  go('owner','found',{name:'新企业',city:0,sector:6});
- go('officer','apply',{firm:1,role:0});
+ hireForFixture(s,'officer',1,0,['一次告知缺项','申报并回避','按职权和必要范围处理','核验凭据和用途']);
  for(let i=0;i<2;i++){
   go('owner','shop',{firm:6,price:quote(s.firms[6])});
-  go('owner','shareMeal',{resident:184});
+  go('owner','shareMeal',{resident:crew+4});
   if(i===0)advance(s,shiftMs)
  }
- go('citizen','complain',{firm:36});go('officer','reply',{caseId:1,choice:'执行'});
- assert.throws(()=>go('owner','witness',{caseId:1,resident:184}));
+ go('citizen','complain',{firm});go('officer','reply',{caseId:1,choice:'执行'});
+ assert.throws(()=>go('owner','witness',{caseId:1,resident:crew+4}));
  advance(s,shiftMs*2);
- assert.throws(()=>go('owner','witness',{caseId:1,resident:180}));
- go('owner','witness',{caseId:1,resident:184});
+ assert.throws(()=>go('owner','witness',{caseId:1,resident:crew}));
+ go('owner','witness',{caseId:1,resident:crew+4});
  assert.ok(s.cases[0].proof.includes('目击证言'))
 });
 
 test('independent crews, real public service payment, cooperative rescue and debt settlement',()=>{
  const s=create(0);
  const total=()=>s.treasury+s.npcs.reduce((v,n)=>v+n.funds,0)+s.firms.reduce((v,f)=>v+f.cash,0);
- const before=total();
+ const before=total(),firm=s.firms.length;
  act(s,'owner',{type:'found',name:'私营茶楼',city:0,sector:6});
- act(s,'owner',{type:'loan',firm:36});
+ act(s,'owner',{type:'loan',firm});
  const old=view(s,'visitor');
- assert.notEqual(old.firms[6].crew[0].id,old.firms[36].crew[0].id);
- const f=s.firms[36],bank=s.firms[3];
- for(let i=180;i<185;i++){s.npcs[i].funds+=80;f.cash-=80}
+ assert.notEqual(old.firms[6].crew[0].id,old.firms[firm].crew[0].id);
+ const f=s.firms[firm],bank=s.firms[3];
+ for(let i=5*firm;i<5*(firm+1);i++){s.npcs[i].funds+=80;f.cash-=80}
  s.treasury+=f.cash;f.cash=0;f.open=false;
- const plan=view(s,'visitor').firms[36].succession;
+ const plan=view(s,'visitor').firms[firm].succession;
  assert.equal(plan.votes,5);
- const request={type:'rescue',firm:36,round:0,price:plan.relief};
+ const request={type:'rescue',firm,round:0,price:plan.relief};
  const previous=bank.cash;
  assert.equal(act(s,'helper',request),-600);
  assert.throws(()=>act(s,'rival',request));
  assert.ok(f.open&&f.collective);
  assert.equal(f.debt,0);assert.equal(bank.cash,previous+550);
- assert.throws(()=>act(s,'owner',{type:'draw',firm:36}));
- assert.throws(()=>act(s,'helper',{type:'draw',firm:36}));
+ assert.throws(()=>act(s,'owner',{type:'draw',firm}));
+ assert.throws(()=>act(s,'helper',{type:'draw',firm}));
  assert.equal(total(),before+1100);
- act(s,'resident',{type:'complain',firm:36});
+ act(s,'resident',{type:'complain',firm});
  assert.equal(total(),before+1100)
 });
 
