@@ -714,3 +714,14 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 
 #world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}
 #world63LakeAssist{font:inherit;white-space:nowrap}
+
+/* Standalone, same-site service: no dialog, iframe or map command. */
+#world63PhoneLink{display:inline-flex;align-items:center;justify-self:end;min-height:44px;margin:0;padding:0 10px;border:1px solid #c8d7be;border-radius:9px;background:#fffdf5;white-space:nowrap}
+#world63PhoneLink:focus-visible{outline:2px solid #895722;outline-offset:2px}
+@media(max-width:540px){
+ body[data-world63-owner-play] header{height:auto;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"logo phone back" "local talk roster";row-gap:2px}
+ body[data-world63-owner-play] #world63PhoneLink{grid-area:phone}
+ body[data-world63-owner-play] #world63NpcLink{grid-area:roster;white-space:nowrap;padding:5px 0}
+ body[data-world63-owner-play] #npcOpen{padding:4px 5px}
+ body[data-world63-owner-play] #npcOpen svg{display:none}
+}

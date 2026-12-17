@@ -1,7 +1,7 @@
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {createJournalReader} from './city2d-personal-journal.js';
-import {createWorldSceneClock,renderWorldCalendar} from './city2d-world-calendar.js';
+import {createWorldSceneClock,readPublicClock,renderWorldCalendar} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -950,8 +950,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }
  }
- // A packaged owner header contains only fixed official links. The view
- // supplies presence of the capability, never a destination or a credential.
+ // Map-only NPC conversation requires live world admission. The separate
+ // official phone is a site account link and uses its own service admission.
  let communications=false;
  function showCommunications(visible){
   communications=visible;
@@ -959,10 +959,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(button){button.hidden=!visible;button.disabled=!visible}
   const talk=document.getElementById('npcTalk');
   if(!visible&&talk?.open)talk.close();
-  for(const id of ['world63PhoneLink','world63NpcLink']){
-   const link=document.getElementById(id);
-   if(link)link.hidden=!visible
-  }
+  const roster=document.getElementById('world63NpcLink');
+  if(roster)roster.hidden=!visible;
  }
  async function sync(command){
   if(world63ReadOnly&&command)return {error:'全国地图目前只读，未提交操作。'};
@@ -1038,7 +1036,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
-   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
+   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
    if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];

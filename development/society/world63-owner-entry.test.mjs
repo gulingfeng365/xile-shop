@@ -89,7 +89,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.doesNotMatch(await(await req('/open-world?coastPilot=1',{token:fresh.token,bindings:marker})).text(),/data-world63-coast-pilot/);
 
   assert.match(html,/<body data-world63-owner-play data-world63-map-loading>/);
-  assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" hidden>/);
+  assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）">手机 ↗<\/a>/);
   assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" hidden>/);
   assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors/);
   assert.match(html,/<button id="npcOpen" hidden [^>]* disabled>/);

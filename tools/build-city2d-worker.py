@@ -58,7 +58,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
-            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-police-call')
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2-phone-entry')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',
                                           'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')
@@ -91,8 +91,9 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                     content = content.replace(legacy_transit, '', 1)
                     if content.count('</header>') != 1:
                         raise ValueError('Owner scene header changed')
+                    content = content.replace('<button id="npcOpen" ',
+                        '<a id="world63PhoneLink" href="/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）">手机 ↗</a><button id="npcOpen" ', 1)
                     content = content.replace('</header>',
-                        '<a id="world63PhoneLink" href="/phone" target="_blank" rel="noopener noreferrer" hidden>官方随身手机 ↗</a>'
                         '<a id="world63NpcLink" href="/neighbors" target="_blank" rel="noopener noreferrer" hidden>官方街坊名册 ↗</a></header>', 1)
             elif name == 'city2d-society.js':
                 content = content.replace("const endpoint='/api/world/society';",
@@ -112,7 +113,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
             elif name == 'city2d.css':
                 content += '\nbody:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#eyeToggle){display:none!important}\nbody[data-world63-fixture-play] #npcOpen{display:none!important}\n'
                 if args.world63_owner_rollout:
-                    content += '\nbody[data-world63-owner-play] :is(#world63PhoneLink,#world63NpcLink,#npcOpen)[hidden]{display:none!important}\n'
+                    content += '\nbody[data-world63-owner-play] :is(#world63NpcLink,#npcOpen)[hidden]{display:none!important}\n'
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():
