@@ -159,7 +159,7 @@ let locationId='street',bridgeRide,metro,bridgeApproach;
 const inMetro=()=>locationId.startsWith('metro-');
 const inDetention=()=>locationId.startsWith('detention-');
 const indoor=()=>!drawingLandscape&&locationId!=='street';
-let room,roomArt,city,world,officialHomeBuild,rentalEntryFoot;
+let room,roomArt,city,world,officialHomeBuild,rentalEntryFoot,officialHomeRead=null;
 const cache=new Map(),grounds=new Map();
 // One screen-sized ground layer, captured only when the camera settles.
 // The source canvases themselves serve as invalidation keys for rebuilding.
@@ -2900,6 +2900,7 @@ function revealStreetView(){
 function frame(t){
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
+ if(officialHomeRead)void resumeOfficialHomeRead();
  // The authenticated position must be resolved before the same frame paints
  // and reveals the canvas. A clock sample alone is not a usable admission.
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
@@ -3191,24 +3192,44 @@ function applyOfficialHome(data,ctx){
  destinations();refresh();lastPaint='';
  return true
 }
-async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt){
+async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
  if(n!==1||lot.use!=='residential')return false;
  const binding=officialHomeBinding();
  if(!binding)return false;
- const current=()=>room===ordinary&&!document.hidden&&!path.length&&!paused()&&sameOfficialHome(binding);
+ if(restart?(officialHomeRead!==restart||room!==ordinary||!sameOfficialHome(restart.binding)):
+    officialHomeRead?.ordinary===ordinary&&sameOfficialHome(officialHomeRead.binding))
+  return !restart&&officialHomeRead.waiting===true;
+ const read=restart??{lot,ordinary,ordinaryArt,binding,waiting:false};
+ officialHomeRead=read;read.waiting=false;
+ const current=()=>officialHomeRead===read&&room===ordinary&&sameOfficialHome(read.binding);
+ const ready=()=>{
+  if(!current())return false;
+  if(!document.hidden&&!path.length&&!paused())return true;
+  // A finished reply is never kept while movement/UI is active. Recheck
+  // the original room/lease at a quiet frame and make one fresh GET instead.
+  if(!restart)read.waiting=true;
+  return false
+ };
  try{
   const adapter=await import('./city2d-home-interior.js');
-  for(const delay of [0,600,1400]){
+  for(const delay of restart?[0]:[0,600,1400]){
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-   if(!current())return false;
+   if(!ready())return false;
    try{
-    const data=await adapter.fetchHomeInterior(binding,ordinary);
-    if(current())return applyOfficialHome(data,{module:adapter,binding,room:ordinary,ordinary,ordinaryArt,title:lot.name});
-    return false
+    const data=await adapter.fetchHomeInterior(read.binding,ordinary);
+    return ready()&&applyOfficialHome(data,{module:adapter,binding:read.binding,room:ordinary,ordinary,ordinaryArt,title:lot.name})
    }catch(e){if(![403,409].includes(e.status))return false}
   }
  }catch{}
+ finally{if(officialHomeRead===read&&!read.waiting)officialHomeRead=null}
  return false
+}
+function resumeOfficialHomeRead(){
+ const read=officialHomeRead;
+ if(!read)return;
+ if(room!==read.ordinary||!sameOfficialHome(read.binding)){officialHomeRead=null;return}
+ if(!read.waiting||document.hidden||path.length||paused())return;
+ return loadOfficialHomeBuild(read.lot,1,read.ordinary,read.ordinaryArt,read)
 }
 function editOfficialHome(){
  const current=officialHomeBuild;

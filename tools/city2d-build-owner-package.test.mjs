@@ -53,7 +53,7 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  const ctx={
   world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
   society,wards:{[unit]:true},apartment,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
-  path:[],paused:()=>false,
+  path:[],paused:()=>false,officialHomeRead:null,
   sameOfficialHome:()=>true,applyOfficialHome:()=>{changes++;return true},
   loadAsset:async spec=>{imports++;assert.match(spec,/^\.\/city2d-home-interior\.js\?v=/);
    return {fetchHomeInterior:async()=>{requestCount++;throw Object.assign(new Error('not yet deployed'),{status:404})}};
