@@ -60,3 +60,34 @@ export function paintCoastFerry(ctx,cam){
   ctx.fillStyle='#f2e6c7';ctx.fillRect(s.x-13,s.landY-9,26,18);
  }
 }
+
+// Only the registered, physically modelled two-port service can be proposed.
+// Static walking proof is required at both ends; normal movement still checks
+// dynamic collision and can wait or reroute. Scope comes from the authorized
+// shared-world snapshot, not the station name or a location supplied by UI.
+export function planCoastAutoTrip({service,scope,running,phase,modes,from,to,walk}={}){
+ if(!scope||running!==true||!modes?.has('渡轮')||!service?.at(phase)||typeof walk!=='function'||
+    ![from?.x,from?.y,to?.x,to?.y].every(Number.isFinite))return null;
+ const direct=Math.hypot(from.x-to.x,from.y-to.y),limit=1150;
+ const ports=service.result.portData;
+ return ports.flatMap((a,i)=>{
+  const b=ports[1-i],board={name:a.name,x:a.foot[0],y:a.foot[1]},alight={name:b.name,x:b.foot[0],y:b.foot[1]};
+  if(Math.hypot(from.x-board.x,from.y-board.y)>limit||Math.hypot(to.x-alight.x,to.y-alight.y)>limit)return [];
+  const access=walk(from,board),egress=walk(alight,to);
+  if(![access,egress].every(n=>Number.isFinite(n)&&n>=0&&n<=limit)||access+egress>=direct)return [];
+  return [{kind:'coast-ferry',id:service.result.id,from:a.name,to:b.name,board,alight}]
+ })[0]??null
+}
+export function coastBerthVisible(voyage,painted,now){
+ return !!(voyage?.atPort&&voyage.id===painted?.id&&voyage.cycle===painted.cycle&&voyage.atPort===painted.atPort&&
+  Number.isFinite(now)&&now>=painted.paintedAt&&now-painted.paintedAt<250)
+}
+export function coastArrival(ride,voyage){
+ return !!(ride?.to&&ride.id===voyage?.id&&ride.to===voyage.atPort&&Array.isArray(voyage.pier)&&
+  Number.isSafeInteger(voyage.cycle)&&voyage.cycle>=ride.cycle)
+}
+export function coastAutoBoard({trip,scope,service,voyage,feet,running,painted,now}={}){
+ return !!(scope&&trip?.scope===scope&&trip.state==='coast-wait'&&voyage&&voyage.id===trip.plan.id&&
+  voyage.atPort===trip.plan.from&&voyage.to===trip.plan.to&&
+  service?.canBoard(voyage,feet,running,coastBerthVisible(voyage,painted,now)))
+}
