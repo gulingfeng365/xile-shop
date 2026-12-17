@@ -86,7 +86,7 @@ export function errands(panel,post,route,tell,snapshot){
     action('购买营养餐 · 支付 '+bakery.price+' 元',()=>recover(p,{type:'shop',firm,price:bakery.price}));
    else text.textContent+=' 本地面包房缺货，可以到市集看看。';
    if(me.lease?.until>tick&&me.rested!==tick&&!me.work&&!me.assignment)
-    action('使用租屋休息 · 恢复 30',()=>recover(p,{type:'rest'}))
+    action('使用租屋休息 · 最多补 30 体力',()=>recover(p,{type:'rest'}))
   }
   action('先不接',close)
  }
