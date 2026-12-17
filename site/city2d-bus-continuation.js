@@ -50,6 +50,34 @@ export function busSeatScope(boarded,current,authRejected=false){
  return boarded===current?'same':'changed';
 }
 
+// Background sleep may stop a browser's monotonic clock. A waiting player's
+// last painted open door does not survive that uncertainty. The caller must
+// clear that paint after the accepted foreground read and draw the bus anew.
+export function createBusWaitingWake(expectedScope){
+ let held=false,attempt=null,nextRead=0;
+ return {
+  held:()=>held,
+  invalidate(){held=true;attempt=null;nextRead=0},
+  begin(now){
+   if(!held||attempt||!Number.isFinite(now)||now<nextRead)return null;
+   return attempt={};
+  },
+  accept(token,{sample,scope,phase}={}){
+   if(!held||!token||token!==attempt||busSeatScope(expectedScope,scope)!=='same'||
+      sample?.visualReturnScope!==scope||!sample.me||sample.paused!==false)return false;
+   const clock=readPublicClock(sample.trafficClock);
+   // A valid packet can still trail the existing traffic projection. Do not
+   // let that older packet by itself unlock a nearly-due boarding window.
+   if(!clock||clock.paused||!Number.isFinite(phase)||phase<clock.phase||phase-clock.phase>250)return false;
+   held=false;return true
+  },
+  finish(token,now){
+   if(token!==attempt)return;
+   attempt=null;nextRead=now+1500;
+  }
+ }
+}
+
 // Not a clock, position, or proof source. Only retries reconciliation
 // while the same ride is still waiting in the foreground.
 export function armBusClockRetry(ride,{current,hidden,retry,schedule,cancel}){

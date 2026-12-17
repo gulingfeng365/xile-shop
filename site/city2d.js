@@ -3,7 +3,7 @@ import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
+import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,createBusWaitingWake,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
@@ -4487,7 +4487,7 @@ function silverTraffic(key,phase=society?.trafficTime()){
 }
 function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
- return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
+ return !document.hidden&&!silverRide&&!!busWait&&!busWait.wake?.held()&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
@@ -4551,6 +4551,31 @@ function enterSilverBus(){
    silverRide.waitingClock=true;silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock()
   }
  });
+// Pending first boarding is not treated as an already-accepted seat.
+function invalidateWaitingBus(){
+ if(!busWait?.wake)return;
+ busWait.wake.invalidate();
+ renderedBuses.clear();
+ busBoard.hidden=true;
+ if(!document.hidden){lastPaint='';resumeMainFrame()}
+}
+if(world63OwnerPlay){
+ document.addEventListener('visibilitychange',invalidateWaitingBus);
+ addEventListener('pageshow',e=>{if(e.persisted)invalidateWaitingBus()});
+}
+function refreshWaitingBusClock(wait){
+ if(document.hidden||busWait!==wait)return;
+ const attempt=wait.wake.begin(performance.now());
+ if(!attempt)return;
+ society.refreshResidents({fresh:true}).then(sample=>{
+  if(busWait!==wait||document.hidden||society.sessionRejected()||society.boardingIssue()||
+     society.tradeSnapshot()!==sample)return;
+  if(wait.wake.accept(attempt,{sample,scope:society.visualReturnScope(),phase:society.trafficTime()})){
+   renderedBuses.clear(); // even a frame painted while the GET was pending is stale
+   lastPaint='';resumeMainFrame();
+  }
+ }).catch(()=>{}).finally(()=>wait.wake.finish(attempt,performance.now()));
+}
 function updateSilverBus(confirmedPhase=null){
  const federal=federalHere();
  federalBoardPrompt.hidden=!federal;
@@ -4607,6 +4632,17 @@ function updateSilverBus(confirmedPhase=null){
   return;
  }
  const leg=busWait;
+ if(document.hidden){busBoard.hidden=true;return}
+ if(leg.wake?.held()){
+  const identity=busSeatScope(leg.scope,society?.visualReturnScope(),society?.sessionRejected());
+  if(identity==='changed'){
+   if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}
+   tell('当前角色或世界已变更，已结束旧候车。');return
+  }
+  busBoard.hidden=true;
+  label('正在核对当前班车，仍在原站候车。');
+  refreshWaitingBusClock(leg);return
+ }
  if(!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交')){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
@@ -4670,7 +4706,10 @@ const silverService={
  wait(leg){
   const line=matchingBusLine(leg);
   if(!line||silverRide||!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交'))return false;
-  busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg};busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
+  const scope=society?.visualReturnScope();
+  busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg,scope,
+   wake:world63OwnerPlay&&scope?createBusWaitingWake(scope):null};
+  busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
  }
 };
 let autoTrip=null;
