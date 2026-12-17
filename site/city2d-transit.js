@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
-import {railwayPassage,railwayElapsed,legacyRailArrival} from './city2d-rail-resume.js';
+import {railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -543,7 +543,12 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   boarding=null;
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';
-  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route;
+  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
+  const paintRailPosition=()=>{
+   if(!route||railRatio===null)return;
+   const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
+   track({...route,...pose});
+  };
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   note((line.mode==='高铁'?line.name+' · ':'')+leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
@@ -574,25 +579,28 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const alignment=railAxes.find(r=>r.name===(line.alignment??line.name));
    route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,ordinary,focus:0};
    hud.append(panel);hud.hidden=false;panel.scrollTop=0;
+   const cameraControl=railCameraControls({inside:()=>!!game.dataset.cabin,
+    setInside:inside=>restore.view(inside),repaint:paintRailPosition});
    const left=btn(panel,'↶',()=>turnRail(bearing-1));
    const turn=btn(panel,'',()=>turnRail(0));
    const right=btn(panel,'↷',()=>turnRail(bearing+1));
    left.setAttribute('aria-label','跟车左转');right.setAttribute('aria-label','跟车右转');
-   turnRail=i=>{
+   turnRail=i=>cameraControl.follow(()=>{
     bearing=((i%16)+16)%16;game.dataset.follow=bearing;route.bearing=bearing;
     turn.textContent='跟车 '+(bearing+1)+'/16 · 复位'
-   };
+   });
    turnRail(0);
    function focusCar(index){
     route.focus=index;
     car.textContent=(index===consist.cars-1?'车尾':index?'车厢':'车头')+' · '+(index+1)+'/'+consist.cars;
     tail.textContent=index===consist.cars-1?'看车头':'看车尾'
    }
-   const car=btn(panel,'',()=>focusCar((route.focus+1)%consist.cars));
-   const tail=btn(panel,'',()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1));
+   const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));
+   const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));
    focusCar(0);
-   const view=btn(panel,'进车厢',()=>restore.view(!game.dataset.cabin));
-   restore.onview=inside=>{view.textContent=inside?'跟随列车':'进车厢'}
+   const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
+   view.dataset.railCameraToggle='';
+   restore.onview=()=>{view.textContent=cameraControl.label()}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
@@ -730,8 +738,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }
    if(progress.value>=progress.max){if(!railTrip||departureReady())next();return}
    if(route){
-    const pose=trainPosition(route.alignment,leg.from,progress.position,route.focus,consist.pitch);
-    track({...route,...pose})
+    railRatio=progress.position;
+    paintRailPosition()
    }
   },line.model,controls)
  }
