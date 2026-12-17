@@ -36,7 +36,7 @@ export async function sample(env){
 }
 export async function processWorld(env,user=null,command=null,focus){
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
- if((command?.type==='culture'||command?.type==='association'&&command.op==='reprint')&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+ if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
@@ -165,7 +165,11 @@ export async function processWorld(env,user=null,command=null,focus){
     appointmentHistory=recentAppointmentOutcomes(s,user,archived.results.map(q=>JSON.parse(q.body)).reverse());
    }
   }
-  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  const projected=view(s,user,focus);
+  if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
+   delete i.reviews;delete i.ownReview;delete i.mayReview;
+  }
+  return {...projected,account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

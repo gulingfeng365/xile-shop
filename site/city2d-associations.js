@@ -209,6 +209,7 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
     if(item.content){
      const details=el(section,'details');el(details,'summary',f.effect==='read'?'阅读正文':'查看内容');el(details,'p',item.content)
     }
+    for(const review of item.reviews??[])el(section,'p',review.pen+'（评者笔名）：'+review.text);
     if(item.stock&&!item.bought&&!item.outOfPrint)
      command(section,(f.price?'购买':'领取')+f.item+(f.price?' · '+f.price+' 元':''),'buy',()=>({group,issue:item.id,price:f.price}))
    }
@@ -232,7 +233,23 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
   for(const g of groups)for(const item of g.issues)if(item.bought){
    const row=card('《'+item.title+'》',towns[g.city]+' · '+g.legalName+' · '+services[item.industry].item);
    const copy=el(row,'p',item.content);
-   if(item.sourceEdition!=null){el(row,'small',item.pen+' · 第 '+item.revision+' 版');copy.style.whiteSpace='pre-wrap'}
+   if(item.sourceEdition!=null){
+    el(row,'small',item.pen+' · 第 '+item.revision+' 版');copy.style.whiteSpace='pre-wrap';
+    if(data.culture&&item.mayReview){
+     const review=item.ownReview;
+     if(!item.outOfPrint){
+      const pen=field(row,'书评笔名',20),text=field(row,'书评正文',240);
+      pen.value=review?.pen??'';text.value=review?.text??'';
+      command(row,'保存私密书评草稿','reviewDraft',()=>({group:g.id,issue:item.id,revision:review?.revision??0,pen:pen.value,text:text.value}));
+      if(review&&review.publishedRevision!==review.revision){
+       const details=el(row,'details');el(details,'summary','查看将公开的已保存书评');
+       el(details,'p',review.pen+'：'+review.text);
+       command(details,'确认在游戏内发布上述书评','reviewPublish',()=>({group:g.id,issue:item.id,revision:review.revision,confirm:'in-world-review'}))
+      }
+     }else if(review)el(row,'p','我的私密书评草稿 · '+review.pen+'：'+review.text);
+     if(review?.publishedRevision)command(row,'撤回公开书评','reviewWithdraw',()=>({group:g.id,issue:item.id,revision:review.publishedRevision}));
+    }
+   }
    n++
   }
   if(!n)el(body,'p','在法人业务中购买的图书和领取的项目会保存在这里。')

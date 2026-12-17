@@ -11,13 +11,17 @@ function label(text,max,check){
 const contains=(g,id)=>g.members.includes(id);
 const next=s=>s.nextAssociation=(s.nextAssociation||0)+1;
 export function associationView(s,id){
- const inPrint=new Set((s.cultureEditions??[]).filter(e=>e.active).map(e=>e.number));
+ const editionByNumber=new Map((s.cultureEditions??[]).map(e=>[e.number,e]));
  const groups=(s.associations||[]).map(({members,owner,cash,issues,dividends,...g})=>{
   const member=members.includes(id);
   return {...g,member,due:dividends.find(d=>d.id===id)?.amount||0,manager:owner===id,count:members.length,cash:member?cash:undefined,
-   issues:issues.map(({buyers,content,...item})=>{
+   issues:issues.map(({buyers,content,bookReviews,...item})=>{
     const bought=buyers.includes(id);
-    return {...item,bought,...(item.sourceEdition!=null?{outOfPrint:!inPrint.has(item.sourceEdition)}:{}),
+    const edition=editionByNumber.get(item.sourceEdition),outOfPrint=item.sourceEdition!=null&&!edition?.active;
+    const reviews=bookReviews??[],own=bought?reviews.find(r=>r.reader===id):undefined;
+    return {...item,bought,...(item.sourceEdition!=null?{outOfPrint,mayReview:bought&&!!edition&&edition.owner!==id,
+     reviews:outOfPrint?[]:reviews.flatMap(r=>r.public?[{pen:r.public.pen,text:r.public.text,at:r.public.at}]:[]),
+     ownReview:own&&{pen:own.pen,text:own.text,revision:own.revision,publishedRevision:own.public?.revision}}:{}),
      content:bought||member&&item.sourceEdition==null?content:undefined}
    })}
  });
@@ -96,6 +100,30 @@ export function associations(s,id,a,spot,check){
   f.cash+=24;g.cash-=24;f.stock--;
   g.issues.unshift({id:next(s),title,content,industry:a.industry,stock:6,buyers:[],date:s.now});
   return [0,g.legalName+' · '+title+' 已推出 6 份']
+ }
+ case 'reviewDraft':case 'reviewPublish':case 'reviewWithdraw':{
+  const issue=g?.issues.find(q=>q.id===a.issue&&q.sourceEdition!=null);
+  const edition=issue&&s.cultureEditions?.find(e=>e.number===issue.sourceEdition);
+  check(edition&&edition.owner!==id&&issue.buyers.includes(id),'仅原版的已购读者可撰写书评');
+  const reviews=issue.bookReviews??[],own=reviews.find(r=>r.reader===id);
+  if(a.op==='reviewWithdraw'){
+   check(own?.public&&a.revision===own.public.revision,'书评已撤回或已变化');
+   delete own.public;
+   return [0,'已撤回公开书评，草稿仍保留'];
+  }
+  check(edition.active,'作者已撤下此版，停止新增书评');
+  if(a.op==='reviewDraft'){
+   const pen=label(a.pen,20,check),text=label(a.text,240,check);
+   const revision=(own?.revision??0)+1;
+   check(a.revision===revision-1&&Number.isSafeInteger(revision),'草稿已变化，请刷新');
+   if(own)Object.assign(own,{pen,text,revision});
+   else issue.bookReviews=[...reviews,{reader:id,pen,text,revision}];
+   return [0,'书评草稿已私下保存'];
+  }
+  check(own&&a.revision===own.revision&&own.public?.revision!==own.revision&&a.confirm==='in-world-review',
+   '请确认公开当前草稿');
+  own.public={pen:own.pen,text:own.text,at:s.now,revision:own.revision};
+  return [0,'书评已在游戏内公开'];
  }
  case 'buy':{
   const q=g?.issues.find(q=>q.id===a.issue),form=services[q?.industry],p=s.people[id];
