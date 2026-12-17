@@ -251,3 +251,7 @@
 [联合隔离候选 `efa45a6`](https://github.com/gulingfeng365/xile-shop/commit/efa45a6b9b79af86cfe1225bee353cb47556f287)（`integration/xl-freedom-employment-and-voice-identity`）。内部就业子代理 `bd2fe5e`：从权限绑定的当事人事件提取最近八条入职、实收工资和离职，归档不重不漏，不反推未记录旧工作；后台 HTTP 4/4。实际[触屏离职后刷新](https://chatgpt.com/library?file_id=libfile_f70fa3045e408191b3a9b40d04dffd14&account_id=personal)仍能看原岗位履历，另一个真实隔离雇主账号看不到。初次在全国库重跑借物校验时，重 CPU 下过期位置返回 409；把测试夹具改成每次互动前模拟真实心跳，针对全国与银杏路均复测通过，未放宽实际近距判断。
 
 内部电话子代理 `f038dce`：话筒区域显示真正使用的 G 主号，切换副卡短信不冒充已换通话线路。已知副卡格式在本地明确提示，不发送呼叫、不开麦克风；真实 Chromium 双端回归由子代理与 SHARK 各运行一次，现有主号、文字状态、NPC 及短信行为无回归。当前后端仍按站内用户/主号而非 SIM 处理语音，未新增副卡语音或真实计费。远端十一份逐字一致。未碰建筑、未部署。
+
+## 14:29 接续 · NPC 会根据实际守约延长下一次已有邀约窗口
+
+[独立后继候选 `57f3e44`](https://github.com/gulingfeng365/xile-shop/commit/57f3e44bb8581a4ef7aa36dc219c7f65b0aa0e29)（`team/freedom-kept-appointment-v1`，精确继承联合候选 `efa45a6`）。守约成功的原回执在同一事务更新街坊对玩家的多维关系；两次使可选邀约窗口延长 8 现实秒，不自动参加、不绕过忙碌、拒绝和接近要求；提前或取消、重复发送均不算守约。只有本人投影出满足条件的标记，未返回内部原始分或因果标识。SHARK 直接取该提交，独立跑真实认证与 SQLite 14/14，含旧归档和原互助，没有本轮浏览器截图；未改建筑、未部署。
