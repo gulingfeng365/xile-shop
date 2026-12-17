@@ -25,7 +25,7 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
- const read=world63AuthEntry(files,{api,presence});
+ const read=world63AuthEntry(files,{api,presence,ownerCommunications:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.

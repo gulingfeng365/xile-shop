@@ -61,12 +61,16 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(blank.admission,'world-not-ready');
   assert.equal(blank.account,null);
   assert.ok(!blank.me);
+  assert.equal(blank.communications,undefined);
   assert.deepEqual(audit(),{worlds:0,receipts:0,positions:0});
   const page=await req('/open-world');
   assert.equal(page.status,200);
   assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence;/);
   const html=await page.text();
   assert.match(html,/<body data-world63-owner-play>/);
+  assert.match(html,/<a id="world63PhoneLink" href="\/phone" target="_blank" rel="noopener noreferrer" hidden>/);
+  assert.match(html,/<a id="world63NpcLink" href="\/neighbors" target="_blank" rel="noopener noreferrer" hidden>/);
+  assert.doesNotMatch(page.headers.get('content-security-policy'),/\/phone|\/neighbors|\/api\/world\/npc/);
   assert.match(html,/\/world63-assets\/city2d.js\?v=w63owner1/);
 
   const state=create(start);
@@ -79,6 +83,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.equal(before.admission,'new-player');
   assert.equal(before.account,null);
   assert.ok(!before.me);
+  assert.equal(before.communications,undefined);
   assert.equal((await req(api,{token:fresh.token,body:purchase})).status,409);
   assert.equal((await req(pos,{token:fresh.token,body:point})).status,409);
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
@@ -89,10 +94,15 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
+  assert.equal(snapshot.communications,undefined);
   assert.equal(snapshot.account.deposit,2000);
   assert.deepEqual(snapshot.me.bag,{});
 
   clock.paused=false;clock.rate=50;
+  const ready=await (await req(api)).json();
+  assert.equal(ready.communications,true);
+  assert.equal(ready.readOnly,true);
+  assert.deepEqual(audit(),{worlds:1,receipts:0,positions:0});
   const oldSampler=env.WORLD_CLOCK.fetch;
   let samples=0;
   env.WORLD_CLOCK.fetch=()=>Response.json(++samples===1?clock:{...clock,paused:true,rate:0});

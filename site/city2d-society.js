@@ -876,6 +876,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }
  }
+ // A packaged owner header contains only fixed official links. The view
+ // supplies presence of the capability, never a destination or a credential.
+ let communications=false;
+ function showCommunications(visible){
+  communications=visible;
+  for(const id of ['world63PhoneLink','world63NpcLink']){
+   const link=document.getElementById(id);
+   if(link)link.hidden=!visible
+  }
+ }
  async function sync(command){
   if(world63ReadOnly&&command)return {error:'全国地图目前只读，未提交操作。'};
   if(document.body.hasAttribute('data-static-map')){
@@ -893,11 +903,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
-   if(res.status===401){data=null;if(dialog.open)render()}
+   if(res.status===401){data=null;if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
     data=null;
+    if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
      (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
      (result.paused?' · 世界已暂停':'');
@@ -907,6 +918,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     return result;
    }
    if(command&&!heartbeat){pending=null;offer=null}
+   if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -937,6 +949,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   return result
   }catch(e){
+   if(world63OwnerPlay)showCommunications(false);
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
    incident.error(e.message);if(cab.active())cab.error(e.message);
