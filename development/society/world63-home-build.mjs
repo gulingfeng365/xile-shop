@@ -2,11 +2,12 @@ import {authorizeWorld63} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readState} from './storage.mjs';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {continuationBlocked,world63LifePolicy,world63LifeSnapshot} from './world63-life-policy.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {hash,readClock} from './worker.mjs';
 import {apartment,wards} from '../../site/city2d-atlas.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
-import {delta,generate,validate} from '../../site/city2d-build-model.js';
+import {delta,generate,validate,walk} from '../../site/city2d-build-model.js';
 import {restore} from '../../site/city2d-build-migrate.js';
 
 const urlPath='/api/world/world63/home-build',maxBody=16384;
@@ -24,16 +25,21 @@ class BadLayout extends Error {
  constructor(status,message){super(message);this.status=status}
 }
 
-function derivedHome(snapshot,uid,clock){
+function derivedHome(snapshot,uid,clock,policy){
  const state=snapshot.state,person=state?.people?.[uid],lease=person?.lease;
  // The site home-profile and arena-lot tables do not grant a map apartment.
- if(typeof person?.cid!=='string'||!person.cid.trim()||person.cid.length>128||
-    !Number.isSafeInteger(person.generation)||person.generation<1||person.suspended||person.incident||
+ if(!plain(person)||person.suspended||person.incident||
+    world63LifeSnapshot({people:{[uid]:person}}).people.get(uid)?.terminal||
     !count(state.tick)||!count(lease?.unit)||!wards[lease.unit]||
     !count(lease.until)||lease.until<=Math.max(state.tick,Math.floor(clock.worldMs/shiftMs)))return null;
+ const native=typeof person.cid==='string'&&!!person.cid.trim()&&person.cid.length<=128&&
+   Number.isSafeInteger(person.generation)&&person.generation>=1;
+ const legacy=policy===world63LifePolicy&&policy.revision==='development-nonlethal-v1'&&
+   continuationBlocked(policy)&&!Object.hasOwn(person,'cid')&&(!Object.hasOwn(person,'generation')||person.generation===1);
+ if(!native&&!legacy)return null;
  const home=apartment(lease.unit);
  if(home.city!==lease.city||!/^road-\d+$/.test(home.id))return null;
- return {person,lease,unit:home.id+':1',city:home.city}
+ return {person,lease,native,unit:home.id+':1',city:home.city}
 }
 
 async function boundedBody(request){
@@ -54,8 +60,8 @@ async function boundedBody(request){
  let result;
  try{result=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buffer.subarray(0,used)))}
  catch{throw new BadLayout(400,'装修保存资料无效。')}
- if(!hasKeys(result,['eventId','revision','plan'])||typeof result.eventId!=='string'||
-    !requestId.test(result.eventId)||!count(result.revision)||!plain(result.plan))
+ if(!hasKeys(result,['eventId','revision','plan','layoutScope'])||typeof result.eventId!=='string'||
+    !requestId.test(result.eventId)||typeof result.layoutScope!=='string'||!/^([a-f0-9]{64})$/.test(result.layoutScope)||!count(result.revision)||!plain(result.plan))
   throw new BadLayout(400,'提交版本、编号或布局无效。');
  return result
 }
@@ -72,13 +78,29 @@ function freeLayout(unit,submitted) {
    throw new BadLayout(400,'不能购买、删除或更换模板家具。');
   byId.delete(item.id)
  }
- const problem=validate(submitted);
+ const problem=validate(submitted)||officialHomeAccessError(submitted);
  if(problem)throw new BadLayout(400,problem);
  // Only original objects exist. Persist a v1 delta and round-trip through
  // the same registry as the BUILD editor, with an empty list of extra assets.
  const diff=delta(unit,submitted);
  restore(unit,diff,[],1);
  return diff
+}
+
+// Formal first-floor controls in city2d.js, in the same room coordinates.
+const foyerStops=[[420,490],[630,450],[420,250],[470,490]];
+export function officialHomeAccessError(plan){
+ if(foyerStops.some(([x,y])=>!walk(plan,x,y)))return '请勿遮挡出口、楼梯或服务台的互动位置。';
+ const key=(x,y)=>y*84+x;
+ const start=key(42,49),queue=[start],visited=new Set(queue);
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i],x=p%84,y=Math.floor(p/84);
+  for(const [u,v] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+   if(u<3||u>81||v<9||v>52||visited.has(key(u,v))||!walk(plan,u*10,v*10))continue;
+   visited.add(key(u,v));queue.push(key(u,v))
+  }
+ }
+ return foyerStops.every(([x,y])=>visited.has(key(x/10,y/10)))?'':'请保持出口、楼梯和服务台之间可步行。'
 }
 
 function leaseView(home,leaseKey){
@@ -109,13 +131,17 @@ export async function world63HomeBuild(request,env){
    const priorBody=snapshot.previous.get('people/'+uid);
    if(snapshot.state?.format!==2||typeof priorBody!=='string'||!validWorld63(snapshot.state)||
       snapshot.state.now!==authority.world.processedMs||!epoch)return unavailable();
-   const home=derivedHome(snapshot,uid,authority.clock);
+   const home=derivedHome(snapshot,uid,authority.clock,world63LifePolicy);
    if(!home)return reject(403,'当前没有可核实的有效公寓租约。','lease');
    if(authority.clock.paused)return reject(409,'世界时钟已暂停。','paused');
-   const leaseKey=await hash(JSON.stringify([uid,home.person.cid,home.person.generation,
-      epoch.request_id,epoch.world_ms,home.lease.unit,home.lease.until]));
-   const current=leaseView(home,leaseKey);
+   const leaseKey=await hash(JSON.stringify(home.native?[uid,home.person.cid,home.person.generation,
+      epoch.request_id,epoch.world_ms,home.lease.unit,home.lease.until]:
+      ['legacy-owner-slot',uid,epoch.request_id,epoch.world_ms,home.lease.unit,home.lease.until]));
+   const layoutScope=await hash(JSON.stringify(['world63-home-layout-scope-v1',leaseKey]));
+   const current={...leaseView(home,leaseKey),layoutScope};
+   if(officialHomeAccessError(current.plan))return reject(409,'该楼层的原通道需要核对，暂用原场景。','home-access');
    if(!saving)return ok(current);
+   if(input.layoutScope!==layoutScope)return reject(409,'当前住房或租约已变化，请重新读取布局。','layout-scope');
    if(request.signal.aborted)return reject(409,'当前保存已取消。','cancelled');
    const diff=freeLayout(home.unit,input.plan);
    const digest=await hash(JSON.stringify(diff));
@@ -134,7 +160,7 @@ export async function world63HomeBuild(request,env){
    if(freshUid!==uid)return reject(403,'当前账号已变化。','actor');
    const clock=await readClock(env);
    if(clock.paused)return reject(409,'世界时钟已暂停。','paused');
-   if(clock.worldMs<authority.clock.worldMs||!derivedHome(snapshot,uid,clock))
+   if(clock.worldMs<authority.clock.worldMs||!derivedHome(snapshot,uid,clock,world63LifePolicy))
     return reject(403,'当前租期无法再次核实。','lease');
    if(request.signal.aborted)return reject(409,'当前保存已取消。','cancelled');
    const version=snapshot.version+1,revision=input.revision+1;
