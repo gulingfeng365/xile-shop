@@ -1,3 +1,4 @@
+import {cultureView} from './culture.mjs';
 import {recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
@@ -32,6 +33,8 @@ export async function sample(env){
  return {now:worldMs,paused}
 }
 export async function processWorld(env,user=null,command=null,focus){
+ const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+ if(command?.type==='culture'&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
  for(let attempt=0;attempt<5;attempt++){
@@ -144,7 +147,7 @@ export async function processWorld(env,user=null,command=null,focus){
     appointmentHistory=recentAppointmentOutcomes(s,user,archived.results.map(q=>JSON.parse(q.body)).reverse());
    }
   }
-  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory}
+  return {...view(s,user,focus),account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }

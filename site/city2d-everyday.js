@@ -1,3 +1,4 @@
+import {openCulture} from './city2d-culture.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {national} from './city2d-grid.js';
 import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
@@ -300,6 +301,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   if(data&&group===groups[2])for(const [key,label] of [['family','家人'],['school','校园生活'],['job','城市兼职'],['work','职业事件']])
    choices.append(button(label,()=>lifeMenu(key,back)));
   if(data&&group===groups[2])choices.append(button('我的闲暇',()=>leisure(back)));
+  if(data?.culture&&group===groups[2])choices.append(button('创作与阅读',()=>openCulture({menu,choices,body,modal,state,post,button,back})));
   if(lesson){
    body.textContent='银杏观察课 · '+(lesson.attending?'正在旁听':lesson.phase==='idle'?'等待入座':'课堂进行中')+
     ' · 课堂信任 '+(data.me.classTrust||0)+' · 缺勤 '+(data.me.absences||0);

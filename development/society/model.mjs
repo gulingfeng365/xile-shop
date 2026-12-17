@@ -1,3 +1,4 @@
+import {cultureAction} from './culture.mjs';
 import {issue,localRegister,publicOrders,trafficAction,sendDriver,progressDrivers,settleDrivers} from './traffic.mjs';
 import {associations,associationView} from './associations.mjs';
 import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
@@ -334,7 +335,8 @@ export function act(s,id,a,payout,spot,peers=[]){
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
- }else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
+ }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
+ else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
  else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person,id);
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
@@ -641,7 +643,7 @@ export function act(s,id,a,payout,spot,peers=[]){
  return delta
 }
 function playerView(person){
- const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,...visible}=person;
+ const {verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,cultureDrafts,cultureDraftSequence,...visible}=person;
  return visible;
 }
 export function view(s,id,focus){
