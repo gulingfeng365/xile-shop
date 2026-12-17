@@ -806,13 +806,63 @@ export function normalizeMapPoliceDesk(data){
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
 
+const mapReportRecoveryKey='xile.world63.map-phone.report-recovery.v1';
+const mapReportRecoveryTtlMs=300_000;
+const reportScope=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const reportUuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+// Only a per-tab hint for a read-only server inquiry: never a receipt or
+// authorization. Its wall-clock TTL starts on the first explicit click.
+export function createMapReportRecovery({
+ storage=()=>globalThis.sessionStorage,now=Date.now,
+ navigation=()=>globalThis.performance?.getEntriesByType('navigation')?.[0]?.type
+}={}){
+ const fresh=attempt=>{
+  if(!attempt||!reportScope(attempt.scope)||!reportUuid(attempt.request)||
+     !Number.isSafeInteger(attempt.number)||attempt.number<1||!Number.isSafeInteger(attempt.started)||attempt.started<0)return false;
+  const age=now()-attempt.started;
+  return age>=0&&age<mapReportRecoveryTtlMs;
+ };
+ const read=()=>{
+  try{
+   const raw=storage()?.getItem(mapReportRecoveryKey);
+   if(!raw)return null;
+   return typeof raw==='string'&&raw.length<=256?JSON.parse(raw):false
+  }catch{return false}
+ };
+ const erase=()=>{try{storage()?.removeItem(mapReportRecoveryKey)}catch{/* Memory-only when unavailable. */}};
+ return {
+  fresh,
+  begin(scope,number){
+   const attempt={scope,number,request:crypto.randomUUID(),started:now(),recorded:false};
+   if(fresh(attempt)){
+    try{storage()?.setItem(mapReportRecoveryKey,JSON.stringify({
+     scope:attempt.scope,number:attempt.number,request:attempt.request,started:attempt.started
+    }))}catch{/* A storage failure must not delay the explicit action. */}
+   }
+   return attempt
+  },
+  forget(request){if(read()?.request===request)erase()},
+  restore(scope){
+   // Do not inspect storage during signed-out/loading state or on a normal
+   // navigation, which may have received another context's copied storage.
+   if(!reportScope(scope)||navigation()!=='reload')return null;
+   const hint=read();
+   if(hint===null)return null;
+   if(!fresh(hint)||hint.scope!==scope||Object.keys(hint).length!==4){erase();return null}
+   return {...hint,recorded:false}
+  }
+ };
+}
 async function readOwnReportReceipt(request){
  const response=await fetch('/api/world/world63/society?feed=own-scene-report-receipt&request='+encodeURIComponent(request),
   {credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4500),
    headers:{'X-Xile-Map-Mode':'national-63'}});
  return response.ok?await response.json():null
 }
-export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,fetchReportReceipt=readOwnReportReceipt}){
+export function installWorld63Phone({
+ link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,
+ fetchReportReceipt=readOwnReportReceipt,reportRecovery=createMapReportRecovery()
+}){
  if(!link||!dialog)return;
  link.textContent='手机';link.setAttribute('aria-label','打开随身手机');
  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls',dialog.id);
@@ -881,7 +931,10 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   const n=++sequence;clear();render();
   if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
   status.textContent='正在读取正式接警记录…';
-  const attempt=reportAttempt?.scope===openedScope?reportAttempt:null;
+  let attempt=reportAttempt?.scope===openedScope?reportAttempt:null;
+  if(attempt&&!reportRecovery.fresh(attempt)){
+   reportRecovery.forget(attempt.request);reportAttempt=null;attempt=null
+  }
   const proofRead=attempt&&!attempt.recorded?Promise.resolve().then(()=>fetchReportReceipt(attempt.request)).catch(()=>null):null;
   let projected;
   try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
@@ -920,8 +973,8 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
     const prior=reportAttempt;
     // An explicit retry of the same unresolved scene report uses its original
     // request ID. A lost response never causes an automatic second POST.
-    attempt=prior?.scope===openedScope&&prior.number===command.number?prior:
-     {scope:openedScope,number:command.number,request:crypto.randomUUID(),recorded:false};
+    attempt=prior?.scope===openedScope&&prior.number===command.number&&reportRecovery.fresh(prior)?prior:
+     reportRecovery.begin(openedScope,command.number);
     reportAttempt=attempt;
    }
    const result=await submit(attempt?{...command,request:attempt.request}:command);
@@ -942,7 +995,9 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  link.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
   e.preventDefault();if(dialog.open)return;
-  openedScope=scope();if(reportAttempt?.scope!==openedScope)reportAttempt=null;
+  openedScope=scope();
+  if(reportAttempt?.scope!==openedScope||!reportRecovery.fresh(reportAttempt))
+   reportAttempt=reportRecovery.restore(openedScope);
   posting=null;dialog.showModal();void read();
  });
  return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
