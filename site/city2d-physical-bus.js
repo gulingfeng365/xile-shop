@@ -1,6 +1,6 @@
 import {localLane} from './city2d-grid.js';
 import {originY,width,column,row} from './city2d-region.js';
-import {roadCenter,onRoad} from './city2d-streets.js';
+import {roadCenter,onRoad,pedestrianRoadPlace} from './city2d-streets.js';
 import {blocker} from './city2d-geometry.js';
 import {clearDriveHull} from './city2d-drive-ground.js';
 import {transitSize} from './city2d-vehicles.js';
@@ -22,14 +22,32 @@ export const apricotBus={
   [[9398,11621,W,N],[9398,11616,N,E],[9404,11616,E,S],[9404,11617,S,W]]
  ]
 };
+// A custom curb is a surveyed approach to a real existing public door.
+// Refuse the whole service on stale, obstructed or carriageway-only access.
+export function resolveSurveyedBusCurb(world,station,tile){
+ const c=station?.busCurb;
+ if(!c||!tile||column(tile.x)!==station.i||row(tile.y)!==station.j||
+    ![c.u,c.v].every(Number.isFinite)||c.u<10||c.u>width-10||c.v<10||c.v>560+tile.dy-10)return null;
+ const entry=c.entrance==='rail-terminal'?tile.terminal?.name===c.entranceName&&tile.stops['metro-'+tile.key]:tile.stops[c.entrance];
+ if(!entry||entry[2]!==c.entranceName)return null;
+ const x=tile.x+c.u,y=tile.y+c.v,range=Math.hypot(x-entry[0],y-entry[1]),n=Math.max(1,Math.ceil(range/2));
+ if(range>200)return null;
+ for(let i=0;i<=n;i++){
+  const u=x+(entry[0]-x)*i/n,v=y+(entry[1]-y)*i/n;
+  if(blocker('street',u,v,world,true)||pedestrianRoadPlace(world.at(u,v),u,v))return null;
+ }
+ return {id:c.id,x,y,entrance:[entry[0],entry[1]]};
+}
 export function* physicalBusWork(world,spec){
  const tile=(i,j)=>world.at(i*width,originY(j));
  const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
  const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
- const stop=({name,i,j})=>{
+ const stop=station=>{
+  const {name,i,j,busCurb}=station;
   const t=tile(i,j);
   if(!t||column(t.x)!==i||row(t.y)!==j)return null;
-  const foot=t.stops['stop'+t.key];
+  const curb=busCurb&&resolveSurveyedBusCurb(world,station,t);
+  const foot=busCurb?(curb&&[curb.x,curb.y,'公交站']):t.stops['stop'+t.key];
   if(!foot||foot[2]!=='公交站'||blocker('street',foot[0],foot[1],world,true))return null;
   const x=foot[0]+36,y=roadY(j)-lane;
   const door=[x-36,y-model[1]];

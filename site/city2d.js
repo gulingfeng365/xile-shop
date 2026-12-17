@@ -14,7 +14,8 @@ import {flightGate} from './city2d-aviation.js';
 import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {apricotBus,apricotBusAt,compileApricotBus} from './city2d-physical-bus.js';
+import {apricotBus,apricotBusAt,compileApricotBus,resolveSurveyedBusCurb} from './city2d-physical-bus.js';
+import {federalAvenueBus} from './city2d-federal-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
@@ -1328,7 +1329,7 @@ function draw(t){
   const railLayers=blocks.length?streetRails(blocks):[];
   const sceneHour=hour(),night=sceneHour!==null&&(sceneHour>=19||sceneHour<6);
   if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
-  const rules=new Map();
+  const rules=new Map(),paintFederal=world63OwnerPlay&&federalRouteAvailable();
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
    if(tile.terminal||tile.subway){
@@ -1341,6 +1342,16 @@ function draw(t){
    const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
    animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
+   if(paintFederal)for(const station of federalAvenueBus.stops){
+    if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
+    const p=resolveSurveyedBusCurb(world,station,tile);
+    if(p)actors.push({x:p.x+16,y:p.y-16,range:85,draw:()=>{
+     ctx.save();const u=p.x+16,v=p.y-16;stand(ctx,u,v);
+     ctx.fillStyle='#274f42';ctx.fillRect(u-1,v-28,2,28);ctx.fillRect(u-37,v-41,74,15);
+     ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff7d4';
+     ctx.fillText(station.name,u,v-30);ctx.restore()
+    }})
+   }
    for(const p of tile.streetLights??[]){
     const u=tile.x+p.x,v=tile.y+p.y;
     actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night)})
@@ -3376,6 +3387,10 @@ function transitPlatformPoint(station,mode){
   return anchor&&walkable(anchor.x,anchor.y,0)?{...anchor,tile,checkpoint:null}:null
  }
  const inside=['metro','rail','ordinaryRail','air'].includes(kind);
+ if(kind==='bus'&&station.busCurb){
+  const curb=resolveSurveyedBusCurb(world,station,tile);
+  return curb&&{...curb,tile,checkpoint:null}
+ }
  const id=inside?'metro-'+tile.key:kind==='tram'?'tram-'+tile.key:tile.key?'stop'+tile.key:'bus';
  if(['rail','ordinaryRail'].includes(kind)&&(tile.terminal?.mode!=='高铁'||tile.terminal.name!==station.name||kind==='ordinaryRail'&&!hasOrdinaryRail(station.name))||
     kind==='air'&&(tile.terminal?.mode!=='航空'||tile.terminal.name!==station.name))return null;
@@ -3530,7 +3545,7 @@ function maybeValidateCivic(){
  else setTimeout(run,20);
 }
 const regionalInitial=regionalFirstRelease(
- [...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
+ [federalAvenueBus,...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
 const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
 const regionalBus=regionalCityBuses({specs:regionalOpening});
 if(world63OwnerPlay)registerRegionalStops(transportStops,regionalOpening);
@@ -3554,6 +3569,20 @@ const busLastWalk=button('查找剩余步行路线',()=>{
 });busLastWalk.hidden=true;
 busHud.append(busCaption,busBoard,busLastWalk,busCancel);
 worldViewport.append(busHud);
+const federalBoardPrompt=button('查看本站实车',()=>{
+ const leg=federalHere();
+ if(leg&&silverService.wait(leg))federalBoardPrompt.hidden=true;
+});
+federalBoardPrompt.id='federalBusPrompt';federalBoardPrompt.hidden=true;
+if(world63OwnerPlay)$('orderHud').append(federalBoardPrompt);
+function federalRouteAvailable(){
+ return regionalBus.services(world).some(q=>q.line.route===federalAvenueBus.key)
+}
+function federalHere(){
+ if(!world63OwnerPlay||busWait||silverRide||!society?.live()||paused())return null;
+ return regionalBus.services(world).find(q=>q.line.route===federalAvenueBus.key&&
+  arrivedAtTransitPlatform(transportStops.get(q.from),'公交'))??null
+}
 function silverPoints(){
  if(silverPlatforms)return silverPlatforms;
  const platforms=silverBusStops.map(n=>transitPlatformPoint(transportStops.get(n),'公交'));
@@ -3623,6 +3652,12 @@ function enterSilverBus(){
   }
  });
 function updateSilverBus(confirmedPhase=null){
+ const federal=federalHere();
+ federalBoardPrompt.hidden=!federal;
+ if(federal){
+  const name=federal.from+' · 候车';
+  if(federalBoardPrompt.textContent!==name)federalBoardPrompt.textContent=name;
+ }
  if(!silverRide&&!busWait)return;
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
