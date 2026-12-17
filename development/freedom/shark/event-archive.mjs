@@ -20,6 +20,18 @@ export async function initializeIsolatedArchive(env) {
  return {ok:true};
 }
 
+// Explicitly enabled only by an isolated preview. Keep headroom for a
+// pending gameplay write; the caller must reload after the archive CAS.
+export async function rotateIsolatedRelayIfNeeded(env,relay){
+ if(!permitted(env)||env.SOCIETY_WORLD_EVENT_ARCHIVE!=='auto-isolated'||
+    !Array.isArray(relay?.events)||relay.events.length<448)return {ok:true,rotated:false};
+ const ready=await initializeIsolatedArchive(env);
+ if(!ready.ok)return ready;
+ const through=(relay.archivedThrough??0)+128;
+ const result=await archiveWorldRelay(env,through);
+ return result.ok?{ok:true,rotated:true}:result
+}
+
 export async function archiveWorldRelay(env,through) {
  if(!permitted(env))return deny('isolation-required');
  if(!uint(through)||through===0)return deny('invalid-cursor');

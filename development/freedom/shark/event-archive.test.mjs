@@ -68,3 +68,35 @@ test('production, invalid cursor and a paused clock do not archive',async t=>{
  assert.equal((await archiveWorldRelay(e,1)).code,'world-paused');
  assert.equal(e.db.prepare('SELECT count(*) n FROM freedom_event_archive').get().n,0);
 });
+
+test('opt-in rotation makes room for a real purchase without repeating either the archived prefix or payment',async t=>{
+ const {e,id,buy,open}=await setup(t);
+ const {appendWorldEvent}=await import('./world-events.mjs');
+ const {writeState}=await import('../../society/storage.mjs');
+ await processWorld(e,id);
+ const snapshot=await readState(e.XILE_DB);
+ for(let k=0;k<512;k++)appendWorldEvent(snapshot.state,{
+  kind:'item.purchased',actor:id,receipt:'seeded-history-'+k,worldMs:5,data:{firm:6,sector:6,amountMinor:18}
+ });
+ await e.XILE_DB.batch(writeState(e.XILE_DB,snapshot.state,snapshot.version+1,snapshot.previous));
+ await assert.rejects(processWorld(e,id,buy(9)),/archiving/);
+ assert.equal((await processWorld(e,id)).account.deposit,2000);
+ e.SOCIETY_WORLD_EVENT_ARCHIVE='auto-isolated';
+ const results=await Promise.all([processWorld(e,id,buy(9)),processWorld(e,id,buy(9))]);
+ assert.deepEqual(results.map(q=>q.replay).sort(),[false,true]);
+ for(const q of results){
+  assert.equal(q.account.deposit,1982);
+  assert.equal(q.me.bag[6],1);
+ }
+ let {state}=await readState(e.XILE_DB);
+ assert.equal(state.worldEventRelay.archivedThrough,128);
+ assert.equal(state.worldEventRelay.events.length,385);
+ assert.equal(e.db.prepare('SELECT count(*) n FROM freedom_event_archive').get().n,128);
+ assert.equal(e.db.prepare("SELECT count(*) n FROM society_receipts WHERE command='freedom-event-archive'").get().n,1);
+ e.db.close();
+ const reopened=open();
+ const tail=(await readIsolatedParticipantHistory(reopened,id,{after:510}));
+ assert.deepEqual(tail.map(q=>q.sequence),[511,512,513]);
+ assert.equal((await processWorld(reopened,id,buy(9))).replay,true);
+ assert.equal((await processWorld(reopened,id)).account.deposit,1982);
+});

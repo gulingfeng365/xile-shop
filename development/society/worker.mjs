@@ -1,3 +1,4 @@
+import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {cultureView} from './culture.mjs';
 import {recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
@@ -62,6 +63,11 @@ export async function processWorld(env,user=null,command=null,focus){
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
    if(receipt){if(row.version<receipt.version)continue;replay=true}
    else{
+    if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'&&env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated'){
+     const rotation=await rotateIsolatedRelayIfNeeded(env,s.worldEventRelay);
+     if(!rotation.ok)throw new RuleError('隔离事件归档尚未就绪，请重试');
+     if(rotation.rotated)continue;
+    }
     let at,peers;
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
