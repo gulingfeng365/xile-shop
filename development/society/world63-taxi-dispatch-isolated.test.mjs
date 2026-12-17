@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {hash} from './worker.mjs';
+import {isolatedTaxiDispatch,taxiFixtureSchema} from './world63-taxi-dispatch-isolated.mjs';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+const world=expand(region(simulate(0)),0,()=>{});
+const spot={x:7843462,y:8347309,heading:0};
+const walk=(s=1)=>({x:spot.x,y:spot.y+35*s,room:'street',floor:0});
+async function setup(t){
+ assert.equal(process.env.CITY_NATIONAL,'1');
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec('PRAGMA foreign_keys=ON');
+ for(const file of ['schema.sql','migrations/youdan-bank.sql','migrations/city2d-society.sql'])
+  db.exec(readFileSync(new URL('../../database/'+file,import.meta.url),'utf8'));
+ db.exec(taxiFixtureSchema);
+ const epoch='national-initial-world.formal.v1',epochAt=1802479753842;
+ const now={protocol:'world63-dual-phase-v1',paused:false,rate:1.5,real:1810000000000,motion:1000,revision:4};
+ const run=(s,...a)=>db.prepare(s).run(...a);
+ run("INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms) VALUES('',?,'initial-national-world',0,1,?)",epoch,epochAt);
+ run("INSERT INTO society_world VALUES(1,1,'{}')");
+ run("INSERT INTO r57_taxi_operator VALUES('demo-operator',1)");
+ const tokens={};
+ for(const who of ['a','b']){
+  run("INSERT INTO users VALUES(?,?,'','',1000,'')",who,who);
+  run("INSERT INTO society_entities VALUES('people',?,1,?)",who,JSON.stringify({cid:'cid-'+who,generation:2}));
+  tokens[who]=crypto.randomUUID();
+  run("INSERT INTO sessions VALUES(?,?,'2099-01-01','')",await hash(tokens[who]),who);
+  run(`INSERT INTO r57_taxi_quote VALUES(?,?,?,2,?,?,'demo-operator','tariff7',17,'test-curb',?,?,'test-dest',?)`,
+   'q'+who,who,'cid-'+who,epoch,epochAt,spot.x,spot.y,now.real+60000);
+ }
+ const unit={unit:'taxi41',driver:'driver1',pose:spot,accepted:true,inService:true,routeConfirmed:true,seats:1};
+ let quote=null,source=null;
+ const api=isolatedTaxiDispatch({db,world,clock:()=>({...now}),observe:c=>source?.(c),approvedTariff:()=>quote});
+ const setupFleet=()=>run("INSERT INTO r57_taxi_unit VALUES('taxi41','demo-operator','v-sun',1)");
+ const req=(who,op,q='q'+who)=>api(new Request('https://isolated.invalid/taxi?x=2&y=2&uid=a',{
+  method:op==='board-read'?'GET':'POST',headers:tokens[who]?{Cookie:'test=x; __Host-xile_session='+tokens[who]}:{},
+  ...(op==='board-read'?{}:{body:JSON.stringify({quote:q,position:spot,available:[unit]})})
+ }),op,q);
+ const dispatch=(overrides={})=>bound=>({...bound,complete:true,motion:now.motion,passenger:walk(),available:[unit],...overrides});
+ const arrival=(heading,side,overrides={})=>bound=>({...bound,complete:true,motion:now.motion,passenger:walk(side),
+  obstaclesFrom:now.motion-200,obstaclesThrough:now.motion,swept:[],
+  vehicle:{...spot,heading,id:'taxi41',driver:'driver1',speed:0,rightDoorOpen:true,seats:1,
+   before:{...spot,heading,speed:0,motion:now.motion-200}},...overrides});
+ const ledger=()=>['orders','wallet_ledger','society_presence'].map(k=>db.prepare('SELECT COUNT(*) n FROM '+k).get().n
+ ).concat(db.prepare('SELECT SUM(balance) AS value FROM users').get().value);
+ return {db,now,unit,setupFleet,req,dispatch,arrival,ledger,source:f=>{source=f},tariff:(a=17)=>{quote={version:'tariff7',amount:a}}};
+}
+test('no approved tariff, trusted pickup, registered cab or accepting driver: no assignment',async t=>{
+ const f=await setup(t),before=f.ledger();
+ assert.equal((await f.req('none','request','qa')).code,'sign-in-required');
+ assert.equal((await f.req('b','request','qa')).code,'quote-unavailable');
+ assert.equal((await f.req('a','request')).code,'approved-fare-unavailable');
+ f.tariff(1);assert.equal((await f.req('a','request')).code,'approved-fare-unavailable');
+ f.tariff();assert.equal((await f.req('a','request')).code,'pickup-unverified');
+ f.source(f.dispatch());assert.equal((await f.req('a','request')).code,'no-confirmed-vehicle');
+ f.setupFleet();f.source(f.dispatch({available:[{...f.unit,accepted:false}]}));
+ assert.equal((await f.req('a','request')).code,'no-confirmed-vehicle');
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM r57_taxi_order').get().n,0);
+ assert.deepEqual(f.ledger(),before);
+});
+test('two accounts compete for one existing taxi; replay, cancellation and expiry do not charge',async t=>{
+ const f=await setup(t),before=f.ledger();
+ f.tariff();f.setupFleet();f.source(f.dispatch());
+ const two=await Promise.all([f.req('a','request'),f.req('b','request')]);
+ assert.equal(two.filter(x=>x.ok).length,1);
+ assert.equal(two.filter(x=>x.code==='no-confirmed-vehicle').length,1);
+ const won=two[0].ok?'a':'b',lost=won==='a'?'b':'a';
+ assert.equal((await f.req(won,'request')).replayed,true);
+ assert.equal((await f.req(lost,'cancel','q'+won)).code,'quote-unavailable');
+ assert.equal((await f.req(won,'cancel')).status,'cancelled');
+ assert.equal((await f.req(won,'cancel')).replayed,true);
+ assert.equal((await f.req(won,'request')).code,'assignment-ended');
+ assert.equal((await f.req(lost,'request')).unit,'taxi41');
+ f.now.real+=60001;
+ assert.equal((await f.req(lost,'board-read')).code,'approved-fare-unavailable');
+ assert.deepEqual(f.ledger(),before);
+});
+test('the exact assigned cab must be stopped with a clear right-body door in both directions',async t=>{
+ const f=await setup(t),before=f.ledger();
+ f.tariff();f.setupFleet();f.source(f.dispatch());assert.equal((await f.req('a','request')).ok,true);
+ f.now.motion+=300;
+ assert.equal((await f.req('a','board-read')).code,'taxi-not-at-stop');
+ for(const [head,right] of [[0,1],[Math.PI,-1]]){
+  f.source(f.arrival(head,-right));assert.equal((await f.req('a','board-read')).code,'right-door-unavailable');
+  f.source(f.arrival(head,right,{obstaclesThrough:f.now.motion-1}));
+  assert.equal((await f.req('a','board-read')).code,'taxi-not-at-stop');
+  f.source(f.arrival(head,right,{swept:[{...spot,halfLength:3,halfWidth:3,level:'surface'}]}));
+  assert.equal((await f.req('a','board-read')).code,'right-door-unavailable');
+  f.source(f.arrival(head,right));assert.deepEqual(await f.req('a','board-read'),{ok:true,status:'door-ready',unit:'taxi41'});
+ }
+ assert.equal(f.db.prepare('SELECT status FROM r57_taxi_order').get().status,'assigned');
+ assert.deepEqual(f.ledger(),before);
+});
