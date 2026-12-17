@@ -1,7 +1,8 @@
 import {g102JourneyNeighbor} from './city2d-rail-resume.js';
 import {g102CabinAisle,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {hasOrdinaryRail} from './city2d-hubs.js';
-import {terminalAccessCounter} from './city2d-geometry.js';
+import {terminalAccessCounter,westRailTicketCounter} from './city2d-geometry.js';
+import {connections} from './city2d-hubs.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
 import {covered as nationalCuts} from './city2d-national-cover.js';
@@ -117,6 +118,11 @@ export function terminalAccessStatus(station,room,floor,canReach){
   limit:'以上只核对本层站厅通道。电梯、无障碍卫生间、检票口以外的站台及车门通行条件未核实。'
  };
 }
+export function westRailTicketServices(station,floor){
+ if(station?.name!=='喜乐西站'||station.mode!=='高铁'||floor!==westRailTicketCounter.floor)return [];
+ return connections.filter(l=>(l.name==='G101'||l.name==='G102')&&l.mode==='高铁'&&l.path.length===2&&l.path.includes(station.name))
+  .map(l=>({line:l.name,from:station.name,to:l.path.find(s=>s!==station.name)}));
+}
 export function terminalHall(c,station,t,ownerWayfinding=false){
  const air=station.mode==='航空',accent=air?'#277884':'#336494';
  c.save();box(c,0,0,840,560,'#e8d5b3');
@@ -148,7 +154,13 @@ export function terminalHall(c,station,t,ownerWayfinding=false){
   box(c,x,y,w,h,ink,5);box(c,x+2,y+2,w-4,h-11,accent,5);
   label(c,x+w/2,y+15,'通行问询',15);
  }
- for(const x of ownerWayfinding&&hasTerminalGuide(station)?[535]:[145,535]){
+ const westOffice=ownerWayfinding&&westRailTicketServices(station,1).length>0;
+ if(westOffice){
+  const [x,y,w,h]=westRailTicketCounter.box;
+  box(c,x,y,w,h,ink,5);box(c,x+2,y+2,w-4,h-11,accent,5);
+  label(c,x+w/2,y+15,'铁路票务咨询',15);
+ }
+ for(const x of westOffice?[]:ownerWayfinding&&hasTerminalGuide(station)?[535]:[145,535]){
   c.save();c.translate(0,-47);
   box(c,x,222,142,21,'#613e2e33',9);box(c,x,198,142,34,ink,4);box(c,x,190,142,32,accent,6);
   label(c,x+71,206,air?'值机服务':'问询服务',15);c.restore()

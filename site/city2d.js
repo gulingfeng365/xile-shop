@@ -56,12 +56,12 @@ import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
-import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,westRailTicketServices,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter,westRailTicketCounter} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -716,7 +716,12 @@ function subway(tile){
    guideLines.transfer='可步行到真正的检票口或出站口，也可查换乘班次。';
    room['terminal-access']=[...terminalAccessCounter.point,'通行问询台','询问无障碍通行',terminalAccessCounter.box];
    locNames['terminal-access']='通行问询台';
-   guideLines['terminal-access']='到现场柜台核对本层通道。'
+   guideLines['terminal-access']='到现场柜台核对本层通道。';
+   if(westRailTicketServices(metro,floor).length){
+    const k=westRailTicketCounter.id;
+    room[k]=[...westRailTicketCounter.point,'铁路票务咨询','查看本站高铁售票状态',westRailTicketCounter.box];
+    locNames[k]=room[k][2];guideLines[k]='只在柜台前查看，尚不办理付款、出票或检票。';
+   }
   }
   locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
   guideLines.service='走到'+gate+'选择目的地。';
@@ -864,6 +869,17 @@ function showTerminalAccess(){
  $('body').textContent=report.headline+'。'+access.join('；')+'。'+report.limit;
  stop();clearInput();modal.showModal();return true
 }
+function showWestRailTicketCounter(){
+ if(!world63OwnerPlay||document.hidden||passage||!inMetro()||near()!==westRailTicketCounter.id||
+  !room?.[westRailTicketCounter.id]||!walkable(x,y,1))return false;
+ const list=westRailTicketServices(metro,floor);
+ if(!list.length)return false;
+ $('title').textContent=metro.name+' · 铁路票务咨询';
+ $('visit').hidden=true;$('rides').replaceChildren();
+ $('body').textContent=list.map(q=>q.line+' 至 '+q.to).join('；')+
+  '。正式售票尚未开通，本站尚不能核对有效票价与购票资格。这里不收款、不出票、不检票。普铁仍在原检票口手动办理。';
+ stop();clearInput();modal.showModal();return true
+}
 function nearbyAssembly(){
  if(indoor()||car||cab)return;
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
@@ -907,6 +923,7 @@ function interact(preferStall=false){
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
   if(k==='transfer'&&inMetro()&&showTerminalWayfinding())return;
   if(k==='terminal-access'&&inMetro()){showTerminalAccess();return}
+  if(k===westRailTicketCounter.id&&inMetro()){showWestRailTicketCounter();return}
   if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
