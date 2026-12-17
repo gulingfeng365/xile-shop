@@ -102,6 +102,7 @@ import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
 import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
 import {region,simulate,services,width,column,row,originY} from './city2d-region.js?v=r71';
 
+const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
@@ -2366,7 +2367,7 @@ const book={epoch:Date.now(),credit:0,contacts:{},flowers:0,fish:0,jobs:0,best:0
 try{
   // The 63-city grid cannot reuse raw legacy home/parking coordinates.
   // Shared identity, wallet and inventory are loaded through the same server.
-  const saved=JSON.parse(localStorage.getItem(national?'openWorldTravel-v1':'ginkgoTravel'));
+  const saved=world63ReadOnly?null:JSON.parse(localStorage.getItem(national?'openWorldTravel-v1':'ginkgoTravel'));
   if(saved&&Array.isArray(saved.visited))Object.assign(book,saved)
 }catch{}
 const garage=book.garage??={selected:0,paint:0,distance:0,parked:null};
@@ -2374,6 +2375,7 @@ if(!cars[garage.selected]||!colors[garage.paint])Object.assign(garage,{selected:
 garage.paints??={[cars[garage.selected][4]]:garage.paint};
 addEventListener('pagehide',()=>{if(car)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
+ if(world63ReadOnly)return;
   try{localStorage.setItem(national?'openWorldTravel-v1':'ginkgoTravel',JSON.stringify(book))}catch{}
 }
 let parking=null,planned=false,ramp=null,yawRate=0,bodyYaw=0,laneYaw=0;
@@ -2757,7 +2759,7 @@ $('mobility').onclick=()=>{
   stop();clearInput();openTransit()
 };
 // Explicit pilot switch; the 63-city route planner does not sell these four-station tickets.
-if(new URLSearchParams(location.search).get('fourStationPilot')==='1'){
+if(world63ReadOnly||new URLSearchParams(location.search).get('fourStationPilot')==='1'){
  const entry=$('worldTransitOpen'),dialog=$('worldTransitDialog'),frame=$('worldTransitFrame');
  function openFourStations(){
   if(dialog.open||passage||cab||bridgeRide)return;
@@ -3114,7 +3116,7 @@ function setupNpcDialog(){
   };
   open.disabled=false
 }
-if(talk)setupNpcDialog();
+if(talk&&!world63ReadOnly)setupNpcDialog();
 
 
 gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
@@ -3294,6 +3296,7 @@ const armory=armoryUI({
 });
 $('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
 $('streetPhone').onclick=async()=>{
+ if(world63ReadOnly)return;
  clearInput();stop();
  await online.refresh();
  $('streetPhoneFrame').src='/phone?embed=city2d&app=police';

@@ -3,6 +3,7 @@
   const api='/api/world/transit', byId=id=>document.getElementById(id);
   const box=byId('panel'),refresh=byId('refresh');
   const embedded=document.body.hasAttribute('data-city2d-transit');
+  const readOnly=document.body.hasAttribute('data-world63-auth-readonly');
   if(embedded){
     let sameOriginMap=false;
     try{sameOriginMap=window.parent!==window&&window.parent.location.origin===window.location.origin}
@@ -59,6 +60,7 @@
     byId('connection').textContent=signedIn?'我的交通站 · 已同步':'游客查班 · 登录后可预留';
     const card=el('section','','box');
     if(paused)card.append(el('p',data.clockVerified===false?'无法确认世界时钟状态，仍可查看行程。':'世界时间已暂停，可查看行程，暂不能预留或取消。','note'));
+    if(readOnly)card.append(el('p','全国地图内目前只读，可查看原四站班表与自己的行程。','note'));
     if(active){
       const top=el('div','','top');
       top.append(el('h2','我的行程'),el('span',status[active.state],'badge'));card.append(top);
@@ -92,11 +94,11 @@
       if(!signedIn){
         const login=el('a','登录后从银杏路出发 ↗','join');login.href='/account#desk';if(embedded)login.target='_top';actions.append(login);
       }else if(!active){
-        card.append(el('p','免费预留。确认后会按班次自动乘车和换乘，离线也能抵达。首班发车前可取消。','note'));
-        if(!paused)actions.append(button('预留并自动乘车',()=>submit({op:'reserve',services:legs.map(l=>l.id)}),'primary'));
+        if(!readOnly)card.append(el('p','免费预留。确认后会按班次自动乘车和换乘，离线也能抵达。首班发车前可取消。','note'));
+        if(!paused&&!readOnly)actions.append(button('预留并自动乘车',()=>submit({op:'reserve',services:legs.map(l=>l.id)}),'primary'));
       }else{
         card.append(el('p',active.state==='reserved'?'已留座。发车后自动乘车，离线也会按班次抵达。':'自动乘车中。抵达后可从终点继续出发。','note'));
-        if(active.state==='reserved'&&!paused)actions.append(button('取消全程预留',()=>submit({op:'cancel',ticket:active.id})));
+        if(active.state==='reserved'&&!paused&&!readOnly)actions.append(button('取消全程预留',()=>submit({op:'cancel',ticket:active.id})));
       }
       if(actions.children.length)card.append(actions);
     }else card.append(el('p','未来 24 小时暂无可预留的班次。请稍后刷新或改选目的站。','note'));
@@ -139,7 +141,7 @@
     }finally{lock(false)}
   }
   async function submit(action){
-    if(locked)return;
+    if(readOnly||locked)return;
     if(embedded){
       if(!data?.signedIn||!(data.rate>0))return;
       const prompt=action.op==='reserve'

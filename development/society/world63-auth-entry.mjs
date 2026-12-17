@@ -1,0 +1,83 @@
+// Independent namespaced release candidate. No origin proxy, mutable command,
+// player presence, account bootstrap, Cron, or new world state.
+import {national} from '../../site/city2d-grid.js';
+import {readAuthority} from './authority-read.mjs';
+import {hash,readClock} from './worker.mjs';
+import {readState} from './storage.mjs';
+import {view} from './model.mjs';
+
+const root='/world63-assets/', api='/api/world/society';
+const frame='/city2d-world-transit-panel.html';
+const sessionCookie='__Host-xile_session=';
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
+ 'Vary':'Cookie','Referrer-Policy':'no-referrer'};
+const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
+const unavailable=()=>reply('正式共享世界暂不可用。',503);
+
+async function authorize(request,env){
+ if(!national||env?.SOCIETY!=='enabled'||!env.XILE_DB?.prepare||!env.WORLD_CLOCK?.fetch)
+  return unavailable();
+ const token=request.headers.get('cookie')?.split(/;\s*/).find(c=>c.startsWith(sessionCookie))?.slice(sessionCookie.length);
+ if(!token)return reply('请先登录官网账号。',401);
+ const row=await env.XILE_DB.prepare(`SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id
+    WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(token),new Date().toISOString()).first();
+ return row?.user_id??reply('请先登录官网账号。',401)
+}
+async function readWorldView(env,user,url){
+ const authority=await readAuthority(env,user);
+ if(!authority.ok)return unavailable();
+ const {state,version}=await readState(env.XILE_DB);
+ if(version!==authority.world.version||state?.now!==authority.world.processedMs||
+    !Object.hasOwn(state?.people??{},user)||state.firms?.length<63*12||
+    !Array.from({length:63*12},(_,i)=>state.firms?.[i]).every((firm,i)=>firm?.city===Math.floor(i/12)&&firm.sector===i%12))
+  return unavailable();
+ const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
+  .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
+ // Same authorized view projection, without the mutating processWorld path.
+ const projected=view(state,user,focus?.length?focus:[0]);
+ for(const group of projected.associations.groups)for(const item of group.issues){
+  delete item.reviews;delete item.ownReview;delete item.mayReview
+ }
+ const ledger=(await env.XILE_DB.prepare(`SELECT delta,world_ms FROM society_receipts
+  WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
+  .bind(user,version).all()).results;
+ return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
+  worldVersion:version,paused:authority.clock.paused,...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
+ {headers})
+}
+
+export function world63AuthEntry(files){
+ const assets=new Map(Object.entries(files));
+ return {
+  async fetch(request,env){
+   const url=new URL(request.url);
+   if(url.pathname===api){
+    if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
+    try{
+     const user=await authorize(request,env);
+     return typeof user==='string'?await readWorldView(env,user,url):user
+    }catch{return unavailable()}
+   }
+   const page=url.pathname==='/open-world';
+   const path=page?'/open-world.html':url.pathname.startsWith(root)?'/'+url.pathname.slice(root.length):'';
+   const packed=path&&assets.get(path);
+   if(!packed||(!page&&path.endsWith('.html')&&path!==frame))return new Response(null,{status:404,headers});
+   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
+   if(page||path===frame){
+    try{
+     const user=await authorize(request,env);
+     if(typeof user!=='string')return user;
+     await readClock(env)
+    }catch{return unavailable()}
+   }
+   const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
+   const same=url.origin;
+   const connect=page?`${same}${api}`:`${same}/api/world/clock ${same}/api/world/transit`;
+   const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src ${page?same+root+frame.slice(1):"'none'"}; frame-ancestors ${path===frame?"'self'":"'none'"}; base-uri 'none'; form-action 'none'`;
+   const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
+   const body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+   return new Response(body,{headers:{...headers,'Content-Security-Policy':csp,
+    'Content-Type':mime+'; charset=utf-8','X-City2D-Version':'world63-auth-r1'}})
+  }
+ }
+}

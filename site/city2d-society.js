@@ -22,6 +22,7 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 const endpoint='/api/world/society';
+const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -875,6 +876,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
  }
  async function sync(command){
+  if(world63ReadOnly&&command)return {error:'全国地图目前只读，未提交操作。'};
   if(document.body.hasAttribute('data-static-map')){
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
@@ -907,7 +909,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
-   status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
+   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
    if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];
@@ -979,5 +981,5 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!data)return;
   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
   if(!data.me.friends?.[index])sync({type:'introduce',resident:index})
- },live:()=>!!data&&!data.paused,day:()=>data?Math.floor(clock()/24):null,hour:()=>data?Math.floor(clock())%24:null}
+ },live:()=>!world63ReadOnly&&!!data&&!data.paused,day:()=>data?Math.floor(clock()/24):null,hour:()=>data?Math.floor(clock())%24:null}
 }

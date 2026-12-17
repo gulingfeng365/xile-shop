@@ -11,7 +11,11 @@ parser.add_argument('--integrated', action='store_true',
                     help='emit the combined module beside development/society/entry.mjs')
 parser.add_argument('--national-route-candidate', action='store_true',
                     help='enable the 63-city shell in the integrated candidate only; does not deploy')
+parser.add_argument('--world63-auth-readonly', action='store_true',
+                    help='package an isolated, authenticated 63-city surface and its ticket frame')
 args = parser.parse_args()
+if args.world63_auth_readonly and (args.integrated or args.national_route_candidate):
+    parser.error('--world63-auth-readonly has its own scoped entry')
 integrated = args.integrated
 if args.national_route_candidate and not integrated:
     parser.error('--national-route-candidate requires the shared-world integrated entry')
@@ -28,13 +32,27 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['"])''',
                      r'\1?v=r78', content)
-    if args.national_route_candidate and name == 'open-world.html':
+    if args.world63_auth_readonly and name == 'city2d.html':
+        continue
+    if (args.national_route_candidate or args.world63_auth_readonly) and name == 'open-world.html':
         if content.count('<html data-module="open-world" ') != 1:
             raise ValueError('national route shell markup changed')
         content = content.replace('<html data-module="open-world" ',
                                   '<html data-module="open-world" data-nation="63" ', 1)
-    if name in ('city2d.html','open-world.html') and not integrated:
+    if name in ('city2d.html','open-world.html') and not integrated and not args.world63_auth_readonly:
         content = content.replace('<body>', '<body data-static-map>')
+    if args.world63_auth_readonly:
+        content = re.sub(r'''(["'])/(city2d(?:-[a-z]+)*\.(?:html|css|js|mjs))\?v=r78(?=["'])''',
+                         r'\1/world63-assets/\2?v=w63r1', content)
+        content = re.sub(r'''(\./city2d(?:-[a-z]+)*\.(?:css|js|mjs))\?v=r78(?=["'])''',
+                         r'\1?v=w63r1', content)
+        if name == 'open-world.html':
+            content = content.replace('<body>','<body data-world63-auth-readonly>',1)
+            content = content.replace('喜乐.shop</span>', '全国地图 · 只读，不保存地图内操作</span>', 1)
+        elif name == 'city2d.css':
+            content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
+        elif name == 'city2d-world-transit-panel.html':
+            content = content.replace('data-city2d-transit>', 'data-city2d-transit data-world63-auth-readonly>',1)
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + MAP_ALIASES.get(name, name.replace('city-lab-', 'city2d-'))] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():
@@ -42,9 +60,13 @@ for asset, encoded in assets.items():
         continue
     code = gzip.decompress(base64.b64decode(encoded)).decode()
     for specifier in re.findall(r'''(?:from\s*|import\s*\()\s*['"]([./a-z0-9-]+\.m?js)(?:\?[^'"]*)?['"]''', code):
-        needed = '/' + specifier.removeprefix('./').removeprefix('/')
+        needed = '/' + specifier.removeprefix('./').removeprefix('/world63-assets/').removeprefix('/')
         if needed.startswith('/city2d') and needed not in assets:
             raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
+if args.world63_auth_readonly:
+    print('const files = '+json.dumps(assets)+';')
+    print("import {world63AuthEntry} from './world63-auth-entry.mjs'; export default world63AuthEntry(files);")
+    raise SystemExit(0)
 print('const files = '+json.dumps(assets)+';')
 print("""
 const assets = {
