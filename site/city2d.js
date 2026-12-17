@@ -136,7 +136,7 @@ import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
 import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,background,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=r71';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
@@ -200,7 +200,7 @@ function target(){
   if(!world.at(x,y).key)return 'shop';
   return near()||Object.keys(local())[0]
 }
-const back=[background(false),background(true)];
+const back=cityBackdrops();
 const modal=$('placeNote'),talk=$('npcTalk');
 const sports=sport($('contest'),figure,async a=>{if(a.seat!=null)await online.refresh();return society.compete(a)});
 let nearbyPerson,helping=false;
@@ -469,7 +469,7 @@ fadeControl.onclick=()=>{
  fadeBuildings=!fadeBuildings;showFadeChoice();lastPaint='';
  try{localStorage.setItem(fadeKey,fadeBuildings?'on':'off')}catch{}
 };
-const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back[0],trees,treeStamp,frontStamp});
+const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back.street,trees,treeStamp,frontStamp});
 let yaw=0,railYawOffset=0,faces=[];
 const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
@@ -1526,7 +1526,7 @@ function localFlight(leg,east,south,altitude,t){
   if(tile.y>bottom)continue;
   let image=images.get(tile);
   if(!image){
-   image=tile.key?blockArt(tile,false,.5):back[0];
+   image=tile.key?blockArt(tile,false,.5):back.street();
    if(images.size>=30)images.delete(images.keys().next().value);
    images.set(tile,image)
   }
@@ -1607,7 +1607,7 @@ function draw(t){
   if(drawingLandscape){trainLandscape(t);return}
   const viewKey=indoor()?'':[x,y,scale,cam.sx,cam.sy,yawAngle,w,h,d].join(',');
   const reuse=viewKey&&viewKey===groundView&&groundSources.every(([tile,img])=>
-   world.at(tile.x,tile.y)===tile&&(!tile.key&&!yawAngle?back[0]:(yawAngle?grounds:cache).get(tile.key))===img);
+   world.at(tile.x,tile.y)===tile&&(!tile.key&&!yawAngle?back.street():(yawAngle?grounds:cache).get(tile.key))===img);
   if(reuse){
    ctx.save();ctx.resetTransform();ctx.drawImage(groundFrame,0,0);ctx.restore();
   }else groundSources=[];
@@ -1673,7 +1673,7 @@ function draw(t){
    for(const [n,[u,v]] of metroRidersAt(roomKey()).entries())figure(ctx,u,v,['#b75339','#395d77','#e6a843'][n%3],0,n===2,0,{avatar:residentProfile(roomKey()+'-'+n,society?.residentAgeTime())})
   }
   else if(indoor()){
-   ctx.drawImage(inStore()?back[1]:roomArt,0,0,840,560);
+   ctx.drawImage(inStore()?back.store():roomArt,0,0,840,560);
    if(libraryReaderPage!==null)paintLibraryReadingBook(ctx,libraryReaderPage);
    if(sunnyShowcaseLit)paintSunnyShowcaseLight(ctx,furniture[sunnyShowcase.fixture]);
    if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
@@ -1684,7 +1684,7 @@ function draw(t){
       const tile=world.at(i*width,originY(j));
       if(!tile)continue;
       const store=yawAngle?grounds:cache;
-      let img=tile.key||yawAngle?store.get(tile.key):back[0];
+      let img=tile.key||yawAngle?store.get(tile.key):back.street();
       if(!img){
         img=blockArt(tile,!!yawAngle);store.set(tile.key,img);
         if(store.size>16)store.delete(store.keys().next().value);

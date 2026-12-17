@@ -100,7 +100,7 @@ export function behindTrack({axis,cross},bearing){
  return cross*Math.cos(axis+bearing)>0
 }
 export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true}){
- const stamps=new Map();
+ const stamps=new Map(),originalAtlas=typeof original==='function'?original:()=>original;
  function building(c,lot,X,Y,a,night,hits){
   const {w,plotId:id,tower}=lot,bus=id==='bus',h=lot.h;
   const palette=colors[lot.use==='healthcare'?1:wrap(lot.variant||0)%4];
@@ -138,7 +138,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    const span=i%2?d:w;
    shape(wall,[base[i],base[j],cap[j],cap[i]]);
    c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
-   if(!i&&lot.original)c.drawImage(original,2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
+   if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
    else if(!i&&!tower){
     c.drawImage(frontStamp(lot),0,-h,w,h)
    }else{
@@ -201,7 +201,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
      c.save();c.beginPath();
      for(const [i,j] of outline)c.lineTo(i-lot.u-L,j-lot.v);
      c.closePath();c.clip();
-     c.drawImage(original,2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);
+     c.drawImage(originalAtlas(),2*l,2*t,2*(r-l),2*(b-t),l-lot.u-L,t-lot.v,r-l,b-t);
      c.restore()
     }
     if(id==='school')detail(132,232,248,280,[[132,280],[190,232],[248,280]]);
