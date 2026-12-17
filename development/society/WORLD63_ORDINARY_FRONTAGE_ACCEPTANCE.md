@@ -14,3 +14,5 @@ Use a candidate deployment and only a permitted test session. These are **three*
 5. Record mobile and desktop captures, at least one session at dusk, for the old point, the corrected approach, and the standard exit. Any duplicate door, unreachable path, unapproved changed venue or mismatched room ID blocks publication.
 
 The automatic test `CITY_NATIONAL=1 node --test tools/city2d-ordinary-frontage-cache.test.mjs` traverses the actual tile LRU on generated map data. It is not a substitute for the browser session above.
+
+The separate automatic test `CITY_NATIONAL=1 node --test tools/city2d-ordinary-frontage-old-save-route.test.mjs` runs the shipped walking segment planner with no active traffic in the scene after loading old south coordinates from cold tiles. The east, west and north destinations are respectively 13.33 m, 10.21 m and 28.48 m of walking, each one segment. The west route includes about 1.75 m tagged as carriageway by the existing map; do not describe that route as sidewalk-only. This regression does not exercise live network or moving-vehicle behavior.
