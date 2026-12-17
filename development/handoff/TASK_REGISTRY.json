@@ -2075,6 +2075,34 @@
       ],
       "issues": "认证业务和数据库已验，未独立做浏览器截图；候选状态，未部署。",
       "next": "保留继承链供下一个隔离工作使用。"
+    },
+    {
+      "id": "FREEDOM-LIFE-NPC-STALL-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "内部物品子代理 / SHARK 复验",
+      "priority": "P1",
+      "type": "NPC消费与市集",
+      "userRequirement": "NPC看实际需求、库存、价格和预算，保留安全守恒且不改正式数据。",
+      "goal": "同街区相同商品可比较报价；本已有条件下购买并实际结算",
+      "scope": "真实游戏库存、既有市级候选客群和据坐标归类的街区；不改正式报价及全国经济。",
+      "dependencies": [
+        "FREEDOM-LIFE"
+      ],
+      "provides": [],
+      "created": "2026-12-17T06:36:35.604Z",
+      "state": "已验收",
+      "delivery": "会话内子代理实际执行；主代理取回精确提交独立认证测试，未向原外部 Codex 直送。",
+      "commit": "6b990e288231a281e58adb0cfb25892e083ba044",
+      "pr": null,
+      "branch": "team/freedom-neighborhood-npc-demand-v1",
+      "acceptance": "全国配置下独立 6/6：街区内比价、售罄回退、余额与能量不足不买；三件库存对应 27 元真实 NPC 扣款与摊款，存档读取和收款重放一致。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/6b990e288231a281e58adb0cfb25892e083ba044",
+        "全国配置下独立 6/6：街区内比价、售罄回退、余额与能量不足不买；三件库存对应 27 元真实 NPC 扣款与摊款，存档读取和收款重放一致。"
+      ],
+      "issues": "候选 NPC 池仍按城市抽象运行，无真实跨街区寻路证据；本次未独立浏览器测试，无生产变更。",
+      "next": "可将真实需求和既有出行目的进一步衔接，但不从这次测试推全国人均消费。"
     }
   ],
   "programmes": {
