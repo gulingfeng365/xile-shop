@@ -1,8 +1,10 @@
+import {readPublicClock} from './city2d-world-calendar.js';
+
 // Presentation scope: a single authenticated server projection in this map
 // instance. This composite binds a local marker to its projected vehicle;
 // it does not identify a global car, grant ownership or reserve a bay.
 export function activeDepotTitle(snapshot, mayDrive, requested) {
- const title=snapshot?.me?.caravan, now=snapshot?.now;
+ const title=snapshot?.me?.caravan, now=registeredPickupWorldMs(snapshot);
  if (!title||snapshot.me.ride||!Number.isSafeInteger(now)||now<0||
      !Number.isSafeInteger(title.model)||title.model<0||
      !Number.isSafeInteger(title.city)||title.city<0||title.city>=63||
@@ -50,4 +52,26 @@ export function registeredParkedLocations({limit=32}={}){
 export function activeCounterTitle(counter,snapshot,mayDrive){
  const title=activeDepotTitle(snapshot,mayDrive);
  return counter&&title?.city===counter.city?title:null
+}
+
+
+// Never derive expiry from browser time, displayed calendar or motion time.
+export function registeredPickupWorldMs(snapshot){
+ const stored=snapshot?.now;
+ if(!Number.isSafeInteger(stored)||stored<0)return null;
+ return Math.max(stored,readPublicClock(snapshot?.trafficClock)?.worldMs??stored)
+}
+
+// A rendered button must not grant the same vehicle to a new tab/actor
+// or revive an older clock: use both captured floor and current snapshot.
+export function createRegisteredPickupGuard(snapshot,scope,mayDrive,model){
+ const opened=activeDepotTitle(snapshot,mayDrive,model),floor=registeredPickupWorldMs(snapshot);
+ const clock=readPublicClock(snapshot?.trafficClock);
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!opened||!clock)return null;
+ return (fresh,currentScope)=>{
+  const time=registeredPickupWorldMs(fresh),current=readPublicClock(fresh?.trafficClock);
+  return currentScope===scope&&fresh?.me?.cid===snapshot?.me?.cid&&!!current&&current.epoch===clock.epoch&&
+   (current.revision??0)>=(clock.revision??0)&&current.worldMs>=clock.worldMs&&time>=floor&&
+   activeDepotTitle(fresh,mayDrive,model)?.key===opened.key
+ }
 }

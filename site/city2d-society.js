@@ -1,3 +1,4 @@
+import {createRegisteredPickupGuard,registeredPickupWorldMs} from './city2d-depot-title.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
@@ -355,7 +356,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     });return
    }
    const [name,,,,,seats,boxes]=fleet[car.model];
-   const rental=!!car.rentedUntil,expired=car.rentedUntil<=data.now,insurance=car.insuredUntil<=data.now;
+   const now=world63OwnerPlay?registeredPickupWorldMs(data):data.now;
+   const rental=!!car.rentedUntil,expired=car.rentedUntil<=now,insurance=car.insuredUntil<=now;
    // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
@@ -363,9 +365,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
    }));
-   else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
+   else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-now)/86400000)+' 天'));
    if(!ride){
-    if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
+    if(!restricted(intro,car.model)){
+     const pickup=world63OwnerPlay?createRegisteredPickupGuard(data,visualReturnScope,canDrive,car.model):null;
+     button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',async()=>{
+      if(world63OwnerPlay){
+       if(!pickup||sessionRejected||document.hidden||!pickup(data,visualReturnScope)){render();return}
+       const fresh=await sync();
+       if(document.hidden||!dialog.open||tab!==9||fresh!==data||sessionRejected||!pickup(fresh,visualReturnScope))return;
+      }
+      dialog.close();dispatchCar(car.model)
+     },expired||insurance||world63OwnerPlay&&!pickup);
+    }
     if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate});
     else{
      const {service}=quoteCar(car.model),minimum=usedValue(car,data.now);
