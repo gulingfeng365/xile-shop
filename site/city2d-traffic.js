@@ -79,7 +79,16 @@ export function drawTraffic(c,vehicles,t){
     c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#ffeaaf';c.fillText('到站',0,-74)
    }
    c.restore()
-  }else automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery})
+  }else automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery});
+  if(a.hazard&&Math.floor(t/210)%2===0){
+   const body=roadVehicleFootprint(a);
+   c.save();c.translate(a.x,a.y);c.rotate(a.angle);
+   c.fillStyle='#ffd251';
+   for(const side of [-1,1]){
+    c.beginPath();c.ellipse(-body.halfLength+4,side*(body.halfWidth-2),4,2,0,0,Math.PI*2);c.fill()
+   }
+   c.restore()
+  }
  }
 }
 
@@ -231,4 +240,141 @@ export function pedestrianVehicleBlocked(bodies,x,y,u,v){
   if(first<=last)return true;
  }
  return false;
+}
+
+// The same ground rectangles used by the sprites: four separating axes and
+// a swept translation, rather than screen distance, sprite bounds or a shove.
+const eps=1e-7;
+function contactAxes(a,b){return [[a.c,a.s],[-a.s,a.c],[b.c,b.s],[-b.s,b.c]]}
+function projectedHalf(a,u,v){
+ return a.halfLength*Math.abs(a.c*u+a.s*v)+a.halfWidth*Math.abs(a.c*v-a.s*u)
+}
+function depth(a,b){
+ let d=Infinity;
+ for(const [u,v] of contactAxes(a,b)){
+  d=Math.min(d,projectedHalf(a,u,v)+projectedHalf(b,u,v)-Math.abs((a.x-b.x)*u+(a.y-b.y)*v));
+ }
+ return d
+}
+function sweep(from,to,other){
+ let enter=0,exit=1;
+ const dx=to.x-from.x,dy=to.y-from.y;
+ for(const [u,v] of contactAxes(to,other)){
+  const limit=projectedHalf(to,u,v)+projectedHalf(other,u,v);
+  const start=(from.x-other.x)*u+(from.y-other.y)*v,delta=dx*u+dy*v;
+  if(Math.abs(delta)<eps){if(Math.abs(start)>limit+eps)return false;continue}
+  const a=(-limit-start)/delta,b=(limit-start)/delta;
+  enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+  if(enter>exit+eps)return false
+ }
+ return enter<=exit+eps
+}
+function rotatingPose(from,to,f,rotation){
+ const angle=Math.atan2(from.s,from.c)+rotation*f;
+ return {...to,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,c:Math.cos(angle),s:Math.sin(angle)}
+}
+export function roadVehicleContact(bodies,from,to){
+ if(!from||!to)return null;
+ if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;
+ const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);
+ for(const other of bodies){
+  if(!other||other.level!==undefined&&to.level!==undefined&&other.level!==to.level)continue;
+  const reach=from.halfLength+from.halfWidth+other.halfLength+other.halfWidth;
+  if(Math.min(from.x,to.x)>other.x+reach||Math.max(from.x,to.x)<other.x-reach||
+     Math.min(from.y,to.y)>other.y+reach||Math.max(from.y,to.y)<other.y-reach)continue;
+  const oldDepth=depth(from,other);
+  if(oldDepth>=-eps){
+   // If a scene update already overlapped two bodies, the player may make a
+   // strictly separating move. This never permits crossing through a body.
+   const newDepth=depth(to,other);
+   if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;
+   if(Math.abs(rotation)<eps){
+    // A narrow other body can keep the shortest overlap unchanged for
+    // several backing frames. Permit monotone separation on all axes,
+    // but still forbid crossing the centre or pushing further in.
+    let outward=false,nonClosing=true;
+    for(const [u,v] of contactAxes(from,other)){
+     const a=(from.x-other.x)*u+(from.y-other.y)*v,b=(to.x-other.x)*u+(to.y-other.y)*v;
+     if(Math.abs(b)<Math.abs(a)-eps||Math.abs(a)>eps&&a*b<0){nonClosing=false;break}
+     if(Math.abs(b)>Math.abs(a)+eps)outward=true;
+    }
+    if(nonClosing&&outward)continue;
+   }
+   return other
+  }
+  if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}
+  const count=Math.max(1,Math.ceil(Math.abs(rotation)*32));
+  let prior=from;
+  for(let i=1;i<=count;i++){
+   const next=i===count?to:rotatingPose(from,to,i/count,rotation);
+   if(sweep(prior,next,other))return other;
+   prior=next
+  }
+ }
+ return null
+}
+
+// Nearby traffic keeps its lane and identity. When its next continuous
+// movement would overlap the player, hold brake lights at the last safe
+// position; ease forward along the same motion after clearance.
+// The road phase is seconds-scaled milliseconds; a paused phase never advances
+// a queue, even if the player walks around a frozen street.
+export function createRoadClearance(){
+ const tracked=new Map();
+ let last=null;
+ return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null)=>{
+  if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}
+  const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
+  if(last!=null&&time<last-1){tracked.clear()}
+  last=time;
+  const output=[],visited=new Set();
+  for(const v of traffic){
+   if(!v.route){output.push(v);continue}
+   if(visited.has(v.route))continue;visited.add(v.route);
+   const nearby=obstacle&&Math.abs(v.x-obstacle.x)<530&&Math.abs(v.y-obstacle.y)<530;
+   const entry=tracked.get(v.route);
+   if(forcedStop===v.route){
+    const held={...(entry?.car??v),brake:true,hazard:true};
+    tracked.set(v.route,{car:held,held:true,forced:true,priorBrake:entry?.forced?entry.priorBrake:(entry?.car??v).brake});output.push(held);continue
+   }
+   if(!nearby&&!entry){output.push(v);continue}
+   if(!entry){
+    tracked.set(v.route,{car:v,held:false});output.push(v);continue
+   }
+   const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
+   // Schedule discontinuities at a non-player-controlled stop are not
+   // contacts and should not be swept across half a block.
+   if(!entry.held&&d>160){tracked.set(v.route,{car:v,held:false});output.push(v);continue}
+   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true});output.push(prior);continue}
+   const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
+   const next=ratio===1?v:{...v,x:prior.x+dx*ratio,y:prior.y+dy*ratio,angle:prior.angle,spin:prior.spin};
+   if(obstacle&&roadVehicleContact([obstacle],footprint(prior),footprint(next))){
+    let lo=0,hi=ratio;
+    // Fixed-count bisection holds just outside the first contact, not a
+    // magic shift sideways. Restrict the angular basis to the same lane.
+    for(let n=0;n<9;n++){
+     const f=(lo+hi)/2;
+     const point={...prior,x:prior.x+dx*f,y:prior.y+dy*f};
+     if(roadVehicleContact([obstacle],footprint(prior),footprint(point)))hi=f;else lo=f
+    }
+    const held={...prior,x:prior.x+dx*lo,y:prior.y+dy*lo,brake:true,hazard:false};
+    tracked.set(v.route,{car:held,held:true});output.push(held);continue
+   }
+   const held=ratio<1;
+   if(nearby||held)tracked.set(v.route,{car:next,held});else tracked.delete(v.route);
+   output.push(next)
+  }
+  for(const [route,entry] of tracked){
+   if(visited.has(route))continue;
+   const before=entry.forced&&forcedStop!==route?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car;
+   // A stopped car's analytic timetable may leave the camera while its
+   // actual occupied lane position is still visible.
+   if(entry.held&&obstacle&&Math.abs(before.x-obstacle.x)<550&&Math.abs(before.y-obstacle.y)<550){
+    const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
+    if(forcedStop===route||!step||roadVehicleContact([obstacle],footprint(before),footprint(next)))output.push(before);
+    else{tracked.set(route,{car:{...next,brake:false},held:true});output.push({...next,brake:false})}
+   }else tracked.delete(route)
+  }
+  return output
+ }
 }

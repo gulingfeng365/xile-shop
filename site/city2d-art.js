@@ -1,3 +1,4 @@
+import {national} from './city2d-grid.js';
 import {stacks} from './city2d-reading.js';
 import {proportions} from './city2d-avatar.js';
 import {counters as marketStands} from './city2d-market.js';
@@ -544,7 +545,7 @@ function parkFeatures(){
     r(a-33,b+13,66,22,cream,6);text(s,a,b+24,14)
   }
 }
-function townGround({place:{city,bend,n,promenade,canal}}){
+function townGround({place:{city,bend,n,promenade,canal,cover},water:pond}){
   r(0,0,840,720,'#afcc77');
   for(let i=0;i<2100;i++)o(rand()*840,rand()*720,rand()*2.6,1,i%2?'#91b761':'#ccdd85');
   // The side street bends around each parcel and meets its neighbours at x=420.
@@ -590,11 +591,34 @@ function townGround({place:{city,bend,n,promenade,canal}}){
     r(616,599,97,7,cream);r(641,580,48,19,'#e89242',3);pane(648,582,30,14);
     for(let x=0;x<840;x+=16)if(Math.abs(x-420)>54)r(x,690,8,30,'#925f41');
     for(const y of [695,710]){r(0,y,840,5,'#514e42');r(0,y,840,2,'#958c78')}
-  }else if(city===2){
-    water(168,607,139,81);
-    for(let i=0;i<3;i++){
-      const x=135+i*35,y=609+(i+n)%3*11;
-      o(x,y,15,6,'#559d96');o(x,y-5,10,6,cream);o(x+6,y-12,6,6,cream);o(x+12,y-11,4,2,'#eb973e')
+  }else if(city===2||national&&pond){
+    if(!national||pond){
+      const [u,v,rx,ry]=national?pond:[168,607,139,81];
+      water(u,v,rx,ry);
+      for(let i=0;i<3;i++){
+        const x=u-33+i*35,y=v+2+(i+n)%3*11;
+        o(x,y,15,6,'#559d96');o(x,y-5,10,6,cream);o(x+6,y-12,6,6,cream);o(x+12,y-11,4,2,'#eb973e')
+      }
+    }else if(cover===0){
+      // Lowland meadow. Painted details don't create invisible obstructions.
+      for(let i=0;i<14;i++){
+        const u=40+rand()*225,v=555+rand()*105;
+        o(u,v,6+rand()*9,2,i%2?'#d9dc91':'#97b557');
+        if(i%4===0)o(u-1,v-3,2,2,'#fff1a3')
+      }
+    }else if(cover===1){
+      for(let n=0;n<6;n++){
+        r(38,549+n*17,213,10,'#a9804e',4);
+        for(let k=0;k<13;k++)o(43+k*16,551+n*17,5,3,(n+k)%3?'#80a54c':'#b1b05c')
+      }
+    }else if(cover===2){
+      r(38,556,228,109,'#c4d47a',26);
+      for(let n=0;n<22;n++)o(51+rand()*197,572+rand()*77,4.5,2,n%2?'#e5deaa':'#9fad61')
+    }else{
+      for(let n=0;n<12;n++){
+        const u=51+rand()*214,v=550+rand()*114;
+        o(u,v,3+rand()*8,2.3,n%3?'#dad1a2':'#a8a56f')
+      }
     }
   }else if(city===3){
     for(let k=0;k<6;k++){

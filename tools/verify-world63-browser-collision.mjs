@@ -61,11 +61,11 @@ try{
   if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description??x.exceptionDetails.text);
   return x.result.value
  }catch(e){if(/Cannot find context|Inspected target navigated or closed/.test(e.message))return null;throw e}};
- const getMap=()=>evalIn("document.body?.hasAttribute('data-world63-owner-play')&&document.querySelector('#game')?.dataset.x?{x:+document.querySelector('#game').dataset.x,y:+document.querySelector('#game').dataset.y,blocked:document.querySelector('#game').dataset.blockedByVehicle==='true',status:document.querySelector('#society output').textContent}:null");
+ const getMap=()=>evalIn("document.body?.hasAttribute('data-world63-owner-play')&&document.querySelector('#game')?.dataset.x?{x:+document.querySelector('#game').dataset.x,y:+document.querySelector('#game').dataset.y,blocked:document.querySelector('#game').dataset.blockedByVehicle==='true',status:document.querySelector('#society output').textContent+' '+document.querySelector('#status').textContent}:null");
  const originX=7843080,originY=8346960;
  assert.equal((await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'})).success,true);
  await call('Page.navigate',{url:origin+'/open-world'});
- const home=await until(async()=>{const p=await getMap();return p&&p.status.includes('世界已暂停')&&p},'Map did not render '+JSON.stringify(exceptions));
+ const home=await until(async()=>{const p=await getMap();return p&&p.status.includes('世界已暂停')&&await evalIn("!document.body.hasAttribute('data-world63-map-loading')")&&p},'Map did not render '+JSON.stringify(exceptions));
  assert.deepEqual([home.x-originX,home.y-originY],[160,200]);
  let press=async (key,code,test,label)=>{
    const dispatch=type=>call('Input.dispatchKeyEvent',{type,key,code:key,windowsVirtualKeyCode:code});
@@ -73,6 +73,27 @@ try{
    try{return await until(async()=>{const p=await getMap();return (p&&test(p))?p:null},label,7000)}
    finally{await dispatch('keyUp')}
  };
+ if(process.env.XILE_TEST_ACTIVE_DRIVER==='1'){
+  await evalIn(`(()=>{const c=document.querySelector('#game');
+   c.addEventListener('xile:local-vehicle-contact',e=>{window.testDriverContact=e.detail});
+   document.querySelector('#vehicle').click()
+  })()`);
+  const start=await until(()=>evalIn(`(()=>{const c=document.querySelector('#game');
+   return c.dataset.car==='true'?[+c.dataset.x,+c.dataset.y]:null})()`),'Ordinary vehicle did not start');
+  assert.deepEqual(start.map((p,i)=>p-[originX,originY][i]),[160,316]);
+  const stop=await press('ArrowRight',39,p=>p.x>originX+160&&p.status.includes('车辆已停下'),'No active driving contact');
+  const evidence=await evalIn(`{const c=document.querySelector('#game');
+   window.testDriverContact&&{kind:window.testDriverContact.kind,severity:window.testDriverContact.severity,
+    x:+c.dataset.x,y:+c.dataset.y,speed:+c.dataset.speed,hud:document.querySelector('#speedometer').textContent}}`);
+  assert.ok(evidence?.kind==='car'||evidence?.kind==='pedestrian',JSON.stringify({stop,evidence}));
+  assert.equal(evidence.speed,0);
+  assert.ok(evidence.x>originX+160&&evidence.x<originX+766);
+  assert.equal(evidence.y,originY+316);
+  assert.match(evidence.hud,/车辆接触/);
+  assert.deepEqual(exceptions,[]);
+  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
+  console.log(JSON.stringify({start,stop,evidence,browserErrors:0,presenceWrites:0}));
+ }else{
  const edge=await press('ArrowDown',40,p=>p.blocked,'Walking never contacted test bus');
  assert.ok(edge.y-originY>=200&&edge.y-originY<=216,JSON.stringify(edge));
  const flank=await press('ArrowRight',39,p=>p.x-originX>287,'Could not walk around the bus');
@@ -81,6 +102,7 @@ try{
  assert.deepEqual(exceptions,[]);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  console.log(JSON.stringify({start:[160,200],busCentre:[162.56,244],blocked:[edge.x-originX,edge.y-originY],around:[south.x-originX,south.y-originY],browserErrors:0,presenceWrites:0}));
+ }
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})

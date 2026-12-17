@@ -1,4 +1,5 @@
 import {journeyGuide} from './city2d-journey-guide.js';
+import {clearDriveHull,driveSurface,driveSurfaceSpeed,vehicleDoor} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory} from './city2d-visual-return.js';
@@ -53,7 +54,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane} from './city2d-streets.js';
 import {models,beams,transitVehicle} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked} from './city2d-traffic.js';
+import {flows,drawTraffic,responseTraffic,junctionTraffic,roadVehicleFootprint,pedestrianVehicleBlocked,roadVehicleContact,createRoadClearance} from './city2d-traffic.js';
 import {pocket,renderItem} from './city2d-pocket.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -638,7 +639,37 @@ $('action').onclick=interact;
 $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length){stop();tell('已停下，点「带路」继续。')}else if(near()===target()){
   interact()
 }else plan(target())};
-let roadBodies=[];
+let roadBodies=[],roadWalkers=[],contactUntil=0,trafficContact=null,contactSequence=0;
+const keepRoadClear=createRoadClearance();
+function localRoadBody(v){
+ const body=roadVehicleFootprint(v);
+ if(!body)return null;
+ return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route}
+}
+function driverBody(a=x,b=y,angle=bodyYaw){
+ return localRoadBody({x:a,y:b,angle,style:cars[garage.selected][4]})
+}
+function carContactAt(a,b,angle,prior=bodyYaw){
+ if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
+ const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
+ return roadVehicleContact(roadBodies,from,to)||roadVehicleContact(roadWalkers,from,to)
+}
+function stopOnVehicleContact(body){
+ const now=performance.now();
+ const speed=throttle;
+ throttle=0;yawRate=0;
+ brakeUntil=Math.max(brakeUntil,now+420);
+ if(now>=contactUntil){
+  contactUntil=now+1050;
+  trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
+  tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':'与另一辆车接触')+
+   '，车辆已停下。请确认周围情况后再继续。');
+  // Presentation hook only; never a verified crash, repair, fine or payment.
+  canvas.dispatchEvent(new CustomEvent('xile:local-vehicle-contact',{
+   detail:{kind:body.kind,severity:Math.min(1,Math.max(0,speed/660))}
+  }));
+ }
+}
 function steer(a,b){
   if(!a&&!b)return;
   const [lateral]=rotate(a,b,angle());
@@ -741,23 +772,31 @@ function update(dt){
     yawRate+=(target-yawRate)*(1-Math.exp(-18*dt));
     const step=change*yawRate>0?Math.sign(change)*Math.min(Math.abs(change),Math.abs(yawRate*dt)):0;
     const nextHeading=heading+(Math.abs(change)<.006?change:step);
-    if(clearRoad(x,y,nextHeading))heading=nextHeading;
+    if(clearRoad(x,y,nextHeading)&&!carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
     else yawRate=0;
     let tangent=heading;
-    const limit=reverse?Math.min(156,top):top;
+    const rawLimit=reverse?Math.min(156,top):top;
+    const ground=world63OwnerPlay?driveSurface(world.at(x,y),x,y):'paved';
+    const limit=rawLimit*(driveSurfaceSpeed(ground)||1);
+    if(world63OwnerPlay)canvas.dataset.driveSurface=ground??'';
     throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,limit);
     const direction=reverse?-1:1;
     for(let left=throttle*dt;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
-      const [dx,dy]=followLane(road,x-road.x,y-road.y,direction*len*Math.cos(heading),direction*len*Math.sin(heading));
+      const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
+      const [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
+       ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
       const nx=x+dx,ny=y+dy;
       if(!clearRoad(nx,ny,heading)){throttle=0;break}
+      const contact=carContactAt(nx,ny,heading+laneYaw,heading+laneYaw);
+      if(contact){stopOnVehicleContact(contact);break}
       tangent=Math.atan2(dy*direction,dx*direction);
       const travelled=Math.hypot(dx,dy);
       x=nx;y=ny;garage.distance+=travelled;wheelRoll+=direction*travelled
     }
     const offset=Math.atan2(Math.sin(tangent-heading),Math.cos(tangent-heading));
-    laneYaw+=(offset-laneYaw)*(1-Math.exp(-22*dt));
+    const nextLaneYaw=laneYaw+(offset-laneYaw)*(1-Math.exp(-22*dt));
+    if(!carContactAt(x,y,heading+nextLaneYaw,heading+laneYaw))laneYaw=nextLaneYaw;
     bodyYaw=heading+laneYaw;
     }
     const speed=Math.round(kmh(throttle));
@@ -778,6 +817,7 @@ function update(dt){
      $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
      canvas.dataset.signal=light
     }else delete canvas.dataset.signal;
+    if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';
   }else if(nextMarchPoint){
     const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
     const d=Math.hypot(dx,dy);
@@ -938,10 +978,10 @@ function localFlight(leg,east,south,altitude,t){
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
-  roadBodies=[];
+  roadBodies=[];roadWalkers=[];
   const addRoadBody=v=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
-   const body=roadVehicleFootprint(v);
+   const body=localRoadBody(v);
    if(body)roadBodies.push(body)
   };
   const room=roomKey(),observed=society?.officialFarm();
@@ -1119,7 +1159,10 @@ function draw(t){
     const nearby=streetScene(e,society.sceneTime());
     if(nearby&&Math.abs(x-nearby.x)<1400&&Math.abs(y-nearby.y)<1100)scenes.push(nearby)
    }
-   const traffic=roadTime===null?[]:blocks.flatMap(tile=>flows(tile,roadTime,car?{x,y}:garage.parked));
+   // The official scene never asks the renderer to shove or despawn cars.
+   // Local legacy scenes retain their prior traffic presentation untouched.
+   const traffic=roadTime===null?[]:blocks.flatMap(tile=>flows(tile,roadTime,
+    world63OwnerPlay?undefined:car?{x,y}:garage.parked));
    const closures=[];
    const stamp=society?.sceneTime();
    for(const e of society?.tradeSnapshot()?.associations?.events||[]){
@@ -1134,7 +1177,10 @@ function draw(t){
    }
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
    canvas.dataset.couriers=onScreenRuns;
-   const moving=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime),scenes,closures);
+   const scheduled=responseTraffic(manageQueues(traffic,rules,roadTime??streetTime),scenes,closures);
+   const obstacle=!world63OwnerPlay?null:car?driverBody():garage.parked?localRoadBody({...garage.parked,angle:garage.parked.heading,style:cars[garage.selected][4]}):null;
+   const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
+   const moving=world63OwnerPlay?keepRoadClear(scheduled,obstacle,roadTime,localRoadBody,forcedStop):scheduled;
    canvas.dataset.queued=moving.reduce((n,v)=>n+Number(!!v.brake),0);
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
    for(const v of moving){
@@ -1299,6 +1345,9 @@ function draw(t){
   }
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
+  const localContact=world63OwnerPlay&&!indoor()&&trafficContact&&t<trafficContact.until?trafficContact:null;
+  if(localContact)stimuli.push({kind:'traffic-contact',room:place,key:localContact.key,
+   x:localContact.x,y:localContact.y,target:localContact.id});
   if(data?.law.statutes.find(l=>l.id==='theft')?.enabled&&carried?.missing&&atCabinet()&&carried.firm===cabinetId()&&society.sceneTime()-carried.at<350000)
    stimuli.push({kind:'missing',x:166,y:236,key:'counter-'+carried.firm+'-'+carried.ticket});
   const contest=sports.signal(t,x,y,place);
@@ -1369,7 +1418,11 @@ function draw(t){
    if(p.id===sports.active())continue;
    const dance=!p.gesture&&(p.hobby===3||gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175);
    const impact=combat.hits.get(p.id);
-   const [u,v,bounce]=paintOffset(p,impact);
+   const [u,v,otherBounce]=paintOffset(p,impact);
+   const recoils=localContact?.kind==='pedestrian'&&localContact.id===p.id;
+   const bounce=otherBounce||recoils&&Math.sin(Math.max(0,Math.min(1,(localContact.until-t)/1050))*Math.PI);
+   if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
+    roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
    aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
@@ -1441,6 +1494,8 @@ function draw(t){
     const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
     if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
     if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
+    if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
+     roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?204:9,ry:tram?23:6,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
      else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
@@ -2475,6 +2530,9 @@ try{
 const garage=book.garage??={selected:0,paint:0,distance:0,parked:null};
 if(!cars[garage.selected]||!colors[garage.paint])Object.assign(garage,{selected:0,paint:0});
 garage.paints??={[cars[garage.selected][4]]:garage.paint};
+// One fixed, visible practice vehicle on this map. Never create a vehicle
+// at the player's current point; formal ownership is not inferred from it.
+if(world63OwnerPlay)garage.parked={x:coreX+300,y:coreY+218,heading:-Math.PI/2};
 addEventListener('pagehide',()=>{if(car)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
  if(world63ReadOnly||world63ScopedPlay)return;
@@ -2509,6 +2567,8 @@ function takeRamp(dt){
   if(!clearRoad(u,v,angle)){
    throttle=0;resetRamp();tell('前方空间不足，请接管方向。');return
   }
+  const contact=carContactAt(u,v,angle);
+  if(contact){stopOnVehicleContact(contact);resetRamp();return}
   const delta=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));
   wheelTurn=clamp(delta*48/length,-.46,.46);
   heading=angle;bodyYaw=angle;
@@ -2561,6 +2621,8 @@ function rollIntoBay(dt){
  const v=start+(cy-start)*approach+(ty-cy)*t*t*(3-2*t);
  const a=gap<2?(d>0?0:Math.PI):Math.atan2(v-y,u-x);
  if(!clearRoad(u,v,a,true)){stopParking();tell('车位入口受阻，请换一个位置。');return}
+ const contact=carContactAt(u,v,a);
+ if(contact){stopOnVehicleContact(contact);stopParking();return}
  x=u;y=v;bodyYaw=heading=a;wheelTurn=t>.5?-.35:.25;
  throttle=remaining/Math.max(.001,dt);
  garage.distance+=remaining;wheelRoll+=remaining;
@@ -2581,7 +2643,7 @@ function inTunnel(tile,u,v,angle){
 }
 function clearRoad(u,v,a,parkingMove=false){
   const localTile=world.at(u,v);
-  if(!onRoad(localTile,u,v)&&!parkingMove)return false;
+  if(!world63OwnerPlay&&!onRoad(localTile,u,v)&&!parkingMove)return false;
   if(!localTile)return false;
   if(localTile.lake){
    const vertical=Math.abs(Math.sin(heading))>.7;
@@ -2596,6 +2658,7 @@ function clearRoad(u,v,a,parkingMove=false){
    }
    if(inTunnel(localTile,x,y,heading)&&side>=arterialHalf&&gap<express.half)return false
   }
+  if(world63OwnerPlay)return clearDriveHull(world,models[cars[garage.selected][4]],u,v,a);
   const r=Math.cos(a),s=Math.sin(a);
   const [length,half]=models[cars[garage.selected][4]];
   for(const i of [5-length,0,length-5])for(const j of [6-half,half-6])
@@ -2677,7 +2740,16 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   }
   if(!on&&roadTrip)leaveRoad();
   stopParking();
-  if(on){
+  if(on&&world63OwnerPlay){
+   const p=garage.parked;
+   const door=vehicleDoor(p,x,y,{walkable:(u,v)=>walkable(u,v),clear:(u,v,a)=>clearRoad(u,v,a)});
+   if(!door){
+    if(p){setWaypoint({...p,name:'试驾车停放处'});tell('去实际停车处，走到车门旁再上车。')}
+    else tell('附近没有你可驾驶的车辆。');
+    return
+   }
+   ({x,y,heading}=door);
+  }else if(on){
     const tile=world.at(x,y);
     if(tile.lake){tell('公园内请步行，到附近街道再开车。');return}
     const lane=throughLane(tile,x-tile.x,1);
@@ -2907,7 +2979,14 @@ const openTransit=transport({
    if(i===garage.selected)garage.paint=paintFor(garage,i);
    saveBook()
   },
-  drive(selected,paint,dir){if(roadTrip)return;Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)},
+  drive(selected,paint,dir){
+   if(roadTrip)return;
+   if(world63OwnerPlay){
+    if(selected!==garage.selected){tell('这辆车不在这个停车处，请先找车。');return}
+    setCar(true);return
+   }
+   Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)
+  },
   locate(p){setWaypoint({...p,name:'停车处'})},
   arrive({i,j,name,x:homeX,y:homeY,door},mode){
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
@@ -3498,6 +3577,7 @@ society=connect(({i,j,id,name,field},navigate)=>{
   lastPaint=''
 },online,model=>{
  if(indoor()){tell('请先走出大楼再取车。');return}
+ if(world63OwnerPlay){tell('请先到已停放的营运车辆旁取车。');return}
  garage.selected=model;garage.paint=paintFor(garage,model);saveBook();setCar(true)
 },{
  active:()=>!!cab,

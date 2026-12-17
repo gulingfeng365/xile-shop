@@ -9,6 +9,7 @@ const lines={
  warning:['师傅，有人靠近驾驶台！','等等，别碰操纵台！','请退到黄线后面。'],
  driving:['车还在动，大家站稳！','别挤到轨道边上！','快让开，车开过来了！'],
  intercept:['路口有车，先等等。','往路边靠一靠！'],
+ 'traffic-contact':['先停一下，看看有没有人需要帮忙。','别挤过去，给他们留点空间。'],
  seize:['松手，那是人家的！','别抢东西！','快来人帮忙！'],
  scuffle:['别打了！','都往后退一点！','先分开，好好说！'],
  race:['快到终点了！','加油！','就差一步啦！'],
@@ -25,6 +26,7 @@ const ease=f=>Math.min(1,Math.max(0,f));
 function describe(p,event,n,caller){
  const k=event.kind;
  const stance=reaction(p,{key:event.key+':'+k,actor:event.actor,trust:p.affinity,severity:k==='warning'?.25:.8});
+ if(k==='traffic-contact')return [stance==='object'?'direct':'back',lines[k][n%2],'刚才那边停了车，我往旁边让了一下。'];
  if(p.child&&!friendly(k))return ['back','我去找大人！','刚才吓了我一跳。我先去找老师。'];
  const rail=k==='driving'||k==='warning';
  if(k==='armed')return [stance==='object'?'direct':'back',lines.armed[n%2],'刚才我看到有人拿着枪。'];
@@ -83,7 +85,7 @@ export function observers(){
   // fringe may lose sight of a moving vehicle before they can lift a phone.
   const visible=[],chosen=new Map();
   for(const e of active){
-   if(e.kind==='warning'||e.kind==='armed'||friendly(e.kind)||calls.has(e.key))continue;
+   if(e.kind==='warning'||e.kind==='armed'||e.kind==='traffic-contact'||friendly(e.kind)||calls.has(e.key))continue;
    let best=Infinity;
    for(const p of people){
     if(p.id===e.target||p.child||p.nurse||p.attendant||/医生|医师|教师|老师|护士/.test(p.job))continue;

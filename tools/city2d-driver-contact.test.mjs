@@ -1,0 +1,87 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {observers} from '../site/city2d-witness.js';
+import {roadVehicleFootprint,roadVehicleContact,createRoadClearance,flows} from '../site/city2d-traffic.js';
+
+const row=(x,y=0,args={})=>({x,y,angle:0,shape:'sedan',route:'same-lane-car',...args});
+const body=(x,y=0,args={})=>({...roadVehicleFootprint(row(x,y,args)),level:args.level??'surface'});
+const contact=(from,to,...cars)=>roadVehicleContact(cars,from,to);
+
+test('driver uses actual opposed body rectangles, and sweeps through a larger step rather than tunneling',()=>{
+ const a=body(200);
+ assert.equal(contact(body(10),body(110),a),null);
+ assert.equal(contact(body(110),body(120),a),a);
+ assert.equal(contact(body(10),body(400),a),a);
+ assert.equal(contact(body(10,53),body(400,53),a),null);
+ const bus=body(200,0,{bus:true});
+ assert.equal(contact(body(10),body(65),bus),bus);
+ assert.equal(contact(body(10,90),body(400,90),bus),null);
+ assert.equal(contact(body(10,0,{level:'underpass'}),body(400,0,{level:'underpass'}),a),null)
+});
+
+test('rotation can be blocked, and an overlapping actor can only move away',()=>{
+ const other=body(0,64);
+ assert.equal(contact(body(0),body(0,0,{angle:1.57}),other),other);
+});
+test('previous overlap permits backing out, never diving further through the other vehicle',()=>{
+ const other=body(0);
+ assert.equal(contact(body(80),body(79),other),other);
+ assert.equal(contact(body(80),body(82),other),null);
+ assert.equal(contact(body(80),body(-150),other),other);
+});
+
+test('nearby traffic brakes along its own lane and releases progressively, never shunts or slips through',()=>{
+ const clear=createRoadClearance(), obstacle=body(200);
+ assert.equal(clear([row(0)],obstacle,0)[0].x,0);
+ assert.equal(clear([row(100)],obstacle,50)[0].x,100);
+ const held=clear([row(145)],obstacle,100)[0];
+ assert.equal(held.brake,true);
+ assert.ok(held.x>113&&held.x<114.001, JSON.stringify(held));
+ assert.equal(held.y,0);
+ const later=clear([row(190)],obstacle,150)[0];
+ assert.equal(later.brake,true);assert.ok(later.x<=114.001);assert.equal(later.y,0);
+ const stopped=clear([row(190)],null,150)[0];
+ assert.deepEqual(stopped,later);
+ const resumed=clear([row(240)],null,250)[0];
+ assert.ok(resumed.x>held.x&&resumed.x<held.x+20,JSON.stringify(resumed));
+ assert.equal(resumed.y,0);
+});
+
+test('unperturbed official nominal traffic agrees with a frozen scene or an empty player lane',()=>{
+ const tile={x:0,y:0,dy:160,place:{promenade:true}};
+ const cars=flows(tile,0);
+ assert.ok(cars.length);
+ const clear=createRoadClearance();
+ assert.deepEqual(clear(cars,null,0),cars);
+ assert.deepEqual(clear(cars,null,0),cars)
+});
+
+test('contacted NPC driver has brake and hazard feedback without moving sideways or blinking forever in a frozen scene',()=>{
+ const draw=createRoadClearance(),old=row(30,22);
+ draw([old],body(260,92),0);
+ const during=draw([row(48,22)],null,30,roadVehicleFootprint,old.route)[0];
+ assert.equal(during.x,30);assert.equal(during.y,22);
+ assert.equal(during.brake,true);assert.equal(during.hazard,true);
+ const after=draw([row(48,22)],null,30)[0];
+ assert.equal(after.x,30);assert.equal(after.y,22);
+ assert.equal(after.hazard,false);assert.notEqual(after.brake,true)
+});
+
+test('pedestrian contact uses a small ground footprint and nearby NPC react visually without any external action',()=>{
+ const ped={x:152,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'};
+ assert.equal(contact(body(89),body(107),ped),ped);
+ assert.equal(contact(body(89,34),body(107,34),ped),null);
+ const local=observers(),person=()=>({id:'test-npc',x:88,y:30}),event={key:'test-contact',kind:'traffic-contact',x:152,y:0};
+ local.update([person()],[event],0);
+ const talking=local.update([person()],[event],450);
+ assert.equal(talking.length,1);
+ assert.match(talking[0].speech,/先停|别挤/);
+ assert.ok(['direct','back'].includes(talking[0].gesture));
+});
+
+test('backing away from a smaller already-overlapping body cannot be trapped by unchanged minimum depth',()=>{
+ const body=roadVehicleFootprint({x:800,y:840,angle:-Math.PI/2,style:'sedan'});
+ const person={x:800,y:812,c:1,s:0,halfLength:7,halfWidth:7};
+ assert.equal(roadVehicleContact([person],body,{...body,y:841}),null);
+ assert.equal(roadVehicleContact([person],body,{...body,y:839}),person);
+});

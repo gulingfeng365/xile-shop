@@ -68,7 +68,7 @@ const uses=['residential','retail','civic','office','education','residential','h
 const neighborhoods=new Map();
 layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
  const bend=city>=3?Math.round(18*Math.sin(city+n)):[[0,-32,36,-12,20,0],[52,52,52,-46,-46,-46],[-56,42,56,40,-38,-56]][city][n];
- neighborhoods.set(i+','+j,{city,n,bend})
+ neighborhoods.set(i+','+j,{city,n,bend,pond:national&&city===2&&n===5,cover:national?(n+city)%4:undefined})
 }));
 import {pairs} from './city2d-rail-land.js';
 const relocation=new Map();
