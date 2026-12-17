@@ -2309,6 +2309,35 @@
       ],
       "issues": "未新增保质期、配方、资产、普通商品或现实付款，未部署。",
       "next": "若要加保存菜谱，应从真实已完成记录取原配方。"
+    },
+    {
+      "id": "FREEDOM-LIFE-NIGHT-SCHOOL-READING-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "内部文化子代理 / SHARK整合复验",
+      "priority": "P1",
+      "type": "出版、教学与社区联动",
+      "userRequirement": "玩家创作确实能进入学校与社区场景，保持各人物自主、权限和版权。",
+      "goal": "让现有街坊夜校承接作者自愿授权的同版读物",
+      "scope": "现有活动卡，正式版权、可用学校、精确版本；无自动采用或另页。",
+      "dependencies": [
+        "FREEDOM-LIFE-BOOK-REVIEWS-01"
+      ],
+      "provides": [],
+      "created": "2026-12-17T07:06:57.119Z",
+      "state": "已验收",
+      "delivery": "内部文化子代理实际提交，主代理测试并整合；未直送原团队会话。",
+      "commit": "9d6c2685c69deebf2414ee134de3462cc6920886",
+      "pr": null,
+      "branch": "integration/xl-freedom-night-school-reading",
+      "acceptance": "真实隔离 HTTP／SQLite＋三浏览器会话，作者授权和夜校教师选入分开，跨期和非当事人拒绝，读者能阅，撤回授权只撤夜校用途。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/9d6c2685c69deebf2414ee134de3462cc6920886",
+        "https://chatgpt.com/library?file_id=libfile_5531203802908191915fc5044c51640c&account_id=personal",
+        "真实隔离 HTTP／SQLite＋三浏览器会话，作者授权和夜校教师选入分开，跨期和非当事人拒绝，读者能阅，撤回授权只撤夜校用途。"
+      ],
+      "issues": "可选阅读不代表课程正式教材、不收费和不发学分；未部署。",
+      "next": "后续文化影响应由真实读者决策或另行明确授权形成。"
     }
   ],
   "programmes": {
