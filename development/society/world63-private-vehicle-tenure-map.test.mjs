@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {guest,sandbox} from './preview.mjs';
+import {create} from './model.mjs';
+import {newBlankPlayer} from './player-shape.mjs';
+import {writeState} from './storage.mjs';
+import {world63OwnerEntry} from './world63-owner-entry.mjs';
+import {world63CutoverRouter} from './world63-cutover-router.mjs';
+import {activeDepotTitle,activeCounterTitle,ownerVehiclePlate} from '../../site/city2d-depot-title.js';
+import {fleet} from '../../site/city2d-fleet.js';
+
+const origin='https://tenure-fixture.invalid',api='/api/world/world63/society';
+const now=1802479753842;
+const model=fleet.findIndex(x=>x[4]==='compact');
+test('private formal projection makes owned and rented pickup labels distinct without exposing the other vehicle',async t=>{
+ assert.equal(process.env.CITY_NATIONAL,'1');
+ const env=sandbox();t.after(()=>env.db.close());
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',
+  WORLD_CLOCK:{fetch:()=>Response.json({worldMs:now,motionMs:Math.floor(now/50),revision:1,rate:1.5,paused:false,protocol:'world63-dual-phase-v1'})}});
+ const [a,b,c]=await Promise.all([0,1,2].map(()=>guest(env.db,100)));
+ const world=create(now);
+ const info={city:0,model,purchased:now-50,condition:100};
+ world.people[a.id]={...newBlankPlayer(),cid:'owned-fixture',generation:2,caravan:{...info,plate:'杏·10011',insuredUntil:now+86400000}};
+ world.people[b.id]={...newBlankPlayer(),cid:'rental-fixture',generation:2,caravan:{...info,plate:'杏·10012',rentedUntil:now+86400000}};
+ world.people[c.id]=newBlankPlayer();
+ env.db.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").run(now);
+ await env.XILE_DB.batch(writeState(env.XILE_DB,world,1));
+ const app=world63CutoverRouter(world63OwnerEntry({}));
+ const read=async(user,query='')=>{
+  const r=await app.fetch(new Request(origin+api+query,{headers:{Cookie:'__Host-xile_session='+user.token,'X-Xile-Map-Mode':'national-63'}}),env);
+  assert.equal(r.status,200,await r.clone().text());return r.json();
+ };
+ const bank=()=>env.db.prepare('SELECT * FROM bank_accounts ORDER BY user_id').all();
+ const before=bank();
+ const owner=await read(a),renter=await read(b,'?uid='+encodeURIComponent(a.id)),guestView=await read(c);
+ const titleOwn=activeDepotTitle(owner,()=>true),titleRent=activeDepotTitle(renter,()=>true);
+ assert.equal(titleOwn.tenure,'owned');
+ assert.equal(titleRent.tenure,'rental');
+ assert.notEqual(titleOwn.key,titleRent.key);
+ assert.equal(titleOwn.plate,'杏·10011');
+ assert.equal(titleRent.plate,'杏·10012');
+ assert.ok(!JSON.stringify(renter).includes(titleOwn.plate));
+ assert.ok(!JSON.stringify(owner).includes(titleRent.plate));
+ assert.equal(activeCounterTitle({city:0},owner,()=>true)?.tenure,'owned');
+ assert.equal(activeCounterTitle({city:0},renter,()=>true)?.tenure,'rental');
+ assert.equal(activeCounterTitle({city:1},renter,()=>true),null);
+ assert.equal(activeCounterTitle({city:0},guestView,()=>true),null);
+ const ownMarker={...titleOwn,scope:owner.visualReturnScope};
+ assert.equal(ownerVehiclePlate(ownMarker,renter.visualReturnScope,titleRent,titleOwn.key),null);
+ assert.deepEqual(bank(),before);
+ assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
+ const map=readFileSync(new URL('../../site/city2d.js',import.meta.url),'utf8');
+ assert.match(map,/const tenure=vehicle.tenure==='rental'\?'租赁车辆':'自有车辆'/);
+ assert.match(map,/registeredParked.tenure==='rental'\?'租赁车辆':'自有车辆'/);
+});
