@@ -1,3 +1,4 @@
+import {renderWorldCalendar} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -882,6 +883,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
+   if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];
    }

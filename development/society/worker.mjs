@@ -1,3 +1,4 @@
+import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
@@ -30,11 +31,12 @@ export async function readClock(env){
     (![0,50].includes(t.rate)||(!t.paused&&t.rate!==50))||
     (Object.hasOwn(t,'revision')&&(!Number.isSafeInteger(t.revision)||t.revision<0)))
   throw new Error('clock');
- return {worldMs:t.worldMs,paused:t.paused===true,rate:t.rate,revision:t.revision??null}
+ const calendar=readWorldCalendar(t.calendar);
+ return {worldMs:t.worldMs,paused:t.paused===true,rate:t.rate,revision:t.revision??null,...(calendar?{calendar}:{})}
 }
 export async function sample(env){
- const {worldMs,paused}=await readClock(env);
- return {now:worldMs,paused}
+ const {worldMs,paused,calendar}=await readClock(env);
+ return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
 export async function processWorld(env,user=null,command=null,focus){
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
@@ -47,7 +49,7 @@ export async function processWorld(env,user=null,command=null,focus){
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
-  const {now,paused}=await sample(env);
+  const {now,paused,calendar}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
@@ -178,7 +180,7 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...projected,account,ledger,paused,...(calendar?{calendar}:{}),replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }
