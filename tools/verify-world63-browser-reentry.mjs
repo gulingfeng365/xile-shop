@@ -20,12 +20,25 @@ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
 const a=await guest(env.db),b=await guest(env.db);
 env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(a.id,JSON.stringify(newBlankPlayer()));
 assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
-let getDelay=0,origin;
+let getDelay=0,getFailure=false,origin;
+let pause=true,clockSamplingAt=Date.now();
+// Start at local 23:58:30. A real two-second delay crosses midnight
+// only in the running 50× case, never during the paused reloads.
+const display=Date.UTC(1995,0,1,15,58,30);
+env.WORLD_CLOCK.fetch=()=>{
+ const delta=pause?0:(Date.now()-clockSamplingAt)*50;
+ return Response.json({worldMs:raw+delta,paused:pause,rate:pause?0:50,revision:1,
+  calendar:{revision:'xile-era-1995-v1',displayInstantMs:display+delta,
+   localIso:new Date(display+delta+8*3600000).toISOString().replace('Z','+08:00')}})
+};
 const api='/api/world/world63/society';
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,origin);
-  if(url.pathname===api&&req.method==='GET'&&getDelay)await sleep(getDelay);
+  if(url.pathname===api&&req.method==='GET'){
+   if(getDelay)await sleep(getDelay);
+   if(getFailure){res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"fixture unavailable"}');return}
+  }
   if(req.method!=='GET'){res.writeHead(405);res.end();return}
   // Never resolve a fixture request off-loopback.
   assert.equal(url.origin,origin);
@@ -56,29 +69,43 @@ try{
   const n=++id;pending.set(n,{resolve,reject});sock.send(JSON.stringify({id:n,method,params}))
  });
  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:`
+  function firstMapPaint(){
+   const c=document.querySelector('#game');
+   if(!c?.dataset.x||getComputedStyle(c).visibility!=='visible'){requestAnimationFrame(firstMapPaint);return}
+   window.fixtureFirstVisible={x:+c.dataset.x,y:+c.dataset.y,
+    hour:+c.dataset.worldHour,
+    alpha:c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data[3]};
+  }
+  requestAnimationFrame(firstMapPaint);`});
  const evalIn=async expression=>{try{
   const x=await call('Runtime.evaluate',{expression,returnByValue:true});
   if(x.exceptionDetails)throw Error(x.exceptionDetails.exception?.description??x.exceptionDetails.text);
   return x.result.value
  }catch(e){if(/Cannot find context|Inspected target navigated or closed/.test(e.message))return null;throw e}};
- const getMap=()=>evalIn("document.body?.hasAttribute('data-world63-owner-play')&&document.querySelector('#game')?.dataset.x?{x:+document.querySelector('#game').dataset.x,y:+document.querySelector('#game').dataset.y,near:document.querySelector('#game').dataset.near,status:document.querySelector('#society output').textContent,keyCount:Object.keys(localStorage).filter(k=>k.startsWith('xile.world63.visual-return.v1:')).length}:null");
+ const getMap=()=>evalIn("document.body?.hasAttribute('data-world63-owner-play')&&document.querySelector('#game')?.dataset.x?{x:+document.querySelector('#game').dataset.x,y:+document.querySelector('#game').dataset.y,near:document.querySelector('#game').dataset.near,status:document.querySelector('#society output').textContent,visible:getComputedStyle(document.querySelector('#game')).visibility==='visible',loading:!document.querySelector('#world63Loading')?.hidden,hour:+document.querySelector('#wallet').dataset.hour,keyCount:Object.keys(localStorage).filter(k=>k.startsWith('xile.world63.visual-return.v1:')).length}:null");
  const visit=async()=>{await call('Page.navigate',{url:origin+'/open-world'});await until(getMap,'Map did not render '+JSON.stringify(exceptions));};
  const session=async a=>assert.equal((await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'})).success,true);
- const waitAdmission=()=>until(async()=>{const p=await getMap();return p&&p.status.includes('世界已暂停')&&p},'No paused admission on the map');
+ const waitAdmission=()=>until(async()=>{const p=await getMap();return p?.visible&&p.status.includes('世界已暂停')&&p},'No paused admission on the map');
  const key=async (type)=>call('Input.dispatchKeyEvent',{type,key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
  const walk=async ()=>{await key('rawKeyDown');await sleep(680);await key('keyUp');await sleep(120)};
  const position=p=>[p.x,p.y];
+ const first=()=>until(()=>evalIn('window.fixtureFirstVisible'),'First visible map frame not observed');
+ const waitLoading=()=>until(()=>evalIn("document.querySelector('#world63Loading')&&document.querySelector('#game')&&getComputedStyle(document.querySelector('#game')).visibility==='hidden'&&document.body.hasAttribute('data-world63-map-loading')"),'Loading card did not hide the map');
+ const firstAt=async (p,hour)=>{const f=await first();assert.deepEqual(position(f),position(p));assert.equal(f.hour,hour);assert.equal(f.alpha,255);};
  await session(a);await visit();const home=await waitAdmission();
  await walk();const changed=await getMap();
  assert.notDeepEqual(position(changed),position(home));
  // Delay the authenticated view during reload and try immediate movement.
  // The earlier location must win, not the transient house spawn.
- getDelay=1200;
+ getDelay=2200;
  await call('Page.reload',{ignoreCache:true});
- await sleep(550);
+ await waitLoading();
+ assert.equal(await evalIn('window.fixtureFirstVisible ?? null'),null);
  await key('rawKeyDown');await sleep(125);await key('keyUp');
  const restored=await waitAdmission();
  assert.deepEqual(position(restored),position(changed),'existing player must restore last coordinates after delayed admission');
+ assert.equal(home.hour,23);assert.equal(restored.hour,23);await firstAt(restored,23);
  getDelay=0;
  await call('Emulation.setDeviceMetricsOverride',{width:412,height:915,deviceScaleFactor:2,mobile:true});
  await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
@@ -95,15 +122,34 @@ try{
  await sleep(150);
  const moved=await getMap();
  assert.notDeepEqual(position(moved),position(newHome),'mobile joystick must move pre-character account');
- await call('Page.reload',{ignoreCache:true});await sleep(400);
- const mobile=await waitAdmission();
+ getDelay=2200;await call('Page.reload',{ignoreCache:true});await waitLoading();
+ const mobile=await waitAdmission();await firstAt(mobile,23);getDelay=0;
  assert.deepEqual(position(mobile),position(moved),'mobile account without character must resume its own street point');
  assert.equal(mobile.keyCount,2);
+ // A failed initial authority read must not render home or lost daylight.
+ getFailure=true;await call('Page.reload',{ignoreCache:true});
+ await until(()=>evalIn("document.querySelector('#world63LoadingText')?.dataset.waiting==='retry'"),'No retry indicator after authority failure');
+ await waitLoading();
+ assert.equal(await evalIn('window.fixtureFirstVisible ?? null'),null);
+ getFailure=false;
+ await evalIn("document.querySelector('#world63Loading a').click()");
+ await sleep(400);
+ const retried=await waitAdmission();await firstAt(mobile,23);
+ assert.deepEqual(position(retried),position(mobile));
+ // The same local fixture in running mode crosses midnight once and draws
+ // its published local hour after reload, without resetting to morning.
+ pause=false;clockSamplingAt=Date.now();await call('Page.reload',{ignoreCache:true});
+ const runningFirst=await first();
+ assert.ok(runningFirst.hour===23||runningFirst.hour===0);
+ await until(async()=>{const p=await getMap();return p?.visible&&p.hour===0&&p},'Running daylight did not cross midnight');
+ await call('Page.reload',{ignoreCache:true});await sleep(500);
+ const runningReload=await first();
+ assert.equal(runningReload.hour,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_entities WHERE kind='people' AND entity_id=?").get(b.id).n,0);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor<>''").get().n,0);
  assert.deepEqual(exceptions,[]);
- console.log(JSON.stringify({home:position(home),desktop:position(restored),mobile:position(mobile),keyCount:mobile.keyCount,profileWrites:0,presenceWrites:0,exceptions}));
+ console.log(JSON.stringify({home:position(home),desktop:position(restored),mobile:position(mobile),pausedHour:mobile.hour,runningHourAfterReload:runningReload.hour,keyCount:mobile.keyCount,profileWrites:0,presenceWrites:0,exceptions}));
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})

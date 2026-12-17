@@ -58,13 +58,23 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
         elif name == 'city2d.css':
             content += '\nbody[data-world63-auth-readonly] :is(#wallet,#streetPhone,#npcOpen,#publicWorks,#grow,#armoryOpen,#eyeToggle){display:none!important}\n'
         if scoped_play:
-            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2r3')
+            content = content.replace('?v=w63r1','?v=w63play1' if args.world63_play_fixture else '?v=w63owner2r4')
             if name == 'open-world.html':
                 content = content.replace('data-world63-auth-readonly',
                                           'data-world63-fixture-play' if args.world63_play_fixture else 'data-world63-owner-play')
                 content = content.replace('全国地图 · 只读，不保存地图内操作',
                                           '63 城本地试玩 · 数据仅在内存' if args.world63_play_fixture else '63 城 · 正式世界')
                 if args.world63_owner_rollout:
+                    content = content.replace('<body data-world63-owner-play>',
+                        '<body data-world63-owner-play data-world63-map-loading>', 1)
+                    viewport = '<section class="world" aria-label="可步行地图">'
+                    if content.count(viewport) != 1:
+                        raise ValueError('Owner map loading viewport changed')
+                    content = content.replace(viewport, viewport[:-1] + ' aria-busy="true">' +
+                        '<section id="world63Loading" aria-label="开放世界连接状态">'
+                        '<div><h2>正在进入开放世界</h2>'
+                        '<p id="world63LoadingText" role="status">正在同步你的位置和世界时间。'
+                        '</p><a href="/open-world">重新连接</a></div></section>', 1)
                     if content.count('<button id="npcOpen" ') != 1:
                         raise ValueError('Owner NPC button changed')
                     content = content.replace('<button id="npcOpen" ', '<button id="npcOpen" hidden ', 1)

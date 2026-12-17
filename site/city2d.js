@@ -104,7 +104,8 @@ import {region,simulate,services,width,column,row,originY} from './city2d-region
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
-const visualAdmissionDeadline=world63OwnerPlay?performance.now()+5500:0;
+const mapEntryStarted=world63OwnerPlay?performance.now():0;
+let mapEntryPainted=!world63OwnerPlay;
 const world63ScopedPlay=document.body.matches('[data-world63-fixture-play],[data-world63-owner-play]');
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -195,8 +196,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=()=>world63OwnerPlay&&performance.now()<visualAdmissionDeadline&&
-  (!society||society.visualReturnPending())||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
+const paused=()=>!mapEntryPainted||$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||modal.open||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -1091,7 +1091,8 @@ function draw(t){
   priorView=viewKey;
   if(!indoor()&&cropStage&&crop?.site===outdoorFarmTrial.id)drawFarmCrop(ctx,cropStage,outdoorFarmTrial);
   const railLayers=blocks.length?streetRails(blocks):[];
-  const night=hour()>=19||hour()<6;
+  const sceneHour=hour(),night=sceneHour!==null&&(sceneHour>=19||sceneHour<6);
+  if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
   const rules=new Map();
   for(const tile of blocks){
    if(yawAngle)quay(ctx,tile,actors,t);
@@ -1593,7 +1594,7 @@ function draw(t){
   canvas.dataset.streetCases=scenes.length;
   canvas.dataset.occluded=String(occluded);
 
-  if(!indoor()&&(hour()>=19||hour()<6)){
+  if(!indoor()&&night){
     ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
     ctx.save();ctx.globalCompositeOperation='screen';
     function light(X,Y,radius){
@@ -1733,7 +1734,7 @@ function joystick(e){
   leverInput(stick[1]);
   stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'
 }
-stickEl.onpointerdown=e=>{if(stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
+stickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer)release()};
 // Follow the resident's route, without moving the resident to the player.
@@ -2030,6 +2031,19 @@ if(visualReturn){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pausedMapResume(true)});
 }
 function frame(t){
+ // Paint the owner map only after its authoritative clock/admission is known.
+ // The same frame restores the saved street point before revealing the canvas.
+ if(!mapEntryPainted&&!(society?.sceneClockReady?.()&&!society.visualReturnPending())){
+  if(society&&!society.visualReturnPending()||t-mapEntryStarted>7500){
+   const note=$('world63LoadingText');
+   if(note&&note.dataset.waiting!=='retry'){
+    note.dataset.waiting='retry';
+    note.textContent='还没连上正式世界，未读取上次的位置。';
+   }
+  }
+  last=t;
+  requestAnimationFrame(frame);return
+ }
  pausedMapResume();
   if(exterior()&&(stickPointer!=null||path.length||down.size||gear?.pose().item||armory.held()))passage.view(true);
   if(exterior()){
@@ -2084,9 +2098,17 @@ function frame(t){
     $('wallet').dataset.hour=hour();ledger()
   }
   if(race)rally(t);
-  const paint=[x,y,phase,dir,locationId,nav,zoom,yaw].join(':');
+  const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour()].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
-  if(sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32))}
+  if(!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
+   draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
+   if(!mapEntryPainted){
+    mapEntryPainted=true;
+    $('world63Loading')?.setAttribute('hidden','');
+    canvas.parentElement.removeAttribute('aria-busy');
+    document.body.removeAttribute('data-world63-map-loading')
+   }
+  }
   armory.update();
   if(leavingClass&&!path.length){
    leavingClass=false;
@@ -2246,9 +2268,9 @@ function changeCredit(n){
 function ledger(){
   $('wallet').textContent=clockLabel()+' · '+book.credit+' 券'+(friend?' · '+friend.name+'同行':'');
 }
-function hour(){return society?.hour()??Math.floor((Date.now()-book.epoch)/60000+9)%24}
+function hour(){return world63OwnerPlay||world63ReadOnly?society?.sceneHour()??null:society?.hour()??Math.floor((Date.now()-book.epoch)/60000+9)%24}
 function clockLabel(){
-  return (hour()+24)%24+' 时'
+  const value=hour();return value===null?'世界时间同步中':value+' 时'
 }
 function remember(p,n){
   const old=book.contacts[p.id]||{name:p.name,level:0};

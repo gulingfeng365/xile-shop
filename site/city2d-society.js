@@ -1,6 +1,6 @@
 import {createTrafficClock} from './city2d-traffic-clock.js';
 import {createJournalReader} from './city2d-personal-journal.js';
-import {renderWorldCalendar} from './city2d-world-calendar.js';
+import {createWorldSceneClock,renderWorldCalendar} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -35,6 +35,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay;
  const ambientRoadClock=createTrafficClock();
+ const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const journal=world63OwnerPlay?createJournalReader((path,options)=>fetch(path,options)):null;
  function renderJournal(){
@@ -949,10 +950,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body}:{});
-   if(res.status===401){ambientRoadClock.observe(null,0);journal?.reset();data=null;officialFarm=null;visualReturnScope=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
-   if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock))ambientRoadClock.observe(result.trafficClock,performance.now());
+   if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock)){
+    const receiptTime=performance.now();
+    ambientRoadClock.observe(result.trafficClock,receiptTime);
+    sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
+   }
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
     journal?.reset();data=null;officialFarm=null;
     visualReturnScope=world63OwnerPlay&&result.paused===true?result.visualReturnScope??null:null;
@@ -1047,7 +1052,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,visualReturnPending:()=>visualReturnPending,communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,
+ return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,visualReturnPending:()=>visualReturnPending,communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,trafficTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})
