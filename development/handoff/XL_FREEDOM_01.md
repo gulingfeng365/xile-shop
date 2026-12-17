@@ -230,7 +230,7 @@
 
 - `FREEDOM-GEO/RURAL` 后续独立候选 [4ea1276](https://github.com/gulingfeng365/xile-shop/commit/4ea127658b9125209e6ad63d38ad05c4f1152e07)：独立复测 9/9；区级玉米和村址 4 公里格中心水田分开记录；跨区、无样不代借。 只读共享时间；播种窗口、产量、即时天气、地块用途未知。仍保留 GEO 分支，不合入缺少地理底座的生活候选。
 
-## 14:09 接续 · 学习有分学段记录；原创作品可经现有出版社经授权发行
+## 14:05 接续 · 学习有分学段记录；原创作品可经现有出版社经授权发行
 
 [隔离联合候选 `b09e972`](https://github.com/gulingfeng365/xile-shop/commit/b09e97293b6810ba1609d913f9fd2817f661a96b)（`integration/xl-freedom-coursework-and-publishing`）。在原「学籍与升学」增加成功的到校、复习、图书馆笔记、专业实训记录。本人和孩子分开，升学保留前一学段，不用掌握度猜旧课次，不更改毕业或就业门槛。隔离真实学籍 2/2，原学籍→应聘 1/1；[触屏证据](https://chatgpt.com/library?file_id=libfile_5e0dbf2b85cc819187efa1cc76c347cf&account_id=personal)，刷新仍有一条，另一个桌面账号看不到。
 
