@@ -35,8 +35,8 @@ async function setup(t){
  const api=isolatedTaxiDispatch({db,world,clock:()=>({...now}),observe:c=>source?.(c),approvedTariff:()=>quote});
  const setupFleet=()=>run("INSERT INTO r57_taxi_unit VALUES('taxi41','demo-operator','v-sun',1)");
  const req=(who,op,q='q'+who)=>api(new Request('https://isolated.invalid/taxi?x=2&y=2&uid=a',{
-  method:op==='board-read'?'GET':'POST',headers:tokens[who]?{Cookie:'test=x; __Host-xile_session='+tokens[who]}:{},
-  ...(op==='board-read'?{}:{body:JSON.stringify({quote:q,position:spot,available:[unit]})})
+  method:['board-read','ride-read'].includes(op)?'GET':'POST',headers:tokens[who]?{Cookie:'test=x; __Host-xile_session='+tokens[who]}:{},
+  ...(['board-read','ride-read'].includes(op)?{}:{body:JSON.stringify({quote:q,position:spot,available:[unit]})})
  }),op,q);
  const dispatch=(overrides={})=>bound=>({...bound,complete:true,motion:now.motion,passenger:walk(),available:[unit],...overrides});
  const arrival=(heading,side,overrides={})=>bound=>({...bound,complete:true,motion:now.motion,passenger:walk(side),
@@ -91,5 +91,49 @@ test('the exact assigned cab must be stopped with a clear right-body door in bot
   f.source(f.arrival(head,right));assert.deepEqual(await f.req('a','board-read'),{ok:true,status:'door-ready',unit:'taxi41'});
  }
  assert.equal(f.db.prepare('SELECT status FROM r57_taxi_order').get().status,'assigned');
+ assert.deepEqual(f.ledger(),before);
+});
+
+test('one same-vehicle seat signs in, follows real identity, and leaves only at the verified right-side destination',async t=>{
+ const f=await setup(t),before=f.ledger(),dest={x:7843862,y:8347277,heading:0};
+ f.tariff();f.setupFleet();f.source(f.dispatch());assert.equal((await f.req('a','request')).ok,true);
+ f.now.motion+=300;
+ const arrival=f.arrival(0,1);
+ f.source(c=>({...arrival(c),seat:1,alreadySeated:false,seatEmpty:true}));
+ assert.equal((await f.req('a','board')).code,'dropoff-unverified');
+ f.db.prepare("INSERT INTO r58_taxi_destination VALUES('qa','test-dest',?,?)").run(dest.x,dest.y);
+ f.source(c=>({...arrival(c),seat:30,alreadySeated:false,seatEmpty:true}));
+ assert.equal((await f.req('a','board')).code,'seat-unavailable');
+ f.source(c=>({...arrival(c),seat:1,alreadySeated:false,seatEmpty:true}));
+ assert.deepEqual(await f.req('a','board'),{ok:true,status:'seated',unit:'taxi41',seat:1,replayed:false});
+ assert.equal((await f.req('a','board')).replayed,true);
+ assert.equal((await f.req('a','cancel')).code,'no-assignment');
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM r58_taxi_seat').get().n,1);
+ const startMotion=f.now.motion;
+ f.source(f.dispatch());assert.equal((await f.req('b','request')).code,'no-confirmed-vehicle');
+ f.now.motion+=2500;
+ const rideFrame=(readyAt=spot,changes={})=>c=>{
+  const proof={quote:'qa',seat:1,occupiedByCID:'cid-a',fromMotion:startMotion,continuous:true,arrivedAt:'test-dest'};
+  const base=f.arrival(0,1)(c),v={...base.vehicle,...readyAt};
+  return {...base,vehicle:{...v,before:{...v,motion:f.now.motion-200}},
+   exit:{...readyAt,y:readyAt.y+35,room:'street',floor:0},rideProof:proof,...changes};
+ };
+ f.source(rideFrame(spot,{rideProof:{quote:'qa',seat:1}}));
+ assert.equal((await f.req('a','ride-read')).code,'current-ride-unverified');
+ f.source(c=>{const v=rideFrame(spot)(c);return {...v,vehicle:{...v.vehicle,id:'new-unit'}}});
+ assert.equal((await f.req('a','ride-read')).code,'current-ride-unverified');
+ f.source(rideFrame(spot));
+ assert.deepEqual(await f.req('a','ride-read'),{ok:true,status:'seated',unit:'taxi41',seat:1,follow:spot});
+ assert.equal((await f.req('b','ride-read','qa')).code,'quote-unavailable');
+ assert.equal((await f.req('a','alight')).code,'dropoff-unverified','parked at departure does not count as arrival');
+ f.source(rideFrame(dest,{exit:{x:dest.x,y:dest.y-35,room:'street',floor:0}}));
+ assert.equal((await f.req('a','alight')).code,'right-door-unavailable');
+ f.source(rideFrame(dest));
+ assert.deepEqual(await f.req('a','alight'),{ok:true,status:'arrived',unit:'taxi41',exit:{x:dest.x,y:dest.y+35},replayed:false});
+ assert.equal((await f.req('a','alight')).replayed,true);
+ assert.equal((await f.req('a','ride-read')).status,'arrived');
+ assert.equal(f.db.prepare('SELECT status FROM r57_taxi_order').get().status,'arrived');
+ assert.ok(f.db.prepare('SELECT arrived_motion FROM r58_taxi_seat').get().arrived_motion);
+ f.source(f.dispatch());assert.equal((await f.req('b','request')).unit,'taxi41');
  assert.deepEqual(f.ledger(),before);
 });
