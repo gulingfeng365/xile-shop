@@ -26,6 +26,7 @@ export function officialEntry(assets,origin=fetch){
  return {
   async fetch(request,env){
    const url=new URL(request.url);
+   if(url.pathname==='/api/world/society/official-backpack')return society.fetch(request,env);
    if(url.pathname==='/api/world/society'||url.pathname==='/api/world/society/presence'){
     try{
      if(!await storageReady(env))return unavailable();

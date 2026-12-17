@@ -1,3 +1,4 @@
+import {renderWorldCalendar} from './city2d-world-calendar.js';
 import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
@@ -28,6 +29,30 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
+ let officialShelf={state:'idle'};
+ function renderOfficialShelf(){
+  const shelf=card('官网背包','按当前登录账号读取官网商品。这里不复制成试玩物品，也不从这里扣库存。');
+  if(officialShelf.state==='error')el(shelf,'p','官网背包暂不可用，未将它当成空背包。');
+  if(officialShelf.state==='ready'){
+   if(!officialShelf.items.length)el(shelf,'p','当前没有可用的官网商品。');
+   for(const row of officialShelf.items)el(shelf,'p',row.name+' × '+row.quantity);
+   if(officialShelf.truncated)el(shelf,'small','仅显示前 100 种，不能视作完整背包。');
+  }
+  button(shelf,officialShelf.state==='busy'?'正在读取官网背包…':'读取官网背包', async()=>{
+   officialShelf={state:'busy'}; if(dialog.open&&tab===3)render();
+   try{
+    const r=await fetch(endpoint+'/official-backpack',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500)});
+    if(!r.ok)throw Error('official backpack unavailable');
+    const value=await r.json();
+    if(value?.source!=='official-owned-sku'||value?.access!=='read-only'||typeof value.truncated!=='boolean'||
+       !Array.isArray(value.items)||value.items.length>100||
+       value.items.some(p=>typeof p?.id!=='string'||typeof p?.name!=='string'||
+        !Number.isSafeInteger(p?.quantity)||p.quantity<=0))throw Error('official backpack invalid');
+    officialShelf={state:'ready',items:value.items,truncated:value.truncated};
+   }catch{officialShelf={state:'error'}}
+   if(dialog.open&&tab===3)render()
+  },officialShelf.state==='busy');
+ }
  const el=(root,tag,value='')=>{
   const x=document.createElement(tag);x.textContent=value;root.append(x);return x
  };
@@ -703,6 +728,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
+   if(data.officialBackpackAvailable===true)renderOfficialShelf();
    if(data.agenda){
     const schedule=card('我的安排','使用游戏世界时间；显示已有约见、行程和待交付事务，不会自动代办。');
     if(!data.agenda.total)el(schedule,'p','目前没有待办安排。');
@@ -882,6 +908,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
    status.textContent=(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':'50 倍时间');
+   if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];
    }

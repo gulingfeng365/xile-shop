@@ -1,3 +1,5 @@
+import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
+import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
@@ -30,11 +32,12 @@ export async function readClock(env){
     (![0,50].includes(t.rate)||(!t.paused&&t.rate!==50))||
     (Object.hasOwn(t,'revision')&&(!Number.isSafeInteger(t.revision)||t.revision<0)))
   throw new Error('clock');
- return {worldMs:t.worldMs,paused:t.paused===true,rate:t.rate,revision:t.revision??null}
+ const calendar=readWorldCalendar(t.calendar);
+ return {worldMs:t.worldMs,paused:t.paused===true,rate:t.rate,revision:t.revision??null,...(calendar?{calendar}:{})}
 }
 export async function sample(env){
- const {worldMs,paused}=await readClock(env);
- return {now:worldMs,paused}
+ const {worldMs,paused,calendar}=await readClock(env);
+ return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
 export async function processWorld(env,user=null,command=null,focus){
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
@@ -47,7 +50,7 @@ export async function processWorld(env,user=null,command=null,focus){
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
-  const {now,paused}=await sample(env);
+  const {now,paused,calendar}=await sample(env);
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
@@ -178,7 +181,7 @@ export async function processWorld(env,user=null,command=null,focus){
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,replay,preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  return {...projected,account,ledger,paused,...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }
@@ -188,7 +191,10 @@ export default {
  },
  async fetch(req,env){
   const url=new URL(req.url);
-  if(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname))return reply({},404);
+  const backpack=url.pathname==='/api/world/society/official-backpack';
+  if(backpack&&(env.SOCIETY!=='sandbox'||env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))return reply({},404);
+  if(backpack&&req.method!=='GET')return reply({},405);
+  if(!backpack&&(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname)))return reply({},404);
   try{
    if(!['GET','POST'].includes(req.method))return reply({},405);
    const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
@@ -196,6 +202,15 @@ export default {
    const session=token&&await env.XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
     .bind(await hash(token),new Date().toISOString()).first();
    if(!session)return reply({error:'请登录官网账号'},401);
+   if(backpack){
+    try {
+     const inventory=await readOfficialInventory(env.XILE_DB,session.user_id);
+     const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
+     return reply({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length});
+    } catch {
+     return reply({error:'官网背包暂不可用',code:'official_inventory_unavailable'},503);
+    }
+   }
    let a=null;
    if(req.method==='POST'){
     if(req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return reply({},403);
@@ -242,6 +257,7 @@ export default {
    const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number);
    return reply(await processWorld(env,session.user_id,a,focus))
   }catch(e){
+   if(backpack)return reply({error:'官网背包暂不可用',code:'official_inventory_unavailable'},503);
    if(e instanceof RuleError)return reply({error:e.message},409);
    if(e instanceof SyntaxError||e instanceof TypeError)return reply({error:'操作参数无效'},400);
    return reply({error:'共享世界或时钟暂不可用'},503)

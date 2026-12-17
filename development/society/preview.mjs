@@ -26,6 +26,13 @@ export async function guest(db,deposit=2000){
 }
 if(import.meta.main){
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
+ if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated'){
+  env.SOCIETY_OFFICIAL_BACKPACK='isolated';
+  for(const path of ['nutrition','practice-rounds'])env.db.exec(read('database/migrations/'+path+'.sql'));
+ }
+ const officialSkuFixture=process.env.TRIAL_OFFICIAL_SKU_FIXTURE==='1';
+ if(officialSkuFixture&&(process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||
+    env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))throw Error('Official inventory fixture requires a managed memory-only preview');
  if(process.env.SOCIETY_CULTURE==='isolated')env.SOCIETY_CULTURE='isolated';
  if(process.env.SOCIETY_FARM==='isolated')env.SOCIETY_FARM='isolated';
  if(process.env.SOCIETY_WORLD_EVENTS==='isolated'){
@@ -36,7 +43,7 @@ if(import.meta.main){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence'].includes(file)){
+  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
@@ -51,7 +58,15 @@ if(import.meta.main){
   if(['index','open-world','life','city2d','phone'].includes(file))file+='.html';
   if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
-   const {token}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
+   const {token,id}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));
+   if(officialSkuFixture){
+    const oid='official-sku-fixture-'+id;
+    env.db.prepare('INSERT INTO orders(id,user_id,request_id,total,created_at) VALUES(?,?,?,?,?)')
+     .run(oid,id,'fixture',18,'2000-01-01T00:00:00Z');
+    env.db.prepare('INSERT INTO order_items(id,order_id,product_id,product_name,unit_price,quantity,subtotal) VALUES(?,?,?,?,?,?,?)')
+     .run(oid+'-sku',oid,'red-fuji-apples','红富士苹果',6,3,18);
+   }
+   res.setHeader('Set-Cookie','trial_id='+token+'; HttpOnly; SameSite=Lax; Path=/')
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
