@@ -106,7 +106,7 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
 // boarding, transfer, and final walk must have its own actual foot path.
 // Limits bound the local search and never turn a disconnected trip into a ride.
 export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
- maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3,verifiedLongWalking=null,verifiedLongAccess=false}){
+ maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3,verifiedLongWalking=null,verifiedLongAccess=false,stopWalkLimit=(_name,base)=>base}){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!point(from)||!point(destination))return {kind:'unavailable'};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -156,7 +156,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  const accessLowerBound=seg=>gap(from,seg.start)+gap(seg.end,destination);
  const walkingLimit=Number.isFinite(direct)?direct:straight;
  for(const segment of routes.sort((a,b)=>accessLowerBound(a)-accessLowerBound(b))){
-  const walk=connection(from,segment.start,maxAccess);
+  const walk=connection(from,segment.start,stopWalkLimit(segment.leg.from,maxAccess));
   if(Number.isFinite(walk)){push(segment,[],walk,walk+segment.cost);continue}
   // Expand beyond the old 31 m access cutoff only where a real running
   // service could lower walking on this trip. No proof means no bus given.
@@ -199,7 +199,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   if(f.path.length>=maxBoardings)continue;
   for(const next of routes){
    if(f.path.some(q=>q.route===next.route))continue;
-   const transfer=connection(here.end,next.start,maxTransfer);
+   const transfer=connection(here.end,next.start,stopWalkLimit(next.leg.from,maxTransfer));
    if(Number.isFinite(transfer))push(next,f.path,f.walk+transfer,f.score+transfer+next.cost)
   }
  }

@@ -1,0 +1,75 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {region,simulate} from '../site/city2d-region.js';
+import {streetStops,blocker} from '../site/city2d-geometry.js';
+import {expand} from '../site/city2d-roam.js';
+import {compilePhysicalBus} from '../site/city2d-physical-bus.js';
+import {federalAvenueBus} from '../site/city2d-federal-bus.js';
+import {campusFederalBus as spec,campusFederalWalkLimit} from '../site/city2d-campus-federal-bus.js';
+import {stationaryRoadOverlap} from '../site/city2d-traffic.js';
+import {transitSize} from '../site/city2d-vehicles.js';
+import {findFootPath} from '../site/city2d-journey-guide.js';
+import {interlinedCityBus} from '../site/city2d-interlined-bus.js';
+import {longWalkingConnection,planVerifiedPublicTrip,verifyBusConnector,walkingConnectionDistance} from '../site/city2d-traffic-clock.js';
+assert.equal(process.env.CITY_NATIONAL,'1');
+const world=region(simulate(0));world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+const route=compilePhysicalBus(world,spec),federal=compilePhysicalBus(world,federalAvenueBus);
+const foot=p=>[p.footX,p.footY];
+test('both long bus sections physically compile and join walking from the old University curb to the mapped palace entrance',()=>{
+ assert.ok(route);assert.ok(federal);
+ assert.ok(route.legs.every(l=>l.length>=47000&&l.length<59000&&l.poses.length>5000));
+ assert.ok(route.stations.every(p=>Math.hypot(p.footX-p.doorX,p.footY-p.doorY)<44));
+ const [campus,north]=route.stations;
+ const configs={width:world.w,maxNodes:70000,passable:(u,v)=>!blocker('street',u,v,world,true)};
+ for(const [i,a,b] of [[0,[7844220,8347169],foot(campus)],[1,foot(north),[7890300,8343720]]]){
+  for(const [from,to] of [[a,b],[b,a]]){
+   const path=findFootPath(from,to,configs);
+   assert.ok(path.length>20&&path.length<500);
+   assert.ok(Math.hypot(path.at(-1)[0]-to[0],path.at(-1)[1]-to[1])<16);
+   assert.ok(path.every(([x,y])=>configs.passable(x,y)),String(i))
+  }
+ }
+});
+test('full-size swept routes give both existing lines their own space regardless of shared departure phase',()=>{
+ assert.ok(route&&federal);
+ const model=transitSize['公交'],make=p=>({x:p.x,y:p.y,c:Math.cos(p.angle),s:Math.sin(p.angle),halfLength:model[0]/2+10,halfWidth:model[1]/2+10});
+ const a=route.legs.flatMap(l=>l.poses),b=federal.legs.flatMap(l=>l.poses).filter(p=>p.x<7891000).map(make);
+ // Silver bus never has its centre farther east than its existing University sign.
+ assert.ok(a.every(p=>p.x-model[0]/2-10>7844220+model[0]/2+10));
+ for(const p of a)if(p.x>7889350)for(const q of b)
+  if(Math.abs(p.x-q.x)<300&&Math.abs(p.y-q.y)<300)assert.equal(stationaryRoadOverlap(make(p),q),false)
+});
+test('near either physical stop the shared adapter remains hidden until it validates; both directions and scheduled arrival are real',()=>{
+ const adapter=interlinedCityBus({specs:[spec],vehicleId:spec.key+':vehicle'});
+ const p=route.stations[0];
+ assert.deepEqual(adapter.services(world),[]);
+ for(let n=0;n<2000&&!adapter.services(world).length;n++)adapter.pump(world,{x:p.footX,y:p.footY});
+ assert.deepEqual(adapter.services(world).map(l=>[l.from,l.to]),[spec.stops.map(s=>s.name),spec.stops.map(s=>s.name).reverse()]);
+ const a=adapter.at(world,0,spec.key);
+ assert.equal(a.atStop,'大学路东站');
+ assert.equal(a.vehicleId,spec.key+':vehicle');
+ const ride={key:spec.key,to:a.nextStop,arrivalPhase:a.arrivalPhase,serviceRevision:a.groundRevision};
+ assert.equal(adapter.arrived(world,a.arrivalPhase-1,ride),null);
+ assert.deepEqual(adapter.arrived(world,a.arrivalPhase+50000,ride),{x:route.stations[1].footX,y:route.stations[1].footY});
+});
+
+test('destination search from the public University sign offers the proved ride with a real final walk to the Palace',()=>{
+ const [a,b]=route.stations,names=[a.name,b.name],line={route:spec.key,mode:'公交',path:names};
+ const stops=new Map(route.stations.map(p=>[p.name,{x:p.footX,y:p.footY}]));
+ const old={x:7844220,y:8347169},palace={name:'总统府',x:7890300,y:8343720};
+ const mode=new Set(['公交']), walkable=(x,y)=>!blocker('street',x,y,world,true);
+ const cfg={width:world.w,walkable};
+ const walk=(a,b)=>walkingConnectionDistance(a,b,cfg);
+ const long=(a,b)=>{let budget=260000;return longWalkingConnection(a,b,{...cfg,spend:()=>budget-->0})};
+ const two=names.map((from,i)=>({from,to:names[1-i],line}));
+ const opts={floorPoint:n=>stops.get(n),verifiedWalking:walk,verifiedLongWalking:long,modes:mode,stopWalkLimit:campusFederalWalkLimit};
+ assert.ok(walk(old,stops.get(a.name))>750);
+ const plan=planVerifiedPublicTrip({...opts,from:old,destination:palace,services:two});
+ assert.equal(plan.kind,'bus');assert.equal(plan.line.route,spec.key);assert.equal(plan.to,b.name);assert.equal(plan.longEgress,true);
+ const last=verifyBusConnector(null,stops.get(b.name),palace,{floorPoint:opts.floorPoint,walk,verifiedLongWalking:long});
+ assert.deepEqual({x:last.x,y:last.y,name:last.name},palace);
+ assert.ok(last.walkingProof.distance>=2000&&last.walkingProof.distance<4000);
+ const rev=planVerifiedPublicTrip({...opts,from:palace,destination:old,services:two});
+ assert.equal(rev.kind,'bus');assert.equal(rev.from,b.name);assert.equal(rev.to,a.name);
+ assert.equal(campusFederalWalkLimit('银杏路',750),750);
+});
