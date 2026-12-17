@@ -379,16 +379,23 @@ export function onRoad(tile,x,y){
  return parkingBays(tile).some(b=>Math.abs(u-b.x)<b.length/2+24&&Math.abs(v-b.y)<22)
 }
 
-// A straight steering input follows the current lane through its bends and
-// tapers. Only apply the change of centreline, never snap a turning car.
+// Nearly straight steering keeps following the road surface through bends.
+// The driver's sideways movement still applies in full; this only adds the
+// change in the road beneath the car, not a pull towards the lane centre.
 export function throughLane(tile,u,d){
  if(!tile.avenue)return tile.dy+280+d*localLane/2;
  const {mid,mix}=section(tile.avenue,u);
  return mid+d*(laneOffset(tile.avenue.tram,mix))
 }
 export function followLane(tile,u,v,dx,dy){
- if(Math.abs(dx)<.001&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){
-  dx+=roadCenter(tile,v+dy)-roadCenter(tile,v)
+ if(dy&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){
+  // A phone thumb or rotated camera rarely lands on the exact world axis.
+  // Up to ~2.3° retain the curve correction, blending to zero by ~3.7°.
+  // Deliberate steering, no input, and the unassisted drive envelope retain
+  // their existing behavior. The input's own lateral offset is never eaten.
+  const alignment=Math.abs(dx/dy);
+  const assist=Math.max(0,Math.min(1,(.065-alignment)/.025));
+  dx+=assist*(roadCenter(tile,v+dy)-roadCenter(tile,v))
  }else if(Math.abs(dy)<.001&&tile.avenue?.edge){
   const road=tile.avenue,prev=section(road,u),next=section(road,u+dx);
   const side=Math.sign(v-prev.mid)||Math.sign(dx);
