@@ -15,7 +15,7 @@ import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,compileApricotBus} from './city2d-physical-bus.js';
-import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,verifyBusConnector,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeDepotTitle} from './city2d-depot-title.js';
 import {chooseRegisteredDepotBay,freightApron} from './city2d-depot-bays.js';
@@ -3417,6 +3417,51 @@ function startFootSegment(target){
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
+ // Follow the verified contour in bounded chunks, using normal movement.
+ const proof=target.walkingProof??target.station?.point?.walkingProof;
+ if(proof){
+  if(proof.pending){
+   const {start,count,remaining,rejoin}=proof.pending;
+   proof.cursor=rejoin!=null?(remaining.length?start:rejoin):start+count-remaining.length;
+   proof.pending=null
+  }
+  let cursor=proof.cursor??0;
+  while(cursor<proof.points.length&&Math.hypot(x-proof.points[cursor][0],y-proof.points[cursor][1])<.15)cursor++;
+  proof.cursor=cursor;
+  if(cursor>=proof.points.length)return null;
+  const next=[];let [u,v]=from,distance=0;
+  while(cursor<proof.points.length){
+   const [a,b]=proof.points[cursor],d=Math.hypot(a-u,b-v);
+   if((next.length&&distance+d>800)||!edgePassable(u,v,a,b))break;
+   next.push([a,b]);distance+=d;u=a;v=b;cursor++
+  }
+  if(!next.length){
+   // A vehicle can block the next proven bend even when the whole local
+   // block remains passable. Rejoin later only over a real swept footpath.
+   const last=Math.min(proof.points.length-1,cursor+8);
+   const detours=[];
+   for(let i=last;i>=cursor;i--){
+    const p=proof.points[i];
+    if(Math.hypot(p[0]-x,p[1]-y)>560||!passable(...p))continue;
+    if(edgePassable(x,y,...p)){
+     const walk=[p];proof.pending={start:proof.cursor,rejoin:i+1,remaining:walk};
+     nav='';path=walk;refresh();return walk
+    }
+    detours.push(i);
+   }
+   for(const i of detours.slice(0,3)){
+    const p=proof.points[i];
+    const walk=route(...p,{cell:10,maxNodes:1300,passable,edgePassable});
+    if(!walk.length||!edgePassable(...walk.at(-1),...p))continue;
+    walk.push(p);
+    proof.pending={start:proof.cursor,rejoin:i+1,remaining:walk};
+    nav='';path=walk;refresh();return walk
+   }
+   return null
+  }
+  proof.pending={start:proof.cursor,count:next.length,remaining:next};
+  nav='';path=next;refresh();return next
+ }
  const planner=(cell,maxNodes)=>(u,v)=>{
   if(!walkable(u,v))return null;
   const exact=exactBusPoint&&u===target.x&&v===target.y;
@@ -3697,7 +3742,8 @@ function updateAutoTrip(){
   if(document.hidden||!canPlanAtFeet())return;
   const next=autoTrip.legs[autoTrip.index];
   const connector=verifyBusConnector(next,{x,y},autoTrip.destination,{
-   floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),walk:walkingStationDistance,serves:silverService.serves
+   floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),walk:walkingStationDistance,serves:silverService.serves,
+   verifiedLongWalking:!next&&autoTrip.longEgress?newLongWalkingBudget():null
   });
   if(!connector){cancelAutoTrip();tell('已在真实站点下车，此处暂没有可走的换乘或末段路径。');return}
   autoTrip.leg=next;autoTrip.state=next?'approach':'last';
@@ -3732,11 +3778,15 @@ document.body.append(tripApproval);
 // Verify a full static pedestrian connection to the boarding curb before
 // suggesting that service. Temporary vehicles are handled by live walking.
 const walkingStationDistance=(from,to)=>walkingConnectionDistance(from,to,{width:world?.w,walkable});
+const newLongWalkingBudget=()=>{
+ let remaining=260000;
+ return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,spend:()=>remaining-->0})
+};
 const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,()=>({
  services:silverService.services(),
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
- verifiedWalking:walkingStationDistance,maxBoardings:3
+ verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),maxBoardings:3
 }));
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
@@ -3758,15 +3808,16 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return
   }
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
+  const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
   if(plan.legs?.length>1){
    const steps=plan.legs.map(l=>'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
-   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），剩余路段不自动通行。':' → 步行到 '+name+'。已核对换乘和末段步行。';
+   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），剩余路段不自动通行。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
   }
   const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
-  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。')
+  (plan.walkCandidate?'，到站后可查步行路线。':'，未确认可走的步行路线。')+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':'步行到 '+name+'。没有更合适且已运行的公共交通。')
  }
  describe(preview.plan);
  tripConfirm.onclick=()=>{
@@ -3778,13 +3829,17 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
   const partial=plan.kind==='bus-partial';
-  if(!partial&&plan.kind!=='bus'){guideWalkingDestination(name,px,py);return}
+  if(!partial&&plan.kind!=='bus'){
+   if(plan.walkingProof)startAutoWalk({...destination,walkingProof:plan.walkingProof});
+   else guideWalkingDestination(name,px,py);
+   return
+  }
   if(!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
-  autoTrip={state:'approach',origin:fresh.from,destination,partial,walkCandidate:plan.walkCandidate,index:0,legs,leg:legs[0]};
+  autoTrip={state:'approach',origin:fresh.from,destination,partial,longEgress:plan.longEgress,walkCandidate:plan.walkCandidate,index:0,legs,leg:legs[0]};
   startAutoWalk({name:plan.from,...platform},true);
  };
  if(!tripApproval.open)tripApproval.showModal();

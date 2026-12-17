@@ -106,7 +106,7 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
 // boarding, transfer, and final walk must have its own actual foot path.
 // Limits bound the local search and never turn a disconnected trip into a ride.
 export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
- maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3}){
+ maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3,verifiedLongWalking=null}){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!point(from)||!point(destination))return {kind:'unavailable'};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -118,9 +118,26 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   const d=cache.get(key);
   return Number.isFinite(d)&&d>=gap(a,b)-1e-6&&d<=limit?d:Infinity
  }
- const direct=connection(from,destination,maxWalk);
- let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null;
- if(!modes?.has('公交'))return best?{kind:'walk'}:{kind:'unavailable'};
+ const straight=gap(from,destination);
+ const longCache=new Map();let longQueries=10;
+ function longConnection(a,b){
+  if(!verifiedLongWalking||!point(a)||!point(b))return null;
+  const key=[a.x,a.y,b.x,b.y].join(',');
+  if(!longCache.has(key)){
+   if(longQueries--<=0)return null;
+   const proof=verifiedLongWalking(a,b);
+   longCache.set(key,proof&&Array.isArray(proof.points)&&proof.points.length&&
+    Number.isFinite(proof.distance)&&proof.distance>=gap(a,b)-1e-6?proof:null);
+  }
+  return longCache.get(key);
+ }
+ const shortDirect=connection(from,destination,maxWalk);
+ const directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
+ const direct=directProof?.distance??shortDirect;
+ const walkPlan=directProof?{kind:'walk',walkingProof:directProof}:{kind:'walk'};
+ let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null,longBus=null;
+ const bestScore=()=>best?.kind==='walk'&&verifiedLongWalking?Infinity:best?.score??Infinity;
+ if(!modes?.has('公交'))return best?walkPlan:{kind:'unavailable'};
  const routes=[];
  for(const leg of services??[]){
   if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
@@ -132,7 +149,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  function push(segment,path,walk,score){
   const used=[...path.map(r=>r.route),segment.route].sort().join('/');
   const key=segment.end.x+','+segment.end.y+';'+used;
-  if(score>=(keep.get(key)??Infinity)||score>=(best?.score??Infinity))return;
+  if(score>=(keep.get(key)??Infinity)||score>=bestScore())return;
   keep.set(key,score);queue.push({path:[...path,segment],walk,score,key});
  }
  for(const segment of routes){
@@ -143,10 +160,20 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  while(queue.length&&budget-->0){
   queue.sort((a,b)=>b.score-a.score);
   const f=queue.pop();
-  if(f.score!==keep.get(f.key)||f.score>=(best?.score??Infinity))continue;
+  if(f.score!==keep.get(f.key)||f.score>=bestScore())continue;
   const here=f.path.at(-1),exit=connection(here.end,destination,maxWalk),score=f.score+exit;
   if(Number.isFinite(exit)&&score<(best?.score??Infinity))best={kind:'bus',path:f.path,score};
   const remaining=gap(here.end,destination);
+  // A full walked route decides whether a distant alighting point works.
+  // If the direct search ran out of budget, use only its honest lower bound.
+  const threshold=Number.isFinite(direct)?direct:straight;
+  if(!Number.isFinite(exit)&&f.walk+remaining<threshold&&(!longBus||f.walk+remaining<longBus.walking)){
+   const proof=longConnection(here.end,destination);
+   const walking=f.walk+(proof?.distance??Infinity);
+   if(proof&&walking<threshold&&(!longBus||walking<longBus.walking||
+      walking===longBus.walking&&f.score<longBus.score))
+    longBus={path:f.path,walking,score:f.score,finalWalk:proof.distance};
+  }
   // A partial trip is worth offering only when a genuinely reachable
   // service advances the journey by more than the actual access walk.
   if(!Number.isFinite(exit)&&remaining>maxWalk&&remaining+f.walk+36<gap(from,destination)&&
@@ -159,7 +186,11 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
    if(Number.isFinite(transfer))push(next,f.path,f.walk+transfer,f.score+transfer+next.cost)
   }
  }
- if(best?.kind==='walk')return {kind:'walk'};
+ if(longBus&&(!best||best.kind==='walk')){
+  const legs=longBus.path.map(p=>p.leg);
+  return {kind:'bus',...legs[0],legs,longEgress:true,lastWalkDistance:longBus.finalWalk};
+ }
+ if(best?.kind==='walk')return walkPlan;
  if(!best){
   if(!partial)return {kind:'unavailable'};
   const legs=partial.path.map(p=>p.leg);
@@ -168,15 +199,18 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  const legs=best.path.map(p=>p.leg);
  return {kind:'bus',...legs[0],legs};
 }
-export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=750,maxWalk=1700}){
+export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=750,maxWalk=1700,verifiedLongWalking=null}){
  const point=leg?serves(leg)?floorPoint(leg.from):null:destination;
  const limit=leg?maxTransfer:maxWalk;
  if(!point||!Number.isFinite(from?.x)||!Number.isFinite(from.y)||
     !Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
  const gap=Math.hypot(point.x-from.x,point.y-from.y);
- if(gap>limit)return null;
- const measured=walk(from,point);
- return Number.isFinite(measured)&&measured>=gap-1e-6&&measured<=limit?{...point,name:leg?.from??destination.name}:null
+ const measured=gap<=limit?walk(from,point):null;
+ if(Number.isFinite(measured)&&measured>=gap-1e-6&&measured<=limit)return {...point,name:leg?.from??destination.name};
+ if(leg||!verifiedLongWalking)return null;
+ const proof=verifiedLongWalking(from,point);
+ return proof&&Array.isArray(proof.points)&&proof.points.length&&Number.isFinite(proof.distance)&&proof.distance>=gap-1e-6
+  ?{...point,walkingProof:proof}:null
 }
 export function currentTripPlanner(position,options){
  const sample=(destination,modes)=>{
@@ -184,7 +218,7 @@ export function currentTripPlanner(position,options){
   const settings=options(),plan=settings.verifiedWalking?planVerifiedPublicTrip:planPhysicalBusTrip;
   return {from,plan:plan({...settings,from,destination,modes})}
  };
- const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate,p.legs?.map(l=>[l.from,l.to,l.line.route])]);
+ const signature=p=>JSON.stringify([p.kind,p.from,p.to,p.line?.route??p.line?.name,p.remaining,p.walkCandidate,p.longEgress,p.legs?.map(l=>[l.from,l.to,l.line.route])]);
  return {sample,confirm(destination,modes,previous){
   const fresh=sample(destination,modes);
   return {...fresh,changed:signature(fresh.plan)!==signature(previous.plan)};
@@ -209,6 +243,54 @@ export function walkingConnectionDistance(from,point,{width,walkable}){
   let fromPoint=[from.x,from.y],length=0;
   for(const p of [...path,[point.x,point.y]]){length+=Math.hypot(fromPoint[0]-p[0],fromPoint[1]-p[1]);fromPoint=p}
   return length
+ }
+ return null
+}
+
+// Approximate longer routes on a coarser grid, but verify the resulting
+// path on actual pedestrian ground. Budget exhaustion never proves access.
+export function longWalkingConnection(from,to,{width,walkable,spend=()=>true}){
+ const a=[from.x,from.y],b=[to.x,to.y],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ if(!Number.isFinite(width)||!Number.isFinite(span))return null;
+ let probes=95000;
+ const cached=new Map();
+ const passable=(x,y)=>{
+  if(probes<=0)return false;
+  const key=x+','+y;
+  if(cached.has(key))return cached.get(key);
+  if(probes--<=0||!spend()){probes=0;return false}
+  const result=walkable(x,y);
+  if(Number.isInteger(x)&&Number.isInteger(y))cached.set(key,result);
+  return result
+ };
+ const edge=(x,y,u,v)=>{
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
+  if(n>probes)return false;
+  for(let i=1;i<=n;i++)if(!passable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
+  return true
+ };
+ const proof=points=>{
+  const compact=[];let prev=a,distance=0;
+  for(const p of points){
+   const leg=Math.hypot(p[0]-prev[0],p[1]-prev[1]);
+   if(!leg)continue;
+   distance+=leg;
+   const n=Math.ceil(leg/480);
+   for(let i=1;i<=n;i++)compact.push([prev[0]+(p[0]-prev[0])*i/n,prev[1]+(p[1]-prev[1])*i/n]);
+   prev=p
+  }
+  if(!compact.length)compact.push(b);
+  return {distance,points:compact}
+ };
+ if(!passable(...a)||!passable(...b))return null;
+ if(edge(...a,...b))return proof([b]);
+ for(const cell of [48,24]){
+  if(probes<=0)break;
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(7200,1200+Math.ceil(span/cell)*4),passable,edgePassable:edge});
+  if(!path.length||!edge(...path.at(-1),...b))continue;
+  const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
+  if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))continue;
+  return proof([...entry,...path,b])
  }
  return null
 }
