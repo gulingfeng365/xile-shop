@@ -1,7 +1,7 @@
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
- startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,now=()=>performance.now()}){
+ startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,now=()=>performance.now()}){
  let job=null;
  function view(state){
   if(job.state===state)return;
@@ -25,20 +25,43 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
  // Recover only an explicitly opted-in personal walking route, never a
  // transport boarding callback. A new path is planned from the real feet.
  function waitForRoad(){
-  if(!job?.retryObstructions||job.retries>=4)return false;
+  if(!job?.retryObstructions)return false;
   dropWalk();job.onArrival=null;
-  job.retryAt=now()+250;
-  view('waiting');return true
+  const pos=currentPosition();
+  if(!job.retryAnchor)job.retryAnchor=[...pos];
+  else if(Math.hypot(pos[0]-job.retryAnchor[0],pos[1]-job.retryAnchor[1])>96){
+   job.retryAnchor=[...pos];job.retries=0
+  }
+  if(job.retries<4){
+   job.retryAt=now()+250;
+   view('waiting');return true
+  }
+  job.retryAt=blockedRetryDelay&&job.retries<4+blockedRetryLimit?now()+blockedRetryDelay:Infinity;
+  view('blocked');return true
  }
  function obstruct(token){
   return !!(job&&job.state==='walking'&&token===job.walk&&waitForRoad());
+ }
+ function replan(){
+  if(!canWalk())return false;
+  job.retries++;
+  const start=continueWalk||startWalk;
+  job.walk=start(job.marker)??null;
+  if(job.walk!==null){view('walking');return true}
+  if(!waitForRoad())view('blocked');
+  return false
+ }
+ function retry(){
+  if(!job?.retryObstructions||!['blocked','waiting'].includes(job.state)||!canWalk())return false;
+  job.retries=0;
+  return replan()
  }
  function start(station,mode,point,{onArrival,retryObstructions=false}={}){
   if(!station?.name||!Number.isFinite(point?.x)||!Number.isFinite(point?.y))return false;
   cancel();
   const marker={x:point.x,y:point.y,name:station.name,station,mode,transit:true};
   job={station,mode,marker,walk:null,state:null,
-    checkpoint:point.checkpoint,retryObstructions:mode==='步行'&&retryObstructions===true,retries:0,retryAt:0,onArrival:typeof onArrival==='function'?onArrival:null};
+    checkpoint:point.checkpoint,retryObstructions:mode==='步行'&&retryObstructions===true,retries:0,retryAt:Infinity,onArrival:typeof onArrival==='function'?onArrival:null};
   if(atPlatform(station,mode)){reached();return true}
   setMarker(marker);
   if(!canWalk()){job.onArrival=null;view('directions');return true}
@@ -46,22 +69,21 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   if(!continueWalk&&Math.hypot(x-point.x,y-point.y)>routeLimit){view('directions');return true}
   job.walk=startWalk(point)??null;
   if(job.walk!==null)view('walking');
-  else if(!job.retryObstructions||!retryWhen(point)||!waitForRoad())view('blocked');
+  else if(job.retryObstructions&&(retryWhen(point)||blockedRetryDelay)){
+   if(!retryWhen(point))job.retries=4;
+   waitForRoad()
+  }else view('blocked');
   return true
  }
  function tick({manual=false}={}){
-  if(!job)return;
+  if(!job||suspended())return;
   if(manual&&['walking','waiting','blocked'].includes(job.state)){dropWalk();job.onArrival=null;view('directions');return}
   if(atPlatform(job.station,job.mode)){reached();return}
   if(job.state==='arrived'){cancel();return}
-  if(job.state==='waiting'){
+  if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
    if(!canWalk()){view('directions');return}
    if(now()<job.retryAt)return;
-   job.retries++;
-   job.walk=continueWalk?.(job.marker)??null;
-   if(job.walk!==null){view('walking');return}
-   if(!waitForRoad())view('blocked');
-   return
+   replan();return
   }
   if(job.state!=='walking')return;
   if(!canWalk()){dropWalk();job.onArrival=null;view('directions');return}
@@ -75,13 +97,16 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
     job.walk=continueWalk(job.marker)??null;
     if(job.walk!==null)return;
    }
-   if(mayContinue&&job.retryObstructions&&retryWhen(job.marker)&&waitForRoad())return;
+   if(mayContinue&&job.retryObstructions&&(retryWhen(job.marker)||blockedRetryDelay)){
+    if(!retryWhen(job.marker))job.retries=Math.max(4,job.retries);
+    waitForRoad();return
+   }
    const entrance=job.checkpoint&&Math.hypot(x-job.marker.x,y-job.marker.y)<=32;
    if(!entrance)job.onArrival=null;
    view(entrance?'entrance':'blocked')
   }
  }
- return {start,tick,cancel,obstruct}
+ return {start,tick,cancel,obstruct,retry}
 }
 
 // Long travel never reserves/eagerly expands 63 cities. Plan one bounded
@@ -146,4 +171,18 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
   if(!prev.has(end))return [];
   const result=[];for(let n=end;n!==null;n=prev.get(n))result.push(point(n));
   return result.reverse()
+}
+
+// Manual input and route following use the same gait and stamina cap.
+// Legacy maps retain their original 1.29 path multiplier until cutover.
+export function footGait({wantsRun=false,moving=false,outside=true,stride=null,formal=true}={}){
+ // The body model keeps its original fitness and injury values; translate
+ // its pace into outdoor world units (24 units per metre) only here.
+ const outdoorFormal=formal&&outside;
+ const walking=(stride?.walk??160)*(outdoorFormal?36/155:1);
+ const running=(stride?.speed??325)*(outdoorFormal?112/315:1);
+ const exerting=wantsRun&&moving&&outside;
+ const sprint=exerting&&(!stride||stride.canRun);
+ const pace=sprint?Math.max(walking,running):walking;
+ return {walking,pace,sprint,exerting,pathPace:formal||sprint?pace:walking*1.29}
 }
