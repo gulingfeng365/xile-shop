@@ -81,7 +81,7 @@ try{
   previous=coords;
   if(advanced>1450&&p.bearing?.includes('银杏小学'))firstLeg??=coords;
   return p.guide?.includes('已到目的地')&&p;
- },'Could not walk through multiple segments to the final destination',32000);
+ },'Could not walk through multiple segments to the final destination',135000);
  assert.ok(firstLeg);
  assert.ok(Math.hypot(end.x-target[0],end.y-target[1])<28,JSON.stringify(end));
  assert.deepEqual(exceptions,[]);

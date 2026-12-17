@@ -73,13 +73,13 @@ try{
  await el('trip');
  const intro=await evalIn(`(() => {
    const q=id=>document.getElementById(id);
-   return {open:q('travel').open, defaults:[q('walkTrip').checked,q('navigate').checked,q('motorwayMode').checked],
-     controls:[...q('destinationModes').querySelectorAll('input')].map(x=>x.type),
+   return {open:q('travel').open, defaults:['autoPublicTrip','walkTrip','navigate','motorwayMode'].map(id=>q(id).checked),
+     controls:['walkTrip','navigate','motorwayMode'].map(id=>q(id).type),
      labels:[q('trip').textContent,q('mobility').textContent,q('vehicle').textContent],
      toolbar:q('tools').getBoundingClientRect().width,world:q('game').getBoundingClientRect().width};
  })()`);
  assert.equal(intro.open,true);
- assert.deepEqual(intro.controls,['radio','radio','radio']);assert.deepEqual(intro.defaults,[true,false,false]);
+ assert.deepEqual(intro.controls,['radio','radio','radio']);assert.deepEqual(intro.defaults,[true,false,false,false]);
  assert.deepEqual(intro.labels,['找地点','公交与换乘','车辆']);assert.ok(intro.toolbar<intro.world);
  await el('navigate');
  await evalIn("document.querySelector('#lines [data-city=\"1\"]').click(); true");
@@ -107,13 +107,13 @@ try{
     let start=await frame();
     for(let i=0;i<90;i++){if(read()[0]!==old[0])break;start=await frame()}
     const first=read();let t=start,dt=0;
-    while(dt<0.47){const now=await frame();dt+=Math.min((now-t)/1000,.16);t=now}
+    while(dt<1.10){const now=await frame();dt+=Math.min((now-t)/1000,.16);t=now}
     const last=read();return {first,last,delta:Math.abs(last[0]-first[0]),dt,pace:Math.abs(last[0]-first[0])/dt};
  })()`);
  const keyboard="game.focus(); game.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'d',code:'KeyD'}));";
  const manual=await sample(keyboard);
  await evalIn("game.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true,key:'d',code:'KeyD'}));true");
- assert.ok(manual.delta>25,JSON.stringify(manual));
+ assert.ok(manual.delta>25&&manual.pace>=28&&manual.pace<=42,JSON.stringify(manual));
  const automatic=await sample("const r=game.getBoundingClientRect(), scale=Math.max(Math.min(2.15,Math.max(r.width/840,r.height/560,.93)),Math.max(r.width/1280,r.height/960));game.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width/2+110*scale,clientY:r.top+r.height/2,bubbles:true}));");
  assert.ok(automatic.delta>25,JSON.stringify({automatic,status:await getMap(),far:await evalIn("Array.from(document.querySelectorAll('#far option')).map(x=>x.value)")}));
  assert.ok(Math.abs(automatic.pace/manual.pace-1)<.11,JSON.stringify({manual,automatic}));

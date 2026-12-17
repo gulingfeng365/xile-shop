@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {footGait,journeyGuide,findFootPath} from '../site/city2d-journey-guide.js';
+
+test('automatic and direct walking use the same gait and fatigue limits',()=>{
+ for(const stride of [null,{walk:83,speed:219,canRun:true},{walk:70,speed:170,canRun:false}]){
+  for(const wantsRun of [true,false]){
+   const g=footGait({wantsRun,moving:true,stride});
+   assert.equal(g.pathPace,g.pace);
+   assert.equal(g.sprint,wantsRun&&(stride?.canRun??true));
+   const want=g.sprint?(stride?.speed??325)*112/315:(stride?.walk??160)*36/155;
+   assert.ok(Math.abs(g.pace-want)<1e-8);
+  }
+ }
+ assert.equal(footGait({wantsRun:true,moving:false}).sprint,false);
+ assert.equal(footGait({wantsRun:true,moving:true,outside:false}).sprint,false);
+ assert.equal(footGait({moving:true,formal:false}).pathPace,160*1.29);
+ const typical={walk:155,speed:315,canRun:true};
+ assert.equal(footGait({moving:true,stride:typical}).pace,36);
+ assert.equal(footGait({moving:true,stride:typical,wantsRun:true}).pace,112);
+ assert.equal(footGait({moving:true,stride:typical,outside:false}).pace,155);
+});
+
+test('a prolonged blockage keeps the waypoint; a later clearance resumes without re-click',()=>{
+ let now=0,token=null,blocked=false,hidden=false,feet=[12,20];
+ const target={x:60,y:20},views=[],plans=[];
+ const plan=()=>{plans.push([now,...feet]);return token=blocked?null:[[...feet],[target.x,target.y]]};
+ const guide=journeyGuide({canWalk:()=>!hidden,suspended:()=>hidden,currentPosition:()=>feet,
+  atPlatform:()=>false,now:()=>now,startWalk:plan,continueWalk:plan,walkActive:t=>t===token&&!!t,
+  stopWalk:()=>{token=null},setMarker:()=>{},clearMarker:()=>{},publish:x=>views.push(x?.state),
+  blockedRetryDelay:2500,blockedRetryLimit:4
+ });
+ guide.start({name:'站前路'},'步行',target,{retryObstructions:true});
+ const onFoot=token;hidden=true;guide.tick({manual:true});
+ assert.equal(token,onFoot);assert.equal(views.at(-1),'walking');hidden=false;
+ feet=[20,20];blocked=true;assert.equal(guide.obstruct(token),true);
+ for(let i=1;i<=4;i++){now=i*250;guide.tick()}
+ assert.equal(views.at(-1),'blocked');
+ hidden=true;now=3500;guide.tick();
+ assert.deepEqual(plans.map(x=>x[0]),[0,250,500,750,1000]);
+ hidden=false;blocked=false;guide.tick();
+ assert.deepEqual(token,[[20,20],[60,20]]);
+ assert.deepEqual(plans.at(-1),[3500,20,20]);
+ assert.equal(views.at(-1),'walking');
+});
+
+test('persistent wall automatically reroutes when an alternate exists; otherwise manual retry is available',()=>{
+ let now=0,token,closed=false,allClosed=false;
+ const from=[10,40],target={x:80,y:40},views=[];
+ const plan=()=>token=findFootPath(from,[target.x,target.y],{width:100,cell:5,maxNodes:400,
+  passable:(x,y)=>x>=0&&x<=90&&y>=15&&y<=60&&(!closed||x<35||x>50||!allClosed&&y>=50)
+ })?.filter(()=>true);
+ const validPlan=()=>{const result=plan();if(!result?.length)return token=null;return result};
+ const guide=journeyGuide({canWalk:()=>true,currentPosition:()=>from,atPlatform:()=>false,
+  startWalk:validPlan,continueWalk:validPlan,walkActive:t=>t===token&&!!t,stopWalk:()=>{token=null},
+  setMarker:()=>{},clearMarker:()=>{},publish:x=>views.push(x?.state),now:()=>now});
+ guide.start({name:'绕行'},'步行',target,{retryObstructions:true});
+ assert.ok(token.every(([,y])=>y===40));
+ closed=true;guide.obstruct(token);now=250;guide.tick();
+ assert.ok(token.some(([x,y])=>x>=35&&x<=50&&y>=50));
+ allClosed=true;guide.obstruct(token);
+ for(let i=0;i<4;i++){now+=250;guide.tick()}
+ assert.equal(views.at(-1),'blocked');
+ allClosed=false;assert.equal(guide.retry(),true);
+ assert.equal(views.at(-1),'walking');
+ assert.ok(token.some(([x,y])=>x>=35&&x<=50&&y>=50));
+});
