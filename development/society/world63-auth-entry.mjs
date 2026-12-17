@@ -89,7 +89,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
    const same=url.origin;
-   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}`:`${same}/api/world/clock ${same}/api/world/transit`;
+   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${ownerCommunications?' '+same+'/api/world/npc':''}`:`${same}/api/world/clock ${same}/api/world/transit`;
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src ${page?same+root+frame.slice(1):"'none'"}; frame-ancestors ${path===frame?"'self'":"'none'"}; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    const body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));

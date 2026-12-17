@@ -71,6 +71,9 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
                 content = content.replace('全国地图 · 只读，不保存地图内操作',
                                           '63 城本地试玩 · 数据仅在内存' if args.world63_play_fixture else '63 城 · 受限候选')
                 if args.world63_owner_rollout:
+                    if content.count('<button id="npcOpen" ') != 1:
+                        raise ValueError('Owner NPC button changed')
+                    content = content.replace('<button id="npcOpen" ', '<button id="npcOpen" hidden ', 1)
                     if content.count('</header>') != 1:
                         raise ValueError('Owner scene header changed')
                     content = content.replace('</header>',
@@ -92,9 +95,9 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-routine.js','c
                     raise ValueError('Presence fixture fetch shape changed')
                 content = content.replace(before,"headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'}",1)
             elif name == 'city2d.css':
-                content += '\nbody:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#npcOpen,#eyeToggle){display:none!important}\n'
+                content += '\nbody:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#eyeToggle){display:none!important}\nbody[data-world63-fixture-play] #npcOpen{display:none!important}\n'
                 if args.world63_owner_rollout:
-                    content += '\nbody[data-world63-owner-play] :is(#world63PhoneLink,#world63NpcLink)[hidden]{display:none!important}\n'
+                    content += '\nbody[data-world63-owner-play] :is(#world63PhoneLink,#world63NpcLink,#npcOpen)[hidden]{display:none!important}\n'
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + MAP_ALIASES.get(name, name.replace('city-lab-', 'city2d-'))] = base64.b64encode(encoded).decode()
 for asset, encoded in assets.items():

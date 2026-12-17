@@ -881,6 +881,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let communications=false;
  function showCommunications(visible){
   communications=visible;
+  const button=document.getElementById('npcOpen');
+  if(button){button.hidden=!visible;button.disabled=!visible}
+  const talk=document.getElementById('npcTalk');
+  if(!visible&&talk?.open)talk.close();
   for(const id of ['world63PhoneLink','world63NpcLink']){
    const link=document.getElementById(id);
    if(link)link.hidden=!visible
@@ -996,7 +1000,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   return b
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)exert(false)});
- return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
+ return {open,visit,exert,refreshResidents:()=>sync(),trade:()=>data?.me.trade,tradeSnapshot:()=>data,communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})
