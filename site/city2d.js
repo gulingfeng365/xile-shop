@@ -87,7 +87,7 @@ import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-ve
 const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
-import {pocket,renderItem,installWorld63Phone} from './city2d-pocket.js';
+import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -473,6 +473,7 @@ const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back[0],trees,treeS
 let yaw=0,railYawOffset=0,faces=[];
 const angle=()=>indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
+if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'));
 let closeViewTools=()=>{};
 if(world63OwnerPlay){
  const viewToggle=document.createElement('button');viewToggle.id='viewToolsToggle';viewToggle.type='button';

@@ -828,3 +828,25 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  });
  return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};
 }
+
+// Only disclosure. Never cancel a walk, board, pause or refocus the map.
+export function installCompactMapTools(view,tools,toggle){
+ if(!view||!tools||!toggle)return;
+ const expanded=()=>view.hasAttribute('data-map-tools-open');
+ const set=open=>{
+  view.toggleAttribute('data-map-tools-open',open);
+  toggle.setAttribute('aria-expanded',String(open));
+ };
+ toggle.addEventListener('click',()=>set(!expanded()));
+ tools.addEventListener('click',e=>{
+  if(expanded()&&e.target.closest?.('button')!==toggle&&e.target.closest?.('button'))set(false)
+ });
+ view.ownerDocument.addEventListener('pointerdown',e=>{
+  if(expanded()&&!tools.contains(e.target))set(false)
+ },true);
+ tools.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!expanded())return;
+  e.preventDefault();e.stopPropagation();set(false);
+  toggle.focus({preventScroll:true})
+ });
+}

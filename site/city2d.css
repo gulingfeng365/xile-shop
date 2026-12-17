@@ -701,7 +701,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 :is(#findMapMarker,#findMapGround){min-height:44px;padding:8px 13px;background:#edf0df;color:#28483b}
 
 /* Official compact map HUD. On wide desktop the original controls remain inline. */
-#viewToolsToggle{display:none}
+#viewToolsToggle,#mapToolsToggle{display:none}
 @media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] .world:not(.eye-level):not(.flying) #viewToolsToggle{
   display:block;position:absolute;top:8px;right:8px;z-index:6;min-height:44px;padding:4px 11px;
@@ -758,8 +758,19 @@ body[data-world63-owner-play] #places[hidden]{display:none}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
  }
  body[data-world63-owner-play] .world #wallet{bottom:55px;padding:3px 7px;font-size:12px}
- body[data-world63-owner-play] #tools:not([hidden]){bottom:5px;gap:2px;padding:3px}
- body[data-world63-owner-play] #tools button{min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
+ body[data-world63-owner-play] #tools:not([hidden]){
+  bottom:5px;gap:2px;padding:3px;max-width:calc(100% - 16px);
+  box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;
+ }
+ body[data-world63-owner-play] #tools button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
+ body[data-world63-owner-play] #tools #mapToolsToggle{display:block}
+ body[data-world63-owner-play] #tools #mapToolsToggle[aria-expanded=true]{background:#e8efdc;color:#244737}
+ body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket,
+ body[data-world63-owner-play] .world:not([data-map-tools-open]):not(:has(> #game[data-car="true"])) #tools #vehicle{
+  display:none
+ }
+ /* Avoid an empty tool toggle indoors if the pocket is not available. */
+ body[data-world63-owner-play] #tools.inside:not(:has(#pocket:not([hidden]))) #mapToolsToggle{display:none}
  body.handling #viewToolsToggle,body.competing #viewToolsToggle,body.driving-tram #viewToolsToggle{visibility:hidden;pointer-events:none}
 }
 
