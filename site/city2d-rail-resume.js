@@ -10,6 +10,25 @@ export function railwayPassage(journey,line,generation){
     !natural(line.seconds*1000)||journey.arriveMotion-journey.departMotion!==line.seconds*1000)return null;
  return journey;
 }
+// A timetable and persisted role generation cannot distinguish two
+// authenticated worlds or accounts. Require the backend's opaque role/world
+// scope as well as this precise signed ride before reusing a cabin or clock.
+export function railwayPassengerBinding(journey,line,scope,observedScope,me){
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||scope!==observedScope||
+    !railwayPassage(journey,line,me?.generation)||!me)return null;
+ const current=railwayPassage(me.railJourney,line,me.generation);
+ if(current){
+  if(current.id!==journey.id||current.from!==journey.from||current.to!==journey.to||
+     current.departMotion!==journey.departMotion||current.arriveMotion!==journey.arriveMotion||
+     (natural(journey.departedAt)&&current.departedAt!==journey.departedAt))return null;
+  return {kind:'aboard',current};
+ }
+ if(me.railJourney)return null;
+ const arrival=Array.isArray(me.railHistory)&&me.railHistory.find(row=>row?.id===journey.id&&row.generation===journey.generation&&
+  row.line===journey.line&&row.from===journey.from&&row.to===journey.to&&
+  (!natural(journey.departedAt)||row.departedAt===journey.departedAt));
+ return arrival?{kind:'arrived',arrival}:null;
+}
 export function railwayElapsed(journey,motion){
  if(!Number.isFinite(motion)||motion<journey.departMotion)return null;
  return Math.min(journey.arriveMotion-journey.departMotion,motion-journey.departMotion)

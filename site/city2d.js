@@ -4980,6 +4980,7 @@ const openTransit=transport({
   return {error:'同步繁忙，请稍后重试'}
  },
  railRecord:()=>society?.tradeSnapshot()?.me,
+ railScope:()=>society?.visualReturnScope(),
  clock:()=>world63OwnerPlay?society?.trafficTime()??null:transportTime(),
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
