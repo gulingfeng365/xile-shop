@@ -1710,8 +1710,9 @@ function draw(t){
    const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
    const localBuses=[],busPhase=world63OwnerPlay?society?.trafficTime():null;
-   const busFrame=world63OwnerPlay?{world,scope:society?.visualReturnScope(),rejected:society?.sessionRejected(),
-    now:t,phase:busPhase}:null;
+   const busTile=world63OwnerPlay?world.at(x,y):null;
+   const busFrame=world63OwnerPlay?{world,city:busTile?.place?.city??busTile?.urbanCity??nearestSeat(x,y),
+    scope:society?.visualReturnScope(),rejected:society?.sessionRejected(),now:t,phase:busPhase}:null;
    if(Number.isFinite(busPhase)){
     const silver=silverTraffic(undefined,busPhase);if(silver)localBuses.push(silver);
     localBuses.push(...qingheBus.nearby(world,busPhase,x,y),
@@ -1747,7 +1748,11 @@ function draw(t){
      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
      addRoadBody(v,true);
     }
-    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)})});
+    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
+     if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
+     drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});
+     if(visualOnly)ctx.restore()
+    }});
    }
    if(busFrame)busVisualContinuity.remember(busFrame,renderedBuses.values());
   }
