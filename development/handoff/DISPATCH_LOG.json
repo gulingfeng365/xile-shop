@@ -1695,6 +1695,51 @@
       "previous": null,
       "evidence": "两套隔离配置的真实 HTTP/SQLite 均通过；实际触屏走到原农场一楼，播种1份小麦，等权威钟12游戏分钟，收2份；另一桌面买1份、双方各±37。 https://github.com/gulingfeng365/xile-shop/commit/04a4f8f2eefe3ef9258531e7e51b257d14252b00",
       "at": "2026-12-17T07:25:13.552Z"
+    },
+    {
+      "id": "c6ad641a5b6a-crop-assigned",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-OUTDOOR-WHEAT-01",
+      "state": "已分配",
+      "previous": null,
+      "evidence": "按用户需求分派：地理查实田畦、市场实现作物投影。",
+      "at": "2026-12-17T07:40:55.468Z"
+    },
+    {
+      "id": "c6ad641a5b6a-crop-claimed",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-OUTDOOR-WHEAT-01",
+      "state": "已领取",
+      "previous": "c6ad641a5b6a-crop-assigned",
+      "evidence": "两个内部子代理回报真实田畦坐标与实现责任。",
+      "at": "2026-12-17T07:40:55.468Z"
+    },
+    {
+      "id": "c6ad641a5b6a-crop-review",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-OUTDOOR-WHEAT-01",
+      "state": "待审查",
+      "previous": "c6ad641a5b6a-crop-claimed",
+      "evidence": "室外候选 e0a734c 到手；原浏览器从出生点步行超过 12000 单位上限失败。",
+      "at": "2026-12-17T07:40:55.468Z"
+    },
+    {
+      "id": "c6ad641a5b6a-crop-integrated",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-OUTDOOR-WHEAT-01",
+      "state": "已整合",
+      "previous": "c6ad641a5b6a-crop-review",
+      "evidence": "在隔离分支复用原接驳，保留现场步行、鉴权、旧室内状态；保留三个父提交。 https://github.com/gulingfeng365/xile-shop/commit/c6ad641a5b6a3392636e9157dedf8ff5d171eaa3",
+      "at": "2026-12-17T07:40:55.468Z"
+    },
+    {
+      "id": "c6ad641a5b6a-crop-accepted",
+      "by": "SHARK",
+      "task": "FREEDOM-LIFE-OUTDOOR-WHEAT-01",
+      "state": "已验收",
+      "previous": "c6ad641a5b6a-crop-integrated",
+      "evidence": "独立 Node 9/9；真实触屏与桌面从银杏路原接驳到农场门口，再实际步行至 (7893290,8350990)；播种后拍到出苗、绿株、金穗，收获后空畦；背包 1→0→2，无额外农作费用。 https://github.com/gulingfeng365/xile-shop/commit/c6ad641a5b6a3392636e9157dedf8ff5d171eaa3",
+      "at": "2026-12-17T07:40:55.468Z"
     }
   ],
   "note": "未向新对话发送。这里只记真实送达与回执。后续事件追加到 events/，按 git 历史核对。\n2026-12-17（UTC+8）SHARK 链修复：VISUAL 领取事件 11fcade8 的 previous 从 MACRO 事件 243d1281 更正为本任务分配事件 4f53feb5；保留原 ID、作者、时间、状态和证据。previous 只引用同一 task 的上一条，不是全表末行。并发提交先拉取中心最新日志，使用本队回执追加，并按当前文件 SHA 写入；发生冲突重新核对，不强推。"

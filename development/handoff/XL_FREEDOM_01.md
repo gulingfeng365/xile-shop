@@ -1,7 +1,7 @@
 # XL-FREEDOM-01 · 开放世界自由度升级
 
 ## 最新范围
-小鲨本人不开发建筑、装修及相关迁居；BUILD 或其他协作者的既有授权与任务不受此限制。其余仍按用户授权，在 2026-12-17 15:18:27 UTC+8 前作隔离接续。不部署、不改 main、不读写生产。
+小鲨本人不开发建筑、装修及相关迁居；BUILD 或其他协作者的既有授权与任务不受此限制。其余仍按用户授权，在 2026-12-17 22:57:08 UTC+8 前作隔离接续。不部署、不改 main、不读写生产。
 
 ## 第一批工作
 - **FREEDOM-SHARK**：P0 · 世界事件和多维人际关系。
@@ -297,3 +297,9 @@ GEO 子代理 [0a8cbdc](https://github.com/gulingfeng365/xile-shop/commit/0a8cbd
 ## 15:25 接续 · 第一条真可玩的农业生产与销售
 
 [隔离候选 `04a4f8f`](https://github.com/gulingfeng365/xile-shop/commit/04a4f8f2eefe3ef9258531e7e51b257d14252b00)。优先回应 15:11 的乡村生活问题：源码核实 GEO 候选村没有绑定可走到的游戏门牌，不靠改建筑冒充接入。选已能步行抵达的喜乐城农场一楼展示台 `district-0-10:1`，在原菜市场面板用一份真实背包小麦试种，等 12 游戏分钟成熟，收两份入原库存，再拿一份在已存在的市集挂单出售。仅示范参数，不代表全国农业产量，不额外扣费。市场子代理 `c4177fa` 提供直接回归；认证验证跟现有室内位置、暂停、重开、故障、已成熟仅收一次和双账户结算兼容。实际[触屏走到场地播种](https://chatgpt.com/library?file_id=libfile_db107f2ce95081919fa81789d6e9dde4&account_id=personal)、[出现已收的小麦](https://chatgpt.com/library?file_id=libfile_38a76ef2973081919323e85f96598eea&account_id=personal)；另一个[桌面真实购买一份](https://chatgpt.com/library?file_id=libfile_20c31e6cd5f08191aa99e51c8135b19d&account_id=personal)，买家 −37，种植者 +37。保留原农场企业产线、土地和地图；没有部署网站。
+
+## 15:40 接续 · 原地图露天田畦可看见小麦生长
+
+[联合隔离候选 `c6ad641`](https://github.com/gulingfeng365/xile-shop/commit/c6ad641a5b6a3392636e9157dedf8ff5d171eaa3)；分支 `integration/xl-freedom-outdoor-wheat-trial`。独立 Node 9/9；真实触屏与桌面从银杏路原接驳到农场门口，再实际步行至 (7893290,8350990)；播种后拍到出苗、绿株、金穗，收获后空畦；背包 1→0→2，无额外农作费用。 [双端四阶段原截图 ZIP](https://chatgpt.com/library?file_id=libfile_632414348a0081919cece5cd274f5948&account_id=personal)。首轮实际浏览器定位出生点距田约 50,196 地图单位，超过原 12,000 步行上限；改用游戏已有接驳到门口，再原路步行，没有瞬移或放宽导航。停钟冻结，异地/过早/重放拒绝，共用同一背包和唯一现有批次，旧室内示范继续可用。行政村大样本、生产校验、农业产权未接；无建筑改动、无生产读写。
+
+NPC 小麦摆摊守恒用独立真实存档验证，差 1 不买、够才扣款、摊主只领一次；玩家收成与乡集供应链尚未贯通。风车原用原触屏接驳从银杏路出发、到真站、步行至风车和集市门口，[路测源码](https://github.com/gulingfeng365/xile-shop/commit/e59e327f724d83d09187363196376dffdc867460)，不宣称进店和售货。6 万地块实验场 #16 已标独立并转草稿，见 [合并排除规范](https://github.com/gulingfeng365/xile-shop/blob/handoff/six-teams-v1/development/handoff/INTEGRATION_ORDER.md)。

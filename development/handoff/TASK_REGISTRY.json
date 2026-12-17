@@ -2370,6 +2370,37 @@
       ],
       "issues": "喜乐城现有农场，是示范作物周期；12,000 候选村仍未接入可玩地图，未改正式农产模型和官网。",
       "next": "继续核实可游村庄身份、真实村路及乡集端点，再扩展可玩乡村；只有隔离、不推定发布权。"
+    },
+    {
+      "id": "FREEDOM-LIFE-OUTDOOR-WHEAT-01",
+      "parent": "XL-FREEDOM-01",
+      "team": "LIFE",
+      "owner": "SHARK 集成、修复与验证，GEO 与市场内部子代理协作",
+      "priority": "P0",
+      "type": "全国候选原地图露天农田",
+      "userRequirement": "2026-12-17 15:26 用户要求能在农田看到作物生长。",
+      "goal": "在原地图可走到的已有室外田畦播种、实时看生长、同址收获。",
+      "scope": "全国配置下喜乐城农场西面 plot-ginkgo-1440；沿用既有权威时钟、存在、背包和单批次；不开发建筑或触碰生产。",
+      "dependencies": [
+        "FREEDOM-LIFE-PLAYABLE-FARM-01",
+        "FREEDOM-GEO-RURAL-01"
+      ],
+      "provides": [
+        "既有屋内试种与露天共享唯一原始批次"
+      ],
+      "created": "2026-12-17T07:40:55.468Z",
+      "state": "已验收",
+      "delivery": "子代理实收并交回两个实现轮次、NPC摆摊测试和地理步行证据；SHARK 独立发现出生点不在步行半径，修复到站接驳并复测。不要求原外部 Codex 停工。",
+      "commit": "c6ad641a5b6a3392636e9157dedf8ff5d171eaa3",
+      "pr": null,
+      "branch": "integration/xl-freedom-outdoor-wheat-trial",
+      "acceptance": "独立 Node 9/9；真实触屏与桌面从银杏路原接驳到农场门口，再实际步行至 (7893290,8350990)；播种后拍到出苗、绿株、金穗，收获后空畦；背包 1→0→2，无额外农作费用。",
+      "evidence": [
+        "https://github.com/gulingfeng365/xile-shop/commit/c6ad641a5b6a3392636e9157dedf8ff5d171eaa3",
+        "https://chatgpt.com/library?file_id=libfile_632414348a0081919cece5cd274f5948&account_id=personal"
+      ],
+      "issues": "只有一块露天田与一个原室内点；现有会话位置仅供隔离试玩，不当生产防作弊凭证；风车原已验证站点到风车、集市门口，不意味着集市库存贯通。未上线。",
+      "next": "从户外收成接进现有乡集消费闭环；现有门牌、真实库存和结算可核验才连，不新增建筑。"
     }
   ],
   "programmes": {
