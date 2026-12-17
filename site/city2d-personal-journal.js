@@ -16,8 +16,19 @@ const legalLabels=new Map([
   ['adjusted','法院复核调整判决'],['completed','刑期届满']])]
 ]);
 const legalLabel=row=>legalLabels.get(row?.category)?.get(row?.outcome);
+const trafficLabels=new Map([['pending','交通罚单 · 待缴'],['paid','交通罚单 · 已缴清'],
+ ['recorded','交通罚单已记录，缴款状态待核验']]);
+const positiveFine=n=>number(n)&&n>0;
+function trafficRows(value){
+ if(!Array.isArray(value)||value.length>6)return [];
+ return value.flatMap(row=>number(row?.worldMs)&&trafficLabels.has(row.outcome)
+  ?[{worldMs:row.worldMs,category:'traffic',outcome:row.outcome,...(positiveFine(row.fine)?{fine:row.fine}:{})}]:[]);
+}
 export function formatLegalJournalRow(row,trafficClock,calendar){
- const label=legalLabel(row),clock=readPublicClock(trafficClock),date=readWorldCalendar(calendar);
+ const traffic=row?.category==='traffic';
+ const baseLabel=traffic?trafficLabels.get(row.outcome):legalLabel(row);
+ const label=baseLabel&&traffic&&positiveFine(row.fine)?baseLabel+' · 游戏内 '+row.fine+' 元':baseLabel;
+ const clock=readPublicClock(trafficClock),date=readWorldCalendar(calendar);
  if(!label)return '';
  if(!clock||!date||!number(row.worldMs)||row.worldMs>clock.worldMs)return label;
  const ms=row.worldMs+(date.displayInstantMs-clock.worldMs)+28800000;
@@ -39,7 +50,8 @@ function decode(value){
   visits:value.appointmentHistory.map(({name,status})=>({name,status})),
   jobs:value.employmentHistory.map(({firm,role,kind,amountMinor,settlement})=>({firm,role,kind,amountMinor,settlement})),
   lineage:value.lineageHistory.map(({fromGeneration,generation,method})=>({fromGeneration,generation,method})),
-  legal:(value.legalHistory??[]).map(({worldMs,category,outcome})=>({worldMs,category,outcome}))
+  legal:[...(value.legalHistory??[]).map(({worldMs,category,outcome})=>({worldMs,category,outcome})),
+   ...trafficRows(value.trafficHistory)].sort((a,b)=>b.worldMs-a.worldMs)
  };
 }
 

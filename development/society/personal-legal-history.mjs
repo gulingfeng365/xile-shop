@@ -32,3 +32,20 @@ export function personalLegalHistory(person){
   return state?[{worldMs:row.at,category:state[0],outcome:state[1]}]:[];
  }).sort((a,b)=>b.worldMs-a.worldMs).slice(0,12);
 }
+
+// This is a separate optional read result so a tab already open on the
+// previous client can continue showing court and employment records.
+export function personalTrafficHistory(person,processedMs){
+ const source=person?.tickets;
+ if(!Array.isArray(source)||!allowedAt(processedMs))return [];
+ const rows=new Map();
+ for(const ticket of source.slice(0,24)){
+  if(!Number.isSafeInteger(ticket?.id)||ticket.id<=0)continue;
+  if(rows.has(ticket.id)||!allowedAt(ticket.at)||ticket.at>processedMs){rows.set(ticket.id,null);continue}
+  const paid=allowedAt(ticket.paid)&&ticket.paid>0&&ticket.paid>=ticket.at&&ticket.paid<=processedMs;
+  rows.set(ticket.id,{worldMs:paid?ticket.paid:ticket.at,
+   outcome:paid?'paid':ticket.paid===undefined?'pending':'recorded',
+   ...(Number.isSafeInteger(ticket.fine)&&ticket.fine>0?{fine:ticket.fine}:{})});
+ }
+ return [...rows.values()].filter(Boolean).sort((a,b)=>b.worldMs-a.worldMs).slice(0,6);
+}
