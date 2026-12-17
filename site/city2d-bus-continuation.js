@@ -50,6 +50,18 @@ export function busSeatScope(boarded,current,authRejected=false){
  return boarded===current?'same':'changed';
 }
 
+// Cancellation here changes only the itinerary after a ride's already
+// verified landing. It never completes, alights, writes a ticket or buys one.
+export function ownsBusRemainder(trip,ride){
+ return trip?.state==='ride'&&trip===ride?.autoTrip&&trip.scope===ride.scope&&
+  busSeatScope(ride.scope,ride.scope)==='same';
+}
+export function requestBusRemainderCancel(trip,ride,scope,rejected){
+ if(!ownsBusRemainder(trip,ride)||ride.cancelAfterStop||
+    busSeatScope(ride.scope,scope,rejected)!=='same')return false;
+ ride.cancelAfterStop=true;return true;
+}
+
 // Not a clock, position, or proof source. Only retries reconciliation
 // while the same ride is still waiting in the foreground.
 export function armBusClockRetry(ride,{current,hidden,retry,schedule,cancel}){

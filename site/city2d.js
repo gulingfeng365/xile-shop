@@ -3,7 +3,7 @@ import {schools} from './city2d-schools.js';
 import {civicDestination,destinationAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
+import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,ownsBusRemainder,requestBusRemainderCancel,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
@@ -4412,7 +4412,16 @@ const busHud=document.createElement('aside');
 busHud.id='silverBusHud';busHud.hidden=true;
 const busCaption=document.createElement('span');busCaption.setAttribute('aria-live','polite');
 const busBoard=button('上车',()=>enterSilverBus());
-const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
+const busCancel=button('取消出行',()=>{
+ if(silverRide){
+  if(!document.hidden&&!pocketModalOpen($)&&requestBusRemainderCancel(autoTrip,silverRide,society?.visualReturnScope(),society?.sessionRejected())){
+   busCancel.disabled=true;
+   tell('仍乘当前车辆，实际下车后取消余程。');
+  }
+  return;
+ }
+ if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}
+});
 const busLastWalk=button('查找剩余步行路线',()=>{
  if(autoTrip?.state!=='paused-at-stop')return;
  autoTrip.state='resume-connector';busLastWalk.hidden=true;
@@ -4499,9 +4508,13 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line,
   arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
+  ...(bus.route===civicFeeder.key?{civicGeometry:civicValidation.compiled(world),boardedPhase:phase}:{}),
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
- if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
+ if(autoTrip?.state==='wait'&&autoTrip.leg===busWait.planned){
+  silverRide.autoTrip=autoTrip;autoTrip.state='ride';
+ }
+ busWait=null;transitGuide?.cancel();
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.vehicleId??bus.route;canvas.dataset.busRoute=bus.route;
  stop();clearInput();setWaypoint(null);closePerspective();
  tell('已上 '+silverRide.line.label+'，正随实车前往 '+silverRide.to+'。');return true;
@@ -4568,25 +4581,35 @@ function updateSilverBus(confirmedPhase=null){
    refreshBoardedBusClock();label('正在核对正式时钟与下车站。');return
   }
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
+  const ownsRemainder=ownsBusRemainder(autoTrip,silverRide);
+  busCancel.hidden=!ownsRemainder;
+  if(ownsRemainder){
+   if(busCancel.textContent!=='到站后取消余程')busCancel.textContent='到站后取消余程';
+   busCancel.disabled=!!silverRide.cancelAfterStop;
+  }
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
   const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
    (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
-  const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
+  const civic=silverRide.key===civicFeeder.key;
+  const civicLanding=civic?civicValidation.arrived(world,phase,silverRide):null;
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
-  const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
+  const alight=civic?!!civicLanding:!!proof||!silverRide.silverStop&&reachesPhase&&bus?.atStop===silverRide.to;
+  if(civic&&reachesPhase&&!civicLanding){label('暂未核对本次车辆的下车门。');return}
   if(alight){
    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
-   const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
+   const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:civicLanding??proof??standing;
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
-   const stopName=silverRide.to;
-   tell('已到 '+stopName+'，已从站边下车。');
+   const stopName=silverRide.to,cancelRemainder=ownsRemainder&&silverRide.cancelAfterStop;
+   tell(cancelRemainder?'已在 '+stopName+' 下车，已取消余程。可从当前位置重新规划。':
+    '已到 '+stopName+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
-   if(autoTrip?.state==='ride'){
+   if(cancelRemainder){autoTrip=null;delete canvas.dataset.autoTrip}
+   else if(ownsRemainder){
     autoTrip.actualAlight={name:stopName,x,y};
     autoTrip.index++;
     autoTrip.state='resume-connector';
@@ -4611,7 +4634,8 @@ function updateSilverBus(confirmedPhase=null){
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
   if(enterSilverBus())return;
  }
- busBoard.hidden=!canBoard;busCancel.hidden=false;
+ busBoard.hidden=!canBoard;busCancel.hidden=false;busCancel.disabled=false;
+ if(busCancel.textContent!=='取消出行')busCancel.textContent='取消出行';
  const t=society?.trafficTime();
  const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
   (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
@@ -4705,6 +4729,7 @@ function updateAutoTrip(){
   if(continuation.kind==='invalid'){cancelAutoTrip();tell('未找到本次真实下车点，未继续导航。');return}
   if(continuation.kind==='hold'){
    autoTrip.state='paused-at-stop';busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=false;
+   busCancel.disabled=false;if(busCancel.textContent!=='取消出行')busCancel.textContent='取消出行';
    busLastWalk.textContent=next?'重新核对换乘路线':'查找剩余步行路线';
    const remaining=Math.max(1,Math.round(metresFor(Math.hypot(x-autoTrip.destination.x,y-autoTrip.destination.y))));
    busCaption.textContent=next?'已在 '+autoTrip.actualAlight.name+' 下车，未确认可走的换乘路线。':
