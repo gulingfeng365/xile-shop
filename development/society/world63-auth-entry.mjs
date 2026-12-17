@@ -7,6 +7,7 @@ import {readState} from './storage.mjs';
 import {view} from './model.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
 
 const root='/world63-assets/';
 const sessionCookie='__Host-xile_session=';
@@ -34,11 +35,12 @@ async function readAdmission(env,user,reason){
  // Existing login is authority; this branch neither creates a game character
  // nor reads a legacy save to populate one. Missing bank is not zero balance.
  return Response.json({admission:reason,readOnly:true,preview:false,now:clock.worldMs,paused:clock.paused,
+  trafficClock:{worldMs:clock.worldMs,paused:clock.paused},
   ...(clock.calendar?{calendar:clock.calendar}:{}),
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):unavailable();
@@ -66,13 +68,17 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
   .bind(user,version).all()).results;
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
+ const visualReturnScope=ownerVisualReturn&&authority.clock.paused
+  ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user]):null;
  return Response.json({...projected,account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
+  trafficClock:{worldMs:authority.clock.worldMs,paused:authority.clock.paused},
+  ...(visualReturnScope?{visualReturnScope}:{}),
   worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
  {headers})
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -81,7 +87,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';

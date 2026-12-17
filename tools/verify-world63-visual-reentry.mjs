@@ -1,0 +1,36 @@
+// Isolated fixture: no production URL or accounts. Exercise the same built Worker and SQLite bindings.
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {sandbox,guest} from '../development/society/preview.mjs';
+import {initializePausedNationalWorld} from '../development/society/fresh-national-world.mjs';
+import {newBlankPlayer} from '../development/society/player-shape.mjs';
+import {visualReturnMemory} from '../site/city2d-visual-return.js';
+const bundle=process.argv[2];
+assert.ok(bundle&&process.env.CITY_NATIONAL==='1');
+const edge=(await import(pathToFileURL(bundle).href)).default;
+const env=sandbox(),raw=1802479753842;
+const clock={worldMs:raw,paused:true,rate:0,revision:1};
+Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+const a=await guest(env.db),b=await guest(env.db);
+for(const person of [a,b])env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(person.id,JSON.stringify(newBlankPlayer()));
+const seed=await initializePausedNationalWorld(env,{worldMs:raw,revision:1});
+assert.ok(seed.ok);
+const path='https://xn--fjqs1p.shop/api/world/world63/society';
+async function own({token}={}){return edge.fetch(new Request(path,{headers:{'X-Xile-Map-Mode':'national-63',...(token?{Cookie:'__Host-xile_session='+token}:{})}}),env);}
+const a1=await (await own(a)).json(),b1=await (await own(b)).json();
+assert.match(a1.visualReturnScope,/^[a-f0-9]{64}$/);
+assert.notEqual(a1.visualReturnScope,b1.visualReturnScope);
+assert.equal((await own()).status,401);
+assert.deepEqual(a1.trafficClock,{worldMs:raw,paused:true});
+const store=new Map();const browser=()=>visualReturnMemory({storage:()=>({getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}),walkable:(x,y)=>x>=10&&x<=20&&y>=10&&y<=20});
+const first=browser();assert.equal(first.observe(a1.visualReturnScope),null);assert.equal(first.remember(10,11,true),true);
+const reload=await (await own(a)).json();
+assert.deepEqual(browser().observe(reload.visualReturnScope),{x:10,y:11});
+assert.equal(browser().observe(b1.visualReturnScope),null);
+assert.equal(env.db.prepare('SELECT count(*) AS n FROM society_presence').get().n,0);
+env.db.exec("BEGIN; INSERT INTO society_receipts VALUES('','national-initial-world.formal.v2','initial-national-world',0,2,1802479753842); UPDATE society_world SET version=2 WHERE singleton=1; COMMIT");
+const rebuilt=await (await own(a)).json();
+assert.equal(rebuilt.worldVersion,2);assert.equal(browser().observe(rebuilt.visualReturnScope),null);
+assert.deepEqual(rebuilt.trafficClock,a1.trafficClock);
+assert.equal(env.db.prepare('SELECT count(*) AS n FROM society_receipts').get().n,2);
+env.db.close();console.log('Exact Worker: actor-scoped paused map return across reload, no cross-user/v1→v2 carryover, no visual-position write, same frozen traffic phase');

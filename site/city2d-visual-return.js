@@ -1,0 +1,37 @@
+const validScope=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const prefix='xile.world63.visual-return.v1:';
+const coord=n=>Number.isSafeInteger(n)&&n>=0;
+
+// Scope must come from the authenticated national view. The browser stores
+// only its own last walkable street camera position, not authority or identity.
+export function visualReturnMemory({storage,walkable,now=()=>performance.now()}){
+ let first=null,active=null,changed=false,lastAt=-Infinity,lastPoint='';
+ const validPoint=p=>p?.version===1&&p.mode==='national-63'&&p.scene==='street'&&
+   coord(p.x)&&coord(p.y)&&walkable(p.x,p.y);
+ return {
+  observe(scope){
+   if(!validScope(scope)){active=null;return null}
+   if(first&&scope!==first){active=null;changed=true;return null}
+   if(changed)return null; // Another account/world appeared in this tab. Reload first.
+   active=scope;
+   if(first)return null;
+   first=scope;
+   try{
+    const p=JSON.parse(storage().getItem(prefix+scope));
+    if(validPoint(p)){lastPoint=p.x+'/'+p.y;return {x:p.x,y:p.y}}
+   }catch{/* Storage unavailable or invalid. Do not guess. */}
+   return null
+  },
+  remember(x,y,force=false){
+   if(!active||changed)return false;
+   const key=x+'/'+y,at=now();
+   if(key===lastPoint||!force&&at-lastAt<750)return false;
+   const p={version:1,mode:'national-63',scene:'street',x,y};
+   if(!validPoint(p))return false;
+   try{
+    storage().setItem(prefix+active,JSON.stringify(p));
+    lastPoint=key;lastAt=at;return true
+   }catch{return false}
+  }
+ }
+}

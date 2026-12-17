@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {test} from 'node:test';
+import {visualReturnMemory} from '../../site/city2d-visual-return.js';
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
+
+test('formal map reset and character generation invalidate the actor-scoped visual cache',async t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec('CREATE TABLE society_receipts(actor,request_id,command,delta,version,world_ms)');
+ const D1={prepare(sql){return {first:()=>db.prepare(sql).get()}}};
+ const insert=(v,actor='')=>db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+  .run(actor,'national-initial-world.formal.v'+v,'initial-national-world',0,v,400);
+ assert.equal(await world63VisualReturnScope(D1,'A',{}),null);
+ insert(2,'wrong-owner');insert(1);
+ const one=await world63VisualReturnScope(D1,'A',{});
+ assert.match(one,/^[a-f0-9]{64}$/);
+ assert.notEqual(await world63VisualReturnScope(D1,'B',{}),one);
+ assert.notEqual(await world63VisualReturnScope(D1,'A',{generation:2}),one);
+ insert(2);
+ assert.notEqual(await world63VisualReturnScope(D1,'A',{}),one);
+ db.exec("UPDATE society_receipts SET command='wrong' WHERE actor='' AND version=2");
+ assert.equal(await world63VisualReturnScope(D1,'A',{}),null)
+});
+test('reload reads only this actor/world and restores only safe street coordinates',()=>{
+ const rows=new Map([['ginkgoTravel','{"x":5,"y":9}']]),reads=[];
+ const storage=()=>({getItem:k=>{reads.push(k);return rows.get(k)},setItem:(k,v)=>rows.set(k,v)});
+ const make=()=>visualReturnMemory({storage,walkable:(x,y)=>x<1000&&y<1000,now:()=>0});
+ const a='a'.repeat(64),b='b'.repeat(64),first=make();
+ assert.equal(first.observe(null),null);assert.equal(first.remember(10,20),false);
+ assert.deepEqual(reads,[]);assert.equal(first.observe(a),null);
+ assert.equal(first.remember(123,321),true);
+ assert.deepEqual(make().observe(a),{x:123,y:321});
+ assert.equal(make().observe(b),null);assert.equal(first.observe(b),null);
+ assert.equal(first.remember(200,300,true),false);
+ assert.ok(reads.every(x=>x.startsWith('xile.world63.visual-return.v1:')));
+ const key=reads[0],p=JSON.parse(rows.get(key));
+ for(const mutation of [{scene:'shop:1'},{mode:'ginkgo-legacy'},{x:9999},{x:12.5}]){
+  rows.set(key,JSON.stringify({...p,...mutation}));assert.equal(make().observe(a),null)
+ }
+});

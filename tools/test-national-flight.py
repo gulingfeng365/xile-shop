@@ -23,8 +23,15 @@ with sync_playwright() as pw:
     p.click("#trip")
     assert p.locator("#lines [data-city]").count() == 63
     p.keyboard.press("Escape")
-    p.click("#airportLink")
-    p.wait_for_selector("#game[data-near^=stop]")
+    assert p.locator("#airportLink").count() == 0
+    p.locator('#places [data-place="bus"]').click()
+    p.wait_for_function('game.dataset.near==="bus"&&game.dataset.route==="idle"')
+    p.click("#mobility")
+    p.locator('[aria-label="查找车站"]').fill("喜乐银杏机场")
+    p.select_option("[aria-label=目的站]", label="喜乐银杏机场")
+    p.get_by_role("button", name="上车出发", exact=True).click()
+    p.wait_for_selector("#game[data-near^=stop]", timeout=30000)
+    assert p.locator("#flightHud").count() == 0
     def walk(loc):
         target = loc.get_attribute("data-place")
         loc.click()
