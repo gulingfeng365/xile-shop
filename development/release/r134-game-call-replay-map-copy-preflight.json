@@ -1,0 +1,36 @@
+{
+  "candidate": "map callback copy for fictional repeat game reports only",
+  "baselineGit": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "productionAudit": {
+    "asset": "/city2d-everyday.js",
+    "sourceRelease": "R134",
+    "beforeSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+    "exactAnchorsObservedByReleaseOwner": [
+      365,
+      371
+    ],
+    "fullWorkerCandidateBuilt": false
+  },
+  "hunk": {
+    "old": "    modal.close();tell(response.me.history[0]);",
+    "new": "    const callReplay=response.replay===true&&action.command?.type==='legal'&&action.command.op==='call';\n    modal.close();tell(callReplay?'已收到回执，请到游戏接警台核对。':response.me.history[0]);"
+  },
+  "validation": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-map-police-replay-copy.test.mjs",
+    "successfulTests": 3,
+    "productionQA": false,
+    "externalContact": false,
+    "result": "Existing formal-shape game action replay returned current unrelated history; old map callback displayed it. Fixed callback asks to check the game desk without inferring mobilization."
+  },
+  "unchanged": [
+    "dispatch state",
+    "caller authority",
+    "case/event reports",
+    "fresh calls",
+    "site phone menu",
+    "game communications",
+    "transport",
+    "city-life subdialog footer"
+  ],
+  "removedOnRollback": "Reverse this one client hunk and revalidate the actual production asset hash; no data migration."
+}

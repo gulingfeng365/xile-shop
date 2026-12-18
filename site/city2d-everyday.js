@@ -368,7 +368,8 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     if(response?.error||!response?.me){
      body.textContent=response?.error||'正在同步，请稍后再试';b.disabled=false;return;
     }
-    modal.close();tell(response.me.history[0]);
+    const callReplay=response.replay===true&&action.command?.type==='legal'&&action.command.op==='call';
+    modal.close();tell(callReplay?'已收到回执，请到游戏接警台核对。':response.me.history[0]);
    });
    if(action.command?.alias||action.command?.resident!=null)pairActions.push(choice);
    else choices.append(choice)
