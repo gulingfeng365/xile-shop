@@ -621,8 +621,25 @@ function townGround(block){
     if(Math.abs(x-mid)>93)line(x,y,x,y+16,'#c4ac8869',1);
   if(city===0){
     for(const x of [12,264,534,775])for(let i=0;i<3;i++)planter(x,120+i*31,54);
+    // These four repeated circles are decorative, not authored water.
+    // Two adjoining surveyed parcels get dry, flat motifs within the same artwork footprint.
+    const surveyed=national&&block.landscape?.kind==='woodland'&&!block.water&&!block.lake&&!block.harbor&&!block.portBasin&&!canal;
+    const plaza=surveyed&&block.key===241573310&&block.lots[0]?.plotId==='district-0-0';
+    const clinic=surveyed&&block.key===241594139&&block.lots[0]?.plotId==='district-0-4';
     for(const x of [44,771])for(const y of [319,596]){
-      o(x,y,24,12,shadow);o(x,y-5,24,12,cream);o(x,y-7,20,9,'#68aeaa');o(x,y-14,5,10,'#b4e1d9')
+      if(plaza){
+        r(x-24,y-14,48,24,'#c8b794',2);
+        for(let j=-2;j<=2;j++)r(x+j*8-2,y-10,4,16,j%2?'#a88464':'#e1d1aa',1);
+        line(x-20,y-2,x+20,y-2,'#ac9476',1);
+      }else if(clinic){
+        o(x,y-2,23,11,'#bca279');o(x,y-3,19,8,'#769654');
+        for(let j=-2;j<=2;j++){
+          const v=y-6+(j*j+(x===44?0:1))%4;
+          o(x+7*j,v,3,2,j%2?'#f1d575':'#d58b89');
+        }
+      }else{
+        o(x,y,24,12,shadow);o(x,y-5,24,12,cream);o(x,y-7,20,9,'#68aeaa');o(x,y-14,5,10,'#b4e1d9')
+      }
     }
   }else if(city===1&&block.portBasin){
     r(525,531,316,158,'#a67d53',12);r(531,537,312,146,'#65a9ad',8);
