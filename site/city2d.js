@@ -5338,7 +5338,13 @@ function updateCoastRide(){
    tell('已在'+boat.atPort+'停船靠岸'+(trip?'，继续步行导航。':'，请沿栈桥步行。'));destinations();refresh()
   }else if(coastCaption.textContent!=='海岸渡轮 · 前往 '+coastRide.to)coastCaption.textContent='海岸渡轮 · 前往 '+coastRide.to;
  }else if(stop){
-  const message=society?.live()!==true?'共享世界暂停或未同步，当前不可登船。':boat?.atPort===stop.name?'已靠港，请步行至栈桥尽头上船（免费）。':'沿栈桥到泊位等候实船。';
+  let message;
+  if(society?.live()!==true)message='共享世界暂停或未同步，当前不可登船。';
+  else if(!boat)message='渡轮运行位置待同步，当前不可登船。';
+  else if(boat.atPort!==stop.name)message='沿栈桥到泊位等候实船。';
+  else if(!coastService.canBoard(boat,[x,y],true,true))message='已靠港，请先步行到栈桥尽头（免费试点）。';
+  else if(coastBoard.hidden)message='已到登船口，等待核对靠港画面或当前乘车条件。';
+  else message='船已靠港，可点「上渡轮」（免费试点）。';
   if(coastCaption.textContent!==message)coastCaption.textContent=message
  }
 }
