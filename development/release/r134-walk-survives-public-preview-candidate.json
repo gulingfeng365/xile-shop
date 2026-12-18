@@ -1,0 +1,44 @@
+{
+  "repoSource": "c001f9b5d539ded679f80b6ddfa09ffede21e57c",
+  "provenance": "fixed R134 Worker, no deployment",
+  "baseWorkerSHA256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "old": " if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();\n const [u,v]=point;\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n guideWalkingDestination(name,u,v)\n}\nfunction resolveMapAccess(name,point,{approximate=true}={}){",
+      "next": " if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();\n const [u,v]=point;\n // A public preview is not a commitment: its survey may fail, or the\n // player may cancel. Keep the existing ordinary walking guide until a\n // new completed choice calls startAutoWalk or guideWalkingDestination.\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n transitGuide?.cancel();\n guideWalkingDestination(name,u,v)\n}\nfunction resolveMapAccess(name,point,{approximate=true}={}){"
+    },
+    {
+      "path": "/open-world.html",
+      "beforeSha": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+      "old": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit",
+      "next": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-c001f9b"
+    }
+  ],
+  "candidateSha256": "276e164a391064d27ce76a0e44e9640809fd7bdd615dff322006845ec5286199",
+  "newAssetSha256": {
+    "/city2d.js": "cd126b054a69a9ce6ec8e5b9fe956f6a4b7b36eb182c166069ebc7711eda9007",
+    "/open-world.html": "198fe8c6865ae313176db05b8b28970e80832b29172c98ae6a3f9641bdc4a630"
+  },
+  "preflight": [
+    "actual 100% R134 code pinned",
+    "each exact forward/backward hunk once",
+    "Worker byte-identical on inverse",
+    "complete candidate passes Node module syntax"
+  ],
+  "scope": [
+    "regular walking A held during public B preview",
+    "cancel B preserves A",
+    "confirm B replaces A",
+    "old autoTrip guard unchanged"
+  ],
+  "officialAcceptance": [
+    "Same authorized ordinary test role with two actual nearby reachable destinations, no travel/fee/inventory.",
+    "Start A walking and verify movement, then preview B; cancel and verify A remains",
+    "Repeat and confirm B, then verify only B or its real first stop",
+    "Check candidate version in HTML, no charge or boarding required; roll back exact R134 if current normal route behaviour breaks"
+  ],
+  "release": false,
+  "actualSiteTest": false
+}
