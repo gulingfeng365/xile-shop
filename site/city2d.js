@@ -5343,6 +5343,18 @@ function updateCoastRide(){
  }
 }
 
+function nearbyXinglinTramFootEntrance(tile){
+ const station=tile?.avenue?.station;
+ // R136's surveyed north platform at this stop; this is not a service.
+ if(station?.name!=='杏林书院'||tile.key!==241552488)return null;
+ const point=()=>{
+  const live=transitPlatformPoint(station,'有轨电车');
+  if(!live||live.id!=='tram-'+tile.key||live.tile!==tile)return null;
+  return [live.x,live.y]
+ };
+ const near=point();
+ return near?{key:'station:有轨电车:'+station.name,name:station.name+' · 电车站台（步行）',near,point,walkOnly:true}:null
+}
 function indoorFinderReadOnly(){
  const finder=$('travel');
  return world63OwnerPlay&&(indoor()||finder.open&&finder.hasAttribute('data-finder-lookup-only'));
@@ -5356,7 +5368,7 @@ function blockIndoorFinderRoute(){
  $('tripIntro').textContent='室内只查地点。走到街上后，再开始导航。';
  return true;
 }
-function selectFormalDestination(name,point){
+function selectFormalDestination(name,point,{walkingOnly=false}={}){
  if(blockIndoorFinderRoute())return;
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
@@ -5366,7 +5378,7 @@ function selectFormalDestination(name,point){
  }
  $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
  const [u,v]=point;
- if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
+ if(!walkingOnly&&$('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
  guideWalkingDestination(name,u,v)
 }
 function resolveMapAccess(name,point,{approximate=true}={}){
@@ -5806,14 +5818,18 @@ function openDestinationFinder(shortcut=null){
     const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
     const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
    }
-   for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
+   for(const cell of cells){
+    const tile=destinationTile(...cell),tram=nearbyXinglinTramFootEntrance(tile);
+    if(tram)closeEntries.push(tram);
+    closeEntries.push(...tileDestinationEntries(tile).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
+   }
    const close=nearbyDestinations(closeEntries,worldPoint,{
     resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
    });
    for(const {entry,distance} of close){
     const choice=button(entry.name,()=>{
      const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
-     if(current)selectFormalDestination(entry.name,current);
+     if(current)selectFormalDestination(entry.name,current,entry.walkOnly?{walkingOnly:true}:undefined);
      else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
     });
     choice.dataset.destination=entry.key;

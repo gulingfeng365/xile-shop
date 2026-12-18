@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {region,simulate,width,originY} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {stations,railY} from '../site/city2d-corridors.js';
+import {tramPlatformAnchor} from '../site/city2d-transit.js';
+import {blocker} from '../site/city2d-geometry.js';
+import {usableDestination,nearbyDestinations} from '../site/city2d-destination-search.js';
+import {findFootPath} from '../site/city2d-journey-guide.js';
+const code=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+const part=(a,b)=>{const i=code.indexOf(a),j=code.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return code.slice(i,j)};
+const helper=part('function nearbyXinglinTramFootEntrance','function indoorFinderReadOnly');
+const select=part('function selectFormalDestination(','function resolveMapAccess');
+const present=part('   for(const cell of cells){\n    const tile=destinationTile(...cell),tram=','    choice.dataset.destination=entry.key;');
+const lift=new Function('e',`
+ const {tile,station,from,actual,nearbyDestinations,usableDestination,walkable,walks}=e,worldPoint=from;
+ const cells=[[station.i,station.j]],closeEntries=[];
+ const transitPlatformPoint=(s,m)=>e.platform!==false&&s.name===station.name&&m==='有轨电车'?actual():null;
+ const destinationTile=()=>tile,tileDestinationEntries=()=>[{key:'door:tram-'+tile.key}];
+ const day={checked:true,close(){}},$=()=>day;
+ const blockIndoorFinderRoute=()=>false,car=false,cab=false,cycleRide=false,passage=false,silverRide=false,bridgeRide=false,coastRide=false;
+ const autoTrip=null,transitGuide={cancel(){}},offerAutomaticTrip=()=>{throw Error('must not start a transport service')};
+ const guideWalkingDestination=(name,x,y)=>walks.push({name,x,y});
+ const result=[];
+ const button=(name,onclick)=>{const value={name,onclick,dataset:{}};result.push(value);return value};
+ `+helper+select+'\n'+present+` }
+ return result
+ `);
+test('T1 real north-side tram point is reachable from Find Place Nearby with no boarding or pseudo-terminal',()=>{
+ const world=region(simulate(0));expand(world,0,()=>{});
+ const station=stations.find(s=>s.name==='杏林书院'),tile=world.at(station.i*width,originY(station.j));
+ const anchor=tramPlatformAnchor(station,tile);
+ assert.deepEqual(anchor,{x:7899922,y:8349061,id:'tram-241552488'});
+ assert.ok(anchor.y<tile.y+railY(-1));
+ const walkable=(x,y)=>!blocker('street',x,y,world,true);
+ const actual=()=>({...tramPlatformAnchor(station,tile),tile});
+ const from=[anchor.x-90,anchor.y-4],target=[anchor.x,anchor.y];
+ const edge=(x,y,a,b)=>Array.from({length:10},(_,i)=>i/9).every(k=>walkable(x+(a-x)*k,y+(b-y)*k)&&y+(b-y)*k<tile.y+railY(-1));
+ assert.ok(walkable(...from));assert.ok(walkable(...target));
+ const path=findFootPath(from,target,{width:world.w,maxNodes:3500,cell:10,passable:walkable,edgePassable:edge});
+ const end=path.at(-1);assert.ok(end&&Math.hypot(end[0]-anchor.x,end[1]-anchor.y)<16);
+ const e={tile,station,from,actual,nearbyDestinations,usableDestination,walkable,walks:[]};
+ const [button]=lift(e);
+ assert.match(button.name,/杏林书院.*步行/);button.onclick();
+ assert.deepEqual(e.walks,[{name:'杏林书院 · 电车站台（步行）',x:anchor.x,y:anchor.y}]);
+ const [stale]=lift(e);e.platform=false;stale.onclick();
+ assert.equal(e.walks.length,1,'re-resolve missing live point instead of redirecting to fake stop');
+ assert.equal(lift(e).length,0);
+ assert.equal(lift({...e,platform:true,tile:{...tile,key:tile.key+1}}).length,0);
+});
