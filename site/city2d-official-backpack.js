@@ -19,7 +19,9 @@ export async function fetchOfficialBackpack({fetcher=fetch,signal,sku=null}={}){
   ids.add(id);return {id,name,quantity}
  });
  if(sku!==null&&(d.truncated||items.some(row=>row.id!==sku)))throw new Error('单件归属记录不完整。');
- return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{})}
+ const ownerCollection=sku===null?officialDisplayCollection(d.ownerCollection):null;
+ return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{}),
+  ...(ownerCollection?{ownerCollection}:{})}
 }
 export function mapBackpackRows(snapshot,products){
  const bag=snapshot?.me?.bag;
@@ -136,4 +138,63 @@ export function createOfficialNotebook({load=signal=>fetchOfficialBackpack({sku:
   return now()>=holding.check?verify(true):null
  }
  return {hold:()=>verify(),use:()=>verify(true),refreshIfDue,current,reset}
+}
+
+export const ak47DisplayItem=Object.freeze({id:'cosmetic-ak47-display-v1',name:'AK-47',quantity:1,kind:'display-only'});
+
+function officialDisplayCollection(value){
+ if(!accountScope(value?.scope)||!Array.isArray(value.items)||value.items.length!==1)return null;
+ const item=value.items[0];
+ return item&&Object.keys(ak47DisplayItem).every(k=>item[k]===ak47DisplayItem[k])?
+  {scope:value.scope,items:[ak47DisplayItem]}:null
+}
+
+// Cosmetic card only: an authored stylized exterior thumbnail, no held pose,
+// action, scale in real units, exposed controls, or internal components.
+function drawAk47Display(canvas){
+ const c=canvas.getContext('2d');
+ if(!c)return;
+ const backdrop=c.createLinearGradient(0,2,0,68);
+ backdrop.addColorStop(0,'#263434');backdrop.addColorStop(1,'#141b20');
+ c.fillStyle=backdrop;c.fillRect(0,0,258,68);
+ c.fillStyle='#0f1418';c.beginPath();c.ellipse(130,59,102,4.8,0,0,2*Math.PI);c.fill();
+ const shape=(points,top,bottom)=>{
+  const fill=c.createLinearGradient(0,19,0,55);
+  fill.addColorStop(0,top);fill.addColorStop(1,bottom);
+  c.fillStyle=fill;c.strokeStyle='#142023';c.lineWidth=1.1;c.lineJoin='round';
+  c.beginPath();c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);
+  c.closePath();c.fill();c.stroke()
+ };
+ shape([[14,28],[61,25],[78,24],[90,28],[74,36],[51,38],[18,48],[13,44]],'#b67a4f','#67422f');
+ shape([[69,22],[105,20],[116,23],[154,23],[166,26],[206,26],[206,18],[217,18],[221,24],[242,24],[244,29],[239,33],[212,33],[206,35],[151,35],[132,40],[98,40],[84,47],[75,49],[77,39],[69,36]],'#758789','#2f393b');
+ shape([[116,34],[136,34],[139,44],[147,52],[140,59],[126,54],[119,48]],'#667678','#2b363c');
+ shape([[134,23],[160,23],[172,28],[170,33],[147,36],[135,32]],'#ae7653','#774d37');
+ c.strokeStyle='#c4c4b1';c.lineWidth=.65;c.beginPath();c.moveTo(73,23);c.lineTo(105,21);c.lineTo(115,24);c.lineTo(134,24);c.stroke()
+}
+
+export function bindOwnerDisplayCollection(host,{identity,visible}){
+ let received=null,displayed='';
+ function reconcile(){
+  const current=identity();
+  if(!visible()||!received||received.scope!==current){
+   if(received&&received.scope!==current)received=null;
+   if(displayed){host.replaceChildren();host.hidden=true;displayed=''}
+   return false
+  }
+  if(displayed===current)return true;
+  const doc=host.ownerDocument,card=doc.createElement('details'),label=doc.createElement('summary');
+  const canvas=doc.createElement('canvas'),description=doc.createElement('small'),item=received.items[0];
+  card.dataset.cosmeticId=item.id;
+  label.textContent=item.name+' × '+item.quantity;
+  canvas.width=258;canvas.height=68;canvas.style.cssText='display:block;max-width:100%;height:auto;border-radius:6px;margin:.4rem 0';
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label','AK-47 游戏收藏外观');
+  canvas.textContent='AK-47 游戏收藏外观';
+  drawAk47Display(canvas);
+  description.textContent='专属游戏外观 · 仅供查看，不可开火。';
+  card.append(label,canvas,description);
+  host.replaceChildren(card);host.hidden=false;displayed=current;
+  return true
+ }
+ return {set(value){received=officialDisplayCollection(value);return reconcile()},reconcile,
+  clear(){received=null;reconcile()}}
 }

@@ -7,6 +7,7 @@ import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
 import {world63HomeBuild} from './world63-home-build.mjs';
 import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
+import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 
@@ -56,8 +57,9 @@ export function world63OwnerEntry(files){
      const inventory=sku===null?owned:owned.filter(item=>item.id===sku);
      const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
      const actorScope=sku!==null&&items.length?await readWorld63EquipmentScope(env.XILE_DB,user):null;
+     const ownerCollection=sku===null?await readWorld63OwnerCollection(env,user):null;
      return Response.json({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length,
-      ...(sku!==null?{actorScope}:{})},{headers})
+      ...(sku!==null?{actorScope}:{}),...(ownerCollection?{ownerCollection}:{})},{headers})
     }catch{return reply('官网背包暂不可用。',503)}
    }
    const isApi=url.pathname===api,isPresence=url.pathname===presence;

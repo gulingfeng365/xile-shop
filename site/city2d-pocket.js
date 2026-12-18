@@ -1,4 +1,4 @@
-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook} from './city2d-official-backpack.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
@@ -275,7 +275,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let ownerGearBusy=false,wornProtection;
+ let ownerGearBusy=false,wornProtection,ownerCollection;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -290,6 +290,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!notebook.current())clearNotebook();
   }
   if(!official||!ownerGear||!dialog.open)return;
+  ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
   const allowed=ownerSuperWalkAllowed();
@@ -468,6 +469,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   load?.abort();const pending=new AbortController();load=pending;
   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
   const scope=activeScope();
+  ownerCollection.clear();
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
@@ -476,6 +478,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    nutrition=nutritionReply.status==='fulfilled'?nutritionReply.value:null;
    if(itemsReply.status!=='fulfilled')throw itemsReply.reason;
    officialRows=itemsReply.value.items;
+   ownerCollection.set(itemsReply.value.ownerCollection);
    renderOfficialRows();
    message.textContent=[scope===feedbackScope?completedUse:'',officialUse.pending(scope)?'上一次使用待确认。':'',
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
@@ -502,6 +505,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const profile=document.createElement('div');profile.id='personalMapBackpack';
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
   ownerGear=make(profile,'ul','');ownerGear.hidden=true;
+  const collection=make(profile,'div','');collection.hidden=true;
+  ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:()=>dialog.open&&!document.hidden});
   const protection=make(profile,'p','');protection.hidden=true;
   protection.setAttribute('data-worn-protection','');
   wornProtection=bindWornProtection(protection);
@@ -514,7 +519,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
-   wornProtection.clear();
+   ownerCollection.clear();wornProtection.clear();
   }
   dialog.addEventListener('close',()=>{
    if(key!==notebookKey)notebook.reset();
@@ -529,10 +534,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
    }
   });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state())});
+  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
   window.addEventListener('pageshow',event=>{
    if(event.persisted&&dialog.open&&!document.hidden){
     wornProtection.suspend(state());
+    if(!load)void refreshShelf();
     void refreshOwnerEquipment(true)
    }
   });
