@@ -18,6 +18,15 @@ export const g102Rows=[105,156,208,276,320,370,430,477].map((y,ix)=>({
  seats:[[245,'F'],[295,'D'],[464,'C'],[516,'B'],[568,'A']].map(([x,letter])=>({letter,box:[x,y,46,20]}))
 }));
 // These cabinets are at the side of the vestibule, never across the passage.
+// Read the painted row only from the open central aisle alongside it.
+// This is wayfinding, not a seat allocation, reservation or sit command.
+export function g102NearbySeatRow(leg,x,y){
+ if(!isG102CabinLeg(leg)||!Number.isFinite(x)||!Number.isFinite(y))return null;
+ const [left,,width]=g102CabinAisle;
+ if(x<left+8||x>left+width-8)return null;
+ const row=g102Rows.find(r=>Math.abs(y-(r.seats[0].box[1]+10))<=12);
+ return row?{number:row.number,letters:row.seats.map(s=>s.letter)}:null
+}
 export const g102Racks=[[249,54,107,28],[514,54,103,28]];
 export const g102CabinWindows=g102Rows.flatMap(({seats})=>[231,622].map(x=>[x,seats[0].box[1]-13,12,43]));
 export const g102CabinFixtures=g102Racks.concat(g102Rows.flatMap(row=>row.seats.map(seat=>seat.box)));

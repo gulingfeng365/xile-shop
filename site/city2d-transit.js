@@ -1,4 +1,4 @@
-import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,g102NearbySeatRow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -408,13 +408,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,withoutClock){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());else withoutClock?.();return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -788,7 +788,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow,paintCabinRow;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -855,6 +855,34 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
        windowButton.disabled=!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion||!!restore.windowSide?.();
       };
       paintCabinWindow(clock());
+     }
+     if(isG102CabinLeg(leg)){
+      const rowStatus=add(details,'output','');
+      rowStatus.setAttribute('role','status');
+      const rowButton=btn(details,'查看本排座号',()=>{
+       const row=seatRow(clock());
+       if(!row)return;
+       rowStatus.textContent='第 '+row.number+' 排：'+row.letters.map(letter=>row.number+letter).join('、')+'。这是车厢座号，不代表已分配座位。'
+      });
+      rowButton.dataset.g102RowGuide='';
+      function seatRow(t){
+       const record=railRecord?.(),current=resting(),[u,v]=position();
+       if(game.dataset.cabin!=='高铁'||restore.windowSide?.()||!current||
+          !railwayPassage(current,line,record?.generation)||
+          current.from!==leg.from||current.to!==leg.to||
+          current.departMotion!==seat.departMotion||current.arriveMotion!==seat.arriveMotion||
+          !Number.isFinite(t)||t<current.departMotion||t>=current.arriveMotion||
+          record.railHistory?.some(r=>r?.id===current.id&&r.generation===current.generation&&r.to===current.to))return null;
+       return g102NearbySeatRow(leg,u,v)
+      }
+      let observedRow=null;
+      paintCabinRow=t=>{
+       const row=seatRow(t),number=row?.number??null;
+       rowButton.hidden=rowStatus.hidden=number===null;
+       rowButton.disabled=number===null;
+       if(observedRow!==number){rowStatus.textContent='';observedRow=number}
+      };
+      paintCabinRow(clock());
      }
      if(line.path.length===2&&seat.passenger){
       leg.cabinJourneyNeighbor=seat.passenger;
@@ -977,7 +1005,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
-   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
+   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);paintCabinRow?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;
