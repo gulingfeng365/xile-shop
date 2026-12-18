@@ -17,3 +17,28 @@
 #exp-phone-dialog::backdrop{background:#142b268c}
 #exp-phone-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px}
 #exp-phone-frame{border:0;width:100%;height:100%;background:#122923}
+#exp-weather-mount{position:absolute;top:calc(var(--top) + 164px);left:var(--left);right:var(--right);z-index:3;pointer-events:auto}
+#exp-weather-mount .exp-weather{margin:0;padding:.42rem .58rem;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .55rem;background:rgba(10,33,31,.82);border-color:#ffffff3b;border-radius:13px;box-shadow:0 4px 18px #102c2966}
+#exp-weather-mount .exp-weather-readout strong{font-size:.78rem}
+#exp-weather-mount .exp-weather-readout small,#exp-weather-mount .exp-weather-note{font-size:.68rem}
+#exp-weather-mount .exp-weather-settings{gap:.1rem .4rem}
+#exp-weather-mount .exp-weather-mode,#exp-weather-mount .exp-weather-fx{font-size:.7rem;min-height:32px}
+#exp-weather-mount .exp-weather select{min-height:32px;padding:.2rem .3rem;font-size:.72rem}
+#exp-weather-mount .exp-weather-fx input{inline-size:.95rem;block-size:.95rem}
+#exp-weather-mount .exp-weather-note{display:none}
+@media(max-width:540px){#exp-weather-mount{top:calc(var(--top) + 158px)}#exp-weather-mount .exp-weather{grid-template-columns:minmax(0,1fr)}#exp-weather-mount .exp-weather-settings{justify-content:flex-start}}
+#interior-view{position:fixed;inset:0;z-index:12;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;background:#1b2d2b;color:#fff;font-size:14px;--top:max(14px,env(safe-area-inset-top));--bottom:max(20px,env(safe-area-inset-bottom));--left:max(16px,env(safe-area-inset-left));--right:max(16px,env(safe-area-inset-right))}
+#interior-world,#interior-hud{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#interior-hud{pointer-events:none}
+#interior-top{position:absolute;top:var(--top);left:var(--left);right:var(--right);display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+#interior-top span,#interior-hint,#interior-talk{color:#fff;background:rgba(10,33,31,.82);box-shadow:inset 0 0 0 1px #ffffff3b;border-radius:22px}
+#interior-top span,#interior-hint{padding:9px 14px}
+#interior-exit,#interior-talk{pointer-events:auto;min-height:44px;font-size:13px}
+#interior-talk{position:absolute;right:var(--right);top:calc(var(--top) + 62px);z-index:2}
+#interior-hint{position:absolute;left:50%;bottom:calc(var(--bottom) + 28px);transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;white-space:nowrap;font-size:12px}
+#interior-stick{position:absolute;left:var(--left);bottom:var(--bottom);width:clamp(112px,32vw,141px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#18322f66;border:2px solid #fff9;touch-action:none;pointer-events:auto}
+#interior-stick-thumb{width:38%;aspect-ratio:1;border-radius:50%;background:#fffdf6d4;box-shadow:0 1px 10px #102c2966;pointer-events:none}
+@media(max-width:540px){#interior-hint{white-space:normal;width:calc(100% - 32px);padding:8px 10px}#interior-top span{font-size:12px;padding:8px 10px}}
+
+.npc-interaction-hud{position:absolute;z-index:5;left:50%;bottom:calc(var(--bottom) + 8px);transform:translateX(-50%);width:min(31rem,calc(100% - 2rem));padding:.75rem .85rem;color:#173f34;background:rgba(255,253,247,.96);border:1px solid #8fac91;border-radius:1rem;box-shadow:0 8px 30px #0d2a2480;pointer-events:auto;user-select:text}
+.npc-interaction-hud header{display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start}.npc-interaction-hud h2{margin:0;font-size:1rem}.npc-hud-kicker{margin:0;color:#5b7660;font-size:.7rem;font-weight:750}.npc-interaction-hud header button{min-height:32px;width:32px;padding:0;background:#ecf3e8;color:#173f34}.npc-hud-reply{margin:.45rem 0;padding:.45rem .55rem;min-height:2.2rem;background:#eff6eb;border-radius:.55rem;font-size:.86rem}.npc-hud-stats{display:flex;flex-wrap:wrap;gap:.3rem;font-size:.72rem;color:#40604b}.npc-hud-stats span{padding:.22rem .4rem;background:#f2f5ec;border-radius:.4rem}.npc-hud-quest{display:flex;justify-content:space-between;gap:.5rem;align-items:center;margin:.45rem 0;padding:.35rem .45rem;background:#fbf1dc;border-radius:.45rem;font-size:.73rem}.npc-hud-quest button,.npc-hud-prompts button,.npc-interaction-hud form button{min-height:32px;padding:.25rem .5rem;border-radius:.45rem;font-size:.72rem;background:#254f3d;color:#fff}.npc-hud-prompts{display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0}.npc-hud-prompts button{background:#f4f7ee;color:#254f3d;border:1px solid #9caf98}.npc-interaction-hud form{display:flex;gap:.35rem}.npc-interaction-hud input{min-width:0;flex:1;border:1px solid #b8c7b2;border-radius:.45rem;padding:.4rem;font:inherit;font-size:.8rem}@media(max-width:540px){.npc-interaction-hud{bottom:calc(var(--bottom) + 6px);width:calc(100% - 1rem)}}

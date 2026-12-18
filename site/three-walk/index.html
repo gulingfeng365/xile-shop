@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>银杏路 · 喜乐街区</title>
 <link rel="stylesheet" href="./walk.css?v=v31-topbar">
+<link rel="stylesheet" href="/explore-weather.css?v=1">
 <script defer src="./explore-stick.js"></script>
 
 <script defer src="/world-handoff.js?v=m39"></script>
+<script defer src="/world-time.js?v=1"></script>
+<script defer src="/explore-weather.js?v=1"></script>
+<script defer src="/world-state.js?v=m47"></script>
+<script defer src="/npc-interaction.js?v=m47"></script>
+<script defer src="/npc-interaction-hud.js?v=m47"></script>
+<script defer src="/world-state-bridge.js?v=m47"></script>
 <script defer src="/street-return.js?v=m40"></script>
 <script defer src="./walk.js?v=m45"></script>
 <script defer src="/explore-phone.js?v=merge36"></script>
@@ -20,7 +27,7 @@
  <a class="back" href="/">← 街区地图</a> · <a class="back" id="legacy-link" href="/explore-legacy">全图兼容漫游</a>
  <p class="caption">喜乐街区　/　三维街景</p>
  <h1>银杏路</h1>
- <p class="lead">点「路线」或按 M 键，可步行去超市、银行、邮局、电信营业厅、文学档案馆和市民服务处。走到门前，面向正门就能进入。</p>
+ <p class="lead">点「路线」或按 M 键，可步行探索银杏路与银杏南路住宅街。走到任意建筑门前，面向正门就能进入，并可与室内街坊持续交流。</p>
  <svg viewBox="0 0 340 220" role="img" aria-label="街口向北，两侧依次为左侧邮局、右侧电信厅，左前方超市、右前方银行，前方到晴水街口和松影街口。">
  <defs><pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" fill="none" stroke="#cbd5c6" stroke-width=".65"/></pattern></defs>
  <rect width="340" height="220" fill="#e5ebdb"/><rect width="340" height="220" fill="url(#grid)"/>
@@ -45,6 +52,7 @@
   <div id="exp-drive-info" hidden><span id="exp-drive-speed"></span><span id="exp-drive-note"></span></div>
   <div id="buttons"><button id="exp-drive-view" type="button" hidden>车头视角</button><button id="exp-drive-brake" type="button" hidden>刹车</button><button id="look-lock" type="button" hidden>锁定鼠标</button><button id="level">回正</button><button id="reset">回街口</button></div>
   <div id="tips">左侧摇杆移动，拖动画面转头<br>电脑可用 WASD 和方向键</div>
+  <div id="exp-weather-mount"></div>
   <a id="door" hidden></a>
   <div id="edge" role="status"></div>
  </div>
@@ -52,6 +60,15 @@
   <header><strong id="exp-phone-dialog-title">随身手机</strong><button type="button" id="exp-phone-close">返回街景</button></header>
   <iframe id="exp-phone-frame" title="游戏里的随身手机" allow="microphone"></iframe>
  </dialog>
+ <section id="interior-view" hidden aria-label="建筑室内">
+  <canvas id="interior-world" aria-label="建筑室内三维空间"></canvas>
+  <div id="interior-hud">
+   <div id="interior-top"><button id="interior-exit" type="button">← 返回街景</button><span id="interior-title">室内</span></div>
+   <button id="interior-talk" type="button" hidden>与接待人员交谈</button>
+   <div id="interior-stick" role="group" aria-label="室内移动摇杆"><div id="interior-stick-thumb"></div></div>
+   <div id="interior-hint" role="status"></div>
+  </div>
+ </section>
 </section>
 </body>
 </html>

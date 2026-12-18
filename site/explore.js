@@ -1354,9 +1354,16 @@
   const isTyping = e => e.target instanceof Element && !!e.target.closest('input,textarea,select,[contenteditable="true"]');
   let goingInside=false;
   const arenaShopHelp=document.querySelector("#exp-arena-shop-help");
+  const markBuildingVisited=b=>{
+    const buildingId=b?.lotId||b?.id||b?.url;
+    if(buildingId)window.dispatchEvent(new CustomEvent('xile:building-entered',{detail:{buildingId,place:b}}));
+  };
   async function navigate(b){
     if(!b?.url?.startsWith('/')||b.url.startsWith('//'))return;
-    if(b.url!=='/shop?zone=arena#shop'){window.XileStreetReturn?.save(b.url,camera);window.location.assign(b.url);return;}
+    if(b.url!=='/shop?zone=arena#shop'){
+      markBuildingVisited(b);
+      window.XileStreetReturn?.save(b.url,camera);window.location.assign(b.url);return;
+    }
     if(goingInside||camera.z<world.arenaEdge)return;
     goingInside=true;
     try{
@@ -1364,6 +1371,7 @@
       const result=await resp.json();
       if(resp.status===401&&arenaShopHelp)arenaShopHelp.hidden=false;
       if(!resp.ok)throw Error(result.error||'目前不能进入分店。');
+      markBuildingVisited(b);
       sessionStorage.setItem('xile-arena-store-visit',result.token);
       window.XileStreetReturn?.save(b.url,camera);
       window.location.assign('/shop?zone=arena&mode=in-store#shop');
