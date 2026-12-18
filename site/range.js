@@ -83,6 +83,24 @@
   const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
   const gear=get('equipment'), gearWrap=get('equipment-wrap'), practice=get('stock'), warmGlow=get('warm-glow');
   const round=window.XilePracticeRounds;
+  const fieldHost=get('field-preview');
+  let fieldPreview,fieldEpoch=0;
+  function clearFieldPreview(){
+   fieldEpoch++;
+   fieldPreview?.setOwned([]);
+   if(fieldHost)fieldHost.hidden=true
+  }
+  async function offerFieldPreview(owned,epoch){
+   if(!fieldHost||fieldEpoch!==epoch||document.hidden)return;
+   if(!owned.includes('range-glow-launcher')){clearFieldPreview();return}
+   try{
+    const m=await import('/range-field-cue-preview.js?v=field-preview1');
+    if(fieldEpoch!==epoch||document.hidden)return;
+    fieldPreview??=m.bindRangeFieldPreview({host:fieldHost,choice:get('field-variant'),canvas:get('field-canvas'),
+     button:get('field-play'),status:get('field-status'),readOwned:()=>round.ownedGear()});
+    fieldPreview?.setOwned(owned)
+   }catch{if(fieldEpoch===epoch)clearFieldPreview()}
+  }
   const paid=()=>round.isGear(gear.value);
   const stock=round.makeStock(paintStock);
   const patterns = [[0,4,8],[1,3,7],[2,4,6],[0,5,7]];
@@ -117,14 +135,16 @@
   }
   async function loadGear(){
     if(pending||unconfirmed||typeof fetch!=='function')return;
+    const epoch=++fieldEpoch;
     try{
-      const owned=await round.ownedGear();if(pending||unconfirmed)return;
+      const owned=await round.ownedGear();if(epoch!==fieldEpoch||pending||unconfirmed||document.hidden)return;
       const last=gear.value;
       for(const opt of [...gear.options].slice(1))opt.remove();
       for(const id of owned){const opt=document.createElement('option');opt.value=id;opt.textContent=round.gearNames[id];gear.append(opt);}
       gear.value=owned.includes(last)?last:'';gearWrap.hidden=!owned.length;
       arena.dataset.equipped=gear.value;paintStock();
-    }catch{}
+      void offerFieldPreview(owned,epoch);
+    }catch{if(fieldEpoch===epoch)clearFieldPreview()}
   }
   function focusAt(index, focus = true) {
     position = index;
@@ -269,5 +289,10 @@
   start(false);
   paintStock();stock.watch();loadGear();
   addEventListener('pageshow',event=>{if(event.persisted)loadGear();});
+  addEventListener('pagehide',clearFieldPreview);
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)clearFieldPreview();
+   else if(fieldHost)loadGear()
+  });
   game.hidden = false;
 })();

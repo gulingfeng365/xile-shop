@@ -8,7 +8,7 @@
   <title>星光靶场｜喜乐街区</title>
   <link rel="stylesheet" href="/range.css?v=practice-rounds1">
   <script defer src="/game-respawn.js?v=1"></script>
-  <script defer src="/range.js?v=practice-rounds1"></script>
+  <script defer src="/range.js?v=field-preview1"></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="range-page">
 <header class="xile-nav">
@@ -84,6 +84,15 @@
       </div>
     </div>
     <p id="range-status" class="range-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <details id="range-field-preview" class="range-field-preview" hidden>
+      <summary>流光装饰图鉴（仅预览）</summary>
+      <p>本面板只显示游戏图形，不会发射、扣除物品、记分或改变世界状态。</p>
+      <label for="range-field-variant">图形样式</label>
+      <select id="range-field-variant"></select>
+      <button type="button" id="range-field-play">播放图形预览</button>
+      <canvas id="range-field-canvas" width="240" height="100" aria-label="装饰图形预览"></canvas>
+      <p id="range-field-status" role="status" aria-live="polite"></p>
+    </details>
   </section>
   <aside class="range-foot" aria-label="游戏说明与街区入口">
     <p><strong>只在游戏内。</strong> 这里使用虚构光球和几何靶，无真实武器。防护试练中失手会消耗护盾，出局立即回家。免费光球不扣库存；使用已购装备时只扣已购训练弹，不直接扣钱包余额。本局得分不兑换货币。</p>
