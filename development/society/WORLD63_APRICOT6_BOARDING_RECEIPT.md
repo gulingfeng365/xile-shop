@@ -37,3 +37,12 @@ The proof cursor can legitimately advance between initial issuance and seat acti
 ```sh
 CITY_NATIONAL=1 node --test development/society/world63-apricot6-activate-seat.test.mjs
 ```
+
+## Paired receipt and original seat (preferred future wire, still off)
+The motion owner can use `completeApricot6Boarding` to eliminate the two-write gap described above. After the shared existing trusted-foot/right-door logic, one cursor/identity-fenced INSERT requests the seat inside the same SQLite write. A trigger creates only the matching seat, with an explicit cyclic deferred FK from the commit-tagged receipt requiring that seat at commit. In particular, checkable output is sent only after finishing an INSERT without RETURNING and then reading both records; SQLite can yield a RETURNING row before deferred FK validation. With required foreign-key enforcement enabled the missing-trigger case fails without either record. A failed seat insertion also rolls back the first receipt and can retry if the true current cursor still qualifies. The old split writer remains historical tooling, not a supported path for the real activation.
+
+There is no first-trip version rewrite, fare/action or Player/Worker route. Nothing installs the isolation-only DDL. The trusted player movement and live door producers and authorized arrival/seat completion must precede any release, and an actual D1 build must verify foreign-key enforcement and trigger behavior before opening. The active seat derived here does not itself move a player or grant a destination.
+
+```sh
+CITY_NATIONAL=1 node --test development/society/world63-apricot6-atomic-boarding.test.mjs
+```

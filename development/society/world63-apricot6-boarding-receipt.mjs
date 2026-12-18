@@ -27,7 +27,7 @@ const eligible=`COALESCE(json_type(e.body,'$.incident'),'null')='null' AND
  COALESCE(json_type(e.body,'$.ride'),'null')='null' AND COALESCE(json_type(e.body,'$.tram'),'null')='null' AND
  COALESCE(json_type(e.body,'$.flight'),'null')='null' AND COALESCE(json_type(e.body,'$.railJourney'),'null')='null' AND
  COALESCE(json_type(e.body,'$.metro2Journey'),'null')='null' AND COALESCE(json_type(e.body,'$.busJourney'),'null')='null'`;
-const present=(row,replay)=>({ok:true,receiptId:row.receipt_id,replay,clockEpoch:row.clock_epoch,
+const present=(row,replay,atomic)=>({ok:true,receiptId:row.receipt_id,replay,...(atomic?{originalSeat:true}:{}),clockEpoch:row.clock_epoch,
  boardedWorldMs:row.boarded_world_ms,boardedMotionMs:row.boarded_motion_ms,
  route:row.route_key,vehicleId:row.vehicle_id,cycle:row.cycle,from:row.from_stop,to:row.to_stop,
  arrivalMotionMs:row.arrival_motion_ms,fare:0});
@@ -39,8 +39,15 @@ const footprintOK=(f,p)=>f&&f.uid===p.uid&&f.cid===p.cid&&f.generation===p.gener
 // supplies the trusted free-policy and compiled route. Never mount this in
 // R134 without its own authoritative live platform/foot producer. The read
 // callback is a primary motion-owner capability, not a JSON request payload.
-export async function issueApricot6Boarding(db,actor,proofId,{freePilotApproved=false,route,topologyVersion,
- world,readAuthoritativePlatformFrame}={}){
+// Separate first-receipt function is retained only to isolate the older
+// contract in tests. A future production wire must use the paired writer.
+export const issueApricot6Boarding=(db,actor,proofId,options)=>issue(db,actor,proofId,options,false);
+export async function completeApricot6Boarding(db,actor,proofId,options){
+ try{return await issue(db,actor,proofId,options,true)}
+ catch{return bad('boarding-transaction-failed')}
+}
+async function issue(db,actor,proofId,{freePilotApproved=false,route,topologyVersion,
+ world,readAuthoritativePlatformFrame}={},atomic){
  if(!db?.prepare||freePilotApproved!==true||route?.key!==resumableLine||!id(topologyVersion))
   return bad('pilot-not-open');
  if(!id(actor?.uid)||!id(actor.cid)||!nat(actor.generation)||actor.generation===0||
@@ -49,14 +56,19 @@ export async function issueApricot6Boarding(db,actor,proofId,{freePilotApproved=
  try{clock=admittedWorldClock(actor.clock,{dual:true})}catch{return bad('clock-unavailable')}
  if(clock.paused||clock.protocol!==dualPhaseV1)return bad('clock-unavailable');
  const bind=[actor.uid,actor.cid,actor.generation,actor.worldEpoch];
+ const ownActiveSeat=atomic?` AND r.atomic_seat_id=r.receipt_id AND r.arrival_motion_ms>?8
+  AND EXISTS(SELECT 1 FROM world63_apricot6_active_seats s WHERE s.receipt_id=r.receipt_id AND
+   s.uid=r.uid AND s.cid=r.cid AND s.generation=r.generation AND s.world_epoch=r.world_epoch AND
+   s.topology_version=r.topology_version AND s.service_cycle=r.cycle AND s.vehicle_id=r.vehicle_id AND
+   s.assigned_motion_ms=r.boarded_motion_ms AND s.revoked_motion_ms IS NULL)`:'';
  const recorded=()=>db.prepare(`SELECT r.* FROM world63_apricot6_boarding_receipts r
   JOIN society_world w ON w.singleton=1 JOIN society_entities e ON e.entity_id=r.uid AND e.kind='people'
   WHERE ${current} AND r.uid=?1 AND r.cid=?2 AND r.generation=?3 AND r.world_epoch=?4
    AND r.proof_id=?5 AND r.topology_version=?6 AND r.clock_epoch=?7
-   AND r.boarded_motion_ms<=?8 AND r.boarded_world_ms<=?9 AND r.clock_revision<=?10`)
+   AND r.boarded_motion_ms<=?8 AND r.boarded_world_ms<=?9 AND r.clock_revision<=?10${ownActiveSeat}`)
   .bind(...bind,proofId,topologyVersion,clock.protocol,clock.motionMs,clock.worldMs,clock.revision).first();
  const old=await recorded();
- if(old)return present(old,true);
+ if(old)return present(old,true,atomic);
  if(!world?.at||typeof readAuthoritativePlatformFrame!=='function')return bad('platform-authority-unavailable');
  const p=await db.prepare(`SELECT p.* FROM world63_apricot6_boarding_feet p
   JOIN society_world w ON w.singleton=1 JOIN society_entities e ON e.entity_id=p.uid AND e.kind='people'
@@ -84,11 +96,12 @@ export async function issueApricot6Boarding(db,actor,proofId,{freePilotApproved=
  // One statement is both the durable event and the consumed unique proof.
  // Fence the exact cursor and current role again after asynchronous geometry
  // and the platform owner; no prior SELECT is treated as a write grant.
- const row=await db.prepare(`INSERT INTO world63_apricot6_boarding_receipts(
+ const newReceiptId=crypto.randomUUID();
+ const write=db.prepare(`INSERT INTO world63_apricot6_boarding_receipts(
   receipt_id,proof_id,uid,cid,generation,world_epoch,topology_version,clock_epoch,clock_revision,
-  route_key,vehicle_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,foot_revision,arrival_motion_ms,fare)
+  route_key,vehicle_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,foot_revision,arrival_motion_ms,fare${atomic?',atomic_seat_id':''})
   SELECT ?11,p.proof_id,p.uid,p.cid,p.generation,p.world_epoch,p.topology_version,?12,p.clock_revision,
-   ?13,?13,?14,?15,?16,p.world_ms,p.motion_ms,p.foot_revision,?17,0
+   ?13,?13,?14,?15,?16,p.world_ms,p.motion_ms,p.foot_revision,?17,0${atomic?',?11':''}
   FROM world63_apricot6_boarding_feet p
   JOIN society_world w ON w.singleton=1 JOIN society_entities e ON e.entity_id=p.uid AND e.kind='people'
   WHERE ${current} AND ${eligible} AND p.uid=?1 AND p.cid=?2 AND p.generation=?3 AND p.world_epoch=?4
@@ -97,10 +110,18 @@ export async function issueApricot6Boarding(db,actor,proofId,{freePilotApproved=
    AND p.x=?18 AND p.y=?19 AND NOT EXISTS (
     SELECT 1 FROM world63_apricot6_boarding_receipts r WHERE r.uid=p.uid AND r.cid=p.cid AND
      r.generation=p.generation AND r.world_epoch=p.world_epoch AND r.arrival_motion_ms>?20)
-  ON CONFLICT DO NOTHING RETURNING *`)
+  ON CONFLICT DO NOTHING${atomic?'':' RETURNING *'}`)
   .bind(...bind,proofId,topologyVersion,clock.revision,p.foot_revision,p.world_ms,p.motion_ms,
-   crypto.randomUUID(),clock.protocol,resumableLine,stamp.cycle,stamp.from,stamp.to,stamp.arrivalPhase,p.x,p.y,clock.motionMs).first();
- if(row)return present(row,false);
+   newReceiptId,clock.protocol,resumableLine,stamp.cycle,stamp.from,stamp.to,stamp.arrivalPhase,p.x,p.y,clock.motionMs);
+ if(atomic){
+  // A SQLite RETURNING row can be yielded before deferred FK validation.
+  // Wait for the write to finish and affirm both records via a clean read.
+  await write.run();
+  const pair=await recorded();
+  return pair?present(pair,pair.receipt_id!==newReceiptId,true):bad('boarding-transaction-failed');
+ }
+ const row=await write.first();
+ if(row)return present(row,false,false);
  const same=await recorded();
- return same?present(same,true):bad('boarding-cursor-changed-or-already-issued');
+ return same?present(same,true,atomic):bad('boarding-cursor-changed-or-already-issued');
 }
