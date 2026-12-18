@@ -5634,7 +5634,7 @@ if(world63OwnerPlay){
   event.preventDefault();event.stopImmediatePropagation();
  },true);
  const locateVehicle=button('定位我的车辆',()=>{
-  finder.close();markRegisteredPickup()
+  finder.close();nextRegisteredRoad=null;markRegisteredPickup()
  });
  locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
