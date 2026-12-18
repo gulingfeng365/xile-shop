@@ -1075,6 +1075,17 @@ function chooseStreetInteraction(){
  $('rides').replaceChildren(talk,view);
  modal.showModal()
 }
+function streetSilverWalkProof(vehicle,leg,scope){
+ if(!world63OwnerPlay||!scope||scope!==society?.visualReturnScope()||!canPlanAtFeet()||document.hidden||
+    society?.live()!==true||society.sessionRejected()||society.roadClockPaused()!==false||
+    society.boardingIssue()||busWait||autoTrip||vehicle?.route!==silverLine.route||
+    leg?.line?.route!==vehicle.route||!silverService.serves(leg))return null;
+ const t=society.trafficTime(),current=Number.isFinite(t)?silverTraffic(vehicle.route,t):null,
+  shown=renderedBuses.get(vehicle.route),station=transportStops.get(leg.from);
+ if(!current?.vehicleId||current.vehicleId!==vehicle.vehicleId||shown?.vehicleId!==current.vehicleId||
+    !station||arrivedAtTransitPlatform(station,'公交')||!transitPlatformPoint(station,'公交'))return null;
+ return station
+}
 function openStreetInspection(v){
  const pausedWorld=(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)===true;
  const model=v.bus?'公交车':catalog[v.shape]?.name||roadModels[v.shape]||'道路车辆';
@@ -1098,9 +1109,19 @@ function openStreetInspection(v){
    here?'已到'+best.leg.from+'站。等这条线的实车停稳开门，地图上才会显示上车按钮。':
     best?'不能在车道上拦车上车。从当前位置走到'+best.leg.from+'站，再等'+best.leg.line.name+'停稳开门。':
      '这是路上行驶的车辆，不是当前可上车的班次。请在「找地点」查看公交班次。';
-  const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{
+  const scope=society?.visualReturnScope();
+  const walkToSilver=!here&&best&&streetSilverWalkProof(v,best.leg,scope);
+  const label=here?'在本站候车':walkToSilver?'步行导航到出发站':best?'导航到可乘站牌':'查看已开公交';
+  const next=button(label,()=>{
    modal.close();
    if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}
+   if(walkToSilver){
+    const current=streetSilverWalkProof(v,best.leg,scope);
+    if(!current||current!==walkToSilver||paused()){
+     tell('未能继续核对这辆车和原站位，尚未开始步行。');return
+    }
+    guideToTransitStop(current,'公交');return
+   }
    if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}
    openTransportDesk()
   });
@@ -1594,6 +1615,7 @@ function draw(t){
    if(body){
     roadBodies.push(body);
     if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
+     vehicleId:v.bus&&v.route==='silver-bus:01'?v.vehicleId:undefined,
      atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})
    }
   };
@@ -5104,6 +5126,12 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  if(!tripApproval.open)tripApproval.showModal();
 }
 tripApproval.addEventListener('close',()=>{refreshTripPlanning=null;regionalBus.planningServices?.(world);campusFederalValidation.planningServices(world)});
+function guideToTransitStop(station,mode=station?.mode??'公交',opts){
+ if(indoor()){tell('请先出站，再从街上导航到出发站。');return false}
+ const point=transitPlatformPoint(station,mode);
+ if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return false}
+ return !!transitGuide?.start(station,mode,point,opts);
+}
 const openTransit=transport({
  streetBus:world63OwnerPlay?silverService:null,
  busPlatform:name=>transitPlatformPoint(transportStops.get(name),'公交'),
@@ -5128,12 +5156,7 @@ const openTransit=transport({
   const key=world.at(x,y).key;
   return stop===(key?'stop'+key:'bus')||stop==='tram-'+key||stop==='metro-'+key
  },
- guideToTransitStop:(station,mode=station?.mode??'公交',opts)=>{
-  if(indoor()){tell('请先出站，再从街上导航到出发站。');return}
-  const point=transitPlatformPoint(station,mode);
-  if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}
-  transitGuide?.start(station,mode,point,opts);
- },
+ guideToTransitStop,
  tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
  metro2:async action=>{
   for(let n=0;n<30;n++){const pending=society.compete({type:'metro2',...action});if(pending)return pending;await new Promise(r=>setTimeout(r,50))}
