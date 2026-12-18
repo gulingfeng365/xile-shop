@@ -30,10 +30,12 @@ const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute(
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
 // Use the clock from the same society response as its exertion record.
 // A missing or rejected packet must not inherit an old/default 50× rate.
-function strideWorldRate(snapshot,clockAccepted){
- if(!clockAccepted)return 0;
- const clock=readPublicClock(snapshot.trafficClock);
- return clock&&clock.worldMs===snapshot.now&&clock.paused===snapshot.paused?clock.rate:0
+function strideClockAnchor(snapshot,clockAccepted){
+ const processedMs=snapshot.now,clock=clockAccepted?readPublicClock(snapshot.trafficClock):null;
+ // A successful read-only GET projects persisted society state without
+ // advancing it. Its processed instant may correctly lag the live clock.
+ return clock&&Number.isSafeInteger(processedMs)&&processedMs>=0&&processedMs<=clock.worldMs&&clock.paused===snapshot.paused
+  ?{worldMs:clock.worldMs,rate:clock.rate}:{worldMs:processedMs,rate:0}
 }
 function strideWorldTime(serverNow,receivedAt,now,rate){
  // The routine society read runs every 30 seconds. If it cannot refresh,
@@ -1062,7 +1064,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
-   effortRate=world63OwnerPlay||world63ReadOnly?strideWorldRate(data,effortClockAccepted):50;
+   effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
    const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);
@@ -1134,7 +1136,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
  const effortDisplay=createEffortDisplay();
- let effortShown=null,haltedEffort=null,effortAck=0,effortRate=0;
+ let effortShown=null,haltedEffort=null,effortAck=0,effortClock=null;
  const strideSync=createStrideSync({now:()=>performance.now(),uuid:()=>crypto.randomUUID(),
   send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy,
   hidden:()=>document.hidden,schedule:setTimeout,wake:flushPending});
@@ -1184,7 +1186,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function exert(running,immediate=false){
   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
   const now=performance.now(),visibleRun=!!running&&!document.hidden;
-  const projected=world63OwnerPlay||world63ReadOnly?strideWorldTime(data.now,last,now,effortRate):data.now+Math.max(0,now-last)*50;
+  const projected=world63OwnerPlay||world63ReadOnly?strideWorldTime(effortClock?.worldMs??data.now,last,now,effortClock?.rate??0):data.now+Math.max(0,now-last)*50;
   const serverRunning=data.me.effort?.running===true;
   if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);
   else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);
