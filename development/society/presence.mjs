@@ -63,7 +63,8 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   livery:Number.isInteger(a.livery)&&a.livery>=0&&a.livery<liveries.length?a.livery:0,
   paint:Number.isInteger(a.paint)&&a.paint>=0&&a.paint<colors.length?a.paint:0,
   angle:Number.isFinite(a.angle)?Math.round((a.angle%(2*Math.PI))*100)/100:0,
-  brake:!!a.brake,working:a.working===true
+  brake:!!a.brake,working:a.working===true,
+  ...(a.reversing===true&&a.style!=='tram'?{reversing:true}:null)
  }:{item,playing:!!item&&a.playing===true};
  if(vehicle&&recordCrossing&&a.driving===true&&detail.style!=='tram'){
   detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle,brake:detail.brake,working:detail.working,livery:detail.livery}
