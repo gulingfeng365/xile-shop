@@ -61,7 +61,7 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter,terminalWaitingSeat,atTerminalWaitingSeat} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
@@ -199,7 +199,8 @@ const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
 let cycleRide=null;
 const near=()=>officialHomeBuild&&officialHomeBuild.room===room&&indoor()
  ?officialHomeBuild.view.near(x,y)
- :Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
+ :Object.keys(local()).find(k=>k===terminalWaitingSeat.id?canUseTerminalWaitingSeat():
+   Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
 function target(){
   if(indoor())return inStore()?'desk':'service';
   if(!world.at(x,y).key)return 'shop';
@@ -413,6 +414,7 @@ function refresh(){
    shopDoorNotice(world.venues.get(k),k,companyList))action.textContent='查看店门告示';
   else if(k&&world63OwnerPlay&&!indoor()&&freightPickupCounter(world,k))action.textContent='查看提车办事点';
   streetInspectionAction(action,k);
+  if(k===terminalWaitingSeat.id&&benchPosture.active(benchScope(),x,y,benchOnFoot()))action.textContent='从候车座起身';
   if(car){
     action.disabled=false;action.textContent='停车下车';
     $('guide').textContent='下车';$('routeMode').textContent='自由驾驶';
@@ -715,6 +717,11 @@ function subway(tile){
    const {x,y}=ordinaryRailGate;
    room.ordinaryRail=[x,y,'02 普铁检票口','选择普通铁路',[x-18,y-12,36,24]];
    locNames.ordinaryRail=room.ordinaryRail[2];guideLines.ordinaryRail='检票乘坐 K102 普通旅客列车。';
+    if(world63OwnerPlay&&metro.mode==='高铁'){
+     const seat=terminalWaitingSeat;
+     room[seat.id]=[seat.x,seat.y,'候车座','坐下候车',seat.box];
+     locNames[seat.id]='候车座';guideLines[seat.id]='走到座椅正面，坐下休息。'
+    }
   }
   room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
   if(world63OwnerPlay&&hasTerminalGuide(metro)){
@@ -913,6 +920,7 @@ function interact(preferStall=false){
   if(k.startsWith('tram-')){openTransit(world.at(x,y).avenue.station,'有轨电车');return}
   if(k==='transfer'&&inMetro()&&showTerminalWayfinding())return;
   if(k==='terminal-access'&&inMetro()){showTerminalAccess();return}
+  if(k===terminalWaitingSeat.id){toggleTerminalWaitingSeat();return}
   if(inMetro()&&k!=='exit'){openTransit(metro,k==='ordinaryRail'?'普通铁路':k==='service'?metro.mode||'地铁':k==='transfer'&&world63OwnerPlay?'地铁':null);return}
   if(k.startsWith('event-')){
     const event=streetEvents.find(e=>'event-'+e.id===k);
@@ -1005,16 +1013,36 @@ $('guide').onclick=()=>{if(car){setCar(false);return}if(path.length||world63Owne
   interact()
 }else plan(target())};
 const benchPosture=streetBenchPosture();
+function terminalWaitingRoom(){
+ return world63OwnerPlay&&inMetro()&&!passage&&floor===1&&metro?.mode==='高铁'&&
+  room?.[terminalWaitingSeat.id]&&/^metro-\d+:1$/.test(roomKey());
+}
+function canUseTerminalWaitingSeat(){
+ return terminalWaitingRoom()&&benchScope()&&!path.length&&!autoTrip&&!busWait&&
+  !jumpHeight(performance.now())&&!armory.held()&&atTerminalWaitingSeat(x,y,(u,v)=>walkable(u,v,1));
+}
+function toggleTerminalWaitingSeat(){
+ if(paused()||!canUseTerminalWaitingSeat())return;
+ const scope=benchScope();
+ if(benchPosture.active(scope,x,y,true)){
+  benchPosture.stand();tell('已从候车座起身。')
+ }else if(benchPosture.sit(terminalWaitingSeat,scope,x,y)){
+  clearInput();tell('已坐下候车。走动会起身，不影响检票。')
+ }
+ refresh()
+}
 function benchScope(){
- return world63OwnerPlay&&mapEntryPainted&&!society?.sessionRejected()&&society?.live()===true
+ const scope=world63OwnerPlay&&mapEntryPainted&&!society?.sessionRejected()&&society?.live()===true
   ?society.visualReturnScope():null;
+ return scope&&terminalWaitingRoom()?scope+'|'+roomKey():scope;
 }
 function benchOnFoot(){
+ if(terminalWaitingRoom())return !!canUseTerminalWaitingSeat();
  return !!world&&!indoor()&&!drawingLandscape&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&
   !silverRide&&!coastRide&&!sports.active()&&!inDetention()&&!society?.street();
 }
 function localBench(){
- if(!benchOnFoot()||!benchScope()||path.length||autoTrip||waypoint?.transit||busWait||jumpHeight(performance.now())||armory.held())return null;
+ if(indoor()||!benchOnFoot()||!benchScope()||path.length||autoTrip||waypoint?.transit||busWait||jumpHeight(performance.now())||armory.held())return null;
  return reachableStreetBench(world,x,y,(a,b,u,v)=>{
   if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));

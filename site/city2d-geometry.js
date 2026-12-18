@@ -65,6 +65,14 @@ export function streetBenchPosture(){
   }
  };
 }
+// The existing aisle-end seat in the east row of the rail waiting hall.
+export const terminalWaitingSeat=Object.freeze({id:'terminal-waiting-seat',x:488,y:360,
+ box:Object.freeze([469,290,39,51])});
+export function atTerminalWaitingSeat(x,y,canStep){
+ const {x:u,y:v}=terminalWaitingSeat;
+ if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x-u)>15||y<v-10||y>v+10)return false;
+ return canStep(x,y)&&canStep(u,v);
+}
 export const terminalAccessCounter=Object.freeze({point:Object.freeze([218,275]),box:Object.freeze([150,225,137,38])});
 const metroFixtures=[[0,300,373,42],[469,300,371,42],terminalAccessCounter.box,[535,225,137,38],[70,185,42,84],[710,185,42,84]];
 const shopFixtures=[...shelves,[60,502,62,22],[722,502,62,22]];
