@@ -909,6 +909,18 @@ body[data-world63-owner-play] .frame[data-map-presentation] > main > #play #stat
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:1.35em;font-size:12px
 }
 body[data-world63-owner-play] .frame[data-map-presentation] > main > #play #action{min-height:44px;padding:4px 8px}
+/* The walking retry button must not resize the portrait playfield. Both
+   states reserve the same two status lines and the same action row. */
+@media (orientation:portrait){
+ body[data-world63-owner-play] .frame[data-map-presentation] > main > #play >
+ :is(.act,.act:has(> #walkingJourney:not([hidden]))){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 44px
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] > main > #play >
+ :is(.act,.act:has(> #walkingJourney:not([hidden]))) > #status{
+  grid-area:1/1/2/-1;line-height:1.35;height:2.7em;min-height:2.7em
+ }
+}
 body[data-world63-owner-play] .frame[data-map-presentation] > #world63TransitDock{
  order:1;margin:0;max-height:36dvh;overflow:auto
 }
