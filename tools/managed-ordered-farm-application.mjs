@@ -1,7 +1,7 @@
 import {hash} from '../development/society/worker.mjs';
 import {outdoorFarmTrial} from '../site/city2d-farm-sites.js';
 import {orderedSeedFixture,paidFixtureSeed,seedFixtureOrigin,seedFixtureSku,seedFixtureSchema} from './isolated-ordered-farm-seed.mjs';
-import {orderedFarmBackpack,orderedFarmBackpackPath} from './isolated-ordered-farm-backpack.mjs';
+import {orderedFarmBackpack,orderedFarmBackpackPath,verifiedOrderedFarmCrop} from './isolated-ordered-farm-backpack.mjs';
 
 export const seedApplicationPath='/api/world/society/ordered-seed';
 const societyPath='/api/world/society';
@@ -67,8 +67,15 @@ export async function enableManagedOrderedFarm(env,worker,read,{database,managed
    const {actor,token}=identity;
    if(url.pathname===orderedFarmBackpackPath)
     return bag(internal(req,orderedFarmBackpackPath,token,args));
-   if(url.pathname!==seedApplicationPath)
-    return url.search?worker.fetch(internal(req,url.pathname+url.search,token,args),env):send(internal(req,url.pathname,token,args));
+   if(url.pathname!==seedApplicationPath){
+    const response=url.search?await worker.fetch(internal(req,url.pathname+url.search,token,args),env):await send(internal(req,url.pathname,token,args));
+    if(url.pathname!==societyPath+'/presence'||!response.ok)return response;
+    const body=await response.json(),crop=body.farmCrop;
+    if(!crop)return response.status===204?new Response(null,{status:204}):json(body,response.status);
+    const complete=crop.site===outdoorFarmTrial.id&&Number.isSafeInteger(crop.worldMs)&&crop.worldMs>=crop.plot?.startedAt&&
+     typeof crop.paused==='boolean'&&await verifiedOrderedFarmCrop(env.XILE_DB,actor,crop.plot);
+    return json({...body,farmCrop:complete?{...crop,source:'managed-paid-sow'}:null},response.status);
+   }
    if(url.search)return json({},400);
    if(req.method==='GET')return json({price:sku.price,order:await paidFixtureSeed(env.XILE_DB,actor)});
    if(args?.op==='buy'){

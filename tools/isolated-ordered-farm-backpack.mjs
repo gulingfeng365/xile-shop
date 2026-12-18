@@ -12,6 +12,24 @@ function detached(env){
  return env?.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated'&&env.SEED_ORDER_FIXTURE==='memory-v1';
 }
 
+// The exact detached order, matching successful sow and consumed marker
+// are checked by both the action UI and the read-only scene projection.
+export async function verifiedOrderedFarmCrop(db,actor,plot){
+ if(!safe(plot?.startedAt)||!safe(plot?.readyAt)||plot.readyAt-plot.startedAt!==farmTrialConfig.cropMs)return false;
+ return Boolean(await db.prepare(`SELECT 1 verified FROM fixture_farm_seed_use u
+   JOIN society_receipts r ON r.actor=u.actor AND r.request_id=u.request_id AND r.delta=0
+   JOIN orders o ON o.id=u.order_id AND o.user_id=u.actor
+   JOIN order_items i ON i.order_id=o.id AND i.product_id=? AND i.quantity=1
+   JOIN wallet_ledger w ON w.user_id=u.actor AND w.reference_id=o.id AND w.kind='purchase' AND w.amount=-o.total
+   WHERE u.actor=? AND u.site=? AND u.verified=1 AND r.world_ms=?
+    AND o.total=? AND i.unit_price=o.total AND i.subtotal=o.total
+    AND (SELECT COUNT(*) FROM order_items WHERE order_id=o.id)=1
+    AND json_extract(CASE WHEN json_valid(r.command) THEN r.command ELSE '{}' END,'$.type')='farmTrial'
+    AND json_extract(CASE WHEN json_valid(r.command) THEN r.command ELSE '{}' END,'$.op')='sow'
+    AND json_extract(CASE WHEN json_valid(r.command) THEN r.command ELSE '{}' END,'$.site')=?
+   LIMIT 1`).bind(seedFixtureSku.id,actor,field,plot.startedAt,seedFixtureSku.price,field).first());
+}
+
 export function orderedFarmBackpack(env,worker){
  if(!detached(env))throw Error('detached farm backpack required');
  const send=orderedSeedFixture(env,worker),db=env.XILE_DB;
@@ -35,21 +53,7 @@ export function orderedFarmBackpack(env,worker){
   if(preview!==true||farmTrial?.plotSite!==field||!safe(now)||typeof paused!=='boolean'||!safe(plot?.startedAt)||
      !safe(plot?.readyAt)||plot.readyAt-plot.startedAt!==farmTrialConfig.cropMs||now<plot.startedAt)
    return reject(409,'crop-unverified');
-  // Require the original accepted zero-delta sow receipt, the same consumed
-  // order, and the actual paid checkout from this detached actor and SKU.
-  const proof=await db.prepare(`SELECT 1 verified FROM fixture_farm_seed_use u
-   JOIN society_receipts r ON r.actor=u.actor AND r.request_id=u.request_id AND r.delta=0
-   JOIN orders o ON o.id=u.order_id AND o.user_id=u.actor
-   JOIN order_items i ON i.order_id=o.id AND i.product_id=? AND i.quantity=1
-   JOIN wallet_ledger w ON w.user_id=u.actor AND w.reference_id=o.id AND w.kind='purchase' AND w.amount=-o.total
-   WHERE u.actor=? AND u.site=? AND u.verified=1 AND r.world_ms=?
-    AND o.total=? AND i.unit_price=o.total AND i.subtotal=o.total
-    AND (SELECT COUNT(*) FROM order_items WHERE order_id=o.id)=1
-    AND json_extract(CASE WHEN json_valid(r.command) THEN r.command ELSE '{}' END,'$.type')='farmTrial'
-    AND json_extract(CASE WHEN json_valid(r.command) THEN r.command ELSE '{}' END,'$.op')='sow'
-    AND json_extract(CASE WHEN json_valid(r.command) THEN r.command ELSE '{}' END,'$.site')=?
-   LIMIT 1`).bind(seedFixtureSku.id,actor,field,plot.startedAt,seedFixtureSku.price,field).first();
-  if(!proof)return reject(409,'crop-unverified');
+  if(!await verifiedOrderedFarmCrop(db,actor,plot))return reject(409,'crop-unverified');
   // A paused projection reports the persisted simulation head. Read the
   // held authoritative clock to avoid visually rolling the crop back.
   let observed=now;

@@ -5,6 +5,7 @@ import {sandbox,guest} from '../development/society/preview.mjs';
 import worker from '../development/society/worker.mjs';
 import {outdoorFarmTrial as field} from '../site/city2d-farm-sites.js';
 import {national} from '../site/city2d-grid.js';
+import {farmCropStage,drawFarmCrop} from '../site/city2d-farm-visual.js';
 import {mountManagedSeedFarm} from '../site/city2d-ordered-farm-preview.js';
 import {enableManagedOrderedFarm,seedApplicationPath as seed} from './managed-ordered-farm-application.mjs';
 
@@ -60,7 +61,33 @@ const node=()=>({
  assert.equal((await response(a,seed)).order,null);
  assert.match(panel.children[0].textContent,/生长进度：0%/);
  assert.equal(wallet(),109);
- now=720000;await place(a,field.x);
+ const showStage=sample=>{
+  const stage=farmCropStage(sample),rows=[];
+  const ctx={save(){},restore(){},translate(){},scale(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},
+   stroke(){},ellipse(){},fill(){},fillText(value){rows.push(value)}};
+  drawFarmCrop(ctx,stage,field);
+  return [stage,...rows];
+ };
+ const first=(await place(a,field.x)).farmCrop;
+ assert.equal(first.source,'managed-paid-sow');
+ assert.deepEqual(showStage(first),['sprout','刚出苗']);
+ assert.equal((await place(b,field.x)).farmCrop,null,'another actor sees no crop for this field');
+ // Do not buy/sow again. Deliberately remove the proof link from this same
+ // detached order by using the wrong site for one server read.
+ env.db.prepare('UPDATE fixture_farm_seed_use SET site=? WHERE order_id=?').run('not-this-field',own.order);
+ assert.equal((await place(a,field.x)).farmCrop,null);
+ env.db.prepare('UPDATE fixture_farm_seed_use SET site=? WHERE order_id=?').run(field.id,own.order);
+ now=240000;
+ const middle=(await place(a,field.x)).farmCrop;
+ assert.deepEqual(showStage(middle),['green','生长中']);
+ assert.equal(middle.plot.startedAt,first.plot.startedAt);
+ assert.ok(!(await place(a,field.maxX+721)).farmCrop);
+ now=720000;
+ const ripe=(await place(a,field.x)).farmCrop;
+ assert.deepEqual(showStage(ripe),['ripe','小麦已熟']);
+ assert.equal(ripe.plot.startedAt,first.plot.startedAt);
+ const preHarvest=await response(a,soc);
+ assert.ok(!preHarvest.me.bag[10],'drawing maturity is not a harvest transfer');
  await open();assert.ok(button(panel,'收获'));
  await button(panel,'收获').onclick();
  assert.match(panel.children[0].textContent,/已收获/);
