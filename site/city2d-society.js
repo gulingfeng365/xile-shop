@@ -385,7 +385,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     else{
      const {service}=quoteCar(car.model),minimum=usedValue(car,data.now);
      if(insurance)action(intro,'续保一年 '+yuan(car.invoice.insurance),'insureCar',{plate:car.plate});
-     action(intro,'保养 '+yuan(service),'serviceCar',{plate:car.plate,price:service},car.condition===100);
+     if((world63OwnerPlay||world63ReadOnly)&&!specialPermit(car.model)&&parseFleetPlate(car.plate)?.city===car.city){
+      const workshop=firms[car.city*12+7],validCondition=Number.isFinite(car.condition)&&car.condition>=0&&car.condition<=100;
+      let blocked='';
+      if(!validCondition)blocked='车况未核实';
+      else if(car.condition===100)blocked='当前无需保养';
+      else if(!workshop||workshop.city!==car.city||workshop.sector!==7||
+       typeof workshop.open!=='boolean'||!Number.isSafeInteger(workshop.stock)||workshop.stock<0||
+       !Number.isSafeInteger(service)||service<=0)blocked='本市养护与报价状态未核实';
+      else if(workshop.sealed||!workshop.open)blocked='本市养护单位暂停营业';
+      else if(workshop.stock===0)blocked='本市养护物资暂缺';
+      else if(data.paused)blocked='世界已暂停，暂不可办理';
+      action(intro,blocked||'保养 · '+service.toLocaleString('zh-CN')+' 联邦币',
+       'serviceCar',{plate:car.plate,price:service},!!blocked);
+     }else action(intro,'保养 '+yuan(service),'serviceCar',{plate:car.plate,price:service},car.condition===100);
      if(offer===car.plate){
       action(intro,'确认转让 '+yuan(minimum),'sellCar',{plate:car.plate,minimum});
       button(intro,'取消',()=>{offer=null;render()})
