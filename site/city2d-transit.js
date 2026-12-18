@@ -722,7 +722,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   // Keep the walking map, pocket, phone and normal action sheet interactive.
   finderBack(null);
   if(dialog.open)dialog.close();
-  const restore=passenger(leg);
+  const restore=passenger(leg,{metroCabinView:!!metroRide});
   if(!railRide)dock.classList.add('journey');
   if(national&&line.mode==='航空'){
    flightHud=add(world,'div','');flightHud.id='flightHud';
@@ -783,6 +783,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    // Move the same button so its focus order matches the on-screen order.
    if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
    restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
+  }else if(metroRide&&restore.turnCabin){
+   const view=btn(panel,'转动车厢视角 · '+restore.cabinYaw()+'°',()=>{
+    if(restore.turnCabin(1))view.textContent='转动车厢视角 · '+restore.cabinYaw()+'°'
+   });
+   view.dataset.metroCabinTurn='';
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'

@@ -1,7 +1,7 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Gate,metro2Link,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -4221,12 +4221,13 @@ function button(label,action){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b
 }
 function transportTime(){return society?.tradeSnapshot()?society.sceneTime()/50:performance.now()}
-function boardPassenger(leg){
+function boardPassenger(leg,{metroCabinView=false}={}){
  if(car)setCar(false,0,true);
  stop();clearInput();closePerspective();
  const {line}=leg;
  const tramDeparture=world63OwnerPlay&&line.mode==='有轨电车'?[x,y]:null;
  const hasWindow=isG102CabinLeg(leg);
+ const physicalMetroCabin=metroCabinView&&line.mode==='地铁'&&line.name===metro2Name&&metro2Link(leg.from,leg.to);
  let windowSide=0,windowBack,cabinYaw=0;
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
@@ -4245,10 +4246,10 @@ function boardPassenger(leg){
  passage=leave;leave.leg=leg;
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
- if(hasWindow&&world63OwnerPlay){
+ if((hasWindow||physicalMetroCabin)&&world63OwnerPlay){
   leave.cabinYaw=()=>cabinYaw;
   leave.turnCabin=step=>{
-   if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;
+   if(passage!==leave||(!physicalMetroCabin&&!trainRide)||canvas.dataset.cabin!==line.mode||windowSide||paused())return false;
    cabinYaw=nextG102CabinYaw(cabinYaw,step);lastPaint='';
    return true
   };
