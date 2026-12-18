@@ -4477,6 +4477,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  setMarker:setWaypoint,
  clearMarker:marker=>{if(waypoint===marker){setWaypoint(null);refresh()}},
  publish:update=>{
+  journeyHud.toggleAttribute('data-walk-layout',update?.mode==='步行'&&['walking','waiting','blocked'].includes(update.state));
   journeyHud.hidden=!update;
   if(!update){retryJourney.hidden=true;return}
   const {station,state,mode}=update;
