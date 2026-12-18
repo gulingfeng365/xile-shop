@@ -282,6 +282,10 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
  const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
+ const surveyed=cityCrew(p),rosterMatch=n?.index===p.index&&n?.id===p.id;
+ // A mapped schedule isn't a verified staff assignment if the current
+ // roster hasn't loaded or this slot now resolves to a different resident.
+ if(surveyed&&k<=1&&!rosterMatch)return;
  const inactive=f&&(!f.open||f.sealed);
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
  const stop=stage=>{
@@ -293,8 +297,8 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const from=stop(k),to=stop(k+1);
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
  const activity=activityAt(p,k,n,inactive,cover,note,now);
- const west=cityCrew(p)?westernCorridor.get(p.index):null;
- const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
+ const west=surveyed?westernCorridor.get(p.index):null;
+ const rostered=surveyed&&!inactive&&!cover&&rosterMatch;
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
  const dinnerWalk=!!west||p.index===28;
  const homeWalk=p.index!==51;
