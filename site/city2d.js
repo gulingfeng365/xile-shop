@@ -2732,7 +2732,7 @@ function greet(p){
   modal.showModal()
 }
 // A long press disambiguates overlapping roofs without flattening the skyline.
-let parcelPress,pickingDestination=false;
+let parcelPress,pickingDestination=false,mapPickSearch=null;
 canvas.addEventListener('pointerdown',e=>{
  if(silverRide||coastRide)return;
  parcelPress=!pickingDestination&&e.isPrimary&&e.button===0&&!indoor()&&!car&&!cab&&!paused()?
@@ -2781,7 +2781,7 @@ canvas.onclick=e=>{
     tell(groundOnly?'这个地面点不能步行到达。请另点街道、广场或岸边；不会自动移到附近。':'这附近暂时找不到可步行的落点，请选择岸边或街道。');return
    }
    pickingDestination=false;
-   openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve});return
+   openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve,mapPick:true});return
   }
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
   let person,closest=Infinity;
@@ -5487,19 +5487,57 @@ function installDestinationSearch(){
   }
   selectFormalDestination(live.name,live.point)
  };
+ let shownMatches=[],resultPointer=null,resultRelease=null;
+ function finishResultPress(){
+  if(resultRelease!==null)clearTimeout(resultRelease);
+  resultRelease=null;
+  if(resultPointer===null&&$('travel').open)paintMatches()
+ }
+ list.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest?.('button[data-destination]'))return;
+  if(resultRelease!==null){clearTimeout(resultRelease);resultRelease=null}
+  resultPointer=e.pointerId
+ });
+ for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{
+  if(resultPointer!==e.pointerId)return;
+  resultPointer=null;
+  if(type==='pointercancel')finishResultPress();
+  else resultRelease=setTimeout(finishResultPress,350)
+ },true);
+ list.addEventListener('click',finishResultPress);
+ $('travel').addEventListener('close',()=>{
+  resultPointer=null;
+  if(resultRelease!==null)clearTimeout(resultRelease);
+  resultRelease=null
+ });
+ function paintMatches(){
+  // A refresh may rebuild catalogue objects without changing the visible rows.
+  if(matched.length===shownMatches.length&&matched.every((v,i)=>{
+   const row=shownMatches[i];return v.key===row.key&&v.name===row.name&&v.detail===row.detail
+  }))return;
+  const focused=list.contains(document.activeElement)?document.activeElement.dataset.destination:null;
+  shownMatches=matched;
+  list.replaceChildren();
+  let restore=null;
+  for(const entry of shownMatches){
+   const item=button(entry.name,()=>{
+    // Keep the pressed identity, but use today’s validated entry if it still exists.
+    const current=matched.find(q=>q.key===entry.key);
+    if(current)select(current)
+   }),about=document.createElement('small');
+   item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item);
+   if(entry.key===focused)restore=item
+  }
+  if(focused)(restore??input).focus({preventScroll:true})
+ }
  function renderMatches(term,searching){
-  const matches=searchDestinations([...catalogue,...generated.values()],term,[x,y]);
-  count.textContent=matches.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
+  matched=searchDestinations([...catalogue,...generated.values()],term,[x,y]);
+  count.textContent=matched.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
    searching?'正在核对附近街区已有地点…':'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。';
-  // Do not replace focused/tapped results when the next chunk is identical.
-  if(matches.length===matched.length&&matches.every((v,i)=>v===matched[i]))return;
-  matched=matches;list.replaceChildren();
-  for(const entry of matched){
-   const item=button(entry.name,()=>select(entry)),about=document.createElement('small');
-   item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item)
-  }
+  // Never change the target underneath a press; render even when it is released without a click.
+  if(resultPointer===null&&resultRelease===null)paintMatches()
  }
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
@@ -5510,7 +5548,7 @@ function installDestinationSearch(){
   busLookup=readBusLookup();
   if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
-  if(!term){matched=[];list.replaceChildren();count.textContent='';return}
+  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}
   renderMatches(term,true);
   const namedAreas=destinationAreas.filter(q=>{
    const area=destinationSearchTerm(q.name);
@@ -5536,7 +5574,7 @@ function installDestinationSearch(){
  input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
  });
- return ()=>{catalogue=destinationEntries();generated=new Map();input.value='';update()}
+ return (term='')=>{catalogue=destinationEntries();generated=new Map();input.value=term;update()}
 }
 const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
@@ -5548,6 +5586,7 @@ if(world63OwnerPlay){
  locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
+  mapPickSearch={term:$('findMapDestination')?.value??'',control:mode==='ground'?'findMapGround':'findMapMarker'};
   finder.close();pickingDestination=mode;
   tell((mode==='ground'?'请点可走的地面，屋顶不会拦截点选。':'请点地图上的建筑或路面选作目的地。')+'再点「找地点」或按 Esc 可取消。');
   canvas.focus({preventScroll:true});
@@ -5642,6 +5681,7 @@ if(national){
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
 function openDestinationFinder(shortcut=null){
+  const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;
   pickingDestination=false;
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national)$('motorwayMode').checked=false;
@@ -5778,8 +5818,9 @@ function openDestinationFinder(shortcut=null){
   $('record').textContent='已到 '+book.visited.length+' 站 · 委托 '+book.jobs+' 单 · 渔获 '+book.fish+' 条'+(book.best?' · 最快 '+book.best+' 秒':'');
   if(friend)$('lines').append(button('与'+friend.name+'道别',()=>{friend=null;trail=[];ledger();$('travel').close()}));
   if(book.race)$('record').textContent+=' · 车赛 '+book.race+' 秒';
-  resetDestinationSearch?.();
+  resetDestinationSearch?.(resumePick?.term??'');
   $('civicDestinationChoice')?.remove();
+  let mapPickAction=null;
   if(shortcut){
    const panel=document.createElement('section');panel.id='civicDestinationChoice';
    const title=document.createElement('strong');title.textContent='目的地：'+shortcut.selected.name+(shortcut.selected.approximate&&!shortcut.selected.name.endsWith('（附近）')?'（附近）':'');
@@ -5792,8 +5833,14 @@ function openDestinationFinder(shortcut=null){
    });
    planRoute.dataset.civicDestination=shortcut.selected.id;
    panel.append(title,planRoute);$('destinationModes').after(panel);
+   if(shortcut.mapPick)mapPickAction=planRoute;
   }
-  $('travel').showModal()
+  $('travel').showModal();
+  if(mapPickAction)mapPickAction.focus({preventScroll:true});
+  else if(resumePick){
+   const restore=$(resumePick.term.trim()?'findMapDestination':resumePick.control);
+   restore?.focus()
+  }
 }
 $('trip').onclick=()=>openDestinationFinder();
 function trackJob(){
