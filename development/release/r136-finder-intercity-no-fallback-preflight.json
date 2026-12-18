@@ -1,0 +1,34 @@
+{
+  "base": {
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "workerBytes": 2337854
+  },
+  "expected": {
+    "r136Map": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "r136Html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4"
+  },
+  "source": "e6e2d9891034ce1999f0f94560ce0fce8f6ec922",
+  "map": {
+    "old": "  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return\n }\n if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){",
+    "next": "  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return\n }\n if($('motorwayMode')?.checked){\n  const note=nearestSeat(...point)===nearestSeat(x,y)\n   ?'目的地在本市，尚未接通同城自动驾车。请改选只步行或公共交通。'\n   :'这个入口不能开始城际自驾。请在「找地点」搜索跨市目的地。';\n  $('tripIntro').textContent=note;\n  if(!$('travel').open)tell(note);\n  return\n }\n if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){"
+  },
+  "html": {
+    "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+    "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\""
+  },
+  "officialQa": {
+    "state": "not run",
+    "steps": [
+      "On outside street in Xile with normal QA6, keep an existing ordinary walking route if safe.",
+      "Open 找地点, choose exclusive 城际自驾, search 石桥邮局. Select actual door.",
+      "No new route, no car, no fare; Finder stays open with clear local-driving-not-connected text. Existing journey may be temporarily paused by Finder; it is not canceled or replaced.",
+      "If a control is needed, close Finder and see prior route continue, or choose only walk explicitly and see original route start. Stop as soon as shown; do not enter vehicle, book or pay."
+    ]
+  },
+  "sourcePreviewAndMarketImportsRetained": true,
+  "syntheticHeaderSourceProjectionOnly": true,
+  "actualWorkerCandidateSha256": null,
+  "deployed": false
+}
