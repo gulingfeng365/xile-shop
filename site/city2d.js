@@ -2458,7 +2458,11 @@ function draw(t){
   }
   if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   if(!cab&&!indoor()){
-   const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
+   const tile=world.at(x,y);
+   // These two prebuilt streets are in the capital but have no generated place record.
+   const capitalCore=(world63OwnerPlay||world63ReadOnly)&&tile?.y===coreY&&
+    (tile.key===0&&tile.x===coreX||tile.key===1&&tile.x===coreX+width);
+   const city=tile?.place?.area?.city??tile?.place?.city??(capitalCore||x<4000&&Math.abs(y)<4000?0:-1);
    weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
   }
   if(bridgeRide||sports.active())drawPlayer();
