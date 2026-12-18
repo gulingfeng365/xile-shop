@@ -215,9 +215,11 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   if(!Number.isFinite(exit)&&f.walk+remaining<threshold&&(!longBus||f.walk+remaining<longBus.walking)){
    const proof=longConnection(here.end,destination);
    const walking=f.walk+(proof?.distance??Infinity);
-   if(proof&&walking<threshold&&(!longBus||walking<longBus.walking||
+   const end=proof?.points.at(-1);
+   if(end?.[0]===destination.x&&end?.[1]===destination.y&&walking<threshold&&(!longBus||walking<longBus.walking||
       walking===longBus.walking&&f.score<longBus.score))
-    longBus={path:f.path,walking,score:f.score,finalWalk:proof.distance};
+    longBus={path:f.path,walking,score:f.score,finalWalk:proof.distance,
+     longEgressBounds:{start:{x:here.end.x,y:here.end.y},end:{x:destination.x,y:destination.y}}};
   }
   // A partial trip is worth offering only when a genuinely reachable
   // service advances the journey by more than the actual access walk.
@@ -233,7 +235,8 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  if(longBus&&(!best||best.kind==='walk')){
   const legs=longBus.path.map(p=>p.leg);
-  return {kind:'bus',...legs[0],legs,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk};
+  return {kind:'bus',...legs[0],legs,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk,
+   longEgressBounds:longBus.longEgressBounds};
  }
  if(best?.kind==='walk')return walkPlan;
  if(!best){
@@ -268,8 +271,13 @@ export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,se
   return {kind:'invalid'};
  const next=legs[i]??null,dest=trip.destination;
  if(!Number.isFinite(dest?.x)||!Number.isFinite(dest.y)||!dest.name)return {kind:'invalid'};
+ const approved=trip.longEgress===true?trip.longEgressBounds:null;
+ // A far egress may exceed the exploratory bound only when this ride's
+ // verified plan explicitly included the same curb and destination.
+ const sameApprovedLeg=approved?.end?.x===dest.x&&approved?.end?.y===dest.y&&
+  Math.hypot(approved.start?.x-stop.x,approved.start?.y-stop.y)<29;
  const canSearchFar=!next&&(trip.longEgress||trip.partial)&&typeof verifiedLongWalking==='function'&&
-  Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk;
+  (sameApprovedLeg||Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk);
  const verifiedFar=canSearchFar?(a,b)=>{
   const proof=verifiedLongWalking(a,b),end=proof?.points?.at?.(-1);
   return Array.isArray(end)&&end.length===2&&end[0]===b.x&&end[1]===b.y?proof:null;
