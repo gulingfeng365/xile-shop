@@ -6,6 +6,7 @@ on:
     paths:
       - '**/release-intake*.mjs'
       - 'tools/qa-local-lane*.mjs'
+      - 'tools/qa-host-cookie-isolation.test.mjs'
       - 'development/society/**'
       - '.github/workflows/isolated-qa-preflight.yml'
   workflow_dispatch:
@@ -34,3 +35,7 @@ jobs:
         env:
           CITY_NATIONAL: '1'
         run: node --test tools/qa-local-lane-http.test.mjs
+      - name: Verify synthetic fleet transactions and distinct HTTPS origins
+        env:
+          CITY_NATIONAL: '1'
+        run: node --test tools/qa-local-lane-fleet-http.test.mjs tools/qa-host-cookie-isolation.test.mjs
