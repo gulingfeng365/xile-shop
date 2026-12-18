@@ -28,6 +28,23 @@ function onBoard(s,p,line){
 // A resident's base, departure slot and travel days are independent of line.
 const hour=3600000;
 const hubs=terminals.filter(t=>t.mode==='高铁');
+function railAdmissionHint(spot,from,fallback,selected,gate){
+ // The caller already supplies a recent, authenticated on-foot position.
+ // A room label alone is not enough to identify the player's station.
+ if(!Number.isFinite(spot?.x)||!Number.isFinite(spot?.y))return fallback;
+ const inGate=g=>Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius;
+ const actual=hubs.find(t=>spot.room==='metro-'+blockKey(t.i,t.j)+':1');
+ const expected=hubs.find(t=>t.name===from);
+ if(!actual||!expected||!(inGate(metro2Gate)||inGate(ordinaryRailGate)&&
+    trains.some(t=>t.mode==='普通铁路'&&t.path.includes(actual.name))))return fallback;
+ if(actual!==expected){
+  if(selected&&!selected.path.includes(expected.name))return fallback;
+  return '你当前在'+actual.name+'，所选车次从'+expected.name+'出发。请重新选择本站车次，或前往'+expected.name+'。';
+ }
+ return selected
+  ?'所选 '+selected.name+' 不办理这段行程。请重新选择本站开往目的地的车次。'
+  :gate?'你已在'+actual.name+'。请走到本站'+gate+'再办理乘车。':fallback;
+}
 const byHome=new Map(hubs.map(t=>[t.name,trains.filter(q=>q.mode==='高铁'&&q.path.includes(t.name))]));
 const purposes=['探亲','去复诊','出差','去看展','上夜班','赶集','参加培训','去探望朋友'];
 export function passengerPlan(now,line,from){
@@ -102,11 +119,12 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
   check(!railInProgress(p.railJourney,s.now,clock),'列车尚未到站');
   const line=trains.find(t=>t.name===a.line&&t.path.includes(a.from)&&t.path.includes(a.to)&&a.from!==a.to);
-  check(line,'车次不匹配');
+  const selected=!line&&trains.find(t=>t.name===a.line);
+  check(line,selected?railAdmissionHint(spot,a.from,'车次不匹配',selected):'车次不匹配');
   if(line.mode==='普通铁路'){
    const origin=hubs.find(t=>t.name===a.from),g=ordinaryRailGate;
-   check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
-    Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius,'请走到本站 02 普铁检票口');
+   const atGate=origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius;
+   check(atGate,atGate?'请走到本站 02 普铁检票口':railAdmissionHint(spot,a.from,'请走到本站 02 普铁检票口',null,' 02 普铁检票口'));
   }
   // A reconnect can miss the arrival callback. Preserve the old leg only
   // once its canonical duration has elapsed and the next route is valid.
@@ -115,8 +133,8 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   if(dual&&line.mode==='高铁'){
    const origin=hubs.find(t=>t.name===a.from),g=metro2Gate;
    // Existing accepted presence is a station gate guard, not occupancy or ticket proof.
-   check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
-    Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius,'请走到本站高铁检票口');
+   const atGate=origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&Math.hypot(spot.x-g.x,spot.y-g.y)<g.radius;
+   check(atGate,atGate?'请走到本站高铁检票口':railAdmissionHint(spot,a.from,'请走到本站高铁检票口',null,'高铁检票口'));
   }
   // A clock-domain passage is never settled implicitly at the next boarding.
   check(!p.railJourney?.motionProtocol,'请先完成上次铁路行程');
