@@ -1354,12 +1354,12 @@ function update(dt){
     $('step').textContent=speed+' km/h';
     const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
     const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
-    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+    let speedText=label;
     drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
-    if(below)$('speedometer').textContent='下穿 · '+label;
+    if(below)speedText='下穿 · '+label;
     const node=!below&&crossing(tile);
     const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;
     const delta=axis?node?.y-y:node?.x-x;
@@ -1367,11 +1367,15 @@ function update(dt){
     if(node&&ahead>0&&!reverse){
      const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);
      const light=['红灯','黄灯','绿灯'][rule.lights[axis]];
-     $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
+     speedText=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
      canvas.dataset.signal=light
     }else delete canvas.dataset.signal;
-    if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';
-    else if(performance.now()<staticContactUntil)$('speedometer').textContent+=' · 固定障碍';
+    // Compose the full readout once; the same local contact can span many frames.
+    const feedbackNow=performance.now();
+    if(feedbackNow<contactUntil)speedText+=' · 车辆接触';
+    else if(feedbackNow<staticContactUntil)speedText+=' · 固定障碍';
+    const speedometer=$('speedometer');
+    if(speedometer.textContent!==speedText)speedometer.textContent=speedText;
   }else if(nextMarchPoint){
     const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
     const d=Math.hypot(dx,dy);
