@@ -1,0 +1,42 @@
+{
+  "baseId": "451a688f-261e-46df-9ffa-dedca7aafe52",
+  "baseCommit": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+  "candidateCommit": "d65a8645dc811cd36c816e9c106ed4af44377822",
+  "usesFunctions": true,
+  "originalFiles": 247,
+  "proposedFiles": 249,
+  "unchangedFiles": 245,
+  "releaseAllowed": false,
+  "reason": "The verified static file manifest does not contain the original Pages Functions artifact and routing. Preserve and verify both before deployment.",
+  "verifiedOriginalFingerprints": [
+    "/range.html",
+    "/range.js"
+  ],
+  "assetHash": "BLAKE3(base64(file bytes) + extension without dot), first 32 hexadecimal characters",
+  "delta": [
+    {
+      "path": "/range.html",
+      "prior": "0657d5c349193ae267440bc1a62a2ad2",
+      "after": "a3ce53545055354f0cf2bd019e96bf80",
+      "kind": "replace"
+    },
+    {
+      "path": "/range.js",
+      "prior": "8eb8292fbeea60f328b5abb91929a66e",
+      "after": "280ac8bf28eacc6e91fd3d85f9103779",
+      "kind": "replace"
+    },
+    {
+      "path": "/range-field-cue-preview.js",
+      "prior": null,
+      "after": "b1cc4e83e1d9bbe0f097ae94d34198cf",
+      "kind": "add"
+    },
+    {
+      "path": "/city2d-field-cue.js",
+      "prior": null,
+      "after": "f5e9e4396ea79d3e8e7d64a45261db77",
+      "kind": "add"
+    }
+  ]
+}
