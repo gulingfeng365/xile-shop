@@ -16,7 +16,7 @@ import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
-import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
+import {column,row,width,height,offset,originY,makeBlock} from './city2d-region.js?v=r71';
 
 // A permanent address is independent of exploration order and cache eviction.
 import {across,deep,north,speed,blockKey,blockCoords,legacyBlock} from './city2d-grid.js';
@@ -154,6 +154,18 @@ export function expand(world,years,register,survey=false){
     }
     const i=column(x),j=row(y),key=blockKey(i,j);
     if(cache.has(key))return cache.get(key);
+    const tile=buildStreetBlock(i,j,key,world.venues,false);
+    if(cache.size>=256){
+      const oldest=cache.keys().next().value,block=cache.get(oldest);
+      cache.delete(oldest);
+      register(block,false);
+      for(const lot of block.lots)world.venues.delete(lot.plotId);
+    }
+    cache.set(key,tile);register(tile,true);
+    return tile
+  }
+  // Same geometry recipe as at(), with private mutable inputs/door storage.
+  function buildStreetBlock(i,j,key,venues,detached){
     const old=legacyBlock(i,j)||national&&(landmarks.some(q=>q.i===i&&q.j===j)||districts.some(([,a,b])=>i===a&&j===b));
     const unplanned=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j);
     const urban=unplanned&&urbanFootprint(i,j);
@@ -183,7 +195,8 @@ export function expand(world,years,register,survey=false){
     }
     const harbor=zone==='coast'&&j===b&&Math.abs(i-a)<=2;
     if(harbor)for(const plot of plots.slice(0,2))if(plot.b&&!plot.b.height)plot.b.floors=1;
-    const place=neighborhoods.get(i+','+j);
+    const sharedPlace=neighborhoods.get(i+','+j);
+    const place=detached&&sharedPlace?{...sharedPlace}:sharedPlace;
     if(place){
       const {city,n}=place;
       for(const [k,p] of plots.entries()){
@@ -256,7 +269,7 @@ export function expand(world,years,register,survey=false){
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     if(record)replacePlots(plots,record);
-    const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
+    const tile=makeBlock(i,j,key,plots,venues,plan,!!network?.spine);
     if(national){
       // Exactly the tile centre in the shared coordinate frame; no coordinate-
       // hash biography or interpolation from the nearest city.
@@ -315,14 +328,23 @@ export function expand(world,years,register,survey=false){
     if(national)prepareRoadPlantings(tile);
     railPlantings(tile);
     if(national)installStreetLights(tile);
-    if(cache.size>=256){
-      const oldest=cache.keys().next().value,block=cache.get(oldest);
-      cache.delete(oldest);
-      register(block,false);
-      for(const lot of block.lots)world.venues.delete(lot.plotId);
-    }
-    cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
+  function readStreetLightGeometry(i,j){
+    if(!national||survey||!Number.isInteger(i)||!Number.isInteger(j)||i<0||i>=across||j<0||j>=deep)return;
+    const x=i*width,y=originY(j);
+    if(x>=coreX&&x<coreX+coreW&&y>=coreY&&y<coreY+coreH){
+      // Core cold prep mutates its retained object. Do not run it here.
+      const tile=core(x,y);
+      if(!tile||!cleared.has(tile))return;
+      return lightGeometry(tile)
+    }
+    const key=blockKey(i,j),existing=cache.get(key);
+    return lightGeometry(existing??buildStreetBlock(i,j,key,new Map(),true))
+  }
+  function lightGeometry(tile){
+    return Object.freeze({x:tile.x,y:tile.y,streetLights:Object.freeze((tile.streetLights??[]).map(
+      ({x,y,height,reach})=>Object.freeze({x,y,height,reach})))})
+  }
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks,readStreetLightGeometry})
 }
