@@ -5688,6 +5688,30 @@ if(national){
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
+function alignRestoredFinderField(input){
+ const panel=$('travel'),viewport=globalThis.visualViewport;
+ const follow=new AbortController(),options={signal:follow.signal};
+ const align=()=>{
+  if(!panel.open||document.activeElement!==input)return;
+  const field=input.getBoundingClientRect(),bounds=panel.getBoundingClientRect();
+  const top=viewport?.offsetTop??0;
+  const first=Math.max(top,bounds.top,panel.querySelector('.travelHeading')?.getBoundingClientRect().bottom??0);
+  const last=Math.min(bounds.bottom,top+(viewport?.height??innerHeight));
+  if(last-first<field.height+4)return;
+  if(field.bottom>last-2)panel.scrollTop+=field.bottom-last+2;
+  else if(field.top<first+2)panel.scrollTop+=field.top-first-2
+ };
+ addEventListener('resize',align,options);
+ viewport?.addEventListener('resize',align,options);
+ const release=()=>follow.abort();
+ input.addEventListener('blur',release,options);
+ panel.addEventListener('close',release,options);
+ // A deliberate move on the sheet ends the temporary auto-follow.
+ panel.addEventListener('wheel',release,{...options,passive:true});
+ panel.addEventListener('touchmove',release,{...options,passive:true});
+ panel.addEventListener('pointerdown',e=>{if(e.target!==input)release()},options);
+ align()
+}
 function openDestinationFinder(shortcut=null){
   const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;mapPickPress=null;
   pickingDestination=false;
@@ -5848,6 +5872,7 @@ function openDestinationFinder(shortcut=null){
   else if(resumePick){
    const restore=$(resumePick.term.trim()?'findMapDestination':resumePick.control);
    restore?.focus()
+   if(restore?.id==='findMapDestination')alignRestoredFinderField(restore)
   }
 }
 $('trip').onclick=()=>openDestinationFinder();
