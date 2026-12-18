@@ -29,11 +29,36 @@ const leaseFrom=r=>({
  arrivalPhase:r.arrival_phase,curb:{x:r.curb_x,y:r.curb_y}
 });
 
+// This shape is minted/stored by the private caller before asking for boarding.
+// Current clocks, versions and cookies are deliberately not part of the intent.
+const intentFields=['route','vehicleId','cycle','from','to','seatId'];
+const validIntent=(q,route)=>q&&Object.keys(q).length===intentFields.length&&intentFields.every(k=>Object.hasOwn(q,k))&&
+ q.route===route.key&&q.vehicleId===route.key&&natural(q.cycle)&&seatName(q.seatId)&&q.from!==q.to&&
+ route.stations?.some(p=>p.name===q.from)&&route.stations?.some(p=>p.name===q.to);
+const matchesIntent=(a,b)=>intentFields.every(k=>a[k]===b[k]);
+async function committedReplay(db,actor,id,intent){
+ const row=await db.prepare(`SELECT lease_id,cid,generation,world_epoch,route_key,vehicle_id,cycle,from_stop,to_stop,seat_id,delivered_world_ms
+  FROM world63_confirmed_bus_rides WHERE boarding_receipt=? AND uid=?`).bind(id,actor.uid).first();
+ if(!row)return null;
+ if(row.cid!==actor.cid||row.generation!==actor.generation||row.world_epoch!==actor.worldEpoch)
+  return fail('boarding-event-scope-mismatch');
+ const saved={route:row.route_key,vehicleId:row.vehicle_id,cycle:row.cycle,from:row.from_stop,to:row.to_stop,seatId:row.seat_id};
+ if(!matchesIntent(saved,intent))return fail('boarding-event-conflict');
+ return {ok:true,leaseId:row.lease_id,replay:true,delivered:row.delivered_world_ms!==null};
+}
+
 // Trusted server record only: no HTTP handler calls this on a player's
 // location, stop name, screenshot, browser timestamp or localStorage data.
-export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readVerifiedBoarding,route}={}){
- if(!admissible(actor)||!okName(boardingReceiptId)||typeof readVerifiedBoarding!=='function'||
-   route?.key!==resumableLine)return fail('not-admitted');
+export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readVerifiedBoarding,route,intent}={}){
+ if(!admissible(actor)||!okName(boardingReceiptId)||route?.key!==resumableLine)return fail('not-admitted');
+ if(intent!==undefined){
+  if(!okName(actor.cid)||!validIntent(intent,route))return fail('not-admitted');
+  // Copy the checked intent before awaits; no per-attempt or in-page witness.
+  intent=Object.freeze(Object.fromEntries(intentFields.map(k=>[k,intent[k]])));
+  const existing=await committedReplay(db,actor,boardingReceiptId,intent);
+  if(existing)return existing;
+ }
+ if(typeof readVerifiedBoarding!=='function')return fail('not-admitted');
  const proof=await readVerifiedBoarding(actor.uid,boardingReceiptId);
  if(proof?.uid!==actor.uid||(actor.cid!=null&&proof.cid!==actor.cid)||proof.receiptId!==boardingReceiptId||proof.generation!==actor.generation||
     proof.worldEpoch!==actor.worldEpoch||proof.topologyVersion!==apricotResumptionSchema||
@@ -41,6 +66,7 @@ export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readV
     proof.vehicleId!==resumableLine||!seatName(proof.seatId)||
     !natural(proof.boardedWorldMs)||proof.boardedWorldMs>actor.clock.worldMs||
     !natural(proof.boardedMotionMs)||proof.boardedMotionMs>officialBusMotion(actor.clock))return fail('boarding-unproved');
+ if(intent&&!matchesIntent(intent,proof))return fail('boarding-event-conflict');
  const phase=proof.boardedMotionMs;
  const observed=apricotBusAt(phase,route);
  const stamp=stampApricotBoarding({phase,route,from:proof.from,to:proof.to,observed});
@@ -66,6 +92,8 @@ export async function keepConfirmedApricotRide(db,actor,boardingReceiptId,{readV
    digest,resumableLine,proof.vehicleId,proof.seatId,stamp.cycle,stamp.from,stamp.to,proof.boardedWorldMs,proof.boardedMotionMs,
    stamp.arrivalPhase,stamp.curb.x,stamp.curb.y,actor.expectedVersion??null,actor.expectedVersion??null).first();
  if(created)return {ok:true,leaseId:created.lease_id,replay:false};
+ const concurrent=intent&&await committedReplay(db,actor,boardingReceiptId,intent);
+ if(concurrent)return concurrent;
  const old=await prior();
  if(old)return {ok:true,leaseId:old.lease_id,replay:true};
  const held=await db.prepare(`SELECT 1 FROM world63_confirmed_bus_rides
