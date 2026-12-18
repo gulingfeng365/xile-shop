@@ -2872,8 +2872,50 @@ if(world63OwnerPlay){
 let lastTrainFrame=0;
 // Visual-only national resume with either official clock state. No presence
 // payload, game transaction, interior entrance or transport state is restored.
-const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
- walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
+function streetReturnCache({scope:currentScope,storage,walkable}){
+ const prefix='xile.world63.visual-return.v1:';
+ const keyFor=scope=>typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)?prefix+scope:null;
+ const coordinate=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
+ let damaged=null;
+ function needsDefaultEntry(scope){
+  return !!damaged&&scope===currentScope()&&damaged.key===keyFor(scope);
+ }
+ return {
+  // Retain the released visualReturnMemory API. Observe exactly its authorized
+  // storage read; UID-only keys and unrelated account data are never inspected.
+  storage:()=>({
+   getItem(key){
+    const raw=storage().getItem(key);
+    if(raw!==null&&key===keyFor(currentScope())){
+     try{
+      const p=JSON.parse(raw);
+      if(p?.version===1&&p.mode==='national-63'&&!Object.hasOwn(p,'scene')&&coordinate(p.x)&&coordinate(p.y))
+       damaged={key,raw};
+     }catch{/* The existing reader handles malformed storage. */}
+    }
+    return raw
+   },
+   setItem(key,value){
+    if(damaged?.key===key)throw Error('街面位置等待确认');
+    storage().setItem(key,value);
+   }
+  }),
+  needsDefaultEntry,
+  enterDefault(scope,x,y){
+   if(!needsDefaultEntry(scope)||!coordinate(x)||!coordinate(y)||!walkable(x,y))return false;
+   try{
+    const s=storage();
+    if(s.getItem(damaged.key)!==damaged.raw)return false;
+    s.setItem(damaged.key,JSON.stringify({version:1,mode:'national-63',scene:'street',x,y}));
+    damaged=null;return true
+   }catch{return false}
+  }
+ }
+}
+const streetReturnWalkable=(a,b)=>!!world?.at(a,b)&&walkable(a,b,0);
+const streetReturnGuard=world63OwnerPlay?streetReturnCache({scope:()=>society?.visualReturnScope(),
+ storage:()=>localStorage,walkable:streetReturnWalkable}):null;
+const visualReturn=streetReturnGuard?visualReturnMemory({storage:streetReturnGuard.storage,walkable:streetReturnWalkable}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
 function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
@@ -2910,6 +2952,31 @@ if(visualReturn){
  addEventListener('pagehide',()=>rememberStreetView(true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberStreetView(true)});
 }
+let streetReturnDefaultButton=null;
+function holdDamagedStreetReturn(){
+ if(mapEntryPainted||!streetReturnGuard?.needsDefaultEntry(society?.visualReturnScope()))return false;
+ const note=$('world63LoadingText');
+ if(!streetReturnDefaultButton){
+  streetReturnDefaultButton=button('从默认位置进入',()=>{
+   const scope=society?.visualReturnScope();
+   if(mapEntryPainted||society?.visualReturnPending()!==false||society.sessionRejected()||visualReturn?.locked()||
+      !stableStreetView(society.tradeSnapshot())||!streetReturnGuard.enterDefault(scope,coreX+160,coreY+200)){
+    if(note)note.textContent='未确认安全的入场位置，或记录已变化。请刷新后重试。';
+    return;
+   }
+   x=coreX+160;y=coreY+200;
+   streetReturnDefaultButton.hidden=true;resumeMainFrame();
+  });
+  streetReturnDefaultButton.type='button';
+  ($('world63Loading')??canvas.parentElement).append(streetReturnDefaultButton);
+ }
+ streetReturnDefaultButton.hidden=false;
+ if(note&&note.dataset.waiting!=='damaged-street-return'){
+  note.dataset.waiting='damaged-street-return';
+  note.textContent='无法核对上次的街面位置。尚未切到默认位置。你也可以从喜乐城默认位置进入。';
+ }
+ return true;
+}
 const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),
  advance:t=>frame(t),reset:()=>{last=performance.now()}});
 function queueMainFrame(){mainFrames.queue()}
@@ -2934,6 +3001,8 @@ function frame(t){
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
+ if(state==='ready'&&!changed&&holdDamagedStreetReturn()){last=t;queueMainFrame();return}
+ if(streetReturnDefaultButton)streetReturnDefaultButton.hidden=true;
  if(state!=='ready'||changed){
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
