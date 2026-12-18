@@ -539,7 +539,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
    }
   });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
+  window.addEventListener('pagehide',()=>{
+   if(key==='flute'||key==='lantern')release();
+   clearNotebook();wornProtection.suspend(state());ownerCollection.clear()
+  });
   window.addEventListener('pageshow',event=>{
    if(event.persisted&&dialog.open&&!document.hidden){
     wornProtection.suspend(state());
