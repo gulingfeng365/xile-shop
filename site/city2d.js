@@ -4648,13 +4648,19 @@ function silverTraffic(key,phase=society?.trafficTime()){
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
  return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);
 }
-function canEnterSilver(bus){
+function silverBoardingEligible(bus,allowInventoryForNotice=false){
  const rendered=renderedBuses.get(bus?.route);
  return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
-  !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
+  !paused(allowInventoryForNotice)&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
+}
+const canEnterSilver=bus=>silverBoardingEligible(bus);
+function silverPocketDoorNoticeReady(bus){
+ if(!world63OwnerPlay||!$('inventory').open||$('streetPhoneDialog').open)return false;
+ const scope=society?.visualReturnScope();
+ return busSeatScope(scope,scope,society?.sessionRejected())==='same'&&silverBoardingEligible(bus,true)
 }
 function enterSilverBus(){
  const phase=society?.trafficTime(),bus=silverTraffic(busWait?.route,phase);
@@ -4714,6 +4720,20 @@ function enterSilverBus(){
    silverRide.waitingClock=true;silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock()
   }
  });
+let busPocketDoorNotice=null;
+function showBusPocketDoorNotice(open){
+ if(!open){if(busPocketDoorNotice&&!busPocketDoorNotice.hidden)busPocketDoorNotice.hidden=true;return}
+ if(!busPocketDoorNotice){
+  const heading=$('inventory').querySelector('.inventoryHeading');
+  if(!heading)return;
+  busPocketDoorNotice=document.createElement('p');
+  busPocketDoorNotice.id='busPocketDoorNotice';busPocketDoorNotice.setAttribute('role','status');
+  busPocketDoorNotice.textContent='公交车已停稳开门。请先收起背包，再上车。';
+  heading.append(busPocketDoorNotice)
+ }
+ if(busPocketDoorNotice.hidden)busPocketDoorNotice.hidden=false
+}
+if(world63OwnerPlay)$('inventory').addEventListener('close',()=>showBusPocketDoorNotice(false));
 function updateSilverBus(confirmedPhase=null){
  const federal=federalHere();
  federalBoardPrompt.hidden=!federal;
@@ -4721,9 +4741,10 @@ function updateSilverBus(confirmedPhase=null){
   const name=federal.from+' · 候车';
   if(federalBoardPrompt.textContent!==name)federalBoardPrompt.textContent=name;
  }
- if(!silverRide&&!busWait)return;
+ if(!silverRide&&!busWait){showBusPocketDoorNotice(false);return}
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
+  showBusPocketDoorNotice(false);
   const phase=confirmedPhase??society?.trafficTime();
   const bus=silverTraffic(silverRide.key,phase);
   busCancel.hidden=true;busBoard.hidden=true;
@@ -4771,12 +4792,14 @@ function updateSilverBus(confirmedPhase=null){
  }
  const leg=busWait;
  if(!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交')){
+  showBusPocketDoorNotice(false);
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
  const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
- const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
- if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
+ const menuWait=!canBoard&&silverPocketDoorNoticeReady(bus);
+ showBusPocketDoorNotice(menuWait);
+ if(menuWait){busBoard.hidden=true;label('公交车已停稳开门；请先收起背包。');return}
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
   if(enterSilverBus())return;
  }
