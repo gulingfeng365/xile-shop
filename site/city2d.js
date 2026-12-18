@@ -3277,7 +3277,8 @@ function editOfficialHome(){
  };
  void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
 }
-const officialSunnyStockroom=(lot,n)=>world63OwnerPlay&&n===2&&sunnyMallFloor(lot,1);
+const officialSunnyStockroom=(lot,n)=>world63OwnerPlay&&n===2&&lot?.use==='retail'&&
+ (lot.plotId==='road-965876419'||lot.plotId==='road-965959729');
 function enterFloor(lot,n){
   if(world63OwnerPlay&&!indoor())rentalEntryFoot=lot.use==='residential'&&near()===lot.plotId
    ?{id:lot.plotId,point:[x,y],scope:society?.visualReturnScope()}:null;
@@ -3288,7 +3289,7 @@ function enterFloor(lot,n){
   const [title,activity]=lot.tower?[floorLabel(lot,n),n===lot.tower.floors?'打理花圃':'拜访街坊']:n===3?[area,library?'查看书目':lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
   const officeInfo=landmarks.find(q=>q.code===lot.officeCode);
   const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
-  room={service:[420,250,label,stockroom?'查看二楼仓库':up?activity:'查看'+label,furniture[4]],
+  room={service:[420,250,label,stockroom?'查看二楼值班台':up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
   if(world63OwnerPlay&&sunnyMallFloor(lot,n)){
    room['mall-showcase']=[sunnyShowcase.x,sunnyShowcase.y,'橱窗展柜','查看橱窗展柜',furniture[sunnyShowcase.fixture]];
@@ -3328,8 +3329,8 @@ function enterFloor(lot,n){
   }
   if(!up||office&&n===2)room.stairs=[630,450,n===2?'电梯':'楼梯',n===2?'前往'+area:'上楼',[570,472,128,61]];
   if(room.seat&&room.stairs)room.stairs=[665,490,'电梯','前往'+area,[601,478,128,49]];
-  locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':officialSunnyStockroom(lot,2)?'可上二楼查看仓库。':'上楼可以帮忙'+activity+'。';
-  locNames.service=label;guideLines.service=stockroom?'走到值班台查看二楼仓库。':n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
+  locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':officialSunnyStockroom(lot,2)?'可上二楼查看值班台。':'上楼可以帮忙'+activity+'。';
+  locNames.service=label;guideLines.service=stockroom?'走到值班台查看本层服务。':n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
   if(n===2&&lot.schoolIndex!=null){locNames.service='实训台';guideLines.service='到实训台参加专业实训。'}
   locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到'+(n-1)+'楼。':'回到'+lot.name+'门前。';
   if(lot.tower){
@@ -3345,7 +3346,7 @@ function enterFloor(lot,n){
   }
   roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
   locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
-  canvas.dataset.floor=n;tell(stockroom?'晴日商场 · 二楼仓库':up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
+  canvas.dataset.floor=n;tell(stockroom?'晴日商场 · 二楼值班台':up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
   void loadOfficialHomeBuild(lot,n,room,roomArt);
   lastPaint=''
 }
@@ -3439,13 +3440,6 @@ function openSunnyShowcase(){
 }
 function desk(){
   const lot=world.venues.get(here());
-  if(officialSunnyStockroom(lot,floor)&&near()==='service'){
-   $('title').textContent='晴日商场 · 二楼仓库';
-   $('body').textContent='这里暂未开放正式岗位。可以从楼梯回到一楼。';
-   $('visit').hidden=true;
-   $('rides').replaceChildren(button('关闭',()=>modal.close()));
-   modal.showModal();return
-  }
   if(world63OwnerPlay&&sunnyMallFloor(lot,floor)&&room['mall-showcase']&&near()==='service'){
    $('title').textContent='晴日商场 · 一楼导览';
    $('body').textContent='一楼的展柜可参观。右侧有楼梯，出口在身后；本馆没有登记的商户柜台。';
@@ -3519,6 +3513,11 @@ function desk(){
   if(lot.plotId==='school'&&floor===1){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
+  }
+  if(officialSunnyStockroom(lot,floor)){
+   $('title').textContent=lot.name+' · 二楼值班台';
+   $('body').textContent=lot.sector!=null?'可从「岗位与企业」查看已登记的正式岗位。':'这里暂未开放正式岗位。可以从楼梯回到一楼。';
+   return;
   }
   const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
   if(floor===2){
