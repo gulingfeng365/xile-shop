@@ -800,7 +800,7 @@ function showClosedShopNotice(id){
   });
   const meta=document.createElement('small');
   meta.textContent='直线 '+destinationDistanceLabel(metresFor(other.distance))+
-   (other.price!=null?' · '+other.product+' '+other.price+' 元':'')+' · 余 '+other.stock+' 份';
+   (other.price!=null?' · '+other.product+' '+other.price+' 联邦币':'')+' · 余 '+other.stock+' 份';
   action.append(meta);choices.append(action);
  }
  modal.showModal();return true;
@@ -969,8 +969,8 @@ function interact(preferStall=false){
      if(!reply?.me){$('body').textContent=reply?.error||'同步中，请稍后重试';return}
      modal.close();tell(reply.me.history[0])
     });
-    if(lot.site==='derelict')$('rides').append(order('委托拆除 · 60 元',-1));
-    else if(lot.site==='vacant')builds.forEach((v,i)=>$('rides').append(order('建'+v.name+' · '+v.cost+' 元',i)));
+    if(lot.site==='derelict')$('rides').append(order('委托拆除 · 60 联邦币',-1));
+    else if(lot.site==='vacant')builds.forEach((v,i)=>$('rides').append(order('建'+v.name+' · '+v.cost+' 联邦币',i)));
     else{society.refreshResidents();tell('正在查询竣工进度');return}
     modal.showModal();return
   }
@@ -2677,7 +2677,7 @@ function routineOptions(p){
  const shop=data.firms.map((f,vendor)=>({f,vendor})).filter(({f})=>f.city===p.city&&f.sector===6&&f.open&&!f.sealed&&f.stock>0)
   .sort((a,b)=>b.f.stock-a.f.stock||a.vendor-b.vendor)[0];
  if(data.me.servings)add('分给对方一份餐点 · 还剩 '+data.me.servings+' 份','share');
- if(shop)add('请吃面包 · '+shop.f.price+' 元','meal',{vendor:shop.vendor,price:shop.f.price});
+ if(shop)add('请吃面包 · '+shop.f.price+' 联邦币','meal',{vendor:shop.vendor,price:shop.f.price});
  if(bond?.trust<0)add('向对方道歉','sorry');
 }
 
@@ -6005,12 +6005,12 @@ async function worksReport(){
  if(!data?.me){
   $('stats').textContent=data?.error||'正在同步，点击刷新工程';return
  }
- $('stats').textContent=cityNames[nearestSeat(x,y)]+' · 可用余额 '+(data.account?.deposit??0)+' 元';
+ $('stats').textContent=cityNames[nearestSeat(x,y)]+' · 可用余额 '+(data.account?.deposit??0)+' 联邦币';
  workPanel({world,x,y,data,select:Number($('projects').querySelector('select')?.value),
   send:async a=>{
    await online.refresh();
    const reply=await society.compete({type:'works',...a});
-   if(reply?.me)$('stats').textContent=reply.me.history[0]+' · 余额 '+reply.account.deposit+' 元';
+   if(reply?.me)$('stats').textContent=reply.me.history[0]+' · 余额 '+reply.account.deposit+' 联邦币';
    return reply
   },
   travel:q=>{worksDialog.close();if(world63OwnerPlay)openCivicRoute(q);else openTransit(q,'shuttle')}
@@ -6412,7 +6412,7 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
 },result=>{
  dutyOrders=result.trafficOrders||[];
  if(result.ticket){
-  tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
+  tell('交警抓拍 · 闯红灯，罚款 60 联邦币。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }
 },sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
