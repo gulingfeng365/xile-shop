@@ -573,9 +573,26 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
  enter.onclick=open;leave.onclick=exit;sync();
  return {native:()=>mode==='native'&&doc.fullscreenElement===frame};
 }
+function retainPresentedWorldPhone(view,frame,tools,link,doc=document){
+ if(!view||!frame||!tools||!link?.parentNode)return;
+ const normalHost=link.parentNode,normalNext=link.nextSibling;
+ const place=()=>{
+  const presenting=doc.fullscreenElement===view||doc.fullscreenElement===frame||
+   frame.hasAttribute('data-map-presentation');
+  // Move the same authorized entry, preserving its handler and ID.
+  if(presenting&&link.parentNode===normalHost)tools.append(link);
+  else if(!presenting&&link.parentNode===tools)
+   normalHost.insertBefore(link,normalNext?.parentNode===normalHost?normalNext:null)
+ };
+ doc.addEventListener('fullscreenchange',place);
+ if(typeof MutationObserver==='function')
+  new MutationObserver(place).observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
+ place()
+}
 let closeViewTools=()=>{},mapPresentation=null;
 const worldFrame=worldViewport.closest('.frame');
 if(world63OwnerPlay){
+ retainPresentedWorldPhone(worldViewport,worldFrame,$('tools'),$('world63PhoneLink'));
  const viewToggle=document.createElement('button');viewToggle.id='viewToolsToggle';viewToggle.type='button';
  viewToggle.textContent='视角';viewToggle.setAttribute('aria-label','地图视角设置');
  viewToggle.setAttribute('aria-controls','zoom orbit eyeToggle mapPresentationEnter');viewToggle.setAttribute('aria-expanded','false');
