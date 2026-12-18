@@ -223,7 +223,7 @@ export function createOwnerFootlightMount({identity,visible,onGround,sample,show
   };
   function render(){
    if(!current())return;
-   status.textContent=message||(item?'虚拟光效弹 '+item.remaining+'/24 · '+(item.equipped?'已装备':'未装备'):'正在读取正式装备状态…');
+   status.textContent=message||(item?'子弹 '+item.remaining+'/24 · '+(item.equipped?'已装备':'未装备'):'正在读取正式装备状态…');
    actions.replaceChildren();
    if(busy)return;
    if(previous){action('核对上次操作',()=>void send(previous.op,true));return}
@@ -252,7 +252,7 @@ export function createOwnerFootlightMount({identity,visible,onGround,sample,show
    try{
     if(op==='cue'&&!retry)await sample();
     if(!current())return;
-    if(op==='cue'&&!retry&&!onGround()){message='当前位置已经变化，未使用光效弹。';return}
+    if(op==='cue'&&!retry&&!onGround()){message='当前位置已经变化，未使用子弹。';return}
     previous??={op,scope:role,requestId:crypto.randomUUID()};
     const pending=previous,req=opts();
     const r=await fetcher(ownerFootlightURL,{...req,method:'POST',
@@ -260,7 +260,7 @@ export function createOwnerFootlightMount({identity,visible,onGround,sample,show
     const d=await r.json();
     if(!current())return;
     if(!r.ok||!validFootlight(d,role)){
-     if(r.status>=400&&r.status<500){previous=null;item=null;message=d?.error||'不能在当前状态使用。'}
+     if(r.status>=400&&r.status<500){previous=null;item=null;message=d?.error==='尚未装备或光效次数已用完。'?'尚未装备或子弹已用完。':d?.error||'不能在当前状态使用。'}
      else message='未收到确认，请点击「核对上次操作」，不会重复扣除。';
      return
     }
