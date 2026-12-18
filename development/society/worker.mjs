@@ -1,4 +1,4 @@
-import {enterprisePeriodEnabled,enterprisePeriodBoundary,readEnterprisePeriod} from './enterprise-period-isolated-read.mjs';
+import {enterprisePeriodEnabled,enterprisePeriodBoundary,readEnterprisePeriod,enterprisePeriodViewScope,enterprisePeriodViewWindows} from './enterprise-period-isolated-read.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
@@ -199,7 +199,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }
-  return {...projected,account,ledger,paused,...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:{worldMs:now,paused}}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
+  const enterprisePeriodScope=enterprisePeriodEnabled(env)&&s.people[user]?
+   await enterprisePeriodViewScope(user,s.people[user]):null;
+  const enterprisePeriodWindows=enterprisePeriodScope?await enterprisePeriodViewWindows(env,user,enterprisePeriodScope,s):null;
+  return {...projected,account,ledger,paused,...(enterprisePeriodScope?{enterprisePeriodScope,enterprisePeriodWindows}:{}),...(lifeRule?{worldLifePolicy:lifeRule}:{}),...(env[existingWorld63]?{trafficClock:{worldMs:now,paused}}:{}),...(calendar?{calendar}:{}),replay,...(env.SOCIETY==='sandbox'&&env.SOCIETY_OFFICIAL_BACKPACK==='isolated'?{officialBackpackAvailable:true}:{}),preview:env.SOCIETY==='sandbox',appointmentHistory,employmentHistory,lineageHistory,...(farmEnabled?{farmTrial:projectFarmTrial(s,user)}:{}),...(cultureEnabled?{culture:cultureView(s,user)}:{})}
  }
  throw new RuleError('城市繁忙，请重试')
 }
@@ -226,8 +229,11 @@ export default {
    if(report){
     const params=[...url.searchParams.keys()];
     if(params.length!==1||params[0]!=='site')return reply({},400);
-    const {status,body}=await readEnterprisePeriod(env,url.searchParams.get('site'),session.user_id);
-    return reply(body,status)
+    const {status,body,scope,stamp}=await readEnterprisePeriod(env,url.searchParams.get('site'),session.user_id);
+    const response=reply(body,status);
+    if(scope)response.headers.set('X-Xile-Isolated-Period-Scope',scope);
+    if(stamp)response.headers.set('X-Xile-Isolated-Period-Window',stamp);
+    return response
    }
    if(backpack){
     try {

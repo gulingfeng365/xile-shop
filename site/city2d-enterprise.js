@@ -7,7 +7,74 @@ export const licences=[
 ];
 export const orderCost=48,openingCapital=120;
 
-export function shopCounter({id,kind,society,button,title,body,actions,modal}){
+// Sandbox report: no storage, no transaction actions, and no official
+// visibility. Recheck both the local live view and the response correlation.
+const validPeriodScope=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const periodInt=n=>Number.isSafeInteger(n)&&n>=0;
+function gamePeriodTime(ms){
+ const local=ms+28800000;
+ return '第 '+(Math.floor(local/86400000)+1)+' 日 '+[3600000,60000,1000]
+  .map((span,i)=>String(Math.floor(local/span)%(i===0?24:60)).padStart(2,'0')).join(':');
+}
+function addIsolatedEnterprisePeriod({data,id,kind,shop,society,button,body,actions,modal,readPeriod}){
+ const scope=data?.enterprisePeriodScope,licence=shop?.number,stamp=data?.enterprisePeriodWindows?.[id]??null;
+ const matches=value=>value?.preview===true&&value.enterprisePeriodScope===scope&&
+  (value.enterprisePeriodWindows?.[id]??null)===stamp&&value.development?.[id]?.phase==='open'&&value.development?.[id]?.kind===kind&&
+  value.enterprises?.[id]?.mine===true&&value.enterprises[id].number===licence;
+ if(!validPeriodScope(scope)||typeof licence!=='string'||!licence||!matches(data))return;
+ const b=button('查看已封账期间盈亏（隔离）',async()=>{
+  if(b.disabled||!modal.open||!actions.contains(b))return;
+  const still=()=>modal.open&&actions.contains(b);
+  const same=()=>matches(society.tradeSnapshot());
+  const doc=body.ownerDocument;
+  if(doc?.hidden)return;
+  const clear=()=>{
+   if(!still())return;
+   actions.replaceChildren();body.textContent='账号或柜台已变化，请重新打开柜台。'
+  };
+  if(!same()){clear();return}
+  const base=body.textContent;let dropped=false;
+  const hide=()=>{
+   dropped=true;
+   if(!still())return;
+   if(same()){body.textContent=base;b.disabled=false}
+   else clear()
+  };
+  const watch=()=>{
+   if(!still()||dropped){clearInterval(timer);doc?.removeEventListener('visibilitychange',page);return}
+   if(!same())hide()
+  };
+  const page=()=>{if(doc.hidden)hide()};
+  const timer=setInterval(watch,250);
+  doc?.addEventListener('visibilitychange',page);
+  b.disabled=true;body.textContent=base+'\n正在读取已封账期间…';
+  if(typeof timer.unref==='function')timer.unref();
+  let answer,report;
+  try{
+   answer=await readPeriod('/api/world/society/enterprise-period?site='+encodeURIComponent(id),{
+    method:'GET',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(4500)
+   });
+   if(answer.ok)report=await answer.json();
+  }catch{/* No financial data is carried forward from a failed read. */}
+  if(dropped||!still())return;
+  if(!same()||doc?.hidden||answer?.status===401||answer?.status===404||
+    answer?.ok&&answer.headers.get('X-Xile-Isolated-Period-Scope')!==scope){hide();if(still())clear();return}
+  const {fromWorldMs:from,toWorldMs:to}=report?.window??{};
+  const verified=validPeriodScope(stamp)&&answer?.headers.get('X-Xile-Isolated-Period-Window')===stamp&&report?.site===id&&periodInt(from)&&periodInt(to)&&to>from&&to<=Number.MAX_SAFE_INTEGER-28800000&&
+   report.complete===true&&Number.isSafeInteger(report.netProfit)&&
+   [report.grossSales,report.salesTax,report.costOfGoodsSold].every(periodInt)&&
+   report.netProfit===report.grossSales-report.salesTax-report.costOfGoodsSold;
+  body.textContent=base+'\n'+(verified?
+   gamePeriodTime(from)+' 至 '+gamePeriodTime(to)+'（游戏时钟） · 营业收入 '+report.grossSales+' 联邦币 · 税 '+report.salesTax+
+    ' 联邦币 · 已售成本 '+report.costOfGoodsSold+' 联邦币 · 净额 '+report.netProfit+' 联邦币':
+   '期间净额未知：尚未封账，或完整收入、税费与成本尚不能核实。');
+  // This is one read per opening of the counter. Refreshing the normal
+  // counter or leaving it clears its report and creates a new control.
+ });
+ actions.append(b)
+}
+
+export function shopCounter({id,kind,society,button,title,body,actions,modal,readPeriod=(path,options)=>fetch(path,options)}){
  const licence=licences[kind];
  function show(data,notice=''){
   if(!data)return;
@@ -32,6 +99,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
+    addIsolatedEnterprisePeriod({data,id,kind,shop,society,button,body,actions,modal,readPeriod});
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;

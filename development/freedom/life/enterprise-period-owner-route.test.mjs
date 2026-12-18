@@ -5,7 +5,7 @@ import worker from '../../society/worker.mjs';
 import {enterprisePeriodFixtureSchema} from '../../society/enterprise-period-isolated-read.mjs';
 import {national,streetTop,streetInset} from '../../../site/city2d-grid.js';
 import {districtSites} from '../../../site/city2d-development.js';
-import {licences} from '../../../site/city2d-enterprise.js';
+import {licences,shopCounter} from '../../../site/city2d-enterprise.js';
 
 const it=national?test:test.skip;
 for(const legacy of [false,true])it('owner-only original Worker serves '+(legacy?'unknown cost for old stock':'a complete closed period')+' without writes',async t=>{
@@ -50,8 +50,57 @@ for(const legacy of [false,true])it('owner-only original Worker serves '+(legacy
  const sealed=bounds();
  assert.deepEqual(sealed.map(r=>r.boundary),['opening','closing']);
  const changes=()=>env.db.prepare('SELECT total_changes() n').get().n;
- const before=changes();
  const report=await request(owner,null,endpoint);
+ // The existing cabinet's actual shopCounter, not a second demo-specific UI.
+ const authorized=await ok(owner),nonOwner=await ok(buyer);
+ assert.equal(authorized.preview,true);assert.match(authorized.enterprisePeriodScope,/^[a-f0-9]{64}$/);
+ assert.match(authorized.enterprisePeriodWindows[id],/^[a-f0-9]{64}$/);
+ assert.notEqual(nonOwner.enterprisePeriodScope,authorized.enterprisePeriodScope);
+ const mount=(snapshot,response)=>{
+  const actions={children:[],replaceChildren(){this.children=[]},contains(b){return this.children.includes(b)},
+   append(b){this.children.push(b)}};
+  const body={},title={},modal={open:true};
+  let current=snapshot;const methods=[];
+  shopCounter({id,kind:1,button:(label,click)=>({label,click}),body,title,actions,modal,
+   society:{tradeSnapshot:()=>current,compete:()=>{throw Error('period cannot submit a trade')}},
+   readPeriod:(where,options)=>{methods.push(options.method);return response(where,options)}});
+  return {body,methods,action:()=>actions.children.find(x=>x.label.startsWith('查看已封账期间')),
+   swap:next=>{current=next}};
+ };
+ const actual=(who,where)=>worker.fetch(new Request(origin+where,{headers:{cookie:'trial_id='+who.token}}),env);
+ const panel=mount(authorized,where=>actual(owner,where));
+ const readonlyBefore=changes();
+ await panel.action().click();
+ assert.deepEqual(panel.methods,['GET']);
+ if(legacy){
+  assert.match(panel.body.textContent,/期间净额未知/);
+  assert.doesNotMatch(panel.body.textContent,/净额 [-0-9]/);
+ }else{
+  assert.match(panel.body.textContent,/第 1 日 08:30:00 至 第 .*（游戏时钟）.*营业收入 18 联邦币.*税 1 联邦币.*已售成本 8 联邦币.*净额 9 联邦币/);
+ }
+ assert.equal(changes(),readonlyBefore);
+ const wrongWindow=mount({...authorized,enterprisePeriodWindows:{[id]:'0'.repeat(64)}},where=>actual(owner,where));
+ await wrongWindow.action().click();
+ assert.match(wrongWindow.body.textContent,/期间净额未知/);
+ assert.doesNotMatch(wrongWindow.body.textContent,/净额 [-0-9]/);
+ assert.deepEqual(wrongWindow.methods,['GET']);
+ assert.equal(mount(nonOwner,()=>{throw Error('no public financial view')}).action(),undefined);
+ assert.equal(mount({...authorized,preview:false},()=>{throw Error('no official report control')}).action(),undefined);
+ let release;
+ const deferred=new Promise(resolve=>{release=resolve});
+ const switching=mount(authorized,async where=>{const response=await actual(owner,where);await deferred;return response});
+ const click=switching.action().click();
+ switching.swap(nonOwner);release();await click;
+ assert.deepEqual(switching.methods,['GET']);
+ assert.match(switching.body.textContent,/账号或柜台已变化/);
+ assert.doesNotMatch(switching.body.textContent,/净额|企业余额/);
+ assert.equal(switching.action(),undefined);
+ const mismatched=mount(authorized,where=>actual(buyer,where));
+ await mismatched.action().click();
+ assert.match(mismatched.body.textContent,/账号或柜台已变化/);
+ assert.doesNotMatch(mismatched.body.textContent,/净额|企业余额/);
+
+ const before=changes();
  const window={fromWorldMs:sealed[0].world_ms,toWorldMs:sealed[1].world_ms};
  assert.equal(report.status,200);assert.equal(report.cache,'no-store');
  if(legacy)assert.deepEqual(report.body,{site:id,window,complete:false,netProfit:null,reason:'unsettled-period'});
