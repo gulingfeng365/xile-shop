@@ -5361,6 +5361,14 @@ function selectFormalDestination(name,point){
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
  }
+ if($('motorwayMode')?.checked){
+  const note=nearestSeat(...point)===nearestSeat(x,y)
+   ?'目的地在本市，尚未接通同城自动驾车。请改选只步行或公共交通。'
+   :'这个入口不能开始城际自驾。请在「找地点」搜索跨市目的地。';
+  $('tripIntro').textContent=note;
+  if(!$('travel').open)tell(note);
+  return
+ }
  if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
   $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return
  }
