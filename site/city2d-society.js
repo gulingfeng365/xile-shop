@@ -435,8 +435,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(q.result||n===2)return;
      if(!q.mine&&(u?.city!==city||u.branch===b))
       action(row,d.actions[b],'assist',{...args,branch:b});
-     if(u?.city===city&&u.role===4&&q.priority==null)
-      action(row,'优先调车 18','dispatch',{...args,team:b})
+     if(u?.city===city&&u.role===4&&q.priority==null&&(!world63OwnerPlay||!me.suspended)){
+      if(!world63OwnerPlay)action(row,'优先调车 18','dispatch',{...args,team:b});
+      else{
+       const dispatch=button(row,'优先调车 18',async()=>{
+        if(dispatch.disabled)return;
+        dispatch.disabled=true;
+        const visible=()=>dialog.open&&tab===8&&city===args.city;
+        const same=()=>visible()&&body.contains(dispatch);
+        const reply=await sync({type:'dispatch',...args,team:b});
+        if(!same()||reply?.me)return;
+        notice.textContent='正在重新核实当班主管与当前勤务，不会自动重发调派。';
+        const fresh=await sync();
+        if(visible()&&fresh?.me)notice.textContent='已刷新本市勤务，请按当前岗位与行动状态查看。';
+        else if(same())notice.textContent='暂不能核实调派，请重新打开勤务查看，勿重复提交。';
+       },data.paused)
+      }
+     }
     });
     if(!q.result&&q.assigned&&!q.mine)action(box,'拒绝调派','decline',args);
     if(q.mine)el(box,'p',q.mine.declined?'已拒绝':'你的贡献 '+q.mine.points);
