@@ -3,7 +3,7 @@ import test from 'node:test';
 import {journeyGuide} from '../site/city2d-journey-guide.js';
 import {pedestrianVehicleBlocked,roadVehicleFootprint} from '../site/city2d-traffic.js';
 
-function playback(guide,{clearAt=60,originOfBlock='car',manualAt=Infinity,suspendUntil=0,mode='步行',againAt=Infinity}={}){
+function playback(guide,{clearAt=60,originOfBlock='car',manualAt=Infinity,suspendUntil=0,mode='步行',againAt=Infinity,plannerClearAt=0}={}){
  let clock=0,walk=null,resumed=null,stop=0,arrival=0;
  const from=[8932226,7696836],step={x:from[0]+4,y:from[1]},destination={x:from[0]+200,y:from[1],name:'街角'};
  const attempts=[],checks=[],states=[];
@@ -14,7 +14,7 @@ function playback(guide,{clearAt=60,originOfBlock='car',manualAt=Infinity,suspen
  const plan=point=>{
   assert.deepEqual([point.x,point.y],[destination.x,destination.y]);
   attempts.push(clock);
-  if(vehicleBlocks(step))return null;
+  if(clock<plannerClearAt||vehicleBlocks(step))return null;
   return walk=[[step.x,step.y]];
  };
  const controller=guide({atPlatform:()=>false,canWalk:()=>true,currentPosition:()=>from,
@@ -43,10 +43,12 @@ test('verified moving blocker clears: first early swept-edge check, not the dist
 test('only two early checks; fixed, persistent, cancelled and transit motion keep their original behaviour',()=>{
  const blocked=playback(journeyGuide,{clearAt:Infinity}), fixed=playback(journeyGuide,{originOfBlock:'prop'}),
   manual=playback(journeyGuide,{manualAt:25}), modal=playback(journeyGuide,{suspendUntil:180}),
-  bus=playback(journeyGuide,{mode:'公交'}), returns=playback(journeyGuide,{clearAt:115,againAt:145});
+  bus=playback(journeyGuide,{mode:'公交'}), returns=playback(journeyGuide,{clearAt:115,againAt:145}),
+  stillNoRoute=playback(journeyGuide,{plannerClearAt:250});
  assert.deepEqual(blocked.attempts,[250]);assert.deepEqual(blocked.checks.map(q=>q.at),[0,75,150]);
  assert.equal(blocked.resumed,null);assert.equal(fixed.resumed,250);assert.deepEqual(fixed.checks.map(q=>q.at),[0]);
  assert.equal(manual.resumed,null);assert.equal(modal.resumed,180);assert.equal(bus.resumed,null);
  assert.equal(returns.resumed,null);assert.deepEqual(returns.attempts,[250]);
- for(const r of [blocked,fixed,manual,modal,bus,returns])assert.equal(r.arrival,0);
+ assert.deepEqual(stillNoRoute.attempts,[75,250]);assert.equal(stillNoRoute.resumed,250);
+ for(const r of [blocked,fixed,manual,modal,bus,returns,stillNoRoute])assert.equal(r.arrival,0);
 });

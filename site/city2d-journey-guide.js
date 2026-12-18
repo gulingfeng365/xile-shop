@@ -63,11 +63,16 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   job.blockedEdge=Number.isFinite(step?.x)&&Number.isFinite(step?.y)&&retryWhen(step)?{x:step.x,y:step.y}:null;
   return waitForRoad()
  }
- function replan(){
+ function replan(early=false){
   if(!canWalk())return false;
-  job.retries++;
+  if(!early)job.retries++;
   const start=continueWalk||startWalk;
-  job.walk=start(job.marker)??null;
+  const walk=start(job.marker)??null;
+  // An unblocked edge is narrow evidence. If the full planner still
+  // fails, keep the original retry deadline and ordinary retry budget.
+  if(early&&walk===null)return false;
+  if(early)job.retries++;
+  job.walk=walk;
   if(job.walk!==null){job.blockedEdge=null;view('walking');return true}
   if(!waitForRoad())view('blocked');
   return false
@@ -110,7 +115,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
      job.firstEdgeProbes--;job.firstEdgeProbeAt=tickAt+75;
      if(retryWhen(job.blockedEdge))return;
      job.blockedEdge=null;
-     replan();return;
+     replan(true);return;
     }
     if(!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;
     job.nextEdgeProbe=tickAt+250;
