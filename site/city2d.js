@@ -4965,12 +4965,20 @@ function updateAutomaticMetro(trip){
  const ticket=society?.tradeSnapshot()?.me;
  if(trip.state==='metro-approach'){
   const entrance=metroStreetGate(trip.from);
-  if(!entrance||indoor())return;
-  if(!journeyHud.hidden&&/暂时没有可走|可接管继续步行/.test(journeyStatus.textContent)){
-   cancelAutoTrip();tell('暂时无法走到进站口。');return;
+  if(!entrance)return;
+  if(indoor()){
+   // The player may use the actual door while the automatic approach is
+   // temporarily waiting for its authoritative scope. Adopt only this hall.
+   if(!inMetro()||metro?.name!==trip.from||here()!==entrance.id||path.length)return;
+   transitGuide.cancel();
+  }else{
+   if(!journeyHud.hidden&&/暂时没有可走|可接管继续步行/.test(journeyStatus.textContent)){
+    cancelAutoTrip();tell('暂时无法走到进站口。');return;
+   }
+   if(Math.hypot(x-entrance.x,y-entrance.y)>=.15||pedestrianVehicleBlocked(roadBodies,x,y,entrance.x,entrance.y))return;
+   transitGuide.cancel();subway(entrance.tile);
   }
-  if(Math.hypot(x-entrance.x,y-entrance.y)>=.15||pedestrianVehicleBlocked(roadBodies,x,y,entrance.x,entrance.y))return;
-  transitGuide.cancel();subway(entrance.tile);trip.state='metro-platform';
+  trip.state='metro-platform';
   if(!metroIndoorWalk({...metro2Gate,id:'service'})){cancelAutoTrip();tell('请自行走到站台候车。');return}
   tell('已进 '+trip.from+' 站，正步行到站台。');return;
  }
