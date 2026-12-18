@@ -1634,7 +1634,8 @@ function draw(t){
   if(roadTrip&&car&&!scene){
    paintRoad(ctx,roadTrip,w,h,zoom,yawAngle,transportTime(),{
     style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
-    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered)
+    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered),
+    ambientLowBeam:(world63OwnerPlay||world63ReadOnly)&&lighting()>=.5
    },treeStamp);
    return
   }
