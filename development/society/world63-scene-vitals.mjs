@@ -1,5 +1,7 @@
 import {sceneCondition,sceneInjury,sceneVitals} from './player-scene-condition.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
+import {admittedWorldClock,dualPhaseV1} from './world-clock-contract.mjs';
+import {wearProtectiveKit} from './protective-kit.mjs';
 
 const contacts=Object.freeze({light:8,heavy:27,severe:66});
 const bounded=(n,l=0,h=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=l&&n<=h;
@@ -13,26 +15,34 @@ const isTerminal=actor=>actor.incident?.stage==='dead'||actor.lifeStatus==='dece
 // WHOLE interval's depth; endpoints alone cannot establish immersion.
 // Pure candidate for the caller's existing compare-and-swap transaction.
 // Never stamp a receipt, send a notice or mutate an actor outside that commit.
-export function applyWorld63SceneVitals(actor,proof,clock,policy){
+export function applyWorld63SceneVitals(actor,proof,clock,policy,{dualPhase=false}={}){
  const reject=reason=>({applied:false,reason,actor});
- if(policy!==world63LifePolicy||clock?.paused!==false||clock.rate!==50||!bounded(clock.worldMs))
-  return reject('clock-or-policy');
+ if(policy!==world63LifePolicy||clock?.paused!==false||!bounded(clock.worldMs))return reject('clock-or-policy');
+ const legacy=clock.rate===50&&clock.protocol===undefined&&clock.motionMs===undefined;
+ if(!legacy){
+  // Alternate rate is allowed only for the caller's explicit, authorized
+  // cutover mode and an otherwise valid authoritative dual-phase clock.
+  if(!dualPhase||clock.protocol!==dualPhaseV1)return reject('clock-or-policy');
+  try{admittedWorldClock(clock,{dual:true})}catch{return reject('clock-or-policy')}
+ }
  if(!actor?.cid||typeof actor.cid!=='string'||isTerminal(actor)||actor.health===0) return reject('unavailable-life');
  const generation=actor.generation??1;
  if(!bounded(generation,1)||proof?.cid!==actor.cid||proof.generation!==generation||
   !bounded(proof.sequence,1)||!bounded(proof.at,0,clock.worldMs))return reject('invalid-proof');
  const source=proof.kind;
  if(!['contact','water','care'].includes(source))return reject('unknown-effect');
- const {health,natural,naturalMax,protection}=sceneVitals(actor);
- if(health===null||natural===null||(actor.vitals?.protection!=null&&protection===null))return reject('invalid-vitals');
+ const {health,natural,naturalMax,protection,kit}=sceneVitals(actor);
+ if(health===null||natural===null||kit.status==='invalid'||(actor.vitals?.protection!=null&&protection===null))return reject('invalid-vitals');
  const prior=actor.sceneHazard;
  const current=prior?.cid===actor.cid&&prior.generation===generation?prior:null;
  const last=current?.[source];
  if((current?.processedAt??0)>proof.at||last&&(proof.sequence<=last.sequence||proof.at<last.at))return reject('stale-or-replayed');
- let hp=health,shield=natural,durability=protection?.durability;
+ let hp=health,shield=natural,durability=protection?.durability,slots=actor.vitals?.protectionSlots;
  const mark={sequence:proof.sequence,at:proof.at};
  function damage(amount,usesGear){
-  const gear=usesGear?Math.min(durability??0,amount):0;
+  const wear=usesGear&&kit.status==='valid'?wearProtectiveKit(slots,kit,amount):null;
+  const gear=wear?.spent??(usesGear?Math.min(durability??0,amount):0);
+  if(wear)slots=wear.record;
   if(durability!==undefined)durability-=gear;
   const absorbed=Math.min(shield,amount-gear);
   shield-=absorbed;
@@ -61,6 +71,7 @@ export function applyWorld63SceneVitals(actor,proof,clock,policy){
   shield=Math.min(naturalMax,shield+10);
  }
  return {applied:true,injury:sceneInjury(hp),actor:{...actor,health:hp,
-  vitals:{...actor.vitals,natural:shield,...(protection?{protection:{...protection,durability}}:{})},
+  vitals:{...actor.vitals,natural:shield,...(protection?{protection:{...protection,durability}}:{}),
+   ...(kit.status==='valid'?{protectionSlots:slots}:{})},
   sceneHazard:{...current,cid:actor.cid,generation,processedAt:proof.at,[source]:mark}}};
 }
