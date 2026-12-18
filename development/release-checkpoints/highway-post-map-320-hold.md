@@ -36,3 +36,38 @@ hit the correct buttons, sequential keyboard order/activation and a screenshot
 before claiming browser PASS. Larger text/insets and Android require their own
 checks. No real driving, game login, transactions, or safety action is needed.
 Browser execution not done in this subagent turn.
+
+## Portrait margin and failure thresholds (math only; still HOLD)
+
+Use the same measured 320×568 geometry above. Let (s) multiply actual
+CSS font metrics and line heights (not an assumption about how a given Android
+browser implements its system font setting). The full warning has 21 Chinese
+characters/punctuation. Under full-width advance (12s) and a 278px warning
+column, its nominal one-line limit is (278/(21×12) = 1.10317), before
+the button labels or the unwrapped text would consume all vertical space.
+The model keeps the original label strings, card padding, and game actions.
+
+| Change alone, unless noted | Full-warning model | Card bottom / available margin |
+| --- | --- | --- |
+| Baseline | 1 line | 553.40px / +14.60px |
+| 110% actual CSS text metrics | 1 line; longest button still 2 | 561.44px / +6.56px |
+| 111% actual CSS text metrics | 2 lines; longest button still 2 | 581.56px / −13.56px |
+| 115% actual CSS text metrics | 2 lines | 585.47px / −17.47px |
+| 15px bottom safe-area loss, or equivalent net top/bottom loss | 1 line | 553.40px / −0.40px |
+| 110% text plus 7px bottom loss | 1 line | 561.44px / −0.44px |
+| 17px shorter visible viewport, with the layout unchanged | 1 line | 553.40px / −2.40px |
+| 27px less available **card width** | 2 lines (251px for a nominal 252px warning) | 570.80px / −2.80px |
+
+This is a conservative dimensional model rather than browser text measurement;
+CJK font advance, punctuation rules, visible viewport position, and true safe-area
+geometry must be measured. Top safe area is a loss only if content actually
+starts that much lower; do not count both padding and reduced viewport twice.
+
+If only the visual viewport shrinks when a soft keyboard opens, CSS portrait may
+still match without enough visible height. If the layout viewport also shrinks to
+height ≤320 at width 320, the portrait branch no longer matches. A system keyboard
+behind another modal does not require background tapability; after dismissal,
+record the settled visual viewport `height/offsetTop`, layout dimensions, both
+safe area offsets, card/map rects and all four hit targets. 568×320 landscape never
+matches this draft, and its original path is not re-accepted here. The four safety
+options, warning text and canvas placement are not weakened to chase this bound.
