@@ -22,8 +22,8 @@ const driveBoxesByTile=new WeakMap();
 export function streetDriveBoxes(tile){
  const boxes=streetFixtureBoxes(tile)??[];
  const spine=!!tile.network?.spine;
- const lamps=tile.streetLights??[];
- const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp)+':'+lamps.length;
+ const lamps=tile.streetLights??[],installedLamps=Array.isArray(tile.streetLights);
+ const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp)+':'+installedLamps+':'+lamps.length;
  const cached=driveBoxesByTile.get(tile);
  if(cached?.source===boxes&&cached.stamp===stamp&&cached.count===boxes.length)return cached.boxes;
  let result=boxes;
@@ -35,7 +35,8 @@ export function streetDriveBoxes(tile){
    if(b[0]!==oldX||b[1]!==dy+169||b[2]!==9||b[3]!==20)return [b];
    // Normal street art anchors the lamp at (526 / 587, dy+188).
    // The collision is its foot, not the invisible rectangle up the post.
-   return tile.avenue||tile.omitted?.lamp?[]:[[spine?580:519,dy+182,15,9]];
+   // An installed (even empty) list suppresses the legacy lamp artwork.
+   return installedLamps||tile.avenue||tile.omitted?.lamp?[]:[[spine?580:519,dy+182,15,9]];
   });
  }
  if(lamps.length)result=[...result,...lamps.map(q=>q.base)];
