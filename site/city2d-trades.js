@@ -75,7 +75,7 @@ export function errands(panel,post,route,tell,snapshot){
   const {me,firms,tick}=snapshot();
   const offers=[false,true].map(cross=>tradeTerms(firms,me,source,cross));
   const tired=offers.every(v=>me.energy<v.cost);
-  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+' 元，消耗 '+cost+' 体力');
+  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+' 联邦币，消耗 '+cost+' 体力');
   const message=tired?'你看起来有点累，先歇一会儿吧。':trade.prepare+'，把'+item+'送到'+industries[trade.receiver].place+'。';
   show(trade.title+' · '+p.name,message+lines.join('。')+'。当前体力 '+me.energy+'。'+note);
   for(const [i,{cost}] of offers.entries())action(i?'跨城接单':'同城接单',()=>send({type:'takeTrade',resident:n,cross:!!i}),me.energy<cost);
@@ -83,7 +83,7 @@ export function errands(panel,post,route,tell,snapshot){
    const firm=firms[source].city*12+6,bakery=firms[firm];
    if(me.bag[6])action('吃一份营养餐 · 恢复 35',()=>recover(p,{type:'eat'}));
    else if(bakery.open&&!bakery.sealed&&bakery.stock>0)
-    action('购买营养餐 · 支付 '+bakery.price+' 元',()=>recover(p,{type:'shop',firm,price:bakery.price}));
+    action('购买营养餐 · 支付 '+bakery.price+' 联邦币',()=>recover(p,{type:'shop',firm,price:bakery.price}));
    else text.textContent+=' 本地面包房缺货，可以到市集看看。';
    if(me.lease?.until>tick&&me.rested!==tick&&!me.work&&!me.assignment)
     action('使用租屋休息 · 恢复 30',()=>recover(p,{type:'rest'}))
@@ -111,7 +111,7 @@ export function errands(panel,post,route,tell,snapshot){
   const pack=q.stage==='pack',a={number:q.number};
   const target=industries[trade.receiver].place;
   const task=pack?trade.prepare:trade.deliver;
-  show(trade.title+' · '+q.fee+' 元',task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));
+  show(trade.title+' · '+q.fee+' 联邦币',task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));
   if(pack){
    if(wait)action('整理中 '+wait+' 秒',()=>{},true);
    else for(const [tag,s] of tagChoices(q).entries())action('贴签 · '+s,()=>send({...a,type:'packTrade',tag}))
