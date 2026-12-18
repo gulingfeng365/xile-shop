@@ -197,9 +197,25 @@ const down=new Set();
 let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
 let cycleRide=null;
-const near=()=>officialHomeBuild&&officialHomeBuild.room===room&&indoor()
- ?officialHomeBuild.view.near(x,y)
- :Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
+function near(){
+ if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
+ const stops=local(),points=pois();
+ const distance=id=>Math.hypot(points[id][0]-x,points[id][1]-y);
+ const first=Object.keys(stops).find(id=>distance(id)<29);
+ // This surveyed entrance shares a small approach band with the office.
+ // Keep normal frontage/face picking and prefer the closest actual door
+ // only from a clear, non-road approach to the existing subway entrance.
+ if(!world63OwnerPlay||indoor()||first!=='road-158949941')return first;
+ const id='metro-39737485',point=stops[id],tile=world.at(x,y);
+ if(tile?.key!==39737485||tile.avenue?.station?.name!=='锦湾长廊'||!point||!points[id]||
+    distance(id)>=Math.min(29,distance(first)))return first;
+ const dx=point[0]-x,dy=point[1]-y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));
+ for(let i=0;i<=n;i++){
+  const u=x+dx*i/n,v=y+dy*i/n;
+  if(pedestrianRoadPlace(tile,u,v)!=null||!walkable(u,v,0))return first;
+ }
+ return id
+}
 function target(){
   if(indoor())return inStore()?'desk':'service';
   if(!world.at(x,y).key)return 'shop';
