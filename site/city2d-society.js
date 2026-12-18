@@ -666,7 +666,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
     if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
-    const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
+    const rent=card('租住公寓','七个游戏日 60'+(world63OwnerPlay||world63ReadOnly?' 联邦币':' 元')+'，预付后不自动续租。');
     const region=el(rent,'select');region.setAttribute('aria-label','租房城市');
     cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
     const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
