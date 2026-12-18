@@ -751,6 +751,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
     if(f.mine&&f.dispatchReceipts?.length){
      const deliveries=card('供货收据','仅现任经营者可见本人经营期内的最近记录，不计为个人工资。');
+     const summary=f.dispatchSummary;
+     if(summary?.ok&&summary.scope==='retained-dispatch-only'&&summary.coverage==='partial'&&
+       Number.isSafeInteger(summary.receiptCount)&&summary.receiptCount>0&&summary.receiptCount<=8&&
+       Number.isSafeInteger(summary.dispatchIncome)&&summary.dispatchIncome>=0&&
+       Number.isSafeInteger(summary.dispatchExpense)&&summary.dispatchExpense>=0)
+      el(deliveries,'p','最近已确认供货收入/支出（最多8条，不是利润）：收入 '+summary.dispatchIncome+
+       ' 联邦币 · 支出 '+summary.dispatchExpense+' 联邦币');
      const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
      for(const q of f.dispatchReceipts){
       const sent=q.direction==='sent',product=industries[q.product]?.product??'物资';

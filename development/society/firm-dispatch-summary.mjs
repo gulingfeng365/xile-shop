@@ -21,27 +21,40 @@ export async function readFirmDispatchSummary(db,{firmIndex,viewerUid,worldVersi
   if(!row||row.version!==worldVersion)return unavailable('snapshot-unavailable');
   if(row.receipts==null)return unavailable('no-retained-receipts');
   const receipts=JSON.parse(row.receipts);
-  if(!Array.isArray(receipts)||receipts.length>limit)return unavailable('receipt-set-invalid');
-  const seen=new Set();let income=0,expense=0,count=0;
-  for(const r of receipts){
-   if(!r||typeof r.owner!=='string'||!r.owner)return unavailable('receipt-set-invalid');
-   // Historical ownership cannot cross a current account boundary.
-   if(r.owner!==viewerUid)continue;
-   if(!integer(r.at)||!integer(r.product)||!positive(r.units)||!positive(r.amount)||
-      typeof r.partner!=='string'||!r.partner.trim()||
-      r.direction!=='sent'&&r.direction!=='received'||
-      r.direction==='received'&&!positive(r.output))
-    return unavailable('receipt-set-invalid');
-   const fingerprint=JSON.stringify([r.at,r.product,r.units,r.direction,r.partner,r.amount,r.output??null]);
-   // No durable dispatch receipt ID exists yet. Identical entries may be a
-   // duplicate or two legitimate trades; never guess or publish partial totals.
-   if(seen.has(fingerprint))return unavailable('receipt-set-ambiguous');
-   seen.add(fingerprint);count++;
-   if(r.direction==='sent')income+=r.amount;else expense+=r.amount;
-   if(!integer(income)||!integer(expense))return unavailable('receipt-total-overflow');
-  }
-  if(!count)return unavailable('no-retained-receipts');
-  return {ok:true,scope:'retained-dispatch-only',coverage:'partial',worldVersion,firmIndex,
-   receiptCount:count,dispatchIncome:income,dispatchExpense:expense};
+  const report=summarizeDispatchReceipts(receipts,viewerUid);
+  return report.ok?{...report,worldVersion,firmIndex}:report;
  }catch{return unavailable('snapshot-unavailable')}
+}
+
+function summarizeDispatchReceipts(receipts,viewerUid){
+ if(receipts==null)return unavailable('no-retained-receipts');
+ if(!Array.isArray(receipts)||receipts.length>limit)return unavailable('receipt-set-invalid');
+ const seen=new Set();let income=0,expense=0,count=0;
+ for(const r of receipts){
+  if(!r||typeof r.owner!=='string'||!r.owner)return unavailable('receipt-set-invalid');
+  // Historical ownership cannot cross a current account boundary.
+  if(r.owner!==viewerUid)continue;
+  if(!integer(r.at)||!integer(r.product)||!positive(r.units)||!positive(r.amount)||
+     typeof r.partner!=='string'||!r.partner.trim()||
+     r.direction!=='sent'&&r.direction!=='received'||
+     r.direction==='received'&&!positive(r.output))
+   return unavailable('receipt-set-invalid');
+  const fingerprint=JSON.stringify([r.at,r.product,r.units,r.direction,r.partner,r.amount,r.output??null]);
+  // No durable dispatch receipt ID exists yet. Identical entries may be a
+  // duplicate or two legitimate trades; never guess or publish partial totals.
+  if(seen.has(fingerprint))return unavailable('receipt-set-ambiguous');
+  seen.add(fingerprint);count++;
+  if(r.direction==='sent')income+=r.amount;else expense+=r.amount;
+  if(!integer(income)||!integer(expense))return unavailable('receipt-total-overflow');
+ }
+ if(!count)return unavailable('no-retained-receipts');
+ return {ok:true,scope:'retained-dispatch-only',coverage:'partial',receiptCount:count,dispatchIncome:income,dispatchExpense:expense};
+}
+
+// Reuse the same validation in the authorized model projection. Only a valid
+// aggregate is exposed; a refused report does not add detail to the response.
+export function ownerDispatchSummary(receipts,owner,viewerUid){
+ if(typeof viewerUid!=='string'||!viewerUid||owner!==viewerUid)return;
+ const report=summarizeDispatchReceipts(receipts,viewerUid);
+ if(report.ok)return report;
 }
