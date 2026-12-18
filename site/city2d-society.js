@@ -28,6 +28,21 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+// Use the clock from the same society response as its exertion record.
+// A missing or rejected packet must not inherit an old/default 50× rate.
+function strideClockAnchor(snapshot,clockAccepted){
+ const processedMs=snapshot.now,clock=clockAccepted?readPublicClock(snapshot.trafficClock):null;
+ // A successful read-only GET projects persisted society state without
+ // advancing it. Its processed instant may correctly lag the live clock.
+ return clock&&Number.isSafeInteger(processedMs)&&processedMs>=0&&processedMs<=clock.worldMs&&clock.paused===snapshot.paused
+  ?{worldMs:clock.worldMs,rate:clock.rate}:{worldMs:processedMs,rate:0}
+}
+function strideWorldTime(serverNow,receivedAt,now,rate){
+ // The routine society read runs every 30 seconds. If it cannot refresh,
+ // hold at one polling interval instead of simulating offline recovery.
+ return serverNow+Math.min(30_000,Math.max(0,now-receivedAt))*rate
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -996,7 +1011,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
-  let admissionReceived=false;
+  let admissionReceived=false,effortClockAccepted=false;
   const issuedGearEpoch=ownerLease.epoch();
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
@@ -1018,7 +1033,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock)){
     const receiptTime=performance.now();
     ambientRoadClock.observe(result.trafficClock,receiptTime);
-    sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
+    effortClockAccepted=sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
    }
    if(world63OwnerPlay){
     if(!command){
@@ -1049,6 +1064,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
+   effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
    const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);
@@ -1120,7 +1136,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})
  });
  const effortDisplay=createEffortDisplay();
- let effortShown=null,haltedEffort=null,effortAck=0;
+ let effortShown=null,haltedEffort=null,effortAck=0,effortClock=null;
  const strideSync=createStrideSync({now:()=>performance.now(),uuid:()=>crypto.randomUUID(),
   send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy,
   hidden:()=>document.hidden,schedule:setTimeout,wake:flushPending});
@@ -1170,7 +1186,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function exert(running,immediate=false){
   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
   const now=performance.now(),visibleRun=!!running&&!document.hidden;
-  const projected=data.now+Math.max(0,now-last)*50;
+  const projected=world63OwnerPlay||world63ReadOnly?strideWorldTime(effortClock?.worldMs??data.now,last,now,effortClock?.rate??0):data.now+Math.max(0,now-last)*50;
   const serverRunning=data.me.effort?.running===true;
   if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);
   else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);
