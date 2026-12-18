@@ -1,3 +1,4 @@
+import {enterprisePeriodEnabled,enterprisePeriodBoundary,readEnterprisePeriod} from './enterprise-period-isolated-read.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
@@ -167,7 +168,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     await db.batch([
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
-     ...writeState(db,s,version,row.previous)
+     ...writeState(db,s,version,row.previous),
+     ...(posted?enterprisePeriodBoundary(env,s,user,command,version):[])
     ])
    }catch(e){
     if(/society_conflict|UNIQUE constraint/.test(e.message))continue;
@@ -207,10 +209,13 @@ export default {
  },
  async fetch(req,env){
   const url=new URL(req.url);
+  const report=url.pathname==='/api/world/society/enterprise-period';
+  if(report&&!enterprisePeriodEnabled(env))return reply({},404);
+  if(report&&req.method!=='GET')return reply({},405);
   const backpack=url.pathname==='/api/world/society/official-backpack';
   if(backpack&&(env.SOCIETY!=='sandbox'||env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))return reply({},404);
   if(backpack&&req.method!=='GET')return reply({},405);
-  if(!backpack&&(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname)))return reply({},404);
+  if(!report&&!backpack&&(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname)))return reply({},404);
   try{
    if(!['GET','POST'].includes(req.method))return reply({},405);
    const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
@@ -218,6 +223,12 @@ export default {
    const session=token&&await env.XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
     .bind(await hash(token),new Date().toISOString()).first();
    if(!session)return reply({error:'请登录官网账号'},401);
+   if(report){
+    const params=[...url.searchParams.keys()];
+    if(params.length!==1||params[0]!=='site')return reply({},400);
+    const {status,body}=await readEnterprisePeriod(env,url.searchParams.get('site'),session.user_id);
+    return reply(body,status)
+   }
    if(backpack){
     try {
      const inventory=await readOfficialInventory(env.XILE_DB,session.user_id);
