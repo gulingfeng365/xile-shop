@@ -1223,12 +1223,12 @@ function update(dt){
     const kind=trip.pullOver;
     delete trip.pullOver;delete trip.stopAt;
     if(kind==='shoulder'&&freeway(trip))postStop(kind);
-    else{setCar(false,0,false,true);tell('已驶出城际道路，在附近街道停靠。')}
+    else{setCar(false,0,false,true);if(!car)tell('已驶出城际道路，在附近街道停靠。')}
     return
    }
    if(step.arrived){
     const name=cityNames[trip.destination];
-    setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')
+    setCar(false);if(!car)tell('驶入'+name+'，车辆已停靠在附近街道。')
    }
    return
   }
@@ -3776,7 +3776,7 @@ function rollIntoBay(dt){
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
  if(final){
-  stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
+  stopParking();setCar(false);if(!car)tell('已靠边停车，车库可导航返回。')
  }
 }
 $('parkAssist').onclick=parkAssist;
@@ -3903,21 +3903,23 @@ function beginRoad(destination,finish=null){
  $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 选择下车方式。';
  tell(roadLabel(route));closePerspective()
 }
-function leaveRoad(){
+function leaveRoad(keepVerifiedPose=false){
  const finish=roadTrip?.finish;
  stopAdvice();roadTrip=null;
  worldViewport.classList.remove('onHighway');
  delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
  $('rampAssist').textContent='匝道';$('parkAssist').textContent='泊车';
- // Resolve a safe street stop in the actual block reached. A street door
- // may sit off the alignment, but never relocate to a different city.
- const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
- if(stop)[x,y]=stop;
+ // Keep the exact checked pose for ordinary formal exits. Only the
+ // legacy or mandatory removal path retains the street-stop fallback.
+ if(!keepVerifiedPose){
+  const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
+  if(stop)[x,y]=stop;
+ }
  if(finish){
   const exact=finish();
   if(exact)setWaypoint({name:exact.name,x:exact.point[0],y:exact.point[1]});
  }
- heading=0
+ if(!keepVerifiedPose)heading=0;
 }
 function pickupGuard(index=garage.selected){
  return {halfWidth:models[cars[index]?.[4]]?.[1],walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>index===garage.selected?clearRoad(u,v,a):
@@ -3971,6 +3973,23 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
+function ordinaryCarExitPoint(body,walk,road,blocked){
+ if(!body||body.level!=='surface'||!Number.isFinite(body.halfWidth)||body.halfWidth<=0)return null;
+ const {x,y,c,s,halfWidth}=body;
+ const offset=Math.max(36,halfWidth+12);
+ for(const side of [1,-1]){
+   const at=d=>[x-side*d*s,y+side*d*c];
+   const point=at(offset);
+   if(road(...point)||blocked(x,y,...point))continue;
+   let clear=true;
+   const steps=Math.ceil((offset-halfWidth)/3);
+   for(let j=0;j<=steps;j++){
+     if(!walk(...at(halfWidth+(offset-halfWidth)*j/steps))){clear=false;break}
+   }
+   if(clear)return point
+ }
+ return null
+}
 function setCar(on,direction=0,revoked=false,confirmed=false){
  if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
   if(cycleRide){tell('请停稳下车，再使用汽车。');return}
@@ -3993,7 +4012,21 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(on&&!society.canDrive(depot?.model??garage.selected)){
    tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
   }
-  if(!on&&roadTrip)leaveRoad();
+  // Revocation keeps its separate mandatory removal behavior.
+  let exitPoint=null;
+  if(!on&&car&&world63OwnerPlay&&!revoked){
+   const bodies=roadBodies.filter(body=>body.level!=='underpass'&&!(body.selfParked&&drivingRegistered&&body.depotKey===drivingRegistered))
+    .concat(roadWalkers.filter(body=>body.level!=='underpass'));
+   exitPoint=ordinaryCarExitPoint(driverBody(x,y,bodyYaw),(u,v)=>!!world.at(u,v)?.key&&walkable(u,v,0),
+    (u,v)=>!!pedestrianRoadPlace(world.at(u,v),u,v),
+    (a,b,u,v)=>pedestrianVehicleBlocked(bodies,a,b,u,v)||pedestrianVehicleBlocked(bodies,u,v,a,b));
+   if(!exitPoint){
+    const waiting='两侧暂时没有安全的下车位置，请换个位置停稳。';
+    if($('status').textContent!==waiting)tell(waiting);
+    return
+   }
+  }
+  if(!on&&roadTrip)leaveRoad(!!exitPoint);
   stopParking();
   if(on&&world63OwnerPlay){
    const {model:index,spot:p}=depot;
@@ -4036,7 +4069,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     if(!spot){tell('这里太窄，请到街面开车。');return}
     [x,y,heading]=spot
   }
-  if(!on&&car&&inTunnel(world.at(x,y),x,y,heading)){
+  if(!on&&car&&!exitPoint&&inTunnel(world.at(x,y),x,y,heading)){
     const tile=world.at(x,y);
     // Drop off at the nearest portal instead of on water or in moving traffic.
     if(tile.lake&&Math.abs(Math.cos(heading))>.7)x=tile.x+(x-tile.x<420?-92:932);
@@ -4045,13 +4078,14 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(drivingRegistered){
    if(!on){
     if(registeredParked?.key===drivingRegistered){
-     registeredParked.spot={x,y,heading};
+     registeredParked.spot={x,y,heading:exitPoint?bodyYaw:heading};
      parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
     }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
    }
   }else if(!world63OwnerPlay)garage.parked=on?null:{x,y,heading};
-  if(!on){
+  if(exitPoint){[x,y]=exitPoint}
+  else if(!on){
     for(const side of [1,-1]){
       const u=x-side*36*Math.sin(heading),v=y+side*36*Math.cos(heading);
       if(walkable(u,v)){x=u;y=v;break}
