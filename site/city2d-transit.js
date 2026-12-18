@@ -440,9 +440,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const official=!!(enforcePlatforms&&streetBus);
   // Viewing a specific line does not move the passenger or replace the
   // computed origin for the next search. A true platform remains usable.
+  let verifiedRailStation;
   if(official&&!browsed){
    const actual=nearest(...position()),anchored=stops.get(from);
    if(!anchored||!atTransitStop(anchored,preferred?.mode??anchored.mode??'公交'))from=actual?.name??from;
+   else if(anchored.mode==='高铁')verifiedRailStation=from;
   }
   const shownFrom=browsed?.from??from;
   const legList=browsed?[browsed]:preferred&&itinerary(shownFrom,to,[preferred])||itinerary(shownFrom,to);
@@ -455,7 +457,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   // The official game has one destination planner (Find Place). This
   // panel is retained only for real station interactions or an active trip.
   if(official){
-   heading.textContent='本站乘车';
+   heading.textContent=verifiedRailStation?verifiedRailStation+' · 本站乘车':'本站乘车';
    note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
    const stationMode=stops.get(shownFrom)?.mode;
    const choices=connections.filter(line=>(line.mode===stationMode||stationMode==='高铁'&&line.mode==='普通铁路')&&line.path.includes(shownFrom));
