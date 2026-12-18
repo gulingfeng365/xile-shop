@@ -4766,6 +4766,12 @@ function updateSilverBus(confirmedPhase=null){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
+ // The accepted road clock, not the latest raw reply, controls the station ETA.
+ if(society?.roadClockPaused?.()===true){
+  busBoard.hidden=true;busCancel.hidden=false;
+  label(society.boardingIssue()||'正式世界已暂停，已保留候车目标，恢复运行后再核对班次。');
+  return
+ }
  const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
  if(!bus&&!matchingBusLine(leg.planned??leg)){
   busBoard.hidden=true;busCancel.hidden=false;
