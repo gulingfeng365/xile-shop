@@ -1,0 +1,85 @@
+{
+  "type": "r134-abstract-hit-receipt-presentation-checkpoint",
+  "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "archivedFormalAnchors": {
+    "release": "R134",
+    "ui": {
+      "asset": "/city2d-armory-ui.js",
+      "sha256": "07d22de0365a43fa276c41e1b54f073b82d46d78a8593f2ddd196b244f82f827",
+      "verifiedLines": [
+        277,
+        289
+      ]
+    },
+    "unchangedMap": {
+      "asset": "/city2d.js",
+      "sha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "verifiedLines": [
+        1982,
+        1983
+      ]
+    },
+    "fullAssetPackStitched": false
+  },
+  "hunks": [
+    {
+      "before": " let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;",
+      "after": " let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;\n // HUD receipts are consumed once while the server event is still eligible.\n const presentedHitKeys=new Map();"
+    },
+    {
+      "before": "  const hits=new Map(), shots=new Map(), drawing=[];\n  for(const ev of events){",
+      "after": "  const hits=new Map(), shots=new Map(), drawing=[];\n  if(Number.isFinite(now))for(const [key,at] of presentedHitKeys)\n   if(now-at>seconds*3)presentedHitKeys.delete(key);\n  for(const ev of events){"
+    },
+    {
+      "before": "    if(isMe&&hit.damage&&age<80&&receivedHit?.key!==ev.key){\n     receivedHit={key:ev.key,t:since,damage:hit.damage};",
+      "after": "    if(isMe&&hit.damage&&age<80&&Number.isFinite(ev.at)&&!presentedHitKeys.has(ev.key)){\n     presentedHitKeys.set(ev.key,ev.at);\n     receivedHit={key:ev.key,t:since,damage:hit.damage};"
+    }
+  ],
+  "evidence": {
+    "fixture": "Mounts the real existing UI module, calls its game-frame presentation entry after the existing exact map composition, and drives a local model of the actual bounded server queue with synthetic IDs and an inert refresh recorder.",
+    "baseline": {
+      "pass": 2,
+      "fail": 1,
+      "passed": [
+        "a legitimate later event is visible and a non-recipient event cannot replace it",
+        "a stale source outside the original world-time intake window cannot restart the notice"
+      ],
+      "failed": [
+        [
+          "the same authoritative event stays single despite old presence reordering the merged frame",
+          "different {\"actual\":\"受到击中 · 生命 −2\",\"expected\":\"受到击中 · 生命 −3\"}"
+        ]
+      ]
+    },
+    "candidate": {
+      "pass": 3,
+      "fail": 0,
+      "passed": [
+        "the same authoritative event stays single despite old presence reordering the merged frame",
+        "a legitimate later event is visible and a non-recipient event cannot replace it",
+        "a stale source outside the original world-time intake window cannot restart the notice"
+      ],
+      "failed": []
+    },
+    "observedFeedbackBefore": [
+      "受到击中 · 生命 −2",
+      "受到击中 · 生命 −3",
+      "受到击中 · 生命 −2",
+      "受到击中 · 生命 −3",
+      "受到击中 · 生命 −4"
+    ],
+    "observedFeedbackAfter": [
+      "受到击中 · 生命 −2",
+      "受到击中 · 生命 −3",
+      "受到击中 · 生命 −4"
+    ],
+    "nonHudFrameOutputsSame": true,
+    "readbackCallbackCountBoth": 1,
+    "test": "node --test development/society/world63-abstract-hit-receipt.test.mjs"
+  },
+  "limits": [
+    "Only a document-local record of keys already consumed by the existing HUD receipt is added. Keys are discarded outside the existing server-event acceptance window; this is not persisted across page reload or world replacement.",
+    "Distinct new valid events still update the existing summary. No change to glyphs, effects, sound, event processing, target data, positions, health/shields, server permissions, or readback scheduling.",
+    "No browser, authentic player, real-world action, actual game command, server write or deployment was used. The test measures assignments to the real module’s HUD node in a synthetic DOM, not natural assistive-technology narration."
+  ]
+}

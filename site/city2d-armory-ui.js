@@ -14,6 +14,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const hitNotice=document.getElementById('hitNotice');
  const filters=document.getElementById('armoryFilters');
  let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;
+ // HUD receipts are consumed once while the server event is still eligible.
+ const presentedHitKeys=new Map();
  for(const button of filters.querySelectorAll('button')){
   button.onclick=()=>{family=button.textContent;render();controls.scrollIntoView({block:'nearest'})};
  }
@@ -276,6 +278,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function frameEffects(events,t,now,alias,visualClock){
   const hits=new Map(), shots=new Map(), drawing=[];
+  if(Number.isFinite(now))for(const [key,at] of presentedHitKeys)
+   if(now-at>seconds*3)presentedHitKeys.delete(key);
   for(const ev of events){
    if(ev.kind!=='shot'||now-ev.at>seconds*3)continue;
    const age=cueAge(ev.key,t),since=t-age;
@@ -286,7 +290,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    if(ev.impact?.id){
     const hit={...ev.impact,age,dx:ev.dx,dy:ev.dy};
     const isMe=alias===hit.id;
-    if(isMe&&hit.damage&&age<80&&receivedHit?.key!==ev.key){
+    if(isMe&&hit.damage&&age<80&&Number.isFinite(ev.at)&&!presentedHitKeys.has(ev.key)){
+     presentedHitKeys.set(ev.key,ev.at);
      receivedHit={key:ev.key,t:since,damage:hit.damage};
     }
     if((isMe&&hit.damage||hit.to)&&age<500&&t-lastSync>550){
