@@ -24,13 +24,28 @@ export function npcSceneSample(worldMs){
  return {worldMs,artMs:worldMs/50,hour:Math.floor(mod(worldMs+28800000,day)/3600000)};
 }
 const tileAt=(map,i,j)=>map.at(i*width,originY(j));
-const cache=new WeakMap();
+const cache=new WeakMap(),seenCommutes=new WeakMap();
 export function invalidateRoutines(map){
  cache.delete(map);
 }
 function memo(map){
- if(!cache.has(map))cache.set(map,{paths:new Map(),blocks:new Map(),scenes:new Map(),commutes:new Map()});
+ const revision=typeof map.busGroundRevision==='function'?map.busGroundRevision():null;
+ if(!cache.has(map)||cache.get(map).revision!==revision)
+  cache.set(map,{revision,paths:new Map(),blocks:new Map(),scenes:new Map(),commutes:new Map()});
  return cache.get(map);
+}
+const commuteDay=now=>Math.floor((now+28800000)/day);
+function observedCommute(map,p,now){
+ const row=seenCommutes.get(map)?.get(p.id);
+ return row?.date===commuteDay(now)&&row.now<=now?row:null;
+}
+function rememberCommute(map,p,now,q,phase){
+ if(!cityCrew(p)||!(phase===0&&q.commuting&&q.room==='street'||
+    phase===1&&q.activity==='在岗'&&q.room!=='street'))return;
+ let seen=seenCommutes.get(map);
+ if(!seen)seenCommutes.set(map,seen=new Map());
+ if(seen.get(p.id)?.now>now)return;
+ seen.set(p.id,{date:commuteDay(now),now,q,phase});
 }
 function bounded(m,k,v,limit){
  if(m.size>=limit)m.delete(m.keys().next().value);
@@ -201,10 +216,7 @@ const westernCorridor=new Map([
 ]);
 function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
 const commutePace=32; // existing national units: 32/24 metres per game second
-function protectedCommute(map,a,b,western=false){
- const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
- if(paths.has(key))return paths.get(key);
- const foot=(x,y)=>{
+function safeCommuteFoot(map,x,y,western){
   if(blocker('street',x,y,map,true))return false;
   // Normalize floating-point noise at exact surveyed stripe edges only.
   if(western){x=Math.round(x*1e6)/1e6;y=Math.round(y*1e6)/1e6}
@@ -215,7 +227,11 @@ function protectedCommute(map,a,b,western=false){
   // ordinary lane surface and unmarked crossings are still forbidden.
   return western&&(pedestrianRoadPlace(tile,x-4,y)==='zebra'||pedestrianRoadPlace(tile,x+4,y)==='zebra'||
    pedestrianRoadPlace(tile,x,y-4)==='zebra'||pedestrianRoadPlace(tile,x,y+4)==='zebra');
- };
+}
+function protectedCommute(map,a,b,western=false){
+ const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
+ if(paths.has(key))return paths.get(key);
+ const foot=(x,y)=>safeCommuteFoot(map,x,y,western);
  const link=(x,y,u,v)=>{
   const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/(western?.5:2)));
   for(let k=0;k<=n;k++)if(!foot(x+(u-x)*k/n,y+(v-y)*k/n))return false;
@@ -310,7 +326,22 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   const ends=k<=1?[addressBook.home,addressBook.office]:
    k<=3&&dinnerWalk?[addressBook.office,addressBook.shop]:
    k>=4&&homeWalk&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
-  if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
+  if(ends&&ends[0].room!==ends[1].room){
+   const closed=ends[1].room!=='street'&&map.venues?.get(ends[1].room.split(':')[0])?.closed===true;
+   const blocked=closed||!protectedCommute(map,ends[0].at,ends[1].at,!!west);
+   if(blocked){
+    const observed=observedCommute(map,p,now),last=observed?.q;
+    // Hold a physically safe observed point rather than resuming an old
+    // cached path through a new obstacle. Never invent a point on cold load.
+    if(k===0&&observed?.phase===0&&last?.room==='street'&&last.entrance===addressBook.office.room&&
+       safeCommuteFoot(map,last.x,last.y,!!west))
+     return {...last,step:0,commuting:false,activity:'通勤受阻，原地等待',greeting:'前面走不通，我先等等。',
+      ...(forDialogue?{speech:{workplace:false,publicShop:false,actuallyWalking:false,delayed:true}}:{speech:undefined})};
+    // A road obstruction outside a previously observed shift does not eject
+    // the actor from that still-open room, or imply arrival for a cold view.
+    if(closed||k!==1||observed?.phase!==1||last?.room!==addressBook.office.room)return;
+   }
+  }
  }
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
@@ -413,7 +444,10 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
    if(phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
   }
   const q=locate(map,p,now,companies,changes);
-  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
+  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key))){
+   if(cityCrew(p))rememberCommute(map,p,now,q,routinePhase(p,now,delayAt(changes[p.id],now)).index);
+   out.push(q);
+  }
  }
  return out;
 }
