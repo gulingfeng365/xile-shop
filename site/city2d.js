@@ -4790,8 +4790,10 @@ function updateSilverBus(confirmedPhase=null){
   apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
  const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒')+'（现实时间）':'';
+ const atCorrectStop=bus?.stopped&&bus.route===leg.route&&bus.atStop===leg.from&&bus.nextStop===leg.to&&!bus.alightOnly;
  label(canBoard?leg.line.label+'已停稳开门 · 开往 '+leg.to:
-  society?.boardingIssue()||'在 '+leg.from+' 等候开往 '+leg.to+' 的'+leg.line.label+'实车'+wait);
+  society?.boardingIssue()||(atCorrectStop?'开往 '+leg.to+' 的'+leg.line.label+'已到本站，正在核对车门和上车位置。':
+   '在 '+leg.from+' 等候开往 '+leg.to+' 的'+leg.line.label+'实车'+wait));
 }
 function matchingBusLine(leg){
  if(!leg||leg.from===leg.to||leg.line?.mode!=='公交')return null;
