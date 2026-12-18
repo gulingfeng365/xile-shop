@@ -621,9 +621,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    else if(available.length&&origin&&guideToTransitStop)btn(panel,'导航到出发站',()=>{dialog.close();guideToTransitStop(origin,mode)});
   }else{
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
+   const formalHighSpeedRail=official&&first.mode==='高铁'&&available[0]?.line===first;
+   if(formalHighSpeedRail)note('当前不售票、不扣费。请在检票口手动确认乘车。');
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+   btn(panel,formalHighSpeedRail?'确认乘车':firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
    }).className='primary';
   }
