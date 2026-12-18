@@ -4085,6 +4085,8 @@ function readyOfficialVehicleDoor(){
    !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
 }
 function syncOfficialVehicleAction(){
+ const locate=$('findOwnedVehicle');
+ if(locate)locate.hidden=!registeredTitle();
  const control=$('vehicle'),label=car?'下车':'上车';
  control.hidden=!car&&!readyOfficialVehicleDoor();
  if(control.textContent!==label)control.textContent=label;
@@ -5528,9 +5530,12 @@ if(world63OwnerPlay){
  $('trip').textContent='找地点';
  const finder=$('travel');
  const locateVehicle=button('定位我的车辆',()=>{
-  finder.close();markRegisteredPickup()
+  const title=registeredTitle();
+  if(!title){locateVehicle.hidden=true;return}
+  finder.close();markRegisteredPickup(title.model)
  });
  locateVehicle.id='findOwnedVehicle';
+ locateVehicle.hidden=true;
  const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
   finder.close();pickingDestination=mode;
@@ -5627,6 +5632,8 @@ if(national){
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
 function openDestinationFinder(shortcut=null){
+ const locate=$('findOwnedVehicle');
+ if(locate)locate.hidden=!registeredTitle();
   pickingDestination=false;
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national)$('motorwayMode').checked=false;
