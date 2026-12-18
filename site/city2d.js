@@ -1352,10 +1352,13 @@ function update(dt){
     }
     const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
-    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
-    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
+    const registeredSnapshot=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot():null;
+    const title=registeredSnapshot?activeDepotTitle(registeredSnapshot,index=>society.canDrive(index)):null;
+    const condition=title?.key===drivingRegistered?registeredSnapshot?.me?.caravan?.condition:null;
+    const conditionText=Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'';
+    const label=(reverse?'R':'D')+'　'+speed+' km/h'+conditionText;
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
-    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');
+    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h'+conditionText);
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
