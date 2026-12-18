@@ -5360,7 +5360,17 @@ function openCivicRoute(target,driving=false){
  if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}
  openDestinationFinder({selected,resolve,driving});
 }
-const mapDistanceTo=point=>destinationDistanceLabel(point?metresFor(Math.hypot(x-point[0],y-point[1])):NaN);
+// Only Finder display/search use the frontage as an indoor reference.
+// Route execution still uses the character's actual feet and its own guards.
+function finderReadOrigin(inside,feet,door){
+ const p=inside?door:feet;
+ return Number.isFinite(p?.[0])&&Number.isFinite(p?.[1])?[p[0],p[1]]:null
+}
+const finderWorldPoint=()=>finderReadOrigin(indoor(),[x,y],street[here()]);
+const mapDistanceTo=point=>{
+ const at=finderWorldPoint();
+ return destinationDistanceLabel(at&&point?metresFor(Math.hypot(at[0]-point[0],at[1]-point[1])):NaN)
+};
 const destinationShortcutIds=()=>walkShortcuts(indoor()?[]:Object.keys(local())).filter(id=>!!street[id]);
 function destinationShortcut(id){
  const point=street[id],name=locNames[id]||point?.[2];
@@ -5539,11 +5549,13 @@ function installDestinationSearch(){
   if(focused)(restore??input).focus({preventScroll:true})
  }
  function renderMatches(term,searching){
-  matched=searchDestinations([...catalogue,...generated.values()],term,[x,y]);
-  count.textContent=matched.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
+  const at=finderWorldPoint();
+  matched=searchDestinations([...catalogue,...generated.values()],term,at);
+  count.textContent=matched.length?'选择地点查看路线'+(searching&&at?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
-   searching?'正在核对附近街区已有地点…':'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。';
+   searching?(at?'正在核对附近街区已有地点…':'正在按名称核对已登记地点…'):
+   at?'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。':'没有匹配的已登记地点。当前位置未核对到室外入口，未使用附近搜索。';
   // Never change the target underneath a press; render even when it is released without a click.
   if(resultPointer===null&&resultRelease===null)paintMatches()
  }
@@ -5558,11 +5570,13 @@ function installDestinationSearch(){
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}
   renderMatches(term,true);
+  const at=finderWorldPoint();
   const namedAreas=destinationAreas.filter(q=>{
    const area=destinationSearchTerm(q.name);
    return normalized.length>=2&&(area.includes(normalized)||normalized.includes(area));
-  }).sort((a,b)=>Math.hypot(x-a.i*width,y-originY(a.j))-Math.hypot(x-b.i*width,y-originY(b.j)));
-  const cells=destinationSurveyCells({i:column(x),j:row(y)},namedAreas);
+  });
+  if(at)namedAreas.sort((a,b)=>Math.hypot(at[0]-a.i*width,at[1]-originY(a.j))-Math.hypot(at[0]-b.i*width,at[1]-originY(b.j)));
+  const cells=destinationSurveyCells(at?{i:column(at[0]),j:row(at[1])}:null,namedAreas);
   const pump=()=>{
    if(job!==serial||!$('travel').open)return;
    for(let n=0;n<3;n++){
@@ -5712,7 +5726,7 @@ function openDestinationFinder(shortcut=null){
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
     const tile=world63OwnerPlay?world.at(i*width,originY(j)):null,entry=tile?.stops[tile.key?'stop'+tile.key:'bus'];
-    const label=tile?mapDistanceTo(entry):kilometres(distance).toFixed(1)+' km';
+    const label=world63OwnerPlay?mapDistanceTo(entry):kilometres(distance).toFixed(1)+' km';
     detail.textContent=sight+(label?' · '+(tile?'直线 ':'')+label:'');
     b.append(detail);return b
   }));
@@ -5721,11 +5735,12 @@ function openDestinationFinder(shortcut=null){
   const reserves=document.createElement('h3');reserves.textContent='原野与公路休息点';
   function tripButton(q){
     const name=cityNames[q.city]??q.name;
-    const dist=Math.hypot(x-q.i*width-300,y-originY(q.j)-360);
+    const at=world63OwnerPlay?finderWorldPoint():[x,y];
+    const dist=at?Math.hypot(at[0]-q.i*width-300,at[1]-originY(q.j)-360):NaN;
     const b=button(name,()=>visit(null,q)),detail=document.createElement('small');
     if(q.city!=null)b.dataset.city=String(q.city);
     else b.dataset.reserve=name;
-    const km=national?travelKm(x,y,q):kilometres(dist);
+    const km=at&&national?travelKm(at[0],at[1],q):kilometres(dist);
     const pretty=world63OwnerPlay?destinationDistanceLabel(km*1000):km.toFixed(1)+' km';
     detail.textContent=(national&&q.city!=null?seats[q.city].state+' · ':'')+q.theme+(pretty?' · '+pretty:'');
     b.append(detail);return b
@@ -5742,7 +5757,7 @@ function openDestinationFinder(shortcut=null){
    const familiar=document.createElement('h3');familiar.textContent='附近地点';
    const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';
    // Indoor coordinates are local to the room, not a national map position.
-   const worldPoint=indoor()?street[here()]:[x,y];
+   const worldPoint=finderWorldPoint();
    const localCell=Number.isFinite(worldPoint?.[0])&&Number.isFinite(worldPoint?.[1])
     ?{i:column(worldPoint[0]),j:row(worldPoint[1])}:null;
    const cells=destinationSurveyCells(localCell,[],25);
