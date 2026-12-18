@@ -1,0 +1,20 @@
+{
+  "baseWorkerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "assetPath": "/city2d.js",
+  "baseAssetSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+  "sourceCommit": "acef5e0e86d3832a48b67004a61dc3efc1427d34",
+  "hunks": [
+    {
+      "before": "const down=new Set();\nlet curbEgressPath=null;",
+      "after": "const down=new Set();\nlet autoTrip=null;\nlet curbEgressPath=null;"
+    },
+    {
+      "before": "  $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';",
+      "after": "   const metroExitConnection=world63OwnerPlay&&autoTrip?.metro&&autoTrip.state==='metro-exit'&&!!autoTrip.destination;\n   $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':\n    metroExitConnection?(indoor()?'出站接续中':'继续前往目的地'):point===k?'已到达':world63OwnerPlay?'':'推荐目的地';"
+    },
+    {
+      "before": "let autoTrip=null;\nfunction cancelAutoTrip(){",
+      "after": "function cancelAutoTrip(){"
+    }
+  ]
+}
