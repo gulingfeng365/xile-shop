@@ -1,0 +1,81 @@
+{
+  "type": "read-only directional movement evidence",
+  "release": "R134",
+  "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "releaseRecord": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "method": {
+    "runtime": "isolated Node exact deployed modules, not Android or live gameplay",
+    "logic": [
+      "actual frame clock integration and update()/steer()",
+      "actual footGait(), rotate(), camera(), followLane() and clearDriveHull()",
+      "no dynamic road actors or mixed surfaces on four-direction control"
+    ],
+    "frameMs": 20,
+    "coordinateUnitsPerMetre": 24,
+    "initialMapPoint": [
+      8400420,
+      9474760
+    ],
+    "tileKey": 274108811,
+    "mapAxes": [
+      "east",
+      "south",
+      "west",
+      "north"
+    ],
+    "cameraYawSteps": [
+      0,
+      4
+    ]
+  },
+  "fourDirectionWorldMetres": {
+    "walkAt1Second": 1.54839,
+    "autoWalkAt1Second": 1.54839,
+    "runAtPoint28Seconds": 0.96296,
+    "carAtPoint20Seconds": 1.34667,
+    "highestPerCaseSpread": 0
+  },
+  "walkCameraPixelTravelAtUnitScale": {
+    "yaw0": [
+      37.16129,
+      23.04,
+      37.16129,
+      23.04
+    ],
+    "yaw90": [
+      23.04,
+      37.16129,
+      23.04,
+      37.16129
+    ],
+    "groundPitch": 0.62
+  },
+  "terrainControl": {
+    "seconds": 0.04,
+    "startAtOrAboveLimit": true,
+    "vehicleType": "compact",
+    "order": [
+      "east",
+      "south"
+    ],
+    "pavedMetres": [
+      0.9,
+      0.9
+    ],
+    "sidewalkMetres": [
+      0.378,
+      0.378
+    ],
+    "grassMetres": [
+      0.252,
+      null
+    ],
+    "grassSouth": "No eligible route cleared static hull in this bounded fixture; not a speed measurement."
+  },
+  "conclusion": "No world-axis speed discrepancy under the same physical conditions; do not change world-axis speed. Screen compression follows the camera axis. Different vehicle surfaces intentionally impose different scalar caps.",
+  "doesNotAssert": [
+    "Android rendering or RAF cadence",
+    "moving-traffic behavior",
+    "all curved roads"
+  ]
+}
