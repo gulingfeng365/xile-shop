@@ -782,7 +782,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    // The primary switch must not sit below three rows in a short phone tray.
    // Move the same button so its focus order matches the on-screen order.
    if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
-   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
+   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside);paintCabinRest?.(clock())}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
@@ -816,10 +816,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      const status=add(details,'output','小憩可恢复少量体力。本程一次。');
      status.setAttribute('role','status');
      let busy=false;
+     const inRestView=()=>!!game.dataset.cabin&&!restore.windowSide?.();
      const resting=()=>{const current=railRecord?.()?.railJourney;return current?.id===seat.id?current:null};
      const rest=btn(details,'在座位旁小憩',async()=>{
       const current=resting(),before=current?.cabinRest,now=clock(),[u,v]=position();
-      if(busy||!current||!game.dataset.cabin||!Number.isFinite(now)||!atG102RestSeat(u,v)||
+      if(busy||!current||!inRestView()||!Number.isFinite(now)||!atG102RestSeat(u,v)||
          before&&now<before.readyMotion||before?.completedAt!=null)return;
       busy=true;rest.disabled=true;
       try{
@@ -831,12 +832,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      });
      paintCabinRest=t=>{
       const current=resting(),data=current?.cabinRest,[u,v]=position();
-      const nearby=atG102RestSeat(u,v);
+      const inside=inRestView(),nearby=atG102RestSeat(u,v);
+      if(rest.hidden!==!inside)rest.hidden=status.hidden=!inside;
       const wait=data&&Number.isFinite(t)?Math.max(0,Math.ceil((data.readyMotion-t)/1000)):0;
       const label=data?.completedAt!=null?'本程已小憩':wait?'小憩中 · '+wait+' 秒':
        !nearby?'请走到小憩位':data?'结束小憩':'在座位旁小憩';
       if(rest.textContent!==label)rest.textContent=label;
-      rest.disabled=busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
+      rest.disabled=!inside||busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
      };
      paintCabinRest(clock());
      if(isG102CabinLeg(leg)){
