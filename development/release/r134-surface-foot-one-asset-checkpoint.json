@@ -1,0 +1,57 @@
+{
+  "status": "development-checkpoint-not-deployed",
+  "releaseTarget": "R134",
+  "productionPrecondition": {
+    "sourceArchive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "workerVersion": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "deployment": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492"
+  },
+  "scope": "Only ground foot movement/route consumer. No changes to road occupancy/priority, board, fare, or unknown-grade collision.",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeBytes": 358366,
+      "beforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "afterBytes": 358768,
+      "afterSha256": "9305f02413e65017f0429f0538a5330a0e2e458737c9e05355fbd73924946704",
+      "hunks": [
+        {
+          "before": "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();",
+          "after": "const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();\n// Only a verified down-level body is outside the ground walker’s plane.\n// Unknown levels remain solid; vehicles and boarding retain their own gates.\nconst surfaceFootRoadBodies=bodies=>bodies.some(b=>b?.level==='underpass')\n ?bodies.filter(b=>b?.level!=='underpass'):bodies;"
+        },
+        {
+          "before": "  const road=world63OwnerPlay&&!indoor()&&roadBodies.length;\n  const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));",
+          "after": "  const obstacles=world63OwnerPlay&&!indoor()&&roadBodies.length\n   ?(car?roadBodies:surfaceFootRoadBodies(roadBodies)):null;\n  const hitX=!!(a&&obstacles&&pedestrianVehicleBlocked(obstacles,x,y,nx,y));"
+        },
+        {
+          "before": "  const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));",
+          "after": "  const hitY=!!(b&&obstacles&&pedestrianVehicleBlocked(obstacles,x,y,x,ny));"
+        },
+        {
+          "before": " const occupied=(i,j)=>roadBodies.some(b=>{",
+          "after": " const obstacles=surfaceFootRoadBodies(roadBodies);\n const occupied=(i,j)=>obstacles.some(b=>{"
+        },
+        {
+          "before": "  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;\n  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));",
+          "after": "  if(pedestrianVehicleBlocked(obstacles,a,b,u,v))return false;\n  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));"
+        }
+      ]
+    }
+  ],
+  "unchangedDependencies": [
+    {
+      "path": "/city2d-journey-guide.js",
+      "bytes": 14335,
+      "sha256": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99"
+    }
+  ],
+  "evidence": {
+    "oneAssetExactRoundTrip": true,
+    "syntaxAndExistingDependencyLinkPass": true,
+    "onlyKnownUnderpassIgnored": true,
+    "sourceBehaviorFixture": "ade372d38f5845273643e078a7c1bd7726fbf504",
+    "officialAcceptance": "Not performed. No change to the Worker or user data."
+  },
+  "rollback": "Reverse all five /city2d.js replacements and verify exact old asset and old Worker precondition. Never deploy the ade372d new-import pair for this option."
+}

@@ -1028,6 +1028,10 @@ function useLocalBench(expected){
 }
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();
+// Only a verified down-level body is outside the ground walker’s plane.
+// Unknown levels remain solid; vehicles and boarding retain their own gates.
+const surfaceFootRoadBodies=bodies=>bodies.some(b=>b?.level==='underpass')
+ ?bodies.filter(b=>b?.level!=='underpass'):bodies;
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
 function streetInspection(){
@@ -1184,12 +1188,13 @@ function steer(a,b,manual=false){
   let nx=x+a,ny=y+b;
   // One swept test per axis also permits walking along the edge of a bus
   // instead of getting stuck when moving diagonally.
-  const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
-  const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
+  const obstacles=world63OwnerPlay&&!indoor()&&roadBodies.length
+   ?(car?roadBodies:surfaceFootRoadBodies(roadBodies)):null;
+  const hitX=!!(a&&obstacles&&pedestrianVehicleBlocked(obstacles,x,y,nx,y));
   const fits=(u,v)=>coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
    ?!blocker('street',u,v,world,true,true):walkable(u,v);
   if(a&&!hitX&&fits(nx,y))x=nx;
-  const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
+  const hitY=!!(b&&obstacles&&pedestrianVehicleBlocked(obstacles,x,y,x,ny));
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
@@ -4369,13 +4374,14 @@ function startFootSegment(target){
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
- const occupied=(i,j)=>roadBodies.some(b=>{
+ const obstacles=surfaceFootRoadBodies(roadBodies);
+ const occupied=(i,j)=>obstacles.some(b=>{
   const dx=i-b.x,dy=j-b.y;
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
  const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
-  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
+  if(pedestrianVehicleBlocked(obstacles,a,b,u,v))return false;
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
