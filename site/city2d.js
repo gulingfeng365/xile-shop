@@ -30,7 +30,7 @@ import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
+import {visualReturnMemory,streetReentryStatus,pedestrianIntentMemory} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -2874,6 +2874,21 @@ let lastTrainFrame=0;
 // payload, game transaction, interior entrance or transport state is restored.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
+const pedestrianResume=world63OwnerPlay?pedestrianIntentMemory({storage:()=>sessionStorage}):null;
+let firstStreetFoot=null,checkedPedestrianResume=false,pedestrianResumeMarker=null;
+function clearPedestrianResume(){
+ pedestrianResumeMarker=null;
+ pedestrianResume?.clear();
+}
+function resumePedestrianIntent(manual){
+ if(!pedestrianResume||checkedPedestrianResume||!mapEntryPainted||document.hidden)return;
+ checkedPedestrianResume=true;
+ const goal=pedestrianResume.take(society?.visualReturnScope());
+ if(!goal||manual||path.length||waypoint||!firstStreetFoot||x!==firstStreetFoot.x||y!==firstStreetFoot.y||
+    !society?.live()||society.sessionRejected()||!stableStreetView(society.tradeSnapshot())||
+    paused()||!canPlanAtFeet()||autoTrip||busWait||!world.at(goal.x,goal.y)||!walkable(goal.x,goal.y,0))return;
+ guideWalkingDestination(goal.name,goal.x,goal.y);
+}
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
 function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
@@ -2887,7 +2902,7 @@ function resumeStreetView(){
  if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
  if(!mapEntryPainted&&candidate&&stable){
-  x=candidate.x;y=candidate.y;lastPaint='';
+  x=candidate.x;y=candidate.y;firstStreetFoot=candidate;lastPaint='';
   visualChanged=true;destinations();refresh();
  }
  return true;
@@ -2955,6 +2970,8 @@ function frame(t){
   queueMainFrame();return
  }
  const manual=streetMovementInput(stick,down).some(Boolean);
+ if(pedestrianResumeMarker&&(manual||!stableStreetView(society?.tradeSnapshot())||autoTrip||busWait))clearPedestrianResume();
+ resumePedestrianIntent(manual);
  if(world63OwnerPlay)syncOfficialVehicleAction();
  if(sunnyShowcaseLit&&!sunnyLight.current(sunnyContext(80),t))setSunnyShowcaseLit(false);
  if(libraryReaderPage!==null&&(manual||libraryReader.current(libraryReaderContext())===null))closeLibraryReader();
@@ -3555,6 +3572,7 @@ function desk(){
 
 let race=null,waypoint=null;
 function setWaypoint(next){
+  if(pedestrianResumeMarker&&pedestrianResumeMarker!==next)clearPedestrianResume();
   waypoint=next;
   $('bearing').title='';
   $('bearing').hidden=!next||!!indoor();
@@ -4467,7 +4485,9 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
   transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
   bridgeApproach.marker=waypoint;return;
  }
- transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
+ transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true});
+ if(pedestrianResume&&path.length&&waypoint?.mode==='步行'&&!autoTrip&&!busWait&&canPlanAtFeet()&&
+    society?.live()&&stableStreetView(society.tradeSnapshot())&&pedestrianResume.save(society.visualReturnScope(),destination))pedestrianResumeMarker=waypoint
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
 function footRoutePaused(){

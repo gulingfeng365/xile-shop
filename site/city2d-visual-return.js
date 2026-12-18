@@ -43,3 +43,35 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
   }
  }
 }
+
+/* Same-tab resume of a pedestrian intent only. Never store a route, position,
+ * vehicle, queue, boarding proof, or authority. A read is one-shot. */
+export function pedestrianIntentMemory({storage,now=()=>Date.now(),maxAgeMs=15*60*1000}){
+ const key='xile.world63.pedestrian-intent.v1';
+ const validGoal=p=>typeof p?.name==='string'&&p.name.trim()&&p.name.length<=160&&coord(p.x)&&coord(p.y);
+ function clear(){
+  try{storage().removeItem(key)}catch{/* No storage, no resume. */}
+ }
+ return {
+  clear,
+  save(scope,goal){
+   clear();
+   if(!validScope(scope)||!validGoal(goal))return false;
+   try{
+    storage().setItem(key,JSON.stringify({version:1,mode:'walk',scope,at:now(),name:goal.name,x:goal.x,y:goal.y}));
+    return true
+   }catch{return false}
+  },
+  take(scope){
+   try{
+    const s=storage(),raw=s.getItem(key);
+    s.removeItem(key); // failure to consume means no restore
+    if(!raw||!validScope(scope))return null;
+    const p=JSON.parse(raw),elapsed=now()-p?.at;
+    if(p?.version!==1||p.mode!=='walk'||p.scope!==scope||!validGoal(p)||
+       !Number.isFinite(p.at)||!(elapsed>=0&&elapsed<=maxAgeMs))return null;
+    return {name:p.name,x:p.x,y:p.y}
+   }catch{return null}
+  }
+ }
+}
