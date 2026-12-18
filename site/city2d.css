@@ -638,6 +638,17 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
 #inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
 #inventory #officialMapBackpack button{min-height:44px}
+@media (pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ #inventory #officialMapBackpack>ul>li.backpackNutritionRow{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-block:4px
+ }
+ #inventory #officialMapBackpack>ul>li.backpackNutritionRow>span{
+  flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere
+ }
+ #inventory #officialMapBackpack>ul>li.backpackNutritionRow>button{
+  flex:0 0 auto;width:auto;min-width:44px;min-height:44px;max-width:100%;margin:0;margin-inline-start:auto
+ }
+}
 #tools #pocket{min-height:44px}
 
 #silverBusHud:not([hidden]){position:absolute;z-index:12;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;background:#15473e;color:#fff9e8;border-radius:9px;font-size:13px}

@@ -418,10 +418,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   list.replaceChildren();
   const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
   for(const row of officialRows){
-   const item=make(list,'li',row.name+' × '+row.quantity);
-   const kind=nutrition?.kinds[row.id];
-   if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
-   else if(row.id==='notes'&&notebook){
+   const label=row.name+' × '+row.quantity,kind=nutrition?.kinds[row.id];
+   const item=make(list,'li',kind?'':label);
+   if(kind){
+    item.className='backpackNutritionRow';
+    make(item,'span',label);
+    useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
+   }else if(row.id==='notes'&&notebook){
     const equipped=key===notebookKey&&notebook.current();
     useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
      if(equipped){clearNotebook();renderOfficialRows();return}
