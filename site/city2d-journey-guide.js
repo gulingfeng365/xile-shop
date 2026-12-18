@@ -2,7 +2,7 @@ import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 
 // Temporary sheets don't replace a physical route. The custody/incident
 // and vehicle checks remain in canWalk and continue to stop unsafe motion.
-const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport'];
+const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport','travel'];
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
 export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog'].some(id=>lookup(id)?.open);
