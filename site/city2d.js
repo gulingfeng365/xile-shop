@@ -2857,7 +2857,18 @@ addEventListener('keydown',e=>{
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
-  if(e.code==='Escape'){if(passage?.windowSide?.())passage.window(0);else{transitGuide?.cancel();stop()}}
+  if(e.code==='Escape'){
+   if(passage?.windowSide?.())passage.window(0);
+   else{
+    const cancelled=transitGuide?.cancel();
+    // An unstarted reload intent has no journey job or marker to cancel yet.
+    if(!cancelled&&pedestrianResume&&!checkedPedestrianResume&&firstStreetFoot&&
+       !path.length&&!waypoint&&!autoTrip&&!busWait&&stableStreetView(society?.tradeSnapshot())){
+     checkedPedestrianResume=true;clearPedestrianResume();
+    }
+    stop();
+   }
+  }
 });
 addEventListener('keyup',e=>{
  if(down.delete(e.code)&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))rememberStreetView(true);
