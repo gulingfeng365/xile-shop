@@ -83,6 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
+ cameraRoleRejected=()=>false,
  ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
@@ -258,6 +259,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(key===notebookKey){
    reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item
   }
+ }
+ const cameraControlBlocked=()=>official&&key==='camera'&&cameraRoleRejected()===true;
+ function syncCameraControl(){
+  if(!cameraControlBlocked())return;
+  if(!pad.hidden)pad.hidden=true;
+  shown=false;
  }
  function set(item){
   if(key===notebookKey&&item!==notebookKey)notebook?.reset();
@@ -578,7 +585,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   title.textContent=name;title.append(detail);card.append(art,title);card.onclick=()=>select(item);grid.append(card)
  }
  function use(){
-  if(!key||!allowed())return;
+  if(!key||!allowed()||cameraControlBlocked())return;
   if(key===notebookKey){
    if(!notebook.current()){clearNotebook();tell('请在背包重新确认笔记本。');return}
    notebook.use().then(ok=>{
@@ -683,7 +690,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const current=official?state()?.me?.carried:null;
   if(key===notebookKey&&!notebook.current())clearNotebook();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
-  if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
+  const show=ok&&!cameraControlBlocked();
+  if(show!==shown){pad.hidden=!show;score.hidden=!show||key!=='bubble';shown=show}
   if(!ok){release();last=t;return}
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
@@ -728,7 +736,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
+ return {paint,release,syncOwnerEquipment,syncCameraControl,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){
@@ -738,7 +746,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(key!==next){
     // An authoritative update may occur while viewing the equipment panel.
     // Update the hands without dismissing the dialog or moving focus.
-    reset();key=next;canvas.dataset.item=key;pad.hidden=!key;
+    reset();key=next;canvas.dataset.item=key;pad.hidden=!key||cameraControlBlocked();
     if(key)pad.firstElementChild.textContent=({camera:'拍照',flute:'吹奏',lantern:'萤火'})[key];
    }
    return
