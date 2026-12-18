@@ -59,3 +59,16 @@ export function bindWornProtection(row){
  const clear=()=>update(null,null);
  return {update,clear,suspend(snapshot){withheld=snapshot;clear()}};
 }
+
+/** A permanently mounted live region, separate from action and injury text. */
+export function bindSceneWeatherStatus(node){
+ if(!node)return ()=>{};
+ let previous=null;
+ return sky=>{
+  const next=typeof sky==='string'?sky.trim():'';
+  if(!next||next===previous)return;
+  const changed=previous!==null;
+  previous=next;
+  if(changed)node.textContent='天气变化：'+next+'。';
+ };
+}

@@ -88,7 +88,7 @@ const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
-import {bindSceneCondition} from './city2d-scene-condition.js';
+import {bindSceneCondition,bindSceneWeatherStatus} from './city2d-scene-condition.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
@@ -149,6 +149,7 @@ const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play')
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const updateSceneCondition=bindSceneCondition($('world63Condition'));
+const announceSceneWeather=bindSceneWeatherStatus($('world63WeatherStatus'));
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
   manager={uid:'NPC-148',name:'周栗',role:'值班店长',key:'manager'},
@@ -2461,7 +2462,9 @@ function draw(t){
   if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   if(!cab&&!indoor()){
    const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
-   weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
+   const sky=weather[city]?.sky;
+   weatherLayer(ctx,sky,t,w,h,d);
+   if(world63OwnerPlay&&!document.hidden&&!drawingLandscape)announceSceneWeather(sky);
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
