@@ -1,0 +1,51 @@
+{
+  "kind": "isolated-browser-pair-prepared-not-measured",
+  "sourceCheckpoint": "ac64aee377aebb685c957df8a2ebaa0ba941468c",
+  "fixedWorkerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "exactMapSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+  "tool": "tools/xile-r134-contact-layout-pair.mjs",
+  "recipe": "development/release/r134-contact-readout-single-asset-proof.json",
+  "sourceObserved": {
+    "fixedWorkerAndMapHash": true,
+    "oneReadoutHunk": true,
+    "nativeHealthShieldMarkup": true,
+    "compactOrdinaryMode": "Driver dashboard moves to the outside-map play region. The small map speed readout is marked aria-hidden; it does not repeat contact copy.",
+    "scriptAndExtractedBlocksParse": true
+  },
+  "shortScreens": [
+    {
+      "width": 320,
+      "height": 480,
+      "presentation": false
+    },
+    {
+      "width": 360,
+      "height": 640,
+      "presentation": true
+    },
+    {
+      "width": 568,
+      "height": 232,
+      "presentation": false
+    },
+    {
+      "width": 568,
+      "height": 232,
+      "presentation": true
+    }
+  ],
+  "pendingBrowserObservations": [
+    "exact original and ac64 with/without contact",
+    "actual health/shield meter visibility, bounds, overlap and original accessible names",
+    "dashboard position and map bounds",
+    "browser MutationObserver count"
+  ],
+  "stoppedAt": "No runnable Chromium binary in current shell. The official Playwright CDN returned 403/reset during an approved ephemeral headless-shell download. No alternate route attempted.",
+  "noProduction": true,
+  "noProductCssChange": true,
+  "claim": [
+    "Source/fixture syntax only; no browser or device geometry was measured.",
+    "No confirmed short-screen overlap, recanvas or readout accessibility regression can be stated. No HUD redesign."
+  ],
+  "followUp": "Run the saved harness only where an already available Chrome binary may run the fully offline case. It aborts web requests; no login or vehicle registration used."
+}
