@@ -756,17 +756,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       action(row,rule.civil?'公务员招考':'岗位考核','exam',{op:'begin',firm,role:i},!!me.exam||!f.hiring||!f.open||!!f.sealed);
       return
      }
-     const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
-     const activity=npc.activity==='在岗'?'排班中（到岗未核实）':npc.activity||'待命';
-     el(row,'small','候补 '+npc.name+'　'+activity+' · '+(npc.memory||'尚无记录'));
+     const crewMember=f.crew?.[i];
+     const npc=crewMember??{...resident(firm,i),index:firm*5+i};
+     const activity=npc.activity==='在岗'?'排班中（到岗未核实）':npc.activity||'无当班信息';
+     el(row,'small','候补 '+npc.name+'　'+activity+(crewMember?' · '+(npc.memory||'尚无记录'):''));
      el(row,'small',profileLine(residentProfile('civic-'+npc.index,residentAgeTime())));
      if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
-     const place=residentLocation(f,npc);
-     if(npc.index<fixedWorkers&&npc.index!==32){
-      el(row,'small',npc.detained?'暂时无法见面':npc.resting?'正在休养':npc.activity==='代班'?'正在帮同事完成任务':'体力 '+(npc.energy??75)+' · 按城市时钟出行');
-     }else
-     el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
+     if(crewMember){
+      if(index<fixedWorkers&&index!==32){
+       el(row,'small',npc.detained?'暂时无法见面':npc.resting?'正在休养':npc.activity==='代班'?'正在帮同事完成任务':'体力 '+(npc.energy??75)+' · 按城市时钟出行');
+      }else{
+       const place=residentLocation(f,npc);
+       el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
+      }
+     }
      if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
      else button(row,'联系'+npc.name,()=>show(7));
      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
