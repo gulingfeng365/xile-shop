@@ -409,8 +409,7 @@ function refresh(){
   const action=$('action');delete action.dataset.roadInspection;delete action.dataset.silverPlatform;action.disabled=!k||!!path.length;
   action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动';
   if(job&&k===job.id&&!indoor())action.textContent='交付委托';
-  else if(k&&world63OwnerPlay&&!indoor()&&world.venues.get(k)?.closed&&
-   shopDoorNotice(world.venues.get(k),k,companyList))action.textContent='查看店门告示';
+  else if(formalClosedRetailDoor(k))action.textContent='查看店门告示';
   else if(k&&world63OwnerPlay&&!indoor()&&freightPickupCounter(world,k))action.textContent='查看提车办事点';
   streetInspectionAction(action,k);
   if(car){
@@ -759,6 +758,13 @@ function marketHere(){
  if(!national||indoor()||car||cab||passage||bridgeRide)return;
  return closeStall(society?.tradeSnapshot()?.stalls,x,y)
 }
+function formalClosedRetailDoor(id){
+ if(!id||!world63OwnerPlay||indoor()||!society?.visualReturnScope()||
+    society.live()!==true||society.sessionRejected())return false;
+ const firms=society.tradeSnapshot()?.firms;
+ const door=shopDoorNotice(world.venues.get(id),id,firms);
+ return !!door&&typeof firms[door.index]?.open==='boolean'&&door.open===false;
+}
 // This panel belongs to the actual shopfront, not an online mall. Neither
 // reading the notice nor walking to another door buys or reserves stock.
 function showClosedShopNotice(id){
@@ -975,7 +981,7 @@ function interact(preferStall=false){
     modal.showModal();return
   }
   if(lot?.rebuilt&&lot.site){tell('工程施工中，可在公共工程里查看进度。');return}
-  if(lot?.closed){
+  if(lot?.closed||formalClosedRetailDoor(k)){
    if(world63OwnerPlay&&showClosedShopNotice(k))return;
    tell('目前停业，查看企业页了解情况。');return
   }
