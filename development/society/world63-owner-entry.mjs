@@ -8,6 +8,7 @@ import {readState} from './storage.mjs';
 import {world63HomeBuild} from './world63-home-build.mjs';
 import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
+import {ownerGroundVisualPath,ownerGroundVisual} from './world63-owner-ground-visual.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 
 const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack',homeBuild='/api/world/world63/home-build';
@@ -29,12 +30,17 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
+ const groundTest=ownerGroundVisual();
  const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===ownerGroundVisualPath){
+    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
+    return groundTest(request,env);
+   }
    if(url.pathname===homeBuild){
     if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
     if(!['GET','POST'].includes(request.method))return reply('请求方法不支持。',405,{Allow:'GET, POST'});

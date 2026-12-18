@@ -192,6 +192,7 @@ function walkable(x,y,i=+indoor()){
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
+let ownerGroundPulse=null;
 const down=new Set();
 let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
@@ -1682,6 +1683,14 @@ function draw(t){
    if(vehicle)vans.push({...vehicle,driver:'civic-'+run.index})
   }
   canvas.dataset.railPhase=Math.round(streetTime%16000);
+  const pulse=ownerGroundPulse;
+  if(pulse){
+   const age=performance.now()-pulse.at;
+   if(age<950&&!indoor()&&pulse.scope===society?.visualReturnScope()&&!document.hidden){
+    ctx.save();ctx.globalAlpha=1-age/950;ctx.strokeStyle='#9ee8ff';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(pulse.x,pulse.y,11+age/32,8+age/44,0,0,2*Math.PI);ctx.stroke();ctx.restore()
+   }else ownerGroundPulse=null;
+  }
   const visible=[],blocks=[],players=online?.nearby()||[];
   const scenes=scene?[scene]:[];
   const seenCases=new Set();
@@ -6056,6 +6065,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),
+ ownerGroundEffect:scope=>{if(!indoor()&&!cab&&!car&&scope===society?.visualReturnScope())ownerGroundPulse={x,y,scope,at:performance.now()}},
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},

@@ -1,3 +1,4 @@
+import {ownerGroundBackpack} from './city2d-owner-ground.js';
 import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
@@ -82,7 +83,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,ownerGroundEffect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -274,7 +275,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   canvas.focus({preventScroll:true})
  }
  const intro=dialog.querySelector(':scope > p');
- let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
+ let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null,groundGear=null;
+ const groundTester=ownerGroundBackpack({allowed:()=>official&&ownerSuperWalkAllowed()===true,scope:officialIdentity,
+  visible:()=>dialog.open&&!document.hidden,close:()=>dialog.close(),effect:ownerGroundEffect,notice});
+ dialog.addEventListener('close',()=>groundTester.clear());
  let ownerGearBusy=false,wornProtection;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
@@ -285,6 +289,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
  function syncOwnerEquipment(){
+  groundTester.sync(groundGear);
   if(key===notebookKey){
    void notebook.refreshIfDue();
    if(!notebook.current())clearNotebook();
@@ -502,6 +507,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const profile=document.createElement('div');profile.id='personalMapBackpack';
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
   ownerGear=make(profile,'ul','');ownerGear.hidden=true;
+  groundGear=make(profile,'ul','');groundGear.hidden=true;
   const protection=make(profile,'p','');protection.hidden=true;
   protection.setAttribute('data-worn-protection','');
   wornProtection=bindWornProtection(protection);
