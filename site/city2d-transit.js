@@ -337,7 +337,7 @@ export function railJourneyHud(world){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),railMotion=()=>clock(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -978,7 +978,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
-   const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
+   const elapsed=railTrip?railwayElapsed(railTrip,railMotion(railTrip)):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;
    if(phase){
@@ -1238,7 +1238,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(!enforcePlatforms||trip||pendingFlight||ordinaryPending||!clockReady())return false;
   const auth=me?.railJourney;
   const line=connections.find(l=>l.name===auth?.line&&['高铁','普通铁路'].includes(l.mode));
-  if(!railwayPassage(auth,line,me?.generation)||railwayElapsed(auth,clock())===null)return false;
+  if(!railwayPassage(auth,line,me?.generation)||railwayElapsed(auth,railMotion(auth))===null)return false;
   const leg={line,from:auth.from,to:auth.to};
   verifiedRail.set(leg,{me});trip=[leg];ride({resumed:true});return !!trip
  };

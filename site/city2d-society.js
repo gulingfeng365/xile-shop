@@ -25,6 +25,7 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
+import {railForegroundView} from './city2d-rail-foreground.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
@@ -55,9 +56,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
- const sceneClock=createWorldSceneClock();
+ const sceneClock=createWorldSceneClock(),railView=railForegroundView();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
+ const railMotion=ride=>railView.time(ride,performance.now(),trafficTime());
  const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();
  const residentAgeTime=()=>{
   if(!world63OwnerPlay&&!world63ReadOnly)return incident.time();
@@ -1012,7 +1014,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   let admissionReceived=false,effortClockAccepted=false;
-  const issuedGearEpoch=ownerLease.epoch();
+  const issuedGearEpoch=ownerLease.epoch(),railRead=!command?railView.issuing():null;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -1027,6 +1029,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
+   if(!command&&world63OwnerPlay&&!document.hidden)railView.observe(railRead,result,performance.now());
    if((world63ReadOnly||world63OwnerPlay)&&!command){
     npcAgeOrigin=Number.isSafeInteger(result.npcAgeOriginMs)&&result.npcAgeOriginMs>=0?result.npcAgeOriginMs:null;
    }
@@ -1158,16 +1161,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
    if(document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true); // coalesced read; not a world pulse
+   const railWake=railView.request(data);
+   if(data?.me?.lease||railWake)void refreshOwnerEquipment(true); // coalesced GET; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
-   else if(ownerEquipSeen&&!data?.me?.lease)void refreshOwnerEquipment(true)
+   else if(ownerEquipSeen&&!data?.me?.lease&&!railWake)void refreshOwnerEquipment(true)
   });
   window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true);
+   const railWake=railView.request(data);
+   if(data?.me?.lease||railWake)void refreshOwnerEquipment(true);
    if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
  }
@@ -1215,7 +1220,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
-  ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
+  ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,railMotion,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);
    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})

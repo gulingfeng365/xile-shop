@@ -5168,6 +5168,7 @@ const openTransit=transport({
  },
  railRecord:()=>society?.tradeSnapshot()?.me,
  clock:()=>world63OwnerPlay?society?.trafficTime()??null:transportTime(),
+ railMotion:ride=>world63OwnerPlay?society?.railMotion(ride)??null:transportTime(),
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
   attempt:(model,city)=>{
