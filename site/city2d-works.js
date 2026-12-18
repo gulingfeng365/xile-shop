@@ -138,7 +138,7 @@ export function workPanel({world,x,y,data,send,travel,select}){
    kind.setAttribute('aria-label',title+'用途');
    for(const k of kinds){
     const q=plans[k];
-    add('option',q.name+' · '+q.cost+' 元 · '+q.minutes+' 游戏分钟',kind).value=k
+    add('option',q.name+' · '+q.cost+' 联邦币 · '+q.minutes+' 游戏分钟',kind).value=k
    }
    add('button','提交申请并出资',box).onclick=()=>submit({...args,op:'apply',kind:kind.value,revision:record?.number??0})
   }
