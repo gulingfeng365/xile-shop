@@ -50,7 +50,7 @@ export const orderCost=48,openingCapital=120;
 
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
- function show(data,notice=''){
+ function show(data,notice='',awaitingStock=false){
   if(!data)return;
   const shop=data.enterprises?.[id];
   const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
@@ -61,7 +61,16 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     for(const child of actions.children)child.disabled=true;
     const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
     if(!modal.open||!actions.contains(b))return;
-    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
+    if(op==='buy'&&reply?.error==='库存或报价已变化'){
+     // A competing buyer may have taken the last unit. The error carries
+     // no stock snapshot: reread only, never retry or charge again here.
+     const fresh=await society.compete();
+     if(!modal.open||!actions.contains(b))return;
+     show(fresh?.me?fresh:data,reply.error,!fresh?.me);
+     return
+    }
+    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'),
+     awaitingStock&&!reply?.me)
    });
    actions.append(b)
   }
@@ -69,8 +78,9 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    text.push('本址公开招募经营者。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
    add('登记经营 · 注资 '+openingCapital+' 元','register')
   }else{
-   text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
-   if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   text.push(shop.number,licence.benefit+' · '+(awaitingStock?'库存和报价待刷新':
+    shop.open&&shop.stock===0?'暂时售罄':'库存 '+shop.stock+' 份'));
+   if(!awaitingStock&&shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     if(shop.localBookings||shop.remoteBookings)
