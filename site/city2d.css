@@ -971,3 +971,13 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   display:none
  }
 }
+
+/* A visible onboard dock can leave no room for a second toolbar row. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):has(> #game[data-passenger="公交"])::after{
+  width:368px;height:48px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
+  top:58px;right:192px
+ }
+}
