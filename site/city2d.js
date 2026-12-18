@@ -1636,6 +1636,9 @@ function draw(t){
     style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
     spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered)
    },treeStamp);
+   // paintRoad restores the screen transform. The following street-scene
+   // tint is bypassed by this return, so apply the same grade here.
+   if(world63OwnerPlay||world63ReadOnly)paintHighwayNight(ctx,lighting(),w,h);
    return
   }
   if(passage?.leg.controls&&!passage.leg.inside&&!scene){
@@ -2399,7 +2402,7 @@ function draw(t){
   canvas.dataset.occluded=String(occluded);
 
   if(!indoor()&&nightMix>0){
-    ctx.save();ctx.globalAlpha=nightMix;ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
+    ctx.save();ctx.globalAlpha=nightMix;ctx.fillStyle=streetNightTint;ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
     ctx.globalCompositeOperation='screen';
     function light(X,Y,radius,amber='#ffdb75cc'){
       const glow=ctx.createRadialGradient(X,Y,4,X,Y,radius);
@@ -3346,6 +3349,12 @@ function ledger(){
   $('wallet').textContent=clockLabel()+legacy+(friend?' · '+friend.name+'同行':'');
 }
 import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js';
+const streetNightTint='#1523548c';
+function paintHighwayNight(ctx,mix,w,h){
+ if(!(mix>0))return;
+ ctx.save();ctx.globalAlpha=mix;ctx.fillStyle=streetNightTint;
+ ctx.fillRect(0,0,w,h);ctx.restore()
+}
 function lighting(){
  const h=hour();
  return world63OwnerPlay||world63ReadOnly?nightLighting(society?.sceneLightHour()):Number(h!==null&&(h>=19||h<6));
