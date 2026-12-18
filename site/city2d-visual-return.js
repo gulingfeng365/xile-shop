@@ -43,3 +43,27 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
   }
  }
 }
+
+// This optional tab-local hint is not a ride record. It never carries the
+// bus, stop, path, coordinates, payment, or anything a resume could use.
+export function busReloadNotice({storage}){
+ const key=scope=>'xile.world63.bus-reload-notice.v1:'+scope;
+ return {
+  set(scope,active){
+   if(!validScope(scope))return;
+   try{
+    const current=storage();
+    if(active)current.setItem(key(scope),'1');
+    else current.removeItem(key(scope));
+   }catch{/* Optional hint; inability to save it must not interrupt a ride. */}
+  },
+  take(scope){
+   if(!validScope(scope))return false;
+   try{
+    const current=storage(),k=key(scope);
+    if(current.getItem(k)!=='1')return false;
+    current.removeItem(k);return true;
+   }catch{return false}
+  }
+ }
+}
