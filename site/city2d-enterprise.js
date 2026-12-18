@@ -51,6 +51,7 @@ export const orderCost=48,openingCapital=120;
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
  if(!licence)return;
+ const scopeOf=data=>typeof data?.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(data.visualReturnScope)?data.visualReturnScope:null;
  function pending(text,active=false){
   title.textContent=licence.desk+' · 柜台状态';
   body.textContent=text;actions.replaceChildren();
@@ -82,6 +83,19 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     for(const child of actions.children)child.disabled=true;
     const reply=await society.compete({type:'enterprise',id,op,price});
     if(!modal.open||!actions.contains(b))return;
+    if(op==='buy'&&reply?.error==='库存或报价已变化'){
+     // Read once, never replay a payment. Even a successful read belongs
+     // to the original offer only with the same account, life and licence.
+     const marker=pending('库存和报价待刷新，正在重新核实。',true);
+     const fresh=await society.compete();
+     if(!modal.open||!actions.contains(marker))return;
+     const scope=scopeOf(data),number=shop?.number;
+     if(!scope||scope!==scopeOf(fresh)||typeof number!=='string'||!number||
+        fresh?.enterprises?.[id]?.number!==number){
+      pending('库存和报价待刷新。请重新确认当前账号与柜台。');return
+     }
+     show(fresh,reply.error);return
+    }
     if(!reply?.me){
      pending(reply?.error||'暂不能核实此操作是否完成。请刷新账目后再办理。');return
     }
@@ -93,7 +107,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    text.push('此处尚未登记经营。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
    add('登记经营 · 注资 '+openingCapital+' 元','register')
   }else{
-   text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
+   text.push(shop.number,licence.benefit+' · '+(shop.open===true&&shop.stock===0?'暂时售罄':'库存 '+shop.stock+' 份'));
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine===true){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
