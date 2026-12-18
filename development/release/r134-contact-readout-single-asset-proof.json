@@ -1,0 +1,60 @@
+{
+  "kind": "one-asset-release-preflight-only",
+  "sourceCheckpoint": "ac64aee377aebb685c957df8a2ebaa0ba941468c",
+  "base": {
+    "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "deploymentId": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+    "assetSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856"
+  },
+  "asset": "/city2d.js",
+  "hunk": {
+    "before": "    const speed=Math.round(kmh(throttle));\n    $('step').textContent=speed+' km/h';\n    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;\n    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');\n    if($('speedometer').textContent!==label)$('speedometer').textContent=label;\n    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');\n    canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;\n    const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);\n    canvas.dataset.tunnel=String(below);\n    if(below)$('speedometer').textContent='下穿 · '+label;\n    const node=!below&&crossing(tile);\n    const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;\n    const delta=axis?node?.y-y:node?.x-x;\n    const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));\n    if(node&&ahead>0&&!reverse){\n     const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);\n     const light=['红灯','黄灯','绿灯'][rule.lights[axis]];\n     $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);\n     canvas.dataset.signal=light\n    }else delete canvas.dataset.signal;\n    if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';\n    else if(performance.now()<staticContactUntil)$('speedometer').textContent+=' · 固定障碍';\n",
+    "after": "    const speed=Math.round(kmh(throttle));\n    $('step').textContent=speed+' km/h';\n    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;\n    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');\n    let speedText=label;\n    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');\n    canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;\n    const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);\n    canvas.dataset.tunnel=String(below);\n    if(below)speedText='下穿 · '+label;\n    const node=!below&&crossing(tile);\n    const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;\n    const delta=axis?node?.y-y:node?.x-x;\n    const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));\n    if(node&&ahead>0&&!reverse){\n     const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);\n     const light=['红灯','黄灯','绿灯'][rule.lights[axis]];\n     speedText=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);\n     canvas.dataset.signal=light\n    }else delete canvas.dataset.signal;\n    // Compose the full readout once; the same local contact can span many frames.\n    const feedbackNow=performance.now();\n    if(feedbackNow<contactUntil)speedText+=' · 车辆接触';\n    else if(feedbackNow<staticContactUntil)speedText+=' · 固定障碍';\n    const speedometer=$('speedometer');\n    if(speedometer.textContent!==speedText)speedometer.textContent=speedText;\n"
+  },
+  "observed": {
+    "asset": "/city2d.js",
+    "sourceHunks": 1,
+    "beforeAnchorCount": 1,
+    "afterAnchorCount": 1,
+    "baseWorkerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+    "hypotheticalWorkerSha256": "3df20ebae4f142565f8ff1f0864bb7c9d692e592e37122627c57a453fb711c4c",
+    "baseMapSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+    "hypotheticalMapSha256": "0aedc56681ac43cc80664d0970321252d9a746b52170f9230919bc4583054dc9",
+    "mapBytesBefore": 358366,
+    "mapBytesAfter": 358465,
+    "otherWorkerBytesUnchanged": true,
+    "mapReverseByteIdentical": true,
+    "workerReverseByteIdentical": true,
+    "javascriptParsed": true,
+    "localUnregisteredReadout": {
+      "baseline": {
+        "text": "D　0 km/h · 车辆接触",
+        "writes": 40,
+        "accountReads": 0
+      },
+      "candidate": {
+        "text": "D　0 km/h · 车辆接触",
+        "writes": 1,
+        "accountReads": 0
+      },
+      "physicsSubsteps": 20
+    }
+  },
+  "unchangedScope": [
+    "open-world.html and its current script marker",
+    "Worker routing, bindings and every other asset",
+    "physical collision and contact-event sources",
+    "HUD/Finder candidates, account and player data"
+  ],
+  "notClaimed": [
+    "official testing or deployment",
+    "Cache-version integration",
+    "real registered vehicle driving",
+    "actual collision on official site",
+    "frame timing, stutter reduction or measured performance",
+    "modified production or player state"
+  ],
+  "verification": "Reads only a byte-pinned local copy of R134. Does not emit, upload or deploy any Worker. The unregistered example is a DOM double using the actual display block, not a browser exercise."
+}
