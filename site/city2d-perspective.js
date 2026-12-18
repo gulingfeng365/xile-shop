@@ -1,5 +1,6 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js';
 import {groundPitch,heightFactor} from './city2d-projection.js';
+import {models} from './city2d-vehicles.js';
 import {metre,localLane} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
 import {roadCenter} from './city2d-streets.js';
@@ -60,7 +61,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   lastX=e.clientX;
  };
  canvas.onlostpointercapture=()=>{drag=null};
- function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
+ function frameView({x,y,room,world,people,props,roadVehicles=[],item,aiming,shot,hit,night,nightMix=Number(night),t}){
   if(t-frame<24&&w)return;
   frame=t;
   const started=performance.now();
@@ -230,6 +231,33 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
    }
+  }
+  // Only already drawn, live, surface ambient cars. The eye layer must
+  // not run another simulation or treat a visual fade as a collision body.
+  if(!indoor)for(const car of roadVehicles){
+   if(car.level!=='surface'||car.kind!=='car'||car.bus)continue;
+   const {x:u,y:v,c,s,halfLength:l,halfWidth:b}=car;
+   const model=models[car.shape];
+   if(!model||![u,v,c,s,l,b].every(Number.isFinite)||l<=0||b<=0)continue;
+   const q=view(u,v,0),r=Math.hypot(l,b);
+   if(q[2]+r<near||q[2]-r>450||Math.abs(q[0])>q[2]*1.2+r*1.2)continue;
+   const [,,belt,roof,,,rear,front,roofRear,roofFront]=model;
+   const body=/^#[0-9a-f]{6}$/i.test(car.color)?car.color:'#5b6f73';
+   const ring=(a,e,w,z)=>[[a,-w,z],[e,-w,z],[e,w,z],[a,w,z]];
+   const at=([a,e,z])=>[u+a*c-e*s,v+a*s+e*c,z];
+   const skin=(a,k,e)=>face(a.map(at),k,e);
+   const band=(a,b,colors)=>{
+    for(let i=0;i<4;i++){
+     const j=(i+1)%4;
+     skin([a[i],a[j],b[j],b[i]],colors[i],'#293b3e');
+    }
+   };
+   const low=ring(-l+2,l-2,b-1,5),top=ring(-l,l,b,belt);
+   const sill=ring(rear,front,b*.9,belt),cap=ring(roofRear,roofFront,b*.7,roof);
+   band(low,top,[body,body,body,body]);
+   skin(top,body,'#43565a');
+   band(sill,cap,['#465f63','#91aeb0','#465f63','#70888b']);
+   skin(cap,body,'#43565a');
   }
   for(const entity of people){
    const q=view(entity.x,entity.y,0);

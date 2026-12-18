@@ -629,7 +629,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=r75');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=r75-car-surface');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -2471,7 +2471,7 @@ function draw(t){
    for(const o of data?.lostObjects||[])if(o.room===place)props.push({...propPose(o,'parcel:'+o.number),draw:brush=>parcel(brush,o.firm%12)});
    for(const o of data?.armoryDrops||[])if(o.room===place&&o.expires>now)
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
-   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
+   perspective.frame({x,y,room:place,world,people,props,roadVehicles:visibleRoadScenes,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
   }
   armory.finishFrame(canvas);
   armory.drawReticle(ctx,cam,x,y,w,h,d);
