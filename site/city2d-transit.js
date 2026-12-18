@@ -445,6 +445,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(!anchored||!atTransitStop(anchored,preferred?.mode??anchored.mode??'公交'))from=actual?.name??from;
   }
   const shownFrom=browsed?.from??from;
+  const station=stops.get(shownFrom);
+  const railCounter=official&&station?.mode==='高铁'&&
+   ['高铁','普通铁路'].some(mode=>atTransitStop(station,mode));
   const legList=browsed?[browsed]:preferred&&itinerary(shownFrom,to,[preferred])||itinerary(shownFrom,to);
   const navigateHere=()=>{
    const destination=stops.get(to);
@@ -455,9 +458,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   // The official game has one destination planner (Find Place). This
   // panel is retained only for real station interactions or an active trip.
   if(official){
-   heading.textContent='本站乘车';
-   note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
-   const stationMode=stops.get(shownFrom)?.mode;
+   heading.textContent=railCounter?'铁路检票口 · 查看车次':'本站乘车';
+   if(railCounter){
+    note('铁路车票尚未开售。这里展示本站车次，不提供购票或选座。已开放的乘车服务须在对应检票口核验。');
+   }else note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
+   const stationMode=station?.mode;
    const choices=connections.filter(line=>(line.mode===stationMode||stationMode==='高铁'&&line.mode==='普通铁路')&&line.path.includes(shownFrom));
    if(choices.length){
     const local=add(panel,'div','');
@@ -503,7 +508,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    select.onchange=()=>{if(select.value){to=select.value;plan()}};
   }
   if(!legList?.length){
-   note(official?'本站暂未核实可乘班次，请用「找地点」启动自动导航。':'暂无可用路线，请选择其他目的站。');
+   note(railCounter?'本站暂未核实可乘车次。高铁和普铁不加入自动导航。':official?'本站暂未核实可乘班次，请用「找地点」启动自动导航。':'暂无可用路线，请选择其他目的站。');
    return;
   }
   const first=legList[0].line;
@@ -623,7 +628,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+   const railAdmission=railCounter&&['高铁','普通铁路'].includes(first.mode);
+   btn(panel,railAdmission?'现场核验乘车':firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
    }).className='primary';
   }
