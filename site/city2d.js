@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,busFinderDirectionLabel,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -5470,7 +5470,7 @@ function installDestinationSearch(){
  const count=document.createElement('p');count.setAttribute('aria-live','polite');
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
- let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
+ let catalogue=[],generated=new Map(),matched=[],matchedDetails=[],serial=0,busSearchName='',busLookup=null;
  const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
  $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
  refreshFinderBusLookup=()=>{
@@ -5494,11 +5494,12 @@ function installDestinationSearch(){
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
    searching?'正在核对附近街区已有地点…':'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。';
   // Do not replace focused/tapped results when the next chunk is identical.
-  if(matches.length===matched.length&&matches.every((v,i)=>v===matched[i]))return;
-  matched=matches;list.replaceChildren();
-  for(const entry of matched){
+  const details=matches.map(entry=>[entry.detail,busFinderDirectionLabel(entry,term)].filter(Boolean).join(' · '));
+  if(matches.length===matched.length&&matches.every((v,i)=>v===matched[i]&&details[i]===matchedDetails[i]))return;
+  matched=matches;matchedDetails=details;list.replaceChildren();
+  for(const [i,entry] of matched.entries()){
    const item=button(entry.name,()=>select(entry)),about=document.createElement('small');
-   item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item)
+   item.dataset.destination=entry.key;about.textContent=details[i];item.append(about);list.append(item)
   }
  }
  function update(){
