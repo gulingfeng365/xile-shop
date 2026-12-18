@@ -308,10 +308,16 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
    k>=4&&homeWalk&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
   if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
  }
+ // Same existing farm worker and same doors. The authored fallback takes
+ // two long stretches of motor lane to join these nearby entrances.
+ const farmWalk=national&&k===0&&p.id==='civic-170'&&n?.index===p.index&&!inactive&&!cover&&!note&&
+  from.room==='road-907134681:1'&&to.room==='district-2-10:1'&&
+  from.at[0]===7012087.5&&from.at[1]===7838988&&to.at[0]===7012462&&to.at[1]===7838976?
+  protectedCommute(map,from.at,to.at):null;
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip??farmWalk)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
