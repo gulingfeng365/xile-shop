@@ -3514,7 +3514,9 @@ function desk(){
     if(society?.hour()==null&&book.home?.id===lot.plotId)add('休息到早上',()=>{
       book.epoch=Date.now();saveBook();ledger();note('早上九点，街坊们已经出门了')
     });
-    add('租住 · 20 券',()=>{
+    // A local preview home spends travel credits and does not create a
+    // formal lease. Never offer that second rental button in the owner map.
+    if(!world63OwnerPlay)add('租住 · 20 券',()=>{
       if(book.credit<20)return note('旅行券不足');
       if(book.home?.id===lot.plotId)return note('这里已经是你的住处');
       const [a,b]=street[lot.plotId];
