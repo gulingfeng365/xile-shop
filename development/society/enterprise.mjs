@@ -11,9 +11,10 @@ function entry(q,text){
  q.journal.unshift(text);q.journal.length=Math.min(6,q.journal.length)
 }
 function sale(s,q,channel='到店'){
- const tax=Math.floor(q.price/10);
+ const tax=Math.floor(q.price/10),cash=q.cash,treasury=s.treasury;
  q.stock--;q.sales++;q.cash+=q.price-tax;s.treasury+=tax;
- entry(q,channel+'成交 '+q.price+' 元，税费 '+tax+' 元')
+ entry(q,channel+'成交 '+q.price+' 元，税费 '+tax+' 元');
+ return {gross:q.price,tax:s.treasury-treasury,netReceived:q.cash-cash}
 }
 function receive(q,now){
  if(!q.delivery||q.delivery.due>now)return false;
@@ -71,8 +72,14 @@ function benefit(p,kind,now){
 }
 export function enterpriseView(s,actor){
  if(!s.enterprises)return;
- return Object.fromEntries(Object.entries(s.enterprises).map(([door,{owner,...q}])=>[door,owner===actor?
-  {...q,mine:true}:{kind:q.kind,open:q.open,stock:q.stock,price:q.price,number:q.number}]))
+ return Object.fromEntries(Object.entries(s.enterprises).map(([door,{owner,latestRetailCredit,...q}])=>{
+  if(owner!==actor)return [door,{kind:q.kind,open:q.open,stock:q.stock,price:q.price,number:q.number}];
+  // An old operator's last transaction never becomes a new owner's receipt.
+  const same=latestRetailCredit?.owner===owner&&latestRetailCredit?.licence===q.number;
+  const value=same?{sale:latestRetailCredit.sale,worldMs:latestRetailCredit.worldMs,
+   gross:latestRetailCredit.gross,tax:latestRetailCredit.tax,netReceived:latestRetailCredit.netReceived}:null;
+  return [door,{...q,mine:true,...(value?{latestRetailCredit:value}:{})}]
+ }))
 }
 export function enterprise(s,id,p,a,spot,check){
  const door=a.id,parcel=byDoor.get(door),site=s.development?.[door];
@@ -91,7 +98,12 @@ export function enterprise(s,id,p,a,spot,check){
   check(kind!==3||p.tuitionDay!==localDay(s.now),'今天已经补习');
   check(kind!==2||(p.health??100)<100,'当前无需康复');
   check(kind>=2||(p.energy??75)<100,'当前体力已满');
-  sale(s,q);benefit(p,kind,s.now);return [-q.price,license.benefit]
+  const amounts=sale(s,q);
+  benefit(p,kind,s.now);
+  // Co-committed in the existing world/receipt/bank batch. Not a new
+  // ledger, fee, backfill or customer identifier; a refused debit rolls back.
+  q.latestRetailCredit={owner:q.owner,licence:q.number,sale:q.sales,worldMs:s.now,...amounts};
+  return [-amounts.gross,license.benefit]
  }
  check(q.owner===id,'仅经营者可以管理此店');
  switch(a.op){

@@ -48,6 +48,15 @@ export const licences=[
 ];
 export const orderCost=48,openingCapital=120;
 
+function retailCreditLine(value,latestCount){
+ const safe=n=>Number.isSafeInteger(n)&&n>=0;
+ if(!value||![value.sale,value.worldMs,value.gross,value.tax,value.netReceived].every(safe)||
+    value.sale<=0||value.sale>latestCount||value.gross<=0||value.tax>value.gross||value.netReceived!==value.gross-value.tax)
+  return '暂无可核对的到店实收。不代表利润为零。';
+ return '最近一笔已入账到店销售：收款 '+value.gross+' 联邦币 · 本单税费 '+value.tax+
+  ' 联邦币 · 入企业账 '+value.netReceived+' 联邦币。未扣进货及工资，不是利润。';
+}
+
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
  if(!licence)return;
@@ -111,6 +120,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine===true){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
+    text.push(retailCreditLine(shop.latestRetailCredit,shop.sales));
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;
