@@ -1527,7 +1527,10 @@ function trainLandscape(t,ride=trainRide,fromWindow=false){
  canvas.dataset.railView=fromWindow?'window':'street';
  const coaches=[];
  if(!fromWindow)followTrain(ctx,{...ride,surface,piers,underpasses},transitVehicle,coaches);
- orbitDraw(ctx,blocks,cam,x,y,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,coaches,t,{
+ // The window leaves the passenger at cabin-local x/y. Cull and project
+ // street objects around the already projected world-space window camera.
+ const [sceneX,sceneY]=fromWindow?cam.point(cam.sx,cam.sy):[x,y];
+ orbitDraw(ctx,blocks,cam,sceneX,sceneY,hour()>=19||hour()<6,size.w,size.h+2*deckHeight,coaches,t,{
   alignment:r,draw:()=>paintAlignment(ctx,r,surface,piers,underpasses)
  });
  ctx.restore();return true
