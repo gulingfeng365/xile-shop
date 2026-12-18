@@ -13,7 +13,7 @@ function activeIdentity({snapshot,scope,leg,motion}={}){
     snapshot.trafficClock?.protocol!==railMotionProtocol||
     !scopeToken(scope)||snapshot.visualReturnScope!==scope||
     line?.mode!=='高铁'||line.name!=='G101'||!endpoints.includes(from)||!endpoints.includes(to)||from===to||
-    !token(me?.cid)||ride?.cid!==me.cid||!Number.isSafeInteger(me.generation)||me.generation<0||
+    !token(me?.cid)||ride?.cid!==me.cid||ride?.worldScope!==scope||!Number.isSafeInteger(me.generation)||me.generation<0||
     ride?.from!==from||ride?.to!==to||!token(ride?.id)||
     !railwayPassage(ride,line,me.generation)||
     (Array.isArray(me.railHistory)&&me.railHistory.some(r=>r?.id===ride.id&&r.generation===ride.generation&&

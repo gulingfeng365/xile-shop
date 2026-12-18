@@ -15,7 +15,7 @@ const memory=()=>{
 };
 const scenario=(trip=leg)=>{
  const {map,store}=memory();
- const me={cid:'role-a',generation:1,railJourney:{cid:'role-a',id:'ride-101',generation:1,line:'G101',
+ const me={cid:'role-a',generation:1,railJourney:{cid:'role-a',worldScope:scope,id:'ride-101',generation:1,line:'G101',
   from:trip.from,to:trip.to,motionProtocol:railMotionProtocol,departMotion:depart,arriveMotion:arrive}};
  const snapshot={readOnly:true,paused:false,visualReturnScope:scope,me,trafficClock:{protocol:railMotionProtocol,paused:false}};
  const context={snapshot,motion:depart+1,scope};
@@ -45,7 +45,7 @@ test('new journey, reversed direction, inheritance/generation, and switched worl
   ({me})=>{[me.railJourney.from,me.railJourney.to]=[me.railJourney.to,me.railJourney.from]},
   ({me})=>{me.generation=2;me.railJourney.generation=2},
   ({me})=>{me.cid='role-b';me.railJourney.cid='role-b'},
-  ({context,snapshot})=>{context.scope='b'.repeat(64);snapshot.visualReturnScope=context.scope}
+  ({context,snapshot})=>{context.scope='b'.repeat(64);snapshot.visualReturnScope=context.scope;snapshot.me.railJourney.worldScope=context.scope}
  ]){
   const p=scenario(); assert.equal(p.make().remember(leg,true),true);
   change(p); assert.equal(p.reload(),false);assert.deepEqual(p.rendered,[])
@@ -56,6 +56,8 @@ test('a native journey CID and current read-only official scope are required for
  for(const change of [
   ({me})=>{delete me.railJourney.cid},
   ({me})=>{me.railJourney.cid='other-owner'},
+  ({me})=>{delete me.railJourney.worldScope},
+  ({me})=>{me.railJourney.worldScope='b'.repeat(64)},
   ({snapshot})=>{snapshot.readOnly=false},
   ({context})=>{context.scope=null},
   ({snapshot})=>{snapshot.visualReturnScope='b'.repeat(64)}

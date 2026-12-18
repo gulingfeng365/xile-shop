@@ -9,11 +9,11 @@ camera's inside/outside toggle for the same active official ride.
 R132 source checkpoint `1b54df3a0ebcc25b6db93db4358449836e037fb1`,
 `development/society/rail-life.mjs:129–131`: modern board records have
 journey ID, generation and exact motion interval, but no native journey CID.
-A current `me.cid` alone is insufficient. Never synthesize the missing
+A current `me.cid` or current world scope alone is insufficient; both must also be bound in the new journey. Never synthesize the missing
 journey CID from an account, old ride, or browser state. With this version
 the adapter returns false and does not touch storage or the camera.
-Obtain an authoritative same-ride CID field in a separately owned change
-before wiring this adapter. Do not migrate or infer legacy records here.
+Wire the separately prepared native role/world binding at the authoritative
+write point before wiring this adapter. See [binding handoff](../society/RAIL_NATIVE_ROLE_BINDING.md). Do not migrate or infer legacy records here.
 
 ## Proposed integration
 
