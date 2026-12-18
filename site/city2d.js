@@ -595,7 +595,7 @@ if(world63OwnerPlay){
   const enter=document.createElement('button'),leave=document.createElement('button');
   enter.id='mapPresentationEnter';enter.type='button';enter.textContent='全屏游戏';enter.hidden=true;
   leave.id='mapPresentationExit';leave.type='button';leave.hidden=true;
-  worldViewport.append(enter);worldFrame.append(leave);
+  $('orbit').after(enter);worldFrame.append(leave);
   mapPresentation=phoneWorldPresentation({frame:worldFrame,enter,leave,returnFocus:viewToggle,doc:document,notice:tell,
    media:matchMedia('(pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')});
   enter.addEventListener('click',closeViewTools);
