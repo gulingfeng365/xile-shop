@@ -408,13 +408,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,onClockUnavailable){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());else onClockUnavailable?.();return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -427,7 +427,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   if(clockReady())update?.(clock())
+   if(clockReady())update?.(clock());else onClockUnavailable?.()
   }
   frame=requestAnimationFrame(tick)
  }
@@ -858,28 +858,32 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      }
      if(line.path.length===2&&seat.passenger){
       leg.cabinJourneyNeighbor=seat.passenger;
-      const replyLine=add(details,'output','走到同车旅客旁，可以问下一站。');
+      let inquiryMessage='走到同车旅客旁，可以问下一站。';
+      const replyLine=add(details,'output',inquiryMessage);
       replyLine.setAttribute('role','status');
       let asking=false;
       const ask=btn(details,'向'+seat.passenger+'问下一站',async()=>{
        const current=resting(),now=clock(),[u,v]=position();
        if(asking||!game.dataset.cabin||!current||current.nextStopInquiry||
-          !Number.isFinite(now)||now>=current.arriveMotion||!atG102JourneyNeighbor(u,v))return;
+          !Number.isFinite(now)||!Number.isFinite(current.arriveMotion)||now>=current.arriveMotion||!atG102JourneyNeighbor(u,v))return;
        asking=true;ask.disabled=true;
        try{
         const result=await railLife({op:'askNextStop',line:'G102',journey:seat.id});
-        if(replyLine.isConnected)replyLine.textContent=result?.error||result?.me?.railJourney?.nextStopInquiry?.answer||'暂未确认，请再试。'
+        const confirmed=result?.me?.railJourney;
+        inquiryMessage=result?.error||(confirmed?.id===seat.id&&confirmed.nextStopInquiry?.answer)||'暂未确认，请再试。';
        }catch{
-        if(replyLine.isConnected)replyLine.textContent='暂未确认，请再试。'
+        inquiryMessage='暂未确认，请再试。';
        }finally{asking=false;paintCabinInquiry?.(clock())}
       });
       paintCabinInquiry=t=>{
        const inside=!!game.dataset.cabin,current=resting(),[u,v]=position();
        ask.hidden=replyLine.hidden=!inside;
-       ask.disabled=asking||!inside||!current||!!current.nextStopInquiry||
-        !Number.isFinite(t)||t>=current.arriveMotion||!atG102JourneyNeighbor(u,v);
-       const recorded=current?.nextStopInquiry?.answer;
-       if(recorded&&replyLine.textContent!==recorded)replyLine.textContent=recorded
+       const clockKnown=Number.isFinite(t)&&Number.isFinite(current?.arriveMotion);
+       const awaitingArrival=clockKnown&&t>=current.arriveMotion;
+       ask.disabled=asking||!inside||!current||!!current.nextStopInquiry||!clockKnown||awaitingArrival||!atG102JourneyNeighbor(u,v);
+       const message=!current?'暂未确认当前行程。':!clockKnown?'正在同步列车时钟。':awaitingArrival?'等待到站确认。':
+        current.nextStopInquiry?.answer||inquiryMessage;
+       if(replyLine.textContent!==message)replyLine.textContent=message
       };
       paintCabinInquiry(clock());
      }
@@ -998,7 +1002,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     railRatio=progress.position;
     paintRailPosition()
    }
-  },line.model,controls)
+  },line.model,controls,isG102CabinLeg(leg)?()=>paintCabinInquiry?.(null):undefined)
  }
  function carsPage(){
   reset('私家车库');
