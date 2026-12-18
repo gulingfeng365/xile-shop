@@ -3773,8 +3773,9 @@ function rollIntoBay(dt){
  throttle=remaining/Math.max(.001,dt);
  garage.distance+=remaining;wheelRoll+=remaining;
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
- $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
- drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
+ const bayMetres=Math.ceil(metresFor(Math.hypot(to-x,ty-y)));
+ $('speedometer').textContent='P　'+bayMetres+' m';
+ drivingDashboard?.speed('P · '+bayMetres+' m');
  if(final){
   stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
  }
