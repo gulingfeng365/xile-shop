@@ -91,7 +91,14 @@ export async function backfillOrdinaryRoleCid(env,approved){
      SELECT 1 FROM society_receipts WHERE actor=?1 AND request_id=?2 AND version=?3 AND command=?4)`)
     .bind(uid,requestId,version,command,row.version)
   ]);
-  if(!result?.every(r=>r.success===true&&r.meta?.changes===1))return deny('compare-and-swap-conflict');
+  if(!Array.isArray(result)||result.length!==3||
+     !result.every(r=>r.success===true&&r.meta?.changes===1))return deny('compare-and-swap-conflict');
+  const committed=await load(),proof=await readReceipt();
+  if(!committed||committed.epochMs!==epochMs||committed.version<version||
+     proof?.version!==version||proof?.delta!==0||proof?.command!==command)
+   return deny('verification-unavailable');
+  const current=JSON.parse(committed.body);
+  if(current?.cid!==cid||current.generation!==generation)return deny('verification-unavailable');
   return {ok:true,status:'assigned',cid,generation};
  }catch(e){
   return deny(/society_conflict|UNIQUE constraint/.test(e?.message)?'compare-and-swap-conflict':'batch-unavailable')
