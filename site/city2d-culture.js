@@ -74,7 +74,7 @@ export function openCulture({menu,choices,body,modal,state,post,button,back}){
     const publisher=wrap('重印这份公开版的出版社',node('select'));
     for(const g of publishers){const option=node('option',g.legalName);option.value=g.id;publisher.append(option)}
     const license=wrap('我同意发行这一版；已购读者在我撤下后仍能阅读',node('input'));license.type='checkbox';
-    const licenseButton=button('授权印 6 份 · 法人支付 24 元',e=>{
+    const licenseButton=button('授权印 6 份 · 法人支付 24 联邦币',e=>{
      if(license.checked)send(e.currentTarget,'reprint',{number:q.edition.number,group:Number(publisher.value),confirm:'license-book-run'},'association');
     });
     licenseButton.disabled=true;license.onchange=()=>{licenseButton.disabled=!license.checked};
