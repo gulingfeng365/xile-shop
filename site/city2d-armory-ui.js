@@ -325,9 +325,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    const [u,v]=sidearmMuzzle(item,age),reduced=displayFxReducedMotion();
    ctx.translate(u,v);
    if(shot.displayResidue)drawDisplayResidue(ctx,shot,{reduced});
-   if(age<230){
-    ctx.globalAlpha=(age<75?1:1-(age-75)/155)*(reduced?.24:1);
-    drawMuzzleFlash(ctx,(reduced?8:14)*(.65+.35*(1-age/230)));
+   if(age<230&&!reduced){
+    ctx.globalAlpha=age<75?1:1-(age-75)/155;
+    drawMuzzleFlash(ctx,14*(.65+.35*(1-age/230)));
     activeMuzzle=true;
    }
   }

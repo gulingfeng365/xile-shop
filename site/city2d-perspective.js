@@ -271,7 +271,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   canvas.dataset.gun=item?.model||'';
   canvas.dataset.reticle=String(!!aiming);
-  canvas.dataset.flash=String(!!shot&&shot.age<225);
+  canvas.dataset.flash=String(!!shot&&shot.age<225&&!displayFxReducedMotion());
   canvas.dataset.paint=String(++painted);
   canvas.dataset.paintMs=(performance.now()-started).toFixed(2);
  }
@@ -305,9 +305,9 @@ function heldModel(ctx,item,shot,walking,steps,w,h){
   const p=plan(camera(volume.nose)),reduced=displayFxReducedMotion();
   ctx.save();ctx.translate(...p);ctx.rotate(-.78);
   if(shot.displayResidue)drawDisplayResidue(ctx,shot,{scale:size/95,reduced});
-  if(age<225){
-   ctx.globalAlpha=(1-age/230)*(reduced?.24:1);
-   drawMuzzleFlash(ctx,size*(reduced?.10:.17));
+  if(age<225&&!reduced){
+   ctx.globalAlpha=1-age/230;
+   drawMuzzleFlash(ctx,size*.17);
   }
   ctx.restore();
  }

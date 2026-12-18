@@ -257,6 +257,8 @@ export function drawImpact(ctx,kind,age){
  const [light,dark]=impactStyles[kind]||impactStyles.stone;
  const progress=Math.max(0,Math.min(1,age/560));
  const human=kind==='player'||kind==='npc'||kind==='protected';
+ // Only the neutral surface decoration is omitted. No event is modified.
+ if(!human&&displayFxReducedMotion())return;
  const reach=5+progress*(human?24:19);
  ctx.save();
  ctx.globalAlpha=1-progress;
