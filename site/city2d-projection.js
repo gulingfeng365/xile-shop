@@ -26,6 +26,15 @@ export function createDrivingLook(){
   return [x,y];
  }};
 }
+// Constrain only the follow offset, not the car or its simulation. On narrow
+// tall viewports the usual look-ahead could otherwise outrun the entire car.
+export function horizontalDrivingLook(offset,viewWidth,scale,yaw,model){
+ if(offset===0)return 0;
+ if(![offset,viewWidth,scale,yaw,model?.[0],model?.[1]].every(Number.isFinite)||viewWidth<=0||scale<=0)return 0;
+ const halfBody=Math.abs(Math.cos(yaw))*model[0]+Math.abs(Math.sin(yaw))*model[1];
+ const budget=Math.max(0,(viewWidth/2-6)/scale-halfBody);
+ return Math.max(-budget,Math.min(budget,offset))
+}
 // For world dimensions only. Upright sprites have their pitch baked in.
 export const heightFactor=pitch=>Math.sqrt(1-pitch*pitch);
 export function upright(c){
