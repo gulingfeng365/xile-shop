@@ -19,7 +19,9 @@ export async function fetchOfficialBackpack({fetcher=fetch,signal,sku=null}={}){
   ids.add(id);return {id,name,quantity}
  });
  if(sku!==null&&(d.truncated||items.some(row=>row.id!==sku)))throw new Error('单件归属记录不完整。');
- return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{})}
+ const ownerCollection=sku===null?officialDisplayCollection(d.ownerCollection):null;
+ return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{}),
+  ...(ownerCollection?{ownerCollection}:{})}
 }
 export function mapBackpackRows(snapshot,products){
  const bag=snapshot?.me?.bag;
@@ -136,4 +138,139 @@ export function createOfficialNotebook({load=signal=>fetchOfficialBackpack({sku:
   return now()>=holding.check?verify(true):null
  }
  return {hold:()=>verify(),use:()=>verify(true),refreshIfDue,current,reset}
+}
+
+export const ak47DisplayItem=Object.freeze({id:'cosmetic-ak47-display-v1',name:'AK-47',quantity:1,kind:'display-only'});
+
+function officialDisplayCollection(value){
+ if(!accountScope(value?.scope)||!Array.isArray(value.items)||value.items.length!==1)return null;
+ const item=value.items[0];
+ return item&&Object.keys(ak47DisplayItem).every(k=>item[k]===ak47DisplayItem[k])?
+  {scope:value.scope,items:[ak47DisplayItem]}:null
+}
+
+// Cosmetic card only: an authored stylized exterior thumbnail, no held pose,
+// action, scale in real units, exposed controls, or internal components.
+function drawAk47Display(canvas){
+ const c=canvas.getContext('2d');
+ if(!c)return;
+ const backdrop=c.createLinearGradient(0,2,0,68);
+ backdrop.addColorStop(0,'#263434');backdrop.addColorStop(1,'#141b20');
+ c.fillStyle=backdrop;c.fillRect(0,0,258,68);
+ c.fillStyle='#0f1418';c.beginPath();c.ellipse(130,59,102,4.8,0,0,2*Math.PI);c.fill();
+ const shape=(points,top,bottom)=>{
+  const fill=c.createLinearGradient(0,19,0,55);
+  fill.addColorStop(0,top);fill.addColorStop(1,bottom);
+  c.fillStyle=fill;c.strokeStyle='#142023';c.lineWidth=1.1;c.lineJoin='round';
+  c.beginPath();c.moveTo(...points[0]);for(const point of points.slice(1))c.lineTo(...point);
+  c.closePath();c.fill();c.stroke()
+ };
+ shape([[14,28],[61,25],[78,24],[90,28],[74,36],[51,38],[18,48],[13,44]],'#b67a4f','#67422f');
+ shape([[69,22],[105,20],[116,23],[154,23],[166,26],[206,26],[206,18],[217,18],[221,24],[242,24],[244,29],[239,33],[212,33],[206,35],[151,35],[132,40],[98,40],[84,47],[75,49],[77,39],[69,36]],'#758789','#2f393b');
+ shape([[116,34],[136,34],[139,44],[147,52],[140,59],[126,54],[119,48]],'#667678','#2b363c');
+ shape([[134,23],[160,23],[172,28],[170,33],[147,36],[135,32]],'#ae7653','#774d37');
+ c.strokeStyle='#c4c4b1';c.lineWidth=.65;c.beginPath();c.moveTo(73,23);c.lineTo(105,21);c.lineTo(115,24);c.lineTo(134,24);c.stroke()
+}
+
+export function bindOwnerDisplayCollection(host,{identity,visible,install}){
+ let received=null,displayed='',detach=null;
+ function reconcile(){
+  const current=identity();
+  if(!visible()||!received||received.scope!==current){
+   if(received&&received.scope!==current)received=null;
+   if(displayed){detach?.();detach=null;host.replaceChildren();host.hidden=true;displayed=''}
+   return false
+  }
+  if(displayed===current)return true;
+  const doc=host.ownerDocument,card=doc.createElement('details'),label=doc.createElement('summary');
+  const canvas=doc.createElement('canvas'),description=doc.createElement('small'),item=received.items[0];
+  card.dataset.cosmeticId=item.id;
+  label.textContent=item.name+' × '+item.quantity;
+  canvas.width=258;canvas.height=68;canvas.style.cssText='display:block;max-width:100%;height:auto;border-radius:6px;margin:.4rem 0';
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label','AK-47 游戏收藏外观');
+  canvas.textContent='AK-47 游戏收藏外观';
+  drawAk47Display(canvas);
+  description.textContent='专属游戏外观 · 只能显示脚下光效，无弹道及伤害。';
+  card.append(label,canvas,description);
+  detach?.();detach=null;
+  host.replaceChildren(card);host.hidden=false;displayed=current;
+  if(install){const controls=doc.createElement('div');card.append(controls);detach=install(controls,current)}
+  return true
+ }
+ return {set(value){received=officialDisplayCollection(value);return reconcile()},reconcile,
+  clear(){received=null;reconcile()}}
+}
+
+const ownerFootlightURL='/api/world/world63/society/owner-ak47-display';
+const validFootlight=(d,scope)=>d?.source==='owner-ak47-display:v1'&&d.scope===scope&&
+ Number.isSafeInteger(d.remaining)&&d.remaining>=0&&d.remaining<=24&&
+ typeof d.equipped==='boolean'&&typeof d.available==='boolean'&&
+ typeof d.replay==='boolean'&&typeof d.cue==='boolean'&&!(d.replay&&d.cue);
+
+export function createOwnerFootlightMount({identity,visible,onGround,sample,show,notice,fetcher=fetch}){
+ let previous=null;
+ const common={'X-Xile-Map-Mode':'national-63'};
+ const opts=()=>({credentials:'same-origin',cache:'no-store',redirect:'error',headers:common,signal:AbortSignal.timeout(6000)});
+ return (host,role)=>{
+  let attached=true,busy=false,item=null,message='';
+  if(previous&&previous.scope!==role)previous=null;
+  const current=()=>attached&&visible()&&identity()===role;
+  const status=host.ownerDocument.createElement('p');status.setAttribute('role','status');
+  const actions=host.ownerDocument.createElement('div');host.append(status,actions);
+  const action=(label,fn,disabled=false)=>{
+   const b=host.ownerDocument.createElement('button');b.type='button';b.textContent=label;
+   b.disabled=disabled;b.onclick=fn;actions.append(b)
+  };
+  function render(){
+   if(!current())return;
+   status.textContent=message||(item?'虚拟光效弹 '+item.remaining+'/24 · '+(item.equipped?'已装备':'未装备'):'正在读取正式装备状态…');
+   actions.replaceChildren();
+   if(busy)return;
+   if(previous){action('核对上次操作',()=>void send(previous.op,true));return}
+   if(!item){if(message)action('重新读取',()=>void read());return}
+   if(!item.available){action('刷新装备状态',()=>void read());return}
+   if(item.equipped){
+    action('触发脚下光效',()=>void send('cue'),item.remaining===0);
+    action('收起',()=>void send('stow'))
+   }else action('装备',()=>void send('equip'));
+  }
+  async function read(){
+   if(busy||!current())return;
+   busy=true;message='';render();
+   try{
+    const r=await fetcher(ownerFootlightURL,opts()),d=await r.json();
+    if(!current())return;
+    if(!r.ok||!validFootlight(d,role))throw Error('display unavailable');
+    item=d;
+   }catch{if(current()){item=null;message='暂时无法核对正式装备状态。'}}
+   finally{busy=false;render()}
+  }
+  async function send(op,retry=false){
+   if(busy||!current()||!retry&&(!item?.available||!!previous))return;
+   if(op==='cue'&&!retry&&!onGround()){notice('请从车上下来，到干燥地面再试。');return}
+   busy=true;message='正在核对操作…';render();
+   try{
+    if(op==='cue'&&!retry)await sample();
+    if(!current())return;
+    if(op==='cue'&&!retry&&!onGround()){message='当前位置已经变化，未使用光效弹。';return}
+    previous??={op,scope:role,requestId:crypto.randomUUID()};
+    const pending=previous,req=opts();
+    const r=await fetcher(ownerFootlightURL,{...req,method:'POST',
+     headers:{...req.headers,'Content-Type':'application/json'},body:JSON.stringify(pending)});
+    const d=await r.json();
+    if(!current())return;
+    if(!r.ok||!validFootlight(d,role)){
+     if(r.status>=400&&r.status<500){previous=null;item=null;message=d?.error||'不能在当前状态使用。'}
+     else message='未收到确认，请点击「核对上次操作」，不会重复扣除。';
+     return
+    }
+    previous=null;item=d;message='';
+    if(op==='cue'&&d.cue&&onGround())show(role);
+    else if(op==='cue'&&d.replay)notice('上次操作已核对，未重复扣除或播放。');
+   }catch{if(current())message='未收到确认，请点击「核对上次操作」，不会重复扣除。'}
+   finally{busy=false;render()}
+  }
+  void read();
+  return ()=>{attached=false}
+ }
 }

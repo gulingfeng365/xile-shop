@@ -192,6 +192,7 @@ function walkable(x,y,i=+indoor()){
 const pois=()=>inStore()?store:indoor()?room:street;
 const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
+let ownerAk47Pulse=null;
 const down=new Set();
 let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
@@ -1684,6 +1685,15 @@ function draw(t){
    if(vehicle)vans.push({...vehicle,driver:'civic-'+run.index})
   }
   canvas.dataset.railPhase=Math.round(streetTime%16000);
+  const fx=ownerAk47Pulse;
+  if(fx){
+   const age=t-fx.at;
+   if(age<850&&!indoor()&&!document.hidden&&fx.scope===society?.visualReturnScope()&&!drawingLandscape){
+    ctx.save();ctx.globalAlpha=(1-Math.max(0,age)/850)*.83;ctx.strokeStyle='#a9ebfe';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.ellipse(fx.x,fx.y,fx.steady?16:9+age/33,fx.steady?11:6+age/46,0,0,2*Math.PI);
+    ctx.stroke();ctx.restore()
+   }else ownerAk47Pulse=null;
+  }
   const visible=[],blocks=[],players=online?.nearby()||[];
   const scenes=scene?[scene]:[];
   const seenCases=new Set();
@@ -3043,7 +3053,7 @@ function frame(t){
   if(race)rally(t);
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour(),Math.round(lighting()*100),cycleRide?.heading,cycleRide?.speed].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
-  if(!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
+  if(ownerAk47Pulse||!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
    draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
    revealStreetView();
   }
@@ -6060,6 +6070,13 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),
+ ownerAk47Ground:()=>canPlanAtFeet()&&!coastSea(x,y)&&!armory.held()&&!document.hidden,
+ ownerAk47Presence:()=>online?.refresh(),
+ ownerAk47Effect:scope=>{
+  if(!canPlanAtFeet()||coastSea(x,y)||armory.held()||document.hidden||scope!==society?.visualReturnScope())return false;
+  ownerAk47Pulse={x,y,scope,at:performance.now(),steady:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  return true
+ },
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},

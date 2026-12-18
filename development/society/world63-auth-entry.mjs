@@ -13,8 +13,10 @@ import {ownCourtReview} from './personal-legal-history.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
+import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
+export const ownerAk47DisplayPath='/api/world/world63/society/owner-ak47-display';
 const sessionCookie='__Host-xile_session=';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
  'Vary':'Cookie','Referrer-Policy':'no-referrer'};
@@ -121,7 +123,7 @@ async function hasCoastPilot(env,user,clock){
  }catch{return false}
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -138,18 +140,19 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const packed=path&&assets.get(path);
    if(!packed||(!page&&path.endsWith('.html')))return new Response(null,{status:404,headers});
    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
-   let coastPilot=false;
+   let coastPilot=false,ak47Display=false;
    if(page){
     try{
      const user=await authorizeWorld63(request,env);
      if(typeof user!=='string')return user;
+     ak47Display=ownerAk47&&allowsOwnerAk47Config(env,user);
      const clock=await readClock(env);
      coastPilot=ownerCoastPilot&&await hasCoastPilot(env,user,clock);
     }catch{return unavailable()}
    }
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
    const same=url.origin;
-   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}`:"'none'";
+   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}${ak47Display?' '+same+ownerAk47DisplayPath:''}`:"'none'";
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
