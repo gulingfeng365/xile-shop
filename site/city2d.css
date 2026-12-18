@@ -818,6 +818,15 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body.handling #viewToolsToggle,body.competing #viewToolsToggle,body.driving-tram #viewToolsToggle{visibility:hidden;pointer-events:none}
 }
 
+/* Keep a walking shift reminder clear of the two-row view buttons.
+   Use the same spot before and after outside pointerdown closes the menu. */
+@media (orientation:portrait) and (min-width:320px) and (max-width:360px){
+ body[data-world63-owner-play]:not(.handling,.competing,.driving-tram) .frame:not([data-map-presentation])
+ .world:not(.eye-level,.flying,.riding,.onHighway):not(:has(> #world63Lake:not([hidden]),> #assist:not([hidden]),> #coastFerryHud:not([hidden]),> #trainHud:not([hidden])) > #shiftAlert:not([hidden]){
+  top:152px;left:8px;right:auto;min-width:44px;max-width:calc(100% - 154px);padding-inline:6px
+ }
+}
+
 #world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}
 #world63LakeAssist{font:inherit;white-space:nowrap}
 
