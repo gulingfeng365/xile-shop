@@ -5443,8 +5443,12 @@ function destinationEntries(){
  for(const [id,q] of transportStops){
   const mode=q.mode||(existingRailStops.has(id)?'地铁':null);
   if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;
+  const ordinary=mode==='高铁'&&hasOrdinaryRail(id),aliases=[id+mode+'站'];
+  // K102 uses the same registered street entrance. Alias only: no rail mode
+  // is added to automatic routing and no seat or departure is promised.
+  if(ordinary)aliases.push('K102','普铁','普通铁路','普通火车','K102'+id,id+'K102',id+'普铁');
   rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],
-   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{
+   detail:(ordinary?'铁路入口 · 高铁／K102':mode+'入口')+' · 乘车条件另行核对',aliases,city:q.city,point:()=>{
     const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;
    }});
  }
