@@ -40,6 +40,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
+ let observedTrafficPacket=null;
+ const acceptedTrafficPacket=sample=>sample!=null&&sample===observedTrafficPacket;
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
@@ -1017,7 +1019,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock)){
     const receiptTime=performance.now();
-    ambientRoadClock.observe(result.trafficClock,receiptTime);
+    if(ambientRoadClock.observe(result.trafficClock,receiptTime))observedTrafficPacket=result.trafficClock;
     sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
    }
    if(world63OwnerPlay){
@@ -1197,7 +1199,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,acceptedTrafficPacket,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
