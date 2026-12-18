@@ -841,7 +841,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    if(data.life){
-    const life=data.life,box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+life.health+' · 体力 '+me.energy);
+    const life=data.life,vital=me.sceneCondition?.health;
+    const health=world63OwnerPlay||world63ReadOnly
+     ?(vital?.max===100&&Number.isSafeInteger(vital.value)&&vital.value>=0&&vital.value<=100?vital.value:'未确认')
+     :life.health;
+    const box=card('第 '+life.generation+' 代 · '+life.name,'体魄 '+life.fitness+' · 健康 '+health+' · 体力 '+me.energy);
     showProfile(box);
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));
