@@ -68,11 +68,17 @@ async function fixture(t){
   if(path===nutritionURL)return Response.json({status:{satiation:100,thirst:100,updatedAt:null},rules:{}});
   throw Error('unexpected network route in worn-protection fixture');
  };
+ const discard=[];
  for(const [key,value] of Object.entries({document,window,addEventListener:window.addEventListener.bind(window)})){
   const earlier=Object.getOwnPropertyDescriptor(globalThis,key);
   Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
-  t.after(()=>{if(earlier)Object.defineProperty(globalThis,key,earlier);else delete globalThis[key]});
+  discard.push(()=>{if(earlier)Object.defineProperty(globalThis,key,earlier);else delete globalThis[key]});
  }
+ t.after(async()=>{
+  // A failing assertion must not interrupt the already queued mock GET reads.
+  await new Promise(resolve=>setImmediate(resolve));
+  discard.forEach(restore=>restore());
+ });
  t.mock.method(globalThis,'fetch',fetch);
  const {pocket}=await import(pocketURL);
  const inventory=pocket(new Element('canvas'),()=>true,()=>{},()=>{},{
