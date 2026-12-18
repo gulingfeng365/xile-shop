@@ -4956,12 +4956,18 @@ function metroIndoorWalk(point){
 }
 // Independent development pilot. The shipped map does not expose this transfer.
 const r134MetroSilverTransferPilot=false;
+function metroSilverTarget(destination){
+ const stop=silverRightBus.stops[1].name;
+ if(destination?.name!==stop&&destination?.name!==stop+'站牌')return null;
+ const point=transitPlatformPoint(transportStops.get(stop),'公交');
+ return point&&point.x===destination.x&&point.y===destination.y?point:null;
+}
 function metroSilverTransferPlan(from,destination,modes){
  if(!r134MetroSilverTransferPilot||!modes?.has('公交')||!modes?.has('地铁'))return null;
  const [origin,end]=silverRightBus.stops.map(s=>s.name);
- if(destination.name!==end)return null;
+ if(destination?.name!==end&&destination?.name!==end+'站牌')return null;
  const geometry=getSilverRightRoute(),exit=metroStreetGate(origin);
- if(!geometry||geometry.key!==silverRightBus.key||!exit)return null;
+ if(!geometry||geometry.key!==silverRightBus.key||!exit||!metroSilverTarget(destination))return null;
  const leg=silverService.services().find(v=>v.line.route===silverRightBus.key&&v.from===origin&&v.to===end);
  if(!leg)return null;
  const plan=metro2AutoJourney({from,to:exit,modes,gate:metroStreetGate,walk:walkingStationDistance});
@@ -5015,7 +5021,7 @@ function updateAutomaticMetro(trip){
   if(r134MetroSilverTransferPilot&&trip.silverBusTransfer){
    const leg=trip.silverBusTransfer,exit=metroStreetGate(trip.to),geometry=getSilverRightRoute();
    const next=leg.line.route===silverRightBus.key&&leg.from===trip.to&&leg.to===silverRightBus.stops[1].name&&
-    geometry?.key===silverRightBus.key&&exit&&Math.hypot(x-exit.x,y-exit.y)<.15&&
+    geometry?.key===silverRightBus.key&&metroSilverTarget(trip.destination)&&exit&&Math.hypot(x-exit.x,y-exit.y)<.15&&
     verifyBusConnector(leg,{x,y},trip.destination,{floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
      walk:walkingStationDistance,serves:silverService.serves});
    if(!next){cancelAutoTrip();tell('已出站，但未核对到下一段公交的实际候车点。');return}
@@ -5084,7 +5090,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    if(r134MetroSilverTransferPilot&&plan.silverBusTransfer){
     const leg=plan.silverBusTransfer;
     tripSummary.textContent='步行进 '+plan.from+' 站 → 乘 '+metro2Name+' 到 '+plan.to+' → A 口出站 → 步行到 '+leg.from+
-     ' 站牌候车 → 等 '+leg.line.label+' 实车停稳开门 → 在 '+leg.to+' 下车。现有试点班线不扣费。';
+     ' 站牌候车 → 等 '+leg.line.name+' 实车停稳开门 → 在 '+leg.to+' 下车。现有试点班线不扣费。';
     return
    }
    tripSummary.textContent='步行到 '+plan.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+metro2Name+' → 在 '+plan.to+' 下车 → 从 A 口走出 → 步行到 '+name+'。此段地铁不扣费。';

@@ -34,18 +34,16 @@ synthetic clock and test role are prerequisites.
   role. Inspect the genuine API/isolated storage. Do not make up a browser
   field for this. The runner checks the IDs and original endpoints.
 
-The forward acceptance is **expected to stop early on acd8859**. Exact live
-Finder identity is `bus:大学路`, but the real row is labelled and supplied as
-`大学路站牌`. The closed-flag product branch only matches `大学路`. A full browser
-test must expose the difference rather than select another shortcut, fake a
-transfer, or change the visible label in the harness. The narrow next product
-fix may accept the existing station-plate label only when the chosen point
-also matches the actual University Road curb. After that, rerun the same
-browser scenario and require the first usable bus-wait state at the known
-Silver right curb with no visible/usable boarding button while the bus is away.
-The reverse check is the same legitimate Metro in its other direction with
-only the Metro filter, returning to the original City Hall exterior exit with
-no bus HUD; it is not a fabricated reverse transfer.
+The forward case exposed a failure on acd8859: exact Finder identity
+`bus:大学路` is displayed and supplied as `大学路站牌`, but that code only
+matched `大学路`. The narrow fix on this branch accepts the existing station
+label only at the exact currently verified University Road curb. The follow-up
+fixture must use the same Finder result, not a shortcut or a relabelled row.
+Then require genuine bus waiting at the original Silver right curb with no
+usable boarding button while the bus is away. The reverse test uses the same
+legitimate Metro in its other direction with only the Metro filter. It must
+return to City Hall's exterior exit with no bus HUD; this is not an invented
+reverse transfer.
 
 ## Overlay boundaries
 

@@ -31,26 +31,27 @@ test('isolated product Metro-exit entry walks to the real bus stop without board
  assert.deepEqual(gateB,{x:7894120,y:8350068});
  const geometry=compilePhysicalBus(world,silverRightBus);assert.ok(geometry);
  const bus=streetBusStandingPoint(silverRightRunAt(1000,geometry));
- const busGoal={name:'大学路',x:geometry.stations[1].footX,y:geometry.stations[1].footY};
- const leg={from:'银杏路',to:'大学路',line:{route:silverRightBus.key,label:'银杏 1 路',mode:'公交'}};
+ const endCurb=streetBusStandingPoint(silverRightRunAt(9000+geometry.legs[0].travel+.01,geometry));
+ const busGoal={name:'大学路站牌',x:endCurb.x,y:endCurb.y};
+ const leg={from:'银杏路',to:'大学路',line:{route:silverRightBus.key,name:'银杏 1 路',label:'银杏路公交',mode:'公交'}};
  const receipt=metro2SampleAtMotion(10000);
  assert.equal(receipt.from,'喜乐市政厅');
- const env={metro2Stops,metro2AutoJourney,silverRightBus,verifyBusConnector,geometry,bus,busGoal,leg,gateA,gateB,
+ const env={metro2Stops,metro2AutoJourney,silverRightBus,verifyBusConnector,geometry,bus,endCurb,busGoal,leg,gateA,gateB,
   walkingStationDistance:(a,b)=>walkingConnectionDistance(a,b,{width:world.w,walkable:clear}),receipt};
  function setup(on){
   const program=entry.replace('r134MetroSilverTransferPilot=false','r134MetroSilverTransferPilot='+Boolean(on));
   return new Function('env',`
-   const {metro2Stops,metro2AutoJourney,silverRightBus,verifyBusConnector,geometry,bus,busGoal,leg,gateA,gateB,walkingStationDistance,receipt}=env;
+   const {metro2Stops,metro2AutoJourney,silverRightBus,verifyBusConnector,geometry,bus,endCurb,busGoal,leg,gateA,gateB,walkingStationDistance,receipt}=env;
    const document={hidden:false},paused=()=>false;
    const metroStreetGate=n=>n===metro2Stops[0]?gateA:n===metro2Stops[1]?gateB:null;
-   const getSilverRightRoute=()=>geometry,transportStops=new Map([[leg.from,{name:leg.from}]]);
+   const getSilverRightRoute=()=>geometry,transportStops=new Map([[leg.from,{name:leg.from}],[leg.to,{name:leg.to}]]);
    let served=true,inside=true,blockedWalk=false,history={id:receipt.id,to:receipt.to},x=0,y=0,cancels=0;
    const logs=[],walks=[],waits=[],canvas={dataset:{}};
    const walkingSheetOpen=()=>false,arrivedAtTransitPlatform=(station,mode)=>!inside&&station?.name===leg.from&&mode==='公交'&&Math.hypot(x-bus.x,y-bus.y)<.15;
    const transitGuide={cancel(){}};
    const silverService={services:()=>served?[leg]:[],serves:a=>served&&a===leg,
     wait(l){waits.push(l);return served&&l===leg}};
-   const transitPlatformPoint=(station,mode)=>mode==='公交'&&station?.name===leg.from?bus:null;
+   const transitPlatformPoint=(station,mode)=>mode==='公交'?(station?.name===leg.from?bus:station?.name===leg.to?endCurb:null):null;
    const society={visualReturnScope:()=> 'same',tradeSnapshot:()=>({me:{metro2History:history}})},metro={name:receipt.to};
    const canPlanAtFeet=()=>!inside,inMetro=()=>inside,near=()=> 'exit',path=[];
    const journeyHud={hidden:true},journeyStatus={textContent:''};
@@ -73,6 +74,8 @@ test('isolated product Metro-exit entry walks to the real bus stop without board
  assert.equal(proposal?.silverBusTransfer,leg);
  assert.equal(dev.plan(busGoal,new Set(['地铁'])),null);
  assert.equal(dev.plan({...busGoal,name:'其他地点'}),null);
+ assert.equal(dev.plan({...busGoal,x:busGoal.x+1}),null,'same label but a different point cannot enable the transfer');
+ assert.equal(dev.plan({...busGoal,name:'大学路（附近）'}),null);
  const handoff=dev.run();
  assert.equal(handoff.autoTrip.state,'approach');assert.equal(handoff.autoTrip.leg,leg);assert.equal(handoff.autoTrip.scope,'same');
  assert.ok(!handoff.autoTrip.metro);
@@ -81,6 +84,8 @@ test('isolated product Metro-exit entry walks to the real bus stop without board
  assert.equal(dev.tick(bus).state,'wait');assert.deepEqual(dev.waits,[leg],'original live bus wait callback is entered only at the verified curb');
  const bad=setup(true);bad.set({history:{id:'not same',to:receipt.to}});
  assert.equal(bad.run().autoTrip.state,'metro-exit');assert.equal(bad.walks.length,0);
+ const mismatched=setup(true);
+ assert.equal(mismatched.run({...busGoal,y:busGoal.y+1}).autoTrip,null);assert.equal(mismatched.walks.length,0);
  const stale=setup(true);stale.set({offline:true});
  assert.equal(stale.run().autoTrip,null);assert.equal(stale.walks.length,0);
  const failed=setup(true);failed.set({blockedWalk:true});

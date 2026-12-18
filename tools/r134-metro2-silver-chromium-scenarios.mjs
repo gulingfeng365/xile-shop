@@ -45,7 +45,7 @@ export async function verifyMetroSilverBrowser({origin,openFixture,call,tap,eval
   assert.equal(preview.passenger,null);
   assert.match(preview.preview,new RegExp(f.from+'.*'+f.to));
   if(f.publicBus)assert.match(preview.preview,/A 口出站.*银杏 1 路.*大学路/,
-   'First expected failure of acd8859: the real 大学路站牌 result does not select the proposed bus connection');
+   'The exact bus:大学路 Finder frontage must show the real Silver 1 transfer (acd8859 failed here)');
   else assert.doesNotMatch(preview.preview,/银杏 1 路|公交换乘/);
   const confirm='#autoTripApproval button:nth-of-type(1)';
   assert.equal(await evalIn("document.querySelector('#autoTripApproval button:nth-of-type(1)').textContent"),'确认并开始');
