@@ -22,6 +22,26 @@ export function searchDestinations(entries,query,from,{limit=12}={}){
   a.entry.key.localeCompare(b.entry.key));
  return out.slice(0,Math.max(1,Math.min(24,limit))).map(q=>q.entry)
 }
+// Disambiguate only identical visible map-door labels, without changing
+// search rank, place names, targets, camera or the underlying coordinates.
+export function finderDoorDetails(rows,from,metresFor){
+ if(!finite(from)||typeof metresFor!=='function')return rows;
+ const groups=new Map();
+ for(const row of rows){
+  if(!row.measuredDoor||!finite(row.near))continue;
+  const key=JSON.stringify([row.name,row.detail]), group=groups.get(key)??new Set();
+  group.add(row.near[0]+','+row.near[1]);groups.set(key,group);
+ }
+ const directions=['北','东北','东','东南','南','西南','西','西北'];
+ return rows.map(row=>{
+  if(!row.measuredDoor||!finite(row.near)||groups.get(JSON.stringify([row.name,row.detail]))?.size<2)return row;
+  const dx=row.near[0]-from[0],dy=row.near[1]-from[1],d=Math.hypot(dx,dy);
+  const distance=destinationDistanceLabel(metresFor(d));
+  if(!distance)return row;
+  const direction=d?'地图'+directions[(Math.round(Math.atan2(dx,-dy)*4/Math.PI)+8)%8]+'向 · 直线 '+distance:distance;
+  return {...row,viewDetail:row.detail?row.detail+' · '+direction:direction};
+ });
+}
 // Preserve the surveyed stop ID and distinguish it from similarly named
 // places using only the already-verified operating services at that stop.
 export function busFinderIdentity(station,city,services){

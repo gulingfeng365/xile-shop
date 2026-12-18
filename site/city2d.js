@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,finderDoorDetails,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -5416,7 +5416,7 @@ function tileDestinationEntries(tile){
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
   label=tile.area||cityNames[city]||'地图地点';
  return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
-  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
+  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,measuredDoor:true,detail:label,city,
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>destinationTile(i,j)?.stops[key]}));
 }
@@ -5554,7 +5554,7 @@ function installDestinationSearch(){
  function paintMatches(){
   // A refresh may rebuild catalogue objects without changing the visible rows.
   if(matched.length===shownMatches.length&&matched.every((v,i)=>{
-   const row=shownMatches[i];return v.key===row.key&&v.name===row.name&&v.detail===row.detail
+   const row=shownMatches[i];return v.key===row.key&&v.name===row.name&&(v.viewDetail??v.detail)===(row.viewDetail??row.detail)
   }))return;
   const focused=list.contains(document.activeElement)?document.activeElement.dataset.destination:null;
   shownMatches=matched;
@@ -5566,7 +5566,7 @@ function installDestinationSearch(){
     const current=matched.find(q=>q.key===entry.key);
     if(current)select(current)
    }),about=document.createElement('small');
-   item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item);
+   item.dataset.destination=entry.key;about.textContent=entry.viewDetail??entry.detail;item.append(about);list.append(item);
    if(indoorFinderReadOnly())item.setAttribute('aria-disabled','true');
    if(entry.key===focused)restore=item
   }
@@ -5574,7 +5574,7 @@ function installDestinationSearch(){
  }
  function renderMatches(term,searching){
   const at=finderWorldPoint();
-  matched=searchDestinations([...catalogue,...generated.values()],term,at);
+  matched=finderDoorDetails(searchDestinations([...catalogue,...generated.values()],term,at),at,metresFor);
   count.textContent=matched.length?(indoorFinderReadOnly()?'室内可查看搜索结果':'选择地点查看路线')+(searching&&at?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
