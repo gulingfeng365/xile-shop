@@ -614,17 +614,24 @@ function streetLightFringe({camera,w,h,nightMix,grid,readTile}){
  if(!intersects)return [];
  const {column,row,minColumn,maxColumn,minRow,maxRow}=grid;
  const pad=padFor(a),l=column(left),r=column(right),t=row(top),b=row(bottom);
- const result=[];let probes=0;
- for(let j=Math.max(minRow,row(top-pad));j<=Math.min(maxRow,row(bottom+pad));j++){
-  for(let i=Math.max(minColumn,column(left-pad));i<=Math.min(maxColumn,column(right+pad));i++){
-   if(i>=l&&i<=r&&j>=t&&j<=b)continue;
-   if(++probes>24)return result;
-   const tile=readTile(i,j);
-   for(const fixture of tile?.streetLights??[]){
-    const {ground,bulb}=streetLightPoints(fixture,tile.x+fixture.x,tile.y+fixture.y,a);
-    if(intersects(ground,fixture.reach))result.push({kind:'ground',center:ground,radius:fixture.reach});
-    if(intersects(bulb,BULB_RADIUS))result.push({kind:'bulb',center:bulb,radius:BULB_RADIUS});
-   }
+ const i0=Math.max(minColumn,column(left-pad)),i1=Math.min(maxColumn,column(right+pad));
+ const j0=Math.max(minRow,row(top-pad)),j1=Math.min(maxRow,row(bottom+pad));
+ if(i0>i1||j0>j1||(i1-i0+1)*(j1-j0+1)>64)return [];
+ const [cx,cy]=camera.point(w/2,h/2),near=[];
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+  if(i>=l&&i<=r&&j>=t&&j<=b)continue;
+  const dx=Math.max(0,grid.columnStart(i)-cx,cx-grid.columnStart(i+1));
+  const dy=Math.max(0,grid.rowStart(j)-cy,cy-grid.rowStart(j+1));
+  near.push({i,j,d:dx*dx+dy*dy})
+ }
+ near.sort((p,q)=>p.d-q.d||p.j-q.j||p.i-q.i);
+ const result=[];
+ for(let n=0;n<Math.min(24,near.length);n++){
+  const {i,j}=near[n],tile=readTile(i,j);
+  for(const fixture of tile?.streetLights??[]){
+   const {ground,bulb}=streetLightPoints(fixture,tile.x+fixture.x,tile.y+fixture.y,a);
+   if(intersects(ground,fixture.reach))result.push({kind:'ground',center:ground,radius:fixture.reach});
+   if(intersects(bulb,BULB_RADIUS))result.push({kind:'bulb',center:bulb,radius:BULB_RADIUS});
   }
  }
  return result
@@ -647,7 +654,7 @@ export function createStreetLightSpill(){
     entries.delete(key);entries.set(key,known);
     return known.tile
    }
-   if(cold>=4)return;
+   if(cold>=1)return;
    cold++;
    const tile=world.readStreetLightGeometry(i,j);
    entries.delete(key);entries.set(key,{tile,until:frame+3});

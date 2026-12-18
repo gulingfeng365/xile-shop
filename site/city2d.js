@@ -2409,7 +2409,7 @@ function draw(t){
       ctx.fillStyle=glow;ctx.fillRect(X-radius,Y-radius,radius*2,radius*2)
     }
     if(world63OwnerPlay)for(const spill of officialStreetLightSpill({world,camera:cam,w,h,nightMix,
-      grid:{column,row,minColumn:0,maxColumn:across-1,minRow:row(world.top),maxRow:deep-1}}))
+      grid:{column,row,columnStart:i=>i*width,rowStart:originY,minColumn:0,maxColumn:across-1,minRow:row(world.top),maxRow:deep-1}}))
      light(...spill.center,spill.radius,spill.kind==='ground'?'#ffdb7594':undefined);
     const atHeight=(u,v,z,r)=>{const [i,j]=screenLift(yawAngle,z);light(u-i,v-j,r)};
     for(const tile of blocks){
