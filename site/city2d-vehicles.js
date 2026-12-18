@@ -145,8 +145,9 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
  return {P,depth,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
   visibleSide:Math.abs(ca),visibleEnd:Math.abs(sa)}
 }
-function lights(ctx,p,x,w,h,front,brake,movement){
+function lights(ctx,p,x,w,h,front,brake,movement,style){
  const {face,stroke}=p;
+ const bumperReverse=!front&&movement.reversing&&style==='sedan'&&!!publishedVehiclePlate(movement.plate);
  const rect=(l,r,b,t,k,e=ink)=>face([[x,l,b],[x,r,b],[x,r,t],[x,l,t]],k,e,.65);
  rect(-w+3,w-3,5,8,'#5c6864');
  rect(-7,7,8,h-2,front?'#243739':'#866653');
@@ -156,7 +157,7 @@ function lights(ctx,p,x,w,h,front,brake,movement){
   const powered=movement.beam==='low'||movement.beam==='high';
   rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':powered?'#ff4e39':'#b94033');
   rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
-  if(!front&&movement.reversing){
+  if(!front&&movement.reversing&&!bumperReverse){
    const [u,v]=p.P(x,d*Math.min(6,w-4),h-5);
    const glow=ctx.createRadialGradient(u,v,0,u,v,8);
    glow.addColorStop(0,'#ffffffe0');glow.addColorStop(1,'#eff8ff00');
@@ -170,6 +171,9 @@ function lights(ctx,p,x,w,h,front,brake,movement){
    ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2)
   }
  }
+ // The sedan's plate covers the old inboard lamps. Use the existing rear
+ // bumper below both the plate and red cells; red glow cannot hide the cores.
+ if(bumperReverse)for(const d of [-1,1])rect(d*(w-6),d*(w-2),h-13,h-10.6,'#fff',null)
 }
 function roofRails(p,lo,hi,w,z){
  for(const d of [-1,1]){
@@ -223,7 +227,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
  }
  stripes(b+1,l-3,w,h);
  if(!spec?.platform&&style!=='truck')stripes(-l+3,a-1,w,h);
- if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake,movement);
+ if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake,movement,style);
  if(movement.plate)paintVehiclePlate(ctx,p,end,l,w,h,movement.plate);
  if(visibleSide>.06){
   const v=side*w,mid=(lo+hi)/2;
