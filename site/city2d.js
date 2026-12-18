@@ -5395,7 +5395,11 @@ function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
   label=tile.area||cityNames[city]||'地图地点';
- return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
+ // The registered station row owns the same try-before-enter gate in the
+ // two-stop metro line. Don't offer an approximate copy via tile discovery.
+ const registeredMetro=metro2Stops.includes(tile.subway?.name)?transportStops.get(tile.subway.name):null;
+ const registeredMetroGate=registeredMetro?.i===i&&registeredMetro?.j===j?'metro-'+tile.key:null;
+ return Object.entries(tile.stops).filter(([key,p])=>key!==registeredMetroGate&&p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
   .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>destinationTile(i,j)?.stops[key]}));
@@ -5500,10 +5504,11 @@ function installDestinationSearch(){
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
  const select=entry=>{
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
-  if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
+  const metroEntrance=entry.key.startsWith('station:地铁:');
+  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!metroEntrance&&!entry.key.startsWith('bus:')});
+  if(!live){count.textContent=metroEntrance?'这个地铁入口目前无法步行到达，请稍后重试。':'没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
+   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point(),{approximate:!metroEntrance}));return
   }
   selectFormalDestination(live.name,live.point)
  };
