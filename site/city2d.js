@@ -79,7 +79,7 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
-import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+import {boulevard,bridgePoint,footbridge,subwayScene,trackScene} from './city2d-boulevard.js';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
@@ -1177,6 +1177,28 @@ function showLakeStatus(footing){
  if(control.textContent!==action)control.textContent=action;
  control.disabled=!canAssistShore();
 }
+// Ground trams share the street painter's sample. Read just its actors for
+// the already painted near tiles before stepping, without touching the canvas.
+const tramFootPaintNoop=()=>{};
+const tramFootPaintContext={orbit:0,save:tramFootPaintNoop,restore:tramFootPaintNoop,translate:tramFootPaintNoop,
+ beginPath:tramFootPaintNoop,rect:tramFootPaintNoop,clip:tramFootPaintNoop,roundRect:tramFootPaintNoop,fill:tramFootPaintNoop,
+ ellipse:tramFootPaintNoop,moveTo:tramFootPaintNoop,lineTo:tramFootPaintNoop,stroke:tramFootPaintNoop};
+let paintedFootTramTracks=[],footTramFrame=null;
+function samplePaintedFootTrams(t,phase,tracks,bodies,x,y){
+ if(!Number.isFinite(phase))return null;
+ const replaced=new Set(),sampled=new Set(),current=[];
+ for(const {tile,direction,previous} of tracks){
+  if(tile.network?.tunnel||world.at(tile.x,tile.y)!==tile||
+     x<tile.x-232||x>tile.x+1072||y<tile.y+50||y>tile.y+670)continue;
+  const actors=[];
+  trackScene(tramFootPaintContext,tile,phase,direction,actors);
+  sampled.add(tile);
+  for(const body of previous)replaced.add(body);
+  for(const {tramBody:q} of actors)if(q?.level==='surface'&&
+    Math.abs(q.x-x)<=q.halfLength+200&&Math.abs(q.y-y)<=200)current.push(q);
+ }
+ return sampled.size?{t,phase,sampled,bodies:bodies.filter(q=>!replaced.has(q)).concat(current)}:null;
+}
 function steer(a,b,manual=false){
   if(!a&&!b)return;
   const [lateral]=rotate(a,b,angle());
@@ -1184,12 +1206,13 @@ function steer(a,b,manual=false){
   let nx=x+a,ny=y+b;
   // One swept test per axis also permits walking along the edge of a bus
   // instead of getting stuck when moving diagonally.
-  const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
-  const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
+  const bodies=footTramFrame?.bodies??roadBodies;
+  const road=world63OwnerPlay&&!indoor()&&bodies.length;
+  const hitX=!!(a&&road&&pedestrianVehicleBlocked(bodies,x,y,nx,y));
   const fits=(u,v)=>coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
    ?!blocker('street',u,v,world,true,true):walkable(u,v);
   if(a&&!hitX&&fits(nx,y))x=nx;
-  const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
+  const hitY=!!(b&&road&&pedestrianVehicleBlocked(bodies,x,y,x,ny));
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
@@ -1587,7 +1610,7 @@ const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
-  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];
+  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];paintedFootTramTracks=[];
   const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
    const body=localRoadBody(v);
@@ -1785,7 +1808,13 @@ function draw(t){
    if(node)drawCameras(ctx,node,actors);
    const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
-   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
+   const direction=track?.dir??cab?.direction;
+   const sampleFootTram=world63OwnerPlay&&tile.avenue?.tram&&!tile.network?.tunnel;
+   const start=sampleFootTram?actors.length:0;
+   animateBlock(ctx,tile,footTramFrame?.t===t&&footTramFrame.sampled.has(tile)?footTramFrame.phase:streetTime,
+    direction,actors,rule?.lights);
+   if(sampleFootTram)paintedFootTramTracks.push({tile,direction,
+    previous:actors.slice(start).map(a=>a.tramBody).filter(Boolean)});
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
     const p=station.resolved??paintSurveyedCurb(world,station,tile);
@@ -2926,6 +2955,7 @@ function revealStreetView(){
  document.body.removeAttribute('data-world63-map-loading');
 }
 function frame(t){
+ footTramFrame=null;
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();
@@ -3037,6 +3067,8 @@ function frame(t){
   // Integrate slow frames in short collision-safe steps. Never replay a
   // background tab's entire idle period when the player returns.
   if(active){
+   if(world63OwnerPlay&&paintedFootTramTracks.length&&!car&&!cab&&!cycleRide&&!passage&&!bridgeRide&&!indoor()&&!scene)
+    footTramFrame=samplePaintedFootTrams(t,transportTime(),paintedFootTramTracks,roadBodies,x,y);
    const elapsed=Math.max(0,Math.min((t-last)/1000,.16))*(t<staggerUntil?.52:1);
    const count=Math.ceil(elapsed/.04);
    for(let n=0;n<count;n++)update(elapsed/count)
