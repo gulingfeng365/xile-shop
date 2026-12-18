@@ -1,0 +1,46 @@
+{
+  "kind": "reversible exact-asset preflight; no deployment",
+  "source": "097ad0d5739a8b86aea9b55d49e1a96651d50486",
+  "fixture": {
+    "git": "12d91285057f66cfecd97b49fb7e0f0e417aeb55",
+    "result": "Independent Chromium 390×844: 3/3; simulated vehicle and passenger receipt, not website."
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "hunk": {
+        "before": "const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);\nfunction footRoutePaused(){\n const route=waypoint?.transit===true&&waypoint.mode==='步行';\n const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();\n return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));\n}\n",
+        "after": "const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);\nfunction footRoutePaused(){\n // A journey-guide marker tracks a walking leg even when its destination\n // is a bus or subway platform. Booking/boarding keeps its own pocket guard.\n const route=waypoint?.transit===true&&(waypoint.mode==='步行'||\n  !!waypoint.station&&['公交','地铁'].includes(waypoint.mode));\n const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||trainRide||bridgeRide||silverRide||coastRide||roadTrip||inDetention();\n return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));\n}\n"
+      }
+    }
+  ],
+  "alternatives": [
+    {
+      "base": "Live R134",
+      "workerVersion": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+      "workerBeforeSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+      "mapBeforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "mapAfterSha256": "01b4b88a61f2607a49689bbaacd9b0f5a66cd1948b527fb9fca35b26484d14fc",
+      "htmlMapQueryBefore": "w63owner2-bridge-walk-c4086f1-dayjob-unit",
+      "htmlMapQueryAfter": "w63owner2-bridge-walk-c4086f1-dayjob-unit-pocket-097ad0d"
+    },
+    {
+      "base": "Undeployed 053876b preview candidate ONLY if that version is the explicitly chosen base",
+      "source": "053876bf24f8792d17afe199e4cd6ce537bfd982",
+      "workerBeforeSha256": "34600ee2bbb7fe53836eeab39ab6984db72068ad674d5c58406bc2abedf58339",
+      "mapBeforeSha256": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd",
+      "mapAfterSha256": "dfc14a6317a4ba913089c5def7cbc7d0a5cae6b2f3d7bc29816773adba72bee5",
+      "htmlMapQueryBefore": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b",
+      "htmlMapQueryAfter": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-pocket-097ad0d"
+    }
+  ],
+  "exactness": "Select exactly one base. For the decoded map bytes validate SHA-256, require one literal LF-delimited UTF-8 occurrence of before and zero after, and splice bytes without decoding/re-encoding original surrounding asset, adding/removing BOM, or normalizing line endings. Verify after SHA-256, reverse once and compare every original byte. Root verified both maps against fixed deployed Worker and unshipped preview decoded Worker. Separate cache bust: replace exact HTML world63-assets map query only once on the selected base; recompute and record resulting HTML and whole Worker digests independently before any deploy. Undo the HTML stamp and restore the original Worker/version for actual rollback, not just decoded JS. No whole Worker was prepared or published by this checkpoint.",
+  "previewSeparation": "Only footRoutePaused changes. Both 053876b source anchors (selectFormalDestination and global keydown) are disjoint and remain byte-for-byte unchanged in either source pairing. This document does not grant combining or deploying both patches. No arrivalHeld, canEnterSilver or updateSilverBus change.",
+  "acceptance": [
+    "Official no-charge ordinary regression only: from old silver stop plaque labelled 车站 / 看站牌 at 银杏路, click 步行到银杏 1 路新站位; verify actual foot path continues while opening and closing 背包 before reaching 北街南侧右门站位. Do not click 上车 or enter a trip. This uses startAutoWalk in 步行 mode, already covered by old guard; it CANNOT accept the changed 公交 / 地铁 mode path.",
+    "Official exact positive, blocked pending entry proof: expose or identify an existing reachable lawful street-origin control that invokes guideToTransitStop with 公交 or 地铁 (not mode 步行). Choose 步行导航到出发站, never 自动上车; open 背包 before actual curb and before any boarding confirmation, close; verify displaced feet with same route and no seated/ride UI, debit or ticket. For subway, use actual 银杏路 existing station gate only when such a lawful street entry is present; the station inside route is not a substitute.",
+    "Current code reachability: formal #mobility is hidden; official openTransportDesk and ordinary bus sign use Find Places; auto acceptance approaches use startAutoWalk (步行). openTransit formal rejects missing mode/station and shuttle. Physical subway service UI is inside and guideToTransitStop explicitly refuses indoor; public tram approaches use 有轨电车, excluded. Do not click hidden buttons, fabricate legs, or infer official affected-path acceptance from ordinary Finder navigation or Chromium fixture."
+  ],
+  "deployed": false,
+  "officialAffectedPathAccepted": false
+}
