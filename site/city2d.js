@@ -3502,7 +3502,8 @@ function desk(){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
   }
-  const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
+  const note=t=>$('body').textContent=t+(world63OwnerPlay||world63ReadOnly?
+   ' · 体验玩法不计入正式钱包；正式交易使用联邦币':' · 现有 '+book.credit+' 券');
   if(floor===2){
     const [title,activity,role]=shifts[lot.use];
     $('title').textContent=title+' · '+activity;
