@@ -4720,21 +4720,28 @@ function updateSilverBus(confirmedPhase=null){
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
   const phase=confirmedPhase??society?.trafficTime();
-  const bus=silverTraffic(silverRide.key,phase);
+  const civicRide=silverRide.key===civicFeeder.key;
+  const showMissedCivic=()=>label('已错过原班下车窗口，尚未确认下车。只核对原行程，不自动改乘。');
   busCancel.hidden=true;busBoard.hidden=true;
   const identity=busSeatScope(silverRide.scope,society?.visualReturnScope(),society?.sessionRejected());
   if(silverRide.scopeChanged||identity==='changed'){
    silverRide.scopeChanged=silverRide.waitingClock=true;
    label('当前角色或世界已变更，暂不恢复旧乘车状态。');return
   }
+  if(civicRide&&silverRide.missedRightDoor){showMissedCivic();return}
   if(silverRide.waitingClock||identity==='pending'||document.hidden){
    silverRide.waitingClock=true;
    refreshBoardedBusClock();label('正在核对正式时钟与下车站。');return
   }
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
+  if(civicRide&&phase>=silverRide.civicStamp?.closes){
+   // A late/backward clock packet, another loop, or a return from the
+   // background cannot reopen this observed missed window.
+   silverRide.missedRightDoor=true;showMissedCivic();return
+  }
+  const bus=silverTraffic(silverRide.key,phase);
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const civicRide=silverRide.key===civicFeeder.key;
   const proof=civicRide?civicFeederAlighting(silverRide.civicStamp,civicValidation.compiled(world),
    phase,bus,renderedBuses.get(silverRide.key),{walkable,bodies:roadBodies}):
    (silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
@@ -4758,9 +4765,6 @@ function updateSilverBus(confirmedPhase=null){
     autoTrip.state='resume-connector';
    }
    rememberStreetView(true);return;
-  }
-  if(civicRide&&phase>=silverRide.civicStamp?.closes){
-   label('原班次的右门下车窗口已结束，尚未确认下车。');return
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
   if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
