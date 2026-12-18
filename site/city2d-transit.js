@@ -301,6 +301,15 @@ export function dockLegacyRailConfirmation(control,desktop,handheld,layout){
  const place=()=>{const next=layout.matches?handheld:desktop;if(control.parentNode!==next)next.append(control)};
  place();layout.addEventListener('change',place)
 }
+export function metro2ArrivalNotice(ride,me,pending,viewerCid){
+ if(!pending)return '';
+ const history=me?.metro2History;
+ const accepted=typeof viewerCid==='string'&&viewerCid.length>0&&viewerCid.trim()===viewerCid&&me?.cid===viewerCid&&
+  Number.isSafeInteger(ride?.generation)&&ride.generation>=0&&me?.generation===ride.generation&&
+  typeof ride.id==='string'&&ride.id.length>0&&typeof ride.to==='string'&&ride.to.length>0&&
+  me.metro2Journey==null&&history?.id===ride.id&&history.to===ride.to&&Number.isSafeInteger(history.at)&&history.at>=0;
+ return accepted?'已收到到站回执，正在同步下车。':pending
+}
 export function railJourneyHud(world){
  const make=(tag,cls,text='')=>{
   const node=world.ownerDocument.createElement(tag);node.className=cls;node.textContent=text;return node
@@ -692,6 +701,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
   const railTrip=verified?.me?.railJourney;
+  const metroViewerCid=metroRide?railRecord?.()?.cid:null;
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
      (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))||
      (line.mode==='普通铁路'&&!confirmedOrdinary.has(leg)&&!railTrip)||
@@ -921,12 +931,26 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   if(trip.length>1||line.mode!=='航空'){
   const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
   }
+  let metroWait='',metroArrivalStatus;
+  const paintMetroArrivalNotice=()=>{
+   if(!metroRide||!metroWait)return;
+   const text=metro2ArrivalNotice(metroRide,railRecord?.(),metroWait,metroViewerCid);
+   if(!metroArrivalStatus){
+    metroArrivalStatus=add(panel,'output','');
+    metroArrivalStatus.setAttribute('role','status')
+   }
+   if(metroArrivalStatus.textContent!==text)metroArrivalStatus.textContent=text;
+   if(progress.title!==text)progress.title=text;
+  };
   async function next(){
    if(finishing)return;
    finishing=true;
    if(metroRide){
     const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
-    if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
+    if(result?.me?.metro2History?.id!==metroRide.id){
+     metroWait=result?.error||'等待到站确认';paintMetroArrivalNotice();
+     setTimeout(()=>{finishing=false},1000);return
+    }
    }
    if(journey){
     await journey;
@@ -973,7 +997,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    interfere.disabled=!!wait
   }
   draw(line.mode,line.color,null,t=>{
-   if(finishing||boardingPending)return;
+   paintMetroArrivalNotice();
+    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
