@@ -5438,6 +5438,12 @@ function destinationEntries(){
  // canonical place name. This includes the original in-world bank.
  for(const s of southFronts)door(s.plotId,s.name,street[s.plotId],cityNames[s.city]+' · 银杏路',[street[s.plotId]?.[2]]);
  door('shop','喜乐超市',street.shop,'喜乐城 · 银杏路',['超市']);
+ // This is the existing public-facing exterior, not a farming entitlement.
+ const farmPoint=()=>national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&
+  walkable(outdoorFarmTrial.x,outdoorFarmTrial.y,0)?[outdoorFarmTrial.x,outdoorFarmTrial.y]:null;
+ const field=farmPoint();
+ if(field)rows.push({key:'field:'+outdoorFarmTrial.id,name:outdoorFarmTrial.name,near:field,
+  detail:'喜乐城 · 室外示范田',aliases:['小麦田','室外示范田'],city:outdoorFarmTrial.city,point:farmPoint});
  if(book.home)rows.push({key:'home:registered',name:book.home.name,near:[book.home.x,book.home.y],
   detail:'我的住所',aliases:['家','回家'],point:()=>[book.home?.x,book.home?.y]});
  else door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
