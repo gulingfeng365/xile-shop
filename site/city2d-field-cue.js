@@ -1,6 +1,21 @@
 // Local fictional scenery stylizations. No weapons, particles with trajectories,
 // authoritative actors, world fixtures, hit detection or case effects.
-import {displayCueAge,displayFxReducedMotion,drawDisplayHaze} from './city2d-armory-art.js';
+// These visual-only helpers intentionally have no imported map/equipment
+// code. The deployed Pages gallery does not ship the map's armory renderer.
+function displayCueAge(localAge,eventAt,clock){
+ if(clock===undefined)return localAge;
+ if(clock?.paused!==false||![1.5,50].includes(clock.rate)||
+    !Number.isSafeInteger(eventAt)||eventAt<0||!Number.isFinite(clock.worldMs)||
+    clock.worldMs<eventAt||clock.worldMs>Number.MAX_SAFE_INTEGER)return Infinity;
+ return Math.max(localAge,(clock.worldMs-eventAt)/clock.rate)
+}
+function displayFxReducedMotion(){
+ return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true
+}
+function drawDisplayHaze(ctx,x,y,radius,alpha,pigment){
+ ctx.globalAlpha=alpha;ctx.fillStyle=pigment;
+ ctx.beginPath();ctx.ellipse(x,y,radius,radius*.65,-.23,0,2*Math.PI);ctx.fill()
+}
 
 const variant=(id,label,geometry,tone)=>Object.freeze({id,label,geometry,tone});
 const types=Object.freeze({

@@ -7,3 +7,5 @@
 项目接入证据：`range.js` 已有 `ownedGear()` 调同账号 `GET /api/orders`；精确判断现有 `range-glow-launcher`，而非全部靶场产品或预置库存。目标 Pages 版本需要保留原 Functions、路由和其它资产；此 Git 候选不部署、不改正式角色。正式浏览器还需由持有该件的账号核看及普通账号对照。
 
 定向预检：`node --test tools/range-field-cue-preview.test.mjs`；已验同账号真实读入口、仅展示动作、撤权及网络迟到处理的控件契约（内存替身数据，非生产）。
+
+实际 Pages（451a688f / 6a330b5）现有 247 资产和 Functions，但没有地图武器美术模块。本候选自带一小段展示辅助，不依赖该文件；运行资产闭包仅替换 /range.html、/range.js，并新增 /range-field-cue-preview.js、/city2d-field-cue.js。改过的渲染与身份撤权合跑 7/7。未部署。
