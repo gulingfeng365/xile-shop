@@ -3964,22 +3964,47 @@ function projectRegisteredParking(record){
  }
  return registeredParked
 }
-function markRegisteredPickup(model){
+function markRegisteredPickup(model,checkLocalApproach=false){
  if(indoor()||car||cab||bridgeRide||passage||cycleRide){tell('请先停稳下车，到街上再查看提车点。');return}
  const record=registeredTitle(model);
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
  const parked=projectRegisteredParking(record);
  if(!parked){tell('该车型暂无可用的正式提车位。');return}
- return guideParkedCar(parked.spot,record.model,record.key)
+ return guideParkedCar(parked.spot,record.model,record.key,checkLocalApproach)
 }
 
-function guideParkedCar(p,index=garage.selected,depotKey){
+function guideParkedCar(p,index=garage.selected,depotKey,checkLocalApproach=false){
  if(!p){tell('附近没有你可驾驶的车辆。');return}
  if(indoor()){tell('请先到街上，再导航去取车。');return}
- const model=cars[index][4];
- const point=pickupDoorPoint(p,x,y,{...pickupGuard(index),halfWidth:models[model][1]});
+ const model=cars[index][4],guard={...pickupGuard(index),halfWidth:models[model][1]};
+ let point=pickupDoorPoint(p,x,y,guard);
  if(!point){tell('这个停车点没有通过检查的步行车门；还不能上车或开始自驾。');return false}
  const tile=world.at(p.x,p.y);
+ if(world63OwnerPlay&&checkLocalApproach===true&&depotKey&&Math.hypot(p.x-x,p.y-y)<=180){
+  const own=localRoadBody({...p,style:model,angle:p.heading});
+  const observed=own?roadBodies.filter(b=>!b.level||b.level===own.level):roadBodies;
+  const passable=(u,v)=>guard.walkable(u,v)&&!observed.some(b=>{
+   const a=u-b.x,d=v-b.y;
+   return Math.abs(a*b.c+d*b.s)<=b.halfLength+7&&Math.abs(d*b.c-a*b.s)<=b.halfWidth+7
+  });
+  if(!vehicleDoor(p,point.x,point.y,{...guard,walkable:passable})){
+   const other=pickupDoorPoint(p,x,y,{...guard,walkable:passable});
+   const bodies=own?[...observed,own]:observed;
+   const edge=(a,b,u,v)=>{
+    if(pedestrianVehicleBlocked(bodies,a,b,u,v))return false;
+    const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
+    for(let i=1;i<=n;i++)if(!passable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
+    return true
+   };
+   const trail=other&&!edge(x,y,other.x,other.y)?findFootPath([x,y],[other.x,other.y],{
+    width:world.w,maxNodes:2400,cell:5,passable,edgePassable:edge
+   }):null;
+   if(!other||trail&&(!trail.length||!edge(...trail.at(-1),other.x,other.y))){
+    tell('车门附近暂时受阻，未标记取车路线。');return false
+   }
+   point=other
+  }
+ }
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
@@ -5634,7 +5659,7 @@ if(world63OwnerPlay){
   event.preventDefault();event.stopImmediatePropagation();
  },true);
  const locateVehicle=button('定位我的车辆',()=>{
-  finder.close();markRegisteredPickup()
+  finder.close();markRegisteredPickup(undefined,true)
  });
  locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
