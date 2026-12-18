@@ -475,7 +475,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
    const [itemsReply,nutritionReply]=await Promise.allSettled([fetchOfficialBackpack({signal}),readOfficialNutrition({signal})]);
-   if(load!==pending||!dialog.open||activeScope()!==scope)return;
+   if(load!==pending||!dialog.open)return;
+   if(activeScope()!==scope){
+    items.replaceChildren();
+    message.textContent='角色状态已更新，请刷新官网商品。';
+    return
+   }
    nutrition=nutritionReply.status==='fulfilled'?nutritionReply.value:null;
    if(itemsReply.status!=='fulfilled')throw itemsReply.reason;
    officialRows=itemsReply.value.items;
