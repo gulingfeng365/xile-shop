@@ -2206,7 +2206,8 @@ function draw(t){
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
      tramBody:tram?tramGroundBody(u,v,Math.cos(p.angle||0)):null,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
-     else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0});
+     else if(p.vehicle)motor(ctx,u,v,p.angle||0,colors[p.paint]||'#bc6241',p.brake,p.style,{livery:p.livery,working:p.working,time:t,spin:p.dx||p.dy?t*.015:0,
+      ...((world63OwnerPlay||world63ReadOnly)&&p.reversing===true?{reversing:true}:null)});
      else{
       const style=bounce?{gesture:'back',wave:bounce,flinch:bounce}:
        p.sidearm?{heldSide:facing}:daily.pose(p.emote,t);
@@ -6346,7 +6347,8 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space'),
+  ...(world63OwnerPlay&&reverse===true?{reversing:true}:null)}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{
