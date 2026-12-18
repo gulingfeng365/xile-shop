@@ -3784,7 +3784,8 @@ function rollIntoBay(dt){
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
  if(final){
-  stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
+  stopParking();setCar(false);
+  if(!world63OwnerPlay)tell('已靠边停车，车库可导航返回。')
  }
 }
 $('parkAssist').onclick=parkAssist;
@@ -4001,6 +4002,8 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(on&&!society.canDrive(depot?.model??garage.selected)){
    tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
   }
+  const localParkingExit=world63OwnerPlay&&!on&&car&&!roadTrip&&!revoked;
+  let rememberedStreetPark=false;
   if(!on&&roadTrip)leaveRoad();
   stopParking();
   if(on&&world63OwnerPlay){
@@ -4054,7 +4057,12 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    if(!on){
     if(registeredParked?.key===drivingRegistered){
      registeredParked.spot={x,y,heading};
-     parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
+     const {scope,spot,model}=registeredParked;
+     parkedLocations.put(scope,drivingRegistered,spot);
+     if(localParkingExit&&scope===society?.visualReturnScope()&&registeredTitle(model)?.key===drivingRegistered){
+      const remembered=parkedLocations.get(scope,drivingRegistered);
+      rememberedStreetPark=remembered?.x===spot.x&&remembered.y===spot.y&&remembered.heading===spot.heading;
+     }
     }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
    }
@@ -4074,7 +4082,10 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   operate(false);canvas.dataset.model=style;
   drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
+  canvas.dataset.car=String(car);syncVehiclePlate();
+  tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':rememberedStreetPark?
+   '已停车。此停车位置仅本页有效，刷新后按车辆登记的车场定位。':'已停车，可在车库定位。');
+  canvas.focus({preventScroll:true});lastPaint=''
 }
 function jumpHeight(t){
   const u=(t-air)/560;
