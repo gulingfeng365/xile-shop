@@ -381,10 +381,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const q of data.rideBoard){
      const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
      const fits=q.seats<=seats&&q.boxes<=boxes;
-     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
+     action(row,fits?'接单 · 约 '+Math.ceil(Math.ceil(q.seconds*(employer?.sector===8?.8:1))*50000/60000)+' 游戏分钟':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
     }
    }else{
-    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/50000))+' 秒后签收');
+    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/60000))+' 游戏分钟后签收');
     button(row,'前往收货单位',()=>visit(car.city,ride.destination%12));
     if(ride.received)action(row,'收取运费 '+ride.escrow,'claimRide');
     else action(row,'将订单和运费转给货运站','abandonRide')
