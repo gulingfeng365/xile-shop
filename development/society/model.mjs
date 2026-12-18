@@ -26,7 +26,7 @@ import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
 import {planDay,runErrands} from './daybook.mjs';
 import {attendance,finishShift} from './attendance.mjs';
-import {reunionAgenda,activeRoutines,advanceOutings,outingAction} from './outings.mjs';
+import {reunionAgenda,activeRoutines,advanceOutings,outingAction,letterJournalView} from './outings.mjs';
 import {npcProperty} from './npc-property.mjs';
 import {invitations} from './testimony.mjs';
 import {legalAction,progressReports} from './legal.mjs';
@@ -697,8 +697,10 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,letterJournal,offer,...visible}=person;
  visible.sceneCondition=sceneCondition(person,worldMs);
+ const deliveryReceipts=letterJournalView(letterJournal,worldMs);
+ if(deliveryReceipts.length)visible.letterJournal=deliveryReceipts;
  if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
  // The invitation renderer receives only a decision input about this player,
  // not relationship scores, event IDs or the counterpart's private record.

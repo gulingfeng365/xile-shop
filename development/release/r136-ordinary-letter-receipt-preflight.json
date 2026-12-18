@@ -1,0 +1,36 @@
+{
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "status": "isolated preflight only",
+  "requiresExactWorkerCompare": true,
+  "serverPurpose": "participant-only original game receipt read. No persistence code changes.",
+  "parts": [
+    {
+      "path": "development/society/outings.mjs",
+      "edits": [
+        {
+          "before": " p.letterJournal=[row,...(p.letterJournal??[])].slice(0,8)\n}\nexport function advanceOutings(s){",
+          "after": " p.letterJournal=[row,...(p.letterJournal??[])].slice(0,8)\n}\n\n// Existing private actor rows only. Unknown outcomes are not withdrawals and\n// this projection never recovers message text or updates the saved receipt.\nexport function letterJournalView(rows,worldMs){\n if(!Array.isArray(rows)||!Number.isSafeInteger(worldMs)||worldMs<0)return [];\n const label=x=>typeof x==='string'&&x.length<=120&&x.trim()!=='';\n const slots=new Map();\n for(const row of rows.slice(0,8)){\n  if(!label(row?.from)||!label(row.to)||row.from===row.to||!label(row.by)||!label(row.name)||\n   !Number.isSafeInteger(row.at)||row.at<0||row.at>Math.min(worldMs,8640000000000000))continue;\n  const key=JSON.stringify([row.from,row.to,row.at]);\n  if(row.status!=='delivered'&&row.status!=='withdrawn'){slots.set(key,null);continue}\n  const safe={by:row.by,name:row.name,status:row.status,at:row.at};\n  if(slots.has(key)){\n   const prior=slots.get(key);\n   if(!prior||prior.status!==safe.status||prior.by!==safe.by||prior.name!==safe.name)slots.set(key,null);\n  }else slots.set(key,safe)\n }\n return [...slots.values()].filter(Boolean)\n}\nexport function advanceOutings(s){"
+        }
+      ]
+    },
+    {
+      "path": "development/society/model.mjs",
+      "edits": [
+        {
+          "before": "import {reunionAgenda,activeRoutines,advanceOutings,outingAction} from './outings.mjs';",
+          "after": "import {reunionAgenda,activeRoutines,advanceOutings,outingAction,letterJournalView} from './outings.mjs';"
+        },
+        {
+          "before": "farmTrial,policeCall,offer,...visible}=person;\n visible.sceneCondition=sceneCondition(person,worldMs);",
+          "after": "farmTrial,policeCall,letterJournal,offer,...visible}=person;\n visible.sceneCondition=sceneCondition(person,worldMs);\n const deliveryReceipts=letterJournalView(letterJournal,worldMs);\n if(deliveryReceipts.length)visible.letterJournal=deliveryReceipts;"
+        }
+      ]
+    }
+  ],
+  "test": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-ordinary-letter-receipt.test.mjs",
+    "before": "0/2",
+    "after": "2/2",
+    "productionBrowser": false
+  }
+}

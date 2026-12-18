@@ -28,6 +28,26 @@ function receipt(p,letter,status,at){
  const row={from:letter.from,to:letter.to,by:letter.by,name:letter.name,status,at};
  p.letterJournal=[row,...(p.letterJournal??[])].slice(0,8)
 }
+
+// Existing private actor rows only. Unknown outcomes are not withdrawals and
+// this projection never recovers message text or updates the saved receipt.
+export function letterJournalView(rows,worldMs){
+ if(!Array.isArray(rows)||!Number.isSafeInteger(worldMs)||worldMs<0)return [];
+ const label=x=>typeof x==='string'&&x.length<=120&&x.trim()!=='';
+ const slots=new Map();
+ for(const row of rows.slice(0,8)){
+  if(!label(row?.from)||!label(row.to)||row.from===row.to||!label(row.by)||!label(row.name)||
+   !Number.isSafeInteger(row.at)||row.at<0||row.at>Math.min(worldMs,8640000000000000))continue;
+  const key=JSON.stringify([row.from,row.to,row.at]);
+  if(row.status!=='delivered'&&row.status!=='withdrawn'){slots.set(key,null);continue}
+  const safe={by:row.by,name:row.name,status:row.status,at:row.at};
+  if(slots.has(key)){
+   const prior=slots.get(key);
+   if(!prior||prior.status!==safe.status||prior.by!==safe.by||prior.name!==safe.name)slots.set(key,null);
+  }else slots.set(key,safe)
+ }
+ return [...slots.values()].filter(Boolean)
+}
 export function advanceOutings(s){
  let changed=false;
  for(const [id,q] of Object.entries(s.routines||{}))if(q.end<=s.now){
