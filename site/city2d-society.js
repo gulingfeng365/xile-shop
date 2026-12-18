@@ -294,7 +294,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    el(body,'h3','城市消息');
    for(const item of data.news.slice(0,8))el(body,'p',item);
-   if(!data.news.length)el(body,'p','各行各业正在营业，可以到招聘栏挑选工作。');
+   if(!data.news.length)el(body,'p','暂无城市消息。可到招聘栏查看岗位。');
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
