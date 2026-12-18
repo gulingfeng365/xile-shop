@@ -30,7 +30,8 @@ export function ak47FootlightSurface(snapshot,at){
 }
 const living=p=>p&&typeof p==='object'&&!p.suspended&&!p.incident&&p.health!==0&&
  p.lifeStatus!=='deceased'&&p.deceased!==true&&!inCustody(p.armory?.case);
-const aboard=p=>p.ride||p.tram||p.assignment||p.railJourney||p.metro2Journey||p.busRide||p.coastRide||p.swimming?.active===true;
+const travelling=p=>p.ride||p.tram||p.railJourney||p.metro2Journey||p.busRide||p.coastRide;
+const finishTravel='请先结束当前交通行程，再到干燥地面显示光效。';
 const initial=(uid,cid,scope)=>({uid,cid,scope,remaining:total,used:0,equipped:false});
 const same=(r,{uid,cid,scope})=>uid===r?.uid&&cid===r.cid&&scope===r.scope&&
  safe(r.remaining)&&safe(r.used)&&r.remaining+r.used===total&&typeof r.equipped==='boolean';
@@ -99,11 +100,13 @@ export function ownerAk47Display({surface=ak47FootlightSurface,now=()=>Date.now(
     const next={...record},cue=p.op==='cue';
     if(cue){
      if(!record.equipped||!record.remaining)return reject('尚未装备或光效次数已用完。');
-     if(aboard(actor))return reject('只能在人物脚下的干燥地面显示光效。');
+     if(travelling(actor))return reject(finishTravel);
+     if(actor.assignment||actor.swimming?.active===true)return reject('只能在人物脚下的干燥地面显示光效。');
      const stamp=now();
-     const at=await q('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>? AND seen<=?',
+     const at=await q('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>? AND seen<=?',
       uid,stamp-3000,stamp).first();
-     if(!surface(state,at))return reject('请到已同步的干燥地面再试。');
+     if(at?.vehicle===1)return reject(finishTravel);
+     if(at?.vehicle!==0||!surface(state,at))return reject('请到已同步的干燥地面再试。');
      next.remaining--;next.used++;
     }else next.equipped=p.op==='equip';
     // Atomic receipt+single-column update uses the existing society_guard CAS.

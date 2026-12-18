@@ -82,10 +82,42 @@ test('credit exhausts after 24 effects and replay/free reentry cannot refill it;
  }finally{h.db.close()}
 });
 
-async function fixture(native=false){
+
+test('transport and dry-ground rejections give different guidance without consuming any effect',async()=>{
+ const journey=await fixture(false,{railJourney:{id:'existing-rail-journey-fixture'}});
+ try{
+  assert.equal((await journey.post('equip')).status,200);
+  journey.position('street',journey.dry.x,journey.dry.y,0);
+  const denied=await journey.post('cue');
+  assert.deepEqual(denied,{status:409,data:{error:'请先结束当前交通行程，再到干燥地面显示光效。'}});
+  assert.equal((await journey.read()).remaining,24);
+  assert.equal(journey.count(),1);
+  assert.deepEqual(journey.entities(),journey.before.entities);
+  assert.deepEqual(journey.balances(),journey.before.balances);
+ }finally{journey.db.close()}
+
+ const stationary=await fixture();
+ try{
+  assert.equal((await stationary.post('equip')).status,200);
+  stationary.position('street',stationary.dry.x,stationary.dry.y,1);
+  const seated=await stationary.post('cue');
+  assert.deepEqual(seated,{status:409,data:{error:'请先结束当前交通行程，再到干燥地面显示光效。'}});
+  stationary.position('building-0:1',stationary.dry.x,stationary.dry.y,0);
+  const indoors=await stationary.post('cue');
+  assert.deepEqual(indoors,{status:409,data:{error:'请到已同步的干燥地面再试。'}});
+  stationary.position('street',stationary.dry.x,stationary.dry.y,1,Date.now()-3200);
+  assert.deepEqual(await stationary.post('cue'),indoors,'stale presence cannot establish current transport');
+  assert.equal((await stationary.read()).remaining,24);
+  assert.equal(stationary.count(),1);
+  assert.deepEqual(stationary.entities(),stationary.before.entities);
+  assert.deepEqual(stationary.balances(),stationary.before.balances);
+ }finally{stationary.db.close()}
+});
+
+async function fixture(native=false,profile={}){
  const {db,XILE_DB}=sandbox(),base=1700000000000,state=create(base);
  const owner=await guest(db,123),other=await guest(db,87);
- const gearActor={...newBlankPlayer(),...(native?{cid:'role-'+owner.id,generation:1}:{})};
+ const gearActor={...newBlankPlayer(),...(native?{cid:'role-'+owner.id,generation:1}:{}),...profile};
  state.people[owner.id]=gearActor;
  state.people[other.id]={...newBlankPlayer(),cid:'role-'+other.id,generation:1};
  const firmSample=state.firms;
