@@ -5713,6 +5713,9 @@ if(national){
   all.onclick=()=>{
    const state=readModes();if(!state.enabled)return;
    for(const mode of enabledModes())mode.checked=state.next;
+   // A global choice remains explicit if the existing ferry is temporarily detached.
+   // A detached mode never enters the live checked-and-enabled planner selector.
+   ferryChoice.checked=state.next;
    refreshAllModes();
   };
   filters.append(filterTitle,all);
