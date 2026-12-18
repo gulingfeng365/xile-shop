@@ -1207,7 +1207,13 @@ function update(dt){
    const [,top,accel]=cars[garage.selected];
    const braking=down.has('Space')||inputY>.26||performance.now()<brakeUntil;
    const trip=roadTrip;
-   if(roadPosting)return;
+   if(roadPosting){
+    const label='等待确认 · 车辆暂未移动';
+    for(const id of ['step','speedometer'])if($(id).textContent!==label)$(id).textContent=label;
+    drivingDashboard?.speed(label);
+    canvas.dataset.speed='0';
+    return
+   }
    const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
