@@ -164,7 +164,9 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  const direct=directProof?.distance??shortDirect;
  const walkPlan=directProof?{kind:'walk',walkingProof:directProof}:{kind:'walk'};
  let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null,longBus=null;
- const bestScore=()=>best?.kind==='walk'&&verifiedLongWalking?Infinity:best?.score??Infinity;
+ // A bus-only request may trade a short ride for less verified walking.
+ const preferLessWalking=modes?.size===1&&modes.has('公交');
+ const bestScore=()=>best?.kind==='walk'&&(verifiedLongWalking||preferLessWalking)?Infinity:best?.score??Infinity;
  if(!modes?.has('公交'))return best?walkPlan:{kind:'unavailable'};
  const routes=[];
  for(const leg of services??[]){
@@ -207,7 +209,14 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   const f=queue.pop();
   if(f.score!==keep.get(f.key)||f.score>=bestScore())continue;
   const here=f.path.at(-1),exit=connection(here.end,destination,maxWalk),score=f.score+exit;
-  if(Number.isFinite(exit)&&score<(best?.score??Infinity))best={kind:'bus',path:f.path,score};
+  // Bus preference: compare confirmed foot distance, not the synthetic
+  // service cost, against walking the entire trip. Keep the cost ranking
+  // between bus options that actually save walking.
+  const savesWalking=preferLessWalking&&Number.isFinite(direct)&&f.walk+exit<walkingLimit-1e-6&&
+   f.path.every(segment=>gap(segment.start,segment.end)>1e-6);
+  const beatsDirect=!preferLessWalking||score<direct||savesWalking;
+  if(Number.isFinite(exit)&&beatsDirect&&(savesWalking&&best?.kind==='walk'||score<(best?.score??Infinity)))
+   best={kind:'bus',path:f.path,score};
   const remaining=gap(here.end,destination);
   // A full walked route decides whether a distant alighting point works.
   // If the direct search ran out of budget, use only its honest lower bound.
