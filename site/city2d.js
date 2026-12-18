@@ -1784,7 +1784,10 @@ function draw(t){
    if(node)drawCameras(ctx,node,actors);
    const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
-   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
+   // Preserve signal fixtures but don't paint a permissive or restrictive
+   // phase from the presentation clock while the formal traffic clock is unavailable.
+   const displayedLights=rule?.lights??((world63OwnerPlay||world63ReadOnly)&&roadTime===null?[]:undefined);
+   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,displayedLights);
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
     const p=station.resolved??paintSurveyedCurb(world,station,tile);
