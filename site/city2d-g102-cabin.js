@@ -19,6 +19,15 @@ export const g102Rows=[105,156,208,276,320,370,430,477].map((y,ix)=>({
 }));
 // These cabinets are at the side of the vestibule, never across the passage.
 export const g102Racks=[[249,54,107,28],[514,54,103,28]];
+// Read the existing front vestibule racks from the clear centre aisle.
+// This is local geometry/wayfinding, not an occupancy or baggage service.
+export function g102RackGuideNearby(leg,x,y){
+ if(!isG102CabinLeg(leg)||!Number.isFinite(x)||!Number.isFinite(y))return false;
+ const [left,top,width]=g102CabinAisle;
+ const [rackA,rackB]=g102Racks;
+ const bottom=Math.max(rackA[1]+rackA[3],rackB[1]+rackB[3]);
+ return x>=left+7&&x<=left+width-7&&y>=Math.max(top,bottom-9)&&y<g102Rows[0].seats[0].box[1]+22
+}
 export const g102CabinWindows=g102Rows.flatMap(({seats})=>[231,622].map(x=>[x,seats[0].box[1]-13,12,43]));
 export const g102CabinFixtures=g102Racks.concat(g102Rows.flatMap(row=>row.seats.map(seat=>seat.box)));
 export const g102CabinRiders=[[272,115],[g102JourneyNeighbor.x,g102JourneyNeighbor.y],[539,286],[487,440],[591,487]];

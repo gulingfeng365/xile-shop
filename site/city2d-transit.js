@@ -1,4 +1,4 @@
-import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,g102RackGuideNearby,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -788,7 +788,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow,paintCabinRacks;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -855,6 +855,32 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
        windowButton.disabled=!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion||!!restore.windowSide?.();
       };
       paintCabinWindow(clock());
+      const rackHelp=add(details,'output','');
+      rackHelp.id='g102RackHint';rackHelp.hidden=true;rackHelp.setAttribute('role','status');
+      let readingRacks=false;
+      const rackReady=t=>{
+       const me=railRecord?.(),current=me?.railJourney,[u,v]=position();
+       return !!game.dataset.cabin&&!restore.windowSide?.()&&Number.isFinite(t)&&!finishing&&
+        current?.id===seat.id&&current.generation===seat.generation&&me.generation===seat.generation&&
+        current.line===line.name&&current.from===leg.from&&current.to===leg.to&&
+        !me.railHistory?.some(a=>a?.id===seat.id&&a.generation===seat.generation&&a.line===line.name&&a.to===leg.to)&&
+        Number.isFinite(current.departMotion)&&Number.isFinite(current.arriveMotion)&&
+        t>=current.departMotion&&t<current.arriveMotion&&g102RackGuideNearby(leg,u,v)
+      };
+      const racks=btn(details,'查看行李架位置',()=>{
+       if(!rackReady(clock())){paintCabinRacks?.();return}
+       readingRacks=!readingRacks;
+       rackHelp.textContent=readingRacks?'第 1 排一端，过道两侧各有一处行李架。这里只指位置，不查询空位或存取行李。':'';
+       paintCabinRacks?.()
+      });
+      racks.dataset.g102RackGuide='';racks.setAttribute('aria-controls',rackHelp.id);
+      paintCabinRacks=()=>{
+       const ready=rackReady(clock());
+       if(!ready&&readingRacks){readingRacks=false;rackHelp.textContent=''}
+       racks.hidden=!ready;racks.disabled=!ready;rackHelp.hidden=!ready||!readingRacks;
+       racks.setAttribute('aria-expanded',String(ready&&readingRacks));
+      };
+      paintCabinRacks();
      }
      if(line.path.length===2&&seat.passenger){
       leg.cabinJourneyNeighbor=seat.passenger;
@@ -973,6 +999,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    interfere.disabled=!!wait
   }
   draw(line.mode,line.color,null,t=>{
+   paintCabinRacks?.();
    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
