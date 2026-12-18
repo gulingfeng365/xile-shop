@@ -103,7 +103,7 @@ export function usedValue(car,now){
  const retained=Math.max(.08,.88*Math.pow(.85,years)-(car.deliveries+(car.priorTrips||0))*.00015);
  return Math.floor(Math.min(car.basis??Infinity,car.invoice.retail*retained*(.55+.45*car.condition/100)))
 }
-export const yuan=n=>n.toLocaleString('zh-CN')+' 元';
+export const yuan=n=>n.toLocaleString('zh-CN')+' 联邦币';
 
 export function secondHand(car,now){
  const value=usedValue(car,now);
