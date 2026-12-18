@@ -3768,7 +3768,14 @@ function rollIntoBay(dt){
   (px,py,angle)=>clearRoad(px,py,angle,true)):clearRoad(u,v,a,true);
  if(!clear){stopParking();tell('车位入口受阻，请换一个位置。');return}
  const contact=carContactAt(u,v,a);
- if(contact){stopOnVehicleContact(contact);stopParking();return}
+ if(contact){
+  stopOnVehicleContact(contact);stopParking();
+  const gear=reverse?'R':'D';
+  canvas.dataset.speed='0';
+  $('speedometer').textContent=gear+'　0 km/h';
+  drivingDashboard?.speed(gear+' · 0 km/h');
+  tell('泊车已中止：车位或进车路线受阻，请确认周围情况后再继续。');return
+ }
  x=u;y=v;bodyYaw=heading=a;wheelTurn=t>.5?-.35:.25;
  throttle=remaining/Math.max(.001,dt);
  garage.distance+=remaining;wheelRoll+=remaining;
