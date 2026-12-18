@@ -2957,11 +2957,11 @@ function holdDamagedStreetReturn(){
  if(mapEntryPainted||!streetReturnGuard?.needsDefaultEntry(society?.visualReturnScope()))return false;
  const note=$('world63LoadingText');
  if(!streetReturnDefaultButton){
-  streetReturnDefaultButton=button('从默认位置进入',()=>{
+  streetReturnDefaultButton=button('从喜乐城默认位置进入',()=>{
    const scope=society?.visualReturnScope();
    if(mapEntryPainted||society?.visualReturnPending()!==false||society.sessionRejected()||visualReturn?.locked()||
       !stableStreetView(society.tradeSnapshot())||!streetReturnGuard.enterDefault(scope,coreX+160,coreY+200)){
-    if(note)note.textContent='未确认安全的入场位置，或记录已变化。请刷新后重试。';
+    if(note)note.textContent='未能进入。本次未保存位置。请刷新重试。';
     return;
    }
    x=coreX+160;y=coreY+200;
@@ -2973,7 +2973,7 @@ function holdDamagedStreetReturn(){
  streetReturnDefaultButton.hidden=false;
  if(note&&note.dataset.waiting!=='damaged-street-return'){
   note.dataset.waiting='damaged-street-return';
-  note.textContent='无法核对上次的街面位置。尚未切到默认位置。你也可以从喜乐城默认位置进入。';
+  note.textContent='未恢复上次位置。可刷新重试，或选择默认入口。';
  }
  return true;
 }
