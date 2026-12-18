@@ -707,15 +707,17 @@ function subway(tile){
  locNames[locationId]=metro.name+' · 地铁';locNames.service='候车区';
  locNames.transfer='换乘大厅';guideLines.transfer='查找其他线路。';
  guideLines.service='沿站台黄线内侧候车。';locNames.exit='A 口';guideLines.exit='出站回到大道。';
+ const formalRail=world63OwnerPlay&&metro.mode==='高铁';
  if(metro.mode){
   const air=metro.mode==='航空',gate=air?'登机口':'检票口';
   if(air){room.service[0]=flightGate.x;room.service[1]=flightGate.y}
   if(!air&&hasOrdinaryRail(metro.name)){
    const {x,y}=ordinaryRailGate;
-   room.ordinaryRail=[x,y,'02 普铁检票口','选择普通铁路',[x-18,y-12,36,24]];
-   locNames.ordinaryRail=room.ordinaryRail[2];guideLines.ordinaryRail='检票乘坐 K102 普通旅客列车。';
+   room.ordinaryRail=[x,y,'02 普铁检票口',formalRail?'查看 K102 车次':'选择普通铁路',[x-18,y-12,36,24]];
+   locNames.ordinaryRail=room.ordinaryRail[2];guideLines.ordinaryRail=formalRail?
+    '查看 K102 试运行车次，开放时可现场核验乘车。':'检票乘坐 K102 普通旅客列车。';
   }
-  room.service[2]=gate;room.service[3]=air?'选择航班':'选择高铁';
+  room.service[2]=gate;room.service[3]=air?'选择航班':formalRail?'查看本站高铁车次':'选择高铁';
   if(world63OwnerPlay&&hasTerminalGuide(metro)){
    room.transfer[2]=locNames.transfer='站内导览';room.transfer[3]='查看站内导览';
    guideLines.transfer='可步行到真正的检票口或出站口，也可查换乘班次。';
@@ -724,10 +726,11 @@ function subway(tile){
    guideLines['terminal-access']='到现场柜台核对本层通道。'
   }
   locNames[locationId]=metro.name;locNames.service=gate;locNames.exit='出站';
-  guideLines.service='走到'+gate+'选择目的地。';
+  guideLines.service=formalRail?'查看车次，已开放的车次须现场核验乘车。':'走到'+gate+'选择目的地。';
   room.exit[2]='出站'
  }
- destinations();refresh();tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
+ destinations();refresh();tell(formalRail?'已到'+metro.name+'。请到检票口查看车次；暂不售票、选座或预留座位。':
+  metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
 }
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
