@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>国家运行与宏观统计 · 喜乐.shop</title>
+  <link rel="stylesheet" href="/macro.css">
+</head>
+<body>
+  <main class="macro-shell">
+    <header class="macro-head">
+      <p class="eyebrow">喜乐.shop · 国家统计平台</p>
+      <h1>国家运行与宏观统计</h1>
+      <p id="state" class="muted" role="status">正在读取已结算的世界快照……</p>
+    </header>
+    <section id="summary" class="cards" aria-label="全国总览" hidden></section>
+    <section class="panel">
+      <div class="panel-head"><h2>历史变化</h2><label>周期 <select id="frequency"><option value="month">月度</option><option value="quarter">季度</option><option value="year">年度</option></select></label></div>
+      <div id="chart" class="chart" aria-label="历史指标图表"></div>
+      <p id="empty" class="muted">暂时没有可公开的历史快照。</p>
+    </section>
+    <section class="panel">
+      <h2>最新报告</h2>
+      <dl id="details" class="details"></dl>
+    </section>
+    <footer class="muted">数据只展示游戏内宏观模拟的已结算快照。统计口径使用世界时间 UTC+08 日历，货币为联邦币。</footer>
+  </main>
+  <script type="module" src="/macro.js"></script>
+</body>
+</html>
