@@ -141,7 +141,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
      if(row)archivedAppointment=JSON.parse(row.body);
     }
-    const formalEmployee=env[existingWorld63]===true&&command.type==='pay'?s.people[user]:null;
+    const formalEmployee=env[existingWorld63]===true&&['pay','cancel','quit'].includes(command.type)?s.people[user]:null;
     const formalBefore= formalEmployee?.work?{firm:formalEmployee.firm,role:formalEmployee.role,
      done:formalEmployee.work.done,elapsed:formalEmployee.work.elapsed,escrow:formalEmployee.work.escrow}:null;
     let railBoardReceipt=null;
