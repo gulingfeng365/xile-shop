@@ -768,6 +768,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     })
    };
    turnRail.cabin=!!restore.turnCabin;
+   restore.followOrbit=turnRail;
    turnRail(0);
    function focusCar(index){
     route.focus=index;
