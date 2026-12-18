@@ -1,6 +1,9 @@
 // #29 frame/vehicle diagnostic. No page navigation, account, or deployment.
 // Playwright: await page.evaluate(collectLifeFrameTrace, {durationMs: 4000})
 // on an already open, intended test view. Offline: node tools/city2d-life-frame-trace.mjs
+// R127: use one continuous, already boarded Apricot short-route leg (e.g. #4).
+// #6 uses a separate producer and has no busPhase output. Identity in these DOM
+// fields is not a trip/seat receipt; a previously painted phase may be held.
 export function collectLifeFrameTrace({durationMs=4000}={},runtime=globalThis){
  const map=runtime.document?.getElementById('game');
  if(!map)throw new Error('city2d canvas not found');
@@ -38,7 +41,8 @@ export async function selfTest(){
  const run=(time,values={})=>{Object.assign(dataset,values);fake.next(time)};
  run(100);
  run(116,{railPhase:'710',busPhase:'999'}); // stale phase while not a passenger
- run(132,{passenger:'公交',busRoute:'apricot-north-bus:06',busVehicle:'bus-06',busPhase:'0'});
+ const apricotFour='city-physical-bus:0:9403:11617:9399:11617';
+ run(132,{passenger:'公交',busRoute:apricotFour,busVehicle:apricotFour,busPhase:'0'});
  run(148);
  run(648,{railPhase:'15',busPhase:'500',x:'3'});
  run(664,{passenger:'',busPhase:'500'});
@@ -48,9 +52,12 @@ export async function selfTest(){
  assert(got[0].playerX===0&&got[1].busPhase===null&&got[5].busPhase===null,'keep zero coordinate; reject stale off-bus phases');
  assert(got[2].busPhase===0&&got[3].busPhase===0&&got[3].rafIntervalMs===16,'retain a repeated phase and accept zero');
  assert(got[4].rafIntervalMs===500&&got[4].paintMarker===15&&got[4].busPhase===500,'paint wrap and RAF gap are not vehicle phase');
- dataset.passenger='公交';dataset.busPhase='';const next=collectLifeFrameTrace({durationMs:0},fake);
- run(800);
- assert((await next)[0].busPhase===null,'missing phase stays null');
+ dataset.passenger='公交';dataset.busRoute=dataset.busVehicle='apricot-north-bus:06';
+ delete dataset.busPhase;const next=collectLifeFrameTrace({durationMs:0},fake);
+ run(800,{railPhase:'801'});
+ const [six]=await next;
+ assert(six.busRoute==='apricot-north-bus:06'&&six.busVehicle===six.busRoute&&six.busPhase===null&&six.paintMarker===801,
+  'route 6 reports vehicle/route but lacks a phase; never substitute the paint marker');
  return 5;
 }
 if(typeof process!=='undefined'&&process.argv[1]?.endsWith('/city2d-life-frame-trace.mjs')){

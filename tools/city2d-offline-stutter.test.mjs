@@ -34,14 +34,16 @@ export function classifyOfflineFrameTrace(frames,{foreground,minStallMs=450}={})
   }
   const elapsedMs=row.elapsedMs-start.elapsedMs;
   if(changedPaint&&elapsedMs>=minStallMs)
-   return {kind:'bus-phase-stall',elapsedMs,from:start.elapsedMs,to:row.elapsedMs,busRoute:row.busRoute,busVehicle:row.busVehicle};
+   return {kind:'page-bus-phase-stall',elapsedMs,from:start.elapsedMs,to:row.elapsedMs,
+    busRoute:row.busRoute,busVehicle:row.busVehicle};
  }
  return unknown('no-observed-raf-gap-or-phase-stall');
 }
 
 export function selfTest(){
  const foreground={continuous:true,from:0,to:700};
- const sample=(elapsedMs,paintMarker,busPhase,busVehicle='six',busRoute='apricot-north-bus:06')=>
+ const four='city-physical-bus:0:9403:11617:9399:11617',six='apricot-north-bus:06';
+ const sample=(elapsedMs,paintMarker,busPhase,busVehicle=four,busRoute=four)=>
   ({elapsedMs,paintMarker,busPhase,busVehicle,busRoute});
  const raf=[sample(0,16000,1),sample(16,16,2),sample(516,18,503)];
  const held=[0,100,200,300,400,500].map(t=>sample(t,t,0));
@@ -49,9 +51,15 @@ export function selfTest(){
  const gap=held.map((f,i)=>i===3?{...f,busPhase:null}:f);
  const join=held.map((f,i)=>i>=3?{...f,busVehicle:'different'}:f);
  const moving=held.map((f,i)=>({...f,busPhase:i}));
+ // A retained page phase has no authority to declare physical motion. Even
+ // opposed local position evidence does not change what the phase field means.
+ const heldWithMovingPosition=held.map((f,i)=>({...f,playerX:8000+i*2,playerY:4200}));
+ const sixWithoutPhase=held.map(f=>({...f,busRoute:six,busVehicle:six,busPhase:null}));
  const cases=[
   ['whole-screen RAF gap; not caused by a phase delta',raf,foreground,'raf-gap',500],
-  ['phase stationary while back-to-back frames and paint continue',held,foreground,'bus-phase-stall',500],
+  ['4 route page phase stationary while frames and paint continue',held,foreground,'page-bus-phase-stall',500],
+  ['4 route held phase despite changing coordinates only labels page phase',heldWithMovingPosition,foreground,'page-bus-phase-stall',500],
+  ['6 route has physical route/vehicle labels but no phase output',sixWithoutPhase,foreground,'unknown'],
   ['no observed paint progression',noPaint,foreground,'unknown'],
   ['phase absent in the middle',gap,foreground,'unknown'],
   ['different vehicle is not one continuous plateau',join,foreground,'unknown'],
