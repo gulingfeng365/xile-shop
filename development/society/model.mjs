@@ -400,7 +400,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
- case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
+ case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock,formalWorld63?id:null);break;
  case 'railLife':
   [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
  case 'habit':

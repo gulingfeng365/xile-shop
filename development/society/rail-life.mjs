@@ -228,7 +228,16 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
 
 // Reuse society persistence/receipt log and the shared world clock. Location
 // is the latest accepted room report; neither it nor the client sets time.
-export function metro2Action(s,p,a,spot,check,clock=null){
+function metro2Room(name){
+ if(!metro2Stops.includes(name))return null;
+ const [i,j]=name===metro2Stops[0]?placeBlock(0,0,0):placeBlock(0,60,4);
+ return 'metro-'+(name===metro2Stops[0]?0:blockKey(i,j))+':1';
+}
+function metro2ExitOwner(p,id,generation,record){
+ return !!record&&typeof id==='string'&&!!id&&record.uid===id&&
+  record.cid===(p.cid??null)&&record.generation===generation&&!!metro2Room(record.to);
+}
+export function metro2Action(s,p,a,spot,check,clock=null,actor=null){
  // Metro's persisted depart/until numbers use historical 50-ms timetable
  // ticks per physical ms, never the new calendar progression. The legacy
  // phase is identical; active legacy journeys need no deadline rescaling.
@@ -238,17 +247,29 @@ export function metro2Action(s,p,a,spot,check,clock=null){
  check(clock?.rate!==1.5||dual,'地铁运行时钟尚未确认');
  const scheduledNow=dual?motion:s.now;
  const generation=p.generation??0,journey=p.metro2Journey;
+ const pending=p.metro2PendingExit;
+ if(a.op==='exitA'){
+  check(dual&&metro2ExitOwner(p,actor,generation,pending)&&pending.id===a.service&&pending.to===a.station&&
+   !journey,'没有该站的待出站行程');
+  check(spot?.room===metro2Room(pending.to)&&Math.hypot(spot.x-420,spot.y-499)<29,'请先走到本次到达站的 A 口');
+  p.metro2LastExit={id:pending.id,to:pending.to,generation};
+  delete p.metro2PendingExit;
+  return [0,'已确认从 '+pending.to+' A 口出站。'];
+ }
  if(a.op==='arrive'){
   check(journey&&journey.generation===generation&&journey.id===a.service,'未找到此行程');
   check(!journey.motionProtocol||dual,'地铁运行时钟尚未确认');
   check(scheduledNow>=journey.until,'列车尚未到站');
   p.metro2History={id:journey.id,to:journey.to,at:dual?s.now:journey.until};
+  if(dual&&typeof actor==='string'&&actor&&metro2Room(journey.to))
+   p.metro2PendingExit={uid:actor,cid:p.cid??null,generation,id:journey.id,to:journey.to};
   delete p.metro2Journey;
   return [0,'已到 '+journey.to+'，可从站厅出站。'];
  }
  check(a.op==='board'&&metro2Link(a.from,a.to),'这段地铁尚未通车');
  check(!p.ride&&!p.tram&&!railInProgress(p.railJourney,s.now,clock)&&!(p.flight?.until>s.now),'已有其他行程');
  check(!journey||journey.generation!==generation,'请先结束上次地铁行程');
+ check(!metro2ExitOwner(p,actor,generation,pending),'请先从到达站 A 口出站');
  const service=metro2Sample(scheduledNow);
  check(service&&service.id===a.service&&service.from===a.from&&service.docked&&service.doors>=0.8,'下一班尚未停稳开门');
  const [i,j]=a.from===metro2Stops[0]?placeBlock(0,0,0):placeBlock(0,60,4);
