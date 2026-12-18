@@ -1,0 +1,35 @@
+{
+  "sourceCheckpoint": "22f83859795d7395de9fb6d380502d26a0e5d33e",
+  "base": {
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "deploymentId": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492"
+  },
+  "candidateSha256": "5f1bc270a6dc6385d66f4784efe663ae005455967845610af047d5bd4c7d1f58",
+  "rollbackSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "assetCount": 134,
+  "unchangedOpenWorldHtmlSha256": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+  "changedDecodedAssetSha256": {
+    "/city2d.js": [
+      "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "2efb9d75999bc350a814db512cb8edbd1773f7b6d5e734067674809128903d18"
+    ],
+    "/city2d-regional-bus.js": [
+      "f1e4adab1328f10194d91474143864336506b33693b4f8182e73a04728f5d3f2",
+      "f63f9df38d1c2bb54fef17443a209822dca98eb007043cf35f3a9696544515b1"
+    ]
+  },
+  "localVerification": {
+    "byteRollback": "Restored exact cached compressed asset tokens; entire worker byte comparison passed.",
+    "workerHttp": "Both packages handled local in-memory GET of the exact HTML-referenced map URL and both regional query keys: each 200, private, no-store, Vary Cookie, exact decoded payload hashes. No official request or authentication performed.",
+    "cacheBoundary": "HTML keeps its R134 main query. Candidate map imports regional v=w63owner2-bridge-walk-22f8385; Worker dispatch matches pathname, so the query is an observation label, not a cross-deployment version pin.",
+    "mixedBundles": {
+      "oldMainOldRegional": "walk",
+      "oldMainNewRegional": "walk",
+      "newMainOldRegional": "walk",
+      "newMainNewRegional": "walk until checked, then verified federal-avenue-bus:01"
+    },
+    "fixture": "Exact deployed map geometry/runtime, from 7876340,8343720 to the West station door, all four local Node VM combinations.",
+    "production": "not deployed; browser acceptance not run"
+  }
+}
