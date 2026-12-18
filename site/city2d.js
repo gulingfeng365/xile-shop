@@ -4717,7 +4717,7 @@ function updateSilverBus(confirmedPhase=null){
  if(!silverRide&&!busWait)return;
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
-  const phase=confirmedPhase??society?.trafficTime();
+  const phase=confirmedPhase??(world63OwnerPlay&&society?.ridingTrafficTime?society.ridingTrafficTime():society?.trafficTime());
   const bus=silverTraffic(silverRide.key,phase);
   busCancel.hidden=true;busBoard.hidden=true;
   const identity=busSeatScope(silverRide.scope,society?.visualReturnScope(),society?.sessionRejected());
