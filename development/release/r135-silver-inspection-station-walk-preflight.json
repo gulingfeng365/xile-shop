@@ -1,0 +1,48 @@
+{
+  "kind": "R135 independent candidate source-to-release map; do not merge the two updates",
+  "base": {
+    "release": "R135",
+    "versionId": "39eff6e8-c0d9-466e-aff1-008d100c677d",
+    "deploymentId": "b509d666-5fca-48d6-8bdc-b741de5d8d27",
+    "workerSha256": "34600ee2bbb7fe53836eeab39ab6984db72068ad674d5c58406bc2abedf58339",
+    "workerBytes": 2337594,
+    "assetSha256": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd"
+  },
+  "sourceCheckpoint": "11a99376d73559367bda4d83f20bdbd1d6b873a7",
+  "sourceAndRelease": "Git e7774da contains the deployed map as raw base source plus the two exact release-archive changes; replay produced source-checkpoint 053876b 1:1. This is not the full decoded R135 bundle; validate five source anchors in the actual decoded R135 Worker before any release. Excludes 097ad0d.",
+  "sourceVerification": {
+    "gitR135With053876bSha256": "d8c4d732c3ac515e63916850e0d0a8db94fcee673773716168ca74c67104ca88",
+    "gitR135CandidateMapSha256": "96743eea85cb039262dc7dc50eec48ac6eac561b428305445609419512d0b9fa",
+    "actualDecodedCandidateMapSha256": null,
+    "exactUniqueAndInverse": true,
+    "retained": [
+      "Both preview edits",
+      "canEnterSilver / enterSilverBus / updateSilverBus",
+      "footRoutePaused / arrivalHeld"
+    ]
+  },
+  "edits": [
+    {
+      "old": "function openStreetInspection(v){",
+      "next": "function streetSilverWalkProof(vehicle,leg,scope){\n if(!world63OwnerPlay||!scope||scope!==society?.visualReturnScope()||!canPlanAtFeet()||document.hidden||\n    society?.live()!==true||society.sessionRejected()||society.roadClockPaused()!==false||\n    society.boardingIssue()||busWait||autoTrip||vehicle?.route!==silverLine.route||\n    leg?.line?.route!==vehicle.route||!silverService.serves(leg))return null;\n const t=society.trafficTime(),current=Number.isFinite(t)?silverTraffic(vehicle.route,t):null,\n  shown=renderedBuses.get(vehicle.route),station=transportStops.get(leg.from);\n if(!current?.vehicleId||current.vehicleId!==vehicle.vehicleId||shown?.vehicleId!==current.vehicleId||\n    !station||arrivedAtTransitPlatform(station,'公交')||!transitPlatformPoint(station,'公交'))return null;\n return station\n}\nfunction openStreetInspection(v){"
+    },
+    {
+      "old": "  const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{\n   modal.close();\n   if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}\n   if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}\n   openTransportDesk()\n  });",
+      "next": "  const scope=society?.visualReturnScope();\n  const walkToSilver=!here&&best&&streetSilverWalkProof(v,best.leg,scope);\n  const label=here?'在本站候车':walkToSilver?'步行导航到出发站':best?'导航到可乘站牌':'查看已开公交';\n  const next=button(label,()=>{\n   modal.close();\n   if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}\n   if(walkToSilver){\n    const current=streetSilverWalkProof(v,best.leg,scope);\n    if(!current||current!==walkToSilver||paused()){\n     tell('未能继续核对这辆车和原站位，尚未开始步行。');return\n    }\n    guideToTransitStop(current,'公交');return\n   }\n   if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}\n   openTransportDesk()\n  });"
+    },
+    {
+      "old": " guideToTransitStop:(station,mode=station?.mode??'公交',opts)=>{\n  if(indoor()){tell('请先出站，再从街上导航到出发站。');return}\n  const point=transitPlatformPoint(station,mode);\n  if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}\n  transitGuide?.start(station,mode,point,opts);\n },\n",
+      "next": " guideToTransitStop,\n"
+    },
+    {
+      "old": "const openTransit=transport(",
+      "next": "function guideToTransitStop(station,mode=station?.mode??'公交',opts){\n if(indoor()){tell('请先出站，再从街上导航到出发站。');return false}\n const point=transitPlatformPoint(station,mode);\n if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return false}\n return !!transitGuide?.start(station,mode,point,opts);\n}\nconst openTransit=transport("
+    },
+    {
+      "old": "    if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,\n     atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})",
+      "next": "    if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,\n     vehicleId:v.bus&&v.route==='silver-bus:01'?v.vehicleId:undefined,\n     atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})"
+    }
+  ],
+  "officialAcceptance": "At University Road on the legal south-side street footpoint `(7844268,8347165)`, wait until the actual silver-bus:01 case is visible and stopped in existing real service (not a queued generic bus). At distance two metres, use existing 查看车辆. Open only 步行导航到出发站; verify mode 公交 invokes the ground-only guide to the right berth `(7844220,8347165)` and stops. Not in a bus or active waiting, no unearned door or fare action. Do not click the separate 在本站候车, do not board; before no live browser no acceptance. Missing instance go HOLD, no simulated standing witness on official.",
+  "deployed": false
+}

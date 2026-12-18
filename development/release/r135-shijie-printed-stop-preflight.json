@@ -1,0 +1,46 @@
+{
+  "kind": "Independent exact-template preflight for one Shijie Finder sign; no deployment",
+  "base": {
+    "versionId": "39eff6e8-c0d9-466e-aff1-008d100c677d",
+    "deploymentId": "b509d666-5fca-48d6-8bdc-b741de5d8d27",
+    "workerSha256": "34600ee2bbb7fe53836eeab39ab6984db72068ad674d5c58406bc2abedf58339",
+    "workerBytes": 2337594
+  },
+  "source": "583437e043d000be917eb3842ba876d5d94f5ec4",
+  "loader": {
+    "path": "/city2d.js",
+    "beforeSha256": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd",
+    "afterSha256": null,
+    "scope": "Only regional module import suffix from w63owner2-bridge-walk to w63owner2-bridge-walk-583437e; no Finder body, preview action, waiting, fare, map layout or 11a changes."
+  },
+  "regional": {
+    "path": "/city2d-regional-bus.js",
+    "beforeSha256": "f1e4adab1328f10194d91474143864336506b33693b4f8182e73a04728f5d3f2",
+    "afterSha256": "7b3c183755851349d904e53e24ea36a1c0eb1ddd287443588ea2dd23c6148821",
+    "proof": "Decoded R134 regional asset hash matched exact ec1c8c5 capture, unchanged by R135 deployment; independently reproduced from actual R135 Git source plus canonical import suffix, reverses byte-for-byte."
+  },
+  "html": {
+    "path": "/open-world.html",
+    "beforeAndAfterSha256": "ee63626c77551e0d71e2a96da49b87d4966e198a680eeb954170cab5522a3169",
+    "fullyReloadBeforeAccepting": true
+  },
+  "verify": {
+    "command": "python3 development/release/prepare-r135-shijie-printed-stop.py <fixed exact local R135 Worker>",
+    "writesByDefault": false,
+    "rawWorkerRun": false,
+    "scriptSyntheticWorkerRun": "Tested exact regional bytes, two resources only, strict incorrect-Worker rejection, whole byte-identical rollback.",
+    "runtimeContract": "Prior ec1 local Worker verified both version queries match pathname and responses are private/no-store with Vary Cookie. This is not pinning: check fresh main import and decoded regional file; old main + new regional and new main + old regional never authorize an unverified stop."
+  },
+  "qa": {
+    "noTravel": "In authorized ordinary official QA, full reload. Start outside Shijie, near the known east Silver neighborhood if convenient. Open official 找地点, type precisely 石阶市市政厅站 (then 石阶市市政厅站牌). Do not start navigation. On a fresh survey expect ‘正在核对该公交站的实车线路与站牌’ before the exact stop entry appears as ‘石阶市市政厅站牌’ and shows ‘石阶市市政·校园公交 · 运营中’. Record the UI and exact version. An already validated entry may appear immediately; that does not prove cold lookup.",
+    "serviceProof": "Separate witness only with QA already legitimately in Shijie: come near physical 石阶市市政厅站 and stop. Observe actual vehicle city-physical-bus:ne-civic-campus:20:vehicle using the downtown↔石阶市·石牙旧坊小学 corridor and one real right-door stop; no confirm, no boarding, and no payment. The verified timetable/terrain offline has both directions for the same ID at simulated phases, but cannot satisfy this live service witness. If the game cannot surface the source identity normally, record visible correct stop/direction separately and label same-vehicle runtime verification pending.",
+    "negative": "Type 无运行的石阶临时站; no active station should appear. Bare other-city names are unchanged. A short wait, no authority, physical certificate failure, or a missing bus must never be presented as boarded or charged."
+  },
+  "separateFrom": [
+    "11a9937 exterior Silver street walk",
+    "097ad0d pocket pause",
+    "22f8385 long-access regional candidate"
+  ],
+  "deployed": false,
+  "officialPass": false
+}
