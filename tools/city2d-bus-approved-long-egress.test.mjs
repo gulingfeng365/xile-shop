@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {blocker,streetStops} from '../site/city2d-geometry.js';
+import {region,simulate,width,originY} from '../site/city2d-region.js';
+import {expand} from '../site/city2d-roam.js';
+import {compilePhysicalBus,silverRightBus,silverRightRunAt,resolveSurveyedBusCurb} from '../site/city2d-physical-bus.js';
+import {federalAvenueBus} from '../site/city2d-federal-bus.js';
+import {streetBusStandingPoint} from '../site/city2d-traffic.js';
+import {longWalkingConnection,walkingConnectionDistance,planVerifiedPublicTrip,verifyBusContinuation} from '../site/city2d-traffic-clock.js';
+
+test('the approved real walk beyond 2 km can be rechecked after the Silver Right bus alights',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const world=region(simulate(0));world.at(...streetStops.home.slice(0,2)).stops={...streetStops};expand(world,0,()=>{});
+ const route=compilePhysicalBus(world,silverRightBus);assert.ok(route);
+ const [from,last]=[1,9000+route.legs[0].travel+.01].map(t=>streetBusStandingPoint(silverRightRunAt(t,route)));
+ const [origin,alight]=silverRightBus.stops.map(s=>s.name);
+ const curb=federalAvenueBus.stops.find(s=>s.name==='喜乐西站公交站');
+ const destination={...resolveSurveyedBusCurb(world,curb,world.at(curb.i*width,originY(curb.j))),name:curb.name};
+ assert.ok(destination.id);
+ const floorPoint=n=>[origin,alight].includes(n)?n===origin?from:last:null;
+ const walkable=(x,y)=>!blocker('street',x,y,world,true);
+ const walk=(a,b)=>walkingConnectionDistance(a,b,{width:world.w,walkable});
+ const long=()=>{let remaining=260000;return (a,b)=>longWalkingConnection(a,b,{width:world.w,walkable,spend:()=>remaining-->0})};
+ const services=[{from:origin,to:alight,line:{mode:'公交',route:route.key,label:route.name}}];
+ const plan=planVerifiedPublicTrip({from,destination,services,floorPoint,modes:new Set(['公交']),verifiedWalking:walk,verifiedLongWalking:long()});
+ assert.equal(plan.kind,'bus');assert.ok(plan.longEgress);
+ assert.ok(Math.hypot(last.x-destination.x,last.y-destination.y)>48000);
+ const trip={destination,scope:'test',index:1,legs:plan.legs,longEgress:true,longEgressBounds:plan.longEgressBounds,actualAlight:{...last,name:alight}};
+ const opts=()=>({currentScope:'test',floorPoint,walk,serves:()=>true,verifiedLongWalking:long()});
+ const accepted=verifyBusContinuation(trip,last,opts());
+ assert.equal(accepted.kind,'last');
+ assert.deepEqual(accepted.point.walkingProof.points.at(-1),[destination.x,destination.y]);
+ assert.ok(accepted.point.walkingProof.distance<long()(from,destination).distance);
+ assert.equal(verifyBusContinuation({...trip,longEgressBounds:null,partial:true},last,opts()).kind,'hold');
+ assert.equal(verifyBusContinuation({...trip,destination:{...destination,x:destination.x+30}},last,opts()).kind,'hold');
+ assert.equal(verifyBusContinuation({...trip,actualAlight:{...last,name:'另一站'}},last,opts()).kind,'invalid');
+ assert.equal(verifyBusContinuation(trip,last,{...opts(),verifiedLongWalking:()=>null}).kind,'hold');
+ assert.equal(verifyBusContinuation(trip,last,{...opts(),verifiedLongWalking:()=>({distance:100000,points:[[destination.x+1,destination.y]]})}).kind,'hold');
+});
