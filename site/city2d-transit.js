@@ -1000,8 +1000,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }
    if(progress.value>=progress.max){
     if(!railTrip||departureReady()){
-     // Finish the verified exterior pose while the arrival receipt is pending.
-     if(railTrip&&route&&!game.dataset.cabin){
+     // Finish the verified exterior or window pose while the arrival receipt is pending.
+     if(railTrip&&route&&(!game.dataset.cabin||restore.windowSide?.())){
       railRatio=1;
       paintRailPosition()
      }
