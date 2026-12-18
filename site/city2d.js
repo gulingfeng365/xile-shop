@@ -57,6 +57,7 @@ import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from '
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+import {attachRailPurchasePreview} from './city2d-rail-purchase-panel.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
@@ -853,6 +854,9 @@ function showTerminalWayfinding(){
   }
   modal.close();plan(row.id)
  }));
+ const previewScope=(!society?.sessionRejected()&&society?.visualReturnScope())||null;
+ if(previewScope)attachRailPurchasePreview({choices,station,rows,modal,current:()=>
+  current()&&!society?.sessionRejected()&&society?.visualReturnScope()===previewScope});
  stop();clearInput();modal.showModal();return true
 }
 function showTerminalAccess(){

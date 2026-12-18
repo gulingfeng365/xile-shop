@@ -1,6 +1,7 @@
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
-import worker from './worker.mjs';
+import worker,{readClock} from './worker.mjs';
+import {createRailPurchasePreview} from './rail-purchase-preview.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
@@ -31,6 +32,7 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
+ const preview=createRailPurchasePreview({authorize:authorizeWorld63,readClock});
  const ak47=ownerAk47Display();
  const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
  return {
@@ -84,6 +86,7 @@ export function world63OwnerEntry(files){
      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
     }catch{return reply('个人记录暂不可用。',503)}
    }
+   if(isApi&&request.method==='GET'&&url.searchParams.get('feed')==='rail-purchase-preview')return preview(request,env);
    if(isApi&&request.method==='GET')return read.fetch(request,env);
    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
