@@ -918,8 +918,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
   let alight=false;
-  if(trip.length>1||line.mode!=='航空'){
-  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
+  if(enforcePlatforms&&railRide&&railTrip&&trip.length===1){
+   add(flightHud||panel,'small','本班到站后下车');
+  }else if(trip.length>1||line.mode!=='航空'){
+   const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
   }
   async function next(){
    if(finishing)return;
