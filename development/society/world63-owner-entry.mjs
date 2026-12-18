@@ -11,6 +11,7 @@ import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
 import {ownerAk47Display} from './world63-owner-ak47-display.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+import {world63BoundGameCall,world63BoundGameCallAllowed} from './world63-game-call-binding.mjs';
 
 const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack',homeBuild='/api/world/world63/home-build';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
@@ -30,9 +31,9 @@ async function requireInitialized(env,user){
  if(!Object.hasOwn(state.people??{},user))return reply('新角色尚未建立，未写入数据。',409);
 }
 
-export function world63OwnerEntry(files){
+export function world63OwnerEntry(files,{compileOwnedGameCall=false}={}){
  const ak47=ownerAk47Display();
- const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
+ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true,compileOwnedGameCall});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
@@ -97,7 +98,8 @@ export function world63OwnerEntry(files){
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
     return worker.fetch(new Request(url,request),{
      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,[existingWorld63]:true
+     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,[existingWorld63]:true,
+      [world63BoundGameCall]:world63BoundGameCallAllowed(compileOwnedGameCall,env)
     })
    }catch{return unavailable()}
   }

@@ -12,6 +12,7 @@ import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
+import {world63BoundGameCall,isWorld63OwnGameCall,beginWorld63GameCallBinding,stageWorld63GameCallBinding} from './world63-game-call-binding.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
@@ -75,7 +76,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const courtChanged=!paused&&advance(s,now,observers);
-  let delta=0,replay=false,payout;
+  let delta=0,replay=false,payout,callBefore;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
@@ -158,6 +159,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
+    if(env[existingWorld63]===true&&env[world63BoundGameCall]===true&&isWorld63OwnGameCall(command))
+     callBefore=await beginWorld63GameCallBinding(db,row.version,s,user);
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
@@ -174,9 +177,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
+   const record={actor:posted?user:'',request_id:posted?command.request:crypto.randomUUID(),
+    command:posted?JSON.stringify(command):'tick',delta,version,world_ms:now};
+   if(posted&&callBefore&&!await stageWorld63GameCallBinding(db,{uid:user,before:callBefore,state:s,version,posted:record,clock}))
+    throw new RuleError('未能确认本角色的游戏接警记录；尚未提交。');
    try{
     await db.batch([
-     query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
+     query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',record.actor,record.request_id,record.command,record.delta,record.version,record.world_ms),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
      ...writeState(db,s,version,row.previous)
     ])

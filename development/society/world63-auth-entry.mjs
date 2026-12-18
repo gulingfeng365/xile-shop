@@ -9,6 +9,7 @@ import {hash,readClock} from './worker.mjs';
 import {readState} from './storage.mjs';
 import {view} from './model.mjs';
 import {caseDesk} from './legal.mjs';
+import {world63BoundGameCallAllowed,readWorld63BoundGameCallDesk} from './world63-game-call-binding.mjs';
 import {ownCourtReview} from './personal-legal-history.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
@@ -56,7 +57,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,compileOwnedGameCall){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
@@ -73,8 +74,13 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
     !validWorld63(state))
   return unavailable();
  if(!Object.hasOwn(state.people??{},user))return readAdmission(env,user,'new-player',ownerVisualReturn);
- if(url.searchParams.get('feed')==='police')
-  return Response.json(await caseDesk(env.XILE_DB,state,user,authority.clock,ownerCommunications===true),{headers});
+ if(url.searchParams.get('feed')==='police'){
+  const formal=ownerCommunications===true;
+  const desk=formal&&world63BoundGameCallAllowed(compileOwnedGameCall,env)
+   ?await readWorld63BoundGameCallDesk(env.XILE_DB,state,version,user,authority.clock,formal)
+   :await caseDesk(env.XILE_DB,state,user,authority.clock,formal);
+  return Response.json(desk,{headers})
+ }
  const focus=url.searchParams.get('crew')?.split(',').slice(0,2).map(Number)
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
@@ -123,7 +129,7 @@ async function hasCoastPilot(env,user,clock){
  }catch{return false}
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false,compileOwnedGameCall=false}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -132,7 +138,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,compileOwnedGameCall):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';

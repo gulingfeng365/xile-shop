@@ -6,12 +6,12 @@ import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {currentWorld63PoliceCaller,projectWorld63OwnPoliceCallerReceipt} from './world63-owned-game-call-receipt-candidate.mjs';
 
 const tag='world63-owned-game-call-foreground-v1';
-export async function world63GameCallForegroundRead({db,uid,state,version,epoch,clock,receipt}={}){
+export async function world63GameCallForegroundRead({db,uid,state,version,epoch,clock,receipt}={},trustedDesk){
  const current=currentWorld63PoliceCaller(state,uid,epoch);
  if(!current||!Number.isSafeInteger(version)||version<1||!Number.isSafeInteger(receipt?.version)||
     receipt.version<1||receipt.version>version||!Number.isSafeInteger(clock?.worldMs)||clock.worldMs<state.now||
     typeof clock.paused!=='boolean'||typeof receipt.requestId!=='string')return null;
- const oldView=await caseDesk(db,state,uid,clock,true);
+ const oldView=trustedDesk??await caseDesk(db,state,uid,clock,true);
  const {call}=projectWorld63OwnPoliceCallerReceipt(oldView,current,receipt);
  if(!call||Math.max(call.assignedAt??0,call.completedAt??0)>state.now)return null;
  const scope=await world63VisualReturnScope(db,uid,state.people[uid],epoch);
