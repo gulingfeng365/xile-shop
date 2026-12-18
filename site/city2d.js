@@ -4235,6 +4235,9 @@ function boardPassenger(leg){
  locNames[locationId]=line.name+' · '+leg.to;
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
+  // First-person is scoped to the current carriage. Cancel a pending view
+  // request too, without leaving the player's separate map fullscreen mode.
+  if(passage===leave&&['高铁','普通铁路'].includes(line.mode))closePerspective();
   clearInput();path=[];nav='';passage=null;
   delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;delete canvas.dataset.cabinYaw;
   windowSide=0;windowBack?.remove();
