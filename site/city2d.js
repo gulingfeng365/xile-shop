@@ -1871,7 +1871,14 @@ function draw(t){
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world),
     ambientTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
-     isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
+     isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120,
+     continuityScope:!scene&&!scenes.length&&!closures.length&&!forcedStop&&Number.isFinite(roadTime)&&society?.visualReturnScope()
+      ?JSON.stringify([society.visualReturnScope(),nearestSeat(x,y)]):null,
+     isGapVisible:v=>{
+      const dx=v.x-x,dy=v.y-y,c=Math.cos(cam.a),s=Math.sin(cam.a);
+      const u=cam.sx+(dx*c-dy*s)*scale,q=cam.sy+(dx*s+dy*c)*cam.pitch*scale;
+      return u>=0&&u<=w&&q>=0&&q<=h
+     }}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
    moving.push(...localBuses);
@@ -1880,7 +1887,7 @@ function draw(t){
    const held=busFrame?busVisualContinuity.visualOnly(busFrame):[];
    const paintVehicles=held.length?moving.concat(held):moving;
    for(let i=0;i<paintVehicles.length;i++){
-    const v=paintVehicles[i],visualOnly=i>=moving.length;
+    const v=paintVehicles[i],visualOnly=i>=moving.length||v.visualGap===true;
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
     if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
@@ -1889,7 +1896,7 @@ function draw(t){
      addRoadBody(v,true);
     }
     actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
-     if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
+     if(visualOnly){ctx.save();ctx.globalAlpha*=v.visualGap?1:v.opacity}
      drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});
      if(visualOnly)ctx.restore()
     }});
