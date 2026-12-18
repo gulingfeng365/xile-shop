@@ -71,6 +71,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   }else{
    text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   else text.push(shop.open?'暂缺货，不能购买。':'门店已打烊，暂不能购买。');
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     if(shop.localBookings||shop.remoteBookings)
