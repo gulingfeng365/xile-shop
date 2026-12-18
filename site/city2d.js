@@ -5700,6 +5700,8 @@ if(national){
   all.onclick=()=>{
    const state=readModes();if(!state.enabled)return;
    for(const mode of enabledModes())mode.checked=state.next;
+   // A temporarily hidden service must not undo an explicit clear-all on return.
+   if(!state.next)ferryChoice.checked=false;
    refreshAllModes();
   };
   filters.append(filterTitle,all);
