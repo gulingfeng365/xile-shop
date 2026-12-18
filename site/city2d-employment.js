@@ -137,7 +137,7 @@ export function registryPanel(parent,city,data,join,selectFirm){
    if(i>=0)add(line,'button','查看单位').onclick=()=>selectFirm(i);
    else if(!mask&&unit.staff<unit.slots&&unit.slots>=5){
     const role=jobAt(unit,0);
-    const b=add(line,'button',(unit.sector===0?'公务员招考 · ':'应聘')+role.title+' · '+role.pay+' 元 / 班');
+    const b=add(line,'button',(unit.sector===0?'公务员招考 · ':'应聘')+role.title+' · '+role.pay+' 联邦币 / 班');
     b.onclick=async()=>{b.disabled=true;try{await join(row.key,n)}finally{b.disabled=false}}
    }else if(!mask)add(line,'small',unit.slots<5?'小微单位，暂未设完整班组':'本期满员')
   }
