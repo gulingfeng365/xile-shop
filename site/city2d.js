@@ -4223,7 +4223,9 @@ function boardPassenger(leg){
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
  locationId=transitCabinLocation(line.mode,line.name,leg.from,leg.to);floor=1;x=420;y=402;
- room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
+ // G102's visible action dot already has a proximity hit. Do not leave an
+ // extra interactive rectangle on the unmarked aisle above it.
+ room={service:[420,402,'车厢过道','自由行动',hasWindow?[420,402,0,0]:[379,300,80,10]]};
  locNames[locationId]=line.name+' · '+leg.to;
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
