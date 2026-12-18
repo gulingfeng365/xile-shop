@@ -61,7 +61,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     for(const child of actions.children)child.disabled=true;
     const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
     if(!modal.open||!actions.contains(b))return;
-    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
+    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op==='order'&&reply.replay===true?'已确认先前的补货请求，未重复下单。':op?reply.me.history[0]:'已刷新'))
    });
    actions.append(b)
   }
