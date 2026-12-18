@@ -1099,7 +1099,19 @@ function openStreetInspection(v){
      '这是路上行驶的车辆，不是当前可上车的班次。请在「找地点」查看公交班次。';
   const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{
    modal.close();
-   if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}
+   if(here){
+    const oldTrip=autoTrip?.state==='wait'?autoTrip:null;
+    const oldLeg=oldTrip?.leg,leg=best.leg;
+    const same=leg.line.route&&oldLeg?.line?.route===leg.line.route&&oldLeg.from===leg.from&&oldLeg.to===leg.to;
+    if(!silverService.wait(same?oldLeg:leg)){tell('请走到本站候车点。');return}
+    // Retain the exact leg object when the player is confirming the same ride.
+    // A successful manual change must not let the old automatic trip claim
+    // the new bus, but ordinary cancellation would also erase the new wait.
+    if(oldTrip&&!same&&autoTrip===oldTrip&&busWait?.planned===leg){
+     autoTrip=null;delete canvas.dataset.autoTrip;
+    }
+    return
+   }
    if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}
    openTransportDesk()
   });
