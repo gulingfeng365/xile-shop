@@ -1,6 +1,5 @@
 // Cold-load candidate; not imported by the production map. Host context must
-// come from authenticated role GETs and a monotonically changing session
-// generation. A local hint is only a same-run guard, never seat authority.
+// come from authenticated role GETs with a request-bound session marker. A local hint is only a same-run guard, never seat authority.
 export const apricot6ActiveSeatPath='/api/world/world63/society/apricot6-active-seat';
 const route='apricot-north-bus:06';
 const stops=new Set(['杏花北苑','杏花北苑西南站']);
@@ -16,8 +15,9 @@ const select=(value,fields)=>Object.fromEntries(fields.map(k=>[k,value[k]]));
 const active=r=>r?.ok===true&&['seated','riding'].includes(r.state)&&typeof r.paused==='boolean'&&run(r)&&
  [r.vehicle?.x,r.vehicle?.y,r.vehicle?.angle].every(Number.isFinite)&&r.vehicle.stopped===(r.state==='seated');
 const empty=status=>Object.freeze({status,attachment:null});
-const ready=c=>c?.status==='verified'&&valid(c.identity)&&number(c.sessionRevision)&&c.canApply===true;
-const sameContext=(a,b)=>ready(a)&&ready(b)&&same(a.identity,b.identity)&&a.sessionRevision===b.sessionRevision;
+const bound=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+const ready=c=>c?.status==='verified'&&valid(c.identity)&&bound(c.seatSessionBinding)&&c.canApply===true;
+const sameContext=(a,b)=>ready(a)&&ready(b)&&same(a.identity,b.identity)&&a.seatSessionBinding===b.seatSessionBinding;
 
 async function readSeat(fetchImpl){
  try{
@@ -26,8 +26,9 @@ async function readSeat(fetchImpl){
   if(r.status===401)return {kind:'denied'};
   if(r.status!==200||r.redirected)return {kind:'unknown'};
   const data=await r.json();
-  if(data?.ok===true&&data.state==='none')return {kind:'none'};
-  return active(data)?{kind:'active',data}:{kind:'unknown'};
+  if(!bound(data?.seatSessionBinding))return {kind:'unknown'};
+  if(data?.ok===true&&data.state==='none')return {kind:'none',seatSessionBinding:data.seatSessionBinding};
+  return active(data)?{kind:'active',data,seatSessionBinding:data.seatSessionBinding}:{kind:'unknown'};
  }catch{return {kind:'unknown'}}
 }
 
@@ -64,6 +65,7 @@ export function apricot6ColdResume({storage,readContext,refreshContext,fetchImpl
    if(attempt!==epoch)return empty('superseded');
    if(reply.kind==='denied'){cancel();return empty('rejected')}
    if(reply.kind==='unknown')return empty('pending');
+   if(reply.seatSessionBinding!==before.seatSessionBinding){cancel();return empty('rejected')}
    // A seat GET can race with a change in role. Require a new authoritative role
    // GET, not just the projection which was in memory when this GET began.
    confirmed=await refreshContext();

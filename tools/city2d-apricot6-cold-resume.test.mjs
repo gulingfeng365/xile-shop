@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {apricot6ActiveSeatPath,apricot6ColdResume} from '../site/city2d-apricot6-cold-resume.js';
 
 const route='apricot-north-bus:06';
-const rider={ok:true,state:'riding',paused:false,route,vehicleId:route,cycle:23,from:'杏花北苑',to:'杏花北苑西南站',
+const ephemeral='1'.repeat(64);
+const rider={ok:true,seatSessionBinding:ephemeral,state:'riding',paused:false,route,vehicleId:route,cycle:23,from:'杏花北苑',to:'杏花北苑西南站',
  vehicle:{x:100,y:125,angle:1,stopped:false}};
 const positive={status:'verified',identity:{scope:'a'.repeat(64),cid:'synthetic-cid1',generation:1},
- sessionRevision:1,canApply:true};
+ seatSessionBinding:ephemeral,canApply:true};
 const response=(data,status=200)=>({status,redirected:false,json:async()=>data});
 function fixture({returns=async()=>response(rider),refresh,shared,initial=positive}={}){
  const rows=shared??new Map();
@@ -48,7 +49,7 @@ test('network/no route errors preserve a legal same-tab hint; exact live answer 
  assert.equal((await t.adapter.check()).status,'confirmed');assert.equal(shared.size,0);assert.equal(t.refreshes(),1);
 });
 test('trusted none or lost authentication closes recovery, no old stop walk/fare/seat',async()=>{
- for(const reply of [response({ok:true,state:'none'}),response({ok:false,code:'identity-required'},401)]){
+ for(const reply of [response({ok:true,state:'none',seatSessionBinding:ephemeral}),response({ok:false,code:'identity-required'},401)]){
   const shared=await previous();const t=fixture({shared,returns:async()=>reply});
   assert.deepEqual(await t.adapter.check(),{status:reply.status===401?'rejected':'none',attachment:null});
   assert.equal(shared.size,0);
@@ -62,7 +63,7 @@ test('old cycle, reversed direction, bogus vehicle or malformed pose do not atta
  }
 });
 test('identity verification delay and stale session or character do not attach',async()=>{
- for(const mutate of [{status:'pending'},{sessionRevision:2},{identity:{...positive.identity,cid:'synthetic-cid2'}},
+ for(const mutate of [{status:'pending'},{seatSessionBinding:'2'.repeat(64)},{identity:{...positive.identity,cid:'synthetic-cid2'}},
    {identity:{...positive.identity,generation:2}},{identity:{...positive.identity,scope:'b'.repeat(64)}}]){
   let t;
   t=fixture({refresh:async get=>{t.change({...positive,...mutate});return get()}});
