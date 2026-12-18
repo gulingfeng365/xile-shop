@@ -4434,7 +4434,8 @@ function updateBridgeApproach(manual){
  if(!queued)return;
  if(manual||queued.marker&&queued.marker!==waypoint){bridgeApproach=null;return}
  const route=queued.route;
- if(world.at(x,y)!==route.tile||paused()||document.hidden||!canPlanAtFeet())return;
+ const throughInventory=queued.marker?.transit===true&&queued.marker.mode==='步行'&&walkingBridgeInventoryOpen();
+ if(world.at(x,y)!==route.tile||paused(throughInventory)||document.hidden||!canPlanAtFeet())return;
  if(!footbridgeEntryReady(route,{x,y},walkable,(a,b,u,v)=>pedestrianVehicleBlocked(roadBodies,a,b,u,v)))return;
  bridgeApproach=null;transitGuide.cancel();stop();clearInput();
  const {name,x:u,y:v}=queued.destination;
@@ -4442,6 +4443,9 @@ function updateBridgeApproach(manual){
  bridgeRide={tile:route.tile,f:route.begin,dir:route.dir,marker:waypoint,automatic:true,
   continuation:{name,x:u,y:v,end:1-route.begin}};
  $('action').textContent='原路返回';tell('正在步行过天桥，下桥后继续前往 '+name+'。')
+}
+function walkingBridgeInventoryOpen(){
+ return world63OwnerPlay&&!document.hidden&&!!$('inventory')?.open&&!$('streetPhoneDialog')?.open;
 }
 function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
@@ -4463,8 +4467,11 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
 function footRoutePaused(){
- const route=waypoint?.transit===true&&waypoint.mode==='步行';
- const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
+ // An already authorized walk keeps its bridge leg while the same bag is open.
+ // Manual crossings and lost/replaced route markers still stop under overlays.
+ const automatedBridge=bridgeRide?.automatic===true&&bridgeRide.marker===waypoint&&!!bridgeRide.continuation&&walkingBridgeInventoryOpen();
+ const route=automatedBridge||waypoint?.transit===true&&waypoint.mode==='步行';
+ const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||(bridgeRide&&!automatedBridge)||silverRide||coastRide||roadTrip||inDetention();
  return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));
 }
 const transitGuide=world63OwnerPlay?journeyGuide({
