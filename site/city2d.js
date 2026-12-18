@@ -5121,7 +5121,19 @@ const openTransit=transport({
   return stop===(key?'stop'+key:'bus')||stop==='tram-'+key||stop==='metro-'+key
  },
  guideToTransitStop:(station,mode=station?.mode??'公交',opts)=>{
-  if(indoor()){tell('请先出站，再从街上导航到出发站。');return}
+  if(indoor()){
+   const railTarget=world63OwnerPlay&&['高铁','普通铁路'].includes(mode)&&transitPlatformPoint(station,mode);
+   if(!railTarget){tell('请先出站，再从街上导航到出发站。');return}
+   const current=inMetro()&&metro&&transitPlatformPoint(metro,metro.mode||'地铁');
+   if(current&&current.id===here()&&room?.exit?.[2]){
+    if(current.id===railTarget.id){
+     const gate=mode==='普通铁路'?'02 普铁检票口':'高铁检票口';
+     tell('你已在'+station.name+'，请走到本站'+gate+'，无需出站。');return
+    }
+    tell('请从'+metro.name+'的「'+room.exit[2]+'」走到街上，再导航到'+station.name+'入口。');return
+   }
+   tell('请先走到街上，再导航到'+station.name+'入口。');return
+  }
   const point=transitPlatformPoint(station,mode);
   if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}
   transitGuide?.start(station,mode,point,opts);
