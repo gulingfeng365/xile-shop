@@ -1,0 +1,171 @@
+{
+  "type": "draft-release-preflight-only",
+  "approvable": false,
+  "release": "unassigned",
+  "status": "Prepared exact hunk sequence; fixed Worker extraction still required. No release, no browser, no user data access.",
+  "sourceCheckpoint": "58448ab616655bde19ef370e1381fcfff5bf7a92",
+  "reference": {
+    "release": "R134",
+    "archiveRef": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "archivePath": "development/release/r134-city-job-currency-preview.json",
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "deploymentId": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492"
+  },
+  "paths": {
+    "scope": [
+      "/open-world.html",
+      "/city2d.js",
+      "/city2d-society.js",
+      "/city2d-vitals-resume.js"
+    ],
+    "mustPreserve": [
+      "/city2d.css",
+      "/city2d-visual-return.js",
+      "/city2d-everyday.js",
+      "all remaining assets and Worker entry/handlers/bindings"
+    ],
+    "assets": [
+      {
+        "path": "/city2d-society.js",
+        "verifiedArchiveBeforeSha256": null,
+        "localReplayOnlyBeforeSha256": "bb70af5faa6be510d19130296cf5409d1d4d21bb791c397d7865a58015a31ee8",
+        "localReplayOnlyAfterSha256": "04629501d919e1b99d5029ca9e33003967f444e42d0a16247764e2cc66674e60",
+        "requirements": "No standalone society hash in R134 archive; unchanged R132–R134. Compare fixed Worker society bytes against local replay hash before choosing this sequence. If different stop and inspect, do not replace the asset.",
+        "hunks": [
+          {
+            "before": "import {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-bridge-walk';\n",
+            "after": "import {createVitalsResume,createVitalsReadFlight,vitalsReadIdentity} from './city2d-vitals-resume.js?v=w63owner2-bridge-walk-vitals-58448ab';\nimport {createStrideSync} from './city2d-stride-sync.js?v=w63owner2-bridge-walk';\n"
+          },
+          {
+            "before": " let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';\n",
+            "after": " let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';\n let confirmedVitalsLife=null;\n const currentVitalsLife=()=>world63OwnerPlay&&!sessionRejected&&confirmedVitalsLife?.scope===visualReturnScope&&\n  confirmedVitalsLife?.cid===data?.me?.cid&&confirmedVitalsLife?.generation===data?.me?.generation&&\n  !data?.me?.suspended&&!data?.me?.incident&&!data?.ownerEquipment?.length?confirmedVitalsLife:null;\n const societyReadUrl=()=>towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;\n const vitalsWire=createVitalsReadFlight((...args)=>fetch(...args));\n const vitalsResume=createVitalsResume({visible:()=>!document.hidden,identity:currentVitalsLife,\n  idle:()=>!busy&&!vitalsWire.occupied()&&!(dialog.open&&body.querySelector('.avatarEditor[open]')),\n  read:(life,episode)=>vitalsWire.open(societyReadUrl(),life,episode)});\n"
+          },
+          {
+            "before": "  if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}\n",
+            "after": "  if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}\n  const vitalsStamp=world63OwnerPlay&&!command?vitalsResume.beginOrdinary():null;\n  let vitalsStatus=0,vitalsPacket=null;\n"
+          },
+          {
+            "before": "   const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;\n   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}});\n",
+            "after": "   const url=societyReadUrl();\n   const hudFlight=world63OwnerPlay?vitalsWire.take(url,currentVitalsLife(),vitalsResume.episode(),!!command):null;\n   if(hudFlight?.wait)await hudFlight.wait;\n   const res=await (hudFlight?.response??fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{headers:{'X-Xile-Map-Mode':'national-63'}}));\n   vitalsStatus=res.status;\n"
+          },
+          {
+            "before": "   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}\n",
+            "after": "   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}\n   if(vitalsStamp){confirmedVitalsLife=vitalsReadIdentity(result);vitalsPacket=result}\n   if(world63OwnerPlay&&command)vitalsResume.observeExistingAction();\n"
+          },
+          {
+            "before": "   if(!command)visualReturnPending=false;\n",
+            "after": "   if(!command)visualReturnPending=false;\n   if(vitalsStamp)vitalsResume.finishOrdinary(vitalsStamp,vitalsStatus,vitalsPacket);\n"
+          },
+          {
+            "before": "   if(command?.type!=='stride')flushPending()\n",
+            "after": "   if(command?.type!=='stride')flushPending();\n   if(world63OwnerPlay)void vitalsResume.pump()\n"
+          },
+          {
+            "before": "  ownerEquipmentRead.pump();\n }\n sync();\n",
+            "after": "  ownerEquipmentRead.pump();\n }\n if(world63OwnerPlay){\n  document.addEventListener('visibilitychange',()=>{\n   if(document.hidden)vitalsResume.leave();else void vitalsResume.foreground();\n  });\n  window.addEventListener('pagehide',()=>vitalsResume.leave());\n  window.addEventListener('pageshow',e=>{if(e.persisted)void vitalsResume.foreground()});\n }\n sync();\n"
+          },
+          {
+            "before": "tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,pedestrianIntentReadStatus:()=>pedestrianReadStatus,",
+            "after": "tradeSnapshot:()=>data,sceneHudCondition:()=>vitalsResume.projection(data?.me?.sceneCondition),sceneHudStale:()=>vitalsResume.stale(),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,pedestrianIntentReadStatus:()=>pedestrianReadStatus,"
+          }
+        ]
+      },
+      {
+        "path": "/city2d.js",
+        "verifiedArchiveBeforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+        "localReplayOnlyBeforeSha256": "2c6b1b365dcc67f36c320a8e58fe9b7b8ce138af0ae721b9b30d43757e9cb115",
+        "localReplayOnlyAfterSha256": "a84e24a0f81ce88c48f6ad782e205a8b90be84112d317a88ed236ba53abbc596",
+        "requirements": "Verified formal fixed Worker basename must match verifiedArchiveBeforeSha256. Serialized Git replay does not match; never use replay as packaging input. Recompute post-hash on exact baseline.",
+        "hunks": [
+          {
+            "before": "const updateSceneCondition=bindSceneCondition($('world63Condition'));\n",
+            "after": "const sceneConditionPanel=$('world63Condition');\nconst updateSceneCondition=bindSceneCondition(sceneConditionPanel);\nconst sceneHudNotice=sceneConditionPanel?.appendChild(document.createElement('small'));\nif(sceneHudNotice){sceneHudNotice.hidden=true;sceneHudNotice.textContent='生命与护盾暂未更新。'}\n"
+          },
+          {
+            "before": "  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);\n",
+            "after": "  updateSceneCondition(society?.sceneHudCondition?society.sceneHudCondition():society?.tradeSnapshot()?.me?.sceneCondition);\n  if(sceneHudNotice){const stale=society?.sceneHudStale?.()===true;if(sceneHudNotice.hidden===stale)sceneHudNotice.hidden=!stale}\n"
+          },
+          {
+            "before": "import {connect} from './city2d-society.js?v=w63owner2-bridge-walk-1b54df3';",
+            "after": "import {connect} from './city2d-society.js?v=w63owner2-bridge-walk-1b54df3-vitals-58448ab';"
+          }
+        ]
+      },
+      {
+        "path": "/open-world.html",
+        "verifiedArchiveBeforeSha256": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+        "localReplayOnlyBeforeSha256": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+        "localReplayOnlyAfterSha256": "3700c699e8969f95d9a9e32e3f77f49ba2f1d82bc3b58c5703d82a87c2beabd3",
+        "requirements": "Pinned archive and local replay agree before. Verify the after digest against localReplayOnlyAfterSha256.",
+        "hunks": [
+          {
+            "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit\"",
+            "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-vitals-58448ab\""
+          }
+        ]
+      },
+      {
+        "path": "/city2d-vitals-resume.js",
+        "blob": "86820255582066f0aaed271bfb88ca2508c95a1e",
+        "sha256": "20c6326dba0c6de2f09bf76e37d8cdd7c26d7a3309286b3bd4b633f5dbae8be3",
+        "sourceRef": "58448ab616655bde19ef370e1381fcfff5bf7a92",
+        "sourcePath": "site/city2d-vitals-resume.js",
+        "type": "add-once",
+        "mustBeAbsentBefore": true
+      }
+    ]
+  },
+  "moduleVersions": {
+    "openWorldToMap": "w63owner2-bridge-walk-c4086f1-dayjob-unit-vitals-58448ab",
+    "mapToSociety": "w63owner2-bridge-walk-1b54df3-vitals-58448ab",
+    "societyToVitals": "w63owner2-bridge-walk-vitals-58448ab"
+  },
+  "packagingGate": [
+    "Verify the release queue and one approved publisher separately; do not use this document as a release instruction.",
+    "Use only the exact fixed R134 version, not latest/rebuilt main. Verify its Worker SHA-256. If an official release intervened, rebase the exact pure HUD hunk and re-review before preparing payload.",
+    "Decode unchanged Worker format; each listed pre-image exactly once, and each inverse exactly once in reverse order. Abort on wrong digest, absent/duplicate anchor, pre-existing new path, or loss of prior functionality.",
+    "Use UTF-8 raw bytes from sourceCheckpoint to add the adapter; match blob and SHA-256, preserving route namespace. The existing owner entry must actually serve the asset path. Check imports resolve all the way /open-world → /world63-assets/city2d.js → /world63-assets/city2d-society.js → /world63-assets/city2d-vitals-resume.js at distinct queries.",
+    "Only the three existing asset bodies and the added JS may differ. Old walking scope/identity/status, R133 stop notice, R134 job unit and all other dependency version tokens must remain. Capture exact after SHA-256 per asset and explicit inverse; no config, schema, permission, account, role or release-lock changes.",
+    "Raw build step: builder manifest includes the JS and its documented exact fetch anchor still matches candidate once; no builder rewrite is necessary. Raw source named queries are injected by formal pack, not a reason to switch to a rebuild of old Git source.",
+    "Source archive auth entry L126–162 looks up the namespaced module by URL.pathname in the injected asset dictionary and emits text/javascript for this suffix; the same query-free path resolves with the cache key. This is source proof, not a formal HTTP claim."
+  ],
+  "checksPerformed": {
+    "localHashKnownVectors": true,
+    "sourceArchiveAnchors": {
+      "R132": 20,
+      "R133": 2,
+      "R134": 2
+    },
+    "repeatExistingProductFixtures": false,
+    "oneToOneLocalReplayHunks": 13,
+    "localReversalByteEqual": true,
+    "localReplayMapMatchesFormalArchive": false,
+    "localReplayHtmlMatchesFormalArchive": true,
+    "formalBaseWorkerDecoded": false,
+    "officialWebsiteTested": false,
+    "actualScreenReaderTested": false,
+    "sourceNamespaceMapLookup": {
+      "path": "development/society/world63-auth-entry.mjs",
+      "ref": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+      "lines": "126-162",
+      "looksUpByPath": true,
+      "mimeTextJavascript": true,
+      "formalRequestMade": false
+    }
+  },
+  "browserAcceptance": {
+    "needed": "An authorized ordinary QA role already in use; use same origin+same role; no switching/staging profiles or real-user operations. No need to equip, pay, move, change roles, spend, or interact with any entity. Keep role ID/scope and raw network payload out of logs.",
+    "loaded": "Verify exact three module version strings and 200 JS MIME import chain. Existing HUD visible; capture only neutral meter names/values, widths and time, not identifiers.",
+    "successfulLifecycle": "Genuine back/forward return of same document; record pageshow.persisted===true via approved diagnostic. Verify once within that away/return episode, not a cold reload and not doubling visibilitychange+pageshow; count only resume-read or shared ordinary GET. No addon POST. Unrelated background polls are identified separately. Verify current same authenticated character’s recognized values and no stale notice; at naturally full vitals, this proves path and names, not a changed non-full numeric result.",
+    "screenReaderManual": "Actual reader, not AX tree alone: query ‘生命值’ and ‘护盾值（含防具）’ by browse cursor at start and after genuine return; accurate value/range. Do not expect automatic narration per frame. If naturally transient read failure occurs, failure notice must be manually readable once as ordinary text and old verified numbers remain; after successful recovery notice gone. Do not induce network failure or expired authorization on official site just to satisfy this; mark relevant failure QA unverified. Offline synthetic 503 and auth rejection were independently tested.",
+    "noPassIf": [
+      "pageshow.persisted is false or not observable",
+      "Different role or role not confirmed",
+      "Extra addon GET or any addon POST",
+      "Version chain does not load or invalid MIME",
+      "Screen reader not actually used for its own separate acceptance",
+      "Ordinary walking and job preview regression claimed without corresponding test"
+    ]
+  }
+}
