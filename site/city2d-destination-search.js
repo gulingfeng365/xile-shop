@@ -132,8 +132,19 @@ export function civicDestination(target,{lookup,walkable,streetPlace,approximate
 }
 
 
-// Distinguish a disabled option from a completed search with no suitable bus.
-export function unboardedTripCaption(name,kind,busRequested){
+// Explain the public modes the player actually selected. Keep the existing
+// bus-only/legacy wording for callers that do not provide a selection.
+export function unboardedTripCaption(name,kind,busRequested,selectedModes){
+ const chosen=selectedModes==null?null:['公交','地铁','渡轮'].filter(mode=>selectedModes.has(mode));
+ if(chosen?.some(mode=>mode!=='公交')){
+  const modes=chosen.join('、');
+  return kind==='unavailable'
+   ?'未找到所选交通方式（'+modes+'）前往「'+name+'」的可用路线，也暂未核验全程步行路线。你仍可尝试沿可通行路段步行。'
+   :'步行到 '+name+'。所选交通方式（'+modes+'）没有更合适的路线，按已核验的步行路线前往。';
+ }
+ if(chosen?.length===0&&!busRequested)return kind==='unavailable'
+  ?'未选择公共交通方式，也暂未核验从当前位置到「'+name+'」的全程步行路线。你仍可尝试沿可通行路段步行。'
+  :'步行到 '+name+'。未选择公共交通方式，按已核验的步行路线前往。';
  if(kind==='unavailable')return busRequested
   ?'没找到能接到「'+name+'」的公交路线。你可以改为步行，人物会按可通行路段前进。'
   :'未选择公交，也暂未核验从当前位置到「'+name+'」的全程步行路线。你仍可尝试沿可通行路段步行。';

@@ -5020,7 +5020,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    tripApproval.close();if(autoTrip)cancelAutoTrip();guideWalkingDestination(name,px,py)
   };
   if(noRoute){
-   tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested);
+   tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested,chosen);
    if(!tripApproval.open)tripApproval.showModal();
    return
   }
@@ -5042,7 +5042,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   }
   const rem=partial?Math.max(1,Math.round(kilometres(plan.remaining)*1000)):0;
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
-  '；到站后重新核对，能走才继续。'+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
+  '；到站后重新核对，能走才继续。'+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested,chosen))
  }
  refreshTripPlanning=()=>{
   if(!tripApproval.open||!canPlanAtFeet())return;
