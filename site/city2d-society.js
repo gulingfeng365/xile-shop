@@ -1139,19 +1139,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }});
  if(world63OwnerPlay){
+  // Preserve the hand while reading the latest confirmed same-world snapshot.
+  // A borrower needn't also have a home lease or administrator equipment.
+  const needsBelongingsRead=()=>!!(data?.me?.lease||data?.me?.carried);
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
    if(document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true); // coalesced read; not a world pulse
+   if(needsBelongingsRead())void refreshOwnerEquipment(true); // coalesced GET; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
-   else if(ownerEquipSeen&&!data?.me?.lease)void refreshOwnerEquipment(true)
+   else if(ownerEquipSeen&&!needsBelongingsRead())void refreshOwnerEquipment(true)
   });
   window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true);
+   if(needsBelongingsRead())void refreshOwnerEquipment(true);
    if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
  }
