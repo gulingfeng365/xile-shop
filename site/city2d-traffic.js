@@ -205,7 +205,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
 // Compute a reservation around the entire response, including a patrol car
 // that is still approaching from ahead and the far lanes of a tram avenue.
 // Hold upstream traffic at the edge. Cars already clear continue normally.
-export function responseTraffic(vehicles,scenes,closures=[]){
+export function responseTraffic(vehicles,scenes,closures=[],suppressedRoutes){
  if(!scenes.length&&!closures.length)return vehicles;
  const areas=[...closures];
  for(const s of scenes){
@@ -239,7 +239,10 @@ export function responseTraffic(vehicles,scenes,closures=[]){
   const q=held||v;
   if(held){
    const clearance={...hull,[x]:q[x],halfLength:hull.halfLength+21};
-   if(results.some(p=>stationaryRoadOverlap(clearance,roadVehicleFootprint(p))))continue
+   if(results.some(p=>stationaryRoadOverlap(clearance,roadVehicleFootprint(p)))){
+    if(!v.bus&&v.route)suppressedRoutes?.add(v.route);
+    continue
+   }
   }
   results.push(q)
  }

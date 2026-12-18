@@ -1840,8 +1840,9 @@ function draw(t){
    if(vans.length)crowd=crowd.filter(p=>!vans.some(v=>v.driver===p.id));
    canvas.dataset.couriers=onScreenRuns;
    const watchedRoadCar=v=>v.x>cam.left-180&&v.x<cam.right+180&&v.y>cam.top-180&&v.y<cam.bottom+180;
+   const closureSuppressedRoutes=world63OwnerPlay&&(scenes.length||closures.length)?new Set():undefined;
    const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,
-    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures);
+    world63OwnerPlay?watchedRoadCar:undefined),scenes,closures,closureSuppressedRoutes);
    const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
@@ -1870,7 +1871,7 @@ function draw(t){
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world),
-    ambientTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
+    ambientTime,{world,footprint:localRoadBody,solid,busPriority,suppressedRoutes:closureSuppressedRoutes,canAdvance:ordinaryApproachGuard(rules),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;

@@ -79,7 +79,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],suppressedRoutes,canAdvance=()=>true,isVisible=()=>false}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -90,8 +90,12 @@ export function createAmbientMotion(){
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
   }
   const committed=[],unmoved=new Map();
+  // A closure can suppress duplicate nominal stopping poses. Keep an
+  // already painted ordinary car instead of interpreting that as despawn.
+  const closureHolds=(key,entry)=>!entry.car.bus&&suppressedRoutes?.has(key)&&
+   !solid.some(b=>overlap(entry.body,b));
   for(const [key,entry] of previous){
-   if(!pending.has(key)&&!(entry.held&&isVisible(entry.car)))continue;
+   if(!pending.has(key)&&!(isVisible(entry.car)&&(entry.held||closureHolds(key,entry))))continue;
    unmoved.set(key,entry.body)
   }
   const sample=[...pending].sort(([a,va],[b,vb])=>{
@@ -156,7 +160,11 @@ export function createAmbientMotion(){
   // rejoin if its route sample becomes reachable again.
   for(const [key,body] of unmoved){
    const e=previous.get(key);
-   if(e.held&&isVisible(e.car)){output.push(e.car);nextFrame.set(key,{...e,body})}
+   const closed=closureHolds(key,e);
+   if(isVisible(e.car)&&(e.held||closed)){
+    const car=closed&&!e.car.brake?{...e.car,brake:true}:e.car;
+    output.push(car);nextFrame.set(key,{...e,car,body})
+   }
   }
   previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);
   return output;
