@@ -1125,7 +1125,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   send:sync,ready:()=>!world63ReadOnly&&!!data?.me&&!data.paused&&!data.me.incident&&!data.me.tram&&!busy,
   hidden:()=>document.hidden,schedule:setTimeout,wake:flushPending});
  const ownerEquipmentRead=createOwnerEquipmentRead({ready:()=>!busy&&!(dialog.open&&body.querySelector('.avatarEditor[open]')),
-  read:()=>sync()});
+  read:()=>{ownerEquipmentReadEpoch=ownerLease.epoch();return sync()}});
+ let ownerEquipmentReadEpoch=null;
  function refreshOwnerEquipment(force=false){
   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
   return ownerEquipmentRead.request();
@@ -1144,7 +1145,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const readResumedWorld=()=>{
    if(document.hidden||resumedWorldRead)return;
    resumedWorldRead=true;
-   void refreshOwnerEquipment(true); // one coalesced GET, no world pulse
+   const epoch=ownerLease.epoch();
+   void refreshOwnerEquipment(true).then(()=>{
+    // If two real foreground cycles overlap, the old in-flight response
+    // doesn't count for this epoch. Keep at most one newer read queued.
+    if(!document.hidden&&ownerLease.epoch()===epoch&&ownerEquipmentReadEpoch!==epoch)
+     return refreshOwnerEquipment(true)
+   });
   };
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;

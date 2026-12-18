@@ -12,11 +12,11 @@ assert.ok(i>=0&&j>i);
 const make=new Function('createOwnerEquipmentRead',`
  const handlers={},document={hidden:false, addEventListener:(event,fn)=>handlers[event]=fn},
   window={addEventListener:(event,fn)=>handlers[event]=fn};
- let ownerEquipmentLastRead=0,ownerEquipSeen=false,suspends=0,reads=0,resolve,data=null;
+ let ownerEquipmentLastRead=0,ownerEquipSeen=false,suspends=0,reads=0,resolve,data=null,ownerEquipmentReadEpoch=null;
  const waitingTransitNeedsRead=()=>false,timers=[],setTimeout=cb=>timers.push(cb);
  const ownerLease={suspend(){suspends++},epoch:()=>suspends,intended:()=>false,valid:()=>false};
  const ownerForeground={wake:()=>{throw Error('not an administrator')}};const world63OwnerPlay=true;
- const refresh=createOwnerEquipmentRead({ready:()=>true,read:()=>{reads++;return new Promise(r=>{resolve=r})}});
+ const refresh=createOwnerEquipmentRead({ready:()=>true,read:()=>{ownerEquipmentReadEpoch=suspends;reads++;return new Promise(r=>{resolve=r})}});
  function refreshOwnerEquipment(force){if(force!==true)throw Error('expected coalesced foreground read');return refresh.request()}
  ${s.slice(i,j)}
  return {set me(me){data={me}},set hidden(on){document.hidden=on},set formerOwner(on){ownerEquipSeen=on},

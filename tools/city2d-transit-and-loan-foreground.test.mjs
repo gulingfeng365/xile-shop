@@ -111,3 +111,30 @@ test('a genuine pageshow-only recovery waits for another task and does not need 
  await f.complete();await f.fireNative('pageshow',{persisted:true});await f.task();
  assert.equal(f.requests.length,1);
 });
+
+test('an inflight read from a prior genuine visibility cycle cannot satisfy the next one',async()=>{
+ const f=harness({me:{carried:parcel},transit:atBus});
+ await f.fireNative('visibilitychange');assert.equal(f.requests.length,1);
+ const first=f.requests[0].epoch;
+ f.ctx.document.hidden=true;await f.fireNative('visibilitychange');
+ f.ctx.document.hidden=false;await f.fireNative('visibilitychange');await f.task();
+ assert.equal(f.requests.length,1);
+ assert.notEqual(first,f.epoch());
+ await f.complete({ok:true});
+ assert.equal(f.requests.length,2);
+ assert.equal(f.requests[1].epoch,f.epoch());
+ await f.complete({ok:true});
+ assert.deepEqual(f.writes,[]);
+});
+test('a fresh wake that is already hidden again does not dispatch its follow-up read',async()=>{
+ const f=harness({me:{carried:parcel},transit:atBus});
+ await f.fireNative('visibilitychange');
+ f.ctx.document.hidden=true;await f.fireNative('visibilitychange');
+ f.ctx.document.hidden=false;await f.fireNative('visibilitychange');
+ f.ctx.document.hidden=true;await f.fireNative('visibilitychange');
+ await f.complete({ok:true});
+ assert.equal(f.requests.length,1);
+ f.ctx.document.hidden=false;await f.fireNative('visibilitychange');
+ assert.equal(f.requests.length,2);assert.equal(f.requests[1].epoch,f.epoch());
+ await f.complete();assert.deepEqual(f.writes,[]);
+});
