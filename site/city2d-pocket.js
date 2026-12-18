@@ -407,8 +407,25 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const officialUse=createOfficialBackpackUse();
  let completedUse='',feedbackScope=null,nutrition=null,officialRows=[];
+ let foodButtons=[],foodConfirmButton=null,foodButtonScope=null,foodAvailability=null;
  const activeScope=()=>officialIdentity();
  const canConsume=()=>officialCanConsume()&&!!activeScope();
+ function syncOfficialFoodControls(){
+  const scope=activeScope();
+  if(!dialog.open)return;
+  const allowed=!!scope&&scope===foodButtonScope&&canConsume();
+  const pending=!!officialUse.pending(scope),busy=officialUse.busy(),disabled=!allowed||pending||busy;
+  for(const button of foodButtons)
+   if(button.isConnected&&button.disabled!==disabled)button.disabled=disabled;
+  if(foodConfirmButton?.isConnected){
+   const confirmDisabled=!allowed||!pending||busy;
+   if(foodConfirmButton.disabled!==confirmDisabled)foodConfirmButton.disabled=confirmDisabled
+  }
+  if(foodAvailability?.isConnected){
+   const text=allowed?'':' 正式世界暂停或账号尚未同步，当前只可查看。';
+   if(foodAvailability.textContent!==text)foodAvailability.textContent=text
+  }
+ }
  function useButton(host,text,fn,disabled=false){
   const button=make(host,'button',text);
   button.type='button';button.disabled=disabled;button.onclick=fn;return button
@@ -416,11 +433,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function renderOfficialRows(){
   const list=shelf.querySelector('ul');
   list.replaceChildren();
-  const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
+  foodButtons=[];foodConfirmButton=null;
+  const scope=foodButtonScope=activeScope(),pending=officialUse.pending(scope),busy=officialUse.busy();
   for(const row of officialRows){
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
-   if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
+   if(kind){
+    const button=useButton(item,kind==='drink'?'喝一份':'吃一份',()=>{
+     if(!dialog.open||!scope||activeScope()!==scope||!button.isConnected)return;
+     return useOfficial(row.id,kind)
+    },!!pending||busy||!canConsume());
+    foodButtons.push(button);
+   }
    else if(row.id==='notes'&&notebook){
     const equipped=key===notebookKey&&notebook.current();
     useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
@@ -437,8 +461,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
   const actions=shelf.querySelector('[data-official-actions]');
   actions.replaceChildren();
-  if(pending)useButton(actions,busy?'正在确认…':'确认上一次使用（不重复扣除）',
-   ()=>useOfficial(undefined,undefined,true),busy||!canConsume());
+  if(pending){
+   const button=useButton(actions,busy?'正在确认…':'确认上一次使用（不重复扣除）',()=>{
+    if(!dialog.open||!scope||activeScope()!==scope||!button.isConnected)return;
+    return useOfficial(undefined,undefined,true)
+   },busy||!canConsume());
+   foodConfirmButton=button;
+  }
   const status=shelf.querySelector('[data-nutrition-status]');
   const body=nutrition?.status;
   status.textContent=body?'官网饮食状态 · 饱腹 '+body.satiation+'/100 · 口渴 '+body.thirst+'/100':
@@ -470,6 +499,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   load?.abort();const pending=new AbortController();load=pending;
   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
   const scope=activeScope();
+  foodButtons=[];foodConfirmButton=null;foodAvailability=null;
   ownerCollection.clear();
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
@@ -487,8 +517,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    ownerCollection.set(itemsReply.value.ownerCollection);
    renderOfficialRows();
    message.textContent=[scope===feedbackScope?completedUse:'',officialUse.pending(scope)?'上一次使用待确认。':'',
-    itemsReply.value.truncated?'仅显示前 100 种商品。':'',
-    !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
+    itemsReply.value.truncated?'仅显示前 100 种商品。':''].filter(Boolean).join(' ');
+   foodAvailability=make(message,'span','');syncOfficialFoodControls();
   }catch(e){
    if(load===pending&&dialog.open){
     officialRows=[];renderOfficialRows();
@@ -526,7 +556,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   intro.after(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
-   load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
+   load?.abort();load=null;foodButtons=[];foodConfirmButton=null;foodAvailability=null;
+   shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
    ownerCollection.clear();wornProtection.clear();
@@ -749,7 +780,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')
- },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
+ },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open){renderMapBag();syncOfficialFoodControls()}},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
