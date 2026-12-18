@@ -4904,7 +4904,8 @@ const tripTitle=document.createElement('h2');tripTitle.id='autoTripHeading';trip
 const tripSummary=document.createElement('p');
 const tripConfirm=button('确认并开始',()=>{});
 const tripWalkInstead=button('改为步行',()=>{});tripWalkInstead.hidden=true;
-tripApproval.append(tripTitle,tripSummary,tripConfirm,tripWalkInstead,button('取消',()=>tripApproval.close()));
+const tripCancel=button('取消',()=>tripApproval.close());
+tripApproval.append(tripTitle,tripSummary,tripConfirm,tripWalkInstead,tripCancel);
 (world63OwnerPlay&&worldFrame||document.body).append(tripApproval);
 // Verify a full static pedestrian connection to the boarding curb before
 // suggesting that service. Temporary vehicles are handled by live walking.
@@ -5003,8 +5004,23 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const destination={name,x:px,y:py};
  const chosen=allowedModes??new Set(Array.from(document.querySelectorAll('#publicModeFilters input[value]:checked:enabled'),p=>p.value));
  const busRequested=chosen.has('公交');
- let preview=sampleAutomaticTrip(destination,chosen);
+ let preview=sampleAutomaticTrip(destination,chosen),heldFailure=false;
+ const searchQuery=$('findMapDestination')?.value??'';
+ function showBusPlanningFailure(reason,{freeze=false,walkingChoice=false}={}){
+  heldFailure=freeze;
+  tripSummary.textContent=reason;tripConfirm.hidden=true;tripWalkInstead.hidden=!walkingChoice;
+  tripCancel.textContent='返回找地点';
+  tripCancel.onclick=()=>{
+   if(!canPlanAtFeet()||(autoTrip&&!cancelAutoTrip())){
+    tripSummary.textContent='请先结束当前行程，未更改乘车状态。';return
+   }
+   busWait=null;busHud.hidden=true;transitGuide?.cancel();
+   tripApproval.close();openDestinationFinder(null,{query:searchQuery,reason});
+  };
+  if(!tripApproval.open)tripApproval.showModal();
+ }
  function describe(plan,changed=false){
+  tripCancel.textContent='取消';tripCancel.onclick=()=>tripApproval.close();
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
    shortPending=busRequested&&(silverRightSurvey.relevant(x,y,regionalPlanningAccess)&&silverRightSurvey.state(world)==='validating'||apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating'),
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
@@ -5020,8 +5036,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    tripApproval.close();if(autoTrip)cancelAutoTrip();guideWalkingDestination(name,px,py)
   };
   if(noRoute){
-   tripSummary.textContent=unboardedTripCaption(name,plan.kind,busRequested);
-   if(!tripApproval.open)tripApproval.showModal();
+   const reason=unboardedTripCaption(name,plan.kind,busRequested);
+   if(busRequested)showBusPlanningFailure(reason,{walkingChoice:true});
+   else{tripSummary.textContent=reason;if(!tripApproval.open)tripApproval.showModal()}
    return
   }
   if(plan.kind==='coast-ferry'){
@@ -5045,20 +5062,26 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   '；到站后重新核对，能走才继续。'+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
  }
  refreshTripPlanning=()=>{
-  if(!tripApproval.open||!canPlanAtFeet())return;
+  if(heldFailure||!tripApproval.open||!canPlanAtFeet())return;
   preview=sampleAutomaticTrip(destination,chosen);
   describe(preview.plan);
  };
  describe(preview.plan);
  tripConfirm.onclick=()=>{
+  if(heldFailure||tripConfirm.hidden)return;
   if(!canPlanAtFeet()){tripApproval.close();tell('当前位置不能开始自动出行，请先回到街上。');return}
   const fresh=sampleAutomaticTrip(destination,chosen);
   const {plan}=fresh;
   if(plan.kind==='unavailable'){preview=fresh;describe(plan,true);return}
   if(!sameAutoPlan(plan,preview.plan)){preview=fresh;describe(plan,true);return}
-  tripApproval.close();
-  if(autoTrip)cancelAutoTrip();
-  const partial=plan.kind==='bus-partial';
+  const partial=plan.kind==='bus-partial',busPlan=partial||plan.kind==='bus';
+  if(busPlan&&autoTrip&&!cancelAutoTrip()){
+   tripSummary.textContent='请先结束当前行程，未更改乘车状态。';return
+  }
+  if(!busPlan){
+   tripApproval.close();
+   if(autoTrip)cancelAutoTrip();
+  }
   if(plan.kind==='coast-ferry'){
    const scope=coastScope();if(!scope)return;
    autoTrip={coast:true,plan,scope,destination,state:'coast-approach'};
@@ -5076,14 +5099,22 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    else guideWalkingDestination(name,px,py);
    return
   }
-  const scope=society.visualReturnScope();
-  if(!scope||!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
+  const scope=society.visualReturnScope(),boardingIssue=society.boardingIssue();
+  if(!scope||!society.live()||boardingIssue){
+   showBusPlanningFailure(boardingIssue||'当前不能开始乘车，请重新选择地点或交通方式。',{freeze:true});return
+  }
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
-  if(!platform)return;
+  if(!platform){
+   showBusPlanningFailure('暂时无法核对上车站的位置，未开始乘车。请重新选择地点或交通方式。',{freeze:true});return
+  }
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
+  tripApproval.close();
   autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0]};
-  startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
+  if(!startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true)){
+   cancelAutoTrip();
+   showBusPlanningFailure('未能启动前往上车站的步行路线，未开始乘车。请重新选择地点或交通方式。',{freeze:true});
+  }
  };
  if(!tripApproval.open)tripApproval.showModal();
 }
@@ -5536,7 +5567,7 @@ function installDestinationSearch(){
  input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
  });
- return ()=>{catalogue=destinationEntries();generated=new Map();input.value='';update()}
+ return (query='')=>{catalogue=destinationEntries();generated=new Map();input.value=query;update()}
 }
 const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
@@ -5641,7 +5672,7 @@ if(national){
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
-function openDestinationFinder(shortcut=null){
+function openDestinationFinder(shortcut=null,recovery=null){
   pickingDestination=false;
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national)$('motorwayMode').checked=false;
@@ -5778,7 +5809,8 @@ function openDestinationFinder(shortcut=null){
   $('record').textContent='已到 '+book.visited.length+' 站 · 委托 '+book.jobs+' 单 · 渔获 '+book.fish+' 条'+(book.best?' · 最快 '+book.best+' 秒':'');
   if(friend)$('lines').append(button('与'+friend.name+'道别',()=>{friend=null;trail=[];ledger();$('travel').close()}));
   if(book.race)$('record').textContent+=' · 车赛 '+book.race+' 秒';
-  resetDestinationSearch?.();
+  resetDestinationSearch?.(recovery?.query);
+  if(recovery?.reason)$('tripIntro').textContent=recovery.reason;
   $('civicDestinationChoice')?.remove();
   if(shortcut){
    const panel=document.createElement('section');panel.id='civicDestinationChoice';
