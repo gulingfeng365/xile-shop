@@ -1,0 +1,42 @@
+{
+  "draft": "ordinary in-game cabinet and notebook action availability only",
+  "releaseAnchor": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "asset": "/city2d-pocket.js",
+  "liveBeforeSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+  "hunks": [
+    {
+      "old": "  dialog.querySelector('.supplies')?.remove();\n  if(localEnabled)supplies(dialog)\n }\n const officialUse=createOfficialBackpackUse();",
+      "next": "  dialog.querySelector('.supplies')?.remove();\n  if(localEnabled)supplies(dialog);\n  syncNotebookAction()\n }\n const officialUse=createOfficialBackpackUse();"
+    },
+    {
+      "old": " const canConsume=()=>officialCanConsume()&&!!activeScope();",
+      "next": " const canConsume=()=>officialCanConsume()&&!!activeScope();\n let notebookAction=null,notebookReading=false;\n function syncNotebookAction(){\n  if(!notebookAction?.isConnected)return;\n  const equipped=key===notebookKey&&notebook.current();\n  const label=equipped?'收起旅行笔记本':'拿出旅行笔记本';\n  const blocked=notebookReading||!equipped&&!notebookEligible();\n  if(notebookAction.textContent!==label)notebookAction.textContent=label;\n  if(notebookAction.disabled!==blocked)notebookAction.disabled=blocked\n }"
+    },
+    {
+      "old": " function renderOfficialRows(){\n  const list=shelf.querySelector('ul');\n  list.replaceChildren();",
+      "next": " function renderOfficialRows(){\n  const list=shelf.querySelector('ul');\n  notebookAction=null;list.replaceChildren();"
+    },
+    {
+      "old": "   else if(row.id==='notes'&&notebook){\n    const equipped=key===notebookKey&&notebook.current();\n    useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{\n     if(equipped){clearNotebook();renderOfficialRows();return}\n     const button=event.currentTarget;button.disabled=true;\n     try{\n      const ok=await notebook.hold();\n      if(ok&&dialog.open&&notebook.current())set(notebookKey);\n      else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}\n     }finally{if(button.isConnected)button.disabled=false}\n    },!equipped&&!notebookEligible());\n   }else if(nutrition)make(item,'small',' · 仅查看');",
+      "next": "   else if(row.id==='notes'&&notebook){\n    notebookAction=useButton(item,'',async event=>{\n     const button=event.currentTarget;\n     if(button!==notebookAction||!button.isConnected||!dialog.open||document.hidden||notebookReading)return;\n     if(key===notebookKey&&notebook.current()){clearNotebook();syncNotebookAction();return}\n     if(!notebookEligible()){syncNotebookAction();return}\n     notebookReading=true;syncNotebookAction();\n     try{\n      const ok=await notebook.hold();\n      if(ok&&dialog.open&&notebook.current())set(notebookKey);\n      else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}\n     }finally{notebookReading=false;syncNotebookAction()}\n    });\n    syncNotebookAction()\n   }else if(nutrition)make(item,'small',' · 仅查看');"
+    }
+  ],
+  "aliveDraftCompatibility": {
+    "commit": "f06711f4d3943b79021709f29f537d8d789328d4",
+    "gitHunksCommute": true
+  },
+  "test": "CITY_NATIONAL=1 node --test development/society/world63-cabinet-notebook-action.test.mjs",
+  "constraints": "No inventory read is added to synchronization. Existing explicit action still requires exact authenticated notebook ownership. Candidate unopened on official site.",
+  "archivedMirror": {
+    "base": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "sha256Before": "e25f38168545ddc41f921801d28417ea210e58fb3a02ca25680f8de419214aa7",
+    "sha256After": "46f0c0a36807c85fdcb252226d63aca917ebe9d130a63bcfefe1446cf81a19e8",
+    "productionBytes": false
+  },
+  "evidence": {
+    "isolatedPass": 2,
+    "old": "Legally packed flute left the authorized notebook button falsely disabled; restoring the flute after a shelf repaint left the button falsely actionable.",
+    "new": "The same notebook DOM button tracks the authoritative game flap on both transitions, leaving other official rows intact. No new inventory GET for syncing. The existing explicit authorized notebook action still reads once, with no inventory consumption or extra mutation.",
+    "noProductionAcceptance": true
+  }
+}

@@ -403,35 +403,48 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close(),'map'))
   }else publicKit.replaceChildren();
   dialog.querySelector('.supplies')?.remove();
-  if(localEnabled)supplies(dialog)
+  if(localEnabled)supplies(dialog);
+  syncNotebookAction()
  }
  const officialUse=createOfficialBackpackUse();
  let completedUse='',feedbackScope=null,nutrition=null,officialRows=[];
  const activeScope=()=>officialIdentity();
  const canConsume=()=>officialCanConsume()&&!!activeScope();
+ let notebookAction=null,notebookReading=false;
+ function syncNotebookAction(){
+  if(!notebookAction?.isConnected)return;
+  const equipped=key===notebookKey&&notebook.current();
+  const label=equipped?'收起旅行笔记本':'拿出旅行笔记本';
+  const blocked=notebookReading||!equipped&&!notebookEligible();
+  if(notebookAction.textContent!==label)notebookAction.textContent=label;
+  if(notebookAction.disabled!==blocked)notebookAction.disabled=blocked
+ }
  function useButton(host,text,fn,disabled=false){
   const button=make(host,'button',text);
   button.type='button';button.disabled=disabled;button.onclick=fn;return button
  }
  function renderOfficialRows(){
   const list=shelf.querySelector('ul');
-  list.replaceChildren();
+  notebookAction=null;list.replaceChildren();
   const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
   for(const row of officialRows){
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
    if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
    else if(row.id==='notes'&&notebook){
-    const equipped=key===notebookKey&&notebook.current();
-    useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
-     if(equipped){clearNotebook();renderOfficialRows();return}
-     const button=event.currentTarget;button.disabled=true;
+    notebookAction=useButton(item,'',async event=>{
+     const button=event.currentTarget;
+     if(button!==notebookAction||!button.isConnected||!dialog.open||document.hidden||notebookReading)return;
+     if(key===notebookKey&&notebook.current()){clearNotebook();syncNotebookAction();return}
+     if(!notebookEligible()){syncNotebookAction();return}
+     notebookReading=true;syncNotebookAction();
      try{
       const ok=await notebook.hold();
       if(ok&&dialog.open&&notebook.current())set(notebookKey);
       else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
-     }finally{if(button.isConnected)button.disabled=false}
-    },!equipped&&!notebookEligible());
+     }finally{notebookReading=false;syncNotebookAction()}
+    });
+    syncNotebookAction()
    }else if(nutrition)make(item,'small',' · 仅查看');
   }
   if(!officialRows.length)make(list,'li','当前没有未使用的官网商品。').className='backpackEmpty';
