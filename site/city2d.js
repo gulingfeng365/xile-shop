@@ -4994,7 +4994,10 @@ function sampleAutomaticTrip(destination,modes){
   modes,from:base.from,to:destination,walk:walkingStationDistance});
  return plan?{...base,plan}:base;
 }
-const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route])])===
+const displayedLastWalkMetres=plan=>plan.kind==='bus'&&plan.longEgress&&Number.isFinite(plan.lastWalkDistance)
+ ?Math.round(kilometres(plan.lastWalkDistance)*1000):null;
+const sameAutoPlan=(a,b)=>displayedLastWalkMetres(a)===displayedLastWalkMetres(b)&&
+ JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route])])===
  JSON.stringify([b.kind,b.from,b.to,b.id,b.line?.route??b.line?.name,b.remaining,b.walkCandidate,b.longEgress,b.legs?.map(l=>[l.from,l.to,l.line.route])]);
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
@@ -5033,7 +5036,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return
   }
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
-  const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
+  const lastWalkMetres=displayedLastWalkMetres(plan);
+  const lastWalk=lastWalkMetres!==null?'（已核对步行路径，约 '+lastWalkMetres+' 米）':'';
   if(plan.legs?.length>1){
    const steps=plan.legs.map(l=>'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
    const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
@@ -5055,7 +5059,13 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const fresh=sampleAutomaticTrip(destination,chosen);
   const {plan}=fresh;
   if(plan.kind==='unavailable'){preview=fresh;describe(plan,true);return}
-  if(!sameAutoPlan(plan,preview.plan)){preview=fresh;describe(plan,true);return}
+  if(!sameAutoPlan(plan,preview.plan)){
+   const before=displayedLastWalkMetres(preview.plan),after=displayedLastWalkMetres(plan);
+   preview=fresh;describe(plan,true);
+   if(Number.isFinite(before)&&Number.isFinite(after)&&before!==after&&!tripConfirm.hidden)
+    tripSummary.textContent+=' 请再次确认新的末段步行距离。';
+   return
+  }
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
   const partial=plan.kind==='bus-partial';
