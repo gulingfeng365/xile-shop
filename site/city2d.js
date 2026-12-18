@@ -354,7 +354,7 @@ async function outdoorFarmDialog(){
   const action=button(here?'收获室外小麦':'播种一份小麦',async()=>{
    action.disabled=true;
    await online.refresh();
-   const result=await society.compete({type:'farmTrial',op,site});
+   const result=await society.compete({type:'farmTrial',op,site,...(here?{plotStartedAt:crop.startedAt}:{})});
    if(result?.me){modal.close();tell(result.me.history[0]);return}
    $('body').textContent=result?.error||'共享状态稍后再试。';
    action.disabled=false;
