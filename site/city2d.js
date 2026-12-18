@@ -3694,7 +3694,7 @@ garage.paints??={[cars[garage.selected][4]]:garage.paint};
 // Formal pickup uses only the same-account owned/rental title. A fixture
 // vehicle must never be issued or displayed on the official map.
 let registeredParked=null,drivingRegistered=null;
-const parkedLocations=registeredParkedLocations();
+let parkedLocations=registeredParkedLocations(),lastParkingReadIdentity=null,parkingIdentityRevision=0;
 addEventListener('pagehide',()=>{if(car&&!world63OwnerPlay)garage.parked={x,y,heading};saveBook()});
 function saveBook(){
  if(world63ReadOnly||world63ScopedPlay)return;
@@ -3947,7 +3947,7 @@ function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
 function localRegisteredPlate(key){
- if(!world63OwnerPlay||!key||!registeredParked)return null;
+ if(!world63OwnerPlay||!key||!registeredParked||registeredParked.revision!==parkingIdentityRevision)return null;
  return ownerVehiclePlate(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model),key)
 }
 function syncVehiclePlate(){
@@ -3960,7 +3960,8 @@ function syncVehiclePlate(){
 // A lost refresh does not prove a role change. Explicit rejection or
 // a different confirmed scope does: never render that role's old car.
 function visibleRegisteredParking(){
- if(!registeredParked||drivingRegistered||society?.sessionRejected()||!society?.tradeSnapshot()?.me)return null;
+ if(!registeredParked||registeredParked.revision!==parkingIdentityRevision||drivingRegistered||
+    society?.sessionRejected()||!society?.tradeSnapshot()?.me)return null;
  const scope=society?.visualReturnScope();
  return !scope||scope===registeredParked.scope?registeredParked:null;
 }
@@ -3969,10 +3970,22 @@ function tellRegisteredPickup(text,scope){
  tell(text)
 }
 function reconcileRegisteredPickupIdentity(){
- if(!world63OwnerPlay||!waypoint?.depotScope&&!freightPickupIdentity&&!registeredPickupNotice)return;
+ if(!world63OwnerPlay)return;
  const scope=society?.visualReturnScope(),rejected=society?.sessionRejected()===true;
+ const readIdentity=society?.pedestrianIntentIdentity?.();
+ const cidChanged=!!(readIdentity&&lastParkingReadIdentity&&readIdentity.scope===lastParkingReadIdentity.scope&&
+  readIdentity.cid!==lastParkingReadIdentity.cid);
+ if(readIdentity)lastParkingReadIdentity=readIdentity;
+ if(cidChanged){
+  // A page-local visual change, not a title transfer or a reason to eject.
+  parkingIdentityRevision++;
+  parkedLocations=registeredParkedLocations();
+  if(!drivingRegistered)registeredParked=null;
+  syncVehiclePlate()
+ }
+ if(!waypoint?.depotScope&&!freightPickupIdentity&&!registeredPickupNotice)return;
  const confirmed=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope);
- const lost=prior=>!!prior&&(rejected||confirmed&&prior!==scope);
+ const lost=prior=>!!prior&&(rejected||cidChanged||confirmed&&prior!==scope);
  const message=rejected?'登录已失效，请重新登录后核对提车点。':'当前角色已变更，请重新连接后核对提车点。';
  if(lost(waypoint?.depotScope)){
   setWaypoint(null);
@@ -3997,11 +4010,11 @@ function reconcileRegisteredPickupIdentity(){
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
- if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
+ if(registeredParked?.key!==record.key||registeredParked.scope!==scope||registeredParked.revision!==parkingIdentityRevision){
   const parked=parkedLocations.get(scope,record.key);
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
   if(!result.ok)return null;
-  registeredParked={...record,scope,spot:result.pickup};
+  registeredParked={...record,scope,spot:result.pickup,revision:parkingIdentityRevision};
  }
  return registeredParked
 }
@@ -4103,8 +4116,10 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(drivingRegistered){
    if(!on){
     if(registeredParked?.key===drivingRegistered){
-     registeredParked.spot={x,y,heading};
-     parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
+     if(registeredParked.revision===parkingIdentityRevision){
+      registeredParked.spot={x,y,heading};
+      parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
+     }else registeredParked=null;
     }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
    }

@@ -15,6 +15,7 @@ function readStableParking(){
  const reconcileStart=main.includes('const confirmedParkingScope=')?'  const confirmedParkingScope=':'  if(registeredParked&&registeredTitle(';
  const setup=`
  let scope='a'.repeat(64),rejected=false,car=false,drivingRegistered=null,registeredParked=null,waypoint=null,calls=0;
+ let lastParkingReadIdentity=null,parkingIdentityRevision=0,freightPickupIdentity=null,registeredPickupNotice=null;
  const world={tile:1},society={visualReturnScope:()=>scope,sessionRejected:()=>rejected,canDrive:()=>true,tradeSnapshot:()=>snapshot};
  let snapshot={now:10,me:{caravan:{city:0,model:0,purchased:0,insuredUntil:100,plate:'杏·00001'}}};
  const world63OwnerPlay=true,garage={},chooseRegisteredDepotBay=()=>{calls++;return {ok:true,pickup:{x:10,y:20,heading:0}}};
