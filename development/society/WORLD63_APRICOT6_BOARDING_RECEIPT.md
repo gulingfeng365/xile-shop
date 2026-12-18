@@ -46,3 +46,12 @@ There is no first-trip version rewrite, fare/action or Player/Worker route. Noth
 ```sh
 CITY_NATIONAL=1 node --test development/society/world63-apricot6-atomic-boarding.test.mjs
 ```
+
+## Destination right-door observation (still off)
+`observeApricot6Exit` is an unmounted, read-only server helper. A receipt or arriving clock alone cannot produce exit state. It reuses the very same compiled physical interval and checks the original valid seat, runtime `motionMs`, exact bus/route/stops and actual dwelling. The first destination is in the boarded cycle; arrival back at the first stop is in the next numerical cycle, on the same original directional leg. A later bus with the same destination string is refused.
+
+Current authoritative platform occupants must come from the same actor, world, topology, exact bus/cycle and clock sample. The emitted positive result is only a stop/door observation and contains no coordinates, seat token, movement permission, or destination receipt. Both the real right-side corridor and its landing are checked. An obstructed exit or the end of a door window never advances anyone. A future server movement transaction must freshly fence the active seat, official time/actual vehicle and authoritative landing before completing state. No arrival write, settlement or player movement is implemented in this change.
+
+```sh
+CITY_NATIONAL=1 node --test development/society/world63-apricot6-exit-gate.test.mjs
+```
