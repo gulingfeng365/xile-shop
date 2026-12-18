@@ -3627,6 +3627,9 @@ function rally(t){
 }
 
 let operating=false,reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
+// In-page settings belong to the authorised vehicle instance, not its model.
+const registeredLampModes=new Map();
+const registeredLampKey=({scope,key})=>JSON.stringify([scope,key]);
 function operate(enabled){
  if(enabled&&(throttle>1||parking||inTunnel(world.at(x,y),x,y,heading))){tell('到地面靠边停稳后再操作设备。');return}
  operating=enabled;
@@ -3647,11 +3650,21 @@ function currentVehicleLights(t,below=false,road=world.at(x,y)){
  return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||down.has('Space')||t<brakeUntil,
   dark:below||(h!==null&&(h>=18||h<7))||Boolean(weather[road.place?.area?.city??road.place?.city]?.active)});
 }
+function syncLampButton(){
+ $('headlamp').textContent=lightModes[lamp];
+ $('headlamp').setAttribute('aria-label','车灯：'+lightModes[lamp]+'，按下切换');
+}
 function cycleLamp(){
  if(!car)return;
  lamp=(lamp+1)%lightModes.length;
- $('headlamp').textContent=lightModes[lamp];
- $('headlamp').setAttribute('aria-label','车灯：'+lightModes[lamp]+'，按下切换');
+ if(world63OwnerPlay&&drivingRegistered&&registeredParked?.key===drivingRegistered&&
+   registeredParked.scope===society?.visualReturnScope()){
+  const key=registeredLampKey(registeredParked);
+  registeredLampModes.delete(key);
+  registeredLampModes.set(key,lamp);
+  if(registeredLampModes.size>32)registeredLampModes.delete(registeredLampModes.keys().next().value);
+ }
+ syncLampButton();
  tell('车灯：'+lightModes[lamp]);
 }
 function honk(){
@@ -4015,6 +4028,8 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     }
     drivingRegistered=depot.key;
     garage.selected=index;garage.paint=paintFor(garage,index);
+    lamp=registeredLampModes.get(registeredLampKey(depot))??0;
+    syncLampButton();
    }
    ({x,y,heading}=door);
    if(waypoint?.pickup)setWaypoint(null);
