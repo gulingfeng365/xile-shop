@@ -82,7 +82,7 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,lanternViewRejected=()=>false,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
  ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
@@ -685,6 +685,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
   if(!ok){release();last=t;return}
+  // A rejected session may still have the last ordinary lantern in memory.
+  if(official&&key==='lantern'&&lanternViewRejected()){last=t;return}
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
   if(key==='rod'||key==='bouquet'){
