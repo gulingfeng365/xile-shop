@@ -187,9 +187,21 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
    if(!world||![from?.x,from?.y,to?.x,to?.y,accessUnits].every(Number.isFinite)||accessUnits<=0){
     shortlist=[];return []
    }
-   shortlist=specs.filter(s=>boxDistance(s,from)<=Math.min(accessUnits,12000))
-    .sort((a,b)=>boxDistance(a,from)+boxDistance(a,to)-boxDistance(b,from)-boxDistance(b,to)||
-      distance(a,from.x,from.y)-distance(b,from.x,from.y)||a.key.localeCompare(b.key)).slice(0,3);
+   const scored=specs.map(spec=>{
+    const access=boxDistance(spec,from);
+    return {spec,access,lower:access+boxDistance(spec,to)};
+   });
+   const compare=(a,b)=>a.lower-b.lower||
+     distance(a.spec,from.x,from.y)-distance(b.spec,from.x,from.y)||a.spec.key.localeCompare(b.spec.key);
+   // Keep nearby candidates and the existing compile budget first. A farther
+   // catalog entry can use spare capacity only if even its lower bound beats
+   // straight walking; the regular verifier must still prove both connectors.
+   const near=Math.min(accessUnits,12000),far=Math.min(accessUnits,48000);
+   const local=scored.filter(q=>q.access<=near).sort(compare).slice(0,3);
+   const direct=Math.hypot(from.x-to.x,from.y-to.y);
+   const extra=far>near&&local.length<3?scored
+    .filter(q=>q.access>near&&q.access<=far&&q.lower<direct).sort(compare).slice(0,3-local.length):[];
+   shortlist=[...local,...extra].map(q=>q.spec);
    return shortlist.flatMap(s=>cache.get(s.key)?.services(world)??[])
   },
   planningPending(world){

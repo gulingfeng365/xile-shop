@@ -4936,9 +4936,10 @@ const newLongWalkingBudget=()=>{
 const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
 const regionalPlanningAccess=12000;
+const regionalFarPlanningAccess=48000;
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
  services:[...new Map([...silverService.services(),...(regionalBus.planningServices?.(world,modes?.has('公交')?
-  {from,to:destination,accessUnits:regionalPlanningAccess}:undefined)??[]),
+  {from,to:destination,accessUnits:regionalFarPlanningAccess}:undefined)??[]),
   ...campusFederalValidation.planningServices(world,modes?.has('公交')?{from,to:destination,accessUnits:regionalPlanningAccess}:undefined)].map(l=>[JSON.stringify([l.from,l.to,l.line.route]),l])).values()],
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
  verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),verifiedLongAccess:true,maxBoardings:3,stopWalkLimit:campusFederalWalkLimit
