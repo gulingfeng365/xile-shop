@@ -475,7 +475,7 @@ fadeControl.onclick=()=>{
  try{localStorage.setItem(fadeKey,fadeBuildings?'on':'off')}catch{}
 };
 const orbitDraw=streetscape({fade:()=>fadeBuildings,original:back.street,trees,treeStamp,frontStamp});
-let yaw=0,railYawOffset=0,faces=[];
+let yaw=0,faces=[];
 const flatTrainCabin=()=>indoor()&&!!canvas.dataset.cabin&&!!passage?.cabinYaw;
 const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
@@ -656,9 +656,13 @@ function labelOrbit(){
 }
 function turn(n){
  if(!canOrbit())return;
- yaw=wrap(n);
- if(exterior())railYawOffset=wrap(yaw-trainRide.bearing);
- labelOrbit();
+ if(exterior()){
+  // The train tray and map orbit control one exterior angle.
+  if(!passage?.followOrbit)return;
+  passage.followOrbit(n);
+ }else{
+  yaw=wrap(n);labelOrbit();
+ }
  $('north').title='回正视角（X）';
  if(waypoint)compass()
 }
@@ -5172,13 +5176,13 @@ const openTransit=transport({
   if(!route){
    trainRide=null;worldViewport.classList.remove('onTrain');delete canvas.dataset.train;delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.chainage;delete canvas.dataset.heading;
 
-   yaw=railYawOffset=0;labelOrbit();lastPaint='';resize();return
+   yaw=0;labelOrbit();lastPaint='';resize();return
   }
   if(!trainRide){
    delete canvas.dataset.floor;
-   canvas.dataset.train=route.line;railYawOffset=0;resize()
+   canvas.dataset.train=route.line;resize()
   }
-  trainRide=route;yaw=wrap(route.bearing+railYawOffset);labelOrbit();
+  trainRide=route;yaw=wrap(route.bearing);labelOrbit();
   if(exterior()){
    canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
   }

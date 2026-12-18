@@ -772,6 +772,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     })
    };
    turnRail.cabin=!!restore.turnCabin;
+   restore.followOrbit=turnRail;
    const restored=restore.savedRailVisual;
    if(restored){
     bearing=restored.bearing;game.dataset.follow=bearing;route.bearing=bearing;
