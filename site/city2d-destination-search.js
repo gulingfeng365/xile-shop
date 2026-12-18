@@ -1,3 +1,4 @@
+import {apartment,wards} from './city2d-atlas.js';
 // Bounded, local search over registered map features. This is not a street
 // geocoder, and a text match never creates an address or a transit station.
 const fold=s=>typeof s==='string'?s.normalize('NFKC').toLocaleLowerCase().replace(/[\s·・]/gu,''):'';
@@ -119,6 +120,14 @@ export function civicDestination(target,{lookup,walkable,streetPlace,approximate
  const tile=lookup(target.i,target.j);
  if(!tile?.stops)return null;
  const explicit=target.door??target.id;
+ const preview=target.kind==='apartment-preview';
+ if(preview){
+  const unit=target.apartmentUnit;
+  if(!Number.isSafeInteger(unit)||!wards[unit])return null;
+  const home=apartment(unit);
+  if(explicit!==home.id||target.id!==home.id||target.city!==home.city||target.i!==home.i||target.j!==home.j||
+     !tile.lots?.some(lot=>lot.plotId===home.id))return null;
+ }
  let id=explicit;
  if(!id&&target.kind==='city-center'){
   const civic=tile.lots?.find(lot=>lot.use==='civic'&&!lot.site&&(
@@ -126,7 +135,7 @@ export function civicDestination(target,{lookup,walkable,streetPlace,approximate
   id=civic?.plotId;
  }
  id??=tile.key?'stop'+tile.key:'bus';
- const result=target.kind==='rented-apartment'
+ const result=preview||target.kind==='rented-apartment'
   ?rentalDoorAccess(tile,id,walkable,streetPlace):destinationAccess(tile.stops[id],walkable,{approximate});
  return result?{id,name:target.name,city:target.city,point:result.point,...(result.approximate?{approximate:true}:{})}:null;
 }
