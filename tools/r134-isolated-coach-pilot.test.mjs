@@ -76,9 +76,10 @@ test('one isolated Qing Song coach follows surveyed roads from the original righ
  const from=proof.stations[0],to=proof.stations[1];
  const here={uid:'fixture owner',cid:'coach-rider',generation:1,world:'isolated-r134',x:from.footX,y:from.footY};
  const wrongSide={...here,generation:2,y:2*from.y-from.footY};
+ const tooLate={...here,uid:'late fixture owner',cid:'late coach rider'};
  let clock=0;
  const realm=isolatedCoachPilot({proof,catalogue,clock:()=>clock,poseAt:runPose,canReach:access,
-  identify:req=>req.headers.cookie==='pilot=one'?here:req.headers.cookie==='pilot=two'?wrongSide:null});
+  identify:req=>req.headers.cookie==='pilot=one'?here:req.headers.cookie==='pilot=two'?wrongSide:req.headers.cookie==='pilot=late'?tooLate:null});
  const server=createServer(realm);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
   const home='http://127.0.0.1:'+server.address().port;
@@ -101,8 +102,12 @@ test('one isolated Qing Song coach follows surveyed roads from the original righ
   assert.equal((await request('/board','one',{vehicleId:waiting.vehicleId})).status,200);
   assert.equal((await state()).receipt.id,receipt.id);
   assert.equal((await state('two')).receipt,undefined);
+  assert.equal((await request('/wait','late',{})).status,303);
   clock=NaN;assert.equal((await request('/state')).status,503);clock=0;
   assert.equal((await state()).receipt.id,receipt.id);
+  clock=9001;
+  assert.equal((await state('late')).vehicleId,undefined,'no button once the correct coach has cleared its origin');
+  assert.equal((await request('/board','late',{vehicleId:receipt.vehicleId})).status,409,'must wait for a real docked vehicle even at the correct curb');
   let prior=null;
   for(const ratio of [.1,.4,.7,.999]){
    clock=9000+proof.leg.travel*ratio;
