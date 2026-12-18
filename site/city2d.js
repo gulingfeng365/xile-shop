@@ -29,7 +29,7 @@ import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
-import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
+import {farmCropStage,drawFarmCrop,outdoorFarmReadout} from './city2d-farm-visual.js';
 import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
@@ -339,18 +339,13 @@ async function outdoorFarmDialog(){
  stop();clearInput();
  const pending=await society.refreshResidents(),data=pending?.farmTrial?pending:society?.tradeSnapshot();
  if(!outdoorFarmNearby())return;
- if(!data?.farmTrial){
+ if(world63OwnerPlay||!data?.farmTrial){
   const observed=society.officialFarm();
   if(!observed)return;
-  const stage=observed.site===outdoorFarmTrial.id?farmCropStage(observed):null;
   $('title').textContent=outdoorFarmTrial.name+' · 只读';
   $('visit').hidden=true;$('visit').removeAttribute('href');
   $('rides').replaceChildren(button('返回田边',()=>modal.close()));
-  const growth=stage==='ripe'?'本账号的记录显示小麦已成熟。':
-   stage==='sprout'?'本账号记录的小麦刚出苗。':stage==='green'?'本账号记录的小麦正在生长。':
-   observed.status==='unavailable'?'无法确认本账号的作物记录。':
-   observed.status==='recorded'?'本账号的作物记录在农场一楼。':'本账号暂无室外作物记录。';
-  $('body').textContent=growth+(observed.paused?' 世界时钟已暂停。':'')+' 正式地图暂不开放播种或收获。';
+  $('body').textContent=outdoorFarmReadout(observed,data);
   modal.showModal();return
  }
  const trial=data.farmTrial,site=outdoorFarmTrial.id,crop=trial.plot;

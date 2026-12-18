@@ -1,3 +1,6 @@
+import {indoorFarmTrialId,outdoorFarmTrial} from './city2d-farm-sites.js';
+import {readPublicClock,readWorldCalendar} from './city2d-world-calendar.js';
+
 // Paint only a projected plot; neither this painter nor frame clock owns crops.
 export const farmVisualRoom='district-0-10:1';
 export function farmCropStage(sample){
@@ -6,6 +9,29 @@ export function farmCropStage(sample){
  if(![worldMs,startedAt,readyAt].every(n=>Number.isSafeInteger(n)&&n>=0)||readyAt<=startedAt||worldMs<startedAt)return null;
  if(worldMs>=readyAt)return 'ripe';
  return worldMs-startedAt<(readyAt-startedAt)/3?'sprout':'green';
+}
+// Last confirmed server sample only. The display calendar is optional and
+// must come from the same response; neither date nor weather enables farming.
+export function outdoorFarmReadout(sample,packet){
+ const trusted=sample?.source==='official-farm-read'&&typeof sample.paused==='boolean'&&
+  Number.isSafeInteger(sample.worldMs)&&sample.worldMs>=0;
+ const stage=trusted&&sample.status==='recorded'&&sample.site===outdoorFarmTrial.id?farmCropStage(sample):null;
+ let growth='暂无法确认本账号在这块田的作物记录。';
+ if(stage){
+  const {startedAt,readyAt}=sample.plot;
+  const progress=stage==='ripe'?100:Math.min(99,Math.floor((sample.worldMs-startedAt)/(readyAt-startedAt)*100));
+  const label=stage==='ripe'?'小麦已成熟（记录）':stage==='sprout'?'小麦刚出苗':'小麦在生长';
+  growth=label+' · 截至同步 '+progress+'%'
+ }else if(trusted&&sample.status==='empty')growth='本账号暂无这块田的种植记录。';
+ else if(trusted&&sample.status==='recorded'&&sample.site===indoorFarmTrialId)
+  growth='本账号的作物记录在农场一楼，不在这块室外田。';
+ const lines=['喜乐城 · '+outdoorFarmTrial.name,growth];
+ const clock=trusted&&packet?.officialFarm===sample&&readPublicClock(packet.trafficClock);
+ const calendar=clock&&clock.worldMs===sample.worldMs&&clock.paused===sample.paused&&readWorldCalendar(packet.calendar);
+ if(calendar)lines.push('游戏日期 '+calendar.localIso.slice(0,10));
+ if(trusted&&sample.paused)lines.push('世界时钟已暂停。');
+ lines.push('正式地图暂不开放播种或收获，此处不发放种子和作物。');
+ return lines.join('\n')
 }
 const palettes={
  sprout:{color:'#276145',tip:'#a7c761',label:'刚出苗'},
