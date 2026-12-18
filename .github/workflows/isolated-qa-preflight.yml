@@ -30,3 +30,7 @@ jobs:
           node-version: '24'
       - name: Check intake and synthetic account boundaries
         run: node --test tools/release-intake.test.mjs tools/qa-local-lane.test.mjs
+      - name: Verify live-shaped HTTP in two loopback QA lanes
+        env:
+          CITY_NATIONAL: '1'
+        run: node --test tools/qa-local-lane-http.test.mjs
