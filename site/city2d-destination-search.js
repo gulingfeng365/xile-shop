@@ -26,8 +26,9 @@ export function searchDestinations(entries,query,from,{limit=12}={}){
 // places using only the already-verified operating services at that stop.
 export function busFinderIdentity(station,city,services){
  if(typeof station!=='string'||!station)return null;
- const names=[...new Set((services??[]).filter(l=>l?.line?.mode==='公交'&&l.line.route&&
-  (l.from===station||l.to===station)).map(l=>l.line.name).filter(Boolean))];
+ const legs=(services??[]).filter(l=>l?.line?.mode==='公交'&&l.line.route&&l.from!==l.to&&
+  (l.from===station||l.to===station));
+ const names=[...new Set(legs.map(l=>l.line.name).filter(Boolean))];
  if(!names.length)return null;
  const aliases=[station];
  if(city)aliases.push(city+station);
@@ -35,7 +36,18 @@ export function busFinderIdentity(station,city,services){
   aliases.push(line,line+station);
   if(city)aliases.push(city+line,city+line+station);
  }
- return {detail:[city,...names,'运营中'].filter(Boolean).join(' · '),aliases:[...new Set(aliases)]};
+ const directions=names.map(name=>{
+  const onLine=legs.filter(l=>l.line.name===name);
+  const outbound=[...new Set(onLine.filter(l=>l.from===station).map(l=>l.to).filter(Boolean))];
+  return {name,key:fold(name),cityKey:city?fold(city+name):null,outbound};
+ });
+ return {detail:[city,...names,'运营中'].filter(Boolean).join(' · '),aliases:[...new Set(aliases)],directions};
+}
+export function busFinderDirectionLabel(entry,query){
+ const key=fold(query);
+ const line=key&&entry?.directions?.find(l=>key===l.key||key===l.cityKey);
+ if(!line)return '';
+ return line.outbound.length?'本站开往 '+line.outbound.join('、'):'仅核对到达本站，未核对从本站发车';
 }
 // Each cursor resolves a new copy of the actual entry coordinates. A
 // removed or walled-off doorway is not replaced by a nearby fictitious POI.
