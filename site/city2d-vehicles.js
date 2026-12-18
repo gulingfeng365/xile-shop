@@ -334,7 +334,7 @@ export function tramGroundBody(x,y,d,edge=null){
 // Project the anchor onto the corresponding real body side without changing
 // its street point: a curb may be set back from the side of the chassis.
 export function streetBusAccess(v,mode='公交'){
- if(!v?.bus||!v.stopped||!v.atStop||![v.x,v.y,v.angle,v.doorX,v.doorY].every(Number.isFinite))return null;
+ if(!v?.bus||!v.stopped||!(v.atStop||v.alightOnly&&v.alightStop)||![v.x,v.y,v.angle,v.doorX,v.doorY].every(Number.isFinite))return null;
  const [length,width]=transitSize[mode]??transitSize['公交'],l=length/2,w=width/2;
  const c=Math.cos(v.angle),s=Math.sin(v.angle),dx=v.doorX-v.x,dy=v.doorY-v.y;
  const sideOffset=-dx*s+dy*c;

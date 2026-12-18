@@ -12,7 +12,7 @@ import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
 import {southCityBusSpecs} from './city2d-city-bus-south.js';
 import {westCityBusSpecs} from './city2d-city-bus-west.js';
 import {flightGate} from './city2d-aviation.js';
-import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
+import {civicFeeder,civicFeederRegistry,stampCivicFeederRide,civicFeederAlighting} from './city2d-apricot-civic-bus.js';
 import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
@@ -4658,8 +4658,11 @@ function enterSilverBus(){
   observed:renderedBuses.get(bus.route)
  }):null;
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
+ const civicStamp=bus.route===civicFeeder.key?stampCivicFeederRide(phase,civicValidation.compiled(world),
+  busWait.from,busWait.to,renderedBuses.get(bus.route)):null;
+ if(bus.route===civicFeeder.key&&!civicStamp)return false;
  silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line,
-  arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
+  arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,civicStamp,
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
@@ -4731,12 +4734,14 @@ function updateSilverBus(confirmedPhase=null){
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
-   (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
+  const civicRide=silverRide.key===civicFeeder.key;
+  const proof=civicRide?civicFeederAlighting(silverRide.civicStamp,civicValidation.compiled(world),
+   phase,bus,renderedBuses.get(silverRide.key),{walkable,bodies:roadBodies}):
+   (silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+    (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
-  const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
-  const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
+  const alight=!!proof||!civicRide&&!silverRide.silverStop&&reachesPhase&&bus?.atStop===silverRide.to;
   if(alight){
    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
    const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
@@ -4753,6 +4758,9 @@ function updateSilverBus(confirmedPhase=null){
     autoTrip.state='resume-connector';
    }
    rememberStreetView(true);return;
+  }
+  if(civicRide&&phase>=silverRide.civicStamp?.closes){
+   label('原班次的右门下车窗口已结束，尚未确认下车。');return
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
   if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
