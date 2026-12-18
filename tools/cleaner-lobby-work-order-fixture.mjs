@@ -1,10 +1,9 @@
 // Test-only work-order fixture: no HTTP, D1, gameplay wallet, payroll, or
 // integration imports. Only a fixture controller may issue and sample roles.
-import {cleanerFirm,cleanerLobbyRoom,cleanerRole,cleanerAtLobby} from '../site/city2d-jobs.js';
+import {cleanerFirm,cleanerRole,cleanerAtLobby} from '../site/city2d-jobs.js';
+import {cleanerLobbyStain,paintCleanerLobbyStain} from '../site/city2d-cleaner-trial-art.js';
+export {cleanerLobbyStain,paintCleanerLobbyStain};
 
-export const cleanerLobbyStain=Object.freeze({
- id:'cleaner-lobby-floor-stain:v1',room:cleanerLobbyRoom,x:420,y:490
-});
 const target=cleanerLobbyStain, near=26, maxGap=5000, required=20000;
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=code=>({ok:false,code});
@@ -63,10 +62,3 @@ export function createCleanerLobbyWorkOrderFixture(){
  return Object.freeze({issueTestRole,sampleByController,project,dispatch})
 }
 
-// A small ground decal for the controlled fixture, not a production asset.
-export function paintCleanerLobbyStain(ctx,view){
- if(view?.visible!==true||view.target!==target)return false;
- ctx.save();ctx.fillStyle='rgba(112,83,55,0.50)';ctx.beginPath();
- ctx.ellipse(target.x,target.y,16,8,0,0,2*Math.PI);ctx.fill();ctx.restore();
- return true
-}

@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import worker,{hash,processWorld} from './worker.mjs';
+import {openCleanerLobbyPreview} from '../../tools/cleaner-lobby-preview-controller.mjs';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
  const db=new DatabaseSync(path);
@@ -25,6 +26,11 @@ export async function guest(db,deposit=2000){
  return {token,id}
 }
 if(import.meta.main){
+ const cleanerPreview=openCleanerLobbyPreview(process.env,typeof process.send==='function');
+ if(cleanerPreview)process.on('message',message=>{
+  const result=cleanerPreview.drive(message);
+  if(result)process.send({type:'cleaner-lobby-preview-result',requestId:message.requestId,result});
+ });
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
  if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated'){
   env.SOCIETY_OFFICIAL_BACKPACK='isolated';
@@ -51,7 +57,14 @@ if(import.meta.main){
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
    const response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
     body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
-   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
+   const headers=Object.fromEntries(response.headers);
+   if(cleanerPreview&&file==='api/world/society'&&req.method==='GET'&&response.ok){
+    const state=await response.json();
+    if(state?.me)state.cleanerLobbyTrial=cleanerPreview.state();
+    delete headers['content-length'];
+    res.writeHead(response.status,headers);res.end(JSON.stringify(state));return
+   }
+   res.writeHead(response.status,headers);res.end(await response.text());return
   }
   if(file==='open-world/')file='open-world';
   if(file==='map')file='index';
@@ -70,8 +83,9 @@ if(import.meta.main){
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
-   res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
-    ?data.replace('<html ','<html data-nation="63" '):data)
+   const nationalEntry=file==='open-world.html'&&process.env.CITY_NATIONAL==='1';
+   const content=nationalEntry?data.replace('<html ','<html data-nation="63" '):data;
+   res.end(nationalEntry&&cleanerPreview?content.replace(/<body(?=[\s>])/,'<body data-cleaner-lobby-memory-preview'):content)
   }catch{res.writeHead(404);res.end()}
  }).listen(Number(process.env.PORT||3000),'127.0.0.1')
  if(process.env.TRIAL_DB===':memory:'){

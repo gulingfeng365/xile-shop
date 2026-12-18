@@ -72,6 +72,6 @@ test('a position sample becomes stale as the controller clock advances elsewhere
 test('the work-order module declares only the existing map/role dependency, not bank or settlement access',()=>{
  const src=readFileSync(new URL('./cleaner-lobby-work-order-fixture.mjs',import.meta.url),'utf8');
  const refs=[...src.matchAll(/^import .+ from '(.*)';$/mg)].map(x=>x[1]);
- assert.deepEqual(refs,['../site/city2d-jobs.js']);
+ assert.deepEqual(refs,['../site/city2d-jobs.js','../site/city2d-cleaner-trial-art.js']);
  assert.doesNotMatch(src,/\bfetch\(|\bdb\.|\bprocessWorld\(|\b(?:checkAuthority|collectFullShift|finishShift)\b|INSERT INTO|UPDATE bank_accounts/);
 });

@@ -30,6 +30,7 @@ import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
+import {paintCleanerTrialLobby} from './city2d-cleaner-trial-art.js';
 import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
@@ -147,6 +148,7 @@ const mapEntryStarted=world63OwnerPlay?performance.now():0;
 let mapEntryPainted=!world63OwnerPlay;
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
+const cleanerLobbyPreview=document.body.hasAttribute('data-cleaner-lobby-memory-preview');
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const updateSceneCondition=bindSceneCondition($('world63Condition'));
 // The map tracks walking coordinates only. Linked venues own their operations.
@@ -1726,6 +1728,9 @@ function draw(t){
    ctx.drawImage(inStore()?back.store():roomArt,0,0,840,560);
    if(libraryReaderPage!==null)paintLibraryReadingBook(ctx,libraryReaderPage);
    if(sunnyShowcaseLit)paintSunnyShowcaseLight(ctx,furniture[sunnyShowcase.fixture]);
+   if(cleanerLobbyPreview&&!world63OwnerPlay&&!world63ReadOnly)
+    paintCleanerTrialLobby(ctx,{room:roomKey(),formal:world63OwnerPlay,readOnly:world63ReadOnly,fixturePage:cleanerLobbyPreview,
+     workOrder:society?.tradeSnapshot()?.cleanerLobbyTrial});
    if(cropStage&&!crop?.site)drawFarmCrop(ctx,cropStage);
    if(officialHomeBuild&&officialHomeBuild.room===room)officialHomeBuild.view.drawUse(ctx,x,y);
    visible.push(pois())
