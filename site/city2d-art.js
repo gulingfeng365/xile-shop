@@ -621,8 +621,21 @@ function townGround(block){
     if(Math.abs(x-mid)>93)line(x,y,x,y+16,'#c4ac8869',1);
   if(city===0){
     for(const x of [12,264,534,775])for(let i=0;i<3;i++)planter(x,120+i*31,54);
+    const dryCreditShoulder=national&&block.key===241406684&&block.place.walkSide&&
+      block.landscape?.kind==='woodland'&&!pond&&!block.lake&&!block.harbor&&!block.portBasin&&!canal&&
+      block.lots[0]?.plotId==='road-965626736'&&block.lots[0]?.use==='office';
     for(const x of [44,771])for(const y of [319,596]){
-      o(x,y,24,12,shadow);o(x,y-5,24,12,cream);o(x,y-7,20,9,'#68aeaa');o(x,y-14,5,10,'#b4e1d9')
+      if(dryCreditShoulder&&x===771&&y===319){
+        // One already-paved, open shoulder on this street. The repeated
+        // turquoise rings in this template are paint, not ponds or assets.
+        r(x-17,y-14,34,20,'#bba98d',3);
+        for(let i=-2;i<=2;i++){
+          r(x+i*6-2,y-11,4,14,i%2?'#917851':'#d7c5a1',1);
+          r(x+i*6-2,y-4,4,2,'#ae9372');
+        }
+      }else{
+        o(x,y,24,12,shadow);o(x,y-5,24,12,cream);o(x,y-7,20,9,'#68aeaa');o(x,y-14,5,10,'#b4e1d9')
+      }
     }
   }else if(city===1&&block.portBasin){
     r(525,531,316,158,'#a67d53',12);r(531,537,312,146,'#65a9ad',8);
