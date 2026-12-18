@@ -1199,6 +1199,29 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
+// Paint the formal dashboard from the very same traffic sample as the street lights.
+function renderStreetDriverStatus(roadPhase,below,speed=Math.round(kmh(throttle))){
+ const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
+ let label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
+ if(below)label='下穿 · '+label;
+ const node=!below&&crossing(world.at(x,y));
+ const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;
+ const delta=axis?node?.y-y:node?.x-x;
+ const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));
+ let light;
+ if(node&&ahead>0&&!reverse){
+  if(Number.isFinite(roadPhase)){
+   const rule=instruction(node,roadPhase*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);
+   light=['红灯','黄灯','绿灯'][rule.lights[axis]];
+   label+=' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
+  }else label+=' · 信号未同步';
+ }
+ if(light)canvas.dataset.signal=light;else delete canvas.dataset.signal;
+ const now=performance.now();
+ if(now<contactUntil)label+=' · 车辆接触';
+ else if(now<staticContactUntil)label+=' · 固定障碍';
+ if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+}
 function update(dt){
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -1351,26 +1374,11 @@ function update(dt){
     }
     const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
-    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
-    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
-    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
     drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
-    if(below)$('speedometer').textContent='下穿 · '+label;
-    const node=!below&&crossing(tile);
-    const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;
-    const delta=axis?node?.y-y:node?.x-x;
-    const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));
-    if(node&&ahead>0&&!reverse){
-     const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);
-     const light=['红灯','黄灯','绿灯'][rule.lights[axis]];
-     $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
-     canvas.dataset.signal=light
-    }else delete canvas.dataset.signal;
-    if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';
-    else if(performance.now()<staticContactUntil)$('speedometer').textContent+=' · 固定障碍';
+    if(!world63OwnerPlay&&!world63ReadOnly)renderStreetDriverStatus(transportTime(),below,speed);
   }else if(nextMarchPoint){
     const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
     const d=Math.hypot(dx,dy);
@@ -1662,6 +1670,8 @@ function draw(t){
   // Ambient road flow shares the official clock in authenticated 63-city views.
   // The loopback fixture and legacy world keep their separate existing clocks.
   const roadTime=(world63OwnerPlay||world63ReadOnly)?society?.trafficTime()??null:streetTime;
+  if((world63OwnerPlay||world63ReadOnly)&&car&&!roadTrip&&!parking&&!cab&&!indoor()&&!scene)
+   renderStreetDriverStatus(roadTime,inTunnel(world.at(x,y),x,y,heading));
   // Only ordinary ambient targets/step cadence use the display estimate.
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
@@ -2927,6 +2937,11 @@ function frame(t){
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
+  if((world63OwnerPlay||world63ReadOnly)&&car&&!roadTrip&&!parking){
+   delete canvas.dataset.signal;
+   const meter=$('speedometer');
+   if(meter.textContent!=='信号未同步')meter.textContent='信号未同步';
+  }
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
