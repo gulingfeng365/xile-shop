@@ -912,15 +912,31 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       el(box,'p','正在等货。可等原料到站，或完成维护照常领薪，让下一批多产一份。');
       action(box,standby[employer.sector],'backup')
      }else action(box,j.duty,'duty',{},work.done);
-     action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
+     const formalWage=world63OwnerPlay||world63ReadOnly;
+     const wageReserve=Number.isSafeInteger(work.escrow)&&work.escrow>0?work.escrow:null;
+     const knownTime=Number.isSafeInteger(work.elapsed)&&work.elapsed>=0&&work.elapsed<=shiftMs;
+     if(formalWage){
+      let text='任务尚未完成，工资未结算。';
+      if(work.done)text=wageReserve===null||!knownTime?'本班工资预留或工时未核实，未显示为到账。':
+       '单位已预留 '+wageReserve+' 联邦币，尚未入账。'+
+       (work.elapsed<shiftMs?'未到领薪时间。':wageReserve===j.pay?'工时已满，等待领取。':'足额工资待核实。');
+      el(box,'p',text)
+     }
+     action(box,formalWage?'领薪 · '+j.pay+' 联邦币（岗位标准）':'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      if(!work.done){
       el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
       action(box,'提前交接','handover');
      }
      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
-     action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
-     if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
+     if(formalWage&&work.done){
+      const early=wageReserve===null||!knownTime?'金额未核实':earned>0?'预计 '+earned+' 联邦币':'按当前工时无可领工资';
+      action(box,'提前结算 · '+early,'cancel');
+      action(box,'结清工资并离职 · '+early,'quit',{settle:true});
+     }else{
+      action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
+      if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
+     }
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
