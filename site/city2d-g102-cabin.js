@@ -40,3 +40,53 @@ export function g102WindowCamera(pose,side,look=480){
  return {x:pose.x-Math.sin(pose.axis)*side*look,y:pose.y+Math.cos(pose.axis)*side*look,
   angle:(side<0?-pose.axis:Math.PI-pose.axis)||2*Math.PI};
 }
+
+// Presentation for this tab only. The caller supplies the accepted live receipt;
+// this data never creates a train, a ticket, or a presence row.
+const visualKey='xile.world63.g102-cabin-view.v1';
+export function g102CabinVisual({storage,scope,receipt,cars,authorized,walkable}){
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
+    typeof receipt?.id!=='string'||!receipt.id||receipt.id.length>120||
+    !Number.isSafeInteger(receipt.generation)||receipt.generation<0||receipt.line!=='G102'||
+    !endpoints.some(([a,b])=>receipt.from===a&&receipt.to===b)||
+    !Number.isInteger(cars)||cars<1)return null;
+ const identity=JSON.stringify([scope,receipt.id,receipt.generation,receipt.from,receipt.to,receipt.departMotion,receipt.arriveMotion]);
+ // A remembered side aisle/footwell must have an unobstructed return to the
+ // central aisle on the same collision that walking uses. No flood of queries.
+ function segment(x,y,u,v){
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/4));
+  for(let i=0;i<=n;i++)if(!walkable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
+  return true
+ }
+ function validated(p){
+  if(!p||!Number.isInteger(p.x)||p.x<240||p.x>625||!Number.isInteger(p.y)||p.y<57||p.y>517||
+     ![0,90,180,270].includes(p.yaw)||typeof p.inside!=='boolean'||
+     !Number.isInteger(p.bearing)||p.bearing<0||p.bearing>=16||
+     !Number.isInteger(p.focus)||p.focus<0||p.focus>=cars||
+     !segment(420,402,420,p.y)||!segment(420,p.y,p.x,p.y))return null;
+  const {x,y,yaw,inside,bearing,focus}=p;
+  return {x,y,yaw,inside,bearing,focus}
+ }
+ let last=null;
+ return {
+  read(){
+   if(!authorized())return null;
+   try{
+    const row=JSON.parse(storage().getItem(visualKey));
+    if(row?.identity!==identity)return null;
+    const pose=validated(row.pose);
+    if(pose)last=JSON.stringify({identity,pose});
+    return pose
+   }catch{return null}
+  },
+  remember(point){
+   if(!authorized())return false;
+   const pose=validated(point);if(!pose)return false;
+   const next=JSON.stringify({identity,pose});if(next===last)return true;
+   try{storage().setItem(visualKey,next);last=next;return true}catch{return false}
+  },
+  forget(){
+   try{const s=storage();if(JSON.parse(s.getItem(visualKey))?.identity===identity)s.removeItem(visualKey)}catch{}
+  }
+ }
+}

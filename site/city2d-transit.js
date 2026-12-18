@@ -712,6 +712,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    // The selected outside car may change; the cabin's own window may not.
    const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;
    track({...route,...pose,windowPose});
+   restore.captureRailVisual?.(bearing,route.focus);
   };
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
@@ -722,7 +723,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   // Keep the walking map, pocket, phone and normal action sheet interactive.
   finderBack(null);
   if(dialog.open)dialog.close();
-  const restore=passenger(leg);
+  const restore=passenger(leg,railTrip&&formalVehicles&&isG102CabinLeg(leg)?{receipt:railTrip,resumed,cars:consist.cars}:null);
   if(!railRide)dock.classList.add('journey');
   if(national&&line.mode==='航空'){
    flightHud=add(world,'div','');flightHud.id='flightHud';
@@ -768,7 +769,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     })
    };
    turnRail.cabin=!!restore.turnCabin;
-   turnRail(0);
+   const restored=restore.savedRailVisual;
+   if(restored){
+    bearing=restored.bearing;game.dataset.follow=bearing;route.bearing=bearing;
+    refreshTurnLabels(!!game.dataset.cabin);
+   }else turnRail(0);
    function focusCar(index){
     route.focus=index;
     car.textContent=(index===consist.cars-1?'车尾':index?'车厢':'车头')+' · '+(index+1)+'/'+consist.cars;
@@ -776,7 +781,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }
    const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));
    const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));
-   focusCar(0);
+   focusCar(restored?.focus??0);
    const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
    view.dataset.railCameraToggle='';
    // The primary switch must not sit below three rows in a short phone tray.
