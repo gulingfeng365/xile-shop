@@ -2886,8 +2886,11 @@ function resumeStreetView(){
  const scope=society?.visualReturnScope()??null;
  const data=society?.tradeSnapshot(),stable=stableStreetView(data);
  const candidate=visualReturn.observe(scope);
- if(visualReturn.locked())return false;
- if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
+ if(visualReturn.locked()){refreshNearbyFinder?.();return false}
+ if(scope!==visualScope){
+  visualScope=scope;lastSafeStreet=null;
+  if(mapEntryPainted)refreshNearbyFinder?.();
+ }
  if(!mapEntryPainted&&candidate&&stable){
   x=candidate.x;y=candidate.y;lastPaint='';
   visualChanged=true;destinations();refresh();
@@ -5738,13 +5741,16 @@ if(national){
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
 
-function nearbyFinderOrigin(){
- // An active cabin can report room-space x/y. Refresh from its real land exit.
- if(!world||passage||trainRide||coastRide||silverRide||bridgeRide||cab||society?.sessionRejected())return null;
- const point=finderWorldPoint(),identity=society?.visualReturnScope();
- if(!point||!identity)return null;
+function nearbyFinderPosition(){
+ // The scenery under the loading cover and active cabin-local x/y are not Finder origins.
+ return world&&mapEntryPainted&&!visualReturn?.locked()&&!society?.sessionRejected()&&
+  !passage&&!trainRide&&!coastRide&&!silverRide&&!bridgeRide&&!cab?finderWorldPoint():null;
+}
+function nearbyFinderOrigin(staticPreview=false){
+ const identity=society?.visualReturnScope(),point=nearbyFinderPosition();
+ if(!point||!identity&&!staticPreview)return null;
  const i=column(point[0]),j=row(point[1]),city=nearestSeat(...point);
- return {point,cell:{i,j},world,scope:JSON.stringify([identity,city,i,j,indoor()?here():null])};
+ return {point,cell:{i,j},world,preview:!identity,scope:JSON.stringify([identity??null,city,i,j,indoor()?here():null])};
 }
 function sameNearbyFinderOrigin(a,b){
  return !a||!b?a===b:a.world===b.world&&a.scope===b.scope;
@@ -5757,7 +5763,10 @@ function mountNearbyFinder(shortcuts){
  const querying=()=>!!$('findMapDestination')?.value.trim();
  function paint(first=false){
   if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying()||held!==null||release!==null)return;
-  const current=nearbyFinderOrigin();
+  const current=nearbyFinderOrigin(first);
+  // A previously revealed map may still show the initial read-only list while the role is rechecked.
+  // Do not survey again without a scope, including when reported coordinates change.
+  if(!current&&shown?.preview&&nearbyFinderPosition())return;
   if(sameNearbyFinderOrigin(current,shown))return;
   const active=document.activeElement,previous=shortcuts.contains(active)?active.dataset.destination:null;
   shown=current;
@@ -5776,6 +5785,7 @@ function mountNearbyFinder(shortcuts){
    const choice=button(entry.name,()=>{
     // Don't start navigation from a stale button during a city change.
     if(document.hidden||!shortcuts.contains(choice)||!finder.open||querying())return;
+    if(current?.preview){$('tripIntro').textContent='正在核对正式角色，附近地点暂时只能查看。';paint();return}
     if(!sameNearbyFinderOrigin(current,nearbyFinderOrigin())){paint();return}
     const point=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
     if(point)selectFormalDestination(entry.name,point);
@@ -5783,7 +5793,7 @@ function mountNearbyFinder(shortcuts){
    });
    choice.dataset.destination=entry.key;
    if(entry.busSide)choice.dataset.busSide=entry.busSide;
-   if(indoorFinderReadOnly())choice.setAttribute('aria-disabled','true');
+   if(current?.preview||indoorFinderReadOnly())choice.setAttribute('aria-disabled','true');
    const detail=document.createElement('small');
    detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));
    choice.append(detail);shortcuts.append(choice);
