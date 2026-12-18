@@ -5430,6 +5430,7 @@ function tileDestinationEntries(tile){
   label=tile.area||cityNames[city]||'地图地点';
  return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
   .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
+    exactMetroEntrance:key==='metro-'+tile.key&&!tile.terminal?.mode&&metro2Stops.includes(tile.subway?.name),
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>destinationTile(i,j)?.stops[key]}));
 }
@@ -5489,7 +5490,8 @@ function destinationEntries(){
   const mode=q.mode||(existingRailStops.has(id)?'地铁':null);
   if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;
   rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],
-   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{
+   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,
+    exactMetroEntrance:mode==='地铁'&&existingRailStops.has(id),point:()=>{
     const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;
    }});
  }
@@ -5534,10 +5536,11 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
+  const resolve=()=>resolveMapAccess(entry.name,entry.point(),{approximate:!entry.exactMetroEntrance&&!entry.key.startsWith('bus:')});
+  const live=resolve();
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
+   $('travel').close();beginRoad(entry.city,entry.exactMetroEntrance?resolve:()=>resolveMapAccess(entry.name,entry.point()));return
   }
   selectFormalDestination(live.name,live.point)
  };
