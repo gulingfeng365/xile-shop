@@ -45,6 +45,11 @@ export function finishShift(s,p,f,job,reason,check){
   p.work=null;
   return [earned,'提前结束 · 已完成任务，按工时入账 '+earned];
  }
+ if(job?.cleaning){
+  const type=reason==='absent'?'离开保洁岗位':reason==='handover'?'提前交回保洁班次':'放弃保洁班次';
+  p.work=null;p.lastShift={at:s.now,type,covered:false,colleague:null};
+  return [0,type+' · 本班未完成任务，未领薪'];
+ }
  const planned=reason==='handover';
  const option=candidates(s,p)[0];
  const covered=option&&option.score>=32;

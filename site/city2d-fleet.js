@@ -1,5 +1,6 @@
 import {catalog,extended} from './city2d-catalog.js';
 import {territories} from './city2d-territories.js';
+import {cleanerFirm,jobAt} from './city2d-jobs.js';
 // The free street garage remains available. Business vehicles carry a separate
 // registration, accounting record and service history shared across devices.
 export const fleet=[
@@ -140,8 +141,10 @@ export function permitted(model,person,firm){
  const q=specialPermit(model);
  if(!q)return true;
  if(!person||person.suspended||person.incident)return false;
- const u=person.unit;
- if(u&&q.branch===u.branch&&(q.role==null||u.role===q.role))return true;
+ const u=person.unit,cleaner=person.firm===cleanerFirm&&jobAt(firm,person.role)?.cleaning===true;
+ // Separately held branch qualifications still count; cleaning alone does not grant fleet access.
+ if(u&&q.branch===u.branch&&(q.role==null||u.role===q.role)&&(!cleaner||Number.isInteger(q.branch)))return true;
+ if(cleaner)return false;
  return !!(firm?.open&&!firm.sealed&&Number.isInteger(firm.sector)&&
   (firm.sector===q.sector||firm.sector===q.alternate))
 }

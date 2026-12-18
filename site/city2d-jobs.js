@@ -131,7 +131,17 @@ const specialties={
  果园:['果农 分级员 育苗员 林业员 园主','采摘成熟果实 按果径分级 记录苗木长势 疏理树冠 安排采收季','收果前天气转坏','调整采摘顺序'],
  合作社:['社员 农技员 仓管员 农机调度员 理事长','汇总社员订单 检查田间长势 核对入库单 调配收割机 核算分红','两户农家预约同一台农机','按作物成熟期协调作业时间']
 };
+// A separate service position at the existing employer; the five regular
+// posts and civic resident indices are untouched.
+export const cleanerRole=5, cleanerFirm=9;
+export const cleanerLobbyRoom='district-0-9:1';
+export function cleanerAtLobby(spot,atDesk=false){
+ return spot?.room===cleanerLobbyRoom&&spot.vehicle===0&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&
+  (!atDesk||Math.hypot(spot.x-420,spot.y-490)<=72);
+}
 export function jobAt(f,role){
+ if(role===cleanerRole&&f?.city===0&&f.sector===9&&f.name===address(0,9).name&&!f.registry&&f.owner==null&&!f.sites?.length)
+  return {title:'保洁员',duty:'清扫一楼门厅',pay:industries[9].jobs[0].pay,requires:0,cleaning:true};
  const job=industries[f?.sector]?.jobs[role];
  const form=specialties[f?.form];
  if(!job||!form)return job;
