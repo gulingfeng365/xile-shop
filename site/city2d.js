@@ -5606,8 +5606,14 @@ if(national){
   all.onclick=()=>{
    const state=readModes();if(!state.enabled)return;
    for(const mode of enabledModes())mode.checked=state.next;
-   refreshAllModes();
+   rememberPublicModeEdit();
   };
+  function rememberPublicModeEdit(){
+   // Explicitly changing currently available modes must not opt in to a
+   // ferry that appears after the player reopens this planner.
+   if(!filters.contains(ferryItem))ferryChoice.checked=false;
+   refreshAllModes();
+  }
   filters.append(filterTitle,all);
   // Only actually integrated services appear here. Railway remains an
   // explicitly manual station interaction even when other modes are added.
@@ -5617,7 +5623,7 @@ if(national){
    const choice=document.createElement('input');choice.type='checkbox';choice.value=method;choice.checked=true;
    const item=document.createElement('label');item.append(choice,' '+method);
    filters.append(item);
-   choice.onchange=refreshAllModes;
+   choice.onchange=rememberPublicModeEdit;
   }
   // A closed/unverified pilot is not an available transport mode at all.
   // Detach its checkbox only; preserve its choice and every other mode.
