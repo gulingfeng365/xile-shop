@@ -4133,8 +4133,11 @@ function clearCycle(from,to){
  if(!a||!b)return false;
  for(const i of [-(b.halfLength-2),0,b.halfLength-2])for(const j of [-b.halfWidth,0,b.halfWidth]){
   const u=b.x+i*b.c-j*b.s,v=b.y+i*b.s+j*b.c;
-  if(!world.at(u,v)||!cycleSurface(u,v)||!walkable(u,v,0))return false;
+  if(!world.at(u,v)||!cycleSurface(u,v)||coastService&&nearCoastFerry(u,v)&&!walkable(u,v,0))return false;
  }
+ // Use the real cycle hull against ground props, not the additional
+ // walking clearance around each already-expanded hull probe.
+ if(!sweptDriveGround(from,to,(u,v,heading)=>clearDriveHull(world,[b.halfLength,b.halfWidth],u,v,heading)))return false;
  const others=roadBodies.filter(o=>o.id!==from.id);
  return !roadVehicleContact(others.concat(roadWalkers),a,b)
 }
