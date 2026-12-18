@@ -2897,9 +2897,13 @@ if(visualReturn){
 const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),
  advance:t=>frame(t),reset:()=>{last=performance.now()}});
 function queueMainFrame(){mainFrames.queue()}
-function resumeMainFrame(){mainFrames.resume()}
+let refreshFootHullsOnReturn=false;
+function resumeMainFrame(refreshFootHulls=false){
+ if(refreshFootHulls)refreshFootHullsOnReturn=true;
+ mainFrames.resume()
+}
 if(world63OwnerPlay){
- const resumeVisibleMap=()=>{if(!document.hidden)resumeMainFrame()};
+ const resumeVisibleMap=()=>{if(!document.hidden)resumeMainFrame(true)};
  document.addEventListener('visibilitychange',resumeVisibleMap);
  addEventListener('pageshow',e=>{if(e.persisted)resumeVisibleMap()});
 }
@@ -3025,9 +3029,13 @@ function frame(t){
   }
   const active=!footRoutePaused()&&(shoreAssist&&canAssistShore()||walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=sprintedThisFrame=false;frameSprintSeconds=footPaceThisFrame=0;
+  // On street return, draw current transit hulls before the first foot step.
+  // A final hidden-frame snapshot may place the vehicle on a different block.
+  const refreshFootHulls=refreshFootHullsOnReturn&&world63OwnerPlay&&
+   stableStreetView(society?.tradeSnapshot())&&!trainRide&&!!world;
   // Integrate slow frames in short collision-safe steps. Never replay a
   // background tab's entire idle period when the player returns.
-  if(active){
+  if(active&&!refreshFootHulls){
    const elapsed=Math.max(0,Math.min((t-last)/1000,.16))*(t<staggerUntil?.52:1);
    const count=Math.ceil(elapsed/.04);
    for(let n=0;n<count;n++)update(elapsed/count)
@@ -3060,8 +3068,9 @@ function frame(t){
   if(race)rally(t);
   const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour(),Math.round(lighting()*100),cycleRide?.heading,cycleRide?.speed].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
-  if(ownerAk47Pulse||!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
+  if(refreshFootHulls||ownerAk47Pulse||!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
    draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
+   if(refreshFootHulls)refreshFootHullsOnReturn=false;
    revealStreetView();
   }
   armory.update();
