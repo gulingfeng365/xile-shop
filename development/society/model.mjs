@@ -538,7 +538,8 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  }
  case 'apply':{
   const j=jobAt(f,a.role);
-  check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
+  check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j,
+    a.role===cleanerRole&&!j?'当前单位没有可申请的保洁岗位':undefined);
   check(!f.staff.some(k=>s.people[k].role===a.role),'岗位已有人任职');
   if(a.role===cleanerRole){
    check(formalWorld63&&a.firm===cleanerFirm&&j.cleaning,'这是正式营造社的保洁岗位');
@@ -566,7 +567,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   leave(s,id,p);break;
  }
  case 'start':
-  check(validFirm(current)&&job&&!w&&!p.assignment,'无法接班');
+  check(validFirm(current)&&job&&!w&&!p.assignment,!job?'你还没有可接班的岗位，请先到招聘栏应聘':'无法接班');
   check(p.energy>=10,'需要先用餐、休息或接受护理');
   if(cleaner)check(cleanerAtLobby(spot,true),'请先到营造社一楼入口门厅，等位置同步');
   p.work={elapsed:0,last:s.now,done:false};attendance(p.work,current,spot,s.now);message='开始值班 · '+job.duty;break;
