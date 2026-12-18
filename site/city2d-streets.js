@@ -587,6 +587,7 @@ export function drawStreetLight(c,p,x,y,night){
 // Civil street lamp spill beyond the ground pass camera window.
 const MAX_POST_HEIGHT=64; // largest height admitted by installStreetLights
 const MAX_POOL_RADIUS=125;
+const MAX_FRINGE_PROBES=24;
 const BULB_RADIUS=33;
 const padFor=angle=>Math.ceil(Math.max(MAX_POOL_RADIUS,
  Math.hypot((MAX_POST_HEIGHT-4.5)/(angle?groundPitch:1),12)+BULB_RADIUS));
@@ -626,7 +627,7 @@ function streetLightFringe({camera,w,h,nightMix,grid,readTile}){
  }
  near.sort((p,q)=>p.d-q.d||p.j-q.j||p.i-q.i);
  const result=[];
- for(let n=0;n<Math.min(24,near.length);n++){
+ for(let n=0;n<Math.min(MAX_FRINGE_PROBES,near.length);n++){
   const {i,j}=near[n],tile=readTile(i,j);
   for(const fixture of tile?.streetLights??[]){
    const {ground,bulb}=streetLightPoints(fixture,tile.x+fixture.x,tile.y+fixture.y,a);
@@ -657,7 +658,9 @@ export function createStreetLightSpill(){
    if(cold>=1)return;
    cold++;
    const tile=world.readStreetLightGeometry(i,j);
-   entries.delete(key);entries.set(key,{tile,until:frame+3});
+   // Let the entire one-read-per-draw window advance before a miss retries.
+   // Otherwise the closest few unavailable tiles can starve all later tiles.
+   entries.delete(key);entries.set(key,{tile,until:frame+MAX_FRINGE_PROBES+1});
    if(entries.size>96)entries.delete(entries.keys().next().value);
    return tile
   }})

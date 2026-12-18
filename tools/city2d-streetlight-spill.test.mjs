@@ -47,8 +47,23 @@ test('warm cache is bounded and unavailable geometry is retried',()=>{
  const cold={readStreetLightGeometry(i,j){const key=i+','+j;calls.set(key,(calls.get(key)||0)+1)}};
  sample(missing,cold,700,700);const first=calls.keys().next().value;
  sample(missing,cold,700,700);assert.equal(calls.get(first),1);
- for(let i=0;i<4;i++)sample(missing,cold,700,700);
- assert.ok(calls.get(first)>1);
+ for(let i=0;i<23;i++)sample(missing,cold,700,700);
+ assert.equal(calls.get(first),1,'a miss does not recur until a whole bounded window can be tried');
+ sample(missing,cold,700,700);
+ assert.equal(calls.get(first),2,'missing geometry is retried, not cached forever');
+});
+
+test('three permanently missing near tiles cannot starve the fourth available fringe light',()=>{
+ const miss=['7,9','6,9','8,9'],reads=[],spill=createStreetLightSpill();
+ const world={readStreetLightGeometry(i,j){
+  const key=i+','+j;reads.push(key);
+  if(miss.includes(key))return;
+  return {x:i*100,y:j*100,streetLights:key==='7,5'?[{x:39,y:90,height:64,reach:125}]:[]}
+ }};
+ const frames=Array.from({length:4},()=>sample(spill,world,739,760));
+ assert.deepEqual(reads,[...miss,'7,5']);
+ assert.ok(frames.slice(0,3).every(r=>r.length===0));
+ assert.ok(frames[3].some(r=>r.kind==='ground'&&r.center[0]===739&&r.center[1]===590));
 });
 
 test('real national map near a cold fringe stays within budget without registering tiles',()=>{
