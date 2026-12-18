@@ -392,6 +392,13 @@ export function busOcclusionBounds(vehicle){
 }
 
 const footRadius=7;
+export function pedestrianPointOccupied(bodies,x,y){
+ return bodies.some(b=>{
+  const dx=x-b.x,dy=y-b.y;
+  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+footRadius&&
+   Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+footRadius;
+ });
+}
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
  for(const body of bodies){

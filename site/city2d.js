@@ -85,7 +85,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianPointOccupied,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
@@ -3961,8 +3961,15 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  if(!p){tell('附近没有你可驾驶的车辆。');return}
  if(indoor()){tell('请先到街上，再导航去取车。');return}
  const model=cars[index][4];
- const point=pickupDoorPoint(p,x,y,{...pickupGuard(index),halfWidth:models[model][1]});
- if(!point){tell('这个停车点没有通过检查的步行车门；还不能上车或开始自驾。');return false}
+ const guard={...pickupGuard(index),halfWidth:models[model][1]};
+ const point=pickupDoorPoint(p,x,y,{...guard,available:depotKey?(u,v)=>!pedestrianPointOccupied(roadBodies,u,v):undefined});
+ if(!point){
+  if(depotKey&&waypoint?.depotKey===depotKey)setWaypoint(null);
+  tell(depotKey&&pickupDoorPoint(p,x,y,guard)
+   ?'车门旁暂被其他车辆挡住。请等车辆离开，再定位你的车辆。'
+   :'这个停车点没有通过检查的步行车门；还不能上车或开始自驾。');
+  return false
+ }
  const tile=world.at(p.x,p.y);
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
@@ -4353,10 +4360,7 @@ function startFootSegment(target){
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
- const occupied=(i,j)=>roadBodies.some(b=>{
-  const dx=i-b.x,dy=j-b.y;
-  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
- });
+ const occupied=(i,j)=>pedestrianPointOccupied(roadBodies,i,j);
  const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
   if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
