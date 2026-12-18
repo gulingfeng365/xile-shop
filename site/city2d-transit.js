@@ -662,7 +662,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const preview=()=>{
    const spec=aircraft[+model.value],q=flightPlan(origin.city,+dest.value,+model.value);
    info.textContent=q.line.km.toFixed(1)+' 公里 · 约 '+q.line.seconds+' 秒 · '+
-    (spec.fee?spec.fee+' 元':spec.branch===1?'驻军值勤 · 5 体力':'消防值勤 · 5 体力');
+    (spec.fee?spec.fee+' 联邦币':spec.branch===1?'驻军值勤 · 5 体力':'消防值勤 · 5 体力');
    draw('航空',spec.color,null,null,+model.value)
   };
   dest.onchange=model.onchange=preview;preview();
