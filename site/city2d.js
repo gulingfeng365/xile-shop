@@ -2638,14 +2638,23 @@ function updateWalk(t){
   nav='';refresh();
  }else autoWalk=false;
 }
-function routineOptions(p){
+function routineOptions(p,currentRoutineReply){
  const data=society.tradeSnapshot(),bond=data.me.streetBonds?.[p.id];
  const menu=$('rides');
  const info=document.createElement('div');
  info.className='strollInfo';
  info.textContent=(bond?bond.memory+' · 交情 '+bond.trust:'初次见面')+'\n'+p.reply+(p.recent?'\n近况 · '+p.recent:'');
  menu.prepend(info);
- menu.append(button('跟着走',()=>watchResident(identity(p.id))));
+ const follow=button('跟着走',()=>{
+  if(world63OwnerPlay){
+   if(!modal.open||!menu.contains(follow))return;
+   if(!currentRoutineReply?.()){
+    $('body').textContent='现在无法确认这位街坊还在身边，请重新交谈后再跟随。';return
+   }
+  }
+  watchResident(identity(p.id))
+ });
+ menu.append(follow);
  const nearby=Math.hypot(p.x-x,p.y-y)<155;
  if(!nearby){info.textContent+='\n走近后可以一起吃饭或聊天。';return}
  const add=(label,op,fields={})=>menu.append(button(label,async e=>{
@@ -2692,7 +2701,7 @@ function greet(p){
   const info=document.createElement('small');
   info.textContent=profileLine(avatar).replace(' 岁 · ',' 岁\n');
   title.prepend(portrait);title.append(info);
-  let greeting=p.greeting;
+  let greeting=p.greeting,currentRoutineReply;
   $('body').textContent=greeting;
   $('visit').hidden=true;$('visit').removeAttribute('href');
   const ask=document.createElement('button');
@@ -2701,7 +2710,7 @@ function greet(p){
   $('rides').replaceChildren(ask);
   if(world63OwnerPlay&&p.activity&&!p.witness){
    const scope=society?.visualReturnScope();
-   const reply=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&
+   const reply=currentRoutineReply=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&
     !society.sessionRejected()&&!car&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&!cycleRide&&!inDetention()
     ?nearbyRoutineReply(world,p,society.npcWorldTime(),companyList,changes(),{room:roomKey(),x,y}):null;
    if(reply()){
@@ -2723,7 +2732,7 @@ function greet(p){
   $('rides').append(button('自由动作',()=>daily.gestures(p)));
   if(p.activity&&society.live()){
    if(society.tradeSnapshot().me.streetBonds?.[p.id]?.trust>0&&!indoor())$('body').textContent='又见面了。要一起去'+p.destination+'吗？';
-   routineOptions(p);
+   routineOptions(p,currentRoutineReply);
   }
   if(!indoor()||p.id.startsWith("civic-"))social(p);
   if(book.flowers>0)$('rides').append(button('送花 ×'+book.flowers,e=>{

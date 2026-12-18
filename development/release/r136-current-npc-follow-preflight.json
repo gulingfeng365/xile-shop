@@ -1,0 +1,42 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "Only begin following a current NPC from an active original game conversation",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "scope": "development checkpoint; not packaged, deployed or officially operated",
+  "before": {
+    "resource": "/city2d.js",
+    "r136ExactWorkerAssetSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "anchors": "R136 exact bundle checked by maintainer at L2643–2652 and existing L2708 nearbyRoutineReply; re-check all five anchors on the actual current Worker and preserve unrelated edits before any release"
+  },
+  "edits": [
+    {
+      "old": "function routineOptions(p){",
+      "next": "function routineOptions(p,currentRoutineReply){"
+    },
+    {
+      "old": " menu.append(button('跟着走',()=>watchResident(identity(p.id))));",
+      "next": " const follow=button('跟着走',()=>{\n  if(world63OwnerPlay){\n   if(!modal.open||!menu.contains(follow))return;\n   if(!currentRoutineReply?.()){\n    $('body').textContent='现在无法确认这位街坊还在身边，请重新交谈后再跟随。';return\n   }\n  }\n  watchResident(identity(p.id))\n });\n menu.append(follow);"
+    },
+    {
+      "old": "  let greeting=p.greeting;\n  $('body').textContent=greeting;",
+      "next": "  let greeting=p.greeting,currentRoutineReply;\n  $('body').textContent=greeting;"
+    },
+    {
+      "old": "   const reply=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&",
+      "next": "   const reply=currentRoutineReply=()=>scope&&scope===society?.visualReturnScope()&&society.live()&&!document.hidden&&"
+    },
+    {
+      "old": "   routineOptions(p);",
+      "next": "   routineOptions(p,currentRoutineReply);"
+    }
+  ],
+  "behavior": "Reuses the same currently authorized NPC conversation reply and game-map visibility gate at the original Follow click. Missing scope, room/visibility, live state or current routine never starts a new follow from that dialog. Active follows, saved outings, routes and their original legal door checks are unchanged. No requests/writes, current whereabouts disclosures, or timers introduced.",
+  "preflight": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-follow-current-npc.test.mjs",
+    "baseline": "1/3; real game NPC ginkgo-0 changes from street to a built-in interior while its original dialog remains open; old UI starts a follow; old dialog also accepts a changed role",
+    "candidate": "3/3 with actual source/render click and national map/routine geometry; original active destination label, correct door only and zero game writes preserved"
+  },
+  "officialAcceptance": "Only normal approved QA account and its original Open World; interact with an existing nearby schedule NPC. Keep conversation open through natural entry to its normal built-in indoor location; click 跟着走; same dialog remains and asks to talk again. Reopen a conversation with a currently present NPC; successful original follow preserves its existing activity/destination and door requirements. Do not change or fast-forward formal player/world state.",
+  "rollback": "Reverse only the five independent map hunks (Git archived source reconstructs byte-for-byte); parent must verify actual artifact hashes and reverse asset on latest production before isolated deploy; prior signed build if rollback needed."
+}
