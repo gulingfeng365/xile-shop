@@ -98,6 +98,10 @@ function succeed(s,id,p,e,a,check){
  delete p.lastGameHit;
  delete p.railContacts;delete p.railJourney;delete p.railWarnings;delete p.letter;delete p.console;delete p.arcade;delete p.habits;delete p.habitAt;
  p.fitness=50;p.energy=70;p.health=100;delete p.effort;delete p.runSeconds;delete p.challenge;delete p.entry;delete p.nextContest;delete p.contests;
+ // Natural shield belongs to the new life. Preserve retained gear and its wear.
+ if(p.vitals&&typeof p.vitals==='object'&&Object.hasOwn(p.vitals,'natural')){
+  p.vitals={...p.vitals};delete p.vitals.natural;
+ }
  delete p.incident;
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';
  history(p,entry);return entry
