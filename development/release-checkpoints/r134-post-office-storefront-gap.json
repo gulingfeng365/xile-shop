@@ -1,0 +1,81 @@
+{
+  "scope": "R134 #29 development evidence only; unchanged street, storefront, game state and player accounts; no release",
+  "baseGit": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "publicScene": {
+    "start": {
+      "name": "石桥邮局外",
+      "point": [
+        7844099,
+        8347480
+      ]
+    },
+    "target": {
+      "name": "东湖花市",
+      "lotId": "plot-ginkgo-241",
+      "tile": {
+        "i": 9337,
+        "j": 11594,
+        "key": 120
+      },
+      "roomKey": "plot-ginkgo-241:1",
+      "unchangedPickBox": [
+        7843103,
+        8347634,
+        294,
+        223
+      ],
+      "existingSouthDoor": [
+        7843250,
+        8347880
+      ],
+      "surveyedEastDoor": [
+        7843412,
+        8347742
+      ],
+      "commonWalkwayStart": [
+        7843414.5,
+        8347694
+      ],
+      "sameWalkwayToSouthMetres": 15.472017796864426,
+      "sameWalkwayToEastMetres": 2.1041666666666665
+    }
+  },
+  "reproduction": {
+    "assets": [
+      "/city2d-region.js",
+      "/city2d-roam.js",
+      "/city2d-geometry.js",
+      "/city2d-streets.js",
+      "/city2d-journey-guide.js"
+    ],
+    "method": "CITY_NATIONAL=1; expand(region(simulate(0)),0); offline. Grid step 6 units, ±1600 from the posted start. Start snap [7844100,8347482]; every edge sampled at ≤1u with blocker('street', x,y,world,true), parking clearance and pedestrianRoadPlace. Allow unclassified ground and actual zebra; reject every classified unmarked road. 6u candidates can establish coverage/failure for this sample only, not universal impossibility.",
+    "connectedLatticePoints": 25279,
+    "nearestReachableToSurveyedEastDoor": [
+      7843578,
+      8347866
+    ],
+    "minimumRemainingMetres": 8.633349420834431,
+    "straightTransect": [
+      "unclassified clear ground",
+      "road",
+      "zebra",
+      "road",
+      "unclassified clear ground"
+    ],
+    "firstUnmarkedRoadSample": [
+      7843569.7,
+      8347859.8
+    ],
+    "zebraSample": [
+      7843561.4,
+      8347853.6
+    ],
+    "nextUnmarkedRoadSample": [
+      7843544.8,
+      8347841.2
+    ],
+    "ordinaryCollisionOnlyRouteMetres": 39.71102062926025,
+    "officialAcceptance": "Not run. Nearby route requires an actual continuous marked connection or a verified public origin on the same side. No suggestion to route through unmarked lanes."
+  }
+}
