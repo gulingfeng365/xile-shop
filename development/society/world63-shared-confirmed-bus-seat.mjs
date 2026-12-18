@@ -28,7 +28,7 @@ export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fence
    if(!actor.ok)return actor;
    const result=await operation(env.XILE_DB,actor,id);
    // For reads, the caller should not render a stale seat after world CAS changes.
-   if(operation===describe){
+   if(operation===describe||result.replay===true){
     const guard=await env.XILE_DB.prepare('SELECT version FROM society_world WHERE singleton=1 AND version=?')
      .bind(actor.expectedVersion).first();
     if(!guard)return fail('state-changed');
@@ -40,8 +40,13 @@ export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fence
  return {
   // The boarding ID is server-owned and the verifier is a private dependency,
   // not serialized capability or request body. A timetable reading is not it.
-  acceptVerifiedBoarding:run((db,actor,id)=>keepConfirmedApricotRide(db,actor,id,{route,
-   readVerifiedBoarding:()=>consumeApricotBoardObservation(actor,id,{observeBoarding,route,verifiedCurb})})),
+  acceptVerifiedBoarding:run((db,actor,input)=>{
+   // Private intent envelope; old server callers without one must still prove each retry.
+   const id=typeof input==='string'?input:input?.eventId,intent=typeof input==='string'?undefined:input?.intent;
+   if(typeof input!=='string'&&intent===undefined)return fail('not-admitted');
+   return keepConfirmedApricotRide(db,actor,id,{route,intent,
+    readVerifiedBoarding:()=>consumeApricotBoardObservation(actor,id,{observeBoarding,route,verifiedCurb})})
+  }),
   describe:run(describe),
   // Private progression hook, not callable by a browser endpoint or Cron here.
   advanceVerifiedTransit:run(async (db,actor)=>{
