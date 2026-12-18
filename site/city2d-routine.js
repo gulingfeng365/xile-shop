@@ -231,12 +231,14 @@ function protectedCommute(map,a,b,western=false){
 }
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
-export function routinePhase(p,now,delay=0){
+export function routinePhase(p,now,delay=0){return phaseAt(p,now,delay)}
+function phaseAt(p,now,delay,confirmedArrival=null){
  // Nine named residents used an eight-loop animation demo, in which they
  // bought dinner and returned home every three in-game hours. Country-wide
  // play follows the same authoritative day as all other residents instead.
  const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
- const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
+ const arrival=confirmedArrival??(cityCrew(p)?morningArrivals.get(p.index):null);
+ const start=arrival!=null?arrival/50-63-p.seed%13:
   dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
   p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
  const period=legacyOld?216:1728;
@@ -275,13 +277,16 @@ function insideStop(p,stop){
  return {x:market?104+place%5*110:108+place%7*99,y:market?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1}
 }
 export function locate(map,p,now,companies,changes={},forDialogue=false){
+ return locateRoutine(map,p,now,companies,changes,forDialogue);
+}
+function locateRoutine(map,p,now,companies,changes,forDialogue,confirmedArrival=null){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
  const addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
  const note=changes[p.id],delay=delayAt(note,now);
- const phase=routinePhase(p,now,delay),k=phase.index;
+ const phase=phaseAt(p,now,delay,confirmedArrival),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
  const stop=stage=>{
@@ -294,7 +299,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const moving=from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
  const activity=activityAt(p,k,n,inactive,cover,note,now);
  const west=cityCrew(p)?westernCorridor.get(p.index):null;
- const rostered=cityCrew(p)&&!inactive&&!cover&&n?.index===p.index;
+ const rostered=(cityCrew(p)||confirmedArrival!=null)&&!inactive&&!cover&&n?.index===p.index;
  if(rostered&&west&&Object.keys(west).some(key=>addressBook[key]?.room!==west[key]))return;
  const dinnerWalk=!!west||p.index===28;
  const homeWalk=p.index!==51;
@@ -348,6 +353,26 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+}
+// Isolated read-only preview. A supplied shift is not an authorization or
+// a persisted assignment. No official caller supplies a shift until the
+// business/team authority and a dated roster source are connected.
+export function previewFixedCrewMorningShift(map,actorId,now,companies,shift,changes={}){
+ if(!national||typeof actorId!=='string'||!Array.isArray(companies)||!Number.isFinite(now)||now<0||!shift)return null;
+ const p=identity(actorId),at=shift.arrivalSecond,date=Math.floor((now+28800000)/day);
+ if(p?.index==null||p.city!==0||shift.actorId!==p.id||shift.firm!==p.firm||shift.date!==date||
+    !Number.isSafeInteger(at)||at<7*3600||at>=9*3600)return null;
+ const f=companies[p.firm],n=f?.crew?.[p.slot];
+ if(!f?.open||f.sealed||n?.index!==p.index||n.id!==p.id||n.detained||n.resting)return null;
+ if(n.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000)return null;
+ const {home,office}=district(map,p.firm)[p.slot];
+ if(!home||!office||home.room===office.room||shift.home!==home.room||shift.office!==office.room)return null;
+ const west=westernCorridor.get(p.index);
+ if(west&&(west.home!==home.room||west.office!==office.room))return null;
+ if(!protectedCommute(map,home.at,office.at,!!west))return null;
+ const phase=phaseAt(p,now,delayAt(changes[p.id],now),at);
+ if(phase.index>1)return null; // no forced change to errands, events or other shifts
+ return locateRoutine(map,p,now,companies,changes,false,at)??null;
 }
 // Answer only the person currently close enough to hear the question. Use
 // the same fresh route sample as their visible daily movement. Do not turn
