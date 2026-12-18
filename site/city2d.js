@@ -1170,7 +1170,9 @@ function showLakeStatus(footing){
  if(!footing)shoreAssist=null;
  panel.hidden=!footing;
  if(!footing)return;
- const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+ const depthText=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+ // Shore assist is local movement. The lake has no official dispatch action.
+ const label=world63OwnerPlay&&footing.kind==='deep'?depthText+' · 游戏内求救暂未开放':depthText;
  const message=$('world63LakeStatus'),control=$('world63LakeAssist');
  if(message.textContent!==label)message.textContent=label;
  const action=shoreAssist?'取消辅助':'辅助回岸';
