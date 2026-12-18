@@ -5231,7 +5231,7 @@ function updateMetro2(){
  legacyRailClose.hidden=!legacy||!!(passage||cab||car||cycleRide||silverRide||coastRide||roadTrip||bridgeRide||inDetention());
  if(legacy&&!legacyRailClose.hidden){
   legacyRailClose.disabled=legacyRailBusy||!legacy.ready||society?.live()!==true;
-  const title=legacy.ready?'确认旧行程到达 '+legacy.to:'旧行程无法恢复在途位置 · 到原期限后可核对';
+  const title=legacy.ready?'确认旧行程：前往'+legacy.to+'站厅（不扣费）':'旧行程无法恢复在途位置 · 到原期限后可核对';
   if(legacyRailClose.textContent!==title)legacyRailClose.textContent=title
  }
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
