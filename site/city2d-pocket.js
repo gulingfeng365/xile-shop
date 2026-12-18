@@ -86,6 +86,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
+ let ordinaryLoanEpoch=0,ordinaryLoanPending=false;
  function notice(message){
   if(sheet.open){
    byId('kitNow').textContent=message;
@@ -345,6 +346,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   action.setAttribute('aria-label',(superWalkOn?'卸下':'装备')+'超级跑');
   action.setAttribute('aria-pressed',String(superWalkOn))
  }
+ function ordinaryLoanStatus(){make(equipment,'p','领用物品待核对。')}
+ function suspendOrdinaryLoanView(){
+  // Ordinary loan presentation only. The accepted holding and all permissions stay as they were.
+  ordinaryLoanEpoch++;ordinaryLoanPending=true;
+  if(dialog.open){equipment.replaceChildren();ordinaryLoanStatus()}
+ }
  function renderMapBag(){
   syncOwnerEquipment();
   const data=state();
@@ -368,7 +375,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    const text=industries[6].product+' × '+me.bag[6],row=Array.from(mapItems.children).find(li=>li.textContent===text);
    if(row)mapAction(row,'吃一整份',()=>runMapAction({type:'eat'}));
   }
-  if(q&&Number.isSafeInteger(q.firm)&&q.firm>=0&&counters[q.firm%12]){
+  if(ordinaryLoanPending)ordinaryLoanStatus();
+  else if(q&&Number.isSafeInteger(q.firm)&&q.firm>=0&&counters[q.firm%12]){
    const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));
    if(!q.tool)row.prepend(loanArt(q.firm%12));
    const action=make(equipment,'button',q.packed?'拿到手里':'收进背包');
@@ -536,7 +544,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    clearOfficial();
   });
   document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){clearNotebook();wornProtection.suspend(state())}
+   if(document.hidden){clearNotebook();wornProtection.suspend(state());suspendOrdinaryLoanView()}
    if(!dialog.open)return;
    if(document.hidden)clearOfficial();
    else {
@@ -544,7 +552,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
    }
   });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
+  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear();suspendOrdinaryLoanView()});
   window.addEventListener('pageshow',event=>{
    if(event.persisted&&dialog.open&&!document.hidden){
     wornProtection.suspend(state());
@@ -733,7 +741,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
+ const ordinaryLoanView={
+  stamp:()=>ordinaryLoanEpoch,
+  confirm:stamp=>{if(!document.hidden&&stamp===ordinaryLoanEpoch)ordinaryLoanPending=false}
+ };
+ return {paint,release,syncOwnerEquipment,ordinaryLoanView,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){

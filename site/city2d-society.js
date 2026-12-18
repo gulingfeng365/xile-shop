@@ -43,7 +43,7 @@ function strideWorldTime(serverNow,receivedAt,now,rate){
  return serverNow+Math.min(30_000,Math.max(0,now-receivedAt))*rate
 }
 
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,ordinaryLoanView){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -1014,6 +1014,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   let admissionReceived=false,effortClockAccepted=false;
   const issuedGearEpoch=ownerLease.epoch();
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
+  const issuedLoanView=world63OwnerPlay&&!command&&!document.hidden?ordinaryLoanView?.stamp():null;
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
@@ -1062,7 +1063,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
+   if(world63OwnerPlay&&!command){
+    officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null;
+    // A coalesced request can predate the visible document, so confirm its issue stamp, not its resolve time.
+    if(result.me&&typeof visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(visualReturnScope))ordinaryLoanView?.confirm(issuedLoanView)
+   }
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
