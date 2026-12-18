@@ -689,7 +689,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(key===notebookKey&&!notebook.current())clearNotebook();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
-  if(!ok){release();last=t;return}
+  if(!ok){
+   release();
+   // Drop only the old flute visual cue when this item can no longer be drawn.
+   if(key==='flute')celebrate=0;
+   last=t;return
+  }
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
   if(key==='rod'||key==='bouquet'){
