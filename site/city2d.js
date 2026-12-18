@@ -3004,6 +3004,7 @@ function frame(t){
   if(exterior()&&manual)passage.view(true);
   if(passage?.windowSide?.()&&manual)passage.window(0);
   if(passage?.windowSide?.()&&trainRide?.windowPose){
+   updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
    pad();last=t;
    if(t-lastTrainFrame>45){
     paintRailCabinWindow(t,trainRide.windowPose,passage.windowSide());lastTrainFrame=t
@@ -3011,6 +3012,7 @@ function frame(t){
    queueMainFrame();return
   }
   if(exterior()){
+   updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
    pad();
    last=t;
    if(t-lastTrainFrame>45){

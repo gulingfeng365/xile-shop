@@ -1,0 +1,64 @@
+{
+  "type": "r134-rail-camera-vitals-readonly-checkpoint",
+  "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "verifiedFormalAnchors": {
+    "release": "R134",
+    "asset": "/city2d.js",
+    "knownBeforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+    "exactBranchLines": [
+      3055,
+      3066
+    ],
+    "formalCssSha256": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+    "note": "Root verified the exact published early-return branches and that the life/shield HUD is not hidden by a matching rail-specific style. No full published bundle was repacked here."
+  },
+  "hunks": [
+    {
+      "before": "  if(passage?.windowSide?.()&&trainRide?.windowPose){\n   pad();last=t;",
+      "after": "  if(passage?.windowSide?.()&&trainRide?.windowPose){\n   updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);\n   pad();last=t;"
+    },
+    {
+      "before": "  if(exterior()){\n   pad();\n   last=t;",
+      "after": "  if(exterior()){\n   updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);\n   pad();\n   last=t;"
+    }
+  ],
+  "tests": {
+    "command": "node --test development/society/world63-rail-camera-vitals.test.mjs",
+    "baseline": {
+      "pass": 1,
+      "fail": 2,
+      "passed": [
+        "the existing role-change gate prevents both rail paths from presenting a different read"
+      ],
+      "failed": [
+        [
+          "a same-character zero shield snapshot appears from the cabin window even when no scenery frame is due",
+          "value {\"actual\":{\"health\":\"89/100\",\"shield\":\"26/30\"},\"expected\":{\"health\":\"89/100\",\"shield\":\"0/30\"}}"
+        ],
+        [
+          "the exterior camera keeps both confirmed values and ordinary visual position restoration",
+          "value {\"actual\":{\"health\":\"89/100\",\"shield\":\"26/30\"},\"expected\":{\"health\":\"83/100\",\"shield\":\"0/30\"}}"
+        ]
+      ]
+    },
+    "candidate": {
+      "pass": 3,
+      "fail": 0,
+      "passed": [
+        "a same-character zero shield snapshot appears from the cabin window even when no scenery frame is due",
+        "the exterior camera keeps both confirmed values and ordinary visual position restoration",
+        "the existing role-change gate prevents both rail paths from presenting a different read"
+      ],
+      "failed": []
+    },
+    "reversibleOnGit": true,
+    "noExtraDomWriteOnSameValues": true,
+    "unchangedIdentityGate": true,
+    "unchangedVisualPositionScope": true
+  },
+  "scope": [
+    "Invoke only the existing authoritative sceneCondition-to-HUD renderer in the two admitted rail camera frames, before the existing early return. Do not move armory, pointer, action, scenery, position, clock, scheduling, navigation, inventory, health, shield, or backend code.",
+    "The renderer is already idempotent on the same scene and equal values. Application of an already accepted snapshot is not a new read or update to the character. Formal integration with any other pending HUD or rail clock branch needs a fresh compatibility check before release.",
+    "Uses fake old-character read snapshots and inert camera callbacks. No browser, real character, published change, or game state transaction was used."
+  ]
+}
