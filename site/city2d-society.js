@@ -657,7 +657,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
-   marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
+   marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand,formalCurrency:world63OwnerPlay});
    const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
    if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);

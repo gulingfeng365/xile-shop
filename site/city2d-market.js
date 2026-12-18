@@ -38,7 +38,7 @@ export function cartAgent(offer){
   greeting:'我和'+name+'一家，轮流到街上来卖'+item+'。一份 '+price+' 元。',
   reply:offer.story||'菜市场在这条街的西头。今天我在外面看摊。'}
 }
-export function marketCard({city,data,button,card,el,dialog,travel,counter,selected}){
+export function marketCard({city,data,button,card,el,dialog,travel,counter,selected,formalCurrency=false}){
  const q=address(city,10);
  const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');
  button(r,'去菜市场',()=>{dialog.close();travel({...q,name:towns[city]+'菜市场'})});
@@ -89,7 +89,7 @@ export function marketCard({city,data,button,card,el,dialog,travel,counter,selec
  const offers=data.bazaars?.[city]||[];
  for(const offer of offers.slice().sort((a,b)=>Number(b.index===selected)-Number(a.index===selected))){
   const {index,name,item,price,label,available,story}=offer;
-  const line=card((index===selected?'面前 · ':'')+name+' · '+label+'摊',item+' · '+price+' 元 / 份 · '+(available?'可购':'休摊')+' · 交情 '+(rel[city*4+index]||0));
+  const line=card((index===selected?'面前 · ':'')+name+' · '+label+'摊',item+' · '+price+(formalCurrency?' 联邦币':' 元')+' / 份 · '+(available?'可购':'休摊')+' · 交情 '+(rel[city*4+index]||0));
   if(story)el(line,'small',story);
   const place={city,index};
   const send=(op,label)=>button(line,label,()=>counter(op,{...place,price,item},'produce'),data.paused||!available);
