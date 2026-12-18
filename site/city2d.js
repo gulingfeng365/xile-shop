@@ -2732,8 +2732,12 @@ function greet(p){
   modal.showModal()
 }
 // A long press disambiguates overlapping roofs without flattening the skyline.
-let parcelPress,pickingDestination=false,mapPickSearch=null;
+let parcelPress,pickingDestination=false,mapPickSearch=null,mapPickPress=null;
+document.addEventListener('pointerdown',e=>{
+ if(pickingDestination&&e.target!==canvas)mapPickPress=null
+},true);
 canvas.addEventListener('pointerdown',e=>{
+ if(pickingDestination)mapPickPress=e.isPrimary&&e.button===0?e.pointerId:null;
  if(silverRide||coastRide)return;
  parcelPress=!pickingDestination&&e.isPrimary&&e.button===0&&!indoor()&&!car&&!cab&&!paused()?
   {x:e.clientX,y:e.clientY,id:e.pointerId,start:e.timeStamp}:null
@@ -2741,7 +2745,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
  if(parcelPress&&Math.hypot(e.clientX-parcelPress.x,e.clientY-parcelPress.y)>9)parcelPress=null
 });
-canvas.addEventListener('pointercancel',()=>{parcelPress=null});
+canvas.addEventListener('pointercancel',e=>{parcelPress=null;if(mapPickPress===e.pointerId)mapPickPress=null});
 canvas.addEventListener('contextmenu',e=>{if(parcelPress)e.preventDefault()});
 canvas.addEventListener('pointerup',e=>{
  const press=parcelPress;
@@ -2768,6 +2772,10 @@ canvas.onclick=e=>{
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   if(pickingDestination){
+   // Closing Finder can expose the map while an old touch is still held.
+   // A map choice must start on this canvas after the picker was armed.
+   const pressed=mapPickPress;mapPickPress=null;
+   if(pressed===null||(e.pointerId>0&&e.pointerId!==pressed))return;
    if(!canPlanAtFeet())return;
    const tile=world.at(a,b);
    if(!tile){tell('这个点不在可导航地图上，请换一个地点。');return}
@@ -5587,7 +5595,7 @@ if(world63OwnerPlay){
  const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
   mapPickSearch={term:$('findMapDestination')?.value??'',control:mode==='ground'?'findMapGround':'findMapMarker'};
-  finder.close();pickingDestination=mode;
+  finder.close();mapPickPress=null;pickingDestination=mode;
   tell((mode==='ground'?'请点可走的地面，屋顶不会拦截点选。':'请点地图上的建筑或路面选作目的地。')+'再点「找地点」或按 Esc 可取消。');
   canvas.focus({preventScroll:true});
  };
@@ -5681,7 +5689,7 @@ if(national){
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
 function openDestinationFinder(shortcut=null){
-  const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;
+  const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;mapPickPress=null;
   pickingDestination=false;
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national)$('motorwayMode').checked=false;
