@@ -1085,13 +1085,14 @@ function openStreetInspection(v){
   v.waiting?'这辆车正在减速或等候。':'这辆车正在沿当前车道行驶。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
  if(world63OwnerPlay&&v.bus){
-  const services=silverService.services();
+  // A visible vehicle is not evidence that a nearby service belongs to it.
+  const services=typeof v.route==='string'&&v.route
+   ?silverService.services().filter(leg=>leg.line.route===v.route):[];
   const choices=services.map(leg=>{
    const station=transportStops.get(leg.from),point=transitPlatformPoint(station,'公交');
    return point&&walkable(point.x,point.y)&&{leg,station,point,range:Math.hypot(x-point.x,y-point.y)};
   }).filter(Boolean);
-  const route=choices.filter(q=>q.leg.line.route===v.route||q.leg.line.name===v.line);
-  const best=(route.length?route:choices).sort((a,b)=>a.range-b.range)[0];
+  const best=choices.sort((a,b)=>a.range-b.range)[0];
   const here=best&&arrivedAtTransitPlatform(best.station,'公交');
   $('body').textContent=pausedWorld?'世界时钟暂停，暂不能上车。':
    here?'已到'+best.leg.from+'站。等这条线的实车停稳开门，地图上才会显示上车按钮。':
