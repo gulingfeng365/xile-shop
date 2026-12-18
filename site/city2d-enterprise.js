@@ -83,7 +83,9 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.price<licence.price+8)add('提价至 '+(shop.price+2)+' 元','price',shop.price+2);
     add('追加 60 元','deposit');
     if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
-    text.push(...shop.journal.slice(0,3))
+    if(shop.journal.length){
+     text.push('最近经营动态（最多 6 条，非完整账本）',...shop.journal.slice(0,6))
+    }
    }
   }
   add('刷新账目');body.textContent=text.filter(Boolean).join('\n')
