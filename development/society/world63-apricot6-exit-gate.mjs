@@ -90,7 +90,8 @@ async function verifyApricot6Exit(db,actor,{freePilotApproved=false,topologyVers
   publicState:{ok:true,state:'door-open',route:row.route_key,vehicleId:row.vehicle_id,
    boardedCycle:row.cycle,arrivalCycle:bus.cycle,stop:row.to_stop},
   fence:{...expected,fromStop:row.from_stop,arrivalMotionMs:row.arrival_motion_ms,
-   frameRevision:frame.frameRevision, x:point.x,y:point.y}};
+   frameRevision:frame.frameRevision,controlRevision:frame.controlRevision,
+   blockerRevision:frame.blockerRevision,x:point.x,y:point.y}};
 }
 
 // Never disclose the landing location, receipt key, or a movement capability
@@ -109,15 +110,26 @@ export async function closeApricot6SeatAtArrival(db,actor,options){
  const verified=await verifyApricot6Exit(db,actor,options);
  if(!verified.ok)return verified;
  const f=verified.fence;
- if(!natural(f.frameRevision))return bad('exit-authority-unavailable');
+ const handoff=options?.requireMotionHandoff===true;
+ if(!natural(f.frameRevision)||handoff&&(!natural(f.controlRevision)||!natural(f.blockerRevision)||
+    f.frameRevision>=Number.MAX_SAFE_INTEGER||f.controlRevision>=Number.MAX_SAFE_INTEGER))
+  return bad('exit-authority-unavailable');
  try{
   const committed=await db.prepare(`UPDATE world63_apricot6_exit_motion
-   SET locomotion='street-foot',landing_x=?15,landing_y=?16,exit_commit_id=?6
+   SET locomotion='street-foot',landing_x=?15,landing_y=?16,exit_commit_id=?6${handoff?
+    ',control_exit_id=?6,observed_control_revision=?19,observed_blocker_revision=?20':''}
    WHERE uid=?1 AND cid=?2 AND generation=?3 AND world_epoch=?4 AND topology_version=?5
     AND seat_id=?6 AND vehicle_id=?7 AND boarded_cycle=?8 AND arrival_cycle=?9 AND stop=?10
     AND clock_revision=?11 AND motion_ms=?12 AND world_ms=?13 AND frame_revision=?14
     AND locomotion='seated' AND exit_commit_id IS NULL
-    AND (SELECT foreign_keys FROM pragma_foreign_keys)=1
+    AND (SELECT foreign_keys FROM pragma_foreign_keys)=1${handoff?`
+    AND EXISTS(
+     SELECT 1 FROM world63_apricot6_motion_control c
+     WHERE c.uid=?1 AND c.cid=?2 AND c.generation=?3 AND c.world_epoch=?4 AND c.topology_version=?5
+      AND c.locomotion='bus-seat' AND c.receipt_id=?6 AND c.clock_revision=?11
+      AND c.motion_ms=?12 AND c.world_ms=?13 AND c.frame_revision=?14
+      AND c.control_revision=?19 AND c.blocker_revision=?20
+    )`:''}
     AND EXISTS(
       SELECT 1 FROM world63_apricot6_active_seats s
       JOIN world63_apricot6_boarding_receipts r ON r.receipt_id=s.receipt_id
@@ -144,7 +156,7 @@ export async function closeApricot6SeatAtArrival(db,actor,options){
          ORDER BY version DESC LIMIT 1)=?4
     )`).bind(f.uid,f.cid,f.generation,f.worldEpoch,f.topologyVersion,f.receiptId,f.vehicleId,
     f.boardedCycle,f.arrivalCycle,f.stop,f.clockRevision,f.motionMs,f.worldMs,f.frameRevision,
-    f.x,f.y,f.fromStop,f.arrivalMotionMs).run();
+    f.x,f.y,f.fromStop,f.arrivalMotionMs,...(handoff?[f.controlRevision,f.blockerRevision]:[])).run();
   if((committed?.meta?.changes??committed?.changes)!==1)return bad('stale-exit-or-seat');
  }catch{return bad('exit-write-unavailable')}
  return {...verified.publicState,state:'seat-closed'};
