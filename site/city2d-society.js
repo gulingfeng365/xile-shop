@@ -901,7 +901,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(!employer.sites)return visit(employer.city,employer.sector);
      dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})
     });
-    if(!work){action(box,'接班','start');action(box,'离职','quit')}
+    if(!work){
+     const unavailable=employer.open===false||(Number.isInteger(employer.sealed)&&employer.sealed>0);
+     if(unavailable)el(box,'p','单位已停业，暂不能接班。');
+     action(box,'接班','start',{},unavailable);action(box,'离职','quit')
+    }
     else{
      el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
      if(!work.done&&!work.event){
