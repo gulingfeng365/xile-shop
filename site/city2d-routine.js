@@ -333,13 +333,16 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(note?.until>now)pos.step=0;
  const waiting=verified&&pos.room===from.room&&pos.step===0&&(!trip||commuteRatio<0);
  const end=cover?addressBook.office:waiting?from:to;
+ // Rendering only: don't pick an evening hobby outdoors, or over rest.
+ const homeEvening=national&&k===7&&!moving&&pos.room===addressBook.home.room?
+  ((n?.energy??75)<30||n?.plan?.visit==='clinic'?-1:1):0;
  const speech=forDialogue?{
   delayed:note?.until>now,
   actuallyWalking:pos.room==='street'&&(cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
   publicShop:end===addressBook.shop,
   workplace:end===addressBook.office
  }:null;
- return {...p,...pos,...(speech&&{speech}),recent:n?.recent,activity:waiting&&(!note||note.until<=now)?'准备出门':activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
+ return {...p,...pos,...(speech&&{speech}),recent:n?.recent,activity:waiting&&(!note||note.until<=now)?'准备出门':activity,hobby:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5,homeEvening),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
