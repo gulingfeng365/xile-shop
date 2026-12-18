@@ -408,13 +408,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,noMotion){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());else noMotion?.();return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -427,7 +427,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   if(clockReady())update?.(clock())
+   if(clockReady())update?.(clock());else noMotion?.()
   }
   frame=requestAnimationFrame(tick)
  }
@@ -715,7 +715,21 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   };
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
-  if(!railRide)note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
+  const routeCaption=leg.from+' → '+leg.to,remainingCaption=routeCaption+'　还剩 '+trip.length+' 站';
+  const routeLabel=!railRide?note(remainingCaption):null;
+  const metroStaleLabel=routeCaption+'　运行位置待同步';
+  function showMetroClockGap(){
+   if(!metroRide||!routeLabel)return;
+   const me=railRecord?.(),current=me?.metro2Journey,confirmed=me?.metro2History;
+   const sameRide=current?.id===metroRide.id&&current.from===leg.from&&current.to===leg.to&&
+    current.depart===metroRide.depart&&current.until===metroRide.until&&
+    current.generation===metroRide.generation&&current.generation===(me?.generation??0);
+   const hasArrival=confirmed?.id===metroRide.id&&confirmed.to===leg.to;
+   if(sameRide&&!hasArrival){
+    if(routeLabel.textContent===remainingCaption)routeLabel.textContent=metroStaleLabel;
+    if(heading.textContent==='车门即将关闭 · '+line.name)heading.textContent=line.mode+' · '+line.name;
+   }else if(routeLabel.textContent===metroStaleLabel)routeLabel.textContent=routeCaption;
+  }
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
   if(railRide)progress.setAttribute('aria-label','到下一站的行程进度');
   // Boarding replaces the modal planner with a non-modal journey card.
@@ -975,7 +989,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   draw(line.mode,line.color,null,t=>{
    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
-   if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
+   if(metroRide){
+    heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
+    if(routeLabel.textContent===metroStaleLabel)routeLabel.textContent=remainingCaption;
+   }
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
