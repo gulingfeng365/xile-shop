@@ -238,6 +238,15 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   closeForm.before(header);header.append(heading,closeForm);
  }
  const list=dialog.querySelector('section'),snap=byId('photo');
+ let openedBagScope=null;
+ const knownBagScope=scope=>typeof scope==='string'&&scope.length===64&&/^[a-f0-9]+$/.test(scope);
+ function closeMismatchedOfficialBag(currentScope){
+  // This call is allowed before the map has a usable position. Do not
+  // sync, reload or touch the held item here; close only the old dialog.
+  if(!official||!dialog.open||openedBagScope===null||!knownBagScope(currentScope)||currentScope===openedBagScope)return false;
+  dialog.close();
+  return true
+ }
  const notebookKey='owned-notebook';
  const notebookEligible=()=>{
   const person=state()?.me;
@@ -292,7 +301,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   if(!official||!ownerGear||!dialog.open)return;
   ownerCollection?.reconcile();
-  wornProtection.update(state(),document.hidden?null:officialIdentity());
+  const displayedScope=document.hidden?null:officialIdentity();
+  if(openedBagScope===null&&knownBagScope(displayedScope))openedBagScope=displayedScope;
+  wornProtection.update(state(),displayedScope);
   const superWalkOn=ownerSuperWalkIntended();
   const allowed=ownerSuperWalkAllowed();
   if(!allowed){
@@ -527,6 +538,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    ownerCollection.clear();wornProtection.clear();
   }
   dialog.addEventListener('close',()=>{
+   if(!dialog.open)openedBagScope=null;
    if(key!==notebookKey)notebook.reset();
    clearOfficial();
   });
@@ -551,7 +563,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  open.onclick=()=>{
   clear();
   if(official){
-   if(!dialog.open)dialog.showModal();
+   if(!dialog.open){
+    const scope=officialIdentity();
+    openedBagScope=knownBagScope(scope)?scope:null;
+    dialog.showModal()
+   }
    renderMapBag();refreshShelf();void refreshOwnerEquipment();return
   }
   supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
@@ -728,7 +744,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
+ return {paint,release,syncOwnerEquipment,closeMismatchedOfficialBag,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){
