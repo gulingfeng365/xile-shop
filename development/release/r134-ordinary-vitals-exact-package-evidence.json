@@ -1,0 +1,29 @@
+{
+  "kind": "exact-production-base-preflight-only",
+  "source": "696dbc54e8687f1e9facb69ae920969194ff0bc1",
+  "worker": "xile-world63-official",
+  "observedDeployment": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+  "baseVersion": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+  "baseWorkerSHA256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "candidateWorkerSHA256": "cec4e8735c49de81a6dba36a823ea260e19a3e51d329f20c632393d30d4e84e4",
+  "encoding": "gzip level9 mtime0",
+  "exactHunks": 13,
+  "reversible": true,
+  "changedAssetSHA256": {
+    "/city2d.js": "75c60d27dd722f118828a6bd2461b96aac3fae883a850fd042f63db70f6a7cbb",
+    "/city2d-society.js": "04629501d919e1b99d5029ca9e33003967f444e42d0a16247764e2cc66674e60",
+    "/open-world.html": "3700c699e8969f95d9a9e32e3f77f49ba2f1d82bc3b58c5703d82a87c2beabd3",
+    "/city2d-vitals-resume.js": "20c6326dba0c6de2f09bf76e37d8cdd7c26d7a3309286b3bd4b633f5dbae8be3"
+  },
+  "test": [
+    "Node parse exact Worker and all affected JS",
+    "Full byte-identical inverse to deployed base"
+  ],
+  "notClaimed": [
+    "release or prod preview",
+    "Android",
+    "BFCache/foreground actual official acceptance",
+    "new backend route or writes"
+  ],
+  "gate": "Do not relax private/no-store to obtain BFCache. Foreground and BFCache are separate scenarios. Check shared queue and primary browser test access before deploy."
+}
