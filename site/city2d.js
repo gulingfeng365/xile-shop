@@ -1131,13 +1131,25 @@ function carContactAt(a,b,angle,prior=bodyYaw){
  roadContactEpisodes.observe(from,roadWalkers);
  return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
 }
+// Contact presentation only: brief edge jitter does not create a second
+// cue for the same identified pedestrian. The solver keeps all contacts.
+const recentPedestrianContact=new Map();
+function allowPedestrianContactCue(body,now){
+ if(body.kind!=='pedestrian'||body.id==null)return true;
+ const prior=recentPedestrianContact.get(body.id);
+ recentPedestrianContact.delete(body.id);
+ recentPedestrianContact.set(body.id,now);
+ if(recentPedestrianContact.size>64)recentPedestrianContact.delete(recentPedestrianContact.keys().next().value);
+ return prior===undefined||now-prior>=220
+}
 function stopOnVehicleContact(body){
  const now=performance.now();
  const speed=throttle;
  throttle=0;yawRate=0;
  brakeUntil=Math.max(brakeUntil,now+420);
  const fresh=roadContactEpisodes.enter(body);
- if(fresh===true||fresh===null&&now>=contactUntil){
+ const cue=allowPedestrianContactCue(body,now);
+ if(cue&&(fresh===true||fresh===null&&now>=contactUntil)){
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
   tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
@@ -4080,7 +4092,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=style;
-  drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();if(car!==on){roadContactEpisodes.reset();recentPedestrianContact.clear()}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
 }
