@@ -497,6 +497,11 @@ body.errand #routeCard{display:none}
 .railJourneyNumber,.railJourneyRemaining{flex:none;white-space:nowrap}
 .railJourneyNumber{font-weight:750}
 .railJourneyRemaining{font-size:12px;color:#4c6658}
+@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ .railJourneyRemaining[data-rail-arrival-pending="true"]{
+  flex:0 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15
+ }
+}
 .railJourneyNext{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #trainHud button{
  padding:6px 8px;min-width:44px;min-height:44px;margin:0;
