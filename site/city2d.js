@@ -5411,6 +5411,18 @@ function destinationShortcut(id){
 // Use the same doors and physical stop projections used by the map.
 const destinationAreas=[...wards,...villages];
 const destinationTile=(i,j)=>world.at(i*width,originY(j));
+function finderDestinationPoint(tile,id){
+ const point=tile?.stops[id];
+ // This published hospital marker lies inside the wall. Use only a verified
+ // standing point that can still interact with this exact public door.
+ if(id!=='district-0-4'||!point)return point;
+ if(!tile.lots?.some(lot=>lot.plotId===id&&lot.use==='healthcare'))return null;
+ const door=rentalDoorAccess(tile,id,(u,v)=>walkable(u,v,0),
+  (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),point);
+ // Ordinary walking can stop within 16u of its goal; keep it inside the
+ // interaction range of this registered door, not on a generic far marker.
+ return door&&Math.hypot(door.point[0]-point[0],door.point[1]-point[1])<13?door.point:null
+}
 function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
@@ -5418,7 +5430,7 @@ function tileDestinationEntries(tile){
  return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
   .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
-   point:()=>destinationTile(i,j)?.stops[key]}));
+   point:()=>finderDestinationPoint(destinationTile(i,j),key)}));
 }
 function destinationEntries(){
  const rows=[];
@@ -5427,7 +5439,7 @@ function destinationEntries(){
    name:q.name,near:[q.i*width+420,originY(q.j)+360],detail,aliases,city:q.city,
    point:()=>{
     const tile=destinationTile(q.i,q.j);
-    return tile?.stops[q.id??(tile.key?'stop'+tile.key:'bus')];
+    return finderDestinationPoint(tile,q.id??(tile?.key?'stop'+tile.key:'bus'));
    }});
  };
  const door=(id,name,near,detail,aliases=[])=>{
