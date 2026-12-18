@@ -480,7 +480,9 @@ let yaw=0,railYawOffset=0,faces=[];
 const flatTrainCabin=()=>indoor()&&!!canvas.dataset.cabin&&!!passage?.cabinYaw;
 const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
-if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('inventory'));
+if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('inventory'),{
+ action:$('everyday'),dialog:modal,media:matchMedia('(pointer:coarse) and (orientation:portrait) and (max-width:680px)')
+});
 function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  if(!world||!play||!dashboard||!reverse)return null;
  const toggle=doc.createElement('button'),readout=doc.createElement('output');

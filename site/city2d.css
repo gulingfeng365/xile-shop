@@ -810,7 +810,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] #tools button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
  body[data-world63-owner-play] #tools #mapToolsToggle{display:block}
  body[data-world63-owner-play] #tools #mapToolsToggle[aria-expanded=true]{background:#e8efdc;color:#244737}
- body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket{
+ body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools :is(#pocket,#everyday){
   display:none
  }
  /* Avoid an empty tool toggle indoors if the pocket is not available. */

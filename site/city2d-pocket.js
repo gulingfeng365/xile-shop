@@ -895,7 +895,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
 }
 
 // Only disclosure and UI focus. Never cancel a walk, board, pause or refocus the map.
-export function installCompactMapTools(view,tools,toggle,inventory){
+export function installCompactMapTools(view,tools,toggle,inventory,{action,dialog,media}={}){
  if(!view||!tools||!toggle)return;
  const doc=view.ownerDocument,expanded=()=>view.hasAttribute('data-map-tools-open');
  let hiddenOpener=null;
@@ -903,22 +903,49 @@ export function installCompactMapTools(view,tools,toggle,inventory){
   view.toggleAttribute('data-map-tools-open',open);
   toggle.setAttribute('aria-expanded',String(open));
  };
+ const home=action?.parentElement,next=action?.nextSibling,frame=action&&view.closest('.frame');
+ if(action&&home&&frame&&media){
+  const sync=()=>{
+   const tuck=media.matches&&frame.hasAttribute('data-map-presentation')&&
+    !view.matches('.eye-level,.riding,.flying')&&!tools.matches('.inside,[hidden]')&&!action.hidden;
+   if(tuck===(action.parentElement===tools))return;
+   const heldFocus=doc.activeElement===action;
+   if(tuck)toggle.before(action);
+   else home.insertBefore(action,next);
+   toggle.setAttribute('aria-controls',tuck?'pocket everyday':'pocket');
+   if(heldFocus&&!doc.querySelector('dialog:modal')){
+    const target=tuck&&!expanded()?toggle:action;
+    if(target.getClientRects().length)target.focus({preventScroll:true});
+   }
+  };
+  const watch=new MutationObserver(sync);
+  watch.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
+  watch.observe(view,{attributes:true,attributeFilter:['class']});
+  watch.observe(tools,{attributes:true,attributeFilter:['class','hidden']});
+  watch.observe(action,{attributes:true,attributeFilter:['hidden']});
+  media.addEventListener('change',sync);sync();
+ }
  toggle.addEventListener('click',()=>set(!expanded()));
  tools.addEventListener('click',e=>{
   const tapped=e.target.closest?.('button');
   if(!expanded()||!tapped||tapped===toggle)return;
-  // The target click opens inventory before this bubble listener collapses
-  // the tray. The native dialog cannot return focus to a hidden pocket button.
-  if(tapped.id==='pocket'&&inventory?.open)hiddenOpener=tapped;
-  set(false)
+  // Keep focus return for a drawer whose actual opener is now collapsed.
+  const opened=tapped.id==='pocket'?inventory:tapped===action?dialog:null;
+  if(opened?.open)hiddenOpener={opener:tapped,opened};
+  set(false);
+  if(tapped===action&&!opened?.open&&doc.activeElement===action&&toggle.getClientRects().length)toggle.focus({preventScroll:true});
  });
- inventory?.addEventListener('close',()=>{
-  const opener=hiddenOpener;
+ const returnDrawerFocus=opened=>{
+  if(hiddenOpener?.opened!==opened)return;
+  const opener=hiddenOpener.opener;
   hiddenOpener=null;
-  if(!opener||expanded()||doc.hidden||doc.querySelector('dialog:modal')||!toggle.getClientRects().length)return;
+  if(expanded()||doc.hidden||doc.querySelector('dialog:modal')||!toggle.getClientRects().length)return;
+  if(opener===action&&action.parentElement!==tools)return;
   const at=doc.activeElement;
-  if(!at||at===doc.body||at===opener||inventory.contains(at))toggle.focus({preventScroll:true})
- });
+  if(!at||at===doc.body||at===opener||opened.contains(at))toggle.focus({preventScroll:true})
+ };
+ inventory?.addEventListener('close',()=>returnDrawerFocus(inventory));
+ dialog?.addEventListener('close',()=>returnDrawerFocus(dialog));
  doc.addEventListener('pointerdown',e=>{
   if(expanded()&&!tools.contains(e.target))set(false)
  },true);
