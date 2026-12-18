@@ -53,7 +53,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  function show(data,notice=''){
   if(!data)return;
   const shop=data.enterprises?.[id];
-  const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
+  const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 联邦币'];
   title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
   actions.replaceChildren();
   function add(label,op,price){
@@ -67,22 +67,22 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   }
   if(!shop){
    text.push('本址公开招募经营者。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
-   add('登记经营 · 注资 '+openingCapital+' 元','register')
+   add('登记经营 · 注资 '+openingCapital+' 联邦币','register')
   }else{
    text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
-   if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 联邦币','buy',shop.price);
    if(shop.mine){
-    text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
+    text.push('企业余额 '+shop.cash+' 联邦币 · 累计成交 '+shop.sales+' 次');
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;
     if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
-    else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
+    else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 联邦币','order');
     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
-    if(shop.price>licence.price-8)add('降价至 '+(shop.price-2)+' 元','price',shop.price-2);
-    if(shop.price<licence.price+8)add('提价至 '+(shop.price+2)+' 元','price',shop.price+2);
-    add('追加 60 元','deposit');
-    if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
+    if(shop.price>licence.price-8)add('降价至 '+(shop.price-2)+' 联邦币','price',shop.price-2);
+    if(shop.price<licence.price+8)add('提价至 '+(shop.price+2)+' 联邦币','price',shop.price+2);
+    add('追加 60 联邦币','deposit');
+    if(shop.cash>=orderCost+30)add('取回 30 联邦币','withdraw');
     text.push(...shop.journal.slice(0,3))
    }
   }
