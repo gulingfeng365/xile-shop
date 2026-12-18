@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,busFinderDirectionLabel,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -5539,7 +5539,10 @@ function installDestinationSearch(){
   if(focused)(restore??input).focus({preventScroll:true})
  }
  function renderMatches(term,searching){
-  matched=searchDestinations([...catalogue,...generated.values()],term,[x,y]);
+  matched=searchDestinations([...catalogue,...generated.values()],term,[x,y]).map(entry=>{
+   const direction=busFinderDirectionLabel(entry,term);
+   return direction?{...entry,detail:[entry.detail,direction].filter(Boolean).join(' · ')}:entry
+  });
   count.textContent=matched.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
