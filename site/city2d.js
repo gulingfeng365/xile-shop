@@ -382,6 +382,7 @@ function destinations(){
   $('bearing').hidden=indoor()||!waypoint;
   $('thumb').classList.toggle('inside',indoor());
   $('tools').hidden=inDetention();$('tools').classList.toggle('inside',indoor());$('task').hidden=indoor()||!job;
+  $('tools').toggleAttribute('data-indoor-finder',canLookupFromRoom());
   $('places').replaceChildren();buttons.clear();
   // Outside map locations are available through Find a Place and direct
   // map taps. Keep room shortcuts and special nearby activities here.
@@ -5335,7 +5336,21 @@ function updateCoastRide(){
  }
 }
 
+function indoorFinderReadOnly(){
+ const finder=$('travel');
+ return world63OwnerPlay&&(indoor()||finder.open&&finder.hasAttribute('data-finder-lookup-only'));
+}
+function canLookupFromRoom(){
+ return world63OwnerPlay&&indoor()&&!inMetro()&&!inDetention()&&
+  (inStore()||!!world?.venues.has(here()))&&!!finderReadOrigin(true,null,street[here()]);
+}
+function blockIndoorFinderRoute(){
+ if(!indoorFinderReadOnly())return false;
+ $('tripIntro').textContent='室内只查地点。走到街上后，再开始导航。';
+ return true;
+}
 function selectFormalDestination(name,point){
+ if(blockIndoorFinderRoute())return;
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
  }
@@ -5498,6 +5513,7 @@ function installDestinationSearch(){
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
  const select=entry=>{
+  if(blockIndoorFinderRoute())return;
   const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
@@ -5544,6 +5560,7 @@ function installDestinationSearch(){
     if(current)select(current)
    }),about=document.createElement('small');
    item.dataset.destination=entry.key;about.textContent=entry.detail;item.append(about);list.append(item);
+   if(indoorFinderReadOnly())item.setAttribute('aria-disabled','true');
    if(entry.key===focused)restore=item
   }
   if(focused)(restore??input).focus({preventScroll:true})
@@ -5551,7 +5568,7 @@ function installDestinationSearch(){
  function renderMatches(term,searching){
   const at=finderWorldPoint();
   matched=searchDestinations([...catalogue,...generated.values()],term,at);
-  count.textContent=matched.length?'选择地点查看路线'+(searching&&at?' · 继续核对附近地点':''):
+  count.textContent=matched.length?(indoorFinderReadOnly()?'室内可查看搜索结果':'选择地点查看路线')+(searching&&at?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
    searching?(at?'正在核对附近街区已有地点…':'正在按名称核对已登记地点…'):
@@ -5602,6 +5619,13 @@ const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
  $('trip').textContent='找地点';
  const finder=$('travel');
+ // These are lookup results indoors, including links to legacy local actions
+ // whose handlers can clear a route before they meet the street-only guard.
+ finder.addEventListener('click',event=>{
+  const control=event.target.closest?.('button');
+  if(!control||control.closest('.travelHeading form[method="dialog"]')||!blockIndoorFinderRoute())return;
+  event.preventDefault();event.stopImmediatePropagation();
+ },true);
  const locateVehicle=button('定位我的车辆',()=>{
   finder.close();markRegisteredPickup()
  });
@@ -5703,16 +5727,18 @@ if(national){
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
 function openDestinationFinder(shortcut=null){
+  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
+  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
   const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;mapPickPress=null;
   pickingDestination=false;
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
-  if(national)$('motorwayMode').checked=false;
+  if(national&&!lookupOnly)$('motorwayMode').checked=false;
   const walkingOption=$('walkTrip');
   if(!world63OwnerPlay)nextRegisteredRoad=null;
   if(car&&!world63OwnerPlay){setCar(false);if(car)return}
   if(!world63OwnerPlay)stop();
-  clearInput();$('navigate').checked=false;
-  if(walkingOption){
+  clearInput();if(!lookupOnly)$('navigate').checked=false;
+  if(walkingOption&&!lookupOnly){
    refreshPublicCoastMode?.();
    walkingOption.disabled=!!(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide);
    $('autoPublicTrip').disabled=walkingOption.disabled;
@@ -5721,7 +5747,7 @@ function openDestinationFinder(shortcut=null){
    mode.checked=true;
    $('publicModeFilters').hidden=mode.id!=='autoPublicTrip'
   }
-  $('tripIntro').textContent=world63OwnerPlay?'搜索或选择地点，选步行、公共交通或城际自驾。自动导航从当前位置开始。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
+  $('tripIntro').textContent=lookupOnly?'室内可搜索和查看附近地点，距离以建筑入口为参考。走到街上后，再开始导航。':world63OwnerPlay?'搜索或选择地点，选步行、公共交通或城际自驾。自动导航从当前位置开始。':national?'全国联调 · 63 城 · 接驳按公路里程和 50 倍世界时钟计时。城际自驾请选择其他城市，时速 99 公里时行驶 1 公里约需现实 36 秒。同城仍使用街道指路。':'地图单边约 '+kilometres(world.w).toFixed(1)+' 公里，按 '+cruiseKmh+' 公里时速直穿约需现实 '+Math.round(world.w/speed/60)+' 分钟。下列为直线距离，接驳车按世界时间行驶，勾选自驾只设导航。';
   $('lines').replaceChildren(...districts.map(([name,i,j,,sight],n)=>{
     const distance=Math.hypot(x-i*width-300,y-originY(j)-360);
     const b=button(name,()=>visit(n)),detail=document.createElement('small');
@@ -5786,7 +5812,7 @@ function openDestinationFinder(shortcut=null){
     shortcuts.append(choice)
    }
    if(!shortcuts.childElementCount){
-    const hint=document.createElement('p');hint.textContent='附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)
+    const hint=document.createElement('p');hint.textContent=lookupOnly?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)
    }
    const saved=document.createElement('details'),savedLabel=document.createElement('summary');
    saved.id='destinationSaved';
@@ -5848,6 +5874,7 @@ function openDestinationFinder(shortcut=null){
    const panel=document.createElement('section');panel.id='civicDestinationChoice';
    const title=document.createElement('strong');title.textContent='目的地：'+shortcut.selected.name+(shortcut.selected.approximate&&!shortcut.selected.name.endsWith('（附近）')?'（附近）':'');
    const planRoute=button('查看到这里的路线',()=>{
+    if(blockIndoorFinderRoute())return;
     const live=shortcut.resolve();
     if(!live){planRoute.textContent='入口已变化，请重新选择地点';planRoute.disabled=true;return}
     const town=live.city??nearestSeat(...live.point);
@@ -5855,17 +5882,23 @@ function openDestinationFinder(shortcut=null){
     selectFormalDestination(live.approximate&&!live.name.endsWith('（附近）')?live.name+'（附近）':live.name,live.point);
    });
    planRoute.dataset.civicDestination=shortcut.selected.id;
-   panel.append(title,planRoute);$('destinationModes').after(panel);
-   if(shortcut.mapPick)mapPickAction=planRoute;
+   panel.append(title);if(!lookupOnly)panel.append(planRoute);
+   $('destinationModes').after(panel);
+   if(shortcut.mapPick&&!lookupOnly)mapPickAction=planRoute;
   }
-  $('travel').showModal();
+  if(lookupOnly)for(const control of finder.querySelectorAll('#lines button,#destinationSearchResults button'))
+   control.setAttribute('aria-disabled','true');
+  finder.showModal();
   if(mapPickAction)mapPickAction.focus({preventScroll:true});
   else if(resumePick){
    const restore=$(resumePick.term.trim()?'findMapDestination':resumePick.control);
    restore?.focus()
   }
 }
-$('trip').onclick=()=>openDestinationFinder();
+$('trip').onclick=()=>{
+ if(world63OwnerPlay&&indoor()&&!canLookupFromRoom())return;
+ openDestinationFinder();
+};
 function trackJob(){
   const d=Math.hypot(x-job.x,y-job.y),arrow='→↘↓↙←↖↑↗'[(8+Math.round(Math.atan2(job.y-y,job.x-x)*4/Math.PI))%8];
   const label=d<29?'到达 · 按 E 交付':arrow+' '+job.title+' · '+Math.ceil(d/160)+' 秒步程';
