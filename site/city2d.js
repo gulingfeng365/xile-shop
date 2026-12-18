@@ -1695,12 +1695,19 @@ function draw(t){
    }else ownerAk47Pulse=null;
   }
   const visible=[],blocks=[],players=online?.nearby()||[];
-  const scenes=scene?[scene]:[];
+  const scenes=scene?[scene]:[],peerRoadCars=[];
   const seenCases=new Set();
   for(const p of players){
    const other=streetScene(p.encounter,society.sceneTime());
    if(p.encounter)seenCases.add(p.encounter.number);
-   if(other)scenes.push({...other,avatar:p.avatar})
+   if(other)scenes.push({...other,avatar:p.avatar});
+   else if(world63OwnerPlay&&!indoor()&&p.vehicle&&p.style!=='tram'&&
+      Math.abs(p.x-x)<=610&&Math.abs(p.y-y)<=610){
+    // Feed the nearby peer car's displayed pose into the local ambient solver.
+    // The peer still owns its pose; this cannot change its movement or records.
+    const body=localRoadBody({x:p.x,y:p.y,style:p.style,angle:p.angle});
+    if(body)peerRoadCars.push(body);
+   }
   }
   crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),npcArtTime,npcHour,floor):[];
   if(crowd.length&&companyList.length){
@@ -1865,7 +1872,7 @@ function draw(t){
      }
     }
    }
-   const solid=[...obstacles,...localBuses.map(localRoadBody).filter(Boolean)];
+   const solid=[...obstacles,...peerRoadCars,...localBuses.map(localRoadBody).filter(Boolean)];
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
