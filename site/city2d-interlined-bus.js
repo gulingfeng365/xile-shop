@@ -1,3 +1,4 @@
+import {streetBusStandingPoint} from './city2d-traffic.js';
 import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
 import {certifiedCityBusSpecs} from './city2d-city-bus-certified.js';
 
@@ -77,6 +78,50 @@ export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()
     };
     return names.map((from,i)=>({from,to:names[1-i],line}))
    })
+  },
+  // Published simulation estimates select a preview, never a boarding receipt.
+  preferSameStop(world,plan,{origin,destination,foot,walk,observation,current}={}){
+   ensure(world);
+   const table=ready,ground=revision,primary=plan?.legs?.[0];
+   if(!table||plan?.kind!=='bus'||plan.legs?.length!==1||plan.accessProof||plan.longEgress||
+      primary?.from!=='清河北苑'||primary.line?.mode!=='公交'||!table.key.has(primary.line.route)||
+      !validTime(observation?.phase)||observation.world!==world||observation.ground!==ground||
+      typeof current!=='function'||!current()||typeof foot!=='function'||typeof walk!=='function')return plan;
+   const {phase}=observation;
+   const finite=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+   const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),boarding=foot(primary.from);
+   if(![origin,destination,boarding].every(finite)||gap(origin,boarding)>=.15)return plan;
+   function claim(leg){
+    const entry=table.key.get(leg.line.route);
+    if(entry?.route.stations[0]?.name!==primary.from||entry?.route.stations[1]?.name!==leg.to)return null;
+    const curb=foot(leg.to);
+    if(!finite(curb)||gap(curb,destination)>1700)return null;
+    const {base}=cycle(table,phase),open=base+entry.offset;
+    const due=phase<open+hubDwell?Math.max(phase,open):open+table.period;
+    const car=live(world,due,leg.line.route),standing=car&&streetBusStandingPoint(car);
+    if(table!==ready||revision!==ground||!car?.stopped||car.atStop!==leg.from||car.nextStop!==leg.to||
+       !finite(standing)||gap(boarding,standing)>12||car.vehicleId!==vehicleId||
+       car.groundRevision!==ground||!validTime(car.arrivalPhase)||car.arrivalPhase<=due)return null;
+    const entrance=walk(boarding,standing);
+    if(!Number.isFinite(entrance)||entrance<gap(boarding,standing)-1e-6||entrance>12)return null;
+    const exit=walk(curb,destination);
+    return Number.isFinite(exit)&&exit>=gap(curb,destination)-1e-6&&exit<=1700
+     ?{leg,exit,arrival:car.arrivalPhase}:null
+   }
+   const main=claim(primary);
+   if(!main)return plan;
+   let best=main;
+   for(const {route} of table.runs){
+    if(route.key===primary.line.route)continue;
+    const names=route.stations.map(q=>q.name);
+    if(names[0]!==primary.from)continue;
+    const next=claim({from:names[0],to:names[1],line:{
+     path:names,name:route.name,label:route.name,mode:'公交',route:route.key,color:route.color
+    }});
+    if(next&&next.exit<=main.exit&&next.arrival<best.arrival)best=next;
+   }
+   if(best===main||!current()||table!==ready||(world?.busGroundRevision?.()??0)!==ground)return plan;
+   return {...plan,...best.leg,legs:[best.leg]}
   },
   at:live,
   nextArrival(world,t,key,stop){

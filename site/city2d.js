@@ -5015,7 +5015,18 @@ function updateAutomaticMetro(trip){
 }
 function sampleAutomaticTrip(destination,modes){
  const base=tripPlanner.sample(destination,modes);
- if(base.plan.kind==='bus')return base;
+ if(base.plan.kind==='bus'){
+  if(base.plan.legs?.length!==1||base.plan.from!=='清河北苑'||!modes?.has('公交'))return base;
+  const site=world,scope=society?.visualReturnScope(),ground=site?.busGroundRevision?.()??0;
+  const current=()=>!!scope&&!document.hidden&&world===site&&(site?.busGroundRevision?.()??0)===ground&&
+    society?.visualReturnScope()===scope&&society?.live()===true&&!society?.boardingIssue();
+  if(!current())return base;
+  const phase=society.busDispatchTime?.();
+  if(!Number.isFinite(phase))return base;
+  const plan=qingheBus.preferSameStop?.(site,base.plan,{origin:base.from,destination,observation:{world:site,ground,phase},
+   current,foot:name=>transitPlatformPoint(transportStops.get(name),'公交'),walk:walkingStationDistance});
+  return plan&&plan!==base.plan?{...base,plan}:base
+ }
  const rail=metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
   walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
  if(rail)return {...base,plan:rail};
