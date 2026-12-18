@@ -4573,7 +4573,12 @@ const busHud=document.createElement('aside');
 busHud.id='silverBusHud';busHud.hidden=true;
 const busCaption=document.createElement('span');busCaption.setAttribute('aria-live','polite');
 const busBoard=button('上车',()=>enterSilverBus());
-const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
+const busCancel=button('取消出行',()=>{
+ if(cancelAutoTrip()||!busWait)return;
+ const station=busWait.from;
+ busWait=null;busHud.hidden=true;
+ tell('已取消在 '+station+' 的候车。你仍在原地。');
+});
 const busLastWalk=button('查找剩余步行路线',()=>{
  if(autoTrip?.state!=='paused-at-stop')return;
  autoTrip.state='resume-connector';busLastWalk.hidden=true;
