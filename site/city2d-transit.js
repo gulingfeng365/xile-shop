@@ -464,7 +464,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     for(const line of choices){
      const destination=line.path.find(name=>name!==shownFrom);
      if(officialFirstGatedRun([{line,from:shownFrom,to:destination}]).length)
-      btn(local,line.name+' → '+destination,()=>{to=destination;plan(line);panel.scrollTop=0});
+      btn(local,line.name+' → '+destination,()=>{
+       if(ordinaryPending)return; // Preserve the in-flight rail request's exact route.
+       to=destination;plan(line);panel.scrollTop=0
+      });
     }
    }
   }else{
@@ -572,7 +575,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     const [leg]=confirmed;
     if(!railLife)return false;
     ordinaryPending=true;
-    const explain=message=>{if(dialog.open){plan(preferred);note(message)}};
+    const explain=message=>{if(dialog.open){from=leg.from;to=leg.to;plan(leg.line);note(message)}};
     Promise.resolve().then(()=>railLife({op:'board',line:leg.line.name,from:leg.from,to:leg.to})).then(reply=>{
      const auth=reply?.me?.railJourney;
      const certified=railwayPassage(auth,leg.line,reply?.me?.generation);
@@ -624,7 +627,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
    btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
-    if(!board())plan(preferred);
+    if(!ordinaryPending&&!board())plan(preferred);
    }).className='primary';
   }
   if(official)return;
@@ -1191,9 +1194,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  // Pending authorization retains the existing Escape gate. The finder
  // back form must respect that same gate while a real booking is in flight.
  dialog.querySelector('form').addEventListener('submit',e=>{
+  if(ordinaryPending){e.preventDefault();return}
   if(!returnToFinder)return;
   e.preventDefault();
-  if(!trip&&!pendingFlight&&!ordinaryPending)dialog.close(findReturn);
+  if(!trip&&!pendingFlight)dialog.close(findReturn);
  });
  dialog.oncancel=e=>{
   if(trip||pendingFlight||ordinaryPending){e.preventDefault();return}
@@ -1207,7 +1211,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   back?.();
  };
  const open=(station,mode,{onBack}={})=>{
-  if(trip||onBack&&(pendingFlight||ordinaryPending||dialog.open))return false;
+  if(trip||ordinaryPending||onBack&&(pendingFlight||dialog.open))return false;
   if(formalVehicles&&(!station?.name||!mode||mode==='shuttle')){findPlace?.();return false}
   dialog.returnValue='';
   finderBack(onBack);
