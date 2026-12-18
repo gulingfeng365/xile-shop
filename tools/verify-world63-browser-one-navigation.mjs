@@ -81,13 +81,20 @@ try{
  assert.equal(await evalIn("document.querySelector('#travel').open"),true);
  const shortcuts=await evalIn("({old:!!document.querySelector('#destinationShortcuts [data-shortcut=plot-ginkgo-124]'),station:document.querySelector('#destinationShortcuts [data-shortcut=bus] small')?.textContent})");
  assert.equal(shortcuts.old,true);assert.match(shortcuts.station,/直线 [1-9]\d* 米/);
- const modeState=()=>evalIn(`(()=>{const all=document.querySelector('#toggleAllTransitModes');
+ const modeState=()=>evalIn(`(()=>{
+   const all=document.querySelector('#toggleAllTransitModes');
    const items=[...document.querySelectorAll('#publicModeFilters input[value]')];
-   return {pressed:all.getAttribute('aria-pressed'),active:items.filter(c=>!c.disabled&&c.checked).length,disabled:items.filter(c=>c.disabled&&c.checked).length}
-  })()`);
- assert.deepEqual(await modeState(),{pressed:'true',active:1,disabled:0});
- await tap('#toggleAllTransitModes');assert.deepEqual(await modeState(),{pressed:'false',active:0,disabled:0});
- await tap('#toggleAllTransitModes');assert.deepEqual(await modeState(),{pressed:'true',active:1,disabled:0});
+   return {pressed:all.getAttribute('aria-pressed'),available:items.filter(c=>!c.disabled).map(c=>c.value).sort(),
+    checked:items.filter(c=>!c.disabled&&c.checked).map(c=>c.value).sort(),
+    disabledChecked:items.filter(c=>c.disabled&&c.checked).length,
+    hasManualRail:items.some(c=>['高铁','普通铁路','普通火车'].includes(c.value))}
+ })()`);
+ const initialModes=await modeState();
+ assert.ok(initialModes.available.includes('公交')&&initialModes.available.includes('地铁'));
+ assert.deepEqual(initialModes,{...initialModes,pressed:'true',checked:initialModes.available,disabledChecked:0,hasManualRail:false});
+ await tap('#toggleAllTransitModes');
+ assert.deepEqual(await modeState(),{...initialModes,pressed:'false',checked:[]});
+ await tap('#toggleAllTransitModes');assert.deepEqual(await modeState(),initialModes);
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  assert.equal(await until(()=>evalIn("!document.querySelector('#travel').open"),'Escape did not return to map'),true);
@@ -98,19 +105,20 @@ try{
  assert.equal(await evalIn("document.querySelector('#findMapDestination').value"),'总统府');
  const result=await evalIn("document.querySelector('#destinationSearchResults button')?.dataset.destination");
  assert.equal(result,'door:road-965543380');
- const stage=()=>evalIn("({travel:travel.open,transport:transport.open,query:findMapDestination.value,mode:document.querySelector('#destinationModes input:checked').id})");
- const previous=await stage();
- await tap('#findTransitServices');
- assert.deepEqual(await stage(),{...previous,travel:false,transport:true});
- assert.ok(await evalIn("transport.querySelector('section').textContent.includes('银杏')"),'official service list did not open');
- await tap('#transport [aria-label="返回找地点"]');
- await until(async()=>JSON.stringify(await stage())===JSON.stringify(previous),'Touch back failed to restore finder');
- await tap('#findTransitServices');
- await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await until(async()=>JSON.stringify(await stage())===JSON.stringify(previous),'Escape failed to restore finder');
- const afterTicket=await getMap();
- assert.deepEqual([afterTicket.x,afterTicket.y],[home.x,home.y]);
+ const stage=()=>evalIn(`({finder:document.getElementById('travel').open,
+   transport:document.getElementById('transport').open,query:document.getElementById('findMapDestination').value,
+   destination:document.querySelector('#destinationSearchResults button')?.dataset.destination,
+   mode:document.querySelector('#destinationModes input:checked')?.id,
+   filtersHidden:document.getElementById('publicModeFilters').hidden})`);
+ assert.equal(await evalIn("document.getElementById('findTransitServices')===null"),true);
+ const publicStage={finder:true,transport:false,query:'总统府',destination:result,mode:'autoPublicTrip',filtersHidden:false};
+ assert.deepEqual(await stage(),publicStage);
+ await tap('#walkTrip');
+ assert.deepEqual(await stage(),{...publicStage,mode:'walkTrip',filtersHidden:true});
+ await tap('#autoPublicTrip');assert.deepEqual(await stage(),publicStage);
+ assert.deepEqual(await modeState(),initialModes);
+ const beforePreview=await getMap();
+ assert.deepEqual([beforePreview.x,beforePreview.y,beforePreview.passenger],[home.x,home.y,undefined]);
  await tap('#destinationSearchResults button');
  const available=await evalIn("({closed:!document.querySelector('#travel').open,confirm:document.querySelector('#autoTripApproval').open,text:document.querySelector('#autoTripApproval p').textContent,fallback:[...document.querySelectorAll('#autoTripApproval button')].some(b=>!b.hidden&&b.textContent==='改为步行')})");
  assert.ok(available.closed&&available.confirm,JSON.stringify({available,exceptions}));
