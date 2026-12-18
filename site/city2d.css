@@ -969,3 +969,17 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   display:none
  }
 }
+
+/* When the indoor tools row is absent, keep its phone link in the same slot. */
+body[data-world63-owner-play] .world > #world63PhoneLink{
+ position:absolute;bottom:5px;left:50%;transform:translateX(-50%);z-index:4
+}
+body:is(.handling,.competing,.driving-tram) .world > #world63PhoneLink,
+.world.flying > #world63PhoneLink{display:none!important}
+@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] :is(.world > #world63PhoneLink,#tools > #world63PhoneLink){
+  min-width:44px;justify-content:center;padding-inline:6px;font-size:13px
+ }
+ body[data-world63-owner-play] :is(.world > #world63PhoneLink,#tools > #world63PhoneLink) .mapHeaderWide{display:none}
+ body[data-world63-owner-play] :is(.world > #world63PhoneLink,#tools > #world63PhoneLink) .mapHeaderShort{display:inline}
+}

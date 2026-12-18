@@ -579,14 +579,22 @@ function retainPresentedWorldPhone(view,frame,tools,link,doc=document){
  const place=()=>{
   const presenting=doc.fullscreenElement===view||doc.fullscreenElement===frame||
    frame.hasAttribute('data-map-presentation');
-  // Move the same authorized entry, preserving its handler and ID.
-  if(presenting&&link.parentNode===normalHost)tools.append(link);
-  else if(!presenting&&link.parentNode===tools)
-   normalHost.insertBefore(link,normalNext?.parentNode===normalHost?normalNext:null)
+  const current=link.parentNode;
+  if(current!==normalHost&&current!==tools&&current!==view)return;
+  // The indoor tools row is absent without a usable pocket or armory.
+  const indoorToolsAbsent=tools.classList?.contains('inside')&&
+   (tools.hidden||!tools.querySelector(':is(#pocket,#armoryOpen):not([hidden])'));
+  const host=presenting?(indoorToolsAbsent?view:tools):normalHost;
+  if(current===host)return;
+  if(host===normalHost)host.insertBefore(link,normalNext?.parentNode===host?normalNext:null);
+  else host.append(link)
  };
  doc.addEventListener('fullscreenchange',place);
- if(typeof MutationObserver==='function')
-  new MutationObserver(place).observe(frame,{attributes:true,attributeFilter:['data-map-presentation']});
+ if(typeof MutationObserver==='function'){
+  const observer=new MutationObserver(place);
+  observer.observe(tools,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+  observer.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']})
+ }
  place()
 }
 let closeViewTools=()=>{},mapPresentation=null;
