@@ -1,0 +1,83 @@
+// Run from the repository: CITY_NATIONAL=1 node --experimental-default-type=module tools/test-city2d-shijie-bus-last-walk.mjs
+import assert from 'node:assert/strict';
+import {region,simulate,originY,width} from '../site/city2d-region.js';
+import {streetStops,blocker} from '../site/city2d-geometry.js';
+import {expand} from '../site/city2d-roam.js';
+import {regionalCityBuses,regionalFirstRelease,regionalSeparatedRelease} from '../site/city2d-regional-bus.js';
+import {federalAvenueBus as federal} from '../site/city2d-federal-bus.js';
+import {regionalGapCityBusSpecs as gap} from '../site/city2d-city-bus-regional-gap.js';
+import {northeastCivicBusSpecs as northeast} from '../site/city2d-northeast-civic-bus-specs.js';
+import {southwestCityBusSpecs as southwest} from '../site/city2d-city-bus-southwest.js';
+import {southCityBusSpecs as south} from '../site/city2d-city-bus-south.js';
+import {westCityBusSpecs as west} from '../site/city2d-city-bus-west.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
+import {currentTripPlanner,walkingConnectionDistance,longWalkingConnection,verifyBusContinuation} from '../site/city2d-traffic-clock.js';
+import {visibleStreetBusBoarding} from '../site/city2d-traffic.js';
+
+assert.equal(process.env.CITY_NATIONAL,'1');
+const world=region(simulate(0));
+world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+const scoped=regionalSeparatedRelease(regionalFirstRelease([federal,...northeast,...southwest,...south,...west,...gap])).primary;
+const spec=scoped.find(s=>s.key==='city-physical-bus:ne-civic-campus:20');
+assert.ok(spec);
+const names=spec.stops.map(s=>s.name);
+const from={x:9449496,y:5951885};
+const expected=[9438040,5957960,'石阶市石牙旧坊便利店'];
+const realDoor=world.at(...expected.slice(0,2)).stops['road-689441527'];
+assert.deepEqual(realDoor.slice(0,3),expected);
+const destination={x:realDoor[0],y:realDoor[1],name:realDoor[2]};
+assert.ok(!scoped.some(s=>s.stops.some(p=>p.name===destination.name)),'the destination is a shop door, not a service stop');
+const bus=regionalCityBuses({specs:scoped});
+const services=()=>bus.planningServices(world,{from,to:destination,accessUnits:12000});
+const walkable=(x,y)=>!blocker('street',x,y,world,true);
+const walking=(a,b)=>walkingConnectionDistance(a,b,{width:world.w,walkable});
+const long=()=>{let baseline=260000,roadside=200000;return (a,b)=>longWalkingConnection(a,b,{width:world.w,walkable,roadway:(x,y)=>{
+ const kind=pedestrianRoadPlace(world.at(x,y),x,y);return kind==='road'?1:kind==='zebra'?.18:0;
+},spend:k=>k==='roadside'?roadside-->0:baseline-->0});};
+const planner=currentTripPlanner(()=>[from.x,from.y],()=>({services:services(),
+ floorPoint:n=>bus.platform(world,n),verifiedWalking:walking,verifiedLongWalking:long(),verifiedLongAccess:true,maxBoardings:3}));
+const transitModes=new Set(['公交','地铁']);
+assert.equal(planner.sample(destination,transitModes).plan.kind,'walk','uncertified route is not a ride');
+assert.ok(bus.planningPending(world));
+for(let i=0;i<1800&&bus.planningPending(world);i++)bus.pumpPlanning(world);
+assert.equal(bus.planningPending(world),false);
+const planned=planner.sample(destination,transitModes).plan;
+assert.equal(planned.kind,'bus');
+assert.equal(planned.legs.length,1);
+assert.equal(planned.line.route,spec.key);
+assert.deepEqual([planned.from,planned.to],names);
+assert.equal(planned.longEgress,true);
+const foot=planner.sample(destination,new Set()).plan;
+assert.equal(foot.kind,'walk');
+const start=bus.platform(world,planned.from,spec.key),exit=bus.platform(world,planned.to,spec.key);
+assert.equal(walking(from,start),36);
+assert.equal(bus.state(world,start.x,start.y),'operating');
+const phase=bus.nextArrival(world,0,spec.key,planned.from);
+const board=bus.at(world,phase+1,spec.key);
+assert.equal(board.atStop,planned.from);
+assert.equal(board.nextStop,planned.to);
+assert.ok(visibleStreetBusBoarding(board,board,start.x,start.y,{walkable}));
+assert.equal(visibleStreetBusBoarding(board,{...board,vehicleId:'wrong-bus'},start.x,start.y,{walkable}),false);
+const ride={key:spec.key,to:planned.to,arrivalPhase:board.arrivalPhase,serviceRevision:board.groundRevision};
+assert.equal(bus.arrived(world,board.arrivalPhase-1,ride),null);
+const arrived=bus.at(world,board.arrivalPhase+1,spec.key);
+assert.equal(arrived.atStop,planned.to);
+assert.equal(arrived.vehicleId,board.vehicleId);
+assert.ok(visibleStreetBusBoarding(arrived,arrived,exit.x,exit.y,{walkable}));
+const landed=bus.arrived(world,board.arrivalPhase+1,ride);
+assert.deepEqual(landed,{x:exit.x,y:exit.y});
+const trip={...planned,scope:'fixture-only',index:1,destination};
+const continuation={currentScope:trip.scope,floorPoint:n=>bus.platform(world,n),walk:walking,
+ serves:leg=>services().some(q=>q.from===leg.from&&q.to===leg.to&&q.line.route===leg.line.route),verifiedLongWalking:long()};
+assert.equal(verifyBusContinuation(trip,landed,continuation).kind,'invalid','without the actual alighting record');
+const next=verifyBusContinuation({...trip,actualAlight:{name:arrived.atStop,...landed}},landed,continuation);
+assert.equal(next.kind,'last');
+assert.equal(next.point.name,destination.name);
+assert.deepEqual(next.point.walkingProof.points.at(-1),[destination.x,destination.y]);
+assert.ok(next.point.walkingProof.distance>1700&&next.point.walkingProof.distance<48000);
+assert.ok(Math.abs(next.point.walkingProof.distance-planned.lastWalkDistance)<1e-6);
+const busWalk=(walking(from,start)+next.point.walkingProof.distance)/24,onlyWalk=foot.walkingProof.distance/24;
+assert.ok(busWalk+50<onlyWalk);
+console.log(JSON.stringify({bus:planned.line.name,stops:names,destination:destination.name,
+ busWalkMetres:busWalk,allWalkMetres:onlyWalk,lastWalkMetres:next.point.walkingProof.distance/24,
+ rightDoorVehicle:board.vehicleId,source:'real map/compiled simulation; no official browser or fare'}));
