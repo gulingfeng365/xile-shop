@@ -983,3 +983,22 @@ body:is(.handling,.competing,.driving-tram) .world > #world63PhoneLink,
  body[data-world63-owner-play] :is(.world > #world63PhoneLink,#tools > #world63PhoneLink) .mapHeaderWide{display:none}
  body[data-world63-owner-play] :is(.world > #world63PhoneLink,#tools > #world63PhoneLink) .mapHeaderShort{display:inline}
 }
+
+/* A real highway stop request must not resize the map on a portrait phone. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:680px){
+ body[data-world63-owner-play] main:has(> #routeCard > #roadStop:not([hidden])):not(:has(> #routeCard > #transport.aboard[open])){
+  grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto
+ }
+ body[data-world63-owner-play] main > #routeCard:has(> #roadStop:not([hidden])):not(:has(> #transport.aboard[open])){
+  position:fixed;inset:auto calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);
+  z-index:12;max-height:min(58dvh,calc(100dvh - 72px));overflow:auto;overscroll-behavior:contain;
+  margin:0;padding:8px;box-shadow:0 3px 14px #12352a80
+ }
+ body[data-world63-owner-play] #routeCard:has(> #roadStop:not([hidden])):not(:has(> #transport.aboard[open])) > #roadStop{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px
+ }
+ body[data-world63-owner-play] #roadStop:not([hidden]) > :is(strong,p){grid-column:1/-1;margin:0}
+ body[data-world63-owner-play] #roadStop:not([hidden]) > button{
+  min-width:44px;min-height:44px;margin:0;white-space:normal;touch-action:manipulation
+ }
+}
