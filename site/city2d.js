@@ -1116,6 +1116,17 @@ function openStreetInspection(v){
  modal.showModal()
 }
 
+// Message classification only; walking/navigation and traffic bodies retain
+// their original surface and geometry checks.
+function driverCourtesyPlace(tile,x,y){
+ const place=pedestrianRoadPlace(tile,x,y),road=tile?.avenue;
+ if(place!=='road'||!road||road.bridge||tile.network?.tunnel)return place;
+ const u=x-tile.x,v=y-tile.y,half=road.tram?rail.half:express.half;
+ const start=rail.mid-half+3;
+ // boulevard() paints ceil(half/5) stripes on a ten-unit pitch.
+ return v>=start&&v<=start+10*(Math.ceil(half/5)-1)+5.5&&
+   (Math.abs(u-334)<=10||Math.abs(u-506)<=10)?'zebra':place;
+}
 function localRoadBody(v){
  const body=roadVehicleFootprint(v);
  if(!body)return null;
@@ -1847,7 +1858,7 @@ function draw(t){
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
    const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!sports.active()
-    ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;
+    ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:driverCourtesyPlace(world.at(x,y),x,y)}:null;
    const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
    const localBuses=[],busPhase=world63OwnerPlay?society?.trafficTime():null;
