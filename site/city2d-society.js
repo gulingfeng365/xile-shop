@@ -749,7 +749,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const org=organization(f);
     el(r,'p',org.kind+' · '+org.size+' · '+org.positions+' 个岗位')
    }
-   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
+   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+(world63OwnerPlay||world63ReadOnly?' 联邦币':' 元'));
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
