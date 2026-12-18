@@ -14,7 +14,7 @@ const isBody=b=>b&&[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFin
 
 // Server actor/clock and same-sample obstacles are supplied only by their
 // authoritative owners. No destination, movement or position from a client.
-export async function observeApricot6Exit(db,actor,{freePilotApproved=false,topologyVersion,route,world,
+async function verifyApricot6Exit(db,actor,{freePilotApproved=false,topologyVersion,route,world,
  readAuthoritativeExitFrame}={}){
  if(!db?.prepare||freePilotApproved!==true||route?.key!==resumableLine||!key(topologyVersion))
   return bad('pilot-not-open');
@@ -65,7 +65,7 @@ export async function observeApricot6Exit(db,actor,{freePilotApproved=false,topo
  if(!world?.at||typeof readAuthoritativeExitFrame!=='function')return bad('exit-authority-unavailable');
  const expected={uid:actor.uid,cid:actor.cid,generation:actor.generation,
   worldEpoch:actor.worldEpoch,topologyVersion,receiptId:row.receipt_id,vehicleId:row.vehicle_id,
-  boardedCycle:row.cycle,arrivalCycle:bus.cycle,stop:row.to_stop,clockRevision:clock.revision,motionMs:clock.motionMs};
+  boardedCycle:row.cycle,arrivalCycle:bus.cycle,stop:row.to_stop,clockRevision:clock.revision,motionMs:clock.motionMs,worldMs:clock.worldMs};
  Object.freeze(expected);
  const frame=await readAuthoritativeExitFrame(expected);
  if(!frame||Object.entries(expected).some(([k,v])=>frame[k]!==v)||
@@ -86,6 +86,66 @@ export async function observeApricot6Exit(db,actor,{freePilotApproved=false,topo
  const after=await current();
  if(after?.receipt_id!==row.receipt_id||after.arrival_motion_ms!==row.arrival_motion_ms||
     after.cycle!==row.cycle)return bad('no-original-seat');
- return {ok:true,state:'door-open',route:row.route_key,vehicleId:row.vehicle_id,
-  boardedCycle:row.cycle,arrivalCycle:bus.cycle,stop:row.to_stop};
+ return {ok:true,
+  publicState:{ok:true,state:'door-open',route:row.route_key,vehicleId:row.vehicle_id,
+   boardedCycle:row.cycle,arrivalCycle:bus.cycle,stop:row.to_stop},
+  fence:{...expected,fromStop:row.from_stop,arrivalMotionMs:row.arrival_motion_ms,
+   frameRevision:frame.frameRevision, x:point.x,y:point.y}};
+}
+
+// Never disclose the landing location, receipt key, or a movement capability
+// through the observation API.
+export async function observeApricot6Exit(db,actor,options){
+ const verified=await verifyApricot6Exit(db,actor,options);
+ return verified.ok?verified.publicState:verified;
+}
+
+// Offline trial: move the **isolated** trusted motion cursor and mark the
+// original seat closed in one SQLite statement, never through a request body.
+// Its committed obstruction/pose frame and cursor must be issued by the SAME
+// trusted movement owner. Any relevant blocker, actor or clock change must
+// first replace/retire this exact cursor version. No deployed producer exists.
+export async function closeApricot6SeatAtArrival(db,actor,options){
+ const verified=await verifyApricot6Exit(db,actor,options);
+ if(!verified.ok)return verified;
+ const f=verified.fence;
+ if(!natural(f.frameRevision))return bad('exit-authority-unavailable');
+ try{
+  const committed=await db.prepare(`UPDATE world63_apricot6_exit_motion
+   SET locomotion='street-foot',landing_x=?15,landing_y=?16,exit_commit_id=?6
+   WHERE uid=?1 AND cid=?2 AND generation=?3 AND world_epoch=?4 AND topology_version=?5
+    AND seat_id=?6 AND vehicle_id=?7 AND boarded_cycle=?8 AND arrival_cycle=?9 AND stop=?10
+    AND clock_revision=?11 AND motion_ms=?12 AND world_ms=?13 AND frame_revision=?14
+    AND locomotion='seated' AND exit_commit_id IS NULL
+    AND (SELECT foreign_keys FROM pragma_foreign_keys)=1
+    AND EXISTS(
+      SELECT 1 FROM world63_apricot6_active_seats s
+      JOIN world63_apricot6_boarding_receipts r ON r.receipt_id=s.receipt_id
+      JOIN society_world w ON w.singleton=1 AND w.version>0 AND json_extract(w.body,'$.format')=2
+      JOIN society_entities e ON e.kind='people' AND e.entity_id=s.uid AND e.revision<=w.version
+      WHERE s.receipt_id=?6 AND s.uid=?1 AND s.cid=?2 AND s.generation=?3
+       AND s.world_epoch=?4 AND s.topology_version=?5 AND s.service_cycle=?8 AND s.vehicle_id=?7
+       AND s.revoked_motion_ms IS NULL AND s.assigned_motion_ms>=r.boarded_motion_ms AND s.assigned_motion_ms<=?12
+       AND r.uid=s.uid AND r.cid=s.cid AND r.generation=s.generation AND r.world_epoch=s.world_epoch
+       AND r.topology_version=s.topology_version AND r.cycle=s.service_cycle AND r.vehicle_id=s.vehicle_id
+       AND r.route_key=?7 AND r.fare=0 AND r.clock_epoch='world63-dual-phase-v1'
+       AND r.to_stop=?10 AND r.from_stop=?17 AND r.arrival_motion_ms=?18
+       AND r.boarded_world_ms<=?13 AND r.clock_revision<=?11
+       AND json_type(e.body,'$.cid')='text' AND json_extract(e.body,'$.cid')=?2
+       AND json_type(e.body,'$.generation')='integer' AND json_extract(e.body,'$.generation')=?3
+       AND COALESCE(json_type(e.body,'$.incident'),'null')='null'
+       AND COALESCE(json_extract(e.body,'$.lifeStatus'),'')<>'deceased'
+       AND COALESCE(json_extract(e.body,'$.deceased'),0)=0
+       AND COALESCE(json_extract(e.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence')
+       AND (SELECT CASE WHEN command='initial-national-world' THEN request_id||':'||world_ms END
+         FROM society_receipts WHERE actor='' AND delta=0 AND (
+          (request_id='national-initial-world.formal.v1' AND version=1) OR
+          (request_id='national-initial-world.formal.v2' AND version=2))
+         ORDER BY version DESC LIMIT 1)=?4
+    )`).bind(f.uid,f.cid,f.generation,f.worldEpoch,f.topologyVersion,f.receiptId,f.vehicleId,
+    f.boardedCycle,f.arrivalCycle,f.stop,f.clockRevision,f.motionMs,f.worldMs,f.frameRevision,
+    f.x,f.y,f.fromStop,f.arrivalMotionMs).run();
+  if((committed?.meta?.changes??committed?.changes)!==1)return bad('stale-exit-or-seat');
+ }catch{return bad('exit-write-unavailable')}
+ return {...verified.publicState,state:'seat-closed'};
 }

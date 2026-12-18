@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {DatabaseSync} from 'node:sqlite';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {streetStops} from '../../site/city2d-geometry.js';
+import {apricotBusAt,compileApricotBus} from '../../site/city2d-physical-bus.js';
+import {streetBusAccess} from '../../site/city2d-vehicles.js';
+import {streetBusStandingPoint} from '../../site/city2d-traffic.js';
+import {dualPhaseV1} from './world-clock-contract.mjs';
+import {apricot6ExitMotionIsolatedDDL} from './world63-apricot6-exit-motion-schema.mjs';
+import {makeApricot6PrivateFootCursor} from './world63-apricot6-private-foot-cursor.mjs';
+import {apricot6AtomicSeatIsolatedDDL} from './world63-apricot6-boarding-schema.mjs';
+import {apricot6SeatReadEntry} from './world63-apricot6-seat-read.mjs';
+import {closeApricot6SeatAtArrival} from './world63-apricot6-exit-gate.mjs';
+import {completeApricot6Boarding} from './world63-apricot6-boarding-receipt.mjs';
+
+assert.equal(process.env.CITY_NATIONAL,'1');
+const world=region(simulate(0));world.at(...streetStops.home.slice(0,2)).stops=streetStops;
+expand(world,0,()=>{});
+const route=compileApricotBus(world);
+assert.deepEqual(route.stations.map(s=>s.name),['杏花北苑','杏花北苑西南站']);
+const [first,returning]=[100,Math.ceil(route.legs[0].travel+9000)+100];
+const topologyVersion='apricot6-authoritatively-audited-fixture';
+const worldMs=1802480205842,revision=7;
+const clock=(motionMs=first)=>({protocol:dualPhaseV1,motionMs,worldMs,revision,rate:1.5,paused:false});
+const actor=motionMs=>({uid:'account-fixture',cid:'character-alpha',generation:6,
+ worldEpoch:'national-initial-world.formal.v2:1800000000000',restricted:false,clock:clock(motionMs)});
+
+function fixture(t,a=actor()){
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());db.exec(`PRAGMA foreign_keys=ON;
+ CREATE TABLE users(id TEXT PRIMARY KEY);
+ CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER NOT NULL,body TEXT NOT NULL);
+ CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id));
+ CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,version INTEGER,world_ms INTEGER,delta INTEGER);
+ INSERT INTO users VALUES ('account-fixture'),('account-other');
+ INSERT INTO society_world VALUES(1,2,'{"format":2}');
+ INSERT INTO society_receipts VALUES ('','national-initial-world.formal.v2','initial-national-world',2,1800000000000,0);
+ CREATE TABLE wallet_untouched(value INTEGER);INSERT INTO wallet_untouched VALUES(31);
+ CREATE TABLE society_presence(actor TEXT,x INTEGER,y INTEGER); `);
+ db.exec(apricot6AtomicSeatIsolatedDDL+apricot6ExitMotionIsolatedDDL);
+ const player=(uid,cid,generation,extra={})=>db.prepare("INSERT OR REPLACE INTO society_entities VALUES('people',?,2,?)")
+  .run(uid,JSON.stringify({cid,generation,...extra}));
+ player(a.uid,a.cid,a.generation);player('account-other','character-other',a.generation);
+ let interceptWrite=()=>{};
+ const adapter={prepare(query){
+  const keys=[],sql=query.replace(/\?(\d+)/g,(_,n)=>(keys.push(+n-1),'?'));
+  return {bind(...p){const bound=keys.map(i=>p[i]);return {
+   async first(){return db.prepare(sql).all(...bound)[0]??null},
+   async run(){interceptWrite(query);return db.prepare(sql).run(...bound)}
+  }}};
+ }};
+ const bus=apricotBusAt(a.clock.motionMs,route),door=streetBusAccess(bus),q=streetBusStandingPoint(bus,door);
+ assert.equal(door.side,1);
+ const trusted={uid:a.uid,cid:a.cid,generation:a.generation,worldEpoch:a.worldEpoch};
+ const foot={...trusted,source:'authoritative-world63-motion',topologyVersion,clockRevision:a.clock.revision,
+  frameRevision:31,motionMs:a.clock.motionMs,worldMs:a.clock.worldMs,room:'street',locomotion:'foot',
+  x:Math.round(q.x),y:Math.round(q.y)};
+ let upstream=foot;
+ // Tests use authoritative *interfaces* with synthetic movement/obstruction
+ // feeds. The route, physical geometry, phase and SQL are actual code.
+ const cursor=makeApricot6PrivateFootCursor({enabled:true,topologyVersion,readLatestCommittedFootFrame:async()=>upstream});
+ const options={freePilotApproved:true,route,world,topologyVersion,
+  readAuthoritativePlatformFrame:async q=>({...q,bodies:[],clockRevision:a.clock.revision,motionMs:a.clock.motionMs})};
+ const board=async()=>{
+  const f=await cursor(adapter,a,a.clock);
+  assert.equal(f.state,'current');
+  const r=await completeApricot6Boarding(adapter,a,f.proof,options);assert.equal(r.ok,true,JSON.stringify(r));
+  assert.equal((await completeApricot6Boarding(adapter,a,f.proof,options)).receiptId,r.receiptId);
+  upstream={...foot,frameRevision:32,locomotion:'bus'};
+  assert.equal((await cursor(adapter,a,a.clock)).state,'retired');
+  return r;
+ };
+ const at=motionMs=>({...a,clock:clock(motionMs)});
+ const get=async (motionMs,method='GET')=>{
+  const readOnly={prepare(sql){assert.match(sql.trim(),/^(WITH|SELECT)\b/);assert.doesNotMatch(sql,/\b(INSERT|UPDATE|DELETE|REPLACE)\b/i);return adapter.prepare(sql)}};
+  const entry=apricot6SeatReadEntry({enabled:true,route,topologyVersion,authenticateWorld63:async()=>a.uid,
+   readAuthority:async()=>({ok:true,uid:a.uid,clock:clock(motionMs)})});
+  const req=new Request('https://fixture.invalid/api/world/world63/society/apricot6-active-seat',
+   {method,headers:{'X-Xile-Map-Mode':'national-63'}});
+  return entry(req,{XILE_DB:readOnly});
+ };
+ const motion=(r,m)=>{
+  const vehicle=apricotBusAt(m,route);
+  return {...trusted,topologyVersion,receiptId:r.receiptId,vehicleId:r.vehicleId,
+   boardedCycle:r.cycle,arrivalCycle:vehicle.cycle,stop:r.to,clockRevision:revision,motionMs:m,worldMs,frameRevision:49,bodies:[]};
+ };
+ const setMotion=f=>db.prepare(`INSERT INTO world63_apricot6_exit_motion (
+  uid,cid,generation,world_epoch,topology_version,seat_id,vehicle_id,boarded_cycle,arrival_cycle,
+  stop,clock_revision,motion_ms,world_ms,frame_revision,locomotion) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'seated')`)
+  .run(f.uid,f.cid,f.generation,f.worldEpoch,topologyVersion,f.receiptId,f.vehicleId,f.boardedCycle,
+   f.arrivalCycle,f.stop,f.clockRevision,f.motionMs,f.worldMs,f.frameRevision);
+ const close=(m,f)=>closeApricot6SeatAtArrival(adapter,at(m),{...options,readAuthoritativeExitFrame:async()=>f});
+ const state=()=>({seat:db.prepare('SELECT revoked_motion_ms AS m FROM world63_apricot6_active_seats').get()?.m,
+  landing:db.prepare('SELECT locomotion,landing_x AS x,landing_y AS y FROM world63_apricot6_exit_motion').get(),
+  receipt:db.prepare('SELECT count(*) AS n FROM world63_apricot6_boarding_receipts').get().n,
+  exits:db.prepare('SELECT count(*) AS n FROM world63_apricot6_exit_commit').get().n});
+ return {db,board,get,motion,setMotion,close,state,player,intercept:cb=>{interceptWrite=cb}};
+}
+const beforeClose=f=>assert.deepEqual({...f.state().landing},{locomotion:'seated',x:null,y:null});
+const neutral=f=>{beforeClose(f);assert.equal(f.state().seat,null);assert.equal(f.state().exits,0)};
+const changes=f=>f.db.prepare('SELECT total_changes() AS n').get().n;
+
+test('same bus and original seat through actual stationary route doors and GET; isolated landing + closure in both directions',async t=>{
+ for(const tm of [first,returning]){
+  const a=actor(tm),f=fixture(t,a),r=await f.board();
+  const delta=changes(f),resp=await f.get(Math.floor((tm+r.arrivalMotionMs)/2));
+  assert.equal(resp.status,200);assert.match(resp.headers.get('Cache-Control'),/no-store/);
+  const body=await resp.json();
+  assert.equal(body.state,'riding');assert.equal(body.vehicleId,r.vehicleId);assert.equal(body.cycle,r.cycle);
+  assert.equal(body.to,r.to);assert.equal(body.receiptId,undefined);assert.equal(changes(f),delta);
+  const m=Math.ceil(r.arrivalMotionMs),state=f.motion(r,m),bus=apricotBusAt(m,route);
+  const door=streetBusAccess(bus),point=streetBusStandingPoint(bus,door);
+  assert.equal(door.side,1);assert.equal(state.arrivalCycle,r.cycle+(tm===returning?1:0));
+  f.setMotion(state);
+  const [one,two]=await Promise.all([f.close(m,state),f.close(m,state)]);
+  assert.equal([one,two].filter(v=>v.state==='seat-closed').length,1);
+  assert.equal([one,two].filter(v=>v.ok===false).length,1);
+  const winner=[one,two].find(v=>v.ok);assert.equal(winner.arrivalCycle,state.arrivalCycle);
+  assert.equal(winner.x,undefined);assert.equal(winner.receiptId,undefined);
+  assert.deepEqual({...f.state().landing},{locomotion:'street-foot',x:point.x,y:point.y});
+  assert.equal(f.state().seat,m);assert.equal(f.state().receipt,1);assert.equal(f.state().exits,1);
+  const after=await f.get(m); assert.equal(after.status,200);
+  assert.equal((await after.json()).state,'none');
+  assert.equal(f.db.prepare('SELECT value FROM wallet_untouched').get().value,31);
+  assert.equal(f.db.prepare('SELECT count(*) AS n FROM society_presence').get().n,0);
+ }
+});
+
+test('late authoritative blocker or role revision cannot consume earlier clear exit sample',async t=>{
+ for(const change of ['frame','role']){
+  const f=fixture(t),r=await f.board(),m=Math.ceil(r.arrivalMotionMs),frame=f.motion(r,m);
+  f.setMotion(frame);
+  f.intercept(q=>{
+   if(!q.trim().startsWith('UPDATE world63_apricot6_exit_motion'))return;
+   if(change==='frame')f.db.exec('UPDATE world63_apricot6_exit_motion SET frame_revision=frame_revision+1');
+   else f.player(frame.uid,'character-replaced',frame.generation);
+  });
+  assert.equal((await f.close(m,frame)).code,'stale-exit-or-seat');
+  neutral(f);
+ }
+});
+
+test('closing trigger failure or absence rolls back cursor and original seat; same confirmed frame can retry',async t=>{
+ for(const fail of ['fail','missing']){
+  const f=fixture(t),r=await f.board(),m=Math.ceil(r.arrivalMotionMs),frame=f.motion(r,m);f.setMotion(frame);
+  if(fail==='fail')f.db.exec(`CREATE TRIGGER inject_exit_error BEFORE INSERT ON world63_apricot6_exit_commit
+   BEGIN SELECT RAISE(ABORT,'injected failure after close-seat step'); END;`);
+  else f.db.exec('DROP TRIGGER world63_apricot6_commit_exit');
+  assert.equal((await f.close(m,frame)).code,'exit-write-unavailable');
+  neutral(f);
+  if(fail==='fail'){
+   f.db.exec('DROP TRIGGER inject_exit_error');
+   assert.equal((await f.close(m,frame)).state,'seat-closed');
+   assert.equal(f.state().exits,1);
+  }
+ }
+});
+
+test('isolated deploy guard: disabled foreign keys cannot move cursor or close original seat',async t=>{
+ const f=fixture(t),r=await f.board(),m=Math.ceil(r.arrivalMotionMs),frame=f.motion(r,m);
+ f.setMotion(frame);f.db.exec('PRAGMA foreign_keys=OFF');
+ assert.equal((await f.close(m,frame)).code,'stale-exit-or-seat');
+ neutral(f);
+});
