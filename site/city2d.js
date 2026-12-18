@@ -4782,14 +4782,21 @@ function updateSilverBus(confirmedPhase=null){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
- const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
+ const t=society?.trafficTime(),bus=silverTraffic(leg.route,t);
+ if(world63OwnerPlay&&leg.route===apricotBus.key){
+  const scope=society?.visualReturnScope(),issue=society?.boardingIssue();
+  const notice=issue||
+   (busSeatScope(scope,scope,society?.sessionRejected())!=='same'?'暂时无法核对当前角色，仍在原站候车。':
+    bus?.route!==leg.route||!Number.isSafeInteger(bus.cycle)?'杏花北苑 6 路班次暂不可用，仍在原站，可取消候车。':'');
+  if(notice){busBoard.hidden=true;busCancel.hidden=false;label(notice);return}
+ }
+ const canBoard=canEnterSilver(bus);
  const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
  if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
   if(enterSilverBus())return;
  }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
- const t=society?.trafficTime();
  const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
   (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
   (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??
