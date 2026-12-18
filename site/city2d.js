@@ -1583,6 +1583,16 @@ function localFlight(leg,east,south,altitude,t){
  canvas.dataset.flightGround=String(center.key);
  return center.terminal?.name||center.area||'银杏路'
 }
+function cloudTownHallNightDoor(tile,x,y,walkable,roadPlace){
+ const id='district-1-0',p=tile?.stops?.[id],lot=tile?.lots?.find(q=>q.plotId===id);
+ if(tile?.key!==222745129||lot?.use!=='civic'||lot.city!==1||lot.sector!==0||lot.closed||
+    p?.[0]!==8931086||p[1]!==7699320||p[0]!==tile.x+lot.u||p[1]!==tile.y+lot.v+30)return null;
+ // The sampled south-side pavement reaches this real interaction point.
+ // No glow over the rear wall, carriageway, another venue, or a private door.
+ if(Math.abs(x-p[0])>100||y<p[1]||y>p[1]+8||
+    !walkable(x,y,0)||!walkable(p[0],p[1],0)||roadPlace(x,y)==='road'||roadPlace(p[0],p[1])==='road')return null;
+ return p;
+}
 const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
@@ -2408,6 +2418,12 @@ function draw(t){
       ctx.fillStyle=glow;ctx.fillRect(X-radius,Y-radius,radius*2,radius*2)
     }
     const atHeight=(u,v,z,r)=>{const [i,j]=screenLift(yawAngle,z);light(u-i,v-j,r)};
+    if(world63OwnerPlay&&yawAngle&&!car&&!cycleRide&&!cab&&!silverRide&&!coastRide&&!bridgeRide&&!roadTrip&&
+       society?.visualReturnScope()&&!society?.sessionRejected()){
+      const tile=world.at(x,y);
+      const entrance=cloudTownHallNightDoor(tile,x,y,walkable,(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v));
+      if(entrance)light(entrance[0],entrance[1],14,'#ffe49ce8');
+    }
     for(const tile of blocks){
       for(const p of tile.streetLights??[]){
        const u=tile.x+p.x,v=tile.y+p.y;
