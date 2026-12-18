@@ -76,7 +76,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
     if(!modal.open||!actions.contains(b))return;
     if(!reply?.me||reply.error){unavailable(reply?.error||'暂时无法核实柜台状态，请重试。');return}
-    show(reply,op?reply.me.history[0]:'已刷新')
+    show(reply,op==='order'&&reply.replay===true?'已确认先前的补货请求，未重复下单。':op?reply.me.history[0]:'已刷新')
    });
    actions.append(b)
   }
