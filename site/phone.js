@@ -363,7 +363,8 @@
   });
   drawContacts();
   const launch=new URLSearchParams(location.search),selected=launch.get('app'),guestNpc=parseUID(launch.get('npc'));
-  if(guestNpc&&['sms','calls'].includes(selected))configure('telecom',selected,guestNpc);
+  // Opening a dialer or message view does not require selecting a recipient.
+  if(['sms','calls'].includes(selected))configure('telecom',selected,guestNpc);
   else if(selected==='police')configure('police');
   else show(false);
   window.addEventListener('pagehide',event=>{if(!event.persisted)window.clearInterval(clockTimer);});
