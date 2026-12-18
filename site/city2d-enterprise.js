@@ -76,7 +76,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;
-    if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
+    if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/60000))+' 游戏分钟后到货');
     else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
     if(shop.price>licence.price-8)add('降价至 '+(shop.price-2)+' 元','price',shop.price-2);
