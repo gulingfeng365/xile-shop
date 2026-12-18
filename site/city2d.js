@@ -6152,6 +6152,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
+ roleSetupConfirmed:()=>society?.mapRoleSetupConfirmed()===true,
  homeCity:()=>{
   const lot=world.venues.get(here());
   const place=indoor()?null:world.at(x,y)?.place;

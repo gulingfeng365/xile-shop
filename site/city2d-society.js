@@ -54,6 +54,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+ let mapSetupScope=null;
+ const mapRoleSetupConfirmed=()=>!sessionRejected&&typeof mapSetupScope==='string'&&/^[a-f0-9]{64}$/.test(mapSetupScope)&&mapSetupScope===visualReturnScope;
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -1048,6 +1050,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      typeof result.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope)&&
      (!!result.me||result.admission==='new-player');
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
+    // Presentation only: a missing snapshot is not proof that a role needs setup.
+    mapSetupScope=world63OwnerPlay&&!command&&res.status===200&&result.admission==='new-player'&&result.readOnly===true?
+     result.visualReturnScope??null:null;
     strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;
     visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
     officialShelf={state:'idle'};
@@ -1062,7 +1067,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
+   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null;mapSetupScope=null}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
@@ -1214,6 +1219,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
  return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+  mapRoleSetupConfirmed,
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){

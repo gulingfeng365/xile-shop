@@ -83,6 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
+ roleSetupConfirmed=()=>false,
  ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
@@ -276,7 +277,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let ownerGearBusy=false,wornProtection,ownerCollection;
+ let ownerGearBusy=false,wornProtection,ownerCollection,mapRoleHint;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -285,12 +286,20 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(!rows.length){const empty=make(host,'li',fallback);empty.className='backpackEmpty';return}
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
+ const mapRoleHelp=(data,canManage)=>canManage?'可以前往单位一楼的物品柜查看可领用物品。':
+  data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':
+   roleSetupConfirmed()?'请在官网账户完成角色建档；此处不会为你创建另一个角色。':
+    '暂未核对到当前地图角色。请确认官网登录状态后重试。';
  function syncOwnerEquipment(){
   if(key===notebookKey){
    void notebook.refreshIfDue();
    if(!notebook.current())clearNotebook();
   }
   if(!official||!ownerGear||!dialog.open)return;
+  if(mapRoleHint?.isConnected&&!state()?.me){
+   const label=mapRoleHelp(null,false);
+   if(mapRoleHint.textContent!==label)mapRoleHint.textContent=label;
+  }
   ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -397,7 +406,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(canManage&&!atCounter(q.firm))
     mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
   }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
-  make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
+  mapRoleHint=make(equipment,'small',mapRoleHelp(data,canManage));
   if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
   if(canManage){
    if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close(),'map'))
