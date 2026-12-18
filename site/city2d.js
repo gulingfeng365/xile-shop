@@ -1028,6 +1028,24 @@ function useLocalBench(expected){
 }
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();
+// A nearby vehicle's presentation key belongs only to the visible role.
+let peerContactScope=null,peerContactNotice='';
+function clearPeerContactView(){
+ roadContactEpisodes.resetPeers();
+ if(!peerContactNotice)return;
+ if($('status').textContent===peerContactNotice)tell('');
+ peerContactNotice='';trafficContact=null;contactUntil=0;
+}
+function bindPeerContactScope(){
+ const scope=!document.hidden?society?.visualReturnScope()??null:null;
+ if(scope===peerContactScope)return;
+ peerContactScope=scope;clearPeerContactView();
+}
+if(world63OwnerPlay){
+ const discard=()=>{peerContactScope=null;clearPeerContactView()};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)discard()});
+ addEventListener('pagehide',discard);
+}
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
 function streetInspection(){
@@ -1119,7 +1137,7 @@ function openStreetInspection(v){
 function localRoadBody(v){
  const body=roadVehicleFootprint(v);
  if(!body)return null;
- return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route,selfParked:!!v.selfParked,depotKey:v.depotKey}
+ return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route,peerContact:v.peerContact,selfParked:!!v.selfParked,depotKey:v.depotKey}
 }
 function driverBody(a=x,b=y,angle=bodyYaw){
  return localRoadBody({x:a,y:b,angle,style:cars[garage.selected][4]})
@@ -1136,12 +1154,15 @@ function stopOnVehicleContact(body){
  const speed=throttle;
  throttle=0;yawRate=0;
  brakeUntil=Math.max(brakeUntil,now+420);
+ if(world63OwnerPlay)bindPeerContactScope();
  const fresh=roadContactEpisodes.enter(body);
  if(fresh===true||fresh===null&&now>=contactUntil){
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
-  tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
-   '，车辆已停下。请确认周围情况后再继续。');
+  const message=(body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
+   '，车辆已停下。请确认周围情况后再继续。';
+  peerContactNotice=body.kind==='car'&&typeof body.peerContact==='string'&&body.peerContact?message:'';
+  tell(message);
   // Presentation hook only; never a verified crash, repair, fine or payment.
   canvas.dispatchEvent(new CustomEvent('xile:local-vehicle-contact',{
    detail:{kind:body.kind,severity:Math.min(1,Math.max(0,speed/660))}
@@ -2201,7 +2222,8 @@ function draw(t){
     const shot=combat.shots.get(p.alias);
     const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
     if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
-    if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
+    // The rendered peer alias only distinguishes local contact episodes. It is not a report or receipt.
+    if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle,peerContact:p.alias});
     if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
      roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
@@ -2926,6 +2948,7 @@ function revealStreetView(){
  document.body.removeAttribute('data-world63-map-loading');
 }
 function frame(t){
+ if(world63OwnerPlay)bindPeerContactScope();
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();

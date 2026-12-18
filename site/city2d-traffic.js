@@ -518,23 +518,25 @@ function followingFootEnvelope(car,body,foot){
 // A genuine separation, not a UI timer or one missing sample, re-arms the
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
- const touching=new Set();
+ const touching=new Set(),peers=new Set();
  const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
+ const nearby=b=>b?.kind==='car'&&typeof b.peerContact==='string'&&b.peerContact||null;
  return {
-  reset:()=>touching.clear(),
+  reset(){touching.clear();peers.clear()},
+  resetPeers:()=>peers.clear(),
   observe(mover,bodies){
-   if(!touching.size||!mover)return;
+   if((!touching.size&&!peers.size)||!mover)return;
    const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
    for(const body of bodies){
-    const k=key(body);
-    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+    const original=key(body),k=original??nearby(body),seen=original?touching:peers;
+    if(seen.has(k)&&!stationaryRoadOverlap(separated,body))seen.delete(k);
    }
   },
   enter(body){
-   const k=key(body);
+   const original=key(body),k=original??nearby(body),seen=original?touching:peers;
    if(!k)return null;
-   if(touching.has(k)||touching.size>=64)return false;
-   touching.add(k);return true
+   if(seen.has(k)||touching.size+peers.size>=64)return false;
+   seen.add(k);return true
   }
  }
 }
