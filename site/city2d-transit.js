@@ -752,9 +752,12 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const right=btn(panel,'↷',()=>turnRail(1,{relative:true}));
    const refreshTurnLabels=inside=>{
     const cabin=inside&&!!restore.turnCabin;
-    left.setAttribute('aria-label',cabin?'车厢左转':'跟车左转');
-    right.setAttribute('aria-label',cabin?'车厢右转':'跟车右转');
-    turn.textContent=cabin?'车厢 '+restore.cabinYaw()+'° · 回正':'跟车 '+(bearing+1)+'/16 · 复位'
+    const exterior=inside&&!cabin?'切到车外跟车并':'跟车';
+    left.setAttribute('aria-label',cabin?'车厢左转':exterior+'左转');
+    right.setAttribute('aria-label',cabin?'车厢右转':exterior+'右转');
+    turn.textContent=cabin?'车厢 '+restore.cabinYaw()+'° · 回正':'跟车 '+(bearing+1)+'/16 · 复位';
+    if(inside&&!cabin)turn.setAttribute('aria-label',turn.textContent+' · 将切到车外');
+    else turn.removeAttribute('aria-label')
    };
    turnRail=(value,{relative=false,reset=false}={})=>{
     if(game.dataset.cabin&&restore.turnCabin){
