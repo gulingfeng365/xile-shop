@@ -1,0 +1,41 @@
+name: Isolated QA preflight
+
+on:
+  pull_request:
+    branches: [main, integration/xl-63-single-signup-cutover]
+    paths:
+      - '**/release-intake*.mjs'
+      - 'tools/qa-local-lane*.mjs'
+      - 'tools/qa-host-cookie-isolation.test.mjs'
+      - 'development/society/**'
+      - '.github/workflows/isolated-qa-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  read-only-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Check intake and synthetic account boundaries
+        run: node --test tools/release-intake.test.mjs tools/qa-local-lane.test.mjs
+      - name: Verify live-shaped HTTP in two loopback QA lanes
+        env:
+          CITY_NATIONAL: '1'
+        run: node --test tools/qa-local-lane-http.test.mjs
+      - name: Verify synthetic fleet transactions and distinct HTTPS origins
+        env:
+          CITY_NATIONAL: '1'
+        run: node --test tools/qa-local-lane-fleet-http.test.mjs tools/qa-host-cookie-isolation.test.mjs
