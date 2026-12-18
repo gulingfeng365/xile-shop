@@ -1312,11 +1312,21 @@ function update(dt){
     for(let left=throttle*dt;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
       const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
-      const [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
+      let [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
        ?followLane(road,x-road.x,y-road.y,stepX,stepY):[stepX,stepY];
-      const nx=x+dx,ny=y+dy;
+      let nx=x+dx,ny=y+dy;
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
-      if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){
+      let clear=clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle);
+      // A taper's lane assist must not turn a valid manual input into a
+      // false curb stop. Retry only that same short, fully swept input;
+      // the existing moving-vehicle/pedestrian contact check still applies.
+      if(!clear&&world63OwnerPlay&&road.avenue?.edge&&(dx!==stepX||dy!==stepY)&&
+         clearRoad(x,y,hullAngle,false,false,hullAngle)&&sweptDriveGround(
+          {x,y,heading:hullAngle},{x:x+stepX,y:y+stepY,heading:hullAngle},
+          (u,v,a)=>clearRoad(u,v,a,false,false,hullAngle))){
+       dx=stepX;dy=stepY;nx=x+dx;ny=y+dy;clear=true
+      }
+      if(!clear){
        let movingContact=null;
        const settled=world63OwnerPlay&&approachDriveFixture(world,models[cars[garage.selected][4]],
         {x,y,heading:hullAngle},{x:nx,y:ny,heading:hullAngle},q=>{
