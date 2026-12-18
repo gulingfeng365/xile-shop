@@ -4513,8 +4513,11 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
 function footRoutePaused(){
- const route=waypoint?.transit===true&&waypoint.mode==='步行';
- const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
+ // A journey-guide marker tracks a walking leg even when its destination
+ // is a bus or subway platform. Booking/boarding keeps its own pocket guard.
+ const route=waypoint?.transit===true&&(waypoint.mode==='步行'||
+  !!waypoint.station&&['公交','地铁'].includes(waypoint.mode));
+ const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||trainRide||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
  return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));
 }
 const transitGuide=world63OwnerPlay?journeyGuide({
