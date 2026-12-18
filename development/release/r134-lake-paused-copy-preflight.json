@@ -1,0 +1,54 @@
+{
+  "type": "r134-local-lake-pause-copy-only",
+  "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "sourceScope": {
+    "asset": "/city2d.js",
+    "knownFormalBeforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+    "anchors": "The previously extracted R134 game asset contains these exact two presentation anchors. The Git checkpoint below is not a copy of the full production asset.",
+    "fullProductionAssetRepackTested": false
+  },
+  "hunks": [
+    {
+      "before": " stop();clearInput();tell('正在沿可通行方向返回岸上。');",
+      "after": " stop();clearInput();tell('已开启回岸辅助。');"
+    },
+    {
+      "before": " const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label)message.textContent=label;\n const action=shoreAssist?'取消辅助':'辅助回岸';\n if(control.textContent!==action)control.textContent=action;\n control.disabled=!canAssistShore();",
+      "after": " const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n const available=canAssistShore();\n const shown=label+(shoreAssist&&!document.hidden&&!available?' · 回岸暂停':'');\n if(message.textContent!==shown)message.textContent=shown;\n const action=shoreAssist?'取消辅助':'辅助回岸';\n if(control.textContent!==action)control.textContent=action;\n control.disabled=!available;"
+    }
+  ],
+  "evidence": {
+    "baseline": {
+      "pass": 2,
+      "fail": 1,
+      "passed": [
+        "an unconfirmed clock does not claim a pause where the existing local gate allows assistance",
+        "resume clears the note without changing the target or a newer shared message; idle stays neutral"
+      ],
+      "failed": [
+        [
+          "on a real pause after return the wet HUD says paused rather than claiming current movement",
+          "{\"actual\":{\"label\":\"湖边浅水\",\"action\":\"取消辅助\",\"disabled\":true,\"hidden\":false},\"expected\":{\"label\":\"湖边浅水 · 回岸暂停\",\"action\":\"取消辅助\",\"disabled\":true,\"hidden\":false}}"
+        ]
+      ]
+    },
+    "candidate": {
+      "pass": 3,
+      "fail": 0,
+      "passed": [
+        "on a real pause after return the wet HUD says paused rather than claiming current movement",
+        "an unconfirmed clock does not claim a pause where the existing local gate allows assistance",
+        "resume clears the note without changing the target or a newer shared message; idle stays neutral"
+      ],
+      "failed": []
+    },
+    "fixture": "new independent lake-message test, using actual matched game functions with synthetic controls and pause input; no test runs a shoreline route",
+    "independentOf": "780a730 (deep-water rescue text; its label declaration is not replaced by these hunks)",
+    "test": "node --test development/society/world63-lake-paused-copy.test.mjs"
+  },
+  "limits": [
+    "Only the shared start receipt and the existing lake notice's copy are changed. The button remains governed by the exact same availability check and update method; no clock, assist target, interaction, position, health, shield, inventory, permission or player state changes.",
+    "A missing fresh clock is not reinterpreted as a confirmed pause. Nothing new is announced while the page is hidden; the pause annotation exists only while the visible active assist is already blocked by the existing gate.",
+    "Not deployed or verified on a real phone. Future official acceptance should use an existing authorized ordinary QA session and an already available pause; do not pause the production world just to test this message."
+  ]
+}

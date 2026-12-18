@@ -1162,7 +1162,7 @@ $('world63LakeAssist')?.addEventListener('click',()=>{
  shoreAssist=lakeReturnPoint(tile,x,y,(a,b,final)=>world.at(a,b)?.key===tile.key&&
   (final?walkable(a,b):!blocker('street',a,b,world,true,true)));
  if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}
- stop();clearInput();tell('正在沿可通行方向返回岸上。');
+ stop();clearInput();tell('已开启回岸辅助。');
 });
 function showLakeStatus(footing){
  const panel=$('world63Lake');
@@ -1172,10 +1172,12 @@ function showLakeStatus(footing){
  if(!footing)return;
  const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
  const message=$('world63LakeStatus'),control=$('world63LakeAssist');
- if(message.textContent!==label)message.textContent=label;
+ const available=canAssistShore();
+ const shown=label+(shoreAssist&&!document.hidden&&!available?' · 回岸暂停':'');
+ if(message.textContent!==shown)message.textContent=shown;
  const action=shoreAssist?'取消辅助':'辅助回岸';
  if(control.textContent!==action)control.textContent=action;
- control.disabled=!canAssistShore();
+ control.disabled=!available;
 }
 function steer(a,b,manual=false){
   if(!a&&!b)return;
