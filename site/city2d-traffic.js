@@ -178,7 +178,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    c.restore()
   }else{
    if(lowBeam)beams(c,a.x,a.y,a.angle,a.shape,'low');
-   automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,...(lowBeam?{beam:'low'}:{})})
+   automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,hazard:a.hazard===true,...(lowBeam?{beam:'low'}:{})})
   }
   if(a.yieldPrompt){
    const height=a.bus?transitSize[busMode(a)][2]:(models[a.shape??a.style]??models.sedan)[3];

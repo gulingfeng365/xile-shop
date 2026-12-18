@@ -295,9 +295,9 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
   const tyre=rad=>Array.from({length:18},(_,n)=>[-l-1,rad*Math.cos(n*tau/18),19+rad*Math.sin(n*tau/18)]);
   face(tyre(8),rubber);face(tyre(5),rim);face(tyre(2),ivory)
  }
- if(movement.steer&&Math.abs(movement.steer)>.12&&Math.floor(movement.time/300)%2){
-  const s=Math.sign(movement.steer);
-  for(const u of [l-4,4-l]){
+ if((movement.hazard||Math.abs(movement.steer)>.12)&&Math.floor(movement.time/300)%2){
+  const sides=movement.hazard?[-1,1]:[Math.sign(movement.steer)];
+  for(const s of sides)for(const u of [l-4,4-l]){
    const [X,Y]=p.P(u,(w-4)*s,h-3);
    ctx.beginPath();ctx.arc(X,Y,3.2,0,tau);ctx.fillStyle='#ffcf36';ctx.fill()
   }
