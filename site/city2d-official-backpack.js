@@ -23,6 +23,17 @@ export async function fetchOfficialBackpack({fetcher=fetch,signal,sku=null}={}){
  return {items,truncated:d.truncated,...(sku!==null?{actorScope:accountScope(d.actorScope)?d.actorScope:null}:{}),
   ...(ownerCollection?{ownerCollection}:{})}
 }
+// Only the authoritative character bag is sparse. A missing bag/invalid
+// count is unknown, not zero, and website SKU purchases are a separate shelf.
+export function mapBackpackProductCount(snapshot,products,id){
+ const bag=snapshot?.me?.bag;
+ if(!Number.isSafeInteger(id)||id<0||!products?.[id]?.product||
+    !bag||typeof bag!=='object'||Array.isArray(bag))return null;
+ if(!Object.hasOwn(bag,id))return 0;
+ const quantity=bag[id];
+ return Number.isSafeInteger(quantity)&&quantity>=0?quantity:null
+}
+
 export function mapBackpackRows(snapshot,products){
  const bag=snapshot?.me?.bag;
  if(!bag||typeof bag!=='object'||Array.isArray(bag))return [];

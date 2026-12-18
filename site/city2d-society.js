@@ -1,3 +1,4 @@
+import {mapBackpackProductCount} from './city2d-official-backpack.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
@@ -730,6 +731,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    firms.forEach((f,i)=>{
     if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
     const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
+    const owned=world63OwnerPlay&&visualReturnScope&&!sessionRejected?mapBackpackProductCount(data,industries,f.sector):null;
+    if(owned!==null)el(box,'small','人物背包 · 本人持有 '+owned+' 份');
     action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
    });
    return
