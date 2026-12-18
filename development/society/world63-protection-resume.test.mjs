@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 
 const loadSource=async name=>readFile(new URL('../../site/'+name,import.meta.url),'utf8');
 const modules=Object.fromEntries(await Promise.all([
@@ -33,6 +34,7 @@ class Element extends EventTarget{
  }
  replaceChildren(...nodes){this.children=[];this.append(...nodes)}
  setAttribute(key,value){this.attrs[key]=String(value)}
+ hasAttribute(key){return Object.hasOwn(this.attrs,key)}
  querySelectorAll(selector){
   const direct=selector.startsWith(':scope > ');
   if(direct)selector=selector.slice(9);
@@ -88,8 +90,9 @@ async function fixture(t){
  ids.pocket.onclick();
  const row=ids.inventory.querySelector('[data-worn-protection]');
  assert.ok(row);assert.equal(ids.inventory.open,true);
- return {row,inventory,
-  saw:(snapshot,identity=scope)=>{state=snapshot;scope=identity;inventory.syncOwnerEquipment()},
+ const setProjection=(snapshot,identity=scope)=>{state=snapshot;scope=identity};
+ return {row,inventory,dialog:ids.inventory,setProjection,readProjection:()=>state,scope:()=>scope,
+  saw:(snapshot,identity)=>{setProjection(snapshot,identity);inventory.syncOwnerEquipment()},
   visibility:hidden=>{document.hidden=hidden;document.dispatchEvent(new Event('visibilitychange'))},
   show:persisted=>{window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted}))},
   onlyRead:async min=>{
@@ -124,4 +127,45 @@ test('persisted pageshow revalidates an open bag independently; new bare role ne
  f.show(true);f.inventory.syncOwnerEquipment();expectRow(f.row);
  f.saw(bare(),scopeB);expectRow(f.row);
  await f.onlyRead(2);
+});
+
+function cut(source,start,end){
+ const from=source.indexOf(start),to=source.indexOf(end,from+start.length);
+ assert.ok(from>=0&&to>from,'Map identity gate changed: '+start.trim());
+ return source.slice(from,to);
+}
+
+test('confirmed role change clears the open backpack wear row before the map frame locks',async t=>{
+ const f=await fixture(t);
+ const source=await loadSource('city2d.js'),visualSource=await loadSource('city2d-visual-return.js');
+ const {visualReturnMemory,streetReentryStatus}=await import(dataURL(visualSource));
+ const visualReturn=visualReturnMemory({storage:()=>({getItem:()=>null}),walkable:()=>true});
+ const body=new Element('body'),note=new Element('p'),canvas=new Element('canvas');
+ canvas.parentElement=new Element('section');
+ const roleGate=cut(source,'function stableStreetView(data){','// Capture the latest physics position');
+ const frameGate=cut(source,'function frame(t){',' const manual=streetMovementInput');
+ const noop=()=>{};
+ const frame=runInNewContext(roleGate+'\n'+frameGate+'\n}\nframe',{
+  world63Phone:null,officialHomeBuild:null,officialHomeRead:null,streetReentryStatus,visualReturn,world:{},
+  visualScope:null,lastSafeStreet:null,mapEntryPainted:true,
+  society:{sceneClockReady:()=>true,visualReturnPending:()=>false,visualReturnScope:f.scope,tradeSnapshot:f.readProjection},
+  indoor:()=>false,car:null,cycleRide:null,cab:null,passage:null,bridgeRide:null,silverRide:null,coastRide:null,inCustody:()=>false,
+  gear:f.inventory,$:id=>id==='world63LoadingText'?note:null,document:{body},canvas,
+  clearInput:noop,path:[],nav:'',benchPosture:{stand:noop},libraryReaderPage:null,last:0,queueMainFrame:noop,
+  mapEntryStarted:0
+ });
+ frame(1);
+ expectRow(f.row,'已穿戴防具 · 耐久 12/12');
+ assert.equal(visualReturn.locked(),false);
+ const fresh=bare();
+ f.setProjection(fresh,scopeB); // Fresh authenticated view has landed; no tab or dialog event.
+ expectRow(f.row,'已穿戴防具 · 耐久 12/12');
+ frame(2);
+ assert.equal(visualReturn.locked(),true);
+ assert.equal(note.dataset.waiting,'identity-change');
+ assert.equal(f.dialog.open,true);
+ expectRow(f.row);
+ assert.equal(f.readProjection(),fresh);
+ assert.deepEqual(fresh,bare());
+ await f.onlyRead(1);
 });
