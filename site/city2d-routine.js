@@ -11,7 +11,7 @@ import {address,industries,resident,layouts,fixedWorkers} from './city2d-jobs.js
 import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
-import {pedestrianRoadPlace} from './city2d-streets.js';
+import {pedestrianRoadPlace,localFootwaySpan,layout,parkingBays} from './city2d-streets.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -46,13 +46,70 @@ function clear(map,a,b){
  }
  return true;
 }
+// Ordinary NPC walks can inherit a clear but motorised horizontal band
+// from the legacy door offsets. Prefer an already-painted parallel curb
+// only where both real doors connect to it without stepping into a lane.
+function paintedParallelFootway(map,a,b,oldY){
+ const [ax,ay]=a,[bx,by]=b,span=Math.abs(bx-ax);
+ if(!national||span<64||span>840||Math.abs(ay-by)>40||row(ay)!==row(by))return null;
+ const cached=new Map();
+ const survey=tile=>{
+  if(!tile?.key||!tile.place?.area||tile.avenue||tile.harbor||tile.lake||tile.water||
+     tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel)return null;
+  if(!cached.has(tile))cached.set(tile,{cy:tile.y+layout(tile).cy,bays:parkingBays(tile)});
+  return cached.get(tile)
+ };
+ const left=map.at(ax,ay),right=map.at(bx,by),start=survey(left),end=survey(right);
+ if(!start||!end||left.y!==right.y)return null;
+ const side=Math.sign(ay-start.cy);
+ if(!side||side!==Math.sign(by-end.cy))return null;
+ // Do not replace a legal zebra or a merely short parking slip.
+ const probes=Math.ceil(span/4);
+ let lane=0;
+ for(let i=0;i<probes;i++){
+  const x=ax+(bx-ax)*(i+.5)/probes;
+  if(pedestrianRoadPlace(map.at(x,oldY),x,oldY)==='road')lane+=span/probes;
+ }
+ if(lane<60)return null;
+ const curb=(tile,x)=>{
+  const data=survey(tile),u=x-tile.x;
+  if(!data)return null;
+  const band=localFootwaySpan(tile,'horizontal',u,side,data.bays);
+  return band?.map(y=>y+tile.y)??null
+ };
+ const startCurb=curb(left,ax),endCurb=curb(right,bx);
+ if(!startCurb||!endCurb)return null;
+ const lo=Math.max(startCurb[0],endCurb[0]),hi=Math.min(startCurb[1],endCurb[1]);
+ if(hi-lo<4)return null;
+ const offLane=(x,y)=>{
+  const tile=map.at(x,y);
+  return !!survey(tile)&&pedestrianRoadPlace(tile,x,y)!=='road'&&!blocker('street',x,y,map,true);
+ };
+ const leg=(p,q,paved)=>{
+  const dist=distance(p,q),n=Math.max(1,Math.ceil(dist/2));
+  for(let i=0;i<=n;i++){
+   const x=p[0]+(q[0]-p[0])*i/n,y=p[1]+(q[1]-p[1])*i/n;
+   if(!offLane(x,y))return false;
+   if(paved){
+    const tile=map.at(x,y),band=curb(tile,x);
+    if(!band||y<band[0]||y>band[1]||tile.footwayRail?.some(clear=>!clear(x-tile.x,y-tile.y,3)))return false;
+   }
+  }
+  return true
+ };
+ for(const y of [side<0?hi-2:lo+2,(lo+hi)/2,side<0?lo+2:hi-2]){
+  const u=[ax,y],v=[bx,y];
+  if(leg(a,u,false)&&leg(v,b,false)&&leg(u,v,true))return [a,u,v,b];
+ }
+ return null
+}
 // First try the two main pavements. If a tree, building or canal obstructs
 // them, search only the surrounding blocks, never the entire city.
 function pathBetween(map,a,b){
  const ax=a[0],ay=a[1],bx=b[0],by=b[1];
  for(const y of [ay,by,...[row(ay),row(by)].flatMap(j=>[j*720+215,j*720+520])]){
   const list=[a,line(ax,y),line(bx,y),b];
-  if(list.every((v,i)=>!i||clear(map,list[i-1],v)))return list;
+  if(list.every((v,i)=>!i||clear(map,list[i-1],v)))return paintedParallelFootway(map,a,b,y)??list;
  }
  const stride=400000,pack=(x,y)=>y*stride+x;
  const q=[],visited=new Set(),cost=(x,y)=>Math.abs(x-bx)+Math.abs(y-by);
