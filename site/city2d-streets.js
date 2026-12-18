@@ -432,7 +432,9 @@ export function followLane(tile,u,v,dx,dy){
   const alignment=Math.abs(dx/dy);
   const assist=Math.max(0,Math.min(1,(.065-alignment)/.025));
   dx+=assist*(roadCenter(tile,v+dy)-roadCenter(tile,v))
- }else if(Math.abs(dy)<.001&&tile.avenue?.edge){
+ }else if(dx&&tile.avenue?.edge&&Math.abs(dy/dx)<.065){
+  // Match the vertical bend's tolerance for near-axis analogue intent.
+  // Keep the manual cross-lane input; only blend the taper correction.
   const road=tile.avenue,prev=section(road,u),next=section(road,u+dx);
   const side=Math.sign(v-prev.mid)||Math.sign(dx);
   // A driver can enter the taper off-centre, e.g. after turning around.
@@ -442,7 +444,9 @@ export function followLane(tile,u,v,dx,dy){
    const centre=laneOffset(road.tram,q.mix);
    return side*error<0?centre-(road.tram?rail.clear:8)*q.mix:q.half-centre
   };
-  dy+=throughLane(tile,u+dx,side)+error*room(next)/room(prev)-v
+  const alignment=Math.abs(dy/dx);
+  const assist=Math.max(0,Math.min(1,(.065-alignment)/.025));
+  dy+=assist*(throughLane(tile,u+dx,side)+error*room(next)/room(prev)-v)
  }
  return [dx,dy]
 }
