@@ -1,0 +1,49 @@
+{
+  "kind": "offline and Cloudflare read-only preflight",
+  "baseDeployment": "f14006f7-9c88-4bc0-88ae-522d9685e0e4",
+  "baseVersion": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+  "baseWorkerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "source": "053876bf24f8792d17afe199e4cd6ce537bfd982",
+  "candidateWorkerSha256": "34600ee2bbb7fe53836eeab39ab6984db72068ad674d5c58406bc2abedf58339",
+  "candidateWorkerBytes": 2337594,
+  "newAssetSHA256": {
+    "/city2d.js": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd",
+    "/open-world.html": "ee63626c77551e0d71e2a96da49b87d4966e198a680eeb954170cab5522a3169"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "afterSha": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd",
+      "edits": [
+        {
+          "old": " if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();\n const [u,v]=point;\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n guideWalkingDestination(name,u,v)\n}\nfunction resolveMapAccess(name,point,{approximate=true}={}){",
+          "next": " if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();\n const [u,v]=point;\n // A public preview is not a commitment: its survey may fail, or the\n // player may cancel. Keep the existing ordinary walking guide until a\n // new completed choice calls startAutoWalk or guideWalkingDestination.\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n transitGuide?.cancel();\n guideWalkingDestination(name,u,v)\n}\nfunction resolveMapAccess(name,point,{approximate=true}={}){"
+        },
+        {
+          "old": "addEventListener('keydown',e=>{\n  if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;\n  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;\n  if(perspective&&['KeyQ','KeyC'].includes(e.code)){\n   e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;\n  }",
+          "next": "addEventListener('keydown',e=>{\n  if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;\n  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;\n  // The preview's native Escape has the same meaning as its Cancel button.\n  if(e.code==='Escape'&&tripApproval.open&&tripApproval.matches(':modal')&&tripApproval.contains(e.target))return;\n  if(perspective&&['KeyQ','KeyC'].includes(e.code)){\n   e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;\n  }"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "beforeSha": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+      "edits": [
+        {
+          "old": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit",
+          "next": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b"
+        }
+      ]
+    }
+  ],
+  "forwardAndReverse": "all exact hunks once, individual asset and whole Worker reverse byte-identical",
+  "qa": [
+    "Begin normal walking to existing A, opening and canceling preview B by visible Cancel preserves A.",
+    "Repeat with keyboard Escape while focus inside modal: browser closes it; A continues. Esc in map outside modal then stops A.",
+    "Repeat with official confirm; only B or its real first stop replaces A.",
+    "No purchase/boarding required. Older c001f9b browser results do not establish Escape; no live acceptance claimed."
+  ],
+  "deployment": false,
+  "actualBrowserProductionTest": false
+}
