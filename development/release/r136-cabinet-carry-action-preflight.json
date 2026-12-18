@@ -1,0 +1,31 @@
+{
+  "type": "r136-ordinary-cabinet-carry-menu-only",
+  "anchorArchive": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "source": {
+    "asset": "/city2d-everyday.js",
+    "formalBeforeSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+    "factual": "The actual deployed asset has the exact old hunk (verified independently). No full Worker rebuild or official deployment is asserted."
+  },
+  "hunks": [
+    {
+      "old": "   if(held){\n    const item=counters[held.firm%12][1];\n    objectOption('放下'+item,{type:'setDown',firm:held.firm,ticket:held.ticket});\n    row('随身携带'+item+'，来自'+data.firms[held.firm].name+'。')\n   }else for(const o of data?.lostObjects||[]){",
+      "next": "   if(held){\n    const item=loanItemName(held);\n    if(!held.tool)objectOption('放下'+item,{type:'setDown',firm:held.firm,ticket:held.ticket});\n    row('随身携带'+item+'，来自'+data.firms[held.firm].name+'。'+(held.tool?'请到原器材柜归还。':''))\n   }else for(const o of data?.lostObjects||[]){"
+    }
+  ],
+  "run": "CITY_NATIONAL=1 node --test development/society/world63-cabinet-carry-scene-actions.test.mjs",
+  "scope": "Product changes only ordinary game scene action label and availability for already issued reusable cabinet tools. Original borrow/return, pre-existing server denial of tool drop, and ordinary bundle drop/pickup remain untouched.",
+  "archivedMirror": {
+    "base": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "sourceBeforeSha256": "20461f8ccfe7514cc2747e060c27801830ca78b7283b65f4f31305652d744e44",
+    "sourceAfterSha256": "119dc7fca57c04cdf587606ff403ed467984f5b2338152facd3751961ba15f5e",
+    "exactProductionPlainAsset": false,
+    "mergedBy": "Apply only the unique recorded hunk to the exact authorized R136 asset, never deploy this full Git mirror"
+  },
+  "evidence": {
+    "isolatedPass": 2,
+    "original": "same authorized paper lantern ticket appeared as folding umbrella, old drop was rejected without state write",
+    "candidate": "source shows typed cabinet tool; only impossible drop removed; original return works",
+    "regression": "ordinary folding umbrella drop, legitimate second player pickup and return preserve same ticket and restore initial shelf quantity",
+    "officialBrowserAcceptance": false
+  }
+}

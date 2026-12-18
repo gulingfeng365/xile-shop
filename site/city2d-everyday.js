@@ -345,9 +345,9 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    }));
    if(atShelf)choices.append(button('查看物品柜',()=>counter(false,back)));
    if(held){
-    const item=counters[held.firm%12][1];
-    objectOption('放下'+item,{type:'setDown',firm:held.firm,ticket:held.ticket});
-    row('随身携带'+item+'，来自'+data.firms[held.firm].name+'。')
+    const item=loanItemName(held);
+    if(!held.tool)objectOption('放下'+item,{type:'setDown',firm:held.firm,ticket:held.ticket});
+    row('随身携带'+item+'，来自'+data.firms[held.firm].name+'。'+(held.tool?'请到原器材柜归还。':''))
    }else for(const o of data?.lostObjects||[]){
     if(o.room===room&&Math.hypot(o.x-x,o.y-y)<=80)
      objectOption('拾起'+counters[o.firm%12][1],{type:'pickUp',number:o.number})
