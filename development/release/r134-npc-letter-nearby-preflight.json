@@ -1,0 +1,73 @@
+{
+  "type": "r134-local-npc-letter-activation-checkpoint",
+  "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "verifiedFormalAnchors": {
+    "release": "R134",
+    "map": {
+      "path": "/city2d.js",
+      "lines": [
+        6380,
+        6381
+      ],
+      "mapSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856"
+    },
+    "everyday": {
+      "path": "/city2d-everyday.js",
+      "lines": [
+        359,
+        360,
+        366
+      ]
+    },
+    "verification": "The root agent verified the exact unique original anchor lines in both archived Cloudflare R134 assets. No reconstructed full package was released."
+  },
+  "hunks": [
+    {
+      "asset": "/city2d.js",
+      "before": "  if(selected?.activity&&group==='kind'){\n   const choice=errandChoice(data.me,selected,data.now);\n   if(choice)actions.push({label:choice.label,command:{type:'outing',op:choice.op,resident:selected.id}})\n  }",
+      "after": "  if(selected?.activity&&group==='kind'){\n   const choice=errandChoice(data.me,selected,data.now);\n   if(choice)actions.push({label:choice.label,requiresNearby:true,command:{type:'outing',op:choice.op,resident:selected.id}})\n  }"
+    },
+    {
+      "asset": "/city2d-everyday.js",
+      "before": "   const choice=button(action.label,async e=>{\n    const b=e.currentTarget;b.disabled=true;",
+      "after": "   const choice=button(action.label,async e=>{\n    if(action.requiresNearby&&!current())return;\n    const b=e.currentTarget;b.disabled=true;"
+    }
+  ],
+  "evidence": {
+    "test": "node --test development/society/world63-npc-letter-nearby.test.mjs",
+    "baseline": {
+      "pass": 1,
+      "fail": 2,
+      "passed": [
+        "same ordinary NPC remains a usable target"
+      ],
+      "failed": [
+        [
+          "a departed NPC cannot be helped through the stale button",
+          "{\"actual\":[{\"type\":\"outing\",\"op\":\"promise\",\"resident\":\"synthetic-npc-a\"}],\"expected\":[]}"
+        ],
+        [
+          "a newly nearby NPC is never substituted for the chosen NPC",
+          "{\"actual\":[{\"type\":\"outing\",\"op\":\"promise\",\"resident\":\"synthetic-npc-a\"}],\"expected\":[]}"
+        ]
+      ]
+    },
+    "candidate": {
+      "pass": 3,
+      "fail": 0,
+      "passed": [
+        "same ordinary NPC remains a usable target",
+        "a departed NPC cannot be helped through the stale button",
+        "a newly nearby NPC is never substituted for the chosen NPC"
+      ],
+      "failed": []
+    },
+    "gitHunksReversible": true
+  },
+  "scope": [
+    "Only the existing ordinary, non-violent NPC letter/help action emitted by errandChoice opts into the ordinary menu's existing current-neighbor lookup.",
+    "If the selected identifier has vanished from the client’s latest nearby list, the existing menu redraws with the ordinary out-of-range message and does not invoke the action adapter. A different nearby identifier is not a substitute. An already-open old row can still be seen until the player clicks or otherwise redraws the menu.",
+    "This is not an authoritative NPC location or a server permission change. Backend validation, party affiliation, player attributes, inventory, transactions, messaging, and every unrelated menu action remain unchanged.",
+    "Only synthetic NPC identifiers and inert local callback recording were used. There were no requests, actual letters, account accesses, browser acceptance or deployments."
+  ]
+}

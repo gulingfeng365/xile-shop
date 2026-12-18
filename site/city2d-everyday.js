@@ -357,6 +357,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   for(const action of sceneActions?.(group===groups[1]?'language':group===groups[3]?'misconduct':
    group===groups[4]?'crime':group===groups[2]?'scene':'kind',selected)||[]){
    const choice=button(action.label,async e=>{
+    if(action.requiresNearby&&!current())return;
     const b=e.currentTarget;b.disabled=true;
     if(typeof action.local==='function'){
      const result=action.local();

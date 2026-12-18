@@ -6331,7 +6331,7 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
   if(selected?.activity&&group==='misconduct')actions.push({label:'拦住对方耽搁行程',command:{type:'outing',op:'interrupt',resident:selected.id}});
   if(selected?.activity&&group==='kind'){
    const choice=errandChoice(data.me,selected,data.now);
-   if(choice)actions.push({label:choice.label,command:{type:'outing',op:choice.op,resident:selected.id}})
+   if(choice)actions.push({label:choice.label,requiresNearby:true,command:{type:'outing',op:choice.op,resident:selected.id}})
   }
   if(selected?.activity&&group==='kind')actions.push({label:'停下来聊聊',command:{type:'outing',op:'chat',resident:selected.id}});
   if(selected?.activity&&group==='kind'&&data.me.servings)
