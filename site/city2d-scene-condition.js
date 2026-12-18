@@ -19,8 +19,11 @@ export function bindSceneCondition(panel){
   if(snapshot===previous)return;
   previous=snapshot;
   let any=false;
+  const protection=reading(snapshot,'protection');
+  const shieldName=!protection?'护盾值':protection.value===0?'护盾值（防具耐久耗尽）':'护盾值（含防具）';
   for(const {key,meter,label,count} of rows){
-   const bar=reading(snapshot,key),show=bar!==null;
+   const bar=key==='protection'?protection:reading(snapshot,key),show=bar!==null;
+   if(key==='shield'&&meter.getAttribute?.('aria-label')!==shieldName)meter.setAttribute?.('aria-label',shieldName);
    if(label.hidden===show)label.hidden=!show;
    if(show){
     any=true;
