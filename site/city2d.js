@@ -3324,7 +3324,7 @@ function changeCredit(n){
 function ledger(){
   $('wallet').textContent=clockLabel()+' · '+book.credit+' 券'+(friend?' · '+friend.name+'同行':'');
 }
-import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js';
+import {homeLeaseTiming,nightLighting,readPublicClock} from './city2d-world-calendar.js';
 function lighting(){
  const h=hour();
  return world63OwnerPlay||world63ReadOnly?nightLighting(society?.sceneLightHour()):Number(h!==null&&(h>=19||h<6));
@@ -5529,9 +5529,17 @@ const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
  $('trip').textContent='找地点';
  const finder=$('travel');
- const locateVehicle=button('定位我的车辆',()=>{
-  const title=registeredTitle();
-  if(!title){locateVehicle.hidden=true;return}
+ const locateVehicle=button('定位我的车辆',async()=>{
+  const scope=society?.visualReturnScope(),before=society?.tradeSnapshot(),title=registeredTitle();
+  if(!scope||!title||society.sessionRejected()){locateVehicle.hidden=true;return}
+  const fresh=await society.refreshResidents();
+  if(!finder.open||document.hidden)return;
+  const clock=readPublicClock(fresh?.trafficClock),priorClock=readPublicClock(before?.trafficClock);
+  const current=clock&&!clock.paused&&priorClock&&clock.epoch===priorClock.epoch&&clock.worldMs>=priorClock.worldMs&&
+   (clock.revision??0)>=(priorClock.revision??0)&&activeDepotTitle({...fresh,now:Math.max(fresh.now,clock.worldMs)},i=>society.canDrive(i),title.model);
+  const verified=fresh===society.tradeSnapshot()&&fresh?.me&&scope===society.visualReturnScope()&&
+   fresh.me.cid===before?.me?.cid&&!society.sessionRejected()&&current?.key===title.key;
+  if(!verified){locateVehicle.hidden=!registeredTitle();return}
   finder.close();markRegisteredPickup(title.model)
  });
  locateVehicle.id='findOwnedVehicle';
