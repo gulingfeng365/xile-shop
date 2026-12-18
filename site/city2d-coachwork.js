@@ -209,7 +209,9 @@ export function equipment(p,s,paint,shade,light,motion,bed){
  if(body==='tractor'||kit==='plough'){
   if(kit==='roller')tube(l-18,l+2,0,9,9,steel,white);
   if(kit==='brushes')for(const d of [-1,1]){disc(l,d*15,3,9,dark);disc(l,d*15,4,5,orange)}
-  if(kit==='scoop'||kit==='plough')box(l-8,l+4,w+3,6,working?16:10,orange,cream);
+  // The loader bucket is part of its registered chassis envelope.
+  if(kit==='scoop')box(l-12,l,w,6,working?16:10,orange,cream);
+  if(kit==='plough')box(l-8,l+4,w+3,6,working?16:10,orange,cream);
   if(kit==='dig')stroke([[a,0,z],[b+3,0,z+17],[l,0,working?36:17],[l-8,0,working?24:7]],orange,8);
   if(kit==='farm')line([b+5,-6,h],[b+5,-6,z+11],dark,4)
  }
