@@ -573,9 +573,34 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
  enter.onclick=open;leave.onclick=exit;sync();
  return {native:()=>mode==='native'&&doc.fullscreenElement===frame};
 }
+function retainPresentedWorldPhone(view,frame,tools,link,doc=document){
+ if(!view||!frame||!tools||!link?.parentNode)return;
+ const normalHost=link.parentNode,normalNext=link.nextSibling;
+ const place=()=>{
+  const presenting=doc.fullscreenElement===view||doc.fullscreenElement===frame||
+   frame.hasAttribute('data-map-presentation');
+  const current=link.parentNode;
+  if(current!==normalHost&&current!==tools&&current!==view)return;
+  // The indoor tools row is absent without a usable pocket or armory.
+  const indoorToolsAbsent=tools.classList?.contains('inside')&&
+   (tools.hidden||!tools.querySelector(':is(#pocket,#armoryOpen):not([hidden])'));
+  const host=presenting?(indoorToolsAbsent?view:tools):normalHost;
+  if(current===host)return;
+  if(host===normalHost)host.insertBefore(link,normalNext?.parentNode===host?normalNext:null);
+  else host.append(link)
+ };
+ doc.addEventListener('fullscreenchange',place);
+ if(typeof MutationObserver==='function'){
+  const observer=new MutationObserver(place);
+  observer.observe(tools,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+  observer.observe(frame,{attributes:true,attributeFilter:['data-map-presentation']})
+ }
+ place()
+}
 let closeViewTools=()=>{},mapPresentation=null;
 const worldFrame=worldViewport.closest('.frame');
 if(world63OwnerPlay){
+ retainPresentedWorldPhone(worldViewport,worldFrame,$('tools'),$('world63PhoneLink'));
  const viewToggle=document.createElement('button');viewToggle.id='viewToolsToggle';viewToggle.type='button';
  viewToggle.textContent='视角';viewToggle.setAttribute('aria-label','地图视角设置');
  viewToggle.setAttribute('aria-controls','zoom orbit eyeToggle mapPresentationEnter');viewToggle.setAttribute('aria-expanded','false');
