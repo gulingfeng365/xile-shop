@@ -651,6 +651,7 @@ export function createStreetLightSpill(){
   let cold=0;
   return streetLightFringe({camera,w,h,nightMix,grid,readTile(i,j){
    const key=i+','+j,known=entries.get(key);
+   if(known&&!known.tile)known.tile=world.peekStreetLightGeometry?.(i,j);
    if(known&&(known.tile||known.until>frame)){
     entries.delete(key);entries.set(key,known);
     return known.tile

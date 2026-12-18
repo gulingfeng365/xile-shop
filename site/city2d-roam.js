@@ -342,9 +342,21 @@ export function expand(world,years,register,survey=false){
     const key=blockKey(i,j),existing=cache.get(key);
     return lightGeometry(existing??buildStreetBlock(i,j,key,new Map(),true))
   }
+  // Do not prepare a core tile or route a cold miss through the live at().
+  function peekStreetLightGeometry(i,j){
+    if(!national||survey||!Number.isInteger(i)||!Number.isInteger(j)||i<0||i>=across||j<0||j>=deep)return;
+    const x=i*width,y=originY(j);
+    if(x>=coreX&&x<coreX+coreW&&y>=coreY&&y<coreY+coreH){
+      const tile=world.peekCoreTile?.(x,y);
+      if(!tile||!cleared.has(tile))return;
+      return lightGeometry(tile)
+    }
+    const tile=cache.get(blockKey(i,j));
+    if(tile)return lightGeometry(tile)
+  }
   function lightGeometry(tile){
     return Object.freeze({x:tile.x,y:tile.y,streetLights:Object.freeze((tile.streetLights??[]).map(
       ({x,y,height,reach})=>Object.freeze({x,y,height,reach})))})
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks,readStreetLightGeometry})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks,readStreetLightGeometry,peekStreetLightGeometry})
 }

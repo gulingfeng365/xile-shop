@@ -45,8 +45,8 @@ export function region(city){
     });
     tiles.set(key,makeBlock(i+coreI,j+coreJ,key,plots,venues))
   }
-  return {venues,tiles,w:columns/2*width,h:rows/2*height-offset,
-    at:(x,y)=>tiles.get((row(y)-coreJ)*columns+column(x)-coreI)};
+  const peekCoreTile=(x,y)=>tiles.get((row(y)-coreJ)*columns+column(x)-coreI);
+  return {venues,tiles,w:columns/2*width,h:rows/2*height-offset,at:peekCoreTile,peekCoreTile};
 }
 
 // Target frontage and depth (metres). Preserve door centres and fit the
