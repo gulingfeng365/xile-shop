@@ -128,7 +128,12 @@ export function runErrands(s,start,end,quote){
  queue.sort((a,b)=>a.at-b.at||a.p.index-b.p.index);
  for(const {at,p,n,sector} of queue){
   const settled=typeof sector==='string'?decide(s,n,p,at,sector):sector===null?knock(s,p,n,at):shop(s,p,n,at,sector,quote);
-  changed=changed||settled;
+  // Only an attempted dinner checkout can report a miss. Keep this separate
+  // from the bank/stock/energy mutation and don't overwrite today's purchase.
+  const date=Math.floor((at+28800000)/day);
+  const missed=sector===6&&!settled&&n.treated!==date&&n.dinnerMissedAt!==at;
+  if(missed)n.dinnerMissedAt=at;
+  changed=changed||settled||missed;
  }
  return changed;
 }
