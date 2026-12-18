@@ -706,12 +706,16 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';
   let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
+  let railPositionReady=false,updateRailViewLabel;
   const paintRailPosition=()=>{
    if(!route||railRatio===null)return;
    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
    // The selected outside car may change; the cabin's own window may not.
    const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;
    track({...route,...pose,windowPose});
+   if(!railPositionReady&&Number.isFinite(pose.x)&&Number.isFinite(pose.y)){
+    railPositionReady=true;updateRailViewLabel?.();
+   }
   };
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
@@ -777,12 +781,15 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));
    const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));
    focusCar(0);
-   const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
+   const viewLabel=()=>formalVehicles&&line.mode==='高铁'&&!game.dataset.cabin&&!railPositionReady
+    ?'正在定位列车':cameraControl.label();
+   const view=btn(panel,viewLabel(),()=>cameraControl.toggle());
    view.dataset.railCameraToggle='';
    // The primary switch must not sit below three rows in a short phone tray.
    // Move the same button so its focus order matches the on-screen order.
    if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
-   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
+   updateRailViewLabel=()=>{const label=viewLabel();if(view.textContent!==label)view.textContent=label};
+   restore.onview=inside=>{updateRailViewLabel();refreshTurnLabels(inside)}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
