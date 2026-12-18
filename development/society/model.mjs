@@ -538,7 +538,8 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  }
  case 'apply':{
   const j=jobAt(f,a.role);
-  check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
+  check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j,
+    formalWorld63&&validFirm(f)&&f.hiring&&a.role===cleanerRole&&!j?'当前单位没有可申请的保洁岗位':undefined);
   check(!f.staff.some(k=>s.people[k].role===a.role),'岗位已有人任职');
   if(a.role===cleanerRole){
    check(formalWorld63&&a.firm===cleanerFirm&&j.cleaning,'这是正式营造社的保洁岗位');
