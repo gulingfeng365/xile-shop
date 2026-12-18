@@ -4346,17 +4346,20 @@ if(world63OwnerPlay){
  journeyStatus.hidden=true;
  $('status').after(journeyHud);
 }else $('routeCard').append(journeyHud);
+// Match the swept walking hull, including a zero-length arrival check.
+// A wider expansion can seal real gaps between a bus, bicycle racks and a wall.
+function footPointOccupied(i,j){
+ return roadBodies.some(b=>{
+  const dx=i-b.x,dy=j-b.y;
+  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
+ })
+}
 // Route only through existing walkable geometry. When equal alternatives
 // exist, prefer leaving the roadway; intersections remain crossable.
 function startFootSegment(target){
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
- // Match the swept walking hull. A wide safety expansion here can seal
- // real, walkable gaps between a bus, bicycle racks and a wall.
- const occupied=(i,j)=>roadBodies.some(b=>{
-  const dx=i-b.x,dy=j-b.y;
-  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
- });
+ const occupied=footPointOccupied;
  const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
   if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
@@ -4463,7 +4466,8 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
  suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
- atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
+ atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&
+  !footPointOccupied(station.point.x,station.point.y)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
  canWalk:()=>!document.hidden&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
