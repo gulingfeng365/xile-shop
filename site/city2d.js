@@ -6466,18 +6466,18 @@ society=connect((target,navigate,source)=>{
 },{
  active:()=>!!cab,
  error:msg=>tell(msg),
- observe:q=>cab?.observe(q),
+ observe:(q,options)=>cab?.observe(q,options),
  start(q){
   if(car){setCar(false);if(car)return}
   bridgeRide=null;delete canvas.dataset.height;
   locationId='street';floor=1;roomArt=null;delete canvas.dataset.floor;
   stop();clearInput();setWaypoint(null);trail=[];
-  cab=tramCab(q,command=>society.tramPost(command),()=>{
+  cab=tramCab(q,command=>society.tramPost(command),({silent=false}={})=>{
    if(!cab)return;
    const tile=world.at(x,y);
    cab=null;clearInput();document.body.classList.remove('driving-tram');$('tramPanel').hidden=true;
    [x,y]=street['stop'+tile.key];destinations();refresh();
-   society.open()
+   if(!silent)society.open()
   });
   [x,y]=cab.position();world.at(x,y);
   document.body.classList.add('driving-tram');$('tramPanel').hidden=false;

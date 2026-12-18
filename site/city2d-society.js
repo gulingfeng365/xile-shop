@@ -1022,7 +1022,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
-   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay){cab.observe(null,{silent:true});showCommunications(false)}if(dialog.open)render()}
    const result=await res.json();
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
@@ -1051,7 +1051,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;
     visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
     officialShelf={state:'idle'};
-    if(world63OwnerPlay)showCommunications(false);
+    if(world63OwnerPlay){cab.observe(null,{silent:true});showCommunications(false)}
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
      (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
      (result.paused?' · 世界已暂停':'');

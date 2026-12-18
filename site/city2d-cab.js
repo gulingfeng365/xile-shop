@@ -65,8 +65,8 @@ export function tramCab(initial,post,leave){
   $('tramPanel').dataset.stopped=String(arrived);
   return position()
  }
- function observe(q){
-  if(!q||q.number!==state.number){leave();return}
+ function observe(q,{silent=false}={}){
+  if(!q||q.number!==state.number){leave({silent});return}
   if(q.leg!==state.leg){
    waitUntil=performance.now()+2200;distance=velocity=opening=0;stop();
    $('tramPause').textContent=q.leg===14?'交班领薪':'返回车队'
