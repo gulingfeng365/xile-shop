@@ -86,9 +86,9 @@ export async function issueApricot6Boarding(db,actor,proofId,{freePilotApproved=
  // and the platform owner; no prior SELECT is treated as a write grant.
  const row=await db.prepare(`INSERT INTO world63_apricot6_boarding_receipts(
   receipt_id,proof_id,uid,cid,generation,world_epoch,topology_version,clock_epoch,clock_revision,
-  route_key,vehicle_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,arrival_motion_ms,fare)
+  route_key,vehicle_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,foot_revision,arrival_motion_ms,fare)
   SELECT ?11,p.proof_id,p.uid,p.cid,p.generation,p.world_epoch,p.topology_version,?12,p.clock_revision,
-   ?13,?13,?14,?15,?16,p.world_ms,p.motion_ms,?17,0
+   ?13,?13,?14,?15,?16,p.world_ms,p.motion_ms,p.foot_revision,?17,0
   FROM world63_apricot6_boarding_feet p
   JOIN society_world w ON w.singleton=1 JOIN society_entities e ON e.entity_id=p.uid AND e.kind='people'
   WHERE ${current} AND ${eligible} AND p.uid=?1 AND p.cid=?2 AND p.generation=?3 AND p.world_epoch=?4

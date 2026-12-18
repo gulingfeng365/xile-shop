@@ -26,3 +26,14 @@ Run the new isolated integration suite (old issuer suite not rerun here):
 ```sh
 CITY_NATIONAL=1 node --test development/society/world63-apricot6-seat-read.test.mjs
 ```
+
+## Durable original-seat writer (still off)
+`activateApricot6Seat` is an internal, explicitly approved free-pilot operation. The movement owner must call it with the exact receipt just returned by its own verified first-board routine, not an ID forwarded from a browser. New receipts also bind the original private foot revision. Old schema/receipts without that binding do not activate seats; this isolated check is not a schema migration of the official world.
+
+An insert rechecks current role/life/world, cutoff, topology, receipt and original private cursor in one SQLite statement against the unique seat index. A replay returns only the existing, still-valid original assignment; neither revoked/arrived seats nor an unmaterialized seat after doors close can be recreated. No money or position is written. The writer does not retire old seats or consume arrival, nor does it equate the mere existence of a receipt to an active seat. R134 still has no live movement authority producer.
+
+The proof cursor can legitimately advance between initial issuance and seat activation. In that case there is deliberately no resumable seat; the historical first receipt remains, and its scope/run uniqueness prevents creating a replacement in that run. For live availability, invoke the two stages under the movement owner's fenced boarding event (or refactor to one D1 batch lifecycle with proofs, issuance, and seat materialization); never relax the cursor comparison to hide this safe failure.
+
+```sh
+CITY_NATIONAL=1 node --test development/society/world63-apricot6-activate-seat.test.mjs
+```
