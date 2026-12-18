@@ -44,7 +44,12 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
    job.retryAnchor=[...pos];job.retries=0
   }
   if(job.retries<4){
-   job.retryAt=now()+250;
+   const time=now();
+   job.retryAt=time+250;
+   // Only the first wait after an actual swept vehicle block can probe sooner.
+   // Normally retry at 250ms; never promote a permanent prop or far marker.
+   job.firstEdgeProbes=job.retries===0&&job.blockedEdge?2:0;
+   job.firstEdgeProbeAt=time+75;
    view('waiting');return true
   }
   job.retryAt=blockedRetryDelay&&job.retries<4+blockedRetryLimit?now()+blockedRetryDelay:Infinity;
@@ -100,7 +105,14 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
    if(!canWalk()){view('directions');return}
    const tickAt=now();
    if(tickAt<job.retryAt){
-    if(job.state!=='blocked'||!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;
+    if(job.state==='waiting'){
+     if(!job.blockedEdge||!job.firstEdgeProbes||tickAt<job.firstEdgeProbeAt)return;
+     job.firstEdgeProbes--;job.firstEdgeProbeAt=tickAt+75;
+     if(retryWhen(job.blockedEdge))return;
+     job.blockedEdge=null;
+     replan();return;
+    }
+    if(!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;
     job.nextEdgeProbe=tickAt+250;
     if(retryWhen(job.blockedEdge))return;
     job.blockedEdge=null; // one early search; static failure keeps the ordinary cooldown
