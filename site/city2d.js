@@ -1,3 +1,4 @@
+import {openMallTradingDirectory} from './city2d-mall-catalog.js';
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
@@ -3445,6 +3446,18 @@ function desk(){
      $('body').textContent='离开导览台后，请回来再查看。';return
     }
     modal.close();plan('mall-showcase');
+   }));
+   const mallScope=society?.visualReturnScope();
+   if(mallScope&&Array.isArray(street[lot.plotId]))$('rides').append(button('查看本市营业店面',()=>{
+    const origin=street[lot.plotId]?.slice(0,2),current=()=>modal.open&&!document.hidden&&
+     sunnyMallFloor(world.venues.get(here()),floor)&&near()==='service'&&mallScope===society?.visualReturnScope()&&!society.sessionRejected();
+    if(!origin||!current())return;
+    $('title').textContent='晴日商场 · 本市营业店面';
+    void openMallTradingDirectory({city:nearestSeat(...origin),origin,current,button,body:$('body'),choices:$('rides'),
+     read:()=>society.refreshResidents(),walkable:(u,v)=>walkable(u,v,0),locate:({i,j,id})=>{
+      const tile=destinationTile(i,j),point=tile?.stops[id];
+      return point?{point,lot:world.venues.get(id)}:null
+     },openFinder:q=>{modal.close();openCivicRoute({...q,door:q.id},false)},back:()=>{if(current())desk()}});
    }));
    modal.showModal();return
   }
