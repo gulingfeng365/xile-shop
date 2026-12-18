@@ -14,6 +14,7 @@ async function replay({map,pocketSource,backpackSource,jobsSource,test}) {
    prepend(...rows){this.children.unshift(...rows)},
    replaceChildren(...rows){for(const n of this.children)n.isConnected=false;this.children=[];this.append(...rows)},
    setAttribute(k,v){this.attributes.set(k,v)},getAttribute(k){return this.attributes.get(k)},
+   removeAttribute(k){this.attributes.delete(k);if(k==='title')this.title=''},
    addEventListener(k,fn){this.listeners[k]=fn},showModal(){this.open=true},
    close(){if(this.open){this.open=false;this.listeners.close?.()}},
    after(...rows){check(this.parent,'root');this.parent.append(...rows)},remove(){this.parent.children=this.parent.children.filter(n=>n!==this);this.isConnected=false},before:noop,focus:noop,getContext:()=>screenArt};
