@@ -3324,7 +3324,8 @@ function changeCredit(n){
   book.credit+=n;saveBook();ledger()
 }
 function ledger(){
-  $('wallet').textContent=clockLabel()+' · '+book.credit+' 券'+(friend?' · '+friend.name+'同行':'');
+  const legacy=world63OwnerPlay||world63ReadOnly?'':' · '+book.credit+' 券';
+  $('wallet').textContent=clockLabel()+legacy+(friend?' · '+friend.name+'同行':'');
 }
 import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js';
 function lighting(){
