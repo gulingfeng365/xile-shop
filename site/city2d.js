@@ -2899,23 +2899,15 @@ const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),canc
 function queueMainFrame(){mainFrames.queue()}
 function resumeMainFrame(){mainFrames.resume()}
 if(world63OwnerPlay){
- let waitingTransitRead=false;
- const resumeVisibleMap=()=>{
-  if(document.hidden)return;
-  resumeMainFrame();
-  if(waitingTransitRead||silverRide||passage||coastRide||metro2Busy)return;
-  const waitingAtMetro=inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
-  if(!busWait&&!waitingAtMetro)return;
-  // Waiting actors need a fresh official anchor too: resuming RAF only
-  // extrapolates the old phase if the world was paused while backgrounded.
-  waitingTransitRead=true;
-  // Let the visibility handlers update the owner epoch before joining the
-  // same pending read used by known ordinary belongings.
-  void Promise.resolve().then(()=>document.hidden?null:society.refreshOwnerEquipment(true))
-   .finally(()=>{waitingTransitRead=false});
- };
+ const resumeVisibleMap=()=>{if(!document.hidden)resumeMainFrame()};
  document.addEventListener('visibilitychange',resumeVisibleMap);
  addEventListener('pageshow',e=>{if(e.persisted)resumeVisibleMap()});
+}
+function waitingTransitNeedsRead(){
+ // A waiting actor needs an official phase anchor. An existing seat keeps
+ // its stricter resume path; this callback only reports what is on screen.
+ return !silverRide&&!passage&&!coastRide&&!metro2Busy&&
+  (!!busWait||inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service');
 }
 function revealStreetView(){
  if(mapEntryPainted)return;
@@ -6394,4 +6386,4 @@ society=connect((target,navigate,source)=>{
  if(!indoor())return nearestSeat(x,y);
  const lot=world.venues.get(here());
  return lot?.city??lot?.address?.area?.city??metro?.city??0
-},joinWalk);
+},joinWalk,waitingTransitNeedsRead);

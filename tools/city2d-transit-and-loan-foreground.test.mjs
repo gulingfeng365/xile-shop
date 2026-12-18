@@ -16,11 +16,15 @@ async function drain(){for(let i=0;i<9;i++)await Promise.resolve()}
 function harness({me={},transit={},hidden=false}={}){
  const callbacks=new Map(),requests=[],writes=[],frames=[],defer=[];
  let epoch=0;
+ const timers=[];
  const on=(type,fn)=>{if(!callbacks.has(type))callbacks.set(type,[]);callbacks.get(type).push(fn)};
  const fire=(type,event={})=>{for(const cb of callbacks.get(type)??[])cb(event)};
+ const fireNative=async(type,event={})=>{for(const cb of callbacks.get(type)??[]){cb(event);await drain()}};
+ const task=async()=>{for(const cb of timers.splice(0)){cb();await drain()}};
  const ctx=createContext({
   createOwnerEquipmentRead,createOwnerEquipmentForeground:()=>({wake(){throw Error('not the administrator fast path')}}),
-  ownerLease:{suspend:()=>{epoch++},intended:()=>false,valid:()=>false},
+  ownerLease:{suspend:()=>{epoch++},epoch:()=>epoch,intended:()=>false,valid:()=>false},
+  setTimeout:fn=>timers.push(fn),
   data:{me},ownerEquipSeen:false,ownerEquipmentLastRead:0,performance:{now:()=>epoch*10},
   world63OwnerPlay:true,document:{hidden,addEventListener:on},window:{addEventListener:on},addEventListener:on,
   dialog:{open:false},body:{querySelector:()=>null},endpoint:'/game',
@@ -40,7 +44,7 @@ function harness({me={},transit={},hidden=false}={}){
  runInContext(map.slice(mapStart,mapEnd),ctx);
  runInContext(soc.slice(ownerStart,ownerEnd)+
   '\nsociety.refreshOwnerEquipment=refreshOwnerEquipment;pump=()=>ownerEquipmentRead.pump();',ctx);
- return {fire,ctx,requests,writes,frames,epoch:()=>epoch,
+ return {fire,fireNative,task,ctx,requests,writes,frames,epoch:()=>epoch,
   complete:async(value=null)=>{defer.shift()?.(value);await drain()}};
 }
 const atBus={busWait:{from:'银杏路',route:'6'}};
@@ -51,13 +55,15 @@ test('coincident bus/metro wake plus a known ordinary loan starts one GET, after
   ['visibilitychange','pageshow'],['pageshow','visibilitychange']
  ]){
   const f=harness({me:{carried:parcel},transit});
-  for(const event of order)f.fire(event,{persisted:true});
-  await drain();
+  for(const event of order)await f.fireNative(event,{persisted:true});
+  await f.task();
   const firstEpoch=f.requests[0]?.epoch;
+  assert.equal(f.frames.length,2);
   await f.complete({ok:true});
+  await f.fireNative('pageshow',{persisted:true});await f.task();
   assert.equal(f.requests.length,1);
   assert.equal(firstEpoch,f.epoch());assert.equal(f.ctx.data.me.carried,parcel);
-  assert.deepEqual(f.writes,[]);assert.equal(f.frames.length,2);
+  assert.deepEqual(f.writes,[]);assert.equal(f.frames.length,3);
  }
 });
 test('wait only and known ordinary belongings only still get one read; an unrelated wake gets none',async()=>{
@@ -96,4 +102,12 @@ test('when an ordinary world read is already blocked, both waking consumers queu
  f.ctx.busy=false;f.ctx.pump();await drain();assert.equal(f.requests.length,1);
  assert.equal(f.requests[0].epoch,f.epoch());await f.complete();
  assert.equal(f.requests.length,1);assert.deepEqual(f.writes,[]);
+});
+
+test('a genuine pageshow-only recovery waits for another task and does not need a visibility event',async()=>{
+ const f=harness({me:{carried:parcel},transit:atBus});
+ await f.fireNative('pageshow',{persisted:true});assert.equal(f.requests.length,0);
+ await f.task();assert.equal(f.requests.length,1);assert.deepEqual(f.writes,[]);
+ await f.complete();await f.fireNative('pageshow',{persisted:true});await f.task();
+ assert.equal(f.requests.length,1);
 });

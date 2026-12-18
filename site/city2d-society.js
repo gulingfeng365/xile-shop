@@ -28,7 +28,7 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,waitingTransitNeedsRead=()=>false){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -1139,22 +1139,32 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }});
  if(world63OwnerPlay){
-  // Preserve the hand while reading the latest confirmed same-world snapshot.
-  // A borrower needn't also have a home lease or administrator equipment.
-  const needsBelongingsRead=()=>!!(data?.me?.lease||data?.me?.carried);
+  let resumedWorldRead=false;
+  const needsResumeRead=()=>!!(data?.me?.lease||data?.me?.carried)||waitingTransitNeedsRead();
+  const readResumedWorld=()=>{
+   if(document.hidden||resumedWorldRead)return;
+   resumedWorldRead=true;
+   void refreshOwnerEquipment(true); // one coalesced GET, no world pulse
+  };
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
-   if(document.hidden)return;
-   if(needsBelongingsRead())void refreshOwnerEquipment(true); // coalesced GET; not a world pulse
+   if(document.hidden){resumedWorldRead=false;return}
+   const needed=needsResumeRead();
+   if(needed)readResumedWorld();
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
-   else if(ownerEquipSeen&&!needsBelongingsRead())void refreshOwnerEquipment(true)
+   else if(ownerEquipSeen&&!needed)void refreshOwnerEquipment(true)
   });
-  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
+  window.addEventListener('pagehide',()=>{resumedWorldRead=false;ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
-   if(needsBelongingsRead())void Promise.resolve().then(()=>document.hidden?null:refreshOwnerEquipment(true));
+   if(needsResumeRead()){
+    // Native callbacks may flush microtasks between listeners. Defer the
+    // cached-page fallback one task, and skip it if visibility already moved.
+    const epoch=ownerLease.epoch();
+    setTimeout(()=>{if(ownerLease.epoch()===epoch&&needsResumeRead())readResumedWorld()},0)
+   }
    if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
  }
