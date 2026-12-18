@@ -4767,6 +4767,11 @@ function updateSilverBus(confirmedPhase=null){
   busWait=null;busHud.hidden=true;return;
  }
  const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
+ if(!bus&&!matchingBusLine(leg.planned??leg)){
+  busBoard.hidden=true;busCancel.hidden=false;
+  label(society?.boardingIssue()||'已保留本站候车目标；这条线路暂未重新核实，不会自动上车。');
+  return
+ }
  const menuWait=autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($)&&canEnterSilver(bus,true);
  if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
