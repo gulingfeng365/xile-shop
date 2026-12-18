@@ -89,7 +89,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     let at,peers;
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
-     at=await query(`SELECT p.room,p.x,p.y,json_extract(o.detail,'$.onlineSince') AS onlineSince
+     at=await query(`SELECT p.room,p.x,p.y,p.vehicle,json_extract(o.detail,'$.onlineSince') AS onlineSince
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }

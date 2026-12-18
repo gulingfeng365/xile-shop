@@ -21,7 +21,7 @@ import {groups} from './city2d-catalog.js';
 import {automobile} from './city2d-vehicles.js';
 import {permitted,specialPermit,modelGroup,fleet,colors,stockPaint,quoteCar,usedValue,secondHand,yuan,parseFleetPlate} from './city2d-fleet.js';
 import {branches,calls,post} from './city2d-service.js';
-import {resident} from './city2d-jobs.js';
+import {cleanerFirm,cleanerRole,resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
@@ -773,6 +773,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(mine)show(3);else sync({type:'apply',firm,role:i})
      },!mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||j.requires>(me.xp[firm]||0)+(me.training?.[firm]||0)))
     });
+    if(world63OwnerPlay&&firm===cleanerFirm&&jobAt(f,cleanerRole)?.cleaning){
+     const j=jobAt(f,cleanerRole),mine=me.firm===firm&&me.role===cleanerRole,occupied=f.staff.includes(cleanerRole);
+     const employed=!mine&&me.firm!=null;
+     const row=card(j.title+'　'+j.pay+' / 班','在营造社一楼门厅接班并清扫。不另设考试。'+(employed?'已有工作，不会替换现任岗位。':''));
+     button(row,mine?'我的班次':employed?'已有工作':occupied?'在职':'应聘保洁员',()=>{if(mine)show(3);else sync({type:'apply',firm,role:cleanerRole})},
+      !mine&&(data.paused||!f.open||!f.hiring||!!f.sealed||occupied||!!work||employed));
+    }
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
     if(f.mine&&f.dispatchReceipts?.length){
@@ -880,33 +887,37 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const entry of life.record.slice(0,4))el(box,'p',entry)
    }
    if(employer){
-    const j=jobAt(employer,me.role);
-    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时，约 4 分 48 秒。离线暂停计时。');
+    const j=jobAt(employer,me.role),cleaning=j.cleaning===true;
+    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时。'+
+     (cleaning?'到一楼门厅接班和清扫；不在单位一楼时，本班不计工时。':'离线暂停计时。'));
     button(box,'去单位',()=>{
      if(!employer.sites)return visit(employer.city,employer.sector);
      dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})
     });
     if(!work){action(box,'接班','start');action(box,'离职','quit')}
     else{
-     el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
-     if(!work.done&&!work.event){
+     const remaining=shiftMs-work.elapsed;
+     el(box,'p','剩余约 '+(cleaning?Math.ceil(remaining/60000)+' 游戏分钟':Math.ceil(remaining/50000)+' 秒')+
+      ' · '+(work.done?'任务已完成':'待完成任务'));
+     if(!cleaning&&!work.done&&!work.event){
       const event=eventAt(employer,me.role);
       el(box,'p','当班事件 · '+event.news+'。可在单位打开「自由行动 → 场景行动 → 职业事件」，也可继续本职任务。')
      }
-     if(!work.done&&!employer.supplied){
+     if(!cleaning&&!work.done&&!employer.supplied){
       el(box,'p','正在等货。可等原料到站，或完成维护照常领薪，让下一批多产一份。');
       action(box,standby[employer.sector],'backup')
      }else action(box,j.duty,'duty',{},work.done);
      action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
-     if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
+     if(!cleaning&&work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      if(!work.done){
-      el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
-      action(box,'提前交接','handover');
+      el(box,'p',cleaning?'未清扫前可放弃本班，不会结薪。':work.offSite?
+       '已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
+      if(!cleaning)action(box,'提前交接','handover');
      }
      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
      action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
      if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
-     if(work.done&&!work.delivered){
+     if(!cleaning&&work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
        if(f.open&&!f.sealed&&f.city===employer.city&&industries[f.sector].input===employer.sector&&(f.contract==null||f.contract===me.firm))
