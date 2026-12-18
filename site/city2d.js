@@ -144,7 +144,7 @@ const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
 const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world63-coast-pilot');
 let coastService=null,coastRide=null,coastRendered=null;
 const mapEntryStarted=world63OwnerPlay?performance.now():0;
-let mapEntryPainted=!world63OwnerPlay;
+let mapEntryPainted=!world63OwnerPlay,mapStreet401Observed=0,mapStreetFenced=false;
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -248,7 +248,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||mapStreetFenced||!!$('atelier')?.open||!!$('cycleMenu')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 const locNames={home:'家门口',street:'银杏路',shop:'喜乐超市',shelf:'超市货架',school:'银杏中学',bank:'原耽银行',bus:'银杏路站',desk:'超市服务台',manager:'店长周栗',customer:'常客岚见',exit:'超市出口'};
 const guideLines={home:'回家看看家人，或管理自己的住所。',school:'校内有教室和课外活动，右侧楼梯可以上楼。',bus:'去银杏路站查看交通信息。',bank:'前往原耽银行办理业务。',shop:'进店逛货架，或去服务台找乔粒。',desk:'到服务台和理货员乔粒聊聊。',manager:'找值班店长周栗聊聊。',customer:'和常来这里的岚见聊聊。',shelf:'打开超市，查看商品和价格。',exit:'走出超市，回到银杏路。'};
 // Every route and every manual step use the same obstacle test. Grid edges are
@@ -2931,22 +2931,28 @@ function frame(t){
  if(officialHomeRead)void resumeOfficialHomeRead();
  // The authenticated position must be resolved before the same frame paints
  // and reveals the canvas. A clock sample alone is not a usable admission.
+ const denial=society?.streetSession401Revision?.();
+ const newlyFenced=world63OwnerPlay&&mapEntryPainted&&!mapStreetFenced&&Number.isSafeInteger(denial)&&denial>mapStreet401Observed;
+ if(Number.isSafeInteger(denial))mapStreet401Observed=denial;
+ // A formally rejected, already painted scene cannot resume on a later
+ // successful read in this document. A transport error or 403 is not a 401.
+ if(newlyFenced)mapStreetFenced=true;
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
-  pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
+  pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:mapStreetFenced||visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
   const note=$('world63LoadingText');
-  if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
+  if(changed&&(newlyFenced||!document.body.hasAttribute('data-world63-map-loading'))){
    clearInput();path=[];nav='';
    document.body.setAttribute('data-world63-map-loading','');
    canvas.parentElement.setAttribute('aria-busy','true');
    $('world63Loading')?.removeAttribute('hidden');
   }
   if(note&&(changed||society&&!society.visualReturnPending()||t-mapEntryStarted>7500)){
-   const phase=changed?'identity-change':'retry';
+   const phase=mapStreetFenced?'session-rejected':changed?'identity-change':'retry';
    if(note.dataset.waiting!==phase){
     note.dataset.waiting=phase;
-    note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
+    note.textContent=mapStreetFenced?'正式会话已失效，已停止旧角色的导航。重新登录后，请重新打开地图。':changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
    }
   }
   benchPosture.stand();delete canvas.dataset.benchSeated;
@@ -4452,6 +4458,7 @@ function updateBridgeApproach(manual){
  $('action').textContent='原路返回';tell('正在步行过天桥，下桥后继续前往 '+name+'。')
 }
 function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
+ if(mapStreetFenced)return;
  if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
  stop();clearInput();bridgeApproach=null;
@@ -4933,7 +4940,7 @@ const newLongWalkingBudget=()=>{
  };
  return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
 };
-const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
+const canPlanAtFeet=()=>!mapStreetFenced&&!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
 const regionalPlanningAccess=12000;
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
