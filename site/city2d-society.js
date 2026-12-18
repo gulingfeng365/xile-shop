@@ -784,7 +784,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
        ' · 公司'+(sent?'收款 +':'支出 −')+q.amount+' 元'+(!sent&&q.output>0?' · 形成产出 '+q.output+' 份':''));
      }
     }
-    if(f.collective)el(r,'p','员工合作社 · 每游戏日核算一次，保留 650 元现金后向 NPC 员工分配，最高每人 20 元；不代表经营利润');
+    if(f.collective)el(r,'p','员工合作社 · 营业且未封停时，每游戏日核算一次：保留 650 元现金后向 NPC 员工分配最多每人 20 元，不代表经营利润');
     if(f.succession){
      const {round,price,relief,waiting,votes,eligible}=f.succession;
      const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 元周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
