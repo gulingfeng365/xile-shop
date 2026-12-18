@@ -1,4 +1,4 @@
-import {transitCabinLocation} from './city2d-rail-resume.js';
+import {railwayPassage,transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
@@ -55,7 +55,7 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+import {g102CabinVisual,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -4213,7 +4213,7 @@ function button(label,action){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b
 }
 function transportTime(){return society?.tradeSnapshot()?society.sceneTime()/50:performance.now()}
-function boardPassenger(leg){
+function boardPassenger(leg,visual=null){
  if(car)setCar(false,0,true);
  stop();clearInput();closePerspective();
  const {line}=leg;
@@ -4224,9 +4224,32 @@ function boardPassenger(leg){
  // Separate services and directions use distinct presence rooms.
  locationId=transitCabinLocation(line.mode,line.name,leg.from,leg.to);floor=1;x=420;y=402;
  room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
+ const receipt=visual?.receipt,scope=society?.visualReturnScope();
+ const approved=()=>{
+  if(society?.sessionRejected()!==false||scope!==society.visualReturnScope())return false;
+  const me=society.tradeSnapshot()?.me,r=railwayPassage(me?.railJourney,line,me?.generation),now=society.trafficTime();
+  return !!r&&r.id===receipt.id&&r.from===receipt.from&&r.to===receipt.to&&r.generation===receipt.generation&&
+   r.departMotion===receipt.departMotion&&r.arriveMotion===receipt.arriveMotion&&
+   Number.isFinite(now)&&now>=r.departMotion&&now<r.arriveMotion
+ };
+ const memory=world63OwnerPlay&&hasWindow&&receipt?g102CabinVisual({storage:()=>sessionStorage,scope,receipt,
+  cars:visual.cars,authorized:approved,walkable:(u,v)=>walkable(u,v,1)}):null;
+ const saved=visual?.resumed?memory?.read():null;
+ if(saved){x=saved.x;y=saved.y;cabinYaw=saved.yaw}
+ let bearing=saved?.bearing??0,focus=saved?.focus??0,time=-Infinity;
+ const captureVisual=(force=false)=>{
+  const at=performance.now();
+  if(!force&&at-time<350)return;
+  time=at;
+  memory?.remember({x:Math.round(x),y:Math.round(y),yaw:cabinYaw,inside:!!canvas.dataset.cabin,bearing,focus})
+ };
+ const checkpoint=()=>captureVisual(true);
+ const onHidden=()=>{if(document.hidden)checkpoint()};
+ if(memory){addEventListener('pagehide',checkpoint);document.addEventListener('visibilitychange',onHidden)}
  locNames[locationId]=line.name+' · '+leg.to;
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
  const leave=()=>{
+  if(memory){removeEventListener('pagehide',checkpoint);document.removeEventListener('visibilitychange',onHidden);memory.forget()}
   clearInput();path=[];nav='';passage=null;
   delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;delete canvas.dataset.cabinYaw;
   windowSide=0;windowBack?.remove();
@@ -4235,6 +4258,10 @@ function boardPassenger(leg){
   if(tramDeparture)[x,y]=tramDeparture
  };
  passage=leave;leave.leg=leg;
+ if(memory){
+  leave.savedRailVisual=saved;
+  leave.captureRailVisual=(direction,index)=>{bearing=direction;focus=index;captureVisual()};
+ }
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
  if(hasWindow&&world63OwnerPlay){
@@ -4281,7 +4308,7 @@ function boardPassenger(leg){
   leave.onview?.(inside);
   lastPaint='';resize()
  };
- leave.view(!['高铁','普通铁路'].includes(line.mode));
+ leave.view(saved?.inside??!['高铁','普通铁路'].includes(line.mode));
  destinations();refresh();pad();
  tell(line.name+' · 开往'+leg.to);
  return leave
