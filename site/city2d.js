@@ -2402,7 +2402,12 @@ function draw(t){
   if(!indoor()&&nightMix>0){
     ctx.save();ctx.globalAlpha=nightMix;ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
     ctx.globalCompositeOperation='screen';
+    // A radial fill cannot touch the canvas outside its world-space
+    // bounding box. Keep an edge margin and never clip expanded effects.
+    const canClipLight=ctx.filter==='none'&&!ctx.shadowBlur&&!ctx.shadowOffsetX&&!ctx.shadowOffsetY;
     function light(X,Y,radius,amber='#ffdb75cc'){
+      if(canClipLight&&(X+radius<cam.left-4||X-radius>cam.right+4||
+       Y+radius<cam.top-4||Y-radius>cam.bottom+4))return;
       const glow=ctx.createRadialGradient(X,Y,4,X,Y,radius);
       glow.addColorStop(0,amber);glow.addColorStop(1,'#ffd36b00');
       ctx.fillStyle=glow;ctx.fillRect(X-radius,Y-radius,radius*2,radius*2)
