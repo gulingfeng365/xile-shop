@@ -922,11 +922,15 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-leve
 body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) :is(.pin,#bearing[data-walking]:not([hidden])){
  max-width:calc(100% - 156px)
 }
+/* Only the first row shares horizontal space with the map/view buttons. */
 body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]){
- max-width:calc(100% - 166px)
+ width:calc(100% - 16px);max-width:none;--rail-bar-clearance:150px
 }
 body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]) .railJourneyBar{
- max-width:100%
+ max-width:min(338px,calc(100% - var(--rail-bar-clearance)))
+}
+body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]) .railJourneyTray{
+ max-width:338px
 }
 /* Keep short horizontal fullscreen controls beside, not over or below,
    the map. The very same controls keep their handlers and keyboard order. */
@@ -959,9 +963,11 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   min-height:44px;width:100%;overflow-wrap:anywhere
  }
  body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) #viewToolsToggle{right:8px}
- body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) :is(.pin,#bearing[data-walking]:not([hidden])),
- body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]){
+ body[data-world63-owner-play] .frame[data-map-presentation] .world:not(.eye-level) :is(.pin,#bearing[data-walking]:not([hidden])){
   max-width:calc(100% - 86px)
+ }
+ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:not([hidden]){
+  --rail-bar-clearance:70px
  }
  /* The dashboard remains readable in the sidebar; don't repeat its speed
     in the playfield while it is actually available there. */
