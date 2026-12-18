@@ -193,6 +193,24 @@ export const streetZebraOffset=106;
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
+// Connect the clear west half of the existing east zebra at Yunbu East.
+// The centre/right portion runs into the forecourt building at the south lip.
+export function yunbuEastVerticalZebraEnds(tile){
+ if(tile?.key!==222682652||tile.terminal?.name!=='云埠东站'||tile.terminal.mode!=='高铁'||
+    !Array.isArray(tile.boxes)||tile.avenue||tile.water||tile.harbor||tile.lake||
+    tile.network?.spine||tile.network?.closed||tile.network?.tunnel||tile.footwayRail?.length)return null;
+ const {cx,cy,rural,walk}=layout(tile),a=cx+streetZebraOffset;
+ if(rural||walk||cx!==420||cy!==440)return null;
+ const left=a-12,right=left+8,center=(left+right)/2;
+ const northWay=localFootwaySpan(tile,'horizontal',center,-1),southWay=localFootwaySpan(tile,'horizontal',center,1);
+ if(!northWay||!southWay)return null;
+ const north=northWay[1]-3,south=southWay[0]+4,oldN=cy-68,oldS=cy+67.8;
+ if(oldN-north<=0||oldN-north>14||south-oldS<=0||south-oldS>14)return null;
+ const hits=([x,y,w,h],pad)=>x-pad<right&&x+w+pad>left&&y-pad<south&&y+h+pad>north;
+ if(tile.boxes.some(box=>hits(box,8))||tile.streetLights?.some(q=>hits(q.base,8))||
+    parkingBays(tile).some(b=>hits([b.x-b.length/2,b.y-10,b.length,20],8)))return null;
+ return {left,right,north,south,oldN,oldS};
+}
 export function pedestrianRoadPlace(tile,x,y){
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
  const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
@@ -203,6 +221,9 @@ export function pedestrianRoadPlace(tile,x,y){
        v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
+ const vertical=tile.key===222682652&&u>=cx+streetZebraOffset-12&&u<=cx+streetZebraOffset-4&&
+  Math.abs(v-cy)<90?yunbuEastVerticalZebraEnds(tile):null;
+ if(vertical&&u>=vertical.left&&u<=vertical.right&&v>=vertical.north&&v<=vertical.south)return 'zebra';
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
   Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
@@ -281,6 +302,12 @@ export function streetSurface(c,block={}){
   }
  }else{
   for(const s of [-1,1])for(const t of [-1,1])turning(c,cx,cy,s,t);
+  const stationVertical=yunbuEastVerticalZebraEnds(block);
+  if(stationVertical){
+   const {left,right,north,south,oldN,oldS}=stationVertical;
+   rect(c,left,north,right-left,oldN-north+.2,ivory);
+   rect(c,left,oldS-.2,right-left,south-oldS+.2,ivory)
+  }
   for(const s of [-1,1]){
    // Approach-only stop lines. Southbound vehicles use the west half.
    const a=cx+s*streetZebraOffset,b=cy+s*streetZebraOffset;
