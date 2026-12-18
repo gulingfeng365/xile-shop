@@ -817,9 +817,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      status.setAttribute('role','status');
      let busy=false;
      const resting=()=>{const current=railRecord?.()?.railJourney;return current?.id===seat.id?current:null};
+     const beforeArrival=(current,t)=>Number.isFinite(t)&&Number.isSafeInteger(current?.departMotion)&&
+      Number.isSafeInteger(current?.arriveMotion)&&current.departMotion>=0&&t>=current.departMotion&&t<current.arriveMotion;
      const rest=btn(details,'在座位旁小憩',async()=>{
       const current=resting(),before=current?.cabinRest,now=clock(),[u,v]=position();
-      if(busy||!current||!game.dataset.cabin||!Number.isFinite(now)||!atG102RestSeat(u,v)||
+      if(busy||!game.dataset.cabin||!beforeArrival(current,now)||!atG102RestSeat(u,v)||
          before&&now<before.readyMotion||before?.completedAt!=null)return;
       busy=true;rest.disabled=true;
       try{
@@ -831,12 +833,12 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      });
      paintCabinRest=t=>{
       const current=resting(),data=current?.cabinRest,[u,v]=position();
-      const nearby=atG102RestSeat(u,v);
+      const nearby=atG102RestSeat(u,v),available=beforeArrival(current,t);
       const wait=data&&Number.isFinite(t)?Math.max(0,Math.ceil((data.readyMotion-t)/1000)):0;
-      const label=data?.completedAt!=null?'本程已小憩':wait?'小憩中 · '+wait+' 秒':
+      const label=data?.completedAt!=null?'本程已小憩':!available?'当前无法小憩':wait?'小憩中 · '+wait+' 秒':
        !nearby?'请走到小憩位':data?'结束小憩':'在座位旁小憩';
       if(rest.textContent!==label)rest.textContent=label;
-      rest.disabled=busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
+      rest.disabled=busy||!game.dataset.cabin||!available||!nearby||!!wait||data?.completedAt!=null
      };
      paintCabinRest(clock());
      if(isG102CabinLeg(leg)){
