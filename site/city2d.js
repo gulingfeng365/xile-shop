@@ -5393,6 +5393,21 @@ const mapDistanceTo=point=>{
  const at=finderWorldPoint();
  return destinationDistanceLabel(at&&point?metresFor(Math.hypot(at[0]-point[0],at[1]-point[1])):NaN)
 };
+function currentFinderBusStop(entry){
+ // Looking up the current verified curb is not a request to board it, and
+ // a zero-length walk must not stand in for this station's live service.
+ if(entry?.key!=='bus:大学路'||!world63OwnerPlay||document.hidden||!canPlanAtFeet()||
+    !$('autoPublicTrip')?.checked||!document.querySelector('#publicModeFilters input[value="公交"]:checked:enabled')||
+    society?.live()!==true||society.sessionRejected()||society.boardingIssue())return false;
+ const station=transportStops.get('大学路');
+ if(!arrivedAtTransitPlatform(station,'公交'))return false;
+ const service=silverService.services().find(q=>q.from==='大学路'&&q.line.route===silverRightBus.key);
+ const phase=society.trafficTime(),route=getSilverRightRoute();
+ const next=Number.isFinite(phase)&&service&&route?silverRightNextArrival(phase,route,service.from):null;
+ if(!Number.isFinite(next)||next<phase)return false;
+ $('tripIntro').textContent='已在大学路站的实际候车点。银杏 1 路有开往「'+service.to+'」的班次。请在「找地点」选择目的地；上车仍须等实车停稳开门。';
+ return true
+}
 const destinationShortcutIds=()=>walkShortcuts(indoor()?[]:Object.keys(local())).filter(id=>!!street[id]);
 function destinationShortcut(id){
  const point=street[id],name=locNames[id]||point?.[2];
@@ -5526,7 +5541,7 @@ function installDestinationSearch(){
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
    $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
   }
-  selectFormalDestination(live.name,live.point)
+  if(!currentFinderBusStop(entry))selectFormalDestination(live.name,live.point)
  };
  let shownMatches=[],resultPointer=null,resultRelease=null;
  function finishResultPress(){
@@ -5813,7 +5828,7 @@ function openDestinationFinder(shortcut=null){
    for(const {entry,distance} of close){
     const choice=button(entry.name,()=>{
      const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
-     if(current)selectFormalDestination(entry.name,current);
+     if(current){if(!currentFinderBusStop(entry))selectFormalDestination(entry.name,current)}
      else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
     });
     choice.dataset.destination=entry.key;
