@@ -256,6 +256,14 @@ export function activityAt(p,k,n,inactive,cover,note,now){
  if(cover)return '代班';
  if(note?.until>now)return note.label;
  if(inactive&&k<2)return k?'求职登记':'去求职';
+ if(k===3&&p.index!=null&&n){
+  const sameDay=at=>Number.isSafeInteger(at)&&at>=0&&at<=now&&
+   Math.floor((at+28800000)/day)===Math.floor((now+28800000)/day);
+  if(n.receipt?.sector===6&&Number.isSafeInteger(n.receipt.price)&&n.receipt.price>0&&sameDay(n.receipt.at))
+   return '已购得晚餐';
+  if(sameDay(n.dinnerMissedAt))return '未购得晚餐';
+  return '选购晚餐 · 未确认成交';
+ }
  if(k>=4&&k<=6){
   if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
   if(k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
