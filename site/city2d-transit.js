@@ -701,11 +701,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
   const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
-  const wait=(line.mode==='有轨电车'&&(boarding===line||enforcePlatforms&&!through&&!resumed)?railClock(clock(),dir).next:0)+(disruption?3:0);
+  const tramSample=line.mode==='有轨电车'&&(boarding===line||enforcePlatforms&&!through&&!resumed)?clock():null;
+  // The station sign rounds for display; use its exact motion phase for departure.
+  const waitMs=(tramSample===null?0:railClock(tramSample,dir).nextMs)+(disruption?3000:0);
   boarding=null;
   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
   const ordinary=line.mode==='普通铁路';
-  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
+  let start=metroRide?metroRide.depart/50:(tramSample??clock())+waitMs,route,railRatio=null;
   const paintRailPosition=()=>{
    if(!route||railRatio===null)return;
    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
@@ -970,13 +972,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      dialog.showModal();ride({resumed:true})
     })
    });
-   interfere.disabled=!!wait
+   interfere.disabled=!!waitMs
   }
   draw(line.mode,line.color,null,t=>{
    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
-   if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
+   if(waitMs)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
