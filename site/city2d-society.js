@@ -927,7 +927,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
    }
    el(body,'h3','个人记录');for(const item of me.history)el(body,'p',item);
-   el(body,'h3','银行往来');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
+   el(body,'h3','最近余额变动（最多 8 笔）');for(const x of data.ledger)el(body,'p','第 '+(1+Math.floor((x.world_ms+28800000)/86400000))+' 天　'+(x.delta>0?'+':'')+x.delta)
   }else{
    if(me.suspended)action(body,'停职中 · 出席听证','hearing');
    if(!cases.length)el(body,'p','暂无可查看的案件。可在企业页投诉，获任命的本城主管可下令调查。');
