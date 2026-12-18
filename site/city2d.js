@@ -30,7 +30,7 @@ import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
+import {visualReturnMemory,streetReentryStatus,busReloadNotice} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -2866,6 +2866,7 @@ let lastTrainFrame=0;
 // payload, game transaction, interior entrance or transport state is restored.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
+const interruptedBus=world63OwnerPlay?busReloadNotice({storage:()=>sessionStorage}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
 function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
@@ -2916,6 +2917,10 @@ function revealStreetView(){
  $('world63Loading')?.setAttribute('hidden','');
  canvas.parentElement.removeAttribute('aria-busy');
  document.body.removeAttribute('data-world63-map-loading');
+ const unfinishedBus=interruptedBus?.take(visualScope);
+ if(unfinishedBus&&!silverRide&&!trainRide&&stableStreetView(society?.tradeSnapshot())){
+  tell('上次公交行程未恢复。当前地图位置不代表车辆已到站。');
+ }
 }
 function frame(t){
  world63Phone?.();
@@ -4670,6 +4675,7 @@ function enterSilverBus(){
   arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
+ interruptedBus?.set(scope,true);
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=bus.vehicleId??bus.route;canvas.dataset.busRoute=bus.route;
  stop();clearInput();setWaypoint(null);closePerspective();
@@ -4754,6 +4760,7 @@ function updateSilverBus(confirmedPhase=null){
    const transfer=autoTrip?.state==='ride'?autoTrip.legs[autoTrip.index+1]:null;
    tell(transfer?'已在 '+stopName+' 下车。正在核对下一段换乘：'+transfer.from+' → '+transfer.to+'（'+transfer.line.label+'）。尚未上车。':
     '已到 '+stopName+'，已从站边下车。');
+   interruptedBus?.set(silverRide.scope,false);
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
