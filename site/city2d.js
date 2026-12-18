@@ -2909,7 +2909,10 @@ if(world63OwnerPlay){
   // Waiting actors need a fresh official anchor too: resuming RAF only
   // extrapolates the old phase if the world was paused while backgrounded.
   waitingTransitRead=true;
-  void society.refreshResidents().finally(()=>{waitingTransitRead=false});
+  // Let the visibility handlers update the owner epoch before joining the
+  // same pending read used by known ordinary belongings.
+  void Promise.resolve().then(()=>document.hidden?null:society.refreshOwnerEquipment(true))
+   .finally(()=>{waitingTransitRead=false});
  };
  document.addEventListener('visibilitychange',resumeVisibleMap);
  addEventListener('pageshow',e=>{if(e.persisted)resumeVisibleMap()});
