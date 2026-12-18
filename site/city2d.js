@@ -2772,8 +2772,8 @@ canvas.addEventListener('pointerup',e=>{
  modal.showModal()
 });
 canvas.onclick=e=>{
-  if(paused()||cab||passage?.windowSide?.()||performance.now()<blockTap||pointers.size>1||
-     flatTrainCabin()&&cam.a!==angle())return;
+  if(paused()||cab||passage?.windowSide?.()||isG102CabinLeg(passage?.leg)&&exterior()||
+     performance.now()<blockTap||pointers.size>1||flatTrainCabin()&&cam.a!==angle())return;
   if(car){tell('请先下车，再与街坊互动。');return}
   const rect=canvas.getBoundingClientRect(),i=e.clientX-rect.left,j=e.clientY-rect.top,[a,b]=cam.point(i,j);
   if(pickingDestination){
