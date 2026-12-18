@@ -3766,6 +3766,12 @@ function parkAssist(){
  }
  const next=bays.sort((a,b)=>a.distance-b.distance)[0];
  if(!next){tell('前方街区没有合适的车位。');return}
+ if(world63OwnerPlay){
+  const body=localRoadBody({...next,style:cars[garage.selected][4],angle:next.d>0?0:Math.PI});
+  if(body&&roadBodies.some(other=>other.kind==='car'&&!other.selfParked&&other.level===body.level&&stationaryRoadOverlap(body,other))){
+   tell('目标车位当前被车辆占用，未开始泊车。');return
+  }
+ }
  parking={...next,start:y};
  if(reverse)toggleReverse();
  $('parkAssist').textContent='取消';tell('正在沿路靠边泊车，方向键或刹车可接管。')
