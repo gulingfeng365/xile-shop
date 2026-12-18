@@ -4751,7 +4751,9 @@ function updateSilverBus(confirmedPhase=null){
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
    const stopName=silverRide.to;
-   tell('已到 '+stopName+'，已从站边下车。');
+   const transfer=autoTrip?.state==='ride'?autoTrip.legs[autoTrip.index+1]:null;
+   tell(transfer?'已在 '+stopName+' 下车。正在核对下一段换乘：'+transfer.from+' → '+transfer.to+'（'+transfer.line.label+'）。尚未上车。':
+    '已到 '+stopName+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
