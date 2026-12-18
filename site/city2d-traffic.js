@@ -456,7 +456,7 @@ function rotatingPose(from,to,f,rotation){
 }
 export const stationaryRoadOverlap=(a,b)=>!!a&&!!b&&
  (a.level===undefined||b.level===undefined||a.level===b.level)&&depth(a,b)>=-eps;
-export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false}={}){
+export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowSeparatingTurn=false,allowTransitSeparationTurn=false}={}){
  if(!from||!to)return null;
  if(from.x===to.x&&from.y===to.y&&from.c===to.c&&from.s===to.s)return null;
  const rotation=Math.atan2(from.c*to.s-from.s*to.c,from.c*to.c+from.s*to.s);
@@ -471,6 +471,20 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
    // strictly separating move. This never permits crossing through a body.
    const newDepth=depth(to,other);
    if(allowSeparatingTurn&&from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps)continue;
+   // A scheduled road body can advance over an existing player pose
+   // between frames. On manual steering, allow only an outward-only
+   // rotation at the same centre; never enter a new overlap or move transit.
+   if(allowTransitSeparationTurn&&(other.kind==='tram'||other.kind==='bus')&&
+      from.x===to.x&&from.y===to.y&&newDepth<oldDepth-eps){
+    const count=Math.max(1,Math.ceil(Math.abs(rotation)*64));
+    let lastDepth=oldDepth;
+    for(let i=1;i<=count;i++){
+     const nextDepth=depth(i===count?to:rotatingPose(from,to,i/count,rotation),other);
+     if(nextDepth>lastDepth+eps)return other;
+     lastDepth=nextDepth;
+    }
+    continue;
+   }
    if(newDepth<oldDepth-eps&&(from.x-other.x)*(to.x-from.x)+(from.y-other.y)*(to.y-from.y)>eps)continue;
    if(Math.abs(rotation)<eps){
     // A narrow other body can keep the shortest overlap unchanged for
