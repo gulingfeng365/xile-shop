@@ -1,3 +1,5 @@
+import {continuationBlocked,world63LifePolicy} from './world63-life-policy.mjs';
+
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 
 // The immutable initialization receipt anchors derived appearance time and
@@ -32,16 +34,36 @@ export async function world63VisualReturnScope(db,uid,player,epoch){
 
 // Exact-SKU gear checks need the same account, reset epoch and life as the
 // map. Read only the verified actor's generation; never create a profile.
-export async function readWorld63EquipmentScope(db,uid){
- if(typeof uid!=='string'||!uid)return null;
- const row=await db.prepare(`WITH player(body) AS (
+const equipmentPlayer=(db,uid)=>db.prepare(`WITH player(body) AS (
    SELECT CASE WHEN json_extract(w.body,'$.format')=2 THEN
     (SELECT e.body FROM society_entities e WHERE e.kind='people' AND e.entity_id=?1)
    ELSE (SELECT value FROM json_each(w.body,'$.people') WHERE key=?1) END
    FROM society_world w WHERE w.singleton=1 AND w.version>0
   )
   SELECT json_type(body) AS kind,json_type(body,'$.generation') AS generation_type,
-   json_extract(body,'$.generation') AS generation FROM player`).bind(uid).first();
+   json_extract(body,'$.generation') AS generation,json_type(body,'$.cid') AS cid_type,
+   json_extract(body,'$.cid') AS cid,json_extract(body,'$.incident.stage') AS incident_stage,
+   json_extract(body,'$.lifeStatus') AS life_status,json_extract(body,'$.deceased') AS deceased
+   FROM player`).bind(uid).first();
+
+export async function readWorld63EquipmentScope(db,uid){
+ if(typeof uid!=='string'||!uid)return null;
+ const row=await equipmentPlayer(db,uid);
  if(row?.kind!=='object'||![null,'null','integer'].includes(row.generation_type))return null;
  return world63VisualReturnScope(db,uid,{generation:row.generation});
+}
+
+/** Reuse the formal world/UID/generation receipt; do not invent a CID for an old slot. */
+export async function readWorld63OwnerDisplayScope(db,uid,cid){
+ if(typeof uid!=='string'||!uid||cid!==undefined&&
+    (typeof cid!=='string'||!cid.trim()||cid!==cid.trim()||cid.length>128))return null;
+ const row=await equipmentPlayer(db,uid);
+ if(row?.kind!=='object'||row.incident_stage==='dead'||row.life_status==='deceased'||row.deceased===1||
+    ![null,'null','integer'].includes(row.generation_type))return null;
+ const generation=row.generation??1;
+ if(row.cid_type==='text'){
+  if(cid===undefined||row.cid!==cid||row.generation_type!=='integer'||!valid(generation)||generation===0)return null;
+ }else if(row.cid_type!==null||cid!==undefined||generation!==1||
+          world63LifePolicy.revision!=='development-nonlethal-v1'||!continuationBlocked(world63LifePolicy))return null;
+ return world63VisualReturnScope(db,uid,{generation})
 }
