@@ -1,4 +1,4 @@
-// Run on Node 24+: CITY_NATIONAL=1 node --test development/society/world63-cleaner-fast-qa.test.mjs
+// Run on Node 24+: CITY_NATIONAL=1 node --test development/society/world63-cleaner-fast-qa.mjs
 // Development-only evidence. This file is never an asset or a Worker route.
 import test from 'node:test';
 import assert from 'node:assert/strict';
