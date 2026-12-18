@@ -17,7 +17,7 @@ import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
-import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
+import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock,cleanerFirm,cleanerRole,cleanerAtLobby} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
 import {railAction,metro2Action} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
@@ -345,7 +345,10 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
- const xp=p.xp[p.firm]||0;
+ const xp=p.xp[p.firm]||0,cleaner=formalWorld63&&p.firm===cleanerFirm&&job?.cleaning===true;
+ if(job?.cleaning&&!cleaner)check(false,'保洁岗位仅在正式开放世界经现有单位办理');
+ if(cleaner)check(!['backup','deliver','roadworks','buildBypass'].includes(a.type)&&
+  !(a.type==='daylife'&&a.op==='workEvent'),'保洁岗位不承担原料、供货或工程班务');
  let delta=0,message='已办理';
  if(a.type==='camera'){issue(s,p,a.event);return 0}
  check(!inCustody(p.armory?.case)||a.type==='armory','请先完成拘留');
@@ -537,7 +540,11 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   const j=jobAt(f,a.role);
   check(validFirm(f)&&f.hiring&&Number.isInteger(a.role)&&j);
   check(!f.staff.some(k=>s.people[k].role===a.role),'岗位已有人任职');
-  check(j.requires||!requirements(f,a.role,p).pass||p.certificates?.[a.firm+'-'+a.role],'请先通过岗位考核');
+  if(a.role===cleanerRole){
+   check(formalWorld63&&a.firm===cleanerFirm&&j.cleaning,'这是正式营造社的保洁岗位');
+   check(p.firm==null,'已有工作，不能通过应聘保洁员替换现任岗位');
+  }
+  else check(j.requires||!requirements(f,a.role,p).pass||p.certificates?.[a.firm+'-'+a.role],'请先通过岗位考核');
   check(!j.requires||p.firm===a.firm&&xp+(p.training?.[p.firm]||0)>=j.requires&&f.reputation>=50,'任命需要本单位履历和良好信誉');
   leave(s,id,p);p.firm=a.firm;p.role=a.role;f.staff.push(id);
   message=j.requires?'通过资格审查，获任命为'+j.title:'入职成功 · '+j.title;
@@ -561,11 +568,13 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'start':
   check(validFirm(current)&&job&&!w&&!p.assignment,'无法接班');
   check(p.energy>=10,'需要先用餐、休息或接受护理');
+  if(cleaner)check(cleanerAtLobby(spot,true),'请先到营造社一楼入口门厅，等位置同步');
   p.work={elapsed:0,last:s.now,done:false};attendance(p.work,current,spot,s.now);message='开始值班 · '+job.duty;break;
  case 'pulse':{
   const shift=w||p.assignment||p.tram;
   if(!shift&&p.habits)return 0;
   check(shift);
+  if(cleaner&&w&&!cleanerAtLobby(spot)){shift.last=s.now;return 0}
   const from=w?Math.max(shift.last,spot?.onlineSince??0):shift.last;
   if(s.now>=from&&s.now-from<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-from);
   shift.last=s.now;return 0
@@ -578,6 +587,13 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   message=standby[current.sector]+'完成，下次生产多一份';break
  }
  case 'duty':
+  if(cleaner){
+   check(w&&!w.done&&validFirm(current)&&current.cash>=job.pay,'本班未接、已完成，或单位工资资金不足');
+   check(cleanerAtLobby(spot,true),'请在营造社一楼门厅清扫，并等位置同步');
+   check(p.energy>=10,'需要先用餐或休息');
+   current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy-=10;
+   message='门厅清扫已完成 · 单位已留存本班工资';break
+  }
   check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
   produce(s,current,supply(s,current));
   current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);message=job.duty+'完成，产出两份'+industry.product;break;
