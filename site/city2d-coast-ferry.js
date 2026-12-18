@@ -82,9 +82,20 @@ export function coastBerthVisible(voyage,painted,now){
  return !!(voyage?.atPort&&voyage.id===painted?.id&&voyage.cycle===painted.cycle&&voyage.atPort===painted.atPort&&
   Number.isFinite(now)&&now>=painted.paintedAt&&now-painted.paintedAt<250)
 }
+function coastArrivalCycle(ride){
+ const index=coastFerryStops.findIndex(port=>port.name===ride?.to);
+ if(index<0||!Number.isSafeInteger(ride.cycle)||ride.cycle<0)return null;
+ const cycle=ride.cycle+(index===0?1:0);
+ return Number.isSafeInteger(cycle)?cycle:null
+}
 export function coastArrival(ride,voyage){
- return !!(ride?.to&&ride.id===voyage?.id&&ride.to===voyage.atPort&&Array.isArray(voyage.pier)&&
-  Number.isSafeInteger(voyage.cycle)&&voyage.cycle>=ride.cycle)
+ const cycle=coastArrivalCycle(ride);
+ return !!(cycle!==null&&ride.id===voyage?.id&&ride.to===voyage.atPort&&Array.isArray(voyage.pier)&&voyage.cycle===cycle)
+}
+export function coastMissedArrival(ride,voyage){
+ const cycle=coastArrivalCycle(ride);
+ return !!(cycle!==null&&ride.id===voyage?.id&&Number.isSafeInteger(voyage.cycle)&&
+  (voyage.cycle>cycle||voyage.cycle===cycle&&voyage.atPort!==ride.to&&voyage.to!==ride.to))
 }
 export function coastAutoBoard({trip,scope,service,voyage,feet,running,painted,now}={}){
  return !!(scope&&trip?.scope===scope&&trip.state==='coast-wait'&&voyage&&voyage.id===trip.plan.id&&

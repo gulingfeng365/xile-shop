@@ -2,7 +2,7 @@ import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
-import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
+import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastMissedArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
@@ -5264,11 +5264,11 @@ const coastScope=()=>coastPilotEnabled&&coastService&&!society?.sessionRejected(
 const coastNow=()=>performance.now();
 const coastBoard=button('上渡轮',()=>boardCoast(society?.trafficTime(),autoTrip?.coast?autoTrip:null));
 function boardCoast(phase,trip){
- const boat=coastService?.at(phase);
- if(!coastCanBoard(boat))return false;
- if(trip&&!coastAutoBoard({trip,scope:coastScope(),service:coastService,voyage:boat,feet:[x,y],
+ const boat=coastService?.at(phase),scope=coastScope();
+ if(!scope||!coastCanBoard(boat))return false;
+ if(trip&&!coastAutoBoard({trip,scope,service:coastService,voyage:boat,feet:[x,y],
   running:society?.live(),painted:coastRendered,now:coastNow()}))return false;
- coastRide={id:boat.id,cycle:boat.cycle,to:boat.to,trip};
+ coastRide={id:boat.id,cycle:boat.cycle,to:boat.to,trip,scope};
  if(trip){transitGuide.cancel();trip.state='coast-riding'}
  canvas.dataset.coastFerry='aboard';
  [x,y]=[boat.x,boat.y];stop();clearInput();setWaypoint(null);
@@ -5300,7 +5300,7 @@ coastHud.append(coastCaption,coastBoard);if(coastPilotEnabled)worldViewport.appe
 function coastCanBoard(boat){
  const me=society?.tradeSnapshot()?.me,metro2Journey=me?.metro2Journey;
  const activeMetro=metro2Journey&&metro2Journey.generation===(me.generation??0);
- return !activeMetro&&!metro2Busy&&!trainRide&&!coastRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!inDetention()&&!indoor()&&
+ return !!coastScope()&&!activeMetro&&!metro2Busy&&!trainRide&&!coastRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!inDetention()&&!indoor()&&
   !document.hidden&&!paused()&&coastService?.canBoard(boat,[x,y],society?.live()===true,
    coastBerthVisible(boat,coastRendered,coastNow()))
 }
@@ -5310,13 +5310,17 @@ function updateCoastRide(){
  coastHud.hidden=(!coastRide&&!stop)||indoor();
  coastBoard.hidden=!coastCanBoard(boat);
  if(coastRide){
-  const trip=coastRide.trip;
-  if(trip&&(society?.sessionRejected()||coastScope()&&trip.scope!==coastScope())){
-   coastRide=null;autoTrip=null;delete canvas.dataset.coastFerry;return
+  const trip=coastRide.trip,identity=busSeatScope(coastRide.scope,coastScope(),society?.sessionRejected());
+  if(identity==='changed'){
+   coastRide=null;if(trip&&autoTrip===trip)autoTrip=null;delete canvas.dataset.coastFerry;
+   coastCaption.textContent='当前角色或世界已变更，未继续旧渡轮行程。';return
   }
-  if(!boat||boat.id!==coastRide.id||trip&&(!coastScope()||society?.live()!==true))return;
+  if(identity!=='same'||document.hidden||!boat||boat.id!==coastRide.id||society?.live()!==true)return;
+  if(coastRide.missed||coastMissedArrival(coastRide,boat)){
+   coastRide.missed=true;coastCaption.textContent='已错过原渡轮的下船窗口，尚未确认上岸。';return
+  }
   [x,y]=[boat.x,boat.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
-  if(coastArrival(coastRide,boat)&&(!trip||coastBerthVisible(boat,coastRendered,coastNow()))&&walkable(...boat.pier,0)&&
+  if(coastArrival(coastRide,boat)&&coastBerthVisible(boat,coastRendered,coastNow())&&walkable(...boat.pier,0)&&
    !pedestrianVehicleBlocked(roadBodies,...boat.pier,...boat.pier)){
    [x,y]=boat.pier;if(trip)trip.state='coast-egress';coastRide=null;canvas.dataset.coastFerry='arrived';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    tell('已在'+boat.atPort+'停船靠岸'+(trip?'，继续步行导航。':'，请沿栈桥步行。'));destinations();refresh()

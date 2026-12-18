@@ -4,7 +4,7 @@ import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {blocker} from '../site/city2d-geometry.js';
 import {coastFerryStops,createCoastFerry,coastFerryWater,coastSea,coastDeck,nearCoastFerry,
- coastBerthVisible,coastArrival,coastAutoBoard,planCoastAutoTrip} from '../site/city2d-coast-ferry.js';
+ coastBerthVisible,coastArrival,coastMissedArrival,coastAutoBoard,planCoastAutoTrip} from '../site/city2d-coast-ferry.js';
 import {walkingConnectionDistance} from '../site/city2d-traffic-clock.js';
 assert.equal(process.env.CITY_NATIONAL,'1');
 const world=expand(region(simulate(0)),0,()=>{});
@@ -62,4 +62,12 @@ test('physical stop, same rendered ship and same role are required; no duplicate
  const westbound={id:docked.id,cycle:docked.cycle,to:docked.to};
  assert.equal(coastArrival(westbound,docked),false);
  assert.ok(coastArrival(westbound,service.at(service.result.period+1)));
+ const eastAgain=service.at(service.result.period+10001+service.result.duration[0]);
+ const westAgain=service.at(service.result.period*2+1);
+ assert.equal(coastArrival(ride,eastAgain),false);
+ assert.equal(coastArrival(westbound,westAgain),false);
+ assert.equal(coastMissedArrival(ride,eastAgain),true);
+ assert.equal(coastMissedArrival(westbound,westAgain),true);
+ assert.equal(coastMissedArrival(ride,docked),false);
+ assert.equal(coastMissedArrival(westbound,service.at(service.result.period+1)),false);
 });
