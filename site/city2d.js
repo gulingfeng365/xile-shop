@@ -5725,8 +5725,14 @@ function paintFinderNearby(shortcuts,worldPoint){
 }
 // Keep a blank Finder's nearby view tied to the last confirmed bus position.
 let finderNearbyRide=null;
+function canUseFinderNearbyRide(state){
+ return !!state&&mapEntryPainted&&!document.hidden&&!visualReturn?.locked()&&
+  busSeatScope(state.scope,society?.visualReturnScope(),society?.sessionRejected())==='same'
+}
 function flushFinderNearbyRide(state=finderNearbyRide){
- if(!state?.pending||state!==finderNearbyRide||!$('travel').open||state.list.hidden||!state.list.isConnected||
+ if(!state?.pending||state!==finderNearbyRide||!$('travel').open||!state.list.isConnected)return false;
+ if(!canUseFinderNearbyRide(state)){state.pending=null;return false}
+ if(state.list.hidden||
     $('findMapDestination').value.trim()||pickingDestination||state.press!==null||state.release!==null||
     state.list.contains(document.activeElement))return false;
  const next=state.pending;
@@ -5737,7 +5743,7 @@ function flushFinderNearbyRide(state=finderNearbyRide){
 function watchFinderNearbyRide(list,point){
  const old=finderNearbyRide;
  if(old?.release!=null)clearTimeout(old.release);
- const state={list,point,sampleAt:performance.now(),pending:null,press:null,release:null};
+ const state={list,point,scope:society?.visualReturnScope(),sampleAt:performance.now(),pending:null,press:null,release:null};
  finderNearbyRide=state;
  list.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||!e.target.closest?.('button[data-destination]'))return;
@@ -5758,6 +5764,9 @@ if(world63OwnerPlay){
   if(state.release!==null)clearTimeout(state.release);
   state.release=setTimeout(()=>{state.release=null;flushFinderNearbyRide(state)},event==='pointerup'?350:0)
  },true);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&finderNearbyRide)finderNearbyRide.pending=null
+ });
  $('travel').addEventListener('close',()=>{
   if($('travel').open)return;
   if(finderNearbyRide?.release!=null)clearTimeout(finderNearbyRide.release);
@@ -5770,7 +5779,11 @@ function syncFinderNearbyFromBus(u,v,arrived=false){
  // Sample the already validated bus location at a bounded cadence/distancing;
  // accepted alighting can update immediately without waiting for another frame.
  const now=performance.now();
- if(!arrived&&(now-state.sampleAt<1500||(point&&Math.hypot(u-point[0],v-point[1])<720)))return;
+ if(!canUseFinderNearbyRide(state)){state.pending=null;return}
+ // Coming back into the last rendered radius supersedes a held, farther sample,
+ // even when it happens before the next throttled repaint.
+ if(!arrived&&point&&Math.hypot(u-point[0],v-point[1])<720){state.pending=null;return}
+ if(!arrived&&now-state.sampleAt<1500)return;
  state.sampleAt=now;
  state.pending=[u,v];
  flushFinderNearbyRide(state)
