@@ -1148,6 +1148,17 @@ function stopOnVehicleContact(body){
   }));
  }
 }
+// The physics readout does not repaint behind Finder and other pause overlays.
+// Expire only a cue we already rendered, without changing either source clock.
+function expirePausedContactReadout(now){
+ const speedometer=$('speedometer'),text=speedometer?.textContent??'';
+ const traffic=' · 车辆接触',fixed=' · 固定障碍';
+ const expired=text.endsWith(traffic)&&now>=contactUntil?traffic:
+  text.endsWith(fixed)&&now>=staticContactUntil?fixed:'';
+ if(!expired)return;
+ const remaining=now<contactUntil?traffic:now<staticContactUntil?fixed:'';
+ speedometer.textContent=text.slice(0,-expired.length)+remaining;
+}
 function manualLakeFooting(){
  return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
   ?lakeFooting(world?.at(x,y),x,y):null
@@ -3041,6 +3052,7 @@ function frame(t){
    const count=Math.ceil(elapsed/.04);
    for(let n=0;n<count;n++)update(elapsed/count)
   }
+  if(!active&&car&&!$('dashboard').hidden)expirePausedContactReadout(performance.now());
   last=t;
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;

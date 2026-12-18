@@ -1,0 +1,48 @@
+{
+  "type": "exact-r134-map-only-preflight",
+  "base": {
+    "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+    "workerVersion": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+    "mapSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856"
+  },
+  "hypotheticalMapSha256": "32aa0c8ed0a6f4bf82e075fd670ca3472b069ed0ad3637d8b5b544f5e3539533",
+  "asset": "/city2d.js",
+  "hunks": [
+    {
+      "before": " }\n}\nfunction manualLakeFooting(){",
+      "after": " }\n}\n// The physics readout does not repaint behind Finder and other pause overlays.\n// Expire only a cue we already rendered, without changing either source clock.\nfunction expirePausedContactReadout(now){\n const speedometer=$('speedometer'),text=speedometer?.textContent??'';\n const traffic=' · 车辆接触',fixed=' · 固定障碍';\n const expired=text.endsWith(traffic)&&now>=contactUntil?traffic:\n  text.endsWith(fixed)&&now>=staticContactUntil?fixed:'';\n if(!expired)return;\n const remaining=now<contactUntil?traffic:now<staticContactUntil?fixed:'';\n speedometer.textContent=text.slice(0,-expired.length)+remaining;\n}\nfunction manualLakeFooting(){"
+    },
+    {
+      "before": "  last=t;\n  rememberStreetView(previousStreetMovement&&!wasMoving);",
+      "after": "  if(!active&&car&&!$('dashboard').hidden)expirePausedContactReadout(performance.now());\n  last=t;\n  rememberStreetView(previousStreetMovement&&!wasMoving);"
+    }
+  ],
+  "evidence": {
+    "actualR134DeserializedMap": true,
+    "reverseByteExact": true,
+    "baseline": {
+      "passed": 2,
+      "failed": 2
+    },
+    "candidate": {
+      "passed": 4,
+      "failed": 0
+    },
+    "localTimersMs": {
+      "traffic": 1050,
+      "fixed": 550
+    },
+    "negativeControls": [
+      "genuine later contact retains its independent existing deadline",
+      "exiting driver mode resets and hides gauge by existing code",
+      "empty or non-contact readout is not overwritten",
+      "zero movement update while paused; brakeUntil unchanged"
+    ]
+  },
+  "limits": [
+    "Source and fake UI/clock fixture, not live website or mobile screenshot",
+    "No old timer, event, position, account, movement or server code changed",
+    "Not packaged, not deployed, no official read or site login"
+  ]
+}
