@@ -30,7 +30,8 @@ def require(condition, message):
 def file_hunks(before, after, count):
     d = subprocess.check_output([
         "git", "--no-pager", "diff", "--no-ext-diff", "--no-textconv",
-        "--no-color", "--unified=3", before, after, "--", "site/city2d.js"
+        "--no-color", "--diff-algorithm=myers", "--indent-heuristic", "--inter-hunk-context=0",
+        "--unified=3", before, after, "--", "site/city2d.js"
     ])
     blocks = re.split(rb"^@@.*@@.*$", d, flags=re.M)[1:]
     require(len(blocks) == count, f"Unexpected hunk count for {after}")
@@ -56,7 +57,7 @@ def main():
     require(len(matches) == 1, "Expected one embedded city2d.js asset")
     asset = matches[0]
     old = gzip.decompress(base64.b64decode(asset[1]))
-    pairs = list(file_hunks(R118, COMPOSED, 9)) + list(file_hunks(COMPOSED, W0, 4))
+    pairs = list(file_hunks(R118, COMPOSED, 9)) + list(file_hunks(COMPOSED, W0, 5))
     new = rewrite(old, pairs)
     require(rewrite(new, [(b, a) for a, b in pairs[::-1]]) == old, "Reverse check failed")
     require(digest(new) == W0_ASSET, "Packaged asset differs from the verified candidate")
