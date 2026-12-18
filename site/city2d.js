@@ -2734,6 +2734,10 @@ function greet(p){
 }
 // A long press disambiguates overlapping roofs without flattening the skyline.
 let parcelPress,pickingDestination=false,mapPickSearch=null,mapPickPress=null;
+function restoreMapPickStatus(pick){
+ const status=$('status');
+ if(pick&&status.textContent===pick.hint)status.textContent=pick.priorStatus;
+}
 document.addEventListener('pointerdown',e=>{
  if(pickingDestination&&e.target!==canvas)mapPickPress=null
 },true);
@@ -5632,9 +5636,11 @@ if(world63OwnerPlay){
  locateVehicle.id='findOwnedVehicle';
  const startMapPick=mode=>{
   if(!canPlanAtFeet()){tell('请先回到街上，再从地图选点。');return}
-  mapPickSearch={term:$('findMapDestination')?.value??'',control:mode==='ground'?'findMapGround':'findMapMarker'};
+  const hint=(mode==='ground'?'请点可走的地面，屋顶不会拦截点选。':'请点地图上的建筑或路面选作目的地。')+'再点「找地点」或按 Esc 可取消。';
+  mapPickSearch={term:$('findMapDestination')?.value??'',control:mode==='ground'?'findMapGround':'findMapMarker',
+   hint,priorStatus:$('status').textContent};
   finder.close();mapPickPress=null;pickingDestination=mode;
-  tell((mode==='ground'?'请点可走的地面，屋顶不会拦截点选。':'请点地图上的建筑或路面选作目的地。')+'再点「找地点」或按 Esc 可取消。');
+  tell(hint);
   canvas.focus({preventScroll:true});
  };
  const mark=button('地图选点',()=>startMapPick('places'));
@@ -5729,8 +5735,9 @@ if(national){
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
-  const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;mapPickPress=null;
-  pickingDestination=false;
+  const resumePick=shortcut?null:mapPickSearch;
+  restoreMapPickStatus(mapPickSearch);
+  mapPickSearch=null;mapPickPress=null;pickingDestination=false;
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national&&!lookupOnly)$('motorwayMode').checked=false;
   const walkingOption=$('walkTrip');
