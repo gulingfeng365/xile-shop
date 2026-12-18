@@ -402,7 +402,8 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  const width=boat?17:(length-21)/count;
  for(let i=0;i<count;i++){
   const a=(i-count/2)*width,v=side*(boat?18:w-.4),b=a+width-2;
-  const door=!boat&&(tram?i===2:rail?i%4===0:!physicalStreetCoach&&(i===count-1||i===2&&!highway));
+  // A directory coach has its passenger door only on its physical right.
+  const door=!boat&&(tram?i===2:rail?i%4===0:!physicalStreetCoach&&(i===count-1||i===2&&!highway)&&(!highway||side===1));
   // No decorative window/passenger may cover the real aperture.
   if(aperture&&b>aperture.lo&&a<aperture.hi)continue;
   if(door){
