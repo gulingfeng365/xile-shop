@@ -32,7 +32,7 @@ import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-far
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory,streetReentryStatus} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
-import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
+import {crossing,installation,instruction,vanPosition,departure,cameraGroundFixtures} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
 let dutyOrders=[];
 import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
@@ -3973,6 +3973,12 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
+function ordinaryCarExitWalkable(world,u,v,walk){
+ const tile=world.at(u,v);
+ // The original Silver Ginkgo block has key 0 and is valid ground.
+ // Street camera bases are separate from the ordinary walking fixtures.
+ return !!tile&&walk(u,v)&&!cameraGroundFixtures(tile).some(box=>inside(u-tile.x,v-tile.y,box,7))
+}
 function ordinaryCarExitPoint(body,walk,road,blocked){
  if(!body||body.level!=='surface'||!Number.isFinite(body.halfWidth)||body.halfWidth<=0)return null;
  const {x,y,c,s,halfWidth}=body;
@@ -4017,7 +4023,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(!on&&car&&world63OwnerPlay&&!revoked){
    const bodies=roadBodies.filter(body=>body.level!=='underpass'&&!(body.selfParked&&drivingRegistered&&body.depotKey===drivingRegistered))
     .concat(roadWalkers.filter(body=>body.level!=='underpass'));
-   exitPoint=ordinaryCarExitPoint(driverBody(x,y,bodyYaw),(u,v)=>!!world.at(u,v)?.key&&walkable(u,v,0),
+   exitPoint=ordinaryCarExitPoint(driverBody(x,y,bodyYaw),(u,v)=>ordinaryCarExitWalkable(world,u,v,(a,b)=>walkable(a,b,0)),
     (u,v)=>!!pedestrianRoadPlace(world.at(u,v),u,v),
     (a,b,u,v)=>pedestrianVehicleBlocked(bodies,a,b,u,v)||pedestrianVehicleBlocked(bodies,u,v,a,b));
    if(!exitPoint){
