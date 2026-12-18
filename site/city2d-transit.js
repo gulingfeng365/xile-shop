@@ -312,6 +312,13 @@ export function railJourneyHud(world){
  const toggle=make('button','railJourneyToggle','选项');toggle.type='button';
  const tray=make('div','railJourneyTray');tray.id='railJourneyOptions';
  toggle.setAttribute('aria-controls',tray.id);
+ let remainingStops=0;
+ function followStatus(stale=false){
+  const text=stale?'位置待同步':'剩 '+remainingStops+' 站';
+  if(left.textContent===text)return;
+  left.textContent=text;
+  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent);
+ }
  function expanded(open){
   tray.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
   toggle.textContent=open?'收起':'选项'
@@ -330,10 +337,9 @@ export function railJourneyHud(world){
  bar.append(number,next,left,toggle);hud.append(bar,tray);world.append(hud);expanded(false);
  return {element:hud,show(panel,{name,to,remaining}){
   number.textContent=name;next.textContent=to;next.title='下一站：'+to;
-  left.textContent='剩 '+remaining+' 站';
-  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent);
+  remainingStops=remaining;left.textContent='';followStatus();
   tray.replaceChildren(panel);tray.scrollTop=0;expanded(false);hud.hidden=false
- },collapse(){expanded(false)},hide(){
+ },followStatus,collapse(){expanded(false)},hide(){
   expanded(false);hud.hidden=true
  }};
 }
@@ -408,13 +414,16 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,followClockStatus){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){
+    const ready=clockReady();followClockStatus?.(ready);
+    if(ready)update(clock());return
+   }
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -972,6 +981,15 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    });
    interfere.disabled=!!wait
   }
+  const followClockStatus=line.mode==='高铁'&&railTrip?ready=>{
+   const me=railRecord?.(),current=me?.railJourney;
+   const same=!ready&&Number.isFinite(railRatio)&&!game.dataset.cabin&&!finishing&&
+    current?.id===railTrip.id&&current.generation===railTrip.generation&&
+    current.from===leg.from&&current.to===leg.to&&current.departMotion===railTrip.departMotion&&
+    current.arriveMotion===railTrip.arriveMotion&&railwayPassage(current,line,me?.generation)&&
+    !me?.railHistory?.some(h=>h?.id===railTrip.id&&h.generation===railTrip.generation&&h.line===line.name&&h.to===leg.to);
+   railHud.followStatus(!!same)
+  }:null;
   draw(line.mode,line.color,null,t=>{
    if(finishing||boardingPending)return;
    if(interfere)interfere.disabled=t<start;
@@ -998,7 +1016,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     railRatio=progress.position;
     paintRailPosition()
    }
-  },line.model,controls)
+  },line.model,controls,followClockStatus)
  }
  function carsPage(){
   reset('私家车库');
