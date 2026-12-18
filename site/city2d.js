@@ -1123,12 +1123,12 @@ function localRoadBody(v){
 function driverBody(a=x,b=y,angle=bodyYaw){
  return localRoadBody({x:a,y:b,angle,style:cars[garage.selected][4]})
 }
-function carContactAt(a,b,angle,prior=bodyYaw){
+function carContactAt(a,b,angle,prior=bodyYaw,allowTransitSeparationTurn=false){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
  const from=driverBody(x,y,prior),to=driverBody(a,b,angle);
  roadContactEpisodes.observe(from,roadBodies);
  roadContactEpisodes.observe(from,roadWalkers);
- return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
+ return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true,allowTransitSeparationTurn})||roadVehicleContact(roadWalkers,from,to)
 }
 function stopOnVehicleContact(body){
  const now=performance.now();
@@ -1299,7 +1299,7 @@ function update(dt){
     const step=change*yawRate>0?Math.sign(change)*Math.min(Math.abs(change),Math.abs(yawRate*dt)):0;
     const nextHeading=heading+(Math.abs(change)<.006?change:step);
     if(clearRoad(x,y,world63OwnerPlay?nextHeading+laneYaw:nextHeading,false,world63OwnerPlay)&&
-       !carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
+       !carContactAt(x,y,nextHeading+laneYaw,bodyYaw,!!moving))heading=nextHeading;
     else yawRate=0;
     let tangent=heading;
     const rawLimit=reverse?Math.min(156,top):top;
