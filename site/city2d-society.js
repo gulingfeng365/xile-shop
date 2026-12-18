@@ -28,6 +28,7 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+const marketMoneyUnit=world63OwnerPlay?' 联邦币':' 元';
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -622,7 +623,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(towns.length>3){
     const own=me.stall;
     if(own){
-     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 元 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 元');
+     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+marketMoneyUnit+' · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+marketMoneyUnit);
      if(own.story)el(r,'p',own.story);
      if(own.last)el(r,'small','上位顾客 · '+own.last);
      for(const [op,label] of [['restock','补一份'],['collect','收款'],['close','收摊并结算']]){
@@ -631,7 +632,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     for(const q of data.stalls||[])if(!q.mine&&q.city===city){
      const r=card('街摊 '+q.number+' · '+industries[q.item].product,'走到摊位旁交易 · 余 '+q.left+' 份');
-     button(r,'当面买一份 · '+q.price+' 元',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
+     button(r,'当面买一份 · '+q.price+marketMoneyUnit,()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
@@ -684,7 +685,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    el(body,'h3','玩家挂单');
    if(!data.offers.length)el(body,'p','暂无挂单。可从背包选择一件商品上架。');
    for(const o of data.offers){
-    const box=card(industries[o.item].product+' · '+o.price+' 元','挂单 '+o.id+(o.mine?' · 我的':''));
+    const box=card(industries[o.item].product+' · '+o.price+marketMoneyUnit,'挂单 '+o.id+(o.mine?' · 我的':''));
     if(o.mine){
      const price=el(box,'input');
      price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=o.price;
@@ -694,13 +695,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(o.mine){
      for(const q of o.bids??[]){
-      el(box,'p','有人还价 '+q.price+' 元'+(q.accepted?' · 等买家确认':''));
-      if(!q.accepted)action(box,'同意 '+q.price+' 元还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
+      el(box,'p','有人还价 '+q.price+marketMoneyUnit+(q.accepted?' · 等买家确认':''));
+      if(!q.accepted)action(box,'同意 '+q.price+marketMoneyUnit+'还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
      }
     }else if(data.bargaining){
      const mine=o.myBid;
-     if(mine?.accepted)action(box,'按议价 '+mine.price+' 元买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
-     else if(mine)el(box,'p','我的还价 '+mine.price+' 元 · 等卖家答复');
+     if(mine?.accepted)action(box,'按议价 '+mine.price+marketMoneyUnit+'买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
+     else if(mine)el(box,'p','我的还价 '+mine.price+marketMoneyUnit+' · 等卖家答复');
      if(o.price>1){
       const price=el(box,'input');price.type='number';price.min=1;price.max=o.price-1;price.step=1;
       price.setAttribute('aria-label','挂单 '+o.id+' 的还价单价');
@@ -715,7 +716,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    firms.forEach((f,i)=>{
     if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
     const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
-    action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
+    action(box,'购买 · '+f.price+marketMoneyUnit,'shop',{firm:i,price:f.price},!f.stock)
    });
    return
   }
@@ -734,7 +735,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const org=organization(f);
     el(r,'p',org.kind+' · '+org.size+' · '+org.positions+' 个岗位')
    }
-   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
+   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+marketMoneyUnit);
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
