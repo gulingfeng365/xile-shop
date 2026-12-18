@@ -93,7 +93,8 @@ export function createBusVisualContinuity(){
    if(discard(context)||captured&&context.now-captured.now>=busVisualHoldMs)captured=null;
    if(!captured||Number.isFinite(context.phase))return [];
    const opacity=1-(context.now-captured.now)/busVisualHoldMs;
-   return captured.buses.map(bus=>({...bus,opacity}));
+   // The fading body is scenery; no confirmed stop means no open door or curb marker.
+   return captured.buses.map(bus=>({...bus,atStop:null,opacity}));
   }
  }
 }
