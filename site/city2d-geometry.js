@@ -2,6 +2,7 @@ import {coreX,coreY,national} from './city2d-grid.js';
 import {roadTreeClear} from './city2d-streets.js';
 import {detention} from './city2d-law.js';
 import {libraryFloor,libraryTable} from './city2d-reading.js';
+import {transitCabinLocation} from './city2d-rail-resume.js';
 import {g102CabinFixtures,g102CabinFloor,g102CabinRiders,isG102CabinRoom} from './city2d-g102-cabin.js';
 // Shared geometry for the street artwork, walking and game impacts.
 // The campus gate and bank have separate wall elevations and ground footprints.
@@ -66,6 +67,10 @@ export function streetBenchPosture(){
  };
 }
 export const terminalAccessCounter=Object.freeze({point:Object.freeze([218,275]),box:Object.freeze([150,225,137,38])});
+const k102CabinRooms=new Set([['喜乐西站','松泽湖站'],['松泽湖站','喜乐西站']].map(([from,to])=>
+ transitCabinLocation('普通铁路','K102',from,to)+':1'));
+// This existing middle seat is drawn at [188,274,58,57] in cabinScene.
+const k102MiddleSeat=[188,274,58,57];
 const metroFixtures=[[0,300,373,42],[469,300,371,42],terminalAccessCounter.box,[535,225,137,38],[70,185,42,84],[710,185,42,84]];
 const shopFixtures=[...shelves,[60,502,62,22],[722,502,62,22]];
 const staffFeet=shopStaff.map(([x,y])=>[x-10,y-9,20,12]);
@@ -152,6 +157,7 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
  }
  if(room.startsWith('metro-')){
   if(!inside(x,y,[26,199,788,325]))return 'stone';
+  if(k102CabinRooms.has(room)&&inside(x,y,k102MiddleSeat,walking?7:0))return 'metal';
   return metroFixtures.some(box=>inside(x,y,box,walking?7:0))?'metal':undefined;
  }
  if(!inside(x,y,[30,90,780,435]))return 'stone';
