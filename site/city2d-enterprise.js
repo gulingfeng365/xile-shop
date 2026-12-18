@@ -50,8 +50,22 @@ export const orderCost=48,openingCapital=120;
 
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
+ function unavailable(notice){
+  title.textContent=licence.desk+' · 状态未核实';
+  body.textContent=notice;
+  async function reload(){
+   b.disabled=true;
+   const reply=await society.compete();
+   if(!modal.open||!actions.contains(b))return;
+   if(reply?.me&&!reply.error)show(reply,'已刷新');
+   else unavailable(reply?.error||'暂时无法核实柜台状态，请重试。');
+  }
+  const b=button('重新读取柜台',reload);
+  actions.replaceChildren(b);
+  return reload;
+ }
  function show(data,notice=''){
-  if(!data)return;
+  if(!data?.me)return;
   const shop=data.enterprises?.[id];
   const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
   title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
@@ -61,7 +75,8 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     for(const child of actions.children)child.disabled=true;
     const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
     if(!modal.open||!actions.contains(b))return;
-    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
+    if(!reply?.me||reply.error){unavailable(reply?.error||'暂时无法核实柜台状态，请重试。');return}
+    show(reply,op?reply.me.history[0]:'已刷新')
    });
    actions.append(b)
   }
@@ -89,7 +104,7 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   }
   add('刷新账目');body.textContent=text.filter(Boolean).join('\n')
  }
- show(society.tradeSnapshot())
+ void unavailable('正在核对柜台状态…')()
 }
 
 // Public exhibit lighting for one existing ground-floor mall, never a shop,
