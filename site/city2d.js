@@ -3529,7 +3529,8 @@ function desk(){
     }));
     return
   }
-  if(lot.use==='retail'){
+  // Only the trial owns these local voucher actions; registered counters are separate.
+  if(!world63OwnerPlay&&lot.use==='retail'){
     add('买花 · 5 券',()=>{
       if(book.credit<5)return note('旅行券不足，可去楼上帮忙');
       book.flowers++;changeCredit(-5);note('买到鲜花，点街坊可以送花')
