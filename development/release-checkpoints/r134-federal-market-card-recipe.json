@@ -1,0 +1,90 @@
+{
+  "type": "exact-reversible-candidate-delta",
+  "state": "not-deployed-rebase-to-current-active-before-use",
+  "branch": "dot/checkpoint-r134-formal-market-card-unit",
+  "source": "db0e20e0776eca76d19af6bd6a0bf3d02b9bcef0",
+  "base": {
+    "release": "R134",
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492"
+  },
+  "suffix": "-federal-market-card-db0e20e",
+  "unchanged": [
+    {
+      "path": "/city2d-everyday.js",
+      "sha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+      "referenceIn": "/city2d.js",
+      "reference": "'./city2d-everyday.js?v=w63owner2-bridge-walk-dayjob-unit'"
+    }
+  ],
+  "assets": [
+    {
+      "path": "/open-world.html",
+      "beforeSha256": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+      "hunks": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit\"",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-federal-market-card-db0e20e\""
+        }
+      ],
+      "afterSha256": "e47070a7d314673f10cc64491b778b21241b8ac555800b05af65aeedf575f02c"
+    },
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+      "hunks": [
+        {
+          "before": "'./city2d-society.js?v=w63owner2-bridge-walk-1b54df3'",
+          "after": "'./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e'"
+        },
+        {
+          "before": "'./city2d-market.js?v=w63owner2-bridge-walk'",
+          "after": "'./city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e'"
+        }
+      ],
+      "afterSha256": "9528583707b38cb9b313d2ed3db844c3de96268508551dfb582212b6c3fee41c"
+    },
+    {
+      "path": "/city2d-society.js",
+      "beforeSha256": "bb70af5faa6be510d19130296cf5409d1d4d21bb791c397d7865a58015a31ee8",
+      "hunks": [
+        {
+          "before": "'./city2d-market.js?v=w63owner2-bridge-walk'",
+          "after": "'./city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e'"
+        },
+        {
+          "before": "marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});",
+          "after": "marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand,formalCurrency:world63OwnerPlay});"
+        }
+      ],
+      "afterSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+    },
+    {
+      "path": "/city2d-market.js",
+      "beforeSha256": "a3f2aa55ca540751d3ccef837b4134d3e8643ec098b8914576e51f84d7014ac9",
+      "hunks": [
+        {
+          "before": "export function marketCard({city,data,button,card,el,dialog,travel,counter,selected}){",
+          "after": "export function marketCard({city,data,button,card,el,dialog,travel,counter,selected,formalCurrency=false}){"
+        },
+        {
+          "before": "item+' · '+price+' 元 / 份 · '+(available?",
+          "after": "item+' · '+price+(formalCurrency?' 联邦币':' 元')+' / 份 · '+(available?"
+        }
+      ],
+      "afterSha256": "af59edd8a811f5a2a55ae56e0520c7468c56d935564c0021bb0db174d5aef647"
+    }
+  ],
+  "verification": {
+    "noTransaction": "On the official city 0 市集 view, locate an existing offer marked 可购; read the price only. Do not click the buy control.",
+    "activeOfferProof": "Required at QA time; this candidate does not assert current live marketplace stock/roster.",
+    "cacheMixed": "Old caller/new renderer falls back to 元; new caller/old renderer ignores display flag. The purchase arguments and availability controls are identical for all four combinations.",
+    "rollback": "Revert exact reverse hunks only while the active base matches; otherwise re-pack from then-current active source. Do not deploy from this archived manifest after an intervening release.",
+    "sourceCheck": "Two parent references for market point at the identical new query; both original map→society -1b54df3 and map→everyday -dayjob-unit markers are retained.",
+    "realSite": "district-0-10 · 喜乐城农场一楼菜市场. At the entrance facility desk select 逛菜市场, or use 城市生活 → 市集 with city=喜乐城. Published 模型 seeded 正常货源 yields 时蔬 index 0 at game tick 0 with price 5; this is a reproducible isolation point, not the current price. On official QA stop unless an existing offer is visibly 可购 and shows a price. No order or payment."
+  },
+  "candidateWorker": {
+    "sha256": "005946aaab94e3ca16d416b5f5028ab4dd7d91561d188fc9ad51a8546f822221",
+    "bytes": 2337622
+  }
+}
