@@ -176,7 +176,7 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
   for(const g of local){
    const group=g.id;
    if(g.form==null){
-    const box=card(g.name,g.manager?'登记时从个人账户转入法人账户 120 元。':'等待负责人登记法人');
+    const box=card(g.name,g.manager?'登记时从个人账户转入法人账户 120 联邦币。':'等待负责人登记法人');
     if(!g.manager)continue;
     const select=options(box,'法人类型',forms.map((f,i)=>[i,f]));
     const industry=options(box,'主营业务',services.map((f,i)=>[i,f.name]));
@@ -187,21 +187,21 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
    const box=card(g.legalName,g.serial+' · '+forms[g.form]+' · '+g.name);
    el(box,'p','主营 '+services[g.industry].name+' · '+(nonprofit(g.form)?'结余留作公共服务':'可按成员分配结余'));
    if(g.member){
-    el(box,'p','法人余额 '+g.cash+' 元');
-    command(box,'追加出资 30 元','fund',()=>({group}))
+    el(box,'p','法人余额 '+g.cash+' 联邦币');
+    command(box,'追加出资 30 联邦币','fund',()=>({group}))
    }
    if(g.manager){
     const industry=options(box,'开展业务',services.map((f,i)=>[i,f.name]));
     industry.value=g.industry;
-    el(box,'small','每批 6 份。法人支付本市供应商 24 元，可跨行业开展业务。');
+    el(box,'small','每批 6 份。法人支付本市供应商 24 联邦币，可跨行业开展业务。');
     const title=field(box,'项目名称或书名',22);
     const text=field(box,'项目内容或短篇正文',180);
     const submit=command(box,'发布','issue',()=>({group,industry:+industry.value,title:title.value,content:text.value}));
     industry.onchange=()=>submit.textContent=services[industry.value].action;
     industry.onchange();
-    if(!nonprofit(g.form)&&g.cash>=120+g.count*5)command(box,'成员分红 · 每人 5 元','dividend',()=>({group}))
+    if(!nonprofit(g.form)&&g.cash>=120+g.count*5)command(box,'成员分红 · 每人 5 联邦币','dividend',()=>({group}))
    }
-   if(g.due)command(box,'领取分红 '+g.due+' 元','claim',()=>({group}));
+   if(g.due)command(box,'领取分红 '+g.due+' 联邦币','claim',()=>({group}));
    for(const item of g.issues){
     const f=services[item.industry],section=el(box,'div');
     el(section,'p',f.name+' · 《'+item.title+'》 · '+(item.outOfPrint?'作者已撤下，停止销售':'余 '+item.stock+' 份'));
@@ -211,7 +211,7 @@ export function associationPanel({body,card,el,button,city,data,dialog,travel,sy
     }
     for(const review of item.reviews??[])el(section,'p',review.pen+'（评者笔名）：'+review.text);
     if(item.stock&&!item.bought&&!item.outOfPrint)
-     command(section,(f.price?'购买':'领取')+f.item+(f.price?' · '+f.price+' 元':''),'buy',()=>({group,issue:item.id,price:f.price}))
+     command(section,(f.price?'购买':'领取')+f.item+(f.price?' · '+f.price+' 联邦币':''),'buy',()=>({group,issue:item.id,price:f.price}))
    }
   }
  }else if(page.index===2){
