@@ -4469,7 +4469,9 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  }
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
-const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
+let shiftViewingGuide=null,openingShiftReminder=false;
+const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden)||
+ !!(shiftViewingGuide&&waypoint===shiftViewingGuide&&$('society').open);
 function footRoutePaused(){
  const route=waypoint?.transit===true&&waypoint.mode==='步行';
  const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
@@ -6383,7 +6385,17 @@ const armory=armoryUI({
  firstPerson:()=>!!perspective,
  aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
 });
-$('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
+$('shiftAlert').onclick=()=>{
+ const reminder=$('shiftAlert'),sheet=$('society');
+ if(reminder.hidden||sheet.open)return;
+ // Viewing the shift reminder is not a request to abandon this foot route.
+ shiftViewingGuide=world63OwnerPlay&&waypoint?.transit===true&&waypoint.mode==='步行'&&
+  path.length&&!autoTrip&&!busWait&&canPlanAtFeet()?waypoint:null;
+ openingShiftReminder=!!shiftViewingGuide;
+ try{society.open(undefined,undefined,undefined,3)}
+ finally{openingShiftReminder=false;if(!sheet.open)shiftViewingGuide=null}
+};
+$('society').addEventListener('close',()=>{if(!$('society').open)shiftViewingGuide=null});
 const world63Phone=world63OwnerPlay?installWorld63Phone({
  link:$('world63PhoneLink'),dialog:$('streetPhoneDialog'),frame:$('streetPhoneFrame'),button,
  scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,
@@ -6428,7 +6440,10 @@ society=connect((target,navigate,source)=>{
   stop();clearInput();setWaypoint(null);
   world.syncFronts(companyList);applyMeetings();
   openTransit({name,i,j,door:id},'shuttle')
-},()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
+},()=>{
+ if(!openingShiftReminder){shiftViewingGuide=null;stop()}
+ clearInput()
+},(firms,projects,districts,sky,records)=>{
   development=records||{};
   if(registeredParked&&registeredTitle(registeredParked.model)?.key!==registeredParked.key){
    if(car&&drivingRegistered)setCar(false,0,true,true);
