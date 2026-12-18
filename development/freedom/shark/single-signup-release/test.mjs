@@ -22,7 +22,8 @@ const fixture=()=>{
 const base='https://xn--fjqs1p.shop';
 const call=(app,e,username,origin=base,notBijiChu=true)=>app.fetch(new Request(base+'/api/auth/register',{
  method:'POST',headers:{origin,'content-type':'application/json'},
- body:JSON.stringify({username,password:'isolated-proof-only-strong-string',notBijiChu})
+ body:JSON.stringify({username,password:'isolated-proof-only-strong-string',notBijiChu,
+  cid:'spoofed-client-cid',generation:7,identityNumber:99999})
 }),e);
 globalThis.fetch=()=>assert.fail('No production or external network in registration rollback test');
 const a=fixture(),b=fixture();
@@ -62,3 +63,55 @@ assert.equal(get(b.db,'society_entities').length,2);
 assert.equal(get(b.db,'wallet_ledger').length,2);assert.equal(get(b.db,'society_world').length,0);
 console.log('Original registration and civic assignment unchanged; one same-UID blank actor per successful account; failed profile rolls back signup; duplicate origin/check guards and concurrency pass');
 a.db.close();b.db.close();
+
+function initializeEpoch(db,{variant='formal-v2'}={}){
+ const receipt=db.prepare("INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms) VALUES('',?,?,0,?,?)");
+ const head=db.prepare('INSERT OR REPLACE INTO society_world VALUES(1,?,?)');
+ receipt.run('national-initial-world.formal.v1','initial-national-world',1,1000);
+ head.run(1,'{"format":2,"now":1000}');
+ if(variant==='formal-v1')return;
+ const marker=variant==='sandbox-v2'?'national-initial-world.fixture.v2':'national-initial-world.formal.v2';
+ receipt.run(marker,'initial-national-world',2,1000);
+ head.run(2,'{"format":2,"now":1000}');
+}
+const formal=fixture();initializeEpoch(formal.db);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const originalHead=get(formal.db,'society_world'),originalReceipts=get(formal.db,'society_receipts');
+const native=await call(next,formal.env,'native_case');
+assert.equal(native.status,201);
+const nativeAccount=(await native.json()).user;
+const nativeRow=get(formal.db,'society_entities')[0];
+const nativeRecord=JSON.parse(nativeRow.body);
+assert.equal(nativeRow.entity_id,nativeAccount.id);
+assert.equal(nativeRow.revision,0);
+assert.match(nativeRecord.cid,uuid);
+assert.notEqual(nativeRecord.cid,nativeAccount.id);
+assert.notEqual(nativeRecord.cid,String(get(formal.db,'xile_player_identity_number')[0].number));
+assert.equal(nativeRecord.generation,1);
+assert.equal(nativeAccount.cid,undefined,'existing registration response is unchanged');
+const {cid,generation,...body}=nativeRecord;
+assert.deepEqual(body,JSON.parse(row.body));
+assert.deepEqual(get(formal.db,'society_world'),originalHead);
+assert.deepEqual(get(formal.db,'society_receipts'),originalReceipts);
+const nativeCount=counts(formal.db);
+assert.equal((await call(next,formal.env,'native_case')).status,409);
+assert.deepEqual(counts(formal.db),nativeCount);
+assert.deepEqual(get(formal.db,'society_entities'),[nativeRow]);
+formal.db.exec("CREATE TRIGGER force_native_rollback BEFORE INSERT ON wallet_ledger BEGIN SELECT RAISE(ABORT,'native_late_failure'); END;");
+assert.equal((await call(next,formal.env,'forced_late_fail')).status,503);
+assert.deepEqual(counts(formal.db),nativeCount,'failure after role insert also rolls back earlier inserts');
+formal.db.exec('DROP TRIGGER force_native_rollback');
+const race=await Promise.all([call(next,formal.env,'parallel_native'),call(next,formal.env,'parallel_native')]);
+assert.deepEqual(race.map(r=>r.status).sort(),[201,409]);
+const nativeCids=get(formal.db,'society_entities').map(r=>JSON.parse(r.body).cid);
+assert.equal(nativeCids.length,2);
+assert.equal(new Set(nativeCids).size,2);
+assert.equal(get(formal.db,'wallet_ledger').length,2);
+for(const variant of ['formal-v1','sandbox-v2']){
+ const isolated=fixture();initializeEpoch(isolated.db,{variant});
+ assert.equal((await call(next,isolated.env,'pre_formal_case')).status,201);
+ assert.deepEqual(JSON.parse(get(isolated.db,'society_entities')[0].body),JSON.parse(row.body));
+ isolated.db.close()
+}
+formal.db.close();
+console.log('Native CID: formal v2 atomic signup, request-field exclusion, replay, late rollback, concurrent duplicate, legacy shape before admission.');

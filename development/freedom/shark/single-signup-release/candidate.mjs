@@ -254,11 +254,23 @@ async function onRequestPost3({ request, env }) {
   try {
     const identityEnabled=env.XILE_CIVIC_IDENTITY_NUMBERS==="enabled";
     const numberBasis=identityEnabled?await readNpcIdentityFloor(env.XILE_WORLD_DB):null;
+    const blankProfile="{\"bag\":{},\"energy\":70,\"firm\":null,\"role\":null,\"xp\":{},\"work\":null,\"suspended\":false,\"review\":[],\"history\":[]}";
     await db.batch([
       db.prepare("INSERT INTO users (id, username, password_salt, password_hash, balance, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, username, saltText, hash, STARTING_BALANCE, createdAt),
       ...(identityEnabled?[prepareIdentityAssignment(db,{userId:id,npcFloor:numberBasis,assignedAt:createdAt,ownerId:env.XILE_OWNER_UID})]:[]),
-      // Account and blank world player are committed together; no clock/world advance or bank credit.
-      db.prepare("INSERT INTO society_entities (kind,entity_id,revision,body) VALUES ('people',?,0,?)").bind(id,"{\"bag\":{},\"energy\":70,\"firm\":null,\"role\":null,\"xp\":{},\"work\":null,\"suspended\":false,\"review\":[],\"history\":[]}"),
+      // In the admitted formal epoch, create a native role in the same atomic
+      // batch as the new account. Pre-world/V1 registration keeps the original
+      // canonical blank shape so the bootstrap and V1 reset guard still work.
+      db.prepare(`INSERT INTO society_entities (kind,entity_id,revision,body)
+       SELECT 'people',?,0,CASE WHEN EXISTS(
+        SELECT 1 FROM society_world w JOIN society_receipts r
+          ON r.actor='' AND r.request_id='national-initial-world.formal.v2'
+          AND r.command='initial-national-world' AND r.delta=0 AND r.version=2
+        WHERE w.singleton=1 AND w.version>=r.version AND typeof(r.world_ms)='integer'
+          AND r.world_ms>=0 AND json_extract(w.body,'$.format')=2
+          AND json_type(w.body,'$.now')='integer' AND json_extract(w.body,'$.now')>=r.world_ms
+       ) THEN json_set(?,'$.cid',?,'$.generation',1) ELSE ? END`)
+       .bind(id,blankProfile,crypto.randomUUID(),blankProfile),
       db.prepare(`INSERT INTO wallet_ledger (id, user_id, amount, kind, reference_id, description, created_at)
         VALUES (?, ?, ?, 'welcome', ?, '\u65B0\u73A9\u5BB6\u6CE8\u518C\u5956\u52B1', ?)`).bind(crypto.randomUUID(), id, STARTING_BALANCE, id, createdAt)
     ]);
