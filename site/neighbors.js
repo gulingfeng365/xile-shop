@@ -247,9 +247,9 @@
   const make=(tag,text,cls)=>{
     const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(cls)item.className=cls;return item;
   };
-  const setSite=(el,place,label)=>{
+  const setSite=(el,place)=>{
     el.hidden=!known(place);
-    if(!el.hidden){el.href=places[place].href;el.textContent=label+places[place].name+' ↗';}
+    if(!el.hidden){el.href=places[place].href;el.textContent='打开'+places[place].name+'页面 ↗';}
   };
   const avatar=p=>{
     const mark=make('span',p.sign,'neighbors-avatar');mark.dataset.tint=p.tint;mark.setAttribute('aria-hidden','true');return mark;
@@ -264,7 +264,7 @@
     cast.forEach((_,index)=>{const at=lastPlace(index);if(known(at)){stats[at]++;stats.all++;}});
     for(const [key,{btn,count}] of filterButtons){
       btn.setAttribute('aria-pressed',String(filter===key));
-      btn.setAttribute('aria-label',placeTitle(key)+'，'+stats[key]+' 位 NPC 玩家在场');
+      btn.setAttribute('aria-label',placeTitle(key)+'，旧日程预计 '+stats[key]+' 位 NPC 玩家活动');
       count.textContent=String(stats[key]);
     }
     return stats;
@@ -293,18 +293,18 @@
       btn.type='button';btn.dataset.player=p.id;
       btn.setAttribute('aria-pressed',String(person===i));btn.setAttribute('aria-controls',e.conversation.id);
       const copy=make('span');
-      copy.append(make('strong',p.name),make('small',(p.role?p.role+' · ':'')+(at?places[at].short+' · 在场':'不在街区')+' · '+displayId(i)));
+      copy.append(make('strong',p.name),make('small',(p.role?p.role+' · ':'')+(at?places[at].short+' · 日程地点':'此时未安排活动')+' · '+displayId(i)));
       btn.append(avatar(p),copy);
       btn.addEventListener('click',()=>{person=i;answer=null;roster(renderFilters());conversation(true);});
       const row=make('li');row.append(btn);fragment.append(row);
     }
     e.roster.replaceChildren(fragment);
     if(old)Array.from(e.roster.querySelectorAll('button')).find(b=>b.dataset.player===old)?.focus({preventScroll:true});
-    let message=filter==='all'?'现在 '+stats.all+' 位在场，名册共 '+cast.length+' 位。':
-      stats[filter]?placeTitle(filter)+'现在有 '+stats[filter]+' 位 NPC 玩家。':placeTitle(filter)+'现在没有 NPC 玩家。';
+    let message=filter==='all'?'旧日程预计 '+stats.all+' 位有街区活动，名册共 '+cast.length+' 位。':
+      stats[filter]?placeTitle(filter)+'：旧日程预计 '+stats[filter]+' 位 NPC 玩家活动。':placeTitle(filter)+'：旧日程此时未安排 NPC 玩家活动。';
     if(query) message=results.length?'找到 '+results.length+' 位符合搜索条件的玩家。':'当前地点和搜索条件没有匹配的玩家。';
     if(e['roster-status'].textContent!==message)e['roster-status'].textContent=message;
-    setSite(e['site-link'],filter,'进入');
+    setSite(e['site-link'],filter);
     pageControls('roster',results.length,rosterSize,page);
   }
   const topics={greet:'打个招呼',now:'你在忙什么？',favorite:'聊聊你喜欢的东西',keeps:'你收藏了什么？',tip:'这里有什么可看看？'};
@@ -320,20 +320,20 @@
     if(person<0)return;
     const {current,next,tomorrow}=locate(person,when);
     e['person-activity'].hidden=!current;
-    e['person-activity'].textContent=current?'下一站 · '+(tomorrow?'明天 ':'')+hour(next.start)+' '+places[next.place].name:'';
+    e['person-activity'].textContent=current?'旧日程下一项 · '+(tomorrow?'明天 ':'')+hour(next.start)+' '+places[next.place].name:'';
   }
   function conversation(focus=false) {
     const house=document.querySelector('#neighbors-home-link'),contacts=document.querySelector('#neighbors-contact-links');
     if(house)house.hidden=person<0;if(contacts)contacts.hidden=person<0;
     let deskLink=document.getElementById('neighbors-staff-link');
-    if(!deskLink&&house){deskLink=make('a','去值班台 ↗','neighbors-site-link');deskLink.id='neighbors-staff-link';house.after(document.createTextNode(' '),deskLink);}
+    if(!deskLink&&house){deskLink=make('a','打开值班台页面 ↗','neighbors-site-link');deskLink.id='neighbors-staff-link';house.after(document.createTextNode(' '),deskLink);}
     if(deskLink)deskLink.hidden=person<0||!cast[person].desk;
     e.prompts.replaceChildren();e.reply.hidden=true;e.reply.textContent='';
     if(person<0){
       e['person-icon'].textContent='◇';delete e['person-icon'].dataset.tint;
-      e['person-tag'].textContent='03 · 街边遇见';e['person-title'].textContent='认识一位街坊';
-      e['person-bio'].textContent='从名册选一位 NPC 玩家。正在所选场所的人可以和你聊几句。';
-      e['person-place'].hidden=true;setSite(e['person-link'],null,'');renderPersonalActivity();return;
+      e['person-tag'].textContent='03 · 街坊名片';e['person-title'].textContent='认识一位街坊';
+      e['person-bio'].textContent='从名册选一位 NPC 玩家，按旧街区日程开启对话。';
+      e['person-place'].hidden=true;setSite(e['person-link'],null);renderPersonalActivity();return;
     }
     const p=cast[person],{current,next,tomorrow}=locate(person,when),spot=current?.place;
     const publicProfile=directoryGet(displayId(person),when);
@@ -344,9 +344,9 @@
     e['person-icon'].textContent=p.sign;e['person-icon'].dataset.tint=p.tint;
     e['person-tag'].textContent='NPC 玩家 '+displayId(person)+' · '+(p.role||p.hobby);e['person-title'].textContent=p.name;
     e['person-bio'].textContent=p.bio;e['person-place'].hidden=false;
-    e['person-place'].textContent=spot?(active?'在':'现在去了')+places[spot].name+' · '+p.doing[spot]+'，预计到 '+hour(current.end)+'。'
-      :'现在不在街区。'+(tomorrow?'明天':'今天')+'预计 '+hour(next.start)+' 在'+places[next.place].name+'见得到。';
-    setSite(e['person-link'],spot,'前往');renderPersonalActivity();
+    e['person-place'].textContent=spot?'旧街区日程 · 预计在'+places[spot].name+' · '+p.doing[spot]+'，预计到 '+hour(current.end)+'。'
+      :'旧街区日程 · 此时未安排活动。'+(tomorrow?'明天':'今天')+'预计 '+hour(next.start)+' 去'+places[next.place].name+'。';
+    setSite(e['person-link'],spot);renderPersonalActivity();
     if(active){
       for(const [key,text] of Object.entries(topics)){
         const b=make('button',text,'neighbors-prompt');
