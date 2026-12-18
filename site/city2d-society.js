@@ -899,6 +899,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const remaining=shiftMs-work.elapsed;
      el(box,'p','剩余约 '+(cleaning?Math.ceil(remaining/60000)+' 游戏分钟':Math.ceil(remaining/50000)+' 秒')+
       ' · '+(work.done?'任务已完成':'待完成任务'));
+     if(cleaning&&work.done&&Number.isSafeInteger(work.escrow)&&work.escrow>0)
+      el(box,'p','单位已预留 '+work.escrow+' 联邦币，本班尚未到账。');
      if(!cleaning&&!work.done&&!work.event){
       const event=eventAt(employer,me.role);
       el(box,'p','当班事件 · '+event.news+'。可在单位打开「自由行动 → 场景行动 → 职业事件」，也可继续本职任务。')
