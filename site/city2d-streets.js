@@ -1,5 +1,5 @@
 import {localLane,national} from './city2d-grid.js';
-import {upright as stand,screenLift} from './city2d-projection.js';
+import {upright as stand,screenLift,groundPitch} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,express,laneOffset} from './city2d-corridors.js';
 // Coordinates are shared with the traffic, pedestrian and navigation layers.
@@ -582,4 +582,77 @@ export function drawStreetLight(c,p,x,y,night){
  c.fillStyle='#32443b';c.fillRect(4,-p.height-2,16,5);
  c.fillStyle=night?'#ffd984':'#e8d7aa';c.fillRect(5,-p.height+3,14,3);
  c.restore();
+}
+
+// Civil street lamp spill beyond the ground pass camera window.
+const MAX_POST_HEIGHT=64; // largest height admitted by installStreetLights
+const MAX_POOL_RADIUS=125;
+const BULB_RADIUS=33;
+const padFor=angle=>Math.ceil(Math.max(MAX_POOL_RADIUS,
+ Math.hypot((MAX_POST_HEIGHT-4.5)/(angle?groundPitch:1),12)+BULB_RADIUS));
+
+function viewRectangle(camera,w,h){
+ const first=camera.point(0,0),endX=camera.point(w,0),endY=camera.point(0,h);
+ const dx=[endX[0]-first[0],endX[1]-first[1]],dy=[endY[0]-first[0],endY[1]-first[1]];
+ const wide=Math.hypot(...dx),high=Math.hypot(...dy);
+ if(!(wide>0&&high>0&&Number.isFinite(wide)&&Number.isFinite(high)))return null;
+ return ([x,y],radius)=>{
+  x-=first[0];y-=first[1];
+  const u=(x*dx[0]+y*dx[1])/wide,v=(x*dy[0]+y*dy[1])/high;
+  return Math.hypot(Math.max(0,-u,u-wide),Math.max(0,-v,v-high))<radius
+ };
+}
+
+// `readTile(i,j)` returns an immutable, already available geometry record.
+// Existing in-view tiles remain the caller's responsibility, so lights
+// processed by the original pass are never emitted twice.
+function streetLightFringe({camera,w,h,nightMix,grid,readTile}){
+ if(!(nightMix>0)||!(w>0&&h>0)||typeof readTile!=='function')return [];
+ const {left,right,top,bottom,a}=camera;
+ if(![left,right,top,bottom,a].every(Number.isFinite))return [];
+ const intersects=viewRectangle(camera,w,h);
+ if(!intersects)return [];
+ const {column,row,minColumn,maxColumn,minRow,maxRow}=grid;
+ const pad=padFor(a),l=column(left),r=column(right),t=row(top),b=row(bottom);
+ const result=[];let probes=0;
+ for(let j=Math.max(minRow,row(top-pad));j<=Math.min(maxRow,row(bottom+pad));j++){
+  for(let i=Math.max(minColumn,column(left-pad));i<=Math.min(maxColumn,column(right+pad));i++){
+   if(i>=l&&i<=r&&j>=t&&j<=b)continue;
+   if(++probes>24)return result;
+   const tile=readTile(i,j);
+   for(const fixture of tile?.streetLights??[]){
+    const {ground,bulb}=streetLightPoints(fixture,tile.x+fixture.x,tile.y+fixture.y,a);
+    if(intersects(ground,fixture.reach))result.push({kind:'ground',center:ground,radius:fixture.reach});
+    if(intersects(bulb,BULB_RADIUS))result.push({kind:'bulb',center:bulb,radius:BULB_RADIUS});
+   }
+  }
+ }
+ return result
+}
+
+// A revision-scoped cache for the small off-screen halo window only.
+// No tick, preload, live tile generation or cache touch when it is daylight.
+export function createStreetLightSpill(){
+ const entries=new Map();
+ let owner,revision,frame=0;
+ return function spill({world,camera,w,h,nightMix,grid}){
+  if(!(nightMix>0)||typeof world?.readStreetLightGeometry!=='function')return [];
+  const next=world.busGroundRevision?.();
+  if(owner!==world||revision!==next){entries.clear();owner=world;revision=next}
+  frame++;
+  let cold=0;
+  return streetLightFringe({camera,w,h,nightMix,grid,readTile(i,j){
+   const key=i+','+j,known=entries.get(key);
+   if(known&&(known.tile||known.until>frame)){
+    entries.delete(key);entries.set(key,known);
+    return known.tile
+   }
+   if(cold>=4)return;
+   cold++;
+   const tile=world.readStreetLightGeometry(i,j);
+   entries.delete(key);entries.set(key,{tile,until:frame+3});
+   if(entries.size>96)entries.delete(entries.keys().next().value);
+   return tile
+  }})
+ }
 }

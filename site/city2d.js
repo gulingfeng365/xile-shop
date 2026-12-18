@@ -82,7 +82,7 @@ import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
-import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
+import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints,createStreetLightSpill} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
@@ -1584,6 +1584,7 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
+const officialStreetLightSpill=createStreetLightSpill();
 function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
@@ -2407,6 +2408,9 @@ function draw(t){
       glow.addColorStop(0,amber);glow.addColorStop(1,'#ffd36b00');
       ctx.fillStyle=glow;ctx.fillRect(X-radius,Y-radius,radius*2,radius*2)
     }
+    if(world63OwnerPlay)for(const spill of officialStreetLightSpill({world,camera:cam,w,h,nightMix,
+      grid:{column,row,minColumn:0,maxColumn:across-1,minRow:row(world.top),maxRow:deep-1}}))
+     light(...spill.center,spill.radius,spill.kind==='ground'?'#ffdb7594':undefined);
     const atHeight=(u,v,z,r)=>{const [i,j]=screenLift(yawAngle,z);light(u-i,v-j,r)};
     for(const tile of blocks){
       for(const p of tile.streetLights??[]){
