@@ -687,6 +687,24 @@ body[data-world63-owner-play] main:not(:has(> #routeCard > :is(#transport.aboard
  }
 }
 
+/* Mobile Find Places: a sticky title and close action above scrolling results. */
+#travel>.travelHeading{display:block;margin:0}
+@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] #travel:has(> #destinationSearch){
+  max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:60px;
+  padding:0 14px 14px
+ }
+ body[data-world63-owner-play] #travel:has(> #destinationSearch)>.travelHeading{
+  position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:8px;
+  margin:0 -14px;padding:6px 14px;background:#fffdf6;border-bottom:1px solid #d8dccb
+ }
+ body[data-world63-owner-play] #travel:has(> #destinationSearch)>.travelHeading>form{
+  order:1;float:none;flex:none
+ }
+ body[data-world63-owner-play] #travel:has(> #destinationSearch)>.travelHeading button{
+  width:44px;min-width:44px;min-height:44px;padding:0
+ }
+}
 #destinationSearch{display:grid;gap:4px;margin:10px 0 14px}
 #destinationSearch label{font-size:13px;font-weight:700}
 #destinationSearch input{width:100%;min-height:44px;border:1px solid #98aa94;border-radius:9px;
