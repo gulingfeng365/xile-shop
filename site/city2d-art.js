@@ -670,6 +670,20 @@ function townGround(block){
     for(let k=0;k<4;k++)planter(15,55+k*32,78);
   }
 }
+function buildersCourtyard(block){
+  if(!national||block.key!==241573312)return;
+  const lot=block.lots.find(p=>p.plotId==='district-0-9');
+  if(lot?.use!=='office'||lot.sector!==9||lot.u!==660||lot.v!==306)return;
+  // Flat samples of two bonds in the existing builders' forecourt, outside
+  // the entrance axis and roadway. No raised curb, sign, new lot or object.
+  for(const x of [602,692]){
+    r(x,350,27,18,'#b6a088');
+    for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+      const shade=x===602?((i+j)%2?'#c6af91':'#d9c7a7'):(j===1?'#a8927b':'#c9b598');
+      r(x+1+i*9,351+j*6,8,5,shade);
+    }
+  }
+}
 export function blockArt(block,flat=false,resolution=2){
   const b=document.createElement('canvas'),{dy}=block;
   b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;
@@ -683,7 +697,7 @@ export function blockArt(block,flat=false,resolution=2){
   }
   if(block.lake){park(flat);parkEntrances(c)}
   else{
-    if(block.place){townGround(block);streetSurface(c,block)}
+    if(block.place){townGround(block);streetSurface(c,block);buildersCourtyard(block)}
     else{
     if(!block.rural){c.save();c.translate(0,dy);ground();c.restore()}
     if(dy&&!block.rural)for(const x of [0,495]){
