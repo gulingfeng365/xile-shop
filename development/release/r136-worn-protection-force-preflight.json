@@ -1,0 +1,22 @@
+{
+  "releaseReference": "R136",
+  "kind": "isolated preflight; not deployed",
+  "productionAsset": "/city2d.js",
+  "productionVerifiedBeforeSHA256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+  "onlyHunk": {
+    "before": " refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),",
+    "after": " refreshOwnerEquipment:force=>society?.refreshOwnerEquipment(force===true),"
+  },
+  "expectedOccurrenceCount": 1,
+  "archiveGitBase": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "test": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-worn-protection-foreground-force.test.mjs",
+    "old": "0/2; missed existing shared GET",
+    "new": "2/2; current-role HUD/backpack, 0 and role change"
+  },
+  "boundaries": [
+    "Replace only the authenticated exact anchor, not the whole archived map file.",
+    "No changes to role, inventory, authorities, persistence, real browser progress or release state.",
+    "Preserves ordinary throttling and shares actively pending GETs."
+  ]
+}

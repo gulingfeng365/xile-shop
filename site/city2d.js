@@ -6181,7 +6181,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  ownerSuperWalkEquipped:()=>society?.ownerSuperWalkEquipped()===true,
  ownerSuperWalkScope:()=>society?.ownerSuperWalkScope(),
  setOwnerSuperWalkIntent:(value,scope)=>society?.setOwnerSuperWalkIntent(value,scope)===true,
- refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
+ refreshOwnerEquipment:force=>society?.refreshOwnerEquipment(force===true),
  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),
  ownerAk47Ground:()=>canPlanAtFeet()&&!coastSea(x,y)&&!armory.held()&&!document.hidden,
