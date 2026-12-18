@@ -207,6 +207,7 @@ function target(){
 }
 const back=cityBackdrops();
 const modal=$('placeNote'),talk=$('npcTalk');
+let freightPickupIdentity=null,registeredPickupNotice=null;
 const sports=sport($('contest'),figure,async a=>{if(a.seat!=null)await online.refresh();return society.compete(a)});
 let nearbyPerson,helping=false;
 const assist=$('assist');
@@ -818,13 +819,15 @@ function showFreightPickupCounter(id){
  body.textContent='这是已登记营运车辆的提车办事点，不提供试驾车辆，也不是公共收费停车场。';
  if(vehicle){
   body.append(' 你的可提车型：'+cars[vehicle.model][0]+(vehicle.plate?' · 车牌 '+vehicle.plate:'')+'。须步行到实际车门才能上车。');
-  choices.append(button('定位我的车辆',()=>{
+  const locate=button('定位我的车辆',()=>{
    const live=current(),verified=live&&title();
    if(!verified||verified.key!==vehicle.key){
     body.textContent='车辆资格、现场位置或角色已变更，请重新到办事点核对。';choices.replaceChildren();return
    }
    modal.close();markRegisteredPickup(verified.model)
-  }))
+  });
+  choices.append(locate);
+  freightPickupIdentity={scope,locate};
  }else body.append(' 当前没有能在本城提取的本人车辆。');
  choices.append(button('查看本城车行报价',()=>{
   if(!current()){body.textContent='请先回到办事点。';return}
@@ -2926,6 +2929,7 @@ function revealStreetView(){
  document.body.removeAttribute('data-world63-map-loading');
 }
 function frame(t){
+ reconcileRegisteredPickupIdentity();
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();
@@ -3573,7 +3577,7 @@ function compass(){
   const metres=metresFor(Math.hypot(dx,dy));
   if(waypoint.pickup&&Math.hypot(dx,dy)<=16&&vehicleDoor(waypoint.depotKey?registeredParked?.spot:garage.parked,x,y,pickupGuard(waypoint.depotKey?registeredParked?.model:garage.selected))){
     if(!waypoint.depotKey||$('bearingCopy').textContent!=='已到营运车辆车门 · 点上车')
-     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
+     tellRegisteredPickup('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。',waypoint.depotScope);
     if(!waypoint.depotKey)setWaypoint(null);
     else $('bearingCopy').textContent='已到营运车辆车门 · 点上车';
     return
@@ -3960,6 +3964,36 @@ function visibleRegisteredParking(){
  const scope=society?.visualReturnScope();
  return !scope||scope===registeredParked.scope?registeredParked:null;
 }
+function tellRegisteredPickup(text,scope){
+ if(scope)registeredPickupNotice={scope,text};
+ tell(text)
+}
+function reconcileRegisteredPickupIdentity(){
+ if(!world63OwnerPlay||!waypoint?.depotScope&&!freightPickupIdentity&&!registeredPickupNotice)return;
+ const scope=society?.visualReturnScope(),rejected=society?.sessionRejected()===true;
+ const confirmed=typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope);
+ const lost=prior=>!!prior&&(rejected||confirmed&&prior!==scope);
+ const message=rejected?'登录已失效，请重新登录后核对提车点。':'当前角色已变更，请重新连接后核对提车点。';
+ if(lost(waypoint?.depotScope)){
+  setWaypoint(null);
+  $('bearingCopy').textContent='';
+  $('bearing').setAttribute('aria-label','取消导航');
+ }
+ const counter=freightPickupIdentity;
+ if(counter){
+  if(!modal.open||!$('rides').contains(counter.locate))freightPickupIdentity=null;
+  else if(lost(counter.scope)){
+   $('body').textContent=message;
+   counter.locate.remove();
+   freightPickupIdentity=null
+  }
+ }
+ const notice=registeredPickupNotice;
+ if(notice){
+  if($('status').textContent!==notice.text)registeredPickupNotice=null;
+  else if(lost(notice.scope)){tell(message);registeredPickupNotice=null}
+ }
+}
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
@@ -3990,9 +4024,10 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
- setWaypoint({...point,name,pickup:true,depotKey});
+ const depotScope=depotKey?registeredParked.scope:null;
+ setWaypoint({...point,name,pickup:true,depotKey,...(depotScope?{depotScope}:null)});
  const vehicleLabel=depotKey?'上车':'开车';
- tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
+ tellRegisteredPickup(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。',depotScope);return true
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
  if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
@@ -6437,6 +6472,7 @@ society=connect((target,navigate,source)=>{
   openTransit({name,i,j,door:id},'shuttle')
 },()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
   development=records||{};
+  reconcileRegisteredPickupIdentity();
   const confirmedParkingScope=world63OwnerPlay?society?.visualReturnScope():null;
   if(registeredParked&&(registeredTitle(registeredParked.model)?.key!==registeredParked.key||
      !drivingRegistered&&confirmedParkingScope&&confirmedParkingScope!==registeredParked.scope)){
