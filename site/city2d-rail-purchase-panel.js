@@ -4,6 +4,8 @@ import {connections} from './city2d-hubs.js';
 // The drawer never navigates, boards, quotes a fare or submits a purchase.
 const endpoint='/api/world/world63/society';
 const lines=new Set(['G101','G102']);
+const isKnownDirection=(line,from,to)=>connections.some(r=>r.mode==='高铁'&&r.name===line&&lines.has(r.name)&&
+ r.path.length===2&&r.path.includes(from)&&r.path.includes(to)&&from!==to);
 const messages={
  'clock-unavailable':'正式铁路时钟未确认',
  'clock-paused':'正式铁路时钟已暂停',
@@ -47,11 +49,13 @@ export function attachRailPurchasePreview({choices,station,rows,modal,current,se
    if(!valid())return;
    if(data?.kind!=='rail-purchase-preview'||data.saleStatus!=='not-on-sale'||
       !Array.isArray(data.departures)||data.departures.length!==0||!Array.isArray(data.routes))throw Error('preview');
-   const local=data.routes.filter(r=>r?.from===station.name&&lines.has(r.line)&&
-    typeof r.to==='string'&&r.to.trim()===r.to&&r.to.length>0&&r.to.length<40&&r.to!==r.from&&
+   const local=data.routes.filter(r=>r?.from===station.name&&isKnownDirection(r.line,r.from,r.to)&&
     r.entrance?.station===r.from&&r.entrance.onsiteGate==='01 高铁检票口'&&
     r.entrance.onsiteGateIsPurchase===false&&r.entrance.purchase==='not-open');
    if(!local.length)throw Error('routes');
+   const knownReasons=Array.isArray(data.reasons)?new Set(data.reasons.map(r=>r?.code)):new Set();
+   const required=['departure-unpublished','fare-unpublished','inventory-unavailable'];
+   if(required.some(c=>!knownReasons.has(c)))throw Error('availability');
    const status=doc.createElement('p');status.textContent='未开售，本站暂无可购买班次。';
    const routes=doc.createElement('ul');
    for(const r of local){
@@ -59,11 +63,9 @@ export function attachRailPurchasePreview({choices,station,rows,modal,current,se
     item.textContent=r.line+' · '+r.from+' → '+r.to;routes.append(item)
    }
    const explanation=doc.createElement('p');
-   const knownReasons=Array.isArray(data.reasons)?new Set(data.reasons.map(r=>r?.code)):new Set();
-   const clock=data.clock?.state==='current'?'正式运行时钟已确认。':
+   const clock=data.clock?.state==='current'?'正式运行时钟已确认，不代表已有可售班次。':
     data.clock?.state==='paused'?messages['clock-paused']+'。':messages['clock-unavailable']+'。';
-   const other=['departure-unpublished','fare-unpublished','inventory-unavailable'].filter(c=>knownReasons.has(c)).map(c=>messages[c]);
-   explanation.textContent=clock+(other.length?other.join('；')+'。':'');
+   explanation.textContent=clock+required.map(c=>messages[c]).join('；')+'。';
    const path=doc.createElement('p');
    path.textContent='站厅路径：站内导览牌 → 01 高铁检票口。原现场核验入口不变；现场检票不是购票。';
    body.replaceChildren(status,routes,explanation,path)
