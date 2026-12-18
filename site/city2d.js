@@ -4253,7 +4253,9 @@ function boardPassenger(leg){
     windowSide=0;delete canvas.dataset.g102Window;delete canvas.dataset.chainage;
     delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.heading
    }
+   const returnFocus=!windowSide&&windowBack===windowBack.ownerDocument.activeElement;
    windowBack.hidden=!windowSide;lastTrainFrame=-Infinity;lastPaint='';
+   if(returnFocus)canvas.focus({preventScroll:true});
    return true
   };
  }
