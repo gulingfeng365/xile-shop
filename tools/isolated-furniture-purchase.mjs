@@ -10,11 +10,18 @@ import {catalog,validate} from '../site/city2d-build-model.js';
 export const fixtureSku=Object.freeze({id:'trial-existing-lamp',name:'隔离测试·落地灯',price:catalog.lamp.price,section:'fixture'});
 export const fixtureFurnitureSql=`CREATE TABLE IF NOT EXISTS fixture_furniture_purchase(
  order_id TEXT PRIMARY KEY, actor TEXT NOT NULL, scope TEXT NOT NULL, unit TEXT NOT NULL,
- request_id TEXT NOT NULL, compatible INTEGER NOT NULL CHECK(compatible=1),
+ request_id TEXT NOT NULL, cid TEXT NOT NULL, generation INTEGER NOT NULL, lease_until INTEGER NOT NULL,
+ compatible INTEGER NOT NULL CHECK(compatible=1),
  placement TEXT, action_id TEXT, UNIQUE(actor,request_id)
+);
+CREATE TABLE IF NOT EXISTS fixture_furniture_move(
+ order_id TEXT PRIMARY KEY REFERENCES fixture_furniture_purchase(order_id),
+ to_scope TEXT NOT NULL, to_unit TEXT NOT NULL, x INTEGER NOT NULL,y INTEGER NOT NULL,
+ action_id TEXT NOT NULL, new_lease_request TEXT NOT NULL
 );`;
 export const fixtureOrigin='https://furniture-integration.invalid';
-const offer='/api/checkout',store='/__isolated/furniture/store',home='/api/world/world63/home-build';
+const offer='/api/checkout',store='/__isolated/furniture/store',home='/api/world/world63/home-build',
+ move='/__isolated/furniture/move',location='/__isolated/furniture/location';
 const idLike=s=>typeof s==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s);
 const reply=(status,value)=>Response.json(value,{status});
 const unavailable=()=>reply(409,{error:'lease-or-role-changed'});
@@ -43,8 +50,8 @@ export function isolatedFurnitureWorker(env,checkout){
   const clock=await readClock(env);
   return !clock.paused&&Number.isSafeInteger(clock.worldMs)&&Math.floor(clock.worldMs/shiftMs)<a.person.lease.until;
  };
- const pinSql=`INSERT INTO fixture_furniture_purchase(order_id,actor,scope,unit,request_id,compatible)
-  SELECT o.id,o.user_id,?,?,o.request_id,
+ const pinSql=`INSERT INTO fixture_furniture_purchase(order_id,actor,scope,unit,request_id,cid,generation,lease_until,compatible)
+  SELECT o.id,o.user_id,?,?,o.request_id,?,?,?,
    EXISTS(SELECT 1 FROM society_world h JOIN society_entities p ON p.kind='people'
     WHERE h.singleton=1 AND h.version=? AND p.entity_id=o.user_id AND p.body=?)
    AND o.total=?
@@ -70,7 +77,8 @@ export function isolatedFurnitureWorker(env,checkout){
      if(!await freshness(a)||req.signal.aborted)throw Error('fixture_scope_changed');
      // Bind the receipt in the original debit/order/order-line/wallet batch.
      // If the leased home or role changed, the CHECK rolls that whole batch back.
-     return db.batch([...statements,db.prepare(pinSql).bind(a.view.layoutScope,a.view.unit,a.version,a.prior,
+     return db.batch([...statements,db.prepare(pinSql).bind(a.view.layoutScope,a.view.unit,a.person.cid,a.person.generation,
+      a.person.lease.until,a.version,a.prior,
       fixtureSku.price,fixtureSku.id,fixtureSku.price,a.actor,input.requestId)])
     }
    }}});
@@ -113,15 +121,77 @@ export function isolatedFurnitureWorker(env,checkout){
   const latest=await find();
   return latest?.placement?replay(latest):unavailable();
  }
+ const sameHome=(a,input)=>input?.unit===a.view.unit&&input.scope===a.view.layoutScope&&input.revision===a.view.revision;
+ const safeAdd=(a,item)=>!validate({...a.view.plan,items:[...a.view.plan.items,item]})&&
+  !officialHomeAccessError({...a.view.plan,items:[...a.view.plan.items,item]});
+ async function relocation(req,input,a){
+  if(!sameHome(a,input)||!idLike(input.order)||!idLike(input.action)||
+     !Number.isSafeInteger(input.x)||!Number.isSafeInteger(input.y))return unavailable();
+  const old=await db.prepare(`SELECT scope,unit,placement,cid,generation,lease_until FROM fixture_furniture_purchase
+   WHERE order_id=? AND actor=?`).bind(input.order,a.actor).first();
+  if(!old?.placement||old.cid!==a.person.cid||old.generation!==a.person.generation||
+     old.unit===a.view.unit||old.scope===a.view.layoutScope||
+     !Number.isSafeInteger(old.lease_until)||old.lease_until>=a.person.lease.until)return unavailable();
+  const first=JSON.parse(old.placement);
+  const item={...first,x:input.x,y:input.y};
+  if(!safeAdd(a,item))return reply(400,{error:'placement-geometry'});
+  // The next lease is not an editable role field. Match a committed original
+  // rent receipt to the active unit, cutoff, actor and older lease boundary.
+  const leaseStart=a.person.lease.until-42;
+  const startMs=leaseStart*shiftMs;
+  if(!Number.isSafeInteger(startMs)||leaseStart<old.lease_until)return unavailable();
+  const paid=await db.prepare(`SELECT request_id FROM society_receipts
+    WHERE actor=? AND delta=-60 AND world_ms>=? AND world_ms<? AND version<=?
+      AND json_extract(CASE WHEN json_valid(command) THEN command ELSE '{}' END,'$.type')='lease'
+      AND json_extract(CASE WHEN json_valid(command) THEN command ELSE '{}' END,'$.unit')=?
+      ORDER BY version DESC LIMIT 2`)
+   .bind(a.actor,startMs,startMs+shiftMs,a.version,a.person.lease.unit).all();
+  if(paid.results?.length!==1||!await freshness(a)||req.signal.aborted)return unavailable();
+  const rent=paid.results[0].request_id;
+  const saved=await db.prepare(`INSERT INTO fixture_furniture_move(order_id,to_scope,to_unit,x,y,action_id,new_lease_request)
+   SELECT ?,?,?,?,?,?,? WHERE EXISTS(
+    SELECT 1 FROM society_world w JOIN society_entities p ON p.kind='people'
+    WHERE w.singleton=1 AND w.version=? AND p.entity_id=? AND p.body=?)
+   ON CONFLICT(order_id) DO NOTHING RETURNING order_id`)
+   .bind(input.order,a.view.layoutScope,a.view.unit,input.x,input.y,input.action,rent,
+    a.version,a.actor,a.prior).first();
+  if(saved)return reply(201,{unit:a.view.unit,item,replay:false});
+  const current=await context(req);
+  if(!current||current.actor!==a.actor||current.view.layoutScope!==a.view.layoutScope||
+     current.view.revision!==a.view.revision)return unavailable();
+  const prior=await db.prepare('SELECT to_scope,to_unit,x,y,action_id FROM fixture_furniture_move WHERE order_id=?')
+   .bind(input.order).first();
+  return prior?.to_scope===a.view.layoutScope&&prior.to_unit===a.view.unit&&
+    prior.x===input.x&&prior.y===input.y&&prior.action_id===input.action
+   ?reply(200,{unit:a.view.unit,item,replay:true}):reply(409,{error:'move-not-current-or-already-done'});
+ }
+ async function currentLocation(a,order){
+  const p=await db.prepare(`SELECT p.placement,p.cid,p.generation,COALESCE(m.to_scope,p.scope) scope,
+    COALESCE(m.to_unit,p.unit) unit,m.x,m.y
+    FROM fixture_furniture_purchase p LEFT JOIN fixture_furniture_move m ON m.order_id=p.order_id
+    WHERE p.order_id=? AND p.actor=?`).bind(order,a.actor).first();
+  if(!p?.placement||p.cid!==a.person.cid||p.generation!==a.person.generation||
+     p.scope!==a.view.layoutScope||p.unit!==a.view.unit)return reply(404,{error:'no-placement-in-current-lease'});
+  const item=JSON.parse(p.placement);
+  if(p.x!==null){item.x=p.x;item.y=p.y}
+  return reply(200,{unit:p.unit,item});
+ }
  return async req=>{
   const url=new URL(req.url);
-  if(url.origin!==fixtureOrigin||url.search||![offer,store].includes(url.pathname))return reply(404,{error:'fixture-only'});
+  if(url.origin!==fixtureOrigin)return reply(404,{error:'fixture-only'});
+  if(url.pathname===location&&req.method==='GET'&&req.headers.get('origin')===fixtureOrigin){
+   const order=url.searchParams.get('order');
+   if([...url.searchParams].length!==1||!idLike(order))return reply(400,{error:'one-order-required'});
+   const a=await context(req);
+   return a&&await freshness(a)?currentLocation(a,order):unavailable()
+  }
+  if(url.search||![offer,store,move].includes(url.pathname))return reply(404,{error:'fixture-only'});
   if(req.method!=='POST'||req.headers.get('origin')!==fixtureOrigin||
      req.headers.get('content-type')!=='application/json'||req.signal.aborted)return reply(403,{error:'fixture-origin'});
   let input;
   try{input=await req.clone().json()}catch{return reply(400,{error:'bad-body'})}
   const a=await context(req);
   if(!a||!await freshness(a))return unavailable();
-  return url.pathname===offer?purchase(req,input,a):place(req,input,a);
+  return url.pathname===offer?purchase(req,input,a):url.pathname===move?relocation(req,input,a):place(req,input,a);
  };
 }
