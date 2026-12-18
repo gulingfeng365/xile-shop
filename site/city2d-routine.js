@@ -255,7 +255,8 @@ const oldDailyLegs=['出门通勤','在工作地点','下班买饭','选购晚�
 export function activityAt(p,k,n,inactive,cover,note,now){
  if(cover)return '代班';
  if(note?.until>now)return note.label;
- if(inactive&&k<2)return k?'求职登记':'去求职';
+ if(inactive&&k<2)return '单位暂停营业 · 在家等候';
+ if(inactive&&k===2)return '前往买晚餐';
  if(k>=4&&k<=6){
   if(n?.plan?.visit==='home')return k===4?(n.plan.rain?'避雨回家':'提早回家'):'在家休息';
   if(k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second)
@@ -286,7 +287,8 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
  const stop=stage=>{
   const key=routeKeys[stage];
-  if(key==='office'&&inactive)return addressBook.school;
+  // A closed workplace isn't an appointment at another institution.
+  if(key==='office'&&inactive)return addressBook.home;
   if(key==='visit'&&n?.plan)return addressBook[n.plan.visit]||addressBook.visit;
   return addressBook[key];
  };
@@ -344,10 +346,10 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
-  commuting:!cover&&!waiting&&k===0&&p.job!=null,
+  commuting:!cover&&!waiting&&!inactive&&k===0&&p.job!=null,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
-   n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
+   n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我暂时不用上班。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
 }
 // Answer only the person currently close enough to hear the question. Use
 // the same fresh route sample as their visible daily movement. Do not turn
