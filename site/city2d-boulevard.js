@@ -1,5 +1,5 @@
 import {metro2Name,metro2Stops,metro2Platform} from './city2d-corridors.js';
-import {expressTrafficPace} from './city2d-grid.js';
+import {expressTrafficPace,national} from './city2d-grid.js';
 import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -139,7 +139,14 @@ function amenities(c,tile){
   c.save();if(tile.network?.spine)c.translate(42,0);upright(c,560,223);
   rect(c,556,181,5,42,ink);rect(c,522,169,75,31,'#fff1c7',4);
   rect(c,524,171,71,27,railways[city*2].color,4);
-  label(c,560,184,'T · 电车');c.restore();
+  // The two surveyed public entrances on Hai-gang Avenue already have distinct names.
+  const namedHarborStop=national&&city===1&&(tile.key===222640983||tile.key===222640986)&&
+    station.rail&&tile.stops['tram-'+tile.key]?.[3]==='在'+station.name+'乘电车';
+  if(namedHarborStop){
+   c.fillStyle=cream;c.textAlign='center';c.textBaseline='middle';
+   c.font='bold 13px system-ui';c.fillText('T · '+station.name,560,184,63)
+  }else label(c,560,184,'T · 电车');
+  c.restore();
   if(tile.stops['metro-'+tile.key]){
    rect(c,692,177,113,45,'#40574c',5);
    for(let i=0;i<6;i++)rect(c,700,190+i*5,97,3,'#b1af98');
