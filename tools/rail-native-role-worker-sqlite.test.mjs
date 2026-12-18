@@ -5,7 +5,13 @@ import test from 'node:test';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 
-const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const source=path=>patchOwner(path,readFileSync(new URL('../'+path,import.meta.url),'utf8'));
+function patchOwner(path,code){
+ if(path!=='development/society/world63-owner-entry.mjs')return code;
+ const anchor="   if(isApi&&request.method==='GET')return read.fetch(request,env);";
+ assert.equal(code.split(anchor).length,2);
+ return code.replace(anchor,"   if(isApi&&request.method==='GET'&&url.searchParams.get('feed')==='rail-purchase-preview')return preview(request,env);\n"+anchor)
+}
 const onlyJS=s=>s.replace(/^import .*;\n/mg,'').replace(/^export /mg,'');
 function fields(path,exports,params={}){
  return new Function(...Object.keys(params),onlyJS(source(path))+'\nreturn { '+exports+' }')(...Object.values(params))
@@ -16,8 +22,8 @@ const {makeAlignment}=fields('site/city2d-alignment.js','makeAlignment',{km:pixe
 const hubs=source('site/city2d-hubs.js').split('\n');
 const catalog=onlyJS(hubs.slice(16,20).join('\n')+'\nconst connections=[];\n'+hubs.slice(63,67).join('\n')+
  '\n'+hubs.slice(90,106).join('\n'));
-const {connections,terminals,ordinaryRailGate}=new Function('placeBlock','makeAlignment','kilometres','width','originY','national',
- catalog+'\nreturn {connections,terminals,ordinaryRailGate}')(placeBlock,makeAlignment,kilometres,840,streetTop,true);
+const {connections,terminals,ordinaryRailGate,hasOrdinaryRail}=new Function('placeBlock','makeAlignment','kilometres','width','originY','national',
+ catalog+'\nreturn {connections,terminals,ordinaryRailGate,hasOrdinaryRail}')(placeBlock,makeAlignment,kilometres,840,streetTop,true);
 const rail=fields('site/city2d-rail-resume.js','railMotionProtocol,railwayPassage,legacyRailArrival');
 const {metro2Gate}=new Function(onlyJS(source('site/city2d-corridors.js').match(/^export const metro2Gate=.*;$/m)[0])+'\nreturn {metro2Gate}')();
 const life=fields('development/society/world63-life-policy.mjs','continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged');
@@ -55,8 +61,11 @@ const auth=source('development/society/world63-auth-entry.mjs');
 const authPreamble=auth.slice(auth.indexOf('export const ownerAk47DisplayPath='),auth.indexOf('async function readAdmission'));
 const {authorizeWorld63,ownerAk47DisplayPath}=new Function('national','hash',onlyJS(authPreamble)+'\nreturn {authorizeWorld63,ownerAk47DisplayPath}')(true,workerClock.hash);
 const {readAuthority}=fields('development/society/authority-read.mjs','readAuthority',{readClock:workerClock.readClock});
+const {createRailPurchasePreview}=fields('development/society/rail-purchase-preview.mjs','createRailPurchasePreview',{
+ connections,terminals,hasOrdinaryRail,railMotionProtocol:rail.railMotionProtocol});
+const preview=createRailPurchasePreview({authorize:authorizeWorld63,readClock:workerClock.readClock});
 const {world63OwnerEntry}=fields('development/society/world63-owner-entry.mjs','world63OwnerEntry',{
- worker:inner,authorizeWorld63,ownerAk47DisplayPath,readAuthority,...storage,...boundary,
+ worker:inner,authorizeWorld63,ownerAk47DisplayPath,readAuthority,preview,...storage,...boundary,
  ownerAk47Display:()=>()=>{throw Error('unexpected display')},
  world63AuthEntry:()=>({fetch:()=>{throw Error('GET not part of post test')}})
 });
@@ -132,18 +141,7 @@ test('loopback HTTP to the actual official POST entry: active session and natura
  const relative=(offset)=>new Date(Date.now()+offset).toISOString();
  await f.register(token,'qa-rail',relative(60000));
  await f.register(expired,'qa-rail',relative(-60000));
- const server=createServer(async(req,res)=>{
-  try{
-   const chunks=[];for await(const chunk of req)chunks.push(chunk);
-   const url='http://127.0.0.1:'+server.address().port+req.url;
-   const request=new Request(url,{method:req.method,headers:req.headers,body:Buffer.concat(chunks)});
-   const reply=await officialEntry.fetch(request,f.env);
-   res.writeHead(reply.status,Object.fromEntries(reply.headers));
-   res.end(Buffer.from(await reply.arrayBuffer()))
-  }catch(e){res.statusCode=599;res.end(String(e))}
- });
- server.listen(0,'127.0.0.1');await once(server,'listening');
- const origin='http://127.0.0.1:'+server.address().port,path='/api/world/world63/society';
+ const {server,origin,path}=await liveFixture(f.env);
  const post=(cookie,overrides={},action=f.cmd)=>fetch(origin+path,{method:'POST',headers:{
   'content-type':'application/json','origin':origin,'x-xile-map-mode':'national-63',
   ...(cookie?{cookie:'__Host-xile_session='+cookie}:{}),...overrides
@@ -165,6 +163,59 @@ test('loopback HTTP to the actual official POST entry: active session and natura
   assert.equal((await post(token,{}, {type:'railLife',op:'purchase',request:'synthetic-purchase'})).status,409);
   assert.equal(f.stamp(),3);assert.deepEqual(f.balances(),[173,800]);
  } finally {
+  server.closeAllConnections();await new Promise(resolve=>server.close(resolve))
+ }
+});
+
+async function liveFixture(env){
+ const server=createServer(async(req,res)=>{
+  try{
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+   const url='http://127.0.0.1:'+server.address().port+req.url;
+   const request=new Request(url,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
+   const reply=await officialEntry.fetch(request,env);
+   res.writeHead(reply.status,Object.fromEntries(reply.headers));
+   res.end(Buffer.from(await reply.arrayBuffer()))
+  }catch(e){res.statusCode=599;res.end(String(e))}
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const origin='http://127.0.0.1:'+server.address().port,path='/api/world/world63/society';
+
+ return {server,origin,path}
+}
+
+test('official preview GET exposes actual G101/G102 stations, not invented departures, fare or stock',async()=>{
+ const f=fixture(),token='synthetic-preview-session';
+ await f.register(token,'qa-rail',new Date(Date.now()+60000).toISOString());
+ const {server,origin,path}=await liveFixture(f.env);
+ const previewAPI=origin+path+'?feed=rail-purchase-preview';
+ const get=(query='',tokenValue=token)=>fetch(previewAPI+query,{headers:{
+  'x-xile-map-mode':'national-63',...(tokenValue?{cookie:'__Host-xile_session='+tokenValue}:{})
+ }});
+ try{
+  assert.equal((await get('',null)).status,401);
+  const initial=await get(),data=await initial.json();
+  assert.equal(initial.status,200);assert.equal(initial.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual(data.routes.map(r=>[r.line,r.from,r.to]),[
+   ['G101','喜乐西站','云埠东站'],['G101','云埠东站','喜乐西站'],
+   ['G102','喜乐西站','松泽湖站'],['G102','松泽湖站','喜乐西站']
+  ]);
+  assert.deepEqual(data.routes.map(r=>r.entrance.label),['进入铁路候车厅','进入高铁候车厅','进入铁路候车厅','进入铁路候车厅']);
+  assert.ok(data.routes.every(r=>r.entrance.purchase==='not-open'&&!r.entrance.onsiteGateIsPurchase));
+  assert.deepEqual(data.clock,{state:'current',worldMs:4001,motionMs:1000,revision:1,rate:1.5});
+  assert.deepEqual(data.departures,[]);assert.ok(!Object.hasOwn(data,'fare'));assert.ok(!Object.hasOwn(data,'stock'));
+  assert.equal(data.saleStatus,'not-on-sale');
+  assert.deepEqual(data.reasons.map(r=>r.code),['departure-unpublished','fare-unpublished','inventory-unavailable']);
+  const q='&line=G102&from='+encodeURIComponent('松泽湖站');
+  const selected=await (await get(q)).json();assert.equal(selected.routes.length,1);assert.equal(selected.routes[0].to,'喜乐西站');
+  assert.equal((await get('&line=G101&from='+encodeURIComponent('松泽湖站'))).status,404);
+  assert.equal((await get('&line=K102')).status,404);assert.equal((await get('&fare=0')).status,400);
+  f.env.WORLD_CLOCK={fetch:async()=>Response.json({protocol:rail.railMotionProtocol,worldMs:4001,motionMs:1000,revision:1,rate:0,paused:true})};
+  const paused=await (await get()).json();assert.equal(paused.clock.state,'paused');assert.equal(paused.reasons[0].code,'clock-paused');
+  f.env.WORLD_CLOCK={fetch:async()=>{throw Error('unavailable')}};
+  const unknown=await (await get()).json();assert.deepEqual(unknown.clock,{state:'unavailable'});assert.equal(unknown.reasons[0].code,'clock-unavailable');
+  assert.equal(f.stamp(),2);assert.deepEqual(f.balances(),[173,800]);assert.equal(f.receipts().length,0);
+ } finally{
   server.closeAllConnections();await new Promise(resolve=>server.close(resolve))
  }
 });
