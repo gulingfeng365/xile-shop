@@ -2910,6 +2910,31 @@ if(visualReturn){
  addEventListener('pagehide',()=>rememberStreetView(true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberStreetView(true)});
 }
+let streetReturnDefaultButton=null;
+function holdDamagedStreetReturn(){
+ if(mapEntryPainted||!visualReturn?.needsDefaultEntry(society?.visualReturnScope()))return false;
+ const note=$('world63LoadingText');
+ if(!streetReturnDefaultButton){
+  streetReturnDefaultButton=button('从默认位置进入',()=>{
+   const scope=society?.visualReturnScope();
+   if(mapEntryPainted||society?.visualReturnPending()!==false||society.sessionRejected()||
+      !stableStreetView(society.tradeSnapshot())||!visualReturn.enterDefault(scope,coreX+160,coreY+200)){
+    if(note)note.textContent='未确认安全的入场位置，或记录已变化。请刷新后重试。';
+    return;
+   }
+   x=coreX+160;y=coreY+200;
+   streetReturnDefaultButton.hidden=true;resumeMainFrame();
+  });
+  streetReturnDefaultButton.type='button';
+  ($('world63Loading')??canvas.parentElement).append(streetReturnDefaultButton);
+ }
+ streetReturnDefaultButton.hidden=false;
+ if(note&&note.dataset.waiting!=='damaged-street-return'){
+  note.dataset.waiting='damaged-street-return';
+  note.textContent='无法核对上次的街面位置。尚未切到默认位置。你也可以从喜乐城默认位置进入。';
+ }
+ return true;
+}
 const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),
  advance:t=>frame(t),reset:()=>{last=performance.now()}});
 function queueMainFrame(){mainFrames.queue()}
@@ -2934,6 +2959,8 @@ function frame(t){
  const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
+ if(state==='ready'&&!changed&&holdDamagedStreetReturn()){last=t;queueMainFrame();return}
+ if(streetReturnDefaultButton)streetReturnDefaultButton.hidden=true;
  if(state!=='ready'||changed){
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
