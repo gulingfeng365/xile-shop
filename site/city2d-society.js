@@ -88,7 +88,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const role=f&&jobAt(f,row.role)?.title;
     const kind={'job.started':'入职','work.paid':'领薪','job.left':'离职'}[row.kind];
     el(box,'p',(f?.name??'单位 #'+row.firm)+(role?' · '+role:'')+' · '+kind+
-     (row.amountMinor===undefined?'':' · '+(row.settlement==='early'?'提前结算 ':'工资 ')+row.amountMinor+' 元'));
+     (row.amountMinor===undefined?'':' · '+(row.settlement==='early'?'提前结算 ':'工资 ')+row.amountMinor+' 联邦币'));
    }
    if(lineage.length)el(box,'h4','角色接续');
    for(const row of lineage)el(box,'p','第 '+row.fromGeneration+' 代 → 第 '+row.generation+' 代 · '+(row.method==='new'?'新角色':'亲属接续'));
@@ -321,7 +321,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const q=me.tram;
    const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?
     '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+Math.ceil((shiftMs-q.elapsed)/50000)+' 秒':
-    '往返八站，交通从业者 20 元，其他居民 14 元。消耗 8 点体力，须在驾驶室累计四小时。');
+    '往返八站，交通从业者 20 联邦币，其他居民 14 联邦币。消耗 8 点体力，须在驾驶室累计四小时。');
    if(q){
     button(train,q.leg===14?'回驾驶室交班':'进入驾驶室',()=>{dialog.close();cab.start(q)},data.paused);
     action(train,'领取值乘津贴 '+q.amount,'linePay',{number:q.number},q.leg<14||q.elapsed<shiftMs);
@@ -330,7 +330,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const car=me.caravan,ride=me.ride;
    if(!car){
     const funds=data.account?.deposit||0;
-    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为元。购车含首年保险和上牌。'+rentalTerms);
+    card(towns[city]+' · 汽车交易中心','按国内同级车型估价，计价单位为联邦币。购车含首年保险和上牌。'+rentalTerms);
     const used=data.districts[city].preowned||[];
     if(used.length){
      el(body,'h3','本城二手车 · '+used.length+' 辆');
@@ -373,7 +373,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const rental=!!car.rentedUntil,expired=car.rentedUntil<=data.now,insurance=car.insuredUntil<=data.now;
    // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
-   const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 联邦币');
    displayCar(intro,car.model);
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
@@ -394,7 +394,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     el(body,'p','签约后由车队自动执行，包括离线期间。每班更新货源，物流从业者节省两成时间。专用车辆还可承接本城公共委托。');
     for(const q of data.rideBoard){
-     const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
+     const row=card(q.title+' · '+q.pay+' 联邦币',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
      const fits=q.seats<=seats&&q.boxes<=boxes;
      action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
     }
@@ -637,7 +637,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(towns.length>3){
     const own=me.stall;
     if(own){
-     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 元 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 元');
+     const r=card('我的街摊 · '+industries[own.item].product,'单价 '+own.price+' 联邦币 · 余 '+own.left+' 份 · 已售 '+own.sold+' 份 · 待收 '+own.till+' 联邦币');
      if(own.story)el(r,'p',own.story);
      if(own.last)el(r,'small','上位顾客 · '+own.last);
      for(const [op,label] of [['restock','补一份'],['collect','收款'],['close','收摊并结算']]){
@@ -646,7 +646,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     for(const q of data.stalls||[])if(!q.mine&&q.city===city){
      const r=card('街摊 '+q.number+' · '+industries[q.item].product,'走到摊位旁交易 · 余 '+q.left+' 份');
-     button(r,'当面买一份 · '+q.price+' 元',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
+     button(r,'当面买一份 · '+q.price+' 联邦币',()=>counter('buy',{number:q.number,price:q.price}),data.paused||!q.left)
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
@@ -666,7 +666,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
     if(world63OwnerPlay&&me.lease)el(row,'small',homeLeaseTimingText(homeTiming));
-    const rent=card('租住公寓','七个游戏日 60 元，预付后不自动续租。');
+    const rent=card('租住公寓','七个游戏日 60 联邦币，预付后不自动续租。');
     const region=el(rent,'select');region.setAttribute('aria-label','租房城市');
     cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
     const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
@@ -699,7 +699,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    el(body,'h3','玩家挂单');
    if(!data.offers.length)el(body,'p','暂无挂单。可从背包选择一件商品上架。');
    for(const o of data.offers){
-    const box=card(industries[o.item].product+' · '+o.price+' 元','挂单 '+o.id+(o.mine?' · 我的':''));
+    const box=card(industries[o.item].product+' · '+o.price+' 联邦币','挂单 '+o.id+(o.mine?' · 我的':''));
     if(o.mine){
      const price=el(box,'input');
      price.type='number';price.min=1;price.max=Number.MAX_SAFE_INTEGER;price.step=1;price.value=o.price;
@@ -709,13 +709,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(o.mine){
      for(const q of o.bids??[]){
-      el(box,'p','有人还价 '+q.price+' 元'+(q.accepted?' · 等买家确认':''));
-      if(!q.accepted)action(box,'同意 '+q.price+' 元还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
+      el(box,'p','有人还价 '+q.price+' 联邦币'+(q.accepted?' · 等买家确认':''));
+      if(!q.accepted)action(box,'同意 '+q.price+' 联邦币还价','acceptBargain',{sale:o.id,previousPrice:o.price,price:q.price,bid:q.id});
      }
     }else if(data.bargaining){
      const mine=o.myBid;
-     if(mine?.accepted)action(box,'按议价 '+mine.price+' 元买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
-     else if(mine)el(box,'p','我的还价 '+mine.price+' 元 · 等卖家答复');
+     if(mine?.accepted)action(box,'按议价 '+mine.price+' 联邦币买下','purchase',{sale:o.id,price:mine.price,bid:mine.id});
+     else if(mine)el(box,'p','我的还价 '+mine.price+' 联邦币 · 等卖家答复');
      if(o.price>1){
       const price=el(box,'input');price.type='number';price.min=1;price.max=o.price-1;price.step=1;
       price.setAttribute('aria-label','挂单 '+o.id+' 的还价单价');
@@ -730,7 +730,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    firms.forEach((f,i)=>{
     if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
     const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
-    action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
+    action(box,'购买 · '+f.price+' 联邦币','shop',{firm:i,price:f.price},!f.stock)
    });
    return
   }
@@ -749,7 +749,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const org=organization(f);
     el(r,'p',org.kind+' · '+org.size+' · '+org.positions+' 个岗位')
    }
-   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 元');
+   if(f.lastReceipt)el(r,'p','最近到店 · '+f.lastReceipt.name+' 支付 '+f.lastReceipt.price+' 联邦币');
    if(f.contract!=null){
     const g=firms[f.contract];el(r,'p','供应商 '+g.name+' · '+(g.city===f.city?'同城交付':'跨城到货 '+(f.received||0)+' 批'));
    }
@@ -796,13 +796,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      for(const q of f.dispatchReceipts){
       const sent=q.direction==='sent',product=industries[q.product]?.product??'物资';
       el(deliveries,'p',stamp.format(q.at)+' · '+(sent?'发往 ':'收自 ')+q.partner+' · '+product+' × '+q.units+
-       ' · 公司'+(sent?'收款 +':'支出 −')+q.amount+' 元'+(!sent&&q.output>0?' · 形成产出 '+q.output+' 份':''));
+       ' · 公司'+(sent?'收款 +':'支出 −')+q.amount+' 联邦币'+(!sent&&q.output>0?' · 形成产出 '+q.output+' 份':''));
      }
     }
     if(f.collective)el(r,'p','员工合作社 · 经营结余按日分给员工');
     if(f.succession){
      const {round,price,relief,waiting,votes,eligible}=f.succession;
-     const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 元周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
+     const box=card('老店重开 · '+votes+' 人愿出资',waiting?'等待案件或欠薪结清。':'保留原址、库存、合同与违规记录。先还清贷款，再投入 300 联邦币周转金。三名员工同意就可成立合作社，每人出资 50，资助人不取得所有权。');
      action(box,'接手经营 '+price,'takeover',{firm,price,round},waiting);
      action(box,'资助合作社 '+relief,'rescue',{firm,price:relief,round},!eligible)
     }
@@ -855,12 +855,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      bar.setAttribute('aria-label',meter.name+'瘾力');
     }
     const effect=key=>meters.find(m=>m.key===key)?.stage?' · 暂时缓解':' · 瘾力 +'+habits[key].gain+'，上限 '+habits[key].limit;
-    if(meters.length)action(habit,'医院护理 · 12 元 · 各项瘾力 −45','clinic',{firm:city*12+4});
+    if(meters.length)action(habit,'医院护理 · 12 联邦币 · 各项瘾力 −45','clinic',{firm:city*12+4});
     el(habit,'p','休闲猜拳 · '+(me.arcade?me.arcade.last+' · '+me.arcade.plays+' 局 '+me.arcade.wins+' 胜':''));
     ['石头','布','剪刀'].forEach((name,hand)=>action(habit,name,'habit',{key:'game',hand}));
-    action(habit,'购买烟草 · 5 份 / 10 元','railLife',{op:'stock'});
-    if(!me.lighter)action(habit,'购买打火机 · 20 次 / 5 元','railLife',{op:'lighter'});
-    if(!me.matches)action(habit,'购买火柴 · 5 根 / 1 元','railLife',{op:'matches'});
+    action(habit,'购买烟草 · 5 份 / 10 联邦币','railLife',{op:'stock'});
+    if(!me.lighter)action(habit,'购买打火机 · 20 次 / 5 联邦币','railLife',{op:'lighter'});
+    if(!me.matches)action(habit,'购买火柴 · 5 根 / 1 联邦币','railLife',{op:'matches'});
     el(habit,'p','烟草 '+(me.tobacco||0)+' 份 · 打火机 '+(me.lighter||0)+' 次 · 火柴 '+(me.matches||0)+' 根'+(me.tobacco&&!me.matches&&!me.lighter?' · 缺少点火工具':''));
     if(me.tobacco&&(me.matches||me.lighter))action(habit,'吸烟 · 余 '+me.tobacco+' 份 · 此后烟瘾会逐渐升高','railLife',{op:'smoke'});
     const level=me.console?.level||0;
@@ -919,8 +919,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       action(box,'提前交接','handover');
      }
      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
-     action(box,work.done?'提前结算 '+earned+' 元':'放弃本班','cancel');
-     if(work.done)action(box,'结清工资并离职 · '+earned+' 元','quit',{settle:true});
+     action(box,work.done?'提前结算 '+earned+' 联邦币':'放弃本班','cancel');
+     if(work.done)action(box,'结清工资并离职 · '+earned+' 联邦币','quit',{settle:true});
      if(work.done&&!work.delivered){
       const orders=card('交付下游','选一位客户交货。客户消耗一份库存，向单位支付 30，单位信誉 +1。');
       firms.forEach((f,i)=>{
@@ -937,7 +937,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const q of data.employmentHistory){
      const f=firms[q.firm],title=f&&jobAt(f,q.role)?.title;
      const action=q.kind==='job.started'?'入职':q.kind==='work.paid'?'领薪':'离职';
-     const pay=q.amountMinor===undefined?'':' · '+(q.settlement==='early'?'提前结算 ':'实收工资 ')+'+'+q.amountMinor+' 元';
+     const pay=q.amountMinor===undefined?'':' · '+(q.settlement==='early'?'提前结算 ':'实收工资 ')+'+'+q.amountMinor+' 联邦币';
      el(history,'p',format.format(q.worldMs)+' · '+(f?.name??'单位 #'+q.firm)+(title?' · '+title:'')+' · '+action+pay);
     }
    }
@@ -1053,7 +1053,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
-     (result.account?' · 原耽银行 '+result.account.deposit+' 元':' · 未开银行账户')+
+     (result.account?' · 原耽银行 '+result.account.deposit+' 联邦币':' · 未开银行账户')+
      (result.paused?' · 世界已暂停':'');
     renderWorldCalendar(status,result.calendar);
     notice.textContent=world63OwnerPlay?'注册与建档都在官网账户完成。此处只显示正式状态，不会创建第二个账号。':'可浏览地图和出行线路。本页没有为你创建存档，也没有搬入试玩资产。';
@@ -1077,7 +1077,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
-   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
+   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 联邦币'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
    if(towns.length>3)renderWorldCalendar(status,data.calendar);
    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
     notice.textContent=data.me.history[0];
