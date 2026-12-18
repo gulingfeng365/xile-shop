@@ -193,6 +193,25 @@ export const streetZebraOffset=106;
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
+// Extend the two end marks of the existing south zebra at Yunbu East.
+// The renderer and pedestrian classifier share the same physical extent.
+// Do not repair other legs, shift the road or accept a changed/blocked site.
+export function yunbuEastZebraEnds(tile){
+ if(tile?.key!==222682652||tile.terminal?.name!=='云埠东站'||tile.terminal.mode!=='高铁'||
+    !Array.isArray(tile.boxes)||tile.avenue||tile.water||tile.harbor||tile.lake||
+    tile.network?.spine||tile.network?.closed||tile.network?.tunnel||tile.footwayRail?.length)return null;
+ const {cx,cy,rural,walk}=layout(tile),y=cy+streetZebraOffset;
+ if(rural||walk||cx!==420||cy!==440||roadCenter(tile,y)!==cx)return null;
+ const west=localFootwaySpan(tile,'vertical',y,-1),east=localFootwaySpan(tile,'vertical',y,1);
+ if(!west||!east)return null;
+ const left=west[1]-3,right=east[0]+3,oldA=cx-68,oldB=cx+68.3;
+ if(oldA-left<=0||oldA-left>14||right-oldB<=0||right-oldB>14)return null;
+ const hits=([x,v,w,h],pad)=>x-pad<right&&x+w+pad>left&&v-pad<y+12&&v+h+pad>y-12;
+ // Conservative planning clearance; no changes to collision bodies.
+ if(tile.boxes.some(box=>hits(box,8))||tile.streetLights?.some(q=>hits(q.base,8))||
+    parkingBays(tile).some(b=>hits([b.x-b.length/2,b.y-10,b.length,20],8)))return null;
+ return {left,right,y,half:12,oldA,oldB};
+}
 export function pedestrianRoadPlace(tile,x,y){
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
  const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
@@ -203,6 +222,8 @@ export function pedestrianRoadPlace(tile,x,y){
        v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
+ const station=tile.key===222682652&&Math.abs(v-cy-streetZebraOffset)<=12&&Math.abs(u-cx)<96?yunbuEastZebraEnds(tile):null;
+ if(station&&u>=station.left&&u<=station.right&&Math.abs(v-station.y)<=station.half)return 'zebra';
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
   Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
@@ -288,6 +309,13 @@ export function streetSurface(c,block={}){
     for(let k=0;k<14;k++){
      rect(c,a-12,cy-68+k*10,24,5.8,ivory,1);
      rect(c,cx-68+k*10,b-12,6.3,24,ivory,1)
+    }
+    if(s===1){
+     const end=yunbuEastZebraEnds(block);
+     if(end){
+      rect(c,end.left,end.y-end.half,end.oldA-end.left+.2,end.half*2,ivory);
+      rect(c,end.oldB-.2,end.y-end.half,end.right-end.oldB+.2,end.half*2,ivory)
+     }
     }
     studs(c,a,cy-81,false);studs(c,a,cy+73,false);
     studs(c,cx-75,b,true);studs(c,cx+82,b,true);
