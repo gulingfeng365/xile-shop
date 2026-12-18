@@ -293,6 +293,15 @@ export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
 }
+
+ // Keep the passenger preview angle only along an already accepted
+ // same-line, same-direction continuation. This is not boarding authority.
+export function keepTramPassengerView(previous,next,formal,through){
+ const line=previous?.line;
+ if(!formal||!through||!next||line?.mode!=='有轨电车'||!Array.isArray(line.path)||transfersAtArrival(previous,next))return false;
+ const a=line.path.indexOf(previous.from),b=line.path.indexOf(previous.to),c=line.path.indexOf(next.to);
+ return a>=0&&b>=0&&c>=0&&Math.sign(b-a)===Math.sign(c-b)&&b!==a;
+}
 // Railway overlays are non-modal. Collapsing a tray is not a new camera,
 // ride or movement state; it only hides the existing controls.
 // An existing control keeps its callback and disabled state on resize.
@@ -431,8 +440,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   frame=requestAnimationFrame(tick)
  }
- function reset(title){
-  bearing=0;panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip||formalVehicles;
+ function reset(title,{keepBearing=false}={}){
+  if(!keepBearing)bearing=0;
+  panel.replaceChildren();heading.textContent=title;modes.hidden=!!trip||formalVehicles;
   dialog.querySelector('form').hidden=!!trip
  }
  function plan(preferred,browsed,view={}){
@@ -689,7 +699,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }finally{pendingFlight=false;go.disabled=false}
   })
  }
- function ride({through=false,resumed=false}={}){
+ function ride({through=false,resumed=false,previousLeg=null,previousViewFocused=false}={}){
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
   const railTrip=verified?.me?.railJourney;
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
@@ -713,7 +723,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;
    track({...route,...pose,windowPose});
   };
-  reset(line.mode+' · '+line.name);
+  const keepPassengerView=keepTramPassengerView(previousLeg,leg,formalVehicles,through);
+  const restoreViewFocus=keepPassengerView&&previousViewFocused;
+  reset(line.mode+' · '+line.name,{keepBearing:keepPassengerView});
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   if(!railRide)note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
   const progress=add(panel,'progress','');progress.max=line.seconds*1000;
@@ -784,9 +796,14 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
    restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
   }else if(!flightHud&&transitSize[line.mode]){
-   const turn=btn(panel,'车辆视角 1/16',()=>{
-    bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
-   })
+   const label=()=> '车辆视角 '+(bearing+1)+'/16';
+   const turn=btn(panel,label(),()=>{
+    bearing=(bearing+1)%16;turn.textContent=label()
+   });
+   if(line.mode==='有轨电车'){
+    turn.dataset.tramPassengerView='';
+    if(restoreViewFocus)turn.focus({preventScroll:true});
+   }
   }
   let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow;
   if(railRide&&railLife){
@@ -946,6 +963,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
 
    }
 
+   const previousView=panel.querySelector('[data-tram-passenger-view]');
+   const previousViewFocused=!!previousView&&document.activeElement===previousView;
    releaseKeys?.();leave();trip.shift();from=leg.to;
    if(!trip.length||alight){
     trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
@@ -957,7 +976,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     // planner starts at the actual alighting point and offers its own walk.
     to=final;boarding=null;dialog.showModal();plan(nextLeg.line);return
    }
-   ride({through:true})
+   ride({through:true,previousLeg:leg,previousViewFocused})
   }
 
   let interfere;
