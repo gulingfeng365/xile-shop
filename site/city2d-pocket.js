@@ -600,12 +600,16 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key==='camera'){
+   if(document.hidden)return;
    const frame=photoCanvas();
    if(!frame){tell('当前视角还没画出来，等画面出现再拍。');return}
    let image;
    try{image=frame.toDataURL('image/png')}catch{tell('这次未能保存照片，请再拍一次。');return}
    if(!image.startsWith('data:image/png;base64,')){tell('这次未能保存照片，请再拍一次。');return}
-   snap.querySelector('img').src=image;snap.querySelector('a').href=image;
+   const title=(frame===canvas?'地图':'当前视野')+'留影';
+   const img=snap.querySelector('img'),download=snap.querySelector('a');
+   snap.querySelector('h2').textContent=title;snap.setAttribute('aria-label',title);
+   img.src=image;img.alt=title;download.href=image;download.download=title+'.png';
    clear();snap.showModal();return
   }
   if(key==='umbrella'||key==='kite'){set('');return}
@@ -688,6 +692,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(key===notebookKey&&!notebook.current())clearNotebook();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
+  if(ok&&key==='camera'){
+   const label=photoCanvas()===canvas?'拍摄地图':'拍摄当前视野';
+   if(pad.title!==label){pad.title=label;pad.setAttribute('aria-label',label)}
+  }else if(pad.title==='拍摄地图'||pad.title==='拍摄当前视野'){
+   if(pad.getAttribute('aria-label')===pad.title)pad.setAttribute('aria-label','使用手持物品');
+   pad.removeAttribute('title');
+  }
   if(!ok){release();last=t;return}
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
