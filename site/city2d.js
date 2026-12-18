@@ -985,6 +985,7 @@ function interact(preferStall=false){
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
   else if(k==='exit'){
+   if(inMetro()&&exitPendingMetroA())return;
    const origin=officialRentalExit();
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
@@ -2851,7 +2852,7 @@ const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
 function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
-  !data?.me?.incident&&!data?.me?.tram&&!data?.me?.metro2Journey&&!inCustody(data?.me?.armory?.case);
+  !data?.me?.incident&&!data?.me?.tram&&!data?.me?.metro2Journey&&!pendingMetroExit(data?.me)&&!inCustody(data?.me?.armory?.case);
 }
 function resumeStreetView(){
  if(!visualReturn||!world)return true;
@@ -4965,6 +4966,10 @@ function updateAutomaticMetro(trip){
   if(!inMetro()||metro?.name!==trip.to||path.length||near()!=='exit'||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
   interact();
   if(!canPlanAtFeet())return;
+  trip.state='metro-landed';
+ }
+ if(trip.state==='metro-landed'){
+  if(!canPlanAtFeet())return;
   const next=verifyBusConnector(null,{x,y},trip.destination,{walk:walkingStationDistance,
    verifiedLongWalking:trip.longEgress?newLongWalkingBudget():null});
   if(!next||!startAutoWalk(next)){cancelAutoTrip();tell('已出站，但暂时找不到到目的地的步行路线。');return}
@@ -5200,7 +5205,38 @@ const metro2Board=button('候车',async()=>{
  finally{metro2Busy=false}
 });
 metro2Board.id='metro2Board';metro2Board.hidden=true;$('orderHud').append(metro2Board);
-let metro2Busy=false,legacyRailBusy=false;
+let metro2Busy=false,legacyRailBusy=false,metroExitBusy=false,metroExitRetryAt=0;
+function pendingMetroExit(me=society?.tradeSnapshot()?.me){
+ const r=me?.metro2PendingExit;
+ return world63OwnerPlay&&r&&r.generation===(me.generation??0)&&r.cid===(me.cid??null)&&
+  metro2Stops.includes(r.to)&&typeof r.id==='string'&&r.id.length>0?r:null;
+}
+function exitPendingMetroA(){
+ const rec=pendingMetroExit();
+ if(!rec)return false;
+ if(metro?.name!==rec.to||near()!=='exit'||!society.live()||metroExitBusy||performance.now()<metroExitRetryAt)return true;
+ const origin=metroStreetGate(rec.to),scope=society.visualReturnScope(),roomId=locationId;
+ if(!origin||!scope){tell('本站 A 口暂不可用，请稍后重试。');return true}
+ metroExitBusy=true;
+ void (async()=>{
+  try{
+   await online.refresh();
+   if(roomId!==locationId||!inMetro()||near()!=='exit'||society.visualReturnScope()!==scope)return;
+   const reply=await society.compete({type:'metro2',op:'exitA',station:rec.to,service:rec.id});
+   if(roomId!==locationId||society.visualReturnScope()!==scope)return;
+   const ack=reply?.me?.metro2LastExit;
+   if(ack?.id!==rec.id||ack.to!==rec.to||ack.generation!==rec.generation||reply.me.metro2PendingExit){
+    tell(reply?.error||'A 口仍待核对，请稍后再试。');return
+   }
+   [x,y]=[origin.x,origin.y];locationId='street';delete canvas.dataset.floor;
+   roomArt=null;destinations();refresh();rememberStreetView(true);
+   tell('已从 '+rec.to+' A 口出站。');
+   if(autoTrip?.state==='metro-exit'&&autoTrip.service===rec.id)autoTrip.state='metro-landed';
+  }catch{tell('A 口仍待核对，请稍后再试。')}
+  finally{metroExitBusy=false;metroExitRetryAt=performance.now()+1000}
+ })();
+ return true
+}
 const legacyRailClose=button('旧铁路行程待核对',async()=>{
  if(legacyRailBusy||legacyRailClose.disabled)return;
  legacyRailBusy=true;legacyRailClose.disabled=true;
@@ -5224,13 +5260,20 @@ function updateMetro2(){
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
   if(me?.railJourney)openTransit.resumeRail(me);
   if(!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);
+  else if(!passage&&!indoor()&&!metroExitBusy&&mapEntryPainted&&society?.live()&&society.visualReturnScope()){
+   const held=pendingMetroExit(me),gate=held&&metroStreetGate(held.to);
+   if(gate){
+    subway(gate.tile);
+    tell('行程已到 '+held.to+'，请从本站 A 口出站。');
+   }
+  }
  }
  const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;
  if(!platform)return;
  const service=metro2SampleAtMotion(time);
  const ready=service?.from===metro.name&&service.doors>=.8&&society.live()&&!society.boardingIssue();
- metro2Board.disabled=!ready||metro2Busy;
+ metro2Board.disabled=!ready||metro2Busy||!!pendingMetroExit(me);
  const title=ready?'乘上此班地铁 → '+service.to:'喜乐 2 号线 · 等待列车到站';
  if(metro2Board.textContent!==title)metro2Board.textContent=title
 }
