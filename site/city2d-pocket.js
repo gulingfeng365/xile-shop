@@ -1,4 +1,4 @@
-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook} from './city2d-official-backpack.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
@@ -82,7 +82,8 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
-export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false}){
+export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
+ ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -275,7 +276,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let ownerGearBusy=false,wornProtection;
+ let ownerGearBusy=false,wornProtection,ownerCollection;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -290,6 +291,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!notebook.current())clearNotebook();
   }
   if(!official||!ownerGear||!dialog.open)return;
+  ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
   const allowed=ownerSuperWalkAllowed();
@@ -468,6 +470,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   load?.abort();const pending=new AbortController();load=pending;
   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
   const scope=activeScope();
+  ownerCollection.clear();
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
@@ -476,6 +479,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    nutrition=nutritionReply.status==='fulfilled'?nutritionReply.value:null;
    if(itemsReply.status!=='fulfilled')throw itemsReply.reason;
    officialRows=itemsReply.value.items;
+   ownerCollection.set(itemsReply.value.ownerCollection);
    renderOfficialRows();
    message.textContent=[scope===feedbackScope?completedUse:'',officialUse.pending(scope)?'上一次使用待确认。':'',
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
@@ -502,6 +506,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const profile=document.createElement('div');profile.id='personalMapBackpack';
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
   ownerGear=make(profile,'ul','');ownerGear.hidden=true;
+  const collection=make(profile,'div','');collection.hidden=true;
+  const collectionVisible=()=>dialog.open&&!document.hidden;
+  const install=createOwnerFootlightMount({identity:activeScope,visible:collectionVisible,onGround:ownerAk47Ground,
+   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){dialog.close();tell('AK-47：已显示脚下光效。')}},
+   notice});
+  ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:collectionVisible,install});
   const protection=make(profile,'p','');protection.hidden=true;
   protection.setAttribute('data-worn-protection','');
   wornProtection=bindWornProtection(protection);
@@ -514,7 +524,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
-   wornProtection.clear();
+   ownerCollection.clear();wornProtection.clear();
   }
   dialog.addEventListener('close',()=>{
    if(key!==notebookKey)notebook.reset();
@@ -529,10 +539,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
    }
   });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state())});
+  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
   window.addEventListener('pageshow',event=>{
    if(event.persisted&&dialog.open&&!document.hidden){
     wornProtection.suspend(state());
+    if(!load)void refreshShelf();
     void refreshOwnerEquipment(true)
    }
   });

@@ -1,12 +1,14 @@
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
 import worker from './worker.mjs';
-import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
+import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
 import {world63HomeBuild} from './world63-home-build.mjs';
 import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
+import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
+import {ownerAk47Display} from './world63-owner-ak47-display.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 
@@ -29,13 +31,15 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
- const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true});
+ const ak47=ownerAk47Display();
+ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
-   if(url.pathname===homeBuild){
+   if(url.pathname===ownerAk47DisplayPath)return ak47(request,env);
+    if(url.pathname===homeBuild){
     if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
     if(!['GET','POST'].includes(request.method))return reply('请求方法不支持。',405,{Allow:'GET, POST'});
     if(url.search)return reply('装修请求不接受查询参数。',400);
@@ -56,8 +60,9 @@ export function world63OwnerEntry(files){
      const inventory=sku===null?owned:owned.filter(item=>item.id===sku);
      const items=inventory.slice(0,100).map(({id,name,quantity})=>({id,name,quantity}));
      const actorScope=sku!==null&&items.length?await readWorld63EquipmentScope(env.XILE_DB,user):null;
+     const ownerCollection=sku===null?await readWorld63OwnerCollection(env,user):null;
      return Response.json({source:'official-owned-sku',access:'read-only',items,truncated:inventory.length>items.length,
-      ...(sku!==null?{actorScope}:{})},{headers})
+      ...(sku!==null?{actorScope}:{}),...(ownerCollection?{ownerCollection}:{})},{headers})
     }catch{return reply('官网背包暂不可用。',503)}
    }
    const isApi=url.pathname===api,isPresence=url.pathname===presence;
