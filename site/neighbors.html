@@ -7,7 +7,7 @@
   <meta name="description" content="在喜乐街区遇见有自己日程的虚构 NPC 玩家。">
   <title>喜乐街坊 · NPC 玩家｜原耽国</title>
   <link rel="stylesheet" href="/neighbors.css?v=47">
-  <script src="/neighbors.js?v=47" defer></script>
+  <script src="/neighbors.js?v=roster-schedule-r117" defer></script>
 <link rel="stylesheet" href="/site-nav.css?v=7"><script defer src="/assembly-notice.js?v=1"></script><script defer src="/cart-badge.js?v=1"></script><script defer src="/street-return.js?v=m40"></script></head>
 <body class="neighbors-page">
 <header class="xile-nav">
@@ -52,21 +52,21 @@
       <div>
         <p class="neighbors-kicker">原耽国 · 街坊名册</p>
         <h1 id="neighbors-title">喜乐街坊</h1>
-        <p>加入街区的 150 位 NPC 玩家有各自的日程。按地点找人，见面聊几句，或打开名片发短信。</p>
+        <p>这里收录旧街区的 150 位 NPC 玩家。地点按旧日程推算，不代表开放世界的实时位置。你可以查看名片、聊天、发短信或打电话。</p>
       </div>
-      <p class="neighbors-clock"><span aria-hidden="true">◷</span><span>街区时间 <time id="neighbors-clock">UTC+8</time></span></p>
+      <p class="neighbors-clock"><span aria-hidden="true">◷</span><span>日程参考时间 <time id="neighbors-clock">UTC+8</time></span></p>
     </section>
-    <noscript><p>此页需要 JavaScript 才能查看街坊的所在地和对话。你仍可前往下面的街区设施。</p></noscript>
+    <noscript><p>启用 JavaScript 可查看街坊日程和对话。你也可以直接打开下面的设施页面。</p></noscript>
     <section id="neighbors-app" class="neighbors-app" aria-labelledby="neighbors-where" hidden>
       <div class="neighbors-heading">
-        <div><p class="neighbors-kicker">01 · 偶遇绕路也值得</p><h2 id="neighbors-where">去哪里看看？</h2></div>
-        <p>按 UTC+8 作息更新；深夜也会休息。</p>
+        <div><p class="neighbors-kicker">01 · 旧街区日程</p><h2 id="neighbors-where">按日程地点筛选</h2></div>
+        <p>按浏览器时间换算为 UTC+8 后推算旧街区日程。</p>
       </div>
-      <div class="neighbors-filters" id="neighbors-filters" role="group" aria-label="按地点筛选 NPC 玩家"></div>
+      <div class="neighbors-filters" id="neighbors-filters" role="group" aria-label="按旧日程地点筛选 NPC 玩家"></div>
       <div class="neighbors-workspace">
         <section class="neighbors-roster-panel" aria-labelledby="neighbors-roster-title">
           <p class="neighbors-kicker">02 · NPC 玩家</p>
-          <h2 id="neighbors-roster-title">谁在附近？</h2>
+          <h2 id="neighbors-roster-title">街坊名单</h2>
           <label class="neighbors-search-label" for="neighbors-search">找 NPC 玩家</label>
           <input class="neighbors-search" id="neighbors-search" type="search" placeholder="搜昵称、NPC UID 或兴趣" maxlength="60">
           <p class="neighbors-status" id="neighbors-roster-status" role="status" aria-atomic="true"></p>
@@ -74,27 +74,27 @@
           <div class="neighbors-pagination" id="neighbors-roster-pages" hidden aria-label="玩家名册分页">
             <button type="button" id="neighbors-roster-prev">上一页</button><span id="neighbors-roster-page"></span><button type="button" id="neighbors-roster-next">下一页</button>
           </div>
-          <a class="neighbors-site-link" id="neighbors-site-link" href="/" hidden>进入该场所</a>
+          <a class="neighbors-site-link" id="neighbors-site-link" href="/" hidden>打开设施页面</a>
         </section>
         <section class="neighbors-conversation" id="neighbors-conversation" aria-labelledby="neighbors-person-title">
           <div class="neighbors-person-header">
             <span class="neighbors-avatar" id="neighbors-person-icon" aria-hidden="true">◇</span>
-            <div><p class="neighbors-kicker" id="neighbors-person-tag">03 · 街边遇见</p><h2 id="neighbors-person-title" tabindex="-1">认识一位街坊</h2></div>
+            <div><p class="neighbors-kicker" id="neighbors-person-tag">03 · 街坊名片</p><h2 id="neighbors-person-title" tabindex="-1">认识一位街坊</h2></div>
           </div>
-          <p id="neighbors-person-bio" class="neighbors-person-bio">从左边的名册选一位 NPC 玩家。正在街区活动的人可以和你聊几句。</p>
+          <p id="neighbors-person-bio" class="neighbors-person-bio">从左边的名册选一位 NPC 玩家，按旧街区日程开启对话。</p>
           <p class="neighbors-person-place" id="neighbors-person-place" hidden></p>
           <div class="neighbors-prompts" id="neighbors-prompts" role="group" aria-label="和这位 NPC 玩家聊天"></div>
           <p id="neighbors-reply" class="neighbors-reply" role="status" aria-atomic="true" hidden></p>
           <p class="neighbors-person-activity" id="neighbors-person-activity" hidden></p>
           <div id="neighbors-contact-links" hidden><a class="neighbors-site-link" data-contact-app="sms" href="/phone">发短信</a> · <a class="neighbors-site-link" data-contact-app="calls" href="/phone">打电话</a></div>
           <a class="neighbors-site-link" id="neighbors-home-link" href="/home" hidden>查看虚构家庭</a>
-          <a class="neighbors-site-link" id="neighbors-person-link" href="/" hidden>前往所在场所</a>
+          <a class="neighbors-site-link" id="neighbors-person-link" href="/" hidden>打开设施页面</a>
         </section>
       </div>
 
     </section>
 
-    <nav class="neighbors-places" aria-label="前往街区设施">
+    <nav class="neighbors-places" aria-label="旧街区设施页面">
       <a href="/shop#shop">喜乐便利店</a>
       <a href="/bank">原耽银行</a>
       <a href="/reading#reading">阅读室</a>
