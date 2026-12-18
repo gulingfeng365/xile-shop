@@ -83,7 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
- ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
+ photoCanvas=()=>canvas,ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -600,7 +600,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key==='camera'){
-   const image=canvas.toDataURL('image/png');
+   const frame=photoCanvas();
+   if(!frame){tell('当前视角还没画出来，等画面出现再拍。');return}
+   let image;
+   try{image=frame.toDataURL('image/png')}catch{tell('这次未能保存照片，请再拍一次。');return}
+   if(!image.startsWith('data:image/png;base64,')){tell('这次未能保存照片，请再拍一次。');return}
    snap.querySelector('img').src=image;snap.querySelector('a').href=image;
    clear();snap.showModal();return
   }

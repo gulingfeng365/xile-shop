@@ -638,6 +638,7 @@ eyeToggle.onclick=async()=>{
    for(let k=1;k<count;k++)if(blocker(roomKey(),x+(u-x)*k/count,y+(v-y)*k/count,world))return false;
    return true;
   }});
+  delete eye.dataset.paint;
   eye.hidden=false;
   eyeToggle.textContent='俯视地图';eyeToggle.setAttribute('aria-pressed','true');
   closeViewTools();worldViewport.classList.add('eye-level');lastPaint='';
@@ -6081,6 +6082,10 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
+ // A new eye view must show at least one frame before it can be photographed.
+ photoCanvas:()=>world63OwnerPlay&&perspective&&!eye.hidden
+  ?Number(eye.dataset.paint)>0?eye:null
+  :canvas,
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());
