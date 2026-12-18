@@ -1066,7 +1066,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
-   cab.observe(data.me.tram);incident.observe(data);
+   cab.observe(data.me.tram);
+   const careClock=world63OwnerPlay||world63ReadOnly
+    ?(effortClockAccepted?readPublicClock(data.trafficClock):null):undefined;
+   incident.observe(data,careClock);
    const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);
    if(work&&!data.me.incident&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
     const remaining=(shiftMs-work.elapsed)/50;

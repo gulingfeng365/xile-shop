@@ -1,0 +1,57 @@
+{
+  "releaseReference": "R136",
+  "kind": "offline-only; not deployed",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "assets": [
+    {
+      "path": "/city2d-incident.js",
+      "verification": "R136 runtime old timer and hospital choice anchors independently checked; check remaining exact anchors before packing",
+      "edits": [
+        {
+          "before": " let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after;\n const now=()=>stampWorld+(frozen?0:(performance.now()-stamp)*50);\n function act(choice,extra={}){\n  const {stage,number}=current;",
+          "after": " let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after,wardClock;\n const now=()=>stampWorld+(frozen?0:(performance.now()-stamp)*50);\n // The existing incident view polls every six seconds. An overdue read (two\n // missed polls) is unknown, not authority to complete the formal game stay.\n const wardState=e=>{\n  if(e.stage!=='hospital'||wardClock===undefined)return null;\n  if(frozen)return 'paused';\n  const age=performance.now()-stamp;\n  if(!wardClock||age<0||age>12000)return 'unknown';\n  return wardClock.worldMs>=e.due?'eligible':'waiting'\n };\n function act(choice,extra={}){\n  if(!current)return;\n  const ward=wardState(current);\n  if(choice==='finish'&&ward!==null&&ward!=='eligible')return;\n  const {stage,number}=current;"
+        },
+        {
+          "before": " function page(e,ready,life,escort){",
+          "after": " function page(e,ready,life,escort,ward){"
+        },
+        {
+          "before": "   set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?' · 治疗中':' · 拘留中'),result+e.detail+'。'+(medical?'治疗结束后将移交民警。':'期满后可办理离所。'));\n   if(ready)option(medical?'办理出院':'办理离所','finish')",
+          "after": "   const wardText=ward==='eligible'?'游戏时间已到，可办理出院；后续流程结束前仍不能普通行动。':\n    ward==='paused'?'世界时钟已暂停，暂不能办理出院或普通行动。':\n    ward==='unknown'?'等待核对游戏时间，尚未确认可出院；仍不能普通行动。':\n    ward==='waiting'?'仍在游戏留观，暂不能办理出院或普通行动。':'';\n   set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?(ward==='eligible'?' · 待办理出院':' · 治疗中'):' · 拘留中'),\n    result+e.detail+'。'+(medical?(wardText?wardText+'治疗结束后将移交民警。':'治疗结束后将移交民警。'):'期满后可办理离所。'));\n   if(ready)option(medical?'办理出院':'办理离所','finish')"
+        },
+        {
+          "before": "  const remaining=Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000));\n  const ready=!remaining;",
+          "after": "  const ward=wardState(e);\n  const remaining=ward===null?Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000)):\n   ward==='waiting'?Math.ceil((e.due-wardClock.worldMs)/(1000*wardClock.rate)):0;\n  const ready=ward===null?!remaining:ward==='eligible';"
+        },
+        {
+          "before": "  const token=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen].join();\n  if(token!==key){page(e,ready,previous,escort);key=token;",
+          "after": "  const token=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen,ward].join();\n  if(token!==key){page(e,ready,previous,escort,ward);key=token;"
+        },
+        {
+          "before": "  $('incidentClock').textContent=frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';",
+          "after": "  $('incidentClock').textContent=frozen?'世界时钟已暂停':ward==='unknown'?'等待游戏时钟核对':\n   ward==='waiting'?'上次核验：约 '+remaining+' 秒后可办理':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';"
+        },
+        {
+          "before": "  observe(data){\n   avatar=data.avatar;nonlethal=data.worldLifePolicy?.mortality==='disabled';\n   const life=data.life;if(!life)return;\n   const old=current;previous=life;current=life.report;\n   stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;",
+          "after": "  observe(data,officialClock){\n   avatar=data.avatar;nonlethal=data.worldLifePolicy?.mortality==='disabled';\n   const life=data.life;\n   if(!life){if(wardClock!==undefined)wardClock=null;return}\n   const old=current;previous=life;current=life.report;\n   stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;\n   wardClock=officialClock===undefined?undefined:null;\n   const saved=data.me?.incident;\n   if(officialClock&&current?.stage==='hospital'&&saved?.stage===current.stage&&\n      Number.isSafeInteger(current.number)&&current.number>0&&saved.number===current.number&&\n      Number.isSafeInteger(current.due)&&current.due>=0&&saved.due===current.due&&\n      Number.isSafeInteger(data.now)&&data.now>=0&&data.now<=officialClock.worldMs&&\n      typeof data.paused==='boolean'&&data.paused===officialClock.paused&&\n      (officialClock.paused?officialClock.rate===0:officialClock.rate===1.5||officialClock.rate===50))\n    wardClock=officialClock;"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-society.js",
+      "beforeSHA256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "edits": [
+        {
+          "before": "   cab.observe(data.me.tram);incident.observe(data);",
+          "after": "   cab.observe(data.me.tram);\n   const careClock=world63OwnerPlay||world63ReadOnly\n    ?(effortClockAccepted?readPublicClock(data.trafficClock):null):undefined;\n   incident.observe(data,careClock);"
+        }
+      ]
+    }
+  ],
+  "test": {
+    "command": "node --test development/society/world63-hospital-state-clock.test.mjs",
+    "old": "1/3, original dialog uses extrapolated 50×",
+    "new": "3/3, no writes at any point",
+    "actualFormalBrowser": false
+  }
+}

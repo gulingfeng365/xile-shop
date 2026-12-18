@@ -113,9 +113,21 @@ export function incidentDialog(post,travel,clear){
  let avatar,nonlethal=false;
  const dialog=$('incident'),panel=$('incidentChoices'),note=$('incidentNote'),screen=$('incidentArt');
  const c=screen.getContext('2d');
- let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after;
+ let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after,wardClock;
  const now=()=>stampWorld+(frozen?0:(performance.now()-stamp)*50);
+ // The existing incident view polls every six seconds. An overdue read (two
+ // missed polls) is unknown, not authority to complete the formal game stay.
+ const wardState=e=>{
+  if(e.stage!=='hospital'||wardClock===undefined)return null;
+  if(frozen)return 'paused';
+  const age=performance.now()-stamp;
+  if(!wardClock||age<0||age>12000)return 'unknown';
+  return wardClock.worldMs>=e.due?'eligible':'waiting'
+ };
  function act(choice,extra={}){
+  if(!current)return;
+  const ward=wardState(current);
+  if(choice==='finish'&&ward!==null&&ward!=='eligible')return;
   const {stage,number}=current;
   note.textContent='正在处理…';
   post({type:choice==='inherit'?'continueLife':'rideDecision',number,stage,choice,...extra})
@@ -126,7 +138,7 @@ export function incidentDialog(post,travel,clear){
   b.onclick=()=>act(choice,extra?.());panel.append(b);
   return b
  }
- function page(e,ready,life,escort){
+ function page(e,ready,life,escort,ward){
   panel.replaceChildren();note.textContent='';
   const set=(title,msg)=>{$('incidentTitle').textContent=title;$('incidentBody').textContent=msg};
   const result=e.strength!=null?'体魄与体力判定 '+e.strength+' 对 '+e.contest+'。':'';
@@ -157,7 +169,12 @@ export function incidentDialog(post,travel,clear){
    option('创建角色并继承','inherit',()=>({heir:'new',name:name.value}))
   }else{
    const medical=e.stage==='hospital';
-   set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?' · 治疗中':' · 拘留中'),result+e.detail+'。'+(medical?'治疗结束后将移交民警。':'期满后可办理离所。'));
+   const wardText=ward==='eligible'?'游戏时间已到，可办理出院；后续流程结束前仍不能普通行动。':
+    ward==='paused'?'世界时钟已暂停，暂不能办理出院或普通行动。':
+    ward==='unknown'?'等待核对游戏时间，尚未确认可出院；仍不能普通行动。':
+    ward==='waiting'?'仍在游戏留观，暂不能办理出院或普通行动。':'';
+   set((e.journey?.dest.name||address(e.city,medical?4:1).name)+(medical?(ward==='eligible'?' · 待办理出院':' · 治疗中'):' · 拘留中'),
+    result+e.detail+'。'+(medical?(wardText?wardText+'治疗结束后将移交民警。':'治疗结束后将移交民警。'):'期满后可办理离所。'));
    if(ready)option(medical?'办理出院':'办理离所','finish')
   }
   if(frozen)for(const b of panel.querySelectorAll('button'))b.disabled=true;
@@ -166,15 +183,18 @@ export function incidentDialog(post,travel,clear){
  function draw(t){
   const e=current;if(!e)return;
   const game=now(),elapsed=Math.max(0,game-e.start)/50;
-  const remaining=Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000));
-  const ready=!remaining;
+  const ward=wardState(e);
+  const remaining=ward===null?Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000)):
+   ward==='waiting'?Math.ceil((e.due-wardClock.worldMs)/(1000*wardClock.rate)):0;
+  const ready=ward===null?!remaining:ward==='eligible';
   const escort=e.escortAt!=null&&game<(e.journey?.arrival??e.escortAt+300000);
   screen.hidden=escort||['intercept','warning','driving','lastCall'].includes(e.stage);
-  const token=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen].join();
-  if(token!==key){page(e,ready,previous,escort);key=token;
+  const token=[escort,e.number,e.stage,e.powerAt,ready,e.aid,e.team,frozen,ward].join();
+  if(token!==key){page(e,ready,previous,escort,ward);key=token;
    if(!escort&&e.stage==='custody')travel(e.journey?.dest||address(e.city,1));
    if(e.stage==='hospital')travel(address(e.city,4))}
-  $('incidentClock').textContent=frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';
+  $('incidentClock').textContent=frozen?'世界时钟已暂停':ward==='unknown'?'等待游戏时钟核对':
+   ward==='waiting'?'上次核验：约 '+remaining+' 秒后可办理':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';
   if(screen.hidden){frame=requestAnimationFrame(draw);return}
   c.setTransform(2,0,0,2,0,0);
   if(e.stage==='dead'){
@@ -192,11 +212,21 @@ export function incidentDialog(post,travel,clear){
    const station=leg.line.path.indexOf(leg.from);
    post({type:'challengeRide',city:leg.line.railCity,station,dir:Math.sign(leg.line.path.indexOf(leg.to)-station)})
   },
-  observe(data){
+  observe(data,officialClock){
    avatar=data.avatar;nonlethal=data.worldLifePolicy?.mortality==='disabled';
-   const life=data.life;if(!life)return;
+   const life=data.life;
+   if(!life){if(wardClock!==undefined)wardClock=null;return}
    const old=current;previous=life;current=life.report;
    stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;
+   wardClock=officialClock===undefined?undefined:null;
+   const saved=data.me?.incident;
+   if(officialClock&&current?.stage==='hospital'&&saved?.stage===current.stage&&
+      Number.isSafeInteger(current.number)&&current.number>0&&saved.number===current.number&&
+      Number.isSafeInteger(current.due)&&current.due>=0&&saved.due===current.due&&
+      Number.isSafeInteger(data.now)&&data.now>=0&&data.now<=officialClock.worldMs&&
+      typeof data.paused==='boolean'&&data.paused===officialClock.paused&&
+      (officialClock.paused?officialClock.rate===0:officialClock.rate===1.5||officialClock.rate===50))
+    wardClock=officialClock;
    if(current&&dialog.hidden){
     clear();dialog.hidden=false;dialog.setAttribute('open','');
     document.body.classList.add('handling');draw(stamp)
