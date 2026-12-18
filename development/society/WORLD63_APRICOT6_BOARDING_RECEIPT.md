@@ -1,0 +1,18 @@
+# #29 / #32: Apricot-6 first boarding receipt
+R134 source base: `212489ea6de8b7d9361965fc79e8dfb952b6ee62`. This is a server-only development unit with isolated SQLite DDL; it does not touch the active Worker, player data, front end, or money. No public HTTP routes, D1 migration or deployment.
+
+## What is reusable
+The schedule/door and platform walk geometry are the existing R134 compiled 杏花北苑 6 路 map, and the boarding stamp is the existing pure helper. Timetable phase is the server's `motionMs`, never `worldMs/50`; the receipt preserves both normalized values and the clock protocol/revision, along with UID/CID/life generation and the current world-init receipt. No compatibility fallback at an alternate clock rate. `83570eb`'s old world/50 lease codec is explicitly **not** wired; it would need a dual-phase recovery migration and equally authoritative destination placement. This change does not implement reload, displacement, or delivery.
+
+The proof table's single authoritative foot cursor must be the newest server-committed result. A real movement owner must update/retire this cursor when the actor moves, changes mode/life, leaves or disconnects. It cannot be a projection from `/presence`, local storage, or any submitted coordinates. A real server motion owner must also supply the dynamic platform frame for the same world/topology/stop/cycle/clock revision/phase. Actual player positions and live platform blockers are not exposed by R134 as acceptable trusted inputs. Tests seed a protected cursor and same-sample platform frame in isolated SQLite; they do not assert those producers exist in production.
+
+## Activation prerequisites (not done)
+- Authorized official identity and world clock, no browsing/session proof substitution. Bind trusted motion-owner handles and approved zero-fare route configuration; default off. Charged routes are refused rather than waiving the fare. Reconcile ticket debit and movement atomically before attempting a paid rollout.
+- The owner should only invoke the issuer on an actual boarding attempt after stepping to the audited right curb. Keep the opaque proof bounded to that actor and active attempt. A positive result is one durable boarding event, not a ticket substitute for other modes. Consumption and destination placement must be separately coordinated with the same motion owner.
+- Inspect whether completed legacy modes leave historical markers; current strict predicate declines uncertain travel state. Independently prove read/reload, after-hours/dwell, fresh authoritative motion and service changes, and website acceptance before enabling. No QA-only fake receipts on a formal account.
+
+Run only the isolated test:
+```sh
+CITY_NATIONAL=1 node --test development/society/world63-apricot6-boarding-receipt.test.mjs
+```
+It imports real map source; credentials, remote D1 and production accounts are not used.
