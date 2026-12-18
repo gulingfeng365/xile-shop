@@ -81,6 +81,12 @@ export function contestRating(p,now){
 
 // Opposed actions always include the same underlying physical score.
 // The defender keeps possession on a tie. Only the server draws the roll.
+export function protectedConflictParticipant(p){
+ const age=p?.age??p?.avatar?.age;
+ return !Number.isSafeInteger(age)||age<18||age>=60||p.child===true||p.pregnant===true||
+  p.nurse===true||p.attendant===true||/医生|医师|护士|药师/.test(p.job||'');
+}
+
 export const challenges={
  steering:{name:'争抢驾驶权',cost:12,drain:25},
  scuffle:{name:'街头冲突',cost:12,drain:32},

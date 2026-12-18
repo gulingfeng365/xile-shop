@@ -204,7 +204,7 @@ function target(){
 }
 const back=cityBackdrops();
 const modal=$('placeNote'),talk=$('npcTalk');
-const sports=sport($('contest'),figure,async a=>{if(a.seat!=null)await online.refresh();return society.compete(a)});
+const sports=sport($('contest'),figure,async a=>{if(world63OwnerPlay||a.seat!=null)await online.refresh();return society.compete(a)},{formal:world63OwnerPlay});
 let nearbyPerson,helping=false;
 const assist=$('assist');
 for(const button of assist.children)button.onclick=async()=>{

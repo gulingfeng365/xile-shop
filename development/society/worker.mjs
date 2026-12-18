@@ -10,6 +10,8 @@ import {farmPresenceSite,indoorFarmTrialId} from '../../site/city2d-farm-sites.j
 import {cultureView} from './culture.mjs';
 import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {dueForCustody} from './npc-property.mjs';
+import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {formalConflictKind} from './world63-npc-conflicts.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
 import {presence} from './presence.mjs';
@@ -93,7 +95,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }
-    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')||env[existingWorld63]===true&&formalConflictKind(command)){
      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
@@ -158,7 +160,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    const conflictEpoch=env[existingWorld63]===true&&formalConflictKind(command)?await readWorld63Epoch(env.XILE_DB):null;
+    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,conflictEpoch?.world_ms??null);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not

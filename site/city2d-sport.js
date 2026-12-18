@@ -1,7 +1,7 @@
 import {upright as stand} from './city2d-projection.js';
-import {challenges} from './city2d-body.js';
+import {challenges,protectedConflictParticipant} from './city2d-body.js';
 import {industries} from './city2d-jobs.js';
-export function sport(panel,figure,post){
+export function sport(panel,figure,post,{formal=false}={}){
  const [title,detail,choices]=panel.children;
  let mode,opponent,match,start=0,event;
  const action=(label,fn)=>{
@@ -17,6 +17,7 @@ export function sport(panel,figure,post){
   const npc=Number(opponent.id.slice(6)),classroom=opponent.seat!=null;
   for(const kind of ['race','tug','seize','scuffle']){
    if(classroom&&kind!=='scuffle')continue;
+   if(formal&&['seize','scuffle'].includes(kind)&&(classroom||protectedConflictParticipant(opponent)))continue;
    if(mode&&(mode==='friendly')!==(kind==='race'||kind==='tug'))continue;
    if(kind==='seize'&&![6,7,8,10].includes(Math.floor(npc/5)%12))continue;
    const q=challenges[kind];
@@ -29,7 +30,9 @@ export function sport(panel,figure,post){
       detail.textContent=result?.error||'正在同步，请稍后重试';
       action('返回',ready);action('离开',close);return
      }
-     match=result.me.contests[0];start=performance.now();detail.textContent=q.name+'进行中…';
+     match=result.me.contests[0];
+     if(match?.noticeOnly){detail.textContent=match.summary;action('离开',close);return}
+     start=performance.now();detail.textContent=q.name+'进行中…';
      const entry=match;
      event={key:'contest-'+match.time,kind,target:opponent.id,until:start+(kind==='race'||kind==='tug'?2700:8200)};
      setTimeout(()=>{
