@@ -84,7 +84,16 @@ export function homeInterior(snapshot,ordinary){
  }
  paintHome(ctx,plan);
  let active=null,stationary=null;
- return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),use(key,x,y){
+ return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),near(x,y){
+  // Stops are assigned unique reachable feet. For a confirmed home choose
+  // the nearest of them, not the first key in the shared interaction radius.
+  let key,best=29;
+  for(const [id,[u,v]] of Object.entries(stops)){
+   const gap=Math.hypot(u-x,v-y);
+   if(gap<best){key=id;best=gap}
+  }
+  return key
+ },use(key,x,y){
   const item=items.get(key);if(!item)return;
   if(item.kind==='lamp'){
    if(off.has(item.id))off.delete(item.id);else off.add(item.id);

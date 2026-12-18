@@ -196,7 +196,9 @@ const down=new Set();
 let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
 let cycleRide=null;
-const near=()=>Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
+const near=()=>officialHomeBuild&&officialHomeBuild.room===room&&indoor()
+ ?officialHomeBuild.view.near(x,y)
+ :Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
 function target(){
   if(indoor())return inStore()?'desk':'service';
   if(!world.at(x,y).key)return 'shop';
