@@ -575,7 +575,7 @@ export function createRoadClearance(){
    // A single short request per continuous blockage, never at a crossing.
    let askedAt=entry?.askedAt??null;
    if(asking&&dt>=delay&&askedAt===null)askedAt=time;
-   if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
+   if(asking&&dt>=delay&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
    tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
    output.push(pose);
   }
