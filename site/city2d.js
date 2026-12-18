@@ -2315,12 +2315,12 @@ function draw(t){
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
    if(assembly?.joined&&nearAssembly(assembly,now,x,y))placard(ctx,u,v,assembly.kind?'示威':'游行');
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
-   gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();
+   const readOnlyGearPainted=gear?.paint(ctx,t,u,v,!inDetention())===true;ctx.restore();
    ctx.translate(u,v);stand(ctx);
    helper.paint(ctx,t);
    if(item)armory.weapon(ctx,item,facing,shot);
    else if(carried&&!carried.packed&&!carried.tool)parcel(ctx,carried.firm%12);
-   else if(!canvas.dataset.item&&!bounce)drawHobby(ctx,hobby,t);
+   else if(!readOnlyGearPainted&&!canvas.dataset.item&&!bounce)drawHobby(ctx,hobby,t);
    ctx.restore()
   }
   if(!drawingLandscape&&!scene&&!bridgeRide&&!sports.active()){

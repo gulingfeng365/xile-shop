@@ -26,6 +26,9 @@ function segment(c,x,y,a,b,color,width=2){
 function paper(c,x,y,w,h,color){
  c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,4);c.fill()
 }
+function paintPocketCamera(c,x,y){
+ c.save();c.translate(x,y);c.scale(.76,.76);paper(c,6,-21,18,13,'#293934');oval(c,15,-15,5,5,'#7accc1');c.restore()
+}
 function canopy(c){
  segment(c,9,-16,1,-61,'#633d28',3);
  c.fillStyle='#c35a3f';c.beginPath();c.moveTo(-29,-46);c.quadraticCurveTo(-5,-82,29,-46);c.closePath();c.fill();
@@ -694,11 +697,22 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(score.textContent!==line)score.textContent=line
  }
  function paint(c,t,x,y,active){
-  const current=official?state()?.me?.carried:null;
+  const snapshot=official?state():null,current=snapshot?.me?.carried;
   if(key===notebookKey&&!notebook.current())clearNotebook();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
-  if(!ok){release();last=t;return}
+  if(!ok){
+   release();last=t;
+   // A verified paused read can still show the camera already in this hand.
+   // Leave the equip key and controls empty; this never re-enables camera use.
+   if(active&&snapshot?.paused===true&&!document.hidden&&free()&&
+      snapshot.visualReturnScope===officialIdentity()&&current?.packed===false&&
+      Number.isSafeInteger(current.firm)&&current.firm>=0&&Number.isSafeInteger(current.ticket)&&current.ticket>=0&&
+      cabinetTool(current.tool,current.firm%12)?.id==='camera'&&ordinaryGearConfirmed(current)){
+    paintPocketCamera(c,x,y);return true
+   }
+   return
+  }
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
   if(key==='rod'||key==='bouquet'){
@@ -707,7 +721,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    c.restore()
   }
   if(key==='tableKnife'){c.save();c.translate(x,y);c.scale(.76,.76);tableSetting(c,t<cutUntil?t:0);c.restore()}
-  if(key==='camera'){c.save();c.translate(x,y);c.scale(.76,.76);paper(c,6,-21,18,13,'#293934');oval(c,15,-15,5,5,'#7accc1');c.restore()}
+  if(key==='camera')paintPocketCamera(c,x,y);
   if(key===notebookKey){c.save();c.translate(x,y);c.rotate(-.23);paper(c,6,-25,15,21,'#4c7262');paper(c,9,-23,11,18,'#f9ecc8');paper(c,11,-21,7,2,'#ca8e49');c.restore()}
   if(key==='bubble')play(c,x,y,dt,t);
   if(key==='umbrella'){c.save();c.translate(x,y);c.scale(.76,.76);canopy(c);c.restore()}
