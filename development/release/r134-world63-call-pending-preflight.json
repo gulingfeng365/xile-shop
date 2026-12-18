@@ -1,0 +1,47 @@
+{
+  "scope": "Existing map game desk, same verified scope pending ordinary report only",
+  "baselineGit": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "officialSource": {
+    "release": "R134",
+    "asset": "/city2d-pocket.js",
+    "sha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "knownLines": [
+      826,
+      869,
+      870,
+      881,
+      887,
+      892
+    ],
+    "packed": false
+  },
+  "hunks": [
+    {
+      "before": " let openedScope=null,sequence=0,posting=null,data=null;",
+      "after": " let openedScope=null,sequence=0,posting=null,data=null;\n const callsInFlight=new Map();\n const busy=()=>!!posting||callsInFlight.has(openedScope);"
+    },
+    {
+      "before": "  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();\n  refresh.disabled=!!posting||!same();",
+      "after": "  for(const choice of choices.children)choice.disabled=busy()||!data||data.paused||!same();\n  refresh.disabled=busy()||!same();"
+    },
+    {
+      "before": "    take.disabled=!!posting||data.paused||!same();desk.append(take)",
+      "after": "    take.disabled=busy()||data.paused||!same();desk.append(take)"
+    },
+    {
+      "before": "   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');",
+      "after": "   fallback||(callsInFlight.has(openedScope)?'正在等待本次游戏接警回执；下方只显示已读取的记录。':\n    data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');"
+    },
+    {
+      "before": " async function send(command){\n  if(!command||posting||data?.paused!==false||!same())return;\n  const token=Symbol();posting=token;render();\n  const n=sequence;\n  try{\n   await refreshPosition();\n   if(!same(n))return;\n   const result=await submit(command);\n   if(!same(n))return;\n   await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));\n  }catch{\n   if(same(n))await read('未确认提交结果，请查看正式记录。');\n  }finally{\n   if(posting===token){posting=null;render()}\n  }\n }",
+      "after": " async function send(command){\n  if(!command||busy()||data?.paused!==false||!same())return;\n  const n=sequence,token=Symbol(),callScope=command.type==='legal'&&command.op==='call'?openedScope:null;\n  if(callScope)callsInFlight.set(callScope,token);\n  else posting=token;\n  render();\n  const current=()=>callScope?same()&&openedScope===callScope:same(n);\n  let submitted=false;\n  try{\n   await refreshPosition();\n   if(!same(n))return; // Closing before submission does not send anything.\n   submitted=true;\n   const result=await submit(command);\n   if(!current())return;\n   // A reopened view may have read before the original submission committed.\n   await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));\n  }catch{\n   if(same(n)||submitted&&current())await read('未确认提交结果，请查看正式记录。');\n  }finally{\n   if(callScope){\n    if(callsInFlight.get(callScope)===token)callsInFlight.delete(callScope);\n    if(current())render();\n   }else if(posting===token){posting=null;render()}\n  }\n }"
+    }
+  ],
+  "proof": {
+    "command": "CITY_NATIONAL=1 node --test tools/city2d-game-call-in-flight.test.mjs",
+    "mode": "in-process actual world entry with :memory: SQLite, exact production-line-matched client DOM callbacks",
+    "officialBrowser": false,
+    "formalWrite": false
+  },
+  "boundary": "No new game report, route, real communications, queue/workflow permission, account link or field dispatch. Registered card uses verified read projection only. Does not fix unsynchronized auth context without known scope or cross-page reload. Reverse these hunks only."
+}

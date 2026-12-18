@@ -824,11 +824,13 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const refresh=button('刷新接警记录',()=>read());
  panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
  let openedScope=null,sequence=0,posting=null,data=null;
+ const callsInFlight=new Map();
+ const busy=()=>!!posting||callsInFlight.has(openedScope);
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
  function render(){
-  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
-  refresh.disabled=!!posting||!same();
+  for(const choice of choices.children)choice.disabled=busy()||!data||data.paused||!same();
+  refresh.disabled=busy()||!same();
   const call=data?.call;
   receipt.hidden=!call;
   const stage=call?.status==='review-completed'?'已完成来电初核，未派警':
@@ -845,7 +847,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
       {type:'legal',op:entry.mine?'finishCallReview':'reviewCall',number:entry.number}:null;
      return send(command)
     });
-    take.disabled=!!posting||data.paused||!same();desk.append(take)
+    take.disabled=busy()||data.paused||!same();desk.append(take)
    }
   }
  }
@@ -862,23 +864,33 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
   data=projected;
   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+   fallback||(callsInFlight.has(openedScope)?'正在等待本次游戏接警回执；下方只显示已读取的记录。':
+    data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
  }
  async function send(command){
-  if(!command||posting||data?.paused!==false||!same())return;
-  const token=Symbol();posting=token;render();
-  const n=sequence;
+  if(!command||busy()||data?.paused!==false||!same())return;
+  const n=sequence,token=Symbol(),callScope=command.type==='legal'&&command.op==='call'?openedScope:null;
+  if(callScope)callsInFlight.set(callScope,token);
+  else posting=token;
+  render();
+  const current=()=>callScope?same()&&openedScope===callScope:same(n);
+  let submitted=false;
   try{
    await refreshPosition();
-   if(!same(n))return;
+   if(!same(n))return; // Closing before submission does not send anything.
+   submitted=true;
    const result=await submit(command);
-   if(!same(n))return;
+   if(!current())return;
+   // A reopened view may have read before the original submission committed.
    await read(result?.error||(result?.me?'请求已提交，回执以接警台记录为准。':'未确认提交结果，请查看正式记录。'));
   }catch{
-   if(same(n))await read('未确认提交结果，请查看正式记录。');
+   if(same(n)||submitted&&current())await read('未确认提交结果，请查看正式记录。');
   }finally{
-   if(posting===token){posting=null;render()}
+   if(callScope){
+    if(callsInFlight.get(callScope)===token)callsInFlight.delete(callScope);
+    if(current())render();
+   }else if(posting===token){posting=null;render()}
   }
  }
  for(const [kind,caption] of Object.entries(mapPoliceReasons))
