@@ -50,28 +50,52 @@ export const orderCost=48,openingCapital=120;
 
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
+ if(!licence)return;
+ function pending(text,active=false){
+  title.textContent=licence.desk+' · 柜台状态';
+  body.textContent=text;actions.replaceChildren();
+  const marker=button(active?'正在核实…':'刷新账目',refresh);
+  marker.disabled=active;actions.append(marker);return marker
+ }
+ async function refresh(){
+  if(!modal.open)return;
+  const marker=pending('正在核实本柜台的营业与经营权限。',true);
+  const view=await society.compete();
+  if(modal.open&&actions.contains(marker))show(view,view?.error);
+ }
  function show(data,notice=''){
-  if(!data)return;
+  if(!data?.me||!data.development||data.enterprises!==undefined&&(!data.enterprises||typeof data.enterprises!=='object'||Array.isArray(data.enterprises))){
+   pending('暂不能核实本柜台与当前账号。请刷新后再办理。');return
+  }
+  const site=data.development[id];
+  if(site?.phase!=='open'||site.kind!==kind){
+   pending('该处尚未核实为本类已开放的柜台。暂不能办理经营或交易。');return
+  }
   const shop=data.enterprises?.[id];
   const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
-  title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
+  title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'已暂停营业':'待登记');
   actions.replaceChildren();
   function add(label,op,price){
    const b=button(label,async()=>{
-    for(const child of actions.children)child.disabled=true;
-    const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
     if(!modal.open||!actions.contains(b))return;
-    show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
+    if(!op){await refresh();return}
+    for(const child of actions.children)child.disabled=true;
+    const reply=await society.compete({type:'enterprise',id,op,price});
+    if(!modal.open||!actions.contains(b))return;
+    if(!reply?.me){
+     pending(reply?.error||'暂不能核实此操作是否完成。请刷新账目后再办理。');return
+    }
+    show(reply,reply.me.history?.[0]||'已同步')
    });
    actions.append(b)
   }
   if(!shop){
-   text.push('本址公开招募经营者。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
+   text.push('此处尚未登记经营。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
    add('登记经营 · 注资 '+openingCapital+' 元','register')
   }else{
    text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
-   if(shop.mine){
+   if(shop.mine===true){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
@@ -84,11 +108,11 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     add('追加 60 元','deposit');
     if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
     text.push(...shop.journal.slice(0,3))
-   }
+   }else text.push('本柜台的改价、进货和经营款项仅登记经营者可办理。')
   }
   add('刷新账目');body.textContent=text.filter(Boolean).join('\n')
  }
- show(society.tradeSnapshot())
+ return refresh()
 }
 
 // Public exhibit lighting for one existing ground-floor mall, never a shop,
