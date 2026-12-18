@@ -4423,6 +4423,25 @@ function startFootSegment(target){
   const end=points.at(-1);
   return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null
  };
+ // Verified local pharmacy approach: the ordinary short path has a lane
+ // corner here. Prefer the existing adjacent pedestrian route only on this
+ // surveyed entrance and approach; never widen physical or vehicle clearance.
+ const surveyedPharmacy=world63OwnerPlay&&!exactBusPoint&&target.x===7893666.5&&target.y===8347856&&
+  Math.hypot(x-7893483,y-8347672)<=8?world.at(target.x,target.y)?.stops?.['road-966043292']:null;
+ if(surveyedPharmacy?.[0]===target.x&&surveyedPharmacy[1]===target.y){
+  const foot=(u,v)=>Math.hypot(u-x,v-y)<=440&&passable(u,v)&&roadPlace(u,v)!=='road';
+  const step=(a,b,u,v)=>{
+   if(!edgePassable(a,b,u,v))return false;
+   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/.5));
+   for(let i=0;i<=n;i++)if(!foot(a+(u-a)*i/n,b+(v-b)*i/n))return false;
+   return true
+  };
+  const approach=foot(...from)&&foot(target.x,target.y)?route(target.x,target.y,{cell:4,maxNodes:1850,passable:foot,edgePassable:step}):[];
+  const end=approach.at(-1);
+  if(end&&step(...end,target.x,target.y)){
+   nav='';path=[...approach,[target.x,target.y]];refresh();return path
+  }
+ }
  const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});
  // Use finer coordinates only to get through the immediate bottleneck,
  // never to expand an entire distant leg. Motion still uses normal steer().
