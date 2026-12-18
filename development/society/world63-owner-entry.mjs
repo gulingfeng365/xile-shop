@@ -4,9 +4,10 @@ import worker from './worker.mjs';
 import {authorizeWorld63,world63AuthEntry} from './world63-auth-entry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
+import {ownPoliceCallReceipt} from './legal.mjs';
 import {readState} from './storage.mjs';
 import {world63HomeBuild} from './world63-home-build.mjs';
-import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
+import {readWorld63EquipmentScope,world63VisualReturnScope} from './world63-visual-return.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 
@@ -15,6 +16,29 @@ const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Ty
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const missing=()=>reply('未开放。',404);
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
+
+const ownCallFeed='own-call-receipt';
+const phoneReply=fields=>Response.json({source:'world63-own-call-receipt',access:'read-only',...fields},{headers});
+async function ownCallRead(request,env,url){
+ if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
+ if(url.searchParams.getAll('feed').length!==1||url.searchParams.getAll('view').length>1||
+    [...url.searchParams.keys()].some(k=>k!=='feed'&&k!=='view'))
+  return reply('个人回执不接受其他查询参数。',400);
+ const view=url.searchParams.get('view');
+ if(view!==null&&view!=='scope')return reply('不支持该回执视图。',400);
+ const user=await authorizeWorld63(request,env);
+ if(typeof user!=='string')return user;
+ if(view==='scope')return phoneReply({status:'scope',actorScope:await readWorld63EquipmentScope(env.XILE_DB,user)});
+ const authority=await readAuthority(env,user);
+ if(!authority.ok)return authority.code==='world-not-initialized'?phoneReply({status:'world-not-ready'}):unavailable();
+ const {state,version}=await readState(env.XILE_DB);
+ if(version!==authority.world.version||state?.now!==authority.world.processedMs||!validWorld63(state))return unavailable();
+ if(!Object.hasOwn(state.people??{},user))return phoneReply({status:'new-player'});
+ const actorScope=await world63VisualReturnScope(env.XILE_DB,user,state.people[user]);
+ if(!actorScope)return unavailable();
+ const call=await ownPoliceCallReceipt(env.XILE_DB,state,user,authority.clock,true);
+ return phoneReply({status:'ready',actorScope,paused:authority.clock.paused,call});
+}
 
 async function requireInitialized(env,user){
  const authority=await readAuthority(env,user);
@@ -71,6 +95,9 @@ export function world63OwnerEntry(files){
     return response;
    }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
+   if(isApi&&url.searchParams.getAll('feed').includes(ownCallFeed)){
+    try{return await ownCallRead(request,env,url)}catch{return unavailable()}
+   }
    if(isApi&&url.searchParams.get('feed')==='personal-journal'){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{

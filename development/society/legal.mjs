@@ -74,17 +74,26 @@ function handleReview(s,id,a,spot,check,formal){
  call.review={actor:id,at:s.now,until:s.now+reviewLease};
  return '已接手核实这条游戏接警记录，未派警。';
 }
-// Presence scopes visible scene notices; it is not proof of any new offense.
-export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
- const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
-  .bind(actor,Date.now()-5000).first();
- const at=await presence(id);
- const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
+const policePresence=(db,actor)=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
+ .bind(actor,Date.now()-5000).first();
+// Reuse the saved call status without sending the phone any current scene,
+// witnesses, nearby events, or the officer's identity.
+export async function ownPoliceCallReceipt(db,s,id,{worldMs},formal=false){
  const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;
+ if(!own||!helpKinds.has(own.kind))return null;
  const incomingCity=formal?reviewLocation(own,worldMs):null;
  const finished=incomingCity!=null&&finishedReview(own,worldMs);
  const assigned=!finished&&activeReview(s,own,incomingCity,worldMs)&&
-  reviewOfficer(s,own.review.actor,worldMs,(await presence(own.review.actor))??null)===incomingCity;
+  reviewOfficer(s,own.review.actor,worldMs,(await policePresence(db,own.review.actor))??null)===incomingCity;
+ return {at:own.at,reason:helpKinds.get(own.kind),
+  status:finished?'review-completed':assigned?'review-assigned':'awaiting-review',locationAttached:!!own.location,
+  ...(finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})};
+}
+// Presence scopes visible scene notices; it is not proof of any new offense.
+export async function caseDesk(db,s,id,clock,formal=false){
+ const {worldMs,paused}=clock,at=(await policePresence(db,id))??null;
+ const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
+ const call=await ownPoliceCallReceipt(db,s,id,clock,formal);
  const city=formal?reviewOfficer(s,id,worldMs,at??null):null;
  const queue=city==null?null:Object.entries(s.people).flatMap(([caller,p])=>{
   const q=p.policeCall;
@@ -94,9 +103,7 @@ export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
    ?[{number:q.number,at:q.at,reason:helpKinds.get(q.kind),...(active?{mine:true}:{})}]:[];
  }).sort((a,b)=>Number(!!b.mine)-Number(!!a.mine)||a.at-b.at||a.number-b.number).slice(0,12);
  return {paused,atScene:!!at,invitations:invitations(clocked,id),reports:publicCases(clocked,at,195),
-  ...(own&&helpKinds.has(own.kind)?{call:{at:own.at,reason:helpKinds.get(own.kind),
-   status:finished?'review-completed':assigned?'review-assigned':'awaiting-review',locationAttached:!!own.location,
-   ...(finished?{completedAt:own.review.finishedAt}:assigned?{assignedAt:own.review.at}:{})}}:{}),
+  ...(call?{call}:{}),
   ...(queue?{reviewQueue:queue}:{}),revision:law.revision,statutes:law.statutes};
 }
 const helpKinds=new Map([['hazard','现场险情'],['property','财物纠纷'],['help','请求协助']]);
