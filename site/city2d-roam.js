@@ -1,6 +1,6 @@
-import {installStreetLights,prepareRoadPlantings} from './city2d-streets.js';
+import {installStreetLights,prepareRoadPlantings,localFootwaySpan,parkingBays,pedestrianRoadPlace,roadCenter} from './city2d-streets.js';
 import {cartBay} from './city2d-market.js';
-import {coreStops} from './city2d-geometry.js';
+import {coreStops,blocker} from './city2d-geometry.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
 import {sites,structure,byDoor} from './city2d-development.js';
@@ -89,6 +89,35 @@ function genericPlots(key,dense,terrain,zone,reserve,center,years){
       plots[1].b={use:'retail',floors:1,name:zone==='field'?'田边小铺':zone==='coast'?'海鲜小铺':'林间驿站'}
     }
     return plots
+}
+// The existing ordinary office, not a station, rental unit or public institution.
+function installCloudMansionNorthDoor(tile,world){
+ if(tile.key!==222682643||tile.avenue||tile.terminal||tile.harbor||tile.lake||tile.water||tile.network?.spine)return;
+ const id='road-890730573',lot=tile.lots[1],stop=tile.stops[id];
+ if(!stop||lot?.plotId!==id||lot.name!=='潮生公馆'||lot.use!=='office'||lot.address?.area?.city!==1||
+    lot.owner||lot.rebuilt||lot.sector!=null||lot.firm!=null||lot.schoolIndex!=null||
+    lot.officeCode||lot.closed||lot.site||lot.tower||lot.branch!=null||lot.terminal||lot.original)return;
+ const {u,v,w,footprint}=lot,wall=[u,v-footprint],apron=[u,wall[1]-24];
+ const bend=[u,36],curb=[506.00058336160293,36];
+ // Exact survey guard: changed parcel or street must keep its original entrance.
+ if(u!==636.5||tile.y+v!==7697130||tile.y+apron[1]!==7696842||
+    stop[0]!==tile.x+u||stop[1]!==tile.y+v+30)return;
+ const bays=parkingBays(tile),span=localFootwaySpan(tile,'vertical',curb[1],Math.sign(curb[0]-roadCenter(tile,curb[1])),bays);
+ if(!span||curb[0]<span[0]||curb[0]>span[1])return;
+ const line=[[u,wall[1]-20],apron,bend,curb];
+ for(let i=1;i<line.length;i++){
+  const [x,y]=line[i-1],[a,b]=line[i],steps=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)));
+  for(let j=0;j<=steps;j++){
+   const p=x+(a-x)*j/steps,q=y+(b-y)*j/steps,X=tile.x+p,Y=tile.y+q;
+   if(p<0||p>=840||q<0||q>wall[1]-20||world.at(X,Y)!==tile||
+      blocker('street',X,Y,world,true)||pedestrianRoadPlace(tile,X,Y)||
+      bays.some(bay=>Math.abs(p-bay.x)<bay.length/2+24&&Math.abs(q-bay.y)<22))return;
+  }
+ }
+ const [x,y]=[tile.x+apron[0],tile.y+apron[1]];
+ if(Object.entries(tile.stops).some(([other,q])=>other!==id&&Math.hypot(x-q[0],y-q[1])<58))return;
+ lot.frontage={side:'north',wall,apron,orbitFace:2,eyeFace:0,span:w};
+ tile.stops[id]=[x,y,...stop.slice(2)];
 }
 export function expand(world,years,register,survey=false){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
@@ -321,7 +350,9 @@ export function expand(world,years,register,survey=false){
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
-    cache.set(key,tile);register(tile,true);
+    cache.set(key,tile);
+    if(national&&!survey&&tile.key===222682643)installCloudMansionNorthDoor(tile,world);
+    register(tile,true);
     return tile
   }
   return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
