@@ -127,7 +127,13 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     b.disabled=true;
     const result=await post({type:'daylife',op,index,day,kinKey});
     if(!modal.open||!choices.contains(b))return;
-    if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
+    if(!result?.me){
+     if(section==='work'&&op==='workEvent'){
+      menu('职业事件',(result?.error||'暂未同步')+'。重新打开后可核对当班状态。');
+      choices.append(button('返回场景行动',back));return
+     }
+     body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return
+    }
     lifeMenu(section,back,result.me.history[0],result)
    });
    choices.append(b)
@@ -190,10 +196,14 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     }
    }
   }else{
-   const firm=data.firms[me.firm],active=me.work&&!me.work.done&&firm;
+   const firm=data.firms[me.firm],closed=firm?.open===false||!!firm?.sealed;
+   const active=me.work&&!me.work.done&&firm?.open===true&&!closed;
    const event=active&&eventAt(firm,me.role),counts=book.career;
+   const past=me.work?.event?'上次已提交的处理仍计入历史记录。':'';
    show('职业事件','职业口碑 '+(book.reputation||0)+' · 处理 '+(counts?.handled||0)+' · 上报 '+(counts?.reported||0)+' · 搁置 '+(counts?.missed||0)+'\n'+
-    (!active?'到单位接班后，完成本职任务前可以处理当班事件。':me.work.event?'已处理当班事件':event.title+' · '+event.news));
+    (closed?(firm.sealed?'单位已查封':'单位已停业')+'，不能继续处理当班事件。'+past:
+     !active?'到正常营业的单位接班后，完成本职任务前可以处理当班事件。':
+     me.work.event?'已处理当班事件':event.title+' · '+event.news));
    if(active&&!me.work.event){
     add(event.solve+' · 消耗 '+(book.school?.credits>=3?2:4)+' 体力 · 口碑 +2','workEvent',0);
     add('上报负责人 · 口碑 +1','workEvent',1);
