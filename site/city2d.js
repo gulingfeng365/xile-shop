@@ -4758,13 +4758,13 @@ function updateSilverBus(confirmedPhase=null){
    const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
-   const stopName=silverRide.to;
+   const stopName=silverRide.to,completedRoute=silverRide.key;
    tell('已到 '+stopName+'，已从站边下车。');
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
    if(autoTrip?.state==='ride'){
-    autoTrip.actualAlight={name:stopName,x,y};
+    autoTrip.actualAlight={name:stopName,x,y,...(autoTrip.metroNext?{route:completedRoute}:{})};
     autoTrip.index++;
     autoTrip.state='resume-connector';
    }
@@ -4873,6 +4873,15 @@ function updateAutoTrip(){
   const identity=busSeatScope(autoTrip.scope,currentScope,society?.sessionRejected());
   if(identity==='changed'){cancelAutoTrip();tell('当前角色已变化，未恢复旧换乘。');return}
   if(identity!=='same'||society?.roadClockPaused()!==false||!canPlanAtFeet())return;
+  if(autoTrip.metroNext){
+   const next=verifiedSilverMetroTransfer(autoTrip,{x,y},{currentScope,gate:metroStreetGate,walk:walkingStationDistance});
+   if(!next){cancelAutoTrip();tell('尚未核对到地铁进站路线，已留在实际下车点。');return}
+   const {from,to,longEgress}=autoTrip.metroNext;
+   autoTrip={state:'metro-approach',metro:true,from,to,longEgress,scope:currentScope,destination:autoTrip.destination};
+   if(!startAutoWalk(next,true)){cancelAutoTrip();tell('仍在实际下车点，未开始地铁换乘。');return}
+   tell('已从银杏 1 路下车，正步行前往银杏路地铁口。');
+   return
+  }
   const next=autoTrip.legs[autoTrip.index];
   const continuation=verifyBusContinuation(autoTrip,{x,y},{
    currentScope,floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),walk:walkingStationDistance,
@@ -5000,18 +5009,49 @@ function updateAutomaticMetro(trip){
   trip.state='last';
  }
 }
+// Pilot only: the surveyed Silver bus return berth connects to the existing
+// Silver metro entrance. Do not treat a street POI or another service as a gate.
+function silverMetroTransferPlan(from,destination,modes,{services,busPoint,gate,walk,metro,clockReady}){
+ if(!clockReady||!modes?.has('公交')||!modes.has('地铁'))return null;
+ const leg=services.find(l=>l.from==='大学路'&&l.to==='银杏路'&&l.line?.mode==='公交'&&l.line.route===silverRightBus.key);
+ if(!leg)return null;
+ const start=busPoint(leg.from),alight=busPoint(leg.to),entry=gate(leg.to);
+ if(!start||!alight||!entry||Math.hypot(from.x-start.x,from.y-start.y)>750)return null;
+ const access=walk(from,start),toMetro=metro(alight);
+ if(!Number.isFinite(access)||access>750||access<Math.hypot(from.x-start.x,from.y-start.y)-1e-6||
+    toMetro?.kind!=='metro2'||toMetro.from!==leg.to||toMetro.to!=='喜乐市政厅'||
+    toMetro.gate?.x!==entry.x||toMetro.gate?.y!==entry.y||
+    !Number.isFinite(toMetro.score)||access+toMetro.score+36>=Math.hypot(from.x-destination.x,from.y-destination.y))return null;
+ return {kind:'bus',...leg,legs:[leg],metroNext:toMetro};
+}
+function verifiedSilverMetroTransfer(trip,from,{currentScope,gate,walk}){
+ const stop=trip?.actualAlight,leg=trip?.legs?.[0],next=trip?.metroNext;
+ if(trip?.state!=='resume-connector'||trip.legs?.length!==1||trip.index!==1||
+    !currentScope||currentScope!==trip.scope||leg?.from!=='大学路'||leg.to!=='银杏路'||leg.line?.route!==silverRightBus.key||
+    stop?.route!==leg.line.route||stop.name!==leg.to||next?.from!==leg.to||next.to!=='喜乐市政厅'||
+    ![from?.x,from?.y,stop.x,stop.y].every(Number.isFinite)||Math.hypot(from.x-stop.x,from.y-stop.y)>=.15)return null;
+ const entry=gate(next.from);
+ return entry&&verifyBusConnector(null,from,{...entry,name:next.from+'地铁口'},{walk,maxWalk:750})
+}
 function sampleAutomaticTrip(destination,modes){
  const base=tripPlanner.sample(destination,modes);
  if(base.plan.kind==='bus')return base;
  const rail=metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
   walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
  if(rail)return {...base,plan:rail};
+ const mixed=modes?.has('公交')&&modes.has('地铁')&&silverMetroTransferPlan(base.from,destination,modes,{
+  services:silverService.services(),busPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
+  gate:metroStreetGate,walk:walkingStationDistance,
+  metro:from=>metro2AutoJourney({from,to:destination,modes,gate:metroStreetGate,walk:walkingStationDistance,longWalk:newLongWalkingBudget()}),
+  clockReady:society?.live()===true&&!society.boardingIssue()&&!!metro2SampleAtMotion(society.trafficTime())
+ });
+ if(mixed)return {...base,plan:mixed};
  const plan=planCoastAutoTrip({service:coastService,scope:coastScope(),running:society?.live(),phase:society?.trafficTime(),
   modes,from:base.from,to:destination,walk:walkingStationDistance});
  return plan?{...base,plan}:base;
 }
-const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route])])===
- JSON.stringify([b.kind,b.from,b.to,b.id,b.line?.route??b.line?.name,b.remaining,b.walkCandidate,b.longEgress,b.legs?.map(l=>[l.from,l.to,l.line.route])]);
+const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route]),a.metroNext&&[a.metroNext.from,a.metroNext.to,a.metroNext.gate.x,a.metroNext.gate.y]])===
+ JSON.stringify([b.kind,b.from,b.to,b.id,b.line?.route??b.line?.name,b.remaining,b.walkCandidate,b.longEgress,b.legs?.map(l=>[l.from,l.to,l.line.route]),b.metroNext&&[b.metroNext.from,b.metroNext.to,b.metroNext.gate.x,b.metroNext.gate.y]]);
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
@@ -5046,6 +5086,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   }
   if(plan.kind==='metro2'){
    tripSummary.textContent='步行到 '+plan.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+metro2Name+' → 在 '+plan.to+' 下车 → 从 A 口走出 → 步行到 '+name+'。此段地铁不扣费。';
+   return
+  }
+  if(plan.metroNext){
+   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'')+'步行到 '+plan.from+' → 候车并乘 '+plan.line.label+
+    ' → 在 '+plan.to+' 下车并步行进地铁站 → 候车并乘 '+metro2Name+' → 在 '+plan.metroNext.to+' 下车出站 → 步行至 '+name+'。两段均不扣费。';
    return
   }
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
@@ -5098,7 +5143,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
-  autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0]};
+  autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0],...(plan.metroNext?{metroNext:plan.metroNext}:{})};
   startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
  };
  if(!tripApproval.open)tripApproval.showModal();
