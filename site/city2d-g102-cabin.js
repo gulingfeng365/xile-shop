@@ -65,7 +65,10 @@ export function g102CabinVisual({storage,scope,receipt,cars,authorized,walkable}
      !Number.isInteger(p.focus)||p.focus<0||p.focus>=cars||
      !segment(420,402,420,p.y)||!segment(420,p.y,p.x,p.y))return null;
   const {x,y,yaw,inside,bearing,focus}=p;
-  return {x,y,yaw,inside,bearing,focus}
+  const leg={line:{mode:'高铁',name:'G102'},from:receipt.from,to:receipt.to};
+  const {windowSide}=p;
+  const staysAtWindow=inside&&[-1,1].includes(windowSide)&&g102NearbyWindow(leg,x,y)?.side===windowSide;
+  return {x,y,yaw,inside,bearing,focus,...(staysAtWindow?{windowSide}:{})}
  }
  let last=null;
  return {

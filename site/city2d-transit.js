@@ -710,8 +710,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(!route||railRatio===null)return;
    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
    // The selected outside car may change; the cabin's own window may not.
-   const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;
+   const ownWindowPose=()=>trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch);
+   const windowPose=restore.windowSide?.()?ownWindowPose():null;
    track({...route,...pose,windowPose});
+   // Reopen a saved view only after this confirmed train has a current pose.
+   if(restore.restoreSavedWindow?.())track({...route,...pose,windowPose:ownWindowPose()});
    restore.captureRailVisual?.(bearing,route.focus);
   };
   reset(line.mode+' · '+line.name);

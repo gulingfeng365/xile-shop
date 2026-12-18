@@ -4219,7 +4219,7 @@ function boardPassenger(leg,visual=null){
  const {line}=leg;
  const tramDeparture=world63OwnerPlay&&line.mode==='有轨电车'?[x,y]:null;
  const hasWindow=isG102CabinLeg(leg);
- let windowSide=0,windowBack,cabinYaw=0;
+ let windowSide=0,savedWindow=0,windowBack,cabinYaw=0;
  // Cabin coordinates stay local even while the exterior camera travels.
  // Separate services and directions use distinct presence rooms.
  locationId=transitCabinLocation(line.mode,line.name,leg.from,leg.to);floor=1;x=420;y=402;
@@ -4241,7 +4241,8 @@ function boardPassenger(leg,visual=null){
   const at=performance.now();
   if(!force&&at-time<350)return;
   time=at;
-  memory?.remember({x:Math.round(x),y:Math.round(y),yaw:cabinYaw,inside:!!canvas.dataset.cabin,bearing,focus})
+  memory?.remember({x:Math.round(x),y:Math.round(y),yaw:cabinYaw,inside:!!canvas.dataset.cabin,bearing,focus,
+   windowSide:windowSide||savedWindow})
  };
  const checkpoint=()=>captureVisual(true);
  const onHidden=()=>{if(document.hidden)checkpoint()};
@@ -4277,7 +4278,13 @@ function boardPassenger(leg,visual=null){
   windowBack.hidden=true;windowBack.className='g102WindowBack';
   worldViewport.append(windowBack);
   leave.windowSide=()=>windowSide;
+  leave.restoreSavedWindow=()=>{
+   if(!savedWindow||!trainRide)return false;
+   const side=savedWindow;savedWindow=0;
+   return approved()&&leave.window(side)
+  };
   leave.window=side=>{
+   savedWindow=0;
    if(side){
     const at=g102NearbyWindow(leg,x,y);
     if(passage!==leave||!trainRide||!canvas.dataset.cabin||at?.side!==side||!walkable(x,y,true))return false;
@@ -4288,11 +4295,12 @@ function boardPassenger(leg,visual=null){
     windowSide=0;delete canvas.dataset.g102Window;delete canvas.dataset.chainage;
     delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.heading
    }
-   windowBack.hidden=!windowSide;lastTrainFrame=-Infinity;lastPaint='';
+   windowBack.hidden=!windowSide;lastTrainFrame=-Infinity;lastPaint='';captureVisual(true);
    return true
   };
  }
  leave.view=inside=>{
+  savedWindow=0;
   if(leave.windowSide?.())leave.window(0);
   if(!inside&&canvas.dataset.cabin&&['高铁','普通铁路'].includes(line.mode))clearInput();
   if(inside)canvas.dataset.cabin=line.mode;
@@ -4309,6 +4317,7 @@ function boardPassenger(leg,visual=null){
   lastPaint='';resize()
  };
  leave.view(saved?.inside??!['高铁','普通铁路'].includes(line.mode));
+ savedWindow=saved?.windowSide??0;
  destinations();refresh();pad();
  tell(line.name+' · 开往'+leg.to);
  return leave

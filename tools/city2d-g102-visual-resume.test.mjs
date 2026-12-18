@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {g102CabinFloor,g102CabinFixtures,g102CabinVisual,g102NearbyWindow,isG102CabinLeg,nextG102CabinYaw} from '../site/city2d-g102-cabin.js';
+import {g102CabinFloor,g102CabinFixtures,g102CabinVisual,g102NearbyWindow,g102WindowApproaches,isG102CabinLeg,nextG102CabinYaw} from '../site/city2d-g102-cabin.js';
 import {railwayPassage,transitCabinLocation} from '../site/city2d-rail-resume.js';
 import test from 'node:test';
 
@@ -42,7 +42,7 @@ function page(store,{motion=28000,identity=scope,auth=receipt,resumed=true,proof
  const page=init({sessionStorage:store,society:{visualReturnScope:()=>identity,sessionRejected:()=>false,
   tradeSnapshot:()=>({me:{generation:auth?.generation,railJourney:auth}}),trafficTime:()=>motion},
   walkable,g102CabinVisual,g102NearbyWindow,isG102CabinLeg,nextG102CabinYaw,railwayPassage,transitCabinLocation,handlers});
- const ride=page.boardPassenger({line:rail,from:receipt.from,to:receipt.to},
+ const ride=page.boardPassenger({line:rail,from:proof?.from??receipt.from,to:proof?.to??receipt.to},
   proof?{receipt:proof,resumed,cars}:null);
  return {ride,page,save:()=>handlers.pagehide?.()};
 }
@@ -93,4 +93,34 @@ test('actual cabin collision rejects invalid/split cabin positions and foreign j
  newLeg.forget();
  assert.deepEqual(built.read(),pose);
  assert.equal(local.writes(),1);
+});
+
+test('same in-motion reverse G102 restores only its actual side window',()=>{
+ const local=storage(),reverse={...receipt,from:receipt.to,to:receipt.from};
+ const leg={line:rail,from:reverse.from,to:reverse.to};
+ const approach=g102WindowApproaches.find(q=>q.side===-1&&walkable(q.x,q.y));
+ assert.equal(g102NearbyWindow(leg,approach.x,approach.y)?.side,-1);
+ const route={auth:reverse,proof:reverse};
+ const original=page(local,{...route,resumed:false,motion:48000});
+ original.ride.view(true);original.page.move(approach.x,approach.y);
+ assert.equal(original.ride.window(-1),true);
+ original.save();
+ const fresh=page(local,{...route,motion:49000});
+ assert.equal(fresh.ride.windowSide(),0,'wait until the confirmed train pose is painted');
+ assert.equal(fresh.ride.restoreSavedWindow(),true);
+ assert.equal(fresh.ride.windowSide(),-1);
+ assert.equal(fresh.page.canvas.dataset.g102Window,'left');
+ assert.equal(fresh.ride.restoreSavedWindow(),false);
+ for(const motion of [50000,52000])assert.equal(page(local,{...route,motion}).ride.restoreSavedWindow(),false);
+ assert.equal(page(local,{...route,auth:{...reverse,id:'another'}}).ride.restoreSavedWindow(),false);
+ assert.equal(page(local).ride.restoreSavedWindow(),false,'do not use a reverse view on a forward trip');
+ const manual=page(local,route);manual.ride.view(false);
+ assert.equal(manual.ride.restoreSavedWindow(),false,'manual camera change cancels restoration');
+ const checked=g102CabinVisual({storage:()=>local,scope,receipt:reverse,cars,authorized:()=>true,walkable});
+ const pose={x:approach.x,y:approach.y,yaw:0,inside:true,bearing:0,focus:0};
+ for(const mutation of [{windowSide:1},{windowSide:2},{windowSide:-1,inside:false},{windowSide:-1,x:420,y:402}]){
+  assert.equal(checked.remember({...pose,...mutation}),true);
+  assert.equal(checked.read().windowSide,undefined);
+ }
+ assert.match(transit,/track\(\{\.\.\.route,\.\.\.pose,windowPose\}\);\s+\/\/[^\n]+\n\s+if\(restore\.restoreSavedWindow\?\.\(\)\)track/);
 });
