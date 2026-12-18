@@ -2899,8 +2899,20 @@ const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),canc
 function queueMainFrame(){mainFrames.queue()}
 function resumeMainFrame(){mainFrames.resume()}
 if(world63OwnerPlay){
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeMainFrame()});
- addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)resumeMainFrame()});
+ let waitingTransitRead=false;
+ const resumeVisibleMap=()=>{
+  if(document.hidden)return;
+  resumeMainFrame();
+  if(waitingTransitRead||silverRide||passage||coastRide||metro2Busy)return;
+  const waitingAtMetro=inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
+  if(!busWait&&!waitingAtMetro)return;
+  // Waiting actors need a fresh official anchor too: resuming RAF only
+  // extrapolates the old phase if the world was paused while backgrounded.
+  waitingTransitRead=true;
+  void society.refreshResidents().finally(()=>{waitingTransitRead=false});
+ };
+ document.addEventListener('visibilitychange',resumeVisibleMap);
+ addEventListener('pageshow',e=>{if(e.persisted)resumeVisibleMap()});
 }
 function revealStreetView(){
  if(mapEntryPainted)return;
