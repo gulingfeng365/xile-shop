@@ -54,7 +54,7 @@ import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
-import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
+import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate,connections as railwayConnections,terminals as railwayTerminals} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
@@ -837,6 +837,18 @@ function showFreightPickupCounter(id){
  }));
  stop();clearInput();modal.showModal();return true
 }
+function railwayDirectoryText(station){
+ if(station?.mode!=='高铁'||!railwayTerminals.includes(station))return '';
+ const entries=new Set();
+ for(const {name,mode,path} of railwayConnections){
+  if(mode!=='高铁'&&mode!=='普通铁路'||!path.includes(station.name))continue;
+  for(const destination of path){
+   if(destination===station.name||!railwayTerminals.some(terminal=>terminal.mode==='高铁'&&terminal.name===destination))continue;
+   entries.add(mode+' '+name+' → '+destination)
+  }
+ }
+ return '本站铁路线路目录：'+(entries.size?[...entries].join('；'):'暂无本站可展示线路')+'。仅供查阅，不是发车时刻或余票信息。'
+}
 function showTerminalWayfinding(){
  const station=metro,layout=room,key=roomKey();
  const current=()=>world63OwnerPlay&&!document.hidden&&!passage&&inMetro()&&metro===station&&room===layout&&roomKey()===key&&near()==='transfer';
@@ -847,6 +859,8 @@ function showTerminalWayfinding(){
  $('title').textContent=station.name+' · 站内导览';
  $('visit').hidden=true;choices.replaceChildren();
  body.textContent='选择地点后会在站内步行。到达检票口仍需自行查票，不自动购票、检票或上车。';
+ const directory=railwayDirectoryText(station);
+ if(directory)body.append(' '+directory);
  for(const row of rows)choices.append(button('步行到'+row.name,()=>{
   if(!entries().some(q=>q.id===row.id)){
    body.textContent='请回到站内导览牌旁，或选择仍可到达的地点。';return
