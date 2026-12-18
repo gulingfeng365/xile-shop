@@ -217,16 +217,16 @@ export function privateParkingMarker(world,title,scope,projection){
  return point?{kind:'parked',pose:point}:{kind:'awaiting-scene'};
 }
 
- // Latch the authority for the same map account; a successful unrelated
- // refresh that omits the extension must not spawn a depot fallback.
+// Once this map page has observed its private authority, a missing extension
+// must never fall back to a synthetic depot marker. This includes the first
+// snapshot after a role generation/scope change. Only a matching current
+// projection may draw a car; the latch does not retain the earlier identity.
 export function createPrivateParkingProjector(){
- let activeScope=null;
+ let authoritySeen=false;
  return (world,title,scope,projection)=>{
-  if(typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)){
-   if(activeScope!==scope)activeScope=null;
-   if(projection?.mode==='private-depot-parking-v1'&&projection.scope===scope)activeScope=scope
-  }
-  if(activeScope&&projection===undefined)return {kind:'awaiting-scene'};
+  if(typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&
+     projection?.mode==='private-depot-parking-v1'&&projection.scope===scope)authoritySeen=true;
+  if(authoritySeen&&projection===undefined)return {kind:'awaiting-scene'};
   return privateParkingMarker(world,title,scope,projection);
  }
 }
