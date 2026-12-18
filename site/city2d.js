@@ -523,7 +523,7 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
 }
 const drivingDashboard=world63OwnerPlay?compactDrivingDashboard({world:worldViewport,play:$('play'),dashboard:$('dashboard'),
  reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')}):null;
-function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}){
+function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice,closeSubview=()=>false}){
  let mode=null,pending=false;
  function show(next){
   mode=next;
@@ -568,7 +568,10 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
   });
  doc.addEventListener('keydown',e=>{
    if(e.key!=='Escape'||e.defaultPrevented||mode!=='immersive'||doc.fullscreenElement||doc.querySelector('dialog:modal'))return;
-   e.preventDefault();exit()
+   e.preventDefault();
+   // A focused scene closes before its containing phone presentation.
+   if(e.repeat||closeSubview()){e.stopPropagation();return}
+   exit()
   });
  enter.onclick=open;leave.onclick=exit;sync();
  return {native:()=>mode==='native'&&doc.fullscreenElement===frame};
@@ -596,6 +599,10 @@ if(world63OwnerPlay){
   leave.id='mapPresentationExit';leave.type='button';leave.hidden=true;
   worldViewport.append(enter);worldFrame.append(leave);
   mapPresentation=phoneWorldPresentation({frame:worldFrame,enter,leave,returnFocus:viewToggle,doc:document,notice:tell,
+   closeSubview:()=>{
+    if(!passage?.windowSide?.()||!passage.window(0))return false;
+    canvas.focus({preventScroll:true});return true
+   },
    media:matchMedia('(pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')});
   enter.addEventListener('click',closeViewTools);
  }
