@@ -6255,7 +6255,10 @@ function leaveClass(){
  leavingClass=true;plan('exit')
 }
 setInterval(()=>{if(!document.hidden&&/^district-(?:[0-9]|[1-5][0-9]|6[0-2])-5:[12]$/.test(roomKey())&&society?.live())society.compete()},3500);
-const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
+const daily=everyday({findCleaner:()=>{
+ openDestinationFinder();const input=$('findMapDestination');
+ if(input){input.value=address(0,9).name;input.dispatchEvent(new Event('input',{bubbles:true}))}
+},refreshCleanerWorld:()=>society?.refreshResidents(),follow:id=>watchResident(identity(id)),meetResident:greet,classNow,leaveClass,walkTo:(x,y)=>plan(null,x,y),contest:sports.open,button,modal,tell,stop,clearInput,remember,people:neighbors,
  sceneActions:(group,selected)=>{
   const data=society?.tradeSnapshot(),actions=[];
   if(group==='scene'){

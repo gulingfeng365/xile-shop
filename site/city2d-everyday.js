@@ -17,7 +17,66 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
-export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false}){
+// The existing city-job menu opts into this only on the managed memory page.
+export function cleanerDayjobMenu({menu,choices,body,modal,button,back,findCleaner,refreshWorld,
+ request=(op)=>fetch('/api/world/society/cleaner-dayjob',{cache:'no-store',credentials:'same-origin',
+  ...(op?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op})}:{})})}){
+ const title='保洁员 · 喜乐城营造社（隔离）';
+ let busy=false,inside=true,last;
+ const render=async (op,stamp=null)=>{
+  if(busy||!inside||stamp&&!choices.contains(stamp))return;
+  busy=true;
+  let latest,error='';
+  try{
+   const r=await request(op),p=await r.json();
+   if(r.ok)latest=p;
+   else error=p.error||'暂不能核实这一步。';
+  }catch{error='暂不能核实这一步。'}
+  finally{busy=false}
+  if(!inside||!modal.open||stamp&&!choices.contains(stamp))return;
+  if(latest)last=latest;
+  if(!last||error){
+   body.textContent=error||'暂不能核实这一步。';
+   if(!last)return;
+  }
+  const p=last;
+  const note=p.phase==='paid'?'本班工资已入账：'+p.paid+' 联邦币。':
+   p.phase==='awaiting-wage'?'门厅已清理。'+(p.ready?'本班已可结算。':'单位已留存工资，须保有原班次工时后再结算。'):
+   p.marker?.phase==='claimed'?'正在清理标记。请留在原位置，达到时间后确认。':
+   p.phase==='on-shift'?'到污渍标记旁领取清理。':
+   p.phase==='hired'?'到营造社一楼入口门厅接班。':'现有营造社保洁岗位。';
+  menu(title,(error?error+'\n':'')+p.venue+'\n'+note);
+  function add(label,name){
+   const b=button(label,()=>render(name,b));choices.append(b)
+  }
+  if(!error&&p.available&&!p.paused){
+   if(p.phase==='not-hired'&&!p.otherJob)add('应聘保洁员','apply');
+   if(p.phase==='hired'&&p.near)add('在门厅接班','start');
+   if(p.phase==='on-shift'&&p.near)add(p.marker?.phase==='claimed'?'确认清除污渍':'领取污渍清理',p.marker?.phase==='claimed'?'complete':'claim');
+   if(p.phase==='awaiting-wage'&&p.ready&&p.near)add('结算本班工资','pay');
+  }
+  if(!p.near&&p.phase!=='paid')choices.append(button('在找地点中查看营造社',()=>{
+   inside=false;modal.close();findCleaner()
+  }));
+  if(op&&op!=='pulse'&&latest)void refreshWorld?.();
+  const returnControl=button('返回城市兼职',()=>{inside=false;back()});
+  choices.append(returnControl);
+  stopPulse();
+  if(!error&&p.near&&!p.paused&&['on-shift','awaiting-wage'].includes(p.phase)&&!p.ready){
+   timer=setInterval(()=>{if(!inside||!modal.open||!choices.contains(returnControl)){stopPulse();return}
+    void render('pulse',returnControl)
+   },1800);
+   if(typeof timer.unref==='function')timer.unref();
+  }
+ };
+ let timer;
+ const stopPulse=()=>{if(timer)clearInterval(timer);timer=null};
+ menu(title,'读取已有保洁岗位…');
+ const initial=button('返回城市兼职',()=>{inside=false;stopPulse();back()});choices.append(initial);
+ return render(null,initial);
+}
+
+export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false,findCleaner=()=>{},refreshCleanerWorld}){
  const el=id=>document.getElementById(id);
  let act=null,watch;
  function update(){
@@ -189,6 +248,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
      add(job.title+' · '+job.task+' · 已完成 '+(book.jobs?.[city*3+i]||0)+' 单','applyGig',i)
     }
    }
+   if(data.preview===true&&document.body.hasAttribute('data-cleaner-dayjob-memory-preview'))
+    choices.append(button('保洁员 · 门厅清理（隔离）',()=>cleanerDayjobMenu({
+     menu,choices,body,modal,button,back:()=>lifeMenu('job',back),findCleaner,refreshWorld:refreshCleanerWorld
+    })));
   }else{
    const firm=data.firms[me.firm],active=me.work&&!me.work.done&&firm&&me.role!==cleanerRole;
    const event=active&&eventAt(firm,me.role),counts=book.career;

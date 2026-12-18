@@ -3,6 +3,8 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import worker,{hash,processWorld} from './worker.mjs';
 import {openCleanerLobbyPreview} from '../../tools/cleaner-lobby-preview-controller.mjs';
+import {createManagedCleanerDayjob,cleanerDayjobPath} from '../../tools/managed-cleaner-dayjob.mjs';
+import {shiftMs} from '../../site/city2d-jobs.js';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
  const db=new DatabaseSync(path);
@@ -31,7 +33,18 @@ if(import.meta.main){
   const result=cleanerPreview.drive(message);
   if(result)process.send({type:'cleaner-lobby-preview-result',requestId:message.requestId,result});
  });
+ const managedCleaner=process.env.TRIAL_CLEANER_DAYJOB==='isolated';
+ if(managedCleaner&&(cleanerPreview||process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||process.env.CITY_NATIONAL!=='1'))
+  throw Error('Cleaner dayjob requires a separate managed national memory-only preview');
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
+ const clockStart=Date.now();
+ if(managedCleaner){
+  env.WORLD63_DUAL_PHASE='isolated-v1';
+  env.WORLD_CLOCK={fetch:()=>{const motionMs=Date.now()-clockStart;
+   return Response.json({worldMs:shiftMs*1000+Math.floor(motionMs*1.5),motionMs,paused:false,
+    rate:1.5,revision:1,protocol:'world63-dual-phase-v1'})}};
+ }
+ const cleanerDayjob=managedCleaner?createManagedCleanerDayjob(env,{database:process.env.TRIAL_DB,managed:true}):null;
  if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated'){
   env.SOCIETY_OFFICIAL_BACKPACK='isolated';
   for(const path of ['nutrition','practice-rounds'])env.db.exec(read('database/migrations/'+path+'.sql'));
@@ -45,22 +58,25 @@ if(import.meta.main){
   env.SOCIETY_WORLD_EVENTS='isolated';
   if(process.env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated')env.SOCIETY_WORLD_EVENT_ARCHIVE='auto-isolated';
  }
- setInterval(()=>processWorld(env).catch(console.error),30000);
+ if(!cleanerDayjob)setInterval(()=>processWorld(env).catch(console.error),30000);
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
+  const cleanerPath=url.pathname===cleanerDayjobPath;
+  if(cleanerPath&&!cleanerDayjob){res.writeHead(404);res.end();return}
+  if(cleanerPath||['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
    const origin=req.headers['sec-fetch-site']==='same-origin'&&/^https:\/\/[a-z0-9-]+\.preview\.chatgpt\.site$/.test(req.headers.origin)
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
-   const response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
-    body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
+   const request=new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
+    body:req.method==='POST'?Buffer.concat(chunks):undefined});
+   const response=cleanerPath?await cleanerDayjob.fetch(request):await worker.fetch(request,env);
    const headers=Object.fromEntries(response.headers);
-   if(cleanerPreview&&file==='api/world/society'&&req.method==='GET'&&response.ok){
+   if((cleanerPreview||cleanerDayjob)&&file==='api/world/society'&&req.method==='GET'&&response.ok){
     const state=await response.json();
-    if(state?.me)state.cleanerLobbyTrial=cleanerPreview.state();
+    if(state?.me)state.cleanerLobbyTrial=cleanerDayjob?(await cleanerDayjob.view(request))?.marker:cleanerPreview.state();
     delete headers['content-length'];
     res.writeHead(response.status,headers);res.end(JSON.stringify(state));return
    }
@@ -72,6 +88,7 @@ if(import.meta.main){
   if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token,id}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));
+   if(cleanerDayjob)await cleanerDayjob.initializeGuest(id);
    if(officialSkuFixture){
     const oid='official-sku-fixture-'+id;
     env.db.prepare('INSERT INTO orders(id,user_id,request_id,total,created_at) VALUES(?,?,?,?,?)')
@@ -85,7 +102,8 @@ if(import.meta.main){
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
    const nationalEntry=file==='open-world.html'&&process.env.CITY_NATIONAL==='1';
    const content=nationalEntry?data.replace('<html ','<html data-nation="63" '):data;
-   res.end(nationalEntry&&cleanerPreview?content.replace(/<body(?=[\s>])/,'<body data-cleaner-lobby-memory-preview'):content)
+   res.end(nationalEntry&&(cleanerPreview||cleanerDayjob)?content.replace(/<body(?=[\s>])/,
+    cleanerDayjob?'<body data-cleaner-lobby-memory-preview data-cleaner-dayjob-memory-preview':'<body data-cleaner-lobby-memory-preview'):content)
   }catch{res.writeHead(404);res.end()}
  }).listen(Number(process.env.PORT||3000),'127.0.0.1')
  if(process.env.TRIAL_DB===':memory:'){
