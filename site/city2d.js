@@ -800,7 +800,7 @@ function showClosedShopNotice(id){
   });
   const meta=document.createElement('small');
   meta.textContent='直线 '+destinationDistanceLabel(metresFor(other.distance))+
-   (other.price!=null?' · '+other.product+' '+other.price+' 元':'')+' · 余 '+other.stock+' 份';
+   (other.price!=null?' · '+other.product+' '+other.price+' 联邦币':'')+' · 余 '+other.stock+' 份';
   action.append(meta);choices.append(action);
  }
  modal.showModal();return true;
