@@ -2817,6 +2817,8 @@ canvas.onclick=e=>{
 addEventListener('keydown',e=>{
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
+  // The preview's native Escape has the same meaning as its Cancel button.
+  if(e.code==='Escape'&&tripApproval.open&&tripApproval.matches(':modal')&&tripApproval.contains(e.target))return;
   if(perspective&&['KeyQ','KeyC'].includes(e.code)){
    e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;
   }
