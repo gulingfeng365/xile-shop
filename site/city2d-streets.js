@@ -574,12 +574,21 @@ export function streetLightPoints(p,x,y,angle=0){
  const [dx,dy]=screenLift(angle,p.height-4.5);
  return {ground:[x,y],bulb:[x-dx+12*Math.cos(angle),y-dy-12*Math.sin(angle)]};
 }
-export function drawStreetLight(c,p,x,y,night){
+// A 65-step cached ramp keeps frame work to a lookup. Legacy callers retain
+// the day/night endpoints while official lamps follow the continuous light mix.
+const streetBulbRamp=Array.from({length:65},(_,i)=>{
+ const f=i/64,red=Math.round(232+23*f),green=Math.round(215+2*f),blue=Math.round(170-38*f);
+ return 'rgb('+red+','+green+','+blue+')';
+});
+streetBulbRamp[0]='#e8d7aa';streetBulbRamp[64]='#ffd984';
+export function drawStreetLight(c,p,x,y,nightMix){
  c.save();c.translate(x,y);stand(c);
  c.fillStyle='#283a37';c.fillRect(-3,-8,6,8);c.fillRect(-1.7,-p.height,3.4,p.height);
  c.beginPath();c.moveTo(-1,-p.height+8);c.quadraticCurveTo(1,-p.height,8,-p.height);
  c.lineTo(11,-p.height);c.lineWidth=3.4;c.strokeStyle='#283a37';c.stroke();
  c.fillStyle='#32443b';c.fillRect(4,-p.height-2,16,5);
- c.fillStyle=night?'#ffd984':'#e8d7aa';c.fillRect(5,-p.height+3,14,3);
+ const mix=Number.isFinite(nightMix)?nightMix:Number(nightMix===true);
+ const step=Math.round(Math.max(0,Math.min(1,mix))*64);
+ c.fillStyle=streetBulbRamp[step];c.fillRect(5,-p.height+3,14,3);
  c.restore();
 }
