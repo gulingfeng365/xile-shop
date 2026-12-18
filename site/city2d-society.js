@@ -39,6 +39,27 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+ // A normal held item has its own read evidence, not the administrator's lease.
+ // Changing this counter never grants equipment or schedules a request.
+ let ordinaryGearView=0,ordinaryGearReceipt=null;
+ function hideOrdinaryGearEvidence(){ordinaryGearView++;ordinaryGearReceipt=null}
+ if(world63OwnerPlay){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideOrdinaryGearEvidence()});
+  window.addEventListener('pagehide',hideOrdinaryGearEvidence);
+ }
+ function noteOrdinaryGearRead(result,view){
+  const scope=result?.visualReturnScope;
+  if(view===ordinaryGearView&&!document.hidden&&result?.me&&typeof result.paused==='boolean'&&
+     typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope))
+   ordinaryGearReceipt={view,scope}
+ }
+ function ordinaryGearConfirmed(held){
+  const me=data?.me;
+  if(!world63OwnerPlay||document.hidden||sessionRejected||!me||
+   ordinaryGearReceipt?.view!==ordinaryGearView||ordinaryGearReceipt.scope!==visualReturnScope)return false;
+  // A complete accepted role projection omits this field after a return.
+  return held==null?me.carried==null:Number.isSafeInteger(held.ticket)&&held===me.carried;
+ }
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -997,7 +1018,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   let admissionReceived=false;
-  const issuedGearEpoch=ownerLease.epoch();
+  const issuedGearEpoch=ownerLease.epoch(),issuedOrdinaryGearView=ordinaryGearView;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -1047,7 +1068,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
+   if(world63OwnerPlay&&!command){
+    officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null;
+    noteOrdinaryGearRead(result,issuedOrdinaryGearView)
+   }
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    clearTimeout(endTimer);
    cab.observe(data.me.tram);incident.observe(data);
@@ -1139,19 +1163,22 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
   }});
  if(world63OwnerPlay){
+  // Preserve the hand while reading the latest confirmed same-world snapshot.
+  // A borrower needn't also have a home lease or administrator equipment.
+  const needsBelongingsRead=()=>!!(data?.me?.lease||data?.me?.carried);
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
    if(document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true); // coalesced read; not a world pulse
+   if(needsBelongingsRead())void refreshOwnerEquipment(true); // coalesced GET; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
-   else if(ownerEquipSeen&&!data?.me?.lease)void refreshOwnerEquipment(true)
+   else if(ownerEquipSeen&&!needsBelongingsRead())void refreshOwnerEquipment(true)
   });
   window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true);
+   if(needsBelongingsRead())void refreshOwnerEquipment(true);
    if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
  }
@@ -1197,7 +1224,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,ordinaryGearConfirmed,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){

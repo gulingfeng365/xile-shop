@@ -83,7 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
- ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
+ ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{},ordinaryGearConfirmed=()=>false}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -276,7 +276,17 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let ownerGearBusy=false,wornProtection,ownerCollection;
+ let ownerGearBusy=false,wornProtection,ownerCollection,ordinaryHoldNote;
+ function stampOrdinaryHoldNote(){
+  if(!ordinaryHoldNote?.label.isConnected)return;
+  const {label,held}=ordinaryHoldNote;
+  const confirmed=ordinaryGearConfirmed(held);
+  const state=held?.packed?'已收纳':'手持';
+  const value=held
+   ?confirmed?state+' · 已确认':'上次记录：'+state+' · 本轮未确认'
+   :confirmed?'当前没有正式领用或拾获的装备。':'上次记录未显示领用装备，本轮未确认。';
+  if(label.textContent!==value)label.textContent=value;
+ }
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -291,6 +301,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!notebook.current())clearNotebook();
   }
   if(!official||!ownerGear||!dialog.open)return;
+  stampOrdinaryHoldNote();
   ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -351,7 +362,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
   list.hidden=true;
-  equipment.replaceChildren();
+  equipment.replaceChildren();ordinaryHoldNote=null;
   const canManage=localEnabled&&data?.paused===false;
   const q=data?.me?.carried;
   const mapAction=(host,label,action)=>useButton(host,label,action,!canManage);
@@ -369,7 +380,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(row)mapAction(row,'吃一整份',()=>runMapAction({type:'eat'}));
   }
   if(q&&Number.isSafeInteger(q.firm)&&q.firm>=0&&counters[q.firm%12]){
-   const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));
+   const row=make(equipment,'p',loanItemName(q)+' · ');
+   ordinaryHoldNote={label:make(row,'span',''),held:q};stampOrdinaryHoldNote();
    if(!q.tool)row.prepend(loanArt(q.firm%12));
    const action=make(equipment,'button',q.packed?'拿到手里':'收进背包');
    action.type='button';action.disabled=!canManage;
@@ -396,7 +408,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    }
    if(canManage&&!atCounter(q.firm))
     mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
-  }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
+  }else if(data?.me&&q==null){
+   ordinaryHoldNote={label:make(equipment,'p',''),held:null};stampOrdinaryHoldNote();
+  }else make(equipment,'p',data?.me?'本次无法确认正式领用记录。':'当前账号没有可读取的地图角色装备。');
   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
   if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
   if(canManage){
@@ -523,7 +537,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   function clearOfficial(){
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
-   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
+   mapItems.replaceChildren();equipment.replaceChildren();ordinaryHoldNote=null;publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
    ownerCollection.clear();wornProtection.clear();
   }
   dialog.addEventListener('close',()=>{
