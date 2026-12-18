@@ -36,7 +36,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 const dir=await mkdtemp(join(tmpdir(),'xlf-refresh-browser.'));
 const child=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
- '--disable-gpu','--single-process','--no-proxy-server','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
+ '--no-proxy-server','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
 let stderr='';
 child.stderr.on('data',x=>stderr=(stderr+x).slice(-5000));
 const until=async(fn,msg,ms=31000)=>{const stop=Date.now()+ms;while(Date.now()<stop){const v=await fn();if(v)return v;await sleep(75)}throw Error(msg)};
@@ -79,15 +79,46 @@ try{
  assert.equal(await evalIn("document.getElementById('places').hidden"),true);
  await tap('#trip');
  assert.equal(await evalIn("document.querySelector('#travel').open"),true);
- const shortcuts=await evalIn("({old:!!document.querySelector('#destinationShortcuts [data-shortcut=plot-ginkgo-124]'),station:document.querySelector('#destinationShortcuts [data-shortcut=bus] small')?.textContent})");
- assert.equal(shortcuts.old,true);assert.match(shortcuts.station,/直线 [1-9]\d* 米/);
- const modeState=()=>evalIn(`(()=>{const all=document.querySelector('#toggleAllTransitModes');
+ const shortcuts=await evalIn(`({
+   saved:document.querySelector('#destinationSaved [data-shortcut="plot-ginkgo-124"]')?.dataset.destination,
+   savedDistance:document.querySelector('#destinationSaved [data-shortcut="plot-ginkgo-124"] small')?.textContent,
+   nearby:[...document.querySelectorAll('#destinationShortcuts button[data-destination]')].map(b=>({
+    target:b.dataset.destination,distance:b.querySelector('small')?.textContent
+   })),
+   movedOutOfNearby:!document.querySelector('#destinationShortcuts [data-shortcut="plot-ginkgo-124"]'),
+   generic:!!document.querySelector('#destinationShortcuts [data-shortcut="bus"],#destinationShortcuts [data-destination="door:bus"]'),
+   stations:[...document.querySelectorAll('#destinationShortcuts [data-bus-side]')].map(b=>({
+    name:b.dataset.busSide,target:b.dataset.destination,distance:b.querySelector('small')?.textContent
+   }))
+  })`);
+ const positiveDistance=/^直线 (?:不足 1 米|[1-9]\d* 米|[1-9]\d*\.\d+ 公里)$/;
+ assert.equal(shortcuts.saved,'door:plot-ginkgo-124');
+ assert.match(shortcuts.savedDistance,positiveDistance);
+ assert.ok(shortcuts.nearby.length,'expected genuine nearby locations with measured distances');
+ assert.ok(shortcuts.nearby.some(({target})=>target.startsWith('door:')));
+ for(const {distance} of shortcuts.nearby)assert.ok(distance==='直线 当前位置'||positiveDistance.test(distance),distance);
+
+ assert.equal(shortcuts.movedOutOfNearby,true);
+ assert.equal(shortcuts.generic,false);
+ for(const {name,target,distance} of shortcuts.stations){
+  assert.ok(name);
+  assert.equal(target,'bus:'+name);
+  assert.match(distance,/^直线 [1-9]\d* 米$/);
+ }
+ const modeState=()=>evalIn(`(()=>{
+   const all=document.querySelector('#toggleAllTransitModes');
    const items=[...document.querySelectorAll('#publicModeFilters input[value]')];
-   return {pressed:all.getAttribute('aria-pressed'),active:items.filter(c=>!c.disabled&&c.checked).length,disabled:items.filter(c=>c.disabled&&c.checked).length}
-  })()`);
- assert.deepEqual(await modeState(),{pressed:'true',active:1,disabled:0});
- await tap('#toggleAllTransitModes');assert.deepEqual(await modeState(),{pressed:'false',active:0,disabled:0});
- await tap('#toggleAllTransitModes');assert.deepEqual(await modeState(),{pressed:'true',active:1,disabled:0});
+   return {pressed:all.getAttribute('aria-pressed'),available:items.filter(c=>!c.disabled).map(c=>c.value).sort(),
+    checked:items.filter(c=>!c.disabled&&c.checked).map(c=>c.value).sort(),
+    disabledChecked:items.filter(c=>c.disabled&&c.checked).length,
+    hasManualRail:items.some(c=>['高铁','普通铁路','普通火车'].includes(c.value))}
+ })()`);
+ const initialModes=await modeState();
+ assert.deepEqual(initialModes.available,['公交','地铁'].sort());
+ assert.deepEqual(initialModes,{...initialModes,pressed:'true',checked:initialModes.available,disabledChecked:0,hasManualRail:false});
+ await tap('#toggleAllTransitModes');
+ assert.deepEqual(await modeState(),{...initialModes,pressed:'false',checked:[]});
+ await tap('#toggleAllTransitModes');assert.deepEqual(await modeState(),initialModes);
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  assert.equal(await until(()=>evalIn("!document.querySelector('#travel').open"),'Escape did not return to map'),true);
@@ -98,19 +129,20 @@ try{
  assert.equal(await evalIn("document.querySelector('#findMapDestination').value"),'总统府');
  const result=await evalIn("document.querySelector('#destinationSearchResults button')?.dataset.destination");
  assert.equal(result,'door:road-965543380');
- const stage=()=>evalIn("({travel:travel.open,transport:transport.open,query:findMapDestination.value,mode:document.querySelector('#destinationModes input:checked').id})");
- const previous=await stage();
- await tap('#findTransitServices');
- assert.deepEqual(await stage(),{...previous,travel:false,transport:true});
- assert.ok(await evalIn("transport.querySelector('section').textContent.includes('银杏')"),'official service list did not open');
- await tap('#transport [aria-label="返回找地点"]');
- await until(async()=>JSON.stringify(await stage())===JSON.stringify(previous),'Touch back failed to restore finder');
- await tap('#findTransitServices');
- await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await until(async()=>JSON.stringify(await stage())===JSON.stringify(previous),'Escape failed to restore finder');
- const afterTicket=await getMap();
- assert.deepEqual([afterTicket.x,afterTicket.y],[home.x,home.y]);
+ const stage=()=>evalIn(`({finder:document.getElementById('travel').open,
+   transport:document.getElementById('transport').open,query:document.getElementById('findMapDestination').value,
+   destination:document.querySelector('#destinationSearchResults button')?.dataset.destination,
+   mode:document.querySelector('#destinationModes input[type="radio"][name="destinationMode"]:checked')?.id,
+   filtersHidden:document.getElementById('publicModeFilters').hidden})`);
+ assert.equal(await evalIn("document.getElementById('findTransitServices')===null"),true);
+ const publicStage={finder:true,transport:false,query:'总统府',destination:result,mode:'autoPublicTrip',filtersHidden:false};
+ assert.deepEqual(await stage(),publicStage);
+ await tap('#walkTrip');
+ assert.deepEqual(await stage(),{...publicStage,mode:'walkTrip',filtersHidden:true});
+ await tap('#autoPublicTrip');assert.deepEqual(await stage(),publicStage);
+ assert.deepEqual(await modeState(),initialModes);
+ const beforePreview=await getMap();
+ assert.deepEqual([beforePreview.x,beforePreview.y,beforePreview.passenger],[home.x,home.y,undefined]);
  await tap('#destinationSearchResults button');
  const available=await evalIn("({closed:!document.querySelector('#travel').open,confirm:document.querySelector('#autoTripApproval').open,text:document.querySelector('#autoTripApproval p').textContent,fallback:[...document.querySelectorAll('#autoTripApproval button')].some(b=>!b.hidden&&b.textContent==='改为步行')})");
  assert.ok(available.closed&&available.confirm,JSON.stringify({available,exceptions}));
