@@ -1,0 +1,24 @@
+{
+  "commit": "086509578c94e4dbcd221d3908649e26e6355e94",
+  "tree": "5a7a8c056668be11b950442812d2facb843070b0",
+  "baseW0": "5b9e6ccdd3d5336b221873f14a88352041e5226a",
+  "baseW0Raw": "250aff945d9a2f118068685f110e0f9a4897be6a54df590cf8fb996a5ac6d019",
+  "officialBaseRaw": "58d6f3481727ea8cf3fbaa8bc9852f09b616bf624e5845d9bd2cabaa3e213208",
+  "raw": "21765147f5164c6fa1f46de5ad1c61a94707566c34c2cddd1f48bf2641ca38df",
+  "gzip": "88bb0392e5a5216b3433457a43f1b97001851874c682936b05b7d78564508e58",
+  "routeAssets": [
+    134,
+    135
+  ],
+  "compressedAssetCount": 135,
+  "normalizedAssetSHA256": {
+    "city2d.js": "a3ff1a574bad95678a94253011e66c1f37c02765bf54aeff07f4eda115299858",
+    "city2d-art.js": "e2e547e7de8d7a7db5085143c55756e84d121ff2b65c9bd26abfc654f0c96f82",
+    "city2d-orbit.js": "b1600744b4c11fab69cff47bd6f4b68c48eb93a203467fa98217a607db76aca6",
+    "city2d-perspective.js": "6bb4dec61111312a733f45527ecc23d66b0fdff9f03d8cbb814f1e73128a01b2",
+    "city2d-roam.js": "f8528a8c2dcfd6461f88cdad8c613cd6a25e386f7d07114c42be94e19d889ef9",
+    "city2d-building-frontage.js": "390d345a91b6d240e9bafb860c688f59ece318db43704a485db3e80eb40e8de6"
+  },
+  "allNonAssetBytesUnchanged": true,
+  "rollbackExactlyW0": true
+}
