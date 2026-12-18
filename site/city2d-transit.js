@@ -337,7 +337,7 @@ export function railJourneyHud(world){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,isolatedG102Follow,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -354,6 +354,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  }
  let bearing=0,flightHud;
  const world=document.getElementById('game').parentElement;
+ const devFollow=world.ownerDocument?.location?.hostname==='127.0.0.1'&&
+  world.ownerDocument.location.protocol==='http:'&&isolatedG102Follow?.scope==='isolated-g102-follow-v1'?isolatedG102Follow:null;
  const railHud=railJourneyHud(world),hud=railHud.element;
  const game=document.getElementById('game');
  const dock=document.getElementById('routeCard');
@@ -774,9 +776,15 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     car.textContent=(index===consist.cars-1?'车尾':index?'车厢':'车头')+' · '+(index+1)+'/'+consist.cars;
     tail.textContent=index===consist.cars-1?'看车头':'看车尾'
    }
-   const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));
-   const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));
-   focusCar(0);
+   const followFrame=()=>({leg,me:verified?.me,motion:clock()});
+   const follow=index=>{
+    focusCar(index);
+    if(devFollow&&isG102CabinLeg(leg))devFollow.remember(followFrame(),index)
+   };
+   const car=btn(panel,'',()=>cameraControl.follow(()=>follow((route.focus+1)%consist.cars)));
+   const tail=btn(panel,'',()=>cameraControl.follow(()=>follow(route.focus===consist.cars-1?0:consist.cars-1)));
+   const remembered=resumed&&devFollow&&isG102CabinLeg(leg)?devFollow.restore(followFrame()):null;
+   focusCar(Number.isSafeInteger(remembered)&&remembered>=0&&remembered<consist.cars?remembered:0);
    const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
    view.dataset.railCameraToggle='';
    // The primary switch must not sit below three rows in a short phone tray.
