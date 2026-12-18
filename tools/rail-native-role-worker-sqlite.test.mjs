@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
 
 const source=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const onlyJS=s=>s.replace(/^import .*;\n/mg,'').replace(/^export /mg,'');
@@ -39,16 +41,31 @@ ${actLine}
      const binding=freshOfficialRailJourneyBinding({formal:true,role,previous:previousRailJourney,action:command,worldScope});
      if(binding)Object.assign(role.railJourney,binding)
     }`);
-const compiled={...life,...scope,...guard,...boundary,...storage,RuleError:class RuleError extends Error{},advance:()=>false,
- readClock:env=>env.clock,trafficClockProjection:c=>c,view:(s,user)=>({me:s.people[user],associations:{groups:[]}}),
+const clockProtocol=fields('development/society/world-clock-contract.mjs','admittedWorldClock,trafficClockProjection',{readWorldCalendar:()=>null});
+const workerClock=new Function('admittedWorldClock',onlyJS(worker.slice(worker.indexOf('const reply='),worker.indexOf(start)))+
+ '\nreturn {hash,reply,readClock,sample}')(clockProtocol.admittedWorldClock);
+const compiled={...life,...scope,...guard,...boundary,...storage,...clockProtocol,...workerClock,RuleError:class RuleError extends Error{},advance:()=>false,
+ view:(s,user)=>({me:s.people[user],associations:{groups:[]}}),
  // The unrelated full society scheduler is not involved; railAction is the original implementation.
- act:(s,user,a,payout,spot,peers,lifeRule,clock,receipt)=>railAction(s,s.people[user],a,(ok,msg)=>{if(!ok)throw Error(msg)},spot,clock,receipt)[0]};
+ act:(s,user,a,payout,spot,peers,lifeRule,clock,receipt)=>railAction(s,s.people[user],a,(ok,msg)=>{if(!ok)throw new compiled.RuleError(msg)},spot,clock,receipt)[0]};
 const processWorld=new Function(...Object.keys(compiled),body+'\nreturn processWorld')(...Object.values(compiled));
+const inner=new Function('processWorld','hash','sample','reply','RuleError','existingWorld63','return ({'+worker.slice(worker.indexOf(end)+end.length).trim()+')')
+ (processWorld,workerClock.hash,workerClock.sample,workerClock.reply,compiled.RuleError,boundary.existingWorld63);
+const auth=source('development/society/world63-auth-entry.mjs');
+const authPreamble=auth.slice(auth.indexOf('export const ownerAk47DisplayPath='),auth.indexOf('async function readAdmission'));
+const {authorizeWorld63,ownerAk47DisplayPath}=new Function('national','hash',onlyJS(authPreamble)+'\nreturn {authorizeWorld63,ownerAk47DisplayPath}')(true,workerClock.hash);
+const {readAuthority}=fields('development/society/authority-read.mjs','readAuthority',{readClock:workerClock.readClock});
+const {world63OwnerEntry}=fields('development/society/world63-owner-entry.mjs','world63OwnerEntry',{
+ worker:inner,authorizeWorld63,ownerAk47DisplayPath,readAuthority,...storage,...boundary,
+ ownerAk47Display:()=>()=>{throw Error('unexpected display')},
+ world63AuthEntry:()=>({fetch:()=>{throw Error('GET not part of post test')}})
+});
+const officialEntry=world63OwnerEntry({});
 
 const legacy={id:'old-ride',line:'G101',from:'云埠东站',to:'喜乐西站',generation:4,motionProtocol:rail.railMotionProtocol,departMotion:500,arriveMotion:40500};
 function fixture({previous,withCid=true,abort=false,badGate=false}={}){
  const db=new DatabaseSync(':memory:');
- db.exec('CREATE TABLE users(id PRIMARY KEY,balance INTEGER NOT NULL)');
+ db.exec('CREATE TABLE users(id PRIMARY KEY,balance INTEGER NOT NULL); CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires_at TEXT NOT NULL)');
  db.exec(source('database/migrations/youdan-bank.sql'));
  db.exec(source('database/migrations/city2d-society.sql'));
  const stmt=(sql,...args)=>db.prepare(sql).run(...args);
@@ -65,10 +82,16 @@ function fixture({previous,withCid=true,abort=false,badGate=false}={}){
  const adapter={prepare(sql){const bind=(...args)=>{const s=db.prepare(sql);return {
   first:async()=>s.get(...args)??null,all:async()=>({results:s.all(...args)}),run:()=>s.run(...args)
  }};return {bind,...bind()}} ,async batch(items){db.exec('BEGIN');try{for(const i of items)i.run();if(abort)throw Error('synthetic batch abort');db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};
- const clock={protocol:rail.railMotionProtocol,paused:false,motionMs:1000,worldMs:4001,rate:1.5};
- const env={XILE_DB:adapter,SOCIETY:'enabled',[boundary.existingWorld63]:true,clock};
+ const clock={protocol:rail.railMotionProtocol,paused:false,motionMs:1000,worldMs:4001,rate:1.5,revision:1};
+ const env={XILE_DB:adapter,SOCIETY:'enabled',[boundary.existingWorld63]:true,
+  WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',
+  WORLD_CLOCK:{fetch:async request=>{
+   assert.equal(new URL(request.url).pathname,'/api/world/clock');
+   return Response.json(clock)
+  }}};
+ const register=async(token,user,expires)=>stmt('INSERT INTO sessions VALUES(?,?,?)',await workerClock.hash(token),user,expires);
  const cmd={type:'railLife',op:'board',request:'synthetic-board',line:'G101',from:'喜乐西站',to:'云埠东站',cid:'not-authority',worldScope:'b'.repeat(64)};
- return {call:()=>processWorld(env,'qa-rail',cmd),
+ return {call:()=>processWorld(env,'qa-rail',cmd),cmd,env,register,
   stored:()=>JSON.parse(db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id='qa-rail'").get().body),
   receipts:()=>db.prepare("SELECT request_id,delta FROM society_receipts WHERE actor='qa-rail'").all(),
   stamp:()=>db.prepare('SELECT version FROM society_world').get().version,
@@ -101,4 +124,47 @@ test('failed existing transaction rolls back both binding and receipt',async()=>
  const f=fixture({abort:true}),before=f.stored();
  await assert.rejects(f.call(),/synthetic batch abort/);
  assert.deepEqual(f.stored(),before);assert.equal(f.stamp(),2);assert.equal(f.receipts().length,0);assert.deepEqual(f.balances(),[173,800])
+});
+
+test('loopback HTTP to the actual official POST entry: active session and natural gate bind the new rail ride once',async()=>{
+ const f=fixture();
+ const token='synthetic-session-only',expired='synthetic-expired-only';
+ const relative=(offset)=>new Date(Date.now()+offset).toISOString();
+ await f.register(token,'qa-rail',relative(60000));
+ await f.register(expired,'qa-rail',relative(-60000));
+ const server=createServer(async(req,res)=>{
+  try{
+   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+   const url='http://127.0.0.1:'+server.address().port+req.url;
+   const request=new Request(url,{method:req.method,headers:req.headers,body:Buffer.concat(chunks)});
+   const reply=await officialEntry.fetch(request,f.env);
+   res.writeHead(reply.status,Object.fromEntries(reply.headers));
+   res.end(Buffer.from(await reply.arrayBuffer()))
+  }catch(e){res.statusCode=599;res.end(String(e))}
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const origin='http://127.0.0.1:'+server.address().port,path='/api/world/world63/society';
+ const post=(cookie,overrides={},action=f.cmd)=>fetch(origin+path,{method:'POST',headers:{
+  'content-type':'application/json','origin':origin,'x-xile-map-mode':'national-63',
+  ...(cookie?{cookie:'__Host-xile_session='+cookie}:{}),...overrides
+ },body:JSON.stringify(action)});
+ try{
+  assert.equal((await post(null)).status,401);
+  assert.equal((await post(expired)).status,401);
+  assert.equal((await post(token,{origin:'http://different.invalid'})).status,403);
+  assert.equal((await post(token,{'x-xile-map-mode':'not-national'})).status,403);
+  assert.equal(f.stamp(),2);assert.equal(f.receipts().length,0);
+  const response=await post(token),data=await response.json();
+  assert.equal(response.status,200,JSON.stringify(data));
+  assert.equal(data.me.railJourney.cid,'synthetic-role-4');
+  assert.equal(data.me.railJourney.worldScope,await f.expected());
+  assert.deepEqual(data.me.railJourney,f.stored().railJourney);
+  assert.deepEqual(f.balances(),[173,800]);
+  assert.deepEqual(f.receipts().map(r=>[r.request_id,r.delta]),[['synthetic-board',0]]);
+  assert.equal((await (await post(token)).json()).replay,true);assert.equal(f.stamp(),3);
+  assert.equal((await post(token,{}, {type:'railLife',op:'purchase',request:'synthetic-purchase'})).status,409);
+  assert.equal(f.stamp(),3);assert.deepEqual(f.balances(),[173,800]);
+ } finally {
+  server.closeAllConnections();await new Promise(resolve=>server.close(resolve))
+ }
 });
