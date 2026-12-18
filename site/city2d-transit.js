@@ -283,12 +283,21 @@ export function tramPlatformAnchor(station,tile){
  const id='tram-'+tile.key,point=tile.stops?.[id];
  return Number.isFinite(point?.[0])&&Number.isFinite(point?.[1])?{x:point[0],y:point[1],id}:null
 }
+// The surveyed station has only a north boarding point. Its physical
+// eastbound right-side entrance would be on the other side of the railway.
+// Restrict this known mismatch; do not infer platforms for other stops.
+export function xinglinEastboundPlatformMissing(leg){
+ const line=leg?.line;
+ if(line?.mode!=='有轨电车'||line.name!=='杏林 T1'||leg.from!=='杏林书院')return false;
+ const at=line.path?.indexOf(leg.from)??-1,next=line.path?.indexOf(leg.to)??-1;
+ return at>=0&&next>at
+}
 export function tramLegsHavePlatforms(legs,lookup){
  return legs.every(leg=>leg.line.mode!=='有轨电车'||lookup(leg.from)&&lookup(leg.to))
 }
 export function canBoardTransitLeg(leg,origin,atPlatform,enforced=true){
  if(!enforced)return true;
- return !!(leg&&origin&&origin.name===leg.from&&transitPlatformKind(leg.line?.mode)&&atPlatform(origin,leg.line.mode));
+ return !!(leg&&origin&&origin.name===leg.from&&!xinglinEastboundPlatformMissing(leg)&&transitPlatformKind(leg.line?.mode)&&atPlatform(origin,leg.line.mode));
 }
 export function transfersAtArrival(current,next){
  return !!next&&(next.from!==current.to||next.line!==current.line);
@@ -538,6 +547,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }
   }
   const departureLegs=presented?.gated.length?presented.gated:legList;
+  if(enforcePlatforms&&xinglinEastboundPlatformMissing(departureLegs[0])){
+   note('杏林书院东向尚未接通实际上车站台，不能从本站北侧上车。');return
+  }
   if(enforcePlatforms&&departureLegs[0]?.line.mode==='有轨电车'&&!tramLegsHavePlatforms(departureLegs,tramPlatform??(()=>false))){
    note('这段电车线路尚未接通实际站台，不能乘车。');return
   }
