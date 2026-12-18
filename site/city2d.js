@@ -3543,7 +3543,7 @@ function setWaypoint(next){
   $('bearing').title='';
   $('bearing').hidden=!next||!!indoor();
   $('bearing').toggleAttribute('data-walking',!!(next?.walking||next?.transit||next?.pickup));
-  if(next&&!indoor())compass()
+  if(next&&!indoor())return compass()
 }
 $('bearing').onclick=()=>{
  const focused=document.activeElement===$('bearing');
@@ -3560,7 +3560,7 @@ function compass(){
      tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
     if(!waypoint.depotKey)setWaypoint(null);
     else $('bearingCopy').textContent='已到营运车辆车门 · 点上车';
-    return
+    return true
   }
   if(Math.hypot(dx,dy)<=22&&!waypoint.transit&&!waypoint.pickup){
     tell('已到 '+waypoint.name+'。');
@@ -3967,9 +3967,10 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
- setWaypoint({...point,name,pickup:true,depotKey});
+ const atDoor=setWaypoint({...point,name,pickup:true,depotKey});
  const vehicleLabel=depotKey?'上车':'开车';
- tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
+ if(!atDoor)tell(name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。');
+ return true
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
  if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
