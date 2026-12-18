@@ -31,7 +31,7 @@ const fixture=new Function('painted','haveTypedPort',`
   tradeSnapshot:()=>null,streetSession401Revision:haveTypedPort?()=>streetSession401:undefined};
  ${memGate}
  ${pause}
- function get(status){
+ function get(status,command){
   const res={status};
   ${read401}
   if(status===401)scope=null;
@@ -55,12 +55,12 @@ test('a confirmed 401 withdraws an already painted street and never reuses its w
  assert.ok(s.attrs.some(([key])=>key==='data-world63-map-loading'));
  f.reauth();f.useAtoB();f.frame(3);s=f.read();
  assert.equal(s.draw,1);assert.deepEqual(s.path,[]);assert.equal(s.clear,1);
- const fast=fixture(true,true);fast.frame(1);fast.foreground(401);fast.reauth();fast.frame(2);
+ const fast=fixture(true,true);fast.frame(1);fast.get(401);fast.reauth();fast.frame(2);
  assert.equal(fast.read().draw,1);assert.deepEqual(fast.read().path,[]);
 });
 test('a network miss and the separately denied 403 do not become a 401; same player can still choose B',()=>{
  const f=fixture(true,true);f.frame(1);f.networkMiss();f.frame(2);
- f.foreground(403);f.frame(3);f.reauth();f.useAtoB();f.frame(4);
+ f.foreground(403);f.foreground(401);f.get(401,{type:'pulse'});f.frame(3);f.reauth();f.useAtoB();f.frame(4);
  const s=f.read();assert.deepEqual(s.path,['B']);assert.equal(s.draw,4);assert.equal(s.clear,0);assert.equal(s.streetSession401,0);
 });
 test('a first unpainted login and a mixed old provider do not get a false app lock',()=>{
