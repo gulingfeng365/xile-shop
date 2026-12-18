@@ -136,7 +136,7 @@ const adapter=createHanduFinderLoopbackController({enabled:true,send,readAllowed
  nextRequestId:()=>'fixture-req-'+(++seqClient)});
 assert.equal((await makeHanduFinderLoopbackWorker().fetch(new Request(handuLoopbackURL))).status,404);
 assert.equal((await worker.fetch(new Request(handuLoopbackURL.replace('127.0.0.1','localhost')))).status,404);
-assert.equal((await worker.fetch(new Request(handuLoopbackURL))).status,405);
+assert.equal((await worker.fetch(new Request(handuLoopbackURL,{method:'PUT'}))).status,405);
 assert.equal(engineReads,0);
 clock(waitClock);
 const preview=adapter.preview(entry,inspected);

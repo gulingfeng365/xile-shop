@@ -21,31 +21,38 @@ export function makeHanduBusFinderPilot({enabled=false,owner,transact,readCommit
   nativeWalkable,walkAccess,walkEgress}={}){
  if(enabled!==true||!owner||[transact,readCommittedFrame,nativeWalkable,walkAccess,walkEgress].some(f=>typeof f!=='function'))
   return ()=>reply('disabled');
- return function handle(auth,request){
+ // The embedding app resolves current auth and motion inside this txn. No
+ // public presence or client-reported identity is accepted.
+ const trusted=(tx,auth)=>{
+   const f=readCommittedFrame(tx,auth),a=f?.actor;
+   if(f?.owner!==owner||f.source!=='authoritative-world63-motion'||!name(a?.uid)||!name(a.cid)||
+      !nat(a.generation)||a.generation===0||!name(a.worldEpoch)||!name(a.topologyVersion)||a.restricted!==false||
+      typeof f.seatSessionBinding!=='string'||!/^[a-f0-9]{64}$/.test(f.seatSessionBinding))
+    return {failed:reply('identity-unavailable')};
+   const scope=JSON.stringify([a.uid,a.cid,a.generation,a.worldEpoch,a.topologyVersion,f.seatSessionBinding]);
+   const clock=readPublicClock(f.clock);
+   if(!clock||clock.paused||!nat(f.controlRevision)||!nat(f.frameRevision)||
+     !nat(f.blockerRevision)||!nat(f.clockRevision)||f.clockRevision!==clock.revision||
+     f.motionMs!==clock.phase||f.worldMs!==clock.worldMs||f.blockersKnown!==true||!Array.isArray(f.bodies))
+    return {failed:reply('wait-for-authority')};
+   return {f,a,scope,snapshot:{frameRevision:f.frameRevision,controlRevision:f.controlRevision,
+    blockerRevision:f.blockerRevision,clockRevision:f.clockRevision,motionMs:f.motionMs,worldMs:f.worldMs}};
+ };
+ const nonStale=(f,s)=>!!s&&['frameRevision','controlRevision','blockerRevision','clockRevision','motionMs','worldMs']
+  .every(k=>f[k]>=s[k]);
+ function handle(auth,request){
   if(!request||!modes.has(request.action)||typeof request.requestId!=='string'||!keyRE.test(request.requestId)||
      Object.keys(request).some(k=>!['action','requestId','destinationId'].includes(k))||
      (request.action==='begin'?request.destinationId!==handuDestination:Object.hasOwn(request,'destinationId')))
    return reply('invalid-request');
   const action=request.action,requestId=request.requestId;
   return transact(tx=>{
-   // The embedding app owns authorization and resolves the current principal
-   // and motion control within this transaction. No public presence fallback.
-   const f=readCommittedFrame(tx,auth),a=f?.actor;
-   if(f?.owner!==owner||f.source!=='authoritative-world63-motion'||!name(a?.uid)||!name(a.cid)||
-      !nat(a.generation)||a.generation===0||!name(a.worldEpoch)||!name(a.topologyVersion)||a.restricted!==false||
-      typeof f.seatSessionBinding!=='string'||!/^[a-f0-9]{64}$/.test(f.seatSessionBinding))
-    return reply('identity-unavailable');
-   const scope=JSON.stringify([a.uid,a.cid,a.generation,a.worldEpoch,a.topologyVersion,f.seatSessionBinding]);
-   const committedClock=readPublicClock(f.clock);
-   if(!committedClock||committedClock.paused||!nat(f.controlRevision)||!nat(f.frameRevision)||
-     !nat(f.blockerRevision)||!nat(f.clockRevision)||f.clockRevision!==committedClock.revision||
-     f.motionMs!==committedClock.phase||f.worldMs!==committedClock.worldMs||f.blockersKnown!==true||!Array.isArray(f.bodies))
-    return reply('wait-for-authority');
+   const c=trusted(tx,auth);
+   if(c.failed)return c.failed;
+   const {f,a,scope,snapshot}=c;
    const trip=tx.getTrip(scope),saved=tx.getReplay(scope,requestId);
    if(saved)return saved.action===action
     ?reply('already-applied',{action,current:trip?.state??null,replayed:true}):reply('request-conflict');
-   const snapshot={frameRevision:f.frameRevision,controlRevision:f.controlRevision,blockerRevision:f.blockerRevision,
-    clockRevision:f.clockRevision,motionMs:f.motionMs,worldMs:f.worldMs};
    const walking=f.locomotion==='street-foot'&&f.room==='street'&&pt(f.foot);
    const liveFoot=(x,y)=>nativeWalkable(x,y,f);
    const certifiedDoor=(bus,stop)=>bus?.route===handuRoute&&bus.vehicleId===handuVehicle&&bus.stopped===true&&
@@ -54,7 +61,7 @@ export function makeHanduBusFinderPilot({enabled=false,owner,transact,readCommit
     bus.blockerRevision===snapshot.blockerRevision&&nat(bus.cycle)&&same(streetBusStandingPoint(bus),stop)&&
     visibleStreetBusBoarding(bus,bus,stop.x,stop.y,{walkable:liveFoot,bodies:f.bodies});
    const save=(record,result)=>{
-    tx.putTrip(scope,record);
+    tx.putTrip(scope,{...record,lastAck:{action,requestId}});
     tx.putReplay(scope,requestId,{action,result});
     return result;
    };
@@ -67,9 +74,7 @@ export function makeHanduBusFinderPilot({enabled=false,owner,transact,readCommit
     return save({state:'approach',snapshot},
      reply('walk-to-approved-stop',{stop:handuFrom,walkTo:{...stopA}}));
    }
-   if(!trip||f.frameRevision<trip.snapshot.frameRevision||f.controlRevision<trip.snapshot.controlRevision||
-      f.blockerRevision<trip.snapshot.blockerRevision||f.clockRevision<trip.snapshot.clockRevision||
-      f.motionMs<trip.snapshot.motionMs||f.worldMs<trip.snapshot.worldMs)return reply('trip-unavailable');
+   if(!trip||!nonStale(f,trip.snapshot))return reply('trip-unavailable');
    if(action==='wait'){
     if(trip.state!=='approach'||!walking||gap(f.foot,stopA)>=29||!liveFoot(f.foot.x,f.foot.y))
      return reply('not-at-approved-stop');
@@ -107,4 +112,28 @@ export function makeHanduBusFinderPilot({enabled=false,owner,transact,readCommit
     {destination:{...goal},origin:{...trip.land},walkingPoints:proof.points.map(p=>p.slice()),metres:proof.distance/24}));
   });
  };
+ // Reads only the last transition recorded atomically with this exact current
+ // trip. It never accepts a public actor, position, vehicle or receipt query.
+ handle.readCurrent=function(auth){
+  return transact(tx=>{
+   const c=trusted(tx,auth);
+   if(c.failed)return c.failed;
+   const {f,scope}=c,trip=tx.getTrip(scope);
+   if(!trip?.lastAck||!nonStale(f,trip.snapshot))return reply('no-current-trip');
+   const expected={
+    approach:['begin','walk-to-approved-stop'],waiting:['wait','waiting'],
+    riding:['board','riding'],alighted:['alight','alighted'],finished:['continue','continue-on-foot']
+   }[trip.state];
+   if(!expected||trip.lastAck.action!==expected[0])return reply('no-current-trip');
+   const rec=tx.getReplay(scope,trip.lastAck.requestId);
+   if(!rec||rec.action!==expected[0]||rec.result?.state!==expected[1])return reply('no-current-trip');
+   if(trip.state==='riding'&&(f.locomotion!=='bus-seat'||f.seatId!==trip.seat?.id)||
+      ['approach','waiting','alighted','finished'].includes(trip.state)&&(f.locomotion!=='street-foot'||f.room!=='street')||
+      ['alighted','finished'].includes(trip.state)&&f.exitSeatId!==trip.seat?.id)
+    return reply('no-current-trip');
+   return reply('current-trip',{route:handuRoute,phase:trip.state,
+    ack:{action:trip.lastAck.action,requestId:trip.lastAck.requestId}});
+  });
+ };
+ return handle;
 }
