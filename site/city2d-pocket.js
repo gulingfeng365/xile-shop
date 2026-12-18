@@ -83,7 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
- ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
+ photoViewScope=()=>null,ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -238,6 +238,28 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   closeForm.before(header);header.append(heading,closeForm);
  }
  const list=dialog.querySelector('section'),snap=byId('photo');
+ const photoImage=snap?.querySelector('img'),photoLink=snap?.querySelector('a');
+ const knownPhotoScope=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value);
+ let photoScope=null;
+ function forgetPhotoPreview(){
+  photoScope=null;
+  photoImage?.removeAttribute('src');photoLink?.removeAttribute('href')
+ }
+ // A local capture belongs to the verified role at shutter time, not the
+ // next role to load in the same tab. Neither scene changes nor a missing
+ // network reply prove a role change.
+ function syncPhotoScope(){
+  if(!official||photoScope===null)return false;
+  const {scope,rejected}=photoViewScope()??{};
+  if(rejected!==true&&(!knownPhotoScope(scope)||scope===photoScope))return false;
+  forgetPhotoPreview();
+  if(snap.open)snap.close();
+  return true
+ }
+ if(official){
+  snap?.addEventListener?.('close',()=>{if(!snap.open)forgetPhotoPreview()});
+  photoLink?.addEventListener?.('click',event=>{if(syncPhotoScope())event.preventDefault()});
+ }
  const notebookKey='owned-notebook';
  const notebookEligible=()=>{
   const person=state()?.me;
@@ -600,8 +622,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key==='camera'){
+   if(!photoImage||!photoLink)return;
+   const view=official?photoViewScope():null;
+   if(official&&(!knownPhotoScope(view?.scope)||view.rejected===true||view.presented!==true)){
+    tell('当前角色画面还没核对好，暂不能拍照。');return
+   }
    const image=canvas.toDataURL('image/png');
-   snap.querySelector('img').src=image;snap.querySelector('a').href=image;
+   photoScope=view?.scope??null;photoImage.src=image;photoLink.href=image;
    clear();snap.showModal();return
   }
   if(key==='umbrella'||key==='kite'){set('');return}
@@ -728,7 +755,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
+ return {paint,release,syncPhotoScope,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){

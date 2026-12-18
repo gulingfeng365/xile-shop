@@ -2919,6 +2919,7 @@ function revealStreetView(){
 }
 function frame(t){
  world63Phone?.();
+ gear?.syncPhotoScope?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();
  // The authenticated position must be resolved before the same frame paints
@@ -6136,6 +6137,11 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
+ photoViewScope:()=>{
+  const scope=society?.visualReturnScope();
+  return {scope,rejected:society?.sessionRejected()===true,
+   presented:mapEntryPainted&&visualScope===scope&&!document.hidden&&!document.body.hasAttribute('data-world63-map-loading')};
+ },
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());
@@ -6371,6 +6377,7 @@ society=connect((target,navigate,source)=>{
   world.syncFronts(companyList);applyMeetings();
   openTransit({name,i,j,door:id},'shuttle')
 },()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
+  gear?.syncPhotoScope?.();
   development=records||{};
   if(registeredParked&&registeredTitle(registeredParked.model)?.key!==registeredParked.key){
    if(car&&drivingRegistered)setCar(false,0,true,true);
