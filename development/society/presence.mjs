@@ -28,6 +28,13 @@ export function localRoutines(notes,room,x,y,now){
  }));
 }
 const styles=new Set(['tram',...fleet.map(v=>v[4])]);
+const presenceMaxAgeMs=7000;
+function vehiclePaintAge(vehicle,style,seen,stamp){
+ // Return only relative age for the presentation estimate; never a server timestamp.
+ if(vehicle!==1||style==='tram'||!Number.isSafeInteger(seen)||!Number.isSafeInteger(stamp))return null;
+ const age=stamp-seen;
+ return age>=0&&age<presenceMaxAgeMs?age:null;
+}
 // Positions are ephemeral visual hints, never authority for money or roles.
 export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
  if(a.leave===true){
@@ -95,7 +102,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   });
   ticket=await recordCrossing({...crossing,plate:row.alias,nearby})
  }
- const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,o.detail,
+ const {results}=await db.prepare(`SELECT p.alias,p.x,p.y,p.vehicle,p.seen AS paintSeen,o.detail,
   json_extract(e.body,'$.leisure.active') AS leisure,
   json_extract(e.body,'$.carried') AS carried,
   json_extract(e.body,'$.armory') AS armory,
@@ -105,7 +112,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
   LEFT JOIN society_outfits o ON o.actor=p.actor
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
   WHERE room=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ? AND seen>? AND p.actor<>?
-  ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-7000,user).all();
+  ORDER BY seen DESC LIMIT 64`).bind(room,x-1600,x+1600,y-1200,y+1200,stamp-presenceMaxAgeMs,user).all();
  const head=await db.prepare("SELECT json_extract(body,'$.trafficOrders') AS orders,json_extract(body,'$.armorySignals') AS signals,json_extract(body,'$.legalEvents') AS events,json_extract(body,'$.courtCalls') AS calls,json_extract(body,'$.routines') AS routines FROM society_world").first();
  const signals=JSON.parse(head?.signals||'[]').filter(e=>e.room===room&&worldMs-e.at<300000&&Math.hypot(x-e.x,y-e.y)<1200);
  const legalEvents=publicCases({now:worldMs,legalEvents:JSON.parse(head?.events||'[]')},{room,x,y,alias:row.alias});
@@ -113,9 +120,11 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const social=JSON.parse(own?.social||'{}');
  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
  const trafficOrders=JSON.parse(head?.orders||'[]').filter(o=>o.until>worldMs).map(({actor,...o})=>o);
- return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
-  const {onlineSince,drive,...appearance}=JSON.parse(detail||'{}');
+ return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,paintSeen,...p})=>{
+  const {onlineSince,drive,vehiclePaintAgeMs:priorPaintAge,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
+  const paintAge=vehiclePaintAge(p.vehicle,appearance.style,paintSeen,stamp);
+  if(paintAge!==null)item.vehiclePaintAgeMs=paintAge;
   if(leisure&&!p.vehicle){
    const session=JSON.parse(leisure);
    const index=activeHobby(session,{...p,room},worldMs);

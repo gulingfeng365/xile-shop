@@ -2193,6 +2193,9 @@ function draw(t){
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
+  if(world63OwnerPlay&&!indoor())for(const p of online.heldVehiclePaint()){
+   actors.push({x:p.x,y:p.y,range:145,draw:()=>motor(ctx,p.x,p.y,p.angle||0,colors[p.paint]||'#bc6241',false,p.style,{livery:p.livery,time:t})});
+  }
   for(const [i,p] of players.entries()){
     if(streetScene(p.encounter,society.sceneTime()))continue;
     const tram=p.style==='tram';
@@ -6370,7 +6373,10 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }
-},sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
+},sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample),world63OwnerPlay?sample=>{
+ const scope=!society?.sessionRejected()&&society?.visualReturnScope();
+ return scope?{scope,area:column(sample.x)+':'+row(sample.y)}:null;
+}:null);
 society=connect((target,navigate,source)=>{
   const {i,j,id,name,field}=target??{};
   if(field===outdoorFarmTrial.id){walkToOutdoorFarm();return}
