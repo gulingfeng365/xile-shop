@@ -2257,7 +2257,7 @@ function draw(t){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
    const plate=localRegisteredPlate(key);
-   actors.push({x:spot.x,y:spot.y,draw:()=>motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model),plate})});
+   actors.push({x:spot.x,y:spot.y,draw:()=>motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model),plate,...(world63OwnerPlay?{beam:'off'}:{})})});
   }
 
   let pedestrianPainted=false,occluded=false;
