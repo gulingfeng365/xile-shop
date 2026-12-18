@@ -6082,9 +6082,9 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
- // A new eye view must show at least one frame before it can be photographed.
- photoCanvas:()=>world63OwnerPlay&&perspective&&!eye.hidden
-  ?Number(eye.dataset.paint)>0?eye:null
+ // Never fall back to the hidden map during a first-person transition.
+ photoCanvas:()=>perspective||!eye.hidden
+  ?(perspective&&!eye.hidden&&Number(eye.dataset.paint)>0?eye:null)
   :canvas,
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
