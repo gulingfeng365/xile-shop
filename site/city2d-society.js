@@ -363,7 +363,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       const ref=[city,model,type,price].join('/');
       if(offer===ref){
        el(row,'p',towns[city]+' · '+name+' · '+label+'，扣款后存款 '+yuan(funds-price));
-       action(row,'确认支付 '+yuan(price),type,{model,price,city},funds<price||!!data.account?.frozen);
+        const dealer=data.firms?.[city*12+8];
+        const closed=type==='rentCar'&&(dealer?.open===false||Number.isSafeInteger(dealer?.sealed)&&dealer.sealed>0);
+        if(closed)el(row,'p','车行暂停营业，此报价不能确认。');
+        action(row,'确认支付 '+yuan(price),type,{model,price,city},closed||funds<price||!!data.account?.frozen);
        button(row,'取消',()=>{offer=null;render()})
       }else button(row,label+' '+yuan(price),()=>{offer=ref;render();body.querySelector('[data-listing="'+model+'"]').scrollIntoView({block:'nearest'})},data.paused||funds<price||!!data.account?.frozen)
      }
