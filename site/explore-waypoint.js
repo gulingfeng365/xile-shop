@@ -1,7 +1,15 @@
 (() => {
  'use strict';
- const step=1,bounds={left:-33,right:33,south:-15,north:45},cols=65,rows=59;
- const size=cols*rows, point=i=>({x:bounds.left+1+i%cols,z:bounds.south+1+Math.floor(i/cols)});
+ const initial={left:-33,right:33,south:-15,north:45};
+ let bounds=initial,cols=65,rows=59,size=cols*rows;
+ function configure(opts){
+   mesh=opts;
+   bounds=mesh?.bounds||initial;
+   cols=bounds.right-bounds.left-1;
+   rows=bounds.north-bounds.south-1;
+   size=cols*rows;
+ }
+ const point=i=>({x:bounds.left+1+i%cols,z:bounds.south+1+Math.floor(i/cols)});
  const index=(x,z)=>z*cols+x;
  const limit=(n,l,h)=>Math.max(l,Math.min(h,n));
  let goal=null,route=[],mesh=null,used=[],last={x:0,z:0},lastPlan=0,done=false;
@@ -16,7 +24,7 @@
   return result;
  }
  function pass(a,b,walkable){
-  const k=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.3);
+  const k=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.05);
   for(let i=1;i<=k;i++)if(!walkable(a.x+(b.x-a.x)*i/k,a.z+(b.z-a.z)*i/k))return false;
   return true;
  }
@@ -68,11 +76,13 @@
  function find(from,now){
   if(!mesh||!goal)return;
   const target=mesh.resolve(goal.href,goal);
+  if(!target){reset();return;}
   route=pathfind(from,target,mesh.walkable);used=route.slice();last={x:from.x,z:from.z};lastPlan=now;done=false;line();
  }
  function travel(from,angle,now){
   if(!goal||!mesh)return;
   const target=mesh.resolve(goal.href,goal);
+  if(!target){reset();return;}
   const near=Math.hypot(from.x-target.x,from.z-target.z)<2.35;
   if(near&&(!mesh.canArrive||mesh.canArrive(goal.href))){
    if(!done){done=true;used=[];line();reflect('已到 '+goal.name+' 门口。',true);}return;
@@ -80,7 +90,7 @@
   if(near&&mesh.canArrive&&Math.hypot(from.x-target.x,from.z-target.z)<.7){
    reflect(goal.name+'就在附近。转向正门，等「进门」出现。');return;
   }
-  if(done||!route.length||(now-lastPlan>1700&&Math.hypot(from.x-last.x,from.z-last.z)>3.2))find(from,now);
+  if(done||(!route.length&&now-lastPlan>900)||(now-lastPlan>1700&&Math.hypot(from.x-last.x,from.z-last.z)>3.2))find(from,now);
   if(!route.length){reflect('暂时没有步行路线，可从街图直接进入。');return;}
   while(route.length>1&&Math.hypot(route[0].x-from.x,route[0].z-from.z)<1.18)route.shift();
   used=[from,...route];
@@ -91,7 +101,7 @@
   reflect(arrow+' '+goal.name+' · 约 '+Math.max(1,Math.round(distance))+' 米');
  }
  window.XileWaypoints=Object.freeze({
-  configure:opts=>{mesh=opts;},set:(target,from)=>{if(!mesh||!target||!target.href.startsWith('/'))return false;goal=target;find(from,0);return true;},
+  configure,set:(target,from)=>{if(!mesh||!target||!target.href.startsWith('/'))return false;goal=target;find(from,0);return true;},
   reset,travel,pathfind,refreshLine:line,route:()=>used.map(x=>({...x})),goal:()=>goal&&{...goal}
  });
 })();

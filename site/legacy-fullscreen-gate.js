@@ -4,6 +4,11 @@
   const status=document.getElementById('legacy-status'),panel=document.getElementById('legacy-panel');
   if(!enter||!view||!status||!panel)return;
   let launched=false,requested=false;
+  // Match the native fullscreen entry on touch devices and keyboards.
+  document.getElementById('exp-fullscreen')?.addEventListener('click',async()=>{
+    if(document.fullscreenElement!==view)return;
+    try{await document.exitFullscreen();}catch{location.replace('/explore-legacy');}
+  });
   document.addEventListener('fullscreenchange',()=>{
     if(launched&&document.fullscreenElement!==view)location.replace('/explore-legacy');
   });
@@ -20,6 +25,12 @@
     }
     launched=true;panel.hidden=true;
     try{
+      // Load the same lots as WebGL after consent, before either classic script starts.
+      try {
+        window.XileLegacyDistrict=await import('/three-walk/lots.js?v=south1');
+      } catch {
+        window.XileLegacyDistrict=null;
+      }
       for(const descriptor of document.querySelectorAll('script[data-xile-fullscreen-src]')){
         if(document.fullscreenElement!==view)return;
         await new Promise((ok,fail)=>{

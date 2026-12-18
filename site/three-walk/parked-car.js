@@ -13,7 +13,7 @@ export function carBlocks(x,z,r=.32,previous){
  return !previous||next<=clearance(previous.x,previous.z)+1e-6;
 }
 export async function loadCar(){
- const asset=await new GLTFLoader().loadAsync(new URL('./assets/xile-sedan.glb?v=m45',import.meta.url).href);
+ const asset=await new GLTFLoader().loadAsync(new URL('./assets/xile-sedan.glb?v=south1',import.meta.url).href);
  const model=asset.scene;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),d=bounds.getSize(new T.Vector3());

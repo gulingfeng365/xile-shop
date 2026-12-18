@@ -9,7 +9,9 @@
   const entry = document.querySelector('#exp-enter');
   const announce = document.querySelector('#exp-place');
   const NEAR = .09, EYE = 1.64, ENTER = 3.1, SPEED = 3.55;
-  const world = {left:-33,right:33,south:-15,north:45,arenaEdge:15};
+  const district=window.XileLegacyDistrict;
+  const world = {left:-33,right:33,south:district?-75:-15,north:45,arenaEdge:15};
+  const southRoads=district?district.rows.map((_,i)=>-17.04-i*9.7):[];
   const crossStreets=[-9,11.4,21.5,31,41];
   const avenues=[-19,19];
   const locator=document.querySelector('.exp-locator');
@@ -468,7 +470,7 @@
     {x0:-15.9,z0:-14.8,x1:-3.75,z1:-10.85,fill:'#9aab77'},
     {x0:3.75,z0:-14.8,x1:16,z1:-10.85,fill:'#a5b283'},
   ];
-  rect(-72,-72,72,80,'#9bab86');
+  rect(-72,-99,72,80,'#9bab86');
   rect(world.left,world.arenaEdge,world.right,world.north,'#a7ae77',.004);
   rect(-15,-6,15,31,'#a5b492',.004);
   rect(-15,world.arenaEdge,15,31,'#a5ae7a',.005);
@@ -505,7 +507,7 @@
       }
     }
   }
-  // The opt-in district occupies exactly the northern half. The boundary is visual only.
+  // The original arena edge stays at z=15. The extension is residential.
   for(let x=world.left;x<world.right;x+=.78){
     rect(x,world.arenaEdge-.055,Math.min(world.right,x+.48),world.arenaEdge+.055,'#e7c174',.054);
   }
@@ -612,7 +614,10 @@
     [5.1,-24.6,6.2,6.0,'blue',[[15.6,1,1],[4.2,.63,.66]],'mast'],
     [14.1,-24.0,6.9,6.5,'stone',[[12.5,1,1],[3.1,.74,.71]],'terrace'],
   ];
-  exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>towerOver(x,z,w,d,0,key,levels,crown,i*19+390));
+  exteriorSkyline.forEach(([x,z,w,d,key,levels,crown],i)=>{
+    const shift=world.south+15;
+    towerOver(x,z< -15?z+shift:z,w,d,0,key,levels,crown,i*19+390);
+  });
   for (const b of places) b.kind==='court'?buildCourt(b):buildOffice(b);
   dressStreetCorners();
   const trees=[[-4.18,-4,3.7],[4.25,-4.5,4.55],[-4.27,1.66,3.25],[4.21,1.62,3.1],[-4.32,9.25,3.7],[4.38,9.30,4.1],[-4.25,15.25,3.2],[4.30,14.9,3.55],[-4.28,20.7,4.1],[4.34,20.2,3.7],[-4.45,26.8,4.7],[4.42,26.72,4.2],[-9,25.9,4.78],[8.7,25.2,3.9],[-11,21,5.8],[11.3,12,5.6],[-11.5,5.2,4.9],[11.2,9.6,4.1]];
@@ -623,6 +628,116 @@
     box(x,z,.34,.34,0,.55,'#b97863','#966c54','#ad9162');
     mesh.push({sprite:'tree',x,y:.74,z,r:.23,fill:'#627e56',side:'#839858',seed:Math.round(z*13+x*9)});
     shadow(x+.14,z+.11,.30,.22,.35);
+  }
+
+  // Shared footprints, north-facing thresholds and floor counts. Draw the
+  // residential block with the 2D renderer so this route does not need WebGL.
+  const southernBlocks=[];
+  if(district){
+    colliders.push(...district.obstacles);
+    rect(world.left,world.south,world.right,-14.8,'#a5b492',.005);
+    districtStreet(-3.14,world.south,3.14,-14.8,true);
+    for(const x of avenues)districtStreet(x-2.32,world.south,x+2.32,-14,true);
+    for(const [i,z] of southRoads.entries()){
+      if(i%2===0)districtStreet(-32,z-1.53,32,z+1.53,false);
+      else pedestrianWay(-32,z-.76,32,z+.76);
+    }
+    function block(x,z,r,draw,height=5){
+      const start=mesh.length;
+      draw();
+      southernBlocks.push({x,z,r,height,faces:mesh.splice(start)});
+    }
+    for(const [i,lot] of district.lots.entries()){
+      const {x,z,w,d,front,floors,kind}=lot;
+      const tower=kind==='tower';
+      const look={...towerLooks[(tower?['slate','blue','sage']:['brick','stone','sage'])[i%3]],level:3};
+      const accent=tower?'#214c56':['#864d3c','#475858','#625449'][i%3];
+      const building={
+        ...lot,residential:true,url:'/explore?visit='+encodeURIComponent(lot.id),
+        tag:tower?floors+' F   /   RESIDENCE':'TOWNHOUSE',color:accent,
+        light:tower?'#a7d7e7':'#f6d4a2',signY:2.56,signW:3.4,
+        door:[p(x-.64,.05,front),p(x+.64,.05,front),p(x+.64,2.15,front),p(x-.64,2.15,front)]
+      };
+      places.push(building);
+      block(x,z,Math.hypot(w,d)/2+.6,()=>{
+        const l=x-w/2,r=x+w/2,back=z-d/2;
+        const panels=[];
+        const panel=(a,y,b,t,c,material)=>add(panels,[p(a,y,front),p(b,y,front),p(b,t,front),p(a,t,front)],c,{material});
+        add(mesh,[p(r,0,front),p(l,0,front),p(l,3,front),p(r,3,front)],tint(look.body,1.17),
+          {panels,normal:[0,0,1],sign:building,material:'facade',facadeKind:tower?'limestone':'brick'});
+        for(const [a,b,normal] of [[l,r,[0,0,-1]],[l,l,[-1,0,0]],[r,r,[1,0,0]]]){
+          const end=a===b?front:back;
+          add(mesh,[p(a,0,back),p(b,0,end),p(b,3,end),p(a,3,back)],look.body,{normal,material:'facade',facadeKind:'limestone'});
+        }
+        panel(l,0,r,.24,look.ribbon); panel(l,2.87,r,3,look.trim);
+        panel(x-1.45,2.21,x+1.45,2.87,accent);
+        panel(x-1.45,2.18,x+1.45,2.23,'#ecc182');
+        panel(x-.76,0,x+.76,2.21,look.trim);
+        panel(x-.64,.05,x+.64,2.15,accent);
+        for(const side of [-1,1]){
+          const a=x+side*.3,c=x+side*w*.308,span=w*.09;
+          panel(a-.26,.38,a+.26,2.01,look.glass,'glass');
+          panel(a-.26,1.84,a+.26,1.90,'#e8d4b0');
+          panel(x+side*.115-.04,.94,x+side*.115+.04,1.24,'#efcd83');
+          panel(c-span-.09,.53,c+span+.09,2.08,look.trim);
+          panel(c-span,.62,c+span,2,look.glass,'glass');
+          panel(c-.028,.62,c+.028,2,'#ded5c3');
+          panel(c-span-.12,.5,c+span+.12,.61,accent);
+        }
+        towerStage(x,z,w,d,3,3*(floors-1),look,731+i);
+        const top=floors*3;
+        if(tower)box(x,z,w*.46,d*.5,top,1.45,look.body,look.ribbon,look.trim);
+        else{
+          for(const [at,n] of [[front,1],[back,-1]])
+            add(mesh,[p(l,top,at),p(r,top,at),p(x,top+1.25,at)],look.trim,{normal:[0,0,n]});
+          for(const edge of [l,r])
+            add(mesh,[p(edge,top,front),p(edge,top,back),p(x,top+1.25,back),p(x,top+1.25,front)],edge===l?accent:tint(accent,.76));
+        }
+        rect(l,front,r,front+1.28,'#cdc5ae',.023);
+        rect(x-.81,front,x+.81,front+.45,'#665447',.041,pavementDetails);
+      },floors*3+1.5);
+    }
+    for(const [i,o] of district.furniture.entries()){
+      const {x,z,w,d}=o;
+      block(x,z,2.6,()=>{
+        if(o.kind==='lamp')return lamp(x,z);
+        if(o.kind==='tree')return tree(x,z,3.5+noise(i),971+i);
+        if(o.kind==='pot'){
+          box(x,z,w,d,0,.42,'#bc875c','#836052','#6b4839');
+          box(x,z,w*.95,d*.93,.42,.35,'#5f7b58','#41594a','#8d9e6a');
+        }
+        if(o.kind==='bench'){
+          box(x,z,w,d,.36,.12,'#ad7758','#7e6047','#c99b6b');
+          box(x+Math.sign(x)*.23,z,.07,d,.46,.39,'#98634c','#775641','#d4a372');
+          for(const dz of [-.55,.55])box(x,z+dz,.35,.09,0,.37,'#556557','#3b5146','#709079');
+        }
+        if(o.kind==='bike'){
+          for(const dz of [-.72,0,.72]){
+            for(const dx of [-.29,.29])box(x+dx,z+dz,.065,.06,0,.74,'#537576','#3b5155','#c3cbd1');
+            box(x,z+dz,.65,.06,.74,.07,'#799491','#4f615f','#e4dbbc');
+          }
+        }
+        if(o.kind==='bins'){
+          ['#296476','#5c755b','#945541'].forEach((paint,j)=>{
+            const dz=(j-1)*.63;
+            box(x,z+dz,.59,.56,.01,.82,paint,tint(paint,.88),'#334748');
+            box(x,z+dz,.67,.59,.83,.11,paint,paint,tint(paint,1.22));
+            box(x-Math.sign(x)*.30,z+dz,.012,.28,.53,.13,'#d2cbae','#e4dec6','#f6eee0');
+          });
+        }
+        if(o.kind==='notice'){
+          for(const dz of [-.87,.87])box(x,z+dz,.09,.09,0,2.19,'#51736b','#2c4a45','#749082');
+          box(x,z,.13,1.86,.86,1.29,'#46645c','#265452','#d2bd96');
+          box(x,z,.54,d,2.15,.10,'#47665e','#3a5952','#73937c');
+          for(const dz of [-.52,0,.52]){
+            const a=x-Math.sign(x)*.077;
+            const note=dz<0?'#e7cb98':'#f3ede2';
+            const l=z+dz-.22,r=z+dz+.22;
+            add(mesh,[p(a,1.05,l),p(a,1.05,r),p(a,1.94,r),p(a,1.94,l)],note,{normal:[-Math.sign(x),0,0]});
+          }
+        }
+      });
+    }
   }
 
   let W=0,H=0,F=0,S=0,C=1,PS=0,PC=1,horizon=0,active=null, clickDoors=[], msg='', msgUntil=0;
@@ -1040,11 +1155,12 @@
     return true;
   }
   function distance(b){return Math.hypot(b.doorX-camera.x,b.front-camera.z);}
+  const outsideDoor=(b,z)=>(b.residential?z-b.front:b.front-z)>.045;
   function choosePortal() {
     let best=null, bestPriority=Infinity;
     for(const b of places) {
       const d=distance(b), goal=cam(p(b.x,1.2,b.front));
-      if(d>ENTER||goal.z<.22||camera.z>=b.front-.045||Math.abs(goal.x)>Math.max(.95,goal.z*.90)||!unobstructed(b.x,b.front))continue;
+      if(d>ENTER||goal.z<.22||!outsideDoor(b,camera.z)||Math.abs(goal.x)>Math.max(.95,goal.z*.90)||!unobstructed(b.x,b.front))continue;
       const priority=d+.7*Math.abs(goal.x);
       if(priority<bestPriority){best=b;bestPriority=priority;}
     }
@@ -1052,13 +1168,15 @@
   }
   function status(name){
     if(msg&&performance.now()>msgUntil) msg='';
-    const copy=msg|| (name?name+'：现在可以进门。':'沿街前行，靠近亮着灯的门。');
+    const route=window.XileWaypoints?.goal()&&document.getElementById('exp-waypoint-label')?.textContent?.replace(/^[↰↱↓↑]/,symbol=>({'↰':'左转','↱':'右转','↓':'回头','↑':'直行'})[symbol]);
+    const prompt=name?name+(active?.residential?' · 切换三维版参观室内':' · 现在可以进门'):route;
+    const copy=msg||prompt||(district?'沿街步行，点小地图选择目的地。':'住宅区暂不可用，仍可在原街区漫游。');
     if(copy!==lastDescription){announce.textContent=copy;lastDescription=copy;}
   }
   function drawMini(){
     if(!mini)return;
     const mw=map.width,mh=map.height;
-    const scale=Math.min((mw-12)/(world.right-world.left),(mh-19)/(world.north-world.south));
+    const scale=Math.min((mw-(district?56:12))/(world.right-world.left),(mh-19)/(world.north-world.south));
     const mx=x=>mw*.5+x*scale,mz=z=>mh-10-(z-world.south)*scale;
     const fillBox=(a,s,b,n,color)=>{mini.fillStyle=color;mini.fillRect(mx(a),mz(n),(b-a)*scale,(n-s)*scale);};
     mini.clearRect(0,0,mw,mh);mini.fillStyle='#1d4136';mini.fillRect(0,0,mw,mh);
@@ -1066,7 +1184,11 @@
     for(const q of parks)fillBox(q.x0,q.z0,q.x1,q.z1,'#72906c');
     for(const x of avenues)fillBox(x-2.1,-14,x+2.1,43,'#9ca48a');
     for(const z of crossStreets)fillBox(-30.8,z-1.22,30.8,z+1.22,'#9ca48a');
-    fillBox(-2.42,-14.8,2.42,31.6,'#a5af94');
+    fillBox(-2.42,world.south,2.42,31.6,'#a5af94');
+    if(district){
+      for(const x of avenues)fillBox(x-1.6,world.south,x+1.6,-14,'#9ca48a');
+      for(const [i,z] of southRoads.entries())fillBox(-32,z-1,32,z+1,i%2?'#bdb692':'#9ca48a');
+    }
     fillBox(-4.24,24.4,-3.25,31.45,'#a5af94');
     fillBox(3.25,24.4,4.24,31.45,'#a5af94');
     for(const b of places){
@@ -1087,8 +1209,10 @@
     const x=mx(camera.x),z=mz(camera.z);
     mini.save();mini.translate(x,z);mini.rotate(camera.a);mini.beginPath();mini.moveTo(0,-6);mini.lineTo(4,4);mini.lineTo(0,2.5);mini.lineTo(-4,4);mini.closePath();mini.fillStyle='#fff2a2';mini.fill();mini.strokeStyle='#122a21';mini.lineWidth=1.4;mini.stroke();mini.restore();
     mini.fillStyle='#fff3d7';mini.font='bold 9px "Noto Sans CJK SC",system-ui,sans-serif';mini.fillText('N ↑',7,10);
-    mini.fillStyle='#ffe49e';mini.fillText('北区自愿赛场',mw-61,10);
-    mini.fillStyle='#cee5d4';mini.fillText('南区公共街道',7,mh-2);
+    if(!district)return;
+    mini.fillStyle='#ffe49e';mini.fillText('赛场',mw-26,16);
+    mini.fillStyle='#cee5d4';mini.fillText('生活',mw-26,50);
+    mini.fillText('住宅',mw-26,94);
   }
   // Painted rain sheen on the asphalt, no extra meshes or collision surfaces.
   function wetStreet(light){
@@ -1154,7 +1278,7 @@
     const outdoors=camera.z>=world.arenaEdge;
     window.XileHands?.inZone(outdoors);
     zoneInfo.dataset.zone=outdoors?'court':'life';
-    const zoneLabel=outdoors?'北侧对练区 · 已加入':'南侧生活区';
+    const zoneLabel=outdoors?'北侧对练区 · 已加入':camera.z< -15?'南侧住宅区':'南侧生活区';
     if(zoneName.textContent!==zoneLabel)zoneName.textContent=zoneLabel;
     if(zoneJoin)zoneJoin.hidden=!outdoors;
     window.XileStreetActors.ownBadge(ownModel);
@@ -1195,15 +1319,16 @@
     window.XileWaypoints?.travel({x:camera.x,z:camera.z},camera.a,performance.now());
     const north=camera.z>=world.arenaEdge;
     if(locatorTitle&&locatorSubtitle){
-      const title=north?'北区 · 自愿赛场':Math.abs(camera.x)>11?(camera.x<0?'西区 · 晴水街':'东区 · 松影街'):'银杏路';
-      const subtitle=north?'CROSSING JOINS THE ARENA':Math.abs(camera.x)>11?'PUBLIC STREETS':'YINXING STREET';
+      const street=district&&camera.z< -15?district.rows[Math.min(district.rows.length-1,Math.floor((-camera.z-15)/9.7))]:'';
+      const title=street?'住宅区 · '+street:north?'北区 · 自愿赛场':Math.abs(camera.x)>11?(camera.x<0?'西区 · 晴水街':'东区 · 松影街'):'银杏路';
+      const subtitle=street?'SOUTH RESIDENCES':north?'CROSSING JOINS THE ARENA':Math.abs(camera.x)>11?'PUBLIC STREETS':'YINXING STREET';
       if(locatorTitle.textContent!==title)locatorTitle.textContent=title;
       if(locatorSubtitle.textContent!==subtitle)locatorSubtitle.textContent=subtitle;
     }
     canvas.dataset.portal=active?'yes':'no';
     canvas.dataset.viewYaw=camera.a.toFixed(4);canvas.dataset.viewPitch=camera.pitch.toFixed(4);canvas.dataset.worldX=camera.x.toFixed(2);canvas.dataset.worldZ=camera.z.toFixed(2);
     entry.hidden=!active;
-    if(active) entry.setAttribute('aria-label','进入'+active.name);
+    if(active) entry.setAttribute('aria-label',(active.residential?'切换三维版进入':'进入')+active.name);
     status(active?.name);
     cityMaterials?.beginFrame({cam,project,camera,width:W,height:H,cssWidth:W/Math.min(1.5,window.devicePixelRatio||1),near:NEAR});
     const nextWeather=districtWeather?.state()?.style??null;
@@ -1225,12 +1350,22 @@
     for(const poly of groundShade) if((poly.x-camera.x)*S+(poly.z-camera.z)*C>-1)trace(poly.vertices,poly.fill);
     const renderables=[];
     nearModelActors=new Set(streetActors.filter(a=>a.distance<7.3&&cam(a).z>.68).slice(0,W<640?3:5).map(a=>a.uid));
-    for(const face of mesh) {
-      if(face.sprite){const d=cam(face).z;if(d>.1&&(face.sprite!=='lamplight'||light.dark>=.14)) renderables.push([d,face]);continue;}
-      if(!visible(face))continue;
-      const ds=face.vertices.map(v=>cam(v).z);
-      if(Math.max(...ds)<NEAR)continue;
-      renderables.push([ds.reduce((a,b)=>a+b,0)/ds.length,face]);
+    function collect(faces){
+      for(const face of faces){
+        if(face.sprite){const d=cam(face).z;if(d>.1&&(face.sprite!=='lamplight'||light.dark>=.14)) renderables.push([d,face]);continue;}
+        if(!visible(face))continue;
+        const ds=face.vertices.map(v=>cam(v).z);
+        if(Math.max(...ds)<NEAR)continue;
+        renderables.push([ds.reduce((a,b)=>a+b,0)/ds.length,face]);
+      }
+    }
+    collect(mesh);
+    // Traverse only visible southern blocks. Window details already use distance LOD.
+    for(const {x,z,r,height,faces} of southernBlocks){
+      const dx=x-camera.x,dz=z-camera.z,depth=dx*S+dz*C,lateral=Math.abs(dx*C-dz*S);
+      const far=(depth+r)*PC+Math.max((height-eyeHeight())*PS,-eyeHeight()*PS);
+      if(far<NEAR||lateral-r>far*W/(2*F))continue;
+      collect(faces);
     }
     window.XileHands?.seePractice(streetActors.filter(a=>allowed(a.x,a.z)));
     for(const actor of streetActors){
@@ -1251,6 +1386,7 @@
       if(!paintFace(face,depth))continue;
       if(face.regionSign)sign(face.regionSign);
       if(face.panels){
+        if(face.sign?.residential&&depth>33)continue;
         for(const panel of face.panels)paintFace(panel,depth);
         if(face.smallSign)sign(face.smallSign);
         if(!face.sign)continue;
@@ -1356,6 +1492,7 @@
   const arenaShopHelp=document.querySelector("#exp-arena-shop-help");
   async function navigate(b){
     if(!b?.url?.startsWith('/')||b.url.startsWith('//'))return;
+    if(b.residential){window.location.assign(b.url);return;}
     if(b.url!=='/shop?zone=arena#shop'){window.XileStreetReturn?.save(b.url,camera);window.location.assign(b.url);return;}
     if(goingInside||camera.z<world.arenaEdge)return;
     goingInside=true;
@@ -1434,7 +1571,7 @@
     const x=(e.clientX-left)*W/width,y=(e.clientY-top)*H/height;
     const hit=[...clickDoors].reverse().find(v=>inDoor(v.door,x,y)&&unobstructed(v.place.x,v.place.front));
     if(!hit){const person=[...clickActors].reverse().find(q=>Math.abs(q.x-x)<q.height*.26&&y>=q.top-14&&y<=q.top+q.height);if(person)window.location.assign('/neighbors?player='+encodeURIComponent(person.uid));return;}
-    if(distance(hit.place)<=ENTER&&camera.z<hit.place.front-.045)navigate(hit.place);
+    if(distance(hit.place)<=ENTER&&outsideDoor(hit.place,camera.z))navigate(hit.place);
     else {msg='前方是'+hit.place.name+'，靠近门口再进入。';msgUntil=performance.now()+2400;status(active?.name);}
   });
   for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
@@ -1448,15 +1585,15 @@
   });
   if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(canvas);
   else window.addEventListener('resize',resize);
-  window.XileWaypoints?.configure({walkable:allowed,canArrive(href){return active?.url===href;},resolve(href,where){
-    const b=places.find(x=>x.url===href);
-    return b?{x:b.doorX??b.x,z:b.front-.77}:{x:where.x,z:where.z};
+  window.XileWaypoints?.configure({bounds:world,walkable:allowed,canArrive(href){return active?.url===href;},resolve(href,where){
+    const b=places.find(x=>x.url===href&&Math.abs(x.x-where.x)<1)??places.find(x=>x.url===href);
+    return b?{x:b.doorX??b.x,z:b.front+(b.residential?1.35:-.77)}:{x:where.x,z:where.z};
   }});
   document.querySelector('#exp-open-three')?.addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;
     const handoff=window.XileWorldHandoff;
     if(drive?.isDriving()||!handoff?.inThreeZone(camera)){
-      e.preventDefault();msg=drive?.isDriving()?'请先停车下车，再进入银杏路三维街景。':'三维街景覆盖银杏路南段，请先步行回到该街段。';
+      e.preventDefault();msg=drive?.isDriving()?'请先停车下车，再进入银杏路三维街景。':'当前位置无法切换，请先走到附近街道。';
       msgUntil=performance.now()+3500;status(active?.name);return;
     }
     if(!handoff.save('legacy','three',camera))return;
@@ -1466,7 +1603,7 @@
   if(handoff&&allowed(handoff.x,handoff.z))Object.assign(camera,handoff);
   const doorReturn=window.XileStreetReturn?.take();
   const previousDoor=doorReturn&&places.find(b=>b.url===doorReturn.href);
-  if(previousDoor&&allowed(doorReturn.x,doorReturn.z)&&doorReturn.z<previousDoor.front-.045&&
+  if(previousDoor&&allowed(doorReturn.x,doorReturn.z)&&outsideDoor(previousDoor,doorReturn.z)&&
     Math.hypot(doorReturn.x-(previousDoor.doorX??previousDoor.x),doorReturn.z-previousDoor.front)<=ENTER){
     Object.assign(camera,{x:doorReturn.x,z:doorReturn.z,a:doorReturn.a%(2*Math.PI),pitch:Math.min(.76,Math.max(-.76,doorReturn.pitch))});
     msg='已回到'+previousDoor.name+'门外。';msgUntil=performance.now()+2350;
