@@ -4589,7 +4589,14 @@ const busHud=document.createElement('aside');
 busHud.id='silverBusHud';busHud.hidden=true;
 const busCaption=document.createElement('span');busCaption.setAttribute('aria-live','polite');
 const busBoard=button('上车',()=>enterSilverBus());
-const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
+const busCancel=button('取消出行',()=>{
+ const focused=world63OwnerPlay&&document.activeElement===busCancel;
+ if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}
+ const current=document.activeElement;
+ if(focused&&busHud.hidden&&(current===busCancel||current===document.body)&&
+   !document.hidden&&!document.querySelector('dialog:modal')&&canvas.getClientRects().length)
+  canvas.focus({preventScroll:true});
+});
 const busLastWalk=button('查找剩余步行路线',()=>{
  if(autoTrip?.state!=='paused-at-stop')return;
  autoTrip.state='resume-connector';busLastWalk.hidden=true;

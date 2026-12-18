@@ -1,0 +1,37 @@
+{
+  "type": "independent-button-focus-checkpoint",
+  "archive": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "officialAnchor": {
+    "release": "R134",
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "asset": "/city2d.js",
+    "mapSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+    "locatedLine": 4639,
+    "verification": "Root directly checked the original line from its exact archived Cloudflare asset. The repository checkpoint below is not a full production asset."
+  },
+  "hunks": [
+    {
+      "before": "const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});",
+      "after": "const busCancel=button('取消出行',()=>{\n const focused=world63OwnerPlay&&document.activeElement===busCancel;\n if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}\n const current=document.activeElement;\n if(focused&&busHud.hidden&&(current===busCancel||current===document.body)&&\n   !document.hidden&&!document.querySelector('dialog:modal')&&canvas.getClientRects().length)\n  canvas.focus({preventScroll:true});\n});"
+    }
+  ],
+  "evidence": {
+    "sourcePair": "The formally observed original handler matches the pinned Git handler byte-for-byte; the fixture executes that handler plus the pinned original cancellation function with synthetic controls.",
+    "baseline": {
+      "passed": 2,
+      "failed": 2
+    },
+    "candidate": {
+      "passed": 4,
+      "failed": 0
+    },
+    "test": "node --test development/traffic/world63-bus-cancel-focus.test.mjs",
+    "gitInverseByteExact": true,
+    "exactFullAssetRepackTested": false
+  },
+  "productionAcceptance": {
+    "done": false,
+    "manual": "From an authorized ordinary character already waiting at a real bus stop, Tab to the existing 取消出行 button and activate it with Enter; observe that cancellation still succeeds, the bus panel hides, focus has returned to #game with no scroll, and keyboard control remains usable. Test the existing automatic and simple waiting cases only if each is available; do not catch a ride or debit an account just to test focus.",
+    "limits": "No live browser acceptance in this change. Device focus after click varies by browser; only the missing owner transfer and paired fixture were verified. No styling, vehicle/route/boarding transitions, page data, real accounts, permissions or production state changed by this checkpoint."
+  }
+}
