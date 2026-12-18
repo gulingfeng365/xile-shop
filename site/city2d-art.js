@@ -516,6 +516,22 @@ function water(x,y,w,h){
     o(X,Y,10,5,'#46896a');o(X-2,Y-2,8,4,'#92bd61');if(i%3===0)o(X,Y-5,4,3,'#fff2c7');
   }
 }
+function wetlandBed(x,y,w,h){
+  o(x,y,w,h,'#708459');o(x,y,w-8,h-6,'#8f8a5e');
+  // Match the old water texture's draws from the tile RNG; surrounding
+  // paths and later scenery keep their original coordinates.
+  for(let i=0;i<w/2;i++){
+    const a=rand()*1.8-.9,b=rand()*1.8-.9;
+    if(a*a+b*b>=.72)continue;
+    const stem=5+rand()*12,X=x+a*(w-12),Y=y+b*(h-12);
+    o(X,Y,6,3,i%2?'#a9aa70':'#5e784b');
+    if(i%2===0){
+      line(X-3,Y,X-6,Y-stem+3,'#537045',1.5);
+      line(X,Y,X+2,Y-stem,'#557644',2);
+      o(X+2,Y-stem,1.7,3,'#8f673f');
+    }
+  }
+}
 function park(flat=false){
   // Adapt the park-walk shoreline, plank bridge and four stops to free walking.
   r(0,0,840,720,'#b2ce75');
@@ -723,6 +739,7 @@ export function blockArt(block,flat=false,resolution=2){
       else if(block.place){
         if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);
       }
+      else if(national&&terrain==='wetland'&&!block.water&&!block.harbor)wetlandBed(u,v-60,117,64);
       else if(['waterfront','wetland'].includes(terrain))water(u,v-60,117,64);
       else if(terrain==='farmland'){
         geographicField(u,v,block.landscape?.crop);
