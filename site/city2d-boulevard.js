@@ -316,6 +316,7 @@ export function footbridge(c,tile){
  c.translate(218,mid-57);c.rotate(-Math.PI/2);label(c,0,0,road,cream,12);c.restore()
 }
 
+export const subwayExitPlaque=Object.freeze([330,500,180,52]);
 export function subwayScene(c,station,t,ownerMetroTime){
  const {city,name}=station,pilot=ownerMetroTime!==undefined&&metro2Stops.includes(name)?(ownerMetroTime==null?{offset:2400,doors:0}:metro2Platform(name,ownerMetroTime*50)):null;
  const route=pilot?{name:metro2Name,color:'#ba5341'}:station.rail?railways[2*city+1]:connections.find(q=>q.mode==='地铁'&&q.path.includes(name))||railways[2*city+1];
@@ -369,6 +370,6 @@ export function subwayScene(c,station,t,ownerMetroTime){
   label(c,420,113,caption,pilot.doors>=.8?'#adf8b1':'#f4cc71',18)
  }else label(c,420,113,clock.waiting?'列车到站　·　请上车':'下一班列车　'+clock.next+' 秒',clock.waiting?'#adf8b1':'#f4cc71',18);
  rect(c,105,420,146,49,route.color,6);label(c,178,445,'站内换乘 →',cream,18);
- rect(c,330,500,180,52,ink,6);label(c,420,526,'出口  A　↑',cream,20);
+ rect(c,...subwayExitPlaque,ink,6);label(c,420,526,'出口  A　↑',cream,20);
  c.restore()
 }
