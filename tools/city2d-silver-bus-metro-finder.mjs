@@ -94,7 +94,7 @@ const harness=new Function('f','origin','assert',`
  let reports=[],pathStarts=[],boarded=[],boarding=0,metro2Busy=false,role='trusted-scope',disableClock=false;
  const document={hidden:false,querySelectorAll:()=>[{value:'公交'},{value:'地铁'}]},bridgeRide=null,coastRide=null,car=null,cab=null,cycleRide=null,passage=null,coastService=null;
  const scope='trusted-scope';
- const phase=()=>time,paused=()=>false,canPlanAtFeet=()=>!view&&!silverRide,indoor=()=>!!view,inMetro=()=>!!view;
+ const performance={now:()=>time},phase=()=>time,paused=()=>false,canPlanAtFeet=()=>!view&&!silverRide,indoor=()=>!!view,inMetro=()=>!!view;
  const society={live:()=>true,boardingIssue:()=>false,visualReturnScope:()=>role,sessionRejected:()=>false,trafficTime:()=>time,
   roadClockPaused:()=>disableClock,tradeSnapshot:()=>({me:receipt})};
  const $=name=>({travel:{close(){}},autoPublicTrip:{checked:true}})[name];
