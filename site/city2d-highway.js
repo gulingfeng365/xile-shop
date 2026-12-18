@@ -214,7 +214,12 @@ export function paintRoad(c,q,w,h,zoom,angle,t,vehicle,stamp){
    const at=i*1100-offset+lane*371,side=-54-lane*78;
    const {a}=p(at,side);
    const choice=hash(i+lane*31);
-   upright(at,side,()=>automobile(c,0,0,a+Math.PI,['#efb44c','#558991','#fff1cc','#b84533','#56636e'][choice%5],false,['sedan','van','compact','wagon'][choice%4],{pitch:groundPitch,spin:-t*.05}))
+   const style=['sedan','van','compact','wagon'][choice%4],heading=a+Math.PI;
+   const beam=vehicle.ambientLowBeam?'low':'off';
+   upright(at,side,()=>{
+    if(beam==='low')beams(c,0,0,heading,style,beam,groundPitch);
+    automobile(c,0,0,heading,['#efb44c','#558991','#fff1cc','#b84533','#56636e'][choice%5],false,style,{pitch:groundPitch,spin:-t*.05,...(beam==='low'?{beam}:null)});
+   })
   }
  }
  const {heading}=center;
