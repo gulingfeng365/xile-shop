@@ -6,17 +6,20 @@ import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {originY} from '../../site/city2d-region.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {inCustody} from '../../site/city2d-law.js';
+import {prepareTrialBatch,receiveTrialBatch,recordTrialSale} from './enterprise-trial-cost.mjs';
 
 function entry(q,text){
  q.journal.unshift(text);q.journal.length=Math.min(6,q.journal.length)
 }
-function sale(s,q,channel='到店'){
+function sale(s,q,channel='到店',request=null){
  const tax=Math.floor(q.price/10);
+ recordTrialSale(s,q,q.price,tax,channel,request);
  q.stock--;q.sales++;q.cash+=q.price-tax;s.treasury+=tax;
  entry(q,channel+'成交 '+q.price+' 元，税费 '+tax+' 元')
 }
-function receive(q,now){
+function receive(s,q,now){
  if(!q.delivery||q.delivery.due>now)return false;
+ receiveTrialBatch(s,q,6);
  entry(q,q.delivery.source+' 已交付 6 份物资');
  q.stock+=6;delete q.delivery;return true
 }
@@ -38,7 +41,7 @@ export function commerceTick(s,locals){
  if(!s.enterprises)return;
  const busy=new Set();
  for(const [door,q] of Object.entries(s.enterprises)){
-  receive(q,s.tick*shiftMs);
+  receive(s,q,s.tick*shiftMs);
   if(!q.open||!q.stock||q.price>licences[q.kind].price+6||q.lastBooking===s.tick)continue;
   const {city,key}=byDoor.get(door);
   const pool=locals?.[city]??s.npcs.filter((_,n)=>s.firms[Math.floor(n/5)].city===city);
@@ -59,7 +62,7 @@ export function commerceTick(s,locals){
 }
 export function processDeliveries(s,now){
  let changed=false;
- for(const q of Object.values(s.enterprises||{}))if(receive(q,now))changed=true;
+ for(const q of Object.values(s.enterprises||{}))if(receive(s,q,now))changed=true;
  return changed
 }
 function benefit(p,kind,now){
@@ -71,7 +74,7 @@ function benefit(p,kind,now){
 }
 export function enterpriseView(s,actor){
  if(!s.enterprises)return;
- return Object.fromEntries(Object.entries(s.enterprises).map(([door,{owner,...q}])=>[door,owner===actor?
+ return Object.fromEntries(Object.entries(s.enterprises).map(([door,{owner,inventoryCostTrial:unused,...q}])=>[door,owner===actor?
   {...q,mine:true}:{kind:q.kind,open:q.open,stock:q.stock,price:q.price,number:q.number}]))
 }
 export function enterprise(s,id,p,a,spot,check){
@@ -91,7 +94,7 @@ export function enterprise(s,id,p,a,spot,check){
   check(kind!==3||p.tuitionDay!==localDay(s.now),'今天已经补习');
   check(kind!==2||(p.health??100)<100,'当前无需康复');
   check(kind>=2||(p.energy??75)<100,'当前体力已满');
-  sale(s,q);benefit(p,kind,s.now);return [-q.price,license.benefit]
+  sale(s,q,'到店',a.request);benefit(p,kind,s.now);return [-q.price,license.benefit]
  }
  check(q.owner===id,'仅经营者可以管理此店');
  switch(a.op){
@@ -108,8 +111,10 @@ export function enterprise(s,id,p,a,spot,check){
   check(Number.isFinite(distance),'暂无可达公路');
   const carrier=s.firms[f.city*12+8];
   check(carrier.open&&!carrier.sealed,'本期承运站暂停营业');
-  f.stock-=2;f.cash+=36;q.cash-=orderCost;carrier.cash+=12;
+  const procurement=36,freight=12;
+  f.stock-=2;f.cash+=procurement;q.cash-=orderCost;carrier.cash+=freight;
   q.delivery={source:f.name,carrier:carrier.name,km:+distance.toFixed(1),due:s.now+300000+Math.ceil(distance*60000)};
+  prepareTrialBatch(s,q,a.request,procurement,freight);
   entry(q,'订货 36 元，承运 12 元 · '+q.delivery.km+' km');break
  }
  case 'open':case 'close':

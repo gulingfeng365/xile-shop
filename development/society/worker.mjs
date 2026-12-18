@@ -5,6 +5,7 @@ import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
+import {enableIsolatedEnterpriseCost} from './enterprise-trial-cost.mjs';
 import {farmPresenceSite,indoorFarmTrialId} from '../../site/city2d-farm-sites.js';
 import {cultureView} from './culture.mjs';
 import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
@@ -63,6 +64,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   throw new RuleError('正式车辆须从实际车门上车。');
   if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
+  enableIsolatedEnterpriseCost(s,env);
   const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
