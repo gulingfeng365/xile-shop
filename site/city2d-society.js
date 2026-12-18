@@ -483,7 +483,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const [,q] of memories)el(notes,'p',q.name+' · 交情 '+q.trust+'　'+q.memory);
    }
    if(me.railHistory?.length){
-    const itinerary=card('已完成的高铁行程','仅自己可见 · 世界时间');
+    const itinerary=card('已完成的铁路行程','仅自己可见 · 世界时间');
     for(const q of me.railHistory)
      el(itinerary,'p',q.line+' · '+q.from+' → '+q.to+' · '+format.format(q.arrivedAt)+' 到站');
    }
